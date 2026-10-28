@@ -213,6 +213,12 @@ bool UnitTypeSelector::ProcessKeys(int32_t key_press) {
     } else if (key_press == GNW_KB_KEY_PAGEDOWN || key_code + 1 == key_press) {
         int32_t time_stamp;
 
+        // The list rows are mapped to unit types as row index + page_min_index at the time the row's key code is
+        // consumed, not at the time the row was clicked. Background processing during the scroll animation would
+        // otherwise queue row clicks that are resolved against a different page than the one shown under the mouse
+        // cursor when the user clicked, selecting (or building) a different unit type than the one clicked on.
+        button_group.DisableAll();
+
         for (int32_t i = 0; i < max_item_count; ++i) {
             time_stamp = timer_get();
             ++page_min_index;
@@ -230,9 +236,14 @@ bool UnitTypeSelector::ProcessKeys(int32_t key_press) {
             }
         }
 
+        button_group.EnableAll();
+
         result = true;
     } else if (key_press == GNW_KB_KEY_PAGEUP || key_code == key_press) {
         int32_t time_stamp;
+
+        // See the page down case above.
+        button_group.DisableAll();
 
         for (int32_t i = 0; i < max_item_count && page_min_index > 0; ++i) {
             time_stamp = timer_get();
@@ -245,6 +256,8 @@ bool UnitTypeSelector::ProcessKeys(int32_t key_press) {
                 SDL_Delay(1);
             }
         }
+
+        button_group.EnableAll();
 
         result = true;
     } else if (key_press == GNW_INPUT_PRESS || key_press == GNW_INPUT_PRESS + 1) {
