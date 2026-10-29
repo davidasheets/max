@@ -7243,6 +7243,17 @@
 					"ru-RU": "Эта панель позволяет вам изменять время , отводимое на каждый ход ."
 				}
 			},
+			"DISTANT_OPPONENTS": {
+				"coordinates": {
+					"ux": 450,
+					"uy": 160,
+					"lx": 614,
+					"ly": 204
+				},
+				"text": {
+					"en-US": "When checked, computer opponents land at least 30% of the map's diagonal away from the landing sites of the human players. If a map has no such place, they land as far away as the map allows. Only offered for custom and hot seat games."
+				}
+			},
 			"PLAY_MODE": {
 				"coordinates": {
 					"ux": 426,

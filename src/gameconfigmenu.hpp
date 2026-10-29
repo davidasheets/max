@@ -166,6 +166,8 @@ class GameConfigMenu {
     void DrawPanelResourceLevels();
     void DrawPanelVictoryCondition();
     void DrawPanels();
+    void InitDistantOpponentsControl();
+    void DrawDistantOpponentsControl();
 
 public:
     WindowInfo* window;
@@ -176,6 +178,7 @@ public:
     GameConfigMenuItem menu_item[GAME_CONFIG_MENU_ITEM_COUNT];
     Button* buttons[GAME_CONFIG_MENU_ITEM_COUNT];
     TextEdit* text_edit;
+    Button* distant_opponents_button;
     Image* bg_panels[6];
     char victory_limit_text[30];
     uint32_t active_text_edit_index;
@@ -190,9 +193,11 @@ public:
     uint8_t ini_alien_derelicts;
     uint8_t ini_victory_type;
     uint16_t ini_victory_limit;
+    uint8_t ini_distant_opponents;
 
     void Init();
     void Deinit();
+    [[nodiscard]] bool ProcessDistantOpponentsKey(int32_t input);
     void EventComputerOpponent();
     void EventTurnTimer();
     void EventEndturn();

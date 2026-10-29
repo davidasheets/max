@@ -23,6 +23,7 @@
 
 #include <format>
 
+#include "button.h"
 #include "game_manager.hpp"
 #include "helpmenu.hpp"
 #include "menu.hpp"
@@ -30,6 +31,13 @@
 #include "settings.hpp"
 #include "text.hpp"
 #include "window_manager.hpp"
+
+/* "Computer opponents land far away" checkbox in the Play Mode panel, offered when a custom or hot seat game is
+ * set up. The value is unique among the menu's button values.
+ */
+static constexpr int32_t GameConfigMenu_DistantOpponentsValue{1000 + GAME_CONFIG_MENU_ITEM_COUNT};
+static constexpr Rect GameConfigMenu_DistantOpponentsBox{452, 172, 472, 192};
+static constexpr Rect GameConfigMenu_DistantOpponentsLabel{477, 162, 612, 202};
 
 static void DrawCaption(WindowInfo* window, MenuTitleItem* menu_item, FontColor color = Fonts_BrightYellowColor,
                         bool horizontal_align = false) {
@@ -66,6 +74,7 @@ void GameConfigMenu::Init() {
     ini_fuel_resource = settings->GetNumericValue("fuel_resource");
     ini_gold_resource = settings->GetNumericValue("gold_resource");
     ini_alien_derelicts = settings->GetNumericValue("alien_derelicts");
+    ini_distant_opponents = settings->GetNumericValue("distant_opponents");
 
     window = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
     event_click_done = false;
@@ -73,6 +82,7 @@ void GameConfigMenu::Init() {
 
     victory_limit_text[0] = '\0';
     text_edit = nullptr;
+    distant_opponents_button = nullptr;
     active_text_edit_index = 0;
 
     mouse_hide();
@@ -87,6 +97,8 @@ void GameConfigMenu::Init() {
             ButtonInit(i);
         }
     }
+
+    InitDistantOpponentsControl();
 
     Text_SetFont(GNW_TEXT_FONT_5);
 
@@ -122,6 +134,57 @@ void GameConfigMenu::Deinit() {
     }
 
     delete text_edit;
+    delete distant_opponents_button;
+}
+
+void GameConfigMenu::InitDistantOpponentsControl() {
+    if (game_mode != GAME_CONFIG_MENU_GAME_MODE_1) {
+        return;
+    }
+
+    distant_opponents_button = new (std::nothrow)
+        Button(UNCHKED, CHECKED, WindowManager_ScaleUlx(window, GameConfigMenu_DistantOpponentsBox.ulx),
+               WindowManager_ScaleUly(window, GameConfigMenu_DistantOpponentsBox.uly));
+    distant_opponents_button->Copy(window->id);
+    distant_opponents_button->SetFlags(1);
+    distant_opponents_button->SetPValue(GameConfigMenu_DistantOpponentsValue);
+    distant_opponents_button->SetRValue(GameConfigMenu_DistantOpponentsValue);
+    distant_opponents_button->SetSfx(KCARG0);
+    distant_opponents_button->RegisterButton(window->id);
+    distant_opponents_button->SetRestState(ResourceManager_GetSettings()->GetNumericValue("distant_opponents") != 0);
+}
+
+void GameConfigMenu::DrawDistantOpponentsControl() {
+    if (!distant_opponents_button) {
+        return;
+    }
+
+    /* the panel background was just restored, put the box and its caption back on top */
+    const bool checked = ResourceManager_GetSettings()->GetNumericValue("distant_opponents") != 0;
+
+    WindowManager_LoadSimpleImage(checked ? CHECKED : UNCHKED,
+                                  WindowManager_ScaleUlx(window, GameConfigMenu_DistantOpponentsBox.ulx),
+                                  WindowManager_ScaleUly(window, GameConfigMenu_DistantOpponentsBox.uly), true, window);
+
+    MenuTitleItem caption{GameConfigMenu_DistantOpponentsLabel, _(c0ac)};
+
+    DrawCaption(window, &caption, Fonts_BrightBrownColor);
+}
+
+bool GameConfigMenu::ProcessDistantOpponentsKey(int32_t input) {
+    if (!distant_opponents_button || input != GameConfigMenu_DistantOpponentsValue) {
+        return false;
+    }
+
+    distant_opponents_button->PlaySound();
+
+    ResourceManager_GetSettings()->SetNumericValue("distant_opponents",
+                                                   win_button_down(distant_opponents_button->GetId()) ? 1 : 0);
+
+    DrawPanelPlayMode();
+    win_draw(window->id);
+
+    return true;
 }
 
 void GameConfigMenu::EventComputerOpponent() {
@@ -284,6 +347,7 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("fuel_resource", ini_fuel_resource);
     settings->SetNumericValue("gold_resource", ini_gold_resource);
     settings->SetNumericValue("alien_derelicts", ini_alien_derelicts);
+    settings->SetNumericValue("distant_opponents", ini_distant_opponents);
 
     event_click_cancel = true;
 }
@@ -393,6 +457,7 @@ void GameConfigMenu::DrawPanelTurnTimers() {
 void GameConfigMenu::DrawPanelPlayMode() {
     DrawBgPanel(3);
     DrawRadioButtons(2, 29, ResourceManager_GetSettings()->GetNumericValue("play_mode"));
+    DrawDistantOpponentsControl();
 }
 
 void GameConfigMenu::DrawPanelStartingCredit() {

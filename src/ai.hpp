@@ -43,6 +43,8 @@ void Ai_ClearTasksPendingFlags();
 void Ai_FileLoad(SmartFileReader& file);
 void Ai_FileSave(SmartFileWriter& file);
 void Ai_SelectStartingPosition(uint16_t team);
+int32_t Ai_GetDistantStartDistance();
+bool Ai_IsFarFromHumanPlayers(Point site, uint16_t team);
 void Ai_AddUnitToTrackerList(UnitInfo* unit);
 void Ai_EnableAutoSurvey(UnitInfo* unit);
 bool Ai_IsDangerousLocation(UnitInfo* unit, Point destination, int32_t caution_level, bool is_for_attacking);

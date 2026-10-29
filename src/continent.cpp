@@ -23,6 +23,7 @@
 
 #include "access.hpp"
 #include "accessmap.hpp"
+#include "ai.hpp"
 #include "continentfiller.hpp"
 #include "randomizer.hpp"
 #include "resource_manager.hpp"
@@ -53,6 +54,10 @@ bool Continent::IsViableSite(bool test_proximity, uint16_t team, Point site) {
         if (test_proximity) {
             if (IsDangerousProximity(site.x, site.y, team,
                                      ResourceManager_GetSettings()->GetNumericValue("proximity_range") + 4)) {
+                return false;
+            }
+
+            if (!Ai_IsFarFromHumanPlayers(site, team)) {
                 return false;
             }
         }
