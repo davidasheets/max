@@ -8831,6 +8831,39 @@
 		},
 		"d7f2": {
 			"en-US": "%s (computer):\nSelect its starting location. Escape lets the computer choose."
+		},
+		"d7f3": {
+			"en-US": "AI strategy"
+		},
+		"d7f4": {
+			"en-US": "Auto"
+		},
+		"d7f5": {
+			"en-US": "Defensive"
+		},
+		"d7f6": {
+			"en-US": "Missiles"
+		},
+		"d7f7": {
+			"en-US": "Air"
+		},
+		"d7f8": {
+			"en-US": "Sea"
+		},
+		"d7f9": {
+			"en-US": "Scout horde"
+		},
+		"d7fa": {
+			"en-US": "Tank horde"
+		},
+		"d7fb": {
+			"en-US": "Fast attack"
+		},
+		"d7fc": {
+			"en-US": "Combined arms"
+		},
+		"d7fd": {
+			"en-US": "Espionage"
 		}
 	}
 }

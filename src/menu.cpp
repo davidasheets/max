@@ -107,6 +107,13 @@ static const ResourceID menu_briefing_backgrounds[] = {ENDGAME1, ENDGAME2, ENDGA
 const std::string menu_team_clan_setting[PLAYER_TEAM_MAX] = {"red_team_clan", "green_team_clan", "blue_team_clan",
                                                              "gray_team_clan", "alien_team_clan"};
 
+const std::string menu_team_computer_clan_setting[PLAYER_TEAM_MAX - 1] = {
+    "red_team_computer_clan", "green_team_computer_clan", "blue_team_computer_clan", "gray_team_computer_clan"};
+
+const std::string menu_team_computer_strategy_setting[PLAYER_TEAM_MAX - 1] = {
+    "red_team_computer_strategy", "green_team_computer_strategy", "blue_team_computer_strategy",
+    "gray_team_computer_strategy"};
+
 const std::string menu_team_name_setting[PLAYER_TEAM_MAX] = {"red_team_name", "green_team_name", "blue_team_name",
                                                              "gray_team_name", "alien_team_name"};
 
@@ -1935,6 +1942,10 @@ int32_t menu_choose_player_menu_loop(bool is_single_player) {
             event_release = false;
         }
 
+        if (choose_player_menu.ProcessStrategyKey(choose_player_menu.key_press)) {
+            continue;
+        }
+
         for (uint32_t i = 0; i < CHOOSE_PLAYER_MENU_ITEM_COUNT; ++i) {
             if (choose_player_menu.buttons[i]) {
                 if (choose_player_menu.key_press == static_cast<int32_t>(i + GNW_INPUT_PRESS)) {
@@ -2189,6 +2200,16 @@ int32_t menu_custom_game_menu(const bool is_single_player) {
 
         if (!player_menu_passed) {
             enter_planet_select_menu = true;
+
+        } else {
+            /* computer teams start with the clan chosen for them, the AI picks one for TEAM_CLAN_RANDOM */
+            for (int32_t i = PLAYER_TEAM_RED; i < PLAYER_TEAM_MAX - 1; ++i) {
+                if (ResourceManager_GetSettings()->GetNumericValue(menu_team_player_setting[i]) == TEAM_TYPE_COMPUTER) {
+                    ResourceManager_GetSettings()->SetNumericValue(
+                        menu_team_clan_setting[i],
+                        ResourceManager_GetSettings()->GetNumericValue(menu_team_computer_clan_setting[i]));
+                }
+            }
         }
 
     } while (!player_menu_passed);

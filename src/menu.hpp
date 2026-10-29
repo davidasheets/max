@@ -33,6 +33,10 @@ struct MenuTitleItem {
 extern const std::string menu_team_name_setting[PLAYER_TEAM_MAX];
 extern const std::string menu_team_player_setting[PLAYER_TEAM_MAX];
 extern const std::string menu_team_clan_setting[PLAYER_TEAM_MAX];
+/* Clan the player chose for a computer team in a custom or hot seat game, TEAM_CLAN_RANDOM leaves it to the AI. */
+extern const std::string menu_team_computer_clan_setting[PLAYER_TEAM_MAX - 1];
+/* Strategy the player chose for a computer team in a custom or hot seat game, AI_STRATEGY_RANDOM for automatic. */
+extern const std::string menu_team_computer_strategy_setting[PLAYER_TEAM_MAX - 1];
 extern const std::string menu_team_strategy_setting[PLAYER_TEAM_MAX];
 extern const std::string menu_research_factor_setting[RESEARCH_TOPIC_COUNT];
 

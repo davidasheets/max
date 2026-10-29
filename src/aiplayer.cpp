@@ -21,6 +21,9 @@
 
 #include "aiplayer.hpp"
 
+#include <algorithm>
+#include <iterator>
+
 #include "access.hpp"
 #include "ai.hpp"
 #include "aiattack.hpp"
@@ -1146,10 +1149,47 @@ bool AiPlayer::IsSurfaceTypePresent(Point site, int32_t range, int32_t surface_t
     return false;
 }
 
-int32_t AiPlayer::SelectTeamClan() {
-    int32_t team_clan{TEAM_CLAN_RANDOM};
+/* Strategies that suit a clan, the reverse of the choices in AiPlayer::SelectTeamClan(). */
+static bool AiPlayer_IsClanStrategy(int32_t clan, int32_t strategy) {
+    switch (clan) {
+        case TEAM_CLAN_THE_CHOSEN:
+            return strategy == AI_STRATEGY_AIR;
 
-    switch (strategy) {
+        case TEAM_CLAN_CRIMSON_PATH:
+            return strategy == AI_STRATEGY_SEA || strategy == AI_STRATEGY_ESPIONAGE;
+
+        case TEAM_CLAN_VON_GRIFFIN:
+            return strategy == AI_STRATEGY_COMBINED_ARMS || strategy == AI_STRATEGY_ESPIONAGE;
+
+        case TEAM_CLAN_AYERS_HAND:
+            return strategy == AI_STRATEGY_MISSILES || strategy == AI_STRATEGY_COMBINED_ARMS;
+
+        case TEAM_CLAN_MUSASHI:
+            return strategy == AI_STRATEGY_TANK_HORDE || strategy == AI_STRATEGY_COMBINED_ARMS;
+
+        case TEAM_CLAN_SACRED_EIGHTS:
+            return strategy == AI_STRATEGY_SCOUT_HORDE || strategy == AI_STRATEGY_FAST_ATTACK;
+
+        case TEAM_CLAN_7_KNIGHTS:
+            return strategy == AI_STRATEGY_DEFENSIVE;
+
+        case TEAM_CLAN_AXIS_INC:
+            return strategy == AI_STRATEGY_DEFENSIVE || strategy == AI_STRATEGY_MISSILES ||
+                   strategy == AI_STRATEGY_AIR || strategy == AI_STRATEGY_SEA || strategy == AI_STRATEGY_COMBINED_ARMS;
+
+        default:
+            return true;
+    }
+}
+
+int32_t AiPlayer::SelectTeamClan() {
+    int32_t team_clan{Ai_GetChosenClan(player_team)};
+
+    /* a clan the player chose for this computer team stays, the strategy was picked to suit it */
+    switch (team_clan != TEAM_CLAN_RANDOM ? AI_STRATEGY_RANDOM : strategy) {
+        case AI_STRATEGY_RANDOM: {
+        } break;
+
         case AI_STRATEGY_DEFENSIVE: {
             if (Randomizer_Generate(7)) {
                 team_clan = TEAM_CLAN_7_KNIGHTS;
@@ -1222,6 +1262,10 @@ int32_t AiPlayer::SelectTeamClan() {
     }
 
     ResourceManager_GetSettings()->SetNumericValue(menu_team_clan_setting[player_team], team_clan);
+
+    SDL_Log("AI: team %i plays clan %i%s with strategy %i%s.", player_team, team_clan,
+            Ai_GetChosenClan(player_team) != TEAM_CLAN_RANDOM ? " (chosen by the player)" : "", strategy,
+            Ai_GetChosenStrategy(player_team) == strategy ? " (chosen by the player)" : "");
 
     ResourceManager_InitClanUnitValues(player_team);
 
@@ -4071,11 +4115,29 @@ bool AiPlayer::SelectStrategy() {
         }
     }
 
+    /* the strategy the player chose for this computer team, unless this map rules it out */
+    if (strategy == AI_STRATEGY_RANDOM) {
+        const int32_t chosen_strategy = Ai_GetChosenStrategy(player_team);
+
+        if (chosen_strategy != AI_STRATEGY_RANDOM) {
+            if (strategy_scores[chosen_strategy] > 0) {
+                strategy = chosen_strategy;
+
+            } else {
+                SDL_Log("AI: team %i cannot play strategy %i on this map, choosing another one.", player_team,
+                        chosen_strategy);
+            }
+        }
+    }
+
     if (strategy == AI_STRATEGY_RANDOM) {
         int32_t total_score = 0;
         int32_t potential_strategies = 0;
+        uint16_t map_strategy_scores[AI_STRATEGY_MAX];
 
         for (int32_t i = 0; i < AI_STRATEGY_MAX; ++i) {
+            map_strategy_scores[i] = strategy_scores[i];
+
             if (strategy_scores[i] > 0) {
                 ++potential_strategies;
             }
@@ -4094,6 +4156,42 @@ bool AiPlayer::SelectStrategy() {
                     AiPlayer_Teams[team].GetStrategy() != AI_STRATEGY_RANDOM) {
                     strategy_scores[AiPlayer_Teams[team].GetStrategy()] = 0;
                 }
+            }
+        }
+
+        /* the player chose the clan: keep to the strategies that suit it, preferably ones that no other computer
+         * team plays, and only drop the clan's strategies if this map allows none of them
+         */
+        const int32_t chosen_clan = Ai_GetChosenClan(player_team);
+
+        if (chosen_clan != TEAM_CLAN_RANDOM) {
+            bool found = false;
+
+            const uint16_t* const score_sets[] = {strategy_scores, map_strategy_scores};
+
+            for (const uint16_t* scores : score_sets) {
+                int32_t clan_total = 0;
+
+                for (int32_t i = 0; i < AI_STRATEGY_MAX; ++i) {
+                    clan_total += AiPlayer_IsClanStrategy(chosen_clan, i) ? scores[i] : 0;
+                }
+
+                if (clan_total > 0) {
+                    uint16_t clan_scores[AI_STRATEGY_MAX];
+
+                    for (int32_t i = 0; i < AI_STRATEGY_MAX; ++i) {
+                        clan_scores[i] = AiPlayer_IsClanStrategy(chosen_clan, i) ? scores[i] : 0;
+                    }
+
+                    std::copy(std::begin(clan_scores), std::end(clan_scores), strategy_scores);
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found) {
+                SDL_Log("AI: team %i plays clan %i, none of its strategies suit this map, choosing any strategy.",
+                        player_team, chosen_clan);
             }
         }
 

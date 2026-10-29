@@ -27,6 +27,7 @@
 
 #define CHOOSE_PLAYER_MENU_ITEM_COUNT 19
 #define CHOOSE_PLAYER_MENU_TITLE_COUNT 6
+#define CHOOSE_PLAYER_MENU_TEAM_COUNT 4
 
 class ChoosePlayerMenu;
 
@@ -80,7 +81,17 @@ class ChoosePlayerMenu {
 
     void ButtonInit(int32_t index, int32_t mode);
     void UpdateButtons();
+    [[nodiscard]] bool IsComputerClanSelectable() const;
     void ButtonSetState(int32_t team, int32_t rest_state);
+    [[nodiscard]] bool IsComputerStrategySelectable(int32_t team) const;
+    [[nodiscard]] Rect GetStrategyBounds(int32_t team) const;
+    void InitStrategyButtons();
+    void DeinitStrategyButtons();
+    void DrawStrategyLabels();
+
+    /* clickable "AI strategy" labels under the team numbers, one per computer team */
+    Button* strategy_buttons[CHOOSE_PLAYER_MENU_TEAM_COUNT]{};
+    uint8_t* strategy_backgrounds[CHOOSE_PLAYER_MENU_TEAM_COUNT]{};
 
 public:
     WindowInfo* window;
@@ -93,6 +104,8 @@ public:
 
     void Init();
     void Deinit();
+    /* Handles a click on a strategy label, returns true if \p key was used. */
+    bool ProcessStrategyKey(int32_t key);
     void EventSelectHuman();
     void EventSelectComputer();
     void EventSelectNone();

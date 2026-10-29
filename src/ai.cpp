@@ -159,6 +159,32 @@ bool Ai_IsCustomGameSetup() {
     return category == MISSION_CATEGORY_CUSTOM || category == MISSION_CATEGORY_HOT_SEAT;
 }
 
+/* The clan the player chose for computer team \p team on the Choose Player menu of a custom or hot seat game, or
+ * TEAM_CLAN_RANDOM when the AI picks one to suit its strategy.
+ */
+int32_t Ai_GetChosenClan(uint16_t team) {
+    if (team >= PLAYER_TEAM_MAX - 1 || !Ai_IsCustomGameSetup()) {
+        return TEAM_CLAN_RANDOM;
+    }
+
+    const int32_t clan = ResourceManager_GetSettings()->GetNumericValue(menu_team_computer_clan_setting[team]);
+
+    return (clan >= TEAM_CLAN_THE_CHOSEN && clan <= TEAM_CLAN_AXIS_INC) ? clan : TEAM_CLAN_RANDOM;
+}
+
+/* The strategy the player chose for computer team \p team on the Choose Player menu of a custom or hot seat game, or
+ * AI_STRATEGY_RANDOM when the AI picks one.
+ */
+int32_t Ai_GetChosenStrategy(uint16_t team) {
+    if (team >= PLAYER_TEAM_MAX - 1 || !Ai_IsCustomGameSetup()) {
+        return AI_STRATEGY_RANDOM;
+    }
+
+    const int32_t strategy = ResourceManager_GetSettings()->GetNumericValue(menu_team_computer_strategy_setting[team]);
+
+    return (strategy > AI_STRATEGY_RANDOM && strategy < AI_STRATEGY_MAX) ? strategy : AI_STRATEGY_RANDOM;
+}
+
 static bool Ai_IsDistantStartEnabled() {
     if (ResourceManager_GetSettings()->GetNumericValue("distant_opponents_percent") <= 0) {
         return false;
