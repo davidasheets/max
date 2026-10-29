@@ -23,6 +23,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
 #include <ctime>
 #include <format>
 #include <vector>
@@ -299,6 +300,13 @@ static float GameManager_ScrollRate;
 static bool GameManager_PlayerMissionSetup(uint16_t team);
 static void GameManager_DrawSelectSiteMessage(uint16_t team);
 static bool GameManager_SelectSite(uint16_t team);
+
+enum GameManager_ComputerSiteChoice { COMPUTER_SITE_PICKED, COMPUTER_SITE_AUTOMATIC, COMPUTER_SITE_ABORT };
+
+static GameManager_ComputerSiteChoice GameManager_SelectComputerSite(uint16_t team);
+
+/* True while the player picks the landing site of a computer team, see GameManager_SelectComputerSite(). */
+static bool GameManager_ComputerSiteSelection{false};
 static void GameManager_InitMap();
 static void GameManager_GameSetup(int32_t game_state);
 static void GameManager_GameLoopCleanup();
@@ -3066,6 +3074,15 @@ bool GameManager_InitGame() {
                 GameManager_InitMap();
             }
 
+            /* "choose_computer_sites": the player picks where this computer team lands */
+            if (Ai_IsCustomGameSetup() && ResourceManager_GetSettings()->GetNumericValue("choose_computer_sites") &&
+                GameManager_PlayerTeam < PLAYER_TEAM_ALIEN &&
+                UnitsManager_TeamInfo[GameManager_PlayerTeam].team_type == TEAM_TYPE_PLAYER) {
+                if (GameManager_SelectComputerSite(i) == COMPUTER_SITE_ABORT) {
+                    return false;
+                }
+            }
+
             if (Ai_SetupStrategy(i)) {
                 if (Remote_IsNetworkGame) {
                     Remote_SendNetPacket_12(i);
@@ -4088,6 +4105,133 @@ void GameManager_DrawMouseCoordinates(int32_t x, int32_t y) {
     GameManager_DrawDisplayPanel(MENU_DISPLAY_CONTROL_COORDINATES, text, 0xA2, 21);
 }
 
+/* Draws a box in the team colour around each landing site in \p sites: the exclusion zone that another landing site
+ * must stay out of, with the site itself filled in. Drawn on top of the map after every frame.
+ */
+static void GameManager_DrawLandingSiteMarkers(const std::vector<std::pair<uint16_t, Point>>& sites) {
+    WindowInfo* const window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const int32_t exclude_range = ResourceManager_GetSettings()->GetNumericValue("exclude_range");
+    const int32_t window_width = window->window.lrx - window->window.ulx;
+    const int32_t window_height = window->window.lry - window->window.uly;
+    const int32_t team_colors[PLAYER_TEAM_MAX] = {COLOR_RED, COLOR_GREEN, COLOR_BLUE, 0xFF, COLOR_YELLOW};
+
+    auto to_screen_x = [](int32_t grid) {
+        return static_cast<int32_t>((static_cast<int64_t>(grid) * GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) /
+                                    Gfx_MapScalingFactor) -
+               Gfx_MapWindowUlx;
+    };
+    auto to_screen_y = [](int32_t grid) {
+        return static_cast<int32_t>((static_cast<int64_t>(grid) * GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) /
+                                    Gfx_MapScalingFactor) -
+               Gfx_MapWindowUly;
+    };
+
+    for (const auto& [team, site] : sites) {
+        const int32_t color = team_colors[team < PLAYER_TEAM_MAX ? team : PLAYER_TEAM_RED];
+        const int32_t ulx = std::max(0, to_screen_x(site.x - exclude_range));
+        const int32_t uly = std::max(0, to_screen_y(site.y - exclude_range));
+        const int32_t lrx = std::min(window_width - 1, to_screen_x(site.x + exclude_range + 1) - 1);
+        const int32_t lry = std::min(window_height - 1, to_screen_y(site.y + exclude_range + 1) - 1);
+
+        if (lrx - ulx < 4 || lry - uly < 4) {
+            continue;
+        }
+
+        draw_box(window->buffer, window->width, ulx, uly, lrx, lry, color);
+        draw_box(window->buffer, window->width, ulx + 1, uly + 1, lrx - 1, lry - 1, color);
+
+        const int32_t site_ulx = std::clamp(to_screen_x(site.x), 0, window_width - 1);
+        const int32_t site_uly = std::clamp(to_screen_y(site.y), 0, window_height - 1);
+        const int32_t site_size = std::max(2, to_screen_x(site.x + 1) - to_screen_x(site.x));
+
+        buf_fill(&window->buffer[site_uly * window->width + site_ulx],
+                 std::min(site_size, window_width - site_ulx), std::min(site_size, window_height - site_uly),
+                 window->width, color);
+    }
+
+    win_draw_rect(window->id, &window->window);
+}
+
+/* Lets the human player pick the landing site of computer team \p team on the site selection map. The landing sites
+ * chosen so far are marked with a box in their team colour and must stay out of each other's exclusion zone.
+ * Escape leaves the choice to the computer.
+ */
+GameManager_ComputerSiteChoice GameManager_SelectComputerSite(uint16_t team) {
+    const auto saved_active_turn_team = GameManager_ActiveTurnTeam;
+    const int32_t exclude_range = ResourceManager_GetSettings()->GetNumericValue("exclude_range");
+    const char* menu_team_names[] = {_(f394), _(a8a6), _(a3ee), _(319d), ""};
+    std::vector<std::pair<uint16_t, Point>> sites;
+    GameManager_ComputerSiteChoice result = COMPUTER_SITE_AUTOMATIC;
+
+    for (int32_t i = PLAYER_TEAM_RED; i < PLAYER_TEAM_MAX - 1; ++i) {
+        if (i != team && UnitsManager_TeamInfo[i].team_type != TEAM_TYPE_NONE &&
+            UnitsManager_TeamMissionSupplies[i].units.GetCount() > 0) {
+            sites.emplace_back(static_cast<uint16_t>(i), UnitsManager_TeamMissionSupplies[i].starting_position);
+        }
+    }
+
+    GameManager_ActiveTurnTeam = team;
+    GameManager_ComputerSiteSelection = true;
+
+    GameManager_UpdateMainMapView(MAP_VIEW_ZOOM, 4, 0, false);
+    GameManager_ProcessTick(true);
+    GameManager_DrawLandingSiteMarkers(sites);
+
+    {
+        char message[400];
+
+        snprintf(message, sizeof(message), _(d7f2), menu_team_names[team]);
+        MessageManager_DrawMessage(message, MESSAGE_BOX_INFO, MESSAGE_BOX_MODAL, true);
+    }
+
+    for (;;) {
+        MouseEvent::Clear();
+        GameManager_GameState = GAME_STATE_7_SITE_SELECT;
+        Cursor_SetCursor(CURSOR_HAND);
+
+        while (GameManager_GameState == GAME_STATE_7_SITE_SELECT) {
+            GameManager_ProgressTurn();
+            GameManager_DrawLandingSiteMarkers(sites);
+        }
+
+        if (GameManager_GameState == GAME_STATE_13_SITE_SELECTED) {
+            const Point site = UnitsManager_TeamMissionSupplies[team].starting_position;
+            bool overlap = false;
+
+            for (const auto& other : sites) {
+                overlap = overlap || (labs(site.x - other.second.x) <= exclude_range &&
+                                      labs(site.y - other.second.y) <= exclude_range);
+            }
+
+            if (overlap) {
+                MessageManager_DrawMessage(_(3a97), MESSAGE_BOX_WARNING, MESSAGE_BOX_MODELESS);
+                continue;
+            }
+
+            Ai_SetManualStartingPosition(team, site);
+            result = COMPUTER_SITE_PICKED;
+
+        } else if (GameManager_GameState == GAME_STATE_14_EXIT_SITE_SELECT) {
+            SDL_Log("Site select: the computer chooses the landing site of team %i.", team);
+
+            GameManager_GameState = GAME_STATE_13_SITE_SELECTED;
+
+        } else {
+            result = COMPUTER_SITE_ABORT;
+        }
+
+        break;
+    }
+
+    MessageManager_ClearMessageBox();
+
+    GameManager_ComputerSiteSelection = false;
+    GameManager_ActiveTurnTeam = saved_active_turn_team;
+    GameManager_UpdateDrawBounds();
+
+    return result;
+}
+
 bool GameManager_HandleProximityOverlaps() {
     bool flag;
 
@@ -4212,7 +4356,8 @@ uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
     }
 
     if ((GameManager_GameState == GAME_STATE_9_END_TURN && GameManager_PlayMode != PLAY_MODE_SIMULTANEOUS_MOVES) ||
-        UnitsManager_TeamInfo[GameManager_ActiveTurnTeam].team_type != TEAM_TYPE_PLAYER) {
+        (UnitsManager_TeamInfo[GameManager_ActiveTurnTeam].team_type != TEAM_TYPE_PLAYER &&
+         !GameManager_ComputerSiteSelection)) {
         uint8_t result;
 
         if (team_unit) {

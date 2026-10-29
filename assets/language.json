@@ -8764,7 +8764,7 @@
 			"en-US": "Desert world"
 		},
 		"c0ac": {
-			"en-US": "Computer opponent distance"
+			"en-US": "Opponent distance"
 		},
 		"c0ad": {
 			"en-US": "% (off)"
@@ -8825,6 +8825,12 @@
 		},
 		"d7f0": {
 			"en-US": "Computers apart too"
+		},
+		"d7f1": {
+			"en-US": "Pick computer sites"
+		},
+		"d7f2": {
+			"en-US": "%s (computer):\nSelect its starting location. Escape lets the computer choose."
 		}
 	}
 }

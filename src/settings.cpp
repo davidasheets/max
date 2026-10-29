@@ -124,6 +124,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"alien_derelicts", {0, "OPTIONS"}},
     {"distant_opponents_percent", {0, "OPTIONS"}},
     {"distant_opponents_ai", {0, "OPTIONS"}},
+    {"choose_computer_sites", {0, "OPTIONS"}},
     {"effects", {1, "PREFERENCES"}},
     {"click_scroll", {1, "PREFERENCES"}},
     {"quick_scroll", {16, "PREFERENCES"}},

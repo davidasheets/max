@@ -131,8 +131,20 @@ void Ai_SelectStartingPosition(uint16_t team) {
     UnitsManager_TeamMissionSupplies[team].starting_position = position;
 }
 
-static bool Ai_IsDistantStartEnabled() {
-    if (Remote_IsNetworkGame || ResourceManager_GetSettings()->GetNumericValue("distant_opponents_percent") <= 0) {
+/* Landing sites the player picked for computer teams ("choose_computer_sites"), used once by Ai_SetupStrategy(). */
+static bool Ai_HasManualStartingPosition[PLAYER_TEAM_MAX];
+static Point Ai_ManualStartingPosition[PLAYER_TEAM_MAX];
+
+void Ai_SetManualStartingPosition(uint16_t team, Point site) {
+    if (team < PLAYER_TEAM_MAX) {
+        Ai_HasManualStartingPosition[team] = true;
+        Ai_ManualStartingPosition[team] = site;
+    }
+}
+
+/* The landing options of the Options Menu apply to custom and hot seat games on this computer. */
+bool Ai_IsCustomGameSetup() {
+    if (Remote_IsNetworkGame) {
         return false;
     }
 
@@ -145,6 +157,14 @@ static bool Ai_IsDistantStartEnabled() {
     const auto category = mission->GetCategory();
 
     return category == MISSION_CATEGORY_CUSTOM || category == MISSION_CATEGORY_HOT_SEAT;
+}
+
+static bool Ai_IsDistantStartEnabled() {
+    if (ResourceManager_GetSettings()->GetNumericValue("distant_opponents_percent") <= 0) {
+        return false;
+    }
+
+    return Ai_IsCustomGameSetup();
 }
 
 int32_t Ai_GetDistantStartDistance() {
@@ -278,6 +298,26 @@ static void Ai_MoveAwayFromOtherTeams(uint16_t team, int32_t minimum_distance) {
 
 bool Ai_SetupStrategy(uint16_t team) {
     ResourceManager_GetSettings()->SetStringValue(menu_team_name_setting[team], "Computer");
+
+    if (team < PLAYER_TEAM_MAX && Ai_HasManualStartingPosition[team]) {
+        /* the player picked the landing site, the strategy and the supplies are still the computer's choice */
+        const Point site = Ai_ManualStartingPosition[team];
+
+        Ai_HasManualStartingPosition[team] = false;
+        Ai_DistantStartRelaxed = true;
+
+        bool result = AiPlayer_Teams[team].SelectStrategy();
+
+        Ai_DistantStartRelaxed = false;
+
+        if (result) {
+            UnitsManager_TeamMissionSupplies[team].starting_position = site;
+
+            SDL_Log("AI: team %i lands at %i,%i, the site the player picked.", team, site.x, site.y);
+        }
+
+        return result;
+    }
 
     Ai_DistantStartRelaxed = false;
 

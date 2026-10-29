@@ -44,6 +44,8 @@ void Ai_FileLoad(SmartFileReader& file);
 void Ai_FileSave(SmartFileWriter& file);
 void Ai_SelectStartingPosition(uint16_t team);
 int32_t Ai_GetDistantStartDistance();
+bool Ai_IsCustomGameSetup();
+void Ai_SetManualStartingPosition(uint16_t team, Point site);
 bool Ai_IsFarFromOtherTeams(Point site, uint16_t team);
 void Ai_AddUnitToTrackerList(UnitInfo* unit);
 void Ai_EnableAutoSurvey(UnitInfo* unit);

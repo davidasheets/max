@@ -41,14 +41,16 @@
 static constexpr int32_t GameConfigMenu_DistantOpponentsValue{1000 + GAME_CONFIG_MENU_ITEM_COUNT};
 static constexpr int32_t GameConfigMenu_DistantOpponentsMax{100};
 static constexpr int32_t GameConfigMenu_DistantOpponentsCenterX{529};
-static constexpr int32_t GameConfigMenu_DistantOpponentsSliderY{170};
+static constexpr int32_t GameConfigMenu_DistantOpponentsSliderY{159};
 static constexpr int32_t GameConfigMenu_SliderMargin{10};
 static constexpr int32_t GameConfigMenu_SliderHeight{20};
-static constexpr Rect GameConfigMenu_DistantOpponentsCaption{444, 148, 614, 170};
-static constexpr Rect GameConfigMenu_DistantOpponentsField{452, 191, 480, 204};
-static constexpr Rect GameConfigMenu_DistantOpponentsValueText{484, 191, 614, 205};
-static constexpr Point GameConfigMenu_DistantOpponentsAiBox{452, 207};
-static constexpr Rect GameConfigMenu_DistantOpponentsAiLabel{474, 207, 619, 227};
+static constexpr Rect GameConfigMenu_DistantOpponentsCaption{444, 148, 614, 159};
+static constexpr Rect GameConfigMenu_DistantOpponentsField{452, 180, 480, 193};
+static constexpr Rect GameConfigMenu_DistantOpponentsValueText{484, 180, 614, 194};
+static constexpr Point GameConfigMenu_DistantOpponentsAiBox{452, 195};
+static constexpr Rect GameConfigMenu_DistantOpponentsAiLabel{474, 195, 619, 211};
+static constexpr Point GameConfigMenu_ChooseComputerSitesBox{452, 211};
+static constexpr Rect GameConfigMenu_ChooseComputerSitesLabel{474, 211, 619, 227};
 static constexpr int32_t GameConfigMenu_DistantOpponentsFieldColor{0x5E};
 
 static void DrawCaption(WindowInfo* window, MenuTitleItem* menu_item, FontColor color = Fonts_BrightYellowColor,
@@ -88,6 +90,7 @@ void GameConfigMenu::Init() {
     ini_alien_derelicts = settings->GetNumericValue("alien_derelicts");
     ini_distant_opponents = settings->GetNumericValue("distant_opponents_percent");
     ini_distant_opponents_ai = settings->GetNumericValue("distant_opponents_ai");
+    ini_choose_computer_sites = settings->GetNumericValue("choose_computer_sites");
 
     window = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
     event_click_done = false;
@@ -98,6 +101,7 @@ void GameConfigMenu::Init() {
     distant_opponents_button = nullptr;
     distant_opponents_field_button = nullptr;
     distant_opponents_ai_button = nullptr;
+    choose_computer_sites_button = nullptr;
     distant_opponents_edit = nullptr;
     active_text_edit_index = 0;
 
@@ -153,6 +157,7 @@ void GameConfigMenu::Deinit() {
     delete distant_opponents_button;
     delete distant_opponents_field_button;
     delete distant_opponents_ai_button;
+    delete choose_computer_sites_button;
 
     if (distant_opponents_edit) {
         distant_opponents_edit->LeaveTextEditField();
@@ -201,6 +206,19 @@ void GameConfigMenu::InitDistantOpponentsControl() {
     distant_opponents_ai_button->RegisterButton(window->id);
     distant_opponents_ai_button->SetRestState(ResourceManager_GetSettings()->GetNumericValue("distant_opponents_ai") !=
                                               0);
+
+    /* "pick computer sites" checkbox: the player places the computer teams instead of the slider rules */
+    choose_computer_sites_button = new (std::nothrow)
+        Button(UNCHKED, CHECKED, WindowManager_ScaleUlx(window, GameConfigMenu_ChooseComputerSitesBox.x),
+               WindowManager_ScaleUly(window, GameConfigMenu_ChooseComputerSitesBox.y));
+    choose_computer_sites_button->Copy(window->id);
+    choose_computer_sites_button->SetFlags(1);
+    choose_computer_sites_button->SetPValue(GameConfigMenu_DistantOpponentsValue + 4);
+    choose_computer_sites_button->SetRValue(GameConfigMenu_DistantOpponentsValue + 4);
+    choose_computer_sites_button->SetSfx(KCARG0);
+    choose_computer_sites_button->RegisterButton(window->id);
+    choose_computer_sites_button->SetRestState(
+        ResourceManager_GetSettings()->GetNumericValue("choose_computer_sites") != 0);
 
     distant_opponents_slider_active = false;
 }
@@ -283,6 +301,19 @@ void GameConfigMenu::DrawDistantOpponentsControl() {
         MenuTitleItem ai_label{GameConfigMenu_DistantOpponentsAiLabel, _(d7f0)};
 
         DrawCaption(window, &ai_label, Fonts_BrightBrownColor, false);
+    }
+
+    if (choose_computer_sites_button) {
+        const bool checked = ResourceManager_GetSettings()->GetNumericValue("choose_computer_sites") != 0;
+
+        WindowManager_LoadSimpleImage(checked ? CHECKED : UNCHKED,
+                                      WindowManager_ScaleUlx(window, GameConfigMenu_ChooseComputerSitesBox.x),
+                                      WindowManager_ScaleUly(window, GameConfigMenu_ChooseComputerSitesBox.y), true,
+                                      window);
+
+        MenuTitleItem sites_label{GameConfigMenu_ChooseComputerSitesLabel, _(d7f1)};
+
+        DrawCaption(window, &sites_label, Fonts_BrightBrownColor, false);
     }
 }
 
@@ -470,6 +501,18 @@ bool GameConfigMenu::ProcessDistantOpponentsSlider(int32_t input) {
         return true;
     }
 
+    if (input == GameConfigMenu_DistantOpponentsValue + 4) {
+        choose_computer_sites_button->PlaySound();
+
+        ResourceManager_GetSettings()->SetNumericValue("choose_computer_sites",
+                                                       win_button_down(choose_computer_sites_button->GetId()) ? 1 : 0);
+
+        DrawPanelPlayMode();
+        win_draw(window->id);
+
+        return true;
+    }
+
     if (input == GameConfigMenu_DistantOpponentsValue + 3) {
         distant_opponents_ai_button->PlaySound();
 
@@ -647,6 +690,7 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("alien_derelicts", ini_alien_derelicts);
     settings->SetNumericValue("distant_opponents_percent", ini_distant_opponents);
     settings->SetNumericValue("distant_opponents_ai", ini_distant_opponents_ai);
+    settings->SetNumericValue("choose_computer_sites", ini_choose_computer_sites);
 
     event_click_cancel = true;
 }
