@@ -88,9 +88,14 @@ class ChoosePlayerMenu {
     void InitStrategyButtons();
     void DeinitStrategyButtons();
     void DrawStrategyLabels();
+    void StepStrategy(int32_t team, int32_t step);
 
-    /* clickable "AI strategy" labels under the team numbers, one per computer team */
-    Button* strategy_buttons[CHOOSE_PLAYER_MENU_TEAM_COUNT]{};
+    /* "AI strategy" selectors under the team numbers of computer teams: the strategy name between a previous and a
+     * next arrow button
+     */
+    Button* strategy_previous_buttons[CHOOSE_PLAYER_MENU_TEAM_COUNT]{};
+    Button* strategy_next_buttons[CHOOSE_PLAYER_MENU_TEAM_COUNT]{};
+    Button* strategy_name_buttons[CHOOSE_PLAYER_MENU_TEAM_COUNT]{};
     uint8_t* strategy_backgrounds[CHOOSE_PLAYER_MENU_TEAM_COUNT]{};
 
 public:

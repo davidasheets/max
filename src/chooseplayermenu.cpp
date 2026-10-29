@@ -22,6 +22,7 @@
 #include "chooseplayermenu.hpp"
 
 #include <algorithm>
+#include <tuple>
 
 #include "enums.hpp"
 #include "grbuf.h"
@@ -33,8 +34,9 @@
 #include "text.hpp"
 #include "window_manager.hpp"
 
-/* r_value of the first strategy label button, the p_value is GNW_INPUT_PRESS higher */
-static constexpr int32_t ChoosePlayerMenu_StrategyValue{2000};
+/* r_values of the strategy arrow buttons of the first team, the p_values are GNW_INPUT_PRESS higher */
+static constexpr int32_t ChoosePlayerMenu_StrategyPrevious{2000};
+static constexpr int32_t ChoosePlayerMenu_StrategyNext{2010};
 
 /* names of AI_STRATEGY_RANDOM ("Auto") to AI_STRATEGY_ESPIONAGE */
 static const char* ChoosePlayerMenu_GetStrategyName(int32_t strategy) {
@@ -121,12 +123,13 @@ bool ChoosePlayerMenu::IsComputerStrategySelectable(int32_t team) const {
 
 Rect ChoosePlayerMenu::GetStrategyBounds(int32_t team) const {
     /* below the team number, above the next row */
-    const int32_t uly = choose_player_menu_controls[team].bounds.uly + 61;
+    const int32_t uly = choose_player_menu_controls[team].bounds.uly + 59;
 
-    return {8, uly, 166, uly + 26};
+    return {8, uly, 166, uly + 31};
 }
 
 void ChoosePlayerMenu::InitStrategyButtons() {
+    /* only the backgrounds here, DrawStrategyLabels() makes the buttons of the computer teams */
     for (int32_t i = 0; i < CHOOSE_PLAYER_MENU_TEAM_COUNT; ++i) {
         const Rect bounds = GetStrategyBounds(i);
         const int32_t ulx = WindowManager_ScaleUlx(window, bounds.ulx);
@@ -134,25 +137,23 @@ void ChoosePlayerMenu::InitStrategyButtons() {
         const int32_t width = bounds.lrx - bounds.ulx;
         const int32_t height = bounds.lry - bounds.uly;
 
-        /* keep the background so that the label can be redrawn or removed */
         strategy_backgrounds[i] = new (std::nothrow) uint8_t[width * height];
 
         buf_to_buf(&window->buffer[uly * window->width + ulx], width, height, window->width, strategy_backgrounds[i],
                    width);
-
-        strategy_buttons[i] = new (std::nothrow) Button(ulx, uly, width, height);
-        strategy_buttons[i]->SetFlags(0);
-        strategy_buttons[i]->SetRValue(ChoosePlayerMenu_StrategyValue + i);
-        strategy_buttons[i]->SetPValue(GNW_INPUT_PRESS + ChoosePlayerMenu_StrategyValue + i);
-        strategy_buttons[i]->SetSfx(KCARG0);
-        strategy_buttons[i]->RegisterButton(window->id);
     }
 }
 
 void ChoosePlayerMenu::DeinitStrategyButtons() {
     for (int32_t i = 0; i < CHOOSE_PLAYER_MENU_TEAM_COUNT; ++i) {
-        delete strategy_buttons[i];
-        strategy_buttons[i] = nullptr;
+        delete strategy_previous_buttons[i];
+        strategy_previous_buttons[i] = nullptr;
+
+        delete strategy_next_buttons[i];
+        strategy_next_buttons[i] = nullptr;
+
+        delete strategy_name_buttons[i];
+        strategy_name_buttons[i] = nullptr;
 
         delete[] strategy_backgrounds[i];
         strategy_backgrounds[i] = nullptr;
@@ -160,8 +161,13 @@ void ChoosePlayerMenu::DeinitStrategyButtons() {
 }
 
 void ChoosePlayerMenu::DrawStrategyLabels() {
+    auto arrow = reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(UPGLFT_U));
+    const int32_t arrow_width = arrow ? arrow->width : 17;
+    const int32_t arrow_height = arrow ? arrow->height : 17;
+    constexpr int32_t caption_height = 12;
+
     for (int32_t i = 0; i < CHOOSE_PLAYER_MENU_TEAM_COUNT; ++i) {
-        if (!strategy_buttons[i] || !strategy_backgrounds[i]) {
+        if (!strategy_backgrounds[i]) {
             continue;
         }
 
@@ -170,55 +176,102 @@ void ChoosePlayerMenu::DrawStrategyLabels() {
         const int32_t uly = WindowManager_ScaleUly(window, bounds.uly);
         const int32_t width = bounds.lrx - bounds.ulx;
         const int32_t height = bounds.lry - bounds.uly;
+        const int32_t row_uly = uly + caption_height;
+        const int32_t name_ulx = ulx + arrow_width + 2;
+        const int32_t name_width = width - 2 * (arrow_width + 2);
+
+        /* the buttons copy the background under them, so they go before the background is restored */
+        delete strategy_previous_buttons[i];
+        strategy_previous_buttons[i] = nullptr;
+
+        delete strategy_next_buttons[i];
+        strategy_next_buttons[i] = nullptr;
+
+        delete strategy_name_buttons[i];
+        strategy_name_buttons[i] = nullptr;
 
         buf_to_buf(strategy_backgrounds[i], width, height, width, &window->buffer[uly * window->width + ulx],
                    window->width);
 
-        if (IsComputerStrategySelectable(i)) {
-            const int32_t strategy =
-                ResourceManager_GetSettings()->GetNumericValue(menu_team_computer_strategy_setting[i]);
+        if (!IsComputerStrategySelectable(i)) {
+            continue;
+        }
 
-            Text_SetFont(GNW_TEXT_FONT_5);
+        const int32_t strategy = ResourceManager_GetSettings()->GetNumericValue(menu_team_computer_strategy_setting[i]);
 
-            Text_TextBox(window, _(d7f3), ulx, uly, width, height / 2, true, true, Fonts_BrightYellowColor);
-            Text_TextBox(window, ChoosePlayerMenu_GetStrategyName(strategy), ulx, uly + height / 2, width, height / 2,
-                         true, true, Fonts_BrightBrownColor);
+        Text_SetFont(GNW_TEXT_FONT_5);
 
-            strategy_buttons[i]->Enable();
+        Text_TextBox(window, _(d7f3), ulx, uly, width, caption_height, true, true, Fonts_BrightYellowColor);
 
-        } else {
-            strategy_buttons[i]->Disable();
+        /* a dark field for the strategy name, like the value fields of the other menus */
+        draw_box(window->buffer, window->width, name_ulx, row_uly + 1, name_ulx + name_width - 1,
+                 row_uly + arrow_height - 2, COLOR_BLACK);
+        buf_fill(&window->buffer[(row_uly + 2) * window->width + name_ulx + 1], name_width - 2, arrow_height - 4,
+                 window->width, COLOR_BLACK);
+
+        Text_TextBox(window, ChoosePlayerMenu_GetStrategyName(strategy), name_ulx, row_uly + 1, name_width,
+                     arrow_height - 2, true, true, Fonts_BrightBrownColor);
+
+        strategy_previous_buttons[i] = new (std::nothrow) Button(UPGLFT_U, UPGLFT_D, ulx, row_uly);
+        strategy_next_buttons[i] = new (std::nothrow) Button(UPGRGT_U, UPGRGT_D, ulx + width - arrow_width, row_uly);
+
+        /* clicking the name steps forward too */
+        strategy_name_buttons[i] = new (std::nothrow) Button(name_ulx, row_uly, name_width, arrow_height);
+
+        Button* const controls[] = {strategy_previous_buttons[i], strategy_next_buttons[i], strategy_name_buttons[i]};
+        const int32_t r_values[] = {ChoosePlayerMenu_StrategyPrevious + i, ChoosePlayerMenu_StrategyNext + i,
+                                    ChoosePlayerMenu_StrategyNext + i};
+
+        for (int32_t j = 0; j < 3; ++j) {
+            controls[j]->SetRValue(r_values[j]);
+            controls[j]->SetPValue(GNW_INPUT_PRESS + r_values[j]);
+            controls[j]->SetSfx(KCARG0);
+
+            if (j < 2) {
+                controls[j]->Copy(window->id);
+            }
+
+            controls[j]->RegisterButton(window->id);
+            controls[j]->Enable(true, false);
         }
     }
 }
 
+void ChoosePlayerMenu::StepStrategy(int32_t team, int32_t step) {
+    if (!IsComputerStrategySelectable(team)) {
+        return;
+    }
+
+    const auto settings = ResourceManager_GetSettings();
+    const int32_t strategy =
+        std::clamp(settings->GetNumericValue(menu_team_computer_strategy_setting[team]), 0, AI_STRATEGY_MAX - 1);
+
+    /* Auto and every strategy in a circle */
+    settings->SetNumericValue(menu_team_computer_strategy_setting[team],
+                              (strategy + step + AI_STRATEGY_MAX) % AI_STRATEGY_MAX);
+
+    DrawStrategyLabels();
+    win_draw(window->id);
+}
+
 bool ChoosePlayerMenu::ProcessStrategyKey(int32_t key) {
     for (int32_t i = 0; i < CHOOSE_PLAYER_MENU_TEAM_COUNT; ++i) {
-        if (!strategy_buttons[i]) {
-            continue;
-        }
+        for (const auto& [r_value, step, button] :
+             {std::tuple{ChoosePlayerMenu_StrategyPrevious + i, -1, strategy_previous_buttons[i]},
+              std::tuple{ChoosePlayerMenu_StrategyNext + i, 1, strategy_next_buttons[i]}}) {
+            if (key == GNW_INPUT_PRESS + r_value) {
+                if (button) {
+                    button->PlaySound();
+                }
 
-        if (key == GNW_INPUT_PRESS + ChoosePlayerMenu_StrategyValue + i) {
-            return true;
-        }
-
-        if (key == ChoosePlayerMenu_StrategyValue + i) {
-            if (IsComputerStrategySelectable(i)) {
-                const auto settings = ResourceManager_GetSettings();
-                int32_t strategy = settings->GetNumericValue(menu_team_computer_strategy_setting[i]);
-
-                /* a click steps through Auto and every strategy */
-                strategy = (std::clamp(strategy, 0, AI_STRATEGY_MAX - 1) + 1) % AI_STRATEGY_MAX;
-
-                settings->SetNumericValue(menu_team_computer_strategy_setting[i], strategy);
-
-                strategy_buttons[i]->PlaySound();
-
-                DrawStrategyLabels();
-                win_draw(window->id);
+                return true;
             }
 
-            return true;
+            if (key == r_value) {
+                StepStrategy(i, step);
+
+                return true;
+            }
         }
     }
 

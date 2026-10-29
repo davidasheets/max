@@ -130,7 +130,7 @@
 					"ly": 400
 				},
 				"text": {
-					"en-US": "These numbers represent the 4 Teams possible. Click in the columns to designate human and computer players. In a custom or hot seat game, click AI strategy below the number of a computer team to choose how it plays. Each click selects the next strategy; Auto lets the computer choose one that suits the map.",
+					"en-US": "These numbers represent the 4 Teams possible. Click in the columns to designate human and computer players. In a custom or hot seat game, use the arrows of AI strategy below the number of a computer team to choose how it plays. Auto lets the computer choose a strategy that suits the map.",
 					"fr-FR": "Ces chiffres représentent les 4 Equipes possibles. Cliquez dans les colonnes pour désigner les joueurshumains et les joueurs par ordinateur.",
 					"de-DE": "Diese Ziffern repräsentieren die 4 möglichen Teams. Klicken Sie in die Spalten, um Spieler und Computergenerierte Spieler zu bestimmen.",
 					"it-IT": "Questi numeri rappresentano le 4 Squadre possibili. Clicca nelle colonne per designare i giocatori umani e virtuali.",
@@ -6710,7 +6710,7 @@
 					"ly": 400
 				},
 				"text": {
-					"en-US": "These numbers represent the 4 Teams possible. Click in the columns to designate human and computer players. In a custom or hot seat game, click AI strategy below the number of a computer team to choose how it plays. Each click selects the next strategy; Auto lets the computer choose one that suits the map.",
+					"en-US": "These numbers represent the 4 Teams possible. Click in the columns to designate human and computer players. In a custom or hot seat game, use the arrows of AI strategy below the number of a computer team to choose how it plays. Auto lets the computer choose a strategy that suits the map.",
 					"fr-FR": "Ces chiffres représentent les 4 équipes possibles. Cliquez dans les colonnes pour désigner les joueurs humains et les joueurs par ordinateur.",
 					"de-DE": "Diese Ziffern repräsentieren die 4 möglichen Teams. Klicken Sie auf die Spalten, um reale Spieler und Computergenerierte Spieler zu kennzeichnen.",
 					"it-IT": "Questi numeri rappresentano le 4 Squadre possibili. Clicca sulle colonne per designare i giocatori umani e virtuali.",
