@@ -3238,9 +3238,9 @@
 			"AI_TARGETING_BUTTON": {
 				"coordinates": {
 					"ux": 20,
-					"uy": 4,
-					"lx": 120,
-					"ly": 38
+					"uy": 6,
+					"lx": 220,
+					"ly": 35
 				},
 				"text": {
 					"en-US": "Shows how the computer opponents of this game pick whom to fight. Changes apply from the next turn and go into every game saved afterwards; the settings for new games stay as they are."

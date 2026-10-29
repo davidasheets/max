@@ -276,8 +276,9 @@ void SaveLoadMenu_Init(const MissionCategory mission_category, SaveSlot* slots, 
 
         /* the AI targeting rules of the game being played, saved with it */
         if (!Remote_IsNetworkGame) {
-            buttons[7] = SaveLoadMenu_CreateButton(window->id, MNUBTN2U, MNUBTN2D, WindowManager_ScaleUlx(window, 20),
-                                                   WindowManager_ScaleUly(window, 4), _(d700), 1025);
+            /* the wide button of the main menu, "AI targeting" does not fit on the menu buttons of this screen */
+            buttons[7] = SaveLoadMenu_CreateButton(window->id, BLANK_UP, BLANK_DN, WindowManager_ScaleUlx(window, 20),
+                                                   WindowManager_ScaleUly(window, 6), _(d700), 1025);
         }
     }
 
