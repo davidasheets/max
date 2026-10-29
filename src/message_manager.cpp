@@ -22,6 +22,7 @@
 #include "message_manager.hpp"
 
 #include <algorithm>
+#include <cstring>
 
 #include "color.h"
 #include "dialogmenu.hpp"
@@ -291,12 +292,27 @@ void MessageManager_ClearMessageLogs() {
     }
 }
 
+/* All texts are allocated with new[], so that the destructor can release them with delete[]. */
+static char* MessageLogEntry_CopyText(const char* text) {
+    const size_t length = strlen(text) + 1;
+    char* copy = new (std::nothrow) char[length];
+
+    if (copy) {
+        memcpy(copy, text, length);
+    }
+
+    return copy;
+}
+
 MessageLogEntry::MessageLogEntry(SmartFileReader& file) {
     uint16_t length;
 
     file.Read(length);
-    text = new (std::nothrow) char[length];
+
+    /* the saved length counts the terminating zero, make sure there is one even in a damaged file */
+    text = new (std::nothrow) char[length + 1];
     file.Read(text, length);
+    text[length] = '\0';
     unit = dynamic_cast<UnitInfo*>(file.ReadObject());
     file.Read(point);
     file.Read(is_alert_message);
@@ -304,12 +320,12 @@ MessageLogEntry::MessageLogEntry(SmartFileReader& file) {
 }
 
 MessageLogEntry::MessageLogEntry(const char* text, ResourceID id)
-    : id(id), text(strdup(text)), is_alert_message(false) {}
+    : id(id), text(MessageLogEntry_CopyText(text)), is_alert_message(false) {}
 
 MessageLogEntry::MessageLogEntry(const char* text, UnitInfo* unit, Point point)
-    : text(strdup(text)), unit(unit), point(point), is_alert_message(true), id(INVALID_ID) {}
+    : text(MessageLogEntry_CopyText(text)), unit(unit), point(point), is_alert_message(true), id(INVALID_ID) {}
 
-MessageLogEntry::~MessageLogEntry() { delete text; }
+MessageLogEntry::~MessageLogEntry() { delete[] text; }
 
 void MessageLogEntry::FileSave(SmartFileWriter& file) {
     uint16_t length = strlen(text) + 1;
