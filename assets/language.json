@@ -8767,13 +8767,13 @@
 			"en-US": "Computer opponent distance"
 		},
 		"c0ad": {
-			"en-US": "Off"
+			"en-US": "% (off)"
 		},
 		"c0ae": {
-			"en-US": "%i%% of map diagonal"
+			"en-US": "% of map diagonal"
 		},
 		"c0af": {
-			"en-US": "As far as possible"
+			"en-US": "% (farthest)"
 		},
 		"d7e0": {
 			"en-US": "Save Loadout"

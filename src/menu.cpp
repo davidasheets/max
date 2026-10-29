@@ -1855,6 +1855,10 @@ int32_t menu_options_menu_loop(int32_t game_mode) {
             event_release = false;
         }
 
+        if (game_config_menu.ProcessDistantOpponentsEdit(game_config_menu.key)) {
+            continue;
+        }
+
         if (game_config_menu.text_edit) {
             if (game_config_menu.text_edit->ProcessKeyPress(game_config_menu.key)) {
                 if (game_config_menu.key == GNW_KB_KEY_ESCAPE || game_config_menu.key == GNW_KB_KEY_RETURN) {

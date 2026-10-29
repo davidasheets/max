@@ -65,6 +65,7 @@ public:
     void EnterTextEditField();
     void LeaveTextEditField();
     void DrawFullText(int32_t refresh_screen = true);
+    [[nodiscard]] const char* GetEditedText() const { return edited_text; }
     void UpdateWindow(WindowInfo* window);
     void AcceptEditedText();
     int32_t ProcessKeyPress(int32_t key);

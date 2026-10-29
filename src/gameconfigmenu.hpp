@@ -169,6 +169,11 @@ class GameConfigMenu {
     void InitDistantOpponentsControl();
     void DrawDistantOpponentsControl();
     void UpdateDistantOpponentsSlider();
+    void DrawDistantOpponentsField(bool draw_number);
+    void SetDistantOpponentsPercent(int32_t percent);
+    void StartDistantOpponentsEdit();
+    void FinishDistantOpponentsEdit(bool accept);
+    void UpdateDistantOpponentsFromEdit();
     [[nodiscard]] Rect GetDistantOpponentsSliderBounds() const;
 
 public:
@@ -182,6 +187,10 @@ public:
     TextEdit* text_edit;
     Button* distant_opponents_button;
     bool distant_opponents_slider_active;
+    Button* distant_opponents_field_button;
+    TextEdit* distant_opponents_edit;
+    char distant_opponents_edit_text[8];
+    int32_t distant_opponents_edit_initial;
     Image* bg_panels[6];
     char victory_limit_text[30];
     uint32_t active_text_edit_index;
@@ -201,6 +210,7 @@ public:
     void Init();
     void Deinit();
     [[nodiscard]] bool ProcessDistantOpponentsSlider(int32_t input);
+    [[nodiscard]] bool ProcessDistantOpponentsEdit(int32_t input);
     void EventComputerOpponent();
     void EventTurnTimer();
     void EventEndturn();

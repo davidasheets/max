@@ -45,7 +45,9 @@ static constexpr int32_t GameConfigMenu_DistantOpponentsSliderY{178};
 static constexpr int32_t GameConfigMenu_SliderMargin{10};
 static constexpr int32_t GameConfigMenu_SliderHeight{20};
 static constexpr Rect GameConfigMenu_DistantOpponentsCaption{444, 152, 614, 176};
-static constexpr Rect GameConfigMenu_DistantOpponentsValueText{444, 199, 614, 213};
+static constexpr Rect GameConfigMenu_DistantOpponentsField{452, 199, 480, 212};
+static constexpr Rect GameConfigMenu_DistantOpponentsValueText{484, 199, 614, 213};
+static constexpr int32_t GameConfigMenu_DistantOpponentsFieldColor{0x5E};
 
 static void DrawCaption(WindowInfo* window, MenuTitleItem* menu_item, FontColor color = Fonts_BrightYellowColor,
                         bool horizontal_align = false) {
@@ -91,6 +93,8 @@ void GameConfigMenu::Init() {
     victory_limit_text[0] = '\0';
     text_edit = nullptr;
     distant_opponents_button = nullptr;
+    distant_opponents_field_button = nullptr;
+    distant_opponents_edit = nullptr;
     active_text_edit_index = 0;
 
     mouse_hide();
@@ -143,6 +147,12 @@ void GameConfigMenu::Deinit() {
 
     delete text_edit;
     delete distant_opponents_button;
+    delete distant_opponents_field_button;
+
+    if (distant_opponents_edit) {
+        distant_opponents_edit->LeaveTextEditField();
+        delete distant_opponents_edit;
+    }
 }
 
 void GameConfigMenu::InitDistantOpponentsControl() {
@@ -161,6 +171,18 @@ void GameConfigMenu::InitDistantOpponentsControl() {
     distant_opponents_button->SetRValue(GameConfigMenu_DistantOpponentsValue + 1);
     distant_opponents_button->SetSfx(KCARG0);
     distant_opponents_button->RegisterButton(window->id);
+
+    /* clicking the number below the slider lets the player type the value */
+    const Rect& field = GameConfigMenu_DistantOpponentsField;
+
+    distant_opponents_field_button = new (std::nothrow)
+        Button(WindowManager_ScaleUlx(window, field.ulx), WindowManager_ScaleUly(window, field.uly),
+               field.lrx - field.ulx + 1, field.lry - field.uly + 1);
+    distant_opponents_field_button->SetFlags(0);
+    distant_opponents_field_button->SetPValue(GNW_INPUT_PRESS + GameConfigMenu_DistantOpponentsValue + 2);
+    distant_opponents_field_button->SetRValue(GameConfigMenu_DistantOpponentsValue + 2);
+    distant_opponents_field_button->SetSfx(KCARG0);
+    distant_opponents_field_button->RegisterButton(window->id);
 
     distant_opponents_slider_active = false;
 }
@@ -208,21 +230,148 @@ void GameConfigMenu::DrawDistantOpponentsControl() {
                                       true, window);
     }
 
-    char text[80];
-
-    if (percent == 0) {
-        snprintf(text, sizeof(text), "%s", _(c0ad));
-
-    } else if (percent >= GameConfigMenu_DistantOpponentsMax) {
-        snprintf(text, sizeof(text), "%s", _(c0af));
+    if (distant_opponents_edit) {
+        DrawDistantOpponentsField(false);
+        distant_opponents_edit->DrawFullText(false);
 
     } else {
-        snprintf(text, sizeof(text), _(c0ae), percent);
+        DrawDistantOpponentsField(true);
     }
 
-    MenuTitleItem value{GameConfigMenu_DistantOpponentsValueText, text};
+    const char* label;
 
-    DrawCaption(window, &value, Fonts_BrightBrownColor, true);
+    if (percent == 0) {
+        label = _(c0ad);
+
+    } else if (percent >= GameConfigMenu_DistantOpponentsMax) {
+        label = _(c0af);
+
+    } else {
+        label = _(c0ae);
+    }
+
+    MenuTitleItem value{GameConfigMenu_DistantOpponentsValueText, label};
+
+    DrawCaption(window, &value, Fonts_BrightBrownColor, false);
+}
+
+void GameConfigMenu::DrawDistantOpponentsField(bool draw_number) {
+    const Rect& field = GameConfigMenu_DistantOpponentsField;
+    const int32_t ulx = WindowManager_ScaleUlx(window, field.ulx);
+    const int32_t uly = WindowManager_ScaleUly(window, field.uly);
+    const int32_t width = field.lrx - field.ulx + 1;
+    const int32_t height = field.lry - field.uly + 1;
+
+    buf_fill(&window->buffer[uly * window->width + ulx], width, height, window->width, COLOR_BLACK);
+    draw_box(window->buffer, window->width, ulx, uly, ulx + width - 1, uly + height - 1,
+             GameConfigMenu_DistantOpponentsFieldColor);
+
+    if (draw_number) {
+        char number[8];
+
+        snprintf(number, sizeof(number), "%i",
+                 std::clamp(ResourceManager_GetSettings()->GetNumericValue("distant_opponents_percent"), 0,
+                            GameConfigMenu_DistantOpponentsMax));
+
+        Text_SetFont(GNW_TEXT_FONT_5);
+        Text_TextBox(window->buffer, window->width, number, ulx, uly + 1, width, height - 1, 0xA2, true);
+    }
+}
+
+void GameConfigMenu::SetDistantOpponentsPercent(int32_t percent) {
+    percent = std::clamp(percent, 0, GameConfigMenu_DistantOpponentsMax);
+
+    if (percent != ResourceManager_GetSettings()->GetNumericValue("distant_opponents_percent")) {
+        ResourceManager_GetSettings()->SetNumericValue("distant_opponents_percent", percent);
+
+        DrawPanelPlayMode();
+        win_draw(window->id);
+    }
+}
+
+void GameConfigMenu::StartDistantOpponentsEdit() {
+    const Rect& field = GameConfigMenu_DistantOpponentsField;
+
+    distant_opponents_edit_initial = std::clamp(
+        ResourceManager_GetSettings()->GetNumericValue("distant_opponents_percent"), 0, GameConfigMenu_DistantOpponentsMax);
+
+    snprintf(distant_opponents_edit_text, sizeof(distant_opponents_edit_text), "%i", distant_opponents_edit_initial);
+
+    /* an empty field is what the text edit keeps as its background */
+    DrawDistantOpponentsField(false);
+
+    distant_opponents_edit = new (std::nothrow) TextEdit(
+        window, distant_opponents_edit_text, 4, WindowManager_ScaleUlx(window, field.ulx + 3),
+        WindowManager_ScaleUly(window, field.uly + 2), field.lrx - field.ulx - 5, field.lry - field.uly - 2, 0xA2,
+        GNW_TEXT_FONT_5);
+
+    distant_opponents_edit->SetMode(TEXTEDIT_MODE_INT);
+    distant_opponents_edit->LoadBgImage();
+    distant_opponents_edit->SetEditedText(distant_opponents_edit_text);
+    distant_opponents_edit->DrawFullText();
+    distant_opponents_edit->EnterTextEditField();
+}
+
+void GameConfigMenu::UpdateDistantOpponentsFromEdit() {
+    if (distant_opponents_edit) {
+        /* the slider follows the digits as they are typed, an empty field counts as 0 */
+        SetDistantOpponentsPercent(strtol(distant_opponents_edit->GetEditedText(), nullptr, 10));
+    }
+}
+
+void GameConfigMenu::FinishDistantOpponentsEdit(bool accept) {
+    if (!distant_opponents_edit) {
+        return;
+    }
+
+    if (accept) {
+        UpdateDistantOpponentsFromEdit();
+
+    } else {
+        SetDistantOpponentsPercent(distant_opponents_edit_initial);
+    }
+
+    distant_opponents_edit->LeaveTextEditField();
+
+    delete distant_opponents_edit;
+    distant_opponents_edit = nullptr;
+
+    DrawPanelPlayMode();
+    win_draw(window->id);
+}
+
+bool GameConfigMenu::ProcessDistantOpponentsEdit(int32_t input) {
+    if (!distant_opponents_edit) {
+        return false;
+    }
+
+    if (input == GNW_KB_KEY_RETURN) {
+        FinishDistantOpponentsEdit(true);
+
+        return true;
+    }
+
+    if (input == GNW_KB_KEY_ESCAPE) {
+        FinishDistantOpponentsEdit(false);
+
+        return true;
+    }
+
+    /* also keeps the cursor blinking */
+    const bool consumed = distant_opponents_edit->ProcessKeyPress(input);
+
+    UpdateDistantOpponentsFromEdit();
+
+    if (consumed) {
+        return true;
+    }
+
+    /* a click anywhere else takes the typed value and goes on to whatever was clicked */
+    if (input > 0) {
+        FinishDistantOpponentsEdit(true);
+    }
+
+    return false;
 }
 
 void GameConfigMenu::UpdateDistantOpponentsSlider() {
@@ -276,6 +425,17 @@ bool GameConfigMenu::ProcessDistantOpponentsSlider(int32_t input) {
         UpdateDistantOpponentsSlider();
         distant_opponents_slider_active = false;
 
+        return true;
+    }
+
+    if (input == GameConfigMenu_DistantOpponentsValue + 2) {
+        distant_opponents_field_button->PlaySound();
+        StartDistantOpponentsEdit();
+
+        return true;
+    }
+
+    if (input == GNW_INPUT_PRESS + GameConfigMenu_DistantOpponentsValue + 2) {
         return true;
     }
 
