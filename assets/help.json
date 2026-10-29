@@ -2152,6 +2152,17 @@
 					"es-ES": "Al hacer clic en el botón \"Cancelar\" se anulan todas las compras y se vuelve al menú principal.",
 					"ru-RU": "Нажав на эту кнопку вы отмените все изменения и возвратитесь в предыдущее меню."
 				}
+			},
+			"LOADOUT_BUTTONS": {
+				"coordinates": {
+					"ux": 10,
+					"uy": 256,
+					"lx": 200,
+					"ly": 284
+				},
+				"text": {
+					"en-US": "Save keeps the units, cargo and upgrades you bought as a loadout under a name of your choice. Load replaces your purchase with a saved loadout, if it fits into the credits of this game; otherwise it is rejected and your purchase stays as it is. Loadouts are kept as JSON files in the loadouts folder next to settings.json. Only offered for custom and hot seat games."
+				}
 			}
 		},
 		"LOAD_SETUP": {

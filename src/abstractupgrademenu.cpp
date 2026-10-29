@@ -511,7 +511,12 @@ void AbstractUpgradeMenu::DrawUnitStats(ResourceID unit_type) {
 
 void AbstractUpgradeMenu::CommitUpgradeChanges() {
     for (uint16_t i = 0; i < UNIT_END; ++i) {
-        if (*unitvalues_actual[i] != *unitvalues_base[i]) {
+        /* compare with the team's values in use: when the purchase menu is entered again its base values are the
+         * clan's and its actual values the earlier upgrades, so going back to the base values is a change too
+         */
+        if (*unitvalues_actual[i] != *unitvalues_base[i] ||
+            *unitvalues_actual[i] !=
+                *UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[team], static_cast<ResourceID>(i))) {
             unitvalues_actual[i]->UpdateVersion();
             unitvalues_actual[i]->MarkAsNotInUse();
 

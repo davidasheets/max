@@ -69,6 +69,7 @@ public:
     void Select(uint8_t value);
     void PushBack(ResourceID unit_type);
     int64_t GetPageMaxIndex() const;
+    void SetPageMaxIndex(int64_t index);
 
     virtual void Add(ResourceID unit_type, int64_t position);
     virtual void RemoveLast();

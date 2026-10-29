@@ -45,3 +45,10 @@ also be objects with one text per language, e.g. `{"en-US": "Dune Sea", "de-DE":
 Choose a custom map with the Custom button on the Planet Select Menu. Saved games remember the map by its file name
 and a hash of its contents, so they load as long as the map is installed. Custom maps are not available in network
 games yet.
+
+### Loadouts
+
+In custom and hot seat games the Purchase Menu has Save and Load buttons for loadouts. Save keeps the units bought,
+their cargo, the extra cargo of the free units and the upgrades bought as a JSON file in a `loadouts` folder next to
+`settings.json`. Load replaces the current purchase with a saved loadout. It is rejected when it costs more than the
+credits of the game, or when it contains units or upgrades the game does not offer.

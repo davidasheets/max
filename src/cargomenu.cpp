@@ -21,16 +21,55 @@
 
 #include "cargomenu.hpp"
 
+#include <algorithm>
+#include <format>
+#include <map>
+
+#include "dialogmenu.hpp"
 #include "helpmenu.hpp"
+#include "loadoutmenu.hpp"
 #include "menu.hpp"
+#include "remote.hpp"
+#include "researchmenu.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "text.hpp"
 #include "units_manager.hpp"
 #include "window_manager.hpp"
 
+/* Loadouts can be saved and loaded on the Purchase Menu of custom and hot seat games. */
+static bool CargoMenu_IsLoadoutAvailable() {
+    if (Remote_IsNetworkGame) {
+        return false;
+    }
+
+    const auto mission = ResourceManager_GetMissionManager()->GetMission();
+
+    return mission &&
+           (mission->GetCategory() == MISSION_CATEGORY_CUSTOM || mission->GetCategory() == MISSION_CATEGORY_HOT_SEAT);
+}
+
+/* Upgrade step of the Purchase Menu's upgrade controls, see UpgradeControl::Init(). */
+static int32_t CargoMenu_GetUpgradeStep(int32_t team_base_value) {
+    if (team_base_value >= 50) {
+        return 10;
+    }
+
+    if (team_base_value >= 25) {
+        return 5;
+    }
+
+    if (team_base_value >= 10) {
+        return 2;
+    }
+
+    return 1;
+}
+
 CargoMenu::CargoMenu(uint16_t team) : AbstractUpgradeMenu(team, CARGOPIC) {
     type_selector = nullptr;
+    button_save_loadout = nullptr;
+    button_load_loadout = nullptr;
     buy_upgrade_toggle_state = true;
     Rect bounds1;
     Rect bounds2;
@@ -160,6 +199,26 @@ CargoMenu::CargoMenu(uint16_t team) : AbstractUpgradeMenu(team, CARGOPIC) {
     button_buy_upgrade_toggle->RegisterButton(dialog_window.id);
     button_delete->RegisterButton(dialog_window.id);
     button_buy->RegisterButton(dialog_window.id);
+
+    if (CargoMenu_IsLoadoutAvailable()) {
+        Text_SetFont(GNW_TEXT_FONT_5);
+
+        Text_TextBox(&dialog_window, _(d7ec), 10, 259, 58, 23, false, true);
+
+        button_save_loadout = new (std::nothrow) Button(BLDCAN_U, BLDCAN_D, 70, 259);
+        button_save_loadout->SetCaption(_(d7e2));
+        button_save_loadout->SetRValue(1110);
+        button_save_loadout->SetPValue(GNW_INPUT_PRESS + 1110);
+        button_save_loadout->SetSfx(NDONE0);
+        button_save_loadout->RegisterButton(dialog_window.id);
+
+        button_load_loadout = new (std::nothrow) Button(BLDCAN_U, BLDCAN_D, 136, 259);
+        button_load_loadout->SetCaption(_(d7e3));
+        button_load_loadout->SetRValue(1111);
+        button_load_loadout->SetPValue(GNW_INPUT_PRESS + 1111);
+        button_load_loadout->SetSfx(NDONE0);
+        button_load_loadout->RegisterButton(dialog_window.id);
+    }
 
     scrollbar->Register();
 
@@ -291,6 +350,8 @@ CargoMenu::~CargoMenu() {
     delete button_buy_upgrade_toggle;
     delete button_delete;
     delete button_buy;
+    delete button_save_loadout;
+    delete button_load_loadout;
     delete scrollbar;
 }
 
@@ -507,6 +568,35 @@ bool CargoMenu::ProcessKey(int32_t key) {
 
         } break;
 
+        case 1110: {
+            if (button_save_loadout) {
+                SaveLoadout();
+            }
+
+            result = true;
+
+        } break;
+
+        case 1111: {
+            if (button_load_loadout) {
+                LoadLoadout();
+            }
+
+            result = true;
+
+        } break;
+
+        case GNW_INPUT_PRESS + 1110:
+        case GNW_INPUT_PRESS + 1111: {
+            if (!event_release) {
+                (key == GNW_INPUT_PRESS + 1110 ? button_save_loadout : button_load_loadout)->PlaySound();
+            }
+
+            event_release = true;
+            result = true;
+
+        } break;
+
         case GNW_KB_KEY_LALT_P: {
             PauseMenu_Menu();
             result = true;
@@ -627,3 +717,297 @@ void CargoMenu::UpdateTeamGold(int32_t factor) {
 }
 
 UnitValues* CargoMenu::GetCurrentUnitValues(ResourceID unit_type) { return unitvalues_actual[unit_type].Get(); }
+
+int32_t CargoMenu::GetUnitPrice(ResourceID unit_type) const {
+    return Cargo_GetRawConsumptionRate(LANDPLT, 1) * unitvalues_actual[unit_type]->GetAttribute(ATTRIB_TURNS);
+}
+
+Loadout CargoMenu::GetLoadout() const {
+    Loadout loadout;
+
+    loadout.start_gold = start_gold;
+    loadout.cost = start_gold - team_gold;
+
+    for (uint32_t i = 0; i < unit_types2->GetCount(); ++i) {
+        loadout.units.push_back({*unit_types2[i], *cargos[i], i < unit_count});
+    }
+
+    for (int32_t i = UNIT_START; i < UNIT_END; ++i) {
+        for (const auto attribute : Loadout_GetUpgradableAttributes()) {
+            const int32_t value = unitvalues_actual[i]->GetAttribute(attribute);
+
+            if (value != unitvalues_base[i]->GetAttribute(attribute)) {
+                loadout.upgrades.push_back({static_cast<ResourceID>(i), attribute, value});
+            }
+        }
+    }
+
+    return loadout;
+}
+
+void CargoMenu::SaveLoadout() {
+    std::string name = std::format("{} {}", _(d7ec), Loadout_List().size() + 1);
+
+    const auto path = LoadoutMenu_Menu(true, name);
+
+    if (path.empty()) {
+        return;
+    }
+
+    std::error_code ec;
+
+    if (std::filesystem::exists(path, ec)) {
+        char text[300];
+
+        snprintf(text, sizeof(text), _(d7e6), name.c_str());
+
+        if (!OKCancelMenu_Menu(text)) {
+            return;
+        }
+    }
+
+    Loadout loadout = GetLoadout();
+    std::string error;
+    char text[600];
+
+    loadout.name = name;
+
+    if (Loadout_Save(path, loadout, error)) {
+        snprintf(text, sizeof(text), _(d7e7), name.c_str());
+
+    } else {
+        snprintf(text, sizeof(text), _(d7ed), error.c_str());
+    }
+
+    DialogMenu(text, true).Run();
+}
+
+void CargoMenu::LoadLoadout() {
+    std::string name;
+    const auto path = LoadoutMenu_Menu(false, name);
+
+    if (path.empty()) {
+        return;
+    }
+
+    Loadout loadout;
+    std::string error;
+    std::string notes;
+    char text[800];
+
+    if (!Loadout_Load(path, loadout, error)) {
+        snprintf(text, sizeof(text), _(d7e8), error.c_str());
+        DialogMenu(text, true).Run();
+
+        return;
+    }
+
+    if (!ApplyLoadout(loadout, error, notes)) {
+        DialogMenu(error.c_str(), true).Run();
+
+        return;
+    }
+
+    if (!notes.empty()) {
+        DialogMenu(notes.c_str(), true).Run();
+    }
+}
+
+/* Checks the whole loadout and its price against this game before changing anything: the units must be on sale, the
+ * upgrades must be ones the Purchase Menu offers, the cargo must fit, and everything together must not cost more
+ * than the credits of this game. Upgrades of a loadout saved with another clan are rounded down to the steps of
+ * this clan's upgrade controls.
+ */
+bool CargoMenu::ApplyLoadout(const Loadout& loadout, std::string& error, std::string& notes) {
+    struct UpgradeTarget {
+        ResourceID type;
+        int32_t attribute;
+        int32_t value;
+    };
+
+    std::vector<UpgradeTarget> targets;
+    std::vector<std::pair<ResourceID, int32_t>> purchases;
+    std::vector<int32_t> free_cargos;
+    int32_t total_cost = 0;
+    bool rounded = false;
+    char text[600];
+
+    auto reject = [&error](const std::string& reason) {
+        char message[600];
+
+        snprintf(message, sizeof(message), _(d7ea), reason.c_str());
+        error = message;
+
+        return false;
+    };
+
+    /* upgrades */
+    for (const auto& upgrade : loadout.upgrades) {
+        const ResourceID type = upgrade.type;
+        const std::string unit_name{ResourceManager_GetUnit(type).GetSingularName()};
+        const char* attribute_name = Loadout_GetAttributeName(upgrade.attribute);
+
+        if (!(ResourceManager_GetUnit(type).GetFlags() & UPGRADABLE) || !IsBuildable(type)) {
+            return reject(std::format("{} cannot be upgraded in this game", unit_name));
+        }
+
+        SmartPointer<UnitValues> team_base(UnitsManager_TeamInfo[team].team_units->GetBaseUnitValues(type));
+        const int32_t team_base_value = team_base->GetAttribute(upgrade.attribute);
+        const bool military_attribute = upgrade.attribute == ATTRIB_ATTACK || upgrade.attribute == ATTRIB_ROUNDS ||
+                                        upgrade.attribute == ATTRIB_RANGE || upgrade.attribute == ATTRIB_AMMO;
+
+        if (team_base_value <= 0 || (military_attribute && team_base->GetAttribute(ATTRIB_ATTACK) <= 0)) {
+            return reject(std::format("the {} of {} cannot be upgraded", attribute_name, unit_name));
+        }
+
+        const int32_t start_value = unitvalues_base[type]->GetAttribute(upgrade.attribute);
+
+        if (upgrade.value <= start_value) {
+            /* already there, e.g. thanks to the clan */
+            continue;
+        }
+
+        const int32_t step = CargoMenu_GetUpgradeStep(team_base_value);
+        const int32_t research_factor =
+            upgrade.attribute == ATTRIB_AMMO ? 0 : ResearchMenu_CalculateFactor(team, upgrade.attribute, type);
+        int32_t value = start_value;
+
+        while (value + step <= upgrade.value) {
+            int32_t cost = UpgradeControl_CalculateCost(upgrade.attribute, value + step, research_factor, team_base_value) -
+                           UpgradeControl_CalculateCost(upgrade.attribute, value, research_factor, team_base_value);
+
+            cost = std::max(cost, 1);
+
+            if (cost >= UPGRADECONTROL_UPGRADE_COST_LIMIT || value + step > UINT16_MAX) {
+                return reject(std::format("the {} of {} cannot be upgraded to {}", attribute_name, unit_name,
+                                          upgrade.value));
+            }
+
+            total_cost += cost;
+            value += step;
+        }
+
+        if (value != upgrade.value) {
+            rounded = true;
+        }
+
+        if (value > start_value) {
+            targets.push_back({type, upgrade.attribute, value});
+        }
+    }
+
+    /* units */
+    std::vector<LoadoutUnit> free_units;
+
+    for (const auto& unit : loadout.units) {
+        if (unit.free) {
+            free_units.push_back(unit);
+            continue;
+        }
+
+        const std::string unit_name{ResourceManager_GetUnit(unit.type).GetSingularName()};
+        ResourceID type = unit.type;
+
+        if (unit_types1->Find(&type) == -1) {
+            return reject(std::format("{} cannot be bought", unit_name));
+        }
+
+        const int32_t storage = unit.type == GOLDTRCK ? 0 : unitvalues_actual[unit.type]->GetAttribute(ATTRIB_STORAGE);
+
+        if (unit.cargo < 0 || unit.cargo > storage || unit.cargo % 5) {
+            return reject(std::format("{} cannot carry {} cargo", unit_name, unit.cargo));
+        }
+
+        total_cost += GetUnitPrice(unit.type) + unit.cargo / 5;
+        purchases.emplace_back(unit.type, unit.cargo);
+    }
+
+    /* extra cargo of the free mission units, if the loadout was made with the same ones */
+    bool free_units_match = free_units.size() == unit_count;
+
+    for (uint32_t i = 0; free_units_match && i < unit_count; ++i) {
+        free_units_match = free_units[i].type == *unit_types2[i];
+    }
+
+    for (uint32_t i = 0; i < unit_count; ++i) {
+        const int32_t free_cargo = UnitsManager_TeamMissionSupplies[team].loadout_cargos[i];
+        int32_t cargo = free_cargo;
+
+        if (free_units_match) {
+            const ResourceID type = *unit_types2[i];
+            const int32_t storage = type == GOLDTRCK ? free_cargo : unitvalues_actual[type]->GetAttribute(ATTRIB_STORAGE);
+
+            cargo = free_units[i].cargo;
+
+            if (cargo < free_cargo || cargo > storage || (cargo - free_cargo) % 5) {
+                return reject(std::format("{} cannot carry {} cargo",
+                                          std::string{ResourceManager_GetUnit(type).GetSingularName()}, cargo));
+            }
+
+            total_cost += (cargo - free_cargo) / 5;
+        }
+
+        free_cargos.push_back(cargo);
+    }
+
+    if (total_cost > static_cast<int32_t>(start_gold)) {
+        snprintf(text, sizeof(text), _(d7e9), total_cost, static_cast<int32_t>(start_gold));
+        error = text;
+
+        return false;
+    }
+
+    /* everything fits, replace the current purchase */
+    for (int32_t i = UNIT_START; i < UNIT_END; ++i) {
+        for (const auto attribute : Loadout_GetUpgradableAttributes()) {
+            unitvalues_actual[i]->SetAttribute(attribute, unitvalues_base[i]->GetAttribute(attribute));
+        }
+    }
+
+    for (const auto& target : targets) {
+        unitvalues_actual[target.type]->SetAttribute(target.attribute, target.value);
+    }
+
+    while (unit_types2->GetCount() > unit_count) {
+        unit_types2.Remove(unit_types2->GetCount() - 1);
+        cargos.Remove(cargos->GetCount() - 1);
+    }
+
+    for (uint32_t i = 0; i < unit_count; ++i) {
+        *cargos[i] = free_cargos[i];
+    }
+
+    for (const auto& [type, cargo] : purchases) {
+        const uint16_t cargo_value = cargo;
+
+        unit_types2.PushBack(&type);
+        cargos.PushBack(&cargo_value);
+    }
+
+    team_gold = start_gold - total_cost;
+
+    SDL_Log("Loadout: loaded \"%s\", %u units, %u upgrades, %i of %u credits.", loadout.name.c_str(),
+            static_cast<uint32_t>(purchases.size()), static_cast<uint32_t>(targets.size()), total_cost, start_gold);
+
+    if (!free_units.empty() && !free_units_match) {
+        notes += _(d7ef);
+    }
+
+    if (rounded) {
+        if (!notes.empty()) {
+            notes += "\n\n";
+        }
+
+        notes += _(d7ee);
+    }
+
+    /* show the new purchase list and the new values of the unit on display */
+    if (unit_types2->GetCount()) {
+        cargo_selector->SetPageMaxIndex(static_cast<int64_t>(unit_types2->GetCount()) - 1);
+        Select(cargo_selector->GetPageMaxIndex());
+    }
+
+    DrawUnitInfo(type_selector->GetLast());
+
+    return true;
+}

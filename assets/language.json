@@ -8774,6 +8774,54 @@
 		},
 		"c0af": {
 			"en-US": "As far as possible"
+		},
+		"d7e0": {
+			"en-US": "Save Loadout"
+		},
+		"d7e1": {
+			"en-US": "Load Loadout"
+		},
+		"d7e2": {
+			"en-US": "Save"
+		},
+		"d7e3": {
+			"en-US": "Load"
+		},
+		"d7e4": {
+			"en-US": "Name:"
+		},
+		"d7e5": {
+			"en-US": "No saved loadouts."
+		},
+		"d7e6": {
+			"en-US": "Replace the loadout \"%s\"?"
+		},
+		"d7e7": {
+			"en-US": "The loadout \"%s\" was saved. Load it with the Load button when you set up another custom or hot seat game."
+		},
+		"d7e8": {
+			"en-US": "The loadout cannot be read: %s."
+		},
+		"d7e9": {
+			"en-US": "The loadout costs %i credits, but this game only gives %i. It was not loaded."
+		},
+		"d7ea": {
+			"en-US": "The loadout cannot be used in this game: %s. It was not loaded."
+		},
+		"d7eb": {
+			"en-US": "%i units bought, %i upgrades, %i credits"
+		},
+		"d7ec": {
+			"en-US": "Loadout"
+		},
+		"d7ed": {
+			"en-US": "The loadout could not be saved: %s."
+		},
+		"d7ee": {
+			"en-US": "Some upgrade values in the loadout are not steps this clan can buy, they were rounded down to the nearest step."
+		},
+		"d7ef": {
+			"en-US": "The free units of this game are not the ones the loadout was made with, so their extra cargo was not loaded."
 		}
 	}
 }

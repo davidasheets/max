@@ -22,8 +22,11 @@
 #ifndef CARGOMENU_HPP
 #define CARGOMENU_HPP
 
+#include <string>
+
 #include "abstractupgrademenu.hpp"
 #include "cargoselector.hpp"
+#include "loadout.hpp"
 #include "purchasetypeselector.hpp"
 #include "scrollbar.hpp"
 
@@ -42,12 +45,19 @@ class CargoMenu : public AbstractUpgradeMenu {
     Button* button_buy;
     LimitedScrollbar* scrollbar;
     uint32_t unit_count;
+    Button* button_save_loadout;
+    Button* button_load_loadout;
 
     void Select(uint32_t index);
     void BuyUnit();
     void DeleteUnit();
     void UpdateScrollbar();
     void UpdateTeamGold(int32_t factor);
+    void SaveLoadout();
+    void LoadLoadout();
+    [[nodiscard]] Loadout GetLoadout() const;
+    [[nodiscard]] bool ApplyLoadout(const Loadout& loadout, std::string& error, std::string& notes);
+    [[nodiscard]] int32_t GetUnitPrice(ResourceID unit_type) const;
 
 public:
     CargoMenu(uint16_t team);

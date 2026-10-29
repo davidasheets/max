@@ -23,6 +23,8 @@
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
+
 #include "game_manager.hpp"
 #include "reportstats.hpp"
 #include "sound_manager.hpp"
@@ -321,3 +323,9 @@ void UnitTypeSelector::Draw() {
 }
 
 int64_t UnitTypeSelector::GetPageMaxIndex() const { return page_max_index; }
+
+void UnitTypeSelector::SetPageMaxIndex(int64_t index) {
+    page_max_index = std::clamp<int64_t>(index, 0, std::max<int64_t>(0, static_cast<int64_t>(unit_types.GetCount()) - 1));
+
+    ScrollTo(page_max_index);
+}
