@@ -26,6 +26,7 @@
 #include "access.hpp"
 #include "ai.hpp"
 #include "ailog.hpp"
+#include "aitargeting.hpp"
 #include "builder.hpp"
 #include "buildmenu.hpp"
 #include "cargo.hpp"
@@ -1564,6 +1565,13 @@ void UnitInfo::AttackUnit(UnitInfo* enemy, int32_t attack_potential, int32_t dir
         }
 
         hits = std::max<uint16_t>(0, hits - attack_damage);
+
+        /* the damage in material, for computer players that hold a grudge */
+        if (enemy->team != team) {
+            const int32_t base_hits = std::max<int32_t>(1, GetBaseValues()->GetAttribute(ATTRIB_HITS));
+
+            AiTargeting_RecordDamage(team, enemy->team, (attack_damage * GetNormalRateBuildCost()) / base_hits);
+        }
 
         if (hits > 0) {
             ScheduleDelayedTasks(true);

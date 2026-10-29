@@ -1,0 +1,127 @@
+/* Copyright (c) 2026 M.A.X. Port Team
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+#ifndef AITARGETING_HPP
+#define AITARGETING_HPP
+
+#include <array>
+#include <cstdint>
+#include <string>
+
+#include "point.hpp"
+
+/* How computer opponents choose whom to fight.
+ *
+ * Classic is the original game: every computer player attacks every human player, and only fights another computer
+ * player that is its main target or has made it its main target. The main target is the team with the most victory
+ * points, ties going to the lowest team number, so at the start of a game all computer players pick on team 1.
+ *
+ * Balanced and free-for-all treat human and computer players alike and choose the main target by a score built from
+ * the weights below. In balanced games a computer player fights its main target, any team that damaged it recently and
+ * any computer player that targets it. In free-for-all games it fights anybody it meets; the main target only steers
+ * the big attacks and what it builds.
+ *
+ * The mode and weights of a game are kept in its save files. New custom and hot seat games take them from the
+ * settings ("ai_targeting" in OPTIONS, the weights in AI_TARGETING).
+ */
+
+enum AiTargetingMode : int32_t {
+    AI_TARGETING_CLASSIC,
+    AI_TARGETING_BALANCED,
+    AI_TARGETING_FREE_FOR_ALL,
+    AI_TARGETING_MODE_COUNT
+};
+
+enum AiTargetingWeight : int32_t {
+    /* score per victory point the team has more than the computer player */
+    AI_WEIGHT_POINTS,
+    /* score for the nearest known enemy, falling to 0 at the far end of the map */
+    AI_WEIGHT_PROXIMITY,
+    /* score per 10 material worth of damage the team did to the computer player */
+    AI_WEIGHT_RETALIATION,
+    /* percent of that damage still remembered after each turn */
+    AI_WEIGHT_MEMORY,
+    /* penalty per other computer player that already targets the team */
+    AI_WEIGHT_CROWDING,
+    /* extra score for human players, negative to spare them */
+    AI_WEIGHT_HUMAN_BIAS,
+    /* turns a computer player keeps a new main target before it considers another one */
+    AI_WEIGHT_LOCK_TURNS,
+    /* extra score the current main target gets, so that a switch needs a clear lead */
+    AI_WEIGHT_SWITCH_MARGIN,
+    AI_WEIGHT_COUNT
+};
+
+struct AiTargetingWeightInfo {
+    const char* key;
+    int32_t default_value;
+    int32_t minimum;
+    int32_t maximum;
+    int32_t step;
+};
+
+struct AiTargetingConfig {
+    int32_t mode{AI_TARGETING_CLASSIC};
+    std::array<int32_t, AI_WEIGHT_COUNT> weights{};
+
+    bool operator==(const AiTargetingConfig&) const = default;
+};
+
+[[nodiscard]] const AiTargetingWeightInfo& AiTargeting_GetWeightInfo(int32_t weight);
+[[nodiscard]] const char* AiTargeting_GetWeightName(int32_t weight);
+[[nodiscard]] const char* AiTargeting_GetWeightDescription(int32_t weight);
+[[nodiscard]] const char* AiTargeting_GetModeName(int32_t mode);
+[[nodiscard]] AiTargetingConfig AiTargeting_Clamp(const AiTargetingConfig& config);
+
+/* the built-in defaults, Classic mode */
+[[nodiscard]] AiTargetingConfig AiTargeting_GetDefaultConfig();
+
+/* the mode and weights new custom games start with, from the settings */
+[[nodiscard]] AiTargetingConfig AiTargeting_GetSettingsConfig();
+void AiTargeting_SetSettingsConfig(const AiTargetingConfig& config);
+
+/* the mode and weights of the game being played */
+[[nodiscard]] const AiTargetingConfig& AiTargeting_GetConfig();
+void AiTargeting_SetConfig(const AiTargetingConfig& config);
+
+/* Starts a new game: custom and hot seat games use the settings, every other game the classic rules. */
+void AiTargeting_Init();
+
+/* Called for games saved before the option existed, they keep the classic rules. */
+void AiTargeting_InitClassic();
+
+/* Remembers that \p attacker damaged units of \p victim worth \p value material. */
+void AiTargeting_RecordDamage(uint16_t victim, uint16_t attacker, int32_t value);
+
+/* Fades the remembered damage at the start of the turn of computer player \p team. */
+void AiTargeting_BeginTurn(uint16_t team);
+
+/* The main target of computer player \p team located around \p position, \p current_target is its present one. */
+[[nodiscard]] int16_t AiTargeting_ChooseTarget(uint16_t team, int16_t current_target, Point position);
+
+/* The teams whose units computer player \p team may attack in the balanced and free-for-all modes. */
+void AiTargeting_GetTargetTeams(uint16_t team, bool* teams);
+
+/* Game state for save files, a JSON text. */
+[[nodiscard]] std::string AiTargeting_SaveState();
+[[nodiscard]] bool AiTargeting_LoadState(const std::string& text);
+
+#endif /* AITARGETING_HPP */

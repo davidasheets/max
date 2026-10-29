@@ -30,6 +30,7 @@
 #include "aiattack.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
+#include "aitargeting.hpp"
 #include "buildmenu.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
@@ -416,6 +417,8 @@ void Ai_BeginTurn(uint16_t team) {
 }
 
 void Ai_Init() {
+    AiTargeting_Init();
+
     TaskManager.Clear();
 
     AiPlayer_TerrainDistanceField.reset();

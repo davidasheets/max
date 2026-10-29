@@ -24,6 +24,7 @@
 #include "access.hpp"
 #include "ai.hpp"
 #include "aiplayer.hpp"
+#include "aitargeting.hpp"
 #include "game_manager.hpp"
 #include "randomizer.hpp"
 #include "resource_manager.hpp"
@@ -523,7 +524,11 @@ bool AiAttack_IsAttackProfitable(UnitInfo* friendly_unit, UnitInfo* enemy_unit, 
 }
 
 void AiAttack_GetTargetTeams(uint16_t team, bool* teams) {
-    if (ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_AVERAGE) {
+    if (ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_AVERAGE &&
+        AiTargeting_GetConfig().mode != AI_TARGETING_CLASSIC) {
+        AiTargeting_GetTargetTeams(team, teams);
+
+    } else if (ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_AVERAGE) {
         int16_t target_team;
 
         memset(teams, 0, PLAYER_TEAM_MAX * sizeof(bool));

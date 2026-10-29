@@ -8864,6 +8864,84 @@
 		},
 		"d7fd": {
 			"en-US": "Espionage"
+		},
+		"d700": {
+			"en-US": "AI targeting"
+		},
+		"d701": {
+			"en-US": "Classic"
+		},
+		"d702": {
+			"en-US": "Balanced"
+		},
+		"d703": {
+			"en-US": "Free-for-all"
+		},
+		"d704": {
+			"en-US": "Points"
+		},
+		"d705": {
+			"en-US": "Proximity"
+		},
+		"d706": {
+			"en-US": "Retaliation"
+		},
+		"d707": {
+			"en-US": "Memory %"
+		},
+		"d708": {
+			"en-US": "Crowding"
+		},
+		"d709": {
+			"en-US": "Human bias"
+		},
+		"d70a": {
+			"en-US": "Lock turns"
+		},
+		"d70b": {
+			"en-US": "Switch margin"
+		},
+		"d70c": {
+			"en-US": "Score per victory point a team leads by."
+		},
+		"d70d": {
+			"en-US": "Score for the nearest known enemy."
+		},
+		"d70e": {
+			"en-US": "Score per 10 material of damage a team did to it."
+		},
+		"d70f": {
+			"en-US": "Percent of that damage still remembered each turn."
+		},
+		"d710": {
+			"en-US": "Penalty per other computer on the same target."
+		},
+		"d711": {
+			"en-US": "Extra score for human players, negative spares them."
+		},
+		"d712": {
+			"en-US": "Turns a new target is kept before switching."
+		},
+		"d713": {
+			"en-US": "Extra score that keeps the current target."
+		},
+		"d714": {
+			"en-US": "Mode"
+		},
+		"d715": {
+			"en-US": "Scored targets. Fights its target, attackers and hunters."
+		},
+		"d716": {
+			"en-US": "Scored targets. Fights anybody it meets."
+		},
+		"d717": {
+			"en-US": "Defaults"
+		},
+		"d718": {
+			"en-US": "Original game: computers gang up on humans."
+		},
+		"d719": {
+			"en-US": "AI weights"
 		}
 	}
 }

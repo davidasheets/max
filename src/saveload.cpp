@@ -22,9 +22,11 @@
 #include "saveload.hpp"
 
 #include <format>
+#include <nlohmann/json.hpp>
 #include <stdexcept>
 
 #include "ai.hpp"
+#include "aitargeting.hpp"
 #include "custommaps.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
@@ -368,6 +370,41 @@ bool SaveLoad_GetSaveFileInfo(const std::filesystem::path& filepath, struct Save
     }
 
     return result;
+}
+
+/* An optional block at the end of save files for data the original file format has no room for: a magic number, a
+ * version and a JSON text. Files without it come from older versions of the game.
+ */
+static constexpr uint32_t SaveLoad_ExtensionsMagic{0x4550584DuL}; /* "MXPE" */
+static constexpr uint32_t SaveLoad_ExtensionsVersion{1};
+
+static void SaveLoad_LoadExtensions(SmartFileReader& file) {
+    uint32_t magic{0};
+    uint32_t version{0};
+    std::string text;
+
+    if (!file.Read(magic) || magic != SaveLoad_ExtensionsMagic || !file.Read(version) || !file.Read(text)) {
+        /* saved before AI targeting existed, the computer players keep the original rules */
+        AiTargeting_InitClassic();
+
+        return;
+    }
+
+    try {
+        const auto extensions = nlohmann::json::parse(text);
+
+        if (extensions.contains("ai_targeting")) {
+            (void)AiTargeting_LoadState(extensions["ai_targeting"].dump());
+
+        } else {
+            AiTargeting_InitClassic();
+        }
+
+    } catch (const std::exception& e) {
+        SDL_Log("Save file extensions are damaged (%s).", e.what());
+
+        AiTargeting_InitClassic();
+    }
 }
 
 bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save_name, const uint32_t rng_seed) {
@@ -739,6 +776,17 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             Ai_FileSave(file);
         }
 
+        // M.A.X. Port extensions, older versions of the game stop reading before them
+        {
+            nlohmann::json extensions;
+
+            extensions["ai_targeting"] = nlohmann::json::parse(AiTargeting_SaveState());
+
+            error |= !file.Write(SaveLoad_ExtensionsMagic);
+            error |= !file.Write(SaveLoad_ExtensionsVersion);
+            error |= !file.Write(extensions.dump());
+        }
+
         file.Close();
 
         result = (error == false);
@@ -1043,6 +1091,8 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
     } else {
         Ai_FileLoad(file);
     }
+
+    SaveLoad_LoadExtensions(file);
 
     file.Close();
 
@@ -1404,6 +1454,8 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
     } else {
         Ai_FileLoad(file);
     }
+
+    SaveLoad_LoadExtensions(file);
 
     file.Close();
 

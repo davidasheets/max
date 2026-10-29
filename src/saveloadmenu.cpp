@@ -29,6 +29,8 @@
 
 #include "access.hpp"
 #include "ai.hpp"
+#include "aitargeting.hpp"
+#include "aitargetingmenu.hpp"
 #include "button.hpp"
 #include "flicsmgr.hpp"
 #include "game_manager.hpp"
@@ -49,6 +51,9 @@
 #include "window_manager.hpp"
 
 #define SAVESLOT_MENU_TITLE_COUNT 8
+
+/* arrows, Load, Help, Return or Cancel, Quit, Save and AI targeting */
+static constexpr int32_t SaveLoadMenu_ButtonCount{8};
 
 class SaveSlot {
     const char* SaveLoadMenu_SaveTypeTitles[SAVESLOT_MENU_TITLE_COUNT] = {_(494c), _(8b45), _(2682), _(4bf8),
@@ -245,6 +250,10 @@ void SaveLoadMenu_Init(const MissionCategory mission_category, SaveSlot* slots, 
 
     win_group_radio_buttons(num_buttons, button_list.data());
 
+    for (int32_t i = 0; i < SaveLoadMenu_ButtonCount; ++i) {
+        buttons[i] = nullptr;
+    }
+
     buttons[0] = SaveLoadMenu_CreateButton(window->id, MNUUAROU, MNUUAROD, WindowManager_ScaleUlx(window, 33),
                                            WindowManager_ScaleUly(window, 438), nullptr, 329);
     buttons[1] = SaveLoadMenu_CreateButton(window->id, MNUDAROU, MNUDAROD, WindowManager_ScaleUlx(window, 63),
@@ -264,6 +273,12 @@ void SaveLoadMenu_Init(const MissionCategory mission_category, SaveSlot* slots, 
                                                WindowManager_ScaleUly(window, 438), _(d4ac), 1024);
         buttons[6] = SaveLoadMenu_CreateButton(window->id, MNUBTN2U, MNUBTN2D, WindowManager_ScaleUlx(window, 132),
                                                WindowManager_ScaleUly(window, 438), _(1509), 1022);
+
+        /* the AI targeting rules of the game being played, saved with it */
+        if (!Remote_IsNetworkGame) {
+            buttons[7] = SaveLoadMenu_CreateButton(window->id, MNUBTN2U, MNUBTN2D, WindowManager_ScaleUlx(window, 20),
+                                                   WindowManager_ScaleUly(window, 4), _(d700), 1025);
+        }
     }
 
     win_draw(window->id);
@@ -310,7 +325,7 @@ void SaveLoadMenu_EventSaveLoadSlotClick(SaveSlot* slots, int32_t save_slot_inde
 int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool is_saving_allowed) {
     const char* menu_team_names[] = {_(f394), _(a8a6), _(a3ee), _(319d), ""};
     SaveSlot slots[SaveLoadMenu_SaveSlotsPerPage];
-    Button* buttons[7];
+    Button* buttons[SaveLoadMenu_ButtonCount];
     Flic* flc;
     int32_t result;
     int32_t save_slot_index;
@@ -375,15 +390,7 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
                     if ((key != GNW_KB_KEY_PAGEUP || SaveLoadMenu_FirstSaveSlotOnPage != 1) &&
                         (key != GNW_KB_KEY_PAGEDOWN ||
                          SaveLoadMenu_FirstSaveSlotOnPage != (SaveLoadMenu_SaveSlotLimit))) {
-                        int32_t button_max_index;
-
-                        if (is_saving_allowed) {
-                            button_max_index = 7;
-                        } else {
-                            button_max_index = 5;
-                        }
-
-                        for (int32_t i = 0; i < button_max_index; ++i) {
+                        for (int32_t i = 0; i < SaveLoadMenu_ButtonCount; ++i) {
                             delete buttons[i];
                         }
 
@@ -522,6 +529,16 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
                     }
                 } break;
 
+                case 1025: {
+                    ResourceManager_GetSoundManager().PlaySfx(KCARG0);
+
+                    AiTargetingConfig config = AiTargeting_GetConfig();
+
+                    if (AiTargetingMenu_Menu(config, true)) {
+                        AiTargeting_SetConfig(config);
+                    }
+                } break;
+
                 case 1024: {
                     ResourceManager_GetSoundManager().PlaySfx(FQUIT);
                     GameManager_GameState = GAME_STATE_3_MAIN_MENU;
@@ -563,15 +580,7 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
     } while (!exit_loop);
 
     {
-        int32_t button_max_index;
-
-        if (is_saving_allowed) {
-            button_max_index = 7;
-        } else {
-            button_max_index = 5;
-        }
-
-        for (int32_t i = 0; i < button_max_index; ++i) {
+        for (int32_t i = 0; i < SaveLoadMenu_ButtonCount; ++i) {
             delete buttons[i];
         }
     }

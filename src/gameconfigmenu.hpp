@@ -22,6 +22,7 @@
 #ifndef GAMECONFIGMENU_HPP
 #define GAMECONFIGMENU_HPP
 
+#include "aitargeting.hpp"
 #include "button.hpp"
 #include "menu.hpp"
 #include "textedit.hpp"
@@ -175,6 +176,9 @@ class GameConfigMenu {
     void FinishDistantOpponentsEdit(bool accept);
     void UpdateDistantOpponentsFromEdit();
     [[nodiscard]] Rect GetDistantOpponentsSliderBounds() const;
+    void InitAiTargetingControl();
+    void DrawAiTargetingControl();
+    [[nodiscard]] Rect GetAiTargetingFieldBounds() const;
 
 public:
     WindowInfo* window;
@@ -210,11 +214,18 @@ public:
     uint8_t ini_distant_opponents;
     uint8_t ini_distant_opponents_ai;
     uint8_t ini_choose_computer_sites;
+    AiTargetingConfig ini_ai_targeting;
+    Button* ai_targeting_previous_button;
+    Button* ai_targeting_next_button;
+    Button* ai_targeting_field_button;
+    Button* ai_weights_button;
+    uint8_t* ai_targeting_background;
 
     void Init();
     void Deinit();
     [[nodiscard]] bool ProcessDistantOpponentsSlider(int32_t input);
     [[nodiscard]] bool ProcessDistantOpponentsEdit(int32_t input);
+    [[nodiscard]] bool ProcessAiTargeting(int32_t input);
     void EventComputerOpponent();
     void EventTurnTimer();
     void EventEndturn();

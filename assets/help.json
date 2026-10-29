@@ -3240,6 +3240,17 @@
 					"ru-RU": "Здесь вы можете увидеть режим сохраненной игры"
 				}
 			},
+			"AI_TARGETING_BUTTON": {
+				"coordinates": {
+					"ux": 20,
+					"uy": 4,
+					"lx": 120,
+					"ly": 38
+				},
+				"text": {
+					"en-US": "Shows how the computer opponents of this game pick whom to fight. Changes apply from the next turn and go into every game saved afterwards; the settings for new games stay as they are."
+				}
+			},
 			"SAVE_BUTTON": {
 				"coordinates": {
 					"ux": 134,
@@ -7263,6 +7274,17 @@
 				},
 				"text": {
 					"en-US": "Drag the slider, or click the number below it and type a value from 0 to 100, to set how far from the human players' landing sites the computer opponents must land, as a share of the map's diagonal. 0 leaves them free to land anywhere, 100 makes them land as far away as the map allows; when a map has no place far enough, they land as far away as possible. Enter keeps the typed value, Escape goes back to the previous one. Check \"Computers apart too\" to make each computer opponent keep the same distance from the computer opponents that landed before it, as far as the map allows. Check \"Pick computer sites\" to select the starting location of every computer opponent yourself after the human players have landed; the distance rules do not apply to the sites you pick, Escape on the map leaves one computer opponent to its own choice. Only offered for custom and hot seat games."
+				}
+			},
+			"AI_TARGETING": {
+				"coordinates": {
+					"ux": 18,
+					"uy": 436,
+					"lx": 240,
+					"ly": 474
+				},
+				"text": {
+					"en-US": "Choose how computer opponents pick whom to fight. Classic keeps the original rules: every computer attacks the human players and fights another computer only when one of them makes the other its target. Balanced and Free-for-all treat human and computer players alike and score every opponent with the AI weights. In Balanced games a computer fights its target, anybody that damaged it lately and any computer hunting it; in Free-for-all games it fights anybody it meets. AI weights opens the scores for tuning. Games keep their mode and weights in their save files, and the File menu can change them during a game."
 				}
 			},
 			"PLAY_MODE": {

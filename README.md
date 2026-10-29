@@ -52,3 +52,34 @@ In custom and hot seat games the Purchase Menu has Save and Load buttons for loa
 their cargo, the extra cargo of the free units and the upgrades bought as a JSON file in a `loadouts` folder next to
 `settings.json`. Load replaces the current purchase with a saved loadout. It is rejected when it costs more than the
 credits of the game, or when it contains units or upgrades the game does not offer.
+
+### AI targeting
+
+The Options Menu of custom and hot seat games has an AI targeting selector next to the Cancel button:
+
+* **Classic** keeps the rules of the original game. Every computer player attacks the human players, and it only
+  fights another computer player that is its target or has made it its target. The target is the team with the most
+  victory points, ties going to the lowest team number, so at the start all computer players pick on team 1.
+* **Balanced** treats human and computer players alike. Each computer player scores its opponents with the weights
+  below and fights its target, any team that damaged it recently and any computer player that targets it.
+* **Free-for-all** scores targets the same way, but computer players fight anybody they meet. The target only steers
+  their big attacks and what they build.
+
+The AI weights button opens the scores:
+
+| Weight | Default | Meaning |
+|---|---|---|
+| Points | 3 | score per victory point a team has more than the computer player |
+| Proximity | 100 | score for the nearest known enemy, falling to 0 at the far end of the map |
+| Retaliation | 10 | score per 10 material worth of damage a team did to the computer player |
+| Memory % | 75 | percent of that damage still remembered after each turn |
+| Crowding | 60 | penalty per other computer player that already targets the team |
+| Human bias | 0 | extra score for human players, negative to spare them |
+| Lock turns | 6 | turns a computer player keeps a target it has found before it considers another one |
+| Switch margin | 25 | extra score for the current target, so that a switch needs a clear lead |
+
+New games take the mode from `ai_targeting` (0 classic, 1 balanced, 2 free-for-all) in the `OPTIONS` section of
+`settings.json` and the weights from its `AI_TARGETING` section, which can also be edited by hand. The mode and
+weights of a game are kept in its save files: the AI targeting button of the in-game File menu changes them for the
+game being played, and any game saved afterwards keeps the new values. Games saved by older versions use the classic
+rules. Each change of target is written to the log with the scores behind it.

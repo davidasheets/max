@@ -24,8 +24,10 @@
 #include <algorithm>
 #include <format>
 
+#include "aitargetingmenu.hpp"
 #include "button.h"
 #include "game_manager.hpp"
+#include "grbuf.h"
 #include "helpmenu.hpp"
 #include "menu.hpp"
 #include "mouse.h"
@@ -52,6 +54,15 @@ static constexpr Rect GameConfigMenu_DistantOpponentsAiLabel{474, 195, 619, 211}
 static constexpr Point GameConfigMenu_ChooseComputerSitesBox{452, 211};
 static constexpr Rect GameConfigMenu_ChooseComputerSitesLabel{474, 211, 619, 227};
 static constexpr int32_t GameConfigMenu_DistantOpponentsFieldColor{0x5E};
+
+/* AI targeting mode selector and AI weights button in the free space left of Cancel (custom and hot seat games) */
+static constexpr int32_t GameConfigMenu_AiTargetingValue{GameConfigMenu_DistantOpponentsValue + 10};
+static constexpr Rect GameConfigMenu_AiTargetingArea{18, 436, 236, 474};
+static constexpr Rect GameConfigMenu_AiTargetingCaption{20, 440, 134, 452};
+static constexpr int32_t GameConfigMenu_AiTargetingRowUly{455};
+static constexpr int32_t GameConfigMenu_AiTargetingLeft{24};
+static constexpr int32_t GameConfigMenu_AiTargetingRight{130};
+static constexpr Point GameConfigMenu_AiWeightsButton{140, 438};
 
 static void DrawCaption(WindowInfo* window, MenuTitleItem* menu_item, FontColor color = Fonts_BrightYellowColor,
                         bool horizontal_align = false) {
@@ -91,6 +102,7 @@ void GameConfigMenu::Init() {
     ini_distant_opponents = settings->GetNumericValue("distant_opponents_percent");
     ini_distant_opponents_ai = settings->GetNumericValue("distant_opponents_ai");
     ini_choose_computer_sites = settings->GetNumericValue("choose_computer_sites");
+    ini_ai_targeting = AiTargeting_GetSettingsConfig();
 
     window = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
     event_click_done = false;
@@ -103,6 +115,11 @@ void GameConfigMenu::Init() {
     distant_opponents_ai_button = nullptr;
     choose_computer_sites_button = nullptr;
     distant_opponents_edit = nullptr;
+    ai_targeting_previous_button = nullptr;
+    ai_targeting_next_button = nullptr;
+    ai_targeting_field_button = nullptr;
+    ai_weights_button = nullptr;
+    ai_targeting_background = nullptr;
     active_text_edit_index = 0;
 
     mouse_hide();
@@ -119,6 +136,7 @@ void GameConfigMenu::Init() {
     }
 
     InitDistantOpponentsControl();
+    InitAiTargetingControl();
 
     Text_SetFont(GNW_TEXT_FONT_5);
 
@@ -158,6 +176,11 @@ void GameConfigMenu::Deinit() {
     delete distant_opponents_field_button;
     delete distant_opponents_ai_button;
     delete choose_computer_sites_button;
+    delete ai_targeting_previous_button;
+    delete ai_targeting_next_button;
+    delete ai_targeting_field_button;
+    delete ai_weights_button;
+    delete[] ai_targeting_background;
 
     if (distant_opponents_edit) {
         distant_opponents_edit->LeaveTextEditField();
@@ -528,6 +551,151 @@ bool GameConfigMenu::ProcessDistantOpponentsSlider(int32_t input) {
     return false;
 }
 
+Rect GameConfigMenu::GetAiTargetingFieldBounds() const {
+    auto arrow = reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(UPGLFT_U));
+    const int32_t arrow_width = arrow ? arrow->width : 17;
+    const int32_t arrow_height = arrow ? arrow->height : 17;
+
+    return {GameConfigMenu_AiTargetingLeft + arrow_width + 2, GameConfigMenu_AiTargetingRowUly + 1,
+            GameConfigMenu_AiTargetingRight - arrow_width - 2, GameConfigMenu_AiTargetingRowUly + arrow_height - 1};
+}
+
+void GameConfigMenu::InitAiTargetingControl() {
+    if (game_mode != GAME_CONFIG_MENU_GAME_MODE_1) {
+        return;
+    }
+
+    const Rect& area = GameConfigMenu_AiTargetingArea;
+    const int32_t width = area.lrx - area.ulx;
+    const int32_t height = area.lry - area.uly;
+    const int32_t ulx = WindowManager_ScaleUlx(window, area.ulx);
+    const int32_t uly = WindowManager_ScaleUly(window, area.uly);
+
+    /* the caption and the field are redrawn on this background */
+    ai_targeting_background = new (std::nothrow) uint8_t[width * height];
+
+    buf_to_buf(&window->buffer[uly * window->width + ulx], width, height, window->width, ai_targeting_background,
+               width);
+
+    auto arrow = reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(UPGRGT_U));
+    const int32_t arrow_width = arrow ? arrow->width : 17;
+    const Rect field = GetAiTargetingFieldBounds();
+
+    ai_targeting_previous_button =
+        new (std::nothrow) Button(UPGLFT_U, UPGLFT_D, WindowManager_ScaleUlx(window, GameConfigMenu_AiTargetingLeft),
+                                  WindowManager_ScaleUly(window, GameConfigMenu_AiTargetingRowUly));
+    ai_targeting_next_button = new (std::nothrow)
+        Button(UPGRGT_U, UPGRGT_D, WindowManager_ScaleUlx(window, GameConfigMenu_AiTargetingRight - arrow_width),
+               WindowManager_ScaleUly(window, GameConfigMenu_AiTargetingRowUly));
+    ai_targeting_field_button =
+        new (std::nothrow) Button(WindowManager_ScaleUlx(window, field.ulx), WindowManager_ScaleUly(window, field.uly),
+                                  field.lrx - field.ulx, field.lry - field.uly);
+
+    Text_SetFont(GNW_TEXT_FONT_1);
+
+    ai_weights_button =
+        new (std::nothrow) Button(MNUBTN2U, MNUBTN2D, WindowManager_ScaleUlx(window, GameConfigMenu_AiWeightsButton.x),
+                                  WindowManager_ScaleUly(window, GameConfigMenu_AiWeightsButton.y));
+    ai_weights_button->SetCaption(_(d719));
+
+    Button* const controls[] = {ai_targeting_previous_button, ai_targeting_next_button, ai_targeting_field_button,
+                                ai_weights_button};
+
+    for (int32_t i = 0; i < 4; ++i) {
+        controls[i]->SetFlags(0);
+        controls[i]->SetRValue(GameConfigMenu_AiTargetingValue + i);
+        controls[i]->SetPValue(GNW_INPUT_PRESS + GameConfigMenu_AiTargetingValue + i);
+        controls[i]->SetSfx(KCARG0);
+
+        if (i < 2) {
+            controls[i]->Copy(window->id);
+        }
+
+        controls[i]->RegisterButton(window->id);
+        controls[i]->Enable();
+    }
+
+    DrawAiTargetingControl();
+}
+
+void GameConfigMenu::DrawAiTargetingControl() {
+    if (!ai_targeting_background) {
+        return;
+    }
+
+    const Rect& caption_bounds = GameConfigMenu_AiTargetingCaption;
+    const Rect& area = GameConfigMenu_AiTargetingArea;
+    const int32_t area_width = area.lrx - area.ulx;
+    const int32_t caption_height = caption_bounds.lry - caption_bounds.uly;
+    const int32_t caption_offset = (caption_bounds.uly - area.uly) * area_width + caption_bounds.ulx - area.ulx;
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    /* restore the caption line, the arrows keep their own pixels */
+    buf_to_buf(&ai_targeting_background[caption_offset], caption_bounds.lrx - caption_bounds.ulx, caption_height,
+               area_width,
+               &window->buffer[WindowManager_ScaleUly(window, caption_bounds.uly) * window->width +
+                               WindowManager_ScaleUlx(window, caption_bounds.ulx)],
+               window->width);
+
+    MenuTitleItem caption{
+        {GameConfigMenu_AiTargetingLeft, caption_bounds.uly, GameConfigMenu_AiTargetingRight, caption_bounds.lry},
+        _(d700)};
+
+    DrawCaption(window, &caption, Fonts_BrightYellowColor, true);
+
+    const Rect field = GetAiTargetingFieldBounds();
+    const int32_t mode = AiTargeting_GetSettingsConfig().mode;
+
+    buf_fill(&window->buffer[WindowManager_ScaleUly(window, field.uly) * window->width +
+                             WindowManager_ScaleUlx(window, field.ulx)],
+             field.lrx - field.ulx, field.lry - field.uly, window->width, COLOR_BLACK);
+
+    MenuTitleItem value{field, AiTargeting_GetModeName(mode)};
+
+    DrawCaption(window, &value, Fonts_BrightBrownColor, true);
+}
+
+bool GameConfigMenu::ProcessAiTargeting(int32_t input) {
+    if (!ai_targeting_background) {
+        return false;
+    }
+
+    if (input >= GNW_INPUT_PRESS + GameConfigMenu_AiTargetingValue &&
+        input < GNW_INPUT_PRESS + GameConfigMenu_AiTargetingValue + 4) {
+        return true;
+    }
+
+    if (input < GameConfigMenu_AiTargetingValue || input >= GameConfigMenu_AiTargetingValue + 4) {
+        return false;
+    }
+
+    AiTargetingConfig config = AiTargeting_GetSettingsConfig();
+    const int32_t control = input - GameConfigMenu_AiTargetingValue;
+
+    if (control == 3) {
+        ai_weights_button->PlaySound();
+
+        if (AiTargetingMenu_Menu(config, false)) {
+            AiTargeting_SetSettingsConfig(config);
+        }
+
+    } else {
+        const int32_t step = control == 0 ? -1 : 1;
+
+        ai_targeting_next_button->PlaySound();
+
+        config.mode = (config.mode + step + AI_TARGETING_MODE_COUNT) % AI_TARGETING_MODE_COUNT;
+
+        AiTargeting_SetSettingsConfig(config);
+    }
+
+    DrawAiTargetingControl();
+    win_draw(window->id);
+
+    return true;
+}
+
 void GameConfigMenu::EventComputerOpponent() {
     ResourceManager_GetSettings()->SetNumericValue("opponent", key);
     DrawPanelComputerOpponent();
@@ -691,6 +859,7 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("distant_opponents_percent", ini_distant_opponents);
     settings->SetNumericValue("distant_opponents_ai", ini_distant_opponents_ai);
     settings->SetNumericValue("choose_computer_sites", ini_choose_computer_sites);
+    AiTargeting_SetSettingsConfig(ini_ai_targeting);
 
     event_click_cancel = true;
 }

@@ -27,6 +27,7 @@
 #include "access.hpp"
 #include "ai.hpp"
 #include "aiattack.hpp"
+#include "aitargeting.hpp"
 #include "builder.hpp"
 #include "circumferencewalker.hpp"
 #include "complex.hpp"
@@ -1767,6 +1768,10 @@ void AiPlayer::CheckReconnaissanceNeeds(SmartObjectArray<BuildOrder>* build_orde
 SmartObjectArray<BuildOrder> AiPlayer::ChooseStrategicBuildOrders(bool mode) {
     SmartObjectArray<BuildOrder> build_orders;
 
+    if (!IsTargetTeamDefined() && AiTargeting_GetConfig().mode != AI_TARGETING_CLASSIC) {
+        DetermineTargetTeam();
+    }
+
     if (!IsTargetTeamDefined()) {
         for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
             if (team != player_team) {
@@ -2307,7 +2312,11 @@ bool AiPlayer::IsTargetTeam(const uint8_t team) const {
 }
 
 void AiPlayer::DetermineTargetTeam() {
-    if (ResourceManager_GetSettings()->GetNumericValue("cheating_computer") >= COMPUTER_CHEATING_LEVEL_SHAMELESS) {
+    if (AiTargeting_GetConfig().mode != AI_TARGETING_CLASSIC) {
+        target_team = AiTargeting_ChooseTarget(player_team, target_team, GetTeamClusterCoordinates(player_team));
+
+    } else if (ResourceManager_GetSettings()->GetNumericValue("cheating_computer") >=
+               COMPUTER_CHEATING_LEVEL_SHAMELESS) {
         int32_t player_team_points = UnitsManager_TeamInfo[player_team].team_points;
         int32_t team_building_counts[PLAYER_TEAM_MAX];
         int32_t target_team_points;
@@ -2396,6 +2405,8 @@ void AiPlayer::BeginTurn() {
         DetermineTargetLocation(position);
 
         UpdatePriorityTasks();
+
+        AiTargeting_BeginTurn(player_team);
 
         DetermineTargetTeam();
 

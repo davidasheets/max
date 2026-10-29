@@ -1,0 +1,455 @@
+/* Copyright (c) 2026 M.A.X. Port Team
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+#include "aitargeting.hpp"
+
+#include <SDL3/SDL.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <format>
+#include <nlohmann/json.hpp>
+
+#include "access.hpp"
+#include "ai.hpp"
+#include "aiplayer.hpp"
+#include "resource_manager.hpp"
+#include "settings.hpp"
+#include "units_manager.hpp"
+
+using json = nlohmann::json;
+
+#define AI_TARGETING_MODE_SETTING "ai_targeting"
+
+static const AiTargetingWeightInfo AiTargeting_WeightInfos[AI_WEIGHT_COUNT] = {
+    {"ai_targeting_points", 3, -100, 100, 1},    {"ai_targeting_proximity", 100, 0, 1000, 10},
+    {"ai_targeting_retaliation", 10, 0, 100, 1}, {"ai_targeting_memory", 75, 0, 100, 5},
+    {"ai_targeting_crowding", 60, 0, 1000, 10},  {"ai_targeting_human_bias", 0, -1000, 1000, 10},
+    {"ai_targeting_lock_turns", 6, 0, 50, 1},    {"ai_targeting_switch_margin", 25, 0, 1000, 5},
+};
+
+/* the key in save files is the setting name without the prefix */
+static constexpr size_t AiTargeting_KeyPrefixLength{sizeof("ai_targeting_") - 1};
+
+static AiTargetingConfig AiTargeting_Config;
+
+/* damage each team did to each computer player, faded every turn: AiTargeting_Grievance[victim][attacker] */
+static int32_t AiTargeting_Grievance[PLAYER_TEAM_MAX][PLAYER_TEAM_MAX];
+
+/* turns each computer player has kept its present main target */
+static int32_t AiTargeting_TargetTurns[PLAYER_TEAM_MAX];
+
+const AiTargetingWeightInfo& AiTargeting_GetWeightInfo(int32_t weight) {
+    return AiTargeting_WeightInfos[std::clamp(weight, 0, AI_WEIGHT_COUNT - 1)];
+}
+
+const char* AiTargeting_GetWeightName(int32_t weight) {
+    switch (weight) {
+        case AI_WEIGHT_POINTS:
+            return _(d704);
+        case AI_WEIGHT_PROXIMITY:
+            return _(d705);
+        case AI_WEIGHT_RETALIATION:
+            return _(d706);
+        case AI_WEIGHT_MEMORY:
+            return _(d707);
+        case AI_WEIGHT_CROWDING:
+            return _(d708);
+        case AI_WEIGHT_HUMAN_BIAS:
+            return _(d709);
+        case AI_WEIGHT_LOCK_TURNS:
+            return _(d70a);
+        case AI_WEIGHT_SWITCH_MARGIN:
+            return _(d70b);
+        default:
+            return "";
+    }
+}
+
+const char* AiTargeting_GetWeightDescription(int32_t weight) {
+    switch (weight) {
+        case AI_WEIGHT_POINTS:
+            return _(d70c);
+        case AI_WEIGHT_PROXIMITY:
+            return _(d70d);
+        case AI_WEIGHT_RETALIATION:
+            return _(d70e);
+        case AI_WEIGHT_MEMORY:
+            return _(d70f);
+        case AI_WEIGHT_CROWDING:
+            return _(d710);
+        case AI_WEIGHT_HUMAN_BIAS:
+            return _(d711);
+        case AI_WEIGHT_LOCK_TURNS:
+            return _(d712);
+        case AI_WEIGHT_SWITCH_MARGIN:
+            return _(d713);
+        default:
+            return "";
+    }
+}
+
+const char* AiTargeting_GetModeName(int32_t mode) {
+    switch (mode) {
+        case AI_TARGETING_BALANCED:
+            return _(d702);
+        case AI_TARGETING_FREE_FOR_ALL:
+            return _(d703);
+        default:
+            return _(d701);
+    }
+}
+
+AiTargetingConfig AiTargeting_Clamp(const AiTargetingConfig& config) {
+    AiTargetingConfig result;
+
+    result.mode = std::clamp(config.mode, 0, AI_TARGETING_MODE_COUNT - 1);
+
+    for (int32_t i = 0; i < AI_WEIGHT_COUNT; ++i) {
+        result.weights[i] =
+            std::clamp(config.weights[i], AiTargeting_WeightInfos[i].minimum, AiTargeting_WeightInfos[i].maximum);
+    }
+
+    return result;
+}
+
+AiTargetingConfig AiTargeting_GetDefaultConfig() {
+    AiTargetingConfig config;
+
+    config.mode = AI_TARGETING_CLASSIC;
+
+    for (int32_t i = 0; i < AI_WEIGHT_COUNT; ++i) {
+        config.weights[i] = AiTargeting_WeightInfos[i].default_value;
+    }
+
+    return config;
+}
+
+AiTargetingConfig AiTargeting_GetSettingsConfig() {
+    const auto settings = ResourceManager_GetSettings();
+    AiTargetingConfig config;
+
+    config.mode = settings->GetNumericValue(AI_TARGETING_MODE_SETTING);
+
+    for (int32_t i = 0; i < AI_WEIGHT_COUNT; ++i) {
+        config.weights[i] = settings->GetNumericValue(AiTargeting_WeightInfos[i].key);
+    }
+
+    return AiTargeting_Clamp(config);
+}
+
+void AiTargeting_SetSettingsConfig(const AiTargetingConfig& config) {
+    const auto settings = ResourceManager_GetSettings();
+    const AiTargetingConfig clamped = AiTargeting_Clamp(config);
+
+    settings->SetNumericValue(AI_TARGETING_MODE_SETTING, clamped.mode);
+
+    for (int32_t i = 0; i < AI_WEIGHT_COUNT; ++i) {
+        settings->SetNumericValue(AiTargeting_WeightInfos[i].key, clamped.weights[i]);
+    }
+}
+
+const AiTargetingConfig& AiTargeting_GetConfig() { return AiTargeting_Config; }
+
+void AiTargeting_SetConfig(const AiTargetingConfig& config) {
+    const AiTargetingConfig clamped = AiTargeting_Clamp(config);
+
+    if (clamped.mode != AiTargeting_Config.mode) {
+        /* let every computer player choose again under the new rules */
+        std::fill(std::begin(AiTargeting_TargetTurns), std::end(AiTargeting_TargetTurns), INT32_MAX / 2);
+    }
+
+    AiTargeting_Config = clamped;
+
+    SDL_Log("AI targeting: mode %i, weights %s.", AiTargeting_Config.mode, AiTargeting_SaveState().c_str());
+}
+
+static void AiTargeting_ClearState() {
+    std::memset(AiTargeting_Grievance, 0, sizeof(AiTargeting_Grievance));
+    std::fill(std::begin(AiTargeting_TargetTurns), std::end(AiTargeting_TargetTurns), 0);
+}
+
+void AiTargeting_Init() {
+    AiTargeting_ClearState();
+
+    AiTargeting_Config = AiTargeting_GetSettingsConfig();
+
+    if (!Ai_IsCustomGameSetup()) {
+        AiTargeting_Config.mode = AI_TARGETING_CLASSIC;
+    }
+}
+
+void AiTargeting_InitClassic() {
+    AiTargeting_ClearState();
+
+    AiTargeting_Config = AiTargeting_GetSettingsConfig();
+    AiTargeting_Config.mode = AI_TARGETING_CLASSIC;
+}
+
+void AiTargeting_RecordDamage(uint16_t victim, uint16_t attacker, int32_t value) {
+    if (victim >= PLAYER_TEAM_MAX - 1 || attacker >= PLAYER_TEAM_MAX - 1 || victim == attacker || value <= 0) {
+        return;
+    }
+
+    if (UnitsManager_TeamInfo[victim].team_type != TEAM_TYPE_COMPUTER) {
+        return;
+    }
+
+    AiTargeting_Grievance[victim][attacker] = std::min(AiTargeting_Grievance[victim][attacker] + value, 1000000);
+}
+
+void AiTargeting_BeginTurn(uint16_t team) {
+    if (team >= PLAYER_TEAM_MAX) {
+        return;
+    }
+
+    const int32_t memory = AiTargeting_Config.weights[AI_WEIGHT_MEMORY];
+
+    for (int32_t attacker = 0; attacker < PLAYER_TEAM_MAX; ++attacker) {
+        AiTargeting_Grievance[team][attacker] = (AiTargeting_Grievance[team][attacker] * memory) / 100;
+    }
+}
+
+static bool AiTargeting_IsCandidate(uint16_t team, int32_t candidate) {
+    if (candidate < PLAYER_TEAM_RED || candidate >= PLAYER_TEAM_MAX - 1 || candidate == team) {
+        return false;
+    }
+
+    const auto team_type = UnitsManager_TeamInfo[candidate].team_type;
+
+    return team_type == TEAM_TYPE_PLAYER || team_type == TEAM_TYPE_REMOTE || team_type == TEAM_TYPE_COMPUTER;
+}
+
+static bool AiTargeting_IsHuman(int32_t team) {
+    return UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_PLAYER ||
+           UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_REMOTE;
+}
+
+/* The distance from \p position to the nearest unit of \p candidate that computer player \p team has seen, or -1. */
+static int32_t AiTargeting_GetKnownDistance(uint16_t team, int32_t candidate, Point position) {
+    int32_t minimum_distance = -1;
+
+    for (auto it = AiPlayer_Teams[team].GetSpottedUnits().Begin(),
+              it_end = AiPlayer_Teams[team].GetSpottedUnits().End();
+         it != it_end; ++it) {
+        UnitInfo* unit = (*it).GetUnit();
+
+        if (unit && unit->team == candidate) {
+            const int32_t distance = Access_GetApproximateDistance(position, (*it).GetLastPosition());
+
+            if (minimum_distance < 0 || distance < minimum_distance) {
+                minimum_distance = distance;
+            }
+        }
+    }
+
+    return minimum_distance;
+}
+
+int16_t AiTargeting_ChooseTarget(uint16_t team, int16_t current_target, Point position) {
+    const auto& weights = AiTargeting_Config.weights;
+    const bool has_target = AiTargeting_IsCandidate(team, current_target);
+
+    /* a target picked before anything was known about it is not held on to */
+    if (has_target && AiTargeting_TargetTurns[team] < weights[AI_WEIGHT_LOCK_TURNS] &&
+        (AiTargeting_GetKnownDistance(team, current_target, position) >= 0 ||
+         AiTargeting_Grievance[team][current_target] > 0)) {
+        ++AiTargeting_TargetTurns[team];
+
+        return current_target;
+    }
+
+    const int32_t map_diagonal = std::max(
+        1, static_cast<int32_t>(std::sqrt(static_cast<double>(ResourceManager_MapSize.x * ResourceManager_MapSize.x +
+                                                              ResourceManager_MapSize.y * ResourceManager_MapSize.y))));
+    const int32_t own_points = UnitsManager_TeamInfo[team].team_points;
+
+    int32_t best_team = -1;
+    int64_t best_score = 0;
+    std::string report;
+
+    /* starting after the own team number spreads the computer players over different targets when scores tie */
+    for (int32_t i = 1; i < PLAYER_TEAM_MAX - 1; ++i) {
+        const int32_t candidate = (team + i) % (PLAYER_TEAM_MAX - 1);
+
+        if (!AiTargeting_IsCandidate(team, candidate)) {
+            continue;
+        }
+
+        const int32_t points = static_cast<int32_t>(UnitsManager_TeamInfo[candidate].team_points) - own_points;
+        const int32_t distance = AiTargeting_GetKnownDistance(team, candidate, position);
+        const int32_t proximity =
+            distance < 0 ? 0 : (weights[AI_WEIGHT_PROXIMITY] * std::max(0, map_diagonal - distance)) / map_diagonal;
+        const int32_t grievance = AiTargeting_Grievance[team][candidate];
+        int32_t crowding = 0;
+
+        for (int32_t other = PLAYER_TEAM_RED; other < PLAYER_TEAM_MAX - 1; ++other) {
+            if (other != team && UnitsManager_TeamInfo[other].team_type == TEAM_TYPE_COMPUTER &&
+                AiPlayer_Teams[other].GetTargetTeam() == candidate) {
+                ++crowding;
+            }
+        }
+
+        int64_t score = static_cast<int64_t>(weights[AI_WEIGHT_POINTS]) * points + proximity +
+                        (static_cast<int64_t>(weights[AI_WEIGHT_RETALIATION]) * grievance) / 10 -
+                        static_cast<int64_t>(weights[AI_WEIGHT_CROWDING]) * crowding;
+
+        if (AiTargeting_IsHuman(candidate)) {
+            score += weights[AI_WEIGHT_HUMAN_BIAS];
+        }
+
+        if (has_target && candidate == current_target) {
+            score += weights[AI_WEIGHT_SWITCH_MARGIN];
+        }
+
+        report += std::format(" [team {}: score {}, points {:+}, distance {}, damage {}, crowded {}]", candidate, score,
+                              points, distance, grievance, crowding);
+
+        if (best_team < 0 || score > best_score) {
+            best_team = candidate;
+            best_score = score;
+        }
+    }
+
+    if (best_team < 0) {
+        return current_target;
+    }
+
+    if (best_team != current_target) {
+        AiTargeting_TargetTurns[team] = 0;
+
+        SDL_Log("AI targeting: team %i targets team %i.%s", team, best_team, report.c_str());
+
+    } else {
+        ++AiTargeting_TargetTurns[team];
+    }
+
+    return static_cast<int16_t>(best_team);
+}
+
+void AiTargeting_GetTargetTeams(uint16_t team, bool* teams) {
+    if (AiTargeting_Config.mode == AI_TARGETING_FREE_FOR_ALL) {
+        std::fill(teams, teams + PLAYER_TEAM_MAX, true);
+
+        return;
+    }
+
+    std::fill(teams, teams + PLAYER_TEAM_MAX, false);
+
+    teams[PLAYER_TEAM_ALIEN] = true;
+
+    const int16_t target_team = AiPlayer_Teams[team].GetTargetTeam();
+
+    if (target_team >= PLAYER_TEAM_RED && target_team < PLAYER_TEAM_MAX) {
+        teams[target_team] = true;
+    }
+
+    for (int32_t other = PLAYER_TEAM_RED; other < PLAYER_TEAM_MAX - 1; ++other) {
+        if (other == team) {
+            continue;
+        }
+
+        /* fight back against whoever hurt us lately */
+        if (team < PLAYER_TEAM_MAX && AiTargeting_Grievance[team][other] > 0) {
+            teams[other] = true;
+        }
+
+        if (UnitsManager_TeamInfo[other].team_type == TEAM_TYPE_COMPUTER &&
+            AiPlayer_Teams[other].GetTargetTeam() == team) {
+            teams[other] = true;
+        }
+    }
+}
+
+std::string AiTargeting_SaveState() {
+    json data;
+
+    data["mode"] = AiTargeting_Config.mode;
+
+    for (int32_t i = 0; i < AI_WEIGHT_COUNT; ++i) {
+        data["weights"][AiTargeting_WeightInfos[i].key + AiTargeting_KeyPrefixLength] = AiTargeting_Config.weights[i];
+    }
+
+    for (int32_t victim = 0; victim < PLAYER_TEAM_MAX; ++victim) {
+        json row = json::array();
+
+        for (int32_t attacker = 0; attacker < PLAYER_TEAM_MAX; ++attacker) {
+            row.push_back(AiTargeting_Grievance[victim][attacker]);
+        }
+
+        data["damage"].push_back(row);
+        data["target_turns"].push_back(AiTargeting_TargetTurns[victim]);
+    }
+
+    return data.dump();
+}
+
+bool AiTargeting_LoadState(const std::string& text) {
+    AiTargeting_InitClassic();
+
+    try {
+        const json data = json::parse(text);
+        AiTargetingConfig config = AiTargeting_Config;
+
+        config.mode = data.value("mode", static_cast<int32_t>(AI_TARGETING_CLASSIC));
+
+        if (data.contains("weights") && data["weights"].is_object()) {
+            for (int32_t i = 0; i < AI_WEIGHT_COUNT; ++i) {
+                /* weights missing from the save keep the values from the settings */
+                config.weights[i] = data["weights"].value(AiTargeting_WeightInfos[i].key + AiTargeting_KeyPrefixLength,
+                                                          config.weights[i]);
+            }
+        }
+
+        AiTargeting_Config = AiTargeting_Clamp(config);
+
+        if (data.contains("damage") && data["damage"].is_array()) {
+            for (int32_t victim = 0; victim < PLAYER_TEAM_MAX && victim < static_cast<int32_t>(data["damage"].size());
+                 ++victim) {
+                const auto& row = data["damage"][victim];
+
+                for (int32_t attacker = 0; attacker < PLAYER_TEAM_MAX && attacker < static_cast<int32_t>(row.size());
+                     ++attacker) {
+                    AiTargeting_Grievance[victim][attacker] = row[attacker].get<int32_t>();
+                }
+            }
+        }
+
+        if (data.contains("target_turns") && data["target_turns"].is_array()) {
+            for (int32_t team = 0; team < PLAYER_TEAM_MAX && team < static_cast<int32_t>(data["target_turns"].size());
+                 ++team) {
+                AiTargeting_TargetTurns[team] = data["target_turns"][team].get<int32_t>();
+            }
+        }
+
+    } catch (const std::exception& e) {
+        SDL_Log("AI targeting: cannot read the saved state (%s), using the classic rules.", e.what());
+
+        AiTargeting_InitClassic();
+
+        return false;
+    }
+
+    SDL_Log("AI targeting: loaded mode %i.", AiTargeting_Config.mode);
+
+    return true;
+}
