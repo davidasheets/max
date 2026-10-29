@@ -8822,6 +8822,9 @@
 		},
 		"d7ef": {
 			"en-US": "The free units of this game are not the ones the loadout was made with, so their extra cargo was not loaded."
+		},
+		"d7f0": {
+			"en-US": "Computers apart too"
 		}
 	}
 }

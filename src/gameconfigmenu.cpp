@@ -41,12 +41,14 @@
 static constexpr int32_t GameConfigMenu_DistantOpponentsValue{1000 + GAME_CONFIG_MENU_ITEM_COUNT};
 static constexpr int32_t GameConfigMenu_DistantOpponentsMax{100};
 static constexpr int32_t GameConfigMenu_DistantOpponentsCenterX{529};
-static constexpr int32_t GameConfigMenu_DistantOpponentsSliderY{178};
+static constexpr int32_t GameConfigMenu_DistantOpponentsSliderY{170};
 static constexpr int32_t GameConfigMenu_SliderMargin{10};
 static constexpr int32_t GameConfigMenu_SliderHeight{20};
-static constexpr Rect GameConfigMenu_DistantOpponentsCaption{444, 152, 614, 176};
-static constexpr Rect GameConfigMenu_DistantOpponentsField{452, 199, 480, 212};
-static constexpr Rect GameConfigMenu_DistantOpponentsValueText{484, 199, 614, 213};
+static constexpr Rect GameConfigMenu_DistantOpponentsCaption{444, 148, 614, 170};
+static constexpr Rect GameConfigMenu_DistantOpponentsField{452, 191, 480, 204};
+static constexpr Rect GameConfigMenu_DistantOpponentsValueText{484, 191, 614, 205};
+static constexpr Point GameConfigMenu_DistantOpponentsAiBox{452, 207};
+static constexpr Rect GameConfigMenu_DistantOpponentsAiLabel{474, 207, 619, 227};
 static constexpr int32_t GameConfigMenu_DistantOpponentsFieldColor{0x5E};
 
 static void DrawCaption(WindowInfo* window, MenuTitleItem* menu_item, FontColor color = Fonts_BrightYellowColor,
@@ -85,6 +87,7 @@ void GameConfigMenu::Init() {
     ini_gold_resource = settings->GetNumericValue("gold_resource");
     ini_alien_derelicts = settings->GetNumericValue("alien_derelicts");
     ini_distant_opponents = settings->GetNumericValue("distant_opponents_percent");
+    ini_distant_opponents_ai = settings->GetNumericValue("distant_opponents_ai");
 
     window = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
     event_click_done = false;
@@ -94,6 +97,7 @@ void GameConfigMenu::Init() {
     text_edit = nullptr;
     distant_opponents_button = nullptr;
     distant_opponents_field_button = nullptr;
+    distant_opponents_ai_button = nullptr;
     distant_opponents_edit = nullptr;
     active_text_edit_index = 0;
 
@@ -148,6 +152,7 @@ void GameConfigMenu::Deinit() {
     delete text_edit;
     delete distant_opponents_button;
     delete distant_opponents_field_button;
+    delete distant_opponents_ai_button;
 
     if (distant_opponents_edit) {
         distant_opponents_edit->LeaveTextEditField();
@@ -183,6 +188,19 @@ void GameConfigMenu::InitDistantOpponentsControl() {
     distant_opponents_field_button->SetRValue(GameConfigMenu_DistantOpponentsValue + 2);
     distant_opponents_field_button->SetSfx(KCARG0);
     distant_opponents_field_button->RegisterButton(window->id);
+
+    /* "also keep computers apart" checkbox, a toggle button: one event per click */
+    distant_opponents_ai_button = new (std::nothrow)
+        Button(UNCHKED, CHECKED, WindowManager_ScaleUlx(window, GameConfigMenu_DistantOpponentsAiBox.x),
+               WindowManager_ScaleUly(window, GameConfigMenu_DistantOpponentsAiBox.y));
+    distant_opponents_ai_button->Copy(window->id);
+    distant_opponents_ai_button->SetFlags(1);
+    distant_opponents_ai_button->SetPValue(GameConfigMenu_DistantOpponentsValue + 3);
+    distant_opponents_ai_button->SetRValue(GameConfigMenu_DistantOpponentsValue + 3);
+    distant_opponents_ai_button->SetSfx(KCARG0);
+    distant_opponents_ai_button->RegisterButton(window->id);
+    distant_opponents_ai_button->SetRestState(ResourceManager_GetSettings()->GetNumericValue("distant_opponents_ai") !=
+                                              0);
 
     distant_opponents_slider_active = false;
 }
@@ -253,6 +271,19 @@ void GameConfigMenu::DrawDistantOpponentsControl() {
     MenuTitleItem value{GameConfigMenu_DistantOpponentsValueText, label};
 
     DrawCaption(window, &value, Fonts_BrightBrownColor, false);
+
+    if (distant_opponents_ai_button) {
+        const bool checked = ResourceManager_GetSettings()->GetNumericValue("distant_opponents_ai") != 0;
+
+        WindowManager_LoadSimpleImage(checked ? CHECKED : UNCHKED,
+                                      WindowManager_ScaleUlx(window, GameConfigMenu_DistantOpponentsAiBox.x),
+                                      WindowManager_ScaleUly(window, GameConfigMenu_DistantOpponentsAiBox.y), true,
+                                      window);
+
+        MenuTitleItem ai_label{GameConfigMenu_DistantOpponentsAiLabel, _(d7f0)};
+
+        DrawCaption(window, &ai_label, Fonts_BrightBrownColor, false);
+    }
 }
 
 void GameConfigMenu::DrawDistantOpponentsField(bool draw_number) {
@@ -439,6 +470,18 @@ bool GameConfigMenu::ProcessDistantOpponentsSlider(int32_t input) {
         return true;
     }
 
+    if (input == GameConfigMenu_DistantOpponentsValue + 3) {
+        distant_opponents_ai_button->PlaySound();
+
+        ResourceManager_GetSettings()->SetNumericValue("distant_opponents_ai",
+                                                       win_button_down(distant_opponents_ai_button->GetId()) ? 1 : 0);
+
+        DrawPanelPlayMode();
+        win_draw(window->id);
+
+        return true;
+    }
+
     return false;
 }
 
@@ -603,6 +646,7 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("gold_resource", ini_gold_resource);
     settings->SetNumericValue("alien_derelicts", ini_alien_derelicts);
     settings->SetNumericValue("distant_opponents_percent", ini_distant_opponents);
+    settings->SetNumericValue("distant_opponents_ai", ini_distant_opponents_ai);
 
     event_click_cancel = true;
 }

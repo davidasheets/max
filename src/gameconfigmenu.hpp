@@ -188,6 +188,7 @@ public:
     Button* distant_opponents_button;
     bool distant_opponents_slider_active;
     Button* distant_opponents_field_button;
+    Button* distant_opponents_ai_button;
     TextEdit* distant_opponents_edit;
     char distant_opponents_edit_text[8];
     int32_t distant_opponents_edit_initial;
@@ -206,6 +207,7 @@ public:
     uint8_t ini_victory_type;
     uint16_t ini_victory_limit;
     uint8_t ini_distant_opponents;
+    uint8_t ini_distant_opponents_ai;
 
     void Init();
     void Deinit();

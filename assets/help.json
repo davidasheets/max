@@ -7257,12 +7257,12 @@
 			"DISTANT_OPPONENTS": {
 				"coordinates": {
 					"ux": 444,
-					"uy": 150,
+					"uy": 146,
 					"lx": 614,
-					"ly": 215
+					"ly": 227
 				},
 				"text": {
-					"en-US": "Drag the slider, or click the number below it and type a value from 0 to 100, to set how far from the human players' landing sites the computer opponents must land, as a share of the map's diagonal. 0 leaves them free to land anywhere, 100 makes them land as far away as the map allows; when a map has no place far enough, they land as far away as possible. Enter keeps the typed value, Escape goes back to the previous one. Only offered for custom and hot seat games."
+					"en-US": "Drag the slider, or click the number below it and type a value from 0 to 100, to set how far from the human players' landing sites the computer opponents must land, as a share of the map's diagonal. 0 leaves them free to land anywhere, 100 makes them land as far away as the map allows; when a map has no place far enough, they land as far away as possible. Enter keeps the typed value, Escape goes back to the previous one. Check \"Computers apart too\" to make each computer opponent keep the same distance from the computer opponents that landed before it, as far as the map allows. Only offered for custom and hot seat games."
 				}
 			},
 			"PLAY_MODE": {

@@ -57,7 +57,7 @@ bool Continent::IsViableSite(bool test_proximity, uint16_t team, Point site) {
                 return false;
             }
 
-            if (!Ai_IsFarFromHumanPlayers(site, team)) {
+            if (!Ai_IsFarFromOtherTeams(site, team)) {
                 return false;
             }
         }

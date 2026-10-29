@@ -161,24 +161,50 @@ int32_t Ai_GetDistantStartDistance() {
     return static_cast<int32_t>(std::ceil(diagonal * percent / 100.0));
 }
 
-/* Squared distance from \p site to the closest human landing site, or INT32_MAX if there is none. */
-static int32_t Ai_GetHumanPlayerDistanceSquared(Point site, uint16_t team) {
+/* With the "distant_opponents_ai" option computer teams also keep the distance from the computer teams that landed
+ * before them, otherwise only from the human players.
+ */
+static bool Ai_IsComputerSpacingEnabled() { return ResourceManager_GetSettings()->GetNumericValue("distant_opponents_ai") != 0; }
+
+/* Squared distance from \p site to the closest landing site that \p team has to keep away from, or INT32_MAX if
+ * there is none. Human players land around their starting position, computer teams in the 4x4 area right and
+ * below it, so both are measured from the middle of their landing zone.
+ */
+static int32_t Ai_GetOtherTeamsDistanceSquared(Point site, uint16_t team) {
+    const bool space_computers = Ai_IsComputerSpacingEnabled();
     int32_t result = INT32_MAX;
 
     for (int32_t i = PLAYER_TEAM_RED; i < PLAYER_TEAM_MAX - 1; ++i) {
-        if (i != team && UnitsManager_TeamInfo[i].team_type == TEAM_TYPE_PLAYER &&
-            UnitsManager_TeamMissionSupplies[i].units.GetCount() > 0) {
-            const int32_t dx = site.x - UnitsManager_TeamMissionSupplies[i].starting_position.x;
-            const int32_t dy = site.y - UnitsManager_TeamMissionSupplies[i].starting_position.y;
-
-            result = std::min(result, dx * dx + dy * dy);
+        if (i == team || UnitsManager_TeamMissionSupplies[i].units.GetCount() == 0) {
+            continue;
         }
+
+        const auto team_type = UnitsManager_TeamInfo[i].team_type;
+        Point other = UnitsManager_TeamMissionSupplies[i].starting_position;
+
+        if (team_type == TEAM_TYPE_COMPUTER) {
+            /* computer teams land in team order, the ones after this team have no landing site yet */
+            if (!space_computers || i > team) {
+                continue;
+            }
+
+            other.x += 1;
+            other.y += 1;
+
+        } else if (team_type != TEAM_TYPE_PLAYER) {
+            continue;
+        }
+
+        const int32_t dx = site.x - other.x;
+        const int32_t dy = site.y - other.y;
+
+        result = std::min(result, dx * dx + dy * dy);
     }
 
     return result;
 }
 
-bool Ai_IsFarFromHumanPlayers(Point site, uint16_t team) {
+bool Ai_IsFarFromOtherTeams(Point site, uint16_t team) {
     const int32_t minimum_distance = Ai_GetDistantStartDistance();
 
     if (minimum_distance <= 0) {
@@ -189,19 +215,20 @@ bool Ai_IsFarFromHumanPlayers(Point site, uint16_t team) {
     site.x += 1;
     site.y += 1;
 
-    return Ai_GetHumanPlayerDistanceSquared(site, team) >= minimum_distance * minimum_distance;
+    return Ai_GetOtherTeamsDistanceSquared(site, team) >= minimum_distance * minimum_distance;
 }
 
-/* Moves a computer team to a landing site at least the required distance from every human player, chosen at
- * random, or to the site farthest from them if the map has no such place. Sites keep the rules of
- * Continent::IsViableSite(): a 4x4 land area away from the other teams' proximity zones.
+/* Moves a computer team to a landing site at least the required distance from every human player (and every computer
+ * team that already landed, with "distant_opponents_ai"), chosen at random, or to the site farthest from them if the
+ * map has no such place. Sites keep the rules of Continent::IsViableSite(): a 4x4 land area away from the other
+ * teams' proximity zones.
  */
-static void Ai_MoveAwayFromHumanPlayers(uint16_t team, int32_t minimum_distance) {
+static void Ai_MoveAwayFromOtherTeams(uint16_t team, int32_t minimum_distance) {
     const int32_t proximity_range = ResourceManager_GetSettings()->GetNumericValue("proximity_range") + 4;
     const int32_t required = minimum_distance * minimum_distance;
     std::vector<Point> far_sites;
     Point best_site = UnitsManager_TeamMissionSupplies[team].starting_position;
-    int32_t best_distance = Ai_GetHumanPlayerDistanceSquared(Point(best_site.x + 1, best_site.y + 1), team);
+    int32_t best_distance = Ai_GetOtherTeamsDistanceSquared(Point(best_site.x + 1, best_site.y + 1), team);
 
     for (int32_t x = 1; x < ResourceManager_MapSize.x - 4; ++x) {
         for (int32_t y = 1; y < ResourceManager_MapSize.y - 4; ++y) {
@@ -225,7 +252,7 @@ static void Ai_MoveAwayFromHumanPlayers(uint16_t team, int32_t minimum_distance)
                 continue;
             }
 
-            const int32_t distance = Ai_GetHumanPlayerDistanceSquared(Point(x + 1, y + 1), team);
+            const int32_t distance = Ai_GetOtherTeamsDistanceSquared(Point(x + 1, y + 1), team);
 
             if (distance >= required) {
                 far_sites.emplace_back(x, y);
@@ -242,7 +269,7 @@ static void Ai_MoveAwayFromHumanPlayers(uint16_t team, int32_t minimum_distance)
         best_site = far_sites[Randomizer_Generate(far_sites.size())];
 
     } else {
-        SDL_Log("AI: no landing site for team %i is %i tiles from the human players, using the farthest one (%i).",
+        SDL_Log("AI: no landing site for team %i is %i tiles from the other teams, using the farthest one (%i).",
                 team, minimum_distance, static_cast<int32_t>(std::sqrt(static_cast<double>(best_distance))));
     }
 
@@ -270,15 +297,17 @@ bool Ai_SetupStrategy(uint16_t team) {
             Ai_DistantStartRelaxed = false;
         }
 
-        if (result && !Ai_IsFarFromHumanPlayers(UnitsManager_TeamMissionSupplies[team].starting_position, team)) {
-            Ai_MoveAwayFromHumanPlayers(team, minimum_distance);
+        if (result && !Ai_IsFarFromOtherTeams(UnitsManager_TeamMissionSupplies[team].starting_position, team)) {
+            Ai_MoveAwayFromOtherTeams(team, minimum_distance);
         }
 
         if (result) {
             const Point site = UnitsManager_TeamMissionSupplies[team].starting_position;
-            const int32_t distance = Ai_GetHumanPlayerDistanceSquared(Point(site.x + 1, site.y + 1), team);
+            const int32_t distance = Ai_GetOtherTeamsDistanceSquared(Point(site.x + 1, site.y + 1), team);
 
-            SDL_Log("AI: team %i lands at %i,%i, %i tiles from the nearest human player (at least %i requested).", team,
+            SDL_Log("AI: team %i lands at %i,%i, %i tiles from the nearest team it keeps away from (at least %i "
+                    "requested).",
+                    team,
                     site.x, site.y,
                     distance == INT32_MAX ? -1 : static_cast<int32_t>(std::sqrt(static_cast<double>(distance))),
                     minimum_distance);
