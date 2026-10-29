@@ -48,10 +48,11 @@
 
 #define AI_SAFE_ENEMY_DISTANCE 400
 
-/* Share of the map diagonal that computer opponents keep away from human landing sites when the
- * "distant_opponents" option of custom and hot seat games is on.
+/* Limits of the "distant_opponents_percent" setting: the share of the map diagonal that computer opponents keep
+ * away from human landing sites when the "distant_opponents" option of custom and hot seat games is on.
  */
-#define AI_DISTANT_START_DIAGONAL_PERCENT 30
+#define AI_DISTANT_START_MIN_PERCENT 0
+#define AI_DISTANT_START_MAX_PERCENT 100
 
 static AiReactionStateType Ai_AiReactionState = AI_REACTION_STATE_IDLE;
 
@@ -153,7 +154,10 @@ int32_t Ai_GetDistantStartDistance() {
     const double diagonal = std::sqrt(static_cast<double>(ResourceManager_MapSize.x) * ResourceManager_MapSize.x +
                                       static_cast<double>(ResourceManager_MapSize.y) * ResourceManager_MapSize.y);
 
-    return static_cast<int32_t>(std::ceil(diagonal * AI_DISTANT_START_DIAGONAL_PERCENT / 100.0));
+    const int32_t percent = std::clamp(ResourceManager_GetSettings()->GetNumericValue("distant_opponents_percent"),
+                                       AI_DISTANT_START_MIN_PERCENT, AI_DISTANT_START_MAX_PERCENT);
+
+    return static_cast<int32_t>(std::ceil(diagonal * percent / 100.0));
 }
 
 /* Squared distance from \p site to the closest human landing site, or INT32_MAX if there is none. */

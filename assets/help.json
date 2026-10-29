@@ -7251,7 +7251,7 @@
 					"ly": 204
 				},
 				"text": {
-					"en-US": "When checked, computer opponents land at least 30% of the map's diagonal away from the landing sites of the human players. If a map has no such place, they land as far away as the map allows. Only offered for custom and hot seat games."
+					"en-US": "When checked, computer opponents land away from the landing sites of the human players, by at least a share of the map's diagonal: 30% unless the distant_opponents_percent value in settings.json says otherwise (0 to 100). If a map has no such place, they land as far away as the map allows. Only offered for custom and hot seat games."
 				}
 			},
 			"PLAY_MODE": {

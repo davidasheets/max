@@ -76,6 +76,9 @@ void GameConfigMenu::Init() {
     ini_alien_derelicts = settings->GetNumericValue("alien_derelicts");
     ini_distant_opponents = settings->GetNumericValue("distant_opponents");
 
+    /* store the distance explicitly so that it shows up in settings.json, where it can be changed */
+    settings->SetNumericValue("distant_opponents_percent", settings->GetNumericValue("distant_opponents_percent"));
+
     window = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
     event_click_done = false;
     event_click_cancel = false;

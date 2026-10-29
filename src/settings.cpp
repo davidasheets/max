@@ -123,6 +123,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"gold_resource", {1, "OPTIONS"}},
     {"alien_derelicts", {0, "OPTIONS"}},
     {"distant_opponents", {0, "OPTIONS"}},
+    {"distant_opponents_percent", {30, "OPTIONS"}},
     {"effects", {1, "PREFERENCES"}},
     {"click_scroll", {1, "PREFERENCES"}},
     {"quick_scroll", {16, "PREFERENCES"}},
