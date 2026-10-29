@@ -73,7 +73,7 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
               ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(), unit->grid_x + 1,
               unit->grid_y + 1);
 
-        uint16_t hash_team_id = UnitsManager_TeamInfo[m_team].team_units->hash_team_id;
+        uint32_t hash_team_id = UnitsManager_TeamInfo[m_team].team_units->hash_team_id;
         TransporterMap map(&*unit, 2, CAUTION_LEVEL_AVOID_ALL_DAMAGE);
 
         if (radius) {
@@ -183,7 +183,7 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
 
             for (position.x = bounds.ulx; position.x < bounds.lrx; ++position.x) {
                 for (position.y = bounds.uly; position.y < bounds.lry; ++position.y) {
-                    uint16_t cargo_at_site =
+                    uint32_t cargo_at_site =
                         ResourceManager_CargoMap[ResourceManager_MapSize.x * position.y + position.x];
 
                     if ((cargo_at_site & hash_team_id) && (cargo_at_site & 0x1F)) {

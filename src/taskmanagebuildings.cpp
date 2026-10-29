@@ -76,7 +76,7 @@ static const char* TaskManageBuildings_ConnectionStrings[] = {"empty square",   
                                                               "construction square", "connected construction"};
 
 bool TaskManageBuildings_IsSiteValuable(Point site, uint16_t team) {
-    uint16_t cargo_site;
+    uint32_t cargo_site;
     bool result;
 
     cargo_site = ResourceManager_CargoMap[ResourceManager_MapSize.x * site.y + site.x];
@@ -160,7 +160,7 @@ void TaskManageBuildings::DeleteMap(uint16_t** construction_map) {
 }
 
 void TaskManageBuildings::MarkMiningAreas(uint16_t** construction_map) {
-    uint16_t hash_team_id = UnitsManager_TeamInfo[m_team].team_units->hash_team_id;
+    uint32_t hash_team_id = UnitsManager_TeamInfo[m_team].team_units->hash_team_id;
     bool mining_station_found = false;
 
     AILOG(log, "Mark mining areas.");
@@ -183,7 +183,7 @@ void TaskManageBuildings::MarkMiningAreas(uint16_t** construction_map) {
         for (int32_t y = 0; y < ResourceManager_MapSize.y; ++y) {
             if (construction_map[x][y] == AREA_BLOCKED ||
                 (!mining_station_found && construction_map[x][y] != AREA_RESERVED)) {
-                uint16_t cargo = ResourceManager_CargoMap[ResourceManager_MapSize.x * y + x];
+                uint32_t cargo = ResourceManager_CargoMap[ResourceManager_MapSize.x * y + x];
 
                 if ((cargo & hash_team_id) && (cargo & 0x1F) >= 8) {
                     FillMap(construction_map, x - 1, y - 1, x + 1, y + 1, AREA_RESERVED);
@@ -697,7 +697,7 @@ bool TaskManageBuildings::IsViableMiningSite(uint16_t** construction_map, int32_
     for (site1.x = ulx; site1.x < lrx; ++site1.x) {
         for (site1.y = uly; site1.y < lry; ++site1.y) {
             if (construction_map[site1.x][site1.y] <= AREA_FREE) {
-                uint16_t cargo_level = ResourceManager_CargoMap[site1.y * ResourceManager_MapSize.x + site1.x];
+                uint32_t cargo_level = ResourceManager_CargoMap[site1.y * ResourceManager_MapSize.x + site1.x];
 
                 if ((cargo_level & 0x1F) >= 8) {
                     for (site2.x = site1.x - 1; site2.x <= site1.x; ++site2.x) {

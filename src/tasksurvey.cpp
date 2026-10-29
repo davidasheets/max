@@ -58,9 +58,9 @@ bool TaskSurvey::Execute(UnitInfo& unit) {
             bool location_found = false;
             Point best_site;
             Point site;
-            uint16_t hash_team_id = UnitsManager_TeamInfo[m_team].team_units->hash_team_id;
+            uint32_t hash_team_id = UnitsManager_TeamInfo[m_team].team_units->hash_team_id;
             int16_t** damage_potential_map = nullptr;
-            uint16_t cargo_at_site;
+            uint32_t cargo_at_site;
             Rect bounds;
             int32_t distance;
             int32_t minimum_distance{INT32_MAX};

@@ -72,6 +72,11 @@ ChatMenu::ChatMenu(uint16_t team) : Window(CHATWNDO, WINDOW_MAIN_MAP) {
     button_send = new (std::nothrow) Button(CHTSND_U, CHTSND_D, 229, 125);
     button_help = new (std::nothrow) Button(CHTHLP_U, CHTHLP_D, 202, 125);
 
+    /// \todo Network games with the teams 5 to 8: the chat window has buttons for the 4 original teams only.
+    for (auto& button : button_team) {
+        button = nullptr;
+    }
+
     button_team[PLAYER_TEAM_RED] = new (std::nothrow) Button(CHTRED_U, CHTRED_D, 25, 14);
     button_team[PLAYER_TEAM_GREEN] = new (std::nothrow) Button(CHTGRN_U, CHTGRN_D, 222, 14);
     button_team[PLAYER_TEAM_BLUE] = new (std::nothrow) Button(CHTBLU_U, CHTBLU_D, 25, 49);
@@ -94,7 +99,7 @@ ChatMenu::ChatMenu(uint16_t team) : Window(CHATWNDO, WINDOW_MAIN_MAP) {
     button_help->SetSfx(NHELP0);
     button_help->RegisterButton(window.id);
 
-    for (int32_t i = PLAYER_TEAM_RED; i < PLAYER_TEAM_MAX - 1; ++i) {
+    for (int32_t i = PLAYER_TEAM_RED; i < PLAYER_TEAM_LEGACY_COUNT; ++i) {
         const bool is_remote_team = UnitsManager_TeamInfo[i].team_type == TEAM_TYPE_REMOTE;
 
         if (is_remote_team) {
@@ -209,7 +214,7 @@ bool ChatMenu::ProcessKey(int32_t key) {
 }
 
 void ChatMenu::DrawMessage() {
-    for (int32_t i = PLAYER_TEAM_RED; i < PLAYER_TEAM_MAX - 1; ++i) {
+    for (int32_t i = PLAYER_TEAM_RED; i < PLAYER_TEAM_LEGACY_COUNT; ++i) {
         if (UnitsManager_TeamInfo[i].team_type == TEAM_TYPE_REMOTE) {
             int32_t team_ulx{0};
             int32_t team_uly{0};

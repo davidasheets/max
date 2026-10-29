@@ -50,7 +50,7 @@
 					"ly": 50
 				},
 				"text": {
-					"en-US": "Up to 4 Teams can play, One Human vs. as many as 3 computer opponents. To play another human on the same computer, go back to the Main Menu and select Multiplayer, then select Hot Seat Game.",
+					"en-US": "Up to 8 Teams can play, One Human vs. as many as 7 computer opponents. Teams 5 to 8 are on a second page, see the Teams 5-8 button. To play another human on the same computer, go back to the Main Menu and select Multiplayer, then select Hot Seat Game.",
 					"fr-FR": "On peut avoir jusqu'à 4 équipes. Un humain contre 3 adversaires par ordinateur. Pour jouer avec un autre humain sur le même ordinateur, retourner au Menu Principal et choisissez MultiJoueurs puis Jeu en Direct.",
 					"de-DE": "Bis zu 4 Teams können spielen, Ein Spieler gegen bis zu 3 Computergenerierten Gegner. Um mit einer anderen Person auf dem selben Computer zu spielen, gehen Sie zurück zum Hauptmenü und wählen Sie Multi-Player. Wählen Sie dann Hot Seat Game.",
 					"it-IT": "Possono giocare fino a 4 squadre, Un giocatore Umano contro fino a 3 avversari per computer. Per fare giocare un altro umano sullo stesso computer torna al Menu Principale e scegli Multi-Player, poi seleziona Partita In Diretta",
@@ -130,7 +130,7 @@
 					"ly": 400
 				},
 				"text": {
-					"en-US": "These numbers represent the 4 Teams possible. Click in the columns to designate human and computer players. In a custom or hot seat game, use the arrows of AI strategy below the number of a computer team to choose how it plays. Auto lets the computer choose a strategy that suits the map.",
+					"en-US": "These numbers represent the Teams of the page, 1 to 4 or 5 to 8. Click in the columns to designate human and computer players. In a custom or hot seat game, use the arrows of AI strategy below the number of a computer team to choose how it plays. Auto lets the computer choose a strategy that suits the map.",
 					"fr-FR": "Ces chiffres représentent les 4 Equipes possibles. Cliquez dans les colonnes pour désigner les joueurshumains et les joueurs par ordinateur.",
 					"de-DE": "Diese Ziffern repräsentieren die 4 möglichen Teams. Klicken Sie in die Spalten, um Spieler und Computergenerierte Spieler zu bestimmen.",
 					"it-IT": "Questi numeri rappresentano le 4 Squadre possibili. Clicca nelle colonne per designare i giocatori umani e virtuali.",
@@ -202,20 +202,15 @@
 					"ru-RU": "Нажимая на кнопки кланов вы выбираете клан для боя ."
 				}
 			},
-			"OPTION_BUTTON": {
+			"TEAMS_PAGE_BUTTON": {
 				"coordinates": {
 					"ux": 244,
 					"uy": 438,
-					"lx": 346,
+					"lx": 343,
 					"ly": 472
 				},
 				"text": {
-					"en-US": "Opens the Options Menu, and allows you to set up various game settings, such as Victory Conditions, Starting Credits and Map Resource Distribution.",
-					"fr-FR": "Ouvre le Menu Options, ce qui permet de configurer différents paramètres du jeu tels que Conditions de Victoire, Crédits de Départ et Répartition des Ressources sur la Carte.",
-					"de-DE": "Öffnet das Optionen-Menü und ermöglicht Ihnen, verschiedene Spiel-Einstellungen wie z.B. Siegbedingungen, Startpunkte und Ressourcenverteilung auf der Karte vorzunehmen.",
-					"it-IT": "Apre il Menu Opzioni e ti consente di determinare diversi settaggi del gioco come Condizioni per la Vittoria, Crediti Iniziali e Mappa Distribuzione Risorse.",
-					"es-ES": "Abre el menú \"Opciones\", y permite configurar varios aspectos del juego, como las \"Condiciones de victoria\", los \"Créditos iniciales\" y la \"Distribución de los recursos en el mapa\".",
-					"ru-RU": "Открывает Меню Настроек, и позволяет Вам устанавливать параметры игры такие как  Условия Победы, Начальное количество кредитов  и Распределение Ресурсов по карте."
+					"en-US": "Switches between teams 1 to 4 and teams 5 to 8. Teams 5 (yellow), 6 (orange), 7 (purple) and 8 (indigo) can be computer players or left empty; their clans and AI strategies are chosen the same way as for teams 1 to 4."
 				}
 			},
 			"CANCEL_BUTTON": {
@@ -6641,7 +6636,7 @@
 					"ly": 50
 				},
 				"text": {
-					"en-US": "Each team can be set to a human or computer player.",
+					"en-US": "Each team can be set to a human or computer player. Teams 5 to 8 are on a second page and can be computer players only.",
 					"fr-FR": "Chaque équipe peut être affectée à un joueur humain ou à l'ordinateur.",
 					"de-DE": "Jedes Team kann einem Spieler oder einem Computergenerierten Spieler zugeordnet werden.",
 					"it-IT": "Ogni squadra può essere abbinata a un giocatore umano o virtuale.",
@@ -6721,7 +6716,7 @@
 					"ly": 400
 				},
 				"text": {
-					"en-US": "These numbers represent the 4 Teams possible. Click in the columns to designate human and computer players. In a custom or hot seat game, use the arrows of AI strategy below the number of a computer team to choose how it plays. Auto lets the computer choose a strategy that suits the map.",
+					"en-US": "These numbers represent the Teams of the page, 1 to 4 or 5 to 8. Click in the columns to designate human and computer players. In a custom or hot seat game, use the arrows of AI strategy below the number of a computer team to choose how it plays. Auto lets the computer choose a strategy that suits the map.",
 					"fr-FR": "Ces chiffres représentent les 4 équipes possibles. Cliquez dans les colonnes pour désigner les joueurs humains et les joueurs par ordinateur.",
 					"de-DE": "Diese Ziffern repräsentieren die 4 möglichen Teams. Klicken Sie auf die Spalten, um reale Spieler und Computergenerierte Spieler zu kennzeichnen.",
 					"it-IT": "Questi numeri rappresentano le 4 Squadre possibili. Clicca sulle colonne per designare i giocatori umani e virtuali.",
@@ -6793,20 +6788,15 @@
 					"ru-RU": "Нажатие на эту кнопку открывает меню кланов и позволяет вам выбрать ваш клан."
 				}
 			},
-			"OPTION_BUTTON": {
+			"TEAMS_PAGE_BUTTON": {
 				"coordinates": {
 					"ux": 244,
 					"uy": 438,
-					"lx": 346,
+					"lx": 343,
 					"ly": 472
 				},
 				"text": {
-					"en-US": "Opens the Options Menu, and allows you to set up various game settings, such as Victory Conditions, Starting Credit and Map Resource Distribution.",
-					"fr-FR": "Ouvre le Menu Options, ce qui permet de configurer différents paramètres du jeu tels que Conditions de Victoire, Crédits de Départ et Répartition des Ressources sur la Carte.",
-					"de-DE": "Öffnet das Optionen-Menü und ermöglicht Ihnen, verschiedene Spiel-Einstellungen auszuwählen, wie z.B. Siegbedingungen, Startpunkte und Ressourcenverteilung auf der Karte.",
-					"it-IT": "Apre il Menu Opzioni e ti consente di fissare diversi valori di settaggio del gioco, come Condizioni per la Vittoria, Credito Iniziale e Distribuzione Risorsa Mappe.",
-					"es-ES": "Abre el menú \"Opciones\", y permite configurar varios aspectos del juego, como las \"Condiciones de victoria\", los \"Créditos iniciales\" y la \"Distribución de los recursos en el mapa\".",
-					"ru-RU": "Открывает меню настроек где вы можете изменить настройки игры ."
+					"en-US": "Switches between teams 1 to 4 and teams 5 to 8. Teams 5 (yellow), 6 (orange), 7 (purple) and 8 (indigo) can be computer players or left empty; their clans and AI strategies are chosen the same way as for teams 1 to 4."
 				}
 			},
 			"CANCEL_BUTTON": {

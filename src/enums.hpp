@@ -151,14 +151,26 @@ enum UnitOrderStateType : uint8_t {
     ORDER_STATE_BUILD_ABORT = 0x2E,
 };
 
+/* Teams 1 to 8 followed by the alien derelicts. The original game had 4 teams with the aliens as team 4; save files of
+ * format V70 and V71 keep that layout (PLAYER_TEAM_LEGACY_*), see fileteams.hpp.
+ */
 enum PlayerTeamType : uint8_t {
     PLAYER_TEAM_RED = 0x0,
     PLAYER_TEAM_GREEN = 0x1,
     PLAYER_TEAM_BLUE = 0x2,
     PLAYER_TEAM_GRAY = 0x3,
-    PLAYER_TEAM_ALIEN = 0x4,
-    PLAYER_TEAM_MAX = 0x5,
+    PLAYER_TEAM_YELLOW = 0x4,
+    PLAYER_TEAM_ORANGE = 0x5,
+    PLAYER_TEAM_PURPLE = 0x6,
+    PLAYER_TEAM_INDIGO = 0x7,
+    PLAYER_TEAM_ALIEN = 0x8,
+    PLAYER_TEAM_MAX = 0x9,
 };
+
+/* the teams of the original game, the first page of the Choose Player menu */
+inline constexpr int32_t PLAYER_TEAM_LEGACY_COUNT{4};
+inline constexpr int32_t PLAYER_TEAM_LEGACY_ALIEN{4};
+inline constexpr int32_t PLAYER_TEAM_LEGACY_MAX{5};
 
 enum PlayerType : uint8_t {
     TEAM_TYPE_NONE,

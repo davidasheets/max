@@ -21,6 +21,8 @@
 
 #include "maphashlist.hpp"
 
+#include "fileteams.hpp"
+
 MapHashList::MapHashList(UnitInfo& unit, uint16_t team) : unit(unit), team(team) {
     visible = unit.IsVisibleToTeam(team);
     point.x = unit.grid_x;
@@ -30,6 +32,7 @@ MapHashList::MapHashList(UnitInfo& unit, uint16_t team) : unit(unit), team(team)
 MapHashList::MapHashList(SmartFileReader& file) {
     unit = dynamic_cast<UnitInfo*>(file.ReadObject());
     file.Read(team);
+    team = FileTeams_FromFile(team, file.GetFormat());
     file.Read(visible);
     file.Read(point);
 }
@@ -38,7 +41,7 @@ MapHashList::~MapHashList() {}
 
 void MapHashList::FileSave(SmartFileWriter& file) {
     file.WriteObject(&*unit);
-    file.Write(team);
+    file.Write(FileTeams_ToFile(team, file.GetFormat()));
     file.Write(visible);
     file.Write(point);
 }

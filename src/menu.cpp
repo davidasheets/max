@@ -104,24 +104,42 @@ static int32_t menu_tips_current_row_index;
 static const ResourceID menu_briefing_backgrounds[] = {ENDGAME1, ENDGAME2, ENDGAME3, ENDGAME4, ENDGAME5,
                                                        ENDGAME6, ENDGAME7, ENDGAME8, ENDGAME9};
 
-const std::string menu_team_clan_setting[PLAYER_TEAM_MAX] = {"red_team_clan", "green_team_clan", "blue_team_clan",
-                                                             "gray_team_clan", "alien_team_clan"};
+const std::string menu_team_clan_setting[PLAYER_TEAM_MAX] = {"red_team_clan",    "green_team_clan",  "blue_team_clan",
+                                                             "gray_team_clan",   "yellow_team_clan", "orange_team_clan",
+                                                             "purple_team_clan", "indigo_team_clan", "alien_team_clan"};
 
 const std::string menu_team_computer_clan_setting[PLAYER_TEAM_MAX - 1] = {
-    "red_team_computer_clan", "green_team_computer_clan", "blue_team_computer_clan", "gray_team_computer_clan"};
+    "red_team_computer_clan",    "green_team_computer_clan",  "blue_team_computer_clan",   "gray_team_computer_clan",
+    "yellow_team_computer_clan", "orange_team_computer_clan", "purple_team_computer_clan", "indigo_team_computer_clan"};
 
 const std::string menu_team_computer_strategy_setting[PLAYER_TEAM_MAX - 1] = {
-    "red_team_computer_strategy", "green_team_computer_strategy", "blue_team_computer_strategy",
-    "gray_team_computer_strategy"};
+    "red_team_computer_strategy",    "green_team_computer_strategy",  "blue_team_computer_strategy",
+    "gray_team_computer_strategy",   "yellow_team_computer_strategy", "orange_team_computer_strategy",
+    "purple_team_computer_strategy", "indigo_team_computer_strategy"};
 
-const std::string menu_team_name_setting[PLAYER_TEAM_MAX] = {"red_team_name", "green_team_name", "blue_team_name",
-                                                             "gray_team_name", "alien_team_name"};
+const std::string menu_team_name_setting[PLAYER_TEAM_MAX] = {"red_team_name",    "green_team_name",  "blue_team_name",
+                                                             "gray_team_name",   "yellow_team_name", "orange_team_name",
+                                                             "purple_team_name", "indigo_team_name", "alien_team_name"};
 
 const std::string menu_team_player_setting[PLAYER_TEAM_MAX] = {
-    "red_team_player", "green_team_player", "blue_team_player", "gray_team_player", "alien_team_player"};
+    "red_team_player",    "green_team_player",  "blue_team_player",   "gray_team_player", "yellow_team_player",
+    "orange_team_player", "purple_team_player", "indigo_team_player", "alien_team_player"};
 
 const std::string menu_team_strategy_setting[PLAYER_TEAM_MAX] = {
-    "red_team_strategy", "green_team_strategy", "blue_team_strategy", "gray_team_strategy", "alien_team_strategy"};
+    "red_team_strategy",    "green_team_strategy",  "blue_team_strategy",
+    "gray_team_strategy",   "yellow_team_strategy", "orange_team_strategy",
+    "purple_team_strategy", "indigo_team_strategy", "alien_team_strategy"};
+
+std::array<const char*, PLAYER_TEAM_MAX> menu_get_team_names() {
+    return {_(f394), _(a8a6), _(a3ee), _(319d), _(d720), _(d721), _(d722), _(d723), ""};
+}
+
+const char* menu_get_team_color_name(int32_t team) {
+    static const uint16_t keys[PLAYER_TEAM_MAX - 1] = {0xba19, 0xd486, 0xec7d, 0x0d5a, 0xd724, 0xd725, 0xd726, 0xd727};
+
+    return (team >= PLAYER_TEAM_RED && team < PLAYER_TEAM_ALIEN) ? ResourceManager_GetLanguageEntry(keys[team]).c_str()
+                                                                 : "";
+}
 
 const std::string menu_research_factor_setting[RESEARCH_TOPIC_COUNT] = {"attack_factor", "shots_factor", "range_factor",
                                                                         "armor_factor",  "hits_factor",  "speed_factor",
@@ -176,27 +194,48 @@ void menu_draw_game_over_screen(WindowInfo* window, const int32_t* const team_pl
     int32_t ulx;
     int32_t lrx;
     uint16_t visible_team;
-    FontColor team_fonts[PLAYER_TEAM_MAX - 1] = {{165, 230, 199}, {165, 238, 199}, {165, 245, 199}, {165, 214, 199}};
-    const char* menu_game_over_screen_places[] = {_(153d), _(6b25), _(aaea), _(bb8a), _(cdd0)};
+    FontColor team_fonts[PLAYER_TEAM_MAX - 1] = {{165, 230, 199}, {165, 238, 199}, {165, 245, 199}, {165, 214, 199},
+                                                 {165, 253, 199}, {165, 250, 199}, {165, 45, 199},  {165, 243, 199}};
+    const char* menu_game_over_screen_places[PLAYER_TEAM_MAX] = {_(153d), _(6b25), _(aaea), _(bb8a), _(cdd0),
+                                                                 _(d728), _(d729), _(d72a), _(d72b)};
+
+    /* the original layout has room for 4 teams, more teams get narrower columns */
+    int32_t team_count{0};
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
+        if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
+            ++team_count;
+        }
+    }
+
+    const bool is_wide = team_count > PLAYER_TEAM_LEGACY_COUNT;
+    const int32_t column_step = is_wide ? 456 / team_count : 110;
+    const int32_t column_width = is_wide ? column_step - 4 : 90;
+    const int32_t first_ulx = (is_wide ? 176 : 190) - column_step;
 
     if (Remote_IsNetworkGame || mode) {
         Text_TextLine(window, _(71f1), 100, 10, 440, true, Fonts_BrightSilverColor);
     }
 
-    ulx = 80;
+    ulx = first_ulx;
     visible_team = PLAYER_TEAM_RED;
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
         if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
-            ulx += 110;
+            ulx += column_step;
             ++visible_team;
-            lrx = ulx + 90;
+            lrx = ulx + column_width;
 
             Text_TextLine(window, SmartString().Sprintf(3, "%i", visible_team).GetCStr(), ulx, 44, 90, true,
                           team_fonts[team]);
 
+            /* the narrow columns of more than 4 teams get the small font */
+            Text_SetFont(is_wide ? GNW_TEXT_FONT_5 : GNW_TEXT_FONT_1);
+
             Text_TextBox(window, ResourceManager_GetSettings()->GetStringValue(menu_team_name_setting[team]).c_str(),
                          ulx, 61, lrx - ulx, 55, true, true, Fonts_BrightSilverColor);
+
+            Text_SetFont(GNW_TEXT_FONT_1);
         }
     }
 
@@ -204,14 +243,14 @@ void menu_draw_game_over_screen(WindowInfo* window, const int32_t* const team_pl
 
     Text_TypeWriter_TextBox(window, _(77de), 0, 116, 172, 1);
 
-    ulx = 80;
+    ulx = first_ulx;
     visible_team = PLAYER_TEAM_RED;
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
         if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
-            ulx += 110;
+            ulx += column_step;
             ++visible_team;
-            lrx = ulx + 90;
+            lrx = ulx + column_width;
 
             if (victory_status == VICTORY_STATE_GENERIC) {
                 Text_TypeWriter_TextBox(
@@ -219,27 +258,31 @@ void menu_draw_game_over_screen(WindowInfo* window, const int32_t* const team_pl
                     116, lrx - ulx, 2);
 
                 if (mode || team_places[team] == 0) {
+                    Text_SetFont(is_wide ? GNW_TEXT_FONT_5 : GNW_TEXT_FONT_1);
                     Text_TypeWriter_TextBox(window, menu_game_over_screen_places[team_places[team]], ulx, 132,
                                             lrx - ulx, 2);
+                    Text_SetFont(GNW_TEXT_FONT_1);
                 }
 
             } else if (team == PLAYER_TEAM_RED) {
+                Text_SetFont(is_wide ? GNW_TEXT_FONT_5 : GNW_TEXT_FONT_1);
                 Text_TypeWriter_TextBoxMultiLineWrapText(
                     window, (victory_status == VICTORY_STATE_WON) ? _(bb4a) : _(fc74), ulx, 116, lrx - ulx, 34, 2);
+                Text_SetFont(GNW_TEXT_FONT_1);
             }
         }
     }
 
     Text_TypeWriter_TextBox(window, _(7564), 0, 166, 172, 1);
 
-    ulx = 80;
+    ulx = first_ulx;
     visible_team = PLAYER_TEAM_RED;
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
         if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
-            ulx += 110;
+            ulx += column_step;
             ++visible_team;
-            lrx = ulx + 90;
+            lrx = ulx + column_width;
 
             Text_TypeWriter_TextBox(
                 window, SmartString().Sprintf(12, "%i", UnitsManager_TeamInfo[team].stats_factories_built).GetCStr(),
@@ -249,14 +292,14 @@ void menu_draw_game_over_screen(WindowInfo* window, const int32_t* const team_pl
 
     Text_TypeWriter_TextBox(window, _(c9c5), 0, 198, 172, 1);
 
-    ulx = 80;
+    ulx = first_ulx;
     visible_team = PLAYER_TEAM_RED;
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
         if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
-            ulx += 110;
+            ulx += column_step;
             ++visible_team;
-            lrx = ulx + 90;
+            lrx = ulx + column_width;
 
             Text_TypeWriter_TextBox(
                 window, SmartString().Sprintf(12, "%i", UnitsManager_TeamInfo[team].stats_mines_built).GetCStr(), ulx,
@@ -266,14 +309,14 @@ void menu_draw_game_over_screen(WindowInfo* window, const int32_t* const team_pl
 
     Text_TypeWriter_TextBox(window, _(7b17), 0, 230, 172, 1);
 
-    ulx = 80;
+    ulx = first_ulx;
     visible_team = PLAYER_TEAM_RED;
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
         if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
-            ulx += 110;
+            ulx += column_step;
             ++visible_team;
-            lrx = ulx + 90;
+            lrx = ulx + column_width;
 
             Text_TypeWriter_TextBox(
                 window, SmartString().Sprintf(12, "%i", UnitsManager_TeamInfo[team].stats_buildings_built).GetCStr(),
@@ -283,7 +326,7 @@ void menu_draw_game_over_screen(WindowInfo* window, const int32_t* const team_pl
 
     Text_TypeWriter_TextBox(window, _(51e1), 0, 246, 172, 1);
 
-    ulx = 80;
+    ulx = first_ulx;
     visible_team = PLAYER_TEAM_RED;
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
@@ -291,9 +334,9 @@ void menu_draw_game_over_screen(WindowInfo* window, const int32_t* const team_pl
             CTInfo* team_info;
             uint32_t casualties;
 
-            ulx += 110;
+            ulx += column_step;
             ++visible_team;
-            lrx = ulx + 90;
+            lrx = ulx + column_width;
 
             team_info = &UnitsManager_TeamInfo[team];
             casualties = 0;
@@ -311,14 +354,14 @@ void menu_draw_game_over_screen(WindowInfo* window, const int32_t* const team_pl
 
     Text_TypeWriter_TextBox(window, _(3d2c), 0, 278, 172, 1);
 
-    ulx = 80;
+    ulx = first_ulx;
     visible_team = PLAYER_TEAM_RED;
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
         if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
-            ulx += 110;
+            ulx += column_step;
             ++visible_team;
-            lrx = ulx + 90;
+            lrx = ulx + column_width;
 
             Text_TypeWriter_TextBox(
                 window, SmartString().Sprintf(12, "%i", UnitsManager_TeamInfo[team].stats_units_built).GetCStr(), ulx,
@@ -328,7 +371,7 @@ void menu_draw_game_over_screen(WindowInfo* window, const int32_t* const team_pl
 
     Text_TypeWriter_TextBox(window, _(5c73), 0, 294, 172, 1);
 
-    ulx = 80;
+    ulx = first_ulx;
     visible_team = PLAYER_TEAM_RED;
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
@@ -336,9 +379,9 @@ void menu_draw_game_over_screen(WindowInfo* window, const int32_t* const team_pl
             CTInfo* team_info;
             uint32_t casualties;
 
-            ulx += 110;
+            ulx += column_step;
             ++visible_team;
-            lrx = ulx + 90;
+            lrx = ulx + column_width;
 
             team_info = &UnitsManager_TeamInfo[team];
             casualties = 0;
@@ -358,14 +401,14 @@ void menu_draw_game_over_screen(WindowInfo* window, const int32_t* const team_pl
 
     Text_TypeWriter_TextBox(window, _(1b9b), 0, 326, 172, 1);
 
-    ulx = 80;
+    ulx = first_ulx;
     visible_team = PLAYER_TEAM_RED;
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
         if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
-            ulx += 110;
+            ulx += column_step;
             ++visible_team;
-            lrx = ulx + 90;
+            lrx = ulx + column_width;
 
             const uint32_t credits_spent = UnitsManager_TeamInfo[team].stats_gold_spent_on_upgrades;
 
@@ -1920,7 +1963,7 @@ int32_t menu_options_menu_loop(int32_t game_mode) {
 int32_t menu_choose_player_menu_loop(bool is_single_player) {
     ChoosePlayerMenu choose_player_menu;
     bool event_release;
-    const char* menu_team_names[] = {_(f394), _(a8a6), _(a3ee), _(319d), ""};
+    const auto menu_team_names = menu_get_team_names();
 
     if (is_single_player) {
         ResourceManager_GetSettings()->SetNumericValue(menu_team_player_setting[PLAYER_TEAM_RED], TEAM_TYPE_PLAYER);
@@ -1930,8 +1973,9 @@ int32_t menu_choose_player_menu_loop(bool is_single_player) {
         ResourceManager_GetSettings()->SetNumericValue(menu_team_player_setting[PLAYER_TEAM_GREEN], TEAM_TYPE_PLAYER);
     }
 
-    ResourceManager_GetSettings()->SetNumericValue(menu_team_player_setting[PLAYER_TEAM_BLUE], TEAM_TYPE_NONE);
-    ResourceManager_GetSettings()->SetNumericValue(menu_team_player_setting[PLAYER_TEAM_GRAY], TEAM_TYPE_NONE);
+    for (int32_t team = PLAYER_TEAM_BLUE; team < PLAYER_TEAM_ALIEN; ++team) {
+        ResourceManager_GetSettings()->SetNumericValue(menu_team_player_setting[team], TEAM_TYPE_NONE);
+    }
 
     event_release = false;
 

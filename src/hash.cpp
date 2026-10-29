@@ -36,17 +36,9 @@ void SmartList_UnitInfo_FileLoad(SmartList<UnitInfo>& list, SmartFileReader& fil
 
         list.PushBack(*unit);
 
-        if (unit->flags & HASH_TEAM_RED) {
-            unit->color_cycling_lut = ResourceManager_TeamRedColorIndexTable;
-        } else if (unit->flags & HASH_TEAM_GREEN) {
-            unit->color_cycling_lut = ResourceManager_TeamGreenColorIndexTable;
-        } else if (unit->flags & HASH_TEAM_BLUE) {
-            unit->color_cycling_lut = ResourceManager_TeamBlueColorIndexTable;
-        } else if (unit->flags & HASH_TEAM_GRAY) {
-            unit->color_cycling_lut = ResourceManager_TeamGrayColorIndexTable;
-        } else {
-            unit->color_cycling_lut = ResourceManager_TeamDerelictColorIndexTable;
-        }
+        /* by team number, the unit flags have no team bits for the teams 5 to 8 */
+        unit->color_cycling_lut =
+            ResourceManager_TeamColorIndexTables[unit->team < PLAYER_TEAM_MAX ? unit->team : PLAYER_TEAM_ALIEN];
 
         unit->SetSfxType(Unit::SFX_TYPE_INVALID);
     }

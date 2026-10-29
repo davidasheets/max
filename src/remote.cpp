@@ -51,6 +51,15 @@
 #include "waitmenu.hpp"
 #include "window_manager.hpp"
 
+/// \todo Network games with 8 teams. Local games support teams 1 to 8 (PLAYER_TEAM_MAX), network games were only
+/// checked to compile. Before network play can use the teams 5 to 8:
+/// - packets that carry per-team data or team numbers must agree on PLAYER_TEAM_MAX between peers, older peers send
+///   the aliens as team 4 (see fileteams.hpp for the save file side of the same problem),
+/// - the network lobby (networkmenu.cpp) offers 4 teams and must offer 8,
+/// - the chat window (chatmenu.cpp) has buttons for the 4 original teams only,
+/// - the "team left the game" voices exist for the 4 original teams only,
+/// - the desync checks and unit hash checks should be tested with 8 teams.
+
 #define REMOTE_RESPONSE_TIMEOUT 30000
 #define REMOTE_RESPONSE_PENDING 3000
 #define REMOTE_PING_TIME_PERIOD 3000
@@ -592,7 +601,7 @@ int32_t Remote_SetupPlayers() {
 
 void Remote_ResponseTimeout(uint16_t team, bool mode) {
     char message[100];
-    const char* menu_team_names[] = {_(f394), _(a8a6), _(a3ee), _(319d), ""};
+    const auto menu_team_names = menu_get_team_names();
 
     ResourceManager_GetSettings()->SetNumericValue(menu_team_player_setting[team], TEAM_TYPE_ELIMINATED);
 
@@ -618,8 +627,11 @@ void Remote_ResponseTimeout(uint16_t team, bool mode) {
 
         sprintf(message, _(9a28), menu_team_names[team]);
 
-        ResourceManager_GetSoundManager().PlayVoice(static_cast<ResourceID>(V_M025 + team * 4),
-                                                    static_cast<ResourceID>(V_F026 + team * 4));
+        /// \todo Network games with the teams 5 to 8: there are "team left the game" voices for teams 1 to 4 only.
+        if (team < PLAYER_TEAM_LEGACY_COUNT) {
+            ResourceManager_GetSoundManager().PlayVoice(static_cast<ResourceID>(V_M025 + team * 4),
+                                                        static_cast<ResourceID>(V_F026 + team * 4));
+        }
     }
 
     if (GameManager_GameState != GAME_STATE_3_MAIN_MENU) {
@@ -1287,7 +1299,8 @@ void Remote_NetErrorUnknownUnit(uint16_t unit_id) {
 
 void Remote_NetErrorUnitInfoOutOfSync(UnitInfo* unit, NetPacket& packet) {
     struct Packet23Data data;
-    const char* const team_names[PLAYER_TEAM_MAX + 1] = {"Red", "Green", "Blue", "Gray", "Neutral", "Unknown"};
+    const char* const team_names[PLAYER_TEAM_MAX + 1] = {"Red",    "Green",  "Blue",   "Gray",    "Yellow",
+                                                         "Orange", "Purple", "Indigo", "Neutral", "Unknown"};
 
     Remote_ProcessNetPacket_23(data, packet);
 
@@ -1936,7 +1949,7 @@ void Remote_ReceiveNetPacket_05(NetPacket& packet) {
 
 void Remote_ReceiveNetPacket_06(NetPacket& packet) {
     uint16_t entity_id;
-    const char* menu_team_names[] = {_(f394), _(a8a6), _(a3ee), _(319d), ""};
+    const auto menu_team_names = menu_get_team_names();
 
     packet >> entity_id;
 

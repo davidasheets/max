@@ -781,7 +781,7 @@ void Access_UpdateMapStatus(UnitInfo* unit, bool mode) {
                 Access_DrawUnit(unit);
 
             } else {
-                for (int32_t team = PLAYER_TEAM_GRAY; team >= PLAYER_TEAM_RED; --team) {
+                for (int32_t team = PLAYER_TEAM_ALIEN - 1; team >= PLAYER_TEAM_RED; --team) {
                     unit->Draw(team);
                 }
             }

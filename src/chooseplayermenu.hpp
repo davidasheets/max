@@ -88,7 +88,16 @@ class ChoosePlayerMenu {
     void InitStrategyButtons();
     void DeinitStrategyButtons();
     void DrawStrategyLabels();
-    void StepStrategy(int32_t team, int32_t step);
+    void StepStrategy(int32_t row, int32_t step);
+    void InitPageButton();
+    void DrawPageNumerals();
+    [[nodiscard]] bool IsPageSelectable() const;
+
+    /* the team shown in row 0 to 3: teams 1 to 4 on the first page, 5 to 8 on the second */
+    [[nodiscard]] int32_t GetRowTeam(int32_t row) const { return team_offset + row; }
+
+    int32_t team_offset{0};
+    Button* page_button{nullptr};
 
     /* "AI strategy" selectors under the team numbers of computer teams: the strategy name between a previous and a
      * next arrow button
@@ -109,7 +118,7 @@ public:
 
     void Init();
     void Deinit();
-    /* Handles a click on a strategy label, returns true if \p key was used. */
+    /* Handles the strategy arrows and the page button, returns true if \p key was used. */
     bool ProcessStrategyKey(int32_t key);
     void EventSelectHuman();
     void EventSelectComputer();

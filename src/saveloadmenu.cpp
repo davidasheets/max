@@ -323,7 +323,7 @@ void SaveLoadMenu_EventSaveLoadSlotClick(SaveSlot* slots, int32_t save_slot_inde
 }
 
 int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool is_saving_allowed) {
-    const char* menu_team_names[] = {_(f394), _(a8a6), _(a3ee), _(319d), ""};
+    const auto menu_team_names = menu_get_team_names();
     SaveSlot slots[SaveLoadMenu_SaveSlotsPerPage];
     Button* buttons[SaveLoadMenu_ButtonCount];
     Flic* flc;
@@ -503,7 +503,8 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
                                         result = save_slot;
                                     }
                                 } break;
-                                case static_cast<uint32_t>(SmartFileFormat::V71): {
+                                case static_cast<uint32_t>(SmartFileFormat::V71):
+                                case static_cast<uint32_t>(SmartFileFormat::V72): {
                                     /// \todo language
                                     auto mission = std::make_shared<Mission>();
 

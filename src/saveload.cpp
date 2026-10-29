@@ -28,6 +28,7 @@
 #include "ai.hpp"
 #include "aitargeting.hpp"
 #include "custommaps.hpp"
+#include "fileteams.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
 #include "heatmap.hpp"
@@ -200,11 +201,14 @@ bool SaveLoad_GetSaveFileInfoV70(SmartFileReader& file, struct SaveFileInfo& sav
         save_file_info.mission = SaveLoad_TranslateMissionIndexToHashKey(save_game_type, mission_index - 1);
         save_file_info.world = SaveLoad_TranslateWorldIndexToHashKey(world_index);
 
-        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 2; ++team) {
-            save_file_info.team_names[team] = team_names[team];
+        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+            save_file_info.team_names[team].clear();
+            save_file_info.team_type[team] = TEAM_TYPE_NONE;
+            save_file_info.team_clan[team] = TEAM_CLAN_RANDOM;
         }
 
-        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
+        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_LEGACY_COUNT; ++team) {
+            save_file_info.team_names[team] = team_names[team];
             save_file_info.team_type[team] = team_type[team];
             save_file_info.team_clan[team] = team_clan[team];
         }
@@ -242,7 +246,8 @@ bool SaveLoad_GetSaveFileInfoV71(SmartFileReader& file, struct SaveFileInfo& sav
     try {
         file.Read(version);
 
-        if (version != static_cast<uint32_t>(SmartFileFormat::V71)) {
+        if (version != static_cast<uint32_t>(SmartFileFormat::V71) &&
+            version != static_cast<uint32_t>(SmartFileFormat::V72)) {
             throw std::runtime_error(std::format("Invalid version: {}", version));
         }
 
@@ -256,23 +261,12 @@ bool SaveLoad_GetSaveFileInfoV71(SmartFileReader& file, struct SaveFileInfo& sav
         file.Read(save_name);
         file.Read(world);
 
-        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
-            file.Read(team_names[team]);
-        }
+        uint32_t difficulty_levels[PLAYER_TEAM_MAX];
 
-        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
-            file.Read(team_type[team]);
-        }
-
-        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
-            file.Read(team_clan[team]);
-        }
-
-        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
-            uint32_t difficulty_level;
-
-            file.Read(difficulty_level);
-        }
+        FileTeams_ReadArray(file, team_names);
+        FileTeams_ReadArray(file, team_type);
+        FileTeams_ReadArray(file, team_clan);
+        FileTeams_ReadArray(file, difficulty_levels);
 
         file.Read(random_seed);
 
@@ -331,7 +325,8 @@ bool SaveLoad_GetSaveFileInfo(const std::filesystem::path& filepath, struct Save
                 result = SaveLoad_GetSaveFileInfoV70(file, save_file_info, load_options);
             } break;
 
-            case SmartFileFormat::V71: {
+            case SmartFileFormat::V71:
+            case SmartFileFormat::V72: {
                 result = SaveLoad_GetSaveFileInfoV71(file, save_file_info, load_options);
             } break;
 
@@ -360,7 +355,8 @@ bool SaveLoad_GetSaveFileInfo(const std::filesystem::path& filepath, struct Save
             result = true;
         } break;
 
-        case static_cast<uint32_t>(SmartFileFormat::V71): {
+        case static_cast<uint32_t>(SmartFileFormat::V71):
+        case static_cast<uint32_t>(SmartFileFormat::V72): {
             result = true;
         } break;
 
@@ -370,6 +366,17 @@ bool SaveLoad_GetSaveFileInfo(const std::filesystem::path& filepath, struct Save
     }
 
     return result;
+}
+
+/* Games without the teams 5 to 8 are saved in the format of the original 4 teams. */
+static SmartFileFormat SaveLoad_GetSaveFormat() {
+    for (int32_t team = PLAYER_TEAM_LEGACY_COUNT; team < PLAYER_TEAM_ALIEN; ++team) {
+        if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
+            return SmartFileFormat::V72;
+        }
+    }
+
+    return SmartFileFormat::V71;
 }
 
 /* An optional block at the end of save files for data the original file format has no room for: a magic number, a
@@ -408,7 +415,7 @@ static void SaveLoad_LoadExtensions(SmartFileReader& file) {
 }
 
 bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save_name, const uint32_t rng_seed) {
-    const char* menu_team_names[] = {_(f394), _(a8a6), _(a3ee), _(319d), ""};
+    const auto menu_team_names = menu_get_team_names();
     bool result{false};
     const auto mission = ResourceManager_GetMissionManager().get()->GetMission();
     const auto mission_category = mission->GetCategory();
@@ -418,14 +425,18 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
     if (file.Open(filepath.string())) {
         bool error{false};
 
-        // save file format version
+        // save file format version, games with the teams 5 to 8 need V72, the others stay readable as V71
         {
-            uint32_t version = static_cast<uint32_t>(SmartFileFormat::LATEST);
+            uint32_t version = static_cast<uint32_t>(SaveLoad_GetSaveFormat());
 
             SDL_assert(version >= static_cast<uint32_t>(SmartFileFormat::V70));
 
+            error |= !file.SetFormat(static_cast<uint16_t>(version));
             error |= !file.Write(version);
         }
+
+        const SmartFileFormat format = file.GetFormat();
+        const int32_t file_team_count = FileTeams_GetCount(format);
 
         // save file category
         {
@@ -458,7 +469,9 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
 
         // team names
         {
-            for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+            for (int32_t file_team = 0; file_team < file_team_count; ++file_team) {
+                const uint16_t team = FileTeams_FromFile(static_cast<uint16_t>(file_team), format);
+
                 std::string team_name;
 
                 if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
@@ -475,7 +488,9 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
 
         // team types
         {
-            for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+            for (int32_t file_team = 0; file_team < file_team_count; ++file_team) {
+                const uint16_t team = FileTeams_FromFile(static_cast<uint16_t>(file_team), format);
+
                 uint32_t team_type;
 
                 if ((mission_category == MISSION_CATEGORY_TRAINING || mission_category == MISSION_CATEGORY_SCENARIO ||
@@ -499,7 +514,9 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
 
         // team clans
         {
-            for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+            for (int32_t file_team = 0; file_team < file_team_count; ++file_team) {
+                const uint16_t team = FileTeams_FromFile(static_cast<uint16_t>(file_team), format);
+
                 uint32_t team_clan = UnitsManager_TeamInfo[team].team_clan;
 
                 error |= !file.Write(team_clan);
@@ -508,7 +525,9 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
 
         // team difficulty levels
         {
-            for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+            for (int32_t file_team = 0; file_team < file_team_count; ++file_team) {
+                const uint16_t team = FileTeams_FromFile(static_cast<uint16_t>(file_team), format);
+
                 int32_t difficulty_level = ResourceManager_GetSettings()->GetNumericValue("opponent");
 
                 switch (difficulty_level) {
@@ -631,12 +650,26 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
         {
             SDL_assert(ResourceManager_CargoMap != nullptr);
 
-            error |= !file.Write(ResourceManager_CargoMap, map_cell_count * sizeof(uint16_t));
+            if (FileTeams_IsLegacy(format)) {
+                /* the survey bits of the teams 5 to 8 are not in use in games saved in this format */
+                std::vector<uint16_t> cargo_map(map_cell_count);
+
+                for (uint32_t i = 0; i < map_cell_count; ++i) {
+                    cargo_map[i] = static_cast<uint16_t>(ResourceManager_CargoMap[i]);
+                }
+
+                error |= !file.Write(cargo_map.data(), map_cell_count * sizeof(uint16_t));
+
+            } else {
+                error |= !file.Write(ResourceManager_CargoMap, map_cell_count * sizeof(uint32_t));
+            }
         }
 
         // team info
         {
-            for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+            for (int32_t file_team = 0; file_team < file_team_count; ++file_team) {
+                const uint16_t team = FileTeams_FromFile(static_cast<uint16_t>(file_team), format);
+
                 const CTInfo* const team_info = &UnitsManager_TeamInfo[team];
                 uint16_t unit_id;
 
@@ -730,10 +763,9 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
 
         // team units
         {
-            ResourceManager_TeamUnitsRed.FileSave(file);
-            ResourceManager_TeamUnitsGreen.FileSave(file);
-            ResourceManager_TeamUnitsBlue.FileSave(file);
-            ResourceManager_TeamUnitsGray.FileSave(file);
+            for (int32_t team = PLAYER_TEAM_RED; team < file_team_count - 1; ++team) {
+                ResourceManager_TeamUnits[team].FileSave(file);
+            }
         }
 
         // units
@@ -757,7 +789,9 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
 
         // heat maps
         {
-            for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+            for (int32_t file_team = 0; file_team < file_team_count; ++file_team) {
+                const uint16_t team = FileTeams_FromFile(static_cast<uint16_t>(file_team), format);
+
                 if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
                     SDL_assert(UnitsManager_TeamInfo[team].heat_map != nullptr);
 
@@ -795,9 +829,35 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
     return result;
 }
 
+/* The cargo map has 16 bits per cell in legacy files and 32 bits in V72 files. */
+static void SaveLoad_ReadCargoMap(SmartFileReader& file, uint32_t map_cell_count) {
+    if (FileTeams_IsLegacy(file.GetFormat())) {
+        std::vector<uint16_t> cargo_map(map_cell_count);
+
+        file.Read(cargo_map.data(), map_cell_count * sizeof(uint16_t));
+
+        for (uint32_t i = 0; i < map_cell_count; ++i) {
+            ResourceManager_CargoMap[i] = cargo_map[i];
+        }
+
+    } else {
+        file.Read(ResourceManager_CargoMap, map_cell_count * sizeof(uint32_t));
+    }
+}
+
+/* Legacy files know the teams 1 to 4 only, whatever the settings say about the others. */
+static void SaveLoad_ClearNewTeams(SmartFileReader& file) {
+    if (FileTeams_IsLegacy(file.GetFormat())) {
+        for (int32_t team = PLAYER_TEAM_LEGACY_COUNT; team < PLAYER_TEAM_ALIEN; ++team) {
+            UnitsManager_TeamInfo[team].team_type = TEAM_TYPE_NONE;
+            UnitsManager_TeamInfo[team].team_clan = TEAM_CLAN_RANDOM;
+        }
+    }
+}
+
 bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission_category, bool is_remote_game,
                             bool ini_load_mode) {
-    const char* menu_team_names[] = {_(f394), _(a8a6), _(a3ee), _(319d), ""};
+    const auto menu_team_names = menu_get_team_names();
     const auto settings = ResourceManager_GetSettings();
     bool result;
     bool save_load_flag;
@@ -835,10 +895,12 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
     int32_t backup_gold_resource;
     int32_t backup_alien_derelicts;
     uint16_t selected_unit_ids[PLAYER_TEAM_MAX];
+
+    std::fill(std::begin(selected_unit_ids), std::end(selected_unit_ids), 0xFFFF);
     uint16_t game_state;
 
     if (!is_remote_game) {
-        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
+        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_LEGACY_COUNT; ++team) {
             settings->SetStringValue(menu_team_name_setting[team], team_names[team]);
         }
     }
@@ -876,11 +938,11 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
 
     file.Read(const_cast<uint8_t*>(ResourceManager_GetActiveWorld()->GetSurfaceMap()),
               map_cell_count * sizeof(uint8_t));
-    file.Read(ResourceManager_CargoMap, map_cell_count * sizeof(uint16_t));
+    SaveLoad_ReadCargoMap(file, map_cell_count);
 
     ResourceManager_InitTeamInfo();
 
-    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_LEGACY_COUNT; ++team) {
         CTInfo* team_info;
         uint8_t unit_counters_v70[UNIT_END];
         Point markers_v70[10];
@@ -983,10 +1045,11 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
         settings->SetNumericValue("enemy_halt", enemy_halt);
     }
 
-    ResourceManager_TeamUnitsRed.FileLoad(file);
-    ResourceManager_TeamUnitsGreen.FileLoad(file);
-    ResourceManager_TeamUnitsBlue.FileLoad(file);
-    ResourceManager_TeamUnitsGray.FileLoad(file);
+    SaveLoad_ClearNewTeams(file);
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_LEGACY_COUNT; ++team) {
+        ResourceManager_TeamUnits[team].FileLoad(file);
+    }
 
     UnitsManager_InitPopupMenus();
 
@@ -999,10 +1062,9 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
     Hash_UnitHash.FileLoad(file);
     Hash_MapHash.FileLoad(file);
 
-    UnitsManager_TeamInfo[PLAYER_TEAM_RED].team_units = &ResourceManager_TeamUnitsRed;
-    UnitsManager_TeamInfo[PLAYER_TEAM_GREEN].team_units = &ResourceManager_TeamUnitsGreen;
-    UnitsManager_TeamInfo[PLAYER_TEAM_BLUE].team_units = &ResourceManager_TeamUnitsBlue;
-    UnitsManager_TeamInfo[PLAYER_TEAM_GRAY].team_units = &ResourceManager_TeamUnitsGray;
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+        UnitsManager_TeamInfo[team].team_units = &ResourceManager_TeamUnits[team];
+    }
 
     save_load_flag = true;
 
@@ -1114,7 +1176,7 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
 
 bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission_category, bool is_remote_game,
                             bool ini_load_mode) {
-    const char* menu_team_names[] = {_(f394), _(a8a6), _(a3ee), _(319d), ""};
+    const auto menu_team_names = menu_get_team_names();
     const auto settings = ResourceManager_GetSettings();
     bool result;
     bool save_load_flag;
@@ -1134,28 +1196,21 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
 
     file.Read(version);
 
-    SDL_assert(version == static_cast<uint32_t>(SmartFileFormat::V71));
+    SDL_assert(version == static_cast<uint32_t>(SmartFileFormat::V71) ||
+               version == static_cast<uint32_t>(SmartFileFormat::V72));
+
+    const SmartFileFormat format = file.GetFormat();
+    const int32_t file_team_count = FileTeams_GetCount(format);
 
     file.Read(save_file_category);
     file.Read(binary_script);
     file.Read(save_name);
     file.Read(world);
 
-    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
-        file.Read(team_names[team]);
-    }
-
-    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
-        file.Read(team_types[team]);
-    }
-
-    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
-        file.Read(team_clans[team]);
-    }
-
-    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
-        file.Read(difficulty_levels[team]);
-    }
+    FileTeams_ReadArray(file, team_names);
+    FileTeams_ReadArray(file, team_types);
+    FileTeams_ReadArray(file, team_clans);
+    FileTeams_ReadArray(file, difficulty_levels);
 
     file.Read(random_seed);
     file.Read(turn_timer_time);
@@ -1170,6 +1225,8 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
     int32_t backup_gold_resource;
     int32_t backup_alien_derelicts;
     uint16_t selected_unit_ids[PLAYER_TEAM_MAX];
+
+    std::fill(std::begin(selected_unit_ids), std::end(selected_unit_ids), 0xFFFF);
 
     bool world_name_match_only;
     const int32_t world_index = CustomMaps_FindWorldByKey(world, &world_name_match_only);
@@ -1262,11 +1319,12 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
 
     file.Read(const_cast<uint8_t*>(ResourceManager_GetActiveWorld()->GetSurfaceMap()),
               map_cell_count * sizeof(uint8_t));
-    file.Read(ResourceManager_CargoMap, map_cell_count * sizeof(uint16_t));
+    SaveLoad_ReadCargoMap(file, map_cell_count);
 
     ResourceManager_InitTeamInfo();
 
-    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+    for (int32_t file_team = 0; file_team < file_team_count; ++file_team) {
+        const uint16_t team = FileTeams_FromFile(static_cast<uint16_t>(file_team), format);
         CTInfo* team_info = &UnitsManager_TeamInfo[team];
 
         file.Read(team_info->team_type);
@@ -1353,10 +1411,11 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
         }
     }
 
-    ResourceManager_TeamUnitsRed.FileLoad(file);
-    ResourceManager_TeamUnitsGreen.FileLoad(file);
-    ResourceManager_TeamUnitsBlue.FileLoad(file);
-    ResourceManager_TeamUnitsGray.FileLoad(file);
+    SaveLoad_ClearNewTeams(file);
+
+    for (int32_t team = PLAYER_TEAM_RED; team < file_team_count - 1; ++team) {
+        ResourceManager_TeamUnits[team].FileLoad(file);
+    }
 
     UnitsManager_InitPopupMenus();
 
@@ -1369,10 +1428,9 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
     Hash_UnitHash.FileLoad(file);
     Hash_MapHash.FileLoad(file);
 
-    UnitsManager_TeamInfo[PLAYER_TEAM_RED].team_units = &ResourceManager_TeamUnitsRed;
-    UnitsManager_TeamInfo[PLAYER_TEAM_GREEN].team_units = &ResourceManager_TeamUnitsGreen;
-    UnitsManager_TeamInfo[PLAYER_TEAM_BLUE].team_units = &ResourceManager_TeamUnitsBlue;
-    UnitsManager_TeamInfo[PLAYER_TEAM_GRAY].team_units = &ResourceManager_TeamUnitsGray;
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+        UnitsManager_TeamInfo[team].team_units = &ResourceManager_TeamUnits[team];
+    }
 
     save_load_flag = true;
 
@@ -1675,7 +1733,8 @@ bool SaveLoad_Load(const std::filesystem::path& filepath, const MissionCategory 
                 result = SaveLoad_LoadFormatV70(file, mission_category, is_remote_game, ini_load_mode);
             } break;
 
-            case SmartFileFormat::V71: {
+            case SmartFileFormat::V71:
+            case SmartFileFormat::V72: {
                 result = SaveLoad_LoadFormatV71(file, mission_category, is_remote_game, ini_load_mode);
             } break;
 

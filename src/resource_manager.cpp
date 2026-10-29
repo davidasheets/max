@@ -128,11 +128,47 @@ const uint8_t ResourceManager_TeamBlueColorIndices[8] = {48, 49, 50, 51, 52, 53,
 const uint8_t ResourceManager_TeamGrayColorIndices[8] = {255, 161, 172, 169, 216, 213, 212, 207};
 const uint8_t ResourceManager_TeamDerelictColorIndices[8] = {216, 215, 214, 213, 212, 211, 210, 209};
 
+/* Teams 5 to 8 have no colour ramps of their own in the palette. These ramps use palette entries that are the same on
+ * every planet and are not colour cycled.
+ */
+const uint8_t ResourceManager_TeamYellowColorIndices[8] = {4, 40, 252, 252, 253, 253, 254, 240};
+const uint8_t ResourceManager_TeamOrangeColorIndices[8] = {5, 41, 249, 42, 250, 46, 251, 158};
+const uint8_t ResourceManager_TeamPurpleColorIndices[8] = {241, 242, 45, 45, 45, 246, 222, 207};
+const uint8_t ResourceManager_TeamIndigoColorIndices[8] = {241, 243, 243, 245, 244, 247, 248, 207};
+
+static const uint8_t* const ResourceManager_TeamColorIndices[PLAYER_TEAM_MAX] = {
+    ResourceManager_TeamRedColorIndices,     ResourceManager_TeamGreenColorIndices,
+    ResourceManager_TeamBlueColorIndices,    ResourceManager_TeamGrayColorIndices,
+    ResourceManager_TeamYellowColorIndices,  ResourceManager_TeamOrangeColorIndices,
+    ResourceManager_TeamPurpleColorIndices,  ResourceManager_TeamIndigoColorIndices,
+    ResourceManager_TeamDerelictColorIndices};
+
+/* survey bits in the cargo map and team bits in unit flags */
+static const uint32_t ResourceManager_TeamSurveyBits[PLAYER_TEAM_MAX] = {
+    HASH_TEAM_RED, HASH_TEAM_GREEN, HASH_TEAM_BLUE, HASH_TEAM_GRAY,    0x10000,
+    0x20000,       0x40000,         0x80000,        HASH_TEAM_DERELICT};
+static const uint32_t ResourceManager_TeamUnitFlags[PLAYER_TEAM_MAX] = {
+    HASH_TEAM_RED, HASH_TEAM_GREEN, HASH_TEAM_BLUE, HASH_TEAM_GRAY, 0, 0, 0, 0, HASH_TEAM_DERELICT};
+
+/* red, green, blue and white as in the original game, then yellow, amber, purple and lavender; the derelicts use the
+ * tan of the original game's colours display so that they do not look like the yellow team
+ */
+static const ColorIndex ResourceManager_TeamDisplayColors[PLAYER_TEAM_MAX] = {
+    COLOR_RED, COLOR_GREEN, COLOR_BLUE, 0xFF, COLOR_YELLOW, COLOR_CHROME_YELLOW, 45, 241, 0xA9};
+
+ColorIndex ResourceManager_GetTeamDisplayColor(uint16_t team) {
+    return ResourceManager_TeamDisplayColors[team < PLAYER_TEAM_MAX ? team : PLAYER_TEAM_ALIEN];
+}
+
 ColorIndex* ResourceManager_TeamRedColorIndexTable;
 ColorIndex* ResourceManager_TeamGreenColorIndexTable;
 ColorIndex* ResourceManager_TeamBlueColorIndexTable;
 ColorIndex* ResourceManager_TeamGrayColorIndexTable;
 ColorIndex* ResourceManager_TeamDerelictColorIndexTable;
+ColorIndex* ResourceManager_TeamColorIndexTables[PLAYER_TEAM_MAX];
+/* the sprite renderer masks colour table addresses to 256 bytes, the tables must be aligned like that */
+alignas(PALETTE_SIZE) static ColorIndex
+    ResourceManager_ExtraTeamColorIndexTables[PLAYER_TEAM_ALIEN - PLAYER_TEAM_LEGACY_COUNT][PALETTE_SIZE];
 ColorIndex* ResourceManager_MessageBoxWarningColorIndexTable;
 ColorIndex* ResourceManager_MessageBoxNoticeColorIndexTable;
 ColorIndex* ResourceManager_DarkeningColorIndexTable;
@@ -143,7 +179,7 @@ uint8_t* ResourceManager_MinimapUnits;
 uint8_t* ResourceManager_MinimapFov;
 uint8_t* ResourceManager_MinimapBgImage;
 
-uint16_t* ResourceManager_CargoMap;
+uint32_t* ResourceManager_CargoMap;
 
 static std::unique_ptr<World> ResourceManager_ActiveWorld;
 
@@ -164,11 +200,7 @@ std::filesystem::path ResourceManager_FilePathGamePref;
 
 bool ResourceManager_DisableEnhancedGraphics;
 
-TeamUnits ResourceManager_TeamUnitsRed;
-TeamUnits ResourceManager_TeamUnitsGreen;
-TeamUnits ResourceManager_TeamUnitsBlue;
-TeamUnits ResourceManager_TeamUnitsGray;
-TeamUnits ResourceManager_TeamUnitsDerelict;
+TeamUnits ResourceManager_TeamUnits[PLAYER_TEAM_MAX];
 
 static void ResourceManager_InitSDL();
 static void ResourceManager_TestMemory();
@@ -937,15 +969,28 @@ int32_t ResourceManager_BuildColorTables() {
         ResourceManager_DarkeningColorIndexTable = &aligned_buffer[7 * PALETTE_SIZE];
         ResourceManager_BrightnessColorIndexTable = &aligned_buffer[8 * PALETTE_SIZE];
 
+        /* the slots after 8 belong to the brightness tables, teams 5 to 8 have tables of their own */
+        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+            if (team < PLAYER_TEAM_LEGACY_COUNT) {
+                ResourceManager_TeamColorIndexTables[team] = &aligned_buffer[team * PALETTE_SIZE];
+
+            } else if (team == PLAYER_TEAM_ALIEN) {
+                ResourceManager_TeamColorIndexTables[team] = &aligned_buffer[4 * PALETTE_SIZE];
+
+            } else {
+                ResourceManager_TeamColorIndexTables[team] =
+                    ResourceManager_ExtraTeamColorIndexTables[team - PLAYER_TEAM_LEGACY_COUNT];
+            }
+        }
+
         {
             ColorIndex* buffer = &aligned_buffer[15 * PALETTE_SIZE];
 
             for (int32_t i = 0; i < PALETTE_SIZE; ++i) {
-                ResourceManager_TeamDerelictColorIndexTable[i] = i;
-                ResourceManager_TeamGrayColorIndexTable[i] = i;
-                ResourceManager_TeamBlueColorIndexTable[i] = i;
-                ResourceManager_TeamGreenColorIndexTable[i] = i;
-                ResourceManager_TeamRedColorIndexTable[i] = i;
+                for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+                    ResourceManager_TeamColorIndexTables[team][i] = i;
+                }
+
                 buffer[i] = i;
             }
         }
@@ -958,30 +1003,19 @@ int32_t ResourceManager_BuildColorTables() {
                 if (j == 8) {
                     k += 8;
                 }
-                ResourceManager_TeamRedColorIndexTable[k] = ResourceManager_TeamRedColorIndices[j & 7];
-                ResourceManager_TeamGreenColorIndexTable[k] = ResourceManager_TeamGreenColorIndices[j & 7];
-                ResourceManager_TeamBlueColorIndexTable[k] = ResourceManager_TeamBlueColorIndices[j & 7];
-                ResourceManager_TeamGrayColorIndexTable[k] = ResourceManager_TeamGrayColorIndices[j & 7];
-                ResourceManager_TeamDerelictColorIndexTable[k] = ResourceManager_TeamDerelictColorIndices[j & 7];
+                for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+                    ResourceManager_TeamColorIndexTables[team][k] = ResourceManager_TeamColorIndices[team][j & 7];
+                }
                 k++;
                 j++;
             }
         }
 
-        ResourceManager_TeamUnitsRed.hash_team_id = HASH_TEAM_RED;
-        ResourceManager_TeamUnitsRed.color_index_table = ResourceManager_TeamRedColorIndexTable;
-
-        ResourceManager_TeamUnitsGreen.hash_team_id = HASH_TEAM_GREEN;
-        ResourceManager_TeamUnitsGreen.color_index_table = ResourceManager_TeamGreenColorIndexTable;
-
-        ResourceManager_TeamUnitsBlue.hash_team_id = HASH_TEAM_BLUE;
-        ResourceManager_TeamUnitsBlue.color_index_table = ResourceManager_TeamBlueColorIndexTable;
-
-        ResourceManager_TeamUnitsGray.hash_team_id = HASH_TEAM_GRAY;
-        ResourceManager_TeamUnitsGray.color_index_table = ResourceManager_TeamGrayColorIndexTable;
-
-        ResourceManager_TeamUnitsDerelict.hash_team_id = HASH_TEAM_DERELICT;
-        ResourceManager_TeamUnitsDerelict.color_index_table = ResourceManager_TeamDerelictColorIndexTable;
+        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+            ResourceManager_TeamUnits[team].hash_team_id = ResourceManager_TeamSurveyBits[team];
+            ResourceManager_TeamUnits[team].unit_flags = ResourceManager_TeamUnitFlags[team];
+            ResourceManager_TeamUnits[team].color_index_table = ResourceManager_TeamColorIndexTables[team];
+        }
 
         result = 1;
     } else {
@@ -1264,35 +1298,16 @@ void ResourceManager_InitClanUnitValues(uint16_t team) {
     TeamUnits* team_units{nullptr};
     int32_t team_clan{TEAM_CLAN_RANDOM};
 
-    switch (team) {
-        case PLAYER_TEAM_RED: {
-            team_units = &ResourceManager_TeamUnitsRed;
-            team_clan = ResourceManager_GetSettings()->GetNumericValue("red_team_clan");
-        } break;
+    if (team < PLAYER_TEAM_ALIEN) {
+        team_units = &ResourceManager_TeamUnits[team];
+        team_clan = ResourceManager_GetSettings()->GetNumericValue(menu_team_clan_setting[team]);
 
-        case PLAYER_TEAM_GREEN: {
-            team_units = &ResourceManager_TeamUnitsGreen;
-            team_clan = ResourceManager_GetSettings()->GetNumericValue("green_team_clan");
-        } break;
+    } else if (team == PLAYER_TEAM_ALIEN) {
+        team_units = &ResourceManager_TeamUnits[PLAYER_TEAM_ALIEN];
+        team_clan = TEAM_CLAN_THE_CHOSEN;
 
-        case PLAYER_TEAM_BLUE: {
-            team_units = &ResourceManager_TeamUnitsBlue;
-            team_clan = ResourceManager_GetSettings()->GetNumericValue("blue_team_clan");
-        } break;
-
-        case PLAYER_TEAM_GRAY: {
-            team_units = &ResourceManager_TeamUnitsGray;
-            team_clan = ResourceManager_GetSettings()->GetNumericValue("gray_team_clan");
-        } break;
-
-        case PLAYER_TEAM_ALIEN: {
-            team_units = &ResourceManager_TeamUnitsDerelict;
-            team_clan = TEAM_CLAN_THE_CHOSEN;
-        } break;
-
-        default: {
-            SDL_assert(0);
-        } break;
+    } else {
+        SDL_assert(0);
     }
 
     if (team_clan == TEAM_CLAN_RANDOM) {
@@ -1354,17 +1369,11 @@ void ResourceManager_InitTeamInfo() {
         }
     }
 
-    ResourceManager_TeamUnitsRed.ClearComplexes();
-    ResourceManager_TeamUnitsGreen.ClearComplexes();
-    ResourceManager_TeamUnitsBlue.ClearComplexes();
-    ResourceManager_TeamUnitsGray.ClearComplexes();
-    ResourceManager_TeamUnitsDerelict.ClearComplexes();
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+        ResourceManager_TeamUnits[team].ClearComplexes();
 
-    UnitsManager_TeamInfo[PLAYER_TEAM_RED].team_units = &ResourceManager_TeamUnitsRed;
-    UnitsManager_TeamInfo[PLAYER_TEAM_GREEN].team_units = &ResourceManager_TeamUnitsGreen;
-    UnitsManager_TeamInfo[PLAYER_TEAM_BLUE].team_units = &ResourceManager_TeamUnitsBlue;
-    UnitsManager_TeamInfo[PLAYER_TEAM_GRAY].team_units = &ResourceManager_TeamUnitsGray;
-    UnitsManager_TeamInfo[PLAYER_TEAM_ALIEN].team_units = &ResourceManager_TeamUnitsDerelict;
+        UnitsManager_TeamInfo[team].team_units = &ResourceManager_TeamUnits[team];
+    }
 
     MessageManager_ClearMessageLogs();
 }

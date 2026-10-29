@@ -31,6 +31,7 @@
 #include "buildmenu.hpp"
 #include "cargo.hpp"
 #include "cursor.hpp"
+#include "fileteams.hpp"
 #include "game_manager.hpp"
 #include "gfx.hpp"
 #include "hash.hpp"
@@ -175,7 +176,7 @@ UnitInfo::UnitInfo(ResourceID unit_type, uint16_t team, uint16_t id, uint8_t ang
       sound(Unit::SFX_TYPE_INVALID),
       unit_type(unit_type),
       popup(nullptr),
-      flags(ResourceManager_GetUnit(unit_type).GetFlags() | UnitsManager_TeamInfo[team].team_units->hash_team_id),
+      flags(ResourceManager_GetUnit(unit_type).GetFlags() | UnitsManager_TeamInfo[team].team_units->unit_flags),
       x(-1),
       y(-1),
       grid_x(-1),
@@ -2341,11 +2342,12 @@ void UnitInfo::FileLoad(SmartFileReader& file) noexcept {
 
     file.Read(shadow_offset);
     file.Read(team);
+    team = FileTeams_FromFile(team, file.GetFormat());
     file.Read(unit_id);
     file.Read(brightness);
     file.Read(angle);
-    file.Read(visible_to_team);
-    file.Read(spotted_by_team);
+    FileTeams_ReadArray(file, visible_to_team);
+    FileTeams_ReadArray(file, spotted_by_team);
     file.Read(max_velocity);
     file.Read(velocity);
     file.Read(sound);
@@ -2550,12 +2552,12 @@ void UnitInfo::FileSave(SmartFileWriter& file) noexcept {
     }
 
     file.Write(shadow_offset);
-    file.Write(team);
+    file.Write(FileTeams_ToFile(team, file.GetFormat()));
     file.Write(unit_id);
     file.Write(brightness);
     file.Write(angle);
-    file.Write(visible_to_team);
-    file.Write(spotted_by_team);
+    FileTeams_WriteArray(file, visible_to_team);
+    FileTeams_WriteArray(file, spotted_by_team);
     file.Write(max_velocity);
     file.Write(velocity);
     file.Write(sound);
@@ -2919,7 +2921,9 @@ void UnitInfo::UpdateProduction() {
         ++storage;
         ++UnitsManager_TeamInfo[team].team_points;
 
-        if (GameManager_PlayerTeam != team && UnitsManager_TeamInfo[team].team_points == 1) {
+        /* the "team built an eco-sphere" voices exist for the 4 original teams only */
+        if (GameManager_PlayerTeam != team && UnitsManager_TeamInfo[team].team_points == 1 &&
+            team < PLAYER_TEAM_LEGACY_COUNT) {
             ResourceManager_GetSoundManager().PlayVoice(static_cast<ResourceID>(V_M098 + team * 2),
                                                         static_cast<ResourceID>(V_M098 + team * 2 + 1));
         }
@@ -3084,21 +3088,7 @@ void UnitInfo::RenderSprite(Point point, int32_t image_base, Rect* bounds) {
                 Gfx_UnitBrightnessBase = brightness;
 
                 if (zoom_level < 8) {
-                    if (flags & HASH_TEAM_RED) {
-                        Gfx_TeamColorIndexBase = COLOR_RED;
-
-                    } else if (flags & HASH_TEAM_GREEN) {
-                        Gfx_TeamColorIndexBase = COLOR_GREEN;
-
-                    } else if (flags & HASH_TEAM_BLUE) {
-                        Gfx_TeamColorIndexBase = COLOR_BLUE;
-
-                    } else if (flags & HASH_TEAM_GRAY) {
-                        Gfx_TeamColorIndexBase = 0xFF;
-
-                    } else {
-                        Gfx_TeamColorIndexBase = COLOR_YELLOW;
-                    }
+                    Gfx_TeamColorIndexBase = ResourceManager_GetTeamDisplayColor(team);
 
                 } else {
                     Gfx_TeamColorIndexBase = COLOR_BLACK;
@@ -4759,10 +4749,10 @@ void UnitInfo::ChangeTeam(uint16_t target_team) {
         visible_to_team[team] = false;
     }
 
-    flags &= ~UnitsManager_TeamInfo[team].team_units->hash_team_id;
+    flags &= ~UnitsManager_TeamInfo[team].team_units->unit_flags;
     team = target_team;
     auto_survey = false;
-    flags |= UnitsManager_TeamInfo[target_team].team_units->hash_team_id;
+    flags |= UnitsManager_TeamInfo[target_team].team_units->unit_flags;
     color_cycling_lut = UnitsManager_TeamInfo[target_team].team_units->color_index_table;
 
     if (orders == ORDER_DISABLE) {

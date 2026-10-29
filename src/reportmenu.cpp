@@ -76,7 +76,21 @@ static bool ReportMenu_ButtonState_CombatUnits = false;
 static bool ReportMenu_ButtonState_DamagedUnits = false;
 static bool ReportMenu_ButtonState_StealthyUnits = false;
 
-static const ColorIndex ReportMenu_TeamColors[PLAYER_TEAM_MAX] = {COLOR_RED, COLOR_GREEN, COLOR_BLUE, 0xA9, 0xFF};
+static const ColorIndex ReportMenu_TeamColors[PLAYER_TEAM_MAX] = {
+    COLOR_RED, COLOR_GREEN, COLOR_BLUE, 0xA9, COLOR_YELLOW, COLOR_CHROME_YELLOW, 45, 241, 0xFF};
+
+/* the number of teams in the game, the report columns were laid out for 4 */
+static int32_t ReportMenu_GetTeamCount() {
+    int32_t count{0};
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
+        if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
+            ++count;
+        }
+    }
+
+    return count;
+}
 
 class MessageLine : public SmartObject {
     SmartPointer<MessageLogEntry> message;
@@ -92,7 +106,7 @@ public:
 
 class ReportMenu : public Window {
     char radio_button_index;
-    const char* ReportMenu_TeamNames[PLAYER_TEAM_MAX] = {_(a18e), _(f3cd), _(2b0e), _(7e3b), ""};
+    const std::array<const char*, PLAYER_TEAM_MAX> ReportMenu_TeamNames = menu_get_team_names();
 
     SmartArray<UnitInfo> units;
     SmartObjectArray<ResourceID> unit_types;
@@ -749,11 +763,15 @@ void ReportMenu::DrawCasualties() {
 
     window_ulx += 145;
 
-    width = (report_screen_image->GetWidth() - 145) / 4;
+    width = (report_screen_image->GetWidth() - 145) / std::max(PLAYER_TEAM_LEGACY_COUNT, ReportMenu_GetTeamCount());
+
+    /* the columns of more than 4 teams only have room for the colour names */
+    const bool narrow_columns = ReportMenu_GetTeamCount() > PLAYER_TEAM_LEGACY_COUNT;
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
         if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
-            Text_TextBox(window.buffer, window.width, ReportMenu_TeamNames[team], window_ulx,
+            Text_TextBox(window.buffer, window.width,
+                         narrow_columns ? menu_get_team_color_name(team) : ReportMenu_TeamNames[team], window_ulx,
                          report_screen_image->GetULY(), width, Text_GetHeight() + 1, ReportMenu_TeamColors[team], true);
             window_ulx += width;
         }
@@ -819,6 +837,11 @@ void ReportMenu::DrawScores() {
 
     FillWindowInfo(&window);
 
+    /* up to 4 lines of team scores fit above the graph, more teams go into two columns */
+    const bool two_columns = ReportMenu_GetTeamCount() > PLAYER_TEAM_LEGACY_COUNT;
+    const int32_t score_column_width = report_screen_image->GetWidth() / (two_columns ? 2 : 1);
+    int32_t score_line{0};
+
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
         if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
             ecosphere_counts[team] = GetWorkingEcoSphereCount(team);
@@ -845,10 +868,13 @@ void ReportMenu::DrawScores() {
             string.Sprintf(70, _(13b0), ReportMenu_TeamNames[team], UnitsManager_TeamInfo[team].team_points,
                            ecosphere_counts[team], unit_name);
 
-            Text_Blit(&window.buffer[window_ulx + window.width * window_uly], string.GetCStr(),
-                      report_screen_image->GetWidth(), window.width, ReportMenu_TeamColors[team]);
+            const int32_t line_ulx = window_ulx + (score_line / PLAYER_TEAM_LEGACY_COUNT) * score_column_width;
+            const int32_t line_uly = window_uly + (score_line % PLAYER_TEAM_LEGACY_COUNT) * 12;
 
-            window_uly += 12;
+            Text_Blit(&window.buffer[line_ulx + window.width * line_uly], string.GetCStr(), score_column_width,
+                      window.width, ReportMenu_TeamColors[team]);
+
+            ++score_line;
         }
     }
 

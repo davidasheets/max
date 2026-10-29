@@ -30,6 +30,8 @@
 #include "menu.hpp"
 #include "message_manager.hpp"
 #include "missionmanager.hpp"
+#include "remote.hpp"
+#include "resource_manager.hpp"
 #include "settings.hpp"
 #include "text.hpp"
 #include "window_manager.hpp"
@@ -37,6 +39,9 @@
 /* r_values of the strategy arrow buttons of the first team, the p_values are GNW_INPUT_PRESS higher */
 static constexpr int32_t ChoosePlayerMenu_StrategyPrevious{2000};
 static constexpr int32_t ChoosePlayerMenu_StrategyNext{2010};
+
+/* r_value of the button that flips between teams 1 to 4 and teams 5 to 8 */
+static constexpr int32_t ChoosePlayerMenu_PageValue{2100};
 
 /* names of AI_STRATEGY_RANDOM ("Auto") to AI_STRATEGY_ESPIONAGE */
 static const char* ChoosePlayerMenu_GetStrategyName(int32_t strategy) {
@@ -64,14 +69,111 @@ static const char* ChoosePlayerMenu_GetStrategyName(int32_t strategy) {
     }
 }
 
-void ChoosePlayerMenu::ButtonSetState(int32_t team, int32_t rest_state) {
-    int32_t team_player_type = ResourceManager_GetSettings()->GetNumericValue(menu_team_player_setting[team]) - 1;
+void ChoosePlayerMenu::ButtonSetState(int32_t row, int32_t rest_state) {
+    int32_t team_player_type =
+        ResourceManager_GetSettings()->GetNumericValue(menu_team_player_setting[GetRowTeam(row)]) - 1;
 
     if (team_player_type < 0) {
         team_player_type = TEAM_TYPE_COMPUTER;
     }
 
-    buttons[team_player_type * 4 + team]->SetRestState(rest_state);
+    buttons[team_player_type * CHOOSE_PLAYER_MENU_TEAM_COUNT + row]->SetRestState(rest_state);
+}
+
+bool ChoosePlayerMenu::IsPageSelectable() const { return IsComputerClanSelectable() && !Remote_IsNetworkGame; }
+
+void ChoosePlayerMenu::InitPageButton() {
+    if (!IsPageSelectable()) {
+        return;
+    }
+
+    Text_SetFont(GNW_TEXT_FONT_1);
+
+    page_button = new (std::nothrow)
+        Button(MNUBTN3U, MNUBTN3D, WindowManager_ScaleUlx(window, 243), WindowManager_ScaleUly(window, 438));
+    page_button->SetCaption(team_offset ? _(d72d) : _(d72c));
+    page_button->SetRValue(ChoosePlayerMenu_PageValue);
+    page_button->SetPValue(GNW_INPUT_PRESS + ChoosePlayerMenu_PageValue);
+    page_button->SetSfx(KCARG0);
+    page_button->RegisterButton(window->id);
+}
+
+void ChoosePlayerMenu::DrawPageNumerals() {
+    if (team_offset == 0) {
+        /* the background has the numbers 1 to 4 */
+        return;
+    }
+
+    /* cover the numbers 1 to 4 of the background with the plain texture right below them and draw 5 to 8 scaled up
+     * from a font
+     */
+    constexpr int32_t numeral_ulx{80};
+    constexpr int32_t numeral_width{48};
+    constexpr int32_t numeral_height{40};
+    constexpr int32_t numeral_ulys[CHOOSE_PLAYER_MENU_TEAM_COUNT]{85, 171, 258, 348};
+    constexpr int32_t scale{3};
+    constexpr int32_t glyph_width{16};
+    constexpr int32_t glyph_height{16};
+
+    Text_SetFont(GNW_TEXT_FONT_1);
+
+    for (int32_t row = 0; row < CHOOSE_PLAYER_MENU_TEAM_COUNT; ++row) {
+        const int32_t team = GetRowTeam(row);
+        const int32_t ulx = WindowManager_ScaleUlx(window, numeral_ulx);
+        const int32_t uly = WindowManager_ScaleUly(window, numeral_ulys[row]);
+
+        buf_to_buf(&window->buffer[(uly + numeral_height) * window->width + ulx], numeral_width, numeral_height,
+                   window->width, &window->buffer[uly * window->width + ulx], window->width);
+
+        uint8_t glyph[glyph_width * glyph_height]{};
+        char digit[2] = {static_cast<char>('1' + team), '\0'};
+
+        Text_TextBox(glyph, glyph_width, digit, 0, 0, glyph_width, glyph_height, 0xFF, true);
+
+        int32_t glyph_lrx{0};
+        int32_t glyph_lry{0};
+        int32_t glyph_ulx{glyph_width};
+        int32_t glyph_uly{glyph_height};
+
+        for (int32_t y = 0; y < glyph_height; ++y) {
+            for (int32_t x = 0; x < glyph_width; ++x) {
+                if (glyph[y * glyph_width + x]) {
+                    glyph_ulx = std::min(glyph_ulx, x);
+                    glyph_uly = std::min(glyph_uly, y);
+                    glyph_lrx = std::max(glyph_lrx, x + 1);
+                    glyph_lry = std::max(glyph_lry, y + 1);
+                }
+            }
+        }
+
+        if (glyph_lrx <= glyph_ulx) {
+            continue;
+        }
+
+        const int32_t width = (glyph_lrx - glyph_ulx) * scale;
+        const int32_t height = (glyph_lry - glyph_uly) * scale;
+        const int32_t digit_ulx = ulx + (numeral_width - width) / 2;
+        const int32_t digit_uly = uly + (numeral_height - height) / 2;
+        const ColorIndex color = ResourceManager_GetTeamDisplayColor(team);
+
+        /* a dark shadow, then the digit in the team colour */
+        for (int32_t pass = 0; pass < 2; ++pass) {
+            const int32_t offset = pass == 0 ? 2 : 0;
+            const ColorIndex pixel = pass == 0 ? COLOR_BLACK : color;
+
+            for (int32_t y = glyph_uly; y < glyph_lry; ++y) {
+                for (int32_t x = glyph_ulx; x < glyph_lrx; ++x) {
+                    if (glyph[y * glyph_width + x]) {
+                        const int32_t block_ulx = digit_ulx + (x - glyph_ulx) * scale + offset;
+                        const int32_t block_uly = digit_uly + (y - glyph_uly) * scale + offset;
+
+                        buf_fill(&window->buffer[block_uly * window->width + block_ulx], scale, scale, window->width,
+                                 pixel);
+                    }
+                }
+            }
+        }
+    }
 }
 
 void ChoosePlayerMenu::Init() {
@@ -86,7 +188,9 @@ void ChoosePlayerMenu::Init() {
     mouse_hide();
     WindowManager_LoadBigImage(CHOSPLYR, window, window->width, false, false, -1, -1, true);
 
+    DrawPageNumerals();
     InitStrategyButtons();
+    InitPageButton();
 
     for (int32_t i = 0; i < CHOOSE_PLAYER_MENU_ITEM_COUNT; ++i) {
         buttons[i] = nullptr;
@@ -113,12 +217,15 @@ void ChoosePlayerMenu::Deinit() {
         delete buttons[i];
     }
 
+    delete page_button;
+    page_button = nullptr;
+
     DeinitStrategyButtons();
 }
 
-bool ChoosePlayerMenu::IsComputerStrategySelectable(int32_t team) const {
-    return IsComputerClanSelectable() &&
-           ResourceManager_GetSettings()->GetNumericValue(menu_team_player_setting[team]) == TEAM_TYPE_COMPUTER;
+bool ChoosePlayerMenu::IsComputerStrategySelectable(int32_t row) const {
+    return IsComputerClanSelectable() && ResourceManager_GetSettings()->GetNumericValue(
+                                             menu_team_player_setting[GetRowTeam(row)]) == TEAM_TYPE_COMPUTER;
 }
 
 Rect ChoosePlayerMenu::GetStrategyBounds(int32_t team) const {
@@ -197,7 +304,8 @@ void ChoosePlayerMenu::DrawStrategyLabels() {
             continue;
         }
 
-        const int32_t strategy = ResourceManager_GetSettings()->GetNumericValue(menu_team_computer_strategy_setting[i]);
+        const int32_t strategy =
+            ResourceManager_GetSettings()->GetNumericValue(menu_team_computer_strategy_setting[GetRowTeam(i)]);
 
         Text_SetFont(GNW_TEXT_FONT_5);
 
@@ -237,10 +345,12 @@ void ChoosePlayerMenu::DrawStrategyLabels() {
     }
 }
 
-void ChoosePlayerMenu::StepStrategy(int32_t team, int32_t step) {
-    if (!IsComputerStrategySelectable(team)) {
+void ChoosePlayerMenu::StepStrategy(int32_t row, int32_t step) {
+    if (!IsComputerStrategySelectable(row)) {
         return;
     }
+
+    const int32_t team = GetRowTeam(row);
 
     const auto settings = ResourceManager_GetSettings();
     const int32_t strategy =
@@ -255,6 +365,25 @@ void ChoosePlayerMenu::StepStrategy(int32_t team, int32_t step) {
 }
 
 bool ChoosePlayerMenu::ProcessStrategyKey(int32_t key) {
+    if (page_button) {
+        if (key == GNW_INPUT_PRESS + ChoosePlayerMenu_PageValue) {
+            page_button->PlaySound();
+
+            return true;
+        }
+
+        if (key == ChoosePlayerMenu_PageValue) {
+            /* flip between teams 1 to 4 and teams 5 to 8 */
+            Deinit();
+
+            team_offset = team_offset ? 0 : CHOOSE_PLAYER_MENU_TEAM_COUNT;
+
+            Init();
+
+            return true;
+        }
+    }
+
     for (int32_t i = 0; i < CHOOSE_PLAYER_MENU_TEAM_COUNT; ++i) {
         for (const auto& [r_value, step, button] :
              {std::tuple{ChoosePlayerMenu_StrategyPrevious + i, -1, strategy_previous_buttons[i]},
@@ -279,8 +408,13 @@ bool ChoosePlayerMenu::ProcessStrategyKey(int32_t key) {
 }
 
 void ChoosePlayerMenu::EventSelectHuman() {
+    /* humans play the teams 1 to 4 only */
+    if (team_offset != 0) {
+        return;
+    }
+
     if (is_single_player) {
-        for (int32_t i = 0; i < PLAYER_TEAM_ALIEN; ++i) {
+        for (int32_t i = 0; i < CHOOSE_PLAYER_MENU_TEAM_COUNT; ++i) {
             if (ResourceManager_GetSettings()->GetNumericValue(menu_team_player_setting[i]) == TEAM_TYPE_PLAYER) {
                 ButtonSetState(i, 0);
                 ResourceManager_GetSettings()->SetNumericValue(
@@ -297,17 +431,18 @@ void ChoosePlayerMenu::EventSelectHuman() {
 }
 
 void ChoosePlayerMenu::EventSelectComputer() {
-    ResourceManager_GetSettings()->SetNumericValue(menu_team_player_setting[key_press - 4], TEAM_TYPE_COMPUTER);
+    ResourceManager_GetSettings()->SetNumericValue(menu_team_player_setting[GetRowTeam(key_press - 4)],
+                                                   TEAM_TYPE_COMPUTER);
     UpdateButtons();
 }
 
 void ChoosePlayerMenu::EventSelectNone() {
-    ResourceManager_GetSettings()->SetNumericValue(menu_team_player_setting[key_press - 8], TEAM_TYPE_NONE);
+    ResourceManager_GetSettings()->SetNumericValue(menu_team_player_setting[GetRowTeam(key_press - 8)], TEAM_TYPE_NONE);
     UpdateButtons();
 }
 
 void ChoosePlayerMenu::EventSelectClan() {
-    const int32_t team = key_press - 12;
+    const int32_t team = GetRowTeam(key_press - 12);
     const auto settings = ResourceManager_GetSettings();
 
     Deinit();
@@ -355,7 +490,8 @@ void ChoosePlayerMenu::ButtonInit(int32_t index, int32_t mode) {
         image_id = static_cast<ResourceID>(control->image_id + 1);
         clan_logo_id = CLN0LOGO;
 
-        const int32_t team_type = ResourceManager_GetSettings()->GetNumericValue(menu_team_player_setting[index - 12]);
+        const int32_t team = GetRowTeam(index - 12);
+        const int32_t team_type = ResourceManager_GetSettings()->GetNumericValue(menu_team_player_setting[team]);
 
         if (team_type == TEAM_TYPE_PLAYER) {
             const auto mission_category = ResourceManager_GetMissionManager()->GetMission()->GetCategory();
@@ -366,14 +502,14 @@ void ChoosePlayerMenu::ButtonInit(int32_t index, int32_t mode) {
 
             if (is_single_player || mission_category == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO) {
                 clan_logo_id = static_cast<ResourceID>(
-                    CLN0LOGO + ResourceManager_GetSettings()->GetNumericValue(menu_team_clan_setting[index - 12]));
+                    CLN0LOGO + ResourceManager_GetSettings()->GetNumericValue(menu_team_clan_setting[team]));
             }
 
         } else if (team_type == TEAM_TYPE_COMPUTER && IsComputerClanSelectable()) {
             /* the clan of a computer team: the question mark leaves it to the AI */
             image_id = control->image_id;
             clan_logo_id = static_cast<ResourceID>(
-                CLN0LOGO + ResourceManager_GetSettings()->GetNumericValue(menu_team_computer_clan_setting[index - 12]));
+                CLN0LOGO + ResourceManager_GetSettings()->GetNumericValue(menu_team_computer_clan_setting[team]));
         }
 
         buttons[index] = new (std::nothrow) Button(image_id, static_cast<ResourceID>(control->image_id + 1),
@@ -432,8 +568,14 @@ void ChoosePlayerMenu::UpdateButtons() {
     for (int32_t i = 0; i < CHOOSE_PLAYER_MENU_ITEM_COUNT; ++i) {
         buttons[i]->Enable();
 
+        /* teams 5 to 8 are computers or nobody */
+        if (i < 4 && team_offset != 0) {
+            buttons[i]->Disable();
+        }
+
         if (i >= 12 && i < 16) {
-            const int32_t team_type = ResourceManager_GetSettings()->GetNumericValue(menu_team_player_setting[i - 12]);
+            const int32_t team_type =
+                ResourceManager_GetSettings()->GetNumericValue(menu_team_player_setting[GetRowTeam(i - 12)]);
             const bool selectable =
                 (team_type == TEAM_TYPE_PLAYER && mission_category != MISSION_CATEGORY_MULTI_PLAYER_SCENARIO) ||
                 (team_type == TEAM_TYPE_COMPUTER && IsComputerClanSelectable());

@@ -83,3 +83,18 @@ New games take the mode from `ai_targeting` (0 classic, 1 balanced, 2 free-for-a
 weights of a game are kept in its save files: the AI targeting button of the in-game File menu changes them for the
 game being played, and any game saved afterwards keeps the new values. Games saved by older versions use the classic
 rules. Each change of target is written to the log with the scores behind it.
+
+### Up to 8 teams
+
+Custom and hot seat games can have up to 8 teams. The Choose Player screen has a Teams 5-8 button that shows a second
+page for teams 5 (yellow), 6 (orange), 7 (purple) and 8 (indigo). These teams can be computer players or left empty,
+with the same clan and AI strategy choices as teams 1 to 4; human players stay on teams 1 to 4. One human against 7
+computer opponents is the largest single-player game.
+
+The palette of the original game has colour ramps for red, green and blue only, gray and the new colours are built from
+palette entries that are the same on every planet. The game-over screen and the reports switch to narrower columns when
+more than 4 teams play.
+
+Games with teams 5 to 8 are saved in a new save file format (V72) that older versions of the game cannot load. Games
+with teams 1 to 4 only are still saved in the previous format (V71), and saved games of older versions load as before.
+Network games still support 4 teams; the code that would need to change is listed in `src/remote.cpp`.

@@ -1221,7 +1221,7 @@ void GameManager_RenderMap() {
 bool GameManager_CargoSelection(uint16_t team) {
     CargoMenu cargo_menu(team);
     char message[200];
-    const char* menu_team_names[] = {_(f394), _(a8a6), _(a3ee), _(319d), ""};
+    const auto menu_team_names = menu_get_team_names();
 
     if (GameManager_HumanPlayerCount) {
         sprintf(message, _(df78), menu_team_names[team]);
@@ -1310,7 +1310,7 @@ bool GameManager_PlayerMissionSetup(uint16_t team) {
 
 void GameManager_DrawSelectSiteMessage(uint16_t team) {
     SmartString string;
-    const char* menu_team_names[] = {_(f394), _(a8a6), _(a3ee), _(319d), ""};
+    const auto menu_team_names = menu_get_team_names();
 
     string = menu_team_names[team];
     string += ":\n";
@@ -2245,7 +2245,7 @@ void GameManager_DrawDisplayPanel(int32_t control_id, const char* text, int32_t 
 void GameManager_UpdateGuiControl(uint16_t team) {
     WindowInfo* window;
     char message[200];
-    const char* menu_team_names[] = {_(f394), _(a8a6), _(a3ee), _(319d), ""};
+    const auto menu_team_names = menu_get_team_names();
 
     GameManager_UpdateTurnTimer(false, 0);
     GameManager_MenuClickSurveyButton(false);
@@ -3960,8 +3960,12 @@ void GameManager_MenuClickGridButton(bool rest_state) {
 }
 
 void GameManager_MenuClickEndTurnButton(bool rest_state) {
-    GameManager_MenuItems[MENU_GUI_ITEM_ENDTURN_BUTTON].button->CopyDown(
-        static_cast<ResourceID>(GameManager_ActiveTurnTeam + R_ENDT_D));
+    /* pressed End Turn images in team colour exist for the 4 original teams, the others use the gray team's one */
+    const ResourceID end_turn_image = GameManager_ActiveTurnTeam < PLAYER_TEAM_LEGACY_COUNT
+                                          ? static_cast<ResourceID>(GameManager_ActiveTurnTeam + R_ENDT_D)
+                                          : W_ENDT_D;
+
+    GameManager_MenuItems[MENU_GUI_ITEM_ENDTURN_BUTTON].button->CopyDown(end_turn_image);
     GameManager_MenuItems[MENU_GUI_ITEM_ENDTURN_BUTTON].button->Disable();
     GameManager_MenuItems[MENU_GUI_ITEM_ENDTURN_BUTTON].button->Enable();
     GameManager_MenuItems[MENU_GUI_ITEM_ENDTURN_BUTTON].button->SetRestState(!rest_state);
@@ -4113,7 +4117,6 @@ static void GameManager_DrawLandingSiteMarkers(const std::vector<std::pair<uint1
     const int32_t exclude_range = ResourceManager_GetSettings()->GetNumericValue("exclude_range");
     const int32_t window_width = window->window.lrx - window->window.ulx;
     const int32_t window_height = window->window.lry - window->window.uly;
-    const int32_t team_colors[PLAYER_TEAM_MAX] = {COLOR_RED, COLOR_GREEN, COLOR_BLUE, 0xFF, COLOR_YELLOW};
 
     auto to_screen_x = [](int32_t grid) {
         return static_cast<int32_t>((static_cast<int64_t>(grid) * GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) /
@@ -4127,7 +4130,7 @@ static void GameManager_DrawLandingSiteMarkers(const std::vector<std::pair<uint1
     };
 
     for (const auto& [team, site] : sites) {
-        const int32_t color = team_colors[team < PLAYER_TEAM_MAX ? team : PLAYER_TEAM_RED];
+        const int32_t color = ResourceManager_GetTeamDisplayColor(team);
         const int32_t ulx = std::max(0, to_screen_x(site.x - exclude_range));
         const int32_t uly = std::max(0, to_screen_y(site.y - exclude_range));
         const int32_t lrx = std::min(window_width - 1, to_screen_x(site.x + exclude_range + 1) - 1);
@@ -4159,7 +4162,7 @@ static void GameManager_DrawLandingSiteMarkers(const std::vector<std::pair<uint1
 GameManager_ComputerSiteChoice GameManager_SelectComputerSite(uint16_t team) {
     const auto saved_active_turn_team = GameManager_ActiveTurnTeam;
     const int32_t exclude_range = ResourceManager_GetSettings()->GetNumericValue("exclude_range");
-    const char* menu_team_names[] = {_(f394), _(a8a6), _(a3ee), _(319d), ""};
+    const auto menu_team_names = menu_get_team_names();
     std::vector<std::pair<uint16_t, Point>> sites;
     GameManager_ComputerSiteChoice result = COMPUTER_SITE_AUTOMATIC;
 
@@ -7936,7 +7939,8 @@ void GameManager_MenuInitButtons(bool mode) {
 
     Text_SetFont(GNW_TEXT_FONT_5);
 
-    for (int32_t i = PLAYER_TEAM_RED; i < PLAYER_TEAM_MAX - 1; ++i) {
+    /* R_ENDT_D, G_ENDT_D, B_ENDT_D and W_ENDT_D */
+    for (int32_t i = PLAYER_TEAM_RED; i < PLAYER_TEAM_LEGACY_COUNT; ++i) {
         struct ImageSimpleHeader* image;
         WindowInfo wininfo;
         int32_t color;

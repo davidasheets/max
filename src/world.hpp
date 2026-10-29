@@ -187,7 +187,7 @@ public:
     [[nodiscard]] const uint16_t* GetTileIds() const { return m_tile_ids.get(); }
     [[nodiscard]] const uint8_t* GetTileBuffer() const { return m_tile_buffer.get(); }
     [[nodiscard]] const uint8_t* GetSurfaceMap() const { return m_surface_map.get(); }
-    [[nodiscard]] uint16_t* GetCargoMap() const { return m_cargo_map.get(); }
+    [[nodiscard]] uint32_t* GetCargoMap() const { return m_cargo_map.get(); }
     [[nodiscard]] const uint8_t* GetMinimap() const { return m_minimap.get(); }
     [[nodiscard]] const uint8_t* GetMinimapFov() const { return m_minimap_fov.get(); }
     [[nodiscard]] const Point& GetMinimapWindowSize() const { return m_minimap_window_size; }
@@ -218,7 +218,7 @@ private:
     std::unique_ptr<uint16_t[]> m_tile_ids;
     std::unique_ptr<uint8_t[]> m_tile_buffer;
     std::unique_ptr<uint8_t[]> m_surface_map;
-    std::unique_ptr<uint16_t[]> m_cargo_map;
+    std::unique_ptr<uint32_t[]> m_cargo_map;
 
     std::unique_ptr<uint8_t[]> m_minimap;
     std::unique_ptr<uint8_t[]> m_minimap_fov;

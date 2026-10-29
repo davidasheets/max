@@ -36,7 +36,7 @@
 #include "units_manager.hpp"
 #include "upgradecontrol.hpp"
 
-TeamUnits::TeamUnits() : gold(0), hash_team_id(0), color_index_table(nullptr) {}
+TeamUnits::TeamUnits() : gold(0), hash_team_id(0), unit_flags(0), color_index_table(nullptr) {}
 
 TeamUnits::~TeamUnits() {}
 

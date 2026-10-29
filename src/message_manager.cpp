@@ -26,6 +26,7 @@
 
 #include "color.h"
 #include "dialogmenu.hpp"
+#include "fileteams.hpp"
 #include "game_manager.hpp"
 #include "resource_manager.hpp"
 #include "text.hpp"
@@ -265,9 +266,12 @@ void MessageManager_DrawTextMessage(WindowInfo* window, uint8_t* buffer, int32_t
 }
 
 void MessageManager_LoadMessageLogs(SmartFileReader& file) {
-    for (int32_t i = 0; i < PLAYER_TEAM_MAX - 1; ++i) {
-        MessageManager_TeamMessageLog[i].Clear();
+    /* one log per team, legacy files have the 4 teams of the original game */
+    const int32_t team_count = FileTeams_GetCount(file.GetFormat()) - 1;
 
+    MessageManager_ClearMessageLogs();
+
+    for (int32_t i = 0; i < team_count; ++i) {
         for (int64_t count = file.ReadObjectCount(); count > 0; --count) {
             MessageManager_TeamMessageLog[i].PushBack(
                 *dynamic_cast<MessageLogEntry*>(new (std::nothrow) MessageLogEntry(file)));
@@ -276,7 +280,9 @@ void MessageManager_LoadMessageLogs(SmartFileReader& file) {
 }
 
 void MessageManager_SaveMessageLogs(SmartFileWriter& file) {
-    for (int32_t i = 0; i < PLAYER_TEAM_MAX - 1; ++i) {
+    const int32_t team_count = FileTeams_GetCount(file.GetFormat()) - 1;
+
+    for (int32_t i = 0; i < team_count; ++i) {
         file.WriteObjectCount(MessageManager_TeamMessageLog[i].GetCount());
 
         for (auto it = MessageManager_TeamMessageLog[i].Begin(), it_end = MessageManager_TeamMessageLog[i].End();

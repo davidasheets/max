@@ -8942,6 +8942,48 @@
 		},
 		"d719": {
 			"en-US": "AI weights"
+		},
+		"d720": {
+			"en-US": "Yellow Team"
+		},
+		"d721": {
+			"en-US": "Orange Team"
+		},
+		"d722": {
+			"en-US": "Purple Team"
+		},
+		"d723": {
+			"en-US": "Indigo Team"
+		},
+		"d724": {
+			"en-US": "Yellow"
+		},
+		"d725": {
+			"en-US": "Orange"
+		},
+		"d726": {
+			"en-US": "Purple"
+		},
+		"d727": {
+			"en-US": "Indigo"
+		},
+		"d728": {
+			"en-US": "5th place"
+		},
+		"d729": {
+			"en-US": "6th place"
+		},
+		"d72a": {
+			"en-US": "7th place"
+		},
+		"d72b": {
+			"en-US": "8th place"
+		},
+		"d72c": {
+			"en-US": "Teams 5-8"
+		},
+		"d72d": {
+			"en-US": "Teams 1-4"
 		}
 	}
 }

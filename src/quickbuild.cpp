@@ -84,34 +84,12 @@ void QuickBuild_DrawTeamIndicator(WindowInfo* window) {
     team_text[0] = '0' + QuickBuild_SelectedTeam;
     team_text[1] = '\0';
 
-    switch (QuickBuild_SelectedTeam) {
-        case 0: {
-            text_color = 0x20;
-        } break;
+    /* 0 is the player's team, 1 to 9 are the teams 1 to 8 and the aliens */
+    if (QuickBuild_SelectedTeam > 0) {
+        text_color = ResourceManager_GetTeamDisplayColor(static_cast<uint16_t>(QuickBuild_SelectedTeam - 1));
 
-        case 1: {
-            text_color = COLOR_RED;
-        } break;
-
-        case 2: {
-            text_color = COLOR_GREEN;
-        } break;
-
-        case 3: {
-            text_color = COLOR_BLUE;
-        } break;
-
-        case 4: {
-            text_color = 0xFF;
-        } break;
-
-        case 5: {
-            text_color = COLOR_YELLOW;
-        } break;
-
-        default: {
-            text_color = 0x20;
-        } break;
+    } else {
+        text_color = 0x20;
     }
 
     win_print(window->id, team_text, 20, 260, 330, text_color | GNW_TEXT_REFRESH_WINDOW);
@@ -315,8 +293,8 @@ void QuickBuild_Menu() {
                 } break;
 
                 case 1009: {
-                    // Team selection - cycle through 0-5
-                    QuickBuild_SelectedTeam = (QuickBuild_SelectedTeam + 1) % 6;
+                    // Team selection - cycle through the player's team, the teams 1 to 8 and the aliens
+                    QuickBuild_SelectedTeam = (QuickBuild_SelectedTeam + 1) % (PLAYER_TEAM_MAX + 1);
                     QuickBuild_DrawTeamIndicator(window);
                 } break;
             }

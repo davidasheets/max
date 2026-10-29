@@ -579,21 +579,7 @@ void DrawMap_RenderUnitDisplays(UnitInfoGroup* group, UnitInfo* unit) {
         int32_t color;
 
         if (GameManager_DisplayButtonColors && !(unit->flags & STATIONARY)) {
-            if (unit->flags & HASH_TEAM_RED) {
-                color = COLOR_RED;
-
-            } else if (unit->flags & HASH_TEAM_GREEN) {
-                color = COLOR_GREEN;
-
-            } else if (unit->flags & HASH_TEAM_BLUE) {
-                color = COLOR_BLUE;
-
-            } else if (unit->flags & HASH_TEAM_GRAY) {
-                color = 0xFF;
-
-            } else {
-                color = 0xA9;
-            }
+            color = ResourceManager_GetTeamDisplayColor(unit->team);
 
             DrawMap_RenderColorsDisplay(ulx, uly, lrx, lry, window->buffer, color);
         }
@@ -839,23 +825,7 @@ void DrawMap_RenderMiniMapUnitList(SmartList<UnitInfo>* units) {
             (Gfx_ZoomLevel > 4 || !((*it).flags & GROUND_COVER)) && (*it).GetOrder() != ORDER_IDLE &&
             ((*it).flags & SELECTABLE) &&
             (!GameManager_DisplayButtonMinimapTnt || ((*it).flags & (HAS_FIRING_SPRITE | FIRES_MISSILES)))) {
-            int32_t color;
-
-            if ((*it).flags & HASH_TEAM_RED) {
-                color = COLOR_RED;
-
-            } else if ((*it).flags & HASH_TEAM_GREEN) {
-                color = COLOR_GREEN;
-
-            } else if ((*it).flags & HASH_TEAM_BLUE) {
-                color = COLOR_BLUE;
-
-            } else if ((*it).flags & HASH_TEAM_GRAY) {
-                color = 0xFF;
-
-            } else {
-                color = COLOR_YELLOW;
-            }
+            const int32_t color = ResourceManager_GetTeamDisplayColor((*it).team);
 
             int32_t grid_x{(*it).grid_x};
             int32_t grid_y{(*it).grid_y};

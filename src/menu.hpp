@@ -22,6 +22,8 @@
 #ifndef MENU_HPP
 #define MENU_HPP
 
+#include <array>
+
 #include "missionmanager.hpp"
 #include "resource_manager.hpp"
 
@@ -38,6 +40,11 @@ extern const std::string menu_team_computer_clan_setting[PLAYER_TEAM_MAX - 1];
 /* Strategy the player chose for a computer team in a custom or hot seat game, AI_STRATEGY_RANDOM for automatic. */
 extern const std::string menu_team_computer_strategy_setting[PLAYER_TEAM_MAX - 1];
 extern const std::string menu_team_strategy_setting[PLAYER_TEAM_MAX];
+
+/* "Red Team" to "Indigo Team", an empty name for the aliens */
+[[nodiscard]] std::array<const char*, PLAYER_TEAM_MAX> menu_get_team_names();
+/* "Red" to "Indigo" */
+[[nodiscard]] const char* menu_get_team_color_name(int32_t team);
 extern const std::string menu_research_factor_setting[RESEARCH_TOPIC_COUNT];
 
 #define MENU_TITLE_ITEM_DEF(ulx, uly, lrx, lry, text) {{(ulx), (uly), (lrx), (lry)}, (text)}

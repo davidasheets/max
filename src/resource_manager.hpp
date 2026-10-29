@@ -88,6 +88,11 @@ extern ColorIndex* ResourceManager_TeamGreenColorIndexTable;
 extern ColorIndex* ResourceManager_TeamBlueColorIndexTable;
 extern ColorIndex* ResourceManager_TeamGrayColorIndexTable;
 extern ColorIndex* ResourceManager_TeamDerelictColorIndexTable;
+/* the colour tables of all teams, PLAYER_TEAM_ALIEN is the derelict one */
+extern ColorIndex* ResourceManager_TeamColorIndexTables[PLAYER_TEAM_MAX];
+
+/* The one palette colour that stands for a team on the minimap, on far zoomed out units and in reports. */
+[[nodiscard]] ColorIndex ResourceManager_GetTeamDisplayColor(uint16_t team);
 extern ColorIndex* ResourceManager_MessageBoxWarningColorIndexTable;
 extern ColorIndex* ResourceManager_MessageBoxNoticeColorIndexTable;
 extern ColorIndex* ResourceManager_DarkeningColorIndexTable;
@@ -98,7 +103,8 @@ extern uint8_t* ResourceManager_MinimapUnits;
 extern uint8_t* ResourceManager_MinimapFov;
 extern uint8_t* ResourceManager_MinimapBgImage;
 
-extern uint16_t* ResourceManager_CargoMap;
+/* low bits: resource type and amount, high bits: TeamUnits::hash_team_id of the teams that surveyed the cell */
+extern uint32_t* ResourceManager_CargoMap;
 
 extern Point ResourceManager_MapSize;
 extern Point ResourceManager_MinimapWindowSize;

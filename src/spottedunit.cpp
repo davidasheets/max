@@ -21,6 +21,8 @@
 
 #include "spottedunit.hpp"
 
+#include "fileteams.hpp"
+
 SpottedUnit::SpottedUnit(UnitInfo* unit_, uint16_t team_) {
     unit = unit_;
 
@@ -41,13 +43,14 @@ void SpottedUnit::FileLoad(SmartFileReader& file) {
 
     unit = dynamic_cast<UnitInfo*>(file.ReadObject());
     file.Read(team);
+    team = FileTeams_FromFile(team, file.GetFormat());
     file.Read(visible_to_team);
     file.Read(last_position);
 }
 
 void SpottedUnit::FileSave(SmartFileWriter& file) {
     file.WriteObject(&*unit);
-    file.Write(team);
+    file.Write(FileTeams_ToFile(team, file.GetFormat()));
     file.Write(visible_to_team);
     file.Write(last_position);
 }

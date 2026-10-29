@@ -124,7 +124,7 @@ void Survey_RenderMarkers(uint16_t team, int32_t grid_ulx, int32_t grid_uly, int
     CTInfo* team_info;
     WindowInfo* window;
     int32_t grid_lry;
-    uint16_t mask;
+    uint32_t mask;
 
     team_info = &UnitsManager_TeamInfo[team];
     window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
@@ -157,8 +157,8 @@ void Survey_RenderMarkers(uint16_t team, int32_t grid_ulx, int32_t grid_uly, int
 void Survey_GetResourcesInArea(int32_t grid_x, int32_t grid_y, int32_t radius, int32_t resource_limit, int16_t* raw,
                                int16_t* gold, int16_t* fuel, bool mode, uint16_t team) {
     CTInfo* team_info;
-    uint16_t mask;
-    uint16_t value;
+    uint32_t mask;
+    uint32_t value;
 
     team_info = &UnitsManager_TeamInfo[team];
 
@@ -180,11 +180,11 @@ void Survey_GetResourcesInArea(int32_t grid_x, int32_t grid_y, int32_t radius, i
 
             if ((value & mask) && Access_GetModifiedSurfaceType(i, j) != SURFACE_TYPE_AIR) {
                 if (value & CARGO_GOLD) {
-                    *gold += std::min(value & CARGO_MASK, 16);
+                    *gold += std::min<int32_t>(value & CARGO_MASK, 16);
                 } else if (value & CARGO_FUEL) {
-                    *fuel += std::min(value & CARGO_MASK, 16);
+                    *fuel += std::min<int32_t>(value & CARGO_MASK, 16);
                 } else {
-                    *raw += std::min(value & CARGO_MASK, 16);
+                    *raw += std::min<int32_t>(value & CARGO_MASK, 16);
                 }
             }
         }

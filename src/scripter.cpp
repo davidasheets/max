@@ -1093,8 +1093,8 @@ static void GetSurveyedResource(const lua_Integer team, const lua_Integer grid_x
     *cargo_amount = 0;
 
     if (grid_x >= 0 && grid_x < ResourceManager_MapSize.x && grid_y >= 0 && grid_y < ResourceManager_MapSize.y) {
-        uint16_t value = ResourceManager_CargoMap[ResourceManager_MapSize.x * grid_y + grid_x];
-        uint16_t team_hash_id = UnitsManager_TeamInfo[team].team_units->hash_team_id;
+        uint32_t value = ResourceManager_CargoMap[ResourceManager_MapSize.x * grid_y + grid_x];
+        uint32_t team_hash_id = UnitsManager_TeamInfo[team].team_units->hash_team_id;
 
         // Only report resources if the team has surveyed this cell
         if (value & team_hash_id) {
@@ -1801,6 +1801,10 @@ void* CreateContext(const ScriptType type) {
                             {"GREEN", PLAYER_TEAM_GREEN},
                             {"BLUE", PLAYER_TEAM_BLUE},
                             {"GRAY", PLAYER_TEAM_GRAY},
+                            {"YELLOW", PLAYER_TEAM_YELLOW},
+                            {"ORANGE", PLAYER_TEAM_ORANGE},
+                            {"PURPLE", PLAYER_TEAM_PURPLE},
+                            {"INDIGO", PLAYER_TEAM_INDIGO},
                             {"DERELICT", PLAYER_TEAM_ALIEN},
                         });
             }

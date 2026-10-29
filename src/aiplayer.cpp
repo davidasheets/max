@@ -32,6 +32,7 @@
 #include "circumferencewalker.hpp"
 #include "complex.hpp"
 #include "continent.hpp"
+#include "fileteams.hpp"
 #include "game_manager.hpp"
 #include "menu.hpp"
 #include "message_manager.hpp"
@@ -2392,10 +2393,9 @@ void AiPlayer::BeginTurn() {
         transport_orders.Clear();
 
         if (GameManager_PlayMode == PLAY_MODE_TURN_BASED) {
-            const char* team_colors[PLAYER_TEAM_MAX - 1] = {_(ba19), _(d486), _(ec7d), _(0d5a)};
             char message[80];
 
-            sprintf(message, _(2ab8), team_colors[player_team]);
+            sprintf(message, _(2ab8), menu_get_team_color_name(player_team));
 
             MessageManager_DrawMessage(message, MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
         }
@@ -4369,7 +4369,8 @@ void AiPlayer::FileSave(SmartFileWriter& file) {
     file.Write(strategy);
     file.Write(greenhouse_ratio);
     file.Write(minefield_density);
-    file.Write(target_team);
+    file.Write(static_cast<int16_t>(
+        target_team >= 0 ? FileTeams_ToFile(static_cast<uint16_t>(target_team), file.GetFormat()) : target_team));
 
     file.WriteObjectCount(spotted_units.GetCount());
 
@@ -4414,6 +4415,10 @@ void AiPlayer::FileLoad(SmartFileReader& file) {
     file.Read(greenhouse_ratio);
     file.Read(minefield_density);
     file.Read(target_team);
+
+    if (target_team >= 0) {
+        target_team = static_cast<int16_t>(FileTeams_FromFile(static_cast<uint16_t>(target_team), file.GetFormat()));
+    }
 
     item_count = file.ReadObjectCount();
 

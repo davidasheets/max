@@ -64,16 +64,17 @@ public:
     UnitValues* GetCurrentUnitValues(uint16_t id);
     void SetCurrentUnitValues(uint16_t id, UnitValues& object);
 
-    uint16_t hash_team_id;
+    /* the team's "surveyed" bit in ResourceManager_CargoMap */
+    uint32_t hash_team_id;
+    /* the team's HASH_TEAM_* bit in unit flags, 0 for the teams the original game did not have */
+    uint32_t unit_flags;
     ColorIndex* color_index_table;
 };
 
 int32_t TeamUnits_GetUpgradeCost(uint16_t team, ResourceID unit_type, int32_t attribute);
 int32_t TeamUnits_UpgradeOffsetFactor(uint16_t team, ResourceID unit_type, int32_t attribute);
 
-extern TeamUnits ResourceManager_TeamUnitsRed;
-extern TeamUnits ResourceManager_TeamUnitsGreen;
-extern TeamUnits ResourceManager_TeamUnitsBlue;
-extern TeamUnits ResourceManager_TeamUnitsGray;
+/* the units of every team, PLAYER_TEAM_ALIEN holds the derelicts */
+extern TeamUnits ResourceManager_TeamUnits[PLAYER_TEAM_MAX];
 
 #endif /* TEAMUNITS_HPP */

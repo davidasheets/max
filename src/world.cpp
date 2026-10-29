@@ -437,7 +437,7 @@ bool World::LoadTilesAndMetadata(FILE* fp, DrawLoadBar* load_bar) {
 
     load_bar->SetValue(76);
 
-    m_cargo_map = std::make_unique<uint16_t[]>(map_cell_count);
+    m_cargo_map = std::make_unique<uint32_t[]>(map_cell_count);
 
     if (!m_cargo_map) {
         return false;
