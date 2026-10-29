@@ -8764,7 +8764,16 @@
 			"en-US": "Desert world"
 		},
 		"c0ac": {
-			"en-US": "Computer opponents land far away"
+			"en-US": "Computer opponent distance"
+		},
+		"c0ad": {
+			"en-US": "Off"
+		},
+		"c0ae": {
+			"en-US": "%i%% of map diagonal"
+		},
+		"c0af": {
+			"en-US": "As far as possible"
 		}
 	}
 }

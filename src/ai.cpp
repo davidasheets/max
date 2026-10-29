@@ -48,8 +48,9 @@
 
 #define AI_SAFE_ENEMY_DISTANCE 400
 
-/* Limits of the "distant_opponents_percent" setting: the share of the map diagonal that computer opponents keep
- * away from human landing sites when the "distant_opponents" option of custom and hot seat games is on.
+/* Limits of the "distant_opponents_percent" setting of custom and hot seat games: the share of the map diagonal
+ * that computer opponents keep away from human landing sites. 0 turns the rule off, 100 asks for more than any map
+ * has, so the computer lands as far away as possible.
  */
 #define AI_DISTANT_START_MIN_PERCENT 0
 #define AI_DISTANT_START_MAX_PERCENT 100
@@ -131,7 +132,7 @@ void Ai_SelectStartingPosition(uint16_t team) {
 }
 
 static bool Ai_IsDistantStartEnabled() {
-    if (Remote_IsNetworkGame || !ResourceManager_GetSettings()->GetNumericValue("distant_opponents")) {
+    if (Remote_IsNetworkGame || ResourceManager_GetSettings()->GetNumericValue("distant_opponents_percent") <= 0) {
         return false;
     }
 

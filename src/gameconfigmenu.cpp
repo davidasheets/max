@@ -21,23 +21,31 @@
 
 #include "gameconfigmenu.hpp"
 
+#include <algorithm>
 #include <format>
 
 #include "button.h"
 #include "game_manager.hpp"
 #include "helpmenu.hpp"
 #include "menu.hpp"
+#include "mouse.h"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "text.hpp"
 #include "window_manager.hpp"
 
-/* "Computer opponents land far away" checkbox in the Play Mode panel, offered when a custom or hot seat game is
- * set up. The value is unique among the menu's button values.
+/* Slider for the minimum distance between computer opponents and human landing sites ("distant_opponents_percent",
+ * a share of the map diagonal: 0 off, 100 as far away as the map allows) in the Play Mode panel, offered when a
+ * custom or hot seat game is set up. The button values follow the menu's own button values.
  */
 static constexpr int32_t GameConfigMenu_DistantOpponentsValue{1000 + GAME_CONFIG_MENU_ITEM_COUNT};
-static constexpr Rect GameConfigMenu_DistantOpponentsBox{452, 172, 472, 192};
-static constexpr Rect GameConfigMenu_DistantOpponentsLabel{477, 162, 612, 202};
+static constexpr int32_t GameConfigMenu_DistantOpponentsMax{100};
+static constexpr int32_t GameConfigMenu_DistantOpponentsCenterX{529};
+static constexpr int32_t GameConfigMenu_DistantOpponentsSliderY{178};
+static constexpr int32_t GameConfigMenu_SliderMargin{10};
+static constexpr int32_t GameConfigMenu_SliderHeight{20};
+static constexpr Rect GameConfigMenu_DistantOpponentsCaption{444, 152, 614, 176};
+static constexpr Rect GameConfigMenu_DistantOpponentsValueText{444, 199, 614, 213};
 
 static void DrawCaption(WindowInfo* window, MenuTitleItem* menu_item, FontColor color = Fonts_BrightYellowColor,
                         bool horizontal_align = false) {
@@ -74,10 +82,7 @@ void GameConfigMenu::Init() {
     ini_fuel_resource = settings->GetNumericValue("fuel_resource");
     ini_gold_resource = settings->GetNumericValue("gold_resource");
     ini_alien_derelicts = settings->GetNumericValue("alien_derelicts");
-    ini_distant_opponents = settings->GetNumericValue("distant_opponents");
-
-    /* store the distance explicitly so that it shows up in settings.json, where it can be changed */
-    settings->SetNumericValue("distant_opponents_percent", settings->GetNumericValue("distant_opponents_percent"));
+    ini_distant_opponents = settings->GetNumericValue("distant_opponents_percent");
 
     window = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
     event_click_done = false;
@@ -145,16 +150,28 @@ void GameConfigMenu::InitDistantOpponentsControl() {
         return;
     }
 
+    /* an invisible button over the slit catches the click that starts a drag, DrawDistantOpponentsControl() draws */
+    const Rect bounds = GetDistantOpponentsSliderBounds();
+
     distant_opponents_button = new (std::nothrow)
-        Button(UNCHKED, CHECKED, WindowManager_ScaleUlx(window, GameConfigMenu_DistantOpponentsBox.ulx),
-               WindowManager_ScaleUly(window, GameConfigMenu_DistantOpponentsBox.uly));
-    distant_opponents_button->Copy(window->id);
-    distant_opponents_button->SetFlags(1);
+        Button(WindowManager_ScaleUlx(window, bounds.ulx), WindowManager_ScaleUly(window, bounds.uly),
+               bounds.lrx - bounds.ulx, bounds.lry - bounds.uly);
+    distant_opponents_button->SetFlags(0);
     distant_opponents_button->SetPValue(GameConfigMenu_DistantOpponentsValue);
-    distant_opponents_button->SetRValue(GameConfigMenu_DistantOpponentsValue);
+    distant_opponents_button->SetRValue(GameConfigMenu_DistantOpponentsValue + 1);
     distant_opponents_button->SetSfx(KCARG0);
     distant_opponents_button->RegisterButton(window->id);
-    distant_opponents_button->SetRestState(ResourceManager_GetSettings()->GetNumericValue("distant_opponents") != 0);
+
+    distant_opponents_slider_active = false;
+}
+
+Rect GameConfigMenu::GetDistantOpponentsSliderBounds() const {
+    auto slit = reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(PRFSLIT));
+    const int32_t slit_width = slit ? slit->width : 120;
+    const int32_t ulx = GameConfigMenu_DistantOpponentsCenterX - slit_width / 2 - GameConfigMenu_SliderMargin;
+
+    return {ulx, GameConfigMenu_DistantOpponentsSliderY, ulx + slit_width + 2 * GameConfigMenu_SliderMargin,
+            GameConfigMenu_DistantOpponentsSliderY + GameConfigMenu_SliderHeight};
 }
 
 void GameConfigMenu::DrawDistantOpponentsControl() {
@@ -162,32 +179,107 @@ void GameConfigMenu::DrawDistantOpponentsControl() {
         return;
     }
 
-    /* the panel background was just restored, put the box and its caption back on top */
-    const bool checked = ResourceManager_GetSettings()->GetNumericValue("distant_opponents") != 0;
+    /* the panel background was just restored, draw caption, slider and value on top of it */
+    const int32_t percent = std::clamp(ResourceManager_GetSettings()->GetNumericValue("distant_opponents_percent"), 0,
+                                       GameConfigMenu_DistantOpponentsMax);
 
-    WindowManager_LoadSimpleImage(checked ? CHECKED : UNCHKED,
-                                  WindowManager_ScaleUlx(window, GameConfigMenu_DistantOpponentsBox.ulx),
-                                  WindowManager_ScaleUly(window, GameConfigMenu_DistantOpponentsBox.uly), true, window);
+    MenuTitleItem caption{GameConfigMenu_DistantOpponentsCaption, _(c0ac)};
 
-    MenuTitleItem caption{GameConfigMenu_DistantOpponentsLabel, _(c0ac)};
+    DrawCaption(window, &caption, Fonts_BrightYellowColor, true);
 
-    DrawCaption(window, &caption, Fonts_BrightBrownColor);
+    auto slit = reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(PRFSLIT));
+    auto knob = reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(PRFSLIDE));
+    const Rect bounds = GetDistantOpponentsSliderBounds();
+
+    if (slit && knob) {
+        const int32_t slit_ulx = bounds.ulx + GameConfigMenu_SliderMargin;
+
+        WindowManager_LoadSimpleImage(PRFSLIT, WindowManager_ScaleUlx(window, slit_ulx),
+                                      WindowManager_ScaleUly(window, bounds.uly + (GameConfigMenu_SliderHeight -
+                                                                                   slit->height) / 2),
+                                      true, window);
+
+        const int32_t knob_ulx = slit_ulx + (percent * slit->width) / GameConfigMenu_DistantOpponentsMax -
+                                 knob->width / 2;
+
+        WindowManager_LoadSimpleImage(PRFSLIDE, WindowManager_ScaleUlx(window, knob_ulx),
+                                      WindowManager_ScaleUly(window, bounds.uly + (GameConfigMenu_SliderHeight -
+                                                                                   knob->height) / 2),
+                                      true, window);
+    }
+
+    char text[80];
+
+    if (percent == 0) {
+        snprintf(text, sizeof(text), "%s", _(c0ad));
+
+    } else if (percent >= GameConfigMenu_DistantOpponentsMax) {
+        snprintf(text, sizeof(text), "%s", _(c0af));
+
+    } else {
+        snprintf(text, sizeof(text), _(c0ae), percent);
+    }
+
+    MenuTitleItem value{GameConfigMenu_DistantOpponentsValueText, text};
+
+    DrawCaption(window, &value, Fonts_BrightBrownColor, true);
 }
 
-bool GameConfigMenu::ProcessDistantOpponentsKey(int32_t input) {
-    if (!distant_opponents_button || input != GameConfigMenu_DistantOpponentsValue) {
+void GameConfigMenu::UpdateDistantOpponentsSlider() {
+    const Rect bounds = GetDistantOpponentsSliderBounds();
+    const int32_t slit_ulx = WindowManager_ScaleUlx(window, bounds.ulx + GameConfigMenu_SliderMargin);
+    const int32_t slit_width = bounds.lrx - bounds.ulx - 2 * GameConfigMenu_SliderMargin;
+    int32_t mouse_x;
+    int32_t mouse_y;
+
+    mouse_get_position(&mouse_x, &mouse_y);
+
+    mouse_x -= window->window.ulx;
+
+    const int32_t percent = std::clamp(
+        ((mouse_x - slit_ulx) * GameConfigMenu_DistantOpponentsMax + slit_width / 2) / slit_width, 0,
+        GameConfigMenu_DistantOpponentsMax);
+
+    if (percent != ResourceManager_GetSettings()->GetNumericValue("distant_opponents_percent")) {
+        ResourceManager_GetSettings()->SetNumericValue("distant_opponents_percent", percent);
+
+        DrawPanelPlayMode();
+        win_draw(window->id);
+    }
+}
+
+bool GameConfigMenu::ProcessDistantOpponentsSlider(int32_t input) {
+    if (!distant_opponents_button) {
         return false;
     }
 
-    distant_opponents_button->PlaySound();
+    if (distant_opponents_slider_active) {
+        const uint32_t mouse_buttons = mouse_get_buttons();
 
-    ResourceManager_GetSettings()->SetNumericValue("distant_opponents",
-                                                   win_button_down(distant_opponents_button->GetId()) ? 1 : 0);
+        if ((mouse_buttons & MOUSE_RELEASE_LEFT) == 0 && mouse_buttons) {
+            UpdateDistantOpponentsSlider();
 
-    DrawPanelPlayMode();
-    win_draw(window->id);
+        } else {
+            distant_opponents_slider_active = false;
+        }
+    }
 
-    return true;
+    if (input == GameConfigMenu_DistantOpponentsValue) {
+        distant_opponents_button->PlaySound();
+        distant_opponents_slider_active = true;
+        UpdateDistantOpponentsSlider();
+
+        return true;
+    }
+
+    if (input == GameConfigMenu_DistantOpponentsValue + 1) {
+        UpdateDistantOpponentsSlider();
+        distant_opponents_slider_active = false;
+
+        return true;
+    }
+
+    return false;
 }
 
 void GameConfigMenu::EventComputerOpponent() {
@@ -350,7 +442,7 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("fuel_resource", ini_fuel_resource);
     settings->SetNumericValue("gold_resource", ini_gold_resource);
     settings->SetNumericValue("alien_derelicts", ini_alien_derelicts);
-    settings->SetNumericValue("distant_opponents", ini_distant_opponents);
+    settings->SetNumericValue("distant_opponents_percent", ini_distant_opponents);
 
     event_click_cancel = true;
 }

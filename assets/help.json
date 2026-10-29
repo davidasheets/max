@@ -7245,13 +7245,13 @@
 			},
 			"DISTANT_OPPONENTS": {
 				"coordinates": {
-					"ux": 450,
-					"uy": 160,
+					"ux": 444,
+					"uy": 150,
 					"lx": 614,
-					"ly": 204
+					"ly": 215
 				},
 				"text": {
-					"en-US": "When checked, computer opponents land away from the landing sites of the human players, by at least a share of the map's diagonal: 30% unless the distant_opponents_percent value in settings.json says otherwise (0 to 100). If a map has no such place, they land as far away as the map allows. Only offered for custom and hot seat games."
+					"en-US": "Drag the slider to set how far from the human players' landing sites the computer opponents must land, as a share of the map's diagonal. Off leaves them free to land anywhere, 100% makes them land as far away as the map allows; when a map has no place far enough, they land as far away as possible. Only offered for custom and hot seat games."
 				}
 			},
 			"PLAY_MODE": {

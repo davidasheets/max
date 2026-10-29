@@ -1871,7 +1871,7 @@ int32_t menu_options_menu_loop(int32_t game_mode) {
             }
         }
 
-        if (game_config_menu.ProcessDistantOpponentsKey(game_config_menu.key)) {
+        if (game_config_menu.ProcessDistantOpponentsSlider(game_config_menu.key)) {
             continue;
         }
 
