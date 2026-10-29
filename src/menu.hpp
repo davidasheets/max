@@ -63,7 +63,7 @@ bool OKCancelMenu_Menu(const char* caption);
 void DialogMenu_Menu(const char* label);
 bool DesyncMenu_Menu();
 void PauseMenu_Menu();
-int32_t menu_planet_select_menu_loop();
+int32_t menu_planet_select_menu_loop(bool allow_custom_maps = true);
 void menu_draw_exit_logos();
 void main_menu();
 

@@ -37,6 +37,7 @@
 #include "crash_context.hpp"
 #include "crash_reporter.hpp"
 #include "cursor.hpp"
+#include "custommaps.hpp"
 #include "drawloadbar.hpp"
 #include "enums.hpp"
 #include "game_manager.hpp"
@@ -464,6 +465,8 @@ void ResourceManager_InitResources() {
     ResourceManager_InitInternals();
     ResourceManager_InitHelpManager();
     ResourceManager_InitMissionManager();
+    CustomMaps_Refresh();
+    // custom maps are available
     ResourceManager_TestMouse();
 }
 
@@ -1143,7 +1146,13 @@ void ResourceManager_InitInGameAssets(int32_t world) {
     int32_t file_offset;
     uint16_t map_tile_count = 0;
 
-    ResourceManager_GetSettings()->SetNumericValue("world", world);
+    if (!CustomMaps_IsValidWorld(world)) {
+        SDL_Log("ResourceManager: World %d is not available, loading the first planet instead.", world);
+
+        world = 0;
+    }
+
+    CustomMaps_SelectWorld(world);
 
     UnitsManager_GroundCoverUnits.Clear();
     UnitsManager_MobileLandSeaUnits.Clear();
@@ -1179,9 +1188,16 @@ void ResourceManager_InitInGameAssets(int32_t world) {
 
     win_draw(window->id);
 
-    const ResourceID world_resource_id = static_cast<ResourceID>(SNOW_1 + world);
+    if (const auto custom_map = CustomMaps_GetMapByWorld(world)) {
+        SDL_Log("ResourceManager: Loading custom map %s.", custom_map->path.string().c_str());
 
-    ResourceManager_ActiveWorld = std::make_unique<World>(world_resource_id);
+        ResourceManager_ActiveWorld = std::make_unique<World>(custom_map->path, custom_map->world_type);
+
+    } else {
+        const ResourceID world_resource_id = static_cast<ResourceID>(SNOW_1 + world);
+
+        ResourceManager_ActiveWorld = std::make_unique<World>(world_resource_id);
+    }
 
     ResourceManager_MapSize = ResourceManager_ActiveWorld->GetMapSize();
 

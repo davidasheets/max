@@ -29,6 +29,8 @@
 #include "chooseplayermenu.hpp"
 #include "clanselectmenu.hpp"
 #include "cursor.hpp"
+#include "custommapmenu.hpp"
+#include "custommaps.hpp"
 #include "desyncmenu.hpp"
 #include "dialogmenu.hpp"
 #include "game_manager.hpp"
@@ -1754,13 +1756,14 @@ void PauseMenu_Menu() {
     }
 }
 
-int32_t menu_planet_select_menu_loop() {
+int32_t menu_planet_select_menu_loop(bool allow_custom_maps) {
     PlanetSelectMenu planet_select_menu;
     int32_t result;
     bool event_release;
+    int32_t selected_world{-1};
 
     event_release = false;
-    planet_select_menu.Init();
+    planet_select_menu.Init(allow_custom_maps);
 
     do {
         if (Remote_GameState == 1) {
@@ -1795,15 +1798,38 @@ int32_t menu_planet_select_menu_loop() {
                 }
             }
         }
+
+        if (planet_select_menu.event_click_custom_maps) {
+            int32_t custom_world{-1};
+
+            planet_select_menu.Deinit();
+
+            if (CustomMapMenu_Menu(custom_world)) {
+                selected_world = custom_world;
+                break;
+            }
+
+            /* back from the custom maps, show the planets again */
+            event_release = false;
+            planet_select_menu.Init(allow_custom_maps);
+        }
     } while (!planet_select_menu.event_click_done && !planet_select_menu.event_click_cancel);
 
-    planet_select_menu.Deinit();
-    if (!planet_select_menu.event_click_cancel) {
-        ResourceManager_GetSettings()->SetNumericValue("world", planet_select_menu.world);
+    if (selected_world >= 0) {
+        CustomMaps_SelectWorld(selected_world);
 
         result = 1;
+
     } else {
-        result = 0;
+        planet_select_menu.Deinit();
+
+        if (!planet_select_menu.event_click_cancel) {
+            CustomMaps_SelectWorld(planet_select_menu.GetSelectedWorld());
+
+            result = 1;
+        } else {
+            result = 0;
+        }
     }
 
     return result;

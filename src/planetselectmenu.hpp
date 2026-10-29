@@ -25,7 +25,8 @@
 #include "button.hpp"
 #include "menu.hpp"
 
-#define PLANET_SELECT_MENU_ITEM_COUNT 12
+#define PLANET_SELECT_MENU_ITEM_COUNT 13
+#define PLANET_SELECT_MENU_CUSTOM_MAPS_BUTTON 12
 #define PLANET_SELECT_MENU_MAP_SLOT_COUNT 6
 
 enum PlanetType {
@@ -96,6 +97,7 @@ class PlanetSelectMenu {
                          PHELP0),
         MENU_CONTROL_DEF(514, 438, 0, 0, MNUBTN6U, _(bf2c), GNW_KB_KEY_SHIFT_RETURN, &PlanetSelectMenu::EventDone,
                          PDONE0),
+        MENU_CONTROL_DEF(132, 438, 0, 0, MNUBTN4U, _(c0a2), 0, &PlanetSelectMenu::EventCustomMaps, PSELW0),
     };
 
     void ButtonInit(int32_t index);
@@ -107,6 +109,10 @@ public:
     WindowInfo* window;
     uint32_t event_click_done;
     uint32_t event_click_cancel;
+    uint32_t event_click_custom_maps;
+    bool allow_custom_maps;
+    bool custom_map_selected;
+    int32_t custom_map_world;
     int16_t world;
     uint16_t menu_item_index;
     uint32_t key;
@@ -117,14 +123,16 @@ public:
     PlanetSelectMenuItem menu_item[PLANET_SELECT_MENU_ITEM_COUNT];
     Image* minimap_bg_images[PLANET_SELECT_MENU_MAP_SLOT_COUNT];
 
-    void Init();
+    void Init(bool allow_custom_maps = true);
     void Deinit();
+    [[nodiscard]] int32_t GetSelectedWorld() const;
     void EventPlanet();
     void EventWorld();
     void EventRandom();
     void EventCancel();
     void EventHelp();
     void EventDone();
+    void EventCustomMaps();
 };
 
 #endif /* PLANETSELECTMENU_HPP */

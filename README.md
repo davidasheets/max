@@ -21,3 +21,27 @@ INTERPLAY PRODUCTIONS IS THE EXCLUSIVE LICENSEE AND DISTRIBUTOR.
 ### How to play M.A.X. Port
 
 Visit the [Installation Guideline](https://klei1984.github.io/max/install/) article found on the home page.
+
+### Custom maps
+
+Extra maps can be played without replacing the original planets. Copy the map files (`*.WRL`) into a folder named
+`maps` next to `settings.json`, next to the game executable or inside the original game data folder. The game creates
+the first of these folders on start-up, and the Custom Maps screen shows its location when it finds no maps.
+
+A JSON file with the same name as the map (`MYMAP.WRL` and `MYMAP.json`) can describe it:
+
+```json
+{
+	"title": "My Map",
+	"description": "Two continents separated by a narrow sea.",
+	"world_type": "green"
+}
+```
+
+`world_type` is `snow`, `crater`, `green` or `desert` and selects the music, the message box colors and the planet
+picture. Without it the game picks the world type whose palette matches the map best. `title` and `description` may
+also be objects with one text per language, e.g. `{"en-US": "Dune Sea", "de-DE": "Dünenmeer"}`.
+
+Choose a custom map with the Custom button on the Planet Select Menu. Saved games remember the map by its file name
+and a hash of its contents, so they load as long as the map is installed. Custom maps are not available in network
+games yet.

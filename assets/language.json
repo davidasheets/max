@@ -8729,6 +8729,39 @@
 			"it-IT": "Crediti",
 			"es-ES": "Créditos",
 			"ru-RU": "Ресурсов"
+		},
+		"c0a1": {
+			"en-US": "The map of this saved game, %s, is not installed. Copy the map file into %s and load the game again."
+		},
+		"c0a2": {
+			"en-US": "Custom"
+		},
+		"c0a3": {
+			"en-US": "Custom map, %i x %i tiles."
+		},
+		"c0a4": {
+			"en-US": "Custom Maps"
+		},
+		"c0a5": {
+			"en-US": "No custom maps found. Copy map files (.WRL) into %s and open this screen again. A .json file with the same name can give the map a title, a description and a world type."
+		},
+		"c0a6": {
+			"en-US": "%i x %i tiles"
+		},
+		"c0a7": {
+			"en-US": "%i-%i of %i"
+		},
+		"c0a8": {
+			"en-US": "Snow world"
+		},
+		"c0a9": {
+			"en-US": "Crater world"
+		},
+		"c0aa": {
+			"en-US": "Green world"
+		},
+		"c0ab": {
+			"en-US": "Desert world"
 		}
 	}
 }

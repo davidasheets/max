@@ -24,6 +24,7 @@
 #include <ctime>
 #include <format>
 
+#include "custommaps.hpp"
 #include "game_manager.hpp"
 #include "gameconfigmenu.hpp"
 #include "helpmenu.hpp"
@@ -423,7 +424,8 @@ void NetworkMenu::EventTextWindow() {
 void NetworkMenu::EventMapButton() {
     DeleteButtons();
 
-    if (menu_planet_select_menu_loop()) {
+    /* custom maps are single computer only for now, the other players may not have the map */
+    if (menu_planet_select_menu_loop(false)) {
         ini_world_index = ResourceManager_GetSettings()->GetNumericValue("world");
         SDL_utf8strlcpy(world_name, menu_planet_names[ini_world_index], sizeof(world_name));
         ini_setting_victory_type = ResourceManager_GetSettings()->GetNumericValue("victory_type");
@@ -676,6 +678,12 @@ void NetworkMenu::ReadIniSettings(int32_t game_state) {
     ini_gold_resource = settings->GetNumericValue("gold_resource");
     ini_alien_derelicts = settings->GetNumericValue("alien_derelicts");
     ini_world_index = settings->GetNumericValue("world");
+
+    if (!CustomMaps_IsOriginalWorld(ini_world_index)) {
+        /* a custom map chosen for a single player game, network games use the original planets */
+        ini_world_index = 0;
+        CustomMaps_SelectWorld(ini_world_index);
+    }
 
     if (GameManager_GameState == GAME_STATE_6_GAME_SETUP) {
         SDL_utf8strlcpy(world_name, menu_planet_names[ini_world_index], sizeof(world_name));

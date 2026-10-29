@@ -25,6 +25,7 @@
 #include <stdexcept>
 
 #include "ai.hpp"
+#include "custommaps.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
 #include "heatmap.hpp"
@@ -121,7 +122,8 @@ void SaveLoad_LoadOptions(SmartFileReader& file, bool mode) {
         file.Read(alien_derelicts);
 
         if (mode) {
-            settings->SetNumericValue("world", world);
+            /* custom maps are stored as 0 here, the world key of the save file identifies them */
+            CustomMaps_SelectWorld(CustomMaps_IsOriginalWorld(world) ? world : 0);
             settings->SetNumericValue("timer", timer);
             settings->SetNumericValue("endturn", endturn);
             settings->SetNumericValue("start_gold", start_gold);
@@ -532,8 +534,14 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
         {
             const auto settings = ResourceManager_GetSettings();
 
+            /* older versions of the game only know the original planets, they find custom maps by the world key */
             int32_t world = settings->GetNumericValue("world");
             int32_t timer = settings->GetNumericValue("timer");
+
+            if (!CustomMaps_IsOriginalWorld(world)) {
+                world = 0;
+            }
+
             int32_t endturn = settings->GetNumericValue("endturn");
             int32_t start_gold = settings->GetNumericValue("start_gold");
             int32_t play_mode = settings->GetNumericValue("play_mode");
@@ -1113,13 +1121,36 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
     int32_t backup_alien_derelicts;
     uint16_t selected_unit_ids[PLAYER_TEAM_MAX];
 
+    bool world_name_match_only;
+    const int32_t world_index = CustomMaps_FindWorldByKey(world, &world_name_match_only);
+
+    if (world_index < 0) {
+        const auto file_name = CustomMaps_GetKeyFileName(world);
+        const auto folders = CustomMaps_GetFolders();
+        char message[600];
+
+        SDL_Log("SaveLoad: the map of this saved game is not available (%s).", world.c_str());
+
+        snprintf(message, sizeof(message), _(c0a1), file_name.empty() ? "?" : file_name.c_str(),
+                 folders.empty() ? "" : folders.front().string().c_str());
+
+        MessageManager_DrawMessage(message, MESSAGE_BOX_WARNING, MESSAGE_BOX_MODAL, true);
+
+        return false;
+    }
+
+    if (world_name_match_only) {
+        SDL_Log("SaveLoad: custom map %s changed since the game was saved, loading it anyway.",
+                CustomMaps_GetKeyFileName(world).c_str());
+    }
+
     if (!is_remote_game) {
         for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
             settings->SetStringValue(menu_team_name_setting[team], team_names[team].c_str());
         }
     }
 
-    ResourceManager_InitInGameAssets(SaveLoad_TranslateHashKeyToWorldIndex(world));
+    ResourceManager_InitInGameAssets(world_index);
 
     opponent = settings->GetNumericValue("opponent");
     turn_timer_time = settings->GetNumericValue("timer");
@@ -1132,6 +1163,9 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
     backup_alien_derelicts = settings->GetNumericValue("alien_derelicts");
 
     SaveLoad_LoadOptions(file, ini_load_mode);
+
+    /* the options hold 0 for custom maps */
+    CustomMaps_SelectWorld(world_index);
 
     {
         int32_t effects{0};
@@ -1511,82 +1545,14 @@ std::string SaveLoad_TranslateMissionIndexToHashKey(const uint32_t save_file_typ
     return result;
 }
 
-/// \todo Remove
 uint32_t SaveLoad_TranslateHashKeyToWorldIndex(const std::string hash) {
-    constexpr std::string_view Worlds[] = {
-        "c3f5c757d02197efab583091287a046b4b8991f2f0634281a7dd300d5fb365b0",
-        "e90592f415271319fa53e8ec3605b4ff6abfc55915e938a91eedfea3d3ea9172",
-        "a625d409ca1d5cd24cdeed165813e5b79c538b123491791016372492f5106801",
-        "a6367393db48e1621d5ac247c4c4b2aac07885317f3ca40d0f12b81a28596f2e",
-        "11a9255e65af53b6438803d0aef4ca96ed9d57575da3cf13779838ccda25a6e9",
-        "d86feaba2d0af91065030a7aad2e206c3e2d26f780074ad436a84a5f7de226ee",
-        "1c7fd2dbf663bd59e44b805d4eefe01679e25ffea8eb68337adfca5ec6eba7c6",
-        "f18045f9dd315bb2c91dce05efb196924f9fcdd64a873482b997c432af1a9b12",
-        "91b3ed80b33560e0e14c61120a6bb9ef7d2dfa44a159c130ea78f944cb5b9c64",
-        "3749ceabc5b53aa3e7126d8751479725786d93fc800cf4b3e59b32d22dd301bd",
-        "2646e4c177bccf19e88a78365f18fda48e06c0f8e0aa62ebd442b6ab2de646e1",
-        "f2a2b010c280a8a73f0a7e6af549eb318b7b981463c366a7511a4725a138d393",
-        "fad64e38a8c405afd9dfe8a905e2b4d167c671d02f4422500f300175b839c321",
-        "4663efd15a19949ffd6fb0f2b7a23475494d54c51c670f500ec5c0b5c0a95645",
-        "fa3da4a51d99e9a69e28de3aadb984789a8f79016a1c286971fc2e8340e0b6b0",
-        "dbcfc4495334640776e6a0b1776651f904583aa87f193a43436e6b1f04635241",
-        "315a11f6a4cc9cf6066a9cba9f84fb2dde7df9ad3b3025779d06268f8938dcc8",
-        "f1fcedbc7be8571ffad83133711a8d267ffa07d05b207dc8e0e9353e05e34204",
-        "2a1e65b4e9d95c6edc3f6da12d85c1d801df860fac562bc60f612c6fc2087ad8",
-        "ef341cff54196289740ea3156423897b0a4135741d8214f8c1104cba3ba7f37a",
-        "5877fc3c584558330683909b0ec153712e25f3337e975b590a0cacca3d8b4c7a",
-        "5a6ac1733af876ed603d076f03106ac0a46977d43dc29d8c2885684ab3269b30",
-        "33771f1cd7b3b321dca8667976f3e1fcadbf9c2c978e509fda1819291f0cf80c",
-        "ddcba1014d11165e219d17396457a640376b22ca099525264fc7f3a509a138e9",
-    };
+    const int32_t world = CustomMaps_FindWorldByKey(hash);
 
-    for (uint32_t i = 0; i < std::size(Worlds); ++i) {
-        if (Worlds[i] == hash) {
-            return i;
-        }
-    }
-
-    return 0;
+    return world >= 0 ? static_cast<uint32_t>(world) : 0;
 }
 
 std::string SaveLoad_TranslateWorldIndexToHashKey(const uint32_t index) {
-    constexpr std::string_view Worlds[] = {
-        "c3f5c757d02197efab583091287a046b4b8991f2f0634281a7dd300d5fb365b0",
-        "e90592f415271319fa53e8ec3605b4ff6abfc55915e938a91eedfea3d3ea9172",
-        "a625d409ca1d5cd24cdeed165813e5b79c538b123491791016372492f5106801",
-        "a6367393db48e1621d5ac247c4c4b2aac07885317f3ca40d0f12b81a28596f2e",
-        "11a9255e65af53b6438803d0aef4ca96ed9d57575da3cf13779838ccda25a6e9",
-        "d86feaba2d0af91065030a7aad2e206c3e2d26f780074ad436a84a5f7de226ee",
-        "1c7fd2dbf663bd59e44b805d4eefe01679e25ffea8eb68337adfca5ec6eba7c6",
-        "f18045f9dd315bb2c91dce05efb196924f9fcdd64a873482b997c432af1a9b12",
-        "91b3ed80b33560e0e14c61120a6bb9ef7d2dfa44a159c130ea78f944cb5b9c64",
-        "3749ceabc5b53aa3e7126d8751479725786d93fc800cf4b3e59b32d22dd301bd",
-        "2646e4c177bccf19e88a78365f18fda48e06c0f8e0aa62ebd442b6ab2de646e1",
-        "f2a2b010c280a8a73f0a7e6af549eb318b7b981463c366a7511a4725a138d393",
-        "fad64e38a8c405afd9dfe8a905e2b4d167c671d02f4422500f300175b839c321",
-        "4663efd15a19949ffd6fb0f2b7a23475494d54c51c670f500ec5c0b5c0a95645",
-        "fa3da4a51d99e9a69e28de3aadb984789a8f79016a1c286971fc2e8340e0b6b0",
-        "dbcfc4495334640776e6a0b1776651f904583aa87f193a43436e6b1f04635241",
-        "315a11f6a4cc9cf6066a9cba9f84fb2dde7df9ad3b3025779d06268f8938dcc8",
-        "f1fcedbc7be8571ffad83133711a8d267ffa07d05b207dc8e0e9353e05e34204",
-        "2a1e65b4e9d95c6edc3f6da12d85c1d801df860fac562bc60f612c6fc2087ad8",
-        "ef341cff54196289740ea3156423897b0a4135741d8214f8c1104cba3ba7f37a",
-        "5877fc3c584558330683909b0ec153712e25f3337e975b590a0cacca3d8b4c7a",
-        "5a6ac1733af876ed603d076f03106ac0a46977d43dc29d8c2885684ab3269b30",
-        "33771f1cd7b3b321dca8667976f3e1fcadbf9c2c978e509fda1819291f0cf80c",
-        "ddcba1014d11165e219d17396457a640376b22ca099525264fc7f3a509a138e9",
-    };
-
-    std::string result;
-
-    if (index < std::size(Worlds)) {
-        result = Worlds[index];
-
-    } else {
-        result = "";
-    }
-
-    return result;
+    return CustomMaps_GetWorldKey(static_cast<int32_t>(index));
 }
 
 MissionCategory SaveLoad_TranslateSaveFileCategory(const uint32_t save_file_type) {

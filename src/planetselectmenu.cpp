@@ -21,6 +21,8 @@
 
 #include "planetselectmenu.hpp"
 
+#include "custommapmenu.hpp"
+#include "custommaps.hpp"
 #include "helpmenu.hpp"
 #include "menu.hpp"
 #include "randomizer.hpp"
@@ -134,16 +136,34 @@ void PlanetSelectMenu::DrawTexts() {
         image1->Copy(window);
     }
 
+    const CustomMap* custom_map = custom_map_selected ? CustomMaps_GetMapByWorld(custom_map_world) : nullptr;
+
     image1->Write(window);
-    planet_select_menu_planet_name.title = menu_planet_names[world];
+    planet_select_menu_planet_name.title =
+        custom_map ? CustomMapMenu_FitText(custom_map->title, planet_select_menu_planet_name.bounds.lrx -
+                                                                  planet_select_menu_planet_name.bounds.ulx - 4)
+                   : menu_planet_names[world];
     menu_draw_menu_title(window, &planet_select_menu_planet_name, COLOR_GREEN, true);
 
     image3->Write(window);
-    planet_select_menu_planet_description.title = menu_planet_descriptions[world];
+
+    if (custom_map) {
+        char summary[200];
+
+        snprintf(summary, sizeof(summary), _(c0a3), custom_map->size.x, custom_map->size.y);
+
+        planet_select_menu_planet_description.title = std::string(summary) + " " + custom_map->description;
+
+    } else {
+        planet_select_menu_planet_description.title = menu_planet_descriptions[world];
+    }
+
     menu_draw_menu_title(window, &planet_select_menu_planet_description, COLOR_GREEN);
 
     for (int32_t i = 0; i < PLANET_SELECT_MENU_ITEM_COUNT; ++i) {
-        buttons[i]->Enable();
+        if (buttons[i]) {
+            buttons[i]->Enable();
+        }
     }
 
     if (image2) {
@@ -151,6 +171,12 @@ void PlanetSelectMenu::DrawTexts() {
 
         delete image2;
         image2 = nullptr;
+    }
+
+    if (custom_map) {
+        win_draw(window->id);
+
+        return;
     }
 
     bounds = &planet_select_menu_controls[world % 6].bounds;
@@ -245,20 +271,40 @@ void PlanetSelectMenu::AnimateWorldChange(int32_t world1, int32_t world2, bool d
     delete[] stars_image;
 }
 
-void PlanetSelectMenu::Init() {
+void PlanetSelectMenu::Init(bool allow_custom_maps) {
     window = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
 
     event_click_done = 0;
     event_click_cancel = 0;
+    event_click_custom_maps = 0;
+    this->allow_custom_maps = allow_custom_maps;
     image1 = nullptr;
     image2 = nullptr;
     image3 = nullptr;
-    world = ResourceManager_GetSettings()->GetNumericValue("world");
+
+    const int32_t selected_world = ResourceManager_GetSettings()->GetNumericValue("world");
+
+    custom_map_selected = allow_custom_maps && CustomMaps_IsCustomWorld(selected_world);
+    custom_map_world = custom_map_selected ? selected_world : -1;
+
+    if (custom_map_selected) {
+        /* show the page of planets of the same world type */
+        world = CustomMaps_GetWorldType(selected_world) * PLANET_SELECT_MENU_MAP_SLOT_COUNT;
+
+    } else {
+        world = CustomMaps_IsOriginalWorld(selected_world) ? selected_world : 0;
+    }
 
     mouse_hide();
 
     for (int32_t i = 0; i < PLANET_SELECT_MENU_ITEM_COUNT; ++i) {
-        ButtonInit(i);
+        if (i == PLANET_SELECT_MENU_CUSTOM_MAPS_BUTTON && !allow_custom_maps) {
+            buttons[i] = nullptr;
+            menu_item[i] = {};
+
+        } else {
+            ButtonInit(i);
+        }
     }
 
     WindowManager_LoadBigImage(PLANETSE, window, window->width, false, false, -1, -1, true);
@@ -292,8 +338,11 @@ void PlanetSelectMenu::Deinit() {
     delete image3;
 }
 
+int32_t PlanetSelectMenu::GetSelectedWorld() const { return custom_map_selected ? custom_map_world : world; }
+
 void PlanetSelectMenu::EventPlanet() {
     if (key < menu_item_index) {
+        custom_map_selected = false;
         world = ((world / 6) * 6) + key;
 
         DrawTexts();
@@ -312,6 +361,7 @@ void PlanetSelectMenu::EventWorld() {
 
     old_world = world;
     direction = key == 7;
+    custom_map_selected = false;
 
     if (direction) {
         world = ((world / 6) * 6) + 6;
@@ -335,6 +385,7 @@ void PlanetSelectMenu::EventWorld() {
 }
 
 void PlanetSelectMenu::EventRandom() {
+    custom_map_selected = false;
     world = Randomizer_Generate(24);
     event_click_done = true;
 }
@@ -344,3 +395,5 @@ void PlanetSelectMenu::EventCancel() { event_click_cancel = true; }
 void PlanetSelectMenu::EventHelp() { HelpMenu_Menu("PLANET_SETUP", WINDOW_MAIN_WINDOW); }
 
 void PlanetSelectMenu::EventDone() { event_click_done = true; }
+
+void PlanetSelectMenu::EventCustomMaps() { event_click_custom_maps = true; }

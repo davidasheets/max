@@ -33,6 +33,7 @@
 
 World::World(ResourceID resource_id)
     : m_resource_id(resource_id),
+      m_world_type((resource_id >= SNOW_1 && resource_id <= DESERT_6) ? (resource_id - SNOW_1) / 6 : 0),
       m_is_fully_loaded(false),
       m_tile_count(0),
       m_layer_count(0),
@@ -73,6 +74,29 @@ World::World(ResourceID resource_id)
         }
     }
 
+    OpenPreview();
+}
+
+World::World(const std::filesystem::path& file_path, int32_t world_type)
+    : m_resource_id(INVALID_ID),
+      m_world_type(world_type),
+      m_file_path(file_path),
+      m_is_fully_loaded(false),
+      m_tile_count(0),
+      m_layer_count(0),
+      m_minimap_window_scale(1.0),
+      m_color_cycle_step(63) {
+    m_map_size.x = 0;
+    m_map_size.y = 0;
+    m_minimap_window_size.x = 0;
+    m_minimap_window_size.y = 0;
+    m_minimap_window_offset.x = 0;
+    m_minimap_window_offset.y = 0;
+
+    OpenPreview();
+}
+
+void World::OpenPreview() {
     FILE* fp = fopen(m_file_path.string().c_str(), "rb");
 
     if (!fp) {
@@ -874,7 +898,7 @@ void World::GetMessageBoxWarningTintParameters(uint8_t& r_level, uint8_t& g_leve
     g_level = 0;
     b_level = 0;
 
-    if (m_resource_id >= SNOW_1 && m_resource_id <= SNOW_6) {
+    if (m_world_type == 0) {
         factor = 63;
     } else {
         factor = 31;
@@ -884,7 +908,7 @@ void World::GetMessageBoxWarningTintParameters(uint8_t& r_level, uint8_t& g_leve
 void World::GetMessageBoxNoticeTintParameters(uint8_t& r_level, uint8_t& g_level, uint8_t& b_level) const {
     r_level = 63;
 
-    if (m_resource_id >= SNOW_1 && m_resource_id <= SNOW_6) {
+    if (m_world_type == 0) {
         g_level = 0;
         b_level = 0;
     } else {

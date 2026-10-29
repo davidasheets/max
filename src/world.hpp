@@ -72,6 +72,16 @@ public:
      */
     explicit World(ResourceID resource_id);
 
+    /**
+     * \brief Constructs a World object in preview mode from a WRL file outside of the game data folder (a custom
+     * map).
+     *
+     * \param file_path Path of the WRL file.
+     * \param world_type World type (0 snow, 1 crater, 2 green, 3 desert) used for tints and other world specific
+     * behaviour.
+     */
+    World(const std::filesystem::path& file_path, int32_t world_type);
+
     ~World();
 
     World(const World&) = delete;
@@ -185,6 +195,7 @@ public:
     [[nodiscard]] double GetMinimapWindowScale() const { return m_minimap_window_scale; }
 
 private:
+    void OpenPreview();
     [[nodiscard]] bool ParseWrlFilePreview(FILE* fp);
     [[nodiscard]] bool LoadTilesAndMetadata(FILE* fp, DrawLoadBar* load_bar);
     [[nodiscard]] bool LoadMapTiles(FILE* fp, DrawLoadBar* load_bar);
@@ -196,6 +207,7 @@ private:
     void InitGridOverlayColors();
 
     ResourceID m_resource_id;
+    int32_t m_world_type;
     std::filesystem::path m_file_path;
     bool m_is_fully_loaded;
 

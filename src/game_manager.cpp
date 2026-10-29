@@ -34,6 +34,7 @@
 #include "cargomenu.hpp"
 #include "chatmenu.hpp"
 #include "cursor.hpp"
+#include "custommaps.hpp"
 #include "drawmap.hpp"
 #include "flicsmgr.hpp"
 #include "gfx.hpp"
@@ -1955,7 +1956,8 @@ void GameManager_GameSetup(int32_t game_state) {
     Access_UpdateVisibilityStatus(GameManager_AllVisible);
 
     ResourceManager_GetSoundManager().PlayMusic(
-        static_cast<ResourceID>(ResourceManager_GetSettings()->GetNumericValue("world") / 6 + SNOW_MSC), true);
+        static_cast<ResourceID>(
+            CustomMaps_GetWorldType(ResourceManager_GetSettings()->GetNumericValue("world")) + SNOW_MSC), true);
 
     GameManager_MenuAnimateDisplayControls();
     GameManager_MenuInitDisplayControls();
@@ -3385,7 +3387,8 @@ bool GameManager_LoadGame(int32_t save_slot, Color* palette_buffer) {
     WindowManager_FadeIn(0);
 
     ResourceManager_GetSoundManager().PlayMusic(
-        static_cast<ResourceID>(ResourceManager_GetSettings()->GetNumericValue("world") / 6 + SNOW_MSC), true);
+        static_cast<ResourceID>(
+            CustomMaps_GetWorldType(ResourceManager_GetSettings()->GetNumericValue("world")) + SNOW_MSC), true);
 
     GameManager_MenuAnimateDisplayControls();
     GameManager_MenuInitDisplayControls();

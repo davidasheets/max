@@ -110,6 +110,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"subtitle_bg_color", {0x00000000, "SETUP"}},
     {"complex_grid_overlay", {0, "SETUP"}},
     {"world", {0, "OPTIONS"}},
+    {"world_custom", {std::string(""), "OPTIONS"}},
     {"timer", {180, "OPTIONS"}},
     {"endturn", {45, "OPTIONS"}},
     {"start_gold", {150, "OPTIONS"}},
@@ -295,6 +296,23 @@ static void Settings_RelaxAdditionalProperties(json& schema) {
     return result;
 }
 
+/* Custom maps use world indices past the 24 original planets that are only valid for the current session, the
+ * schema of the settings file only accepts the originals. The custom map is remembered by "world_custom" instead.
+ */
+static json Settings_ToJsonValue(const std::string& key, const Settings::SettingValue& value) {
+    if (std::holds_alternative<int32_t>(value)) {
+        int32_t number = std::get<int32_t>(value);
+
+        if (key == "world" && (number < 0 || number > 23)) {
+            number = 0;
+        }
+
+        return number;
+    }
+
+    return std::get<std::string>(value);
+}
+
 [[nodiscard]] bool Settings::Save() {
     std::ifstream infile(m_filepath.string().c_str());
     json jscript;
@@ -347,12 +365,7 @@ static void Settings_RelaxAdditionalProperties(json& schema) {
                 auto it = m_loaded_settings->find(key);
 
                 if (it != m_loaded_settings->end()) {
-                    if (std::holds_alternative<int32_t>(it->second)) {
-                        value = std::get<int32_t>(it->second);
-
-                    } else if (std::holds_alternative<std::string>(it->second)) {
-                        value = std::get<std::string>(it->second);
-                    }
+                    value = Settings_ToJsonValue(key, it->second);
                 }
             }
 
@@ -367,6 +380,24 @@ static void Settings_RelaxAdditionalProperties(json& schema) {
             SDL_Log("Dropped unknown settings section \"%s\".", section_name.c_str());
         }
 
+        // Add settings that were changed in this session but are missing from the file, e.g. ones that newer
+        // versions of the game introduced.
+        for (const auto& [key, def] : *m_setting_definitions) {
+            auto it = m_loaded_settings->find(key);
+
+            if (it == m_loaded_settings->end()) {
+                continue;
+            }
+
+            if (!settings_obj.contains(def.section) || !settings_obj[def.section].is_object()) {
+                settings_obj[def.section] = json::object();
+            }
+
+            if (!settings_obj[def.section].contains(key)) {
+                settings_obj[def.section][key] = Settings_ToJsonValue(key, it->second);
+            }
+        }
+
     } else {
         // Dump all defaults organized by section
         for (const auto& [key, def] : *m_setting_definitions) {
@@ -378,12 +409,7 @@ static void Settings_RelaxAdditionalProperties(json& schema) {
 
             if (it != m_loaded_settings->end()) {
                 // Use loaded value if available
-                if (std::holds_alternative<int32_t>(it->second)) {
-                    settings_obj[def.section][key] = std::get<int32_t>(it->second);
-
-                } else if (std::holds_alternative<std::string>(it->second)) {
-                    settings_obj[def.section][key] = std::get<std::string>(it->second);
-                }
+                settings_obj[def.section][key] = Settings_ToJsonValue(key, it->second);
 
             } else {
                 // Use default value

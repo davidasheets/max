@@ -637,6 +637,151 @@
 					"es-ES": "",
 					"ru-RU": ""
 				}
+			},
+			"CUSTOM_BUTTON": {
+				"coordinates": {
+					"ux": 133,
+					"uy": 438,
+					"lx": 232,
+					"ly": 472
+				},
+				"text": {
+					"en-US": "Click the CUSTOM button to choose one of the custom maps installed in your maps folder."
+				}
+			}
+		},
+		"CUSTOM_MAPS_SETUP": {
+			"CUSTOM_LABEL": {
+				"coordinates": {
+					"ux": 230,
+					"uy": 5,
+					"lx": 409,
+					"ly": 25
+				},
+				"text": {
+					"en-US": "The Custom Maps Screen lists the custom maps found in your maps folders and lets you choose one for the current game. Custom maps are WRL files, for example made with a map editor."
+				}
+			},
+			"CUSTOM_NAME": {
+				"coordinates": {
+					"ux": 15,
+					"uy": 59,
+					"lx": 163,
+					"ly": 80
+				},
+				"text": {
+					"en-US": "The name of the selected map is displayed in this window."
+				}
+			},
+			"CUSTOM_PLANET": {
+				"coordinates": {
+					"ux": 15,
+					"uy": 87,
+					"lx": 165,
+					"ly": 236
+				},
+				"text": {
+					"en-US": "This window displays the class of planet the selected map belongs to. It decides the music and colors of the game."
+				}
+			},
+			"ARROW_BUTTONS": {
+				"coordinates": {
+					"ux": 60,
+					"uy": 249,
+					"lx": 118,
+					"ly": 275
+				},
+				"text": {
+					"en-US": "Clicking the arrow buttons scrolls the list of maps a page up or down. The mouse wheel and the arrow, Page Up, Page Down, Home and End keys work as well."
+				}
+			},
+			"MAP_LIST": {
+				"coordinates": {
+					"ux": 186,
+					"uy": 44,
+					"lx": 382,
+					"ly": 312
+				},
+				"text": {
+					"en-US": "The list of installed custom maps. Click on a map to select it."
+				}
+			},
+			"MAP_PREVIEW": {
+				"coordinates": {
+					"ux": 392,
+					"uy": 44,
+					"lx": 592,
+					"ly": 244
+				},
+				"text": {
+					"en-US": "This window displays an overview of the selected map."
+				}
+			},
+			"MAP_INFO": {
+				"coordinates": {
+					"ux": 392,
+					"uy": 252,
+					"lx": 592,
+					"ly": 312
+				},
+				"text": {
+					"en-US": "The size, the class of planet and the file name of the selected map."
+				}
+			},
+			"DESC_WINDOW": {
+				"coordinates": {
+					"ux": 29,
+					"uy": 334,
+					"lx": 606,
+					"ly": 414
+				},
+				"text": {
+					"en-US": "This window displays the description of the selected map."
+				}
+			},
+			"CANCEL_BUTTON": {
+				"coordinates": {
+					"ux": 355,
+					"uy": 438,
+					"lx": 456,
+					"ly": 472
+				},
+				"text": {
+					"en-US": "Returns to the planet selection without changing the map."
+				}
+			},
+			"DONE_BUTTON": {
+				"coordinates": {
+					"ux": 515,
+					"uy": 438,
+					"lx": 615,
+					"ly": 472
+				},
+				"text": {
+					"en-US": "Approves the map selected and proceeds with the game."
+				}
+			},
+			"RANDOM_BUTTON": {
+				"coordinates": {
+					"ux": 244,
+					"uy": 437,
+					"lx": 345,
+					"ly": 471
+				},
+				"text": {
+					"en-US": "Click the RANDOM button to have the computer select one of the custom maps at random."
+				}
+			},
+			"QUESTION": {
+				"coordinates": {
+					"ux": 466,
+					"uy": 439,
+					"lx": 503,
+					"ly": 473
+				},
+				"text": {
+					"en-US": ""
+				}
 			}
 		},
 		"MULTI_PLAYER_SETUP": {

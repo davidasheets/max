@@ -29,6 +29,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/gamesetup.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/resource_manager.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/world.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/custommaps.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/menulandingsequence.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/resource_allocator.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/game_manager.cpp
@@ -60,6 +61,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/gameconfigmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/clanselectmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/planetselectmenu.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/custommapmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/chooseplayermenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/gamesetupmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/optionsmenu.cpp
