@@ -4071,16 +4071,29 @@ void GameManager_MenuClickGridButton(bool rest_state) {
     GameManager_UpdateDrawBounds();
 }
 
-void GameManager_MenuClickEndTurnButton(bool rest_state) {
-    /* pressed End Turn images in team colour exist for the 4 original teams, the others use the gray team's one */
-    const ResourceID end_turn_image = GameManager_ActiveTurnTeam < PLAYER_TEAM_LEGACY_COUNT
-                                          ? static_cast<ResourceID>(GameManager_ActiveTurnTeam + R_ENDT_D)
-                                          : W_ENDT_D;
+/* Pressed End Turn images of the teams 5 to 8, made from the image of the red team before its caption is drawn, with
+ * the caption in the colour of the team. The 4 original teams have images of their own.
+ */
+static std::vector<uint8_t> GameManager_EndTurnBlankImage;
+static std::vector<uint8_t> GameManager_EndTurnTeamImages[PLAYER_TEAM_ALIEN - PLAYER_TEAM_LEGACY_COUNT];
 
-    GameManager_MenuItems[MENU_GUI_ITEM_ENDTURN_BUTTON].button->CopyDown(end_turn_image);
-    GameManager_MenuItems[MENU_GUI_ITEM_ENDTURN_BUTTON].button->Disable();
-    GameManager_MenuItems[MENU_GUI_ITEM_ENDTURN_BUTTON].button->Enable();
-    GameManager_MenuItems[MENU_GUI_ITEM_ENDTURN_BUTTON].button->SetRestState(!rest_state);
+void GameManager_MenuClickEndTurnButton(bool rest_state) {
+    Button* button = GameManager_MenuItems[MENU_GUI_ITEM_ENDTURN_BUTTON].button;
+
+    if (GameManager_ActiveTurnTeam < PLAYER_TEAM_LEGACY_COUNT) {
+        button->CopyDown(static_cast<ResourceID>(GameManager_ActiveTurnTeam + R_ENDT_D));
+
+    } else if (GameManager_ActiveTurnTeam < PLAYER_TEAM_ALIEN &&
+               !GameManager_EndTurnTeamImages[GameManager_ActiveTurnTeam - PLAYER_TEAM_LEGACY_COUNT].empty()) {
+        button->CopyDown(GameManager_EndTurnTeamImages[GameManager_ActiveTurnTeam - PLAYER_TEAM_LEGACY_COUNT].data());
+
+    } else {
+        button->CopyDown(W_ENDT_D);
+    }
+
+    button->Disable();
+    button->Enable();
+    button->SetRestState(!rest_state);
 }
 
 void GameManager_MenuClickSurveyButton(bool rest_state) {
@@ -8126,6 +8139,36 @@ void GameManager_MenuInitButtons(bool mode) {
     }
 
     Text_SetFont(GNW_TEXT_FONT_5);
+
+    /* the image of the red team without its caption, the first time the captions are drawn */
+    {
+        auto image = reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(R_ENDT_D));
+        const size_t size = static_cast<size_t>(image->width) * image->height;
+
+        if (GameManager_EndTurnBlankImage.size() != size) {
+            GameManager_EndTurnBlankImage.assign(&image->transparent_color, &image->transparent_color + size);
+        }
+
+        for (int32_t team = PLAYER_TEAM_LEGACY_COUNT; team < PLAYER_TEAM_ALIEN; ++team) {
+            auto& team_image = GameManager_EndTurnTeamImages[team - PLAYER_TEAM_LEGACY_COUNT];
+            WindowInfo wininfo;
+
+            team_image = GameManager_EndTurnBlankImage;
+
+            wininfo.id = window->id;
+            wininfo.buffer = team_image.data();
+            wininfo.window.ulx = 0;
+            wininfo.window.uly = 0;
+            wininfo.window.lrx = image->width;
+            wininfo.window.lry = image->height;
+            wininfo.width = image->width;
+
+            const int32_t color = ResourceManager_GetTeamDisplayColor(team);
+
+            Text_TextBox(&wininfo, _(aeb0), 0, 0, image->width, image->height, true, true,
+                         FontColor(color, color, 0x3F));
+        }
+    }
 
     /* R_ENDT_D, G_ENDT_D, B_ENDT_D and W_ENDT_D */
     for (int32_t i = PLAYER_TEAM_RED; i < PLAYER_TEAM_LEGACY_COUNT; ++i) {
