@@ -45,6 +45,7 @@ public:
 
 void Drawmap_UpdateDirtyZones(Rect* bounds);
 void DrawMap_RenderBuildMarker();
+void DrawMap_UpdateOffBuildingMarkers();
 void DrawMap_RenderAirShadow(UnitInfoGroup* group, UnitInfo* unit);
 void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode = true);
 void DrawMap_RenderUnits();

@@ -140,6 +140,12 @@ Holding a modifier key on the map shows range circles for many units at once:
 Weapon ranges are red for ground weapons and orange for anti-aircraft weapons, scan ranges are yellow. The circles
 disappear when the key is released; keys can be combined.
 
+### Mark buildings that are off
+
+The in-game Preferences have a Mark Off Buildings checkbox. When it is checked, every building of the player that is
+switched off, and every factory that was stopped, is covered by pulsing red stripes. It is off by default, which
+keeps the original look. The setting is `mark_off_buildings` in the `PREFERENCES` section of `settings.json`.
+
 ### Caps Lock survey toggle
 
 While Caps Lock is on, the survey display shows the opposite of what it would otherwise: it is hidden while a surveyor

@@ -21,6 +21,9 @@
 
 #include "drawmap.hpp"
 
+#include <algorithm>
+#include <iterator>
+
 #include "access.hpp"
 #include "color.h"
 #include "game_manager.hpp"
@@ -30,6 +33,7 @@
 #include "settings.hpp"
 #include "survey.hpp"
 #include "text.hpp"
+#include "timer.h"
 #include "unit.hpp"
 #include "units_manager.hpp"
 #include "window_manager.hpp"
@@ -68,6 +72,20 @@ static void DrawMap_RenderMiniMap();
 static void DrawMap_RenderMapTile(int32_t ulx, int32_t uly, Rect bounds, uint8_t* buffer);
 static void DrawMap_RenderSimpleGridOverlay(WindowInfo* window, Rect pixel_bounds, const Rect& grid_bounds);
 static void DrawMap_RenderComplexGridOverlay(WindowInfo* window, Rect pixel_bounds, int32_t grid_x, int32_t grid_y);
+static bool DrawMap_IsBuildingOff(UnitInfo* unit);
+static void DrawMap_GetUnitMapBounds(UnitInfo* unit, Rect& bounds);
+static void DrawMap_RenderOffBuildingMarker(UnitInfoGroup* group, UnitInfo* unit);
+
+/* The "mark_off_buildings" preference: buildings of the player that are switched off get a pulsing red hatch. */
+static bool DrawMap_MarkOffBuildings;
+static uint32_t DrawMap_OffBuildingPulseStep;
+static uint64_t DrawMap_OffBuildingPulseTime;
+
+/* Width of the stripes in twelfths of their spacing, one step every DrawMap_OffBuildingPulseInterval. The palettes of
+ * the planets have too few shades of red for a pulse in brightness, so the stripes swell and thin out instead.
+ */
+static constexpr uint8_t DrawMap_OffBuildingPulseLevels[] = {2, 3, 4, 5, 6, 5, 4, 3};
+static constexpr uint64_t DrawMap_OffBuildingPulseInterval{TIMER_FPS_TO_MS(10)};
 
 DrawMapBuffer::DrawMapBuffer() : buffer(nullptr), bounds({0, 0, 0, 0}) {}
 
@@ -385,6 +403,97 @@ void DrawMap_RenderBuildMarker() {
             DrawMap_BuildMarkImage = WindowManager_RescaleSimpleImage(image, Gfx_MapScalingFactor);
 
             DrawMap_RedrawUnit(unit, &DrawMap_Callback1);
+        }
+    }
+}
+
+/* A building of the player that its menu would offer to start: a powered building that is switched off, or a factory
+ * that was stopped.
+ */
+bool DrawMap_IsBuildingOff(UnitInfo* unit) {
+    if (unit->team != GameManager_PlayerTeam || !(unit->flags & STATIONARY) || !(unit->flags & SELECTABLE)) {
+        return false;
+    }
+
+    const auto order = unit->GetOrder();
+
+    return order == ORDER_POWER_OFF || order == ORDER_HALT_BUILDING || order == ORDER_HALT_BUILDING_2;
+}
+
+/* the area of the unit in map pixels, as the dirty zones use them */
+void DrawMap_GetUnitMapBounds(UnitInfo* unit, Rect& bounds) {
+    const int32_t half_size = (unit->flags & BUILDING) ? 64 : 32;
+
+    bounds.ulx = unit->x - half_size;
+    bounds.uly = unit->y - half_size;
+    bounds.lrx = unit->x + half_size - 1;
+    bounds.lry = unit->y + half_size - 1;
+}
+
+void DrawMap_UpdateOffBuildingMarkers() {
+    const bool enabled = ResourceManager_GetSettings()->GetNumericValue("mark_off_buildings") != 0;
+    bool redraw = enabled != DrawMap_MarkOffBuildings;
+
+    DrawMap_MarkOffBuildings = enabled;
+
+    if (enabled) {
+        const uint64_t time = timer_get();
+
+        if (time - DrawMap_OffBuildingPulseTime >= DrawMap_OffBuildingPulseInterval) {
+            DrawMap_OffBuildingPulseTime = time;
+            DrawMap_OffBuildingPulseStep =
+                (DrawMap_OffBuildingPulseStep + 1) % std::size(DrawMap_OffBuildingPulseLevels);
+
+            redraw = true;
+        }
+    }
+
+    if (redraw) {
+        for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+             ++it) {
+            if (DrawMap_IsBuildingOff(it->Get()) && GameManager_IsInsideMapView(it->Get())) {
+                Rect bounds;
+
+                DrawMap_GetUnitMapBounds(it->Get(), bounds);
+                GameManager_AddDrawBounds(&bounds);
+            }
+        }
+    }
+}
+
+/* Diagonal stripes over the unit, kept to the dirty zone being drawn. The stripes are laid out from the corner of the
+ * unit so that partial redraws line up.
+ */
+void DrawMap_RenderOffBuildingMarker(UnitInfoGroup* group, UnitInfo* unit) {
+    WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const int32_t half_size = (unit->flags & BUILDING) ? 64 : 32;
+    const int32_t ulx = (((unit->x - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
+    const int32_t uly = (((unit->y - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly;
+    const int32_t size = (half_size * 2 * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
+    const Rect* zone = group->GetBounds2();
+
+    const int32_t left = std::max({ulx, zone->ulx, 0});
+    const int32_t top = std::max({uly, zone->uly, 0});
+    const int32_t right = std::min({ulx + size, zone->lrx, static_cast<int32_t>(WindowManager_MapWidth)});
+    const int32_t bottom = std::min({uly + size, zone->lry, static_cast<int32_t>(WindowManager_MapHeight)});
+
+    if (left >= right || top >= bottom) {
+        return;
+    }
+
+    /* about five stripes across a tile at every zoom level */
+    const int32_t period = std::max(4, (GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor / 5);
+    const int32_t thickness = std::max(1, (period * DrawMap_OffBuildingPulseLevels[DrawMap_OffBuildingPulseStep]) / 12);
+    const Color color = COLOR_RED;
+
+    for (int32_t y = top; y < bottom; ++y) {
+        uint8_t* line = &window->buffer[y * window->width];
+        const int32_t offset = y - uly - ulx;
+
+        for (int32_t x = left; x < right; ++x) {
+            if ((x + offset) % period < thickness) {
+                line[x] = color;
+            }
         }
     }
 }
@@ -770,6 +879,10 @@ void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
 
     } else {
         unit->Render(group->GetBounds2());
+    }
+
+    if (DrawMap_MarkOffBuildings && DrawMap_IsBuildingOff(unit)) {
+        DrawMap_RenderOffBuildingMarker(group, unit);
     }
 
     if ((unit->flags & SELECTABLE) && GameManager_IsInsideMapView(unit)) {

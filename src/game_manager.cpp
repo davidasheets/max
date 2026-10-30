@@ -1202,6 +1202,7 @@ void GameManager_RenderMap() {
     }
 
     DrawMap_RenderBuildMarker();
+    DrawMap_UpdateOffBuildingMarkers();
 
     if (GameManager_RenderFlag1) {
         if (GameManager_RenderMinimapDisplay) {

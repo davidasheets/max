@@ -5407,6 +5407,17 @@
 			}
 		},
 		"PREFS_MENU_SETUP": {
+			"MARK_OFF_BUILDINGS": {
+				"coordinates": {
+					"ux": 406,
+					"uy": 300,
+					"lx": 584,
+					"ly": 320
+				},
+				"text": {
+					"en-US": "When checked, your buildings that are switched off, and factories that were stopped, are covered by pulsing red stripes so that they are easy to spot on the map."
+				}
+			},
 			"AI_ECONOMY_BUTTON": {
 				"coordinates": {
 					"ux": 484,
