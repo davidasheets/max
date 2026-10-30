@@ -98,3 +98,14 @@ more than 4 teams play.
 Games with teams 5 to 8 are saved in a new save file format (V72) that older versions of the game cannot load. Games
 with teams 1 to 4 only are still saved in the previous format (V71), and saved games of older versions load as before.
 Network games still support 4 teams; the code that would need to change is listed in `src/remote.cpp`.
+
+### Range circles for all units
+
+Holding a modifier key on the map shows range circles for many units at once:
+
+* **Shift**: the weapon ranges of all your units.
+* **Ctrl**: the weapon ranges of all enemy units you can see.
+* **Alt**: the scan ranges of all enemy units you can see.
+
+Weapon ranges are red for ground weapons and orange for anti-aircraft weapons, scan ranges are yellow. The circles
+disappear when the key is released; keys can be combined.

@@ -928,8 +928,88 @@ void GameManager_GetScaledMessageBoxBounds(Rect* bounds) {
                   bounds->uly;
 }
 
+/* Circles for many units at once while a modifier key is held: Shift shows the weapon ranges of the player's units,
+ * Ctrl the weapon ranges and Alt the scan ranges of the enemy units the player can see.
+ */
+enum : uint8_t {
+    GAMEMANAGER_HELD_CIRCLES_OWN_RANGE = 0x1,
+    GAMEMANAGER_HELD_CIRCLES_ENEMY_RANGE = 0x2,
+    GAMEMANAGER_HELD_CIRCLES_ENEMY_SCAN = 0x4,
+};
+
+static uint8_t GameManager_HeldCircles;
+
+static uint8_t GameManager_GetHeldCircles() {
+    const SDL_Keymod modifiers = SDL_GetModState();
+    uint8_t circles{0};
+
+    if (modifiers & SDL_KMOD_SHIFT) {
+        circles |= GAMEMANAGER_HELD_CIRCLES_OWN_RANGE;
+    }
+
+    if (modifiers & SDL_KMOD_CTRL) {
+        circles |= GAMEMANAGER_HELD_CIRCLES_ENEMY_RANGE;
+    }
+
+    if (modifiers & SDL_KMOD_ALT) {
+        circles |= GAMEMANAGER_HELD_CIRCLES_ENEMY_SCAN;
+    }
+
+    return circles;
+}
+
+/* Redraws the map when a modifier key is pressed or released, so that its circles appear or disappear. */
+static void GameManager_UpdateHeldCircles() {
+    const uint8_t circles = GameManager_GetHeldCircles();
+
+    if (circles != GameManager_HeldCircles) {
+        GameManager_HeldCircles = circles;
+
+        GameManager_UpdateDrawBounds();
+    }
+}
+
+static void GameManager_RenderHeldCircles(WindowInfo* window, SmartList<UnitInfo>& units) {
+    for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
+        UnitInfo* unit = it->Get();
+
+        if (unit->hits == 0 || unit->GetOrder() == ORDER_IDLE || unit->GetOrder() == ORDER_EXPLODE ||
+            (unit->flags & (EXPLODING | GROUND_COVER))) {
+            continue;
+        }
+
+        const bool is_own = unit->team == GameManager_PlayerTeam;
+
+        if (!is_own && !unit->IsVisibleToTeam(GameManager_PlayerTeam) && !GameManager_MaxSpy) {
+            continue;
+        }
+
+        SmartPointer<UnitValues> unit_values(unit->GetBaseValues());
+        const bool has_weapon = unit_values->GetAttribute(ATTRIB_ATTACK) > 0;
+
+        if (has_weapon && ((is_own && (GameManager_HeldCircles & GAMEMANAGER_HELD_CIRCLES_OWN_RANGE)) ||
+                           (!is_own && (GameManager_HeldCircles & GAMEMANAGER_HELD_CIRCLES_ENEMY_RANGE)))) {
+            const int32_t color = (Access_GetValidAttackTargetTypes(unit->GetUnitType()) & MOBILE_AIR_UNIT)
+                                      ? COLOR_CHROME_YELLOW
+                                      : COLOR_RED;
+
+            GameManager_DrawCircle(unit, window, unit_values->GetAttribute(ATTRIB_RANGE), color);
+        }
+
+        if (!is_own && (GameManager_HeldCircles & GAMEMANAGER_HELD_CIRCLES_ENEMY_SCAN)) {
+            GameManager_DrawCircle(unit, window, unit_values->GetAttribute(ATTRIB_SCAN), COLOR_YELLOW);
+        }
+    }
+}
+
 void GameManager_RenderScanRangeIndicators() {
     WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+
+    if (GameManager_HeldCircles) {
+        GameManager_RenderHeldCircles(window, UnitsManager_MobileLandSeaUnits);
+        GameManager_RenderHeldCircles(window, UnitsManager_MobileAirUnits);
+        GameManager_RenderHeldCircles(window, UnitsManager_StationaryUnits);
+    }
 
     if (GameManager_SelectedUnit != nullptr) {
         if (GameManager_SelectedUnit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER ||
@@ -5224,6 +5304,8 @@ bool GameManager_ProcessTick(bool render_screen) {
     if (render_screen) {
         GameManager_UpdateDrawBounds();
     }
+
+    GameManager_UpdateHeldCircles();
 
     if (GameManager_SyncTurnTimer()) {
         GameManager_DrawTurnTimer(GameManager_TurnTimerValue);
