@@ -24,14 +24,17 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <format>
 #include <nlohmann/json.hpp>
+#include <optional>
 
 #include "access.hpp"
 #include "ai.hpp"
 #include "aiplayer.hpp"
+#include "aiteams.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "units_manager.hpp"
@@ -50,7 +53,9 @@ static const AiTargetingWeightInfo AiTargeting_WeightInfos[AI_WEIGHT_COUNT] = {
 /* the key in save files is the setting name without the prefix */
 static constexpr size_t AiTargeting_KeyPrefixLength{sizeof("ai_targeting_") - 1};
 
+/* the values of all computer players, and those of the teams that have their own */
 static AiTargetingConfig AiTargeting_Config;
+static std::array<std::optional<AiTargetingConfig>, PLAYER_TEAM_MAX> AiTargeting_TeamConfigs;
 
 /* damage each team did to each computer player, faded every turn: AiTargeting_Grievance[victim][attacker] */
 static int32_t AiTargeting_Grievance[PLAYER_TEAM_MAX][PLAYER_TEAM_MAX];
@@ -144,48 +149,138 @@ AiTargetingConfig AiTargeting_GetDefaultConfig() {
     return config;
 }
 
-AiTargetingConfig AiTargeting_GetSettingsConfig() {
+static AiTargetingConfig AiTargeting_ReadSettings(int32_t team) {
     const auto settings = ResourceManager_GetSettings();
     AiTargetingConfig config;
 
-    config.mode = settings->GetNumericValue(AI_TARGETING_MODE_SETTING);
+    config.mode = settings->GetNumericValue(AiTeams_GetSettingKey(team, AI_TARGETING_MODE_SETTING));
 
     for (int32_t i = 0; i < AI_WEIGHT_COUNT; ++i) {
-        config.weights[i] = settings->GetNumericValue(AiTargeting_WeightInfos[i].key);
+        config.weights[i] = settings->GetNumericValue(AiTeams_GetSettingKey(team, AiTargeting_WeightInfos[i].key));
     }
 
     return AiTargeting_Clamp(config);
 }
 
-void AiTargeting_SetSettingsConfig(const AiTargetingConfig& config) {
+bool AiTargeting_HasSettingsTeamConfig(int32_t team) {
+    return AiTeams_IsTeam(team) &&
+           ResourceManager_GetSettings()->GetNumericValue(AiTeams_GetCustomKey(team, AI_TARGETING_MODE_SETTING)) != 0;
+}
+
+AiTargetingConfig AiTargeting_GetSettingsConfig(int32_t team) {
+    return AiTargeting_ReadSettings(AiTargeting_HasSettingsTeamConfig(team) ? team : AI_TEAMS_ALL);
+}
+
+void AiTargeting_SetSettingsConfig(const AiTargetingConfig& config, int32_t team) {
     const auto settings = ResourceManager_GetSettings();
     const AiTargetingConfig clamped = AiTargeting_Clamp(config);
 
-    settings->SetNumericValue(AI_TARGETING_MODE_SETTING, clamped.mode);
+    if (AiTeams_IsTeam(team)) {
+        settings->SetNumericValue(AiTeams_GetCustomKey(team, AI_TARGETING_MODE_SETTING), 1);
+    }
+
+    settings->SetNumericValue(AiTeams_GetSettingKey(team, AI_TARGETING_MODE_SETTING), clamped.mode);
 
     for (int32_t i = 0; i < AI_WEIGHT_COUNT; ++i) {
-        settings->SetNumericValue(AiTargeting_WeightInfos[i].key, clamped.weights[i]);
+        settings->SetNumericValue(AiTeams_GetSettingKey(team, AiTargeting_WeightInfos[i].key), clamped.weights[i]);
     }
 }
 
-const AiTargetingConfig& AiTargeting_GetConfig() { return AiTargeting_Config; }
+void AiTargeting_ClearSettingsTeamConfig(int32_t team) {
+    /* only a switch that is on is written, so that settings.json gets no sections for teams that never had values */
+    if (AiTargeting_HasSettingsTeamConfig(team)) {
+        ResourceManager_GetSettings()->SetNumericValue(AiTeams_GetCustomKey(team, AI_TARGETING_MODE_SETTING), 0);
+    }
+}
 
-void AiTargeting_SetConfig(const AiTargetingConfig& config) {
-    const AiTargetingConfig clamped = AiTargeting_Clamp(config);
-
-    if (clamped.mode != AiTargeting_Config.mode) {
-        /* let every computer player choose again under the new rules */
-        std::fill(std::begin(AiTargeting_TargetTurns), std::end(AiTargeting_TargetTurns), INT32_MAX / 2);
+const AiTargetingConfig& AiTargeting_GetConfig(int32_t team) {
+    if (AiTeams_IsTeam(team) && AiTargeting_TeamConfigs[team]) {
+        return *AiTargeting_TeamConfigs[team];
     }
 
-    AiTargeting_Config = clamped;
+    return AiTargeting_Config;
+}
 
-    SDL_Log("AI targeting: mode %i, weights %s.", AiTargeting_Config.mode, AiTargeting_SaveState().c_str());
+/* Applies a change of the values, every computer player whose mode changed chooses its target again. */
+template <typename Change>
+static void AiTargeting_ChangeConfigs(Change change) {
+    int32_t modes[PLAYER_TEAM_MAX];
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+        modes[team] = AiTargeting_GetConfig(team).mode;
+    }
+
+    change();
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+        if (AiTargeting_GetConfig(team).mode != modes[team]) {
+            AiTargeting_TargetTurns[team] = INT32_MAX / 2;
+        }
+    }
+}
+
+void AiTargeting_SetTeamConfigs(const AiTargetingTeamConfigs& configs) {
+    AiTargeting_ChangeConfigs([&]() {
+        AiTargeting_Config = AiTargeting_Clamp(configs.all);
+
+        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+            AiTargeting_TeamConfigs[team].reset();
+
+            if (configs.teams[team]) {
+                AiTargeting_TeamConfigs[team] = AiTargeting_Clamp(*configs.teams[team]);
+            }
+        }
+    });
+
+    SDL_Log("AI targeting: %s.", AiTargeting_SaveState().c_str());
+}
+
+AiTargetingTeamConfigs AiTargeting_GetSettingsTeamConfigs() {
+    AiTargetingTeamConfigs configs;
+
+    configs.all = AiTargeting_GetSettingsConfig(AI_TEAMS_ALL);
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+        if (AiTargeting_HasSettingsTeamConfig(team)) {
+            configs.teams[team] = AiTargeting_GetSettingsConfig(team);
+        }
+    }
+
+    return configs;
+}
+
+void AiTargeting_SetSettingsTeamConfigs(const AiTargetingTeamConfigs& configs) {
+    AiTargeting_SetSettingsConfig(configs.all, AI_TEAMS_ALL);
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+        if (configs.teams[team]) {
+            AiTargeting_SetSettingsConfig(*configs.teams[team], team);
+
+        } else {
+            AiTargeting_ClearSettingsTeamConfig(team);
+        }
+    }
+}
+
+AiTargetingTeamConfigs AiTargeting_GetTeamConfigs() {
+    AiTargetingTeamConfigs configs;
+
+    configs.all = AiTargeting_Config;
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+        configs.teams[team] = AiTargeting_TeamConfigs[team];
+    }
+
+    return configs;
 }
 
 static void AiTargeting_ClearState() {
     std::memset(AiTargeting_Grievance, 0, sizeof(AiTargeting_Grievance));
     std::fill(std::begin(AiTargeting_TargetTurns), std::end(AiTargeting_TargetTurns), 0);
+
+    for (auto& config : AiTargeting_TeamConfigs) {
+        config.reset();
+    }
 }
 
 void AiTargeting_Init() {
@@ -193,7 +288,14 @@ void AiTargeting_Init() {
 
     AiTargeting_Config = AiTargeting_GetSettingsConfig();
 
-    if (!Ai_IsCustomGameSetup()) {
+    if (Ai_IsCustomGameSetup()) {
+        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+            if (AiTargeting_HasSettingsTeamConfig(team)) {
+                AiTargeting_TeamConfigs[team] = AiTargeting_ReadSettings(team);
+            }
+        }
+
+    } else {
         AiTargeting_Config.mode = AI_TARGETING_CLASSIC;
     }
 }
@@ -222,7 +324,7 @@ void AiTargeting_BeginTurn(uint16_t team) {
         return;
     }
 
-    const int32_t memory = AiTargeting_Config.weights[AI_WEIGHT_MEMORY];
+    const int32_t memory = AiTargeting_GetConfig(team).weights[AI_WEIGHT_MEMORY];
 
     for (int32_t attacker = 0; attacker < PLAYER_TEAM_MAX; ++attacker) {
         AiTargeting_Grievance[team][attacker] = (AiTargeting_Grievance[team][attacker] * memory) / 100;
@@ -266,7 +368,7 @@ static int32_t AiTargeting_GetKnownDistance(uint16_t team, int32_t candidate, Po
 }
 
 int16_t AiTargeting_ChooseTarget(uint16_t team, int16_t current_target, Point position) {
-    const auto& weights = AiTargeting_Config.weights;
+    const auto& weights = AiTargeting_GetConfig(team).weights;
     const bool has_target = AiTargeting_IsCandidate(team, current_target);
 
     /* a target picked before anything was known about it is not held on to */
@@ -347,7 +449,7 @@ int16_t AiTargeting_ChooseTarget(uint16_t team, int16_t current_target, Point po
 }
 
 void AiTargeting_GetTargetTeams(uint16_t team, bool* teams) {
-    if (AiTargeting_Config.mode == AI_TARGETING_FREE_FOR_ALL) {
+    if (AiTargeting_GetConfig(team).mode == AI_TARGETING_FREE_FOR_ALL) {
         std::fill(teams, teams + PLAYER_TEAM_MAX, true);
 
         return;
@@ -380,13 +482,42 @@ void AiTargeting_GetTargetTeams(uint16_t team, bool* teams) {
     }
 }
 
-std::string AiTargeting_SaveState() {
+static json AiTargeting_ConfigToJson(const AiTargetingConfig& config) {
     json data;
 
-    data["mode"] = AiTargeting_Config.mode;
+    data["mode"] = config.mode;
 
     for (int32_t i = 0; i < AI_WEIGHT_COUNT; ++i) {
-        data["weights"][AiTargeting_WeightInfos[i].key + AiTargeting_KeyPrefixLength] = AiTargeting_Config.weights[i];
+        data["weights"][AiTargeting_WeightInfos[i].key + AiTargeting_KeyPrefixLength] = config.weights[i];
+    }
+
+    return data;
+}
+
+/* \p base gives the values the JSON text lacks */
+static AiTargetingConfig AiTargeting_ConfigFromJson(const json& data, const AiTargetingConfig& base) {
+    AiTargetingConfig config = base;
+
+    config.mode = data.value("mode", static_cast<int32_t>(AI_TARGETING_CLASSIC));
+
+    if (data.contains("weights") && data["weights"].is_object()) {
+        for (int32_t i = 0; i < AI_WEIGHT_COUNT; ++i) {
+            config.weights[i] =
+                data["weights"].value(AiTargeting_WeightInfos[i].key + AiTargeting_KeyPrefixLength, config.weights[i]);
+        }
+    }
+
+    return AiTargeting_Clamp(config);
+}
+
+std::string AiTargeting_SaveState() {
+    /* the values of all computer players stay at the top, where older versions of the game look for them */
+    json data = AiTargeting_ConfigToJson(AiTargeting_Config);
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+        if (AiTargeting_TeamConfigs[team]) {
+            data["teams"][std::to_string(team + 1)] = AiTargeting_ConfigToJson(*AiTargeting_TeamConfigs[team]);
+        }
     }
 
     for (int32_t victim = 0; victim < PLAYER_TEAM_MAX; ++victim) {
@@ -408,19 +539,19 @@ bool AiTargeting_LoadState(const std::string& text) {
 
     try {
         const json data = json::parse(text);
-        AiTargetingConfig config = AiTargeting_Config;
 
-        config.mode = data.value("mode", static_cast<int32_t>(AI_TARGETING_CLASSIC));
+        /* weights missing from the save keep the values from the settings */
+        AiTargeting_Config = AiTargeting_ConfigFromJson(data, AiTargeting_Config);
 
-        if (data.contains("weights") && data["weights"].is_object()) {
-            for (int32_t i = 0; i < AI_WEIGHT_COUNT; ++i) {
-                /* weights missing from the save keep the values from the settings */
-                config.weights[i] = data["weights"].value(AiTargeting_WeightInfos[i].key + AiTargeting_KeyPrefixLength,
-                                                          config.weights[i]);
+        if (data.contains("teams") && data["teams"].is_object()) {
+            for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+                const std::string key = std::to_string(team + 1);
+
+                if (data["teams"].contains(key) && data["teams"][key].is_object()) {
+                    AiTargeting_TeamConfigs[team] = AiTargeting_ConfigFromJson(data["teams"][key], AiTargeting_Config);
+                }
             }
         }
-
-        AiTargeting_Config = AiTargeting_Clamp(config);
 
         if (data.contains("damage") && data["damage"].is_array()) {
             for (int32_t victim = 0; victim < PLAYER_TEAM_MAX && victim < static_cast<int32_t>(data["damage"].size());

@@ -102,7 +102,7 @@ void GameConfigMenu::Init() {
     ini_distant_opponents = settings->GetNumericValue("distant_opponents_percent");
     ini_distant_opponents_ai = settings->GetNumericValue("distant_opponents_ai");
     ini_choose_computer_sites = settings->GetNumericValue("choose_computer_sites");
-    ini_ai_targeting = AiTargeting_GetSettingsConfig();
+    ini_ai_targeting = AiTargeting_GetSettingsTeamConfigs();
 
     window = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
     event_click_done = false;
@@ -676,9 +676,8 @@ bool GameConfigMenu::ProcessAiTargeting(int32_t input) {
     if (control == 3) {
         ai_weights_button->PlaySound();
 
-        if (AiTargetingMenu_Menu(config, false)) {
-            AiTargeting_SetSettingsConfig(config);
-        }
+        /* the values of all computer players and of single teams */
+        AiTargetingMenu_Edit(false);
 
     } else {
         const int32_t step = control == 0 ? -1 : 1;
@@ -859,7 +858,7 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("distant_opponents_percent", ini_distant_opponents);
     settings->SetNumericValue("distant_opponents_ai", ini_distant_opponents_ai);
     settings->SetNumericValue("choose_computer_sites", ini_choose_computer_sites);
-    AiTargeting_SetSettingsConfig(ini_ai_targeting);
+    AiTargeting_SetSettingsTeamConfigs(ini_ai_targeting);
 
     event_click_cancel = true;
 }

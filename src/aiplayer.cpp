@@ -1769,7 +1769,7 @@ void AiPlayer::CheckReconnaissanceNeeds(SmartObjectArray<BuildOrder>* build_orde
 SmartObjectArray<BuildOrder> AiPlayer::ChooseStrategicBuildOrders(bool mode) {
     SmartObjectArray<BuildOrder> build_orders;
 
-    if (!IsTargetTeamDefined() && AiTargeting_GetConfig().mode != AI_TARGETING_CLASSIC) {
+    if (!IsTargetTeamDefined() && AiTargeting_GetConfig(player_team).mode != AI_TARGETING_CLASSIC) {
         DetermineTargetTeam();
     }
 
@@ -2313,7 +2313,7 @@ bool AiPlayer::IsTargetTeam(const uint8_t team) const {
 }
 
 void AiPlayer::DetermineTargetTeam() {
-    if (AiTargeting_GetConfig().mode != AI_TARGETING_CLASSIC) {
+    if (AiTargeting_GetConfig(player_team).mode != AI_TARGETING_CLASSIC) {
         target_team = AiTargeting_ChooseTarget(player_team, target_team, GetTeamClusterCoordinates(player_team));
 
     } else if (ResourceManager_GetSettings()->GetNumericValue("cheating_computer") >=

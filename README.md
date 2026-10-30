@@ -114,6 +114,19 @@ versions use the defaults. Once a turn each computer player writes a line starti
 with its mines, factories, surveyors, mining capacity, the balance of production against needs (negative is short)
 and why it did or did not plan a mine.
 
+### AI settings for each computer player
+
+Both AI dialogs start with a Computer row. "All computers" shows the values every computer player uses, and the arrows
+step through single computer players (in a game only those playing, on the setup screens all eight teams). A computer
+player without values of its own shows those of all computers dimmed; changing any of them gives it a copy of its
+own, and Defaults on its page gives it back the values of all computers. A computer player can so play with its own
+targeting mode, weights and economy.
+
+In `settings.json` the values of single teams live in the sections `AI_TEAM_1` to `AI_TEAM_8`, under the names of
+the shared settings with a `team<number>_` prefix, and `team<number>_ai_targeting_custom` and
+`team<number>_ai_economy_custom` switch them on. Save files keep them next to the values of all computers, which
+older versions of the game still read.
+
 ### Up to 8 teams
 
 Custom and hot seat games can have up to 8 teams. The Choose Player screen has a Teams 5-8 button that shows a second

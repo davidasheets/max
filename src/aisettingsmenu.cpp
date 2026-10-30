@@ -29,14 +29,17 @@
 #include <string>
 #include <vector>
 
+#include "aiteams.hpp"
 #include "button.hpp"
 #include "cursor.hpp"
 #include "game_manager.hpp"
 #include "grbuf.h"
+#include "menu.hpp"
 #include "mouseevent.hpp"
 #include "resource_manager.hpp"
 #include "text.hpp"
 #include "textedit.hpp"
+#include "units_manager.hpp"
 #include "window.hpp"
 #include "window_manager.hpp"
 
@@ -59,117 +62,232 @@ public:
     [[nodiscard]] virtual bool IsChoice(int32_t row) const = 0;
     /* inactive rows are shown dimmed */
     [[nodiscard]] virtual bool IsActive(int32_t row) const { return true; }
+    /* the color of a small square before the value, -1 for none */
+    [[nodiscard]] virtual int32_t GetSwatchColor(int32_t row) const { return -1; }
     virtual void Step(int32_t row, int32_t direction) = 0;
     virtual void RestoreDefaults(bool in_game) = 0;
 };
 
-class AiTargetingModel : public AiSettingsModel {
-public:
-    AiTargetingConfig edited;
+/* The rows of the AI targeting values, row 0 is the mode. */
+struct AiTargetingRows {
+    using Config = AiTargetingConfig;
+    using TeamConfigs = AiTargetingTeamConfigs;
 
-    explicit AiTargetingModel(const AiTargetingConfig& config) : edited(AiTargeting_Clamp(config)) {}
+    static constexpr int32_t RowCount{AI_WEIGHT_COUNT + 1};
 
-    [[nodiscard]] const char* GetTitle() const override { return _(d700); }
-    [[nodiscard]] int32_t GetRowCount() const override { return AI_WEIGHT_COUNT + 1; }
+    static const char* GetTitle() { return _(d700); }
+    static const char* GetLabel(int32_t row) { return row == 0 ? _(d714) : AiTargeting_GetWeightName(row - 1); }
 
-    [[nodiscard]] const char* GetLabel(int32_t row) const override {
-        return row == 0 ? _(d714) : AiTargeting_GetWeightName(row - 1);
+    static std::string GetText(const Config& config, int32_t row) {
+        return row == 0 ? std::string(AiTargeting_GetModeName(config.mode))
+                        : std::format("{}", config.weights[row - 1]);
     }
 
-    [[nodiscard]] std::string GetText(int32_t row) const override {
-        return row == 0 ? std::string(AiTargeting_GetModeName(edited.mode))
-                        : std::format("{}", edited.weights[row - 1]);
-    }
-
-    [[nodiscard]] const char* GetDescription(int32_t row) const override {
+    static const char* GetDescription(const Config& config, int32_t row) {
         if (row == 0) {
-            return edited.mode == AI_TARGETING_BALANCED       ? _(d715)
-                   : edited.mode == AI_TARGETING_FREE_FOR_ALL ? _(d716)
+            return config.mode == AI_TARGETING_BALANCED       ? _(d715)
+                   : config.mode == AI_TARGETING_FREE_FOR_ALL ? _(d716)
                                                               : _(d718);
         }
 
         return AiTargeting_GetWeightDescription(row - 1);
     }
 
-    [[nodiscard]] int32_t GetValue(int32_t row) const override {
-        return row == 0 ? edited.mode : edited.weights[row - 1];
+    static int32_t GetValue(const Config& config, int32_t row) {
+        return row == 0 ? config.mode : config.weights[row - 1];
     }
 
-    void SetValue(int32_t row, int32_t value) override {
+    static void SetValue(Config& config, int32_t row, int32_t value) {
         if (row == 0) {
-            edited.mode = std::clamp(value, 0, AI_TARGETING_MODE_COUNT - 1);
+            config.mode = std::clamp(value, 0, AI_TARGETING_MODE_COUNT - 1);
 
         } else {
             const auto& info = AiTargeting_GetWeightInfo(row - 1);
 
-            edited.weights[row - 1] = std::clamp(value, info.minimum, info.maximum);
+            config.weights[row - 1] = std::clamp(value, info.minimum, info.maximum);
         }
     }
 
-    [[nodiscard]] bool IsChoice(int32_t row) const override { return row == 0; }
+    static bool IsChoice(int32_t row) { return row == 0; }
 
     /* the weights do nothing in classic games */
-    [[nodiscard]] bool IsActive(int32_t row) const override { return row == 0 || edited.mode != AI_TARGETING_CLASSIC; }
+    static bool IsActive(const Config& config, int32_t row) { return row == 0 || config.mode != AI_TARGETING_CLASSIC; }
 
-    void Step(int32_t row, int32_t direction) override {
+    static void Step(Config& config, int32_t row, int32_t direction) {
         if (row == 0) {
-            edited.mode = (edited.mode + direction + AI_TARGETING_MODE_COUNT) % AI_TARGETING_MODE_COUNT;
+            config.mode = (config.mode + direction + AI_TARGETING_MODE_COUNT) % AI_TARGETING_MODE_COUNT;
 
         } else {
-            SetValue(row, edited.weights[row - 1] + direction * AiTargeting_GetWeightInfo(row - 1).step);
+            SetValue(config, row, config.weights[row - 1] + direction * AiTargeting_GetWeightInfo(row - 1).step);
         }
     }
 
-    void RestoreDefaults(bool in_game) override {
-        const int32_t mode = edited.mode;
+    static void RestoreDefaults(Config& config, bool in_game) {
+        const int32_t mode = config.mode;
 
         /* the mode stays, the weights go back to the settings (in a game) or to the built-in values */
-        edited = in_game ? AiTargeting_GetSettingsConfig() : AiTargeting_GetDefaultConfig();
-        edited.mode = mode;
+        config = in_game ? AiTargeting_GetSettingsConfig(AI_TEAMS_ALL) : AiTargeting_GetDefaultConfig();
+        config.mode = mode;
     }
 };
 
-class AiEconomyModel : public AiSettingsModel {
-public:
-    AiEconomyConfig edited;
+/* The rows of the AI economy values. */
+struct AiEconomyRows {
+    using Config = AiEconomyConfig;
+    using TeamConfigs = AiEconomyTeamConfigs;
 
-    explicit AiEconomyModel(const AiEconomyConfig& config) : edited(AiEconomy_Clamp(config)) {}
+    static constexpr int32_t RowCount{AI_ECONOMY_COUNT};
 
-    [[nodiscard]] const char* GetTitle() const override { return _(d730); }
-    [[nodiscard]] int32_t GetRowCount() const override { return AI_ECONOMY_COUNT; }
-    [[nodiscard]] const char* GetLabel(int32_t row) const override { return AiEconomy_GetValueName(row); }
+    static const char* GetTitle() { return _(d730); }
+    static const char* GetLabel(int32_t row) { return AiEconomy_GetValueName(row); }
 
-    [[nodiscard]] std::string GetText(int32_t row) const override {
-        return AiEconomy_GetValueText(row, edited.values[row]);
+    static std::string GetText(const Config& config, int32_t row) {
+        return AiEconomy_GetValueText(row, config.values[row]);
     }
 
-    [[nodiscard]] const char* GetDescription(int32_t row) const override { return AiEconomy_GetValueDescription(row); }
+    static const char* GetDescription(const Config& config, int32_t row) { return AiEconomy_GetValueDescription(row); }
+    static int32_t GetValue(const Config& config, int32_t row) { return config.values[row]; }
 
-    [[nodiscard]] int32_t GetValue(int32_t row) const override { return edited.values[row]; }
-
-    void SetValue(int32_t row, int32_t value) override {
+    static void SetValue(Config& config, int32_t row, int32_t value) {
         const auto& info = AiEconomy_GetValueInfo(row);
 
-        edited.values[row] = std::clamp(value, info.minimum, info.maximum);
+        config.values[row] = std::clamp(value, info.minimum, info.maximum);
     }
 
-    [[nodiscard]] bool IsChoice(int32_t row) const override { return row == AI_ECONOMY_FIRST; }
+    static bool IsChoice(int32_t row) { return row == AI_ECONOMY_FIRST; }
+    static bool IsActive(const Config& config, int32_t row) { return true; }
 
-    void Step(int32_t row, int32_t direction) override {
+    static void Step(Config& config, int32_t row, int32_t direction) {
         const auto& info = AiEconomy_GetValueInfo(row);
 
         if (IsChoice(row)) {
             const int32_t count = info.maximum - info.minimum + 1;
 
-            edited.values[row] = info.minimum + (edited.values[row] - info.minimum + direction + count) % count;
+            config.values[row] = info.minimum + (config.values[row] - info.minimum + direction + count) % count;
 
         } else {
-            SetValue(row, edited.values[row] + direction * info.step);
+            SetValue(config, row, config.values[row] + direction * info.step);
         }
     }
 
+    static void RestoreDefaults(Config& config, bool in_game) {
+        config = in_game ? AiEconomy_GetSettingsConfig(AI_TEAMS_ALL) : AiEconomy_GetDefaultConfig();
+    }
+};
+
+/* The values of all computer players and of single teams. With more than one team to choose from, row 0 picks whose
+ * values the other rows show. A team without values of its own shows those of all computer players dimmed, changing
+ * one of them gives the team a copy of its own.
+ */
+template <typename Rows>
+class AiTeamSettingsModel : public AiSettingsModel {
+    using Config = typename Rows::Config;
+
+    std::vector<int32_t> teams;
+    size_t team_index{0};
+
+    [[nodiscard]] int32_t GetTeam() const { return teams[team_index]; }
+    [[nodiscard]] bool HasTeamRow() const { return teams.size() > 1; }
+    [[nodiscard]] bool IsTeamRow(int32_t row) const { return HasTeamRow() && row == 0; }
+    [[nodiscard]] int32_t GetValueRow(int32_t row) const { return HasTeamRow() ? row - 1 : row; }
+    [[nodiscard]] bool HasOwnValues() const { return AiTeams_IsTeam(GetTeam()) && configs.teams[GetTeam()]; }
+
+    [[nodiscard]] const Config& GetConfig() const { return HasOwnValues() ? *configs.teams[GetTeam()] : configs.all; }
+
+    Config& GetWritableConfig() {
+        const int32_t team = GetTeam();
+
+        if (!AiTeams_IsTeam(team)) {
+            return configs.all;
+        }
+
+        if (!configs.teams[team]) {
+            configs.teams[team] = configs.all;
+        }
+
+        return *configs.teams[team];
+    }
+
+public:
+    typename Rows::TeamConfigs configs;
+
+    /* \p choices are the teams that can get values of their own */
+    AiTeamSettingsModel(const typename Rows::TeamConfigs& configs, const std::vector<int32_t>& choices)
+        : configs(configs) {
+        teams.push_back(AI_TEAMS_ALL);
+        teams.insert(teams.end(), choices.begin(), choices.end());
+    }
+
+    [[nodiscard]] const char* GetTitle() const override { return Rows::GetTitle(); }
+    [[nodiscard]] int32_t GetRowCount() const override { return Rows::RowCount + (HasTeamRow() ? 1 : 0); }
+
+    [[nodiscard]] const char* GetLabel(int32_t row) const override {
+        return IsTeamRow(row) ? _(d74f) : Rows::GetLabel(GetValueRow(row));
+    }
+
+    [[nodiscard]] std::string GetText(int32_t row) const override {
+        if (IsTeamRow(row)) {
+            const int32_t team = GetTeam();
+
+            return AiTeams_IsTeam(team) ? std::format("{} {}: {}", _(d751), team + 1, menu_get_team_color_name(team))
+                                        : std::string(_(d750));
+        }
+
+        return Rows::GetText(GetConfig(), GetValueRow(row));
+    }
+
+    /* team colors such as blue are hard to read as text on black */
+    [[nodiscard]] int32_t GetSwatchColor(int32_t row) const override {
+        return IsTeamRow(row) && AiTeams_IsTeam(GetTeam()) ? ResourceManager_GetTeamDisplayColor(GetTeam()) : -1;
+    }
+
+    [[nodiscard]] const char* GetDescription(int32_t row) const override {
+        if (IsTeamRow(row)) {
+            return !AiTeams_IsTeam(GetTeam()) ? _(d752) : HasOwnValues() ? _(d753) : _(d754);
+        }
+
+        return Rows::GetDescription(GetConfig(), GetValueRow(row));
+    }
+
+    [[nodiscard]] int32_t GetValue(int32_t row) const override {
+        return IsTeamRow(row) ? static_cast<int32_t>(team_index) : Rows::GetValue(GetConfig(), GetValueRow(row));
+    }
+
+    void SetValue(int32_t row, int32_t value) override {
+        if (!IsTeamRow(row)) {
+            Rows::SetValue(GetWritableConfig(), GetValueRow(row), value);
+        }
+    }
+
+    [[nodiscard]] bool IsChoice(int32_t row) const override {
+        return IsTeamRow(row) || Rows::IsChoice(GetValueRow(row));
+    }
+
+    [[nodiscard]] bool IsActive(int32_t row) const override {
+        if (IsTeamRow(row)) {
+            return true;
+        }
+
+        return Rows::IsActive(GetConfig(), GetValueRow(row)) && (!AiTeams_IsTeam(GetTeam()) || HasOwnValues());
+    }
+
+    void Step(int32_t row, int32_t direction) override {
+        if (IsTeamRow(row)) {
+            team_index = (team_index + teams.size() + direction) % teams.size();
+
+        } else {
+            Rows::Step(GetWritableConfig(), GetValueRow(row), direction);
+        }
+    }
+
+    /* a team goes back to the values of all computer players */
     void RestoreDefaults(bool in_game) override {
-        edited = in_game ? AiEconomy_GetSettingsConfig() : AiEconomy_GetDefaultConfig();
+        if (AiTeams_IsTeam(GetTeam())) {
+            configs.teams[GetTeam()].reset();
+
+        } else {
+            Rows::RestoreDefaults(configs.all, in_game);
+        }
     }
 };
 
@@ -372,6 +490,15 @@ void AiSettingsMenu::DrawRow(int32_t row) {
     Text_SetFont(GNW_TEXT_FONT_5);
     Text_TextBox(window.buffer, window.width, text.c_str(), field.ulx, field.uly, width, height,
                  model.IsActive(row) ? 0xA2 : COLOR_ROMAN_SILVER, true);
+
+    const int32_t swatch_color = model.GetSwatchColor(row);
+
+    if (swatch_color >= 0 && height > 6) {
+        const int32_t size = height - 6;
+
+        buf_fill(&window.buffer[(field.uly + 3) * window.width + field.ulx + 4], size * 2, size, window.width,
+                 swatch_color);
+    }
 }
 
 void AiSettingsMenu::DrawRows() {
@@ -544,8 +671,22 @@ bool AiSettingsMenu::Run() {
 
 }  // namespace
 
-bool AiTargetingMenu_Menu(AiTargetingConfig& config, bool in_game) {
-    AiTargetingModel model(config);
+/* the teams whose values the dialogs offer: the computer players of a game, all teams for new games */
+static std::vector<int32_t> AiSettingsMenu_GetTeams(bool in_game) {
+    std::vector<int32_t> teams;
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+        if (!in_game || UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER) {
+            teams.push_back(team);
+        }
+    }
+
+    return teams;
+}
+
+template <typename Rows>
+static bool AiSettingsMenu_Run(typename Rows::TeamConfigs& configs, bool in_game) {
+    AiTeamSettingsModel<Rows> model(configs, AiSettingsMenu_GetTeams(in_game));
     bool result;
 
     {
@@ -555,51 +696,42 @@ bool AiTargetingMenu_Menu(AiTargetingConfig& config, bool in_game) {
     }
 
     if (result) {
-        config = AiTargeting_Clamp(model.edited);
+        configs = model.configs;
     }
 
     return result;
 }
 
-bool AiEconomyMenu_Menu(AiEconomyConfig& config, bool in_game) {
-    AiEconomyModel model(config);
-    bool result;
+bool AiTargetingMenu_Menu(AiTargetingTeamConfigs& configs, bool in_game) {
+    return AiSettingsMenu_Run<AiTargetingRows>(configs, in_game);
+}
 
-    {
-        AiSettingsMenu menu(model, in_game);
-
-        result = menu.Run();
-    }
-
-    if (result) {
-        config = AiEconomy_Clamp(model.edited);
-    }
-
-    return result;
+bool AiEconomyMenu_Menu(AiEconomyTeamConfigs& configs, bool in_game) {
+    return AiSettingsMenu_Run<AiEconomyRows>(configs, in_game);
 }
 
 void AiTargetingMenu_Edit(bool in_game) {
-    AiTargetingConfig config = in_game ? AiTargeting_GetConfig() : AiTargeting_GetSettingsConfig();
+    AiTargetingTeamConfigs configs = in_game ? AiTargeting_GetTeamConfigs() : AiTargeting_GetSettingsTeamConfigs();
 
-    if (AiTargetingMenu_Menu(config, in_game)) {
+    if (AiTargetingMenu_Menu(configs, in_game)) {
         if (in_game) {
-            AiTargeting_SetConfig(config);
+            AiTargeting_SetTeamConfigs(configs);
 
         } else {
-            AiTargeting_SetSettingsConfig(config);
+            AiTargeting_SetSettingsTeamConfigs(configs);
         }
     }
 }
 
 void AiEconomyMenu_Edit(bool in_game) {
-    AiEconomyConfig config = in_game ? AiEconomy_GetConfig() : AiEconomy_GetSettingsConfig();
+    AiEconomyTeamConfigs configs = in_game ? AiEconomy_GetTeamConfigs() : AiEconomy_GetSettingsTeamConfigs();
 
-    if (AiEconomyMenu_Menu(config, in_game)) {
+    if (AiEconomyMenu_Menu(configs, in_game)) {
         if (in_game) {
-            AiEconomy_SetConfig(config);
+            AiEconomy_SetTeamConfigs(configs);
 
         } else {
-            AiEconomy_SetSettingsConfig(config);
+            AiEconomy_SetSettingsTeamConfigs(configs);
         }
     }
 }

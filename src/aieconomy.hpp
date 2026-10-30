@@ -24,7 +24,10 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
+
+#include "enums.hpp"
 
 /* How computer opponents grow their economy: mines, factories and surveyors.
  *
@@ -33,7 +36,8 @@
  * that. The built-in defaults reproduce the original game.
  *
  * The values of a game are kept in its save files. New custom and hot seat games take them from the settings (section
- * AI_ECONOMY), every other game uses the built-in defaults.
+ * AI_ECONOMY), every other game uses the built-in defaults. Each computer player can have values of its own instead,
+ * see aiteams.hpp.
  */
 
 enum AiEconomyValue : int32_t {
@@ -76,6 +80,12 @@ struct AiEconomyConfig {
     bool operator==(const AiEconomyConfig&) const = default;
 };
 
+/* the values of all computer players and those of the teams that have values of their own */
+struct AiEconomyTeamConfigs {
+    AiEconomyConfig all;
+    std::array<std::optional<AiEconomyConfig>, PLAYER_TEAM_MAX> teams;
+};
+
 [[nodiscard]] const AiEconomyValueInfo& AiEconomy_GetValueInfo(int32_t value);
 [[nodiscard]] const char* AiEconomy_GetValueName(int32_t value);
 [[nodiscard]] const char* AiEconomy_GetValueDescription(int32_t value);
@@ -85,14 +95,25 @@ struct AiEconomyConfig {
 /* the built-in defaults, the original game */
 [[nodiscard]] AiEconomyConfig AiEconomy_GetDefaultConfig();
 
-/* the values new custom games start with, from the settings */
-[[nodiscard]] AiEconomyConfig AiEconomy_GetSettingsConfig();
-void AiEconomy_SetSettingsConfig(const AiEconomyConfig& config);
+/* The values new custom games start with, from the settings. \p team is a team that may have values of its own, or
+ * AI_TEAMS_ALL for the values of all computer players. A team without values of its own gets those of all.
+ */
+[[nodiscard]] AiEconomyConfig AiEconomy_GetSettingsConfig(int32_t team = -1);
+[[nodiscard]] bool AiEconomy_HasSettingsTeamConfig(int32_t team);
+/* setting the values of a team gives it values of its own */
+void AiEconomy_SetSettingsConfig(const AiEconomyConfig& config, int32_t team = -1);
+/* the team goes back to the values of all computer players */
+void AiEconomy_ClearSettingsTeamConfig(int32_t team);
 
-/* the values of the game being played */
-[[nodiscard]] const AiEconomyConfig& AiEconomy_GetConfig();
-[[nodiscard]] int32_t AiEconomy_Get(int32_t value);
-void AiEconomy_SetConfig(const AiEconomyConfig& config);
+/* the values of the game being played, \p team as above */
+[[nodiscard]] const AiEconomyConfig& AiEconomy_GetConfig(int32_t team = -1);
+[[nodiscard]] int32_t AiEconomy_Get(int32_t team, int32_t value);
+
+/* all values at once, of the settings and of the game being played */
+[[nodiscard]] AiEconomyTeamConfigs AiEconomy_GetSettingsTeamConfigs();
+void AiEconomy_SetSettingsTeamConfigs(const AiEconomyTeamConfigs& configs);
+[[nodiscard]] AiEconomyTeamConfigs AiEconomy_GetTeamConfigs();
+void AiEconomy_SetTeamConfigs(const AiEconomyTeamConfigs& configs);
 
 /* Starts a new game: custom and hot seat games use the settings, every other game the built-in defaults. */
 void AiEconomy_Init();
@@ -100,11 +121,11 @@ void AiEconomy_Init();
 /* Called for games saved before the option existed, they keep the original rules. */
 void AiEconomy_InitDefaults();
 
-/* The number of mines computer players aim for at least on the present turn. */
-[[nodiscard]] int32_t AiEconomy_GetMinimumMines();
+/* The number of mines computer player \p team aims for at least on the present turn. */
+[[nodiscard]] int32_t AiEconomy_GetMinimumMines(int32_t team);
 
-/* The number of factories the expansion rules add on the present turn. */
-[[nodiscard]] int32_t AiEconomy_GetFactoryBonus();
+/* The number of factories the expansion rules of computer player \p team add on the present turn. */
+[[nodiscard]] int32_t AiEconomy_GetFactoryBonus(int32_t team);
 
 /* Game state for save files, a JSON text. */
 [[nodiscard]] std::string AiEconomy_SaveState();

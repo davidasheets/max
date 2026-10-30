@@ -214,7 +214,7 @@ public:
     uint8_t ini_distant_opponents;
     uint8_t ini_distant_opponents_ai;
     uint8_t ini_choose_computer_sites;
-    AiTargetingConfig ini_ai_targeting;
+    AiTargetingTeamConfigs ini_ai_targeting;
     Button* ai_targeting_previous_button;
     Button* ai_targeting_next_button;
     Button* ai_targeting_field_button;

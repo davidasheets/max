@@ -24,10 +24,13 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <array>
 #include <format>
 #include <nlohmann/json.hpp>
+#include <optional>
 
 #include "ai.hpp"
+#include "aiteams.hpp"
 #include "game_manager.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
@@ -51,7 +54,12 @@ static const AiEconomyValueInfo AiEconomy_ValueInfos[AI_ECONOMY_COUNT] = {
 /* the key in save files is the setting name without the prefix */
 static constexpr size_t AiEconomy_KeyPrefixLength{sizeof("ai_economy_") - 1};
 
+/* the values of all computer players, and those of the teams that have their own */
 static AiEconomyConfig AiEconomy_Config = AiEconomy_GetDefaultConfig();
+static std::array<std::optional<AiEconomyConfig>, PLAYER_TEAM_MAX> AiEconomy_TeamConfigs;
+
+/* the switch of a team that uses values of its own */
+#define AI_ECONOMY_KIND "ai_economy"
 
 const AiEconomyValueInfo& AiEconomy_GetValueInfo(int32_t value) {
     return AiEconomy_ValueInfos[std::clamp(value, 0, AI_ECONOMY_COUNT - 1)];
@@ -156,51 +164,138 @@ AiEconomyConfig AiEconomy_GetDefaultConfig() {
     return config;
 }
 
-AiEconomyConfig AiEconomy_GetSettingsConfig() {
+static AiEconomyConfig AiEconomy_ReadSettings(int32_t team) {
     const auto settings = ResourceManager_GetSettings();
     AiEconomyConfig config;
 
     for (int32_t i = 0; i < AI_ECONOMY_COUNT; ++i) {
-        config.values[i] = settings->GetNumericValue(AiEconomy_ValueInfos[i].key);
+        config.values[i] = settings->GetNumericValue(AiTeams_GetSettingKey(team, AiEconomy_ValueInfos[i].key));
     }
 
     return AiEconomy_Clamp(config);
 }
 
-void AiEconomy_SetSettingsConfig(const AiEconomyConfig& config) {
+bool AiEconomy_HasSettingsTeamConfig(int32_t team) {
+    return AiTeams_IsTeam(team) &&
+           ResourceManager_GetSettings()->GetNumericValue(AiTeams_GetCustomKey(team, AI_ECONOMY_KIND)) != 0;
+}
+
+AiEconomyConfig AiEconomy_GetSettingsConfig(int32_t team) {
+    return AiEconomy_ReadSettings(AiEconomy_HasSettingsTeamConfig(team) ? team : AI_TEAMS_ALL);
+}
+
+void AiEconomy_SetSettingsConfig(const AiEconomyConfig& config, int32_t team) {
     const auto settings = ResourceManager_GetSettings();
     const AiEconomyConfig clamped = AiEconomy_Clamp(config);
 
+    if (AiTeams_IsTeam(team)) {
+        settings->SetNumericValue(AiTeams_GetCustomKey(team, AI_ECONOMY_KIND), 1);
+    }
+
     for (int32_t i = 0; i < AI_ECONOMY_COUNT; ++i) {
-        settings->SetNumericValue(AiEconomy_ValueInfos[i].key, clamped.values[i]);
+        settings->SetNumericValue(AiTeams_GetSettingKey(team, AiEconomy_ValueInfos[i].key), clamped.values[i]);
     }
 }
 
-const AiEconomyConfig& AiEconomy_GetConfig() { return AiEconomy_Config; }
+void AiEconomy_ClearSettingsTeamConfig(int32_t team) {
+    /* only a switch that is on is written, so that settings.json gets no sections for teams that never had values */
+    if (AiEconomy_HasSettingsTeamConfig(team)) {
+        ResourceManager_GetSettings()->SetNumericValue(AiTeams_GetCustomKey(team, AI_ECONOMY_KIND), 0);
+    }
+}
 
-int32_t AiEconomy_Get(int32_t value) { return AiEconomy_Config.values[std::clamp(value, 0, AI_ECONOMY_COUNT - 1)]; }
+const AiEconomyConfig& AiEconomy_GetConfig(int32_t team) {
+    if (AiTeams_IsTeam(team) && AiEconomy_TeamConfigs[team]) {
+        return *AiEconomy_TeamConfigs[team];
+    }
 
-void AiEconomy_SetConfig(const AiEconomyConfig& config) {
-    AiEconomy_Config = AiEconomy_Clamp(config);
+    return AiEconomy_Config;
+}
+
+int32_t AiEconomy_Get(int32_t team, int32_t value) {
+    return AiEconomy_GetConfig(team).values[std::clamp(value, 0, AI_ECONOMY_COUNT - 1)];
+}
+
+void AiEconomy_SetTeamConfigs(const AiEconomyTeamConfigs& configs) {
+    AiEconomy_Config = AiEconomy_Clamp(configs.all);
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+        AiEconomy_TeamConfigs[team].reset();
+
+        if (configs.teams[team]) {
+            AiEconomy_TeamConfigs[team] = AiEconomy_Clamp(*configs.teams[team]);
+        }
+    }
 
     SDL_Log("AI economy: %s.", AiEconomy_SaveState().c_str());
 }
 
-void AiEconomy_Init() {
-    if (Ai_IsCustomGameSetup()) {
-        AiEconomy_Config = AiEconomy_GetSettingsConfig();
+AiEconomyTeamConfigs AiEconomy_GetSettingsTeamConfigs() {
+    AiEconomyTeamConfigs configs;
 
-    } else {
-        AiEconomy_Config = AiEconomy_GetDefaultConfig();
+    configs.all = AiEconomy_GetSettingsConfig(AI_TEAMS_ALL);
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+        if (AiEconomy_HasSettingsTeamConfig(team)) {
+            configs.teams[team] = AiEconomy_GetSettingsConfig(team);
+        }
+    }
+
+    return configs;
+}
+
+void AiEconomy_SetSettingsTeamConfigs(const AiEconomyTeamConfigs& configs) {
+    AiEconomy_SetSettingsConfig(configs.all, AI_TEAMS_ALL);
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+        if (configs.teams[team]) {
+            AiEconomy_SetSettingsConfig(*configs.teams[team], team);
+
+        } else {
+            AiEconomy_ClearSettingsTeamConfig(team);
+        }
     }
 }
 
-void AiEconomy_InitDefaults() { AiEconomy_Config = AiEconomy_GetDefaultConfig(); }
+AiEconomyTeamConfigs AiEconomy_GetTeamConfigs() {
+    AiEconomyTeamConfigs configs;
 
-int32_t AiEconomy_GetMinimumMines() {
-    int32_t minimum = AiEconomy_Config.values[AI_ECONOMY_MIN_MINES];
-    const int32_t turns = AiEconomy_Config.values[AI_ECONOMY_MINE_TURNS];
-    const int32_t maximum = AiEconomy_Config.values[AI_ECONOMY_MAX_MINES];
+    configs.all = AiEconomy_Config;
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+        configs.teams[team] = AiEconomy_TeamConfigs[team];
+    }
+
+    return configs;
+}
+
+void AiEconomy_InitDefaults() {
+    AiEconomy_Config = AiEconomy_GetDefaultConfig();
+
+    for (auto& config : AiEconomy_TeamConfigs) {
+        config.reset();
+    }
+}
+
+void AiEconomy_Init() {
+    AiEconomy_InitDefaults();
+
+    if (Ai_IsCustomGameSetup()) {
+        AiEconomy_Config = AiEconomy_GetSettingsConfig();
+
+        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+            if (AiEconomy_HasSettingsTeamConfig(team)) {
+                AiEconomy_TeamConfigs[team] = AiEconomy_ReadSettings(team);
+            }
+        }
+    }
+}
+
+int32_t AiEconomy_GetMinimumMines(int32_t team) {
+    const auto& values = AiEconomy_GetConfig(team).values;
+    int32_t minimum = values[AI_ECONOMY_MIN_MINES];
+    const int32_t turns = values[AI_ECONOMY_MINE_TURNS];
+    const int32_t maximum = values[AI_ECONOMY_MAX_MINES];
 
     if (turns > 0) {
         minimum += std::max(0, GameManager_TurnCounter) / turns;
@@ -213,17 +308,41 @@ int32_t AiEconomy_GetMinimumMines() {
     return minimum;
 }
 
-int32_t AiEconomy_GetFactoryBonus() {
-    const int32_t turns = AiEconomy_Config.values[AI_ECONOMY_FACTORY_TURNS];
+int32_t AiEconomy_GetFactoryBonus(int32_t team) {
+    const int32_t turns = AiEconomy_GetConfig(team).values[AI_ECONOMY_FACTORY_TURNS];
 
     return turns > 0 ? std::max(0, GameManager_TurnCounter) / turns : 0;
 }
 
-std::string AiEconomy_SaveState() {
+static json AiEconomy_ConfigToJson(const AiEconomyConfig& config) {
     json data;
 
     for (int32_t i = 0; i < AI_ECONOMY_COUNT; ++i) {
-        data[AiEconomy_ValueInfos[i].key + AiEconomy_KeyPrefixLength] = AiEconomy_Config.values[i];
+        data[AiEconomy_ValueInfos[i].key + AiEconomy_KeyPrefixLength] = config.values[i];
+    }
+
+    return data;
+}
+
+/* \p base gives the values the JSON text lacks */
+static AiEconomyConfig AiEconomy_ConfigFromJson(const json& data, const AiEconomyConfig& base) {
+    AiEconomyConfig config = base;
+
+    for (int32_t i = 0; i < AI_ECONOMY_COUNT; ++i) {
+        config.values[i] = data.value(AiEconomy_ValueInfos[i].key + AiEconomy_KeyPrefixLength, config.values[i]);
+    }
+
+    return AiEconomy_Clamp(config);
+}
+
+std::string AiEconomy_SaveState() {
+    /* the values of all computer players stay at the top, where older versions of the game look for them */
+    json data = AiEconomy_ConfigToJson(AiEconomy_Config);
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+        if (AiEconomy_TeamConfigs[team]) {
+            data["teams"][std::to_string(team + 1)] = AiEconomy_ConfigToJson(*AiEconomy_TeamConfigs[team]);
+        }
     }
 
     return data.dump();
@@ -234,17 +353,21 @@ bool AiEconomy_LoadState(const std::string& text) {
 
     try {
         const json data = json::parse(text);
-        AiEconomyConfig config = AiEconomy_Config;
 
         if (data.is_object()) {
-            for (int32_t i = 0; i < AI_ECONOMY_COUNT; ++i) {
-                /* values missing from the save keep the original rules */
-                config.values[i] =
-                    data.value(AiEconomy_ValueInfos[i].key + AiEconomy_KeyPrefixLength, config.values[i]);
+            /* values missing from the save keep the original rules */
+            AiEconomy_Config = AiEconomy_ConfigFromJson(data, AiEconomy_Config);
+
+            if (data.contains("teams") && data["teams"].is_object()) {
+                for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+                    const std::string key = std::to_string(team + 1);
+
+                    if (data["teams"].contains(key) && data["teams"][key].is_object()) {
+                        AiEconomy_TeamConfigs[team] = AiEconomy_ConfigFromJson(data["teams"][key], AiEconomy_Config);
+                    }
+                }
             }
         }
-
-        AiEconomy_Config = AiEconomy_Clamp(config);
 
     } catch (const std::exception& e) {
         SDL_Log("AI economy state is damaged (%s).", e.what());

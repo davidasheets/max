@@ -27,6 +27,7 @@
 #include <nlohmann/json-schema.hpp>
 #include <nlohmann/json.hpp>
 
+#include "aiteams.hpp"
 #include "resource_manager.hpp"
 #include "utf8.hpp"
 
@@ -217,10 +218,39 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"host_port", {31554, "NETWORK_SETTINGS"}},
 };
 
+/* The fixed settings, and for each team that a computer player may play the switches and copies of the AI targeting
+ * and AI economy settings that give it values of its own (see aiteams.hpp).
+ */
+static std::vector<std::pair<std::string, Settings::SettingDefinition>> Settings_GetDefinitions() {
+    auto definitions = setting_defaults;
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+        const std::string section = AiTeams_GetSection(team);
+
+        definitions.push_back({AiTeams_GetCustomKey(team, "ai_targeting"), {0, section}});
+
+        for (const auto& [key, definition] : setting_defaults) {
+            if (key == "ai_targeting" || definition.section == "AI_TARGETING") {
+                definitions.push_back({AiTeams_GetSettingKey(team, key), {definition.default_value, section}});
+            }
+        }
+
+        definitions.push_back({AiTeams_GetCustomKey(team, "ai_economy"), {0, section}});
+
+        for (const auto& [key, definition] : setting_defaults) {
+            if (definition.section == "AI_ECONOMY") {
+                definitions.push_back({AiTeams_GetSettingKey(team, key), {definition.default_value, section}});
+            }
+        }
+    }
+
+    return definitions;
+}
+
 Settings::Settings()
     : m_loaded_settings(std::make_unique<std::unordered_map<std::string, SettingValue>>()),
       m_setting_definitions(
-          std::make_unique<std::vector<std::pair<std::string, SettingDefinition>>>(setting_defaults)) {}
+          std::make_unique<std::vector<std::pair<std::string, SettingDefinition>>>(Settings_GetDefinitions())) {}
 
 Settings::~Settings() { (void)Save(); }
 

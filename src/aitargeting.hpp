@@ -24,8 +24,10 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 
+#include "enums.hpp"
 #include "point.hpp"
 
 /* How computer opponents choose whom to fight.
@@ -40,7 +42,8 @@
  * the big attacks and what it builds.
  *
  * The mode and weights of a game are kept in its save files. New custom and hot seat games take them from the
- * settings ("ai_targeting" in OPTIONS, the weights in AI_TARGETING).
+ * settings ("ai_targeting" in OPTIONS, the weights in AI_TARGETING). Each computer player can have a mode and weights
+ * of its own instead, see aiteams.hpp.
  */
 
 enum AiTargetingMode : int32_t {
@@ -85,6 +88,12 @@ struct AiTargetingConfig {
     bool operator==(const AiTargetingConfig&) const = default;
 };
 
+/* the values of all computer players and those of the teams that have values of their own */
+struct AiTargetingTeamConfigs {
+    AiTargetingConfig all;
+    std::array<std::optional<AiTargetingConfig>, PLAYER_TEAM_MAX> teams;
+};
+
 [[nodiscard]] const AiTargetingWeightInfo& AiTargeting_GetWeightInfo(int32_t weight);
 [[nodiscard]] const char* AiTargeting_GetWeightName(int32_t weight);
 [[nodiscard]] const char* AiTargeting_GetWeightDescription(int32_t weight);
@@ -94,13 +103,24 @@ struct AiTargetingConfig {
 /* the built-in defaults, Classic mode */
 [[nodiscard]] AiTargetingConfig AiTargeting_GetDefaultConfig();
 
-/* the mode and weights new custom games start with, from the settings */
-[[nodiscard]] AiTargetingConfig AiTargeting_GetSettingsConfig();
-void AiTargeting_SetSettingsConfig(const AiTargetingConfig& config);
+/* The mode and weights new custom games start with, from the settings. \p team is a team that may have values of its
+ * own, or AI_TEAMS_ALL for the values of all computer players. A team without values of its own gets those of all.
+ */
+[[nodiscard]] AiTargetingConfig AiTargeting_GetSettingsConfig(int32_t team = -1);
+[[nodiscard]] bool AiTargeting_HasSettingsTeamConfig(int32_t team);
+/* setting the values of a team gives it values of its own */
+void AiTargeting_SetSettingsConfig(const AiTargetingConfig& config, int32_t team = -1);
+/* the team goes back to the values of all computer players */
+void AiTargeting_ClearSettingsTeamConfig(int32_t team);
 
-/* the mode and weights of the game being played */
-[[nodiscard]] const AiTargetingConfig& AiTargeting_GetConfig();
-void AiTargeting_SetConfig(const AiTargetingConfig& config);
+/* the mode and weights of the game being played, \p team as above */
+[[nodiscard]] const AiTargetingConfig& AiTargeting_GetConfig(int32_t team = -1);
+
+/* all values at once, of the settings and of the game being played */
+[[nodiscard]] AiTargetingTeamConfigs AiTargeting_GetSettingsTeamConfigs();
+void AiTargeting_SetSettingsTeamConfigs(const AiTargetingTeamConfigs& configs);
+[[nodiscard]] AiTargetingTeamConfigs AiTargeting_GetTeamConfigs();
+void AiTargeting_SetTeamConfigs(const AiTargetingTeamConfigs& configs);
 
 /* Starts a new game: custom and hot seat games use the settings, every other game the classic rules. */
 void AiTargeting_Init();

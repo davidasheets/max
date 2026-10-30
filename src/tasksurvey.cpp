@@ -135,7 +135,7 @@ bool TaskSurvey::IsVisited(UnitInfo& unit, Point point) {
            UnitsManager_TeamInfo[m_team].team_units->hash_team_id;
 }
 
-int32_t TaskSurvey::GetDesiredUnitCount() const { return AiEconomy_Get(AI_ECONOMY_SURVEYORS); }
+int32_t TaskSurvey::GetDesiredUnitCount() const { return AiEconomy_Get(m_team, AI_ECONOMY_SURVEYORS); }
 
 void TaskSurvey::ObtainUnit() {
     SmartPointer<TaskObtainUnits> obtain_units_task = new (std::nothrow) TaskObtainUnits(this, point);

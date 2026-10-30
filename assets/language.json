@@ -9077,6 +9077,24 @@
 		},
 		"d74e": {
 			"en-US": "Mark Off Generators"
+		},
+		"d74f": {
+			"en-US": "Computer"
+		},
+		"d750": {
+			"en-US": "All computers"
+		},
+		"d751": {
+			"en-US": "Team"
+		},
+		"d752": {
+			"en-US": "Values of every computer player without values of its own. The arrows choose a single computer player."
+		},
+		"d753": {
+			"en-US": "This computer player has values of its own. Defaults gives it back the values of all computers."
+		},
+		"d754": {
+			"en-US": "This computer player uses the values of all computers, shown dimmed. Changing one gives it values of its own."
 		}
 	}
 }

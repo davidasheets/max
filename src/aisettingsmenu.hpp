@@ -25,13 +25,14 @@
 #include "aieconomy.hpp"
 #include "aitargeting.hpp"
 
-/* Modal dialogs that edit the computer player settings.
+/* Modal dialogs that edit the computer player settings, of all computer players and of single teams.
  *
- * \p in_game selects what the Defaults button restores: the values of the settings during a game, the built-in values
- * on the setup screens. They return true if the player accepted the changes, \p config then holds them.
+ * \p in_game selects what the Defaults button restores for all computer players: the values of the settings during a
+ * game, the built-in values on the setup screens. In a game the dialogs offer the teams of the computer players, on the
+ * setup screens every team. They return true if the player accepted the changes, \p configs then holds them.
  */
-bool AiTargetingMenu_Menu(AiTargetingConfig& config, bool in_game);
-bool AiEconomyMenu_Menu(AiEconomyConfig& config, bool in_game);
+bool AiTargetingMenu_Menu(AiTargetingTeamConfigs& configs, bool in_game);
+bool AiEconomyMenu_Menu(AiEconomyTeamConfigs& configs, bool in_game);
 
 /* Opens the dialog from a preferences screen: during a game it edits the game being played, otherwise the settings
  * new games start with.
