@@ -9098,6 +9098,54 @@
 		},
 		"d755": {
 			"en-US": "Mark Debris"
+		},
+		"d756": {
+			"en-US": "More Preferences"
+		},
+		"d757": {
+			"en-US": "More..."
+		},
+		"d758": {
+			"en-US": "Map Markings"
+		},
+		"d759": {
+			"en-US": "Keys"
+		},
+		"d75a": {
+			"en-US": "Own Ground Ranges"
+		},
+		"d75b": {
+			"en-US": "Own Air Ranges"
+		},
+		"d75c": {
+			"en-US": "Own Scan Ranges"
+		},
+		"d75d": {
+			"en-US": "Enemy Ground Ranges"
+		},
+		"d75e": {
+			"en-US": "Enemy Air Ranges"
+		},
+		"d75f": {
+			"en-US": "Enemy Scan Ranges"
+		},
+		"d760": {
+			"en-US": "Survey Toggle"
+		},
+		"d761": {
+			"en-US": "None"
+		},
+		"d762": {
+			"en-US": "Press a key"
+		},
+		"d763": {
+			"en-US": "Click a key to change it. Shift, Ctrl, Alt and other keys show their circles while held, Caps Lock, Num Lock and Scroll Lock while they are on."
+		},
+		"d764": {
+			"en-US": "Press the new key. Backspace sets none, Escape keeps the old key."
+		},
+		"d765": {
+			"en-US": "The game uses that key on the map, choose another one."
 		}
 	}
 }

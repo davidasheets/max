@@ -453,6 +453,8 @@ void GNW_register_utf8_input(UTF8InputFunc callback);
 void GNW_unregister_utf8_input(void);
 
 bool input_is_shift_pressed(void);
+/* whether the key of SDL scancode \p scancode is held down, as the key events of the game tell */
+bool input_is_scancode_pressed(int32_t scancode);
 bool input_is_ctrl_pressed(void);
 bool input_is_alt_pressed(void);
 bool input_is_up_arrow_pressed(void);

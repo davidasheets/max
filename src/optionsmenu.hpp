@@ -39,7 +39,7 @@ enum OptionsType {
     OPTIONS_TYPE_LABEL,
 };
 
-#define OPTIONS_BUTTON_COUNT 39
+#define OPTIONS_BUTTON_COUNT 36
 #define OPTIONS_PLAY_MODE_ITEM_COUNT 2
 #define OPTIONS_OPPONENT_ITEM_COUNT 6
 #define OPTIONS_VICTORY_TYPE_ITEM_COUNT 2
@@ -91,9 +91,6 @@ class OptionsMenu : public Window {
         OPTIONS_BUTTON_DEF(OPTIONS_TYPE_CHECKBOX, _(f99e), "enemy_halt", 25, 0, 1),
         OPTIONS_BUTTON_DEF(OPTIONS_TYPE_CHECKBOX, _(c8b2), "auto_select", 210, 0, 1),
         OPTIONS_BUTTON_DEF(OPTIONS_TYPE_SLIDER, _(24e6), "quick_scroll", 25, 4, 128),
-        OPTIONS_BUTTON_DEF(OPTIONS_TYPE_CHECKBOX, _(d755), "mark_rubble", 210, 0, 1),
-        OPTIONS_BUTTON_DEF(OPTIONS_TYPE_CHECKBOX, _(d74b), "mark_off_buildings", 25, 0, 1),
-        OPTIONS_BUTTON_DEF(OPTIONS_TYPE_CHECKBOX, _(d74e), "mark_off_generators", 210, 0, 1),
         OPTIONS_BUTTON_DEF(OPTIONS_TYPE_SECTION, nullptr, "options", 0, 0, 0),
         OPTIONS_BUTTON_DEF(OPTIONS_TYPE_EDIT_INT, _(86df), "timer", 25, 0, 32767),
         OPTIONS_BUTTON_DEF(OPTIONS_TYPE_EDIT_INT, _(de3f), "endturn", 210, 0, 32767),
@@ -113,8 +110,7 @@ class OptionsMenu : public Window {
     Button* button_cancel;
     Button* button_done;
     Button* button_help;
-    Button* button_ai_targeting;
-    Button* button_ai_economy;
+    Button* button_more;
     uint16_t team;
     /* Selects which set of settings the menu offers, SETUPPIC for the main menu variant and PREFSPIC
      * for the in game one. Both variants render on the PREFSPIC panel, so this is no longer the
@@ -139,8 +135,7 @@ class OptionsMenu : public Window {
     void DrawSlider(int32_t id, int32_t value);
     void UpdateSlider(int32_t id);
     void SetVolume(int32_t id, int32_t audio_type, int32_t value);
-    Button* CreateAiButton(int32_t ulx, int32_t uly, const char* caption, int32_t r_value);
-    void OpenAiMenu(int32_t key);
+    void OpenMorePreferences();
     int32_t ProcessTextEditKeyPress(int32_t key);
     int32_t ProcessKeyPress(int32_t key);
 

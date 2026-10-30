@@ -84,17 +84,17 @@ The AI weights button opens the scores:
 
 New games take the mode from `ai_targeting` (0 classic, 1 balanced, 2 free-for-all) in the `OPTIONS` section of
 `settings.json` and the weights from its `AI_TARGETING` section, which can also be edited by hand. The mode and
-weights of a game are kept in its save files: the AI targeting button of the in-game Preferences changes them for the
-game being played, and any game saved afterwards keeps the new values. The same button in the Setup screen of the main
-menu edits the values new games start with. Games saved by older versions use the classic rules. Each change of target
+weights of a game are kept in its save files: the AI targeting button of More Preferences (see below) changes them
+for the game being played, and any game saved afterwards keeps the new values. Opened from the Setup screen of the
+main menu, the same button edits the values new games start with. Games saved by older versions use the classic rules. Each change of target
 is written to the log with the scores behind it.
 
 ### AI economy
 
 The computer players of the original game build a mine only when their mines produce less than their buildings use,
 and only once no other building job is waiting. They also build mines only on ground they have surveyed, with a single
-surveyor, and add factories of their main type slowly. The AI economy button in the Preferences (in a game) and in
-the Setup screen of the main menu (for new games) changes that:
+surveyor, and add factories of their main type slowly. The AI economy button of More Preferences changes that, for
+the game being played or, opened from the Setup screen of the main menu, for new games:
 
 | Setting | Default | Meaning |
 |---|---|---|
@@ -142,30 +142,46 @@ Games with teams 5 to 8 are saved in a new save file format (V72) that older ver
 with teams 1 to 4 only are still saved in the previous format (V71), and saved games of older versions load as before.
 Network games still support 4 teams; the code that would need to change is listed in `src/remote.cpp`.
 
+### More Preferences
+
+The More... button of the Preferences (in a game) and of the Setup screen (in the main menu) opens a second page with
+the additions of M.A.X. Port: the map markings, the keys of the range circles and the survey toggle, and the AI
+targeting and AI economy dialogs (not in network games). Done keeps the markings and keys, Cancel drops the changes.
+
 ### Range circles for all units
 
-Holding a modifier key on the map shows range circles for many units at once:
+A key held on the map shows range circles for many units at once. Each kind of circle has its own key in More
+Preferences:
 
-* **Shift**: the weapon ranges of all your units.
-* **Ctrl**: the weapon ranges of all enemy units you can see.
-* **Alt**: the scan ranges of all enemy units you can see.
+| Circles | Default key |
+|---|---|
+| Own ground ranges: weapons of your units that hit ground and sea targets | Shift |
+| Own air ranges: weapons of your units that hit aircraft | Shift |
+| Own scan ranges | none |
+| Enemy ground ranges, of the enemy units you can see | Ctrl |
+| Enemy air ranges | Ctrl |
+| Enemy scan ranges | Alt |
 
-Weapon ranges are red for ground weapons and orange for anti-aircraft weapons, scan ranges are yellow. The circles
-disappear when the key is released; keys can be combined.
+Weapon ranges are red for ground weapons and orange for anti-aircraft weapons, scan ranges are yellow. Click a key in
+More Preferences and press the new one; Backspace sets none, Escape keeps the old key. Shift, Ctrl and Alt (either of
+the pair) and other keys show their circles while held; Caps Lock, Num Lock and Scroll Lock while they are on.
+Letters, digits, arrows, the keypad (but for / and *), Enter, Escape, Space, Backspace, `=`, `[`, `/`, F1 to F8, F10
+and the system keys are taken by the game or the operating system and cannot be chosen. Several circles can share a
+key. The keys are in the `HOTKEYS` section of `settings.json` as SDL scancodes, 0 for none.
 
 ### Mark buildings that are off and debris
 
-The in-game Preferences have two checkboxes for this. With Mark Off Buildings checked, every building of the player
-that is switched off, and every factory that was stopped, is covered by pulsing red stripes. Power generators and
-power stations have their own Mark Off Generators checkbox, since a base often keeps spare ones off on purpose. Both
-are off by default, which keeps the original look. The settings are `mark_off_buildings` and `mark_off_generators`
-in the `PREFERENCES` section of `settings.json`.
+More Preferences has two checkboxes for this. With Mark Off Buildings checked, every building of the player that is
+switched off, and every factory that was stopped, is covered by pulsing red stripes. Power generators and power
+stations have their own Mark Off Generators checkbox, since a base often keeps spare ones off on purpose. Both are off
+by default, which keeps the original look. The settings are `mark_off_buildings` and `mark_off_generators` in the
+`PREFERENCES` section of `settings.json`.
 
-A Mark Debris checkbox next to Scroll Speed does the same in blue for debris that still holds material, so that it
-is easy to see where a bulldozer can scavenge. The setting is `mark_rubble`.
+A Mark Debris checkbox does the same in blue for debris that still holds material, so that it is easy to see where a
+bulldozer can scavenge. The setting is `mark_rubble`.
 
-### Caps Lock survey toggle
+### Survey toggle key
 
-While Caps Lock is on, the survey display shows the opposite of what it would otherwise: it is hidden while a surveyor
-is selected or the Survey button is on, and shown when neither is. The Survey button itself does not change, turning
-Caps Lock off returns the display to normal.
+While the survey toggle key is on (Caps Lock by default, set in More Preferences), the survey display shows the
+opposite of what it would otherwise: it is hidden while a surveyor is selected or the Survey button is on, and shown
+when neither is. The Survey button itself does not change, turning the key off returns the display to normal.

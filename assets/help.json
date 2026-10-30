@@ -5407,40 +5407,7 @@
 			}
 		},
 		"PREFS_MENU_SETUP": {
-			"MARK_DEBRIS": {
-				"coordinates": {
-					"ux": 406,
-					"uy": 290,
-					"lx": 584,
-					"ly": 310
-				},
-				"text": {
-					"en-US": "When checked, debris that a bulldozer can turn into raw material is covered by pulsing blue stripes, so that it is easy to spot on the map."
-				}
-			},
-			"MARK_OFF_BUILDINGS": {
-				"coordinates": {
-					"ux": 225,
-					"uy": 310,
-					"lx": 406,
-					"ly": 330
-				},
-				"text": {
-					"en-US": "When checked, your buildings that are switched off, and factories that were stopped, are covered by pulsing red stripes so that they are easy to spot on the map. Power generators and power stations have their own checkbox."
-				}
-			},
-			"MARK_OFF_GENERATORS": {
-				"coordinates": {
-					"ux": 406,
-					"uy": 310,
-					"lx": 584,
-					"ly": 330
-				},
-				"text": {
-					"en-US": "When checked, your power generators and power stations that are switched off are covered by pulsing red stripes. A base often keeps spare generators off on purpose, so they have their own checkbox."
-				}
-			},
-			"AI_ECONOMY_BUTTON": {
+			"MORE_BUTTON": {
 				"coordinates": {
 					"ux": 484,
 					"uy": 409,
@@ -5448,18 +5415,7 @@
 					"ly": 439
 				},
 				"text": {
-					"en-US": "Opens the AI economy of this game: how eagerly the computer opponents build mines and factories and how many surveyors they keep. Changes apply from the next turn and go into every game saved afterwards; the settings for new games stay as they are. The Computer row at the top picks all computer players or a single one, which can have values of its own."
-				}
-			},
-			"AI_TARGETING_BUTTON": {
-				"coordinates": {
-					"ux": 220,
-					"uy": 409,
-					"lx": 320,
-					"ly": 439
-				},
-				"text": {
-					"en-US": "Opens the AI targeting of this game: how the computer opponents pick whom to fight. Changes apply from the next turn and go into every game saved afterwards; the settings for new games stay as they are. The Computer row at the top picks all computer players or a single one, which can have values of its own."
+					"en-US": "Opens More Preferences: the map markings, the keys of the range circles and the survey toggle, and the AI targeting and AI economy dialogs."
 				}
 			},
 			"MUSIC_VOLUME": {
@@ -5625,9 +5581,9 @@
 			"ANIMATE_EFFECTS": {
 				"coordinates": {
 					"ux": 225,
-					"uy": 230,
+					"uy": 240,
 					"lx": 406,
-					"ly": 250
+					"ly": 260
 				},
 				"text": {
 					"en-US": "Clicking \"Animate Effects\" turns the unit animations on and off. If you're playing the game on a slower computer, turning off the animations will increase the speed of the game.",
@@ -5641,9 +5597,9 @@
 			"FAST_UNIT_MOVES": {
 				"coordinates": {
 					"ux": 225,
-					"uy": 250,
+					"uy": 260,
 					"lx": 406,
-					"ly": 270
+					"ly": 280
 				},
 				"text": {
 					"en-US": "When checked, the \"Double Unit Steps\" will cause your units to move at a faster pace across the game screen, rather than at the normal realistic speed.",
@@ -5657,9 +5613,9 @@
 			"ENEMY_SPOTTED": {
 				"coordinates": {
 					"ux": 225,
-					"uy": 270,
+					"uy": 280,
 					"lx": 406,
-					"ly": 290
+					"ly": 300
 				},
 				"text": {
 					"en-US": "When checked, this feature will immediately halt any moving unit as soon as an enemy is detected by its radar. If a unit is part of a group then the entire group will stop also. When unchecked, the unit will continue to move until it reaches the end of its path or its speed points are exhausted.",
@@ -5673,9 +5629,9 @@
 			"QUICK_SCROLL": {
 				"coordinates": {
 					"ux": 225,
-					"uy": 290,
+					"uy": 300,
 					"lx": 406,
-					"ly": 310
+					"ly": 320
 				},
 				"text": {
 					"en-US": "The position of the slider indicates the rate at which the screen will scroll. Positioned to the right will scroll quicker. Positioned to the left will scroll slower.",
@@ -5689,9 +5645,9 @@
 			"CLICK_TO_SCROLL": {
 				"coordinates": {
 					"ux": 406,
-					"uy": 230,
+					"uy": 240,
 					"lx": 584,
-					"ly": 250
+					"ly": 260
 				},
 				"text": {
 					"en-US": "When checked, the \"Click to Scroll\" button requires the left mouse button to be held in order to scroll the map window. When not checked simply moving your mouse cursor to the edge of the map will scroll it.",
@@ -5705,9 +5661,9 @@
 			"FOLLOW_UNIT": {
 				"coordinates": {
 					"ux": 406,
-					"uy": 250,
+					"uy": 260,
 					"lx": 584,
-					"ly": 270
+					"ly": 280
 				},
 				"text": {
 					"en-US": "When the \"Track Selected Unit\" button is checked, the screen will automatically scroll to follow the movements of the selected unit.",
@@ -5721,9 +5677,9 @@
 			"AUTO_SELECT_UNIT": {
 				"coordinates": {
 					"ux": 406,
-					"uy": 270,
+					"uy": 280,
 					"lx": 584,
-					"ly": 290
+					"ly": 300
 				},
 				"text": {
 					"en-US": "When \"Auto-Select\" is on, the game will automatically switch to the next unit when the selected unit has run out of movement points.",
@@ -5866,7 +5822,7 @@
 			}
 		},
 		"SETUP_MENU_SETUP": {
-			"AI_ECONOMY_BUTTON": {
+			"MORE_BUTTON": {
 				"coordinates": {
 					"ux": 484,
 					"uy": 409,
@@ -5874,18 +5830,7 @@
 					"ly": 439
 				},
 				"text": {
-					"en-US": "Opens the AI economy new custom and hot seat games start with: how eagerly the computer opponents build mines and factories and how many surveyors they keep. Every default is the original game. The Computer row at the top picks all computer players or a single one, which can have values of its own."
-				}
-			},
-			"AI_TARGETING_BUTTON": {
-				"coordinates": {
-					"ux": 220,
-					"uy": 409,
-					"lx": 320,
-					"ly": 439
-				},
-				"text": {
-					"en-US": "Opens the AI targeting new custom and hot seat games start with: how the computer opponents pick whom to fight. The same mode and weights are on the custom game options screen. The Computer row at the top picks all computer players or a single one, which can have values of its own."
+					"en-US": "Opens More Preferences: the map markings, the keys of the range circles and the survey toggle, and the AI targeting and AI economy dialogs."
 				}
 			},
 			"MEMORY_MODE": {
@@ -6126,6 +6071,162 @@
 					"it-IT": "Clicca su \"Fatto\" per salvare tutte le modifiche e riprendere il gioco in corso.",
 					"es-ES": "Haz clic en el botón \"Hecho\" para guardar los cambios y volver al menú principal.",
 					"ru-RU": "Нажмите \"Готово\"  чтобы сохранить любые изменения и возвратиться  в основное меню."
+				}
+			}
+		},
+		"MORE_PREFS_SETUP": {
+			"MARK_OFF_BUILDINGS": {
+				"coordinates": {
+					"ux": 225,
+					"uy": 95,
+					"lx": 406,
+					"ly": 115
+				},
+				"text": {
+					"en-US": "When checked, your buildings that are switched off, and factories that were stopped, are covered by pulsing red stripes so that they are easy to spot on the map. Power generators and power stations have their own checkbox."
+				}
+			},
+			"MARK_OFF_GENERATORS": {
+				"coordinates": {
+					"ux": 406,
+					"uy": 95,
+					"lx": 584,
+					"ly": 115
+				},
+				"text": {
+					"en-US": "When checked, your power generators and power stations that are switched off are covered by pulsing red stripes. A base often keeps spare generators off on purpose, so they have their own checkbox."
+				}
+			},
+			"MARK_DEBRIS": {
+				"coordinates": {
+					"ux": 225,
+					"uy": 115,
+					"lx": 406,
+					"ly": 135
+				},
+				"text": {
+					"en-US": "When checked, debris that a bulldozer can turn into raw material is covered by pulsing blue stripes, so that it is easy to spot on the map."
+				}
+			},
+			"OWN_GROUND_KEY": {
+				"coordinates": {
+					"ux": 225,
+					"uy": 165,
+					"lx": 584,
+					"ly": 185
+				},
+				"text": {
+					"en-US": "The key that shows the weapon ranges of your units that hit ground and sea targets. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
+				}
+			},
+			"OWN_AIR_KEY": {
+				"coordinates": {
+					"ux": 225,
+					"uy": 185,
+					"lx": 584,
+					"ly": 205
+				},
+				"text": {
+					"en-US": "The key that shows the weapon ranges of your units that hit aircraft. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
+				}
+			},
+			"OWN_SCAN_KEY": {
+				"coordinates": {
+					"ux": 225,
+					"uy": 205,
+					"lx": 584,
+					"ly": 225
+				},
+				"text": {
+					"en-US": "The key that shows the scan ranges of your units. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
+				}
+			},
+			"ENEMY_GROUND_KEY": {
+				"coordinates": {
+					"ux": 225,
+					"uy": 225,
+					"lx": 584,
+					"ly": 245
+				},
+				"text": {
+					"en-US": "The key that shows the weapon ranges of the enemy units you can see that hit ground and sea targets. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
+				}
+			},
+			"ENEMY_AIR_KEY": {
+				"coordinates": {
+					"ux": 225,
+					"uy": 245,
+					"lx": 584,
+					"ly": 265
+				},
+				"text": {
+					"en-US": "The key that shows the weapon ranges of the enemy units you can see that hit aircraft. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
+				}
+			},
+			"ENEMY_SCAN_KEY": {
+				"coordinates": {
+					"ux": 225,
+					"uy": 265,
+					"lx": 584,
+					"ly": 285
+				},
+				"text": {
+					"en-US": "The key that shows the scan ranges of the enemy units you can see. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
+				}
+			},
+			"SURVEY_KEY": {
+				"coordinates": {
+					"ux": 225,
+					"uy": 285,
+					"lx": 584,
+					"ly": 305
+				},
+				"text": {
+					"en-US": "The key that shows the survey display when the Survey button is off, and hides it when the button is on. The button itself does not change. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
+				}
+			},
+			"AI_TARGETING_BUTTON": {
+				"coordinates": {
+					"ux": 220,
+					"uy": 409,
+					"lx": 320,
+					"ly": 439
+				},
+				"text": {
+					"en-US": "Opens the AI targeting: how the computer opponents pick whom to fight. In a game it changes the game being played, from the main menu the values new games start with. The Computer row at the top picks all computer players or a single one, which can have values of its own."
+				}
+			},
+			"AI_ECONOMY_BUTTON": {
+				"coordinates": {
+					"ux": 484,
+					"uy": 409,
+					"lx": 584,
+					"ly": 439
+				},
+				"text": {
+					"en-US": "Opens the AI economy: how eagerly the computer opponents build mines and factories and how many surveyors they keep. In a game it changes the game being played, from the main menu the values new games start with. The Computer row at the top picks all computer players or a single one, which can have values of its own."
+				}
+			},
+			"CANCEL": {
+				"coordinates": {
+					"ux": 327,
+					"uy": 413,
+					"lx": 390,
+					"ly": 434
+				},
+				"text": {
+					"en-US": "Closes More Preferences without keeping the changes to the markings and keys."
+				}
+			},
+			"DONE": {
+				"coordinates": {
+					"ux": 416,
+					"uy": 413,
+					"lx": 478,
+					"ly": 434
+				},
+				"text": {
+					"en-US": "Keeps the changes to the markings and keys and closes More Preferences."
 				}
 			}
 		},

@@ -561,6 +561,10 @@ int32_t input_sdl_to_game_key(SDL_Keycode sdl_key, uint16_t sdl_mod) {
     return result;
 }
 
+bool input_is_scancode_pressed(int32_t scancode) {
+    return scancode > SDL_SCANCODE_UNKNOWN && scancode < SDL_SCANCODE_COUNT && input_key_states[scancode] != 0;
+}
+
 bool input_is_shift_pressed(void) {
     return input_key_states[SDL_SCANCODE_RSHIFT] | input_key_states[SDL_SCANCODE_LSHIFT];
 }

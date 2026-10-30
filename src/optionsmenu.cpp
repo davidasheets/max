@@ -25,11 +25,11 @@
 #include <cstring>
 #include <format>
 
-#include "aisettingsmenu.hpp"
 #include "cursor.hpp"
 #include "game_manager.hpp"
 #include "helpmenu.hpp"
 #include "menu.hpp"
+#include "morepreferencesmenu.hpp"
 #include "remote.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
@@ -39,16 +39,14 @@
 
 static constexpr int32_t OPTIONS_AUDIO_TYPE_NONE = -1;
 
-/* the buttons that open the computer player dialogs, beyond the key values of the controls */
-static constexpr int32_t OPTIONS_KEY_AI_TARGETING = 1100;
-static constexpr int32_t OPTIONS_KEY_AI_ECONOMY = 1101;
+/* the button that opens the second page of the preferences, beyond the key values of the controls */
+static constexpr int32_t OPTIONS_KEY_MORE = 1100;
 
 OptionsMenu::OptionsMenu(uint16_t team, ResourceID variant)
     : Window(PREFSPIC, GameManager_GetDialogWindowCenterMode()),
       team(team),
       variant(variant),
-      button_ai_targeting(nullptr),
-      button_ai_economy(nullptr),
+      button_more(nullptr),
       text_edit(nullptr),
       control_id(0),
       is_slider_active(false),
@@ -84,13 +82,13 @@ OptionsMenu::OptionsMenu(uint16_t team, ResourceID variant)
     button_help->SetSfx(MBUTT0);
     button_help->RegisterButton(window.id);
 
-    /* The computer player settings: in a game those of the game being played, saved with it, otherwise those new games
-     * start with. Network games keep the original rules.
-     */
-    if (!Remote_IsNetworkGame) {
-        button_ai_targeting = CreateAiButton(18, uly - 4, _(d700), OPTIONS_KEY_AI_TARGETING);
-        button_ai_economy = CreateAiButton(282, uly - 4, _(d730), OPTIONS_KEY_AI_ECONOMY);
-    }
+    /* the second page: map markings, keys of the map displays and the computer player settings */
+    button_more = new (std::nothrow) Button(SBLNK_UP, SBLNK_DN, 282, uly - 4);
+    button_more->SetCaption(_(d757));
+    button_more->SetRValue(OPTIONS_KEY_MORE);
+    button_more->SetPValue(GNW_INPUT_PRESS + OPTIONS_KEY_MORE);
+    button_more->SetSfx(KCARG0);
+    button_more->RegisterButton(window.id);
 
     Text_TextBox(window.buffer, window.width, variant == SETUPPIC ? _(7013) : _(f70f), 108, 12, 184, 17, COLOR_GREEN,
                  true, true);
@@ -110,8 +108,7 @@ OptionsMenu::~OptionsMenu() {
     delete button_done;
     delete button_cancel;
     delete button_help;
-    delete button_ai_targeting;
-    delete button_ai_economy;
+    delete button_more;
     delete text_edit;
 
     for (int32_t i = 0; i < button_count; ++i) {
@@ -127,29 +124,10 @@ OptionsMenu::~OptionsMenu() {
     }
 }
 
-Button* OptionsMenu::CreateAiButton(int32_t ulx, int32_t uly, const char* caption, int32_t r_value) {
-    Button* button = new (std::nothrow) Button(SBLNK_UP, SBLNK_DN, ulx, uly);
-
-    button->SetCaption(caption);
-    button->SetRValue(r_value);
-    button->SetPValue(GNW_INPUT_PRESS + r_value);
-    button->SetSfx(KCARG0);
-    button->RegisterButton(window.id);
-
-    return button;
-}
-
-void OptionsMenu::OpenAiMenu(int32_t key) {
+void OptionsMenu::OpenMorePreferences() {
     ProcessTextEditKeyPress(GNW_KB_KEY_RETURN);
 
-    const bool in_game = variant == PREFSPIC;
-
-    if (key == OPTIONS_KEY_AI_TARGETING) {
-        AiTargetingMenu_Edit(in_game);
-
-    } else {
-        AiEconomyMenu_Edit(in_game);
-    }
+    MorePreferencesMenu_Menu(variant == PREFSPIC);
 
     Text_SetFont(GNW_TEXT_FONT_5);
     win_draw_rect(window.id, &window.window);
@@ -522,10 +500,7 @@ void OptionsMenu::Init() {
                     return;
                 }
 
-                /* Half a row between the sections that follow the first one, which leaves room for the mark off
-                 * buildings row above the dialog buttons.
-                 */
-                window_uly += strcmp(setting_key.c_str(), "setup") == 0 ? 20 : 10;
+                window_uly += 20;
             }
         }
     }
@@ -634,9 +609,8 @@ int32_t OptionsMenu::ProcessKeyPress(int32_t key) {
 
         } break;
 
-        case OPTIONS_KEY_AI_TARGETING:
-        case OPTIONS_KEY_AI_ECONOMY: {
-            OpenAiMenu(key);
+        case OPTIONS_KEY_MORE: {
+            OpenMorePreferences();
 
         } break;
 
@@ -774,12 +748,8 @@ int32_t OptionsMenu::ProcessKeyPress(int32_t key) {
                         button_help->PlaySound();
                     } break;
 
-                    case OPTIONS_KEY_AI_TARGETING: {
-                        button_ai_targeting->PlaySound();
-                    } break;
-
-                    case OPTIONS_KEY_AI_ECONOMY: {
-                        button_ai_economy->PlaySound();
+                    case OPTIONS_KEY_MORE: {
+                        button_more->PlaySound();
                     } break;
 
                     default: {

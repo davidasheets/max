@@ -41,6 +41,7 @@
 #include "gfx.hpp"
 #include "hash.hpp"
 #include "helpmenu.hpp"
+#include "hotkeys.hpp"
 #include "menu.hpp"
 #include "menulandingsequence.hpp"
 #include "message_manager.hpp"
@@ -930,43 +931,50 @@ void GameManager_GetScaledMessageBoxBounds(Rect* bounds) {
                   bounds->uly;
 }
 
-/* Circles for many units at once while a modifier key is held: Shift shows the weapon ranges of the player's units,
- * Ctrl the weapon ranges and Alt the scan ranges of the enemy units the player can see.
+/* Circles for many units at once while the key the player assigned to them is held or on (see hotkeys.hpp): the weapon
+ * ranges against ground and against air targets and the scan ranges of the player's units and of the enemy units the
+ * player can see. By default Shift shows the weapon ranges of the player's units, Ctrl those and Alt the scan ranges of
+ * the enemy units.
  */
 enum : uint8_t {
-    GAMEMANAGER_HELD_CIRCLES_OWN_RANGE = 0x1,
-    GAMEMANAGER_HELD_CIRCLES_ENEMY_RANGE = 0x2,
-    GAMEMANAGER_HELD_CIRCLES_ENEMY_SCAN = 0x4,
-    /* not a circle: Caps Lock inverts whether the survey display is shown */
-    GAMEMANAGER_HELD_CAPS_LOCK = 0x8,
+    GAMEMANAGER_HELD_CIRCLES_OWN_GROUND = 0x1,
+    GAMEMANAGER_HELD_CIRCLES_OWN_AIR = 0x2,
+    GAMEMANAGER_HELD_CIRCLES_OWN_SCAN = 0x4,
+    GAMEMANAGER_HELD_CIRCLES_ENEMY_GROUND = 0x8,
+    GAMEMANAGER_HELD_CIRCLES_ENEMY_AIR = 0x10,
+    GAMEMANAGER_HELD_CIRCLES_ENEMY_SCAN = 0x20,
+    /* not a circle: inverts whether the survey display is shown, Caps Lock by default */
+    GAMEMANAGER_HELD_SURVEY_TOGGLE = 0x40,
 };
 
 static uint8_t GameManager_HeldCircles;
 
 static uint8_t GameManager_GetHeldCircles() {
-    const SDL_Keymod modifiers = SDL_GetModState();
+    static const struct {
+        int32_t action;
+        uint8_t bit;
+    } actions[] = {
+        {HOTKEY_OWN_GROUND_RANGE, GAMEMANAGER_HELD_CIRCLES_OWN_GROUND},
+        {HOTKEY_OWN_AIR_RANGE, GAMEMANAGER_HELD_CIRCLES_OWN_AIR},
+        {HOTKEY_OWN_SCAN_RANGE, GAMEMANAGER_HELD_CIRCLES_OWN_SCAN},
+        {HOTKEY_ENEMY_GROUND_RANGE, GAMEMANAGER_HELD_CIRCLES_ENEMY_GROUND},
+        {HOTKEY_ENEMY_AIR_RANGE, GAMEMANAGER_HELD_CIRCLES_ENEMY_AIR},
+        {HOTKEY_ENEMY_SCAN_RANGE, GAMEMANAGER_HELD_CIRCLES_ENEMY_SCAN},
+        {HOTKEY_SURVEY_TOGGLE, GAMEMANAGER_HELD_SURVEY_TOGGLE},
+    };
+
     uint8_t circles{0};
 
-    if (modifiers & SDL_KMOD_SHIFT) {
-        circles |= GAMEMANAGER_HELD_CIRCLES_OWN_RANGE;
-    }
-
-    if (modifiers & SDL_KMOD_CTRL) {
-        circles |= GAMEMANAGER_HELD_CIRCLES_ENEMY_RANGE;
-    }
-
-    if (modifiers & SDL_KMOD_ALT) {
-        circles |= GAMEMANAGER_HELD_CIRCLES_ENEMY_SCAN;
-    }
-
-    if (modifiers & SDL_KMOD_CAPS) {
-        circles |= GAMEMANAGER_HELD_CAPS_LOCK;
+    for (const auto& entry : actions) {
+        if (Hotkeys_IsActive(entry.action)) {
+            circles |= entry.bit;
+        }
     }
 
     return circles;
 }
 
-/* Redraws the map when a modifier key is pressed or released, so that its circles appear or disappear. */
+/* Redraws the map when an assigned key is pressed or released, so that its circles appear or disappear. */
 static void GameManager_UpdateHeldCircles() {
     const uint8_t circles = GameManager_GetHeldCircles();
 
@@ -993,18 +1001,25 @@ static void GameManager_RenderHeldCircles(WindowInfo* window, SmartList<UnitInfo
         }
 
         SmartPointer<UnitValues> unit_values(unit->GetBaseValues());
-        const bool has_weapon = unit_values->GetAttribute(ATTRIB_ATTACK) > 0;
+        const uint32_t target_types =
+            unit_values->GetAttribute(ATTRIB_ATTACK) > 0 ? Access_GetValidAttackTargetTypes(unit->GetUnitType()) : 0;
+        const bool show_ground = GameManager_HeldCircles &
+                                 (is_own ? GAMEMANAGER_HELD_CIRCLES_OWN_GROUND : GAMEMANAGER_HELD_CIRCLES_ENEMY_GROUND);
+        const bool show_air =
+            GameManager_HeldCircles & (is_own ? GAMEMANAGER_HELD_CIRCLES_OWN_AIR : GAMEMANAGER_HELD_CIRCLES_ENEMY_AIR);
+        const bool show_scan = GameManager_HeldCircles &
+                               (is_own ? GAMEMANAGER_HELD_CIRCLES_OWN_SCAN : GAMEMANAGER_HELD_CIRCLES_ENEMY_SCAN);
 
-        if (has_weapon && ((is_own && (GameManager_HeldCircles & GAMEMANAGER_HELD_CIRCLES_OWN_RANGE)) ||
-                           (!is_own && (GameManager_HeldCircles & GAMEMANAGER_HELD_CIRCLES_ENEMY_RANGE)))) {
-            const int32_t color = (Access_GetValidAttackTargetTypes(unit->GetUnitType()) & MOBILE_AIR_UNIT)
-                                      ? COLOR_CHROME_YELLOW
-                                      : COLOR_RED;
-
-            GameManager_DrawCircle(unit, window, unit_values->GetAttribute(ATTRIB_RANGE), color);
+        if (show_ground && (target_types & (MOBILE_LAND_UNIT | MOBILE_SEA_UNIT | STATIONARY))) {
+            GameManager_DrawCircle(unit, window, unit_values->GetAttribute(ATTRIB_RANGE), COLOR_RED);
         }
 
-        if (!is_own && (GameManager_HeldCircles & GAMEMANAGER_HELD_CIRCLES_ENEMY_SCAN)) {
+        /* drawn after the ground circle, a unit that hits both shows the color of the air one like its own range */
+        if (show_air && (target_types & MOBILE_AIR_UNIT)) {
+            GameManager_DrawCircle(unit, window, unit_values->GetAttribute(ATTRIB_RANGE), COLOR_CHROME_YELLOW);
+        }
+
+        if (show_scan) {
             GameManager_DrawCircle(unit, window, unit_values->GetAttribute(ATTRIB_SCAN), COLOR_YELLOW);
         }
     }
@@ -1013,7 +1028,7 @@ static void GameManager_RenderHeldCircles(WindowInfo* window, SmartList<UnitInfo
 void GameManager_RenderScanRangeIndicators() {
     WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
 
-    if (GameManager_HeldCircles & ~GAMEMANAGER_HELD_CAPS_LOCK) {
+    if (GameManager_HeldCircles & ~GAMEMANAGER_HELD_SURVEY_TOGGLE) {
         GameManager_RenderHeldCircles(window, UnitsManager_MobileLandSeaUnits);
         GameManager_RenderHeldCircles(window, UnitsManager_MobileAirUnits);
         GameManager_RenderHeldCircles(window, UnitsManager_StationaryUnits);
@@ -1075,13 +1090,13 @@ void GameManager_RenderScanRangeIndicators() {
 }
 
 void GameManager_RenderSurveyIndicator(DrawMapBuffer* drawmap) {
-    /* Caps Lock switches the survey display to the opposite of what the Survey button and a selected surveyor want,
-     * without changing the button
+    /* The survey toggle key (Caps Lock by default) switches the survey display to the opposite of what the Survey
+     * button and a selected surveyor want, without changing the button.
      */
     const bool is_survey_displayed = GameManager_DisplayButtonSurvey || GameManager_IsSurveyorSelected;
-    const bool is_caps_lock_on = (GameManager_HeldCircles & GAMEMANAGER_HELD_CAPS_LOCK) != 0;
+    const bool is_toggle_on = (GameManager_HeldCircles & GAMEMANAGER_HELD_SURVEY_TOGGLE) != 0;
 
-    if (is_survey_displayed != is_caps_lock_on) {
+    if (is_survey_displayed != is_toggle_on) {
         DrawMap_RenderSurveyDisplay(drawmap);
     }
 }
