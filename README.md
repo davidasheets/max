@@ -22,6 +22,10 @@ INTERPLAY PRODUCTIONS IS THE EXCLUSIVE LICENSEE AND DISTRIBUTOR.
 
 Visit the [Installation Guideline](https://klei1984.github.io/max/install/) article found on the home page.
 
+When `cmake --install` finds a settings.json in the game folder, it keeps the values there and only adds the new
+settings. Set the `MAX_INSTALL_SETTINGS` cache variable or environment variable to `OVERWRITE` to replace the file
+instead. An unreadable settings.json is replaced and kept as settings.json.bak.
+
 ### Custom maps
 
 Extra maps can be played without replacing the original planets. Copy the map files (`*.WRL`) into a folder named
