@@ -110,6 +110,8 @@ class OptionsMenu : public Window {
     Button* button_cancel;
     Button* button_done;
     Button* button_help;
+    Button* button_ai_targeting;
+    Button* button_ai_economy;
     uint16_t team;
     /* Selects which set of settings the menu offers, SETUPPIC for the main menu variant and PREFSPIC
      * for the in game one. Both variants render on the PREFSPIC panel, so this is no longer the
@@ -134,6 +136,8 @@ class OptionsMenu : public Window {
     void DrawSlider(int32_t id, int32_t value);
     void UpdateSlider(int32_t id);
     void SetVolume(int32_t id, int32_t audio_type, int32_t value);
+    Button* CreateAiButton(int32_t ulx, int32_t uly, const char* caption, int32_t r_value);
+    void OpenAiMenu(int32_t key);
     int32_t ProcessTextEditKeyPress(int32_t key);
     int32_t ProcessKeyPress(int32_t key);
 

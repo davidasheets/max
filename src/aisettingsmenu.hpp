@@ -19,16 +19,24 @@
  * SOFTWARE.
  */
 
-#ifndef AITARGETINGMENU_HPP
-#define AITARGETINGMENU_HPP
+#ifndef AISETTINGSMENU_HPP
+#define AISETTINGSMENU_HPP
 
+#include "aieconomy.hpp"
 #include "aitargeting.hpp"
 
-/* Modal dialog that edits the AI targeting mode and weights in \p config.
+/* Modal dialogs that edit the computer player settings.
  *
  * \p in_game selects what the Defaults button restores: the values of the settings during a game, the built-in values
- * on the setup screens. Returns true if the player accepted the changes.
+ * on the setup screens. They return true if the player accepted the changes, \p config then holds them.
  */
 bool AiTargetingMenu_Menu(AiTargetingConfig& config, bool in_game);
+bool AiEconomyMenu_Menu(AiEconomyConfig& config, bool in_game);
 
-#endif /* AITARGETINGMENU_HPP */
+/* Opens the dialog from a preferences screen: during a game it edits the game being played, otherwise the settings
+ * new games start with.
+ */
+void AiTargetingMenu_Edit(bool in_game);
+void AiEconomyMenu_Edit(bool in_game);
+
+#endif /* AISETTINGSMENU_HPP */

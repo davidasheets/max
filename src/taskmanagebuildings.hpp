@@ -32,6 +32,11 @@ class TaskManageBuildings : public Task {
     SmartList<UnitInfo> units;
     SmartList<TaskCreateBuilding> tasks;
     Cargo cargo_demand;
+    /* why the last check for mines did or did not plan one, for the economy log */
+    const char* mining_status{"not checked yet"};
+    int32_t economy_log_turn{-1};
+    /* why the last call of CreateBuilding() planned nothing */
+    const char* create_failure{""};
 
     struct Block {
         int8_t d1;
@@ -67,7 +72,10 @@ class TaskManageBuildings : public Task {
     static void UpdateCargoDemand(int16_t* limit, int16_t* material, int32_t max_mining);
     void UpdateMiningNeeds();
     void MakeConnectors(int32_t ulx, int32_t uly, int32_t lrx, int32_t lry, Task* task);
+    int32_t GetMineCount(bool planned);
+    bool PlanMiningJob();
     bool CheckNeeds();
+    void LogEconomy(int32_t raw_mining, int32_t fuel_mining, int32_t gold_mining);
     void ClearAreasNearBuildings(AccessMap& access_map, int32_t area_expanse, TaskCreateBuilding* task);
     void EvaluateDangers(AccessMap& access_map);
     void MarkDefenseSites(uint16_t** construction_map, AccessMap& access_map, TaskCreateBuilding* task, int32_t value);

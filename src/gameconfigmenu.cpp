@@ -24,7 +24,7 @@
 #include <algorithm>
 #include <format>
 
-#include "aitargetingmenu.hpp"
+#include "aisettingsmenu.hpp"
 #include "button.h"
 #include "game_manager.hpp"
 #include "grbuf.h"

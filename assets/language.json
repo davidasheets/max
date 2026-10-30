@@ -8984,6 +8984,87 @@
 		},
 		"d72d": {
 			"en-US": "Teams 1-4"
+		},
+		"d730": {
+			"en-US": "AI economy"
+		},
+		"d731": {
+			"en-US": "Raw surplus"
+		},
+		"d732": {
+			"en-US": "Fuel surplus"
+		},
+		"d733": {
+			"en-US": "Gold surplus"
+		},
+		"d734": {
+			"en-US": "Stockpile weight"
+		},
+		"d735": {
+			"en-US": "Factory divisor"
+		},
+		"d736": {
+			"en-US": "Factory every"
+		},
+		"d737": {
+			"en-US": "Economy first"
+		},
+		"d738": {
+			"en-US": "Minimum mines"
+		},
+		"d739": {
+			"en-US": "Mine every"
+		},
+		"d73a": {
+			"en-US": "Maximum mines"
+		},
+		"d73b": {
+			"en-US": "Surveyors"
+		},
+		"d73c": {
+			"en-US": "Raw material per turn the computer mines beyond what its buildings use. 0 is the original game."
+		},
+		"d73d": {
+			"en-US": "Fuel per turn the computer mines beyond what its buildings use. 0 is the original game."
+		},
+		"d73e": {
+			"en-US": "Gold per turn the computer mines beyond what its buildings use. 0 is the original game."
+		},
+		"d73f": {
+			"en-US": "How much of the stored materials count against the need for mines. 100% is the original game, less builds mines sooner."
+		},
+		"d740": {
+			"en-US": "Factories of the main type grow with all factories divided by this. 3 is the original game, 2 grows faster."
+		},
+		"d741": {
+			"en-US": "Turns between one more factory of the main type. Off is the original game."
+		},
+		"d742": {
+			"en-US": "On checks for mines before the other building jobs. Off is the original game, which builds mines last."
+		},
+		"d743": {
+			"en-US": "The computer keeps at least this many mines where it knows good sites. 0 is the original game."
+		},
+		"d744": {
+			"en-US": "Turns between one more minimum mine. Off is the original game."
+		},
+		"d745": {
+			"en-US": "The computer builds no more mines than this. No limit is the original game."
+		},
+		"d746": {
+			"en-US": "Surveyors the computer keeps searching for resources. 1 is the original game, more are ordered from light vehicle plants."
+		},
+		"d747": {
+			"en-US": "Off"
+		},
+		"d748": {
+			"en-US": "On"
+		},
+		"d749": {
+			"en-US": "No limit"
+		},
+		"d74a": {
+			"en-US": "turns"
 		}
 	}
 }

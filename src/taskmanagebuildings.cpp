@@ -23,10 +23,12 @@
 
 #include "access.hpp"
 #include "accessmap.hpp"
+#include "aieconomy.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "builder.hpp"
 #include "buildmenu.hpp"
+#include "game_manager.hpp"
 #include "missionmanager.hpp"
 #include "mouseevent.hpp"
 #include "resource_manager.hpp"
@@ -1068,7 +1070,9 @@ bool TaskManageBuildings::PlanNextBuildJob() {
                 }
             }
 
-            total_unit_count /= 3;
+            /* the original game grows the factories of the main type with a third of all factories */
+            total_unit_count =
+                total_unit_count / AiEconomy_Get(AI_ECONOMY_FACTORY_DIVISOR) + AiEconomy_GetFactoryBonus();
 
             switch (AiPlayer_Teams[m_team].GetStrategy()) {
                 case AI_STRATEGY_DEFENSIVE: {
@@ -1260,6 +1264,8 @@ void TaskManageBuildings::UpdateMiningNeeds() {
         cargo_demand.gold -= Cargo_GetGoldConsumptionRate(COMMTWR);
     }
 
+    const int32_t stockpile_weight = AiEconomy_Get(AI_ECONOMY_STOCKPILE);
+
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
         if ((*it).team == m_team) {
@@ -1267,23 +1273,31 @@ void TaskManageBuildings::UpdateMiningNeeds() {
             cargo_demand.fuel -= Cargo_GetFuelConsumptionRate((*it).GetUnitType());
             cargo_demand.gold -= Cargo_GetGoldConsumptionRate((*it).GetUnitType());
 
+            /* stored materials count against the needs, a tenth of the raw material and fuel and a twentieth of the
+             * gold in the original game
+             */
             switch (ResourceManager_GetUnit((*it).GetUnitType()).GetCargoType()) {
                 case Unit::CargoType::CARGO_TYPE_RAW: {
-                    cargo_demand.raw += (*it).storage / 10;
+                    cargo_demand.raw += ((*it).storage * stockpile_weight) / 1000;
                 } break;
 
                 case Unit::CargoType::CARGO_TYPE_FUEL: {
-                    cargo_demand.fuel += (*it).storage / 10;
+                    cargo_demand.fuel += ((*it).storage * stockpile_weight) / 1000;
                 } break;
 
                 case Unit::CargoType::CARGO_TYPE_GOLD: {
-                    cargo_demand.gold += (*it).storage / 20;
+                    cargo_demand.gold += ((*it).storage * stockpile_weight) / 2000;
                 } break;
             }
         }
     }
 
     int32_t cargo_gold = cargo_demand.gold;
+
+    /* the production wanted beyond the needs, the gold for a communication tower is not held back by it */
+    cargo_demand.raw -= AiEconomy_Get(AI_ECONOMY_SURPLUS_RAW);
+    cargo_demand.fuel -= AiEconomy_Get(AI_ECONOMY_SURPLUS_FUEL);
+    cargo_demand.gold -= AiEconomy_Get(AI_ECONOMY_SURPLUS_GOLD);
 
     for (auto it = tasks.Begin(), it_end = tasks.End(); it != it_end; ++it) {
         cargo_gold -= Cargo_GetGoldConsumptionRate((*it).GetUnitType());
@@ -1380,46 +1394,126 @@ void TaskManageBuildings::MakeConnectors(int32_t ulx, int32_t uly, int32_t lrx, 
     }
 }
 
+int32_t TaskManageBuildings::GetMineCount(bool planned) {
+    int32_t mine_count = 0;
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        if ((*it).team == m_team && (*it).GetUnitType() == MININGST) {
+            ++mine_count;
+        }
+    }
+
+    if (planned) {
+        for (auto it = tasks.Begin(), it_end = tasks.End(); it != it_end; ++it) {
+            /* a mine under construction is already among the stationary units */
+            if ((*it).GetUnitType() == MININGST && !(*it).IsActivelyBuilding()) {
+                ++mine_count;
+            }
+        }
+    }
+
+    return mine_count;
+}
+
+bool TaskManageBuildings::PlanMiningJob() {
+    UpdateMiningNeeds();
+
+    const int32_t mine_count = GetMineCount(true);
+    const int32_t maximum_mines = AiEconomy_Get(AI_ECONOMY_MAX_MINES);
+    const bool is_short = cargo_demand.raw < 0 || cargo_demand.fuel < 0 || cargo_demand.gold < 0;
+    const bool is_below_minimum = mine_count < AiEconomy_GetMinimumMines();
+
+    if (!is_short && !is_below_minimum) {
+        mining_status = "production covers the needs";
+
+        return false;
+    }
+
+    if (maximum_mines > 0 && mine_count >= maximum_mines) {
+        mining_status = "maximum mines reached";
+
+        return false;
+    }
+
+    SmartList<UnitInfo>::Iterator it;
+    uint16_t task_priority;
+
+    for (it = UnitsManager_StationaryUnits.Begin(); it != UnitsManager_StationaryUnits.End(); ++it) {
+        if ((*it).team == m_team && (*it).GetUnitType() == MININGST) {
+            break;
+        }
+    }
+
+    if (it != UnitsManager_StationaryUnits.End()) {
+        task_priority = TASK_PRIORITY_BUILDING_MEDIUM;
+
+    } else {
+        task_priority = TASK_PRIORITY_BUILDING_LOW;
+    }
+
+    if (CreateBuilding(MININGST, this, task_priority)) {
+        mining_status = is_short ? "mine planned for the needs" : "mine planned for the minimum";
+
+        return true;
+    }
+
+    mining_status = *create_failure ? create_failure : "no mine planned";
+
+    return false;
+}
+
 bool TaskManageBuildings::CheckNeeds() {
-    bool result;
-    bool build_order = false;
+    const bool economy_first = AiEconomy_Get(AI_ECONOMY_FIRST) != 0;
 
     AILOG(log, "Task Manage Buildings: Check Needs.");
+
+    /* the original game looks for mines only once no other building job is left */
+    if (economy_first && PlanMiningJob()) {
+        TaskManager.AppendReminder(new (std::nothrow) class RemindTurnStart(*this));
+
+        return true;
+    }
 
     if (PlanNextBuildJob()) {
         TaskManager.AppendReminder(new (std::nothrow) class RemindTurnStart(*this));
 
-        result = true;
-
-    } else {
-        UpdateMiningNeeds();
-
-        if (cargo_demand.raw < 0 || cargo_demand.fuel < 0 || cargo_demand.gold < 0) {
-            SmartList<UnitInfo>::Iterator it;
-            uint16_t task_priority;
-
-            for (it = UnitsManager_StationaryUnits.Begin(); it != UnitsManager_StationaryUnits.End(); ++it) {
-                if ((*it).team == m_team && (*it).GetUnitType() == MININGST) {
-                    break;
-                }
-            }
-
-            if (it != UnitsManager_StationaryUnits.End()) {
-                task_priority = TASK_PRIORITY_BUILDING_MEDIUM;
-
-            } else {
-                task_priority = TASK_PRIORITY_BUILDING_LOW;
-            }
-
-            if (CreateBuilding(MININGST, this, task_priority)) {
-                build_order = true;
-            }
+        if (!economy_first) {
+            mining_status = "other building jobs first";
         }
 
-        result = build_order;
+        return true;
     }
 
-    return result;
+    return economy_first ? false : PlanMiningJob();
+}
+
+void TaskManageBuildings::LogEconomy(int32_t raw_mining, int32_t fuel_mining, int32_t gold_mining) {
+    if (economy_log_turn == GameManager_TurnCounter) {
+        return;
+    }
+
+    economy_log_turn = GameManager_TurnCounter;
+
+    const int32_t factory_count = GetUnitCount(LIGHTPLT, 0x00) + GetUnitCount(LANDPLT, 0x00) +
+                                  GetUnitCount(AIRPLT, 0x00) + GetUnitCount(SHIPYARD, 0x00) +
+                                  GetUnitCount(TRAINHAL, 0x00);
+    int32_t surveyor_count = 0;
+
+    for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+         it != it_end; ++it) {
+        if ((*it).team == m_team && (*it).GetUnitType() == SURVEYOR) {
+            ++surveyor_count;
+        }
+    }
+
+    SDL_Log(
+        "AI economy: team %i turn %i: %i mines and %i planned (minimum %i, maximum %i), %i factories, %i surveyors, "
+        "mining "
+        "capacity raw %i fuel %i gold %i, balance raw %i fuel %i gold %i, mining: %s.",
+        m_team + 1, GameManager_TurnCounter, GetMineCount(false), GetMineCount(true) - GetMineCount(false),
+        AiEconomy_GetMinimumMines(), AiEconomy_Get(AI_ECONOMY_MAX_MINES), factory_count, surveyor_count, raw_mining,
+        fuel_mining, gold_mining, cargo_demand.raw, cargo_demand.fuel, cargo_demand.gold, mining_status);
 }
 
 void TaskManageBuildings::ClearAreasNearBuildings(AccessMap& access_map, int32_t area_expanse,
@@ -2338,6 +2432,8 @@ void TaskManageBuildings::EndTurn() {
         Builder_IsBuildable(m_team, GOLDSM)) {
         CreateBuilding(GOLDSM, this, TASK_PRIORITY_BUILDING_DUMP);
     }
+
+    LogEconomy(raw_mining_max, fuel_mining_max, gold_mining_max);
 }
 
 void TaskManageBuildings::RemoveSelf() {
@@ -2358,6 +2454,8 @@ bool TaskManageBuildings::CreateBuilding(ResourceID unit_type, Task* task, uint1
     bool result;
 
     AILOG(log, "Manager: Create {}", ResourceManager_GetUnit(unit_type).GetSingularName().data());
+
+    create_failure = "";
 
     if (Builder_IsBuildable(m_team, unit_type)) {
         if (Task_EstimateTurnsTillMissionEnd() >=
@@ -2412,21 +2510,29 @@ bool TaskManageBuildings::CreateBuilding(ResourceID unit_type, Task* task, uint1
                 } else {
                     AILOG_LOG(log, "No site found.");
 
+                    create_failure = "no known site";
+
                     result = false;
                 }
 
             } else {
+                create_failure = "every constructor has enough jobs";
+
                 result = false;
             }
 
         } else {
             AILOG_LOG(log, "Not enough time.");
 
+            create_failure = "too close to the end of the game";
+
             result = false;
         }
 
     } else {
         AILOG_LOG(log, "Illegal type.");
+
+        create_failure = "cannot be built";
 
         result = false;
     }

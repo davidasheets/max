@@ -46,6 +46,8 @@ public:
     void RemoveUnit(UnitInfo& unit);
 
     virtual void OnUnitReleased(UnitInfo& unit);
+    /* the number of units the search keeps busy, one in the original game */
+    [[nodiscard]] virtual int32_t GetDesiredUnitCount() const { return 1; }
     virtual bool IsVisited(UnitInfo& unit, Point point) = 0;
     virtual void ObtainUnit() = 0;
 };

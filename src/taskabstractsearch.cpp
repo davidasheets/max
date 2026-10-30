@@ -99,13 +99,13 @@ void TaskAbstractSearch::EndTurn() {
                 }
             }
         }
+    }
 
-    } else {
-        if (requestors == 0) {
-            ++requestors;
+    /* asks for one unit at a time, the original game kept a single one */
+    if (units.GetCount() + requestors < GetDesiredUnitCount() && requestors == 0) {
+        ++requestors;
 
-            ObtainUnit();
-        }
+        ObtainUnit();
     }
 }
 

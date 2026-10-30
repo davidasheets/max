@@ -22,6 +22,7 @@
 #include "tasksurvey.hpp"
 
 #include "access.hpp"
+#include "aieconomy.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "resource_manager.hpp"
@@ -134,9 +135,19 @@ bool TaskSurvey::IsVisited(UnitInfo& unit, Point point) {
            UnitsManager_TeamInfo[m_team].team_units->hash_team_id;
 }
 
+int32_t TaskSurvey::GetDesiredUnitCount() const { return AiEconomy_Get(AI_ECONOMY_SURVEYORS); }
+
 void TaskSurvey::ObtainUnit() {
     SmartPointer<TaskObtainUnits> obtain_units_task = new (std::nothrow) TaskObtainUnits(this, point);
     obtain_units_task->AddUnit(SURVEYOR);
+
+    /* Keeping more than the original single surveyor needs the factories to be asked until they deliver, and with
+     * more weight than the lowest of all, at which the factories rarely get to it.
+     */
+    if (GetDesiredUnitCount() > 1) {
+        obtain_units_task->SetRetry(true);
+        obtain_units_task->SetPriorityOverride(TASK_PRIORITY_EXPLORE);
+    }
 
     TaskManager.AppendTask(*obtain_units_task);
 }

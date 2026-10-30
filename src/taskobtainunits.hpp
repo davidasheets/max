@@ -29,9 +29,12 @@ class TaskObtainUnits : public Task {
     Point point;
     bool init;
     bool reinit;
+    bool retry{false};
+    uint16_t priority_override{0};
 
     bool IsValidCandidate(UnitInfo* unit, bool mode);
     void RequestUnits(ResourceID unit_type, uint16_t team, int32_t requested_amount, Point site);
+    [[nodiscard]] bool HasPendingProduction();
 
 public:
     TaskObtainUnits(Task* task, Point point);
@@ -51,6 +54,14 @@ public:
     void RemoveSelf();
 
     void AddUnit(ResourceID unit_type);
+
+    /* The original game asks the factories only once, when they are busy the request waits for a spare unit. With
+     * this set it asks again at the end of every turn while nothing is being produced for it.
+     */
+    void SetRetry(bool value) { retry = value; }
+
+    /* Asks with this priority instead of the one of the task the units are for, 0 keeps that one. */
+    void SetPriorityOverride(uint16_t value) { priority_override = value; }
 };
 
 #endif /* TASKOBTAINUNITS_HPP */

@@ -26,6 +26,7 @@
 #include <stdexcept>
 
 #include "ai.hpp"
+#include "aieconomy.hpp"
 #include "aitargeting.hpp"
 #include "custommaps.hpp"
 #include "fileteams.hpp"
@@ -393,6 +394,7 @@ static void SaveLoad_LoadExtensions(SmartFileReader& file) {
     if (!file.Read(magic) || magic != SaveLoad_ExtensionsMagic || !file.Read(version) || !file.Read(text)) {
         /* saved before AI targeting existed, the computer players keep the original rules */
         AiTargeting_InitClassic();
+        AiEconomy_InitDefaults();
 
         return;
     }
@@ -407,10 +409,18 @@ static void SaveLoad_LoadExtensions(SmartFileReader& file) {
             AiTargeting_InitClassic();
         }
 
+        if (extensions.contains("ai_economy")) {
+            (void)AiEconomy_LoadState(extensions["ai_economy"].dump());
+
+        } else {
+            AiEconomy_InitDefaults();
+        }
+
     } catch (const std::exception& e) {
         SDL_Log("Save file extensions are damaged (%s).", e.what());
 
         AiTargeting_InitClassic();
+        AiEconomy_InitDefaults();
     }
 }
 
@@ -815,6 +825,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             nlohmann::json extensions;
 
             extensions["ai_targeting"] = nlohmann::json::parse(AiTargeting_SaveState());
+            extensions["ai_economy"] = nlohmann::json::parse(AiEconomy_SaveState());
 
             error |= !file.Write(SaveLoad_ExtensionsMagic);
             error |= !file.Write(SaveLoad_ExtensionsVersion);

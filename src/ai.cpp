@@ -28,6 +28,7 @@
 
 #include "access.hpp"
 #include "aiattack.hpp"
+#include "aieconomy.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "aitargeting.hpp"
@@ -418,6 +419,7 @@ void Ai_BeginTurn(uint16_t team) {
 
 void Ai_Init() {
     AiTargeting_Init();
+    AiEconomy_Init();
 
     TaskManager.Clear();
 

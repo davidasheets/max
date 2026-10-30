@@ -36,6 +36,7 @@ public:
     bool Execute(UnitInfo& unit);
     bool IsVisited(UnitInfo& unit, Point point);
     void ObtainUnit();
+    [[nodiscard]] int32_t GetDesiredUnitCount() const override;
 };
 
 #endif /* TASKSURVEY_HPP */

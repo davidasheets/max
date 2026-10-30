@@ -3235,17 +3235,6 @@
 					"ru-RU": "Здесь вы можете увидеть режим сохраненной игры"
 				}
 			},
-			"AI_TARGETING_BUTTON": {
-				"coordinates": {
-					"ux": 20,
-					"uy": 6,
-					"lx": 220,
-					"ly": 35
-				},
-				"text": {
-					"en-US": "Shows how the computer opponents of this game pick whom to fight. Changes apply from the next turn and go into every game saved afterwards; the settings for new games stay as they are."
-				}
-			},
 			"SAVE_BUTTON": {
 				"coordinates": {
 					"ux": 134,
@@ -5418,6 +5407,28 @@
 			}
 		},
 		"PREFS_MENU_SETUP": {
+			"AI_ECONOMY_BUTTON": {
+				"coordinates": {
+					"ux": 484,
+					"uy": 409,
+					"lx": 584,
+					"ly": 439
+				},
+				"text": {
+					"en-US": "Opens the AI economy of this game: how eagerly the computer opponents build mines and factories and how many surveyors they keep. Changes apply from the next turn and go into every game saved afterwards; the settings for new games stay as they are."
+				}
+			},
+			"AI_TARGETING_BUTTON": {
+				"coordinates": {
+					"ux": 220,
+					"uy": 409,
+					"lx": 320,
+					"ly": 439
+				},
+				"text": {
+					"en-US": "Opens the AI targeting of this game: how the computer opponents pick whom to fight. Changes apply from the next turn and go into every game saved afterwards; the settings for new games stay as they are."
+				}
+			},
 			"MUSIC_VOLUME": {
 				"coordinates": {
 					"ux": 225,
@@ -5822,6 +5833,28 @@
 			}
 		},
 		"SETUP_MENU_SETUP": {
+			"AI_ECONOMY_BUTTON": {
+				"coordinates": {
+					"ux": 484,
+					"uy": 409,
+					"lx": 584,
+					"ly": 439
+				},
+				"text": {
+					"en-US": "Opens the AI economy new custom and hot seat games start with: how eagerly the computer opponents build mines and factories and how many surveyors they keep. Every default is the original game."
+				}
+			},
+			"AI_TARGETING_BUTTON": {
+				"coordinates": {
+					"ux": 220,
+					"uy": 409,
+					"lx": 320,
+					"ly": 439
+				},
+				"text": {
+					"en-US": "Opens the AI targeting new custom and hot seat games start with: how the computer opponents pick whom to fight. The same mode and weights are on the custom game options screen."
+				}
+			},
 			"MEMORY_MODE": {
 				"coordinates": {
 					"ux": 406,
@@ -7274,7 +7307,7 @@
 					"ly": 474
 				},
 				"text": {
-					"en-US": "Choose how computer opponents pick whom to fight. Classic keeps the original rules: every computer attacks the human players and fights another computer only when one of them makes the other its target. Balanced and Free-for-all treat human and computer players alike and score every opponent with the AI weights. In Balanced games a computer fights its target, anybody that damaged it lately and any computer hunting it; in Free-for-all games it fights anybody it meets. AI weights opens the scores for tuning. Games keep their mode and weights in their save files, and the File menu can change them during a game."
+					"en-US": "Choose how computer opponents pick whom to fight. Classic keeps the original rules: every computer attacks the human players and fights another computer only when one of them makes the other its target. Balanced and Free-for-all treat human and computer players alike and score every opponent with the AI weights. In Balanced games a computer fights its target, anybody that damaged it lately and any computer hunting it; in Free-for-all games it fights anybody it meets. AI weights opens the scores for tuning. Games keep their mode and weights in their save files, and the AI targeting button of the in-game Preferences can change them during a game."
 				}
 			},
 			"PLAY_MODE": {

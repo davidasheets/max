@@ -29,8 +29,6 @@
 
 #include "access.hpp"
 #include "ai.hpp"
-#include "aitargeting.hpp"
-#include "aitargetingmenu.hpp"
 #include "button.hpp"
 #include "flicsmgr.hpp"
 #include "game_manager.hpp"
@@ -52,8 +50,8 @@
 
 #define SAVESLOT_MENU_TITLE_COUNT 8
 
-/* arrows, Load, Help, Return or Cancel, Quit, Save and AI targeting */
-static constexpr int32_t SaveLoadMenu_ButtonCount{8};
+/* arrows, Load, Help, Return or Cancel, Quit and Save */
+static constexpr int32_t SaveLoadMenu_ButtonCount{7};
 
 class SaveSlot {
     const char* SaveLoadMenu_SaveTypeTitles[SAVESLOT_MENU_TITLE_COUNT] = {_(494c), _(8b45), _(2682), _(4bf8),
@@ -273,13 +271,6 @@ void SaveLoadMenu_Init(const MissionCategory mission_category, SaveSlot* slots, 
                                                WindowManager_ScaleUly(window, 438), _(d4ac), 1024);
         buttons[6] = SaveLoadMenu_CreateButton(window->id, MNUBTN2U, MNUBTN2D, WindowManager_ScaleUlx(window, 132),
                                                WindowManager_ScaleUly(window, 438), _(1509), 1022);
-
-        /* the AI targeting rules of the game being played, saved with it */
-        if (!Remote_IsNetworkGame) {
-            /* the wide button of the main menu, "AI targeting" does not fit on the menu buttons of this screen */
-            buttons[7] = SaveLoadMenu_CreateButton(window->id, BLANK_UP, BLANK_DN, WindowManager_ScaleUlx(window, 20),
-                                                   WindowManager_ScaleUly(window, 6), _(d700), 1025);
-        }
     }
 
     win_draw(window->id);
@@ -528,16 +519,6 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
                         }
 
                         exit_loop = true;
-                    }
-                } break;
-
-                case 1025: {
-                    ResourceManager_GetSoundManager().PlaySfx(KCARG0);
-
-                    AiTargetingConfig config = AiTargeting_GetConfig();
-
-                    if (AiTargetingMenu_Menu(config, true)) {
-                        AiTargeting_SetConfig(config);
                     }
                 } break;
 

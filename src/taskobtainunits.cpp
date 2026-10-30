@@ -149,7 +149,7 @@ uint16_t TaskObtainUnits::GetPriority() const {
     uint16_t flags;
 
     if (m_parent != nullptr) {
-        flags = m_parent->GetPriority();
+        flags = priority_override ? priority_override : m_parent->GetPriority();
     } else {
         flags = TASK_PRIORITY_MOVE;
     }
@@ -275,6 +275,22 @@ void TaskObtainUnits::EndTurn() {
         }
 
         init = false;
+
+    } else if (retry && units.GetCount() && !HasPendingProduction()) {
+        bool IsUnitTypeRequested[UNIT_END];
+
+        memset(IsUnitTypeRequested, false, sizeof(IsUnitTypeRequested));
+
+        for (uint32_t i = 0; i < units.GetCount(); ++i) {
+            const ResourceID unit_type = *units[i];
+
+            if (!(ResourceManager_GetUnit(unit_type).GetFlags() & STATIONARY) && unit_type != CONSTRCT &&
+                unit_type != ENGINEER && !IsUnitTypeRequested[unit_type]) {
+                IsUnitTypeRequested[unit_type] = true;
+
+                RequestUnits(unit_type, m_team, CountInstancesOfUnitType(unit_type), point);
+            }
+        }
     }
 
     if (!units.GetCount()) {
@@ -285,6 +301,16 @@ void TaskObtainUnits::EndTurn() {
         m_parent = nullptr;
         TaskManager.RemoveTask(*this);
     }
+}
+
+bool TaskObtainUnits::HasPendingProduction() {
+    for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end; ++it) {
+        if ((*it).GetType() == TaskType_TaskCreateUnit && (*it).GetParent() == this) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 void TaskObtainUnits::RequestUnits(ResourceID unit_type, uint16_t team, int32_t requested_amount, Point site) {

@@ -80,9 +80,35 @@ The AI weights button opens the scores:
 
 New games take the mode from `ai_targeting` (0 classic, 1 balanced, 2 free-for-all) in the `OPTIONS` section of
 `settings.json` and the weights from its `AI_TARGETING` section, which can also be edited by hand. The mode and
-weights of a game are kept in its save files: the AI targeting button of the in-game File menu changes them for the
-game being played, and any game saved afterwards keeps the new values. Games saved by older versions use the classic
-rules. Each change of target is written to the log with the scores behind it.
+weights of a game are kept in its save files: the AI targeting button of the in-game Preferences changes them for the
+game being played, and any game saved afterwards keeps the new values. The same button in the Setup screen of the main
+menu edits the values new games start with. Games saved by older versions use the classic rules. Each change of target
+is written to the log with the scores behind it.
+
+### AI economy
+
+The computer players of the original game build a mine only when their mines produce less than their buildings use,
+and only once no other building job is waiting. They also build mines only on ground they have surveyed, with a single
+surveyor, and add factories of their main type slowly. The AI economy button in the Preferences (in a game) and in
+the Setup screen of the main menu (for new games) changes that:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| Raw / Fuel / Gold surplus | 0 | production per turn the computer aims for beyond what its buildings use |
+| Stockpile weight | 100% | how much of the stored materials count against the need for mines, less builds mines sooner |
+| Factory divisor | 3 | factories of the main type grow with all factories divided by this, 2 grows faster |
+| Factory every | Off | adds one factory of the main type to the target every this many turns |
+| Economy first | Off | looks for mines before the other building jobs instead of after them |
+| Minimum mines | 0 | mines kept at least, where the computer knows good sites |
+| Mine every | Off | raises the minimum mines by one every this many turns |
+| Maximum mines | No limit | no more mines than this |
+| Surveyors | 1 | surveyors the computer keeps searching for resources, more than 1 are ordered from its light vehicle plants with the weight of exploration until they arrive |
+
+Every default is the original game. New custom and hot seat games take the values from the `AI_ECONOMY` section of
+`settings.json`, other games use the defaults. The values of a game are kept in its save files, games saved by older
+versions use the defaults. Once a turn each computer player writes a line starting with `AI economy:` to the log
+with its mines, factories, surveyors, mining capacity, the balance of production against needs (negative is short)
+and why it did or did not plan a mine.
 
 ### Up to 8 teams
 
