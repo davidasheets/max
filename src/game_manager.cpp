@@ -7756,8 +7756,35 @@ void GameManager_UpdateInfoDisplay(UnitInfo* unit) {
 
         Text_SetFont(GNW_TEXT_FONT_2);
 
-        win_print(window->id, GameManager_GetUnitStatusMessage(unit).GetCStr(), 128, window->window.ulx,
-                  window->window.uly + Text_GetHeight(), GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | 0xA2);
+        SmartString status = GameManager_GetUnitStatusMessage(unit);
+        SmartString building_name;
+
+        /* the player's constructors and engineers also tell what they are building */
+        if ((unit->GetUnitType() == CONSTRCT || unit->GetUnitType() == ENGINEER) &&
+            unit->team == GameManager_PlayerTeam && unit->GetOrder() == ORDER_BUILD &&
+            unit->GetOrderState() != ORDER_STATE_UNIT_READY && unit->GetBuildList().GetCount() > 0) {
+            building_name = ResourceManager_GetUnit(unit->GetConstructedUnitType()).GetSingularName().data();
+
+            SmartString line = status;
+
+            line += " ";
+            line += building_name;
+
+            if (Text_GetWidth(line.GetCStr()) <= 128) {
+                status = line;
+                building_name = "";
+            }
+        }
+
+        win_print(window->id, status.GetCStr(), 128, window->window.ulx, window->window.uly + Text_GetHeight(),
+                  GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | 0xA2);
+
+        if (building_name.GetLength() > 0) {
+            /* too long for one line, the name goes below */
+            win_print(window->id, building_name.GetCStr(), 128, window->window.ulx,
+                      window->window.uly + 2 * Text_GetHeight(),
+                      GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | 0xA2);
+        }
 
         GameManager_FillOrRestoreWindow(WINDOW_STAT_WINDOW, COLOR_BLACK, false);
 
