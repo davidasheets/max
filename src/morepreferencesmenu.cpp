@@ -59,14 +59,13 @@ constexpr int32_t MorePreferences_InfoUly{285};
 constexpr int32_t MorePreferences_InfoHeight{80};
 constexpr int32_t MorePreferences_ButtonsUly{383};
 
-enum : int32_t {
-    MORE_PREFERENCES_KEY_DONE = 1000,
-    MORE_PREFERENCES_KEY_CANCEL = 1001,
-    MORE_PREFERENCES_KEY_AI_TARGETING = 1100,
-    MORE_PREFERENCES_KEY_AI_ECONOMY = 1101,
-    MORE_PREFERENCES_KEY_MARKING = 1200,
-    MORE_PREFERENCES_KEY_HOTKEY = 1300,
-};
+/* key values of the controls, plain integers as they are added to the row and action numbers */
+constexpr int32_t MORE_PREFERENCES_KEY_DONE{1000};
+constexpr int32_t MORE_PREFERENCES_KEY_CANCEL{1001};
+constexpr int32_t MORE_PREFERENCES_KEY_AI_TARGETING{1100};
+constexpr int32_t MORE_PREFERENCES_KEY_AI_ECONOMY{1101};
+constexpr int32_t MORE_PREFERENCES_KEY_MARKING{1200};
+constexpr int32_t MORE_PREFERENCES_KEY_HOTKEY{1300};
 
 struct MarkingCheckbox {
     const char* setting_key;
