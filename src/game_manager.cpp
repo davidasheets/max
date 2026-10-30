@@ -7853,12 +7853,29 @@ void GameManager_UpdateInfoDisplay(UnitInfo* unit) {
 
         SmartString status = GameManager_GetUnitStatusMessage(unit);
         SmartString building_name;
+        SmartString building_progress;
 
         /* the player's constructors and engineers also tell what they are building */
         if ((unit->GetUnitType() == CONSTRCT || unit->GetUnitType() == ENGINEER) &&
             unit->team == GameManager_PlayerTeam && unit->GetOrder() == ORDER_BUILD &&
             unit->GetOrderState() != ORDER_STATE_UNIT_READY && unit->GetBuildList().GetCount() > 0) {
-            building_name = ResourceManager_GetUnit(unit->GetConstructedUnitType()).GetSingularName().data();
+            const ResourceID constructed_type = unit->GetConstructedUnitType();
+            int32_t turns_to_build;
+
+            building_name = ResourceManager_GetUnit(constructed_type).GetSingularName().data();
+
+            /* the turns left and the material this turn uses, the build rate drops when the cargo runs low */
+            (void)unit->GetTurnsToBuild(constructed_type, unit->GetBuildRate(), &turns_to_build);
+
+            /* the build time is only set once the site is chosen */
+            const int32_t build_time =
+                unit->build_time > 0 ? unit->build_time : BuildMenu_GetTurnsToBuild(constructed_type, unit->team);
+            const int32_t build_rate =
+                std::min(unit->GetBuildRate(),
+                         BuildMenu_GetMaxPossibleBuildRate(unit->GetUnitType(), build_time, unit->storage));
+
+            building_progress.Sprintf(80, turns_to_build == 1 ? _(d74c) : _(d74d), turns_to_build,
+                                      Cargo_GetRawConsumptionRate(unit->GetUnitType(), build_rate));
 
             SmartString line = status;
 
@@ -7874,10 +7891,18 @@ void GameManager_UpdateInfoDisplay(UnitInfo* unit) {
         win_print(window->id, status.GetCStr(), 128, window->window.ulx, window->window.uly + Text_GetHeight(),
                   GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | 0xA2);
 
+        int32_t line_uly = window->window.uly + 2 * Text_GetHeight();
+
         if (building_name.GetLength() > 0) {
             /* too long for one line, the name goes below */
-            win_print(window->id, building_name.GetCStr(), 128, window->window.ulx,
-                      window->window.uly + 2 * Text_GetHeight(),
+            win_print(window->id, building_name.GetCStr(), 128, window->window.ulx, line_uly,
+                      GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | 0xA2);
+
+            line_uly += Text_GetHeight();
+        }
+
+        if (building_progress.GetLength() > 0) {
+            win_print(window->id, building_progress.GetCStr(), 128, window->window.ulx, line_uly,
                       GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | 0xA2);
         }
 

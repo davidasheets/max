@@ -9068,6 +9068,12 @@
 		},
 		"d74b": {
 			"en-US": "Mark Off Buildings"
+		},
+		"d74c": {
+			"en-US": "%i turn, %i material/turn"
+		},
+		"d74d": {
+			"en-US": "%i turns, %i material/turn"
 		}
 	}
 }
