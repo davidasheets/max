@@ -6075,6 +6075,17 @@
 			}
 		},
 		"MORE_PREFS_SETUP": {
+			"DEBRIS_MATERIAL": {
+				"coordinates": {
+					"ux": 406,
+					"uy": 115,
+					"lx": 584,
+					"ly": 135
+				},
+				"text": {
+					"en-US": "When checked together with Mark Debris, the material each piece of debris holds is shown in blue on its upper left square, the way the survey display shows resources. Where the survey display shows a marker on the same square, the survey marker is shown. Greyed out while Mark Debris is off."
+				}
+			},
 			"MARK_OFF_BUILDINGS": {
 				"coordinates": {
 					"ux": 225,

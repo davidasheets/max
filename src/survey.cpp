@@ -120,6 +120,24 @@ void Survey_SurveyArea(UnitInfo* unit, int32_t radius) {
     }
 }
 
+bool Survey_IsMarkerShown(uint16_t team, int32_t grid_x, int32_t grid_y) {
+    if (grid_x < 0 || grid_y < 0 || grid_x >= ResourceManager_MapSize.x || grid_y >= ResourceManager_MapSize.y ||
+        Access_GetModifiedSurfaceType(grid_x, grid_y) == SURFACE_TYPE_AIR) {
+        return false;
+    }
+
+    const uint32_t mask =
+        (GameManager_MaxSurvey ? 0xFFFF : 0x0000) | UnitsManager_TeamInfo[team].team_units->hash_team_id;
+    const uint16_t cargo = ResourceManager_CargoMap[ResourceManager_MapSize.x * grid_y + grid_x];
+
+    if (!(cargo & mask)) {
+        return false;
+    }
+
+    /* zoomed out the markers of empty squares are left out, see Survey_RenderMarker() */
+    return Gfx_ZoomLevel > 16 || (cargo & CARGO_MASK) > 0;
+}
+
 void Survey_RenderMarkers(uint16_t team, int32_t grid_ulx, int32_t grid_uly, int32_t grid_lrx) {
     CTInfo* team_info;
     WindowInfo* window;

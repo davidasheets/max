@@ -51,6 +51,10 @@ void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode = true);
 void DrawMap_RenderUnits();
 void DrawMap_RenderMapTiles(DrawMapBuffer* drawmap, bool display_button_grid);
 void DrawMap_RenderSurveyDisplay(DrawMapBuffer* drawmap);
+/* The material of debris, on the debris squares in \p drawmap, skipping squares that show a survey marker when
+ * \p survey_displayed.
+ */
+void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed);
 void DrawMap_RedrawDirtyZones();
 bool DrawMap_IsInsideBounds(Rect* bounds);
 void DrawMap_ClearDirtyZones();

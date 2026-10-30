@@ -35,6 +35,7 @@
 #include "grbuf.h"
 #include "helpmenu.hpp"
 #include "hotkeys.hpp"
+#include "image.hpp"
 #include "input.h"
 #include "menu.hpp"
 #include "mouseevent.hpp"
@@ -73,11 +74,16 @@ struct MarkingCheckbox {
     int32_t row;
 };
 
-constexpr std::array<MarkingCheckbox, 3> MorePreferences_Markings{{
+constexpr std::array<MarkingCheckbox, 4> MorePreferences_Markings{{
     {"mark_off_buildings", MorePreferences_Left, 0},
     {"mark_off_generators", MorePreferences_Column, 0},
     {"mark_rubble", MorePreferences_Left, 1},
+    {"show_rubble_material", MorePreferences_Column, 1},
 }};
+
+/* the debris material count only works with the debris marking */
+constexpr size_t MorePreferences_MarkRubble{2};
+constexpr size_t MorePreferences_ShowRubbleMaterial{3};
 
 const char* MorePreferences_GetMarkingName(size_t index) {
     switch (index) {
@@ -85,8 +91,10 @@ const char* MorePreferences_GetMarkingName(size_t index) {
             return _(d74b);
         case 1:
             return _(d74e);
-        default:
+        case 2:
             return _(d755);
+        default:
+            return _(d766);
     }
 }
 
@@ -99,6 +107,8 @@ class MorePreferencesMenu : public Window {
     Button* button_ai_targeting{nullptr};
     Button* button_ai_economy{nullptr};
     std::array<Button*, MorePreferences_Markings.size()> marking_buttons{};
+    std::unique_ptr<Image> material_label_background;
+    int32_t material_label_state{-1};
     std::array<Button*, HOTKEY_COUNT> key_buttons{};
     std::array<int32_t, HOTKEY_COUNT> keys{};
     std::unique_ptr<uint8_t[]> info_background;
@@ -116,6 +126,7 @@ class MorePreferencesMenu : public Window {
     void FinishCapture(int32_t scancode);
     void ProcessCapture(int32_t key);
     void Accept();
+    void UpdateMaterialCheckbox();
 
 public:
     explicit MorePreferencesMenu(bool in_game);
@@ -152,7 +163,17 @@ MorePreferencesMenu::MorePreferencesMenu(bool in_game)
 
         marking_buttons[i] = button;
 
-        Text_TextBox(&window, MorePreferences_GetMarkingName(i), marking.ulx + 25, uly - 2, 155, 24, false, true);
+        if (i == MorePreferences_ShowRubbleMaterial) {
+            /* drawn greyed out while debris is not marked, it keeps its state */
+            button->CopyUpDisabled(UNCHKED);
+            button->CopyDownDisabled(CHECKED);
+
+            material_label_background = std::make_unique<Image>(marking.ulx + 25, uly - 2, 155, 24);
+            material_label_background->Copy(&window);
+
+        } else {
+            Text_TextBox(&window, MorePreferences_GetMarkingName(i), marking.ulx + 25, uly - 2, 155, 24, false, true);
+        }
     }
 
     /* the keys of the map displays */
@@ -207,6 +228,37 @@ MorePreferencesMenu::MorePreferencesMenu(bool in_game)
         marking_buttons[i]->SetRestState(
             ResourceManager_GetSettings()->GetNumericValue(MorePreferences_Markings[i].setting_key) != 0);
     }
+
+    UpdateMaterialCheckbox();
+}
+
+void MorePreferencesMenu::UpdateMaterialCheckbox() {
+    const bool enabled = win_button_down(marking_buttons[MorePreferences_MarkRubble]->GetId()) != 0;
+
+    if (material_label_state == static_cast<int32_t>(enabled)) {
+        return;
+    }
+
+    material_label_state = enabled;
+
+    Button* button = marking_buttons[MorePreferences_ShowRubbleMaterial];
+
+    material_label_background->Write(&window);
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+    Text_TextBox(&window, MorePreferences_GetMarkingName(MorePreferences_ShowRubbleMaterial),
+                 material_label_background->GetULX(), material_label_background->GetULY(),
+                 material_label_background->GetWidth(), material_label_background->GetHeight(), false, true,
+                 enabled ? Fonts_GoldColor : Fonts_DarkGrayColor);
+
+    if (enabled) {
+        button->Enable();
+
+    } else {
+        button->Disable();
+    }
+
+    win_draw_rect(window.id, &window.window);
 }
 
 MorePreferencesMenu::~MorePreferencesMenu() {
@@ -407,6 +459,8 @@ void MorePreferencesMenu::Run() {
             if (value >= MORE_PREFERENCES_KEY_MARKING &&
                 value < MORE_PREFERENCES_KEY_MARKING + static_cast<int32_t>(MorePreferences_Markings.size())) {
                 /* the checkboxes switch on their own */
+                UpdateMaterialCheckbox();
+
                 continue;
             }
 

@@ -1099,6 +1099,8 @@ void GameManager_RenderSurveyIndicator(DrawMapBuffer* drawmap) {
     if (is_survey_displayed != is_toggle_on) {
         DrawMap_RenderSurveyDisplay(drawmap);
     }
+
+    DrawMap_RenderRubbleMaterial(drawmap, is_survey_displayed != is_toggle_on);
 }
 
 void GameManager_RenderMultiSelectIndicator() {

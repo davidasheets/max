@@ -178,7 +178,10 @@ by default, which keeps the original look. The settings are `mark_off_buildings`
 `PREFERENCES` section of `settings.json`.
 
 A Mark Debris checkbox does the same in blue for debris that still holds material, so that it is easy to see where a
-bulldozer can scavenge. The setting is `mark_rubble`.
+bulldozer can scavenge. The setting is `mark_rubble`. With it, Debris Material shows how much material each piece of
+debris holds, in blue on a black plate on its upper left square, when zoomed in as far as the survey display shows
+its numbers. A survey marker on the same square wins while the survey display is on. Debris Material is greyed out
+while Mark Debris is off; its setting is `show_rubble_material`.
 
 ### Survey toggle key
 

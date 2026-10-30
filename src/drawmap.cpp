@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <iterator>
+#include <string>
 
 #include "access.hpp"
 #include "color.h"
@@ -85,8 +86,11 @@ static void DrawMap_RenderMarker(UnitInfoGroup* group, UnitInfo* unit, Color col
 static bool DrawMap_MarkOffBuildings;
 static bool DrawMap_MarkOffGenerators;
 
-/* The "mark_rubble" preference: rubble that a bulldozer can turn into material gets a pulsing blue hatch. */
+/* The "mark_rubble" preference: rubble that a bulldozer can turn into material gets a pulsing blue hatch. With it the
+ * "show_rubble_material" preference shows how much material the rubble holds.
+ */
 static bool DrawMap_MarkRubble;
+static bool DrawMap_ShowRubbleMaterial;
 static uint32_t DrawMap_OffBuildingPulseStep;
 static uint64_t DrawMap_OffBuildingPulseTime;
 
@@ -469,15 +473,18 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const bool mark_buildings = ResourceManager_GetSettings()->GetNumericValue("mark_off_buildings") != 0;
     const bool mark_generators = ResourceManager_GetSettings()->GetNumericValue("mark_off_generators") != 0;
     const bool mark_rubble = ResourceManager_GetSettings()->GetNumericValue("mark_rubble") != 0;
+    const bool show_rubble_material =
+        mark_rubble && ResourceManager_GetSettings()->GetNumericValue("show_rubble_material") != 0;
 
     /* a switch that changed adds or removes the hatch of every unit that could have one */
     const bool switched = mark_buildings != DrawMap_MarkOffBuildings || mark_generators != DrawMap_MarkOffGenerators ||
-                          mark_rubble != DrawMap_MarkRubble;
+                          mark_rubble != DrawMap_MarkRubble || show_rubble_material != DrawMap_ShowRubbleMaterial;
     bool redraw = false;
 
     DrawMap_MarkOffBuildings = mark_buildings;
     DrawMap_MarkOffGenerators = mark_generators;
     DrawMap_MarkRubble = mark_rubble;
+    DrawMap_ShowRubbleMaterial = show_rubble_material;
 
     if (mark_buildings || mark_generators || mark_rubble) {
         const uint64_t time = timer_get();
@@ -1222,6 +1229,68 @@ void DrawMap_RenderSurveyDisplay(DrawMapBuffer* drawmap) {
                                      bounds.ulx + point.x);
             }
         }
+    }
+}
+
+void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed) {
+    /* like the numbers of the survey markers, only when zoomed in far enough */
+    if (!DrawMap_ShowRubbleMaterial || Gfx_ZoomLevel <= 16 || !drawmap->GetBuffer()) {
+        return;
+    }
+
+    WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const Rect* bounds = drawmap->GetBounds();
+    uint8_t** buffer = drawmap->GetBuffer();
+    const int32_t tile_size = (GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
+
+    /* about the size of the numbers of the survey markers */
+    Text_SetFont(Gfx_ZoomLevel >= 48 ? GNW_TEXT_FONT_1 : (Gfx_ZoomLevel >= 32 ? GNW_TEXT_FONT_5 : GNW_TEXT_FONT_2));
+
+    for (auto it = UnitsManager_GroundCoverUnits.Begin(), it_end = UnitsManager_GroundCoverUnits.End(); it != it_end;
+         ++it) {
+        UnitInfo* unit = it->Get();
+
+        if (!DrawMap_IsScavengeableRubble(unit)) {
+            continue;
+        }
+
+        /* the number goes on the upper left square of large rubble */
+        const int32_t grid_x = unit->grid_x;
+        const int32_t grid_y = unit->grid_y;
+
+        if (grid_x < bounds->ulx || grid_x >= bounds->lrx || grid_y < bounds->uly || grid_y >= bounds->lry ||
+            !buffer[grid_x - bounds->ulx][grid_y - bounds->uly]) {
+            continue;
+        }
+
+        /* a survey marker on the square wins */
+        if (survey_displayed && Survey_IsMarkerShown(GameManager_PlayerTeam, grid_x, grid_y)) {
+            continue;
+        }
+
+        const int32_t ulx =
+            ((grid_x * GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
+        const int32_t uly =
+            ((grid_y * GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly;
+
+        /* text cannot be clipped, a square only partly in view keeps its number until it is fully in view */
+        if (ulx < 0 || uly < 0 || ulx + tile_size > WindowManager_MapWidth ||
+            uly + tile_size > WindowManager_MapHeight) {
+            continue;
+        }
+
+        const std::string text = std::to_string(unit->storage);
+
+        /* on a black plate, so that the number stands out from the blue stripes and the ground */
+        const int32_t width = std::min(tile_size, Text_GetWidth(text.c_str()) + 4);
+        const int32_t height = std::min(tile_size, Text_GetHeight() + 2);
+        const int32_t plate_ulx = ulx + (tile_size - width) / 2;
+        const int32_t plate_uly = uly + (tile_size - height) / 2;
+
+        buf_fill(&window->buffer[plate_uly * window->width + plate_ulx], width, height, window->width, COLOR_BLACK);
+
+        Text_TextBox(window->buffer, window->width, text.c_str(), plate_ulx, plate_uly, width, height, COLOR_BLUE,
+                     true);
     }
 }
 

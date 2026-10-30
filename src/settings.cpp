@@ -160,6 +160,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"mark_off_buildings", {0, "PREFERENCES"}},
     {"mark_off_generators", {0, "PREFERENCES"}},
     {"mark_rubble", {0, "PREFERENCES"}},
+    {"show_rubble_material", {0, "PREFERENCES"}},
     {"hotkey_own_ground_range", {SDL_SCANCODE_LSHIFT, "HOTKEYS"}},
     {"hotkey_own_air_range", {SDL_SCANCODE_LSHIFT, "HOTKEYS"}},
     {"hotkey_own_scan_range", {0, "HOTKEYS"}},
