@@ -238,7 +238,9 @@ struct MenuFlic {
     WindowInfo sw;
     WindowInfo dw;
     Flic* flc;
+    /* rows at the top that the animation leaves to the status text, and how many the unit type needs at least */
     int32_t text_height;
+    int32_t base_text_height;
 };
 
 static struct MenuGuiItem GameManager_MenuItems[] = {
@@ -7191,6 +7193,7 @@ void GameManager_MenuCreateFlic(ResourceID unit_type, int32_t ulx, int32_t uly) 
     Text_SetFont(GNW_TEXT_FONT_2);
 
     GameManager_Flic.text_height = Text_GetHeight() * (unit_type == COMMANDO ? 3 : 2) + 1;
+    GameManager_Flic.base_text_height = GameManager_Flic.text_height;
 
     Text_SetFont(font_id);
 
@@ -7855,8 +7858,8 @@ void GameManager_UpdateInfoDisplay(UnitInfo* unit) {
         SmartString building_name;
         SmartString building_progress;
 
-        /* the player's constructors and engineers also tell what they are building */
-        if ((unit->GetUnitType() == CONSTRCT || unit->GetUnitType() == ENGINEER) &&
+        /* the player's constructors, engineers and factories also tell what they are building */
+        if ((unit->GetUnitType() == CONSTRCT || unit->GetUnitType() == ENGINEER || (unit->flags & STATIONARY)) &&
             unit->team == GameManager_PlayerTeam && unit->GetOrder() == ORDER_BUILD &&
             unit->GetOrderState() != ORDER_STATE_UNIT_READY && unit->GetBuildList().GetCount() > 0) {
             const ResourceID constructed_type = unit->GetConstructedUnitType();
@@ -7864,7 +7867,9 @@ void GameManager_UpdateInfoDisplay(UnitInfo* unit) {
 
             building_name = ResourceManager_GetUnit(constructed_type).GetSingularName().data();
 
-            /* the turns left and the material this turn uses, the build rate drops when the cargo runs low */
+            /* the turns left and the material this turn uses, the build rate of a constructor or engineer drops when
+             * its cargo runs low
+             */
             (void)unit->GetTurnsToBuild(constructed_type, unit->GetBuildRate(), &turns_to_build);
 
             /* the build time is only set once the site is chosen */
@@ -7886,6 +7891,25 @@ void GameManager_UpdateInfoDisplay(UnitInfo* unit) {
                 status = line;
                 building_name = "";
             }
+        }
+
+        /* The animation keeps clear of the rows of the status text. Extra lines take more rows, and rows that are no
+         * longer needed get their part of the picture back.
+         */
+        if (GameManager_Flic.sw.buffer) {
+            const int32_t extra_lines = (building_name.GetLength() > 0 ? 1 : 0) + (building_progress.GetLength() > 0);
+            const int32_t text_height =
+                std::max(GameManager_Flic.base_text_height, Text_GetHeight() * (2 + extra_lines) + 1);
+
+            if (text_height < GameManager_Flic.text_height) {
+                Rect bounds = GameManager_Flic.dw.window;
+
+                bounds.uly += text_height;
+
+                GameManager_DrawFlic(&bounds);
+            }
+
+            GameManager_Flic.text_height = text_height;
         }
 
         win_print(window->id, status.GetCStr(), 128, window->window.ulx, window->window.uly + Text_GetHeight(),
