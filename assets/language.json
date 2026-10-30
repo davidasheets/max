@@ -9074,6 +9074,9 @@
 		},
 		"d74d": {
 			"en-US": "%i turns, %i material/turn"
+		},
+		"d74e": {
+			"en-US": "Mark Off Generators"
 		}
 	}
 }

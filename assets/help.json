@@ -5409,13 +5409,24 @@
 		"PREFS_MENU_SETUP": {
 			"MARK_OFF_BUILDINGS": {
 				"coordinates": {
-					"ux": 406,
-					"uy": 300,
-					"lx": 584,
-					"ly": 320
+					"ux": 225,
+					"uy": 310,
+					"lx": 406,
+					"ly": 330
 				},
 				"text": {
-					"en-US": "When checked, your buildings that are switched off, and factories that were stopped, are covered by pulsing red stripes so that they are easy to spot on the map."
+					"en-US": "When checked, your buildings that are switched off, and factories that were stopped, are covered by pulsing red stripes so that they are easy to spot on the map. Power generators and power stations have their own checkbox."
+				}
+			},
+			"MARK_OFF_GENERATORS": {
+				"coordinates": {
+					"ux": 406,
+					"uy": 310,
+					"lx": 584,
+					"ly": 330
+				},
+				"text": {
+					"en-US": "When checked, your power generators and power stations that are switched off are covered by pulsing red stripes. A base often keeps spare generators off on purpose, so they have their own checkbox."
 				}
 			},
 			"AI_ECONOMY_BUTTON": {
@@ -5603,9 +5614,9 @@
 			"ANIMATE_EFFECTS": {
 				"coordinates": {
 					"ux": 225,
-					"uy": 240,
+					"uy": 230,
 					"lx": 406,
-					"ly": 260
+					"ly": 250
 				},
 				"text": {
 					"en-US": "Clicking \"Animate Effects\" turns the unit animations on and off. If you're playing the game on a slower computer, turning off the animations will increase the speed of the game.",
@@ -5619,9 +5630,9 @@
 			"FAST_UNIT_MOVES": {
 				"coordinates": {
 					"ux": 225,
-					"uy": 260,
+					"uy": 250,
 					"lx": 406,
-					"ly": 280
+					"ly": 270
 				},
 				"text": {
 					"en-US": "When checked, the \"Double Unit Steps\" will cause your units to move at a faster pace across the game screen, rather than at the normal realistic speed.",
@@ -5635,9 +5646,9 @@
 			"ENEMY_SPOTTED": {
 				"coordinates": {
 					"ux": 225,
-					"uy": 280,
+					"uy": 270,
 					"lx": 406,
-					"ly": 300
+					"ly": 290
 				},
 				"text": {
 					"en-US": "When checked, this feature will immediately halt any moving unit as soon as an enemy is detected by its radar. If a unit is part of a group then the entire group will stop also. When unchecked, the unit will continue to move until it reaches the end of its path or its speed points are exhausted.",
@@ -5651,9 +5662,9 @@
 			"QUICK_SCROLL": {
 				"coordinates": {
 					"ux": 225,
-					"uy": 300,
+					"uy": 290,
 					"lx": 406,
-					"ly": 320
+					"ly": 310
 				},
 				"text": {
 					"en-US": "The position of the slider indicates the rate at which the screen will scroll. Positioned to the right will scroll quicker. Positioned to the left will scroll slower.",
@@ -5667,9 +5678,9 @@
 			"CLICK_TO_SCROLL": {
 				"coordinates": {
 					"ux": 406,
-					"uy": 240,
+					"uy": 230,
 					"lx": 584,
-					"ly": 260
+					"ly": 250
 				},
 				"text": {
 					"en-US": "When checked, the \"Click to Scroll\" button requires the left mouse button to be held in order to scroll the map window. When not checked simply moving your mouse cursor to the edge of the map will scroll it.",
@@ -5683,9 +5694,9 @@
 			"FOLLOW_UNIT": {
 				"coordinates": {
 					"ux": 406,
-					"uy": 260,
+					"uy": 250,
 					"lx": 584,
-					"ly": 280
+					"ly": 270
 				},
 				"text": {
 					"en-US": "When the \"Track Selected Unit\" button is checked, the screen will automatically scroll to follow the movements of the selected unit.",
@@ -5699,9 +5710,9 @@
 			"AUTO_SELECT_UNIT": {
 				"coordinates": {
 					"ux": 406,
-					"uy": 280,
+					"uy": 270,
 					"lx": 584,
-					"ly": 300
+					"ly": 290
 				},
 				"text": {
 					"en-US": "When \"Auto-Select\" is on, the game will automatically switch to the next unit when the selected unit has run out of movement points.",

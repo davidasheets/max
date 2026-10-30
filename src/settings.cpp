@@ -157,6 +157,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"auto_select", {0, "PREFERENCES"}},
     {"enemy_halt", {1, "PREFERENCES"}},
     {"mark_off_buildings", {0, "PREFERENCES"}},
+    {"mark_off_generators", {0, "PREFERENCES"}},
     {"red_team_name", {std::string("Player 1"), "TEAMS"}},
     {"green_team_name", {std::string("Player 2"), "TEAMS"}},
     {"blue_team_name", {std::string("Player 3"), "TEAMS"}},

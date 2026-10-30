@@ -73,11 +73,15 @@ static void DrawMap_RenderMapTile(int32_t ulx, int32_t uly, Rect bounds, uint8_t
 static void DrawMap_RenderSimpleGridOverlay(WindowInfo* window, Rect pixel_bounds, const Rect& grid_bounds);
 static void DrawMap_RenderComplexGridOverlay(WindowInfo* window, Rect pixel_bounds, int32_t grid_x, int32_t grid_y);
 static bool DrawMap_IsBuildingOff(UnitInfo* unit);
+static bool DrawMap_IsOffBuildingMarked(UnitInfo* unit);
 static void DrawMap_GetUnitMapBounds(UnitInfo* unit, Rect& bounds);
 static void DrawMap_RenderOffBuildingMarker(UnitInfoGroup* group, UnitInfo* unit);
 
-/* The "mark_off_buildings" preference: buildings of the player that are switched off get a pulsing red hatch. */
+/* The "mark_off_buildings" and "mark_off_generators" preferences: buildings of the player that are switched off get a
+ * pulsing red hatch. Generators have their own switch, a base often keeps some of them off on purpose.
+ */
 static bool DrawMap_MarkOffBuildings;
+static bool DrawMap_MarkOffGenerators;
 static uint32_t DrawMap_OffBuildingPulseStep;
 static uint64_t DrawMap_OffBuildingPulseTime;
 
@@ -420,6 +424,12 @@ bool DrawMap_IsBuildingOff(UnitInfo* unit) {
     return order == ORDER_POWER_OFF || order == ORDER_HALT_BUILDING || order == ORDER_HALT_BUILDING_2;
 }
 
+bool DrawMap_IsOffBuildingMarked(UnitInfo* unit) {
+    const bool is_generator = unit->GetUnitType() == POWGEN || unit->GetUnitType() == POWERSTN;
+
+    return (is_generator ? DrawMap_MarkOffGenerators : DrawMap_MarkOffBuildings) && DrawMap_IsBuildingOff(unit);
+}
+
 /* the area of the unit in map pixels, as the dirty zones use them */
 void DrawMap_GetUnitMapBounds(UnitInfo* unit, Rect& bounds) {
     const int32_t half_size = (unit->flags & BUILDING) ? 64 : 32;
@@ -431,12 +441,17 @@ void DrawMap_GetUnitMapBounds(UnitInfo* unit, Rect& bounds) {
 }
 
 void DrawMap_UpdateOffBuildingMarkers() {
-    const bool enabled = ResourceManager_GetSettings()->GetNumericValue("mark_off_buildings") != 0;
-    bool redraw = enabled != DrawMap_MarkOffBuildings;
+    const bool mark_buildings = ResourceManager_GetSettings()->GetNumericValue("mark_off_buildings") != 0;
+    const bool mark_generators = ResourceManager_GetSettings()->GetNumericValue("mark_off_generators") != 0;
 
-    DrawMap_MarkOffBuildings = enabled;
+    /* a switch that changed adds or removes the hatch of every building that is off */
+    const bool switched = mark_buildings != DrawMap_MarkOffBuildings || mark_generators != DrawMap_MarkOffGenerators;
+    bool redraw = false;
 
-    if (enabled) {
+    DrawMap_MarkOffBuildings = mark_buildings;
+    DrawMap_MarkOffGenerators = mark_generators;
+
+    if (mark_buildings || mark_generators) {
         const uint64_t time = timer_get();
 
         if (time - DrawMap_OffBuildingPulseTime >= DrawMap_OffBuildingPulseInterval) {
@@ -448,10 +463,11 @@ void DrawMap_UpdateOffBuildingMarkers() {
         }
     }
 
-    if (redraw) {
+    if (switched || redraw) {
         for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
              ++it) {
-            if (DrawMap_IsBuildingOff(it->Get()) && GameManager_IsInsideMapView(it->Get())) {
+            if ((switched ? DrawMap_IsBuildingOff(it->Get()) : DrawMap_IsOffBuildingMarked(it->Get())) &&
+                GameManager_IsInsideMapView(it->Get())) {
                 Rect bounds;
 
                 DrawMap_GetUnitMapBounds(it->Get(), bounds);
@@ -881,7 +897,7 @@ void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
         unit->Render(group->GetBounds2());
     }
 
-    if (DrawMap_MarkOffBuildings && DrawMap_IsBuildingOff(unit)) {
+    if (DrawMap_IsOffBuildingMarked(unit)) {
         DrawMap_RenderOffBuildingMarker(group, unit);
     }
 

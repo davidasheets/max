@@ -522,7 +522,10 @@ void OptionsMenu::Init() {
                     return;
                 }
 
-                window_uly += 20;
+                /* Half a row between the sections that follow the first one, which leaves room for the mark off
+                 * buildings row above the dialog buttons.
+                 */
+                window_uly += strcmp(setting_key.c_str(), "setup") == 0 ? 20 : 10;
             }
         }
     }
