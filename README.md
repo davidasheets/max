@@ -109,3 +109,9 @@ Holding a modifier key on the map shows range circles for many units at once:
 
 Weapon ranges are red for ground weapons and orange for anti-aircraft weapons, scan ranges are yellow. The circles
 disappear when the key is released; keys can be combined.
+
+### Caps Lock survey toggle
+
+While Caps Lock is on, the survey display shows the opposite of what it would otherwise: it is hidden while a surveyor
+is selected or the Survey button is on, and shown when neither is. The Survey button itself does not change, turning
+Caps Lock off returns the display to normal.

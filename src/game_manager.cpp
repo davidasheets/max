@@ -935,6 +935,8 @@ enum : uint8_t {
     GAMEMANAGER_HELD_CIRCLES_OWN_RANGE = 0x1,
     GAMEMANAGER_HELD_CIRCLES_ENEMY_RANGE = 0x2,
     GAMEMANAGER_HELD_CIRCLES_ENEMY_SCAN = 0x4,
+    /* not a circle: Caps Lock inverts whether the survey display is shown */
+    GAMEMANAGER_HELD_CAPS_LOCK = 0x8,
 };
 
 static uint8_t GameManager_HeldCircles;
@@ -953,6 +955,10 @@ static uint8_t GameManager_GetHeldCircles() {
 
     if (modifiers & SDL_KMOD_ALT) {
         circles |= GAMEMANAGER_HELD_CIRCLES_ENEMY_SCAN;
+    }
+
+    if (modifiers & SDL_KMOD_CAPS) {
+        circles |= GAMEMANAGER_HELD_CAPS_LOCK;
     }
 
     return circles;
@@ -1005,7 +1011,7 @@ static void GameManager_RenderHeldCircles(WindowInfo* window, SmartList<UnitInfo
 void GameManager_RenderScanRangeIndicators() {
     WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
 
-    if (GameManager_HeldCircles) {
+    if (GameManager_HeldCircles & ~GAMEMANAGER_HELD_CAPS_LOCK) {
         GameManager_RenderHeldCircles(window, UnitsManager_MobileLandSeaUnits);
         GameManager_RenderHeldCircles(window, UnitsManager_MobileAirUnits);
         GameManager_RenderHeldCircles(window, UnitsManager_StationaryUnits);
@@ -1067,7 +1073,13 @@ void GameManager_RenderScanRangeIndicators() {
 }
 
 void GameManager_RenderSurveyIndicator(DrawMapBuffer* drawmap) {
-    if (GameManager_DisplayButtonSurvey || GameManager_IsSurveyorSelected) {
+    /* Caps Lock switches the survey display to the opposite of what the Survey button and a selected surveyor want,
+     * without changing the button
+     */
+    const bool is_survey_displayed = GameManager_DisplayButtonSurvey || GameManager_IsSurveyorSelected;
+    const bool is_caps_lock_on = (GameManager_HeldCircles & GAMEMANAGER_HELD_CAPS_LOCK) != 0;
+
+    if (is_survey_displayed != is_caps_lock_on) {
         DrawMap_RenderSurveyDisplay(drawmap);
     }
 }
