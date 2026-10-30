@@ -9095,6 +9095,9 @@
 		},
 		"d754": {
 			"en-US": "This computer player uses the values of all computers, shown dimmed. Changing one gives it values of its own."
+		},
+		"d755": {
+			"en-US": "Mark Debris"
 		}
 	}
 }

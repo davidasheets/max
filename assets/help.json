@@ -5407,6 +5407,17 @@
 			}
 		},
 		"PREFS_MENU_SETUP": {
+			"MARK_DEBRIS": {
+				"coordinates": {
+					"ux": 406,
+					"uy": 290,
+					"lx": 584,
+					"ly": 310
+				},
+				"text": {
+					"en-US": "When checked, debris that a bulldozer can turn into raw material is covered by pulsing blue stripes, so that it is easy to spot on the map."
+				}
+			},
 			"MARK_OFF_BUILDINGS": {
 				"coordinates": {
 					"ux": 225,

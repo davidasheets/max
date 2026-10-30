@@ -153,13 +153,16 @@ Holding a modifier key on the map shows range circles for many units at once:
 Weapon ranges are red for ground weapons and orange for anti-aircraft weapons, scan ranges are yellow. The circles
 disappear when the key is released; keys can be combined.
 
-### Mark buildings that are off
+### Mark buildings that are off and debris
 
 The in-game Preferences have two checkboxes for this. With Mark Off Buildings checked, every building of the player
 that is switched off, and every factory that was stopped, is covered by pulsing red stripes. Power generators and
 power stations have their own Mark Off Generators checkbox, since a base often keeps spare ones off on purpose. Both
 are off by default, which keeps the original look. The settings are `mark_off_buildings` and `mark_off_generators`
 in the `PREFERENCES` section of `settings.json`.
+
+A Mark Debris checkbox next to Scroll Speed does the same in blue for debris that still holds material, so that it
+is easy to see where a bulldozer can scavenge. The setting is `mark_rubble`.
 
 ### Caps Lock survey toggle
 

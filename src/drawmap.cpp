@@ -73,15 +73,20 @@ static void DrawMap_RenderMapTile(int32_t ulx, int32_t uly, Rect bounds, uint8_t
 static void DrawMap_RenderSimpleGridOverlay(WindowInfo* window, Rect pixel_bounds, const Rect& grid_bounds);
 static void DrawMap_RenderComplexGridOverlay(WindowInfo* window, Rect pixel_bounds, int32_t grid_x, int32_t grid_y);
 static bool DrawMap_IsBuildingOff(UnitInfo* unit);
-static bool DrawMap_IsOffBuildingMarked(UnitInfo* unit);
+static bool DrawMap_IsScavengeableRubble(UnitInfo* unit);
+static int32_t DrawMap_GetMarkColor(UnitInfo* unit);
+static int32_t DrawMap_GetUnitHalfSize(UnitInfo* unit);
 static void DrawMap_GetUnitMapBounds(UnitInfo* unit, Rect& bounds);
-static void DrawMap_RenderOffBuildingMarker(UnitInfoGroup* group, UnitInfo* unit);
+static void DrawMap_RenderMarker(UnitInfoGroup* group, UnitInfo* unit, Color color);
 
 /* The "mark_off_buildings" and "mark_off_generators" preferences: buildings of the player that are switched off get a
  * pulsing red hatch. Generators have their own switch, a base often keeps some of them off on purpose.
  */
 static bool DrawMap_MarkOffBuildings;
 static bool DrawMap_MarkOffGenerators;
+
+/* The "mark_rubble" preference: rubble that a bulldozer can turn into material gets a pulsing blue hatch. */
+static bool DrawMap_MarkRubble;
 static uint32_t DrawMap_OffBuildingPulseStep;
 static uint64_t DrawMap_OffBuildingPulseTime;
 
@@ -424,15 +429,35 @@ bool DrawMap_IsBuildingOff(UnitInfo* unit) {
     return order == ORDER_POWER_OFF || order == ORDER_HALT_BUILDING || order == ORDER_HALT_BUILDING_2;
 }
 
-bool DrawMap_IsOffBuildingMarked(UnitInfo* unit) {
-    const bool is_generator = unit->GetUnitType() == POWGEN || unit->GetUnitType() == POWERSTN;
+/* rubble the player can see that still holds material */
+bool DrawMap_IsScavengeableRubble(UnitInfo* unit) {
+    return (unit->GetUnitType() == SMLRUBLE || unit->GetUnitType() == LRGRUBLE) && unit->storage > 0 &&
+           (unit->IsVisibleToTeam(GameManager_PlayerTeam) || GameManager_MaxSpy);
+}
 
-    return (is_generator ? DrawMap_MarkOffGenerators : DrawMap_MarkOffBuildings) && DrawMap_IsBuildingOff(unit);
+/* the color of the hatch the unit gets, -1 for none */
+int32_t DrawMap_GetMarkColor(UnitInfo* unit) {
+    if (DrawMap_IsBuildingOff(unit)) {
+        const bool is_generator = unit->GetUnitType() == POWGEN || unit->GetUnitType() == POWERSTN;
+
+        return (is_generator ? DrawMap_MarkOffGenerators : DrawMap_MarkOffBuildings) ? COLOR_RED : -1;
+    }
+
+    if (DrawMap_MarkRubble && DrawMap_IsScavengeableRubble(unit)) {
+        return COLOR_BLUE;
+    }
+
+    return -1;
+}
+
+/* half the size of the unit in map pixels, large rubble covers four squares like a building */
+int32_t DrawMap_GetUnitHalfSize(UnitInfo* unit) {
+    return ((unit->flags & BUILDING) || unit->GetUnitType() == LRGRUBLE) ? 64 : 32;
 }
 
 /* the area of the unit in map pixels, as the dirty zones use them */
 void DrawMap_GetUnitMapBounds(UnitInfo* unit, Rect& bounds) {
-    const int32_t half_size = (unit->flags & BUILDING) ? 64 : 32;
+    const int32_t half_size = DrawMap_GetUnitHalfSize(unit);
 
     bounds.ulx = unit->x - half_size;
     bounds.uly = unit->y - half_size;
@@ -443,15 +468,18 @@ void DrawMap_GetUnitMapBounds(UnitInfo* unit, Rect& bounds) {
 void DrawMap_UpdateOffBuildingMarkers() {
     const bool mark_buildings = ResourceManager_GetSettings()->GetNumericValue("mark_off_buildings") != 0;
     const bool mark_generators = ResourceManager_GetSettings()->GetNumericValue("mark_off_generators") != 0;
+    const bool mark_rubble = ResourceManager_GetSettings()->GetNumericValue("mark_rubble") != 0;
 
-    /* a switch that changed adds or removes the hatch of every building that is off */
-    const bool switched = mark_buildings != DrawMap_MarkOffBuildings || mark_generators != DrawMap_MarkOffGenerators;
+    /* a switch that changed adds or removes the hatch of every unit that could have one */
+    const bool switched = mark_buildings != DrawMap_MarkOffBuildings || mark_generators != DrawMap_MarkOffGenerators ||
+                          mark_rubble != DrawMap_MarkRubble;
     bool redraw = false;
 
     DrawMap_MarkOffBuildings = mark_buildings;
     DrawMap_MarkOffGenerators = mark_generators;
+    DrawMap_MarkRubble = mark_rubble;
 
-    if (mark_buildings || mark_generators) {
+    if (mark_buildings || mark_generators || mark_rubble) {
         const uint64_t time = timer_get();
 
         if (time - DrawMap_OffBuildingPulseTime >= DrawMap_OffBuildingPulseInterval) {
@@ -464,14 +492,18 @@ void DrawMap_UpdateOffBuildingMarkers() {
     }
 
     if (switched || redraw) {
-        for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
-             ++it) {
-            if ((switched ? DrawMap_IsBuildingOff(it->Get()) : DrawMap_IsOffBuildingMarked(it->Get())) &&
-                GameManager_IsInsideMapView(it->Get())) {
-                Rect bounds;
+        for (auto* list : {&UnitsManager_StationaryUnits, &UnitsManager_GroundCoverUnits}) {
+            for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+                UnitInfo* unit = it->Get();
 
-                DrawMap_GetUnitMapBounds(it->Get(), bounds);
-                GameManager_AddDrawBounds(&bounds);
+                if ((switched ? DrawMap_IsBuildingOff(unit) || DrawMap_IsScavengeableRubble(unit)
+                              : DrawMap_GetMarkColor(unit) >= 0) &&
+                    GameManager_IsInsideMapView(unit)) {
+                    Rect bounds;
+
+                    DrawMap_GetUnitMapBounds(unit, bounds);
+                    GameManager_AddDrawBounds(&bounds);
+                }
             }
         }
     }
@@ -480,9 +512,9 @@ void DrawMap_UpdateOffBuildingMarkers() {
 /* Diagonal stripes over the unit, kept to the dirty zone being drawn. The stripes are laid out from the corner of the
  * unit so that partial redraws line up.
  */
-void DrawMap_RenderOffBuildingMarker(UnitInfoGroup* group, UnitInfo* unit) {
+void DrawMap_RenderMarker(UnitInfoGroup* group, UnitInfo* unit, Color color) {
     WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
-    const int32_t half_size = (unit->flags & BUILDING) ? 64 : 32;
+    const int32_t half_size = DrawMap_GetUnitHalfSize(unit);
     const int32_t ulx = (((unit->x - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
     const int32_t uly = (((unit->y - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly;
     const int32_t size = (half_size * 2 * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
@@ -500,7 +532,6 @@ void DrawMap_RenderOffBuildingMarker(UnitInfoGroup* group, UnitInfo* unit) {
     /* about five stripes across a tile at every zoom level */
     const int32_t period = std::max(4, (GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor / 5);
     const int32_t thickness = std::max(1, (period * DrawMap_OffBuildingPulseLevels[DrawMap_OffBuildingPulseStep]) / 12);
-    const Color color = COLOR_RED;
 
     for (int32_t y = top; y < bottom; ++y) {
         uint8_t* line = &window->buffer[y * window->width];
@@ -897,8 +928,8 @@ void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
         unit->Render(group->GetBounds2());
     }
 
-    if (DrawMap_IsOffBuildingMarked(unit)) {
-        DrawMap_RenderOffBuildingMarker(group, unit);
+    if (const int32_t mark_color = DrawMap_GetMarkColor(unit); mark_color >= 0) {
+        DrawMap_RenderMarker(group, unit, static_cast<Color>(mark_color));
     }
 
     if ((unit->flags & SELECTABLE) && GameManager_IsInsideMapView(unit)) {
