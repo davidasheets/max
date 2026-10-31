@@ -7921,6 +7921,11 @@ void GameManager_UpdateInfoDisplay(UnitInfo* unit) {
                 status = line;
                 building_name = "";
             }
+
+        } else if (unit->GetUnitType() == MININGST && unit->team == GameManager_PlayerTeam &&
+                   unit->GetOrder() == ORDER_POWER_ON) {
+            /* what the mining station adds to its complex each turn */
+            building_progress.Sprintf(80, _(d767), unit->raw_mining, unit->fuel_mining, unit->gold_mining);
         }
 
         /* The animation keeps clear of the rows of the status text. Extra lines take more rows, and rows that are no

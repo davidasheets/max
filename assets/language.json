@@ -9149,6 +9149,9 @@
 		},
 		"d766": {
 			"en-US": "Debris Material"
+		},
+		"d767": {
+			"en-US": "%i mat, %i fuel, %i gold/turn"
 		}
 	}
 }
