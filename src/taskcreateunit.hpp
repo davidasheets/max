@@ -29,6 +29,7 @@ class TaskCreateUnit : public TaskCreate {
     uint8_t op_state;
 
     void WaitForMaterials();
+    bool ReleaseStoredUnit();
     bool IsUnitStillNeeded();
 
 public:

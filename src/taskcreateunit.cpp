@@ -209,11 +209,45 @@ void TaskCreateUnit::EventZoneCleared(Zone* zone, bool status) {}
 
 bool TaskCreateUnit::IsActivelyBuilding() { return op_state >= CREATE_UNIT_STATE_BUILDING; }
 
+/* A factory can still hold a finished unit that was never brought out, for example after the task that was to bring
+ * it out ended. Starting a new build would leave that unit stranded inside, so it is brought out first. Returns true
+ * while such a unit is in the way.
+ */
+bool TaskCreateUnit::ReleaseStoredUnit() {
+    UnitInfo* const stored_unit = builder->GetParent();
+
+    if (!stored_unit || stored_unit->GetParent() != &*builder || stored_unit->GetOrder() != ORDER_IDLE ||
+        stored_unit->GetOrderState() != ORDER_STATE_STORE) {
+        return false;
+    }
+
+    if (!stored_unit->GetTask() || stored_unit->GetTask()->GetType() != TaskType_TaskActivate) {
+        AILOG(log, "Create {}: {} is still inside the {}, bringing it out first.",
+              ResourceManager_GetUnit(unit_type).GetSingularName().data(),
+              ResourceManager_GetUnit(stored_unit->GetUnitType()).GetSingularName().data(),
+              ResourceManager_GetUnit(builder->GetUnitType()).GetSingularName().data());
+
+        if (builder->GetOrder() == ORDER_HALT_BUILDING_2) {
+            UnitsManager_SetNewOrder(&*builder, ORDER_BUILD, ORDER_STATE_UNIT_READY);
+        }
+
+        SmartPointer<Task> activate_task(new (std::nothrow) TaskActivate(stored_unit, this, &*builder));
+
+        TaskManager.AppendTask(*activate_task);
+    }
+
+    return true;
+}
+
 void TaskCreateUnit::WaitForMaterials() {
     SDL_assert(op_state == CREATE_UNIT_STATE_WAITING_FOR_MATERIALS);
 
     if (GameManager_IsActiveTurn(m_team)) {
         Cargo materials;
+
+        if (ReleaseStoredUnit()) {
+            return;
+        }
         Cargo capacity;
 
         builder->GetComplex()->GetCargoInfo(materials, capacity);

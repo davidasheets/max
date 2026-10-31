@@ -3670,9 +3670,17 @@ void UnitsManager_ActivateUnit(UnitInfo* unit) {
     if (((client->flags & MOBILE_AIR_UNIT) && client->speed > 0) ||
         (!Paths_IsOccupied(unit->move_to_grid_x, unit->move_to_grid_y, 0, unit->team) &&
          !(client->flags & MOBILE_AIR_UNIT))) {
-        SDL_assert(unit->storage > 0);
+        if (unit->storage > 0) {
+            --unit->storage;
 
-        --unit->storage;
+        } else {
+            /* the container lost count of the unit, the unit is brought out anyway */
+            SDL_Log("UnitsManager: %s %i of team %i lets out %s %i but counts no units inside.",
+                    ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(),
+                    static_cast<int32_t>(unit->unit_id), unit->team + 1,
+                    ResourceManager_GetUnit(client->GetUnitType()).GetSingularName().data(),
+                    static_cast<int32_t>(client->unit_id));
+        }
 
         unit->SetParent(nullptr);
 
