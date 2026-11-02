@@ -46,13 +46,18 @@ public:
 void Drawmap_UpdateDirtyZones(Rect* bounds);
 void DrawMap_RenderBuildMarker();
 void DrawMap_UpdateOffBuildingMarkers();
+
+/* The values that decide which units can be upgraded changed (research, upgrade purchase, unit upgrade), the markers
+ * of upgradable buildings and units are drawn again.
+ */
+void DrawMap_InvalidateUpgradeMarkers();
 void DrawMap_RenderAirShadow(UnitInfoGroup* group, UnitInfo* unit);
 void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode = true);
 void DrawMap_RenderUnits();
 void DrawMap_RenderMapTiles(DrawMapBuffer* drawmap, bool display_button_grid);
 void DrawMap_RenderSurveyDisplay(DrawMapBuffer* drawmap);
-/* The material of debris, on the debris squares in \p drawmap, skipping squares that show a survey marker when
- * \p survey_displayed.
+/* The material of debris in a circle, on the debris squares in \p drawmap, skipping squares where \p survey_displayed
+ * and the survey display shows a marker with a value.
  */
 void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed);
 void DrawMap_RedrawDirtyZones();

@@ -3030,6 +3030,18 @@ void UnitsManager_ProcessOrderAwaitScaling(UnitInfo* unit) {
                 unit->RestoreOrders();
                 UnitsManager_UpdateConnectors(unit);
 
+                /* a finished building that waits to be started is marked as off at once */
+                if (unit->team == GameManager_PlayerTeam && (unit->flags & BUILDING)) {
+                    Rect bounds;
+
+                    bounds.ulx = unit->x - 64;
+                    bounds.uly = unit->y - 64;
+                    bounds.lrx = unit->x + 63;
+                    bounds.lry = unit->y + 63;
+
+                    GameManager_AddDrawBounds(&bounds);
+                }
+
                 if (unit->GetTask()) {
                     unit->GetTask()->AddUnit(*unit);
                 }

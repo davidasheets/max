@@ -31,6 +31,7 @@
 #include "buildmenu.hpp"
 #include "cargo.hpp"
 #include "cursor.hpp"
+#include "drawmap.hpp"
 #include "fileteams.hpp"
 #include "game_manager.hpp"
 #include "gfx.hpp"
@@ -3938,6 +3939,8 @@ void UnitInfo::UpgradeInt() {
     CheckIfDestroyed();
 
     base_values = best_values;
+
+    DrawMap_InvalidateUpgradeMarkers();
 
     Access_UpdateMapStatus(this, true);
     Access_UpdateMapStatus(&*copy, false);

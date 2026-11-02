@@ -3016,6 +3016,8 @@ void GameManager_ProcessCheatCodes() {
 
                         GameManager_SelectedUnit->SetBaseValues(&*new_unit_values);
 
+                        DrawMap_InvalidateUpgradeMarkers();
+
                         Access_UpdateMapStatus(&*GameManager_SelectedUnit, true);
                         Access_UpdateMapStatus(&*new_unit, false);
 

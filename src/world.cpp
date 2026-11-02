@@ -561,6 +561,14 @@ void World::InitGridOverlayColors() {
     m_grid_overlay_color_water = Color_MapColor(WindowManager_ColorPalette, 58 / 4, 81 / 4, 173 / 4, false);
     m_grid_overlay_color_coast = Color_MapColor(WindowManager_ColorPalette, 82 / 4, 158 / 4, 206 / 4, false);
     m_grid_overlay_color_air = Color_MapColor(WindowManager_ColorPalette, 206 / 4, 32 / 4, 0 / 4, false);
+
+    /* The emphasized lines use the same hues at about a third of the brightness, which maps to the darkest shades of
+     * the palette that still keep the hue of the surface (land stays green, water blue).
+     */
+    m_grid_emphasis_color_land = Color_MapColor(WindowManager_ColorPalette, 16 / 4, 32 / 4, 3 / 4, false);
+    m_grid_emphasis_color_water = Color_MapColor(WindowManager_ColorPalette, 19 / 4, 27 / 4, 58 / 4, false);
+    m_grid_emphasis_color_coast = Color_MapColor(WindowManager_ColorPalette, 27 / 4, 53 / 4, 69 / 4, false);
+    m_grid_emphasis_color_air = Color_MapColor(WindowManager_ColorPalette, 69 / 4, 11 / 4, 0 / 4, false);
 }
 
 void World::InitColorCycles() {
@@ -927,6 +935,26 @@ uint8_t World::GetSurfaceType(int32_t grid_x, int32_t grid_y) const {
     }
 
     return m_surface_map[grid_y * m_map_size.x + grid_x];
+}
+
+uint8_t World::GetGridEmphasisColor(uint8_t surface_type) const {
+    switch (surface_type) {
+        case SURFACE_TYPE_WATER: {
+            return m_grid_emphasis_color_water;
+        }
+
+        case SURFACE_TYPE_COAST: {
+            return m_grid_emphasis_color_coast;
+        }
+
+        case SURFACE_TYPE_AIR: {
+            return m_grid_emphasis_color_air;
+        }
+
+        default: {
+            return m_grid_emphasis_color_land;
+        }
+    }
 }
 
 uint8_t World::GetGridOverlayColor(uint8_t surface_type) const {

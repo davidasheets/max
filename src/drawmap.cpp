@@ -22,8 +22,10 @@
 #include "drawmap.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <iterator>
 #include <string>
+#include <vector>
 
 #include "access.hpp"
 #include "color.h"
@@ -75,10 +77,19 @@ static void DrawMap_RenderSimpleGridOverlay(WindowInfo* window, Rect pixel_bound
 static void DrawMap_RenderComplexGridOverlay(WindowInfo* window, Rect pixel_bounds, int32_t grid_x, int32_t grid_y);
 static bool DrawMap_IsBuildingOff(UnitInfo* unit);
 static bool DrawMap_IsScavengeableRubble(UnitInfo* unit);
+static bool DrawMap_IsIdleBuilder(UnitInfo* unit);
+static bool DrawMap_IsUpgradableBuilding(UnitInfo* unit);
+static bool DrawMap_IsUpgradableUnit(UnitInfo* unit);
+static bool DrawMap_HasUpgradeMarker(UnitInfo* unit);
 static int32_t DrawMap_GetMarkColor(UnitInfo* unit);
 static int32_t DrawMap_GetUnitHalfSize(UnitInfo* unit);
 static void DrawMap_GetUnitMapBounds(UnitInfo* unit, Rect& bounds);
 static void DrawMap_RenderMarker(UnitInfoGroup* group, UnitInfo* unit, Color color);
+static void DrawMap_RenderUpgradeArrow(UnitInfoGroup* group, UnitInfo* unit);
+static void DrawMap_DrawGridLineVertical(WindowInfo* window, const Rect& pixel_bounds, int32_t x, int32_t y1,
+                                         int32_t y2, uint8_t color);
+static void DrawMap_DrawGridLineHorizontal(WindowInfo* window, const Rect& pixel_bounds, int32_t y, int32_t x1,
+                                           int32_t x2, uint8_t color);
 
 /* The "mark_off_buildings" and "mark_off_generators" preferences: buildings of the player that are switched off get a
  * pulsing red hatch. Generators have their own switch, a base often keeps some of them off on purpose.
@@ -91,6 +102,22 @@ static bool DrawMap_MarkOffGenerators;
  */
 static bool DrawMap_MarkRubble;
 static bool DrawMap_ShowRubbleMaterial;
+
+/* The "mark_upgradable_buildings" and "mark_upgradable_units" preferences: buildings and units of the player that can
+ * be upgraded to the researched values get a small green arrow in the upper right corner. The "mark_idle_builders"
+ * preference gives constructors and engineers that wait for orders a pulsing yellow hatch.
+ */
+static bool DrawMap_MarkUpgradableBuildings;
+static bool DrawMap_MarkUpgradableUnits;
+static bool DrawMap_MarkIdleBuilders;
+static bool DrawMap_UpgradeMarkersDirty;
+static std::vector<SmartPointer<UnitInfo>> DrawMap_MarkedBuilders;
+
+/* The "grid_emphasis" preference: 0 is off, 1 emphasizes the grid lines of even columns and rows, 2 those of odd ones.
+ * It is -1 until the first frame reads the preference.
+ */
+static int32_t DrawMap_GridEmphasis{-1};
+
 static uint32_t DrawMap_OffBuildingPulseStep;
 static uint64_t DrawMap_OffBuildingPulseTime;
 
@@ -420,8 +447,9 @@ void DrawMap_RenderBuildMarker() {
     }
 }
 
-/* A building of the player that its menu would offer to start: a powered building that is switched off, or a factory
- * that was stopped.
+/* A building of the player whose popup menu offers the Start button, see the UnitsManager_Popup_Init functions: a
+ * powered building that is switched off, a factory that was stopped, and a research center or eco-sphere that is not
+ * on, which includes one that was just built and waits for orders.
  */
 bool DrawMap_IsBuildingOff(UnitInfo* unit) {
     if (unit->team != GameManager_PlayerTeam || !(unit->flags & STATIONARY) || !(unit->flags & SELECTABLE)) {
@@ -430,7 +458,36 @@ bool DrawMap_IsBuildingOff(UnitInfo* unit) {
 
     const auto order = unit->GetOrder();
 
-    return order == ORDER_POWER_OFF || order == ORDER_HALT_BUILDING || order == ORDER_HALT_BUILDING_2;
+    switch (unit->GetUnitType()) {
+        case SHIPYARD:
+        case LIGHTPLT:
+        case LANDPLT:
+        case AIRPLT:
+        case TRAINHAL: {
+            return order == ORDER_HALT_BUILDING || order == ORDER_HALT_BUILDING_2;
+        }
+
+        case RESEARCH:
+        case GREENHSE: {
+            return order == ORDER_POWER_OFF || order == ORDER_AWAIT;
+        }
+
+        case COMMTWR:
+        case POWERSTN:
+        case POWGEN:
+        case BARRACKS:
+        case DEPOT:
+        case HANGAR:
+        case DOCK:
+        case RECCENTR:
+        case MININGST: {
+            return order == ORDER_POWER_OFF;
+        }
+
+        default: {
+            return false;
+        }
+    }
 }
 
 /* rubble the player can see that still holds material */
@@ -438,6 +495,36 @@ bool DrawMap_IsScavengeableRubble(UnitInfo* unit) {
     return (unit->GetUnitType() == SMLRUBLE || unit->GetUnitType() == LRGRUBLE) && unit->storage > 0 &&
            (unit->IsVisibleToTeam(GameManager_PlayerTeam) || GameManager_MaxSpy);
 }
+
+/* a constructor or engineer of the player that is on the map and waits for orders, not parked on sentry */
+bool DrawMap_IsIdleBuilder(UnitInfo* unit) {
+    return unit->team == GameManager_PlayerTeam &&
+           (unit->GetUnitType() == CONSTRCT || unit->GetUnitType() == ENGINEER) && unit->hits > 0 &&
+           unit->GetOrder() == ORDER_AWAIT && unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER &&
+           unit->path == nullptr;
+}
+
+/* a building of the player that the researched values can upgrade */
+bool DrawMap_IsUpgradableBuilding(UnitInfo* unit) {
+    return unit->team == GameManager_PlayerTeam && (unit->flags & STATIONARY) && (unit->flags & SELECTABLE) &&
+           !(unit->flags & (GROUND_COVER | REGENERATING_UNIT)) && unit->hits > 0 && unit->IsUpgradeAvailable();
+}
+
+/* a mobile unit of the player that the researched values can upgrade, not one inside a transport or depot */
+bool DrawMap_IsUpgradableUnit(UnitInfo* unit) {
+    return unit->team == GameManager_PlayerTeam &&
+           (unit->flags & (MOBILE_LAND_UNIT | MOBILE_SEA_UNIT | MOBILE_AIR_UNIT)) &&
+           !(unit->flags & REGENERATING_UNIT) && unit->hits > 0 &&
+           !(unit->GetOrder() == ORDER_IDLE && unit->GetOrderState() == ORDER_STATE_STORE) &&
+           unit->HasUpgradeableAttributes();
+}
+
+bool DrawMap_HasUpgradeMarker(UnitInfo* unit) {
+    return (DrawMap_MarkUpgradableBuildings && DrawMap_IsUpgradableBuilding(unit)) ||
+           (DrawMap_MarkUpgradableUnits && DrawMap_IsUpgradableUnit(unit));
+}
+
+void DrawMap_InvalidateUpgradeMarkers() { DrawMap_UpgradeMarkersDirty = true; }
 
 /* the color of the hatch the unit gets, -1 for none */
 int32_t DrawMap_GetMarkColor(UnitInfo* unit) {
@@ -449,6 +536,10 @@ int32_t DrawMap_GetMarkColor(UnitInfo* unit) {
 
     if (DrawMap_MarkRubble && DrawMap_IsScavengeableRubble(unit)) {
         return COLOR_BLUE;
+    }
+
+    if (DrawMap_MarkIdleBuilders && DrawMap_IsIdleBuilder(unit)) {
+        return COLOR_YELLOW;
     }
 
     return -1;
@@ -476,17 +567,44 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const bool show_rubble_material =
         mark_rubble && ResourceManager_GetSettings()->GetNumericValue("show_rubble_material") != 0;
 
-    /* a switch that changed adds or removes the hatch of every unit that could have one */
+    const bool mark_upgradable_buildings =
+        ResourceManager_GetSettings()->GetNumericValue("mark_upgradable_buildings") != 0;
+    const bool mark_upgradable_units = ResourceManager_GetSettings()->GetNumericValue("mark_upgradable_units") != 0;
+    const bool mark_idle_builders = ResourceManager_GetSettings()->GetNumericValue("mark_idle_builders") != 0;
+    const int32_t grid_emphasis = static_cast<int32_t>(ResourceManager_GetSettings()->GetNumericValue("grid_emphasis"));
+
+    /* a switch that changed adds or removes the marker of every unit that could have one, so does an upgrade that
+     * changed which units can be upgraded
+     */
     const bool switched = mark_buildings != DrawMap_MarkOffBuildings || mark_generators != DrawMap_MarkOffGenerators ||
-                          mark_rubble != DrawMap_MarkRubble || show_rubble_material != DrawMap_ShowRubbleMaterial;
+                          mark_rubble != DrawMap_MarkRubble || show_rubble_material != DrawMap_ShowRubbleMaterial ||
+                          mark_upgradable_buildings != DrawMap_MarkUpgradableBuildings ||
+                          mark_upgradable_units != DrawMap_MarkUpgradableUnits ||
+                          mark_idle_builders != DrawMap_MarkIdleBuilders ||
+                          (DrawMap_UpgradeMarkersDirty && (mark_upgradable_buildings || mark_upgradable_units));
     bool redraw = false;
 
+    DrawMap_UpgradeMarkersDirty = false;
     DrawMap_MarkOffBuildings = mark_buildings;
     DrawMap_MarkOffGenerators = mark_generators;
     DrawMap_MarkRubble = mark_rubble;
     DrawMap_ShowRubbleMaterial = show_rubble_material;
+    DrawMap_MarkUpgradableBuildings = mark_upgradable_buildings;
+    DrawMap_MarkUpgradableUnits = mark_upgradable_units;
+    DrawMap_MarkIdleBuilders = mark_idle_builders;
 
-    if (mark_buildings || mark_generators || mark_rubble) {
+    /* the grid lines are drawn with the map tiles, a change needs the whole map to be drawn again */
+    if (grid_emphasis != DrawMap_GridEmphasis) {
+        const bool is_first_read = DrawMap_GridEmphasis < 0;
+
+        DrawMap_GridEmphasis = grid_emphasis;
+
+        if (!is_first_read && GameManager_DisplayButtonGrid) {
+            GameManager_UpdateDrawBounds();
+        }
+    }
+
+    if (mark_buildings || mark_generators || mark_rubble || mark_idle_builders) {
         const uint64_t time = timer_get();
 
         if (time - DrawMap_OffBuildingPulseTime >= DrawMap_OffBuildingPulseInterval) {
@@ -499,11 +617,19 @@ void DrawMap_UpdateOffBuildingMarkers() {
     }
 
     if (switched || redraw) {
-        for (auto* list : {&UnitsManager_StationaryUnits, &UnitsManager_GroundCoverUnits}) {
+        /* The pulse only needs the units that have a hatch, mobile air units never have one. */
+        for (auto* list : {&UnitsManager_StationaryUnits, &UnitsManager_GroundCoverUnits,
+                           &UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
+            if (!switched && list == &UnitsManager_MobileAirUnits) {
+                continue;
+            }
+
             for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
                 UnitInfo* unit = it->Get();
 
-                if ((switched ? DrawMap_IsBuildingOff(unit) || DrawMap_IsScavengeableRubble(unit)
+                if ((switched ? DrawMap_IsBuildingOff(unit) || DrawMap_IsScavengeableRubble(unit) ||
+                                    DrawMap_IsIdleBuilder(unit) || DrawMap_IsUpgradableBuilding(unit) ||
+                                    DrawMap_IsUpgradableUnit(unit)
                               : DrawMap_GetMarkColor(unit) >= 0) &&
                     GameManager_IsInsideMapView(unit)) {
                     Rect bounds;
@@ -513,6 +639,32 @@ void DrawMap_UpdateOffBuildingMarkers() {
                 }
             }
         }
+    }
+
+    /* An idle builder that was given orders may stay where it is, its last hatch has to be painted over. */
+    if (switched || redraw) {
+        std::vector<SmartPointer<UnitInfo>> builders;
+
+        if (mark_idle_builders) {
+            for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+                 it != it_end; ++it) {
+                if (DrawMap_IsIdleBuilder(it->Get())) {
+                    builders.emplace_back(it->Get());
+                }
+            }
+        }
+
+        for (const auto& unit : DrawMap_MarkedBuilders) {
+            if (std::find(builders.begin(), builders.end(), unit) == builders.end() &&
+                GameManager_IsInsideMapView(unit.Get())) {
+                Rect bounds;
+
+                DrawMap_GetUnitMapBounds(unit.Get(), bounds);
+                GameManager_AddDrawBounds(&bounds);
+            }
+        }
+
+        DrawMap_MarkedBuilders = std::move(builders);
     }
 }
 
@@ -547,6 +699,75 @@ void DrawMap_RenderMarker(UnitInfoGroup* group, UnitInfo* unit, Color color) {
         for (int32_t x = left; x < right; ++x) {
             if ((x + offset) % period < thickness) {
                 line[x] = color;
+            }
+        }
+    }
+}
+
+/* A small green up-arrow with a black outline in the upper right corner of the unit, kept to the dirty zone being
+ * drawn. It is about a fifth of a square, left out where a square is too small for it to be recognized.
+ */
+void DrawMap_RenderUpgradeArrow(UnitInfoGroup* group, UnitInfo* unit) {
+    constexpr int32_t DrawMap_UpgradeArrowMinTileSize = 16;
+    constexpr int32_t DrawMap_UpgradeArrowMinSize = 5;
+    constexpr int32_t DrawMap_UpgradeArrowMargin = 2;
+
+    const int32_t tile_size = (GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
+
+    if (tile_size < DrawMap_UpgradeArrowMinTileSize) {
+        return;
+    }
+
+    WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const int32_t half_size = DrawMap_GetUnitHalfSize(unit);
+    const int32_t unit_ulx =
+        (((unit->x - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
+    const int32_t unit_uly =
+        (((unit->y - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly;
+    const int32_t unit_size = (half_size * 2 * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
+    const Rect* zone = group->GetBounds2();
+
+    /* the arrow is width x height with an odd width, the head is a triangle and the stem a third of the width */
+    const int32_t width = std::max(DrawMap_UpgradeArrowMinSize, tile_size / 5) | 1;
+    const int32_t head_height = (width + 1) / 2;
+    const int32_t height = head_height + std::max(2, width / 2);
+    const int32_t center = width / 2;
+    const int32_t stem_half = (width / 3) / 2;
+    const int32_t ulx = unit_ulx + unit_size - DrawMap_UpgradeArrowMargin - 1 - width;
+    const int32_t uly = unit_uly + DrawMap_UpgradeArrowMargin + 1;
+
+    const auto is_arrow = [&](int32_t x, int32_t y) {
+        if (x < 0 || y < 0 || x >= width || y >= height) {
+            return false;
+        }
+
+        if (y < head_height) {
+            return std::abs(x - center) <= (y * center) / std::max(1, head_height - 1);
+        }
+
+        return std::abs(x - center) <= stem_half;
+    };
+
+    const int32_t left = std::max({ulx - 1, zone->ulx, 0});
+    const int32_t top = std::max({uly - 1, zone->uly, 0});
+    const int32_t right = std::min({ulx + width + 1, zone->lrx, static_cast<int32_t>(WindowManager_MapWidth)});
+    const int32_t bottom = std::min({uly + height + 1, zone->lry, static_cast<int32_t>(WindowManager_MapHeight)});
+
+    for (int32_t y = top; y < bottom; ++y) {
+        uint8_t* line = &window->buffer[y * window->width];
+
+        for (int32_t x = left; x < right; ++x) {
+            const int32_t arrow_x = x - ulx;
+            const int32_t arrow_y = y - uly;
+
+            if (is_arrow(arrow_x, arrow_y)) {
+                line[x] = COLOR_GREEN;
+
+            } else if (is_arrow(arrow_x - 1, arrow_y) || is_arrow(arrow_x + 1, arrow_y) ||
+                       is_arrow(arrow_x, arrow_y - 1) || is_arrow(arrow_x, arrow_y + 1) ||
+                       is_arrow(arrow_x - 1, arrow_y - 1) || is_arrow(arrow_x + 1, arrow_y - 1) ||
+                       is_arrow(arrow_x - 1, arrow_y + 1) || is_arrow(arrow_x + 1, arrow_y + 1)) {
+                line[x] = COLOR_BLACK;
             }
         }
     }
@@ -939,6 +1160,10 @@ void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
         DrawMap_RenderMarker(group, unit, static_cast<Color>(mark_color));
     }
 
+    if ((DrawMap_MarkUpgradableBuildings || DrawMap_MarkUpgradableUnits) && DrawMap_HasUpgradeMarker(unit)) {
+        DrawMap_RenderUpgradeArrow(group, unit);
+    }
+
     if ((unit->flags & SELECTABLE) && GameManager_IsInsideMapView(unit)) {
         if (unit->team == GameManager_PlayerTeam &&
             (unit->GetOrderState() == ORDER_STATE_NEW_ORDER ||
@@ -1056,6 +1281,40 @@ void DrawMap_RenderMapTile(int32_t ulx, int32_t uly, Rect bounds, uint8_t* buffe
     }
 }
 
+/* a grid line is emphasized when the column or row it starts is of the parity that the preference picks, by the map
+ * position so that the pattern stays put while scrolling
+ */
+static bool DrawMap_IsGridLineEmphasized(int32_t grid_position) {
+    return DrawMap_GridEmphasis > 0 && (grid_position & 1) == DrawMap_GridEmphasis - 1;
+}
+
+/* emphasized lines are two pixels thick once a square is at least 32 pixels wide */
+static int32_t DrawMap_GetGridLineThickness(bool is_emphasized) {
+    return (is_emphasized && Gfx_ZoomLevel >= 32) ? 2 : 1;
+}
+
+/* a vertical grid line kept to the pixel bounds being drawn */
+void DrawMap_DrawGridLineVertical(WindowInfo* window, const Rect& pixel_bounds, int32_t x, int32_t y1, int32_t y2,
+                                  uint8_t color) {
+    y1 = std::max(y1, pixel_bounds.uly);
+    y2 = std::min(y2, pixel_bounds.lry);
+
+    if (x >= pixel_bounds.ulx && x <= pixel_bounds.lrx && y1 <= y2) {
+        draw_line(window->buffer, window->width, x, y1, x, y2, color);
+    }
+}
+
+/* a horizontal grid line kept to the pixel bounds being drawn */
+void DrawMap_DrawGridLineHorizontal(WindowInfo* window, const Rect& pixel_bounds, int32_t y, int32_t x1, int32_t x2,
+                                    uint8_t color) {
+    x1 = std::max(x1, pixel_bounds.ulx);
+    x2 = std::min(x2, pixel_bounds.lrx);
+
+    if (y >= pixel_bounds.uly && y <= pixel_bounds.lry && x1 <= x2) {
+        draw_line(window->buffer, window->width, x1, y, x2, y, color);
+    }
+}
+
 void DrawMap_RenderSimpleGridOverlay(WindowInfo* window, Rect pixel_bounds, const Rect& grid_bounds) {
     pixel_bounds.ulx = (pixel_bounds.ulx * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor - Gfx_MapWindowUlx;
     pixel_bounds.uly = (pixel_bounds.uly * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor - Gfx_MapWindowUly;
@@ -1072,18 +1331,25 @@ void DrawMap_RenderSimpleGridOverlay(WindowInfo* window, Rect pixel_bounds, cons
 
     const World* world = ResourceManager_GetActiveWorld();
     const uint8_t color = world ? world->GetGridOverlayColor(SURFACE_TYPE_LAND) : 37;
+    const uint8_t emphasis_color = world ? world->GetGridEmphasisColor(SURFACE_TYPE_LAND) : COLOR_BLACK;
 
     for (int32_t j = 0; j < width; ++j) {
-        if (position_x >= pixel_bounds.ulx && position_x <= pixel_bounds.lrx) {
-            draw_line(window->buffer, window->width, position_x, pixel_bounds.uly, position_x, pixel_bounds.lry, color);
+        const bool is_emphasized = DrawMap_IsGridLineEmphasized(grid_bounds.ulx + j);
+
+        for (int32_t i = 0; i < DrawMap_GetGridLineThickness(is_emphasized); ++i) {
+            DrawMap_DrawGridLineVertical(window, pixel_bounds, position_x + i, pixel_bounds.uly, pixel_bounds.lry,
+                                         is_emphasized ? emphasis_color : color);
         }
 
         position_x += Gfx_ZoomLevel;
     }
 
     for (int32_t j = 0; j < height; ++j) {
-        if (position_y >= pixel_bounds.uly && position_y <= pixel_bounds.lry) {
-            draw_line(window->buffer, window->width, pixel_bounds.ulx, position_y, pixel_bounds.lrx, position_y, color);
+        const bool is_emphasized = DrawMap_IsGridLineEmphasized(grid_bounds.uly + j);
+
+        for (int32_t i = 0; i < DrawMap_GetGridLineThickness(is_emphasized); ++i) {
+            DrawMap_DrawGridLineHorizontal(window, pixel_bounds, position_y + i, pixel_bounds.ulx, pixel_bounds.lrx,
+                                           is_emphasized ? emphasis_color : color);
         }
 
         position_y += Gfx_ZoomLevel;
@@ -1104,6 +1370,7 @@ void DrawMap_RenderComplexGridOverlay(WindowInfo* window, Rect pixel_bounds, int
 
     const uint8_t surface_type = world->GetSurfaceType(grid_x, grid_y);
     const uint8_t color = world->GetGridOverlayColor(surface_type);
+    const uint8_t emphasis_color = world->GetGridEmphasisColor(surface_type);
 
     // Calculate the top-left pixel position of this grid cell
     const int32_t position_x =
@@ -1112,23 +1379,21 @@ void DrawMap_RenderComplexGridOverlay(WindowInfo* window, Rect pixel_bounds, int
         ((grid_y * GFX_MAP_TILE_SIZE) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor - Gfx_MapWindowUly;
 
     // Draw the top horizontal line
-    if (position_y >= pixel_bounds.uly && position_y <= pixel_bounds.lry) {
-        const int32_t line_start_x = std::max(position_x, pixel_bounds.ulx);
-        const int32_t line_end_x = std::min(position_x + static_cast<int32_t>(Gfx_ZoomLevel), pixel_bounds.lrx);
+    const bool is_row_emphasized = DrawMap_IsGridLineEmphasized(grid_y);
 
-        if (line_start_x <= line_end_x) {
-            draw_line(window->buffer, window->width, line_start_x, position_y, line_end_x, position_y, color);
-        }
+    for (int32_t i = 0; i < DrawMap_GetGridLineThickness(is_row_emphasized); ++i) {
+        DrawMap_DrawGridLineHorizontal(window, pixel_bounds, position_y + i, position_x,
+                                       position_x + static_cast<int32_t>(Gfx_ZoomLevel),
+                                       is_row_emphasized ? emphasis_color : color);
     }
 
     // Draw the left vertical line
-    if (position_x >= pixel_bounds.ulx && position_x <= pixel_bounds.lrx) {
-        const int32_t line_start_y = std::max(position_y, pixel_bounds.uly);
-        const int32_t line_end_y = std::min(position_y + static_cast<int32_t>(Gfx_ZoomLevel), pixel_bounds.lry);
+    const bool is_column_emphasized = DrawMap_IsGridLineEmphasized(grid_x);
 
-        if (line_start_y <= line_end_y) {
-            draw_line(window->buffer, window->width, position_x, line_start_y, position_x, line_end_y, color);
-        }
+    for (int32_t i = 0; i < DrawMap_GetGridLineThickness(is_column_emphasized); ++i) {
+        DrawMap_DrawGridLineVertical(window, pixel_bounds, position_x + i, position_y,
+                                     position_y + static_cast<int32_t>(Gfx_ZoomLevel),
+                                     is_column_emphasized ? emphasis_color : color);
     }
 }
 
@@ -1232,6 +1497,10 @@ void DrawMap_RenderSurveyDisplay(DrawMapBuffer* drawmap) {
     }
 }
 
+/* the circle behind the material of debris: the diameter in pixels of a 64 pixel square, and the width of its ring */
+static constexpr int32_t DrawMap_RubbleCircleSize{38};
+static constexpr int32_t DrawMap_RubbleRingWidth{2};
+
 void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed) {
     /* like the numbers of the survey markers, only when zoomed in far enough */
     if (!DrawMap_ShowRubbleMaterial || Gfx_ZoomLevel <= 16 || !drawmap->GetBuffer()) {
@@ -1263,8 +1532,11 @@ void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed)
             continue;
         }
 
-        /* a survey marker on the square wins */
-        if (survey_displayed && Survey_IsMarkerShown(GameManager_PlayerTeam, grid_x, grid_y)) {
+        /* A survey marker that shows a value on the square wins. The survey display also marks surveyed squares that
+         * hold nothing with an empty circle of the size of the debris circle, which the debris circle replaces.
+         */
+        if (survey_displayed && Survey_IsMarkerShown(GameManager_PlayerTeam, grid_x, grid_y) &&
+            (ResourceManager_CargoMap[ResourceManager_MapSize.x * grid_y + grid_x] & CARGO_MASK) > 0) {
             continue;
         }
 
@@ -1281,16 +1553,40 @@ void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed)
 
         const std::string text = std::to_string(unit->storage);
 
-        /* on a black plate, so that the number stands out from the blue stripes and the ground */
-        const int32_t width = std::min(tile_size, Text_GetWidth(text.c_str()) + 4);
-        const int32_t height = std::min(tile_size, Text_GetHeight() + 2);
-        const int32_t plate_ulx = ulx + (tile_size - width) / 2;
-        const int32_t plate_uly = uly + (tile_size - height) / 2;
+        const int32_t text_width = Text_GetWidth(text.c_str());
+        const int32_t text_height = Text_GetHeight();
 
-        buf_fill(&window->buffer[plate_uly * window->width + plate_ulx], width, height, window->width, COLOR_BLACK);
+        /* In the size of a big survey marker (RAWMSK0 is 38 pixels of a 64 pixel square), centered on the square, but
+         * large enough for the number to fit.
+         */
+        const int32_t diameter =
+            std::min(tile_size, std::max((DrawMap_RubbleCircleSize * tile_size) / GFX_MAP_TILE_SIZE,
+                                         static_cast<int32_t>(std::ceil(std::hypot(text_width, text_height))) + 4));
+        const int32_t circle_ulx = ulx + (tile_size - diameter) / 2;
+        const int32_t circle_uly = uly + (tile_size - diameter) / 2;
 
-        Text_TextBox(window->buffer, window->width, text.c_str(), plate_ulx, plate_uly, width, height, COLOR_BLUE,
-                     true);
+        /* a dark disc with a blue ring of two pixels, the pixels are tested at their centers in doubled coordinates */
+        for (int32_t y = 0; y < diameter; ++y) {
+            uint8_t* line = &window->buffer[(circle_uly + y) * window->width + circle_ulx];
+
+            for (int32_t x = 0; x < diameter; ++x) {
+                const int32_t dx = 2 * x + 1 - diameter;
+                const int32_t dy = 2 * y + 1 - diameter;
+                const int32_t distance = dx * dx + dy * dy;
+
+                if (distance <= diameter * diameter) {
+                    const int32_t inner = diameter - 2 * DrawMap_RubbleRingWidth;
+
+                    line[x] = (distance > inner * inner) ? COLOR_BLUE : COLOR_BLACK;
+                }
+            }
+        }
+
+        const int32_t width = std::min(tile_size, std::max(diameter, text_width + 2));
+        const int32_t height = std::min(tile_size, text_height + 2);
+
+        Text_TextBox(window->buffer, window->width, text.c_str(), ulx + (tile_size - width) / 2,
+                     uly + (tile_size - height) / 2, width, height, COLOR_BLUE, true);
     }
 }
 

@@ -183,6 +183,14 @@ public:
      */
     [[nodiscard]] uint8_t GetGridOverlayColor(uint8_t surface_type) const;
 
+    /**
+     * \brief Get the darker grid overlay color that emphasizes every other grid line.
+     * \param surface_type The surface type (SURFACE_TYPE_LAND, SURFACE_TYPE_WATER, SURFACE_TYPE_COAST,
+     * SURFACE_TYPE_AIR).
+     * \return The palette color index for the emphasized grid overlay lines of the specified surface type.
+     */
+    [[nodiscard]] uint8_t GetGridEmphasisColor(uint8_t surface_type) const;
+
     [[nodiscard]] const Point& GetMapSize() const { return m_map_size; }
     [[nodiscard]] const uint16_t* GetTileIds() const { return m_tile_ids.get(); }
     [[nodiscard]] const uint8_t* GetTileBuffer() const { return m_tile_buffer.get(); }
@@ -235,6 +243,10 @@ private:
     uint8_t m_grid_overlay_color_water;
     uint8_t m_grid_overlay_color_coast;
     uint8_t m_grid_overlay_color_air;
+    uint8_t m_grid_emphasis_color_land;
+    uint8_t m_grid_emphasis_color_water;
+    uint8_t m_grid_emphasis_color_coast;
+    uint8_t m_grid_emphasis_color_air;
 };
 
 #endif  // WORLD_HPP

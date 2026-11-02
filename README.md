@@ -179,9 +179,33 @@ by default, which keeps the original look. The settings are `mark_off_buildings`
 
 A Mark Debris checkbox does the same in blue for debris that still holds material, so that it is easy to see where a
 bulldozer can scavenge. The setting is `mark_rubble`. With it, Debris Material shows how much material each piece of
-debris holds, in blue on a black plate on its upper left square, when zoomed in as far as the survey display shows
-its numbers. A survey marker on the same square wins while the survey display is on. Debris Material is greyed out
-while Mark Debris is off; its setting is `show_rubble_material`.
+debris holds, in blue inside a dark circle with a blue ring on its upper left square, the size of a big survey marker,
+when zoomed in as far as the survey display shows its numbers. A survey marker with a value on the same square wins
+while the survey display is on; the empty circle that the survey display puts on surveyed squares without resources is
+replaced by the debris circle. Debris Material is greyed out while Mark Debris is off; its setting is
+`show_rubble_material`.
+
+A building that waits to be started counts as off, just as it does in its menu: a new eco-sphere or research center
+that is not on, a mining station or generator that was switched off and a factory that was stopped.
+
+### Mark upgradable buildings and units, and idle builders
+
+Upgradable Buildings and Upgradable Units put a small green arrow with a black outline in the upper right
+corner of the square of every building, or every mobile unit, of the player that can be upgraded to the values that are
+researched or bought. The arrows are left out where a square is smaller than 16 pixels, and units that are stored in a
+transport or depot are not marked. The settings are `mark_upgradable_buildings` and `mark_upgradable_units`.
+
+Mark Idle Builders covers constructors and engineers that are on the map and wait for orders, with no path, by pulsing
+yellow stripes. Builders on sentry are not marked, since a parked builder is on purpose. The setting is
+`mark_idle_builders`.
+
+### Grid line emphasis
+
+While the Grid button is on, the Grid Lines button of More Preferences switches between Off, Even and Odd. Even draws
+the grid line at the left of every column with an even map x, and the line at the top of every row with an even map y,
+in a darker shade of the grid color, and two pixels thick when a square is at least 32 pixels wide. Odd does the same
+for the odd columns and rows. The pattern follows the map coordinates, so it stays put while scrolling. The setting
+is `grid_emphasis` in the `PREFERENCES` section of `settings.json`: 0 for off, 1 for even and 2 for odd.
 
 ### Survey toggle key
 

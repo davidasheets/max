@@ -24,6 +24,7 @@
 #include <cmath>
 
 #include "cursor.hpp"
+#include "drawmap.hpp"
 #include "game_manager.hpp"
 #include "helpmenu.hpp"
 #include "menu.hpp"
@@ -217,6 +218,8 @@ void ResearchMenu_ApplyUpgrades(uint16_t team, uint8_t research_topic) {
             unit_values2->MarkAsNotInUse();
 
             UnitsManager_TeamInfo[team].team_units->SetCurrentUnitValues(unit_type, *unit_values2);
+
+            DrawMap_InvalidateUpgradeMarkers();
         }
     }
 }

@@ -26,6 +26,7 @@
 #include "builder.hpp"
 #include "cargo.hpp"
 #include "cursor.hpp"
+#include "drawmap.hpp"
 #include "flicsmgr.hpp"
 #include "game_manager.hpp"
 #include "remote.hpp"
@@ -527,6 +528,8 @@ void AbstractUpgradeMenu::CommitUpgradeChanges() {
             }
         }
     }
+
+    DrawMap_InvalidateUpgradeMarkers();
 
     UnitsManager_TeamInfo[team].stats_gold_spent_on_upgrades += start_gold - team_gold;
 }

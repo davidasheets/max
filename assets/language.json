@@ -9164,6 +9164,24 @@
 		},
 		"d76b": {
 			"en-US": "Finished"
+		},
+		"d76c": {
+			"en-US": "Upgradable Buildings"
+		},
+		"d76d": {
+			"en-US": "Upgradable Units"
+		},
+		"d76e": {
+			"en-US": "Mark Idle Builders"
+		},
+		"d76f": {
+			"en-US": "Grid Lines: Off"
+		},
+		"d770": {
+			"en-US": "Grid Lines: Even"
+		},
+		"d771": {
+			"en-US": "Grid Lines: Odd"
 		}
 	}
 }

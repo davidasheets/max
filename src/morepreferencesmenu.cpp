@@ -52,12 +52,12 @@ namespace {
 constexpr int32_t MorePreferences_Left{25};
 constexpr int32_t MorePreferences_Column{210};
 constexpr int32_t MorePreferences_MarkingsUly{45};
-constexpr int32_t MorePreferences_KeysUly{115};
+constexpr int32_t MorePreferences_KeysUly{155};
 constexpr int32_t MorePreferences_RowHeight{20};
 constexpr int32_t MorePreferences_KeyFieldUlx{205};
 constexpr int32_t MorePreferences_KeyFieldLrx{370};
-constexpr int32_t MorePreferences_InfoUly{285};
-constexpr int32_t MorePreferences_InfoHeight{80};
+constexpr int32_t MorePreferences_InfoUly{325};
+constexpr int32_t MorePreferences_InfoHeight{50};
 constexpr int32_t MorePreferences_ButtonsUly{383};
 
 /* key values of the controls, plain integers as they are added to the row and action numbers */
@@ -65,6 +65,7 @@ constexpr int32_t MORE_PREFERENCES_KEY_DONE{1000};
 constexpr int32_t MORE_PREFERENCES_KEY_CANCEL{1001};
 constexpr int32_t MORE_PREFERENCES_KEY_AI_TARGETING{1100};
 constexpr int32_t MORE_PREFERENCES_KEY_AI_ECONOMY{1101};
+constexpr int32_t MORE_PREFERENCES_KEY_GRID{1102};
 constexpr int32_t MORE_PREFERENCES_KEY_MARKING{1200};
 constexpr int32_t MORE_PREFERENCES_KEY_HOTKEY{1300};
 
@@ -74,12 +75,19 @@ struct MarkingCheckbox {
     int32_t row;
 };
 
-constexpr std::array<MarkingCheckbox, 4> MorePreferences_Markings{{
+constexpr std::array<MarkingCheckbox, 7> MorePreferences_Markings{{
     {"mark_off_buildings", MorePreferences_Left, 0},
     {"mark_off_generators", MorePreferences_Column, 0},
     {"mark_rubble", MorePreferences_Left, 1},
     {"show_rubble_material", MorePreferences_Column, 1},
+    {"mark_upgradable_buildings", MorePreferences_Left, 2},
+    {"mark_upgradable_units", MorePreferences_Column, 2},
+    {"mark_idle_builders", MorePreferences_Left, 3},
 }};
+
+/* the grid lines control takes the place next to the last checkbox, its values are those of "grid_emphasis" */
+constexpr int32_t MorePreferences_GridRow{3};
+constexpr int32_t MorePreferences_GridValues{3};
 
 /* the debris material count only works with the debris marking */
 constexpr size_t MorePreferences_MarkRubble{2};
@@ -93,8 +101,25 @@ const char* MorePreferences_GetMarkingName(size_t index) {
             return _(d74e);
         case 2:
             return _(d755);
-        default:
+        case 3:
             return _(d766);
+        case 4:
+            return _(d76c);
+        case 5:
+            return _(d76d);
+        default:
+            return _(d76e);
+    }
+}
+
+const char* MorePreferences_GetGridName(int32_t value) {
+    switch (value) {
+        case 1:
+            return _(d770);
+        case 2:
+            return _(d771);
+        default:
+            return _(d76f);
     }
 }
 
@@ -106,6 +131,8 @@ class MorePreferencesMenu : public Window {
     Button* button_help{nullptr};
     Button* button_ai_targeting{nullptr};
     Button* button_ai_economy{nullptr};
+    Button* button_grid{nullptr};
+    int32_t grid_emphasis{0};
     std::array<Button*, MorePreferences_Markings.size()> marking_buttons{};
     std::unique_ptr<Image> material_label_background;
     int32_t material_label_state{-1};
@@ -120,7 +147,9 @@ class MorePreferencesMenu : public Window {
     Button* CreateButton(ResourceID up, ResourceID down, int32_t ulx, int32_t uly, const char* caption, int32_t r_value,
                          ResourceID sfx);
     [[nodiscard]] Rect GetKeyField(int32_t action) const;
+    [[nodiscard]] Rect GetGridField() const;
     void DrawKey(int32_t action);
+    void DrawGrid();
     void DrawInfo(const char* text);
     void StartCapture(int32_t action);
     void FinishCapture(int32_t scancode);
@@ -175,6 +204,23 @@ MorePreferencesMenu::MorePreferencesMenu(bool in_game)
             Text_TextBox(&window, MorePreferences_GetMarkingName(i), marking.ulx + 25, uly - 2, 155, 24, false, true);
         }
     }
+
+    /* the grid lines, drawn like the keys below: a field that is clicked to cycle through the values */
+    const Rect grid_field = GetGridField();
+
+    grid_emphasis = static_cast<int32_t>(ResourceManager_GetSettings()->GetNumericValue("grid_emphasis"));
+
+    if (grid_emphasis < 0 || grid_emphasis >= MorePreferences_GridValues) {
+        grid_emphasis = 0;
+    }
+
+    button_grid = new (std::nothrow)
+        Button(grid_field.ulx, grid_field.uly, grid_field.lrx - grid_field.ulx, grid_field.lry - grid_field.uly);
+    button_grid->SetPValue(MORE_PREFERENCES_KEY_GRID);
+    button_grid->SetSfx(MBUTT0);
+    button_grid->RegisterButton(window.id);
+
+    DrawGrid();
 
     /* the keys of the map displays */
     Text_TextBox(&window, _(d759), MorePreferences_Left, MorePreferences_KeysUly, window.width, 20, false, true,
@@ -267,6 +313,7 @@ MorePreferencesMenu::~MorePreferencesMenu() {
     delete button_help;
     delete button_ai_targeting;
     delete button_ai_economy;
+    delete button_grid;
 
     for (auto button : marking_buttons) {
         delete button;
@@ -299,6 +346,23 @@ Rect MorePreferencesMenu::GetKeyField(int32_t action) const {
     const int32_t uly = MorePreferences_KeysUly + (action + 1) * MorePreferences_RowHeight + 2;
 
     return {MorePreferences_KeyFieldUlx, uly, MorePreferences_KeyFieldLrx, uly + MorePreferences_RowHeight - 4};
+}
+
+Rect MorePreferencesMenu::GetGridField() const {
+    const int32_t uly = MorePreferences_MarkingsUly + (MorePreferences_GridRow + 1) * MorePreferences_RowHeight;
+
+    return {MorePreferences_Column, uly, MorePreferences_KeyFieldLrx, uly + MorePreferences_RowHeight - 4};
+}
+
+void MorePreferencesMenu::DrawGrid() {
+    const Rect field = GetGridField();
+
+    buf_fill(&window.buffer[field.uly * window.width + field.ulx], field.lrx - field.ulx, field.lry - field.uly,
+             window.width, COLOR_BLACK);
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+    Text_TextBox(window.buffer, window.width, MorePreferences_GetGridName(grid_emphasis), field.ulx, field.uly,
+                 field.lrx - field.ulx, field.lry - field.uly, 0xA2, true);
 }
 
 void MorePreferencesMenu::DrawKey(int32_t action) {
@@ -413,6 +477,8 @@ void MorePreferencesMenu::Accept() {
                                   win_button_down(marking_buttons[i]->GetId()) ? 1 : 0);
     }
 
+    settings->SetNumericValue("grid_emphasis", grid_emphasis);
+
     for (int32_t action = 0; action < HOTKEY_COUNT; ++action) {
         Hotkeys_SetKey(action, keys[action]);
     }
@@ -511,6 +577,15 @@ void MorePreferencesMenu::Run() {
                 if (button_ai_economy) {
                     AiEconomyMenu_Edit(in_game);
                 }
+            } break;
+
+            case MORE_PREFERENCES_KEY_GRID: {
+                /* Off, Even, Odd, the map shows it once the dialog is accepted */
+                grid_emphasis = (grid_emphasis + 1) % MorePreferences_GridValues;
+
+                DrawGrid();
+
+                win_draw_rect(window.id, &window.window);
             } break;
 
             default: {

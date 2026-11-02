@@ -29,6 +29,7 @@
 #include "access.hpp"
 #include "ailog.hpp"
 #include "cursor.hpp"
+#include "drawmap.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
 #include "helpmenu.hpp"
@@ -2203,6 +2204,8 @@ void Remote_ReceiveNetPacket_10(NetPacket& packet) {
     unit_values->SetAttribute(ATTRIB_AGENT_ADJUST, value);
 
     UnitsManager_TeamInfo[entity_id].team_units->SetCurrentUnitValues(unit_type, *unit_values);
+
+    DrawMap_InvalidateUpgradeMarkers();
 }
 
 void Remote_SendNetPacket_11(int32_t team, Complex* complex) {
@@ -2801,6 +2804,8 @@ void Remote_ReceiveNetPacket_20(NetPacket& packet) {
         unit_values->SetAttribute(ATTRIB_AGENT_ADJUST, value);
 
         unit->SetBaseValues(&*unit_values);
+
+        DrawMap_InvalidateUpgradeMarkers();
 
     } else {
         Remote_NetErrorUnknownUnit(entity_id);
