@@ -2884,6 +2884,10 @@ void GameManager_ProcessCheatCodes() {
                 GameManager_MaxSpy = !GameManager_MaxSpy;
 
                 GameManager_UpdateDrawBounds();
+
+                if (GameManager_SelectedUnit != nullptr) {
+                    GameManager_UpdateInfoDisplay(&*GameManager_SelectedUnit);
+                }
             } break;
 
             case CHEAT_CODE_MAXSURVEY: {
@@ -7888,10 +7892,27 @@ void GameManager_UpdateInfoDisplay(UnitInfo* unit) {
         SmartString building_name;
         SmartString building_progress;
 
+        /* the debug views also show the lines of the other teams, but never in network games */
+        const bool debug_view = (GameManager_MaxSpy || GameManager_AllVisible) && !Remote_IsNetworkGame;
+        const bool show_lines = unit->team == GameManager_PlayerTeam || debug_view;
+
+        /* puts the building name behind the status when both fit in one line */
+        const auto join_building_name = [&status, &building_name]() {
+            SmartString line = status;
+
+            line += " ";
+            line += building_name;
+
+            if (Text_GetWidth(line.GetCStr()) <= 128) {
+                status = line;
+                building_name = "";
+            }
+        };
+
         /* the player's constructors, engineers and factories also tell what they are building */
         if ((unit->GetUnitType() == CONSTRCT || unit->GetUnitType() == ENGINEER || (unit->flags & STATIONARY)) &&
-            unit->team == GameManager_PlayerTeam && unit->GetOrder() == ORDER_BUILD &&
-            unit->GetOrderState() != ORDER_STATE_UNIT_READY && unit->GetBuildList().GetCount() > 0) {
+            show_lines && unit->GetOrder() == ORDER_BUILD && unit->GetOrderState() != ORDER_STATE_UNIT_READY &&
+            unit->GetBuildList().GetCount() > 0) {
             const ResourceID constructed_type = unit->GetConstructedUnitType();
             int32_t turns_to_build;
 
@@ -7912,20 +7933,33 @@ void GameManager_UpdateInfoDisplay(UnitInfo* unit) {
             building_progress.Sprintf(80, turns_to_build == 1 ? _(d74c) : _(d74d), turns_to_build,
                                       Cargo_GetRawConsumptionRate(unit->GetUnitType(), build_rate));
 
-            SmartString line = status;
+            join_building_name();
 
-            line += " ";
-            line += building_name;
+        } else if ((unit->GetUnitType() == CONSTRCT || unit->GetUnitType() == ENGINEER) && show_lines &&
+                   unit->GetOrder() == ORDER_BUILD && unit->GetOrderState() == ORDER_STATE_UNIT_READY &&
+                   unit->GetParent() != nullptr) {
+            /* a finished building is the parent, the build list is already empty */
+            building_name = ResourceManager_GetUnit(unit->GetParent()->GetUnitType()).GetSingularName().data();
+            building_progress = _(d76b);
 
-            if (Text_GetWidth(line.GetCStr()) <= 128) {
-                status = line;
-                building_name = "";
-            }
+            join_building_name();
 
-        } else if (unit->GetUnitType() == MININGST && unit->team == GameManager_PlayerTeam &&
-                   unit->GetOrder() == ORDER_POWER_ON) {
+        } else if (unit->GetUnitType() == MININGST && show_lines && unit->GetOrder() == ORDER_POWER_ON) {
             /* what the mining station adds to its complex each turn */
             building_progress.Sprintf(80, _(d767), unit->raw_mining, unit->fuel_mining, unit->gold_mining);
+
+        } else if (unit->GetUnitType() == GREENHSE && show_lines) {
+            /* the points the eco-sphere has earned so far */
+            building_progress.Sprintf(80, _(d768), static_cast<int32_t>(unit->storage));
+
+        } else if (unit->GetUnitType() == BULLDOZR && show_lines && unit->GetOrder() == ORDER_CLEAR &&
+                   unit->GetOrderState() == ORDER_STATE_IN_PROGRESS && unit->GetParent() != nullptr) {
+            /* the build time drops by the build rate at the start of each turn */
+            const int32_t clearing_rate = std::max<int32_t>(unit->GetBuildRate(), 1);
+            const int32_t turns_to_clear = std::max<int32_t>((unit->build_time + clearing_rate - 1) / clearing_rate, 1);
+
+            building_progress.Sprintf(80, turns_to_clear == 1 ? _(d769) : _(d76a), turns_to_clear,
+                                      static_cast<int32_t>(unit->GetParent()->storage));
         }
 
         /* The animation keeps clear of the rows of the status text. Extra lines take more rows, and rows that are no

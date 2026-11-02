@@ -9152,6 +9152,18 @@
 		},
 		"d767": {
 			"en-US": "%i mat, %i fuel, %i gold/turn"
+		},
+		"d768": {
+			"en-US": "%i points so far"
+		},
+		"d769": {
+			"en-US": "%i turn, %i material"
+		},
+		"d76a": {
+			"en-US": "%i turns, %i material"
+		},
+		"d76b": {
+			"en-US": "Finished"
 		}
 	}
 }
