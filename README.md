@@ -207,9 +207,10 @@ scenario games and older saves use the original rule.
 ### Remove lost units
 
 The game keeps a list of the units on each map square. A unit in the middle of a step is listed on its square and on
-the next one. Older versions forgot the second entry when a moving unit was picked up by an air transport or stored in a
-building, and save files did not keep which units were in the middle of a step, so a square could keep an entry of a
-unit that had left it or was destroyed later: a surveyor with no hits left that cannot be removed. This version clears
+the next one. Save files did not keep which units were in the middle of a step, so a game saved while a unit (an
+auto-surveying surveyor, for instance) was half way into its next square kept an entry of that unit on the square after
+loading; older versions also forgot the second entry when a moving unit was picked up by an air transport or stored in a
+building. Such a square keeps an entry of a unit that has left it or was destroyed later: a surveyor with no hits left that cannot be removed. This version clears
 that entry when a unit is picked up or stored and keeps the in-transit state in the save files. With "Remove lost
 units" set to Yes in the Rules dialog (`repair_lost_units` in `OPTIONS`, 1 by default) loading a game also removes
 entries of units that are no longer in the game and entries on squares where a unit is not. This setting applies to
