@@ -136,6 +136,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"eliminate_turns", {2, "OPTIONS"}},
     {"eliminate_humans", {0, "OPTIONS"}},
     {"repair_upgrades", {0, "OPTIONS"}},
+    {"supply_busy_builders", {1, "OPTIONS"}},
     {"ai_targeting", {0, "OPTIONS"}},
     {"ai_targeting_lead", {10, "AI_TARGETING"}},
     {"ai_targeting_lead_threshold", {2, "AI_TARGETING"}},

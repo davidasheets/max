@@ -47,4 +47,11 @@ void RepairUpgrade_InitOff();
 [[nodiscard]] std::string RepairUpgrade_SaveState();
 bool RepairUpgrade_LoadState(const std::string& text);
 
+/* Game rule: constructors and engineers that are building, or waiting in the building they finished, can trade
+ * material ("supply_busy_builders" in OPTIONS), see UnitInfo::GetBuildReserve(). Kept like the rule above: custom and
+ * hot seat games take it from the settings, the save files keep it, network, campaign and older games have it off.
+ * The functions of the rule above set it up and keep it in the same save file entry.
+ */
+[[nodiscard]] bool BuilderSupply_IsOn();
+
 #endif /* REPAIRUPGRADE_HPP */

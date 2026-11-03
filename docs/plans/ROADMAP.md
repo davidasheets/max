@@ -36,7 +36,7 @@ Item numbers are the ones used with the user (David).
 | 11 eliminate nearly dead teams (Options Menu > Elimination), 7 engineer Square build (+ C repeats Path/Square) | Batch B commit | plan docs/plans/batch-b.md; units are removed without explosions; eliminate_units default 0 = off |
 | 13 Economy tab on the Reports screen, 13b per-turn economy history (saved) + charts per total row | Batch C commit | plan docs/plans/batch-c.md; debug view (MaxSpy/all_visible) cycles teams via the header line |
 | 1 surveyor coordination (player auto survey + AI, claims saved) | Batch D commit | plan docs/plans/batch-d.md; `auto_survey_coordination` (settings.json, on), AI economy row Coordinated surveyors (Balanced off); direction split around the base not done |
-| 4 material for busy builders: x-fer to/from a builder at work, reserve to finish the current item locked | item 4 commit | UnitInfo::GetBuildReserve; ProcessTransfer clamps; the other unit carries out the order |
+| 4 material for busy builders: x-fer to/from a builder at work, reserve to finish the current item locked | item 4 commit | UnitInfo::GetBuildReserve; ProcessTransfer clamps; the other unit carries out the order; rule `supply_busy_builders` (Rules, default on, off in network/campaign/older saves) |
 | 34 repair units upgrade adjacent land/sea units (rule `repair_upgrades`, Options > Rules), AI TaskUpgrade uses repair units | item 34 commit | src/repairupgrade.cpp; popup Upgrade = cursor mode CURSOR_ARROW_SE; Elimination button/dialog renamed Rules |
 | Map editor: majority terrain value in stamps, `scan_twins.py` | mapeditor folder (not in this repo) | see "Map editor" below |
 

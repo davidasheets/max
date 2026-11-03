@@ -109,6 +109,7 @@ void GameConfigMenu::Init() {
     ini_eliminate_turns = settings->GetNumericValue("eliminate_turns");
     ini_eliminate_humans = settings->GetNumericValue("eliminate_humans");
     ini_repair_upgrades = settings->GetNumericValue("repair_upgrades");
+    ini_supply_busy_builders = settings->GetNumericValue("supply_busy_builders");
     ini_ai_targeting = AiTargeting_GetSettingsTeamConfigs();
 
     window = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
@@ -883,6 +884,7 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("eliminate_turns", ini_eliminate_turns);
     settings->SetNumericValue("eliminate_humans", ini_eliminate_humans);
     settings->SetNumericValue("repair_upgrades", ini_repair_upgrades);
+    settings->SetNumericValue("supply_busy_builders", ini_supply_busy_builders);
     AiTargeting_SetSettingsTeamConfigs(ini_ai_targeting);
 
     event_click_cancel = true;

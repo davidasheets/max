@@ -218,6 +218,7 @@ public:
     uint8_t ini_eliminate_turns;
     uint8_t ini_eliminate_humans;
     uint8_t ini_repair_upgrades;
+    uint8_t ini_supply_busy_builders;
     AiTargetingTeamConfigs ini_ai_targeting;
     Button* ai_targeting_previous_button;
     Button* ai_targeting_next_button;

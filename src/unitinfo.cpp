@@ -3397,8 +3397,8 @@ int32_t UnitInfo::GetTurnsToBuild(ResourceID unit_type, int32_t build_speed_mult
 }
 
 bool UnitInfo::IsTransferringBuilder() const {
-    return (unit_type == CONSTRCT || unit_type == ENGINEER) && (flags & MOBILE_LAND_UNIT) && orders == ORDER_BUILD &&
-           (state == ORDER_STATE_BUILD_IN_PROGRESS || state == ORDER_STATE_UNIT_READY);
+    return BuilderSupply_IsOn() && (unit_type == CONSTRCT || unit_type == ENGINEER) && (flags & MOBILE_LAND_UNIT) &&
+           orders == ORDER_BUILD && (state == ORDER_STATE_BUILD_IN_PROGRESS || state == ORDER_STATE_UNIT_READY);
 }
 
 int32_t UnitInfo::GetBuildReserve() {

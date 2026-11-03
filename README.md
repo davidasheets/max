@@ -408,8 +408,10 @@ it material with x-fer from a truck, another builder or a storage next to it, or
 the material it needs to finish the item it is building at its build rate (the Transfer dialog shows it as "locked"
 and the slider stops there); anything above that can be taken out. Later items of a path or square are not reserved,
 each checks the material when it starts. When the builder itself starts the transfer, the other unit carries it out,
-so the build order is not interrupted. The limit is checked again when the transfer happens, the same way on every
-computer of a network game.
+so the build order is not interrupted. The limit is checked again when the transfer happens. This is the rule "Supply
+builders at work" in the Rules dialog of the Options Menu (`supply_busy_builders` in `OPTIONS`, 1 by default): it is
+kept in the save files, and off (the original game) in network, campaign and scenario games and in saves from before
+the rule existed.
 
 ### Transfer from connectors, upgrade costs and Max Material
 

@@ -33,18 +33,25 @@
 using json = nlohmann::json;
 
 static bool RepairUpgrade_On;
+static bool BuilderSupply_On;
 
-void RepairUpgrade_InitOff() { RepairUpgrade_On = false; }
+void RepairUpgrade_InitOff() {
+    RepairUpgrade_On = false;
+    BuilderSupply_On = false;
+}
 
 void RepairUpgrade_Init() {
     RepairUpgrade_InitOff();
 
     if (Ai_IsCustomGameSetup() && !Remote_IsNetworkGame) {
         RepairUpgrade_On = ResourceManager_GetSettings()->GetNumericValue("repair_upgrades") != 0;
+        BuilderSupply_On = ResourceManager_GetSettings()->GetNumericValue("supply_busy_builders") != 0;
     }
 }
 
 bool RepairUpgrade_IsOn() { return RepairUpgrade_On && !Remote_IsNetworkGame; }
+
+bool BuilderSupply_IsOn() { return BuilderSupply_On && !Remote_IsNetworkGame; }
 
 bool RepairUpgrade_CanUpgrade(UnitInfo* repair_unit, UnitInfo* unit) {
     if (!RepairUpgrade_IsOn() || !repair_unit || !unit || repair_unit == unit || repair_unit->GetUnitType() != REPAIR ||
@@ -76,6 +83,7 @@ std::string RepairUpgrade_SaveState() {
     json data;
 
     data["on"] = RepairUpgrade_On ? 1 : 0;
+    data["supply_busy_builders"] = BuilderSupply_On ? 1 : 0;
 
     return data.dump();
 }
@@ -88,6 +96,7 @@ bool RepairUpgrade_LoadState(const std::string& text) {
 
         if (data.is_object()) {
             RepairUpgrade_On = data.value("on", 0) != 0;
+            BuilderSupply_On = data.value("supply_busy_builders", 0) != 0;
         }
 
     } catch (const std::exception& e) {

@@ -7680,7 +7680,7 @@
 					"ly": 472
 				},
 				"text": {
-					"en-US": "The Rules button sets the rules of the game. Elimination removes a nearly dead team: a team that has no buildings and no constructors or engineers, and has at most the chosen number of units (turrets count as units, roads, connectors and platforms do not count), for the chosen number of turns in a row is eliminated. Computer players are always eliminated this way, human players only when Human players too is Yes. Repair units upgrade lets repair units upgrade the units next to them for the material a depot takes. The rules are off in network games and in campaign games. Games keep these values in their save files."
+					"en-US": "The Rules button sets the rules of the game. Elimination removes a nearly dead team: a team that has no buildings and no constructors or engineers, and has at most the chosen number of units (turrets count as units, roads, connectors and platforms do not count), for the chosen number of turns in a row is eliminated. Computer players are always eliminated this way, human players only when Human players too is Yes. Repair units upgrade lets repair units upgrade the units next to them for the material a depot takes. Supply builders at work lets constructors and engineers that are building trade material, keeping what they need to finish. The rules are off in network games and in campaign games. Games keep these values in their save files."
 				}
 			},
 			"PLAY_MODE": {
