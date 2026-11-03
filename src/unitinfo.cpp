@@ -3395,6 +3395,26 @@ int32_t UnitInfo::GetTurnsToBuild(ResourceID unit_type, int32_t build_speed_mult
     return result;
 }
 
+bool UnitInfo::IsTransferringBuilder() const {
+    return (unit_type == CONSTRCT || unit_type == ENGINEER) && (flags & MOBILE_LAND_UNIT) && orders == ORDER_BUILD &&
+           (state == ORDER_STATE_BUILD_IN_PROGRESS || state == ORDER_STATE_UNIT_READY);
+}
+
+int32_t UnitInfo::GetBuildReserve() {
+    int32_t result = 0;
+
+    /* only the item in progress is paid for in advance, later items of a path check the material when they start */
+    if ((unit_type == CONSTRCT || unit_type == ENGINEER) && orders == ORDER_BUILD &&
+        state == ORDER_STATE_BUILD_IN_PROGRESS && build_time > 0 && build_list.GetCount() > 0) {
+        int32_t turns;
+
+        /* the same turn by turn costs UpdateProduction() charges, the build rate drops where the storage runs short */
+        result = std::min(GetTurnsToBuild(*build_list[0], build_rate, &turns), static_cast<int32_t>(storage));
+    }
+
+    return result;
+}
+
 void UnitInfo::SetBuildRate(int32_t value) { build_rate = value; }
 
 int32_t UnitInfo::GetBuildRate() const { return build_rate; }
@@ -5173,6 +5193,11 @@ void UnitInfo::ProcessTransfer() {
         target = this;
 
         transfer_amount = labs(transfer_amount);
+    }
+
+    /* a builder keeps what it needs to finish its building, on every computer of a network game alike */
+    if (source->IsTransferringBuilder() && !source->GetComplex()) {
+        transfer_amount = std::max(0, std::min(transfer_amount, source->storage - source->GetBuildReserve()));
     }
 
     if (cargo_type == Unit::CargoType::CARGO_TYPE_RAW) {

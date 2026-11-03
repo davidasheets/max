@@ -4808,7 +4808,8 @@ uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
                                              .GetCargoType() ||
                                      GameManager_GetTransferSource(&*GameManager_SelectedUnit, GameManager_Unit)) &&
                                     GameManager_Unit->GetOrder() != ORDER_CLEAR &&
-                                    GameManager_Unit->GetOrder() != ORDER_BUILD) {
+                                    (GameManager_Unit->GetOrder() != ORDER_BUILD ||
+                                     GameManager_Unit->IsTransferringBuilder())) {
                                     return CURSOR_TRANSFER;
                                 }
                             } break;
@@ -5018,9 +5019,26 @@ void GameManager_TransferCargo(UnitInfo* unit1, UnitInfo* unit2) {
                (unit2->GetComplex() && (unit2->flags & STATIONARY) &&
                 (unit2 = GameManager_GetUnitWithCargoType(
                      unit2->GetComplex(), ResourceManager_GetUnit(unit1->GetUnitType()).GetCargoType())) != nullptr)) {
-        unit1->SetParent(unit2);
+        if (unit1->IsTransferringBuilder()) {
+            /* a builder at work keeps its build order, the other unit carries out the transfer */
+            if (unit2->IsTransferringBuilder() || unit2->GetOrder() == ORDER_BUILD ||
+                unit2->GetOrder() == ORDER_CLEAR || unit2->GetOrder() == ORDER_MOVE) {
+                ResourceManager_GetSoundManager().PlaySfx(NCANC0);
 
-        GameManager_StartTransfer(unit1, TransferMenu_Menu(unit1));
+            } else {
+                /* the dialog shows the builder as the giving side, its build order and parent stay untouched */
+                const int32_t amount = TransferMenu_Menu(unit1, unit2);
+
+                unit2->SetParent(unit1);
+
+                GameManager_StartTransfer(unit2, -amount);
+            }
+
+        } else {
+            unit1->SetParent(unit2);
+
+            GameManager_StartTransfer(unit1, TransferMenu_Menu(unit1));
+        }
     }
 }
 
@@ -6300,6 +6318,27 @@ void GameManager_ProcessKey() {
 int32_t GameManager_GetBuilderUnitCursor(UnitInfo* unit1, int32_t grid_x, int32_t grid_y, UnitInfo* unit2) {
     int32_t result;
 
+    /* a builder at work or in its finished building trades material with its neighbours in x-fer mode */
+    if (unit1->cursor == CURSOR_ARROW_NE && unit1->IsTransferringBuilder()) {
+        UnitInfo* const target = Access_GetUnit2(grid_x, grid_y, GameManager_PlayerTeam);
+
+        if (target && target != unit1 && target->hits > 0 && GameManager_IsValidTransferTarget(target, unit1) &&
+            target->GetOrder() != ORDER_CLEAR && target->GetOrder() != ORDER_DISABLE &&
+            !(target->GetOrder() == ORDER_BUILD && !target->IsTransferringBuilder()) &&
+            (ResourceManager_GetUnit(target->GetUnitType()).GetCargoType() ==
+                 ResourceManager_GetUnit(unit1->GetUnitType()).GetCargoType() ||
+             ((target->flags & STATIONARY) &&
+              GameManager_GetUnitWithCargoType(target->GetComplex(),
+                                               ResourceManager_GetUnit(unit1->GetUnitType()).GetCargoType())))) {
+            /* the click hands this unit to GameManager_TransferCargo() */
+            GameManager_Unit = target;
+
+            return CURSOR_TRANSFER;
+        }
+
+        return unit2 ? CURSOR_FRIEND : CURSOR_UNIT_NO_GO;
+    }
+
     if (unit1->GetOrderState() == ORDER_STATE_UNIT_READY) {
         if (unit1->GetParent() && GameManager_IsUnitNextToPosition(unit1->GetParent(), grid_x, grid_y) &&
             Access_IsAccessible(unit1->GetUnitType(), GameManager_PlayerTeam, grid_x, grid_y,
@@ -6535,7 +6574,8 @@ int32_t GameManager_GetUnitActionCursor(UnitInfo* unit1, int32_t grid_x, int32_t
                         if (ResourceManager_GetUnit(unit1->GetUnitType()).GetCargoType() ==
                                 ResourceManager_GetUnit(GameManager_Unit->GetUnitType()).GetCargoType() &&
                             GameManager_Unit->GetOrder() != ORDER_CLEAR &&
-                            GameManager_Unit->GetOrder() != ORDER_BUILD) {
+                            (GameManager_Unit->GetOrder() != ORDER_BUILD ||
+                             GameManager_Unit->IsTransferringBuilder())) {
                             result = CURSOR_TRANSFER;
 
                         } else if (!(unit1->flags & STATIONARY) && (GameManager_Unit->flags & STATIONARY) &&

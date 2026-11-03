@@ -72,6 +72,25 @@ void TransferMenu_GetUnitCargoInfo(UnitInfo* source_unit, UnitInfo* destination_
     }
 }
 
+/* the material of a busy builder that cannot be taken out, 0 for other units */
+static int16_t TransferMenu_GetReserve(UnitInfo* unit, UnitInfo* other_unit) {
+    if (unit->IsTransferringBuilder() && !(unit->GetComplex() && unit->GetComplex() != other_unit->GetComplex())) {
+        return static_cast<int16_t>(unit->GetBuildReserve());
+    }
+
+    return 0;
+}
+
+static void TransferMenu_DrawReserve(WindowInfo* window, int16_t reserve, int32_t ulx) {
+    if (reserve > 0) {
+        char text[40];
+
+        snprintf(text, sizeof(text), _(d7c8), reserve);
+
+        Text_TextBox(window->buffer, window->width, text, ulx, 80, 110, 10, COLOR_BLACK, true);
+    }
+}
+
 void TransferMenu::UpdateIndicators() {
     char total[8];
     char source[8];
@@ -145,14 +164,15 @@ bool TransferMenu::ProcessKey(int32_t key) {
     return true;
 }
 
-TransferMenu::TransferMenu(UnitInfo* unit) : Window(XFERPIC, GameManager_GetDialogWindowCenterMode()) {
+TransferMenu::TransferMenu(UnitInfo* unit, UnitInfo* target)
+    : Window(XFERPIC, GameManager_GetDialogWindowCenterMode()) {
     int16_t source_unit_capacity;
     int16_t target_unit_capacity;
 
     team = unit->team;
 
     source_unit = unit;
-    target_unit = unit->GetParent();
+    target_unit = target;
 
     event_click_done = false;
     event_release = false;
@@ -163,11 +183,17 @@ TransferMenu::TransferMenu(UnitInfo* unit) : Window(XFERPIC, GameManager_GetDial
     TransferMenu_GetUnitCargoInfo(source_unit, target_unit, source_unit_materials, source_unit_capacity);
     TransferMenu_GetUnitCargoInfo(target_unit, source_unit, target_unit_materials, target_unit_capacity);
 
+    /* a busy builder keeps the material it needs to finish its building */
+    source_unit_reserve = TransferMenu_GetReserve(source_unit, target_unit);
+    target_unit_reserve = TransferMenu_GetReserve(target_unit, source_unit);
+
     total_materials_transferred = target_unit_capacity - target_unit_materials;
-    total_materials_transferred = std::min(total_materials_transferred, source_unit_materials);
+    total_materials_transferred =
+        std::min<int16_t>(total_materials_transferred, std::max(0, source_unit_materials - source_unit_reserve));
 
     source_unit_free_capacity = source_unit_capacity - source_unit_materials;
-    source_unit_free_capacity = std::min(source_unit_free_capacity, target_unit_materials);
+    source_unit_free_capacity =
+        std::min<int16_t>(source_unit_free_capacity, std::max(0, target_unit_materials - target_unit_reserve));
 
     switch (ResourceManager_GetUnit(source_unit->GetUnitType()).GetCargoType()) {
         case Unit::CARGO_TYPE_RAW: {
@@ -265,6 +291,9 @@ TransferMenu::TransferMenu(UnitInfo* unit) : Window(XFERPIC, GameManager_GetDial
                  ResourceManager_GetUnit(target_unit->GetUnitType()).GetSingularName().data(), 191, 52, 110, 30,
                  COLOR_BLACK, true);
 
+    TransferMenu_DrawReserve(&window, source_unit_reserve, 10);
+    TransferMenu_DrawReserve(&window, target_unit_reserve, 191);
+
     UpdateIndicators();
 }
 
@@ -305,8 +334,10 @@ void TransferMenu::Run() {
 
 int16_t TransferMenu::GetCargoTransferred() const { return total_materials_transferred; }
 
-int32_t TransferMenu_Menu(UnitInfo* unit) {
-    TransferMenu menu(unit);
+int32_t TransferMenu_Menu(UnitInfo* unit) { return TransferMenu_Menu(unit, unit->GetParent()); }
+
+int32_t TransferMenu_Menu(UnitInfo* unit, UnitInfo* target) {
+    TransferMenu menu(unit, target);
 
     menu.Run();
 

@@ -647,7 +647,7 @@ void UnitsManager_Popup_InitCommons(UnitInfo* unit, struct PopupButtons* buttons
     if (((ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType() > Unit::CargoType::CARGO_TYPE_NONE &&
           ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType() <= Unit::CargoType::CARGO_TYPE_GOLD) ||
          UnitsManager_HasComplexTransferUnit(unit)) &&
-        unit->GetOrder() != ORDER_CLEAR && unit->GetOrder() != ORDER_BUILD) {
+        unit->GetOrder() != ORDER_CLEAR && (unit->GetOrder() != ORDER_BUILD || unit->IsTransferringBuilder())) {
         UnitsManager_RegisterButton(buttons, unit->cursor == 3, _(886b), '3', &UnitsManager_Popup_OnClick_Transfer);
     }
 

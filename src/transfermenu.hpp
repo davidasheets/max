@@ -38,6 +38,8 @@ class TransferMenu : public Window {
     uint16_t team;
     int16_t source_unit_materials;
     int16_t target_unit_materials;
+    int16_t source_unit_reserve;
+    int16_t target_unit_reserve;
     bool event_click_done;
     Button* button_cancel;
     Button* button_done;
@@ -55,7 +57,7 @@ class TransferMenu : public Window {
     bool ProcessKey(int32_t key);
 
 public:
-    TransferMenu(UnitInfo* unit);
+    TransferMenu(UnitInfo* unit, UnitInfo* target);
     ~TransferMenu();
 
     void Run();
@@ -64,5 +66,7 @@ public:
 };
 
 int32_t TransferMenu_Menu(UnitInfo* unit);
+/* \p unit on the left gives to \p target on the right, the result is the amount, negative for the other way */
+int32_t TransferMenu_Menu(UnitInfo* unit, UnitInfo* target);
 
 #endif /* TRANSFERMENU_HPP */

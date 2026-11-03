@@ -391,6 +391,16 @@ The keys are `key_fill` and `key_empty` in the `PREFERENCES` section of `setting
 upper case letter (81 for Q and 69 for E). Pick letters that the map does not use already (F, G and C do something),
 or 0 to switch a key off.
 
+### Material for builders at work
+
+A constructor or engineer that is building, or waiting in the building it finished, can still trade material: give
+it material with x-fer from a truck, another builder or a storage next to it, or use its own x-fer button. It keeps
+the material it needs to finish the item it is building at its build rate (the Transfer dialog shows it as "locked"
+and the slider stops there); anything above that can be taken out. Later items of a path or square are not reserved,
+each checks the material when it starts. When the builder itself starts the transfer, the other unit carries it out,
+so the build order is not interrupted. The limit is checked again when the transfer happens, the same way on every
+computer of a network game.
+
 ### Transfer from connectors, upgrade costs and Max Material
 
 Transfer (the x-fer button, or the X key) is also available for a connector and for other buildings without cargo of

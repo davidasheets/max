@@ -1059,6 +1059,9 @@
 		"d7c7": {
 			"en-US": "On: the surveyors of this computer player keep apart instead of surveying the same ground."
 		},
+		"d7c8": {
+			"en-US": "%i locked"
+		},
 		"d7d0": {
 			"en-US": "New %s available",
 			"fr-FR": "%s available",
