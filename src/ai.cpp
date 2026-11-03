@@ -42,6 +42,7 @@
 #include "production_manager.hpp"
 #include "randomizer.hpp"
 #include "remote.hpp"
+#include "repairupgrade.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "surveycoordination.hpp"
@@ -424,6 +425,7 @@ void Ai_Init() {
     AiTargeting_Init();
     AiEconomy_Init();
     Elimination_Init();
+    RepairUpgrade_Init();
     EconomyReport_ClearHistory();
     SurveyCoordination_Clear();
 

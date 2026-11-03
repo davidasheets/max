@@ -23,6 +23,9 @@
 
 #include "ailog.hpp"
 #include "aiplayer.hpp"
+#include "repairupgrade.hpp"
+#include "task_manager.hpp"
+#include "taskgetmaterials.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
 
@@ -34,7 +37,12 @@ std::string TaskUpgrade::WriteStatusLog() const { return "Upgrade unit."; }
 
 uint8_t TaskUpgrade::GetType() const { return TaskType_TaskUpgrade; }
 
-void TaskUpgrade::SelectOperator() {}
+/* With the rule on, a repair unit near the unit can do the upgrade instead of a depot, as for repairs. */
+void TaskUpgrade::SelectOperator() {
+    if (RepairUpgrade_IsOn() && !(target_unit->flags & (STATIONARY | MOBILE_AIR_UNIT))) {
+        TaskRepair::SelectOperator();
+    }
+}
 
 int32_t TaskUpgrade::GetTurnsToComplete() {
     int32_t result;
@@ -83,11 +91,28 @@ void TaskUpgrade::IssueOrder() {
     bool is_upgrade_affordable{false};
 
     if (AiPlayer_Teams[m_team].ShouldUpgradeUnit(&*target_unit)) {
-        Cargo materials;
-        Cargo capacity;
+        if (operator_unit->GetComplex()) {
+            Cargo materials;
+            Cargo capacity;
 
-        operator_unit->GetComplex()->GetCargoInfo(materials, capacity);
-        is_upgrade_affordable = materials.raw >= target_unit->GetUpgradeCost();
+            operator_unit->GetComplex()->GetCargoInfo(materials, capacity);
+            is_upgrade_affordable = materials.raw >= target_unit->GetUpgradeCost();
+
+        } else if (operator_unit->GetUnitType() == REPAIR) {
+            /* a repair unit pays from its cargo, it fetches more material when it has too little */
+            is_upgrade_affordable = operator_unit->storage >= target_unit->GetUpgradeCost() &&
+                                    RepairUpgrade_CanUpgrade(&*operator_unit, &*target_unit);
+
+            if (!is_upgrade_affordable && operator_unit->GetTask() == this &&
+                operator_unit->storage < target_unit->GetUpgradeCost()) {
+                SmartPointer<Task> task(new (std::nothrow)
+                                            TaskGetMaterials(this, &*operator_unit, target_unit->GetUpgradeCost()));
+
+                TaskManager.AppendTask(*task);
+
+                return;
+            }
+        }
     }
 
     if (is_upgrade_affordable) {

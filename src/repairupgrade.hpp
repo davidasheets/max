@@ -1,0 +1,50 @@
+/* Copyright (c) 2026 M.A.X. Port Team
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+#ifndef REPAIRUPGRADE_HPP
+#define REPAIRUPGRADE_HPP
+
+#include <cstdint>
+#include <string>
+
+class UnitInfo;
+
+/* Game rule: repair units can upgrade the units next to them to the team's latest research, for the same material a
+ * depot would take, paid from the repair unit's cargo. It is a rule of the game: custom and hot seat games take it
+ * from the settings ("repair_upgrades" in OPTIONS) when they start and keep it in their save files. It is off in
+ * network, campaign and scenario games and in games saved before it existed.
+ */
+
+/* new game */
+void RepairUpgrade_Init();
+void RepairUpgrade_InitOff();
+
+[[nodiscard]] bool RepairUpgrade_IsOn();
+
+/* \p repair_unit may upgrade \p unit now: the rule is on, both are of one team, \p unit is a mobile unit next to it
+ * that is not in the air and has older values than the team's research
+ */
+[[nodiscard]] bool RepairUpgrade_CanUpgrade(UnitInfo* repair_unit, UnitInfo* unit);
+
+[[nodiscard]] std::string RepairUpgrade_SaveState();
+bool RepairUpgrade_LoadState(const std::string& text);
+
+#endif /* REPAIRUPGRADE_HPP */

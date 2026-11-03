@@ -40,6 +40,7 @@
 #include "missionmanager.hpp"
 #include "missionregistry.hpp"
 #include "remote.hpp"
+#include "repairupgrade.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "smartfile.hpp"
@@ -399,6 +400,7 @@ static void SaveLoad_LoadExtensions(SmartFileReader& file) {
         AiTargeting_InitClassic();
         AiEconomy_InitDefaults();
         Elimination_InitOff();
+        RepairUpgrade_InitOff();
         EconomyReport_ClearHistory();
         SurveyCoordination_Clear();
 
@@ -420,6 +422,13 @@ static void SaveLoad_LoadExtensions(SmartFileReader& file) {
 
         } else {
             AiEconomy_InitDefaults();
+        }
+
+        if (extensions.contains("repair_upgrades")) {
+            (void)RepairUpgrade_LoadState(extensions["repair_upgrades"].dump());
+
+        } else {
+            RepairUpgrade_InitOff();
         }
 
         if (extensions.contains("elimination")) {
@@ -449,6 +458,7 @@ static void SaveLoad_LoadExtensions(SmartFileReader& file) {
         AiTargeting_InitClassic();
         AiEconomy_InitDefaults();
         Elimination_InitOff();
+        RepairUpgrade_InitOff();
         EconomyReport_ClearHistory();
         SurveyCoordination_Clear();
     }
@@ -857,6 +867,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["ai_targeting"] = nlohmann::json::parse(AiTargeting_SaveState());
             extensions["ai_economy"] = nlohmann::json::parse(AiEconomy_SaveState());
             extensions["elimination"] = nlohmann::json::parse(Elimination_SaveState());
+            extensions["repair_upgrades"] = nlohmann::json::parse(RepairUpgrade_SaveState());
             extensions["economy_history"] = nlohmann::json::parse(EconomyReport_SaveState());
             extensions["survey_claims"] = nlohmann::json::parse(SurveyCoordination_SaveState());
 

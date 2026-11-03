@@ -43,6 +43,7 @@
 #include "randomizer.hpp"
 #include "remote.hpp"
 #include "repairshopmenu.hpp"
+#include "repairupgrade.hpp"
 #include "researchmenu.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
@@ -793,8 +794,25 @@ void UnitsManager_Popup_OnClick_Repair(ButtonID bid, UnitInfo* unit) {
     }
 }
 
+/* upgrade mode of repair units, see repairupgrade.hpp */
+static void UnitsManager_Popup_OnClick_RepairUpgrade(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+
+    if (unit->cursor == CURSOR_ARROW_SE) {
+        unit->cursor = 0;
+
+    } else {
+        unit->cursor = CURSOR_ARROW_SE;
+    }
+}
+
 void UnitsManager_Popup_InitRepair(UnitInfo* unit, struct PopupButtons* buttons) {
     UnitsManager_RegisterButton(buttons, unit->cursor == 4, _(a1a1), '1', &UnitsManager_Popup_OnClick_Repair);
+
+    if (RepairUpgrade_IsOn()) {
+        UnitsManager_RegisterButton(buttons, unit->cursor == CURSOR_ARROW_SE, _(7fef), '2',
+                                    &UnitsManager_Popup_OnClick_RepairUpgrade);
+    }
     UnitsManager_Popup_InitCommons(unit, buttons);
 }
 

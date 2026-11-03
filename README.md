@@ -185,7 +185,7 @@ removed. Roads, bridges, platforms, connectors, slabs and mines are not building
 radars count as units rather than buildings, and units inside transports count. Computer players are always eliminated
 this way, human players only when the option for them is on (they lose the game as they would for any other defeat).
 
-The Elimination button of the Options Menu, between the AI weights button and the Cancel button, has three settings,
+The Rules button of the Options Menu, between the AI weights button and the Cancel button, has three settings for it,
 kept in the `OPTIONS` section of `settings.json`:
 
 - `eliminate_units`: the most units a team may have, 1 to 10. 0, the default, switches the rule off.
@@ -194,6 +194,16 @@ kept in the `OPTIONS` section of `settings.json`:
 
 The values and the counts are kept in the save files of the game. The rule is off in network games, campaign,
 scenario and training games, and in saves from before it existed.
+
+### Repair units upgrade units
+
+With "Repair units upgrade" set to Yes in the Rules dialog (`repair_upgrades` in `OPTIONS`, 0 by default), a repair
+unit can bring a land or sea unit next to it up to the team's latest research, as a depot would. Its popup menu gets
+an Upgrade button; in that mode the repair cursor shows over units that can be upgraded, and a click upgrades the unit
+for the same material a depot takes (a quarter of the unit's cost), paid from the repair unit's cargo. Buildings still
+upgrade from their complex, aircraft and units inside depots, hangars and docks from those. Computer players use
+nearby repair units for their upgrades too, and fetch material for them when the cargo is short. Like the other rules
+it is kept in the save files and is off in network, campaign and scenario games and in older saves.
 
 ### Up to 8 teams
 

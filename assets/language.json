@@ -1062,6 +1062,12 @@
 		"d7c8": {
 			"en-US": "%i locked"
 		},
+		"d7c9": {
+			"en-US": "Repair units upgrade"
+		},
+		"d7ca": {
+			"en-US": "Yes: a repair unit can upgrade the units next to it to the latest research for the material a depot takes."
+		},
 		"d7d0": {
 			"en-US": "New %s available",
 			"fr-FR": "%s available",
@@ -9409,7 +9415,7 @@
 			"en-US": "%s team was eliminated: too few units for %i turns."
 		},
 		"d79e": {
-			"en-US": "Elimination"
+			"en-US": "Rules"
 		},
 		"d79f": {
 			"en-US": "Eliminate at units"
@@ -9439,7 +9445,7 @@
 			"en-US": "Off: only computer players are eliminated this way."
 		},
 		"d7a8": {
-			"en-US": "Elimination"
+			"en-US": "Rules"
 		},
 		"d7a9": {
 			"en-US": "Square"

@@ -42,6 +42,7 @@
 #include "randomizer.hpp"
 #include "registerarray.hpp"
 #include "remote.hpp"
+#include "repairupgrade.hpp"
 #include "researchmenu.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
@@ -4280,8 +4281,43 @@ void UnitInfo::Reload(UnitInfo* parent) {
 bool UnitInfo::Upgrade(UnitInfo* parent) {
     bool result{false};
 
-    if (parent->GetBaseValues() != UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[team], parent->unit_type) &&
-        complex) {
+    if (unit_type == REPAIR && !complex) {
+        /* a repair unit pays from its own cargo, the rule and the neighbourhood are checked again on every computer */
+        if (RepairUpgrade_CanUpgrade(this, parent)) {
+            const int32_t materials_cost = parent->GetUpgradeCost();
+
+            if (storage >= materials_cost) {
+                parent->UpgradeInt();
+
+                storage -= materials_cost;
+
+                if (GameManager_PlayerTeam == team) {
+                    char unit_mark[10];
+                    SmartString message;
+
+                    GetVersion(unit_mark, sizeof(unit_mark), parent->GetBaseValues()->GetVersion());
+
+                    message.Sprintf(80, _(d23e), ResourceManager_GetUnit(parent->unit_type).GetSingularName().data(),
+                                    unit_mark, materials_cost);
+
+                    MessageManager_DrawMessage(message.GetCStr(), MESSAGE_BOX_INFO, parent,
+                                               Point(parent->grid_x, parent->grid_y));
+                }
+
+                result = true;
+
+            } else if (GameManager_PlayerTeam == team) {
+                SmartString message;
+
+                message.Sprintf(80, _(e3e0), materials_cost);
+
+                MessageManager_DrawMessage(message.GetCStr(), MESSAGE_BOX_WARNING, MESSAGE_BOX_MODELESS);
+            }
+        }
+
+    } else if (parent->GetBaseValues() !=
+                   UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[team], parent->unit_type) &&
+               complex) {
         Cargo materials;
         Cargo capacity;
 

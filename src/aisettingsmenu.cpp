@@ -447,7 +447,7 @@ public:
 
 /* The three values of the rule that eliminates nearly dead teams, see elimination.hpp. */
 class EliminationModel : public AiSettingsModel {
-    static constexpr int32_t RowCount{3};
+    static constexpr int32_t RowCount{4};
 
     int32_t values[RowCount];
 
@@ -458,6 +458,7 @@ public:
         values[0] = settings->GetNumericValue("eliminate_units");
         values[1] = settings->GetNumericValue("eliminate_turns");
         values[2] = settings->GetNumericValue("eliminate_humans");
+        values[3] = settings->GetNumericValue("repair_upgrades");
 
         for (int32_t row = 0; row < RowCount; ++row) {
             SetValue(row, values[row]);
@@ -471,13 +472,14 @@ public:
         settings->SetNumericValue("eliminate_units", values[0]);
         settings->SetNumericValue("eliminate_turns", values[1]);
         settings->SetNumericValue("eliminate_humans", values[2]);
+        settings->SetNumericValue("repair_upgrades", values[3]);
     }
 
     [[nodiscard]] const char* GetTitle() const override { return _(d7a8); }
     [[nodiscard]] int32_t GetRowCount() const override { return RowCount; }
 
     [[nodiscard]] const char* GetLabel(int32_t row) const override {
-        return row == 0 ? _(d79f) : row == 1 ? _(d7a2) : _(d7a4);
+        return row == 0 ? _(d79f) : row == 1 ? _(d7a2) : row == 2 ? _(d7a4) : _(d7c9);
     }
 
     [[nodiscard]] std::string GetText(int32_t row) const override {
@@ -489,11 +491,11 @@ public:
             return std::format("{}", values[1]);
         }
 
-        return values[2] ? _(d7a6) : _(d7a5);
+        return values[row] ? _(d7a6) : _(d7a5);
     }
 
     [[nodiscard]] const char* GetDescription(int32_t row) const override {
-        return row == 0 ? _(d7a1) : row == 1 ? _(d7a3) : _(d7a7);
+        return row == 0 ? _(d7a1) : row == 1 ? _(d7a3) : row == 2 ? _(d7a7) : _(d7ca);
     }
 
     [[nodiscard]] int32_t GetValue(int32_t row) const override { return values[row]; }
@@ -506,20 +508,20 @@ public:
             values[1] = std::clamp(value, 1, ELIMINATION_MAX_TURNS);
 
         } else {
-            values[2] = value != 0 ? 1 : 0;
+            values[row] = value != 0 ? 1 : 0;
         }
     }
 
-    [[nodiscard]] bool IsChoice(int32_t row) const override { return row == 2; }
+    [[nodiscard]] bool IsChoice(int32_t row) const override { return row >= 2; }
 
-    /* without units to count the other two do nothing */
-    [[nodiscard]] bool IsActive(int32_t row) const override { return row == 0 || values[0] > 0; }
+    /* without units to count the other two elimination rows do nothing */
+    [[nodiscard]] bool IsActive(int32_t row) const override { return row == 0 || row == 3 || values[0] > 0; }
 
     [[nodiscard]] bool HasLongLabels() const override { return true; }
 
     void Step(int32_t row, int32_t direction) override {
-        if (row == 2) {
-            values[2] = 1 - values[2];
+        if (row >= 2) {
+            values[row] = 1 - values[row];
 
         } else {
             SetValue(row, values[row] + direction);
@@ -530,6 +532,7 @@ public:
         values[0] = 0;
         values[1] = 2;
         values[2] = 0;
+        values[3] = 0;
     }
 };
 

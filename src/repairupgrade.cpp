@@ -1,0 +1,102 @@
+/* Copyright (c) 2026 M.A.X. Port Team
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+#include "repairupgrade.hpp"
+
+#include <nlohmann/json.hpp>
+
+#include "ai.hpp"
+#include "remote.hpp"
+#include "resource_manager.hpp"
+#include "settings.hpp"
+#include "unitinfo.hpp"
+#include "units_manager.hpp"
+
+using json = nlohmann::json;
+
+static bool RepairUpgrade_On;
+
+void RepairUpgrade_InitOff() { RepairUpgrade_On = false; }
+
+void RepairUpgrade_Init() {
+    RepairUpgrade_InitOff();
+
+    if (Ai_IsCustomGameSetup() && !Remote_IsNetworkGame) {
+        RepairUpgrade_On = ResourceManager_GetSettings()->GetNumericValue("repair_upgrades") != 0;
+    }
+}
+
+bool RepairUpgrade_IsOn() { return RepairUpgrade_On && !Remote_IsNetworkGame; }
+
+bool RepairUpgrade_CanUpgrade(UnitInfo* repair_unit, UnitInfo* unit) {
+    if (!RepairUpgrade_IsOn() || !repair_unit || !unit || repair_unit == unit || repair_unit->GetUnitType() != REPAIR ||
+        unit->team != repair_unit->team || unit->hits <= 0) {
+        return false;
+    }
+
+    /* buildings upgrade from their complex, aircraft at a hangar or landing pad */
+    if ((unit->flags & (STATIONARY | MOBILE_AIR_UNIT)) || !(unit->flags & (MOBILE_LAND_UNIT | MOBILE_SEA_UNIT))) {
+        return false;
+    }
+
+    /* stored units are upgraded by their depot, hangar or dock */
+    if (unit->GetOrder() == ORDER_IDLE && unit->GetParent()) {
+        return false;
+    }
+
+    const int32_t dx = unit->grid_x - repair_unit->grid_x;
+    const int32_t dy = unit->grid_y - repair_unit->grid_y;
+
+    if (dx < -1 || dx > 1 || dy < -1 || dy > 1) {
+        return false;
+    }
+
+    return unit->HasUpgradeableAttributes();
+}
+
+std::string RepairUpgrade_SaveState() {
+    json data;
+
+    data["on"] = RepairUpgrade_On ? 1 : 0;
+
+    return data.dump();
+}
+
+bool RepairUpgrade_LoadState(const std::string& text) {
+    RepairUpgrade_InitOff();
+
+    try {
+        const json data = json::parse(text);
+
+        if (data.is_object()) {
+            RepairUpgrade_On = data.value("on", 0) != 0;
+        }
+
+    } catch (const std::exception& e) {
+        SDL_Log("Repair upgrade state is damaged (%s).", e.what());
+
+        RepairUpgrade_InitOff();
+
+        return false;
+    }
+
+    return true;
+}

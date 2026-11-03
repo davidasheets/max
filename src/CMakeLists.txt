@@ -186,6 +186,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/aisettingsmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/economyreport.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/elimination.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/repairupgrade.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/surveycoordination.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/autosavemenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aitargeting.cpp

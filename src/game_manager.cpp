@@ -56,6 +56,7 @@
 #include "quickbuild.hpp"
 #include "randomizer.hpp"
 #include "remote.hpp"
+#include "repairupgrade.hpp"
 #include "reportmenu.hpp"
 #include "reportstats.hpp"
 #include "researchmenu.hpp"
@@ -4987,6 +4988,26 @@ void GameManager_ReloadUnit(UnitInfo* unit1, UnitInfo* unit2) {
 }
 
 void GameManager_RepairUnit(UnitInfo* unit1, UnitInfo* unit2) {
+    if (unit1->cursor == CURSOR_ARROW_SE && unit1->GetUnitType() == REPAIR) {
+        /* upgrade mode: the same order a depot gives, the repair unit pays from its cargo */
+        if (unit2->GetOrder() == ORDER_DISABLE || !RepairUpgrade_CanUpgrade(unit1, unit2)) {
+            ResourceManager_GetSoundManager().PlaySfx(NCANC0);
+
+        } else if (unit1->storage < unit2->GetUpgradeCost()) {
+            SmartString message;
+
+            ResourceManager_GetSoundManager().PlaySfx(NCANC0);
+            MessageManager_DrawMessage(message.Sprintf(80, _(e3e0), unit2->GetUpgradeCost()).GetCStr(),
+                                       MESSAGE_BOX_WARNING, MESSAGE_BOX_MODELESS);
+
+        } else {
+            unit1->SetParent(unit2);
+            UnitsManager_SetNewOrder(unit1, ORDER_UPGRADE, ORDER_STATE_INIT);
+        }
+
+        return;
+    }
+
     if (unit2->GetOrder() == ORDER_DISABLE) {
         ResourceManager_GetSoundManager().PlaySfx(NCANC0);
         MessageManager_DrawMessage(_(7c90), MESSAGE_BOX_NOTICE, MESSAGE_BOX_MODELESS);
@@ -6591,6 +6612,16 @@ int32_t GameManager_GetUnitActionCursor(UnitInfo* unit1, int32_t grid_x, int32_t
 
                     case CURSOR_ARROW_E: {
                         if (GameManager_Unit->hits < GameManager_Unit->GetBaseValues()->GetAttribute(ATTRIB_HITS)) {
+                            result = CURSOR_REPAIR;
+
+                        } else {
+                            result = CURSOR_FRIEND;
+                        }
+                    } break;
+
+                    case CURSOR_ARROW_SE: {
+                        /* upgrade mode of a repair unit */
+                        if (RepairUpgrade_CanUpgrade(unit1, GameManager_Unit)) {
                             result = CURSOR_REPAIR;
 
                         } else {
