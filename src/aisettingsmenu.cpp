@@ -171,7 +171,7 @@ struct AiEconomyRows {
         config.values[row] = std::clamp(value, info.minimum, info.maximum);
     }
 
-    static bool IsChoice(int32_t row) { return row == AI_ECONOMY_FIRST; }
+    static bool IsChoice(int32_t row) { return row == AI_ECONOMY_FIRST || row == AI_ECONOMY_SURVEY_COORDINATION; }
     static bool IsActive(const Config& config, int32_t row) { return true; }
 
     static void Step(Config& config, int32_t row, int32_t direction) {
@@ -586,6 +586,7 @@ class AiSettingsMenu : public Window {
     WindowInfo window;
     bool in_game;
     int32_t row_count;
+    int32_t row_height;
     int32_t arrow_width;
     int32_t arrow_height;
     int32_t info_row{0};
@@ -604,7 +605,7 @@ class AiSettingsMenu : public Window {
 
     Button* CreateButton(ResourceID up, ResourceID down, int32_t ulx, int32_t uly, const char* caption, int32_t r_value,
                          ResourceID sfx);
-    [[nodiscard]] int32_t GetRowUly(int32_t row) const { return layout.rows_uly + row * layout.row_height; }
+    [[nodiscard]] int32_t GetRowUly(int32_t row) const { return layout.rows_uly + row * row_height; }
     [[nodiscard]] Rect GetFieldBounds(int32_t row) const;
     void DrawRow(int32_t row);
     void DrawRows();
@@ -626,7 +627,13 @@ AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
       model(model),
       layout(AiSettingsMenu_GetLayout(model)),
       in_game(in_game),
-      row_count(std::min(model.GetRowCount(), AiSettingsMenu_MaxRows)) {
+      row_count(std::min(model.GetRowCount(), AiSettingsMenu_MaxRows)),
+      row_height(layout.row_height) {
+    /* more rows than the layout has room for get closer together */
+    if (row_count > 0 && layout.rows_uly + row_count * row_height > layout.info_uly) {
+        row_height = std::max(16, (layout.info_uly - layout.rows_uly) / row_count);
+    }
+
     Cursor_SetCursor(CURSOR_HAND);
     SetFlags(WINDOW_MODAL);
     Add();
@@ -651,11 +658,11 @@ AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
 
     for (int32_t row = 0; row < row_count; ++row) {
         const int32_t uly = GetRowUly(row);
-        const int32_t arrow_uly = uly + std::max(0, (layout.row_height - arrow_height) / 2);
+        const int32_t arrow_uly = uly + std::max(0, (row_height - arrow_height) / 2);
         const Rect field = GetFieldBounds(row);
 
-        Text_TextBox(window.buffer, window.width, model.GetLabel(row), layout.left, uly, layout.label_width,
-                     layout.row_height, GNW_TEXT_OUTLINE | 0xFF, false);
+        Text_TextBox(window.buffer, window.width, model.GetLabel(row), layout.left, uly, layout.label_width, row_height,
+                     GNW_TEXT_OUTLINE | 0xFF, false);
 
         Button* previous = new (std::nothrow) Button(UPGLFT_U, UPGLFT_D, field.ulx - arrow_width - 2, arrow_uly);
         Button* next = new (std::nothrow) Button(UPGRGT_U, UPGRGT_D, field.lrx + 2, arrow_uly);
@@ -735,8 +742,8 @@ Button* AiSettingsMenu::CreateButton(ResourceID up, ResourceID down, int32_t ulx
 
 Rect AiSettingsMenu::GetFieldBounds(int32_t row) const {
     const int32_t uly = GetRowUly(row);
-    const int32_t height = std::min(layout.row_height - 3, 15);
-    const int32_t top = uly + (layout.row_height - height) / 2;
+    const int32_t height = std::min(row_height - 3, 15);
+    const int32_t top = uly + (row_height - height) / 2;
     const int32_t ulx = layout.left + layout.label_width + arrow_width + 4;
     const int32_t lrx = layout.right - arrow_width - 2;
 

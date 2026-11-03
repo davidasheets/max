@@ -26,6 +26,7 @@
 #include "access.hpp"
 #include "ailog.hpp"
 #include "game_manager.hpp"
+#include "surveycoordination.hpp"
 #include "task_manager.hpp"
 #include "ticktimer.hpp"
 #include "transportermap.hpp"
@@ -46,6 +47,8 @@ TaskAutoSurvey::TaskAutoSurvey(UnitInfo* unit_) : Task(unit_->team, nullptr, TAS
 
     current_radius = 0;
 
+    ResetSearchState();
+
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
         if ((*it).team == m_team && (*it).GetUnitType() == MININGST) {
@@ -58,6 +61,30 @@ TaskAutoSurvey::TaskAutoSurvey(UnitInfo* unit_) : Task(unit_->team, nullptr, TAS
 }
 
 TaskAutoSurvey::~TaskAutoSurvey() {}
+
+void TaskAutoSurvey::ResetSearchState() {
+    best_penalty = 0;
+    extra_rings = 0;
+    penalty_decided = false;
+}
+
+/* orders the move to the destination found and claims it for the coordination of surveyors */
+void TaskAutoSurvey::OrderMove() {
+    if (SurveyCoordination_IsOn(m_team) && (best_penalty > 0 || penalty_decided)) {
+        AILOG(log, "Auto survey: coordination chose [{},{}] (penalty {}).", destination.x + 1, destination.y + 1,
+              best_penalty);
+    }
+
+    unit->move_to_grid_x = destination.x;
+    unit->move_to_grid_y = destination.y;
+
+    SurveyCoordination_Claim(&*unit, destination);
+
+    radius = 0;
+    ResetSearchState();
+
+    UnitsManager_SetNewOrder(&*unit, ORDER_MOVE, ORDER_STATE_INIT);
+}
 
 std::string TaskAutoSurvey::WriteStatusLog() const { return std::format("Auto Survey (radius {})", radius); }
 
@@ -93,19 +120,19 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
                     direction += 2;
 
                     if (direction >= 8) {
-                        if (location_found) {
-                            unit->move_to_grid_x = destination.x;
-                            unit->move_to_grid_y = destination.y;
-
-                            radius = 0;
-
-                            UnitsManager_SetNewOrder(&*unit, ORDER_MOVE, ORDER_STATE_INIT);
+                        if (location_found && !(best_penalty > 0 && continue_search && extra_rings < 2)) {
+                            OrderMove();
 
                             result = true;
 
                             return result;
 
                         } else if (continue_search) {
+                            /* with a destination near other surveyors, look at up to 2 more rings for a better one */
+                            if (location_found) {
+                                ++extra_rings;
+                            }
+
                             direction = 0;
                             continue_search = false;
                             ++radius;
@@ -113,6 +140,7 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
                             ++position.y;
 
                         } else {
+                            SurveyCoordination_Release(&*unit);
                             unit->auto_survey = false;
                             unit->RemoveTasks();
 
@@ -139,12 +167,22 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
                             direction_difference = 8 - direction_difference;
                         }
 
-                        if (!location_found || direction_difference > direction2) {
-                            if (map.Search(position)) {
+                        /* a destination without penalty is only replaced by a better aimed one, one with a penalty
+                         * by any with less, and after the first ring only by one with less
+                         */
+                        if (!location_found || direction_difference > direction2 || best_penalty > 0) {
+                            const int32_t penalty = SurveyCoordination_GetPenalty(&*unit, position);
+                            const bool is_better =
+                                !location_found || penalty < best_penalty ||
+                                (penalty == best_penalty && extra_rings == 0 && direction_difference > direction2);
+
+                            if (is_better && map.Search(position)) {
                                 Point backup_position;
 
+                                penalty_decided = penalty_decided || (location_found && penalty < best_penalty);
                                 location_found = true;
                                 destination = position;
+                                best_penalty = penalty;
                                 direction2 = direction_difference;
                                 backup_position = position;
 
@@ -180,6 +218,11 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
             bounds.lry = std::min(ResourceManager_MapSize.y - 1, unit->grid_y + 6);
 
             location_found = false;
+            ResetSearchState();
+
+            bool nearest_found = false;
+            Point nearest_site;
+            int32_t nearest_distance{INT32_MAX};
 
             for (position.x = bounds.ulx; position.x < bounds.lrx; ++position.x) {
                 for (position.y = bounds.uly; position.y < bounds.lry; ++position.y) {
@@ -189,7 +232,10 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
                     if ((cargo_at_site & hash_team_id) && (cargo_at_site & 0x1F)) {
                         distance = Access_GetSquaredDistance(&*unit, position);
 
-                        if (!location_found || minimum_distance > distance) {
+                        /* with a penalty on the best site so far, a farther site can have less */
+                        if (!location_found || minimum_distance > distance || best_penalty > 0) {
+                            bool unsurveyed_next_to_site = false;
+
                             for (int32_t index_x = position.x - 1; index_x <= position.x + 1; ++index_x) {
                                 for (int32_t index_y = position.y - 1; index_y <= position.y + 1; ++index_y) {
                                     cargo_at_site =
@@ -197,12 +243,27 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
 
                                     if (!(cargo_at_site & hash_team_id) &&
                                         Access_GetSurfaceType(index_x, index_y) != SURFACE_TYPE_AIR) {
-                                        if (map.Search(position)) {
-                                            location_found = true;
-                                            destination = position;
-                                            minimum_distance = distance;
-                                        }
+                                        unsurveyed_next_to_site = true;
                                     }
+                                }
+                            }
+
+                            if (unsurveyed_next_to_site) {
+                                if (!nearest_found || distance < nearest_distance) {
+                                    nearest_found = true;
+                                    nearest_site = position;
+                                    nearest_distance = distance;
+                                }
+
+                                const int32_t penalty = SurveyCoordination_GetPenalty(&*unit, position);
+
+                                if ((!location_found || penalty < best_penalty ||
+                                     (penalty == best_penalty && minimum_distance > distance)) &&
+                                    map.Search(position)) {
+                                    location_found = true;
+                                    destination = position;
+                                    minimum_distance = distance;
+                                    best_penalty = penalty;
                                 }
                             }
                         }
@@ -211,14 +272,12 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
             }
 
             if (location_found) {
-                unit->move_to_grid_x = destination.x;
-                unit->move_to_grid_y = destination.y;
+                penalty_decided = nearest_found && !(nearest_site == destination);
 
-                radius = 0;
-
-                UnitsManager_SetNewOrder(&*unit, ORDER_MOVE, ORDER_STATE_INIT);
+                OrderMove();
 
             } else {
+                ResetSearchState();
                 position.x = unit->grid_x - 1;
                 position.y = unit->grid_y + 1;
                 radius = 1;
@@ -239,6 +298,7 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
 
 void TaskAutoSurvey::RemoveSelf() {
     if (unit) {
+        SurveyCoordination_Release(&*unit);
         unit->RemoveTasks();
     }
 
@@ -250,6 +310,7 @@ void TaskAutoSurvey::RemoveSelf() {
 
 void TaskAutoSurvey::RemoveUnit(UnitInfo& unit_) {
     if (unit == unit_) {
+        SurveyCoordination_Release(&*unit);
         unit = nullptr;
 
         TaskManager.RemoveTask(*this);

@@ -36,6 +36,16 @@ class TaskAutoSurvey : public Task {
     bool location_found;
     uint16_t current_radius;
 
+    /* the penalty of the destination found so far, see surveycoordination.hpp */
+    int32_t best_penalty;
+    /* rings searched beyond the first one with a destination, for a destination with no penalty */
+    uint16_t extra_rings;
+    /* the penalty chose the destination found so far over a nearer or better aimed one */
+    bool penalty_decided;
+
+    void ResetSearchState();
+    void OrderMove();
+
 public:
     TaskAutoSurvey(UnitInfo* unit);
     ~TaskAutoSurvey();

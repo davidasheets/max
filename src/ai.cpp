@@ -44,6 +44,7 @@
 #include "remote.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
+#include "surveycoordination.hpp"
 #include "task_manager.hpp"
 #include "taskautosurvey.hpp"
 #include "unit.hpp"
@@ -424,6 +425,7 @@ void Ai_Init() {
     AiEconomy_Init();
     Elimination_Init();
     EconomyReport_ClearHistory();
+    SurveyCoordination_Clear();
 
     TaskManager.Clear();
 

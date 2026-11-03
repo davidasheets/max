@@ -63,6 +63,8 @@ enum AiEconomyValue : int32_t {
     AI_ECONOMY_MAX_MINES,
     /* surveyors kept searching */
     AI_ECONOMY_SURVEYORS,
+    /* 1 keeps the surveyors apart from each other */
+    AI_ECONOMY_SURVEY_COORDINATION,
     AI_ECONOMY_COUNT
 };
 

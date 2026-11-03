@@ -36,7 +36,8 @@ The container starts empty. Everything needed is on David's PC (the session is l
 
 ## Build, test, warnings
 - `cmake --build build/linux-x64-debug -j16 2>&1 | grep -E "error|warning"`; known pre-existing warnings:
-  `-Wformat-overflow` in game_manager.cpp (2) and sometimes `-Wformat-truncation` in reportstats.cpp. Nothing new.
+  `-Wformat-overflow` in game_manager.cpp (2), sometimes `-Wformat-truncation` in reportstats.cpp, and
+  `-Wsign-compare` in taskabstractsearch.cpp:105 when it recompiles. Nothing new.
 - `build/linux-x64-debug/test/max_tests` -> 48 tests pass.
 - Before committing: `git add` then `git clang-format -- <changed .cpp/.hpp>` (never JSON/MD files).
 - `git checkout -- cmake/versions.cmake` is NOT needed if you never stage it; if you do restore it, copy

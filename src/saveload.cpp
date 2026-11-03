@@ -43,6 +43,7 @@
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "smartfile.hpp"
+#include "surveycoordination.hpp"
 #include "units_manager.hpp"
 #include "world.hpp"
 
@@ -399,6 +400,7 @@ static void SaveLoad_LoadExtensions(SmartFileReader& file) {
         AiEconomy_InitDefaults();
         Elimination_InitOff();
         EconomyReport_ClearHistory();
+        SurveyCoordination_Clear();
 
         return;
     }
@@ -434,6 +436,13 @@ static void SaveLoad_LoadExtensions(SmartFileReader& file) {
             EconomyReport_ClearHistory();
         }
 
+        if (extensions.contains("survey_claims")) {
+            (void)SurveyCoordination_LoadState(extensions["survey_claims"].dump());
+
+        } else {
+            SurveyCoordination_Clear();
+        }
+
     } catch (const std::exception& e) {
         SDL_Log("Save file extensions are damaged (%s).", e.what());
 
@@ -441,6 +450,7 @@ static void SaveLoad_LoadExtensions(SmartFileReader& file) {
         AiEconomy_InitDefaults();
         Elimination_InitOff();
         EconomyReport_ClearHistory();
+        SurveyCoordination_Clear();
     }
 }
 
@@ -848,6 +858,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["ai_economy"] = nlohmann::json::parse(AiEconomy_SaveState());
             extensions["elimination"] = nlohmann::json::parse(Elimination_SaveState());
             extensions["economy_history"] = nlohmann::json::parse(EconomyReport_SaveState());
+            extensions["survey_claims"] = nlohmann::json::parse(SurveyCoordination_SaveState());
 
             error |= !file.Write(SaveLoad_ExtensionsMagic);
             error |= !file.Write(SaveLoad_ExtensionsVersion);

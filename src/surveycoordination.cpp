@@ -1,0 +1,184 @@
+/* Copyright (c) 2026 M.A.X. Port Team
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+#include "surveycoordination.hpp"
+
+#include <SDL3/SDL.h>
+
+#include <algorithm>
+#include <map>
+#include <nlohmann/json.hpp>
+#include <vector>
+
+#include "aieconomy.hpp"
+#include "enums.hpp"
+#include "resource_manager.hpp"
+#include "settings.hpp"
+#include "unitinfo.hpp"
+#include "units_manager.hpp"
+
+using json = nlohmann::json;
+
+namespace {
+
+struct Claim {
+    uint16_t team;
+    Point site;
+};
+
+/* the destinations of the surveyors by the id of the unit */
+std::map<uint16_t, Claim> SurveyCoordination_Claims;
+
+struct SurveyorInfo {
+    uint16_t id;
+    uint16_t team;
+    Point position;
+};
+
+/* The surveyors on the map: alive and not stored in a transport. Units in a transport have ORDER_IDLE and the
+ * transport as their parent (units_manager.cpp, where units stored in a transport are looked up).
+ */
+std::vector<SurveyorInfo> SurveyCoordination_GetSurveyors() {
+    std::vector<SurveyorInfo> surveyors;
+
+    for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+         it != it_end; ++it) {
+        if ((*it).GetUnitType() == SURVEYOR && (*it).hits > 0 &&
+            !((*it).GetOrder() == ORDER_IDLE && (*it).GetParent())) {
+            surveyors.push_back({(*it).GetId(), (*it).team, Point((*it).grid_x, (*it).grid_y)});
+        }
+    }
+
+    return surveyors;
+}
+
+}  // namespace
+
+void SurveyCoordination_Claim(UnitInfo* unit, Point site) {
+    if (unit) {
+        SurveyCoordination_Claims[unit->GetId()] = {unit->team, site};
+    }
+}
+
+void SurveyCoordination_Release(UnitInfo* unit) {
+    if (unit) {
+        SurveyCoordination_Claims.erase(unit->GetId());
+    }
+}
+
+void SurveyCoordination_Clear() { SurveyCoordination_Claims.clear(); }
+
+bool SurveyCoordination_IsOn(uint16_t team) {
+    if (team >= PLAYER_TEAM_MAX) {
+        return false;
+    }
+
+    if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER) {
+        return AiEconomy_Get(team, AI_ECONOMY_SURVEY_COORDINATION) != 0;
+    }
+
+    return ResourceManager_GetSettings()->GetNumericValue("auto_survey_coordination") != 0;
+}
+
+int32_t SurveyCoordination_GetPenalty(UnitInfo* unit, Point site) {
+    if (!unit || !SurveyCoordination_IsOn(unit->team)) {
+        return 0;
+    }
+
+    const std::vector<SurveyorInfo> surveyors = SurveyCoordination_GetSurveyors();
+    int32_t penalty = 0;
+
+    const auto add_point = [&penalty, site](Point point) {
+        const int32_t distance = std::max(std::abs(point.x - site.x), std::abs(point.y - site.y));
+
+        penalty += std::max(0, SURVEY_COORDINATION_SPACING - distance);
+    };
+
+    for (const auto& surveyor : surveyors) {
+        if (surveyor.team == unit->team && surveyor.id != unit->GetId()) {
+            add_point(surveyor.position);
+        }
+    }
+
+    for (auto it = SurveyCoordination_Claims.begin(); it != SurveyCoordination_Claims.end();) {
+        const auto surveyor = std::find_if(surveyors.begin(), surveyors.end(),
+                                           [&it](const SurveyorInfo& info) { return info.id == it->first; });
+
+        if (surveyor == surveyors.end() || surveyor->team != it->second.team) {
+            /* the unit is gone, stored, or no longer a surveyor of the team */
+            it = SurveyCoordination_Claims.erase(it);
+
+        } else {
+            if (surveyor->id != unit->GetId() && it->second.team == unit->team) {
+                add_point(it->second.site);
+            }
+
+            ++it;
+        }
+    }
+
+    return penalty;
+}
+
+std::string SurveyCoordination_SaveState() {
+    json data = json::array();
+
+    for (const auto& [id, claim] : SurveyCoordination_Claims) {
+        data.push_back(json::array({id, claim.team, claim.site.x, claim.site.y}));
+    }
+
+    return data.dump();
+}
+
+bool SurveyCoordination_LoadState(const std::string& text) {
+    SurveyCoordination_Clear();
+
+    try {
+        const json data = json::parse(text);
+
+        if (!data.is_array()) {
+            return false;
+        }
+
+        for (const auto& entry : data) {
+            if (entry.is_array() && entry.size() == 4 && entry[0].is_number_integer() && entry[1].is_number_integer() &&
+                entry[2].is_number_integer() && entry[3].is_number_integer()) {
+                const int32_t id = entry[0].get<int32_t>();
+                const int32_t team = entry[1].get<int32_t>();
+                const int32_t x = entry[2].get<int32_t>();
+                const int32_t y = entry[3].get<int32_t>();
+
+                if (id >= 0 && id <= UINT16_MAX && team >= PLAYER_TEAM_RED && team < PLAYER_TEAM_ALIEN) {
+                    SurveyCoordination_Claims[static_cast<uint16_t>(id)] = {static_cast<uint16_t>(team), Point(x, y)};
+                }
+            }
+        }
+
+    } catch (const std::exception& e) {
+        SDL_Log("Survey claims are damaged (%s).", e.what());
+
+        SurveyCoordination_Clear();
+
+        return false;
+    }
+
+    return true;
+}

@@ -123,12 +123,27 @@ the game being played or, opened from the Setup screen of the main menu, for new
 | Mine every | Off | raises the minimum mines by one every this many turns |
 | Maximum mines | No limit | no more mines than this |
 | Surveyors | 1 | surveyors the computer keeps searching for resources, more than 1 are ordered from its light vehicle plants with the weight of exploration until they arrive |
+| Coordinated surveyors | Off | On keeps the surveyors of this computer player apart, see Coordinated surveyors below |
 
 Every default is the original game. New custom and hot seat games take the values from the `AI_ECONOMY` section of
 `settings.json`, other games use the defaults. The values of a game are kept in its save files, games saved by older
 versions use the defaults. Once a turn each computer player writes a line starting with `AI economy:` to the log
 with its mines, factories, surveyors, mining capacity, the balance of production against needs (negative is short)
 and why it did or did not plan a mine.
+
+#### Coordinated surveyors
+
+Several surveyors of one team used to survey the same ground, each going for the nearest square without knowing where
+the others are. With coordination on, a surveyor looking for its next square prefers one at least 4 squares away from
+every other surveyor of its team and from the square each of them is heading for (a surveyor reveals the 3 x 3 squares
+around it, 4 keeps the revealed areas apart). It is only a preference: when every square it could survey is near
+another surveyor, or no better one turns up within a few more rings of the search, the surveyor takes the best of
+those squares anyway. Coordination never stops a surveyor from surveying. It applies to the surveyors of the computer
+players (the Coordinated surveyors row above, Off in the original game) and to the surveyors on automatic survey of
+the human players (a surveyor in a transport is not counted). The latter is the `auto_survey_coordination` setting
+in the `PREFERENCES` section of `settings.json`, 1 by default and 0 for the original behavior; it has no entry in
+More Preferences. The claimed squares of the surveyors are kept in the save files. A choice that coordination changed
+is written to the log of the computer players.
 
 #### AI economy presets
 
@@ -139,13 +154,13 @@ only sets the values in the dialog, Done keeps them. While the values are those 
 description of the row. The presets are provisional: their values are first guesses that are to be tuned with test
 games.
 
-| Preset | Raw / Fuel / Gold surplus | Stockpile | Factory divisor | Factory every | Economy first | Minimum mines | Mine every | Maximum mines | Surveyors | Intent |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Balanced | 0 / 0 / 0 | 100% | 3 | Off | Off | 0 | Off | No limit | 1 | the defaults, the original game |
-| Expansion | 0 / 0 / 0 | 70% | 3 | Off | On | 4 | 30 turns | No limit | 2 | claims resources early with more mines and surveyors |
-| Industry | 3 / 2 / 0 | 100% | 2 | 40 turns | Off | 2 | 60 turns | No limit | 1 | more factories, with a surplus to feed them |
-| Turtle | 4 / 4 / 0 | 150% | 4 | Off | Off | 0 | Off | 12 | 1 | a slow and safe economy with a big reserve and few mines |
-| Large Map | 0 / 0 / 0 | 80% | 3 | Off | On | 6 | 25 turns | No limit | 3 | many surveyors and early, growing mines for big maps |
+| Preset | Raw / Fuel / Gold surplus | Stockpile | Factory divisor | Factory every | Economy first | Minimum mines | Mine every | Maximum mines | Surveyors | Coordinated surveyors | Intent |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Balanced | 0 / 0 / 0 | 100% | 3 | Off | Off | 0 | Off | No limit | 1 | Off | the defaults, the original game |
+| Expansion | 0 / 0 / 0 | 70% | 3 | Off | On | 4 | 30 turns | No limit | 2 | On | claims resources early with more mines and surveyors |
+| Industry | 3 / 2 / 0 | 100% | 2 | 40 turns | Off | 2 | 60 turns | No limit | 1 | On | more factories, with a surplus to feed them |
+| Turtle | 4 / 4 / 0 | 150% | 4 | Off | Off | 0 | Off | 12 | 1 | On | a slow and safe economy with a big reserve and few mines |
+| Large Map | 0 / 0 / 0 | 80% | 3 | Off | On | 6 | 25 turns | No limit | 3 | On | many surveyors and early, growing mines for big maps |
 
 ### AI settings for each computer player
 

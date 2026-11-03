@@ -27,6 +27,7 @@
 #include "ai.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
+#include "surveycoordination.hpp"
 #include "task_manager.hpp"
 #include "taskmove.hpp"
 #include "ticktimer.hpp"
@@ -51,6 +52,9 @@ TaskSearchDestination::TaskSearchDestination(Task* task, UnitInfo* unit_, int32_
     valid_sites = 0;
     searched_sites = 0;
     enterable_sites = 0;
+
+    has_fallback = false;
+    fallback_radius = 0;
 }
 
 TaskSearchDestination::~TaskSearchDestination() {}
@@ -77,6 +81,7 @@ void TaskSearchDestination::Init() {
 
     spiral_center = position;
 
+    has_fallback = false;
     previous_radius = 0;
     continue_search_at_radius = 1;
 
@@ -143,6 +148,11 @@ void TaskSearchDestination::SearchNextCircle() {
         continue_search_at_radius = true;
 
         if (previous_radius != radius) {
+            /* a surveyor does not wander far for coordination alone */
+            if (has_fallback && radius > fallback_radius + SURVEY_COORDINATION_EXTRA_RADIUS && UseFallback()) {
+                return;
+            }
+
             previous_radius = radius;
 
             spiral_cursors[0] = spiral_center;
@@ -161,11 +171,36 @@ void TaskSearchDestination::SearchNextCircle() {
         }
     }
 
+    /* no site without a penalty, the best of those with one is still a site to survey */
+    if (UseFallback()) {
+        return;
+    }
+
     if (search_task) {
         search_task->OnUnitReleased(*unit);
     }
 
     FinishSearch();
+}
+
+bool TaskSearchDestination::IsCoordinating() const {
+    return search_task && search_task->GetType() == TaskType_TaskSurvey && unit && SurveyCoordination_IsOn(m_team);
+}
+
+bool TaskSearchDestination::UseFallback() {
+    if (!has_fallback || !search_task || !unit) {
+        return false;
+    }
+
+    has_fallback = false;
+    spiral_cursors[index] = fallback_site;
+
+    AILOG(log, "Search destination: coordination found no site without a penalty, using [{},{}].", fallback_site.x + 1,
+          fallback_site.y + 1);
+
+    SearchTrySite();
+
+    return true;
 }
 
 bool TaskSearchDestination::Search() {
@@ -175,6 +210,7 @@ bool TaskSearchDestination::Search() {
     int32_t loop_count = 0;
     ResourceID unit_type = INVALID_ID;
     int16_t** damage_potential_map = nullptr;
+    const bool is_coordinating = IsCoordinating();
     rect_init(&bounds, 0, 0, ResourceManager_MapSize.x, ResourceManager_MapSize.y);
 
     TransporterMap map(
@@ -220,10 +256,27 @@ bool TaskSearchDestination::Search() {
 
             if (!damage_potential_map || damage_potential_map[spiral_cursors[index].x][spiral_cursors[index].y] < 1) {
                 if (sub_3DFCF(&*unit, spiral_cursors[index])) {
-                    if (map.Search(spiral_cursors[index])) {
-                        SearchTrySite();
+                    /* a site near other surveyors is only a fallback, the first of them is kept */
+                    const int32_t penalty =
+                        is_coordinating ? SurveyCoordination_GetPenalty(&*unit, spiral_cursors[index]) : 0;
 
-                        return true;
+                    if ((penalty == 0 || !has_fallback) && map.Search(spiral_cursors[index])) {
+                        if (penalty > 0) {
+                            has_fallback = true;
+                            fallback_site = spiral_cursors[index];
+                            fallback_radius = radius;
+
+                        } else {
+                            if (has_fallback) {
+                                AILOG(log, "Search destination: coordination chose [{},{}] over [{},{}].",
+                                      spiral_cursors[index].x + 1, spiral_cursors[index].y + 1, fallback_site.x + 1,
+                                      fallback_site.y + 1);
+                            }
+
+                            SearchTrySite();
+
+                            return true;
+                        }
                     }
                 }
             }
@@ -257,6 +310,8 @@ void TaskSearchDestination::SearchTrySite() {
     SmartList<UnitInfo>* units;
 
     rect_init(&bounds, 0, 0, ResourceManager_MapSize.x, ResourceManager_MapSize.y);
+
+    has_fallback = false;
 
     AILOG(log, "Search destination: try [{},{}]", spiral_cursors[index].x + 1, spiral_cursors[index].y + 1);
 
@@ -316,6 +371,10 @@ void TaskSearchDestination::SearchTrySite() {
                 TaskManager.ClearUnitTasksAndRemindAvailable(&*backup);
             }
         }
+    }
+
+    if (IsCoordinating()) {
+        SurveyCoordination_Claim(&*unit, best_site);
     }
 
     SmartPointer<Task> move_task =

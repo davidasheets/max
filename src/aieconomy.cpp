@@ -49,6 +49,7 @@ static const AiEconomyValueInfo AiEconomy_ValueInfos[AI_ECONOMY_COUNT] = {
     {"ai_economy_mine_turns", 0, 0, 200, 5},
     {"ai_economy_max_mines", 0, 0, 60, 1},
     {"ai_economy_surveyors", 1, 0, 6, 1},
+    {"ai_economy_survey_coordination", 0, 0, 1, 1},
 };
 
 /* The presets, in the order of AiEconomyValue. PROVISIONAL: the values are first guesses within the ranges above, they
@@ -56,15 +57,15 @@ static const AiEconomyValueInfo AiEconomy_ValueInfos[AI_ECONOMY_COUNT] = {
  */
 static constexpr std::array<std::array<int32_t, AI_ECONOMY_COUNT>, AI_ECONOMY_PRESET_COUNT> AiEconomy_Presets{{
     /* Balanced: the original game */
-    {0, 0, 0, 100, 3, 0, 0, 0, 0, 0, 1},
+    {0, 0, 0, 100, 3, 0, 0, 0, 0, 0, 1, 0},
     /* Expansion: economy first, 4 mines at least and one more every 30 turns, less stock counted, 2 surveyors */
-    {0, 0, 0, 70, 3, 0, 1, 4, 30, 0, 2},
+    {0, 0, 0, 70, 3, 0, 1, 4, 30, 0, 2, 1},
     /* Industry: factories grow with half of all factories and one more every 40 turns, a surplus to feed them */
-    {3, 2, 0, 100, 2, 40, 0, 2, 60, 0, 1},
+    {3, 2, 0, 100, 2, 40, 0, 2, 60, 0, 1, 1},
     /* Turtle: a lot of stock counted and a surplus of material and fuel, no growth of mines, at most 12 */
-    {4, 4, 0, 150, 4, 0, 0, 0, 0, 12, 1},
+    {4, 4, 0, 150, 4, 0, 0, 0, 0, 12, 1, 1},
     /* Large Map: economy first, 6 mines at least and one more every 25 turns, 3 surveyors */
-    {0, 0, 0, 80, 3, 0, 1, 6, 25, 0, 3},
+    {0, 0, 0, 80, 3, 0, 1, 6, 25, 0, 3, 1},
 }};
 
 /* the key in save files is the setting name without the prefix */
@@ -105,6 +106,8 @@ const char* AiEconomy_GetValueName(int32_t value) {
             return _(d73a);
         case AI_ECONOMY_SURVEYORS:
             return _(d73b);
+        case AI_ECONOMY_SURVEY_COORDINATION:
+            return _(d7c6);
         default:
             return "";
     }
@@ -134,6 +137,8 @@ const char* AiEconomy_GetValueDescription(int32_t value) {
             return _(d745);
         case AI_ECONOMY_SURVEYORS:
             return _(d746);
+        case AI_ECONOMY_SURVEY_COORDINATION:
+            return _(d7c7);
         default:
             return "";
     }
@@ -142,6 +147,7 @@ const char* AiEconomy_GetValueDescription(int32_t value) {
 std::string AiEconomy_GetValueText(int32_t value, int32_t number) {
     switch (value) {
         case AI_ECONOMY_FIRST:
+        case AI_ECONOMY_SURVEY_COORDINATION:
             return number ? _(d748) : _(d747);
 
         case AI_ECONOMY_FACTORY_TURNS:

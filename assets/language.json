@@ -1053,6 +1053,12 @@
 		"d7c5": {
 			"en-US": "All complexes"
 		},
+		"d7c6": {
+			"en-US": "Coordinated surveyors"
+		},
+		"d7c7": {
+			"en-US": "On: the surveyors of this computer player keep apart instead of surveying the same ground."
+		},
 		"d7d0": {
 			"en-US": "New %s available",
 			"fr-FR": "%s available",

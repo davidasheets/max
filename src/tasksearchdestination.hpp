@@ -46,12 +46,19 @@ class TaskSearchDestination : public Task {
     int16_t searched_sites;
     int16_t enterable_sites;
 
+    /* the first site that is near other surveyors, used when there is nothing better, see surveycoordination.hpp */
+    bool has_fallback;
+    Point fallback_site;
+    int16_t fallback_radius;
+
     void FinishSearch();
     void SearchNextCircle();
     bool Search();
     void SearchTrySite();
     bool sub_3DFCF(UnitInfo* unit, Point point);
     void ResumeSearch();
+    [[nodiscard]] bool IsCoordinating() const;
+    bool UseFallback();
 
     static void CloseMoveFinishedCallback(Task* task, UnitInfo* unit, char result);
     static void FarMoveFinishedCallback(Task* task, UnitInfo* unit, char result);

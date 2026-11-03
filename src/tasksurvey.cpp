@@ -26,6 +26,7 @@
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "resource_manager.hpp"
+#include "surveycoordination.hpp"
 #include "task_manager.hpp"
 #include "taskmove.hpp"
 #include "taskobtainunits.hpp"
@@ -65,6 +66,10 @@ bool TaskSurvey::Execute(UnitInfo& unit) {
             Rect bounds;
             int32_t distance;
             int32_t minimum_distance{INT32_MAX};
+            int32_t best_penalty{0};
+            bool nearest_found = false;
+            Point nearest_site;
+            int32_t nearest_distance{INT32_MAX};
 
             bounds.ulx = std::max(1, unit.grid_x - 5);
             bounds.lrx = std::min(ResourceManager_MapSize.x - 1, unit.grid_x + 6);
@@ -81,10 +86,13 @@ bool TaskSurvey::Execute(UnitInfo& unit) {
                     if ((cargo_at_site & hash_team_id) && (cargo_at_site & 0x1F)) {
                         distance = Access_GetSquaredDistance(&unit, site);
 
-                        if (!location_found || distance < minimum_distance) {
+                        /* with a penalty on the best site so far, a farther site can have less */
+                        if (!location_found || distance < minimum_distance || best_penalty > 0) {
                             if (damage_potential_map[site.x][site.y] <= 0) {
                                 if (Access_IsAccessible(SURVEYOR, m_team, site.x, site.y,
                                                         AccessModifier_EnemySameClassBlocks)) {
+                                    bool unsurveyed_next_to_site = false;
+
                                     for (int32_t index_x = site.x - 1; index_x <= site.x + 1; ++index_x) {
                                         for (int32_t index_y = site.y - 1; index_y <= site.y + 1; ++index_y) {
                                             cargo_at_site =
@@ -92,10 +100,26 @@ bool TaskSurvey::Execute(UnitInfo& unit) {
 
                                             if (!(cargo_at_site & hash_team_id) &&
                                                 Access_GetSurfaceType(index_x, index_y) != SURFACE_TYPE_AIR) {
-                                                location_found = true;
-                                                best_site = site;
-                                                minimum_distance = distance;
+                                                unsurveyed_next_to_site = true;
                                             }
+                                        }
+                                    }
+
+                                    if (unsurveyed_next_to_site) {
+                                        if (!nearest_found || distance < nearest_distance) {
+                                            nearest_found = true;
+                                            nearest_site = site;
+                                            nearest_distance = distance;
+                                        }
+
+                                        const int32_t penalty = SurveyCoordination_GetPenalty(&unit, site);
+
+                                        if (!location_found || penalty < best_penalty ||
+                                            (penalty == best_penalty && distance < minimum_distance)) {
+                                            location_found = true;
+                                            best_site = site;
+                                            minimum_distance = distance;
+                                            best_penalty = penalty;
                                         }
                                     }
                                 }
@@ -106,6 +130,13 @@ bool TaskSurvey::Execute(UnitInfo& unit) {
             }
 
             if (location_found) {
+                if (SurveyCoordination_IsOn(m_team) && nearest_found && !(nearest_site == best_site)) {
+                    AILOG_LOG(log, "Coordination chose [{},{}] (penalty {}) over the nearest [{},{}].", best_site.x + 1,
+                              best_site.y + 1, best_penalty, nearest_site.x + 1, nearest_site.y + 1);
+                }
+
+                SurveyCoordination_Claim(&unit, best_site);
+
                 SmartPointer<Task> move_task = new (std::nothrow)
                     TaskMove(&unit, this, 0, CAUTION_LEVEL_AVOID_ALL_DAMAGE, best_site, &MoveFinishedCallback);
 
@@ -133,6 +164,12 @@ bool TaskSurvey::Execute(UnitInfo& unit) {
 bool TaskSurvey::IsVisited(UnitInfo& unit, Point point) {
     return ResourceManager_CargoMap[ResourceManager_MapSize.x * point.y + point.x] &
            UnitsManager_TeamInfo[m_team].team_units->hash_team_id;
+}
+
+void TaskSurvey::RemoveUnit(UnitInfo& unit) {
+    SurveyCoordination_Release(&unit);
+
+    TaskAbstractSearch::RemoveUnit(unit);
 }
 
 int32_t TaskSurvey::GetDesiredUnitCount() const { return AiEconomy_Get(m_team, AI_ECONOMY_SURVEYORS); }
