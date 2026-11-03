@@ -64,6 +64,8 @@ void GameManager_MenuInitButtons(bool mode);
 void GameManager_MenuDeinitButtons();
 void GameManager_InitLandingSequenceMenu(bool enable_controls);
 void GameManager_DeinitPopupButtons(bool clear_mouse_events);
+bool GameManager_CanFillEmpty(UnitInfo* unit);
+void GameManager_FillEmpty(UnitInfo* unit, bool fill);
 SmartString GameManager_GetUnitStatusMessage(UnitInfo* unit);
 uint8_t GameManager_GetDialogWindowCenterMode();
 

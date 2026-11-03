@@ -401,6 +401,11 @@ static bool GameManager_IsBuilderTrapped(UnitInfo* unit, int32_t grid_x, int32_t
 static void GameManager_ReloadUnit(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_RepairUnit(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_TransferCargo(UnitInfo* unit1, UnitInfo* unit2);
+static void GameManager_StartTransfer(UnitInfo* unit, int32_t cargo_transferred);
+static UnitInfo* GameManager_GetFillEmptyStorage(UnitInfo* unit, bool fill, int32_t& amount);
+static bool GameManager_IsPopupMenuAvailable();
+static bool GameManager_IsFillEmptyUnit(UnitInfo* unit);
+static bool GameManager_ProcessFillEmptyKey(int32_t key);
 static void GameManager_StealUnit(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_DisableUnit(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_FindValidStartingPosition(Point* position);
@@ -2703,9 +2708,8 @@ void GameManager_ResetRenderState() {
     MessageManager_ClearMessageBox();
 }
 
-bool GameManager_ProcessPopupMenuInput(int32_t key) {
-    if (key > 255 || key < 0 || GameManager_SelectedUnit == nullptr ||
-        GameManager_SelectedUnit->team != GameManager_PlayerTeam ||
+bool GameManager_IsPopupMenuAvailable() {
+    if (GameManager_SelectedUnit == nullptr || GameManager_SelectedUnit->team != GameManager_PlayerTeam ||
         UnitsManager_TeamInfo[GameManager_SelectedUnit->team].team_type != TEAM_TYPE_PLAYER ||
         (GameManager_GameState == GAME_STATE_9_END_TURN && GameManager_PlayMode != PLAY_MODE_SIMULTANEOUS_MOVES) ||
         UnitsManager_TeamInfo[GameManager_ActiveTurnTeam].team_type != TEAM_TYPE_PLAYER ||
@@ -2749,6 +2753,14 @@ bool GameManager_ProcessPopupMenuInput(int32_t key) {
                 return false;
             }
         } break;
+    }
+
+    return true;
+}
+
+bool GameManager_ProcessPopupMenuInput(int32_t key) {
+    if (key > 255 || key < 0 || !GameManager_IsPopupMenuAvailable()) {
+        return false;
     }
 
     {
@@ -4943,40 +4955,176 @@ void GameManager_TransferCargo(UnitInfo* unit1, UnitInfo* unit2) {
                (unit2->GetComplex() && (unit2->flags & STATIONARY) &&
                 (unit2 = GameManager_GetUnitWithCargoType(
                      unit2->GetComplex(), ResourceManager_GetUnit(unit1->GetUnitType()).GetCargoType())) != nullptr)) {
-        int32_t cargo_transferred;
-
         unit1->SetParent(unit2);
 
-        cargo_transferred = TransferMenu_Menu(unit1);
+        GameManager_StartTransfer(unit1, TransferMenu_Menu(unit1));
+    }
+}
 
-        if (cargo_transferred) {
-            char message[200];
+void GameManager_StartTransfer(UnitInfo* unit, int32_t cargo_transferred) {
+    if (cargo_transferred) {
+        char message[200];
 
-            unit1->transfer_cargo = cargo_transferred;
+        unit->transfer_cargo = cargo_transferred;
 
-            UnitsManager_SetNewOrder(unit1, ORDER_TRANSFER, ORDER_STATE_INIT);
+        UnitsManager_SetNewOrder(unit, ORDER_TRANSFER, ORDER_STATE_INIT);
 
-            cargo_transferred = labs(cargo_transferred);
+        cargo_transferred = labs(cargo_transferred);
 
-            switch (ResourceManager_GetUnit(unit1->GetUnitType()).GetCargoType()) {
+        switch (ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType()) {
+            case Unit::CargoType::CARGO_TYPE_RAW: {
+                sprintf(message, _(ea89), cargo_transferred);
+            } break;
+
+            case Unit::CargoType::CARGO_TYPE_FUEL: {
+                sprintf(message, _(311d), cargo_transferred);
+            } break;
+
+            case Unit::CargoType::CARGO_TYPE_GOLD: {
+                sprintf(message, _(9880), cargo_transferred);
+            } break;
+        }
+
+        MessageManager_DrawMessage(message, MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+
+        ResourceManager_GetSoundManager().PlayVoice(V_M224, V_F224);
+    }
+}
+
+bool GameManager_IsFillEmptyUnit(UnitInfo* unit) {
+    const auto cargo_type = ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType();
+
+    return unit->team == GameManager_PlayerTeam &&
+           (unit->flags & (MOBILE_AIR_UNIT | MOBILE_SEA_UNIT | MOBILE_LAND_UNIT)) &&
+           cargo_type >= Unit::CargoType::CARGO_TYPE_RAW && cargo_type <= Unit::CargoType::CARGO_TYPE_GOLD;
+}
+
+/* finds the storage building to transfer with: it belongs to the complex next to the unit that has the most cargo
+ * (fill) or the most free capacity (empty), amount is how much the unit can take or give there */
+UnitInfo* GameManager_GetFillEmptyStorage(UnitInfo* unit, bool fill, int32_t& amount) {
+    const auto cargo_type = ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType();
+    std::vector<Complex*> complexes;
+    UnitInfo* result = nullptr;
+    int32_t best = -1;
+
+    amount = 0;
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        Complex* complex = (*it).GetComplex();
+
+        if (complex && (*it).team == unit->team && (*it).GetOrder() != ORDER_CLEAR && (*it).GetOrder() != ORDER_BUILD &&
+            GameManager_IsUnitNextToPosition(it->Get(), unit->grid_x, unit->grid_y) &&
+            std::find(complexes.begin(), complexes.end(), complex) == complexes.end()) {
+            UnitInfo* storage = nullptr;
+            Cargo materials;
+            Cargo capacity;
+            int32_t held;
+            int32_t size;
+
+            complexes.push_back(complex);
+
+            for (auto it2 = UnitsManager_StationaryUnits.Begin(), it2_end = UnitsManager_StationaryUnits.End();
+                 it2 != it2_end; ++it2) {
+                if ((*it2).GetComplex() == complex && (*it2).GetOrder() != ORDER_DISABLE &&
+                    ResourceManager_GetUnit((*it2).GetUnitType()).GetCargoType() == cargo_type) {
+                    storage = it2->Get();
+                    break;
+                }
+            }
+
+            complex->GetCargoInfo(materials, capacity);
+
+            switch (cargo_type) {
                 case Unit::CargoType::CARGO_TYPE_RAW: {
-                    sprintf(message, _(ea89), cargo_transferred);
+                    held = materials.raw;
+                    size = capacity.raw;
                 } break;
 
                 case Unit::CargoType::CARGO_TYPE_FUEL: {
-                    sprintf(message, _(311d), cargo_transferred);
+                    held = materials.fuel;
+                    size = capacity.fuel;
                 } break;
 
-                case Unit::CargoType::CARGO_TYPE_GOLD: {
-                    sprintf(message, _(9880), cargo_transferred);
+                default: {
+                    held = materials.gold;
+                    size = capacity.gold;
                 } break;
             }
 
-            MessageManager_DrawMessage(message, MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+            if (storage && size > 0) {
+                const int32_t value = fill ? held : size - held;
 
-            ResourceManager_GetSoundManager().PlayVoice(V_M224, V_F224);
+                if (value > best) {
+                    best = value;
+                    result = storage;
+
+                    if (fill) {
+                        amount = std::min(value, unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE) - unit->storage);
+
+                    } else {
+                        amount = std::min<int32_t>(value, unit->storage);
+                    }
+                }
+            }
         }
     }
+
+    return result;
+}
+
+bool GameManager_CanFillEmpty(UnitInfo* unit) {
+    int32_t amount;
+
+    return GameManager_IsFillEmptyUnit(unit) && unit->GetOrder() != ORDER_CLEAR && unit->GetOrder() != ORDER_BUILD &&
+           GameManager_GetFillEmptyStorage(unit, true, amount) != nullptr;
+}
+
+void GameManager_FillEmpty(UnitInfo* unit, bool fill) {
+    if (unit && unit == GameManager_SelectedUnit.Get() && GameManager_IsFillEmptyUnit(unit) &&
+        UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER && GameManager_IsMainMenuEnabled &&
+        GameManager_IsPopupMenuAvailable() && unit->GetOrder() != ORDER_CLEAR && unit->GetOrder() != ORDER_BUILD) {
+        int32_t amount;
+        UnitInfo* storage = GameManager_GetFillEmptyStorage(unit, fill, amount);
+
+        GameManager_DeinitPopupButtons(true);
+
+        if (storage == nullptr) {
+            ResourceManager_GetSoundManager().PlaySfx(NCANC0);
+            MessageManager_DrawMessage(_(d77b), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+
+        } else if (amount <= 0) {
+            ResourceManager_GetSoundManager().PlaySfx(NCANC0);
+            MessageManager_DrawMessage(_(d77c), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+
+        } else {
+            unit->SetParent(storage);
+
+            GameManager_StartTransfer(unit, fill ? -amount : amount);
+        }
+    }
+}
+
+bool GameManager_ProcessFillEmptyKey(int32_t key) {
+    UnitInfo* unit = GameManager_SelectedUnit.Get();
+
+    if (key > 0 && key < 256 && unit && GameManager_IsFillEmptyUnit(unit)) {
+        const int32_t upper_key = toupper(key);
+
+        if (upper_key == toupper(ResourceManager_GetSettings()->GetNumericValue("key_fill"))) {
+            GameManager_FillEmpty(unit, true);
+
+            return true;
+        }
+
+        if (upper_key == toupper(ResourceManager_GetSettings()->GetNumericValue("key_empty"))) {
+            GameManager_FillEmpty(unit, false);
+
+            return true;
+        }
+    }
+
+    return false;
 }
 
 void GameManager_StealUnit(UnitInfo* unit1, UnitInfo* unit2) {
@@ -6066,8 +6214,8 @@ void GameManager_ProcessKey() {
         } break;
 
         default: {
-            if (!GameManager_ProcessPopupMenuInput(key) && key >= GNW_INPUT_PRESS &&
-                !GameManager_SiteSelectReleaseEvent) {
+            if (!GameManager_ProcessFillEmptyKey(key) && !GameManager_ProcessPopupMenuInput(key) &&
+                key >= GNW_INPUT_PRESS && !GameManager_SiteSelectReleaseEvent) {
                 if (GameManager_GameState == GAME_STATE_7_SITE_SELECT) {
                     if (key == GNW_KB_KEY_SHIFT_DIVIDE && GameManager_LandingSequence.button_1) {
                         GameManager_LandingSequence.button_1->PlaySound();

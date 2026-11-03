@@ -72,6 +72,8 @@ static void UnitsManager_Popup_OnClick_Enter(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_Remove(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_Stop(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_Transfer(ButtonID bid, UnitInfo* unit);
+static void UnitsManager_Popup_OnClick_Fill(ButtonID bid, UnitInfo* unit);
+static void UnitsManager_Popup_OnClick_Empty(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_Manual(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_InitCommons(UnitInfo* unit, struct PopupButtons* buttons);
 static bool UnitsManager_HasComplexTransferUnit(UnitInfo* unit);
@@ -602,6 +604,10 @@ void UnitsManager_Popup_OnClick_Transfer(ButtonID bid, UnitInfo* unit) {
     unit->enter_mode = false;
 }
 
+void UnitsManager_Popup_OnClick_Fill(ButtonID bid, UnitInfo* unit) { GameManager_FillEmpty(unit, true); }
+
+void UnitsManager_Popup_OnClick_Empty(ButtonID bid, UnitInfo* unit) { GameManager_FillEmpty(unit, false); }
+
 void UnitsManager_Popup_OnClick_Manual(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
     unit->disabled_reaction_fire = !unit->disabled_reaction_fire;
@@ -674,6 +680,11 @@ void UnitsManager_Popup_InitCommons(UnitInfo* unit, struct PopupButtons* buttons
 
     if (unit->flags & STATIONARY) {
         UnitsManager_RegisterButton(buttons, false, _(7e56), '0', &UnitsManager_Popup_OnClick_Remove);
+    }
+
+    if (buttons->popup_count + 2 <= UNITINFO_MAX_POPUP_BUTTON_COUNT && GameManager_CanFillEmpty(unit)) {
+        UnitsManager_RegisterButton(buttons, false, _(d77d), '2', &UnitsManager_Popup_OnClick_Fill);
+        UnitsManager_RegisterButton(buttons, false, _(d77e), '4', &UnitsManager_Popup_OnClick_Empty);
     }
 }
 

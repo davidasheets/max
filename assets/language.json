@@ -9209,6 +9209,18 @@
 		},
 		"d77a": {
 			"en-US": "No previous build to repeat"
+		},
+		"d77b": {
+			"en-US": "No connected storage next to this unit."
+		},
+		"d77c": {
+			"en-US": "Nothing to transfer."
+		},
+		"d77d": {
+			"en-US": "fill"
+		},
+		"d77e": {
+			"en-US": "empty"
 		}
 	}
 }

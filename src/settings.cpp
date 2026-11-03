@@ -167,6 +167,8 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"warn_trapped_builder", {1, "PREFERENCES"}},
     {"warn_debris_overflow", {1, "PREFERENCES"}},
     {"grid_emphasis", {0, "PREFERENCES"}},
+    {"key_fill", {81, "PREFERENCES"}},
+    {"key_empty", {69, "PREFERENCES"}},
     {"hotkey_own_ground_range", {SDL_SCANCODE_LSHIFT, "HOTKEYS"}},
     {"hotkey_own_air_range", {SDL_SCANCODE_LSHIFT, "HOTKEYS"}},
     {"hotkey_own_scan_range", {0, "HOTKEYS"}},

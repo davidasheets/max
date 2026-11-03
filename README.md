@@ -232,6 +232,22 @@ Done was clicked. The game remembers the last choice for each kind of builder se
 Buildings go to site selection as usual, small units are built in place, and the usual warning appears when there is not
 enough material. If nothing was built yet, or the type cannot be built any more, a message says so.
 
+### Fill and Empty
+
+With a constructor, an engineer or a supply truck (cargo, fuel or gold) selected and waiting for orders, the Fill and
+Empty keys (Q and E by default) and the fill and empty buttons of the popup menu move cargo between the unit and the
+storage next to it, without opening the Transfer dialog. Fill takes as much of the unit's cargo type as fits from the
+connected storage, Empty puts all of the cargo of the unit into it, limited by the free capacity of the storage. It is
+done as a normal transfer, with the usual message and voice, and it is the same order for network games. The unit must
+be next to a building of the complex, as for Transfer. If several separate complexes are in reach, Fill uses the one
+with the most of that cargo and Empty the one with the most free capacity. The buttons only show up when there is
+storage in reach. Without storage a message says so, as it does when there is nothing to move. For these units the
+E key means Empty and no longer the enter button, which keeps its number key.
+
+The keys are `key_fill` and `key_empty` in the `PREFERENCES` section of `settings.json`, as the character code of an
+upper case letter (81 for Q and 69 for E). Pick letters that the map does not use already (F, G and C do something),
+or 0 to switch a key off.
+
 ### Transfer from connectors, upgrade costs and Max Material
 
 Transfer (the x-fer button, or the X key) is also available for a connector and for other buildings without cargo of
