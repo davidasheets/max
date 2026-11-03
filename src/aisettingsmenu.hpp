@@ -40,4 +40,9 @@ bool AiEconomyMenu_Menu(AiEconomyTeamConfigs& configs, bool in_game);
 void AiTargetingMenu_Edit(bool in_game);
 void AiEconomyMenu_Edit(bool in_game);
 
+/* The AI button of the Files screen: lists the computer players of the game being played with their team and clan and
+ * lets the player change their AI strategies. The new strategies are in force at once and saved with the game.
+ */
+void AiStrategyMenu_Edit();
+
 #endif /* AISETTINGSMENU_HPP */

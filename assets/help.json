@@ -2736,6 +2736,17 @@
 					"es-ES": "",
 					"ru-RU": ""
 				}
+			},
+			"AUTOSAVES_BUTTON": {
+				"coordinates": {
+					"ux": 120,
+					"uy": 6,
+					"lx": 220,
+					"ly": 36
+				},
+				"text": {
+					"en-US": "Lists the autosave and the backups of earlier autosaves, newest first, with the turn and the date of each. Select one and press Load to play from it. The backups cannot be saved over."
+				}
 			}
 		},
 		"SAVELOAD_SETUP": {
@@ -3361,6 +3372,28 @@
 					"it-IT": "Usa questi pulsanti freccia per scorrere su e giù nella lista delle missioni salvate.",
 					"es-ES": "Con estos botones de flecha puedes subir y bajar por la lista de misiones guardadas.",
 					"ru-RU": "С помощью этих кнопок вы можете перемещаться по списку сохраненных миссий ."
+				}
+			},
+			"AI_BUTTON": {
+				"coordinates": {
+					"ux": 16,
+					"uy": 6,
+					"lx": 116,
+					"ly": 36
+				},
+				"text": {
+					"en-US": "Lists the computer players of the game with their team, clan and AI strategy, and lets you change their strategies. A new strategy takes effect at once and is saved with the game. Only shown in games against computer players."
+				}
+			},
+			"AUTOSAVES_BUTTON": {
+				"coordinates": {
+					"ux": 120,
+					"uy": 6,
+					"lx": 220,
+					"ly": 36
+				},
+				"text": {
+					"en-US": "Lists the autosave and the backups of earlier autosaves, newest first, with the turn and the date of each. Select one and press Load to play from it. The backups cannot be saved over."
 				}
 			}
 		},

@@ -44,7 +44,7 @@ static constexpr int32_t ChoosePlayerMenu_StrategyNext{2010};
 static constexpr int32_t ChoosePlayerMenu_PageValue{2100};
 
 /* names of AI_STRATEGY_RANDOM ("Auto") to AI_STRATEGY_ESPIONAGE */
-static const char* ChoosePlayerMenu_GetStrategyName(int32_t strategy) {
+const char* ChoosePlayerMenu_GetStrategyName(int32_t strategy) {
     switch (strategy) {
         case AI_STRATEGY_DEFENSIVE:
             return _(d7f5);

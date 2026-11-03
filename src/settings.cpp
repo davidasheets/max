@@ -100,6 +100,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"disable_voice", {0, "SETUP"}},
     {"disable_movie", {0, "SETUP"}},
     {"auto_save", {1, "SETUP"}},
+    {"autosave_backups", {6, "PREFERENCES"}},
     {"game_file_number", {1, "SETUP"}},
     {"demo_turns", {5, "SETUP"}},
     {"enhanced_graphics", {1, "SETUP"}},

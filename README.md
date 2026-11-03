@@ -142,6 +142,29 @@ Games with teams 5 to 8 are saved in a new save file format (V72) that older ver
 with teams 1 to 4 only are still saved in the previous format (V71), and saved games of older versions load as before.
 Network games still support 4 teams; the code that would need to change is listed in `src/remote.cpp`.
 
+### AI strategies in a running game
+
+In games against computer players the Files screen has an AI button (not in network games). It lists every computer
+player with its team colour, its clan and its AI strategy; the arrows (or a click on the strategy) pick another one of
+the nine strategies, Revert goes back to the strategies the dialog was opened with and Done applies the changes. The
+clan of a team cannot change in a game. A new strategy applies at once: the computer player keeps its units and plans,
+but from then on builds, upgrades and lays mines for the new strategy (its weights for the units to build, the
+greenhouse ratio and the minefield density are drawn again). The strategy is part of the save file, so a game saved
+afterwards keeps it.
+
+### Autosaves
+
+The game saves slot 10 (`save10.dta` for custom games, `save10.hot` for hot seat games) at the start of every turn when
+the Auto Save preference is on. The autosave it replaces is kept as `save10.bak`, the one before as `save10.ba1`, then
+`save10.ba2` and so on. The `autosave_backups` setting in the `PREFERENCES` section of `settings.json` (it has no
+control in the game) says how many backups are kept; it defaults to 6, as in earlier versions, and ranges from 1 to
+50. Lowering it deletes the older backups at the next autosave.
+
+The Autosaves button of the Files screen (in a game and from the main menu, not in network games) lists the autosave
+and its backups, newest first, with the name, the turn and the date of each file. Click a row, or move the selection with
+the arrow and Page keys, and press Load to play from that file; the arrow buttons scroll a longer list. The backups
+cannot be saved over from this screen.
+
 ### More Preferences
 
 The More... button of the Preferences (in a game) and of the Setup screen (in the main menu) opens a second page with
@@ -222,7 +245,7 @@ is `grid_emphasis` in the `PREFERENCES` section of `settings.json`: 0 for off, 1
 
 While the survey toggle key is on (Caps Lock by default, set in More Preferences), the survey display shows the
 opposite of what it would otherwise: it is hidden while a surveyor is selected or the Survey button is on, and shown
-when neither is. The Survey button itself does not change, turning the key off returns the display to normal.
+when neither is. The Survey button itself does not change, turning the key off returns the display to normal. The survey display that a selected surveyor turns on goes off again as soon as the surveyor is deselected.
 
 ### Repeat the last build
 

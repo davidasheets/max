@@ -105,6 +105,7 @@ class AiPlayer {
     void AddBuilding(UnitInfo* unit);
     void RebuildWeightTable(WeightTable& table, ResourceID unit_type, int32_t factor);
     void RebuildWeightTables(ResourceID unit_type, int32_t factor);
+    void InitWeightTables();
     void UpdateWeightTables();
     static void MoveFinishedCallback(Task* task, UnitInfo* unit, char result);
     Point GetUnitClusterCoordinates(uint16_t team, SmartList<UnitInfo>* units);
@@ -159,6 +160,7 @@ public:
     ~AiPlayer();
 
     int32_t GetStrategy() const;
+    void SetStrategy(int32_t new_strategy);
     int16_t GetTargetTeam() const;
     uint8_t** GetInfoMap();
     Point GetTargetLocation() const;

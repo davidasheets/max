@@ -29,6 +29,9 @@
 #define CHOOSE_PLAYER_MENU_TITLE_COUNT 6
 #define CHOOSE_PLAYER_MENU_TEAM_COUNT 4
 
+/* The name of an AI strategy, AI_STRATEGY_RANDOM is "Auto". */
+const char* ChoosePlayerMenu_GetStrategyName(int32_t strategy);
+
 class ChoosePlayerMenu;
 
 struct ChoosePlayerMenuItem {

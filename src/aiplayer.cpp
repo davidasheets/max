@@ -2217,6 +2217,31 @@ AiPlayer::~AiPlayer() {
 
 int32_t AiPlayer::GetStrategy() const { return strategy; }
 
+/* Changes the strategy of a running game. The strategy is read where it is needed (build orders, upgrades, mines,
+ * clan based choices), so only what was derived from it once has to be redone: the weight tables, which are not part
+ * of a save file, and the greenhouse ratio and minefield density that were rolled for the old strategy. The tasks and
+ * units of the computer player are left alone. Before the first turn of the computer player (need_init) BeginTurn()
+ * derives all of that from the strategy, and "Auto" is still allowed.
+ */
+void AiPlayer::SetStrategy(int32_t new_strategy) {
+    new_strategy = std::clamp(new_strategy, static_cast<int32_t>(AI_STRATEGY_RANDOM), AI_STRATEGY_MAX - 1);
+
+    if (new_strategy == strategy || (new_strategy == AI_STRATEGY_RANDOM && !need_init)) {
+        return;
+    }
+
+    strategy = new_strategy;
+
+    if (!need_init) {
+        InitWeightTables();
+        UpdateWeightTables();
+        RollGreenhouseRatio();
+        RollMinefieldDensity();
+    }
+
+    SDL_Log("AI: team %i now plays strategy %i.", player_team, strategy);
+}
+
 int16_t AiPlayer::GetTargetTeam() const { return target_team; }
 
 uint8_t** AiPlayer::GetInfoMap() { return info_map; }
@@ -3138,6 +3163,11 @@ void AiPlayer::Init(uint16_t team) {
         attack_tasks[i] = nullptr;
     }
 
+    InitWeightTables();
+}
+
+/* The weight tables a computer player starts with, UpdateWeightTables() then adds the weights of its strategy. */
+void AiPlayer::InitWeightTables() {
     int32_t opponent = ResourceManager_GetSettings()->GetNumericValue("opponent");
 
     weight_table_ground_defense.Clear();

@@ -1102,7 +1102,8 @@ void GameManager_RenderSurveyIndicator(DrawMapBuffer* drawmap) {
     /* The survey toggle key (Caps Lock by default) switches the survey display to the opposite of what the Survey
      * button and a selected surveyor want, without changing the button.
      */
-    const bool is_survey_displayed = GameManager_DisplayButtonSurvey || GameManager_IsSurveyorSelected;
+    const bool is_survey_displayed =
+        GameManager_DisplayButtonSurvey || (GameManager_IsSurveyorSelected && GameManager_SelectedUnit != nullptr);
     const bool is_toggle_on = (GameManager_HeldCircles & GAMEMANAGER_HELD_SURVEY_TOGGLE) != 0;
 
     if (is_survey_displayed != is_toggle_on) {
@@ -7664,7 +7665,12 @@ void GameManager_MenuUnitSelect(UnitInfo* unit) {
             unit->enter_mode = 0;
             unit->cursor = 0;
 
-            GameManager_IsSurveyorSelected = Access_IsSurveyorOverlayActive(unit);
+            const bool is_surveyor_selected = Access_IsSurveyorOverlayActive(unit);
+
+            if (is_surveyor_selected != GameManager_IsSurveyorSelected) {
+                GameManager_IsSurveyorSelected = is_surveyor_selected;
+                GameManager_UpdateDrawBounds();
+            }
 
             if (GameManager_PlayMode) {
                 GameManager_MenuClickEndTurnButton(GameManager_GameState == GAME_STATE_8_IN_GAME);
@@ -7752,6 +7758,12 @@ void GameManager_MenuUnitSelect(UnitInfo* unit) {
             GameManager_FillOrRestoreWindow(WINDOW_STAT_WINDOW, COLOR_BLACK, true);
             GameManager_DeinitPopupButtons(false);
             GameManager_SelectedUnit = nullptr;
+
+            /* deselecting turns the automatic survey display off again */
+            if (GameManager_IsSurveyorSelected) {
+                GameManager_IsSurveyorSelected = false;
+                GameManager_UpdateDrawBounds();
+            }
         }
     }
 }

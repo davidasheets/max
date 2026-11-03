@@ -23,6 +23,7 @@
 #define SAVELOADMENU_HPP
 
 #include <cstdint>
+#include <filesystem>
 
 #include "mission.hpp"
 #include "saveload.hpp"
@@ -45,6 +46,16 @@ inline constexpr int32_t SaveLoadMenu_FirstSaveSlot = 1;
 inline constexpr int32_t SaveLoadMenu_SaveSlotLimit = 991;
 inline constexpr int32_t SaveLoadMenu_LastSaveSlot = SaveLoadMenu_SaveSlotLimit + SaveLoadMenu_SaveSlotsPerPage - 1;
 
+/* The autosave is written to this slot. The files it replaces are kept next to it as .bak, .ba1, .ba2 and so on, as
+ * many as the "autosave_backups" setting says (SaveLoadMenu_AutosaveBackupsMax at most).
+ */
+inline constexpr int32_t SaveLoadMenu_AutosaveSlot = 10;
+inline constexpr int32_t SaveLoadMenu_AutosaveBackupsMax = 50;
+inline constexpr int32_t SaveLoadMenu_AutosaveBackupsDefault = 6;
+
+int32_t SaveLoadMenu_GetAutosaveBackupLimit();
+/* the backup \p index of \p save_path, the newest backup has index 0 */
+std::filesystem::path SaveLoadMenu_GetAutosaveBackupPath(const std::filesystem::path& save_path, int32_t index);
 void SaveLoadMenu_CreateBackup(const char* file_name);
 int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool is_saving_allowed);
 void SaveLoadMenu_Save(const char* file_name, const char* save_name, bool play_voice, bool backup = false);

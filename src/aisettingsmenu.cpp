@@ -29,9 +29,12 @@
 #include <string>
 #include <vector>
 
+#include "aiplayer.hpp"
 #include "aiteams.hpp"
 #include "button.hpp"
+#include "chooseplayermenu.hpp"
 #include "cursor.hpp"
+#include "enums.hpp"
 #include "game_manager.hpp"
 #include "grbuf.h"
 #include "menu.hpp"
@@ -64,6 +67,9 @@ public:
     [[nodiscard]] virtual bool IsActive(int32_t row) const { return true; }
     /* the color of a small square before the value, -1 for none */
     [[nodiscard]] virtual int32_t GetSwatchColor(int32_t row) const { return -1; }
+    /* the caption of the button that puts the rows back, and whether the labels are too long for the short layouts */
+    [[nodiscard]] virtual const char* GetRestoreCaption() const { return _(d717); }
+    [[nodiscard]] virtual bool HasLongLabels() const { return false; }
     virtual void Step(int32_t row, int32_t direction) = 0;
     virtual void RestoreDefaults(bool in_game) = 0;
 };
@@ -291,6 +297,102 @@ public:
     }
 };
 
+/* The strategy of every computer player of the running game, a row per team. The clan of a team cannot change in a
+ * game, it is shown with the team. A strategy cannot go back to Auto once the computer player has played its first
+ * turn, so the rows cycle through the strategies only.
+ */
+class AiStrategyModel : public AiSettingsModel {
+    struct Entry {
+        int32_t team;
+        int32_t strategy;
+        int32_t original;
+        std::string label;
+        std::string description;
+    };
+
+    std::vector<Entry> entries;
+
+public:
+    AiStrategyModel() {
+        const auto clans = ResourceManager_GetClans();
+
+        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+            if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_COMPUTER) {
+                continue;
+            }
+
+            const int32_t clan = UnitsManager_TeamInfo[team].team_clan;
+            std::string clan_name;
+
+            if (clans && clan > TEAM_CLAN_RANDOM) {
+                clan_name = clans->GetName(ResourceManager_GetClanID(static_cast<TeamClanType>(clan)));
+            }
+
+            if (clan_name.empty()) {
+                clan_name = "-";
+            }
+
+            const int32_t strategy = AiPlayer_Teams[team].GetStrategy();
+
+            entries.push_back({team, strategy, strategy,
+                               std::format("{}: {}", menu_get_team_color_name(team), clan_name),
+                               std::format("{} {}, {}. {}", _(d751), team + 1, clan_name, _(d783))});
+        }
+    }
+
+    /* gives the changed strategies to the computer players */
+    void Apply() const {
+        for (const auto& entry : entries) {
+            if (entry.strategy != entry.original) {
+                AiPlayer_Teams[entry.team].SetStrategy(entry.strategy);
+            }
+        }
+    }
+
+    [[nodiscard]] const char* GetTitle() const override { return _(d780); }
+    [[nodiscard]] int32_t GetRowCount() const override { return static_cast<int32_t>(entries.size()); }
+    [[nodiscard]] const char* GetLabel(int32_t row) const override { return entries[row].label.c_str(); }
+
+    [[nodiscard]] std::string GetText(int32_t row) const override {
+        return ChoosePlayerMenu_GetStrategyName(entries[row].strategy);
+    }
+
+    [[nodiscard]] const char* GetDescription(int32_t row) const override { return entries[row].description.c_str(); }
+    [[nodiscard]] int32_t GetValue(int32_t row) const override { return entries[row].strategy; }
+
+    void SetValue(int32_t row, int32_t value) override {
+        entries[row].strategy = std::clamp(value, static_cast<int32_t>(AI_STRATEGY_RANDOM), AI_STRATEGY_MAX - 1);
+    }
+
+    [[nodiscard]] bool IsChoice(int32_t row) const override { return true; }
+
+    [[nodiscard]] int32_t GetSwatchColor(int32_t row) const override {
+        return ResourceManager_GetTeamDisplayColor(entries[row].team);
+    }
+
+    [[nodiscard]] const char* GetRestoreCaption() const override { return _(d781); }
+    [[nodiscard]] bool HasLongLabels() const override { return true; }
+
+    void Step(int32_t row, int32_t direction) override {
+        const int32_t count = AI_STRATEGY_MAX - 1;
+        int32_t& strategy = entries[row].strategy;
+
+        if (strategy == AI_STRATEGY_RANDOM) {
+            strategy = direction > 0 ? 1 : count;
+
+        } else {
+            strategy = 1 + (strategy - 1 + direction + count) % count;
+        }
+    }
+
+    /* back to the strategies the dialog was opened with */
+    void RestoreDefaults(bool in_game) override {
+        for (auto& entry : entries) {
+            entry.strategy = entry.original;
+        }
+    }
+};
+
 /* Where things go in the dialog frame. Short lists use the frame of the game's message boxes, longer ones the frame of
  * the preferences.
  */
@@ -312,8 +414,20 @@ constexpr AiSettingsLayout AiSettingsMenu_SmallLayout{HELPFRAM, 20, 285, {20, 10
                                                       170,      22, 193, {45, 115, 185}};
 constexpr AiSettingsLayout AiSettingsMenu_LargeLayout{PREFSPIC, 30, 370, {108, 12, 292, 29}, 50, 20, 150,
                                                       290,      80, 383, {95, 168, 241}};
+/* The strategies of the computer players: a team and its clan as the label, the strategy in a field of its own. */
+constexpr AiSettingsLayout AiSettingsMenu_LongLabelLayout{PREFSPIC, 30, 370, {108, 12, 292, 29}, 60, 24, 165,
+                                                          290,      80, 383, {95, 168, 241}};
 constexpr int32_t AiSettingsMenu_SmallLayoutRows{9};
 constexpr int32_t AiSettingsMenu_MaxRows{20};
+
+const AiSettingsLayout& AiSettingsMenu_GetLayout(const AiSettingsModel& model) {
+    if (model.HasLongLabels()) {
+        return AiSettingsMenu_LongLabelLayout;
+    }
+
+    return model.GetRowCount() <= AiSettingsMenu_SmallLayoutRows ? AiSettingsMenu_SmallLayout
+                                                                 : AiSettingsMenu_LargeLayout;
+}
 
 enum : int32_t {
     AI_SETTINGS_MENU_KEY_DEFAULTS = 1000,
@@ -361,12 +475,9 @@ public:
 };
 
 AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
-    : Window(model.GetRowCount() <= AiSettingsMenu_SmallLayoutRows ? AiSettingsMenu_SmallLayout.frame
-                                                                   : AiSettingsMenu_LargeLayout.frame,
-             GameManager_GetDialogWindowCenterMode()),
+    : Window(AiSettingsMenu_GetLayout(model).frame, GameManager_GetDialogWindowCenterMode()),
       model(model),
-      layout(model.GetRowCount() <= AiSettingsMenu_SmallLayoutRows ? AiSettingsMenu_SmallLayout
-                                                                   : AiSettingsMenu_LargeLayout),
+      layout(AiSettingsMenu_GetLayout(model)),
       in_game(in_game),
       row_count(std::min(model.GetRowCount(), AiSettingsMenu_MaxRows)) {
     Cursor_SetCursor(CURSOR_HAND);
@@ -424,8 +535,8 @@ AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
 
     DrawRows();
 
-    button_defaults = CreateButton(HELPOK_U, HELPOK_D, layout.buttons_ulx[0], layout.buttons_uly, _(d717),
-                                   AI_SETTINGS_MENU_KEY_DEFAULTS, KCARG0);
+    button_defaults = CreateButton(HELPOK_U, HELPOK_D, layout.buttons_ulx[0], layout.buttons_uly,
+                                   model.GetRestoreCaption(), AI_SETTINGS_MENU_KEY_DEFAULTS, KCARG0);
     button_cancel =
         CreateButton(HELPOK_U, HELPOK_D, layout.buttons_ulx[1], layout.buttons_uly, _(2879), GNW_KB_KEY_ESCAPE, NCANC0);
     button_ok =
@@ -487,18 +598,22 @@ void AiSettingsMenu::DrawRow(int32_t row) {
 
     buf_fill(&window.buffer[field.uly * window.width + field.ulx], width, height, window.width, COLOR_BLACK);
 
-    Text_SetFont(GNW_TEXT_FONT_5);
-    Text_TextBox(window.buffer, window.width, text.c_str(), field.ulx, field.uly, width, height,
-                 model.IsActive(row) ? 0xA2 : COLOR_ROMAN_SILVER, true);
-
     const int32_t swatch_color = model.GetSwatchColor(row);
+    int32_t text_ulx = field.ulx;
 
     if (swatch_color >= 0 && height > 6) {
         const int32_t size = height - 6;
 
         buf_fill(&window.buffer[(field.uly + 3) * window.width + field.ulx + 4], size * 2, size, window.width,
                  swatch_color);
+
+        /* the text is centered right of the swatch */
+        text_ulx = field.ulx + 4 + size * 2 + 2;
     }
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+    Text_TextBox(window.buffer, window.width, text.c_str(), text_ulx, field.uly, field.lrx - text_ulx, height,
+                 model.IsActive(row) ? 0xA2 : COLOR_ROMAN_SILVER, true);
 }
 
 void AiSettingsMenu::DrawRows() {
@@ -708,6 +823,25 @@ bool AiTargetingMenu_Menu(AiTargetingTeamConfigs& configs, bool in_game) {
 
 bool AiEconomyMenu_Menu(AiEconomyTeamConfigs& configs, bool in_game) {
     return AiSettingsMenu_Run<AiEconomyRows>(configs, in_game);
+}
+
+void AiStrategyMenu_Edit() {
+    AiStrategyModel model;
+    bool result;
+
+    if (model.GetRowCount() == 0) {
+        return;
+    }
+
+    {
+        AiSettingsMenu menu(model, true);
+
+        result = menu.Run();
+    }
+
+    if (result) {
+        model.Apply();
+    }
 }
 
 void AiTargetingMenu_Edit(bool in_game) {

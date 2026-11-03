@@ -23,12 +23,15 @@
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
 #include <ctime>
 #include <filesystem>
 #include <vector>
 
 #include "access.hpp"
 #include "ai.hpp"
+#include "aisettingsmenu.hpp"
+#include "autosavemenu.hpp"
 #include "button.hpp"
 #include "flicsmgr.hpp"
 #include "game_manager.hpp"
@@ -50,8 +53,13 @@
 
 #define SAVESLOT_MENU_TITLE_COUNT 8
 
-/* arrows, Load, Help, Return or Cancel, Quit and Save */
-static constexpr int32_t SaveLoadMenu_ButtonCount{7};
+/* arrows, Load, Help, Return or Cancel, Quit, Save, AI and Autosaves */
+static constexpr int32_t SaveLoadMenu_ButtonCount{9};
+
+/* the AI and Autosaves buttons share the row above the slots, left of the title */
+static constexpr int32_t SaveLoadMenu_AiButtonUlx{16};
+static constexpr int32_t SaveLoadMenu_AutosavesButtonUlx{120};
+static constexpr int32_t SaveLoadMenu_TopButtonsUly{6};
 
 class SaveSlot {
     const char* SaveLoadMenu_SaveTypeTitles[SAVESLOT_MENU_TITLE_COUNT] = {_(494c), _(8b45), _(2682), _(4bf8),
@@ -152,6 +160,75 @@ void SaveLoadMenu_DrawSaveSlotResource(uint8_t* image, int32_t width, ResourceID
     Text_Blit(&image[buffer_position], title, image_header->width - 10, width, COLOR_GREEN);
 
     delete[] image_header;
+}
+
+/* Whether the screen is opened during a game, as opposed to the main menu. */
+static bool SaveLoadMenu_IsInGame(const bool is_saving_allowed) {
+    return is_saving_allowed ||
+           (GameManager_GameState != GAME_STATE_3_MAIN_MENU && GameManager_GameState != GAME_STATE_6_GAME_SETUP &&
+            GameManager_GameState != GAME_STATE_10_LOAD_GAME);
+}
+
+static bool SaveLoadMenu_HasComputerTeam() {
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+        if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/* Makes the game of a save file the mission to load, returns \p save_slot if that worked and 0 if not. */
+static int32_t SaveLoadMenu_SelectSaveFile(const SaveFileInfo& save_file_info, const int32_t save_slot) {
+    int32_t result = 0;
+
+    switch (save_file_info.version) {
+        case static_cast<uint32_t>(SmartFileFormat::V70): {
+            std::string hash;
+
+            if (save_file_info.save_file_category == MISSION_CATEGORY_CUSTOM) {
+                hash = "MISSION_CATEGORY_CUSTOM";
+
+            } else if (save_file_info.save_file_category == MISSION_CATEGORY_HOT_SEAT) {
+                hash = "MISSION_CATEGORY_HOT_SEAT";
+
+            } else if (save_file_info.save_file_category == MISSION_CATEGORY_MULTI) {
+                hash = "MISSION_CATEGORY_MULTI";
+
+            } else {
+                hash = save_file_info.mission;
+            }
+
+            if (ResourceManager_GetMissionManager()->LoadMission(
+                    static_cast<MissionCategory>(save_file_info.save_file_category), hash)) {
+                ResourceManager_GetMissionManager()->GetMission()->SetMission(save_file_info.file_path);
+
+                result = save_slot;
+            }
+        } break;
+        case static_cast<uint32_t>(SmartFileFormat::V71):
+        case static_cast<uint32_t>(SmartFileFormat::V72): {
+            /// \todo language
+            auto mission = std::make_shared<Mission>();
+
+            if (mission && mission->LoadBinaryBuffer(save_file_info.script)) {
+                if (ResourceManager_GetMissionManager()->LoadMission(mission)) {
+                    ResourceManager_GetMissionManager()->GetMission()->SetMission(save_file_info.file_path);
+
+                    result = save_slot;
+                }
+            }
+        } break;
+    }
+
+    const auto mission = ResourceManager_GetMissionManager()->GetMission();
+
+    if (mission && mission->GetMission().empty()) {
+        mission->SetMission(save_file_info.file_path);
+    }
+
+    return result;
 }
 
 void SaveLoadMenu_Init(const MissionCategory mission_category, SaveSlot* slots, int32_t num_buttons, Button* buttons[],
@@ -271,6 +348,20 @@ void SaveLoadMenu_Init(const MissionCategory mission_category, SaveSlot* slots, 
                                                WindowManager_ScaleUly(window, 438), _(d4ac), 1024);
         buttons[6] = SaveLoadMenu_CreateButton(window->id, MNUBTN2U, MNUBTN2D, WindowManager_ScaleUlx(window, 132),
                                                WindowManager_ScaleUly(window, 438), _(1509), 1022);
+    }
+
+    /* the AI strategies of the computer players of the game being played, not in network games */
+    if (SaveLoadMenu_IsInGame(is_saving_allowed) && !Remote_IsNetworkGame && SaveLoadMenu_HasComputerTeam()) {
+        buttons[7] = SaveLoadMenu_CreateButton(
+            window->id, SBLNK_UP, SBLNK_DN, WindowManager_ScaleUlx(window, SaveLoadMenu_AiButtonUlx),
+            WindowManager_ScaleUly(window, SaveLoadMenu_TopButtonsUly), _(d77f), 1025);
+    }
+
+    /* the autosave and its backups can be loaded, in a game and from the main menu */
+    if (!Remote_IsNetworkGame && mission_category != MISSION_CATEGORY_MULTI) {
+        buttons[8] = SaveLoadMenu_CreateButton(
+            window->id, SBLNK_UP, SBLNK_DN, WindowManager_ScaleUlx(window, SaveLoadMenu_AutosavesButtonUlx),
+            WindowManager_ScaleUly(window, SaveLoadMenu_TopButtonsUly), _(d782), 1026);
     }
 
     win_draw(window->id);
@@ -470,55 +561,31 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
                         const auto save_file_category = SaveLoad_GetSaveFileCategory(mission_category);
 
                         if (SaveLoad_GetSaveFileInfo(save_file_category, save_slot, save_file_info)) {
-                            switch (save_file_info.version) {
-                                case static_cast<uint32_t>(SmartFileFormat::V70): {
-                                    std::string hash;
-
-                                    if (save_file_info.save_file_category == MISSION_CATEGORY_CUSTOM) {
-                                        hash = "MISSION_CATEGORY_CUSTOM";
-
-                                    } else if (save_file_info.save_file_category == MISSION_CATEGORY_HOT_SEAT) {
-                                        hash = "MISSION_CATEGORY_HOT_SEAT";
-
-                                    } else if (save_file_info.save_file_category == MISSION_CATEGORY_MULTI) {
-                                        hash = "MISSION_CATEGORY_MULTI";
-
-                                    } else {
-                                        hash = save_file_info.mission;
-                                    }
-
-                                    if (ResourceManager_GetMissionManager()->LoadMission(
-                                            static_cast<MissionCategory>(save_file_info.save_file_category), hash)) {
-                                        ResourceManager_GetMissionManager()->GetMission()->SetMission(
-                                            save_file_info.file_path);
-
-                                        result = save_slot;
-                                    }
-                                } break;
-                                case static_cast<uint32_t>(SmartFileFormat::V71):
-                                case static_cast<uint32_t>(SmartFileFormat::V72): {
-                                    /// \todo language
-                                    auto mission = std::make_shared<Mission>();
-
-                                    if (mission && mission->LoadBinaryBuffer(save_file_info.script)) {
-                                        if (ResourceManager_GetMissionManager()->LoadMission(mission)) {
-                                            ResourceManager_GetMissionManager()->GetMission()->SetMission(
-                                                save_file_info.file_path);
-
-                                            result = save_slot;
-                                        }
-                                    }
-                                } break;
-                            }
-
-                            const auto mission = ResourceManager_GetMissionManager()->GetMission();
-
-                            if (mission && mission->GetMission().empty()) {
-                                mission->SetMission(save_file_info.file_path);
-                            }
+                            result = SaveLoadMenu_SelectSaveFile(save_file_info, save_slot);
                         }
 
                         exit_loop = true;
+                    }
+                } break;
+
+                case 1025: {
+                    ResourceManager_GetSoundManager().PlaySfx(KCARG0);
+
+                    if (buttons[7]) {
+                        AiStrategyMenu_Edit();
+                    }
+                } break;
+
+                case 1026: {
+                    ResourceManager_GetSoundManager().PlaySfx(KCARG0);
+
+                    if (buttons[8]) {
+                        struct SaveFileInfo save_file_info;
+
+                        if (AutosaveMenu_Menu(mission_category, save_file_info)) {
+                            result = SaveLoadMenu_SelectSaveFile(save_file_info, SaveLoadMenu_AutosaveSlot);
+                            exit_loop = true;
+                        }
                     }
                 } break;
 
@@ -723,26 +790,37 @@ void SaveSlot::DrawSaveSlot(int32_t game_file_type) {
                                       GNW_TEXT_FONT_2);
 }
 
+int32_t SaveLoadMenu_GetAutosaveBackupLimit() {
+    const int32_t limit = static_cast<int32_t>(ResourceManager_GetSettings()->GetNumericValue("autosave_backups"));
+
+    return std::clamp(limit, 1, SaveLoadMenu_AutosaveBackupsMax);
+}
+
+std::filesystem::path SaveLoadMenu_GetAutosaveBackupPath(const std::filesystem::path& save_path, int32_t index) {
+    auto result = save_path.parent_path() / save_path.stem();
+
+    /* .bak, .ba1, .ba2, ... */
+    result.replace_extension(index == 0 ? std::string(".bak") : ".ba" + std::to_string(index));
+
+    return result;
+}
+
 void SaveLoadMenu_CreateBackup(const char* file_name) {
     const auto save_path = std::filesystem::path(file_name).lexically_normal();
     std::error_code ec;
 
     if (std::filesystem::exists(save_path, ec)) {
-        const auto base_path = save_path.parent_path() / save_path.stem();
+        const int32_t limit = SaveLoadMenu_GetAutosaveBackupLimit();
 
-        // Rotate backups: ba4->ba5, ba3->ba4, ba2->ba3, ba1->ba2, bak->ba1
-        for (int i = 5; i >= 1; --i) {
-            auto from_path = base_path;
-            auto to_path = base_path;
+        // Backups beyond the limit, such as after the limit was lowered, are deleted
+        for (int32_t i = limit; i < SaveLoadMenu_AutosaveBackupsMax; ++i) {
+            std::filesystem::remove(SaveLoadMenu_GetAutosaveBackupPath(save_path, i), ec);
+        }
 
-            if (i == 1) {
-                from_path.replace_extension(".bak");
-
-            } else {
-                from_path.replace_extension(".ba" + std::to_string(i - 1));
-            }
-
-            to_path.replace_extension(".ba" + std::to_string(i));
+        // Rotate backups: ba(n-2)->ba(n-1), ..., ba1->ba2, bak->ba1
+        for (int32_t i = limit - 1; i >= 1; --i) {
+            const auto from_path = SaveLoadMenu_GetAutosaveBackupPath(save_path, i - 1);
+            const auto to_path = SaveLoadMenu_GetAutosaveBackupPath(save_path, i);
 
             if (std::filesystem::exists(from_path, ec)) {
                 std::filesystem::rename(from_path, to_path, ec);
@@ -750,9 +828,7 @@ void SaveLoadMenu_CreateBackup(const char* file_name) {
         }
 
         // Create new backup from current save file
-        auto backup_path = base_path;
-
-        backup_path.replace_extension(".bak");
+        const auto backup_path = SaveLoadMenu_GetAutosaveBackupPath(save_path, 0);
 
         std::filesystem::rename(save_path, backup_path, ec);
 

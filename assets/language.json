@@ -9221,6 +9221,27 @@
 		},
 		"d77e": {
 			"en-US": "empty"
+		},
+		"d77f": {
+			"en-US": "AI"
+		},
+		"d780": {
+			"en-US": "AI strategies"
+		},
+		"d781": {
+			"en-US": "Revert"
+		},
+		"d782": {
+			"en-US": "Autosaves"
+		},
+		"d783": {
+			"en-US": "A new strategy applies at once, the units and plans of the computer player stay."
+		},
+		"d784": {
+			"en-US": "Turn %i"
+		},
+		"d785": {
+			"en-US": "No autosaves yet."
 		}
 	}
 }
