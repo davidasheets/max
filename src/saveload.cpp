@@ -35,6 +35,7 @@
 #include "game_manager.hpp"
 #include "hash.hpp"
 #include "heatmap.hpp"
+#include "maphashrepair.hpp"
 #include "menu.hpp"
 #include "message_manager.hpp"
 #include "missionmanager.hpp"
@@ -422,6 +423,10 @@ static void SaveLoad_LoadExtensions(SmartFileReader& file) {
 
         } else {
             AiEconomy_InitDefaults();
+        }
+
+        if (extensions.contains("in_transit")) {
+            MapHashRepair_LoadInTransit(extensions["in_transit"].dump());
         }
 
         if (extensions.contains("repair_upgrades")) {
@@ -868,6 +873,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["ai_economy"] = nlohmann::json::parse(AiEconomy_SaveState());
             extensions["elimination"] = nlohmann::json::parse(Elimination_SaveState());
             extensions["repair_upgrades"] = nlohmann::json::parse(RepairUpgrade_SaveState());
+            extensions["in_transit"] = nlohmann::json::parse(MapHashRepair_SaveInTransit());
             extensions["economy_history"] = nlohmann::json::parse(EconomyReport_SaveState());
             extensions["survey_claims"] = nlohmann::json::parse(SurveyCoordination_SaveState());
 
@@ -1802,6 +1808,11 @@ bool SaveLoad_Load(const std::filesystem::path& filepath, const MissionCategory 
 
     } else {
         result = false;
+    }
+
+    /* saves from older versions can have map entries of units that no longer exist */
+    if (result && !is_remote_game) {
+        (void)MapHashRepair_Repair();
     }
 
     return result;

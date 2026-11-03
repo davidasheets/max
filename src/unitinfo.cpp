@@ -1362,6 +1362,15 @@ void UnitInfo::MoveInTransitUnitInMapHash(int32_t grid_x, int32_t grid_y) {
     }
 }
 
+bool UnitInfo::IsInTransit() const { return in_transit; }
+
+Point UnitInfo::GetInTransitTarget() const { return last_target; }
+
+void UnitInfo::RestoreInTransit(Point target) {
+    in_transit = true;
+    last_target = target;
+}
+
 void UnitInfo::RemoveInTransitUnitFromMapHash() {
     if (in_transit) {
         int32_t backup_grid_x;

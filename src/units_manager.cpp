@@ -2571,6 +2571,8 @@ void UnitsManager_FinishUnitScaling(UnitInfo* unit) {
 
             unit->SetOrder(ORDER_IDLE);
 
+            /* a unit stored in the middle of a step is also on the next square */
+            unit->RemoveInTransitUnitFromMapHash();
             Hash_MapHash.Remove(unit);
 
             ++parent->storage;
@@ -4156,6 +4158,8 @@ void UnitsManager_ProgressLoading(UnitInfo* unit) {
             parent->path = nullptr;
             parent->SetParent(unit);
 
+            /* a unit picked up in the middle of a step is also on the next square */
+            parent->RemoveInTransitUnitFromMapHash();
             Hash_MapHash.Remove(&*parent);
 
             if (parent->GetOrder() != ORDER_DISABLE) {

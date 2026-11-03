@@ -451,7 +451,7 @@ public:
 
 /* The three values of the rule that eliminates nearly dead teams, see elimination.hpp. */
 class EliminationModel : public AiSettingsModel {
-    static constexpr int32_t RowCount{6};
+    static constexpr int32_t RowCount{7};
 
     int32_t values[RowCount];
 
@@ -465,6 +465,7 @@ public:
         values[3] = settings->GetNumericValue("repair_upgrades");
         values[4] = settings->GetNumericValue("supply_busy_builders");
         values[5] = settings->GetNumericValue("bulldozer_pile_fix");
+        values[6] = settings->GetNumericValue("repair_lost_units");
 
         for (int32_t row = 0; row < RowCount; ++row) {
             SetValue(row, values[row]);
@@ -481,6 +482,7 @@ public:
         settings->SetNumericValue("repair_upgrades", values[3]);
         settings->SetNumericValue("supply_busy_builders", values[4]);
         settings->SetNumericValue("bulldozer_pile_fix", values[5]);
+        settings->SetNumericValue("repair_lost_units", values[6]);
     }
 
     [[nodiscard]] const char* GetTitle() const override { return _(d7a8); }
@@ -492,7 +494,8 @@ public:
                : row == 2 ? _(d7a4)
                : row == 3 ? _(d7c9)
                : row == 4 ? _(d7cb)
-                          : _(d7cd);
+               : row == 5 ? _(d7cd)
+                          : _(d84a);
     }
 
     [[nodiscard]] std::string GetText(int32_t row) const override {
@@ -513,7 +516,8 @@ public:
                : row == 2 ? _(d7a7)
                : row == 3 ? _(d7ca)
                : row == 4 ? _(d7cc)
-                          : _(d7ce);
+               : row == 5 ? _(d7ce)
+                          : _(d84b);
     }
 
     [[nodiscard]] int32_t GetValue(int32_t row) const override { return values[row]; }
@@ -553,6 +557,7 @@ public:
         values[3] = 0;
         values[4] = 1;
         values[5] = 1;
+        values[6] = 1;
     }
 };
 

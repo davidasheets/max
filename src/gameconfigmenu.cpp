@@ -111,6 +111,7 @@ void GameConfigMenu::Init() {
     ini_repair_upgrades = settings->GetNumericValue("repair_upgrades");
     ini_supply_busy_builders = settings->GetNumericValue("supply_busy_builders");
     ini_bulldozer_pile_fix = settings->GetNumericValue("bulldozer_pile_fix");
+    ini_repair_lost_units = settings->GetNumericValue("repair_lost_units");
     ini_ai_targeting = AiTargeting_GetSettingsTeamConfigs();
 
     window = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
@@ -887,6 +888,7 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("repair_upgrades", ini_repair_upgrades);
     settings->SetNumericValue("supply_busy_builders", ini_supply_busy_builders);
     settings->SetNumericValue("bulldozer_pile_fix", ini_bulldozer_pile_fix);
+    settings->SetNumericValue("repair_lost_units", ini_repair_lost_units);
     AiTargeting_SetSettingsTeamConfigs(ini_ai_targeting);
 
     event_click_cancel = true;

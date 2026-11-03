@@ -22,9 +22,18 @@
 #ifndef HASH_HPP
 #define HASH_HPP
 
+#include <vector>
+
 #include "unitinfo.hpp"
 
 class MapHashObject;
+
+/* one unit on one square of the map hash */
+struct MapHashEntry {
+    uint16_t grid_x;
+    uint16_t grid_y;
+    SmartPointer<UnitInfo> unit;
+};
 
 class MapHash {
     uint16_t hash_size;
@@ -40,6 +49,10 @@ public:
 
     void Add(UnitInfo* unit, bool mode = false);
     void Remove(UnitInfo* unit);
+    /* removes one entry of \p unit from the square, whatever the position of the unit says */
+    void RemoveAt(UnitInfo* unit, uint16_t grid_x, uint16_t grid_y);
+    /* every unit on every square, for consistency checks */
+    [[nodiscard]] std::vector<MapHashEntry> GetEntries();
     void Clear();
 
     void FileLoad(SmartFileReader& file);

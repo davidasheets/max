@@ -326,6 +326,12 @@ public:
     void BuildOrder();
     void MoveInTransitUnitInMapHash(int32_t grid_x, int32_t grid_y);
     void RemoveInTransitUnitFromMapHash();
+    /* a unit in the middle of a step is in the map hash on its square and on the next one, see
+     * MoveInTransitUnitInMapHash() */
+    [[nodiscard]] bool IsInTransit() const;
+    [[nodiscard]] Point GetInTransitTarget() const;
+    /* sets the flag again after loading a save, the map hash of the save has the entry already */
+    void RestoreInTransit(Point target);
     void GetBounds(Rect* bounds);
     void BusyWaitOrder();
     void ScheduleDelayedTasks(bool priority);

@@ -202,6 +202,22 @@ void MapHash::Remove(UnitInfo* unit) {
     }
 }
 
+void MapHash::RemoveAt(UnitInfo* unit, uint16_t grid_x, uint16_t grid_y) { RemoveEx(unit, grid_x, grid_y); }
+
+std::vector<MapHashEntry> MapHash::GetEntries() {
+    std::vector<MapHashEntry> entries;
+
+    for (int32_t index = 0; index < hash_size; ++index) {
+        for (auto object = entry[index].Begin(), object_end = entry[index].End(); object != object_end; ++object) {
+            for (auto it = (*object).GetList().Begin(), it_end = (*object).GetList().End(); it != it_end; ++it) {
+                entries.push_back({(*object).GetX(), (*object).GetY(), SmartPointer<UnitInfo>(it->Get())});
+            }
+        }
+    }
+
+    return entries;
+}
+
 void MapHash::Clear() {
     for (int32_t index = 0; index < hash_size; ++index) {
         entry[index].Clear();

@@ -220,6 +220,7 @@ public:
     uint8_t ini_repair_upgrades;
     uint8_t ini_supply_busy_builders;
     uint8_t ini_bulldozer_pile_fix;
+    uint8_t ini_repair_lost_units;
     AiTargetingTeamConfigs ini_ai_targeting;
     Button* ai_targeting_previous_button;
     Button* ai_targeting_next_button;

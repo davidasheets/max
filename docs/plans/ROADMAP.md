@@ -1,6 +1,6 @@
 # M.A.X. Port feature roadmap (branch feature/eight-teams)
 
-Status as of 2026-11-03 (after Batch E: switches for the new conveniences).
+Status as of 2026-11-03 (after item 36).
 
 Decisions from David (2026-11-03): ME3 dropped (keep counting the majority by cells); 21 symmetric lead score;
 32 only in Balanced/Free-for-all, attacks prefer the rushed team's eco-spheres; 11 is a game option stored in the save,
@@ -38,6 +38,7 @@ Item numbers are the ones used with the user (David).
 | 1 surveyor coordination (player auto survey + AI, claims saved) | Batch D commit | plan docs/plans/batch-d.md; `auto_survey_coordination` (settings.json, on), AI economy row Coordinated surveyors (Balanced off); direction split around the base not done |
 | 4 material for busy builders: x-fer to/from a builder at work, reserve to finish the current item locked | item 4 commit | UnitInfo::GetBuildReserve; ProcessTransfer clamps; the other unit carries out the order; rule `supply_busy_builders` (Rules, default on, off in network/campaign/older saves) |
 | 34 repair units upgrade adjacent land/sea units (rule `repair_upgrades`, Options > Rules), AI TaskUpgrade uses repair units | item 34 commit | src/repairupgrade.cpp; popup Upgrade = cursor mode CURSOR_ARROW_SE; Elimination button/dialog renamed Rules |
+| 36 zero-health surveyor: stale map hash entry (in-transit entry kept when a moving unit was picked up/stored, in-transit state not saved); fixed both, plus load-time repair (Rules: Remove lost units) | item 36 commit | src/maphashrepair.cpp; save6/save7 entry at 6,185 was surveyor id 4757, dead at 16,174 |
 | Switches for new UI/quick actions: More Preferences > Actions... dialog (Fill/Empty, Repeat build with chosen keys; Square, Max Material, connector transfer, unit info lines, upgrade cost hints, Economy tab on/off) | Batch E commit | plan docs/plans/batch-e.md; popup letters count as used keys; new UI features must get a switch there |
 | Map editor: majority terrain value in stamps, `scan_twins.py` | mapeditor folder (not in this repo) | see "Map editor" below |
 
@@ -51,7 +52,6 @@ Item numbers are the ones used with the user (David).
 | # | Item | Size | Route | Batch |
 |---|---|---|---|---|
 | 10 | Voice lines for teams 5-8 | S code | ON HOLD until David makes recordings | - |
-| 36 | Zero-health surveyor in save6.dta at tile 6-185 | ? | Opus (investigate first) | - |
 | 8b | Tune the AI economy preset values with test runs | M | Opus + test harness | - |
 | 2 | Deterministic saving during AI turns | M | Opus | - |
 | 19 | Nicer 5-8 numerals on the choose-player screen | M | Opus (pixel work) | - |

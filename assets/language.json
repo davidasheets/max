@@ -9539,6 +9539,12 @@
 		},
 		"d849": {
 			"en-US": "%c is already used."
+		},
+		"d84a": {
+			"en-US": "Remove lost units"
+		},
+		"d84b": {
+			"en-US": "Yes: loading a game removes map entries of units that no longer exist, left over by older versions."
 		}
 	}
 }

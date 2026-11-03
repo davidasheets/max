@@ -204,6 +204,18 @@ debris lying next to the pile. With "Bulldozer pile fix" set to Yes in the Rules
 line of the unit info window show what will actually be collected. Kept in the save files; network, campaign and
 scenario games and older saves use the original rule.
 
+### Remove lost units
+
+The game keeps a list of the units on each map square. A unit in the middle of a step is listed on its square and on
+the next one. Older versions forgot the second entry when a moving unit was picked up by an air transport or stored in a
+building, and save files did not keep which units were in the middle of a step, so a square could keep an entry of a
+unit that had left it or was destroyed later: a surveyor with no hits left that cannot be removed. This version clears
+that entry when a unit is picked up or stored and keeps the in-transit state in the save files. With "Remove lost
+units" set to Yes in the Rules dialog (`repair_lost_units` in `OPTIONS`, 1 by default) loading a game also removes
+entries of units that are no longer in the game and entries on squares where a unit is not. This setting applies to
+every game you load (it is not kept in the save file) and not to network games; each removal is written to the log
+as `Map hash: removed ...`.
+
 ### Repair units upgrade units
 
 With "Repair units upgrade" set to Yes in the Rules dialog (`repair_upgrades` in `OPTIONS`, 0 by default), a repair
