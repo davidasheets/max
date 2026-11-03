@@ -29,6 +29,7 @@
 #include "aieconomy.hpp"
 #include "aitargeting.hpp"
 #include "custommaps.hpp"
+#include "economyreport.hpp"
 #include "elimination.hpp"
 #include "fileteams.hpp"
 #include "game_manager.hpp"
@@ -397,6 +398,7 @@ static void SaveLoad_LoadExtensions(SmartFileReader& file) {
         AiTargeting_InitClassic();
         AiEconomy_InitDefaults();
         Elimination_InitOff();
+        EconomyReport_ClearHistory();
 
         return;
     }
@@ -425,12 +427,20 @@ static void SaveLoad_LoadExtensions(SmartFileReader& file) {
             Elimination_InitOff();
         }
 
+        if (extensions.contains("economy_history")) {
+            (void)EconomyReport_LoadState(extensions["economy_history"].dump());
+
+        } else {
+            EconomyReport_ClearHistory();
+        }
+
     } catch (const std::exception& e) {
         SDL_Log("Save file extensions are damaged (%s).", e.what());
 
         AiTargeting_InitClassic();
         AiEconomy_InitDefaults();
         Elimination_InitOff();
+        EconomyReport_ClearHistory();
     }
 }
 
@@ -837,6 +847,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["ai_targeting"] = nlohmann::json::parse(AiTargeting_SaveState());
             extensions["ai_economy"] = nlohmann::json::parse(AiEconomy_SaveState());
             extensions["elimination"] = nlohmann::json::parse(Elimination_SaveState());
+            extensions["economy_history"] = nlohmann::json::parse(EconomyReport_SaveState());
 
             error |= !file.Write(SaveLoad_ExtensionsMagic);
             error |= !file.Write(SaveLoad_ExtensionsVersion);

@@ -300,6 +300,24 @@ The 32 colors of the window are all from the part of the palette that is the sam
 the entries 64 to 159 and color cycle parts of 9 to 31 and 96 to 127, so the entries 0 to 8, 32 to 63 and 160 to 255
 are fixed. An index that is typed into `settings.json` from the other ranges looks different on each planet.
 
+### Economy report
+
+The Reports screen has a fifth tab, Economy. It shows the economy of your team: first for all buildings together, then
+for each complex (a group of connected buildings, the one with the most buildings first). The rows are Material, Fuel,
+Gold, Power and Workers, with four columns: what is made now (mined, generated or available), what is used now, Max
+mined (what could be made if every mine worked at its maximum, every generator and habitat was on) and Max used (what
+would be used if every building was on). The three mined resources have their own maximum each, they do not add up to
+the limit of one mine. A row in red uses more than is made now, a yellow Max pair means the buildings could use more
+than all mines or generators could make. Below the team total are the counts of turrets, combat units, builders,
+support units, air units and sea units (units that are disabled or not finished are not counted). The arrow buttons
+scroll when there are more complexes than fit the screen.
+
+The game records these numbers of every team at the end of each turn, 50 turns like the score graph, and saves them with
+the game (saves from older versions start recording when they are loaded). Click a row of the team total to see a
+chart of its last 50 turns, with one line for each column (a unit count has one line). Click the chart or the Economy
+tab again to return to the table. In the debug view (MaxSpy or all visible, never in network games) a click on the first line of
+the table switches to the economy of the next team.
+
 ### Warnings
 
 Warn Trapped Builders asks before a constructor, or an engineer building a structure that is not a road, bridge or

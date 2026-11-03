@@ -9715,7 +9715,7 @@
 					"ly": 478
 				},
 				"text": {
-					"en-US": "The Reports Window displays a variety of information, depending on the type of report selected from the buttons on the upper right of the screen. The UNIT Report displays information about each of your units. The CASUALTIES Report displays information on all enemy and friendly unit losses. The SCORE Report displays a graph of each team's present score. The MESSAGE report displays the last 50 Computer and Chat messages.",
+					"en-US": "The Reports Window displays a variety of information, depending on the type of report selected from the buttons on the upper right of the screen. The UNIT Report displays information about each of your units. The CASUALTIES Report displays information on all enemy and friendly unit losses. The SCORE Report displays a graph of each team's present score. The MESSAGE report displays the last 50 Computer and Chat messages. The ECONOMY report displays what your mines, generators and habitats make and what your buildings use.",
 					"fr-FR": "La fenêtre de Rapports affiche une variété d'informations, dépendant du type de rapport sélectionné à partir des boutons tout à fait en haut à droite de l'écran. Le Rapport UNITE affiche des informations au sujet de chacune de vos unités. Le Rapport Victimes les informations sur toutes les pertes d'unités alliées et ennemies. Le Rapport SCORE affiche un graphique du score actuel de chaque équipe. Le Rapport MESSAGE affiche les 50 derniers messages humains et informatisés.",
 					"de-DE": "Das Report-Fenster zeigt verschiedene Informationen an, abhängig vom Report-Typ, den Sie aus den Buttons oben rechts auf dem Bildschirm ausgewählt haben.  Der EINHEIT-Report zeigt Informationen über jede Ihrer Einheiten.  Der SCHÄDEN-Report zeigt Informationen über alle feindlichen und eigenen Verluste.  Der SPIELSTAND-Report zeigt einen Graphen über den aktuellen Spielstand jedes Teams.  Der NACHRICHT-Bericht zeigt die letzten 50 Computer- und Chat-Nachrichten.",
 					"it-IT": "La Finestra Rapporti visualizza una varietà di informazioni a seconda del tipo di rapporto selezionato dai bottoni sull'angolo destro dello schermo. Il Rapporto UNITA visualizza le informazioni relative a ognuna delle tue unità. Il Rapporto PERDITE visualizza informazioni su tutte le perdite di unità nemiche e amiche. Il Rapporto PUNTEGGIO visualizza un grafico con punteggio corrente di ogni squadra. Il rapporto MESSAGGIO visualizza gli ultimi 50 messaggi Computer e Conversazione.",
@@ -9758,9 +9758,9 @@
 			"CASUALTY_BUTTON": {
 				"coordinates": {
 					"ux": 509,
-					"uy": 99,
+					"uy": 96,
 					"lx": 599,
-					"ly": 119
+					"ly": 118
 				},
 				"text": {
 					"en-US": "Clicking the CASUALTIES button will open the Casualty Report, which displays a listing of each team's destroyed units.",
@@ -9774,9 +9774,9 @@
 			"SCORE_BUTTON": {
 				"coordinates": {
 					"ux": 509,
-					"uy": 129,
+					"uy": 121,
 					"lx": 599,
-					"ly": 148
+					"ly": 143
 				},
 				"text": {
 					"en-US": "Clicking the Score button presents a graph depicting each team's score. The numbers going up the left side of the graph are the number of turns. The horizontal row of numbers at the bottom represent points. The dark gray bar depicts the current turn. The graph also projects scores 10 turns into the future.",
@@ -9790,9 +9790,9 @@
 			"MESSAGES_BUTTON": {
 				"coordinates": {
 					"ux": 509,
-					"uy": 158,
+					"uy": 146,
 					"lx": 599,
-					"ly": 178
+					"ly": 168
 				},
 				"text": {
 					"en-US": "Clicking the MESSAGES button displays a listing of the past 50 messages sent by the computer, as well as Chat messages received from any remote human opponents.",
@@ -9801,6 +9801,22 @@
 					"it-IT": "Cliccando sul bottone MESSAGGI si visualizza un elenco degli ultimi 50 messaggi inviti dal computer, oltre ai messaggi Conversazione ricevuti da avversari remoti umani.",
 					"es-ES": "Al hacer clic en el botón MENSAJES se abre una lista de los últimos 50 mensajes enviados por el ordenador, así como los mensajes de charla recibidos de cualquiera de los demás participantes.",
 					"ru-RU": "Покажет последние 50 сообщений."
+				}
+			},
+			"ECONOMY_BUTTON": {
+				"coordinates": {
+					"ux": 509,
+					"uy": 171,
+					"lx": 599,
+					"ly": 194
+				},
+				"text": {
+					"en-US": "Clicking the ECONOMY button displays the economy of your team, first for all buildings together and then for each complex of connected buildings. The columns show what is made now (mined, generated or available) and what is used now, then Max mined and Max used: what could be made if every mine worked at its maximum and every generator and habitat was on, and what would be used if every building were on. The three mined resources each have their own maximum, they do not add up to the limit of one mine. A row in red uses more than is made now, a yellow Max pair means the buildings could use more than all mines or generators could make. Below the totals are the counts of turrets, combat units, builders, support units, air units and sea units. Click a row of the team total to see a chart of its last 50 turns, click again or press the ECONOMY button to return to the table. Use the arrow buttons to scroll when there are more complexes than fit the window.",
+					"fr-FR": "Clicking the ECONOMY button displays the economy of your team, first for all buildings together and then for each complex of connected buildings. The columns show what is made now (mined, generated or available) and what is used now, then Max mined and Max used: what could be made if every mine worked at its maximum and every generator and habitat was on, and what would be used if every building were on. The three mined resources each have their own maximum, they do not add up to the limit of one mine. A row in red uses more than is made now, a yellow Max pair means the buildings could use more than all mines or generators could make. Below the totals are the counts of turrets, combat units, builders, support units, air units and sea units. Click a row of the team total to see a chart of its last 50 turns, click again or press the ECONOMY button to return to the table. Use the arrow buttons to scroll when there are more complexes than fit the window.",
+					"de-DE": "Clicking the ECONOMY button displays the economy of your team, first for all buildings together and then for each complex of connected buildings. The columns show what is made now (mined, generated or available) and what is used now, then Max mined and Max used: what could be made if every mine worked at its maximum and every generator and habitat was on, and what would be used if every building were on. The three mined resources each have their own maximum, they do not add up to the limit of one mine. A row in red uses more than is made now, a yellow Max pair means the buildings could use more than all mines or generators could make. Below the totals are the counts of turrets, combat units, builders, support units, air units and sea units. Click a row of the team total to see a chart of its last 50 turns, click again or press the ECONOMY button to return to the table. Use the arrow buttons to scroll when there are more complexes than fit the window.",
+					"it-IT": "Clicking the ECONOMY button displays the economy of your team, first for all buildings together and then for each complex of connected buildings. The columns show what is made now (mined, generated or available) and what is used now, then Max mined and Max used: what could be made if every mine worked at its maximum and every generator and habitat was on, and what would be used if every building were on. The three mined resources each have their own maximum, they do not add up to the limit of one mine. A row in red uses more than is made now, a yellow Max pair means the buildings could use more than all mines or generators could make. Below the totals are the counts of turrets, combat units, builders, support units, air units and sea units. Click a row of the team total to see a chart of its last 50 turns, click again or press the ECONOMY button to return to the table. Use the arrow buttons to scroll when there are more complexes than fit the window.",
+					"es-ES": "Clicking the ECONOMY button displays the economy of your team, first for all buildings together and then for each complex of connected buildings. The columns show what is made now (mined, generated or available) and what is used now, then Max mined and Max used: what could be made if every mine worked at its maximum and every generator and habitat was on, and what would be used if every building were on. The three mined resources each have their own maximum, they do not add up to the limit of one mine. A row in red uses more than is made now, a yellow Max pair means the buildings could use more than all mines or generators could make. Below the totals are the counts of turrets, combat units, builders, support units, air units and sea units. Click a row of the team total to see a chart of its last 50 turns, click again or press the ECONOMY button to return to the table. Use the arrow buttons to scroll when there are more complexes than fit the window.",
+					"ru-RU": "Clicking the ECONOMY button displays the economy of your team, first for all buildings together and then for each complex of connected buildings. The columns show what is made now (mined, generated or available) and what is used now, then Max mined and Max used: what could be made if every mine worked at its maximum and every generator and habitat was on, and what would be used if every building were on. The three mined resources each have their own maximum, they do not add up to the limit of one mine. A row in red uses more than is made now, a yellow Max pair means the buildings could use more than all mines or generators could make. Below the totals are the counts of turrets, combat units, builders, support units, air units and sea units. Click a row of the team total to see a chart of its last 50 turns, click again or press the ECONOMY button to return to the table. Use the arrow buttons to scroll when there are more complexes than fit the window."
 				}
 			},
 			"INCLUDE_LABLE": {

@@ -21,6 +21,12 @@
 
 #include "reportmenu.hpp"
 
+#include <algorithm>
+#include <array>
+#include <string>
+#include <vector>
+
+#include "economyreport.hpp"
 #include "game_manager.hpp"
 #include "gfx.hpp"
 #include "helpmenu.hpp"
@@ -41,12 +47,14 @@ enum {
     REPORT_TYPE_CASUALTIES,
     REPORT_TYPE_SCORE,
     REPORT_TYPE_MESSAGES,
+    REPORT_TYPE_ECONOMY,
 };
 
 static void ReportMenu_OnClick_Units(ButtonID bid, intptr_t value);
 static void ReportMenu_OnClick_Casualties(ButtonID bid, intptr_t value);
 static void ReportMenu_OnClick_Score(ButtonID bid, intptr_t value);
 static void ReportMenu_OnClick_Messages(ButtonID bid, intptr_t value);
+static void ReportMenu_OnClick_Economy(ButtonID bid, intptr_t value);
 static void ReportMenu_OnClick_PAirUnits(ButtonID bid, intptr_t value);
 static void ReportMenu_OnClick_RAirUnits(ButtonID bid, intptr_t value);
 static void ReportMenu_OnClick_PLandUnits(ButtonID bid, intptr_t value);
@@ -92,6 +100,146 @@ static int32_t ReportMenu_GetTeamCount() {
     return count;
 }
 
+/* The rows of the economy tab that can be shown as a chart: the five resource rows and the six unit counts. */
+enum {
+    ECONOMY_ROW_MATERIAL,
+    ECONOMY_ROW_FUEL,
+    ECONOMY_ROW_GOLD,
+    ECONOMY_ROW_POWER,
+    ECONOMY_ROW_WORKERS,
+    ECONOMY_ROW_TURRETS,
+    ECONOMY_ROW_COMBAT_UNITS,
+    ECONOMY_ROW_BUILDERS,
+    ECONOMY_ROW_SUPPORT_UNITS,
+    ECONOMY_ROW_AIR_UNITS,
+    ECONOMY_ROW_SEA_UNITS,
+    ECONOMY_ROW_COUNT,
+    ECONOMY_RESOURCE_ROW_COUNT = ECONOMY_ROW_TURRETS
+};
+
+/* the four columns of a resource row: now, used, maximum now-side, maximum used-side */
+static const int32_t ReportMenu_EconomyResourceMetrics[ECONOMY_RESOURCE_ROW_COUNT][4] = {
+    {ECONOMY_RAW_MINED, ECONOMY_RAW_USED, ECONOMY_RAW_MAX_MINED, ECONOMY_RAW_MAX_USED},
+    {ECONOMY_FUEL_MINED, ECONOMY_FUEL_USED, ECONOMY_FUEL_MAX_MINED, ECONOMY_FUEL_MAX_USED},
+    {ECONOMY_GOLD_MINED, ECONOMY_GOLD_USED, ECONOMY_GOLD_MAX_MINED, ECONOMY_GOLD_MAX_USED},
+    {ECONOMY_POWER_GENERATED, ECONOMY_POWER_USED, ECONOMY_POWER_MAX_GENERATED, ECONOMY_POWER_MAX_USED},
+    {ECONOMY_WORKERS_AVAILABLE, ECONOMY_WORKERS_USED, ECONOMY_WORKERS_MAX_AVAILABLE, ECONOMY_WORKERS_NEEDED}};
+
+static const int32_t ReportMenu_EconomyUnitMetrics[ECONOMY_ROW_COUNT - ECONOMY_RESOURCE_ROW_COUNT] = {
+    ECONOMY_TURRETS,       ECONOMY_COMBAT_UNITS, ECONOMY_BUILDERS,
+    ECONOMY_SUPPORT_UNITS, ECONOMY_AIR_UNITS,    ECONOMY_SEA_UNITS};
+
+/* the colours of the four lines of a resource chart, and of the legend */
+static const ColorIndex ReportMenu_EconomySeriesColors[4] = {COLOR_GREEN, COLOR_RED, COLOR_YELLOW, 0xA2};
+
+static const char* ReportMenu_GetEconomyRowLabel(int32_t row) {
+    switch (row) {
+        case ECONOMY_ROW_MATERIAL:
+            return _(d7ad);
+        case ECONOMY_ROW_FUEL:
+            return _(d7ae);
+        case ECONOMY_ROW_GOLD:
+            return _(d7af);
+        case ECONOMY_ROW_POWER:
+            return _(d7b0);
+        case ECONOMY_ROW_WORKERS:
+            return _(d7b1);
+        case ECONOMY_ROW_TURRETS:
+            return _(d7bb);
+        case ECONOMY_ROW_COMBAT_UNITS:
+            return _(d7bc);
+        case ECONOMY_ROW_BUILDERS:
+            return _(d7bd);
+        case ECONOMY_ROW_SUPPORT_UNITS:
+            return _(d7be);
+        case ECONOMY_ROW_AIR_UNITS:
+            return _(d7bf);
+        default:
+            return _(d7c0);
+    }
+}
+
+/* the name of a column (line) of a resource row */
+static const char* ReportMenu_GetEconomySeriesLabel(int32_t row, int32_t column) {
+    switch (column) {
+        case 0:
+            return row == ECONOMY_ROW_POWER ? _(d7b6) : row == ECONOMY_ROW_WORKERS ? _(d7b8) : _(d7b2);
+        case 1:
+            return _(d7b3);
+        case 2:
+            return row == ECONOMY_ROW_POWER ? _(d7b7) : row == ECONOMY_ROW_WORKERS ? _(d7b9) : _(d7b4);
+        default:
+            return row == ECONOMY_ROW_WORKERS ? _(d7ba) : _(d7b5);
+    }
+}
+
+/* One line of the economy table. The lines are built when the table is drawn, scrolling moves over them. */
+struct EconomyLine {
+    enum Type { HEADER, SECTION, ROW, UNITS, NOTE, BLANK };
+
+    Type type{BLANK};
+    std::string text;
+    std::string text2;
+    std::array<int32_t, 4> values{};
+    std::array<ColorIndex, 4> colors{};
+    ColorIndex color{0xA2};
+    /* the chart a click on the line (left, right half) opens, -1 for none */
+    std::array<int32_t, 2> chart_rows{-1, -1};
+};
+
+/* the number of turns the graphs show, and the pixel scale of a turn: 60 turns fit the width of the graph */
+static constexpr int32_t ReportMenu_GraphTurns = 60;
+
+/* The frame of a graph with the turns on the x axis: the axes, the numbers at the axes and the mark of the current
+ * turn. The graph area is (x1, y1) to (x2, y2), max_value is the number at the top of the y axis. */
+static void ReportMenu_DrawGraphFrame(WindowInfo& window, int32_t x1, int32_t y1, int32_t x2, int32_t y2,
+                                      int32_t max_value) {
+    const int32_t width = x2 - x1;
+    const int32_t height = y2 - y1;
+    int32_t y_min = GameManager_TurnCounter - 49;
+    const int32_t y_max = GameManager_TurnCounter + 10;
+
+    draw_line(window.buffer, window.width, x1 - 2, y1, x1 - 2, y2 + 2, COLOR_YELLOW);
+    draw_line(window.buffer, window.width, x1 - 2, y2 + 2, x2 - 1, y2 + 2, COLOR_YELLOW);
+
+    for (int32_t i = 0; i <= 10; ++i) {
+        ReportStats_DrawNumber(
+            &window.buffer[x1 - 4 + (y2 - ((((max_value * i) / 10) * height) / max_value) - 10) * window.width],
+            (max_value * i) / 10, 34, window.width, 0x04);
+    }
+
+    if (y_min < 1) {
+        y_min = 1;
+    }
+
+    {
+        int32_t index;
+
+        index = (y_min - GameManager_TurnCounter) / 10;
+        index = index * 10 + GameManager_TurnCounter;
+
+        const int32_t tick_uly = y2 + 4;
+
+        while (index <= y_max) {
+            ReportStats_DrawNumber(
+                &window.buffer[((index - y_min) * width) / ReportMenu_GraphTurns + x1 + tick_uly * window.width], index,
+                34, window.width, 0x04);
+            index += 10;
+        }
+    }
+
+    if (y_min != GameManager_TurnCounter) {
+        const int32_t turn_ulx = (((GameManager_TurnCounter - y_min) * width) / ReportMenu_GraphTurns) + x1;
+
+        draw_line(window.buffer, window.width, turn_ulx, y1, turn_ulx, y2, 0xD7);
+    }
+}
+
+/* the debug view shows the economy of any team, never in network games */
+static bool ReportMenu_IsEconomyDebugView() {
+    return !Remote_IsNetworkGame && (GameManager_MaxSpy || GameManager_AllVisible);
+}
+
 class MessageLine : public SmartObject {
     SmartPointer<MessageLogEntry> message;
     SmartString string;
@@ -114,8 +262,15 @@ class ReportMenu : public Window {
 
     SmartPointer<MessageLogEntry> selected_message;
 
-    int64_t row_counts[3];
-    int64_t row_indices[3];
+    int64_t row_counts[4];
+    int64_t row_indices[4];
+
+    std::vector<EconomyLine> economy_lines;
+    int32_t economy_line_height;
+    int32_t economy_split_x;
+    int32_t economy_chart_row;
+    uint16_t economy_team;
+    bool economy_chart;
 
     bool active_units[UNIT_END];
 
@@ -125,6 +280,7 @@ class ReportMenu : public Window {
     Button* button_casulties;
     Button* button_score;
     Button* button_messages;
+    Button* button_economy;
     Button* button_air_units;
     Button* button_land_units;
     Button* button_sea_units;
@@ -144,6 +300,7 @@ class ReportMenu : public Window {
     friend void ReportMenu_OnClick_Casualties(ButtonID bid, intptr_t value);
     friend void ReportMenu_OnClick_Score(ButtonID bid, intptr_t value);
     friend void ReportMenu_OnClick_Messages(ButtonID bid, intptr_t value);
+    friend void ReportMenu_OnClick_Economy(ButtonID bid, intptr_t value);
     friend void ReportMenu_OnClick_PAirUnits(ButtonID bid, intptr_t value);
     friend void ReportMenu_OnClick_RAirUnits(ButtonID bid, intptr_t value);
     friend void ReportMenu_OnClick_PLandUnits(ButtonID bid, intptr_t value);
@@ -168,6 +325,11 @@ class ReportMenu : public Window {
     void DrawCasualties();
     void DrawScores();
     void DrawMessages();
+    void DrawEconomy();
+    void DrawEconomyTable();
+    void DrawEconomyChart();
+    void BuildEconomyLines();
+    void SelectEconomy(Point point);
     void SelectUnit(int64_t index);
     void SelectUnit(Point point);
 
@@ -207,7 +369,7 @@ void ReportMenu_Menu() { ReportMenu().Run(); }
 ReportMenu::ReportMenu() : Window(REP_FRME, GameManager_GetDialogWindowCenterMode()), units(10) {
     Rect bounds;
     WindowInfo window;
-    ButtonID button_list[4];
+    ButtonID button_list[5];
 
     rect_init(&bounds, 0, 0, 90, 23);
 
@@ -224,10 +386,18 @@ ReportMenu::ReportMenu() : Window(REP_FRME, GameManager_GetDialogWindowCenterMod
     row_counts[0] = report_screen_image->GetHeight() / 50;
     row_counts[1] = (report_screen_image->GetHeight() - 20) / 40;
     row_counts[2] = (report_screen_image->GetHeight() - 12) / Text_GetHeight();
+    row_counts[3] = row_counts[2];
 
     row_indices[0] = 0;
     row_indices[1] = 0;
     row_indices[2] = 0;
+    row_indices[3] = 0;
+
+    economy_line_height = Text_GetHeight() + 2;
+    economy_split_x = 0;
+    economy_chart_row = 0;
+    economy_team = GameManager_PlayerTeam;
+    economy_chart = false;
 
     button_units = new (std::nothrow) Button(DPTMNUUP, DPTMNUDN, 509, 71);
     button_units->SetFlags(0x01);
@@ -237,7 +407,7 @@ ReportMenu::ReportMenu() : Window(REP_FRME, GameManager_GetDialogWindowCenterMod
     button_units->SetSfx(MBUTT0);
     button_units->RegisterButton(window.id);
 
-    button_casulties = new (std::nothrow) Button(DPTMNUUP, DPTMNUDN, 509, 100);
+    button_casulties = new (std::nothrow) Button(DPTMNUUP, DPTMNUDN, 509, 96);
     button_casulties->SetFlags(0x01);
     button_casulties->Copy(window.id);
     button_casulties->SetCaption(_(8787), &bounds);
@@ -245,7 +415,7 @@ ReportMenu::ReportMenu() : Window(REP_FRME, GameManager_GetDialogWindowCenterMod
     button_casulties->SetSfx(MBUTT0);
     button_casulties->RegisterButton(window.id);
 
-    button_score = new (std::nothrow) Button(DPTMNUUP, DPTMNUDN, 509, 129);
+    button_score = new (std::nothrow) Button(DPTMNUUP, DPTMNUDN, 509, 121);
     button_score->SetFlags(0x01);
     button_score->Copy(window.id);
     button_score->SetCaption(_(38e5), &bounds);
@@ -253,7 +423,7 @@ ReportMenu::ReportMenu() : Window(REP_FRME, GameManager_GetDialogWindowCenterMod
     button_score->SetSfx(MBUTT0);
     button_score->RegisterButton(window.id);
 
-    button_messages = new (std::nothrow) Button(DPTMNUUP, DPTMNUDN, 509, 158);
+    button_messages = new (std::nothrow) Button(DPTMNUUP, DPTMNUDN, 509, 146);
     button_messages->SetFlags(0x01);
     button_messages->Copy(window.id);
     button_messages->SetCaption(_(04d7), &bounds);
@@ -261,12 +431,21 @@ ReportMenu::ReportMenu() : Window(REP_FRME, GameManager_GetDialogWindowCenterMod
     button_messages->SetSfx(MBUTT0);
     button_messages->RegisterButton(window.id);
 
+    button_economy = new (std::nothrow) Button(DPTMNUUP, DPTMNUDN, 509, 171);
+    button_economy->SetFlags(0x01);
+    button_economy->Copy(window.id);
+    button_economy->SetCaption(_(d7aa), &bounds);
+    button_economy->SetPFunc(&ReportMenu_OnClick_Economy, reinterpret_cast<intptr_t>(this));
+    button_economy->SetSfx(MBUTT0);
+    button_economy->RegisterButton(window.id);
+
     button_list[0] = button_units->GetId();
     button_list[1] = button_casulties->GetId();
     button_list[2] = button_score->GetId();
     button_list[3] = button_messages->GetId();
+    button_list[4] = button_economy->GetId();
 
-    win_group_radio_buttons(4, button_list);
+    win_group_radio_buttons(5, button_list);
 
     Text_TextLine(&window, _(bbb4), 497, 206, 140);
 
@@ -404,6 +583,7 @@ ReportMenu::~ReportMenu() {
     delete button_casulties;
     delete button_score;
     delete button_messages;
+    delete button_economy;
     delete button_air_units;
     delete button_land_units;
     delete button_sea_units;
@@ -451,6 +631,10 @@ void ReportMenu::Run() {
 
                     case REPORT_TYPE_MESSAGES: {
                         SelectMessage(mouse_event.point);
+                    } break;
+
+                    case REPORT_TYPE_ECONOMY: {
+                        SelectEconomy(mouse_event.point);
                     } break;
                 }
             }
@@ -884,44 +1068,16 @@ void ReportMenu::DrawScores() {
 
     max_score = ((max_score + 9) / 10) * 10;
 
-    draw_line(window.buffer, window.width, x1 - 2, y1, x1 - 2, y2 + 2, COLOR_YELLOW);
-    draw_line(window.buffer, window.width, x1 - 2, y2 + 2, x2 - 1, y2 + 2, COLOR_YELLOW);
+    ReportMenu_DrawGraphFrame(window, x1, y1, x2, y2, max_score);
 
     width = x2 - x1;
     height = y2 - y1;
-
-    for (int32_t i = 0; i <= 10; ++i) {
-        ReportStats_DrawNumber(
-            &window.buffer[x1 - 4 + (y2 - ((((max_score * i) / 10) * height) / max_score) - 10) * window.width],
-            (max_score * i) / 10, 34, window.width, 0x04);
-    }
 
     y_min = GameManager_TurnCounter - 49;
     y_max = GameManager_TurnCounter + 10;
 
     if (y_min < 1) {
         y_min = 1;
-    }
-
-    {
-        int32_t index;
-
-        index = (y_min - GameManager_TurnCounter) / 10;
-        index = index * 10 + GameManager_TurnCounter;
-
-        window_uly = y2 + 4;
-
-        while (index <= y_max) {
-            ReportStats_DrawNumber(&window.buffer[((index - y_min) * width) / 60 + x1 + window_uly * window.width],
-                                   index, 34, window.width, 0x04);
-            index += 10;
-        }
-    }
-
-    if (y_min != GameManager_TurnCounter) {
-        window_ulx = (((GameManager_TurnCounter - y_min) * width) / 60) + x1;
-
-        draw_line(window.buffer, window.width, window_ulx, y1, window_ulx, y2, 0xD7);
     }
 
     if (ini_setting_victory_type == VICTORY_TYPE_SCORE) {
@@ -1107,6 +1263,429 @@ void ReportMenu::DrawMessages() {
 
     button_up->Enable(row_indices[2] > 0);
     button_down->Enable(row_indices[2] + row_counts[2] < message_lines.GetCount());
+}
+
+static void ReportMenu_DrawTextRight(WindowInfo& window, int32_t right, int32_t y, const char* text, int32_t color) {
+    const int32_t length = Text_GetWidth(text);
+
+    Text_Blit(&window.buffer[(right - length) + window.width * y], text, length, window.width, color);
+}
+
+/* the text is cut off at max_width pixels */
+static void ReportMenu_DrawTextClipped(WindowInfo& window, int32_t x, int32_t y, const char* text, int32_t max_width,
+                                       int32_t color) {
+    if (max_width > 0) {
+        Text_Blit(&window.buffer[x + window.width * y], text, std::min(max_width, Text_GetWidth(text)), window.width,
+                  color);
+    }
+}
+
+static void ReportMenu_AddEconomyResourceRows(std::vector<EconomyLine>& lines, const EconomyStats& stats,
+                                              bool chartable) {
+    for (int32_t row = 0; row < ECONOMY_RESOURCE_ROW_COUNT; ++row) {
+        EconomyLine line;
+
+        line.type = EconomyLine::ROW;
+        line.text = ReportMenu_GetEconomyRowLabel(row);
+        line.colors.fill(0xA2);
+
+        for (int32_t i = 0; i < 4; ++i) {
+            line.values[i] = stats[ReportMenu_EconomyResourceMetrics[row][i]];
+        }
+
+        if (line.values[1] > line.values[0]) {
+            /* more is used than is made now */
+            line.color = COLOR_RED;
+            line.colors.fill(COLOR_RED);
+
+        } else if (line.values[3] > line.values[2]) {
+            /* the buildings could use more than all mines or generators could make */
+            line.colors[2] = COLOR_YELLOW;
+            line.colors[3] = COLOR_YELLOW;
+        }
+
+        if (chartable) {
+            line.chart_rows[0] = row;
+        }
+
+        lines.push_back(line);
+    }
+}
+
+void ReportMenu::BuildEconomyLines() {
+    const uint16_t team = economy_team;
+    SmartString string;
+
+    economy_lines.clear();
+
+    {
+        EconomyLine line;
+
+        line.type = EconomyLine::HEADER;
+        line.color = ReportMenu_TeamColors[team];
+
+        string.Sprintf(70, _(d7ab), ReportMenu_TeamNames[team]);
+        line.text = string.GetCStr();
+
+        string.Sprintf(20, _(d7c4), GameManager_TurnCounter);
+        line.text2 = string.GetCStr();
+
+        economy_lines.push_back(line);
+    }
+
+    /* the team total, its rows open the history charts */
+    {
+        EconomyLine line;
+
+        line.type = EconomyLine::SECTION;
+        line.text = _(d7c5);
+        economy_lines.push_back(line);
+    }
+
+    const EconomyStats team_stats = EconomyReport_GetTeamStats(team);
+
+    ReportMenu_AddEconomyResourceRows(economy_lines, team_stats, true);
+
+    for (int32_t i = 0; i < 3; ++i) {
+        EconomyLine line;
+        const int32_t left_row = ECONOMY_ROW_TURRETS + i;
+        const int32_t right_row = ECONOMY_ROW_SUPPORT_UNITS + i;
+
+        line.type = EconomyLine::UNITS;
+        line.text = ReportMenu_GetEconomyRowLabel(left_row);
+        line.text2 = ReportMenu_GetEconomyRowLabel(right_row);
+        line.values[0] = team_stats[ReportMenu_EconomyUnitMetrics[left_row - ECONOMY_RESOURCE_ROW_COUNT]];
+        line.values[1] = team_stats[ReportMenu_EconomyUnitMetrics[right_row - ECONOMY_RESOURCE_ROW_COUNT]];
+        line.chart_rows = {left_row, right_row};
+
+        economy_lines.push_back(line);
+    }
+
+    economy_lines.push_back(EconomyLine());
+
+    /* one section per complex */
+    const std::vector<Complex*> complexes = EconomyReport_GetComplexes(team);
+
+    if (complexes.empty()) {
+        EconomyLine line;
+
+        line.type = EconomyLine::NOTE;
+        line.text = _(d7c1);
+        economy_lines.push_back(line);
+
+    } else {
+        for (size_t i = 0; i < complexes.size(); ++i) {
+            EconomyLine line;
+
+            line.type = EconomyLine::SECTION;
+
+            string.Sprintf(70, _(d7ac), static_cast<int>(i + 1), EconomyReport_GetBuildingCount(team, complexes[i]));
+            line.text = string.GetCStr();
+            economy_lines.push_back(line);
+
+            ReportMenu_AddEconomyResourceRows(economy_lines, EconomyReport_GetComplexStats(team, complexes[i]), false);
+
+            economy_lines.push_back(EconomyLine());
+        }
+    }
+}
+
+void ReportMenu::DrawEconomy() {
+    if (!ReportMenu_IsEconomyDebugView()) {
+        economy_team = GameManager_PlayerTeam;
+    }
+
+    if (economy_chart) {
+        DrawEconomyChart();
+
+    } else {
+        DrawEconomyTable();
+    }
+}
+
+void ReportMenu::DrawEconomyTable() {
+    WindowInfo window;
+    const int32_t margin = 6;
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    FillWindowInfo(&window);
+
+    BuildEconomyLines();
+
+    const int32_t area_x = report_screen_image->GetULX();
+    const int32_t area_y = report_screen_image->GetULY();
+    const int32_t area_width = report_screen_image->GetWidth();
+    const int64_t line_count = static_cast<int64_t>(economy_lines.size());
+
+    economy_line_height = Text_GetHeight() + 2;
+    row_counts[3] = std::max<int64_t>(1, (report_screen_image->GetHeight() - 2 * margin) / economy_line_height);
+    row_indices[3] = std::max<int64_t>(0, std::min(row_indices[3], line_count - row_counts[3]));
+
+    /* the four number columns are right aligned at the right side, the labels use the space in front of them */
+    const char* const headers[4] = {_(d7b2), _(d7b3), _(d7b4), _(d7b5)};
+    const int32_t digits_width = Text_GetWidth("99999");
+    int32_t column_width[4];
+    int32_t columns_total{0};
+    int32_t label_width{0};
+
+    for (int32_t i = 0; i < 4; ++i) {
+        column_width[i] = std::max(Text_GetWidth(headers[i]), digits_width);
+        columns_total += column_width[i];
+    }
+
+    for (const EconomyLine& line : economy_lines) {
+        if (line.type == EconomyLine::ROW || line.type == EconomyLine::SECTION || line.type == EconomyLine::UNITS) {
+            label_width = std::max(label_width, Text_GetWidth(line.text.c_str()));
+        }
+    }
+
+    const int32_t gap = std::clamp((area_width - 2 * margin - label_width - columns_total) / 4, 2, 16);
+    int32_t right[4];
+
+    right[3] = area_x + area_width - margin;
+
+    for (int32_t i = 2; i >= 0; --i) {
+        right[i] = right[i + 1] - column_width[i + 1] - gap;
+    }
+
+    const int32_t label_x = area_x + margin;
+    const int32_t label_clip = (right[0] - column_width[0]) - label_x - gap / 2;
+
+    /* the second column of unit counts starts where the second number column starts, a click right of the split
+     * belongs to it */
+    const int32_t units_x = right[1] - column_width[1];
+
+    economy_split_x = right[0] + gap / 2;
+
+    int32_t y = area_y + margin;
+
+    for (int64_t i = row_indices[3]; i < std::min(line_count, row_indices[3] + row_counts[3]); ++i) {
+        const EconomyLine& line = economy_lines[i];
+
+        switch (line.type) {
+            case EconomyLine::HEADER: {
+                const int32_t turn_width = Text_GetWidth(line.text2.c_str());
+
+                ReportMenu_DrawTextClipped(window, label_x, y, line.text.c_str(),
+                                           area_width - 2 * margin - turn_width - 10, line.color);
+                ReportMenu_DrawTextRight(window, area_x + area_width - margin, y, line.text2.c_str(), 0xA2);
+            } break;
+
+            case EconomyLine::SECTION: {
+                ReportMenu_DrawTextClipped(window, label_x, y, line.text.c_str(), label_clip, COLOR_YELLOW);
+
+                for (int32_t column = 0; column < 4; ++column) {
+                    ReportMenu_DrawTextRight(window, right[column], y, headers[column], COLOR_YELLOW);
+                }
+            } break;
+
+            case EconomyLine::ROW: {
+                ReportMenu_DrawTextClipped(window, label_x, y, line.text.c_str(), label_clip, line.color);
+
+                for (int32_t column = 0; column < 4; ++column) {
+                    ReportMenu_DrawTextRight(window, right[column], y, std::to_string(line.values[column]).c_str(),
+                                             line.colors[column]);
+                }
+            } break;
+
+            case EconomyLine::UNITS: {
+                const int32_t value_left = right[3] - column_width[3];
+
+                ReportMenu_DrawTextClipped(window, label_x, y, line.text.c_str(), label_clip, 0xA2);
+                ReportMenu_DrawTextRight(window, right[0], y, std::to_string(line.values[0]).c_str(), 0xA2);
+
+                ReportMenu_DrawTextClipped(window, units_x, y, line.text2.c_str(), value_left - units_x - 4, 0xA2);
+                ReportMenu_DrawTextRight(window, right[3], y, std::to_string(line.values[1]).c_str(), 0xA2);
+            } break;
+
+            case EconomyLine::NOTE: {
+                ReportMenu_DrawTextClipped(window, label_x, y, line.text.c_str(), area_width - 2 * margin, 0xA2);
+            } break;
+
+            default: {
+            } break;
+        }
+
+        y += economy_line_height;
+    }
+
+    button_up->Enable(row_indices[3] > 0);
+    button_down->Enable(row_indices[3] + row_counts[3] < line_count);
+}
+
+void ReportMenu::DrawEconomyChart() {
+    WindowInfo window;
+    const int32_t row = economy_chart_row;
+    const bool is_resource = row < ECONOMY_RESOURCE_ROW_COUNT;
+    const int32_t series_count = is_resource ? 4 : 1;
+    int32_t metrics[4]{};
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    FillWindowInfo(&window);
+
+    for (int32_t i = 0; i < series_count; ++i) {
+        metrics[i] = is_resource ? ReportMenu_EconomyResourceMetrics[row][i]
+                                 : ReportMenu_EconomyUnitMetrics[row - ECONOMY_RESOURCE_ROW_COUNT];
+    }
+
+    const int32_t area_x = report_screen_image->GetULX();
+    const int32_t area_y = report_screen_image->GetULY();
+    const int32_t area_width = report_screen_image->GetWidth();
+    const int32_t text_height = Text_GetHeight();
+    const ColorIndex single_color = ReportMenu_TeamColors[economy_team];
+
+    /* title and the hint how to leave the chart */
+    ReportMenu_DrawTextClipped(window, area_x + 6, area_y + 4, ReportMenu_GetEconomyRowLabel(row),
+                               area_width - 12 - Text_GetWidth(_(d7c2)) - 10, COLOR_YELLOW);
+    ReportMenu_DrawTextRight(window, area_x + area_width - 6, area_y + 4, _(d7c2), 0xA2);
+
+    /* the recorded turns that fit the graph, and the running turn */
+    const int32_t first_turn = std::max(1, GameManager_TurnCounter - 49);
+    std::vector<EconomyHistoryEntry> points;
+
+    for (const EconomyHistoryEntry& entry : EconomyReport_GetHistory(economy_team)) {
+        if (entry.turn >= first_turn && entry.turn < GameManager_TurnCounter) {
+            points.push_back(entry);
+        }
+    }
+
+    {
+        EconomyHistoryEntry now;
+
+        now.turn = GameManager_TurnCounter;
+        now.stats = EconomyReport_GetTeamStats(economy_team);
+        points.push_back(now);
+    }
+
+    button_up->Enable(false);
+    button_down->Enable(false);
+
+    if (points.size() < 2) {
+        const char* text = _(d7c3);
+
+        Text_Blit(&window.buffer[(area_x + (area_width - Text_GetWidth(text)) / 2) +
+                                 window.width * (area_y + report_screen_image->GetHeight() / 2)],
+                  text, Text_GetWidth(text), window.width, 0xA2);
+
+        return;
+    }
+
+    /* the legend: a piece of line and the name of each line */
+    {
+        int32_t legend_x = area_x + 6;
+        const int32_t legend_y = area_y + 4 + text_height + 4;
+
+        for (int32_t i = 0; i < series_count; ++i) {
+            const char* label =
+                is_resource ? ReportMenu_GetEconomySeriesLabel(row, i) : ReportMenu_GetEconomyRowLabel(row);
+            const ColorIndex color = is_resource ? ReportMenu_EconomySeriesColors[i] : single_color;
+            const int32_t label_width = Text_GetWidth(label);
+
+            if (legend_x + 16 + label_width > area_x + area_width - 6) {
+                break;
+            }
+
+            draw_line(window.buffer, window.width, legend_x, legend_y + text_height / 2, legend_x + 12,
+                      legend_y + text_height / 2, color);
+            draw_line(window.buffer, window.width, legend_x, legend_y + text_height / 2 + 1, legend_x + 12,
+                      legend_y + text_height / 2 + 1, color);
+
+            Text_Blit(&window.buffer[(legend_x + 16) + window.width * legend_y], label, label_width, window.width,
+                      color);
+
+            legend_x += 16 + label_width + 14;
+        }
+    }
+
+    int32_t max_value{0};
+
+    for (const EconomyHistoryEntry& point : points) {
+        for (int32_t i = 0; i < series_count; ++i) {
+            max_value = std::max(max_value, point.stats[metrics[i]]);
+        }
+    }
+
+    max_value = std::max(10, ((max_value + 9) / 10) * 10);
+
+    /* the same axes as the score graph */
+    const int32_t x1 = area_x + 38;
+    const int32_t y1 = area_y + 60;
+    const int32_t x2 = area_x + area_width;
+    const int32_t y2 = area_y + report_screen_image->GetHeight() - 22;
+    const int32_t width = x2 - x1;
+    const int32_t height = y2 - y1;
+
+    ReportMenu_DrawGraphFrame(window, x1, y1, x2, y2, max_value);
+
+    /* the lines of the maximums first, so the lines of what happens now stay on top */
+    for (int32_t i = series_count - 1; i >= 0; --i) {
+        const ColorIndex color = is_resource ? ReportMenu_EconomySeriesColors[i] : single_color;
+
+        for (size_t k = 1; k < points.size(); ++k) {
+            const int32_t ulx = ((points[k - 1].turn - first_turn) * width) / ReportMenu_GraphTurns + x1;
+            const int32_t uly = y2 - (height * points[k - 1].stats[metrics[i]]) / max_value;
+            const int32_t lrx = ((points[k].turn - first_turn) * width) / ReportMenu_GraphTurns + x1;
+            const int32_t lry = y2 - (height * points[k].stats[metrics[i]]) / max_value;
+
+            draw_line(window.buffer, window.width, ulx, uly, lrx, lry, color);
+        }
+    }
+}
+
+void ReportMenu::SelectEconomy(Point point) {
+    if (economy_chart) {
+        /* a click anywhere in the chart leads back to the table */
+        economy_chart = false;
+
+        Draw(true);
+
+        return;
+    }
+
+    const int32_t y = point.y - report_screen_image->GetULY() - 6;
+
+    if (y < 0 || economy_line_height <= 0) {
+        return;
+    }
+
+    const int64_t index = y / economy_line_height + row_indices[3];
+
+    if (index >= static_cast<int64_t>(economy_lines.size())) {
+        return;
+    }
+
+    const EconomyLine& line = economy_lines[index];
+
+    if (line.type == EconomyLine::HEADER) {
+        if (ReportMenu_IsEconomyDebugView()) {
+            /* the next team in play */
+            for (int32_t i = 1; i < PLAYER_TEAM_MAX - 1; ++i) {
+                const uint16_t team = (economy_team + i) % (PLAYER_TEAM_MAX - 1);
+
+                if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
+                    economy_team = team;
+                    row_indices[3] = 0;
+
+                    Draw(true);
+
+                    break;
+                }
+            }
+        }
+
+    } else if (line.type == EconomyLine::ROW || line.type == EconomyLine::UNITS) {
+        const int32_t chart_row =
+            line.chart_rows[(line.type == EconomyLine::UNITS && point.x >= economy_split_x) ? 1 : 0];
+
+        if (chart_row >= 0) {
+            economy_chart = true;
+            economy_chart_row = chart_row;
+
+            Draw(true);
+        }
+    }
 }
 
 int64_t ReportMenu::GetWorkingEcoSphereCount(uint16_t team) {
@@ -1384,6 +1963,10 @@ void ReportMenu::Draw(bool draw_to_screen) {
         case REPORT_TYPE_MESSAGES: {
             DrawMessages();
         } break;
+
+        case REPORT_TYPE_ECONOMY: {
+            DrawEconomy();
+        } break;
     }
 
     if (draw_to_screen) {
@@ -1434,6 +2017,20 @@ void ReportMenu_OnClick_Messages(ButtonID bid, intptr_t value) {
 
     if (menu->radio_button_index != REPORT_TYPE_MESSAGES) {
         menu->radio_button_index = REPORT_TYPE_MESSAGES;
+
+        menu->Draw(true);
+    }
+}
+
+void ReportMenu_OnClick_Economy(ButtonID bid, intptr_t value) {
+    ReportMenu* menu;
+
+    menu = reinterpret_cast<ReportMenu*>(value);
+
+    /* the tab button also leads back from a chart to the table */
+    if (menu->radio_button_index != REPORT_TYPE_ECONOMY || menu->economy_chart) {
+        menu->radio_button_index = REPORT_TYPE_ECONOMY;
+        menu->economy_chart = false;
 
         menu->Draw(true);
     }
@@ -1713,6 +2310,18 @@ void ReportMenu_OnClick_Up(ButtonID bid, intptr_t value) {
 
             menu->Draw(true);
         } break;
+
+        case REPORT_TYPE_ECONOMY: {
+            if (!menu->economy_chart) {
+                menu->row_indices[3] -= menu->row_counts[3];
+
+                if (menu->row_indices[3] < 0) {
+                    menu->row_indices[3] = 0;
+                }
+
+                menu->Draw(true);
+            }
+        } break;
     }
 }
 
@@ -1765,6 +2374,15 @@ void ReportMenu_OnClick_Down(ButtonID bid, intptr_t value) {
             }
 
             menu->Draw(true);
+        } break;
+
+        case REPORT_TYPE_ECONOMY: {
+            /* DrawEconomyTable keeps the index inside the lines */
+            if (!menu->economy_chart) {
+                menu->row_indices[3] += menu->row_counts[3];
+
+                menu->Draw(true);
+            }
         } break;
     }
 }

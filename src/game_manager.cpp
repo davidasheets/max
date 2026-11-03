@@ -37,6 +37,7 @@
 #include "cursor.hpp"
 #include "custommaps.hpp"
 #include "drawmap.hpp"
+#include "economyreport.hpp"
 #include "elimination.hpp"
 #include "flicsmgr.hpp"
 #include "gfx.hpp"
@@ -2187,6 +2188,8 @@ void GameManager_ManageEconomy(uint16_t team) {
 }
 
 void GameManager_UpdateScoreGraph() {
+    EconomyReport_RecordTurn(GameManager_TurnCounter);
+
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
         memmove(&UnitsManager_TeamInfo[team].score_graph[0], &UnitsManager_TeamInfo[team].score_graph[1],
                 sizeof(UnitsManager_TeamInfo[team].score_graph) - sizeof(int16_t));

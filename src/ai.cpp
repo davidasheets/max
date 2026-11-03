@@ -33,6 +33,7 @@
 #include "aiplayer.hpp"
 #include "aitargeting.hpp"
 #include "buildmenu.hpp"
+#include "economyreport.hpp"
 #include "elimination.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
@@ -422,6 +423,7 @@ void Ai_Init() {
     AiTargeting_Init();
     AiEconomy_Init();
     Elimination_Init();
+    EconomyReport_ClearHistory();
 
     TaskManager.Clear();
 

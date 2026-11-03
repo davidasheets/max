@@ -969,6 +969,90 @@
 			"es-ES": "Investigación sobre %s terminada",
 			"ru-RU": "%s исслед. завершено"
 		},
+		"d7aa": {
+			"en-US": "Economy"
+		},
+		"d7ab": {
+			"en-US": "Economy of %s"
+		},
+		"d7ac": {
+			"en-US": "Complex %i: %i buildings"
+		},
+		"d7ad": {
+			"en-US": "Material"
+		},
+		"d7ae": {
+			"en-US": "Fuel"
+		},
+		"d7af": {
+			"en-US": "Gold"
+		},
+		"d7b0": {
+			"en-US": "Power (gen.)"
+		},
+		"d7b1": {
+			"en-US": "Workers (avail.)"
+		},
+		"d7b2": {
+			"en-US": "Mined"
+		},
+		"d7b3": {
+			"en-US": "Used"
+		},
+		"d7b4": {
+			"en-US": "Max mined"
+		},
+		"d7b5": {
+			"en-US": "Max used"
+		},
+		"d7b6": {
+			"en-US": "Generated"
+		},
+		"d7b7": {
+			"en-US": "Max generated"
+		},
+		"d7b8": {
+			"en-US": "Available"
+		},
+		"d7b9": {
+			"en-US": "Max available"
+		},
+		"d7ba": {
+			"en-US": "Needed"
+		},
+		"d7bb": {
+			"en-US": "Turrets"
+		},
+		"d7bc": {
+			"en-US": "Combat units"
+		},
+		"d7bd": {
+			"en-US": "Builders"
+		},
+		"d7be": {
+			"en-US": "Support units"
+		},
+		"d7bf": {
+			"en-US": "Air units"
+		},
+		"d7c0": {
+			"en-US": "Sea units"
+		},
+		"d7c1": {
+			"en-US": "No complexes"
+		},
+		"d7c2": {
+			"en-US": "Click to go back"
+		},
+		"d7c3": {
+			"en-US": "No history yet"
+		},
+		"d7c4": {
+			"en-US": "Turn %i"
+		},
+		"d7c5": {
+			"en-US": "All complexes"
+		},
 		"d7d0": {
 			"en-US": "New %s available",
 			"fr-FR": "%s available",
