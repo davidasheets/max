@@ -3403,31 +3403,47 @@ void UnitInfo::SetRepeatBuildState(bool value) { repeat_build = value; }
 
 bool UnitInfo::GetRepeatBuildState() const { return repeat_build; }
 
+/* calls \p action for every piece of debris on the square of a bulldozer, or on its 2x2 area for large debris */
+template <typename Action>
+static void UnitInfo_ForEachDebris(int32_t grid_x, int32_t grid_y, ResourceID rubble_type, Action action) {
+    const int32_t limit_x = rubble_type == LRGRUBLE ? grid_x + 1 : grid_x;
+    const int32_t limit_y = rubble_type == LRGRUBLE ? grid_y + 1 : grid_y;
+
+    for (int32_t pos_x{grid_x}; pos_x <= limit_x; ++pos_x) {
+        for (int32_t pos_y{grid_y}; pos_y <= limit_y; ++pos_y) {
+            const auto units = Hash_MapHash[Point(pos_x, pos_y)];
+
+            if (units) {
+                // the end node must be cached in case Hash_MapHash.Remove() deletes the list
+                for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
+                    if ((*it).GetUnitType() == SMLRUBLE || (*it).GetUnitType() == LRGRUBLE) {
+                        action(it->Get());
+                    }
+                }
+            }
+        }
+    }
+}
+
+int32_t UnitInfo::GetDebrisMaterial(ResourceID rubble_type) const {
+    int32_t material{0};
+
+    UnitInfo_ForEachDebris(grid_x, grid_y, rubble_type, [&material](UnitInfo* debris) { material += debris->storage; });
+
+    return material;
+}
+
 void UnitInfo::SpawnNewUnit() {
     if (unit_type == BULLDOZR) {
         while (state == ORDER_STATE_IN_TRANSITION) {
             GameManager_ProcessTick(false);
         }
 
-        const int32_t limit_x = GetParent()->unit_type == LRGRUBLE ? grid_x + 1 : grid_x;
-        const int32_t limit_y = GetParent()->unit_type == LRGRUBLE ? grid_y + 1 : grid_y;
+        UnitInfo_ForEachDebris(grid_x, grid_y, GetParent()->unit_type, [this](UnitInfo* debris) {
+            storage += debris->storage;
 
-        for (int32_t pos_x{grid_x}; pos_x <= limit_x; ++pos_x) {
-            for (int32_t pos_y{grid_y}; pos_y <= limit_y; ++pos_y) {
-                const auto units = Hash_MapHash[Point(pos_x, pos_y)];
-
-                if (units) {
-                    // the end node must be cached in case Hash_MapHash.Remove() deletes the list
-                    for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
-                        if ((*it).unit_type == SMLRUBLE || (*it).unit_type == LRGRUBLE) {
-                            storage += (*it).storage;
-
-                            UnitsManager_DestroyUnit(it->Get());
-                        }
-                    }
-                }
-            }
-        }
+            UnitsManager_DestroyUnit(debris);
+        });
 
         Access_DestroyUtilities(grid_x, grid_y, false, false, false, false);
         storage = std::min<int32_t>(storage, GetBaseValues()->GetAttribute(ATTRIB_STORAGE));

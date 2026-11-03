@@ -6152,6 +6152,28 @@
 					"en-US": "When checked, your constructors and engineers that wait for orders are covered by pulsing yellow stripes, so that a builder that has finished its work is not forgotten. Builders on sentry are not marked."
 				}
 			},
+			"WARN_TRAPPED_BUILDER": {
+				"coordinates": {
+					"ux": 225,
+					"uy": 175,
+					"lx": 406,
+					"ly": 195
+				},
+				"text": {
+					"en-US": "When checked, you are asked before a constructor or engineer starts a building if the builder will have no free square to leave to when the building is finished. You can build anyway or cancel the placement."
+				}
+			},
+			"WARN_DEBRIS_OVERFLOW": {
+				"coordinates": {
+					"ux": 406,
+					"uy": 175,
+					"lx": 584,
+					"ly": 195
+				},
+				"text": {
+					"en-US": "When checked, you are asked before a bulldozer clears debris if it cannot carry all of the material in it. You can clear anyway, the material that does not fit is lost, or leave the bulldozer as it is."
+				}
+			},
 			"GRID_EMPHASIS": {
 				"coordinates": {
 					"ux": 406,
@@ -6166,9 +6188,9 @@
 			"OWN_GROUND_KEY": {
 				"coordinates": {
 					"ux": 225,
-					"uy": 205,
+					"uy": 225,
 					"lx": 584,
-					"ly": 225
+					"ly": 245
 				},
 				"text": {
 					"en-US": "The key that shows the weapon ranges of your units that hit ground and sea targets. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
@@ -6177,9 +6199,9 @@
 			"OWN_AIR_KEY": {
 				"coordinates": {
 					"ux": 225,
-					"uy": 225,
+					"uy": 245,
 					"lx": 584,
-					"ly": 245
+					"ly": 265
 				},
 				"text": {
 					"en-US": "The key that shows the weapon ranges of your units that hit aircraft. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
@@ -6188,9 +6210,9 @@
 			"OWN_SCAN_KEY": {
 				"coordinates": {
 					"ux": 225,
-					"uy": 245,
+					"uy": 265,
 					"lx": 584,
-					"ly": 265
+					"ly": 285
 				},
 				"text": {
 					"en-US": "The key that shows the scan ranges of your units. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
@@ -6199,9 +6221,9 @@
 			"ENEMY_GROUND_KEY": {
 				"coordinates": {
 					"ux": 225,
-					"uy": 265,
+					"uy": 285,
 					"lx": 584,
-					"ly": 285
+					"ly": 305
 				},
 				"text": {
 					"en-US": "The key that shows the weapon ranges of the enemy units you can see that hit ground and sea targets. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
@@ -6210,9 +6232,9 @@
 			"ENEMY_AIR_KEY": {
 				"coordinates": {
 					"ux": 225,
-					"uy": 285,
+					"uy": 305,
 					"lx": 584,
-					"ly": 305
+					"ly": 325
 				},
 				"text": {
 					"en-US": "The key that shows the weapon ranges of the enemy units you can see that hit aircraft. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
@@ -6221,9 +6243,9 @@
 			"ENEMY_SCAN_KEY": {
 				"coordinates": {
 					"ux": 225,
-					"uy": 305,
+					"uy": 325,
 					"lx": 584,
-					"ly": 325
+					"ly": 345
 				},
 				"text": {
 					"en-US": "The key that shows the scan ranges of the enemy units you can see. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
@@ -6232,9 +6254,9 @@
 			"SURVEY_KEY": {
 				"coordinates": {
 					"ux": 225,
-					"uy": 325,
+					"uy": 345,
 					"lx": 584,
-					"ly": 345
+					"ly": 365
 				},
 				"text": {
 					"en-US": "The key that shows the survey display when the Survey button is off, and hides it when the button is on. The button itself does not change. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."

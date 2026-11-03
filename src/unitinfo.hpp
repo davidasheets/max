@@ -317,6 +317,7 @@ public:
     int32_t GetMaxAllowedBuildRate();
     void StartBuilding();
     void SpawnNewUnit();
+    [[nodiscard]] int32_t GetDebrisMaterial(ResourceID rubble_type) const;
     void ReadPacket(NetPacket& packet);
     void WritePacket(NetPacket& packet);
     void Reload(UnitInfo* parent);

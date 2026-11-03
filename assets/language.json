@@ -9182,6 +9182,18 @@
 		},
 		"d771": {
 			"en-US": "Grid Lines: Odd"
+		},
+		"d772": {
+			"en-US": "Warn Trapped Builders"
+		},
+		"d773": {
+			"en-US": "Warn Debris Overflow"
+		},
+		"d774": {
+			"en-US": "The %s will have no room to leave the finished %s. Build anyway?"
+		},
+		"d775": {
+			"en-US": "The bulldozer can only take %i of the %i material in the debris. Clear anyway?"
 		}
 	}
 }

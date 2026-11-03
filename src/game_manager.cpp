@@ -394,6 +394,7 @@ static bool GameManager_HandleProximityOverlaps();
 static bool GameManager_IsValidStartingPosition(int32_t grid_x, int32_t grid_y);
 static uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y);
 static void GameManager_PathBuild(UnitInfo* unit);
+static bool GameManager_IsBuilderTrapped(UnitInfo* unit, int32_t grid_x, int32_t grid_y, ResourceID unit_type);
 static void GameManager_ReloadUnit(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_RepairUnit(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_TransferCargo(UnitInfo* unit1, UnitInfo* unit2);
@@ -4811,8 +4812,51 @@ uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
     }
 }
 
+/* Checks if none of the squares around the site is free for the builder to leave to. Units that can move away do not
+ * count (AccessModifier_NoModifiers), terrain and stationary units do. Buildings that are under construction are
+ * units of their own and block as well. */
+bool GameManager_IsBuilderTrapped(UnitInfo* unit, int32_t grid_x, int32_t grid_y, ResourceID unit_type) {
+    const int32_t size = (ResourceManager_GetUnit(unit_type).GetFlags() & BUILDING) ? 2 : 1;
+
+    for (int32_t y = grid_y - 1; y <= grid_y + size; ++y) {
+        for (int32_t x = grid_x - 1; x <= grid_x + size; ++x) {
+            const bool is_site = x >= grid_x && x < grid_x + size && y >= grid_y && y < grid_y + size;
+
+            if (!is_site && x >= 0 && x < ResourceManager_MapSize.x && y >= 0 && y < ResourceManager_MapSize.y &&
+                Access_IsAccessible(unit->GetUnitType(), unit->team, x, y, AccessModifier_NoModifiers)) {
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
+
 void GameManager_PathBuild(UnitInfo* unit) {
     SDL_assert(GameManager_TempTape != nullptr);
+
+    if (unit->team == GameManager_PlayerTeam &&
+        ResourceManager_GetSettings()->GetNumericValue("warn_trapped_builder")) {
+        const ResourceID unit_type = unit->GetConstructedUnitType();
+
+        /* ground covers and mines leave the square of the engineer free */
+        if (unit_type != ROAD && unit_type != BRIDGE && unit_type != WTRPLTFM && unit_type != CNCT_4W &&
+            unit_type != LANDMINE && unit_type != SEAMINE &&
+            !(ResourceManager_GetUnit(unit_type).GetFlags() & (GROUND_COVER | CONNECTOR_UNIT)) &&
+            GameManager_IsBuilderTrapped(unit, GameManager_TempTape->grid_x, GameManager_TempTape->grid_y, unit_type)) {
+            char message[300];
+
+            snprintf(message, sizeof(message), _(d774),
+                     ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(),
+                     ResourceManager_GetUnit(unit_type).GetSingularName().data());
+
+            if (!OKCancelMenu_Menu(message)) {
+                GameManager_SelectBuildSite(unit);
+
+                return;
+            }
+        }
+    }
 
     ResourceManager_GetSoundManager().PlayVoice(V_M049, V_F050, -1);
 

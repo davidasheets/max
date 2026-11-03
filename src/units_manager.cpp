@@ -21,6 +21,7 @@
 
 #include "units_manager.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include "access.hpp"
@@ -34,6 +35,7 @@
 #include "enums.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
+#include "menu.hpp"
 #include "message_manager.hpp"
 #include "paths_manager.hpp"
 #include "production_manager.hpp"
@@ -1083,6 +1085,20 @@ void UnitsManager_Popup_OnClick_StopRemove(ButtonID bid, UnitInfo* unit) {
         if (rubble != nullptr) {
             int32_t clearing_time;
             char message[400];
+
+            if (unit->team == GameManager_PlayerTeam &&
+                ResourceManager_GetSettings()->GetNumericValue("warn_debris_overflow")) {
+                const int32_t material = unit->GetDebrisMaterial(rubble->GetUnitType());
+                const int32_t capacity = unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE);
+
+                if (unit->storage + material > capacity) {
+                    snprintf(message, sizeof(message), _(d775), std::max(0, capacity - unit->storage), material);
+
+                    if (!OKCancelMenu_Menu(message)) {
+                        return;
+                    }
+                }
+            }
 
             unit->SetParent(&*rubble);
 

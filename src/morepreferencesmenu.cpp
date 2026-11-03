@@ -52,12 +52,12 @@ namespace {
 constexpr int32_t MorePreferences_Left{25};
 constexpr int32_t MorePreferences_Column{210};
 constexpr int32_t MorePreferences_MarkingsUly{45};
-constexpr int32_t MorePreferences_KeysUly{155};
+constexpr int32_t MorePreferences_KeysUly{175};
 constexpr int32_t MorePreferences_RowHeight{20};
 constexpr int32_t MorePreferences_KeyFieldUlx{205};
 constexpr int32_t MorePreferences_KeyFieldLrx{370};
-constexpr int32_t MorePreferences_InfoUly{325};
-constexpr int32_t MorePreferences_InfoHeight{50};
+constexpr int32_t MorePreferences_InfoUly{345};
+constexpr int32_t MorePreferences_InfoHeight{30};
 constexpr int32_t MorePreferences_ButtonsUly{383};
 
 /* key values of the controls, plain integers as they are added to the row and action numbers */
@@ -75,7 +75,7 @@ struct MarkingCheckbox {
     int32_t row;
 };
 
-constexpr std::array<MarkingCheckbox, 7> MorePreferences_Markings{{
+constexpr std::array<MarkingCheckbox, 9> MorePreferences_Markings{{
     {"mark_off_buildings", MorePreferences_Left, 0},
     {"mark_off_generators", MorePreferences_Column, 0},
     {"mark_rubble", MorePreferences_Left, 1},
@@ -83,6 +83,8 @@ constexpr std::array<MarkingCheckbox, 7> MorePreferences_Markings{{
     {"mark_upgradable_buildings", MorePreferences_Left, 2},
     {"mark_upgradable_units", MorePreferences_Column, 2},
     {"mark_idle_builders", MorePreferences_Left, 3},
+    {"warn_trapped_builder", MorePreferences_Left, 4},
+    {"warn_debris_overflow", MorePreferences_Column, 4},
 }};
 
 /* the grid lines control takes the place next to the last checkbox, its values are those of "grid_emphasis" */
@@ -107,8 +109,12 @@ const char* MorePreferences_GetMarkingName(size_t index) {
             return _(d76c);
         case 5:
             return _(d76d);
-        default:
+        case 6:
             return _(d76e);
+        case 7:
+            return _(d772);
+        default:
+            return _(d773);
     }
 }
 

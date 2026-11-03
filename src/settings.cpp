@@ -164,6 +164,8 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"mark_upgradable_buildings", {0, "PREFERENCES"}},
     {"mark_upgradable_units", {0, "PREFERENCES"}},
     {"mark_idle_builders", {0, "PREFERENCES"}},
+    {"warn_trapped_builder", {1, "PREFERENCES"}},
+    {"warn_debris_overflow", {1, "PREFERENCES"}},
     {"grid_emphasis", {0, "PREFERENCES"}},
     {"hotkey_own_ground_range", {SDL_SCANCODE_LSHIFT, "HOTKEYS"}},
     {"hotkey_own_air_range", {SDL_SCANCODE_LSHIFT, "HOTKEYS"}},

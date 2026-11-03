@@ -199,6 +199,17 @@ Mark Idle Builders covers constructors and engineers that are on the map and wai
 yellow stripes. Builders on sentry are not marked, since a parked builder is on purpose. The setting is
 `mark_idle_builders`.
 
+### Warnings
+
+Warn Trapped Builders asks before a constructor, or an engineer building a structure that is not a road, bridge or
+other ground cover, starts a building if the builder would have no free square to leave to once the building is
+finished. Squares with terrain the builder cannot enter, or with buildings, count as blocked, units do not since they can
+move away. You can build anyway or cancel the placement. The setting is `warn_trapped_builder`, on by default.
+
+Warn Debris Overflow asks before a bulldozer starts to clear debris if the bulldozer cannot carry all of the material
+in it. The material that does not fit is lost. You can clear anyway or leave the bulldozer as it is. The setting is
+`warn_debris_overflow`, on by default.
+
 ### Grid line emphasis
 
 While the Grid button is on, the Grid Lines button of More Preferences switches between Off, Even and Odd. Even draws
