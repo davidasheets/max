@@ -9194,6 +9194,21 @@
 		},
 		"d775": {
 			"en-US": "The bulldozer can only take %i of the %i material in the debris. Clear anyway?"
+		},
+		"d776": {
+			"en-US": "Max Material"
+		},
+		"d777": {
+			"en-US": "Upgrade cost: %i material"
+		},
+		"d778": {
+			"en-US": "Upgrade all: %i material for %i units"
+		},
+		"d779": {
+			"en-US": "(%i available)"
+		},
+		"d77a": {
+			"en-US": "No previous build to repeat"
 		}
 	}
 }

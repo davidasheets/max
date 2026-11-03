@@ -74,6 +74,7 @@ static void UnitsManager_Popup_OnClick_Stop(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_Transfer(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_Manual(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_InitCommons(UnitInfo* unit, struct PopupButtons* buttons);
+static bool UnitsManager_HasComplexTransferUnit(UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_Auto(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_InitSurveyor(UnitInfo* unit, struct PopupButtons* buttons);
 static void UnitsManager_Popup_InitRecreationCenter(UnitInfo* unit, struct PopupButtons* buttons);
@@ -486,6 +487,87 @@ void UnitsManager_Popup_OnClick_UpgradeAll(ButtonID bid, UnitInfo* unit) {
     }
 }
 
+static int32_t UnitsManager_GetUpgradeAllCost(UnitInfo* unit, int32_t& unit_count) {
+    SmartArray<Complex> complexes;
+    ObjectArray<int16_t> costs;
+    int32_t material_cost = 0;
+
+    unit_count = 0;
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        if (unit->team == (*it).team && unit->GetUnitType() == (*it).GetUnitType() && (*it).IsUpgradeAvailable() &&
+            (*it).GetOrderState() != ORDER_STATE_UNIT_READY) {
+            int64_t index;
+
+            for (index = 0; index < complexes.GetCount(); ++index) {
+                if ((*it).GetComplex() == &complexes[index]) {
+                    break;
+                }
+            }
+
+            if (index == complexes.GetCount()) {
+                Cargo materials;
+                Cargo capacity;
+
+                (*it).GetComplex()->GetCargoInfo(materials, capacity);
+
+                complexes.Insert((*it).GetComplex());
+                costs.Append(&materials.raw);
+            }
+
+            int32_t cost = (*it).GetUpgradeCost();
+
+            if (*costs[index] >= cost) {
+                ++unit_count;
+                material_cost += cost;
+
+                *costs[index] -= cost;
+            }
+        }
+    }
+
+    return material_cost;
+}
+
+bool UnitsManager_Popup_ShowHint(UnitInfo* unit, const struct PopupButtons* buttons, int32_t button_index) {
+    bool result = false;
+
+    if (button_index >= 0 && button_index < buttons->popup_count && unit->GetComplex()) {
+        const bool is_upgrade =
+            buttons->r_func[button_index] == reinterpret_cast<ButtonFunc>(&UnitsManager_Popup_OnClick_Upgrade);
+        const bool is_upgrade_all =
+            buttons->r_func[button_index] == reinterpret_cast<ButtonFunc>(&UnitsManager_Popup_OnClick_UpgradeAll);
+
+        if (is_upgrade || is_upgrade_all) {
+            Cargo materials;
+            Cargo capacity;
+            SmartString string;
+
+            unit->GetComplex()->GetCargoInfo(materials, capacity);
+
+            if (is_upgrade) {
+                string.Sprintf(80, _(d777), unit->GetUpgradeCost());
+
+            } else {
+                int32_t unit_count;
+                int32_t material_cost = UnitsManager_GetUpgradeAllCost(unit, unit_count);
+
+                string.Sprintf(80, _(d778), material_cost, unit_count);
+            }
+
+            string += " ";
+            string += SmartString().Sprintf(40, _(d779), static_cast<int32_t>(materials.raw)).GetCStr();
+
+            MessageManager_DrawMessage(string.GetCStr(), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+
+            result = true;
+        }
+    }
+
+    return result;
+}
+
 void UnitsManager_Popup_OnClick_Enter(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
 
@@ -531,6 +613,24 @@ void UnitsManager_Popup_OnClick_Manual(ButtonID bid, UnitInfo* unit) {
     GameManager_UpdateInfoDisplay(unit);
 }
 
+bool UnitsManager_HasComplexTransferUnit(UnitInfo* unit) {
+    /* a building without cargo of its own (e.g. a connector) can transfer through the storage in its complex */
+    if (unit->GetComplex() && (unit->flags & STATIONARY) &&
+        ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType() == Unit::CargoType::CARGO_TYPE_NONE) {
+        for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+             ++it) {
+            const auto cargo_type = ResourceManager_GetUnit((*it).GetUnitType()).GetCargoType();
+
+            if ((*it).GetComplex() == unit->GetComplex() && cargo_type >= Unit::CargoType::CARGO_TYPE_RAW &&
+                cargo_type <= Unit::CargoType::CARGO_TYPE_GOLD && (*it).GetOrder() != ORDER_DISABLE) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
 void UnitsManager_Popup_InitCommons(UnitInfo* unit, struct PopupButtons* buttons) {
     if (GameManager_PlayMode == PLAY_MODE_SIMULTANEOUS_MOVES && unit->GetBaseValues()->GetAttribute(ATTRIB_AMMO) > 0 &&
         unit->GetUnitType() != COMMANDO) {
@@ -538,8 +638,9 @@ void UnitsManager_Popup_InitCommons(UnitInfo* unit, struct PopupButtons* buttons
                                     &UnitsManager_Popup_OnClick_Manual);
     }
 
-    if (ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType() > Unit::CargoType::CARGO_TYPE_NONE &&
-        ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType() <= Unit::CargoType::CARGO_TYPE_GOLD &&
+    if (((ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType() > Unit::CargoType::CARGO_TYPE_NONE &&
+          ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType() <= Unit::CargoType::CARGO_TYPE_GOLD) ||
+         UnitsManager_HasComplexTransferUnit(unit)) &&
         unit->GetOrder() != ORDER_CLEAR && unit->GetOrder() != ORDER_BUILD) {
         UnitsManager_RegisterButton(buttons, unit->cursor == 3, _(886b), '3', &UnitsManager_Popup_OnClick_Transfer);
     }

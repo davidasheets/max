@@ -92,6 +92,7 @@ public:
 };
 
 extern bool MessageManager_MessageBox_IsActive;
+extern uint32_t MessageManager_DrawCount; /* number of modeless messages drawn so far */
 extern SmartList<MessageLogEntry> MessageManager_TeamMessageLog[PLAYER_TEAM_MAX - 1];
 
 #endif /* MESSAGE_MANAGER_HPP */

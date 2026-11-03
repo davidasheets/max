@@ -869,102 +869,140 @@ MobileBuildMenu::MobileBuildMenu(UnitInfo* unit) : AbstractBuildMenu(CONBUILD, u
 
 MobileBuildMenu::~MobileBuildMenu() {}
 
-void MobileBuildMenu::Build() {
-    ResourceID unit_type;
+/* the last building type and build speed chosen per team, for constructors (0) and engineers (1) */
+static struct {
+    ResourceID unit_type{INVALID_ID};
+    uint16_t build_rate{1};
+} BuildMenu_LastBuilds[PLAYER_TEAM_MAX][2];
+
+static int32_t BuildMenu_GetBuilderKind(UnitInfo* unit) { return unit->GetUnitType() == ENGINEER ? 1 : 0; }
+
+static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t build_rate, bool path_build) {
     const auto mission_category = ResourceManager_GetMissionManager()->GetMission()->GetCategory();
     const char* const BuildMenu_EventStrings_InvalidSquare[] = {_(1031), _(05fa), _(ff73)};
     const char* const BuildMenu_EventStrings_Available1[] = {_(fa62), _(9eb5), _(01fa)};
+    const uint16_t requested_build_rate = build_rate;
+    bool result = false;
+    int16_t grid_x;
+    int16_t grid_y;
+
+    grid_x = unit->grid_x;
+    grid_y = unit->grid_y;
+
+    if (UnitsManager_IssueBuildOrder(unit, &grid_x, &grid_y, unit_type)) {
+        int32_t turns_to_build;
+        int32_t max_build_rate;
+
+        const auto& base_unit = ResourceManager_GetUnit(unit_type);
+
+        turns_to_build = BuildMenu_GetTurnsToBuild(unit_type, unit->team);
+
+        max_build_rate = BuildMenu_GetMaxPossibleBuildRate(unit->GetUnitType(), turns_to_build, unit->storage);
+
+        if (build_rate > max_build_rate) {
+            build_rate = max_build_rate;
+        }
+
+        if (build_rate == 1 && unit->storage < Cargo_GetRawConsumptionRate(unit->GetUnitType(), 1) * turns_to_build) {
+            MessageManager_DrawMessage(_(c529), MESSAGE_BOX_WARNING, MESSAGE_BOX_MODELESS);
+
+        } else {
+            unit->GetBuildList().Clear();
+            unit->GetBuildList().PushBack(&unit_type);
+
+            unit->SetBuildRate(build_rate);
+
+            result = true;
+
+            BuildMenu_LastBuilds[unit->team][BuildMenu_GetBuilderKind(unit)] = {unit_type, requested_build_rate};
+
+            unit->path = nullptr;
+
+            if (Remote_IsNetworkGame) {
+                Remote_SendNetPacket_38(unit);
+            }
+
+            if ((base_unit.GetFlags() & BUILDING) || path_build) {
+                UnitsManager_SetNewOrderInt(unit, ORDER_BUILD, ORDER_STATE_SELECT_SITE);
+
+                GameManager_TempTape = UnitsManager_SpawnUnit((base_unit.GetFlags() & BUILDING) ? LRGTAPE : SMLTAPE,
+                                                              GameManager_PlayerTeam, grid_x, grid_y, unit);
+
+                MessageManager_DrawMessage(_(06cb), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+
+                if (mission_category == MISSION_CATEGORY_TRAINING) {
+                    ResourceManager_GetSoundManager().PlayVoice(V_M049, V_F050);
+                }
+
+            } else {
+                SmartString string;
+                Point point;
+
+                unit->move_to_grid_x = grid_x;
+                unit->move_to_grid_y = grid_y;
+
+                unit->BuildOrder();
+
+                unit->GetTurnsToBuild(unit_type, build_rate, &turns_to_build);
+
+                string.Sprintf(250, BuildMenu_EventStrings_Available1[base_unit.GetGender()],
+                               base_unit.GetSingularName().data(),
+                               UnitsManager_TeamInfo[unit->team].unit_counters[unit_type], turns_to_build);
+
+                if (ResourceManager_GetMissionManager()->GetMission()->IdentifyMission(
+                        "24c19a1201ad24cfdc0c4cfc158596a505284992e57b34d65f2ddc2b243ce549")) {
+                    string += _(6682);
+                }
+
+                point.x = unit->grid_x;
+                point.y = unit->grid_y;
+
+                MessageManager_DrawMessage(string.GetCStr(), MESSAGE_BOX_INFO, unit, point);
+            }
+        }
+
+    } else {
+        SmartString string;
+
+        string.Sprintf(150,
+                       BuildMenu_EventStrings_InvalidSquare[ResourceManager_GetUnit(unit->GetUnitType()).GetGender()],
+                       ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data());
+
+        MessageManager_DrawMessage(string.GetCStr(), MESSAGE_BOX_NOTICE, MESSAGE_BOX_MODELESS);
+    }
+
+    return result;
+}
+
+bool BuildMenu_RepeatLastBuild(UnitInfo* unit) {
+    const auto& last_build = BuildMenu_LastBuilds[unit->team][BuildMenu_GetBuilderKind(unit)];
+    bool result = false;
+
+    if (last_build.unit_type != INVALID_ID && Builder_IsBuildable(unit->team, last_build.unit_type)) {
+        for (const auto buildable_unit : Builder_GetBuildableUnits(unit->team, unit->GetUnitType())) {
+            if (buildable_unit == last_build.unit_type) {
+                result = BuildMenu_StartBuild(unit, last_build.unit_type, last_build.build_rate, false);
+
+                return result;
+            }
+        }
+    }
+
+    MessageManager_DrawMessage(_(d77a), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+
+    return result;
+}
+
+void MobileBuildMenu::Build() {
+    ResourceID unit_type;
 
     unit_type = selector->GetLast();
 
     if (Builder_IsBuildable(unit->team, unit_type)) {
-        int16_t grid_x;
-        int16_t grid_y;
-
         event_click_cancel = true;
 
-        grid_x = unit->grid_x;
-        grid_y = unit->grid_y;
-
-        if (UnitsManager_IssueBuildOrder(unit, &grid_x, &grid_y, unit_type)) {
-            int32_t turns_to_build;
-            int32_t max_build_rate;
-
-            const auto& base_unit = ResourceManager_GetUnit(unit_type);
-
-            turns_to_build = GetTurnsToBuild(unit_type);
-
-            max_build_rate = BuildMenu_GetMaxPossibleBuildRate(unit->GetUnitType(), turns_to_build, unit->storage);
-
-            if (build_rate > max_build_rate) {
-                build_rate = max_build_rate;
-            }
-
-            if (build_rate == 1 &&
-                unit->storage < Cargo_GetRawConsumptionRate(unit->GetUnitType(), 1) * turns_to_build) {
-                MessageManager_DrawMessage(_(c529), MESSAGE_BOX_WARNING, MESSAGE_BOX_MODELESS);
-
-            } else {
-                unit->GetBuildList().Clear();
-                unit->GetBuildList().PushBack(&unit_type);
-
-                unit->SetBuildRate(build_rate);
-
-                event_success = true;
-
-                unit->path = nullptr;
-
-                if (Remote_IsNetworkGame) {
-                    Remote_SendNetPacket_38(unit);
-                }
-
-                if ((base_unit.GetFlags() & BUILDING) || event_click_path_build) {
-                    UnitsManager_SetNewOrderInt(unit, ORDER_BUILD, ORDER_STATE_SELECT_SITE);
-
-                    GameManager_TempTape = UnitsManager_SpawnUnit((base_unit.GetFlags() & BUILDING) ? LRGTAPE : SMLTAPE,
-                                                                  GameManager_PlayerTeam, grid_x, grid_y, unit);
-
-                    MessageManager_DrawMessage(_(06cb), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
-
-                    if (mission_category == MISSION_CATEGORY_TRAINING) {
-                        ResourceManager_GetSoundManager().PlayVoice(V_M049, V_F050);
-                    }
-
-                } else {
-                    SmartString string;
-                    Point point;
-
-                    unit->move_to_grid_x = grid_x;
-                    unit->move_to_grid_y = grid_y;
-
-                    unit->BuildOrder();
-
-                    unit->GetTurnsToBuild(unit_type, build_rate, &turns_to_build);
-
-                    string.Sprintf(250, BuildMenu_EventStrings_Available1[base_unit.GetGender()],
-                                   base_unit.GetSingularName().data(),
-                                   UnitsManager_TeamInfo[unit->team].unit_counters[unit_type], turns_to_build);
-
-                    if (ResourceManager_GetMissionManager()->GetMission()->IdentifyMission(
-                            "24c19a1201ad24cfdc0c4cfc158596a505284992e57b34d65f2ddc2b243ce549")) {
-                        string += _(6682);
-                    }
-
-                    point.x = unit->grid_x;
-                    point.y = unit->grid_y;
-
-                    MessageManager_DrawMessage(string.GetCStr(), MESSAGE_BOX_INFO, unit, point);
-                }
-            }
-
-        } else {
-            SmartString string;
-
-            string.Sprintf(
-                150, BuildMenu_EventStrings_InvalidSquare[ResourceManager_GetUnit(unit->GetUnitType()).GetGender()],
-                ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data());
-
-            MessageManager_DrawMessage(string.GetCStr(), MESSAGE_BOX_NOTICE, MESSAGE_BOX_MODELESS);
+        if (BuildMenu_StartBuild(unit, unit_type, build_rate, event_click_path_build)) {
+            event_success = true;
         }
 
     } else {

@@ -223,3 +223,20 @@ is `grid_emphasis` in the `PREFERENCES` section of `settings.json`: 0 for off, 1
 While the survey toggle key is on (Caps Lock by default, set in More Preferences), the survey display shows the
 opposite of what it would otherwise: it is hidden while a surveyor is selected or the Survey button is on, and shown
 when neither is. The Survey button itself does not change, turning the key off returns the display to normal.
+
+### Repeat the last build
+
+With a constructor or an engineer selected and waiting for orders, the C key starts the last building or unit that was
+built with that kind of builder, at the same build speed (x1, x2 or x4), as if it had been picked in the Build menu and
+Done was clicked. The game remembers the last choice for each kind of builder separately, until the game is closed.
+Buildings go to site selection as usual, small units are built in place, and the usual warning appears when there is not
+enough material. If nothing was built yet, or the type cannot be built any more, a message says so.
+
+### Transfer from connectors, upgrade costs and Max Material
+
+Transfer (the x-fer button, or the X key) is also available for a connector and for other buildings without cargo of
+their own, as long as their complex has a storage unit: the cargo is taken from or put into the matching storage of the
+complex, just as if the transfer had been started from that storage. Moving the mouse over Upgrade or Upgrade All in the
+popup menu of a building shows what the upgrade costs and how much material the complex has. The allocation screen of
+mining stations has a Max Material button that sets the mining to as much material as possible, then as much gold as
+possible, and fuel with what is left.

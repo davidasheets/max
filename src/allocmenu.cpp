@@ -36,7 +36,7 @@
 #include "units_manager.hpp"
 #include "window_manager.hpp"
 
-#define ALLOCATION_MENU_CONTROL_ITEM_COUNT 11
+#define ALLOCATION_MENU_CONTROL_ITEM_COUNT 12
 #define ALLOCATION_MENU_TITLE_COUNT 10
 
 #define MENU_CONTROL_DEF(ulx, uly, lrx, lry, image_id, label, event_code, event_handler, sfx) \
@@ -121,6 +121,7 @@ class AllocMenu : public Window {
         MENU_CONTROL_DEF(174, 310, 440, 339, INVALID_ID, nullptr, 1009, nullptr, KCARG0),
         MENU_CONTROL_DEF(465, 438, 0, 0, MNUBTN5U, _(eb74), 1000, nullptr, NHELP0),
         MENU_CONTROL_DEF(514, 438, 0, 0, MNUBTN6U, _(40c7), GNW_KB_KEY_RETURN, nullptr, NDONE0),
+        MENU_CONTROL_DEF(354, 438, 0, 0, MNUBTN4U, _(d776), 1010, nullptr, KCARG0),
     };
 
     const struct MenuTitleItem allocation_menu_titles[ALLOCATION_MENU_TITLE_COUNT] = {
@@ -142,6 +143,7 @@ class AllocMenu : public Window {
     void OnClickRawBar();
     void OnClickFuelBar();
     void OnClickGoldBar();
+    void OnClickMaterialFirst();
 
 public:
     AllocMenu(UnitInfo* unit);
@@ -690,6 +692,53 @@ void AllocMenu::OnClickGoldBar() {
     }
 }
 
+void AllocMenu::OnClickMaterialFirst() {
+    /* clear the current allocation, then fill raw, gold and fuel in that order without taking from the previous ones */
+    if (production.raw) {
+        AllocMenu_ReduceProduction(&*complex, CARGO_MATERIALS, production.raw);
+        complex->material -= production.raw;
+        production.free_capacity += production.raw;
+        production.raw = 0;
+    }
+
+    if (production.fuel) {
+        AllocMenu_ReduceProduction(&*complex, CARGO_FUEL, production.fuel);
+        complex->fuel -= production.fuel;
+        production.free_capacity += production.fuel;
+        production.fuel = 0;
+    }
+
+    if (production.gold) {
+        AllocMenu_ReduceProduction(&*complex, CARGO_GOLD, production.gold);
+        complex->gold -= production.gold;
+        production.free_capacity += production.gold;
+        production.gold = 0;
+    }
+
+    int32_t amount = AllocMenu_Optimize(&*complex, CARGO_MATERIALS, production.free_capacity, CARGO_MATERIALS);
+
+    production.raw += amount;
+    production.free_capacity -= amount;
+    complex->material += amount;
+
+    amount = AllocMenu_Optimize(&*complex, CARGO_GOLD, production.free_capacity, CARGO_MATERIALS | CARGO_GOLD);
+
+    production.gold += amount;
+    production.free_capacity -= amount;
+    complex->gold += amount;
+
+    amount =
+        AllocMenu_Optimize(&*complex, CARGO_FUEL, production.free_capacity, CARGO_MATERIALS | CARGO_GOLD | CARGO_FUEL);
+
+    production.fuel += amount;
+    production.free_capacity -= amount;
+    complex->fuel += amount;
+
+    buttons[11]->PlaySound();
+
+    DrawCargoBars();
+}
+
 void AllocMenu::Run() {
     bool exit_loop = false;
     bool event_release = false;
@@ -769,6 +818,10 @@ void AllocMenu::Run() {
 
             case 1009: {
                 OnClickGoldBar();
+            } break;
+
+            case 1010: {
+                OnClickMaterialFirst();
             } break;
 
             default: {

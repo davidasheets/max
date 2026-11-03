@@ -324,6 +324,7 @@ static int32_t GameManager_GetBuilderUnitCursor(UnitInfo* unit1, int32_t grid_x,
 static int32_t GameManager_GetAirUnitCursor(UnitInfo* unit1, int32_t grid_x, int32_t grid_y, UnitInfo* unit2);
 static bool GameManager_IsUnitNotInAir(UnitInfo* unit);
 static UnitInfo* GameManager_GetUnitWithCargoType(Complex* complex, int32_t cargo_type);
+static UnitInfo* GameManager_GetTransferSource(UnitInfo* unit, UnitInfo* target);
 static int32_t GameManager_GetUnitActionCursor(UnitInfo* unit1, int32_t grid_x, int32_t grid_y, UnitInfo* unit2);
 static bool GameManager_IsValidTransferTarget(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_SetUnitOrder(const UnitOrderType, const UnitOrderStateType state, UnitInfo* unit,
@@ -337,6 +338,8 @@ static void GameManager_ClickUnit(UnitInfo* unit1, UnitInfo* unit2, int32_t grid
 static bool GameManager_UpdateSelection(UnitInfo* unit1, UnitInfo* unit2, int32_t grid_x, int32_t grid_y);
 static void GameManager_SetGridOffset(int32_t grid_x_offset, int32_t grid_y_offset);
 static void GameManager_ProcessInput();
+static void GameManager_UpdatePopupHint();
+static void GameManager_RepeatLastBuild();
 static bool GameManager_CargoSelection(uint16_t team);
 static void GameManager_UpdateTurnTimer(bool mode, int32_t turn_time);
 static void GameManager_DrawDisplayPanel(int32_t control_id, const char* text, int32_t color, int32_t ulx = 0);
@@ -4774,12 +4777,13 @@ uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
                         GameManager_IsValidTransferTarget(GameManager_Unit, &*GameManager_SelectedUnit)) {
                         switch (GameManager_SelectedUnit->cursor) {
                             case CURSOR_ARROW_NE: {
-                                if (ResourceManager_GetUnit(
-                                        static_cast<ResourceID>(GameManager_SelectedUnit->GetUnitType()))
-                                            .GetCargoType() ==
-                                        ResourceManager_GetUnit(
-                                            static_cast<ResourceID>(GameManager_Unit->GetUnitType()))
-                                            .GetCargoType() &&
+                                if ((ResourceManager_GetUnit(
+                                         static_cast<ResourceID>(GameManager_SelectedUnit->GetUnitType()))
+                                             .GetCargoType() ==
+                                         ResourceManager_GetUnit(
+                                             static_cast<ResourceID>(GameManager_Unit->GetUnitType()))
+                                             .GetCargoType() ||
+                                     GameManager_GetTransferSource(&*GameManager_SelectedUnit, GameManager_Unit)) &&
                                     GameManager_Unit->GetOrder() != ORDER_CLEAR &&
                                     GameManager_Unit->GetOrder() != ORDER_BUILD) {
                                     return CURSOR_TRANSFER;
@@ -4924,6 +4928,12 @@ void GameManager_RepairUnit(UnitInfo* unit1, UnitInfo* unit2) {
 }
 
 void GameManager_TransferCargo(UnitInfo* unit1, UnitInfo* unit2) {
+    UnitInfo* source = GameManager_GetTransferSource(unit1, unit2);
+
+    if (source) {
+        unit1 = source;
+    }
+
     if (unit2->GetOrder() == ORDER_DISABLE) {
         ResourceManager_GetSoundManager().PlaySfx(NCANC0);
         MessageManager_DrawMessage(_(42b7), MESSAGE_BOX_NOTICE, MESSAGE_BOX_MODELESS);
@@ -5761,6 +5771,11 @@ void GameManager_ProcessKey() {
             GameManager_MenuClickFindButton();
         } break;
 
+        case GNW_KB_KEY_C:
+        case GNW_KB_KEY_SHIFT_C: {
+            GameManager_RepeatLastBuild();
+        } break;
+
         case GNW_KB_KEY_G:
         case GNW_KB_KEY_SHIFT_G:
         case 1033: {
@@ -6210,6 +6225,20 @@ bool GameManager_IsUnitNotInAir(UnitInfo* unit) {
     return !(unit->flags & MOBILE_AIR_UNIT) || !(unit->flags & HOVERING);
 }
 
+UnitInfo* GameManager_GetTransferSource(UnitInfo* unit, UnitInfo* target) {
+    /* a building without cargo of its own (e.g. a connector) transfers through the storage of its complex */
+    if (unit->GetComplex() && (unit->flags & STATIONARY) &&
+        ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType() == Unit::CargoType::CARGO_TYPE_NONE) {
+        const auto cargo_type = ResourceManager_GetUnit(target->GetUnitType()).GetCargoType();
+
+        if (cargo_type >= Unit::CargoType::CARGO_TYPE_RAW && cargo_type <= Unit::CargoType::CARGO_TYPE_GOLD) {
+            return GameManager_GetUnitWithCargoType(unit->GetComplex(), cargo_type);
+        }
+    }
+
+    return nullptr;
+}
+
 UnitInfo* GameManager_GetUnitWithCargoType(Complex* complex, int32_t cargo_type) {
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
@@ -6615,6 +6644,69 @@ void GameManager_SetGridOffset(int32_t grid_x_offset, int32_t grid_y_offset) {
     }
 }
 
+void GameManager_RepeatLastBuild() {
+    UnitInfo* unit = GameManager_SelectedUnit.Get();
+
+    if (unit && unit->team == GameManager_PlayerTeam &&
+        UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER && GameManager_IsMainMenuEnabled &&
+        (unit->GetUnitType() == CONSTRCT || unit->GetUnitType() == ENGINEER) &&
+        (GameManager_GameState != GAME_STATE_9_END_TURN || GameManager_PlayMode == PLAY_MODE_SIMULTANEOUS_MOVES) &&
+        (GameManager_PlayMode != PLAY_MODE_TURN_BASED || GameManager_ActiveTurnTeam == GameManager_PlayerTeam) &&
+        GameManager_GameState != GAME_STATE_7_SITE_SELECT && !QuickBuild_MenuActive &&
+        ((unit->GetOrder() == ORDER_AWAIT && unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER) ||
+         unit->GetOrder() == ORDER_SENTRY)) {
+        GameManager_DeinitPopupButtons(true);
+
+        if (BuildMenu_RepeatLastBuild(unit)) {
+            GameManager_AutoSelectNext(unit);
+        }
+    }
+}
+
+void GameManager_UpdatePopupHint() {
+    static UnitInfo* hint_unit{nullptr};
+    static int32_t hint_button{-1};
+    static bool hint_shown{false};
+    static uint32_t hint_draw_count{0};
+
+    UnitInfo* unit{nullptr};
+    int32_t button{-1};
+
+    if (GameManager_PopupButtons.popup_count && GameManager_SelectedUnit != nullptr) {
+        WindowInfo* popups_window = WindowManager_GetWindow(WINDOW_POPUP_BUTTONS);
+        struct ImageSimpleHeader* image =
+            reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(UNTBTN_U));
+        const int32_t slot = image->height + 3;
+        const int32_t x = GameManager_MouseX - popups_window->window.ulx - 3;
+        const int32_t y = GameManager_MouseY - popups_window->window.uly - 3;
+
+        unit = &*GameManager_SelectedUnit;
+
+        if (x >= 0 && x < image->width && y >= 0 && (y % slot) < image->height &&
+            (y / slot) < GameManager_PopupButtons.popup_count) {
+            button = y / slot;
+        }
+    }
+
+    if (unit == hint_unit && button == hint_button) {
+        return;
+    }
+
+    /* only remove our own hint, never a message that was drawn after it (e.g. the result of Upgrade All) */
+    if (hint_shown && MessageManager_MessageBox_IsActive && hint_draw_count == MessageManager_DrawCount) {
+        MessageManager_ClearMessageBox();
+    }
+
+    hint_shown = false;
+    hint_unit = unit;
+    hint_button = button;
+
+    if (button >= 0 && UnitsManager_Popup_ShowHint(unit, &GameManager_PopupButtons, button)) {
+        hint_shown = true;
+        hint_draw_count = MessageManager_DrawCount;
+    }
+}
+
 void GameManager_ProcessInput() {
     WindowInfo* window;
     uint8_t window_index;
@@ -6685,6 +6777,8 @@ void GameManager_ProcessInput() {
             mouse_get_position(&GameManager_MouseX, &GameManager_MouseY);
         }
     }
+
+    GameManager_UpdatePopupHint();
 
     for (window_index = WINDOW_POPUP_BUTTONS; window_index < WINDOW_COUNT; ++window_index) {
         window = WindowManager_GetWindow(window_index);

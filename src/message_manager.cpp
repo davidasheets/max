@@ -48,6 +48,7 @@ int16_t MessageManager_MessageBox_Width;
 int16_t MessageManager_MessageBox_Height;
 ColorIndex* MessageManager_MessageBox_BgColor;
 bool MessageManager_MessageBox_IsActive;
+uint32_t MessageManager_DrawCount;
 
 ColorIndex** MessageManager_MessageBox_BgColorArray[] = {
     &ResourceManager_DarkeningColorIndexTable,          // MESSAGE_BOX_INFO
@@ -198,6 +199,7 @@ void MessageManager_DrawMessage(const char* text, const MessageBoxStyle style, c
 
             MessageManager_MessageBox_BgColor = *MessageManager_MessageBox_BgColorArray[style];
             MessageManager_MessageBox_IsActive = true;
+            ++MessageManager_DrawCount;
 
             GameManager_GetScaledMessageBoxBounds(&bounds);
             GameManager_AddDrawBounds(&bounds);
