@@ -54,4 +54,11 @@ bool RepairUpgrade_LoadState(const std::string& text);
  */
 [[nodiscard]] bool BuilderSupply_IsOn();
 
+/* Game rule: a bulldozer clearing large debris collects the 2x2 squares of that pile ("bulldozer_pile_fix" in
+ * OPTIONS). The original game takes the 2x2 squares from the bulldozer's square to the right and down, which also
+ * sweeps up small debris next to the pile when the bulldozer stands on one of its other squares. Kept like the rules
+ * above.
+ */
+[[nodiscard]] bool BulldozerFix_IsOn();
+
 #endif /* REPAIRUPGRADE_HPP */

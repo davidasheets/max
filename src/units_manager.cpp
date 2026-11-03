@@ -1218,7 +1218,7 @@ void UnitsManager_Popup_OnClick_StopRemove(ButtonID bid, UnitInfo* unit) {
 
             if (unit->team == GameManager_PlayerTeam &&
                 ResourceManager_GetSettings()->GetNumericValue("warn_debris_overflow")) {
-                const int32_t material = unit->GetDebrisMaterial(rubble->GetUnitType());
+                const int32_t material = unit->GetDebrisMaterial(&*rubble);
                 const int32_t capacity = unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE);
 
                 if (unit->storage + material > capacity) {

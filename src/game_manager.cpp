@@ -8405,8 +8405,9 @@ void GameManager_UpdateInfoDisplay(UnitInfo* unit) {
             const int32_t clearing_rate = std::max<int32_t>(unit->GetBuildRate(), 1);
             const int32_t turns_to_clear = std::max<int32_t>((unit->build_time + clearing_rate - 1) / clearing_rate, 1);
 
+            /* what the bulldozer will collect, small debris next to the pile included where the rules sweep it up */
             building_progress.Sprintf(80, turns_to_clear == 1 ? _(d769) : _(d76a), turns_to_clear,
-                                      static_cast<int32_t>(unit->GetParent()->storage));
+                                      unit->GetDebrisMaterial(unit->GetParent()));
         }
 
         /* The animation keeps clear of the rows of the status text. Extra lines take more rows, and rows that are no

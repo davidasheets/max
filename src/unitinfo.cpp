@@ -21,7 +21,9 @@
 
 #include "unitinfo.hpp"
 
+#include <algorithm>
 #include <cmath>
+#include <vector>
 
 #include "access.hpp"
 #include "ai.hpp"
@@ -3430,26 +3432,48 @@ static void UnitInfo_ForEachDebris(int32_t grid_x, int32_t grid_y, ResourceID ru
     const int32_t limit_x = rubble_type == LRGRUBLE ? grid_x + 1 : grid_x;
     const int32_t limit_y = rubble_type == LRGRUBLE ? grid_y + 1 : grid_y;
 
+    /* large debris is in the map hash on each of its 4 squares, every pile counts once */
+    std::vector<SmartPointer<UnitInfo>> debris;
+
     for (int32_t pos_x{grid_x}; pos_x <= limit_x; ++pos_x) {
         for (int32_t pos_y{grid_y}; pos_y <= limit_y; ++pos_y) {
             const auto units = Hash_MapHash[Point(pos_x, pos_y)];
 
             if (units) {
-                // the end node must be cached in case Hash_MapHash.Remove() deletes the list
                 for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
-                    if ((*it).GetUnitType() == SMLRUBLE || (*it).GetUnitType() == LRGRUBLE) {
-                        action(it->Get());
+                    if (((*it).GetUnitType() == SMLRUBLE || (*it).GetUnitType() == LRGRUBLE) &&
+                        std::none_of(debris.begin(), debris.end(),
+                                     [&it](const SmartPointer<UnitInfo>& known) { return known.Get() == it->Get(); })) {
+                        debris.emplace_back(it->Get());
                     }
                 }
             }
         }
     }
+
+    /* the action may remove the debris from the map hash, so it runs after the search */
+    for (auto& unit : debris) {
+        action(unit.Get());
+    }
 }
 
-int32_t UnitInfo::GetDebrisMaterial(ResourceID rubble_type) const {
-    int32_t material{0};
+/* The square the 2x2 squares of a large debris pile are counted from: the bulldozer's square in the original game, the
+ * pile's own square with the rule of repairupgrade.hpp.
+ */
+static Point UnitInfo_GetDebrisOrigin(const UnitInfo* bulldozer, const UnitInfo* rubble) {
+    if (rubble && BulldozerFix_IsOn()) {
+        return Point(rubble->grid_x, rubble->grid_y);
+    }
 
-    UnitInfo_ForEachDebris(grid_x, grid_y, rubble_type, [&material](UnitInfo* debris) { material += debris->storage; });
+    return Point(bulldozer->grid_x, bulldozer->grid_y);
+}
+
+int32_t UnitInfo::GetDebrisMaterial(UnitInfo* rubble) const {
+    int32_t material{0};
+    const Point origin = UnitInfo_GetDebrisOrigin(this, rubble);
+
+    UnitInfo_ForEachDebris(origin.x, origin.y, rubble->GetUnitType(),
+                           [&material](UnitInfo* debris) { material += debris->storage; });
 
     return material;
 }
@@ -3460,7 +3484,9 @@ void UnitInfo::SpawnNewUnit() {
             GameManager_ProcessTick(false);
         }
 
-        UnitInfo_ForEachDebris(grid_x, grid_y, GetParent()->unit_type, [this](UnitInfo* debris) {
+        const Point origin = UnitInfo_GetDebrisOrigin(this, GetParent());
+
+        UnitInfo_ForEachDebris(origin.x, origin.y, GetParent()->unit_type, [this](UnitInfo* debris) {
             storage += debris->storage;
 
             UnitsManager_DestroyUnit(debris);

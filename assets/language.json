@@ -1074,6 +1074,12 @@
 		"d7cc": {
 			"en-US": "Yes: material can go to and from a builder at work, it keeps what it needs to finish."
 		},
+		"d7cd": {
+			"en-US": "Bulldozer pile fix"
+		},
+		"d7ce": {
+			"en-US": "Yes: clearing large debris collects that pile only. No: as in the original, small debris next to it too."
+		},
 		"d7d0": {
 			"en-US": "New %s available",
 			"fr-FR": "%s available",

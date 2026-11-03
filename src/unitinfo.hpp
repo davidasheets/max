@@ -317,7 +317,8 @@ public:
     int32_t GetMaxAllowedBuildRate();
     void StartBuilding();
     void SpawnNewUnit();
-    [[nodiscard]] int32_t GetDebrisMaterial(ResourceID rubble_type) const;
+    /* the material a bulldozer collects when it clears \p rubble, see SpawnNewUnit() */
+    [[nodiscard]] int32_t GetDebrisMaterial(UnitInfo* rubble) const;
     void ReadPacket(NetPacket& packet);
     void WritePacket(NetPacket& packet);
     void Reload(UnitInfo* parent);

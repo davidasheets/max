@@ -447,7 +447,7 @@ public:
 
 /* The three values of the rule that eliminates nearly dead teams, see elimination.hpp. */
 class EliminationModel : public AiSettingsModel {
-    static constexpr int32_t RowCount{5};
+    static constexpr int32_t RowCount{6};
 
     int32_t values[RowCount];
 
@@ -460,6 +460,7 @@ public:
         values[2] = settings->GetNumericValue("eliminate_humans");
         values[3] = settings->GetNumericValue("repair_upgrades");
         values[4] = settings->GetNumericValue("supply_busy_builders");
+        values[5] = settings->GetNumericValue("bulldozer_pile_fix");
 
         for (int32_t row = 0; row < RowCount; ++row) {
             SetValue(row, values[row]);
@@ -475,13 +476,19 @@ public:
         settings->SetNumericValue("eliminate_humans", values[2]);
         settings->SetNumericValue("repair_upgrades", values[3]);
         settings->SetNumericValue("supply_busy_builders", values[4]);
+        settings->SetNumericValue("bulldozer_pile_fix", values[5]);
     }
 
     [[nodiscard]] const char* GetTitle() const override { return _(d7a8); }
     [[nodiscard]] int32_t GetRowCount() const override { return RowCount; }
 
     [[nodiscard]] const char* GetLabel(int32_t row) const override {
-        return row == 0 ? _(d79f) : row == 1 ? _(d7a2) : row == 2 ? _(d7a4) : row == 3 ? _(d7c9) : _(d7cb);
+        return row == 0   ? _(d79f)
+               : row == 1 ? _(d7a2)
+               : row == 2 ? _(d7a4)
+               : row == 3 ? _(d7c9)
+               : row == 4 ? _(d7cb)
+                          : _(d7cd);
     }
 
     [[nodiscard]] std::string GetText(int32_t row) const override {
@@ -497,7 +504,12 @@ public:
     }
 
     [[nodiscard]] const char* GetDescription(int32_t row) const override {
-        return row == 0 ? _(d7a1) : row == 1 ? _(d7a3) : row == 2 ? _(d7a7) : row == 3 ? _(d7ca) : _(d7cc);
+        return row == 0   ? _(d7a1)
+               : row == 1 ? _(d7a3)
+               : row == 2 ? _(d7a7)
+               : row == 3 ? _(d7ca)
+               : row == 4 ? _(d7cc)
+                          : _(d7ce);
     }
 
     [[nodiscard]] int32_t GetValue(int32_t row) const override { return values[row]; }
@@ -536,6 +548,7 @@ public:
         values[2] = 0;
         values[3] = 0;
         values[4] = 1;
+        values[5] = 1;
     }
 };
 

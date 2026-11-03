@@ -195,6 +195,15 @@ kept in the `OPTIONS` section of `settings.json`:
 The values and the counts are kept in the save files of the game. The rule is off in network games, campaign,
 scenario and training games, and in saves from before it existed.
 
+### Bulldozer pile fix
+
+In the original game a bulldozer clearing large (2x2) debris collects the 2x2 squares that start at its own square
+and go right and down. When it stands on another square of the pile than the upper left one, that also sweeps up small
+debris lying next to the pile. With "Bulldozer pile fix" set to Yes in the Rules dialog (`bulldozer_pile_fix` in
+`OPTIONS`, 1 by default for new games) it collects the squares of the pile only. The overflow warning and the clearing
+line of the unit info window show what will actually be collected. Kept in the save files; network, campaign and
+scenario games and older saves use the original rule.
+
 ### Repair units upgrade units
 
 With "Repair units upgrade" set to Yes in the Rules dialog (`repair_upgrades` in `OPTIONS`, 0 by default), a repair

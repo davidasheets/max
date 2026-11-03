@@ -1,6 +1,6 @@
 # M.A.X. Port feature roadmap (branch feature/eight-teams)
 
-Status as of 2026-11-03 (after item 34).
+Status as of 2026-11-03 (after item 34 and the bulldozer pile rule).
 
 Decisions from David (2026-11-03): ME3 dropped (keep counting the majority by cells); 21 symmetric lead score;
 32 only in Balanced/Free-for-all, attacks prefer the rushed team's eco-spheres; 11 is a game option stored in the save,
@@ -59,8 +59,8 @@ Item numbers are the ones used with the user (David).
 | 38 | Random map button on the map selection screen (port generator to C++) | L | Opus plan | - |
 | 3 | Finish 8-player network play | L | Opus | - |
 
-Optional / noticed: large debris pickup counts from the bulldozer's own square (`UnitInfo_ForEachDebris`), so a
-bulldozer on the lower-right square of large rubble would count the wrong 2x2; left as the original game has it.
+Fixed (rule `bulldozer_pile_fix`, Rules dialog, default on): large debris pickup counted the 2x2 from the bulldozer's
+own square and swept up small debris next to the pile; the rule counts from the pile (`UnitInfo_GetDebrisOrigin`).
 
 ## Plans per item
 
