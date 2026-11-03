@@ -1,6 +1,11 @@
 # M.A.X. Port feature roadmap (branch feature/eight-teams)
 
-Status as of 2026-11-03. Read `docs/plans/DEV-NOTES.md` first for the environment, editing rules, test harness,
+Status as of 2026-11-03 (after Batch A).
+
+Decisions from David (2026-11-03): ME3 dropped (keep counting the majority by cells); 21 symmetric lead score;
+32 only in Balanced/Free-for-all, attacks prefer the rushed team's eco-spheres; 11 is a game option stored in the save,
+computer teams always, human teams only with a second checkbox (default off); 13 table first, history + graphs later
+(13b); 38 port the generator to C++ (no Python subprocess). Read `docs/plans/DEV-NOTES.md` first for the environment, editing rules, test harness,
 delivery steps and the Sonnet hand-off procedure.
 
 Routing legend:
@@ -27,6 +32,7 @@ Item numbers are the ones used with the user (David).
 | 26 Fill (Q) / Empty (E) | bac43f2 | F is a map key; keys in settings.json `key_fill`/`key_empty` |
 | 9 AI strategies dialog (Files screen), 12 autosave backups + Autosaves screen, survey display after deselect bug | ddbfaee | |
 | 35 overlay colour picker, 8 AI economy presets (buttons; values provisional) | d71303e | |
+| 21 AI targeting lead % of the goal + threshold, 32 rush a near-winner (+ prefer its eco-spheres) | Batch A commit | plan docs/plans/batch-a.md; rush default 0 = off |
 | Map editor: majority terrain value in stamps, `scan_twins.py` | mapeditor folder (not in this repo) | see "Map editor" below |
 
 ### Done but not yet seen in-game (verify when convenient)
@@ -38,14 +44,11 @@ Item numbers are the ones used with the user (David).
 
 | # | Item | Size | Route | Batch |
 |---|---|---|---|---|
-| ME3 | Map editor: count the terrain majority by maps instead of cells (decision pending, see below) | S | Sonnet | - |
 | 10 | Voice lines for teams 5-8 | S code | ON HOLD until David makes recordings | - |
-| 21 | AI targeting: points as % of the points needed to win | S-M | Plan -> Sonnet | A |
-| 32 | AI goes all-in on a team about to win by points | M | Plan -> Sonnet | A |
 | 11 | Eliminate a nearly dead team (X units for Y turns) | M | Plan -> Sonnet | B |
 | 7 | Engineer 2x2 "square" build button | M | Plan -> Sonnet | B |
 | 36 | Zero-health surveyor in save6.dta at tile 6-185 | ? | Opus (investigate first) | - |
-| 13 | Economy screen on the Reports screen (+ graphs) | M-L | Plan -> Sonnet | C |
+| 13 | Economy screen on the Reports screen (table; graphs = follow-up 13b) | M-L | Plan -> Sonnet | C |
 | 8b | Tune the AI economy preset values with test runs | M | Opus + test harness | - |
 | 2 | Deterministic saving during AI turns | M | Opus | - |
 | 4 | Add material to a builder mid-build without exploits | M | Opus | - |
@@ -54,7 +57,7 @@ Item numbers are the ones used with the user (David).
 | 1 | Surveyor coordination (player auto-survey + AI) | M-L | Opus, or Plan -> Sonnet | D |
 | 29 | Per-AI research priorities | M-L | Plan -> Sonnet (dialog) + Opus (AI hook) | - |
 | 34 | Repair units can upgrade adjacent units (+ AI) | M-L | Opus | - |
-| 38 | Random map button on the map selection screen | L | Opus plan | - |
+| 38 | Random map button on the map selection screen (port generator to C++) | L | Opus plan | - |
 | 3 | Finish 8-player network play | L | Opus | - |
 
 Optional / noticed: large debris pickup counts from the bulldozer's own square (`UnitInfo_ForEachDebris`), so a
@@ -183,7 +186,6 @@ unit counts and scores; adjust the table in src/aieconomy.cpp; consider an "Auto
 - Done: `PaletteGroup.majority_pass`, stamps/brushes/coastlines use majority tiles, `scan_twins.py` (report, CSVs,
   contact sheets in mapeditor\scan_out, `--fix-map` writes `<name>_fixed.WRL`). Tests: `MAX_DIR=<GoG MAX folder>
   python -m pytest tests` (22 pass).
-- ME3 pending decision: the majority is counted by map cells, so one map using a tile a lot can outvote several maps
-  (first CRATER entry in scan_out\report.txt: land on 5 of 6 maps but blocked by cells). Proposed: count by maps,
-  tie-break by cells, then by the source map's value. Ask David before changing.
+- ME3 dropped by David (2026-11-03): the majority stays counted by map cells (counting by maps was proposed
+  because one map using a tile a lot can outvote several maps).
 - The GUI needs Tkinter (not available in the cloud container); test non-GUI modules only.

@@ -54,8 +54,11 @@ enum AiTargetingMode : int32_t {
 };
 
 enum AiTargetingWeight : int32_t {
-    /* score per victory point the team has more than the computer player */
+    /* score per percent of the goal (the victory points, or the highest score in turn limit games) the team leads the
+     * computer player by, a team behind counts negative */
     AI_WEIGHT_POINTS,
+    /* leads smaller than this percent of the goal count 0 */
+    AI_WEIGHT_POINTS_THRESHOLD,
     /* score for the nearest known enemy, falling to 0 at the far end of the map */
     AI_WEIGHT_PROXIMITY,
     /* score per 10 material worth of damage the team did to the computer player */
@@ -70,6 +73,8 @@ enum AiTargetingWeight : int32_t {
     AI_WEIGHT_LOCK_TURNS,
     /* extra score the current main target gets, so that a switch needs a clear lead */
     AI_WEIGHT_SWITCH_MARGIN,
+    /* turns until a victory by points within which the computer player attacks the winner at all costs, 0 is off */
+    AI_WEIGHT_RUSH_TURNS,
     AI_WEIGHT_COUNT
 };
 
@@ -136,6 +141,9 @@ void AiTargeting_BeginTurn(uint16_t team);
 
 /* The main target of computer player \p team located around \p position, \p current_target is its present one. */
 [[nodiscard]] int16_t AiTargeting_ChooseTarget(uint16_t team, int16_t current_target, Point position);
+
+/* The team that computer player \p team rushes because it is about to win by points, or -1. */
+[[nodiscard]] int32_t AiTargeting_GetRushTarget(uint16_t team);
 
 /* The teams whose units computer player \p team may attack in the balanced and free-for-all modes. */
 void AiTargeting_GetTargetTeams(uint16_t team, bool* teams);

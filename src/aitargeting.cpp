@@ -35,6 +35,7 @@
 #include "ai.hpp"
 #include "aiplayer.hpp"
 #include "aiteams.hpp"
+#include "game_manager.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "units_manager.hpp"
@@ -44,10 +45,11 @@ using json = nlohmann::json;
 #define AI_TARGETING_MODE_SETTING "ai_targeting"
 
 static const AiTargetingWeightInfo AiTargeting_WeightInfos[AI_WEIGHT_COUNT] = {
-    {"ai_targeting_points", 3, -100, 100, 1},    {"ai_targeting_proximity", 100, 0, 1000, 10},
-    {"ai_targeting_retaliation", 10, 0, 100, 1}, {"ai_targeting_memory", 75, 0, 100, 5},
-    {"ai_targeting_crowding", 60, 0, 1000, 10},  {"ai_targeting_human_bias", 0, -1000, 1000, 10},
-    {"ai_targeting_lock_turns", 6, 0, 50, 1},    {"ai_targeting_switch_margin", 25, 0, 1000, 5},
+    {"ai_targeting_lead", 10, -200, 200, 1},         {"ai_targeting_lead_threshold", 2, 0, 50, 1},
+    {"ai_targeting_proximity", 100, 0, 1000, 10},    {"ai_targeting_retaliation", 10, 0, 100, 1},
+    {"ai_targeting_memory", 75, 0, 100, 5},          {"ai_targeting_crowding", 60, 0, 1000, 10},
+    {"ai_targeting_human_bias", 0, -1000, 1000, 10}, {"ai_targeting_lock_turns", 6, 0, 50, 1},
+    {"ai_targeting_switch_margin", 25, 0, 1000, 5},  {"ai_targeting_rush_turns", 0, 0, 50, 1},
 };
 
 /* the key in save files is the setting name without the prefix */
@@ -63,6 +65,9 @@ static int32_t AiTargeting_Grievance[PLAYER_TEAM_MAX][PLAYER_TEAM_MAX];
 /* turns each computer player has kept its present main target */
 static int32_t AiTargeting_TargetTurns[PLAYER_TEAM_MAX];
 
+/* the team each computer player rushes because it is about to win, -1 for none */
+static int32_t AiTargeting_RushTarget[PLAYER_TEAM_MAX] = {-1, -1, -1, -1, -1, -1, -1, -1, -1};
+
 const AiTargetingWeightInfo& AiTargeting_GetWeightInfo(int32_t weight) {
     return AiTargeting_WeightInfos[std::clamp(weight, 0, AI_WEIGHT_COUNT - 1)];
 }
@@ -71,6 +76,8 @@ const char* AiTargeting_GetWeightName(int32_t weight) {
     switch (weight) {
         case AI_WEIGHT_POINTS:
             return _(d704);
+        case AI_WEIGHT_POINTS_THRESHOLD:
+            return _(d799);
         case AI_WEIGHT_PROXIMITY:
             return _(d705);
         case AI_WEIGHT_RETALIATION:
@@ -85,6 +92,8 @@ const char* AiTargeting_GetWeightName(int32_t weight) {
             return _(d70a);
         case AI_WEIGHT_SWITCH_MARGIN:
             return _(d70b);
+        case AI_WEIGHT_RUSH_TURNS:
+            return _(d79b);
         default:
             return "";
     }
@@ -94,6 +103,8 @@ const char* AiTargeting_GetWeightDescription(int32_t weight) {
     switch (weight) {
         case AI_WEIGHT_POINTS:
             return _(d70c);
+        case AI_WEIGHT_POINTS_THRESHOLD:
+            return _(d79a);
         case AI_WEIGHT_PROXIMITY:
             return _(d70d);
         case AI_WEIGHT_RETALIATION:
@@ -108,6 +119,8 @@ const char* AiTargeting_GetWeightDescription(int32_t weight) {
             return _(d712);
         case AI_WEIGHT_SWITCH_MARGIN:
             return _(d713);
+        case AI_WEIGHT_RUSH_TURNS:
+            return _(d79c);
         default:
             return "";
     }
@@ -277,6 +290,7 @@ AiTargetingTeamConfigs AiTargeting_GetTeamConfigs() {
 static void AiTargeting_ClearState() {
     std::memset(AiTargeting_Grievance, 0, sizeof(AiTargeting_Grievance));
     std::fill(std::begin(AiTargeting_TargetTurns), std::end(AiTargeting_TargetTurns), 0);
+    std::fill(std::begin(AiTargeting_RushTarget), std::end(AiTargeting_RushTarget), -1);
 
     for (auto& config : AiTargeting_TeamConfigs) {
         config.reset();
@@ -367,9 +381,84 @@ static int32_t AiTargeting_GetKnownDistance(uint16_t team, int32_t candidate, Po
     return minimum_distance;
 }
 
+/* The team that is about to win by points within the rush turns of computer player \p team, or -1. The rate of a team
+ * is its number of powered eco-spheres, the same estimate the game uses for the end of a mission.
+ */
+static int32_t AiTargeting_FindRushTarget(uint16_t team, int32_t* turns_out) {
+    const auto& config = AiTargeting_GetConfig(team);
+    const int32_t rush_turns = config.weights[AI_WEIGHT_RUSH_TURNS];
+
+    if (config.mode == AI_TARGETING_CLASSIC || ini_setting_victory_type != VICTORY_TYPE_SCORE || rush_turns <= 0) {
+        return -1;
+    }
+
+    int32_t rates[PLAYER_TEAM_MAX] = {};
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        if ((*it).GetUnitType() == GREENHSE && (*it).GetOrder() == ORDER_POWER_ON && (*it).team < PLAYER_TEAM_MAX) {
+            ++rates[(*it).team];
+        }
+    }
+
+    int32_t best_team = -1;
+    int32_t best_turns = 0;
+
+    for (int32_t candidate = PLAYER_TEAM_RED; candidate < PLAYER_TEAM_MAX - 1; ++candidate) {
+        if (!AiTargeting_IsCandidate(team, candidate) || rates[candidate] <= 0) {
+            continue;
+        }
+
+        const int32_t points = UnitsManager_TeamInfo[candidate].team_points;
+        const int32_t missing = ini_setting_victory_limit - points;
+        const int32_t turns = missing <= 0 ? 0 : (missing + rates[candidate] - 1) / rates[candidate];
+
+        if (turns > rush_turns) {
+            continue;
+        }
+
+        if (best_team < 0 || turns < best_turns ||
+            (turns == best_turns && points > static_cast<int32_t>(UnitsManager_TeamInfo[best_team].team_points))) {
+            best_team = candidate;
+            best_turns = turns;
+        }
+    }
+
+    if (best_team >= 0 && turns_out) {
+        *turns_out = best_turns;
+    }
+
+    return best_team;
+}
+
 int16_t AiTargeting_ChooseTarget(uint16_t team, int16_t current_target, Point position) {
     const auto& weights = AiTargeting_GetConfig(team).weights;
     const bool has_target = AiTargeting_IsCandidate(team, current_target);
+
+    int32_t rush_turns = 0;
+    const int32_t rush_target = AiTargeting_FindRushTarget(team, &rush_turns);
+
+    if (team < PLAYER_TEAM_MAX) {
+        /* when a rush ends the target is chosen again at once instead of being held for the lock turns */
+        if (rush_target < 0 && AiTargeting_RushTarget[team] >= 0) {
+            AiTargeting_TargetTurns[team] = INT32_MAX / 2;
+        }
+
+        AiTargeting_RushTarget[team] = rush_target;
+    }
+
+    if (rush_target >= 0) {
+        if (rush_target != current_target) {
+            AiTargeting_TargetTurns[team] = 0;
+
+            SDL_Log("AI targeting: team %i rushes team %i (wins in %i turns).", team, rush_target, rush_turns);
+
+        } else {
+            ++AiTargeting_TargetTurns[team];
+        }
+
+        return static_cast<int16_t>(rush_target);
+    }
 
     /* a target picked before anything was known about it is not held on to */
     if (has_target && AiTargeting_TargetTurns[team] < weights[AI_WEIGHT_LOCK_TURNS] &&
@@ -384,6 +473,22 @@ int16_t AiTargeting_ChooseTarget(uint16_t team, int16_t current_target, Point po
         1, static_cast<int32_t>(std::sqrt(static_cast<double>(ResourceManager_MapSize.x * ResourceManager_MapSize.x +
                                                               ResourceManager_MapSize.y * ResourceManager_MapSize.y))));
     const int32_t own_points = UnitsManager_TeamInfo[team].team_points;
+
+    /* the lead counts in percent of the goal: the points that win a score game, else the highest score */
+    int64_t goal = own_points;
+
+    if (ini_setting_victory_type == VICTORY_TYPE_SCORE) {
+        goal = ini_setting_victory_limit;
+
+    } else {
+        for (int32_t candidate = PLAYER_TEAM_RED; candidate < PLAYER_TEAM_MAX - 1; ++candidate) {
+            if (AiTargeting_IsCandidate(team, candidate)) {
+                goal = std::max<int64_t>(goal, UnitsManager_TeamInfo[candidate].team_points);
+            }
+        }
+    }
+
+    goal = std::max<int64_t>(1, goal);
 
     int32_t best_team = -1;
     int64_t best_score = 0;
@@ -411,7 +516,13 @@ int16_t AiTargeting_ChooseTarget(uint16_t team, int16_t current_target, Point po
             }
         }
 
-        int64_t score = static_cast<int64_t>(weights[AI_WEIGHT_POINTS]) * points + proximity +
+        /* leads and deficits inside the threshold count 0 */
+        const int64_t points_score = std::abs(static_cast<int64_t>(points)) * 100 <
+                                             static_cast<int64_t>(weights[AI_WEIGHT_POINTS_THRESHOLD]) * goal
+                                         ? 0
+                                         : static_cast<int64_t>(weights[AI_WEIGHT_POINTS]) * points * 100 / goal;
+
+        int64_t score = points_score + proximity +
                         (static_cast<int64_t>(weights[AI_WEIGHT_RETALIATION]) * grievance) / 10 -
                         static_cast<int64_t>(weights[AI_WEIGHT_CROWDING]) * crowding;
 
@@ -423,8 +534,9 @@ int16_t AiTargeting_ChooseTarget(uint16_t team, int16_t current_target, Point po
             score += weights[AI_WEIGHT_SWITCH_MARGIN];
         }
 
-        report += std::format(" [team {}: score {}, points {:+}, distance {}, damage {}, crowded {}]", candidate, score,
-                              points, distance, grievance, crowding);
+        report +=
+            std::format(" [team {}: score {}, lead {:+.1f}% ({:+}), distance {}, damage {}, crowded {}]", candidate,
+                        score, points * 100.0 / static_cast<double>(goal), points, distance, grievance, crowding);
 
         if (best_team < 0 || score > best_score) {
             best_team = candidate;
@@ -447,6 +559,8 @@ int16_t AiTargeting_ChooseTarget(uint16_t team, int16_t current_target, Point po
 
     return static_cast<int16_t>(best_team);
 }
+
+int32_t AiTargeting_GetRushTarget(uint16_t team) { return team < PLAYER_TEAM_MAX ? AiTargeting_RushTarget[team] : -1; }
 
 void AiTargeting_GetTargetTeams(uint16_t team, bool* teams) {
     if (AiTargeting_GetConfig(team).mode == AI_TARGETING_FREE_FOR_ALL) {
@@ -505,6 +619,17 @@ static AiTargetingConfig AiTargeting_ConfigFromJson(const json& data, const AiTa
             config.weights[i] =
                 data["weights"].value(AiTargeting_WeightInfos[i].key + AiTargeting_KeyPrefixLength, config.weights[i]);
         }
+
+        /* saves from before the lead weight keep their points weight, turned into score per percent of the goal */
+        if (!data["weights"].contains("lead") && data["weights"].contains("points") &&
+            data["weights"]["points"].is_number()) {
+            const double goal = ini_setting_victory_type == VICTORY_TYPE_SCORE
+                                    ? static_cast<double>(std::max(1, ini_setting_victory_limit))
+                                    : 100.0;
+
+            config.weights[AI_WEIGHT_POINTS] =
+                static_cast<int32_t>(std::lround(data["weights"]["points"].get<double>() * goal / 100.0));
+        }
     }
 
     return AiTargeting_Clamp(config);
@@ -529,6 +654,7 @@ std::string AiTargeting_SaveState() {
 
         data["damage"].push_back(row);
         data["target_turns"].push_back(AiTargeting_TargetTurns[victim]);
+        data["rush"].push_back(AiTargeting_RushTarget[victim]);
     }
 
     return data.dump();
@@ -569,6 +695,12 @@ bool AiTargeting_LoadState(const std::string& text) {
             for (int32_t team = 0; team < PLAYER_TEAM_MAX && team < static_cast<int32_t>(data["target_turns"].size());
                  ++team) {
                 AiTargeting_TargetTurns[team] = data["target_turns"][team].get<int32_t>();
+            }
+        }
+
+        if (data.contains("rush") && data["rush"].is_array()) {
+            for (int32_t team = 0; team < PLAYER_TEAM_MAX && team < static_cast<int32_t>(data["rush"].size()); ++team) {
+                AiTargeting_RushTarget[team] = data["rush"][team].get<int32_t>();
             }
         }
 

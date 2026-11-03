@@ -8878,7 +8878,7 @@
 			"en-US": "Free-for-all"
 		},
 		"d704": {
-			"en-US": "Points"
+			"en-US": "Lead %"
 		},
 		"d705": {
 			"en-US": "Proximity"
@@ -8902,7 +8902,7 @@
 			"en-US": "Switch margin"
 		},
 		"d70c": {
-			"en-US": "Score per victory point a team leads by."
+			"en-US": "Score per percent of the goal (victory points, or the top score) a team is ahead. Behind counts negative."
 		},
 		"d70d": {
 			"en-US": "Score for the nearest known enemy."
@@ -9299,6 +9299,18 @@
 		},
 		"d798": {
 			"en-US": "Click an overlay, then click the color it should have."
+		},
+		"d799": {
+			"en-US": "Lead threshold %"
+		},
+		"d79a": {
+			"en-US": "Leads smaller than this percent of the goal count 0."
+		},
+		"d79b": {
+			"en-US": "Rush turns"
+		},
+		"d79c": {
+			"en-US": "A team that wins by points within this many turns is attacked at all costs. 0 is off. Score games only."
 		}
 	}
 }

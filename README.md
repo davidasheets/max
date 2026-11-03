@@ -73,7 +73,8 @@ The AI weights button opens the scores:
 
 | Weight | Default | Meaning |
 |---|---|---|
-| Points | 3 | score per victory point a team has more than the computer player |
+| Lead % | 10 | score per percent of the goal a team is ahead of the computer player, a team behind counts negative |
+| Lead threshold % | 2 | leads smaller than this percent of the goal count 0 |
 | Proximity | 100 | score for the nearest known enemy, falling to 0 at the far end of the map |
 | Retaliation | 10 | score per 10 material worth of damage a team did to the computer player |
 | Memory % | 75 | percent of that damage still remembered after each turn |
@@ -81,13 +82,28 @@ The AI weights button opens the scores:
 | Human bias | 0 | extra score for human players, negative to spare them |
 | Lock turns | 6 | turns a computer player keeps a target it has found before it considers another one |
 | Switch margin | 25 | extra score for the current target, so that a switch needs a clear lead |
+| Rush turns | 0 | a team that wins by points within this many turns is attacked at all costs, 0 is off |
+
+Lead % scores the difference in victory points between a team and the computer player as a percent of the goal: the
+victory points that win a score game, or the highest score of any team in a turn limit game. A team ahead scores
+positive, a team behind negative, and a difference smaller than the Lead threshold % of the goal scores 0, so small
+differences do not decide. In the log line of each change of target the lead is shown as `lead +12.5% (+25)`.
+
+Rush turns works in score games, in Balanced and Free-for-all mode only (Classic stays the original game). The
+computer player counts the powered eco-spheres of every team as the points the team gains per turn. If a team reaches
+the victory points within the rush turns, the computer player makes it its target at once, ignoring Lock turns and
+Switch margin (the soonest winner first), and its attacks prefer the eco-spheres of that team. The log says
+`AI targeting: team 3 rushes team 1 (wins in 4 turns).` When the team is no longer about to win, the normal scores
+choose the target again.
 
 New games take the mode from `ai_targeting` (0 classic, 1 balanced, 2 free-for-all) in the `OPTIONS` section of
 `settings.json` and the weights from its `AI_TARGETING` section, which can also be edited by hand. The mode and
 weights of a game are kept in its save files: the AI targeting button of More Preferences (see below) changes them
 for the game being played, and any game saved afterwards keeps the new values. Opened from the Setup screen of the
-main menu, the same button edits the values new games start with. Games saved by older versions use the classic rules. Each change of target
-is written to the log with the scores behind it.
+main menu, the same button edits the values new games start with. Games saved by older versions use the classic
+rules. Saves from before the Lead % weight keep their Points weight converted to Lead % (Points times the victory
+points of the game divided by 100; times 1 in turn limit games). An `ai_targeting_points` left in `settings.json` is
+dropped when the game reads it, without conversion. Each change of target is written to the log with the scores behind it.
 
 ### AI economy
 

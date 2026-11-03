@@ -28,6 +28,7 @@
 #include "aiattack.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
+#include "aitargeting.hpp"
 #include "continent.hpp"
 #include "randomizer.hpp"
 #include "resource_manager.hpp"
@@ -1971,8 +1972,9 @@ void TaskAttack::AssessEnemyUnits() {
                 is_relevant = target->team == enemy_team;
 
                 if (is_relevant && m_base_priority > TASK_PRIORITY_ATTACK_PRIORITY_TARGET &&
-                    (target->GetUnitType() == GREENHSE || target->GetUnitType() == MININGST) &&
-                    UnitsManager_TeamInfo[enemy_team].team_points > UnitsManager_TeamInfo[m_team].team_points) {
+                    (((target->GetUnitType() == GREENHSE || target->GetUnitType() == MININGST) &&
+                      UnitsManager_TeamInfo[enemy_team].team_points > UnitsManager_TeamInfo[m_team].team_points) ||
+                     (target->GetUnitType() == GREENHSE && AiTargeting_GetRushTarget(m_team) == enemy_team))) {
                     m_base_priority = TASK_PRIORITY_ATTACK_PRIORITY_TARGET;
                 }
 
