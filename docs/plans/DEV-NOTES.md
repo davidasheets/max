@@ -1,0 +1,123 @@
+# Developer notes for continuing work (cloud Cowork sessions)
+
+These notes are for an Opus session that coordinates the remaining roadmap (`docs/plans/ROADMAP.md`) and hands well
+scoped work to Sonnet subagents. They capture how the previous session worked and what went wrong.
+
+## People and conventions
+- The user is David. He plays the dev build on Windows (`D:\Games\max-port-dev`, portable install, saves and
+  `stdout.txt` there) and keeps his clone in `D:\Games\max-port 0.7.0\code` on local branch `feature/custom-maps`.
+  He pulls our work with `git pull max-port.bundle feature/eight-teams`.
+- Do not discuss pushing; work stays on the local branch `feature/eight-teams` and travels by bundle.
+- A stop hook complains about uncommitted changes after every turn. The only intended uncommitted change is the local
+  `cmake/versions.cmake` (dependency URLs pointing at local tarballs). Reply in one line: "The only uncommitted change
+  is still the local `cmake/versions.cmake`, which shouldn't be committed." Never commit that file.
+- Commit trailer (use the attribution lines the session reminder gives; last session used):
+  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and a `Claude-Session:` line.
+- Item numbers (1-38) are shared vocabulary with David; keep using them.
+
+## Bootstrapping a new cloud container
+The container starts empty. Everything needed is on David's PC (the session is linked to it; folders
+`D:\Games\max-port 0.7.0` and `D:\Games\GoG\MAX` are normally connected; `D:\Games\max-port-dev` may need
+`device_request_folder_access`).
+1. Stage the dev kit and the bundle:
+   `D:\Games\max-port 0.7.0\code\devkit\max-devkit.tar.gz` and `D:\Games\max-port 0.7.0\code\max-port.bundle`.
+2. Stage the original game data from `D:\Games\GoG\MAX`: `MAX.RES`, `COLOR.PAL`, all 24 `*.WRL`, and
+   `maps\LARGE_GREEN.WRL` (custom map used by the test save). They land in `/mnt/user-data/uploads/MAX/...`.
+3. `mkdir -p /home/claude/devkit && tar xzf <staged kit> -C /home/claude/devkit` then
+   `bash /home/claude/devkit/setup.sh /home/claude/devkit "<staged bundle>" /mnt/user-data/uploads/MAX`.
+   It clones the repo to `/home/claude/src/max`, installs the dependency tarballs to `/home/claude/deps/tar`, copies the
+   local `cmake/versions.cmake` (also kept as `/home/claude/versions.cmake.local`), marks CRLF files `-text`, configures
+   the `linux-x64-debug` preset (tests on, Ninja), builds, and creates the test harness in `/home/claude/run`.
+   Configure takes ~30 s, a full debug build several minutes. Optional ASAN build:
+   `cmake -S . -B build/asan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=address -fno-omit-frame-pointer" -DMAX_BUILD_TESTS=ON`
+   (~5 min, run it in the background).
+4. If the kit is missing, `devkit/fetch.sh` shows how the dependency tarballs were made (git clones of tagged
+   releases); the savannah freetype URL gives 403 through the proxy, which is why local tarballs are used.
+
+## Build, test, warnings
+- `cmake --build build/linux-x64-debug -j16 2>&1 | grep -E "error|warning"`; known pre-existing warnings:
+  `-Wformat-overflow` in game_manager.cpp (2) and sometimes `-Wformat-truncation` in reportstats.cpp. Nothing new.
+- `build/linux-x64-debug/test/max_tests` -> 48 tests pass.
+- Before committing: `git add` then `git clang-format -- <changed .cpp/.hpp>` (never JSON/MD files).
+- `git checkout -- cmake/versions.cmake` is NOT needed if you never stage it; if you do restore it, copy
+  `/home/claude/versions.cmake.local` back afterwards or configure will try to download (403).
+
+## Editing rules (important)
+- About 300 source files are CRLF in the repo. Edit them only with the helper `/home/claude/crlfedit.py`:
+  `from crlfedit import edit; edit(path, [(old, new)])` - patterns use `\n`, each `old` must match once, line endings
+  are preserved. The Edit tool / sed corrupt them or produce whole-file diffs.
+- `git clang-format` has converted CRLF files to LF before; after it, check `git ls-files --eol <file>` or
+  `git show :<file> | file -` and fix.
+- New source files: add to `src/CMakeLists.txt`. The repo's `* text=auto` stores new files as LF in the index; that is
+  fine (existing new files like aisettingsmenu.cpp are LF).
+- assets/language.json and assets/help.json are tab indented: edit with Python `open(p, newline='')`. Strings are used
+  as `_(d7xx)`; the build generates the macros. Last language key used: **d798** (next: d799). Keys are not all ours: d7d0 and d7e0 onward already exist, so
+  check a new key with `grep -c '"d7xx"' assets/language.json` (must be 0) before using it; duplicates are silently
+  overwritten by the JSON loader.
+- README.md has mixed line endings: edit in binary mode.
+- help.json hot-spots for PREFSPIC-framed dialogs are about window coordinates + (202, 30).
+
+## Testing in the game (Xvfb harness in /home/claude/run)
+- `./tomenu.sh` starts the debug build on Xvfb :99 and waits for the main menu (uses `ref_main.png`).
+  `MAXBIN=<binary>` selects another binary (ASAN build, or a gdb wrapper script).
+- `./shot.sh <name> [x,y ...] [key:Name ...]` clicks game coordinates (640x480) / presses keys, then screenshots to
+  `<name>.png`. Crop with `convert X.png +repage -crop WxH+X+Y -scale 300% out.png` and Read the PNG.
+- Load the test save: `./shot.sh ld 485,223 455,145 565,457; sleep 18` (Load Game, slot 7, Load). Slot 7 is David's
+  SAVE3 (turn 76, 8 teams on custom map LARGE_GREEN). End Turn button at (425,12); Files (40,12); Preferences
+  (120,12) -> More... (532,423). Escape with nothing selected opens "OK to exit game?" (Cancel at 367,329).
+- Other scripts: `eight.sh` (new 8-team custom game), `game.sh`, `more.sh` (end N turns), `pick.sh` (site selection).
+- Copy `assets/language.json` and `assets/help.json` to `/home/claude/run/max-port/` after changing them.
+- Game log: `/home/claude/run/home/max-port/stdout.txt` (SDL_Log output, "AI economy:", "AI targeting:" lines).
+- Settings for the harness: `/home/claude/run/home/max-port/settings.json` (`{"settings":{SECTION:{...}}}`).
+- `[MAXSPY]` typed on the map (key:bracketleft m a x s p y bracketright Return) shows all units; `all_visible` in the
+  DEBUG section of settings.json removes fog. Assertion dialogs block the game; click Ignore (~327,329).
+- gdb: a wrapper script `exec gdb -batch -x cmds.gdb <binary> > gdb.out 2>&1` passed as MAXBIN works well with
+  conditional breakpoints and hardware watchpoints (used to find the stranded factory unit bug).
+- Saves and logs from David's PC: `D:\Games\max-port-dev` (portable dev build), autosave backups `save10.bak/.baN`.
+
+## Delivering work to David
+1. Commit on `feature/eight-teams`.
+2. `git format-patch -1 --stdout > /mnt/user-data/outputs/<topic>.patch`
+3. `git bundle create /mnt/user-data/outputs/max-port-<shorthash>.bundle feature/eight-teams` (ALWAYS a new unique
+   file name: re-sending the same output name delivered a stale cached copy once).
+4. `SendUserFile` the bundle to get a file_uuid, then `device_commit_files` it to
+   `D:\Games\max-port 0.7.0\code\max-port.bundle` with `expectedMtimeMs` from a fresh `device_list_dir`, and the patch
+   to the same folder (stagedPath).
+5. Verify: `device_stage_files` the device bundle back and `git bundle list-heads` must show the new commit.
+   Do not guess hashes or file ids before the commit/send results are in (it failed once).
+6. Tell David to run `cmake --install` after building when language.json/help.json/settings changed (install merges
+   new settings into his settings.json: MAX_INSTALL_SETTINGS=MERGE).
+
+## Handing work to Sonnet (what worked)
+- Batches of 2-4 items that touch the same code; one cold-start read per area. Sonnet runs cost ~90k-230k tokens.
+- Spec template: repo path/branch; "implement, build, report; do NOT commit/push/run the game; do not touch
+  cmake/versions.cmake"; the editing rules above (crlfedit, JSON, README binary, clang-format CRLF check); build and
+  test commands with the allowed warnings; the next free language key; then per item: exact files/functions/line hints,
+  the behaviour, edge cases, settings keys and defaults, UI placement constraints, help.json/README updates; finally
+  "report concisely + `git diff --cached --stat`, leave changes staged".
+- Always review the staged diff, rebuild, and check the UI in the harness yourself. Sonnet's typical misses: text that
+  does not fit (wrong font height or field width), layouts it could not see, LF conversion by clang-format.
+- Map editor work happens on a copy (stage `D:\Games\max-port 0.7.0\mapeditor`, `git init` it locally for diffs,
+  commit changed files back with device_commit_files using expectedMtimeMs). Tkinter is not available in the cloud;
+  run its pytest suite with `MAX_DIR=/home/claude/run/data`.
+
+## Codebase pointers learned
+- Corner unit display: `GameManager_UpdateInfoDisplay` (game_manager.cpp) builds `status`, `building_name`,
+  `building_progress`; extra lines grow the flic text height.
+- Map overlays: drawmap.cpp `DrawMap_UpdateOffBuildingMarkers` (per-frame settings read, 100 ms pulse, dirty bounds),
+  `DrawMap_GetMarkColor`, `DrawMap_RenderMarker`, `DrawMap_RenderUpgradeArrow`, `DrawMap_RenderRubbleMaterial`.
+- More Preferences page (morepreferencesmenu.cpp) is FULL down to the buttons at y 383; new settings either go to
+  settings.json only (documented in README) or need a third page / layout change.
+- Popup buttons: `UnitsManager_RegisterButton(buttons, state, caption, position_digit, handler)`; the first letter
+  of each caption is also a keyboard shortcut (X = x-fer, B = Build, E = enter). Map keys in use include F, G, C
+  (repeat build), Q/E (fill/empty for capable units).
+- AI settings: aieconomy.*, aitargeting.*, aiteams.hpp (per team sets AI_TEAM_n), aisettingsmenu.cpp (generic dialog;
+  layouts Small/Large/LongLabel). AI strategy change mid-game: `AiPlayer::SetStrategy`.
+- Save/load screen: saveloadmenu.cpp (9 buttons incl. AI and Autosaves), autosavemenu.cpp.
+- Transfer: `GameManager_TransferCargo`, `GameManager_StartTransfer`, `GameManager_GetTransferSource`,
+  `UnitInfo::ProcessTransfer`, ORDER_TRANSFER.
+- Builders: buildmenu.cpp `BuildMenu_StartBuild` (shared by the menu and the C key), path builds
+  `GameManager_PathBuild`, `UnitsManager_BuildNext`; finished builder waits in ORDER_BUILD/ORDER_STATE_UNIT_READY with
+  the building as `GetParent()`.
+- Factories: finished unit inside -> factory storage = 1 and parent = unit (UnitInfo::SpawnNewUnit);
+  TaskCreateUnit::ReleaseStoredUnit brings it out before a new build.

@@ -1,0 +1,189 @@
+# M.A.X. Port feature roadmap (branch feature/eight-teams)
+
+Status as of 2026-11-03. Read `docs/plans/DEV-NOTES.md` first for the environment, editing rules, test harness,
+delivery steps and the Sonnet hand-off procedure.
+
+Routing legend:
+- **Sonnet**: hand to a Sonnet subagent with a short spec (pattern already exists in the code).
+- **Plan -> Sonnet**: the coordinating Opus session writes a detailed plan (decisions, exact hooks, edge cases) into
+  `docs/plans/batch-<x>.md`, then hands it to Sonnet; Opus reviews the diff and tests in-game.
+- **Opus**: needs investigation or judgment all the way through (AI behaviour, network, save state, exploits, art).
+
+Work in batches of 2-4 items that touch the same code; write each batch plan just before handing it over (lessons
+from the previous batch change the next plan).
+
+## Done (do not redo)
+
+Item numbers are the ones used with the user (David).
+
+| Item | Commit | Notes |
+|---|---|---|
+| Stranded factory unit bug (assert `unit->storage > 0` in UnitsManager_ActivateUnit) | 7e5e72e | TaskCreateUnit::ReleaseStoredUnit + no negative count |
+| Mining station output line | 519234f | |
+| 15 AI builder lines in debug view, 20 eco-sphere points, 23 bulldozer lines, 25 finished builder name | 16799a4 | |
+| 5/6 upgrade arrows, 14 debris circle, 16 grid emphasis, 22 new building marked off, 30 idle builders, 31 surveyor wiping debris number | a3cc8cf | |
+| 17 trapped builder warning, 33 bulldozer overflow warning | b3ea071 | |
+| 27 Max Material, 28 upgrade cost hover, 24 transfer from connector, 37 repeat last build (key C) | 066c06b | B was taken by the "Build" popup letter |
+| 26 Fill (Q) / Empty (E) | bac43f2 | F is a map key; keys in settings.json `key_fill`/`key_empty` |
+| 9 AI strategies dialog (Files screen), 12 autosave backups + Autosaves screen, survey display after deselect bug | ddbfaee | |
+| 35 overlay colour picker, 8 AI economy presets (buttons; values provisional) | d71303e | |
+| Map editor: majority terrain value in stamps, `scan_twins.py` | mapeditor folder (not in this repo) | see "Map editor" below |
+
+### Done but not yet seen in-game (verify when convenient)
+- 5/6 upgrade arrows (no upgradable unit in the test save), 20 eco-sphere line, 23 bulldozer line, 24 transfer from a
+  connector, 28 upgrade cost hover, 31 debris number after a surveyor passes, survey display after deselect,
+  17 and 33 prompts actually triggering. A save with research done, a bulldozer and an eco-sphere is needed.
+
+## Remaining items, easiest to hardest
+
+| # | Item | Size | Route | Batch |
+|---|---|---|---|---|
+| ME3 | Map editor: count the terrain majority by maps instead of cells (decision pending, see below) | S | Sonnet | - |
+| 10 | Voice lines for teams 5-8 | S code | ON HOLD until David makes recordings | - |
+| 21 | AI targeting: points as % of the points needed to win | S-M | Plan -> Sonnet | A |
+| 32 | AI goes all-in on a team about to win by points | M | Plan -> Sonnet | A |
+| 11 | Eliminate a nearly dead team (X units for Y turns) | M | Plan -> Sonnet | B |
+| 7 | Engineer 2x2 "square" build button | M | Plan -> Sonnet | B |
+| 36 | Zero-health surveyor in save6.dta at tile 6-185 | ? | Opus (investigate first) | - |
+| 13 | Economy screen on the Reports screen (+ graphs) | M-L | Plan -> Sonnet | C |
+| 8b | Tune the AI economy preset values with test runs | M | Opus + test harness | - |
+| 2 | Deterministic saving during AI turns | M | Opus | - |
+| 4 | Add material to a builder mid-build without exploits | M | Opus | - |
+| 19 | Nicer 5-8 numerals on the choose-player screen | M | Opus (pixel work) | - |
+| 18 | Air/sea transports pick up a trapped finished builder | M-L | Opus | - |
+| 1 | Surveyor coordination (player auto-survey + AI) | M-L | Opus, or Plan -> Sonnet | D |
+| 29 | Per-AI research priorities | M-L | Plan -> Sonnet (dialog) + Opus (AI hook) | - |
+| 34 | Repair units can upgrade adjacent units (+ AI) | M-L | Opus | - |
+| 38 | Random map button on the map selection screen | L | Opus plan | - |
+| 3 | Finish 8-player network play | L | Opus | - |
+
+Optional / noticed: large debris pickup counts from the bulldozer's own square (`UnitInfo_ForEachDebris`), so a
+bulldozer on the lower-right square of large rubble would count the wrong 2x2; left as the original game has it.
+
+## Plans per item
+
+### Batch A: AI targeting (src/aitargeting.cpp/.hpp, src/aisettingsmenu.cpp, assets, README)
+
+**21 points as % of the goal.** Today the candidate score has `weights[AI_WEIGHT_POINTS] * (their points - my points)`
+(aitargeting.cpp ~line 400). Change the points term to a lead in percent of the goal:
+- Score games (`victory_type` VICTORY_TYPE_SCORE, `victory_limit`): lead% = lead * 100 / victory_limit.
+- Turn-limit games: lead% = lead * 100 / max(1, highest team_points in play).
+- New weight `AI_WEIGHT_POINTS_THRESHOLD` (default 2 %, range 0-50): leads below it count 0.
+- Rescale the points weight default/range for percent; convert old per-team settings on load so existing weights keep
+  roughly their effect (document the conversion).
+- The "AI targeting" log line shows each candidate's lead in %.
+- Help texts in the targeting dialog and README updated.
+
+**32 all-in on a near-winner.** New per-team toggle + weight in the targeting config: `AI_WEIGHT_RUSH_TURNS` (0 = off,
+1-50 turns). Each turn estimate every candidate's points per turn (eco-spheres powered on = points/turn; count
+GREENHSE with ORDER_POWER_ON of that team) and turns to win = (victory_limit - points) / rate. If any enemy wins
+within the setting, it becomes the target of every computer player that has the toggle on, overriding lock turns and
+switch margin; log "AI targeting: team X rushes team Y (wins in N turns)". Only in score games. Consider also making
+the AI's attack tasks prefer eco-spheres of that team (find where AiAttack picks targets; keep it minimal, maybe a
+follow-up).
+
+### Batch B: rules / builder tools
+
+**11 eliminate a nearly dead team.** More Preferences or game options (decide; it changes game rules, so it belongs
+with the game options saved in the save file — check how `OPTIONS` settings are stored into saves and use that).
+Settings: `eliminate_units` (0 = off, 1-10) and `eliminate_turns` (1-10, default 2). Per team counter saved in the
+save file (extend the team info save, keep old saves loadable). At the start of each team's turn: the team has no
+"real" buildings (stationary units excluding GroundCover list items — roads, bridges, connectors, water platforms,
+slabs — and excluding land/sea mines; turrets/radar count as units, not buildings) and mobile units + turrets <= X,
+and no constructor/engineer -> counter++; else counter = 0. When counter >= Y: destroy remaining units with the
+normal explosions, mark the team defeated through the existing defeat path (see src/menu.cpp ~line 600-660 victory
+checks / TEAM_TYPE_ELIMINATED), skip its turns. Off in network games until rules are synced. Applies to computer
+teams; to human teams only if a second checkbox says so.
+
+**7 engineer 2x2 square build.** In MobileBuildMenu (src/buildmenu.cpp) for ENGINEER, move the Path button left and
+add a "Square" button to its right (reuse the BLDPTH images with a different caption; check 347,427 area for room).
+Square = a 2x2 block containing the engineer's tile, built in series, starting on the engineer's tile. Selection: use
+the LRGTAPE 2x2 outline anchored so it includes the engineer; mouse position picks which of the 4 squares; click
+confirms. Implement as a path: engineer tile, then a U through the other three (side, diagonal, other side), each
+step adjacent; reuse the path-build machinery (GameManager_PathBuild, unit->path GroundPath with AppendLinearSteps,
+UnitsManager_BuildNext) so material checks, network packet and saving keep working. Refuse squares with blocked
+tiles (outline in red); skip tiles that already have the item. The C repeat-build key should also remember "square".
+
+### Batch C: economy screen (item 13)
+New "Economy" tab on the Reports screen (src/reportmenu.cpp; tabs at x 509, y 71/100/129/158; add at y 187, hide
+the unit filter checkboxes on this tab). Rows, per complex and team total:
+- Workers (habitats): available / used / needed if every worker building were on.
+- Material, fuel, gold: mined / used per turn; max used if all factories/builders ran; max mined if all mines maxed.
+- Power: generated / used; max used if all buildings on; max generated if all generators on.
+- Counts: active turrets; combat units; builders (constructors and engineers ONLY); support units (all other
+  non-combat: trucks, transports, repair, surveyor, bulldozer, mine layers, AWAC, scanner); air units; sea units
+  (air/sea overlap the others). "Active" = not disabled, not being built.
+Use Cargo_GetNetProduction and the cargo.cpp consumption functions. Phase 2: record one row per team per turn into the
+save (like the score history) and draw a line chart per row (click a row), same drawing style as the Score tab.
+Optionally show other teams in the debug view (MaxSpy / all_visible, not network).
+
+### Batch D (optional to Sonnet): 1 surveyor coordination
+Both `TaskAutoSurvey` (player automation, src/taskautosurvey.cpp) and `TaskSurvey` (AI, src/tasksurvey.cpp) choose
+the nearest suitable square without knowing other surveyors' destinations. Plan: a per-team registry of claimed
+destinations (claim on choose, release on arrival/death/automation off); score candidates with a penalty for
+distance < ~2x scan radius to another surveyor or its claim; optionally split directions around the base by surveyor
+count. Shared scoring function used by both tasks. Toggles: PREFERENCES `auto_survey_coordination` (More
+Preferences, page is full: needs a layout change or a second page) and a new AI economy value
+`AI_ECONOMY_SURVEY_COORDINATION` (per team in the AI economy dialog). Test on a large map with 3-4 surveyors.
+
+### Opus items
+
+**36 zero-health surveyor.** Stage `D:\Games\max-port-dev\SAVE6.DTA` (check which save6 — the dev folder one),
+load it, inspect the unit at 1-based tile 6,185 (0-based 5,184) under gdb: hits, orders, flags, which list it is in,
+whether it is a leftover after destruction (hash map / unit list desync). Find how it got there if possible; at least
+make loading clean such units up and log it.
+
+**2 deterministic saving during AI turns.** When a save (Files button or autosave) is requested while a computer team
+is active (GameManager_ActiveTurnTeam is TEAM_TYPE_COMPUTER, or AI tasks pending), defer it: show "Saving after the
+computer finishes its turn" and perform it at the next turn boundary; loading is never deferred; allow cancelling the
+pending save. Verify: save, load, continue == continue without saving (compare logs/unit hashes).
+
+**4 mid-build material transfer.** Builders pay per turn from their own storage (UnitInfo::UpdateProduction).
+Reserve = per-turn cost at the current rate x turns left of the current item. Transfer dialog: allow transfer in up to
+capacity; allow out only down to the reserve (show the locked part greyed). Allow a busy builder as transfer source /
+target (today blocked). Path/square builds: later items are not reserved (each start checks material). Must be the
+same on every network peer. Test: add material mid path build; try draining below reserve; save/load; x2/x4 rates.
+
+**19 numerals 5-8.** src/chooseplayermenu.cpp `DrawPageNumerals` scales a font digit. Better: compose 5-8 from
+segments of the background's beveled 1-4 numerals (keep bevel/lighting), fallback: draw smooth beveled digits filled
+with the screen texture. Compare screenshots with 1-4.
+
+**18 transports pick up a trapped builder.** Builder waits in ORDER_BUILD / ORDER_STATE_UNIT_READY inside the
+finished building. Allow AIRTRANS load cursor over that building (land on it, load the builder) and SEATRANS from an
+adjacent water square; CLNTRANS excluded. "Leaving into a transport" must run the same completion steps as leaving
+onto a square (building finished, builder order reset, cargo +1), then normal load/unload. Network: existing load
+packet. AI use optional later.
+
+**29 per-AI research priorities.** AI research: `AiPlayer::DetermineResearchProjects` (aiplayer.cpp ~311); gold
+upgrades: `ChooseInitialUpgrades`, `UpgradeUnitType`, `ChooseUpgrade`. Add per-team weights per research topic
+(attack, shots, range, armor, hits, speed, scan, cost) as a new settings group like AI economy/targeting (per-team
+model in src/aiteams.hpp, dialog via AiSettingsMenu), with presets (balanced, range, attack, armor). Apply the weights
+in topic selection and upgrade choice.
+
+**34 repair units upgrade.** Toggle; when on, a repair unit (REPAIR) next to a unit whose values are older than the
+team's researched values can upgrade it for the normal upgrade cost (UnitInfo::GetUpgradeCost / Upgrade), paid from
+the repair unit's material. New popup action/cursor, network packet like repair. AI: TaskUpgrade currently sends
+units to depots — teach it to use nearby repair units when the toggle is on.
+
+**38 random map.** The generator is Python in the map editor (mapeditor/generator.py). Options: (a) the game runs the
+editor's generator as a subprocess (`python generator ... --out <maps folder>`) with the options chosen in a dialog,
+then loads the new custom map (needs Python on the user's PC; custom map loading already exists, src/custommaps.cpp);
+(b) port the generator to C++ (large). Plan (a) first; a Sonnet could build the dialog + subprocess call from a plan.
+
+**3 8-player network.** The todo block at the top of src/remote.cpp lists it: packets with per-team data must agree
+on PLAYER_TEAM_MAX (older peers send aliens as team 4; see fileteams.hpp for the save side), network lobby
+(src/networkmenu.cpp) offers 4 teams, chat window (src/chatmenu.cpp) has 4 team buttons, "team left" voices for 4
+teams, desync/unit hash checks untested with 8 teams. Needs several local instances connected for testing.
+
+**8b preset tuning.** Run AI-only games (all teams computer) on small/medium/large maps with 1/3/7 opponents for a
+fixed number of turns per preset, several seeds; collect the "AI economy:" log lines (mines, factories, capacity),
+unit counts and scores; adjust the table in src/aieconomy.cpp; consider an "Auto" preset by map size/opponents.
+
+## Map editor (D:\Games\max-port 0.7.0\mapeditor, Python, not in this repo)
+- Done: `PaletteGroup.majority_pass`, stamps/brushes/coastlines use majority tiles, `scan_twins.py` (report, CSVs,
+  contact sheets in mapeditor\scan_out, `--fix-map` writes `<name>_fixed.WRL`). Tests: `MAX_DIR=<GoG MAX folder>
+  python -m pytest tests` (22 pass).
+- ME3 pending decision: the majority is counted by map cells, so one map using a tile a lot can outvote several maps
+  (first CRATER entry in scan_out\report.txt: land on 5 of 6 maps but blocked by cells). Proposed: count by maps,
+  tie-break by cells, then by the source map's value. Ask David before changing.
+- The GUI needs Tkinter (not available in the cloud container); test non-GUI modules only.
