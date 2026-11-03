@@ -160,6 +160,26 @@ the shared settings with a `team<number>_` prefix, and `team<number>_ai_targetin
 `team<number>_ai_economy_custom` switch them on. Save files keep them next to the values of all computers, which
 older versions of the game still read.
 
+### Eliminating nearly dead teams
+
+A team that is nearly dead can be taken out of a custom or hot seat game, so that the game does not drag on while the
+winner hunts for the last scout. At the end of every turn the game checks each team: if it has no buildings and no
+constructors or engineers, and at most a given number of units, the team is one turn closer to elimination, otherwise
+its count starts again. When the count reaches the number of turns the team is eliminated and all its units are
+removed. Roads, bridges, platforms, connectors, slabs and mines are not buildings and do not count at all, turrets and
+radars count as units rather than buildings, and units inside transports count. Computer players are always eliminated
+this way, human players only when the option for them is on (they lose the game as they would for any other defeat).
+
+The Elimination button of the Options Menu, between the AI weights button and the Cancel button, has three settings,
+kept in the `OPTIONS` section of `settings.json`:
+
+- `eliminate_units`: the most units a team may have, 1 to 10. 0, the default, switches the rule off.
+- `eliminate_turns`: the number of turns in a row, 1 to 10, 2 by default.
+- `eliminate_humans`: 1 lets the rule eliminate human players as well, 0 (the default) only computer players.
+
+The values and the counts are kept in the save files of the game. The rule is off in network games, campaign,
+scenario and training games, and in saves from before it existed.
+
 ### Up to 8 teams
 
 Custom and hot seat games can have up to 8 teams. The Choose Player screen has a Teams 5-8 button that shows a second
@@ -312,6 +332,15 @@ built with that kind of builder, at the same build speed (x1, x2 or x4), as if i
 Done was clicked. The game remembers the last choice for each kind of builder separately, until the game is closed.
 Buildings go to site selection as usual, small units are built in place, and the usual warning appears when there is not
 enough material. If nothing was built yet, or the type cannot be built any more, a message says so.
+
+### Square build for engineers
+
+The build menu of an engineer has a Square button next to the Path button. It builds the selected unit on four squares
+of a 2x2 square that includes the engineer's square, one square after the other, starting under the engineer, which is
+handy for platforms, roads or connectors that should cover an area. In site selection the mouse position chooses which
+of the four 2x2 squares around the engineer is used, and the cursor shows when one of the squares cannot take the item
+(for instance because it already has one). Buildings that take a 2x2 square of their own ignore the button. The C key
+repeats the last build in the same way, Path and Square included.
 
 ### Fill and Empty
 

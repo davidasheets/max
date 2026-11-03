@@ -42,6 +42,11 @@ void GameManager_GuiSwitchTeam(uint16_t team);
 bool GameManager_LoadGame(int32_t save_slot, Color* palette_buffer);
 void GameManager_NotifyEvent(UnitInfo* unit, int32_t event);
 void GameManager_SelectBuildSite(UnitInfo* unit);
+
+/* The site selection of an engineer picks a 2x2 square that includes the engineer's square (the Square button of the
+ * build menu) instead of a single square.
+ */
+void GameManager_SetSquareBuild(bool square_build);
 void GameManager_EnableMainMenu(UnitInfo* unit);
 void GameManager_DisableMainMenu();
 void GameManager_MenuDeleteFlic();

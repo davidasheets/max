@@ -6948,9 +6948,9 @@
 			},
 			"PATH_BUTTON": {
 				"coordinates": {
-					"ux": 347,
+					"ux": 312,
 					"uy": 427,
-					"lx": 410,
+					"lx": 375,
 					"ly": 450
 				},
 				"text": {
@@ -6960,6 +6960,17 @@
 					"it-IT": "Cliccando su \"Percorso\" potrai costruire l'unità selezionata, in un percorso in linea retta in qualsiasi direzione.",
 					"es-ES": "Al hacer clic en \"Camino\" se puede construir la unidad seleccionada en línea recta, en cualquier dirección.",
 					"ru-RU": "Нажатие здесь позволяет вам построить объект которой будет потом двигаться в заданном направлении ."
+				}
+			},
+			"SQUARE_BUTTON": {
+				"coordinates": {
+					"ux": 379,
+					"uy": 427,
+					"lx": 442,
+					"ly": 450
+				},
+				"text": {
+					"en-US": "Clicking \"Square\" builds the selected unit on a 2x2 square that includes the engineer's square, one square after the other, starting under the engineer. Move the mouse to choose which of the four squares."
 				}
 			},
 			"QUESTION": {
@@ -7659,6 +7670,17 @@
 				},
 				"text": {
 					"en-US": "Choose how computer opponents pick whom to fight. Classic keeps the original rules: every computer attacks the human players and fights another computer only when one of them makes the other its target. Balanced and Free-for-all treat human and computer players alike and score every opponent with the AI weights. In Balanced games a computer fights its target, anybody that damaged it lately and any computer hunting it; in Free-for-all games it fights anybody it meets. AI weights opens the scores for tuning, for all computer players or for a single one. Games keep their mode and weights in their save files, and the AI targeting button of the in-game Preferences can change them during a game."
+				}
+			},
+			"ELIMINATION": {
+				"coordinates": {
+					"ux": 243,
+					"uy": 438,
+					"lx": 351,
+					"ly": 472
+				},
+				"text": {
+					"en-US": "The Elimination button sets the rule that removes a nearly dead team from a custom or hot seat game. A team that has no buildings and no constructors or engineers, and has at most the chosen number of units (turrets count as units, roads, connectors and platforms do not count), for the chosen number of turns in a row is eliminated. Computer players are always eliminated this way, human players only when Human players too is Yes. The rule is off when the number of units is Off, in network games and in campaign games. Games keep these values in their save files."
 				}
 			},
 			"PLAY_MODE": {

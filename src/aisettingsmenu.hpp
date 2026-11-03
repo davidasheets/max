@@ -45,4 +45,9 @@ void AiEconomyMenu_Edit(bool in_game);
  */
 void AiStrategyMenu_Edit();
 
+/* The Elimination button of the Options Menu: edits the rule that eliminates nearly dead teams for the new game, see
+ * elimination.hpp.
+ */
+void EliminationMenu_Edit();
+
 #endif /* AISETTINGSMENU_HPP */

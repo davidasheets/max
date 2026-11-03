@@ -29,6 +29,7 @@
 #include "aieconomy.hpp"
 #include "aitargeting.hpp"
 #include "custommaps.hpp"
+#include "elimination.hpp"
 #include "fileteams.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
@@ -395,6 +396,7 @@ static void SaveLoad_LoadExtensions(SmartFileReader& file) {
         /* saved before AI targeting existed, the computer players keep the original rules */
         AiTargeting_InitClassic();
         AiEconomy_InitDefaults();
+        Elimination_InitOff();
 
         return;
     }
@@ -416,11 +418,19 @@ static void SaveLoad_LoadExtensions(SmartFileReader& file) {
             AiEconomy_InitDefaults();
         }
 
+        if (extensions.contains("elimination")) {
+            (void)Elimination_LoadState(extensions["elimination"].dump());
+
+        } else {
+            Elimination_InitOff();
+        }
+
     } catch (const std::exception& e) {
         SDL_Log("Save file extensions are damaged (%s).", e.what());
 
         AiTargeting_InitClassic();
         AiEconomy_InitDefaults();
+        Elimination_InitOff();
     }
 }
 
@@ -826,6 +836,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
 
             extensions["ai_targeting"] = nlohmann::json::parse(AiTargeting_SaveState());
             extensions["ai_economy"] = nlohmann::json::parse(AiEconomy_SaveState());
+            extensions["elimination"] = nlohmann::json::parse(Elimination_SaveState());
 
             error |= !file.Write(SaveLoad_ExtensionsMagic);
             error |= !file.Write(SaveLoad_ExtensionsVersion);

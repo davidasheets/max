@@ -33,6 +33,7 @@
 #include "aiplayer.hpp"
 #include "aitargeting.hpp"
 #include "buildmenu.hpp"
+#include "elimination.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
 #include "menu.hpp"
@@ -420,6 +421,7 @@ void Ai_BeginTurn(uint16_t team) {
 void Ai_Init() {
     AiTargeting_Init();
     AiEconomy_Init();
+    Elimination_Init();
 
     TaskManager.Clear();
 

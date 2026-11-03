@@ -37,6 +37,7 @@
 #include "cursor.hpp"
 #include "custommaps.hpp"
 #include "drawmap.hpp"
+#include "elimination.hpp"
 #include "flicsmgr.hpp"
 #include "gfx.hpp"
 #include "hash.hpp"
@@ -159,6 +160,7 @@ Rect GameManager_MapView;
 Rect GameManager_MapWindowDrawBounds;
 SmartPointer<UnitInfo> GameManager_SelectedUnit;
 SmartPointer<UnitInfo> GameManager_TempTape;
+static bool GameManager_SquareBuild;
 SmartPointer<UnitInfo> GameManager_UnknownUnit3;
 SmartPointer<UnitInfo> GameManager_UnitUnderMouseCursor;
 Image* GameManager_TurnTimerImageNormal;
@@ -397,6 +399,8 @@ static bool GameManager_HandleProximityOverlaps();
 static bool GameManager_IsValidStartingPosition(int32_t grid_x, int32_t grid_y);
 static uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y);
 static void GameManager_PathBuild(UnitInfo* unit);
+static bool GameManager_IsSquareBuild(UnitInfo* unit);
+static bool GameManager_IsSquareBuildAccessible(UnitInfo* unit, int32_t grid_x, int32_t grid_y);
 static bool GameManager_IsBuilderTrapped(UnitInfo* unit, int32_t grid_x, int32_t grid_y, ResourceID unit_type);
 static void GameManager_ReloadUnit(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_RepairUnit(UnitInfo* unit1, UnitInfo* unit2);
@@ -599,6 +603,8 @@ bool GameManager_TeamTurnFinish(uint32_t turn_counter_session_start, uint16_t te
         GameManager_GameState = GAME_STATE_8_IN_GAME;
 
         AILOG_LOG(log, "Checking victory conditions.");
+
+        Elimination_EndTurn();
 
         if (menu_check_end_game_conditions(GameManager_TurnCounter, turn_counter_session_start, GameManager_DemoMode)) {
             result = true;
@@ -3660,6 +3666,7 @@ void GameManager_SelectBuildSite(UnitInfo* unit) {
 
         UnitsManager_DestroyUnit(&*GameManager_TempTape, false);
         GameManager_TempTape = nullptr;
+        GameManager_SquareBuild = false;
 
         unit->GetBuildList().Clear();
         unit->SetOrder(unit->GetPriorOrder());
@@ -4849,8 +4856,52 @@ bool GameManager_IsBuilderTrapped(UnitInfo* unit, int32_t grid_x, int32_t grid_y
     return true;
 }
 
+void GameManager_SetSquareBuild(bool square_build) { GameManager_SquareBuild = square_build; }
+
+/* The site selection of \p unit is for a 2x2 square around the engineer. */
+bool GameManager_IsSquareBuild(UnitInfo* unit) {
+    return GameManager_SquareBuild && unit->GetUnitType() == ENGINEER && GameManager_TempTape != nullptr &&
+           GameManager_TempTape->GetUnitType() == LRGTAPE;
+}
+
+/* The squares of a 2x2 square are judged one by one like the square of the path tape of an engineer, see
+ * UnitsManager_MoveUnitAndParent(). The tape and the engineer do not block themselves. A square with the item to be
+ * built already on it is not accessible, as in a path.
+ */
+bool GameManager_IsSquareBuildAccessible(UnitInfo* unit, int32_t grid_x, int32_t grid_y) {
+    const ResourceID unit_type = unit->GetConstructedUnitType();
+    bool result = true;
+
+    Hash_MapHash.Remove(&*GameManager_TempTape);
+    Hash_MapHash.Remove(unit);
+
+    for (int32_t y = grid_y; y <= grid_y + 1 && result; ++y) {
+        for (int32_t x = grid_x; x <= grid_x + 1 && result; ++x) {
+            if (x < 0 || y < 0 || x >= ResourceManager_MapSize.x || y >= ResourceManager_MapSize.y ||
+                Access_GetModifiedSurfaceType(x, y) == SURFACE_TYPE_AIR ||
+                !Access_IsAccessible(unit_type, unit->team, x, y, AccessModifier_SameClassBlocks)) {
+                result = false;
+            }
+        }
+    }
+
+    Hash_MapHash.Add(&*GameManager_TempTape);
+    Hash_MapHash.Add(unit);
+
+    return result;
+}
+
 void GameManager_PathBuild(UnitInfo* unit) {
     SDL_assert(GameManager_TempTape != nullptr);
+
+    /* a square starts at the engineer and goes round it: the first square, the one next to it along x, the one
+     * diagonally and the one next to the first along y, the last one is the end of the path
+     */
+    const bool square_build = GameManager_IsSquareBuild(unit);
+    const int32_t step_x = (GameManager_TempTape->grid_x == unit->grid_x) ? 1 : -1;
+    const int32_t step_y = (GameManager_TempTape->grid_y == unit->grid_y) ? 1 : -1;
+    const int32_t end_x = square_build ? unit->grid_x : GameManager_TempTape->grid_x;
+    const int32_t end_y = square_build ? unit->grid_y + step_y : GameManager_TempTape->grid_y;
 
     if (unit->team == GameManager_PlayerTeam &&
         ResourceManager_GetSettings()->GetNumericValue("warn_trapped_builder")) {
@@ -4860,7 +4911,7 @@ void GameManager_PathBuild(UnitInfo* unit) {
         if (unit_type != ROAD && unit_type != BRIDGE && unit_type != WTRPLTFM && unit_type != CNCT_4W &&
             unit_type != LANDMINE && unit_type != SEAMINE &&
             !(ResourceManager_GetUnit(unit_type).GetFlags() & (GROUND_COVER | CONNECTOR_UNIT)) &&
-            GameManager_IsBuilderTrapped(unit, GameManager_TempTape->grid_x, GameManager_TempTape->grid_y, unit_type)) {
+            GameManager_IsBuilderTrapped(unit, end_x, end_y, unit_type)) {
             char message[300];
 
             snprintf(message, sizeof(message), _(d774),
@@ -4877,11 +4928,12 @@ void GameManager_PathBuild(UnitInfo* unit) {
 
     ResourceManager_GetSoundManager().PlayVoice(V_M049, V_F050, -1);
 
-    unit->move_to_grid_x = GameManager_TempTape->grid_x;
-    unit->move_to_grid_y = GameManager_TempTape->grid_y;
+    unit->move_to_grid_x = end_x;
+    unit->move_to_grid_y = end_y;
 
     UnitsManager_DestroyUnit(&*GameManager_TempTape, false);
     GameManager_TempTape = nullptr;
+    GameManager_SquareBuild = false;
 
     unit->path = nullptr;
 
@@ -4893,7 +4945,14 @@ void GameManager_PathBuild(UnitInfo* unit) {
         (unit->grid_x != unit->move_to_grid_x || unit->grid_y != unit->move_to_grid_y)) {
         unit->path = new (std::nothrow) GroundPath(unit->move_to_grid_x, unit->move_to_grid_y);
 
-        unit->path->AppendLinearSteps(unit->move_to_grid_x - unit->grid_x, unit->move_to_grid_y - unit->grid_y);
+        if (square_build) {
+            unit->path->AppendLinearSteps(step_x, 0);
+            unit->path->AppendLinearSteps(0, step_y);
+            unit->path->AppendLinearSteps(-step_x, 0);
+
+        } else {
+            unit->path->AppendLinearSteps(unit->move_to_grid_x - unit->grid_x, unit->move_to_grid_y - unit->grid_y);
+        }
 
         if (Remote_IsNetworkGame) {
             Remote_SendNetPacket_38(unit);
@@ -6259,6 +6318,20 @@ int32_t GameManager_GetBuilderUnitCursor(UnitInfo* unit1, int32_t grid_x, int32_
 
         unit_grid_x = unit1->grid_x;
         unit_grid_y = unit1->grid_y;
+
+        if (GameManager_IsSquareBuild(unit1)) {
+            /* the 2x2 square that includes the engineer's square, the mouse picks which of the four */
+            target_grid_x = (unit_grid_x <= grid_x) ? unit_grid_x : unit_grid_x - 1;
+            target_grid_y = (unit_grid_y <= grid_y) ? unit_grid_y : unit_grid_y - 1;
+
+            if (GameManager_IsSquareBuildAccessible(unit1, target_grid_x, target_grid_y)) {
+                UnitsManager_MoveUnit(&*GameManager_TempTape, target_grid_x, target_grid_y);
+
+                return CURSOR_MAP2;
+            }
+
+            return CURSOR_UNIT_NO_GO;
+        }
 
         if (unit1->GetUnitType() == ENGINEER) {
             target_grid_x = grid_x;

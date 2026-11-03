@@ -9311,6 +9311,45 @@
 		},
 		"d79c": {
 			"en-US": "A team that wins by points within this many turns is attacked at all costs. 0 is off. Score games only."
+		},
+		"d79d": {
+			"en-US": "%s team was eliminated: too few units for %i turns."
+		},
+		"d79e": {
+			"en-US": "Elimination"
+		},
+		"d79f": {
+			"en-US": "Eliminate at units"
+		},
+		"d7a0": {
+			"en-US": "Off"
+		},
+		"d7a1": {
+			"en-US": "A team with no buildings and no constructors or engineers that has at most this many units (turrets count as units) for the turns below is eliminated. Roads, connectors and platforms do not count."
+		},
+		"d7a2": {
+			"en-US": "For turns"
+		},
+		"d7a3": {
+			"en-US": "How many turns in a row the team has to stay that weak."
+		},
+		"d7a4": {
+			"en-US": "Human players too"
+		},
+		"d7a5": {
+			"en-US": "No"
+		},
+		"d7a6": {
+			"en-US": "Yes"
+		},
+		"d7a7": {
+			"en-US": "Off: only computer players are eliminated this way."
+		},
+		"d7a8": {
+			"en-US": "Elimination"
+		},
+		"d7a9": {
+			"en-US": "Square"
 		}
 	}
 }

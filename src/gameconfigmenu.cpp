@@ -62,7 +62,10 @@ static constexpr Rect GameConfigMenu_AiTargetingCaption{20, 440, 134, 452};
 static constexpr int32_t GameConfigMenu_AiTargetingRowUly{455};
 static constexpr int32_t GameConfigMenu_AiTargetingLeft{24};
 static constexpr int32_t GameConfigMenu_AiTargetingRight{130};
-static constexpr Point GameConfigMenu_AiWeightsButton{140, 438};
+static constexpr Point GameConfigMenu_AiWeightsButton{133, 438};
+/* the Elimination button follows the AI weights button, both buttons are 109 wide and Cancel starts at 354 */
+static constexpr Point GameConfigMenu_EliminationButton{243, 438};
+static constexpr int32_t GameConfigMenu_AiTargetingControls{5};
 
 static void DrawCaption(WindowInfo* window, MenuTitleItem* menu_item, FontColor color = Fonts_BrightYellowColor,
                         bool horizontal_align = false) {
@@ -102,6 +105,9 @@ void GameConfigMenu::Init() {
     ini_distant_opponents = settings->GetNumericValue("distant_opponents_percent");
     ini_distant_opponents_ai = settings->GetNumericValue("distant_opponents_ai");
     ini_choose_computer_sites = settings->GetNumericValue("choose_computer_sites");
+    ini_eliminate_units = settings->GetNumericValue("eliminate_units");
+    ini_eliminate_turns = settings->GetNumericValue("eliminate_turns");
+    ini_eliminate_humans = settings->GetNumericValue("eliminate_humans");
     ini_ai_targeting = AiTargeting_GetSettingsTeamConfigs();
 
     window = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
@@ -119,6 +125,7 @@ void GameConfigMenu::Init() {
     ai_targeting_next_button = nullptr;
     ai_targeting_field_button = nullptr;
     ai_weights_button = nullptr;
+    elimination_button = nullptr;
     ai_targeting_background = nullptr;
     active_text_edit_index = 0;
 
@@ -180,6 +187,7 @@ void GameConfigMenu::Deinit() {
     delete ai_targeting_next_button;
     delete ai_targeting_field_button;
     delete ai_weights_button;
+    delete elimination_button;
     delete[] ai_targeting_background;
 
     if (distant_opponents_edit) {
@@ -598,10 +606,15 @@ void GameConfigMenu::InitAiTargetingControl() {
                                   WindowManager_ScaleUly(window, GameConfigMenu_AiWeightsButton.y));
     ai_weights_button->SetCaption(_(d719));
 
-    Button* const controls[] = {ai_targeting_previous_button, ai_targeting_next_button, ai_targeting_field_button,
-                                ai_weights_button};
+    elimination_button = new (std::nothrow)
+        Button(MNUBTN2U, MNUBTN2D, WindowManager_ScaleUlx(window, GameConfigMenu_EliminationButton.x),
+               WindowManager_ScaleUly(window, GameConfigMenu_EliminationButton.y));
+    elimination_button->SetCaption(_(d79e));
 
-    for (int32_t i = 0; i < 4; ++i) {
+    Button* const controls[] = {ai_targeting_previous_button, ai_targeting_next_button, ai_targeting_field_button,
+                                ai_weights_button, elimination_button};
+
+    for (int32_t i = 0; i < GameConfigMenu_AiTargetingControls; ++i) {
         controls[i]->SetFlags(0);
         controls[i]->SetRValue(GameConfigMenu_AiTargetingValue + i);
         controls[i]->SetPValue(GNW_INPUT_PRESS + GameConfigMenu_AiTargetingValue + i);
@@ -662,18 +675,25 @@ bool GameConfigMenu::ProcessAiTargeting(int32_t input) {
     }
 
     if (input >= GNW_INPUT_PRESS + GameConfigMenu_AiTargetingValue &&
-        input < GNW_INPUT_PRESS + GameConfigMenu_AiTargetingValue + 4) {
+        input < GNW_INPUT_PRESS + GameConfigMenu_AiTargetingValue + GameConfigMenu_AiTargetingControls) {
         return true;
     }
 
-    if (input < GameConfigMenu_AiTargetingValue || input >= GameConfigMenu_AiTargetingValue + 4) {
+    if (input < GameConfigMenu_AiTargetingValue ||
+        input >= GameConfigMenu_AiTargetingValue + GameConfigMenu_AiTargetingControls) {
         return false;
     }
 
     AiTargetingConfig config = AiTargeting_GetSettingsConfig();
     const int32_t control = input - GameConfigMenu_AiTargetingValue;
 
-    if (control == 3) {
+    if (control == 4) {
+        elimination_button->PlaySound();
+
+        /* nearly dead teams are eliminated, the values go to the new game */
+        EliminationMenu_Edit();
+
+    } else if (control == 3) {
         ai_weights_button->PlaySound();
 
         /* the values of all computer players and of single teams */
@@ -858,6 +878,9 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("distant_opponents_percent", ini_distant_opponents);
     settings->SetNumericValue("distant_opponents_ai", ini_distant_opponents_ai);
     settings->SetNumericValue("choose_computer_sites", ini_choose_computer_sites);
+    settings->SetNumericValue("eliminate_units", ini_eliminate_units);
+    settings->SetNumericValue("eliminate_turns", ini_eliminate_turns);
+    settings->SetNumericValue("eliminate_humans", ini_eliminate_humans);
     AiTargeting_SetSettingsTeamConfigs(ini_ai_targeting);
 
     event_click_cancel = true;

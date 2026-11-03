@@ -1,6 +1,6 @@
 # M.A.X. Port feature roadmap (branch feature/eight-teams)
 
-Status as of 2026-11-03 (after Batch A).
+Status as of 2026-11-03 (after Batch B).
 
 Decisions from David (2026-11-03): ME3 dropped (keep counting the majority by cells); 21 symmetric lead score;
 32 only in Balanced/Free-for-all, attacks prefer the rushed team's eco-spheres; 11 is a game option stored in the save,
@@ -33,6 +33,7 @@ Item numbers are the ones used with the user (David).
 | 9 AI strategies dialog (Files screen), 12 autosave backups + Autosaves screen, survey display after deselect bug | ddbfaee | |
 | 35 overlay colour picker, 8 AI economy presets (buttons; values provisional) | d71303e | |
 | 21 AI targeting lead % of the goal + threshold, 32 rush a near-winner (+ prefer its eco-spheres) | Batch A commit | plan docs/plans/batch-a.md; rush default 0 = off |
+| 11 eliminate nearly dead teams (Options Menu > Elimination), 7 engineer Square build (+ C repeats Path/Square) | Batch B commit | plan docs/plans/batch-b.md; units are removed without explosions; eliminate_units default 0 = off |
 | Map editor: majority terrain value in stamps, `scan_twins.py` | mapeditor folder (not in this repo) | see "Map editor" below |
 
 ### Done but not yet seen in-game (verify when convenient)
@@ -45,8 +46,6 @@ Item numbers are the ones used with the user (David).
 | # | Item | Size | Route | Batch |
 |---|---|---|---|---|
 | 10 | Voice lines for teams 5-8 | S code | ON HOLD until David makes recordings | - |
-| 11 | Eliminate a nearly dead team (X units for Y turns) | M | Plan -> Sonnet | B |
-| 7 | Engineer 2x2 "square" build button | M | Plan -> Sonnet | B |
 | 36 | Zero-health surveyor in save6.dta at tile 6-185 | ? | Opus (investigate first) | - |
 | 13 | Economy screen on the Reports screen (table; graphs = follow-up 13b) | M-L | Plan -> Sonnet | C |
 | 8b | Tune the AI economy preset values with test runs | M | Opus + test harness | - |

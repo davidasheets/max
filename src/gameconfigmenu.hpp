@@ -214,11 +214,15 @@ public:
     uint8_t ini_distant_opponents;
     uint8_t ini_distant_opponents_ai;
     uint8_t ini_choose_computer_sites;
+    uint8_t ini_eliminate_units;
+    uint8_t ini_eliminate_turns;
+    uint8_t ini_eliminate_humans;
     AiTargetingTeamConfigs ini_ai_targeting;
     Button* ai_targeting_previous_button;
     Button* ai_targeting_next_button;
     Button* ai_targeting_field_button;
     Button* ai_weights_button;
+    Button* elimination_button;
     uint8_t* ai_targeting_background;
 
     void Init();

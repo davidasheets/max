@@ -62,6 +62,7 @@ protected:
     bool event_success;
     bool event_click_cancel;
     bool event_click_path_build;
+    bool event_click_square_build;
     bool event_release;
 
     uint16_t build_rate;
@@ -76,6 +77,7 @@ protected:
     Button* button_help;
     Button* button_cancel;
     Button* button_path_build;
+    Button* button_square_build;
 
     Button* build_rate_x1;
     Button* build_rate_x2;
@@ -208,6 +210,7 @@ AbstractBuildMenu::AbstractBuildMenu(ResourceID resource_id, UnitInfo* unit)
     event_success = false;
     event_click_cancel = false;
     event_click_path_build = false;
+    event_click_square_build = false;
     event_release = false;
 
     button_up_arrow = nullptr;
@@ -217,6 +220,7 @@ AbstractBuildMenu::AbstractBuildMenu(ResourceID resource_id, UnitInfo* unit)
     button_help = nullptr;
     button_cancel = nullptr;
     button_path_build = nullptr;
+    button_square_build = nullptr;
 
     build_rate_x1 = nullptr;
     build_rate_x2 = nullptr;
@@ -259,6 +263,7 @@ AbstractBuildMenu::~AbstractBuildMenu() {
     delete build_rate_x2;
     delete build_rate_x4;
     delete button_path_build;
+    delete button_square_build;
 
     delete stats_background;
     delete turns_background_x1;
@@ -345,6 +350,11 @@ bool AbstractBuildMenu::ProcessKey(int32_t key) {
             Build();
         } break;
 
+        case 1107: {
+            event_click_square_build = true;
+            Build();
+        } break;
+
         default: {
             if (key < GNW_INPUT_PRESS) {
                 result = selector->ProcessKeys(key);
@@ -368,6 +378,10 @@ bool AbstractBuildMenu::ProcessKey(int32_t key) {
 
                         case 1106: {
                             button_path_build->PlaySound();
+                        } break;
+
+                        case 1107: {
+                            button_square_build->PlaySound();
                         } break;
 
                         default: {
@@ -432,6 +446,12 @@ void AbstractBuildMenu::InitControls() {
         button_path_build->SetSfx(NDONE0);
     }
 
+    if (button_square_build) {
+        button_square_build->SetPValue(1107 + GNW_INPUT_PRESS);
+        button_square_build->SetRValue(1107);
+        button_square_build->SetSfx(NDONE0);
+    }
+
     button_description->RegisterButton(window.id);
     button_done->RegisterButton(window.id);
     button_help->RegisterButton(window.id);
@@ -442,6 +462,10 @@ void AbstractBuildMenu::InitControls() {
 
     if (button_path_build) {
         button_path_build->RegisterButton(window.id);
+    }
+
+    if (button_square_build) {
+        button_square_build->RegisterButton(window.id);
     }
 
     button_list[0] = build_rate_x1->GetId();
@@ -797,6 +821,7 @@ bool AbstractBuildMenu::Run() {
     event_click_cancel = false;
     event_success = false;
     event_click_path_build = false;
+    event_click_square_build = false;
 
     while (!event_click_cancel) {
         int32_t key = get_input();
@@ -834,9 +859,13 @@ MobileBuildMenu::MobileBuildMenu(UnitInfo* unit) : AbstractBuildMenu(CONBUILD, u
     build_rate_x4 = new (std::nothrow) Button(BLD4X_U, BLD4X_D, 292, 394);
 
     if (unit->GetUnitType() == ENGINEER) {
-        button_path_build = new (std::nothrow) Button(BLDPTH_U, BLDPTH_D, 347, 427);
+        button_path_build = new (std::nothrow) Button(BLDPTH_U, BLDPTH_D, 312, 427);
 
         button_path_build->SetCaption(_(62fa));
+
+        button_square_build = new (std::nothrow) Button(BLDPTH_U, BLDPTH_D, 379, 427);
+
+        button_square_build->SetCaption(_(d7a9));
     }
 
     window_info = window;
@@ -869,15 +898,19 @@ MobileBuildMenu::MobileBuildMenu(UnitInfo* unit) : AbstractBuildMenu(CONBUILD, u
 
 MobileBuildMenu::~MobileBuildMenu() {}
 
-/* the last building type and build speed chosen per team, for constructors (0) and engineers (1) */
+/* how the site of a build is chosen: one site, a line of squares by the engineer, or a 2x2 square of the engineer */
+enum BuildMode : uint8_t { BUILD_MODE_NORMAL, BUILD_MODE_PATH, BUILD_MODE_SQUARE };
+
+/* the last building type, build speed and build mode chosen per team, for constructors (0) and engineers (1) */
 static struct {
     ResourceID unit_type{INVALID_ID};
     uint16_t build_rate{1};
+    BuildMode build_mode{BUILD_MODE_NORMAL};
 } BuildMenu_LastBuilds[PLAYER_TEAM_MAX][2];
 
 static int32_t BuildMenu_GetBuilderKind(UnitInfo* unit) { return unit->GetUnitType() == ENGINEER ? 1 : 0; }
 
-static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t build_rate, bool path_build) {
+static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t build_rate, BuildMode build_mode) {
     const auto mission_category = ResourceManager_GetMissionManager()->GetMission()->GetCategory();
     const char* const BuildMenu_EventStrings_InvalidSquare[] = {_(1031), _(05fa), _(ff73)};
     const char* const BuildMenu_EventStrings_Available1[] = {_(fa62), _(9eb5), _(01fa)};
@@ -894,6 +927,11 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
         int32_t max_build_rate;
 
         const auto& base_unit = ResourceManager_GetUnit(unit_type);
+
+        /* a building has a square of its own */
+        if ((base_unit.GetFlags() & BUILDING) && build_mode == BUILD_MODE_SQUARE) {
+            build_mode = BUILD_MODE_NORMAL;
+        }
 
         turns_to_build = BuildMenu_GetTurnsToBuild(unit_type, unit->team);
 
@@ -914,7 +952,8 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
 
             result = true;
 
-            BuildMenu_LastBuilds[unit->team][BuildMenu_GetBuilderKind(unit)] = {unit_type, requested_build_rate};
+            BuildMenu_LastBuilds[unit->team][BuildMenu_GetBuilderKind(unit)] = {unit_type, requested_build_rate,
+                                                                                build_mode};
 
             unit->path = nullptr;
 
@@ -922,11 +961,15 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
                 Remote_SendNetPacket_38(unit);
             }
 
-            if ((base_unit.GetFlags() & BUILDING) || path_build) {
+            if ((base_unit.GetFlags() & BUILDING) || build_mode != BUILD_MODE_NORMAL) {
+                const bool large_tape = (base_unit.GetFlags() & BUILDING) || build_mode == BUILD_MODE_SQUARE;
+
                 UnitsManager_SetNewOrderInt(unit, ORDER_BUILD, ORDER_STATE_SELECT_SITE);
 
-                GameManager_TempTape = UnitsManager_SpawnUnit((base_unit.GetFlags() & BUILDING) ? LRGTAPE : SMLTAPE,
-                                                              GameManager_PlayerTeam, grid_x, grid_y, unit);
+                GameManager_SetSquareBuild(build_mode == BUILD_MODE_SQUARE);
+
+                GameManager_TempTape = UnitsManager_SpawnUnit(large_tape ? LRGTAPE : SMLTAPE, GameManager_PlayerTeam,
+                                                              grid_x, grid_y, unit);
 
                 MessageManager_DrawMessage(_(06cb), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
 
@@ -981,7 +1024,7 @@ bool BuildMenu_RepeatLastBuild(UnitInfo* unit) {
     if (last_build.unit_type != INVALID_ID && Builder_IsBuildable(unit->team, last_build.unit_type)) {
         for (const auto buildable_unit : Builder_GetBuildableUnits(unit->team, unit->GetUnitType())) {
             if (buildable_unit == last_build.unit_type) {
-                result = BuildMenu_StartBuild(unit, last_build.unit_type, last_build.build_rate, false);
+                result = BuildMenu_StartBuild(unit, last_build.unit_type, last_build.build_rate, last_build.build_mode);
 
                 return result;
             }
@@ -1001,7 +1044,11 @@ void MobileBuildMenu::Build() {
     if (Builder_IsBuildable(unit->team, unit_type)) {
         event_click_cancel = true;
 
-        if (BuildMenu_StartBuild(unit, unit_type, build_rate, event_click_path_build)) {
+        const BuildMode build_mode = event_click_square_build ? BUILD_MODE_SQUARE
+                                     : event_click_path_build ? BUILD_MODE_PATH
+                                                              : BUILD_MODE_NORMAL;
+
+        if (BuildMenu_StartBuild(unit, unit_type, build_rate, build_mode)) {
             event_success = true;
         }
 

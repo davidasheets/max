@@ -34,12 +34,14 @@
 #include "button.hpp"
 #include "chooseplayermenu.hpp"
 #include "cursor.hpp"
+#include "elimination.hpp"
 #include "enums.hpp"
 #include "game_manager.hpp"
 #include "grbuf.h"
 #include "menu.hpp"
 #include "mouseevent.hpp"
 #include "resource_manager.hpp"
+#include "settings.hpp"
 #include "text.hpp"
 #include "textedit.hpp"
 #include "units_manager.hpp"
@@ -440,6 +442,94 @@ public:
         for (auto& entry : entries) {
             entry.strategy = entry.original;
         }
+    }
+};
+
+/* The three values of the rule that eliminates nearly dead teams, see elimination.hpp. */
+class EliminationModel : public AiSettingsModel {
+    static constexpr int32_t RowCount{3};
+
+    int32_t values[RowCount];
+
+public:
+    EliminationModel() {
+        const auto settings = ResourceManager_GetSettings();
+
+        values[0] = settings->GetNumericValue("eliminate_units");
+        values[1] = settings->GetNumericValue("eliminate_turns");
+        values[2] = settings->GetNumericValue("eliminate_humans");
+
+        for (int32_t row = 0; row < RowCount; ++row) {
+            SetValue(row, values[row]);
+        }
+    }
+
+    /* writes the values to the settings that new games take them from */
+    void Apply() const {
+        const auto settings = ResourceManager_GetSettings();
+
+        settings->SetNumericValue("eliminate_units", values[0]);
+        settings->SetNumericValue("eliminate_turns", values[1]);
+        settings->SetNumericValue("eliminate_humans", values[2]);
+    }
+
+    [[nodiscard]] const char* GetTitle() const override { return _(d7a8); }
+    [[nodiscard]] int32_t GetRowCount() const override { return RowCount; }
+
+    [[nodiscard]] const char* GetLabel(int32_t row) const override {
+        return row == 0 ? _(d79f) : row == 1 ? _(d7a2) : _(d7a4);
+    }
+
+    [[nodiscard]] std::string GetText(int32_t row) const override {
+        if (row == 0) {
+            return values[0] == 0 ? std::string(_(d7a0)) : std::format("{}", values[0]);
+        }
+
+        if (row == 1) {
+            return std::format("{}", values[1]);
+        }
+
+        return values[2] ? _(d7a6) : _(d7a5);
+    }
+
+    [[nodiscard]] const char* GetDescription(int32_t row) const override {
+        return row == 0 ? _(d7a1) : row == 1 ? _(d7a3) : _(d7a7);
+    }
+
+    [[nodiscard]] int32_t GetValue(int32_t row) const override { return values[row]; }
+
+    void SetValue(int32_t row, int32_t value) override {
+        if (row == 0) {
+            values[0] = std::clamp(value, 0, ELIMINATION_MAX_UNITS);
+
+        } else if (row == 1) {
+            values[1] = std::clamp(value, 1, ELIMINATION_MAX_TURNS);
+
+        } else {
+            values[2] = value != 0 ? 1 : 0;
+        }
+    }
+
+    [[nodiscard]] bool IsChoice(int32_t row) const override { return row == 2; }
+
+    /* without units to count the other two do nothing */
+    [[nodiscard]] bool IsActive(int32_t row) const override { return row == 0 || values[0] > 0; }
+
+    [[nodiscard]] bool HasLongLabels() const override { return true; }
+
+    void Step(int32_t row, int32_t direction) override {
+        if (row == 2) {
+            values[2] = 1 - values[2];
+
+        } else {
+            SetValue(row, values[row] + direction);
+        }
+    }
+
+    void RestoreDefaults(bool in_game) override {
+        values[0] = 0;
+        values[1] = 2;
+        values[2] = 0;
     }
 };
 
@@ -936,6 +1026,21 @@ void AiStrategyMenu_Edit() {
 
     {
         AiSettingsMenu menu(model, true);
+
+        result = menu.Run();
+    }
+
+    if (result) {
+        model.Apply();
+    }
+}
+
+void EliminationMenu_Edit() {
+    EliminationModel model;
+    bool result;
+
+    {
+        AiSettingsMenu menu(model, false);
 
         result = menu.Run();
     }
