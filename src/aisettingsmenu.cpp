@@ -70,6 +70,13 @@ public:
     /* the caption of the button that puts the rows back, and whether the labels are too long for the short layouts */
     [[nodiscard]] virtual const char* GetRestoreCaption() const { return _(d717); }
     [[nodiscard]] virtual bool HasLongLabels() const { return false; }
+    /* presets: sets of values that a button applies, the next one on each click */
+    [[nodiscard]] virtual int32_t GetPresetCount() const { return 0; }
+    /* the preset that has the values shown, -1 for none */
+    [[nodiscard]] virtual int32_t FindPreset() const { return -1; }
+    [[nodiscard]] virtual const char* GetPresetName(int32_t preset) const { return ""; }
+    [[nodiscard]] virtual const char* GetPresetDescription(int32_t preset) const { return ""; }
+    virtual void ApplyPreset(int32_t preset) {}
     virtual void Step(int32_t row, int32_t direction) = 0;
     virtual void RestoreDefaults(bool in_game) = 0;
 };
@@ -80,6 +87,7 @@ struct AiTargetingRows {
     using TeamConfigs = AiTargetingTeamConfigs;
 
     static constexpr int32_t RowCount{AI_WEIGHT_COUNT + 1};
+    static constexpr int32_t PresetCount{0};
 
     static const char* GetTitle() { return _(d700); }
     static const char* GetLabel(int32_t row) { return row == 0 ? _(d714) : AiTargeting_GetWeightName(row - 1); }
@@ -143,6 +151,7 @@ struct AiEconomyRows {
     using TeamConfigs = AiEconomyTeamConfigs;
 
     static constexpr int32_t RowCount{AI_ECONOMY_COUNT};
+    static constexpr int32_t PresetCount{AI_ECONOMY_PRESET_COUNT};
 
     static const char* GetTitle() { return _(d730); }
     static const char* GetLabel(int32_t row) { return AiEconomy_GetValueName(row); }
@@ -179,6 +188,11 @@ struct AiEconomyRows {
     static void RestoreDefaults(Config& config, bool in_game) {
         config = in_game ? AiEconomy_GetSettingsConfig(AI_TEAMS_ALL) : AiEconomy_GetDefaultConfig();
     }
+
+    static int32_t FindPreset(const Config& config) { return AiEconomy_FindPreset(config); }
+    static const char* GetPresetName(int32_t preset) { return AiEconomy_GetPresetName(preset); }
+    static const char* GetPresetDescription(int32_t preset) { return AiEconomy_GetPresetDescription(preset); }
+    static void ApplyPreset(Config& config, int32_t preset) { config = AiEconomy_GetPresetConfig(preset); }
 };
 
 /* The values of all computer players and of single teams. With more than one team to choose from, row 0 picks whose
@@ -293,6 +307,42 @@ public:
 
         } else {
             Rows::RestoreDefaults(configs.all, in_game);
+        }
+    }
+
+    [[nodiscard]] int32_t GetPresetCount() const override { return Rows::PresetCount; }
+
+    [[nodiscard]] int32_t FindPreset() const override {
+        if constexpr (Rows::PresetCount > 0) {
+            return Rows::FindPreset(GetConfig());
+
+        } else {
+            return -1;
+        }
+    }
+
+    [[nodiscard]] const char* GetPresetName(int32_t preset) const override {
+        if constexpr (Rows::PresetCount > 0) {
+            return Rows::GetPresetName(preset);
+
+        } else {
+            return "";
+        }
+    }
+
+    [[nodiscard]] const char* GetPresetDescription(int32_t preset) const override {
+        if constexpr (Rows::PresetCount > 0) {
+            return Rows::GetPresetDescription(preset);
+
+        } else {
+            return "";
+        }
+    }
+
+    /* a team gets values of its own, all computer players change their shared values */
+    void ApplyPreset(int32_t preset) override {
+        if constexpr (Rows::PresetCount > 0) {
+            Rows::ApplyPreset(GetWritableConfig(), preset);
         }
     }
 };
@@ -410,6 +460,9 @@ struct AiSettingsLayout {
     int32_t buttons_ulx[3];
 };
 
+/* the preset button takes the place left of the first button, when the layout has room for it */
+constexpr int32_t AiSettingsMenu_PresetButtonOffset{77};
+
 constexpr AiSettingsLayout AiSettingsMenu_SmallLayout{HELPFRAM, 20, 285, {20, 10, 285, 22}, 25, 16, 112,
                                                       170,      22, 193, {45, 115, 185}};
 constexpr AiSettingsLayout AiSettingsMenu_LargeLayout{PREFSPIC, 30, 370, {108, 12, 292, 29}, 50, 20, 150,
@@ -431,6 +484,7 @@ const AiSettingsLayout& AiSettingsMenu_GetLayout(const AiSettingsModel& model) {
 
 enum : int32_t {
     AI_SETTINGS_MENU_KEY_DEFAULTS = 1000,
+    AI_SETTINGS_MENU_KEY_PRESET = 1001,
     AI_SETTINGS_MENU_KEY_PREVIOUS = 1100,
     AI_SETTINGS_MENU_KEY_NEXT = AI_SETTINGS_MENU_KEY_PREVIOUS + AiSettingsMenu_MaxRows,
     AI_SETTINGS_MENU_KEY_FIELD = AI_SETTINGS_MENU_KEY_NEXT + AiSettingsMenu_MaxRows,
@@ -448,6 +502,8 @@ class AiSettingsMenu : public Window {
     Button* button_ok{nullptr};
     Button* button_cancel{nullptr};
     Button* button_defaults{nullptr};
+    Button* button_preset{nullptr};
+    std::string info_text;
     std::vector<Button*> row_buttons;
     TextEdit* text_edit{nullptr};
     int32_t edit_row{-1};
@@ -463,6 +519,7 @@ class AiSettingsMenu : public Window {
     void DrawRow(int32_t row);
     void DrawRows();
     void DrawInfo();
+    void ApplyNextPreset();
     void Step(int32_t row, int32_t direction);
     void StartEdit(int32_t row);
     void FinishEdit(bool accept);
@@ -542,6 +599,11 @@ AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
     button_ok =
         CreateButton(HELPOK_U, HELPOK_D, layout.buttons_ulx[2], layout.buttons_uly, _(da62), GNW_KB_KEY_RETURN, NDONE0);
 
+    if (model.GetPresetCount() > 0 && layout.buttons_ulx[0] >= AiSettingsMenu_PresetButtonOffset) {
+        button_preset = CreateButton(HELPOK_U, HELPOK_D, layout.buttons_ulx[0] - AiSettingsMenu_PresetButtonOffset,
+                                     layout.buttons_uly, _(d78d), AI_SETTINGS_MENU_KEY_PRESET, KCARG0);
+    }
+
     DrawInfo();
 
     win_draw_rect(window.id, &window.window);
@@ -556,6 +618,7 @@ AiSettingsMenu::~AiSettingsMenu() {
     delete button_ok;
     delete button_cancel;
     delete button_defaults;
+    delete button_preset;
 
     for (auto button : row_buttons) {
         delete button;
@@ -629,12 +692,40 @@ void AiSettingsMenu::DrawInfo() {
                &window.buffer[layout.info_uly * window.width + layout.left], window.width);
 
     Text_SetFont(GNW_TEXT_FONT_5);
-    Text_TextBox(window.buffer, window.width, model.GetDescription(info_row), layout.left, layout.info_uly, width,
-                 layout.info_height, COLOR_YELLOW, true);
+    std::string text = info_text;
+
+    if (text.empty()) {
+        /* the description of the row, and the preset the values are the same as */
+        const int32_t preset = model.FindPreset();
+
+        text = model.GetDescription(info_row);
+
+        if (preset >= 0) {
+            text += std::format(" ({}: {})", _(d78d), model.GetPresetName(preset));
+        }
+    }
+
+    Text_TextBox(window.buffer, window.width, text.c_str(), layout.left, layout.info_uly, width, layout.info_height,
+                 COLOR_YELLOW, true);
+}
+
+/* applies the preset after the one the values match, the first one if they match none */
+void AiSettingsMenu::ApplyNextPreset() {
+    const int32_t preset = (model.FindPreset() + 1) % model.GetPresetCount();
+
+    model.ApplyPreset(preset);
+
+    info_text = std::format("{}: {}. {}", _(d78d), model.GetPresetName(preset), model.GetPresetDescription(preset));
+
+    DrawRows();
+    DrawInfo();
+
+    win_draw_rect(window.id, &window.window);
 }
 
 void AiSettingsMenu::Step(int32_t row, int32_t direction) {
     info_row = row;
+    info_text.clear();
 
     model.Step(row, direction);
 
@@ -649,6 +740,7 @@ void AiSettingsMenu::StartEdit(int32_t row) {
     const Rect field = GetFieldBounds(row);
 
     info_row = row;
+    info_text.clear();
     edit_row = row;
 
     SDL_snprintf(edit_buffer, sizeof(edit_buffer), "%i", model.GetValue(row));
@@ -692,6 +784,7 @@ void AiSettingsMenu::FinishEdit(bool accept) {
     text_edit = nullptr;
 
     DrawRow(edit_row);
+    DrawInfo();
 
     edit_row = -1;
 
@@ -740,6 +833,8 @@ bool AiSettingsMenu::Run() {
                     button_cancel->PlaySound();
                 } else if (value == AI_SETTINGS_MENU_KEY_DEFAULTS) {
                     button_defaults->PlaySound();
+                } else if (value == AI_SETTINGS_MENU_KEY_PRESET && button_preset) {
+                    button_preset->PlaySound();
                 } else if (!row_buttons.empty()) {
                     row_buttons[0]->PlaySound();
                 }
@@ -755,8 +850,14 @@ bool AiSettingsMenu::Run() {
         } else if (key == GNW_KB_KEY_ESCAPE) {
             event_cancel = true;
 
+        } else if (key == AI_SETTINGS_MENU_KEY_PRESET) {
+            if (button_preset) {
+                ApplyNextPreset();
+            }
+
         } else if (key == AI_SETTINGS_MENU_KEY_DEFAULTS) {
             model.RestoreDefaults(in_game);
+            info_text.clear();
 
             DrawRows();
             DrawInfo();

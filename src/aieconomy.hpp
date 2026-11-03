@@ -95,6 +95,24 @@ struct AiEconomyTeamConfigs {
 /* the built-in defaults, the original game */
 [[nodiscard]] AiEconomyConfig AiEconomy_GetDefaultConfig();
 
+/* Presets: sets of values for a style of play, applied to a computer player in the AI economy dialog. The first one is
+ * the built-in defaults. The values of the others are provisional, they are to be tuned with test games.
+ */
+enum AiEconomyPreset : int32_t {
+    AI_ECONOMY_PRESET_BALANCED,
+    AI_ECONOMY_PRESET_EXPANSION,
+    AI_ECONOMY_PRESET_INDUSTRY,
+    AI_ECONOMY_PRESET_TURTLE,
+    AI_ECONOMY_PRESET_LARGE_MAP,
+    AI_ECONOMY_PRESET_COUNT
+};
+
+[[nodiscard]] const char* AiEconomy_GetPresetName(int32_t preset);
+[[nodiscard]] const char* AiEconomy_GetPresetDescription(int32_t preset);
+[[nodiscard]] AiEconomyConfig AiEconomy_GetPresetConfig(int32_t preset);
+/* the preset that has exactly the values of \p config, -1 for none */
+[[nodiscard]] int32_t AiEconomy_FindPreset(const AiEconomyConfig& config);
+
 /* The values new custom games start with, from the settings. \p team is a team that may have values of its own, or
  * AI_TEAMS_ALL for the values of all computer players. A team without values of its own gets those of all.
  */

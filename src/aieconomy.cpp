@@ -51,6 +51,22 @@ static const AiEconomyValueInfo AiEconomy_ValueInfos[AI_ECONOMY_COUNT] = {
     {"ai_economy_surveyors", 1, 0, 6, 1},
 };
 
+/* The presets, in the order of AiEconomyValue. PROVISIONAL: the values are first guesses within the ranges above, they
+ * are to be tuned with test games. Balanced is the built-in defaults.
+ */
+static constexpr std::array<std::array<int32_t, AI_ECONOMY_COUNT>, AI_ECONOMY_PRESET_COUNT> AiEconomy_Presets{{
+    /* Balanced: the original game */
+    {0, 0, 0, 100, 3, 0, 0, 0, 0, 0, 1},
+    /* Expansion: economy first, 4 mines at least and one more every 30 turns, less stock counted, 2 surveyors */
+    {0, 0, 0, 70, 3, 0, 1, 4, 30, 0, 2},
+    /* Industry: factories grow with half of all factories and one more every 40 turns, a surplus to feed them */
+    {3, 2, 0, 100, 2, 40, 0, 2, 60, 0, 1},
+    /* Turtle: a lot of stock counted and a surplus of material and fuel, no growth of mines, at most 12 */
+    {4, 4, 0, 150, 4, 0, 0, 0, 0, 12, 1},
+    /* Large Map: economy first, 6 mines at least and one more every 25 turns, 3 surveyors */
+    {0, 0, 0, 80, 3, 0, 1, 6, 25, 0, 3},
+}};
+
 /* the key in save files is the setting name without the prefix */
 static constexpr size_t AiEconomy_KeyPrefixLength{sizeof("ai_economy_") - 1};
 
@@ -162,6 +178,58 @@ AiEconomyConfig AiEconomy_GetDefaultConfig() {
     }
 
     return config;
+}
+
+const char* AiEconomy_GetPresetName(int32_t preset) {
+    switch (preset) {
+        case AI_ECONOMY_PRESET_BALANCED:
+            return _(d78e);
+        case AI_ECONOMY_PRESET_EXPANSION:
+            return _(d78f);
+        case AI_ECONOMY_PRESET_INDUSTRY:
+            return _(d790);
+        case AI_ECONOMY_PRESET_TURTLE:
+            return _(d791);
+        case AI_ECONOMY_PRESET_LARGE_MAP:
+            return _(d792);
+        default:
+            return "";
+    }
+}
+
+const char* AiEconomy_GetPresetDescription(int32_t preset) {
+    switch (preset) {
+        case AI_ECONOMY_PRESET_BALANCED:
+            return _(d793);
+        case AI_ECONOMY_PRESET_EXPANSION:
+            return _(d794);
+        case AI_ECONOMY_PRESET_INDUSTRY:
+            return _(d795);
+        case AI_ECONOMY_PRESET_TURTLE:
+            return _(d796);
+        case AI_ECONOMY_PRESET_LARGE_MAP:
+            return _(d797);
+        default:
+            return "";
+    }
+}
+
+AiEconomyConfig AiEconomy_GetPresetConfig(int32_t preset) {
+    AiEconomyConfig config;
+
+    config.values = AiEconomy_Presets[std::clamp(preset, 0, static_cast<int32_t>(AI_ECONOMY_PRESET_COUNT) - 1)];
+
+    return AiEconomy_Clamp(config);
+}
+
+int32_t AiEconomy_FindPreset(const AiEconomyConfig& config) {
+    for (int32_t preset = 0; preset < AI_ECONOMY_PRESET_COUNT; ++preset) {
+        if (AiEconomy_GetPresetConfig(preset) == config) {
+            return preset;
+        }
+    }
+
+    return -1;
 }
 
 static AiEconomyConfig AiEconomy_ReadSettings(int32_t team) {

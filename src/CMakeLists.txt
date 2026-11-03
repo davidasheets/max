@@ -187,6 +187,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/autosavemenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aitargeting.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/hotkeys.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/colorpickermenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/morepreferencesmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/ticktimer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/scripter.cpp

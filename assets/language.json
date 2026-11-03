@@ -9242,6 +9242,63 @@
 		},
 		"d785": {
 			"en-US": "No autosaves yet."
+		},
+		"d786": {
+			"en-US": "Overlay Colors"
+		},
+		"d787": {
+			"en-US": "Off Buildings"
+		},
+		"d788": {
+			"en-US": "Off Generators"
+		},
+		"d789": {
+			"en-US": "Debris"
+		},
+		"d78a": {
+			"en-US": "Idle Builders"
+		},
+		"d78b": {
+			"en-US": "Upgradable"
+		},
+		"d78c": {
+			"en-US": "Colors..."
+		},
+		"d78d": {
+			"en-US": "Preset"
+		},
+		"d78e": {
+			"en-US": "Balanced"
+		},
+		"d78f": {
+			"en-US": "Expansion"
+		},
+		"d790": {
+			"en-US": "Industry"
+		},
+		"d791": {
+			"en-US": "Turtle"
+		},
+		"d792": {
+			"en-US": "Large Map"
+		},
+		"d793": {
+			"en-US": "The defaults, which are the rules of the original game."
+		},
+		"d794": {
+			"en-US": "Economy first, mines kept ahead of need and a smaller stockpile weight, two surveyors: claims resources early."
+		},
+		"d795": {
+			"en-US": "More factories: they grow with half of all factories and one more comes every 40 turns, with some surplus."
+		},
+		"d796": {
+			"en-US": "A heavy stockpile weight, surplus material and fuel and at most 12 mines: a slow and safe economy."
+		},
+		"d797": {
+			"en-US": "Three surveyors, economy first and mines that start early and keep growing: for large maps."
+		},
+		"d798": {
+			"en-US": "Click an overlay, then click the color it should have."
 		}
 	}
 }

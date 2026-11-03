@@ -6290,6 +6290,17 @@
 					"en-US": "The key that shows the survey display when the Survey button is off, and hides it when the button is on. The button itself does not change. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
 				}
 			},
+			"COLORS_BUTTON": {
+				"coordinates": {
+					"ux": 472,
+					"uy": 65,
+					"lx": 572,
+					"ly": 95
+				},
+				"text": {
+					"en-US": "Opens the overlay colors: the color of the stripes on buildings that are off, on power generators that are off, on debris and on idle builders, and of the arrow on upgradable buildings and units. The colors are kept when you press Done there, even if you cancel More Preferences afterwards."
+				}
+			},
 			"AI_TARGETING_BUTTON": {
 				"coordinates": {
 					"ux": 220,
@@ -6332,6 +6343,107 @@
 				},
 				"text": {
 					"en-US": "Keeps the changes to the markings and keys and closes More Preferences."
+				}
+			}
+		},
+		"COLOR_PICKER_SETUP": {
+			"OFF_BUILDINGS": {
+				"coordinates": {
+					"ux": 230,
+					"uy": 78,
+					"lx": 574,
+					"ly": 104
+				},
+				"text": {
+					"en-US": "Off Buildings: the color of the stripes on your buildings that are switched off, and factories that were stopped, when Mark Off Buildings is checked. Click the row to pick it, then click a color below."
+				}
+			},
+			"OFF_GENERATORS": {
+				"coordinates": {
+					"ux": 230,
+					"uy": 104,
+					"lx": 574,
+					"ly": 130
+				},
+				"text": {
+					"en-US": "Off Generators: the color of the stripes on your power generators and power stations that are switched off, when Mark Off Generators is checked. Click the row to pick it, then click a color below."
+				}
+			},
+			"DEBRIS": {
+				"coordinates": {
+					"ux": 230,
+					"uy": 130,
+					"lx": 574,
+					"ly": 156
+				},
+				"text": {
+					"en-US": "Debris: the color of the stripes on debris that a bulldozer can turn into material when Mark Debris is checked, and of the ring and number that show the material. Click the row to pick it, then click a color below."
+				}
+			},
+			"IDLE_BUILDERS": {
+				"coordinates": {
+					"ux": 230,
+					"uy": 156,
+					"lx": 574,
+					"ly": 182
+				},
+				"text": {
+					"en-US": "Idle Builders: the color of the stripes on constructors and engineers that wait for orders, when Mark Idle Builders is checked. Click the row to pick it, then click a color below."
+				}
+			},
+			"UPGRADABLE": {
+				"coordinates": {
+					"ux": 230,
+					"uy": 182,
+					"lx": 574,
+					"ly": 208
+				},
+				"text": {
+					"en-US": "Upgradable: the color of the small arrow on buildings and units that can be upgraded, when Upgradable Buildings or Upgradable Units is checked. Click the row to pick it, then click a color below."
+				}
+			},
+			"COLORS": {
+				"coordinates": {
+					"ux": 238,
+					"uy": 232,
+					"lx": 558,
+					"ly": 376
+				},
+				"text": {
+					"en-US": "The colors to choose from. Click one to give it to the row that is marked with a white frame; the color in use by that row has a white frame as well. These colors look the same on every planet."
+				}
+			},
+			"DEFAULTS": {
+				"coordinates": {
+					"ux": 220,
+					"uy": 409,
+					"lx": 320,
+					"ly": 439
+				},
+				"text": {
+					"en-US": "Puts all five overlays back to their original colors: red for off buildings and generators, blue for debris, yellow for idle builders and green for upgradable buildings and units."
+				}
+			},
+			"CANCEL": {
+				"coordinates": {
+					"ux": 327,
+					"uy": 413,
+					"lx": 390,
+					"ly": 434
+				},
+				"text": {
+					"en-US": "Closes the overlay colors and keeps the colors as they were."
+				}
+			},
+			"DONE": {
+				"coordinates": {
+					"ux": 416,
+					"uy": 413,
+					"lx": 478,
+					"ly": 434
+				},
+				"text": {
+					"en-US": "Keeps the colors and closes the overlay colors. The map shows them at once."
 				}
 			}
 		},

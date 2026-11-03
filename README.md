@@ -114,6 +114,23 @@ versions use the defaults. Once a turn each computer player writes a line starti
 with its mines, factories, surveyors, mining capacity, the balance of production against needs (negative is short)
 and why it did or did not plan a mine.
 
+#### AI economy presets
+
+The Preset button of the dialog applies a set of values for a style of play to the Computer row (all computer
+players) or to the computer player being edited, which gets values of its own. Each click applies the next preset after
+the one the values match, the first one if they match none, and the information line names it. Like Defaults, a preset
+only sets the values in the dialog, Done keeps them. While the values are those of a preset, its name is shown after the
+description of the row. The presets are provisional: their values are first guesses that are to be tuned with test
+games.
+
+| Preset | Raw / Fuel / Gold surplus | Stockpile | Factory divisor | Factory every | Economy first | Minimum mines | Mine every | Maximum mines | Surveyors | Intent |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Balanced | 0 / 0 / 0 | 100% | 3 | Off | Off | 0 | Off | No limit | 1 | the defaults, the original game |
+| Expansion | 0 / 0 / 0 | 70% | 3 | Off | On | 4 | 30 turns | No limit | 2 | claims resources early with more mines and surveyors |
+| Industry | 3 / 2 / 0 | 100% | 2 | 40 turns | Off | 2 | 60 turns | No limit | 1 | more factories, with a surplus to feed them |
+| Turtle | 4 / 4 / 0 | 150% | 4 | Off | Off | 0 | Off | 12 | 1 | a slow and safe economy with a big reserve and few mines |
+| Large Map | 0 / 0 / 0 | 80% | 3 | Off | On | 6 | 25 turns | No limit | 3 | many surveyors and early, growing mines for big maps |
+
 ### AI settings for each computer player
 
 Both AI dialogs start with a Computer row. "All computers" shows the values every computer player uses, and the arrows
@@ -169,7 +186,8 @@ cannot be saved over from this screen.
 
 The More... button of the Preferences (in a game) and of the Setup screen (in the main menu) opens a second page with
 the additions of M.A.X. Port: the map markings, the keys of the range circles and the survey toggle, and the AI
-targeting and AI economy dialogs (not in network games). Done keeps the markings and keys, Cancel drops the changes.
+targeting and AI economy dialogs (not in network games). A Colors... button at the right end of the Map Markings line
+opens the overlay colors. Done keeps the markings and keys, Cancel drops the changes.
 
 ### Range circles for all units
 
@@ -221,6 +239,30 @@ transport or depot are not marked. The settings are `mark_upgradable_buildings` 
 Mark Idle Builders covers constructors and engineers that are on the map and wait for orders, with no path, by pulsing
 yellow stripes. Builders on sentry are not marked, since a parked builder is on purpose. The setting is
 `mark_idle_builders`.
+
+### Overlay colors
+
+The Colors... button of More Preferences opens a window with a row for each overlay: Off Buildings, Off Generators,
+Debris, Idle Builders and Upgradable, each with a swatch of its color. Click a row to select it (it gets a white
+frame), then click one of the 32 colors below to give it to that row. Defaults puts all five back, Cancel keeps the
+colors as they were and Done keeps the new ones and saves the settings at once, the map shows them right away. Debris
+is the color of the stripes on debris and also of the ring and number of the debris material. Cancel in More
+Preferences does not undo colors that were kept with Done in the color window.
+
+The settings are palette indices from 0 to 255 in the `PREFERENCES` section of `settings.json`, which can also be
+edited by hand to use any color of the palette:
+
+| Setting | Default | Overlay |
+|---|---|---|
+| `color_off_buildings` | 1 (red) | stripes on buildings that are off |
+| `color_off_generators` | 1 (red) | stripes on power generators that are off |
+| `color_debris` | 3 (blue) | stripes on debris, ring and number of the debris material |
+| `color_idle_builders` | 4 (yellow) | stripes on idle builders |
+| `color_upgradable` | 2 (green) | arrow on upgradable buildings and units |
+
+The 32 colors of the window are all from the part of the palette that is the same on every planet: the planets replace
+the entries 64 to 159 and color cycle parts of 9 to 31 and 96 to 127, so the entries 0 to 8, 32 to 63 and 160 to 255
+are fixed. An index that is typed into `settings.json` from the other ranges looks different on each planet.
 
 ### Warnings
 

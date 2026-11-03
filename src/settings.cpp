@@ -28,6 +28,7 @@
 #include <nlohmann/json.hpp>
 
 #include "aiteams.hpp"
+#include "color.h"
 #include "resource_manager.hpp"
 #include "utf8.hpp"
 
@@ -168,6 +169,11 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"warn_trapped_builder", {1, "PREFERENCES"}},
     {"warn_debris_overflow", {1, "PREFERENCES"}},
     {"grid_emphasis", {0, "PREFERENCES"}},
+    {"color_off_buildings", {COLOR_RED, "PREFERENCES"}},
+    {"color_off_generators", {COLOR_RED, "PREFERENCES"}},
+    {"color_debris", {COLOR_BLUE, "PREFERENCES"}},
+    {"color_idle_builders", {COLOR_YELLOW, "PREFERENCES"}},
+    {"color_upgradable", {COLOR_GREEN, "PREFERENCES"}},
     {"key_fill", {81, "PREFERENCES"}},
     {"key_empty", {69, "PREFERENCES"}},
     {"hotkey_own_ground_range", {SDL_SCANCODE_LSHIFT, "HOTKEYS"}},

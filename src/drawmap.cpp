@@ -97,6 +97,15 @@ static void DrawMap_DrawGridLineHorizontal(WindowInfo* window, const Rect& pixel
 static bool DrawMap_MarkOffBuildings;
 static bool DrawMap_MarkOffGenerators;
 
+/* The palette indices of the overlays, from the "color_*" preferences (see colorpickermenu.hpp). They are read together
+ * with the switches, a changed color redraws the units that have the overlay.
+ */
+static int32_t DrawMap_ColorOffBuildings{COLOR_RED};
+static int32_t DrawMap_ColorOffGenerators{COLOR_RED};
+static int32_t DrawMap_ColorDebris{COLOR_BLUE};
+static int32_t DrawMap_ColorIdleBuilders{COLOR_YELLOW};
+static int32_t DrawMap_ColorUpgradable{COLOR_GREEN};
+
 /* The "mark_rubble" preference: rubble that a bulldozer can turn into material gets a pulsing blue hatch. With it the
  * "show_rubble_material" preference shows how much material the rubble holds.
  */
@@ -104,8 +113,9 @@ static bool DrawMap_MarkRubble;
 static bool DrawMap_ShowRubbleMaterial;
 
 /* The "mark_upgradable_buildings" and "mark_upgradable_units" preferences: buildings and units of the player that can
- * be upgraded to the researched values get a small green arrow in the upper right corner. The "mark_idle_builders"
- * preference gives constructors and engineers that wait for orders a pulsing yellow hatch.
+ * be upgraded to the researched values get a small arrow in the upper right corner. The "mark_idle_builders"
+ * preference gives constructors and engineers that wait for orders a pulsing hatch. The colors are red, blue, yellow
+ * and green until the "color_*" preferences change them.
  */
 static bool DrawMap_MarkUpgradableBuildings;
 static bool DrawMap_MarkUpgradableUnits;
@@ -531,15 +541,19 @@ int32_t DrawMap_GetMarkColor(UnitInfo* unit) {
     if (DrawMap_IsBuildingOff(unit)) {
         const bool is_generator = unit->GetUnitType() == POWGEN || unit->GetUnitType() == POWERSTN;
 
-        return (is_generator ? DrawMap_MarkOffGenerators : DrawMap_MarkOffBuildings) ? COLOR_RED : -1;
+        if (is_generator) {
+            return DrawMap_MarkOffGenerators ? DrawMap_ColorOffGenerators : -1;
+        }
+
+        return DrawMap_MarkOffBuildings ? DrawMap_ColorOffBuildings : -1;
     }
 
     if (DrawMap_MarkRubble && DrawMap_IsScavengeableRubble(unit)) {
-        return COLOR_BLUE;
+        return DrawMap_ColorDebris;
     }
 
     if (DrawMap_MarkIdleBuilders && DrawMap_IsIdleBuilder(unit)) {
-        return COLOR_YELLOW;
+        return DrawMap_ColorIdleBuilders;
     }
 
     return -1;
@@ -573,18 +587,35 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const bool mark_idle_builders = ResourceManager_GetSettings()->GetNumericValue("mark_idle_builders") != 0;
     const int32_t grid_emphasis = static_cast<int32_t>(ResourceManager_GetSettings()->GetNumericValue("grid_emphasis"));
 
+    const auto read_color = [](const char* key) {
+        return std::clamp<int32_t>(ResourceManager_GetSettings()->GetNumericValue(key), 0, 255);
+    };
+    const int32_t color_off_buildings = read_color("color_off_buildings");
+    const int32_t color_off_generators = read_color("color_off_generators");
+    const int32_t color_debris = read_color("color_debris");
+    const int32_t color_idle_builders = read_color("color_idle_builders");
+    const int32_t color_upgradable = read_color("color_upgradable");
+
     /* a switch that changed adds or removes the marker of every unit that could have one, so does an upgrade that
-     * changed which units can be upgraded
+     * changed which units can be upgraded, and so does a color that changed
      */
-    const bool switched = mark_buildings != DrawMap_MarkOffBuildings || mark_generators != DrawMap_MarkOffGenerators ||
-                          mark_rubble != DrawMap_MarkRubble || show_rubble_material != DrawMap_ShowRubbleMaterial ||
-                          mark_upgradable_buildings != DrawMap_MarkUpgradableBuildings ||
-                          mark_upgradable_units != DrawMap_MarkUpgradableUnits ||
-                          mark_idle_builders != DrawMap_MarkIdleBuilders ||
-                          (DrawMap_UpgradeMarkersDirty && (mark_upgradable_buildings || mark_upgradable_units));
+    const bool switched =
+        color_off_buildings != DrawMap_ColorOffBuildings || color_off_generators != DrawMap_ColorOffGenerators ||
+        color_debris != DrawMap_ColorDebris || color_idle_builders != DrawMap_ColorIdleBuilders ||
+        color_upgradable != DrawMap_ColorUpgradable || mark_buildings != DrawMap_MarkOffBuildings ||
+        mark_generators != DrawMap_MarkOffGenerators || mark_rubble != DrawMap_MarkRubble ||
+        show_rubble_material != DrawMap_ShowRubbleMaterial ||
+        mark_upgradable_buildings != DrawMap_MarkUpgradableBuildings ||
+        mark_upgradable_units != DrawMap_MarkUpgradableUnits || mark_idle_builders != DrawMap_MarkIdleBuilders ||
+        (DrawMap_UpgradeMarkersDirty && (mark_upgradable_buildings || mark_upgradable_units));
     bool redraw = false;
 
     DrawMap_UpgradeMarkersDirty = false;
+    DrawMap_ColorOffBuildings = color_off_buildings;
+    DrawMap_ColorOffGenerators = color_off_generators;
+    DrawMap_ColorDebris = color_debris;
+    DrawMap_ColorIdleBuilders = color_idle_builders;
+    DrawMap_ColorUpgradable = color_upgradable;
     DrawMap_MarkOffBuildings = mark_buildings;
     DrawMap_MarkOffGenerators = mark_generators;
     DrawMap_MarkRubble = mark_rubble;
@@ -761,7 +792,7 @@ void DrawMap_RenderUpgradeArrow(UnitInfoGroup* group, UnitInfo* unit) {
             const int32_t arrow_y = y - uly;
 
             if (is_arrow(arrow_x, arrow_y)) {
-                line[x] = COLOR_GREEN;
+                line[x] = static_cast<uint8_t>(DrawMap_ColorUpgradable);
 
             } else if (is_arrow(arrow_x - 1, arrow_y) || is_arrow(arrow_x + 1, arrow_y) ||
                        is_arrow(arrow_x, arrow_y - 1) || is_arrow(arrow_x, arrow_y + 1) ||
@@ -1577,7 +1608,7 @@ void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed)
                 if (distance <= diameter * diameter) {
                     const int32_t inner = diameter - 2 * DrawMap_RubbleRingWidth;
 
-                    line[x] = (distance > inner * inner) ? COLOR_BLUE : COLOR_BLACK;
+                    line[x] = (distance > inner * inner) ? static_cast<uint8_t>(DrawMap_ColorDebris) : COLOR_BLACK;
                 }
             }
         }
@@ -1586,7 +1617,7 @@ void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed)
         const int32_t height = std::min(tile_size, text_height + 2);
 
         Text_TextBox(window->buffer, window->width, text.c_str(), ulx + (tile_size - width) / 2,
-                     uly + (tile_size - height) / 2, width, height, COLOR_BLUE, true);
+                     uly + (tile_size - height) / 2, width, height, DrawMap_ColorDebris, true);
     }
 }
 
