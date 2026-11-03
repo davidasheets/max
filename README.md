@@ -257,7 +257,37 @@ cannot be saved over from this screen.
 The More... button of the Preferences (in a game) and of the Setup screen (in the main menu) opens a second page with
 the additions of M.A.X. Port: the map markings, the keys of the range circles and the survey toggle, and the AI
 targeting and AI economy dialogs (not in network games). A Colors... button at the right end of the Map Markings line
-opens the overlay colors. Done keeps the markings and keys, Cancel drops the changes.
+opens the overlay colors, an Actions... button at the right end of the Keys line opens the switches and keys of
+Actions and displays (below). Done keeps the markings and keys, Cancel drops the changes.
+
+### Actions and displays
+
+The Actions... button of More Preferences opens a dialog that can turn off every extra button, display and key that M.A.X.
+Port added to the game, and sets the keys of the quick actions. Everything is on by default, so the game plays as
+described in this file; a switch that is off takes the feature out completely (no button, no reserved space, the key does
+nothing) and the game then behaves as it did before the feature existed. The values apply at once, also in a running
+game, and are kept in the `PREFERENCES` section of `settings.json`, where they can be edited too (1 = on, 0 = off):
+
+| Row in the dialog | Setting | What it switches |
+|---|---|---|
+| Fill and Empty | `quick_fill_empty` | the Fill and Empty keys and the fill and empty buttons of the popup menu |
+| Fill key | `key_fill` (Q) | the key of Fill, 0 = no key, the popup button stays |
+| Empty key | `key_empty` (E) | the key of Empty, 0 = no key, the popup button stays |
+| Repeat build | `quick_repeat_build` | the key that repeats the last build |
+| Repeat build key | `key_repeat_build` (C) | its key, 0 = no key |
+| Square build button | `square_build_button` | the Square button of the engineer build menu (Path returns to its original place) |
+| Max Material button | `max_material_button` | the Max Material button of the allocation screen of mining stations |
+| Connector transfer | `connector_transfer` | transfer from connectors and other buildings without cargo |
+| Unit info lines | `unit_info_lines` | the extra lines of the unit info window, only the two status lines of the original are left |
+| Upgrade cost hints | `upgrade_cost_hints` | the cost shown over Upgrade and Upgrade All in the popup menu |
+| Economy report | `economy_report` | the Economy tab of the Reports screen (the numbers are still recorded) |
+
+The key rows show a letter. Click the field and press the new key, Del clears the key and Esc keeps the old one. The
+keys are letters (the settings hold the character code of the upper case letter, 81 for Q); the quick keys must differ
+from each other and cannot be a key the game already uses: F and G on the map, the digits and the first letters of the
+popup buttons (such as A, B, D, L, M, P, R, S, U and X in English), which work while a unit is selected. The default
+keys Q, E and C are always allowed. A key row is dimmed while its switch is off. Defaults puts back all switches and
+the keys Q, E and C, Done keeps the choices, Cancel drops them.
 
 ### Range circles for all units
 
@@ -336,7 +366,7 @@ are fixed. An index that is typed into `settings.json` from the other ranges loo
 
 ### Economy report
 
-The Reports screen has a fifth tab, Economy. It shows the economy of your team: first for all buildings together, then
+The Reports screen has a fifth tab, Economy (it can be turned off in Actions and displays). It shows the economy of your team: first for all buildings together, then
 for each complex (a group of connected buildings, the one with the most buildings first). The rows are Material, Fuel,
 Gold, Power and Workers, with four columns: what is made now (mined, generated or available), what is used now, Max
 mined (what could be made if every mine worked at its maximum, every generator and habitat was on) and Max used (what
@@ -379,7 +409,8 @@ when neither is. The Survey button itself does not change, turning the key off r
 
 ### Repeat the last build
 
-With a constructor or an engineer selected and waiting for orders, the C key starts the last building or unit that was
+With a constructor or an engineer selected and waiting for orders, the C key (the repeat build key, which can be
+changed or turned off in Actions and displays) starts the last building or unit that was
 built with that kind of builder, at the same build speed (x1, x2 or x4), as if it had been picked in the Build menu and
 Done was clicked. The game remembers the last choice for each kind of builder separately, until the game is closed.
 Buildings go to site selection as usual, small units are built in place, and the usual warning appears when there is not
@@ -391,13 +422,14 @@ The build menu of an engineer has a Square button next to the Path button. It bu
 of a 2x2 square that includes the engineer's square, one square after the other, starting under the engineer, which is
 handy for platforms, roads or connectors that should cover an area. In site selection the mouse position chooses which
 of the four 2x2 squares around the engineer is used, and the cursor shows when one of the squares cannot take the item
-(for instance because it already has one). Buildings that take a 2x2 square of their own ignore the button. The C key
-repeats the last build in the same way, Path and Square included.
+(for instance because it already has one). Buildings that take a 2x2 square of their own ignore the button. The repeat
+build key (C) repeats the last build in the same way, Path and Square included. The Square button can be turned off in
+Actions and displays, Path then goes back to its original place.
 
 ### Fill and Empty
 
 With a constructor, an engineer or a supply truck (cargo, fuel or gold) selected and waiting for orders, the Fill and
-Empty keys (Q and E by default) and the fill and empty buttons of the popup menu move cargo between the unit and the
+Empty keys (Q and E by default, set in Actions and displays) and the fill and empty buttons of the popup menu move cargo between the unit and the
 storage next to it, without opening the Transfer dialog. Fill takes as much of the unit's cargo type as fits from the
 connected storage, Empty puts all of the cargo of the unit into it, limited by the free capacity of the storage. It is
 done as a normal transfer, with the usual message and voice, and it is the same order for network games. The unit must
@@ -407,8 +439,8 @@ storage in reach. Without storage a message says so, as it does when there is no
 E key means Empty and no longer the enter button, which keeps its number key.
 
 The keys are `key_fill` and `key_empty` in the `PREFERENCES` section of `settings.json`, as the character code of an
-upper case letter (81 for Q and 69 for E). Pick letters that the map does not use already (F, G and C do something),
-or 0 to switch a key off.
+upper case letter (81 for Q and 69 for E), and are set in Actions and displays, where a key can also be cleared (0).
+`quick_fill_empty` (1 by default) turns both keys and the two popup buttons off together.
 
 ### Material for builders at work
 

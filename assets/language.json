@@ -9461,6 +9461,84 @@
 		},
 		"d7a9": {
 			"en-US": "Square"
+		},
+		"d830": {
+			"en-US": "Actions..."
+		},
+		"d831": {
+			"en-US": "Actions and displays"
+		},
+		"d832": {
+			"en-US": "Fill and Empty"
+		},
+		"d833": {
+			"en-US": "The Fill and Empty keys and popup buttons of builders and supply trucks that stand next to a storage."
+		},
+		"d834": {
+			"en-US": "Fill key"
+		},
+		"d835": {
+			"en-US": "The key that fills the selected unit from the storage next to it. Click the field to change it."
+		},
+		"d836": {
+			"en-US": "Empty key"
+		},
+		"d837": {
+			"en-US": "The key that empties the selected unit into the storage next to it. Click the field to change it."
+		},
+		"d838": {
+			"en-US": "Repeat build"
+		},
+		"d839": {
+			"en-US": "The key that starts the last build again with the selected constructor or engineer."
+		},
+		"d83a": {
+			"en-US": "Repeat build key"
+		},
+		"d83b": {
+			"en-US": "The key that repeats the last build. Click the field to change it."
+		},
+		"d83c": {
+			"en-US": "Square build button"
+		},
+		"d83d": {
+			"en-US": "The Square button of the engineer build menu, which builds on a square of 2 by 2."
+		},
+		"d83e": {
+			"en-US": "Max Material button"
+		},
+		"d83f": {
+			"en-US": "The Max Material button of the allocation screen of a mining station."
+		},
+		"d840": {
+			"en-US": "Connector transfer"
+		},
+		"d841": {
+			"en-US": "Lets connectors and other buildings without cargo transfer through the storage of their complex."
+		},
+		"d842": {
+			"en-US": "Unit info lines"
+		},
+		"d843": {
+			"en-US": "The extra lines of the unit info window: what is being built, turns left, mining output and eco-sphere points."
+		},
+		"d844": {
+			"en-US": "Upgrade cost hints"
+		},
+		"d845": {
+			"en-US": "The cost that shows while the mouse is on Upgrade or Upgrade All in the popup of a building."
+		},
+		"d846": {
+			"en-US": "Economy report"
+		},
+		"d847": {
+			"en-US": "The Economy tab of the Reports screen."
+		},
+		"d848": {
+			"en-US": "Press a key. Del clears it, Esc keeps the old one."
+		},
+		"d849": {
+			"en-US": "%c is already used."
 		}
 	}
 }

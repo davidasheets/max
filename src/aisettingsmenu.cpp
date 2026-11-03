@@ -67,6 +67,10 @@ public:
     [[nodiscard]] virtual bool IsChoice(int32_t row) const = 0;
     /* inactive rows are shown dimmed */
     [[nodiscard]] virtual bool IsActive(int32_t row) const { return true; }
+    /* key rows show a key and capture the next key press when clicked, they have no arrows */
+    [[nodiscard]] virtual bool IsKey(int32_t row) const { return false; }
+    /* the text that says why \p key (an upper-case letter or digit) cannot be the key of the row, empty if it can */
+    [[nodiscard]] virtual std::string CheckKey(int32_t row, int32_t key) const { return {}; }
     /* the color of a small square before the value, -1 for none */
     [[nodiscard]] virtual int32_t GetSwatchColor(int32_t row) const { return -1; }
     /* the caption of the button that puts the rows back, and whether the labels are too long for the short layouts */
@@ -552,6 +556,164 @@ public:
     }
 };
 
+/* The switches of the quick actions and of the extra displays, and the keys of the quick actions. A switch that is off
+ * removes the feature from the game, see the settings of the same names.
+ */
+class ActionsModel : public AiSettingsModel {
+    static constexpr int32_t RowCount{11};
+
+    struct Row {
+        const char* setting;
+        int32_t default_value;
+        bool is_key;
+        /* the row of the switch that a key row belongs to */
+        int32_t switch_row;
+    };
+
+    static constexpr Row Rows[RowCount] = {{"quick_fill_empty", 1, false, -1},    {"key_fill", 'Q', true, 0},
+                                           {"key_empty", 'E', true, 0},           {"quick_repeat_build", 1, false, -1},
+                                           {"key_repeat_build", 'C', true, 3},    {"square_build_button", 1, false, -1},
+                                           {"max_material_button", 1, false, -1}, {"connector_transfer", 1, false, -1},
+                                           {"unit_info_lines", 1, false, -1},     {"upgrade_cost_hints", 1, false, -1},
+                                           {"economy_report", 1, false, -1}};
+
+    int32_t values[RowCount];
+
+public:
+    ActionsModel() {
+        const auto settings = ResourceManager_GetSettings();
+
+        for (int32_t row = 0; row < RowCount; ++row) {
+            values[row] = settings->GetNumericValue(Rows[row].setting, Rows[row].default_value);
+
+            SetValue(row, values[row]);
+        }
+    }
+
+    /* writes the values to the settings, the game reads them whenever it uses them */
+    void Apply() const {
+        const auto settings = ResourceManager_GetSettings();
+
+        for (int32_t row = 0; row < RowCount; ++row) {
+            settings->SetNumericValue(Rows[row].setting, values[row]);
+        }
+
+        (void)settings->Save();
+    }
+
+    [[nodiscard]] const char* GetTitle() const override { return _(d831); }
+    [[nodiscard]] int32_t GetRowCount() const override { return RowCount; }
+
+    [[nodiscard]] const char* GetLabel(int32_t row) const override {
+        switch (row) {
+            case 0:
+                return _(d832);
+            case 1:
+                return _(d834);
+            case 2:
+                return _(d836);
+            case 3:
+                return _(d838);
+            case 4:
+                return _(d83a);
+            case 5:
+                return _(d83c);
+            case 6:
+                return _(d83e);
+            case 7:
+                return _(d840);
+            case 8:
+                return _(d842);
+            case 9:
+                return _(d844);
+            default:
+                return _(d846);
+        }
+    }
+
+    [[nodiscard]] std::string GetText(int32_t row) const override {
+        if (Rows[row].is_key) {
+            return values[row] == 0 ? std::string(_(d761)) : std::string(1, static_cast<char>(values[row]));
+        }
+
+        return values[row] ? _(d748) : _(d747);
+    }
+
+    [[nodiscard]] const char* GetDescription(int32_t row) const override {
+        switch (row) {
+            case 0:
+                return _(d833);
+            case 1:
+                return _(d835);
+            case 2:
+                return _(d837);
+            case 3:
+                return _(d839);
+            case 4:
+                return _(d83b);
+            case 5:
+                return _(d83d);
+            case 6:
+                return _(d83f);
+            case 7:
+                return _(d841);
+            case 8:
+                return _(d843);
+            case 9:
+                return _(d845);
+            default:
+                return _(d847);
+        }
+    }
+
+    [[nodiscard]] int32_t GetValue(int32_t row) const override { return values[row]; }
+
+    void SetValue(int32_t row, int32_t value) override {
+        values[row] = Rows[row].is_key ? std::clamp(value, 0, 255) : (value != 0 ? 1 : 0);
+    }
+
+    [[nodiscard]] bool IsChoice(int32_t row) const override { return !Rows[row].is_key; }
+    [[nodiscard]] bool IsKey(int32_t row) const override { return Rows[row].is_key; }
+
+    /* a key row does nothing while its switch is off */
+    [[nodiscard]] bool IsActive(int32_t row) const override {
+        return Rows[row].switch_row < 0 || values[Rows[row].switch_row] != 0;
+    }
+
+    /* the quick keys differ from each other and from the keys of the map and the popup menu, except that the key a row
+     * has by default is always allowed for it
+     */
+    [[nodiscard]] std::string CheckKey(int32_t row, int32_t key) const override {
+        bool used = key != Rows[row].default_value && !GameManager_IsQuickKeyAvailable(key);
+
+        for (int32_t other = 0; other < RowCount; ++other) {
+            used = used || (other != row && Rows[other].is_key && values[other] == key);
+        }
+
+        if (used) {
+            char text[80];
+
+            SDL_snprintf(text, sizeof(text), _(d849), static_cast<int>(key));
+
+            return text;
+        }
+
+        return {};
+    }
+
+    void Step(int32_t row, int32_t direction) override {
+        if (!Rows[row].is_key) {
+            values[row] = 1 - values[row];
+        }
+    }
+
+    void RestoreDefaults(bool in_game) override {
+        for (int32_t row = 0; row < RowCount; ++row) {
+            values[row] = Rows[row].default_value;
+        }
+    }
+};
+
 /* Where things go in the dialog frame. Short lists use the frame of the game's message boxes, longer ones the frame of
  * the preferences.
  */
@@ -617,6 +779,8 @@ class AiSettingsMenu : public Window {
     std::vector<Button*> row_buttons;
     TextEdit* text_edit{nullptr};
     int32_t edit_row{-1};
+    /* the key row that waits for a key press */
+    int32_t key_row{-1};
     char edit_buffer[12]{};
     std::unique_ptr<uint8_t[]> info_background;
     bool event_done{false};
@@ -633,6 +797,9 @@ class AiSettingsMenu : public Window {
     void Step(int32_t row, int32_t direction);
     void StartEdit(int32_t row);
     void FinishEdit(bool accept);
+    void StartKeyCapture(int32_t row);
+    void FinishKeyCapture();
+    bool ProcessKeyCapture(int32_t key);
 
 public:
     AiSettingsMenu(AiSettingsModel& model, bool in_game);
@@ -683,8 +850,15 @@ AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
         Text_TextBox(window.buffer, window.width, model.GetLabel(row), layout.left, uly, layout.label_width, row_height,
                      GNW_TEXT_OUTLINE | 0xFF, false);
 
-        Button* previous = new (std::nothrow) Button(UPGLFT_U, UPGLFT_D, field.ulx - arrow_width - 2, arrow_uly);
-        Button* next = new (std::nothrow) Button(UPGRGT_U, UPGRGT_D, field.lrx + 2, arrow_uly);
+        /* the value of a key row is a key, the arrows have nothing to step through */
+        Button* previous = nullptr;
+        Button* next = nullptr;
+
+        if (!model.IsKey(row)) {
+            previous = new (std::nothrow) Button(UPGLFT_U, UPGLFT_D, field.ulx - arrow_width - 2, arrow_uly);
+            next = new (std::nothrow) Button(UPGRGT_U, UPGRGT_D, field.lrx + 2, arrow_uly);
+        }
+
         Button* value = new (std::nothrow) Button(field.ulx, field.uly, field.lrx - field.ulx, field.lry - field.uly);
 
         const int32_t r_values[] = {AI_SETTINGS_MENU_KEY_PREVIOUS + row, AI_SETTINGS_MENU_KEY_NEXT + row,
@@ -692,6 +866,10 @@ AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
         Button* const buttons[] = {previous, next, value};
 
         for (int32_t i = 0; i < 3; ++i) {
+            if (!buttons[i]) {
+                continue;
+            }
+
             buttons[i]->SetRValue(r_values[i]);
             buttons[i]->SetPValue(GNW_INPUT_PRESS + r_values[i]);
             buttons[i]->SetSfx(KCARG0);
@@ -773,7 +951,7 @@ void AiSettingsMenu::DrawRow(int32_t row) {
     const Rect field = GetFieldBounds(row);
     const int32_t width = field.lrx - field.ulx;
     const int32_t height = field.lry - field.uly;
-    const std::string text = model.GetText(row);
+    const std::string text = row == key_row ? std::string("?") : model.GetText(row);
 
     buf_fill(&window.buffer[field.uly * window.width + field.ulx], width, height, window.width, COLOR_BLACK);
 
@@ -792,7 +970,10 @@ void AiSettingsMenu::DrawRow(int32_t row) {
 
     Text_SetFont(GNW_TEXT_FONT_5);
     Text_TextBox(window.buffer, window.width, text.c_str(), text_ulx, field.uly, field.lrx - text_ulx, height,
-                 model.IsActive(row) ? 0xA2 : COLOR_ROMAN_SILVER, true);
+                 row == key_row        ? COLOR_YELLOW
+                 : model.IsActive(row) ? 0xA2
+                                       : COLOR_ROMAN_SILVER,
+                 true);
 }
 
 void AiSettingsMenu::DrawRows() {
@@ -907,6 +1088,77 @@ void AiSettingsMenu::FinishEdit(bool accept) {
     win_draw_rect(window.id, &window.window);
 }
 
+/* the next key press is the key of the row */
+void AiSettingsMenu::StartKeyCapture(int32_t row) {
+    const int32_t old_row = key_row;
+
+    info_row = row;
+    key_row = row;
+    info_text = _(d848);
+
+    if (old_row >= 0) {
+        DrawRow(old_row);
+    }
+
+    DrawRow(row);
+    DrawInfo();
+
+    win_draw_rect(window.id, &window.window);
+}
+
+void AiSettingsMenu::FinishKeyCapture() {
+    key_row = -1;
+    info_text.clear();
+
+    DrawRows();
+    DrawInfo();
+
+    win_draw_rect(window.id, &window.window);
+}
+
+/* Returns true if the key was taken. Letters and digits set the key, Del and Backspace clear it, Esc keeps the old one,
+ * a click or any other control ends the capture and is handled as usual. A key that is not allowed is refused and the
+ * capture goes on.
+ */
+bool AiSettingsMenu::ProcessKeyCapture(int32_t key) {
+    if (key < 0) {
+        return false;
+    }
+
+    if (key >= 1000) {
+        FinishKeyCapture();
+
+        return false;
+    }
+
+    if (key == GNW_KB_KEY_ESCAPE) {
+        FinishKeyCapture();
+
+    } else if (key == GNW_KB_KEY_DELETE || key == GNW_KB_KEY_BACKSPACE) {
+        model.SetValue(key_row, 0);
+        FinishKeyCapture();
+
+    } else if ((key >= 'A' && key <= 'Z') || (key >= 'a' && key <= 'z') || (key >= '0' && key <= '9')) {
+        const int32_t upper_key = (key >= 'a' && key <= 'z') ? key - 'a' + 'A' : key;
+        const std::string reason = model.CheckKey(key_row, upper_key);
+
+        if (reason.empty()) {
+            model.SetValue(key_row, upper_key);
+            FinishKeyCapture();
+
+        } else {
+            info_text = reason;
+
+            DrawInfo();
+
+            win_draw_rect(window.id, &window.window);
+        }
+    }
+
+    /* the other keys do nothing while a key is waited for */
+    return true;
+}
+
 bool AiSettingsMenu::Run() {
     bool event_release = false;
 
@@ -915,6 +1167,10 @@ bool AiSettingsMenu::Run() {
 
         if (key > 0 && key < GNW_INPUT_PRESS) {
             event_release = false;
+        }
+
+        if (key_row >= 0 && ProcessKeyCapture(key)) {
+            continue;
         }
 
         if (text_edit) {
@@ -989,7 +1245,10 @@ bool AiSettingsMenu::Run() {
         } else if (key >= AI_SETTINGS_MENU_KEY_FIELD && key < AI_SETTINGS_MENU_KEY_FIELD + row_count) {
             const int32_t row = key - AI_SETTINGS_MENU_KEY_FIELD;
 
-            if (model.IsChoice(row)) {
+            if (model.IsKey(row)) {
+                StartKeyCapture(row);
+
+            } else if (model.IsChoice(row)) {
                 Step(row, 1);
 
             } else {
@@ -1052,6 +1311,21 @@ void AiStrategyMenu_Edit() {
 
     {
         AiSettingsMenu menu(model, true);
+
+        result = menu.Run();
+    }
+
+    if (result) {
+        model.Apply();
+    }
+}
+
+void ActionsMenu_Edit() {
+    ActionsModel model;
+    bool result;
+
+    {
+        AiSettingsMenu menu(model, false);
 
         result = menu.Run();
     }

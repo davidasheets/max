@@ -381,7 +381,9 @@ bool AbstractBuildMenu::ProcessKey(int32_t key) {
                         } break;
 
                         case 1107: {
-                            button_square_build->PlaySound();
+                            if (button_square_build) {
+                                button_square_build->PlaySound();
+                            }
                         } break;
 
                         default: {
@@ -859,13 +861,18 @@ MobileBuildMenu::MobileBuildMenu(UnitInfo* unit) : AbstractBuildMenu(CONBUILD, u
     build_rate_x4 = new (std::nothrow) Button(BLD4X_U, BLD4X_D, 292, 394);
 
     if (unit->GetUnitType() == ENGINEER) {
-        button_path_build = new (std::nothrow) Button(BLDPTH_U, BLDPTH_D, 312, 427);
+        /* without the Square button Path keeps the place it has in the original game */
+        const bool square_button = ResourceManager_GetSettings()->GetNumericValue("square_build_button") != 0;
+
+        button_path_build = new (std::nothrow) Button(BLDPTH_U, BLDPTH_D, square_button ? 312 : 347, 427);
 
         button_path_build->SetCaption(_(62fa));
 
-        button_square_build = new (std::nothrow) Button(BLDPTH_U, BLDPTH_D, 379, 427);
+        if (square_button) {
+            button_square_build = new (std::nothrow) Button(BLDPTH_U, BLDPTH_D, 379, 427);
 
-        button_square_build->SetCaption(_(d7a9));
+            button_square_build->SetCaption(_(d7a9));
+        }
     }
 
     window_info = window;
@@ -928,8 +935,10 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
 
         const auto& base_unit = ResourceManager_GetUnit(unit_type);
 
-        /* a building has a square of its own */
-        if ((base_unit.GetFlags() & BUILDING) && build_mode == BUILD_MODE_SQUARE) {
+        /* a building has a square of its own, and a last build in square mode is a normal one without the button */
+        if (build_mode == BUILD_MODE_SQUARE &&
+            ((base_unit.GetFlags() & BUILDING) ||
+             !ResourceManager_GetSettings()->GetNumericValue("square_build_button"))) {
             build_mode = BUILD_MODE_NORMAL;
         }
 

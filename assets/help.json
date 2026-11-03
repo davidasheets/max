@@ -6301,6 +6301,17 @@
 					"en-US": "Opens the overlay colors: the color of the stripes on buildings that are off, on power generators that are off, on debris and on idle builders, and of the arrow on upgradable buildings and units. The colors are kept when you press Done there, even if you cancel More Preferences afterwards."
 				}
 			},
+			"ACTIONS_BUTTON": {
+				"coordinates": {
+					"ux": 472,
+					"uy": 195,
+					"lx": 572,
+					"ly": 225
+				},
+				"text": {
+					"en-US": "Opens Actions and displays: switches for the Fill and Empty, Repeat build, Square build, Max Material, connector transfer, unit info lines, upgrade cost hints and Economy report additions, and the keys for Fill, Empty and Repeat build. The choices are kept when you press Done there, even if you cancel More Preferences afterwards."
+				}
+			},
 			"AI_TARGETING_BUTTON": {
 				"coordinates": {
 					"ux": 220,

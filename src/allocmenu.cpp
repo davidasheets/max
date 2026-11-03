@@ -31,6 +31,7 @@
 #include "remote.hpp"
 #include "resource_manager.hpp"
 #include "scrollbar.hpp"
+#include "settings.hpp"
 #include "survey.hpp"
 #include "text.hpp"
 #include "units_manager.hpp"
@@ -38,6 +39,7 @@
 
 #define ALLOCATION_MENU_CONTROL_ITEM_COUNT 12
 #define ALLOCATION_MENU_TITLE_COUNT 10
+#define ALLOCATION_MENU_MAX_MATERIAL_BUTTON 11
 
 #define MENU_CONTROL_DEF(ulx, uly, lrx, lry, image_id, label, event_code, event_handler, sfx) \
     {{(ulx), (uly), (lrx), (lry)}, (image_id), (label), (event_code), (event_handler), (sfx)}
@@ -185,7 +187,14 @@ AllocMenu::AllocMenu(UnitInfo* unit) : Window(ALLOCFRM, GameManager_GetDialogWin
     }
 
     for (uint32_t i = 0; i < std::size(allocation_menu_controls); ++i) {
-        InitButton(i);
+        if (i == ALLOCATION_MENU_MAX_MATERIAL_BUTTON &&
+            !ResourceManager_GetSettings()->GetNumericValue("max_material_button")) {
+            /* the original screen has no Max Material button */
+            buttons[i] = nullptr;
+
+        } else {
+            InitButton(i);
+        }
     }
 
     complex->GetCargoMining(production, capacity);
@@ -821,7 +830,9 @@ void AllocMenu::Run() {
             } break;
 
             case 1010: {
-                OnClickMaterialFirst();
+                if (buttons[ALLOCATION_MENU_MAX_MATERIAL_BUTTON]) {
+                    OnClickMaterialFirst();
+                }
             } break;
 
             default: {

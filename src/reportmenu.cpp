@@ -35,6 +35,8 @@
 #include "mouseevent.hpp"
 #include "remote.hpp"
 #include "reportstats.hpp"
+#include "resource_manager.hpp"
+#include "settings.hpp"
 #include "text.hpp"
 #include "unit.hpp"
 #include "unitinfo.hpp"
@@ -399,6 +401,9 @@ ReportMenu::ReportMenu() : Window(REP_FRME, GameManager_GetDialogWindowCenterMod
     economy_team = GameManager_PlayerTeam;
     economy_chart = false;
 
+    /* without the Economy tab the four tabs of the original screen keep their original places */
+    const bool economy_tab = ResourceManager_GetSettings()->GetNumericValue("economy_report") != 0;
+
     button_units = new (std::nothrow) Button(DPTMNUUP, DPTMNUDN, 509, 71);
     button_units->SetFlags(0x01);
     button_units->Copy(window.id);
@@ -407,7 +412,7 @@ ReportMenu::ReportMenu() : Window(REP_FRME, GameManager_GetDialogWindowCenterMod
     button_units->SetSfx(MBUTT0);
     button_units->RegisterButton(window.id);
 
-    button_casulties = new (std::nothrow) Button(DPTMNUUP, DPTMNUDN, 509, 96);
+    button_casulties = new (std::nothrow) Button(DPTMNUUP, DPTMNUDN, 509, economy_tab ? 96 : 100);
     button_casulties->SetFlags(0x01);
     button_casulties->Copy(window.id);
     button_casulties->SetCaption(_(8787), &bounds);
@@ -415,7 +420,7 @@ ReportMenu::ReportMenu() : Window(REP_FRME, GameManager_GetDialogWindowCenterMod
     button_casulties->SetSfx(MBUTT0);
     button_casulties->RegisterButton(window.id);
 
-    button_score = new (std::nothrow) Button(DPTMNUUP, DPTMNUDN, 509, 121);
+    button_score = new (std::nothrow) Button(DPTMNUUP, DPTMNUDN, 509, economy_tab ? 121 : 129);
     button_score->SetFlags(0x01);
     button_score->Copy(window.id);
     button_score->SetCaption(_(38e5), &bounds);
@@ -423,7 +428,7 @@ ReportMenu::ReportMenu() : Window(REP_FRME, GameManager_GetDialogWindowCenterMod
     button_score->SetSfx(MBUTT0);
     button_score->RegisterButton(window.id);
 
-    button_messages = new (std::nothrow) Button(DPTMNUUP, DPTMNUDN, 509, 146);
+    button_messages = new (std::nothrow) Button(DPTMNUUP, DPTMNUDN, 509, economy_tab ? 146 : 158);
     button_messages->SetFlags(0x01);
     button_messages->Copy(window.id);
     button_messages->SetCaption(_(04d7), &bounds);
@@ -431,21 +436,28 @@ ReportMenu::ReportMenu() : Window(REP_FRME, GameManager_GetDialogWindowCenterMod
     button_messages->SetSfx(MBUTT0);
     button_messages->RegisterButton(window.id);
 
-    button_economy = new (std::nothrow) Button(DPTMNUUP, DPTMNUDN, 509, 171);
-    button_economy->SetFlags(0x01);
-    button_economy->Copy(window.id);
-    button_economy->SetCaption(_(d7aa), &bounds);
-    button_economy->SetPFunc(&ReportMenu_OnClick_Economy, reinterpret_cast<intptr_t>(this));
-    button_economy->SetSfx(MBUTT0);
-    button_economy->RegisterButton(window.id);
+    button_economy = nullptr;
+
+    if (economy_tab) {
+        button_economy = new (std::nothrow) Button(DPTMNUUP, DPTMNUDN, 509, 171);
+        button_economy->SetFlags(0x01);
+        button_economy->Copy(window.id);
+        button_economy->SetCaption(_(d7aa), &bounds);
+        button_economy->SetPFunc(&ReportMenu_OnClick_Economy, reinterpret_cast<intptr_t>(this));
+        button_economy->SetSfx(MBUTT0);
+        button_economy->RegisterButton(window.id);
+    }
 
     button_list[0] = button_units->GetId();
     button_list[1] = button_casulties->GetId();
     button_list[2] = button_score->GetId();
     button_list[3] = button_messages->GetId();
-    button_list[4] = button_economy->GetId();
 
-    win_group_radio_buttons(5, button_list);
+    if (button_economy) {
+        button_list[4] = button_economy->GetId();
+    }
+
+    win_group_radio_buttons(button_economy ? 5 : 4, button_list);
 
     Text_TextLine(&window, _(bbb4), 497, 206, 140);
 

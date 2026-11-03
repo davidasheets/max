@@ -412,6 +412,7 @@ static UnitInfo* GameManager_GetFillEmptyStorage(UnitInfo* unit, bool fill, int3
 static bool GameManager_IsPopupMenuAvailable();
 static bool GameManager_IsFillEmptyUnit(UnitInfo* unit);
 static bool GameManager_ProcessFillEmptyKey(int32_t key);
+static bool GameManager_ProcessRepeatBuildKey(int32_t key);
 static void GameManager_StealUnit(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_DisableUnit(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_FindValidStartingPosition(Point* position);
@@ -5207,19 +5208,25 @@ void GameManager_FillEmpty(UnitInfo* unit, bool fill) {
     }
 }
 
+/* A quick action key is 0 (no key) or a character code, compared without regard to case. */
+static bool GameManager_IsQuickKey(int32_t key, const char* setting) {
+    const int32_t quick_key = ResourceManager_GetSettings()->GetNumericValue(setting);
+
+    return quick_key > 0 && quick_key < 256 && toupper(key) == toupper(quick_key);
+}
+
 bool GameManager_ProcessFillEmptyKey(int32_t key) {
     UnitInfo* unit = GameManager_SelectedUnit.Get();
 
-    if (key > 0 && key < 256 && unit && GameManager_IsFillEmptyUnit(unit)) {
-        const int32_t upper_key = toupper(key);
-
-        if (upper_key == toupper(ResourceManager_GetSettings()->GetNumericValue("key_fill"))) {
+    if (key > 0 && key < 256 && unit && ResourceManager_GetSettings()->GetNumericValue("quick_fill_empty") &&
+        GameManager_IsFillEmptyUnit(unit)) {
+        if (GameManager_IsQuickKey(key, "key_fill")) {
             GameManager_FillEmpty(unit, true);
 
             return true;
         }
 
-        if (upper_key == toupper(ResourceManager_GetSettings()->GetNumericValue("key_empty"))) {
+        if (GameManager_IsQuickKey(key, "key_empty")) {
             GameManager_FillEmpty(unit, false);
 
             return true;
@@ -5227,6 +5234,28 @@ bool GameManager_ProcessFillEmptyKey(int32_t key) {
     }
 
     return false;
+}
+
+bool GameManager_ProcessRepeatBuildKey(int32_t key) {
+    if (key > 0 && key < 256 && ResourceManager_GetSettings()->GetNumericValue("quick_repeat_build") &&
+        GameManager_IsQuickKey(key, "key_repeat_build")) {
+        GameManager_RepeatLastBuild();
+
+        return true;
+    }
+
+    return false;
+}
+
+bool GameManager_IsQuickKeyAvailable(int32_t key) {
+    key = toupper(key);
+
+    /* the digits belong to the popup menu buttons, the letters F and G to the map (see GameManager_ProcessKey) */
+    if (key < 'A' || key > 'Z' || key == 'F' || key == 'G') {
+        return false;
+    }
+
+    return !UnitsManager_IsPopupShortcutKey(key);
 }
 
 void GameManager_StealUnit(UnitInfo* unit1, UnitInfo* unit2) {
@@ -6021,11 +6050,6 @@ void GameManager_ProcessKey() {
             GameManager_MenuClickFindButton();
         } break;
 
-        case GNW_KB_KEY_C:
-        case GNW_KB_KEY_SHIFT_C: {
-            GameManager_RepeatLastBuild();
-        } break;
-
         case GNW_KB_KEY_G:
         case GNW_KB_KEY_SHIFT_G:
         case 1033: {
@@ -6316,8 +6340,9 @@ void GameManager_ProcessKey() {
         } break;
 
         default: {
-            if (!GameManager_ProcessFillEmptyKey(key) && !GameManager_ProcessPopupMenuInput(key) &&
-                key >= GNW_INPUT_PRESS && !GameManager_SiteSelectReleaseEvent) {
+            if (!GameManager_ProcessFillEmptyKey(key) && !GameManager_ProcessRepeatBuildKey(key) &&
+                !GameManager_ProcessPopupMenuInput(key) && key >= GNW_INPUT_PRESS &&
+                !GameManager_SiteSelectReleaseEvent) {
                 if (GameManager_GameState == GAME_STATE_7_SITE_SELECT) {
                     if (key == GNW_KB_KEY_SHIFT_DIVIDE && GameManager_LandingSequence.button_1) {
                         GameManager_LandingSequence.button_1->PlaySound();
@@ -6512,7 +6537,8 @@ bool GameManager_IsUnitNotInAir(UnitInfo* unit) {
 
 UnitInfo* GameManager_GetTransferSource(UnitInfo* unit, UnitInfo* target) {
     /* a building without cargo of its own (e.g. a connector) transfers through the storage of its complex */
-    if (unit->GetComplex() && (unit->flags & STATIONARY) &&
+    if (ResourceManager_GetSettings()->GetNumericValue("connector_transfer") && unit->GetComplex() &&
+        (unit->flags & STATIONARY) &&
         ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType() == Unit::CargoType::CARGO_TYPE_NONE) {
         const auto cargo_type = ResourceManager_GetUnit(target->GetUnitType()).GetCargoType();
 
@@ -8341,7 +8367,8 @@ void GameManager_UpdateInfoDisplay(UnitInfo* unit) {
 
         /* the debug views also show the lines of the other teams, but never in network games */
         const bool debug_view = (GameManager_MaxSpy || GameManager_AllVisible) && !Remote_IsNetworkGame;
-        const bool show_lines = unit->team == GameManager_PlayerTeam || debug_view;
+        const bool show_lines = (unit->team == GameManager_PlayerTeam || debug_view) &&
+                                ResourceManager_GetSettings()->GetNumericValue("unit_info_lines") != 0;
 
         /* puts the building name behind the status when both fit in one line */
         const auto join_building_name = [&status, &building_name]() {

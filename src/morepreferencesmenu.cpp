@@ -65,6 +65,10 @@ constexpr int32_t MorePreferences_ButtonsUly{383};
 constexpr int32_t MorePreferences_ColorsUlx{270};
 constexpr int32_t MorePreferences_ColorsUly{35};
 
+/* the Actions button sits at the right end of the Keys title line, the same way */
+constexpr int32_t MorePreferences_ActionsUlx{270};
+constexpr int32_t MorePreferences_ActionsUly{165};
+
 /* key values of the controls, plain integers as they are added to the row and action numbers */
 constexpr int32_t MORE_PREFERENCES_KEY_DONE{1000};
 constexpr int32_t MORE_PREFERENCES_KEY_CANCEL{1001};
@@ -72,6 +76,7 @@ constexpr int32_t MORE_PREFERENCES_KEY_AI_TARGETING{1100};
 constexpr int32_t MORE_PREFERENCES_KEY_AI_ECONOMY{1101};
 constexpr int32_t MORE_PREFERENCES_KEY_GRID{1102};
 constexpr int32_t MORE_PREFERENCES_KEY_COLORS{1103};
+constexpr int32_t MORE_PREFERENCES_KEY_ACTIONS{1104};
 constexpr int32_t MORE_PREFERENCES_KEY_MARKING{1200};
 constexpr int32_t MORE_PREFERENCES_KEY_HOTKEY{1300};
 
@@ -145,6 +150,7 @@ class MorePreferencesMenu : public Window {
     Button* button_ai_economy{nullptr};
     Button* button_grid{nullptr};
     Button* button_colors{nullptr};
+    Button* button_actions{nullptr};
     int32_t grid_emphasis{0};
     std::array<Button*, MorePreferences_Markings.size()> marking_buttons{};
     std::unique_ptr<Image> material_label_background;
@@ -243,6 +249,12 @@ MorePreferencesMenu::MorePreferencesMenu(bool in_game)
     Text_TextBox(&window, _(d759), MorePreferences_Left, MorePreferences_KeysUly, window.width, 20, false, true,
                  Fonts_GoldColor);
 
+    /* the switches of the quick actions and extra displays and the keys of the quick actions, a dialog of its own that
+     * keeps its changes by itself
+     */
+    button_actions = CreateButton(SBLNK_UP, SBLNK_DN, MorePreferences_ActionsUlx, MorePreferences_ActionsUly, _(d830),
+                                  MORE_PREFERENCES_KEY_ACTIONS, KCARG0);
+
     for (int32_t action = 0; action < HOTKEY_COUNT; ++action) {
         const Rect field = GetKeyField(action);
 
@@ -332,6 +344,7 @@ MorePreferencesMenu::~MorePreferencesMenu() {
     delete button_ai_economy;
     delete button_grid;
     delete button_colors;
+    delete button_actions;
 
     for (auto button : marking_buttons) {
         delete button;
@@ -561,6 +574,8 @@ void MorePreferencesMenu::Run() {
                     button_ai_economy->PlaySound();
                 } else if (value == MORE_PREFERENCES_KEY_COLORS) {
                     button_colors->PlaySound();
+                } else if (value == MORE_PREFERENCES_KEY_ACTIONS) {
+                    button_actions->PlaySound();
                 }
             }
 
@@ -601,6 +616,10 @@ void MorePreferencesMenu::Run() {
 
             case MORE_PREFERENCES_KEY_COLORS: {
                 ColorPickerMenu_Menu(in_game);
+            } break;
+
+            case MORE_PREFERENCES_KEY_ACTIONS: {
+                ActionsMenu_Edit();
             } break;
 
             case MORE_PREFERENCES_KEY_GRID: {

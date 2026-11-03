@@ -22,6 +22,7 @@
 #include "units_manager.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 
 #include "access.hpp"
@@ -533,10 +534,35 @@ static int32_t UnitsManager_GetUpgradeAllCost(UnitInfo* unit, int32_t& unit_coun
     return material_cost;
 }
 
+/* The keys of the popup menu buttons work while the unit is selected, whether the popup is open or not: the digit in
+ * the position of the button and the first letter of its caption (see GameManager_ProcessPopupMenuInput). The list has
+ * the caption of every button registered in this file.
+ */
+bool UnitsManager_IsPopupShortcutKey(int32_t key) {
+    if (key >= '0' && key <= '9') {
+        return true;
+    }
+
+    const char* const captions[] = {
+        _(0286), _(0cf6), _(1da0), _(200c), _(283e), _(2b7d), _(2c2a), _(2e00), _(33b7), _(3f13), _(524e), _(53c3),
+        _(5f6b), _(5fe9), _(6889), _(6c45), _(6d6a), _(7a07), _(7b6d), _(7e56), _(7fef), _(81df), _(8452), _(886b),
+        _(9737), _(97a2), _(98c9), _(9d39), _(a0fd), _(a1a1), _(b0b9), _(b3ef), _(bc20), _(bcf7), _(bd97), _(bf85),
+        _(bfe6), _(cced), _(cec1), _(d77d), _(d77e), _(d9c8), _(df26), _(e08d), _(e183), _(e7b6)};
+
+    for (const char* caption : captions) {
+        if (caption[0] != '\0' && toupper(static_cast<unsigned char>(caption[0])) == toupper(key)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 bool UnitsManager_Popup_ShowHint(UnitInfo* unit, const struct PopupButtons* buttons, int32_t button_index) {
     bool result = false;
 
-    if (button_index >= 0 && button_index < buttons->popup_count && unit->GetComplex()) {
+    if (ResourceManager_GetSettings()->GetNumericValue("upgrade_cost_hints") && button_index >= 0 &&
+        button_index < buttons->popup_count && unit->GetComplex()) {
         const bool is_upgrade =
             buttons->r_func[button_index] == reinterpret_cast<ButtonFunc>(&UnitsManager_Popup_OnClick_Upgrade);
         const bool is_upgrade_all =
@@ -622,7 +648,8 @@ void UnitsManager_Popup_OnClick_Manual(ButtonID bid, UnitInfo* unit) {
 
 bool UnitsManager_HasComplexTransferUnit(UnitInfo* unit) {
     /* a building without cargo of its own (e.g. a connector) can transfer through the storage in its complex */
-    if (unit->GetComplex() && (unit->flags & STATIONARY) &&
+    if (ResourceManager_GetSettings()->GetNumericValue("connector_transfer") && unit->GetComplex() &&
+        (unit->flags & STATIONARY) &&
         ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType() == Unit::CargoType::CARGO_TYPE_NONE) {
         for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
              ++it) {
@@ -683,7 +710,8 @@ void UnitsManager_Popup_InitCommons(UnitInfo* unit, struct PopupButtons* buttons
         UnitsManager_RegisterButton(buttons, false, _(7e56), '0', &UnitsManager_Popup_OnClick_Remove);
     }
 
-    if (buttons->popup_count + 2 <= UNITINFO_MAX_POPUP_BUTTON_COUNT && GameManager_CanFillEmpty(unit)) {
+    if (ResourceManager_GetSettings()->GetNumericValue("quick_fill_empty") &&
+        buttons->popup_count + 2 <= UNITINFO_MAX_POPUP_BUTTON_COUNT && GameManager_CanFillEmpty(unit)) {
         UnitsManager_RegisterButton(buttons, false, _(d77d), '2', &UnitsManager_Popup_OnClick_Fill);
         UnitsManager_RegisterButton(buttons, false, _(d77e), '4', &UnitsManager_Popup_OnClick_Empty);
     }
