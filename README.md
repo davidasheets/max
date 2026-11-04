@@ -244,6 +244,18 @@ debris lying next to the pile. With "Bulldozer pile fix" set to Yes in the Rules
 line of the unit info window show what will actually be collected. Kept in the save files; network, campaign and
 scenario games and older saves use the original rule.
 
+### Pick up builders
+
+A constructor or engineer that has finished its building waits in it until you choose a square to leave to; with no
+free square around the building it is trapped. With "Pick up builders" set to Yes in the Rules dialog
+(`transport_builders` in `OPTIONS`, 1 by default) an air transport in load mode can pick it up: point at the builder or
+its building, the transport flies to the builder's square, lands and loads it. A sea transport in load mode next to
+the building takes the builder in the same way, the builder leaves its building onto the transport. Either way the
+building starts up as if the builder had left onto a square, and the builder can be unloaded anywhere later. Builders
+that still have a path of roads or other ground cover to build are not picked up. Like the other rules it is kept in
+save files, is off in network, campaign and scenario games and in games saved before it existed, and can be changed
+in a running custom game from the Rules dialog of the preferences. The computer players do not use it.
+
 ### Remove lost units
 
 The game keeps a list of the units on each map square. A unit in the middle of a step is listed on its square and on
@@ -462,7 +474,7 @@ the table switches to the economy of the next team.
 Trapped Builders asks before a constructor, or an engineer building a structure that is not a road, bridge or
 other ground cover, starts a building if the builder would have no free square to leave to once the building is
 finished. Squares with terrain the builder cannot enter, or with buildings, count as blocked, units do not since they can
-move away. You can build anyway or cancel the placement. The setting is `warn_trapped_builder`, on by default.
+move away. You can build anyway or cancel the placement (with Pick up builders on, an air or sea transport can still fetch the builder). The setting is `warn_trapped_builder`, on by default.
 
 Debris Overflow asks before a bulldozer starts to clear debris if the bulldozer cannot carry all of the material
 in it. The material that does not fit is lost. You can clear anyway or leave the bulldozer as it is. The setting is

@@ -31,6 +31,7 @@
 #include "access.hpp"
 #include "ai.hpp"
 #include "ailog.hpp"
+#include "builderpickup.hpp"
 #include "buildmenu.hpp"
 #include "cargomenu.hpp"
 #include "chatmenu.hpp"
@@ -4742,6 +4743,19 @@ uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
                             !Access_GetTeamUnit(grid_x, grid_y, GameManager_PlayerTeam, MOBILE_AIR_UNIT)) {
                             return CURSOR_LOAD;
                         }
+
+                        /* an air transport lands on the square of a builder that waits in its finished building */
+                        UnitInfo* const builder =
+                            GameManager_SelectedUnit->GetUnitType() == AIRTRANS
+                                ? BuilderPickup_GetWaitingBuilder(grid_x, grid_y, GameManager_PlayerTeam)
+                                : nullptr;
+
+                        if (builder && !Access_GetTeamUnit(builder->grid_x, builder->grid_y, GameManager_PlayerTeam,
+                                                           MOBILE_AIR_UNIT)) {
+                            GameManager_Unit = builder;
+
+                            return CURSOR_LOAD;
+                        }
                     }
                 }
 
@@ -6599,6 +6613,17 @@ int32_t GameManager_GetUnitActionCursor(UnitInfo* unit1, int32_t grid_x, int32_t
 
     } else if (unit2) {
         if (unit1->cursor == CURSOR_ARROW_SW && unit1->storage < unit1->GetBaseValues()->GetAttribute(ATTRIB_STORAGE)) {
+            /* a sea transport next to a finished building takes in the builder that waits in it */
+            UnitInfo* const builder = unit1->GetUnitType() == SEATRANS
+                                          ? BuilderPickup_GetWaitingBuilder(grid_x, grid_y, GameManager_PlayerTeam)
+                                          : nullptr;
+
+            if (builder && BuilderPickup_IsNextToBuilding(builder, unit1->grid_x, unit1->grid_y)) {
+                GameManager_Unit = builder;
+
+                return CURSOR_LOAD;
+            }
+
             GameManager_Unit = Access_GetTeamUnit(grid_x, grid_y, GameManager_PlayerTeam, MOBILE_LAND_UNIT);
 
             if (GameManager_Unit && Task_IsReadyToTakeOrders(GameManager_Unit)) {
@@ -7502,10 +7527,29 @@ void GameManager_ProcessInput() {
                                                     GameManager_SelectedUnit->GetBaseValues()->GetAttribute(
                                                         ATTRIB_STORAGE)) {
                                                     if (GameManager_SelectedUnit->GetUnitType() == AIRTRANS) {
+                                                        /* a builder in a large building may be on another of its
+                                                         * squares than the one clicked
+                                                         */
+                                                        const bool is_builder =
+                                                            BuilderPickup_IsWaiting(GameManager_Unit);
+
                                                         GameManager_SelectedUnit->SetParent(GameManager_Unit);
                                                         GameManager_SetUnitOrder(
                                                             ORDER_MOVE, ORDER_STATE_INIT, &*GameManager_SelectedUnit,
-                                                            GameManager_MousePosition.x, GameManager_MousePosition.y);
+                                                            is_builder ? GameManager_Unit->grid_x
+                                                                       : GameManager_MousePosition.x,
+                                                            is_builder ? GameManager_Unit->grid_y
+                                                                       : GameManager_MousePosition.y);
+
+                                                    } else if (BuilderPickup_IsWaiting(GameManager_Unit)) {
+                                                        /* the builder leaves its building onto the sea transport */
+                                                        GameManager_Unit->move_to_grid_x =
+                                                            GameManager_SelectedUnit->grid_x;
+                                                        GameManager_Unit->move_to_grid_y =
+                                                            GameManager_SelectedUnit->grid_y;
+
+                                                        UnitsManager_SetNewOrder(GameManager_Unit, ORDER_ACTIVATE,
+                                                                                 ORDER_STATE_IN_TRANSITION);
 
                                                     } else if (GameManager_Unit->GetOrder() == ORDER_DISABLE) {
                                                         MessageManager_DrawMessage(_(9897), MESSAGE_BOX_NOTICE,

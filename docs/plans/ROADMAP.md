@@ -1,6 +1,6 @@
 # M.A.X. Port feature roadmap (branch feature/eight-teams)
 
-Status as of 2026-11-03 (after item 19).
+Status as of 2026-11-03 (after item 18).
 
 Decisions from David (2026-11-03): ME3 dropped (keep counting the majority by cells); 21 symmetric lead score;
 32 only in Balanced/Free-for-all, attacks prefer the rushed team's eco-spheres; 11 is a game option stored in the save,
@@ -44,6 +44,7 @@ Item numbers are the ones used with the user (David).
 | Batch F menu structure: More Preferences sections Map Markings / Warnings / Options (Colors, Actions, Toggles, Rules, AI buttons), Toggles dialog for the display keys, AI screen (Economy / Targeting / Strategy, strategy moved off the save screen), AI economy Preset row, hover help in all settings dialogs, Options Menu Rules... / AI... instead of the targeting selector, Rules in a game edit the running game | Batch F commit | plan docs/plans/batch-f.md; hover coordinates fixed in review (WindowInfo rect starts at 0, use the Window ulx/uly); toggle keys may repeat (defaults share Shift/Ctrl); older/campaign saves show the game rules locked |
 | 29 research priorities per computer player: AI research weights (settings, saves, dialog, presets) steer the research topic and gold upgrades; topics above 100% also bought for other values of ordered unit types | Batch G commits | plan docs/plans/batch-g.md; weights 100 / cost Off = original choices (cross-multiplied compares); test: save2 Long range -> team 2 researched range instead of armor, team 3 bought range; preset values provisional (8b) |
 | 19 numerals 5-8 on the choose-player screen in the style of 1-4 (masks: bars 5 px, stems 12 px, rounded right corners; muted team color as bright as 1-4, light top/left edge, dark inner edge, shadow) | item 19 commit | src/chooseplayermenu.cpp; the old 1-4 (fill masks dilated by 2) are replaced by the texture left of them; colors via Color_MapColor on the menu palette |
+| 18 transports pick up a builder waiting in its finished building (rule `transport_builders`, Rules, default on, off in network/campaign/older saves): AIRTRANS load cursor on the builder or its building, lands on the builder's square; SEATRANS next to the building, the builder leaves onto it (ActivateEngineer -> ORDER_MOVE_TO_UNIT) | item 18 commit | src/builderpickup.cpp; air: BuilderPickup_LeaveBuilding in UnitsManager_ProgressLoading (builder shrinks first, prior order BUILD/UNIT_READY); tested on save2 with test-deployed transports (constructor 2x2 power station by air, engineer AA turret by sea, building starts, unload works); AI does not use it |
 | Map editor: majority terrain value in stamps, `scan_twins.py` | mapeditor folder (not in this repo) | see "Map editor" below |
 
 ### Done but not yet seen in-game (verify when convenient)
@@ -57,7 +58,6 @@ Item numbers are the ones used with the user (David).
 |---|---|---|---|---|
 | 10 | Voice lines for teams 5-8 | S code | ON HOLD until David makes recordings | - |
 | 8b | Tune the AI economy preset values with test runs | M | Opus + test harness | - |
-| 18 | Air/sea transports pick up a trapped finished builder | M-L | Opus | - |
 | 38 | Random map button on the map selection screen (port generator to C++) | L | Opus plan | - |
 | 3 | Finish 8-player network play | L | Opus | - |
 

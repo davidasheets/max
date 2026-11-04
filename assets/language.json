@@ -9722,6 +9722,12 @@
 		},
 		"d886": {
 			"en-US": "Opens the AI research: what computer players research and upgrade."
+		},
+		"d887": {
+			"en-US": "Pick up builders"
+		},
+		"d888": {
+			"en-US": "Yes: an air transport can pick up a constructor or engineer waiting in the building it finished, a sea transport next to the building can take it in."
 		}
 	}
 }

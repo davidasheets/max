@@ -47,6 +47,7 @@ void RepairUpgrade_InitOff();
 void RepairUpgrade_SetOn(bool on);
 void BuilderSupply_SetOn(bool on);
 void BulldozerFix_SetOn(bool on);
+void TransportBuilders_SetOn(bool on);
 
 /* \p repair_unit may upgrade \p unit now: the rule is on, both are of one team, \p unit is a mobile unit next to it
  * that is not in the air and has older values than the team's research
@@ -69,5 +70,11 @@ bool RepairUpgrade_LoadState(const std::string& text);
  * above.
  */
 [[nodiscard]] bool BulldozerFix_IsOn();
+
+/* Game rule: an air transport can land on a constructor or engineer that waits in the building it finished and pick it
+ * up, and a sea transport next to that building can take it in ("transport_builders" in OPTIONS), see
+ * builderpickup.hpp. Kept like the rules above.
+ */
+[[nodiscard]] bool TransportBuilders_IsOn();
 
 #endif /* REPAIRUPGRADE_HPP */

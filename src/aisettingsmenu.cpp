@@ -527,8 +527,8 @@ public:
  * changes the running game instead, where they are locked if the game cannot have them.
  */
 class EliminationModel : public AiSettingsModel {
-    static constexpr int32_t RowCount{8};
-    static constexpr int32_t GameRowCount{6};
+    static constexpr int32_t RowCount{9};
+    static constexpr int32_t GameRowCount{7};
 
     int32_t values[RowCount];
     bool in_game;
@@ -549,6 +549,7 @@ public:
             values[3] = RepairUpgrade_IsOn() ? 1 : 0;
             values[4] = BuilderSupply_IsOn() ? 1 : 0;
             values[5] = BulldozerFix_IsOn() ? 1 : 0;
+            values[6] = TransportBuilders_IsOn() ? 1 : 0;
 
         } else {
             values[0] = settings->GetNumericValue("eliminate_units");
@@ -557,10 +558,11 @@ public:
             values[3] = settings->GetNumericValue("repair_upgrades");
             values[4] = settings->GetNumericValue("supply_busy_builders");
             values[5] = settings->GetNumericValue("bulldozer_pile_fix");
+            values[6] = settings->GetNumericValue("transport_builders");
         }
 
-        values[6] = settings->GetNumericValue("repair_lost_units");
-        values[7] = settings->GetNumericValue("safe_save");
+        values[7] = settings->GetNumericValue("repair_lost_units");
+        values[8] = settings->GetNumericValue("safe_save");
 
         for (int32_t row = 0; row < RowCount; ++row) {
             SetValue(row, values[row]);
@@ -582,6 +584,7 @@ public:
                 RepairUpgrade_SetOn(values[3] != 0);
                 BuilderSupply_SetOn(values[4] != 0);
                 BulldozerFix_SetOn(values[5] != 0);
+                TransportBuilders_SetOn(values[6] != 0);
             }
 
         } else {
@@ -591,10 +594,11 @@ public:
             settings->SetNumericValue("repair_upgrades", values[3]);
             settings->SetNumericValue("supply_busy_builders", values[4]);
             settings->SetNumericValue("bulldozer_pile_fix", values[5]);
+            settings->SetNumericValue("transport_builders", values[6]);
         }
 
-        settings->SetNumericValue("repair_lost_units", values[6]);
-        settings->SetNumericValue("safe_save", values[7]);
+        settings->SetNumericValue("repair_lost_units", values[7]);
+        settings->SetNumericValue("safe_save", values[8]);
     }
 
     [[nodiscard]] const char* GetTitle() const override { return _(d7a8); }
@@ -607,7 +611,8 @@ public:
                : row == 3 ? _(d7c9)
                : row == 4 ? _(d7cb)
                : row == 5 ? _(d7cd)
-               : row == 6 ? _(d84a)
+               : row == 6 ? _(d887)
+               : row == 7 ? _(d84a)
                           : _(d84e);
     }
 
@@ -634,7 +639,8 @@ public:
                : row == 3 ? _(d7ca)
                : row == 4 ? _(d7cc)
                : row == 5 ? _(d7ce)
-               : row == 6 ? _(d84b)
+               : row == 6 ? _(d888)
+               : row == 7 ? _(d84b)
                           : _(d84f);
     }
 
@@ -675,7 +681,7 @@ public:
     }
 
     void RestoreDefaults(bool in_game) override {
-        constexpr int32_t defaults[RowCount] = {0, 2, 0, 0, 1, 1, 1, 1};
+        constexpr int32_t defaults[RowCount] = {0, 2, 0, 0, 1, 1, 1, 1, 1};
 
         for (int32_t row = 0; row < RowCount; ++row) {
             if (!IsLocked(row)) {

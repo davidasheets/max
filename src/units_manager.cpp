@@ -30,6 +30,7 @@
 #include "ailog.hpp"
 #include "allocmenu.hpp"
 #include "builder.hpp"
+#include "builderpickup.hpp"
 #include "buildmenu.hpp"
 #include "cursor.hpp"
 #include "drawmap.hpp"
@@ -3459,6 +3460,18 @@ void UnitsManager_ActivateEngineer(UnitInfo* unit) {
     unit->SetPriorOrderState(ORDER_STATE_EXECUTING_ORDER);
     unit->SetOrder(ORDER_MOVE);
     unit->SetOrderState(ORDER_STATE_INIT);
+
+    /* a builder that leaves onto the square of a sea transport with room boards it (rule "transport_builders") */
+    if (TransportBuilders_IsOn()) {
+        UnitInfo* const transport =
+            Access_GetTeamUnit(unit->move_to_grid_x, unit->move_to_grid_y, unit->team, MOBILE_SEA_UNIT);
+
+        if (transport && transport->GetUnitType() == SEATRANS &&
+            transport->storage < transport->GetBaseValues()->GetAttribute(ATTRIB_STORAGE)) {
+            unit->SetOrder(ORDER_MOVE_TO_UNIT);
+        }
+    }
+
     unit->GetParent()->SetParent(unit);
     unit->SetParent(nullptr);
 
@@ -4153,6 +4166,11 @@ void UnitsManager_ProgressLoading(UnitInfo* unit) {
             parent->GetOrderState() != ORDER_STATE_DESTROY) {
             if (GameManager_SelectedUnit == unit) {
                 ResourceManager_GetSoundManager().PlaySfx(unit, Unit::SFX_TYPE_POWER_CONSUMPTION_START, true);
+            }
+
+            /* a builder that waits in its finished building leaves it into the transport */
+            if (BuilderPickup_IsBeingPickedUp(&*parent)) {
+                BuilderPickup_LeaveBuilding(&*parent);
             }
 
             parent->path = nullptr;

@@ -35,6 +35,7 @@ using json = nlohmann::json;
 static bool RepairUpgrade_On;
 static bool BuilderSupply_On;
 static bool BulldozerFix_On;
+static bool TransportBuilders_On;
 /* the game has the rules in its state, Init() and a loaded save file with the rules set it */
 static bool RepairUpgrade_HasState;
 
@@ -43,6 +44,7 @@ void RepairUpgrade_InitOff() {
     RepairUpgrade_On = false;
     BuilderSupply_On = false;
     BulldozerFix_On = false;
+    TransportBuilders_On = false;
 }
 
 void RepairUpgrade_Init() {
@@ -54,6 +56,7 @@ void RepairUpgrade_Init() {
         RepairUpgrade_On = ResourceManager_GetSettings()->GetNumericValue("repair_upgrades") != 0;
         BuilderSupply_On = ResourceManager_GetSettings()->GetNumericValue("supply_busy_builders") != 0;
         BulldozerFix_On = ResourceManager_GetSettings()->GetNumericValue("bulldozer_pile_fix") != 0;
+        TransportBuilders_On = ResourceManager_GetSettings()->GetNumericValue("transport_builders") != 0;
     }
 }
 
@@ -63,6 +66,8 @@ bool BuilderSupply_IsOn() { return BuilderSupply_On && !Remote_IsNetworkGame; }
 
 bool BulldozerFix_IsOn() { return BulldozerFix_On && !Remote_IsNetworkGame; }
 
+bool TransportBuilders_IsOn() { return TransportBuilders_On && !Remote_IsNetworkGame; }
+
 bool RepairUpgrade_AreRulesAvailable() { return RepairUpgrade_HasState && Ai_IsCustomGameSetup(); }
 
 void RepairUpgrade_SetOn(bool on) { RepairUpgrade_On = on; }
@@ -70,6 +75,8 @@ void RepairUpgrade_SetOn(bool on) { RepairUpgrade_On = on; }
 void BuilderSupply_SetOn(bool on) { BuilderSupply_On = on; }
 
 void BulldozerFix_SetOn(bool on) { BulldozerFix_On = on; }
+
+void TransportBuilders_SetOn(bool on) { TransportBuilders_On = on; }
 
 bool RepairUpgrade_CanUpgrade(UnitInfo* repair_unit, UnitInfo* unit) {
     if (!RepairUpgrade_IsOn() || !repair_unit || !unit || repair_unit == unit || repair_unit->GetUnitType() != REPAIR ||
@@ -103,6 +110,7 @@ std::string RepairUpgrade_SaveState() {
     data["on"] = RepairUpgrade_On ? 1 : 0;
     data["supply_busy_builders"] = BuilderSupply_On ? 1 : 0;
     data["bulldozer_pile_fix"] = BulldozerFix_On ? 1 : 0;
+    data["transport_builders"] = TransportBuilders_On ? 1 : 0;
 
     return data.dump();
 }
@@ -117,6 +125,7 @@ bool RepairUpgrade_LoadState(const std::string& text) {
             RepairUpgrade_On = data.value("on", 0) != 0;
             BuilderSupply_On = data.value("supply_busy_builders", 0) != 0;
             BulldozerFix_On = data.value("bulldozer_pile_fix", 0) != 0;
+            TransportBuilders_On = data.value("transport_builders", 0) != 0;
             RepairUpgrade_HasState = true;
         }
 
