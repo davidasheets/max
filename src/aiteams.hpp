@@ -28,10 +28,10 @@
 
 #include "enums.hpp"
 
-/* The computer player settings (AI targeting and AI economy) come as one set for all computer players, and each team
- * can have a set of its own that replaces it. In settings.json the sets of the teams live in the sections AI_TEAM_1 to
- * AI_TEAM_8, under the names of the shared settings with a "team<number>_" prefix, and a "team<number>_<kind>_custom"
- * switch tells whether the team uses them.
+/* The computer player settings (AI targeting, AI economy and AI research) come as one set for all computer players, and
+ * each team can have a set of its own that replaces it. In settings.json the sets of the teams live in the sections
+ * AI_TEAM_1 to AI_TEAM_8, under the names of the shared settings with a "team<number>_" prefix, and a
+ * "team<number>_<kind>_custom" switch tells whether the team uses them.
  */
 
 /* the team argument that stands for all computer players */
@@ -44,7 +44,7 @@ constexpr int32_t AI_TEAMS_ALL{-1};
     return AiTeams_IsTeam(team) ? std::format("team{}_{}", team + 1, key) : key;
 }
 
-/* the switch that tells whether \p team uses its own set of \p kind ("ai_targeting" or "ai_economy") */
+/* the switch that tells whether \p team uses its own set of \p kind ("ai_targeting", "ai_economy" or "ai_research") */
 [[nodiscard]] inline std::string AiTeams_GetCustomKey(int32_t team, const std::string& kind) {
     return std::format("team{}_{}_custom", team + 1, kind);
 }

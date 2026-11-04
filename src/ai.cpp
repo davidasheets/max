@@ -31,6 +31,7 @@
 #include "aieconomy.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
+#include "airesearch.hpp"
 #include "aitargeting.hpp"
 #include "buildmenu.hpp"
 #include "economyreport.hpp"
@@ -424,6 +425,7 @@ void Ai_BeginTurn(uint16_t team) {
 void Ai_Init() {
     AiTargeting_Init();
     AiEconomy_Init();
+    AiResearch_Init();
     Elimination_Init();
     RepairUpgrade_Init();
     EconomyReport_ClearHistory();

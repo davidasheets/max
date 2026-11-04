@@ -27,6 +27,7 @@
 
 #include "ai.hpp"
 #include "aieconomy.hpp"
+#include "airesearch.hpp"
 #include "aitargeting.hpp"
 #include "custommaps.hpp"
 #include "economyreport.hpp"
@@ -402,6 +403,7 @@ static void SaveLoad_LoadExtensions(SmartFileReader& file) {
         /* saved before AI targeting existed, the computer players keep the original rules */
         AiTargeting_InitClassic();
         AiEconomy_InitDefaults();
+        AiResearch_InitDefaults();
         Elimination_InitOff();
         RepairUpgrade_InitOff();
         EconomyReport_ClearHistory();
@@ -425,6 +427,13 @@ static void SaveLoad_LoadExtensions(SmartFileReader& file) {
 
         } else {
             AiEconomy_InitDefaults();
+        }
+
+        if (extensions.contains("ai_research")) {
+            (void)AiResearch_LoadState(extensions["ai_research"].dump());
+
+        } else {
+            AiResearch_InitDefaults();
         }
 
         if (extensions.contains("in_transit")) {
@@ -464,6 +473,7 @@ static void SaveLoad_LoadExtensions(SmartFileReader& file) {
 
         AiTargeting_InitClassic();
         AiEconomy_InitDefaults();
+        AiResearch_InitDefaults();
         Elimination_InitOff();
         RepairUpgrade_InitOff();
         EconomyReport_ClearHistory();
@@ -873,6 +883,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
 
             extensions["ai_targeting"] = nlohmann::json::parse(AiTargeting_SaveState());
             extensions["ai_economy"] = nlohmann::json::parse(AiEconomy_SaveState());
+            extensions["ai_research"] = nlohmann::json::parse(AiResearch_SaveState());
             extensions["elimination"] = nlohmann::json::parse(Elimination_SaveState());
             extensions["repair_upgrades"] = nlohmann::json::parse(RepairUpgrade_SaveState());
             extensions["in_transit"] = nlohmann::json::parse(MapHashRepair_SaveInTransit());

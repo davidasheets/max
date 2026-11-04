@@ -182,6 +182,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/ai.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aiattack.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aieconomy.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/airesearch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aiplayer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aisettingsmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/economyreport.cpp

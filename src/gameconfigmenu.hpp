@@ -23,6 +23,7 @@
 #define GAMECONFIGMENU_HPP
 
 #include "aieconomy.hpp"
+#include "airesearch.hpp"
 #include "aitargeting.hpp"
 #include "button.hpp"
 #include "menu.hpp"
@@ -223,6 +224,7 @@ public:
     uint8_t ini_safe_save;
     AiTargetingTeamConfigs ini_ai_targeting;
     AiEconomyTeamConfigs ini_ai_economy;
+    AiResearchTeamConfigs ini_ai_research;
     Button* rules_button;
     Button* ai_button;
 

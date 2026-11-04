@@ -57,7 +57,7 @@ Item numbers are the ones used with the user (David).
 | 8b | Tune the AI economy preset values with test runs | M | Opus + test harness | - |
 | 19 | Nicer 5-8 numerals on the choose-player screen | M | Opus (pixel work) | - |
 | 18 | Air/sea transports pick up a trapped finished builder | M-L | Opus | - |
-| 29 | Per-AI research priorities | M-L | Sonnet part 1 (settings, save, dialog) + Opus part 2 (AI hooks, tests) | G (docs/plans/batch-g.md) |
+| 29 | Per-AI research priorities | M-L | Part 1 done (settings, save, AI research dialog, AI screen button); Opus part 2 (AI hooks, tests) open | G (docs/plans/batch-g.md) |
 | 38 | Random map button on the map selection screen (port generator to C++) | L | Opus plan | - |
 | 3 | Finish 8-player network play | L | Opus | - |
 

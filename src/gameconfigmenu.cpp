@@ -111,6 +111,7 @@ void GameConfigMenu::Init() {
     ini_safe_save = settings->GetNumericValue("safe_save");
     ini_ai_targeting = AiTargeting_GetSettingsTeamConfigs();
     ini_ai_economy = AiEconomy_GetSettingsTeamConfigs();
+    ini_ai_research = AiResearch_GetSettingsTeamConfigs();
 
     window = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
     event_click_done = false;
@@ -785,6 +786,7 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("safe_save", ini_safe_save);
     AiTargeting_SetSettingsTeamConfigs(ini_ai_targeting);
     AiEconomy_SetSettingsTeamConfigs(ini_ai_economy);
+    AiResearch_SetSettingsTeamConfigs(ini_ai_research);
 
     event_click_cancel = true;
 }

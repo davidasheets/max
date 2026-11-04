@@ -33,6 +33,7 @@
 #include <vector>
 
 #include "aiplayer.hpp"
+#include "airesearch.hpp"
 #include "aiteams.hpp"
 #include "button.hpp"
 #include "chooseplayermenu.hpp"
@@ -205,6 +206,47 @@ struct AiEconomyRows {
     static const char* GetPresetName(int32_t preset) { return AiEconomy_GetPresetName(preset); }
     static const char* GetPresetDescription(int32_t preset) { return AiEconomy_GetPresetDescription(preset); }
     static void ApplyPreset(Config& config, int32_t preset) { config = AiEconomy_GetPresetConfig(preset); }
+};
+
+/* The rows of the AI research weights, one for each research topic. */
+struct AiResearchRows {
+    using Config = AiResearchConfig;
+    using TeamConfigs = AiResearchTeamConfigs;
+
+    static constexpr int32_t RowCount{AI_RESEARCH_COUNT};
+    static constexpr int32_t PresetCount{AI_RESEARCH_PRESET_COUNT};
+
+    static const char* GetTitle() { return _(d878); }
+    static const char* GetLabel(int32_t row) { return AiResearch_GetValueName(row); }
+
+    static std::string GetText(const Config& config, int32_t row) {
+        return AiResearch_GetValueText(row, config.values[row]);
+    }
+
+    static const char* GetDescription(const Config& config, int32_t row) { return AiResearch_GetValueDescription(row); }
+    static int32_t GetValue(const Config& config, int32_t row) { return config.values[row]; }
+
+    static void SetValue(Config& config, int32_t row, int32_t value) {
+        const auto& info = AiResearch_GetValueInfo(row);
+
+        config.values[row] = std::clamp(value, info.minimum, info.maximum);
+    }
+
+    static bool IsChoice(int32_t row) { return false; }
+    static bool IsActive(const Config& config, int32_t row) { return true; }
+
+    static void Step(Config& config, int32_t row, int32_t direction) {
+        SetValue(config, row, config.values[row] + direction * AiResearch_GetValueInfo(row).step);
+    }
+
+    static void RestoreDefaults(Config& config, bool in_game) {
+        config = in_game ? AiResearch_GetSettingsConfig(AI_TEAMS_ALL) : AiResearch_GetDefaultConfig();
+    }
+
+    static int32_t FindPreset(const Config& config) { return AiResearch_FindPreset(config); }
+    static const char* GetPresetName(int32_t preset) { return AiResearch_GetPresetName(preset); }
+    static const char* GetPresetDescription(int32_t preset) { return AiResearch_GetPresetDescription(preset); }
+    static void ApplyPreset(Config& config, int32_t preset) { config = AiResearch_GetPresetConfig(preset); }
 };
 
 /* The values of all computer players and of single teams. With more than one team to choose from, row 0 picks whose
@@ -1520,21 +1562,22 @@ bool AiSettingsMenu::Run() {
  * button for them outside a game or without computer players.
  */
 class AiPreferencesMenu : public Window {
-    static constexpr int32_t ButtonCount{3};
+    static constexpr int32_t ButtonCount{4};
     static constexpr int32_t ButtonWidth{100};
     static constexpr int32_t ButtonHeight{30};
-    static constexpr int32_t ButtonsUly{32};
-    static constexpr int32_t ButtonsStep{34};
+    static constexpr int32_t ButtonsUly{30};
+    static constexpr int32_t ButtonsStep{32};
     static constexpr int32_t Left{20};
     static constexpr int32_t Right{285};
-    static constexpr int32_t InfoUly{140};
-    static constexpr int32_t InfoHeight{48};
+    static constexpr int32_t InfoUly{160};
+    static constexpr int32_t InfoHeight{29};
     static constexpr int32_t ButtonRowUly{193};
 
     enum : int32_t {
         KEY_ECONOMY = 1000,
         KEY_TARGETING = 1001,
-        KEY_STRATEGY = 1002,
+        KEY_RESEARCH = 1002,
+        KEY_STRATEGY = 1003,
     };
 
     WindowInfo window;
@@ -1572,11 +1615,11 @@ AiPreferencesMenu::AiPreferencesMenu(bool in_game)
     Text_SetFont(GNW_TEXT_FONT_5);
     Text_TextBox(window.buffer, window.width, _(d77f), Left, 10, Right - Left, 18, COLOR_GREEN, true);
 
-    const char* const captions[ButtonCount] = {_(d857), _(d858), _(d859)};
+    const char* const captions[ButtonCount] = {_(d857), _(d858), _(d885), _(d859)};
 
     for (int32_t i = 0; i < ButtonCount; ++i) {
         buttons[i] = CreateButton(SBLNK_UP, SBLNK_DN, GetButtonBounds(i).ulx, GetButtonBounds(i).uly, captions[i],
-                                  KEY_ECONOMY + i, KCARG0, i == 2);
+                                  KEY_ECONOMY + i, KCARG0, i == 3);
     }
 
     /* keep the background of the description, it changes with the button under the mouse */
@@ -1593,7 +1636,7 @@ AiPreferencesMenu::AiPreferencesMenu(bool in_game)
                                _(da62), GNW_KB_KEY_RETURN, NDONE0, false);
 
     if (!strategy_available) {
-        buttons[2]->Disable(false);
+        buttons[3]->Disable(false);
     }
 
     DrawInfo(_(d763));
@@ -1644,6 +1687,10 @@ const char* AiPreferencesMenu::GetDescription(int32_t index) const {
 
     if (index == 1) {
         return _(d86c);
+    }
+
+    if (index == 2) {
+        return _(d886);
     }
 
     return strategy_available ? _(d86d) : in_game ? _(d86f) : _(d86e);
@@ -1730,6 +1777,10 @@ void AiPreferencesMenu::Run() {
                 AiTargetingMenu_Edit(in_game);
             } break;
 
+            case KEY_RESEARCH: {
+                AiResearchMenu_Edit(in_game);
+            } break;
+
             case KEY_STRATEGY: {
                 if (strategy_available) {
                     AiStrategyMenu_Edit();
@@ -1781,6 +1832,10 @@ bool AiTargetingMenu_Menu(AiTargetingTeamConfigs& configs, bool in_game) {
 
 bool AiEconomyMenu_Menu(AiEconomyTeamConfigs& configs, bool in_game) {
     return AiSettingsMenu_Run<AiEconomyRows>(configs, in_game);
+}
+
+bool AiResearchMenu_Menu(AiResearchTeamConfigs& configs, bool in_game) {
+    return AiSettingsMenu_Run<AiResearchRows>(configs, in_game);
 }
 
 void AiStrategyMenu_Edit() {
@@ -1875,6 +1930,19 @@ void AiEconomyMenu_Edit(bool in_game) {
 
         } else {
             AiEconomy_SetSettingsTeamConfigs(configs);
+        }
+    }
+}
+
+void AiResearchMenu_Edit(bool in_game) {
+    AiResearchTeamConfigs configs = in_game ? AiResearch_GetTeamConfigs() : AiResearch_GetSettingsTeamConfigs();
+
+    if (AiResearchMenu_Menu(configs, in_game)) {
+        if (in_game) {
+            AiResearch_SetTeamConfigs(configs);
+
+        } else {
+            AiResearch_SetSettingsTeamConfigs(configs);
         }
     }
 }

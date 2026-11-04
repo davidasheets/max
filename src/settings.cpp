@@ -163,6 +163,14 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"ai_economy_max_mines", {0, "AI_ECONOMY"}},
     {"ai_economy_surveyors", {1, "AI_ECONOMY"}},
     {"ai_economy_survey_coordination", {0, "AI_ECONOMY"}},
+    {"ai_research_attack", {100, "AI_RESEARCH"}},
+    {"ai_research_shots", {100, "AI_RESEARCH"}},
+    {"ai_research_range", {100, "AI_RESEARCH"}},
+    {"ai_research_armor", {100, "AI_RESEARCH"}},
+    {"ai_research_hits", {100, "AI_RESEARCH"}},
+    {"ai_research_speed", {100, "AI_RESEARCH"}},
+    {"ai_research_scan", {100, "AI_RESEARCH"}},
+    {"ai_research_cost", {0, "AI_RESEARCH"}},
     {"effects", {1, "PREFERENCES"}},
     {"click_scroll", {1, "PREFERENCES"}},
     {"quick_scroll", {16, "PREFERENCES"}},
@@ -263,8 +271,8 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"host_port", {31554, "NETWORK_SETTINGS"}},
 };
 
-/* The fixed settings, and for each team that a computer player may play the switches and copies of the AI targeting
- * and AI economy settings that give it values of its own (see aiteams.hpp).
+/* The fixed settings, and for each team that a computer player may play the switches and copies of the AI targeting,
+ * AI economy and AI research settings that give it values of its own (see aiteams.hpp).
  */
 static std::vector<std::pair<std::string, Settings::SettingDefinition>> Settings_GetDefinitions() {
     auto definitions = setting_defaults;
@@ -284,6 +292,14 @@ static std::vector<std::pair<std::string, Settings::SettingDefinition>> Settings
 
         for (const auto& [key, definition] : setting_defaults) {
             if (definition.section == "AI_ECONOMY") {
+                definitions.push_back({AiTeams_GetSettingKey(team, key), {definition.default_value, section}});
+            }
+        }
+
+        definitions.push_back({AiTeams_GetCustomKey(team, "ai_research"), {0, section}});
+
+        for (const auto& [key, definition] : setting_defaults) {
+            if (definition.section == "AI_RESEARCH") {
                 definitions.push_back({AiTeams_GetSettingKey(team, key), {definition.default_value, section}});
             }
         }

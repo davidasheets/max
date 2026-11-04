@@ -9640,7 +9640,7 @@
 			"en-US": "Opens the computer player settings."
 		},
 		"d86b": {
-			"en-US": "Opens the AI economy: how the computer players build mines and factories."
+			"en-US": "Opens the AI economy: how computer players build mines and factories."
 		},
 		"d86c": {
 			"en-US": "Opens the AI targeting: how the computer players pick whom to fight."
@@ -9677,6 +9677,51 @@
 		},
 		"d877": {
 			"en-US": "These rules are off in this game and cannot be changed."
+		},
+		"d878": {
+			"en-US": "AI research"
+		},
+		"d879": {
+			"en-US": "How much this computer player prefers this topic, in research and in gold upgrades. 100% is the original game, Off never."
+		},
+		"d880": {
+			"en-US": "How much this computer player prefers cheaper units. Off is the original game, which never researches cost."
+		},
+		"d87a": {
+			"en-US": "Firepower"
+		},
+		"d87b": {
+			"en-US": "Long range"
+		},
+		"d87c": {
+			"en-US": "Armoured"
+		},
+		"d87d": {
+			"en-US": "Mobile"
+		},
+		"d87e": {
+			"en-US": "Cheap units"
+		},
+		"d87f": {
+			"en-US": "Attack and shots first, little interest in armor, hits, speed and scan: units that hit hard."
+		},
+		"d881": {
+			"en-US": "Range and scan first, a little less of everything else: units that outrange and outsee the enemy."
+		},
+		"d882": {
+			"en-US": "Armor and hits first, little interest in attack, shots and speed: units that take a beating."
+		},
+		"d883": {
+			"en-US": "Speed first, then scan, less armor and hits: units that move fast."
+		},
+		"d884": {
+			"en-US": "Researches cost, less interest in armor, hits, speed and scan: cheaper units. The only preset that researches cost."
+		},
+		"d885": {
+			"en-US": "AI Research"
+		},
+		"d886": {
+			"en-US": "Opens the AI research: what computer players research and upgrade."
 		}
 	}
 }

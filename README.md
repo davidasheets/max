@@ -164,17 +164,43 @@ games.
 | Turtle | 4 / 4 / 0 | 150% | 4 | Off | Off | 0 | Off | 12 | 1 | On | a slow and safe economy with a big reserve and few mines |
 | Large Map | 0 / 0 / 0 | 80% | 3 | Off | On | 6 | 25 turns | No limit | 3 | On | many surveyors and early, growing mines for big maps |
 
+### AI research
+
+Each computer player researches in the research centres and buys upgrades with gold. The AI Research button of the AI
+screen (AI... in More Preferences) gives it a weight for each research topic: Attack, Shots, Range, Armor, Hits, Speed,
+Scan and Cost. The weights are a relative preference in percent, in steps of 25 from Off to 300%: 100% is the
+behaviour of the original game, more favors the topic, less avoids it, and Off never picks it. They steer both the
+choice of the research topic and which gold upgrade the computer player buys. Cost is Off by default because the
+original computer player never researches it; every other topic is 100%, so the defaults are the original game.
+
+| Preset | Attack | Shots | Range | Armor | Hits | Speed | Scan | Cost | Intent |
+|---|---|---|---|---|---|---|---|---|---|
+| Balanced | 100% | 100% | 100% | 100% | 100% | 100% | 100% | Off | the defaults, the original game |
+| Firepower | 200% | 150% | 100% | 75% | 75% | 50% | 75% | Off | units that hit hard |
+| Long range | 100% | 75% | 250% | 75% | 75% | 75% | 200% | Off | units that outrange and outsee the enemy |
+| Armoured | 75% | 75% | 75% | 250% | 200% | 50% | 75% | Off | units that take a beating |
+| Mobile | 100% | 100% | 75% | 75% | 75% | 250% | 150% | Off | units that move fast |
+| Cheap units | 100% | 100% | 100% | 75% | 75% | 75% | 75% | 200% | researches cost, the only preset that does |
+
+The dialog has the Computer row and the Preset row like the AI economy dialog (see above); the presets are
+provisional and are to be tuned with test games. In `settings.json` the weights are the `ai_research_attack`,
+`ai_research_shots`, `ai_research_range`, `ai_research_armor`, `ai_research_hits`, `ai_research_speed`,
+`ai_research_scan` and `ai_research_cost` settings of the `AI_RESEARCH` section; single computer players have copies in
+the `AI_TEAM_<number>` sections with the `team<number>_` prefix (see below). New custom and hot seat games take the
+weights from the settings, all other games (campaign, scenario, network and games saved by older versions) use the
+defaults. The weights of a game are kept in its save files.
+
 ### AI settings for each computer player
 
-Both AI dialogs start with a Computer row. "All computers" shows the values every computer player uses, and the arrows
+The AI dialogs (targeting, economy and research) start with a Computer row. "All computers" shows the values every computer player uses, and the arrows
 step through single computer players (in a game only those playing, on the setup screens all eight teams). A computer
 player without values of its own shows those of all computers dimmed; changing any of them gives it a copy of its
 own, and Defaults on its page gives it back the values of all computers. A computer player can so play with its own
-targeting mode, weights and economy.
+targeting mode, weights, economy and research weights.
 
 In `settings.json` the values of single teams live in the sections `AI_TEAM_1` to `AI_TEAM_8`, under the names of
-the shared settings with a `team<number>_` prefix, and `team<number>_ai_targeting_custom` and
-`team<number>_ai_economy_custom` switch them on. Save files keep them next to the values of all computers, which
+the shared settings with a `team<number>_` prefix, and `team<number>_ai_targeting_custom`,
+`team<number>_ai_economy_custom` and `team<number>_ai_research_custom` switch them on. Save files keep them next to the values of all computers, which
 older versions of the game still read.
 
 ### Eliminating nearly dead teams
@@ -296,7 +322,7 @@ Debris Value, Upgradeable Buildings, Upgradeable Units and Idle Builders, and th
 Warnings has Trapped Builders and Debris Overflow. Options has five buttons: Colors... (the overlay colors), Actions...
 (the switches and keys of Actions and displays, below), Toggles... (the keys of the range circles and the survey
 toggle, below), Rules... (the rules of the game, edited in the running game when opened from a game) and AI... (the
-AI screen with the AI Economy, AI Targeting and AI Strategy dialogs; the strategies need a game being played with
+AI screen with the AI Economy, AI Targeting, AI Research and AI Strategy dialogs; the strategies need a game being played with
 computer players). Rules... and AI... are greyed out in network games. Pointing at a checkbox, the field or a button
 describes it at the bottom, and the dialogs opened from here describe the row under the mouse the same way. Done keeps
 the markings and the grid lines, Cancel drops the changes; the dialogs of the buttons keep their own changes.

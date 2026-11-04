@@ -6254,7 +6254,7 @@
 					"ly": 345
 				},
 				"text": {
-					"en-US": "Opens the computer player settings: AI Economy, AI Targeting and, in a game against computer players, AI Strategy. In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
+					"en-US": "Opens the computer player settings: AI Economy, AI Targeting, AI Research and, in a game against computer players, AI Strategy. In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
 				}
 			},
 			"CANCEL": {
@@ -7603,7 +7603,7 @@
 					"ly": 472
 				},
 				"text": {
-					"en-US": "The AI button opens the computer player settings: AI Economy (how eagerly the computer players build mines and factories and how many surveyors they keep), AI Targeting (how they pick whom to fight: Classic keeps the original rules, Balanced and Free-for-all treat human and computer players alike and score every opponent with the AI weights) and AI Strategy, which is only available in a game being played. Each dialog has a Computer row at the top that picks all computer players or a single one, which can have values of its own. Games keep these values in their save files. Cancel on this screen undoes the changes made here."
+					"en-US": "The AI button opens the computer player settings: AI Economy (how eagerly the computer players build mines and factories and how many surveyors they keep), AI Targeting (how they pick whom to fight: Classic keeps the original rules, Balanced and Free-for-all treat human and computer players alike and score every opponent with the AI weights), AI Research (which research topics and gold upgrades they prefer) and AI Strategy, which is only available in a game being played. Each dialog has a Computer row at the top that picks all computer players or a single one, which can have values of its own. Games keep these values in their save files. Cancel on this screen undoes the changes made here."
 				}
 			},
 			"RULES_BUTTON": {
