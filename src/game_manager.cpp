@@ -63,6 +63,7 @@
 #include "resource_allocator.hpp"
 #include "resource_manager.hpp"
 #include "saveloadmenu.hpp"
+#include "savequeue.hpp"
 #include "settings.hpp"
 #include "sound_manager.hpp"
 #include "survey.hpp"
@@ -2620,7 +2621,15 @@ void GameManager_UpdateGui(uint16_t team, int32_t game_state, bool enable_autosa
 
             snprintf(log_message, sizeof(log_message), _(263f), GameManager_TurnCounter);
 
-            SaveLoadMenu_Save(file_name.c_str(), log_message, false, true);
+            SaveLoadMenu_Save(file_name.c_str(), log_message, false, true, game_state != GAME_STATE_10_LOAD_GAME);
+        }
+
+        /* the start of a human player's turn (or of a turn of simultaneous moves) is a stable moment for a save that
+         * waited, the computer players are done
+         */
+        if (GameManager_PlayMode == PLAY_MODE_SIMULTANEOUS_MOVES ||
+            UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_COMPUTER) {
+            SaveQueue_ProcessAtTurnStart();
         }
 
         if (GameManager_ActiveTurnTeam == GameManager_PlayerTeam) {
@@ -2706,6 +2715,8 @@ void GameManager_ProgressTurn() {
     } while (GameManager_Progress1 && GameManager_Progress2);
 
     GameManager_ProcessTick(false);
+
+    SaveQueue_Process();
 }
 
 void GameManager_ResetRenderState() {
@@ -3180,6 +3191,9 @@ void GameManager_InitUnitsAndGameState() {
 
 bool GameManager_InitGame() {
     GameManager_IsMapInitialized = false;
+
+    /* a save that waited belongs to the game before */
+    SaveQueue_Cancel();
 
     if (Remote_IsNetworkGame) {
         Randomizer_SetSeed(time(nullptr));
@@ -4202,8 +4216,9 @@ void GameManager_SaveLoadGame(bool save_load_mode) {
                         Remote_SendNetPacket_16(file_name.c_str(), save_file_info.save_name.c_str());
                     }
 
-                    SaveLoadMenu_Save(file_name.c_str(), save_file_info.save_name.c_str(), true);
-                    MessageManager_DrawMessage(_(f640), MESSAGE_BOX_NOTICE, MESSAGE_BOX_MODELESS);
+                    if (SaveQueue_Save(file_name.c_str(), save_file_info.save_name.c_str(), true)) {
+                        MessageManager_DrawMessage(_(f640), MESSAGE_BOX_NOTICE, MESSAGE_BOX_MODELESS);
+                    }
 
                 } else {
                     Color* palette_buffer;

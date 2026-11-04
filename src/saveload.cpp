@@ -40,9 +40,11 @@
 #include "message_manager.hpp"
 #include "missionmanager.hpp"
 #include "missionregistry.hpp"
+#include "randomizer.hpp"
 #include "remote.hpp"
 #include "repairupgrade.hpp"
 #include "resource_manager.hpp"
+#include "savequeue.hpp"
 #include "settings.hpp"
 #include "smartfile.hpp"
 #include "surveycoordination.hpp"
@@ -1219,6 +1221,12 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
 
     file.Close();
 
+    /* the random numbers continue as in the game that was saved, see SaveLoadMenu_Save() */
+    if (!is_remote_game && SaveQueue_IsOn()) {
+        Remote_RngSeed = rng_seed;
+        Randomizer_SetSeed(rng_seed);
+    }
+
     GameManager_SelectedUnit = nullptr;
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
@@ -1578,6 +1586,12 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
 
     file.Close();
 
+    /* the random numbers continue as in the game that was saved, see SaveLoadMenu_Save() */
+    if (!is_remote_game && SaveQueue_IsOn()) {
+        Remote_RngSeed = random_seed;
+        Randomizer_SetSeed(random_seed);
+    }
+
     GameManager_SelectedUnit = nullptr;
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
@@ -1813,6 +1827,11 @@ bool SaveLoad_Load(const std::filesystem::path& filepath, const MissionCategory 
     /* saves from older versions can have map entries of units that no longer exist */
     if (result && !is_remote_game) {
         (void)MapHashRepair_Repair();
+    }
+
+    /* a save that waited belongs to the game before */
+    if (result) {
+        SaveQueue_Cancel();
     }
 
     return result;

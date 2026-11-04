@@ -9545,6 +9545,18 @@
 		},
 		"d84b": {
 			"en-US": "Yes: loading a game removes map entries of units that no longer exist, left over by older versions."
+		},
+		"d84c": {
+			"en-US": "The game will be saved as soon as the computer players have finished their turn and no unit is moving."
+		},
+		"d84d": {
+			"en-US": "The save \"%s\" is waiting for the computer players. Cancel it?"
+		},
+		"d84e": {
+			"en-US": "Safe AI turn save"
+		},
+		"d84f": {
+			"en-US": "Yes: a save asked for while computer players or units are busy waits for a calm moment, and a loaded game continues with the same random numbers."
 		}
 	}
 }

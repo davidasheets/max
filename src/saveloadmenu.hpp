@@ -58,6 +58,8 @@ int32_t SaveLoadMenu_GetAutosaveBackupLimit();
 std::filesystem::path SaveLoadMenu_GetAutosaveBackupPath(const std::filesystem::path& save_path, int32_t index);
 void SaveLoadMenu_CreateBackup(const char* file_name);
 int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool is_saving_allowed);
-void SaveLoadMenu_Save(const char* file_name, const char* save_name, bool play_voice, bool backup = false);
+/* \p reseed false keeps the random generator as it is, for the autosave right after a game was loaded */
+void SaveLoadMenu_Save(const char* file_name, const char* save_name, bool play_voice, bool backup = false,
+                       bool reseed = true);
 
 #endif /* SAVELOADMENU_HPP */

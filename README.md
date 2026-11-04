@@ -217,6 +217,22 @@ entries of units that are no longer in the game and entries on squares where a u
 every game you load (it is not kept in the save file) and not to network games; each removal is written to the log
 as `Map hash: removed ...`.
 
+### Safe AI turn save
+
+A game saved while the computer players are taking their turn, or while units are moving or fighting, catches them
+half way: a unit between two squares, a computer player half through its plans. With "Safe AI turn save" set to Yes in
+the Rules dialog (`safe_save` in `OPTIONS`, 1 by default) such a save waits: the game says it will save as soon as the
+computer players are done, and writes the save at the start of your next turn (in simultaneous moves when the
+computer players have ended their turn and no unit is moving, or after five seconds of units still moving). Asking for
+another save replaces the waiting one; opening the save menu while a save waits offers to cancel it; loading or
+starting a game drops it. Quick saves wait the same way; autosaves are written at the start of a round, before anyone moves, as before.
+
+With the rule on the random numbers also continue alike: the game goes on after a save with the random numbers a load
+of that save starts with, and the seed follows from the game (not the clock), so reloading a save replays the same
+dice. The computer players rebuild their plans when a game is loaded, so a loaded game can still play differently
+from the game that went on. Unlike the other rules it also works in campaign games: it applies to every game you save or load except network games (which keep their
+shared seed) and is not kept in the save file.
+
 ### Repair units upgrade units
 
 With "Repair units upgrade" set to Yes in the Rules dialog (`repair_upgrades` in `OPTIONS`, 0 by default), a repair

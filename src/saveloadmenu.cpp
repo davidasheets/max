@@ -41,8 +41,10 @@
 #include "message_manager.hpp"
 #include "missionmanager.hpp"
 #include "mouseevent.hpp"
+#include "randomizer.hpp"
 #include "remote.hpp"
 #include "resource_manager.hpp"
+#include "savequeue.hpp"
 #include "settings.hpp"
 #include "sound_manager.hpp"
 #include "teamunits.hpp"
@@ -423,6 +425,17 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
 
     SaveLoadMenu_SaveSlotTextEditBuffer[0] = '\0';
 
+    /* a save that waits for the computer players can be given up */
+    if (is_saving_allowed && SaveQueue_HasPending()) {
+        char message[300];
+
+        snprintf(message, sizeof(message), _(d84d), SaveQueue_GetPendingName().c_str());
+
+        if (OKCancelMenu_Menu(message)) {
+            SaveQueue_Cancel();
+        }
+    }
+
     SaveLoadMenu_Init(mission_category, slots, slot_count, buttons, &flc, is_saving_allowed,
                       SaveLoadMenu_FirstSaveSlotOnPage, true);
 
@@ -522,7 +535,10 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
                             }
                         }
 
-                        SaveLoadMenu_Save(slots[save_slot_index].file_name, slots[save_slot_index].save_name, true);
+                        /* during a turn of the computer players or while units move the save waits for a stable
+                         * moment, see savequeue.hpp
+                         */
+                        SaveQueue_Save(slots[save_slot_index].file_name, slots[save_slot_index].save_name, true);
                         slots[save_slot_index].in_use = true;
                         slots[save_slot_index].save_file_type = mission_category;
                         slots[save_slot_index].DrawSaveSlot(slots[save_slot_index].save_file_type);
@@ -649,7 +665,7 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
     return result;
 }
 
-void SaveLoadMenu_Save(const char* file_name, const char* save_name, bool play_voice, bool backup) {
+void SaveLoadMenu_Save(const char* file_name, const char* save_name, bool play_voice, bool backup, bool reseed) {
     SmartString filename{file_name};
     std::filesystem::path filepath;
     char team_types[PLAYER_TEAM_MAX - 1];
@@ -667,17 +683,38 @@ void SaveLoadMenu_Save(const char* file_name, const char* save_name, bool play_v
         team_types[team] = UnitsManager_TeamInfo[team].team_type;
     }
 
+    const bool deterministic = SaveQueue_IsOn();
+
     if (Remote_IsNetworkGame) {
         rng_seed = Remote_RngSeed;
+
+    } else if (deterministic) {
+        /* the seed follows from the game: a game that goes on after the save and a load of the save draw the same
+         * random numbers, also after later autosaves
+         */
+        rng_seed = Remote_RngSeed * 2654435761u + static_cast<uint32_t>(GameManager_TurnCounter) * 40503u + 0x9E3779B9u;
+
     } else {
         rng_seed = time(nullptr);
     }
 
-    for (int32_t i = 0, limit = strlen(file_name); i < limit; ++i) {
-        rng_seed += file_name[i];
+    if (!deterministic || reseed) {
+        for (int32_t i = 0, limit = strlen(file_name); i < limit; ++i) {
+            rng_seed += file_name[i];
+        }
+
+    } else {
+        /* the autosave right after loading keeps the seed the load has just set, the generator has not moved yet */
+        rng_seed = Remote_RngSeed;
     }
 
     if (SaveLoad_Save(filepath, save_name, rng_seed)) {
+        /* the game goes on with the random numbers a load of this save starts with, so that both continue alike */
+        if (deterministic && reseed) {
+            Remote_RngSeed = rng_seed;
+            Randomizer_SetSeed(rng_seed);
+        }
+
         if (play_voice) {
             ResourceManager_GetSoundManager().PlayVoice(V_M013, V_F013);
         }
