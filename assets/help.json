@@ -3374,17 +3374,6 @@
 					"ru-RU": "С помощью этих кнопок вы можете перемещаться по списку сохраненных миссий ."
 				}
 			},
-			"AI_BUTTON": {
-				"coordinates": {
-					"ux": 16,
-					"uy": 6,
-					"lx": 116,
-					"ly": 36
-				},
-				"text": {
-					"en-US": "Lists the computer players of the game with their team, clan and AI strategy, and lets you change their strategies. A new strategy takes effect at once and is saved with the game. Only shown in games against computer players."
-				}
-			},
 			"AUTOSAVES_BUTTON": {
 				"coordinates": {
 					"ux": 120,
@@ -6103,34 +6092,23 @@
 			}
 		},
 		"MORE_PREFS_SETUP": {
-			"DEBRIS_MATERIAL": {
-				"coordinates": {
-					"ux": 406,
-					"uy": 115,
-					"lx": 584,
-					"ly": 135
-				},
-				"text": {
-					"en-US": "When checked together with Mark Debris, the material each piece of debris holds is shown in blue on its upper left square, the way the survey display shows resources. Where the survey display shows a marker with a value on the same square, the survey marker is shown. Greyed out while Mark Debris is off."
-				}
-			},
 			"MARK_OFF_BUILDINGS": {
 				"coordinates": {
-					"ux": 225,
-					"uy": 95,
-					"lx": 406,
-					"ly": 115
+					"ux": 227,
+					"uy": 93,
+					"lx": 407,
+					"ly": 113
 				},
 				"text": {
-					"en-US": "When checked, your buildings that are switched off, and factories that were stopped, are covered by pulsing red stripes so that they are easy to spot on the map. Power generators and power stations have their own checkbox."
+					"en-US": "When checked, your buildings that are switched off, and factories that were stopped, are covered by pulsing red stripes so that they are easy to spot on the map. Power generators and power stations have their own checkbox, Off Generators."
 				}
 			},
 			"MARK_OFF_GENERATORS": {
 				"coordinates": {
-					"ux": 406,
-					"uy": 95,
-					"lx": 584,
-					"ly": 115
+					"ux": 412,
+					"uy": 93,
+					"lx": 592,
+					"ly": 113
 				},
 				"text": {
 					"en-US": "When checked, your power generators and power stations that are switched off are covered by pulsing red stripes. A base often keeps spare generators off on purpose, so they have their own checkbox."
@@ -6138,21 +6116,32 @@
 			},
 			"MARK_DEBRIS": {
 				"coordinates": {
-					"ux": 225,
-					"uy": 115,
-					"lx": 406,
-					"ly": 135
+					"ux": 227,
+					"uy": 113,
+					"lx": 407,
+					"ly": 133
 				},
 				"text": {
 					"en-US": "When checked, debris that a bulldozer can turn into raw material is covered by pulsing blue stripes, so that it is easy to spot on the map."
 				}
 			},
+			"DEBRIS_MATERIAL": {
+				"coordinates": {
+					"ux": 412,
+					"uy": 113,
+					"lx": 592,
+					"ly": 133
+				},
+				"text": {
+					"en-US": "When checked together with Debris, the material each piece of debris holds is shown in blue on its upper left square, the way the survey display shows resources. Where the survey display shows a marker with a value on the same square, the survey marker is shown. Greyed out while Debris is off."
+				}
+			},
 			"MARK_UPGRADABLE_BUILDINGS": {
 				"coordinates": {
-					"ux": 225,
-					"uy": 135,
-					"lx": 406,
-					"ly": 155
+					"ux": 227,
+					"uy": 133,
+					"lx": 407,
+					"ly": 153
 				},
 				"text": {
 					"en-US": "When checked, your buildings that can be upgraded to the researched values get a small green arrow in the upper right corner of their square, so that it is easy to see which buildings an upgrade has not reached yet."
@@ -6160,10 +6149,10 @@
 			},
 			"MARK_UPGRADABLE_UNITS": {
 				"coordinates": {
-					"ux": 406,
-					"uy": 135,
-					"lx": 584,
-					"ly": 155
+					"ux": 412,
+					"uy": 133,
+					"lx": 592,
+					"ly": 153
 				},
 				"text": {
 					"en-US": "When checked, your units that can be upgraded to the researched values get a small green arrow in the upper right corner of their square. Units stored in a transport or depot are not marked."
@@ -6171,21 +6160,32 @@
 			},
 			"MARK_IDLE_BUILDERS": {
 				"coordinates": {
-					"ux": 225,
-					"uy": 155,
-					"lx": 406,
-					"ly": 175
+					"ux": 227,
+					"uy": 153,
+					"lx": 407,
+					"ly": 173
 				},
 				"text": {
 					"en-US": "When checked, your constructors and engineers that wait for orders are covered by pulsing yellow stripes, so that a builder that has finished its work is not forgotten. Builders on sentry are not marked."
 				}
 			},
+			"GRID_EMPHASIS": {
+				"coordinates": {
+					"ux": 227,
+					"uy": 173,
+					"lx": 572,
+					"ly": 193
+				},
+				"text": {
+					"en-US": "Click the field to choose how the grid lines are emphasized while the Grid button is on: Off, Even or Odd. Even draws the lines at the left of the even columns and at the top of the even rows darker, and thicker when zoomed in, Odd does the same for the odd ones. Coordinates are those of the map, so the pattern stays put while scrolling."
+				}
+			},
 			"WARN_TRAPPED_BUILDER": {
 				"coordinates": {
-					"ux": 225,
-					"uy": 175,
-					"lx": 406,
-					"ly": 195
+					"ux": 227,
+					"uy": 223,
+					"lx": 407,
+					"ly": 243
 				},
 				"text": {
 					"en-US": "When checked, you are asked before a constructor or engineer starts a building if the builder will have no free square to leave to when the building is finished. You can build anyway or cancel the placement."
@@ -6193,109 +6193,21 @@
 			},
 			"WARN_DEBRIS_OVERFLOW": {
 				"coordinates": {
-					"ux": 406,
-					"uy": 175,
-					"lx": 584,
-					"ly": 195
+					"ux": 412,
+					"uy": 223,
+					"lx": 592,
+					"ly": 243
 				},
 				"text": {
 					"en-US": "When checked, you are asked before a bulldozer clears debris if it cannot carry all of the material in it. You can clear anyway, the material that does not fit is lost, or leave the bulldozer as it is."
 				}
 			},
-			"GRID_EMPHASIS": {
-				"coordinates": {
-					"ux": 406,
-					"uy": 155,
-					"lx": 584,
-					"ly": 175
-				},
-				"text": {
-					"en-US": "Click to choose how the grid lines are emphasized while the Grid button is on: Off, Even or Odd. Even draws the lines at the left of the even columns and at the top of the even rows darker, and thicker when zoomed in, Odd does the same for the odd ones. Coordinates are those of the map, so the pattern stays put while scrolling."
-				}
-			},
-			"OWN_GROUND_KEY": {
-				"coordinates": {
-					"ux": 225,
-					"uy": 225,
-					"lx": 584,
-					"ly": 245
-				},
-				"text": {
-					"en-US": "The key that shows the weapon ranges of your units that hit ground and sea targets. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
-				}
-			},
-			"OWN_AIR_KEY": {
-				"coordinates": {
-					"ux": 225,
-					"uy": 245,
-					"lx": 584,
-					"ly": 265
-				},
-				"text": {
-					"en-US": "The key that shows the weapon ranges of your units that hit aircraft. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
-				}
-			},
-			"OWN_SCAN_KEY": {
-				"coordinates": {
-					"ux": 225,
-					"uy": 265,
-					"lx": 584,
-					"ly": 285
-				},
-				"text": {
-					"en-US": "The key that shows the scan ranges of your units. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
-				}
-			},
-			"ENEMY_GROUND_KEY": {
-				"coordinates": {
-					"ux": 225,
-					"uy": 285,
-					"lx": 584,
-					"ly": 305
-				},
-				"text": {
-					"en-US": "The key that shows the weapon ranges of the enemy units you can see that hit ground and sea targets. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
-				}
-			},
-			"ENEMY_AIR_KEY": {
-				"coordinates": {
-					"ux": 225,
-					"uy": 305,
-					"lx": 584,
-					"ly": 325
-				},
-				"text": {
-					"en-US": "The key that shows the weapon ranges of the enemy units you can see that hit aircraft. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
-				}
-			},
-			"ENEMY_SCAN_KEY": {
-				"coordinates": {
-					"ux": 225,
-					"uy": 325,
-					"lx": 584,
-					"ly": 345
-				},
-				"text": {
-					"en-US": "The key that shows the scan ranges of the enemy units you can see. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
-				}
-			},
-			"SURVEY_KEY": {
-				"coordinates": {
-					"ux": 225,
-					"uy": 345,
-					"lx": 584,
-					"ly": 365
-				},
-				"text": {
-					"en-US": "The key that shows the survey display when the Survey button is off, and hides it when the button is on. The button itself does not change. Click the key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen."
-				}
-			},
 			"COLORS_BUTTON": {
 				"coordinates": {
-					"ux": 472,
-					"uy": 65,
-					"lx": 572,
-					"ly": 95
+					"ux": 242,
+					"uy": 280,
+					"lx": 342,
+					"ly": 310
 				},
 				"text": {
 					"en-US": "Opens the overlay colors: the color of the stripes on buildings that are off, on power generators that are off, on debris and on idle builders, and of the arrow on upgradable buildings and units. The colors are kept when you press Done there, even if you cancel More Preferences afterwards."
@@ -6303,35 +6215,46 @@
 			},
 			"ACTIONS_BUTTON": {
 				"coordinates": {
-					"ux": 472,
-					"uy": 195,
-					"lx": 572,
-					"ly": 225
+					"ux": 352,
+					"uy": 280,
+					"lx": 452,
+					"ly": 310
 				},
 				"text": {
 					"en-US": "Opens Actions and displays: switches for the Fill and Empty, Repeat build, Square build, Max Material, connector transfer, unit info lines, upgrade cost hints and Economy report additions, and the keys for Fill, Empty and Repeat build. The choices are kept when you press Done there, even if you cancel More Preferences afterwards."
 				}
 			},
-			"AI_TARGETING_BUTTON": {
+			"TOGGLES_BUTTON": {
 				"coordinates": {
-					"ux": 220,
-					"uy": 409,
-					"lx": 320,
-					"ly": 439
+					"ux": 462,
+					"uy": 280,
+					"lx": 562,
+					"ly": 310
 				},
 				"text": {
-					"en-US": "Opens the AI targeting: how the computer opponents pick whom to fight. In a game it changes the game being played, from the main menu the values new games start with. The Computer row at the top picks all computer players or a single one, which can have values of its own."
+					"en-US": "Opens Toggles: the keys that show the weapon and scan ranges of your units and of the enemy units you can see, and the key that shows or hides the survey display. Click a key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen. Several displays can share a key. The keys are kept when you press Done there, even if you cancel More Preferences afterwards."
 				}
 			},
-			"AI_ECONOMY_BUTTON": {
+			"RULES_BUTTON": {
 				"coordinates": {
-					"ux": 484,
-					"uy": 409,
-					"lx": 584,
-					"ly": 439
+					"ux": 297,
+					"uy": 315,
+					"lx": 397,
+					"ly": 345
 				},
 				"text": {
-					"en-US": "Opens the AI economy: how eagerly the computer opponents build mines and factories and how many surveyors they keep. In a game it changes the game being played, from the main menu the values new games start with. The Computer row at the top picks all computer players or a single one, which can have values of its own."
+					"en-US": "Opens the rules of the game: Elimination, Repair units upgrade, Supply builders at work, Bulldozer pile fix, Remove lost units and Safe AI turn save. In a game it changes the game being played, from the main menu the rules new games start with. The rules of a campaign game, of a game saved before they existed, and all rules in network games cannot be changed, the button is greyed out in network games."
+				}
+			},
+			"AI_BUTTON": {
+				"coordinates": {
+					"ux": 407,
+					"uy": 315,
+					"lx": 507,
+					"ly": 345
+				},
+				"text": {
+					"en-US": "Opens the computer player settings: AI Economy, AI Targeting and, in a game against computer players, AI Strategy. In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
 				}
 			},
 			"CANCEL": {
@@ -6342,7 +6265,7 @@
 					"ly": 434
 				},
 				"text": {
-					"en-US": "Closes More Preferences without keeping the changes to the markings and keys."
+					"en-US": "Closes More Preferences without keeping the changes to the markings and the grid lines."
 				}
 			},
 			"DONE": {
@@ -6353,7 +6276,7 @@
 					"ly": 434
 				},
 				"text": {
-					"en-US": "Keeps the changes to the markings and keys and closes More Preferences."
+					"en-US": "Keeps the changes to the markings and the grid lines and closes More Preferences."
 				}
 			}
 		},
@@ -7672,18 +7595,7 @@
 					"en-US": "Drag the slider, or click the number below it and type a value from 0 to 100, to set how far from the human players' landing sites the computer opponents must land, as a share of the map's diagonal. 0 leaves them free to land anywhere, 100 makes them land as far away as the map allows; when a map has no place far enough, they land as far away as possible. Enter keeps the typed value, Escape goes back to the previous one. Check \"Computers apart too\" to make each computer opponent keep the same distance from the computer opponents that landed before it, as far as the map allows. Check \"Pick computer sites\" to select the starting location of every computer opponent yourself after the human players have landed; the distance rules do not apply to the sites you pick, Escape on the map leaves one computer opponent to its own choice. Only offered for custom and hot seat games."
 				}
 			},
-			"AI_TARGETING": {
-				"coordinates": {
-					"ux": 18,
-					"uy": 436,
-					"lx": 240,
-					"ly": 474
-				},
-				"text": {
-					"en-US": "Choose how computer opponents pick whom to fight. Classic keeps the original rules: every computer attacks the human players and fights another computer only when one of them makes the other its target. Balanced and Free-for-all treat human and computer players alike and score every opponent with the AI weights. In Balanced games a computer fights its target, anybody that damaged it lately and any computer hunting it; in Free-for-all games it fights anybody it meets. AI weights opens the scores for tuning, for all computer players or for a single one. Games keep their mode and weights in their save files, and the AI targeting button of the in-game Preferences can change them during a game."
-				}
-			},
-			"ELIMINATION": {
+			"AI_BUTTON": {
 				"coordinates": {
 					"ux": 243,
 					"uy": 438,
@@ -7691,7 +7603,18 @@
 					"ly": 472
 				},
 				"text": {
-					"en-US": "The Rules button sets the rules of the game. Elimination removes a nearly dead team: a team that has no buildings and no constructors or engineers, and has at most the chosen number of units (turrets count as units, roads, connectors and platforms do not count), for the chosen number of turns in a row is eliminated. Computer players are always eliminated this way, human players only when Human players too is Yes. Repair units upgrade lets repair units upgrade the units next to them for the material a depot takes. Supply builders at work lets constructors and engineers that are building trade material, keeping what they need to finish. Bulldozer pile fix makes a bulldozer clearing large debris collect only the squares of that pile. Remove lost units cleans up, when a game is loaded, map entries of units that no longer exist (such as a surveyor with no hits left). Safe AI turn save makes a save asked for while the computer players or units are busy wait until your next turn starts (or the units stop), and lets a loaded game continue with the same random numbers. The rules are off in network games and, except Safe AI turn save, in campaign games. Games keep these values in their save files."
+					"en-US": "The AI button opens the computer player settings: AI Economy (how eagerly the computer players build mines and factories and how many surveyors they keep), AI Targeting (how they pick whom to fight: Classic keeps the original rules, Balanced and Free-for-all treat human and computer players alike and score every opponent with the AI weights) and AI Strategy, which is only available in a game being played. Each dialog has a Computer row at the top that picks all computer players or a single one, which can have values of its own. Games keep these values in their save files. Cancel on this screen undoes the changes made here."
+				}
+			},
+			"RULES_BUTTON": {
+				"coordinates": {
+					"ux": 133,
+					"uy": 438,
+					"lx": 241,
+					"ly": 472
+				},
+				"text": {
+					"en-US": "The Rules button sets the rules of the game. Elimination removes a nearly dead team: a team that has no buildings and no constructors or engineers, and has at most the chosen number of units (turrets count as units, roads, connectors and platforms do not count), for the chosen number of turns in a row is eliminated. Computer players are always eliminated this way, human players only when Human players too is Yes. Repair units upgrade lets repair units upgrade the units next to them for the material a depot takes. Supply builders at work lets constructors and engineers that are building trade material, keeping what they need to finish. Bulldozer pile fix makes a bulldozer clearing large debris collect only the squares of that pile. Remove lost units cleans up, when a game is loaded, map entries of units that no longer exist (such as a surveyor with no hits left). Safe AI turn save makes a save asked for while the computer players or units are busy wait until your next turn starts (or the units stop), and lets a loaded game continue with the same random numbers. The rules are off in network games and, except Safe AI turn save, in campaign games. Games keep these values in their save files, and the Rules button of the in-game Preferences can change them during a game."
 				}
 			},
 			"PLAY_MODE": {

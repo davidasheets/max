@@ -22,6 +22,7 @@
 #ifndef GAMECONFIGMENU_HPP
 #define GAMECONFIGMENU_HPP
 
+#include "aieconomy.hpp"
 #include "aitargeting.hpp"
 #include "button.hpp"
 #include "menu.hpp"
@@ -177,8 +178,6 @@ class GameConfigMenu {
     void UpdateDistantOpponentsFromEdit();
     [[nodiscard]] Rect GetDistantOpponentsSliderBounds() const;
     void InitAiTargetingControl();
-    void DrawAiTargetingControl();
-    [[nodiscard]] Rect GetAiTargetingFieldBounds() const;
 
 public:
     WindowInfo* window;
@@ -223,12 +222,9 @@ public:
     uint8_t ini_repair_lost_units;
     uint8_t ini_safe_save;
     AiTargetingTeamConfigs ini_ai_targeting;
-    Button* ai_targeting_previous_button;
-    Button* ai_targeting_next_button;
-    Button* ai_targeting_field_button;
-    Button* ai_weights_button;
-    Button* elimination_button;
-    uint8_t* ai_targeting_background;
+    AiEconomyTeamConfigs ini_ai_economy;
+    Button* rules_button;
+    Button* ai_button;
 
     void Init();
     void Deinit();

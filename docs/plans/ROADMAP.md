@@ -1,6 +1,6 @@
 # M.A.X. Port feature roadmap (branch feature/eight-teams)
 
-Status as of 2026-11-03 (after item 2).
+Status as of 2026-11-03 (after batch F).
 
 Decisions from David (2026-11-03): ME3 dropped (keep counting the majority by cells); 21 symmetric lead score;
 32 only in Balanced/Free-for-all, attacks prefer the rushed team's eco-spheres; 11 is a game option stored in the save,
@@ -41,6 +41,7 @@ Item numbers are the ones used with the user (David).
 | 36 zero-health surveyor: stale map hash entry (in-transit entry kept when a moving unit was picked up/stored, in-transit state not saved); fixed both, plus load-time repair (Rules: Remove lost units) | item 36 commit | src/maphashrepair.cpp; save6/save7 entry at 6,185 was surveyor id 4757, dead at 16,174; reproduced without transports: a save taken in the first half of a step (UnitInfo::FileLoad resets IN_TRANSITION, flag not saved) leaves the next square's entry after reload (gdb + SaveLoadMenu_Save at groundpath.cpp:381) |
 | 2 safe AI turn save: saves asked for during computer turns / while units move wait for the next human turn (or calm units in simultaneous moves), cancel prompt; deterministic save seed, game continues with the seed a load starts with (rule `safe_save`, Rules, default on, not network) | item 2 commit | src/savequeue.cpp; autosave right after a load keeps the seed; gdb check: Randomizer state after save == after load; AI plans are rebuilt on load (Ai_FileLoad -> Ai_Init), so play after a load can still differ |
 | Switches for new UI/quick actions: More Preferences > Actions... dialog (Fill/Empty, Repeat build with chosen keys; Square, Max Material, connector transfer, unit info lines, upgrade cost hints, Economy tab on/off) | Batch E commit | plan docs/plans/batch-e.md; popup letters count as used keys; new UI features must get a switch there |
+| Batch F menu structure: More Preferences sections Map Markings / Warnings / Options (Colors, Actions, Toggles, Rules, AI buttons), Toggles dialog for the display keys, AI screen (Economy / Targeting / Strategy, strategy moved off the save screen), AI economy Preset row, hover help in all settings dialogs, Options Menu Rules... / AI... instead of the targeting selector, Rules in a game edit the running game | Batch F commit | plan docs/plans/batch-f.md; hover coordinates fixed in review (WindowInfo rect starts at 0, use the Window ulx/uly); toggle keys may repeat (defaults share Shift/Ctrl); older/campaign saves show the game rules locked |
 | Map editor: majority terrain value in stamps, `scan_twins.py` | mapeditor folder (not in this repo) | see "Map editor" below |
 
 ### Done but not yet seen in-game (verify when convenient)

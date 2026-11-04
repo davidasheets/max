@@ -50,6 +50,21 @@ void Elimination_EndTurn();
 
 [[nodiscard]] bool Elimination_IsOn();
 
+/* The rule can be changed in the running game: it is a custom or hot seat game that keeps the rule in its save file.
+ * Campaign and scenario games, network games and saved games from before the rule existed have it forced off.
+ */
+[[nodiscard]] bool Elimination_IsAvailable();
+
+[[nodiscard]] int32_t Elimination_GetUnits();
+[[nodiscard]] int32_t Elimination_GetTurns();
+[[nodiscard]] bool Elimination_GetHumans();
+
+/* Changes the rule of the running game (the Rules dialog), it applies from the next end of turn. The values are
+ * clamped. The turn counters are kept, except that they restart when the rule is switched off: a team that is already
+ * out of units for the new number of turns or more is eliminated at the next end of turn.
+ */
+void Elimination_SetRules(int32_t units, int32_t turns, bool humans);
+
 /* The values and counters of a game as JSON text, to be saved with the game. */
 [[nodiscard]] std::string Elimination_SaveState();
 bool Elimination_LoadState(const std::string& text);

@@ -59,7 +59,8 @@ credits of the game, or when it contains units or upgrades the game does not off
 
 ### AI targeting
 
-The Options Menu of custom and hot seat games has an AI targeting selector next to the Cancel button:
+The AI... button of the Options Menu of custom and hot seat games, next to the Cancel button, and of More Preferences
+opens the AI screen. Its AI Targeting button opens a dialog whose Mode row selects:
 
 * **Classic** keeps the rules of the original game. Every computer player attacks the human players, and it only
   fights another computer player that is its target or has made it its target. The target is the team with the most
@@ -69,7 +70,7 @@ The Options Menu of custom and hot seat games has an AI targeting selector next 
 * **Free-for-all** scores targets the same way, but computer players fight anybody they meet. The target only steers
   their big attacks and what they build.
 
-The AI weights button opens the scores:
+The other rows of the dialog are the scores, the AI weights:
 
 | Weight | Default | Meaning |
 |---|---|---|
@@ -98,9 +99,10 @@ choose the target again.
 
 New games take the mode from `ai_targeting` (0 classic, 1 balanced, 2 free-for-all) in the `OPTIONS` section of
 `settings.json` and the weights from its `AI_TARGETING` section, which can also be edited by hand. The mode and
-weights of a game are kept in its save files: the AI targeting button of More Preferences (see below) changes them
-for the game being played, and any game saved afterwards keeps the new values. Opened from the Setup screen of the
-main menu, the same button edits the values new games start with. Games saved by older versions use the classic
+weights of a game are kept in its save files: the AI Targeting dialog of the AI... button of More Preferences (see
+below) changes them for the game being played, and any game saved afterwards keeps the new values. Opened from the
+Setup screen of the main menu, or from the Options Menu of a new game (Cancel there undoes the changes), the same
+dialog edits the values new games start with. Games saved by older versions use the classic
 rules. Saves from before the Lead % weight keep their Points weight converted to Lead % (Points times the victory
 points of the game divided by 100; times 1 in turn limit games). An `ai_targeting_points` left in `settings.json` is
 dropped when the game reads it, without conversion. Each change of target is written to the log with the scores behind it.
@@ -109,7 +111,7 @@ dropped when the game reads it, without conversion. Each change of target is wri
 
 The computer players of the original game build a mine only when their mines produce less than their buildings use,
 and only once no other building job is waiting. They also build mines only on ground they have surveyed, with a single
-surveyor, and add factories of their main type slowly. The AI economy button of More Preferences changes that, for
+surveyor, and add factories of their main type slowly. The AI Economy button of the AI screen (AI... in More Preferences) changes that, for
 the game being played or, opened from the Setup screen of the main menu, for new games:
 
 | Setting | Default | Meaning |
@@ -147,11 +149,11 @@ is written to the log of the computer players.
 
 #### AI economy presets
 
-The Preset button of the dialog applies a set of values for a style of play to the Computer row (all computer
-players) or to the computer player being edited, which gets values of its own. Each click applies the next preset after
-the one the values match, the first one if they match none, and the information line names it. Like Defaults, a preset
-only sets the values in the dialog, Done keeps them. While the values are those of a preset, its name is shown after the
-description of the row. The presets are provisional: their values are first guesses that are to be tuned with test
+The Preset row of the dialog, right after the Computer row, applies a set of values for a style of play to the
+Computer row (all computer players) or to the computer player being edited, which gets values of its own. The arrows
+(or a click on the field) step to the previous or next preset, and the information line describes it. The field shows
+Custom while the values match no preset; from Custom the right arrow applies the first preset and the left arrow the
+last one. Like Defaults, a preset only sets the values in the dialog, Done keeps them. The presets are provisional: their values are first guesses that are to be tuned with test
 games.
 
 | Preset | Raw / Fuel / Gold surplus | Stockpile | Factory divisor | Factory every | Economy first | Minimum mines | Mine every | Maximum mines | Surveyors | Coordinated surveyors | Intent |
@@ -185,15 +187,19 @@ removed. Roads, bridges, platforms, connectors, slabs and mines are not building
 radars count as units rather than buildings, and units inside transports count. Computer players are always eliminated
 this way, human players only when the option for them is on (they lose the game as they would for any other defeat).
 
-The Rules button of the Options Menu, between the AI weights button and the Cancel button, has three settings for it,
-kept in the `OPTIONS` section of `settings.json`:
+The Rules... button of the Options Menu, next to the Cancel button, and of More Preferences has three
+settings for it, kept in the `OPTIONS` section of `settings.json`:
 
 - `eliminate_units`: the most units a team may have, 1 to 10. 0, the default, switches the rule off.
 - `eliminate_turns`: the number of turns in a row, 1 to 10, 2 by default.
 - `eliminate_humans`: 1 lets the rule eliminate human players as well, 0 (the default) only computer players.
 
 The values and the counts are kept in the save files of the game. The rule is off in network games, campaign,
-scenario and training games, and in saves from before it existed.
+scenario and training games, and in saves from before it existed. Rules... in the Preferences of a running game edits
+the rules of that game (Elimination and the three rules below it), so the next save keeps the new values; in those
+games where the rules are off the rows are dimmed. A change applies from the next end of turn. The counters stay, so
+a team that is already out of units for more turns than the new limit is eliminated at the next end of turn; switching
+the rule off resets them.
 
 ### Bulldozer pile fix
 
@@ -260,7 +266,8 @@ Network games still support 4 teams; the code that would need to change is liste
 
 ### AI strategies in a running game
 
-In games against computer players the Files screen has an AI button (not in network games). It lists every computer
+In games against computer players the AI Strategy button of the AI screen (More Preferences, AI..., not in network
+games) lists every computer
 player with its team colour, its clan and its AI strategy; the arrows (or a click on the strategy) pick another one of
 the nine strategies, Revert goes back to the strategies the dialog was opened with and Done applies the changes. The
 clan of a team cannot change in a game. A new strategy applies at once: the computer player keeps its units and plans,
@@ -284,10 +291,15 @@ cannot be saved over from this screen.
 ### More Preferences
 
 The More... button of the Preferences (in a game) and of the Setup screen (in the main menu) opens a second page with
-the additions of M.A.X. Port: the map markings, the keys of the range circles and the survey toggle, and the AI
-targeting and AI economy dialogs (not in network games). A Colors... button at the right end of the Map Markings line
-opens the overlay colors, an Actions... button at the right end of the Keys line opens the switches and keys of
-Actions and displays (below). Done keeps the markings and keys, Cancel drops the changes.
+the additions of M.A.X. Port in three sections. Map Markings has the checkboxes Off Buildings, Off Generators, Debris,
+Debris Value, Upgradeable Buildings, Upgradeable Units and Idle Builders, and the Grid Lines field (Off, Even, Odd).
+Warnings has Trapped Builders and Debris Overflow. Options has five buttons: Colors... (the overlay colors), Actions...
+(the switches and keys of Actions and displays, below), Toggles... (the keys of the range circles and the survey
+toggle, below), Rules... (the rules of the game, edited in the running game when opened from a game) and AI... (the
+AI screen with the AI Economy, AI Targeting and AI Strategy dialogs; the strategies need a game being played with
+computer players). Rules... and AI... are greyed out in network games. Pointing at a checkbox, the field or a button
+describes it at the bottom, and the dialogs opened from here describe the row under the mouse the same way. Done keeps
+the markings and the grid lines, Cancel drops the changes; the dialogs of the buttons keep their own changes.
 
 ### Actions and displays
 
@@ -320,8 +332,8 @@ the keys Q, E and C, Done keeps the choices, Cancel drops them.
 
 ### Range circles for all units
 
-A key held on the map shows range circles for many units at once. Each kind of circle has its own key in More
-Preferences:
+A key held on the map shows range circles for many units at once. Each kind of circle has its own key in the Toggles...
+dialog of More Preferences:
 
 | Circles | Default key |
 |---|---|
@@ -333,7 +345,7 @@ Preferences:
 | Enemy scan ranges | Alt |
 
 Weapon ranges are red for ground weapons and orange for anti-aircraft weapons, scan ranges are yellow. Click a key in
-More Preferences and press the new one; Backspace sets none, Escape keeps the old key. Shift, Ctrl and Alt (either of
+the Toggles dialog and press the new one; Defaults puts back the keys of the table above; Backspace sets none, Escape keeps the old key. Shift, Ctrl and Alt (either of
 the pair) and other keys show their circles while held; Caps Lock, Num Lock and Scroll Lock while they are on.
 Letters, digits, arrows, the keypad (but for / and *), Enter, Escape, Space, Backspace, `=`, `[`, `/`, F1 to F8, F10
 and the system keys are taken by the game or the operating system and cannot be chosen. Several circles can share a
@@ -341,18 +353,18 @@ key. The keys are in the `HOTKEYS` section of `settings.json` as SDL scancodes, 
 
 ### Mark buildings that are off and debris
 
-More Preferences has two checkboxes for this. With Mark Off Buildings checked, every building of the player that is
+More Preferences has two checkboxes for this. With Off Buildings checked, every building of the player that is
 switched off, and every factory that was stopped, is covered by pulsing red stripes. Power generators and power
-stations have their own Mark Off Generators checkbox, since a base often keeps spare ones off on purpose. Both are off
+stations have their own Off Generators checkbox, since a base often keeps spare ones off on purpose. Both are off
 by default, which keeps the original look. The settings are `mark_off_buildings` and `mark_off_generators` in the
 `PREFERENCES` section of `settings.json`.
 
-A Mark Debris checkbox does the same in blue for debris that still holds material, so that it is easy to see where a
-bulldozer can scavenge. The setting is `mark_rubble`. With it, Debris Material shows how much material each piece of
+A Debris checkbox does the same in blue for debris that still holds material, so that it is easy to see where a
+bulldozer can scavenge. The setting is `mark_rubble`. With it, Debris Value shows how much material each piece of
 debris holds, in blue inside a dark circle with a blue ring on its upper left square, the size of a big survey marker,
 when zoomed in as far as the survey display shows its numbers. A survey marker with a value on the same square wins
 while the survey display is on; the empty circle that the survey display puts on surveyed squares without resources is
-replaced by the debris circle. Debris Material is greyed out while Mark Debris is off; its setting is
+replaced by the debris circle. Debris Value is greyed out while Debris is off; its setting is
 `show_rubble_material`.
 
 A building that waits to be started counts as off, just as it does in its menu: a new eco-sphere or research center
@@ -360,12 +372,12 @@ that is not on, a mining station or generator that was switched off and a factor
 
 ### Mark upgradable buildings and units, and idle builders
 
-Upgradable Buildings and Upgradable Units put a small green arrow with a black outline in the upper right
+Upgradeable Buildings and Upgradeable Units put a small green arrow with a black outline in the upper right
 corner of the square of every building, or every mobile unit, of the player that can be upgraded to the values that are
 researched or bought. The arrows are left out where a square is smaller than 16 pixels, and units that are stored in a
 transport or depot are not marked. The settings are `mark_upgradable_buildings` and `mark_upgradable_units`.
 
-Mark Idle Builders covers constructors and engineers that are on the map and wait for orders, with no path, by pulsing
+Idle Builders covers constructors and engineers that are on the map and wait for orders, with no path, by pulsing
 yellow stripes. Builders on sentry are not marked, since a parked builder is on purpose. The setting is
 `mark_idle_builders`.
 
@@ -413,12 +425,12 @@ the table switches to the economy of the next team.
 
 ### Warnings
 
-Warn Trapped Builders asks before a constructor, or an engineer building a structure that is not a road, bridge or
+Trapped Builders asks before a constructor, or an engineer building a structure that is not a road, bridge or
 other ground cover, starts a building if the builder would have no free square to leave to once the building is
 finished. Squares with terrain the builder cannot enter, or with buildings, count as blocked, units do not since they can
 move away. You can build anyway or cancel the placement. The setting is `warn_trapped_builder`, on by default.
 
-Warn Debris Overflow asks before a bulldozer starts to clear debris if the bulldozer cannot carry all of the material
+Debris Overflow asks before a bulldozer starts to clear debris if the bulldozer cannot carry all of the material
 in it. The material that does not fit is lost. You can clear anyway or leave the bulldozer as it is. The setting is
 `warn_debris_overflow`, on by default.
 

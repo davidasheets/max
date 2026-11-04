@@ -21,7 +21,10 @@
 
 #include "aisettingsmenu.hpp"
 
+#include <SDL3/SDL.h>
+
 #include <algorithm>
+#include <array>
 #include <cstdlib>
 #include <format>
 #include <memory>
@@ -38,8 +41,12 @@
 #include "enums.hpp"
 #include "game_manager.hpp"
 #include "grbuf.h"
+#include "hotkeys.hpp"
+#include "input.h"
 #include "menu.hpp"
+#include "mouse.h"
 #include "mouseevent.hpp"
+#include "repairupgrade.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "text.hpp"
@@ -67,22 +74,21 @@ public:
     [[nodiscard]] virtual bool IsChoice(int32_t row) const = 0;
     /* inactive rows are shown dimmed */
     [[nodiscard]] virtual bool IsActive(int32_t row) const { return true; }
+    /* locked rows are shown dimmed and cannot be changed, GetDescription tells why */
+    [[nodiscard]] virtual bool IsLocked(int32_t row) const { return false; }
     /* key rows show a key and capture the next key press when clicked, they have no arrows */
     [[nodiscard]] virtual bool IsKey(int32_t row) const { return false; }
-    /* the text that says why \p key (an upper-case letter or digit) cannot be the key of the row, empty if it can */
+    /* the keys of the rows are SDL scancodes, any key can be pressed, instead of an upper-case letter or digit */
+    [[nodiscard]] virtual bool UsesScancodes() const { return false; }
+    /* the text that says why \p key (an upper-case letter or digit, or a scancode) cannot be the key of the row, empty
+     * if it can
+     */
     [[nodiscard]] virtual std::string CheckKey(int32_t row, int32_t key) const { return {}; }
     /* the color of a small square before the value, -1 for none */
     [[nodiscard]] virtual int32_t GetSwatchColor(int32_t row) const { return -1; }
     /* the caption of the button that puts the rows back, and whether the labels are too long for the short layouts */
     [[nodiscard]] virtual const char* GetRestoreCaption() const { return _(d717); }
     [[nodiscard]] virtual bool HasLongLabels() const { return false; }
-    /* presets: sets of values that a button applies, the next one on each click */
-    [[nodiscard]] virtual int32_t GetPresetCount() const { return 0; }
-    /* the preset that has the values shown, -1 for none */
-    [[nodiscard]] virtual int32_t FindPreset() const { return -1; }
-    [[nodiscard]] virtual const char* GetPresetName(int32_t preset) const { return ""; }
-    [[nodiscard]] virtual const char* GetPresetDescription(int32_t preset) const { return ""; }
-    virtual void ApplyPreset(int32_t preset) {}
     virtual void Step(int32_t row, int32_t direction) = 0;
     virtual void RestoreDefaults(bool in_game) = 0;
 };
@@ -203,7 +209,8 @@ struct AiEconomyRows {
 
 /* The values of all computer players and of single teams. With more than one team to choose from, row 0 picks whose
  * values the other rows show. A team without values of its own shows those of all computer players dimmed, changing
- * one of them gives the team a copy of its own.
+ * one of them gives the team a copy of its own. Values that have presets get a Preset row after the team row: the
+ * arrows step through the presets, Custom is shown while the values match none.
  */
 template <typename Rows>
 class AiTeamSettingsModel : public AiSettingsModel {
@@ -215,7 +222,26 @@ class AiTeamSettingsModel : public AiSettingsModel {
     [[nodiscard]] int32_t GetTeam() const { return teams[team_index]; }
     [[nodiscard]] bool HasTeamRow() const { return teams.size() > 1; }
     [[nodiscard]] bool IsTeamRow(int32_t row) const { return HasTeamRow() && row == 0; }
-    [[nodiscard]] int32_t GetValueRow(int32_t row) const { return HasTeamRow() ? row - 1 : row; }
+    [[nodiscard]] static constexpr bool HasPresetRow() { return Rows::PresetCount > 0; }
+    [[nodiscard]] bool IsPresetRow(int32_t row) const { return HasPresetRow() && row == (HasTeamRow() ? 1 : 0); }
+    [[nodiscard]] int32_t GetValueRow(int32_t row) const {
+        return row - (HasTeamRow() ? 1 : 0) - (HasPresetRow() ? 1 : 0);
+    }
+    [[nodiscard]] int32_t FindPreset() const {
+        if constexpr (Rows::PresetCount > 0) {
+            return Rows::FindPreset(GetConfig());
+
+        } else {
+            return -1;
+        }
+    }
+
+    /* a team gets values of its own, all computer players change their shared values */
+    void ApplyPreset(int32_t preset) {
+        if constexpr (Rows::PresetCount > 0) {
+            Rows::ApplyPreset(GetWritableConfig(), std::clamp(preset, 0, Rows::PresetCount - 1));
+        }
+    }
     [[nodiscard]] bool HasOwnValues() const { return AiTeams_IsTeam(GetTeam()) && configs.teams[GetTeam()]; }
 
     [[nodiscard]] const Config& GetConfig() const { return HasOwnValues() ? *configs.teams[GetTeam()] : configs.all; }
@@ -245,10 +271,12 @@ public:
     }
 
     [[nodiscard]] const char* GetTitle() const override { return Rows::GetTitle(); }
-    [[nodiscard]] int32_t GetRowCount() const override { return Rows::RowCount + (HasTeamRow() ? 1 : 0); }
+    [[nodiscard]] int32_t GetRowCount() const override {
+        return Rows::RowCount + (HasTeamRow() ? 1 : 0) + (HasPresetRow() ? 1 : 0);
+    }
 
     [[nodiscard]] const char* GetLabel(int32_t row) const override {
-        return IsTeamRow(row) ? _(d74f) : Rows::GetLabel(GetValueRow(row));
+        return IsTeamRow(row) ? _(d74f) : IsPresetRow(row) ? _(d78d) : Rows::GetLabel(GetValueRow(row));
     }
 
     [[nodiscard]] std::string GetText(int32_t row) const override {
@@ -257,6 +285,17 @@ public:
 
             return AiTeams_IsTeam(team) ? std::format("{} {}: {}", _(d751), team + 1, menu_get_team_color_name(team))
                                         : std::string(_(d750));
+        }
+
+        if (IsPresetRow(row)) {
+            if constexpr (Rows::PresetCount > 0) {
+                const int32_t preset = FindPreset();
+
+                return preset >= 0 ? std::string(Rows::GetPresetName(preset)) : std::string(_(d85a));
+
+            } else {
+                return {};
+            }
         }
 
         return Rows::GetText(GetConfig(), GetValueRow(row));
@@ -272,25 +311,43 @@ public:
             return !AiTeams_IsTeam(GetTeam()) ? _(d752) : HasOwnValues() ? _(d753) : _(d754);
         }
 
+        if (IsPresetRow(row)) {
+            if constexpr (Rows::PresetCount > 0) {
+                const int32_t preset = FindPreset();
+
+                return preset >= 0 ? Rows::GetPresetDescription(preset) : _(d85b);
+
+            } else {
+                return "";
+            }
+        }
+
         return Rows::GetDescription(GetConfig(), GetValueRow(row));
     }
 
     [[nodiscard]] int32_t GetValue(int32_t row) const override {
+        if (IsPresetRow(row)) {
+            return FindPreset();
+        }
+
         return IsTeamRow(row) ? static_cast<int32_t>(team_index) : Rows::GetValue(GetConfig(), GetValueRow(row));
     }
 
     void SetValue(int32_t row, int32_t value) override {
-        if (!IsTeamRow(row)) {
+        if (IsPresetRow(row)) {
+            ApplyPreset(value);
+
+        } else if (!IsTeamRow(row)) {
             Rows::SetValue(GetWritableConfig(), GetValueRow(row), value);
         }
     }
 
     [[nodiscard]] bool IsChoice(int32_t row) const override {
-        return IsTeamRow(row) || Rows::IsChoice(GetValueRow(row));
+        return IsTeamRow(row) || IsPresetRow(row) || Rows::IsChoice(GetValueRow(row));
     }
 
     [[nodiscard]] bool IsActive(int32_t row) const override {
-        if (IsTeamRow(row)) {
+        if (IsTeamRow(row) || IsPresetRow(row)) {
             return true;
         }
 
@@ -300,6 +357,15 @@ public:
     void Step(int32_t row, int32_t direction) override {
         if (IsTeamRow(row)) {
             team_index = (team_index + teams.size() + direction) % teams.size();
+
+        } else if (IsPresetRow(row)) {
+            if constexpr (Rows::PresetCount > 0) {
+                const int32_t current = FindPreset();
+
+                /* from Custom the arrows go to the first or the last preset */
+                ApplyPreset(current < 0 ? (direction > 0 ? 0 : Rows::PresetCount - 1)
+                                        : (current + direction + Rows::PresetCount) % Rows::PresetCount);
+            }
 
         } else {
             Rows::Step(GetWritableConfig(), GetValueRow(row), direction);
@@ -313,42 +379,6 @@ public:
 
         } else {
             Rows::RestoreDefaults(configs.all, in_game);
-        }
-    }
-
-    [[nodiscard]] int32_t GetPresetCount() const override { return Rows::PresetCount; }
-
-    [[nodiscard]] int32_t FindPreset() const override {
-        if constexpr (Rows::PresetCount > 0) {
-            return Rows::FindPreset(GetConfig());
-
-        } else {
-            return -1;
-        }
-    }
-
-    [[nodiscard]] const char* GetPresetName(int32_t preset) const override {
-        if constexpr (Rows::PresetCount > 0) {
-            return Rows::GetPresetName(preset);
-
-        } else {
-            return "";
-        }
-    }
-
-    [[nodiscard]] const char* GetPresetDescription(int32_t preset) const override {
-        if constexpr (Rows::PresetCount > 0) {
-            return Rows::GetPresetDescription(preset);
-
-        } else {
-            return "";
-        }
-    }
-
-    /* a team gets values of its own, all computer players change their shared values */
-    void ApplyPreset(int32_t preset) override {
-        if constexpr (Rows::PresetCount > 0) {
-            Rows::ApplyPreset(GetWritableConfig(), preset);
         }
     }
 };
@@ -449,22 +479,44 @@ public:
     }
 };
 
-/* The three values of the rule that eliminates nearly dead teams, see elimination.hpp. */
+/* The rules of the game: the rule that eliminates nearly dead teams, see elimination.hpp, the three rules of
+ * repairupgrade.hpp, and two rules that are read from the settings at any time. The first six rows are those of the
+ * game: new games take them from the settings, so a dialog opened for a game being played (\p in_game) shows and
+ * changes the running game instead, where they are locked if the game cannot have them.
+ */
 class EliminationModel : public AiSettingsModel {
     static constexpr int32_t RowCount{8};
+    static constexpr int32_t GameRowCount{6};
 
     int32_t values[RowCount];
+    bool in_game;
+    bool elimination_locked;
+    bool rules_locked;
 
 public:
-    EliminationModel() {
+    explicit EliminationModel(bool in_game)
+        : in_game(in_game),
+          elimination_locked(in_game && !Elimination_IsAvailable()),
+          rules_locked(in_game && !RepairUpgrade_AreRulesAvailable()) {
         const auto settings = ResourceManager_GetSettings();
 
-        values[0] = settings->GetNumericValue("eliminate_units");
-        values[1] = settings->GetNumericValue("eliminate_turns");
-        values[2] = settings->GetNumericValue("eliminate_humans");
-        values[3] = settings->GetNumericValue("repair_upgrades");
-        values[4] = settings->GetNumericValue("supply_busy_builders");
-        values[5] = settings->GetNumericValue("bulldozer_pile_fix");
+        if (in_game) {
+            values[0] = Elimination_GetUnits();
+            values[1] = Elimination_GetTurns();
+            values[2] = Elimination_GetHumans() ? 1 : 0;
+            values[3] = RepairUpgrade_IsOn() ? 1 : 0;
+            values[4] = BuilderSupply_IsOn() ? 1 : 0;
+            values[5] = BulldozerFix_IsOn() ? 1 : 0;
+
+        } else {
+            values[0] = settings->GetNumericValue("eliminate_units");
+            values[1] = settings->GetNumericValue("eliminate_turns");
+            values[2] = settings->GetNumericValue("eliminate_humans");
+            values[3] = settings->GetNumericValue("repair_upgrades");
+            values[4] = settings->GetNumericValue("supply_busy_builders");
+            values[5] = settings->GetNumericValue("bulldozer_pile_fix");
+        }
+
         values[6] = settings->GetNumericValue("repair_lost_units");
         values[7] = settings->GetNumericValue("safe_save");
 
@@ -473,16 +525,32 @@ public:
         }
     }
 
-    /* writes the values to the settings that new games take them from */
+    /* writes the values to the running game or to the settings that new games take them from, the last two rows
+     * always go to the settings
+     */
     void Apply() const {
         const auto settings = ResourceManager_GetSettings();
 
-        settings->SetNumericValue("eliminate_units", values[0]);
-        settings->SetNumericValue("eliminate_turns", values[1]);
-        settings->SetNumericValue("eliminate_humans", values[2]);
-        settings->SetNumericValue("repair_upgrades", values[3]);
-        settings->SetNumericValue("supply_busy_builders", values[4]);
-        settings->SetNumericValue("bulldozer_pile_fix", values[5]);
+        if (in_game) {
+            if (!elimination_locked) {
+                Elimination_SetRules(values[0], values[1], values[2] != 0);
+            }
+
+            if (!rules_locked) {
+                RepairUpgrade_SetOn(values[3] != 0);
+                BuilderSupply_SetOn(values[4] != 0);
+                BulldozerFix_SetOn(values[5] != 0);
+            }
+
+        } else {
+            settings->SetNumericValue("eliminate_units", values[0]);
+            settings->SetNumericValue("eliminate_turns", values[1]);
+            settings->SetNumericValue("eliminate_humans", values[2]);
+            settings->SetNumericValue("repair_upgrades", values[3]);
+            settings->SetNumericValue("supply_busy_builders", values[4]);
+            settings->SetNumericValue("bulldozer_pile_fix", values[5]);
+        }
+
         settings->SetNumericValue("repair_lost_units", values[6]);
         settings->SetNumericValue("safe_save", values[7]);
     }
@@ -514,6 +582,10 @@ public:
     }
 
     [[nodiscard]] const char* GetDescription(int32_t row) const override {
+        if (IsLocked(row)) {
+            return _(d877);
+        }
+
         return row == 0   ? _(d7a1)
                : row == 1 ? _(d7a3)
                : row == 2 ? _(d7a7)
@@ -540,8 +612,14 @@ public:
 
     [[nodiscard]] bool IsChoice(int32_t row) const override { return row >= 2; }
 
+    [[nodiscard]] bool IsLocked(int32_t row) const override {
+        return row < 3 ? elimination_locked : (row < GameRowCount ? rules_locked : false);
+    }
+
     /* without units to count the other two elimination rows do nothing */
-    [[nodiscard]] bool IsActive(int32_t row) const override { return row == 0 || row >= 3 || values[0] > 0; }
+    [[nodiscard]] bool IsActive(int32_t row) const override {
+        return !IsLocked(row) && (row == 0 || row >= 3 || values[0] > 0);
+    }
 
     [[nodiscard]] bool HasLongLabels() const override { return true; }
 
@@ -555,14 +633,88 @@ public:
     }
 
     void RestoreDefaults(bool in_game) override {
-        values[0] = 0;
-        values[1] = 2;
-        values[2] = 0;
-        values[3] = 0;
-        values[4] = 1;
-        values[5] = 1;
-        values[6] = 1;
-        values[7] = 1;
+        constexpr int32_t defaults[RowCount] = {0, 2, 0, 0, 1, 1, 1, 1};
+
+        for (int32_t row = 0; row < RowCount; ++row) {
+            if (!IsLocked(row)) {
+                values[row] = defaults[row];
+            }
+        }
+    }
+};
+
+/* The keys of the map displays, see hotkeys.hpp. They are SDL scancodes, any key that the game does not use on the map
+ * can be pressed. Several displays can share a key, that is how the ground and air ranges are both shown by Shift.
+ */
+class TogglesModel : public AiSettingsModel {
+    static constexpr int32_t Defaults[HOTKEY_COUNT] = {SDL_SCANCODE_LSHIFT,  SDL_SCANCODE_LSHIFT, SDL_SCANCODE_UNKNOWN,
+                                                       SDL_SCANCODE_LCTRL,   SDL_SCANCODE_LCTRL,  SDL_SCANCODE_LALT,
+                                                       SDL_SCANCODE_CAPSLOCK};
+
+    std::array<int32_t, HOTKEY_COUNT> keys{};
+
+public:
+    TogglesModel() {
+        for (int32_t action = 0; action < HOTKEY_COUNT; ++action) {
+            keys[action] = Hotkeys_GetKey(action);
+        }
+    }
+
+    /* the game reads the keys whenever it uses them */
+    void Apply() const {
+        for (int32_t action = 0; action < HOTKEY_COUNT; ++action) {
+            Hotkeys_SetKey(action, keys[action]);
+        }
+
+        (void)ResourceManager_GetSettings()->Save();
+    }
+
+    [[nodiscard]] const char* GetTitle() const override { return _(d856); }
+    [[nodiscard]] int32_t GetRowCount() const override { return HOTKEY_COUNT; }
+    [[nodiscard]] const char* GetLabel(int32_t row) const override { return Hotkeys_GetActionName(row); }
+    [[nodiscard]] std::string GetText(int32_t row) const override { return Hotkeys_GetKeyName(keys[row]); }
+
+    [[nodiscard]] const char* GetDescription(int32_t row) const override {
+        switch (row) {
+            case HOTKEY_OWN_GROUND_RANGE:
+                return _(d870);
+            case HOTKEY_OWN_AIR_RANGE:
+                return _(d871);
+            case HOTKEY_OWN_SCAN_RANGE:
+                return _(d872);
+            case HOTKEY_ENEMY_GROUND_RANGE:
+                return _(d873);
+            case HOTKEY_ENEMY_AIR_RANGE:
+                return _(d874);
+            case HOTKEY_ENEMY_SCAN_RANGE:
+                return _(d875);
+            default:
+                return _(d876);
+        }
+    }
+
+    [[nodiscard]] int32_t GetValue(int32_t row) const override { return keys[row]; }
+
+    void SetValue(int32_t row, int32_t value) override {
+        keys[row] = Hotkeys_IsAllowed(value) ? Hotkeys_Normalize(value) : 0;
+    }
+
+    [[nodiscard]] bool IsChoice(int32_t row) const override { return false; }
+    [[nodiscard]] bool IsKey(int32_t row) const override { return true; }
+    [[nodiscard]] bool UsesScancodes() const override { return true; }
+    [[nodiscard]] bool HasLongLabels() const override { return true; }
+
+    /* the game uses some keys on the map */
+    [[nodiscard]] std::string CheckKey(int32_t row, int32_t key) const override {
+        return Hotkeys_IsAllowed(key) ? std::string() : std::string(_(d765));
+    }
+
+    void Step(int32_t row, int32_t direction) override {}
+
+    void RestoreDefaults(bool in_game) override {
+        for (int32_t action = 0; action < HOTKEY_COUNT; ++action) {
+            keys[action] = Defaults[action];
+        }
     }
 };
 
@@ -741,9 +893,6 @@ struct AiSettingsLayout {
     int32_t buttons_ulx[3];
 };
 
-/* the preset button takes the place left of the first button, when the layout has room for it */
-constexpr int32_t AiSettingsMenu_PresetButtonOffset{77};
-
 constexpr AiSettingsLayout AiSettingsMenu_SmallLayout{HELPFRAM, 20, 285, {20, 10, 285, 22}, 25, 16, 112,
                                                       170,      22, 193, {45, 115, 185}};
 constexpr AiSettingsLayout AiSettingsMenu_LargeLayout{PREFSPIC, 30, 370, {108, 12, 292, 29}, 50, 20, 150,
@@ -765,7 +914,6 @@ const AiSettingsLayout& AiSettingsMenu_GetLayout(const AiSettingsModel& model) {
 
 enum : int32_t {
     AI_SETTINGS_MENU_KEY_DEFAULTS = 1000,
-    AI_SETTINGS_MENU_KEY_PRESET = 1001,
     AI_SETTINGS_MENU_KEY_PREVIOUS = 1100,
     AI_SETTINGS_MENU_KEY_NEXT = AI_SETTINGS_MENU_KEY_PREVIOUS + AiSettingsMenu_MaxRows,
     AI_SETTINGS_MENU_KEY_FIELD = AI_SETTINGS_MENU_KEY_NEXT + AiSettingsMenu_MaxRows,
@@ -784,13 +932,16 @@ class AiSettingsMenu : public Window {
     Button* button_ok{nullptr};
     Button* button_cancel{nullptr};
     Button* button_defaults{nullptr};
-    Button* button_preset{nullptr};
     std::string info_text;
+    /* the row the mouse is over, -1 for none */
+    int32_t hover_row{-1};
     std::vector<Button*> row_buttons;
     TextEdit* text_edit{nullptr};
     int32_t edit_row{-1};
     /* the key row that waits for a key press */
     int32_t key_row{-1};
+    /* the keys that were held when a scancode capture started, only keys pressed from then on count */
+    std::array<bool, SDL_SCANCODE_COUNT> held_keys{};
     char edit_buffer[12]{};
     std::unique_ptr<uint8_t[]> info_background;
     bool event_done{false};
@@ -803,13 +954,15 @@ class AiSettingsMenu : public Window {
     void DrawRow(int32_t row);
     void DrawRows();
     void DrawInfo();
-    void ApplyNextPreset();
+    [[nodiscard]] int32_t GetRowAt(int32_t x, int32_t y) const;
+    void ProcessHover();
     void Step(int32_t row, int32_t direction);
     void StartEdit(int32_t row);
     void FinishEdit(bool accept);
     void StartKeyCapture(int32_t row);
     void FinishKeyCapture();
     bool ProcessKeyCapture(int32_t key);
+    bool ProcessScancodeCapture(int32_t key);
 
 public:
     AiSettingsMenu(AiSettingsModel& model, bool in_game);
@@ -903,11 +1056,6 @@ AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
     button_ok =
         CreateButton(HELPOK_U, HELPOK_D, layout.buttons_ulx[2], layout.buttons_uly, _(da62), GNW_KB_KEY_RETURN, NDONE0);
 
-    if (model.GetPresetCount() > 0 && layout.buttons_ulx[0] >= AiSettingsMenu_PresetButtonOffset) {
-        button_preset = CreateButton(HELPOK_U, HELPOK_D, layout.buttons_ulx[0] - AiSettingsMenu_PresetButtonOffset,
-                                     layout.buttons_uly, _(d78d), AI_SETTINGS_MENU_KEY_PRESET, KCARG0);
-    }
-
     DrawInfo();
 
     win_draw_rect(window.id, &window.window);
@@ -922,7 +1070,6 @@ AiSettingsMenu::~AiSettingsMenu() {
     delete button_ok;
     delete button_cancel;
     delete button_defaults;
-    delete button_preset;
 
     for (auto button : row_buttons) {
         delete button;
@@ -1002,29 +1149,54 @@ void AiSettingsMenu::DrawInfo() {
     std::string text = info_text;
 
     if (text.empty()) {
-        /* the description of the row, and the preset the values are the same as */
-        const int32_t preset = model.FindPreset();
-
-        text = model.GetDescription(info_row);
-
-        if (preset >= 0) {
-            text += std::format(" ({}: {})", _(d78d), model.GetPresetName(preset));
-        }
+        /* the description of the row the mouse is over, or else of the row in use */
+        text = model.GetDescription(hover_row >= 0 ? hover_row : info_row);
     }
 
     Text_TextBox(window.buffer, window.width, text.c_str(), layout.left, layout.info_uly, width, layout.info_height,
                  COLOR_YELLOW, true);
 }
 
-/* applies the preset after the one the values match, the first one if they match none */
-void AiSettingsMenu::ApplyNextPreset() {
-    const int32_t preset = (model.FindPreset() + 1) % model.GetPresetCount();
+/* the row whose label, arrows or field contain the point, -1 for none */
+int32_t AiSettingsMenu::GetRowAt(int32_t x, int32_t y) const {
+    if (x < layout.left || x >= layout.right) {
+        return -1;
+    }
 
-    model.ApplyPreset(preset);
+    for (int32_t row = 0; row < row_count; ++row) {
+        const int32_t uly = GetRowUly(row);
 
-    info_text = std::format("{}: {}. {}", _(d78d), model.GetPresetName(preset), model.GetPresetDescription(preset));
+        if (y >= uly && y < uly + row_height) {
+            return row;
+        }
+    }
 
-    DrawRows();
+    return -1;
+}
+
+/* Shows the description of the row under the mouse, and again that of the row in use when the mouse leaves the rows.
+ * Nothing changes while a key or a value is being entered, and nothing is drawn unless the row changes. The messages
+ * of clicks stay until the mouse goes to another row.
+ */
+void AiSettingsMenu::ProcessHover() {
+    if (key_row >= 0 || text_edit) {
+        return;
+    }
+
+    int32_t x;
+    int32_t y;
+
+    mouse_get_position(&x, &y);
+
+    const int32_t row = GetRowAt(x - ulx, y - uly);
+
+    if (row == hover_row) {
+        return;
+    }
+
+    hover_row = row;
+    info_text.clear();
+
     DrawInfo();
 
     win_draw_rect(window.id, &window.window);
@@ -1104,7 +1276,13 @@ void AiSettingsMenu::StartKeyCapture(int32_t row) {
 
     info_row = row;
     key_row = row;
-    info_text = _(d848);
+    info_text = model.UsesScancodes() ? _(d764) : _(d848);
+
+    if (model.UsesScancodes()) {
+        for (int32_t scancode = 0; scancode < SDL_SCANCODE_COUNT; ++scancode) {
+            held_keys[scancode] = input_is_scancode_pressed(scancode);
+        }
+    }
 
     if (old_row >= 0) {
         DrawRow(old_row);
@@ -1131,6 +1309,10 @@ void AiSettingsMenu::FinishKeyCapture() {
  * capture goes on.
  */
 bool AiSettingsMenu::ProcessKeyCapture(int32_t key) {
+    if (model.UsesScancodes()) {
+        return ProcessScancodeCapture(key);
+    }
+
     if (key < 0) {
         return false;
     }
@@ -1169,6 +1351,67 @@ bool AiSettingsMenu::ProcessKeyCapture(int32_t key) {
     return true;
 }
 
+/* The same for models with scancodes: any key counts, also Shift, Ctrl, Alt and the lock keys that send no key event.
+ * Backspace and Del clear the key, Esc keeps the old one, a key the model refuses is explained and the capture goes on.
+ */
+bool AiSettingsMenu::ProcessScancodeCapture(int32_t key) {
+    if (key >= 1000) {
+        FinishKeyCapture();
+
+        return false;
+    }
+
+    if (key == GNW_KB_KEY_ESCAPE) {
+        FinishKeyCapture();
+
+        return true;
+    }
+
+    if (key == GNW_KB_KEY_BACKSPACE || key == GNW_KB_KEY_DELETE) {
+        model.SetValue(key_row, SDL_SCANCODE_UNKNOWN);
+        FinishKeyCapture();
+
+        return true;
+    }
+
+    for (int32_t scancode = SDL_SCANCODE_UNKNOWN + 1; scancode < SDL_SCANCODE_COUNT; ++scancode) {
+        const bool is_held = input_is_scancode_pressed(scancode);
+
+        if (is_held && !held_keys[scancode]) {
+            held_keys[scancode] = true;
+
+            if (scancode == SDL_SCANCODE_ESCAPE) {
+                FinishKeyCapture();
+
+            } else if (scancode == SDL_SCANCODE_BACKSPACE || scancode == SDL_SCANCODE_DELETE) {
+                model.SetValue(key_row, SDL_SCANCODE_UNKNOWN);
+                FinishKeyCapture();
+
+            } else {
+                const std::string reason = model.CheckKey(key_row, scancode);
+
+                if (reason.empty()) {
+                    model.SetValue(key_row, scancode);
+                    FinishKeyCapture();
+
+                } else {
+                    info_text = reason;
+
+                    DrawInfo();
+
+                    win_draw_rect(window.id, &window.window);
+                }
+            }
+
+            return true;
+        }
+
+        held_keys[scancode] = is_held;
+    }
+
+    return true;
+}
+
 bool AiSettingsMenu::Run() {
     bool event_release = false;
 
@@ -1178,6 +1421,8 @@ bool AiSettingsMenu::Run() {
         if (key > 0 && key < GNW_INPUT_PRESS) {
             event_release = false;
         }
+
+        ProcessHover();
 
         if (key_row >= 0 && ProcessKeyCapture(key)) {
             continue;
@@ -1215,8 +1460,6 @@ bool AiSettingsMenu::Run() {
                     button_cancel->PlaySound();
                 } else if (value == AI_SETTINGS_MENU_KEY_DEFAULTS) {
                     button_defaults->PlaySound();
-                } else if (value == AI_SETTINGS_MENU_KEY_PRESET && button_preset) {
-                    button_preset->PlaySound();
                 } else if (!row_buttons.empty()) {
                     row_buttons[0]->PlaySound();
                 }
@@ -1232,11 +1475,6 @@ bool AiSettingsMenu::Run() {
         } else if (key == GNW_KB_KEY_ESCAPE) {
             event_cancel = true;
 
-        } else if (key == AI_SETTINGS_MENU_KEY_PRESET) {
-            if (button_preset) {
-                ApplyNextPreset();
-            }
-
         } else if (key == AI_SETTINGS_MENU_KEY_DEFAULTS) {
             model.RestoreDefaults(in_game);
             info_text.clear();
@@ -1247,15 +1485,22 @@ bool AiSettingsMenu::Run() {
             win_draw_rect(window.id, &window.window);
 
         } else if (key >= AI_SETTINGS_MENU_KEY_PREVIOUS && key < AI_SETTINGS_MENU_KEY_PREVIOUS + row_count) {
-            Step(key - AI_SETTINGS_MENU_KEY_PREVIOUS, -1);
+            if (!model.IsLocked(key - AI_SETTINGS_MENU_KEY_PREVIOUS)) {
+                Step(key - AI_SETTINGS_MENU_KEY_PREVIOUS, -1);
+            }
 
         } else if (key >= AI_SETTINGS_MENU_KEY_NEXT && key < AI_SETTINGS_MENU_KEY_NEXT + row_count) {
-            Step(key - AI_SETTINGS_MENU_KEY_NEXT, 1);
+            if (!model.IsLocked(key - AI_SETTINGS_MENU_KEY_NEXT)) {
+                Step(key - AI_SETTINGS_MENU_KEY_NEXT, 1);
+            }
 
         } else if (key >= AI_SETTINGS_MENU_KEY_FIELD && key < AI_SETTINGS_MENU_KEY_FIELD + row_count) {
             const int32_t row = key - AI_SETTINGS_MENU_KEY_FIELD;
 
-            if (model.IsKey(row)) {
+            if (model.IsLocked(row)) {
+                /* nothing to change, the description says why */
+
+            } else if (model.IsKey(row)) {
                 StartKeyCapture(row);
 
             } else if (model.IsChoice(row)) {
@@ -1268,6 +1513,233 @@ bool AiSettingsMenu::Run() {
     }
 
     return event_done;
+}
+
+/* The AI screen of the preferences and the Options Menu: one button for each dialog about the computer players. The
+ * dialogs keep or drop their changes themselves. The strategies are those of a game being played, so there is no
+ * button for them outside a game or without computer players.
+ */
+class AiPreferencesMenu : public Window {
+    static constexpr int32_t ButtonCount{3};
+    static constexpr int32_t ButtonWidth{100};
+    static constexpr int32_t ButtonHeight{30};
+    static constexpr int32_t ButtonsUly{32};
+    static constexpr int32_t ButtonsStep{34};
+    static constexpr int32_t Left{20};
+    static constexpr int32_t Right{285};
+    static constexpr int32_t InfoUly{140};
+    static constexpr int32_t InfoHeight{48};
+    static constexpr int32_t ButtonRowUly{193};
+
+    enum : int32_t {
+        KEY_ECONOMY = 1000,
+        KEY_TARGETING = 1001,
+        KEY_STRATEGY = 1002,
+    };
+
+    WindowInfo window;
+    bool in_game;
+    bool strategy_available;
+    Button* buttons[ButtonCount]{};
+    Button* button_done{nullptr};
+    std::unique_ptr<uint8_t[]> info_background;
+    int32_t hover{-1};
+    bool exit_menu{false};
+
+    Button* CreateButton(ResourceID up, ResourceID down, int32_t ulx, int32_t uly, const char* caption, int32_t r_value,
+                         ResourceID sfx, bool can_disable);
+    [[nodiscard]] Rect GetButtonBounds(int32_t index) const;
+    [[nodiscard]] const char* GetDescription(int32_t index) const;
+    void DrawInfo(const char* text);
+    void ProcessHover();
+
+public:
+    explicit AiPreferencesMenu(bool in_game);
+    ~AiPreferencesMenu() override;
+
+    void Run();
+};
+
+AiPreferencesMenu::AiPreferencesMenu(bool in_game)
+    : Window(HELPFRAM, GameManager_GetDialogWindowCenterMode()),
+      in_game(in_game),
+      strategy_available(in_game && AiStrategyModel().GetRowCount() > 0) {
+    Cursor_SetCursor(CURSOR_HAND);
+    SetFlags(WINDOW_MODAL);
+    Add();
+    FillWindowInfo(&window);
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+    Text_TextBox(window.buffer, window.width, _(d77f), Left, 10, Right - Left, 18, COLOR_GREEN, true);
+
+    const char* const captions[ButtonCount] = {_(d857), _(d858), _(d859)};
+
+    for (int32_t i = 0; i < ButtonCount; ++i) {
+        buttons[i] = CreateButton(SBLNK_UP, SBLNK_DN, GetButtonBounds(i).ulx, GetButtonBounds(i).uly, captions[i],
+                                  KEY_ECONOMY + i, KCARG0, i == 2);
+    }
+
+    /* keep the background of the description, it changes with the button under the mouse */
+    const int32_t info_width = Right - Left;
+
+    info_background = std::make_unique<uint8_t[]>(info_width * InfoHeight);
+
+    buf_to_buf(&window.buffer[InfoUly * window.width + Left], info_width, InfoHeight, window.width,
+               info_background.get(), info_width);
+
+    auto done = reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(HELPOK_U));
+
+    button_done = CreateButton(HELPOK_U, HELPOK_D, (window.width - (done ? done->width : 70)) / 2, ButtonRowUly,
+                               _(da62), GNW_KB_KEY_RETURN, NDONE0, false);
+
+    if (!strategy_available) {
+        buttons[2]->Disable(false);
+    }
+
+    DrawInfo(_(d763));
+
+    win_draw_rect(window.id, &window.window);
+}
+
+AiPreferencesMenu::~AiPreferencesMenu() {
+    for (auto button : buttons) {
+        delete button;
+    }
+
+    delete button_done;
+
+    MouseEvent::Clear();
+}
+
+Button* AiPreferencesMenu::CreateButton(ResourceID up, ResourceID down, int32_t ulx, int32_t uly, const char* caption,
+                                        int32_t r_value, ResourceID sfx, bool can_disable) {
+    Button* button = new (std::nothrow) Button(up, down, ulx, uly);
+
+    /* the dimmed look has to be there before the caption is drawn */
+    if (can_disable) {
+        button->CopyUpDisabled(up);
+        button->CopyDownDisabled(down);
+    }
+
+    button->SetCaption(caption, 2, 2);
+    button->SetRValue(r_value);
+    button->SetPValue(GNW_INPUT_PRESS + r_value);
+    button->SetSfx(sfx);
+    button->RegisterButton(window.id);
+
+    return button;
+}
+
+Rect AiPreferencesMenu::GetButtonBounds(int32_t index) const {
+    const int32_t ulx = (window.width - ButtonWidth) / 2;
+    const int32_t uly = ButtonsUly + index * ButtonsStep;
+
+    return {ulx, uly, ulx + ButtonWidth, uly + ButtonHeight};
+}
+
+const char* AiPreferencesMenu::GetDescription(int32_t index) const {
+    if (index == 0) {
+        return _(d86b);
+    }
+
+    if (index == 1) {
+        return _(d86c);
+    }
+
+    return strategy_available ? _(d86d) : in_game ? _(d86f) : _(d86e);
+}
+
+void AiPreferencesMenu::DrawInfo(const char* text) {
+    const int32_t width = Right - Left;
+
+    buf_to_buf(info_background.get(), width, InfoHeight, width, &window.buffer[InfoUly * window.width + Left],
+               window.width);
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+    Text_TextBox(window.buffer, window.width, text, Left, InfoUly, width, InfoHeight, COLOR_YELLOW, true);
+}
+
+void AiPreferencesMenu::ProcessHover() {
+    int32_t x;
+    int32_t y;
+
+    mouse_get_position(&x, &y);
+
+    /* the mouse is in screen coordinates, the window rectangle of WindowInfo starts at 0 */
+    x -= ulx;
+    y -= uly;
+
+    int32_t index = -1;
+
+    for (int32_t i = 0; i < ButtonCount; ++i) {
+        const Rect bounds = GetButtonBounds(i);
+
+        if (x >= bounds.ulx && x < bounds.lrx && y >= bounds.uly && y < bounds.lry) {
+            index = i;
+        }
+    }
+
+    if (index != hover) {
+        hover = index;
+
+        DrawInfo(index >= 0 ? GetDescription(index) : _(d763));
+
+        win_draw_rect(window.id, &window.window);
+    }
+}
+
+void AiPreferencesMenu::Run() {
+    bool event_release = false;
+
+    while (!exit_menu) {
+        int32_t key = get_input();
+
+        if (key > 0 && key < GNW_INPUT_PRESS) {
+            event_release = false;
+        }
+
+        ProcessHover();
+
+        if (key >= GNW_INPUT_PRESS) {
+            if (!event_release) {
+                const int32_t value = key - GNW_INPUT_PRESS;
+
+                if (value == GNW_KB_KEY_RETURN) {
+                    button_done->PlaySound();
+
+                } else if (value >= KEY_ECONOMY && value < KEY_ECONOMY + ButtonCount) {
+                    buttons[value - KEY_ECONOMY]->PlaySound();
+                }
+            }
+
+            event_release = true;
+            key = -1;
+        }
+
+        switch (key) {
+            case GNW_KB_KEY_RETURN:
+            case GNW_KB_KEY_ESCAPE: {
+                exit_menu = true;
+            } break;
+
+            case KEY_ECONOMY: {
+                AiEconomyMenu_Edit(in_game);
+            } break;
+
+            case KEY_TARGETING: {
+                AiTargetingMenu_Edit(in_game);
+            } break;
+
+            case KEY_STRATEGY: {
+                if (strategy_available) {
+                    AiStrategyMenu_Edit();
+                }
+            } break;
+
+            default:
+                break;
+        }
+    }
 }
 
 }  // namespace
@@ -1330,6 +1802,27 @@ void AiStrategyMenu_Edit() {
     }
 }
 
+void AiPreferencesMenu_Menu(bool in_game) {
+    AiPreferencesMenu menu(in_game);
+
+    menu.Run();
+}
+
+void TogglesMenu_Edit() {
+    TogglesModel model;
+    bool result;
+
+    {
+        AiSettingsMenu menu(model, false);
+
+        result = menu.Run();
+    }
+
+    if (result) {
+        model.Apply();
+    }
+}
+
 void ActionsMenu_Edit() {
     ActionsModel model;
     bool result;
@@ -1345,8 +1838,8 @@ void ActionsMenu_Edit() {
     }
 }
 
-void EliminationMenu_Edit() {
-    EliminationModel model;
+void EliminationMenu_Edit(bool in_game) {
+    EliminationModel model(in_game);
     bool result;
 
     {

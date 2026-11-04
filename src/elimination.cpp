@@ -50,6 +50,8 @@ struct EliminationConfig {
 };
 
 static EliminationConfig Elimination_Config;
+/* the game has the rule in its state, Init() and a loaded save file with the rule set it */
+static bool Elimination_HasState;
 static std::array<int32_t, PLAYER_TEAM_MAX> Elimination_Counters{};
 
 static EliminationConfig Elimination_Clamp(EliminationConfig config) {
@@ -60,12 +62,15 @@ static EliminationConfig Elimination_Clamp(EliminationConfig config) {
 }
 
 void Elimination_InitOff() {
+    Elimination_HasState = false;
     Elimination_Config = EliminationConfig{};
     Elimination_Counters.fill(0);
 }
 
 void Elimination_Init() {
     Elimination_InitOff();
+
+    Elimination_HasState = true;
 
     if (Ai_IsCustomGameSetup()) {
         const auto settings = ResourceManager_GetSettings();
@@ -78,6 +83,29 @@ void Elimination_Init() {
 }
 
 bool Elimination_IsOn() { return Elimination_Config.units > 0; }
+
+bool Elimination_IsAvailable() { return Elimination_HasState && Ai_IsCustomGameSetup(); }
+
+int32_t Elimination_GetUnits() { return Elimination_Config.units; }
+
+int32_t Elimination_GetTurns() { return Elimination_Config.turns; }
+
+bool Elimination_GetHumans() { return Elimination_Config.humans; }
+
+void Elimination_SetRules(int32_t units, int32_t turns, bool humans) {
+    EliminationConfig config;
+
+    config.units = units;
+    config.turns = turns;
+    config.humans = humans;
+
+    Elimination_Config = Elimination_Clamp(config);
+
+    /* the counters only count while the rule is on */
+    if (Elimination_Config.units == 0) {
+        Elimination_Counters.fill(0);
+    }
+}
 
 /* Things that count as units even though they are stationary. */
 static bool Elimination_IsStationaryUnit(ResourceID type) {
@@ -239,6 +267,7 @@ bool Elimination_LoadState(const std::string& text) {
         config.turns = data.value("turns", config.turns);
         config.humans = data.value("humans", 0) != 0;
         Elimination_Config = Elimination_Clamp(config);
+        Elimination_HasState = true;
 
         if (data.contains("counters") && data["counters"].is_array()) {
             const auto& counters = data["counters"];

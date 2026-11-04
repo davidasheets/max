@@ -30,7 +30,6 @@
 
 #include "access.hpp"
 #include "ai.hpp"
-#include "aisettingsmenu.hpp"
 #include "autosavemenu.hpp"
 #include "button.hpp"
 #include "flicsmgr.hpp"
@@ -55,11 +54,10 @@
 
 #define SAVESLOT_MENU_TITLE_COUNT 8
 
-/* arrows, Load, Help, Return or Cancel, Quit, Save, AI and Autosaves */
-static constexpr int32_t SaveLoadMenu_ButtonCount{9};
+/* arrows, Load, Help, Return or Cancel, Quit, Save and Autosaves */
+static constexpr int32_t SaveLoadMenu_ButtonCount{8};
 
-/* the AI and Autosaves buttons share the row above the slots, left of the title */
-static constexpr int32_t SaveLoadMenu_AiButtonUlx{16};
+/* the Autosaves button sits in the row above the slots, left of the title */
 static constexpr int32_t SaveLoadMenu_AutosavesButtonUlx{120};
 static constexpr int32_t SaveLoadMenu_TopButtonsUly{6};
 
@@ -162,23 +160,6 @@ void SaveLoadMenu_DrawSaveSlotResource(uint8_t* image, int32_t width, ResourceID
     Text_Blit(&image[buffer_position], title, image_header->width - 10, width, COLOR_GREEN);
 
     delete[] image_header;
-}
-
-/* Whether the screen is opened during a game, as opposed to the main menu. */
-static bool SaveLoadMenu_IsInGame(const bool is_saving_allowed) {
-    return is_saving_allowed ||
-           (GameManager_GameState != GAME_STATE_3_MAIN_MENU && GameManager_GameState != GAME_STATE_6_GAME_SETUP &&
-            GameManager_GameState != GAME_STATE_10_LOAD_GAME);
-}
-
-static bool SaveLoadMenu_HasComputerTeam() {
-    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
-        if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER) {
-            return true;
-        }
-    }
-
-    return false;
 }
 
 /* Makes the game of a save file the mission to load, returns \p save_slot if that worked and 0 if not. */
@@ -352,16 +333,9 @@ void SaveLoadMenu_Init(const MissionCategory mission_category, SaveSlot* slots, 
                                                WindowManager_ScaleUly(window, 438), _(1509), 1022);
     }
 
-    /* the AI strategies of the computer players of the game being played, not in network games */
-    if (SaveLoadMenu_IsInGame(is_saving_allowed) && !Remote_IsNetworkGame && SaveLoadMenu_HasComputerTeam()) {
-        buttons[7] = SaveLoadMenu_CreateButton(
-            window->id, SBLNK_UP, SBLNK_DN, WindowManager_ScaleUlx(window, SaveLoadMenu_AiButtonUlx),
-            WindowManager_ScaleUly(window, SaveLoadMenu_TopButtonsUly), _(d77f), 1025);
-    }
-
     /* the autosave and its backups can be loaded, in a game and from the main menu */
     if (!Remote_IsNetworkGame && mission_category != MISSION_CATEGORY_MULTI) {
-        buttons[8] = SaveLoadMenu_CreateButton(
+        buttons[7] = SaveLoadMenu_CreateButton(
             window->id, SBLNK_UP, SBLNK_DN, WindowManager_ScaleUlx(window, SaveLoadMenu_AutosavesButtonUlx),
             WindowManager_ScaleUly(window, SaveLoadMenu_TopButtonsUly), _(d782), 1026);
     }
@@ -584,18 +558,10 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
                     }
                 } break;
 
-                case 1025: {
-                    ResourceManager_GetSoundManager().PlaySfx(KCARG0);
-
-                    if (buttons[7]) {
-                        AiStrategyMenu_Edit();
-                    }
-                } break;
-
                 case 1026: {
                     ResourceManager_GetSoundManager().PlaySfx(KCARG0);
 
-                    if (buttons[8]) {
+                    if (buttons[7]) {
                         struct SaveFileInfo save_file_info;
 
                         if (AutosaveMenu_Menu(mission_category, save_file_info)) {

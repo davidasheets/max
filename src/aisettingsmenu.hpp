@@ -40,15 +40,26 @@ bool AiEconomyMenu_Menu(AiEconomyTeamConfigs& configs, bool in_game);
 void AiTargetingMenu_Edit(bool in_game);
 void AiEconomyMenu_Edit(bool in_game);
 
-/* The AI button of the Files screen: lists the computer players of the game being played with their team and clan and
- * lets the player change their AI strategies. The new strategies are in force at once and saved with the game.
+/* Lists the computer players of the game being played with their team and clan and lets the player change their AI
+ * strategies. The new strategies are in force at once and saved with the game.
  */
 void AiStrategyMenu_Edit();
 
-/* The Elimination button of the Options Menu: edits the rule that eliminates nearly dead teams for the new game, see
- * elimination.hpp.
+/* The AI button of the preferences and of the Options Menu: a small screen with a button for each of the dialogs above
+ * (economy, targeting) and the strategies, which need a game being played with computer players.
  */
-void EliminationMenu_Edit();
+void AiPreferencesMenu_Menu(bool in_game);
+
+/* The Rules button of the preferences and of the Options Menu: the rules of the game, see elimination.hpp and
+ * repairupgrade.hpp. Outside a game the dialog edits the settings new games start with, during a game (\p in_game) the
+ * game being played, where the rules are locked if the game is a campaign or network game or an older save.
+ */
+void EliminationMenu_Edit(bool in_game);
+
+/* The Toggles button of More Preferences: the keys of the map displays, see hotkeys.hpp. The new keys are kept when
+ * the dialog is accepted.
+ */
+void TogglesMenu_Edit();
 
 /* The Actions button of More Preferences: switches for the quick actions and extra displays of this port and the keys
  * of the quick actions, see the settings quick_fill_empty, key_fill, key_empty, quick_repeat_build, key_repeat_build,

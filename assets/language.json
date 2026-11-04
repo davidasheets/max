@@ -9178,7 +9178,7 @@
 			"en-US": "turns"
 		},
 		"d74b": {
-			"en-US": "Mark Off Buildings"
+			"en-US": "Off Buildings"
 		},
 		"d74c": {
 			"en-US": "%i turn, %i material/turn"
@@ -9187,7 +9187,7 @@
 			"en-US": "%i turns, %i material/turn"
 		},
 		"d74e": {
-			"en-US": "Mark Off Generators"
+			"en-US": "Off Generators"
 		},
 		"d74f": {
 			"en-US": "Computer"
@@ -9208,7 +9208,7 @@
 			"en-US": "This computer player uses the values of all computers, shown dimmed. Changing one gives it values of its own."
 		},
 		"d755": {
-			"en-US": "Mark Debris"
+			"en-US": "Debris"
 		},
 		"d756": {
 			"en-US": "More Preferences"
@@ -9250,7 +9250,7 @@
 			"en-US": "Press a key"
 		},
 		"d763": {
-			"en-US": "Click a key to change it. Shift, Ctrl, Alt and other keys show their circles while held, Caps Lock, Num Lock and Scroll Lock while they are on."
+			"en-US": "Point at a setting to see what it does."
 		},
 		"d764": {
 			"en-US": "Press the new key. Backspace sets none, Escape keeps the old key."
@@ -9259,7 +9259,7 @@
 			"en-US": "The game uses that key on the map, choose another one."
 		},
 		"d766": {
-			"en-US": "Debris Material"
+			"en-US": "Debris Value"
 		},
 		"d767": {
 			"en-US": "%i mat, %i fuel, %i gold/turn"
@@ -9277,28 +9277,28 @@
 			"en-US": "Finished"
 		},
 		"d76c": {
-			"en-US": "Upgradable Buildings"
+			"en-US": "Upgradeable Buildings"
 		},
 		"d76d": {
-			"en-US": "Upgradable Units"
+			"en-US": "Upgradeable Units"
 		},
 		"d76e": {
-			"en-US": "Mark Idle Builders"
+			"en-US": "Idle Builders"
 		},
 		"d76f": {
-			"en-US": "Grid Lines: Off"
+			"en-US": "Off"
 		},
 		"d770": {
-			"en-US": "Grid Lines: Even"
+			"en-US": "Even"
 		},
 		"d771": {
-			"en-US": "Grid Lines: Odd"
+			"en-US": "Odd"
 		},
 		"d772": {
-			"en-US": "Warn Trapped Builders"
+			"en-US": "Trapped Builders"
 		},
 		"d773": {
-			"en-US": "Warn Debris Overflow"
+			"en-US": "Debris Overflow"
 		},
 		"d774": {
 			"en-US": "The %s will have no room to leave the finished %s. Build anyway?"
@@ -9557,6 +9557,126 @@
 		},
 		"d84f": {
 			"en-US": "Yes: a save asked for while computer players or units are busy waits for a calm moment, and a loaded game continues with the same random numbers."
+		},
+		"d850": {
+			"en-US": "Warnings"
+		},
+		"d851": {
+			"en-US": "Options"
+		},
+		"d852": {
+			"en-US": "Grid Lines"
+		},
+		"d853": {
+			"en-US": "Toggles..."
+		},
+		"d854": {
+			"en-US": "Rules..."
+		},
+		"d855": {
+			"en-US": "AI..."
+		},
+		"d856": {
+			"en-US": "Toggles"
+		},
+		"d857": {
+			"en-US": "AI Economy"
+		},
+		"d858": {
+			"en-US": "AI Targeting"
+		},
+		"d859": {
+			"en-US": "AI Strategy"
+		},
+		"d85a": {
+			"en-US": "Custom"
+		},
+		"d85b": {
+			"en-US": "The values match none of the presets. Step to a preset to replace them all."
+		},
+		"d85c": {
+			"en-US": "Marks buildings that are switched off."
+		},
+		"d85d": {
+			"en-US": "Marks power generators that are switched off."
+		},
+		"d85e": {
+			"en-US": "Marks debris a bulldozer can turn into raw material."
+		},
+		"d85f": {
+			"en-US": "Shows how much material each piece of debris holds. Needs Debris."
+		},
+		"d860": {
+			"en-US": "Marks buildings that can be upgraded to the researched values."
+		},
+		"d861": {
+			"en-US": "Marks units that can be upgraded to the researched values."
+		},
+		"d862": {
+			"en-US": "Marks constructors and engineers that wait for orders."
+		},
+		"d863": {
+			"en-US": "Asks before a builder starts a building it could not leave."
+		},
+		"d864": {
+			"en-US": "Asks before a bulldozer clears debris it cannot carry all of."
+		},
+		"d865": {
+			"en-US": "Chooses which grid lines are emphasized: Off, Even or Odd."
+		},
+		"d866": {
+			"en-US": "Opens the colors of the map markings."
+		},
+		"d867": {
+			"en-US": "Opens the quick actions and extra displays and their keys."
+		},
+		"d868": {
+			"en-US": "Opens the keys of the range and survey displays."
+		},
+		"d869": {
+			"en-US": "Opens the rules of the game: elimination, repair upgrades and more."
+		},
+		"d86a": {
+			"en-US": "Opens the computer player settings."
+		},
+		"d86b": {
+			"en-US": "Opens the AI economy: how the computer players build mines and factories."
+		},
+		"d86c": {
+			"en-US": "Opens the AI targeting: how the computer players pick whom to fight."
+		},
+		"d86d": {
+			"en-US": "Opens the AI strategy of each computer player in this game."
+		},
+		"d86e": {
+			"en-US": "The strategies can be changed only in a game being played."
+		},
+		"d86f": {
+			"en-US": "There are no computer players in this game."
+		},
+		"d870": {
+			"en-US": "The key that shows the weapon ranges of your units that hit ground and sea targets. Click it, then press a key."
+		},
+		"d871": {
+			"en-US": "The key that shows the weapon ranges of your units that hit aircraft. Click it, then press a key."
+		},
+		"d872": {
+			"en-US": "The key that shows the scan ranges of your units. Click it, then press a key."
+		},
+		"d873": {
+			"en-US": "The key that shows the weapon ranges of the enemy units you can see that hit ground and sea targets. Click it, then press a key."
+		},
+		"d874": {
+			"en-US": "The key that shows the weapon ranges of the enemy units you can see that hit aircraft. Click it, then press a key."
+		},
+		"d875": {
+			"en-US": "The key that shows the scan ranges of the enemy units you can see. Click it, then press a key."
+		},
+		"d876": {
+			"en-US": "The key that shows the survey display when the Survey button is off and hides it when it is on. Click it, then press a key."
+		},
+		"d877": {
+			"en-US": "These rules are off in this game and cannot be changed."
 		}
 	}
 }

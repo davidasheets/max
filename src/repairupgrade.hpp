@@ -39,6 +39,15 @@ void RepairUpgrade_InitOff();
 
 [[nodiscard]] bool RepairUpgrade_IsOn();
 
+/* The three rules of this file can be changed in the running game: it is a custom or hot seat game that keeps them in
+ * its save file. Campaign and scenario games, network games and older saved games have them forced off.
+ */
+[[nodiscard]] bool RepairUpgrade_AreRulesAvailable();
+
+void RepairUpgrade_SetOn(bool on);
+void BuilderSupply_SetOn(bool on);
+void BulldozerFix_SetOn(bool on);
+
 /* \p repair_unit may upgrade \p unit now: the rule is on, both are of one team, \p unit is a mobile unit next to it
  * that is not in the air and has older values than the team's research
  */
