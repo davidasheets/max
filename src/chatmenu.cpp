@@ -25,6 +25,7 @@
 #include "cursor.hpp"
 #include "game_manager.hpp"
 #include "helpmenu.hpp"
+#include "image.hpp"
 #include "menu.hpp"
 #include "message_manager.hpp"
 #include "remote.hpp"
@@ -36,20 +37,46 @@
 #include "window.hpp"
 #include "window_manager.hpp"
 
+/* The 4 places of the team buttons and the names next to them. Each page shows 4 teams: 1 to 4, or 5 to 8 when one of
+ * the teams 5 to 8 plays with a person on another computer.
+ */
+static constexpr int32_t ChatMenu_SlotCount{4};
+static constexpr int32_t ChatMenu_ButtonUlx[ChatMenu_SlotCount]{25, 222, 25, 222};
+static constexpr int32_t ChatMenu_ButtonUly[ChatMenu_SlotCount]{14, 14, 49, 49};
+static constexpr int32_t ChatMenu_NameUlx[ChatMenu_SlotCount]{66, 262, 66, 262};
+static constexpr int32_t ChatMenu_NameUly[ChatMenu_SlotCount]{22, 22, 57, 57};
+static constexpr int32_t ChatMenu_NameWidth{130};
+static constexpr int32_t ChatMenu_NameHeight{10};
+
+/* key values of the team buttons (plus the team) and of the page button */
+static constexpr int32_t ChatMenu_TeamKey{1001};
+static constexpr int32_t ChatMenu_PageKey{1020};
+
+/* the button images of the teams 1 to 4, the teams 5 to 8 use the gray ones with the name in their color */
+static constexpr ResourceID ChatMenu_ButtonUp[ChatMenu_SlotCount]{CHTRED_U, CHTGRN_U, CHTBLU_U, CHTGRY_U};
+static constexpr ResourceID ChatMenu_ButtonDown[ChatMenu_SlotCount]{CHTRED_D, CHTGRN_D, CHTBLU_D, CHTGRY_D};
+
 class ChatMenu : public Window {
     WindowInfo window;
     Button* button_cancel;
     Button* button_send;
     Button* button_help;
-    Button* button_team[PLAYER_TEAM_MAX - 1];
+    Button* button_page{nullptr};
+    Button* button_team[ChatMenu_SlotCount]{};
+    /* the window image under the names, the names of the other page are drawn there */
+    Image* name_backgrounds[ChatMenu_SlotCount]{};
     TextEdit* text_edit;
     uint16_t team;
+    int32_t team_offset{0};
     bool event_click_done_cancel;
     bool event_release;
     char text[60];
 
     bool ProcessKey(int32_t key);
     void DrawMessage();
+    void InitTeamButtons();
+    void StoreTargets();
+    [[nodiscard]] static bool HasSecondPage();
 
 public:
     ChatMenu(uint16_t team);
@@ -68,19 +95,15 @@ ChatMenu::ChatMenu(uint16_t team) : Window(CHATWNDO, WINDOW_MAIN_MAP) {
     Add();
     FillWindowInfo(&window);
 
+    for (int32_t slot = 0; slot < ChatMenu_SlotCount; ++slot) {
+        name_backgrounds[slot] = new (std::nothrow)
+            Image(ChatMenu_NameUlx[slot], ChatMenu_NameUly[slot], ChatMenu_NameWidth, ChatMenu_NameHeight);
+        name_backgrounds[slot]->Copy(&window);
+    }
+
     button_cancel = new (std::nothrow) Button(CHTCAN_U, CHTCAN_D, 139, 125);
     button_send = new (std::nothrow) Button(CHTSND_U, CHTSND_D, 229, 125);
     button_help = new (std::nothrow) Button(CHTHLP_U, CHTHLP_D, 202, 125);
-
-    /// \todo Network games with the teams 5 to 8: the chat window has buttons for the 4 original teams only.
-    for (auto& button : button_team) {
-        button = nullptr;
-    }
-
-    button_team[PLAYER_TEAM_RED] = new (std::nothrow) Button(CHTRED_U, CHTRED_D, 25, 14);
-    button_team[PLAYER_TEAM_GREEN] = new (std::nothrow) Button(CHTGRN_U, CHTGRN_D, 222, 14);
-    button_team[PLAYER_TEAM_BLUE] = new (std::nothrow) Button(CHTBLU_U, CHTBLU_D, 25, 49);
-    button_team[PLAYER_TEAM_GRAY] = new (std::nothrow) Button(CHTGRY_U, CHTGRY_D, 222, 49);
 
     button_send->SetCaption(_(f6f4));
     button_send->SetRValue(GNW_KB_KEY_RETURN);
@@ -99,22 +122,16 @@ ChatMenu::ChatMenu(uint16_t team) : Window(CHATWNDO, WINDOW_MAIN_MAP) {
     button_help->SetSfx(NHELP0);
     button_help->RegisterButton(window.id);
 
-    for (int32_t i = PLAYER_TEAM_RED; i < PLAYER_TEAM_LEGACY_COUNT; ++i) {
-        const bool is_remote_team = UnitsManager_TeamInfo[i].team_type == TEAM_TYPE_REMOTE;
+    /* the page button, like the cancel button left of it */
+    if (HasSecondPage()) {
+        button_page = new (std::nothrow) Button(CHTCAN_U, CHTCAN_D, 25, 125);
 
-        if (is_remote_team) {
-            button_team[i]->SetPValue(i + 1001);
-            button_team[i]->SetRValue(i + 1001);
-            button_team[i]->SetFlags(0x01);
-            button_team[i]->SetSfx(KCARG0);
-        }
-
-        button_team[i]->RegisterButton(window.id);
-
-        if (is_remote_team) {
-            button_team[i]->SetRestState(GameManager_MultiChatTargets[i]);
-        }
+        button_page->SetRValue(ChatMenu_PageKey);
+        button_page->SetPValue(ChatMenu_PageKey + GNW_INPUT_PRESS);
+        button_page->SetSfx(KCARG0);
     }
+
+    InitTeamButtons();
 
     text[0] = '\0';
     text_edit = new (std::nothrow) TextEdit(&window, text, sizeof(text), 25, 87, 380, 25, 0xA2, GNW_TEXT_FONT_5);
@@ -131,9 +148,14 @@ ChatMenu::~ChatMenu() {
     delete button_cancel;
     delete button_send;
     delete button_help;
+    delete button_page;
 
-    for (int32_t i = PLAYER_TEAM_RED; i < PLAYER_TEAM_MAX - 1; ++i) {
-        delete button_team[i];
+    for (auto button : button_team) {
+        delete button;
+    }
+
+    for (auto image : name_backgrounds) {
+        delete image;
     }
 
     delete text_edit;
@@ -141,9 +163,75 @@ ChatMenu::~ChatMenu() {
     GameManager_ProcessTick(true);
 }
 
+bool ChatMenu::HasSecondPage() {
+    for (int32_t i = ChatMenu_SlotCount; i < PLAYER_TEAM_MAX - 1; ++i) {
+        if (UnitsManager_TeamInfo[i].team_type == TEAM_TYPE_REMOTE) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/* the toggles of the page shown are kept for the teams while the other page is shown */
+void ChatMenu::StoreTargets() {
+    for (int32_t slot = 0; slot < ChatMenu_SlotCount; ++slot) {
+        const int32_t team_index = team_offset + slot;
+
+        if (button_team[slot] && UnitsManager_TeamInfo[team_index].team_type == TEAM_TYPE_REMOTE) {
+            GameManager_MultiChatTargets[team_index] = win_button_down(button_team[slot]->GetId());
+        }
+    }
+}
+
+void ChatMenu::InitTeamButtons() {
+    for (int32_t slot = 0; slot < ChatMenu_SlotCount; ++slot) {
+        const int32_t team_index = team_offset + slot;
+        const bool is_remote_team = UnitsManager_TeamInfo[team_index].team_type == TEAM_TYPE_REMOTE;
+        const int32_t image = team_offset ? ChatMenu_SlotCount - 1 : slot;
+
+        delete button_team[slot];
+
+        button_team[slot] = new (std::nothrow) Button(ChatMenu_ButtonUp[image], ChatMenu_ButtonDown[image],
+                                                      ChatMenu_ButtonUlx[slot], ChatMenu_ButtonUly[slot]);
+
+        if (is_remote_team) {
+            button_team[slot]->SetPValue(ChatMenu_TeamKey + team_index);
+            button_team[slot]->SetRValue(ChatMenu_TeamKey + team_index);
+            button_team[slot]->SetFlags(0x01);
+            button_team[slot]->SetSfx(KCARG0);
+        }
+
+        button_team[slot]->RegisterButton(window.id);
+
+        if (is_remote_team) {
+            button_team[slot]->SetRestState(GameManager_MultiChatTargets[team_index]);
+        }
+    }
+
+    if (button_page) {
+        Text_SetFont(GNW_TEXT_FONT_5);
+        /* the button is small, the caption names the teams only */
+        button_page->SetCaption(team_offset ? _(d88a) : _(d889));
+        button_page->RegisterButton(window.id);
+    }
+}
+
 bool ChatMenu::ProcessKey(int32_t key) {
     if (key > 0 && key < GNW_INPUT_PRESS) {
         event_click_done_cancel = false;
+    }
+
+    if (key >= ChatMenu_TeamKey && key < ChatMenu_TeamKey + PLAYER_TEAM_MAX - 1) {
+        const int32_t slot = key - ChatMenu_TeamKey - team_offset;
+
+        if (slot >= 0 && slot < ChatMenu_SlotCount && button_team[slot]) {
+            button_team[slot]->PlaySound();
+        }
+
+        DrawMessage();
+
+        return true;
     }
 
     switch (key) {
@@ -154,10 +242,10 @@ bool ChatMenu::ProcessKey(int32_t key) {
         case GNW_KB_KEY_RETURN: {
             text_edit->AcceptEditedText();
 
-            for (int32_t i = PLAYER_TEAM_RED; i < PLAYER_TEAM_MAX - 1; ++i) {
-                GameManager_MultiChatTargets[i] = win_button_down(button_team[i]->GetId());
+            StoreTargets();
 
-                if (GameManager_MultiChatTargets[i]) {
+            for (int32_t i = PLAYER_TEAM_RED; i < PLAYER_TEAM_MAX - 1; ++i) {
+                if (UnitsManager_TeamInfo[i].team_type == TEAM_TYPE_REMOTE && GameManager_MultiChatTargets[i]) {
                     Remote_SendNetPacket_18(team, i, text);
                 }
             }
@@ -178,12 +266,15 @@ bool ChatMenu::ProcessKey(int32_t key) {
             HelpMenu_Menu("CHAT_MENU_SETUP", WINDOW_MAIN_MAP);
         } break;
 
-        case 1001 + PLAYER_TEAM_RED:
-        case 1001 + PLAYER_TEAM_GREEN:
-        case 1001 + PLAYER_TEAM_BLUE:
-        case 1001 + PLAYER_TEAM_GRAY: {
-            button_team[key - 1001]->PlaySound();
-            DrawMessage();
+        case ChatMenu_PageKey: {
+            if (button_page) {
+                StoreTargets();
+
+                team_offset = team_offset ? 0 : ChatMenu_SlotCount;
+
+                InitTeamButtons();
+                DrawMessage();
+            }
         } break;
 
         default: {
@@ -205,6 +296,12 @@ bool ChatMenu::ProcessKey(int32_t key) {
                     case GNW_INPUT_PRESS + GNW_KB_KEY_ESCAPE: {
                         button_cancel->PlaySound();
                     } break;
+
+                    case GNW_INPUT_PRESS + ChatMenu_PageKey: {
+                        if (button_page) {
+                            button_page->PlaySound();
+                        }
+                    } break;
                 }
             }
         } break;
@@ -214,36 +311,20 @@ bool ChatMenu::ProcessKey(int32_t key) {
 }
 
 void ChatMenu::DrawMessage() {
-    for (int32_t i = PLAYER_TEAM_RED; i < PLAYER_TEAM_LEGACY_COUNT; ++i) {
-        if (UnitsManager_TeamInfo[i].team_type == TEAM_TYPE_REMOTE) {
-            int32_t team_ulx{0};
-            int32_t team_uly{0};
-            const auto team_name = ResourceManager_GetSettings()->GetStringValue(menu_team_name_setting[i]);
+    for (int32_t slot = 0; slot < ChatMenu_SlotCount; ++slot) {
+        const int32_t team_index = team_offset + slot;
 
-            switch (i) {
-                case PLAYER_TEAM_RED: {
-                    team_ulx = 66;
-                    team_uly = 22;
-                } break;
+        name_backgrounds[slot]->Write(&window);
 
-                case PLAYER_TEAM_GREEN: {
-                    team_ulx = 262;
-                    team_uly = 22;
-                } break;
+        if (UnitsManager_TeamInfo[team_index].team_type == TEAM_TYPE_REMOTE) {
+            const auto team_name = ResourceManager_GetSettings()->GetStringValue(menu_team_name_setting[team_index]);
+            const bool is_target = win_button_down(button_team[slot]->GetId());
+            /* on the second page the gray buttons do not show the team, the name is in its color */
+            const int32_t color =
+                is_target ? 0xFF : (team_offset ? ResourceManager_GetTeamDisplayColor(team_index) : COLOR_RED);
 
-                case PLAYER_TEAM_BLUE: {
-                    team_ulx = 66;
-                    team_uly = 57;
-                } break;
-
-                case PLAYER_TEAM_GRAY: {
-                    team_ulx = 262;
-                    team_uly = 57;
-                } break;
-            }
-
-            Text_TextBox(window.buffer, window.width, team_name.c_str(), team_ulx, team_uly, 130, 10,
-                         win_button_down(button_team[i]->GetId()) ? 0xFF : COLOR_RED, true);
+            Text_TextBox(window.buffer, window.width, team_name.c_str(), ChatMenu_NameUlx[slot], ChatMenu_NameUly[slot],
+                         ChatMenu_NameWidth, ChatMenu_NameHeight, color, true);
         }
     }
 

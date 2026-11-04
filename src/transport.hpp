@@ -24,7 +24,8 @@
 
 #include "net_packet.hpp"
 
-#define TRANSPORT_MAX_TEAM_COUNT 4
+/* teams 1 to 8 can be played by people on other computers, the aliens never */
+#define TRANSPORT_MAX_TEAM_COUNT 8
 #define TRANSPORT_MAX_PACKET_SIZE 1440
 #define TRANSPORT_DEFAULT_TYPE "udp_default"
 

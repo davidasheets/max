@@ -53,14 +53,11 @@
 #include "waitmenu.hpp"
 #include "window_manager.hpp"
 
-/// \todo Network games with 8 teams. Local games support teams 1 to 8 (PLAYER_TEAM_MAX), network games were only
-/// checked to compile. Before network play can use the teams 5 to 8:
-/// - packets that carry per-team data or team numbers must agree on PLAYER_TEAM_MAX between peers, older peers send
-///   the aliens as team 4 (see fileteams.hpp for the save file side of the same problem),
-/// - the network lobby (networkmenu.cpp) offers 4 teams and must offer 8,
-/// - the chat window (chatmenu.cpp) has buttons for the 4 original teams only,
-/// - the "team left the game" voices exist for the 4 original teams only,
-/// - the desync checks and unit hash checks should be tested with 8 teams.
+/* Network games have up to 8 teams of people (TRANSPORT_MAX_TEAM_COUNT). The packets carry the per-team data of all 8
+ * teams and the team numbers of this version (aliens are PLAYER_TEAM_ALIEN), so every peer must run the same version:
+ * the transport protocol version rejects older peers that have 4 teams.
+ */
+static_assert(TRANSPORT_MAX_TEAM_COUNT == PLAYER_TEAM_ALIEN, "every playable team can be a network player");
 
 #define REMOTE_RESPONSE_TIMEOUT 30000
 #define REMOTE_RESPONSE_PENDING 3000
@@ -559,8 +556,9 @@ int32_t Remote_SetupPlayers() {
         Remote_TeamNodeIds[team] = Remote_NetworkMenu->team_nodes[team];
     }
 
-    AILOG(log, "Remote: Player node {:X}, team nodes {:X} {:X} {:X} {:X}.\n", Remote_PlayerNode, Remote_TeamNodeIds[0],
-          Remote_TeamNodeIds[1], Remote_TeamNodeIds[2], Remote_TeamNodeIds[3]);
+    AILOG(log, "Remote: Player node {:X}, team nodes {:X} {:X} {:X} {:X} {:X} {:X} {:X} {:X}.\n", Remote_PlayerNode,
+          Remote_TeamNodeIds[0], Remote_TeamNodeIds[1], Remote_TeamNodeIds[2], Remote_TeamNodeIds[3],
+          Remote_TeamNodeIds[4], Remote_TeamNodeIds[5], Remote_TeamNodeIds[6], Remote_TeamNodeIds[7]);
 
     GameManager_PlayerTeam = Remote_NetworkMenu->player_team;
 

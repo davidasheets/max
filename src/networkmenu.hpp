@@ -33,6 +33,10 @@
 #define NETWORK_MENU_CONFIG_COUNT 4
 #define NETWORK_MENU_TITLE_COUNT 14
 #define NETWORK_MENU_IMAGE_COUNT 14
+/* the jars on the screen, each page shows 4 of the 8 teams */
+#define NETWORK_MENU_JAR_COUNT 4
+/* r_value of the button that flips between teams 1 to 4 and 5 to 8 */
+#define NETWORK_MENU_PAGE_VALUE 2100
 #define NETWORK_MAX_HOSTS_PER_PAGE 8
 
 #define MENU_CONTROL_DEF(ulx, uly, lrx, lry, image_id, label, event_code, event_handler, sfx) \
@@ -122,6 +126,11 @@ class NetworkMenu {
     void DrawJars();
     void DrawJoinScreen();
     void InitJoinScreen();
+    /* the jar button of \p team on the page shown, -1 when the team is on the other page */
+    [[nodiscard]] int32_t GetJarButton(int32_t team) const;
+    void SetJar(int32_t team, int32_t button_index);
+    void DrawPageNumerals();
+    void InitPageButton();
 
 public:
     WindowInfo* window;
@@ -139,6 +148,11 @@ public:
     Button* buttons[NETWORK_MENU_ITEM_COUNT];
     NetworkMenuItem menu_items[NETWORK_MENU_ITEM_COUNT];
     Image* images[NETWORK_MENU_IMAGE_COUNT];
+    /* the background numbers 1 to 4, drawn over with 5 to 8 on the second page of jars */
+    Image* numeral_images[NETWORK_MENU_JAR_COUNT];
+    /* the first team of the jars shown: 0 for teams 1 to 4, NETWORK_MENU_JAR_COUNT for teams 5 to 8 */
+    int32_t team_offset{0};
+    Button* page_button{nullptr};
     TextEdit* text_edit1;
     TextEdit* text_edit2;
     TextEdit* text_edit3;
@@ -183,6 +197,7 @@ public:
     void EventLoadButton();
     void EventScenarioButton();
     void EventSetJar();
+    void EventPage();
     void ResetJar(int32_t team);
     void EventChat();
     void EventOptions();

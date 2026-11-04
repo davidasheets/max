@@ -1,6 +1,6 @@
 # M.A.X. Port feature roadmap (branch feature/eight-teams)
 
-Status as of 2026-11-04 (after item 10).
+Status as of 2026-11-04 (after item 3).
 
 Decisions from David (2026-11-03): ME3 dropped (keep counting the majority by cells); 21 symmetric lead score;
 32 only in Balanced/Free-for-all, attacks prefer the rushed team's eco-spheres; 11 is a game option stored in the save,
@@ -46,6 +46,7 @@ Item numbers are the ones used with the user (David).
 | 19 numerals 5-8 on the choose-player screen in the style of 1-4 (masks: bars 5 px, stems 12 px, rounded right corners; muted team color as bright as 1-4, light top/left edge, dark inner edge, shadow) | item 19 commit | src/chooseplayermenu.cpp; the old 1-4 (fill masks dilated by 2) are replaced by the texture left of them; colors via Color_MapColor on the menu palette |
 | 18 transports pick up a builder waiting in its finished building (rule `transport_builders`, Rules, default on, off in network/campaign/older saves): AIRTRANS load cursor on the builder or its building, lands on the builder's square; SEATRANS next to the building, the builder leaves onto it (ActivateEngineer -> ORDER_MOVE_TO_UNIT) | item 18 commit | src/builderpickup.cpp; air: BuilderPickup_LeaveBuilding in UnitsManager_ProgressLoading (builder shrinks first, prior order BUILD/UNIT_READY); tested on save2 with test-deployed transports (constructor 2x2 power station by air, engineer AA turret by sea, building starts, unload works); AI does not use it |
 | 10 voice lines for teams 5-8: team voices go through src/teamvoices.cpp; teams 1-4 play the original resources, 5-8 play `team<n>-<color>-<line>[-<v>].wav` from the game data / user / game folder when present (SoundManager::PlayVoiceFile), silent otherwise; also fixed 5-8 taking the lead or ending a turn playing unrelated voices | item 10 commit | variant choice uses SDL_rand, not the game RNG (network sync); README lists the names; tested with copies of F098/F025 via gdb calls (log lines, missing file silent) - audio itself not heard (dummy driver) |
+| 3 network games with 8 players: TRANSPORT_MAX_TEAM_COUNT 8 (all per-team network arrays/packets), transport protocol version 0x0004 (older builds rejected), lobby Teams 5-8 page (jars, names, numerals 5-8 via shared src/teamnumerals.cpp), chat window 5-8 page (also fixed a crash: Send read buttons of teams 5-8 that did not exist) | item 3 commit | tested with 3 local instances (host team 1, clients on teams 5 and 8): lobby sync, start, purchase, site selection, chat to teams 5/8, turn order 1-5-8 into turn 2; not tested: simultaneous moves, saving/loading a network game with teams 5-8, more than 3 machines, real LAN |
 | Map editor: majority terrain value in stamps, `scan_twins.py` | mapeditor folder (not in this repo) | see "Map editor" below |
 
 ### Done but not yet seen in-game (verify when convenient)
@@ -59,7 +60,6 @@ Item numbers are the ones used with the user (David).
 |---|---|---|---|---|
 | 8b | Tune the AI economy preset values with test runs | M | Opus + test harness | - |
 | 38 | Random map button on the map selection screen (port generator to C++) | L | Opus plan | - |
-| 3 | Finish 8-player network play | L | Opus | - |
 
 Fixed (rule `bulldozer_pile_fix`, Rules dialog, default on): large debris pickup counted the 2x2 from the bulldozer's
 own square and swept up small debris next to the pile; the rule counts from the pile (`UnitInfo_GetDebrisOrigin`).
@@ -173,11 +173,6 @@ units to depots — teach it to use nearby repair units when the toggle is on.
 editor's generator as a subprocess (`python generator ... --out <maps folder>`) with the options chosen in a dialog,
 then loads the new custom map (needs Python on the user's PC; custom map loading already exists, src/custommaps.cpp);
 (b) port the generator to C++ (large). Plan (a) first; a Sonnet could build the dialog + subprocess call from a plan.
-
-**3 8-player network.** The todo block at the top of src/remote.cpp lists it: packets with per-team data must agree
-on PLAYER_TEAM_MAX (older peers send aliens as team 4; see fileteams.hpp for the save side), network lobby
-(src/networkmenu.cpp) offers 4 teams, chat window (src/chatmenu.cpp) has 4 team buttons, "team left" voices for 4
-teams, desync/unit hash checks untested with 8 teams. Needs several local instances connected for testing.
 
 **8b preset tuning.** Run AI-only games (all teams computer) on small/medium/large maps with 1/3/7 opponents for a
 fixed number of turns per preset, several seeds; collect the "AI economy:" log lines (mines, factories, capacity),

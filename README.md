@@ -308,7 +308,11 @@ more than 4 teams play.
 
 Games with teams 5 to 8 are saved in a new save file format (V72) that older versions of the game cannot load. Games
 with teams 1 to 4 only are still saved in the previous format (V71), and saved games of older versions load as before.
-Network games still support 4 teams; the code that would need to change is listed in `src/remote.cpp`.
+Network games have up to 8 players: the network lobby has a Teams 5-8 button below Scenarios that shows the jars of
+the teams 5 to 8 (with their numbers in the style of 1 to 4), and the chat window has a 5-8 button that shows the
+teams 5 to 8 (gray buttons, the names in the team colors); the teams chosen on both pages get the message. All
+computers of a network game must run this version: the network protocol version changed, so older versions cannot
+join, also not for a game with 4 players.
 
 #### Voices of teams 5 to 8
 

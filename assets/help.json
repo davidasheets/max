@@ -1020,6 +1020,17 @@
 					"ru-RU": "Нажмите эту кнопку если вы хотите загрузить ранее сохраненную игру ."
 				}
 			},
+			"PAGE_BUTTON": {
+				"coordinates": {
+					"ux": 517,
+					"uy": 341,
+					"lx": 614,
+					"ly": 365
+				},
+				"text": {
+					"en-US": "Up to 8 players can take part in a network game. This button shows the jars of the teams 5 to 8, and back to the jars of the teams 1 to 4. The numbers next to the jars show which teams are shown."
+				}
+			},
 			"CHAT_BAR_ONE": {
 				"coordinates": {
 					"ux": 20,
@@ -1308,6 +1319,17 @@
 					"it-IT": "La finestra della Mappa visualizza il pianeta che verrà utilizzato in questo gioco.",
 					"es-ES": "La ventana \"Mapa\" muestra el planeta que se va a usar en este juego.",
 					"ru-RU": "В этом окне вы можете увидеть планету на которой будут происходить боевые действия ."
+				}
+			},
+			"PAGE_BUTTON": {
+				"coordinates": {
+					"ux": 517,
+					"uy": 341,
+					"lx": 614,
+					"ly": 365
+				},
+				"text": {
+					"en-US": "Up to 8 players can take part in a network game. This button shows the jars of the teams 5 to 8, and back to the jars of the teams 1 to 4. The numbers next to the jars show which teams are shown."
 				}
 			},
 			"CHAT_BAR_ONE": {
@@ -5787,6 +5809,17 @@
 					"it-IT": "Clicca sui bottoni colorati che rappresentano le squadre a cui vuoi inviare la tua comunicazione.",
 					"es-ES": "Los botones de colores representan los equipos a los que quieras enviar el mensaje de charla.",
 					"ru-RU": "Выберите тех кому вы хотите послать это сообщение ."
+				}
+			},
+			"PAGE_BUTTON": {
+				"coordinates": {
+					"ux": 214,
+					"uy": 284,
+					"lx": 271,
+					"ly": 302
+				},
+				"text": {
+					"en-US": "With players on the teams 5 to 8, this button shows their buttons, and back to the teams 1 to 4. The buttons of the teams 5 to 8 are gray, their names are in the team colors. The chosen teams of both pages get the message."
 				}
 			},
 			"INPUT_WINDOW": {

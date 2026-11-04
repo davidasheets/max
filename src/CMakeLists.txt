@@ -18,6 +18,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/moviesubtitle.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/smartfile.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/complex.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/teamnumerals.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/teamvoices.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/unitvalues.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/unitinfo.cpp

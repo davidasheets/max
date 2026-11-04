@@ -34,6 +34,7 @@
 #include "remote.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
+#include "teamnumerals.hpp"
 #include "text.hpp"
 #include "window_manager.hpp"
 
@@ -62,6 +63,14 @@
 #define MENU_CONTROL_HELP_BUTTON 21
 #define MENU_CONTROL_READY_BUTTON 22
 #define MENU_CONTROL_START_BUTTON 23
+
+/* the 48x40 areas of the numbers 1 to 4 of the background next to the jars */
+static constexpr int32_t NetworkMenu_NumeralUlx[NETWORK_MENU_JAR_COUNT]{17, 149, 18, 150};
+static constexpr int32_t NetworkMenu_NumeralUly[NETWORK_MENU_JAR_COUNT]{172, 171, 289, 290};
+
+/* the Teams 5-8 / Teams 1-4 button below the Scenarios button */
+static constexpr int32_t NetworkMenu_PageButtonUlx{516};
+static constexpr int32_t NetworkMenu_PageButtonUly{340};
 
 bool NetworkMenu_MenuLoop(bool is_host_mode) {
     NetworkMenu network_menu;
@@ -149,6 +158,22 @@ bool NetworkMenu_MenuLoop(bool is_host_mode) {
                             continue;
                         }
                     }
+                }
+            }
+
+            if (network_menu.page_button) {
+                if (network_menu.key == GNW_INPUT_PRESS + NETWORK_MENU_PAGE_VALUE) {
+                    if (!event_release) {
+                        network_menu.page_button->PlaySound();
+                    }
+
+                    event_release = 1;
+                    continue;
+                }
+
+                if (network_menu.key == NETWORK_MENU_PAGE_VALUE) {
+                    network_menu.EventPage();
+                    continue;
                 }
             }
 
@@ -293,6 +318,15 @@ void NetworkMenu::Init() {
     mouse_hide();
     WindowManager_LoadBigImage(MULTGAME, window, window->width, false, false, -1, -1, true);
 
+    for (int32_t i = 0; i < NETWORK_MENU_JAR_COUNT; ++i) {
+        numeral_images[i] = new (std::nothrow)
+            Image(WindowManager_ScaleUlx(window, NetworkMenu_NumeralUlx[i]),
+                  WindowManager_ScaleUly(window, NetworkMenu_NumeralUly[i]), TEAM_NUMERALS_WIDTH, TEAM_NUMERALS_HEIGHT);
+        numeral_images[i]->Copy(window);
+    }
+
+    team_offset = 0;
+
     Text_SetFont(GNW_TEXT_FONT_1);
     Text_TextBox(window, _(6637), WindowManager_ScaleUlx(window, 28), WindowManager_ScaleUly(window, 403), 106, 25,
                  true);
@@ -373,6 +407,13 @@ void NetworkMenu::Deinit() {
     for (int32_t i = 0; i < NETWORK_MENU_IMAGE_COUNT; ++i) {
         delete images[i];
     }
+
+    for (auto image : numeral_images) {
+        delete image;
+    }
+
+    delete page_button;
+    page_button = nullptr;
 
     delete minimap_bg_image;
 }
@@ -510,17 +551,25 @@ void NetworkMenu::EventScenarioButton() {
     }
 }
 
-void NetworkMenu::EventSetJar() {
-    int32_t team_index;
-    int32_t button_index;
+void NetworkMenu::EventSetJar() { SetJar(team_offset + key - MENU_CONTROL_JAR_1, key); }
 
-    team_index = key - MENU_CONTROL_JAR_1;
-    button_index = key;
+int32_t NetworkMenu::GetJarButton(int32_t team) const {
+    const int32_t slot = team - team_offset;
+
+    return (slot >= 0 && slot < NETWORK_MENU_JAR_COUNT) ? MENU_CONTROL_JAR_1 + slot : -1;
+}
+
+void NetworkMenu::SetJar(int32_t team_index, int32_t button_index) {
+    if (team_index < 0 || team_index >= TRANSPORT_MAX_TEAM_COUNT) {
+        return;
+    }
 
     if (is_incompatible_save_file) {
         MessageManager_DrawMessage(_(cdfc), MESSAGE_BOX_INFO, MESSAGE_BOX_MODAL);
 
-        buttons[button_index]->SetRestState(false);
+        if (button_index >= 0 && buttons[button_index]) {
+            buttons[button_index]->SetRestState(false);
+        }
 
     } else {
         if (player_team != -1) {
@@ -593,8 +642,14 @@ void NetworkMenu::DrawScreen() {
     InitPlayerPanel();
 
     if (is_host_mode || host_node) {
+        DrawPageNumerals();
         DrawTextWindow();
         DrawJars();
+
+        if (!page_button) {
+            InitPageButton();
+        }
+
     } else {
         InitJoinScreen();
         DrawJoinScreen();
@@ -618,9 +673,9 @@ void NetworkMenu::DrawScreen() {
 
     if (is_host_mode || host_node) {
         for (int32_t i = 0; i < TRANSPORT_MAX_TEAM_COUNT; ++i) {
-            int32_t button_index = MENU_CONTROL_JAR_1 + i;
+            const int32_t button_index = GetJarButton(i);
 
-            if (team_nodes[i] && buttons[button_index]) {
+            if (button_index >= 0 && team_nodes[i] && buttons[button_index]) {
                 buttons[button_index]->SetRestState(true);
                 buttons[button_index]->Enable();
                 buttons[button_index]->Disable();
@@ -906,8 +961,12 @@ void NetworkMenu::LeaveGame(uint16_t team_node) {
                 --remote_player_count;
             }
 
-            buttons[MENU_CONTROL_JAR_1 + i]->CopyDown(CH_HUM_D);
-            buttons[MENU_CONTROL_JAR_1 + i]->CopyDownDisabled(CH_HUM_D);
+            const int32_t button_index = GetJarButton(i);
+
+            if (button_index >= 0 && buttons[button_index]) {
+                buttons[button_index]->CopyDown(CH_HUM_D);
+                buttons[button_index]->CopyDownDisabled(CH_HUM_D);
+            }
         }
     }
 
@@ -925,8 +984,8 @@ void NetworkMenu::NetSync(int32_t team) {
         --remote_player_count;
     }
 
-    if (team >= 4) {
-        team = 3;
+    if (team >= TRANSPORT_MAX_TEAM_COUNT) {
+        team = TRANSPORT_MAX_TEAM_COUNT - 1;
     }
 
     if (is_host_mode) {
@@ -976,8 +1035,10 @@ void NetworkMenu::NetSync(int32_t team) {
         }
 
         if (index != TRANSPORT_MAX_TEAM_COUNT) {
-            key = MENU_CONTROL_JAR_1 + index;
-            EventSetJar();
+            /* show the page of the jar the player gets */
+            team_offset = (index / NETWORK_MENU_JAR_COUNT) * NETWORK_MENU_JAR_COUNT;
+
+            SetJar(index, GetJarButton(index));
         }
     }
 }
@@ -985,7 +1046,8 @@ void NetworkMenu::NetSync(int32_t team) {
 void NetworkMenu::NetSync(struct SaveFileInfo& save_file_info) {
     int32_t index;
 
-    for (index = 0; index < 3 && save_file_info.team_type[index] != TEAM_TYPE_PLAYER; ++index) {
+    for (index = 0; index < TRANSPORT_MAX_TEAM_COUNT - 1 && save_file_info.team_type[index] != TEAM_TYPE_PLAYER;
+         ++index) {
     }
 
     NetSync(index);
@@ -1002,11 +1064,65 @@ void NetworkMenu::DeleteButtons() {
         delete buttons[i];
         buttons[i] = nullptr;
     }
+
+    delete page_button;
+    page_button = nullptr;
+}
+
+void NetworkMenu::InitPageButton() {
+    delete page_button;
+
+    page_button =
+        new (std::nothrow) Button(SBLNK_UP, SBLNK_DN, WindowManager_ScaleUlx(window, NetworkMenu_PageButtonUlx),
+                                  WindowManager_ScaleUly(window, NetworkMenu_PageButtonUly));
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+    page_button->SetCaption(team_offset ? _(d72d) : _(d72c));
+    page_button->SetRValue(NETWORK_MENU_PAGE_VALUE);
+    page_button->SetPValue(GNW_INPUT_PRESS + NETWORK_MENU_PAGE_VALUE);
+    page_button->SetSfx(KCARG0);
+    page_button->RegisterButton(window->id);
+}
+
+/* The background has the numbers 1 to 4 next to the jars, the second page draws 5 to 8 in their style over them. */
+void NetworkMenu::DrawPageNumerals() {
+    for (int32_t i = 0; i < NETWORK_MENU_JAR_COUNT; ++i) {
+        numeral_images[i]->Write(window);
+
+        if (team_offset) {
+            const int32_t ulx = WindowManager_ScaleUlx(window, NetworkMenu_NumeralUlx[i]);
+            const int32_t uly = WindowManager_ScaleUly(window, NetworkMenu_NumeralUly[i]);
+
+            /* the plain texture above the numbers covers the old ones */
+            TeamNumerals_Draw(&window->buffer[uly * window->width + ulx], window->width, i, team_offset + i, 0,
+                              -TEAM_NUMERALS_HEIGHT);
+        }
+    }
+}
+
+void NetworkMenu::EventPage() {
+    team_offset = team_offset ? 0 : NETWORK_MENU_JAR_COUNT;
+
+    /* the jar buttons show the teams of the other page */
+    for (int32_t i = MENU_CONTROL_JAR_1; i <= MENU_CONTROL_JAR_4; ++i) {
+        delete buttons[i];
+        buttons[i] = nullptr;
+    }
+
+    delete page_button;
+    page_button = nullptr;
+
+    DrawScreen();
 }
 
 void NetworkMenu::Reinit(int32_t palette_from_image) {
     mouse_hide();
     WindowManager_LoadBigImage(MULTGAME, window, window->width, palette_from_image, false, -1, -1, true);
+
+    for (auto image : numeral_images) {
+        image->Copy(window);
+    }
+
     Text_SetFont(GNW_TEXT_FONT_1);
     Text_TextBox(window, _(90a9), WindowManager_ScaleUlx(window, 28), WindowManager_ScaleUly(window, 403), 106, 25,
                  true);
@@ -1136,20 +1252,23 @@ void NetworkMenu::DrawJars() {
         }
     }
 
-    for (int32_t i = 0; i < TRANSPORT_MAX_TEAM_COUNT; ++i) {
-        button_index = MENU_CONTROL_JAR_1 + i;
+    /* the 4 jars of the page shown */
+    for (int32_t slot = 0; slot < NETWORK_MENU_JAR_COUNT; ++slot) {
+        const int32_t i = team_offset + slot;
 
-        images[3 + i]->Write(window);
-        images[9 + i]->Write(window);
+        button_index = MENU_CONTROL_JAR_1 + slot;
+
+        images[3 + slot]->Write(window);
+        images[9 + slot]->Write(window);
 
         if (is_multi_scenario && default_team_names[i][0] == '\0') {
             delete buttons[button_index];
             buttons[button_index] = nullptr;
 
         } else {
-            network_menu_titles[MENU_ITEM_TEXT_WINDOW + i].title = team_names[i];
+            network_menu_titles[MENU_ITEM_TEXT_WINDOW + slot].title = team_names[i];
 
-            menu_draw_menu_title(window, &network_menu_titles[MENU_ITEM_TEXT_WINDOW + i], 0xA2, false);
+            menu_draw_menu_title(window, &network_menu_titles[MENU_ITEM_TEXT_WINDOW + slot], 0xA2, false);
 
             if (!buttons[button_index]) {
                 ButtonInit(button_index);
@@ -1223,8 +1342,11 @@ void NetworkMenu::DrawJoinScreen() {
 void NetworkMenu::InitJoinScreen() {
     int32_t button_index;
 
-    for (int32_t i = 0; i < TRANSPORT_MAX_TEAM_COUNT; ++i) {
-        button_index = MENU_CONTROL_JAR_1 + i;
+    delete page_button;
+    page_button = nullptr;
+
+    for (int32_t slot = 0; slot < NETWORK_MENU_JAR_COUNT; ++slot) {
+        button_index = MENU_CONTROL_JAR_1 + slot;
 
         SetButtonState(button_index, false);
         if (buttons[button_index]) {
@@ -1271,12 +1393,18 @@ void NetworkMenu::LeaveEditField() {
             ResourceManager_GetSettings()->SetStringValue("player_name", player_name);
 
             if (player_team != -1) {
-                images[3 + player_team]->Write(window);
                 SDL_utf8strlcpy(team_names[player_team], player_name.c_str(), sizeof(team_names[player_team]));
 
-                network_menu_titles[MENU_ITEM_TEXT_WINDOW + player_team].title = team_names[player_team];
+                /* the name above the jar, when the jar is on the page shown */
+                const int32_t slot = player_team - team_offset;
 
-                menu_draw_menu_title(window, &network_menu_titles[MENU_ITEM_TEXT_WINDOW + player_team], 0xA2, false);
+                if (slot >= 0 && slot < NETWORK_MENU_JAR_COUNT) {
+                    images[3 + slot]->Write(window);
+
+                    network_menu_titles[MENU_ITEM_TEXT_WINDOW + slot].title = team_names[player_team];
+
+                    menu_draw_menu_title(window, &network_menu_titles[MENU_ITEM_TEXT_WINDOW + slot], 0xA2, false);
+                }
 
                 Remote_SendNetPacket_36();
             }

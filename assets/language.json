@@ -9728,6 +9728,12 @@
 		},
 		"d888": {
 			"en-US": "Yes: an air transport can pick up a constructor or engineer waiting in the building it finished, a sea transport next to the building can take it in."
+		},
+		"d889": {
+			"en-US": "5-8"
+		},
+		"d88a": {
+			"en-US": "1-4"
 		}
 	}
 }

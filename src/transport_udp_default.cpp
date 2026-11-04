@@ -58,7 +58,8 @@ enum : intptr_t {
     TRANSPORT_PEER_VERIFIED,
 };
 
-static constexpr uint16_t TransportUdpDefault_ProtocolVersionId = 0x0003;
+/* 0x0004: the game packets carry 8 teams, older versions with 4 teams cannot join */
+static constexpr uint16_t TransportUdpDefault_ProtocolVersionId = 0x0004;
 static constexpr uint16_t TransportUdpDefault_DefaultHostPort = 31554;
 static constexpr uint16_t TransportUdpDefault_MinimumHostPort = 1024;
 static constexpr uint16_t TransportUdpDefault_MaximumHostPort = 65535;
