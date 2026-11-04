@@ -22,8 +22,10 @@
 #include "chooseplayermenu.hpp"
 
 #include <algorithm>
+#include <array>
 #include <tuple>
 
+#include "color.h"
 #include "enums.hpp"
 #include "grbuf.h"
 #include "helpmenu.hpp"
@@ -98,78 +100,275 @@ void ChoosePlayerMenu::InitPageButton() {
     page_button->RegisterButton(window->id);
 }
 
+/* The numbers 1 to 4 of the background (the fill without its light and dark edges) and the numbers 5 to 8 drawn in the
+ * same style: bars 5 pixels high, stems 12 pixels wide, square left ends and rounded right corners. The masks start at
+ * the offset below inside the 48x40 area of a number.
+ */
+static constexpr int32_t ChoosePlayerMenu_NumeralMaskUlx{6};
+static constexpr int32_t ChoosePlayerMenu_NumeralMaskUly{5};
+static constexpr int32_t ChoosePlayerMenu_NumeralMaskWidth{35};
+static constexpr int32_t ChoosePlayerMenu_NumeralMaskHeight{32};
+static const char* const
+    ChoosePlayerMenu_OldNumerals[CHOOSE_PLAYER_MENU_TEAM_COUNT][ChoosePlayerMenu_NumeralMaskHeight]{
+        {
+            /* 1 */
+            ".....................###...........", "..................######...........",
+            "...............#########...........", "............############...........",
+            "..........##############...........", ".........###############...........",
+            ".........###############...........", ".........################..........",
+            ".........###############...........", "........################...........",
+            ".............###########...........", ".............###########...........",
+            ".............###########...........", ".............###########...........",
+            ".............###########...........", ".............###########...........",
+            ".............###########...........", ".............###########...........",
+            ".............###########...........", ".............###########...........",
+            ".............###########...........", ".............###########...........",
+            ".............###########...........", ".............###########...........",
+            ".............###########...........", ".............###########...........",
+            ".............###########...........", ".............###########...........",
+            ".............###########...........", ".............###########...........",
+            "...........##############..........", "...................................",
+        },
+        {
+            /* 2 */
+            "...#########################.......", "..############################.....",
+            ".##############################....", ".###############################...",
+            ".###############################...", ".####..............#############...",
+            ".....................############..", ".....................############..",
+            ".....................############..", "....................#.###########..",
+            "...........#.####################..", ".....############################..",
+            "...##############################..", "...##############################..",
+            "..###############################..", "..###############################..",
+            "..##############################...", "..##############################...",
+            "..#############################....", "..##########################.......",
+            "..###########......................", "..###########......................",
+            "..############.....................", "..###########......................",
+            "..###########......................", "..###########.#.#..#...#.......##..",
+            "..###############################..", "..###############################..",
+            "..##############################...", "..##############################...",
+            "..##############################...", "...................................",
+        },
+        {
+            /* 3 */
+            "......#............................", "..##########################.......",
+            "..############################.....", "..#############################....",
+            "..##############################...", ".###############################...",
+            "######..............############...", "....................############...",
+            "....................############...", "....................############...",
+            "....................############...", "....................############...",
+            "....................############...", ".......##...........############...",
+            ".......########################....", ".......#######################.....",
+            ".......#####################.......", ".......########################....",
+            ".......#########################...", ".......##......#..#.############...",
+            "....................############...", "....................############...",
+            "....................############...", "....................############...",
+            "....................############...", ".#..................############...",
+            ".####..#............############...", ".###############################...",
+            ".###############################...", ".###############################...",
+            "..#############################....", "..############################.....",
+        },
+        {
+            /* 4 */
+            "...................................", ".................#############.....",
+            "................##############.....", "...............###.###########.....",
+            "..............################.....", "............##.###############.....",
+            "...........###################.....", "..........########..#########......",
+            ".........########...##########.....", "........######........########.....",
+            ".......#####........##########.....", "......#####.........##########.....",
+            "....########........#.########.....", "...#######..........##########.....",
+            "..########..........######.###.....", ".########...........##########.....",
+            "#########.....#####.########.#.....", "##########################.########",
+            "####.#############################.", "############################.###.##",
+            "####.############################.#", "######.############################",
+            "#####.#############################", "....................##########.....",
+            "....................##########.....", "....................##########.....",
+            "....................##########.....", "....................##########.....",
+            "....................##########.....", "....................##########.....",
+            "...................############....", "...................................",
+        },
+    };
+static const char* const
+    ChoosePlayerMenu_NewNumerals[CHOOSE_PLAYER_MENU_TEAM_COUNT][ChoosePlayerMenu_NumeralMaskHeight]{
+        {
+            /* 5 */
+            "..###############################..", "..###############################..",
+            "..###############################..", "..###############################..",
+            "..###############################..", "..############.....................",
+            "..############.....................", "..############.....................",
+            "..############.....................", "..############.....................",
+            "..############.....................", "..############.....................",
+            "..############.....................", "..############.....................",
+            "..###########################......", "..#############################....",
+            "..##############################...", "..##############################...",
+            "..###############################..", ".....................############..",
+            ".....................############..", ".....................############..",
+            ".....................############..", ".....................############..",
+            ".....................############..", ".....................############..",
+            ".....................############..", "..###############################..",
+            "..##############################...", "..##############################...",
+            "..#############################....", "..###########################......",
+        },
+        {
+            /* 6 */
+            "......###########################..", "....#############################..",
+            "...##############################..", "...##############################..",
+            "..###############################..", "..############.....................",
+            "..############.....................", "..############.....................",
+            "..############.....................", "..############.....................",
+            "..############.....................", "..############.....................",
+            "..############.....................", "..############.....................",
+            "..###########################......", "..#############################....",
+            "..##############################...", "..##############################...",
+            "..###############################..", "..############.......############..",
+            "..############.......############..", "..############.......############..",
+            "..############.......############..", "..############.......############..",
+            "..############.......############..", "..############.......############..",
+            "..############.......############..", "..###############################..",
+            "...#############################...", "...#############################...",
+            "....###########################....", "......#######################......",
+        },
+        {
+            /* 7 */
+            "..###############################..", "..###############################..",
+            "..###############################..", "..###############################..",
+            "..###############################..", ".....................############..",
+            ".....................############..", "....................############...",
+            "....................############...", "...................############....",
+            "...................############....", "..................############.....",
+            "..................############.....", "..................############.....",
+            ".................############......", ".................############......",
+            "................############.......", "................############.......",
+            "...............############........", "...............############........",
+            "...............############........", "..............############.........",
+            "..............############.........", ".............############..........",
+            ".............############..........", ".............############..........",
+            "............############...........", "............############...........",
+            "...........############............", "...........############............",
+            "..........############.............", "..........############.............",
+        },
+        {
+            /* 8 */
+            "......#######################......", "....###########################....",
+            "...#############################...", "...#############################...",
+            "..###############################..", "..############.......############..",
+            "..############.......############..", "..############.......############..",
+            "..############.......############..", "..############.......############..",
+            "..############.......############..", "..############.......############..",
+            "..############.......############..", "...###########.......###########...",
+            "...#############################...", "...#############################...",
+            "...#############################...", "...#############################...",
+            "...#############################...", "...###########.......###########...",
+            "..############.......############..", "..############.......############..",
+            "..############.......############..", "..############.......############..",
+            "..############.......############..", "..############.......############..",
+            "..############.......############..", "..###############################..",
+            "...#############################...", "...#############################...",
+            "....###########################....", "......#######################......",
+        },
+    };
+
+/* the area of a number of the background, one per row */
+static constexpr int32_t ChoosePlayerMenu_NumeralUlx{80};
+static constexpr int32_t ChoosePlayerMenu_NumeralWidth{48};
+static constexpr int32_t ChoosePlayerMenu_NumeralHeight{40};
+static constexpr int32_t ChoosePlayerMenu_NumeralUlys[CHOOSE_PLAYER_MENU_TEAM_COUNT]{85, 171, 258, 348};
+
+/* Whether the mask has the pixel \p x, \p y of the number area, outside of the mask is never set. */
+static bool ChoosePlayerMenu_IsNumeralPixel(const char* const* mask, int32_t x, int32_t y) {
+    x -= ChoosePlayerMenu_NumeralMaskUlx;
+    y -= ChoosePlayerMenu_NumeralMaskUly;
+
+    return x >= 0 && y >= 0 && x < ChoosePlayerMenu_NumeralMaskWidth && y < ChoosePlayerMenu_NumeralMaskHeight &&
+           mask[y][x] == '#';
+}
+
+/* The color of the palette closest to \p color made \p percent as bright. */
+static ColorIndex ChoosePlayerMenu_ShadeColor(uint8_t* palette, ColorIndex color, int32_t percent) {
+    Color rgb[3];
+
+    for (int32_t i = 0; i < 3; ++i) {
+        rgb[i] = static_cast<Color>(std::clamp(palette[color * PALETTE_STRIDE + i] * percent / 100, 0, 63));
+    }
+
+    return Color_MapColor(palette, rgb[0], rgb[1], rgb[2], false);
+}
+
 void ChoosePlayerMenu::DrawPageNumerals() {
     if (team_offset == 0) {
         /* the background has the numbers 1 to 4 */
         return;
     }
 
-    /* cover the numbers 1 to 4 of the background with the plain texture right below them and draw 5 to 8 scaled up
-     * from a font
+    /* The numbers 1 to 4 of the background with their edges give way to the plain texture left of them, then 5 to 8
+     * are drawn as the background draws its numbers: a muted team color, a light edge at the top and left, a darker
+     * inner edge and a shadow on the texture at the bottom and right.
      */
-    constexpr int32_t numeral_ulx{80};
-    constexpr int32_t numeral_width{48};
-    constexpr int32_t numeral_height{40};
-    constexpr int32_t numeral_ulys[CHOOSE_PLAYER_MENU_TEAM_COUNT]{85, 171, 258, 348};
-    constexpr int32_t scale{3};
-    constexpr int32_t glyph_width{16};
-    constexpr int32_t glyph_height{16};
+    uint8_t* const palette = Color_GetSystemPalette();
+    std::array<int16_t, PALETTE_SIZE> shadows;
+    std::array<int16_t, PALETTE_SIZE> lights;
 
-    Text_SetFont(GNW_TEXT_FONT_1);
+    shadows.fill(-1);
+    lights.fill(-1);
 
     for (int32_t row = 0; row < CHOOSE_PLAYER_MENU_TEAM_COUNT; ++row) {
         const int32_t team = GetRowTeam(row);
-        const int32_t ulx = WindowManager_ScaleUlx(window, numeral_ulx);
-        const int32_t uly = WindowManager_ScaleUly(window, numeral_ulys[row]);
+        const int32_t ulx = WindowManager_ScaleUlx(window, ChoosePlayerMenu_NumeralUlx);
+        const int32_t uly = WindowManager_ScaleUly(window, ChoosePlayerMenu_NumeralUlys[row]);
+        const char* const* old_mask = ChoosePlayerMenu_OldNumerals[row];
+        const char* const* new_mask = ChoosePlayerMenu_NewNumerals[row];
+        uint8_t* const buffer = &window->buffer[uly * window->width + ulx];
 
-        buf_to_buf(&window->buffer[(uly + numeral_height) * window->width + ulx], numeral_width, numeral_height,
-                   window->width, &window->buffer[uly * window->width + ulx], window->width);
+        /* the old number and the two pixels around it that hold its edges and shadow */
+        for (int32_t y = 0; y < ChoosePlayerMenu_NumeralHeight; ++y) {
+            for (int32_t x = 0; x < ChoosePlayerMenu_NumeralWidth; ++x) {
+                bool is_old = false;
 
-        uint8_t glyph[glyph_width * glyph_height]{};
-        char digit[2] = {static_cast<char>('1' + team), '\0'};
+                for (int32_t dy = -2; dy <= 2 && !is_old; ++dy) {
+                    for (int32_t dx = -2; dx <= 2 && !is_old; ++dx) {
+                        is_old = ChoosePlayerMenu_IsNumeralPixel(old_mask, x + dx, y + dy);
+                    }
+                }
 
-        Text_TextBox(glyph, glyph_width, digit, 0, 0, glyph_width, glyph_height, 0xFF, true);
-
-        int32_t glyph_lrx{0};
-        int32_t glyph_lry{0};
-        int32_t glyph_ulx{glyph_width};
-        int32_t glyph_uly{glyph_height};
-
-        for (int32_t y = 0; y < glyph_height; ++y) {
-            for (int32_t x = 0; x < glyph_width; ++x) {
-                if (glyph[y * glyph_width + x]) {
-                    glyph_ulx = std::min(glyph_ulx, x);
-                    glyph_uly = std::min(glyph_uly, y);
-                    glyph_lrx = std::max(glyph_lrx, x + 1);
-                    glyph_lry = std::max(glyph_lry, y + 1);
+                if (is_old) {
+                    buffer[y * window->width + x] = buffer[y * window->width + x - ChoosePlayerMenu_NumeralWidth];
                 }
             }
         }
 
-        if (glyph_lrx <= glyph_ulx) {
-            continue;
-        }
+        const ColorIndex team_color = ResourceManager_GetTeamDisplayColor(team);
+        /* the numbers of the background are their team colors about as bright as a dark red of 28 of 63 */
+        const int32_t brightest =
+            std::max({palette[team_color * PALETTE_STRIDE], palette[team_color * PALETTE_STRIDE + 1],
+                      palette[team_color * PALETTE_STRIDE + 2], static_cast<uint8_t>(1)});
+        const ColorIndex fill = ChoosePlayerMenu_ShadeColor(palette, team_color, 2800 / brightest);
+        const ColorIndex fill_edge = ChoosePlayerMenu_ShadeColor(palette, fill, 75);
 
-        const int32_t width = (glyph_lrx - glyph_ulx) * scale;
-        const int32_t height = (glyph_lry - glyph_uly) * scale;
-        const int32_t digit_ulx = ulx + (numeral_width - width) / 2;
-        const int32_t digit_uly = uly + (numeral_height - height) / 2;
-        const ColorIndex color = ResourceManager_GetTeamDisplayColor(team);
+        for (int32_t y = 0; y < ChoosePlayerMenu_NumeralHeight; ++y) {
+            for (int32_t x = 0; x < ChoosePlayerMenu_NumeralWidth; ++x) {
+                uint8_t& pixel = buffer[y * window->width + x];
 
-        /* a dark shadow, then the digit in the team colour */
-        for (int32_t pass = 0; pass < 2; ++pass) {
-            const int32_t offset = pass == 0 ? 2 : 0;
-            const ColorIndex pixel = pass == 0 ? COLOR_BLACK : color;
+                if (ChoosePlayerMenu_IsNumeralPixel(new_mask, x, y)) {
+                    const bool is_edge = !ChoosePlayerMenu_IsNumeralPixel(new_mask, x + 1, y) ||
+                                         !ChoosePlayerMenu_IsNumeralPixel(new_mask, x, y + 1);
 
-            for (int32_t y = glyph_uly; y < glyph_lry; ++y) {
-                for (int32_t x = glyph_ulx; x < glyph_lrx; ++x) {
-                    if (glyph[y * glyph_width + x]) {
-                        const int32_t block_ulx = digit_ulx + (x - glyph_ulx) * scale + offset;
-                        const int32_t block_uly = digit_uly + (y - glyph_uly) * scale + offset;
+                    pixel = is_edge ? fill_edge : fill;
 
-                        buf_fill(&window->buffer[block_uly * window->width + block_ulx], scale, scale, window->width,
-                                 pixel);
+                } else if (ChoosePlayerMenu_IsNumeralPixel(new_mask, x, y - 1) ||
+                           ChoosePlayerMenu_IsNumeralPixel(new_mask, x - 1, y) ||
+                           ChoosePlayerMenu_IsNumeralPixel(new_mask, x - 1, y - 1)) {
+                    if (shadows[pixel] < 0) {
+                        shadows[pixel] = ChoosePlayerMenu_ShadeColor(palette, pixel, 58);
                     }
+
+                    pixel = static_cast<uint8_t>(shadows[pixel]);
+
+                } else if (ChoosePlayerMenu_IsNumeralPixel(new_mask, x, y + 1) ||
+                           ChoosePlayerMenu_IsNumeralPixel(new_mask, x + 1, y)) {
+                    if (lights[pixel] < 0) {
+                        lights[pixel] = ChoosePlayerMenu_ShadeColor(palette, pixel, 118);
+                    }
+
+                    pixel = static_cast<uint8_t>(lights[pixel]);
                 }
             }
         }

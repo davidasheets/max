@@ -286,7 +286,7 @@ it is kept in the save files and is off in network, campaign and scenario games 
 ### Up to 8 teams
 
 Custom and hot seat games can have up to 8 teams. The Choose Player screen has a Teams 5-8 button that shows a second
-page for teams 5 (yellow), 6 (orange), 7 (purple) and 8 (indigo). These teams can be computer players or left empty,
+page for teams 5 (yellow), 6 (orange), 7 (purple) and 8 (indigo), with their numbers drawn in the style of 1 to 4. These teams can be computer players or left empty,
 with the same clan and AI strategy choices as teams 1 to 4; human players stay on teams 1 to 4. One human against 7
 computer opponents is the largest single-player game.
 
