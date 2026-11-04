@@ -1,6 +1,6 @@
 # M.A.X. Port feature roadmap (branch feature/eight-teams)
 
-Status as of 2026-11-03 (after batch F).
+Status as of 2026-11-03 (after item 29).
 
 Decisions from David (2026-11-03): ME3 dropped (keep counting the majority by cells); 21 symmetric lead score;
 32 only in Balanced/Free-for-all, attacks prefer the rushed team's eco-spheres; 11 is a game option stored in the save,
@@ -42,6 +42,7 @@ Item numbers are the ones used with the user (David).
 | 2 safe AI turn save: saves asked for during computer turns / while units move wait for the next human turn (or calm units in simultaneous moves), cancel prompt; deterministic save seed, game continues with the seed a load starts with (rule `safe_save`, Rules, default on, not network) | item 2 commit | src/savequeue.cpp; autosave right after a load keeps the seed; gdb check: Randomizer state after save == after load; AI plans are rebuilt on load (Ai_FileLoad -> Ai_Init), so play after a load can still differ |
 | Switches for new UI/quick actions: More Preferences > Actions... dialog (Fill/Empty, Repeat build with chosen keys; Square, Max Material, connector transfer, unit info lines, upgrade cost hints, Economy tab on/off) | Batch E commit | plan docs/plans/batch-e.md; popup letters count as used keys; new UI features must get a switch there |
 | Batch F menu structure: More Preferences sections Map Markings / Warnings / Options (Colors, Actions, Toggles, Rules, AI buttons), Toggles dialog for the display keys, AI screen (Economy / Targeting / Strategy, strategy moved off the save screen), AI economy Preset row, hover help in all settings dialogs, Options Menu Rules... / AI... instead of the targeting selector, Rules in a game edit the running game | Batch F commit | plan docs/plans/batch-f.md; hover coordinates fixed in review (WindowInfo rect starts at 0, use the Window ulx/uly); toggle keys may repeat (defaults share Shift/Ctrl); older/campaign saves show the game rules locked |
+| 29 research priorities per computer player: AI research weights (settings, saves, dialog, presets) steer the research topic and gold upgrades; topics above 100% also bought for other values of ordered unit types | Batch G commits | plan docs/plans/batch-g.md; weights 100 / cost Off = original choices (cross-multiplied compares); test: save2 Long range -> team 2 researched range instead of armor, team 3 bought range; preset values provisional (8b) |
 | Map editor: majority terrain value in stamps, `scan_twins.py` | mapeditor folder (not in this repo) | see "Map editor" below |
 
 ### Done but not yet seen in-game (verify when convenient)
@@ -57,7 +58,6 @@ Item numbers are the ones used with the user (David).
 | 8b | Tune the AI economy preset values with test runs | M | Opus + test harness | - |
 | 19 | Nicer 5-8 numerals on the choose-player screen | M | Opus (pixel work) | - |
 | 18 | Air/sea transports pick up a trapped finished builder | M-L | Opus | - |
-| 29 | Per-AI research priorities | M-L | Part 1 done (settings, save, AI research dialog, AI screen button); Opus part 2 (AI hooks, tests) open | G (docs/plans/batch-g.md) |
 | 38 | Random map button on the map selection screen (port generator to C++) | L | Opus plan | - |
 | 3 | Finish 8-player network play | L | Opus | - |
 

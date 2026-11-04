@@ -190,6 +190,14 @@ the `AI_TEAM_<number>` sections with the `team<number>_` prefix (see below). New
 weights from the settings, all other games (campaign, scenario, network and games saved by older versions) use the
 defaults. The weights of a game are kept in its save files.
 
+How they work: a research topic is chosen by the turns it takes, rated as the original computer player rates them
+(range counts half, speed double), divided by its weight; a gold upgrade by its cost divided by its weight. A topic
+above 100% is also bought for the other values of the unit types the computer player builds, not only for the value
+its plans name, so a Long range player buys range for its tanks (gold cannot buy cost). When the weights change
+the research topic the log says `AI research: team N researches topic X instead of Y`; with weights other than the
+defaults each gold upgrade is logged as `AI research: team N upgrades topic X of unit type Y for Z gold` (topics
+0 to 7 are attack, shots, range, armor, hits, speed, scan and cost).
+
 ### AI settings for each computer player
 
 The AI dialogs (targeting, economy and research) start with a Computer row. "All computers" shows the values every computer player uses, and the arrows

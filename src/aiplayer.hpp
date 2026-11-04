@@ -199,6 +199,8 @@ public:
     bool SelectStrategy();
     void FileSave(SmartFileWriter& file);
     void FileLoad(SmartFileReader& file);
+    void ConsiderUpgrade(const BuildOrder& order, int32_t factor, int32_t& best_weight);
+    void ConsiderFavoredUpgrades(const BuildOrder& order, int32_t factor, int32_t& best_weight);
     void ChooseUpgrade(SmartObjectArray<BuildOrder> build_orders1, SmartObjectArray<BuildOrder> build_orders2);
 };
 

@@ -27,6 +27,7 @@
 #include "access.hpp"
 #include "ai.hpp"
 #include "aiattack.hpp"
+#include "airesearch.hpp"
 #include "aitargeting.hpp"
 #include "builder.hpp"
 #include "circumferencewalker.hpp"
@@ -308,32 +309,78 @@ bool AiPlayer::IsKeyFacility(ResourceID unit_type) {
            unit_type == LANDPLT || unit_type == AIRPLT;
 }
 
-void AiPlayer::DetermineResearchProjects() {
+/* The turns a research topic takes as the original AI rates them: range counts half, speed double and shots more the
+ * further the next level of shots is away.
+ */
+static int32_t AiPlayer_GetResearchTurns(uint16_t team, int32_t research_topic) {
+    int32_t turns_to_complete = UnitsManager_TeamInfo[team].research_topics[research_topic].turns_to_complete;
+
+    if (research_topic == RESEARCH_TOPIC_RANGE) {
+        turns_to_complete /= 2;
+    }
+
+    if (research_topic == RESEARCH_TOPIC_SHOTS) {
+        turns_to_complete *= 5 - (UnitsManager_TeamInfo[team].research_topics[research_topic].research_level % 5);
+    }
+
+    if (research_topic == RESEARCH_TOPIC_SPEED) {
+        turns_to_complete *= 2;
+    }
+
+    return turns_to_complete;
+}
+
+/* The topic of the original AI: the fewest rated turns of attack to scan, the earlier topic on a tie. */
+static int32_t AiPlayer_GetOriginalResearchTopic(uint16_t team) {
     int32_t best_research_topic = RESEARCH_TOPIC_ATTACK;
-    int32_t best_turns_to_complete =
-        UnitsManager_TeamInfo[player_team].research_topics[best_research_topic].turns_to_complete;
-    int32_t turns_to_complete;
+    int32_t best_turns_to_complete = AiPlayer_GetResearchTurns(team, best_research_topic);
 
     for (int32_t research_topic = RESEARCH_TOPIC_SHOTS; research_topic < RESEARCH_TOPIC_COST; ++research_topic) {
-        turns_to_complete = UnitsManager_TeamInfo[player_team].research_topics[research_topic].turns_to_complete;
-
-        if (research_topic == RESEARCH_TOPIC_RANGE) {
-            turns_to_complete /= 2;
-        }
-
-        if (research_topic == RESEARCH_TOPIC_SHOTS) {
-            turns_to_complete *=
-                5 - (UnitsManager_TeamInfo[player_team].research_topics[research_topic].research_level % 5);
-        }
-
-        if (research_topic == RESEARCH_TOPIC_SPEED) {
-            turns_to_complete *= 2;
-        }
+        const int32_t turns_to_complete = AiPlayer_GetResearchTurns(team, research_topic);
 
         if (turns_to_complete < best_turns_to_complete) {
             best_research_topic = research_topic;
             best_turns_to_complete = turns_to_complete;
         }
+    }
+
+    return best_research_topic;
+}
+
+/* The topic with the fewest rated turns divided by its research weight (AI research, 100 is the original game, 0 is
+ * never). The products are compared instead of the quotients, so that with the original weights (100, cost 0) the
+ * choice is that of the original AI. Without any weight the original choice is kept.
+ */
+static int32_t AiPlayer_GetWeightedResearchTopic(uint16_t team) {
+    int32_t best_research_topic = -1;
+    int64_t best_turns = 0;
+    int64_t best_weight = 0;
+
+    for (int32_t research_topic = RESEARCH_TOPIC_ATTACK; research_topic < RESEARCH_TOPIC_COUNT; ++research_topic) {
+        const int64_t weight = AiResearch_Get(team, research_topic);
+
+        if (weight <= 0) {
+            continue;
+        }
+
+        const int64_t turns = AiPlayer_GetResearchTurns(team, research_topic);
+
+        if (best_research_topic < 0 || turns * best_weight < best_turns * weight) {
+            best_research_topic = research_topic;
+            best_turns = turns;
+            best_weight = weight;
+        }
+    }
+
+    return best_research_topic >= 0 ? best_research_topic : AiPlayer_GetOriginalResearchTopic(team);
+}
+
+void AiPlayer::DetermineResearchProjects() {
+    const int32_t best_research_topic = AiPlayer_GetWeightedResearchTopic(player_team);
+
+    if (best_research_topic != AiPlayer_GetOriginalResearchTopic(player_team)) {
+        SDL_Log("AI research: team %i researches topic %i instead of %i.", player_team + 1, best_research_topic,
+                AiPlayer_GetOriginalResearchTopic(player_team));
     }
 
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
@@ -2184,6 +2231,11 @@ void AiPlayer::UpgradeUnitType() {
         unit_values->MarkAsNotInUse();
 
         unit_values->AddAttribute(build_order.primary_attribute, upgrade_level);
+
+        if (!(AiResearch_GetConfig(player_team) == AiResearch_GetDefaultConfig())) {
+            SDL_Log("AI research: team %i upgrades topic %i of unit type %i for %i gold.", player_team + 1,
+                    build_order.primary_attribute, build_order.unit_type, upgrade_cost);
+        }
 
         UnitsManager_TeamInfo[player_team].team_units->SetCurrentUnitValues(build_order.unit_type, *unit_values);
 
@@ -4497,54 +4549,80 @@ void AiPlayer::FileLoad(SmartFileReader& file) {
     file.Read(target_location);
 }
 
+/* Whether gold can still raise the attribute of the unit type: hits and speed stop at 255. */
+static bool AiPlayer_CanUpgradeAttribute(uint16_t team, ResourceID unit_type, int32_t attribute) {
+    if (attribute == RESEARCH_TOPIC_HITS || attribute == RESEARCH_TOPIC_SPEED) {
+        SmartPointer<UnitValues> unit_values = UnitsManager_TeamInfo[team].team_units->GetCurrentUnitValues(unit_type);
+
+        if (unit_values->GetAttribute(attribute) == UINT8_MAX) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/* Considers the upgrade of one build order. An upgrade wins when its cost divided by its research weight (AI research,
+ * 100 is the original game, 0 is never) is lower than that of the best one so far times \p factor; the products are
+ * compared, so with the original weights the choice is that of the original AI, which compared the plain costs.
+ */
+void AiPlayer::ConsiderUpgrade(const BuildOrder& order, int32_t factor, int32_t& best_weight) {
+    const int64_t weight = AiResearch_Get(player_team, order.primary_attribute);
+
+    if (weight <= 0 || !AiPlayer_CanUpgradeAttribute(player_team, order.unit_type, order.primary_attribute)) {
+        return;
+    }
+
+    const int64_t new_upgrade_cost = TeamUnits_GetUpgradeCost(player_team, order.unit_type, order.primary_attribute);
+
+    if (new_upgrade_cost * factor * best_weight < static_cast<int64_t>(upgrade_cost) * weight) {
+        build_order = order;
+        upgrade_cost = static_cast<int32_t>(new_upgrade_cost);
+        best_weight = static_cast<int32_t>(weight);
+    }
+}
+
+/* Topics with a research weight above 100 are also bought for the other values of the ordered unit types, not only for
+ * the value an order names, so that a computer player that prefers range buys range for its tanks. Gold cannot buy
+ * cost, and a value the unit type does not have (range of a unit without a weapon) is left out.
+ */
+void AiPlayer::ConsiderFavoredUpgrades(const BuildOrder& order, int32_t factor, int32_t& best_weight) {
+    SmartPointer<UnitValues> unit_values =
+        UnitsManager_TeamInfo[player_team].team_units->GetCurrentUnitValues(order.unit_type);
+
+    for (int32_t topic = RESEARCH_TOPIC_ATTACK; topic < RESEARCH_TOPIC_COST; ++topic) {
+        if (topic != order.primary_attribute && AiResearch_Get(player_team, topic) > 100 &&
+            unit_values->GetAttribute(topic) > 0) {
+            ConsiderUpgrade(BuildOrder(topic, order.unit_type), factor, best_weight);
+        }
+    }
+}
+
 void AiPlayer::ChooseUpgrade(SmartObjectArray<BuildOrder> build_orders1, SmartObjectArray<BuildOrder> build_orders2) {
+    /* the weight of the best upgrade so far, the cost to beat at first counts as one of weight 100 */
+    int32_t best_weight = 100;
+
     upgrade_cost = INT16_MAX;
     build_order.unit_type = INVALID_ID;
 
     for (uint32_t i = 0; i < build_orders1.GetCount(); ++i) {
-        if (build_orders1[i]->primary_attribute == RESEARCH_TOPIC_HITS ||
-            build_orders1[i]->primary_attribute == RESEARCH_TOPIC_SPEED) {
-            SmartPointer<UnitValues> unit_values =
-                UnitsManager_TeamInfo[player_team].team_units->GetCurrentUnitValues(build_orders1[i]->unit_type);
-
-            auto current_level = unit_values->GetAttribute(build_orders1[i]->primary_attribute);
-
-            if (current_level == UINT8_MAX) {
-                continue;
-            }
-        }
-
-        int32_t new_upgrade_cost =
-            TeamUnits_GetUpgradeCost(player_team, build_orders1[i]->unit_type, build_orders1[i]->primary_attribute);
-
-        if (new_upgrade_cost < upgrade_cost) {
-            build_order = *build_orders1[i];
-            upgrade_cost = new_upgrade_cost;
-        }
+        ConsiderUpgrade(*build_orders1[i], 1, best_weight);
+        ConsiderFavoredUpgrades(*build_orders1[i], 1, best_weight);
     }
 
+    /* the generic orders have to be half as expensive until one of them was taken */
     int32_t factor = 2;
 
     for (uint32_t i = 0; i < build_orders2.GetCount(); ++i) {
-        if (build_orders2[i]->primary_attribute == RESEARCH_TOPIC_HITS ||
-            build_orders2[i]->primary_attribute == RESEARCH_TOPIC_SPEED) {
-            SmartPointer<UnitValues> unit_values =
-                UnitsManager_TeamInfo[player_team].team_units->GetCurrentUnitValues(build_orders2[i]->unit_type);
+        const ResourceID previous_type = build_order.unit_type;
+        const int32_t previous_attribute = build_order.primary_attribute;
+        const int32_t previous_cost = upgrade_cost;
 
-            auto current_level = unit_values->GetAttribute(build_orders2[i]->primary_attribute);
+        ConsiderUpgrade(*build_orders2[i], factor, best_weight);
+        ConsiderFavoredUpgrades(*build_orders2[i], factor, best_weight);
 
-            if (current_level == UINT8_MAX) {
-                continue;
-            }
-        }
-
-        int32_t new_upgrade_cost =
-            TeamUnits_GetUpgradeCost(player_team, build_orders2[i]->unit_type, build_orders2[i]->primary_attribute);
-
-        if (new_upgrade_cost * factor < upgrade_cost) {
-            build_order = *build_orders2[i];
-            upgrade_cost = new_upgrade_cost;
-
+        if (build_order.unit_type != previous_type || build_order.primary_attribute != previous_attribute ||
+            upgrade_cost != previous_cost) {
             factor = 1;
         }
     }
