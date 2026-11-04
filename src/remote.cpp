@@ -934,12 +934,78 @@ bool Remote_AnalyzeDesyncHost(SmartList<UnitInfo>& units) {
     return true;
 }
 
+/* the version of the host that refused this client, for the message after the lobby closes */
+static TransportVersionNotice Remote_RefusingHostVersion;
+static bool Remote_IsHostVersionRefused;
+
+/* "v0.8.0" and the build revision when there is one */
+static std::string Remote_GetVersionText(uint32_t game_version, const std::string& revision) {
+    std::string text = std::format("v{}.{}.{}", GAME_VERSION_GET_MAJOR(game_version),
+                                   GAME_VERSION_GET_MINOR(game_version), GAME_VERSION_GET_PATCH(game_version));
+
+    if (!revision.empty()) {
+        text += std::format(" ({})", revision);
+    }
+
+    return text;
+}
+
+/* Shows on the message line of the lobby which computers could not join for their version, and warns about computers
+ * that run another build of the same version. The refusal by the host is kept for the message after the lobby.
+ */
+static void Remote_ProcessVersionNotices() {
+    TransportVersionNotice notice;
+
+    if (!Remote_Transport) {
+        return;
+    }
+
+    while (Remote_Transport->PopVersionNotice(notice)) {
+        const std::string remote_version = Remote_GetVersionText(notice.game_version, notice.revision);
+        const std::string own_version = Remote_GetVersionText(GAME_VERSION, Transport::GetRevision());
+        char message[sizeof(Remote_NetworkMenu->chat_message_buffer)];
+
+        if (!notice.compatible && notice.from_host) {
+            Remote_RefusingHostVersion = notice;
+            Remote_IsHostVersionRefused = true;
+
+            continue;
+        }
+
+        if (!notice.compatible) {
+            /* the message line is short, the log has the build revisions */
+            SDL_Log("Remote: refused a computer with %s, network %u; this computer runs %s, network %u.",
+                    remote_version.c_str(), static_cast<uint32_t>(notice.protocol_version), own_version.c_str(),
+                    static_cast<uint32_t>(Transport::GetProtocolVersion()));
+
+            SDL_snprintf(message, sizeof(message), _(d88b),
+                         Remote_GetVersionText(notice.game_version, std::string()).c_str(),
+                         static_cast<uint32_t>(notice.protocol_version),
+                         Remote_GetVersionText(GAME_VERSION, std::string()).c_str(),
+                         static_cast<uint32_t>(Transport::GetProtocolVersion()));
+
+        } else {
+            SDL_snprintf(message, sizeof(message), _(d88d), notice.revision.c_str(), Transport::GetRevision());
+        }
+
+        SDL_Log("Remote: %s", message);
+
+        if (Remote_NetworkMenu) {
+            SDL_utf8strlcpy(Remote_NetworkMenu->chat_message_buffer, message,
+                            sizeof(Remote_NetworkMenu->chat_message_buffer));
+
+            Remote_NetworkMenu->is_gui_update_needed = true;
+        }
+    }
+}
+
 int32_t Remote_Lobby(bool is_host_mode) {
     int32_t result;
     int32_t transort_type;
     std::string transport_setting = ResourceManager_GetSettings()->GetStringValue("transport");
 
     Remote_IsHostMode = is_host_mode;
+    Remote_IsHostVersionRefused = false;
 
     ResourceManager_InitTeamInfo();
     Remote_Init();
@@ -977,7 +1043,29 @@ int32_t Remote_Lobby(bool is_host_mode) {
                 WindowManager_LoadBigImage(MAINPIC, WindowManager_GetWindow(WINDOW_MAIN_WINDOW),
                                            WindowManager_GetWindow(WINDOW_MAIN_WINDOW)->width, false, true, -1, -1,
                                            true);
-                MessageManager_DrawMessage(Remote_Transport->GetError(), MESSAGE_BOX_WARNING, MESSAGE_BOX_MODAL);
+
+                Remote_ProcessVersionNotices();
+
+                if (Remote_Transport->GetStatus().error_code == TRANSPORT_ERROR_VERSION_MISMATCH &&
+                    Remote_IsHostVersionRefused) {
+                    /* which versions do not fit together */
+                    char message[300];
+
+                    SDL_snprintf(message, sizeof(message), _(d88c),
+                                 Remote_GetVersionText(Remote_RefusingHostVersion.game_version,
+                                                       Remote_RefusingHostVersion.revision)
+                                     .c_str(),
+                                 static_cast<uint32_t>(Remote_RefusingHostVersion.protocol_version),
+                                 Remote_GetVersionText(GAME_VERSION, Transport::GetRevision()).c_str(),
+                                 static_cast<uint32_t>(Transport::GetProtocolVersion()));
+
+                    SDL_Log("Remote: %s", message);
+
+                    MessageManager_DrawMessage(message, MESSAGE_BOX_WARNING, MESSAGE_BOX_MODAL);
+
+                } else {
+                    MessageManager_DrawMessage(Remote_Transport->GetError(), MESSAGE_BOX_WARNING, MESSAGE_BOX_MODAL);
+                }
             }
 
             result = Remote_IsNetworkGame;
@@ -1034,6 +1122,7 @@ void Remote_SetupConnection() {
 
 bool Remote_UiProcessNetPackets() {
     Remote_ProcessNetPackets();
+    Remote_ProcessVersionNotices();
 
     return Remote_NetworkMenu ? Remote_NetworkMenu->is_gui_update_needed : false;
 }

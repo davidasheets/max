@@ -41,6 +41,7 @@ public:
     bool Disconnect();
     bool TransmitPacket(NetPacket&& packet);
     bool ReceivePacket(NetPacket& packet);
+    bool PopVersionNotice(TransportVersionNotice& notice) override;
 };
 
 #endif /* TRANSPORT_UDP_DEFAULT_HPP */

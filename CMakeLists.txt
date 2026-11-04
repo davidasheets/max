@@ -48,11 +48,12 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 )
 
 if(GAME_VERSION_REVISION)
-    # The revision changes with every commit. Only the two files that print it get the definition, so that a new
+    # The revision changes with every commit. Only the files that print or send it get the definition, so that a new
     # commit does not change the compile command of, and recompile, every other source file.
     set_property(SOURCE
         "${CMAKE_CURRENT_SOURCE_DIR}/src/menu.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/crash_reporter.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/transport_udp_default.cpp"
         TARGET_DIRECTORY ${PROJECT_NAME}
         APPEND PROPERTY COMPILE_DEFINITIONS GAME_VERSION_REVISION="${GAME_VERSION_REVISION}"
     )

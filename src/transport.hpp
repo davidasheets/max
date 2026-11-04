@@ -22,6 +22,9 @@
 #ifndef TRANSPORT_HPP
 #define TRANSPORT_HPP
 
+#include <cstdint>
+#include <string>
+
 #include "net_packet.hpp"
 
 /* teams 1 to 8 can be played by people on other computers, the aliens never */
@@ -75,6 +78,18 @@ struct TransportStatus {
     }
 };
 
+/* What a remote computer told about its version when it connected. */
+struct TransportVersionNotice {
+    /* the remote computer is the host of this client */
+    bool from_host{false};
+    /* false: the versions cannot play together and the connection was refused */
+    bool compatible{false};
+    uint32_t game_version{0};
+    uint16_t protocol_version{0};
+    /* the build revision, empty when the remote computer does not send one (older versions) */
+    std::string revision;
+};
+
 class Transport {
 public:
     virtual ~Transport() {};
@@ -93,6 +108,15 @@ public:
 
     virtual bool TransmitPacket(NetPacket&& packet) = 0;
     virtual bool ReceivePacket(NetPacket& packet) = 0;
+
+    /* The next version notice of a computer that connected, false when there is none. A notice is queued for every
+     * refused computer and for every compatible one that runs another build revision.
+     */
+    virtual bool PopVersionNotice(TransportVersionNotice& notice) { return false; }
+
+    /* the build revision and network protocol version of this computer */
+    [[nodiscard]] static const char* GetRevision();
+    [[nodiscard]] static uint16_t GetProtocolVersion();
 };
 
 /* Initializes the process-global state of the underlying network library.

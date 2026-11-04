@@ -312,7 +312,9 @@ Network games have up to 8 players: the network lobby has a Teams 5-8 button bel
 the teams 5 to 8 (with their numbers in the style of 1 to 4), and the chat window has a 5-8 button that shows the
 teams 5 to 8 (gray buttons, the names in the team colors); the teams chosen on both pages get the message. All
 computers of a network game must run this version: the network protocol version changed, so older versions cannot
-join, also not for a game with 4 players.
+join, also not for a game with 4 players. A computer that is refused for its version gets a message naming both versions, and the host
+shows the refused version on the message line of the lobby. Builds of the same version but another build revision can
+still play together, the lobby warns about them because their game logic can differ and go out of sync.
 
 #### Voices of teams 5 to 8
 

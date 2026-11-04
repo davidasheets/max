@@ -32,6 +32,7 @@
 
 #include <atomic>
 #include <deque>
+#include <string>
 #include <utility>
 
 #include "netlog.hpp"
@@ -60,6 +61,16 @@ enum : intptr_t {
 
 /* 0x0004: the game packets carry 8 teams, older versions with 4 teams cannot join */
 static constexpr uint16_t TransportUdpDefault_ProtocolVersionId = 0x0004;
+
+/* The build revision is sent after the protocol version, older versions do not read it and do not send one. Two
+ * builds of the same version and protocol can play together, a different revision is only a warning: its game logic
+ * can differ and let the game go out of sync.
+ */
+#if defined(GAME_VERSION_REVISION)
+static constexpr const char* TransportUdpDefault_Revision = GAME_VERSION_REVISION;
+#else
+static constexpr const char* TransportUdpDefault_Revision = "";
+#endif
 static constexpr uint16_t TransportUdpDefault_DefaultHostPort = 31554;
 static constexpr uint16_t TransportUdpDefault_MinimumHostPort = 1024;
 static constexpr uint16_t TransportUdpDefault_MaximumHostPort = 65535;
@@ -113,6 +124,8 @@ struct TransportUdpDefault_Context {
     std::atomic<int32_t> ErrorCode;
     int32_t NetRole;
     const char* LastError;
+    /* the version notices for the user interface, guarded by QueueLock */
+    std::deque<TransportVersionNotice> VersionNotices;
 };
 
 static int TransportUdpDefault_ClientFunction(void* data) noexcept;
@@ -123,7 +136,7 @@ static inline bool TransportUdpDefault_SendTpPacket(struct TransportUdpDefault_C
                                                     ENetPeer* const peer, const NetPacket& packet);
 static inline bool TransportUdpDefault_SendVersionInfo(struct TransportUdpDefault_Context* const context,
                                                        ENetPeer* const peer);
-static inline bool TransportUdpDefault_VersionCheck(struct TransportUdpDefault_Context* const context,
+static inline bool TransportUdpDefault_VersionCheck(struct TransportUdpDefault_Context* const context, bool from_host,
                                                     NetPacket& packet);
 static inline bool TransportUdpDefault_SendVersionReject(struct TransportUdpDefault_Context* const context,
                                                          ENetPeer* const peer);
@@ -335,6 +348,29 @@ const char* TransportUdpDefault::GetError() const {
     return error;
 }
 
+bool TransportUdpDefault::PopVersionNotice(TransportVersionNotice& notice) {
+    bool result{false};
+
+    if (context) {
+        SDL_LockSpinlock(&context->QueueLock);
+
+        if (!context->VersionNotices.empty()) {
+            notice = std::move(context->VersionNotices.front());
+            context->VersionNotices.pop_front();
+
+            result = true;
+        }
+
+        SDL_UnlockSpinlock(&context->QueueLock);
+    }
+
+    return result;
+}
+
+const char* Transport::GetRevision() { return TransportUdpDefault_Revision; }
+
+uint16_t Transport::GetProtocolVersion() { return TransportUdpDefault_ProtocolVersionId; }
+
 TransportStatus TransportUdpDefault::GetStatus() const {
     TransportStatus status{TRANSPORT_NETSTATE_DEINITED, TRANSPORT_ERROR_NONE};
 
@@ -430,11 +466,13 @@ bool TransportUdpDefault_SendVersionInfo(struct TransportUdpDefault_Context* con
     packet << game_version;
     packet << enet_version;
     packet << protocol_version;
+    packet << std::string(TransportUdpDefault_Revision);
 
     return TransportUdpDefault_SendTpPacket(context, peer, packet);
 }
 
-bool TransportUdpDefault_VersionCheck(struct TransportUdpDefault_Context* const context, NetPacket& packet) {
+bool TransportUdpDefault_VersionCheck(struct TransportUdpDefault_Context* const context, bool from_host,
+                                      NetPacket& packet) {
     uint32_t enet_version{static_cast<uint32_t>(enet_linked_version())};
     uint32_t remote_enet_version{0};
     uint32_t game_version{GAME_VERSION};
@@ -442,12 +480,39 @@ bool TransportUdpDefault_VersionCheck(struct TransportUdpDefault_Context* const 
     uint16_t protocol_version{TransportUdpDefault_ProtocolVersionId};
     uint16_t remote_protocol_version{0};
 
+    std::string remote_revision;
+
     packet >> remote_game_version;
     packet >> remote_enet_version;
     packet >> remote_protocol_version;
 
+    /* older versions end their packet here */
+    if (!packet.IsMalformed() && packet.GetRemainingSize() > 0) {
+        packet >> remote_revision;
+    }
+
     const bool result{game_version == remote_game_version && enet_version == remote_enet_version &&
                       protocol_version == remote_protocol_version};
+    const bool revision_differs{!remote_revision.empty() && std::string(TransportUdpDefault_Revision) != "" &&
+                                remote_revision != TransportUdpDefault_Revision};
+
+    if (!result || revision_differs) {
+        TransportVersionNotice notice;
+
+        notice.from_host = from_host;
+        notice.compatible = result;
+        notice.game_version = remote_game_version;
+        notice.protocol_version = remote_protocol_version;
+        notice.revision = remote_revision;
+
+        SDL_LockSpinlock(&context->QueueLock);
+
+        if (context->VersionNotices.size() < 16) {
+            context->VersionNotices.push_back(std::move(notice));
+        }
+
+        SDL_UnlockSpinlock(&context->QueueLock);
+    }
 
     if (!result) {
         AILOG(log,
@@ -475,6 +540,7 @@ bool TransportUdpDefault_SendVersionReject(struct TransportUdpDefault_Context* c
     packet << game_version;
     packet << enet_version;
     packet << protocol_version;
+    packet << std::string(TransportUdpDefault_Revision);
 
     return TransportUdpDefault_SendTpPacket(context, peer, packet);
 }
@@ -636,7 +702,7 @@ void TransportUdpDefault_ProcessTpPacket(struct TransportUdpDefault_Context* con
 
     switch (packet_type) {
         case TRANSPORT_PACKET_00: {
-            if (!TransportUdpDefault_VersionCheck(context, packet)) {
+            if (!TransportUdpDefault_VersionCheck(context, peer == context->ServerPeer, packet)) {
                 (void)TransportUdpDefault_SendVersionReject(context, peer);
 
                 if (peer == context->ServerPeer) {
@@ -669,7 +735,7 @@ void TransportUdpDefault_ProcessTpPacket(struct TransportUdpDefault_Context* con
         } break;
 
         case TRANSPORT_PACKET_03: {
-            (void)TransportUdpDefault_VersionCheck(context, packet);
+            (void)TransportUdpDefault_VersionCheck(context, peer == context->ServerPeer, packet);
 
             if (peer == context->ServerPeer) {
                 TransportUdpDefault_SetErrorCode(context, TRANSPORT_ERROR_VERSION_MISMATCH);
