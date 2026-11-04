@@ -2234,7 +2234,10 @@ void GameManager_AnnounceWinner(uint16_t team) {
 
     winner = GameManager_EvaluateWinner();
 
-    if (winner != team) {
+    /* the "team has taken the lead" voices exist for the 4 original teams only, a higher team index would play
+     * whatever voice follows them
+     */
+    if (winner != team && winner < PLAYER_TEAM_LEGACY_COUNT) {
         ResourceID resource_id1;
         ResourceID resource_id2;
         int32_t sample_count;

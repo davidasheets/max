@@ -56,7 +56,7 @@ Item numbers are the ones used with the user (David).
 
 | # | Item | Size | Route | Batch |
 |---|---|---|---|---|
-| 10 | Voice lines for teams 5-8 | S code | ON HOLD until David makes recordings | - |
+| 10 | Voice lines for teams 5-8 (5 per team: left game x2, eco-sphere, took the lead, ended turn; originals F025-F044, F098-F113, F118-F130, F279-F282; list and originals in `Claude outputs\voice-lines-teams-5-8`) | S code | ON HOLD until David makes recordings | - |
 | 8b | Tune the AI economy preset values with test runs | M | Opus + test harness | - |
 | 38 | Random map button on the map selection screen (port generator to C++) | L | Opus plan | - |
 | 3 | Finish 8-player network play | L | Opus | - |
