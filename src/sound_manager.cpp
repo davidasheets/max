@@ -62,6 +62,8 @@ public:
     int16_t priority{0};
     int32_t sound{Unit::SFX_TYPE_INVALID};
     uint16_t unit_id{0xFFFF};
+    /* a voice from a file of its own instead of the file the resource names, see PlayVoiceFile() */
+    std::filesystem::path file;
 };
 
 class SoundSample : public SmartObject {
@@ -573,6 +575,7 @@ void SoundManager::PlayVoice(const ResourceID id1, const ResourceID id2, const i
                 if ((*it).type == JOB_TYPE_VOICE) {
                     if (priority_value >= (*it).priority) {
                         (*it).id = static_cast<ResourceID>(randomized_voice_id);
+                        (*it).file.clear();
                         (*it).priority = priority_value;
                     }
 
@@ -600,6 +603,48 @@ void SoundManager::PlayVoice(const ResourceID id1, const ResourceID id2, const i
     } else {
         FreeVoice(id1, id2);
     }
+}
+
+void SoundManager::PlayVoiceFile(const std::filesystem::path& file, const ResourceID group_id) noexcept {
+    if (file.empty() || ResourceManager_GetSettings()->GetNumericValue("disable_voice")) {
+        return;
+    }
+
+    /* the same file already waits or plays */
+    if (m_voice && m_voice_file == file && ma_sound_is_playing(&m_voice->sound)) {
+        return;
+    }
+
+    const int16_t priority_value = SoundManager_VoicePriorities[group_id - V_START];
+
+    for (auto it = m_jobs.Begin(), it_end = m_jobs.End(); it != it_end; ++it) {
+        if ((*it).type == JOB_TYPE_VOICE) {
+            if (priority_value >= (*it).priority) {
+                (*it).id = group_id;
+                (*it).file = file;
+                (*it).priority = priority_value;
+            }
+
+            return;
+        }
+    }
+
+    SmartPointer<SoundJob> job(new (std::nothrow) SoundJob);
+
+    job->id = group_id;
+    job->file = file;
+    job->type = JOB_TYPE_VOICE;
+    job->volume_1 = SOUND_MANAGER_MAX_VOLUME;
+    job->volume_2 = SOUND_MANAGER_MAX_VOLUME;
+    job->panning = SOUND_MANAGER_PANNING_CENTER;
+    job->loop_count = 0;
+    job->grid_x = 0;
+    job->grid_y = 0;
+    job->priority = priority_value;
+    job->sound = Unit::SFX_TYPE_INVALID;
+    job->unit_id = -1;
+
+    AddJob(*job);
 }
 
 void SoundManager::HaltVoicePlayback(const bool disable) noexcept {
@@ -791,7 +836,9 @@ int32_t SoundManager::ProcessJob(SoundJob& job) noexcept {
             } else if (job.type == JOB_TYPE_VOICE) {
                 m_voice_group->GetSamples()->PushBack(*sample);
                 m_voice = sample;
-                m_voice_played = job.id;
+                m_voice_file = job.file;
+                /* a voice of its own file is not one of the voices of the resource IDs */
+                m_voice_played = job.file.empty() ? job.id : INVALID_ID;
 
             } else if (job.type == JOB_TYPE_MUSIC) {
                 m_music_group->GetSamples()->PushBack(*sample);
@@ -937,7 +984,15 @@ int32_t SoundManager::LoadSound(SoundJob& job, SoundSample& sample) noexcept {
         flags = MA_SOUND_FLAG_NO_SPATIALIZATION | MA_SOUND_FLAG_DECODE;
     }
 
-    FILE* fp{ResourceManager_OpenFileResource(job.id, ResourceType_GameData, "rb", &filepath)};
+    FILE* fp{nullptr};
+
+    if (!job.file.empty()) {
+        filepath = job.file;
+        fp = fopen(filepath.string().c_str(), "rb");
+
+    } else {
+        fp = ResourceManager_OpenFileResource(job.id, ResourceType_GameData, "rb", &filepath);
+    }
 
     if (fp) {
         LoadLoopPoints(fp, sample);

@@ -310,6 +310,24 @@ Games with teams 5 to 8 are saved in a new save file format (V72) that older ver
 with teams 1 to 4 only are still saved in the previous format (V71), and saved games of older versions load as before.
 Network games still support 4 teams; the code that would need to change is listed in `src/remote.cpp`.
 
+#### Voices of teams 5 to 8
+
+The original game speaks five lines that name a team, for teams 1 to 4 only: a team left the game (two wordings), a
+team built an eco-sphere, a team has taken the lead and a team ended its turn. Teams 5 to 8 speak them when WAV files
+with these names are in the game data folder (where `MAX.RES` is), the user folder or the game folder:
+
+| Line | Files (team 5; teams 6 to 8 the same with `team6-orange`, `team7-purple`, `team8-indigo`) |
+|---|---|
+| left the game | `team5-yellow-left-game-1.wav`, `team5-yellow-left-game-2.wav` (one of the two at random) |
+| built an eco-sphere | `team5-yellow-eco-sphere.wav` |
+| has taken the lead | `team5-yellow-lead.wav` |
+| ended its turn | `team5-yellow-ended-turn.wav` |
+
+Missing files leave the line silent for that team, as before. The originals to match are F025 to F044, F098 to F113,
+F118 to F130 and F279 to F282 (`.SPW` files are WAV files: 16-bit mono at 22050 Hz). Each line that plays is written
+to the log as `Team voice: ...`. Which of two wordings plays does not use the game's random numbers, so network
+players with and without the files stay in step.
+
 ### AI strategies in a running game
 
 In games against computer players the AI Strategy button of the AI screen (More Preferences, AI..., not in network

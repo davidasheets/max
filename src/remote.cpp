@@ -43,6 +43,7 @@
 #include "saveloadmenu.hpp"
 #include "settings.hpp"
 #include "sound_manager.hpp"
+#include "teamvoices.hpp"
 #include "ticktimer.hpp"
 #include "transport.hpp"
 #include "unit.hpp"
@@ -628,11 +629,8 @@ void Remote_ResponseTimeout(uint16_t team, bool mode) {
 
         sprintf(message, _(9a28), menu_team_names[team]);
 
-        /// \todo Network games with the teams 5 to 8: there are "team left the game" voices for teams 1 to 4 only.
-        if (team < PLAYER_TEAM_LEGACY_COUNT) {
-            ResourceManager_GetSoundManager().PlayVoice(static_cast<ResourceID>(V_M025 + team * 4),
-                                                        static_cast<ResourceID>(V_F026 + team * 4));
-        }
+        /* teams 5 to 8 have the voice when its recording is installed */
+        TeamVoices_Play(team, TEAM_VOICE_LEFT_GAME);
     }
 
     if (GameManager_GameState != GAME_STATE_3_MAIN_MENU) {
@@ -1983,8 +1981,7 @@ void Remote_ReceiveNetPacket_06(NetPacket& packet) {
 
             MessageManager_DrawMessage(message, MESSAGE_BOX_NOTICE, MESSAGE_BOX_MODELESS);
 
-            ResourceManager_GetSoundManager().PlayVoice(static_cast<ResourceID>(V_M279 + entity_id * 2),
-                                                        static_cast<ResourceID>(V_F279 + entity_id * 2));
+            TeamVoices_Play(entity_id, TEAM_VOICE_ENDED_TURN);
         }
     }
 }

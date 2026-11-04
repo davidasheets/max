@@ -50,6 +50,7 @@
 #include "settings.hpp"
 #include "sound_manager.hpp"
 #include "task_manager.hpp"
+#include "teamvoices.hpp"
 #include "text.hpp"
 #include "unit.hpp"
 #include "unitinfogroup.hpp"
@@ -2934,11 +2935,9 @@ void UnitInfo::UpdateProduction() {
         ++storage;
         ++UnitsManager_TeamInfo[team].team_points;
 
-        /* the "team built an eco-sphere" voices exist for the 4 original teams only */
-        if (GameManager_PlayerTeam != team && UnitsManager_TeamInfo[team].team_points == 1 &&
-            team < PLAYER_TEAM_LEGACY_COUNT) {
-            ResourceManager_GetSoundManager().PlayVoice(static_cast<ResourceID>(V_M098 + team * 2),
-                                                        static_cast<ResourceID>(V_M098 + team * 2 + 1));
+        /* teams 5 to 8 have the "team built an eco-sphere" voice when its recording is installed */
+        if (GameManager_PlayerTeam != team && UnitsManager_TeamInfo[team].team_points == 1) {
+            TeamVoices_Play(team, TEAM_VOICE_ECO_SPHERE);
         }
     }
 

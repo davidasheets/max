@@ -23,6 +23,7 @@
 #define SOUND_MANAGER_HPP
 
 #include <cstdio>
+#include <filesystem>
 
 #include "unitinfo.hpp"
 
@@ -116,6 +117,17 @@ public:
      * \param priority The playback priority; higher values interrupt lower priority voices. Default is 0.
      */
     void PlayVoice(const ResourceID id1, const ResourceID id2, const int16_t priority = 0) noexcept;
+
+    /**
+     * \brief Plays a voice clip from a file that has no resource ID, such as a recording for teams 5 to 8.
+     *
+     * The clip takes the priority of the voice group \p group_id (the matching voice of the original teams) and
+     * queues like the voices of PlayVoice().
+     *
+     * \param file The full path of the WAV file.
+     * \param group_id The first resource ID of the voice group whose priority the clip takes.
+     */
+    void PlayVoiceFile(const std::filesystem::path& file, const ResourceID group_id) noexcept;
 
     /**
      * \brief Plays a sound effect by resource ID.
@@ -223,6 +235,7 @@ private:
     ResourceID m_current_music_played{INVALID_ID};
     ResourceID m_last_music_played{INVALID_ID};
     ResourceID m_voice_played{INVALID_ID};
+    std::filesystem::path m_voice_file;
 
     bool m_shuffle_music{false};
     bool m_music_playlist[MUSIC_PLAYLIST_SIZE];
