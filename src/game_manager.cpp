@@ -75,6 +75,7 @@
 #include "text.hpp"
 #include "ticktimer.hpp"
 #include "transfermenu.hpp"
+#include "unitaudit.hpp"
 #include "units_manager.hpp"
 #include "unitstats.hpp"
 #include "window_manager.hpp"
@@ -355,7 +356,9 @@ static void GameManager_UpdateGuiControl(uint16_t team);
 static uint16_t GameManager_GetCrc16(uint16_t data, uint16_t crc_checksum);
 static uint16_t GameManager_GetUnitListChecksum(SmartList<UnitInfo>* units, uint16_t team, uint16_t crc_checksum);
 static bool GameManager_CheckDesync();
-static void GameManager_UpdateGui(uint16_t team, int32_t game_state, bool enable_autosave);
+static void GameManager_UpdateGui(uint16_t team, int32_t game_state, bool enable_autosave,
+                                  bool begin_computer_turns = false);
+static void GameManager_SaveAtTurnStart(uint16_t team, int32_t game_state, bool enable_autosave);
 static bool GameManager_AreTeamsFinishedTurn();
 static void GameManager_ProgressTurn();
 static void GameManager_ResetRenderState();
@@ -541,13 +544,21 @@ void GameManager_TeamTurnConcurrent(int32_t& game_state) {
         }
     }
 
-    for (uint8_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
-        if (team != GameManager_PlayerTeam && UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER) {
-            Ai_BeginTurn(team);
+    /* single player and hot seat: the computer players begin their turn after the turn start save in
+     * GameManager_UpdateGui(), so that a load of the save starts the turn the same way; network games keep the order of
+     * the original game
+     */
+    const bool begin_computer_turns_later = !Remote_IsNetworkGame;
+
+    if (!begin_computer_turns_later) {
+        for (uint8_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
+            if (team != GameManager_PlayerTeam && UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER) {
+                Ai_BeginTurn(team);
+            }
         }
     }
 
-    GameManager_UpdateGui(GameManager_PlayerTeam, game_state, true);
+    GameManager_UpdateGui(GameManager_PlayerTeam, game_state, true, begin_computer_turns_later);
 
     AILOG_LOG(log, "Waiting for all teams to end turn.");
 
@@ -2515,8 +2526,38 @@ bool GameManager_CheckDesync() {
     return result;
 }
 
-void GameManager_UpdateGui(uint16_t team, int32_t game_state, bool enable_autosave) {
+/* The autosave and a save that waited (SaveQueue) at the start of a turn, after the economy and the finished units of
+ * the turn (GameManager_ProgressBuildState) and, in single player and hot seat games, before the computer players
+ * begin their turn, so that the game that goes on and a load of the save start the turn alike.
+ */
+void GameManager_SaveAtTurnStart(uint16_t team, int32_t game_state, bool enable_autosave) {
+    const auto mission_category = ResourceManager_GetMissionManager()->GetMission()->GetCategory();
+
+    /* right after a load the units continue what they did when the game was saved */
+    (void)UnitAudit_Run("turn start", game_state != GAME_STATE_10_LOAD_GAME);
+
+    if (enable_autosave && mission_category != MISSION_CATEGORY_DEMO &&
+        ResourceManager_GetSettings()->GetNumericValue("auto_save")) {
+        char log_message[30];
+        const auto file_name = SaveLoad_GetSaveFileName(SaveLoad_GetSaveFileCategory(mission_category), 10);
+
+        snprintf(log_message, sizeof(log_message), _(263f), GameManager_TurnCounter);
+
+        SaveLoadMenu_Save(file_name.c_str(), log_message, false, true, game_state != GAME_STATE_10_LOAD_GAME);
+    }
+
+    /* the start of a human player's turn (or of a turn of simultaneous moves) is a stable moment for a save that
+     * waited, the computer players are done
+     */
+    if (GameManager_PlayMode == PLAY_MODE_SIMULTANEOUS_MOVES ||
+        UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_COMPUTER) {
+        SaveQueue_ProcessAtTurnStart();
+    }
+}
+
+void GameManager_UpdateGui(uint16_t team, int32_t game_state, bool enable_autosave, bool begin_computer_turns) {
     int32_t ini_timer_setting;
+    bool turn_start_saved{false};
     const auto mission_category = ResourceManager_GetMissionManager()->GetMission()->GetCategory();
 
     GameManager_ActiveTurnTeam = team;
@@ -2586,6 +2627,13 @@ void GameManager_UpdateGui(uint16_t team, int32_t game_state, bool enable_autosa
                 }
             }
 
+            /* saved before the computer player begins its turn, see GameManager_SaveAtTurnStart() */
+            if (!turn_start_saved && !Remote_IsNetworkGame) {
+                GameManager_SaveAtTurnStart(team, game_state, enable_autosave);
+
+                turn_start_saved = true;
+            }
+
             Ai_BeginTurn(team);
 
             GameManager_MenuClickEndTurnButton(0);
@@ -2608,26 +2656,22 @@ void GameManager_UpdateGui(uint16_t team, int32_t game_state, bool enable_autosa
     }
 
     if (GameManager_CheckDesync()) {
-        if (enable_autosave && mission_category != MISSION_CATEGORY_DEMO &&
-            ResourceManager_GetSettings()->GetNumericValue("auto_save")) {
-            char log_message[30];
-            const auto file_name = SaveLoad_GetSaveFileName(SaveLoad_GetSaveFileCategory(mission_category), 10);
-
-            snprintf(log_message, sizeof(log_message), _(263f), GameManager_TurnCounter);
-
-            SaveLoadMenu_Save(file_name.c_str(), log_message, false, true, game_state != GAME_STATE_10_LOAD_GAME);
-        }
-
-        /* the start of a human player's turn (or of a turn of simultaneous moves) is a stable moment for a save that
-         * waited, the computer players are done
-         */
-        if (GameManager_PlayMode == PLAY_MODE_SIMULTANEOUS_MOVES ||
-            UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_COMPUTER) {
-            SaveQueue_ProcessAtTurnStart();
+        if (!turn_start_saved) {
+            GameManager_SaveAtTurnStart(team, game_state, enable_autosave);
         }
 
         if (GameManager_ActiveTurnTeam == GameManager_PlayerTeam) {
             ResourceManager_GetSoundManager().PlayVoice(V_M053, V_F053);
+        }
+    }
+
+    /* simultaneous moves in single player and hot seat games, see GameManager_TeamTurnConcurrent() */
+    if (begin_computer_turns) {
+        for (uint8_t computer_team = PLAYER_TEAM_RED; computer_team < PLAYER_TEAM_MAX - 1; ++computer_team) {
+            if (computer_team != GameManager_PlayerTeam &&
+                UnitsManager_TeamInfo[computer_team].team_type == TEAM_TYPE_COMPUTER) {
+                Ai_BeginTurn(computer_team);
+            }
         }
     }
 
@@ -4141,6 +4185,13 @@ static std::vector<uint8_t> GameManager_EndTurnTeamImages[PLAYER_TEAM_ALIEN - PL
 
 void GameManager_MenuClickEndTurnButton(bool rest_state) {
     Button* button = GameManager_MenuItems[MENU_GUI_ITEM_ENDTURN_BUTTON].button;
+
+    /* the game goes on behind a full screen menu (Files, a dialog in it) with the main buttons taken down, a computer
+     * player can end its turn meanwhile; the button is set up again with the game screen
+     */
+    if (button == nullptr) {
+        return;
+    }
 
     if (GameManager_ActiveTurnTeam < PLAYER_TEAM_LEGACY_COUNT) {
         button->CopyDown(static_cast<ResourceID>(GameManager_ActiveTurnTeam + R_ENDT_D));

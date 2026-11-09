@@ -49,7 +49,9 @@
 #include "settings.hpp"
 #include "smartfile.hpp"
 #include "surveycoordination.hpp"
+#include "unitaudit.hpp"
 #include "units_manager.hpp"
+#include "unitstate.hpp"
 #include "world.hpp"
 
 /// \todo
@@ -424,7 +426,44 @@ static bool SaveLoad_IsDamaged(SmartFileReader& file, const char* const stage) {
     return false;
 }
 
-static void SaveLoad_LoadExtensions(SmartFileReader& file) {
+/* Saves of this version keep the states of units in the middle of an action and the game continues them after a load:
+ * a step between two squares (with its in-transit square), a path being started, a clearing in progress. Only a path
+ * request on its way is not saved, such a unit stops and waits for a new order. Older saves get the reset of the
+ * original game: every move in progress stops on the unit's square.
+ */
+static void SaveLoad_LoadUnitStates(const bool states_kept) {
+    int32_t reset_count{0};
+
+    for (SmartList<UnitInfo>* list : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits,
+                                      &UnitsManager_StationaryUnits, &UnitsManager_GroundCoverUnits}) {
+        for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+            const auto state = (*it).GetOrderState();
+            bool reset = state == ORDER_STATE_NEW_ORDER || state == ORDER_STATE_MOVE_GETTING_PATH;
+
+            if (!states_kept) {
+                reset = reset || state == ORDER_STATE_ISSUING_PATH || state == ORDER_STATE_IN_TRANSITION ||
+                        state == ORDER_STATE_IN_PROGRESS;
+            }
+
+            if (reset) {
+                if (states_kept) {
+                    SDL_Log("SaveLoad: %s waited for a path, it waits for a new order.",
+                            UnitState_Describe(*it).c_str());
+                }
+
+                (*it).SetOrderState(ORDER_STATE_EXECUTING_ORDER);
+                ++reset_count;
+            }
+        }
+    }
+
+    if (reset_count && !states_kept) {
+        SDL_Log("SaveLoad: save of an older version, %i units stopped in the middle of an action.", reset_count);
+    }
+}
+
+/* \return true if the save keeps the states of units in the middle of an action, see SaveLoad_LoadUnitStates() */
+static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
     uint32_t magic{0};
     uint32_t version{0};
     std::string text;
@@ -443,11 +482,16 @@ static void SaveLoad_LoadExtensions(SmartFileReader& file) {
         EconomyReport_ClearHistory();
         SurveyCoordination_Clear();
 
-        return;
+        return false;
     }
+
+    bool states_kept{false};
 
     try {
         const auto extensions = nlohmann::json::parse(text);
+
+        states_kept = extensions.contains("unit_states") && extensions["unit_states"].is_number_integer() &&
+                      extensions["unit_states"].get<int32_t>() >= 1;
 
         if (extensions.contains("ai_targeting")) {
             (void)AiTargeting_LoadState(extensions["ai_targeting"].dump());
@@ -513,6 +557,8 @@ static void SaveLoad_LoadExtensions(SmartFileReader& file) {
         EconomyReport_ClearHistory();
         SurveyCoordination_Clear();
     }
+
+    return states_kept;
 }
 
 bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save_name, const uint32_t rng_seed) {
@@ -923,6 +969,8 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["in_transit"] = nlohmann::json::parse(MapHashRepair_SaveInTransit());
             extensions["economy_history"] = nlohmann::json::parse(EconomyReport_SaveState());
             extensions["survey_claims"] = nlohmann::json::parse(SurveyCoordination_SaveState());
+            /* units in the middle of an action continue after a load, see SaveLoad_LoadUnitStates() */
+            extensions["unit_states"] = 1;
 
             error |= !file.Write(SaveLoad_ExtensionsMagic);
             error |= !file.Write(SaveLoad_ExtensionsVersion);
@@ -1277,11 +1325,13 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
         Ai_FileLoad(file);
     }
 
-    SaveLoad_LoadExtensions(file);
+    const bool states_kept = SaveLoad_LoadExtensions(file);
 
     if (SaveLoad_IsDamaged(file, "computer players and extensions")) {
         return false;
     }
+
+    SaveLoad_LoadUnitStates(states_kept);
 
     file.Close();
 
@@ -1668,11 +1718,13 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
         Ai_FileLoad(file);
     }
 
-    SaveLoad_LoadExtensions(file);
+    const bool states_kept = SaveLoad_LoadExtensions(file);
 
     if (SaveLoad_IsDamaged(file, "computer players and extensions")) {
         return false;
     }
+
+    SaveLoad_LoadUnitStates(states_kept);
 
     file.Close();
 
@@ -1933,6 +1985,10 @@ bool SaveLoad_Load(const std::filesystem::path& filepath, const MissionCategory 
     /* saves from older versions can have map entries of units that no longer exist */
     if (result && !is_remote_game) {
         (void)MapHashRepair_Repair();
+    }
+
+    if (result) {
+        (void)UnitAudit_Run("load", false);
     }
 
     /* a save that waited belongs to the game before */

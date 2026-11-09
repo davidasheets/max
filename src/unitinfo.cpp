@@ -55,6 +55,7 @@
 #include "unit.hpp"
 #include "unitinfogroup.hpp"
 #include "units_manager.hpp"
+#include "unitstate.hpp"
 #include "zonewalker.hpp"
 
 const uint8_t UnitInfo::ExpResearchTopics[] = {RESEARCH_TOPIC_ATTACK, RESEARCH_TOPIC_SHOTS, RESEARCH_TOPIC_RANGE,
@@ -2552,10 +2553,7 @@ void UnitInfo::FileLoad(SmartFileReader& file) noexcept {
         return;
     }
 
-    if (state == ORDER_STATE_NEW_ORDER || state == ORDER_STATE_MOVE_GETTING_PATH || state == ORDER_STATE_ISSUING_PATH ||
-        state == ORDER_STATE_IN_TRANSITION || state == ORDER_STATE_IN_PROGRESS) {
-        state = ORDER_STATE_EXECUTING_ORDER;
-    }
+    /* states in the middle of an action are kept as saved, the loader decides what to keep (SaveLoad_LoadUnitStates) */
 
     Init();
 
@@ -3509,7 +3507,28 @@ int32_t UnitInfo::GetDebrisMaterial(UnitInfo* rubble) const {
 
 void UnitInfo::SpawnNewUnit() {
     if (unit_type == BULLDOZR) {
+        /* the bulldozer finishes its step first; a step that never ends must not hold up the turn for ever */
+        const uint64_t wait_start = SDL_GetTicks();
+
         while (state == ORDER_STATE_IN_TRANSITION) {
+            if (SDL_GetTicks() - wait_start > 10000) {
+                SDL_Log("UnitInfo: %s did not finish its step, the clearing ends anyway.",
+                        UnitState_Describe(*this).c_str());
+
+                RefreshScreen();
+                RemoveInTransitUnitFromMapHash();
+
+                /* back to the middle of its square */
+                x = grid_x * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2;
+                y = grid_y * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2;
+                UpdateUnitDrawZones();
+                RefreshScreen();
+
+                state = ORDER_STATE_EXECUTING_ORDER;
+
+                break;
+            }
+
             GameManager_ProcessTick(false);
         }
 

@@ -27,11 +27,11 @@
 /* Saving at a stable moment.
  *
  * A save written while computer players are in the middle of their turn, or while units are moving or fighting, keeps
- * half finished actions that a loaded game cannot continue the same way (moving units are reset when loaded, the
- * tasks of the computer players are made anew). In single player and hot seat games a save asked for at such a moment
- * waits: it is written as soon as no computer player is taking its turn and no unit moves, fires or explodes, or at
- * the start of the next turn. Waiting for units gives up after a few seconds (a unit stuck in a move order must not
- * keep the game from saving); waiting for the computer players does not. Network games save as before.
+ * half finished actions that a loaded game cannot continue the same way (a path on its way is not saved, the tasks of
+ * the computer players are made anew). In single player and hot seat games a save asked for at such a moment waits: it
+ * is written as soon as no computer player is taking its turn and no unit is busy (UnitState_IsBusy: moving, firing,
+ * exploding, landing, loading, scaling, waiting for a path), or at the start of the next turn. It waits as long as it
+ * takes; after a few seconds the log names the unit it waits for. Network games save as before.
  */
 
 /* the setting "safe_save" (OPTIONS, Rules dialog) is on and the game is not a network game */

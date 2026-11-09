@@ -271,19 +271,35 @@ as `Map hash: removed ...`.
 
 ### Safe AI turn save
 
-A game saved while the computer players are taking their turn, or while units are moving or fighting, catches them
-half way: a unit between two squares, a computer player half through its plans. With "Safe AI turn save" set to Yes in
-the Rules dialog (`safe_save` in `OPTIONS`, 1 by default) such a save waits: the game says it will save as soon as the
-computer players are done, and writes the save at the start of your next turn (in simultaneous moves when the
-computer players have ended their turn and no unit is moving, or after five seconds of units still moving). Asking for
-another save replaces the waiting one; opening the save menu while a save waits offers to cancel it; loading or
-starting a game drops it. Quick saves wait the same way; autosaves are written at the start of a round, before anyone moves, as before.
+A game saved while the computer players are taking their turn, or while units are moving or fighting, catches them half
+way: a unit between two squares, a computer player half through its plans. With "Safe AI turn save" set to Yes in the
+Rules dialog (`safe_save` in `OPTIONS`, 1 by default) such a save waits: the game says it will save as soon as the
+computer players are done, and writes the save at the start of your next turn (in simultaneous moves when the computer
+players have ended their turn and no unit is busy: moving, firing, landing, loading or unloading, entering or leaving a
+building, or waiting for its path). It waits as long as that takes; after five seconds the log names the unit it waits
+for. Asking for another save replaces the waiting one; opening the save menu while a save waits offers to cancel it;
+loading or starting a game drops it. Quick saves wait the same way.
 
-With the rule on the random numbers also continue alike: the game goes on after a save with the random numbers a load
-of that save starts with, and the seed follows from the game (not the clock), so reloading a save replays the same
-dice. The computer players rebuild their plans when a game is loaded, so a loaded game can still play differently
-from the game that went on. Unlike the other rules it also works in campaign games: it applies to every game you save or load except network games (which keep their
-shared seed) and is not kept in the save file.
+Autosaves are written at the start of a turn, after the turn's production and before anyone moves; in single player and
+hot seat games also before the computer players begin their turn, so a load of the autosave starts the turn exactly like
+the game that went on (network games keep the original order). The end of a turn waits for air units that are landing,
+taking off, loading or unloading and for units between two squares, so these are never caught by the autosave.
+
+With the rule on the random numbers also continue alike: the game goes on after a save with the random numbers a load of
+that save starts with, and the seed follows from the game (not the clock), so reloading a save replays the same dice.
+The computer players rebuild their plans when a game is loaded, so a loaded game can still play differently from the
+game that went on. Unlike the other rules it also works in campaign games: it applies to every game you save or load
+except network games (which keep their shared seed) and is not kept in the save file.
+
+Saves keep units that are in the middle of an action as they are, whatever the rule says: a unit saved between two
+squares or on its way along a path carries on after the load, a bulldozer keeps clearing. Only a path the game was still
+looking for is not saved; that unit stops and waits for a new order. Saves of older versions stop every moving unit on
+its square when loaded, as the original game did.
+
+After every load and at the start of every turn the game checks that the units, the map and the containers agree (units
+on their squares, nothing left on a square it has left, transports and depots counting the units inside them, no unit
+still busy when a turn starts) and writes the result to the log as "UnitAudit" lines. It only reports; nothing is
+changed.
 
 ### Repair units upgrade units
 

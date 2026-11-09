@@ -195,6 +195,8 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/repairupgrade.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/maphashrepair.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/savequeue.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/unitaudit.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/unitstate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/surveycoordination.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/autosavemenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aitargeting.cpp

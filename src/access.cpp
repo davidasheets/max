@@ -38,6 +38,7 @@
 #include "unit.hpp"
 #include "unitevents.hpp"
 #include "units_manager.hpp"
+#include "unitstate.hpp"
 #include "world.hpp"
 
 enum {
@@ -2272,6 +2273,7 @@ bool Access_AreTaskEventsPending() {
                 (*it).GetOrder() == ORDER_ACTIVATE || (*it).GetOrder() == ORDER_AWAIT_TAPE_POSITIONING ||
                 (*it).GetOrder() == ORDER_AWAIT_DISABLE_UNIT || (*it).GetOrder() == ORDER_AWAIT_STEAL_UNIT ||
                 (*it).GetOrder() == ORDER_AWAIT_SCALING || (*it).GetOrderState() == ORDER_STATE_DESTROY ||
+                UnitState_IsAirTransition(*it) || (*it).IsInTransit() ||
                 ((*it).GetOrder() == ORDER_MOVE && (*it).GetOrderState() != ORDER_STATE_EXECUTING_ORDER) ||
                 ((*it).GetOrder() == ORDER_MOVE_TO_UNIT && (*it).GetOrderState() != ORDER_STATE_EXECUTING_ORDER) ||
                 ((*it).GetOrder() == ORDER_MOVE_TO_ATTACK && (*it).GetOrderState() != ORDER_STATE_EXECUTING_ORDER) ||

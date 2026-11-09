@@ -112,3 +112,29 @@ The counts decide the order of the fixes; zero findings for a kind means its fix
 - **Batch U-A (Opus):** U3 audit (report mode) + U2 shared transitional-state check + U5 loop limit, then run tests 1-2.
 - **Batch U-B (Opus, after the numbers):** U1 load normalization, U4 recount, U3 repair mode, U6 releases, each with its
   targeted test. Sonnet is not a good fit here: every change needs gdb-driven reproduction in the harness.
+
+## Status 2026-11-09 (approach changed with David: clean save points + keep states + report-only audit)
+- Clean save points: the end of a turn also waits for air units landing/taking off/loading/unloading and units in
+  transit (`Access_AreTaskEventsPending` via `UnitState_IsAirTransition`); the autosave and a waiting save are
+  written in `GameManager_SaveAtTurnStart`, after the turn's production and, in single player and hot seat, before the
+  computer players begin their turn (turn based: in the computer case of `GameManager_UpdateGui`; simultaneous:
+  `Ai_BeginTurn` moved into `GameManager_UpdateGui` after the save). Network games keep the original order.
+- Safe save: one shared check `UnitState_IsBusy` (src/unitstate.cpp), no 5 s give-up any more; after 5 s the blocking
+  unit is logged once; the save is written at the next turn start at the latest.
+- States kept: `UnitInfo::FileLoad` no longer resets states; `SaveLoad_LoadUnitStates` resets only NEW_ORDER and
+  MOVE_GETTING_PATH (path request not saved) for saves with the extension `"unit_states": 1`, older saves get the
+  original reset (ISSUING_PATH, IN_TRANSITION, IN_PROGRESS too).
+- Audit (src/unitaudit.cpp), report only: after every load and at every turn start (`UnitAudit` log lines): units in
+  range, alive, in the unit hash, on their squares in the map hash and nowhere else (in-transit square allowed),
+  stored units off the map and in a live container of their team, container counts, partner/container parents alive,
+  busy units / waiting path requests at a stable moment (not right after a load).
+- U5 done: the clearing bulldozer's step wait gives up after 10 s, logs, and puts the bulldozer back on its square.
+- Found and fixed on the way: a crash when a computer player ended its turn while the Files menu (or a dialog in it)
+  was open in a turn based game (`GameManager_MenuClickEndTurnButton` on a taken-down button).
+- Tests: a turn-147 8-team save: only finding kind was "parent no longer in the game" for built units (the builder
+  long gone), which made the parent check apply only to containers/partners. 4-player turn-based game, 8 game turns
+  with a mid-turn save+load every 3 team turns (safe save off): 0 findings except waiting path requests of computer
+  units. Simultaneous moves, 11+ turns with a save+load every 2nd turn: 0 findings. gdb save in the middle of a step
+  (IN_TRANSITION, in transit): loads with no findings, the turn ends normally (a stuck step would block it), next
+  turn start clean. Unit tests 66 pass.
+- Open (U-B, only if the audit finds something in real games): repair mode, U4 recount, U6 releases.

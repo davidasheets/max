@@ -33,6 +33,7 @@
 #include "settings.hpp"
 #include "unitinfo.hpp"
 #include "units_manager.hpp"
+#include "unitstate.hpp"
 
 namespace {
 
@@ -43,10 +44,12 @@ struct PendingSave {
     bool play_voice{false};
     /* when the save started to wait for units only, 0 while computer players still play */
     uint64_t units_wait_since{0};
+    /* the unit that kept the save waiting was logged */
+    bool blocker_logged{false};
 };
 
-/* how long a waiting save waits for units that keep moving, in milliseconds */
-constexpr uint64_t SaveQueue_UnitWaitLimit{5000};
+/* after this long a save that still waits for units logs the unit it waits for, in milliseconds; it keeps waiting */
+constexpr uint64_t SaveQueue_UnitWaitLogTime{5000};
 
 PendingSave SaveQueue_Pending;
 
@@ -67,36 +70,42 @@ bool SaveQueue_IsComputerPlaying() {
     return false;
 }
 
-bool SaveQueue_IsUnitActive(SmartList<UnitInfo>& units) {
+/* \return The first unit of the list in a state a save should not capture, or nullptr. */
+UnitInfo* SaveQueue_FindBusyUnit(SmartList<UnitInfo>& units) {
     for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
-        const auto order = (*it).GetOrder();
-        const auto state = (*it).GetOrderState();
-
-        /* a unit between two squares is listed on both, and loading resets it to its square */
-        if ((*it).IsInTransit()) {
-            return true;
-        }
-
-        if ((order == ORDER_MOVE || order == ORDER_MOVE_TO_UNIT || order == ORDER_MOVE_TO_ATTACK) &&
-            (state == ORDER_STATE_IN_PROGRESS || state == ORDER_STATE_IN_TRANSITION)) {
-            return true;
-        }
-
-        if (order == ORDER_FIRE || order == ORDER_EXPLODE || state == ORDER_STATE_DESTROY) {
-            return true;
+        if (UnitState_IsBusy(*it)) {
+            return it->Get();
         }
     }
 
-    return false;
+    return nullptr;
 }
 
 }  // namespace
 
-static bool SaveQueue_AreUnitsActive() {
-    return UnitsManager_PendingAttacks.GetCount() > 0 || UnitsManager_ParticleUnits.GetCount() > 0 ||
-           SaveQueue_IsUnitActive(UnitsManager_MobileLandSeaUnits) ||
-           SaveQueue_IsUnitActive(UnitsManager_MobileAirUnits) || SaveQueue_IsUnitActive(UnitsManager_StationaryUnits);
+/* \return Why a save has to wait for units, or an empty text when none is busy. */
+static std::string SaveQueue_GetBusyReason() {
+    if (UnitsManager_PendingAttacks.GetCount() > 0) {
+        return "attacks pending";
+    }
+
+    if (UnitsManager_ParticleUnits.GetCount() > 0) {
+        return "explosions or shots on the way";
+    }
+
+    for (SmartList<UnitInfo>* list :
+         {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits, &UnitsManager_StationaryUnits}) {
+        UnitInfo* const unit = SaveQueue_FindBusyUnit(*list);
+
+        if (unit) {
+            return UnitState_Describe(*unit);
+        }
+    }
+
+    return {};
 }
+
+static bool SaveQueue_AreUnitsActive() { return !SaveQueue_GetBusyReason().empty(); }
 
 bool SaveQueue_IsOn() {
     return !Remote_IsNetworkGame && ResourceManager_GetSettings()->GetNumericValue("safe_save") != 0;
@@ -124,6 +133,7 @@ bool SaveQueue_Save(const char* file_name, const char* save_name, bool play_voic
     SaveQueue_Pending.save_name = save_name;
     SaveQueue_Pending.play_voice = play_voice;
     SaveQueue_Pending.units_wait_since = 0;
+    SaveQueue_Pending.blocker_logged = false;
 
     SDL_Log("Save: \"%s\" waits until the computer players and the units are done.", save_name);
 
@@ -155,22 +165,28 @@ void SaveQueue_Process() {
         return;
     }
 
-    if (!SaveQueue_AreUnitsActive()) {
+    const std::string reason = SaveQueue_GetBusyReason();
+
+    if (reason.empty()) {
         SaveQueue_WritePending();
 
         return;
     }
 
+    /* the save waits as long as it takes, a save of a unit in the middle of an action is what it is there to avoid;
+     * the start of the next turn writes it in any case
+     */
     const uint64_t now = SDL_GetTicks();
 
     if (SaveQueue_Pending.units_wait_since == 0) {
         SaveQueue_Pending.units_wait_since = now;
 
-    } else if (now - SaveQueue_Pending.units_wait_since > SaveQueue_UnitWaitLimit) {
-        SDL_Log("Save: units are still busy after %i ms, saving anyway.",
-                static_cast<int32_t>(SaveQueue_UnitWaitLimit));
+    } else if (!SaveQueue_Pending.blocker_logged &&
+               now - SaveQueue_Pending.units_wait_since > SaveQueue_UnitWaitLogTime) {
+        SDL_Log("Save: still waiting after %i ms for %s.", static_cast<int32_t>(SaveQueue_UnitWaitLogTime),
+                reason.c_str());
 
-        SaveQueue_WritePending();
+        SaveQueue_Pending.blocker_logged = true;
     }
 }
 
