@@ -1229,6 +1229,9 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
         return false;
     }
 
+    /* saves of earlier versions can hold alien units with the ids of team 1's units */
+    (void)UnitsManager_RenumberDuplicateIds();
+
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
         UnitsManager_TeamInfo[team].team_units = &ResourceManager_TeamUnits[team];
     }
@@ -1332,6 +1335,7 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
     }
 
     SaveLoad_LoadUnitStates(states_kept);
+    (void)UnitsManager_RestorePendingAttacks();
 
     file.Close();
 
@@ -1629,6 +1633,9 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
         return false;
     }
 
+    /* saves of earlier versions can hold alien units with the ids of team 1's units */
+    (void)UnitsManager_RenumberDuplicateIds();
+
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
         UnitsManager_TeamInfo[team].team_units = &ResourceManager_TeamUnits[team];
     }
@@ -1725,6 +1732,7 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
     }
 
     SaveLoad_LoadUnitStates(states_kept);
+    (void)UnitsManager_RestorePendingAttacks();
 
     file.Close();
 

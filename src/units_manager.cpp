@@ -24,6 +24,8 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <map>
+#include <vector>
 
 #include "access.hpp"
 #include "ai.hpp"
@@ -1991,6 +1993,10 @@ void UnitsManager_ProcessOrders() {
                     (*unit_it).SetOrderState(ORDER_STATE_ATTACK_BEGINNING);
 
                     UnitsManager_PendingAttacks.Remove(unit_it);
+
+                } else {
+                    /* a unit that got another order while it waited would block every attack after it */
+                    UnitsManager_PendingAttacks.Remove(unit_it);
                 }
 
             } else {
@@ -2438,6 +2444,137 @@ void UnitsManager_RemoveUnitFromUnitLists(UnitInfo* unit) {
     }
 }
 
+/* A unit id that no unit in the game has. The ids of team n are n * 0x2000 plus the team's counter (1 .. 0x1FFE), as
+ * in the original game. The alien team has no range of its own with 8 teams (8 << 13 does not fit in 16 bits) and
+ * counts down from the top of the id space instead. Ids still in use are skipped, so neither a counter that starts
+ * over nor the alien ids give a unit the id of another one. The same on every computer of a network game: all of them
+ * hold the same units.
+ */
+static uint16_t UnitsManager_AllocateUnitId(uint16_t team) {
+    auto& counter = UnitsManager_TeamInfo[team].number_of_objects_created;
+
+    for (int32_t attempt = 0; attempt < 0x1FFF; ++attempt) {
+        ++counter;
+
+        if (counter >= 0x1FFF) {
+            counter = 1;
+        }
+
+        const uint16_t id = team < PLAYER_TEAM_ALIEN ? static_cast<uint16_t>(counter + (team << 13))
+                                                     : static_cast<uint16_t>(0xFFFF - counter);
+
+        if (id != 0 && id != 0xFFFF && Hash_UnitHash[id] == nullptr) {
+            return id;
+        }
+    }
+
+    /* the whole range of the team is in use */
+    for (uint32_t id = 1; id < 0xFFFF; ++id) {
+        if (Hash_UnitHash[static_cast<uint16_t>(id)] == nullptr) {
+            return static_cast<uint16_t>(id);
+        }
+    }
+
+    SDL_Log("UnitsManager: no unit id left for team %i.", team + 1);
+
+    return 0xFFFF;
+}
+
+int32_t UnitsManager_RenumberDuplicateIds() {
+    std::map<uint16_t, std::vector<UnitInfo*>> owners;
+    int32_t renumbered{0};
+
+    for (SmartList<UnitInfo>* list : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits,
+                                      &UnitsManager_StationaryUnits, &UnitsManager_GroundCoverUnits}) {
+        for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+            if ((*it).GetId() != 0xFFFF) {
+                owners[(*it).GetId()].push_back(it->Get());
+            }
+        }
+    }
+
+    for (auto& [id, units] : owners) {
+        if (units.size() < 2) {
+            continue;
+        }
+
+        /* the unit of the lowest team keeps the id: the alien units, the usual second owner, are rarely referred to */
+        std::stable_sort(units.begin(), units.end(),
+                         [](const UnitInfo* a, const UnitInfo* b) { return a->team < b->team; });
+
+        for (size_t i = 1; i < units.size(); ++i) {
+            UnitInfo* const unit = units[i];
+            const uint16_t new_id = UnitsManager_AllocateUnitId(unit->team);
+
+            SDL_Log("UnitsManager: %s of team %i shared the id %i with %s of team %i, it gets the id %i.",
+                    ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(), unit->team + 1, id,
+                    ResourceManager_GetUnit(units[0]->GetUnitType()).GetSingularName().data(), units[0]->team + 1,
+                    new_id);
+
+            Hash_UnitHash.Remove(unit);
+            unit->SetId(new_id);
+            Hash_UnitHash.PushBack(unit);
+
+            ++renumbered;
+        }
+    }
+
+    return renumbered;
+}
+
+int32_t UnitsManager_RestorePendingAttacks() {
+    int32_t restored{0};
+
+    UnitsManager_PendingAttacks.Clear();
+
+    for (SmartList<UnitInfo>* list :
+         {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits, &UnitsManager_StationaryUnits}) {
+        for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+            UnitInfo& unit = *it;
+
+            if (unit.GetOrder() != ORDER_FIRE) {
+                continue;
+            }
+
+            switch (unit.GetOrderState()) {
+                case ORDER_STATE_ATTACK_PENDING: {
+                    /* waits in the queue of attacks, which the save does not hold */
+                    UnitsManager_PendingAttacks.PushBack(unit);
+                    ++restored;
+                } break;
+
+                case ORDER_STATE_INIT:
+                case ORDER_STATE_IN_PROGRESS:
+                case ORDER_STATE_READY_TO_FIRE:
+                case ORDER_STATE_FIRE_IN_PROGRESS:
+                case ORDER_STATE_ATTACK_BEGINNING: {
+                    /* the fire order continues from these states */
+                } break;
+
+                default: {
+                    /* nothing advances a fire order in this state (older saves reset IN_PROGRESS): the attack is
+                     * dropped before anything was spent
+                     */
+                    SDL_Log("UnitsManager: %s of team %i had a fire order in state %i, the attack is dropped.",
+                            ResourceManager_GetUnit(unit.GetUnitType()).GetSingularName().data(), unit.team + 1,
+                            static_cast<int32_t>(unit.GetOrderState()));
+
+                    unit.RestoreOrders();
+
+                    if (unit.GetOrder() == ORDER_FIRE) {
+                        unit.SetOrder(ORDER_AWAIT);
+                        unit.SetOrderState(ORDER_STATE_EXECUTING_ORDER);
+                    }
+
+                    ++restored;
+                } break;
+            }
+        }
+    }
+
+    return restored;
+}
+
 SmartPointer<UnitInfo> UnitsManager_DeployUnit(ResourceID unit_type, uint16_t team, Complex* complex, int32_t grid_x,
                                                int32_t grid_y, uint8_t unit_angle, bool is_existing_unit,
                                                bool skip_map_status_update) {
@@ -2447,13 +2584,7 @@ SmartPointer<UnitInfo> UnitsManager_DeployUnit(ResourceID unit_type, uint16_t te
     id = 0xFFFF;
 
     if (!is_existing_unit) {
-        ++UnitsManager_TeamInfo[team].number_of_objects_created;
-
-        if (UnitsManager_TeamInfo[team].number_of_objects_created >= 0x1FFF) {
-            UnitsManager_TeamInfo[team].number_of_objects_created = 1;
-        }
-
-        id = UnitsManager_TeamInfo[team].number_of_objects_created + (team << 13);
+        id = UnitsManager_AllocateUnitId(team);
     }
 
     unit = new (std::nothrow) UnitInfo(unit_type, team, id, unit_angle);

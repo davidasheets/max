@@ -88,6 +88,11 @@ SmartPointer<UnitInfo> UnitsManager_DeployUnit(ResourceID unit_type, uint16_t te
                                                int32_t grid_y, uint8_t unit_angle, bool is_existing_unit = false,
                                                bool skip_map_status_update = false);
 void UnitsManager_RemoveConnections(UnitInfo* unit);
+/// After a load: gives every unit that shares its id with another unit of the game a new id; \return their number.
+int32_t UnitsManager_RenumberDuplicateIds();
+/// After a load: puts the units waiting to fire back into the queue of attacks (not part of the save) and drops fire
+/// orders nothing can continue; \return the number of units changed.
+int32_t UnitsManager_RestorePendingAttacks();
 int32_t UnitsManager_GetTargetAngle(int32_t distance_x, int32_t distance_y);
 int32_t UnitsManager_GetFiringAngle(int32_t distance_x, int32_t distance_y);
 void UnitsManager_AddToDelayedReactionList(UnitInfo* unit);

@@ -240,6 +240,8 @@ public:
     void SetEnemy(UnitInfo* enemy);
     UnitInfo* GetEnemy() const;
     uint16_t GetId() const;
+    /// Gives the unit another id, for a load that finds two units with one id (UnitsManager_RenumberDuplicateIds).
+    void SetId(uint16_t value);
     UnitInfo* GetFirstFromUnitList() const;
     SmartList<UnitInfo>* GetUnitList() const;
     uint32_t GetAiStateBits() const;

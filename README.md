@@ -294,7 +294,10 @@ except network games (which keep their shared seed) and is not kept in the save 
 Saves keep units that are in the middle of an action as they are, whatever the rule says: a unit saved between two
 squares or on its way along a path carries on after the load, a bulldozer keeps clearing. Only a path the game was still
 looking for is not saved; that unit stops and waits for a new order. Saves of older versions stop every moving unit on
-its square when loaded, as the original game did.
+its square when loaded, as the original game did. A unit waiting for its turn to fire when the game was saved fires
+after the load. Every unit has an id of its own: with 8 teams the alien derelicts used to get the ids of team 1's units,
+which mixed the two up in saves and network games; a load of such a save gives the alien units new ids (the log names
+them).
 
 After every load and at the start of every turn the game checks that the units, the map and the containers agree (units
 on their squares, nothing left on a square it has left, transports and depots counting the units inside them, no unit

@@ -600,6 +600,8 @@ UnitInfo* UnitInfo::GetEnemy() const { return enemy_unit.Get(); }
 
 uint16_t UnitInfo::GetId() const { return id; }
 
+void UnitInfo::SetId(uint16_t value) { id = value; }
+
 UnitInfo* UnitInfo::GetFirstFromUnitList() const {
     UnitInfo* result;
 

@@ -75,3 +75,16 @@ A two-instance network test with derelicts on after C1 is the check.
 2. C3 (pending attack list rebuild) — small, prevents a hang.
 3. C4 watchdog, then C5 guard.
 All in the coordinating session (each needs a gdb reproduction in the harness first).
+
+## Status 2026-11-09
+- C1/C2 done: `UnitsManager_AllocateUnitId` (team counter as before, alien team counts down from 0xFFFE, ids in use
+  skipped, full search as a last resort); `UnitsManager_RenumberDuplicateIds` after the unit lists and hashes are
+  loaded (lowest team keeps the id). Tests: the colliding turn-1 save of the alien game loads with 7 alien units
+  renumbered (65417..65423) and a clean audit; a new game with derelicts "Common" has a clean audit on turns 1 and 2;
+  gdb: team 1's counter set to 0x1FFB gives 8188, 8189, 8190, then 8 (1..7 in use skipped), the alien team 65458.
+- C3 done: `UnitsManager_RestorePendingAttacks` after the unit states on load (ATTACK_PENDING units back into the
+  queue in list order, fire orders in a state nothing continues are dropped with RestoreOrders); the queue head is also
+  dropped when the unit no longer has a fire order (it blocked every later attack). Test: gdb save of a gun turret in
+  ATTACK_PENDING (not in the queue); after the load it fires (ammo 14 to 13, shots 2 to 1), returns to sentry and the
+  turn ends (it hung before: ORDER_FIRE keeps `Access_AreTaskEventsPending` true).
+- Open: C4 watchdog, C5 button guard.
