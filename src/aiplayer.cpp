@@ -4508,7 +4508,7 @@ void AiPlayer::FileLoad(SmartFileReader& file) {
     air_force.Clear();
     ground_forces.Clear();
 
-    for (uint32_t i = 0; i < item_count; ++i) {
+    for (uint32_t i = 0; i < item_count && !file.HasFailed(); ++i) {
         SmartPointer<SpottedUnit> spotted_unit(new (std::nothrow) SpottedUnit(file));
 
         spotted_units.PushBack(*spotted_unit);

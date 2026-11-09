@@ -337,6 +337,12 @@ bool SaveLoad_GetSaveFileInfo(const std::filesystem::path& filepath, struct Save
             case SmartFileFormat::V71:
             case SmartFileFormat::V72: {
                 result = SaveLoad_GetSaveFileInfoV71(file, save_file_info, load_options);
+
+                /* the slot stays visible with a mark, loading it shows why it is refused */
+                if (result && (file.GetChecksum() == SmartFileChecksum::BAD || file.HasFailed())) {
+                    save_file_info.save_name = std::string(_(d898)) + save_file_info.save_name;
+                    save_file_info.damaged = true;
+                }
             } break;
 
             default: {
@@ -355,6 +361,17 @@ bool SaveLoad_GetSaveFileInfo(const std::filesystem::path& filepath, struct Save
 
     return result;
 }
+
+/* Set when the last load was refused because the file is cut or damaged, see SaveLoad_Load(). */
+static bool SaveLoad_LastLoadDamaged{false};
+
+bool SaveLoad_IsFileDamaged(const std::filesystem::path& filepath) {
+    SmartFileReader file;
+
+    return file.Open(filepath.string()) && file.GetChecksum() == SmartFileChecksum::BAD;
+}
+
+bool SaveLoad_WasLastLoadDamaged() { return SaveLoad_LastLoadDamaged; }
 
 [[nodiscard]] bool SaveLoad_IsSaveFileFormatSupported(const uint32_t format_version) {
     bool result;
@@ -394,12 +411,29 @@ static SmartFileFormat SaveLoad_GetSaveFormat() {
 static constexpr uint32_t SaveLoad_ExtensionsMagic{0x4550584DuL}; /* "MXPE" */
 static constexpr uint32_t SaveLoad_ExtensionsVersion{1};
 
+/* A cut or damaged save is refused at the next stage boundary, before the game uses what was read so far. */
+static bool SaveLoad_IsDamaged(SmartFileReader& file, const char* const stage) {
+    if (file.HasFailed()) {
+        SDL_Log("SaveLoad: the save file is cut or damaged (%s), it is not loaded.", stage);
+
+        SaveLoad_LastLoadDamaged = true;
+
+        return true;
+    }
+
+    return false;
+}
+
 static void SaveLoad_LoadExtensions(SmartFileReader& file) {
     uint32_t magic{0};
     uint32_t version{0};
     std::string text;
 
-    if (!file.Read(magic) || magic != SaveLoad_ExtensionsMagic || !file.Read(version) || !file.Read(text)) {
+    /* saves of older versions end where the block would start; a block that starts but is cut is damage, the reader
+     * remembers the failed read and the load is refused
+     */
+    if (file.GetRemaining() == 0 || !file.Read(magic) || magic != SaveLoad_ExtensionsMagic || !file.Read(version) ||
+        !file.Read(text)) {
         /* saved before AI targeting existed, the computer players keep the original rules */
         AiTargeting_InitClassic();
         AiEconomy_InitDefaults();
@@ -966,6 +1000,10 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
     file.Read(endturn_time);
     file.Read(play_mode);
 
+    if (SaveLoad_IsDamaged(file, "header")) {
+        return false;
+    }
+
     int32_t backup_start_gold;
     int32_t backup_raw_resource;
     int32_t backup_fuel_resource;
@@ -1139,6 +1177,10 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
     Hash_UnitHash.FileLoad(file);
     Hash_MapHash.FileLoad(file);
 
+    if (SaveLoad_IsDamaged(file, "units")) {
+        return false;
+    }
+
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
         UnitsManager_TeamInfo[team].team_units = &ResourceManager_TeamUnits[team];
     }
@@ -1224,6 +1266,10 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
 
     MessageManager_LoadMessageLogs(file);
 
+    if (SaveLoad_IsDamaged(file, "message logs")) {
+        return false;
+    }
+
     if (mission_category == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO) {
         Ai_Init();
 
@@ -1232,6 +1278,10 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
     }
 
     SaveLoad_LoadExtensions(file);
+
+    if (SaveLoad_IsDamaged(file, "computer players and extensions")) {
+        return false;
+    }
 
     file.Close();
 
@@ -1310,6 +1360,10 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
     uint16_t selected_unit_ids[PLAYER_TEAM_MAX];
 
     std::fill(std::begin(selected_unit_ids), std::end(selected_unit_ids), 0xFFFF);
+
+    if (SaveLoad_IsDamaged(file, "header")) {
+        return false;
+    }
 
     bool world_name_match_only;
     const int32_t world_index = CustomMaps_FindWorldByKey(world, &world_name_match_only);
@@ -1447,6 +1501,11 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
 
         file.Read(active_turn_team);
 
+        if (active_turn_team >= PLAYER_TEAM_MAX) {
+            file.SetFailed();
+            active_turn_team = PLAYER_TEAM_RED;
+        }
+
         GameManager_ActiveTurnTeam = active_turn_team;
     }
 
@@ -1454,6 +1513,11 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
         uint32_t player_team;
 
         file.Read(player_team);
+
+        if (player_team >= PLAYER_TEAM_MAX) {
+            file.SetFailed();
+            player_team = PLAYER_TEAM_RED;
+        }
 
         GameManager_PlayerTeam = player_team;
     }
@@ -1510,6 +1574,10 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
 
     Hash_UnitHash.FileLoad(file);
     Hash_MapHash.FileLoad(file);
+
+    if (SaveLoad_IsDamaged(file, "units")) {
+        return false;
+    }
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
         UnitsManager_TeamInfo[team].team_units = &ResourceManager_TeamUnits[team];
@@ -1589,6 +1657,10 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
 
     MessageManager_LoadMessageLogs(file);
 
+    if (SaveLoad_IsDamaged(file, "message logs")) {
+        return false;
+    }
+
     if (mission_category == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO) {
         Ai_Init();
 
@@ -1597,6 +1669,10 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
     }
 
     SaveLoad_LoadExtensions(file);
+
+    if (SaveLoad_IsDamaged(file, "computer players and extensions")) {
+        return false;
+    }
 
     file.Close();
 
@@ -1816,6 +1892,8 @@ bool SaveLoad_Load(const std::filesystem::path& filepath, const MissionCategory 
     bool result;
     SmartFileReader file;
 
+    SaveLoad_LastLoadDamaged = false;
+
     if (file.Open(filepath.string())) {
         switch (file.GetFormat()) {
             case SmartFileFormat::V70: {
@@ -1824,7 +1902,17 @@ bool SaveLoad_Load(const std::filesystem::path& filepath, const MissionCategory 
 
             case SmartFileFormat::V71:
             case SmartFileFormat::V72: {
-                result = SaveLoad_LoadFormatV71(file, mission_category, is_remote_game, ini_load_mode);
+                if (file.GetChecksum() == SmartFileChecksum::BAD) {
+                    /* refused before anything of the running game is touched */
+                    SDL_Log("SaveLoad: the checksum of %s does not match, it is not loaded.",
+                            filepath.string().c_str());
+
+                    SaveLoad_LastLoadDamaged = true;
+                    result = false;
+
+                } else {
+                    result = SaveLoad_LoadFormatV71(file, mission_category, is_remote_game, ini_load_mode);
+                }
             } break;
 
             default: {
@@ -1836,6 +1924,10 @@ bool SaveLoad_Load(const std::filesystem::path& filepath, const MissionCategory 
 
     } else {
         result = false;
+    }
+
+    if (SaveLoad_LastLoadDamaged) {
+        MessageManager_DrawMessage(_(d897), MESSAGE_BOX_WARNING, MESSAGE_BOX_MODAL, true);
     }
 
     /* saves from older versions can have map entries of units that no longer exist */

@@ -551,6 +551,17 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
                         const auto save_file_category = SaveLoad_GetSaveFileCategory(mission_category);
 
                         if (SaveLoad_GetSaveFileInfo(save_file_category, save_slot, save_file_info)) {
+                            if (save_file_info.damaged) {
+                                /* the menu stays open, another slot can be chosen */
+                                const int32_t game_state = GameManager_GameState;
+
+                                GameManager_GameState = GAME_STATE_10_LOAD_GAME;
+                                MessageManager_DrawMessage(_(d897), MESSAGE_BOX_WARNING, MESSAGE_BOX_MODAL, true);
+                                GameManager_GameState = game_state;
+
+                                break;
+                            }
+
                             result = SaveLoadMenu_SelectSaveFile(save_file_info, save_slot);
                         }
 

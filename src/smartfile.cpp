@@ -23,6 +23,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
 #include <cstring>
 
 #include "atomicfile.hpp"
@@ -61,6 +62,11 @@ void SmartFileReader::SetFormat(const uint16_t format) noexcept {
 bool SmartFileReader::Open(const std::string& path) noexcept {
     Close();
 
+    m_failed = false;
+    m_position = 0;
+    m_data_end = 0;
+    m_checksum = SmartFileChecksum::NONE;
+
     file = fopen(path.c_str(), "rb");
 
     if (file) {
@@ -70,12 +76,66 @@ bool SmartFileReader::Open(const std::string& path) noexcept {
             format = static_cast<uint16_t>(SmartFileFormat::UNSPECIFIED);
         }
 
-        fseek(file, 0, SEEK_SET);
-
         SetFormat(format);
+
+        if (fseek(file, 0, SEEK_END) == 0) {
+            const long size = ftell(file);
+
+            m_data_end = size > 0 ? static_cast<uint64_t>(size) : 0;
+        }
+
+        CheckTrailer();
+
+        fseek(file, 0, SEEK_SET);
     }
 
     return file != nullptr;
+}
+
+/* Saves of the V71 and V72 formats written by this version end with "MXCK" and the CRC-32 of everything before it. The
+ * trailer is not part of the data: m_data_end stops before it, whether it matches or not.
+ */
+void SmartFileReader::CheckTrailer() noexcept {
+    constexpr uint64_t trailer_size{2 * sizeof(uint32_t)};
+
+    if ((m_format != static_cast<uint16_t>(SmartFileFormat::V71) &&
+         m_format != static_cast<uint16_t>(SmartFileFormat::V72)) ||
+        m_data_end < trailer_size) {
+        return;
+    }
+
+    uint32_t trailer[2];
+
+    if (fseek(file, static_cast<long>(m_data_end - trailer_size), SEEK_SET) != 0 ||
+        fread(trailer, sizeof(trailer), 1, file) != 1 || trailer[0] != SmartFile_ChecksumMagic) {
+        return;
+    }
+
+    const uint64_t data_size = m_data_end - trailer_size;
+    uint8_t buffer[16384];
+    uint64_t offset{0};
+    uint32_t crc = Crc32_Init();
+
+    fseek(file, 0, SEEK_SET);
+
+    while (offset < data_size) {
+        const size_t chunk = static_cast<size_t>(std::min<uint64_t>(sizeof(buffer), data_size - offset));
+
+        if (fread(buffer, chunk, 1, file) != 1) {
+            break;
+        }
+
+        crc = Crc32_Update(crc, buffer, chunk);
+        offset += chunk;
+    }
+
+    m_data_end = data_size;
+    m_checksum =
+        (offset == data_size && Crc32_Final(crc) == trailer[1]) ? SmartFileChecksum::OK : SmartFileChecksum::BAD;
+
+    if (m_checksum == SmartFileChecksum::BAD) {
+        SDL_Log("Error: the checksum of the save file does not match, the file is damaged.");
+    }
 }
 
 bool SmartFileReader::Close() noexcept {
@@ -91,7 +151,33 @@ bool SmartFileReader::Close() noexcept {
     return result;
 }
 
-bool SmartFileReader::Read(void* const buffer, const size_t size) noexcept { return fread(buffer, size, 1, file) == 1; }
+bool SmartFileReader::Read(void* const buffer, const size_t size) noexcept {
+    if (size == 0) {
+        return true;
+    }
+
+    if (file == nullptr || m_failed || size > GetRemaining() || fread(buffer, size, 1, file) != 1) {
+        /* a cut or damaged file: the reader remembers it, the value is zero rather than left over memory */
+        memset(buffer, 0, size);
+        m_failed = true;
+
+        return false;
+    }
+
+    m_position += size;
+
+    return true;
+}
+
+bool SmartFileReader::HasFailed() const noexcept { return m_failed; }
+
+void SmartFileReader::SetFailed() noexcept { m_failed = true; }
+
+uint64_t SmartFileReader::GetRemaining() const noexcept {
+    return m_data_end > m_position ? m_data_end - m_position : 0;
+}
+
+SmartFileChecksum SmartFileReader::GetChecksum() const noexcept { return m_checksum; }
 
 void SmartFileReader::LoadObject(FileObject& object) noexcept {
     read_objects.Insert(&object);
@@ -146,6 +232,12 @@ void SmartFileReader::LoadObject(FileObject& object) noexcept {
         value = count;
     }
 
+    /* every object takes at least one byte, a larger count is damage */
+    if (value > GetRemaining()) {
+        m_failed = true;
+        value = 0uL;
+    }
+
     return value;
 }
 
@@ -160,11 +252,22 @@ void SmartFileReader::LoadObject(FileObject& object) noexcept {
         } else {
             const uint32_t type_index = ReadIndex();
 
-            SDL_assert(object_index == read_objects.GetCount() + 1);
-            SDL_assert(type_index != 0uL);
-            SDL_assert(type_index <= RegisterClass::GetRegister().GetCount());
+            /* a new object always takes the next index, anything else is a damaged file */
+            if (m_failed || object_index != read_objects.GetCount() + 1 || type_index == 0uL ||
+                type_index > RegisterClass::GetRegister().GetCount()) {
+                m_failed = true;
+
+                return nullptr;
+            }
 
             object = RegisterClass::GetRegister()[type_index - 1].Allocate();
+
+            if (object == nullptr) {
+                m_failed = true;
+
+                return nullptr;
+            }
+
             LoadObject(*object);
         }
     }

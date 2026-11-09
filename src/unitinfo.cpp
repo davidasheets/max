@@ -68,8 +68,16 @@ void UnitInfo_BuildList_FileLoad(SmartObjectArray<ResourceID>* build_list, Smart
 
     build_list->Clear();
 
-    for (int64_t count = file.ReadObjectCount(); count > 0; --count) {
+    for (int64_t count = file.ReadObjectCount(); count > 0 && !file.HasFailed(); --count) {
         file.Read(unit_type);
+
+        if (static_cast<uint32_t>(unit_type) >= UNIT_END) {
+            /* a damaged file, the load is refused at its end */
+            file.SetFailed();
+
+            break;
+        }
+
         build_list->PushBack(&unit_type);
     }
 }
@@ -2334,8 +2342,17 @@ void UnitInfo::FileLoad(SmartFileReader& file) noexcept {
     file.Read(grid_x);
     file.Read(grid_y);
 
-    SDL_assert(grid_x >= 0 && grid_x < ResourceManager_MapSize.x);
-    SDL_assert(grid_y >= 0 && grid_y < ResourceManager_MapSize.y);
+    /* values a damaged file can hold that would index out of the game's tables: the unit is not set up and the load is
+     * refused at its end
+     */
+    if (static_cast<uint32_t>(unit_type) >= UNIT_END || grid_x < 0 || grid_x >= ResourceManager_MapSize.x ||
+        grid_y < 0 || grid_y >= ResourceManager_MapSize.y) {
+        file.SetFailed();
+    }
+
+    if (static_cast<uint32_t>(unit_type) >= UNIT_END) {
+        unit_type = static_cast<ResourceID>(0);
+    }
 
     delete[] name;
 
@@ -2530,6 +2547,10 @@ void UnitInfo::FileLoad(SmartFileReader& file) noexcept {
     enemy_unit = dynamic_cast<UnitInfo*>(file.ReadObject());
 
     UnitInfo_BuildList_FileLoad(&build_list, file);
+
+    if (file.HasFailed()) {
+        return;
+    }
 
     if (state == ORDER_STATE_NEW_ORDER || state == ORDER_STATE_MOVE_GETTING_PATH || state == ORDER_STATE_ISSUING_PATH ||
         state == ORDER_STATE_IN_TRANSITION || state == ORDER_STATE_IN_PROGRESS) {

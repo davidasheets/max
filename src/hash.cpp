@@ -31,8 +31,15 @@ MapHash Hash_MapHash(HASH_HASH_SIZE);
 void SmartList_UnitInfo_FileLoad(SmartList<UnitInfo>& list, SmartFileReader& file) {
     list.Clear();
 
-    for (int64_t count = file.ReadObjectCount(); count; --count) {
+    for (int64_t count = file.ReadObjectCount(); count && !file.HasFailed(); --count) {
         UnitInfo* unit = dynamic_cast<UnitInfo*>(file.ReadObject());
+
+        if (unit == nullptr) {
+            /* a damaged file, the load is refused at its end */
+            file.SetFailed();
+
+            break;
+        }
 
         list.PushBack(*unit);
 
@@ -231,10 +238,23 @@ void MapHash::FileLoad(SmartFileReader& file) {
     file.Read(hash_size);
     file.Read(x_shift);
 
+    /* the game saves HASH_HASH_SIZE (a power of two), a damaged size or shift would index out of the table */
+    if (hash_size == 0 || x_shift > 16) {
+        file.SetFailed();
+
+        hash_size = HASH_HASH_SIZE;
+        x_shift = 0;
+
+        /* as in the constructor */
+        for (uint32_t size = hash_size; size > 128; size >>= 1) {
+            ++x_shift;
+        }
+    }
+
     entry = new (std::nothrow) SmartList<MapHashObject>[hash_size];
 
-    for (uint32_t index = 0; index < hash_size; ++index) {
-        for (int64_t count = file.ReadObjectCount(); count; --count) {
+    for (uint32_t index = 0; index < hash_size && !file.HasFailed(); ++index) {
+        for (int64_t count = file.ReadObjectCount(); count && !file.HasFailed(); --count) {
             MapHashObject* object = new (std::nothrow) MapHashObject(0, 0);
 
             object->FileLoad(file);
@@ -305,11 +325,16 @@ void UnitHash::FileLoad(SmartFileReader& file) {
 
     file.Read(hash_size);
 
-    SDL_assert(hash_size > 0);
+    /* a damaged size: the table keeps its usual size and the load is refused at its end */
+    if (hash_size == 0) {
+        file.SetFailed();
+
+        hash_size = HASH_HASH_SIZE;
+    }
 
     list = new (std::nothrow) SmartList<UnitInfo>[hash_size];
 
-    for (int32_t index = 0; index < hash_size; ++index) {
+    for (int32_t index = 0; index < hash_size && !file.HasFailed(); ++index) {
         SmartList_UnitInfo_FileLoad(list[index], file);
     }
 }

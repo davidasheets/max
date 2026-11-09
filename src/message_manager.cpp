@@ -274,7 +274,7 @@ void MessageManager_LoadMessageLogs(SmartFileReader& file) {
     MessageManager_ClearMessageLogs();
 
     for (int32_t i = 0; i < team_count; ++i) {
-        for (int64_t count = file.ReadObjectCount(); count > 0; --count) {
+        for (int64_t count = file.ReadObjectCount(); count > 0 && !file.HasFailed(); --count) {
             MessageManager_TeamMessageLog[i].PushBack(
                 *dynamic_cast<MessageLogEntry*>(new (std::nothrow) MessageLogEntry(file)));
         }

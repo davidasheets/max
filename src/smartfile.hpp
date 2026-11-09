@@ -47,9 +47,19 @@ enum class SmartFileFormat : uint16_t {
  */
 constexpr uint32_t SmartFile_ChecksumMagic{0x4B43584DuL};
 
+/* What SmartFileReader::Open() found at the end of a V71/V72 file: no trailer (older versions, or the trailer is cut
+ * off), a trailer that matches the content, or one that does not.
+ */
+enum class SmartFileChecksum : uint8_t { NONE, OK, BAD };
+
 class SmartFileReader {
     uint16_t m_format;
+    bool m_failed{false};
+    uint64_t m_position{0};
+    uint64_t m_data_end{0};
+    SmartFileChecksum m_checksum{SmartFileChecksum::NONE};
 
+    void CheckTrailer() noexcept;
     void LoadObject(FileObject& object) noexcept;
     [[nodiscard]] uint32_t ReadIndex() noexcept;
     void SetFormat(const uint16_t format) noexcept;
@@ -73,6 +83,14 @@ public:
     [[nodiscard]] uint32_t ReadObjectCount() noexcept;
     [[nodiscard]] FileObject* ReadObject() noexcept;
     [[nodiscard]] SmartFileFormat GetFormat() noexcept;
+    /// \return true once any read went past the data, failed, or met an invalid object reference (sticky). Failed
+    /// reads fill their buffer with zeros.
+    [[nodiscard]] bool HasFailed() const noexcept;
+    /// Marks the file as damaged, for checks done by the objects that read it.
+    void SetFailed() noexcept;
+    /// \return The number of bytes left before the end of the data (the checksum trailer is not data).
+    [[nodiscard]] uint64_t GetRemaining() const noexcept;
+    [[nodiscard]] SmartFileChecksum GetChecksum() const noexcept;
 };
 
 class SmartFileWriter {
@@ -140,7 +158,12 @@ inline bool SmartFileReader::Read(std::string& text) noexcept {
     bool result{false};
 
     if (Read(length)) {
-        if (length) {
+        if (length > GetRemaining()) {
+            /* a damaged length, nothing is allocated for it */
+            SetFailed();
+            text = "";
+
+        } else if (length) {
             auto buffer = std::make_unique<char[]>(length);
 
             if (Read(buffer.get(), length)) {
@@ -184,7 +207,12 @@ inline bool SmartFileReader::Read(std::vector<uint8_t>& buffer) noexcept {
     bool result{false};
 
     if (Read(length)) {
-        if (length) {
+        if (length > GetRemaining()) {
+            /* a damaged length, nothing is allocated for it */
+            SetFailed();
+            buffer.clear();
+
+        } else if (length) {
             buffer.resize(length);
 
             if (Read(buffer.data(), buffer.size())) {

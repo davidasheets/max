@@ -115,6 +115,15 @@ trailer. Written last, after the extensions block.
   old save loads, autosaves carry a valid trailer, new saves load, rotation correct, disk-full autosave shows the
   message and keeps save + backups + settings.json, kill -9 just before the replace keeps everything (leftover
   `.tmp`/`.bak.new` cleaned by the next save).
+- 2026-11-09 Batch S-B (S3, S4, S6, S9 reader side) done by the coordinating session. Reader: data end stops before
+  the trailer, checksum NONE/OK/BAD at Open, sticky failure flag, failed reads give zeros, lengths and counts larger
+  than the bytes left are refused without allocating, ReadObject returns nullptr for bad indices. Loaders: checkpoints
+  after the header, the units/hashes, the message logs and the end; unit type, map position, hash sizes, build lists,
+  complexes, player/active team checked. Bad checksum: refused before anything is touched; the Load menu marks the
+  slot DAMAGED and says why on Load. In-game load: a bad checksum leaves the running game as after Cancel, later damage
+  goes back to the main menu. Release builds log assertions once instead of the SDL dialog. Harness: cut old save, cut
+  new save, flipped byte, huge length in the header, 3 saves with 20 random bit flips (no checksum: they load, no
+  crash), all real saves in the test home list and load as before.
 
 ## Suggested batches
 - **Batch S-A (Sonnet):** S1, S2, S5, S7, S9 writer side — shared atomic-write helper, sticky writer error, failure message, settings

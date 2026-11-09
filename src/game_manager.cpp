@@ -3465,6 +3465,18 @@ bool GameManager_LoadGame(int32_t save_slot, Color* palette_buffer) {
     GameManager_MaxSpy = false;
     GameManager_MaxSurvey = false;
 
+    /* a save whose checksum does not match is refused before the running game is cleared, the game goes on as after
+     * Cancel
+     */
+    bool damaged_file{false};
+
+    if (save_slot && SaveLoad_IsFileDamaged(ResourceManager_GetMissionManager()->GetMission()->GetMission())) {
+        SDL_Log("The save file of slot %i is damaged, it is not loaded.", save_slot);
+
+        damaged_file = true;
+        save_slot = 0;
+    }
+
     if (save_slot) {
         if (GameManager_SelectedUnit != nullptr) {
             ResourceManager_GetSoundManager().PlaySfx(&*GameManager_SelectedUnit, Unit::SFX_TYPE_INVALID);
@@ -3527,6 +3539,9 @@ bool GameManager_LoadGame(int32_t save_slot, Color* palette_buffer) {
 
             } else {
                 load_successful = false;
+
+                /* the running game was cleared for the load, it cannot go on */
+                GameManager_GameState = GAME_STATE_3_MAIN_MENU;
             }
         }
 
@@ -3556,6 +3571,10 @@ bool GameManager_LoadGame(int32_t save_slot, Color* palette_buffer) {
     GameManager_ProcessTick(true);
 
     WindowManager_FadeIn(0);
+
+    if (damaged_file) {
+        MessageManager_DrawMessage(_(d897), MESSAGE_BOX_WARNING, MESSAGE_BOX_MODELESS);
+    }
 
     ResourceManager_GetSoundManager().PlayMusic(
         static_cast<ResourceID>(

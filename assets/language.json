@@ -2928,6 +2928,12 @@
 			"es-ES": "Crédito de comienzo: %i",
 			"ru-RU": "Ресурсы в начале:%i"
 		},
+		"d897": {
+			"en-US": "This save file is damaged or incomplete and cannot be loaded."
+		},
+		"d898": {
+			"en-US": "DAMAGED "
+		},
 		"d896": {
 			"en-US": "Saving the game failed. The previous save in this slot is kept."
 		},

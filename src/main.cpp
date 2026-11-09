@@ -19,6 +19,8 @@
  * SOFTWARE.
  */
 
+#include <SDL3/SDL_assert.h>
+#include <SDL3/SDL_log.h>
 #include <SDL3/SDL_main.h>
 
 #include "crash_reporter.hpp"
@@ -28,7 +30,25 @@
 #include "sound_manager.hpp"
 #include "transport.hpp"
 
+#ifdef NDEBUG
+/* Release builds keep their assertions (SDL_ASSERT_LEVEL 2) but never stop the game with SDL's Abort/Retry/Ignore box,
+ * which can look like a hang in full screen: each failed assertion is logged once and the game goes on. Debug builds
+ * keep the box.
+ */
+static SDL_AssertState SDLCALL Main_AssertionHandler(const SDL_AssertData* data, void* userdata) {
+    (void)userdata;
+
+    SDL_Log("Assertion failed: '%s' in %s at %s:%i.", data->condition, data->function, data->filename, data->linenum);
+
+    return SDL_ASSERTION_ALWAYS_IGNORE;
+}
+#endif
+
 int main(int argc, char* argv[]) {
+#ifdef NDEBUG
+    SDL_SetAssertionHandler(Main_AssertionHandler, nullptr);
+#endif
+
     try {
         ResourceManager_InitResources();
 

@@ -95,7 +95,16 @@ void TeamUnits::FileLoad(SmartFileReader& file) {
     uint32_t complex_count = file.ReadObjectCount();
 
     for (uint32_t i = 0; i < complex_count; ++i) {
-        complexes.PushBack(*dynamic_cast<Complex*>(file.ReadObject()));
+        Complex* const complex = dynamic_cast<Complex*>(file.ReadObject());
+
+        if (complex == nullptr) {
+            /* a damaged file, the load is refused at its end */
+            file.SetFailed();
+
+            break;
+        }
+
+        complexes.PushBack(*complex);
     }
 }
 

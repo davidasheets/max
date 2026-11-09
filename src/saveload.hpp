@@ -41,6 +41,8 @@ struct SaveFileInfo {
     uint32_t team_type[PLAYER_TEAM_MAX];
     uint32_t team_clan[PLAYER_TEAM_MAX];
     uint32_t random_seed;
+    /// the checksum does not match or the header is cut, loading it is refused
+    bool damaged{false};
 };
 
 std::filesystem::path SaveLoad_GetFilePath(const MissionCategory mission_category, const int32_t save_slot,
@@ -50,6 +52,11 @@ bool SaveLoad_GetSaveFileInfo(const MissionCategory mission_category, const int3
 bool SaveLoad_GetSaveFileInfo(const std::filesystem::path& filepath, struct SaveFileInfo& save_file_info,
                               const bool load_options = false);
 [[nodiscard]] bool SaveLoad_IsSaveFileFormatSupported(const uint32_t format_version);
+/// \return true if the file has a checksum that does not match its content. Files without a checksum (older versions)
+/// return false.
+[[nodiscard]] bool SaveLoad_IsFileDamaged(const std::filesystem::path& filepath);
+/// \return true if the last SaveLoad_Load() refused the file because it is cut or damaged.
+[[nodiscard]] bool SaveLoad_WasLastLoadDamaged();
 bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save_name, const uint32_t rng_seed);
 bool SaveLoad_Load(const std::filesystem::path& filepath, const MissionCategory mission_category, bool ini_load_mode,
                    bool is_remote_game);

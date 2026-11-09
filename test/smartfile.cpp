@@ -114,7 +114,8 @@ public:
 
 TEST_F(SmartFileTest, ReadWrite) {
     uint32_t integer{123456};
-    uint32_t count{111};
+    /* the count precedes as many objects as it says, a larger one is refused as damage */
+    uint32_t count{2};
     SmartPointer<TestSmartFileObject> object = dynamic_cast<TestSmartFileObject*>(TestSmartFileObject::Allocate());
 
     object->SetInt8(INT8_MIN);
@@ -146,7 +147,7 @@ TEST_F(SmartFileTest, ReadWrite) {
     EXPECT_EQ(reader.Close(), true);
 
     EXPECT_EQ(integer, 123456);
-    EXPECT_EQ(count, 111);
+    EXPECT_EQ(count, 2);
     EXPECT_EQ(object_readback->GetInt8(), INT8_MIN);
     EXPECT_EQ(object_readback->GetUint8(), UINT8_MAX);
     EXPECT_EQ(object_readback->GetInt16(), INT16_MIN);
@@ -234,4 +235,221 @@ TEST_F(SmartFileTest, FailedOpenIsSticky) {
     EXPECT_TRUE(writer.HasFailed());
     EXPECT_FALSE(writer.Close());
     EXPECT_FALSE(std::filesystem::exists(bad_path));
+}
+
+static void SmartFileTest_WriteAll(const std::string& path, const std::string& content) {
+    std::ofstream fs(path, std::ios::binary | std::ios::trunc);
+
+    fs << content;
+}
+
+template <typename T>
+static std::string SmartFileTest_Bytes(const T& value) {
+    return std::string(reinterpret_cast<const char*>(&value), sizeof(value));
+}
+
+/* A small save-like file: the V72 version, a text, a count and two values, then the checksum trailer. */
+static void SmartFileTest_WriteSample(const std::string& path) {
+    SmartFileWriter writer;
+
+    ASSERT_TRUE(writer.Open(path));
+    ASSERT_TRUE(writer.Write(static_cast<uint32_t>(SmartFileFormat::V72)));
+    ASSERT_TRUE(writer.Write(std::string("sample save")));
+    writer.WriteObjectCount(2);
+    ASSERT_TRUE(writer.Write(uint32_t{0xA5A5A5A5}));
+    ASSERT_TRUE(writer.Write(uint32_t{0x5A5A5A5A}));
+    ASSERT_TRUE(writer.WriteChecksumTrailer());
+    ASSERT_TRUE(writer.Commit());
+}
+
+/* Reads the sample in order, \return true if every value came back. */
+static bool SmartFileTest_ReadSample(SmartFileReader& reader) {
+    uint32_t version{0};
+    std::string text;
+    uint32_t a{0};
+    uint32_t b{0};
+
+    const bool read_ok = reader.Read(version) && reader.Read(text);
+    const uint32_t count = reader.ReadObjectCount();
+    const bool values_ok = reader.Read(a) && reader.Read(b);
+
+    return read_ok && values_ok && version == static_cast<uint32_t>(SmartFileFormat::V72) && text == "sample save" &&
+           count == 2 && a == 0xA5A5A5A5 && b == 0x5A5A5A5A;
+}
+
+TEST_F(SmartFileTest, ChecksumMatches) {
+    SmartFileTest_WriteSample(file_path);
+
+    SmartFileReader reader;
+    ASSERT_TRUE(reader.Open(file_path));
+    EXPECT_EQ(reader.GetFormat(), SmartFileFormat::V72);
+    EXPECT_EQ(reader.GetChecksum(), SmartFileChecksum::OK);
+    EXPECT_TRUE(SmartFileTest_ReadSample(reader));
+    EXPECT_FALSE(reader.HasFailed());
+    EXPECT_EQ(reader.GetRemaining(), 0u);
+
+    /* the trailer is not data */
+    uint8_t extra;
+    EXPECT_FALSE(reader.Read(extra));
+    EXPECT_TRUE(reader.HasFailed());
+}
+
+TEST_F(SmartFileTest, ChecksumDetectsAnyChangedByte) {
+    SmartFileTest_WriteSample(file_path);
+
+    const std::string content = SmartFileTest_ReadAll(file_path);
+
+    for (size_t i = 0; i < content.size() - 8; ++i) {
+        std::string changed = content;
+
+        changed[i] = static_cast<char>(changed[i] ^ 0x10);
+
+        /* the format number itself must stay V71/V72 for the trailer to be looked at */
+        if (i < 2) {
+            continue;
+        }
+
+        SmartFileTest_WriteAll(file_path, changed);
+
+        SmartFileReader reader;
+        ASSERT_TRUE(reader.Open(file_path));
+        EXPECT_EQ(reader.GetChecksum(), SmartFileChecksum::BAD) << "byte " << i;
+    }
+}
+
+TEST_F(SmartFileTest, FileWithoutTrailerStillReads) {
+    SmartFileTest_WriteSample(file_path);
+
+    const std::string content = SmartFileTest_ReadAll(file_path);
+
+    SmartFileTest_WriteAll(file_path, content.substr(0, content.size() - 8));
+
+    SmartFileReader reader;
+    ASSERT_TRUE(reader.Open(file_path));
+    EXPECT_EQ(reader.GetChecksum(), SmartFileChecksum::NONE);
+    EXPECT_TRUE(SmartFileTest_ReadSample(reader));
+    EXPECT_FALSE(reader.HasFailed());
+    EXPECT_EQ(reader.GetRemaining(), 0u);
+}
+
+TEST_F(SmartFileTest, CutFileIsDetectedAtEveryLength) {
+    SmartFileTest_WriteSample(file_path);
+
+    const std::string content = SmartFileTest_ReadAll(file_path);
+    const size_t data_size = content.size() - 8;
+
+    for (size_t length = 0; length < data_size; ++length) {
+        SmartFileTest_WriteAll(file_path, content.substr(0, length));
+
+        SmartFileReader reader;
+        ASSERT_TRUE(reader.Open(file_path));
+        EXPECT_FALSE(SmartFileTest_ReadSample(reader)) << "length " << length;
+        EXPECT_TRUE(reader.HasFailed()) << "length " << length;
+    }
+}
+
+TEST_F(SmartFileTest, HugeLengthsAreRefusedWithoutAllocation) {
+    const uint32_t version = static_cast<uint32_t>(SmartFileFormat::V72);
+
+    SmartFileTest_WriteAll(file_path, SmartFileTest_Bytes(version) + SmartFileTest_Bytes(uint32_t{0xFFFFFFF0}) + "abc");
+
+    {
+        SmartFileReader reader;
+        uint32_t value;
+        std::string text{"old"};
+
+        ASSERT_TRUE(reader.Open(file_path));
+        ASSERT_TRUE(reader.Read(value));
+        EXPECT_FALSE(reader.Read(text));
+        EXPECT_TRUE(text.empty());
+        EXPECT_TRUE(reader.HasFailed());
+    }
+
+    {
+        SmartFileReader reader;
+        uint32_t value;
+        std::vector<uint8_t> buffer{1, 2, 3};
+
+        ASSERT_TRUE(reader.Open(file_path));
+        ASSERT_TRUE(reader.Read(value));
+        EXPECT_FALSE(reader.Read(buffer));
+        EXPECT_TRUE(buffer.empty());
+        EXPECT_TRUE(reader.HasFailed());
+    }
+
+    {
+        SmartFileReader reader;
+        uint32_t value;
+
+        ASSERT_TRUE(reader.Open(file_path));
+        ASSERT_TRUE(reader.Read(value));
+        EXPECT_EQ(reader.ReadObjectCount(), 0u);
+        EXPECT_TRUE(reader.HasFailed());
+    }
+}
+
+TEST_F(SmartFileTest, InvalidObjectReferencesGiveNull) {
+    const std::string version = SmartFileTest_Bytes(static_cast<uint32_t>(SmartFileFormat::V72));
+    const std::string padding(64, '\0');
+
+    /* new object with a type index past the registered classes */
+    SmartFileTest_WriteAll(file_path,
+                           version + SmartFileTest_Bytes(uint32_t{1}) + SmartFileTest_Bytes(uint32_t{9999}) + padding);
+
+    {
+        SmartFileReader reader;
+        uint32_t value;
+
+        ASSERT_TRUE(reader.Open(file_path));
+        ASSERT_TRUE(reader.Read(value));
+        EXPECT_EQ(reader.ReadObject(), nullptr);
+        EXPECT_TRUE(reader.HasFailed());
+    }
+
+    /* type index 0 */
+    SmartFileTest_WriteAll(file_path,
+                           version + SmartFileTest_Bytes(uint32_t{1}) + SmartFileTest_Bytes(uint32_t{0}) + padding);
+
+    {
+        SmartFileReader reader;
+        uint32_t value;
+
+        ASSERT_TRUE(reader.Open(file_path));
+        ASSERT_TRUE(reader.Read(value));
+        EXPECT_EQ(reader.ReadObject(), nullptr);
+        EXPECT_TRUE(reader.HasFailed());
+    }
+
+    /* an object index that skips ahead */
+    SmartFileTest_WriteAll(file_path, version + SmartFileTest_Bytes(uint32_t{5}) +
+                                          SmartFileTest_Bytes(TestSmartFileObject_TypeIndex) + padding);
+
+    {
+        SmartFileReader reader;
+        uint32_t value;
+
+        ASSERT_TRUE(reader.Open(file_path));
+        ASSERT_TRUE(reader.Read(value));
+        EXPECT_EQ(reader.ReadObject(), nullptr);
+        EXPECT_TRUE(reader.HasFailed());
+    }
+}
+
+TEST_F(SmartFileTest, FailedReadsGiveZero) {
+    SmartFileTest_WriteAll(file_path, SmartFileTest_Bytes(static_cast<uint32_t>(SmartFileFormat::V72)) + "x");
+
+    SmartFileReader reader;
+    uint32_t version;
+    uint32_t value{0xFFFFFFFF};
+
+    ASSERT_TRUE(reader.Open(file_path));
+    ASSERT_TRUE(reader.Read(version));
+    EXPECT_FALSE(reader.Read(value));
+    EXPECT_EQ(value, 0u);
+    EXPECT_TRUE(reader.HasFailed());
+
+    /* sticky: later reads fail too, even if they would fit */
+    uint8_t byte{0xFF};
+    EXPECT_FALSE(reader.Read(byte));
+    EXPECT_EQ(byte, 0u);
 }
