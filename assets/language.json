@@ -9742,7 +9742,7 @@
 			"en-US": "The host runs M.A.X. Port %s, network %u; this computer runs %s, network %u. These versions cannot play together, every computer of a network game needs the same version."
 		},
 		"d88d": {
-			"en-US": "Warning: other build %s, this one %s, the game may go out of sync."
+			"en-US": "Warning: build %s, this one %s, may go out of sync."
 		}
 	}
 }

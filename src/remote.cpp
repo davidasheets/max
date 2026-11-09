@@ -937,6 +937,10 @@ bool Remote_AnalyzeDesyncHost(SmartList<UnitInfo>& units) {
 /* the version of the host that refused this client, for the message after the lobby closes */
 static TransportVersionNotice Remote_RefusingHostVersion;
 static bool Remote_IsHostVersionRefused;
+/* a warning that came while a client still looks for hosts: the join screen has no message line, it is shown once
+ * the client is in the lobby of a host
+ */
+static std::string Remote_PendingVersionWarning;
 
 /* "v0.8.0" and the build revision when there is one */
 static std::string Remote_GetVersionText(uint32_t game_version, const std::string& revision) {
@@ -990,12 +994,16 @@ static void Remote_ProcessVersionNotices() {
 
         SDL_Log("Remote: %s", message);
 
-        if (Remote_NetworkMenu) {
-            SDL_utf8strlcpy(Remote_NetworkMenu->chat_message_buffer, message,
-                            sizeof(Remote_NetworkMenu->chat_message_buffer));
+        Remote_PendingVersionWarning = message;
+    }
 
-            Remote_NetworkMenu->is_gui_update_needed = true;
-        }
+    if (Remote_NetworkMenu && !Remote_PendingVersionWarning.empty() &&
+        (Remote_NetworkMenu->is_host_mode || Remote_NetworkMenu->host_node)) {
+        SDL_utf8strlcpy(Remote_NetworkMenu->chat_message_buffer, Remote_PendingVersionWarning.c_str(),
+                        sizeof(Remote_NetworkMenu->chat_message_buffer));
+
+        Remote_PendingVersionWarning.clear();
+        Remote_NetworkMenu->is_gui_update_needed = true;
     }
 }
 
@@ -1006,6 +1014,7 @@ int32_t Remote_Lobby(bool is_host_mode) {
 
     Remote_IsHostMode = is_host_mode;
     Remote_IsHostVersionRefused = false;
+    Remote_PendingVersionWarning.clear();
 
     ResourceManager_InitTeamInfo();
     Remote_Init();
