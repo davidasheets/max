@@ -87,10 +87,32 @@ With S1 the old autosave is renamed to `.bak` before the new one exists; a faile
 Every peer saves its own copy; a peer whose save fails says nothing. After S2 the failure is shown locally; telling
 the other players would need a protocol message (not proposed now).
 
+### S9 (requested): checksum on every save file
+A trailer at the very end of V71/V72 saves: magic `"MXCK"` (uint32), CRC-32 (IEEE, uint32) of every byte before the
+trailer. Written last, after the extensions block.
+- Compatibility: older M.A.X. Port versions stop reading after the extensions block and ignore trailing bytes, so
+  they still load new saves. Saves without the trailer (older versions, the original game's V70) load exactly as now,
+  only without the check. Format numbers and the network protocol are unchanged.
+- Writer: `SmartFileWriter` keeps a running CRC over every byte it writes (no second pass); `SaveLoad_Save` appends the
+  trailer just before the S1 flush and replace. Optional extra: re-open the `.tmp` and verify the CRC before it
+  replaces the old save (catches a bad write before the good file is gone; saves are a few MB, so it is quick).
+- Reader: `SmartFileReader::Open` checks the last 8 bytes; with the magic it computes the CRC of the rest and stores
+  the result (`ChecksumState: none / ok / bad`). `SaveLoad_Load` refuses a `bad` file with a "save file is damaged"
+  message (back to the main menu, nothing half-loaded), the Load menu shows such slots marked damaged instead of
+  their title, so a bad file is never parsed for anything beyond the check.
+- What it does not do: it detects damage, it does not prevent or repair it (that is S1), and it cannot catch a game
+  state that was already wrong in memory when it was saved. Old saves without the trailer and hand-edited files still
+  need the S3/S4 validation.
+- Tests (max_tests): round trip gives `ok`; flipping any single byte gives `bad`; cutting the file gives `bad` or
+  `none` (a cut that removes the trailer) and then S3 catches the short read; a file without a trailer gives `none` and
+  loads. Harness: a saved game loads; the same file with one byte changed is refused with the message; a save from the
+  previous build (no trailer) still loads.
+- Batch: writer side in S-A, reader side and menu marking in S-B.
+
 ## Suggested batches
-- **Batch S-A (Sonnet):** S1, S2, S5, S7 — shared atomic-write helper, sticky writer error, failure message, settings
+- **Batch S-A (Sonnet):** S1, S2, S5, S7, S9 writer side — shared atomic-write helper, sticky writer error, failure message, settings
   and loadout through the helper, unit tests for the helper and the writer flag. Contained, no format change.
-- **Batch S-B (Opus):** S3, S4, S6 — reader validation, loader failure paths, assertion handler, unit tests with cut
+- **Batch S-B (Opus):** S3, S4, S6, S9 reader side — reader validation, loader failure paths, assertion handler, unit tests with cut
   and garbled files, harness test with damaged slots and the tiny-tmpfs/kill tests.
 - Save format and network protocol stay unchanged; existing saves keep loading (tests: all saves in the verify-test
   homes load before and after).
