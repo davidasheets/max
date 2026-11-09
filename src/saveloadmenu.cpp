@@ -631,6 +631,10 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
     return result;
 }
 
+static bool SaveLoadMenu_StageBackup(const std::filesystem::path& save_path);
+static void SaveLoadMenu_CommitBackup(const std::filesystem::path& save_path);
+static void SaveLoadMenu_DiscardBackup(const std::filesystem::path& save_path);
+
 void SaveLoadMenu_Save(const char* file_name, const char* save_name, bool play_voice, bool backup, bool reseed) {
     SmartString filename{file_name};
     std::filesystem::path filepath;
@@ -639,9 +643,7 @@ void SaveLoadMenu_Save(const char* file_name, const char* save_name, bool play_v
 
     filepath = (ResourceManager_FilePathGamePref / filename.GetCStr()).lexically_normal();
 
-    if (backup) {
-        SaveLoadMenu_CreateBackup(filepath.string().c_str());
-    }
+    const bool backup_staged = backup && SaveLoadMenu_StageBackup(filepath);
 
     GameManager_GuiSwitchTeam(GameManager_PlayerTeam);
 
@@ -674,7 +676,18 @@ void SaveLoadMenu_Save(const char* file_name, const char* save_name, bool play_v
         rng_seed = Remote_RngSeed;
     }
 
-    if (SaveLoad_Save(filepath, save_name, rng_seed)) {
+    const bool saved = SaveLoad_Save(filepath, save_name, rng_seed);
+
+    if (backup_staged) {
+        if (saved) {
+            SaveLoadMenu_CommitBackup(filepath);
+
+        } else {
+            SaveLoadMenu_DiscardBackup(filepath);
+        }
+    }
+
+    if (saved) {
         /* the game goes on with the random numbers a load of this save starts with, so that both continue alike */
         if (deterministic && reseed) {
             Remote_RngSeed = rng_seed;
@@ -684,6 +697,11 @@ void SaveLoadMenu_Save(const char* file_name, const char* save_name, bool play_v
         if (play_voice) {
             ResourceManager_GetSoundManager().PlayVoice(V_M013, V_F013);
         }
+
+    } else {
+        SDL_Log("Error: saving the game to %s failed, the previous save is kept.", filepath.string().c_str());
+
+        MessageManager_DrawMessage(_(d896), MESSAGE_BOX_WARNING, MESSAGE_BOX_MODELESS);
     }
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
@@ -808,35 +826,82 @@ std::filesystem::path SaveLoadMenu_GetAutosaveBackupPath(const std::filesystem::
     return result;
 }
 
-void SaveLoadMenu_CreateBackup(const char* file_name) {
-    const auto save_path = std::filesystem::path(file_name).lexically_normal();
+/* The backup of the current save is staged next to it as "<save>.bak.new" before the new save is written: a hard
+ * link where the file system allows it (no space needed, the old content stays reachable after the save replaces
+ * the file), else a copy that is only kept when complete.
+ */
+static std::filesystem::path SaveLoadMenu_GetStagedBackupPath(const std::filesystem::path& save_path) {
+    return std::filesystem::path(save_path.string() + ".bak.new");
+}
+
+static bool SaveLoadMenu_StageBackup(const std::filesystem::path& save_path) {
+    const auto staged_path = SaveLoadMenu_GetStagedBackupPath(save_path);
     std::error_code ec;
 
-    if (std::filesystem::exists(save_path, ec)) {
-        const int32_t limit = SaveLoadMenu_GetAutosaveBackupLimit();
+    std::filesystem::remove(staged_path, ec);
 
-        // Backups beyond the limit, such as after the limit was lowered, are deleted
-        for (int32_t i = limit; i < SaveLoadMenu_AutosaveBackupsMax; ++i) {
-            std::filesystem::remove(SaveLoadMenu_GetAutosaveBackupPath(save_path, i), ec);
-        }
+    if (!std::filesystem::exists(save_path, ec)) {
+        return false;
+    }
 
-        // Rotate backups: ba(n-2)->ba(n-1), ..., ba1->ba2, bak->ba1
-        for (int32_t i = limit - 1; i >= 1; --i) {
-            const auto from_path = SaveLoadMenu_GetAutosaveBackupPath(save_path, i - 1);
-            const auto to_path = SaveLoadMenu_GetAutosaveBackupPath(save_path, i);
+    ec.clear();
+    std::filesystem::create_hard_link(save_path, staged_path, ec);
 
-            if (std::filesystem::exists(from_path, ec)) {
-                std::filesystem::rename(from_path, to_path, ec);
-            }
-        }
-
-        // Create new backup from current save file
-        const auto backup_path = SaveLoadMenu_GetAutosaveBackupPath(save_path, 0);
-
-        std::filesystem::rename(save_path, backup_path, ec);
+    if (ec) {
+        ec.clear();
+        std::filesystem::copy_file(save_path, staged_path, std::filesystem::copy_options::overwrite_existing, ec);
 
         if (ec) {
             SDL_Log(_(3889), ec.message().c_str());
+
+            std::filesystem::remove(staged_path, ec);
+
+            return false;
         }
+    }
+
+    return true;
+}
+
+/* After a successful save: the older backups move up one place and the staged one becomes .bak. */
+static void SaveLoadMenu_CommitBackup(const std::filesystem::path& save_path) {
+    const int32_t limit = SaveLoadMenu_GetAutosaveBackupLimit();
+    std::error_code ec;
+
+    // Backups beyond the limit, such as after the limit was lowered, are deleted
+    for (int32_t i = limit; i < SaveLoadMenu_AutosaveBackupsMax; ++i) {
+        std::filesystem::remove(SaveLoadMenu_GetAutosaveBackupPath(save_path, i), ec);
+    }
+
+    // Rotate backups: ba(n-2)->ba(n-1), ..., ba1->ba2, bak->ba1
+    for (int32_t i = limit - 1; i >= 1; --i) {
+        const auto from_path = SaveLoadMenu_GetAutosaveBackupPath(save_path, i - 1);
+        const auto to_path = SaveLoadMenu_GetAutosaveBackupPath(save_path, i);
+
+        if (std::filesystem::exists(from_path, ec)) {
+            std::filesystem::rename(from_path, to_path, ec);
+        }
+    }
+
+    std::filesystem::rename(SaveLoadMenu_GetStagedBackupPath(save_path),
+                            SaveLoadMenu_GetAutosaveBackupPath(save_path, 0), ec);
+
+    if (ec) {
+        SDL_Log(_(3889), ec.message().c_str());
+    }
+}
+
+/* A failed save keeps the old file in the slot and the backups as they were. */
+static void SaveLoadMenu_DiscardBackup(const std::filesystem::path& save_path) {
+    std::error_code ec;
+
+    std::filesystem::remove(SaveLoadMenu_GetStagedBackupPath(save_path), ec);
+}
+
+void SaveLoadMenu_CreateBackup(const char* file_name) {
+    const auto save_path = std::filesystem::path(file_name).lexically_normal();
+
+    if (SaveLoadMenu_StageBackup(save_path)) {
+        SaveLoadMenu_CommitBackup(save_path);
     }
 }

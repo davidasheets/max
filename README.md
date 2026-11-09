@@ -353,6 +353,15 @@ the Auto Save preference is on. The autosave it replaces is kept as `save10.bak`
 control in the game) says how many backups are kept; it defaults to 6, as in earlier versions, and ranges from 1 to
 50. Lowering it deletes the older backups at the next autosave.
 
+### Safe saving
+
+Saves are written to a temporary file (`save1.dta.tmp`) and only replace the old save once the whole file is written and
+flushed to disk. When saving fails, for example because the disk is full, the game shows a message and the previous save
+in that slot is kept. The autosave backups only move up one place after the new autosave is complete; a failed autosave
+leaves the autosave and its backups as they were. Saves end with a checksum that is written for checking; older versions
+of the port ignore it. The settings.json file and the loadouts are written the same way, and a settings.json that cannot
+be read is kept as `settings.json.broken` before anything else is written.
+
 The Autosaves button of the Files screen (in a game and from the main menu, not in network games) lists the autosave
 and its backups, newest first, with the name, the turn and the date of each file. Click a row, or move the selection with
 the arrow and Page keys, and press Load to play from that file; the arrow buttons scroll a longer list. The backups

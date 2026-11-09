@@ -531,7 +531,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             uint32_t world_index = ResourceManager_GetSettings()->GetNumericValue("world");
             std::string world = SaveLoad_TranslateWorldIndexToHashKey(world_index);
 
-            file.Write(world);
+            error |= !file.Write(world);
         }
 
         // team names
@@ -895,9 +895,12 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             error |= !file.Write(extensions.dump());
         }
 
-        file.Close();
+        /* The checksum covers everything before it. Older versions of the game stop reading before the trailer, the
+         * check on load comes with Batch S-B. The file replaces the old save only if all of it was written.
+         */
+        error |= !file.WriteChecksumTrailer();
 
-        result = (error == false);
+        result = !error && !file.HasFailed() && file.Commit();
     }
 
     return result;

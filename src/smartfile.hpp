@@ -42,6 +42,11 @@ enum class SmartFileFormat : uint16_t {
     UNSUPPORTED = 0xFFFF,
 };
 
+/* Marks the checksum trailer at the end of a save file: the bytes "MXCK" followed by the CRC-32 (uint32) of every
+ * byte before the marker. Readers that do not know the trailer stop reading before it.
+ */
+constexpr uint32_t SmartFile_ChecksumMagic{0x4B43584DuL};
+
 class SmartFileReader {
     uint16_t m_format;
 
@@ -72,10 +77,17 @@ public:
 
 class SmartFileWriter {
     std::filesystem::path filepath;
+    std::filesystem::path target_path;
     uint16_t m_format;
+    bool m_failed{false};
+    bool m_trailer_written{false};
+    uint32_t m_crc;
 
     void SaveObject(FileObject* object) noexcept;
     void WriteIndex(const uint32_t index) noexcept;
+    void ResetObjects() noexcept;
+    void Abandon() noexcept;
+    [[nodiscard]] bool VerifyChecksumTrailer() const noexcept;
 
 protected:
     FILE* file{nullptr};
@@ -88,8 +100,13 @@ public:
     explicit SmartFileWriter(const std::string& path) noexcept;
     ~SmartFileWriter() noexcept;
 
+    /// Opens the temporary file next to \p path, the file at \p path is only replaced by Commit().
     bool Open(const std::string& path) noexcept;
+    /// Same as Commit().
     bool Close() noexcept;
+    /// Finishes the file and replaces the target with it. On any failure the target is left untouched.
+    bool Commit() noexcept;
+    /// Abandons the file: removes the temporary file, the target is never touched.
     void Delete() noexcept;
     bool Write(const void* buffer, size_t size) noexcept;
     template <typename T>
@@ -100,6 +117,12 @@ public:
     void WriteObject(FileObject* object) noexcept;
     [[nodiscard]] SmartFileFormat GetFormat() noexcept;
     [[nodiscard]] bool SetFormat(const uint16_t format) noexcept;
+    /// \return true if opening or any write failed (sticky).
+    [[nodiscard]] bool HasFailed() const noexcept;
+    /// \return The CRC-32 of every byte written so far, not counting a checksum trailer.
+    [[nodiscard]] uint32_t GetChecksum() const noexcept;
+    /// Appends SmartFile_ChecksumMagic and the checksum of everything written before it.
+    bool WriteChecksumTrailer() noexcept;
 };
 
 template <typename T>

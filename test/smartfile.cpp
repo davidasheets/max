@@ -23,6 +23,10 @@
 
 #include <gtest/gtest.h>
 
+#include <fstream>
+#include <iterator>
+
+#include "crc32.hpp"
 #include "point.hpp"
 #include "registerarray.hpp"
 
@@ -153,4 +157,81 @@ TEST_F(SmartFileTest, ReadWrite) {
     EXPECT_EQ(object_readback->GetPoint(), Point(-1, -1));
 
     EXPECT_EQ(object_readback == object_readback_copy, true);
+}
+
+static std::string SmartFileTest_ReadAll(const std::string& path) {
+    std::ifstream fs(path, std::ios::binary);
+
+    return std::string((std::istreambuf_iterator<char>(fs)), std::istreambuf_iterator<char>());
+}
+
+TEST_F(SmartFileTest, CloseCommitsAndRemovesTemp) {
+    const uint32_t value{0x01020304};
+    const std::string temp_path = file_path + ".tmp";
+
+    SmartFileWriter writer;
+    EXPECT_TRUE(writer.Open(file_path));
+    EXPECT_TRUE(std::filesystem::exists(temp_path));
+    EXPECT_TRUE(writer.Write(value));
+    EXPECT_FALSE(writer.HasFailed());
+    EXPECT_TRUE(writer.Close());
+
+    EXPECT_FALSE(std::filesystem::exists(temp_path));
+    EXPECT_EQ(SmartFileTest_ReadAll(file_path), std::string(reinterpret_cast<const char*>(&value), sizeof(value)));
+}
+
+TEST_F(SmartFileTest, DestroyedWithoutCloseKeepsTarget) {
+    const std::string temp_path = file_path + ".tmp";
+
+    {
+        std::ofstream fs(file_path, std::ios::binary);
+
+        fs << "previous";
+    }
+
+    {
+        SmartFileWriter writer;
+        const uint32_t value{42};
+
+        EXPECT_TRUE(writer.Open(file_path));
+        EXPECT_TRUE(writer.Write(value));
+    }
+
+    EXPECT_EQ(SmartFileTest_ReadAll(file_path), "previous");
+    EXPECT_FALSE(std::filesystem::exists(temp_path));
+}
+
+TEST_F(SmartFileTest, ChecksumTrailer) {
+    const std::string temp_path = file_path + ".tmp";
+    const std::string text{"some save content"};
+
+    SmartFileWriter writer;
+    EXPECT_TRUE(writer.Open(file_path));
+    EXPECT_TRUE(writer.Write(text));
+    EXPECT_TRUE(writer.Write(uint32_t{7}));
+    EXPECT_TRUE(writer.WriteChecksumTrailer());
+    EXPECT_TRUE(writer.Commit());
+    EXPECT_FALSE(std::filesystem::exists(temp_path));
+
+    const std::string content = SmartFileTest_ReadAll(file_path);
+
+    ASSERT_GT(content.size(), 8u);
+
+    const std::string body = content.substr(0, content.size() - 8);
+    const uint32_t crc = Crc32_Compute(body.data(), body.size());
+
+    EXPECT_EQ(content.substr(content.size() - 8, 4), "MXCK");
+    EXPECT_EQ(content.substr(content.size() - 4), std::string(reinterpret_cast<const char*>(&crc), sizeof(crc)));
+}
+
+TEST_F(SmartFileTest, FailedOpenIsSticky) {
+    const std::string bad_path = testing::TempDir() + "max_missing_folder/smartfile.dat";
+    const uint32_t value{1};
+
+    SmartFileWriter writer;
+    EXPECT_FALSE(writer.Open(bad_path));
+    EXPECT_FALSE(writer.Write(value));
+    EXPECT_TRUE(writer.HasFailed());
+    EXPECT_FALSE(writer.Close());
+    EXPECT_FALSE(std::filesystem::exists(bad_path));
 }

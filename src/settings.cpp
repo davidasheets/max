@@ -28,6 +28,7 @@
 #include <nlohmann/json.hpp>
 
 #include "aiteams.hpp"
+#include "atomicfile.hpp"
 #include "color.h"
 #include "resource_manager.hpp"
 #include "utf8.hpp"
@@ -436,6 +437,24 @@ static void Settings_RelaxAdditionalProperties(json& schema) {
         std::string contents((std::istreambuf_iterator<char>(fs)), std::istreambuf_iterator<char>());
         result = LoadScript(contents);
 
+        if (!result) {
+            /* Keep the damaged file, so that nothing can write the defaults over it. */
+            const std::filesystem::path broken_path = m_filepath.string() + ".broken";
+            std::error_code ec;
+
+            fs.close();
+
+            std::filesystem::copy_file(m_filepath, broken_path, std::filesystem::copy_options::overwrite_existing, ec);
+
+            if (ec) {
+                SDL_Log("Error: cannot keep the damaged settings file: %s.", ec.message().c_str());
+
+            } else {
+                SDL_Log("Error: %s is damaged, a copy is kept as %s.", m_filepath.string().c_str(),
+                        broken_path.string().c_str());
+            }
+        }
+
     } else {
         SDL_Log("Settings file not found at %s, using defaults.", m_filepath.string().c_str());
 
@@ -572,20 +591,16 @@ static json Settings_ToJsonValue(const std::string& key, const Settings::Setting
         }
     }
 
-    // Ensure the directory exists before writing the file
-    std::error_code ec;
-    std::filesystem::create_directories(m_filepath.parent_path(), ec);
+    // The file is written to a temporary file first, a failed write leaves the existing settings.json untouched
+    std::string error;
 
-    std::ofstream outfile(m_filepath.string());
+    if (!AtomicFile_WriteText(m_filepath, jscript.dump(1, '\t') + "\n", error)) {
+        SDL_Log("Error: Settings could not be saved: %s.", error.c_str());
 
-    if (outfile) {
-        outfile << jscript.dump(1, '\t') << std::endl;
-
-        return true;
-
-    } else {
         return false;
     }
+
+    return true;
 }
 
 /* Looks up the \p T typed default value of \p key, reporting a bad lookup as a programming error.

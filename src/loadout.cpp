@@ -29,6 +29,7 @@
 #include <fstream>
 #include <nlohmann/json.hpp>
 
+#include "atomicfile.hpp"
 #include "resource_manager.hpp"
 #include "unitvalues.hpp"
 
@@ -189,21 +190,11 @@ bool Loadout_Save(const std::filesystem::path& path, const Loadout& loadout, std
             upgrade.value;
     }
 
-    std::error_code ec;
+    std::string write_error;
 
-    std::filesystem::create_directories(path.parent_path(), ec);
+    if (!AtomicFile_WriteText(path, data.dump(1, '\t') + "\n", write_error)) {
+        SDL_Log("Loadout: %s.", write_error.c_str());
 
-    std::ofstream fs(path);
-
-    if (!fs) {
-        error = std::format("cannot write {}", path.string());
-
-        return false;
-    }
-
-    fs << data.dump(1, '\t') << std::endl;
-
-    if (!fs) {
         error = std::format("cannot write {}", path.string());
 
         return false;

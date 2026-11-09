@@ -36,6 +36,10 @@ add_executable(
     ../src/registerarray.cpp
     smartfile.cpp
     ../src/smartfile.cpp
+    crc32.cpp
+    ../src/crc32.cpp
+    atomicfile.cpp
+    ../src/atomicfile.cpp
     smartobjectarray.cpp
     smartstring.cpp
 )

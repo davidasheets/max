@@ -23,6 +23,10 @@
 
 #include <SDL3/SDL.h>
 
+#include <cstring>
+
+#include "atomicfile.hpp"
+#include "crc32.hpp"
 #include "registerarray.hpp"
 
 SmartFileReader::SmartFileReader() noexcept : m_format(static_cast<uint16_t>(SmartFileFormat::UNSPECIFIED)) {};
@@ -168,62 +172,216 @@ void SmartFileReader::LoadObject(FileObject& object) noexcept {
     return object;
 }
 
-SmartFileWriter::SmartFileWriter() noexcept : m_format(static_cast<uint16_t>(SmartFileFormat::LATEST)) {};
+SmartFileWriter::SmartFileWriter() noexcept
+    : m_format(static_cast<uint16_t>(SmartFileFormat::LATEST)), m_crc(Crc32_Init()){};
 
 SmartFileWriter::SmartFileWriter(const std::string& path) noexcept
-    : m_format(static_cast<uint16_t>(SmartFileFormat::LATEST)) {
+    : m_format(static_cast<uint16_t>(SmartFileFormat::LATEST)), m_crc(Crc32_Init()) {
     Open(path);
 }
 
-SmartFileWriter::~SmartFileWriter() noexcept { Close(); }
+/* A file that was neither committed nor closed is abandoned, the target keeps its previous content. */
+SmartFileWriter::~SmartFileWriter() noexcept { Abandon(); }
 
-bool SmartFileWriter::Open(const std::string& path) noexcept {
-    Close();
-
-    filepath = std::filesystem::path(path).lexically_normal();
-
-    file = fopen(filepath.string().c_str(), "wb");
-
-    return file != nullptr;
-}
-
-bool SmartFileWriter::Close() noexcept {
-    bool result{false};
-
+void SmartFileWriter::ResetObjects() noexcept {
     for (auto it = objects.Begin(), it_end = objects.End(); it != it_end; ++it) {
         (*it).SetIndex(0);
     }
 
     objects.Clear();
+}
+
+void SmartFileWriter::Abandon() noexcept {
+    ResetObjects();
 
     if (file != nullptr) {
-        result = fclose(file) != EOF;
+        fclose(file);
         file = nullptr;
+    }
+
+    if (!filepath.empty()) {
+        std::error_code ec;
+
+        std::filesystem::remove(filepath, ec);
+
+        if (ec) {
+            SDL_Log("%s", ec.message().c_str());
+        }
+
+        filepath.clear();
+    }
+
+    target_path.clear();
+}
+
+bool SmartFileWriter::Open(const std::string& path) noexcept {
+    Abandon();
+
+    m_failed = false;
+    m_trailer_written = false;
+    m_crc = Crc32_Init();
+
+    target_path = std::filesystem::path(path).lexically_normal();
+    filepath = AtomicFile_TempPath(target_path);
+
+    file = fopen(filepath.string().c_str(), "wb");
+
+    if (file == nullptr) {
+        SDL_Log("Error: cannot open %s for writing.", filepath.string().c_str());
+
+        m_failed = true;
+    }
+
+    return file != nullptr;
+}
+
+bool SmartFileWriter::VerifyChecksumTrailer() const noexcept {
+    bool result{false};
+    FILE* const check = fopen(filepath.string().c_str(), "rb");
+
+    if (check != nullptr) {
+        uint8_t buffer[4096];
+        uint8_t tail[8];
+        uint32_t crc = Crc32_Init();
+        size_t tail_size{0};
+        bool read_error{false};
+
+        /* the last 8 bytes are held back from the CRC */
+        for (;;) {
+            const size_t count = fread(buffer, 1, sizeof(buffer), check);
+
+            if (count > 0) {
+                uint8_t joined[sizeof(buffer) + sizeof(tail)];
+
+                memcpy(joined, tail, tail_size);
+                memcpy(joined + tail_size, buffer, count);
+
+                const size_t total = tail_size + count;
+
+                if (total > sizeof(tail)) {
+                    crc = Crc32_Update(crc, joined, total - sizeof(tail));
+                    tail_size = sizeof(tail);
+
+                } else {
+                    tail_size = total;
+                }
+
+                memcpy(tail, joined + total - tail_size, tail_size);
+            }
+
+            if (count < sizeof(buffer)) {
+                read_error = ferror(check) != 0;
+
+                break;
+            }
+        }
+
+        fclose(check);
+
+        if (!read_error && tail_size == sizeof(tail)) {
+            uint32_t magic;
+            uint32_t stored;
+
+            memcpy(&magic, tail, sizeof(magic));
+            memcpy(&stored, tail + sizeof(magic), sizeof(stored));
+
+            result = magic == SmartFile_ChecksumMagic && stored == Crc32_Final(crc);
+        }
     }
 
     return result;
 }
 
-void SmartFileWriter::Delete() noexcept {
-    Close();
+bool SmartFileWriter::Commit() noexcept {
+    bool result{false};
 
-    if (!filepath.empty()) {
-        if (std::filesystem::exists(filepath)) {
-            std::error_code ec;
+    ResetObjects();
 
-            std::filesystem::remove(filepath, ec);
-
-            if (ec) {
-                SDL_Log("%s", ec.message().c_str());
-            }
+    if (file != nullptr) {
+        if (!AtomicFile_Sync(file)) {
+            m_failed = true;
         }
 
-        filepath.clear();
+        if (fclose(file) == EOF) {
+            m_failed = true;
+        }
+
+        file = nullptr;
+
+        if (!m_failed && m_trailer_written && !VerifyChecksumTrailer()) {
+            SDL_Log("Error: checksum verification of %s failed.", filepath.string().c_str());
+
+            m_failed = true;
+        }
+
+        if (!m_failed) {
+            std::string error;
+
+            if (AtomicFile_Replace(filepath, target_path, error)) {
+                result = true;
+                filepath.clear();
+
+            } else {
+                SDL_Log("Error: %s.", error.c_str());
+
+                m_failed = true;
+            }
+        }
     }
+
+    if (!result) {
+        if (target_path.empty() == false) {
+            SDL_Log("Error: writing %s failed, the previous file is kept.", target_path.string().c_str());
+        }
+
+        Abandon();
+    }
+
+    target_path.clear();
+
+    return result;
 }
 
+bool SmartFileWriter::Close() noexcept { return Commit(); }
+
+void SmartFileWriter::Delete() noexcept { Abandon(); }
+
 bool SmartFileWriter::Write(const void* const buffer, const size_t size) noexcept {
-    return fwrite(buffer, size, 1, file) == 1;
+    if (file == nullptr) {
+        m_failed = true;
+
+        return false;
+    }
+
+    if (size > 0 && fwrite(buffer, size, 1, file) != 1) {
+        m_failed = true;
+
+        return false;
+    }
+
+    m_crc = Crc32_Update(m_crc, buffer, size);
+
+    return true;
+}
+
+bool SmartFileWriter::HasFailed() const noexcept { return m_failed; }
+
+uint32_t SmartFileWriter::GetChecksum() const noexcept { return Crc32_Final(m_crc); }
+
+bool SmartFileWriter::WriteChecksumTrailer() noexcept {
+    const uint32_t magic = SmartFile_ChecksumMagic;
+    const uint32_t checksum = GetChecksum();
+
+    if (file == nullptr || fwrite(&magic, sizeof(magic), 1, file) != 1 ||
+        fwrite(&checksum, sizeof(checksum), 1, file) != 1) {
+        m_failed = true;
+
+        return false;
+    }
+
+    m_trailer_written = true;
+
+    return true;
 }
 
 void SmartFileWriter::AddObject(FileObject* const object) noexcept {

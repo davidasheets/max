@@ -2928,6 +2928,9 @@
 			"es-ES": "Crédito de comienzo: %i",
 			"ru-RU": "Ресурсы в начале:%i"
 		},
+		"d896": {
+			"en-US": "Saving the game failed. The previous save in this slot is kept."
+		},
 		"d895": {
 			"en-US": "Raw Resources: %s",
 			"fr-FR": "Matières Premières: %s",

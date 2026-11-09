@@ -109,6 +109,13 @@ trailer. Written last, after the extensions block.
   previous build (no trailer) still loads.
 - Batch: writer side in S-A, reader side and menu marking in S-B.
 
+## Status
+- 2026-11-09 Batch S-A (S1, S2, S5, S7, S9 writer side) done. S7 became: the backup is staged as
+  `<save>.bak.new` (hard link, copy as fallback) and the backups rotate only after a successful save. Harness checks:
+  old save loads, autosaves carry a valid trailer, new saves load, rotation correct, disk-full autosave shows the
+  message and keeps save + backups + settings.json, kill -9 just before the replace keeps everything (leftover
+  `.tmp`/`.bak.new` cleaned by the next save).
+
 ## Suggested batches
 - **Batch S-A (Sonnet):** S1, S2, S5, S7, S9 writer side — shared atomic-write helper, sticky writer error, failure message, settings
   and loadout through the helper, unit tests for the helper and the writer flag. Contained, no format change.
