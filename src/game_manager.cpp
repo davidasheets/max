@@ -2536,7 +2536,12 @@ void GameManager_SaveAtTurnStart(uint16_t team, int32_t game_state, bool enable_
     /* right after a load the units continue what they did when the game was saved */
     (void)UnitAudit_Run("turn start", game_state != GAME_STATE_10_LOAD_GAME);
 
-    if (enable_autosave && mission_category != MISSION_CATEGORY_DEMO &&
+    /* a loaded game does not replace the last autosave with itself, the autosave and its backups keep the game that
+     * was played before; network games keep the original autosave after a load, their desync recovery reloads it
+     */
+    const bool loaded = game_state == GAME_STATE_10_LOAD_GAME && !Remote_IsNetworkGame;
+
+    if (enable_autosave && !loaded && mission_category != MISSION_CATEGORY_DEMO &&
         ResourceManager_GetSettings()->GetNumericValue("auto_save")) {
         char log_message[30];
         const auto file_name = SaveLoad_GetSaveFileName(SaveLoad_GetSaveFileCategory(mission_category), 10);

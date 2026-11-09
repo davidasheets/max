@@ -283,7 +283,9 @@ loading or starting a game drops it. Quick saves wait the same way.
 Autosaves are written at the start of a turn, after the turn's production and before anyone moves; in single player and
 hot seat games also before the computer players begin their turn, so a load of the autosave starts the turn exactly like
 the game that went on (network games keep the original order). The end of a turn waits for air units that are landing,
-taking off, loading or unloading and for units between two squares, so these are never caught by the autosave.
+taking off, loading or unloading and for units between two squares, so these are never caught by the autosave. Loading a
+game does not write an autosave: the autosave and its backups keep the game played before the load until the loaded game
+reaches its next turn (network games still write one right after a load, their desync recovery uses it).
 
 With the rule on the random numbers also continue alike: the game goes on after a save with the random numbers a load of
 that save starts with, and the seed follows from the game (not the clock), so reloading a save replays the same dice.
