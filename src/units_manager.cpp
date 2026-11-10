@@ -1252,7 +1252,8 @@ void UnitsManager_Popup_OnClick_StopRemove(ButtonID bid, UnitInfo* unit) {
                 const int32_t material = unit->GetDebrisMaterial(&*rubble);
                 const int32_t capacity = unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE);
 
-                if (unit->storage + material > capacity) {
+                /* an empty bulldozer loses nothing it already holds, the debris beyond its capacity is the only loss */
+                if (unit->storage > 0 && unit->storage + material > capacity) {
                     snprintf(message, sizeof(message), _(d775), std::max(0, capacity - unit->storage), material);
 
                     if (!OKCancelMenu_Menu(message)) {

@@ -578,7 +578,8 @@ another constructor or engineer of yours that is building next to it (or waits o
 could no longer leave. The setting is `warn_trapped_builder`, on by default.
 
 Debris Overflow asks before a bulldozer starts to clear debris if the bulldozer cannot carry all of the material
-in it. The material that does not fit is lost. You can clear anyway or leave the bulldozer as it is. The setting is
+in it. The material that does not fit is lost. You can clear anyway or leave the bulldozer as it is. An empty bulldozer
+is not asked: emptying it first would not make room for more. The setting is
 `warn_debris_overflow`, on by default.
 
 ### Grid line emphasis
