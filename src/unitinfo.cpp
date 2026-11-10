@@ -1755,6 +1755,14 @@ void UnitInfo::Move() {
     SmartPointer<UnitInfo> unit;
     bool team_visibility;
 
+    /* A unit can lose its path in the middle of a step (an order or a task that clears it without changing the state);
+     * the step is then finished as the last one of the path. Logged once per unit and step, the cause is still unknown.
+     */
+    if (path == nullptr && moved == 0) {
+        SDL_Log("UnitInfo: %s moves without a path (order %i, state %i), the step ends as the last one.",
+                UnitState_Describe(*this).c_str(), static_cast<int32_t>(orders), static_cast<int32_t>(state));
+    }
+
     do {
         if (pin_count > 0) {
             return;
@@ -1771,7 +1779,7 @@ void UnitInfo::Move() {
         }
 
         if (GameManager_SelectedUnit == this) {
-            if (speed > 0 && !path->IsEndStep()) {
+            if (speed > 0 && path && !path->IsEndStep()) {
                 if (GetSfxType() != Unit::SFX_TYPE_DRIVE && GetSfxType() != Unit::SFX_TYPE_STOP) {
                     ResourceManager_GetSoundManager().PlaySfx(this, Unit::SFX_TYPE_DRIVE);
                 }
@@ -1787,7 +1795,7 @@ void UnitInfo::Move() {
             unit_velocity = GFX_MAP_TILE_SIZE - moved;
 
             if (unit_type != COMMANDO && unit_type != INFANTRY) {
-                if (speed == 0 || path->IsEndStep()) {
+                if (speed == 0 || !path || path->IsEndStep()) {
                     unit_velocity /= 2;
 
                     if (unit_velocity == 0) {
@@ -1857,7 +1865,9 @@ void UnitInfo::Move() {
         }
 
         if (moved == GFX_MAP_TILE_SIZE) {
-            path->UpdateUnitAngle(this);
+            if (path) {
+                path->UpdateUnitAngle(this);
+            }
 
             if (orders == ORDER_BUILD && build_list.GetCount() > 0 &&
                 Access_IsAccessible(*build_list[0], team, grid_x, grid_y, AccessModifier_EnemySameClassBlocks)) {

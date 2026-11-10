@@ -42,6 +42,11 @@
 bool TaskEscort::IssueOrders(UnitInfo* unit) {
     bool result;
 
+    /* a move of the escort can finish after the task let go of its target (RemoveSelf), the callback then lands here */
+    if (!target || target->hits == 0) {
+        return false;
+    }
+
     if (Task_IsReadyToTakeOrders(&*target) || target->GetOrder() == ORDER_MOVE_TO_ATTACK) {
         Point target_location(target->grid_x, target->grid_y);
         Point unit_location(unit->grid_x, unit->grid_y);
