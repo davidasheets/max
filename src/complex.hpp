@@ -65,6 +65,11 @@ public:
     int16_t gold;
     int16_t power;
     int16_t workers;
+
+    /* Keep Max Material (maxmaterial.hpp): kept in the save file extensions, not in the complex object */
+    bool keep_max_material{false};
+    /* the fuel need and the mines of the last allocation, -1 for none */
+    int64_t max_material_signature{-1};
 };
 
 #endif /* COMPLEX_HPP */

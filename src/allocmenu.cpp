@@ -28,6 +28,7 @@
 #include "cursor.hpp"
 #include "game_manager.hpp"
 #include "helpmenu.hpp"
+#include "maxmaterial.hpp"
 #include "menu.hpp"
 #include "remote.hpp"
 #include "resource_manager.hpp"
@@ -41,6 +42,11 @@
 #define ALLOCATION_MENU_CONTROL_ITEM_COUNT 12
 #define ALLOCATION_MENU_TITLE_COUNT 10
 #define ALLOCATION_MENU_MAX_MATERIAL_BUTTON 11
+
+/* the Keep Max Material check box */
+static constexpr int32_t AllocMenu_KeepUlx{180};
+static constexpr int32_t AllocMenu_KeepUly{444};
+static constexpr int32_t AllocMenu_KeepKey{1011};
 
 #define MENU_CONTROL_DEF(ulx, uly, lrx, lry, image_id, label, event_code, event_handler, sfx) \
     {{(ulx), (uly), (lrx), (lry)}, (image_id), (label), (event_code), (event_handler), (sfx)}
@@ -147,6 +153,10 @@ class AllocMenu : public Window {
     void OnClickFuelBar();
     void OnClickGoldBar();
     void OnClickMaterialFirst();
+    void OnClickKeepMaxMaterial();
+    void ApplyMaxMaterial();
+    /* Keep Max Material, next to the Max Material button (not in network games) */
+    Button* button_keep{nullptr};
 
 public:
     AllocMenu(UnitInfo* unit);
@@ -201,6 +211,21 @@ AllocMenu::AllocMenu(UnitInfo* unit) : Window(ALLOCFRM, GameManager_GetDialogWin
     complex->GetCargoMining(production, capacity);
     complex->GetCargoMinable(usage);
     complex->GetCargoInfo(complex_materials, complex_capacity);
+
+    if (buttons[ALLOCATION_MENU_MAX_MATERIAL_BUTTON] && !Remote_IsNetworkGame) {
+        button_keep = new (std::nothrow) Button(UNCHKED, CHECKED, AllocMenu_KeepUlx, AllocMenu_KeepUly);
+        button_keep->Copy(window.id);
+        button_keep->SetFlags(1);
+        button_keep->SetPValue(GNW_INPUT_PRESS + AllocMenu_KeepKey);
+        button_keep->SetRValue(GNW_INPUT_PRESS + AllocMenu_KeepKey);
+        button_keep->SetSfx(MBUTT0);
+        button_keep->RegisterButton(window.id);
+        button_keep->SetRestState(MaxMaterial_IsKept(&*complex));
+
+        Text_SetFont(GNW_TEXT_FONT_5);
+        Text_TextBox(window.buffer, window.width, _(d8a7), AllocMenu_KeepUlx + 25, AllocMenu_KeepUly - 2, 120, 24,
+                     COLOR_GREEN, false, true);
+    }
 
     DrawCargoBars();
 
@@ -598,6 +623,9 @@ void AllocMenu::Deinit() {
         delete buttons[i];
     }
 
+    delete button_keep;
+    button_keep = nullptr;
+
     delete[] cargo_bars_buffer;
 }
 
@@ -703,55 +731,44 @@ void AllocMenu::OnClickGoldBar() {
 }
 
 void AllocMenu::OnClickMaterialFirst() {
-    /* clear the current allocation, then fuel for what the complex burns (as much as there is when that is less), as
-     * much material as possible, and gold with what is left, each without taking from the ones before it
+    /* exactly the fuel the complex burns (all there is when that is less), then as much material as the mines can give
+     * without less fuel, then as much gold as they can give without less of either, over all mines together
      */
-    if (production.raw) {
-        AllocMenu_ReduceProduction(&*complex, CARGO_MATERIALS, production.raw);
-        complex->material -= production.raw;
-        production.free_capacity += production.raw;
-        production.raw = 0;
-    }
+    ApplyMaxMaterial();
 
-    if (production.fuel) {
-        AllocMenu_ReduceProduction(&*complex, CARGO_FUEL, production.fuel);
-        complex->fuel -= production.fuel;
-        production.free_capacity += production.fuel;
-        production.fuel = 0;
-    }
-
-    if (production.gold) {
-        AllocMenu_ReduceProduction(&*complex, CARGO_GOLD, production.gold);
-        complex->gold -= production.gold;
-        production.free_capacity += production.gold;
-        production.gold = 0;
-    }
-
-    /* the fuel the power generators and other buildings of the complex use each turn */
-    const int32_t fuel_needed = std::min<int32_t>(std::max<int32_t>(usage.fuel, 0), production.free_capacity);
-
-    int32_t amount = AllocMenu_Optimize(&*complex, CARGO_FUEL, fuel_needed, CARGO_FUEL);
-
-    production.fuel += amount;
-    production.free_capacity -= amount;
-    complex->fuel += amount;
-
-    amount = AllocMenu_Optimize(&*complex, CARGO_MATERIALS, production.free_capacity, CARGO_FUEL | CARGO_MATERIALS);
-
-    production.raw += amount;
-    production.free_capacity -= amount;
-    complex->material += amount;
-
-    amount =
-        AllocMenu_Optimize(&*complex, CARGO_GOLD, production.free_capacity, CARGO_FUEL | CARGO_MATERIALS | CARGO_GOLD);
-
-    production.gold += amount;
-    production.free_capacity -= amount;
-    complex->gold += amount;
-
-    buttons[11]->PlaySound();
+    buttons[ALLOCATION_MENU_MAX_MATERIAL_BUTTON]->PlaySound();
 
     DrawCargoBars();
+}
+
+void AllocMenu::ApplyMaxMaterial() {
+    Cargo old_production = production;
+    Cargo new_capacity;
+
+    MaxMaterial_Allocate(&*complex);
+
+    complex->GetCargoMining(production, new_capacity);
+
+    complex->material += production.raw - old_production.raw;
+    complex->fuel += production.fuel - old_production.fuel;
+    complex->gold += production.gold - old_production.gold;
+}
+
+void AllocMenu::OnClickKeepMaxMaterial() {
+    /* the check box switches on its own, its state is the setting */
+    const bool kept = win_button_down(button_keep->GetId()) != 0;
+
+    if (kept == MaxMaterial_IsKept(&*complex)) {
+        return;
+    }
+
+    MaxMaterial_SetKept(&*complex, kept);
+
+    /* switching it on allocates at once */
+    if (kept) {
+        ApplyMaxMaterial();
+        DrawCargoBars();
+    }
 }
 
 void AllocMenu::Run() {
@@ -838,6 +855,12 @@ void AllocMenu::Run() {
             case 1010: {
                 if (buttons[ALLOCATION_MENU_MAX_MATERIAL_BUTTON]) {
                     OnClickMaterialFirst();
+                }
+            } break;
+
+            case GNW_INPUT_PRESS + AllocMenu_KeepKey: {
+                if (button_keep) {
+                    OnClickKeepMaxMaterial();
                 }
             } break;
 

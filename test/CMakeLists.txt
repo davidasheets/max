@@ -40,6 +40,8 @@ add_executable(
     ../src/crc32.cpp
     atomicfile.cpp
     ../src/atomicfile.cpp
+    maxmaterial.cpp
+    ../src/maxmaterialsolver.cpp
     smartobjectarray.cpp
     smartstring.cpp
 )

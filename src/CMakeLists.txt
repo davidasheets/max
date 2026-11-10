@@ -76,6 +76,8 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/gfx.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/reportstats.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/allocmenu.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/maxmaterial.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/maxmaterialsolver.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/repairshopmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/reportmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/unitstats.cpp

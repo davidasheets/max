@@ -38,6 +38,7 @@
 #include "heatmap.hpp"
 #include "maphashrepair.hpp"
 #include "menu.hpp"
+#include "maxmaterial.hpp"
 #include "message_manager.hpp"
 #include "missionmanager.hpp"
 #include "missionregistry.hpp"
@@ -579,6 +580,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
         RepairUpgrade_InitOff();
         EconomyReport_ClearHistory();
         SurveyCoordination_Clear();
+        MaxMaterial_Clear();
 
         return false;
     }
@@ -644,6 +646,13 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
             SurveyCoordination_Clear();
         }
 
+        if (extensions.contains("max_material")) {
+            MaxMaterial_LoadState(extensions["max_material"].dump());
+
+        } else {
+            MaxMaterial_Clear();
+        }
+
     } catch (const std::exception& e) {
         SDL_Log("Save file extensions are damaged (%s).", e.what());
 
@@ -654,6 +663,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
         RepairUpgrade_InitOff();
         EconomyReport_ClearHistory();
         SurveyCoordination_Clear();
+        MaxMaterial_Clear();
     }
 
     return states_kept;
@@ -1067,6 +1077,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["in_transit"] = nlohmann::json::parse(MapHashRepair_SaveInTransit());
             extensions["economy_history"] = nlohmann::json::parse(EconomyReport_SaveState());
             extensions["survey_claims"] = nlohmann::json::parse(SurveyCoordination_SaveState());
+            extensions["max_material"] = nlohmann::json::parse(MaxMaterial_SaveState());
             /* units in the middle of an action continue after a load, see SaveLoad_LoadUnitStates() */
             extensions["unit_states"] = 1;
 

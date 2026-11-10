@@ -38,6 +38,7 @@
 #include "game_manager.hpp"
 #include "gfx.hpp"
 #include "hash.hpp"
+#include "maxmaterial.hpp"
 #include "message_manager.hpp"
 #include "mouseevent.hpp"
 #include "paths_manager.hpp"
@@ -5106,6 +5107,9 @@ void UnitInfo::Animate() {
 
 void UnitInfo::PowerUp(int32_t factor) {
     Cargo_UpdateResourceLevels(this, factor);
+
+    /* a complex that keeps Max Material mines again for the new fuel need or the new set of mines */
+    MaxMaterial_Maintain(GetComplex());
 
     SetOrderState(ORDER_STATE_EXECUTING_ORDER);
 

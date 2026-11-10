@@ -656,6 +656,13 @@ Transfer (the x-fer button, or the X key) is also available for a connector and 
 their own, as long as their complex has a storage unit: the cargo is taken from or put into the matching storage of the
 complex, just as if the transfer had been started from that storage. Moving the mouse over Upgrade or Upgrade All in the
 popup menu of a building shows what the upgrade costs and how much material the complex has. The allocation screen of
-mining stations has a Max Material button that sets the mining to the fuel the complex uses each turn (its power
-generators and other buildings; all the fuel the mines can reach when that is less), then as much material as possible,
-and gold with what is left.
+mining stations has a Max Material button that sets the mining of all mines of the complex together: exactly the fuel
+the complex uses each turn (its power generators and other buildings; all the fuel the mines can reach when that is
+less), then as much material as the mines can give without less fuel, then as much gold as they can give without less
+fuel or material. Fuel comes from the mines where it costs the least material, so a mine rich in both keeps mining
+material when another mine can give the fuel. The Keep check box next to the button (not in network games) keeps the
+complex on Max Material: the allocation is done again whenever the fuel the complex needs changes (a power generator or
+station is built, switched on or off, or lost) or its mines change (a new mine, a mine switched on or off). The setting
+is kept per complex in the save file; when complexes are joined or split, the resulting complex can lose it (tick Keep
+again). Changing the
+allocation by hand leaves Keep on, the next change of the complex allocates again.

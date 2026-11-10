@@ -29,6 +29,7 @@
 #include "game_manager.hpp"
 #include "hash.hpp"
 #include "heatmap.hpp"
+#include "maxmaterial.hpp"
 #include "paths_manager.hpp"
 #include "quickbuild.hpp"
 #include "remote.hpp"
@@ -934,6 +935,9 @@ void Access_UpdateResourcesTotal(Complex* complex) {
             complex->workers += inventory.life;
         }
     }
+
+    /* a complex that keeps Max Material allocates again when its fuel need or its mines changed */
+    MaxMaterial_Maintain(complex);
 }
 
 uint8_t Access_GetSurfaceType(int32_t grid_x, int32_t grid_y) {
