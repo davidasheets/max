@@ -395,6 +395,11 @@ and its backups, newest first, with the name, the turn and the date of each file
 the arrow and Page keys, and press Load to play from that file; the arrow buttons scroll a longer list. The backups
 cannot be saved over from this screen.
 
+Each slot of the Load and Save screens shows the turn of the save and the date and time the file was written
+("T12 2026-11-10 09:11") above its name, where the original game showed the file name. The turn is read from the save
+itself; the Autosaves list uses it too (for files whose name does not end with the turn). Saves of the original game
+show the date only.
+
 ### More Preferences
 
 The More... button of the Preferences (in a game) and of the Setup screen (in the main menu) opens a second page with

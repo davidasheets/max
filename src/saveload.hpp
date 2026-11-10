@@ -43,6 +43,8 @@ struct SaveFileInfo {
     uint32_t random_seed;
     /// the checksum does not match or the header is cut, loading it is refused
     bool damaged{false};
+    /// the turn the game was saved in, -1 when unknown (older formats, the map is missing)
+    int32_t turn{-1};
 };
 
 std::filesystem::path SaveLoad_GetFilePath(const MissionCategory mission_category, const int32_t save_slot,

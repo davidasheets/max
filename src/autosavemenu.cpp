@@ -77,7 +77,8 @@ int32_t AutosaveMenu_GetTurn(const std::string& save_name) {
 
 std::string AutosaveMenu_GetDetails(const SaveFileInfo& info) {
     std::string result = info.file_name;
-    const int32_t turn = AutosaveMenu_GetTurn(info.save_name);
+    /* the turn read from the save, or the number in the name of the autosave when the save does not tell */
+    const int32_t turn = info.turn >= 0 ? info.turn : AutosaveMenu_GetTurn(info.save_name);
     char text[40];
     SDL_PathInfo path_info;
     SDL_DateTime date_time;

@@ -76,6 +76,8 @@ public:
     ButtonID bid;
     char file_name[15];
     char save_name[30];
+    /* the turn and the date of the save, shown instead of the file name */
+    char details[40];
     char in_use;
     uint32_t save_file_type;
     TextEdit* text_edit;
@@ -101,6 +103,7 @@ uint16_t SaveLoadMenu_TurnTimer;
 
 static char SaveLoadMenu_SaveSlotTextEditBuffer[30];
 
+static std::string SaveLoadMenu_GetSaveDetails(const SaveFileInfo& info);
 static void SaveLoadMenu_DrawSaveSlotResource(uint8_t* image, int32_t width, ResourceID id, const char* title,
                                               int32_t font_num);
 static Button* SaveLoadMenu_CreateButton(WinID wid, ResourceID up, ResourceID down, int32_t ulx, int32_t uly,
@@ -128,6 +131,28 @@ Button* SaveLoadMenu_CreateButton(WinID wid, ResourceID up, ResourceID down, int
     button->Enable();
 
     return button;
+}
+
+/* "T147 2026-11-09 14:03": the turn read from the save (left out when unknown) and the time the file was written. */
+std::string SaveLoadMenu_GetSaveDetails(const SaveFileInfo& info) {
+    std::string result;
+    char text[40];
+    SDL_PathInfo path_info;
+    SDL_DateTime date_time;
+
+    if (info.turn >= 0) {
+        snprintf(text, sizeof(text), "T%i ", info.turn);
+        result += text;
+    }
+
+    if (SDL_GetPathInfo(info.file_path.string().c_str(), &path_info) &&
+        SDL_TimeToDateTime(path_info.modify_time, &date_time, true)) {
+        snprintf(text, sizeof(text), "%04d-%02d-%02d %02d:%02d", date_time.year, date_time.month, date_time.day,
+                 date_time.hour, date_time.minute);
+        result += text;
+    }
+
+    return result;
 }
 
 void SaveLoadMenu_DrawSaveSlotResource(uint8_t* image, int32_t width, ResourceID id, const char* title,
@@ -247,6 +272,8 @@ void SaveLoadMenu_Init(const MissionCategory mission_category, SaveSlot* slots, 
             slots[i].in_use = true;
             SDL_utf8strlcpy(slots[i].file_name, save_file_info.file_name.c_str(), sizeof(slots[i].file_name));
             SDL_utf8strlcpy(slots[i].save_name, save_file_info.save_name.c_str(), sizeof(slots[i].save_name));
+            SDL_utf8strlcpy(slots[i].details, SaveLoadMenu_GetSaveDetails(save_file_info).c_str(),
+                            sizeof(slots[i].details));
             slots[i].save_file_type = save_file_info.save_file_category;
 
         } else {
@@ -257,6 +284,7 @@ void SaveLoadMenu_Init(const MissionCategory mission_category, SaveSlot* slots, 
             slots[i].in_use = false;
             SDL_utf8strlcpy(slots[i].file_name, file_name.c_str(), sizeof(slots[i].file_name));
             slots[i].save_name[0] = '\0';
+            slots[i].details[0] = '\0';
             slots[i].save_file_type = mission_category;
         }
 
@@ -515,6 +543,21 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
                         SaveQueue_Save(slots[save_slot_index].file_name, slots[save_slot_index].save_name, true);
                         slots[save_slot_index].in_use = true;
                         slots[save_slot_index].save_file_type = mission_category;
+
+                        /* the turn and date of the save just written, or of the old one while the new one waits */
+                        {
+                            struct SaveFileInfo written_info;
+
+                            slots[save_slot_index].details[0] = '\0';
+
+                            if (SaveLoad_GetSaveFileInfo(SaveLoad_GetSaveFileCategory(mission_category),
+                                                         SaveLoadMenu_FirstSaveSlotOnPage + save_slot_index,
+                                                         written_info)) {
+                                SDL_utf8strlcpy(slots[save_slot_index].details,
+                                                SaveLoadMenu_GetSaveDetails(written_info).c_str(),
+                                                sizeof(slots[save_slot_index].details));
+                            }
+                        }
                         slots[save_slot_index].DrawSaveSlot(slots[save_slot_index].save_file_type);
                         win_draw(WindowManager_GetWindow(WINDOW_MAIN_WINDOW)->id);
                         SaveLoadMenu_SaveSlot = SaveLoadMenu_FirstSaveSlotOnPage + save_slot_index;
@@ -731,6 +774,7 @@ SaveSlot::SaveSlot() {
     bid = -1;
     file_name[0] = '\0';
     save_name[0] = '\0';
+    details[0] = '\0';
     in_use = false;
     save_file_type = 0;
     text_edit = nullptr;
@@ -805,19 +849,23 @@ void SaveSlot::AcceptEditedText() { text_edit->AcceptEditedText(); }
 void SaveSlot::DrawSaveSlot(int32_t game_file_type) {
     const char* filename;
     const char* filetype;
+    /* a save in the slot shows its turn and date in the small font, an empty slot the file it will be saved to */
+    const bool show_details = in_use && details[0] != '\0';
+    const char* name_down = show_details ? details : file_name;
+    const int32_t name_font = show_details ? GNW_TEXT_FONT_2 : GNW_TEXT_FONT_5;
 
     if (in_use) {
-        filename = file_name;
+        filename = show_details ? details : file_name;
         filetype = SaveLoadMenu_SaveTypeTitles[game_file_type];
     } else {
         filename = "";
         filetype = "";
     }
 
-    SaveLoadMenu_DrawSaveSlotResource(image_up, width, FNAME_UP, filename, GNW_TEXT_FONT_5);
+    SaveLoadMenu_DrawSaveSlotResource(image_up, width, FNAME_UP, filename, name_font);
     SaveLoadMenu_DrawSaveSlotResource(image_up, width, FTYPE_UP, filetype, GNW_TEXT_FONT_2);
 
-    SaveLoadMenu_DrawSaveSlotResource(image_down, width, FNAME_DN, file_name, GNW_TEXT_FONT_5);
+    SaveLoadMenu_DrawSaveSlotResource(image_down, width, FNAME_DN, name_down, name_font);
     SaveLoadMenu_DrawSaveSlotResource(image_down, width, FTYPE_DN, SaveLoadMenu_SaveTypeTitles[game_file_type],
                                       GNW_TEXT_FONT_2);
 }

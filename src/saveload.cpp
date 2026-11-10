@@ -241,6 +241,100 @@ bool SaveLoad_GetSaveFileInfoV70(SmartFileReader& file, struct SaveFileInfo& sav
     return result;
 }
 
+/* The part of a V71/V72 save file that every team has, in the order of the file. */
+static void SaveLoad_ReadTeamInfo(SmartFileReader& file, CTInfo* team_info, uint16_t* selected_unit_id) {
+    file.Read(team_info->team_type);
+    file.Read(team_info->finished_turn);
+    file.Read(team_info->team_clan);
+    file.Read(team_info->research_topics);
+    file.Read(team_info->team_points);
+    file.Read(team_info->number_of_objects_created);
+    file.Read(team_info->unit_counters);
+    file.Read(team_info->screen_locations);
+    file.Read(team_info->score_graph, sizeof(team_info->score_graph));
+    file.Read(*selected_unit_id);
+    file.Read(team_info->zoom_level);
+    file.Read(team_info->camera_position.x);
+    file.Read(team_info->camera_position.y);
+    file.Read(team_info->display_button_range);
+    file.Read(team_info->display_button_scan);
+    file.Read(team_info->display_button_status);
+    file.Read(team_info->display_button_colors);
+    file.Read(team_info->display_button_hits);
+    file.Read(team_info->display_button_ammo);
+    file.Read(team_info->display_button_names);
+    file.Read(team_info->display_button_minimap_2x);
+    file.Read(team_info->display_button_minimap_tnt);
+    file.Read(team_info->display_button_grid);
+    file.Read(team_info->display_button_survey);
+    file.Read(team_info->stats_factories_built);
+    file.Read(team_info->stats_mines_built);
+    file.Read(team_info->stats_buildings_built);
+    file.Read(team_info->stats_units_built);
+    file.Read(team_info->casualties);
+    file.Read(team_info->stats_gold_spent_on_upgrades);
+}
+
+/* The turn of a V71/V72 save, read from the file without loading it: the header has been read up to the random seed
+ * (and the game options when \p options_read). The map data in between is skipped, its size follows from the world.
+ * \return The turn, or -1 when it cannot be found (the map of the save is missing, the file is damaged).
+ */
+static int32_t SaveLoad_ReadTurn(SmartFileReader& file, const std::string& world, const bool options_read) {
+    if (!options_read) {
+        uint32_t timers[3];
+        int32_t options[12];
+
+        file.Read(timers);
+        file.Read(options);
+    }
+
+    int32_t preferences[7];
+
+    file.Read(preferences);
+
+    const int32_t world_index = CustomMaps_FindWorldByKey(world);
+
+    if (world_index < 0) {
+        return -1;
+    }
+
+    /* the original worlds are all 112 x 112 squares */
+    Point map_size(112, 112);
+
+    if (CustomMaps_IsCustomWorld(world_index)) {
+        const CustomMap* map = CustomMaps_GetMapByWorld(world_index);
+
+        if (map == nullptr || map->size.x <= 0 || map->size.y <= 0) {
+            return -1;
+        }
+
+        map_size = map->size;
+    }
+
+    const size_t cell_count = static_cast<size_t>(map_size.x) * map_size.y;
+    const size_t cargo_size = FileTeams_IsLegacy(file.GetFormat()) ? sizeof(uint16_t) : sizeof(uint32_t);
+    std::vector<uint8_t> skipped(cell_count * (sizeof(uint8_t) + cargo_size));
+
+    file.Read(skipped.data(), skipped.size());
+
+    for (int32_t file_team = 0; file_team < FileTeams_GetCount(file.GetFormat()); ++file_team) {
+        CTInfo team_info;
+        uint16_t selected_unit_id;
+
+        SaveLoad_ReadTeamInfo(file, &team_info, &selected_unit_id);
+    }
+
+    uint32_t active_turn_team;
+    uint32_t player_team;
+    uint32_t turn_counter;
+
+    file.Read(active_turn_team);
+    file.Read(player_team);
+    file.Read(turn_counter);
+
+    return file.HasFailed() || turn_counter > 100000 ? -1 : static_cast<int32_t>(turn_counter);
+}
+
 bool SaveLoad_GetSaveFileInfoV71(SmartFileReader& file, struct SaveFileInfo& save_file_info, const bool load_options) {
     bool result;
 
@@ -293,6 +387,10 @@ bool SaveLoad_GetSaveFileInfoV71(SmartFileReader& file, struct SaveFileInfo& sav
             SaveLoad_LoadOptions(file, true);
         }
 
+        /* the header decides whether the file looks damaged, the turn further in is a bonus */
+        save_file_info.damaged = file.HasFailed();
+        save_file_info.turn = save_file_info.damaged ? -1 : SaveLoad_ReadTurn(file, world, load_options);
+
         save_file_info.version = version;
         save_file_info.script = binary_script;
         save_file_info.save_file_category = save_file_category;
@@ -341,7 +439,7 @@ bool SaveLoad_GetSaveFileInfo(const std::filesystem::path& filepath, struct Save
                 result = SaveLoad_GetSaveFileInfoV71(file, save_file_info, load_options);
 
                 /* the slot stays visible with a mark, loading it shows why it is refused */
-                if (result && (file.GetChecksum() == SmartFileChecksum::BAD || file.HasFailed())) {
+                if (result && (file.GetChecksum() == SmartFileChecksum::BAD || save_file_info.damaged)) {
                     save_file_info.save_name = std::string(_(d898)) + save_file_info.save_name;
                     save_file_info.damaged = true;
                 }
@@ -1518,36 +1616,7 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
         const uint16_t team = FileTeams_FromFile(static_cast<uint16_t>(file_team), format);
         CTInfo* team_info = &UnitsManager_TeamInfo[team];
 
-        file.Read(team_info->team_type);
-        file.Read(team_info->finished_turn);
-        file.Read(team_info->team_clan);
-        file.Read(team_info->research_topics);
-        file.Read(team_info->team_points);
-        file.Read(team_info->number_of_objects_created);
-        file.Read(team_info->unit_counters);
-        file.Read(team_info->screen_locations);
-        file.Read(team_info->score_graph, sizeof(team_info->score_graph));
-        file.Read(selected_unit_ids[team]);
-        file.Read(team_info->zoom_level);
-        file.Read(team_info->camera_position.x);
-        file.Read(team_info->camera_position.y);
-        file.Read(team_info->display_button_range);
-        file.Read(team_info->display_button_scan);
-        file.Read(team_info->display_button_status);
-        file.Read(team_info->display_button_colors);
-        file.Read(team_info->display_button_hits);
-        file.Read(team_info->display_button_ammo);
-        file.Read(team_info->display_button_names);
-        file.Read(team_info->display_button_minimap_2x);
-        file.Read(team_info->display_button_minimap_tnt);
-        file.Read(team_info->display_button_grid);
-        file.Read(team_info->display_button_survey);
-        file.Read(team_info->stats_factories_built);
-        file.Read(team_info->stats_mines_built);
-        file.Read(team_info->stats_buildings_built);
-        file.Read(team_info->stats_units_built);
-        file.Read(team_info->casualties);
-        file.Read(team_info->stats_gold_spent_on_upgrades);
+        SaveLoad_ReadTeamInfo(file, team_info, &selected_unit_ids[team]);
     }
 
     {
