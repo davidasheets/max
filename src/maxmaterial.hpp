@@ -31,7 +31,8 @@ class Complex;
 /* Max Material: the mining allocation of a complex that
  * 1. mines exactly the fuel its buildings burn (all the fuel there is when that is less),
  * 2. then as much material as possible without less fuel,
- * 3. then as much gold as possible without less fuel or material.
+ * 3. then as much gold as possible without less fuel or material,
+ * 4. then more fuel with the capacity that is still free.
  * Each mine can mine 16 a turn in all and at most what lies under it of each kind. The allocation is the
  * lexicographic optimum over all mines, found as a min cost flow, so a mine with both fuel and material gives its fuel
  * only when no other mine can.

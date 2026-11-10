@@ -659,7 +659,7 @@ popup menu of a building shows what the upgrade costs and how much material the 
 mining stations has a Max Material button that sets the mining of all mines of the complex together: exactly the fuel
 the complex uses each turn (its power generators and other buildings; all the fuel the mines can reach when that is
 less), then as much material as the mines can give without less fuel, then as much gold as they can give without less
-fuel or material. Fuel comes from the mines where it costs the least material, so a mine rich in both keeps mining
+fuel or material, and last more fuel with whatever capacity is still free. Fuel comes from the mines where it costs the least material, so a mine rich in both keeps mining
 material when another mine can give the fuel. The Keep check box next to the button (not in network games) keeps the
 complex on Max Material: the allocation is done again whenever the fuel the complex needs changes (a power generator or
 station is built, switched on or off, or lost) or its mines change (a new mine, a mine switched on or off). The setting

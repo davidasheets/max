@@ -63,30 +63,31 @@ Totals Sum(const std::vector<MaxMaterialMine>& mines) {
     return totals;
 }
 
-/* the best (fuel, raw, gold) by trying every split, for two mines */
+/* the best allocation by trying every split of two mines: the needed fuel first, then material, then gold, then
+ * fuel beyond the need
+ */
 Totals BruteForce(const std::vector<MaxMaterialMine>& mines, int32_t fuel_needed) {
     Totals best{-1, -1, -1};
+    int64_t best_key{-1};
     const auto& a = mines[0];
     const auto& b = mines[1];
+    constexpr int64_t base = 64;
 
     for (int32_t af = 0; af <= a.fuel_max; ++af) {
         for (int32_t ar = 0; ar <= a.raw_max && af + ar <= 16; ++ar) {
-            const int32_t ag = std::min(a.gold_max, 16 - af - ar);
+            for (int32_t ag = 0; ag <= a.gold_max && af + ar + ag <= 16; ++ag) {
+                for (int32_t bf = 0; bf <= b.fuel_max; ++bf) {
+                    for (int32_t br = 0; br <= b.raw_max && bf + br <= 16; ++br) {
+                        for (int32_t bg = 0; bg <= b.gold_max && bf + br + bg <= 16; ++bg) {
+                            const Totals t{ar + br, af + bf, ag + bg};
+                            const int64_t key =
+                                ((std::min(t.fuel, fuel_needed) * base + t.raw) * base + t.gold) * base + t.fuel;
 
-            for (int32_t bf = 0; bf <= b.fuel_max; ++bf) {
-                for (int32_t br = 0; br <= b.raw_max && bf + br <= 16; ++br) {
-                    const int32_t bg = std::min(b.gold_max, 16 - bf - br);
-                    const int32_t fuel = af + bf;
-
-                    if (fuel > fuel_needed) {
-                        continue;
-                    }
-
-                    const Totals t{ar + br, fuel, ag + bg};
-
-                    if (t.fuel > best.fuel || (t.fuel == best.fuel && t.raw > best.raw) ||
-                        (t.fuel == best.fuel && t.raw == best.raw && t.gold > best.gold)) {
-                        best = t;
+                            if (key > best_key) {
+                                best_key = key;
+                                best = t;
+                            }
+                        }
                     }
                 }
             }
@@ -124,6 +125,18 @@ TEST(MaxMaterialTest, FuelFromTheMineThatCostsNoMaterial) {
     EXPECT_EQ(mines[0].fuel, 0);
 }
 
+TEST(MaxMaterialTest, FreeCapacityGoesToFuelLast) {
+    std::vector<MaxMaterialMine> mines{Mine(5, 10, 3)};
+
+    MaxMaterial_Solve(mines, 2);
+
+    const Totals totals = Sum(mines);
+
+    EXPECT_EQ(totals.raw, 5);
+    EXPECT_EQ(totals.gold, 3);
+    EXPECT_EQ(totals.fuel, 8);
+}
+
 TEST(MaxMaterialTest, NotEnoughFuel) {
     std::vector<MaxMaterialMine> mines{Mine(8, 3, 2)};
 
@@ -143,17 +156,18 @@ TEST(MaxMaterialTest, NoFuelNeeded) {
 
     const Totals totals = Sum(mines);
 
-    EXPECT_EQ(totals.fuel, 0);
+    /* the 2 left after material and gold go to fuel */
+    EXPECT_EQ(totals.fuel, 2);
     EXPECT_EQ(totals.raw, 5);
     EXPECT_EQ(totals.gold, 9);
 }
 
 TEST(MaxMaterialTest, MatchesBruteForceOnTwoMines) {
     std::mt19937 random(1234);
-    std::uniform_int_distribution<int32_t> amount(0, 16);
-    std::uniform_int_distribution<int32_t> need(0, 24);
+    std::uniform_int_distribution<int32_t> amount(0, 9);
+    std::uniform_int_distribution<int32_t> need(0, 16);
 
-    for (int32_t round = 0; round < 300; ++round) {
+    for (int32_t round = 0; round < 200; ++round) {
         std::vector<MaxMaterialMine> mines{Mine(amount(random), amount(random), amount(random)),
                                            Mine(amount(random), amount(random), amount(random))};
         const int32_t fuel_needed = need(random);

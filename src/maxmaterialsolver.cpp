@@ -123,9 +123,12 @@ void MaxMaterial_Solve(std::vector<MaxMaterialMine>& mines, int32_t fuel_needed)
     const int32_t first_mine = 4;
     const int32_t sink = first_mine + mine_count;
 
-    /* a unit of fuel is worth more than any amount of material, a unit of material more than any amount of gold */
+    /* A unit of the needed fuel is worth more than any amount of material, a unit of material more than any amount of
+     * gold, a unit of gold more than any amount of fuel beyond the need, which fills what capacity is left.
+     */
     const int64_t total = static_cast<int64_t>(mine_count) * MaxMaterial_MineCapacity + 1;
-    const int64_t gold_value = 1;
+    const int64_t extra_fuel_value = 1;
+    const int64_t gold_value = total * extra_fuel_value;
     const int64_t raw_value = total * gold_value;
     const int64_t fuel_value = total * raw_value;
 
@@ -133,6 +136,7 @@ void MaxMaterial_Solve(std::vector<MaxMaterialMine>& mines, int32_t fuel_needed)
     std::vector<std::array<int32_t, 3>> mine_edges(mine_count);
 
     network.AddEdge(source, fuel_node, std::max(fuel_needed, 0), -fuel_value);
+    network.AddEdge(source, fuel_node, mine_count * MaxMaterial_MineCapacity, -extra_fuel_value);
     network.AddEdge(source, raw_node, mine_count * MaxMaterial_MineCapacity, -raw_value);
     network.AddEdge(source, gold_node, mine_count * MaxMaterial_MineCapacity, -gold_value);
 
