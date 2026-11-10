@@ -32,6 +32,7 @@
 #include <string>
 #include <vector>
 
+#include "aieconomy.hpp"
 #include "aiplayer.hpp"
 #include "airesearch.hpp"
 #include "aiteams.hpp"
@@ -473,6 +474,19 @@ public:
         for (const auto& entry : entries) {
             if (entry.strategy != entry.original) {
                 AiPlayer_Teams[entry.team].SetStrategy(entry.strategy);
+
+                /* Fortress comes with its own economy and research, as values of the game for this team only. Other
+                 * strategies leave the values alone, and the AI dialogs can change them again. */
+                if (entry.strategy == AI_STRATEGY_FORTRESS) {
+                    AiEconomyTeamConfigs economy = AiEconomy_GetTeamConfigs();
+                    AiResearchTeamConfigs research = AiResearch_GetTeamConfigs();
+
+                    economy.teams[entry.team] = AiEconomy_GetPresetConfig(AI_ECONOMY_PRESET_FORTRESS);
+                    research.teams[entry.team] = AiResearch_GetPresetConfig(AI_RESEARCH_PRESET_ARMOURED);
+
+                    AiEconomy_SetTeamConfigs(economy);
+                    AiResearch_SetTeamConfigs(research);
+                }
             }
         }
     }
@@ -948,7 +962,11 @@ constexpr AiSettingsLayout AiSettingsMenu_LargeLayout{PREFSPIC, 30, 370, {108, 1
 /* The strategies of the computer players: a team and its clan as the label, the strategy in a field of its own. */
 constexpr AiSettingsLayout AiSettingsMenu_LongLabelLayout{PREFSPIC, 30, 370, {108, 12, 292, 29}, 60, 24, 165,
                                                           290,      80, 383, {95, 168, 241}};
+/* Many rows: the rows start higher and the information box is shorter, so that every row keeps 16 pixels. */
+constexpr AiSettingsLayout AiSettingsMenu_TallLayout{PREFSPIC, 30, 370, {108, 12, 292, 29}, 38, 20, 150,
+                                                     336,      44, 383, {95, 168, 241}};
 constexpr int32_t AiSettingsMenu_SmallLayoutRows{9};
+constexpr int32_t AiSettingsMenu_LargeLayoutRows{14};
 constexpr int32_t AiSettingsMenu_MaxRows{20};
 
 const AiSettingsLayout& AiSettingsMenu_GetLayout(const AiSettingsModel& model) {
@@ -956,8 +974,12 @@ const AiSettingsLayout& AiSettingsMenu_GetLayout(const AiSettingsModel& model) {
         return AiSettingsMenu_LongLabelLayout;
     }
 
-    return model.GetRowCount() <= AiSettingsMenu_SmallLayoutRows ? AiSettingsMenu_SmallLayout
-                                                                 : AiSettingsMenu_LargeLayout;
+    if (model.GetRowCount() <= AiSettingsMenu_SmallLayoutRows) {
+        return AiSettingsMenu_SmallLayout;
+    }
+
+    return model.GetRowCount() <= AiSettingsMenu_LargeLayoutRows ? AiSettingsMenu_LargeLayout
+                                                                 : AiSettingsMenu_TallLayout;
 }
 
 enum : int32_t {

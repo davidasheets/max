@@ -21,6 +21,7 @@
 
 #include "taskdefenseassistant.hpp"
 
+#include "aieconomy.hpp"
 #include "task_manager.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
@@ -42,9 +43,17 @@ uint8_t TaskDefenseAssistant::GetType() const { return TaskType_TaskDefenseAssis
 void TaskDefenseAssistant::BeginTurn() {
     if (Task_EstimateTurnsTillMissionEnd() >=
         UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[m_team], unit_type)->GetAttribute(ATTRIB_TURNS)) {
-        Point site;
+        /* the original game wants one turret of the type near every building and orders one per turn */
+        const int32_t depth = AiEconomy_Get(m_team, AI_ECONOMY_DEFENSE_DEPTH);
+        const int32_t orders = AiEconomy_Get(m_team, AI_ECONOMY_DEFENSE_ORDERS);
 
-        if (manager->FindDefenseSite(unit_type, nullptr, site, 1, TASK_PRIORITY_BUILDING_DEFENSE)) {
+        for (int32_t i = 0; i < orders; ++i) {
+            Point site;
+
+            if (!manager->FindDefenseSite(unit_type, nullptr, site, depth, TASK_PRIORITY_BUILDING_DEFENSE)) {
+                break;
+            }
+
             SmartPointer<TaskCreateBuilding> create_building_task(new (std::nothrow) TaskCreateBuilding(
                 this, TASK_PRIORITY_BUILDING_DEFENSE, unit_type, site, &*manager));
 

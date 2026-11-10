@@ -102,7 +102,8 @@ void AiPlayer::RebuildWeightTables(ResourceID unit_type, int32_t factor) {
 
 void AiPlayer::UpdateWeightTables() {
     switch (strategy) {
-        case AI_STRATEGY_DEFENSIVE: {
+        case AI_STRATEGY_DEFENSIVE:
+        case AI_STRATEGY_FORTRESS: {
             RebuildWeightTables(GUNTURRT, 3);
             RebuildWeightTables(ANTIMSSL, 3);
             RebuildWeightTables(ANTIAIR, 3);
@@ -1220,11 +1221,12 @@ static bool AiPlayer_IsClanStrategy(int32_t clan, int32_t strategy) {
             return strategy == AI_STRATEGY_SCOUT_HORDE || strategy == AI_STRATEGY_FAST_ATTACK;
 
         case TEAM_CLAN_7_KNIGHTS:
-            return strategy == AI_STRATEGY_DEFENSIVE;
+            return strategy == AI_STRATEGY_DEFENSIVE || strategy == AI_STRATEGY_FORTRESS;
 
         case TEAM_CLAN_AXIS_INC:
             return strategy == AI_STRATEGY_DEFENSIVE || strategy == AI_STRATEGY_MISSILES ||
-                   strategy == AI_STRATEGY_AIR || strategy == AI_STRATEGY_SEA || strategy == AI_STRATEGY_COMBINED_ARMS;
+                   strategy == AI_STRATEGY_AIR || strategy == AI_STRATEGY_SEA ||
+                   strategy == AI_STRATEGY_COMBINED_ARMS || strategy == AI_STRATEGY_FORTRESS;
 
         default:
             return true;
@@ -1239,7 +1241,8 @@ int32_t AiPlayer::SelectTeamClan() {
         case AI_STRATEGY_RANDOM: {
         } break;
 
-        case AI_STRATEGY_DEFENSIVE: {
+        case AI_STRATEGY_DEFENSIVE:
+        case AI_STRATEGY_FORTRESS: {
             if (Randomizer_Generate(7)) {
                 team_clan = TEAM_CLAN_7_KNIGHTS;
 
@@ -1324,6 +1327,7 @@ int32_t AiPlayer::SelectTeamClan() {
 void AiPlayer::RollGreenhouseRatio() {
     switch (strategy) {
         case AI_STRATEGY_DEFENSIVE:
+        case AI_STRATEGY_FORTRESS:
         case AI_STRATEGY_AIR:
         case AI_STRATEGY_SEA: {
             greenhouse_ratio = Randomizer_Generate(6) + 7;
@@ -1360,7 +1364,8 @@ void AiPlayer::RollMinefieldDensity() {
                 }
             } break;
 
-            case AI_STRATEGY_DEFENSIVE: {
+            case AI_STRATEGY_DEFENSIVE:
+            case AI_STRATEGY_FORTRESS: {
                 minefield_density = (Randomizer_Generate(7) + Randomizer_Generate(7)) * 12;
             } break;
 
@@ -1463,6 +1468,24 @@ void AiPlayer::RollTeamMissionSupplies(int32_t clan) {
     }
 
     switch (strategy) {
+        case AI_STRATEGY_FORTRESS: {
+            /* mines first and many builders, no army: surveyors, constructors with a little material for the first
+             * mines, a scanner, a few upgrades and engineers with the rest of the gold */
+            AddUnitToTeamMissionSupplies(SURVEYOR, 0);
+            AddUnitToTeamMissionSupplies(SURVEYOR, 0);
+
+            for (int32_t i = 0; i < 3; ++i) {
+                AddUnitToTeamMissionSupplies(CONSTRCT, 20);
+            }
+
+            AddUnitToTeamMissionSupplies(SCANNER, 0);
+
+            ChooseInitialUpgrades(mission_supplies->team_gold / 8);
+
+            while (AddUnitToTeamMissionSupplies(ENGINEER, 8)) {
+            }
+        } break;
+
         case AI_STRATEGY_DEFENSIVE: {
             if (clan != TEAM_CLAN_AXIS_INC) {
                 AddUnitToTeamMissionSupplies(ENGINEER, 0);
@@ -1876,7 +1899,8 @@ SmartObjectArray<BuildOrder> AiPlayer::ChooseStrategicBuildOrders(bool mode) {
 
     if (!build_orders->GetCount()) {
         switch (strategy) {
-            case AI_STRATEGY_DEFENSIVE: {
+            case AI_STRATEGY_DEFENSIVE:
+            case AI_STRATEGY_FORTRESS: {
                 AddBuildOrder(&build_orders, player_team, ANTIMSSL, ATTRIB_RANGE);
                 AddBuildOrder(&build_orders, player_team, ANTIMSSL, ATTRIB_ATTACK);
 
@@ -4187,7 +4211,7 @@ bool AiPlayer::SelectStrategy() {
         char strategy_string[80];
         const char* strategy_strings[AI_STRATEGY_MAX] = {"random",        "defensive",   "missiles",   "air",
                                                          "sea",           "scout horde", "tank horde", "fast attack",
-                                                         "combined arms", "espionage"};
+                                                         "combined arms", "espionage",   "fortress"};
 
         SDL_utf8strlcpy(strategy_string,
                         ResourceManager_GetSettings()->GetStringValue(menu_team_strategy_setting[player_team]).c_str(),
@@ -4195,7 +4219,8 @@ bool AiPlayer::SelectStrategy() {
         if (strategy_string[0] != '\0') {
             for (int32_t i = 0; i < AI_STRATEGY_MAX; ++i) {
                 if (!SDL_strcasecmp(strategy_string, strategy_strings[i])) {
-                    if (strategy_scores[i] == 0) {
+                    /* Fortress has no score, the random choice never picks it */
+                    if (strategy_scores[i] == 0 && i != AI_STRATEGY_FORTRESS) {
                         strategy = AI_STRATEGY_RANDOM;
 
                     } else {
@@ -4213,7 +4238,7 @@ bool AiPlayer::SelectStrategy() {
         const int32_t chosen_strategy = Ai_GetChosenStrategy(player_team);
 
         if (chosen_strategy != AI_STRATEGY_RANDOM) {
-            if (strategy_scores[chosen_strategy] > 0) {
+            if (strategy_scores[chosen_strategy] > 0 || chosen_strategy == AI_STRATEGY_FORTRESS) {
                 strategy = chosen_strategy;
 
             } else {
@@ -4238,7 +4263,8 @@ bool AiPlayer::SelectStrategy() {
 
         for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
             if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER && team != player_team &&
-                AiPlayer_Teams[team].GetStrategy() != AI_STRATEGY_RANDOM) {
+                AiPlayer_Teams[team].GetStrategy() != AI_STRATEGY_RANDOM &&
+                AiPlayer_Teams[team].GetStrategy() != AI_STRATEGY_FORTRESS) {
                 --potential_strategies;
             }
         }
@@ -4355,8 +4381,8 @@ bool AiPlayer::SelectStrategy() {
 
     Point map_center(ResourceManager_MapSize.x / 2, ResourceManager_MapSize.y / 2);
 
-    if (strategy == AI_STRATEGY_DEFENSIVE || strategy == AI_STRATEGY_AIR || strategy == AI_STRATEGY_SEA ||
-        strategy == AI_STRATEGY_ESPIONAGE) {
+    if (strategy == AI_STRATEGY_DEFENSIVE || strategy == AI_STRATEGY_FORTRESS || strategy == AI_STRATEGY_AIR ||
+        strategy == AI_STRATEGY_SEA || strategy == AI_STRATEGY_ESPIONAGE) {
         int32_t maximum_distance = 0;
         int32_t distance;
 

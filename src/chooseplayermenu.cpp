@@ -24,6 +24,8 @@
 #include <algorithm>
 #include <tuple>
 
+#include "aieconomy.hpp"
+#include "airesearch.hpp"
 #include "enums.hpp"
 #include "grbuf.h"
 #include "helpmenu.hpp"
@@ -44,7 +46,7 @@ static constexpr int32_t ChoosePlayerMenu_StrategyNext{2010};
 /* r_value of the button that flips between teams 1 to 4 and teams 5 to 8 */
 static constexpr int32_t ChoosePlayerMenu_PageValue{2100};
 
-/* names of AI_STRATEGY_RANDOM ("Auto") to AI_STRATEGY_ESPIONAGE */
+/* names of AI_STRATEGY_RANDOM ("Auto") to AI_STRATEGY_FORTRESS */
 const char* ChoosePlayerMenu_GetStrategyName(int32_t strategy) {
     switch (strategy) {
         case AI_STRATEGY_DEFENSIVE:
@@ -65,6 +67,8 @@ const char* ChoosePlayerMenu_GetStrategyName(int32_t strategy) {
             return _(d7fc);
         case AI_STRATEGY_ESPIONAGE:
             return _(d7fd);
+        case AI_STRATEGY_FORTRESS:
+            return _(d8a5);
         default:
             return _(d7f4);
     }
@@ -299,9 +303,17 @@ void ChoosePlayerMenu::StepStrategy(int32_t row, int32_t step) {
     const int32_t strategy =
         std::clamp(settings->GetNumericValue(menu_team_computer_strategy_setting[team]), 0, AI_STRATEGY_MAX - 1);
 
+    const int32_t new_strategy = (strategy + step + AI_STRATEGY_MAX) % AI_STRATEGY_MAX;
+
     /* Auto and every strategy in a circle */
-    settings->SetNumericValue(menu_team_computer_strategy_setting[team],
-                              (strategy + step + AI_STRATEGY_MAX) % AI_STRATEGY_MAX);
+    settings->SetNumericValue(menu_team_computer_strategy_setting[team], new_strategy);
+
+    /* Fortress comes with its own economy and research: the team's own values, which the player can still change
+     * in the dialogs, other strategies leave them alone */
+    if (new_strategy == AI_STRATEGY_FORTRESS) {
+        AiEconomy_SetSettingsConfig(AiEconomy_GetPresetConfig(AI_ECONOMY_PRESET_FORTRESS), team);
+        AiResearch_SetSettingsConfig(AiResearch_GetPresetConfig(AI_RESEARCH_PRESET_ARMOURED), team);
+    }
 
     DrawStrategyLabels();
     win_draw(window->id);

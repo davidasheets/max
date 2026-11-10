@@ -187,7 +187,8 @@ void TaskManageBuildings::MarkMiningAreas(uint16_t** construction_map) {
                 (!mining_station_found && construction_map[x][y] != AREA_RESERVED)) {
                 uint32_t cargo = ResourceManager_CargoMap[ResourceManager_MapSize.x * y + x];
 
-                if ((cargo & hash_team_id) && (cargo & 0x1F) >= 8) {
+                /* a mine for the minimum also takes squares with less, as long as its area holds enough */
+                if ((cargo & hash_team_id) && (cargo & 0x1F) >= (mining_for_minimum ? 4 : 8)) {
                     FillMap(construction_map, x - 1, y - 1, x + 1, y + 1, AREA_RESERVED);
 
                 } else {
@@ -647,7 +648,11 @@ bool TaskManageBuildings::IsFavorableMiningSite(Point site) {
     Survey_GetTotalResourcesInArea(site.x, site.y, 1, &raw, &gold, &fuel, false, m_team);
 
     if (raw + gold + fuel >= 10) {
-        if (cargo_demand.raw < 0 || cargo_demand.gold < 0 || cargo_demand.fuel < 0) {
+        /* the gold the computer always holds back for a communication tower would allow only gold sites */
+        if (mining_for_minimum) {
+            result = true;
+
+        } else if (cargo_demand.raw < 0 || cargo_demand.gold < 0 || cargo_demand.fuel < 0) {
             cargo_total = -cargo_demand.raw;
 
             if (cargo_total < -cargo_demand.fuel) {
@@ -1081,6 +1086,13 @@ bool TaskManageBuildings::PlanNextBuildJob() {
                     }
                 } break;
 
+                case AI_STRATEGY_FORTRESS: {
+                    /* the late army comes from heavy vehicle plants */
+                    if (CreateBuildings(total_unit_count, LANDPLT, TASK_PRIORITY_BUILDING_EXPANSION)) {
+                        return true;
+                    }
+                } break;
+
                 case AI_STRATEGY_MISSILES: {
                 } break;
 
@@ -1452,8 +1464,14 @@ bool TaskManageBuildings::PlanMiningJob() {
         task_priority = TASK_PRIORITY_BUILDING_LOW;
     }
 
-    if (CreateBuilding(MININGST, this, task_priority)) {
-        mining_status = is_short ? "mine planned for the needs" : "mine planned for the minimum";
+    mining_for_minimum = is_below_minimum;
+
+    const bool is_planned = CreateBuilding(MININGST, this, task_priority);
+
+    mining_for_minimum = false;
+
+    if (is_planned) {
+        mining_status = is_below_minimum ? "mine planned for the minimum" : "mine planned for the needs";
 
         return true;
     }
@@ -2277,7 +2295,11 @@ void TaskManageBuildings::AddUnit(UnitInfo& unit) {
 }
 
 void TaskManageBuildings::Init() {
-    if (ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_AVERAGE) {
+    /* a fortress builds all three kinds of turrets at every difficulty, the others only gun turrets below Average */
+    const bool is_fortress = AiPlayer_Teams[m_team].GetStrategy() == AI_STRATEGY_FORTRESS;
+    const int32_t opponent = ResourceManager_GetSettings()->GetNumericValue("opponent");
+
+    if (opponent >= OPPONENT_TYPE_AVERAGE || (is_fortress && opponent >= OPPONENT_TYPE_APPRENTICE)) {
         if (Builder_IsBuildable(m_team, ANTIAIR)) {
             SmartPointer<TaskDefenseAssistant> task(new (std::nothrow) TaskDefenseAssistant(this, ANTIAIR));
 
@@ -2285,7 +2307,7 @@ void TaskManageBuildings::Init() {
         }
     }
 
-    if (ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_APPRENTICE) {
+    if (opponent >= OPPONENT_TYPE_APPRENTICE) {
         if (Builder_IsBuildable(m_team, GUNTURRT)) {
             SmartPointer<TaskDefenseAssistant> task(new (std::nothrow) TaskDefenseAssistant(this, GUNTURRT));
 
@@ -2293,7 +2315,7 @@ void TaskManageBuildings::Init() {
         }
     }
 
-    if (ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_AVERAGE) {
+    if (opponent >= OPPONENT_TYPE_AVERAGE || (is_fortress && opponent >= OPPONENT_TYPE_APPRENTICE)) {
         if (Builder_IsBuildable(m_team, ANTIMSSL)) {
             SmartPointer<TaskDefenseAssistant> task(new (std::nothrow) TaskDefenseAssistant(this, ANTIMSSL));
 
@@ -2449,6 +2471,36 @@ void TaskManageBuildings::RemoveUnit(UnitInfo& unit) { units.Remove(unit); }
 
 void TaskManageBuildings::EventUnitDestroyed(UnitInfo& unit) { units.Remove(unit); }
 
+/* A team that waits with its factories for mines still needs a light vehicle plant once it has no surveyor left, and
+ * a heavy vehicle plant once it has no constructor left, or it could never get more mines.
+ */
+bool TaskManageBuildings::IsFactoryNeededForMines(ResourceID unit_type) {
+    ResourceID needed_unit;
+
+    if (unit_type == LIGHTPLT) {
+        needed_unit = SURVEYOR;
+
+    } else if (unit_type == LANDPLT) {
+        needed_unit = CONSTRCT;
+
+    } else {
+        return false;
+    }
+
+    if (GetUnitCount(unit_type, 0x00) > 0) {
+        return false;
+    }
+
+    for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+         it != it_end; ++it) {
+        if ((*it).team == m_team && (*it).GetUnitType() == needed_unit) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
 bool TaskManageBuildings::CreateBuilding(ResourceID unit_type, Task* task, uint16_t task_priority) {
     Point site;
     bool result;
@@ -2456,6 +2508,19 @@ bool TaskManageBuildings::CreateBuilding(ResourceID unit_type, Task* task, uint1
     AILOG(log, "Manager: Create {}", ResourceManager_GetUnit(unit_type).GetSingularName().data());
 
     create_failure = "";
+
+    const int32_t first_factory = AiEconomy_Get(m_team, AI_ECONOMY_FIRST_FACTORY);
+
+    if (first_factory > 0 && GetMineCount(false) < first_factory &&
+        (unit_type == LIGHTPLT || unit_type == LANDPLT || unit_type == AIRPLT || unit_type == SHIPYARD ||
+         unit_type == TRAINHAL) &&
+        !IsFactoryNeededForMines(unit_type)) {
+        AILOG_LOG(log, "Not before {} mines.", first_factory);
+
+        create_failure = "too few mines for a factory";
+
+        return false;
+    }
 
     if (Builder_IsBuildable(m_team, unit_type)) {
         if (Task_EstimateTurnsTillMissionEnd() >=
@@ -2485,7 +2550,11 @@ bool TaskManageBuildings::CreateBuilding(ResourceID unit_type, Task* task, uint1
                 unit_count += unit_counters[unit];
             }
 
-            if (builder_count * 2 + 1 > unit_count) {
+            /* with builders kept per mine, a mine for the minimum waits for a builder instead of being dropped */
+            const bool is_queued_mine =
+                unit_type == MININGST && mining_for_minimum && AiEconomy_Get(m_team, AI_ECONOMY_BUILDERS) > 0;
+
+            if (builder_count * 2 + 1 > unit_count || is_queued_mine) {
                 bool is_site_found;
 
                 if (unit_type == RADAR) {
@@ -2797,13 +2866,30 @@ bool TaskManageBuildings::FindDefenseSite(ResourceID unit_type, TaskCreateBuildi
         MarkDefenseSites(construction_map, access_map, task, value);
         ClearBuildingAreas(construction_map, task);
         ClearPlannedBuildings(construction_map, task, unit_type, task_priority);
+
+        /* turrets of other types planned in the same turn have no builder yet and do not count as committed to their
+         * site, which gave them all the same square; one of them got built and the others waited there for good
+         */
+        for (auto it = tasks.Begin(), it_end = tasks.End(); it != it_end; ++it) {
+            const ResourceID type = (*it).GetUnitType();
+
+            if (it->Get() != task && (type == GUNTURRT || type == ANTIMSSL || type == ARTYTRRT || type == ANTIAIR)) {
+                const Point position = (*it).DeterminePosition();
+
+                if (position.x >= 0 && position.y >= 0 && position.x < ResourceManager_MapSize.x &&
+                    position.y < ResourceManager_MapSize.y) {
+                    construction_map[position.x][position.y] = AREA_BUILT_IN;
+                }
+            }
+        }
         LimitBlockSize(construction_map, 1);
 
         MouseEvent::ProcessInput();
 
         ClearDefenseSites(access_map, unit_type, task, task_priority);
 
-        if (unit_type == GUNTURRT || unit_type == ARTYTRRT) {
+        /* a missile turret counts as gun cover in the original game, a deeper defense wants guns of its own */
+        if ((unit_type == GUNTURRT || unit_type == ARTYTRRT) && value <= 1) {
             ClearDefenseSites(access_map, ANTIMSSL, task, task_priority);
         }
 
@@ -2866,7 +2952,12 @@ bool TaskManageBuildings::ChangeSite(TaskCreateBuilding* task, Point& site) {
         is_site_found = FindDefenseSite(unit_type, task, site, 5, task->GetPriority());
 
     } else {
+        /* a mine that moves keeps counting for the minimum while the team is below it */
+        mining_for_minimum = unit_type == MININGST && GetMineCount(false) < AiEconomy_GetMinimumMines(m_team);
+
         is_site_found = FindSite(unit_type, task, site, task->GetPriority());
+
+        mining_for_minimum = false;
     }
 
     if (is_site_found) {

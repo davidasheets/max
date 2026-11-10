@@ -34,6 +34,10 @@ class TaskManageBuildings : public Task {
     Cargo cargo_demand;
     /* why the last check for mines did or did not plan one, for the economy log */
     const char* mining_status{"not checked yet"};
+    /* a mine for the minimum mines: any site with enough resources, not only those of the material that is short */
+    bool mining_for_minimum{false};
+
+    bool IsFactoryNeededForMines(ResourceID unit_type);
     int32_t economy_log_turn{-1};
     /* why the last call of CreateBuilding() planned nothing */
     const char* create_failure{""};

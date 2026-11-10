@@ -10,6 +10,16 @@ map) and, in the 8-team games, Turtle came out best. Industry is the one preset 
 fewest mines (and the lowest capacity) in 8-team games and was the weakest on Poor resources. The proposal therefore
 changes few values and says how weak the evidence is for each.
 
+## Correction 2026-11-10 (coordinating session)
+
+The B4 sweep ("one value at a time") is void: every B4 config gave a preset and values over it, and the autoplay config
+reader applied the keys in alphabetical order, so `"preset"` came after the values and replaced them. All 92 B4 games
+played the plain preset, which is why no B4 value showed an effect. Fixed in `Autoplay_ParseTeam` (the preset first).
+B1, B2, B3 and B5 used plain preset names and are not affected. Separately, the computer players hardly reached their
+minimum mines because mine sites were only accepted for the material that was short, and the gold held back for a
+communication tower always made gold the short one; mines for the minimum now take any rich enough site (see
+fortress-strategy.md). Presets with Minimum mines (Expansion, Industry, Large Map) build more mines than in these tests.
+
 ## Tooling
 
 ### Autoplay (`src/autoplay.cpp/.hpp`)

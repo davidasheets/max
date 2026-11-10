@@ -23,6 +23,7 @@
 
 #include "access.hpp"
 #include "ai.hpp"
+#include "aieconomy.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "builder.hpp"
@@ -45,6 +46,46 @@ class TaskManager TaskManager;
 TaskManager::TaskManager() : reminder_counter(0) {}
 
 TaskManager::~TaskManager() {}
+
+/* true when \p unit_type is a builder and the team keeps builders per mine and has fewer (counting those in
+ * production) than its mines ask for
+ */
+static bool TaskManager_IsBuilderShort(ResourceID unit_type, uint16_t team) {
+    const int32_t mines_per_builder = AiEconomy_Get(team, AI_ECONOMY_BUILDERS);
+
+    if ((unit_type != CONSTRCT && unit_type != ENGINEER) || mines_per_builder <= 0) {
+        return false;
+    }
+
+    int32_t mines{0};
+    int32_t builders{0};
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        if ((*it).team == team && (*it).GetUnitType() == MININGST) {
+            ++mines;
+        }
+    }
+
+    for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+         it != it_end; ++it) {
+        if ((*it).team == team && ((*it).GetUnitType() == CONSTRCT || (*it).GetUnitType() == ENGINEER)) {
+            ++builders;
+        }
+    }
+
+    for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end; ++it) {
+        if ((*it).GetTeam() == team && (*it).GetType() == TaskType_TaskCreateUnit) {
+            const ResourceID type = dynamic_cast<TaskCreate*>(it->Get())->GetUnitType();
+
+            if (type == CONSTRCT || type == ENGINEER) {
+                ++builders;
+            }
+        }
+    }
+
+    return builders < mines / mines_per_builder + 2;
+}
 
 bool TaskManager::IsUnitNeeded(ResourceID unit_type, uint16_t team, uint16_t task_priority) {
     bool result;
@@ -83,12 +124,15 @@ bool TaskManager::IsUnitNeeded(ResourceID unit_type, uint16_t team, uint16_t tas
                 }
             }
 
+            /* a team that keeps builders per mine orders several at once while it has too few */
+            const bool is_builder_short = TaskManager_IsBuilderShort(unit_type, team);
+
             for (auto it = tasks.Begin(), it_end = tasks.End(); it != it_end; ++it) {
                 if ((*it).GetTeam() == team &&
                     ((*it).GetType() == TaskType_TaskCreateBuilding || (*it).GetType() == TaskType_TaskCreateUnit)) {
                     TaskCreate* create_task = dynamic_cast<TaskCreate*>(it->Get());
 
-                    if (create_task->GetUnitType() == unit_type) {
+                    if (create_task->GetUnitType() == unit_type && !is_builder_short) {
                         if (create_task->IsActivelyBuilding() ||
                             create_task->ComparePriority(task_priority + TASK_PRIORITY_OFFSET_CENSUS_SLACK) <= 0) {
                             return false;
@@ -97,7 +141,7 @@ bool TaskManager::IsUnitNeeded(ResourceID unit_type, uint16_t team, uint16_t tas
                 }
             }
 
-            if (requested_count >= available_count) {
+            if (requested_count >= available_count || (is_builder_short && requested_count > 0)) {
                 if (available_count <= 0) {
                     result = true;
 

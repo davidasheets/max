@@ -126,6 +126,16 @@ the game being played or, opened from the Setup screen of the main menu, for new
 | Maximum mines | No limit | no more mines than this |
 | Surveyors | 1 | surveyors the computer keeps searching for resources, more than 1 are ordered from its light vehicle plants with the weight of exploration until they arrive |
 | Coordinated surveyors | Off | On keeps the surveyors of this computer player apart, see Coordinated surveyors below |
+| Defense depth | 1 | defensive turrets of each type (gun, anti aircraft, missile) the computer wants in range of every building; 1 is the original game |
+| Defense orders | 1 | turret orders of each type the computer gives per turn; 1 is the original game |
+| Mines per builder | Off | keeps one builder (constructor or engineer) for this many mines, more builders are ordered while the team has fewer; Off is the original game |
+| First factory | Off | no new factory until the team has this many mines, the factories it starts with stay; Off is the original game |
+
+A mine for the minimum mines (Minimum mines, Mine every) takes any surveyed site with enough resources in its area,
+also squares with 4 or more where the original rule wants 8, instead of only sites of the material the computer is
+short of: the gold it always holds back for a communication tower allowed only gold sites before, so the minimum was
+seldom reached. Turrets of different types planned in the same turn no longer pick the same square (one was built and
+the others waited there for good); this applies to every computer player.
 
 Every default is the original game. New custom and hot seat games take the values from the `AI_ECONOMY` section of
 `settings.json`, other games use the defaults. The values of a game are kept in its save files, games saved by older
@@ -163,6 +173,18 @@ games.
 | Industry | 3 / 2 / 0 | 100% | 2 | 40 turns | Off | 2 | 60 turns | No limit | 1 | On | more factories, with a surplus to feed them |
 | Turtle | 4 / 4 / 0 | 150% | 4 | Off | Off | 0 | Off | 12 | 1 | On | a slow and safe economy with a big reserve and few mines |
 | Large Map | 0 / 0 / 0 | 80% | 3 | Off | On | 6 | 25 turns | No limit | 3 | On | many surveyors and early, growing mines for big maps |
+| Fortress | 0 / 0 / 0 | 80% | 4 | Off | On | 6 | 5 turns | No limit | 2 | On | builds like a human fortress player: mines without pause, double turret cover, no army early |
+
+The same presets for the rows added for the Fortress strategy (every other preset keeps the original game there):
+
+| Preset | Defense depth | Defense orders | Mines per builder | First factory |
+|---|---|---|---|---|
+| Balanced | 1 | 1 | Off | Off |
+| Expansion | 1 | 1 | Off | Off |
+| Industry | 1 | 1 | Off | Off |
+| Turtle | 1 | 1 | Off | Off |
+| Large Map | 1 | 1 | Off | Off |
+| Fortress | 2 | 2 | 2 | 4 mines |
 
 ### AI research
 
@@ -360,11 +382,20 @@ players with and without the files stay in step.
 In games against computer players the AI Strategy button of the AI screen (More Preferences, AI..., not in network
 games) lists every computer
 player with its team colour, its clan and its AI strategy; the arrows (or a click on the strategy) pick another one of
-the nine strategies, Revert goes back to the strategies the dialog was opened with and Done applies the changes. The
+the ten strategies, Revert goes back to the strategies the dialog was opened with and Done applies the changes. The
 clan of a team cannot change in a game. A new strategy applies at once: the computer player keeps its units and plans,
 but from then on builds, upgrades and lays mines for the new strategy (its weights for the units to build, the
 greenhouse ratio and the minefield density are drawn again). The strategy is part of the save file, so a game saved
 afterwards keeps it.
+
+The Fortress strategy builds like a human fortress player: mines first and without pause, two turrets of each type
+(gun, anti aircraft, missile) around every building, many engineers, and no factory before 4 mines. It starts with 2
+surveyors, 3 constructors, a scanner and engineers, and no tanks. Fortress is never picked at random: a computer player
+plays it only when you choose it, in the Choose Player screen or in the AI Strategy dialog of a running game, so games
+that do not choose it play exactly as before. Choosing it also sets the Fortress preset of the AI economy and the
+Armoured preset of the AI research as the values of that team (in the AI Strategy dialog the values of the running
+game, in the Choose Player screen the values new games start with). Choosing another strategy afterwards leaves those values
+alone, and the AI Economy and AI Research dialogs can change them.
 
 ### Autosaves
 

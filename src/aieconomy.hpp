@@ -65,6 +65,14 @@ enum AiEconomyValue : int32_t {
     AI_ECONOMY_SURVEYORS,
     /* 1 keeps the surveyors apart from each other */
     AI_ECONOMY_SURVEY_COORDINATION,
+    /* defensive turrets of each type wanted in range of every building */
+    AI_ECONOMY_DEFENSE_DEPTH,
+    /* turret orders per type and turn */
+    AI_ECONOMY_DEFENSE_ORDERS,
+    /* one builder (constructor or engineer) kept per this many mines, 0 is off */
+    AI_ECONOMY_BUILDERS,
+    /* no new factory before the team has this many mines, 0 is off */
+    AI_ECONOMY_FIRST_FACTORY,
     AI_ECONOMY_COUNT
 };
 
@@ -106,6 +114,7 @@ enum AiEconomyPreset : int32_t {
     AI_ECONOMY_PRESET_INDUSTRY,
     AI_ECONOMY_PRESET_TURTLE,
     AI_ECONOMY_PRESET_LARGE_MAP,
+    AI_ECONOMY_PRESET_FORTRESS,
     AI_ECONOMY_PRESET_COUNT
 };
 

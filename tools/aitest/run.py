@@ -134,7 +134,8 @@ def main():
             else:
                 print("done %s in %d s (%d/%d)" % (game["id"], elapsed, done, done + len(todo) + len(running)),
                       flush=True)
-                shutil.rmtree(game["home"], ignore_errors=True)
+                if not os.environ.get("AITEST_KEEP_HOMES"):
+                    shutil.rmtree(game["home"], ignore_errors=True)
     print("%s finished, %d failures" % (name, failures), flush=True)
     return 1 if failures else 0
 

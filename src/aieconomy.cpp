@@ -50,6 +50,10 @@ static const AiEconomyValueInfo AiEconomy_ValueInfos[AI_ECONOMY_COUNT] = {
     {"ai_economy_max_mines", 0, 0, 60, 1},
     {"ai_economy_surveyors", 1, 0, 6, 1},
     {"ai_economy_survey_coordination", 0, 0, 1, 1},
+    {"ai_economy_defense_depth", 1, 1, 4, 1},
+    {"ai_economy_defense_orders", 1, 1, 4, 1},
+    {"ai_economy_builders", 0, 0, 10, 1},
+    {"ai_economy_first_factory", 0, 0, 30, 2},
 };
 
 /* The presets, in the order of AiEconomyValue. PROVISIONAL: the values are first guesses within the ranges above, they
@@ -57,15 +61,20 @@ static const AiEconomyValueInfo AiEconomy_ValueInfos[AI_ECONOMY_COUNT] = {
  */
 static constexpr std::array<std::array<int32_t, AI_ECONOMY_COUNT>, AI_ECONOMY_PRESET_COUNT> AiEconomy_Presets{{
     /* Balanced: the original game */
-    {0, 0, 0, 100, 3, 0, 0, 0, 0, 0, 1, 0},
+    {0, 0, 0, 100, 3, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0},
     /* Expansion: economy first, 4 mines at least and one more every 30 turns, less stock counted, 2 surveyors */
-    {0, 0, 0, 70, 3, 0, 1, 4, 30, 0, 2, 1},
+    {0, 0, 0, 70, 3, 0, 1, 4, 30, 0, 2, 1, 1, 1, 0, 0},
     /* Industry: factories grow with half of all factories and one more every 40 turns, a surplus to feed them */
-    {3, 2, 0, 100, 2, 40, 0, 2, 60, 0, 1, 1},
+    {3, 2, 0, 100, 2, 40, 0, 2, 60, 0, 1, 1, 1, 1, 0, 0},
     /* Turtle: a lot of stock counted and a surplus of material and fuel, no growth of mines, at most 12 */
-    {4, 4, 0, 150, 4, 0, 0, 0, 0, 12, 1, 1},
+    {4, 4, 0, 150, 4, 0, 0, 0, 0, 12, 1, 1, 1, 1, 0, 0},
     /* Large Map: economy first, 6 mines at least and one more every 25 turns, 3 surveyors */
-    {0, 0, 0, 80, 3, 0, 1, 6, 25, 0, 3, 1},
+    {0, 0, 0, 80, 3, 0, 1, 6, 25, 0, 3, 1, 1, 1, 0, 0},
+    /* Fortress: mines first and all the time, every building in range of 2 turrets of each type, 1 builder per 2 mines,
+     * no new factory before 4 mines (after the way David builds, docs/plans/fortress-strategy.md; he waits for about 10
+     * mines, which held the computer back too long in the tests)
+     */
+    {0, 0, 0, 80, 4, 0, 1, 6, 5, 0, 2, 1, 2, 2, 2, 4},
 }};
 
 /* the key in save files is the setting name without the prefix */
@@ -108,6 +117,14 @@ const char* AiEconomy_GetValueName(int32_t value) {
             return _(d73b);
         case AI_ECONOMY_SURVEY_COORDINATION:
             return _(d7c6);
+        case AI_ECONOMY_DEFENSE_DEPTH:
+            return _(d89b);
+        case AI_ECONOMY_DEFENSE_ORDERS:
+            return _(d89c);
+        case AI_ECONOMY_BUILDERS:
+            return _(d89d);
+        case AI_ECONOMY_FIRST_FACTORY:
+            return _(d89e);
         default:
             return "";
     }
@@ -139,6 +156,14 @@ const char* AiEconomy_GetValueDescription(int32_t value) {
             return _(d746);
         case AI_ECONOMY_SURVEY_COORDINATION:
             return _(d7c7);
+        case AI_ECONOMY_DEFENSE_DEPTH:
+            return _(d89f);
+        case AI_ECONOMY_DEFENSE_ORDERS:
+            return _(d8a0);
+        case AI_ECONOMY_BUILDERS:
+            return _(d8a1);
+        case AI_ECONOMY_FIRST_FACTORY:
+            return _(d8a2);
         default:
             return "";
     }
@@ -156,6 +181,10 @@ std::string AiEconomy_GetValueText(int32_t value, int32_t number) {
 
         case AI_ECONOMY_MAX_MINES:
             return number ? std::format("{}", number) : std::string(_(d749));
+
+        case AI_ECONOMY_BUILDERS:
+        case AI_ECONOMY_FIRST_FACTORY:
+            return number ? std::format("{}", number) : std::string(_(d747));
 
         case AI_ECONOMY_STOCKPILE:
             return std::format("{}%", number);
@@ -198,6 +227,8 @@ const char* AiEconomy_GetPresetName(int32_t preset) {
             return _(d791);
         case AI_ECONOMY_PRESET_LARGE_MAP:
             return _(d792);
+        case AI_ECONOMY_PRESET_FORTRESS:
+            return _(d8a3);
         default:
             return "";
     }
@@ -215,6 +246,8 @@ const char* AiEconomy_GetPresetDescription(int32_t preset) {
             return _(d796);
         case AI_ECONOMY_PRESET_LARGE_MAP:
             return _(d797);
+        case AI_ECONOMY_PRESET_FORTRESS:
+            return _(d8a4);
         default:
             return "";
     }

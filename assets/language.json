@@ -2934,6 +2934,39 @@
 		"d89a": {
 			"en-US": "Idle Engineers"
 		},
+		"d89b": {
+			"en-US": "Defense depth"
+		},
+		"d89c": {
+			"en-US": "Defense orders"
+		},
+		"d89d": {
+			"en-US": "Mines per builder"
+		},
+		"d89e": {
+			"en-US": "First factory"
+		},
+		"d89f": {
+			"en-US": "Defensive turrets of each type (gun, anti aircraft, missile) the computer wants in range of every building. 1 is the original game."
+		},
+		"d8a0": {
+			"en-US": "Turret orders of each type the computer gives per turn. 1 is the original game."
+		},
+		"d8a1": {
+			"en-US": "Keeps one builder (constructor or engineer) for this many mines: more builders are ordered while the team has fewer. Off is the original game."
+		},
+		"d8a2": {
+			"en-US": "No new factory until the team has this many mines; the factories it starts with stay. Off is the original game."
+		},
+		"d8a3": {
+			"en-US": "Fortress"
+		},
+		"d8a4": {
+			"en-US": "Mines first and all the time, two turrets of each type covering every building, many builders, no factory before 4 mines."
+		},
+		"d8a5": {
+			"en-US": "Fortress"
+		},
 		"d897": {
 			"en-US": "This save file is damaged or incomplete and cannot be loaded."
 		},

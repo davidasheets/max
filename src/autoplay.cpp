@@ -162,16 +162,19 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
     } else if (economy.is_object()) {
         std::string label;
 
+        /* the preset first: the keys of a JSON object come in alphabetical order, the values go over the preset */
+        if (economy.contains("preset")) {
+            const int32_t preset = Autoplay_FindPreset(economy["preset"].get<std::string>());
+
+            if (preset < 0) {
+                Autoplay_Fail("unknown economy preset " + economy["preset"].get<std::string>());
+            }
+
+            team.economy = AiEconomy_GetPresetConfig(preset);
+        }
+
         for (const auto& [key, value] : economy.items()) {
             if (key == "preset") {
-                const int32_t preset = Autoplay_FindPreset(value.get<std::string>());
-
-                if (preset < 0) {
-                    Autoplay_Fail("unknown economy preset " + value.get<std::string>());
-                }
-
-                team.economy = AiEconomy_GetPresetConfig(preset);
-
                 continue;
             }
 
@@ -357,6 +360,14 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     int64_t surveyors{0};
     int64_t asset_value{0};
     int64_t units_alive{0};
+    int64_t turrets_gun{0};
+    int64_t turrets_aa{0};
+    int64_t turrets_missile{0};
+    int64_t turrets_artillery{0};
+    int64_t builders{0};
+    /* centers in half squares and the range of the gun turrets, the centers of the other buildings */
+    std::vector<std::pair<Point, int32_t>> guns;
+    std::vector<Point> targets;
 
     for (SmartList<UnitInfo>* list :
          {&UnitsManager_MobileLandSeaUnits, &UnitsManager_StationaryUnits, &UnitsManager_MobileAirUnits}) {
@@ -389,7 +400,41 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
                 ++units_combat;
             }
 
+            {
+                const bool big = (unit->flags & BUILDING) != 0;
+                const Point center(unit->grid_x * 2 + (big ? 2 : 1), unit->grid_y * 2 + (big ? 2 : 1));
+
+                if (type == GUNTURRT) {
+                    guns.emplace_back(center, unit->GetBaseValues()->GetAttribute(ATTRIB_RANGE));
+
+                } else if ((unit->flags & STATIONARY) && type != ANTIAIR && type != ANTIMSSL && type != ARTYTRRT &&
+                           type != CNCT_4W && type != ROAD && type != BRIDGE && type != WTRPLTFM && type != LANDPAD) {
+                    targets.push_back(center);
+                }
+            }
+
             switch (type) {
+                case GUNTURRT: {
+                    ++turrets_gun;
+                } break;
+
+                case ANTIAIR: {
+                    ++turrets_aa;
+                } break;
+
+                case ANTIMSSL: {
+                    ++turrets_missile;
+                } break;
+
+                case ARTYTRRT: {
+                    ++turrets_artillery;
+                } break;
+
+                case CONSTRCT:
+                case ENGINEER: {
+                    ++builders;
+                } break;
+
                 case MININGST: {
                     ++mines;
                     capacity_raw += unit->raw_mining_max;
@@ -445,6 +490,26 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
         research_levels += topic.research_level;
     }
 
+    /* percent of the buildings in range of at least 2 gun turrets */
+    int64_t covered{0};
+
+    for (const Point& target : targets) {
+        int32_t count{0};
+
+        for (const auto& [gun, range] : guns) {
+            const int32_t dx = gun.x - target.x;
+            const int32_t dy = gun.y - target.y;
+
+            if (dx * dx + dy * dy <= 4 * range * range) {
+                ++count;
+            }
+        }
+
+        if (count >= 2) {
+            ++covered;
+        }
+    }
+
     json line;
 
     line["turn"] = turn;
@@ -476,6 +541,12 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     line["team_points"] = info.team_points;
     line["research_levels"] = research_levels;
     line["gold_upgrades"] = info.stats_gold_spent_on_upgrades;
+    line["turrets_gun"] = turrets_gun;
+    line["turrets_aa"] = turrets_aa;
+    line["turrets_missile"] = turrets_missile;
+    line["turrets_artillery"] = turrets_artillery;
+    line["builders"] = builders;
+    line["gun_cover2_pct"] = targets.empty() ? 0 : (covered * 100) / static_cast<int64_t>(targets.size());
     line["wall_ms"] = static_cast<int64_t>(SDL_GetTicks() - Autoplay_StartTime);
 
     return line;
@@ -520,6 +591,11 @@ void Autoplay_Census(const char* path) {
 
     census["turn"] = GameManager_TurnCounter;
     census["map"] = {ResourceManager_MapSize.x, ResourceManager_MapSize.y};
+
+    for (const char* option :
+         {"raw_resource", "fuel_resource", "gold_resource", "opponent", "start_gold", "alien_derelicts", "play_mode"}) {
+        census["options"][option] = ResourceManager_GetSettings()->GetNumericValue(option);
+    }
 
     for (uint16_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
         const CTInfo& info = UnitsManager_TeamInfo[team];

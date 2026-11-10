@@ -1900,6 +1900,7 @@ void* CreateContext(const ScriptType type) {
                             {"FAST_ATTACK", AI_STRATEGY_FAST_ATTACK},
                             {"COMBINED_ARMS", AI_STRATEGY_COMBINED_ARMS},
                             {"ESPIONAGE", AI_STRATEGY_ESPIONAGE},
+                            {"FORTRESS", AI_STRATEGY_FORTRESS},
                         });
             }
 

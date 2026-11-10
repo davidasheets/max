@@ -80,3 +80,48 @@ also applies this preset to that team (the player can change it afterwards in AI
 - **Tests:** autoplay, 4 teams on two 112 maps and LARGE_GREEN, Fortress against 3 Balanced, 100 turns, 4 seeds. Target
   (David's profile): at least 7 mines at turn 21 and 14 at turn 42 on 112 maps, 1.5 to 2 turrets per mine, at least
   80% of buildings with 2 gun turrets in range, no factory before 10 mines, and survival at least as good as Balanced.
+
+## Status 2026-11-10 (implemented)
+
+What was found on the way (F-A):
+- Planned mines were rarely possible: a mine site had to suit the material that was short, and the gold every computer
+  player holds back for a communication tower made gold always short, so only gold sites counted ("no known site" for
+  most of a game). Mines for the minimum now take any site with 10 or more resources in its area, from squares with 4
+  or more (8 before). The minimum is 0 in Balanced, so the original game is unchanged; Expansion, Industry and Large
+  Map get more mines.
+- Turrets of different types planned in the same turn took the same square (a task without a builder does not count
+  as committed to its site); one was built and the others waited there for good. `FindDefenseSite` now keeps the
+  squares of every planned turret free. This applies to all computer players.
+- The autoplay config applied a preset after the values given with it (JSON keys in alphabetical order), which voided
+  the whole B4 sweep of batch 8b (note added to 8b-results.md).
+
+Implemented: the four AI economy values and the Fortress economy preset; Fortress strategy (strategy 10, never random,
+choosing it sets the Fortress economy and Armoured research presets for that team); Fortress starts with 2
+surveyors, 3 constructors, a scanner and engineers, builds all three turret types at every difficulty and grows heavy
+vehicle plants later; the AI Economy dialog got a taller layout for its 18 rows. Autoplay metrics: turrets per type,
+builders, `gun_cover2_pct`. `Autoplay_Census` also writes the game options.
+
+David's games were played with Rich resources (raw/fuel/gold 2), 250 start gold, Expert; the tests use those.
+
+### Test results (autoplay, 100 turns, Rich resources, 250 gold, Expert, Fortress against 3 Balanced, 4 seeds per map)
+
+Results in `tools/aitest/results/f100b` (First factory 10) and `results/f4` (First factory 4, now the preset):
+
+| map | turn | Fortress mines / turrets / 2-gun cover | Balanced mines / turrets / 2-gun cover | Fortress assets vs Balanced |
+|---|---|---|---|---|
+| DESERT_6 | 21 | 1.5 / 5.0 / 72% | 1.2 / 1.4 / 0% | 110% |
+| DESERT_6 | 100 | 5.5 / 17.5 / 63% | 3.8 / 13.1 / 32% | 74% |
+| GREEN_3 | 21 | 1.5 / 4.2 / 50% | 1.2 / 1.2 / 0% | 95% |
+| GREEN_3 | 100 | 4.0 / 21.0 / 84% | 4.1 / 17.2 / 55% | 60% |
+| NORMAL_GREEN | 100 | 4.0 / 5.3 / 25% | 4.0 / 21.0 / 64% | 43% |
+
+- The shape is there: more turrets early, double gun cover on most buildings, mines ahead of Balanced on DESERT_6, no
+  team eliminated. With First factory 10 the computer never reached 10 mines, so it had no factory all game and fell
+  far behind; 4 is better (one win in 9 finished games, ranks 2, 4, 1, 3, 4, 4, 3, 3, 4).
+- It is still not David: about 1.5 mines at turn 21 (David 7) and fewer assets than Balanced at turn 100. The limits are
+  the known mine sites (the survey near the base finds few squares rich enough) and material: the early turrets and
+  engineers use what the first mine produces. Next steps if wanted: surveyors that search the ring the base can grow
+  into, mines on squares of 2-3 when the area is rich, and a cap on early turret orders while there is one mine.
+- Games are not deterministic and 4 seeds per map is few: differences under about 20% of assets are noise (8b B1).
+- One 100-turn game stalled at turn 48 and timed out (not reproduced with the same seed); the same kind of stall was
+  seen in batch 8b (C4 watchdog, still open).
