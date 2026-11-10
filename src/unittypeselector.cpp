@@ -324,6 +324,19 @@ void UnitTypeSelector::Draw() {
 
 int64_t UnitTypeSelector::GetPageMaxIndex() const { return page_max_index; }
 
+/* Marks \p unit_type in the list and scrolls to it, without the selection event. \return false if it is not listed. */
+bool UnitTypeSelector::SelectUnitType(ResourceID unit_type) {
+    for (uint32_t i = 0; i < unit_types.GetCount(); ++i) {
+        if (*unit_types[i] == unit_type) {
+            SetPageMaxIndex(i);
+
+            return true;
+        }
+    }
+
+    return false;
+}
+
 void UnitTypeSelector::SetPageMaxIndex(int64_t index) {
     page_max_index = std::clamp<int64_t>(index, 0, std::max<int64_t>(0, static_cast<int64_t>(unit_types.GetCount()) - 1));
 

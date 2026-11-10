@@ -67,6 +67,9 @@ protected:
 
     uint16_t build_rate;
 
+    /* the unit type whose picture and costs are shown, redrawn when the build rate changes */
+    ResourceID shown_unit_type;
+
     SmartObjectArray<ResourceID> unit_types;
     BuildUnitTypeSelector* selector;
 
@@ -237,6 +240,7 @@ AbstractBuildMenu::AbstractBuildMenu(ResourceID resource_id, UnitInfo* unit)
     selector = nullptr;
 
     build_rate = unit->GetBuildRate();
+    shown_unit_type = INVALID_ID;
 
     for (const auto buildable_unit : Builder_GetBuildableUnits(unit->team, unit->GetUnitType())) {
         unit_types.PushBack(&buildable_unit);
@@ -318,31 +322,31 @@ bool AbstractBuildMenu::ProcessKey(int32_t key) {
         case 1101: {
             build_rate = 1;
             build_rate_x1->PlaySound();
-            Draw(selector->GetLast());
+            Draw(shown_unit_type);
         } break;
 
         case 1102: {
             build_rate = 2;
             build_rate_x2->PlaySound();
-            Draw(selector->GetLast());
+            Draw(shown_unit_type);
         } break;
 
         case 1103: {
             build_rate = 4;
             build_rate_x4->PlaySound();
-            Draw(selector->GetLast());
+            Draw(shown_unit_type);
         } break;
 
         case 1104: {
             button_description->PlaySound();
             button_description_rest_state = true;
-            Draw(selector->GetLast());
+            Draw(shown_unit_type);
         } break;
 
         case 1105: {
             button_description->PlaySound();
             button_description_rest_state = false;
-            Draw(selector->GetLast());
+            Draw(shown_unit_type);
         } break;
 
         case 1106: {
@@ -542,6 +546,8 @@ void AbstractBuildMenu::Draw(ResourceID unit_type) {
     if (unit_type == INVALID_ID) {
         return;
     }
+
+    shown_unit_type = unit_type;
 
     const auto& base_unit = ResourceManager_GetUnit(unit_type);
 
@@ -1239,6 +1245,12 @@ void FactoryBuildMenu::InitControls() {
     button_build_queue_build->RegisterButton(window.id);
     button_build_queue_repeat->RegisterButton(window.id);
     button_build_queue_repeat->SetRestState(unit->GetRepeatBuildState());
+
+    /* a factory at work opens with the unit it is building selected in both lists */
+    if (building_id != INVALID_ID && build_queue->GetCount() > 0 && *build_queue[0] == building_id) {
+        cargo_selector->SetPageMaxIndex(0);
+        selector->SelectUnitType(building_id);
+    }
 
     cargo_selector->Draw();
 
