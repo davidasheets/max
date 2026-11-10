@@ -1637,16 +1637,24 @@ void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed)
             continue;
         }
 
-        const int32_t ulx =
-            ((grid_x * GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
-        const int32_t uly =
-            ((grid_y * GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly;
+        int32_t ulx = ((grid_x * GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
+        int32_t uly = ((grid_y * GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly;
 
-        /* text cannot be clipped, a square only partly in view keeps its number until it is fully in view */
-        if (ulx < 0 || uly < 0 || ulx + tile_size > WindowManager_MapWidth ||
-            uly + tile_size > WindowManager_MapHeight) {
+        /* Text cannot be clipped, a square only partly in view keeps its number until it is fully in view. The
+         * squares at the right and bottom edge of the map never are, by the rounding of the zoom they reach a pixel or
+         * two past the window even when the view is scrolled as far as it goes: those few pixels move the number in.
+         */
+        constexpr int32_t rounding_slack{3};
+
+        if (ulx < -rounding_slack || uly < -rounding_slack ||
+            ulx + tile_size > WindowManager_MapWidth + rounding_slack ||
+            uly + tile_size > WindowManager_MapHeight + rounding_slack || tile_size > WindowManager_MapWidth ||
+            tile_size > WindowManager_MapHeight) {
             continue;
         }
+
+        ulx = std::clamp(ulx, 0, WindowManager_MapWidth - tile_size);
+        uly = std::clamp(uly, 0, WindowManager_MapHeight - tile_size);
 
         const std::string text = std::to_string(unit->storage);
 
