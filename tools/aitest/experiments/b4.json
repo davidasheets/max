@@ -1,0 +1,2246 @@
+[
+ {
+  "id": "b4_exp_min2_green3_s400_a",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "min_mines": 2,
+     "preset": "Expansion"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_exp_min2_green3_s400_b",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "min_mines": 2,
+     "preset": "Expansion"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_exp_min2_desert6_s400_a",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "min_mines": 2,
+     "preset": "Expansion"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_exp_min2_desert6_s400_b",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "min_mines": 2,
+     "preset": "Expansion"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_exp_min4_green3_s400_a",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "min_mines": 4,
+     "preset": "Expansion"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_exp_min4_green3_s400_b",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "min_mines": 4,
+     "preset": "Expansion"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_exp_min4_desert6_s400_a",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "min_mines": 4,
+     "preset": "Expansion"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_exp_min4_desert6_s400_b",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "min_mines": 4,
+     "preset": "Expansion"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_exp_min6_green3_s400_a",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "min_mines": 6,
+     "preset": "Expansion"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_exp_min6_green3_s400_b",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "min_mines": 6,
+     "preset": "Expansion"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_exp_min6_desert6_s400_a",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "min_mines": 6,
+     "preset": "Expansion"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_exp_min6_desert6_s400_b",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "min_mines": 6,
+     "preset": "Expansion"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_exp_surv2_green3_s400_a",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "surveyors": 2,
+     "preset": "Expansion"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_exp_surv2_green3_s400_b",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "surveyors": 2,
+     "preset": "Expansion"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_exp_surv2_desert6_s400_a",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "surveyors": 2,
+     "preset": "Expansion"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_exp_surv2_desert6_s400_b",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "surveyors": 2,
+     "preset": "Expansion"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_exp_surv3_green3_s400_a",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "surveyors": 3,
+     "preset": "Expansion"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_exp_surv3_green3_s400_b",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "surveyors": 3,
+     "preset": "Expansion"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_exp_surv3_desert6_s400_a",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "surveyors": 3,
+     "preset": "Expansion"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_exp_surv3_desert6_s400_b",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "surveyors": 3,
+     "preset": "Expansion"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div2_t30_green3_s400_a",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "factory_divisor": 2,
+     "factory_turns": 30,
+     "preset": "Industry"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div2_t30_green3_s400_b",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "factory_divisor": 2,
+     "factory_turns": 30,
+     "preset": "Industry"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div2_t30_desert6_s400_a",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "factory_divisor": 2,
+     "factory_turns": 30,
+     "preset": "Industry"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div2_t30_desert6_s400_b",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "factory_divisor": 2,
+     "factory_turns": 30,
+     "preset": "Industry"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div2_t40_green3_s400_a",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "factory_divisor": 2,
+     "factory_turns": 40,
+     "preset": "Industry"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div2_t40_green3_s400_b",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "factory_divisor": 2,
+     "factory_turns": 40,
+     "preset": "Industry"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div2_t40_desert6_s400_a",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "factory_divisor": 2,
+     "factory_turns": 40,
+     "preset": "Industry"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div2_t40_desert6_s400_b",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "factory_divisor": 2,
+     "factory_turns": 40,
+     "preset": "Industry"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div2_t60_green3_s400_a",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "factory_divisor": 2,
+     "factory_turns": 60,
+     "preset": "Industry"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div2_t60_green3_s400_b",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "factory_divisor": 2,
+     "factory_turns": 60,
+     "preset": "Industry"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div2_t60_desert6_s400_a",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "factory_divisor": 2,
+     "factory_turns": 60,
+     "preset": "Industry"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div2_t60_desert6_s400_b",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "factory_divisor": 2,
+     "factory_turns": 60,
+     "preset": "Industry"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div3_t30_green3_s400_a",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "factory_divisor": 3,
+     "factory_turns": 30,
+     "preset": "Industry"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div3_t30_green3_s400_b",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "factory_divisor": 3,
+     "factory_turns": 30,
+     "preset": "Industry"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div3_t30_desert6_s400_a",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "factory_divisor": 3,
+     "factory_turns": 30,
+     "preset": "Industry"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div3_t30_desert6_s400_b",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "factory_divisor": 3,
+     "factory_turns": 30,
+     "preset": "Industry"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div3_t40_green3_s400_a",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "factory_divisor": 3,
+     "factory_turns": 40,
+     "preset": "Industry"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div3_t40_green3_s400_b",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "factory_divisor": 3,
+     "factory_turns": 40,
+     "preset": "Industry"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div3_t40_desert6_s400_a",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "factory_divisor": 3,
+     "factory_turns": 40,
+     "preset": "Industry"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div3_t40_desert6_s400_b",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "factory_divisor": 3,
+     "factory_turns": 40,
+     "preset": "Industry"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div3_t60_green3_s400_a",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "factory_divisor": 3,
+     "factory_turns": 60,
+     "preset": "Industry"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div3_t60_green3_s400_b",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "factory_divisor": 3,
+     "factory_turns": 60,
+     "preset": "Industry"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div3_t60_desert6_s400_a",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "factory_divisor": 3,
+     "factory_turns": 60,
+     "preset": "Industry"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_ind_div3_t60_desert6_s400_b",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "factory_divisor": 3,
+     "factory_turns": 60,
+     "preset": "Industry"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_stock120_green3_s400_a",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "stockpile": 120,
+     "preset": "Turtle"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_stock120_green3_s400_b",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "stockpile": 120,
+     "preset": "Turtle"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_stock120_desert6_s400_a",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "stockpile": 120,
+     "preset": "Turtle"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_stock120_desert6_s400_b",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "stockpile": 120,
+     "preset": "Turtle"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_stock150_green3_s400_a",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "stockpile": 150,
+     "preset": "Turtle"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_stock150_green3_s400_b",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "stockpile": 150,
+     "preset": "Turtle"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_stock150_desert6_s400_a",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "stockpile": 150,
+     "preset": "Turtle"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_stock150_desert6_s400_b",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "stockpile": 150,
+     "preset": "Turtle"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_stock180_green3_s400_a",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "stockpile": 180,
+     "preset": "Turtle"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_stock180_green3_s400_b",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "stockpile": 180,
+     "preset": "Turtle"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_stock180_desert6_s400_a",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "stockpile": 180,
+     "preset": "Turtle"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_stock180_desert6_s400_b",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "stockpile": 180,
+     "preset": "Turtle"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_max10_green3_s400_a",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "max_mines": 10,
+     "preset": "Turtle"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_max10_green3_s400_b",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "max_mines": 10,
+     "preset": "Turtle"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_max10_desert6_s400_a",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "max_mines": 10,
+     "preset": "Turtle"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_max10_desert6_s400_b",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "max_mines": 10,
+     "preset": "Turtle"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_max12_green3_s400_a",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "max_mines": 12,
+     "preset": "Turtle"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_max12_green3_s400_b",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "max_mines": 12,
+     "preset": "Turtle"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_max12_desert6_s400_a",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "max_mines": 12,
+     "preset": "Turtle"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_max12_desert6_s400_b",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "max_mines": 12,
+     "preset": "Turtle"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_max16_green3_s400_a",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "max_mines": 16,
+     "preset": "Turtle"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_max16_green3_s400_b",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "max_mines": 16,
+     "preset": "Turtle"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_max16_desert6_s400_a",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "max_mines": 16,
+     "preset": "Turtle"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_tur_max16_desert6_s400_b",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "max_mines": 16,
+     "preset": "Turtle"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_lm_min4_largegreen_s400_a",
+  "world": "LARGE_GREEN.WRL",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "min_mines": 4,
+     "preset": "Large Map"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_lm_min4_largegreen_s400_b",
+  "world": "LARGE_GREEN.WRL",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "min_mines": 4,
+     "preset": "Large Map"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_lm_min6_largegreen_s400_a",
+  "world": "LARGE_GREEN.WRL",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "min_mines": 6,
+     "preset": "Large Map"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_lm_min6_largegreen_s400_b",
+  "world": "LARGE_GREEN.WRL",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "min_mines": 6,
+     "preset": "Large Map"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_lm_min8_largegreen_s400_a",
+  "world": "LARGE_GREEN.WRL",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "min_mines": 8,
+     "preset": "Large Map"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_lm_min8_largegreen_s400_b",
+  "world": "LARGE_GREEN.WRL",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "min_mines": 8,
+     "preset": "Large Map"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_lm_surv2_largegreen_s400_a",
+  "world": "LARGE_GREEN.WRL",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "surveyors": 2,
+     "preset": "Large Map"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_lm_surv2_largegreen_s400_b",
+  "world": "LARGE_GREEN.WRL",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "surveyors": 2,
+     "preset": "Large Map"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_lm_surv3_largegreen_s400_a",
+  "world": "LARGE_GREEN.WRL",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "surveyors": 3,
+     "preset": "Large Map"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_lm_surv3_largegreen_s400_b",
+  "world": "LARGE_GREEN.WRL",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "surveyors": 3,
+     "preset": "Large Map"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_lm_surv4_largegreen_s400_a",
+  "world": "LARGE_GREEN.WRL",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "surveyors": 4,
+     "preset": "Large Map"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_lm_surv4_largegreen_s400_b",
+  "world": "LARGE_GREEN.WRL",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "surveyors": 4,
+     "preset": "Large Map"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_sur_0_0_green3_s400_a",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "surplus_raw": 0,
+     "surplus_fuel": 0,
+     "preset": "Balanced"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_sur_0_0_green3_s400_b",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "surplus_raw": 0,
+     "surplus_fuel": 0,
+     "preset": "Balanced"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_sur_0_0_desert6_s400_a",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "surplus_raw": 0,
+     "surplus_fuel": 0,
+     "preset": "Balanced"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_sur_0_0_desert6_s400_b",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "surplus_raw": 0,
+     "surplus_fuel": 0,
+     "preset": "Balanced"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_sur_2_1_green3_s400_a",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "surplus_raw": 2,
+     "surplus_fuel": 1,
+     "preset": "Balanced"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_sur_2_1_green3_s400_b",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "surplus_raw": 2,
+     "surplus_fuel": 1,
+     "preset": "Balanced"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_sur_2_1_desert6_s400_a",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "surplus_raw": 2,
+     "surplus_fuel": 1,
+     "preset": "Balanced"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_sur_2_1_desert6_s400_b",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "surplus_raw": 2,
+     "surplus_fuel": 1,
+     "preset": "Balanced"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_sur_4_2_green3_s400_a",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "surplus_raw": 4,
+     "surplus_fuel": 2,
+     "preset": "Balanced"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_sur_4_2_green3_s400_b",
+  "world": "GREEN_3",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "surplus_raw": 4,
+     "surplus_fuel": 2,
+     "preset": "Balanced"
+    }
+   }
+  ]
+ },
+ {
+  "id": "b4_sur_4_2_desert6_s400_a",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": {
+     "surplus_raw": 4,
+     "surplus_fuel": 2,
+     "preset": "Balanced"
+    }
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b4_sur_4_2_desert6_s400_b",
+  "world": "DESERT_6",
+  "seed": 400,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": {
+     "surplus_raw": 4,
+     "surplus_fuel": 2,
+     "preset": "Balanced"
+    }
+   }
+  ]
+ }
+]

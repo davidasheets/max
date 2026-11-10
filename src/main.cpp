@@ -23,6 +23,7 @@
 #include <SDL3/SDL_log.h>
 #include <SDL3/SDL_main.h>
 
+#include "autoplay.hpp"
 #include "crash_reporter.hpp"
 #include "menu.hpp"
 #include "movie.hpp"
@@ -51,6 +52,11 @@ int main(int argc, char* argv[]) {
 
     try {
         ResourceManager_InitResources();
+
+        /* a development switch for computer-only test games, never returns */
+        if (Autoplay_IsOn()) {
+            Autoplay_Run();
+        }
 
         if (!Transport_Init()) {
             SDL_Log("Transport_Init() failed, networked play is unavailable.");

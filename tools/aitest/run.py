@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Runs the computer-only test games of an experiment (see docs/plans/8b-results.md).
+
+usage: run.py EXPERIMENT.json [--out DIR] [--binary PATH] [--jobs 2] [--sec-per-turn S] [--only ID,ID]
+
+EXPERIMENT.json is a JSON list of game configs, the autoplay files of the game (world, seed, turns, teams, ...) plus an
+"id" that names the game. The metrics of each game go to DIR/ID.jsonl, the config to DIR/ID.json. A game whose
+output already has a final record is skipped, so an interrupted experiment can be started again. Failures (exit code,
+timeout, no final record) are logged to DIR/failures.jsonl with the last lines of the game log, and the run goes on.
+"""
+import argparse
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
+DEFAULT_BINARY = os.path.join(REPO, "build", "linux-x64-release", "max-port")
+RUN_ROOT = "/home/claude/run"  # holds max-port/ (assets) and data/ (original game files)
+
+
+def has_final(path):
+    try:
+        with open(path) as f:
+            for line in f:
+                if '"final":1' in line.replace(" ", ""):
+                    return True
+    except OSError:
+        pass
+    return False
+
+
+def last_lines(path, count=15):
+    try:
+        with open(path, errors="replace") as f:
+            return f.read().splitlines()[-count:]
+    except OSError:
+        return []
+
+
+def start_game(config, out_dir, binary, homes_dir):
+    gid = config["id"]
+    home = os.path.join(homes_dir, gid)
+    shutil.rmtree(home, ignore_errors=True)
+    os.makedirs(os.path.join(home, "max-port"))
+    with open(os.path.join(home, "max-port", "settings.json"), "w") as f:
+        json.dump({"$schema": "http://json-schema.org/draft-07/schema#",
+                   "settings": {"SETUP": {"game_data": os.path.join(RUN_ROOT, "data")}}}, f)
+    game_config = dict(config)
+    game_config["output"] = os.path.abspath(os.path.join(out_dir, gid + ".jsonl"))
+    config_path = os.path.join(out_dir, gid + ".json")
+    with open(config_path, "w") as f:
+        json.dump(game_config, f, indent=1)
+    env = dict(os.environ)
+    env.update({
+        "MAX_AUTOPLAY": os.path.abspath(config_path),
+        "XDG_DATA_DIRS": RUN_ROOT,
+        "XDG_DATA_HOME": home,
+        "SDL_AUDIODRIVER": "dummy",
+        "SDL_VIDEODRIVER": os.environ.get("AITEST_VIDEODRIVER", "offscreen"),
+        "ASAN_OPTIONS": "detect_leaks=0",
+    })
+    log = open(os.path.join(home, "console.txt"), "w")
+    proc = subprocess.Popen([binary], cwd=RUN_ROOT, env=env, stdout=log, stderr=subprocess.STDOUT,
+                            start_new_session=True)
+    return {"id": gid, "proc": proc, "home": home, "start": time.time(), "log": log,
+            "timeout": config.get("timeout"), "turns": config.get("turns", 100), "out": game_config["output"]}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("experiment")
+    parser.add_argument("--out", default=None)
+    parser.add_argument("--binary", default=DEFAULT_BINARY)
+    parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("--sec-per-turn", type=float, default=3.0,
+                        help="measured seconds per turn of the slowest kind of game, the timeout is 3x turns x this")
+    parser.add_argument("--min-timeout", type=float, default=120.0)
+    parser.add_argument("--only", default="")
+    args = parser.parse_args()
+
+    with open(args.experiment) as f:
+        configs = json.load(f)
+    name = os.path.splitext(os.path.basename(args.experiment))[0]
+    out_dir = os.path.abspath(args.out or os.path.join(HERE, "results", name))
+    os.makedirs(out_dir, exist_ok=True)
+    homes_dir = os.path.join(out_dir, "homes")
+    only = set(filter(None, args.only.split(",")))
+
+    todo = [c for c in configs if (not only or c["id"] in only)
+            and not has_final(os.path.join(out_dir, c["id"] + ".jsonl"))]
+    print("%s: %d games, %d to run" % (name, len(configs), len(todo)), flush=True)
+
+    running = []
+    failures = 0
+    done = 0
+    while todo or running:
+        while todo and len(running) < args.jobs:
+            config = todo.pop(0)
+            running.append(start_game(config, out_dir, args.binary, homes_dir))
+        time.sleep(2)
+        for game in list(running):
+            code = game["proc"].poll()
+            elapsed = time.time() - game["start"]
+            timeout = game["timeout"] or max(args.min_timeout, 3.0 * game["turns"] * args.sec_per_turn)
+            reason = None
+            if code is None and elapsed > timeout:
+                os.killpg(game["proc"].pid, signal.SIGKILL)
+                game["proc"].wait()
+                reason = "timeout after %d s" % elapsed
+            elif code is not None:
+                if code != 0:
+                    reason = "exit code %s" % code
+                elif not has_final(game["out"]):
+                    reason = "no final record"
+            else:
+                continue
+            running.remove(game)
+            game["log"].close()
+            done += 1
+            if reason:
+                failures += 1
+                console = os.path.join(game["home"], "console.txt")
+                stdout = os.path.join(game["home"], "max-port", "stdout.txt")
+                entry = {"id": game["id"], "reason": reason, "seconds": int(elapsed),
+                         "console": last_lines(console), "stdout": last_lines(stdout)}
+                with open(os.path.join(out_dir, "failures.jsonl"), "a") as f:
+                    f.write(json.dumps(entry) + "\n")
+                print("FAILED %s: %s" % (game["id"], reason), flush=True)
+            else:
+                print("done %s in %d s (%d/%d)" % (game["id"], elapsed, done, done + len(todo) + len(running)),
+                      flush=True)
+                shutil.rmtree(game["home"], ignore_errors=True)
+    print("%s finished, %d failures" % (name, failures), flush=True)
+    return 1 if failures else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -29,6 +29,7 @@
 
 #include "aiteams.hpp"
 #include "atomicfile.hpp"
+#include "autoplay.hpp"
 #include "color.h"
 #include "resource_manager.hpp"
 #include "utf8.hpp"
@@ -483,6 +484,11 @@ static json Settings_ToJsonValue(const std::string& key, const Settings::Setting
 }
 
 [[nodiscard]] bool Settings::Save() {
+    /* autoplay test games never write the settings of the user */
+    if (Autoplay_IsOn()) {
+        return true;
+    }
+
     std::ifstream infile(m_filepath.string().c_str());
     json jscript;
     bool file_existed = false;

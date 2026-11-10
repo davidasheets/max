@@ -1,0 +1,218 @@
+[
+ {
+  "id": "b1_green3_s100",
+  "world": "GREEN_3",
+  "seed": 100,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b1_desert6_s100",
+  "world": "DESERT_6",
+  "seed": 100,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b1_green3_s101",
+  "world": "GREEN_3",
+  "seed": 101,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b1_desert6_s101",
+  "world": "DESERT_6",
+  "seed": 101,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b1_green3_s102",
+  "world": "GREEN_3",
+  "seed": 102,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b1_desert6_s102",
+  "world": "DESERT_6",
+  "seed": 102,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b1_green3_s103",
+  "world": "GREEN_3",
+  "seed": 103,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b1_desert6_s103",
+  "world": "DESERT_6",
+  "seed": 103,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ }
+]

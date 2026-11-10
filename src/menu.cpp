@@ -25,6 +25,7 @@
 #include <ctime>
 #include <memory>
 
+#include "autoplay.hpp"
 #include "button.hpp"
 #include "chooseplayermenu.hpp"
 #include "clanselectmenu.hpp"
@@ -599,6 +600,11 @@ void menu_wrap_up_game(const WinLoss_Status& status, const int32_t turn_counter,
 
 bool menu_check_end_game_conditions(int32_t turn_counter, int32_t turn_counter_session_start, bool is_demo_mode) {
     char game_state;
+
+    /* autoplay ends its games itself, see Autoplay_TurnStart() */
+    if (Autoplay_IsOn()) {
+        return false;
+    }
 
     WinLoss_Status status = WinLoss_EvaluateStatus(turn_counter);
 

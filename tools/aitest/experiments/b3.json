@@ -1,0 +1,236 @@
+[
+ {
+  "id": "b3_green3_s300",
+  "world": "GREEN_3",
+  "seed": 300,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Expansion"
+   },
+   {
+    "economy": "Industry"
+   },
+   {
+    "economy": "Turtle"
+   },
+   {
+    "economy": "Large Map"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b3_largegreen_s300",
+  "world": "LARGE_GREEN.WRL",
+  "seed": 300,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Expansion"
+   },
+   {
+    "economy": "Industry"
+   },
+   {
+    "economy": "Turtle"
+   },
+   {
+    "economy": "Large Map"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b3_green3_s301",
+  "world": "GREEN_3",
+  "seed": 301,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Turtle"
+   },
+   {
+    "economy": "Large Map"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Expansion"
+   },
+   {
+    "economy": "Industry"
+   }
+  ]
+ },
+ {
+  "id": "b3_largegreen_s301",
+  "world": "LARGE_GREEN.WRL",
+  "seed": 301,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Turtle"
+   },
+   {
+    "economy": "Large Map"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Expansion"
+   },
+   {
+    "economy": "Industry"
+   }
+  ]
+ },
+ {
+  "id": "b3_green3_s302",
+  "world": "GREEN_3",
+  "seed": 302,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Expansion"
+   },
+   {
+    "economy": "Industry"
+   },
+   {
+    "economy": "Turtle"
+   },
+   {
+    "economy": "Large Map"
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "b3_largegreen_s302",
+  "world": "LARGE_GREEN.WRL",
+  "seed": 302,
+  "turns": 100,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "teams": [
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Expansion"
+   },
+   {
+    "economy": "Industry"
+   },
+   {
+    "economy": "Turtle"
+   },
+   {
+    "economy": "Large Map"
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ }
+]

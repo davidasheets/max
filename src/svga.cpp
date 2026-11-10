@@ -21,6 +21,7 @@
 
 #include "svga.h"
 
+#include "autoplay.hpp"
 #include "cursor.hpp"
 #include "gnw.h"
 #include "input.h"
@@ -407,6 +408,11 @@ void Svga_BlitFinalize(uint32_t dstX, uint32_t dstY, uint32_t width, uint32_t he
 }
 
 void Svga_BackgroundProcess(void) {
+    /* autoplay test games show nothing */
+    if (Autoplay_IsOn()) {
+        return;
+    }
+
     uint32_t elapsed = timer_elapsed_time(Svga_BackgroundTimer);
     bool should_present = Svga_RenderDirty || elapsed >= TIMER_FPS_TO_MS(Svga_DisplayRefreshRate);
 

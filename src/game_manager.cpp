@@ -31,6 +31,7 @@
 #include "access.hpp"
 #include "ai.hpp"
 #include "ailog.hpp"
+#include "autoplay.hpp"
 #include "builderpickup.hpp"
 #include "buildmenu.hpp"
 #include "cargomenu.hpp"
@@ -682,6 +683,10 @@ void GameManager_GameLoop(int32_t game_state) {
     turn_counter_session_start = GameManager_TurnCounter;
 
     while (GameManager_GameState == GAME_STATE_8_IN_GAME) {
+        if (Autoplay_IsOn()) {
+            Autoplay_TurnStart(GameManager_TurnCounter);
+        }
+
         team_winner = GameManager_EvaluateWinner();
         GameManager_DrawTurnCounter(GameManager_TurnCounter);
 
@@ -1365,7 +1370,7 @@ void GameManager_RenderMinimap() {
 void GameManager_RenderMap() {
     bool is_message_box_active;
 
-    if (ResourceManager_GetActiveWorld() == nullptr || GameManager_DisableMapRendering) {
+    if (ResourceManager_GetActiveWorld() == nullptr || GameManager_DisableMapRendering || Autoplay_IsOn()) {
         return;
     }
 
@@ -3292,7 +3297,7 @@ void GameManager_InitUnitsAndGameState() {
     if (Remote_IsNetworkGame) {
         Randomizer_SetSeed(time(nullptr));
     } else {
-        Remote_RngSeed = time(nullptr);
+        Remote_RngSeed = Autoplay_IsOn() ? Autoplay_GetSeed() : time(nullptr);
         Randomizer_SetSeed(Remote_RngSeed);
     }
 
@@ -5934,7 +5939,8 @@ bool GameManager_ProcessTick(bool render_screen) {
     // Always poll path results regardless of frame budget
     ResourceManager_GetPathsManager().PollResults();
 
-    if (!TickTimer_HaveTimeToThink(TIMER_FPS_TO_MS(24))) {
+    /* autoplay does not wait for the clock, every tick is a tick of work */
+    if (Autoplay_IsOn() || !TickTimer_HaveTimeToThink(TIMER_FPS_TO_MS(24))) {
         if (GameManager_IsCheater && GameManager_PlayMode != PLAY_MODE_UNKNOWN) {
             GameManager_PunishCheater();
         }

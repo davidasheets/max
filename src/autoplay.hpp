@@ -1,0 +1,51 @@
+/* Copyright (c) 2026 M.A.X. Port Team
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+#ifndef AUTOPLAY_HPP
+#define AUTOPLAY_HPP
+
+#include <cstdint>
+
+/* Autoplay: a development switch for computer-only test games (see tools/aitest and docs/plans/8b-results.md).
+ *
+ * It is off unless the environment variable MAX_AUTOPLAY names a JSON file with the game to play. Then the game starts
+ * without intro, menus, purchase screen or landing site selection, all teams are computer players, the game runs
+ * without drawing and without waiting for the clock, writes metrics of every team to the output file of the JSON file
+ * at the start of every turn, and ends the process when the turns are over or one team is left. Everything in the
+ * game that differs for autoplay is behind Autoplay_IsOn(), a normal game never takes those branches.
+ */
+
+/* true when MAX_AUTOPLAY is set to a non-empty value */
+[[nodiscard]] bool Autoplay_IsOn();
+
+/* Reads the game file, applies its settings and plays the game. Does not return, the process ends with exit code 0
+ * when the game is over, with 2 when the game file cannot be used.
+ */
+[[noreturn]] void Autoplay_Run();
+
+/* the random seed of the game */
+[[nodiscard]] uint32_t Autoplay_GetSeed();
+
+/* Called at the start of every game turn. Writes the metrics, and at the end of the game writes the final metrics and
+ * ends the process.
+ */
+void Autoplay_TurnStart(int32_t turn);
+
+#endif /* AUTOPLAY_HPP */

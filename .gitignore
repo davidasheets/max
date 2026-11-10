@@ -57,3 +57,5 @@ cmake/version.cmake
 
 # IDE
 .vscode/**
+tools/aitest/results/
+__pycache__/
