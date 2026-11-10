@@ -412,7 +412,8 @@ static bool GameManager_IsSquareBuild(UnitInfo* unit);
 static bool GameManager_IsSquareBuildAccessible(UnitInfo* unit, int32_t grid_x, int32_t grid_y);
 static bool GameManager_IsBuilderTrapped(UnitInfo* unit, int32_t grid_x, int32_t grid_y, ResourceID unit_type,
                                          const Rect* blocked = nullptr);
-static UnitInfo* GameManager_FindBuilderTrappedBy(UnitInfo* unit, int32_t grid_x, int32_t grid_y, ResourceID unit_type);
+static UnitInfo* GameManager_FindBuilderTrappedBy(UnitInfo* unit, int32_t grid_x, int32_t grid_y, ResourceID unit_type,
+                                                  ResourceID* built_type_out);
 static void GameManager_ReloadUnit(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_RepairUnit(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_TransferCargo(UnitInfo* unit1, UnitInfo* unit2);
@@ -5103,7 +5104,8 @@ bool GameManager_IsBuilderTrapped(UnitInfo* unit, int32_t grid_x, int32_t grid_y
 /* A constructor or engineer of the team of \p unit that is building next to the site of a new \p unit_type at
  * \p grid_x, \p grid_y and that still has a way out now but none once the new building stands, or nullptr.
  */
-UnitInfo* GameManager_FindBuilderTrappedBy(UnitInfo* unit, int32_t grid_x, int32_t grid_y, ResourceID unit_type) {
+UnitInfo* GameManager_FindBuilderTrappedBy(UnitInfo* unit, int32_t grid_x, int32_t grid_y, ResourceID unit_type,
+                                           ResourceID* built_type_out) {
     const int32_t size = (ResourceManager_GetUnit(unit_type).GetFlags() & BUILDING) ? 2 : 1;
     Rect site;
 
@@ -5121,7 +5123,17 @@ UnitInfo* GameManager_FindBuilderTrappedBy(UnitInfo* unit, int32_t grid_x, int32
             continue;
         }
 
-        const ResourceID built_type = builder->GetConstructedUnitType();
+        /* A builder whose building is finished (it waits to be moved off) has an empty build list, the building it
+         * stands on tells the type.
+         */
+        ResourceID built_type = INVALID_ID;
+
+        if (builder->GetBuildList()->GetCount() > 0) {
+            built_type = builder->GetConstructedUnitType();
+
+        } else if (UnitInfo* building = Access_GetTeamBuilding(builder->team, builder->grid_x, builder->grid_y)) {
+            built_type = building->GetUnitType();
+        }
 
         /* ground covers leave the square of the builder free */
         if (built_type == INVALID_ID ||
@@ -5139,6 +5151,8 @@ UnitInfo* GameManager_FindBuilderTrappedBy(UnitInfo* unit, int32_t grid_x, int32
 
         if (!GameManager_IsBuilderTrapped(builder, builder->grid_x, builder->grid_y, built_type) &&
             GameManager_IsBuilderTrapped(builder, builder->grid_x, builder->grid_y, built_type, &site)) {
+            *built_type_out = built_type;
+
             return builder;
         }
     }
@@ -5218,14 +5232,15 @@ void GameManager_PathBuild(UnitInfo* unit) {
                    unit_type != LANDMINE && unit_type != SEAMINE &&
                    !(ResourceManager_GetUnit(unit_type).GetFlags() & (GROUND_COVER | CONNECTOR_UNIT))) {
             /* the new building can also take the last way out of a builder at work next to it */
-            UnitInfo* trapped = GameManager_FindBuilderTrappedBy(unit, end_x, end_y, unit_type);
+            ResourceID trapped_type = INVALID_ID;
+            UnitInfo* trapped = GameManager_FindBuilderTrappedBy(unit, end_x, end_y, unit_type, &trapped_type);
 
             if (trapped) {
                 char message[300];
 
                 snprintf(message, sizeof(message), _(d8a6),
                          ResourceManager_GetUnit(trapped->GetUnitType()).GetSingularName().data(),
-                         ResourceManager_GetUnit(trapped->GetConstructedUnitType()).GetSingularName().data(),
+                         ResourceManager_GetUnit(trapped_type).GetSingularName().data(),
                          ResourceManager_GetUnit(unit_type).GetSingularName().data());
 
                 if (!OKCancelMenu_Menu(message)) {
