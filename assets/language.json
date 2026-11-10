@@ -2934,6 +2934,9 @@
 		"d89a": {
 			"en-US": "Idle Engineers"
 		},
+		"d8a6": {
+			"en-US": "The %s building the %s next to this site will have no room to leave once the %s stands. Build anyway?"
+		},
 		"d89b": {
 			"en-US": "Defense depth"
 		},

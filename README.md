@@ -572,7 +572,9 @@ the table switches to the economy of the next team.
 Trapped Builders asks before a constructor, or an engineer building a structure that is not a road, bridge or
 other ground cover, starts a building if the builder would have no free square to leave to once the building is
 finished. Squares with terrain the builder cannot enter, or with buildings, count as blocked, units do not since they can
-move away. You can build anyway or cancel the placement (with Pick up builders on, an air or sea transport can still fetch the builder). The setting is `warn_trapped_builder`, on by default.
+move away. You can build anyway or cancel the placement (with Pick up builders on, an air or sea transport can still fetch the builder). The same warning comes when the new building would take the last free square of
+another constructor or engineer of yours that is building next to it (or waits on a finished building), so that one
+could no longer leave. The setting is `warn_trapped_builder`, on by default.
 
 Debris Overflow asks before a bulldozer starts to clear debris if the bulldozer cannot carry all of the material
 in it. The material that does not fit is lost. You can clear anyway or leave the bulldozer as it is. The setting is

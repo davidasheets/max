@@ -410,7 +410,9 @@ static uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y);
 static void GameManager_PathBuild(UnitInfo* unit);
 static bool GameManager_IsSquareBuild(UnitInfo* unit);
 static bool GameManager_IsSquareBuildAccessible(UnitInfo* unit, int32_t grid_x, int32_t grid_y);
-static bool GameManager_IsBuilderTrapped(UnitInfo* unit, int32_t grid_x, int32_t grid_y, ResourceID unit_type);
+static bool GameManager_IsBuilderTrapped(UnitInfo* unit, int32_t grid_x, int32_t grid_y, ResourceID unit_type,
+                                         const Rect* blocked = nullptr);
+static UnitInfo* GameManager_FindBuilderTrappedBy(UnitInfo* unit, int32_t grid_x, int32_t grid_y, ResourceID unit_type);
 static void GameManager_ReloadUnit(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_RepairUnit(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_TransferCargo(UnitInfo* unit1, UnitInfo* unit2);
@@ -5075,15 +5077,20 @@ uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
 
 /* Checks if none of the squares around the site is free for the builder to leave to. Units that can move away do not
  * count (AccessModifier_NoModifiers), terrain and stationary units do. Buildings that are under construction are
- * units of their own and block as well. */
-bool GameManager_IsBuilderTrapped(UnitInfo* unit, int32_t grid_x, int32_t grid_y, ResourceID unit_type) {
+ * units of their own and block as well. \p blocked is a site about to be built on that blocks too (lrx/lry exclusive).
+ */
+bool GameManager_IsBuilderTrapped(UnitInfo* unit, int32_t grid_x, int32_t grid_y, ResourceID unit_type,
+                                  const Rect* blocked) {
     const int32_t size = (ResourceManager_GetUnit(unit_type).GetFlags() & BUILDING) ? 2 : 1;
 
     for (int32_t y = grid_y - 1; y <= grid_y + size; ++y) {
         for (int32_t x = grid_x - 1; x <= grid_x + size; ++x) {
             const bool is_site = x >= grid_x && x < grid_x + size && y >= grid_y && y < grid_y + size;
+            const bool is_blocked =
+                blocked && x >= blocked->ulx && x < blocked->lrx && y >= blocked->uly && y < blocked->lry;
 
-            if (!is_site && x >= 0 && x < ResourceManager_MapSize.x && y >= 0 && y < ResourceManager_MapSize.y &&
+            if (!is_site && !is_blocked && x >= 0 && x < ResourceManager_MapSize.x && y >= 0 &&
+                y < ResourceManager_MapSize.y &&
                 Access_IsAccessible(unit->GetUnitType(), unit->team, x, y, AccessModifier_NoModifiers)) {
                 return false;
             }
@@ -5091,6 +5098,52 @@ bool GameManager_IsBuilderTrapped(UnitInfo* unit, int32_t grid_x, int32_t grid_y
     }
 
     return true;
+}
+
+/* A constructor or engineer of the team of \p unit that is building next to the site of a new \p unit_type at
+ * \p grid_x, \p grid_y and that still has a way out now but none once the new building stands, or nullptr.
+ */
+UnitInfo* GameManager_FindBuilderTrappedBy(UnitInfo* unit, int32_t grid_x, int32_t grid_y, ResourceID unit_type) {
+    const int32_t size = (ResourceManager_GetUnit(unit_type).GetFlags() & BUILDING) ? 2 : 1;
+    Rect site;
+
+    rect_init(&site, grid_x, grid_y, grid_x + size, grid_y + size);
+
+    for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+         it != it_end; ++it) {
+        UnitInfo* builder = it->Get();
+
+        if (builder == unit || builder->team != unit->team ||
+            (builder->GetUnitType() != CONSTRCT && builder->GetUnitType() != ENGINEER) ||
+            builder->GetOrder() != ORDER_BUILD ||
+            (builder->GetOrderState() != ORDER_STATE_BUILD_IN_PROGRESS &&
+             builder->GetOrderState() != ORDER_STATE_UNIT_READY)) {
+            continue;
+        }
+
+        const ResourceID built_type = builder->GetConstructedUnitType();
+
+        /* ground covers leave the square of the builder free */
+        if (built_type == INVALID_ID ||
+            (ResourceManager_GetUnit(built_type).GetFlags() & (GROUND_COVER | CONNECTOR_UNIT))) {
+            continue;
+        }
+
+        const int32_t built_size = (ResourceManager_GetUnit(built_type).GetFlags() & BUILDING) ? 2 : 1;
+
+        /* only builders right next to the new site */
+        if (builder->grid_x + built_size < site.ulx || builder->grid_x > site.lrx ||
+            builder->grid_y + built_size < site.uly || builder->grid_y > site.lry) {
+            continue;
+        }
+
+        if (!GameManager_IsBuilderTrapped(builder, builder->grid_x, builder->grid_y, built_type) &&
+            GameManager_IsBuilderTrapped(builder, builder->grid_x, builder->grid_y, built_type, &site)) {
+            return builder;
+        }
+    }
+
+    return nullptr;
 }
 
 void GameManager_SetSquareBuild(bool square_build) { GameManager_SquareBuild = square_build; }
@@ -5159,6 +5212,27 @@ void GameManager_PathBuild(UnitInfo* unit) {
                 GameManager_SelectBuildSite(unit);
 
                 return;
+            }
+
+        } else if (unit_type != ROAD && unit_type != BRIDGE && unit_type != WTRPLTFM && unit_type != CNCT_4W &&
+                   unit_type != LANDMINE && unit_type != SEAMINE &&
+                   !(ResourceManager_GetUnit(unit_type).GetFlags() & (GROUND_COVER | CONNECTOR_UNIT))) {
+            /* the new building can also take the last way out of a builder at work next to it */
+            UnitInfo* trapped = GameManager_FindBuilderTrappedBy(unit, end_x, end_y, unit_type);
+
+            if (trapped) {
+                char message[300];
+
+                snprintf(message, sizeof(message), _(d8a6),
+                         ResourceManager_GetUnit(trapped->GetUnitType()).GetSingularName().data(),
+                         ResourceManager_GetUnit(trapped->GetConstructedUnitType()).GetSingularName().data(),
+                         ResourceManager_GetUnit(unit_type).GetSingularName().data());
+
+                if (!OKCancelMenu_Menu(message)) {
+                    GameManager_SelectBuildSite(unit);
+
+                    return;
+                }
             }
         }
     }
