@@ -3338,6 +3338,17 @@ void UnitsManager_ProcessOrderAwaitScaling(UnitInfo* unit) {
                 unit->RestoreOrders();
                 UnitsManager_UpdateConnectors(unit);
 
+                /* Start new buildings: eco-spheres, research centers and gold refineries of a player start as if Start
+                 * had been pressed; the production check switches them off again when the complex cannot run them.
+                 */
+                if ((unit->GetUnitType() == GREENHSE || unit->GetUnitType() == RESEARCH ||
+                     unit->GetUnitType() == GOLDSM) &&
+                    UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER &&
+                    unit->GetOrder() != ORDER_POWER_ON &&
+                    ResourceManager_GetSettings()->GetNumericValue("start_new_buildings")) {
+                    UnitsManager_SetNewOrder(unit, ORDER_POWER_ON, ORDER_STATE_INIT);
+                }
+
                 /* a finished building that waits to be started is marked as off at once */
                 if (unit->team == GameManager_PlayerTeam && (unit->flags & BUILDING)) {
                     Rect bounds;

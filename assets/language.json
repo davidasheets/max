@@ -2934,6 +2934,12 @@
 		"d89a": {
 			"en-US": "Idle Engineers"
 		},
+		"d8a8": {
+			"en-US": "Start new buildings"
+		},
+		"d8a9": {
+			"en-US": "Eco-spheres, research centers and gold refineries start working as soon as they are built, as if Start was pressed. Off: they wait for Start, as in the original game."
+		},
 		"d8a7": {
 			"en-US": "Keep"
 		},

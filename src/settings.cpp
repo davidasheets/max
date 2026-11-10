@@ -213,6 +213,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"unit_info_lines", {1, "PREFERENCES"}},
     {"upgrade_cost_hints", {1, "PREFERENCES"}},
     {"economy_report", {1, "PREFERENCES"}},
+    {"start_new_buildings", {1, "PREFERENCES"}},
     {"hotkey_own_ground_range", {SDL_SCANCODE_LSHIFT, "HOTKEYS"}},
     {"hotkey_own_air_range", {SDL_SCANCODE_LSHIFT, "HOTKEYS"}},
     {"hotkey_own_scan_range", {0, "HOTKEYS"}},

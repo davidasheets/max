@@ -66,7 +66,8 @@ void TogglesMenu_Edit();
 
 /* The Actions button of More Preferences: switches for the quick actions and extra displays of this port and the keys
  * of the quick actions, see the settings quick_fill_empty, key_fill, key_empty, quick_repeat_build, key_repeat_build,
- * square_build_button, max_material_button, connector_transfer, unit_info_lines, upgrade_cost_hints and economy_report.
+ * square_build_button, max_material_button, connector_transfer, unit_info_lines, upgrade_cost_hints, economy_report and
+ * start_new_buildings.
  * The new values are kept when the dialog is accepted.
  */
 void ActionsMenu_Edit();

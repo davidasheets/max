@@ -465,6 +465,7 @@ game, and are kept in the `PREFERENCES` section of `settings.json`, where they c
 | Unit info lines | `unit_info_lines` | the extra lines of the unit info window, only the two status lines of the original are left |
 | Upgrade cost hints | `upgrade_cost_hints` | the cost shown over Upgrade and Upgrade All in the popup menu |
 | Economy report | `economy_report` | the Economy tab of the Reports screen (the numbers are still recorded) |
+| Start new buildings | `start_new_buildings` | new eco-spheres, research centers and gold refineries start working as soon as they are built, as if Start was pressed (the production check switches them off when the complex cannot run them); off they wait for Start as in the original game |
 
 The key rows show a letter. Click the field and press the new key, Del clears the key and Esc keeps the old one. The
 keys are letters (the settings hold the character code of the upper case letter, 81 for Q); the quick keys must differ

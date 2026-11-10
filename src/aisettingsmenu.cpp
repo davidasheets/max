@@ -788,7 +788,7 @@ public:
  * removes the feature from the game, see the settings of the same names.
  */
 class ActionsModel : public AiSettingsModel {
-    static constexpr int32_t RowCount{11};
+    static constexpr int32_t RowCount{12};
 
     struct Row {
         const char* setting;
@@ -798,12 +798,13 @@ class ActionsModel : public AiSettingsModel {
         int32_t switch_row;
     };
 
-    static constexpr Row Rows[RowCount] = {{"quick_fill_empty", 1, false, -1},    {"key_fill", 'Q', true, 0},
-                                           {"key_empty", 'E', true, 0},           {"quick_repeat_build", 1, false, -1},
-                                           {"key_repeat_build", 'C', true, 3},    {"square_build_button", 1, false, -1},
-                                           {"max_material_button", 1, false, -1}, {"connector_transfer", 1, false, -1},
-                                           {"unit_info_lines", 1, false, -1},     {"upgrade_cost_hints", 1, false, -1},
-                                           {"economy_report", 1, false, -1}};
+    static constexpr Row Rows[RowCount] = {
+        {"quick_fill_empty", 1, false, -1},    {"key_fill", 'Q', true, 0},
+        {"key_empty", 'E', true, 0},           {"quick_repeat_build", 1, false, -1},
+        {"key_repeat_build", 'C', true, 3},    {"square_build_button", 1, false, -1},
+        {"max_material_button", 1, false, -1}, {"connector_transfer", 1, false, -1},
+        {"unit_info_lines", 1, false, -1},     {"upgrade_cost_hints", 1, false, -1},
+        {"economy_report", 1, false, -1},      {"start_new_buildings", 1, false, -1}};
 
     int32_t values[RowCount];
 
@@ -854,8 +855,10 @@ public:
                 return _(d842);
             case 9:
                 return _(d844);
-            default:
+            case 10:
                 return _(d846);
+            default:
+                return _(d8a8);
         }
     }
 
@@ -889,8 +892,10 @@ public:
                 return _(d843);
             case 9:
                 return _(d845);
-            default:
+            case 10:
                 return _(d847);
+            default:
+                return _(d8a9);
         }
     }
 
