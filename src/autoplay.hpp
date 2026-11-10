@@ -48,4 +48,9 @@
  */
 void Autoplay_TurnStart(int32_t turn);
 
+/* Writes a snapshot of every team of the running game to a JSON file, for the analysis of saved games. Called from a
+ * debugger only.
+ */
+void Autoplay_Census(const char* path);
+
 #endif /* AUTOPLAY_HPP */

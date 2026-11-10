@@ -31,6 +31,7 @@
 #include <nlohmann/json.hpp>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "aieconomy.hpp"
 #include "cargo.hpp"
@@ -508,6 +509,134 @@ int32_t Autoplay_WriteMetrics(int32_t turn, bool is_final) {
 }
 
 }  // namespace
+
+/* A snapshot of every team for the analysis of saved games: units by type, the economy, and how densely the buildings
+ * are covered by defensive turrets. Called from a debugger (gdb: call Autoplay_Census("/path/out.json")) in a loaded
+ * game; nothing in the game calls it.
+ */
+void Autoplay_Census(const char* path) {
+    static const ResourceID defense_types[] = {GUNTURRT, ARTYTRRT, ANTIAIR, ANTIMSSL};
+    json census;
+
+    census["turn"] = GameManager_TurnCounter;
+    census["map"] = {ResourceManager_MapSize.x, ResourceManager_MapSize.y};
+
+    for (uint16_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
+        const CTInfo& info = UnitsManager_TeamInfo[team];
+
+        if (info.team_type == TEAM_TYPE_NONE) {
+            continue;
+        }
+
+        struct Item {
+            ResourceID type;
+            Point center;
+            int32_t range;
+            bool building;
+        };
+
+        std::vector<Item> items;
+        json counts = json::object();
+        json units = json::array();
+
+        for (SmartList<UnitInfo>* list :
+             {&UnitsManager_MobileLandSeaUnits, &UnitsManager_StationaryUnits, &UnitsManager_MobileAirUnits}) {
+            for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+                UnitInfo* unit = it->Get();
+
+                if (unit->team != team || !(unit->flags & SELECTABLE) || unit->hits == 0) {
+                    continue;
+                }
+
+                const ResourceID type = unit->GetUnitType();
+                const std::string name = ResourceManager_GetUnit(type).GetSingularName().data();
+                const bool big = (unit->flags & BUILDING) != 0;
+                Item item{type, Point(unit->grid_x * 2 + (big ? 2 : 1), unit->grid_y * 2 + (big ? 2 : 1)),
+                          unit->GetBaseValues()->GetAttribute(ATTRIB_RANGE), big || (unit->flags & STATIONARY) != 0};
+
+                counts[name] = counts.value(name, 0) + 1;
+                items.push_back(item);
+
+                if (unit->flags & STATIONARY) {
+                    units.push_back({name, unit->grid_x, unit->grid_y,
+                                     unit->GetComplex() ? static_cast<int32_t>(unit->GetComplex()->GetId()) : -1});
+                }
+            }
+        }
+
+        /* centers in half squares, ranges in squares */
+        auto in_range = [](const Item& turret, const Item& target) {
+            const int32_t dx = turret.center.x - target.center.x;
+            const int32_t dy = turret.center.y - target.center.y;
+
+            return dx * dx + dy * dy <= 4 * turret.range * turret.range;
+        };
+
+        json coverage = json::object();
+
+        for (const ResourceID defense : defense_types) {
+            int32_t histogram[6]{};
+            int32_t mine_histogram[6]{};
+
+            for (const Item& target : items) {
+                if (!target.building || target.type == defense || target.type == ROAD || target.type == BRIDGE ||
+                    target.type == WTRPLTFM || target.type == LANDPAD || target.type == CNCT_4W) {
+                    continue;
+                }
+
+                int32_t covering{0};
+
+                for (const Item& turret : items) {
+                    if (turret.type == defense && in_range(turret, target)) {
+                        ++covering;
+                    }
+                }
+
+                ++histogram[std::min(covering, 5)];
+
+                if (target.type == MININGST) {
+                    ++mine_histogram[std::min(covering, 5)];
+                }
+            }
+
+            coverage[ResourceManager_GetUnit(defense).GetSingularName().data()] = {
+                {"buildings", std::vector<int32_t>(histogram, histogram + 6)},
+                {"mines", std::vector<int32_t>(mine_histogram, mine_histogram + 6)}};
+        }
+
+        int32_t research{0};
+
+        for (const auto& topic : info.research_topics) {
+            research += topic.research_level;
+        }
+
+        json stored = {0, 0, 0};
+        int32_t complexes{0};
+
+        for (Complex* complex : EconomyReport_GetComplexes(team)) {
+            stored[0] = stored[0].get<int32_t>() + complex->material;
+            stored[1] = stored[1].get<int32_t>() + complex->fuel;
+            stored[2] = stored[2].get<int32_t>() + complex->gold;
+            ++complexes;
+        }
+
+        census["teams"].push_back({{"team", team},
+                                   {"team_type", info.team_type},
+                                   {"clan", info.team_clan},
+                                   {"points", info.team_points},
+                                   {"research_levels", research},
+                                   {"gold_upgrades", info.stats_gold_spent_on_upgrades},
+                                   {"units_built", info.stats_units_built},
+                                   {"buildings_built", info.stats_buildings_built},
+                                   {"complexes", complexes},
+                                   {"stored", stored},
+                                   {"counts", counts},
+                                   {"coverage", coverage},
+                                   {"stationary", units}});
+    }
+
+    std::ofstream(path) << census.dump(1) << "\n";
+}
 
 bool Autoplay_IsOn() {
     static const bool is_on = [] {
