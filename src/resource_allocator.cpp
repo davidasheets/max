@@ -204,7 +204,8 @@ void ResourceAllocator::Optimize(Point point, int32_t resource_level, int32_t re
                 ((Access_GetApproximateDistance(point.x - grid_x, point.y - grid_y) * 10) / concentrate_diffusion) + 10;
             material_value = resource_level / (distance_factor * distance_factor);
 
-            if (material_value > (ResourceManager_CargoMap[grid_y * ResourceManager_MapSize.x + grid_x] & 0x1F)) {
+            if (material_value >
+                static_cast<int32_t>(ResourceManager_CargoMap[grid_y * ResourceManager_MapSize.x + grid_x] & 0x1F)) {
                 ResourceManager_CargoMap[grid_y * ResourceManager_MapSize.x + grid_x] = material_type + material_value;
             }
         }

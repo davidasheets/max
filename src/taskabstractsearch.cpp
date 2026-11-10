@@ -102,7 +102,7 @@ void TaskAbstractSearch::EndTurn() {
     }
 
     /* asks for one unit at a time, the original game kept a single one */
-    if (units.GetCount() + requestors < GetDesiredUnitCount() && requestors == 0) {
+    if (static_cast<int32_t>(units.GetCount()) + requestors < GetDesiredUnitCount() && requestors == 0) {
         ++requestors;
 
         ObtainUnit();

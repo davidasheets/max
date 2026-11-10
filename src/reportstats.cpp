@@ -217,7 +217,7 @@ void ReportStats_DrawRow(const char* text, WinID id, Rect* bounds, ResourceID ic
     int32_t height;
     int32_t color;
     int32_t size;
-    char string[10];
+    char string[32];
 
     width = bounds->lrx - bounds->ulx;
     height = bounds->lry - bounds->uly;
@@ -257,7 +257,7 @@ void ReportStats_DrawRow(const char* text, WinID id, Rect* bounds, ResourceID ic
         }
 
         Text_SetFont(GNW_TEXT_FONT_2);
-        sprintf(string, "%i/%i", current_value, base_value);
+        snprintf(string, sizeof(string), "%i/%i", current_value, base_value);
 
         if (icon_normal == SI_FUEL || icon_normal == SI_GOLD) {
             size = 20;
@@ -330,13 +330,18 @@ void ReportStats_DrawListItem(uint8_t* buffer, int32_t width, ResourceID unit_ty
 void ReportStats_DrawNumber(uint8_t* buffer, int64_t number, int32_t width, int32_t full, int32_t color) {
     constexpr int64_t kilo{1000LL};
     constexpr int64_t mega{1000000LL};
-    char text_buffer[20];
+    char text_buffer[48];
 
+    /* one decimal from whole numbers, the length of a double in text has no bound the compiler can see */
     if (number > mega) {
-        snprintf(text_buffer, sizeof(text_buffer), "%.1fM", static_cast<double>(number) / mega);
+        const long long tenths = static_cast<long long>((number + mega / 20) / (mega / 10));
+
+        snprintf(text_buffer, sizeof(text_buffer), "%lld.%lldM", tenths / 10, tenths % 10);
 
     } else if (number > kilo) {
-        snprintf(text_buffer, sizeof(text_buffer), "%.1fk", static_cast<double>(number) / kilo);
+        const long long tenths = static_cast<long long>((number + kilo / 20) / (kilo / 10));
+
+        snprintf(text_buffer, sizeof(text_buffer), "%lld.%lldk", tenths / 10, tenths % 10);
 
     } else {
         snprintf(text_buffer, sizeof(text_buffer), "%lld", static_cast<long long>(number));

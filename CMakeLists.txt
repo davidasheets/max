@@ -126,6 +126,20 @@ if(MAX_ENABLE_UPNP)
 	include(miniupnp)
 endif()
 
+# Third-party code is built with the warning flags of the toolchain files, its warnings are not ours to fix and would
+# hide new ones of the game.
+if(NOT MSVC)
+	foreach(third_party_target SDL3-shared SDL3-static freetype miniaudio)
+		if(TARGET ${third_party_target})
+			get_target_property(third_party_alias ${third_party_target} ALIASED_TARGET)
+
+			if(NOT third_party_alias)
+				target_compile_options(${third_party_target} PRIVATE -w)
+			endif()
+		endif()
+	endforeach()
+endif()
+
 if(MAX_SPLIT_DEBUG_SYMBOLS)
 	add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
 		COMMAND ${CMAKE_OBJCOPY} ARGS --only-keep-debug	 $<TARGET_FILE:${PROJECT_NAME}> $<TARGET_FILE_BASE_NAME:${PROJECT_NAME}>.debug

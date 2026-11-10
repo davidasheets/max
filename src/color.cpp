@@ -104,8 +104,11 @@ int32_t Color_Init(void) {
             result = 0;
 
         } else {
-            fread(Color_ColorPalette, sizeof(Color_ColorPalette), 1, fp);
-            fread(Color_RgbIndexTable, sizeof(Color_RgbIndexTable), 1, fp);
+            /* a short file leaves the rest of the tables as they were, as before */
+            if (fread(Color_ColorPalette, sizeof(Color_ColorPalette), 1, fp) != 1 ||
+                fread(Color_RgbIndexTable, sizeof(Color_RgbIndexTable), 1, fp) != 1) {
+                SDL_Log("COLOR.PAL is shorter than expected.");
+            }
 
             fclose(fp);
 

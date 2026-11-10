@@ -661,6 +661,10 @@ public:
     [[nodiscard]] int32_t GetValue(int32_t row) const override { return values[row]; }
 
     void SetValue(int32_t row, int32_t value) override {
+        if (row < 0 || row >= RowCount) {
+            return;
+        }
+
         if (row == 0) {
             values[0] = std::clamp(value, 0, ELIMINATION_MAX_UNITS);
 

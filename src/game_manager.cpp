@@ -2450,7 +2450,7 @@ void GameManager_DrawTimer(char* text, int32_t color) {
 
 void GameManager_DrawTurnTimer(int32_t turn_time, bool mode) {
     int32_t color;
-    char text[10];
+    char text[32];
 
     if (turn_time <= 20) {
         if (GameManager_IsTurnTimerActive && GameManager_PlayerTeam == GameManager_ActiveTurnTeam) {
@@ -2470,7 +2470,7 @@ void GameManager_DrawTurnTimer(int32_t turn_time, bool mode) {
         color = 0xA2;
     }
 
-    sprintf(text, "%2.2i:%2.2i", turn_time / 60, turn_time % 60);
+    snprintf(text, sizeof(text), "%2.2i:%2.2i", turn_time / 60, turn_time % 60);
 
     if (mode) {
         GameManager_DrawTimer(text, color);
@@ -4483,9 +4483,9 @@ void GameManager_MenuInitDisplayControls() {
 }
 
 void GameManager_DrawMouseCoordinates(int32_t x, int32_t y) {
-    char text[10];
+    char text[32];
 
-    sprintf(text, "%3.3i-%3.3i", x, y);
+    snprintf(text, sizeof(text), "%3.3i-%3.3i", x, y);
     GameManager_DrawDisplayPanel(MENU_DISPLAY_CONTROL_COORDINATES, text, 0xA2, 21);
 }
 
@@ -8210,7 +8210,7 @@ void GameManager_MenuUnitSelect(UnitInfo* unit) {
 
             if (unit->GetUnitType() == COMMANDO) {
                 int32_t experience;
-                char exp_text[10];
+                char exp_text[24];
 
                 experience = unit->GetExperience();
 
@@ -8237,7 +8237,7 @@ void GameManager_MenuUnitSelect(UnitInfo* unit) {
                 }
 
                 if (experience > 0) {
-                    sprintf(exp_text, " (+%i)", experience);
+                    snprintf(exp_text, sizeof(exp_text), " (+%i)", experience);
                     Text_AppendUtf8(text, exp_text, sizeof(text));
                 }
 

@@ -71,7 +71,8 @@ bool WinLossHandler::TestWinLossConditions(const int64_t team, WinLossState& sta
     SDL_assert(m_interpreter);
 
     if (m_interpreter) {
-        results.push_back(static_cast<int64_t>(VICTORY_STATE_GENERIC));
+        /* built in place: a moved temporary variant gives GCC a false maybe-uninitialized warning */
+        results.emplace_back(std::in_place_type<int64_t>, static_cast<int64_t>(VICTORY_STATE_GENERIC));
 
         if (Scripter::RunScript(m_interpreter, m_script, {team}, results, &error)) {
             SDL_assert(results.size() == 1);
