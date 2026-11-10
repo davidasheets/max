@@ -948,6 +948,63 @@ void GameManager_HandleTurnTimer() {
     }
 }
 
+/* The box at the lower left of the map that shows, while a landing site is picked, the square the upper left corner of
+ * the mining station takes: the site under the mouse itself (the resources are placed after every team has landed,
+ * with enough of them at each site, see GameManager_PopulateMapWithResources). \p window_bounds gets it in pixels of
+ * the map window, \p map_bounds in map pixels for GameManager_AddDrawBounds.
+ */
+static constexpr int32_t GameManager_SiteLabelWidth{180};
+static constexpr int32_t GameManager_SiteLabelHeight{14};
+static constexpr int32_t GameManager_SiteLabelMargin{6};
+
+static void GameManager_GetSiteLabelBounds(Rect* window_bounds, Rect* map_bounds) {
+    WindowInfo* const window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    Rect bounds;
+
+    bounds.ulx = GameManager_SiteLabelMargin;
+    bounds.lry = (window->window.lry - window->window.uly) - GameManager_SiteLabelMargin;
+    bounds.uly = bounds.lry - GameManager_SiteLabelHeight;
+    bounds.lrx = bounds.ulx + GameManager_SiteLabelWidth;
+
+    if (window_bounds) {
+        *window_bounds = bounds;
+    }
+
+    if (map_bounds) {
+        map_bounds->ulx =
+            ((bounds.ulx * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR) + GameManager_MapWindowDrawBounds.ulx;
+        map_bounds->uly =
+            ((bounds.uly * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR) + GameManager_MapWindowDrawBounds.uly;
+        map_bounds->lrx =
+            (((bounds.lrx + 1) * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR) + GameManager_MapWindowDrawBounds.ulx;
+        map_bounds->lry =
+            (((bounds.lry + 1) * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR) + GameManager_MapWindowDrawBounds.uly;
+    }
+}
+
+static void GameManager_RenderSiteLabel() {
+    if (GameManager_GameState != GAME_STATE_7_SITE_SELECT || GameManager_MousePosition.x >= ResourceManager_MapSize.x ||
+        GameManager_MousePosition.y >= ResourceManager_MapSize.y ||
+        !GameManager_IsValidStartingPosition(GameManager_MousePosition.x, GameManager_MousePosition.y)) {
+        return;
+    }
+
+    WindowInfo* const window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    Rect bounds;
+    char text[100];
+
+    GameManager_GetSiteLabelBounds(&bounds, nullptr);
+
+    snprintf(text, sizeof(text), _(d899), GameManager_MousePosition.x + 1, GameManager_MousePosition.y + 1);
+
+    buf_fill(&window->buffer[bounds.uly * window->width + bounds.ulx], bounds.lrx - bounds.ulx, bounds.lry - bounds.uly,
+             window->width, COLOR_BLACK);
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+    Text_TextBox(window->buffer, window->width, text, bounds.ulx + 4, bounds.uly, bounds.lrx - bounds.ulx - 8,
+                 bounds.lry - bounds.uly, GNW_TEXT_OUTLINE | COLOR_YELLOW, false, true);
+}
+
 void GameManager_GetScaledMessageBoxBounds(Rect* bounds) {
     WindowInfo* window_message_box;
 
@@ -1006,12 +1063,82 @@ static uint8_t GameManager_GetHeldCircles() {
     return circles;
 }
 
+/* The Survey button shows that the survey toggle key is on: hash marks at both ends of its pictures, up and down. */
+static void GameManager_UpdateSurveyButtonMarks() {
+    Button* const button = GameManager_MenuItems[MENU_GUI_ITEM_SURVEY_BUTTON].button;
+
+    if (button == nullptr) {
+        return;
+    }
+
+    const bool is_toggle_on = (GameManager_HeldCircles & GAMEMANAGER_HELD_SURVEY_TOGGLE) != 0;
+
+    for (int32_t i = 0; i < 2; ++i) {
+        auto image = reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(
+            static_cast<ResourceID>(GameManager_MenuItems[MENU_GUI_ITEM_SURVEY_BUTTON].gfx + i)));
+
+        if (image == nullptr) {
+            return;
+        }
+
+        const int32_t width = image->width;
+        const int32_t height = image->height;
+        std::vector<uint8_t> data(&image->transparent_color, &image->transparent_color + width * height);
+
+        if (is_toggle_on) {
+            /* "////" over the 8 columns of pixels at each end, away from the caption in the middle */
+            constexpr int32_t mark_width{8};
+            constexpr int32_t margin{2};
+
+            for (int32_t y = margin; y < height - margin; ++y) {
+                for (int32_t x = margin; x < width - margin; ++x) {
+                    if ((x < margin + mark_width || x >= width - margin - mark_width) && (x + y) % 4 == 0) {
+                        data[y * width + x] = COLOR_YELLOW;
+                    }
+                }
+            }
+        }
+
+        if (i == 0) {
+            button->CopyUp(data.data());
+
+        } else {
+            button->CopyDown(data.data());
+        }
+    }
+
+    /* the caption is drawn into the pictures, as GameManager_MenuInitButtons does */
+    if (GameManager_MenuItems[MENU_GUI_ITEM_SURVEY_BUTTON].label) {
+        Text_SetFont(GNW_TEXT_FONT_2);
+
+        button->SetCaption(GameManager_MenuItems[MENU_GUI_ITEM_SURVEY_BUTTON].label,
+                           GameManager_MenuItemLabelOffsets[MENU_GUI_ITEM_SURVEY_BUTTON].x,
+                           GameManager_MenuItemLabelOffsets[MENU_GUI_ITEM_SURVEY_BUTTON].y, FontColor(0xA2, 0xA7, 0xE6),
+                           FontColor(0xA2, 0xA3, 0x24));
+
+        Text_SetFont(GNW_TEXT_FONT_5);
+    }
+
+    /* registers the new pictures with the window system and draws them, the button keeps its state */
+    if (button->IsEnabled()) {
+        button->Disable();
+        button->Enable();
+        button->SetRestState(GameManager_DisplayButtonSurvey);
+    }
+}
+
 /* Redraws the map when an assigned key is pressed or released, so that its circles appear or disappear. */
 static void GameManager_UpdateHeldCircles() {
     const uint8_t circles = GameManager_GetHeldCircles();
 
     if (circles != GameManager_HeldCircles) {
+        const bool toggle_changed = (circles ^ GameManager_HeldCircles) & GAMEMANAGER_HELD_SURVEY_TOGGLE;
+
         GameManager_HeldCircles = circles;
+
+        if (toggle_changed) {
+            GameManager_UpdateSurveyButtonMarks();
+        }
 
         GameManager_UpdateDrawBounds();
     }
@@ -1348,6 +1475,8 @@ void GameManager_RenderMap() {
             if (is_message_box_active) {
                 MessageManager_DrawMessageBox();
             }
+
+            GameManager_RenderSiteLabel();
 
             if (GameManager_RenderState == 2) {
                 GameManager_RenderMultiSelectIndicator();
@@ -7358,6 +7487,14 @@ void GameManager_ProcessInput() {
                 GameManager_IsActiveMapPositionDisplay = false;
             }
 
+            /* picking a landing site: the box with the square of the mining station is drawn anew */
+            if (GameManager_GameState == GAME_STATE_7_SITE_SELECT) {
+                Rect bounds;
+
+                GameManager_GetSiteLabelBounds(nullptr, &bounds);
+                GameManager_AddDrawBounds(&bounds);
+            }
+
             if (QuickBuild_MenuActive) {
                 UnitsManager_MoveUnit(&*QuickBuild_PreviewUnit, GameManager_MousePosition.x,
                                       GameManager_MousePosition.y);
@@ -8780,6 +8917,11 @@ void GameManager_MenuInitButtons(bool mode) {
     }
 
     Text_SetFont(GNW_TEXT_FONT_5);
+
+    /* new buttons start with the plain pictures */
+    if (GameManager_HeldCircles & GAMEMANAGER_HELD_SURVEY_TOGGLE) {
+        GameManager_UpdateSurveyButtonMarks();
+    }
 
     /* the image of the red team without its caption, the first time the captions are drawn */
     {

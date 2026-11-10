@@ -195,6 +195,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"color_off_generators", {COLOR_RED, "PREFERENCES"}},
     {"color_debris", {COLOR_BLUE, "PREFERENCES"}},
     {"color_idle_builders", {COLOR_YELLOW, "PREFERENCES"}},
+    {"color_idle_engineers", {5, "PREFERENCES"}},
     {"color_upgradable", {COLOR_GREEN, "PREFERENCES"}},
     {"key_fill", {81, "PREFERENCES"}},
     {"key_empty", {69, "PREFERENCES"}},

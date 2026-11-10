@@ -24,10 +24,11 @@
 
 #include <cstdint>
 
-/* The colors of the map overlays (the stripes of off buildings, off generators, debris and idle builders, the arrow of
- * upgradable buildings and units and the ring of the debris material), opened from More Preferences. Each color is a
- * palette index in the settings "color_off_buildings", "color_off_generators", "color_debris", "color_idle_builders"
- * and "color_upgradable" of the PREFERENCES section. Done writes them and saves the settings, Cancel keeps them as they
+/* The colors of the map overlays (the stripes of off buildings, off generators, debris, idle constructors and idle
+ * engineers, the arrow of upgradable buildings and units and the ring of the debris material), opened from More
+ * Preferences. Each color is a palette index in the settings "color_off_buildings", "color_off_generators",
+ * "color_debris", "color_idle_builders" (constructors), "color_idle_engineers" and "color_upgradable" of the
+ * PREFERENCES section. Done writes them and saves the settings, Cancel keeps them as they
  * were. \p in_game tells whether a game is being played, for the help.
  */
 void ColorPickerMenu_Menu(bool in_game);

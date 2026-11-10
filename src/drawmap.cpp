@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -84,7 +85,8 @@ static bool DrawMap_HasUpgradeMarker(UnitInfo* unit);
 static int32_t DrawMap_GetMarkColor(UnitInfo* unit);
 static int32_t DrawMap_GetUnitHalfSize(UnitInfo* unit);
 static void DrawMap_GetUnitMapBounds(UnitInfo* unit, Rect& bounds);
-static void DrawMap_RenderMarker(UnitInfoGroup* group, UnitInfo* unit, Color color);
+static void DrawMap_RenderMarker(UnitInfoGroup* group, UnitInfo* unit, Color color,
+                                 const std::vector<uint8_t>* before = nullptr);
 static void DrawMap_RenderUpgradeArrow(UnitInfoGroup* group, UnitInfo* unit);
 static void DrawMap_DrawGridLineVertical(WindowInfo* window, const Rect& pixel_bounds, int32_t x, int32_t y1,
                                          int32_t y2, uint8_t color);
@@ -104,6 +106,8 @@ static int32_t DrawMap_ColorOffBuildings{COLOR_RED};
 static int32_t DrawMap_ColorOffGenerators{COLOR_RED};
 static int32_t DrawMap_ColorDebris{COLOR_BLUE};
 static int32_t DrawMap_ColorIdleBuilders{COLOR_YELLOW};
+/* amber, a bright orange, palette index 5 (see colorpickermenu.cpp) */
+static int32_t DrawMap_ColorIdleEngineers{5};
 static int32_t DrawMap_ColorUpgradable{COLOR_GREEN};
 
 /* The "mark_rubble" preference: rubble that a bulldozer can turn into material gets a pulsing blue hatch. With it the
@@ -553,7 +557,7 @@ int32_t DrawMap_GetMarkColor(UnitInfo* unit) {
     }
 
     if (DrawMap_MarkIdleBuilders && DrawMap_IsIdleBuilder(unit)) {
-        return DrawMap_ColorIdleBuilders;
+        return unit->GetUnitType() == ENGINEER ? DrawMap_ColorIdleEngineers : DrawMap_ColorIdleBuilders;
     }
 
     return -1;
@@ -594,6 +598,7 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const int32_t color_off_generators = read_color("color_off_generators");
     const int32_t color_debris = read_color("color_debris");
     const int32_t color_idle_builders = read_color("color_idle_builders");
+    const int32_t color_idle_engineers = read_color("color_idle_engineers");
     const int32_t color_upgradable = read_color("color_upgradable");
 
     /* a switch that changed adds or removes the marker of every unit that could have one, so does an upgrade that
@@ -602,9 +607,9 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const bool switched =
         color_off_buildings != DrawMap_ColorOffBuildings || color_off_generators != DrawMap_ColorOffGenerators ||
         color_debris != DrawMap_ColorDebris || color_idle_builders != DrawMap_ColorIdleBuilders ||
-        color_upgradable != DrawMap_ColorUpgradable || mark_buildings != DrawMap_MarkOffBuildings ||
-        mark_generators != DrawMap_MarkOffGenerators || mark_rubble != DrawMap_MarkRubble ||
-        show_rubble_material != DrawMap_ShowRubbleMaterial ||
+        color_idle_engineers != DrawMap_ColorIdleEngineers || color_upgradable != DrawMap_ColorUpgradable ||
+        mark_buildings != DrawMap_MarkOffBuildings || mark_generators != DrawMap_MarkOffGenerators ||
+        mark_rubble != DrawMap_MarkRubble || show_rubble_material != DrawMap_ShowRubbleMaterial ||
         mark_upgradable_buildings != DrawMap_MarkUpgradableBuildings ||
         mark_upgradable_units != DrawMap_MarkUpgradableUnits || mark_idle_builders != DrawMap_MarkIdleBuilders ||
         (DrawMap_UpgradeMarkersDirty && (mark_upgradable_buildings || mark_upgradable_units));
@@ -615,6 +620,7 @@ void DrawMap_UpdateOffBuildingMarkers() {
     DrawMap_ColorOffGenerators = color_off_generators;
     DrawMap_ColorDebris = color_debris;
     DrawMap_ColorIdleBuilders = color_idle_builders;
+    DrawMap_ColorIdleEngineers = color_idle_engineers;
     DrawMap_ColorUpgradable = color_upgradable;
     DrawMap_MarkOffBuildings = mark_buildings;
     DrawMap_MarkOffGenerators = mark_generators;
@@ -699,24 +705,74 @@ void DrawMap_UpdateOffBuildingMarkers() {
     }
 }
 
-/* Diagonal stripes over the unit, kept to the dirty zone being drawn. The stripes are laid out from the corner of the
- * unit so that partial redraws line up.
- */
-void DrawMap_RenderMarker(UnitInfoGroup* group, UnitInfo* unit, Color color) {
-    WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+/* The part of the unit's square, in window pixels, that the dirty zone being drawn covers; empty when left >= right. */
+struct DrawMap_MarkerArea {
+    int32_t ulx;
+    int32_t uly;
+    int32_t left;
+    int32_t top;
+    int32_t right;
+    int32_t bottom;
+};
+
+static DrawMap_MarkerArea DrawMap_GetMarkerArea(UnitInfoGroup* group, UnitInfo* unit) {
     const int32_t half_size = DrawMap_GetUnitHalfSize(unit);
     const int32_t ulx = (((unit->x - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
     const int32_t uly = (((unit->y - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly;
     const int32_t size = (half_size * 2 * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
     const Rect* zone = group->GetBounds2();
 
-    const int32_t left = std::max({ulx, zone->ulx, 0});
-    const int32_t top = std::max({uly, zone->uly, 0});
-    const int32_t right = std::min({ulx + size, zone->lrx, static_cast<int32_t>(WindowManager_MapWidth)});
-    const int32_t bottom = std::min({uly + size, zone->lry, static_cast<int32_t>(WindowManager_MapHeight)});
+    return {ulx,
+            uly,
+            std::max({ulx, zone->ulx, 0}),
+            std::max({uly, zone->uly, 0}),
+            std::min({ulx + size, zone->lrx, static_cast<int32_t>(WindowManager_MapWidth)}),
+            std::min({uly + size, zone->lry, static_cast<int32_t>(WindowManager_MapHeight)})};
+}
+
+/* The pixels of the area before the unit is drawn, row by row; compared afterwards they tell which pixels are the
+ * unit's own picture.
+ */
+static std::vector<uint8_t> DrawMap_SaveMarkerArea(const DrawMap_MarkerArea& area) {
+    std::vector<uint8_t> pixels;
+
+    if (area.left < area.right && area.top < area.bottom) {
+        WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+        const int32_t width = area.right - area.left;
+
+        pixels.resize(static_cast<size_t>(width) * (area.bottom - area.top));
+
+        for (int32_t y = area.top; y < area.bottom; ++y) {
+            memcpy(&pixels[static_cast<size_t>(y - area.top) * width], &window->buffer[y * window->width + area.left],
+                   width);
+        }
+    }
+
+    return pixels;
+}
+
+/* Diagonal stripes over the unit, kept to the dirty zone being drawn. The stripes are laid out from the corner of the
+ * unit so that partial redraws line up. With \p before (DrawMap_SaveMarkerArea) only the pixels the unit's picture
+ * changed get stripes, the ground around the unit stays clear.
+ */
+void DrawMap_RenderMarker(UnitInfoGroup* group, UnitInfo* unit, Color color, const std::vector<uint8_t>* before) {
+    WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const DrawMap_MarkerArea area = DrawMap_GetMarkerArea(group, unit);
+    const int32_t ulx = area.ulx;
+    const int32_t uly = area.uly;
+    const int32_t left = area.left;
+    const int32_t top = area.top;
+    const int32_t right = area.right;
+    const int32_t bottom = area.bottom;
 
     if (left >= right || top >= bottom) {
         return;
+    }
+
+    const int32_t area_width = right - left;
+
+    if (before && before->size() != static_cast<size_t>(area_width) * (bottom - top)) {
+        before = nullptr;
     }
 
     /* about five stripes across a tile at every zoom level */
@@ -725,10 +781,11 @@ void DrawMap_RenderMarker(UnitInfoGroup* group, UnitInfo* unit, Color color) {
 
     for (int32_t y = top; y < bottom; ++y) {
         uint8_t* line = &window->buffer[y * window->width];
+        const uint8_t* saved = before ? before->data() + static_cast<size_t>(y - top) * area_width : nullptr;
         const int32_t offset = y - uly - ulx;
 
         for (int32_t x = left; x < right; ++x) {
-            if ((x + offset) % period < thickness) {
+            if ((x + offset) % period < thickness && (!saved || saved[x - left] != line[x])) {
                 line[x] = color;
             }
         }
@@ -1180,6 +1237,15 @@ void DrawMap_RenderNamesDisplay(UnitInfo* unit) {
 void DrawMap_RenderAirShadow(UnitInfoGroup* group, UnitInfo* unit) { unit->RenderAirShadow(group->GetBounds2()); }
 
 void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
+    const int32_t mark_color = DrawMap_GetMarkColor(unit);
+    /* an idle builder gets its stripes on its own picture only, not on the whole square */
+    const bool mark_picture_only = mark_color >= 0 && DrawMap_IsIdleBuilder(unit);
+    std::vector<uint8_t> before;
+
+    if (mark_picture_only) {
+        before = DrawMap_SaveMarkerArea(DrawMap_GetMarkerArea(group, unit));
+    }
+
     if (mode) {
         unit->RenderWithConnectors(group->GetBounds2());
 
@@ -1187,8 +1253,8 @@ void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
         unit->Render(group->GetBounds2());
     }
 
-    if (const int32_t mark_color = DrawMap_GetMarkColor(unit); mark_color >= 0) {
-        DrawMap_RenderMarker(group, unit, static_cast<Color>(mark_color));
+    if (mark_color >= 0) {
+        DrawMap_RenderMarker(group, unit, static_cast<Color>(mark_color), mark_picture_only ? &before : nullptr);
     }
 
     if ((DrawMap_MarkUpgradableBuildings || DrawMap_MarkUpgradableUnits) && DrawMap_HasUpgradeMarker(unit)) {

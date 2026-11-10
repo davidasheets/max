@@ -85,6 +85,7 @@ public:
     void PlaySound() const;
     void SetSfx(ResourceID id);
     ButtonID GetId() const;
+    [[nodiscard]] bool IsEnabled() const { return enable; }
     void SetPValue(intptr_t p_value);
     void SetRValue(intptr_t r_value);
     void SetFlags(uint32_t flags);

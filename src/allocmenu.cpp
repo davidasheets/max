@@ -21,6 +21,7 @@
 
 #include "allocmenu.hpp"
 
+#include <algorithm>
 #include <array>
 
 #include "complex.hpp"
@@ -702,7 +703,9 @@ void AllocMenu::OnClickGoldBar() {
 }
 
 void AllocMenu::OnClickMaterialFirst() {
-    /* clear the current allocation, then fill raw, gold and fuel in that order without taking from the previous ones */
+    /* clear the current allocation, then fuel for what the complex burns (as much as there is when that is less), as
+     * much material as possible, and gold with what is left, each without taking from the ones before it
+     */
     if (production.raw) {
         AllocMenu_ReduceProduction(&*complex, CARGO_MATERIALS, production.raw);
         complex->material -= production.raw;
@@ -724,24 +727,27 @@ void AllocMenu::OnClickMaterialFirst() {
         production.gold = 0;
     }
 
-    int32_t amount = AllocMenu_Optimize(&*complex, CARGO_MATERIALS, production.free_capacity, CARGO_MATERIALS);
+    /* the fuel the power generators and other buildings of the complex use each turn */
+    const int32_t fuel_needed = std::min<int32_t>(std::max<int32_t>(usage.fuel, 0), production.free_capacity);
+
+    int32_t amount = AllocMenu_Optimize(&*complex, CARGO_FUEL, fuel_needed, CARGO_FUEL);
+
+    production.fuel += amount;
+    production.free_capacity -= amount;
+    complex->fuel += amount;
+
+    amount = AllocMenu_Optimize(&*complex, CARGO_MATERIALS, production.free_capacity, CARGO_FUEL | CARGO_MATERIALS);
 
     production.raw += amount;
     production.free_capacity -= amount;
     complex->material += amount;
 
-    amount = AllocMenu_Optimize(&*complex, CARGO_GOLD, production.free_capacity, CARGO_MATERIALS | CARGO_GOLD);
+    amount =
+        AllocMenu_Optimize(&*complex, CARGO_GOLD, production.free_capacity, CARGO_FUEL | CARGO_MATERIALS | CARGO_GOLD);
 
     production.gold += amount;
     production.free_capacity -= amount;
     complex->gold += amount;
-
-    amount =
-        AllocMenu_Optimize(&*complex, CARGO_FUEL, production.free_capacity, CARGO_MATERIALS | CARGO_GOLD | CARGO_FUEL);
-
-    production.fuel += amount;
-    production.free_capacity -= amount;
-    complex->fuel += amount;
 
     buttons[11]->PlaySound();
 

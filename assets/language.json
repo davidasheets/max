@@ -2928,6 +2928,12 @@
 			"es-ES": "Crédito de comienzo: %i",
 			"ru-RU": "Ресурсы в начале:%i"
 		},
+		"d899": {
+			"en-US": "Mining station: %3.3i-%3.3i"
+		},
+		"d89a": {
+			"en-US": "Idle Engineers"
+		},
 		"d897": {
 			"en-US": "This save file is damaged or incomplete and cannot be loaded."
 		},
@@ -9376,7 +9382,7 @@
 			"en-US": "Debris"
 		},
 		"d78a": {
-			"en-US": "Idle Builders"
+			"en-US": "Idle Constructors"
 		},
 		"d78b": {
 			"en-US": "Upgradable"

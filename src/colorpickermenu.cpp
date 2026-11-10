@@ -50,11 +50,12 @@ struct OverlayColor {
     int32_t default_color;
 };
 
-constexpr std::array<OverlayColor, 5> ColorPicker_Overlays{{
+constexpr std::array<OverlayColor, 6> ColorPicker_Overlays{{
     {"color_off_buildings", COLOR_RED},
     {"color_off_generators", COLOR_RED},
     {"color_debris", COLOR_BLUE},
-    {"color_idle_builders", COLOR_YELLOW},
+    {"color_idle_builders", COLOR_YELLOW}, /* idle constructors, the name of the setting is older */
+    {"color_idle_engineers", 5},           /* amber, a bright orange */
     {"color_upgradable", COLOR_GREEN},
 }};
 
@@ -75,7 +76,7 @@ constexpr std::array<uint8_t, 32> ColorPicker_Palette{
 
 /* Layout inside the PREFSPIC frame. */
 constexpr int32_t ColorPicker_RowsUly{48};
-constexpr int32_t ColorPicker_RowHeight{26};
+constexpr int32_t ColorPicker_RowHeight{24};
 constexpr int32_t ColorPicker_RowLeft{28};
 constexpr int32_t ColorPicker_RowRight{372};
 constexpr int32_t ColorPicker_LabelUlx{38};
@@ -115,6 +116,8 @@ const char* ColorPicker_GetOverlayName(size_t index) {
             return _(d789);
         case 3:
             return _(d78a);
+        case 4:
+            return _(d89a);
         default:
             return _(d78b);
     }

@@ -485,16 +485,16 @@ researched or bought. The arrows are left out where a square is smaller than 16 
 transport or depot are not marked. The settings are `mark_upgradable_buildings` and `mark_upgradable_units`.
 
 Idle Builders covers constructors and engineers that are on the map and wait for orders, with no path, by pulsing
-yellow stripes. Builders on sentry are not marked, since a parked builder is on purpose. The setting is
-`mark_idle_builders`.
+stripes on the builder itself (not on the whole square): yellow on constructors, orange on engineers. Builders on sentry
+are not marked, since a parked builder is on purpose. The setting is `mark_idle_builders`.
 
 ### Overlay colors
 
 The Colors... button of More Preferences opens a window with a row for each overlay: Off Buildings, Off Generators,
-Debris, Idle Builders and Upgradable, each with a swatch of its color. Click a row to select it (it gets a white
-frame), then click one of the 32 colors below to give it to that row. Defaults puts all five back, Cancel keeps the
-colors as they were and Done keeps the new ones and saves the settings at once, the map shows them right away. Debris
-is the color of the stripes on debris and also of the ring and number of the debris material. Cancel in More
+Debris, Idle Constructors, Idle Engineers and Upgradable, each with a swatch of its color. Click a row to select it (it
+gets a white frame), then click one of the 32 colors below to give it to that row. Defaults puts all six back, Cancel
+keeps the colors as they were and Done keeps the new ones and saves the settings at once, the map shows them right away.
+Debris is the color of the stripes on debris and also of the ring and number of the debris material. Cancel in More
 Preferences does not undo colors that were kept with Done in the color window.
 
 The settings are palette indices from 0 to 255 in the `PREFERENCES` section of `settings.json`, which can also be
@@ -505,7 +505,8 @@ edited by hand to use any color of the palette:
 | `color_off_buildings` | 1 (red) | stripes on buildings that are off |
 | `color_off_generators` | 1 (red) | stripes on power generators that are off |
 | `color_debris` | 3 (blue) | stripes on debris, ring and number of the debris material |
-| `color_idle_builders` | 4 (yellow) | stripes on idle builders |
+| `color_idle_builders` | 4 (yellow) | stripes on idle constructors |
+| `color_idle_engineers` | 5 (orange) | stripes on idle engineers |
 | `color_upgradable` | 2 (green) | arrow on upgradable buildings and units |
 
 The 32 colors of the window are all from the part of the palette that is the same on every planet: the planets replace
@@ -549,11 +550,20 @@ in a darker shade of the grid color, and two pixels thick when a square is at le
 for the odd columns and rows. The pattern follows the map coordinates, so it stays put while scrolling. The setting
 is `grid_emphasis` in the `PREFERENCES` section of `settings.json`: 0 for off, 1 for even and 2 for odd.
 
+### Landing site
+
+While you pick your landing site at the start of a game, the box next to the map coordinates at the bottom of the screen
+shows "Mining station:" and the square that the upper left corner of your starting mining station will take when you
+land on the square under the mouse (shown only where a landing is possible). The game places the resources after every
+team has landed, with enough material and fuel at each landing site, so the mining station always goes there.
+
 ### Survey toggle key
 
-While the survey toggle key is on (Caps Lock by default, set in More Preferences), the survey display shows the
-opposite of what it would otherwise: it is hidden while a surveyor is selected or the Survey button is on, and shown
-when neither is. The Survey button itself does not change, turning the key off returns the display to normal. The survey display that a selected surveyor turns on goes off again as soon as the surveyor is deselected.
+While the survey toggle key is on (Caps Lock by default, set in More Preferences), the survey display shows the opposite
+of what it would otherwise: it is hidden while a surveyor is selected or the Survey button is on, and shown when neither
+is. The Survey button itself keeps its state but shows yellow hash marks at both ends while the key is on; turning the
+key off returns the display and the button to normal. The survey display that a selected surveyor turns on goes off
+again as soon as the surveyor is deselected.
 
 ### Repeat the last build
 
@@ -608,5 +618,6 @@ Transfer (the x-fer button, or the X key) is also available for a connector and 
 their own, as long as their complex has a storage unit: the cargo is taken from or put into the matching storage of the
 complex, just as if the transfer had been started from that storage. Moving the mouse over Upgrade or Upgrade All in the
 popup menu of a building shows what the upgrade costs and how much material the complex has. The allocation screen of
-mining stations has a Max Material button that sets the mining to as much material as possible, then as much gold as
-possible, and fuel with what is left.
+mining stations has a Max Material button that sets the mining to the fuel the complex uses each turn (its power
+generators and other buildings; all the fuel the mines can reach when that is less), then as much material as possible,
+and gold with what is left.
