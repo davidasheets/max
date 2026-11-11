@@ -106,3 +106,34 @@ of each team in the results).
 - **EE-A** also takes P7 (material priority: site ranking and Max Material for the computer's complexes).
 - **EE-C (Sonnet):** language/help/README for the values and the preset, the AI Economy dialog (20 rows: check the tall
   layout or add a second page; with P7 and P8 there are 22 rows, a second page is likely needed).
+
+## Status 2026-11-11 (implemented, commit 9b1f391)
+
+All of P1-P8 are in as AI economy values (Mines per factory, Mine cover, Material priority, Survey first; P3/P4 in
+Mines per builder and First factory) with the Early Economy preset; the AI Economy dialog has two pages. Changes made
+during the tests:
+- The decisive limits were constructors and sites, not the plan: the computer starts with one constructor, a mine
+  takes 6-12 turns, and planned mines filled the constructors' job queue so that the heavy plant (the only source of
+  constructors) was never planned. Waiting mines now stay out of that queue, a constructor is ordered for every waiting
+  mine (up to 6), and the heavy plant may come before First factory when mines wait.
+- Holding the heavy plant back (First factory 3) and Survey first both stalled the computer in the tests (no
+  constructors; no surveyed ground for factories), so Early Economy uses neither; Survey first stays an option.
+- David's own mines at turn 21 (save 1) sit on squares of 2-4 as often as on rich ones, so mines for the minimum now
+  take sites of 3+ (squares of 2+).
+- Survey first keeps squares of 4+ free only from ordinary buildings; turrets, radar and connectors keep the rule of 8,
+  otherwise the base could not be defended.
+
+Results (autoplay, 100 turns, 1 Early Economy against 3 Balanced, 3 maps x 2 seeds; `tools/aitest/results/ee`):
+
+| | turn 21 mines | turn 42 mines | turn 100 mines | turn 100 capacity | turn 100 turrets | turn 100 assets |
+|---|---|---|---|---|---|---|
+| Rich: Early Economy | 1.5 | 2.8 | 10.0 | 132 | 22 | 1274 |
+| Rich: Balanced | 1.2 | 2.2 | 4.5 | 97 | 17 | 1566 |
+| Medium: Early Economy | 1.8 | 3.2 | 9.0 | 105 | 15 | 1147 |
+| Medium: Balanced | 1.1 | 1.6 | 3.9 | 71 | 17 | 1460 |
+
+Four Early Economy players against each other: 7.5 mines and 104 capacity at turn 100 against 3.8 and 80 for four
+Balanced players, same assets (1250 / 1288), no eliminations. Early Economy doubles the mines and keeps more turrets,
+but it has fewer factories and units (2.7 against 6.3 factories), so its assets end at 75-80% of Balanced. Next
+tuning step if wanted: let the factories grow with the mines (Factory every, or Mines per factory working both ways)
+once the minimum is met.
