@@ -1018,8 +1018,9 @@ bool TaskCreateBuilding::CheckMaterials() {
     bool result;
 
     if (builder) {
-        if (Cargo_GetRawConsumptionRate(unit_type, 1) > 0 && Task_GetReadyUnitsCount(m_team, unit_type) > 0 &&
-            TaskManager_NeedToReserveRawMaterials(m_team)) {
+        if ((Cargo_GetRawConsumptionRate(unit_type, 1) > 0 && Task_GetReadyUnitsCount(m_team, unit_type) > 0 &&
+             TaskManager_NeedToReserveRawMaterials(m_team)) ||
+            TaskManager_IsRawReservedForMines(m_team, unit_type)) {
             op_state = CREATE_BUILDING_STATE_GETTING_MATERIALS;
 
             result = false;

@@ -27,6 +27,7 @@
 #include <nlohmann/json.hpp>
 
 #include "access.hpp"
+#include "aieconomy.hpp"
 #include "complex.hpp"
 #include "remote.hpp"
 #include "survey.hpp"
@@ -65,6 +66,21 @@ int64_t MaxMaterial_GetSignature(Complex* complex) {
 }
 
 bool MaxMaterial_Maintaining{false};
+
+/* a computer player with the AI economy value Material priority keeps all its complexes on Max Material */
+bool MaxMaterial_IsComputerMaterialFirst(const Complex* complex) {
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        if ((*it).GetComplex() == complex) {
+            const uint16_t team = (*it).team;
+
+            return UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER &&
+                   AiEconomy_Get(team, AI_ECONOMY_MATERIAL_PRIORITY) != 0;
+        }
+    }
+
+    return false;
+}
 
 }  // namespace
 
@@ -125,7 +141,11 @@ void MaxMaterial_SetKept(Complex* complex, bool kept) {
 
 void MaxMaterial_Maintain(Complex* complex) {
     /* the allocation updates the totals of the complex, which brings it here again */
-    if (MaxMaterial_Maintaining || !complex || !complex->keep_max_material || Remote_IsNetworkGame) {
+    if (MaxMaterial_Maintaining || !complex || Remote_IsNetworkGame) {
+        return;
+    }
+
+    if (!complex->keep_max_material && !MaxMaterial_IsComputerMaterialFirst(complex)) {
         return;
     }
 

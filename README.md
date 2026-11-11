@@ -128,12 +128,22 @@ the game being played or, opened from the Setup screen of the main menu, for new
 | Coordinated surveyors | Off | On keeps the surveyors of this computer player apart, see Coordinated surveyors below |
 | Defense depth | 1 | defensive turrets of each type (gun, anti aircraft, missile) the computer wants in range of every building; 1 is the original game |
 | Defense orders | 1 | turret orders of each type the computer gives per turn; 1 is the original game |
-| Mines per builder | Off | keeps one builder (constructor or engineer) for this many mines, more builders are ordered while the team has fewer; Off is the original game |
-| First factory | Off | no new factory until the team has this many mines, the factories it starts with stay; Off is the original game |
+| Mines per builder | Off | keeps one builder (constructor or engineer) for this many mines, more builders are ordered while the team has fewer, and planned mines that wait for a constructor neither fill the job queue of the constructors nor stop a constructor from being ordered (up to 6); Off is the original game |
+| First factory | Off | no new factory until the team has this many mines, the factories it starts with stay, its first light vehicle plant (surveyors, scouts) is always allowed and its first heavy vehicle plant when it has no constructor or more mines wait than it has constructors; Off is the original game |
+| Mines per factory | Off | mines kept at least for every factory the computer has, so the economy grows with its production |
+| Mine cover | Off | On: every mine gets a gun turret before other buildings get a second one |
+| Material priority | Off | On: mine sites are ranked with material counted double, the mines of each complex are allocated like Max Material whenever the fuel need or the mines change, and while planned mines wait for a constructor, factories and their production leave the last 24 material in stock for the next mine; a constructor is ordered for every waiting mine (up to 6 constructors) when Mines per builder is set |
+| Survey first | Off | On: the computer builds anything but mines, turrets, radar, connectors and roads only where it has surveyed the site and the squares around it, and keeps squares of 4 or more resources free (8 in the original rule); its surveyors survey the ground within 14 squares of the base before going farther |
 
-A mine for the minimum mines (Minimum mines, Mine every) takes any surveyed site with enough resources in its area,
-also squares with 4 or more where the original rule wants 8, instead of only sites of the material the computer is
-short of: the gold it always holds back for a communication tower allowed only gold sites before, so the minimum was
+The dialog shows the values on two pages, chosen with the Page row under the Preset row: Mines (Economy first, Minimum
+mines, Mine every, Mines per factory, Maximum mines, Material priority, the surpluses and the stockpile weight) and
+Building and defense (the factory values, Mines per builder, the surveyor values, Survey first and the defense values).
+A mine for the minimum may also lie up to 14 squares from the computer's buildings instead of 10.
+
+A mine for the minimum mines (Minimum mines, Mine every, Mines per factory) takes any surveyed site with 3 or more
+resources in its area, also squares with 2 or more where the original rule wants 8 and 10 in the area (human players
+build such mines too: they add storage and a little of everything; the best sites still come first), instead of only
+sites of the material the computer is short of: the gold it always holds back for a communication tower allowed only gold sites before, so the minimum was
 seldom reached. Turrets of different types planned in the same turn no longer pick the same square (one was built and
 the others waited there for good); this applies to every computer player.
 
@@ -174,17 +184,19 @@ games.
 | Turtle | 4 / 4 / 0 | 150% | 4 | Off | Off | 0 | Off | 12 | 1 | On | a slow and safe economy with a big reserve and few mines |
 | Large Map | 0 / 0 / 0 | 80% | 3 | Off | On | 6 | 25 turns | No limit | 3 | On | many surveyors and early, growing mines for big maps |
 | Fortress | 0 / 0 / 0 | 80% | 4 | Off | On | 6 | 5 turns | No limit | 2 | On | builds like a human fortress player: mines without pause, double turret cover, no army early |
+| Early Economy | 0 / 0 / 0 | 80% | 3 | Off | On | 3 | 8 turns | No limit | 2 | On | more mines from the start while keeping a turret at every mine |
 
-The same presets for the rows added for the Fortress strategy (every other preset keeps the original game there):
+The same presets for the rows added later:
 
-| Preset | Defense depth | Defense orders | Mines per builder | First factory |
-|---|---|---|---|---|
-| Balanced | 1 | 1 | Off | Off |
-| Expansion | 1 | 1 | Off | Off |
-| Industry | 1 | 1 | Off | Off |
-| Turtle | 1 | 1 | Off | Off |
-| Large Map | 1 | 1 | Off | Off |
-| Fortress | 2 | 2 | 2 | 4 mines |
+| Preset | Defense depth | Defense orders | Mines per builder | First factory | Mines per factory | Mine cover | Material priority | Survey first |
+|---|---|---|---|---|---|---|---|---|
+| Balanced | 1 | 1 | Off | Off | Off | Off | Off | Off |
+| Expansion | 1 | 1 | 3 | Off | 2 | On | On | Off |
+| Industry | 1 | 1 | Off | Off | Off | Off | Off | Off |
+| Turtle | 1 | 1 | Off | Off | Off | Off | Off | Off |
+| Large Map | 1 | 1 | 3 | Off | 2 | On | On | Off |
+| Fortress | 2 | 2 | 2 | 4 mines | Off | Off | On | Off |
+| Early Economy | 1 | 1 | 3 | Off | 2 | On | On | Off |
 
 ### AI research
 

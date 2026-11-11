@@ -129,6 +129,18 @@ bool TaskSurvey::Execute(UnitInfo& unit) {
                 }
             }
 
+            /* survey first: the ground the base can grow into comes before squares farther out */
+            if (AiEconomy_Get(m_team, AI_ECONOMY_SURVEY_FIRST)) {
+                Point ring_site;
+
+                if ((!location_found || !IsNearBase(best_site)) &&
+                    FindRingSite(unit, damage_potential_map, ring_site)) {
+                    location_found = true;
+                    best_site = ring_site;
+                    nearest_found = false;
+                }
+            }
+
             if (location_found) {
                 if (SurveyCoordination_IsOn(m_team) && nearest_found && !(nearest_site == best_site)) {
                     AILOG_LOG(log, "Coordination chose [{},{}] (penalty {}) over the nearest [{},{}].", best_site.x + 1,
@@ -159,6 +171,68 @@ bool TaskSurvey::Execute(UnitInfo& unit) {
     }
 
     return result;
+}
+
+/* within 14 squares of a building of the team */
+bool TaskSurvey::IsNearBase(Point site) const {
+    constexpr int32_t reach{14};
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        if ((*it).team == m_team && std::abs((*it).grid_x - site.x) <= reach &&
+            std::abs((*it).grid_y - site.y) <= reach) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/* the nearest square near the base that the team has not surveyed, that the surveyor can reach without danger */
+bool TaskSurvey::FindRingSite(UnitInfo& unit, int16_t** damage_potential_map, Point& site) const {
+    constexpr int32_t reach{14};
+    const uint32_t hash_team_id = UnitsManager_TeamInfo[m_team].team_units->hash_team_id;
+    Rect bounds{ResourceManager_MapSize.x, ResourceManager_MapSize.y, 0, 0};
+    bool is_found = false;
+    int32_t best_distance{INT32_MAX};
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        if ((*it).team == m_team) {
+            bounds.ulx = std::min<int32_t>(bounds.ulx, (*it).grid_x - reach);
+            bounds.uly = std::min<int32_t>(bounds.uly, (*it).grid_y - reach);
+            bounds.lrx = std::max<int32_t>(bounds.lrx, (*it).grid_x + reach + 1);
+            bounds.lry = std::max<int32_t>(bounds.lry, (*it).grid_y + reach + 1);
+        }
+    }
+
+    bounds.ulx = std::max(1, bounds.ulx);
+    bounds.uly = std::max(1, bounds.uly);
+    bounds.lrx = std::min<int32_t>(ResourceManager_MapSize.x - 1, bounds.lrx);
+    bounds.lry = std::min<int32_t>(ResourceManager_MapSize.y - 1, bounds.lry);
+
+    for (int32_t x = bounds.ulx; x < bounds.lrx; ++x) {
+        for (int32_t y = bounds.uly; y < bounds.lry; ++y) {
+            const Point square(x, y);
+
+            if ((ResourceManager_CargoMap[ResourceManager_MapSize.x * y + x] & hash_team_id) ||
+                Access_GetSurfaceType(x, y) == SURFACE_TYPE_AIR ||
+                (damage_potential_map && damage_potential_map[x][y] > 0)) {
+                continue;
+            }
+
+            const int32_t distance = Access_GetSquaredDistance(&unit, square);
+
+            if ((!is_found || distance < best_distance) && IsNearBase(square) &&
+                Access_IsAccessible(SURVEYOR, m_team, x, y, AccessModifier_EnemySameClassBlocks)) {
+                is_found = true;
+                best_distance = distance;
+                site = square;
+            }
+        }
+    }
+
+    return is_found;
 }
 
 bool TaskSurvey::IsVisited(UnitInfo& unit, Point point) {

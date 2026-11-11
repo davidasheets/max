@@ -34,6 +34,7 @@
 #include "game_manager.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
+#include "units_manager.hpp"
 
 using json = nlohmann::json;
 
@@ -54,6 +55,10 @@ static const AiEconomyValueInfo AiEconomy_ValueInfos[AI_ECONOMY_COUNT] = {
     {"ai_economy_defense_orders", 1, 1, 4, 1},
     {"ai_economy_builders", 0, 0, 10, 1},
     {"ai_economy_first_factory", 0, 0, 30, 2},
+    {"ai_economy_mines_per_factory", 0, 0, 4, 1},
+    {"ai_economy_mine_cover", 0, 0, 1, 1},
+    {"ai_economy_material_priority", 0, 0, 1, 1},
+    {"ai_economy_survey_first", 0, 0, 1, 1},
 };
 
 /* The presets, in the order of AiEconomyValue. PROVISIONAL: the values are first guesses within the ranges above, they
@@ -61,20 +66,28 @@ static const AiEconomyValueInfo AiEconomy_ValueInfos[AI_ECONOMY_COUNT] = {
  */
 static constexpr std::array<std::array<int32_t, AI_ECONOMY_COUNT>, AI_ECONOMY_PRESET_COUNT> AiEconomy_Presets{{
     /* Balanced: the original game */
-    {0, 0, 0, 100, 3, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0},
-    /* Expansion: economy first, 4 mines at least and one more every 30 turns, less stock counted, 2 surveyors */
-    {0, 0, 0, 70, 3, 0, 1, 4, 30, 0, 2, 1, 1, 1, 0, 0},
+    {0, 0, 0, 100, 3, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0},
+    /* Expansion: economy first, 4 mines at least and one more every 30 turns, less stock counted, 2 surveyors; builders
+     * and mines for the factories, a turret for every mine, material first
+     */
+    {0, 0, 0, 70, 3, 0, 1, 4, 30, 0, 2, 1, 1, 1, 3, 0, 2, 1, 1, 0},
     /* Industry: factories grow with half of all factories and one more every 40 turns, a surplus to feed them */
-    {3, 2, 0, 100, 2, 40, 0, 2, 60, 0, 1, 1, 1, 1, 0, 0},
+    {3, 2, 0, 100, 2, 40, 0, 2, 60, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0},
     /* Turtle: a lot of stock counted and a surplus of material and fuel, no growth of mines, at most 12 */
-    {4, 4, 0, 150, 4, 0, 0, 0, 0, 12, 1, 1, 1, 1, 0, 0},
-    /* Large Map: economy first, 6 mines at least and one more every 25 turns, 3 surveyors */
-    {0, 0, 0, 80, 3, 0, 1, 6, 25, 0, 3, 1, 1, 1, 0, 0},
+    {4, 4, 0, 150, 4, 0, 0, 0, 0, 12, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0},
+    /* Large Map: economy first, 6 mines at least and one more every 25 turns, 3 surveyors; as Expansion for the rest */
+    {0, 0, 0, 80, 3, 0, 1, 6, 25, 0, 3, 1, 1, 1, 3, 0, 2, 1, 1, 0},
     /* Fortress: mines first and all the time, every building in range of 2 turrets of each type, 1 builder per 2 mines,
      * no new factory before 4 mines (after the way David builds, docs/plans/fortress-strategy.md; he waits for about 10
-     * mines, which held the computer back too long in the tests)
+     * mines, which held the computer back too long in the tests), material first
      */
-    {0, 0, 0, 80, 4, 0, 1, 6, 5, 0, 2, 1, 2, 2, 2, 4},
+    {0, 0, 0, 80, 4, 0, 1, 6, 5, 0, 2, 1, 2, 2, 2, 4, 0, 1, 1, 0},
+    /* Early Economy: mines first with 3 at least, one more every 8 turns and 2 per factory, a builder per 3 mines (more
+     * constructors while mines wait), a turret for every mine, material first (docs/plans/ai-early-economy.md). The
+     * heavy plant is not held back: it makes the constructors the mines need. Survey first stays off, it held back
+     * every building in the tests.
+     */
+    {0, 0, 0, 80, 3, 0, 1, 3, 8, 0, 2, 1, 1, 1, 3, 0, 2, 1, 1, 0},
 }};
 
 /* the key in save files is the setting name without the prefix */
@@ -125,6 +138,14 @@ const char* AiEconomy_GetValueName(int32_t value) {
             return _(d89d);
         case AI_ECONOMY_FIRST_FACTORY:
             return _(d89e);
+        case AI_ECONOMY_MINES_PER_FACTORY:
+            return _(d8aa);
+        case AI_ECONOMY_MINE_COVER:
+            return _(d8ab);
+        case AI_ECONOMY_MATERIAL_PRIORITY:
+            return _(d8ac);
+        case AI_ECONOMY_SURVEY_FIRST:
+            return _(d8ad);
         default:
             return "";
     }
@@ -164,6 +185,14 @@ const char* AiEconomy_GetValueDescription(int32_t value) {
             return _(d8a1);
         case AI_ECONOMY_FIRST_FACTORY:
             return _(d8a2);
+        case AI_ECONOMY_MINES_PER_FACTORY:
+            return _(d8ae);
+        case AI_ECONOMY_MINE_COVER:
+            return _(d8af);
+        case AI_ECONOMY_MATERIAL_PRIORITY:
+            return _(d8b0);
+        case AI_ECONOMY_SURVEY_FIRST:
+            return _(d8b1);
         default:
             return "";
     }
@@ -173,6 +202,9 @@ std::string AiEconomy_GetValueText(int32_t value, int32_t number) {
     switch (value) {
         case AI_ECONOMY_FIRST:
         case AI_ECONOMY_SURVEY_COORDINATION:
+        case AI_ECONOMY_MINE_COVER:
+        case AI_ECONOMY_MATERIAL_PRIORITY:
+        case AI_ECONOMY_SURVEY_FIRST:
             return number ? _(d748) : _(d747);
 
         case AI_ECONOMY_FACTORY_TURNS:
@@ -184,6 +216,7 @@ std::string AiEconomy_GetValueText(int32_t value, int32_t number) {
 
         case AI_ECONOMY_BUILDERS:
         case AI_ECONOMY_FIRST_FACTORY:
+        case AI_ECONOMY_MINES_PER_FACTORY:
             return number ? std::format("{}", number) : std::string(_(d747));
 
         case AI_ECONOMY_STOCKPILE:
@@ -229,6 +262,8 @@ const char* AiEconomy_GetPresetName(int32_t preset) {
             return _(d792);
         case AI_ECONOMY_PRESET_FORTRESS:
             return _(d8a3);
+        case AI_ECONOMY_PRESET_EARLY_ECONOMY:
+            return _(d8b2);
         default:
             return "";
     }
@@ -248,6 +283,8 @@ const char* AiEconomy_GetPresetDescription(int32_t preset) {
             return _(d797);
         case AI_ECONOMY_PRESET_FORTRESS:
             return _(d8a4);
+        case AI_ECONOMY_PRESET_EARLY_ECONOMY:
+            return _(d8b3);
         default:
             return "";
     }
@@ -403,9 +440,27 @@ int32_t AiEconomy_GetMinimumMines(int32_t team) {
     int32_t minimum = values[AI_ECONOMY_MIN_MINES];
     const int32_t turns = values[AI_ECONOMY_MINE_TURNS];
     const int32_t maximum = values[AI_ECONOMY_MAX_MINES];
+    const int32_t mines_per_factory = values[AI_ECONOMY_MINES_PER_FACTORY];
 
     if (turns > 0) {
         minimum += std::max(0, GameManager_TurnCounter) / turns;
+    }
+
+    /* the factories grow the economy they need */
+    if (mines_per_factory > 0 && team >= PLAYER_TEAM_RED && team < PLAYER_TEAM_MAX) {
+        int32_t factories{0};
+
+        for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+             ++it) {
+            const ResourceID type = (*it).GetUnitType();
+
+            if ((*it).team == team &&
+                (type == LIGHTPLT || type == LANDPLT || type == AIRPLT || type == SHIPYARD || type == TRAINHAL)) {
+                ++factories;
+            }
+        }
+
+        minimum = std::max(minimum, factories * mines_per_factory);
     }
 
     if (maximum > 0) {
@@ -486,3 +541,20 @@ bool AiEconomy_LoadState(const std::string& text) {
 
     return true;
 }
+
+/* Page 1: what and how much the computer mines. Page 2: what it builds, its builders, surveyors and defense. */
+static constexpr std::array<std::array<int32_t, AI_ECONOMY_PAGE_ROWS>, AI_ECONOMY_PAGE_COUNT> AiEconomy_Pages{{
+    {AI_ECONOMY_FIRST, AI_ECONOMY_MIN_MINES, AI_ECONOMY_MINE_TURNS, AI_ECONOMY_MINES_PER_FACTORY, AI_ECONOMY_MAX_MINES,
+     AI_ECONOMY_MATERIAL_PRIORITY, AI_ECONOMY_SURPLUS_RAW, AI_ECONOMY_SURPLUS_FUEL, AI_ECONOMY_SURPLUS_GOLD,
+     AI_ECONOMY_STOCKPILE},
+    {AI_ECONOMY_FACTORY_DIVISOR, AI_ECONOMY_FACTORY_TURNS, AI_ECONOMY_FIRST_FACTORY, AI_ECONOMY_BUILDERS,
+     AI_ECONOMY_SURVEYORS, AI_ECONOMY_SURVEY_COORDINATION, AI_ECONOMY_SURVEY_FIRST, AI_ECONOMY_DEFENSE_DEPTH,
+     AI_ECONOMY_DEFENSE_ORDERS, AI_ECONOMY_MINE_COVER},
+}};
+
+int32_t AiEconomy_GetPageValue(int32_t page, int32_t row) {
+    return AiEconomy_Pages[std::clamp(page, 0, AI_ECONOMY_PAGE_COUNT - 1)]
+                          [std::clamp(row, 0, AI_ECONOMY_PAGE_ROWS - 1)];
+}
+
+const char* AiEconomy_GetPageName(int32_t page) { return page == 0 ? _(d8b4) : _(d8b5); }

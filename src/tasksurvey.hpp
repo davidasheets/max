@@ -35,6 +35,8 @@ public:
     uint8_t GetType() const;
     bool Execute(UnitInfo& unit);
     bool IsVisited(UnitInfo& unit, Point point);
+    bool IsNearBase(Point site) const;
+    bool FindRingSite(UnitInfo& unit, int16_t** damage_potential_map, Point& site) const;
     void ObtainUnit();
     void RemoveUnit(UnitInfo& unit) override;
     [[nodiscard]] int32_t GetDesiredUnitCount() const override;

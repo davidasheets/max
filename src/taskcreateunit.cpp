@@ -258,6 +258,11 @@ void TaskCreateUnit::WaitForMaterials() {
                 return;
             }
 
+            /* material priority: the factory waits while planned mines need the stock */
+            if (unit_type != CONSTRCT && TaskManager_IsRawReservedForMines(m_team, builder->GetUnitType())) {
+                return;
+            }
+
             if (materials.fuel < 10) {
                 int32_t mining_station_count = 0;
                 int32_t buildings_count = 0;

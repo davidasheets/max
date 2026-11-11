@@ -23,6 +23,7 @@
 
 #include "access.hpp"
 #include "accessmap.hpp"
+#include "ai.hpp"
 #include "aieconomy.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
@@ -173,7 +174,11 @@ void TaskManageBuildings::MarkMiningAreas(uint16_t** construction_map) {
 
             (*it).GetBounds(&bounds);
 
-            FillMap(construction_map, bounds.ulx - 10, bounds.uly - 10, bounds.lrx + 10, bounds.lry + 10, AREA_BLOCKED);
+            /* a mine for the minimum may also go a little farther out */
+            const int32_t reach = mining_for_minimum ? 14 : 10;
+
+            FillMap(construction_map, bounds.ulx - reach, bounds.uly - reach, bounds.lrx + reach, bounds.lry + reach,
+                    AREA_BLOCKED);
 
             if ((*it).GetUnitType() == MININGST) {
                 mining_station_found = true;
@@ -187,8 +192,10 @@ void TaskManageBuildings::MarkMiningAreas(uint16_t** construction_map) {
                 (!mining_station_found && construction_map[x][y] != AREA_RESERVED)) {
                 uint32_t cargo = ResourceManager_CargoMap[ResourceManager_MapSize.x * y + x];
 
-                /* a mine for the minimum also takes squares with less, as long as its area holds enough */
-                if ((cargo & hash_team_id) && (cargo & 0x1F) >= (mining_for_minimum ? 4 : 8)) {
+                /* A mine for the minimum also takes squares with less: human players build mines on squares of 2 to 4
+                 * as well (they add storage and a little of everything), the best sites still come first.
+                 */
+                if ((cargo & hash_team_id) && (cargo & 0x1F) >= (mining_for_minimum ? 2 : 8)) {
                     FillMap(construction_map, x - 1, y - 1, x + 1, y + 1, AREA_RESERVED);
 
                 } else {
@@ -602,6 +609,11 @@ int32_t TaskManageBuildings::EvaluateSiteValue(uint16_t** construction_map, Poin
 
         cargo_total = raw + gold + fuel;
 
+        /* material priority: material counts double */
+        if (AiEconomy_Get(m_team, AI_ECONOMY_MATERIAL_PRIORITY)) {
+            cargo_total += raw;
+        }
+
         if (cargo_demand.raw + raw < 0) {
             cargo_total += (cargo_demand.raw + raw) * 100;
         }
@@ -647,7 +659,7 @@ bool TaskManageBuildings::IsFavorableMiningSite(Point site) {
 
     Survey_GetTotalResourcesInArea(site.x, site.y, 1, &raw, &gold, &fuel, false, m_team);
 
-    if (raw + gold + fuel >= 10) {
+    if (raw + gold + fuel >= (mining_for_minimum ? 3 : 10)) {
         /* the gold the computer always holds back for a communication tower would allow only gold sites */
         if (mining_for_minimum) {
             result = true;
@@ -692,7 +704,7 @@ bool TaskManageBuildings::IsFavorableMiningSite(Point site) {
 }
 
 bool TaskManageBuildings::IsViableMiningSite(uint16_t** construction_map, int32_t ulx, int32_t uly, int32_t lrx,
-                                             int32_t lry) {
+                                             int32_t lry, int32_t threshold) {
     Point site1;
     Point site2;
 
@@ -706,7 +718,7 @@ bool TaskManageBuildings::IsViableMiningSite(uint16_t** construction_map, int32_
             if (construction_map[site1.x][site1.y] <= AREA_FREE) {
                 uint32_t cargo_level = ResourceManager_CargoMap[site1.y * ResourceManager_MapSize.x + site1.x];
 
-                if ((cargo_level & 0x1F) >= 8) {
+                if (static_cast<int32_t>(cargo_level & 0x1F) >= threshold) {
                     for (site2.x = site1.x - 1; site2.x <= site1.x; ++site2.x) {
                         for (site2.y = site1.y - 1; site2.y <= site1.y; ++site2.y) {
                             if (site2.x > 0 && site2.x < ResourceManager_MapSize.x - 1 && site2.y > 0 &&
@@ -735,6 +747,36 @@ bool TaskManageBuildings::IsViableMiningSite(uint16_t** construction_map, int32_
     return false;
 }
 
+/* Survey first: the computer builds anything but mines, turrets, radar and connectors only where its team has surveyed
+ * the site and the squares around it, so that it does not cover resources it does not know of yet.
+ */
+bool TaskManageBuildings::IsSurveyFirstType(ResourceID unit_type) {
+    return unit_type != MININGST && unit_type != GUNTURRT && unit_type != ANTIAIR && unit_type != ANTIMSSL &&
+           unit_type != ARTYTRRT && unit_type != RADAR && unit_type != CNCT_4W && unit_type != ROAD &&
+           unit_type != BRIDGE && unit_type != WTRPLTFM;
+}
+
+bool TaskManageBuildings::IsSurveyedSite(Point site, ResourceID unit_type) {
+    if (!AiEconomy_Get(m_team, AI_ECONOMY_SURVEY_FIRST) || !IsSurveyFirstType(unit_type)) {
+        return true;
+    }
+
+    const int32_t size = (ResourceManager_GetUnit(unit_type).GetFlags() & BUILDING) ? 2 : 1;
+    const uint32_t hash_team_id = UnitsManager_TeamInfo[m_team].team_units->hash_team_id;
+
+    for (int32_t x = site.x - 1; x <= site.x + size; ++x) {
+        for (int32_t y = site.y - 1; y <= site.y + size; ++y) {
+            if (x >= 0 && y >= 0 && x < ResourceManager_MapSize.x && y < ResourceManager_MapSize.y &&
+                Access_GetSurfaceType(x, y) != SURFACE_TYPE_AIR &&
+                !(ResourceManager_CargoMap[ResourceManager_MapSize.x * y + x] & hash_team_id)) {
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
+
 bool TaskManageBuildings::IsSafeSite(uint16_t** construction_map, Point site, ResourceID unit_type) {
     Rect site_bounds;
     Rect map_bounds;
@@ -744,6 +786,9 @@ bool TaskManageBuildings::IsSafeSite(uint16_t** construction_map, Point site, Re
     rect_init(&map_bounds, 0, 0, ResourceManager_MapSize.x, ResourceManager_MapSize.y);
 
     if (unit_type == MININGST && !IsFavorableMiningSite(site)) {
+        result = false;
+
+    } else if (!IsSurveyedSite(site, unit_type)) {
         result = false;
 
     } else {
@@ -822,9 +867,15 @@ bool TaskManageBuildings::IsSafeSite(uint16_t** construction_map, Point site, Re
             }
 
             if (site_count > 0) {
+                /* survey first keeps squares of 4 or more free from buildings, defense and connectors keep the
+                 * original 8 so that the base can still be defended and connected
+                 */
+                const bool is_survey_first =
+                    AiEconomy_Get(m_team, AI_ECONOMY_SURVEY_FIRST) && IsSurveyFirstType(unit_type);
+
                 if (unit_type == MININGST ||
                     !IsViableMiningSite(construction_map, site_bounds.ulx - 1, site_bounds.uly - 1, site_bounds.lrx + 1,
-                                        site_bounds.lry + 1)) {
+                                        site_bounds.lry + 1, is_survey_first ? 4 : 8)) {
                     result = true;
 
                 } else {
@@ -1611,7 +1662,10 @@ void TaskManageBuildings::EvaluateDangers(AccessMap& access_map) {
 }
 
 void TaskManageBuildings::MarkDefenseSites(uint16_t** construction_map, AccessMap& access_map, TaskCreateBuilding* task,
-                                           int32_t value) {
+                                           int32_t value, ResourceID unit_type) {
+    /* mine cover: the squares around a mine want one gun turret more, so a mine gets its turret first */
+    const bool is_mine_cover = unit_type == GUNTURRT && AiEconomy_Get(m_team, AI_ECONOMY_MINE_COVER) != 0;
+
     AILOG(log, "Mark defense sites.");
 
     for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
@@ -1632,9 +1686,16 @@ void TaskManageBuildings::MarkDefenseSites(uint16_t** construction_map, AccessMa
 
             accessmap_value = ((*it).GetUnitType() == RADAR) ? value + 1 : value;
 
+            if (is_mine_cover && (*it).GetUnitType() == MININGST) {
+                accessmap_value = value + 1;
+            }
+
             for (site.x = bounds.ulx; site.x < bounds.lrx; ++site.x) {
                 for (site.y = bounds.uly; site.y < bounds.lry; ++site.y) {
-                    access_map(site.x, site.y) = accessmap_value;
+                    /* with mine cover a neighbour of a mine keeps the higher value, the original order otherwise */
+                    access_map(site.x, site.y) = is_mine_cover
+                                                     ? std::max<int32_t>(access_map(site.x, site.y), accessmap_value)
+                                                     : accessmap_value;
                 }
             }
         }
@@ -2491,14 +2552,22 @@ bool TaskManageBuildings::IsFactoryNeededForMines(ResourceID unit_type) {
         return false;
     }
 
+    /* the first light vehicle plant is always allowed: it makes surveyors and scouts, the heavy plant waits */
+    if (unit_type == LIGHTPLT) {
+        return true;
+    }
+
+    int32_t needed_units{0};
+
     for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
          it != it_end; ++it) {
         if ((*it).team == m_team && (*it).GetUnitType() == needed_unit) {
-            return false;
+            ++needed_units;
         }
     }
 
-    return true;
+    /* the heavy plant also comes when more mines wait than there are constructors to build them */
+    return needed_units == 0 || (needed_unit == CONSTRCT && TaskManager_GetWaitingMineCount(m_team) > needed_units);
 }
 
 bool TaskManageBuildings::CreateBuilding(ResourceID unit_type, Task* task, uint16_t task_priority) {
@@ -2529,7 +2598,14 @@ bool TaskManageBuildings::CreateBuilding(ResourceID unit_type, Task* task, uint1
 
             memset(&unit_counters, 0, sizeof(unit_counters));
 
+            /* with builders kept per mine, mines that wait for a constructor do not fill the queue of the others */
+            const bool is_mine_queue = AiEconomy_Get(m_team, AI_ECONOMY_BUILDERS) > 0;
+
             for (auto it = tasks.Begin(), it_end = tasks.End(); it != it_end; ++it) {
+                if (is_mine_queue && (*it).GetUnitType() == MININGST && !(*it).IsActivelyBuilding()) {
+                    continue;
+                }
+
                 if ((*it).ComparePriority(task_priority + TASK_PRIORITY_OFFSET_CENSUS_SLACK) <= 0) {
                     ++unit_counters[(*it).GetUnitType()];
                 }
@@ -2863,7 +2939,7 @@ bool TaskManageBuildings::FindDefenseSite(ResourceID unit_type, TaskCreateBuildi
 
         MouseEvent::ProcessInput();
 
-        MarkDefenseSites(construction_map, access_map, task, value);
+        MarkDefenseSites(construction_map, access_map, task, value, unit_type);
         ClearBuildingAreas(construction_map, task);
         ClearPlannedBuildings(construction_map, task, unit_type, task_priority);
 

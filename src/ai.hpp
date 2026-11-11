@@ -64,5 +64,8 @@ void Ai_CheckReactions();
 AiReactionStateType Ai_GetReactionState();
 void Ai_SetReactionState(const AiReactionStateType state);
 bool TaskManager_NeedToReserveRawMaterials(uint16_t team);
+/* material priority: true while planned mines wait and the stock is below what the next mine takes (task_manager.cpp) */
+bool TaskManager_IsRawReservedForMines(uint16_t team, ResourceID unit_type);
+int32_t TaskManager_GetWaitingMineCount(uint16_t team);
 
 #endif /* AI_HPP */

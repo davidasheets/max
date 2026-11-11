@@ -73,6 +73,14 @@ enum AiEconomyValue : int32_t {
     AI_ECONOMY_BUILDERS,
     /* no new factory before the team has this many mines, 0 is off */
     AI_ECONOMY_FIRST_FACTORY,
+    /* mines kept at least for every factory the team has, 0 is off */
+    AI_ECONOMY_MINES_PER_FACTORY,
+    /* 1 gives every mine a gun turret before other buildings get a second one */
+    AI_ECONOMY_MINE_COVER,
+    /* 1 ranks mine sites by material first and allocates the mines with Max Material */
+    AI_ECONOMY_MATERIAL_PRIORITY,
+    /* 1 builds only on surveyed ground and keeps squares with resources free */
+    AI_ECONOMY_SURVEY_FIRST,
     AI_ECONOMY_COUNT
 };
 
@@ -115,6 +123,7 @@ enum AiEconomyPreset : int32_t {
     AI_ECONOMY_PRESET_TURTLE,
     AI_ECONOMY_PRESET_LARGE_MAP,
     AI_ECONOMY_PRESET_FORTRESS,
+    AI_ECONOMY_PRESET_EARLY_ECONOMY,
     AI_ECONOMY_PRESET_COUNT
 };
 
@@ -137,6 +146,13 @@ void AiEconomy_ClearSettingsTeamConfig(int32_t team);
 /* the values of the game being played, \p team as above */
 [[nodiscard]] const AiEconomyConfig& AiEconomy_GetConfig(int32_t team = -1);
 [[nodiscard]] int32_t AiEconomy_Get(int32_t team, int32_t value);
+
+/* The AI Economy dialog shows the values on pages of related rows. */
+constexpr int32_t AI_ECONOMY_PAGE_COUNT{2};
+constexpr int32_t AI_ECONOMY_PAGE_ROWS{10};
+/* the value shown in \p row of \p page */
+[[nodiscard]] int32_t AiEconomy_GetPageValue(int32_t page, int32_t row);
+[[nodiscard]] const char* AiEconomy_GetPageName(int32_t page);
 
 /* all values at once, of the settings and of the game being played */
 [[nodiscard]] AiEconomyTeamConfigs AiEconomy_GetSettingsTeamConfigs();

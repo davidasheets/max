@@ -103,6 +103,12 @@ struct AiTargetingRows {
     static constexpr int32_t RowCount{AI_WEIGHT_COUNT + 1};
     static constexpr int32_t PresetCount{0};
 
+    /* one page of rows */
+    static constexpr int32_t PageCount{1};
+    static constexpr int32_t PageRowCount{RowCount};
+    static int32_t GetPageValue(int32_t page, int32_t row) { return row; }
+    static const char* GetPageName(int32_t page) { return ""; }
+
     static const char* GetTitle() { return _(d700); }
     static const char* GetLabel(int32_t row) { return row == 0 ? _(d714) : AiTargeting_GetWeightName(row - 1); }
 
@@ -167,6 +173,12 @@ struct AiEconomyRows {
     static constexpr int32_t RowCount{AI_ECONOMY_COUNT};
     static constexpr int32_t PresetCount{AI_ECONOMY_PRESET_COUNT};
 
+    /* two pages of related rows, see AiEconomy_GetPageValue() */
+    static constexpr int32_t PageCount{AI_ECONOMY_PAGE_COUNT};
+    static constexpr int32_t PageRowCount{AI_ECONOMY_PAGE_ROWS};
+    static int32_t GetPageValue(int32_t page, int32_t row) { return AiEconomy_GetPageValue(page, row); }
+    static const char* GetPageName(int32_t page) { return AiEconomy_GetPageName(page); }
+
     static const char* GetTitle() { return _(d730); }
     static const char* GetLabel(int32_t row) { return AiEconomy_GetValueName(row); }
 
@@ -183,7 +195,10 @@ struct AiEconomyRows {
         config.values[row] = std::clamp(value, info.minimum, info.maximum);
     }
 
-    static bool IsChoice(int32_t row) { return row == AI_ECONOMY_FIRST || row == AI_ECONOMY_SURVEY_COORDINATION; }
+    static bool IsChoice(int32_t row) {
+        return row == AI_ECONOMY_FIRST || row == AI_ECONOMY_SURVEY_COORDINATION || row == AI_ECONOMY_MINE_COVER ||
+               row == AI_ECONOMY_MATERIAL_PRIORITY || row == AI_ECONOMY_SURVEY_FIRST;
+    }
     static bool IsActive(const Config& config, int32_t row) { return true; }
 
     static void Step(Config& config, int32_t row, int32_t direction) {
@@ -216,6 +231,12 @@ struct AiResearchRows {
 
     static constexpr int32_t RowCount{AI_RESEARCH_COUNT};
     static constexpr int32_t PresetCount{AI_RESEARCH_PRESET_COUNT};
+
+    /* one page of rows */
+    static constexpr int32_t PageCount{1};
+    static constexpr int32_t PageRowCount{RowCount};
+    static int32_t GetPageValue(int32_t page, int32_t row) { return row; }
+    static const char* GetPageName(int32_t page) { return ""; }
 
     static const char* GetTitle() { return _(d878); }
     static const char* GetLabel(int32_t row) { return AiResearch_GetValueName(row); }
@@ -261,15 +282,20 @@ class AiTeamSettingsModel : public AiSettingsModel {
 
     std::vector<int32_t> teams;
     size_t team_index{0};
+    int32_t page{0};
 
     [[nodiscard]] int32_t GetTeam() const { return teams[team_index]; }
     [[nodiscard]] bool HasTeamRow() const { return teams.size() > 1; }
     [[nodiscard]] bool IsTeamRow(int32_t row) const { return HasTeamRow() && row == 0; }
     [[nodiscard]] static constexpr bool HasPresetRow() { return Rows::PresetCount > 0; }
     [[nodiscard]] bool IsPresetRow(int32_t row) const { return HasPresetRow() && row == (HasTeamRow() ? 1 : 0); }
-    [[nodiscard]] int32_t GetValueRow(int32_t row) const {
-        return row - (HasTeamRow() ? 1 : 0) - (HasPresetRow() ? 1 : 0);
+    /* values on more than one page get a Page row after the preset row */
+    [[nodiscard]] static constexpr bool HasPageRow() { return Rows::PageCount > 1; }
+    [[nodiscard]] int32_t GetFirstValueRow() const {
+        return (HasTeamRow() ? 1 : 0) + (HasPresetRow() ? 1 : 0) + (HasPageRow() ? 1 : 0);
     }
+    [[nodiscard]] bool IsPageRow(int32_t row) const { return HasPageRow() && row == GetFirstValueRow() - 1; }
+    [[nodiscard]] int32_t GetValueRow(int32_t row) const { return Rows::GetPageValue(page, row - GetFirstValueRow()); }
     [[nodiscard]] int32_t FindPreset() const {
         if constexpr (Rows::PresetCount > 0) {
             return Rows::FindPreset(GetConfig());
@@ -314,12 +340,13 @@ public:
     }
 
     [[nodiscard]] const char* GetTitle() const override { return Rows::GetTitle(); }
-    [[nodiscard]] int32_t GetRowCount() const override {
-        return Rows::RowCount + (HasTeamRow() ? 1 : 0) + (HasPresetRow() ? 1 : 0);
-    }
+    [[nodiscard]] int32_t GetRowCount() const override { return Rows::PageRowCount + GetFirstValueRow(); }
 
     [[nodiscard]] const char* GetLabel(int32_t row) const override {
-        return IsTeamRow(row) ? _(d74f) : IsPresetRow(row) ? _(d78d) : Rows::GetLabel(GetValueRow(row));
+        return IsTeamRow(row)     ? _(d74f)
+               : IsPresetRow(row) ? _(d78d)
+               : IsPageRow(row)   ? _(d8b6)
+                                  : Rows::GetLabel(GetValueRow(row));
     }
 
     [[nodiscard]] std::string GetText(int32_t row) const override {
@@ -339,6 +366,10 @@ public:
             } else {
                 return {};
             }
+        }
+
+        if (IsPageRow(row)) {
+            return Rows::GetPageName(page);
         }
 
         return Rows::GetText(GetConfig(), GetValueRow(row));
@@ -365,12 +396,20 @@ public:
             }
         }
 
+        if (IsPageRow(row)) {
+            return _(d8b7);
+        }
+
         return Rows::GetDescription(GetConfig(), GetValueRow(row));
     }
 
     [[nodiscard]] int32_t GetValue(int32_t row) const override {
         if (IsPresetRow(row)) {
             return FindPreset();
+        }
+
+        if (IsPageRow(row)) {
+            return page;
         }
 
         return IsTeamRow(row) ? static_cast<int32_t>(team_index) : Rows::GetValue(GetConfig(), GetValueRow(row));
@@ -380,17 +419,20 @@ public:
         if (IsPresetRow(row)) {
             ApplyPreset(value);
 
+        } else if (IsPageRow(row)) {
+            page = std::clamp(value, 0, Rows::PageCount - 1);
+
         } else if (!IsTeamRow(row)) {
             Rows::SetValue(GetWritableConfig(), GetValueRow(row), value);
         }
     }
 
     [[nodiscard]] bool IsChoice(int32_t row) const override {
-        return IsTeamRow(row) || IsPresetRow(row) || Rows::IsChoice(GetValueRow(row));
+        return IsTeamRow(row) || IsPresetRow(row) || IsPageRow(row) || Rows::IsChoice(GetValueRow(row));
     }
 
     [[nodiscard]] bool IsActive(int32_t row) const override {
-        if (IsTeamRow(row) || IsPresetRow(row)) {
+        if (IsTeamRow(row) || IsPresetRow(row) || IsPageRow(row)) {
             return true;
         }
 
@@ -400,6 +442,9 @@ public:
     void Step(int32_t row, int32_t direction) override {
         if (IsTeamRow(row)) {
             team_index = (team_index + teams.size() + direction) % teams.size();
+
+        } else if (IsPageRow(row)) {
+            page = (page + direction + Rows::PageCount) % Rows::PageCount;
 
         } else if (IsPresetRow(row)) {
             if constexpr (Rows::PresetCount > 0) {
@@ -1023,6 +1068,8 @@ class AiSettingsMenu : public Window {
     std::array<bool, SDL_SCANCODE_COUNT> held_keys{};
     char edit_buffer[12]{};
     std::unique_ptr<uint8_t[]> info_background;
+    /* the background of the labels, a page change draws other labels */
+    std::unique_ptr<uint8_t[]> label_background;
     bool event_done{false};
     bool event_cancel{false};
 
@@ -1084,13 +1131,15 @@ AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
     buf_to_buf(&window.buffer[layout.info_uly * window.width + layout.left], info_width, layout.info_height,
                window.width, info_background.get(), info_width);
 
+    label_background = std::make_unique<uint8_t[]>(layout.label_width * row_count * row_height);
+
+    buf_to_buf(&window.buffer[layout.rows_uly * window.width + layout.left], layout.label_width, row_count * row_height,
+               window.width, label_background.get(), layout.label_width);
+
     for (int32_t row = 0; row < row_count; ++row) {
         const int32_t uly = GetRowUly(row);
         const int32_t arrow_uly = uly + std::max(0, (row_height - arrow_height) / 2);
         const Rect field = GetFieldBounds(row);
-
-        Text_TextBox(window.buffer, window.width, model.GetLabel(row), layout.left, uly, layout.label_width, row_height,
-                     GNW_TEXT_OUTLINE | 0xFF, false);
 
         /* the value of a key row is a key, the arrows have nothing to step through */
         Button* previous = nullptr;
@@ -1213,6 +1262,17 @@ void AiSettingsMenu::DrawRow(int32_t row) {
 }
 
 void AiSettingsMenu::DrawRows() {
+    /* the labels too: they change with the page of a dialog with pages */
+    buf_to_buf(label_background.get(), layout.label_width, row_count * row_height, layout.label_width,
+               &window.buffer[layout.rows_uly * window.width + layout.left], window.width);
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    for (int32_t row = 0; row < row_count; ++row) {
+        Text_TextBox(window.buffer, window.width, model.GetLabel(row), layout.left, GetRowUly(row), layout.label_width,
+                     row_height, GNW_TEXT_OUTLINE | 0xFF, false);
+    }
+
     for (int32_t row = 0; row < row_count; ++row) {
         DrawRow(row);
     }

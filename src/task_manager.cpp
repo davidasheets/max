@@ -27,6 +27,7 @@
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "builder.hpp"
+#include "cargo.hpp"
 #include "game_manager.hpp"
 #include "missionmanager.hpp"
 #include "reminders.hpp"
@@ -50,11 +51,73 @@ TaskManager::~TaskManager() {}
 /* true when \p unit_type is a builder and the team keeps builders per mine and has fewer (counting those in
  * production) than its mines ask for
  */
+/* planned mines that no constructor works on yet */
+int32_t TaskManager_GetWaitingMineCount(uint16_t team) {
+    int32_t count{0};
+
+    for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end; ++it) {
+        if ((*it).GetTeam() == team && (*it).GetType() == TaskType_TaskCreateBuilding) {
+            TaskCreate* task = dynamic_cast<TaskCreate*>(it->Get());
+
+            if (task->GetUnitType() == MININGST && !task->IsActivelyBuilding()) {
+                ++count;
+            }
+        }
+    }
+
+    return count;
+}
+
+bool TaskManager_IsRawReservedForMines(uint16_t team, ResourceID unit_type) {
+    if (!AiEconomy_Get(team, AI_ECONOMY_MATERIAL_PRIORITY) || unit_type == MININGST || unit_type == CONSTRCT ||
+        Cargo_GetRawConsumptionRate(unit_type, 1) <= 0 || TaskManager_GetWaitingMineCount(team) == 0) {
+        return false;
+    }
+
+    int32_t stored_raw{0};
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        if ((*it).team == team &&
+            ResourceManager_GetUnit((*it).GetUnitType()).GetCargoType() == Unit::CargoType::CARGO_TYPE_RAW) {
+            stored_raw += (*it).storage;
+        }
+    }
+
+    /* the material a constructor takes along for the next mine */
+    return stored_raw < 24;
+}
+
 static bool TaskManager_IsBuilderShort(ResourceID unit_type, uint16_t team) {
     const int32_t mines_per_builder = AiEconomy_Get(team, AI_ECONOMY_BUILDERS);
 
     if ((unit_type != CONSTRCT && unit_type != ENGINEER) || mines_per_builder <= 0) {
         return false;
+    }
+
+    /* mines that wait for a constructor ask for another one, up to 6 */
+    if (unit_type == CONSTRCT) {
+        const int32_t waiting_mines = TaskManager_GetWaitingMineCount(team);
+        int32_t constructors{0};
+
+        for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+             it != it_end; ++it) {
+            if ((*it).team == team && (*it).GetUnitType() == CONSTRCT) {
+                ++constructors;
+            }
+        }
+
+        for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end;
+             ++it) {
+            if ((*it).GetTeam() == team && (*it).GetType() == TaskType_TaskCreateUnit &&
+                dynamic_cast<TaskCreate*>(it->Get())->GetUnitType() == CONSTRCT) {
+                ++constructors;
+            }
+        }
+
+        if (constructors < waiting_mines && constructors < 6) {
+            return true;
+        }
     }
 
     int32_t mines{0};

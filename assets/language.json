@@ -2934,6 +2934,48 @@
 		"d89a": {
 			"en-US": "Idle Engineers"
 		},
+		"d8aa": {
+			"en-US": "Mines per factory"
+		},
+		"d8ab": {
+			"en-US": "Mine cover"
+		},
+		"d8ac": {
+			"en-US": "Material priority"
+		},
+		"d8ad": {
+			"en-US": "Survey first"
+		},
+		"d8ae": {
+			"en-US": "Mines kept at least for every factory the computer has, so its economy grows with its production. Off is the original game."
+		},
+		"d8af": {
+			"en-US": "On: every mine gets a gun turret before other buildings get a second one. Off is the original game."
+		},
+		"d8b0": {
+			"en-US": "On: mine sites are ranked by material first, and the mines of each complex are allocated like Max Material (needed fuel, material, gold, spare fuel). Off is the original game."
+		},
+		"d8b1": {
+			"en-US": "On: the computer builds anything but mines, turrets and connectors only on ground it has surveyed, and keeps squares with 4 or more resources free; its surveyors survey the ground next to the base first. Off is the original game."
+		},
+		"d8b2": {
+			"en-US": "Early Economy"
+		},
+		"d8b3": {
+			"en-US": "More mines from the start: economy first, 3 mines and one more every 8 turns, 2 per factory, more constructors while mines wait, a turret for every mine, material first."
+		},
+		"d8b4": {
+			"en-US": "Mines"
+		},
+		"d8b5": {
+			"en-US": "Building and defense"
+		},
+		"d8b6": {
+			"en-US": "Page"
+		},
+		"d8b7": {
+			"en-US": "The values are on two pages: what and how much the computer mines, and what it builds, its builders, surveyors and defense. The arrows switch the page."
+		},
 		"d8a8": {
 			"en-US": "Start new buildings"
 		},

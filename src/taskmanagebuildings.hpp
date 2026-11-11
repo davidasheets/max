@@ -38,6 +38,8 @@ class TaskManageBuildings : public Task {
     bool mining_for_minimum{false};
 
     bool IsFactoryNeededForMines(ResourceID unit_type);
+    bool IsSurveyedSite(Point site, ResourceID unit_type);
+    static bool IsSurveyFirstType(ResourceID unit_type);
     int32_t economy_log_turn{-1};
     /* why the last call of CreateBuilding() planned nothing */
     const char* create_failure{""};
@@ -64,7 +66,8 @@ class TaskManageBuildings : public Task {
     void LimitBlockSize(uint16_t** construction_map, int32_t unit_size);
     int32_t EvaluateSiteValue(uint16_t** construction_map, Point site, ResourceID unit_type);
     bool IsFavorableMiningSite(Point site);
-    bool IsViableMiningSite(uint16_t** construction_map, int32_t ulx, int32_t uly, int32_t lrx, int32_t lry);
+    bool IsViableMiningSite(uint16_t** construction_map, int32_t ulx, int32_t uly, int32_t lrx, int32_t lry,
+                            int32_t threshold);
     bool IsSafeSite(uint16_t** construction_map, Point site, ResourceID unit_type);
     bool EvaluateSite(uint16_t** construction_map, ResourceID unit_type, Point& site);
     bool FindSite(ResourceID unit_type, TaskCreateBuilding* task, Point& site, uint16_t task_priority);
@@ -82,7 +85,8 @@ class TaskManageBuildings : public Task {
     void LogEconomy(int32_t raw_mining, int32_t fuel_mining, int32_t gold_mining);
     void ClearAreasNearBuildings(AccessMap& access_map, int32_t area_expanse, TaskCreateBuilding* task);
     void EvaluateDangers(AccessMap& access_map);
-    void MarkDefenseSites(uint16_t** construction_map, AccessMap& access_map, TaskCreateBuilding* task, int32_t value);
+    void MarkDefenseSites(uint16_t** construction_map, AccessMap& access_map, TaskCreateBuilding* task, int32_t value,
+                          ResourceID unit_type);
     void ClearDefenseSites(AccessMap& access_map, ResourceID unit_type, TaskCreateBuilding* task,
                            uint16_t task_priority);
     bool IsSiteWithinRadarRange(Point site, int32_t unit_range, TaskCreateBuilding* task);
