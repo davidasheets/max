@@ -1,0 +1,81 @@
+# AI early economy: more mines sooner, defense kept
+
+Written 2026-11-10 by the coordinating session, from the code (taskmanagebuildings.cpp, task_manager.cpp,
+taskobtainunits.cpp, tasksurvey.cpp, taskdefenseassistant.cpp) and the logs of the autoplay games of the Fortress work
+(Rich resources, 250 gold, Expert, 4 teams, `tools/aitest/results/ff`, `f100b`, `f4`).
+
+## Where the computer stands
+
+Balanced (the original game) has 1.0-1.5 mines at turn 21 and 2-2.5 at turn 42 with Rich resources; David had 7 and 14.
+Why the Balanced players did not plan a mine in the first 30 turns (3 teams x 30 turns, 2 games):
+
+| reason (`AI economy:` log) | NORMAL_GREEN | GREEN_3 |
+|---|---|---|
+| no known site | 44 | 15 |
+| every constructor has enough jobs | 25 | 25 |
+| production covers the needs | 10 | 40 |
+| other building jobs first | 6 | 3 |
+| mine planned | 5 | 7 |
+
+Planned mines also wait for many turns ("3 planned" from turn 20 to 30 in one game) before a constructor gets to them.
+
+## Findings
+
+**E1 The computer mines only for a shortage.** `PlanMiningJob` plans a mine when production is below the needs of the
+buildings it has (or below Minimum mines, 0 in Balanced). Early on the needs are small, so "production covers the needs"
+stops expansion although the stock and the next factories will need much more. Material spent on factories and units is
+not a "need".
+
+**E2 Mine sites are rare by construction.** A site must be surveyed by the team, have a square of 8 or more within
+reach (4 for the minimum since the Fortress batch), lie within 10 squares of the team's buildings, and, unless it is
+for the minimum, suit the material that is short (gold almost always, because of the communication tower reserve). The
+single surveyor surveys about 10-20 squares a turn and stops when nothing is close; a lost surveyor is replaced only
+through a light vehicle plant at low priority (0 surveyors for 10+ turns in the logs).
+
+**E3 One constructor's worth of jobs.** `CreateBuilding` refuses a job when the jobs already waiting reach
+`2 x constructors + 1`; factories, power, storage and habitats come first by priority. Constructors are produced one at a
+time (`IsUnitNeeded` refuses while one is in production) and only when every constructor is busy.
+
+**E4 Factories first.** `PlanNextBuildJob` begins with a light vehicle plant and a heavy vehicle plant (priorities above
+the mine), so the start material goes into factories and their units while the first mine waits.
+
+**E5 Defense is cheap but rigid.** The defense assistants want one turret of each type near every building (AA and
+missile turrets only from Average), one order per type and turn, at defense priority. They do not know where the enemy
+comes from and give new mines no special cover. Turrets of different types used to pick the same square (fixed in the
+Fortress batch).
+
+## Proposal
+
+New AI economy values only where the original has no equivalent; everything else as presets. Defaults stay the
+original game; a new preset **Early Economy** collects the values, and the Expansion and Large Map presets get them too.
+
+- **P1 Growth target instead of shortage (E1).** New value *Mines per factory* (Off, 1-4): the computer wants at least
+  this many mines per factory it has or is building (counted as a minimum, so the minimum-mine site rules apply).
+  Early Economy: 2. Together with Mine every (e.g. 8 turns) it keeps expanding while it builds factories.
+- **P2 Survey where mines can go (E2).** The surveyor searches the ring the base can grow into first (squares 4-14 from
+  the team's buildings, not surveyed yet), farther only when the ring is done; Surveyors 2 in the preset; a lost
+  surveyor is bought again at once when the team has no light vehicle plant (one purchase, like the start units) or
+  ordered with the weight of exploration. Radius for mine sites 10 -> 14 for minimum mines.
+- **P3 Builders for mines (E3).** *Mines per builder* (from Fortress) also lets a second constructor be ordered while
+  mines wait; mines for the minimum skip the job limit (already done when the value is set). Early Economy: 3.
+- **P4 Mine before the second factory (E4).** *First factory* (from Fortress) counts factories after the first: the
+  light vehicle plant stays first (surveyors, scouts), the heavy plant waits for N mines. Early Economy: 3.
+- **P5 A turret per new mine (E5).** New value *Mine cover* (Off/On): every new mine gets one gun turret on the side
+  toward the nearest known enemy (from the AI's threat map, else toward the map center), ordered with the mine and
+  built right after it. The rest of the defense stays with the assistants (depth 1, original). Early Economy: On.
+- **P6 Material reserve for mines.** While mines for the minimum are planned, factories and units do not take the
+  material a mine needs (the stock keeps 24 for the next mine), so the first mines are not starved by production.
+
+## Tests (autoplay, as for Fortress)
+
+Rich and Medium resources, 4 teams, NORMAL_GREEN, GREEN_3, DESERT_6, 4 seeds each, 100 turns: one Early Economy team
+against 3 Balanced, then 4 Early Economy teams (to see that defense still holds when everyone expands). Targets: 3+
+mines at turn 21 and 6+ at turn 42 with Rich resources, turrets per building not below Balanced, assets at turn 100
+above Balanced, no more eliminations than Balanced. Each P is switched on alone first (the B4 mistake: check the label
+of each team in the results).
+
+## Batches
+- **EE-A (Opus):** P1, P3, P4, P6 in `taskmanagebuildings.cpp` / `task_manager.cpp`, values and preset, autoplay runs.
+- **EE-B (Opus):** P2 survey ring and surveyor replacement, P5 mine cover, runs.
+- **EE-C (Sonnet):** language/help/README for the values and the preset, the AI Economy dialog (20 rows: check the tall
+  layout or add a second page).
