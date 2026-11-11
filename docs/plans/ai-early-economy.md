@@ -66,6 +66,32 @@ original game; a new preset **Early Economy** collects the values, and the Expan
 - **P6 Material reserve for mines.** While mines for the minimum are planned, factories and units do not take the
   material a mine needs (the stock keeps 24 for the next mine), so the first mines are not starved by production.
 
+## Added 2026-11-10: material priority and survey before building
+
+**E6 What the computer mines.** A new mine gets fuel for one generator, then all the material it can, then fuel, then
+gold (`UnitsManager_SetInitialMining`); afterwards the allocation only changes when the production check finds a
+shortage. Mine sites are ranked by the sum of material, fuel and gold, with a penalty only for the material that is
+short, so a fuel and gold site counts as much as a material site.
+
+**E7 Buildings over resources: partly protected already.** Before placing any other building, `IsSafeSite` checks
+`IsViableMiningSite` in a one-square ring around the site and refuses it when a 2x2 mine could still go on a square
+with 8 or more of anything there; connectors and roads avoid surveyed squares of 8 or more
+(`TaskManageBuildings_IsSiteValuable`). Two gaps: squares of 1-7 are not protected at all (and four of them make a good
+mine), and the check reads the real resource map, surveyed or not (the computer knows rich squares it never surveyed,
+but nothing waits for a survey of the ground it builds on).
+
+- **P7 Material first (preference *Material priority*, Off / On).** On: the computer ranks mine sites by material first
+  (material counts double, fuel and gold as now), and its complexes use the Max Material allocation of the player
+  (needed fuel, then material, then gold, then spare fuel: `MaxMaterial_Allocate`) whenever their fuel need or mines
+  change, instead of the fixed start allocation. Early Economy preset: On.
+- **P8 Survey before building (preference *Survey first*, Off / On).** On: the computer builds anything but a mine
+  only on squares its team has surveyed, with the squares around the site surveyed too, and keeps free every square
+  that holds 4 or more (surveyed values; the 8 of the original rule otherwise). Its surveyors survey the ground next to
+  the base first (P2), and a building whose site is not surveyed yet waits for the survey (its builder takes another
+  job) instead of going elsewhere. Early Economy preset: On.
+- Both are AI economy values (per computer player, kept in the save), shown in the AI Economy dialog; Off is the
+  original game.
+
 ## Tests (autoplay, as for Fortress)
 
 Rich and Medium resources, 4 teams, NORMAL_GREEN, GREEN_3, DESERT_6, 4 seeds each, 100 turns: one Early Economy team
@@ -76,6 +102,7 @@ of each team in the results).
 
 ## Batches
 - **EE-A (Opus):** P1, P3, P4, P6 in `taskmanagebuildings.cpp` / `task_manager.cpp`, values and preset, autoplay runs.
-- **EE-B (Opus):** P2 survey ring and surveyor replacement, P5 mine cover, runs.
+- **EE-B (Opus):** P2 survey ring and surveyor replacement, P5 mine cover, P8 survey first, runs.
+- **EE-A** also takes P7 (material priority: site ranking and Max Material for the computer's complexes).
 - **EE-C (Sonnet):** language/help/README for the values and the preset, the AI Economy dialog (20 rows: check the tall
-  layout or add a second page).
+  layout or add a second page; with P7 and P8 there are 22 rows, a second page is likely needed).
