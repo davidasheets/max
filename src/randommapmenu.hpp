@@ -33,7 +33,16 @@
  */
 bool RandomMapMenu_Menu(int32_t& world);
 
+/* Opens the map editor on custom map \p custom_world (a world index). After DONE there the Random Map screen shows the
+ * edited map to name and save it ("TITLE (edited)" by default). Returns like RandomMapMenu_Menu; false also when the
+ * editor was cancelled or nothing was changed.
+ */
+bool RandomMapMenu_EditMap(int32_t& world, int32_t custom_world);
+
 /* Whether the GENERATE button is offered ("random_map_button" setting). */
 bool RandomMapMenu_IsEnabled();
+
+/* Whether the EDIT and OPEN buttons are offered ("map_editor_button" setting). */
+bool RandomMapMenu_IsEditorEnabled();
 
 #endif /* RANDOMMAPMENU_HPP */

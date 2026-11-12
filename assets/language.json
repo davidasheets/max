@@ -9774,6 +9774,15 @@
 		"dd58": {
 			"en-US": "The map %s could not be read."
 		},
+		"dd59": {
+			"en-US": "The colors of this map do not match a tile set of the original planets, so it cannot be edited here."
+		},
+		"dd5a": {
+			"en-US": "(edited)"
+		},
+		"dd5b": {
+			"en-US": "edited"
+		},
 		"d798": {
 			"en-US": "Click an overlay, then click the color it should have."
 		},

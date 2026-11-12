@@ -63,6 +63,7 @@ enum : int32_t {
     CUSTOM_MAP_MENU_BUTTON_HELP,
     CUSTOM_MAP_MENU_BUTTON_DONE,
     CUSTOM_MAP_MENU_BUTTON_GENERATE,
+    CUSTOM_MAP_MENU_BUTTON_EDIT,
     CUSTOM_MAP_MENU_BUTTON_ROW_0,
     CUSTOM_MAP_MENU_BUTTON_COUNT = CUSTOM_MAP_MENU_BUTTON_ROW_0 + CustomMapMenu_ListRows
 };
@@ -95,6 +96,7 @@ class CustomMapMenu {
     bool m_done{false};
     bool m_cancel{false};
     bool m_generate{false};
+    bool m_edit{false};
 
     [[nodiscard]] int32_t GetCount() const { return static_cast<int32_t>(CustomMaps_GetCount()); }
     [[nodiscard]] int32_t ScaleX(int32_t x) const { return WindowManager_ScaleUlx(m_window, x); }
@@ -119,6 +121,8 @@ public:
 
     [[nodiscard]] bool Run(int32_t& world);
     [[nodiscard]] bool GenerateRequested() const { return m_generate; }
+    /* the world index of the map to edit, -1 if EDIT was not clicked */
+    [[nodiscard]] int32_t EditRequested() const { return m_edit ? CUSTOM_MAPS_WORLD_BASE + m_selected : -1; }
 };
 
 CustomMapMenu::CustomMapMenu(int32_t world, bool pick) {
@@ -160,6 +164,10 @@ CustomMapMenu::CustomMapMenu(int32_t world, bool pick) {
 
     if (!pick && RandomMapMenu_IsEnabled()) {
         CreateButton(CUSTOM_MAP_MENU_BUTTON_GENERATE, MNUBTN4U, 132, 438, _(dd01), PSELW0);
+    }
+
+    if (!pick && RandomMapMenu_IsEnabled() && RandomMapMenu_IsEditorEnabled()) {
+        CreateButton(CUSTOM_MAP_MENU_BUTTON_EDIT, MNUBTN4U, 40, 288, _(dd38), PSELW0);
     }
 
     for (int32_t i = 0; i < CustomMapMenu_ListRows; ++i) {
@@ -383,6 +391,10 @@ void CustomMapMenu::Redraw() {
     if (GetCount() == 0) {
         m_buttons[CUSTOM_MAP_MENU_BUTTON_RANDOM]->Disable(false);
         m_buttons[CUSTOM_MAP_MENU_BUTTON_DONE]->Disable(false);
+
+        if (m_buttons[CUSTOM_MAP_MENU_BUTTON_EDIT]) {
+            m_buttons[CUSTOM_MAP_MENU_BUTTON_EDIT]->Disable(false);
+        }
     }
 
     win_draw(m_window->id);
@@ -426,7 +438,7 @@ bool CustomMapMenu::Run(int32_t& world) {
 
     mouse_reset_wheel_events();
 
-    while (!m_done && !m_cancel && !m_generate) {
+    while (!m_done && !m_cancel && !m_generate && !m_edit) {
         int32_t key = get_input();
 
         {
@@ -500,11 +512,11 @@ bool CustomMapMenu::Run(int32_t& world) {
             } break;
 
             case 1000 + CUSTOM_MAP_MENU_BUTTON_UP: {
-                Scroll(-CustomMapMenu_ListRows);
+                Select(m_selected - 1);
             } break;
 
             case 1000 + CUSTOM_MAP_MENU_BUTTON_DOWN: {
-                Scroll(CustomMapMenu_ListRows);
+                Select(m_selected + 1);
             } break;
 
             case 1000 + CUSTOM_MAP_MENU_BUTTON_RANDOM: {
@@ -520,6 +532,12 @@ bool CustomMapMenu::Run(int32_t& world) {
 
             case 1000 + CUSTOM_MAP_MENU_BUTTON_GENERATE: {
                 m_generate = true;
+            } break;
+
+            case 'e':
+            case 'E':
+            case 1000 + CUSTOM_MAP_MENU_BUTTON_EDIT: {
+                m_edit = m_buttons[CUSTOM_MAP_MENU_BUTTON_EDIT] && m_selected >= 0 && m_selected < GetCount();
             } break;
 
             case 1000 + CUSTOM_MAP_MENU_BUTTON_HELP: {
@@ -559,6 +577,7 @@ bool CustomMapMenu_Menu(int32_t& world) {
 
     for (;;) {
         bool generate;
+        int32_t edit_world;
 
         {
             CustomMapMenu menu(preselect);
@@ -568,22 +587,36 @@ bool CustomMapMenu_Menu(int32_t& world) {
             }
 
             generate = menu.GenerateRequested();
+            edit_world = menu.EditRequested();
         }
 
-        if (!generate) {
+        if (!generate && edit_world < 0) {
             return false;
         }
 
-        /* a saved random map is used right away; back from a cancelled one, show the list again */
-        int32_t random_world{-1};
+        /* a saved random or edited map is used right away; back from a cancelled one, show the list again with the
+         * same map selected
+         */
+        int32_t new_world{-1};
+        std::string edited_file;
 
-        if (RandomMapMenu_Menu(random_world)) {
-            world = random_world;
+        if (edit_world >= 0) {
+            edited_file = CustomMaps_GetMapByWorld(edit_world)->file_name;
+        }
+
+        if (edit_world >= 0 ? RandomMapMenu_EditMap(new_world, edit_world) : RandomMapMenu_Menu(new_world)) {
+            world = new_world;
 
             return true;
         }
 
         CustomMaps_Refresh();
+
+        for (size_t i = 0; i < CustomMaps_GetCount() && !edited_file.empty(); ++i) {
+            if (CustomMaps_GetMap(i)->file_name == edited_file) {
+                preselect = CUSTOM_MAPS_WORLD_BASE + static_cast<int32_t>(i);
+            }
+        }
     }
 }
 

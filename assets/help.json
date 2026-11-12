@@ -687,7 +687,7 @@
 					"ly": 275
 				},
 				"text": {
-					"en-US": "Clicking the arrow buttons scrolls the list of maps a page up or down. The mouse wheel and the arrow, Page Up, Page Down, Home and End keys work as well."
+					"en-US": "Clicking the arrow buttons selects the previous or next map. The arrow keys do the same; Page Up, Page Down, Home, End and the mouse wheel move through the list faster."
 				}
 			},
 			"MAP_LIST": {
@@ -776,6 +776,17 @@
 				},
 				"text": {
 					"en-US": "Opens the Random Map Screen to make a new map from the tiles of the original planets, with a preview, and play on it."
+				}
+			},
+			"EDIT_BUTTON": {
+				"coordinates": {
+					"ux": 40,
+					"uy": 288,
+					"lx": 142,
+					"ly": 322
+				},
+				"text": {
+					"en-US": "Opens the selected map in the Map Editor. After DONE there, the Random Map Screen saves the changed map as a new map named TITLE (edited), or in place of the old one after asking, and starts the game on it."
 				}
 			},
 			"QUESTION": {

@@ -71,7 +71,8 @@ hide the Generate button. When the editor has replaced an original planet, the g
 ### Editing maps
 
 Edit on the Random Map screen opens the Map Editor with the map in the preview; Open there brings in any custom map
-first. The editor shows the map with a minimap (click or drag it to move), zoom arrows (8 to 64 pixels per square,
+first. Edit on the Custom Maps screen (under the arrows, which step through the maps) opens the selected map in the
+editor directly; after Done there the Random Map screen names and saves it. The editor shows the map with a minimap (click or drag it to move), zoom arrows (8 to 64 pixels per square,
 also - and +) and these tools:
 
 - Brush: Land, Water (plain land and open water drawn like the originals' textures) or Rocks (keys L, W, K).
@@ -85,7 +86,7 @@ also - and +) and these tools:
   keys move the view.
 
 Done returns the changed map to the Random Map screen, where Done saves it. An opened map is saved as a new map
-named "TITLE (edited)"; giving it its old title again replaces the file after asking (saved games on the old version
+named "TITLE (edited)" ("TITLE (edited 2)" for an edited copy); giving it its old title again replaces the file after asking (saved games on the old version
 stop loading). Its .json keeps its other keys and gets `"edited": true`. Maps whose colours match none of the
 original tile sets can be opened but not edited. Settings: `map_editor_button` (0 hides Edit and Open) and the
 remembered tools (`map_editor_zoom`, `_brush`, `_tool`, `_size`, `_coast`, `_stamp_filter`, `_stamp_random`) in the

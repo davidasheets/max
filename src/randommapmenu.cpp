@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <iterator>
 #include <memory>
@@ -156,7 +157,7 @@ static const RandomMap::Library* RandomMapMenu_GetLibrary() {
 
 bool RandomMapMenu_IsEnabled() { return ResourceManager_GetSettings()->GetNumericValue("random_map_button", 1) != 0; }
 
-static bool RandomMapMenu_IsEditorEnabled() {
+bool RandomMapMenu_IsEditorEnabled() {
     return ResourceManager_GetSettings()->GetNumericValue("map_editor_button", 1) != 0;
 }
 
@@ -273,8 +274,15 @@ RandomMapMenu::RandomMapMenu(const RandomMap::Library& library, RandomMapState& 
     m_window = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
 
     if (!m_state.initialized) {
+        /* a map opened from the Custom Maps screen keeps its tile set; the options start as last time */
+        const int32_t opened_tile_set = m_tile_set;
+
         LoadSettings();
         NewSeed();
+
+        if (m_have_map) {
+            m_tile_set = opened_tile_set;
+        }
     }
 
     mouse_hide();
@@ -325,7 +333,10 @@ RandomMapMenu::RandomMapMenu(const RandomMap::Library& library, RandomMapState& 
 
     if (!m_state.initialized) {
         m_state.initialized = true;
-        Regenerate();
+
+        if (!m_have_map) {
+            Regenerate();
+        }
     }
 
     Redraw();
@@ -1380,6 +1391,108 @@ bool RandomMapMenu::Run(int32_t& world) {
     return m_done;
 }
 
+/* Makes \p map the screen's map, as an opened custom map. */
+static bool RandomMapMenu_OpenMap(RandomMapState& state, const RandomMap::Library& library, const CustomMap* map) {
+    std::ifstream file(map->path, std::ios::binary);
+    const std::vector<uint8_t> data((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    RandomMap::Wrl wrl;
+
+    if (!wrl.Parse(data)) {
+        char text[600];
+
+        snprintf(text, sizeof(text), _(dd58), map->file_name.c_str());
+        DialogMenu_Menu(text);
+
+        return false;
+    }
+
+    state.map = std::move(wrl);
+    state.have_map = true;
+    state.generated = false;
+    state.edited = false;
+    state.tile_set = library.FindByPalette(state.map.palette);
+    state.world_type = map->world_type;
+    state.open_path = map->path;
+    state.open_title = map->title;
+    state.open_description = map->description;
+    state.title_custom = true;
+
+    /* "Title (edited)", or "Title (edited 2)" etc. for a map that already is an edited copy */
+    std::string base = map->title;
+    int32_t copy = 1;
+    const std::string suffix = std::string(" ") + _(dd5a);
+
+    if (base.size() > suffix.size() && base.compare(base.size() - suffix.size(), suffix.size(), suffix) == 0) {
+        base.erase(base.size() - suffix.size());
+        copy = 2;
+
+    } else if (const auto open = base.rfind(std::string(" (") + _(dd5b) + " ");
+               open != std::string::npos && base.back() == ')') {
+        const int32_t number = std::atoi(base.c_str() + open + 3 + strlen(_(dd5b)));
+
+        if (number > 0) {
+            base.erase(open);
+            copy = number + 1;
+        }
+    }
+
+    if (copy == 1) {
+        snprintf(state.title, sizeof(state.title), _(dd56), base.c_str());
+
+    } else {
+        snprintf(state.title, sizeof(state.title), "%s (%s %i)", base.c_str(), _(dd5b), copy);
+    }
+
+    SDL_Log("Random map: opened %s (tile set %i) as \"%s\".", map->path.string().c_str(), state.tile_set, state.title);
+
+    return true;
+}
+
+/* Runs the map editor on the screen's map; true if the map was changed. */
+static bool RandomMapMenu_RunEditor(RandomMapState& state, const RandomMap::Library& library) {
+    /* a fresh editor per visit; Cancel there leaves the map as it was */
+    RandomMap::Editor editor(*library.Get(state.tile_set), state.map, SDL_rand(INT32_MAX));
+
+    if (MapEditorMenu_Menu(editor, state.title) && editor.IsChanged()) {
+        state.map = editor.Build();
+        state.edited = true;
+
+        return true;
+    }
+
+    return false;
+}
+
+static bool RandomMapMenu_Loop(int32_t& world, const RandomMap::Library& library, RandomMapState& state) {
+    for (;;) {
+        RandomMapRequest request;
+
+        {
+            RandomMapMenu menu(library, state);
+
+            if (menu.Run(world)) {
+                return true;
+            }
+
+            request = menu.GetRequest();
+        }
+
+        if (request == RANDOM_MAP_REQUEST_EDIT) {
+            RandomMapMenu_RunEditor(state, library);
+
+        } else if (request == RANDOM_MAP_REQUEST_OPEN) {
+            int32_t custom_world{-1};
+
+            if (CustomMapMenu_Pick(custom_world)) {
+                RandomMapMenu_OpenMap(state, library, CustomMaps_GetMapByWorld(custom_world));
+            }
+
+        } else {
+            return false;
+        }
+    }
+}
+
 bool RandomMapMenu_Menu(int32_t& world) {
     const auto library = RandomMapMenu_GetLibrary();
 
@@ -1391,64 +1504,35 @@ bool RandomMapMenu_Menu(int32_t& world) {
 
     RandomMapState state;
 
-    for (;;) {
-        RandomMapRequest request;
+    return RandomMapMenu_Loop(world, *library, state);
+}
 
-        {
-            RandomMapMenu menu(*library, state);
+bool RandomMapMenu_EditMap(int32_t& world, int32_t custom_world) {
+    const auto library = RandomMapMenu_GetLibrary();
+    const auto map = CustomMaps_GetMapByWorld(custom_world);
 
-            if (menu.Run(world)) {
-                return true;
-            }
+    if (!library || !map) {
+        DialogMenu_Menu(_(dd33));
 
-            request = menu.GetRequest();
-        }
-
-        if (request == RANDOM_MAP_REQUEST_EDIT) {
-            /* a fresh editor per visit; Cancel there leaves the map as it was */
-            RandomMap::Editor editor(*library->Get(state.tile_set), state.map, SDL_rand(INT32_MAX));
-
-            if (MapEditorMenu_Menu(editor, state.title) && editor.IsChanged()) {
-                state.map = editor.Build();
-                state.edited = true;
-            }
-
-        } else if (request == RANDOM_MAP_REQUEST_OPEN) {
-            int32_t custom_world{-1};
-
-            if (CustomMapMenu_Pick(custom_world)) {
-                const auto map = CustomMaps_GetMapByWorld(custom_world);
-                std::ifstream file(map->path, std::ios::binary);
-                const std::vector<uint8_t> data((std::istreambuf_iterator<char>(file)),
-                                                std::istreambuf_iterator<char>());
-                RandomMap::Wrl wrl;
-
-                if (wrl.Parse(data)) {
-                    state.map = std::move(wrl);
-                    state.have_map = true;
-                    state.generated = false;
-                    state.edited = false;
-                    state.tile_set = library->FindByPalette(state.map.palette);
-                    state.world_type = map->world_type;
-                    state.open_path = map->path;
-                    state.open_title = map->title;
-                    state.open_description = map->description;
-                    state.title_custom = true;
-
-                    snprintf(state.title, sizeof(state.title), _(dd56), map->title.c_str());
-
-                    SDL_Log("Random map: opened %s (tile set %i).", map->path.string().c_str(), state.tile_set);
-
-                } else {
-                    char text[600];
-
-                    snprintf(text, sizeof(text), _(dd58), map->file_name.c_str());
-                    DialogMenu_Menu(text);
-                }
-            }
-
-        } else {
-            return false;
-        }
+        return false;
     }
+
+    RandomMapState state;
+
+    if (!RandomMapMenu_OpenMap(state, *library, map)) {
+        return false;
+    }
+
+    if (state.tile_set < 0) {
+        DialogMenu_Menu(_(dd59));
+
+        return false;
+    }
+
+    /* straight into the editor; after Done the Random Map screen names and saves the map */
+    if (!RandomMapMenu_RunEditor(state, *library)) {
+        return false;
+    }
+
+    return RandomMapMenu_Loop(world, *library, state);
 }
