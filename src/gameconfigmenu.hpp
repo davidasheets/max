@@ -194,6 +194,8 @@ public:
     Button* distant_opponents_field_button;
     Button* distant_opponents_ai_button;
     Button* choose_computer_sites_button;
+    Button* elimination_button;
+    int32_t elimination_previous_type;
     TextEdit* distant_opponents_edit;
     char distant_opponents_edit_text[8];
     int32_t distant_opponents_edit_initial;

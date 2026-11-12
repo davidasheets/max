@@ -1103,7 +1103,10 @@ bool TaskManageBuildings::PlanNextBuildJob() {
                     return true;
                 }
 
-                if (!GetUnitCount(GREENHSE, TASK_PRIORITY_BUILDING_GREENHOUSE) &&
+                /* eco-spheres only score points; with elimination victory there are none to win */
+                const bool eco_spheres = ini_setting_victory_type != VICTORY_TYPE_ELIMINATION;
+
+                if (eco_spheres && !GetUnitCount(GREENHSE, TASK_PRIORITY_BUILDING_GREENHOUSE) &&
                     CreateBuilding(GREENHSE, this, TASK_PRIORITY_BUILDING_GREENHOUSE)) {
                     return true;
                 }
@@ -1113,7 +1116,14 @@ bool TaskManageBuildings::PlanNextBuildJob() {
                     return true;
                 }
 
-                if (unit_count_airplant > 0) {
+                if (unit_count_airplant > 0 && !eco_spheres) {
+                    /* the share of the economy that would go to eco-spheres goes to research centers instead */
+                    if (CreateBuildings((AiPlayer_Teams[m_team].GetGreenhouseRatio() * total_unit_count) / 10, RESEARCH,
+                                        TASK_PRIORITY_BUILDING_UPGRADES)) {
+                        return true;
+                    }
+
+                } else if (unit_count_airplant > 0) {
                     if (CreateBuildings((AiPlayer_Teams[m_team].GetGreenhouseRatio() * total_unit_count) / 10, GREENHSE,
                                         TASK_PRIORITY_BUILDING_GREENHOUSE)) {
                         return true;

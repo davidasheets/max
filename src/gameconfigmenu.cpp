@@ -55,6 +55,10 @@ static constexpr Point GameConfigMenu_ChooseComputerSitesBox{452, 211};
 static constexpr Rect GameConfigMenu_ChooseComputerSitesLabel{474, 211, 619, 227};
 static constexpr int32_t GameConfigMenu_DistantOpponentsFieldColor{0x5E};
 
+/* "Elimination only" checkbox between the Victory Condition title and the Duration / Score columns */
+static constexpr Point GameConfigMenu_EliminationBox{450, 267};
+static constexpr Rect GameConfigMenu_EliminationLabel{472, 267, 622, 283};
+
 /* The Rules and AI buttons in the free space left of Cancel (custom and hot seat games), both buttons are 109 wide and
  * Cancel starts at 354
  */
@@ -124,6 +128,8 @@ void GameConfigMenu::Init() {
     distant_opponents_field_button = nullptr;
     distant_opponents_ai_button = nullptr;
     choose_computer_sites_button = nullptr;
+    elimination_button = nullptr;
+    elimination_previous_type = VICTORY_TYPE_DURATION;
     distant_opponents_edit = nullptr;
     rules_button = nullptr;
     ai_button = nullptr;
@@ -183,6 +189,7 @@ void GameConfigMenu::Deinit() {
     delete distant_opponents_field_button;
     delete distant_opponents_ai_button;
     delete choose_computer_sites_button;
+    delete elimination_button;
     delete rules_button;
     delete ai_button;
 
@@ -246,6 +253,19 @@ void GameConfigMenu::InitDistantOpponentsControl() {
     choose_computer_sites_button->RegisterButton(window->id);
     choose_computer_sites_button->SetRestState(
         ResourceManager_GetSettings()->GetNumericValue("choose_computer_sites") != 0);
+
+    /* "Elimination only": no turn or score limit, the game goes on until one team is left */
+    elimination_button =
+        new (std::nothrow) Button(UNCHKED, CHECKED, WindowManager_ScaleUlx(window, GameConfigMenu_EliminationBox.x),
+                                  WindowManager_ScaleUly(window, GameConfigMenu_EliminationBox.y));
+    elimination_button->Copy(window->id);
+    elimination_button->SetFlags(1);
+    elimination_button->SetPValue(GameConfigMenu_DistantOpponentsValue + 5);
+    elimination_button->SetRValue(GameConfigMenu_DistantOpponentsValue + 5);
+    elimination_button->SetSfx(KCARG0);
+    elimination_button->RegisterButton(window->id);
+    elimination_button->SetRestState(ResourceManager_GetSettings()->GetNumericValue("victory_type") ==
+                                     VICTORY_TYPE_ELIMINATION);
 
     distant_opponents_slider_active = false;
 }
@@ -535,6 +555,30 @@ bool GameConfigMenu::ProcessDistantOpponentsSlider(int32_t input) {
                                                        win_button_down(choose_computer_sites_button->GetId()) ? 1 : 0);
 
         DrawPanelPlayMode();
+        win_draw(window->id);
+
+        return true;
+    }
+
+    if (input == GameConfigMenu_DistantOpponentsValue + 5) {
+        const auto settings = ResourceManager_GetSettings();
+        const int32_t victory_type = settings->GetNumericValue("victory_type");
+
+        elimination_button->PlaySound();
+
+        if (win_button_down(elimination_button->GetId())) {
+            if (victory_type != VICTORY_TYPE_ELIMINATION) {
+                elimination_previous_type = victory_type;
+            }
+
+            settings->SetNumericValue("victory_type", VICTORY_TYPE_ELIMINATION);
+
+        } else {
+            /* back to the turn or score limit used before */
+            settings->SetNumericValue("victory_type", elimination_previous_type);
+        }
+
+        DrawPanelVictoryCondition();
         win_draw(window->id);
 
         return true;
@@ -951,8 +995,16 @@ void GameConfigMenu::DrawPanelVictoryCondition() {
     victory_limit = ResourceManager_GetSettings()->GetNumericValue("victory_limit");
 
     const auto text = std::format("{}", victory_limit);
+    const int32_t victory_type = ResourceManager_GetSettings()->GetNumericValue("victory_type");
 
-    if (ResourceManager_GetSettings()->GetNumericValue("victory_type")) {
+    if (victory_type == VICTORY_TYPE_ELIMINATION) {
+        /* no limit: neither column is selected and both fields are empty */
+        game_config_menu_items[67].title.clear();
+        game_config_menu_items[68].title.clear();
+
+        menu_index = 39;
+
+    } else if (victory_type) {
         game_config_menu_items[67].title.clear();
 
         if (active_text_edit_index) {
@@ -999,6 +1051,20 @@ void GameConfigMenu::DrawPanelVictoryCondition() {
 
     DrawCaption(window, &game_config_menu_items[69], Fonts_BrightYellowColor, true);
     DrawCaption(window, &game_config_menu_items[70], Fonts_BrightYellowColor, true);
+
+    if (elimination_button) {
+        const bool checked = victory_type == VICTORY_TYPE_ELIMINATION;
+
+        elimination_button->SetRestState(checked);
+
+        WindowManager_LoadSimpleImage(checked ? CHECKED : UNCHKED,
+                                      WindowManager_ScaleUlx(window, GameConfigMenu_EliminationBox.x),
+                                      WindowManager_ScaleUly(window, GameConfigMenu_EliminationBox.y), true, window);
+
+        MenuTitleItem label{GameConfigMenu_EliminationLabel, _(dd68)};
+
+        DrawCaption(window, &label, Fonts_BrightBrownColor, false);
+    }
 }
 
 void GameConfigMenu::DrawBgPanel(int32_t group_index) {

@@ -284,6 +284,9 @@ void Autoplay_LoadConfig(const std::string& path) {
         } else if (type == "score") {
             config.victory_type = VICTORY_TYPE_SCORE;
 
+        } else if (type == "elimination") {
+            config.victory_type = VICTORY_TYPE_ELIMINATION;
+
         } else {
             Autoplay_Fail("unknown victory_type " + type);
         }

@@ -358,6 +358,10 @@ int32_t Task_EstimateTurnsTillMissionEnd(int32_t team_asking) {
 
         result = remaining_turns;
 
+    } else if (ini_setting_victory_type == VICTORY_TYPE_ELIMINATION) {
+        /* no end in sight: the game goes on until one team is left */
+        result = 1000;
+
     } else {
         result = victory_limit - GameManager_TurnCounter;
     }

@@ -230,6 +230,8 @@ enum {
 enum {
     VICTORY_TYPE_DURATION,
     VICTORY_TYPE_SCORE,
+    /* no turn or score limit: the game ends when one team is left */
+    VICTORY_TYPE_ELIMINATION,
 };
 
 enum {

@@ -273,8 +273,13 @@ void OptionsMenu::InitLabelControl(int32_t id, int32_t ulx, int32_t uly) {
         sprintf(buffer, options_menu_buttons[id].format,
                 options_menu_opponent_strings[ResourceManager_GetSettings()->GetNumericValue("opponent")]);
     } else if (strcmp(setting_key.c_str(), "victory_limit") == 0) {
-        sprintf(buffer, options_menu_buttons[id].format, ini_setting_victory_limit,
-                options_menu_victory_type_strings[ini_setting_victory_type]);
+        if (ini_setting_victory_type == VICTORY_TYPE_ELIMINATION) {
+            SDL_utf8strlcpy(buffer, _(dd69), sizeof(buffer));
+
+        } else {
+            sprintf(buffer, options_menu_buttons[id].format, ini_setting_victory_limit,
+                    options_menu_victory_type_strings[ini_setting_victory_type ? 1 : 0]);
+        }
     } else if (strcmp(setting_key.c_str(), "music_level") == 0) {
         SDL_utf8strlcpy(buffer, options_menu_buttons[id].format, sizeof(buffer));
         font_color = Fonts_GoldColor;

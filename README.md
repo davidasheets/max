@@ -92,6 +92,14 @@ original tile sets can be opened but not edited. Settings: `map_editor_button` (
 remembered tools (`map_editor_zoom`, `_brush`, `_tool`, `_size`, `_coast`, `_stamp_filter`, `_stamp_random`) in the
 `RANDOM_MAP` section.
 
+### Elimination victory
+
+The Victory Condition panel of the Options Menu (custom and hot seat games) has an "Elimination only" checkbox: the
+game then has no turn or score limit and ends when one team is left (or when no human player is left). Computer
+players do not build eco-spheres in this mode; the share of their economy that would go into eco-spheres goes into
+research centers. Clicking a duration or score option clears the checkbox. The setting is `victory_type` 2; saved
+games keep it. Autoplay configs accept `"victory_type": "elimination"`.
+
 ### Loadouts
 
 In custom and hot seat games the Purchase Menu has Save and Load buttons for loadouts. Save keeps the units bought,

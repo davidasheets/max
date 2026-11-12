@@ -1213,7 +1213,12 @@ void NetworkMenu::DrawTextWindow() {
     DrawTextLine(line_index, text, height, false);
     ++line_index;
 
-    sprintf(text, _(961e), ini_victory_limit, ini_victory_type ? _(e878) : _(97c6));
+    if (ini_victory_type == VICTORY_TYPE_ELIMINATION) {
+        SDL_utf8strlcpy(text, _(dd69), sizeof(text));
+
+    } else {
+        sprintf(text, _(961e), ini_victory_limit, ini_victory_type ? _(e878) : _(97c6));
+    }
     DrawTextLine(line_index, text, height, false);
     ++line_index;
 

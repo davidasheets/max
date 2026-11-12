@@ -9819,6 +9819,12 @@
 		"dd67": {
 			"en-US": "The clan is chosen at random: if its free units differ from the loadout's (Axis Inc. gets more constructors and engineers), the cargo put into them is not bought and those credits stay unspent."
 		},
+		"dd68": {
+			"en-US": "Elimination only"
+		},
+		"dd69": {
+			"en-US": "Victory: the last team standing"
+		},
 		"d798": {
 			"en-US": "Click an overlay, then click the color it should have."
 		},
