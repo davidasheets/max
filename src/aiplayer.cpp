@@ -33,6 +33,7 @@
 #include "circumferencewalker.hpp"
 #include "complex.hpp"
 #include "continent.hpp"
+#include "drawmap.hpp"
 #include "fileteams.hpp"
 #include "game_manager.hpp"
 #include "menu.hpp"
@@ -2262,6 +2263,9 @@ void AiPlayer::UpgradeUnitType() {
         }
 
         UnitsManager_TeamInfo[player_team].team_units->SetCurrentUnitValues(build_order.unit_type, *unit_values);
+
+        /* the team's units of that type can be upgraded now; their markers show at once (a watched autoplay team) */
+        DrawMap_InvalidateUpgradeMarkers();
 
         if (Remote_IsNetworkGame) {
             Remote_SendNetPacket_10(player_team, build_order.unit_type);
