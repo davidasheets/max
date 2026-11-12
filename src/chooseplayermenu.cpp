@@ -26,6 +26,7 @@
 
 #include "aieconomy.hpp"
 #include "airesearch.hpp"
+#include "aisettingsmenu.hpp"
 #include "enums.hpp"
 #include "grbuf.h"
 #include "helpmenu.hpp"
@@ -45,6 +46,9 @@ static constexpr int32_t ChoosePlayerMenu_StrategyNext{2010};
 
 /* r_value of the button that flips between teams 1 to 4 and teams 5 to 8 */
 static constexpr int32_t ChoosePlayerMenu_PageValue{2100};
+
+/* r_value of the button that opens the loadouts of the computer players */
+static constexpr int32_t ChoosePlayerMenu_LoadoutValue{2200};
 
 /* names of AI_STRATEGY_RANDOM ("Auto") to AI_STRATEGY_FORTRESS */
 const char* ChoosePlayerMenu_GetStrategyName(int32_t strategy) {
@@ -103,6 +107,23 @@ void ChoosePlayerMenu::InitPageButton() {
     page_button->RegisterButton(window->id);
 }
 
+void ChoosePlayerMenu::InitLoadoutButton() {
+    if (!IsPageSelectable() || !ResourceManager_GetSettings()->GetNumericValue("ai_loadout_button", 1)) {
+        return;
+    }
+
+    Text_SetFont(GNW_TEXT_FONT_1);
+
+    loadout_button =
+        new (std::nothrow) Button(MNUBTN4U, static_cast<ResourceID>(MNUBTN4U + 1), WindowManager_ScaleUlx(window, 132),
+                                  WindowManager_ScaleUly(window, 438));
+    loadout_button->SetCaption(_(dd64));
+    loadout_button->SetRValue(ChoosePlayerMenu_LoadoutValue);
+    loadout_button->SetPValue(GNW_INPUT_PRESS + ChoosePlayerMenu_LoadoutValue);
+    loadout_button->SetSfx(KCARG0);
+    loadout_button->RegisterButton(window->id);
+}
+
 /* the area of a number of the background, one per row */
 static constexpr int32_t ChoosePlayerMenu_NumeralUlx{80};
 static constexpr int32_t ChoosePlayerMenu_NumeralUlys[CHOOSE_PLAYER_MENU_TEAM_COUNT]{85, 171, 258, 348};
@@ -138,6 +159,7 @@ void ChoosePlayerMenu::Init() {
     DrawPageNumerals();
     InitStrategyButtons();
     InitPageButton();
+    InitLoadoutButton();
 
     for (int32_t i = 0; i < CHOOSE_PLAYER_MENU_ITEM_COUNT; ++i) {
         buttons[i] = nullptr;
@@ -166,6 +188,9 @@ void ChoosePlayerMenu::Deinit() {
 
     delete page_button;
     page_button = nullptr;
+
+    delete loadout_button;
+    loadout_button = nullptr;
 
     DeinitStrategyButtons();
 }
@@ -320,6 +345,22 @@ void ChoosePlayerMenu::StepStrategy(int32_t row, int32_t step) {
 }
 
 bool ChoosePlayerMenu::ProcessStrategyKey(int32_t key) {
+    if (loadout_button) {
+        if (key == GNW_INPUT_PRESS + ChoosePlayerMenu_LoadoutValue) {
+            loadout_button->PlaySound();
+
+            return true;
+        }
+
+        if (key == ChoosePlayerMenu_LoadoutValue) {
+            Deinit();
+            AiLoadoutMenu_Edit();
+            Init();
+
+            return true;
+        }
+    }
+
     if (page_button) {
         if (key == GNW_INPUT_PRESS + ChoosePlayerMenu_PageValue) {
             page_button->PlaySound();

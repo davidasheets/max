@@ -48,6 +48,11 @@ void AiResearchMenu_Edit(bool in_game);
  */
 void AiStrategyMenu_Edit();
 
+/* The Loadouts button of the Custom Game Menu: a saved loadout (see loadout.hpp) or "AI choice" for each computer team
+ * of the new game, kept in the settings. Warns when a chosen loadout costs more than the game's starting credits.
+ */
+void AiLoadoutMenu_Edit();
+
 /* The AI button of the preferences and of the Options Menu: a small screen with a button for each of the dialogs above
  * (economy, targeting, research) and the strategies, which need a game being played with computer players.
  */

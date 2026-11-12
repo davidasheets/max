@@ -99,6 +99,16 @@ their cargo, the extra cargo of the free units and the upgrades bought as a JSON
 `settings.json`. Load replaces the current purchase with a saved loadout. It is rejected when it costs more than the
 credits of the game, or when it contains units or upgrades the game does not offer.
 
+The Loadouts button of the Custom Game Menu gives computer players a saved loadout instead of letting them buy for
+their strategy ("AI choice", the default). A computer player with a loadout takes the extra cargo of the free units
+(only if its free units are the ones the loadout was saved with), then the units in their order, then the upgrades in
+their order, and leaves out everything from the first item that no longer fits its credits (a unit whose price fits
+gets the cargo that is left). Unspent credits become its gold. When the dialog is closed it warns about loadouts that
+cost more than the team's credits or leave credits unspent, and, for clans with other free units (Axis Inc. gets more
+constructors and engineers) or a clan chosen at random, about cargo put into free units. Settings:
+`<color>_team_computer_loadout` (file name in the loadouts folder, empty for AI choice) and `ai_loadout_button` (0
+hides the button). Network games ignore the loadouts.
+
 ### AI targeting
 
 The AI... button of the Options Menu of custom and hot seat games, next to the Cancel button, and of More Preferences

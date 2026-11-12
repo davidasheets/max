@@ -33,6 +33,7 @@
 #include <vector>
 
 #include "aieconomy.hpp"
+#include "ailoadout.hpp"
 #include "aiplayer.hpp"
 #include "airesearch.hpp"
 #include "aiteams.hpp"
@@ -45,6 +46,7 @@
 #include "grbuf.h"
 #include "hotkeys.hpp"
 #include "input.h"
+#include "loadout.hpp"
 #include "menu.hpp"
 #include "mouse.h"
 #include "mouseevent.hpp"
@@ -576,6 +578,250 @@ public:
     void RestoreDefaults(bool in_game) override {
         for (auto& entry : entries) {
             entry.strategy = entry.original;
+        }
+    }
+};
+
+/* The saved loadout of every computer team of the new game (the Custom Game Menu), a row per team: "AI choice" (the
+ * computer player buys for its strategy) or one of the saved loadouts.
+ *
+ * For a team whose clan is chosen, the dialog estimates what the loadout will spend: the credits of the game plus the
+ * clan's bonus. Clans with loadout rules (Axis Inc. gets more constructors and engineers) get other free units, and
+ * cargo the loadout put into free units the team does not get cannot be bought. The estimate uses the cost the
+ * loadout file records. Loadouts that will be cut or leave credits unspent are flagged and listed when the dialog is
+ * accepted.
+ */
+class AiLoadoutModel : public AiSettingsModel {
+    struct Entry {
+        int32_t team;
+        int32_t choice; /* 0: AI choice, n: files[n - 1] */
+        std::string label;
+    };
+
+    struct Estimate {
+        bool clan_known{false};
+        bool readable{true};
+        int32_t budget{0};
+        int32_t spend{0};
+        int32_t lost_cargo_credits{0}; /* credits of free-unit cargo the clan cannot use */
+        bool free_units_differ{false};
+        bool free_cargo{false}; /* the loadout puts extra cargo into free units */
+
+        [[nodiscard]] bool Over() const { return readable && spend > budget; }
+        [[nodiscard]] int32_t Leftover() const { return readable ? std::max(0, budget - spend) : 0; }
+    };
+
+    std::vector<LoadoutFile> files;
+    std::vector<Loadout> loadouts;
+    std::vector<bool> readable;
+    std::vector<Entry> entries;
+    mutable std::string description;
+
+    [[nodiscard]] Estimate GetEstimate(int32_t row) const {
+        Estimate estimate;
+        const auto& entry = entries[row];
+        const auto settings = ResourceManager_GetSettings();
+
+        estimate.budget = settings->GetNumericValue("start_gold");
+
+        if (entry.choice == 0) {
+            return estimate;
+        }
+
+        estimate.readable = readable[entry.choice - 1];
+
+        if (!estimate.readable) {
+            return estimate;
+        }
+
+        const Loadout& loadout = loadouts[entry.choice - 1];
+        std::vector<LoadoutUnit> free_units;
+
+        for (const auto& unit : loadout.units) {
+            if (unit.free) {
+                free_units.push_back(unit);
+            }
+        }
+
+        estimate.spend = loadout.cost;
+
+        const int32_t clan = settings->GetNumericValue(menu_team_computer_clan_setting[entry.team]);
+
+        if (clan == TEAM_CLAN_RANDOM) {
+            /* without a clan the free units are not known; flag cargo that depends on them */
+            for (const auto& unit : free_units) {
+                estimate.free_cargo |= unit.cargo > 0;
+            }
+
+            return estimate;
+        }
+
+        const std::string clan_id = ResourceManager_GetClanID(static_cast<TeamClanType>(clan));
+        const auto clans = ResourceManager_GetClans();
+
+        estimate.clan_known = true;
+
+        if (clans) {
+            estimate.budget += clans->GetCredits(clan_id);
+        }
+
+        /* Clans with loadout rules (Axis Inc.: more constructors and engineers) get other free units than the clans
+         * without. The free units cannot be worked out before the game starts, so the cargo the loadout put into its
+         * free units counts as at risk for those clans.
+         */
+        if (clans && clans->HasLoadoutRules(clan_id)) {
+            for (const auto& unit : free_units) {
+                estimate.lost_cargo_credits += unit.cargo / 5;
+            }
+
+            estimate.free_units_differ = estimate.lost_cargo_credits > 0;
+        }
+
+        return estimate;
+    }
+
+    /* the warning part of a row's description, empty if none */
+    [[nodiscard]] std::string GetWarning(int32_t row) const {
+        const Estimate estimate = GetEstimate(row);
+        std::string text;
+        char line[400];
+
+        if (entries[row].choice == 0 || !estimate.readable) {
+            return text;
+        }
+
+        if (estimate.Over()) {
+            snprintf(line, sizeof(line), _(dd61), estimate.spend, estimate.budget);
+            text = line;
+
+        } else if (estimate.Leftover() > 0) {
+            snprintf(line, sizeof(line), _(dd65), estimate.Leftover(), estimate.budget);
+            text = line;
+        }
+
+        if (estimate.free_units_differ && estimate.lost_cargo_credits > 0) {
+            snprintf(line, sizeof(line), _(dd66), estimate.lost_cargo_credits);
+            text += (text.empty() ? "" : " ") + std::string(line);
+
+        } else if (!estimate.clan_known && estimate.free_cargo) {
+            text += (text.empty() ? "" : " ") + std::string(_(dd67));
+        }
+
+        return text;
+    }
+
+public:
+    AiLoadoutModel() {
+        files = Loadout_List();
+
+        for (const auto& file : files) {
+            Loadout loadout;
+            std::string error;
+
+            readable.push_back(Loadout_Load(file.path, loadout, error));
+            loadouts.push_back(std::move(loadout));
+        }
+
+        const auto settings = ResourceManager_GetSettings();
+
+        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+            if (settings->GetNumericValue(menu_team_player_setting[team]) != TEAM_TYPE_COMPUTER) {
+                continue;
+            }
+
+            const std::string selected = AiLoadout_GetSelected(team);
+            int32_t choice = 0;
+
+            for (size_t i = 0; i < files.size(); ++i) {
+                if (files[i].path.filename().string() == selected) {
+                    choice = static_cast<int32_t>(i) + 1;
+                }
+            }
+
+            entries.push_back(
+                {team, choice, std::format("{} {}: {}", _(d751), team + 1, menu_get_team_color_name(team))});
+        }
+    }
+
+    /* stores the choices; returns the warning text if loadouts will be cut or leave credits unspent */
+    std::string Apply() const {
+        const auto settings = ResourceManager_GetSettings();
+        std::string warnings;
+
+        for (int32_t row = 0; row < GetRowCount(); ++row) {
+            const auto& entry = entries[row];
+
+            settings->SetStringValue(AiLoadout_GetSettingKey(entry.team),
+                                     entry.choice ? files[entry.choice - 1].path.filename().string() : "");
+
+            const std::string warning = GetWarning(row);
+
+            if (!warning.empty()) {
+                warnings +=
+                    std::format("\n\n{} {}, {}: {}", _(d751), entry.team + 1, files[entry.choice - 1].name, warning);
+            }
+        }
+
+        (void)settings->Save();
+
+        return warnings.empty() ? warnings : std::string(_(dd5f)) + warnings;
+    }
+
+    [[nodiscard]] const char* GetTitle() const override { return _(dd5c); }
+    [[nodiscard]] int32_t GetRowCount() const override { return static_cast<int32_t>(entries.size()); }
+    [[nodiscard]] const char* GetLabel(int32_t row) const override { return entries[row].label.c_str(); }
+
+    [[nodiscard]] std::string GetText(int32_t row) const override {
+        const int32_t choice = entries[row].choice;
+
+        return choice ? (GetWarning(row).empty() ? "" : "! ") + files[choice - 1].name : std::string(_(dd5d));
+    }
+
+    [[nodiscard]] const char* GetDescription(int32_t row) const override {
+        const int32_t choice = entries[row].choice;
+
+        if (choice == 0) {
+            description = _(dd5e);
+
+        } else if (!readable[choice - 1]) {
+            description = _(dd62);
+
+        } else {
+            const Estimate estimate = GetEstimate(row);
+            const std::string warning = GetWarning(row);
+            char text[400];
+
+            snprintf(text, sizeof(text), _(dd60), loadouts[choice - 1].cost, estimate.budget);
+            description = warning.empty() ? std::string(text) : warning;
+        }
+
+        return description.c_str();
+    }
+
+    [[nodiscard]] int32_t GetValue(int32_t row) const override { return entries[row].choice; }
+
+    void SetValue(int32_t row, int32_t value) override {
+        entries[row].choice = std::clamp(value, 0, static_cast<int32_t>(files.size()));
+    }
+
+    [[nodiscard]] bool IsChoice(int32_t row) const override { return true; }
+
+    [[nodiscard]] int32_t GetSwatchColor(int32_t row) const override {
+        return ResourceManager_GetTeamDisplayColor(entries[row].team);
+    }
+
+    [[nodiscard]] bool HasLongLabels() const override { return true; }
+
+    void Step(int32_t row, int32_t direction) override {
+        const int32_t count = static_cast<int32_t>(files.size()) + 1;
+
+        entries[row].choice = (entries[row].choice + direction + count) % count;
+    }
+
+    /* every computer player buys for its strategy */
+    void RestoreDefaults(bool in_game) override {
+        for (auto& entry : entries) {
+            entry.choice = 0;
         }
     }
 };
@@ -1933,6 +2179,31 @@ bool AiEconomyMenu_Menu(AiEconomyTeamConfigs& configs, bool in_game) {
 
 bool AiResearchMenu_Menu(AiResearchTeamConfigs& configs, bool in_game) {
     return AiSettingsMenu_Run<AiResearchRows>(configs, in_game);
+}
+
+void AiLoadoutMenu_Edit() {
+    AiLoadoutModel model;
+    bool result;
+
+    if (model.GetRowCount() == 0) {
+        DialogMenu_Menu(_(dd63));
+
+        return;
+    }
+
+    {
+        AiSettingsMenu menu(model, false);
+
+        result = menu.Run();
+    }
+
+    if (result) {
+        const std::string warning = model.Apply();
+
+        if (!warning.empty()) {
+            DialogMenu_Menu(warning.c_str());
+        }
+    }
 }
 
 void AiStrategyMenu_Edit() {

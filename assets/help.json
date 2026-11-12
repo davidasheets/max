@@ -26,6 +26,17 @@
 	},
 	"help": {
 		"NEW_GAME_SETUP": {
+			"LOADOUTS_BUTTON": {
+				"coordinates": {
+					"ux": 133,
+					"uy": 437,
+					"lx": 234,
+					"ly": 471
+				},
+				"text": {
+					"en-US": "Chooses a saved loadout (Save on the Purchase Menu) for each computer player, or AI choice to let it buy for its strategy. A loadout that costs more than the team's credits keeps what fits, from the start of the loadout; the dialog warns about that and about credits left unspent."
+				}
+			},
 			"NEW_GAME_LABEL": {
 				"coordinates": {
 					"ux": 230,
@@ -7308,6 +7319,17 @@
 			}
 		},
 		"HOT_SEAT_SETUP": {
+			"LOADOUTS_BUTTON": {
+				"coordinates": {
+					"ux": 133,
+					"uy": 437,
+					"lx": 234,
+					"ly": 471
+				},
+				"text": {
+					"en-US": "Chooses a saved loadout (Save on the Purchase Menu) for each computer player, or AI choice to let it buy for its strategy. A loadout that costs more than the team's credits keeps what fits, from the start of the loadout; the dialog warns about that and about credits left unspent."
+				}
+			},
 			"HOT_SEAT_LABEL": {
 				"coordinates": {
 					"ux": 230,

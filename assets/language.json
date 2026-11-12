@@ -9783,6 +9783,42 @@
 		"dd5b": {
 			"en-US": "edited"
 		},
+		"dd5c": {
+			"en-US": "Computer loadouts"
+		},
+		"dd5d": {
+			"en-US": "AI choice"
+		},
+		"dd5e": {
+			"en-US": "The computer player buys its starting units and upgrades for its strategy."
+		},
+		"dd5f": {
+			"en-US": "Check these computer loadouts (estimates from the cost each loadout recorded when it was saved):"
+		},
+		"dd60": {
+			"en-US": "The computer player starts with this saved loadout instead of buying its own. It cost %i credits when saved; this team starts with %i credits."
+		},
+		"dd61": {
+			"en-US": "It costs %i credits, more than the %i this team starts with: the units and upgrades that do not fit, from the end of the loadout, are left out."
+		},
+		"dd62": {
+			"en-US": "This loadout file cannot be read; the computer player will buy its own units."
+		},
+		"dd63": {
+			"en-US": "There are no computer players in this game. Choose Computer for a team first."
+		},
+		"dd64": {
+			"en-US": "Loadouts"
+		},
+		"dd65": {
+			"en-US": "About %i of the %i credits are left unspent; they become the team's gold."
+		},
+		"dd66": {
+			"en-US": "This clan gets other free units (Axis Inc.: more constructors and engineers); if they differ from the loadout's, up to %i credits of cargo put into them are not spent."
+		},
+		"dd67": {
+			"en-US": "The clan is chosen at random: if its free units differ from the loadout's (Axis Inc. gets more constructors and engineers), the cargo put into them is not bought and those credits stay unspent."
+		},
 		"d798": {
 			"en-US": "Click an overlay, then click the color it should have."
 		},

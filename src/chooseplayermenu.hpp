@@ -93,6 +93,7 @@ class ChoosePlayerMenu {
     void DrawStrategyLabels();
     void StepStrategy(int32_t row, int32_t step);
     void InitPageButton();
+    void InitLoadoutButton();
     void DrawPageNumerals();
     [[nodiscard]] bool IsPageSelectable() const;
 
@@ -101,6 +102,7 @@ class ChoosePlayerMenu {
 
     int32_t team_offset{0};
     Button* page_button{nullptr};
+    Button* loadout_button{nullptr};
 
     /* "AI strategy" selectors under the team numbers of computer teams: the strategy name between a previous and a
      * next arrow button

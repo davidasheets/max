@@ -27,6 +27,7 @@
 #include "access.hpp"
 #include "ai.hpp"
 #include "aiattack.hpp"
+#include "ailoadout.hpp"
 #include "airesearch.hpp"
 #include "aitargeting.hpp"
 #include "builder.hpp"
@@ -1466,6 +1467,11 @@ void AiPlayer::RollTeamMissionSupplies(int32_t clan) {
             /* There is no error reporting from RollTeamMissionSupplies */
             SDL_assert(0);
         }
+    }
+
+    /* a loadout the player chose for this computer team replaces its own shopping */
+    if (AiLoadout_Apply(player_team, *mission_supplies)) {
+        return;
     }
 
     switch (strategy) {
