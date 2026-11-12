@@ -33,6 +33,7 @@
 #include "menu.hpp"
 #include "mouse.h"
 #include "randomizer.hpp"
+#include "randommapmenu.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "text.h"
@@ -61,6 +62,7 @@ enum : int32_t {
     CUSTOM_MAP_MENU_BUTTON_CANCEL,
     CUSTOM_MAP_MENU_BUTTON_HELP,
     CUSTOM_MAP_MENU_BUTTON_DONE,
+    CUSTOM_MAP_MENU_BUTTON_GENERATE,
     CUSTOM_MAP_MENU_BUTTON_ROW_0,
     CUSTOM_MAP_MENU_BUTTON_COUNT = CUSTOM_MAP_MENU_BUTTON_ROW_0 + CustomMapMenu_ListRows
 };
@@ -92,6 +94,7 @@ class CustomMapMenu {
     int32_t m_first_row{0};
     bool m_done{false};
     bool m_cancel{false};
+    bool m_generate{false};
 
     [[nodiscard]] int32_t GetCount() const { return static_cast<int32_t>(CustomMaps_GetCount()); }
     [[nodiscard]] int32_t ScaleX(int32_t x) const { return WindowManager_ScaleUlx(m_window, x); }
@@ -115,6 +118,7 @@ public:
     ~CustomMapMenu();
 
     [[nodiscard]] bool Run(int32_t& world);
+    [[nodiscard]] bool GenerateRequested() const { return m_generate; }
 };
 
 CustomMapMenu::CustomMapMenu(int32_t world) {
@@ -153,6 +157,10 @@ CustomMapMenu::CustomMapMenu(int32_t world) {
     CreateButton(CUSTOM_MAP_MENU_BUTTON_CANCEL, MNUBTN4U, 354, 438, _(9d35), PCANC0);
     CreateButton(CUSTOM_MAP_MENU_BUTTON_HELP, MNUBTN5U, 465, 438, _(8a8d), PHELP0);
     CreateButton(CUSTOM_MAP_MENU_BUTTON_DONE, MNUBTN6U, 514, 438, _(bf2c), PDONE0);
+
+    if (RandomMapMenu_IsEnabled()) {
+        CreateButton(CUSTOM_MAP_MENU_BUTTON_GENERATE, MNUBTN4U, 132, 438, _(dd01), PSELW0);
+    }
 
     for (int32_t i = 0; i < CustomMapMenu_ListRows; ++i) {
         CreateButton(CUSTOM_MAP_MENU_BUTTON_ROW_0 + i, INVALID_ID, CustomMapMenu_ListPanel.ulx + 2,
@@ -418,7 +426,7 @@ bool CustomMapMenu::Run(int32_t& world) {
 
     mouse_reset_wheel_events();
 
-    while (!m_done && !m_cancel) {
+    while (!m_done && !m_cancel && !m_generate) {
         int32_t key = get_input();
 
         {
@@ -510,6 +518,10 @@ bool CustomMapMenu::Run(int32_t& world) {
                 m_cancel = true;
             } break;
 
+            case 1000 + CUSTOM_MAP_MENU_BUTTON_GENERATE: {
+                m_generate = true;
+            } break;
+
             case 1000 + CUSTOM_MAP_MENU_BUTTON_HELP: {
                 HelpMenu_Menu("CUSTOM_MAPS_SETUP", WINDOW_MAIN_WINDOW);
             } break;
@@ -543,7 +555,34 @@ bool CustomMapMenu_Menu(int32_t& world) {
      */
     CustomMaps_Refresh();
 
-    CustomMapMenu menu(ResourceManager_GetSettings()->GetNumericValue("world"));
+    int32_t preselect = ResourceManager_GetSettings()->GetNumericValue("world");
 
-    return menu.Run(world);
+    for (;;) {
+        bool generate;
+
+        {
+            CustomMapMenu menu(preselect);
+
+            if (menu.Run(world)) {
+                return true;
+            }
+
+            generate = menu.GenerateRequested();
+        }
+
+        if (!generate) {
+            return false;
+        }
+
+        /* a saved random map is used right away; back from a cancelled one, show the list again */
+        int32_t random_world{-1};
+
+        if (RandomMapMenu_Menu(random_world)) {
+            world = random_world;
+
+            return true;
+        }
+
+        CustomMaps_Refresh();
+    }
 }

@@ -66,6 +66,8 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/clanselectmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/planetselectmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/custommapmenu.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/randommap.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/randommapmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/loadoutmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/loadout.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/chooseplayermenu.cpp

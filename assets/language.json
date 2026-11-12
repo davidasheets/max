@@ -9510,6 +9510,168 @@
 		"d797": {
 			"en-US": "Three surveyors, economy first and mines that start early and keep growing: for large maps."
 		},
+		"dd00": {
+			"en-US": "Random Map"
+		},
+		"dd01": {
+			"en-US": "Generate"
+		},
+		"dd02": {
+			"en-US": "New Map"
+		},
+		"dd03": {
+			"en-US": "Tile set"
+		},
+		"dd04": {
+			"en-US": "Width"
+		},
+		"dd05": {
+			"en-US": "Height"
+		},
+		"dd06": {
+			"en-US": "Symmetry"
+		},
+		"dd07": {
+			"en-US": "Strength"
+		},
+		"dd08": {
+			"en-US": "Land"
+		},
+		"dd09": {
+			"en-US": "Border"
+		},
+		"dd0a": {
+			"en-US": "Islands"
+		},
+		"dd0b": {
+			"en-US": "Lakes"
+		},
+		"dd0c": {
+			"en-US": "Rocks"
+		},
+		"dd0d": {
+			"en-US": "Seed"
+		},
+		"dd0e": {
+			"en-US": "None"
+		},
+		"dd0f": {
+			"en-US": "Left/right"
+		},
+		"dd10": {
+			"en-US": "Top/bottom"
+		},
+		"dd11": {
+			"en-US": "4 quadrants"
+		},
+		"dd12": {
+			"en-US": "Exact"
+		},
+		"dd13": {
+			"en-US": "Exact land"
+		},
+		"dd14": {
+			"en-US": "Close"
+		},
+		"dd15": {
+			"en-US": "Similar"
+		},
+		"dd16": {
+			"en-US": "Vague"
+		},
+		"dd17": {
+			"en-US": "Water"
+		},
+		"dd18": {
+			"en-US": "Mixed"
+		},
+		"dd19": {
+			"en-US": "Snow"
+		},
+		"dd1a": {
+			"en-US": "Crater"
+		},
+		"dd1b": {
+			"en-US": "Green"
+		},
+		"dd1c": {
+			"en-US": "Desert"
+		},
+		"dd1e": {
+			"en-US": "The original planets whose tiles the new map is made of. Planets of one class with the same colors share a tile set. The arrow buttons below the planet change it too."
+		},
+		"dd1f": {
+			"en-US": "Map size in tiles, from 32 to 256 in steps of 8. The original planets are 112 x 112."
+		},
+		"dd20": {
+			"en-US": "Mirrors the map so that every player gets similar land: left and right, top and bottom, or all four quadrants."
+		},
+		"dd21": {
+			"en-US": "Land, water and rock groups are exact mirror images."
+		},
+		"dd22": {
+			"en-US": "Land and water are mirror images; rock groups are placed anywhere."
+		},
+		"dd23": {
+			"en-US": "Each side gets slightly different coastlines: 5 to 10% of the land differs."
+		},
+		"dd24": {
+			"en-US": "Islands keep matching sizes and positions, but each has its own shape."
+		},
+		"dd25": {
+			"en-US": "Sizes and positions shift too; the map is only roughly balanced."
+		},
+		"dd26": {
+			"en-US": "The strength only applies to a symmetric map."
+		},
+		"dd27": {
+			"en-US": "Share of the map that is land. 0% makes an all-water map and 100% an all-land map."
+		},
+		"dd28": {
+			"en-US": "Whether a two tile ring around the map edge is water or land, or mixed so that both reach the edge."
+		},
+		"dd29": {
+			"en-US": "Number of separate land masses (land is under half of the map)."
+		},
+		"dd2a": {
+			"en-US": "Number of separate bodies of water (land is half of the map or more)."
+		},
+		"dd2b": {
+			"en-US": "Not used: the map is all water or all land."
+		},
+		"dd2c": {
+			"en-US": "Share of the land covered with groups of rocks and other features taken from the original planets. Units cannot pass them."
+		},
+		"dd2d": {
+			"en-US": "The same seed and options always make the same map. Click the number to type a seed; NEW MAP picks a new one."
+		},
+		"dd2e": {
+			"en-US": "%i islands, %i lakes"
+		},
+		"dd2f": {
+			"en-US": "Rocks %i%% (%i groups)"
+		},
+		"dd30": {
+			"en-US": "%i x %i tiles, land %i%%"
+		},
+		"dd31": {
+			"en-US": "Random %s %u"
+		},
+		"dd32": {
+			"en-US": "Random map: land %i%%, %i islands, %i lakes, rocks %i%%, symmetry %s, seed %u."
+		},
+		"dd33": {
+			"en-US": "Random maps are made from the tiles of the 24 original planets, which were not found in the game data folder."
+		},
+		"dd34": {
+			"en-US": "The map could not be saved in %s."
+		},
+		"dd35": {
+			"en-US": "Generating..."
+		},
+		"dd36": {
+			"en-US": "Type a name for the map and press Enter. DONE saves the map under this name with your custom maps and uses it for this game."
+		},
 		"d798": {
 			"en-US": "Click an overlay, then click the color it should have."
 		},

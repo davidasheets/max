@@ -44,6 +44,8 @@ add_executable(
     ../src/maxmaterialsolver.cpp
     smartobjectarray.cpp
     smartstring.cpp
+    randommap.cpp
+    ../src/randommap.cpp
 )
 
 if(NOT BUILD_SHARED_LIBS)

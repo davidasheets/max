@@ -48,6 +48,7 @@ Item numbers are the ones used with the user (David).
 | 10 voice lines for teams 5-8: team voices go through src/teamvoices.cpp; teams 1-4 play the original resources, 5-8 play `team<n>-<color>-<line>[-<v>].wav` from the game data / user / game folder when present (SoundManager::PlayVoiceFile), silent otherwise; also fixed 5-8 taking the lead or ending a turn playing unrelated voices | item 10 commit | variant choice uses SDL_rand, not the game RNG (network sync); README lists the names; tested with copies of F098/F025 via gdb calls (log lines, missing file silent) - audio itself not heard (dummy driver) |
 | 3 network games with 8 players: TRANSPORT_MAX_TEAM_COUNT 8 (all per-team network arrays/packets), transport protocol version 0x0004 (older builds rejected), lobby Teams 5-8 page (jars, names, numerals 5-8 via shared src/teamnumerals.cpp), chat window 5-8 page (also fixed a crash: Send read buttons of teams 5-8 that did not exist) | item 3 commit | tested with 3 local instances (host team 1, clients on teams 5 and 8): lobby sync, start, purchase, site selection, chat to teams 5/8, turn order 1-5-8 into turn 2; not tested: simultaneous moves, saving/loading a network game with teams 5-8, more than 3 machines, real LAN |
 | Version warnings in the network lobby: the transport handshake also sends the build revision (older builds ignore it); a refused client is told the host's and its own version and network protocol, the host shows refused versions on the lobby message line, same version with another revision gives a warning | version-warning commit | TransportVersionNotice queue (Transport::PopVersionNotice), Remote_ProcessVersionNotices; tested with a client faking protocol 3 via gdb; revision warning not tested (needs a second build) |
+| 38 random map in the game: C++ port of the map editor's generator (tile sets by palette, majority terrain, neighbour-statistics land/water, coastline solver, stamps, blob mask with symmetry levels, rock placement); Generate button on the Custom Maps screen opens the Random Map screen (tile set arrows, 10 option rows, live preview with the same seed after a 150 ms pause, New Map/space = new seed, editable name, Done saves NAME.WRL + NAME.json in the user's maps folder and starts the game on it) | item 38 commit | src/randommap.cpp (generator, no game deps, own xoshiro RNG so seeds are portable), src/randommapmenu.cpp; settings section RANDOM_MAP (`random_map_button` hides the button); test/randommap.cpp (stamp counts equal stamps.py: 17/22/118/130/25/35; set MAX_DATA for the generation test); debug build: library ~2 s once per session, 112x112 ~0.6 s; played a game on a generated map |
 | Map editor: majority terrain value in stamps, `scan_twins.py` | mapeditor folder (not in this repo) | see "Map editor" below |
 
 ### Done but not yet seen in-game (verify when convenient)
@@ -60,7 +61,6 @@ Item numbers are the ones used with the user (David).
 | # | Item | Size | Route | Batch |
 |---|---|---|---|---|
 | 8b | Tune the AI economy preset values with test runs | M | Opus + test harness | - |
-| 38 | Random map button on the map selection screen (port generator to C++) | L | Opus plan | - |
 
 Fixed (rule `bulldozer_pile_fix`, Rules dialog, default on): large debris pickup counted the 2x2 from the bulldozer's
 own square and swept up small debris next to the pile; the rule counts from the pile (`UnitInfo_GetDebrisOrigin`).
@@ -170,10 +170,8 @@ team's researched values can upgrade it for the normal upgrade cost (UnitInfo::G
 the repair unit's material. New popup action/cursor, network packet like repair. AI: TaskUpgrade currently sends
 units to depots — teach it to use nearby repair units when the toggle is on.
 
-**38 random map.** The generator is Python in the map editor (mapeditor/generator.py). Options: (a) the game runs the
-editor's generator as a subprocess (`python generator ... --out <maps folder>`) with the options chosen in a dialog,
-then loads the new custom map (needs Python on the user's PC; custom map loading already exists, src/custommaps.cpp);
-(b) port the generator to C++ (large). Plan (a) first; a Sonnet could build the dialog + subprocess call from a plan.
+**38 random map.** Done (see the Done table). Possible follow-ups: generator options in network games (custom maps
+are not offered there yet), a busy cursor while the tile library loads in debug builds.
 
 **8b preset tuning.** Run AI-only games (all teams computer) on small/medium/large maps with 1/3/7 opponents for a
 fixed number of turns per preset, several seeds; collect the "AI economy:" log lines (mines, factories, capacity),

@@ -654,6 +654,46 @@ void CustomMaps_SelectWorld(int32_t world) {
     }
 }
 
+void CustomMaps_DrawMinimapData(int32_t width, int32_t height, const uint8_t* minimap, const uint8_t* palette,
+                                uint8_t* buffer, int32_t pitch, int32_t slot_width, int32_t slot_height) {
+    uint8_t color_map[PALETTE_SIZE];
+
+    WindowManager_ColorPalette = Color_GetColorPalette();
+
+    for (int32_t i = 0; i < PALETTE_SIZE; ++i) {
+        color_map[i] = Color_MapColor(WindowManager_ColorPalette, palette[i * PALETTE_STRIDE] / 4,
+                                      palette[i * PALETTE_STRIDE + 1] / 4, palette[i * PALETTE_STRIDE + 2] / 4, true);
+    }
+
+    /* keep the aspect ratio of the map */
+    int32_t draw_width = slot_width;
+    int32_t draw_height = slot_height;
+
+    if (width * slot_height > height * slot_width) {
+        draw_height = std::max(1, height * slot_width / width);
+
+    } else {
+        draw_width = std::max(1, width * slot_height / height);
+    }
+
+    const int32_t off_x = (slot_width - draw_width) / 2;
+    const int32_t off_y = (slot_height - draw_height) / 2;
+    uint8_t* destination = &buffer[off_y * pitch + off_x];
+
+    if (draw_width == width && draw_height == height) {
+        buf_to_buf(const_cast<uint8_t*>(minimap), width, height, width, destination, pitch);
+
+    } else {
+        cscale(const_cast<uint8_t*>(minimap), width, height, width, destination, draw_width, draw_height, pitch);
+    }
+
+    for (int32_t y = 0; y < draw_height; ++y) {
+        for (int32_t x = 0; x < draw_width; ++x) {
+            destination[y * pitch + x] = color_map[destination[y * pitch + x]];
+        }
+    }
+}
+
 bool CustomMaps_DrawMinimap(const std::filesystem::path& path, uint8_t* buffer, int32_t pitch, int32_t slot_width,
                             int32_t slot_height) {
     FILE* fp = fopen(path.string().c_str(), "rb");
@@ -677,43 +717,7 @@ bool CustomMaps_DrawMinimap(const std::filesystem::path& path, uint8_t* buffer, 
                  fread(palette, sizeof(uint8_t), sizeof(palette), fp) == sizeof(palette);
 
         if (result) {
-            uint8_t color_map[PALETTE_SIZE];
-
-            WindowManager_ColorPalette = Color_GetColorPalette();
-
-            for (int32_t i = 0; i < PALETTE_SIZE; ++i) {
-                color_map[i] =
-                    Color_MapColor(WindowManager_ColorPalette, palette[i * PALETTE_STRIDE] / 4,
-                                   palette[i * PALETTE_STRIDE + 1] / 4, palette[i * PALETTE_STRIDE + 2] / 4, true);
-            }
-
-            /* keep the aspect ratio of the map */
-            int32_t draw_width = slot_width;
-            int32_t draw_height = slot_height;
-
-            if (width * slot_height > height * slot_width) {
-                draw_height = std::max(1, height * slot_width / width);
-
-            } else {
-                draw_width = std::max(1, width * slot_height / height);
-            }
-
-            const int32_t off_x = (slot_width - draw_width) / 2;
-            const int32_t off_y = (slot_height - draw_height) / 2;
-            uint8_t* destination = &buffer[off_y * pitch + off_x];
-
-            if (draw_width == width && draw_height == height) {
-                buf_to_buf(minimap.get(), width, height, width, destination, pitch);
-
-            } else {
-                cscale(minimap.get(), width, height, width, destination, draw_width, draw_height, pitch);
-            }
-
-            for (int32_t y = 0; y < draw_height; ++y) {
-                for (int32_t x = 0; x < draw_width; ++x) {
-                    destination[y * pitch + x] = color_map[destination[y * pitch + x]];
-                }
-            }
+            CustomMaps_DrawMinimapData(width, height, minimap.get(), palette, buffer, pitch, slot_width, slot_height);
         }
     }
 

@@ -114,4 +114,8 @@ struct WrlHeader {
 [[nodiscard]] bool CustomMaps_DrawMinimap(const std::filesystem::path& path, uint8_t* buffer, int32_t pitch,
                                           int32_t slot_width, int32_t slot_height);
 
+/* Same for a minimap in memory: \p minimap holds a palette index per cell, \p palette 256 RGB triplets (8 bit). */
+void CustomMaps_DrawMinimapData(int32_t width, int32_t height, const uint8_t* minimap, const uint8_t* palette,
+                                uint8_t* buffer, int32_t pitch, int32_t slot_width, int32_t slot_height);
+
 #endif /* CUSTOMMAPS_HPP */

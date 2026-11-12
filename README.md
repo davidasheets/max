@@ -50,6 +50,24 @@ Choose a custom map with the Custom button on the Planet Select Menu. Saved game
 and a hash of its contents, so they load as long as the map is installed. Custom maps are not available in network
 games yet.
 
+### Random maps
+
+The Generate button on the Custom Maps screen opens the Random Map screen, which makes a new map from the tiles of
+the 24 original planets (the generator of the map editor, built into the game). Pick a tile set with the arrow buttons
+(planets of one class with the same colors share one) and set the options: width and height (32 to 256 tiles),
+symmetry (none, left/right, top/bottom or four quadrants) and how strictly it is kept, the share of land, whether the
+map border is water, land or mixed, the number of islands (land under 50%) or lakes (land 50% or more), the share of
+the land covered with rock groups, and the seed. The preview follows every change with the same seed; New Map (or the
+space bar) rolls a new seed. Click the name to type your own. Done saves the map as `NAME.WRL` with a `NAME.json`
+(title, description, world type and the generator options) in the first `maps` folder, the one next to
+`settings.json`, and starts the game on it. An existing map is never replaced; the name gets a number instead. The
+same tile set, options and seed always give the same map, on every platform, but not the same map as the Python
+editor.
+
+The screen remembers the options in the `RANDOM_MAP` section of settings.json. Set `random_map_button` there to 0 to
+hide the Generate button. When the editor has replaced an original planet, the generator reads the untouched
+`NAME.WRL.orig` copy.
+
 ### Loadouts
 
 In custom and hot seat games the Purchase Menu has Save and Load buttons for loadouts. Save keeps the units bought,

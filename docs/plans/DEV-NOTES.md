@@ -52,8 +52,8 @@ The container starts empty. Everything needed is on David's PC (the session is l
 - New source files: add to `src/CMakeLists.txt`. The repo's `* text=auto` stores new files as LF in the index; that is
   fine (existing new files like aisettingsmenu.cpp are LF).
 - assets/language.json and assets/help.json are tab indented: edit with Python `open(p, newline='')`. Strings are used
-  as `_(d7xx)`; the build generates the macros. Last language key used: **d798** (next: d799). Keys are not all ours: d7d0 and d7e0 onward already exist, so
-  check a new key with `grep -c '"d7xx"' assets/language.json` (must be 0) before using it; duplicates are silently
+  as `_(d7xx)`; the build generates the macros. The d7xx range is full (d799-d7ce taken, d7d0 and d7e0 onward exist); item 38 used **dd00-dd36** (next: dd37,
+  dd95 exists). Always check a new key with `grep -c '"d7xx"' assets/language.json` (must be 0) before using it; duplicates are silently
   overwritten by the JSON loader.
 - README.md has mixed line endings: edit in binary mode.
 - help.json hot-spots for PREFSPIC-framed dialogs are about window coordinates + (202, 30).
