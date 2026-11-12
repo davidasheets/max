@@ -58,13 +58,13 @@ re-test): 5/6 upgrade arrows, 28 upgrade cost hover, 31 debris number after a su
 survey display after deselect, AI screen and 29 per-player research through save/load, 18 sea pickup of a waiting
 builder, 19 numerals 5-8 at 1024x768 and 1280x960, 2 safe save in simultaneous moves, network N1-N7 (Rules/AI greyed,
 sync, save/load with teams 5-8, simultaneous moves, team voice on leave, build warning, older version refused).
-38 random map checked on 2026-11-12 (generate, rename, save, landed and played on the map).
+S6 OK path of the debris overflow prompt checked by David in his game (2026-11-12). 38 random map checked on 2026-11-12 (generate, rename, save, landed and played on the map).
 
 Still open:
 - S14 help hot spots: Options Menu, More Preferences and Save/Load are fine; network lobby (host) inconclusive (most
   clicks showed nothing or the Jars text, machine overloaded by 3 instances); chat window 5-8 line not run.
-- Gaps inside passed tests: S1 arrows on units stored in a depot (no depot in the save), S6 the OK path of the debris
-  overflow prompt, S12 the load cursor shape (screenshots miss the cursor).
+- Gaps inside passed tests: S1 arrows on units stored in a depot (no depot in the save), S12 the load cursor shape
+  (screenshots miss the cursor).
 - Not possible in the harness: hearing sound, a real LAN or more than 3 instances, item 10 with David's recordings.
 
 Findings to look at (passed, but not ideal):
