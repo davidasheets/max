@@ -51,10 +51,26 @@ Item numbers are the ones used with the user (David).
 | 38 random map in the game: C++ port of the map editor's generator (tile sets by palette, majority terrain, neighbour-statistics land/water, coastline solver, stamps, blob mask with symmetry levels, rock placement); Generate button on the Custom Maps screen opens the Random Map screen (tile set arrows, 10 option rows, live preview with the same seed after a 150 ms pause, New Map/space = new seed, editable name, Done saves NAME.WRL + NAME.json in the user's maps folder and starts the game on it) | item 38 commit | src/randommap.cpp (generator, no game deps, own xoshiro RNG so seeds are portable), src/randommapmenu.cpp; settings section RANDOM_MAP (`random_map_button` hides the button); test/randommap.cpp (stamp counts equal stamps.py: 17/22/118/130/25/35; set MAX_DATA for the generation test); debug build: library ~2 s once per session, 112x112 ~0.6 s; played a game on a generated map |
 | Map editor: majority terrain value in stamps, `scan_twins.py` | mapeditor folder (not in this repo) | see "Map editor" below |
 
-### Done but not yet seen in-game (verify when convenient)
-- 5/6 upgrade arrows (no upgradable unit in the test save), 20 eco-sphere line, 23 bulldozer line, 24 transfer from a
-  connector, 28 upgrade cost hover, 31 debris number after a surveyor passes, survey display after deselect,
-  17 and 33 prompts actually triggering. A save with research done, a bulldozer and an eco-sphere is needed.
+### In-game verification (docs/plans/verify-tests.md, results in docs/plans/verify-results.md)
+Verified in the harness on 2026-11-08 (S1-S13, S15, N1-N7; N6 failed on the client, fixed in ba797e7 and passed on
+re-test): 5/6 upgrade arrows, 28 upgrade cost hover, 31 debris number after a surveyor passes, 20 eco-sphere line,
+23 bulldozer line and pile fix, 33 debris overflow prompt, 17 trapped builder prompt, 24 transfer from a connector,
+survey display after deselect, AI screen and 29 per-player research through save/load, 18 sea pickup of a waiting
+builder, 19 numerals 5-8 at 1024x768 and 1280x960, 2 safe save in simultaneous moves, network N1-N7 (Rules/AI greyed,
+sync, save/load with teams 5-8, simultaneous moves, team voice on leave, build warning, older version refused).
+38 random map checked on 2026-11-12 (generate, rename, save, landed and played on the map).
+
+Still open:
+- S14 help hot spots: Options Menu, More Preferences and Save/Load are fine; network lobby (host) inconclusive (most
+  clicks showed nothing or the Jars text, machine overloaded by 3 instances); chat window 5-8 line not run.
+- Gaps inside passed tests: S1 arrows on units stored in a depot (no depot in the save), S6 the OK path of the debris
+  overflow prompt, S12 the load cursor shape (screenshots miss the cursor).
+- Not possible in the harness: hearing sound, a real LAN or more than 3 instances, item 10 with David's recordings.
+
+Findings to look at (passed, but not ideal):
+- S1: upgrade arrows appear only after the square is redrawn (e.g. scrolling), not right after the upgrade.
+- S15: a save requested during a simultaneous-moves turn is only written at the start of the next turn; the computer
+  teams never count as finished during the turn.
 
 ## Remaining items, easiest to hardest
 
