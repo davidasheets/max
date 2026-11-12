@@ -43,6 +43,8 @@ class TaskManageBuildings : public Task {
     int32_t economy_log_turn{-1};
     /* why the last call of CreateBuilding() planned nothing */
     const char* create_failure{""};
+    /* why the last attempt for a heavy vehicle plant planned nothing, for the autoplay economy log */
+    const char* heavy_plant_status{"not tried"};
 
     struct Block {
         int8_t d1;

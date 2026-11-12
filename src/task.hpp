@@ -176,7 +176,8 @@ bool Task_IsUnitDoomedToDestruction(UnitInfo* unit, int32_t caution_level);
 bool Task_RetreatIfNecessary(Task* task, UnitInfo* unit, int32_t caution_level);
 bool Task_RetreatFromDanger(Task* task, UnitInfo* unit, int32_t caution_level);
 bool Task_IsAdjacent(UnitInfo* unit, int16_t grid_x, int16_t grid_y);
-int32_t Task_EstimateTurnsTillMissionEnd();
+/* \p team >= 0 is the team that asks; autoplay can switch the end of game estimate off for it */
+int32_t Task_EstimateTurnsTillMissionEnd(int32_t team = -1);
 int32_t Task_GetReadyUnitsCount(uint16_t team, ResourceID unit_type);
 
 /**

@@ -33,7 +33,9 @@
 #include <string>
 #include <vector>
 
+#include "ai.hpp"
 #include "aieconomy.hpp"
+#include "aiplayer.hpp"
 #include "cargo.hpp"
 #include "complex.hpp"
 #include "custommaps.hpp"
@@ -44,6 +46,7 @@
 #include "missionmanager.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
+#include "task.hpp"
 #include "teamunits.hpp"
 #include "unitinfo.hpp"
 #include "units_manager.hpp"
@@ -59,7 +62,15 @@ struct AutoplayTeam {
     AiEconomyConfig economy;
     int32_t clan{TEAM_CLAN_RANDOM};
     int32_t strategy{0};
+    std::array<int32_t, AUTOPLAY_SWITCH_COUNT> switch_values{};
+    std::array<bool, AUTOPLAY_SWITCH_COUNT> switch_set{};
 };
+
+/* the names of the switches in the game file, in the order of AutoplaySwitch */
+const std::array<const char*, AUTOPLAY_SWITCH_COUNT> Autoplay_SwitchNames{
+    "no_end_estimate", "reserve",     "constructor_cap", "idle_ok",
+    "storage_cap",     "survey_ring", "mine_reach",      "factory_per_mines",
+    "heavy_plant"};
 
 struct AutoplayConfig {
     std::string world{"GREEN_3"};
@@ -73,6 +84,7 @@ struct AutoplayConfig {
     int32_t gold_resource{1};
     int32_t alien_derelicts{0};
     int32_t victory_limit{100};
+    int32_t victory_type{VICTORY_TYPE_DURATION};
     std::vector<AutoplayTeam> teams;
     std::string output;
 };
@@ -81,6 +93,11 @@ AutoplayConfig Autoplay_Config;
 FILE* Autoplay_Output{nullptr};
 int32_t Autoplay_LastTurn{0};
 uint64_t Autoplay_StartTime{0};
+uint64_t Autoplay_LastTurnTick{0};
+int64_t Autoplay_LastTurnMs{0};
+bool Autoplay_ConfigWritten{false};
+/* how often the game asked for each switch that the team sets, shows that the code place was reached */
+std::array<std::array<uint64_t, AUTOPLAY_SWITCH_COUNT>, PLAYER_TEAM_MAX> Autoplay_SwitchUses{};
 std::array<bool, PLAYER_TEAM_MAX> Autoplay_Eliminated{};
 
 [[noreturn]] void Autoplay_Exit(int32_t code) {
@@ -143,11 +160,7 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
     team.clan = entry.value("clan", static_cast<int32_t>(TEAM_CLAN_RANDOM));
     team.strategy = entry.value("strategy", 0);
 
-    if (!entry.contains("economy")) {
-        return team;
-    }
-
-    const json& economy = entry["economy"];
+    const json& economy = entry.contains("economy") ? entry["economy"] : json();
 
     if (economy.is_string()) {
         const int32_t preset = Autoplay_FindPreset(economy.get<std::string>());
@@ -162,6 +175,9 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
     } else if (economy.is_object()) {
         std::string label;
 
+        /* the label is the preset, the overridden values and the switches, joined with + */
+        team.label = AiEconomy_GetPresetName(AI_ECONOMY_PRESET_BALANCED);
+
         /* the preset first: the keys of a JSON object come in alphabetical order, the values go over the preset */
         if (economy.contains("preset")) {
             const int32_t preset = Autoplay_FindPreset(economy["preset"].get<std::string>());
@@ -171,6 +187,7 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
             }
 
             team.economy = AiEconomy_GetPresetConfig(preset);
+            team.label = AiEconomy_GetPresetName(preset);
         }
 
         for (const auto& [key, value] : economy.items()) {
@@ -188,14 +205,43 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
 
             std::string short_key = key.starts_with("ai_economy_") ? key.substr(11) : key;
 
-            label += (label.empty() ? "" : ",") + short_key + "=" + std::to_string(value.get<int32_t>());
+            label += "+" + short_key + "=" + std::to_string(value.get<int32_t>());
         }
 
         team.economy = AiEconomy_Clamp(team.economy);
-        team.label = label.empty() ? AiEconomy_GetPresetName(AI_ECONOMY_PRESET_BALANCED) : label;
+        team.label += label;
+    }
 
-        if (economy.contains("preset")) {
-            team.label = economy["preset"].get<std::string>() + (label.empty() ? "" : "+" + label);
+    if (entry.contains("switches")) {
+        const json& switches = entry["switches"];
+
+        if (!switches.is_object()) {
+            Autoplay_Fail("switches must be an object");
+        }
+
+        for (const auto& [key, value] : switches.items()) {
+            const auto it = std::find(Autoplay_SwitchNames.begin(), Autoplay_SwitchNames.end(), key);
+
+            if (it == Autoplay_SwitchNames.end()) {
+                Autoplay_Fail("unknown switch " + key);
+            }
+
+            if (!value.is_number_integer()) {
+                Autoplay_Fail("the switch " + key + " needs an integer");
+            }
+
+            const auto id = static_cast<size_t>(it - Autoplay_SwitchNames.begin());
+
+            team.switch_values[id] = value.get<int32_t>();
+            team.switch_set[id] = true;
+        }
+
+        /* in the order of the switch list, so that the label is stable */
+        for (size_t id = 0; id < Autoplay_SwitchNames.size(); ++id) {
+            if (team.switch_set[id]) {
+                team.label +=
+                    std::string("+") + Autoplay_SwitchNames[id] + "=" + std::to_string(team.switch_values[id]);
+            }
         }
     }
 
@@ -228,6 +274,20 @@ void Autoplay_LoadConfig(const std::string& path) {
     config.alien_derelicts = data.value("alien_derelicts", config.alien_derelicts);
     config.victory_limit = data.value("victory_limit", config.victory_limit);
     config.output = data.value("output", std::string());
+
+    {
+        const std::string type = Autoplay_Lower(data.value("victory_type", std::string("duration")));
+
+        if (type == "duration") {
+            config.victory_type = VICTORY_TYPE_DURATION;
+
+        } else if (type == "score") {
+            config.victory_type = VICTORY_TYPE_SCORE;
+
+        } else {
+            Autoplay_Fail("unknown victory_type " + type);
+        }
+    }
 
     {
         const std::string opponent = Autoplay_Lower(data.value("opponent", std::string("expert")));
@@ -305,7 +365,7 @@ void Autoplay_ApplySettings() {
     settings->SetNumericValue("fuel_resource", config.fuel_resource);
     settings->SetNumericValue("gold_resource", config.gold_resource);
     settings->SetNumericValue("alien_derelicts", config.alien_derelicts);
-    settings->SetNumericValue("victory_type", VICTORY_TYPE_DURATION);
+    settings->SetNumericValue("victory_type", config.victory_type);
     settings->SetNumericValue("victory_limit", config.victory_limit);
     settings->SetNumericValue("distant_opponents_percent", 0);
     settings->SetNumericValue("choose_computer_sites", 0);
@@ -313,7 +373,7 @@ void Autoplay_ApplySettings() {
 
     menu_update_resource_levels();
 
-    ini_setting_victory_type = VICTORY_TYPE_DURATION;
+    ini_setting_victory_type = config.victory_type;
     ini_setting_victory_limit = config.victory_limit;
 
     CustomMaps_SelectWorld(Autoplay_FindWorld(config.world));
@@ -365,6 +425,15 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     int64_t turrets_missile{0};
     int64_t turrets_artillery{0};
     int64_t builders{0};
+    int64_t mined_raw{0};
+    int64_t mined_fuel{0};
+    int64_t mined_gold{0};
+    int64_t constructors{0};
+    int64_t engineers{0};
+    int64_t builders_idle{0};
+    int64_t ecospheres{0};
+    int64_t ecospheres_off{0};
+    int64_t power_short{0};
     /* centers in half squares and the range of the gun turrets, the centers of the other buildings */
     std::vector<std::pair<Point, int32_t>> guns;
     std::vector<Point> targets;
@@ -413,6 +482,28 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
                 }
             }
 
+            /* a mine or factory that is off was switched off by the production manager for lack of power, fuel or
+             * material; eco-spheres are not counted, the computer player switches them off on purpose (to feed the
+             * mines) and they are reported separately
+             */
+            if (unit->GetOrder() == ORDER_POWER_OFF) {
+                if (type == MININGST || type == LIGHTPLT || type == LANDPLT || type == SHIPYARD || type == AIRPLT ||
+                    type == TRAINHAL) {
+                    power_short = 1;
+
+                } else if (type == GREENHSE) {
+                    ++ecospheres_off;
+                }
+            }
+
+            if (unit->GetOrder() == ORDER_POWER_ON && type == GREENHSE) {
+                ++ecospheres;
+            }
+
+            if ((type == CONSTRCT || type == ENGINEER) && (!unit->GetTask() || unit->GetOrder() == ORDER_AWAIT)) {
+                ++builders_idle;
+            }
+
             switch (type) {
                 case GUNTURRT: {
                     ++turrets_gun;
@@ -430,13 +521,25 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
                     ++turrets_artillery;
                 } break;
 
-                case CONSTRCT:
+                case CONSTRCT: {
+                    ++builders;
+                    ++constructors;
+                } break;
+
                 case ENGINEER: {
                     ++builders;
+                    ++engineers;
                 } break;
 
                 case MININGST: {
                     ++mines;
+
+                    if (unit->GetOrder() != ORDER_POWER_OFF && unit->GetOrder() != ORDER_DISABLE) {
+                        mined_raw += unit->raw_mining;
+                        mined_fuel += unit->fuel_mining;
+                        mined_gold += unit->gold_mining;
+                    }
+
                     capacity_raw += unit->raw_mining_max;
                     capacity_fuel += unit->fuel_mining_max;
                     capacity_gold += unit->gold_mining_max;
@@ -472,10 +575,23 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
         }
     }
 
+    int64_t storage_raw{0};
+    int64_t storage_fuel{0};
+    int64_t storage_gold{0};
+
     for (Complex* complex : EconomyReport_GetComplexes(team)) {
+        Cargo materials;
+        Cargo capacity;
+
         stored_raw += complex->material;
         stored_fuel += complex->fuel;
         stored_gold += complex->gold;
+
+        complex->GetCargoInfo(materials, capacity);
+
+        storage_raw += capacity.raw;
+        storage_fuel += capacity.fuel;
+        storage_gold += capacity.gold;
     }
 
     int64_t casualties{0};
@@ -547,9 +663,80 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     line["turrets_artillery"] = turrets_artillery;
     line["builders"] = builders;
     line["gun_cover2_pct"] = targets.empty() ? 0 : (covered * 100) / static_cast<int64_t>(targets.size());
+    {
+        const AutoplayTeam& entry = Autoplay_Config.teams[team];
+        json uses = json::object();
+
+        for (size_t id = 0; id < Autoplay_SwitchNames.size(); ++id) {
+            if (entry.switch_set[id]) {
+                uses[Autoplay_SwitchNames[id]] = Autoplay_SwitchUses[team][id];
+            }
+        }
+
+        if (!uses.empty()) {
+            line["switch_uses"] = uses;
+        }
+    }
+
+    line["mined_raw"] = mined_raw;
+    line["mined_fuel"] = mined_fuel;
+    line["mined_gold"] = mined_gold;
+    line["storage_raw"] = storage_raw;
+    line["storage_fuel"] = storage_fuel;
+    line["storage_gold"] = storage_gold;
+    line["mines_waiting"] = TaskManager_GetWaitingMineCount(team);
+    line["mines_building"] = TaskManager_GetBuildingMineCount(team);
+    line["constructors"] = constructors;
+    line["engineers"] = engineers;
+    line["builders_idle"] = builders_idle;
+    line["ecospheres"] = ecospheres;
+    line["turns_left"] = Task_EstimateTurnsTillMissionEnd();
+    line["power_short"] = power_short;
+    line["ecospheres_off"] = ecospheres_off;
+    line["turn_ms"] = Autoplay_LastTurnMs;
     line["wall_ms"] = static_cast<int64_t>(SDL_GetTicks() - Autoplay_StartTime);
 
     return line;
+}
+
+/* One line per team before the first metrics: what the game really uses (label, strategy, all AI economy values,
+ * switches), so that a result can be checked against what the experiment meant.
+ */
+void Autoplay_WriteConfigLines() {
+    for (uint16_t team = PLAYER_TEAM_RED; team < Autoplay_Config.teams.size(); ++team) {
+        const AutoplayTeam& entry = Autoplay_Config.teams[team];
+        const AiEconomyConfig& economy = AiEconomy_GetConfig(team);
+        json line;
+        json values = json::object();
+        json switches = json::object();
+
+        for (int32_t i = 0; i < AI_ECONOMY_COUNT; ++i) {
+            const std::string key = AiEconomy_GetValueInfo(i).key;
+
+            values[key.starts_with("ai_economy_") ? key.substr(11) : key] = economy.values[i];
+        }
+
+        for (size_t id = 0; id < Autoplay_SwitchNames.size(); ++id) {
+            if (entry.switch_set[id]) {
+                switches[Autoplay_SwitchNames[id]] = entry.switch_values[id];
+            }
+        }
+
+        line["config"] = 1;
+        line["team"] = team;
+        line["label"] = entry.label;
+        line["strategy"] = AiPlayer_Teams[team].GetStrategy();
+        line["strategy_set"] = entry.strategy;
+        line["clan"] = entry.clan;
+        line["economy"] = values;
+        line["switches"] = switches;
+
+        const std::string text = line.dump() + "\n";
+
+        fwrite(text.data(), 1, text.size(), Autoplay_Output);
+    }
+
+    fflush(Autoplay_Output);
 }
 
 /* the teams that still have units */
@@ -726,6 +913,17 @@ bool Autoplay_IsOn() {
 
 uint32_t Autoplay_GetSeed() { return Autoplay_Config.seed; }
 
+int32_t Autoplay_GetSwitch(uint16_t team, AutoplaySwitch id, int32_t normal) {
+    if (!Autoplay_IsOn() || team >= Autoplay_Config.teams.size() || id < 0 || id >= AUTOPLAY_SWITCH_COUNT ||
+        !Autoplay_Config.teams[team].switch_set[id]) {
+        return normal;
+    }
+
+    ++Autoplay_SwitchUses[team][id];
+
+    return Autoplay_Config.teams[team].switch_values[id];
+}
+
 void Autoplay_Run() {
     Autoplay_LoadConfig(std::getenv("MAX_AUTOPLAY"));
     Autoplay_ApplySettings();
@@ -760,11 +958,36 @@ void Autoplay_TurnStart(int32_t turn) {
 
     Autoplay_LastTurn = turn;
 
+    {
+        const uint64_t now = SDL_GetTicks();
+
+        Autoplay_LastTurnMs = Autoplay_LastTurnTick ? static_cast<int64_t>(now - Autoplay_LastTurnTick) : 0;
+        Autoplay_LastTurnTick = now;
+    }
+
+    if (!Autoplay_ConfigWritten) {
+        Autoplay_ConfigWritten = true;
+
+        Autoplay_WriteConfigLines();
+    }
+
     const bool is_over = turn > Autoplay_Config.turns;
     const int32_t teams_alive = Autoplay_WriteMetrics(turn, is_over);
 
     SDL_Log("Autoplay: turn %i, %i teams, %llu s.", turn, teams_alive,
             static_cast<unsigned long long>((SDL_GetTicks() - Autoplay_StartTime) / 1000));
+
+    /* a score game ends when a team reaches the limit, the normal end of game check is off in autoplay */
+    if (!is_over && Autoplay_Config.victory_type == VICTORY_TYPE_SCORE) {
+        for (uint16_t team = PLAYER_TEAM_RED; team < Autoplay_Config.teams.size(); ++team) {
+            if (static_cast<int32_t>(UnitsManager_TeamInfo[team].team_points) >= Autoplay_Config.victory_limit) {
+                SDL_Log("Autoplay: team %i reached the score limit.", team + 1);
+
+                Autoplay_WriteMetrics(turn, true);
+                Autoplay_Exit(0);
+            }
+        }
+    }
 
     if (is_over || teams_alive <= 1) {
         if (!is_over) {

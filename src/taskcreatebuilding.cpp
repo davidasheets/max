@@ -197,7 +197,7 @@ void TaskCreateBuilding::BeginBuilding() {
 
         op_state = CREATE_BUILDING_STATE_BUILDING;
 
-        if (Task_EstimateTurnsTillMissionEnd() >=
+        if (Task_EstimateTurnsTillMissionEnd(m_team) >=
             UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[m_team], unit_type)->GetAttribute(ATTRIB_TURNS)) {
             if (Access_IsAccessible(unit_type, m_team, site.x, site.y, AccessModifier_EnemySameClassBlocks)) {
                 if (!m_parent || m_parent->IsNeeded()) {

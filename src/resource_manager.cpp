@@ -34,6 +34,7 @@
 #include "ailog.hpp"
 #include "assertmenu.hpp"
 #include "attributes.hpp"
+#include "autoplay.hpp"
 #include "crash_context.hpp"
 #include "crash_reporter.hpp"
 #include "cursor.hpp"
@@ -1394,7 +1395,11 @@ SDL_AssertState SDLCALL ResourceManager_AssertionHandler(const SDL_AssertData* d
      */
     SDL_Log("%s", caption.c_str());
 
-    if (SDL_GetCurrentThreadID() == ResourceManager_MainThreadID) {
+    if (Autoplay_IsOn()) {
+        /* no one clicks the dialog in a test game: it would block the game for ever. The line above is the record. */
+        result = SDL_ASSERTION_IGNORE;
+
+    } else if (SDL_GetCurrentThreadID() == ResourceManager_MainThreadID) {
         result = static_cast<SDL_AssertState>(AssertMenu(caption.c_str()).Run());
 
     } else {

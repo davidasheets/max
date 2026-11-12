@@ -4,7 +4,8 @@
 usage: run.py EXPERIMENT.json [--out DIR] [--binary PATH] [--jobs 2] [--sec-per-turn S] [--only ID,ID]
 
 EXPERIMENT.json is a JSON list of game configs, the autoplay files of the game (world, seed, turns, teams, ...) plus an
-"id" that names the game. The metrics of each game go to DIR/ID.jsonl, the config to DIR/ID.json. A game whose
+"id" that names the game. The metrics of each game go to DIR/ID.jsonl, the config to DIR/ID.json. The game log
+(stdout.txt of its home) is kept as DIR/ID.log, that of a failed game also in DIR/crashes/. A game whose
 output already has a final record is skipped, so an interrupted experiment can be started again. Failures (exit code,
 timeout, no final record) are logged to DIR/failures.jsonl with the last lines of the game log, and the run goes on.
 """
@@ -40,6 +41,15 @@ def last_lines(path, count=15):
             return f.read().splitlines()[-count:]
     except OSError:
         return []
+
+
+def count_game_processes():
+    """number of running game processes on the machine (any run.py instance)"""
+    try:
+        out = subprocess.run(["pgrep", "-c", "-x", "max-port"], capture_output=True, text=True).stdout.strip()
+        return int(out or 0)
+    except (OSError, ValueError):
+        return 0
 
 
 def start_game(config, out_dir, binary, homes_dir):
@@ -99,7 +109,9 @@ def main():
     failures = 0
     done = 0
     while todo or running:
-        while todo and len(running) < args.jobs:
+        # games of other run.py instances (or left over) count too: a game grows to 2-5 GB, three at once were killed
+        # by the memory limit (OOM) of the machine
+        while todo and len(running) < args.jobs and count_game_processes() < args.jobs:
             config = todo.pop(0)
             running.append(start_game(config, out_dir, args.binary, homes_dir))
         time.sleep(2)
@@ -122,10 +134,22 @@ def main():
             running.remove(game)
             game["log"].close()
             done += 1
+            # keep the game log (the "AI economy:" lines are the input of stalls.py), failed games too
+            stdout = os.path.join(game["home"], "max-port", "stdout.txt")
+            try:
+                shutil.copyfile(stdout, os.path.join(out_dir, game["id"] + ".log"))
+            except OSError:
+                pass
             if reason:
                 failures += 1
                 console = os.path.join(game["home"], "console.txt")
-                stdout = os.path.join(game["home"], "max-port", "stdout.txt")
+                crash_dir = os.path.join(out_dir, "crashes")
+                os.makedirs(crash_dir, exist_ok=True)
+                for src, suffix in ((console, ".console.txt"), (stdout, ".stdout.txt")):
+                    try:
+                        shutil.copyfile(src, os.path.join(crash_dir, game["id"] + suffix))
+                    except OSError:
+                        pass
                 entry = {"id": game["id"], "reason": reason, "seconds": int(elapsed),
                          "console": last_lines(console), "stdout": last_lines(stdout)}
                 with open(os.path.join(out_dir, "failures.jsonl"), "a") as f:

@@ -43,6 +43,25 @@
 /* the random seed of the game */
 [[nodiscard]] uint32_t Autoplay_GetSeed();
 
+/* Hypothesis switches for the experiments of docs/plans/batch-sg-tests.md: each one turns off a suspected limit of the
+ * computer players for one team. They exist for autoplay only, there is no setting, no save data and no UI.
+ */
+enum AutoplaySwitch : int32_t {
+    AUTOPLAY_SWITCH_NO_END_ESTIMATE,
+    AUTOPLAY_SWITCH_RESERVE,
+    AUTOPLAY_SWITCH_CONSTRUCTOR_CAP,
+    AUTOPLAY_SWITCH_IDLE_OK,
+    AUTOPLAY_SWITCH_STORAGE_CAP,
+    AUTOPLAY_SWITCH_SURVEY_RING,
+    AUTOPLAY_SWITCH_MINE_REACH,
+    AUTOPLAY_SWITCH_FACTORY_PER_MINES,
+    AUTOPLAY_SWITCH_HEAVY_PLANT,
+    AUTOPLAY_SWITCH_COUNT
+};
+
+/* The value of a switch of the team, or \p normal when autoplay is off or the team does not set the switch. */
+[[nodiscard]] int32_t Autoplay_GetSwitch(uint16_t team, AutoplaySwitch id, int32_t normal);
+
 /* Called at the start of every game turn. Writes the metrics, and at the end of the game writes the final metrics and
  * ends the process.
  */

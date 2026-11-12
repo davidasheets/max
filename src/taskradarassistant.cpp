@@ -38,7 +38,7 @@ uint8_t TaskRadarAssistant::GetType() const { return TaskType_TaskRadarAssistant
 void TaskRadarAssistant::BeginTurn() {
     Point site;
 
-    if (Task_EstimateTurnsTillMissionEnd() >=
+    if (Task_EstimateTurnsTillMissionEnd(m_team) >=
         UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[m_team], RADAR)->GetAttribute(ATTRIB_TURNS)) {
         if (manager->FindSiteForRadar(nullptr, site)) {
             SmartPointer<TaskCreateBuilding> create_building_task(

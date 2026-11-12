@@ -41,7 +41,7 @@ std::string TaskDefenseAssistant::WriteStatusLog() const {
 uint8_t TaskDefenseAssistant::GetType() const { return TaskType_TaskDefenseAssistant; }
 
 void TaskDefenseAssistant::BeginTurn() {
-    if (Task_EstimateTurnsTillMissionEnd() >=
+    if (Task_EstimateTurnsTillMissionEnd(m_team) >=
         UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[m_team], unit_type)->GetAttribute(ATTRIB_TURNS)) {
         /* the original game wants one turret of the type near every building and orders one per turn */
         const int32_t depth = AiEconomy_Get(m_team, AI_ECONOMY_DEFENSE_DEPTH);

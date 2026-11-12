@@ -27,6 +27,7 @@
 #include "aieconomy.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
+#include "autoplay.hpp"
 #include "builder.hpp"
 #include "buildmenu.hpp"
 #include "game_manager.hpp"
@@ -175,7 +176,7 @@ void TaskManageBuildings::MarkMiningAreas(uint16_t** construction_map) {
             (*it).GetBounds(&bounds);
 
             /* a mine for the minimum may also go a little farther out */
-            const int32_t reach = mining_for_minimum ? 14 : 10;
+            const int32_t reach = mining_for_minimum ? Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_MINE_REACH, 14) : 10;
 
             FillMap(construction_map, bounds.ulx - reach, bounds.uly - reach, bounds.lrx + reach, bounds.lry + reach,
                     AREA_BLOCKED);
@@ -1070,6 +1071,10 @@ bool TaskManageBuildings::PlanNextBuildJob() {
     bool result;
 
     if (units.GetCount()) {
+        if (GetUnitCount(LANDPLT, TASK_PRIORITY_BUILDING_HEAVY_PLANT)) {
+            heavy_plant_status = "project exists";
+        }
+
         if (!GetUnitCount(LIGHTPLT, TASK_PRIORITY_BUILDING_LIGHT_PLANT) &&
             CreateBuilding(LIGHTPLT, this, TASK_PRIORITY_BUILDING_LIGHT_PLANT)) {
             result = true;
@@ -1129,6 +1134,11 @@ bool TaskManageBuildings::PlanNextBuildJob() {
             /* the original game grows the factories of the main type with a third of all factories */
             total_unit_count = total_unit_count / AiEconomy_Get(m_team, AI_ECONOMY_FACTORY_DIVISOR) +
                                AiEconomy_GetFactoryBonus(m_team);
+
+            if (const int32_t mines_per_factory = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_FACTORY_PER_MINES, 0);
+                mines_per_factory > 0) {
+                total_unit_count += GetMineCount(false) / mines_per_factory;
+            }
 
             switch (AiPlayer_Teams[m_team].GetStrategy()) {
                 case AI_STRATEGY_DEFENSIVE: {
@@ -1485,7 +1495,9 @@ bool TaskManageBuildings::PlanMiningJob() {
     const int32_t mine_count = GetMineCount(true);
     const int32_t maximum_mines = AiEconomy_Get(m_team, AI_ECONOMY_MAX_MINES);
     const bool is_short = cargo_demand.raw < 0 || cargo_demand.fuel < 0 || cargo_demand.gold < 0;
-    const bool is_below_minimum = mine_count < AiEconomy_GetMinimumMines(m_team);
+    const bool is_below_minimum =
+        mine_count < AiEconomy_GetMinimumMines(m_team) ||
+        TaskManager_GetWaitingMineCount(m_team) < Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_RESERVE, 0);
 
     if (!is_short && !is_below_minimum) {
         mining_status = "production covers the needs";
@@ -1574,6 +1586,19 @@ void TaskManageBuildings::LogEconomy(int32_t raw_mining, int32_t fuel_mining, in
         if ((*it).team == m_team && (*it).GetUnitType() == SURVEYOR) {
             ++surveyor_count;
         }
+    }
+
+    if (Autoplay_IsOn()) {
+        SDL_Log(
+            "AI economy: team %i turn %i: %i mines and %i planned (minimum %i, maximum %i), %i factories, %i "
+            "surveyors, mining capacity raw %i fuel %i gold %i, balance raw %i fuel %i gold %i, heavy plant: %s, "
+            "mining: %s.",
+            m_team + 1, GameManager_TurnCounter, GetMineCount(false), GetMineCount(true) - GetMineCount(false),
+            AiEconomy_GetMinimumMines(m_team), AiEconomy_Get(m_team, AI_ECONOMY_MAX_MINES), factory_count,
+            surveyor_count, raw_mining, fuel_mining, gold_mining, cargo_demand.raw, cargo_demand.fuel,
+            cargo_demand.gold, heavy_plant_status, mining_status);
+
+        return;
     }
 
     SDL_Log(
@@ -2502,16 +2527,18 @@ void TaskManageBuildings::EndTurn() {
         }
     }
 
+    const int32_t storage_limit = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_STORAGE_CAP, 500);
+
     if (raw_mining_max > 0 && ((cargo.raw >= (capacity.raw * 3) / 4) || (capacity.raw < 2 * adump_capacity)) &&
-        capacity.raw < 500) {
+        capacity.raw < storage_limit) {
         CreateBuilding(ADUMP, this, TASK_PRIORITY_BUILDING_DUMP);
     }
 
-    if (fuel_mining_max > 0 && (cargo.fuel >= (capacity.fuel * 3) / 4) && capacity.fuel < 500) {
+    if (fuel_mining_max > 0 && (cargo.fuel >= (capacity.fuel * 3) / 4) && capacity.fuel < storage_limit) {
         CreateBuilding(FDUMP, this, TASK_PRIORITY_BUILDING_DUMP);
     }
 
-    if (gold_mining_max > 0 && (cargo.gold >= (capacity.gold * 3) / 4) && capacity.gold < 500 &&
+    if (gold_mining_max > 0 && (cargo.gold >= (capacity.gold * 3) / 4) && capacity.gold < storage_limit &&
         Builder_IsBuildable(m_team, GOLDSM)) {
         CreateBuilding(GOLDSM, this, TASK_PRIORITY_BUILDING_DUMP);
     }
@@ -2588,11 +2615,15 @@ bool TaskManageBuildings::CreateBuilding(ResourceID unit_type, Task* task, uint1
 
         create_failure = "too few mines for a factory";
 
+        if (unit_type == LANDPLT) {
+            heavy_plant_status = create_failure;
+        }
+
         return false;
     }
 
     if (Builder_IsBuildable(m_team, unit_type)) {
-        if (Task_EstimateTurnsTillMissionEnd() >=
+        if (Task_EstimateTurnsTillMissionEnd(m_team) >=
             UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[m_team], unit_type)->GetAttribute(ATTRIB_TURNS)) {
             uint32_t unit_counters[UNIT_END];
 
@@ -2630,7 +2661,12 @@ bool TaskManageBuildings::CreateBuilding(ResourceID unit_type, Task* task, uint1
             const bool is_queued_mine =
                 unit_type == MININGST && mining_for_minimum && AiEconomy_Get(m_team, AI_ECONOMY_BUILDERS) > 0;
 
-            if (builder_count * 2 + 1 > unit_count || is_queued_mine) {
+            /* hypothesis switch (autoplay only): the heavy plant for constructors skips the jobs-per-builder test */
+            const bool is_plant_first = unit_type == LANDPLT &&
+                                        Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HEAVY_PLANT, 0) != 0 &&
+                                        IsFactoryNeededForMines(unit_type);
+
+            if (builder_count * 2 + 1 > unit_count || is_queued_mine || is_plant_first) {
                 bool is_site_found;
 
                 if (unit_type == RADAR) {
@@ -2680,6 +2716,10 @@ bool TaskManageBuildings::CreateBuilding(ResourceID unit_type, Task* task, uint1
         create_failure = "cannot be built";
 
         result = false;
+    }
+
+    if (unit_type == LANDPLT) {
+        heavy_plant_status = result ? "planned" : create_failure;
     }
 
     return result;

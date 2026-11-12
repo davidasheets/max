@@ -27,6 +27,7 @@
 #include "ai.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
+#include "autoplay.hpp"
 #include "game_manager.hpp"
 #include "reminders.hpp"
 #include "settings.hpp"
@@ -322,9 +323,13 @@ bool Task_IsAdjacent(UnitInfo* unit, int16_t grid_x, int16_t grid_y) {
            unit->grid_y + unit_size >= grid_y;
 }
 
-int32_t Task_EstimateTurnsTillMissionEnd() {
+int32_t Task_EstimateTurnsTillMissionEnd(int32_t team_asking) {
     int32_t victory_limit = ini_setting_victory_limit;
     int32_t result;
+
+    if (team_asking >= 0 && Autoplay_GetSwitch(team_asking, AUTOPLAY_SWITCH_NO_END_ESTIMATE, 0)) {
+        return 1000;
+    }
 
     if (ini_setting_victory_type == VICTORY_TYPE_SCORE) {
         int32_t remaining_turns = 1000;

@@ -1,0 +1,95 @@
+[
+ {
+  "id": "e4r3_incumbent_normalgreen_s3005_slot1",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 3005,
+  "turns": 200,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "switches": {
+     "constructor_cap": 12
+    }
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "e4r3_incumbent_green3_s3005_slot1",
+  "world": "GREEN_3",
+  "seed": 3005,
+  "turns": 200,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "switches": {
+     "constructor_cap": 12
+    }
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "e4r3_incumbent_desert6_s3005_slot1",
+  "world": "DESERT_6",
+  "seed": 3005,
+  "turns": 200,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "switches": {
+     "constructor_cap": 12
+    }
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ }
+]

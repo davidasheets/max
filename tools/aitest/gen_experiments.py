@@ -116,6 +116,178 @@ def b5(seeds):
     write("b5", games)
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# Batch SG-T (docs/plans/batch-sg-tests.md): experiments sg0 (E0) ... sg5 (E5)
+# ---------------------------------------------------------------------------------------------------------------
+SG_MAPS = ["NORMAL_GREEN.WRL", "GREEN_3", "DESERT_6"]
+SG_TURNS = 250  # --turns changes it for sg3 and sg4 (the length of the base games stays 250 in sg1)
+FORTRESS_STRATEGY = 10  # AI_STRATEGY_FORTRESS
+EE = {"preset": "Early Economy"}
+SWITCH_TESTS = [("reserve", 3), ("constructor_cap", 12), ("idle_ok", 1), ("storage_cap", 2000), ("survey_ring", 1),
+                ("mine_reach", 20), ("factory_per_mines", 4)]
+
+
+def sgame(gid, world, seed, teams, **kw):
+    """David's settings: Rich, 250 gold, expert, 250 turns, victory_limit 1000 (duration)."""
+    g = {"id": gid, "world": world, "seed": seed, "turns": SG_TURNS, "play_mode": "simultaneous", "opponent": "expert",
+         "start_gold": 250, "raw_resource": 2, "fuel_resource": 2, "gold_resource": 2, "alien_derelicts": 0,
+         "victory_limit": 1000, "teams": [sg_team(t) for t in teams]}
+    g.update(kw)
+    return g
+
+
+def sg_team(spec):
+    """spec: a preset name, or {"preset": P, "values": {...}, "switches": {...}, "strategy": N}"""
+    if isinstance(spec, str):
+        return {"economy": spec}
+    entry = {}
+    if spec.get("values"):
+        economy = dict(spec["values"])
+        economy["preset"] = spec["preset"]
+        entry["economy"] = economy
+    else:
+        entry["economy"] = spec["preset"]
+    if spec.get("switches"):
+        entry["switches"] = dict(spec["switches"])
+    if spec.get("strategy"):
+        entry["strategy"] = spec["strategy"]
+    return entry
+
+
+def with_switch(spec, **switches):
+    spec = dict(spec) if not isinstance(spec, str) else {"preset": spec}
+    spec["switches"] = dict(spec.get("switches", {}), **switches)
+    return spec
+
+
+def with_values(spec, **values):
+    spec = dict(spec) if not isinstance(spec, str) else {"preset": spec}
+    spec["values"] = dict(spec.get("values", {}), **values)
+    return spec
+
+
+def in_slot(spec, others, slot):
+    """the team list with spec in 1-based slot, the others in the remaining slots"""
+    teams = list(others)
+    teams.insert(slot - 1, spec)
+    return teams
+
+
+def sg_world_short(world):
+    return short(world)
+
+
+def sg0():
+    """E0 checks: 2 teams 20 turns, the 4-team timing game (= the E1 cell, copy it to results/sg1), 8 teams
+    LARGE_GREEN 60 turns, a score game, and one 60 turn game per switch (the switch on team 1 only)."""
+    games = [sgame("e0_two", "NORMAL_GREEN.WRL", 1, ["Early Economy", "Balanced"], turns=20),
+             sgame("e1_ee_normalgreen_s1001_slot1", "NORMAL_GREEN.WRL", 1001, in_slot("Early Economy", ["Balanced"] * 3, 1)),
+             sgame("e0_large8", LARGE, 1, ["Early Economy", "Balanced", "Fortress", "Balanced", "Balanced", "Balanced",
+                                          "Balanced", "Balanced"], turns=60),
+             sgame("e0_score", "NORMAL_GREEN.WRL", 2, ["Early Economy"] * 4, turns=150, victory_type="score",
+                   victory_limit=500)]
+    for name, value in SWITCH_TESTS:
+        games.append(sgame("e0_sw_%s" % name, "NORMAL_GREEN.WRL", 3,
+                           [with_switch("Early Economy", **{name: value})] + ["Early Economy"] * 3, turns=60))
+    games.append(sgame("e0_sw_no_end_estimate", "NORMAL_GREEN.WRL", 3,
+                       [with_switch("Early Economy", no_end_estimate=1)] + ["Early Economy"] * 3, turns=60,
+                       victory_limit=60))
+    write("sg0", games)
+
+
+def sg1(seeds=(1001, 1002), maps=SG_MAPS, lean=False):
+    """E1: one team of the preset against 3 Balanced in slot 1 and slot 3, 4 x Balanced, 4 x Early Economy.
+    lean: Early Economy (the base of E3 and E4) in slots 1 and 3, the other presets in slot 1 only."""
+    games = []
+    presets = [("ee", "Early Economy", 0), ("exp", "Expansion", 0), ("lm", "Large Map", 0),
+               ("fort", "Fortress", FORTRESS_STRATEGY)]
+    for seed in seeds:
+        for world in maps:
+            w = sg_world_short(world)
+            games.append(sgame("e1_bal4_%s_s%d" % (w, seed), world, seed, ["Balanced"] * 4))
+            games.append(sgame("e1_ee4_%s_s%d" % (w, seed), world, seed, ["Early Economy"] * 4))
+            for slot in (1, 3):
+                for tag, preset, strategy in presets:
+                    if lean and slot == 3 and tag != "ee":
+                        continue
+                    spec = {"preset": preset}
+                    if strategy:
+                        spec["strategy"] = strategy
+                    games.append(sgame("e1_%s_%s_s%d_slot%d" % (tag, w, seed, slot), world, seed,
+                                       in_slot(spec, ["Balanced"] * 3, slot)))
+    write("sg1", games)
+
+
+def sg2(seeds=(1001, 1002), maps=SG_MAPS):
+    """E2: Early Economy against 3 Balanced, 100 turns, victory_limit 100. The victory_limit 1000 side is the first
+    100 turns of the E1 slot 1 games (the turn limit does not change the play)."""
+    games = []
+    for seed in seeds:
+        for world in maps:
+            games.append(sgame("e2_vl100_%s_s%d" % (sg_world_short(world), seed), world, seed,
+                               in_slot("Early Economy", ["Balanced"] * 3, 1), turns=100, victory_limit=100))
+    write("sg2", games)
+
+
+def sg3(seeds=(1001, 1002), maps=SG_MAPS):
+    """E3: the base (Early Economy, slot 1, against 3 Balanced) is the E1 cell; base plus one switch."""
+    games = []
+    for name, value in SWITCH_TESTS:
+        for seed in seeds:
+            for world in maps:
+                games.append(sgame("e3_%s%d_%s_s%d" % (name, value, sg_world_short(world), seed), world, seed,
+                                   in_slot(with_switch("Early Economy", **{name: value}), ["Balanced"] * 3, 1)))
+    # no_end_estimate in a score game: four Early Economy teams, the switch on teams 1 and 2
+    for seed in seeds[:2]:
+        for world in maps[:2]:
+            w = sg_world_short(world)
+            sw = with_switch("Early Economy", no_end_estimate=1)
+            games.append(sgame("e3_noend_on_%s_s%d" % (w, seed), world, seed, [sw, sw, "Early Economy", "Early Economy"],
+                               turns=250, victory_type="score", victory_limit=500))
+            games.append(sgame("e3_noend_off_%s_s%d" % (w, seed), world, seed, ["Early Economy"] * 4,
+                               turns=250, victory_type="score", victory_limit=500))
+    write("sg3", games)
+
+
+def sg4(round_no, incumbent, variants, seed, maps=SG_MAPS):
+    """One round of the tuning loop. incumbent: a team spec (see sg_team); variants: {name: spec}. 3 maps x 1 seed x
+    slots 1 and 3 against 3 Balanced; the incumbent is played again in the same cells."""
+    games = []
+    entries = dict(variants)
+    entries["incumbent"] = incumbent
+    for name, spec in entries.items():
+        for world in maps:
+            for slot in (1, 3):
+                games.append(sgame("e4r%d_%s_%s_s%d_slot%d" % (round_no, name, sg_world_short(world), seed, slot), world,
+                                   seed, in_slot(spec, ["Balanced"] * 3, slot)))
+    write("sg4r%d" % round_no, games)
+
+
+def sg5(candidate, seeds=(2001, 2002, 2003), maps=SG_MAPS, large_seeds=(2001, 2002)):
+    """E5: fresh seeds. The candidate against 3 Balanced, against 3 Early Economy, four of it together, 8 teams on
+    LARGE_GREEN, a turn based set and a score game set (3 maps x 1 seed)."""
+    games = []
+    for i, seed in enumerate(seeds):
+        for world in maps:
+            w = sg_world_short(world)
+            slot = 1 if i % 2 == 0 else 3
+            games.append(sgame("e5_vsbal_%s_s%d" % (w, seed), world, seed, in_slot(candidate, ["Balanced"] * 3, slot)))
+            games.append(sgame("e5_vsee_%s_s%d" % (w, seed), world, seed,
+                               in_slot(candidate, ["Early Economy"] * 3, slot)))
+            games.append(sgame("e5_cand4_%s_s%d" % (w, seed), world, seed, [candidate] * 4))
+    for seed in large_seeds:
+        fort = {"preset": "Fortress", "strategy": FORTRESS_STRATEGY}
+        games.append(sgame("e5_large8_s%d" % seed, LARGE, seed,
+                           [candidate, "Early Economy", fort] + ["Balanced"] * 5))
+    for world in maps:
+        w = sg_world_short(world)
+        games.append(sgame("e5_turnbased_%s_s2101" % w, world, 2101, in_slot(candidate, ["Balanced"] * 3, 1),
+                           play_mode="turn_based"))
+        games.append(sgame("e5_score_%s_s2101" % w, world, 2101, in_slot(candidate, ["Balanced"] * 3, 1),
+                           victory_type="score", victory_limit=500))
+    write("sg5", games)
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--b1-seeds", type=int, default=4)
@@ -123,7 +295,41 @@ if __name__ == "__main__":
     p.add_argument("--b3-seeds", type=int, default=3)
     p.add_argument("--b4-seeds", type=int, default=1)
     p.add_argument("--b5-seeds", type=int, default=2)
+    p.add_argument("--sg", default="", help="write only these SG-T experiments: sg0,sg1,sg2,sg3,sg5 (sg4 and sg5 with "
+                   "a candidate need --spec FILE: a JSON team spec)")
+    p.add_argument("--spec", default="", help="JSON file with the incumbent / candidate team spec for sg4 / sg5")
+    p.add_argument("--lean", action="store_true", help="sg1: Early Economy in slots 1 and 3, the rest in slot 1")
+    p.add_argument("--turns", type=int, default=250, help="turns of the games of sg3, sg4, sg5 (default 250)")
+    p.add_argument("--round", type=int, default=1)
+    p.add_argument("--variants", default="", help="sg4: JSON file {name: spec}")
+    p.add_argument("--seed", type=int, default=3001)
+    p.add_argument("--seeds", default="", help="sg1/sg2/sg3/sg5: comma separated seeds")
+    p.add_argument("--maps", default="", help="comma separated worlds (default NORMAL_GREEN.WRL,GREEN_3,DESERT_6)")
     a = p.parse_args()
+    if a.sg:
+        SG_TURNS = a.turns
+        kw = {}
+        if a.lean:
+            kw["lean"] = True
+        if a.seeds:
+            kw["seeds"] = tuple(int(x) for x in a.seeds.split(","))
+        if a.maps:
+            kw["maps"] = a.maps.split(",")
+        for name in a.sg.split(","):
+            if name == "sg0":
+                sg0()
+            elif name == "sg1":
+                SG_TURNS = 250
+                sg1(**kw)
+            elif name in ("sg2", "sg3"):
+                kw.pop("lean", None)
+                globals()[name](**kw)
+            elif name == "sg4":
+                sg4(a.round, json.load(open(a.spec)), json.load(open(a.variants)), a.seed,
+                    **({"maps": kw["maps"]} if "maps" in kw else {}))
+            elif name == "sg5":
+                sg5(json.load(open(a.spec)), **kw)
+        raise SystemExit(0)
     b1(a.b1_seeds)
     b2(a.b2_seeds)
     b3(a.b3_seeds)

@@ -2,12 +2,20 @@
 """Aggregates the metrics of the games of one or more experiment folders written by run.py.
 
 usage: aggregate.py DIR [DIR ...] [--csv OUT.csv] [--md OUT.md] [--group label|slot]
+                    [--checkpoints 21,42,78,100,150,200,250] [--base LABEL] [--world TEXT] [--reference] [--games REGEX] [--exclude REGEX]
 
 CSV: one row per game, team and checkpoint turn (25, 50, 75, 100 and final).
 Markdown: per label the mean and standard deviation of asset_value, capacity (raw+fuel+gold), mines, factories and
 units_built at the checkpoints, the relative asset value (asset value divided by the mean of the game, 1.0 is an even
 game), survival rate, mean rank by asset_value at the end, and a head-to-head table (share of the games in which the
 row label ended with more assets than the column label).
+
+Growth tables (batch SG-T): per label the mean and spread of mines, mined_raw, capacity, factories, units_combat,
+turrets and the relative asset value at each checkpoint (--checkpoints, "final" is always added). With --base LABEL the
+paired difference to the team of that label in the same (map, seed, team slot) cell is given for every other label
+(games of all folders given are searched for the base). --reference prints David's mine counts (112 map: 7 at turn 21,
+14 at turn 42; LARGE_GREEN: 28 at turn 78, 84 at 122, 171 at 172) as rows of the mines table. --world keeps only
+games whose world contains the text.
 """
 import argparse
 import csv
@@ -15,13 +23,19 @@ import glob
 import json
 import math
 import os
+import re
 import statistics
 import sys
 from collections import defaultdict
 
 CHECKPOINTS = [25, 50, 75, 100, "final"]
 FIELDS = ["asset_value", "capacity", "mines", "factories", "units_built", "buildings", "units_combat", "surveyors",
-          "stored_raw", "stored_fuel", "stored_gold", "casualties", "team_points", "research_levels", "eliminated"]
+          "stored_raw", "stored_fuel", "stored_gold", "casualties", "team_points", "research_levels", "eliminated",
+          "turrets", "mined_raw", "mined_fuel", "mined_gold", "storage_raw", "mines_waiting", "mines_building",
+          "constructors", "engineers", "builders_idle", "ecospheres", "turns_left", "power_short", "turn_ms"]
+# David's mine counts on Rich resources: (map kind, turn) -> mines
+REFERENCE = {"112 map (NORMAL_GREEN)": {21: 7, 42: 14}, "LARGE_GREEN": {78: 28, 122: 84, 172: 171}}
+GROWTH = ["mines", "mined_raw", "capacity", "factories", "units_combat", "turrets"]
 
 
 def load_game(jsonl_path):
@@ -36,9 +50,11 @@ def load_game(jsonl_path):
             line = line.strip()
             if line:
                 try:
-                    rows.append(json.loads(line))
+                    row = json.loads(line)
                 except ValueError:
-                    pass
+                    continue
+                if not row.get("config"):  # the config lines of Part A1 hold no metrics
+                    rows.append(row)
     if not any(r.get("final") for r in rows):
         return None
     return config, rows
@@ -52,6 +68,9 @@ def checkpoint_rows(rows):
     for r in rows:
         r = dict(r)
         r["capacity"] = r["capacity_raw"] + r["capacity_fuel"] + r["capacity_gold"]
+        r["turrets"] = r["turrets_gun"] + r["turrets_aa"] + r["turrets_missile"] + r["turrets_artillery"]
+        for key in FIELDS:  # games of older builds lack the new fields
+            r.setdefault(key, 0)
         if r.get("final"):
             final[r["team"]] = r
         else:
@@ -64,6 +83,45 @@ def checkpoint_rows(rows):
         elif cp in by_turn:
             result[cp] = by_turn[cp]
     return result
+
+
+def paired_table(games, label_base, labels_checked, out, cps):
+    """paired difference to the base label in the same (world, seed, slot) cell"""
+    cells = defaultdict(lambda: defaultdict(list))  # (world, seed, slot) -> label -> [checkpoint rows]
+    for gid, config, cp_rows in games:
+        for team, r in cp_rows.get("final", {}).items():
+            cells[(config.get("world"), config.get("seed"), team)][r["label"]].append(cp_rows)
+    for field in GROWTH + ["rel_asset"]:
+        out.append("\n### Paired difference to %s: %s (mean ± sd over cells, n cells)\n" % (label_base, field))
+        out.append("| label | " + " | ".join("turn %s" % cp for cp in cps) + " |")
+        out.append("|---|" + "---|" * len(cps))
+        for label in labels_checked:
+            if label == label_base:
+                continue
+            cells_out = []
+            for cp in cps:
+                diffs = []
+                for key, by_label in cells.items():
+                    if label not in by_label or label_base not in by_label:
+                        continue
+                    def value(games_rows):
+                        v = []
+                        for cp_rows in games_rows:
+                            teams = cp_rows.get(cp, {})
+                            t = key[2]
+                            if t in teams:
+                                if field == "rel_asset":
+                                    total = sum(x["asset_value"] for x in teams.values()) or 1
+                                    v.append(teams[t]["asset_value"] * len(teams) / total)
+                                else:
+                                    v.append(teams[t][field])
+                        return statistics.mean(v) if v else None
+                    a, b = value(by_label[label]), value(by_label[label_base])
+                    if a is not None and b is not None:
+                        diffs.append(a - b)
+                m, sd = mean_sd(diffs)
+                cells_out.append("-" if m is None else "%+.2f ± %.2f (%d)" % (m, sd, len(diffs)))
+            out.append("| %s | %s |" % (label, " | ".join(cells_out)))
 
 
 def mean_sd(values):
@@ -101,15 +159,28 @@ def main():
     parser.add_argument("--csv")
     parser.add_argument("--md")
     parser.add_argument("--group", default="label", choices=["label", "slot"])
+    parser.add_argument("--checkpoints", default="25,50,75,100",
+                        help="comma separated turns, \"final\" is always added (default 25,50,75,100)")
+    parser.add_argument("--base", default=None, help="label of the base team for the paired differences")
+    parser.add_argument("--world", default="", help="only games whose world contains this text")
+    parser.add_argument("--games", default="", help="only games whose id matches this regular expression")
+    parser.add_argument("--exclude", default="", help="skip games whose id matches this regular expression")
+    parser.add_argument("--reference", action="store_true", help="print David's mine counts in the mines table")
     args = parser.parse_args()
+
+    global CHECKPOINTS
+    CHECKPOINTS = [int(x) for x in args.checkpoints.split(",") if x] + ["final"]
 
     games = []
     for d in args.dirs:
         for path in sorted(glob.glob(os.path.join(d, "*.jsonl"))):
             if os.path.basename(path) == "failures.jsonl":
                 continue
+            gid = os.path.basename(path)[:-len(".jsonl")]
+            if (args.games and not re.search(args.games, gid)) or (args.exclude and re.search(args.exclude, gid)):
+                continue
             loaded = load_game(path)
-            if loaded:
+            if loaded and args.world.lower() in str(loaded[0].get("world", "")).lower():
                 games.append((os.path.basename(path)[:-len(".jsonl")], loaded[0], checkpoint_rows(loaded[1])))
 
     if not games:
@@ -165,7 +236,9 @@ def main():
         n = len(rel_assets[label].get("final", []))
         cells = [fmt(*mean_sd(rel_assets[label].get(cp, [])), digits=2) for cp in CHECKPOINTS]
         out.append("| %s | %d | %s |" % (label, n, " | ".join(cells)))
-    for field in ["asset_value", "capacity", "mines", "factories", "units_built"]:
+    for field in ["asset_value", "capacity", "mines", "factories", "units_built"] + [
+            f for f in GROWTH + ["mines_waiting", "builders_idle", "constructors"]
+            if f not in ("mines", "capacity", "factories")]:
         out.append("\n### %s (mean ± sd)\n" % field)
         out.append("| %s | " % args.group + " | ".join("turn %s" % cp if cp != "final" else "final" for cp in CHECKPOINTS) + " |")
         out.append("|---|" + "---|" * len(CHECKPOINTS))
@@ -173,6 +246,12 @@ def main():
             cells = [fmt(*mean_sd(stats[label].get((field, cp), [])), digits=1 if field in ("mines", "factories") else 0)
                      for cp in CHECKPOINTS]
             out.append("| %s | %s |" % (label, " | ".join(cells)))
+        if field == "mines" and args.reference:
+            for name, ref in REFERENCE.items():
+                cells = [str(ref[cp]) if cp in ref else "-" for cp in CHECKPOINTS]
+                out.append("| David, %s | %s |" % (name, " | ".join(cells)))
+    if args.base:
+        paired_table(games, args.base, labels, out, [cp for cp in CHECKPOINTS if cp != "final"] + ["final"])
     out.append("\n### Survival and rank at the end\n")
     out.append("| %s | team-games | survival | mean rank by asset_value | mean rank / teams |" % args.group)
     out.append("|---|---|---|---|---|")

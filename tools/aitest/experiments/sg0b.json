@@ -1,0 +1,31 @@
+[
+ {
+  "id": "e0_score_hit",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 2,
+  "turns": 150,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 100,
+  "teams": [
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   }
+  ],
+  "victory_type": "score"
+ }
+]

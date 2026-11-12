@@ -1,0 +1,369 @@
+[
+ {
+  "id": "e0_two",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 1,
+  "turns": 20,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "e1_ee_normalgreen_s1001_slot1",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 1001,
+  "turns": 250,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "e0_large8",
+  "world": "LARGE_GREEN.WRL",
+  "seed": 1,
+  "turns": 60,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Fortress"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   },
+   {
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "e0_score",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 2,
+  "turns": 150,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 500,
+  "teams": [
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   }
+  ],
+  "victory_type": "score"
+ },
+ {
+  "id": "e0_sw_reserve",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 3,
+  "turns": 60,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "switches": {
+     "reserve": 3
+    }
+   },
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   }
+  ]
+ },
+ {
+  "id": "e0_sw_constructor_cap",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 3,
+  "turns": 60,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "switches": {
+     "constructor_cap": 12
+    }
+   },
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   }
+  ]
+ },
+ {
+  "id": "e0_sw_idle_ok",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 3,
+  "turns": 60,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "switches": {
+     "idle_ok": 1
+    }
+   },
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   }
+  ]
+ },
+ {
+  "id": "e0_sw_storage_cap",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 3,
+  "turns": 60,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "switches": {
+     "storage_cap": 2000
+    }
+   },
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   }
+  ]
+ },
+ {
+  "id": "e0_sw_survey_ring",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 3,
+  "turns": 60,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "switches": {
+     "survey_ring": 1
+    }
+   },
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   }
+  ]
+ },
+ {
+  "id": "e0_sw_mine_reach",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 3,
+  "turns": 60,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "switches": {
+     "mine_reach": 20
+    }
+   },
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   }
+  ]
+ },
+ {
+  "id": "e0_sw_factory_per_mines",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 3,
+  "turns": 60,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "switches": {
+     "factory_per_mines": 4
+    }
+   },
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   }
+  ]
+ },
+ {
+  "id": "e0_sw_no_end_estimate",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 3,
+  "turns": 60,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 60,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "switches": {
+     "no_end_estimate": 1
+    }
+   },
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   },
+   {
+    "economy": "Early Economy"
+   }
+  ]
+ }
+]

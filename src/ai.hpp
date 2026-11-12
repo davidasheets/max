@@ -67,5 +67,7 @@ bool TaskManager_NeedToReserveRawMaterials(uint16_t team);
 /* material priority: true while planned mines wait and the stock is below what the next mine takes (task_manager.cpp) */
 bool TaskManager_IsRawReservedForMines(uint16_t team, ResourceID unit_type);
 int32_t TaskManager_GetWaitingMineCount(uint16_t team);
+/* mines of the team that a constructor is building at this moment (task_manager.cpp) */
+int32_t TaskManager_GetBuildingMineCount(uint16_t team);
 
 #endif /* AI_HPP */

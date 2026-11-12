@@ -25,6 +25,7 @@
 #include "aieconomy.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
+#include "autoplay.hpp"
 #include "resource_manager.hpp"
 #include "surveycoordination.hpp"
 #include "task_manager.hpp"
@@ -130,7 +131,8 @@ bool TaskSurvey::Execute(UnitInfo& unit) {
             }
 
             /* survey first: the ground the base can grow into comes before squares farther out */
-            if (AiEconomy_Get(m_team, AI_ECONOMY_SURVEY_FIRST)) {
+            if (AiEconomy_Get(m_team, AI_ECONOMY_SURVEY_FIRST) ||
+                Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_SURVEY_RING, 0)) {
                 Point ring_site;
 
                 if ((!location_found || !IsNearBase(best_site)) &&

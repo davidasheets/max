@@ -26,6 +26,7 @@
 #include "aieconomy.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
+#include "autoplay.hpp"
 #include "builder.hpp"
 #include "cargo.hpp"
 #include "game_manager.hpp"
@@ -60,6 +61,23 @@ int32_t TaskManager_GetWaitingMineCount(uint16_t team) {
             TaskCreate* task = dynamic_cast<TaskCreate*>(it->Get());
 
             if (task->GetUnitType() == MININGST && !task->IsActivelyBuilding()) {
+                ++count;
+            }
+        }
+    }
+
+    return count;
+}
+
+/* mines that a constructor is building at this moment */
+int32_t TaskManager_GetBuildingMineCount(uint16_t team) {
+    int32_t count{0};
+
+    for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end; ++it) {
+        if ((*it).GetTeam() == team && (*it).GetType() == TaskType_TaskCreateBuilding) {
+            TaskCreate* task = dynamic_cast<TaskCreate*>(it->Get());
+
+            if (task->GetUnitType() == MININGST && task->IsActivelyBuilding()) {
                 ++count;
             }
         }
@@ -115,7 +133,8 @@ static bool TaskManager_IsBuilderShort(ResourceID unit_type, uint16_t team) {
             }
         }
 
-        if (constructors < waiting_mines && constructors < 6) {
+        if (constructors < waiting_mines &&
+            constructors < Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_CONSTRUCTOR_CAP, 6)) {
             return true;
         }
     }
@@ -157,7 +176,7 @@ bool TaskManager::IsUnitNeeded(ResourceID unit_type, uint16_t team, uint16_t tas
 
     int32_t available_count = 0;
     int32_t requested_count = 0;
-    int32_t turns_till_mission_end = Task_EstimateTurnsTillMissionEnd();
+    int32_t turns_till_mission_end = Task_EstimateTurnsTillMissionEnd(team);
     SmartList<UnitInfo>* unit_list;
 
     if (turns_till_mission_end >=
@@ -174,7 +193,10 @@ bool TaskManager::IsUnitNeeded(ResourceID unit_type, uint16_t team, uint16_t tas
                 if ((*it).team == team && (*it).GetUnitType() == unit_type) {
                     ++available_count;
 
-                    if (!(*it).GetTask()) {
+                    /* idle_ok (autoplay): an idle constructor does not stop an order while mines wait */
+                    if (!(*it).GetTask() &&
+                        !(unit_type == CONSTRCT && Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_IDLE_OK, 0) &&
+                          TaskManager_GetWaitingMineCount(team) > 0)) {
                         return false;
                     }
                 }
