@@ -5199,23 +5199,46 @@ void GameManager_PathBuild(UnitInfo* unit) {
     SDL_assert(GameManager_TempTape != nullptr);
 
     /* a square starts at the engineer and goes round it: the first square, the one next to it along x, the one
-     * diagonally and the one next to the first along y, the last one is the end of the path
+     * diagonally and the one next to the first along y, the last one is the end of the path; the other way round
+     * (along y first) when the engineer could not leave that last square
      */
     const bool square_build = GameManager_IsSquareBuild(unit);
     const int32_t step_x = (GameManager_TempTape->grid_x == unit->grid_x) ? 1 : -1;
     const int32_t step_y = (GameManager_TempTape->grid_y == unit->grid_y) ? 1 : -1;
-    const int32_t end_x = square_build ? unit->grid_x : GameManager_TempTape->grid_x;
-    const int32_t end_y = square_build ? unit->grid_y + step_y : GameManager_TempTape->grid_y;
+    const ResourceID unit_type = unit->GetConstructedUnitType();
+    /* ground covers and mines leave the square of the engineer free */
+    const bool is_blocking = unit_type != ROAD && unit_type != BRIDGE && unit_type != WTRPLTFM &&
+                             unit_type != CNCT_4W && unit_type != LANDMINE && unit_type != SEAMINE &&
+                             !(ResourceManager_GetUnit(unit_type).GetFlags() & (GROUND_COVER | CONNECTOR_UNIT));
+    Rect square;
+    bool y_first = false;
+
+    if (square_build) {
+        const int32_t ulx = std::min<int32_t>(unit->grid_x, unit->grid_x + step_x);
+        const int32_t uly = std::min<int32_t>(unit->grid_y, unit->grid_y + step_y);
+
+        rect_init(&square, ulx, uly, ulx + 2, uly + 2);
+
+        /* The engineer can go round the square either way and ends next to its first square, along y or along x.
+         * By then the other three squares are built on, so it takes the way whose last square it can leave.
+         */
+        if (is_blocking &&
+            GameManager_IsBuilderTrapped(unit, unit->grid_x, unit->grid_y + step_y, unit_type, &square) &&
+            !GameManager_IsBuilderTrapped(unit, unit->grid_x + step_x, unit->grid_y, unit_type, &square)) {
+            y_first = true;
+        }
+    }
+
+    const int32_t end_x =
+        square_build ? (y_first ? unit->grid_x + step_x : unit->grid_x) : GameManager_TempTape->grid_x;
+    const int32_t end_y =
+        square_build ? (y_first ? unit->grid_y : unit->grid_y + step_y) : GameManager_TempTape->grid_y;
 
     if (unit->team == GameManager_PlayerTeam &&
         ResourceManager_GetSettings()->GetNumericValue("warn_trapped_builder")) {
-        const ResourceID unit_type = unit->GetConstructedUnitType();
-
-        /* ground covers and mines leave the square of the engineer free */
-        if (unit_type != ROAD && unit_type != BRIDGE && unit_type != WTRPLTFM && unit_type != CNCT_4W &&
-            unit_type != LANDMINE && unit_type != SEAMINE &&
-            !(ResourceManager_GetUnit(unit_type).GetFlags() & (GROUND_COVER | CONNECTOR_UNIT)) &&
-            GameManager_IsBuilderTrapped(unit, end_x, end_y, unit_type)) {
+        /* the other squares of a square are built on by the time the engineer stands on the last one */
+        if (is_blocking &&
+            GameManager_IsBuilderTrapped(unit, end_x, end_y, unit_type, square_build ? &square : nullptr)) {
             char message[300];
 
             snprintf(message, sizeof(message), _(d774),
@@ -5228,9 +5251,7 @@ void GameManager_PathBuild(UnitInfo* unit) {
                 return;
             }
 
-        } else if (unit_type != ROAD && unit_type != BRIDGE && unit_type != WTRPLTFM && unit_type != CNCT_4W &&
-                   unit_type != LANDMINE && unit_type != SEAMINE &&
-                   !(ResourceManager_GetUnit(unit_type).GetFlags() & (GROUND_COVER | CONNECTOR_UNIT))) {
+        } else if (is_blocking) {
             /* the new building can also take the last way out of a builder at work next to it */
             ResourceID trapped_type = INVALID_ID;
             UnitInfo* trapped = GameManager_FindBuilderTrappedBy(unit, end_x, end_y, unit_type, &trapped_type);
@@ -5271,7 +5292,12 @@ void GameManager_PathBuild(UnitInfo* unit) {
         (unit->grid_x != unit->move_to_grid_x || unit->grid_y != unit->move_to_grid_y)) {
         unit->path = new (std::nothrow) GroundPath(unit->move_to_grid_x, unit->move_to_grid_y);
 
-        if (square_build) {
+        if (square_build && y_first) {
+            unit->path->AppendLinearSteps(0, step_y);
+            unit->path->AppendLinearSteps(step_x, 0);
+            unit->path->AppendLinearSteps(0, -step_y);
+
+        } else if (square_build) {
             unit->path->AppendLinearSteps(step_x, 0);
             unit->path->AppendLinearSteps(0, step_y);
             unit->path->AppendLinearSteps(-step_x, 0);
