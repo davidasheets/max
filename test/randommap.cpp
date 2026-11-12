@@ -156,3 +156,133 @@ TEST(RandomMapTest, GeneratesFromOriginalMaps) {
     EXPECT_EQ(report.land_percent, 0.0);
     EXPECT_EQ(report.groups_placed, 0);
 }
+
+/* Needs the original maps (MAX_DATA): painting, coastline, stamps and undo of the map editor. */
+TEST(RandomMapTest, EditorStrokesCoastAndUndo) {
+    const char* folder = std::getenv("MAX_DATA");
+
+    if (!folder) {
+        GTEST_SKIP() << "MAX_DATA not set";
+    }
+
+    const auto read = [folder](const std::string& name) {
+        std::ifstream file(std::string(folder) + "/" + name, std::ios::binary);
+
+        return std::vector<uint8_t>((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+    };
+
+    Library library;
+    const char* names[] = {"SNOW", "CRATER", "GREEN", "DESERT"};
+
+    for (int32_t i = 0; i < 24; ++i) {
+        const std::string label = std::string(names[i / 6]) + "_" + std::to_string(i % 6 + 1) + ".WRL";
+
+        ASSERT_TRUE(library.AddMap(read(label), label));
+    }
+
+    library.Finish();
+
+    Wrl map;
+
+    ASSERT_TRUE(map.Parse(read("GREEN_2.WRL")));
+
+    const int32_t set = library.FindByPalette(map.palette);
+
+    ASSERT_GE(set, 0);
+
+    Editor editor(*library.Get(set), map, 7);
+    const auto is_water = [&](int32_t x, int32_t y) { return editor.TilePass(editor.TileAt(x, y)) == PASS_WATER; };
+
+    /* a 12 x 12 block of open water */
+    int32_t bx = -1;
+    int32_t by = -1;
+
+    for (int32_t y = 2; y < editor.Height() - 14 && bx < 0; ++y) {
+        for (int32_t x = 2; x < editor.Width() - 14 && bx < 0; ++x) {
+            bool water = true;
+
+            for (int32_t dy = 0; dy < 12 && water; ++dy) {
+                for (int32_t dx = 0; dx < 12 && water; ++dx) {
+                    water = is_water(x + dx, y + dy);
+                }
+            }
+
+            if (water) {
+                bx = x;
+                by = y;
+            }
+        }
+    }
+
+    ASSERT_GE(bx, 0);
+
+    const auto before = editor.Build().Serialize();
+
+    editor.BeginStroke();
+    editor.PaintBox(bx + 3, by + 3, bx + 8, by + 8, true);
+
+    int32_t painted = 0;
+    const int32_t coast = editor.EndStroke(true, &painted);
+
+    EXPECT_EQ(painted, 36);
+    EXPECT_GT(coast, 0);
+    EXPECT_TRUE(editor.IsChanged());
+
+    int32_t x0, y0, x1, y1;
+
+    editor.GetChangedBounds(x0, y0, x1, y1);
+    EXPECT_GE(x0, bx + 2);
+    EXPECT_LE(x1, bx + 9);
+
+    /* the new island: land inside, coast tiles (neither land nor water) around it */
+    EXPECT_TRUE(editor.IsLand(bx + 5, by + 5));
+    EXPECT_FALSE(editor.IsLand(bx + 2, by + 5));
+    EXPECT_FALSE(is_water(bx + 2, by + 5));
+    EXPECT_TRUE(is_water(bx, by));
+
+    /* a rock group goes on land only */
+    const auto& stamps = library.Get(set)->Stamps();
+
+    EXPECT_FALSE(editor.CanPlaceStamp(stamps.front(), bx, by));
+
+    const Stamp* small = nullptr;
+
+    for (const auto& stamp : stamps) {
+        if (stamp.width <= 2 && stamp.height <= 2) {
+            small = &stamp;
+            break;
+        }
+    }
+
+    ASSERT_NE(small, nullptr);
+    ASSERT_TRUE(editor.CanPlaceStamp(*small, bx + 5, by + 5));
+
+    editor.BeginStroke();
+    EXPECT_TRUE(editor.PlaceStamp(*small, bx + 5, by + 5));
+    editor.EndStroke(false);
+
+    for (const auto& cell : small->cells) {
+        EXPECT_EQ(editor.TileAt(bx + 5 + cell.dx, by + 5 + cell.dy), library.Get(set)->MajorityIndex(cell.tile));
+    }
+
+    /* undo both strokes: the map is the original again; redo brings the island back */
+    EXPECT_TRUE(editor.Undo());
+    EXPECT_TRUE(editor.Undo());
+    EXPECT_FALSE(editor.CanUndo());
+    EXPECT_FALSE(editor.IsChanged());
+    EXPECT_EQ(editor.Build().Serialize(), before);
+    EXPECT_TRUE(editor.Redo());
+    EXPECT_TRUE(editor.IsLand(bx + 5, by + 5));
+
+    /* fill spreads over the whole connected sea */
+    editor.BeginStroke();
+    editor.PaintFill(bx, by, true);
+    editor.EndStroke(true);
+    EXPECT_TRUE(editor.IsLand(bx, by));
+    EXPECT_FALSE(is_water(bx + 11, by + 11));
+
+    Wrl saved;
+
+    ASSERT_TRUE(saved.Parse(editor.Build().Serialize()));
+    EXPECT_EQ(saved.width, map.width);
+}

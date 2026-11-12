@@ -816,20 +816,55 @@ void Library::Finish() {
 static constexpr double Smoothing = 0.05;
 
 /* The map being built: a library tile index per cell. */
+/* The map being built or edited: a reference per cell. A reference >= 0 is a library tile of the tile set; tiles of
+ * an opened map that are not in the tile set are "foreign" tiles, referenced as -2 - k (k indexes foreign_shapes and
+ * the editor's own list of those tiles). -1 means no tile (outside the map).
+ */
+struct Change {
+    int32_t cell;
+    int32_t before;
+    int32_t after;
+};
+
 struct Document {
     const TileSet& set;
     int32_t width;
     int32_t height;
     std::vector<int32_t> cells;
+    std::vector<TileShape> foreign_shapes;
+    std::vector<Change>* stroke{nullptr};
+
+    [[nodiscard]] static bool IsForeign(int32_t ref) { return ref <= -2; }
+    [[nodiscard]] static int32_t ForeignIndex(int32_t ref) { return -2 - ref; }
 
     [[nodiscard]] int32_t At(int32_t x, int32_t y) const {
         return (x >= 0 && x < width && y >= 0 && y < height) ? cells[y * width + x] : -1;
     }
 
-    void Paint(int32_t x, int32_t y, int32_t tile) {
-        if (x >= 0 && x < width && y >= 0 && y < height) {
-            cells[y * width + x] = set.MajorityIndex(tile);
+    [[nodiscard]] const TileShape& Shape(int32_t ref) const {
+        return ref >= 0 ? set.Shape(ref) : foreign_shapes[ForeignIndex(ref)];
+    }
+
+    /* paints a library tile with its majority terrain value; returns true if the cell changed */
+    bool Paint(int32_t x, int32_t y, int32_t tile) {
+        if (x < 0 || x >= width || y < 0 || y >= height) {
+            return false;
         }
+
+        const int32_t cell = y * width + x;
+        const int32_t after = set.MajorityIndex(tile);
+
+        if (cells[cell] == after) {
+            return false;
+        }
+
+        if (stroke) {
+            stroke->push_back({cell, cells[cell], after});
+        }
+
+        cells[cell] = after;
+
+        return true;
     }
 };
 
@@ -956,6 +991,7 @@ class CoastBuilder {
     std::array<std::vector<int32_t>, 16> m_candidates;
     std::vector<float> m_cost_cache;
     int32_t m_tile_count;
+    const Document* m_doc{nullptr};
 
 public:
     explicit CoastBuilder(const TileSet& set) : m_set(set), m_tile_count(static_cast<int32_t>(set.GetTileCount())) {
@@ -988,8 +1024,24 @@ public:
     [[nodiscard]] const std::vector<int32_t>& Candidates(uint8_t pattern) const { return m_candidates[pattern]; }
     [[nodiscard]] bool HasPattern(uint8_t pattern) const { return !m_candidates[pattern].empty(); }
 
-    /* cost of tile a left of (or above) tile b */
+    static float Mismatch(const TileShape& sa, const TileShape& sb, bool horizontal) {
+        const auto& ea = horizontal ? sa.right : sa.bottom;
+        const auto& eb = horizontal ? sb.left : sb.top;
+        int32_t mismatch = 0;
+
+        for (int32_t i = 0; i < TileSize; ++i) {
+            mismatch += std::abs(ea[i] - eb[i]);
+        }
+
+        return 1.0f + mismatch;
+    }
+
+    /* cost of tile a left of (or above) tile b; foreign tiles of an opened map are compared by their edges only */
     float EdgeCost(int32_t a, int32_t b, bool horizontal) {
+        if (a < 0 || b < 0) {
+            return Mismatch(m_doc->Shape(a), m_doc->Shape(b), horizontal);
+        }
+
         float& cached = m_cost_cache[(static_cast<size_t>(a) * m_tile_count + b) * 2 + horizontal];
 
         if (cached >= 0.0f) {
@@ -1002,22 +1054,15 @@ public:
             return cached;
         }
 
-        const auto& sa = m_set.Shape(a);
-        const auto& sb = m_set.Shape(b);
-        const auto& ea = horizontal ? sa.right : sa.bottom;
-        const auto& eb = horizontal ? sb.left : sb.top;
-        int32_t mismatch = 0;
-
-        for (int32_t i = 0; i < TileSize; ++i) {
-            mismatch += std::abs(ea[i] - eb[i]);
-        }
-
-        cached = 1.0f + mismatch;
+        cached = Mismatch(m_set.Shape(a), m_set.Shape(b), horizontal);
 
         return cached;
     }
 
-    void Build(Document& doc, uint32_t seed, int32_t restarts = 4);
+    /* Gives land matching shorelines. With \p region only those cells may change (the editor's strokes), without it
+     * the whole map. Returns the number of cells changed.
+     */
+    int32_t Build(Document& doc, uint32_t seed, const std::vector<uint8_t>* region = nullptr, int32_t restarts = 4);
 
 private:
     struct Solver {
@@ -1043,7 +1088,7 @@ private:
                 const int32_t n = ny * doc.width + nx;
                 const int32_t other = is_variable[n] ? assign[n] : doc.cells[n];
 
-                if (other < 0) {
+                if (other == -1) {
                     continue;
                 }
 
@@ -1097,15 +1142,28 @@ private:
     };
 };
 
-void CoastBuilder::Build(Document& doc, uint32_t seed, int32_t restarts) {
+int32_t CoastBuilder::Build(Document& doc, uint32_t seed, const std::vector<uint8_t>* region, int32_t restarts) {
     const int32_t w = doc.width;
     const int32_t h = doc.height;
     const int32_t cells = w * h;
     std::vector<uint8_t> land(cells);
 
+    m_doc = &doc;
+
     for (int32_t i = 0; i < cells; ++i) {
-        land[i] = m_set.Shape(doc.cells[i]).pattern == PatternLand;
+        land[i] = doc.Shape(doc.cells[i]).pattern == PatternLand;
     }
+
+    /* a region grows by the neighbours of cells that the saddle fix turns into land, so that the shores around them
+     * are fitted as well
+     */
+    std::vector<uint8_t> grown;
+
+    if (region) {
+        grown = *region;
+    }
+
+    const auto in_region = [&](int32_t i) { return !region || grown[i]; };
 
     const auto is_land = [&](int32_t x, int32_t y) { return x >= 0 && x < w && y >= 0 && y < h && land[y * w + x]; };
 
@@ -1126,14 +1184,30 @@ void CoastBuilder::Build(Document& doc, uint32_t seed, int32_t restarts) {
 
         for (int32_t y = 0; y < h; ++y) {
             for (int32_t x = 0; x < w; ++x) {
-                targets[y * w + x] = target_pattern(x, y);
+                if (in_region(y * w + x)) {
+                    targets[y * w + x] = target_pattern(x, y);
+                }
             }
         }
 
         for (int32_t i = 0; i < cells; ++i) {
-            if (!HasPattern(targets[i]) && !land[i]) {
+            if (in_region(i) && !HasPattern(targets[i]) && !land[i]) {
                 land[i] = 1;
                 changed = true;
+
+                if (region) {
+                    for (int32_t dy = -1; dy <= 1; ++dy) {
+                        for (int32_t dx = -1; dx <= 1; ++dx) {
+                            const int32_t nx = i % w + dx;
+                            const int32_t ny = i / w + dy;
+
+                            if (nx >= 0 && nx < w && ny >= 0 && ny < h && !grown[ny * w + nx]) {
+                                grown[ny * w + nx] = 1;
+                                targets[ny * w + nx] = target_pattern(nx, ny);
+                            }
+                        }
+                    }
+                }
             }
         }
 
@@ -1144,7 +1218,9 @@ void CoastBuilder::Build(Document& doc, uint32_t seed, int32_t restarts) {
 
     for (int32_t y = 0; y < h; ++y) {
         for (int32_t x = 0; x < w; ++x) {
-            targets[y * w + x] = target_pattern(x, y);
+            if (in_region(y * w + x)) {
+                targets[y * w + x] = target_pattern(x, y);
+            }
         }
     }
 
@@ -1153,8 +1229,12 @@ void CoastBuilder::Build(Document& doc, uint32_t seed, int32_t restarts) {
     std::vector<uint8_t> is_variable(cells, 0);
 
     for (int32_t i = 0; i < cells; ++i) {
+        if (!in_region(i)) {
+            continue;
+        }
+
         const uint8_t target = targets[i];
-        const uint8_t current = m_set.Shape(doc.cells[i]).pattern;
+        const uint8_t current = doc.Shape(doc.cells[i]).pattern;
 
         if (!HasPattern(target)) {
             continue;
@@ -1179,7 +1259,7 @@ void CoastBuilder::Build(Document& doc, uint32_t seed, int32_t restarts) {
 
                 const int32_t n = ny * w + nx;
 
-                if (targets[n] != m_set.Shape(doc.cells[n]).pattern) {
+                if (in_region(n) && targets[n] != doc.Shape(doc.cells[n]).pattern) {
                     fits = false;
                     break;
                 }
@@ -1202,7 +1282,7 @@ void CoastBuilder::Build(Document& doc, uint32_t seed, int32_t restarts) {
     }
 
     if (variables.empty()) {
-        return;
+        return 0;
     }
 
     Rng rng(seed);
@@ -1249,9 +1329,13 @@ void CoastBuilder::Build(Document& doc, uint32_t seed, int32_t restarts) {
         }
     }
 
+    int32_t changed = 0;
+
     for (const auto c : variables) {
-        doc.Paint(c % w, c / w, best[c]);
+        changed += doc.Paint(c % w, c / w, best[c]);
     }
+
+    return changed;
 }
 
 /* -------------------------------------------------------------------------------------------- land / water mask */
@@ -2082,7 +2166,13 @@ static int32_t AverageColorIndex(const uint8_t* pixels, const std::vector<uint8_
     return best;
 }
 
-static void BuildWrl(const Document& doc, Wrl& out) {
+struct ForeignTile {
+    std::vector<uint8_t> pixels;
+    uint8_t pass_value;
+    uint8_t minimap_color;
+};
+
+static void BuildWrl(const Document& doc, Wrl& out, const std::vector<ForeignTile>* foreign = nullptr) {
     const auto& set = doc.set;
     std::vector<int32_t> used(doc.cells);
 
@@ -2100,10 +2190,22 @@ static void BuildWrl(const Document& doc, Wrl& out) {
 
     for (size_t i = 0; i < used.size(); ++i) {
         const int32_t tile = used[i];
+
+        remap[tile] = static_cast<int32_t>(i);
+
+        if (Document::IsForeign(tile)) {
+            const auto& foreign_tile = (*foreign)[Document::ForeignIndex(tile)];
+
+            out.tiles.insert(out.tiles.end(), foreign_tile.pixels.begin(), foreign_tile.pixels.end());
+            out.pass_table.push_back(foreign_tile.pass_value);
+            colors.push_back(foreign_tile.minimap_color);
+
+            continue;
+        }
+
         const auto& library_tile = set.Tile(tile);
         const uint8_t* pixels = set.Pixels(tile);
 
-        remap[tile] = static_cast<int32_t>(i);
         out.tiles.insert(out.tiles.end(), pixels, pixels + TileBytes);
         out.pass_table.push_back(library_tile.pass_value);
         colors.push_back(static_cast<uint8_t>(
@@ -2123,6 +2225,9 @@ static void BuildWrl(const Document& doc, Wrl& out) {
 
 /* -------------------------------------------------------------------------------------------------- generation */
 
+static void RefineTerrain(Document& doc, const TerrainSampler& sampler, const std::vector<int32_t>& cells, Rng& rng,
+                          int32_t sweeps);
+
 static void FillTerrain(Document& doc, const TerrainSampler& sampler, const std::vector<int32_t>& cells, Rng& rng,
                         int32_t sweeps) {
     const auto paint = [&](int32_t cell) {
@@ -2138,7 +2243,21 @@ static void FillTerrain(Document& doc, const TerrainSampler& sampler, const std:
         paint(cell);
     }
 
-    /* re-draw the cells with all neighbours known so the patch settles into combinations the originals used */
+    RefineTerrain(doc, sampler, cells, rng, sweeps);
+}
+
+/* re-draws the cells with all neighbours known so the patch settles into combinations the originals used */
+static void RefineTerrain(Document& doc, const TerrainSampler& sampler, const std::vector<int32_t>& cells, Rng& rng,
+                          int32_t sweeps) {
+    const auto paint = [&](int32_t cell) {
+        const int32_t x = cell % doc.width;
+        const int32_t y = cell / doc.width;
+        const int32_t tile =
+            sampler.Sample(rng, doc.At(x - 1, y), doc.At(x + 1, y), doc.At(x, y - 1), doc.At(x, y + 1));
+
+        doc.Paint(x, y, tile);
+    };
+
     std::vector<int32_t> refine;
 
     for (const auto cell : cells) {
@@ -2180,7 +2299,9 @@ bool Generate(const TileSet& set, const Settings& settings, Wrl& out, Report& re
 
     const Mask mask = GenerateMask(s, rng);
 
-    Document doc{set, w, h, std::vector<int32_t>(static_cast<size_t>(w) * h, coast.Candidates(PatternWater).front())};
+    Document doc{set, w,
+                 h,   std::vector<int32_t>(static_cast<size_t>(w) * h, coast.Candidates(PatternWater).front()),
+                 {},  nullptr};
     const TerrainSampler water(set, coast.Candidates(PatternWater));
     const TerrainSampler land(set, coast.Candidates(PatternLand));
     std::vector<int32_t> cells(static_cast<size_t>(w) * h);
@@ -2254,6 +2375,434 @@ std::string FileStem(const std::string& title) {
     }
 
     return stem.substr(0, 40);
+}
+
+/* ------------------------------------------------------------------------------------------------------- editing */
+
+int32_t TileSet::Find(const uint8_t* pixels, uint8_t pass_value) const {
+    const auto picture = m_picture_index.find(std::string(reinterpret_cast<const char*>(pixels), TileBytes));
+
+    if (picture == m_picture_index.end()) {
+        return -1;
+    }
+
+    const auto tile = m_tile_index.find(picture->second * 4 + pass_value);
+
+    return tile == m_tile_index.end() ? -1 : tile->second;
+}
+
+int32_t GetStampCategory(const Stamp& stamp) {
+    const int32_t a = std::min(stamp.width, stamp.height);
+    const int32_t b = std::max(stamp.width, stamp.height);
+
+    if (b > 3) {
+        return STAMP_LARGER;
+    }
+
+    static constexpr int32_t categories[3][3] = {
+        {STAMP_1X1, STAMP_1X2, STAMP_1X3}, {STAMP_1X2, STAMP_2X2, STAMP_2X3}, {STAMP_1X3, STAMP_2X3, STAMP_3X3}};
+
+    return categories[a - 1][b - 1];
+}
+
+int32_t Library::FindByPalette(const std::vector<uint8_t>& palette) const {
+    for (size_t i = 0; i < m_sets.size(); ++i) {
+        if (m_sets[i]->GetPalette() == palette) {
+            return static_cast<int32_t>(i);
+        }
+    }
+
+    return -1;
+}
+
+Editor::Editor(const TileSet& set, const Wrl& map, uint64_t seed)
+    : m_set(set),
+      m_doc(std::make_unique<Document>(
+          Document{set, map.width, map.height, std::vector<int32_t>(map.tile_map.size()), {}, nullptr})),
+      m_coast(std::make_unique<CoastBuilder>(set)),
+      m_rng(seed) {
+    m_land = std::make_unique<TerrainSampler>(set, m_coast->Candidates(PatternLand));
+    m_water = std::make_unique<TerrainSampler>(set, m_coast->Candidates(PatternWater));
+
+    /* each map tile becomes the library tile with the same picture and terrain value, or stays a tile of its own */
+    std::vector<int32_t> refs(map.TileCount());
+    std::vector<int32_t> first_cell(map.TileCount(), -1);
+
+    for (size_t cell = 0; cell < map.tile_map.size(); ++cell) {
+        if (first_cell[map.tile_map[cell]] < 0) {
+            first_cell[map.tile_map[cell]] = static_cast<int32_t>(cell);
+        }
+    }
+
+    for (int32_t i = 0; i < map.TileCount(); ++i) {
+        refs[i] = set.Find(map.Tile(i), map.pass_table[i]);
+
+        if (refs[i] < 0) {
+            ForeignTile tile;
+
+            tile.pixels.assign(map.Tile(i), map.Tile(i) + TileBytes);
+            tile.pass_value = map.pass_table[i];
+            tile.minimap_color = first_cell[i] >= 0 ? map.minimap[first_cell[i]]
+                                                    : static_cast<uint8_t>(AverageColorIndex(map.Tile(i), map.palette));
+
+            refs[i] = -2 - static_cast<int32_t>(m_foreign.size());
+            m_doc->foreign_shapes.push_back(MakeShape(map.Tile(i)));
+            m_foreign.push_back(std::move(tile));
+        }
+    }
+
+    for (size_t cell = 0; cell < map.tile_map.size(); ++cell) {
+        m_doc->cells[cell] = refs[map.tile_map[cell]];
+    }
+
+    m_original = m_doc->cells;
+    m_touched.assign(m_doc->cells.size(), 0);
+}
+
+Editor::~Editor() = default;
+
+int32_t Editor::Width() const { return m_doc->width; }
+
+int32_t Editor::Height() const { return m_doc->height; }
+
+int32_t Editor::TileAt(int32_t x, int32_t y) const { return m_doc->At(x, y); }
+
+const uint8_t* Editor::TilePixels(int32_t ref) const {
+    return ref >= 0 ? m_set.Pixels(ref) : m_foreign[Document::ForeignIndex(ref)].pixels.data();
+}
+
+uint8_t Editor::TilePass(int32_t ref) const {
+    return ref >= 0 ? m_set.Tile(ref).pass_value : m_foreign[Document::ForeignIndex(ref)].pass_value;
+}
+
+bool Editor::IsLand(int32_t x, int32_t y) const {
+    const int32_t ref = m_doc->At(x, y);
+
+    return ref != -1 && m_doc->Shape(ref).pattern == PatternLand;
+}
+
+const TerrainSampler& Editor::Sampler(bool land) const { return land ? *m_land : *m_water; }
+
+void Editor::BeginStroke() {
+    m_stroke.clear();
+    m_touched_cells.clear();
+    m_doc->stroke = &m_stroke;
+    m_in_stroke = true;
+}
+
+void Editor::TouchCell(int32_t cell) {
+    if (!m_touched[cell]) {
+        m_touched[cell] = 1;
+        m_touched_cells.push_back(cell);
+    }
+}
+
+void Editor::PaintPencil(int32_t x, int32_t y, int32_t size, bool land) {
+    const auto& sampler = Sampler(land);
+    const int32_t x0 = x - (size - 1) / 2;
+    const int32_t y0 = y - (size - 1) / 2;
+
+    for (int32_t cy = y0; cy < y0 + size; ++cy) {
+        for (int32_t cx = x0; cx < x0 + size; ++cx) {
+            if (cx < 0 || cx >= Width() || cy < 0 || cy >= Height() || m_touched[cy * Width() + cx]) {
+                continue;
+            }
+
+            TouchCell(cy * Width() + cx);
+
+            const int32_t tile = sampler.Sample(m_rng, m_doc->At(cx - 1, cy), m_doc->At(cx + 1, cy),
+                                                m_doc->At(cx, cy - 1), m_doc->At(cx, cy + 1));
+
+            m_doc->Paint(cx, cy, tile);
+        }
+    }
+}
+
+void Editor::PaintBox(int32_t x0, int32_t y0, int32_t x1, int32_t y1, bool land) {
+    std::vector<int32_t> cells;
+
+    if (x0 > x1) {
+        std::swap(x0, x1);
+    }
+
+    if (y0 > y1) {
+        std::swap(y0, y1);
+    }
+
+    for (int32_t y = std::max(0, y0); y <= std::min(Height() - 1, y1); ++y) {
+        for (int32_t x = std::max(0, x0); x <= std::min(Width() - 1, x1); ++x) {
+            cells.push_back(y * Width() + x);
+        }
+    }
+
+    FillTerrain(*m_doc, Sampler(land), cells, m_rng, 3);
+}
+
+void Editor::PaintFill(int32_t x, int32_t y, bool land) {
+    const int32_t start = m_doc->At(x, y);
+
+    if (start == -1) {
+        return;
+    }
+
+    /* plain land or open water spreads over all connected plain land or water, whichever tiles it uses */
+    const TerrainSampler* pool = nullptr;
+
+    if (m_land->IsCandidate(start)) {
+        pool = m_land.get();
+
+    } else if (m_water->IsCandidate(start)) {
+        pool = m_water.get();
+    }
+
+    const auto same = [&](int32_t ref) { return pool ? pool->IsCandidate(ref) : ref == start; };
+
+    std::vector<uint8_t> seen(m_doc->cells.size(), 0);
+    std::vector<int32_t> stack{y * Width() + x};
+    std::vector<int32_t> cells;
+
+    seen[stack.front()] = 1;
+
+    while (!stack.empty()) {
+        const int32_t cell = stack.back();
+        const int32_t cx = cell % Width();
+        const int32_t cy = cell / Width();
+
+        stack.pop_back();
+        cells.push_back(cell);
+
+        for (const auto& d : Directions4) {
+            const int32_t nx = cx + d[0];
+            const int32_t ny = cy + d[1];
+
+            if (nx >= 0 && nx < Width() && ny >= 0 && ny < Height() && !seen[ny * Width() + nx] &&
+                same(m_doc->cells[ny * Width() + nx])) {
+                seen[ny * Width() + nx] = 1;
+                stack.push_back(ny * Width() + nx);
+            }
+        }
+    }
+
+    FillTerrain(*m_doc, Sampler(land), cells, m_rng, 3);
+}
+
+bool Editor::CanPlaceStamp(const Stamp& stamp, int32_t ox, int32_t oy) const {
+    for (const auto& cell : stamp.cells) {
+        const int32_t ref = m_doc->At(ox + cell.dx, oy + cell.dy);
+
+        if (ref == -1 || m_doc->Shape(ref).pattern != PatternLand) {
+            return false;
+        }
+
+        const uint8_t pass = TilePass(ref);
+
+        if (pass != PASS_LAND && pass != PASS_BLOCKED) {
+            return false;
+        }
+    }
+
+    return !stamp.cells.empty();
+}
+
+bool Editor::PlaceStamp(const Stamp& stamp, int32_t ox, int32_t oy) {
+    if (!CanPlaceStamp(stamp, ox, oy)) {
+        return false;
+    }
+
+    for (const auto& cell : stamp.cells) {
+        m_doc->Paint(ox + cell.dx, oy + cell.dy, cell.tile);
+    }
+
+    return true;
+}
+
+int32_t Editor::EndStroke(bool coast, int32_t* painted) {
+    int32_t coast_changes = 0;
+
+    if (!m_in_stroke) {
+        return 0;
+    }
+
+    /* pencil strokes: the cells settle into combinations the originals used once all neighbours are known */
+    if (!m_touched_cells.empty()) {
+        std::vector<int32_t> land_cells;
+        std::vector<int32_t> water_cells;
+
+        for (const auto cell : m_touched_cells) {
+            if (m_land->IsCandidate(m_doc->cells[cell])) {
+                land_cells.push_back(cell);
+
+            } else if (m_water->IsCandidate(m_doc->cells[cell])) {
+                water_cells.push_back(cell);
+            }
+        }
+
+        RefineTerrain(*m_doc, *m_land, land_cells, m_rng, 3);
+        RefineTerrain(*m_doc, *m_water, water_cells, m_rng, 3);
+
+        for (const auto cell : m_touched_cells) {
+            m_touched[cell] = 0;
+        }
+
+        m_touched_cells.clear();
+    }
+
+    const size_t painted_changes = m_stroke.size();
+
+    /* coastline: the cells whose land / water corners changed and their neighbours (stroke_neighbourhood) */
+    if (coast && !m_stroke.empty()) {
+        std::vector<uint8_t> region(m_doc->cells.size(), 0);
+        bool any = false;
+
+        for (const auto& change : m_stroke) {
+            if (m_doc->Shape(change.before).pattern == m_doc->Shape(change.after).pattern) {
+                continue;
+            }
+
+            const int32_t x = change.cell % Width();
+            const int32_t y = change.cell / Width();
+
+            for (int32_t dy = -1; dy <= 1; ++dy) {
+                for (int32_t dx = -1; dx <= 1; ++dx) {
+                    if (x + dx >= 0 && x + dx < Width() && y + dy >= 0 && y + dy < Height()) {
+                        region[(y + dy) * Width() + x + dx] = 1;
+                        any = true;
+                    }
+                }
+            }
+        }
+
+        if (any) {
+            coast_changes = m_coast->Build(*m_doc, static_cast<uint32_t>(m_rng.Range(1000000000)), &region);
+        }
+    }
+
+    m_doc->stroke = nullptr;
+    m_in_stroke = false;
+
+    /* one undo step; cells changed back and forth are kept as their first and last state */
+    std::unordered_map<int32_t, size_t> index;
+    std::vector<Change> merged;
+
+    for (const auto& change : m_stroke) {
+        const auto it = index.find(change.cell);
+
+        if (it == index.end()) {
+            index.emplace(change.cell, merged.size());
+            merged.push_back(change);
+
+        } else {
+            merged[it->second].after = change.after;
+        }
+    }
+
+    std::erase_if(merged, [](const Change& change) { return change.before == change.after; });
+
+    m_bounds[0] = INT32_MAX;
+    m_bounds[1] = INT32_MAX;
+    m_bounds[2] = -1;
+    m_bounds[3] = -1;
+
+    for (const auto& change : merged) {
+        m_bounds[0] = std::min(m_bounds[0], change.cell % Width());
+        m_bounds[1] = std::min(m_bounds[1], change.cell / Width());
+        m_bounds[2] = std::max(m_bounds[2], change.cell % Width());
+        m_bounds[3] = std::max(m_bounds[3], change.cell / Width());
+    }
+
+    if (painted) {
+        std::unordered_map<int32_t, bool> painted_cells;
+
+        for (size_t i = 0; i < painted_changes; ++i) {
+            painted_cells[m_stroke[i].cell] = true;
+        }
+
+        *painted = static_cast<int32_t>(painted_cells.size());
+    }
+
+    m_stroke.clear();
+
+    if (!merged.empty()) {
+        m_undo.push_back(std::move(merged));
+        m_redo.clear();
+
+        if (m_undo.size() > 100) {
+            m_undo.erase(m_undo.begin());
+        }
+    }
+
+    return coast_changes;
+}
+
+void Editor::GetChangedBounds(int32_t& x0, int32_t& y0, int32_t& x1, int32_t& y1) const {
+    x0 = m_bounds[0];
+    y0 = m_bounds[1];
+    x1 = m_bounds[2];
+    y1 = m_bounds[3];
+}
+
+bool Editor::Undo() {
+    if (m_undo.empty() || m_in_stroke) {
+        return false;
+    }
+
+    auto changes = std::move(m_undo.back());
+
+    m_undo.pop_back();
+
+    m_bounds[0] = INT32_MAX;
+    m_bounds[1] = INT32_MAX;
+    m_bounds[2] = -1;
+    m_bounds[3] = -1;
+
+    for (auto it = changes.rbegin(); it != changes.rend(); ++it) {
+        m_doc->cells[it->cell] = it->before;
+        m_bounds[0] = std::min(m_bounds[0], it->cell % Width());
+        m_bounds[1] = std::min(m_bounds[1], it->cell / Width());
+        m_bounds[2] = std::max(m_bounds[2], it->cell % Width());
+        m_bounds[3] = std::max(m_bounds[3], it->cell / Width());
+    }
+
+    m_redo.push_back(std::move(changes));
+
+    return true;
+}
+
+bool Editor::Redo() {
+    if (m_redo.empty() || m_in_stroke) {
+        return false;
+    }
+
+    auto changes = std::move(m_redo.back());
+
+    m_redo.pop_back();
+
+    m_bounds[0] = INT32_MAX;
+    m_bounds[1] = INT32_MAX;
+    m_bounds[2] = -1;
+    m_bounds[3] = -1;
+
+    for (const auto& change : changes) {
+        m_doc->cells[change.cell] = change.after;
+        m_bounds[0] = std::min(m_bounds[0], change.cell % Width());
+        m_bounds[1] = std::min(m_bounds[1], change.cell / Width());
+        m_bounds[2] = std::max(m_bounds[2], change.cell % Width());
+        m_bounds[3] = std::max(m_bounds[3], change.cell / Width());
+    }
+
+    m_undo.push_back(std::move(changes));
+
+    return true;
+}
+
+bool Editor::IsChanged() const { return m_doc->cells != m_original; }
+
+Wrl Editor::Build() const {
+    Wrl out;
+
+    BuildWrl(*m_doc, out, &m_foreign);
+
+    return out;
 }
 
 }  // namespace RandomMap

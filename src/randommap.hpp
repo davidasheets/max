@@ -220,7 +220,24 @@ public:
     [[nodiscard]] const TileShape& Shape(int32_t tile) const { return m_shapes[tile]; }
     [[nodiscard]] const LibraryTile& Tile(int32_t tile) const { return m_tiles[tile]; }
     [[nodiscard]] const std::vector<Stamp>& Stamps() const { return m_stamps; }
+    /* library index of a picture with a terrain value, -1 if the tile set does not have it */
+    [[nodiscard]] int32_t Find(const uint8_t* pixels, uint8_t pass_value) const;
 };
+
+/* Size classes of the groups, as in the map editor: 1x1, 1x2, 2x2, 1x3, 2x3, 3x3 and larger. */
+enum StampCategory : int32_t {
+    STAMP_ALL,
+    STAMP_1X1,
+    STAMP_1X2,
+    STAMP_2X2,
+    STAMP_1X3,
+    STAMP_2X3,
+    STAMP_3X3,
+    STAMP_LARGER,
+    STAMP_CATEGORY_COUNT
+};
+
+[[nodiscard]] int32_t GetStampCategory(const Stamp& stamp);
 
 class Library {
     std::vector<std::unique_ptr<TileSet>> m_sets;
@@ -235,6 +252,76 @@ public:
     [[nodiscard]] const TileSet* Get(size_t index) const {
         return index < m_sets.size() ? m_sets[index].get() : nullptr;
     }
+    /* the tile set with this palette, -1 if none */
+    [[nodiscard]] int32_t FindByPalette(const std::vector<uint8_t>& palette) const;
+};
+
+struct Document;
+class CoastBuilder;
+class TerrainSampler;
+struct ForeignTile;
+struct Change;
+
+/* Editing a map with the tile set it was made from (a port of the map editor's brushes, document.py). Cells refer to
+ * library tiles of the tile set; tiles of an opened map that the tile set does not have are kept as they are.
+ * Painting happens in strokes; EndStroke adds the automatic coastline and makes the stroke one undo step.
+ */
+class Editor {
+    const TileSet& m_set;
+    std::unique_ptr<Document> m_doc;
+    std::unique_ptr<CoastBuilder> m_coast;
+    std::unique_ptr<TerrainSampler> m_land;
+    std::unique_ptr<TerrainSampler> m_water;
+    std::vector<ForeignTile> m_foreign;
+    std::vector<int32_t> m_original;
+    std::vector<std::vector<Change>> m_undo;
+    std::vector<std::vector<Change>> m_redo;
+    std::vector<Change> m_stroke;
+    std::vector<uint8_t> m_touched;
+    std::vector<int32_t> m_touched_cells;
+    bool m_in_stroke{false};
+    Rng m_rng;
+    int32_t m_bounds[4]{0, 0, -1, -1};
+
+    [[nodiscard]] const TerrainSampler& Sampler(bool land) const;
+    void TouchCell(int32_t cell);
+
+public:
+    Editor(const TileSet& set, const Wrl& map, uint64_t seed);
+    ~Editor();
+
+    [[nodiscard]] int32_t Width() const;
+    [[nodiscard]] int32_t Height() const;
+    [[nodiscard]] const TileSet& GetTileSet() const { return m_set; }
+    /* tile of a cell as a reference: >= 0 library tile, <= -2 a tile of the opened map, -1 outside */
+    [[nodiscard]] int32_t TileAt(int32_t x, int32_t y) const;
+    [[nodiscard]] const uint8_t* TilePixels(int32_t ref) const;
+    [[nodiscard]] uint8_t TilePass(int32_t ref) const;
+    [[nodiscard]] bool IsLand(int32_t x, int32_t y) const; /* all four corners land */
+
+    void BeginStroke();
+    /* the pencil footprint (size 1-6, even sizes extend right and down) at x, y; each cell is painted once a stroke */
+    void PaintPencil(int32_t x, int32_t y, int32_t size, bool land);
+    void PaintBox(int32_t x0, int32_t y0, int32_t x1, int32_t y1, bool land);
+    /* the connected plain land or open water around x, y (or the area of identical tiles) */
+    void PaintFill(int32_t x, int32_t y, bool land);
+    [[nodiscard]] bool CanPlaceStamp(const Stamp& stamp, int32_t ox, int32_t oy) const;
+    bool PlaceStamp(const Stamp& stamp, int32_t ox, int32_t oy);
+    /* ends the stroke: pencil strokes are refined, then the coastline is fitted around the changed land when
+     * \p coast. Returns the number of cells the coastline changed; *painted gets the cells the stroke changed.
+     */
+    int32_t EndStroke(bool coast, int32_t* painted = nullptr);
+    /* cells changed by the last stroke, undo or redo: x0, y0, x1, y1 (x1 < x0 if none) */
+    void GetChangedBounds(int32_t& x0, int32_t& y0, int32_t& x1, int32_t& y1) const;
+
+    [[nodiscard]] bool CanUndo() const { return !m_undo.empty(); }
+    [[nodiscard]] bool CanRedo() const { return !m_redo.empty(); }
+    bool Undo();
+    bool Redo();
+    [[nodiscard]] bool IsChanged() const;
+
+    /* the map for saving: tiles nobody uses dropped, minimap made from the tiles */
+    [[nodiscard]] Wrl Build() const;
 };
 
 /* Makes a map. Returns false if the tile set has no plain land or water tiles. */

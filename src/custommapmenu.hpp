@@ -33,6 +33,9 @@
  */
 bool CustomMapMenu_Menu(int32_t& world);
 
+/* The same list without the GENERATE button, to choose a map to open in the Random Map screen. */
+bool CustomMapMenu_Pick(int32_t& world);
+
 /* Shortens \p text with "..." to fit into \p width pixels in the current font. */
 std::string CustomMapMenu_FitText(const std::string& text, int32_t width);
 

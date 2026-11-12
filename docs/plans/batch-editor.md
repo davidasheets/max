@@ -1,6 +1,8 @@
 # Batch Editor: edit maps in the game (follow-up to item 38)
 
-Status: PLAN, waiting for David's OK. Decisions so far (2026-11-12):
+Status: DONE 2026-11-12 (see ROADMAP Done table). Built as planned except: Edit is a button under the planet
+(40,288) per David, colors are mapped to the menu palette (no palette swap), status separators ' | '.
+Original status: PLAN. Decisions so far (2026-11-12):
 - Tools in the first version: land / water brush with automatic coastlines, pencil sizes, rectangle, flood fill,
   undo / redo, and rock / feature group stamps with a thumbnail strip plus a Random switch (1.4). Not in v1: single
   tiles from the library, terrain override.

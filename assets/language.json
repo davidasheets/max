@@ -9672,6 +9672,108 @@
 		"dd36": {
 			"en-US": "Type a name for the map and press Enter. DONE saves the map under this name with your custom maps and uses it for this game."
 		},
+		"dd37": {
+			"en-US": "Map Editor"
+		},
+		"dd38": {
+			"en-US": "Edit"
+		},
+		"dd39": {
+			"en-US": "Open"
+		},
+		"dd3a": {
+			"en-US": "Undo"
+		},
+		"dd3b": {
+			"en-US": "Redo"
+		},
+		"dd3c": {
+			"en-US": "Brush"
+		},
+		"dd3d": {
+			"en-US": "Tool"
+		},
+		"dd3e": {
+			"en-US": "Size"
+		},
+		"dd3f": {
+			"en-US": "Coast"
+		},
+		"dd40": {
+			"en-US": "Random"
+		},
+		"dd41": {
+			"en-US": "Pencil"
+		},
+		"dd42": {
+			"en-US": "Box"
+		},
+		"dd43": {
+			"en-US": "Fill"
+		},
+		"dd44": {
+			"en-US": "On"
+		},
+		"dd45": {
+			"en-US": "Off"
+		},
+		"dd46": {
+			"en-US": "Groups"
+		},
+		"dd47": {
+			"en-US": "All"
+		},
+		"dd48": {
+			"en-US": "Large"
+		},
+		"dd49": {
+			"en-US": "land"
+		},
+		"dd4a": {
+			"en-US": "water"
+		},
+		"dd4b": {
+			"en-US": "coast"
+		},
+		"dd4c": {
+			"en-US": "blocked"
+		},
+		"dd4d": {
+			"en-US": "%i, %i: %s"
+		},
+		"dd4e": {
+			"en-US": "groups %i-%i of %i"
+		},
+		"dd4f": {
+			"en-US": "%i cells painted, %i coast"
+		},
+		"dd50": {
+			"en-US": "Rocks only go on land."
+		},
+		"dd51": {
+			"en-US": "Discard your changes to the map?"
+		},
+		"dd52": {
+			"en-US": "The colors of this map do not match a tile set of the original planets, so it cannot be edited here. Change an option or click NEW MAP to make a new map."
+		},
+		"dd53": {
+			"en-US": "Replace %s? Saved games played on the old version of this map will not load any more. Cancel keeps it; change the name to save a new map."
+		},
+		"dd54": {
+			"en-US": "Edited"
+		},
+		"dd55": {
+			"en-US": "Opened %s"
+		},
+		"dd56": {
+			"en-US": "%s (edited)"
+		},
+		"dd57": {
+			"en-US": "This map was edited or opened, so the options no longer describe it. Changing an option or clicking NEW MAP makes a new map from the options (after asking)."
+		},
+		"dd58": {
+			"en-US": "The map %s could not be read."
+		},
 		"d798": {
 			"en-US": "Click an overlay, then click the color it should have."
 		},

@@ -39,6 +39,7 @@
 #include "dialogmenu.hpp"
 #include "grbuf.h"
 #include "helpmenu.hpp"
+#include "mapeditormenu.hpp"
 #include "menu.hpp"
 #include "mouse.h"
 #include "randommap.hpp"
@@ -95,6 +96,8 @@ enum : int32_t {
     RANDOM_MAP_BUTTON_HELP,
     RANDOM_MAP_BUTTON_DONE,
     RANDOM_MAP_BUTTON_NAME,
+    RANDOM_MAP_BUTTON_EDIT,
+    RANDOM_MAP_BUTTON_OPEN,
     RANDOM_MAP_BUTTON_ROW_0,
     RANDOM_MAP_BUTTON_DECREASE_0 = RANDOM_MAP_BUTTON_ROW_0 + RANDOM_MAP_ROW_COUNT,
     RANDOM_MAP_BUTTON_INCREASE_0 = RANDOM_MAP_BUTTON_DECREASE_0 + RANDOM_MAP_ROW_COUNT,
@@ -153,6 +156,33 @@ static const RandomMap::Library* RandomMapMenu_GetLibrary() {
 
 bool RandomMapMenu_IsEnabled() { return ResourceManager_GetSettings()->GetNumericValue("random_map_button", 1) != 0; }
 
+static bool RandomMapMenu_IsEditorEnabled() {
+    return ResourceManager_GetSettings()->GetNumericValue("map_editor_button", 1) != 0;
+}
+
+/* What the screen works on. It outlives one RandomMapMenu: the screen is closed while the map editor or the custom
+ * map list is shown and opened again afterwards.
+ */
+struct RandomMapState {
+    bool initialized{false};
+    int32_t tile_set{0}; /* -1: an opened map whose palette matches no tile set */
+    RandomMap::Settings settings;
+    RandomMap::Wrl map;
+    RandomMap::Report report;
+    bool have_map{false};
+    bool title_custom{false};
+    char title[RandomMapMenu_TitleSize]{};
+    int32_t row{0};
+    bool generated{true}; /* false: an opened custom map */
+    bool edited{false};
+    int32_t world_type{CUSTOM_MAP_WORLD_GREEN};
+    std::filesystem::path open_path;
+    std::string open_title;
+    std::string open_description;
+};
+
+enum RandomMapRequest { RANDOM_MAP_REQUEST_NONE, RANDOM_MAP_REQUEST_EDIT, RANDOM_MAP_REQUEST_OPEN };
+
 class RandomMapMenu {
     WindowInfo* m_window{nullptr};
     const RandomMap::Library& m_library;
@@ -161,22 +191,24 @@ class RandomMapMenu {
     Image* m_description_background{nullptr};
     std::unique_ptr<uint8_t[]> m_stone;
     TextEdit* m_text_edit{nullptr};
-    char m_title_buffer[RandomMapMenu_TitleSize]{};
+    RandomMapState& m_state;
+    char (&m_title_buffer)[RandomMapMenu_TitleSize];
     char m_seed_buffer[12]{};
     MenuTitleItem m_title{{230, 6, 410, 26}, _(dd00)};
     MenuTitleItem m_name{{16, 61, 165, 80}, ""};
     MenuTitleItem m_description{{41, 350, 600, 409}, ""};
 
-    int32_t m_tile_set{0};
-    RandomMap::Settings m_settings;
-    RandomMap::Wrl m_map;
-    RandomMap::Report m_report;
-    bool m_have_map{false};
-    bool m_title_custom{false};
+    int32_t& m_tile_set;
+    RandomMap::Settings& m_settings;
+    RandomMap::Wrl& m_map;
+    RandomMap::Report& m_report;
+    bool& m_have_map;
+    bool& m_title_custom;
     bool m_editing_seed{false};
     bool m_pending{false};
     uint64_t m_pending_time{0};
-    int32_t m_row{RANDOM_MAP_ROW_TILE_SET};
+    int32_t& m_row;
+    RandomMapRequest m_request{RANDOM_MAP_REQUEST_NONE};
     bool m_done{false};
     bool m_cancel{false};
 
@@ -186,6 +218,9 @@ class RandomMapMenu {
         return &m_window->buffer[WindowManager_ScaleOffset(m_window, x, y)];
     }
     [[nodiscard]] const RandomMap::TileSet& TileSet() const { return *m_library.Get(m_tile_set); }
+    [[nodiscard]] bool FromOptions() const { return m_state.generated && !m_state.edited; }
+    [[nodiscard]] bool ConfirmDiscard();
+    void BackToOptions();
     [[nodiscard]] bool Uniform() const { return m_settings.land_percent <= 0 || m_settings.land_percent >= 100; }
     [[nodiscard]] bool RowEnabled(int32_t row) const;
     [[nodiscard]] static int32_t RowUly(int32_t row) { return RandomMapMenu_RowTop + row * RandomMapMenu_RowHeight; }
@@ -217,17 +252,30 @@ class RandomMapMenu {
     bool Save(int32_t& world);
 
 public:
-    explicit RandomMapMenu(const RandomMap::Library& library);
+    RandomMapMenu(const RandomMap::Library& library, RandomMapState& state);
     ~RandomMapMenu();
 
     [[nodiscard]] bool Run(int32_t& world);
+    [[nodiscard]] RandomMapRequest GetRequest() const { return m_request; }
 };
 
-RandomMapMenu::RandomMapMenu(const RandomMap::Library& library) : m_library(library) {
+RandomMapMenu::RandomMapMenu(const RandomMap::Library& library, RandomMapState& state)
+    : m_library(library),
+      m_state(state),
+      m_title_buffer(state.title),
+      m_tile_set(state.tile_set),
+      m_settings(state.settings),
+      m_map(state.map),
+      m_report(state.report),
+      m_have_map(state.have_map),
+      m_title_custom(state.title_custom),
+      m_row(state.row) {
     m_window = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
 
-    LoadSettings();
-    NewSeed();
+    if (!m_state.initialized) {
+        LoadSettings();
+        NewSeed();
+    }
 
     mouse_hide();
 
@@ -254,6 +302,11 @@ RandomMapMenu::RandomMapMenu(const RandomMap::Library& library) : m_library(libr
     CreateButton(RANDOM_MAP_BUTTON_NAME, INVALID_ID, m_name.bounds.ulx, m_name.bounds.uly,
                  m_name.bounds.lrx - m_name.bounds.ulx, m_name.bounds.lry - m_name.bounds.uly, nullptr, PSELM0);
 
+    if (RandomMapMenu_IsEditorEnabled()) {
+        CreateButton(RANDOM_MAP_BUTTON_EDIT, MNUBTN4U, 40, 288, 0, 0, _(dd38), PSELW0);
+        CreateButton(RANDOM_MAP_BUTTON_OPEN, MNUBTN4U, 132, 438, 0, 0, _(dd39), PSELW0);
+    }
+
     for (int32_t row = 0; row < RANDOM_MAP_ROW_COUNT; ++row) {
         const int32_t uly = RowUly(row);
         const int32_t height = RandomMapMenu_RowHeight - 6;
@@ -270,7 +323,11 @@ RandomMapMenu::RandomMapMenu(const RandomMap::Library& library) : m_library(libr
     Text_SetFont(GNW_TEXT_FONT_5);
     menu_draw_menu_title(m_window, &m_title, COLOR_GREEN, true);
 
-    Regenerate();
+    if (!m_state.initialized) {
+        m_state.initialized = true;
+        Regenerate();
+    }
+
     Redraw();
 
     mouse_show();
@@ -432,6 +489,10 @@ std::string RandomMapMenu::TileSetName(int32_t index) const {
 }
 
 bool RandomMapMenu::RowEnabled(int32_t row) const {
+    if (!FromOptions()) {
+        return false;
+    }
+
     switch (row) {
         case RANDOM_MAP_ROW_STRENGTH:
             return m_settings.symmetry != RandomMap::SYMMETRY_NONE;
@@ -453,7 +514,7 @@ std::string RandomMapMenu::ValueText(int32_t row) const {
 
     switch (row) {
         case RANDOM_MAP_ROW_TILE_SET:
-            return TileSetName(m_tile_set);
+            return m_tile_set >= 0 ? TileSetName(m_tile_set) : "-";
 
         case RANDOM_MAP_ROW_WIDTH:
             return std::to_string(m_settings.width);
@@ -499,7 +560,8 @@ std::string RandomMapMenu::ValueText(int32_t row) const {
 }
 
 void RandomMapMenu::DrawPlanet() {
-    const ResourceID planet_picture = static_cast<ResourceID>(SNOW_PIC + std::clamp(TileSet().GetWorldType(), 0, 3));
+    const int32_t world_type = m_state.generated ? TileSet().GetWorldType() : m_state.world_type;
+    const ResourceID planet_picture = static_cast<ResourceID>(SNOW_PIC + std::clamp(world_type, 0, 3));
     uint8_t* picture = ResourceManager_ReadResource(planet_picture);
 
     if (picture) {
@@ -590,13 +652,27 @@ void RandomMapMenu::DrawPreview() {
         return;
     }
 
-    char lines[3][80];
+    char lines[3][200];
 
-    snprintf(lines[0], sizeof(lines[0]), _(dd30), m_map.width, m_map.height,
-             static_cast<int32_t>(std::lround(m_report.land_percent)));
-    snprintf(lines[1], sizeof(lines[1]), _(dd2e), m_report.islands, m_report.lakes);
-    snprintf(lines[2], sizeof(lines[2]), _(dd2f), static_cast<int32_t>(std::lround(m_report.blocker_percent)),
-             m_report.groups_placed);
+    if (FromOptions()) {
+        snprintf(lines[0], sizeof(lines[0]), _(dd30), m_map.width, m_map.height,
+                 static_cast<int32_t>(std::lround(m_report.land_percent)));
+        snprintf(lines[1], sizeof(lines[1]), _(dd2e), m_report.islands, m_report.lakes);
+        snprintf(lines[2], sizeof(lines[2]), _(dd2f), static_cast<int32_t>(std::lround(m_report.blocker_percent)),
+                 m_report.groups_placed);
+
+    } else {
+        snprintf(lines[0], sizeof(lines[0]), _(c0a6), m_map.width, m_map.height);
+
+        if (m_state.generated) {
+            snprintf(lines[1], sizeof(lines[1]), "%s", _(dd54));
+
+        } else {
+            snprintf(lines[1], sizeof(lines[1]), _(dd55), m_state.open_path.filename().string().c_str());
+        }
+
+        snprintf(lines[2], sizeof(lines[2]), "%s", (!m_state.generated && m_state.edited) ? _(dd54) : "");
+    }
 
     for (int32_t i = 0; i < 3; ++i) {
         const std::string line = CustomMapMenu_FitText(lines[i], info.lrx - info.ulx - 12);
@@ -623,6 +699,9 @@ void RandomMapMenu::DrawDescription() {
 
     if (m_text_edit && !m_editing_seed) {
         hint = _(dd36);
+
+    } else if (!FromOptions()) {
+        hint = m_state.tile_set < 0 ? _(dd52) : _(dd57);
 
     } else {
         switch (m_row) {
@@ -688,7 +767,50 @@ void RandomMapMenu::Redraw() {
         m_buttons[RANDOM_MAP_BUTTON_DONE]->Disable(false);
     }
 
+    if (m_buttons[RANDOM_MAP_BUTTON_EDIT]) {
+        if (m_have_map && m_tile_set >= 0 && !m_pending) {
+            m_buttons[RANDOM_MAP_BUTTON_EDIT]->Enable(true, false);
+
+        } else {
+            m_buttons[RANDOM_MAP_BUTTON_EDIT]->Disable(false);
+        }
+    }
+
     win_draw(m_window->id);
+}
+
+bool RandomMapMenu::ConfirmDiscard() {
+    if (!m_state.edited) {
+        return true;
+    }
+
+    const bool result = OKCancelMenu_Menu(_(dd51));
+
+    Redraw();
+
+    return result;
+}
+
+void RandomMapMenu::BackToOptions() {
+    m_state.generated = true;
+    m_state.edited = false;
+    m_state.open_path.clear();
+    m_state.open_title.clear();
+    m_state.open_description.clear();
+
+    if (m_tile_set < 0) {
+        m_tile_set = 0;
+
+        for (int32_t i = 0; i < static_cast<int32_t>(m_library.GetCount()); ++i) {
+            if (m_library.Get(i)->GetWorldType() == CUSTOM_MAP_WORLD_GREEN) {
+                m_tile_set = i;
+                break;
+            }
+        }
+    }
+
+    m_title_custom = false;
+    UpdateAutoTitle();
 }
 
 void RandomMapMenu::UpdateAutoTitle() {
@@ -737,6 +859,14 @@ void RandomMapMenu::Regenerate() {
 void RandomMapMenu::ChangeTileSet(int32_t step) {
     const int32_t count = static_cast<int32_t>(m_library.GetCount());
 
+    if (!FromOptions()) {
+        if (!ConfirmDiscard()) {
+            return;
+        }
+
+        BackToOptions();
+    }
+
     m_tile_set = (m_tile_set + step + count) % count;
 
     Changed(true);
@@ -746,6 +876,21 @@ void RandomMapMenu::ChangeRow(int32_t row, int32_t step) {
     if (row != m_row) {
         m_row = row;
         Redraw();
+    }
+
+    /* the options make a new map: an edited or opened map is replaced after asking */
+    if (!FromOptions()) {
+        if (!ConfirmDiscard()) {
+            return;
+        }
+
+        BackToOptions();
+
+        if (!RowEnabled(row)) {
+            Changed(true);
+
+            return;
+        }
     }
 
     if (!RowEnabled(row)) {
@@ -960,39 +1105,89 @@ bool RandomMapMenu::Save(int32_t& world) {
         title = m_title_buffer;
     }
 
-    /* never overwrite a map: saved games refer to maps by their contents */
-    const std::string stem = RandomMap::FileStem(title);
-    std::filesystem::path path = folder / (stem + ".WRL");
-
-    for (int32_t i = 2;
-         std::filesystem::exists(path, ec) || std::filesystem::exists(folder / (path.stem().string() + ".json"), ec);
-         ++i) {
-        path = folder / (stem + "_" + std::to_string(i) + ".WRL");
-    }
-
-    const char* symmetries[] = {_(dd0e), _(dd0f), _(dd10), _(dd11)};
-    char description[400];
-
-    snprintf(description, sizeof(description), _(dd32), static_cast<int32_t>(std::lround(m_report.land_percent)),
-             m_report.islands, m_report.lakes, static_cast<int32_t>(std::lround(m_report.blocker_percent)),
-             symmetries[m_settings.symmetry], m_settings.seed);
-
-    static const char* const world_types[] = {"snow", "crater", "green", "desert"};
+    std::filesystem::path path;
     nlohmann::ordered_json sidecar;
 
-    sidecar["title"] = title;
-    sidecar["description"] = description;
-    sidecar["world_type"] = world_types[std::clamp(TileSet().GetWorldType(), 0, 3)];
-    sidecar["generator"] = {{"tile_set", TileSet().GetMaps()},
-                            {"width", m_settings.width},
-                            {"height", m_settings.height},
-                            {"symmetry", m_settings.symmetry},
-                            {"symmetry_level", m_settings.symmetry_level},
-                            {"land_percent", m_settings.land_percent},
-                            {"border", m_settings.border},
-                            {"blobs", m_settings.blobs},
-                            {"blocker_percent", m_settings.blocker_percent},
-                            {"seed", m_settings.seed}};
+    /* an opened map keeps its name only when the player chose to replace it; saved games on it stop loading */
+    if (!m_state.generated && title == m_state.open_title) {
+        char text[600];
+
+        snprintf(text, sizeof(text), _(dd53), m_state.open_path.filename().string().c_str());
+
+        const bool replace = OKCancelMenu_Menu(text);
+
+        Redraw();
+
+        if (!replace) {
+            return false;
+        }
+
+        path = m_state.open_path;
+
+        /* keep the other keys of its description file, e.g. translations */
+        auto sidecar_path = path;
+
+        sidecar_path.replace_extension(".json");
+
+        std::ifstream file(sidecar_path, std::ios::binary);
+
+        if (file) {
+            sidecar = nlohmann::ordered_json::parse(file, nullptr, false);
+
+            if (!sidecar.is_object()) {
+                sidecar = nlohmann::ordered_json::object();
+            }
+        }
+
+    } else {
+        /* never overwrite a map: saved games refer to maps by their contents */
+        const std::string stem = RandomMap::FileStem(title);
+
+        path = folder / (stem + ".WRL");
+
+        for (int32_t i = 2; std::filesystem::exists(path, ec) ||
+                            std::filesystem::exists(folder / (path.stem().string() + ".json"), ec);
+             ++i) {
+            path = folder / (stem + "_" + std::to_string(i) + ".WRL");
+        }
+
+        sidecar["title"] = title;
+    }
+
+    static const char* const world_types[] = {"snow", "crater", "green", "desert"};
+
+    if (m_state.generated) {
+        const char* symmetries[] = {_(dd0e), _(dd0f), _(dd10), _(dd11)};
+        char description[400];
+
+        snprintf(description, sizeof(description), _(dd32), static_cast<int32_t>(std::lround(m_report.land_percent)),
+                 m_report.islands, m_report.lakes, static_cast<int32_t>(std::lround(m_report.blocker_percent)),
+                 symmetries[m_settings.symmetry], m_settings.seed);
+
+        sidecar["description"] = description;
+        sidecar["world_type"] = world_types[std::clamp(TileSet().GetWorldType(), 0, 3)];
+        sidecar["generator"] = {{"tile_set", TileSet().GetMaps()},
+                                {"width", m_settings.width},
+                                {"height", m_settings.height},
+                                {"symmetry", m_settings.symmetry},
+                                {"symmetry_level", m_settings.symmetry_level},
+                                {"land_percent", m_settings.land_percent},
+                                {"border", m_settings.border},
+                                {"blobs", m_settings.blobs},
+                                {"blocker_percent", m_settings.blocker_percent},
+                                {"seed", m_settings.seed}};
+
+    } else {
+        if (!sidecar.contains("description")) {
+            sidecar["description"] = m_state.open_description;
+        }
+
+        sidecar["world_type"] = world_types[std::clamp(m_state.world_type, 0, 3)];
+    }
+
+    if (m_state.edited) {
+        sidecar["edited"] = true;
+    }
 
     bool saved = m_map.Save(path);
 
@@ -1036,7 +1231,7 @@ bool RandomMapMenu::Save(int32_t& world) {
 bool RandomMapMenu::Run(int32_t& world) {
     bool event_release = false;
 
-    while (!m_done && !m_cancel) {
+    while (!m_done && !m_cancel && m_request == RANDOM_MAP_REQUEST_NONE) {
         int32_t key = get_input();
 
         if (ProcessEdit(key)) {
@@ -1086,13 +1281,47 @@ bool RandomMapMenu::Run(int32_t& world) {
 
             case GNW_KB_KEY_ESCAPE:
             case 1000 + RANDOM_MAP_BUTTON_CANCEL: {
-                m_cancel = true;
+                m_cancel = ConfirmDiscard();
             } break;
 
             case GNW_KB_KEY_SPACE:
             case 1000 + RANDOM_MAP_BUTTON_NEW_MAP: {
+                if (!FromOptions()) {
+                    if (!ConfirmDiscard()) {
+                        break;
+                    }
+
+                    BackToOptions();
+                }
+
                 NewSeed();
                 Changed();
+            } break;
+
+            case 'e':
+            case 'E':
+            case 1000 + RANDOM_MAP_BUTTON_EDIT: {
+                if (!m_buttons[RANDOM_MAP_BUTTON_EDIT]) {
+                    break;
+                }
+
+                if (m_pending) {
+                    Regenerate();
+                }
+
+                if (m_have_map && m_tile_set >= 0) {
+                    m_request = RANDOM_MAP_REQUEST_EDIT;
+
+                } else if (m_tile_set < 0) {
+                    DialogMenu_Menu(_(dd52));
+                    Redraw();
+                }
+            } break;
+
+            case 1000 + RANDOM_MAP_BUTTON_OPEN: {
+                if (ConfirmDiscard()) {
+                    m_request = RANDOM_MAP_REQUEST_OPEN;
+                }
             } break;
 
             case GNW_KB_KEY_SHIFT_DIVIDE:
@@ -1135,7 +1364,7 @@ bool RandomMapMenu::Run(int32_t& world) {
                 } else if (key >= 1000 + RANDOM_MAP_BUTTON_INCREASE_0 && key < 1000 + RANDOM_MAP_BUTTON_COUNT) {
                     const int32_t row = key - (1000 + RANDOM_MAP_BUTTON_INCREASE_0);
 
-                    if (row == RANDOM_MAP_ROW_SEED) {
+                    if (row == RANDOM_MAP_ROW_SEED && FromOptions()) {
                         StartSeedEdit();
 
                     } else {
@@ -1160,7 +1389,66 @@ bool RandomMapMenu_Menu(int32_t& world) {
         return false;
     }
 
-    RandomMapMenu menu(*library);
+    RandomMapState state;
 
-    return menu.Run(world);
+    for (;;) {
+        RandomMapRequest request;
+
+        {
+            RandomMapMenu menu(*library, state);
+
+            if (menu.Run(world)) {
+                return true;
+            }
+
+            request = menu.GetRequest();
+        }
+
+        if (request == RANDOM_MAP_REQUEST_EDIT) {
+            /* a fresh editor per visit; Cancel there leaves the map as it was */
+            RandomMap::Editor editor(*library->Get(state.tile_set), state.map, SDL_rand(INT32_MAX));
+
+            if (MapEditorMenu_Menu(editor, state.title) && editor.IsChanged()) {
+                state.map = editor.Build();
+                state.edited = true;
+            }
+
+        } else if (request == RANDOM_MAP_REQUEST_OPEN) {
+            int32_t custom_world{-1};
+
+            if (CustomMapMenu_Pick(custom_world)) {
+                const auto map = CustomMaps_GetMapByWorld(custom_world);
+                std::ifstream file(map->path, std::ios::binary);
+                const std::vector<uint8_t> data((std::istreambuf_iterator<char>(file)),
+                                                std::istreambuf_iterator<char>());
+                RandomMap::Wrl wrl;
+
+                if (wrl.Parse(data)) {
+                    state.map = std::move(wrl);
+                    state.have_map = true;
+                    state.generated = false;
+                    state.edited = false;
+                    state.tile_set = library->FindByPalette(state.map.palette);
+                    state.world_type = map->world_type;
+                    state.open_path = map->path;
+                    state.open_title = map->title;
+                    state.open_description = map->description;
+                    state.title_custom = true;
+
+                    snprintf(state.title, sizeof(state.title), _(dd56), map->title.c_str());
+
+                    SDL_Log("Random map: opened %s (tile set %i).", map->path.string().c_str(), state.tile_set);
+
+                } else {
+                    char text[600];
+
+                    snprintf(text, sizeof(text), _(dd58), map->file_name.c_str());
+                    DialogMenu_Menu(text);
+                }
+            }
+
+        } else {
+            return false;
+        }
+    }
 }

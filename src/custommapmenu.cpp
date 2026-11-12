@@ -114,14 +114,14 @@ class CustomMapMenu {
     void Scroll(int32_t rows);
 
 public:
-    explicit CustomMapMenu(int32_t world);
+    explicit CustomMapMenu(int32_t world, bool pick = false);
     ~CustomMapMenu();
 
     [[nodiscard]] bool Run(int32_t& world);
     [[nodiscard]] bool GenerateRequested() const { return m_generate; }
 };
 
-CustomMapMenu::CustomMapMenu(int32_t world) {
+CustomMapMenu::CustomMapMenu(int32_t world, bool pick) {
     m_window = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
 
     if (CustomMaps_IsCustomWorld(world)) {
@@ -158,7 +158,7 @@ CustomMapMenu::CustomMapMenu(int32_t world) {
     CreateButton(CUSTOM_MAP_MENU_BUTTON_HELP, MNUBTN5U, 465, 438, _(8a8d), PHELP0);
     CreateButton(CUSTOM_MAP_MENU_BUTTON_DONE, MNUBTN6U, 514, 438, _(bf2c), PDONE0);
 
-    if (RandomMapMenu_IsEnabled()) {
+    if (!pick && RandomMapMenu_IsEnabled()) {
         CreateButton(CUSTOM_MAP_MENU_BUTTON_GENERATE, MNUBTN4U, 132, 438, _(dd01), PSELW0);
     }
 
@@ -585,4 +585,12 @@ bool CustomMapMenu_Menu(int32_t& world) {
 
         CustomMaps_Refresh();
     }
+}
+
+bool CustomMapMenu_Pick(int32_t& world) {
+    CustomMaps_Refresh();
+
+    CustomMapMenu menu(ResourceManager_GetSettings()->GetNumericValue("world"), true);
+
+    return menu.Run(world);
 }

@@ -912,6 +912,173 @@
 					"en-US": "Saves the map with your custom maps (with a .json file holding its name, description and options) and proceeds with the game on it. An existing map of the same name is never replaced."
 				}
 			},
+			"EDIT_BUTTON": {
+				"coordinates": {
+					"ux": 40,
+					"uy": 288,
+					"lx": 142,
+					"ly": 322
+				},
+				"text": {
+					"en-US": "Opens the Map Editor with the map in the preview: paint land and water, place rock groups, then come back here to save it."
+				}
+			},
+			"OPEN_BUTTON": {
+				"coordinates": {
+					"ux": 133,
+					"uy": 437,
+					"lx": 234,
+					"ly": 471
+				},
+				"text": {
+					"en-US": "Opens one of your custom maps here, to edit it and save it under a new name (or replace it)."
+				}
+			},
+			"QUESTION": {
+				"coordinates": {
+					"ux": 466,
+					"uy": 439,
+					"lx": 503,
+					"ly": 473
+				},
+				"text": {
+					"en-US": ""
+				}
+			}
+		},
+		"MAP_EDITOR_SETUP": {
+			"EDITOR_LABEL": {
+				"coordinates": {
+					"ux": 230,
+					"uy": 5,
+					"lx": 409,
+					"ly": 25
+				},
+				"text": {
+					"en-US": "The Map Editor changes the map shown on the Random Map Screen. DONE keeps the changes there; the map is saved when you click DONE on the Random Map Screen."
+				}
+			},
+			"EDITOR_NAME": {
+				"coordinates": {
+					"ux": 15,
+					"uy": 59,
+					"lx": 163,
+					"ly": 80
+				},
+				"text": {
+					"en-US": "The name of the map."
+				}
+			},
+			"EDITOR_MINIMAP": {
+				"coordinates": {
+					"ux": 15,
+					"uy": 87,
+					"lx": 165,
+					"ly": 236
+				},
+				"text": {
+					"en-US": "The whole map. The yellow frame is the part shown in the view; click or drag here to move it."
+				}
+			},
+			"ARROW_BUTTONS": {
+				"coordinates": {
+					"ux": 60,
+					"uy": 249,
+					"lx": 118,
+					"ly": 275
+				},
+				"text": {
+					"en-US": "Zoom out and in (8, 16, 32 or 64 pixels per square). The - and + keys do the same."
+				}
+			},
+			"EDITOR_TOOLS": {
+				"coordinates": {
+					"ux": 16,
+					"uy": 284,
+					"lx": 165,
+					"ly": 414
+				},
+				"text": {
+					"en-US": "Brush: paint plain land, open water or rock groups (keys L, W, K). Tool: Pencil paints where you drag, Box fills the rectangle you drag, Fill fills the connected land or water you click (P, B, F). Size: pencil size 1 to 6 ([ and ]); with Rocks, which group sizes the strip shows. Coast: fit the coastline after each stroke (C). Random: pick another rock group after each one you place (R picks one now)."
+				}
+			},
+			"EDITOR_VIEW": {
+				"coordinates": {
+					"ux": 186,
+					"uy": 36,
+					"lx": 626,
+					"ly": 414
+				},
+				"text": {
+					"en-US": "The map. Paint with the left mouse button, drag with the right button to move the view, or use the mouse wheel and the arrow keys. The outline shows what a click paints; a red outline means the rock group does not fit (rocks go on land only)."
+				}
+			},
+			"EDITOR_STRIP": {
+				"coordinates": {
+					"ux": 186,
+					"uy": 342,
+					"lx": 626,
+					"ly": 414
+				},
+				"text": {
+					"en-US": "With the Rocks brush: the rock and feature groups of the original planets of this tile set. Click one to use it; the arrows, the mouse wheel and the comma and period keys show more."
+				}
+			},
+			"EDITOR_STATUS": {
+				"coordinates": {
+					"ux": 186,
+					"uy": 418,
+					"lx": 626,
+					"ly": 432
+				},
+				"text": {
+					"en-US": "The square under the mouse and its terrain, and what the last stroke changed."
+				}
+			},
+			"UNDO_BUTTON": {
+				"coordinates": {
+					"ux": 133,
+					"uy": 437,
+					"lx": 234,
+					"ly": 471
+				},
+				"text": {
+					"en-US": "Takes back the last stroke, coastline included (Ctrl+Z)."
+				}
+			},
+			"REDO_BUTTON": {
+				"coordinates": {
+					"ux": 244,
+					"uy": 437,
+					"lx": 345,
+					"ly": 471
+				},
+				"text": {
+					"en-US": "Paints the stroke you took back again (Ctrl+Y)."
+				}
+			},
+			"CANCEL_BUTTON": {
+				"coordinates": {
+					"ux": 355,
+					"uy": 438,
+					"lx": 456,
+					"ly": 472
+				},
+				"text": {
+					"en-US": "Returns to the Random Map Screen without the changes made here (asks first)."
+				}
+			},
+			"DONE_BUTTON": {
+				"coordinates": {
+					"ux": 515,
+					"uy": 438,
+					"lx": 615,
+					"ly": 472
+				},
+				"text": {
+					"en-US": "Returns to the Random Map Screen with the changed map."
+				}
+			},
 			"QUESTION": {
 				"coordinates": {
 					"ux": 466,
