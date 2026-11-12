@@ -43,16 +43,19 @@
 #include "elimination.hpp"
 #include "enums.hpp"
 #include "game_manager.hpp"
+#include "gameruleshandler.hpp"
 #include "grbuf.h"
 #include "hotkeys.hpp"
 #include "input.h"
 #include "loadout.hpp"
 #include "menu.hpp"
+#include "missionmanager.hpp"
 #include "mouse.h"
 #include "mouseevent.hpp"
 #include "repairupgrade.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
+#include "teammissionsupplies.hpp"
 #include "text.hpp"
 #include "textedit.hpp"
 #include "units_manager.hpp"
@@ -604,7 +607,8 @@ class AiLoadoutModel : public AiSettingsModel {
         int32_t budget{0};
         int32_t spend{0};
         int32_t lost_cargo_credits{0}; /* credits of free-unit cargo the clan cannot use */
-        bool free_units_differ{false};
+        bool free_units_differ{false}; /* the clan's free units are not those of the loadout */
+        bool free_units_may_differ{false}; /* the clan's free units depend on the budget and may not be */
         bool free_cargo{false}; /* the loadout puts extra cargo into free units */
 
         [[nodiscard]] bool Over() const { return readable && spend > budget; }
@@ -665,16 +669,86 @@ class AiLoadoutModel : public AiSettingsModel {
             estimate.budget += clans->GetCredits(clan_id);
         }
 
-        /* Clans with loadout rules (Axis Inc.: more constructors and engineers) get other free units than the clans
-         * without. The free units cannot be worked out before the game starts, so the cargo the loadout put into its
-         * free units counts as at risk for those clans.
+        /* The extra cargo of the free units is only bought when the team gets the same free units, in the same order,
+         * as the loadout was saved with. Clans without loadout rules get the free units of the game rules, which can be
+         * asked for before the game starts. Clans with loadout rules (Axis Inc.: more constructors and engineers,
+         * depending on the budget) need the unit values of the team, which only exist once the game starts, so their
+         * free units are taken to be the loadout's when the loadout has more free units than the rules give and was
+         * saved with the same budget, and to be other ones when it has just the free units of the rules.
          */
-        if (clans && clans->HasLoadoutRules(clan_id)) {
-            for (const auto& unit : free_units) {
-                estimate.lost_cargo_credits += unit.cargo / 5;
+        int32_t free_cargo_credits{0};
+        std::vector<ResourceID> rule_types;
+        std::vector<int32_t> rule_cargos;
+        const bool has_rules = clans && clans->HasLoadoutRules(clan_id);
+        bool rules_known = false;
+
+        if (clans) {
+            std::string plain_clan;
+
+            if (!has_rules) {
+                plain_clan = clan_id;
+
+            } else {
+                for (const auto& key : clans->GetClanKeys()) {
+                    if (!clans->HasLoadoutRules(key)) {
+                        plain_clan = key;
+                        break;
+                    }
+                }
             }
 
-            estimate.free_units_differ = estimate.lost_cargo_credits > 0;
+            auto mission_manager = ResourceManager_GetMissionManager();
+
+            if (!plain_clan.empty() && mission_manager && mission_manager->GetGameRulesHandler()) {
+                TeamMissionSupplies supplies;
+
+                supplies.team_gold = static_cast<uint16_t>(std::max(0, estimate.budget));
+
+                if (mission_manager->GetGameRulesHandler()->GetMissionLoadout(entry.team, plain_clan, supplies)) {
+                    for (uint32_t i = 0; i < supplies.units.GetCount(); ++i) {
+                        rule_types.push_back(*supplies.units[i]);
+                        rule_cargos.push_back(i < supplies.cargos.GetCount() ? *supplies.cargos[i] : 0);
+                    }
+
+                    rules_known = true;
+                }
+            }
+        }
+
+        for (size_t i = 0; i < free_units.size(); ++i) {
+            const int32_t included =
+                (i < rule_types.size() && rule_types[i] == free_units[i].type) ? rule_cargos[i] : 0;
+
+            free_cargo_credits += std::max(0, free_units[i].cargo - included) / 5;
+        }
+
+        std::vector<ResourceID> free_types;
+
+        for (const auto& unit : free_units) {
+            free_types.push_back(unit.type);
+        }
+
+        if (!rules_known) {
+            /* the old guess: only clans with loadout rules may get other free units */
+            estimate.free_units_may_differ = has_rules;
+
+        } else if (!has_rules) {
+            estimate.free_units_differ = free_types != rule_types;
+
+        } else if (free_types == rule_types || free_types.size() < rule_types.size()) {
+            estimate.free_units_differ = true;
+
+        } else {
+            estimate.free_units_may_differ = loadout.start_gold != estimate.budget;
+        }
+
+        if (estimate.free_units_differ || estimate.free_units_may_differ) {
+            estimate.lost_cargo_credits = free_cargo_credits;
+        }
+
+        /* cargo that is certainly not bought is not spent either */
+        if (estimate.free_units_differ) {
+            estimate.spend = std::max(0, estimate.spend - estimate.lost_cargo_credits);
         }
 
         return estimate;
@@ -700,6 +774,10 @@ class AiLoadoutModel : public AiSettingsModel {
         }
 
         if (estimate.free_units_differ && estimate.lost_cargo_credits > 0) {
+            snprintf(line, sizeof(line), _(dd6c), estimate.lost_cargo_credits);
+            text += (text.empty() ? "" : " ") + std::string(line);
+
+        } else if (estimate.free_units_may_differ && estimate.lost_cargo_credits > 0) {
             snprintf(line, sizeof(line), _(dd66), estimate.lost_cargo_credits);
             text += (text.empty() ? "" : " ") + std::string(line);
 

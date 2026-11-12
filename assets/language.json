@@ -9814,7 +9814,7 @@
 			"en-US": "About %i of the %i credits are left unspent; they become the team's gold."
 		},
 		"dd66": {
-			"en-US": "This clan gets other free units (Axis Inc.: more constructors and engineers); if they differ from the loadout's, up to %i credits of cargo put into them are not spent."
+			"en-US": "Axis Inc. gets more constructors and engineers depending on the budget, which differs from the one the loadout was saved with; if its free units differ from the loadout's, up to %i credits of cargo put into them are not spent."
 		},
 		"dd67": {
 			"en-US": "The clan is chosen at random: if its free units differ from the loadout's (Axis Inc. gets more constructors and engineers), the cargo put into them is not bought and those credits stay unspent."
@@ -9830,6 +9830,9 @@
 		},
 		"dd6b": {
 			"en-US": "Marks engineers that wait for orders."
+		},
+		"dd6c": {
+			"en-US": "This clan gets other free units than the loadout was saved with (Axis Inc. gets more constructors and engineers), so the %i credits of cargo put into them are not spent."
 		},
 		"d798": {
 			"en-US": "Click an overlay, then click the color it should have."
