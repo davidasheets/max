@@ -2,7 +2,8 @@
 
 Status: PLAN, waiting for David's OK. Decisions so far (2026-11-12):
 - Tools in the first version: land / water brush with automatic coastlines, pencil sizes, rectangle, flood fill,
-  undo / redo. Not in v1: rock / feature group stamps, single tiles from the library, terrain override.
+  undo / redo, and rock / feature group stamps with a thumbnail strip plus a Random switch (1.4). Not in v1: single
+  tiles from the library, terrain override.
 - Opened from the Random Map screen (Edit button). "Any custom map" comes in through an Open button on the same
   screen (see 2.1), not through a new button on the Custom Maps screen.
 - An edited custom map is saved as a new copy by default ("<title> (edited)"); replacing the original file is
@@ -60,9 +61,11 @@ the whole right side:
   part; click or drag in it to move the view.
 - Tools panel (black, 16,284-165,412), text rows like the Random Map options (`<` value `>` or clickable words,
   selected one boxed):
-  - Brush: Land | Water
+  - Brush: Land | Water | Rocks
   - Tool: Pencil | Box | Fill
-  - Size: < 1 > (1-6; even sizes extend right and down from the cursor, like the Python editor)
+  - Size: < 1 > (1-6; even sizes extend right and down from the cursor, like the Python editor). With the Rocks
+    brush this row is the group filter: All, 1x1, 1x2, 2x2, 1x3, 2x3, 3x3, Larger (stamps.size_category)
+  - Random: On | Off (Rocks brush only, see 1.4); the Tool row is greyed with Rocks (a click places one group)
   - Coast: On | Off (automatic coastlines after each stroke; default On)
 - Keys: L / W brush, P / B / F tool, [ and ] size, + / - zoom, arrows and the mouse wheel scroll (Shift+wheel
   sideways), Ctrl+Z / Ctrl+Y undo / redo, Escape = Cancel, Return = Done, ? help.
@@ -72,6 +75,37 @@ the whole right side:
   coastline adjusted on 18".
 - Done returns the edited map to the Random Map screen (preview and info updated, "Edited"); Cancel asks
   "Discard your changes?" when there are any, then returns without them.
+
+### 1.4 Rock / feature groups (stamps)
+
+Decided 2026-11-12: thumbnail strip (option 2 of the options looked at) plus the Random switch of option 1.
+
+- Data: TileSet::Stamps() as the generator uses them (Green 130, Crater 118, Desert 25 / 35, Snow 17 / 22 groups;
+  most are larger than 3x3, up to 8x8). Cells use MajorityIndex like the generator and the Python editor.
+- Strip: while the Rocks brush is selected, a black strip covers the bottom of the map view, 186,340-630,412
+  (444 x 72; the view above it shrinks to 186,36-630,334). Six 64 px thumbnails (each group scaled to fit, tile size
+  = min(32, 64 / max(width, height)), drawn over black so the outline is visible), `<` and `>` at the ends page through
+  the groups of the current filter, a page counter "7-12 of 82" under them in small text if it fits, else in the status
+  line. Click a thumbnail to pick it (red box). Mouse wheel over the strip pages. The order is the stamps order
+  (size, cells, then most used first).
+- Thumbnails are made once per tile set and filter (scale the 64x64 tile pixels like the view's scaled tiles) and
+  kept until the screen closes.
+- Placing: the cursor outline is the group's exact cell shape (not a box), centred like stamp_origin
+  (x - (w-1)/2, y - (h-1)/2). Left click places it as one stroke (Undo removes the whole group). Every cell must be
+  inside the map and plain land (corner pattern all land, pass value land or blocked); otherwise the outline is red
+  and the click does nothing (status line: "Rocks only go on land."). No automatic coastline runs after a group.
+  Dragging does not repeat placements (one per click).
+- Random On: after each placement the next group is drawn at random from the current filter, weighted by sqrt(count)
+  like the generator's _place_blockers; the strip pages to it and boxes it; R draws another without placing. Random
+  Off keeps the picked group.
+- Removing rocks: paint with the Land brush (plain land over them); no separate eraser.
+- Keys: K selects the Rocks brush (R is "another random group"), `<` / `>` (comma / period) page the strip.
+- Core (2.2): `Document::PlaceStamp(const Stamp&, int32_t ox, int32_t oy)` (one stroke) and
+  `bool Document::CanPlaceStamp(const Stamp&, ox, oy)`; `TileSet::StampCategory(i)`; tests: placing on land paints
+  exactly the stamp cells with the majority tiles, placing over water is refused, undo restores.
+- Help hot spots: the strip, the filter row, the Random row. Settings: `map_editor_stamp_filter` (All),
+  `map_editor_stamp_random` (1).
+- Effort: about a third on top of the editor; most of it is the strip drawing / paging and the shaped outline.
 
 ### 1.3 Colors
 
@@ -160,8 +194,8 @@ class MapEdit::Document {
 
 | Step | What | Who |
 |---|---|---|
-| E1 | 2.2 editing core + region coast + tests | Opus (algorithm port, same as the generator) |
-| E2 | 2.3 Map Editor screen | Sonnet with this plan + the E1 header, or Opus |
+| E1 | 2.2 editing core + region coast + stamp placement + tests | Opus (algorithm port, same as the generator) |
+| E2 | 2.3 Map Editor screen incl. the stamp strip (1.4) | Sonnet with this plan + the E1 header, or Opus |
 | E3 | 1.1 Random Map screen: Open (2.1), Edit, discard prompts, replace prompt, json | same as E2 |
 | E4 | harness tests (below), help/README, deliver | Opus |
 
@@ -172,6 +206,9 @@ class MapEdit::Document {
 2. Land brush size 3 drag across open water: island with coastline, no hard edges; Undo removes island and coast in
    one step; Redo brings it back.
 3. Water brush Box over land: lake with shore; Fill on the sea with Land: all connected sea becomes land.
+3b. Rocks: strip shows Green groups, filter 2x2 pages correctly, pick one and place it on land (outline matches,
+   one Undo removes it), red outline and no placement over water; Random On places a different group each click;
+   Land brush paints over a group.
 4. Done > preview shows the edit, "Edited"; change an option > discard prompt; Cancel keeps the edit.
 5. Open TWIN_ISLES_2 (custom), edit, Done, Done: saved as TWIN_ISLES_2_EDITED.WRL, original untouched (sha256);
    rename to the original title > replace prompt > OK replaces.
