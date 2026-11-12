@@ -9385,7 +9385,7 @@
 			"en-US": "Upgradeable Units"
 		},
 		"d76e": {
-			"en-US": "Idle Builders"
+			"en-US": "Idle Constructors"
 		},
 		"d76f": {
 			"en-US": "Off"
@@ -9825,6 +9825,12 @@
 		"dd69": {
 			"en-US": "Victory: the last team standing"
 		},
+		"dd6a": {
+			"en-US": "Idle Engineers"
+		},
+		"dd6b": {
+			"en-US": "Marks engineers that wait for orders."
+		},
 		"d798": {
 			"en-US": "Click an overlay, then click the color it should have."
 		},
@@ -10030,7 +10036,7 @@
 			"en-US": "Marks units that can be upgraded to the researched values."
 		},
 		"d862": {
-			"en-US": "Marks constructors and engineers that wait for orders."
+			"en-US": "Marks constructors that wait for orders."
 		},
 		"d863": {
 			"en-US": "Asks before a builder starts a building it could not leave."

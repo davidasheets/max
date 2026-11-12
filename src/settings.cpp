@@ -215,7 +215,8 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"show_rubble_material", {0, "PREFERENCES"}},
     {"mark_upgradable_buildings", {0, "PREFERENCES"}},
     {"mark_upgradable_units", {0, "PREFERENCES"}},
-    {"mark_idle_builders", {0, "PREFERENCES"}},
+    {"mark_idle_constructors", {0, "PREFERENCES"}},
+    {"mark_idle_engineers", {0, "PREFERENCES"}},
     {"warn_trapped_builder", {1, "PREFERENCES"}},
     {"warn_debris_overflow", {1, "PREFERENCES"}},
     {"grid_emphasis", {0, "PREFERENCES"}},
@@ -441,6 +442,13 @@ static void Settings_RelaxAdditionalProperties(json& schema) {
                         } else if (std::holds_alternative<std::string>(it->second.default_value) && value.is_string()) {
                             (*m_loaded_settings)[key] = value.get<std::string>();
                         }
+
+                    } else if (key == "mark_idle_builders" && value.is_number_integer()) {
+                        /* the one switch for idle builders became one for constructors and one for engineers, the old
+                         * value carries over to both unless the file has them already
+                         */
+                        m_loaded_settings->try_emplace("mark_idle_constructors", value.get<int32_t>());
+                        m_loaded_settings->try_emplace("mark_idle_engineers", value.get<int32_t>());
 
                     } else {
                         SDL_Log("Warning: Settings key \"%s\" is not known, it is ignored and will be dropped when the "

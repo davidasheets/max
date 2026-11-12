@@ -507,7 +507,7 @@ show the date only.
 
 The More... button of the Preferences (in a game) and of the Setup screen (in the main menu) opens a second page with
 the additions of M.A.X. Port in three sections. Map Markings has the checkboxes Off Buildings, Off Generators, Debris,
-Debris Value, Upgradeable Buildings, Upgradeable Units and Idle Builders, and the Grid Lines field (Off, Even, Odd).
+Debris Value, Upgradeable Buildings, Upgradeable Units, Idle Constructors and Idle Engineers, and the Grid Lines field (Off, Even, Odd).
 Warnings has Trapped Builders and Debris Overflow. Options has five buttons: Colors... (the overlay colors), Actions...
 (the switches and keys of Actions and displays, below), Toggles... (the keys of the range circles and the survey
 toggle, below), Rules... (the rules of the game, edited in the running game when opened from a game) and AI... (the
@@ -593,9 +593,11 @@ corner of the square of every building, or every mobile unit, of the player that
 researched or bought. The arrows are left out where a square is smaller than 16 pixels, and units that are stored in a
 transport or depot are not marked. The settings are `mark_upgradable_buildings` and `mark_upgradable_units`.
 
-Idle Builders covers constructors and engineers that are on the map and wait for orders, with no path, by pulsing
-stripes on the builder itself (not on the whole square): yellow on constructors, orange on engineers. Builders on sentry
-are not marked, since a parked builder is on purpose. The setting is `mark_idle_builders`.
+Idle Constructors and Idle Engineers cover constructors, or engineers, that are on the map and wait for orders, with no
+path, by pulsing stripes on the unit itself (not on the whole square and not on its shadow): yellow on constructors,
+orange on engineers. Builders on sentry are not marked, since a parked builder is on purpose. The settings are
+`mark_idle_constructors` and `mark_idle_engineers`; a settings file that still has the old `mark_idle_builders` gives
+its value to both.
 
 ### Overlay colors
 
@@ -659,7 +661,8 @@ is not asked: emptying it first would not make room for more. The setting is
 While the Grid button is on, the Grid Lines button of More Preferences switches between Off, Even and Odd. Even draws
 the grid line at the left of every column with an even map x, and the line at the top of every row with an even map y,
 in a darker shade of the grid color, and two pixels thick when a square is at least 32 pixels wide. Odd does the same
-for the odd columns and rows. The pattern follows the map coordinates, so it stays put while scrolling. The setting
+for the odd columns and rows. The other lines are dotted then, so that the two kinds are easy to tell apart. The
+pattern follows the map coordinates, so it stays put while scrolling. The setting
 is `grid_emphasis` in the `PREFERENCES` section of `settings.json`: 0 for off, 1 for even and 2 for odd.
 
 ### Landing site

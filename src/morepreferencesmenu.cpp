@@ -99,14 +99,15 @@ struct MarkingCheckbox {
     int32_t row;
 };
 
-constexpr std::array<MarkingCheckbox, 9> MorePreferences_Markings{{
+constexpr std::array<MarkingCheckbox, 10> MorePreferences_Markings{{
     {"mark_off_buildings", MorePreferences_Left, MorePreferences_MarkingsUly, 0},
     {"mark_off_generators", MorePreferences_Column, MorePreferences_MarkingsUly, 0},
     {"mark_rubble", MorePreferences_Left, MorePreferences_MarkingsUly, 1},
     {"show_rubble_material", MorePreferences_Column, MorePreferences_MarkingsUly, 1},
     {"mark_upgradable_buildings", MorePreferences_Left, MorePreferences_MarkingsUly, 2},
     {"mark_upgradable_units", MorePreferences_Column, MorePreferences_MarkingsUly, 2},
-    {"mark_idle_builders", MorePreferences_Left, MorePreferences_MarkingsUly, 3},
+    {"mark_idle_constructors", MorePreferences_Left, MorePreferences_MarkingsUly, 3},
+    {"mark_idle_engineers", MorePreferences_Column, MorePreferences_MarkingsUly, 3},
     {"warn_trapped_builder", MorePreferences_Left, MorePreferences_WarningsUly, 0},
     {"warn_debris_overflow", MorePreferences_Column, MorePreferences_WarningsUly, 0},
 }};
@@ -142,6 +143,8 @@ const char* MorePreferences_GetMarkingName(size_t index) {
         case 6:
             return _(d76e);
         case 7:
+            return _(dd6a);
+        case 8:
             return _(d772);
         default:
             return _(d773);
@@ -165,6 +168,8 @@ const char* MorePreferences_GetMarkingDescription(size_t index) {
         case 6:
             return _(d862);
         case 7:
+            return _(dd6b);
+        case 8:
             return _(d863);
         default:
             return _(d864);

@@ -3157,6 +3157,8 @@ void UnitInfo::Render(Rect* bounds) {
     }
 }
 
+void UnitInfo::RenderOwnShadow(Rect* bounds) { RenderShadow(Point(x, y), image_index, bounds); }
+
 void UnitInfo::RenderWithConnectors(Rect* bounds) {
     Point position(x, y);
 

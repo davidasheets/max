@@ -350,6 +350,8 @@ public:
     bool IsInGroupZone(UnitInfoGroup* group);
     void RenderAirShadow(Rect* bounds);
     void Render(Rect* bounds);
+    /* only the shadow of the unit picture, as RenderWithConnectors draws it */
+    void RenderOwnShadow(Rect* bounds);
     void RenderWithConnectors(Rect* bounds);
     void PositionInTape();
     void PlaceMine();

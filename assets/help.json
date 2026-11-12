@@ -6544,7 +6544,7 @@
 					"ly": 193
 				},
 				"text": {
-					"en-US": "Click the field to choose how the grid lines are emphasized while the Grid button is on: Off, Even or Odd. Even draws the lines at the left of the even columns and at the top of the even rows darker, and thicker when zoomed in, Odd does the same for the odd ones. Coordinates are those of the map, so the pattern stays put while scrolling."
+					"en-US": "Click the field to choose how the grid lines are emphasized while the Grid button is on: Off, Even or Odd. Even draws the lines at the left of the even columns and at the top of the even rows darker, and thicker when zoomed in, Odd does the same for the odd ones, and the other lines are dotted then. Coordinates are those of the map, so the pattern stays put while scrolling."
 				}
 			},
 			"WARN_TRAPPED_BUILDER": {
@@ -6689,7 +6689,7 @@
 					"ly": 174
 				},
 				"text": {
-					"en-US": "Idle Constructors: the color of the stripes on constructors that wait for orders, when Mark Idle Builders is checked. Click the row to pick it, then click a color below."
+					"en-US": "Idle Constructors: the color of the stripes on constructors that wait for orders, when Idle Constructors is checked. Click the row to pick it, then click a color below."
 				}
 			},
 			"IDLE_ENGINEERS": {
@@ -6700,7 +6700,7 @@
 					"ly": 198
 				},
 				"text": {
-					"en-US": "Idle Engineers: the color of the stripes on engineers that wait for orders, when Mark Idle Builders is checked. Click the row to pick it, then click a color below."
+					"en-US": "Idle Engineers: the color of the stripes on engineers that wait for orders, when Idle Engineers is checked. Click the row to pick it, then click a color below."
 				}
 			},
 			"UPGRADABLE": {

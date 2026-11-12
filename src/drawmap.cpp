@@ -79,6 +79,7 @@ static void DrawMap_RenderComplexGridOverlay(WindowInfo* window, Rect pixel_boun
 static bool DrawMap_IsBuildingOff(UnitInfo* unit);
 static bool DrawMap_IsScavengeableRubble(UnitInfo* unit);
 static bool DrawMap_IsIdleBuilder(UnitInfo* unit);
+static bool DrawMap_IsMarkedIdleBuilder(UnitInfo* unit);
 static bool DrawMap_IsUpgradableBuilding(UnitInfo* unit);
 static bool DrawMap_IsUpgradableUnit(UnitInfo* unit);
 static bool DrawMap_HasUpgradeMarker(UnitInfo* unit);
@@ -89,9 +90,9 @@ static void DrawMap_RenderMarker(UnitInfoGroup* group, UnitInfo* unit, Color col
                                  const std::vector<uint8_t>* before = nullptr);
 static void DrawMap_RenderUpgradeArrow(UnitInfoGroup* group, UnitInfo* unit);
 static void DrawMap_DrawGridLineVertical(WindowInfo* window, const Rect& pixel_bounds, int32_t x, int32_t y1,
-                                         int32_t y2, uint8_t color);
+                                         int32_t y2, uint8_t color, bool dotted);
 static void DrawMap_DrawGridLineHorizontal(WindowInfo* window, const Rect& pixel_bounds, int32_t y, int32_t x1,
-                                           int32_t x2, uint8_t color);
+                                           int32_t x2, uint8_t color, bool dotted);
 
 /* The "mark_off_buildings" and "mark_off_generators" preferences: buildings of the player that are switched off get a
  * pulsing red hatch. Generators have their own switch, a base often keeps some of them off on purpose.
@@ -117,13 +118,14 @@ static bool DrawMap_MarkRubble;
 static bool DrawMap_ShowRubbleMaterial;
 
 /* The "mark_upgradable_buildings" and "mark_upgradable_units" preferences: buildings and units of the player that can
- * be upgraded to the researched values get a small arrow in the upper right corner. The "mark_idle_builders"
- * preference gives constructors and engineers that wait for orders a pulsing hatch. The colors are red, blue, yellow
- * and green until the "color_*" preferences change them.
+ * be upgraded to the researched values get a small arrow in the upper right corner. The "mark_idle_constructors" and
+ * "mark_idle_engineers" preferences give constructors, or engineers, that wait for orders a pulsing hatch. The colors
+ * are red, blue, yellow and green until the "color_*" preferences change them.
  */
 static bool DrawMap_MarkUpgradableBuildings;
 static bool DrawMap_MarkUpgradableUnits;
-static bool DrawMap_MarkIdleBuilders;
+static bool DrawMap_MarkIdleConstructors;
+static bool DrawMap_MarkIdleEngineers;
 static bool DrawMap_UpgradeMarkersDirty;
 static std::vector<SmartPointer<UnitInfo>> DrawMap_MarkedBuilders;
 
@@ -518,6 +520,12 @@ bool DrawMap_IsIdleBuilder(UnitInfo* unit) {
            unit->path == nullptr;
 }
 
+/* an idle builder whose kind, constructor or engineer, the player wants marked */
+bool DrawMap_IsMarkedIdleBuilder(UnitInfo* unit) {
+    return (unit->GetUnitType() == ENGINEER ? DrawMap_MarkIdleEngineers : DrawMap_MarkIdleConstructors) &&
+           DrawMap_IsIdleBuilder(unit);
+}
+
 /* a building of the player that the researched values can upgrade */
 bool DrawMap_IsUpgradableBuilding(UnitInfo* unit) {
     return unit->team == GameManager_PlayerTeam && (unit->flags & STATIONARY) && (unit->flags & SELECTABLE) &&
@@ -556,7 +564,7 @@ int32_t DrawMap_GetMarkColor(UnitInfo* unit) {
         return DrawMap_ColorDebris;
     }
 
-    if (DrawMap_MarkIdleBuilders && DrawMap_IsIdleBuilder(unit)) {
+    if (DrawMap_IsMarkedIdleBuilder(unit)) {
         return unit->GetUnitType() == ENGINEER ? DrawMap_ColorIdleEngineers : DrawMap_ColorIdleBuilders;
     }
 
@@ -588,7 +596,9 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const bool mark_upgradable_buildings =
         ResourceManager_GetSettings()->GetNumericValue("mark_upgradable_buildings") != 0;
     const bool mark_upgradable_units = ResourceManager_GetSettings()->GetNumericValue("mark_upgradable_units") != 0;
-    const bool mark_idle_builders = ResourceManager_GetSettings()->GetNumericValue("mark_idle_builders") != 0;
+    const bool mark_idle_constructors = ResourceManager_GetSettings()->GetNumericValue("mark_idle_constructors") != 0;
+    const bool mark_idle_engineers = ResourceManager_GetSettings()->GetNumericValue("mark_idle_engineers") != 0;
+    const bool mark_idle_builders = mark_idle_constructors || mark_idle_engineers;
     const int32_t grid_emphasis = static_cast<int32_t>(ResourceManager_GetSettings()->GetNumericValue("grid_emphasis"));
 
     const auto read_color = [](const char* key) {
@@ -611,7 +621,8 @@ void DrawMap_UpdateOffBuildingMarkers() {
         mark_buildings != DrawMap_MarkOffBuildings || mark_generators != DrawMap_MarkOffGenerators ||
         mark_rubble != DrawMap_MarkRubble || show_rubble_material != DrawMap_ShowRubbleMaterial ||
         mark_upgradable_buildings != DrawMap_MarkUpgradableBuildings ||
-        mark_upgradable_units != DrawMap_MarkUpgradableUnits || mark_idle_builders != DrawMap_MarkIdleBuilders ||
+        mark_upgradable_units != DrawMap_MarkUpgradableUnits ||
+        mark_idle_constructors != DrawMap_MarkIdleConstructors || mark_idle_engineers != DrawMap_MarkIdleEngineers ||
         (DrawMap_UpgradeMarkersDirty && (mark_upgradable_buildings || mark_upgradable_units));
     bool redraw = false;
 
@@ -628,7 +639,8 @@ void DrawMap_UpdateOffBuildingMarkers() {
     DrawMap_ShowRubbleMaterial = show_rubble_material;
     DrawMap_MarkUpgradableBuildings = mark_upgradable_buildings;
     DrawMap_MarkUpgradableUnits = mark_upgradable_units;
-    DrawMap_MarkIdleBuilders = mark_idle_builders;
+    DrawMap_MarkIdleConstructors = mark_idle_constructors;
+    DrawMap_MarkIdleEngineers = mark_idle_engineers;
 
     /* the grid lines are drawn with the map tiles, a change needs the whole map to be drawn again */
     if (grid_emphasis != DrawMap_GridEmphasis) {
@@ -685,7 +697,7 @@ void DrawMap_UpdateOffBuildingMarkers() {
         if (mark_idle_builders) {
             for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
                  it != it_end; ++it) {
-                if (DrawMap_IsIdleBuilder(it->Get())) {
+                if (DrawMap_IsMarkedIdleBuilder(it->Get())) {
                     builders.emplace_back(it->Get());
                 }
             }
@@ -1243,10 +1255,16 @@ void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
     std::vector<uint8_t> before;
 
     if (mark_picture_only) {
-        before = DrawMap_SaveMarkerArea(DrawMap_GetMarkerArea(group, unit));
-    }
+        /* the shadow goes first and counts as background, so that only the unit itself gets the stripes */
+        if (mode) {
+            unit->RenderOwnShadow(group->GetBounds2());
+        }
 
-    if (mode) {
+        before = DrawMap_SaveMarkerArea(DrawMap_GetMarkerArea(group, unit));
+
+        unit->Render(group->GetBounds2());
+
+    } else if (mode) {
         unit->RenderWithConnectors(group->GetBounds2());
 
     } else {
@@ -1390,25 +1408,49 @@ static int32_t DrawMap_GetGridLineThickness(bool is_emphasized) {
     return (is_emphasized && Gfx_ZoomLevel >= 32) ? 2 : 1;
 }
 
+/* While the grid emphasis is on, the lines that are not emphasized are dotted, one pixel on and one off, so that the
+ * two kinds are easy to tell apart. The dots follow the map position, not the window, so that the pieces of a line
+ * that dirty zones draw at different times still line up and the pattern stays put while scrolling.
+ */
+static bool DrawMap_IsGridLineDotted(bool is_emphasized) { return DrawMap_GridEmphasis > 0 && !is_emphasized; }
+
 /* a vertical grid line kept to the pixel bounds being drawn */
 void DrawMap_DrawGridLineVertical(WindowInfo* window, const Rect& pixel_bounds, int32_t x, int32_t y1, int32_t y2,
-                                  uint8_t color) {
+                                  uint8_t color, bool dotted) {
     y1 = std::max(y1, pixel_bounds.uly);
     y2 = std::min(y2, pixel_bounds.lry);
 
     if (x >= pixel_bounds.ulx && x <= pixel_bounds.lrx && y1 <= y2) {
-        draw_line(window->buffer, window->width, x, y1, x, y2, color);
+        if (dotted) {
+            for (int32_t y = y1; y <= y2; ++y) {
+                if (((y + Gfx_MapWindowUly) & 1) == 0) {
+                    window->buffer[y * window->width + x] = color;
+                }
+            }
+
+        } else {
+            draw_line(window->buffer, window->width, x, y1, x, y2, color);
+        }
     }
 }
 
 /* a horizontal grid line kept to the pixel bounds being drawn */
 void DrawMap_DrawGridLineHorizontal(WindowInfo* window, const Rect& pixel_bounds, int32_t y, int32_t x1, int32_t x2,
-                                    uint8_t color) {
+                                    uint8_t color, bool dotted) {
     x1 = std::max(x1, pixel_bounds.ulx);
     x2 = std::min(x2, pixel_bounds.lrx);
 
     if (y >= pixel_bounds.uly && y <= pixel_bounds.lry && x1 <= x2) {
-        draw_line(window->buffer, window->width, x1, y, x2, y, color);
+        if (dotted) {
+            for (int32_t x = x1; x <= x2; ++x) {
+                if (((x + Gfx_MapWindowUlx) & 1) == 0) {
+                    window->buffer[y * window->width + x] = color;
+                }
+            }
+
+        } else {
+            draw_line(window->buffer, window->width, x1, y, x2, y, color);
+        }
     }
 }
 
@@ -1435,7 +1477,8 @@ void DrawMap_RenderSimpleGridOverlay(WindowInfo* window, Rect pixel_bounds, cons
 
         for (int32_t i = 0; i < DrawMap_GetGridLineThickness(is_emphasized); ++i) {
             DrawMap_DrawGridLineVertical(window, pixel_bounds, position_x + i, pixel_bounds.uly, pixel_bounds.lry,
-                                         is_emphasized ? emphasis_color : color);
+                                         is_emphasized ? emphasis_color : color,
+                                         DrawMap_IsGridLineDotted(is_emphasized));
         }
 
         position_x += Gfx_ZoomLevel;
@@ -1446,7 +1489,8 @@ void DrawMap_RenderSimpleGridOverlay(WindowInfo* window, Rect pixel_bounds, cons
 
         for (int32_t i = 0; i < DrawMap_GetGridLineThickness(is_emphasized); ++i) {
             DrawMap_DrawGridLineHorizontal(window, pixel_bounds, position_y + i, pixel_bounds.ulx, pixel_bounds.lrx,
-                                           is_emphasized ? emphasis_color : color);
+                                           is_emphasized ? emphasis_color : color,
+                                           DrawMap_IsGridLineDotted(is_emphasized));
         }
 
         position_y += Gfx_ZoomLevel;
@@ -1479,18 +1523,18 @@ void DrawMap_RenderComplexGridOverlay(WindowInfo* window, Rect pixel_bounds, int
     const bool is_row_emphasized = DrawMap_IsGridLineEmphasized(grid_y);
 
     for (int32_t i = 0; i < DrawMap_GetGridLineThickness(is_row_emphasized); ++i) {
-        DrawMap_DrawGridLineHorizontal(window, pixel_bounds, position_y + i, position_x,
-                                       position_x + static_cast<int32_t>(Gfx_ZoomLevel),
-                                       is_row_emphasized ? emphasis_color : color);
+        DrawMap_DrawGridLineHorizontal(
+            window, pixel_bounds, position_y + i, position_x, position_x + static_cast<int32_t>(Gfx_ZoomLevel),
+            is_row_emphasized ? emphasis_color : color, DrawMap_IsGridLineDotted(is_row_emphasized));
     }
 
     // Draw the left vertical line
     const bool is_column_emphasized = DrawMap_IsGridLineEmphasized(grid_x);
 
     for (int32_t i = 0; i < DrawMap_GetGridLineThickness(is_column_emphasized); ++i) {
-        DrawMap_DrawGridLineVertical(window, pixel_bounds, position_x + i, position_y,
-                                     position_y + static_cast<int32_t>(Gfx_ZoomLevel),
-                                     is_column_emphasized ? emphasis_color : color);
+        DrawMap_DrawGridLineVertical(
+            window, pixel_bounds, position_x + i, position_y, position_y + static_cast<int32_t>(Gfx_ZoomLevel),
+            is_column_emphasized ? emphasis_color : color, DrawMap_IsGridLineDotted(is_column_emphasized));
     }
 }
 
