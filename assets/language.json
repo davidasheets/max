@@ -9843,6 +9843,12 @@
 		"dd70": {
 			"en-US": "Marks surveyors that wait for orders and are not on auto survey."
 		},
+		"dd71": {
+			"en-US": "Factories keep progress"
+		},
+		"dd72": {
+			"en-US": "When on, Done on the build menu of a factory that is building lets the unit in progress go on where it was, as long as it is still first on the list. When off, it starts over, as in the original game."
+		},
 		"dd6c": {
 			"en-US": "This clan gets other free units than the loadout was saved with (Axis Inc. gets more constructors and engineers), so the %i credits of cargo put into them are not spent."
 		},

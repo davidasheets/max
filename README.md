@@ -355,6 +355,14 @@ that still have a path of roads or other ground cover to build are not picked up
 save files, is off in network, campaign and scenario games and in games saved before it existed, and can be changed
 in a running custom game from the Rules dialog of the preferences. The computer players do not use it.
 
+### Factories keep progress
+
+In the original game, pressing Done on the build menu of a factory that is building starts the unit in progress over,
+even when nothing was changed. With "Factories keep progress" set to Yes in the Rules dialog (`factory_keeps_progress`
+in `OPTIONS`, 1 by default) the unit goes on with the turns it had left, as long as it is still first on the list; a
+different first unit starts from the beginning. It is kept in save files like the other rules, and is off in network,
+campaign and scenario games and in games saved before it existed.
+
 ### Remove lost units
 
 The game keeps a list of the units on each map square. A unit in the middle of a step is listed on its square and on

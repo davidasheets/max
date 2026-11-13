@@ -1404,8 +1404,8 @@ void UnitInfo::RemoveInTransitUnitFromMapHash() {
     }
 }
 
-void UnitInfo::BuildOrder() {
-    if (orders != ORDER_HALT_BUILDING && orders != ORDER_HALT_BUILDING_2) {
+void UnitInfo::BuildOrder(bool keep_turns) {
+    if (!keep_turns && orders != ORDER_HALT_BUILDING && orders != ORDER_HALT_BUILDING_2) {
         build_time = BuildMenu_GetTurnsToBuild(GetConstructedUnitType(), team);
     }
 

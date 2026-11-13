@@ -31,6 +31,7 @@
 #include "message_manager.hpp"
 #include "missionmanager.hpp"
 #include "remote.hpp"
+#include "repairupgrade.hpp"
 #include "reportstats.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
@@ -1302,7 +1303,11 @@ void FactoryBuildMenu::Build() {
 
         MessageManager_DrawMessage(string.GetCStr(), MESSAGE_BOX_NOTICE, unit, Point(unit->grid_x, unit->grid_y));
 
-        unit->BuildOrder();
+        /* The unit that was being built stays first: it goes on where it was (rule "factory_keeps_progress"). The
+         * factory was only asked to stop when the menu opened, and BuildOrder() starts over unless the stop had been
+         * carried out already.
+         */
+        unit->BuildOrder(FactoryProgress_IsOn() && unit_type == building_id && unit->build_time > 0);
 
     } else {
         UnitsManager_SetNewOrder(unit, ORDER_HALT_BUILDING, ORDER_STATE_BUILD_CANCEL);

@@ -325,7 +325,8 @@ public:
     void WritePacket(NetPacket& packet);
     void Reload(UnitInfo* parent);
     bool Upgrade(UnitInfo* parent);
-    void BuildOrder();
+    /* starts the build list; the turns left are kept when \p keep_turns, as they are for a stopped factory */
+    void BuildOrder(bool keep_turns = false);
     void MoveInTransitUnitInMapHash(int32_t grid_x, int32_t grid_y);
     void RemoveInTransitUnitFromMapHash();
     /* a unit in the middle of a step is in the map hash on its square and on the next one, see

@@ -112,6 +112,7 @@ void GameConfigMenu::Init() {
     ini_supply_busy_builders = settings->GetNumericValue("supply_busy_builders");
     ini_bulldozer_pile_fix = settings->GetNumericValue("bulldozer_pile_fix");
     ini_transport_builders = settings->GetNumericValue("transport_builders");
+    ini_factory_keeps_progress = settings->GetNumericValue("factory_keeps_progress");
     ini_repair_lost_units = settings->GetNumericValue("repair_lost_units");
     ini_safe_save = settings->GetNumericValue("safe_save");
     ini_ai_targeting = AiTargeting_GetSettingsTeamConfigs();
@@ -828,6 +829,7 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("supply_busy_builders", ini_supply_busy_builders);
     settings->SetNumericValue("bulldozer_pile_fix", ini_bulldozer_pile_fix);
     settings->SetNumericValue("transport_builders", ini_transport_builders);
+    settings->SetNumericValue("factory_keeps_progress", ini_factory_keeps_progress);
     settings->SetNumericValue("repair_lost_units", ini_repair_lost_units);
     settings->SetNumericValue("safe_save", ini_safe_save);
     AiTargeting_SetSettingsTeamConfigs(ini_ai_targeting);

@@ -48,6 +48,7 @@ void RepairUpgrade_SetOn(bool on);
 void BuilderSupply_SetOn(bool on);
 void BulldozerFix_SetOn(bool on);
 void TransportBuilders_SetOn(bool on);
+void FactoryProgress_SetOn(bool on);
 
 /* \p repair_unit may upgrade \p unit now: the rule is on, both are of one team, \p unit is a mobile unit next to it
  * that is not in the air and has older values than the team's research
@@ -76,5 +77,11 @@ bool RepairUpgrade_LoadState(const std::string& text);
  * builderpickup.hpp. Kept like the rules above.
  */
 [[nodiscard]] bool TransportBuilders_IsOn();
+
+/* Game rule: Done on the build menu of a factory that is building keeps the turns left of the unit in progress when
+ * that unit is still the first of the list ("factory_keeps_progress" in OPTIONS). The original game starts that unit
+ * over. Kept like the rules above.
+ */
+[[nodiscard]] bool FactoryProgress_IsOn();
 
 #endif /* REPAIRUPGRADE_HPP */
