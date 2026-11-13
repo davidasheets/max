@@ -1,0 +1,1338 @@
+[
+ {
+  "id": "ec2_normalgreen_s2501_r0",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 2501,
+  "turns": 150,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "clan": 3,
+    "economy": "Early Economy"
+   },
+   {
+    "clan": 3,
+    "economy": {
+     "preset": "Early Economy",
+     "surveyors": 4,
+     "stockpile": 0
+    },
+    "switches": {
+     "builder_stock": 0
+    },
+    "loadout": {
+     "version": 1,
+     "name": "Builders 5C 4E 3S",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "clan": 3,
+    "economy": {
+     "preset": "Early Economy",
+     "surveyors": 4,
+     "stockpile": 0
+    },
+    "switches": {
+     "builder_stock": 0,
+     "constructor_cap": 12
+    },
+    "loadout": {
+     "version": 1,
+     "name": "Builders 5C 4E 3S",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "clan": 3,
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "ec2_normalgreen_s2501_r1",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 2501,
+  "turns": 150,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "clan": 3,
+    "economy": {
+     "preset": "Early Economy",
+     "surveyors": 4,
+     "stockpile": 0
+    },
+    "switches": {
+     "builder_stock": 0
+    },
+    "loadout": {
+     "version": 1,
+     "name": "Builders 5C 4E 3S",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "clan": 3,
+    "economy": {
+     "preset": "Early Economy",
+     "surveyors": 4,
+     "stockpile": 0
+    },
+    "switches": {
+     "builder_stock": 0,
+     "constructor_cap": 12
+    },
+    "loadout": {
+     "version": 1,
+     "name": "Builders 5C 4E 3S",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "clan": 3,
+    "economy": "Balanced"
+   },
+   {
+    "clan": 3,
+    "economy": "Early Economy"
+   }
+  ]
+ },
+ {
+  "id": "ec2_normalgreen_s2501_r2",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 2501,
+  "turns": 150,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "clan": 3,
+    "economy": {
+     "preset": "Early Economy",
+     "surveyors": 4,
+     "stockpile": 0
+    },
+    "switches": {
+     "builder_stock": 0,
+     "constructor_cap": 12
+    },
+    "loadout": {
+     "version": 1,
+     "name": "Builders 5C 4E 3S",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "clan": 3,
+    "economy": "Balanced"
+   },
+   {
+    "clan": 3,
+    "economy": "Early Economy"
+   },
+   {
+    "clan": 3,
+    "economy": {
+     "preset": "Early Economy",
+     "surveyors": 4,
+     "stockpile": 0
+    },
+    "switches": {
+     "builder_stock": 0
+    },
+    "loadout": {
+     "version": 1,
+     "name": "Builders 5C 4E 3S",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      }
+     ],
+     "upgrades": {}
+    }
+   }
+  ]
+ },
+ {
+  "id": "ec2_normalgreen_s2501_r3",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 2501,
+  "turns": 150,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "clan": 3,
+    "economy": "Balanced"
+   },
+   {
+    "clan": 3,
+    "economy": "Early Economy"
+   },
+   {
+    "clan": 3,
+    "economy": {
+     "preset": "Early Economy",
+     "surveyors": 4,
+     "stockpile": 0
+    },
+    "switches": {
+     "builder_stock": 0
+    },
+    "loadout": {
+     "version": 1,
+     "name": "Builders 5C 4E 3S",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "clan": 3,
+    "economy": {
+     "preset": "Early Economy",
+     "surveyors": 4,
+     "stockpile": 0
+    },
+    "switches": {
+     "builder_stock": 0,
+     "constructor_cap": 12
+    },
+    "loadout": {
+     "version": 1,
+     "name": "Builders 5C 4E 3S",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      }
+     ],
+     "upgrades": {}
+    }
+   }
+  ]
+ },
+ {
+  "id": "ec2_green3_s2501_r0",
+  "world": "GREEN_3",
+  "seed": 2501,
+  "turns": 150,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "clan": 3,
+    "economy": "Early Economy"
+   },
+   {
+    "clan": 3,
+    "economy": {
+     "preset": "Early Economy",
+     "surveyors": 4,
+     "stockpile": 0
+    },
+    "switches": {
+     "builder_stock": 0
+    },
+    "loadout": {
+     "version": 1,
+     "name": "Builders 5C 4E 3S",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "clan": 3,
+    "economy": {
+     "preset": "Early Economy",
+     "surveyors": 4,
+     "stockpile": 0
+    },
+    "switches": {
+     "builder_stock": 0,
+     "constructor_cap": 12
+    },
+    "loadout": {
+     "version": 1,
+     "name": "Builders 5C 4E 3S",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "clan": 3,
+    "economy": "Balanced"
+   }
+  ]
+ },
+ {
+  "id": "ec2_green3_s2501_r1",
+  "world": "GREEN_3",
+  "seed": 2501,
+  "turns": 150,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "clan": 3,
+    "economy": {
+     "preset": "Early Economy",
+     "surveyors": 4,
+     "stockpile": 0
+    },
+    "switches": {
+     "builder_stock": 0
+    },
+    "loadout": {
+     "version": 1,
+     "name": "Builders 5C 4E 3S",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "clan": 3,
+    "economy": {
+     "preset": "Early Economy",
+     "surveyors": 4,
+     "stockpile": 0
+    },
+    "switches": {
+     "builder_stock": 0,
+     "constructor_cap": 12
+    },
+    "loadout": {
+     "version": 1,
+     "name": "Builders 5C 4E 3S",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "clan": 3,
+    "economy": "Balanced"
+   },
+   {
+    "clan": 3,
+    "economy": "Early Economy"
+   }
+  ]
+ },
+ {
+  "id": "ec2_green3_s2501_r2",
+  "world": "GREEN_3",
+  "seed": 2501,
+  "turns": 150,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "clan": 3,
+    "economy": {
+     "preset": "Early Economy",
+     "surveyors": 4,
+     "stockpile": 0
+    },
+    "switches": {
+     "builder_stock": 0,
+     "constructor_cap": 12
+    },
+    "loadout": {
+     "version": 1,
+     "name": "Builders 5C 4E 3S",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "clan": 3,
+    "economy": "Balanced"
+   },
+   {
+    "clan": 3,
+    "economy": "Early Economy"
+   },
+   {
+    "clan": 3,
+    "economy": {
+     "preset": "Early Economy",
+     "surveyors": 4,
+     "stockpile": 0
+    },
+    "switches": {
+     "builder_stock": 0
+    },
+    "loadout": {
+     "version": 1,
+     "name": "Builders 5C 4E 3S",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      }
+     ],
+     "upgrades": {}
+    }
+   }
+  ]
+ },
+ {
+  "id": "ec2_green3_s2501_r3",
+  "world": "GREEN_3",
+  "seed": 2501,
+  "turns": 150,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "clan": 3,
+    "economy": "Balanced"
+   },
+   {
+    "clan": 3,
+    "economy": "Early Economy"
+   },
+   {
+    "clan": 3,
+    "economy": {
+     "preset": "Early Economy",
+     "surveyors": 4,
+     "stockpile": 0
+    },
+    "switches": {
+     "builder_stock": 0
+    },
+    "loadout": {
+     "version": 1,
+     "name": "Builders 5C 4E 3S",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "clan": 3,
+    "economy": {
+     "preset": "Early Economy",
+     "surveyors": 4,
+     "stockpile": 0
+    },
+    "switches": {
+     "builder_stock": 0,
+     "constructor_cap": 12
+    },
+    "loadout": {
+     "version": 1,
+     "name": "Builders 5C 4E 3S",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0
+      }
+     ],
+     "upgrades": {}
+    }
+   }
+  ]
+ }
+]

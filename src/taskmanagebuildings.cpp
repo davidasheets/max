@@ -1326,10 +1326,13 @@ void TaskManageBuildings::UpdateMiningNeeds() {
 
     cargo_demand.Init();
 
+    /* the material the builders carry counts as stock too (test switch builder_stock: only this percent of it) */
+    const int32_t builder_stock = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_BUILDER_STOCK, 100);
+
     for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
          it != it_end; ++it) {
         if ((*it).team == m_team && ((*it).GetUnitType() == ENGINEER || (*it).GetUnitType() == CONSTRCT)) {
-            cargo_demand.raw += (*it).storage;
+            cargo_demand.raw += ((*it).storage * builder_stock) / 100;
 
             if ((*it).GetUnitType() == ENGINEER) {
                 cargo_demand.raw -= 20;

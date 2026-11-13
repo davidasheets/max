@@ -75,9 +75,8 @@ struct AutoplayTeam {
 
 /* the names of the switches in the game file, in the order of AutoplaySwitch */
 const std::array<const char*, AUTOPLAY_SWITCH_COUNT> Autoplay_SwitchNames{
-    "no_end_estimate", "reserve",     "constructor_cap", "idle_ok",
-    "storage_cap",     "survey_ring", "mine_reach",      "factory_per_mines",
-    "heavy_plant"};
+    "no_end_estimate", "reserve",    "constructor_cap",   "idle_ok",     "storage_cap",
+    "survey_ring",     "mine_reach", "factory_per_mines", "heavy_plant", "builder_stock"};
 
 struct AutoplayConfig {
     std::string world{"GREEN_3"};

@@ -56,6 +56,8 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_MINE_REACH,
     AUTOPLAY_SWITCH_FACTORY_PER_MINES,
     AUTOPLAY_SWITCH_HEAVY_PLANT,
+    /* percent of the material in the constructors and engineers that counts against the need for mines (100) */
+    AUTOPLAY_SWITCH_BUILDER_STOCK,
     AUTOPLAY_SWITCH_COUNT
 };
 
