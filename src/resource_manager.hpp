@@ -134,6 +134,7 @@ std::string ResourceManager_StringToUpperCase(const std::string& string);
 std::string ResourceManager_StringToLowerCase(const std::string& string);
 void ResourceManager_FreeResources();
 void ResourceManager_InitClanUnitValues(uint16_t team);
+void ResourceManager_InitTeamUnitValuesForClan(uint16_t team, int32_t team_clan);
 void ResourceManager_InitHeatMaps(uint16_t team);
 void ResourceManager_InitTeamInfo();
 uint8_t* ResourceManager_GetBuffer(ResourceID id);

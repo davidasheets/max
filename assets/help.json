@@ -34,7 +34,7 @@
 					"ly": 471
 				},
 				"text": {
-					"en-US": "Chooses a saved loadout (Save on the Purchase Menu) for each computer player, or AI choice to let it buy for its strategy. A loadout that costs more than the team's credits keeps what fits, from the start of the loadout; the dialog warns about that and about credits left unspent."
+					"en-US": "Chooses a saved loadout (Save on the Purchase Menu) for each computer player, or AI choice to let it buy for its strategy. A loadout that costs more than the team's credits keeps what fits, from the start of the loadout; the dialog warns about that and about credits left unspent. Edit opens the Purchase Menu of the team's clan with its loadout: save there and leave with Done to choose the saved loadout."
 				}
 			},
 			"NEW_GAME_LABEL": {
@@ -7327,7 +7327,7 @@
 					"ly": 471
 				},
 				"text": {
-					"en-US": "Chooses a saved loadout (Save on the Purchase Menu) for each computer player, or AI choice to let it buy for its strategy. A loadout that costs more than the team's credits keeps what fits, from the start of the loadout; the dialog warns about that and about credits left unspent."
+					"en-US": "Chooses a saved loadout (Save on the Purchase Menu) for each computer player, or AI choice to let it buy for its strategy. A loadout that costs more than the team's credits keeps what fits, from the start of the loadout; the dialog warns about that and about credits left unspent. Edit opens the Purchase Menu of the team's clan with its loadout: save there and leave with Done to choose the saved loadout."
 				}
 			},
 			"HOT_SEAT_LABEL": {

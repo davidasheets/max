@@ -1332,6 +1332,31 @@ void ResourceManager_InitClanUnitValues(uint16_t team) {
     }
 }
 
+/* Sets up the unit values of a team for \p team_clan, which must not be random, without touching the settings: the
+ * Purchase Menu that edits a computer player's loadout before the game uses it. A new game sets every team up again.
+ */
+void ResourceManager_InitTeamUnitValuesForClan(uint16_t team, int32_t team_clan) {
+    SDL_assert(team < PLAYER_TEAM_ALIEN && team_clan != TEAM_CLAN_RANDOM);
+
+    TeamUnits* team_units = &ResourceManager_TeamUnits[team];
+
+    UnitsManager_TeamInfo[team].team_units = team_units;
+    UnitsManager_TeamInfo[team].team_clan = team_clan;
+    team_units->ClearComplexes();
+    team_units->Init();
+
+    auto clans = ResourceManager_GetClans();
+    const auto clan_id = ResourceManager_GetClanID(static_cast<TeamClanType>(team_clan));
+
+    for (int32_t i = UNIT_START; i < UNIT_END; ++i) {
+        SmartPointer<UnitValues> unit_values = new (std::nothrow) UnitValues(*team_units->GetBaseUnitValues(i));
+
+        ResourceManager_SetClanUpgradesFromClans(clan_id, static_cast<ResourceID>(i), &*unit_values);
+        team_units->SetBaseUnitValues(i, *unit_values);
+        team_units->SetCurrentUnitValues(i, *unit_values);
+    }
+}
+
 void ResourceManager_InitHeatMaps(uint16_t team) {
     if (UnitsManager_TeamInfo[team].team_type) {
         HeatMapCallouts callouts;

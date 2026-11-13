@@ -9831,6 +9831,12 @@
 		"dd6b": {
 			"en-US": "Marks engineers that wait for orders."
 		},
+		"dd6d": {
+			"en-US": "Pick a clan for this team first: the free units and the upgrades of the Purchase Menu depend on the clan."
+		},
+		"dd6e": {
+			"en-US": "The loadout \"%s\" was saved. Leave the Purchase Menu with Done to choose it for this computer player."
+		},
 		"dd6c": {
 			"en-US": "This clan gets other free units than the loadout was saved with (Axis Inc. gets more constructors and engineers), so the %i credits of cargo put into them are not spent."
 		},

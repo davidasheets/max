@@ -64,6 +64,8 @@ protected:
     Image* cost_background;
     Image* gold_background;
     Image* button_background;
+    /* opened before a game, from the game setup: there is no game to keep running */
+    bool is_setup{false};
 
     static bool button_ground_rest_state;
     static bool button_air_rest_state;

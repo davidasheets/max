@@ -66,7 +66,8 @@ static int32_t CargoMenu_GetUpgradeStep(int32_t team_base_value) {
     return 1;
 }
 
-CargoMenu::CargoMenu(uint16_t team) : AbstractUpgradeMenu(team, CARGOPIC) {
+CargoMenu::CargoMenu(uint16_t team, bool is_setup) : AbstractUpgradeMenu(team, CARGOPIC) {
+    this->is_setup = is_setup;
     type_selector = nullptr;
     button_save_loadout = nullptr;
     button_load_loadout = nullptr;
@@ -200,7 +201,7 @@ CargoMenu::CargoMenu(uint16_t team) : AbstractUpgradeMenu(team, CARGOPIC) {
     button_delete->RegisterButton(dialog_window.id);
     button_buy->RegisterButton(dialog_window.id);
 
-    if (CargoMenu_IsLoadoutAvailable()) {
+    if (is_setup || CargoMenu_IsLoadoutAvailable()) {
         Text_SetFont(GNW_TEXT_FONT_5);
 
         Text_TextBox(&dialog_window, _(d7ec), 10, 259, 58, 23, false, true);
@@ -598,7 +599,10 @@ bool CargoMenu::ProcessKey(int32_t key) {
         } break;
 
         case GNW_KB_KEY_LALT_P: {
-            PauseMenu_Menu();
+            if (!is_setup) {
+                PauseMenu_Menu();
+            }
+
             result = true;
 
         } break;
@@ -746,7 +750,7 @@ Loadout CargoMenu::GetLoadout() const {
 }
 
 void CargoMenu::SaveLoadout() {
-    std::string name = std::format("{} {}", _(d7ec), Loadout_List().size() + 1);
+    std::string name = loadout_name.empty() ? std::format("{} {}", _(d7ec), Loadout_List().size() + 1) : loadout_name;
 
     const auto path = LoadoutMenu_Menu(true, name);
 
@@ -773,7 +777,10 @@ void CargoMenu::SaveLoadout() {
     loadout.name = name;
 
     if (Loadout_Save(path, loadout, error)) {
-        snprintf(text, sizeof(text), _(d7e7), name.c_str());
+        snprintf(text, sizeof(text), is_setup ? _(dd6e) : _(d7e7), name.c_str());
+
+        saved_path = path;
+        loadout_name = name;
 
     } else {
         snprintf(text, sizeof(text), _(d7ed), error.c_str());
@@ -811,6 +818,74 @@ void CargoMenu::LoadLoadout() {
     if (!notes.empty()) {
         DialogMenu(notes.c_str(), true).Run();
     }
+}
+
+void CargoMenu::LoadForEdit(const Loadout& loadout) {
+    std::string error;
+    std::string notes;
+
+    loadout_name = loadout.name;
+
+    if (!ApplyLoadout(loadout, error, notes)) {
+        DialogMenu(error.c_str(), true).Run();
+
+    } else if (!notes.empty()) {
+        DialogMenu(notes.c_str(), true).Run();
+    }
+}
+
+bool CargoMenu_EditLoadout(uint16_t team, int32_t team_clan, const Loadout* loadout,
+                           std::filesystem::path& saved_path) {
+    auto mission_manager = ResourceManager_GetMissionManager();
+
+    saved_path.clear();
+
+    if (!mission_manager || !mission_manager->GetGameRulesHandler()) {
+        return false;
+    }
+
+    /* The menu needs the unit values of the team, and the list of units on sale those of the first team as well. A
+     * new game sets every team up again, so they are only borrowed here.
+     */
+    if (team != PLAYER_TEAM_RED) {
+        int32_t first_clan = ResourceManager_GetSettings()->GetNumericValue(menu_team_clan_setting[PLAYER_TEAM_RED]);
+
+        ResourceManager_InitTeamUnitValuesForClan(PLAYER_TEAM_RED,
+                                                  first_clan == TEAM_CLAN_RANDOM ? team_clan : first_clan);
+    }
+
+    ResourceManager_InitTeamUnitValuesForClan(team, team_clan);
+
+    auto& supplies = UnitsManager_TeamMissionSupplies[team];
+
+    const auto clear_supplies = [&supplies, team]() {
+        supplies.units.Clear();
+        supplies.cargos.Clear();
+        supplies.loadout_cargos.clear();
+        supplies.unit_count = 0;
+        supplies.start_gold = 0;
+        supplies.team_gold = 0;
+        UnitsManager_TeamInfo[team].stats_gold_spent_on_upgrades = 0;
+    };
+
+    clear_supplies();
+
+    bool result;
+
+    {
+        CargoMenu menu(team, true);
+
+        if (loadout) {
+            menu.LoadForEdit(*loadout);
+        }
+
+        result = menu.Run();
+        saved_path = menu.GetSavedPath();
+    }
+
+    clear_supplies();
+
+    return result;
 }
 
 /* Checks the whole loadout and its price against this game before changing anything: the units must be on sale, the

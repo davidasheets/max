@@ -22,6 +22,7 @@
 #ifndef CARGOMENU_HPP
 #define CARGOMENU_HPP
 
+#include <filesystem>
 #include <string>
 
 #include "abstractupgrademenu.hpp"
@@ -47,6 +48,10 @@ class CargoMenu : public AbstractUpgradeMenu {
     uint32_t unit_count;
     Button* button_save_loadout;
     Button* button_load_loadout;
+    /* the name the Save button offers, that of the loadout being edited */
+    std::string loadout_name;
+    /* the file the Save button last wrote */
+    std::filesystem::path saved_path;
 
     void Select(uint32_t index);
     void BuyUnit();
@@ -60,7 +65,7 @@ class CargoMenu : public AbstractUpgradeMenu {
     [[nodiscard]] int32_t GetUnitPrice(ResourceID unit_type) const;
 
 public:
-    CargoMenu(uint16_t team);
+    CargoMenu(uint16_t team, bool is_setup = false);
     ~CargoMenu();
 
     bool EventHandler(Event* event);
@@ -73,6 +78,16 @@ public:
     bool ProcessKey(int32_t key);
 
     UnitValues* GetCurrentUnitValues(ResourceID unit_type);
+
+    /* puts a saved loadout on the menu as the Load button does, and offers its name to the Save button */
+    void LoadForEdit(const Loadout& loadout);
+    [[nodiscard]] const std::filesystem::path& GetSavedPath() const { return saved_path; }
 };
+
+/* The Purchase Menu of computer player \p team as clan \p team_clan (not random), opened from the game setup to edit
+ * \p loadout (nullptr for a new one). Returns true if the menu was left with Done; \p saved_path is the file that was
+ * last saved there, empty if none.
+ */
+bool CargoMenu_EditLoadout(uint16_t team, int32_t team_clan, const Loadout* loadout, std::filesystem::path& saved_path);
 
 #endif /* CARGOMENU_HPP */

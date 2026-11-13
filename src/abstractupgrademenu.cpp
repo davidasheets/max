@@ -789,7 +789,9 @@ bool AbstractUpgradeMenu::Run() {
             ProcessKey(key);
         }
 
-        GameManager_ProcessState(false);
+        if (!is_setup) {
+            GameManager_ProcessState(false);
+        }
     }
 
     return event_click_cancel == false;

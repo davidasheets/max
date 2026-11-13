@@ -38,6 +38,7 @@
 #include "airesearch.hpp"
 #include "aiteams.hpp"
 #include "button.hpp"
+#include "cargomenu.hpp"
 #include "chooseplayermenu.hpp"
 #include "cursor.hpp"
 #include "elimination.hpp"
@@ -96,6 +97,10 @@ public:
     /* the caption of the button that puts the rows back, and whether the labels are too long for the short layouts */
     [[nodiscard]] virtual const char* GetRestoreCaption() const { return _(d717); }
     [[nodiscard]] virtual bool HasLongLabels() const { return false; }
+    /* the caption of a small button between the label and the field of every row, nullptr for none */
+    [[nodiscard]] virtual const char* GetRowActionCaption() const { return nullptr; }
+    /* what the button of the row does; the dialog draws itself again afterwards */
+    virtual void RunRowAction(int32_t row) {}
     virtual void Step(int32_t row, int32_t direction) = 0;
     virtual void RestoreDefaults(bool in_game) = 0;
 };
@@ -788,9 +793,21 @@ class AiLoadoutModel : public AiSettingsModel {
         return text;
     }
 
-public:
-    AiLoadoutModel() {
+    /* reads the saved loadouts again; the choices keep their files, \p selected_path is chosen for \p selected_row */
+    void ReloadFiles(int32_t selected_row = -1, const std::filesystem::path& selected_path = {}) {
+        std::vector<std::filesystem::path> chosen;
+
+        for (const auto& entry : entries) {
+            chosen.push_back(entry.choice ? files[entry.choice - 1].path : std::filesystem::path());
+        }
+
+        if (selected_row >= 0 && !selected_path.empty()) {
+            chosen[selected_row] = selected_path;
+        }
+
         files = Loadout_List();
+        loadouts.clear();
+        readable.clear();
 
         for (const auto& file : files) {
             Loadout loadout;
@@ -799,6 +816,21 @@ public:
             readable.push_back(Loadout_Load(file.path, loadout, error));
             loadouts.push_back(std::move(loadout));
         }
+
+        for (size_t row = 0; row < entries.size(); ++row) {
+            entries[row].choice = 0;
+
+            for (size_t i = 0; i < files.size() && !chosen[row].empty(); ++i) {
+                if (files[i].path.filename() == chosen[row].filename()) {
+                    entries[row].choice = static_cast<int32_t>(i) + 1;
+                }
+            }
+        }
+    }
+
+public:
+    AiLoadoutModel() {
+        ReloadFiles();
 
         const auto settings = ResourceManager_GetSettings();
 
@@ -889,6 +921,31 @@ public:
     }
 
     [[nodiscard]] bool HasLongLabels() const override { return true; }
+
+    [[nodiscard]] const char* GetRowActionCaption() const override { return _(dd38); }
+
+    /* the Purchase Menu of the team's clan with the chosen loadout, or an empty one for the AI's choice; a loadout
+     * saved there and kept with Done becomes the choice of the row
+     */
+    void RunRowAction(int32_t row) override {
+        const auto& entry = entries[row];
+        const int32_t clan =
+            ResourceManager_GetSettings()->GetNumericValue(menu_team_computer_clan_setting[entry.team]);
+
+        if (clan == TEAM_CLAN_RANDOM) {
+            DialogMenu_Menu(_(dd6d));
+
+            return;
+        }
+
+        const Loadout* loadout = (entry.choice && readable[entry.choice - 1]) ? &loadouts[entry.choice - 1] : nullptr;
+        std::filesystem::path saved_path;
+
+        const bool done = CargoMenu_EditLoadout(entry.team, clan, loadout, saved_path);
+
+        /* a loadout saved and then cancelled is on the list, but not chosen */
+        ReloadFiles(row, done ? saved_path : std::filesystem::path());
+    }
 
     void Step(int32_t row, int32_t direction) override {
         const int32_t count = static_cast<int32_t>(files.size()) + 1;
@@ -1365,7 +1422,11 @@ enum : int32_t {
     AI_SETTINGS_MENU_KEY_PREVIOUS = 1100,
     AI_SETTINGS_MENU_KEY_NEXT = AI_SETTINGS_MENU_KEY_PREVIOUS + AiSettingsMenu_MaxRows,
     AI_SETTINGS_MENU_KEY_FIELD = AI_SETTINGS_MENU_KEY_NEXT + AiSettingsMenu_MaxRows,
+    AI_SETTINGS_MENU_KEY_ACTION = AI_SETTINGS_MENU_KEY_FIELD + AiSettingsMenu_MaxRows,
 };
+
+/* the row action button sits at the right end of the label column */
+constexpr int32_t AiSettingsMenu_ActionGap{4};
 
 class AiSettingsMenu : public Window {
     AiSettingsModel& model;
@@ -1400,6 +1461,9 @@ class AiSettingsMenu : public Window {
     Button* CreateButton(ResourceID up, ResourceID down, int32_t ulx, int32_t uly, const char* caption, int32_t r_value,
                          ResourceID sfx);
     [[nodiscard]] int32_t GetRowUly(int32_t row) const { return layout.rows_uly + row * row_height; }
+    /* the room the labels have, less where rows have an action button */
+    [[nodiscard]] int32_t GetLabelWidth() const;
+    int32_t action_width{0};
     [[nodiscard]] Rect GetFieldBounds(int32_t row) const;
     void DrawRow(int32_t row);
     void DrawRows();
@@ -1476,11 +1540,23 @@ AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
 
         Button* value = new (std::nothrow) Button(field.ulx, field.uly, field.lrx - field.ulx, field.lry - field.uly);
 
-        const int32_t r_values[] = {AI_SETTINGS_MENU_KEY_PREVIOUS + row, AI_SETTINGS_MENU_KEY_NEXT + row,
-                                    AI_SETTINGS_MENU_KEY_FIELD + row};
-        Button* const buttons[] = {previous, next, value};
+        Button* action = nullptr;
 
-        for (int32_t i = 0; i < 3; ++i) {
+        if (model.GetRowActionCaption()) {
+            auto image = reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(UNTBTN_U));
+            const int32_t action_height = image ? image->height : 21;
+
+            action_width = image ? image->width : 42;
+            action = new (std::nothrow) Button(UNTBTN_U, UNTBTN_D, layout.left + layout.label_width - action_width,
+                                               uly + std::max(0, (row_height - action_height) / 2));
+            action->SetCaption(model.GetRowActionCaption(), 2, 2);
+        }
+
+        const int32_t r_values[] = {AI_SETTINGS_MENU_KEY_PREVIOUS + row, AI_SETTINGS_MENU_KEY_NEXT + row,
+                                    AI_SETTINGS_MENU_KEY_FIELD + row, AI_SETTINGS_MENU_KEY_ACTION + row};
+        Button* const buttons[] = {previous, next, value, action};
+
+        for (int32_t i = 0; i < 4; ++i) {
             if (!buttons[i]) {
                 continue;
             }
@@ -1491,6 +1567,10 @@ AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
 
             if (i < 2) {
                 buttons[i]->Copy(window.id);
+            }
+
+            if (i == 3) {
+                buttons[i]->SetSfx(NDONE0);
             }
 
             buttons[i]->RegisterButton(window.id);
@@ -1556,6 +1636,10 @@ Rect AiSettingsMenu::GetFieldBounds(int32_t row) const {
     return {ulx, top, lrx, top + height};
 }
 
+int32_t AiSettingsMenu::GetLabelWidth() const {
+    return action_width > 0 ? layout.label_width - action_width - AiSettingsMenu_ActionGap : layout.label_width;
+}
+
 void AiSettingsMenu::DrawRow(int32_t row) {
     const Rect field = GetFieldBounds(row);
     const int32_t width = field.lrx - field.ulx;
@@ -1587,13 +1671,14 @@ void AiSettingsMenu::DrawRow(int32_t row) {
 
 void AiSettingsMenu::DrawRows() {
     /* the labels too: they change with the page of a dialog with pages */
-    buf_to_buf(label_background.get(), layout.label_width, row_count * row_height, layout.label_width,
+    /* not under the action buttons, they would be painted over */
+    buf_to_buf(label_background.get(), GetLabelWidth(), row_count * row_height, layout.label_width,
                &window.buffer[layout.rows_uly * window.width + layout.left], window.width);
 
     Text_SetFont(GNW_TEXT_FONT_5);
 
     for (int32_t row = 0; row < row_count; ++row) {
-        Text_TextBox(window.buffer, window.width, model.GetLabel(row), layout.left, GetRowUly(row), layout.label_width,
+        Text_TextBox(window.buffer, window.width, model.GetLabel(row), layout.left, GetRowUly(row), GetLabelWidth(),
                      row_height, GNW_TEXT_OUTLINE | 0xFF, false);
     }
 
@@ -1956,6 +2041,19 @@ bool AiSettingsMenu::Run() {
             if (!model.IsLocked(key - AI_SETTINGS_MENU_KEY_NEXT)) {
                 Step(key - AI_SETTINGS_MENU_KEY_NEXT, 1);
             }
+
+        } else if (key >= AI_SETTINGS_MENU_KEY_ACTION && key < AI_SETTINGS_MENU_KEY_ACTION + row_count) {
+            const int32_t row = key - AI_SETTINGS_MENU_KEY_ACTION;
+
+            model.RunRowAction(row);
+
+            info_row = row;
+            info_text.clear();
+
+            DrawRows();
+            DrawInfo();
+
+            win_draw_rect(window.id, &window.window);
 
         } else if (key >= AI_SETTINGS_MENU_KEY_FIELD && key < AI_SETTINGS_MENU_KEY_FIELD + row_count) {
             const int32_t row = key - AI_SETTINGS_MENU_KEY_FIELD;

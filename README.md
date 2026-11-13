@@ -117,6 +117,11 @@ constructors and engineers) or a clan chosen at random, about cargo put into fre
 `<color>_team_computer_loadout` (file name in the loadouts folder, empty for AI choice) and `ai_loadout_button` (0
 hides the button). Network games ignore the loadouts.
 
+The Edit button of a row opens the Purchase Menu of that computer player's clan, with its loadout loaded (empty for AI
+choice). A loadout saved there becomes the row's choice when the Purchase Menu is left with Done; Cancel keeps the
+choice as it was, though the saved file stays. The clan must be picked first, since the free units and the upgrades
+depend on it.
+
 ### AI targeting
 
 The AI... button of the Options Menu of custom and hot seat games, next to the Cancel button, and of More Preferences
