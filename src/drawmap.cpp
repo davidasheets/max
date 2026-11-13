@@ -32,6 +32,7 @@
 #include "color.h"
 #include "game_manager.hpp"
 #include "gfx.hpp"
+#include "hash.hpp"
 #include "researchmenu.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
@@ -118,6 +119,11 @@ static int32_t DrawMap_ColorUpgradable{COLOR_GREEN};
 static bool DrawMap_MarkRubble;
 static bool DrawMap_ShowRubbleMaterial;
 
+/* The "flash_rubble_bulldozer" preference: marked debris that a bulldozer of the player stands on without clearing it
+ * flashes, its hatch and its material number blink with the pulse, so that the waiting bulldozer is easy to spot.
+ */
+static bool DrawMap_FlashRubble;
+
 /* The "mark_upgradable_buildings" and "mark_upgradable_units" preferences: buildings and units of the player that can
  * be upgraded to the researched values get a small arrow in the upper right corner. The "mark_idle_constructors" and
  * "mark_idle_engineers" preferences give constructors, or engineers, that wait for orders a pulsing hatch, and so does
@@ -145,6 +151,11 @@ static uint64_t DrawMap_OffBuildingPulseTime;
  */
 static constexpr uint8_t DrawMap_OffBuildingPulseLevels[] = {2, 3, 4, 5, 6, 5, 4, 3};
 static constexpr uint64_t DrawMap_OffBuildingPulseInterval{TIMER_FPS_TO_MS(10)};
+
+/* flashing debris is shown for the first half of the pulse and blanked, or inverted, for the second half */
+static bool DrawMap_IsFlashOffPhase() {
+    return DrawMap_OffBuildingPulseStep >= std::size(DrawMap_OffBuildingPulseLevels) / 2;
+}
 
 DrawMapBuffer::DrawMapBuffer() : buffer(nullptr), bounds({0, 0, 0, 0}) {}
 
@@ -515,6 +526,39 @@ bool DrawMap_IsScavengeableRubble(UnitInfo* unit) {
            (unit->IsVisibleToTeam(GameManager_PlayerTeam) || GameManager_MaxSpy);
 }
 
+/* scavengeable debris with a bulldozer of the player on one of its squares that is neither clearing nor driving */
+static bool DrawMap_IsRubbleAwaitingBulldozer(UnitInfo* unit) {
+    if (!DrawMap_IsScavengeableRubble(unit)) {
+        return false;
+    }
+
+    const int32_t size = unit->GetUnitType() == LRGRUBLE ? 2 : 1;
+
+    for (int32_t dy = 0; dy < size; ++dy) {
+        for (int32_t dx = 0; dx < size; ++dx) {
+            const auto units = Hash_MapHash[Point(unit->grid_x + dx, unit->grid_y + dy)];
+
+            if (!units) {
+                continue;
+            }
+
+            for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
+                if ((*it).GetUnitType() == BULLDOZR && (*it).team == GameManager_PlayerTeam && (*it).hits > 0 &&
+                    (*it).GetOrder() != ORDER_CLEAR && (*it).path == nullptr) {
+                    return true;
+                }
+            }
+        }
+    }
+
+    return false;
+}
+
+/* the hatch of flashing debris is left out, and its number inverted, in the off half of the flash */
+static bool DrawMap_IsRubbleFlashedOff(UnitInfo* unit) {
+    return DrawMap_FlashRubble && DrawMap_IsFlashOffPhase() && DrawMap_IsRubbleAwaitingBulldozer(unit);
+}
+
 /* a constructor, engineer or surveyor of the player that is on the map and waits for orders, not parked on sentry and
  * not a surveyor on auto survey
  */
@@ -604,6 +648,8 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const bool mark_rubble = ResourceManager_GetSettings()->GetNumericValue("mark_rubble") != 0;
     const bool show_rubble_material =
         mark_rubble && ResourceManager_GetSettings()->GetNumericValue("show_rubble_material") != 0;
+    const bool flash_rubble =
+        mark_rubble && ResourceManager_GetSettings()->GetNumericValue("flash_rubble_bulldozer") != 0;
 
     const bool mark_upgradable_buildings =
         ResourceManager_GetSettings()->GetNumericValue("mark_upgradable_buildings") != 0;
@@ -634,7 +680,7 @@ void DrawMap_UpdateOffBuildingMarkers() {
         color_idle_engineers != DrawMap_ColorIdleEngineers || color_idle_surveyors != DrawMap_ColorIdleSurveyors ||
         color_upgradable != DrawMap_ColorUpgradable || mark_buildings != DrawMap_MarkOffBuildings ||
         mark_generators != DrawMap_MarkOffGenerators || mark_rubble != DrawMap_MarkRubble ||
-        show_rubble_material != DrawMap_ShowRubbleMaterial ||
+        show_rubble_material != DrawMap_ShowRubbleMaterial || flash_rubble != DrawMap_FlashRubble ||
         mark_upgradable_buildings != DrawMap_MarkUpgradableBuildings ||
         mark_upgradable_units != DrawMap_MarkUpgradableUnits ||
         mark_idle_constructors != DrawMap_MarkIdleConstructors || mark_idle_engineers != DrawMap_MarkIdleEngineers ||
@@ -654,6 +700,7 @@ void DrawMap_UpdateOffBuildingMarkers() {
     DrawMap_MarkOffGenerators = mark_generators;
     DrawMap_MarkRubble = mark_rubble;
     DrawMap_ShowRubbleMaterial = show_rubble_material;
+    DrawMap_FlashRubble = flash_rubble;
     DrawMap_MarkUpgradableBuildings = mark_upgradable_buildings;
     DrawMap_MarkUpgradableUnits = mark_upgradable_units;
     DrawMap_MarkIdleConstructors = mark_idle_constructors;
@@ -1289,7 +1336,7 @@ void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
         unit->Render(group->GetBounds2());
     }
 
-    if (mark_color >= 0) {
+    if (mark_color >= 0 && !DrawMap_IsRubbleFlashedOff(unit)) {
         DrawMap_RenderMarker(group, unit, static_cast<Color>(mark_color), mark_picture_only ? &before : nullptr);
     }
 
@@ -1732,6 +1779,11 @@ void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed)
         const int32_t circle_ulx = ulx + (tile_size - diameter) / 2;
         const int32_t circle_uly = uly + (tile_size - diameter) / 2;
 
+        /* in the off half of a flash the disc is filled with the debris color and the number turns black */
+        const bool inverted = DrawMap_IsRubbleFlashedOff(unit);
+        const uint8_t disc_color = inverted ? static_cast<uint8_t>(DrawMap_ColorDebris) : COLOR_BLACK;
+        const int32_t text_color = inverted ? COLOR_BLACK : DrawMap_ColorDebris;
+
         /* a dark disc with a blue ring of two pixels, the pixels are tested at their centers in doubled coordinates */
         for (int32_t y = 0; y < diameter; ++y) {
             uint8_t* line = &window->buffer[(circle_uly + y) * window->width + circle_ulx];
@@ -1744,7 +1796,7 @@ void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed)
                 if (distance <= diameter * diameter) {
                     const int32_t inner = diameter - 2 * DrawMap_RubbleRingWidth;
 
-                    line[x] = (distance > inner * inner) ? static_cast<uint8_t>(DrawMap_ColorDebris) : COLOR_BLACK;
+                    line[x] = (distance > inner * inner) ? static_cast<uint8_t>(DrawMap_ColorDebris) : disc_color;
                 }
             }
         }
@@ -1753,7 +1805,7 @@ void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed)
         const int32_t height = std::min(tile_size, text_height + 2);
 
         Text_TextBox(window->buffer, window->width, text.c_str(), ulx + (tile_size - width) / 2,
-                     uly + (tile_size - height) / 2, width, height, DrawMap_ColorDebris, true);
+                     uly + (tile_size - height) / 2, width, height, text_color, true);
     }
 }
 

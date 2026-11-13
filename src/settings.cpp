@@ -215,6 +215,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"mark_off_generators", {0, "PREFERENCES"}},
     {"mark_rubble", {0, "PREFERENCES"}},
     {"show_rubble_material", {0, "PREFERENCES"}},
+    {"flash_rubble_bulldozer", {1, "PREFERENCES"}},
     {"mark_upgradable_buildings", {0, "PREFERENCES"}},
     {"mark_upgradable_units", {0, "PREFERENCES"}},
     {"mark_idle_constructors", {0, "PREFERENCES"}},

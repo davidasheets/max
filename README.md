@@ -608,6 +608,12 @@ while the survey display is on; the empty circle that the survey display puts on
 replaced by the debris circle. Debris Value is greyed out while Debris is off; its setting is
 `show_rubble_material`.
 
+Debris that a bulldozer of the player stands on without clearing it flashes: every other moment its stripes
+disappear and its Debris Value circle turns solid with a black number, so a bulldozer that was parked on debris and
+never told to clear it is easy to spot. It stops as soon as the bulldozer starts clearing or drives off. It needs
+Debris to be on and is on by default; set `flash_rubble_bulldozer` to 0 in the `PREFERENCES` section of
+`settings.json` to turn it off.
+
 A building that waits to be started counts as off, just as it does in its menu: a new eco-sphere or research center
 that is not on, a mining station or generator that was switched off and a factory that was stopped.
 
