@@ -254,7 +254,7 @@ Economy 62% (t9), Early Economy + 3C 6E 38% (t21); no surveyor 6% / 25% / 19% / 
    and 18 combat units at turn 42 against 10-11. They are not idle (builders_idle 2 at turn 21 against 1, 1-2 at turn
    42; 62% of the Early Economy + loadout team-games fire the idle-builders detector but only for 20 turns on average).
    They do not cost mines after turn 21 and no builders were lost (casualties equal, 15-18 at turn 78).
-4. bs2 (5C 4E and Axis Inc.'s free builders to turn 150) was not run.
+4. bs2 (5C 4E and Axis Inc.'s free builders to turn 150): see the bs2 section.
 5. **Recommendation for the coordinating session (no code in this batch):** a builder start with full material alone
    does not give David's pace: the mine count at turn 21 and 42 is set by the preset's mine target and by the sites
    found, not by constructors. Two changes are worth a test: (a) raise `min_mines` / the early target of the Early
@@ -265,7 +265,65 @@ Economy 62% (t9), Early Economy + 3C 6E 38% (t21); no surveyor 6% / 25% / 19% / 
    cost. In bs3 the same Early Economy preset with the Axis loadout reaches the same 3.5 and 6.8 mines at turn 21 and 42
    (see above).
 
+## bs2: constructors against engineers against Axis Inc.'s free builders (150 turns)
+
+8 games (NORMAL_GREEN and GREEN_3, seed 2201, every arm in every slot once), 0 failures, n = 8 team-games per label,
+all preset Early Economy. `check_config.py`: `0 teams with problems`; loadout lines `210 of 250` (3C 6E) and `230 of
+250` (5C 4E), 8 of each, no warnings. Label "axis" = Axis Inc. (clan 8) with its own free builders and no loadout.
+
+Turn-1 builders (C / E / S): Early Economy (AI choice) 3.2 / 2.9 / 2; 3C 6E 3 / 6 / 1; 5C 4E 5 / 4 / 1; Axis Inc.
+4.4 / 5.9 / 2 (4-5 constructors, 4-7 engineers).
+
+| mines (mean ± sd) | t10 | t21 | t42 | t78 | t100 | t150 |
+|---|---|---|---|---|---|---|
+| Early Economy | 1.2 ± 0.5 | 2.6 ± 0.9 | 5.8 ± 1.0 | 10.5 ± 1.7 | 12.9 ± 1.0 | 19.4 ± 7.2 |
+| Early Economy + 3C 6E | 2.8 ± 0.5 | 2.9 ± 0.6 | 5.0 ± 1.3 | 10.5 ± 2.2 | 13.4 ± 1.2 | 19.8 ± 3.8 |
+| Early Economy + 5C 4E | 2.9 ± 0.8 | 3.8 ± 1.3 | 7.5 ± 1.2 | 13.4 ± 3.7 | 17.2 ± 3.3 | 24.4 ± 5.9 |
+| Early Economy as Axis Inc. | 1.0 ± 0.0 | 3.5 ± 0.5 | 8.0 ± 0.5 | 10.8 ± 1.0 | 15.0 ± 4.0 | 21.8 ± 6.7 |
+| David (112 map) | - | 7 | 14 | - | - | - |
+| paired vs Early Economy: 3C 6E | +1.50 | +0.25 ± 0.71 | -0.75 ± 1.75 | +0.00 ± 3.12 | +0.50 ± 1.85 | +0.38 ± 8.28 |
+| paired: 5C 4E | +1.62 | +1.12 ± 1.13 | +1.75 ± 1.39 | +2.88 ± 5.11 | +4.38 ± 3.07 | +5.00 ± 8.23 |
+| paired: Axis Inc. | -0.25 | +0.88 ± 0.99 | +2.25 ± 1.28 | +0.25 ± 2.25 | +2.12 ± 4.55 | +2.38 ± 11.33 |
+
+| other (turn 21 / 42 / 100 / 150) | constructors | mines_waiting | builders_idle | turrets | combat units | relative asset (final) |
+|---|---|---|---|---|---|---|
+| Early Economy | 3 / 3 / 7 / 10 | 3 / 2 / 4 / 5 | 0 / 1 / 4 / 6 | 2 / 8 / 23 / 36 | 5 / 12 / 38 / 71 | 0.72 ± 0.34 |
+| + 3C 6E | 3 / 3 / 8 / 11 | 2 / 3 / 2 / 2 | 2 / 2 / 3 / 4 | 7 / 16 / 39 / 67 | 9 / 18 / 57 / 113 | 0.96 ± 0.13 |
+| + 5C 4E | 5 / 6 / 11 / 12 | 3 / 1 / 3 / 5 | 2 / 2 / 6 / 8 | 2 / 9 / 28 / 48 | 3 / 12 / 62 / 114 | 1.13 ± 0.24 |
+| Axis Inc. | 4 / 4 / 11 / 13 | 2 / 0 / 2 / 6 | 2 / 2 / 4 / 7 | 4 / 13 / 32 / 57 | 8 / 18 / 57 / 119 | 1.19 ± 0.32 |
+
+All 32 team-games survived; mean rank by asset value (of 4): Axis Inc. 1.62, 5C 4E 2.25, 3C 6E 2.62, Early Economy 3.50.
+
+Stalls: mining reasons in turns 1-42 "no known site" 24% (Early Economy), 42% (3C 6E, one surveyor), 24% (5C 4E),
+10% (Axis Inc., two surveyors), the rest almost all "production covers the needs". Starved queue fires in 100% / 50% /
+88% / 100% of the team-games; idle builders in 100% of all arms (from turn 30 for Axis Inc., 60-71 for the others);
+power shortage in 88-100%.
+
+### Answers
+
+4. **Constructors against engineers against Axis Inc.; does the lead hold to turn 150?** Constructors beat engineers:
+   5C 4E has +1.1 / +1.8 mines over plain Early Economy at turn 21 / 42 (3C 6E +0.3 / -0.8, noise), and the lead grows
+   to +4.4 at turn 100 and +5.0 at turn 150 (sd 8, so only the turn 21-100 numbers are clear). Axis Inc.'s free
+   builders (4.4 C, 5.9 E, 2 surveyors) give +0.9 / +2.3 at turn 21 / 42 (8.0 mines at turn 42, the best of all arms,
+   and the most surveyors: 10% "no known site") and 21.8 at turn 150. The 5C 4E arm leads from turn 78 (13.4 mines against
+   10.5-10.8). Nothing gets near David's 7 and 14: the best are 3.8 at turn 21 (5C 4E) and 8.0 at turn 42 (Axis Inc.),
+   about half. The lead holds to turn 150 for 5C 4E and Axis Inc. in direction (24.4 and 21.8 against 19.4), but the
+   standard deviations of 6-7 make the gap at turn 150 uncertain with n = 8. Relative asset value is highest for
+   Axis Inc. (1.19) and 5C 4E (1.13), lowest for plain Early Economy (0.72): the free or loaded builders pay for
+   themselves in assets and rank.
+   The 3C 6E arm trades economy for defense (67 turrets at turn 150 against 36-57), 5C 4E the other way (48).
+
+### Recommendation (bs1 + bs2 + bs3)
+
+The best starting purchase for Early Economy is **more constructors with material (5C 4E), plus a second surveyor**:
+it gives the most mines from turn 42 to turn 150 among the loadouts we can buy, and Axis Inc.'s free builders show the
+same direction with two surveyors. The 3C 6E loadout is a defense start, not an economy start. None of the starts
+reaches David's pace because the AI's mine target in the first 40 turns is its own bottleneck (see bs1); the next test
+should change that target (code change, outside this batch). The late stall (starved queue from turn 100 with 6-12 idle
+builders, and the power shortage in almost every Early Economy game, in one case a total freeze, see bs3) is the
+same in all arms and is not solved by any starting purchase.
+
 ## Files
 
-`tools/aitest/results/bs1/` and `bs3/` hold `report*.md`, `report.csv`, `stalls.md`, `stalls.csv` and `failures.jsonl`
-(committed) and the games' JSONL and logs (not committed). bs2 was not run.
+`tools/aitest/results/bs1/`, `bs2/` and `bs3/` hold `report*.md`, `report.csv`, `stalls.md`, `stalls.csv` and `failures.jsonl`
+(committed) and the games' JSONL and logs (not committed). 
