@@ -182,11 +182,90 @@ team-games ended in the bottom rank (one frozen by a power/fuel deficit from tur
 and sd close to the means after turn 150 this is a direction, not a proof, and the strategy (random per team) and the
 clan are mixed into the label comparison (Axis is one clan, the other label is clans 1-7).
 
-## bs1 and bs2
+## bs1: Balanced and Early Economy, with and without Builders 3C 6E
 
-Not run in this session (bs3 first as ordered; its four games took about 4 hours on the 2-core container).
+16 games of 80 turns (NORMAL_GREEN and GREEN_3, seeds 2101 and 2102, every arm in every slot once), 0 failures, n = 16
+team-games per label. Checks: `0 teams with problems`; every loadout team has `7 units, 0 upgrade steps, 210 of 250
+credits` (32 lines, no `left out from` / `cannot use` / `cannot build`).
+
+**Turn-1 builders (check 3):** loadout teams 3 constructors, 6 engineers, 1 surveyor in all 32 team-games. AI-choice
+teams 3.9 constructors (range 2-6), 2.9 engineers (2-3), 2.0 surveyors; `stored_raw` is 14 for all of them. So, as the
+plan predicted, the loadout gives full material and +3 engineers but not more constructors (3 against 3.9) and one
+surveyor less.
+
+### Mines (mean ± sd, n = 16; paired difference to the base arm in the same map, seed and slot)
+
+| label | t10 | t21 | t42 | t60 | t78 |
+|---|---|---|---|---|---|
+| Balanced | 1.0 ± 0.0 | 1.3 ± 0.5 | 3.8 ± 1.3 | 4.5 ± 1.0 | 4.9 ± 1.1 |
+| Balanced + 3C 6E | 1.2 ± 0.4 | 1.2 ± 0.4 | 3.0 ± 1.0 | 4.0 ± 1.2 | 4.8 ± 1.3 |
+| Early Economy | 1.0 ± 0.0 | 3.1 ± 0.7 | 6.4 ± 1.7 | 7.5 ± 1.5 | 10.2 ± 2.0 |
+| Early Economy + 3C 6E | 2.6 ± 0.6 | 3.5 ± 1.0 | 5.8 ± 1.3 | 7.9 ± 1.7 | 10.6 ± 1.9 |
+| David (112 map) | - | 7 | 14 | - | - |
+| paired: Balanced + 3C 6E minus Balanced | +0.19 ± 0.40 | -0.06 ± 0.44 | -0.81 ± 1.72 | -0.50 ± 1.21 | -0.12 ± 1.63 |
+| paired: EE + 3C 6E minus Balanced | +1.56 ± 0.63 | +2.19 ± 0.83 | +1.94 ± 1.81 | +3.38 ± 2.03 | +5.75 ± 2.21 |
+| paired: Early Economy minus Balanced | +0.00 | +1.75 ± 0.86 | +2.56 ± 1.46 | +3.00 ± 1.63 | +5.31 ± 2.18 |
+
+On NORMAL_GREEN alone (David's map, `report-normal.md`): Early Economy 3.2 / 6.9 / 11.5 mines at turn 21 / 42 / 78,
+Early Economy + 3C 6E 3.9 / 5.6 / 9.9, Balanced 1.4 / 3.8 / 4.9, Balanced + 3C 6E 1.1 / 3.4 / 5.0.
+
+Other metrics at turn 10 / 21 / 42 / 78 (means; sd in `results/bs1/report.md`):
+
+| label | mined_raw | capacity | mines_waiting | constructors | engineers | builders_idle | turrets | combat units | casualties |
+|---|---|---|---|---|---|---|---|---|---|
+| Balanced | 14 / 14 / 32 / 41 | 24 / 30 / 82 / 105 | 2 / 2 / 0 / 1 | 4 / 4 / 4 / 6 | 2.9 / 3.2 / 4.1 / 6.0 | 0 / 1 / 1 / 3 | 0 / 2 / 5 / 14 | 4 / 5 / 11 / 31 | 0 / 0.9 / 3.8 / 16 |
+| Balanced + 3C 6E | 13 / 14 / 28 / 41 | 28 / 29 / 65 / 101 | 1 / 1 / 0 / 1 | 3 / 3 / 4 / 6 | 5.8 / 6.0 / 6.1 / 6.9 | 1 / 2 / 2 / 3 | 2 / 6 / 13 / 26 | 2 / 6 / 16 / 39 | 0.4 / 1.6 / 4.8 / 15 |
+| Early Economy | 14 / 20 / 40 / 69 | 24 / 40 / 87 / 151 | 4 / 2 / 2 / 3 | 4 / 4 / 4 / 6 | 2.9 / 3.1 / 5.1 / 8.7 | 0 / 1 / 2 / 3 | 0 / 2 / 6 / 17 | 4 / 5 / 10 / 28 | 0.1 / 0.7 / 3.8 / 18 |
+| Early Economy + 3C 6E | 15 / 20 / 31 / 66 | 31 / 43 / 72 / 149 | 2 / 2 / 2 / 2 | 3 / 3 / 3 / 6 | 5.9 / 5.8 / 6.2 / 8.4 | 1 / 2 / 1 / 3 | 3 / 8 / 17 / 29 | 3 / 8 / 18 / 36 | 0.1 / 1.1 / 4.3 / 18 |
+
+Relative asset value: Early Economy + 3C 6E 1.09 / 1.12 / 1.09 / 1.02 at turn 10 / 21 / 42 / 78 (the starting units and
+turrets count as assets), the others 0.88-1.04; all 64 team-games survived, mean rank by asset value 2.38-2.62 (no
+difference).
+
+Stalls (`results/bs1/stalls.md`), mining reasons in turns 1-42 (share of logged turns):
+
+| label | production covers the needs | no known site | other building jobs first | mine planned |
+|---|---|---|---|---|
+| Balanced | 65% | 20% | 6% | 9% |
+| Balanced + 3C 6E | 37% | 49% | 6% | 8% |
+| Early Economy | 82% | 14% | 0% | 4% |
+| Early Economy + 3C 6E | 74% | 23% | 0% | 3% |
+
+Detectors (share of team-games, first turn): starved queue Balanced 12% (t12), Balanced + 3C 6E 12% (t11), Early
+Economy 62% (t9), Early Economy + 3C 6E 38% (t21); no surveyor 6% / 25% / 19% / 31%; idle builders 38% / 50% / 50% /
+62%; power 44% / 31% / 88% / 69%; plateau 100% (t31) / 100% (t26) / 25% / 25%.
+
+### Answers
+
+1. **Does the loadout raise the mines at turn 21 and 42?** For Balanced: no (paired -0.06 at turn 21 and -0.81 ± 1.72 at
+   turn 42, noise or slightly worse). For Early Economy: it raises the mines at **turn 10** (2.6 against 1.0) because
+   the full builders start building at once, but at turn 21 the difference is +0.4 (3.5 against 3.1, inside noise), at
+   turn 42 it is -0.6 (5.8 against 6.4, inside noise) and at turn 78 +0.4. Against David's 7 and 14 the best arm has
+   about 3.5 and 6-7 (half). The extra mines at turn 10 are used up by turn 21.
+2. **What limits it?** Not the number of builders or their material. `mines_waiting` is 1-2 at turn 21 (no starved
+   queue; the Early Economy preset without the loadout has it more often, 62% against 38%). In turns 1-42 the AI does not
+   plan more mines because "production covers the needs" (65-82% of the turns; its target is the preset's minimum, 3
+   mines for Early Economy) and "no known site" (14-23%, 49% for Balanced + loadout, which has one surveyor less: the
+   loadout buys 1 surveyor, the AI's own choice 2). So the limits are (a) the mine target of the preset and (b) sites
+   (survey). "Every constructor has enough jobs" never appears. The start material in the builders' cargo cannot be
+   read from the logs; the complexes' stock `stored_raw` is 14 at turn 1.
+3. **Do the extra engineers do anything useful early?** They build turrets: 6 and 8 turrets at turn 21 against 2 and 2,
+   17 against 5-6 at turn 42, 26-29 against 14-17 at turn 78, i.e. about 2.3 turrets per mine at turn 21 against 0.6,
+   and 18 combat units at turn 42 against 10-11. They are not idle (builders_idle 2 at turn 21 against 1, 1-2 at turn
+   42; 62% of the Early Economy + loadout team-games fire the idle-builders detector but only for 20 turns on average).
+   They do not cost mines after turn 21 and no builders were lost (casualties equal, 15-18 at turn 78).
+4. bs2 (5C 4E and Axis Inc.'s free builders to turn 150) was not run.
+5. **Recommendation for the coordinating session (no code in this batch):** a builder start with full material alone
+   does not give David's pace: the mine count at turn 21 and 42 is set by the preset's mine target and by the sites
+   found, not by constructors. Two changes are worth a test: (a) raise `min_mines` / the early target of the Early
+   Economy preset so that it keeps planning mines while it has builders with material in the first 40 turns
+   (the mines were wanted at 7 and 14, the AI wants 3 and 6); (b) buy 2 surveyors instead of 1 (or add a second one in
+   the loadout) because "no known site" is the second reason, and 49% of the turns for the one-surveyor Balanced arm.
+   A loadout of 3C 6E is useful for defense, not for the economy: it triples the turrets at turn 21 at no measurable
+   cost. In bs3 the same Early Economy preset with the Axis loadout reaches the same 3.5 and 6.8 mines at turn 21 and 42
+   (see above).
 
 ## Files
 
-`tools/aitest/results/bs3/` holds `report.md`, `report.csv`, `stalls.md`, `stalls.csv`, `failures.jsonl` and the games'
-JSONL and logs (not committed).
+`tools/aitest/results/bs1/` and `bs3/` hold `report*.md`, `report.csv`, `stalls.md`, `stalls.csv` and `failures.jsonl`
+(committed) and the games' JSONL and logs (not committed). bs2 was not run.
