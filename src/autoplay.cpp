@@ -991,8 +991,9 @@ void Autoplay_Run() {
 
     Autoplay_StartTime = SDL_GetTicks();
 
-    SDL_Log("Autoplay: %s, %zu teams, seed %u, %i turns.", Autoplay_Config.world.c_str(), Autoplay_Config.teams.size(),
-            Autoplay_Config.seed, Autoplay_Config.turns);
+    SDL_Log("Autoplay: %s, %i teams, seed %u, %i turns.", Autoplay_Config.world.c_str(),
+            static_cast<int>(Autoplay_Config.teams.size()), static_cast<unsigned int>(Autoplay_Config.seed),
+            static_cast<int>(Autoplay_Config.turns));
 
     if (!ResourceManager_GetMissionManager()->LoadMission(MISSION_CATEGORY_CUSTOM, "MISSION_CATEGORY_CUSTOM")) {
         Autoplay_Fail("cannot load the custom game mission");

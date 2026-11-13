@@ -382,7 +382,8 @@ bool TaskManager::ExecuteReminders() {
 
         if (TickTimer_HaveTimeToThink()) {
             SmartPointer<Reminder> reminder;
-            int32_t reminders_executed = 0;
+            /* only for the AI log, which release builds leave out */
+            [[maybe_unused]] int32_t reminders_executed = 0;
 
             while (normal_reminders.GetCount() + priority_reminders.GetCount() > 0) {
                 if (normal_reminders.GetCount() == 0) {
