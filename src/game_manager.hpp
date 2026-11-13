@@ -43,6 +43,13 @@ bool GameManager_LoadGame(int32_t save_slot, Color* palette_buffer);
 void GameManager_NotifyEvent(UnitInfo* unit, int32_t event);
 void GameManager_SelectBuildSite(UnitInfo* unit);
 
+/* The trapped builder warnings (setting "warn_trapped_builder") before \p unit of the player builds \p unit_type at
+ * \p grid_x, \p grid_y (\p square: the other squares of a 2x2 square build, built on by then): the builder itself, or a
+ * builder at work next to the site, would have no free square to leave to. \return false if the player cancelled.
+ */
+bool GameManager_ConfirmTrappedBuilders(UnitInfo* unit, int32_t grid_x, int32_t grid_y, ResourceID unit_type,
+                                        const Rect* square);
+
 /* The site selection of an engineer picks a 2x2 square that includes the engineer's square (the Square button of the
  * build menu) instead of a single square.
  */

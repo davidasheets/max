@@ -5164,6 +5164,50 @@ UnitInfo* GameManager_FindBuilderTrappedBy(UnitInfo* unit, int32_t grid_x, int32
     return nullptr;
 }
 
+bool GameManager_ConfirmTrappedBuilders(UnitInfo* unit, int32_t grid_x, int32_t grid_y, ResourceID unit_type,
+                                        const Rect* square) {
+    if (unit->team != GameManager_PlayerTeam ||
+        !ResourceManager_GetSettings()->GetNumericValue("warn_trapped_builder")) {
+        return true;
+    }
+
+    char message[300];
+
+    if (GameManager_IsBuilderTrapped(unit, grid_x, grid_y, unit_type, square)) {
+        snprintf(message, sizeof(message), _(d774),
+                 ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(),
+                 ResourceManager_GetUnit(unit_type).GetSingularName().data());
+
+        return OKCancelMenu_Menu(message);
+    }
+
+    /* The new building can also take the last way out of a builder at work next to it. A tape lies on the site while
+     * it is chosen and must not count as already blocking the builder's way out there.
+     */
+    ResourceID trapped_type = INVALID_ID;
+
+    if (GameManager_TempTape) {
+        Hash_MapHash.Remove(&*GameManager_TempTape);
+    }
+
+    UnitInfo* trapped = GameManager_FindBuilderTrappedBy(unit, grid_x, grid_y, unit_type, &trapped_type);
+
+    if (GameManager_TempTape) {
+        Hash_MapHash.Add(&*GameManager_TempTape);
+    }
+
+    if (trapped) {
+        snprintf(message, sizeof(message), _(d8a6),
+                 ResourceManager_GetUnit(trapped->GetUnitType()).GetSingularName().data(),
+                 ResourceManager_GetUnit(trapped_type).GetSingularName().data(),
+                 ResourceManager_GetUnit(unit_type).GetSingularName().data());
+
+        return OKCancelMenu_Menu(message);
+    }
+
+    return true;
+}
+
 void GameManager_SetSquareBuild(bool square_build) { GameManager_SquareBuild = square_build; }
 
 /* The site selection of \p unit is for a 2x2 square around the engineer. */
@@ -5238,50 +5282,12 @@ void GameManager_PathBuild(UnitInfo* unit) {
     const int32_t end_y =
         square_build ? (y_first ? unit->grid_y : unit->grid_y + step_y) : GameManager_TempTape->grid_y;
 
-    if (unit->team == GameManager_PlayerTeam &&
-        ResourceManager_GetSettings()->GetNumericValue("warn_trapped_builder")) {
-        /* the other squares of a square are built on by the time the engineer stands on the last one */
-        if (is_blocking &&
-            GameManager_IsBuilderTrapped(unit, end_x, end_y, unit_type, square_build ? &square : nullptr)) {
-            char message[300];
+    /* the other squares of a square are built on by the time the engineer stands on the last one */
+    if (is_blocking &&
+        !GameManager_ConfirmTrappedBuilders(unit, end_x, end_y, unit_type, square_build ? &square : nullptr)) {
+        GameManager_SelectBuildSite(unit);
 
-            snprintf(message, sizeof(message), _(d774),
-                     ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(),
-                     ResourceManager_GetUnit(unit_type).GetSingularName().data());
-
-            if (!OKCancelMenu_Menu(message)) {
-                GameManager_SelectBuildSite(unit);
-
-                return;
-            }
-
-        } else if (is_blocking) {
-            /* the new building can also take the last way out of a builder at work next to it; the tape lies on
-             * the site and must not count as already blocking the builder's way out there
-             */
-            ResourceID trapped_type = INVALID_ID;
-
-            Hash_MapHash.Remove(&*GameManager_TempTape);
-
-            UnitInfo* trapped = GameManager_FindBuilderTrappedBy(unit, end_x, end_y, unit_type, &trapped_type);
-
-            Hash_MapHash.Add(&*GameManager_TempTape);
-
-            if (trapped) {
-                char message[300];
-
-                snprintf(message, sizeof(message), _(d8a6),
-                         ResourceManager_GetUnit(trapped->GetUnitType()).GetSingularName().data(),
-                         ResourceManager_GetUnit(trapped_type).GetSingularName().data(),
-                         ResourceManager_GetUnit(unit_type).GetSingularName().data());
-
-                if (!OKCancelMenu_Menu(message)) {
-                    GameManager_SelectBuildSite(unit);
-
-                    return;
-                }
-            }
-        }
+        return;
     }
 
     ResourceManager_GetSoundManager().PlayVoice(V_M049, V_F050, -1);

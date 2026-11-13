@@ -957,8 +957,20 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
             build_rate = max_build_rate;
         }
 
+        /* A building on the engineer's own square has no site to choose, where the trapped builder warnings come
+         * (GameManager_PathBuild), so they come here. Ground covers and mines leave the square free.
+         */
+        const bool builds_in_place = !(base_unit.GetFlags() & BUILDING) && build_mode == BUILD_MODE_NORMAL;
+        const bool is_blocking = unit_type != ROAD && unit_type != BRIDGE && unit_type != WTRPLTFM &&
+                                 unit_type != CNCT_4W && unit_type != LANDMINE && unit_type != SEAMINE &&
+                                 !(base_unit.GetFlags() & (GROUND_COVER | CONNECTOR_UNIT));
+
         if (build_rate == 1 && unit->storage < Cargo_GetRawConsumptionRate(unit->GetUnitType(), 1) * turns_to_build) {
             MessageManager_DrawMessage(_(c529), MESSAGE_BOX_WARNING, MESSAGE_BOX_MODELESS);
+
+        } else if (builds_in_place && is_blocking &&
+                   !GameManager_ConfirmTrappedBuilders(unit, grid_x, grid_y, unit_type, nullptr)) {
+            /* the player cancelled, nothing is started */
 
         } else {
             unit->GetBuildList().Clear();
