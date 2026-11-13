@@ -1,0 +1,192 @@
+# AI builder start: results
+
+Test only, no change to the AI code (plan: `ai-builder-start.md`). Run 2026-11-12/13 in the cloud container (2 cores,
+so about 3-4 times slower than the plan's estimate; see "Run notes"). Release binary of commit ab0e505.
+
+## bs3: Axis economy and turrets against two other clans (David's matchup)
+
+### Run notes and checks
+
+- 4 games planned (NORMAL_GREEN and GREEN_3, seeds 2301 and 2302, 250 turns). **3 games finished, 1 did not**:
+  `bs3_green3_s2301` was run three times: timeout (2250 s, the runner's default is too short on this machine; the
+  retries used `--sec-per-turn 10`), `std::bad_alloc` at turn 185, and `exit code -11` at turn 235 (log
+  ends with `Assertion failure at SpawnNewUnit (unitinfo.cpp:3621), triggered 1 time: 'utility_unit != nullptr'`).
+  That is more than the two retries the plan allows, so it is reported as failed. Its metrics up to turn 235 are in
+  `results/bs3/bs3_green3_s2301.jsonl` and are used below where the text says so (n = 8 team-games up to turn 235,
+  n = 6 at turn 250). `aggregate.py` and the head-to-head table only use finished games (n = 6 per label).
+  The crash is a game bug, not a test problem; worth a look by the coordinating session (the `SpawnNewUnit`
+  assertion, and the `bad_alloc` of the first retry in the same game at turn 185; the game has a very large team 3 with
+  38-50 mines and 24-28 factories at that stage; the memory use of that process was 1.3-1.4 GB, so the container's
+  7 GB were not the limit).
+- `check_config.py`: `4 games checked, 0 teams with problems`.
+- `AI loadout` lines: all Axis teams `3 units, 8 upgrade steps, 248 of 250 credits` and all other teams
+  `7 units, 0 upgrade steps, 210 of 250 credits` (as many lines as teams), so the free units matched the loadouts.
+- Turn 1 of every team in every game: **3 constructors, 6 engineers, 1 surveyor, stored_raw 14** (the complexes' stock
+  is small because the builders carry the material). Axis and the other clans start identically.
+- Strategies were random per team; they are in the tables. `aggregate.py` paired differences are empty for bs3 (the
+  two labels do not share a (map, seed, slot) cell, the Axis teams are in other slots), so the comparison is by label
+  and by game.
+- Wins: nobody was eliminated in any game and no game ended with a single team, so the "winner" is the team with the
+  highest asset value at the end (turn 250; turn 235 for GREEN_3 / 2301, the last turn of that crashed game).
+
+### 1. Outcome of every game
+
+Columns: first casualty turn is the first turn in which the team had lost any unit (a proxy for the first enemy attack;
+the log has no attack line). Turrets are gun / missile / AA / artillery.
+
+**bs3_normalgreen_s2301** (finished) - winner by asset value: slot 1, Axis (Defensive)
+
+| slot | clan | label | strategy | eliminated | asset value | rank | team_points | mines | combat | turrets | casualties (first) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 8 | Early Economy + Axis | Defensive | no | 11092 | 1 | 1086 | 55 | 306 | 41/23/35/0 | 554 (t31) |
+| 2 | 1 | Balanced + 3C 6E | Tank horde | no | 4441 | 4 | 642 | 15 | 103 | 21/22/26/1 | 695 (t29) |
+| 3 | 8 | Early Economy + Axis | Missiles | no | 7109 | 2 | 176 | 35 | 204 | 32/18/33/1 | 454 (t23) |
+| 4 | 5 | Balanced + 3C 6E | Combined arms | no | 6863 | 3 | 675 | 15 | 226 | 21/24/32/5 | 204 (t43) |
+
+**bs3_normalgreen_s2302** (finished) - winner by asset value: slot 2, Axis (Missiles)
+
+| slot | clan | label | strategy | eliminated | asset value | rank | team_points | mines | combat | turrets | casualties (first) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 2 | Balanced + 3C 6E | Espionage | no | 2541 | 3 | 635 | 7 | 61 | 7/4/9/1 | 344 (t28) |
+| 2 | 8 | Early Economy + Axis | Missiles | no | 9672 | 1 | 818 | 44 | 319 | 63/45/59/6 | 309 (t50) |
+| 3 | 6 | Balanced + 3C 6E | Fast attack | no | 7053 | 2 | 912 | 23 | 190 | 35/44/34/1 | 350 (t19) |
+| 4 | 8 | Early Economy + Axis | Combined arms | no | 642 | 4 | 0 | 6 | 11 | 3/3/5/0 | 6 (t24) |
+
+**bs3_green3_s2302** (finished) - winner by asset value: slot 4, Axis (Defensive)
+
+| slot | clan | label | strategy | eliminated | asset value | rank | team_points | mines | combat | turrets | casualties (first) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 3 | Balanced + 3C 6E | Espionage | no | 6264 | 2 | 901 | 14 | 184 | 20/22/27/8 | 154 (t34) |
+| 2 | 8 | Early Economy + Axis | Missiles | no | 1487 | 4 | 0 | 5 | 13 | 3/2/4/0 | 594 (t33) |
+| 3 | 1 | Balanced + 3C 6E | Tank horde | no | 2631 | 3 | 668 | 7 | 82 | 16/15/15/0 | 234 (t25) |
+| 4 | 8 | Early Economy + Axis | Defensive | no | 7111 | 1 | 1172 | 30 | 171 | 31/30/32/1 | 266 (t25) |
+
+**bs3_green3_s2301** (FAILED at turn 235, values at turn 235) - highest asset value: slot 3, Axis (Combined arms)
+
+| slot | clan | label | strategy | eliminated | asset value | rank | team_points | mines | combat | turrets | casualties (first) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 8 | Early Economy + Axis | Defensive | no | 7634 | 2 | 953 | 29 | 184 | 36/30/38/0 | 378 (t44) |
+| 2 | 4 | Balanced + 3C 6E | Missiles | no | 4435 | 3 | 241 | 5 | 156 | 21/12/12/4 | 203 (t17) |
+| 3 | 8 | Early Economy + Axis | Combined arms | no | 14321 | 1 | 624 | 50 | 444 | 51/53/60/4 | 263 (t27) |
+| 4 | 7 | Balanced + 3C 6E | Defensive | no | 1383 | 4 | 14 | 1 | 21 | 5/7/9/0 | 228 (t20) |
+
+**Count over the 4 games (8 Axis team-games, 8 others):** Axis teams ended rank 1 four times (every game), rank 2
+twice, rank 4 twice (never rank 3); the other clans ended rank 1 never, rank 2 twice, rank 3 four times, rank 4 twice.
+Eliminations: none on either side. Head-to-head by asset value (each Axis team against each other-clan team in the
+same game): **12 of 16 pairs won by Axis at turn 235** (GREEN_3 / 2301 4/4, NORMAL_GREEN / 2301 4/4, GREEN_3 / 2302
+2/4, NORMAL_GREEN / 2302 2/4); at turn 250 over the 3 finished games 8 of 12.
+
+### 2. Economy over time (per label, mean ± sd over team-games)
+
+n = 8 up to turn 235 (the crashed game included), n = 6 at turn 250. The "Balanced" rows are the clans 1-7 with
+Builders 3C 6E, the "Early Economy" rows are Axis Inc. with the Axis loadout.
+
+| mines | t10 | t21 | t42 | t78 | t100 | t150 | t200 | t250 (n=6) |
+|---|---|---|---|---|---|---|---|---|
+| Balanced + 3C 6E | 1.1 ± 0.3 | 1.2 ± 0.4 | 3.4 ± 0.7 | 4.1 ± 1.2 | 5.6 ± 2.4 | 8.9 ± 4.1 | 10.1 ± 5.9 | 13.5 ± 5.5 |
+| Early Economy + Axis | 2.6 ± 0.5 | 3.5 ± 1.0 | 6.8 ± 0.8 | 10.9 ± 2.0 | 12.8 ± 2.8 | 19.9 ± 6.2 | 24.8 ± 10.0 | 29.2 ± 18.5 |
+| David (112 map) | - | 7 | 14 | - | - | - | - | - |
+
+| mined_raw per turn | t10 | t21 | t42 | t78 | t100 | t150 | t200 | t250 (n=6) |
+|---|---|---|---|---|---|---|---|---|
+| Balanced + 3C 6E | 12.5 ± 0.9 | 14.8 ± 6.0 | 33.8 ± 5.7 | 38.6 ± 8.8 | 47.0 ± 17.6 | 67.1 ± 40.2 | 73.1 ± 44.9 | 96.8 ± 42.3 |
+| Early Economy + Axis | 14.5 ± 6.7 | 19.5 ± 8.6 | 36.0 ± 15.0 | 67.5 ± 32.1 | 78.6 ± 38.7 | 129.8 ± 61.7 | 166.4 ± 92.1 | 174.2 ± 132.3 |
+
+| mines_waiting | t10 | t21 | t42 | t78 | t100 | t150 | t200 | t250 (n=6) |
+|---|---|---|---|---|---|---|---|---|
+| Balanced + 3C 6E | 1.5 | 1.2 | 0.4 | 1.2 | 0.8 | 0.9 | 1.1 | 1.8 |
+| Early Economy + Axis | 1.5 | 2.4 | 1.1 | 2.0 | 4.5 | 4.4 | 7.5 | 9.3 |
+
+| builders_idle | t10 | t21 | t42 | t78 | t100 | t150 | t200 | t250 (n=6) |
+|---|---|---|---|---|---|---|---|---|
+| Balanced + 3C 6E | 0.5 | 1.5 | 1.0 | 3.5 | 3.4 | 2.5 | 5.8 | 4.5 |
+| Early Economy + Axis | 0.5 | 2.2 | 2.0 | 4.2 | 5.8 | 8.5 | 11.8 | 7.8 |
+
+| factories | t10 | t21 | t42 | t78 | t100 | t150 | t200 | t250 (n=6) |
+|---|---|---|---|---|---|---|---|---|
+| Balanced + 3C 6E | 1.1 | 2.5 | 2.9 | 5.5 | 6.6 | 10.1 | 13.2 | 15.2 |
+| Early Economy + Axis | 1.0 | 1.2 | 1.9 | 5.0 | 7.4 | 10.5 | 15.1 | 16.2 |
+
+| relative asset value (1.00 = game mean) | t10 | t21 | t42 | t78 | t100 | t150 | t200 | t250 (n=6) |
+|---|---|---|---|---|---|---|---|---|
+| Balanced + 3C 6E | 0.96 ± 0.08 | 0.98 ± 0.04 | 1.01 ± 0.07 | 0.99 ± 0.16 | 0.91 ± 0.23 | 0.83 ± 0.32 | 0.80 ± 0.43 | 0.91 ± 0.38 |
+| Early Economy + Axis | 1.04 ± 0.05 | 1.02 ± 0.04 | 0.99 ± 0.08 | 1.01 ± 0.23 | 1.09 ± 0.31 | 1.17 ± 0.47 | 1.20 ± 0.57 | 1.09 ± 0.67 |
+
+Per-game mines of the Axis teams at turn 21 / 42 / 100 / 200 (all eight): 3,4 / 8,7 / 13,16 / 27,37 (GREEN_3 2301);
+2,4 / 7,6 / 12,14 / 13,28 (GREEN_3 2302); 4,4 / 7,7 / 14,14 / 36,22 (NORMAL_GREEN 2301); 5,2 / 7,5 / 13,6 / 29,6
+(NORMAL_GREEN 2302). The Balanced teams: 1-2 at turn 21, 2-4 at turn 42, 2-10 at turn 100.
+
+So the Axis setup is about **3.5 mines at turn 21 (half of David's 7) and 6.8 at turn 42 (half of David's 14)**, about
+2.5-3 times what the other clans reach with the same builders, and the lead widens to about 2 times at turns 100-200.
+Factories lag early (1.2 against 2.5 at turn 21): the Early Economy preset builds mines first.
+
+### 3. Defense
+
+| | t21 | t42 | t78 | t100 | t150 | t200 | t250 (n=6) |
+|---|---|---|---|---|---|---|---|
+| gun turrets, Balanced | 2.1 | 4.9 | 8.9 | 10.1 | 14.0 | 15.6 | 19.8 |
+| gun turrets, Axis | 3.8 | 6.5 | 11.2 | 14.6 | 22.5 | 30.2 | 28.7 |
+| missile turrets, Balanced | 1.8 | 4.8 | 8.9 | 10.9 | 14.5 | 17.5 | 21.8 |
+| missile turrets, Axis | 1.6 | 4.2 | 7.4 | 9.1 | 15.6 | 24.2 | 20.0 |
+| casualties, Balanced | 0.5 | 2.2 | 17 | 35 | 103 | 199 | 329 |
+| casualties, Axis | 0.0 | 2.1 | 8.5 | 20 | 92 | 200 | 360 |
+| combat units, Balanced | 8.5 | 20.6 | 41 | 53 | 76 | 110 | 139 |
+| combat units, Axis | 9.9 | 19.6 | 38 | 62 | 106 | 166 | 169 |
+
+The Axis teams had slightly more gun turrets from the start (the upgraded gun turret attack 20 / armor 16) and half the
+casualties until turn 100 (8.5 against 17 at turn 78, 20 against 35 at turn 100), then the same. The first casualty
+comes at turn 23-50 for the Axis teams (median 29) and 17-43 for the others (median 26.5), so the Axis teams were not
+attacked earlier. **Nobody was eliminated**, but the turrets did not make the Axis teams safe: two of the eight
+Axis team-games finished rank 4 with almost nothing (see below). With turrets the Axis teams lost fewer units in
+the first 100 turns, but with n = 8 and sd about as large as the means I would not call that proven.
+
+### 4. Stalls and mining reasons
+
+From `results/bs3/stalls.md` (the crashed game is listed there as killed at turn 235 and included for its turns).
+
+| label (n = 8) | plateau | starved queue | no surveyor | idle builders | power | full storage |
+|---|---|---|---|---|---|---|
+| Balanced + 3C 6E | 100% (t26, 94 turns) | 50% (t93, 68 turns) | 62% (t65) | 100% (t50, 154 turns) | 75% (t145, 26 turns) | 25% (t184) |
+| Early Economy + Axis | 50% (t91, 80 turns) | 100% (t105, 115 turns) | 25% (t56) | 100% (t45, 190 turns) | 100% (t37, 109 turns) | 25% (t181) |
+
+Mines gained per 10 turns, turns 1-42 / 43-100 / 101-175 / 176-250: Balanced 0.80 / 0.39 / 0.58 / 0.16, Axis 1.61 /
+1.03 / 1.50 / 0.89.
+
+Mining reasons in turns 1-42 (share of logged turns): Balanced "production covers the needs" 59%, "no known site" 28%,
+"mine planned" 7%, "other building jobs first" 6%; Axis "production covers the needs" 76%, "no known site" 22%, "mine
+planned" 2%. In turns 43-100 the Axis teams are at 98% "production covers the needs" and no "no known site" at all.
+
+Two things stand out:
+
+1. **The starved queue the plan was looking for shows up late, not early**: in turns 1-42 the Axis teams have only
+   1-3 mines waiting (mean 2.4 at turn 21, 1.1 at turn 42) and the limit in the first 42 turns is mostly "production
+   covers the needs" (76%) and "no known site" (22%), not constructors. From turn 100 the queue is starved (4.5 mines
+   waiting at turn 100, 9.3 at turn 250) while 6-12 builders stand idle: material and builders are there but the
+   mines are not built. That is the stall seen in `sg-results.md` E1, here at 10-20 mines and from turn 100 instead of at 3 mines.
+2. **A power death spiral**, the "power" detector fires in 100% of the Axis team-games (from turn 37, 109 turns on
+   average). The clearest case is `bs3_normalgreen_s2302` slot 4 (Axis, Combined arms): from turn 30 `power_short` is 1,
+   `stored_fuel` is negative and falls by 2 per turn (-25 at turn 30, -365 at turn 200), `mined_raw` is 0 from
+   turn 30 to the end, `stored_raw` 0, 15 mines planned but never built, 2 constructors and 6 engineers all idle (8
+   idle builders from turn 42), combat units fixed at 11; asset value is flat at 644 from turn 42 to turn 250. The
+   team is not eliminated, but it is dead economically for 220 turns. The AI does not recover in 220 turns. The other weak Axis team (`bs3_green3_s2302` slot 2, Missiles) was a different case: 12 mines and 8-12
+   factories at turn 60-100, then it lost 594 units and collapsed to 5 mines at turn 250 (an attack, not a stall).
+
+### 5. Does the Axis economy setup beat the other clans?
+
+Yes, in direction: the Axis teams (Early Economy preset, 3 constructors + 6 engineers all full, gun and missile turret
+upgrades) had about 2.5-3 times the mines of the other clans from turn 10 on, the lead in asset value shows from about
+turn 100 (relative 1.09 at turn 100, 1.17 at turn 150, 1.20 at turn 200, 1.23 at turn 235), they won all four games
+on asset value and 12 of 16 pairwise comparisons, and nobody was eliminated. It does not reach David's pace (half his
+mines at turn 21 and 42), it stalls from turn 100 with a starved queue and idle builders, and two of eight Axis
+team-games ended in the bottom rank (one frozen by a power/fuel deficit from turn 30, one overrun). With n = 4 games
+and sd close to the means after turn 150 this is a direction, not a proof, and the strategy (random per team) and the
+clan are mixed into the label comparison (Axis is one clan, the other label is clans 1-7).
+
+## bs1 and bs2
+
+Not run in this session (bs3 first as ordered; its four games took about 4 hours on the 2-core container).
+
+## Files
+
+`tools/aitest/results/bs3/` holds `report.md`, `report.csv`, `stalls.md`, `stalls.csv`, `failures.jsonl` and the games'
+JSONL and logs (not committed).
