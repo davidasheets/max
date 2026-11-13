@@ -42,13 +42,24 @@ bool MaxMaterial_IsWorkingMine(UnitInfo& unit, const Complex* complex) {
            unit.GetOrder() != ORDER_DISABLE && unit.GetOrder() != ORDER_IDLE;
 }
 
-/* the fuel the buildings of the complex burn a turn, as the allocation screen shows it */
+bool MaxMaterial_IsComputerMaterialFirst(const Complex* complex);
+
+/* the fuel the buildings of the complex burn a turn, as the allocation screen shows it; a computer player with Material
+ * priority mines one power generator's fuel more while its buildings burn any, so that the next generator its
+ * production manager switches on does not leave the complex short (the player's Max Material mines the exact need)
+ */
 int32_t MaxMaterial_GetFuelNeed(Complex* complex) {
     Cargo usage;
 
     complex->GetCargoMinable(usage);
 
-    return std::max<int32_t>(usage.fuel, 0);
+    int32_t need = std::max<int32_t>(usage.fuel, 0);
+
+    if (need > 0 && MaxMaterial_IsComputerMaterialFirst(complex)) {
+        need += Cargo_GetFuelConsumptionRate(POWGEN);
+    }
+
+    return need;
 }
 
 /* the fuel need and the working mines, to see whether anything changed since the last allocation */

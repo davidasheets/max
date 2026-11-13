@@ -49,6 +49,7 @@ void BuilderSupply_SetOn(bool on);
 void BulldozerFix_SetOn(bool on);
 void TransportBuilders_SetOn(bool on);
 void FactoryProgress_SetOn(bool on);
+void MiningSpare_SetOn(bool on);
 
 /* \p repair_unit may upgrade \p unit now: the rule is on, both are of one team, \p unit is a mobile unit next to it
  * that is not in the air and has older values than the team's research
@@ -83,5 +84,12 @@ bool RepairUpgrade_LoadState(const std::string& text);
  * over. Kept like the rules above.
  */
 [[nodiscard]] bool FactoryProgress_IsOn();
+
+/* Game rule: when a complex is short of material, fuel or gold, the production manager first uses the mining capacity
+ * its working mines still have free, before it moves mining over from the other kinds ("mining_spare_capacity" in
+ * OPTIONS). The original game compared the free capacity of the last mine only, and the wrong way round, so it often
+ * moved mining away from material where free capacity was there. Kept like the rules above.
+ */
+[[nodiscard]] bool MiningSpare_IsOn();
 
 #endif /* REPAIRUPGRADE_HPP */

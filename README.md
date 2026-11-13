@@ -197,7 +197,7 @@ the game being played or, opened from the Setup screen of the main menu, for new
 | First factory | Off | no new factory until the team has this many mines, the factories it starts with stay, its first light vehicle plant (surveyors, scouts) is always allowed and its first heavy vehicle plant when it has no constructor or more mines wait than it has constructors; Off is the original game |
 | Mines per factory | Off | mines kept at least for every factory the computer has, so the economy grows with its production |
 | Mine cover | Off | On: every mine gets a gun turret before other buildings get a second one |
-| Material priority | Off | On: mine sites are ranked with material counted double, the mines of each complex are allocated like Max Material whenever the fuel need or the mines change, and while planned mines wait for a constructor, factories and their production leave the last 24 material in stock for the next mine; a constructor is ordered for every waiting mine (up to 6 constructors) when Mines per builder is set |
+| Material priority | Off | On: mine sites are ranked with material counted double, the mines of each complex are allocated like Max Material whenever the fuel need or the mines change (with one power generator's fuel more than the buildings burn), and while planned mines wait for a constructor, factories and their production leave the last 24 material in stock for the next mine; a constructor is ordered for every waiting mine (up to 6 constructors) when Mines per builder is set |
 | Survey first | Off | On: the computer builds anything but mines, turrets, radar, connectors and roads only where it has surveyed the site and the squares around it, and keeps squares of 4 or more resources free (8 in the original rule); its surveyors survey the ground within 14 squares of the base before going farther |
 
 The dialog shows the values on two pages, chosen with the Page row under the Preset row: Mines (Economy first, Minimum
@@ -362,6 +362,18 @@ even when nothing was changed. With "Factories keep progress" set to Yes in the 
 in `OPTIONS`, 1 by default) the unit goes on with the turns it had left, as long as it is still first on the list; a
 different first unit starts from the beginning. It is kept in save files like the other rules, and is off in network,
 campaign and scenario games and in games saved before it existed.
+
+### Use spare mining
+
+When a complex runs short of material, fuel or gold, the production manager can either use the capacity its working
+mines still have free or move mining over from the other kinds. The original game compared the free capacity of only
+the last mine, and the wrong way round, so it often missed free capacity and cut material mining instead. With "Use
+spare mining" set to Yes in the Rules dialog (`mining_spare_capacity` in `OPTIONS`, 1 by default) the free capacity of
+all working mines is used first. It is kept in save files like the other rules.
+
+A stock never goes below zero any more: when a complex cannot cover its needs, the missing amount is not taken from an
+empty storage (it used to be booked as a negative amount that grew every turn and kept the complex shut down for the
+rest of the game), and the power plants its fuel cannot pay for are switched off.
 
 ### Remove lost units
 

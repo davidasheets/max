@@ -9849,6 +9849,12 @@
 		"dd72": {
 			"en-US": "When on, Done on the build menu of a factory that is building lets the unit in progress go on where it was, as long as it is still first on the list. When off, it starts over, as in the original game."
 		},
+		"dd73": {
+			"en-US": "Use spare mining"
+		},
+		"dd74": {
+			"en-US": "When on, a complex that runs short of material, fuel or gold first uses the mining capacity its mines still have free, before mining is moved over from the other kinds. When off, as in the original game, the free capacity is often missed and material mining is cut instead."
+		},
 		"dd6c": {
 			"en-US": "This clan gets other free units than the loadout was saved with (Axis Inc. gets more constructors and engineers), so the %i credits of cargo put into them are not spent."
 		},

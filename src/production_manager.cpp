@@ -28,6 +28,7 @@
 #include "game_manager.hpp"
 #include "message_manager.hpp"
 #include "remote.hpp"
+#include "repairupgrade.hpp"
 #include "text.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
@@ -96,6 +97,7 @@ ProductionManager::ProductionManager(const uint16_t team, Complex* const complex
     power_generator_count = 0;
     power_station_active = 0;
     power_station_count = 0;
+    combined_production_capacity = 0;
 
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
@@ -153,8 +155,16 @@ ProductionManager::ProductionManager(const uint16_t team, Complex* const complex
                 production_capacity.fuel += std::min(static_cast<int32_t>((*it).fuel_mining_max), 16);
                 production_capacity.gold += std::min(static_cast<int32_t>((*it).gold_mining_max), 16);
 
-                combined_production_capacity = std::min(
+                const int32_t mine_capacity = std::min(
                     static_cast<int32_t>((*it).raw_mining_max + (*it).fuel_mining_max + (*it).gold_mining_max), 16);
+
+                /* the original kept the capacity of the last mine only (rule "mining_spare_capacity" sums them) */
+                if (MiningSpare_IsOn()) {
+                    combined_production_capacity += mine_capacity;
+
+                } else {
+                    combined_production_capacity = mine_capacity;
+                }
             }
         }
     }
@@ -591,8 +601,12 @@ int32_t ProductionManager::OptimizeCargoProduction(const int32_t type, int32_t a
             } break;
         }
 
-        if (free_capacity > 0 &&
-            combined_production_capacity < (net_production.raw + net_production.fuel + net_production.gold)) {
+        /* is there capacity the working mines do not use yet? (the original asked the other way round) */
+        const int32_t mined = net_production.raw + net_production.fuel + net_production.gold;
+        const bool spare_capacity =
+            MiningSpare_IsOn() ? combined_production_capacity > mined : combined_production_capacity < mined;
+
+        if (free_capacity > 0 && spare_capacity) {
             free_capacity = AllocMenu_Optimize(complex.Get(), type, amount, type);
 
         } else {

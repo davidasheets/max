@@ -2778,12 +2778,28 @@ void AiPlayer::BeginTurn() {
             }
         }
 
+        /* The mines that are off go on again. Each one that goes on lets the production manager balance its complex at
+         * once, so the mines that can mine fuel go first: a mine without fuel switched on into a complex with an empty
+         * fuel stock needs power the generators cannot make, and is switched off again (the original order was the
+         * order of the unit list, which could keep a complex without any working mine for several turns).
+         */
+        std::vector<SmartPointer<UnitInfo>> mines_to_start;
+
         for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
              ++it) {
             if ((*it).team == player_team && (*it).GetUnitType() == MININGST && (*it).GetOrder() != ORDER_POWER_ON &&
                 (*it).GetOrder() != ORDER_IDLE) {
-                UnitsManager_SetNewOrder(it->Get(), ORDER_POWER_ON, ORDER_STATE_INIT);
+                mines_to_start.emplace_back(it->Get());
             }
+        }
+
+        std::stable_sort(mines_to_start.begin(), mines_to_start.end(),
+                         [](const SmartPointer<UnitInfo>& a, const SmartPointer<UnitInfo>& b) {
+                             return a->fuel_mining_max > b->fuel_mining_max;
+                         });
+
+        for (auto& mine : mines_to_start) {
+            UnitsManager_SetNewOrder(mine.Get(), ORDER_POWER_ON, ORDER_STATE_INIT);
         }
 
         if (fuel_reserves >= 10) {
