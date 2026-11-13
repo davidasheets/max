@@ -21,6 +21,8 @@
 
 #include "searcher.hpp"
 
+#include <SDL3/SDL.h>
+
 int32_t Searcher::EvaluateCost(const Point from_position, const Point to_position) const {
     int32_t result;
 
@@ -273,7 +275,13 @@ bool Searcher::ForwardSearch(Searcher* const backward_searcher) {
 
         UpdateCost(position, backward_searcher->m_destination, position_cost);
 
-        for (int32_t direction = 0; direction < 8; ++direction) {
+        /* The cost of the destination square holds the best whole path found so far (see EvaluateSquare), not the
+         * cost to reach it, so the square must not lead anywhere: a neighbour reached "from" it would point back at
+         * a square that points at it, and the path traced back from the destination would go round for ever.
+         */
+        const bool is_destination = position.x == m_destination.x && position.y == m_destination.y;
+
+        for (int32_t direction = 0; direction < 8 && !is_destination; ++direction) {
             step = position;
             step += DIRECTION_OFFSETS[direction];
 
@@ -314,7 +322,10 @@ bool Searcher::BackwardSearch(Searcher* const forward_searcher) {
 
         const int32_t reference_cost = EvaluateCost(position, position);
 
-        for (int32_t direction = 0; direction < DIRECTION_COUNT; ++direction) {
+        /* as in ForwardSearch: the destination square leads nowhere */
+        const bool is_destination = position.x == m_destination.x && position.y == m_destination.y;
+
+        for (int32_t direction = 0; direction < DIRECTION_COUNT && !is_destination; ++direction) {
             const Point step = position + DIRECTION_OFFSETS[direction];
 
             if (step.x >= 0 && step.x < m_map_size.x && step.y >= 0 && step.y < m_map_size.y) {
@@ -345,9 +356,21 @@ std::optional<PathResult> Searcher::DeterminePath(const Point meeting_point, con
     std::vector<Point> raw_steps;
     int32_t destination_x = m_destination.x;
     int32_t destination_y = m_destination.y;
+    /* A path visits every square at most once. Should the directions ever form a loop again (they did when the
+     * destination square was expanded, see ForwardSearch), the trace would add steps until memory runs out
+     * (std::bad_alloc, as in one of the AI test games); past this many steps there is no path.
+     */
+    const size_t step_limit = static_cast<size_t>(m_map_size.x) * static_cast<size_t>(m_map_size.y);
 
     // Trace path backward from destination to meeting point
     for (;;) {
+        if (raw_steps.size() > step_limit) {
+            SDL_Log("Searcher: the path from %i,%i to %i,%i loops, no path.", meeting_point.x, meeting_point.y,
+                    m_destination.x, m_destination.y);
+
+            return std::nullopt;
+        }
+
         if (destination_x == meeting_point.x && destination_y == meeting_point.y) {
             if (raw_steps.empty()) {
                 return std::nullopt;
