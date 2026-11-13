@@ -63,6 +63,18 @@ def main():
             for name, value in PRESETS.get(preset, {}).items():
                 if name not in overrides and row["economy"].get(name) != value:
                     problems.append("preset value %s is %s, expected %s" % (name, row["economy"].get(name), value))
+            loadout = spec.get("loadout")
+            if loadout is not None:
+                if row.get("loadout") != loadout:
+                    problems.append("the game has another loadout than the spec")
+                if "+loadout=%s" % loadout.get("name", "unnamed") not in row["label"]:
+                    problems.append("label lacks the loadout")
+            elif "loadout" in row:
+                problems.append("unexpected loadout")
+            if spec.get("tag") and "+" + spec["tag"] not in row["label"]:
+                problems.append("label lacks the tag %s" % spec["tag"])
+            if "clan" in spec and row.get("clan") != spec["clan"]:
+                problems.append("clan %s, expected %s" % (row.get("clan"), spec["clan"]))
             if spec.get("strategy") and row["strategy"] != spec["strategy"]:
                 problems.append("strategy %s, expected %s" % (row["strategy"], spec["strategy"]))
             for p in problems:

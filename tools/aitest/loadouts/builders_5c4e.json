@@ -1,0 +1,52 @@
+{
+ "version": 1,
+ "name": "Builders 5C 4E",
+ "start_gold": 250,
+ "cost": 230,
+ "units": [
+  {
+   "type": "CONSTRCT",
+   "cargo": 60,
+   "free": true
+  },
+  {
+   "type": "ENGINEER",
+   "cargo": 40,
+   "free": true
+  },
+  {
+   "type": "SURVEYOR",
+   "cargo": 0,
+   "free": true
+  },
+  {
+   "type": "CONSTRCT",
+   "cargo": 60
+  },
+  {
+   "type": "CONSTRCT",
+   "cargo": 60
+  },
+  {
+   "type": "CONSTRCT",
+   "cargo": 60
+  },
+  {
+   "type": "CONSTRCT",
+   "cargo": 60
+  },
+  {
+   "type": "ENGINEER",
+   "cargo": 40
+  },
+  {
+   "type": "ENGINEER",
+   "cargo": 40
+  },
+  {
+   "type": "ENGINEER",
+   "cargo": 40
+  }
+ ],
+ "upgrades": {}
+}

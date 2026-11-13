@@ -1,0 +1,2178 @@
+[
+ {
+  "id": "bs1_normalgreen_s2101_r0",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 2101,
+  "turns": 80,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Balanced",
+    "clan": 3
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   }
+  ]
+ },
+ {
+  "id": "bs1_normalgreen_s2101_r1",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 2101,
+  "turns": 80,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Balanced",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3
+   }
+  ]
+ },
+ {
+  "id": "bs1_normalgreen_s2101_r2",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 2101,
+  "turns": 80,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "clan": 3
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   }
+  ]
+ },
+ {
+  "id": "bs1_normalgreen_s2101_r3",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 2101,
+  "turns": 80,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3
+   }
+  ]
+ },
+ {
+  "id": "bs1_normalgreen_s2102_r0",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 2102,
+  "turns": 80,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Balanced",
+    "clan": 3
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   }
+  ]
+ },
+ {
+  "id": "bs1_normalgreen_s2102_r1",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 2102,
+  "turns": 80,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Balanced",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3
+   }
+  ]
+ },
+ {
+  "id": "bs1_normalgreen_s2102_r2",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 2102,
+  "turns": 80,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "clan": 3
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   }
+  ]
+ },
+ {
+  "id": "bs1_normalgreen_s2102_r3",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 2102,
+  "turns": 80,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3
+   }
+  ]
+ },
+ {
+  "id": "bs1_green3_s2101_r0",
+  "world": "GREEN_3",
+  "seed": 2101,
+  "turns": 80,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Balanced",
+    "clan": 3
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   }
+  ]
+ },
+ {
+  "id": "bs1_green3_s2101_r1",
+  "world": "GREEN_3",
+  "seed": 2101,
+  "turns": 80,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Balanced",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3
+   }
+  ]
+ },
+ {
+  "id": "bs1_green3_s2101_r2",
+  "world": "GREEN_3",
+  "seed": 2101,
+  "turns": 80,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "clan": 3
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   }
+  ]
+ },
+ {
+  "id": "bs1_green3_s2101_r3",
+  "world": "GREEN_3",
+  "seed": 2101,
+  "turns": 80,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3
+   }
+  ]
+ },
+ {
+  "id": "bs1_green3_s2102_r0",
+  "world": "GREEN_3",
+  "seed": 2102,
+  "turns": 80,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Balanced",
+    "clan": 3
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   }
+  ]
+ },
+ {
+  "id": "bs1_green3_s2102_r1",
+  "world": "GREEN_3",
+  "seed": 2102,
+  "turns": 80,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Balanced",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3
+   }
+  ]
+ },
+ {
+  "id": "bs1_green3_s2102_r2",
+  "world": "GREEN_3",
+  "seed": 2102,
+  "turns": 80,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "clan": 3
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   }
+  ]
+ },
+ {
+  "id": "bs1_green3_s2102_r3",
+  "world": "GREEN_3",
+  "seed": 2102,
+  "turns": 80,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3
+   },
+   {
+    "economy": "Balanced",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 3
+   }
+  ]
+ }
+]

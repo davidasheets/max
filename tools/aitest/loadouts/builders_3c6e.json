@@ -1,0 +1,19 @@
+{
+ "version": 1,
+ "name": "Builders 3C 6E",
+ "start_gold": 250,
+ "cost": 210,
+ "units": [
+  {"type": "CONSTRCT", "cargo": 60, "free": true},
+  {"type": "ENGINEER", "cargo": 40, "free": true},
+  {"type": "SURVEYOR", "cargo": 0, "free": true},
+  {"type": "CONSTRCT", "cargo": 60},
+  {"type": "CONSTRCT", "cargo": 60},
+  {"type": "ENGINEER", "cargo": 40},
+  {"type": "ENGINEER", "cargo": 40},
+  {"type": "ENGINEER", "cargo": 40},
+  {"type": "ENGINEER", "cargo": 40},
+  {"type": "ENGINEER", "cargo": 40}
+ ],
+ "upgrades": {}
+}

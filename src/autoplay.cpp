@@ -27,6 +27,7 @@
 #include <cctype>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <nlohmann/json.hpp>
 #include <optional>
@@ -35,6 +36,7 @@
 
 #include "ai.hpp"
 #include "aieconomy.hpp"
+#include "ailoadout.hpp"
 #include "aiplayer.hpp"
 #include "cargo.hpp"
 #include "complex.hpp"
@@ -42,6 +44,7 @@
 #include "economyreport.hpp"
 #include "enums.hpp"
 #include "game_manager.hpp"
+#include "loadout.hpp"
 #include "menu.hpp"
 #include "missionmanager.hpp"
 #include "resource_manager.hpp"
@@ -64,6 +67,10 @@ struct AutoplayTeam {
     int32_t strategy{0};
     std::array<int32_t, AUTOPLAY_SWITCH_COUNT> switch_values{};
     std::array<bool, AUTOPLAY_SWITCH_COUNT> switch_set{};
+    /* a loadout in the format of the loadout files (see loadout.hpp) that the team buys instead of choosing its own
+     * start units, see ailoadout.hpp; null for none
+     */
+    json loadout;
 };
 
 /* the names of the switches in the game file, in the order of AutoplaySwitch */
@@ -210,6 +217,21 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
 
         team.economy = AiEconomy_Clamp(team.economy);
         team.label += label;
+    }
+
+    /* a free word that keeps teams apart in the results that the rest of the label does not, e.g. a clan */
+    if (entry.contains("tag")) {
+        team.label += "+" + entry["tag"].get<std::string>();
+    }
+
+    if (entry.contains("loadout")) {
+        team.loadout = entry["loadout"];
+
+        if (!team.loadout.is_object() || !team.loadout.contains("units")) {
+            Autoplay_Fail("a loadout must be an object in the format of the loadout files");
+        }
+
+        team.label += "+loadout=" + team.loadout.value("name", std::string("unnamed"));
     }
 
     if (entry.contains("switches")) {
@@ -394,6 +416,33 @@ void Autoplay_ApplySettings() {
         if (is_used) {
             settings->SetNumericValue(menu_team_computer_clan_setting[team], config.teams[team].clan);
             settings->SetNumericValue(menu_team_computer_strategy_setting[team], config.teams[team].strategy);
+
+            /* the loadout goes into the loadouts folder of the game's home, where the computer player reads it */
+            std::string loadout_file;
+
+            if (!config.teams[team].loadout.is_null()) {
+                const std::filesystem::path folder = Loadout_GetFolder();
+                const std::filesystem::path path = folder / ("autoplay_team" + std::to_string(team + 1) + ".json");
+                std::error_code ec;
+
+                std::filesystem::create_directories(folder, ec);
+
+                std::ofstream file(path);
+
+                file << config.teams[team].loadout.dump(1);
+                file.close();
+
+                Loadout loadout;
+                std::string error;
+
+                if (!file || !Loadout_Load(path, loadout, error)) {
+                    Autoplay_Fail("the loadout of team " + std::to_string(team + 1) + " cannot be used: " + error);
+                }
+
+                loadout_file = path.filename().string();
+            }
+
+            settings->SetStringValue(AiLoadout_GetSettingKey(team), loadout_file);
 
             economy.teams[team] = config.teams[team].economy;
         }
@@ -733,6 +782,10 @@ void Autoplay_WriteConfigLines() {
         line["clan"] = entry.clan;
         line["economy"] = values;
         line["switches"] = switches;
+
+        if (!entry.loadout.is_null()) {
+            line["loadout"] = entry.loadout;
+        }
 
         const std::string text = line.dump() + "\n";
 
