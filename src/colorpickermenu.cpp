@@ -50,12 +50,13 @@ struct OverlayColor {
     int32_t default_color;
 };
 
-constexpr std::array<OverlayColor, 6> ColorPicker_Overlays{{
+constexpr std::array<OverlayColor, 7> ColorPicker_Overlays{{
     {"color_off_buildings", COLOR_RED},
     {"color_off_generators", COLOR_RED},
     {"color_debris", COLOR_BLUE},
     {"color_idle_builders", COLOR_YELLOW}, /* idle constructors, the name of the setting is older */
     {"color_idle_engineers", 5},           /* amber, a bright orange */
+    {"color_idle_surveyors", 45},          /* purple */
     {"color_upgradable", COLOR_GREEN},
 }};
 
@@ -86,11 +87,11 @@ constexpr int32_t ColorPicker_RowSwatchWidth{110};
 constexpr int32_t ColorPicker_RowSwatchHeight{16};
 constexpr int32_t ColorPicker_GridColumns{8};
 constexpr int32_t ColorPicker_GridUlx{40};
-constexpr int32_t ColorPicker_GridUly{206};
+constexpr int32_t ColorPicker_GridUly{230};
 constexpr int32_t ColorPicker_CellWidth{32};
-constexpr int32_t ColorPicker_CellHeight{28};
+constexpr int32_t ColorPicker_CellHeight{22};
 constexpr int32_t ColorPicker_CellPitchX{40};
-constexpr int32_t ColorPicker_CellPitchY{36};
+constexpr int32_t ColorPicker_CellPitchY{28};
 constexpr int32_t ColorPicker_InfoUly{358};
 constexpr int32_t ColorPicker_InfoHeight{20};
 constexpr int32_t ColorPicker_ButtonsUly{383};
@@ -118,6 +119,8 @@ const char* ColorPicker_GetOverlayName(size_t index) {
             return _(d78a);
         case 4:
             return _(d89a);
+        case 5:
+            return _(dd6f);
         default:
             return _(d78b);
     }

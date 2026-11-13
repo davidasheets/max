@@ -6525,7 +6525,7 @@
 					"en-US": "When checked, your units that can be upgraded to the researched values get a small green arrow in the upper right corner of their square. Units stored in a transport or depot are not marked."
 				}
 			},
-			"MARK_IDLE_BUILDERS": {
+			"MARK_IDLE_CONSTRUCTORS": {
 				"coordinates": {
 					"ux": 227,
 					"uy": 153,
@@ -6533,15 +6533,37 @@
 					"ly": 173
 				},
 				"text": {
-					"en-US": "When checked, your constructors and engineers that wait for orders are covered by pulsing yellow stripes, so that a builder that has finished its work is not forgotten. Builders on sentry are not marked."
+					"en-US": "When checked, your constructors that wait for orders are covered by pulsing stripes (yellow unless Colors says otherwise), so that a constructor that has finished its work is not forgotten. Constructors on sentry are not marked."
+				}
+			},
+			"MARK_IDLE_ENGINEERS": {
+				"coordinates": {
+					"ux": 412,
+					"uy": 153,
+					"lx": 592,
+					"ly": 173
+				},
+				"text": {
+					"en-US": "When checked, your engineers that wait for orders are covered by pulsing stripes (orange unless Colors says otherwise), so that an engineer that has finished its work is not forgotten. Engineers on sentry are not marked."
+				}
+			},
+			"MARK_IDLE_SURVEYORS": {
+				"coordinates": {
+					"ux": 227,
+					"uy": 173,
+					"lx": 407,
+					"ly": 193
+				},
+				"text": {
+					"en-US": "When checked, your surveyors that wait for orders are covered by pulsing stripes (purple unless Colors says otherwise). Surveyors on sentry or on auto survey are not marked."
 				}
 			},
 			"GRID_EMPHASIS": {
 				"coordinates": {
 					"ux": 227,
-					"uy": 173,
+					"uy": 193,
 					"lx": 572,
-					"ly": 193
+					"ly": 213
 				},
 				"text": {
 					"en-US": "Click the field to choose how the grid lines are emphasized while the Grid button is on: Off, Even or Odd. Even draws the lines at the left of the even columns and at the top of the even rows darker, and thicker when zoomed in, Odd does the same for the odd ones, and the other lines are dotted then. Coordinates are those of the map, so the pattern stays put while scrolling."
@@ -6550,9 +6572,9 @@
 			"WARN_TRAPPED_BUILDER": {
 				"coordinates": {
 					"ux": 227,
-					"uy": 223,
+					"uy": 243,
 					"lx": 407,
-					"ly": 243
+					"ly": 263
 				},
 				"text": {
 					"en-US": "When checked, you are asked before a constructor or engineer starts a building if the builder will have no free square to leave to when the building is finished. You can build anyway or cancel the placement."
@@ -6561,9 +6583,9 @@
 			"WARN_DEBRIS_OVERFLOW": {
 				"coordinates": {
 					"ux": 412,
-					"uy": 223,
+					"uy": 243,
 					"lx": 592,
-					"ly": 243
+					"ly": 263
 				},
 				"text": {
 					"en-US": "When checked, you are asked before a bulldozer clears debris if it cannot carry all of the material in it. You can clear anyway, the material that does not fit is lost, or leave the bulldozer as it is."
@@ -6572,20 +6594,20 @@
 			"COLORS_BUTTON": {
 				"coordinates": {
 					"ux": 242,
-					"uy": 280,
+					"uy": 300,
 					"lx": 342,
-					"ly": 310
+					"ly": 330
 				},
 				"text": {
-					"en-US": "Opens the overlay colors: the color of the stripes on buildings that are off, on power generators that are off, on debris, on idle constructors and on idle engineers, and of the arrow on upgradable buildings and units. The colors are kept when you press Done there, even if you cancel More Preferences afterwards."
+					"en-US": "Opens the overlay colors: the color of the stripes on buildings that are off, on power generators that are off, on debris, on idle constructors, on idle engineers and on idle surveyors, and of the arrow on upgradable buildings and units. The colors are kept when you press Done there, even if you cancel More Preferences afterwards."
 				}
 			},
 			"ACTIONS_BUTTON": {
 				"coordinates": {
 					"ux": 352,
-					"uy": 280,
+					"uy": 300,
 					"lx": 452,
-					"ly": 310
+					"ly": 330
 				},
 				"text": {
 					"en-US": "Opens Actions and displays: switches for the Fill and Empty, Repeat build, Square build, Max Material, connector transfer, unit info lines, upgrade cost hints and Economy report additions, and the keys for Fill, Empty and Repeat build. The choices are kept when you press Done there, even if you cancel More Preferences afterwards."
@@ -6594,9 +6616,9 @@
 			"TOGGLES_BUTTON": {
 				"coordinates": {
 					"ux": 462,
-					"uy": 280,
+					"uy": 300,
 					"lx": 562,
-					"ly": 310
+					"ly": 330
 				},
 				"text": {
 					"en-US": "Opens Toggles: the keys that show the weapon and scan ranges of your units and of the enemy units you can see, and the key that shows or hides the survey display. Click a key, then press the new one: Backspace sets none, Escape keeps the old key. Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on. Letters, digits, arrows and other keys the game uses on the map cannot be chosen. Several displays can share a key. The keys are kept when you press Done there, even if you cancel More Preferences afterwards."
@@ -6605,9 +6627,9 @@
 			"RULES_BUTTON": {
 				"coordinates": {
 					"ux": 297,
-					"uy": 315,
+					"uy": 335,
 					"lx": 397,
-					"ly": 345
+					"ly": 365
 				},
 				"text": {
 					"en-US": "Opens the rules of the game: Elimination, Repair units upgrade, Supply builders at work, Bulldozer pile fix, Remove lost units and Safe AI turn save. In a game it changes the game being played, from the main menu the rules new games start with. The rules of a campaign game, of a game saved before they existed, and all rules in network games cannot be changed, the button is greyed out in network games."
@@ -6616,9 +6638,9 @@
 			"AI_BUTTON": {
 				"coordinates": {
 					"ux": 407,
-					"uy": 315,
+					"uy": 335,
 					"lx": 507,
-					"ly": 345
+					"ly": 365
 				},
 				"text": {
 					"en-US": "Opens the computer player settings: AI Economy, AI Targeting, AI Research and, in a game against computer players, AI Strategy. In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
@@ -6703,12 +6725,23 @@
 					"en-US": "Idle Engineers: the color of the stripes on engineers that wait for orders, when Idle Engineers is checked. Click the row to pick it, then click a color below."
 				}
 			},
-			"UPGRADABLE": {
+			"IDLE_SURVEYORS": {
 				"coordinates": {
 					"ux": 230,
 					"uy": 198,
 					"lx": 574,
 					"ly": 222
+				},
+				"text": {
+					"en-US": "Idle Surveyors: the color of the stripes on surveyors that wait for orders, when Idle Surveyors is checked. Click the row to pick it, then click a color below."
+				}
+			},
+			"UPGRADABLE": {
+				"coordinates": {
+					"ux": 230,
+					"uy": 222,
+					"lx": 574,
+					"ly": 246
 				},
 				"text": {
 					"en-US": "Upgradable: the color of the small arrow on buildings and units that can be upgraded, when Upgradable Buildings or Upgradable Units is checked. Click the row to pick it, then click a color below."
@@ -6717,9 +6750,9 @@
 			"COLORS": {
 				"coordinates": {
 					"ux": 238,
-					"uy": 232,
+					"uy": 258,
 					"lx": 558,
-					"ly": 376
+					"ly": 368
 				},
 				"text": {
 					"en-US": "The colors to choose from. Click one to give it to the row that is marked with a white frame; the color in use by that row has a white frame as well. These colors look the same on every planet."
@@ -6733,7 +6766,7 @@
 					"ly": 439
 				},
 				"text": {
-					"en-US": "Puts all six overlays back to their original colors: red for off buildings and generators, blue for debris, yellow for idle constructors, orange for idle engineers and green for upgradable buildings and units."
+					"en-US": "Puts all seven overlays back to their original colors: red for off buildings and generators, blue for debris, yellow for idle constructors, orange for idle engineers, purple for idle surveyors and green for upgradable buildings and units."
 				}
 			},
 			"CANCEL": {

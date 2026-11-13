@@ -9837,6 +9837,12 @@
 		"dd6e": {
 			"en-US": "The loadout \"%s\" was saved. Leave the Purchase Menu with Done to choose it for this computer player."
 		},
+		"dd6f": {
+			"en-US": "Idle Surveyors"
+		},
+		"dd70": {
+			"en-US": "Marks surveyors that wait for orders and are not on auto survey."
+		},
 		"dd6c": {
 			"en-US": "This clan gets other free units than the loadout was saved with (Axis Inc. gets more constructors and engineers), so the %i credits of cargo put into them are not spent."
 		},

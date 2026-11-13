@@ -109,6 +109,7 @@ static int32_t DrawMap_ColorDebris{COLOR_BLUE};
 static int32_t DrawMap_ColorIdleBuilders{COLOR_YELLOW};
 /* amber, a bright orange, palette index 5 (see colorpickermenu.cpp) */
 static int32_t DrawMap_ColorIdleEngineers{5};
+static int32_t DrawMap_ColorIdleSurveyors{45};
 static int32_t DrawMap_ColorUpgradable{COLOR_GREEN};
 
 /* The "mark_rubble" preference: rubble that a bulldozer can turn into material gets a pulsing blue hatch. With it the
@@ -119,13 +120,15 @@ static bool DrawMap_ShowRubbleMaterial;
 
 /* The "mark_upgradable_buildings" and "mark_upgradable_units" preferences: buildings and units of the player that can
  * be upgraded to the researched values get a small arrow in the upper right corner. The "mark_idle_constructors" and
- * "mark_idle_engineers" preferences give constructors, or engineers, that wait for orders a pulsing hatch. The colors
+ * "mark_idle_engineers" preferences give constructors, or engineers, that wait for orders a pulsing hatch, and so does
+ * "mark_idle_surveyors" for surveyors that wait for orders and are not on auto survey. The colors
  * are red, blue, yellow and green until the "color_*" preferences change them.
  */
 static bool DrawMap_MarkUpgradableBuildings;
 static bool DrawMap_MarkUpgradableUnits;
 static bool DrawMap_MarkIdleConstructors;
 static bool DrawMap_MarkIdleEngineers;
+static bool DrawMap_MarkIdleSurveyors;
 static bool DrawMap_UpgradeMarkersDirty;
 static std::vector<SmartPointer<UnitInfo>> DrawMap_MarkedBuilders;
 
@@ -512,18 +515,25 @@ bool DrawMap_IsScavengeableRubble(UnitInfo* unit) {
            (unit->IsVisibleToTeam(GameManager_PlayerTeam) || GameManager_MaxSpy);
 }
 
-/* a constructor or engineer of the player that is on the map and waits for orders, not parked on sentry */
+/* a constructor, engineer or surveyor of the player that is on the map and waits for orders, not parked on sentry and
+ * not a surveyor on auto survey
+ */
 bool DrawMap_IsIdleBuilder(UnitInfo* unit) {
     return unit->team == GameManager_PlayerTeam &&
-           (unit->GetUnitType() == CONSTRCT || unit->GetUnitType() == ENGINEER) && unit->hits > 0 &&
-           unit->GetOrder() == ORDER_AWAIT && unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER &&
+           (unit->GetUnitType() == CONSTRCT || unit->GetUnitType() == ENGINEER ||
+            (unit->GetUnitType() == SURVEYOR && !unit->auto_survey)) &&
+           unit->hits > 0 && unit->GetOrder() == ORDER_AWAIT && unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER &&
            unit->path == nullptr;
 }
 
-/* an idle builder whose kind, constructor or engineer, the player wants marked */
+/* an idle builder whose kind, constructor, engineer or surveyor, the player wants marked */
 bool DrawMap_IsMarkedIdleBuilder(UnitInfo* unit) {
-    return (unit->GetUnitType() == ENGINEER ? DrawMap_MarkIdleEngineers : DrawMap_MarkIdleConstructors) &&
-           DrawMap_IsIdleBuilder(unit);
+    const ResourceID type = unit->GetUnitType();
+    const bool wanted = type == ENGINEER   ? DrawMap_MarkIdleEngineers
+                        : type == SURVEYOR ? DrawMap_MarkIdleSurveyors
+                                           : DrawMap_MarkIdleConstructors;
+
+    return wanted && DrawMap_IsIdleBuilder(unit);
 }
 
 /* a building of the player that the researched values can upgrade */
@@ -565,7 +575,9 @@ int32_t DrawMap_GetMarkColor(UnitInfo* unit) {
     }
 
     if (DrawMap_IsMarkedIdleBuilder(unit)) {
-        return unit->GetUnitType() == ENGINEER ? DrawMap_ColorIdleEngineers : DrawMap_ColorIdleBuilders;
+        return unit->GetUnitType() == ENGINEER   ? DrawMap_ColorIdleEngineers
+               : unit->GetUnitType() == SURVEYOR ? DrawMap_ColorIdleSurveyors
+                                                 : DrawMap_ColorIdleBuilders;
     }
 
     return -1;
@@ -598,7 +610,8 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const bool mark_upgradable_units = ResourceManager_GetSettings()->GetNumericValue("mark_upgradable_units") != 0;
     const bool mark_idle_constructors = ResourceManager_GetSettings()->GetNumericValue("mark_idle_constructors") != 0;
     const bool mark_idle_engineers = ResourceManager_GetSettings()->GetNumericValue("mark_idle_engineers") != 0;
-    const bool mark_idle_builders = mark_idle_constructors || mark_idle_engineers;
+    const bool mark_idle_surveyors = ResourceManager_GetSettings()->GetNumericValue("mark_idle_surveyors") != 0;
+    const bool mark_idle_builders = mark_idle_constructors || mark_idle_engineers || mark_idle_surveyors;
     const int32_t grid_emphasis = static_cast<int32_t>(ResourceManager_GetSettings()->GetNumericValue("grid_emphasis"));
 
     const auto read_color = [](const char* key) {
@@ -609,6 +622,7 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const int32_t color_debris = read_color("color_debris");
     const int32_t color_idle_builders = read_color("color_idle_builders");
     const int32_t color_idle_engineers = read_color("color_idle_engineers");
+    const int32_t color_idle_surveyors = read_color("color_idle_surveyors");
     const int32_t color_upgradable = read_color("color_upgradable");
 
     /* a switch that changed adds or removes the marker of every unit that could have one, so does an upgrade that
@@ -617,12 +631,14 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const bool switched =
         color_off_buildings != DrawMap_ColorOffBuildings || color_off_generators != DrawMap_ColorOffGenerators ||
         color_debris != DrawMap_ColorDebris || color_idle_builders != DrawMap_ColorIdleBuilders ||
-        color_idle_engineers != DrawMap_ColorIdleEngineers || color_upgradable != DrawMap_ColorUpgradable ||
-        mark_buildings != DrawMap_MarkOffBuildings || mark_generators != DrawMap_MarkOffGenerators ||
-        mark_rubble != DrawMap_MarkRubble || show_rubble_material != DrawMap_ShowRubbleMaterial ||
+        color_idle_engineers != DrawMap_ColorIdleEngineers || color_idle_surveyors != DrawMap_ColorIdleSurveyors ||
+        color_upgradable != DrawMap_ColorUpgradable || mark_buildings != DrawMap_MarkOffBuildings ||
+        mark_generators != DrawMap_MarkOffGenerators || mark_rubble != DrawMap_MarkRubble ||
+        show_rubble_material != DrawMap_ShowRubbleMaterial ||
         mark_upgradable_buildings != DrawMap_MarkUpgradableBuildings ||
         mark_upgradable_units != DrawMap_MarkUpgradableUnits ||
         mark_idle_constructors != DrawMap_MarkIdleConstructors || mark_idle_engineers != DrawMap_MarkIdleEngineers ||
+        mark_idle_surveyors != DrawMap_MarkIdleSurveyors ||
         (DrawMap_UpgradeMarkersDirty && (mark_upgradable_buildings || mark_upgradable_units));
     bool redraw = false;
 
@@ -632,6 +648,7 @@ void DrawMap_UpdateOffBuildingMarkers() {
     DrawMap_ColorDebris = color_debris;
     DrawMap_ColorIdleBuilders = color_idle_builders;
     DrawMap_ColorIdleEngineers = color_idle_engineers;
+    DrawMap_ColorIdleSurveyors = color_idle_surveyors;
     DrawMap_ColorUpgradable = color_upgradable;
     DrawMap_MarkOffBuildings = mark_buildings;
     DrawMap_MarkOffGenerators = mark_generators;
@@ -641,6 +658,7 @@ void DrawMap_UpdateOffBuildingMarkers() {
     DrawMap_MarkUpgradableUnits = mark_upgradable_units;
     DrawMap_MarkIdleConstructors = mark_idle_constructors;
     DrawMap_MarkIdleEngineers = mark_idle_engineers;
+    DrawMap_MarkIdleSurveyors = mark_idle_surveyors;
 
     /* the grid lines are drawn with the map tiles, a change needs the whole map to be drawn again */
     if (grid_emphasis != DrawMap_GridEmphasis) {

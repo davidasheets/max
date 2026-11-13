@@ -55,8 +55,8 @@ namespace {
 constexpr int32_t MorePreferences_Left{25};
 constexpr int32_t MorePreferences_Column{210};
 constexpr int32_t MorePreferences_MarkingsUly{45};
-constexpr int32_t MorePreferences_WarningsUly{175};
-constexpr int32_t MorePreferences_OptionsUly{225};
+constexpr int32_t MorePreferences_WarningsUly{195};
+constexpr int32_t MorePreferences_OptionsUly{245};
 constexpr int32_t MorePreferences_RowHeight{20};
 constexpr int32_t MorePreferences_FieldLrx{370};
 constexpr int32_t MorePreferences_LabelWidth{180};
@@ -71,8 +71,8 @@ constexpr int32_t MorePreferences_OptionCount{5};
 constexpr int32_t MorePreferences_OptionWidth{100};
 constexpr int32_t MorePreferences_OptionHeight{30};
 constexpr int32_t MorePreferences_OptionGap{10};
-constexpr int32_t MorePreferences_OptionsFirstRowUly{250};
-constexpr int32_t MorePreferences_OptionsSecondRowUly{285};
+constexpr int32_t MorePreferences_OptionsFirstRowUly{270};
+constexpr int32_t MorePreferences_OptionsSecondRowUly{305};
 constexpr int32_t MorePreferences_OptionsFirstRowCount{3};
 
 /* key values of the controls, plain integers as they are added to the row and action numbers */
@@ -99,7 +99,7 @@ struct MarkingCheckbox {
     int32_t row;
 };
 
-constexpr std::array<MarkingCheckbox, 10> MorePreferences_Markings{{
+constexpr std::array<MarkingCheckbox, 11> MorePreferences_Markings{{
     {"mark_off_buildings", MorePreferences_Left, MorePreferences_MarkingsUly, 0},
     {"mark_off_generators", MorePreferences_Column, MorePreferences_MarkingsUly, 0},
     {"mark_rubble", MorePreferences_Left, MorePreferences_MarkingsUly, 1},
@@ -108,12 +108,13 @@ constexpr std::array<MarkingCheckbox, 10> MorePreferences_Markings{{
     {"mark_upgradable_units", MorePreferences_Column, MorePreferences_MarkingsUly, 2},
     {"mark_idle_constructors", MorePreferences_Left, MorePreferences_MarkingsUly, 3},
     {"mark_idle_engineers", MorePreferences_Column, MorePreferences_MarkingsUly, 3},
+    {"mark_idle_surveyors", MorePreferences_Left, MorePreferences_MarkingsUly, 4},
     {"warn_trapped_builder", MorePreferences_Left, MorePreferences_WarningsUly, 0},
     {"warn_debris_overflow", MorePreferences_Column, MorePreferences_WarningsUly, 0},
 }};
 
 /* the grid lines control takes the row after the markings, its values are those of "grid_emphasis" */
-constexpr int32_t MorePreferences_GridRow{4};
+constexpr int32_t MorePreferences_GridRow{5};
 constexpr int32_t MorePreferences_GridValues{3};
 
 /* the debris material count only works with the debris marking */
@@ -145,6 +146,8 @@ const char* MorePreferences_GetMarkingName(size_t index) {
         case 7:
             return _(dd6a);
         case 8:
+            return _(dd6f);
+        case 9:
             return _(d772);
         default:
             return _(d773);
@@ -170,6 +173,8 @@ const char* MorePreferences_GetMarkingDescription(size_t index) {
         case 7:
             return _(dd6b);
         case 8:
+            return _(dd70);
+        case 9:
             return _(d863);
         default:
             return _(d864);

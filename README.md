@@ -512,7 +512,7 @@ show the date only.
 
 The More... button of the Preferences (in a game) and of the Setup screen (in the main menu) opens a second page with
 the additions of M.A.X. Port in three sections. Map Markings has the checkboxes Off Buildings, Off Generators, Debris,
-Debris Value, Upgradeable Buildings, Upgradeable Units, Idle Constructors and Idle Engineers, and the Grid Lines field (Off, Even, Odd).
+Debris Value, Upgradeable Buildings, Upgradeable Units, Idle Constructors, Idle Engineers and Idle Surveyors, and the Grid Lines field (Off, Even, Odd).
 Warnings has Trapped Builders and Debris Overflow. Options has five buttons: Colors... (the overlay colors), Actions...
 (the switches and keys of Actions and displays, below), Toggles... (the keys of the range circles and the survey
 toggle, below), Rules... (the rules of the game, edited in the running game when opened from a game) and AI... (the
@@ -602,13 +602,14 @@ Idle Constructors and Idle Engineers cover constructors, or engineers, that are 
 path, by pulsing stripes on the unit itself (not on the whole square and not on its shadow): yellow on constructors,
 orange on engineers. Builders on sentry are not marked, since a parked builder is on purpose. The settings are
 `mark_idle_constructors` and `mark_idle_engineers`; a settings file that still has the old `mark_idle_builders` gives
-its value to both.
+its value to both. Idle Surveyors (`mark_idle_surveyors`) does the same for surveyors that wait for orders and are not
+on auto survey, in purple.
 
 ### Overlay colors
 
 The Colors... button of More Preferences opens a window with a row for each overlay: Off Buildings, Off Generators,
-Debris, Idle Constructors, Idle Engineers and Upgradable, each with a swatch of its color. Click a row to select it (it
-gets a white frame), then click one of the 32 colors below to give it to that row. Defaults puts all six back, Cancel
+Debris, Idle Constructors, Idle Engineers, Idle Surveyors and Upgradable, each with a swatch of its color. Click a row to select it (it
+gets a white frame), then click one of the 32 colors below to give it to that row. Defaults puts all seven back, Cancel
 keeps the colors as they were and Done keeps the new ones and saves the settings at once, the map shows them right away.
 Debris is the color of the stripes on debris and also of the ring and number of the debris material. Cancel in More
 Preferences does not undo colors that were kept with Done in the color window.
@@ -623,6 +624,7 @@ edited by hand to use any color of the palette:
 | `color_debris` | 3 (blue) | stripes on debris, ring and number of the debris material |
 | `color_idle_builders` | 4 (yellow) | stripes on idle constructors |
 | `color_idle_engineers` | 5 (orange) | stripes on idle engineers |
+| `color_idle_surveyors` | 45 (purple) | stripes on idle surveyors |
 | `color_upgradable` | 2 (green) | arrow on upgradable buildings and units |
 
 The 32 colors of the window are all from the part of the palette that is the same on every planet: the planets replace
