@@ -3024,20 +3024,28 @@ void UnitInfo::UpdateProduction() {
         state = ORDER_STATE_EXECUTING_ORDER;
     }
 
+    /* The stock of the complex after this turn's production is shared out to its storage buildings. A stock below zero
+     * (the production manager could not cover a need, see ProductionManager_OptimizeProduction) used to go into the
+     * first storage as a negative amount; it stayed there and grew every turn, and the complex could never cover its
+     * needs again. A storage never holds less than nothing; the missing amount is not taken from anywhere.
+     */
     if (complex) {
         switch (ResourceManager_GetUnit(unit_type).GetCargoType()) {
             case Unit::CargoType::CARGO_TYPE_RAW: {
-                storage = std::min(static_cast<int32_t>(complex->material), base_values->GetAttribute(ATTRIB_STORAGE));
+                storage = std::clamp(static_cast<int32_t>(complex->material), 0,
+                                     static_cast<int32_t>(base_values->GetAttribute(ATTRIB_STORAGE)));
                 complex->material -= storage;
             } break;
 
             case Unit::CargoType::CARGO_TYPE_FUEL: {
-                storage = std::min(static_cast<int32_t>(complex->fuel), base_values->GetAttribute(ATTRIB_STORAGE));
+                storage = std::clamp(static_cast<int32_t>(complex->fuel), 0,
+                                     static_cast<int32_t>(base_values->GetAttribute(ATTRIB_STORAGE)));
                 complex->fuel -= storage;
             } break;
 
             case Unit::CargoType::CARGO_TYPE_GOLD: {
-                storage = std::min(static_cast<int32_t>(complex->gold), base_values->GetAttribute(ATTRIB_STORAGE));
+                storage = std::clamp(static_cast<int32_t>(complex->gold), 0,
+                                     static_cast<int32_t>(base_values->GetAttribute(ATTRIB_STORAGE)));
                 complex->gold -= storage;
             } break;
         }

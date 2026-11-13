@@ -21,6 +21,8 @@
 
 #include "production_manager.hpp"
 
+#include <algorithm>
+
 #include "access.hpp"
 #include "allocmenu.hpp"
 #include "game_manager.hpp"
@@ -72,6 +74,7 @@ public:
 
     void OptimizePowerProduction();
     void OptimizePowerConsumption();
+    void SwitchOffUnfuelledPower();
     int32_t OptimizeCargoProduction(const int32_t type, int32_t amount, const bool mode);
     bool CheckPowerNeed(const int32_t amount);
     void UpdateLifeConsumption();
@@ -639,6 +642,27 @@ int32_t ProductionManager::OptimizeCargoProduction(const int32_t type, int32_t a
     return result;
 }
 
+void ProductionManager::SwitchOffUnfuelledPower() {
+    if (total.fuel >= 0) {
+        return;
+    }
+
+    const int32_t generator_fuel = Cargo_GetFuelConsumptionRate(POWGEN);
+    const int32_t station_fuel = Cargo_GetFuelConsumptionRate(POWERSTN);
+    /* the fuel left for power plants: what the plans count as active is given back first */
+    int32_t fuel = total.fuel + power_generator_active * generator_fuel + power_station_active * station_fuel;
+
+    fuel = std::max(fuel, 0);
+
+    power_station_active = std::min<int32_t>(power_station_active, station_fuel > 0 ? fuel / station_fuel : 0);
+    fuel -= power_station_active * station_fuel;
+    power_generator_active = std::min<int32_t>(power_generator_active, generator_fuel > 0 ? fuel / generator_fuel : 0);
+
+    OptimizePowerConsumption();
+
+    Access_UpdateResourcesTotal(complex.Get());
+}
+
 bool ProductionManager::CheckPowerNeed(const int32_t amount) {
     bool result;
     total.power -= amount;
@@ -879,6 +903,12 @@ void ProductionManager_OptimizeProduction(const uint16_t team, Complex* const co
                         !manager.OptimizeAuxilaryIndustry(GREENHSE, true) &&
                         !manager.OptimizeAuxilaryIndustry(COMMTWR, true) && !manager.OptimizeIndustry(true) &&
                         !manager.OptimizeMiningIndustry()) {
+                        /* Nothing more can be switched off. The power plants still run on fuel the complex does not
+                         * have: keep only as many as the fuel pays for, the rest go off (the original game left them
+                         * on, and their fuel was taken from an empty stock every turn).
+                         */
+                        manager.SwitchOffUnfuelledPower();
+
                         return;
                     }
                 }
