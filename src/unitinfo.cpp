@@ -3626,7 +3626,31 @@ void UnitInfo::SpawnNewUnit() {
 
             utility_unit = Access_GetConstructionUtility(team, position_x, position_y);
 
-            SDL_assert(utility_unit != nullptr);
+            /* The tape of the site marks where the new unit goes. Utilities on a square are removed when a unit there
+             * is destroyed or a building is placed next to it, so the tape may be gone by now: look for this builder's
+             * own tape anywhere, and when there is none the site is lost and the build ends without a unit instead
+             * of crashing the game.
+             */
+            if (!utility_unit) {
+                for (auto it = UnitsManager_GroundCoverUnits.Begin(), it_end = UnitsManager_GroundCoverUnits.End();
+                     it != it_end; ++it) {
+                    if (((*it).GetUnitType() == LRGTAPE || (*it).GetUnitType() == SMLTAPE) &&
+                        (*it).GetParent() == this) {
+                        utility_unit = it->Get();
+                        break;
+                    }
+                }
+            }
+
+            if (!utility_unit) {
+                SDL_Log("UnitInfo: %s lost the site of its %s, the build ends without it.",
+                        UnitState_Describe(*this).c_str(),
+                        ResourceManager_GetUnit(GetConstructedUnitType()).GetSingularName().data());
+
+                CancelBuilding();
+
+                return;
+            }
 
             utility_unit = UnitsManager_DeployUnit(GetConstructedUnitType(), team, nullptr, utility_unit->grid_x,
                                                    utility_unit->grid_y, 0, false, true);
