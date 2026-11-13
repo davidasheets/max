@@ -5252,9 +5252,16 @@ void GameManager_PathBuild(UnitInfo* unit) {
             }
 
         } else if (is_blocking) {
-            /* the new building can also take the last way out of a builder at work next to it */
+            /* the new building can also take the last way out of a builder at work next to it; the tape lies on
+             * the site and must not count as already blocking the builder's way out there
+             */
             ResourceID trapped_type = INVALID_ID;
+
+            Hash_MapHash.Remove(&*GameManager_TempTape);
+
             UnitInfo* trapped = GameManager_FindBuilderTrappedBy(unit, end_x, end_y, unit_type, &trapped_type);
+
+            Hash_MapHash.Add(&*GameManager_TempTape);
 
             if (trapped) {
                 char message[300];
