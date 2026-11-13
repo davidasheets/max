@@ -1,0 +1,1066 @@
+[
+ {
+  "id": "bs3_normalgreen_s2301",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 2301,
+  "turns": 250,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "clan": 8,
+    "loadout": {
+     "version": 1,
+     "name": "Axis builders and turrets",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {
+      "GUNTURRT": {
+       "attack": 20,
+       "armor": 16
+      },
+      "ANTIMSSL": {
+       "attack": 32,
+       "armor": 10
+      }
+     }
+    }
+   },
+   {
+    "economy": "Balanced",
+    "clan": 1,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 8,
+    "loadout": {
+     "version": 1,
+     "name": "Axis builders and turrets",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {
+      "GUNTURRT": {
+       "attack": 20,
+       "armor": 16
+      },
+      "ANTIMSSL": {
+       "attack": 32,
+       "armor": 10
+      }
+     }
+    }
+   },
+   {
+    "economy": "Balanced",
+    "clan": 5,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   }
+  ]
+ },
+ {
+  "id": "bs3_normalgreen_s2302",
+  "world": "NORMAL_GREEN.WRL",
+  "seed": 2302,
+  "turns": 250,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Balanced",
+    "clan": 2,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 8,
+    "loadout": {
+     "version": 1,
+     "name": "Axis builders and turrets",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {
+      "GUNTURRT": {
+       "attack": 20,
+       "armor": 16
+      },
+      "ANTIMSSL": {
+       "attack": 32,
+       "armor": 10
+      }
+     }
+    }
+   },
+   {
+    "economy": "Balanced",
+    "clan": 6,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 8,
+    "loadout": {
+     "version": 1,
+     "name": "Axis builders and turrets",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {
+      "GUNTURRT": {
+       "attack": 20,
+       "armor": 16
+      },
+      "ANTIMSSL": {
+       "attack": 32,
+       "armor": 10
+      }
+     }
+    }
+   }
+  ]
+ },
+ {
+  "id": "bs3_green3_s2301",
+  "world": "GREEN_3",
+  "seed": 2301,
+  "turns": 250,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Early Economy",
+    "clan": 8,
+    "loadout": {
+     "version": 1,
+     "name": "Axis builders and turrets",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {
+      "GUNTURRT": {
+       "attack": 20,
+       "armor": 16
+      },
+      "ANTIMSSL": {
+       "attack": 32,
+       "armor": 10
+      }
+     }
+    }
+   },
+   {
+    "economy": "Balanced",
+    "clan": 4,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 8,
+    "loadout": {
+     "version": 1,
+     "name": "Axis builders and turrets",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {
+      "GUNTURRT": {
+       "attack": 20,
+       "armor": 16
+      },
+      "ANTIMSSL": {
+       "attack": 32,
+       "armor": 10
+      }
+     }
+    }
+   },
+   {
+    "economy": "Balanced",
+    "clan": 7,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   }
+  ]
+ },
+ {
+  "id": "bs3_green3_s2302",
+  "world": "GREEN_3",
+  "seed": 2302,
+  "turns": 250,
+  "play_mode": "simultaneous",
+  "opponent": "expert",
+  "start_gold": 250,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "victory_limit": 1000,
+  "teams": [
+   {
+    "economy": "Balanced",
+    "clan": 3,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 8,
+    "loadout": {
+     "version": 1,
+     "name": "Axis builders and turrets",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {
+      "GUNTURRT": {
+       "attack": 20,
+       "armor": 16
+      },
+      "ANTIMSSL": {
+       "attack": 32,
+       "armor": 10
+      }
+     }
+    }
+   },
+   {
+    "economy": "Balanced",
+    "clan": 1,
+    "loadout": {
+     "version": 1,
+     "name": "Builders 3C 6E",
+     "start_gold": 250,
+     "cost": 210,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {}
+    }
+   },
+   {
+    "economy": "Early Economy",
+    "clan": 8,
+    "loadout": {
+     "version": 1,
+     "name": "Axis builders and turrets",
+     "start_gold": 250,
+     "cost": 248,
+     "units": [
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "SURVEYOR",
+       "cargo": 0,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40,
+       "free": true
+      },
+      {
+       "type": "CONSTRCT",
+       "cargo": 60,
+       "free": true
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      },
+      {
+       "type": "ENGINEER",
+       "cargo": 40
+      }
+     ],
+     "upgrades": {
+      "GUNTURRT": {
+       "attack": 20,
+       "armor": 16
+      },
+      "ANTIMSSL": {
+       "attack": 32,
+       "armor": 10
+      }
+     }
+    }
+   }
+  ]
+ }
+]

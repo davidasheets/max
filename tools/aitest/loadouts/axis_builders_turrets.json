@@ -1,0 +1,65 @@
+{
+ "version": 1,
+ "name": "Axis builders and turrets",
+ "start_gold": 250,
+ "cost": 248,
+ "units": [
+  {
+   "type": "CONSTRCT",
+   "cargo": 60,
+   "free": true
+  },
+  {
+   "type": "ENGINEER",
+   "cargo": 40,
+   "free": true
+  },
+  {
+   "type": "SURVEYOR",
+   "cargo": 0,
+   "free": true
+  },
+  {
+   "type": "ENGINEER",
+   "cargo": 40,
+   "free": true
+  },
+  {
+   "type": "CONSTRCT",
+   "cargo": 60,
+   "free": true
+  },
+  {
+   "type": "ENGINEER",
+   "cargo": 40,
+   "free": true
+  },
+  {
+   "type": "CONSTRCT",
+   "cargo": 60,
+   "free": true
+  },
+  {
+   "type": "ENGINEER",
+   "cargo": 40
+  },
+  {
+   "type": "ENGINEER",
+   "cargo": 40
+  },
+  {
+   "type": "ENGINEER",
+   "cargo": 40
+  }
+ ],
+ "upgrades": {
+  "GUNTURRT": {
+   "attack": 20,
+   "armor": 16
+  },
+  "ANTIMSSL": {
+   "attack": 32,
+   "armor": 10
+  }
+ }
+}
