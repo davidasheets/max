@@ -53,6 +53,12 @@ Item numbers are the ones used with the user (David).
 | Computer loadouts: Loadouts button on the Custom Game Menu, a saved loadout or AI choice per computer team; applied in AiPlayer::RollTeamMissionSupplies (free-unit cargo, units, upgrades in order, cut from the first item that does not fit); warnings for over budget, unspent credits, clan free units (Axis) | loadouts commit | src/ailoadout.cpp, AiLoadoutModel in aisettingsmenu.cpp; estimate uses the loadout's recorded cost + clan credits (GetMissionLoadout cannot run before the game: the script reads team unit values); tested: Tank rush on team 2 used 249 of 250 credits, dialog warnings |
 | Elimination victory: Options Menu checkbox "Elimination only" (victory_type 2 = VICTORY_TYPE_ELIMINATION): no turn/score limit, the existing last-team-standing end check decides; AI builds no eco-spheres (taskmanagebuildings: the greenhouse share goes to research centers); options/lobby texts, Task_EstimateTurnsTillMissionEnd 1000, autoplay "elimination" | elimination commit | checkbox at 450,267 in the Victory panel; not yet played to the end in the harness |
 | Map editor: majority terrain value in stamps, `scan_twins.py` | mapeditor folder (not in this repo) | see "Map editor" below |
+| Debris flash: marked debris with a bulldozer of the player parked on it, not clearing, blinks (setting `flash_rubble_bulldozer`, default 1) | d52cdf5 | drawmap.cpp `DrawMap_IsRubbleAwaitingBulldozer` |
+| 39 auto bulldozers: Auto popup button, nearest debris that fits, deliver to nearest complex, claims; rule `auto_bulldozers` (Rules, default on, any game but network) | c57dc2a, ad07158, d01a0f4 | src/taskautobulldozer.cpp; plan docs/plans/item-39-auto-bulldozer.md; moves with ORDER_MOVE (TaskMove drops human units) |
+| Fill/Empty and X-fer with a factory at work (busy factories were skipped) | 2ac8ec7 | `GameManager_IsComplexTransferBuilding` |
+| Rules missing from a save load with their defaults and stay changeable | d01a0f4 | `RepairUpgrade_InitDefaults`, `Elimination_InitDefaults` |
+| Windows build warnings (enet strict aliasing patch, unused counters) | be4a1e2, cbd1029 | cmake/patches/enet.patch |
+| History repair: 68c04c7 / cbd1029 were missing on feature/eight-teams (later bundles were built on a copy without them), re-applied as e88ee04 / 76916cf; David reset his branch to the bundle so pulls fast-forward | 76916cf | always build on the newest delivered bundle, never rewrite delivered history |
 
 ### In-game verification (docs/plans/verify-tests.md, results in docs/plans/verify-results.md)
 Verified in the harness on 2026-11-08 (S1-S13, S15, N1-N7; N6 failed on the client, fixed in ba797e7 and passed on
@@ -84,6 +90,10 @@ Findings to look at (passed, but not ideal):
 | 8b | Tune the AI economy preset values with test runs | M | Opus + test harness | - |
 | 8c | Test: computer players start with full builders (3C 6E / 5C 4E loadouts) against David's early mines | S | Sonnet, test only | done, docs/plans/bs-results.md; plan docs/plans/ai-builder-start.md |
 | 8d | Test: economy drivers (surveyors, builder cargo and stock counted against mines, 5C 4E start, constructor cap) | S | Sonnet, test only | plan docs/plans/ai-economy-drivers.md |
+| 40 | False trapped-builder warning: save4 "e4", constructor shown at 120,123 building on 119,123-120,124 | S | Opus (debug) | plan docs/plans/items-40-43.md |
+| 41 | Previous/next buttons above Play/Pause for builders that finished and wait to leave; switch in Actions | S | Plan -> Sonnet | plan docs/plans/items-40-43.md |
+| 42 | Follow another unit (keep offset, stop on death/capture/load/new order) | L | Opus plan, then Sonnet | plan docs/plans/items-40-43.md |
+| 43 | "Move Units" button left of End Turn: units with automatic moves finish them now; switch in Actions | M | Opus investigates, then Sonnet | plan docs/plans/items-40-43.md |
 
 Fixed (rule `bulldozer_pile_fix`, Rules dialog, default on): large debris pickup counted the 2x2 from the bulldozer's
 own square and swept up small debris next to the pile; the rule counts from the pile (`UnitInfo_GetDebrisOrigin`).
