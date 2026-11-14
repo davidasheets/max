@@ -94,9 +94,14 @@ bool RepairUpgrade_LoadState(const std::string& text);
 [[nodiscard]] bool MiningSpare_IsOn();
 
 /* Game rule: a bulldozer of a human player has an Auto button, it then clears the debris it can see and brings the
- * material to a complex on its own ("auto_bulldozers" in OPTIONS), see taskautobulldozer.hpp. Kept like the rules
- * above.
+ * material to a complex on its own ("auto_bulldozers" in OPTIONS), see taskautobulldozer.hpp. Saved with the rules
+ * above; a game without it in its save takes the setting.
  */
 [[nodiscard]] bool AutoBulldozers_IsOn();
+
+/// The Rules dialog can switch auto bulldozers in every running game but a network game: unlike the rules above it only
+/// helps the player and changes nothing that the other teams depend on, so older, campaign and scenario games may have
+/// it.
+[[nodiscard]] bool AutoBulldozers_IsAvailable();
 
 #endif /* REPAIRUPGRADE_HPP */

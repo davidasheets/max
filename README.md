@@ -356,9 +356,10 @@ has room, or none it can reach, it waits where it is, stays on Auto and tries ag
 Auto of a team do not go for the same debris, each one claims the debris it heads for.
 
 Any order you give the bulldozer (move, Sentry, Remove, Transfer) turns Auto off. The state is kept in the save files; the
-rule is off in network, campaign and scenario games and in games saved before it existed, and computer players do not use
-it. With the rule off, the Auto button is gone and bulldozers that were on Auto stop at their next turn. It can be changed
-in a running custom game from the Rules dialog of the preferences.
+rule is off in network games and computer players do not use it. Unlike the other rules it only helps the player, so it
+can be switched in any running game from the Rules dialog of the preferences, also in campaign and scenario games and in
+games saved before it existed (these start with the `auto_bulldozers` setting). With the rule off, the Auto button is gone
+and bulldozers that were on Auto stop at their next turn.
 
 ### Pick up builders
 

@@ -974,12 +974,14 @@ class EliminationModel : public AiSettingsModel {
     bool in_game;
     bool elimination_locked;
     bool rules_locked;
+    bool auto_bulldozers_locked;
 
 public:
     explicit EliminationModel(bool in_game)
         : in_game(in_game),
           elimination_locked(in_game && !Elimination_IsAvailable()),
-          rules_locked(in_game && !RepairUpgrade_AreRulesAvailable()) {
+          rules_locked(in_game && !RepairUpgrade_AreRulesAvailable()),
+          auto_bulldozers_locked(in_game && !AutoBulldozers_IsAvailable()) {
         const auto settings = ResourceManager_GetSettings();
 
         if (in_game) {
@@ -1033,6 +1035,9 @@ public:
                 TransportBuilders_SetOn(values[6] != 0);
                 FactoryProgress_SetOn(values[7] != 0);
                 MiningSpare_SetOn(values[8] != 0);
+            }
+
+            if (!auto_bulldozers_locked) {
                 AutoBulldozers_SetOn(values[9] != 0);
             }
 
@@ -1123,7 +1128,11 @@ public:
     [[nodiscard]] bool IsChoice(int32_t row) const override { return row >= 2; }
 
     [[nodiscard]] bool IsLocked(int32_t row) const override {
-        return row < 3 ? elimination_locked : (row < GameRowCount ? rules_locked : false);
+        /* auto bulldozers can be switched in every game but a network game */
+        return row < 3              ? elimination_locked
+               : row == 9           ? auto_bulldozers_locked
+               : row < GameRowCount ? rules_locked
+                                    : false;
     }
 
     /* without units to count the other two elimination rows do nothing */
