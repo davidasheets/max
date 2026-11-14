@@ -104,6 +104,7 @@ Findings to look at (passed, but not ideal):
 | 54 | Area (circle or rectangle) for auto units — priority 9 | M | Plan -> Sonnet | plan docs/plans/items-40-43.md |
 | 55 | Display toggle: own units the selected enemy unit can fire at blink red | S | Plan -> Sonnet (with 51/56) | plan docs/plans/items-40-43.md |
 | 56 | Display toggle: own units any known enemy can fire at blink red | M | Plan -> Sonnet (with 51/55) | plan docs/plans/items-40-43.md |
+| 57 | Turn overview instead of the unit portrait: material/fuel/gold earned and spent, units built and lost, enemies killed, research, score; toggle | M | Plan -> Sonnet (Opus: kill counting) | plan docs/plans/items-40-43.md |
 | 41 | Previous/next buttons above Play/Pause for builders that finished and wait to leave; switch in Actions | S | Plan -> Sonnet | plan docs/plans/items-40-43.md |
 | 42 | Follow another unit (keep offset, stop on death/capture/load/new order) | L | Opus plan, then Sonnet | plan docs/plans/items-40-43.md |
 | 43 | "Move Units" button left of End Turn: units with automatic moves finish them now (move only, does not end the turn - David); switch in Actions | M | Opus investigates, then Sonnet | plan docs/plans/items-40-43.md |
