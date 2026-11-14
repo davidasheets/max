@@ -92,6 +92,7 @@ Findings to look at (passed, but not ideal):
 | 8c | Test: computer players start with full builders (3C 6E / 5C 4E loadouts) against David's early mines | S | Sonnet, test only | done, docs/plans/bs-results.md; plan docs/plans/ai-builder-start.md |
 | 8d | Test: economy drivers (surveyors, builder cargo and stock counted against mines, 5C 4E start, constructor cap) | S | Sonnet, test only | plan docs/plans/ai-economy-drivers.md |
 | 44 | Build menu: a checkbox next to Build x1 / x2 / x4 that makes the checked speed the default for new build orders | S | Plan -> Sonnet | plan docs/plans/items-40-43.md |
+| 45 | AI economy: build speed mode per computer team (Original, x1 only, By need, Prefer x4 when affordable; proposed: By surplus, Early rush, Military x4) | M | Opus plan + aitest runs, then Sonnet | plan docs/plans/items-40-43.md |
 | 41 | Previous/next buttons above Play/Pause for builders that finished and wait to leave; switch in Actions | S | Plan -> Sonnet | plan docs/plans/items-40-43.md |
 | 42 | Follow another unit (keep offset, stop on death/capture/load/new order) | L | Opus plan, then Sonnet | plan docs/plans/items-40-43.md |
 | 43 | "Move Units" button left of End Turn: units with automatic moves finish them now; switch in Actions | M | Opus investigates, then Sonnet | plan docs/plans/items-40-43.md |

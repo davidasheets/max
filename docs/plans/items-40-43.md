@@ -1,4 +1,4 @@
-# Items 40-44 (requested by David 2026-11-13; 40 is done, see ROADMAP)
+# Items 40-45 (requested by David 2026-11-13; 40 is done, see ROADMAP)
 
 Read `docs/plans/DEV-NOTES.md` first. David's saves and dev build: `D:\Games\max-port-dev` (portable; current game on
 the custom map `maps\RANDOM_DESERT_50881.WRL`, which the harness needs in `/home/claude/run/home/max-port/maps`).
@@ -136,3 +136,37 @@ a unit that has not built yet (suggestion: every time, it is what "default" mean
   Repeat build (key C) keeps using the speed of the last order.
 - If the speed costs more material than the complex has, the menu behaves as it does today when the player picks it.
 - Hover help on the checkboxes; README. A switch in Actions and displays to hide the checkboxes (design rule).
+
+## 45 AI build speed choice in AI economy (Opus plan + tests, then Sonnet)
+
+Today (taskcreateunit.cpp ~360, taskcreatebuilding.cpp ~215; roads ~158 always x1): computer players use x1, or x2 when
+the difficulty is Average or above and: a factory's complex has more than 100 material; a builder builds a mining
+station, or is nearly full of material and the team needs no material reserve
+(`TaskManager_NeedToReserveRawMaterials`). Never x4. Cost: x2 = 4x material per turn for half the turns (2x total),
+x4 = 12x per turn for a quarter of the turns (3x total) (`Cargo_GetRawConsumptionRate`).
+
+New per-team AI economy value `ai_economy_build_speed` (AI screen > Economy, a choice row like the other economy rows,
+in the presets, saved with the other AI economy values in the save):
+- **Original**: today's rules (the default, keeps old games and presets as they are).
+- **x1 only**: never faster (cheapest; for weak or "classic" computer players).
+- **By need**: speed where time matters, x1 elsewhere: mining stations and power generators x2 (x4 when the team is
+  short of fuel or material production and can pay), factories x2 for combat units while the team is under attack or
+  behind the leader (aitargeting lead), builders x1 for everything else; never when it would eat the reserve the team
+  keeps for upkeep/research.
+- **Prefer x4 when affordable**: x4 if the complex (or builder) can pay the whole item at x4 and still keep the
+  stockpile value (`ai_economy_stockpile`), else x2 on the same test, else x1.
+Proposed extra modes (to discuss with David):
+- **By surplus**: speed scales with the stored material: above the stockpile value x2, above twice it x4; turns
+  idle stock (rich resource games, David's main interest) into speed without the need logic.
+- **Early rush**: the first N turns (e.g. 20) builders and factories use the fastest speed they can pay for the
+  economy buildings (mines, power, storage), then fall back to By need; aims at the "early and sustained growth" goal.
+- **Military x4 only**: economy as Original, combat units from factories at x4 when affordable; for aggressive
+  strategies.
+A mode could also be chosen per AI strategy instead of per team; simplest is per team with the strategy presets
+setting it.
+
+Notes: the speed is set when the order is given (SetBuildRate); `UnitInfo::StartBuilding` already lowers it to what
+the material allows (unitinfo.cpp ~2946), so the AI must check affordability itself only to avoid starving other
+builds. TaskCreateUnit/TaskCreateBuilding logs say "at x2 rate" only; extend to x4. Test with the aitest harness
+(tools/aitest, like docs/plans/ai-economy-drivers.md): rich and normal resources, each mode against Original, turns
+to N mines / total material produced / units built / score at turn 100, so David can see which helps growth.
