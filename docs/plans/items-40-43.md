@@ -197,18 +197,33 @@ constructor 1614 at grid 119,122, site 118,122; turn76-orange-assert = big 8-tea
 state from before auto bulldozers). `setup.sh` copies them into the harness home with the maps. Each fixed bug that
 came with a save adds it. DEV-NOTES gets the list and how to load a slot in the harness.
 
-### 48 Wasted production warning (Plan -> Sonnet)
-A mine (or the complex) that produces more of a cargo than the complex can store or use this turn loses the rest.
-Show a small marker in a corner of the mining station's picture, drawn like the upgrade arrow
-(`DrawMap_RenderUpgradeArrow`, drawmap.cpp ~875): a small red X or a dark cloud, other corner than the arrow (upper
-left), with the same min tile size rule. Condition per mining station: its complex's storage for a cargo the station
-mines is full and the station's allocation of that cargo is > 0 (look at `Complex::GetCargoInfo`, the production
-manager's per-turn surplus, and EconomyReport stats which already compute production vs. use). Optional: a line in
-the corner unit info ("Material store full, 3 lost per turn"). Recomputed when cargo, allocation or storage changes
-(same invalidation path as the upgrade markers: `DrawMap_InvalidateUpgradeMarkers`). Switch `mark_wasted_production`
-in More Preferences > Map markings (page full: settings only + README, or Actions and displays) and a colour in the
-colour picker if it fits. Hover/README.
+### 48 Wasted production markers (Plan -> Sonnet)
+A mine that produces more of a cargo than its complex can store or use loses the rest. Two kinds of markers, drawn like
+the upgrade arrow (`DrawMap_RenderUpgradeArrow`, drawmap.cpp ~875: small, black outline, kept to the dirty zone, left
+out below the minimum tile size):
 
+- **On mining stations, one X per cargo, each in its own place** (David 2026-11-13): a black X for material, a green X
+  for fuel, a gold X for gold, shown only for the cargo that overflows. Places: the upper right corner is the upgrade
+  arrow, so material upper left, fuel lower left, gold lower right (check in the harness that they do not hide the
+  station's own lights/details at the common zoom levels). Condition per station and cargo: the station mines that
+  cargo this turn (its allocation of it > 0) and the complex's storage for it is full, i.e. production of it is lost
+  (`Complex::GetCargoInfo` for stored/capacity; the production manager and EconomyReport stats already compute
+  production against use, use them for "lost per turn" so a full store that is drained every turn does not count).
+- **On storage buildings, a FULL badge**: every storage building of the overflowing cargo type in that complex
+  (material storage, fuel tank, gold vault; any building whose cargo type is that cargo and that only stores) gets a
+  small "FULL" badge (text in a small box, colour of the cargo: black/grey for material, green for fuel, gold for
+  gold), e.g. along the bottom edge of the building picture. Shown when the complex's store of that cargo is full,
+  whether or not anything is lost (useful by itself).
+
+Optional: a line in the corner unit info of the mining station ("Fuel store full, 3 lost per turn").
+Redraw: recompute when cargo, allocation or storage changes and once per turn (same invalidation path as the upgrade
+markers: `DrawMap_InvalidateUpgradeMarkers`), redraw the affected buildings' bounds.
+
+Switches (David: "both toggleable in the rules"): two rows in the Rules dialog, `mark_lost_production` (the X marks)
+and `mark_full_storage` (the FULL badges), default on. They only change the display, so they are rows of the settings
+part of the dialog like "Remove lost units" and "Safe AI turn save" (written to the settings, not to the game, never
+locked); check the dialog still fits (12 rows now, the layout shrinks the row height down to 14 rows). Colours fixed
+(black/green/gold) unless David wants them in the colour picker. Hover help and README.
 ### 49 Item 41 buttons with categories (fold into 41)
 The previous/next buttons of item 41 cycle a category chosen by the player: builders waiting to leave (default),
 idle constructors/engineers, idle surveyors, damaged units, units with moves left, buildings switched off. Choose by

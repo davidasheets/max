@@ -95,7 +95,7 @@ Findings to look at (passed, but not ideal):
 | 45 | AI economy: build speed mode per computer team (Original, x1 only, By need, Prefer x4 when affordable, By surplus, Early rush, Military x4; strategy sets the initial mode, player can change it) | M | Opus plan + aitest runs, then Sonnet | plan docs/plans/items-40-43.md |
 | 46 | Test commands in debug builds (debris, units, cargo, rules, state log) — David's priority 1 | S | Opus | plan docs/plans/items-40-43.md |
 | 47 | Test-save library in the dev kit with SAVES.md — priority 2 | S | Opus | plan docs/plans/items-40-43.md |
-| 48 | Wasted production marker on mining stations (red X / cloud in a picture corner) — priority 3 | S | Plan -> Sonnet | plan docs/plans/items-40-43.md |
+| 48 | Wasted production: black/green/gold X per lost cargo on mining stations (own corner each) and a FULL badge on full storage buildings; two switches in the Rules dialog — priority 3 | M | Plan -> Sonnet | plan docs/plans/items-40-43.md |
 | 49 | Item 41 buttons cycle a chosen category (waiting/idle builders, damaged, moves left, off) — priority 4, with 41 | S | Plan -> Sonnet | plan docs/plans/items-40-43.md |
 | 50 | End-of-turn checklist drop-down next to End Turn with counts and Go buttons — priority 5 | M | Plan -> Sonnet | plan docs/plans/items-40-43.md |
 | 51 | Auto units avoid known enemy fire (preference) — priority 6 | M | Opus | plan docs/plans/items-40-43.md |
