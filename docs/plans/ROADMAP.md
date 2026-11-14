@@ -58,6 +58,7 @@ Item numbers are the ones used with the user (David).
 | Fill/Empty and X-fer with a factory at work (busy factories were skipped) | 2ac8ec7 | `GameManager_IsComplexTransferBuilding` |
 | Rules missing from a save load with their defaults and stay changeable | d01a0f4 | `RepairUpgrade_InitDefaults`, `Elimination_InitDefaults` |
 | Windows build warnings (enet strict aliasing patch, unused counters) | be4a1e2, cbd1029 | cmake/patches/enet.patch |
+| 40 false trapped-builder warning (save4): the check took a builder's square for the upper left square of its 2x2 building, but a constructor stands on whichever of the four it came from, so the exits around the wrong 2x2 were tested | item 40 commit | `GameManager_GetBuilderSiteOrigin` (finished building's grid, else position / 64 - 1); in save4 constructor 5 builds a research centre on 118-119 x 124-125 from grid 119,124 |
 | History repair: 68c04c7 / cbd1029 were missing on feature/eight-teams (later bundles were built on a copy without them), re-applied as e88ee04 / 76916cf; David reset his branch to the bundle so pulls fast-forward | 76916cf | always build on the newest delivered bundle, never rewrite delivered history |
 
 ### In-game verification (docs/plans/verify-tests.md, results in docs/plans/verify-results.md)
@@ -90,7 +91,7 @@ Findings to look at (passed, but not ideal):
 | 8b | Tune the AI economy preset values with test runs | M | Opus + test harness | - |
 | 8c | Test: computer players start with full builders (3C 6E / 5C 4E loadouts) against David's early mines | S | Sonnet, test only | done, docs/plans/bs-results.md; plan docs/plans/ai-builder-start.md |
 | 8d | Test: economy drivers (surveyors, builder cargo and stock counted against mines, 5C 4E start, constructor cap) | S | Sonnet, test only | plan docs/plans/ai-economy-drivers.md |
-| 40 | False trapped-builder warning: save4 "e4", constructor shown at 120,123 building on 119,123-120,124 | S | Opus (debug) | plan docs/plans/items-40-43.md |
+| 44 | Build menu: a checkbox next to Build x1 / x2 / x4 that makes the checked speed the default for new build orders | S | Plan -> Sonnet | plan docs/plans/items-40-43.md |
 | 41 | Previous/next buttons above Play/Pause for builders that finished and wait to leave; switch in Actions | S | Plan -> Sonnet | plan docs/plans/items-40-43.md |
 | 42 | Follow another unit (keep offset, stop on death/capture/load/new order) | L | Opus plan, then Sonnet | plan docs/plans/items-40-43.md |
 | 43 | "Move Units" button left of End Turn: units with automatic moves finish them now; switch in Actions | M | Opus investigates, then Sonnet | plan docs/plans/items-40-43.md |

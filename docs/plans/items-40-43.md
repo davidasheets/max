@@ -1,4 +1,4 @@
-# Items 40-43 (requested by David 2026-11-13, not started)
+# Items 40-44 (requested by David 2026-11-13; 40 is done, see ROADMAP)
 
 Read `docs/plans/DEV-NOTES.md` first. David's saves and dev build: `D:\Games\max-port-dev` (portable; current game on
 the custom map `maps\RANDOM_DESERT_50881.WRL`, which the harness needs in `/home/claude/run/home/max-port/maps`).
@@ -117,3 +117,22 @@ Check with David whether the button should also end the turn when the moves are 
 moves; End Turn stays separate).
 
 Switch: `move_units_button` (PREFERENCES, default 1), new row in `ActionsModel`. Hover help, README.
+
+## 44 Default build speed checkbox in the build menu (Plan -> Sonnet)
+
+David: next to the Build x1, x2 and x4 buttons of the build menu (factories and constructors/engineers), a checkbox
+that makes that speed the default when a build order is given.
+
+Code: src/buildmenu.cpp (`build_rate`, buttons `build_rate_x1/x2/x4` with their turn and cost backgrounds). Today the
+menu starts with the unit's last speed (`build_rate = unit->GetBuildRate()`, ~line 243) and lowers it to what the
+material allows (~line 593). Ask David whether the default should replace the unit's last speed every time or only for
+a unit that has not built yet (suggestion: every time, it is what "default" means).
+- Three small checkboxes (one per speed, only one can be checked, like radio buttons) or one checkbox per button that
+  moves when another is checked; the checked one is the speed the menu starts with. Check the free space in the menu
+  art in the harness first (layout differs between the factory and the builder version of the menu).
+- Saved as a preference `default_build_rate` (1, 2 or 4; default 1 = original behaviour) in PREFERENCES, so it holds
+  for every game. Option: one value for factories and one for builders, if David wants them separate (ask).
+- The default only sets the starting speed of the menu; the player can still pick another speed for the order.
+  Repeat build (key C) keeps using the speed of the last order.
+- If the speed costs more material than the complex has, the menu behaves as it does today when the player picks it.
+- Hover help on the checkboxes; README. A switch in Actions and displays to hide the checkboxes (design rule).

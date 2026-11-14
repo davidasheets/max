@@ -5105,6 +5105,22 @@ bool GameManager_IsBuilderTrapped(UnitInfo* unit, int32_t grid_x, int32_t grid_y
     return true;
 }
 
+/* The upper left square of the building that \p builder builds or has finished. A constructor at work on a 2x2
+ * building stands on whichever of its four squares it came from (grid_x/grid_y), with its center on the corner that
+ * the four squares share, so the site comes from that position; a finished building gives it directly.
+ */
+static Point GameManager_GetBuilderSiteOrigin(UnitInfo* builder, int32_t size) {
+    if (size > 1) {
+        if (UnitInfo* building = Access_GetTeamBuilding(builder->team, builder->grid_x, builder->grid_y)) {
+            return Point(building->grid_x, building->grid_y);
+        }
+
+        return Point(builder->x / GFX_MAP_TILE_SIZE - 1, builder->y / GFX_MAP_TILE_SIZE - 1);
+    }
+
+    return Point(builder->grid_x, builder->grid_y);
+}
+
 /* A constructor or engineer of the team of \p unit that is building next to the site of a new \p unit_type at
  * \p grid_x, \p grid_y and that still has a way out now but none once the new building stands, or nullptr.
  */
@@ -5146,15 +5162,16 @@ UnitInfo* GameManager_FindBuilderTrappedBy(UnitInfo* unit, int32_t grid_x, int32
         }
 
         const int32_t built_size = (ResourceManager_GetUnit(built_type).GetFlags() & BUILDING) ? 2 : 1;
+        const Point origin = GameManager_GetBuilderSiteOrigin(builder, built_size);
 
         /* only builders right next to the new site */
-        if (builder->grid_x + built_size < site.ulx || builder->grid_x > site.lrx ||
-            builder->grid_y + built_size < site.uly || builder->grid_y > site.lry) {
+        if (origin.x + built_size < site.ulx || origin.x > site.lrx || origin.y + built_size < site.uly ||
+            origin.y > site.lry) {
             continue;
         }
 
-        if (!GameManager_IsBuilderTrapped(builder, builder->grid_x, builder->grid_y, built_type) &&
-            GameManager_IsBuilderTrapped(builder, builder->grid_x, builder->grid_y, built_type, &site)) {
+        if (!GameManager_IsBuilderTrapped(builder, origin.x, origin.y, built_type) &&
+            GameManager_IsBuilderTrapped(builder, origin.x, origin.y, built_type, &site)) {
             *built_type_out = built_type;
 
             return builder;
