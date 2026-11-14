@@ -1,4 +1,4 @@
-# Items 40-54 (requested by David 2026-11-13; 40 is done, see ROADMAP)
+# Items 40-56 (requested by David 2026-11-13; 40 is done, see ROADMAP)
 
 Read `docs/plans/DEV-NOTES.md` first. David's saves and dev build: `D:\Games\max-port-dev` (portable; current game on
 the custom map `maps\RANDOM_DESERT_50881.WRL`, which the harness needs in `/home/claude/run/home/max-port/maps`).
@@ -265,3 +265,29 @@ dragged from the unit) or a rectangle (dragged on the map); without one the unit
 The area is drawn while the unit is selected (like the bulldozer lines), saved with the auto state (save extensions),
 and every auto task only picks targets inside it. Changing the area: the Auto popup button with Shift or a second
 "Area" button. Switch to hide the area drawing in Actions and displays.
+
+## 55 / 56 Units in enemy range blink red (display toggles, Plan -> Sonnet; shares code with 51)
+
+- **55**: while an enemy unit is selected (the player can select enemy units to look at them), the player's units that
+  this enemy can fire at blink red.
+- **56**: the player's units that any known enemy unit can fire at blink red, all the time.
+
+Range test per enemy E and own unit U: E is armed (ammo/attack > 0, `ATTRIB_RANGE`), E can attack U's kind
+(air/land/sea/submerged; `Access_IsValidAttackTargetType`-style checks, e.g. no anti-air vs ground), and the distance
+from E to U is within E's range (the same distance measure the game uses for firing, `Access_GetSquaredDistance` vs
+range squared). Only enemies the player knows about: visible now, or (option) last seen position for 56; never the
+AI's full knowledge, so it does not leak hidden units. Disabled or stored enemies do not count.
+
+Drawing: the existing pulse markers (`DrawMap_UpdateOffBuildingMarkers` / `DrawMap_RenderMarker`, 100 ms pulse) but
+as a blink (stripes or an outline on/off, on the unit's own picture like the idle builder marker,
+`mark_picture_only`), so it differs from the steady red pulse of switched-off buildings; colour from the colour picker
+(`color_in_range`, default red). Recompute when units move, are seen or lost, or the selection changes, not every
+frame: a per-turn/per-change list of marked units for 56 (cost: enemies x own units, fine for normal games; use the
+map hash around each enemy within its range for big ones). 55 only checks the one selected enemy.
+
+Switches (display, default off for 56 since it can be busy, on for 55): `mark_in_selected_enemy_range` and
+`mark_in_enemy_range`, in Actions and displays or the Toggles dialog (keys to switch them during play, like the other
+display toggles), not in the full More Preferences page. Hover help, README.
+
+The danger test is the same one item 51 needs (keep auto units out of harm); build it once (e.g. a small
+`enemyrange.cpp`: for a team, which squares/units known enemies can fire at) and use it for 51, 55 and 56.
