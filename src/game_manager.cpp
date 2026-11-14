@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <ctime>
 #include <format>
+#include <memory>
 #include <vector>
 
 #include "access.hpp"
@@ -38,6 +39,7 @@
 #include "chatmenu.hpp"
 #include "cursor.hpp"
 #include "custommaps.hpp"
+#include "cyclebuttons.hpp"
 #include "debugcommands.hpp"
 #include "drawmap.hpp"
 #include "economyreport.hpp"
@@ -115,6 +117,10 @@
 #define MENU_GUI_ITEM_2X_MINIMAP_BUTTON 21
 #define MENU_GUI_ITEM_TNT_MINIMAP_BUTTON 22
 #define MENU_GUI_ITEM_ENDTURN_BUTTON 23
+/* the unit cycle buttons, drawn here and not from pictures of the resource file, see GameManager_CreateCycleButton() */
+#define MENU_GUI_ITEM_CYCLE_CATEGORY_BUTTON 24
+#define MENU_GUI_ITEM_CYCLE_PREVIOUS_BUTTON 25
+#define MENU_GUI_ITEM_CYCLE_NEXT_BUTTON 26
 
 #define MENU_DISPLAY_CONTROL_COORDINATES 0
 #define MENU_DISPLAY_CONTROL_UNIT_DESCRIPTION 1
@@ -280,11 +286,14 @@ static struct MenuGuiItem GameManager_MenuItems[] = {
     MENU_GUI_ITEM_DEF(WINDOW_2X_MINIMAP, MIN2X_OF, nullptr, nullptr, false, MENUOP),
     MENU_GUI_ITEM_DEF(WINDOW_TNT_MINIMAP, MINFL_OF, nullptr, nullptr, false, MENUOP),
     MENU_GUI_ITEM_DEF(WINDOW_ENDTURN_BUTTON, ENDTRN_U, nullptr, nullptr, false, MENUOP),
+    MENU_GUI_ITEM_DEF(WINDOW_CYCLE_CATEGORY_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
+    MENU_GUI_ITEM_DEF(WINDOW_CYCLE_PREVIOUS_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
+    MENU_GUI_ITEM_DEF(WINDOW_CYCLE_NEXT_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
 };
 
 static Point GameManager_MenuItemLabelOffsets[] = {
-    {0, 2}, {0, 2}, {0, 0}, {0, 0}, {0, 0}, {-10, 2}, {0, 3}, {10, 2}, {0, 0}, {0, 3}, {0, 3}, {2, 2},
-    {2, 2}, {2, 4}, {2, 2}, {2, 2}, {2, 4}, {2, 2},   {2, 2}, {2, 4},  {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 2}, {0, 2}, {0, 0}, {0, 0}, {0, 0}, {-10, 2}, {0, 3}, {10, 2}, {0, 0}, {0, 3}, {0, 3}, {2, 2}, {2, 2}, {2, 4},
+    {2, 2}, {2, 2}, {2, 4}, {2, 2}, {2, 2}, {2, 4},   {0, 0}, {0, 0},  {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
 };
 
 static struct MenuDisplayControl GameManager_MenuDisplayControls[] = {
@@ -395,6 +404,10 @@ static void GameManager_MenuClickMinimapTntButton(bool rest_state);
 static void GameManager_MenuClickHelpButton();
 static void GameManager_MenuClickPlayFlicButton();
 static void GameManager_MenuClickPauseFlicButton();
+static void GameManager_MenuClickCycleCategory(int32_t direction);
+static void GameManager_MenuClickCycleUnit(int32_t direction);
+static void GameManager_CreateCycleButton(int32_t index);
+static void GameManager_UpdateCycleButtons();
 static void GameManager_MenuClickFindButton();
 static void GameManager_MenuClickScanButton(bool rest_state);
 static void GameManager_MenuClickChatGoalButton();
@@ -4290,6 +4303,9 @@ void GameManager_MenuClickPreferencesButton() {
             ResourceManager_GetSettings()->GetNumericValue(menu_team_player_setting[team]);
     }
 
+    /* the Actions dialog may have switched the cycle buttons on or off */
+    GameManager_UpdateCycleButtons();
+
     GameManager_EnableMainMenu(&*GameManager_SelectedUnit);
 }
 
@@ -6170,8 +6186,11 @@ void GameManager_EnableMainMenu(UnitInfo* unit) {
         Gamemanager_FlicButton->Enable();
 
         for (uint32_t i = 0; i < sizeof(GameManager_MenuItems) / sizeof(struct MenuGuiItem); ++i) {
-            GameManager_MenuItems[i].button->SetRestState(GameManager_MenuItems[i].disabled);
-            GameManager_MenuItems[i].button->Enable();
+            /* the cycle buttons are not there when they are switched off */
+            if (GameManager_MenuItems[i].button) {
+                GameManager_MenuItems[i].button->SetRestState(GameManager_MenuItems[i].disabled);
+                GameManager_MenuItems[i].button->Enable();
+            }
         }
 
         if (GameManager_PlayMode) {
@@ -6632,6 +6651,23 @@ void GameManager_ProcessKey() {
 
         case 1008: {
             GameManager_MenuClickPauseFlicButton();
+        } break;
+
+        case 1000 + WINDOW_CYCLE_CATEGORY_BUTTON: {
+            GameManager_MenuClickCycleCategory(1);
+        } break;
+
+        case 1100 + WINDOW_CYCLE_CATEGORY_BUTTON: {
+            /* the right mouse button */
+            GameManager_MenuClickCycleCategory(-1);
+        } break;
+
+        case 1000 + WINDOW_CYCLE_PREVIOUS_BUTTON: {
+            GameManager_MenuClickCycleUnit(-1);
+        } break;
+
+        case 1000 + WINDOW_CYCLE_NEXT_BUTTON: {
+            GameManager_MenuClickCycleUnit(1);
         } break;
 
         case 1015: {
@@ -9019,6 +9055,217 @@ void GameManager_UpdateInfoDisplay(UnitInfo* unit) {
     }
 }
 
+/* The unit cycle buttons (items 41 and 49), see cyclebuttons.hpp. Their pictures are drawn here in the colors of the
+ * panel buttons: the size of the button is the size of its window, so they follow the scaling of the screen.
+ */
+static std::unique_ptr<Image> GameManager_CycleBackgrounds[3];
+
+static void GameManager_DrawCycleButtonImage(std::vector<uint8_t>& image, int32_t width, int32_t height, int32_t kind,
+                                             bool down) {
+    constexpr uint8_t outline_color{219};
+    constexpr uint8_t light_color{162};
+    constexpr uint8_t shade_color{201};
+    constexpr uint8_t glyph_color{230};
+    const uint8_t face_color = down ? 164 : 167;
+    const int32_t bevel = std::max(1, (height + 8) / 16);
+
+    image.assign(static_cast<size_t>(width) * height, face_color);
+
+    for (int32_t y = 0; y < height; ++y) {
+        for (int32_t x = 0; x < width; ++x) {
+            uint8_t& pixel = image[static_cast<size_t>(y) * width + x];
+
+            if (x == 0 || y == 0 || x == width - 1 || y == height - 1) {
+                pixel = outline_color;
+
+            } else if (x <= bevel || y <= bevel) {
+                pixel = down ? shade_color : light_color;
+
+            } else if (x >= width - 1 - bevel || y >= height - 1 - bevel) {
+                pixel = down ? light_color : shade_color;
+            }
+        }
+    }
+
+    if (kind != 0) {
+        /* a triangle pointing up (previous) or down (next), a pixel further down and right when pressed */
+        const int32_t triangle_width = std::max(5, width * 10 / 18);
+        const int32_t triangle_height = std::max(3, height * 7 / 17);
+        const int32_t top = (height - triangle_height) / 2 + (down ? 1 : 0);
+        const int32_t shift = down ? 1 : 0;
+
+        for (int32_t row = 0; row < triangle_height; ++row) {
+            const int32_t steps = (kind == 1) ? row : triangle_height - 1 - row;
+            int32_t span = std::max(1, triangle_width * (steps + 1) / triangle_height);
+
+            if ((width - span) % 2 != 0) {
+                ++span;
+            }
+
+            const int32_t left = (width - span) / 2 + shift;
+
+            for (int32_t x = left; x < left + span && x < width - 1; ++x) {
+                image[static_cast<size_t>(top + row) * width + x] = glyph_color;
+            }
+        }
+    }
+}
+
+/* the pictures of a cycle button, the category button shows the letter of its category */
+static void GameManager_DrawCycleButton(Button* button, int32_t kind, int32_t width, int32_t height) {
+    std::vector<uint8_t> image;
+
+    GameManager_DrawCycleButtonImage(image, width, height, kind, false);
+    button->CopyUp(image.data());
+    GameManager_DrawCycleButtonImage(image, width, height, kind, true);
+    button->CopyDown(image.data());
+
+    if (kind == 0) {
+        Text_SetFont(GNW_TEXT_FONT_2);
+
+        button->SetCaption(CycleButtons_GetLetter(CycleButtons_GetCategory()), 0, 0, FontColor(230, 230, 168),
+                           FontColor(230, 230, 164));
+
+        Text_SetFont(GNW_TEXT_FONT_5);
+    }
+}
+
+void GameManager_CreateCycleButton(int32_t index) {
+    MenuGuiItem& item = GameManager_MenuItems[index];
+    WindowInfo* const window = WindowManager_GetWindow(item.wid);
+    WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
+    const int32_t width = window->window.lrx - window->window.ulx + 1;
+    const int32_t height = window->window.lry - window->window.uly + 1;
+    const int32_t kind = index - MENU_GUI_ITEM_CYCLE_CATEGORY_BUTTON;
+    auto& background = GameManager_CycleBackgrounds[kind];
+
+    /* the panel as it is without the button, to put back when the buttons are switched off */
+    if (!background || background->GetULX() != window->window.ulx || background->GetULY() != window->window.uly ||
+        background->GetWidth() != width || background->GetHeight() != height) {
+        background = std::make_unique<Image>(window->window.ulx, window->window.uly, width, height);
+        background->Copy(screen);
+    }
+
+    delete item.button;
+
+    item.button = new (std::nothrow) Button(window->window.ulx, window->window.uly, width, height);
+
+    GameManager_DrawCycleButton(item.button, kind, width, height);
+
+    item.button->SetFlags(0x20);
+    item.button->SetRValue(1000 + item.wid);
+    item.button->SetPValue(GNW_INPUT_PRESS + item.wid);
+    item.button->RegisterButton(window->id);
+
+    if (kind == 0) {
+        /* a click with the right mouse button chooses the previous category */
+        win_register_right_button(item.button->GetId(), -1, 1100 + item.wid, nullptr, nullptr);
+    }
+
+    if (!GameManager_IsMainMenuEnabled && GameManager_DisplayControlsInitialized) {
+        item.button->Disable();
+    }
+}
+
+/* Creates or removes the cycle buttons when the setting changed. A removed button gives the panel back as it was. */
+void GameManager_UpdateCycleButtons() {
+    if (!GameManager_DisplayControlsInitialized) {
+        return;
+    }
+
+    const bool is_on = CycleButtons_IsOn();
+
+    for (int32_t index = MENU_GUI_ITEM_CYCLE_CATEGORY_BUTTON; index <= MENU_GUI_ITEM_CYCLE_NEXT_BUTTON; ++index) {
+        MenuGuiItem& item = GameManager_MenuItems[index];
+
+        if (is_on && item.button == nullptr) {
+            GameManager_CreateCycleButton(index);
+
+        } else if (!is_on && item.button != nullptr) {
+            const auto& background = GameManager_CycleBackgrounds[index - MENU_GUI_ITEM_CYCLE_CATEGORY_BUTTON];
+            WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
+
+            delete item.button;
+            item.button = nullptr;
+
+            if (background) {
+                Rect bounds = {background->GetULX(), background->GetULY(),
+                               background->GetULX() + background->GetWidth() - 1,
+                               background->GetULY() + background->GetHeight() - 1};
+
+                background->Write(screen);
+                win_draw_rect(screen->id, &bounds);
+            }
+        }
+    }
+}
+
+/* the category button shows the letter of the category that is set now */
+static void GameManager_UpdateCycleCategoryButton() {
+    Button* const button = GameManager_MenuItems[MENU_GUI_ITEM_CYCLE_CATEGORY_BUTTON].button;
+
+    if (button != nullptr) {
+        const WindowInfo* const window = WindowManager_GetWindow(WINDOW_CYCLE_CATEGORY_BUTTON);
+
+        GameManager_DrawCycleButton(button, 0, window->window.lrx - window->window.ulx + 1,
+                                    window->window.lry - window->window.uly + 1);
+
+        /* registers the new pictures with the window system and draws them */
+        if (button->IsEnabled()) {
+            button->Disable();
+            button->Enable();
+        }
+    }
+}
+
+/* The buttons work for the human player whose turn it is, as the Next button does. */
+static bool GameManager_IsCycleAllowed() {
+    return GameManager_IsMainMenuEnabled && GameManager_GameState != GAME_STATE_7_SITE_SELECT &&
+           UnitsManager_TeamInfo[GameManager_PlayerTeam].team_type == TEAM_TYPE_PLAYER &&
+           (GameManager_GameState != GAME_STATE_9_END_TURN || GameManager_PlayMode == PLAY_MODE_SIMULTANEOUS_MOVES) &&
+           (GameManager_PlayMode != PLAY_MODE_TURN_BASED || GameManager_ActiveTurnTeam == GameManager_PlayerTeam);
+}
+
+void GameManager_MenuClickCycleCategory(int32_t direction) {
+    if (!GameManager_IsCycleAllowed()) {
+        return;
+    }
+
+    ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
+
+    const int32_t category = CycleButtons_GetNeighbourCategory(CycleButtons_GetCategory(), direction);
+
+    CycleButtons_SetCategory(category);
+    GameManager_UpdateCycleCategoryButton();
+
+    const auto text =
+        std::format("{}: {}", CycleButtons_GetName(category), CycleButtons_Count(category, GameManager_PlayerTeam));
+
+    MessageManager_DrawMessage(text.c_str(), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+}
+
+void GameManager_MenuClickCycleUnit(int32_t direction) {
+    if (!GameManager_IsCycleAllowed()) {
+        return;
+    }
+
+    ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
+
+    const int32_t category = CycleButtons_GetCategory();
+    UnitInfo* const unit =
+        CycleButtons_FindUnit(category, GameManager_PlayerTeam, GameManager_SelectedUnit.Get(), direction);
+
+    if (unit == nullptr) {
+        MessageManager_DrawMessage(CycleButtons_GetEmptyMessage(category), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+        return;
+    }
+
+    GameManager_ManagePlayerAction();
+    GameManager_UpdateDrawBounds();
+    GameManager_UpdateMainMapView(MAP_VIEW_CENTER, unit->grid_x, unit->grid_y);
+    GameManager_MenuUnitSelect(unit);
+}
+
 void GameManager_MenuInitButtons(bool mode) {
     WindowInfo* window;
     int32_t r_value;
@@ -9041,6 +9288,14 @@ void GameManager_MenuInitButtons(bool mode) {
     for (uint32_t i = 0; i < sizeof(GameManager_MenuItems) / sizeof(struct MenuGuiItem); ++i) {
         delete GameManager_MenuItems[i].button;
         GameManager_MenuItems[i].button = nullptr;
+
+        if (i >= MENU_GUI_ITEM_CYCLE_CATEGORY_BUTTON) {
+            if (CycleButtons_IsOn()) {
+                GameManager_CreateCycleButton(i);
+            }
+
+            continue;
+        }
 
         if (i != MENU_GUI_ITEM_ENDTURN_BUTTON || mode) {
             window = WindowManager_GetWindow(GameManager_MenuItems[i].wid);

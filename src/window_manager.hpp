@@ -87,6 +87,10 @@ enum {
     WINDOW_BOTTOM_INSTRUMENTS_WINDOW,
     WINDOW_INTERFACE_PANEL_TOP,
     WINDOW_INTERFACE_PANEL_BOTTOM,
+    /* the unit cycle buttons right of the unit portrait, see cyclebuttons.hpp */
+    WINDOW_CYCLE_CATEGORY_BUTTON,
+    WINDOW_CYCLE_PREVIOUS_BUTTON,
+    WINDOW_CYCLE_NEXT_BUTTON,
     WINDOW_COUNT
 };
 

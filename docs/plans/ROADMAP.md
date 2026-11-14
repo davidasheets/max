@@ -61,6 +61,8 @@ Item numbers are the ones used with the user (David).
 | 40 false trapped-builder warning (save4): the check took a builder's square for the upper left square of its 2x2 building, but a constructor stands on whichever of the four it came from, so the exits around the wrong 2x2 were tested | item 40 commit | `GameManager_GetBuilderSiteOrigin` (finished building's grid, else position / 64 - 1); in save4 constructor 5 builds a research centre on 118-119 x 124-125 from grid 119,124 |
 | 46 test commands in debug builds: [HELP] [POS] [GOTO x y] [SELECT id] [LOG] [DEBRIS n] [DEBRISL n] [UNIT TYPE team] [CARGO n] [HITS n] [RULES] [RULE NAME 0/1] | item 46 commit | src/debugcommands.cpp (only without NDEBUG), list in DEV-NOTES; harness run/cmd.sh types them |
 | 47 test-save library in the dev kit: saves/ + maps/ + saves/SAVES.md, setup.sh puts them on slots 7/4/3, run/load.sh N; setup.sh also installs the X11/ALSA headers and harness tools | dev kit (D:\Games\max-dev\devkit\max-devkit.tar.gz) | add every bug save David gives |
+| 41 + 49 unit cycle buttons above Play/Pause: category (W waiting builders, B idle builders, S idle surveyors, D damaged, M moves left, O buildings off; right click goes back) and previous/next; switch `cycle_buttons` in Actions, category kept in `cycle_category` | items 41/49/44 commit | src/cyclebuttons.cpp; buttons drawn in code (beige bevel like Play/Pause), windows appended to the window table; plan docs/plans/batch-41-49-44.md |
+| 44 default build speed checkboxes beside Build x1/x2/x4 (constructor/engineer menu and factory menu each keep their own default; the default always wins over the unit's last speed, material cap unchanged); switch `build_rate_checkboxes` in Actions | items 41/49/44 commit | buildmenu.cpp; settings `default_build_rate_builder` / `_factory` (0 none, 1, 2, 4); training halls only x1 |
 | History repair: 68c04c7 / cbd1029 were missing on feature/eight-teams (later bundles were built on a copy without them), re-applied as e88ee04 / 76916cf; David reset his branch to the bundle so pulls fast-forward | 76916cf | always build on the newest delivered bundle, never rewrite delivered history |
 
 ### In-game verification (docs/plans/verify-tests.md, results in docs/plans/verify-results.md)
@@ -93,10 +95,8 @@ Findings to look at (passed, but not ideal):
 | 8b | Tune the AI economy preset values with test runs | M | Opus + test harness | - |
 | 8c | Test: computer players start with full builders (3C 6E / 5C 4E loadouts) against David's early mines | S | Sonnet, test only | done, docs/plans/bs-results.md; plan docs/plans/ai-builder-start.md |
 | 8d | Test: economy drivers (surveyors, builder cargo and stock counted against mines, 5C 4E start, constructor cap) | S | Sonnet, test only | plan docs/plans/ai-economy-drivers.md |
-| 44 | Build menu: a checkbox next to Build x1 / x2 / x4 that makes the checked speed the default for new build orders (it always overrides the unit's last speed - David) | S | Plan -> Sonnet | plan docs/plans/items-40-43.md |
 | 45 | AI economy: build speed mode per computer team (Original, x1 only, By need, Prefer x4 when affordable, By surplus, Early rush, Military x4; strategy sets the initial mode, player can change it) | M | Opus plan + aitest runs, then Sonnet | plan docs/plans/items-40-43.md |
 | 48 | Wasted production: black/green/gold X per lost cargo on mining stations (own corner each) and a FULL badge on full storage buildings; two switches in the Rules dialog — priority 3 | M | Plan -> Sonnet | plan docs/plans/items-40-43.md |
-| 49 | Item 41 buttons cycle a chosen category (waiting/idle builders, damaged, moves left, off) — priority 4, with 41 | S | Plan -> Sonnet | plan docs/plans/items-40-43.md |
 | 50 | End-of-turn checklist drop-down next to End Turn with counts and Go buttons — priority 5 | M | Plan -> Sonnet | plan docs/plans/items-40-43.md |
 | 51 | Auto units avoid known enemy fire (preference) — priority 6 | M | Opus | plan docs/plans/items-40-43.md |
 | 52 | Auto repair units — priority 7 | M | Plan -> Sonnet | plan docs/plans/items-40-43.md |
@@ -105,7 +105,6 @@ Findings to look at (passed, but not ideal):
 | 55 | Display toggle: own units the selected enemy unit can fire at blink red | S | Plan -> Sonnet (with 51/56) | plan docs/plans/items-40-43.md |
 | 56 | Display toggle: own units any known enemy can fire at blink red | M | Plan -> Sonnet (with 51/55) | plan docs/plans/items-40-43.md |
 | 57 | Turn overview instead of the unit portrait: material/fuel/gold earned and spent, units built and lost, research, score (enemies killed only if easy); toggle | M | Plan -> Sonnet | plan docs/plans/items-40-43.md |
-| 41 | Previous/next buttons above Play/Pause for builders that finished and wait to leave; switch in Actions | S | Plan -> Sonnet | plan docs/plans/items-40-43.md |
 | 42 | Follow another unit (keep offset, stop on death/capture/load/new order) | L | Opus plan, then Sonnet | plan docs/plans/items-40-43.md |
 | 43 | "Move Units" button left of End Turn: units with automatic moves finish them now (move only, does not end the turn - David); switch in Actions | M | Opus investigates, then Sonnet | plan docs/plans/items-40-43.md |
 

@@ -1,0 +1,69 @@
+/* Copyright (c) 2026 M.A.X. Port Team
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+#ifndef CYCLEBUTTONS_HPP
+#define CYCLEBUTTONS_HPP
+
+#include <cstdint>
+
+class UnitInfo;
+
+/* The three buttons next to the unit portrait of the game screen: a category button and previous and next arrows that
+ * select the units of the category one after the other (settings "cycle_buttons" and "cycle_category").
+ */
+enum CycleCategory : int32_t {
+    CYCLE_CATEGORY_WAITING_BUILDERS,
+    CYCLE_CATEGORY_IDLE_BUILDERS,
+    CYCLE_CATEGORY_IDLE_SURVEYORS,
+    CYCLE_CATEGORY_DAMAGED,
+    CYCLE_CATEGORY_MOVES_LEFT,
+    CYCLE_CATEGORY_SWITCHED_OFF,
+    CYCLE_CATEGORY_COUNT
+};
+
+/* the buttons are on (setting "cycle_buttons") */
+[[nodiscard]] bool CycleButtons_IsOn();
+
+/* the category the arrows go through, kept in the setting "cycle_category" */
+[[nodiscard]] int32_t CycleButtons_GetCategory();
+void CycleButtons_SetCategory(int32_t category);
+
+/* the category after (direction > 0) or before the one given, wrapping around */
+[[nodiscard]] int32_t CycleButtons_GetNeighbourCategory(int32_t category, int32_t direction);
+
+/* the letter on the category button, the name of the category and the message for a category without units */
+[[nodiscard]] const char* CycleButtons_GetLetter(int32_t category);
+[[nodiscard]] const char* CycleButtons_GetName(int32_t category);
+[[nodiscard]] const char* CycleButtons_GetEmptyMessage(int32_t category);
+
+/* the unit of \p team belongs to \p category */
+[[nodiscard]] bool CycleButtons_IsInCategory(UnitInfo* unit, int32_t category, uint16_t team);
+
+/* the number of units of \p team in \p category */
+[[nodiscard]] int32_t CycleButtons_Count(int32_t category, uint16_t team);
+
+/* The unit after (\p direction > 0) or before (< 0) \p selected among the units of the category in the order of the
+ * unit ids, wrapping around. A selected unit that is not in the category starts at the first (next) or last
+ * (previous) unit. nullptr if the category has no units.
+ */
+[[nodiscard]] UnitInfo* CycleButtons_FindUnit(int32_t category, uint16_t team, UnitInfo* selected, int32_t direction);
+
+#endif /* CYCLEBUTTONS_HPP */

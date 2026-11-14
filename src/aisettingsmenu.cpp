@@ -1241,7 +1241,7 @@ public:
  * removes the feature from the game, see the settings of the same names.
  */
 class ActionsModel : public AiSettingsModel {
-    static constexpr int32_t RowCount{12};
+    static constexpr int32_t RowCount{14};
 
     struct Row {
         const char* setting;
@@ -1257,7 +1257,8 @@ class ActionsModel : public AiSettingsModel {
         {"key_repeat_build", 'C', true, 3},    {"square_build_button", 1, false, -1},
         {"max_material_button", 1, false, -1}, {"connector_transfer", 1, false, -1},
         {"unit_info_lines", 1, false, -1},     {"upgrade_cost_hints", 1, false, -1},
-        {"economy_report", 1, false, -1},      {"start_new_buildings", 1, false, -1}};
+        {"economy_report", 1, false, -1},      {"start_new_buildings", 1, false, -1},
+        {"cycle_buttons", 1, false, -1},       {"build_rate_checkboxes", 1, false, -1}};
 
     int32_t values[RowCount];
 
@@ -1310,8 +1311,12 @@ public:
                 return _(d844);
             case 10:
                 return _(d846);
-            default:
+            case 11:
                 return _(d8a8);
+            case 12:
+                return _(dd8a);
+            default:
+                return _(dd8c);
         }
     }
 
@@ -1347,8 +1352,12 @@ public:
                 return _(d845);
             case 10:
                 return _(d847);
-            default:
+            case 11:
                 return _(d8a9);
+            case 12:
+                return _(dd8b);
+            default:
+                return _(dd8d);
         }
     }
 

@@ -10202,6 +10202,72 @@
 		},
 		"d88d": {
 			"en-US": "Warning: build %s, this one %s, may go out of sync."
+		},
+		"dd78": {
+			"en-US": "Builders waiting to leave"
+		},
+		"dd79": {
+			"en-US": "Idle builders"
+		},
+		"dd7a": {
+			"en-US": "Idle surveyors"
+		},
+		"dd7b": {
+			"en-US": "Damaged units"
+		},
+		"dd7c": {
+			"en-US": "Units with moves left"
+		},
+		"dd7d": {
+			"en-US": "Buildings switched off"
+		},
+		"dd7e": {
+			"en-US": "No builders are waiting to leave."
+		},
+		"dd7f": {
+			"en-US": "No builders are idle."
+		},
+		"dd80": {
+			"en-US": "No surveyors are idle."
+		},
+		"dd81": {
+			"en-US": "No units or buildings are damaged."
+		},
+		"dd82": {
+			"en-US": "No units have moves left."
+		},
+		"dd83": {
+			"en-US": "No buildings are switched off."
+		},
+		"dd84": {
+			"en-US": "W"
+		},
+		"dd85": {
+			"en-US": "B"
+		},
+		"dd86": {
+			"en-US": "S"
+		},
+		"dd87": {
+			"en-US": "D"
+		},
+		"dd88": {
+			"en-US": "M"
+		},
+		"dd89": {
+			"en-US": "O"
+		},
+		"dd8a": {
+			"en-US": "Unit cycle buttons"
+		},
+		"dd8b": {
+			"en-US": "Three buttons right of the unit picture. The letter button chooses what the arrows go through: W builders waiting to leave, B idle builders, S idle surveyors, D damaged units, M units with moves left, O buildings switched off (right click goes back). The arrows select the previous and next unit of that kind."
+		},
+		"dd8c": {
+			"en-US": "Default build speed"
+		},
+		"dd8d": {
+			"en-US": "A checkbox beside Build x1, x2 and x4 in the build menus makes that speed the one the menu starts with. Off: no checkboxes, and the menu starts with the speed the builder used last, as in the original game."
 		}
 	}
 }

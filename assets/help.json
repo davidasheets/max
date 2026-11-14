@@ -3823,6 +3823,39 @@
 					"ru-RU": "Нажмите эту кнопку, чтобы остановиться вращение объекта."
 				}
 			},
+			"CYCLE_CATEGORY_BUTTON": {
+				"coordinates": {
+					"ux": 146,
+					"uy": 66,
+					"lx": 163,
+					"ly": 81
+				},
+				"text": {
+					"en-US": "This button shows which units the two arrows below it go through: W builders waiting to leave their finished building, B idle builders, S idle surveyors, D damaged units and buildings, M units with moves left, O buildings that are switched off. Click it for the next kind, right click for the previous one. The Actions dialog of the preferences can remove the three buttons."
+				}
+			},
+			"CYCLE_PREVIOUS_BUTTON": {
+				"coordinates": {
+					"ux": 146,
+					"uy": 84,
+					"lx": 163,
+					"ly": 100
+				},
+				"text": {
+					"en-US": "Selects the previous unit of the kind shown on the button above, in the order of the unit numbers, and centers the map on it."
+				}
+			},
+			"CYCLE_NEXT_BUTTON": {
+				"coordinates": {
+					"ux": 146,
+					"uy": 103,
+					"lx": 163,
+					"ly": 119
+				},
+				"text": {
+					"en-US": "Selects the next unit of the kind shown on the button above, in the order of the unit numbers, and centers the map on it."
+				}
+			},
 			"STAT_WINDOW": {
 				"coordinates": {
 					"ux": 5,
@@ -7017,6 +7050,39 @@
 					"ru-RU": "Нажимая на эти кнопки вы можете перемещать список вверх и вниз ."
 				}
 			},
+			"BUILD_RATE_CHECK_x1": {
+				"coordinates": {
+					"ux": 274,
+					"uy": 374,
+					"lx": 290,
+					"ly": 390
+				},
+				"text": {
+					"en-US": "Check this box to make Build x1 the speed this menu starts with. Factories share this choice, constructors and engineers keep their own choice. Only one box can be checked; unchecking it goes back to the speed used last. The Actions dialog of the preferences can remove the boxes."
+				}
+			},
+			"BUILD_RATE_CHECK_x2": {
+				"coordinates": {
+					"ux": 274,
+					"uy": 399,
+					"lx": 290,
+					"ly": 415
+				},
+				"text": {
+					"en-US": "Check this box to make Build x2 the speed this menu starts with. Factories share this choice, constructors and engineers keep their own choice. Only one box can be checked; unchecking it goes back to the speed used last. The Actions dialog of the preferences can remove the boxes."
+				}
+			},
+			"BUILD_RATE_CHECK_x4": {
+				"coordinates": {
+					"ux": 274,
+					"uy": 424,
+					"lx": 290,
+					"ly": 440
+				},
+				"text": {
+					"en-US": "Check this box to make Build x4 the speed this menu starts with. Factories share this choice, constructors and engineers keep their own choice. Only one box can be checked; unchecking it goes back to the speed used last. The Actions dialog of the preferences can remove the boxes."
+				}
+			},
 			"DESCRIP_BUTTON": {
 				"coordinates": {
 					"ux": 213,
@@ -7241,6 +7307,39 @@
 					"it-IT": "Scegliendo il bottone Costruisci X4, l'unità selezionata verrà costruita il più rapidamente possibile, ma anche nel modo più costoso.",
 					"es-ES": "El botón \"Construir X4\" hace que la unidad seleccionada se construya a la máxima velocidad posible, pero es también la opción más cara.",
 					"ru-RU": "Выберите эту кнопку чтобы строить объекты с быстрой скоростью и громадными при этом расходами ."
+				}
+			},
+			"BUILD_RATE_CHECK_x1": {
+				"coordinates": {
+					"ux": 274,
+					"uy": 348,
+					"lx": 290,
+					"ly": 364
+				},
+				"text": {
+					"en-US": "Check this box to make Build x1 the speed this menu starts with. Constructors and engineers share this choice, factories keep their own choice. Only one box can be checked; unchecking it goes back to the speed used last. The Actions dialog of the preferences can remove the boxes."
+				}
+			},
+			"BUILD_RATE_CHECK_x2": {
+				"coordinates": {
+					"ux": 274,
+					"uy": 372,
+					"lx": 290,
+					"ly": 388
+				},
+				"text": {
+					"en-US": "Check this box to make Build x2 the speed this menu starts with. Constructors and engineers share this choice, factories keep their own choice. Only one box can be checked; unchecking it goes back to the speed used last. The Actions dialog of the preferences can remove the boxes."
+				}
+			},
+			"BUILD_RATE_CHECK_x4": {
+				"coordinates": {
+					"ux": 274,
+					"uy": 397,
+					"lx": 290,
+					"ly": 413
+				},
+				"text": {
+					"en-US": "Check this box to make Build x4 the speed this menu starts with. Constructors and engineers share this choice, factories keep their own choice. Only one box can be checked; unchecking it goes back to the speed used last. The Actions dialog of the preferences can remove the boxes."
 				}
 			},
 			"DESCRIP_BUTTON": {

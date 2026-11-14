@@ -106,7 +106,13 @@ static WindowInfo windows[WINDOW_COUNT] = {
     WINDOW_ITEM(WINDOW_RECT(384, 0, 639, 24), WINDOW_WIDTH, 0, nullptr, WINDOW_TOP_INSTRUMENTS_WINDOW),
     WINDOW_ITEM(WINDOW_RECT(240, 456, 585, 479), WINDOW_WIDTH, 0, nullptr, WINDOW_BOTTOM_INSTRUMENTS_WINDOW),
     WINDOW_ITEM(WINDOW_RECT(0, 0, 178, 238), WINDOW_WIDTH, 0, nullptr, WINDOW_INTERFACE_PANEL_TOP),
-    WINDOW_ITEM(WINDOW_RECT(0, 239, 178, 479), WINDOW_WIDTH, 0, nullptr, WINDOW_INTERFACE_PANEL_BOTTOM)};
+    WINDOW_ITEM(WINDOW_RECT(0, 239, 178, 479), WINDOW_WIDTH, 0, nullptr, WINDOW_INTERFACE_PANEL_BOTTOM),
+    /* the column right of the unit portrait above the Play button: 3 pixels above Play are the arrows (17 pixels high
+     * each, 2 apart) and the category button (16 pixels high, 2 above the previous arrow)
+     */
+    WINDOW_ITEM(WINDOW_RECT(146, 66, 163, 81), WINDOW_WIDTH, 0, nullptr, WINDOW_CYCLE_CATEGORY_BUTTON),
+    WINDOW_ITEM(WINDOW_RECT(146, 84, 163, 100), WINDOW_WIDTH, 0, nullptr, WINDOW_CYCLE_PREVIOUS_BUTTON),
+    WINDOW_ITEM(WINDOW_RECT(146, 103, 163, 119), WINDOW_WIDTH, 0, nullptr, WINDOW_CYCLE_NEXT_BUTTON)};
 
 void WindowManager_ResizeSimpleImage(ResourceID id, double scale) {
     uint8_t* resource = ResourceManager_LoadResource(id);
@@ -400,6 +406,9 @@ void WindowManager_ScaleWindows() {
         WindowManager_ScaleWindow(WINDOW_PREFS_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_PLAY_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_PAUSE_BUTTON, scale);
+        WindowManager_ScaleWindow(WINDOW_CYCLE_CATEGORY_BUTTON, scale);
+        WindowManager_ScaleWindow(WINDOW_CYCLE_PREVIOUS_BUTTON, scale);
+        WindowManager_ScaleWindow(WINDOW_CYCLE_NEXT_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_CENTER_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_PRE_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_DONE_BUTTON, scale);

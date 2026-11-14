@@ -64,4 +64,12 @@ void DrawMap_RedrawDirtyZones();
 bool DrawMap_IsInsideBounds(Rect* bounds);
 void DrawMap_ClearDirtyZones();
 
+/* A constructor, engineer or surveyor of the player that is on the map and waits for orders, not parked on sentry and
+ * not a surveyor on auto survey.
+ */
+bool DrawMap_IsIdleBuilder(UnitInfo* unit);
+
+/* A building of the player whose popup menu offers the Start button (switched off, stopped or not running). */
+bool DrawMap_IsBuildingOff(UnitInfo* unit);
+
 #endif /* DRAWMAP_HPP */

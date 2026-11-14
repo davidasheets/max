@@ -583,6 +583,8 @@ game, and are kept in the `PREFERENCES` section of `settings.json`, where they c
 | Upgrade cost hints | `upgrade_cost_hints` | the cost shown over Upgrade and Upgrade All in the popup menu |
 | Economy report | `economy_report` | the Economy tab of the Reports screen (the numbers are still recorded) |
 | Start new buildings | `start_new_buildings` | new eco-spheres, research centers and gold refineries start working as soon as they are built, as if Start was pressed (the production check switches them off when the complex cannot run them); off they wait for Start as in the original game |
+| Unit cycle buttons | `cycle_buttons` | the three buttons next to the unit picture that select the units of a kind one after the other |
+| Default build speed | `build_rate_checkboxes` | the checkboxes beside Build x1, x2 and x4 in the build menus, and the default speeds they set (`default_build_rate_builder`, `default_build_rate_factory`) |
 
 The key rows show a letter. Click the field and press the new key, Del clears the key and Esc keeps the old one. The
 keys are letters (the settings hold the character code of the upper case letter, 81 for Q); the quick keys must differ
@@ -741,6 +743,40 @@ built with that kind of builder, at the same build speed (x1, x2 or x4), as if i
 Done was clicked. The game remembers the last choice for each kind of builder separately, until the game is closed.
 Buildings go to site selection as usual, small units are built in place, and the usual warning appears when there is not
 enough material. If nothing was built yet, or the type cannot be built any more, a message says so.
+
+### Unit cycle buttons
+
+Three small buttons right of the unit picture, above the Play button, select units without looking for them on the map.
+The lower two are arrows: the upper arrow selects the previous and the lower arrow the next unit of a kind, in the order
+of the unit numbers and starting over at the end. The unit is selected as if it was clicked and the map is centered on
+it. If no unit of the kind exists, a message says so and nothing changes. The button above the arrows shows the kind with
+a letter:
+
+| Letter | Units |
+|---|---|
+| W | constructors and engineers that finished their building and wait in it to be told where to leave (the default) |
+| B | idle constructors and engineers (waiting for orders, not on sentry) |
+| S | idle surveyors (not on auto survey) |
+| D | damaged units and buildings |
+| M | units with moves left that wait for orders, the units the Next button goes through |
+| O | buildings that are switched off (including a research center, eco-sphere or stopped factory that waits for Start) |
+
+A click on the letter button chooses the next kind (W, B, S, D, M, O, then W again), a click with the right mouse button
+the previous one. A message names the kind and says how many units it has now. The kind is kept in the `cycle_category`
+setting (0 = W to 5 = O) of the `PREFERENCES` section. The buttons work for the human player whose turn it is, in every
+kind of game. They can be turned off in Actions and displays (`cycle_buttons`, 1 = on, 0 = off).
+
+### Default build speed
+
+In the build menus a checkbox sits left of each of the Build x1, Build x2 and Build x4 buttons. Checking one makes that
+speed the one the menu starts with and also selects it now; at most one box is checked, and unchecking it goes back to the
+original behaviour, where the menu starts with the speed the builder used last. The menu of constructors and engineers
+and the menu of factories have a default of their own (`default_build_rate_builder` and `default_build_rate_factory` in
+the `PREFERENCES` section: 0 = none, 1, 2 or 4). The default always wins over the speed used last; the material the
+builder has still limits the speed as before, and the speed picked in the menu is the one the build uses. The repeat
+build key (C) repeats the speed of the last build and computer players are not affected. A training hall builds at the
+normal speed only. The checkboxes and the stored defaults can be turned off together in Actions and displays
+(`build_rate_checkboxes`, 1 = on, 0 = off); the menus then work as in the original game.
 
 ### Square build for engineers
 

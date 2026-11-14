@@ -55,6 +55,36 @@ public:
     void Draw();
 };
 
+/* the speeds of the three Build buttons */
+static constexpr int32_t BuildMenu_BuildRates[3] = {1, 2, 4};
+
+/* the checkboxes next to the build buttons are on (setting "build_rate_checkboxes") */
+static bool BuildMenu_AreRateCheckboxesOn() {
+    return ResourceManager_GetSettings()->GetNumericValue("build_rate_checkboxes", 1) != 0;
+}
+
+/* constructors and engineers have a default of their own, factories another */
+static const char* BuildMenu_GetDefaultSetting(const UnitInfo* unit) {
+    return (unit->flags & STATIONARY) ? "default_build_rate_factory" : "default_build_rate_builder";
+}
+
+/* the speed the menu of \p unit starts with, 0 for the speed the unit had last (no default, or the checkboxes are
+ * off); a training hall has the normal speed only
+ */
+static int32_t BuildMenu_GetDefaultBuildRate(const UnitInfo* unit) {
+    if (!BuildMenu_AreRateCheckboxesOn()) {
+        return 0;
+    }
+
+    const int32_t rate = ResourceManager_GetSettings()->GetNumericValue(BuildMenu_GetDefaultSetting(unit), 0);
+
+    if (rate != 1 && rate != 2 && rate != 4) {
+        return 0;
+    }
+
+    return (rate > 1 && unit->GetUnitType() == TRAINHAL) ? 0 : rate;
+}
+
 class AbstractBuildMenu : public AbstractMenu {
 protected:
     WindowInfo window;
@@ -87,6 +117,9 @@ protected:
     Button* build_rate_x2;
     Button* build_rate_x4;
 
+    /* checkboxes beside the three build buttons, the checked one is the speed the menu starts with (item 44) */
+    Button* build_rate_check[3];
+
     Image* stats_background;
     Image* turns_background_x1;
     Image* cost_background_x1;
@@ -109,6 +142,11 @@ public:
 
     void Draw(ResourceID unit_type);
     bool Run();
+
+protected:
+    void CreateBuildRateCheckboxes(int32_t uly_x1, int32_t uly_x2, int32_t uly_x4);
+    void SelectBuildRate(int32_t rate);
+    void SetDefaultBuildRate(int32_t rate);
 };
 
 class MobileBuildMenu : public AbstractBuildMenu {
@@ -230,6 +268,10 @@ AbstractBuildMenu::AbstractBuildMenu(ResourceID resource_id, UnitInfo* unit)
     build_rate_x2 = nullptr;
     build_rate_x4 = nullptr;
 
+    build_rate_check[0] = nullptr;
+    build_rate_check[1] = nullptr;
+    build_rate_check[2] = nullptr;
+
     stats_background = nullptr;
     turns_background_x1 = nullptr;
     cost_background_x1 = nullptr;
@@ -241,6 +283,12 @@ AbstractBuildMenu::AbstractBuildMenu(ResourceID resource_id, UnitInfo* unit)
     selector = nullptr;
 
     build_rate = unit->GetBuildRate();
+
+    /* the default speed of the checkboxes wins over the speed the builder used last */
+    if (BuildMenu_GetDefaultBuildRate(unit) != 0) {
+        build_rate = BuildMenu_GetDefaultBuildRate(unit);
+    }
+
     shown_unit_type = INVALID_ID;
 
     for (const auto buildable_unit : Builder_GetBuildableUnits(unit->team, unit->GetUnitType())) {
@@ -267,6 +315,9 @@ AbstractBuildMenu::~AbstractBuildMenu() {
     delete build_rate_x1;
     delete build_rate_x2;
     delete build_rate_x4;
+    delete build_rate_check[0];
+    delete build_rate_check[1];
+    delete build_rate_check[2];
     delete button_path_build;
     delete button_square_build;
 
@@ -336,6 +387,20 @@ bool AbstractBuildMenu::ProcessKey(int32_t key) {
             build_rate = 4;
             build_rate_x4->PlaySound();
             Draw(shown_unit_type);
+        } break;
+
+        case 1110:
+        case 1111:
+        case 1112: {
+            /* a checkbox was checked: its speed is the default and the speed of the menu now */
+            SetDefaultBuildRate(BuildMenu_BuildRates[key - 1110]);
+        } break;
+
+        case 1120:
+        case 1121:
+        case 1122: {
+            /* the checked checkbox was unchecked: no default speed */
+            SetDefaultBuildRate(0);
         } break;
 
         case 1104: {
@@ -467,6 +532,25 @@ void AbstractBuildMenu::InitControls() {
     build_rate_x2->RegisterButton(window.id);
     build_rate_x4->RegisterButton(window.id);
 
+    for (int32_t i = 0; i < 3; ++i) {
+        if (build_rate_check[i]) {
+            build_rate_check[i]->SetFlags(0x01);
+            build_rate_check[i]->SetPValue(1110 + i);
+            build_rate_check[i]->SetRValue(1120 + i);
+            build_rate_check[i]->SetSfx(KCARG0);
+            build_rate_check[i]->RegisterButton(window.id);
+
+            if (BuildMenu_GetDefaultBuildRate(unit) == BuildMenu_BuildRates[i]) {
+                build_rate_check[i]->SetRestState(true);
+            }
+
+            /* a training hall builds at the normal speed only */
+            if (i > 0 && unit->GetUnitType() == TRAINHAL) {
+                build_rate_check[i]->Disable();
+            }
+        }
+    }
+
     if (button_path_build) {
         button_path_build->RegisterButton(window.id);
     }
@@ -535,6 +619,71 @@ bool AbstractBuildMenu::Select(UnitTypeSelector* type_selector, bool mode) {
     }
 
     return result;
+}
+
+/* Creates the checkboxes left of the Build x1, x2 and x4 buttons (those start at \p uly_x1, \p uly_x2 and \p uly_x4).
+ * The pictures of the Description checkbox are 17 pixels wide and high, the buttons 23 pixels high and the room between
+ * the statistics panel (ends at about x 272) and the buttons (x 292) 19 pixels.
+ */
+void AbstractBuildMenu::CreateBuildRateCheckboxes(int32_t uly_x1, int32_t uly_x2, int32_t uly_x4) {
+    if (!BuildMenu_AreRateCheckboxesOn()) {
+        return;
+    }
+
+    const int32_t uly[3] = {uly_x1, uly_x2, uly_x4};
+
+    for (int32_t i = 0; i < 3; ++i) {
+        build_rate_check[i] = new (std::nothrow) Button(BLDDES_U, BLDDES_D, 274, uly[i] + 3);
+    }
+}
+
+/* chooses the speed in the menu as a click on its Build button does, a speed the material does not allow is lowered by
+ * Draw
+ */
+void AbstractBuildMenu::SelectBuildRate(int32_t rate) {
+    Button* const rate_buttons[3] = {build_rate_x1, build_rate_x2, build_rate_x4};
+
+    for (int32_t i = 0; i < 3; ++i) {
+        if (BuildMenu_BuildRates[i] != rate) {
+            rate_buttons[i]->SetRestState(false);
+        }
+    }
+
+    for (int32_t i = 0; i < 3; ++i) {
+        if (BuildMenu_BuildRates[i] == rate) {
+            rate_buttons[i]->SetRestState(true);
+        }
+    }
+
+    build_rate = rate;
+
+    Draw(shown_unit_type);
+}
+
+/* \p rate is the checked speed (1, 2 or 4), 0 when the checkbox was unchecked: the other checkboxes are unchecked, the
+ * speed is stored as the default of this kind of menu and, if it is one, becomes the speed of the menu
+ */
+void AbstractBuildMenu::SetDefaultBuildRate(int32_t rate) {
+    const auto settings = ResourceManager_GetSettings();
+
+    settings->SetNumericValue(BuildMenu_GetDefaultSetting(unit), rate);
+    (void)settings->Save();
+
+    for (int32_t i = 0; i < 3; ++i) {
+        if (build_rate_check[i] && BuildMenu_BuildRates[i] != rate) {
+            build_rate_check[i]->SetRestState(false);
+        }
+    }
+
+    if (rate != 0) {
+        Button* const rate_buttons[3] = {build_rate_x1, build_rate_x2, build_rate_x4};
+
+        for (int32_t i = 0; i < 3; ++i) {
+            if (BuildMenu_BuildRates[i] == rate && rate_buttons[i]->IsEnabled()) {
+                SelectBuildRate(rate);
+            }
+        }
+    }
 }
 
 void AbstractBuildMenu::Draw(ResourceID unit_type) {
@@ -867,6 +1016,8 @@ MobileBuildMenu::MobileBuildMenu(UnitInfo* unit) : AbstractBuildMenu(CONBUILD, u
     build_rate_x2 = new (std::nothrow) Button(BLD2X_U, BLD2X_D, 292, 369);
     build_rate_x4 = new (std::nothrow) Button(BLD4X_U, BLD4X_D, 292, 394);
 
+    CreateBuildRateCheckboxes(345, 369, 394);
+
     if (unit->GetUnitType() == ENGINEER) {
         /* without the Square button Path keeps the place it has in the original game */
         const bool square_button = ResourceManager_GetSettings()->GetNumericValue("square_build_button") != 0;
@@ -1107,6 +1258,8 @@ FactoryBuildMenu::FactoryBuildMenu(UnitInfo* unit)
     build_rate_x1 = new (std::nothrow) Button(BLDBLD_U, BLDBLD_D, 292, 371);
     build_rate_x2 = new (std::nothrow) Button(BLD2X_U, BLD2X_D, 292, 396);
     build_rate_x4 = new (std::nothrow) Button(BLD4X_U, BLD4X_D, 292, 421);
+
+    CreateBuildRateCheckboxes(371, 396, 421);
     button_build_queue_delete = new (std::nothrow) Button(BLDDEL_U, BLDDEL_D, 412, 293);
     button_build_queue_repeat = new (std::nothrow) Button(BLDREP_U, BLDREP_D, 447, 322);
     button_build_queue_build = new (std::nothrow) Button(BLDBLD_U, BLDBLD_D, 548, 441);
