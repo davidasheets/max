@@ -101,6 +101,8 @@ public:
     /* the caption of the button that puts the rows back, and whether the labels are too long for the short layouts */
     [[nodiscard]] virtual const char* GetRestoreCaption() const { return _(d717); }
     [[nodiscard]] virtual bool HasLongLabels() const { return false; }
+    /* pixels the labels get on top of those of the layout, taken from the value fields */
+    [[nodiscard]] virtual int32_t GetExtraLabelWidth() const { return 0; }
     /* the caption of a small button between the label and the field of every row, nullptr for none */
     [[nodiscard]] virtual const char* GetRowActionCaption() const { return nullptr; }
     /* what the button of the row does; the dialog draws itself again afterwards */
@@ -1247,7 +1249,7 @@ public:
  * page changes, as the pages have different numbers of rows.
  */
 class ActionsModel : public AiSettingsModel {
-    static constexpr int32_t ValueCount{17};
+    static constexpr int32_t ValueCount{18};
     static constexpr int32_t PageCount{2};
     /* the values of the first page, the others are those of the second page */
     static constexpr int32_t FirstPageValues{14};
@@ -1276,7 +1278,8 @@ class ActionsModel : public AiSettingsModel {
                                              {"build_rate_checkboxes", 1, false, -1},
                                              {"auto_units_avoid_danger", 1, false, -1},
                                              {"mark_in_selected_enemy_range", 1, false, -1},
-                                             {"mark_in_enemy_range", 0, false, -1}};
+                                             {"mark_in_enemy_range", 0, false, -1},
+                                             {"mark_hidden_in_enemy_range", 0, false, -1}};
 
     int32_t values[ValueCount];
     int32_t page{0};
@@ -1316,6 +1319,9 @@ public:
     /* both pages use the layout of the rows of the first page */
     [[nodiscard]] int32_t GetLayoutRowCount() const override { return FirstPageValues; }
 
+    /* "Mark range of selected" is longer than the labels of the other dialogs, the values are short */
+    [[nodiscard]] int32_t GetExtraLabelWidth() const override { return 12; }
+
     [[nodiscard]] const char* GetLabel(int32_t row) const override {
         if (IsPageRow(row)) {
             return _(d8b6);
@@ -1354,8 +1360,10 @@ public:
                 return _(dd91);
             case 15:
                 return _(dd93);
-            default:
+            case 16:
                 return _(dd96);
+            default:
+                return _(dd99);
         }
     }
 
@@ -1411,8 +1419,10 @@ public:
                 return _(dd92);
             case 15:
                 return _(dd94);
-            default:
+            case 16:
                 return _(dd97);
+            default:
+                return _(dd9a);
         }
     }
 
@@ -1521,6 +1531,17 @@ constexpr int32_t AiSettingsMenu_SmallLayoutRows{9};
 constexpr int32_t AiSettingsMenu_LargeLayoutRows{14};
 constexpr int32_t AiSettingsMenu_MaxRows{20};
 
+const AiSettingsLayout& AiSettingsMenu_GetLayout(const AiSettingsModel& model);
+
+/* the layout of the model with the extra width of its labels */
+AiSettingsLayout AiSettingsMenu_GetModelLayout(const AiSettingsModel& model) {
+    AiSettingsLayout layout = AiSettingsMenu_GetLayout(model);
+
+    layout.label_width += model.GetExtraLabelWidth();
+
+    return layout;
+}
+
 const AiSettingsLayout& AiSettingsMenu_GetLayout(const AiSettingsModel& model) {
     if (model.HasLongLabels()) {
         return AiSettingsMenu_LongLabelLayout;
@@ -1547,7 +1568,7 @@ constexpr int32_t AiSettingsMenu_ActionGap{4};
 
 class AiSettingsMenu : public Window {
     AiSettingsModel& model;
-    const AiSettingsLayout& layout;
+    const AiSettingsLayout layout;
     WindowInfo window;
     bool in_game;
     int32_t row_count;
@@ -1612,7 +1633,7 @@ public:
 AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
     : Window(AiSettingsMenu_GetLayout(model).frame, GameManager_GetDialogWindowCenterMode()),
       model(model),
-      layout(AiSettingsMenu_GetLayout(model)),
+      layout(AiSettingsMenu_GetModelLayout(model)),
       in_game(in_game),
       row_count(std::min(model.GetRowCount(), AiSettingsMenu_MaxRows)),
       row_height(layout.row_height) {

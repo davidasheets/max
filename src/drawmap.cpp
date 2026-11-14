@@ -113,6 +113,8 @@ static int32_t DrawMap_ColorIdleEngineers{5};
 static int32_t DrawMap_ColorIdleSurveyors{45};
 static int32_t DrawMap_ColorUpgradable{COLOR_GREEN};
 static int32_t DrawMap_ColorInRange{COLOR_RED};
+/* light blue, palette index 48 (see colorpickermenu.cpp) */
+static int32_t DrawMap_ColorHiddenInRange{48};
 
 /* The "mark_in_selected_enemy_range" and "mark_in_enemy_range" preferences: units of the player that the selected enemy
  * unit, or any known enemy, can fire at blink (stripes in the first half of the pulse, nothing in the second half). The
@@ -120,6 +122,10 @@ static int32_t DrawMap_ColorInRange{COLOR_RED};
  */
 static bool DrawMap_MarkInSelectedEnemyRange;
 static bool DrawMap_MarkInEnemyRange;
+/* The "mark_hidden_in_enemy_range" preference: units of the player in range of a known enemy that no enemy able to fire
+ * at them sees get the mark in their own color, which wins over the color of the two switches above.
+ */
+static bool DrawMap_MarkHiddenInEnemyRange;
 static std::vector<SmartPointer<UnitInfo>> DrawMap_InRangeMarked;
 
 /* The "mark_rubble" preference: rubble that a bulldozer can turn into material gets a pulsing blue hatch. With it the
@@ -615,11 +621,17 @@ bool DrawMap_HasUpgradeMarker(UnitInfo* unit) {
 void DrawMap_InvalidateUpgradeMarkers() { DrawMap_UpgradeMarkersDirty = true; }
 
 /* a unit of the player that an enemy the player knows can fire at, as far as the switches want it marked */
+static bool DrawMap_IsHiddenInRangeMarked(UnitInfo* unit) {
+    return DrawMap_MarkHiddenInEnemyRange && unit->team == GameManager_PlayerTeam && unit->hits > 0 &&
+           !(unit->flags & GROUND_COVER) && EnemyRange_IsThreatenedHidden(unit);
+}
+
 static bool DrawMap_IsInRangeMarked(UnitInfo* unit) {
-    return (DrawMap_MarkInSelectedEnemyRange || DrawMap_MarkInEnemyRange) && unit->team == GameManager_PlayerTeam &&
-           unit->hits > 0 && !(unit->flags & GROUND_COVER) &&
-           ((DrawMap_MarkInEnemyRange && EnemyRange_IsThreatened(unit)) ||
-            (DrawMap_MarkInSelectedEnemyRange && EnemyRange_IsThreatenedBySelected(unit)));
+    return ((DrawMap_MarkInSelectedEnemyRange || DrawMap_MarkInEnemyRange) && unit->team == GameManager_PlayerTeam &&
+            unit->hits > 0 && !(unit->flags & GROUND_COVER) &&
+            ((DrawMap_MarkInEnemyRange && EnemyRange_IsThreatened(unit)) ||
+             (DrawMap_MarkInSelectedEnemyRange && EnemyRange_IsThreatenedBySelected(unit)))) ||
+           DrawMap_IsHiddenInRangeMarked(unit);
 }
 
 /* the color of the hatch the unit gets, -1 for none */
@@ -691,10 +703,13 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const int32_t color_idle_surveyors = read_color("color_idle_surveyors");
     const int32_t color_upgradable = read_color("color_upgradable");
     const int32_t color_in_range = read_color("color_in_range");
+    const int32_t color_hidden_in_range = read_color("color_hidden_in_range");
     const bool mark_in_selected_enemy_range =
         ResourceManager_GetSettings()->GetNumericValue("mark_in_selected_enemy_range") != 0;
     const bool mark_in_enemy_range = ResourceManager_GetSettings()->GetNumericValue("mark_in_enemy_range") != 0;
-    const bool mark_in_range = mark_in_selected_enemy_range || mark_in_enemy_range;
+    const bool mark_hidden_in_enemy_range =
+        ResourceManager_GetSettings()->GetNumericValue("mark_hidden_in_enemy_range") != 0;
+    const bool mark_in_range = mark_in_selected_enemy_range || mark_in_enemy_range || mark_hidden_in_enemy_range;
 
     /* a switch that changed adds or removes the marker of every unit that could have one, so does an upgrade that
      * changed which units can be upgraded, and so does a color that changed
@@ -704,6 +719,8 @@ void DrawMap_UpdateOffBuildingMarkers() {
         color_debris != DrawMap_ColorDebris || color_idle_builders != DrawMap_ColorIdleBuilders ||
         color_idle_engineers != DrawMap_ColorIdleEngineers || color_idle_surveyors != DrawMap_ColorIdleSurveyors ||
         color_upgradable != DrawMap_ColorUpgradable || color_in_range != DrawMap_ColorInRange ||
+        color_hidden_in_range != DrawMap_ColorHiddenInRange ||
+        mark_hidden_in_enemy_range != DrawMap_MarkHiddenInEnemyRange ||
         mark_in_selected_enemy_range != DrawMap_MarkInSelectedEnemyRange ||
         mark_in_enemy_range != DrawMap_MarkInEnemyRange || mark_buildings != DrawMap_MarkOffBuildings ||
         mark_generators != DrawMap_MarkOffGenerators || mark_rubble != DrawMap_MarkRubble ||
@@ -724,6 +741,8 @@ void DrawMap_UpdateOffBuildingMarkers() {
     DrawMap_ColorIdleSurveyors = color_idle_surveyors;
     DrawMap_ColorUpgradable = color_upgradable;
     DrawMap_ColorInRange = color_in_range;
+    DrawMap_ColorHiddenInRange = color_hidden_in_range;
+    DrawMap_MarkHiddenInEnemyRange = mark_hidden_in_enemy_range;
     DrawMap_MarkInSelectedEnemyRange = mark_in_selected_enemy_range;
     DrawMap_MarkInEnemyRange = mark_in_enemy_range;
     DrawMap_MarkOffBuildings = mark_buildings;
@@ -997,10 +1016,12 @@ void DrawMap_RenderUpgradeArrow(UnitInfoGroup* group, UnitInfo* unit) {
 }
 
 /* A small target mark (a circle with a vertical and a horizontal line through its center) with a black outline in
- * the upper left corner of the unit, in the "In Enemy Range" colour, kept to the dirty zone being drawn. Same size
+ * the upper left corner of the unit, in the "In Enemy Range" colour or, for a unit no enemy that can fire at it sees,
+ * the "Hidden In Range" colour, kept to the dirty zone being drawn. Same size
  * rules as the upgrade arrow in the upper right corner.
  */
 void DrawMap_RenderTargetMark(UnitInfoGroup* group, UnitInfo* unit) {
+    const int32_t color = DrawMap_IsHiddenInRangeMarked(unit) ? DrawMap_ColorHiddenInRange : DrawMap_ColorInRange;
     constexpr int32_t DrawMap_TargetMarkMinTileSize = 16;
     constexpr int32_t DrawMap_TargetMarkMinSize = 7;
     constexpr int32_t DrawMap_TargetMarkMargin = 2;
@@ -1056,7 +1077,7 @@ void DrawMap_RenderTargetMark(UnitInfoGroup* group, UnitInfo* unit) {
             const int32_t mark_y = y - uly;
 
             if (is_mark(mark_x, mark_y)) {
-                line[x] = static_cast<uint8_t>(DrawMap_ColorInRange);
+                line[x] = static_cast<uint8_t>(color);
 
             } else if (is_mark(mark_x - 1, mark_y) || is_mark(mark_x + 1, mark_y) || is_mark(mark_x, mark_y - 1) ||
                        is_mark(mark_x, mark_y + 1) || is_mark(mark_x - 1, mark_y - 1) ||

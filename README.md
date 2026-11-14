@@ -588,8 +588,9 @@ speed) and Displays, auto units (the last three rows of the table). Defaults put
 | Unit cycle buttons | `cycle_buttons` | the three buttons next to the unit picture that select the units of a kind one after the other |
 | Default build speed | `build_rate_checkboxes` | the checkboxes beside Build x1, x2 and x4 in the build menus, and the default speeds they set (`default_build_rate_builder`, `default_build_rate_factory`) |
 | Auto units avoid fire | `auto_units_avoid_danger` | auto survey and auto bulldozers keep out of the fire of known enemies, see Auto units and enemy fire |
-| Blink: selected enemy | `mark_in_selected_enemy_range` | your units that the selected enemy unit can fire at blink, see Units in enemy range blink |
-| Blink: any enemy | `mark_in_enemy_range` (default 0, off) | your units that any enemy unit you can see can fire at blink |
+| Mark range of selected | `mark_in_selected_enemy_range` | your units that the selected enemy unit can fire at get a blinking target mark, see Units in enemy range blink |
+| Mark all in range | `mark_in_enemy_range` (default 0, off) | your units that any enemy unit you can see can fire at get the mark |
+| Mark hidden in range | `mark_hidden_in_enemy_range` (default 0, off) | your units in range of an enemy you can see that no such enemy has spotted get the mark in its own color |
 
 The key rows show a letter. Click the field and press the new key, Del clears the key and Esc keeps the old one. The
 keys are letters (the settings hold the character code of the upper case letter, 81 for Q); the quick keys must differ
@@ -661,7 +662,7 @@ on auto survey, in purple.
 ### Overlay colors
 
 The Colors... button of More Preferences opens a window with a row for each overlay: Off Buildings, Off Generators,
-Debris, Idle Constructors, Idle Engineers, Idle Surveyors, Upgradable and In Enemy Range, each with a swatch of its color. Click a row to select it (it
+Debris, Idle Constructors, Idle Engineers, Idle Surveyors, Upgradable, In Enemy Range and Hidden In Range, each with a swatch of its color. Click a row to select it (it
 gets a white frame), then click one of the 32 colors below to give it to that row. Defaults puts all eight back, Cancel
 keeps the colors as they were and Done keeps the new ones and saves the settings at once, the map shows them right away.
 Debris is the color of the stripes on debris and also of the ring and number of the debris material. Cancel in More
@@ -680,6 +681,7 @@ edited by hand to use any color of the palette:
 | `color_idle_surveyors` | 45 (purple) | stripes on idle surveyors |
 | `color_upgradable` | 2 (green) | arrow on upgradable buildings and units |
 | `color_in_range` | 1 (red) | the blinking target mark on your units that an enemy can fire at |
+| `color_hidden_in_range` | 48 (light blue) | the blinking target mark on your units in enemy range that no such enemy has spotted |
 
 The 32 colors of the window are all from the part of the palette that is the same on every planet: the planets replace
 the entries 64 to 159 and color cycle parts of 9 to 31 and 96 to 127, so the entries 0 to 8, 32 to 63 and 160 to 255
@@ -800,16 +802,21 @@ there.
 
 ### Units in enemy range blink
 
-Two displays of Actions and displays put a small blinking target mark (a red circle with a vertical and a horizontal
+Three displays of Actions and displays put a small blinking target mark (a red circle with a vertical and a horizontal
 line through it, black outline) in the upper left corner of your units while an enemy can fire at them, like the
 upgrade arrow in the upper right corner; it blinks twice as fast as the other markers. It is left out when zoomed out
 too far for it to be recognized.
-In Selected Enemy Range (`mark_in_selected_enemy_range`, on by default) marks the units of the player that the enemy
+Mark range of selected (`mark_in_selected_enemy_range`, on by default) marks the units of the player that the enemy
 unit that is selected now can fire at; you can click an enemy unit you can see to select it, and the marks go when you
-select something else. In Enemy Range (`mark_in_enemy_range`, off by default) marks all units of the player that any
+select something else. Mark all in range (`mark_in_enemy_range`, off by default) marks all units of the player that any
 enemy unit you can see can fire at, all the time. The color is In Enemy Range in the Colors window (`color_in_range`,
 red by default). Only your own units are marked and enemies you cannot see never cause a mark; in hot seat games the
 marks are those of the player whose turn it is.
+Mark hidden in range (`mark_hidden_in_enemy_range`, off by default) marks, all the time, the units of the player that
+an enemy unit you can see could fire at but that none of those enemies has spotted: a stealthy unit (submarine,
+infiltrator) that was not detected, or a unit within the range of an enemy but beyond what its team can scan. The enemy
+cannot fire at them until it spots them. These marks have their own color, Hidden In Range in the Colors window
+(`color_hidden_in_range`, light blue by default), which wins over the color of the other two marks.
 
 ### Square build for engineers
 

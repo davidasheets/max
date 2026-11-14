@@ -104,6 +104,7 @@ Findings to look at (passed, but not ideal):
 | 53 | Auto supply trucks for builders at work — priority 8 | M | Plan -> Sonnet | plan docs/plans/items-40-43.md |
 | 54 | Area (circle or rectangle) for auto units — priority 9 | M | Plan -> Sonnet | plan docs/plans/items-40-43.md |
 | 57 | Turn overview instead of the unit portrait: material/fuel/gold earned and spent, units built and lost, research, score (enemies killed only if easy); toggle | M | Plan -> Sonnet | plan docs/plans/items-40-43.md |
+| 58 | Default build speed: picking another unit in the build menu goes back to the checked speed (today a cap from the first pick, e.g. Storage Tank x2, sticks) | S | Plan -> Sonnet | plan docs/plans/items-40-43.md |
 | 42 | Follow another unit (keep offset, stop on death/capture/load/new order) | L | Opus plan, then Sonnet | plan docs/plans/items-40-43.md |
 | 43 | "Move Units" button left of End Turn: units with automatic moves finish them now (move only, does not end the turn - David); switch in Actions | M | Opus investigates, then Sonnet | plan docs/plans/items-40-43.md |
 

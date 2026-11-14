@@ -10285,19 +10285,28 @@
 			"en-US": "Auto survey and auto bulldozers keep out of the fire of enemy units you can see: they do not pick targets in range of them and their routes avoid it, and a unit that stands in range moves out first. Off: they go wherever the targets are, as in the original game."
 		},
 		"dd93": {
-			"en-US": "Blink: selected enemy"
+			"en-US": "Mark range of selected"
 		},
 		"dd94": {
 			"en-US": "While you have an enemy unit selected, your units that it can fire at get a blinking target mark in their upper left corner. Off: no marks."
 		},
 		"dd96": {
-			"en-US": "Blink: any enemy"
+			"en-US": "Mark all in range"
 		},
 		"dd97": {
 			"en-US": "Your units that any enemy unit you can see can fire at get a blinking target mark in their upper left corner, all the time. Enemies you cannot see are not counted. Off: no marks."
 		},
 		"dd98": {
 			"en-US": "In Enemy Range"
+		},
+		"dd99": {
+			"en-US": "Mark hidden in range"
+		},
+		"dd9a": {
+			"en-US": "Your units that an enemy unit you can see could fire at, but that no such enemy has spotted (a stealthy unit not detected, or a unit beyond the enemy's scan but within its range), get the target mark in the Hidden In Range color, all the time. The enemy cannot fire at them until it spots them. This color wins over the other two marks. Off: no such marks."
+		},
+		"dd9b": {
+			"en-US": "Hidden In Range"
 		}
 	}
 }

@@ -50,7 +50,7 @@ struct OverlayColor {
     int32_t default_color;
 };
 
-constexpr std::array<OverlayColor, 8> ColorPicker_Overlays{{
+constexpr std::array<OverlayColor, 9> ColorPicker_Overlays{{
     {"color_off_buildings", COLOR_RED},
     {"color_off_generators", COLOR_RED},
     {"color_debris", COLOR_BLUE},
@@ -59,6 +59,7 @@ constexpr std::array<OverlayColor, 8> ColorPicker_Overlays{{
     {"color_idle_surveyors", 45},          /* purple */
     {"color_upgradable", COLOR_GREEN},
     {"color_in_range", COLOR_RED}, /* units in range of an enemy, they blink */
+    {"color_hidden_in_range", 48}, /* light blue, units in range of an enemy that does not see them */
 }};
 
 /* The colors on offer, 32 bright and distinct palette indices: pure and warm colors first, then greens, blues and
@@ -78,8 +79,8 @@ constexpr std::array<uint8_t, 32> ColorPicker_Palette{
 
 /* Layout inside the PREFSPIC frame. */
 constexpr int32_t ColorPicker_RowsUly{48};
-/* eight rows end above the grid of colors */
-constexpr int32_t ColorPicker_RowHeight{22};
+/* nine rows end above the grid of colors */
+constexpr int32_t ColorPicker_RowHeight{21};
 constexpr int32_t ColorPicker_RowLeft{28};
 constexpr int32_t ColorPicker_RowRight{372};
 constexpr int32_t ColorPicker_LabelUlx{38};
@@ -89,7 +90,7 @@ constexpr int32_t ColorPicker_RowSwatchWidth{110};
 constexpr int32_t ColorPicker_RowSwatchHeight{16};
 constexpr int32_t ColorPicker_GridColumns{8};
 constexpr int32_t ColorPicker_GridUlx{40};
-constexpr int32_t ColorPicker_GridUly{230};
+constexpr int32_t ColorPicker_GridUly{241};
 constexpr int32_t ColorPicker_CellWidth{32};
 constexpr int32_t ColorPicker_CellHeight{22};
 constexpr int32_t ColorPicker_CellPitchX{40};
@@ -125,8 +126,10 @@ const char* ColorPicker_GetOverlayName(size_t index) {
             return _(dd6f);
         case 6:
             return _(d78b);
-        default:
+        case 7:
             return _(dd98);
+        default:
+            return _(dd9b);
     }
 }
 

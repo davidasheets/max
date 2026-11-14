@@ -42,6 +42,8 @@ struct EnemyRange_Cache {
     uint64_t time{0};
     std::set<uint16_t> threatened;
     std::set<uint16_t> threatened_by_selected;
+    /* threatened, but no enemy that can fire at the unit belongs to a team that sees it now */
+    std::set<uint16_t> threatened_hidden;
     std::vector<SmartPointer<UnitInfo>> enemies;
 };
 
@@ -108,6 +110,7 @@ void EnemyRange_Refresh(uint16_t team) {
     EnemyRange_State.time = time;
     EnemyRange_State.threatened.clear();
     EnemyRange_State.threatened_by_selected.clear();
+    EnemyRange_State.threatened_hidden.clear();
 
     EnemyRange_State.enemies.clear();
 
@@ -130,11 +133,26 @@ void EnemyRange_Refresh(uint16_t team) {
             return;
         }
 
+        bool is_threatened = false;
+        bool is_seen = false;
+
         for (const auto& enemy : enemies) {
             if (EnemyRange_CanFireAtChecked(enemy.Get(), unit)) {
-                EnemyRange_State.threatened.insert(unit->GetId());
+                is_threatened = true;
 
-                break;
+                if (unit->IsVisibleToTeam(enemy->team)) {
+                    is_seen = true;
+
+                    break;
+                }
+            }
+        }
+
+        if (is_threatened) {
+            EnemyRange_State.threatened.insert(unit->GetId());
+
+            if (!is_seen) {
+                EnemyRange_State.threatened_hidden.insert(unit->GetId());
             }
         }
 
@@ -177,6 +195,12 @@ bool EnemyRange_IsSquareThreatened(UnitInfo* unit, Point square) {
     }
 
     return false;
+}
+
+bool EnemyRange_IsThreatenedHidden(UnitInfo* unit) {
+    EnemyRange_Refresh(unit->team);
+
+    return EnemyRange_State.threatened_hidden.contains(unit->GetId());
 }
 
 bool EnemyRange_IsThreatenedBySelected(UnitInfo* unit) {

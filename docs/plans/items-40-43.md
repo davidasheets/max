@@ -1,4 +1,4 @@
-# Items 40-57 (requested by David 2026-11-13; 40, 46, 47 are done, see ROADMAP)
+# Items 40-58 (requested by David 2026-11-13; 40, 46, 47 are done, see ROADMAP)
 
 Read `docs/plans/DEV-NOTES.md` first. David's saves and dev build: `D:\Games\max-port-dev` (portable; current game on
 the custom map `maps\RANDOM_DESERT_50881.WRL`, which the harness needs in `/home/claude/run/home/max-port/maps`).
@@ -322,3 +322,16 @@ key to flip between portrait and overview). The text must fit the corner window 
 width in the harness; abbreviate: "Mat +42/-30"). Redrawn at the start of the player's turn and when the selection
 changes. Toggle `turn_overview` (and the key) in Actions and displays / the Toggles dialog; default off. Hot seat: each
 human team sees its own. Not tied to the game rules, works in every game (network too: it is only display).
+
+## 58 Default build speed: go back to the checked speed for every unit picked (Plan -> Sonnet; follow-up to 44)
+
+David (2026-11-14): with a default speed checked, every time a new building or unit is picked in the list the menu
+should go back to the checked speed. Today the engineer menu opens on Storage Tank, which only allows x2, so the menu
+lowers `build_rate` to 2 (`MobileBuildMenu`, src/buildmenu.cpp ~736: `if (build_rate > max_build_rate) build_rate =
+max_build_rate`) and it never goes up again: picking a unit that allows x4 still shows x2 although x4 is checked.
+- In the unit selection (the code that recomputes `max_build_rate`, ~736 builder menu, ~1105 factory menu): when
+  `build_rate_checkboxes` is on and the menu kind has a default (`default_build_rate_builder` / `_factory`), set
+  `build_rate` to the default first, then apply the existing cap, and update the x1/x2/x4 button states to match.
+- A speed the player clicked by hand in the menu is only for the current pick: picking another unit goes back to the
+  checked default (David's rule from 44: the default always wins). Without a checked default nothing changes.
+- Test in the harness: engineer menu, x4 checked, open (Storage Tank shows x2), pick a building that allows x4 -> x4.

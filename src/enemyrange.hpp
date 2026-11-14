@@ -43,6 +43,12 @@ class UnitInfo;
  */
 [[nodiscard]] bool EnemyRange_IsThreatened(UnitInfo* unit);
 
+/* a known enemy can fire at the unit, but none of the enemies that can fire at it belongs to a team that sees it now
+ * (a stealthy unit not detected, or a unit beyond the scan of the enemy but within its range), cached like
+ * EnemyRange_IsThreatened
+ */
+[[nodiscard]] bool EnemyRange_IsThreatenedHidden(UnitInfo* unit);
+
 /* a known enemy can fire at \p unit if it stood on \p square (a square of its upper left corner for a building), with
  * the enemies of the cache of EnemyRange_IsThreatened
  */
