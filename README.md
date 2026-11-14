@@ -756,7 +756,7 @@ Empty keys (Q and E by default, set in Actions and displays) and the fill and em
 storage next to it, without opening the Transfer dialog. Fill takes as much of the unit's cargo type as fits from the
 connected storage, Empty puts all of the cargo of the unit into it, limited by the free capacity of the storage. It is
 done as a normal transfer, with the usual message and voice, and it is the same order for network games. The unit must
-be next to a building of the complex, as for Transfer. If several separate complexes are in reach, Fill uses the one
+be next to a building of the complex, as for Transfer; a factory that is building counts too. If several separate complexes are in reach, Fill uses the one
 with the most of that cargo and Empty the one with the most free capacity. The buttons only show up when there is
 storage in reach. Without storage a message says so, as it does when there is nothing to move. For these units the
 E key means Empty and no longer the enter button, which keeps its number key.
@@ -781,7 +781,8 @@ the rule existed.
 
 Transfer (the x-fer button, or the X key) is also available for a connector and for other buildings without cargo of
 their own, as long as their complex has a storage unit: the cargo is taken from or put into the matching storage of the
-complex, just as if the transfer had been started from that storage. Moving the mouse over Upgrade or Upgrade All in the
+complex, just as if the transfer had been started from that storage. This includes factories while they build,
+which keep building, and a factory at work can also be the target of another unit's transfer. Moving the mouse over Upgrade or Upgrade All in the
 popup menu of a building shows what the upgrade costs and how much material the complex has. The allocation screen of
 mining stations has a Max Material button that sets the mining of all mines of the complex together: exactly the fuel
 the complex uses each turn (its power generators and other buildings; all the fuel the mines can reach when that is

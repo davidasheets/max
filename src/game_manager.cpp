@@ -335,6 +335,7 @@ static int32_t GameManager_GetAirUnitCursor(UnitInfo* unit1, int32_t grid_x, int
 static bool GameManager_IsUnitNotInAir(UnitInfo* unit);
 static UnitInfo* GameManager_GetUnitWithCargoType(Complex* complex, int32_t cargo_type);
 static UnitInfo* GameManager_GetTransferSource(UnitInfo* unit, UnitInfo* target);
+static bool GameManager_IsComplexTransferBuilding(UnitInfo* unit);
 static int32_t GameManager_GetUnitActionCursor(UnitInfo* unit1, int32_t grid_x, int32_t grid_y, UnitInfo* unit2);
 static bool GameManager_IsValidTransferTarget(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_SetUnitOrder(const UnitOrderType, const UnitOrderStateType state, UnitInfo* unit,
@@ -5047,7 +5048,8 @@ uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
                                      GameManager_GetTransferSource(&*GameManager_SelectedUnit, GameManager_Unit)) &&
                                     GameManager_Unit->GetOrder() != ORDER_CLEAR &&
                                     (GameManager_Unit->GetOrder() != ORDER_BUILD ||
-                                     GameManager_Unit->IsTransferringBuilder())) {
+                                     GameManager_Unit->IsTransferringBuilder() ||
+                                     GameManager_IsComplexTransferBuilding(GameManager_Unit))) {
                                     return CURSOR_TRANSFER;
                                 }
                             } break;
@@ -5474,7 +5476,8 @@ UnitInfo* GameManager_GetFillEmptyStorage(UnitInfo* unit, bool fill, int32_t& am
          ++it) {
         Complex* complex = (*it).GetComplex();
 
-        if (complex && (*it).team == unit->team && (*it).GetOrder() != ORDER_CLEAR && (*it).GetOrder() != ORDER_BUILD &&
+        /* a factory at work is part of its complex too, the transfer goes through the storage */
+        if (complex && (*it).team == unit->team && (*it).GetOrder() != ORDER_CLEAR &&
             GameManager_IsUnitNextToPosition(it->Get(), unit->grid_x, unit->grid_y) &&
             std::find(complexes.begin(), complexes.end(), complex) == complexes.end()) {
             UnitInfo* storage = nullptr;
@@ -6892,6 +6895,14 @@ int32_t GameManager_GetAirUnitCursor(UnitInfo* unit1, int32_t grid_x, int32_t gr
 
 bool GameManager_IsUnitNotInAir(UnitInfo* unit) {
     return !(unit->flags & MOBILE_AIR_UNIT) || !(unit->flags & HOVERING);
+}
+
+/* a building of a complex without cargo of its own, e.g. a factory: a transfer with it goes through the storage of its
+ * complex (GameManager_TransferCargo), its own order is not touched
+ */
+bool GameManager_IsComplexTransferBuilding(UnitInfo* unit) {
+    return (unit->flags & STATIONARY) && unit->GetComplex() &&
+           ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType() == Unit::CargoType::CARGO_TYPE_NONE;
 }
 
 UnitInfo* GameManager_GetTransferSource(UnitInfo* unit, UnitInfo* target) {

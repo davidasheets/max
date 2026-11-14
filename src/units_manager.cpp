@@ -673,6 +673,11 @@ bool UnitsManager_HasComplexTransferUnit(UnitInfo* unit) {
 }
 
 void UnitsManager_Popup_InitCommons(UnitInfo* unit, struct PopupButtons* buttons) {
+    /* a building without cargo of its own transfers through the storage of its complex, a factory at work keeps its
+     * build order
+     */
+    const bool is_complex_transfer = UnitsManager_HasComplexTransferUnit(unit);
+
     if (GameManager_PlayMode == PLAY_MODE_SIMULTANEOUS_MOVES && unit->GetBaseValues()->GetAttribute(ATTRIB_AMMO) > 0 &&
         unit->GetUnitType() != COMMANDO) {
         UnitsManager_RegisterButton(buttons, unit->disabled_reaction_fire, _(b0b9), '4',
@@ -681,8 +686,9 @@ void UnitsManager_Popup_InitCommons(UnitInfo* unit, struct PopupButtons* buttons
 
     if (((ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType() > Unit::CargoType::CARGO_TYPE_NONE &&
           ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType() <= Unit::CargoType::CARGO_TYPE_GOLD) ||
-         UnitsManager_HasComplexTransferUnit(unit)) &&
-        unit->GetOrder() != ORDER_CLEAR && (unit->GetOrder() != ORDER_BUILD || unit->IsTransferringBuilder())) {
+         is_complex_transfer) &&
+        unit->GetOrder() != ORDER_CLEAR &&
+        (unit->GetOrder() != ORDER_BUILD || unit->IsTransferringBuilder() || is_complex_transfer)) {
         UnitsManager_RegisterButton(buttons, unit->cursor == 3, _(886b), '3', &UnitsManager_Popup_OnClick_Transfer);
     }
 
