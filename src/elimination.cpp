@@ -67,6 +67,13 @@ void Elimination_InitOff() {
     Elimination_Counters.fill(0);
 }
 
+void Elimination_InitDefaults() {
+    Elimination_InitOff();
+
+    /* the default is off, but a custom game saved before the rule existed can switch it on in the Rules dialog */
+    Elimination_HasState = Ai_IsCustomGameSetup();
+}
+
 void Elimination_Init() {
     Elimination_InitOff();
 

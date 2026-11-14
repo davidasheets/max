@@ -42,6 +42,15 @@ static bool AutoBulldozers_On;
 /* the game has the rules in its state, Init() and a loaded save file with the rules set it */
 static bool RepairUpgrade_HasState;
 
+/* the defaults of the rules, as in settings.cpp: a save from before a rule existed takes its default */
+static constexpr bool RepairUpgrade_DefaultOn{false};
+static constexpr bool BuilderSupply_DefaultOn{true};
+static constexpr bool BulldozerFix_DefaultOn{true};
+static constexpr bool TransportBuilders_DefaultOn{true};
+static constexpr bool FactoryProgress_DefaultOn{true};
+static constexpr bool MiningSpare_DefaultOn{true};
+static constexpr bool AutoBulldozers_DefaultOn{true};
+
 void RepairUpgrade_InitOff() {
     RepairUpgrade_HasState = false;
     RepairUpgrade_On = false;
@@ -51,7 +60,22 @@ void RepairUpgrade_InitOff() {
     FactoryProgress_On = false;
     MiningSpare_On = false;
     /* not a rule of the game but a help for the player: every game can have it, see AutoBulldozers_IsAvailable() */
-    AutoBulldozers_On = ResourceManager_GetSettings()->GetNumericValue("auto_bulldozers") != 0;
+    AutoBulldozers_On = AutoBulldozers_DefaultOn;
+}
+
+void RepairUpgrade_InitDefaults() {
+    RepairUpgrade_InitOff();
+
+    /* a campaign or scenario game has the rules off, as a new one does */
+    if (Ai_IsCustomGameSetup() && !Remote_IsNetworkGame) {
+        RepairUpgrade_HasState = true;
+        RepairUpgrade_On = RepairUpgrade_DefaultOn;
+        BuilderSupply_On = BuilderSupply_DefaultOn;
+        BulldozerFix_On = BulldozerFix_DefaultOn;
+        TransportBuilders_On = TransportBuilders_DefaultOn;
+        FactoryProgress_On = FactoryProgress_DefaultOn;
+        MiningSpare_On = MiningSpare_DefaultOn;
+    }
 }
 
 void RepairUpgrade_Init() {
@@ -67,6 +91,8 @@ void RepairUpgrade_Init() {
         FactoryProgress_On = ResourceManager_GetSettings()->GetNumericValue("factory_keeps_progress") != 0;
         MiningSpare_On = ResourceManager_GetSettings()->GetNumericValue("mining_spare_capacity") != 0;
     }
+
+    AutoBulldozers_On = ResourceManager_GetSettings()->GetNumericValue("auto_bulldozers") != 0;
 }
 
 bool RepairUpgrade_IsOn() { return RepairUpgrade_On && !Remote_IsNetworkGame; }
@@ -148,14 +174,18 @@ bool RepairUpgrade_LoadState(const std::string& text) {
         const json data = json::parse(text);
 
         if (data.is_object()) {
-            RepairUpgrade_On = data.value("on", 0) != 0;
-            BuilderSupply_On = data.value("supply_busy_builders", 0) != 0;
-            BulldozerFix_On = data.value("bulldozer_pile_fix", 0) != 0;
-            TransportBuilders_On = data.value("transport_builders", 0) != 0;
-            FactoryProgress_On = data.value("factory_keeps_progress", 0) != 0;
-            MiningSpare_On = data.value("mining_spare_capacity", 0) != 0;
-            /* a save from before auto bulldozers takes the setting */
-            AutoBulldozers_On = data.value("auto_bulldozers", AutoBulldozers_On ? 1 : 0) != 0;
+            /* a rule that the save does not have yet takes its default */
+            const auto read = [&data](const char* key, bool default_on) {
+                return data.value(key, default_on ? 1 : 0) != 0;
+            };
+
+            RepairUpgrade_On = read("on", RepairUpgrade_DefaultOn);
+            BuilderSupply_On = read("supply_busy_builders", BuilderSupply_DefaultOn);
+            BulldozerFix_On = read("bulldozer_pile_fix", BulldozerFix_DefaultOn);
+            TransportBuilders_On = read("transport_builders", TransportBuilders_DefaultOn);
+            FactoryProgress_On = read("factory_keeps_progress", FactoryProgress_DefaultOn);
+            MiningSpare_On = read("mining_spare_capacity", MiningSpare_DefaultOn);
+            AutoBulldozers_On = read("auto_bulldozers", AutoBulldozers_DefaultOn);
             RepairUpgrade_HasState = true;
         }
 

@@ -36,6 +36,8 @@ class UnitInfo;
 /* new game */
 void RepairUpgrade_Init();
 void RepairUpgrade_InitOff();
+/// A custom game saved before the rules existed: every rule takes its default and can be changed (Rules dialog).
+void RepairUpgrade_InitDefaults();
 
 [[nodiscard]] bool RepairUpgrade_IsOn();
 

@@ -44,6 +44,8 @@ void Elimination_Init();
 
 /* The rule is off, used by saved games from before it existed. */
 void Elimination_InitOff();
+/// A game saved before the rule existed: the rule takes its default (off) and a custom game can change it.
+void Elimination_InitDefaults();
 
 /* Called once at the end of every game turn. */
 void Elimination_EndTurn();

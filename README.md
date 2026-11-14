@@ -328,9 +328,10 @@ settings for it, kept in the `OPTIONS` section of `settings.json`:
 - `eliminate_humans`: 1 lets the rule eliminate human players as well, 0 (the default) only computer players.
 
 The values and the counts are kept in the save files of the game. The rule is off in network games, campaign,
-scenario and training games, and in saves from before it existed. Rules... in the Preferences of a running game edits
+scenario and training games. Rules... in the Preferences of a running game edits
 the rules of that game (Elimination and the three rules below it), so the next save keeps the new values; in those
-games where the rules are off the rows are dimmed. A change applies from the next end of turn. The counters stay, so
+games where the rules are off the rows are dimmed. A custom game saved before a rule existed loads that rule with its
+default (the default of its setting, not your own setting) and can change it like any other. A change applies from the next end of turn. The counters stay, so
 a team that is already out of units for more turns than the new limit is eliminated at the next end of turn; switching
 the rule off resets them.
 
@@ -341,7 +342,7 @@ and go right and down. When it stands on another square of the pile than the upp
 debris lying next to the pile. With "Bulldozer pile fix" set to Yes in the Rules dialog (`bulldozer_pile_fix` in
 `OPTIONS`, 1 by default for new games) it collects the squares of the pile only. The overflow warning and the clearing
 line of the unit info window show what will actually be collected. Kept in the save files; network, campaign and
-scenario games and older saves use the original rule.
+scenario games use the original rule, older custom saves start with the default.
 
 ### Auto bulldozers
 
@@ -358,7 +359,7 @@ Auto of a team do not go for the same debris, each one claims the debris it head
 Any order you give the bulldozer (move, Sentry, Remove, Transfer) turns Auto off. The state is kept in the save files; the
 rule is off in network games and computer players do not use it. Unlike the other rules it only helps the player, so it
 can be switched in any running game from the Rules dialog of the preferences, also in campaign and scenario games and in
-games saved before it existed (these start with the `auto_bulldozers` setting). With the rule off, the Auto button is gone
+games saved before it existed (these start with the default, Yes). With the rule off, the Auto button is gone
 and bulldozers that were on Auto stop at their next turn.
 
 ### Pick up builders
@@ -370,8 +371,8 @@ its building, the transport flies to the builder's square, lands and loads it. A
 the building takes the builder in the same way, the builder leaves its building onto the transport. Either way the
 building starts up as if the builder had left onto a square, and the builder can be unloaded anywhere later. Builders
 that still have a path of roads or other ground cover to build are not picked up. Like the other rules it is kept in
-save files, is off in network, campaign and scenario games and in games saved before it existed, and can be changed
-in a running custom game from the Rules dialog of the preferences. The computer players do not use it.
+save files, is off in network, campaign and scenario games (older custom saves start with the default), and can be
+changed in a running custom game from the Rules dialog of the preferences. The computer players do not use it.
 
 ### Factories keep progress
 
@@ -379,7 +380,7 @@ In the original game, pressing Done on the build menu of a factory that is build
 even when nothing was changed. With "Factories keep progress" set to Yes in the Rules dialog (`factory_keeps_progress`
 in `OPTIONS`, 1 by default) the unit goes on with the turns it had left, as long as it is still first on the list; a
 different first unit starts from the beginning. It is kept in save files like the other rules, and is off in network,
-campaign and scenario games and in games saved before it existed.
+campaign and scenario games; older custom saves start with the default.
 
 ### Use spare mining
 
@@ -451,7 +452,8 @@ an Upgrade button; in that mode the repair cursor shows over units that can be u
 for the same material a depot takes (a quarter of the unit's cost), paid from the repair unit's cargo. Buildings still
 upgrade from their complex, aircraft and units inside depots, hangars and docks from those. Computer players use
 nearby repair units for their upgrades too, and fetch material for them when the cargo is short. Like the other rules
-it is kept in the save files and is off in network, campaign and scenario games and in older saves.
+it is kept in the save files and is off in network, campaign and scenario games; older custom saves start with the
+default (off).
 
 ### Up to 8 teams
 

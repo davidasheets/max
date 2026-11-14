@@ -577,8 +577,8 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
         AiTargeting_InitClassic();
         AiEconomy_InitDefaults();
         AiResearch_InitDefaults();
-        Elimination_InitOff();
-        RepairUpgrade_InitOff();
+        Elimination_InitDefaults();
+        RepairUpgrade_InitDefaults();
         EconomyReport_ClearHistory();
         SurveyCoordination_Clear();
         AutoBulldozer_Clear();
@@ -624,14 +624,14 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
             (void)RepairUpgrade_LoadState(extensions["repair_upgrades"].dump());
 
         } else {
-            RepairUpgrade_InitOff();
+            RepairUpgrade_InitDefaults();
         }
 
         if (extensions.contains("elimination")) {
             (void)Elimination_LoadState(extensions["elimination"].dump());
 
         } else {
-            Elimination_InitOff();
+            Elimination_InitDefaults();
         }
 
         if (extensions.contains("economy_history")) {
