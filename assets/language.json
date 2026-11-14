@@ -10288,13 +10288,13 @@
 			"en-US": "Blink: selected enemy"
 		},
 		"dd94": {
-			"en-US": "While you have an enemy unit selected, your units that it can fire at blink. Off: no marks."
+			"en-US": "While you have an enemy unit selected, your units that it can fire at get a blinking target mark in their upper left corner. Off: no marks."
 		},
 		"dd96": {
 			"en-US": "Blink: any enemy"
 		},
 		"dd97": {
-			"en-US": "Your units that any enemy unit you can see can fire at blink, all the time. Enemies you cannot see are not counted. Off: no marks."
+			"en-US": "Your units that any enemy unit you can see can fire at get a blinking target mark in their upper left corner, all the time. Enemies you cannot see are not counted. Off: no marks."
 		},
 		"dd98": {
 			"en-US": "In Enemy Range"

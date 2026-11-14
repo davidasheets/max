@@ -679,7 +679,7 @@ edited by hand to use any color of the palette:
 | `color_idle_engineers` | 5 (orange) | stripes on idle engineers |
 | `color_idle_surveyors` | 45 (purple) | stripes on idle surveyors |
 | `color_upgradable` | 2 (green) | arrow on upgradable buildings and units |
-| `color_in_range` | 1 (red) | blinking stripes on your units that an enemy can fire at |
+| `color_in_range` | 1 (red) | the blinking target mark on your units that an enemy can fire at |
 
 The 32 colors of the window are all from the part of the palette that is the same on every planet: the planets replace
 the entries 64 to 159 and color cycle parts of 9 to 31 and 96 to 127, so the entries 0 to 8, 32 to 63 and 160 to 255
@@ -800,9 +800,10 @@ there.
 
 ### Units in enemy range blink
 
-Two displays of Actions and displays make your units blink in red stripes while an enemy can fire at them. The stripes
-are on the unit itself (not on the whole square), shown in the first half of the pulse and gone in the second half, which
-tells them from the steadily pulsing stripes of buildings that are off. They come first when a unit has other markers.
+Two displays of Actions and displays put a small blinking target mark (a red circle with a vertical and a horizontal
+line through it, black outline) in the upper left corner of your units while an enemy can fire at them, like the
+upgrade arrow in the upper right corner; it blinks twice as fast as the other markers. It is left out when zoomed out
+too far for it to be recognized.
 In Selected Enemy Range (`mark_in_selected_enemy_range`, on by default) marks the units of the player that the enemy
 unit that is selected now can fire at; you can click an enemy unit you can see to select it, and the marks go when you
 select something else. In Enemy Range (`mark_in_enemy_range`, off by default) marks all units of the player that any

@@ -89,6 +89,7 @@ static void DrawMap_GetUnitMapBounds(UnitInfo* unit, Rect& bounds);
 static void DrawMap_RenderMarker(UnitInfoGroup* group, UnitInfo* unit, Color color,
                                  const std::vector<uint8_t>* before = nullptr);
 static void DrawMap_RenderUpgradeArrow(UnitInfoGroup* group, UnitInfo* unit);
+static void DrawMap_RenderTargetMark(UnitInfoGroup* group, UnitInfo* unit);
 static void DrawMap_DrawGridLineVertical(WindowInfo* window, const Rect& pixel_bounds, int32_t x, int32_t y1,
                                          int32_t y2, uint8_t color, bool dotted);
 static void DrawMap_DrawGridLineHorizontal(WindowInfo* window, const Rect& pixel_bounds, int32_t y, int32_t x1,
@@ -161,6 +162,9 @@ static constexpr uint8_t DrawMap_OffBuildingPulseLevels[] = {2, 3, 4, 5, 6, 5, 4
 static constexpr uint64_t DrawMap_OffBuildingPulseInterval{TIMER_FPS_TO_MS(10)};
 
 /* flashing debris is shown for the first half of the pulse and blanked, or inverted, for the second half */
+/* the target mark of units in enemy range blinks twice as fast: on for two pulse steps, off for two */
+static bool DrawMap_IsFastBlinkOffPhase() { return (DrawMap_OffBuildingPulseStep / 2) % 2 != 0; }
+
 static bool DrawMap_IsFlashOffPhase() {
     return DrawMap_OffBuildingPulseStep >= std::size(DrawMap_OffBuildingPulseLevels) / 2;
 }
@@ -620,11 +624,6 @@ static bool DrawMap_IsInRangeMarked(UnitInfo* unit) {
 
 /* the color of the hatch the unit gets, -1 for none */
 int32_t DrawMap_GetMarkColor(UnitInfo* unit) {
-    /* in range of an enemy comes first and blinks, in the off half of the pulse the unit has no marker at all */
-    if (DrawMap_IsInRangeMarked(unit)) {
-        return DrawMap_IsFlashOffPhase() ? -1 : DrawMap_ColorInRange;
-    }
-
     if (DrawMap_IsBuildingOff(unit)) {
         const bool is_generator = unit->GetUnitType() == POWGEN || unit->GetUnitType() == POWERSTN;
 
@@ -991,6 +990,78 @@ void DrawMap_RenderUpgradeArrow(UnitInfoGroup* group, UnitInfo* unit) {
                        is_arrow(arrow_x, arrow_y - 1) || is_arrow(arrow_x, arrow_y + 1) ||
                        is_arrow(arrow_x - 1, arrow_y - 1) || is_arrow(arrow_x + 1, arrow_y - 1) ||
                        is_arrow(arrow_x - 1, arrow_y + 1) || is_arrow(arrow_x + 1, arrow_y + 1)) {
+                line[x] = COLOR_BLACK;
+            }
+        }
+    }
+}
+
+/* A small target mark (a circle with a vertical and a horizontal line through its center) with a black outline in
+ * the upper left corner of the unit, in the "In Enemy Range" colour, kept to the dirty zone being drawn. Same size
+ * rules as the upgrade arrow in the upper right corner.
+ */
+void DrawMap_RenderTargetMark(UnitInfoGroup* group, UnitInfo* unit) {
+    constexpr int32_t DrawMap_TargetMarkMinTileSize = 16;
+    constexpr int32_t DrawMap_TargetMarkMinSize = 7;
+    constexpr int32_t DrawMap_TargetMarkMargin = 2;
+
+    const int32_t tile_size = (GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
+
+    if (tile_size < DrawMap_TargetMarkMinTileSize) {
+        return;
+    }
+
+    WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const int32_t half_size = DrawMap_GetUnitHalfSize(unit);
+    const int32_t unit_ulx =
+        (((unit->x - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
+    const int32_t unit_uly =
+        (((unit->y - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly;
+    const Rect* zone = group->GetBounds2();
+
+    /* an odd size so that the lines go through the middle pixel; the ring is one pixel wide */
+    const int32_t size = std::max(DrawMap_TargetMarkMinSize, tile_size / 5) | 1;
+    const int32_t center = size / 2;
+    const int32_t outer = center * center + center;
+    const int32_t inner = (center - 1) * (center - 1) + (center - 1);
+    const int32_t ulx = unit_ulx + DrawMap_TargetMarkMargin + 1;
+    const int32_t uly = unit_uly + DrawMap_TargetMarkMargin + 1;
+
+    const auto is_mark = [&](int32_t x, int32_t y) {
+        if (x < 0 || y < 0 || x >= size || y >= size) {
+            return false;
+        }
+
+        const int32_t dx = x - center;
+        const int32_t dy = y - center;
+        const int32_t distance = dx * dx + dy * dy;
+
+        if (distance > outer) {
+            return false;
+        }
+
+        return distance > inner || dx == 0 || dy == 0;
+    };
+
+    const int32_t left = std::max({ulx - 1, zone->ulx, 0});
+    const int32_t top = std::max({uly - 1, zone->uly, 0});
+    const int32_t right = std::min({ulx + size + 1, zone->lrx, static_cast<int32_t>(WindowManager_MapWidth)});
+    const int32_t bottom = std::min({uly + size + 1, zone->lry, static_cast<int32_t>(WindowManager_MapHeight)});
+
+    for (int32_t y = top; y < bottom; ++y) {
+        uint8_t* line = &window->buffer[y * window->width];
+
+        for (int32_t x = left; x < right; ++x) {
+            const int32_t mark_x = x - ulx;
+            const int32_t mark_y = y - uly;
+
+            if (is_mark(mark_x, mark_y)) {
+                line[x] = static_cast<uint8_t>(DrawMap_ColorInRange);
+
+            } else if (is_mark(mark_x - 1, mark_y) || is_mark(mark_x + 1, mark_y) || is_mark(mark_x, mark_y - 1) ||
+                       is_mark(mark_x, mark_y + 1) || is_mark(mark_x - 1, mark_y - 1) ||
+                       is_mark(mark_x + 1, mark_y - 1) || is_mark(mark_x - 1, mark_y + 1) ||
+                       is_mark(mark_x + 1, mark_y + 1)) {
                 line[x] = COLOR_BLACK;
             }
         }
@@ -1375,16 +1446,10 @@ void DrawMap_RenderAirShadow(UnitInfoGroup* group, UnitInfo* unit) { unit->Rende
 void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
     const int32_t mark_color = DrawMap_GetMarkColor(unit);
     /* an idle builder gets its stripes on its own picture only, not on the whole square */
-    const bool mark_picture_only = mark_color >= 0 && (DrawMap_IsIdleBuilder(unit) || DrawMap_IsInRangeMarked(unit));
+    const bool mark_picture_only = mark_color >= 0 && DrawMap_IsIdleBuilder(unit);
     std::vector<uint8_t> before;
 
-    if (mark_picture_only && mode && (unit->flags & BUILDING)) {
-        /* a building has connectors, whatever its drawing changes gets stripes, its shadow and connectors included */
-        before = DrawMap_SaveMarkerArea(DrawMap_GetMarkerArea(group, unit));
-
-        unit->RenderWithConnectors(group->GetBounds2());
-
-    } else if (mark_picture_only) {
+    if (mark_picture_only) {
         /* the shadow goes first and counts as background, so that only the unit itself gets the stripes */
         if (mode) {
             unit->RenderOwnShadow(group->GetBounds2());
@@ -1407,6 +1472,11 @@ void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
 
     if ((DrawMap_MarkUpgradableBuildings || DrawMap_MarkUpgradableUnits) && DrawMap_HasUpgradeMarker(unit)) {
         DrawMap_RenderUpgradeArrow(group, unit);
+    }
+
+    /* in range of an enemy: a blinking target mark in the upper left corner */
+    if (DrawMap_IsInRangeMarked(unit) && !DrawMap_IsFastBlinkOffPhase()) {
+        DrawMap_RenderTargetMark(group, unit);
     }
 
     if ((unit->flags & SELECTABLE) && GameManager_IsInsideMapView(unit)) {

@@ -203,7 +203,8 @@ out below the minimum tile size):
 
 - **On mining stations, one X per cargo, each in its own place** (David 2026-11-13): a black X for material, a green X
   for fuel, a gold X for gold, shown only for the cargo that overflows. Places: the upper right corner is the upgrade
-  arrow, so material upper left, fuel lower left, gold lower right (check in the harness that they do not hide the
+  arrow and the upper left corner the blinking target mark of items 55/56, so the three X marks go along the bottom
+  edge: material lower left, fuel bottom middle, gold lower right (check in the harness that they do not hide the
   station's own lights/details at the common zoom levels). Condition per station and cargo: the station mines that
   cargo this turn (its allocation of it > 0) and the complex's storage for it is full, i.e. production of it is lost
   (`Complex::GetCargoInfo` for stored/capacity; the production manager and EconomyReport stats already compute
