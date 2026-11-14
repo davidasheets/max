@@ -1,6 +1,15 @@
 include(versions)
 include(FetchContent)
 
+find_package(Patch)
+
+if(NOT Patch_FOUND)
+	message(FATAL_ERROR "Patch tool is required.")
+endif()
+
+# win32.c: inet_ntoa() takes a copy of the address instead of a type-punned pointer (-Wstrict-aliasing)
+set(ENET_PATCH ${Patch_EXECUTABLE} -p0 < ${PROJECT_SOURCE_DIR}/cmake/patches/enet.patch)
+
 if(ENET_RELEASE)
 	if(EXISTS ${PROJECT_SOURCE_DIR}/dependencies/${ENET_FILE})
 		file(${ENET_HASH_TYPE} ${PROJECT_SOURCE_DIR}/dependencies/${ENET_FILE} ENET_FILE_HASH)
@@ -17,6 +26,8 @@ if(ENET_RELEASE)
 		URL_HASH ${ENET_HASH_TYPE}=${ENET_HASH}
 		DOWNLOAD_EXTRACT_TIMESTAMP FALSE
 		OVERRIDE_FIND_PACKAGE
+		PATCH_COMMAND ${ENET_PATCH}
+		UPDATE_DISCONNECTED TRUE
 		EXCLUDE_FROM_ALL
 	)
 else()
@@ -27,6 +38,8 @@ else()
 		GIT_TAG ${ENET_TAG}
 		DOWNLOAD_EXTRACT_TIMESTAMP FALSE
 		OVERRIDE_FIND_PACKAGE
+		PATCH_COMMAND ${ENET_PATCH}
+		UPDATE_DISCONNECTED TRUE
 		EXCLUDE_FROM_ALL
 	)
 endif()

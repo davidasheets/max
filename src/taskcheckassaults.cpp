@@ -36,7 +36,8 @@ TaskCheckAssaults::~TaskCheckAssaults() {}
 
 void TaskCheckAssaults::CheckAssaults() {
     AILOG(log, "Task check assaults");
-    uint16_t unit_count = 0;
+    /* only the log reads it, a build without AI logs does not */
+    [[maybe_unused]] uint16_t unit_count = 0;
 
     if (unit_iterator == UnitsManager_MobileAirUnits.End() && IsProcessingNeeded()) {
         SetProcessingNeeded(false);
