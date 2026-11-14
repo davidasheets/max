@@ -291,7 +291,7 @@ display toggles), not in the full More Preferences page. Hover help, README.
 The danger test is the same one item 51 needs (keep auto units out of harm); build it once (e.g. a small
 `enemyrange.cpp`: for a team, which squares/units known enemies can fire at) and use it for 51, 55 and 56.
 
-## 57 Turn overview in place of the unit portrait (Plan -> Sonnet; Opus for the kill attribution)
+## 57 Turn overview in place of the unit portrait (Plan -> Sonnet)
 
 David: a toggle that shows an overview of the last turn instead of the unit portrait (the animated picture in the
 upper left corner, `WINDOW_CORNER_FLIC`): material earned/spent, fuel earned/spent, gold earned/spent, units built,
@@ -301,7 +301,10 @@ Contents (the player's team, the turn that just ended; a small font, two columns
 - Material, fuel, gold: mined, used (buildings' upkeep, building and unit production, research/upgrades), and the
   change of the stores (+/-), plus "lost" if a store was full (ties in with item 48).
 - Units built (count, and the types if room: "2 tanks, 1 scout"), buildings finished, units lost, buildings lost.
-- Enemies killed (units and buildings), debris collected (auto bulldozers), units upgraded.
+- Debris collected (auto bulldozers), units upgraded.
+- Enemies killed: only if it turns out to be easy (David 2026-11-13: leave it out if it is hard). Check whether the
+  place where a unit is destroyed already knows the attacker's team for direct fire, mines and units destroyed in
+  transports; if not, skip it.
 - Research: topics advanced/finished; gold spent on upgrades (`stats_gold_spent_on_upgrades` delta).
 - Score and its change, rank among the teams; eco-sphere points; for a time-limit game the turns left.
 - Optional second page (click the overview to flip): the same totals since the start of the game.
@@ -310,8 +313,7 @@ Sources: `EconomyReport` (per-turn history: mined/used rates, unit counts; recor
 `stats_gold_spent_on_upgrades`, `score_graph`). What is missing must be counted: a small per-team "turn summary"
 accumulator reset at the start of the team's turn and filled by events: material actually consumed by production
 (builders/factories per turn, `Cargo_GetRawConsumptionRate`), units built (where `stats_units_built` grows), losses
-(where `casualties` grows), kills (the destroying attack knows the attacker's team: count it there, Opus to find the
-exact place for direct fire, mines, and units destroyed in transports), debris collected (ORDER_CLEAR completion).
+(where `casualties` grows), debris collected (ORDER_CLEAR completion).
 The summary of the last turn is saved in the save extensions so it shows after a load.
 
 Display: when the toggle is on, the corner shows the overview while no unit is selected (and optionally always, with a
