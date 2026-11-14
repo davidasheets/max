@@ -48,6 +48,7 @@
 #include "settings.hpp"
 #include "surveycoordination.hpp"
 #include "task_manager.hpp"
+#include "taskautobulldozer.hpp"
 #include "taskautosurvey.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
@@ -430,6 +431,7 @@ void Ai_Init() {
     RepairUpgrade_Init();
     EconomyReport_ClearHistory();
     SurveyCoordination_Clear();
+    AutoBulldozer_Clear();
 
     TaskManager.Clear();
 
@@ -462,6 +464,12 @@ void Ai_AddUnitToTrackerList(UnitInfo* unit) { TaskManager.EnqueueUnitForReactio
 
 void Ai_EnableAutoSurvey(UnitInfo* unit) {
     SmartPointer<Task> task(new (std::nothrow) TaskAutoSurvey(unit));
+
+    TaskManager.AppendTask(*task);
+}
+
+void Ai_EnableAutoBulldozer(UnitInfo* unit) {
+    SmartPointer<Task> task(new (std::nothrow) TaskAutoBulldozer(unit));
 
     TaskManager.AppendTask(*task);
 }

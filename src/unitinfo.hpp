@@ -321,6 +321,8 @@ public:
     void SpawnNewUnit();
     /* the material a bulldozer collects when it clears \p rubble, see SpawnNewUnit() */
     [[nodiscard]] int32_t GetDebrisMaterial(UnitInfo* rubble) const;
+    /* the same for a bulldozer that stands on \p stand_square, where it would clear \p rubble from */
+    [[nodiscard]] int32_t GetDebrisMaterialAt(UnitInfo* rubble, Point stand_square) const;
     void ReadPacket(NetPacket& packet);
     void WritePacket(NetPacket& packet);
     void Reload(UnitInfo* parent);
@@ -451,6 +453,7 @@ public:
     bool damaged_this_turn;
     bool disabled_reaction_fire;
     bool auto_survey;
+    bool auto_bulldozer;
     uint8_t research_topic;
     uint8_t moved;
     bool bobbed;

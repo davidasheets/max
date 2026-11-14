@@ -50,6 +50,7 @@ void BulldozerFix_SetOn(bool on);
 void TransportBuilders_SetOn(bool on);
 void FactoryProgress_SetOn(bool on);
 void MiningSpare_SetOn(bool on);
+void AutoBulldozers_SetOn(bool on);
 
 /* \p repair_unit may upgrade \p unit now: the rule is on, both are of one team, \p unit is a mobile unit next to it
  * that is not in the air and has older values than the team's research
@@ -91,5 +92,11 @@ bool RepairUpgrade_LoadState(const std::string& text);
  * moved mining away from material where free capacity was there. Kept like the rules above.
  */
 [[nodiscard]] bool MiningSpare_IsOn();
+
+/* Game rule: a bulldozer of a human player has an Auto button, it then clears the debris it can see and brings the
+ * material to a complex on its own ("auto_bulldozers" in OPTIONS), see taskautobulldozer.hpp. Kept like the rules
+ * above.
+ */
+[[nodiscard]] bool AutoBulldozers_IsOn();
 
 #endif /* REPAIRUPGRADE_HPP */

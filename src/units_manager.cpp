@@ -54,6 +54,7 @@
 #include "smartlist.hpp"
 #include "sound_manager.hpp"
 #include "survey.hpp"
+#include "taskautobulldozer.hpp"
 #include "teamunits.hpp"
 #include "unitevents.hpp"
 #include "unitinfo.hpp"
@@ -136,6 +137,8 @@ static bool UnitsManager_IsFactory(ResourceID unit_type);
 static void UnitsManager_ClearDelayedReaction(SmartList<UnitInfo>* units);
 static void UnitsManager_ClearDelayedReactions();
 static void UnitsManager_PerformAutoSurvey(UnitInfo* unit);
+static void UnitsManager_PerformAutoBulldozer(UnitInfo* unit);
+static void UnitsManager_Popup_OnClick_AutoBulldozer(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_DeployMasterBuilder(UnitInfo* unit);
 static bool UnitsManager_PursueEnemy(UnitInfo* unit);
 static bool UnitsManager_InitUnitMove(UnitInfo* unit);
@@ -388,6 +391,7 @@ void UnitsManager_Popup_OnClick_Sentry(ButtonID bid, UnitInfo* unit) {
     unit->path = nullptr;
     unit->disabled_reaction_fire = false;
     unit->auto_survey = false;
+    AutoBulldozer_Stop(unit);
 
     if (Remote_IsNetworkGame) {
         Remote_SendNetPacket_38(unit);
@@ -1236,6 +1240,9 @@ void UnitsManager_Popup_OnClick_StopRemove(ButtonID bid, UnitInfo* unit) {
 
     GameManager_DeinitPopupButtons(true);
 
+    /* an order of the player ends Auto */
+    AutoBulldozer_Stop(unit);
+
     if (unit->GetOrder() == ORDER_CLEAR) {
         GameManager_SelectBuildSite(unit);
         GameManager_EnableMainMenu(unit);
@@ -1295,7 +1302,34 @@ void UnitsManager_Popup_InitRemove(UnitInfo* unit, struct PopupButtons* buttons)
         UnitsManager_RegisterButton(buttons, false, _(9737), '0', &UnitsManager_Popup_OnClick_StopRemove);
     }
 
+    /* '1' is free in the popup of a bulldozer, see also UnitsManager_Popup_InitCommons() */
+    if (AutoBulldozers_IsOn() && UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER &&
+        unit->GetUnitType() == BULLDOZR && unit->GetOrder() != ORDER_CLEAR &&
+        buttons->popup_count < UNITINFO_MAX_POPUP_BUTTON_COUNT) {
+        UnitsManager_RegisterButton(buttons, unit->auto_bulldozer, _(0286), '1',
+                                    &UnitsManager_Popup_OnClick_AutoBulldozer);
+    }
+
     UnitsManager_Popup_InitCommons(unit, buttons);
+}
+
+void UnitsManager_Popup_OnClick_AutoBulldozer(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+    unit->auto_bulldozer = !unit->auto_bulldozer;
+
+    if (unit->GetOrder() == ORDER_SENTRY) {
+        UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    }
+
+    if (unit->auto_bulldozer) {
+        Ai_EnableAutoBulldozer(unit);
+
+    } else {
+        AutoBulldozer_Release(unit);
+        unit->RemoveTasks();
+    }
+
+    GameManager_UpdateInfoDisplay(unit);
 }
 
 bool UnitsManager_FindValidPowerGeneratorPosition(uint16_t team, int16_t* grid_x, int16_t* grid_y) {
@@ -2786,6 +2820,24 @@ void UnitsManager_PerformAutoSurvey(UnitInfo* unit) {
     }
 }
 
+void UnitsManager_PerformAutoBulldozer(UnitInfo* unit) {
+    if (unit->auto_bulldozer && GameManager_PlayMode != PLAY_MODE_UNKNOWN && GameManager_IsActiveTurn(unit->team)) {
+        if (!Remote_IsNetworkGame || !UnitsManager_TeamInfo[unit->team].finished_turn) {
+            if (!AutoBulldozers_IsOn() || UnitsManager_TeamInfo[unit->team].team_type != TEAM_TYPE_PLAYER) {
+                /* the rule is off, or the unit is not of a human player */
+                AutoBulldozer_Stop(unit);
+
+            } else {
+                if (!unit->GetTask()) {
+                    Ai_EnableAutoBulldozer(unit);
+                }
+
+                unit->ScheduleDelayedTasks(false);
+            }
+        }
+    }
+}
+
 void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
     if (unit->GetUnitType() != ROAD && unit->GetUnitType() != WTRPLTFM) {
         switch (unit->GetOrderState()) {
@@ -2797,11 +2849,13 @@ void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
                 }
 
                 UnitsManager_PerformAutoSurvey(unit);
+                UnitsManager_PerformAutoBulldozer(unit);
                 unit->Animate();
             } break;
 
             case ORDER_STATE_READY_TO_EXECUTE_ORDER: {
                 UnitsManager_PerformAutoSurvey(unit);
+                UnitsManager_PerformAutoBulldozer(unit);
                 unit->Animate();
             } break;
 
@@ -2820,6 +2874,7 @@ void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
                 }
 
                 UnitsManager_PerformAutoSurvey(unit);
+                UnitsManager_PerformAutoBulldozer(unit);
                 unit->Animate();
             } break;
         }
@@ -2862,6 +2917,7 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
         case ORDER_STATE_EXECUTING_ORDER: {
             if (!UnitsManager_PursueEnemy(unit)) {
                 UnitsManager_PerformAutoSurvey(unit);
+                UnitsManager_PerformAutoBulldozer(unit);
                 unit->Animate();
             }
         } break;
@@ -2908,6 +2964,7 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
         case ORDER_STATE_MOVE_GETTING_PATH: {
             if (!UnitsManager_PursueEnemy(unit)) {
                 UnitsManager_PerformAutoSurvey(unit);
+                UnitsManager_PerformAutoBulldozer(unit);
                 unit->Animate();
             }
         } break;
@@ -2951,6 +3008,7 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
 
             if (!UnitsManager_PursueEnemy(unit)) {
                 UnitsManager_PerformAutoSurvey(unit);
+                UnitsManager_PerformAutoBulldozer(unit);
                 unit->Animate();
             }
         } break;

@@ -38,6 +38,7 @@ static bool BulldozerFix_On;
 static bool TransportBuilders_On;
 static bool FactoryProgress_On;
 static bool MiningSpare_On;
+static bool AutoBulldozers_On;
 /* the game has the rules in its state, Init() and a loaded save file with the rules set it */
 static bool RepairUpgrade_HasState;
 
@@ -49,6 +50,7 @@ void RepairUpgrade_InitOff() {
     TransportBuilders_On = false;
     FactoryProgress_On = false;
     MiningSpare_On = false;
+    AutoBulldozers_On = false;
 }
 
 void RepairUpgrade_Init() {
@@ -63,6 +65,7 @@ void RepairUpgrade_Init() {
         TransportBuilders_On = ResourceManager_GetSettings()->GetNumericValue("transport_builders") != 0;
         FactoryProgress_On = ResourceManager_GetSettings()->GetNumericValue("factory_keeps_progress") != 0;
         MiningSpare_On = ResourceManager_GetSettings()->GetNumericValue("mining_spare_capacity") != 0;
+        AutoBulldozers_On = ResourceManager_GetSettings()->GetNumericValue("auto_bulldozers") != 0;
     }
 }
 
@@ -78,6 +81,8 @@ bool FactoryProgress_IsOn() { return FactoryProgress_On && !Remote_IsNetworkGame
 
 bool MiningSpare_IsOn() { return MiningSpare_On && !Remote_IsNetworkGame; }
 
+bool AutoBulldozers_IsOn() { return AutoBulldozers_On && !Remote_IsNetworkGame; }
+
 bool RepairUpgrade_AreRulesAvailable() { return RepairUpgrade_HasState && Ai_IsCustomGameSetup(); }
 
 void RepairUpgrade_SetOn(bool on) { RepairUpgrade_On = on; }
@@ -91,6 +96,8 @@ void TransportBuilders_SetOn(bool on) { TransportBuilders_On = on; }
 void FactoryProgress_SetOn(bool on) { FactoryProgress_On = on; }
 
 void MiningSpare_SetOn(bool on) { MiningSpare_On = on; }
+
+void AutoBulldozers_SetOn(bool on) { AutoBulldozers_On = on; }
 
 bool RepairUpgrade_CanUpgrade(UnitInfo* repair_unit, UnitInfo* unit) {
     if (!RepairUpgrade_IsOn() || !repair_unit || !unit || repair_unit == unit || repair_unit->GetUnitType() != REPAIR ||
@@ -127,6 +134,7 @@ std::string RepairUpgrade_SaveState() {
     data["transport_builders"] = TransportBuilders_On ? 1 : 0;
     data["factory_keeps_progress"] = FactoryProgress_On ? 1 : 0;
     data["mining_spare_capacity"] = MiningSpare_On ? 1 : 0;
+    data["auto_bulldozers"] = AutoBulldozers_On ? 1 : 0;
 
     return data.dump();
 }
@@ -144,6 +152,7 @@ bool RepairUpgrade_LoadState(const std::string& text) {
             TransportBuilders_On = data.value("transport_builders", 0) != 0;
             FactoryProgress_On = data.value("factory_keeps_progress", 0) != 0;
             MiningSpare_On = data.value("mining_spare_capacity", 0) != 0;
+            AutoBulldozers_On = data.value("auto_bulldozers", 0) != 0;
             RepairUpgrade_HasState = true;
         }
 

@@ -161,6 +161,7 @@ UnitInfo::UnitInfo()
       damaged_this_turn(false),
       disabled_reaction_fire(false),
       auto_survey(false),
+      auto_bulldozer(false),
       research_topic(false),
       moved(0),
       bobbed(false),
@@ -248,6 +249,7 @@ UnitInfo::UnitInfo(ResourceID unit_type, uint16_t team, uint16_t id, uint8_t ang
       damaged_this_turn(false),
       disabled_reaction_fire(false),
       auto_survey(false),
+      auto_bulldozer(false),
       research_topic(false),
       moved(0),
       bobbed(false),
@@ -394,6 +396,7 @@ UnitInfo::UnitInfo(const UnitInfo& other)
       damaged_this_turn(other.damaged_this_turn),
       disabled_reaction_fire(other.disabled_reaction_fire),
       auto_survey(other.auto_survey),
+      auto_bulldozer(other.auto_bulldozer),
       research_topic(other.research_topic),
       moved(other.moved),
       bobbed(other.bobbed),
@@ -3510,17 +3513,21 @@ static void UnitInfo_ForEachDebris(int32_t grid_x, int32_t grid_y, ResourceID ru
 /* The square the 2x2 squares of a large debris pile are counted from: the bulldozer's square in the original game, the
  * pile's own square with the rule of repairupgrade.hpp.
  */
-static Point UnitInfo_GetDebrisOrigin(const UnitInfo* bulldozer, const UnitInfo* rubble) {
+static Point UnitInfo_GetDebrisOrigin(Point bulldozer_square, const UnitInfo* rubble) {
     if (rubble && BulldozerFix_IsOn()) {
         return Point(rubble->grid_x, rubble->grid_y);
     }
 
-    return Point(bulldozer->grid_x, bulldozer->grid_y);
+    return bulldozer_square;
 }
 
 int32_t UnitInfo::GetDebrisMaterial(UnitInfo* rubble) const {
+    return GetDebrisMaterialAt(rubble, Point(grid_x, grid_y));
+}
+
+int32_t UnitInfo::GetDebrisMaterialAt(UnitInfo* rubble, Point stand_square) const {
     int32_t material{0};
-    const Point origin = UnitInfo_GetDebrisOrigin(this, rubble);
+    const Point origin = UnitInfo_GetDebrisOrigin(stand_square, rubble);
 
     UnitInfo_ForEachDebris(origin.x, origin.y, rubble->GetUnitType(),
                            [&material](UnitInfo* debris) { material += debris->storage; });
@@ -3555,7 +3562,7 @@ void UnitInfo::SpawnNewUnit() {
             GameManager_ProcessTick(false);
         }
 
-        const Point origin = UnitInfo_GetDebrisOrigin(this, GetParent());
+        const Point origin = UnitInfo_GetDebrisOrigin(Point(grid_x, grid_y), GetParent());
 
         UnitInfo_ForEachDebris(origin.x, origin.y, GetParent()->unit_type, [this](UnitInfo* debris) {
             storage += debris->storage;
@@ -4948,6 +4955,7 @@ void UnitInfo::ChangeTeam(uint16_t target_team) {
     flags &= ~UnitsManager_TeamInfo[team].team_units->unit_flags;
     team = target_team;
     auto_survey = false;
+    auto_bulldozer = false;
     flags |= UnitsManager_TeamInfo[target_team].team_units->unit_flags;
     color_cycling_lut = UnitsManager_TeamInfo[target_team].team_units->color_index_table;
 

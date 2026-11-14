@@ -9855,6 +9855,15 @@
 		"dd74": {
 			"en-US": "When on, a complex that runs short of material, fuel or gold first uses the mining capacity its mines still have free, before mining is moved over from the other kinds. When off, as in the original game, the free capacity is often missed and material mining is cut instead."
 		},
+		"dd75": {
+			"en-US": "Auto bulldozers"
+		},
+		"dd76": {
+			"en-US": "When on, a bulldozer has an Auto button: it clears the debris you can see, nearest first, and brings the material to a complex with room for it, on its own. Not in network games."
+		},
+		"dd77": {
+			"en-US": "Auto clearing"
+		},
 		"dd6c": {
 			"en-US": "This clan gets other free units than the loadout was saved with (Axis Inc. gets more constructors and engineers), so the %i credits of cargo put into them are not spent."
 		},

@@ -37,8 +37,8 @@
 #include "hash.hpp"
 #include "heatmap.hpp"
 #include "maphashrepair.hpp"
-#include "menu.hpp"
 #include "maxmaterial.hpp"
+#include "menu.hpp"
 #include "message_manager.hpp"
 #include "missionmanager.hpp"
 #include "missionregistry.hpp"
@@ -50,6 +50,7 @@
 #include "settings.hpp"
 #include "smartfile.hpp"
 #include "surveycoordination.hpp"
+#include "taskautobulldozer.hpp"
 #include "unitaudit.hpp"
 #include "units_manager.hpp"
 #include "unitstate.hpp"
@@ -580,6 +581,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
         RepairUpgrade_InitOff();
         EconomyReport_ClearHistory();
         SurveyCoordination_Clear();
+        AutoBulldozer_Clear();
         MaxMaterial_Clear();
 
         return false;
@@ -646,6 +648,13 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
             SurveyCoordination_Clear();
         }
 
+        if (extensions.contains("auto_bulldozers")) {
+            (void)AutoBulldozer_LoadState(extensions["auto_bulldozers"].dump());
+
+        } else {
+            AutoBulldozer_Clear();
+        }
+
         if (extensions.contains("max_material")) {
             MaxMaterial_LoadState(extensions["max_material"].dump());
 
@@ -663,6 +672,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
         RepairUpgrade_InitOff();
         EconomyReport_ClearHistory();
         SurveyCoordination_Clear();
+        AutoBulldozer_Clear();
         MaxMaterial_Clear();
     }
 
@@ -1077,6 +1087,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["in_transit"] = nlohmann::json::parse(MapHashRepair_SaveInTransit());
             extensions["economy_history"] = nlohmann::json::parse(EconomyReport_SaveState());
             extensions["survey_claims"] = nlohmann::json::parse(SurveyCoordination_SaveState());
+            extensions["auto_bulldozers"] = nlohmann::json::parse(AutoBulldozer_SaveState());
             extensions["max_material"] = nlohmann::json::parse(MaxMaterial_SaveState());
             /* units in the middle of an action continue after a load, see SaveLoad_LoadUnitStates() */
             extensions["unit_states"] = 1;

@@ -544,7 +544,7 @@ static bool DrawMap_IsRubbleAwaitingBulldozer(UnitInfo* unit) {
 
             for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
                 if ((*it).GetUnitType() == BULLDOZR && (*it).team == GameManager_PlayerTeam && (*it).hits > 0 &&
-                    (*it).GetOrder() != ORDER_CLEAR && (*it).path == nullptr) {
+                    (*it).GetOrder() != ORDER_CLEAR && (*it).path == nullptr && !(*it).auto_bulldozer) {
                     return true;
                 }
             }

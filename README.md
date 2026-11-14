@@ -343,6 +343,23 @@ debris lying next to the pile. With "Bulldozer pile fix" set to Yes in the Rules
 line of the unit info window show what will actually be collected. Kept in the save files; network, campaign and
 scenario games and older saves use the original rule.
 
+### Auto bulldozers
+
+With "Auto bulldozers" set to Yes in the Rules dialog (`auto_bulldozers` in `OPTIONS`, 1 by default) the popup menu of
+a bulldozer of a human player has an Auto button, like the surveyor's Auto. A bulldozer on Auto stays where it is while
+there is nothing to do. When there is debris it can see and carry, it drives to the nearest piece that fits into its free
+cargo space, clears it, and goes on to the next nearest that fits (the unit info window shows "Auto clearing"). An empty
+bulldozer also takes debris that holds more than it can carry, the rest is lost as with a manual clear, without the
+warning of Debris Overflow. When it is full, or no visible debris fits any more and it holds material, it drives to the
+nearest complex that has room for raw material, transfers the material and looks for debris again. With no complex that
+has room, or none it can reach, it waits where it is, stays on Auto and tries again every turn. Several bulldozers on
+Auto of a team do not go for the same debris, each one claims the debris it heads for.
+
+Any order you give the bulldozer (move, Sentry, Remove, Transfer) turns Auto off. The state is kept in the save files; the
+rule is off in network, campaign and scenario games and in games saved before it existed, and computer players do not use
+it. With the rule off, the Auto button is gone and bulldozers that were on Auto stop at their next turn. It can be changed
+in a running custom game from the Rules dialog of the preferences.
+
 ### Pick up builders
 
 A constructor or engineer that has finished its building waits in it until you choose a square to leave to; with no

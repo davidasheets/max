@@ -36,6 +36,7 @@ enum : uint8_t {
     TaskType_TaskAttack = 2,
     TaskType_TaskAttackReserve = 3,
     TaskType_TaskAutoSurvey = 4,
+    TaskType_TaskAutoBulldozer = 5,
 
     TaskType_TaskCheckAssaults = 6,
     TaskType_TaskClearZone = 7,

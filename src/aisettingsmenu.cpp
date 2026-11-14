@@ -967,8 +967,8 @@ public:
  * changes the running game instead, where they are locked if the game cannot have them.
  */
 class EliminationModel : public AiSettingsModel {
-    static constexpr int32_t RowCount{11};
-    static constexpr int32_t GameRowCount{9};
+    static constexpr int32_t RowCount{12};
+    static constexpr int32_t GameRowCount{10};
 
     int32_t values[RowCount];
     bool in_game;
@@ -992,6 +992,7 @@ public:
             values[6] = TransportBuilders_IsOn() ? 1 : 0;
             values[7] = FactoryProgress_IsOn() ? 1 : 0;
             values[8] = MiningSpare_IsOn() ? 1 : 0;
+            values[9] = AutoBulldozers_IsOn() ? 1 : 0;
 
         } else {
             values[0] = settings->GetNumericValue("eliminate_units");
@@ -1003,10 +1004,11 @@ public:
             values[6] = settings->GetNumericValue("transport_builders");
             values[7] = settings->GetNumericValue("factory_keeps_progress");
             values[8] = settings->GetNumericValue("mining_spare_capacity");
+            values[9] = settings->GetNumericValue("auto_bulldozers");
         }
 
-        values[9] = settings->GetNumericValue("repair_lost_units");
-        values[10] = settings->GetNumericValue("safe_save");
+        values[10] = settings->GetNumericValue("repair_lost_units");
+        values[11] = settings->GetNumericValue("safe_save");
 
         for (int32_t row = 0; row < RowCount; ++row) {
             SetValue(row, values[row]);
@@ -1031,6 +1033,7 @@ public:
                 TransportBuilders_SetOn(values[6] != 0);
                 FactoryProgress_SetOn(values[7] != 0);
                 MiningSpare_SetOn(values[8] != 0);
+                AutoBulldozers_SetOn(values[9] != 0);
             }
 
         } else {
@@ -1043,27 +1046,29 @@ public:
             settings->SetNumericValue("transport_builders", values[6]);
             settings->SetNumericValue("factory_keeps_progress", values[7]);
             settings->SetNumericValue("mining_spare_capacity", values[8]);
+            settings->SetNumericValue("auto_bulldozers", values[9]);
         }
 
-        settings->SetNumericValue("repair_lost_units", values[9]);
-        settings->SetNumericValue("safe_save", values[10]);
+        settings->SetNumericValue("repair_lost_units", values[10]);
+        settings->SetNumericValue("safe_save", values[11]);
     }
 
     [[nodiscard]] const char* GetTitle() const override { return _(d7a8); }
     [[nodiscard]] int32_t GetRowCount() const override { return RowCount; }
 
     [[nodiscard]] const char* GetLabel(int32_t row) const override {
-        return row == 0   ? _(d79f)
-               : row == 1 ? _(d7a2)
-               : row == 2 ? _(d7a4)
-               : row == 3 ? _(d7c9)
-               : row == 4 ? _(d7cb)
-               : row == 5 ? _(d7cd)
-               : row == 6 ? _(d887)
-               : row == 7 ? _(dd71)
-               : row == 8 ? _(dd73)
-               : row == 9 ? _(d84a)
-                          : _(d84e);
+        return row == 0    ? _(d79f)
+               : row == 1  ? _(d7a2)
+               : row == 2  ? _(d7a4)
+               : row == 3  ? _(d7c9)
+               : row == 4  ? _(d7cb)
+               : row == 5  ? _(d7cd)
+               : row == 6  ? _(d887)
+               : row == 7  ? _(dd71)
+               : row == 8  ? _(dd73)
+               : row == 9  ? _(dd75)
+               : row == 10 ? _(d84a)
+                           : _(d84e);
     }
 
     [[nodiscard]] std::string GetText(int32_t row) const override {
@@ -1083,17 +1088,18 @@ public:
             return _(d877);
         }
 
-        return row == 0   ? _(d7a1)
-               : row == 1 ? _(d7a3)
-               : row == 2 ? _(d7a7)
-               : row == 3 ? _(d7ca)
-               : row == 4 ? _(d7cc)
-               : row == 5 ? _(d7ce)
-               : row == 6 ? _(d888)
-               : row == 7 ? _(dd72)
-               : row == 8 ? _(dd74)
-               : row == 9 ? _(d84b)
-                          : _(d84f);
+        return row == 0    ? _(d7a1)
+               : row == 1  ? _(d7a3)
+               : row == 2  ? _(d7a7)
+               : row == 3  ? _(d7ca)
+               : row == 4  ? _(d7cc)
+               : row == 5  ? _(d7ce)
+               : row == 6  ? _(d888)
+               : row == 7  ? _(dd72)
+               : row == 8  ? _(dd74)
+               : row == 9  ? _(dd76)
+               : row == 10 ? _(d84b)
+                           : _(d84f);
     }
 
     [[nodiscard]] int32_t GetValue(int32_t row) const override { return values[row]; }
@@ -1137,7 +1143,7 @@ public:
     }
 
     void RestoreDefaults(bool in_game) override {
-        constexpr int32_t defaults[RowCount] = {0, 2, 0, 0, 1, 1, 1, 1, 1, 1, 1};
+        constexpr int32_t defaults[RowCount] = {0, 2, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1};
 
         for (int32_t row = 0; row < RowCount; ++row) {
             if (!IsLocked(row)) {
