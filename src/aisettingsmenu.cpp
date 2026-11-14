@@ -72,6 +72,10 @@ public:
 
     [[nodiscard]] virtual const char* GetTitle() const = 0;
     [[nodiscard]] virtual int32_t GetRowCount() const = 0;
+    /* the number of rows the layout of the dialog is chosen for, for models whose row count changes (see
+     * AiSettingsMenu::WantsReopen)
+     */
+    [[nodiscard]] virtual int32_t GetLayoutRowCount() const { return GetRowCount(); }
     [[nodiscard]] virtual const char* GetLabel(int32_t row) const = 0;
     [[nodiscard]] virtual std::string GetText(int32_t row) const = 0;
     [[nodiscard]] virtual const char* GetDescription(int32_t row) const = 0;
@@ -1238,38 +1242,57 @@ public:
 };
 
 /* The switches of the quick actions and of the extra displays, and the keys of the quick actions. A switch that is off
- * removes the feature from the game, see the settings of the same names.
+ * removes the feature from the game, see the settings of the same names. The first page holds the actions, the second
+ * the displays of units in enemy range and the auto units. Row 0 is the Page row; the dialog is opened again when the
+ * page changes, as the pages have different numbers of rows.
  */
 class ActionsModel : public AiSettingsModel {
-    static constexpr int32_t RowCount{14};
+    static constexpr int32_t ValueCount{17};
+    static constexpr int32_t PageCount{2};
+    /* the values of the first page, the others are those of the second page */
+    static constexpr int32_t FirstPageValues{14};
 
     struct Row {
         const char* setting;
         int32_t default_value;
         bool is_key;
-        /* the row of the switch that a key row belongs to */
+        /* the value of the switch that a key belongs to */
         int32_t switch_row;
     };
 
-    static constexpr Row Rows[RowCount] = {
-        {"quick_fill_empty", 1, false, -1},    {"key_fill", 'Q', true, 0},
-        {"key_empty", 'E', true, 0},           {"quick_repeat_build", 1, false, -1},
-        {"key_repeat_build", 'C', true, 3},    {"square_build_button", 1, false, -1},
-        {"max_material_button", 1, false, -1}, {"connector_transfer", 1, false, -1},
-        {"unit_info_lines", 1, false, -1},     {"upgrade_cost_hints", 1, false, -1},
-        {"economy_report", 1, false, -1},      {"start_new_buildings", 1, false, -1},
-        {"cycle_buttons", 1, false, -1},       {"build_rate_checkboxes", 1, false, -1}};
+    static constexpr Row Rows[ValueCount] = {{"quick_fill_empty", 1, false, -1},
+                                             {"key_fill", 'Q', true, 0},
+                                             {"key_empty", 'E', true, 0},
+                                             {"quick_repeat_build", 1, false, -1},
+                                             {"key_repeat_build", 'C', true, 3},
+                                             {"square_build_button", 1, false, -1},
+                                             {"max_material_button", 1, false, -1},
+                                             {"connector_transfer", 1, false, -1},
+                                             {"unit_info_lines", 1, false, -1},
+                                             {"upgrade_cost_hints", 1, false, -1},
+                                             {"economy_report", 1, false, -1},
+                                             {"start_new_buildings", 1, false, -1},
+                                             {"cycle_buttons", 1, false, -1},
+                                             {"build_rate_checkboxes", 1, false, -1},
+                                             {"auto_units_avoid_danger", 1, false, -1},
+                                             {"mark_in_selected_enemy_range", 1, false, -1},
+                                             {"mark_in_enemy_range", 0, false, -1}};
 
-    int32_t values[RowCount];
+    int32_t values[ValueCount];
+    int32_t page{0};
+
+    [[nodiscard]] static bool IsPageRow(int32_t row) { return row == 0; }
+    /* the value a row of the page shows */
+    [[nodiscard]] int32_t GetValueIndex(int32_t row) const { return row - 1 + (page == 0 ? 0 : FirstPageValues); }
 
 public:
     ActionsModel() {
         const auto settings = ResourceManager_GetSettings();
 
-        for (int32_t row = 0; row < RowCount; ++row) {
-            values[row] = settings->GetNumericValue(Rows[row].setting, Rows[row].default_value);
+        for (int32_t value = 0; value < ValueCount; ++value) {
+            values[value] = settings->GetNumericValue(Rows[value].setting, Rows[value].default_value);
 
-            SetValue(row, values[row]);
+            values[value] = Rows[value].is_key ? std::clamp(values[value], 0, 255) : (values[value] != 0 ? 1 : 0);
         }
     }
 
@@ -1277,18 +1300,28 @@ public:
     void Apply() const {
         const auto settings = ResourceManager_GetSettings();
 
-        for (int32_t row = 0; row < RowCount; ++row) {
-            settings->SetNumericValue(Rows[row].setting, values[row]);
+        for (int32_t value = 0; value < ValueCount; ++value) {
+            settings->SetNumericValue(Rows[value].setting, values[value]);
         }
 
         (void)settings->Save();
     }
 
     [[nodiscard]] const char* GetTitle() const override { return _(d831); }
-    [[nodiscard]] int32_t GetRowCount() const override { return RowCount; }
+
+    [[nodiscard]] int32_t GetRowCount() const override {
+        return 1 + (page == 0 ? FirstPageValues : ValueCount - FirstPageValues);
+    }
+
+    /* both pages use the layout of the rows of the first page */
+    [[nodiscard]] int32_t GetLayoutRowCount() const override { return FirstPageValues; }
 
     [[nodiscard]] const char* GetLabel(int32_t row) const override {
-        switch (row) {
+        if (IsPageRow(row)) {
+            return _(d8b6);
+        }
+
+        switch (GetValueIndex(row)) {
             case 0:
                 return _(d832);
             case 1:
@@ -1315,21 +1348,37 @@ public:
                 return _(d8a8);
             case 12:
                 return _(dd8a);
-            default:
+            case 13:
                 return _(dd8c);
+            case 14:
+                return _(dd91);
+            case 15:
+                return _(dd93);
+            default:
+                return _(dd96);
         }
     }
 
     [[nodiscard]] std::string GetText(int32_t row) const override {
-        if (Rows[row].is_key) {
-            return values[row] == 0 ? std::string(_(d761)) : std::string(1, static_cast<char>(values[row]));
+        if (IsPageRow(row)) {
+            return page == 0 ? _(dd8e) : _(dd8f);
         }
 
-        return values[row] ? _(d748) : _(d747);
+        const int32_t value = GetValueIndex(row);
+
+        if (Rows[value].is_key) {
+            return values[value] == 0 ? std::string(_(d761)) : std::string(1, static_cast<char>(values[value]));
+        }
+
+        return values[value] ? _(d748) : _(d747);
     }
 
     [[nodiscard]] const char* GetDescription(int32_t row) const override {
-        switch (row) {
+        if (IsPageRow(row)) {
+            return _(dd90);
+        }
+
+        switch (GetValueIndex(row)) {
             case 0:
                 return _(d833);
             case 1:
@@ -1356,33 +1405,59 @@ public:
                 return _(d8a9);
             case 12:
                 return _(dd8b);
-            default:
+            case 13:
                 return _(dd8d);
+            case 14:
+                return _(dd92);
+            case 15:
+                return _(dd94);
+            default:
+                return _(dd97);
         }
     }
 
-    [[nodiscard]] int32_t GetValue(int32_t row) const override { return values[row]; }
-
-    void SetValue(int32_t row, int32_t value) override {
-        values[row] = Rows[row].is_key ? std::clamp(value, 0, 255) : (value != 0 ? 1 : 0);
+    [[nodiscard]] int32_t GetValue(int32_t row) const override {
+        return IsPageRow(row) ? page : values[GetValueIndex(row)];
     }
 
-    [[nodiscard]] bool IsChoice(int32_t row) const override { return !Rows[row].is_key; }
-    [[nodiscard]] bool IsKey(int32_t row) const override { return Rows[row].is_key; }
+    void SetValue(int32_t row, int32_t value) override {
+        if (IsPageRow(row)) {
+            page = std::clamp(value, 0, PageCount - 1);
+
+            return;
+        }
+
+        const int32_t index = GetValueIndex(row);
+
+        values[index] = Rows[index].is_key ? std::clamp(value, 0, 255) : (value != 0 ? 1 : 0);
+    }
+
+    [[nodiscard]] bool IsChoice(int32_t row) const override {
+        return IsPageRow(row) || !Rows[GetValueIndex(row)].is_key;
+    }
+
+    [[nodiscard]] bool IsKey(int32_t row) const override { return !IsPageRow(row) && Rows[GetValueIndex(row)].is_key; }
 
     /* a key row does nothing while its switch is off */
     [[nodiscard]] bool IsActive(int32_t row) const override {
-        return Rows[row].switch_row < 0 || values[Rows[row].switch_row] != 0;
+        if (IsPageRow(row)) {
+            return true;
+        }
+
+        const int32_t switch_row = Rows[GetValueIndex(row)].switch_row;
+
+        return switch_row < 0 || values[switch_row] != 0;
     }
 
     /* the quick keys differ from each other and from the keys of the map and the popup menu, except that the key a row
      * has by default is always allowed for it
      */
     [[nodiscard]] std::string CheckKey(int32_t row, int32_t key) const override {
-        bool used = key != Rows[row].default_value && !GameManager_IsQuickKeyAvailable(key);
+        const int32_t index = GetValueIndex(row);
+        bool used = key != Rows[index].default_value && !GameManager_IsQuickKeyAvailable(key);
 
-        for (int32_t other = 0; other < RowCount; ++other) {
-            used = used || (other != row && Rows[other].is_key && values[other] == key);
+        for (int32_t other = 0; other < ValueCount; ++other) {
+            used = used || (other != index && Rows[other].is_key && values[other] == key);
         }
 
         if (used) {
@@ -1397,14 +1472,20 @@ public:
     }
 
     void Step(int32_t row, int32_t direction) override {
-        if (!Rows[row].is_key) {
-            values[row] = 1 - values[row];
+        if (IsPageRow(row)) {
+            page = (page + direction + PageCount) % PageCount;
+
+        } else if (!Rows[GetValueIndex(row)].is_key) {
+            const int32_t index = GetValueIndex(row);
+
+            values[index] = 1 - values[index];
         }
     }
 
+    /* the values of both pages */
     void RestoreDefaults(bool in_game) override {
-        for (int32_t row = 0; row < RowCount; ++row) {
-            values[row] = Rows[row].default_value;
+        for (int32_t value = 0; value < ValueCount; ++value) {
+            values[value] = Rows[value].default_value;
         }
     }
 };
@@ -1445,12 +1526,12 @@ const AiSettingsLayout& AiSettingsMenu_GetLayout(const AiSettingsModel& model) {
         return AiSettingsMenu_LongLabelLayout;
     }
 
-    if (model.GetRowCount() <= AiSettingsMenu_SmallLayoutRows) {
+    if (model.GetLayoutRowCount() <= AiSettingsMenu_SmallLayoutRows) {
         return AiSettingsMenu_SmallLayout;
     }
 
-    return model.GetRowCount() <= AiSettingsMenu_LargeLayoutRows ? AiSettingsMenu_LargeLayout
-                                                                 : AiSettingsMenu_TallLayout;
+    return model.GetLayoutRowCount() <= AiSettingsMenu_LargeLayoutRows ? AiSettingsMenu_LargeLayout
+                                                                       : AiSettingsMenu_TallLayout;
 }
 
 enum : int32_t {
@@ -1493,6 +1574,8 @@ class AiSettingsMenu : public Window {
     std::unique_ptr<uint8_t[]> label_background;
     bool event_done{false};
     bool event_cancel{false};
+    /* the rows of the model changed in number, the dialog was left to be opened again for the new rows */
+    bool reopen{false};
 
     Button* CreateButton(ResourceID up, ResourceID down, int32_t ulx, int32_t uly, const char* caption, int32_t r_value,
                          ResourceID sfx);
@@ -1519,6 +1602,11 @@ public:
     ~AiSettingsMenu() override;
 
     bool Run();
+
+    /* a model whose page has other rows than the one before wants a dialog of its own for them: Run() returned false
+     * without the player having cancelled
+     */
+    [[nodiscard]] bool WantsReopen() const { return reopen; }
 };
 
 AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
@@ -1791,6 +1879,13 @@ void AiSettingsMenu::Step(int32_t row, int32_t direction) {
     info_text.clear();
 
     model.Step(row, direction);
+
+    if (std::min(model.GetRowCount(), AiSettingsMenu_MaxRows) != row_count) {
+        reopen = true;
+        event_cancel = true;
+
+        return;
+    }
 
     /* a choice can change how the other rows are shown */
     DrawRows();
@@ -2461,12 +2556,15 @@ void TogglesMenu_Edit() {
 void ActionsMenu_Edit() {
     ActionsModel model;
     bool result;
+    bool reopen;
 
-    {
+    /* the pages have different numbers of rows, a page change leaves the dialog and opens it again for the new rows */
+    do {
         AiSettingsMenu menu(model, false);
 
         result = menu.Run();
-    }
+        reopen = menu.WantsReopen();
+    } while (reopen);
 
     if (result) {
         model.Apply();

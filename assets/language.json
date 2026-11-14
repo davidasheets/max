@@ -10268,6 +10268,36 @@
 		},
 		"dd8d": {
 			"en-US": "A checkbox beside Build x1, x2 and x4 in the build menus makes that speed the one the menu starts with. Off: no checkboxes, and the menu starts with the speed the builder used last, as in the original game."
+		},
+		"dd8e": {
+			"en-US": "Actions"
+		},
+		"dd8f": {
+			"en-US": "Displays, auto units"
+		},
+		"dd90": {
+			"en-US": "The switches are on two pages: the quick actions and displays, and the displays of enemy range and the auto units. The arrows switch the page."
+		},
+		"dd91": {
+			"en-US": "Auto units avoid fire"
+		},
+		"dd92": {
+			"en-US": "Auto survey and auto bulldozers keep out of the fire of enemy units you can see: they do not pick targets in range of them and their routes avoid it, and a unit that stands in range moves out first. Off: they go wherever the targets are, as in the original game."
+		},
+		"dd93": {
+			"en-US": "Blink: selected enemy"
+		},
+		"dd94": {
+			"en-US": "While you have an enemy unit selected, your units that it can fire at blink. Off: no marks."
+		},
+		"dd96": {
+			"en-US": "Blink: any enemy"
+		},
+		"dd97": {
+			"en-US": "Your units that any enemy unit you can see can fire at blink, all the time. Enemies you cannot see are not counted. Off: no marks."
+		},
+		"dd98": {
+			"en-US": "In Enemy Range"
 		}
 	}
 }

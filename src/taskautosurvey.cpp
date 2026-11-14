@@ -25,6 +25,7 @@
 
 #include "access.hpp"
 #include "ailog.hpp"
+#include "autounits.hpp"
 #include "game_manager.hpp"
 #include "surveycoordination.hpp"
 #include "task_manager.hpp"
@@ -101,7 +102,16 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
               unit->grid_y + 1);
 
         uint32_t hash_team_id = UnitsManager_TeamInfo[m_team].team_units->hash_team_id;
-        TransporterMap map(&*unit, 2, CAUTION_LEVEL_AVOID_ALL_DAMAGE);
+        TransporterMap map(&*unit, 2, AutoUnits_GetCautionLevel(m_team));
+
+        /* a surveyor in enemy fire gets out of it first and looks for a destination from where it stops */
+        if (AutoUnits_LeaveDanger(&*unit)) {
+            SurveyCoordination_Release(&*unit);
+            radius = 0;
+            ResetSearchState();
+
+            return true;
+        }
 
         if (radius) {
             int32_t loop_count = 0;

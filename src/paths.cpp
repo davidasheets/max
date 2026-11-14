@@ -24,6 +24,7 @@
 #include <cmath>
 
 #include "access.hpp"
+#include "autounits.hpp"
 #include "game_manager.hpp"
 #include "gfx.hpp"
 #include "hash.hpp"
@@ -63,6 +64,11 @@ bool Paths_RequestPath(UnitInfo* unit, int32_t mode) {
             new (std::nothrow) PathRequest(unit, mode, Point(unit->move_to_grid_x, unit->move_to_grid_y)));
 
         request->SetBoardTransport(unit->GetOrder() == ORDER_MOVE_TO_UNIT);
+
+        /* the moves of auto units of human players keep out of the fire of known enemies */
+        if (unit->GetOrder() == ORDER_MOVE && AutoUnits_AvoidsDanger(unit)) {
+            request->SetCautionLevel(AutoUnits_GetPathCautionLevel(unit));
+        }
 
         if (mode & 1) {
             request->SetMinimumDistance(3);

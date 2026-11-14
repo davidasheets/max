@@ -29,6 +29,8 @@
 
 #include "access.hpp"
 #include "ailog.hpp"
+#include "autounits.hpp"
+#include "enemyrange.hpp"
 #include "game_manager.hpp"
 #include "repairupgrade.hpp"
 #include "task_manager.hpp"
@@ -320,12 +322,18 @@ bool TaskAutoBulldozer::PickTarget() {
         }
 
         if (!map) {
-            map = std::make_unique<TransporterMap>(&*unit, 2, CAUTION_LEVEL_AVOID_ALL_DAMAGE);
+            map = std::make_unique<TransporterMap>(&*unit, 2, AutoUnits_GetCautionLevel(m_team));
         }
 
         if (!map->Search(candidate.stand) || !OrderMove(candidate.stand)) {
-            AILOG(log, "Auto bulldozer: debris at [{},{}] is out of reach.", candidate.rubble->grid_x + 1,
-                  candidate.rubble->grid_y + 1);
+            if (AutoUnits_AvoidsDanger(&*unit) && EnemyRange_IsSquareThreatened(&*unit, candidate.stand)) {
+                AILOG(log, "Auto bulldozer: debris at [{},{}] is skipped, enemy fire reaches it.",
+                      candidate.rubble->grid_x + 1, candidate.rubble->grid_y + 1);
+
+            } else {
+                AILOG(log, "Auto bulldozer: debris at [{},{}] is out of reach.", candidate.rubble->grid_x + 1,
+                      candidate.rubble->grid_y + 1);
+            }
 
             MarkUnreachable(candidate.rubble);
 
@@ -426,7 +434,7 @@ bool TaskAutoBulldozer::Deliver() {
                     }
 
                     if (!map) {
-                        map = std::make_unique<TransporterMap>(&*unit, 2, CAUTION_LEVEL_AVOID_ALL_DAMAGE);
+                        map = std::make_unique<TransporterMap>(&*unit, 2, AutoUnits_GetCautionLevel(m_team));
                     }
 
                     if (map->Search(square)) {
@@ -469,6 +477,14 @@ bool TaskAutoBulldozer::Execute(UnitInfo& unit_) {
     /* on its way, or between two steps of the clearing or the transfer */
     if (unit->GetOrder() != ORDER_AWAIT || unit->GetOrderState() != ORDER_STATE_EXECUTING_ORDER) {
         return false;
+    }
+
+    /* in the fire of a known enemy: out of it first, then the job goes on */
+    if (AutoUnits_LeaveDanger(&*unit)) {
+        ReleaseTarget();
+        idle_turn = -1;
+
+        return true;
     }
 
     if (idle_turn == GameManager_TurnCounter && SDL_GetTicks() < idle_tick) {

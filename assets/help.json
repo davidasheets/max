@@ -6632,7 +6632,7 @@
 					"ly": 330
 				},
 				"text": {
-					"en-US": "Opens the overlay colors: the color of the stripes on buildings that are off, on power generators that are off, on debris, on idle constructors, on idle engineers and on idle surveyors, and of the arrow on upgradable buildings and units. The colors are kept when you press Done there, even if you cancel More Preferences afterwards."
+					"en-US": "Opens the overlay colors: the color of the stripes on buildings that are off, on power generators that are off, on debris, on idle constructors, on idle engineers and on idle surveyors, of the arrow on upgradable buildings and units, and of the blinking stripes on units in enemy range. The colors are kept when you press Done there, even if you cancel More Preferences afterwards."
 				}
 			},
 			"ACTIONS_BUTTON": {
@@ -6643,7 +6643,7 @@
 					"ly": 330
 				},
 				"text": {
-					"en-US": "Opens Actions and displays: switches for the Fill and Empty, Repeat build, Square build, Max Material, connector transfer, unit info lines, upgrade cost hints and Economy report additions, and the keys for Fill, Empty and Repeat build. The choices are kept when you press Done there, even if you cancel More Preferences afterwards."
+					"en-US": "Opens Actions and displays: switches for the Fill and Empty, Repeat build, Square build, Max Material, connector transfer, unit info lines, upgrade cost hints and Economy report additions, and the keys for Fill, Empty and Repeat build; on its second page the switches for the blinking of units in enemy range and for auto units that keep out of enemy fire. The choices are kept when you press Done there, even if you cancel More Preferences afterwards."
 				}
 			},
 			"TOGGLES_BUTTON": {
@@ -6708,7 +6708,7 @@
 					"ux": 230,
 					"uy": 78,
 					"lx": 574,
-					"ly": 102
+					"ly": 100
 				},
 				"text": {
 					"en-US": "Off Buildings: the color of the stripes on your buildings that are switched off, and factories that were stopped, when Mark Off Buildings is checked. Click the row to pick it, then click a color below."
@@ -6717,9 +6717,9 @@
 			"OFF_GENERATORS": {
 				"coordinates": {
 					"ux": 230,
-					"uy": 102,
+					"uy": 100,
 					"lx": 574,
-					"ly": 126
+					"ly": 122
 				},
 				"text": {
 					"en-US": "Off Generators: the color of the stripes on your power generators and power stations that are switched off, when Mark Off Generators is checked. Click the row to pick it, then click a color below."
@@ -6728,9 +6728,9 @@
 			"DEBRIS": {
 				"coordinates": {
 					"ux": 230,
-					"uy": 126,
+					"uy": 122,
 					"lx": 574,
-					"ly": 150
+					"ly": 144
 				},
 				"text": {
 					"en-US": "Debris: the color of the stripes on debris that a bulldozer can turn into material when Mark Debris is checked, and of the ring and number that show the material. Click the row to pick it, then click a color below."
@@ -6739,9 +6739,9 @@
 			"IDLE_BUILDERS": {
 				"coordinates": {
 					"ux": 230,
-					"uy": 150,
+					"uy": 144,
 					"lx": 574,
-					"ly": 174
+					"ly": 166
 				},
 				"text": {
 					"en-US": "Idle Constructors: the color of the stripes on constructors that wait for orders, when Idle Constructors is checked. Click the row to pick it, then click a color below."
@@ -6750,9 +6750,9 @@
 			"IDLE_ENGINEERS": {
 				"coordinates": {
 					"ux": 230,
-					"uy": 174,
+					"uy": 166,
 					"lx": 574,
-					"ly": 198
+					"ly": 188
 				},
 				"text": {
 					"en-US": "Idle Engineers: the color of the stripes on engineers that wait for orders, when Idle Engineers is checked. Click the row to pick it, then click a color below."
@@ -6761,9 +6761,9 @@
 			"IDLE_SURVEYORS": {
 				"coordinates": {
 					"ux": 230,
-					"uy": 198,
+					"uy": 188,
 					"lx": 574,
-					"ly": 222
+					"ly": 210
 				},
 				"text": {
 					"en-US": "Idle Surveyors: the color of the stripes on surveyors that wait for orders, when Idle Surveyors is checked. Click the row to pick it, then click a color below."
@@ -6772,10 +6772,21 @@
 			"UPGRADABLE": {
 				"coordinates": {
 					"ux": 230,
-					"uy": 222,
+					"uy": 210,
 					"lx": 574,
-					"ly": 246
+					"ly": 232
 				},
+			"IN_RANGE": {
+				"coordinates": {
+					"ux": 230,
+					"uy": 232,
+					"lx": 574,
+					"ly": 254
+				},
+				"text": {
+					"en-US": "In Enemy Range: the color of the blinking stripes on your units that an enemy unit can fire at, when In Selected Enemy Range or In Enemy Range is on in Actions and displays. Click the row to pick it, then click a color below."
+				}
+			},
 				"text": {
 					"en-US": "Upgradable: the color of the small arrow on buildings and units that can be upgraded, when Upgradable Buildings or Upgradable Units is checked. Click the row to pick it, then click a color below."
 				}

@@ -97,6 +97,8 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/builder.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/builderpickup.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/cyclebuttons.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/autounits.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/enemyrange.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/message_manager.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/defense_manager.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/debugcommands.cpp

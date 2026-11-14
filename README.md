@@ -567,7 +567,9 @@ The Actions... button of More Preferences opens a dialog that can turn off every
 Port added to the game, and sets the keys of the quick actions. Everything is on by default, so the game plays as
 described in this file; a switch that is off takes the feature out completely (no button, no reserved space, the key does
 nothing) and the game then behaves as it did before the feature existed. The values apply at once, also in a running
-game, and are kept in the `PREFERENCES` section of `settings.json`, where they can be edited too (1 = on, 0 = off):
+game, and are kept in the `PREFERENCES` section of `settings.json`, where they can be edited too (1 = on, 0 = off). The
+dialog has two pages, the Page row at the top switches between them: Actions (the switches and keys up to Default build
+speed) and Displays, auto units (the last three rows of the table). Defaults puts the rows of both pages back:
 
 | Row in the dialog | Setting | What it switches |
 |---|---|---|
@@ -585,6 +587,9 @@ game, and are kept in the `PREFERENCES` section of `settings.json`, where they c
 | Start new buildings | `start_new_buildings` | new eco-spheres, research centers and gold refineries start working as soon as they are built, as if Start was pressed (the production check switches them off when the complex cannot run them); off they wait for Start as in the original game |
 | Unit cycle buttons | `cycle_buttons` | the three buttons next to the unit picture that select the units of a kind one after the other |
 | Default build speed | `build_rate_checkboxes` | the checkboxes beside Build x1, x2 and x4 in the build menus, and the default speeds they set (`default_build_rate_builder`, `default_build_rate_factory`) |
+| Auto units avoid fire | `auto_units_avoid_danger` | auto survey and auto bulldozers keep out of the fire of known enemies, see Auto units and enemy fire |
+| Blink: selected enemy | `mark_in_selected_enemy_range` | your units that the selected enemy unit can fire at blink, see Units in enemy range blink |
+| Blink: any enemy | `mark_in_enemy_range` (default 0, off) | your units that any enemy unit you can see can fire at blink |
 
 The key rows show a letter. Click the field and press the new key, Del clears the key and Esc keeps the old one. The
 keys are letters (the settings hold the character code of the upper case letter, 81 for Q); the quick keys must differ
@@ -656,8 +661,8 @@ on auto survey, in purple.
 ### Overlay colors
 
 The Colors... button of More Preferences opens a window with a row for each overlay: Off Buildings, Off Generators,
-Debris, Idle Constructors, Idle Engineers, Idle Surveyors and Upgradable, each with a swatch of its color. Click a row to select it (it
-gets a white frame), then click one of the 32 colors below to give it to that row. Defaults puts all seven back, Cancel
+Debris, Idle Constructors, Idle Engineers, Idle Surveyors, Upgradable and In Enemy Range, each with a swatch of its color. Click a row to select it (it
+gets a white frame), then click one of the 32 colors below to give it to that row. Defaults puts all eight back, Cancel
 keeps the colors as they were and Done keeps the new ones and saves the settings at once, the map shows them right away.
 Debris is the color of the stripes on debris and also of the ring and number of the debris material. Cancel in More
 Preferences does not undo colors that were kept with Done in the color window.
@@ -674,6 +679,7 @@ edited by hand to use any color of the palette:
 | `color_idle_engineers` | 5 (orange) | stripes on idle engineers |
 | `color_idle_surveyors` | 45 (purple) | stripes on idle surveyors |
 | `color_upgradable` | 2 (green) | arrow on upgradable buildings and units |
+| `color_in_range` | 1 (red) | blinking stripes on your units that an enemy can fire at |
 
 The 32 colors of the window are all from the part of the palette that is the same on every planet: the planets replace
 the entries 64 to 159 and color cycle parts of 9 to 31 and 96 to 127, so the entries 0 to 8, 32 to 63 and 160 to 255
@@ -777,6 +783,32 @@ builder has still limits the speed as before, and the speed picked in the menu i
 build key (C) repeats the speed of the last build and computer players are not affected. A training hall builds at the
 normal speed only. The checkboxes and the stored defaults can be turned off together in Actions and displays
 (`build_rate_checkboxes`, 1 = on, 0 = off); the menus then work as in the original game.
+
+### Auto units and enemy fire
+
+Auto survey and auto bulldozers keep out of the fire of enemy units that the player can see now (enemies that are
+hidden never count). A unit counts as in fire where an enemy of another team that is alive, armed, not disabled and not
+stored in a transport or depot can attack it within its range, for a building on any of its four squares. With
+Auto units avoid fire on (`auto_units_avoid_danger`, 1 = on, 0 = off, on by default) an auto unit does not pick a target
+that is in fire, the route of every move it makes goes around the squares in fire, and an auto unit that stands in fire
+moves out first, to the nearest square it can reach that is out of fire, and then goes on with its job; if no such
+square is in reach it stays where it is. A move for which no safe route exists fails like any blocked move and the unit
+tries another target. The unit log (`AILOG`) notes when an auto bulldozer skips debris or an auto unit leaves enemy
+fire. Off, auto units go wherever their targets are, as in the original game. The switch is on the Displays, auto units
+page of Actions and displays and applies to human players only; the rows for later kinds of auto units will be added
+there.
+
+### Units in enemy range blink
+
+Two displays of Actions and displays make your units blink in red stripes while an enemy can fire at them. The stripes
+are on the unit itself (not on the whole square), shown in the first half of the pulse and gone in the second half, which
+tells them from the steadily pulsing stripes of buildings that are off. They come first when a unit has other markers.
+In Selected Enemy Range (`mark_in_selected_enemy_range`, on by default) marks the units of the player that the enemy
+unit that is selected now can fire at; you can click an enemy unit you can see to select it, and the marks go when you
+select something else. In Enemy Range (`mark_in_enemy_range`, off by default) marks all units of the player that any
+enemy unit you can see can fire at, all the time. The color is In Enemy Range in the Colors window (`color_in_range`,
+red by default). Only your own units are marked and enemies you cannot see never cause a mark; in hot seat games the
+marks are those of the player whose turn it is.
 
 ### Square build for engineers
 

@@ -30,6 +30,7 @@
 
 #include "access.hpp"
 #include "color.h"
+#include "enemyrange.hpp"
 #include "game_manager.hpp"
 #include "gfx.hpp"
 #include "hash.hpp"
@@ -110,6 +111,15 @@ static int32_t DrawMap_ColorIdleBuilders{COLOR_YELLOW};
 static int32_t DrawMap_ColorIdleEngineers{5};
 static int32_t DrawMap_ColorIdleSurveyors{45};
 static int32_t DrawMap_ColorUpgradable{COLOR_GREEN};
+static int32_t DrawMap_ColorInRange{COLOR_RED};
+
+/* The "mark_in_selected_enemy_range" and "mark_in_enemy_range" preferences: units of the player that the selected enemy
+ * unit, or any known enemy, can fire at blink (stripes in the first half of the pulse, nothing in the second half). The
+ * units marked at the last pulse are kept so that the stripes of those that left the range are painted over.
+ */
+static bool DrawMap_MarkInSelectedEnemyRange;
+static bool DrawMap_MarkInEnemyRange;
+static std::vector<SmartPointer<UnitInfo>> DrawMap_InRangeMarked;
 
 /* The "mark_rubble" preference: rubble that a bulldozer can turn into material gets a pulsing blue hatch. With it the
  * "show_rubble_material" preference shows how much material the rubble holds.
@@ -600,8 +610,21 @@ bool DrawMap_HasUpgradeMarker(UnitInfo* unit) {
 
 void DrawMap_InvalidateUpgradeMarkers() { DrawMap_UpgradeMarkersDirty = true; }
 
+/* a unit of the player that an enemy the player knows can fire at, as far as the switches want it marked */
+static bool DrawMap_IsInRangeMarked(UnitInfo* unit) {
+    return (DrawMap_MarkInSelectedEnemyRange || DrawMap_MarkInEnemyRange) && unit->team == GameManager_PlayerTeam &&
+           unit->hits > 0 && !(unit->flags & GROUND_COVER) &&
+           ((DrawMap_MarkInEnemyRange && EnemyRange_IsThreatened(unit)) ||
+            (DrawMap_MarkInSelectedEnemyRange && EnemyRange_IsThreatenedBySelected(unit)));
+}
+
 /* the color of the hatch the unit gets, -1 for none */
 int32_t DrawMap_GetMarkColor(UnitInfo* unit) {
+    /* in range of an enemy comes first and blinks, in the off half of the pulse the unit has no marker at all */
+    if (DrawMap_IsInRangeMarked(unit)) {
+        return DrawMap_IsFlashOffPhase() ? -1 : DrawMap_ColorInRange;
+    }
+
     if (DrawMap_IsBuildingOff(unit)) {
         const bool is_generator = unit->GetUnitType() == POWGEN || unit->GetUnitType() == POWERSTN;
 
@@ -668,6 +691,11 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const int32_t color_idle_engineers = read_color("color_idle_engineers");
     const int32_t color_idle_surveyors = read_color("color_idle_surveyors");
     const int32_t color_upgradable = read_color("color_upgradable");
+    const int32_t color_in_range = read_color("color_in_range");
+    const bool mark_in_selected_enemy_range =
+        ResourceManager_GetSettings()->GetNumericValue("mark_in_selected_enemy_range") != 0;
+    const bool mark_in_enemy_range = ResourceManager_GetSettings()->GetNumericValue("mark_in_enemy_range") != 0;
+    const bool mark_in_range = mark_in_selected_enemy_range || mark_in_enemy_range;
 
     /* a switch that changed adds or removes the marker of every unit that could have one, so does an upgrade that
      * changed which units can be upgraded, and so does a color that changed
@@ -676,7 +704,9 @@ void DrawMap_UpdateOffBuildingMarkers() {
         color_off_buildings != DrawMap_ColorOffBuildings || color_off_generators != DrawMap_ColorOffGenerators ||
         color_debris != DrawMap_ColorDebris || color_idle_builders != DrawMap_ColorIdleBuilders ||
         color_idle_engineers != DrawMap_ColorIdleEngineers || color_idle_surveyors != DrawMap_ColorIdleSurveyors ||
-        color_upgradable != DrawMap_ColorUpgradable || mark_buildings != DrawMap_MarkOffBuildings ||
+        color_upgradable != DrawMap_ColorUpgradable || color_in_range != DrawMap_ColorInRange ||
+        mark_in_selected_enemy_range != DrawMap_MarkInSelectedEnemyRange ||
+        mark_in_enemy_range != DrawMap_MarkInEnemyRange || mark_buildings != DrawMap_MarkOffBuildings ||
         mark_generators != DrawMap_MarkOffGenerators || mark_rubble != DrawMap_MarkRubble ||
         show_rubble_material != DrawMap_ShowRubbleMaterial || flash_rubble != DrawMap_FlashRubble ||
         mark_upgradable_buildings != DrawMap_MarkUpgradableBuildings ||
@@ -694,6 +724,9 @@ void DrawMap_UpdateOffBuildingMarkers() {
     DrawMap_ColorIdleEngineers = color_idle_engineers;
     DrawMap_ColorIdleSurveyors = color_idle_surveyors;
     DrawMap_ColorUpgradable = color_upgradable;
+    DrawMap_ColorInRange = color_in_range;
+    DrawMap_MarkInSelectedEnemyRange = mark_in_selected_enemy_range;
+    DrawMap_MarkInEnemyRange = mark_in_enemy_range;
     DrawMap_MarkOffBuildings = mark_buildings;
     DrawMap_MarkOffGenerators = mark_generators;
     DrawMap_MarkRubble = mark_rubble;
@@ -716,7 +749,7 @@ void DrawMap_UpdateOffBuildingMarkers() {
         }
     }
 
-    if (mark_buildings || mark_generators || mark_rubble || mark_idle_builders) {
+    if (mark_buildings || mark_generators || mark_rubble || mark_idle_builders || mark_in_range) {
         const uint64_t time = timer_get();
 
         if (time - DrawMap_OffBuildingPulseTime >= DrawMap_OffBuildingPulseInterval) {
@@ -732,7 +765,7 @@ void DrawMap_UpdateOffBuildingMarkers() {
         /* The pulse only needs the units that have a hatch, mobile air units never have one. */
         for (auto* list : {&UnitsManager_StationaryUnits, &UnitsManager_GroundCoverUnits,
                            &UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
-            if (!switched && list == &UnitsManager_MobileAirUnits) {
+            if (!switched && !mark_in_range && list == &UnitsManager_MobileAirUnits) {
                 continue;
             }
 
@@ -741,8 +774,8 @@ void DrawMap_UpdateOffBuildingMarkers() {
 
                 if ((switched ? DrawMap_IsBuildingOff(unit) || DrawMap_IsScavengeableRubble(unit) ||
                                     DrawMap_IsIdleBuilder(unit) || DrawMap_IsUpgradableBuilding(unit) ||
-                                    DrawMap_IsUpgradableUnit(unit)
-                              : DrawMap_GetMarkColor(unit) >= 0) &&
+                                    DrawMap_IsUpgradableUnit(unit) || DrawMap_IsInRangeMarked(unit)
+                              : DrawMap_GetMarkColor(unit) >= 0 || DrawMap_IsInRangeMarked(unit)) &&
                     GameManager_IsInsideMapView(unit)) {
                     Rect bounds;
 
@@ -777,6 +810,34 @@ void DrawMap_UpdateOffBuildingMarkers() {
         }
 
         DrawMap_MarkedBuilders = std::move(builders);
+    }
+
+    /* A unit that left the range of the enemies keeps its last stripes until it is drawn again. */
+    if (switched || redraw) {
+        std::vector<SmartPointer<UnitInfo>> in_range;
+
+        if (mark_in_range) {
+            for (auto* list :
+                 {&UnitsManager_StationaryUnits, &UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
+                for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+                    if (DrawMap_IsInRangeMarked(it->Get())) {
+                        in_range.emplace_back(it->Get());
+                    }
+                }
+            }
+        }
+
+        for (const auto& unit : DrawMap_InRangeMarked) {
+            if (std::find(in_range.begin(), in_range.end(), unit) == in_range.end() &&
+                GameManager_IsInsideMapView(unit.Get())) {
+                Rect bounds;
+
+                DrawMap_GetUnitMapBounds(unit.Get(), bounds);
+                GameManager_AddDrawBounds(&bounds);
+            }
+        }
+
+        DrawMap_InRangeMarked = std::move(in_range);
     }
 }
 
@@ -1314,10 +1375,16 @@ void DrawMap_RenderAirShadow(UnitInfoGroup* group, UnitInfo* unit) { unit->Rende
 void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
     const int32_t mark_color = DrawMap_GetMarkColor(unit);
     /* an idle builder gets its stripes on its own picture only, not on the whole square */
-    const bool mark_picture_only = mark_color >= 0 && DrawMap_IsIdleBuilder(unit);
+    const bool mark_picture_only = mark_color >= 0 && (DrawMap_IsIdleBuilder(unit) || DrawMap_IsInRangeMarked(unit));
     std::vector<uint8_t> before;
 
-    if (mark_picture_only) {
+    if (mark_picture_only && mode && (unit->flags & BUILDING)) {
+        /* a building has connectors, whatever its drawing changes gets stripes, its shadow and connectors included */
+        before = DrawMap_SaveMarkerArea(DrawMap_GetMarkerArea(group, unit));
+
+        unit->RenderWithConnectors(group->GetBounds2());
+
+    } else if (mark_picture_only) {
         /* the shadow goes first and counts as background, so that only the unit itself gets the stripes */
         if (mode) {
             unit->RenderOwnShadow(group->GetBounds2());
