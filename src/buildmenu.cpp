@@ -697,6 +697,12 @@ void AbstractBuildMenu::Draw(ResourceID unit_type) {
         return;
     }
 
+    /* item 58: a checked default speed applies again whenever another unit is picked; a speed clicked in the menu
+     * stays only for the current pick */
+    if (unit_type != shown_unit_type && BuildMenu_GetDefaultBuildRate(unit) != 0) {
+        build_rate = BuildMenu_GetDefaultBuildRate(unit);
+    }
+
     shown_unit_type = unit_type;
 
     const auto& base_unit = ResourceManager_GetUnit(unit_type);
@@ -736,23 +742,15 @@ void AbstractBuildMenu::Draw(ResourceID unit_type) {
     max_build_rate = BuildMenu_GetMaxPossibleBuildRate(unit->GetUnitType(), turns, unit->storage);
 
     if (build_rate > max_build_rate) {
-        build_rate_x2->SetRestState(false);
-        build_rate_x4->SetRestState(false);
-
         build_rate = max_build_rate;
+    }
 
-        switch (build_rate) {
-            case 1: {
-                build_rate_x1->SetRestState(true);
-            } break;
+    /* the Build x1/x2/x4 buttons follow the speed (the reset default or the material cap can have changed it) */
+    {
+        Button* const rate_buttons[3] = {build_rate_x1, build_rate_x2, build_rate_x4};
 
-            case 2: {
-                build_rate_x2->SetRestState(true);
-            } break;
-
-            case 4: {
-                build_rate_x4->SetRestState(true);
-            } break;
+        for (int32_t i = 0; i < 3; ++i) {
+            rate_buttons[i]->SetRestState(BuildMenu_BuildRates[i] == build_rate);
         }
     }
 
