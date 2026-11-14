@@ -1,4 +1,4 @@
-# Items 40-45 (requested by David 2026-11-13; 40 is done, see ROADMAP)
+# Items 40-54 (requested by David 2026-11-13; 40 is done, see ROADMAP)
 
 Read `docs/plans/DEV-NOTES.md` first. David's saves and dev build: `D:\Games\max-port-dev` (portable; current game on
 the custom map `maps\RANDOM_DESERT_50881.WRL`, which the harness needs in `/home/claude/run/home/max-port/maps`).
@@ -173,3 +173,80 @@ the material allows (unitinfo.cpp ~2946), so the AI must check affordability its
 builds. TaskCreateUnit/TaskCreateBuilding logs say "at x2 rate" only; extend to x4. Test with the aitest harness
 (tools/aitest, like docs/plans/ai-economy-drivers.md): rich and normal resources, each mode against Original, turns
 to N mines / total material produced / units built / score at turn 100, so David can see which helps growth.
+
+## 46-54: David's order of preference (2026-11-13), do them in this order
+
+### 46 Test commands in debug builds (Opus, small)
+Text commands typed on the map like the cheat codes (`GameManager_CheatCodes` / `GameManager_ProcessCheatCodes`,
+game_manager.cpp ~144 / ~3070; `[MAXSPY]` etc.), compiled only when `NDEBUG` is not defined, so release builds do not
+have them. They act on the square under the mouse and print what they did. First set (what testing this session
+needed as throwaway code three times):
+- `[DEBRIS n]` small debris worth n at the square; `[DEBRISL n]` large debris (2x2 from the square).
+- `[UNIT TYPE]` a unit of the player's team at the square (type by its resource name: SPLYTRCK, BULLDOZR, CONSTRCT ...);
+  `[UNIT TYPE team]` for another team.
+- `[CARGO n]` sets the cargo of the selected unit; `[RULE name 0|1]` switches a game rule in the running game.
+- `[LOG]` writes the selected unit's state (id, grid, x/y, order/state, path, task, cargo, flags) to stdout.txt.
+- `[POS]` shows the grid square under the mouse (0-based and 1-based) in the message box.
+The text input today matches whole strings; numbers and names need a small parser (`[` ... `]`). Document them in
+DEV-NOTES (not README: players do not see them). The harness scripts can then type them (`shot.sh` key: steps).
+
+### 47 Test-save library (Opus, small)
+`devkit/saves/` in the dev kit tarball (not the repo: saves are large and depend on custom maps), with `SAVES.md`:
+file, map file needed (copied next to it), turn, teams, what it tests (e.g. save4 = item 40 false trapped warning,
+constructor 1614 at grid 119,122, site 118,122; turn76-orange-assert = big 8-team game; save10 autosave = rules
+state from before auto bulldozers). `setup.sh` copies them into the harness home with the maps. Each fixed bug that
+came with a save adds it. DEV-NOTES gets the list and how to load a slot in the harness.
+
+### 48 Wasted production warning (Plan -> Sonnet)
+A mine (or the complex) that produces more of a cargo than the complex can store or use this turn loses the rest.
+Show a small marker in a corner of the mining station's picture, drawn like the upgrade arrow
+(`DrawMap_RenderUpgradeArrow`, drawmap.cpp ~875): a small red X or a dark cloud, other corner than the arrow (upper
+left), with the same min tile size rule. Condition per mining station: its complex's storage for a cargo the station
+mines is full and the station's allocation of that cargo is > 0 (look at `Complex::GetCargoInfo`, the production
+manager's per-turn surplus, and EconomyReport stats which already compute production vs. use). Optional: a line in
+the corner unit info ("Material store full, 3 lost per turn"). Recomputed when cargo, allocation or storage changes
+(same invalidation path as the upgrade markers: `DrawMap_InvalidateUpgradeMarkers`). Switch `mark_wasted_production`
+in More Preferences > Map markings (page full: settings only + README, or Actions and displays) and a colour in the
+colour picker if it fits. Hover/README.
+
+### 49 Item 41 buttons with categories (fold into 41)
+The previous/next buttons of item 41 cycle a category chosen by the player: builders waiting to leave (default),
+idle constructors/engineers, idle surveyors, damaged units, units with moves left, buildings switched off. Choose by
+right-click on the buttons (small popup list) or a third tiny button; the current category shows as a letter/icon on
+the buttons. Saved as a preference `cycle_category`. Implement 41 and 49 together.
+
+### 50 End-of-turn checklist (Plan -> Sonnet, after 41/49 and 43)
+A small drop-down button next to End Turn (left of the Move Units button of item 43, or merged with it) that opens a
+list of what is unfinished, with a count per line: builders waiting to leave, idle builders, idle surveyors, stopped
+factories / buildings off, units with moves left, damaged units, wasted production (48). Each line has a Go button
+that selects and centers on the next such unit (same code as the 41/49 cycling). Optional: End Turn asks "N things
+are unfinished, end turn anyway?" when a chosen category is not empty (off by default). Switches in Actions and
+displays: `end_turn_checklist` (the button) and `end_turn_confirm`.
+
+### 51 Keep auto units out of harm (Opus)
+Human units ignore danger: `Ai_IsDangerousLocation` returns false for non-computer teams. A preference
+`auto_units_avoid_danger` (default on) makes auto surveyors (TaskAutoSurvey), auto bulldozers (TaskAutoBulldozer) and
+followers (item 42), and later auto repair/supply, skip targets and moves into squares that known enemy units or
+turrets can fire at (only enemies the player has seen: use the team's own knowledge, not the AI damage maps, which
+know more than the player). A unit already in danger moves out first. Needs a player-side damage potential map from
+visible/remembered enemy units (heat map / spotted units); check what the AI has that can be reused per team.
+
+### 52 Auto repair units (Plan -> Sonnet, after 51)
+Auto button on repair units of human players, like auto bulldozers (TaskAutoBulldozer is the template, claims
+included): wait, then drive to the nearest damaged own unit (land/sea/air on the ground) in the area (54) and repair it;
+with the rule `repair_upgrades` on, also upgrade units that can be upgraded (item 34) after repairs; refill own
+material from the nearest complex when empty. Units being repaired are claimed so two repair units do not go for
+the same one. Rule or preference: like auto bulldozers (`auto_repair`, Rules, not network).
+
+### 53 Auto supply trucks (Plan -> Sonnet, after 52)
+Auto button on supply trucks (material) of human players: keep constructors/engineers at work in the area supplied:
+when a builder's material will not last its current item (`UnitInfo::GetBuildReserve` and the build list), drive
+there and transfer (the item 4 transfer to a busy builder), refill at the nearest complex; claims per builder. Fuel and
+gold trucks later if wanted. Rule `auto_supply` (Rules, not network).
+
+### 54 Area for auto units (Plan -> Sonnet, after 52/53)
+When Auto is switched on (bulldozer, surveyor, repair, supply), the player can give it an area: a circle (radius
+dragged from the unit) or a rectangle (dragged on the map); without one the unit works anywhere (today's behaviour).
+The area is drawn while the unit is selected (like the bulldozer lines), saved with the auto state (save extensions),
+and every auto task only picks targets inside it. Changing the area: the Auto popup button with Shift or a second
+"Area" button. Switch to hide the area drawing in Actions and displays.
