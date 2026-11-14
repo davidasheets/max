@@ -1,4 +1,4 @@
-# Items 40-58 (requested by David 2026-11-13; 40, 46, 47 are done, see ROADMAP)
+# Items 40-59 (requested by David 2026-11-13; 40, 46, 47 are done, see ROADMAP)
 
 Read `docs/plans/DEV-NOTES.md` first. David's saves and dev build: `D:\Games\max-port-dev` (portable; current game on
 the custom map `maps\RANDOM_DESERT_50881.WRL`, which the harness needs in `/home/claude/run/home/max-port/maps`).
@@ -335,3 +335,32 @@ max_build_rate`) and it never goes up again: picking a unit that allows x4 still
 - A speed the player clicked by hand in the menu is only for the current pick: picking another unit goes back to the
   checked default (David's rule from 44: the default always wins). Without a checked default nothing changes.
 - Test in the harness: engineer menu, x4 checked, open (Storage Tank shows x2), pick a building that allows x4 -> x4.
+
+## 59 Storage bars along the left side of storage buildings and units (Plan -> Sonnet)
+
+David (2026-11-14): a toggle to show how full the storage is, as a vertical bar along the left side of storage
+buildings, and a separate toggle for units. It looks like the existing hits bar (`DrawMap_RenderBarDisplay`, drawn
+under the unit when the Hits/Ammo display buttons are on, drawmap.cpp ~1308: black frame, filled part inside), but runs
+vertically along the left edge and fills from the bottom.
+- **Buildings** (`storage_bar_buildings`, PREFERENCES): the bar shows the percentage of the whole complex's storage
+  of that resource that is filled, so every connected storage building of one kind shows the same level: material
+  storage (ADUMP) -> complex material / material capacity, fuel tanks (FDUMP) -> fuel, gold vaults (GOLDSM) -> gold
+  (`Complex::GetCargoInfo(materials, capacity)`, complex.hpp). Buildings that store nothing are not marked.
+- **Mining stations** (MININGST): a choice `storage_bar_mining` = material / fuel / gold / all three (three thin bars
+  next to each other along the left side, material then fuel then gold), also the complex totals.
+- **Units** (`storage_bar_units`, PREFERENCES, its own toggle): units with cargo (cargo trucks, fuel tankers, gold
+  trucks, also builders that carry material, cargo ships) show their own storage / capacity (`unit->storage`,
+  `ATTRIB_STORAGE`). Transports that carry units are left out (or count units / capacity: decide when planning).
+- Colours: two new colour picker rows, Building Storage and Unit Storage (fixed colours for the three resources in the
+  "all three" mining bars: decide when planning, maybe the colours of item 48: black/green/gold).
+- Only the player's own units (hot seat: the active team); hidden when zoomed out too far to see a bar (like the
+  target mark). Redraw: when a complex's storage changes (end of turn, transfers, production) the bars of all its
+  buildings change, so mark them dirty (the pulse/marker redraw lists in DrawMap_UpdateOffBuildingMarkers are the
+  model).
+- Switches: the toggles and the mining choice on page 2 of Actions and displays (or a page 3 if it is full).
+- **Colour window pages**: the colour list keeps growing (9 rows now, plus 2 here, plus item 48's colours), so add a
+  Page selector row at the top of the Colors window that cycles through pages, like the Page row of Actions and
+  displays, and split the rows into two pages (e.g. page 1 map markers: off buildings, off generators, debris, idle
+  constructors/engineers/surveyors, upgradable; page 2 status: in enemy range, hidden in range, building storage, unit
+  storage, later item 48). Defaults resets both pages. Help hot-spots per page (help.json COLOR_PICKER_SETUP).
+- Hover help, README sections and table rows.
