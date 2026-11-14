@@ -155,15 +155,18 @@ in the presets, saved with the other AI economy values in the save):
   keeps for upkeep/research.
 - **Prefer x4 when affordable**: x4 if the complex (or builder) can pay the whole item at x4 and still keep the
   stockpile value (`ai_economy_stockpile`), else x2 on the same test, else x1.
-Proposed extra modes (to discuss with David):
+Extra modes (approved by David 2026-11-13, all seven modes are wanted):
 - **By surplus**: speed scales with the stored material: above the stockpile value x2, above twice it x4; turns
   idle stock (rich resource games, David's main interest) into speed without the need logic.
 - **Early rush**: the first N turns (e.g. 20) builders and factories use the fastest speed they can pay for the
   economy buildings (mines, power, storage), then fall back to By need; aims at the "early and sustained growth" goal.
 - **Military x4 only**: economy as Original, combat units from factories at x4 when affordable; for aggressive
   strategies.
-A mode could also be chosen per AI strategy instead of per team; simplest is per team with the strategy presets
-setting it.
+Decided (David 2026-11-13): the mode is a per-team AI economy value. The team's AI strategy sets its initial mode
+(each strategy gets a sensible default, e.g. an economy strategy By need or By surplus, an aggressive one Military x4,
+Original where unsure), and the player can change it on the AI Economy screen like the other economy values; a mode the
+player changed is kept (it is not reset when the strategy changes later, follow how the other per-team economy values
+behave).
 
 Notes: the speed is set when the order is given (SetBuildRate); `UnitInfo::StartBuilding` already lowers it to what
 the material allows (unitinfo.cpp ~2946), so the AI must check affordability itself only to avoid starving other
