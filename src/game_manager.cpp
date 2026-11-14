@@ -38,6 +38,7 @@
 #include "chatmenu.hpp"
 #include "cursor.hpp"
 #include "custommaps.hpp"
+#include "debugcommands.hpp"
 #include "drawmap.hpp"
 #include "economyreport.hpp"
 #include "elimination.hpp"
@@ -6221,7 +6222,8 @@ bool GameManager_ProcessTextInput(int32_t key) {
     bool result;
 
     if (GameManager_TextInput.GetLength() && key >= 0 && key <= 255) {
-        if (GameManager_TextInput.GetLength() < 30) {
+        /* room for the test commands of debug builds, e.g. "[RULE FACTORY_KEEPS_PROGRESS 1]" */
+        if (GameManager_TextInput.GetLength() < 48) {
             switch (key) {
                 case GNW_KB_KEY_BACKSPACE: {
                     GameManager_TextInput = GameManager_TextInput.Substr(0, GameManager_TextInput.GetLength() - 1);
@@ -6229,7 +6231,11 @@ bool GameManager_ProcessTextInput(int32_t key) {
 
                 case GNW_KB_KEY_RETURN: {
                     MessageManager_ClearMessageBox();
-                    GameManager_ProcessCheatCodes();
+
+                    if (!DebugCommands_Process(GameManager_TextInput.GetCStr())) {
+                        GameManager_ProcessCheatCodes();
+                    }
+
                     GameManager_TextInput = "";
                 } break;
 

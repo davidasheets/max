@@ -113,8 +113,7 @@ of a turn (GameManager_ProgressTurn ~2893 / begin turn for TEAM_TYPE_PLAYER ~273
 call the same for the player's units that still have movement points and an unfinished path, then let them move
 (they move one after the other like an end turn does). The button shows in the top bar between Preferences and End
 Turn (End Turn is `WINDOW_ENDTURN_BUTTON` at (390,2)-(461,22)); disabled while units are moving or nothing waits.
-Check with David whether the button should also end the turn when the moves are done (current reading: no, it only
-moves; End Turn stays separate).
+Decided (David 2026-11-13): the button only moves; End Turn stays separate.
 
 Switch: `move_units_button` (PREFERENCES, default 1), new row in `ActionsModel`. Hover help, README.
 
@@ -125,8 +124,8 @@ that makes that speed the default when a build order is given.
 
 Code: src/buildmenu.cpp (`build_rate`, buttons `build_rate_x1/x2/x4` with their turn and cost backgrounds). Today the
 menu starts with the unit's last speed (`build_rate = unit->GetBuildRate()`, ~line 243) and lowers it to what the
-material allows (~line 593). Ask David whether the default should replace the unit's last speed every time or only for
-a unit that has not built yet (suggestion: every time, it is what "default" means).
+material allows (~line 593). Decided (David 2026-11-13): the checked default replaces the unit's last speed every time (still lowered
+to what the material allows, as today).
 - Three small checkboxes (one per speed, only one can be checked, like radio buttons) or one checkbox per button that
   moves when another is checked; the checked one is the speed the menu starts with. Check the free space in the menu
   art in the harness first (layout differs between the factory and the builder version of the menu).
@@ -176,7 +175,7 @@ to N mines / total material produced / units built / score at turn 100, so David
 
 ## 46-54: David's order of preference (2026-11-13), do them in this order
 
-### 46 Test commands in debug builds (Opus, small)
+### 46 Test commands in debug builds (DONE, see DEV-NOTES for the final list)
 Text commands typed on the map like the cheat codes (`GameManager_CheatCodes` / `GameManager_ProcessCheatCodes`,
 game_manager.cpp ~144 / ~3070; `[MAXSPY]` etc.), compiled only when `NDEBUG` is not defined, so release builds do not
 have them. They act on the square under the mouse and print what they did. First set (what testing this session
@@ -190,7 +189,7 @@ needed as throwaway code three times):
 The text input today matches whole strings; numbers and names need a small parser (`[` ... `]`). Document them in
 DEV-NOTES (not README: players do not see them). The harness scripts can then type them (`shot.sh` key: steps).
 
-### 47 Test-save library (Opus, small)
+### 47 Test-save library (DONE: kit saves/ + maps/ + SAVES.md, slots 7/4/3)
 `devkit/saves/` in the dev kit tarball (not the repo: saves are large and depend on custom maps), with `SAVES.md`:
 file, map file needed (copied next to it), turn, teams, what it tests (e.g. save4 = item 40 false trapped warning,
 constructor 1614 at grid 119,122, site 118,122; turn76-orange-assert = big 8-team game; save10 autosave = rules

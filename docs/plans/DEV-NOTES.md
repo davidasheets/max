@@ -5,30 +5,39 @@ scoped work to Sonnet subagents. They capture how the previous session worked an
 
 ## People and conventions
 - The user is David. He plays the dev build on Windows (`D:\Games\max-port-dev`, portable install, saves and
-  `stdout.txt` there) and keeps his clone in `D:\Games\max-port 0.7.0\code` on local branch `feature/custom-maps`.
-  He pulls our work with `git pull max-port.bundle feature/eight-teams`.
+  `stdout.txt` there; his saves `saveN.dta` are what he refers to as "save N") and keeps his clone in
+  `D:\Games\max-dev` (moved there from `D:\Games\max-port 0.7.0\code` on 2026-11-13) on local branch
+  `feature/custom-maps`, which is identical to `feature/eight-teams`: he pulls with a plain fast-forward
+  `git pull max-port.bundle feature/eight-teams` (his `pull.ff = only`).
+- NEVER rewrite delivered history and always build on the newest delivered bundle (stage `D:\Games\max-dev\max-port.bundle`
+  at the start of a session): two commits were once lost because a session built on an older copy, and David had to
+  merge every pull until the branch was repaired (76916cf).
 - Do not discuss pushing; work stays on the local branch `feature/eight-teams` and travels by bundle.
 - A stop hook complains about uncommitted changes after every turn. The only intended uncommitted change is the local
   `cmake/versions.cmake` (dependency URLs pointing at local tarballs). Reply in one line: "The only uncommitted change
   is still the local `cmake/versions.cmake`, which shouldn't be committed." Never commit that file.
 - Commit trailer (use the attribution lines the session reminder gives; last session used):
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and a `Claude-Session:` line.
-- Item numbers (1-38) are shared vocabulary with David; keep using them.
+- Item numbers (1-56 so far) are shared vocabulary with David; keep using them. Open items and plans:
+  `docs/plans/ROADMAP.md`, `docs/plans/items-40-43.md` (a copy is in the claude.ai project as claude/items-40-43-plan.md).
 
 ## Bootstrapping a new cloud container
 The container starts empty. Everything needed is on David's PC (the session is linked to it; folders
-`D:\Games\max-port 0.7.0` and `D:\Games\GoG\MAX` are normally connected; `D:\Games\max-port-dev` may need
-`device_request_folder_access`).
+`D:\Games\max-dev` and `D:\Games\GoG\MAX` are normally connected; `D:\Games\max-port-dev` may need
+`device_request_folder_access`). There is no shell on David's PC: only list/stage/commit of files.
 1. Stage the dev kit and the bundle:
-   `D:\Games\max-port 0.7.0\code\devkit\max-devkit.tar.gz` and `D:\Games\max-port 0.7.0\code\max-port.bundle`.
-2. Stage the original game data from `D:\Games\GoG\MAX`: `MAX.RES`, `COLOR.PAL`, all 24 `*.WRL`, and
-   `maps\LARGE_GREEN.WRL` (custom map used by the test save). They land in `/mnt/user-data/uploads/MAX/...`.
+   `D:\Games\max-dev\devkit\max-devkit.tar.gz` and `D:\Games\max-dev\max-port.bundle`.
+2. Stage the original game data from `D:\Games\GoG\MAX`: `MAX.RES`, `COLOR.PAL` and all 24 `*.WRL`. They land in
+   `/mnt/user-data/uploads/MAX/...`. The custom maps of the test saves are in the kit (`maps/`).
 3. `mkdir -p /home/claude/devkit && tar xzf <staged kit> -C /home/claude/devkit` then
    `bash /home/claude/devkit/setup.sh /home/claude/devkit "<staged bundle>" /mnt/user-data/uploads/MAX`.
    It clones the repo to `/home/claude/src/max`, installs the dependency tarballs to `/home/claude/deps/tar`, copies the
    local `cmake/versions.cmake` (also kept as `/home/claude/versions.cmake.local`), marks CRLF files `-text`, configures
    the `linux-x64-debug` preset (tests on, Ninja), builds, and creates the test harness in `/home/claude/run`.
-   Configure takes ~30 s, a full debug build several minutes. Optional ASAN build:
+   It also installs the X11/ALSA headers SDL3 needs and the harness tools (xvfb, xdotool, imagemagick) when they are
+   missing, and puts the test saves on their slots (`saves/SAVES.md`). Configure takes ~30 s; a full debug build takes
+   several minutes on 16 cores but 15-20 minutes on a 2-core container (check `nproc`; run long builds in the
+   background and poll, a foreground tool call times out after 10 minutes). Optional ASAN build:
    `cmake -S . -B build/asan -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=address -fno-omit-frame-pointer" -DMAX_BUILD_TESTS=ON`
    (~5 min, run it in the background).
 4. If the kit is missing, `devkit/fetch.sh` shows how the dependency tarballs were made (git clones of tagged
@@ -63,9 +72,22 @@ The container starts empty. Everything needed is on David's PC (the session is l
   `MAXBIN=<binary>` selects another binary (ASAN build, or a gdb wrapper script).
 - `./shot.sh <name> [x,y ...] [key:Name ...]` clicks game coordinates (640x480) / presses keys, then screenshots to
   `<name>.png`. Crop with `convert X.png +repage -crop WxH+X+Y -scale 300% out.png` and Read the PNG.
-- Load the test save: `./shot.sh ld 485,223 455,145 565,457; sleep 18` (Load Game, slot 7, Load). Slot 7 is David's
-  SAVE3 (turn 76, 8 teams on custom map LARGE_GREEN). End Turn button at (425,12); Files (40,12); Preferences
-  (120,12) -> More... (532,423). Escape with nothing selected opens "OK to exit game?" (Cancel at 367,329).
+- Load a test save: `./load.sh <slot>` from the main menu (Load Game, slot, Load, wait). The saves, their slots and
+  what each tests are in the kit's `saves/SAVES.md` (item 47): slot 7 the turn-76 8-team game on LARGE_GREEN, slot 4
+  David's save 4 (item 40), slot 3 a save from before auto bulldozers. Add every bug save David gives to the kit.
+  End Turn button at (425,12); Files (40,12); Preferences (120,12) -> More... (532,423) -> Rules... (345,350).
+  Escape with nothing selected opens "OK to exit game?" (Cancel at 367,329) - a click that lands on OK quits.
+- Test commands (debug builds only, item 46, src/debugcommands.cpp): typed on the map like the cheat codes. With the
+  harness: `./cmd.sh "[DEBRIS 20]" 300,240` (moves the mouse to game coordinates 300,240 first, types, screenshots
+  `cmd.png`, prints the result line from stdout.txt). Commands: `[HELP]`; `[POS]` grid square under the mouse (0- and
+  1-based) and the units on it; `[GOTO x y]` centers the view (x, y as the game shows them, 1-based); `[SELECT id]`
+  centers on a unit and selects it if it is the player's; `[LOG]` the selected unit's state (also in stdout.txt);
+  `[DEBRIS n]` / `[DEBRISL n]` small / large debris worth n under the mouse; `[UNIT TYPE]` / `[UNIT TYPE team]` a
+  unit by its resource name (SPLYTRCK, BULLDOZR, CONSTRCT, TANK, ...; team = index, the player's by default) under the
+  mouse; `[CARGO n]` / `[HITS n]` for the selected unit; `[RULES]` lists the game rules, `[RULE NAME 0|1]` sets one
+  (names as their settings, e.g. AUTO_BULLDOZERS). Not in network games. Use these instead of temporary code.
+- Positions on screen: the map view's pixel of a square is `(grid * 64 * 65536 / Gfx_MapScalingFactor) - Gfx_MapWindowUlx
+  + 180` (y: `... - Gfx_MapWindowUly + 18`); easier: `[GOTO]` then `[POS]` with the mouse on a spot.
 - Other scripts: `eight.sh` (new 8-team custom game), `game.sh`, `more.sh` (end N turns), `pick.sh` (site selection).
 - Copy `assets/language.json` and `assets/help.json` to `/home/claude/run/max-port/` after changing them.
 - Game log: `/home/claude/run/home/max-port/stdout.txt` (SDL_Log output, "AI economy:", "AI targeting:" lines).
@@ -75,6 +97,7 @@ The container starts empty. Everything needed is on David's PC (the session is l
 - gdb: a wrapper script `exec gdb -batch -x cmds.gdb <binary> > gdb.out 2>&1` passed as MAXBIN works well with
   conditional breakpoints and hardware watchpoints (used to find the stranded factory unit bug).
 - Saves and logs from David's PC: `D:\Games\max-port-dev` (portable dev build), autosave backups `save10.bak/.baN`.
+  A save on a random map needs that map from `D:\Games\max-port-dev\maps` in `/home/claude/run/home/max-port/maps`.
 
 ## Delivering work to David
 1. Commit on `feature/eight-teams`.
@@ -82,8 +105,8 @@ The container starts empty. Everything needed is on David's PC (the session is l
 3. `git bundle create /mnt/user-data/outputs/max-port-<shorthash>.bundle feature/eight-teams` (ALWAYS a new unique
    file name: re-sending the same output name delivered a stale cached copy once).
 4. `SendUserFile` the bundle to get a file_uuid, then `device_commit_files` it to
-   `D:\Games\max-port 0.7.0\code\max-port.bundle` with `expectedMtimeMs` from a fresh `device_list_dir`, and the patch
-   to the same folder (stagedPath).
+   `D:\Games\max-dev\max-port.bundle` with `expectedMtimeMs` from a fresh `device_list_dir`, plus the named copy to
+   `D:\Games\max-dev\bundles\max-port-<shorthash>.bundle`, and the patch to `D:\Games\max-dev` (stagedPath).
 5. Verify: `device_stage_files` the device bundle back and `git bundle list-heads` must show the new commit.
    Do not guess hashes or file ids before the commit/send results are in (it failed once).
 6. Tell David to run `cmake --install` after building when language.json/help.json/settings changed (install merges
@@ -98,7 +121,7 @@ The container starts empty. Everything needed is on David's PC (the session is l
   "report concisely + `git diff --cached --stat`, leave changes staged".
 - Always review the staged diff, rebuild, and check the UI in the harness yourself. Sonnet's typical misses: text that
   does not fit (wrong font height or field width), layouts it could not see, LF conversion by clang-format.
-- Map editor work happens on a copy (stage `D:\Games\max-port 0.7.0\mapeditor`, `git init` it locally for diffs,
+- Map editor work happens on a copy (stage `D:\Games\max-dev\mapeditor`, `git init` it locally for diffs,
   commit changed files back with device_commit_files using expectedMtimeMs). Tkinter is not available in the cloud;
   run its pytest suite with `MAX_DIR=/home/claude/run/data`.
 

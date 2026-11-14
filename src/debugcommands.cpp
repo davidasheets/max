@@ -1,0 +1,397 @@
+/* Copyright (c) 2026 M.A.X. Port Team
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+#include "debugcommands.hpp"
+
+#include <SDL3/SDL.h>
+
+#include <algorithm>
+#include <cctype>
+#include <cstdlib>
+#include <format>
+#include <functional>
+#include <sstream>
+#include <vector>
+
+#include "game_manager.hpp"
+#include "hash.hpp"
+#include "message_manager.hpp"
+#include "remote.hpp"
+#include "repairupgrade.hpp"
+#include "resource_manager.hpp"
+#include "task.hpp"
+#include "unit.hpp"
+#include "units_manager.hpp"
+#include "unitstate.hpp"
+
+#if !defined(NDEBUG)
+
+namespace {
+
+void DebugCommands_Message(const std::string& text) {
+    SDL_Log("Test command: %s", text.c_str());
+
+    MessageManager_DrawMessage(text.c_str(), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+}
+
+bool DebugCommands_ParseInt(const std::string& token, int32_t& value) {
+    if (token.empty()) {
+        return false;
+    }
+
+    char* end = nullptr;
+    const long parsed = std::strtol(token.c_str(), &end, 10);
+
+    if (!end || *end != '\0') {
+        return false;
+    }
+
+    value = static_cast<int32_t>(parsed);
+
+    return true;
+}
+
+UnitInfo* DebugCommands_FindUnit(uint16_t id) {
+    for (auto* list : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits, &UnitsManager_StationaryUnits,
+                       &UnitsManager_GroundCoverUnits}) {
+        for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+            if ((*it).GetId() == id) {
+                return it->Get();
+            }
+        }
+    }
+
+    return nullptr;
+}
+
+std::string DebugCommands_UnitName(const UnitInfo* unit) {
+    return std::format("{} {} (team {})", ResourceManager_ResourceIdList[unit->GetUnitType()], unit->GetId(),
+                       unit->team);
+}
+
+bool DebugCommands_IsMouseOnMap() {
+    return GameManager_MousePosition.x >= 0 && GameManager_MousePosition.y >= 0 &&
+           GameManager_MousePosition.x < ResourceManager_MapSize.x &&
+           GameManager_MousePosition.y < ResourceManager_MapSize.y;
+}
+
+/* the game rules of the Rules dialog that a running game keeps, by their settings name */
+struct DebugCommands_Rule {
+    const char* name;
+    std::function<void(bool)> set;
+    std::function<bool()> get;
+};
+
+const std::vector<DebugCommands_Rule>& DebugCommands_Rules() {
+    static const std::vector<DebugCommands_Rule> rules = {
+        {"REPAIR_UPGRADES", RepairUpgrade_SetOn, RepairUpgrade_IsOn},
+        {"SUPPLY_BUSY_BUILDERS", BuilderSupply_SetOn, BuilderSupply_IsOn},
+        {"BULLDOZER_PILE_FIX", BulldozerFix_SetOn, BulldozerFix_IsOn},
+        {"TRANSPORT_BUILDERS", TransportBuilders_SetOn, TransportBuilders_IsOn},
+        {"FACTORY_KEEPS_PROGRESS", FactoryProgress_SetOn, FactoryProgress_IsOn},
+        {"MINING_SPARE_CAPACITY", MiningSpare_SetOn, MiningSpare_IsOn},
+        {"AUTO_BULLDOZERS", AutoBulldozers_SetOn, AutoBulldozers_IsOn},
+    };
+
+    return rules;
+}
+
+void DebugCommands_Help() {
+    DebugCommands_Message(
+        "Test commands: [POS] [GOTO x y] [SELECT id] [LOG] [DEBRIS n] [DEBRISL n] [UNIT TYPE team] [CARGO n] "
+        "[HITS n] [RULE name 0/1] [RULES]");
+}
+
+void DebugCommands_Pos() {
+    if (!DebugCommands_IsMouseOnMap()) {
+        DebugCommands_Message("The mouse is not on the map.");
+
+        return;
+    }
+
+    const Point square = GameManager_MousePosition;
+    std::string text = std::format("Square {},{} (shown as {},{}):", square.x, square.y, square.x + 1, square.y + 1);
+    const auto units = Hash_MapHash[square];
+
+    if (units) {
+        for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
+            text += " " + DebugCommands_UnitName(it->Get());
+        }
+    }
+
+    DebugCommands_Message(text);
+}
+
+void DebugCommands_Goto(int32_t x, int32_t y) {
+    /* as the game shows them, 1-based */
+    x = std::clamp(x - 1, 0, ResourceManager_MapSize.x - 1);
+    y = std::clamp(y - 1, 0, ResourceManager_MapSize.y - 1);
+
+    GameManager_UpdateMainMapView(MAP_VIEW_CENTER, x, y);
+
+    DebugCommands_Message(std::format("View centered on {},{}.", x + 1, y + 1));
+}
+
+void DebugCommands_Select(int32_t id) {
+    UnitInfo* unit = DebugCommands_FindUnit(static_cast<uint16_t>(id));
+
+    if (!unit) {
+        DebugCommands_Message(std::format("No unit with id {}.", id));
+
+        return;
+    }
+
+    GameManager_UpdateMainMapView(MAP_VIEW_CENTER, unit->grid_x, unit->grid_y);
+
+    if (unit->team == GameManager_PlayerTeam && (unit->flags & SELECTABLE)) {
+        GameManager_MenuUnitSelect(unit);
+    }
+
+    DebugCommands_Message(std::format("{} at {},{} (shown as {},{}).", DebugCommands_UnitName(unit), unit->grid_x,
+                                      unit->grid_y, unit->grid_x + 1, unit->grid_y + 1));
+}
+
+void DebugCommands_Log() {
+    UnitInfo* unit = GameManager_SelectedUnit.Get();
+
+    if (!unit) {
+        DebugCommands_Message("No unit is selected.");
+
+        return;
+    }
+
+    const auto task = unit->GetTask();
+    const std::string text = std::format(
+        "{} | x,y {},{} | hits {} | cargo {}/{} | speed {} | build rate {} | task {} | auto survey {} | auto "
+        "bulldozer {} | {}",
+        DebugCommands_UnitName(unit), unit->x, unit->y, unit->hits, unit->storage,
+        unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE), unit->speed, unit->GetBuildRate(),
+        task ? task->WriteStatusLog() : std::string("none"), unit->auto_survey, unit->auto_bulldozer,
+        UnitState_Describe(*unit));
+
+    /* the full line goes to stdout.txt, the message box shows the beginning */
+    DebugCommands_Message(text);
+}
+
+void DebugCommands_Debris(ResourceID type, int32_t amount) {
+    if (!DebugCommands_IsMouseOnMap()) {
+        DebugCommands_Message("The mouse is not on the map.");
+
+        return;
+    }
+
+    const Point square = GameManager_MousePosition;
+
+    if (type == LRGRUBLE && (square.x + 1 >= ResourceManager_MapSize.x || square.y + 1 >= ResourceManager_MapSize.y)) {
+        DebugCommands_Message("Large debris needs the square right and below the mouse too.");
+
+        return;
+    }
+
+    SmartPointer<UnitInfo> rubble =
+        UnitsManager_DeployUnit(type, GameManager_PlayerTeam, nullptr, square.x, square.y, 0);
+
+    rubble->storage = std::max(0, amount);
+
+    GameManager_UpdateDrawBounds();
+
+    DebugCommands_Message(std::format("{} worth {} at {},{} (shown as {},{}).", DebugCommands_UnitName(&*rubble),
+                                      rubble->storage, square.x, square.y, square.x + 1, square.y + 1));
+}
+
+void DebugCommands_Unit(const std::string& name, int32_t team) {
+    if (!DebugCommands_IsMouseOnMap()) {
+        DebugCommands_Message("The mouse is not on the map.");
+
+        return;
+    }
+
+    const ResourceID type = ResourceManager_GetResourceID(name);
+
+    if (type == INVALID_ID || type >= UNIT_END) {
+        DebugCommands_Message(std::format("Unknown unit type {} (use the resource name, e.g. SPLYTRCK).", name));
+
+        return;
+    }
+
+    if (team < 0 || team >= PLAYER_TEAM_MAX || UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_NONE) {
+        DebugCommands_Message(std::format("Team {} is not in the game.", team));
+
+        return;
+    }
+
+    const Point square = GameManager_MousePosition;
+
+    GameManager_DeployUnit(static_cast<uint16_t>(team), type, square.x, square.y);
+    GameManager_UpdateDrawBounds();
+
+    DebugCommands_Message(std::format("{} for team {} at {},{} (shown as {},{}).", name, team, square.x, square.y,
+                                      square.x + 1, square.y + 1));
+}
+
+void DebugCommands_Cargo(int32_t amount) {
+    UnitInfo* unit = GameManager_SelectedUnit.Get();
+
+    if (!unit) {
+        DebugCommands_Message("No unit is selected.");
+
+        return;
+    }
+
+    unit->storage = std::clamp(amount, 0, unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE));
+
+    GameManager_UpdateInfoDisplay(unit);
+
+    DebugCommands_Message(std::format("{} cargo {}.", DebugCommands_UnitName(unit), unit->storage));
+}
+
+void DebugCommands_Hits(int32_t hits) {
+    UnitInfo* unit = GameManager_SelectedUnit.Get();
+
+    if (!unit) {
+        DebugCommands_Message("No unit is selected.");
+
+        return;
+    }
+
+    unit->hits = std::clamp(hits, 1, unit->GetBaseValues()->GetAttribute(ATTRIB_HITS));
+
+    GameManager_UpdateInfoDisplay(unit);
+    GameManager_UpdateDrawBounds();
+
+    DebugCommands_Message(std::format("{} hits {}.", DebugCommands_UnitName(unit), unit->hits));
+}
+
+void DebugCommands_ShowRules() {
+    std::string text = "Rules:";
+
+    for (const auto& rule : DebugCommands_Rules()) {
+        text += std::format(" {} {}", rule.name, rule.get() ? 1 : 0);
+    }
+
+    DebugCommands_Message(text);
+}
+
+void DebugCommands_Rule(const std::string& name, int32_t value) {
+    for (const auto& rule : DebugCommands_Rules()) {
+        if (name == rule.name) {
+            rule.set(value != 0);
+
+            DebugCommands_Message(std::format("Rule {} is now {}.", rule.name, rule.get() ? 1 : 0));
+
+            return;
+        }
+    }
+
+    DebugCommands_Message(std::format("Unknown rule {}, [RULES] lists them.", name));
+}
+
+}  // namespace
+
+bool DebugCommands_Process(const std::string& text) {
+    if (text.size() < 2 || text.front() != '[' || text.back() != ']') {
+        return false;
+    }
+
+    std::vector<std::string> tokens;
+    std::istringstream stream(text.substr(1, text.size() - 2));
+
+    for (std::string token; stream >> token;) {
+        tokens.push_back(token);
+    }
+
+    if (tokens.empty()) {
+        return false;
+    }
+
+    const std::string& command = tokens[0];
+    static const std::vector<std::string> commands = {"HELP",    "POS",  "GOTO",  "SELECT", "LOG",  "DEBRIS",
+                                                      "DEBRISL", "UNIT", "CARGO", "HITS",   "RULE", "RULES"};
+
+    if (std::find(commands.begin(), commands.end(), command) == commands.end()) {
+        /* the cheat codes and anything else */
+        return false;
+    }
+
+    if (Remote_IsNetworkGame) {
+        DebugCommands_Message("Test commands are off in network games.");
+
+        return true;
+    }
+
+    int32_t a = 0;
+    int32_t b = 0;
+    const bool has_a = tokens.size() > 1 && DebugCommands_ParseInt(tokens[1], a);
+    const bool has_b = tokens.size() > 2 && DebugCommands_ParseInt(tokens[2], b);
+
+    if (command == "HELP") {
+        DebugCommands_Help();
+
+    } else if (command == "POS") {
+        DebugCommands_Pos();
+
+    } else if (command == "GOTO" && has_a && has_b) {
+        DebugCommands_Goto(a, b);
+
+    } else if (command == "SELECT" && has_a) {
+        DebugCommands_Select(a);
+
+    } else if (command == "LOG") {
+        DebugCommands_Log();
+
+    } else if (command == "DEBRIS" || command == "DEBRISL") {
+        DebugCommands_Debris(command == "DEBRIS" ? SMLRUBLE : LRGRUBLE, has_a ? a : 10);
+
+    } else if (command == "UNIT" && tokens.size() > 1) {
+        int32_t team = GameManager_PlayerTeam;
+
+        if (tokens.size() > 2 && !DebugCommands_ParseInt(tokens[2], team)) {
+            DebugCommands_Message("[UNIT TYPE team]: the team is a number.");
+
+            return true;
+        }
+
+        DebugCommands_Unit(tokens[1], team);
+
+    } else if (command == "CARGO" && has_a) {
+        DebugCommands_Cargo(a);
+
+    } else if (command == "HITS" && has_a) {
+        DebugCommands_Hits(a);
+
+    } else if (command == "RULES") {
+        DebugCommands_ShowRules();
+
+    } else if (command == "RULE" && tokens.size() > 2 && has_b) {
+        DebugCommands_Rule(tokens[1], b);
+
+    } else {
+        DebugCommands_Help();
+    }
+
+    return true;
+}
+
+#else
+
+bool DebugCommands_Process([[maybe_unused]] const std::string& text) { return false; }
+
+#endif /* !defined(NDEBUG) */
