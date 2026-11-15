@@ -35,8 +35,13 @@
 #include "hash.hpp"
 #include "message_manager.hpp"
 #include "remote.hpp"
+#include "access.hpp"
+#include "cargo.hpp"
+#include "complex.hpp"
+#include "enums.hpp"
 #include "repairupgrade.hpp"
 #include "resource_manager.hpp"
+#include "settings.hpp"
 #include "task.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
@@ -109,6 +114,16 @@ const std::vector<DebugCommands_Rule>& DebugCommands_Rules() {
         {"FACTORY_KEEPS_PROGRESS", FactoryProgress_SetOn, FactoryProgress_IsOn},
         {"MINING_SPARE_CAPACITY", MiningSpare_SetOn, MiningSpare_IsOn},
         {"AUTO_BULLDOZERS", AutoBulldozers_SetOn, AutoBulldozers_IsOn},
+        {"mark_lost_production",
+         [](bool value) {
+             ResourceManager_GetSettings()->SetNumericValue("mark_lost_production", value ? 1 : 0);
+         },
+         []() { return ResourceManager_GetSettings()->GetNumericValue("mark_lost_production") != 0; }},
+        {"mark_full_storage",
+         [](bool value) {
+             ResourceManager_GetSettings()->SetNumericValue("mark_full_storage", value ? 1 : 0);
+         },
+         []() { return ResourceManager_GetSettings()->GetNumericValue("mark_full_storage") != 0; }},
     };
 
     return rules;
@@ -117,7 +132,7 @@ const std::vector<DebugCommands_Rule>& DebugCommands_Rules() {
 void DebugCommands_Help() {
     DebugCommands_Message(
         "Test commands: [POS] [GOTO x y] [SELECT id] [LOG] [DEBRIS n] [DEBRISL n] [UNIT TYPE team] [CARGO n] "
-        "[HITS n] [RULE name 0/1] [RULES]");
+        "[HITS n] [RULE name 0/1] [RULES] [ENDTURN] [SURVEY x y r] [MARKS] [FILLCOMPLEX] [CENTER id]");
 }
 
 void DebugCommands_Pos() {
@@ -138,6 +153,121 @@ void DebugCommands_Pos() {
     }
 
     DebugCommands_Message(text);
+}
+
+/* Prints the cargo resources in the 3x3 area around a map square, like a mine would see them.
+ */
+void DebugCommands_Survey(int32_t grid_x, int32_t grid_y, int32_t radius) {
+    int16_t raw = 0;
+    int16_t gold = 0;
+    int16_t fuel = 0;
+
+    radius = std::clamp(radius, 0, 8);
+
+    for (int32_t x = std::max(0, grid_x - radius); x <= std::min(ResourceManager_MapSize.x - 1, grid_x + radius); ++x) {
+        for (int32_t y = std::max(0, grid_y - radius); y <= std::min(ResourceManager_MapSize.y - 1, grid_y + radius);
+             ++y) {
+            uint32_t value = ResourceManager_CargoMap[ResourceManager_MapSize.x * y + x];
+
+            if ((value & CARGO_GOLD)) {
+                gold += std::min<int32_t>(value & CARGO_MASK, 16);
+            } else if ((value & CARGO_FUEL)) {
+                fuel += std::min<int32_t>(value & CARGO_MASK, 16);
+            } else if ((value & CARGO_MATERIALS)) {
+                raw += std::min<int32_t>(value & CARGO_MASK, 16);
+            }
+        }
+    }
+
+    DebugCommands_Message(std::format("Square {},{} (shown as {},{}) radius {}: raw {} fuel {} gold {}.", grid_x,
+                                      grid_y, grid_x + 1, grid_y + 1, radius, raw, fuel, gold));
+}
+
+/* Prints the store, the capacity and the net production of the complex of the selected unit, the conditions the
+ * cargo marks of item 48 draw from.
+ */
+void DebugCommands_Marks() {
+    UnitInfo* unit = GameManager_SelectedUnit.Get();
+
+    if (!unit) {
+        DebugCommands_Message("No unit is selected.");
+
+        return;
+    }
+
+    Complex* complex = unit->GetComplex();
+
+    if (!complex) {
+        DebugCommands_Message(std::format("{} has no complex.", DebugCommands_UnitName(unit)));
+
+        return;
+    }
+
+    Cargo materials;
+    Cargo capacity;
+    const Cargo net = Cargo_GetNetProduction(unit, false);
+
+    complex->GetCargoInfo(materials, capacity);
+
+    DebugCommands_Message(std::format("{}: store {}/{}/{}/{} capacity {}/{}/{}/{} net {}/{}/{}/{} flags {:x}.",
+                                      DebugCommands_UnitName(unit), materials.raw, materials.fuel, materials.gold,
+                                      materials.life, capacity.raw, capacity.fuel, capacity.gold, capacity.life,
+                                      net.raw, net.fuel, net.gold, net.life, unit->flags));
+}
+
+/* Fills the store of every building of the selected unit's complex, to see the cargo marks of item 48 on a full
+ * store without waiting for the production to fill it.
+ */
+void DebugCommands_FillComplex() {
+    UnitInfo* unit = GameManager_SelectedUnit.Get();
+
+    if (!unit) {
+        DebugCommands_Message("No unit is selected.");
+
+        return;
+    }
+
+    Complex* complex = unit->GetComplex();
+
+    if (!complex) {
+        DebugCommands_Message(std::format("{} has no complex.", DebugCommands_UnitName(unit)));
+
+        return;
+    }
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
+         it != it_end; ++it) {
+        UnitInfo* building = it->Get();
+
+        if (building->GetComplex() == complex && building->GetBaseValues()->GetAttribute(ATTRIB_STORAGE) > 0) {
+            building->storage = building->GetBaseValues()->GetAttribute(ATTRIB_STORAGE);
+        }
+    }
+
+    Access_UpdateResourcesTotal(complex);
+
+    DebugCommands_Message(std::format("The stores of {} are full.", DebugCommands_UnitName(unit)));
+}
+
+/* Centers the map view on a unit by id, to look at a specific building or unit without searching it by hand.
+ */
+void DebugCommands_Center(int32_t id) {
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
+         it != it_end; ++it) {
+        UnitInfo* unit = it->Get();
+
+        if (unit->GetId() == id) {
+            GameManager_UpdateMainMapView(MAP_VIEW_CENTER, unit->grid_x, unit->grid_y);
+            GameManager_UpdateDrawBounds();
+            DebugCommands_Message(
+                std::format("Centered on {} at {},{} (shown as {},{}).", DebugCommands_UnitName(unit), unit->grid_x,
+                            unit->grid_y, unit->grid_x + 1, unit->grid_y + 1));
+
+            return;
+        }
+    }
+
+    DebugCommands_Message(std::format("No stationary unit with id {}.", id));
 }
 
 void DebugCommands_Goto(int32_t x, int32_t y) {
@@ -292,7 +422,7 @@ void DebugCommands_ShowRules() {
 
 void DebugCommands_Rule(const std::string& name, int32_t value) {
     for (const auto& rule : DebugCommands_Rules()) {
-        if (name == rule.name) {
+        if (strcasecmp(name.c_str(), rule.name) == 0) {
             rule.set(value != 0);
 
             DebugCommands_Message(std::format("Rule {} is now {}.", rule.name, rule.get() ? 1 : 0));
@@ -323,8 +453,9 @@ bool DebugCommands_Process(const std::string& text) {
     }
 
     const std::string& command = tokens[0];
-    static const std::vector<std::string> commands = {"HELP",    "POS",  "GOTO",  "SELECT", "LOG",  "DEBRIS",
-                                                      "DEBRISL", "UNIT", "CARGO", "HITS",   "RULE", "RULES"};
+    static const std::vector<std::string> commands = {"HELP",     "POS",  "GOTO",  "SELECT", "LOG",    "DEBRIS",
+                                                      "DEBRISL",  "UNIT", "CARGO", "HITS",   "RULE",   "RULES",
+                                                      "ENDTURN", "SURVEY", "MARKS", "FILLCOMPLEX", "CENTER"};
 
     if (std::find(commands.begin(), commands.end(), command) == commands.end()) {
         /* the cheat codes and anything else */
@@ -339,8 +470,10 @@ bool DebugCommands_Process(const std::string& text) {
 
     int32_t a = 0;
     int32_t b = 0;
+    int32_t c = 0;
     const bool has_a = tokens.size() > 1 && DebugCommands_ParseInt(tokens[1], a);
     const bool has_b = tokens.size() > 2 && DebugCommands_ParseInt(tokens[2], b);
+    const bool has_c = tokens.size() > 3 && DebugCommands_ParseInt(tokens[3], c);
 
     if (command == "HELP") {
         DebugCommands_Help();
@@ -376,6 +509,29 @@ bool DebugCommands_Process(const std::string& text) {
 
     } else if (command == "HITS" && has_a) {
         DebugCommands_Hits(a);
+
+    } else if (command == "CENTER" && has_a) {
+        DebugCommands_Center(a);
+
+    } else if (command == "FILLCOMPLEX") {
+        DebugCommands_FillComplex();
+
+    } else if (command == "MARKS") {
+        DebugCommands_Marks();
+
+    } else if (command == "SURVEY" && has_a && has_b) {
+        DebugCommands_Survey(a - 1, b - 1, has_c ? c : 1);
+
+    } else if (command == "ENDTURN") {
+        if (GameManager_ActiveTurnTeam != GameManager_PlayerTeam) {
+            DebugCommands_Message("The computers are processing their turns.");
+
+            return true;
+        }
+
+        GameManager_DebugEndTurn();
+
+        DebugCommands_Message("Turn ended.");
 
     } else if (command == "RULES") {
         DebugCommands_ShowRules();

@@ -85,7 +85,15 @@ The container starts empty. Everything needed is on David's PC (the session is l
   `[DEBRIS n]` / `[DEBRISL n]` small / large debris worth n under the mouse; `[UNIT TYPE]` / `[UNIT TYPE team]` a
   unit by its resource name (SPLYTRCK, BULLDOZR, CONSTRCT, TANK, ...; team = index, the player's by default) under the
   mouse; `[CARGO n]` / `[HITS n]` for the selected unit; `[RULES]` lists the game rules, `[RULE NAME 0|1]` sets one
-  (names as their settings, e.g. AUTO_BULLDOZERS). Not in network games. Use these instead of temporary code.
+  (names as their settings, e.g. AUTO_BULLDOZERS; lookup is case-insensitive, the input comes in upper case, settings
+  keys of the Preferences dialog like mark_lost_production work too). Not in network games. Use these instead of
+  temporary code.
+  Item 48 additions: `[ENDTURN]` ends the player's turn immediately (menu-click equivalent); `[SURVEY x y r]` raw/
+  fuel/gold totals in a radius; `[MARKS]` the selected unit's complex store/capacity, net production and flags;
+  `[FILLCOMPLEX]` fills every store of the selected unit's complex (fills X marks / FULL badges deterministically);
+  `[CENTER id]` centers the view on a stationary unit by id (no side effects, use before screenshots). Note: the map
+  redraws its markers only when a zone re-renders - after scrolling or view centering re-run `[FILLCOMPLEX]` (or any
+  access update) to refresh them at the new scroll.
 - Positions on screen: the map view's pixel of a square is `(grid * 64 * 65536 / Gfx_MapScalingFactor) - Gfx_MapWindowUlx
   + 180` (y: `... - Gfx_MapWindowUly + 18`); easier: `[GOTO]` then `[POS]` with the mouse on a spot.
 - Other scripts: `eight.sh` (new 8-team custom game), `game.sh`, `more.sh` (end N turns), `pick.sh` (site selection).

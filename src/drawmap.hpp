@@ -51,6 +51,11 @@ void DrawMap_UpdateOffBuildingMarkers();
  * of upgradable buildings and units are drawn again.
  */
 void DrawMap_InvalidateUpgradeMarkers();
+
+/* The resources of a complex changed (production, transfers, allocation), the lost production X marks and the FULL
+ * badges of item 48 on its buildings are drawn again.
+ */
+void DrawMap_InvalidateCargoMarkers();
 void DrawMap_RenderAirShadow(UnitInfoGroup* group, UnitInfo* unit);
 void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode = true);
 void DrawMap_RenderUnits();

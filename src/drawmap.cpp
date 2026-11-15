@@ -29,7 +29,9 @@
 #include <vector>
 
 #include "access.hpp"
+#include "cargo.hpp"
 #include "color.h"
+#include "complex.hpp"
 #include "enemyrange.hpp"
 #include "game_manager.hpp"
 #include "gfx.hpp"
@@ -90,6 +92,7 @@ static void DrawMap_RenderMarker(UnitInfoGroup* group, UnitInfo* unit, Color col
                                  const std::vector<uint8_t>* before = nullptr);
 static void DrawMap_RenderUpgradeArrow(UnitInfoGroup* group, UnitInfo* unit);
 static void DrawMap_RenderTargetMark(UnitInfoGroup* group, UnitInfo* unit);
+static void DrawMap_RenderCargoMarks(UnitInfoGroup* group, UnitInfo* unit);
 static void DrawMap_DrawGridLineVertical(WindowInfo* window, const Rect& pixel_bounds, int32_t x, int32_t y1,
                                          int32_t y2, uint8_t color, bool dotted);
 static void DrawMap_DrawGridLineHorizontal(WindowInfo* window, const Rect& pixel_bounds, int32_t y, int32_t x1,
@@ -138,6 +141,16 @@ static bool DrawMap_ShowRubbleMaterial;
  * flashes, its hatch and its material number blink with the pulse, so that the waiting bulldozer is easy to spot.
  */
 static bool DrawMap_FlashRubble;
+
+/* The "mark_lost_production" and "mark_full_storage" preferences (item 48): a mining station of the player whose
+ * complex cannot store what it mines shows an X per cargo at the bottom edge of its picture (material lower left,
+ * fuel bottom middle, gold lower right), and the storage buildings of a complex with a full store show a FULL badge.
+ * Both are display only, they never change the game.
+ */
+static bool DrawMap_MarkLostProduction;
+static bool DrawMap_MarkFullStorage;
+/* set when the resources of a complex were recomputed, the marks of its buildings are drawn again */
+static bool DrawMap_CargoMarkersDirty;
 
 /* The "mark_upgradable_buildings" and "mark_upgradable_units" preferences: buildings and units of the player that can
  * be upgraded to the researched values get a small arrow in the upper right corner. The "mark_idle_constructors" and
@@ -620,10 +633,107 @@ bool DrawMap_HasUpgradeMarker(UnitInfo* unit) {
 
 void DrawMap_InvalidateUpgradeMarkers() { DrawMap_UpgradeMarkersDirty = true; }
 
+/* The resources of a complex changed (production, transfers, allocation), the lost production X marks and the FULL
+ * badges of its buildings are drawn again.
+ */
+void DrawMap_InvalidateCargoMarkers() { DrawMap_CargoMarkersDirty = true; }
+
 /* a unit of the player that an enemy the player knows can fire at, as far as the switches want it marked */
 static bool DrawMap_IsHiddenInRangeMarked(UnitInfo* unit) {
     return DrawMap_MarkHiddenInEnemyRange && unit->team == GameManager_PlayerTeam && unit->hits > 0 &&
            !(unit->flags & GROUND_COVER) && EnemyRange_IsThreatenedHidden(unit);
+}
+
+/* the stored amount of a cargo of the complex of \p unit against its capacity, false without a complex or an empty
+ * one of that cargo
+ */
+static bool DrawMap_IsComplexCargoFull(UnitInfo* unit, const Unit::CargoType cargo_type) {
+    Complex* const complex = unit->GetComplex();
+    bool result = false;
+
+    if (complex) {
+        Cargo materials;
+        Cargo capacity;
+
+        complex->GetCargoInfo(materials, capacity);
+
+        switch (cargo_type) {
+            case Unit::CARGO_TYPE_RAW: {
+                result = capacity.raw > 0 && materials.raw >= capacity.raw;
+            } break;
+
+            case Unit::CARGO_TYPE_FUEL: {
+                result = capacity.fuel > 0 && materials.fuel >= capacity.fuel;
+            } break;
+
+            case Unit::CARGO_TYPE_GOLD: {
+                result = capacity.gold > 0 && materials.gold >= capacity.gold;
+            } break;
+
+            default: {
+            } break;
+        }
+    }
+
+    return result;
+}
+
+/* A mining station of the player with the "mark_lost_production" switch on whose complex cannot store a cargo that
+ * the station mines this turn: the net production of the cargo is positive and the store of the complex is full, so
+ * production is lost. A store that is drained every turn is not full at the moment of the check and gets no mark.
+ */
+static bool DrawMap_IsCargoLost(UnitInfo* unit, const Unit::CargoType cargo_type) {
+    if (!DrawMap_MarkLostProduction || unit->team != GameManager_PlayerTeam || unit->GetUnitType() != MININGST) {
+        return false;
+    }
+
+    const Cargo cargo = Cargo_GetNetProduction(unit, false);
+
+    switch (cargo_type) {
+        case Unit::CARGO_TYPE_RAW: {
+            return cargo.raw > 0 && DrawMap_IsComplexCargoFull(unit, Unit::CARGO_TYPE_RAW);
+        } break;
+
+        case Unit::CARGO_TYPE_FUEL: {
+            return cargo.fuel > 0 && DrawMap_IsComplexCargoFull(unit, Unit::CARGO_TYPE_FUEL);
+        } break;
+
+        case Unit::CARGO_TYPE_GOLD: {
+            return cargo.gold > 0 && DrawMap_IsComplexCargoFull(unit, Unit::CARGO_TYPE_GOLD);
+        } break;
+
+        default: {
+            return false;
+        } break;
+    }
+}
+
+/* The storage buildings that the "mark_full_storage" switch marks: a material storage (ADUMP), a fuel tank (FDUMP) or
+ * a gold vault (GOLDSM) of the player whose complex's store of its cargo is full. Only these three building types
+ * only store; other buildings of the same cargo type produce or consume as well, a full store does not overflow them.
+ */
+static bool DrawMap_HasFullStorageMark(UnitInfo* unit) {
+    if (!DrawMap_MarkFullStorage || unit->team != GameManager_PlayerTeam) {
+        return false;
+    }
+
+    const ResourceID type = unit->GetUnitType();
+    Unit::CargoType cargo_type;
+
+    if (type == ADUMP) {
+        cargo_type = Unit::CARGO_TYPE_RAW;
+
+    } else if (type == FDUMP) {
+        cargo_type = Unit::CARGO_TYPE_FUEL;
+
+    } else if (type == GOLDSM) {
+        cargo_type = Unit::CARGO_TYPE_GOLD;
+
+    } else {
+        return false;
+    }
+
+    return DrawMap_IsComplexCargoFull(unit, cargo_type);
 }
 
 static bool DrawMap_IsInRangeMarked(UnitInfo* unit) {
@@ -710,6 +820,8 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const bool mark_hidden_in_enemy_range =
         ResourceManager_GetSettings()->GetNumericValue("mark_hidden_in_enemy_range") != 0;
     const bool mark_in_range = mark_in_selected_enemy_range || mark_in_enemy_range || mark_hidden_in_enemy_range;
+    const bool mark_lost_production = ResourceManager_GetSettings()->GetNumericValue("mark_lost_production") != 0;
+    const bool mark_full_storage = ResourceManager_GetSettings()->GetNumericValue("mark_full_storage") != 0;
 
     /* a switch that changed adds or removes the marker of every unit that could have one, so does an upgrade that
      * changed which units can be upgraded, and so does a color that changed
@@ -729,10 +841,14 @@ void DrawMap_UpdateOffBuildingMarkers() {
         mark_upgradable_units != DrawMap_MarkUpgradableUnits ||
         mark_idle_constructors != DrawMap_MarkIdleConstructors || mark_idle_engineers != DrawMap_MarkIdleEngineers ||
         mark_idle_surveyors != DrawMap_MarkIdleSurveyors ||
+        mark_lost_production != DrawMap_MarkLostProduction || mark_full_storage != DrawMap_MarkFullStorage ||
+        (DrawMap_CargoMarkersDirty && (mark_lost_production || mark_full_storage)) ||
         (DrawMap_UpgradeMarkersDirty && (mark_upgradable_buildings || mark_upgradable_units));
     bool redraw = false;
+    const bool cargo_markers_dirty = DrawMap_CargoMarkersDirty;
 
     DrawMap_UpgradeMarkersDirty = false;
+    DrawMap_CargoMarkersDirty = false;
     DrawMap_ColorOffBuildings = color_off_buildings;
     DrawMap_ColorOffGenerators = color_off_generators;
     DrawMap_ColorDebris = color_debris;
@@ -755,6 +871,8 @@ void DrawMap_UpdateOffBuildingMarkers() {
     DrawMap_MarkIdleConstructors = mark_idle_constructors;
     DrawMap_MarkIdleEngineers = mark_idle_engineers;
     DrawMap_MarkIdleSurveyors = mark_idle_surveyors;
+    DrawMap_MarkLostProduction = mark_lost_production;
+    DrawMap_MarkFullStorage = mark_full_storage;
 
     /* the grid lines are drawn with the map tiles, a change needs the whole map to be drawn again */
     if (grid_emphasis != DrawMap_GridEmphasis) {
@@ -828,6 +946,30 @@ void DrawMap_UpdateOffBuildingMarkers() {
         }
 
         DrawMap_MarkedBuilders = std::move(builders);
+    }
+
+    /* the mining stations and storage buildings with the cargo marks are redrawn when a switch changed or a
+     * complex's resources were recomputed
+     */
+    if (switched || (DrawMap_MarkLostProduction || DrawMap_MarkFullStorage)) {
+        const bool scan = switched || cargo_markers_dirty;
+
+        if (scan) {
+            for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
+                 it != it_end; ++it) {
+                UnitInfo* unit = it->Get();
+
+                if (unit->team == GameManager_PlayerTeam &&
+                    (unit->GetUnitType() == MININGST || unit->GetUnitType() == ADUMP || unit->GetUnitType() == FDUMP ||
+                     unit->GetUnitType() == GOLDSM) &&
+                    GameManager_IsInsideMapView(unit)) {
+                    Rect bounds;
+
+                    DrawMap_GetUnitMapBounds(unit, bounds);
+                    GameManager_AddDrawBounds(&bounds);
+                }
+            }
+        }
     }
 
     /* A unit that left the range of the enemies keeps its last stripes until it is drawn again. */
@@ -1464,6 +1606,162 @@ void DrawMap_RenderNamesDisplay(UnitInfo* unit) {
 
 void DrawMap_RenderAirShadow(UnitInfoGroup* group, UnitInfo* unit) { unit->RenderAirShadow(group->GetBounds2()); }
 
+/* The X marks of lost production and the FULL badges of item 48, both along the bottom edge of the picture, kept to
+ * the dirty zone being drawn and with a black outline, like the upgrade arrow. The X marks are about a fifth of a
+ * square wide and are left out where a square is too small for them to be recognized.
+ */
+static void DrawMap_RenderCargoMarks(UnitInfoGroup* group, UnitInfo* unit) {
+    constexpr int32_t DrawMap_CargoMarkMinTileSize = 16;
+    constexpr int32_t DrawMap_CargoMarkMinSize = 5;
+    constexpr int32_t DrawMap_CargoMarkMargin = 2;
+
+    const int32_t tile_size = (GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
+
+    if (tile_size < DrawMap_CargoMarkMinTileSize) {
+        return;
+    }
+
+    WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const int32_t half_size = DrawMap_GetUnitHalfSize(unit);
+    const int32_t unit_ulx =
+        (((unit->x - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
+    const int32_t unit_uly =
+        (((unit->y - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly;
+    const int32_t unit_size = (half_size * 2 * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
+    const Rect* zone = group->GetBounds2();
+
+    /* draws an X mark of size x size with an outline at the given offset of the unit */
+    const auto render_x_mark = [&](int32_t offset_x, int32_t color) {
+        const int32_t size = std::max(DrawMap_CargoMarkMinSize, tile_size / 5);
+        const int32_t ulx = unit_ulx + offset_x;
+        const int32_t uly = unit_uly + unit_size - DrawMap_CargoMarkMargin - size;
+
+        const auto is_mark = [&](int32_t x, int32_t y) {
+            if (x < 0 || y < 0 || x >= size || y >= size) {
+                return false;
+            }
+
+            return x == y || x == size - 1 - y;
+        };
+
+        const int32_t left = std::max({ulx - 1, zone->ulx, 0});
+        const int32_t top = std::max({uly - 1, zone->uly, 0});
+        const int32_t right = std::min({ulx + size + 1, zone->lrx, static_cast<int32_t>(WindowManager_MapWidth)});
+        const int32_t bottom = std::min({uly + size + 1, zone->lry, static_cast<int32_t>(WindowManager_MapHeight)});
+
+        for (int32_t y = top; y < bottom; ++y) {
+            uint8_t* line = &window->buffer[y * window->width];
+
+            for (int32_t x = left; x < right; ++x) {
+                const int32_t mark_x = x - ulx;
+                const int32_t mark_y = y - uly;
+
+                if (is_mark(mark_x, mark_y)) {
+                    line[x] = static_cast<uint8_t>(color);
+
+                } else {
+                    bool outline = false;
+
+                    for (int32_t dy = -1; dy <= 1 && !outline; ++dy) {
+                        for (int32_t dx = -1; dx <= 1; ++dx) {
+                            if ((dx || dy) && is_mark(mark_x + dx, mark_y + dy)) {
+                                outline = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    if (outline) {
+                        line[x] = COLOR_BLACK;
+                    }
+                }
+            }
+        }
+    };
+
+    if (unit->GetUnitType() == MININGST) {
+        const int32_t size = std::max(DrawMap_CargoMarkMinSize, tile_size / 5);
+        const int32_t offsets[3] = {DrawMap_CargoMarkMargin, (unit_size - size) / 2,
+                                    unit_size - DrawMap_CargoMarkMargin - size};
+        const int32_t colors[3] = {COLOR_BLACK, COLOR_GREEN, COLOR_YELLOW};
+        const int32_t cargo_types[3] = {Unit::CARGO_TYPE_RAW, Unit::CARGO_TYPE_FUEL, Unit::CARGO_TYPE_GOLD};
+
+        /* material lower left, fuel bottom middle, gold lower right, one X per lost cargo */
+        for (int32_t i = 0; i < 3; ++i) {
+            if (DrawMap_IsCargoLost(unit, static_cast<Unit::CargoType>(cargo_types[i]))) {
+                render_x_mark(offsets[i], colors[i]);
+            }
+        }
+
+    } else if (DrawMap_HasFullStorageMark(unit)) {
+        /* the FULL badge: a black box with the color of the cargo along the bottom edge of the picture */
+        const ResourceID type = unit->GetUnitType();
+        const int32_t color = type == ADUMP ? 0xA2 : type == FDUMP ? COLOR_GREEN : COLOR_YELLOW;
+        const int32_t badge_height = std::min(unit_size - 2 * DrawMap_CargoMarkMargin, std::max(11, (tile_size * 3) / 4));
+
+        /* The badge is as wide as the text needs, even if that makes it wider than the unit: the black box with the
+         * yellow text sticks out to both sides of small vaults. */
+        const auto font_index = Text_GetFont();
+
+        Text_SetFont(Gfx_ZoomLevel >= 42 ? GNW_TEXT_FONT_1 : (Gfx_ZoomLevel >= 24 ? GNW_TEXT_FONT_5 : GNW_TEXT_FONT_2));
+        const int32_t text_width = Text_GetWidth("FULL");
+
+        const int32_t badge_width = std::max(unit_size - 2 * DrawMap_CargoMarkMargin, text_width + 2);
+        const int32_t ulx = unit_ulx + (unit_size - badge_width) / 2;
+        const int32_t uly = unit_uly + unit_size - DrawMap_CargoMarkMargin - badge_height;
+
+        Rect text_area;
+        Rect draw_area;
+
+        text_area.ulx = ulx + 1;
+        text_area.uly = uly + 1;
+        text_area.lrx = ulx + badge_width - 1;
+        text_area.lry = uly + badge_height - 1;
+
+        draw_area.ulx = 0;
+        draw_area.uly = 0;
+        draw_area.lrx =
+            ((GameManager_MapWindowDrawBounds.lrx - GameManager_MapWindowDrawBounds.ulx) * GFX_SCALE_DENOMINATOR) /
+            Gfx_MapScalingFactor;
+        draw_area.lry =
+            ((GameManager_MapWindowDrawBounds.lry - GameManager_MapWindowDrawBounds.uly) * GFX_SCALE_DENOMINATOR) /
+            Gfx_MapScalingFactor;
+
+        if (text_area.ulx < text_area.lrx && text_area.uly < text_area.lry) {
+            Text_AutofitTextBox(window->buffer, window->width, "FULL", &text_area, &draw_area,
+                                GNW_TEXT_OUTLINE | color, true);
+            Text_SetFont(font_index);
+        } else {
+            Text_SetFont(font_index);
+        }
+
+        /* the outline of the box, drawn after the text so that the text stays inside */
+        const int32_t left = std::max({ulx, zone->ulx, 0});
+        const int32_t top = std::max({uly, zone->uly, 0});
+        const int32_t right = std::min({ulx + badge_width, zone->lrx, static_cast<int32_t>(WindowManager_MapWidth)});
+        const int32_t bottom = std::min({uly + badge_height, zone->lry, static_cast<int32_t>(WindowManager_MapHeight)});
+
+        for (int32_t y = top; y < bottom; ++y) {
+            uint8_t* line = &window->buffer[y * window->width];
+
+            if (y == top || y == bottom - 1) {
+                for (int32_t x = left; x < right; ++x) {
+                    line[x] = COLOR_BLACK;
+                }
+
+            } else {
+                if (left < right) {
+                    line[left] = COLOR_BLACK;
+                }
+
+                if (right - 1 > left) {
+                    line[right - 1] = COLOR_BLACK;
+                }
+            }
+        }
+    }
+}
+
 void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
     const int32_t mark_color = DrawMap_GetMarkColor(unit);
     /* an idle builder gets its stripes on its own picture only, not on the whole square */
@@ -1498,6 +1796,11 @@ void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
     /* in range of an enemy: a blinking target mark in the upper left corner */
     if (DrawMap_IsInRangeMarked(unit) && !DrawMap_IsFastBlinkOffPhase()) {
         DrawMap_RenderTargetMark(group, unit);
+    }
+
+    /* lost production on a mining station, full storage on the storage buildings (item 48) */
+    if (DrawMap_MarkLostProduction || DrawMap_MarkFullStorage) {
+        DrawMap_RenderCargoMarks(group, unit);
     }
 
     if ((unit->flags & SELECTABLE) && GameManager_IsInsideMapView(unit)) {

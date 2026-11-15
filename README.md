@@ -591,6 +591,8 @@ speed) and Displays, auto units (the last three rows of the table). Defaults put
 | Mark range of selected | `mark_in_selected_enemy_range` | your units that the selected enemy unit can fire at get a blinking target mark, see Units in enemy range blink |
 | Mark all in range | `mark_in_enemy_range` (default 0, off) | your units that any enemy unit you can see can fire at get the mark |
 | Mark hidden in range | `mark_hidden_in_enemy_range` (default 0, off) | your units in range of an enemy you can see that no such enemy has spotted get the mark in its own color |
+| Mark lost production | `mark_lost_production` | mining stations whose complex cannot store or use what they mine get X marks at the bottom edge, one per cargo that overflows: black for material, green for fuel, gold for gold, see Wasted production markers |
+| Mark full storage | `mark_full_storage` | storage buildings of a complex with a full cargo store get a FULL badge in the color of that cargo, see Wasted production markers |
 
 The key rows show a letter. Click the field and press the new key, Del clears the key and Esc keeps the old one. The
 keys are letters (the settings hold the character code of the upper case letter, 81 for Q); the quick keys must differ
@@ -817,6 +819,20 @@ an enemy unit you can see could fire at but that none of those enemies has spott
 infiltrator) that was not detected, or a unit within the range of an enemy but beyond what its team can scan. The enemy
 cannot fire at them until it spots them. These marks have their own color, Hidden In Range in the Colors window
 (`color_hidden_in_range`, light blue by default), which wins over the color of the other two marks.
+
+### Wasted production markers
+
+A mining station that mines more of a cargo than its complex can store or use loses the rest. With Mark lost
+production (`mark_lost_production`, on by default) such a station gets one X mark at the bottom edge of its picture
+per cargo that overflows, each in its own place: a black X for material (lower left), a green X for fuel (bottom
+middle) and a gold X for gold (lower right). The marks only show for cargo that is lost this turn, so a full store
+that is drained every turn does not mark the stations that fill it.
+
+With Mark full storage (`mark_full_storage`, on by default) every storage building of a complex whose store of one
+cargo is full gets a small FULL badge along the bottom edge of its picture, in the color of that cargo: a grey box
+for material stores, a green one for fuel tanks and a gold one for gold vaults. Unlike the X marks the badge shows
+whenever the store is full, whether or not anything is lost this turn, so you can see at a glance which stores of a
+complex are backed up. Both switches only change the display; they are in the Rules dialog next to the other marks.
 
 ### Square build for engineers
 

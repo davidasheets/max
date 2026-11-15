@@ -892,6 +892,18 @@ void GameManager_DrawUnitSelector(uint8_t* buffer, int32_t pitch, int32_t offset
     }
 }
 
+/* Ends the human player's turn exactly like a click on the End Turn button, for the [ENDTURN] test command; the
+ * production is optimized in one go like the final pass of the repeated button handler calls.
+ */
+void GameManager_DebugEndTurn() {
+    ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
+    GameManager_ResetRenderState();
+
+    if (!GameManager_RefreshOrders(GameManager_PlayerTeam, true)) {
+        GameManager_MenuClickEndTurnButton(true);
+    }
+}
+
 bool GameManager_RefreshOrders(uint16_t team, bool check_production) {
     CTInfo* team_info;
     bool is_player;

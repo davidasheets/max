@@ -10307,6 +10307,38 @@
 		},
 		"dd9b": {
 			"en-US": "Hidden In Range"
+		},
+		"dd9c": {
+			"en-US": "Mark lost production",
+			"fr-FR": "Production perdue",
+			"de-DE": "Verlorene Produktion",
+			"it-IT": "Produzione persa",
+			"es-ES": "Producción perdida",
+			"ru-RU": "Потерянное производство"
+		},
+		"dd9d": {
+			"en-US": "Yes: a mining station shows an X per cargo whose production the complex cannot store (black material, green fuel, gold gold).",
+			"fr-FR": "Oui : une station minière montre une croix par ressource que le complexe ne peut pas stocker (noir matières, vert carburant, or en jaune or).",
+			"de-DE": "Ja: eine Bergungsstation zeigt ein X je Rohstoff, den das Komplex nicht lagern kann (schwarz Material, grün Treibstoff, Gold goldfarben).",
+			"it-IT": "Sì: una stazione mineraria mostra una X per merce che il complesso non può immagazzinare (nero materiali, verde carburante, oro in oro).",
+			"es-ES": "Sí: una estación minera muestra una X por mercancía que el complejo no puede almacenar (negro material, verde combustible, oro en dorado).",
+			"ru-RU": "Да: штольня показывает X для груза, который комплекс не может хранить (чёрный — материал, зелёный — топливо, золото — жёлтый)."
+		},
+		"dd9e": {
+			"en-US": "Mark full storage",
+			"fr-FR": "Stockage plein",
+			"de-DE": "Vollen Lagerraum markieren",
+			"it-IT": "Segna magazzino pieno",
+			"es-ES": "Marcar almacenamiento lleno",
+			"ru-RU": "Отметить заполненное хранилище"
+		},
+		"dd9f": {
+			"en-US": "Yes: the storage buildings of a complex with a full store show a FULL badge in the color of the cargo.",
+			"fr-FR": "Oui : les bâtiments de stockage d'un complexe dont le magasin est plein montrent un badge PLEIN à la couleur de la ressource.",
+			"de-DE": "Ja: die Lagergebäude eines Komplexes mit vollem Lager zeigen ein VOL-Abzeichen in der Farbe des Rohstoffs.",
+			"it-IT": "Sì: gli edifici di stoccaggio di un complesso con magazzino pieno mostrano un badge PIENO nel colore della merce.",
+			"es-ES": "Sí: los edificios de almacenamiento de un complejo con almacén lleno muestran una insignia LLENO del color de la mercancía.",
+			"ru-RU": "Да: складские здания комплекса с заполненным хранилищем показывают значок ПОЛН цвета груза."
 		}
 	}
 }

@@ -973,7 +973,7 @@ public:
  * changes the running game instead, where they are locked if the game cannot have them.
  */
 class EliminationModel : public AiSettingsModel {
-    static constexpr int32_t RowCount{12};
+    static constexpr int32_t RowCount{14};
     static constexpr int32_t GameRowCount{10};
 
     int32_t values[RowCount];
@@ -1017,6 +1017,8 @@ public:
 
         values[10] = settings->GetNumericValue("repair_lost_units");
         values[11] = settings->GetNumericValue("safe_save");
+        values[12] = settings->GetNumericValue("mark_lost_production");
+        values[13] = settings->GetNumericValue("mark_full_storage");
 
         for (int32_t row = 0; row < RowCount; ++row) {
             SetValue(row, values[row]);
@@ -1062,6 +1064,8 @@ public:
 
         settings->SetNumericValue("repair_lost_units", values[10]);
         settings->SetNumericValue("safe_save", values[11]);
+        settings->SetNumericValue("mark_lost_production", values[12]);
+        settings->SetNumericValue("mark_full_storage", values[13]);
     }
 
     [[nodiscard]] const char* GetTitle() const override { return _(d7a8); }
@@ -1079,7 +1083,9 @@ public:
                : row == 8  ? _(dd73)
                : row == 9  ? _(dd75)
                : row == 10 ? _(d84a)
-                           : _(d84e);
+               : row == 11 ? _(d84e)
+               : row == 12 ? _(dd9c)
+                           : _(dd9e);
     }
 
     [[nodiscard]] std::string GetText(int32_t row) const override {
@@ -1110,7 +1116,9 @@ public:
                : row == 8  ? _(dd74)
                : row == 9  ? _(dd76)
                : row == 10 ? _(d84b)
-                           : _(d84f);
+               : row == 11 ? _(d84f)
+               : row == 12 ? _(dd9d)
+                           : _(dd9f);
     }
 
     [[nodiscard]] int32_t GetValue(int32_t row) const override { return values[row]; }
@@ -1158,7 +1166,7 @@ public:
     }
 
     void RestoreDefaults(bool in_game) override {
-        constexpr int32_t defaults[RowCount] = {0, 2, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1};
+        constexpr int32_t defaults[RowCount] = {0, 2, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
         for (int32_t row = 0; row < RowCount; ++row) {
             if (!IsLocked(row)) {

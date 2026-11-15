@@ -26,6 +26,7 @@
 #include "ai.hpp"
 #include "ailog.hpp"
 #include "buildmenu.hpp"
+#include "drawmap.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
 #include "heatmap.hpp"
@@ -938,6 +939,9 @@ void Access_UpdateResourcesTotal(Complex* complex) {
 
     /* a complex that keeps Max Material allocates again when its fuel need or its mines changed */
     MaxMaterial_Maintain(complex);
+
+    /* the stores changed, the lost production X marks and the FULL badges are drawn again (item 48) */
+    DrawMap_InvalidateCargoMarkers();
 }
 
 uint8_t Access_GetSurfaceType(int32_t grid_x, int32_t grid_y) {
