@@ -458,6 +458,15 @@ public:
     bool auto_repair;
     bool auto_upgrade;
     bool auto_supply;
+    /* item 54: the rectangle the auto work of the unit is restricted to, inclusive corners; area_set false = it
+     * works anywhere; area_mode = the player is picking the corners right now, not saved
+     */
+    bool area_set;
+    int16_t area_x0;
+    int16_t area_y0;
+    int16_t area_x1;
+    int16_t area_y1;
+    bool area_mode;
     uint8_t research_topic;
     uint8_t moved;
     bool bobbed;

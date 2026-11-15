@@ -10467,6 +10467,38 @@
 			"it-IT": "Rifornimento auto",
 			"es-ES": "Abastecimiento auto",
 			"ru-RU": "Автоснабжение"
+		},
+		"ddb0": {
+			"en-US": "Draw auto area",
+			"fr-FR": "Dessiner zone auto",
+			"de-DE": "Auto-Bereich zeichnen",
+			"it-IT": "Disegna area auto",
+			"es-ES": "Dibujar zona auto",
+			"ru-RU": "Рисовать зону авто"
+		},
+		"ddb1": {
+			"en-US": "Shows the work area of the selected auto unit: it picks its targets only inside it. Set with Shift + Auto on its popup, Shift + Auto again removes it.",
+			"fr-FR": "Affiche la zone de travail de l'unité auto sélectionnée : elle n'y choisit ses cibles qu'à l'intérieur. Se règle avec Maj + Auto dans son menu contextuel, Maj + Auto à nouveau la retire.",
+			"de-DE": "Zeigt den Arbeitsbereich des gewählten Auto-Fahrzeugs: es sucht seine Ziele nur darin. Festlegen mit Umschalt + Auto in seinem Popup-Menü, nochmals Umschalt + Auto entfernt ihn.",
+			"it-IT": "Mostra l'area di lavoro dell'unità auto selezionata: sceglie i bersagli solo al suo interno. Si imposta con Maiusc + Auto nel suo menu a comparsa, di nuovo Maiusc + Auto la rimuove.",
+			"es-ES": "Muestra la zona de trabajo de la unidad auto seleccionada: solo elige sus objetivos dentro de ella. Se fija con Mayús + Auto en su menú contextual, Mayús + Auto otra vez la quita.",
+			"ru-RU": "Показывает рабочую зону выбранного авто-юнита: цели он выбирает только внутри неё. Задаётся Shift + Авто во всплывающем меню, снова Shift + Авто удаляет её."
+		},
+		"ddb2": {
+			"en-US": "Click two opposite corners to set the work area for this unit's auto work. Right-click cancels; Shift + Auto again removes the area.",
+			"fr-FR": "Cliquez deux coins opposés pour définir la zone de travail de l'unité. Clic droit pour annuler ; Maj + Auto à nouveau retire la zone.",
+			"de-DE": "Klicken Sie zwei gegenüberliegende Ecken an, um den Arbeitsbereich des Fahrzeugs festzulegen. Rechtsklick bricht ab; nochmals Umschalt + Auto entfernt den Bereich.",
+			"it-IT": "Fai clic su due angoli opposti per impostare l'area di lavoro dell'unità. Clic destro annulla; di nuovo Maiusc + Auto rimuove l'area.",
+			"es-ES": "Haz clic en dos esquinas opuestas para fijar la zona de trabajo de la unidad. Clic derecho cancela; Mayús + Auto otra vez quita la zona.",
+			"ru-RU": "Щёлкните два противоположных угла, чтобы задать рабочую зону юнита. Правый щелчок отменяет; снова Shift + Авто удаляет зону."
+		},
+		"ddb3": {
+			"en-US": "Auto area removed.",
+			"fr-FR": "Zone auto retirée.",
+			"de-DE": "Auto-Bereich entfernt.",
+			"it-IT": "Area auto rimossa.",
+			"es-ES": "Zona auto quitada.",
+			"ru-RU": "Зона авто удалена."
 		}
 	}
 }

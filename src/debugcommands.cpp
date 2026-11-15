@@ -321,13 +321,17 @@ void DebugCommands_Log() {
     }
 
     const auto task = unit->GetTask();
+    const std::string area_text =
+        unit->area_set ? std::format("[{},{} to {},{}]", unit->area_x0 + 1, unit->area_y0 + 1, unit->area_x1 + 1,
+                                     unit->area_y1 + 1)
+                       : std::string("none");
     const std::string text = std::format(
         "{} | x,y {},{} | hits {} | cargo {}/{} | speed {} | build rate {} | task {} | auto survey {} | auto "
-        "bulldozer {} | auto repair {} | auto upgr {} | auto supply {} | {}",
+        "bulldozer {} | auto repair {} | auto upgr {} | auto supply {} | area {} | {}",
         DebugCommands_UnitName(unit), unit->x, unit->y, unit->hits, unit->storage,
         unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE), unit->speed, unit->GetBuildRate(),
         task ? task->WriteStatusLog() : std::string("none"), unit->auto_survey, unit->auto_bulldozer,
-        unit->auto_repair, unit->auto_upgrade, unit->auto_supply, UnitState_Describe(*unit));
+        unit->auto_repair, unit->auto_upgrade, unit->auto_supply, area_text, UnitState_Describe(*unit));
 
     /* the full line goes to stdout.txt, the message box shows the beginning */
     DebugCommands_Message(text);

@@ -354,6 +354,7 @@ bool TaskAutoRepair::PickJob(bool& material_needed) {
                 UnitInfo* const unit2 = it->Get();
 
                 if (unit2->team != m_team || !AutoRepair_IsRepairTarget(unit2) || IsUnreachable(unit2) ||
+                    !AutoUnits_InArea(&*unit, unit2->grid_x, unit2->grid_y) ||
                     AutoRepair_IsClaimedByOther(unit2, &*unit)) {
                     continue;
                 }
@@ -373,6 +374,7 @@ bool TaskAutoRepair::PickJob(bool& material_needed) {
             UnitInfo* const unit2 = it->Get();
 
             if (!AutoRepair_IsUpgradeTarget(unit2) || IsUnreachable(unit2) ||
+                !AutoUnits_InArea(&*unit, unit2->grid_x, unit2->grid_y) ||
                 AutoRepair_IsClaimedByOther(unit2, &*unit)) {
                 continue;
             }

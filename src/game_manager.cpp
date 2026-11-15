@@ -33,6 +33,7 @@
 #include "ai.hpp"
 #include "ailog.hpp"
 #include "autoplay.hpp"
+#include "autounits.hpp"
 #include "builderpickup.hpp"
 #include "buildmenu.hpp"
 #include "cargomenu.hpp"
@@ -499,6 +500,7 @@ static void GameManager_TeamTurnTurnBased(int32_t& game_state);
 static void GameManager_TeamTurnConcurrent(int32_t& game_state);
 static bool GameManager_TeamTurnFinish(uint32_t turn_counter_session_start, uint16_t team_winner);
 static void GameManager_RenderScanRangeIndicators();
+static void GameManager_RenderAutoAreaIndicator();
 static void GameManager_RenderSurveyIndicator(DrawMapBuffer* drawmap);
 static void GameManager_RenderMultiSelectIndicator();
 static void GameManager_RenderMinimap();
@@ -1296,6 +1298,80 @@ void GameManager_RenderScanRangeIndicators() {
     }
 }
 
+/* item 54: the work area of the selected auto unit; while its corners are being picked, the area from the stored
+ * corner to the map square under the cursor is drawn instead. Drawn like the bounds of a multiple selection, the
+ * switch "auto_area_draw" in Actions and displays turns it off. */
+void GameManager_RenderAutoAreaIndicator() {
+    if (!ResourceManager_GetSettings()->GetNumericValue("auto_area_draw") || GameManager_SelectedUnit == nullptr) {
+        return;
+    }
+
+    UnitInfo* const unit = &*GameManager_SelectedUnit;
+    int32_t x0;
+    int32_t y0;
+    int32_t x1;
+    int32_t y1;
+    bool draw = false;
+
+    if (unit->area_mode && AutoUnits_AreaCornerPicked()) {
+        const Point corner = AutoUnits_GetAreaCorner();
+
+        x0 = std::min(corner.x, GameManager_MousePosition.x);
+        y0 = std::min(corner.y, GameManager_MousePosition.y);
+        x1 = std::max(corner.x, GameManager_MousePosition.x);
+        y1 = std::max(corner.y, GameManager_MousePosition.y);
+
+        draw = true;
+
+    } else if (unit->area_set) {
+        x0 = unit->area_x0;
+        y0 = unit->area_y0;
+        x1 = unit->area_x1;
+        y1 = unit->area_y1;
+
+        draw = true;
+    }
+
+    if (!draw || x0 < 0 || y0 < 0 || x1 >= ResourceManager_MapSize.x || y1 >= ResourceManager_MapSize.y) {
+        return;
+    }
+
+    WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+
+    const int32_t map_ulx{((x0 * GFX_MAP_TILE_SIZE) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor -
+                          Gfx_MapWindowUlx};
+    const int32_t map_uly{((y0 * GFX_MAP_TILE_SIZE) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor -
+                          Gfx_MapWindowUly};
+    const int32_t map_lrx{(((x1 + 1) * GFX_MAP_TILE_SIZE) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor -
+                          Gfx_MapWindowUlx};
+    const int32_t map_lry{(((y1 + 1) * GFX_MAP_TILE_SIZE) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor -
+                          Gfx_MapWindowUly};
+    const int32_t map_ulx2{std::max(map_ulx, 0)};
+    const int32_t map_uly2{std::max(map_uly, 0)};
+    const int32_t map_lrx2{std::min(map_lrx, WindowManager_MapWidth - 1)};
+    const int32_t map_lry2{std::min(map_lry, WindowManager_MapHeight - 1)};
+
+    if (map_uly >= 0 && map_uly < WindowManager_MapHeight) {
+        draw_line(window->buffer, window->width, map_ulx2, map_uly, map_lrx2, map_uly, COLOR_YELLOW);
+    }
+    if (map_lry >= 0 && map_lry < WindowManager_MapHeight) {
+        draw_line(window->buffer, window->width, map_ulx2, map_lry, map_lrx2, map_lry, COLOR_YELLOW);
+    }
+    if (map_ulx >= 0 && map_ulx < WindowManager_MapWidth) {
+        draw_line(window->buffer, window->width, map_ulx, map_uly2, map_ulx, map_lry2, COLOR_YELLOW);
+    }
+    if (map_lrx >= 0 && map_lrx < WindowManager_MapWidth) {
+        draw_line(window->buffer, window->width, map_lrx, map_uly2, map_lrx, map_lry2, COLOR_YELLOW);
+    }
+
+    Rect bounds;
+
+    rect_init(&bounds, x0 * GFX_MAP_TILE_SIZE, y0 * GFX_MAP_TILE_SIZE, (x1 + 1) * GFX_MAP_TILE_SIZE + 1,
+              (y1 + 1) * GFX_MAP_TILE_SIZE + 1);
+
+    GameManager_AddDrawBounds(&bounds);
+}
+
 void GameManager_RenderSurveyIndicator(DrawMapBuffer* drawmap) {
     /* The survey toggle key (Caps Lock by default) switches the survey display to the opposite of what the Survey
      * button and a selected surveyor want, without changing the button.
@@ -1519,6 +1595,8 @@ void GameManager_RenderMap() {
 #endif /* !defined(NDEBUG) */
 
             GameManager_RenderScanRangeIndicators();
+
+            GameManager_RenderAutoAreaIndicator();
 
             if (is_message_box_active) {
                 MessageManager_DrawMessageBox();
@@ -3007,6 +3085,54 @@ bool GameManager_ProcessPopupMenuInput(int32_t key) {
         return false;
     }
 
+    /* Shift + a digit types the shifted character code; the auto buttons of the popup use the shifted keys to
+     * pick the work area of the unit instead of toggling (item 54). The key down event delivers the code, the
+     * Shift key may already be released when the buffered input is processed, so the state is queued. */
+    switch (key) {
+        case '!':
+            AutoUnits_ShiftQueue();
+            key = '1';
+            break;
+        case '@':
+            AutoUnits_ShiftQueue();
+            key = '2';
+            break;
+        case '#':
+            AutoUnits_ShiftQueue();
+            key = '3';
+            break;
+        case '$':
+            AutoUnits_ShiftQueue();
+            key = '4';
+            break;
+        case '%':
+            AutoUnits_ShiftQueue();
+            key = '5';
+            break;
+        case '^':
+            AutoUnits_ShiftQueue();
+            key = '6';
+            break;
+        case '&':
+            AutoUnits_ShiftQueue();
+            key = '7';
+            break;
+        case '*':
+            AutoUnits_ShiftQueue();
+            key = '8';
+            break;
+        case '(':
+            AutoUnits_ShiftQueue();
+            key = '9';
+            break;
+        case ')':
+            AutoUnits_ShiftQueue();
+            key = '0';
+            break;
+        default:
+            break;
+    }
+
     {
         bool flag;
         bool result;
@@ -3049,6 +3175,8 @@ bool GameManager_ProcessPopupMenuInput(int32_t key) {
         } else {
             result = false;
         }
+
+        AutoUnits_ShiftClear();
 
         return result;
     }
@@ -4848,6 +4976,11 @@ uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
         if (GameManager_RenderState == 2) {
             return CURSOR_HAND;
         }
+    }
+
+    /* item 54: the player picks the corners of the work area of the selected unit, every square is one */
+    if (GameManager_SelectedUnit != nullptr && GameManager_SelectedUnit->area_mode) {
+        return CURSOR_WAY;
     }
 
     if (GameManager_SelectedUnit == nullptr ||
@@ -7928,10 +8061,17 @@ void GameManager_ProcessInput() {
                                     } else if (GameManager_SelectedUnit != nullptr) {
                                         GameManager_SelectedUnit->targeting_mode = 0;
                                         GameManager_SelectedUnit->enter_mode = 0;
+                                        GameManager_SelectedUnit->area_mode = false;
                                         GameManager_SelectedUnit->cursor = CURSOR_HIDDEN;
 
                                         GameManager_UpdateInfoDisplay(&*GameManager_SelectedUnit);
                                     }
+
+                                } else if (GameManager_SelectedUnit != nullptr &&
+                                           GameManager_SelectedUnit->area_mode) {
+                                    /* item 54: the clicks are corners of the work area being picked */
+                                    AutoUnits_AreaClick(&*GameManager_SelectedUnit, GameManager_MousePosition.x,
+                                                        GameManager_MousePosition.y);
 
                                 } else {
                                     switch (Cursor_GetCursor()) {

@@ -23,6 +23,7 @@
 #define AUTOUNITS_HPP
 
 #include <cstdint>
+#include <string>
 
 #include "point.hpp"
 #include "resourcetable.hpp"
@@ -66,5 +67,44 @@ bool AutoUnits_LeaveDanger(UnitInfo* unit);
  * True if a transfer or a drive to a complex was ordered.
  */
 bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, ResourceID access_type, const char* label);
+
+/* ---- item 54: work areas of auto units ---- */
+
+/* the auto work of the unit is restricted to a rectangle */
+[[nodiscard]] bool AutoUnits_HasArea(const UnitInfo* unit);
+
+/* square is inside the area of the unit; true when it has no area, the auto work then happens anywhere */
+[[nodiscard]] bool AutoUnits_InArea(const UnitInfo* unit, int32_t grid_x, int32_t grid_y);
+
+/* the player holds the Shift key: a popup Auto button then picks the work area instead of toggling */
+[[nodiscard]] bool AutoUnits_IsShiftHeld();
+
+/* the popup dispatcher queued the Shift state of a buffered shifted character code (item 54) */
+void AutoUnits_ShiftQueue();
+
+/* the popup dispatcher clears the queued Shift state after the button handler ran */
+void AutoUnits_ShiftClear();
+
+/* Shift + Auto: with the unit already picking corners it drops out of it and removes the area, otherwise the unit
+ * starts picking. Shows the hint message of the first corner. */
+void AutoUnits_AreaModeToggle(UnitInfo* unit);
+
+/* a map click of the unit that is picking corners: the first click stores the corner, the second one sets the area
+ * and leaves the picking mode */
+void AutoUnits_AreaClick(UnitInfo* unit, int32_t grid_x, int32_t grid_y);
+
+/* the square a picking started on, valid after AutoUnits_AreaClick stored it; used for the preview drawing */
+[[nodiscard]] Point AutoUnits_GetAreaCorner();
+
+/* a picking started and the first corner is stored */
+[[nodiscard]] bool AutoUnits_AreaCornerPicked();
+
+/* the work areas of the auto units go into the save file extension "auto_areas" */
+std::string AutoUnits_AreaSaveState();
+
+bool AutoUnits_AreaLoadState(const std::string& text);
+
+/* no unit of the game has a work area (missing extension, a new game, an AI team takes over) */
+void AutoUnits_AreaClear();
 
 #endif /* AUTOUNITS_HPP */

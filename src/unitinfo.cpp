@@ -165,6 +165,12 @@ UnitInfo::UnitInfo()
       auto_repair(false),
       auto_upgrade(false),
       auto_supply(false),
+      area_set(false),
+      area_x0(0),
+      area_y0(0),
+      area_x1(0),
+      area_y1(0),
+      area_mode(false),
       research_topic(false),
       moved(0),
       bobbed(false),
@@ -256,6 +262,12 @@ UnitInfo::UnitInfo(ResourceID unit_type, uint16_t team, uint16_t id, uint8_t ang
       auto_repair(false),
       auto_upgrade(false),
       auto_supply(false),
+      area_set(false),
+      area_x0(0),
+      area_y0(0),
+      area_x1(0),
+      area_y1(0),
+      area_mode(false),
       research_topic(false),
       moved(0),
       bobbed(false),
@@ -406,6 +418,12 @@ UnitInfo::UnitInfo(const UnitInfo& other)
       auto_repair(other.auto_repair),
       auto_upgrade(other.auto_upgrade),
       auto_supply(other.auto_supply),
+      area_set(other.area_set),
+      area_x0(other.area_x0),
+      area_y0(other.area_y0),
+      area_x1(other.area_x1),
+      area_y1(other.area_y1),
+      area_mode(false),
       research_topic(other.research_topic),
       moved(other.moved),
       bobbed(other.bobbed),
@@ -4968,6 +4986,12 @@ void UnitInfo::ChangeTeam(uint16_t target_team) {
     auto_repair = false;
     auto_upgrade = false;
     auto_supply = false;
+    area_set = false;
+    area_x0 = 0;
+    area_y0 = 0;
+    area_x1 = 0;
+    area_y1 = 0;
+    area_mode = false;
     flags |= UnitsManager_TeamInfo[target_team].team_units->unit_flags;
     color_cycling_lut = UnitsManager_TeamInfo[target_team].team_units->color_index_table;
 

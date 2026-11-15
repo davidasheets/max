@@ -166,7 +166,8 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
                     continue_search = true;
 
                     if (!(ResourceManager_CargoMap[ResourceManager_MapSize.x * position.y + position.x] &
-                          hash_team_id)) {
+                          hash_team_id) &&
+                        AutoUnits_InArea(&*unit, position.x, position.y)) {
                         int32_t direction_difference =
                             UnitsManager_GetTargetAngle(position.x - unit->grid_x, position.y - unit->grid_y) -
                             target_direction;
@@ -239,7 +240,8 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
                     uint32_t cargo_at_site =
                         ResourceManager_CargoMap[ResourceManager_MapSize.x * position.y + position.x];
 
-                    if ((cargo_at_site & hash_team_id) && (cargo_at_site & 0x1F)) {
+                    if ((cargo_at_site & hash_team_id) && (cargo_at_site & 0x1F) &&
+                        AutoUnits_InArea(&*unit, position.x, position.y)) {
                         distance = Access_GetSquaredDistance(&*unit, position);
 
                         /* with a penalty on the best site so far, a farther site can have less */

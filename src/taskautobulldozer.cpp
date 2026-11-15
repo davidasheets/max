@@ -279,6 +279,11 @@ bool TaskAutoBulldozer::PickTarget() {
                     continue;
                 }
 
+                /* item 54: the work area of the bulldozer, a stand square inside it counts */
+                if (!AutoUnits_InArea(&*unit, stand.x, stand.y)) {
+                    continue;
+                }
+
                 if (Access_GetRemovableRubble(m_team, stand.x, stand.y) != rubble) {
                     continue;
                 }

@@ -20,15 +20,21 @@
  */
 #include "autounits.hpp"
 
+#include <nlohmann/json.hpp>
+
+#include <SDL3/SDL.h>
+
 #include <algorithm>
 #include <map>
 #include <memory>
+#include <string>
 
 #include "access.hpp"
 #include "ailog.hpp"
 #include "complex.hpp"
 #include "enemyrange.hpp"
 #include "game_manager.hpp"
+#include "message_manager.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "task.hpp"
@@ -36,6 +42,8 @@
 #include "unit.hpp"
 #include "unitinfo.hpp"
 #include "units_manager.hpp"
+
+using json = nlohmann::json;
 
 namespace {
 
@@ -270,4 +278,158 @@ bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, Resource
     }
 
     return false;
+}
+
+/* ---- item 54: work areas of auto units ---- */
+
+bool AutoUnits_HasArea(const UnitInfo* unit) { return unit->area_set; }
+
+bool AutoUnits_InArea(const UnitInfo* unit, int32_t grid_x, int32_t grid_y) {
+    return !unit->area_set ||
+           (grid_x >= unit->area_x0 && grid_x <= unit->area_x1 && grid_y >= unit->area_y0 &&
+            grid_y <= unit->area_y1);
+}
+
+/* the key down event delivered a shifted character code while the Shift key may already be released again when
+ * the buffered input is processed; the popup dispatcher queues the state for the handler (item 54) */
+static bool AutoUnits_ShiftQueued{false};
+
+bool AutoUnits_IsShiftHeld() { return AutoUnits_ShiftQueued || (SDL_GetModState() & SDL_KMOD_SHIFT) != 0; }
+
+void AutoUnits_ShiftQueue() { AutoUnits_ShiftQueued = true; }
+
+void AutoUnits_ShiftClear() { AutoUnits_ShiftQueued = false; }
+
+/* the corner a corner picking started on; a single auto unit of the player picks at a time */
+static Point AutoUnits_AreaCorner;
+static bool AutoUnits_AreaCornerSet{false};
+
+Point AutoUnits_GetAreaCorner() { return AutoUnits_AreaCorner; }
+
+bool AutoUnits_AreaCornerPicked() { return AutoUnits_AreaCornerSet; }
+
+void AutoUnits_AreaModeToggle(UnitInfo* unit) {
+    AutoUnits_AreaCornerSet = false;
+
+    if (unit->area_mode) {
+        /* picked corners are dropped, the work area of the unit is removed */
+        unit->area_mode = false;
+        unit->area_set = false;
+
+        MessageManager_DrawMessage(_(ddb3), MESSAGE_BOX_NOTICE, MESSAGE_BOX_MODELESS);
+
+    } else {
+        unit->area_mode = true;
+
+        MessageManager_DrawMessage(_(ddb2), MESSAGE_BOX_NOTICE, MESSAGE_BOX_MODELESS);
+    }
+
+    GameManager_UpdateInfoDisplay(unit);
+    GameManager_UpdateDrawBounds();
+}
+
+void AutoUnits_AreaClick(UnitInfo* unit, int32_t grid_x, int32_t grid_y) {
+    if (!AutoUnits_AreaCornerSet) {
+        AutoUnits_AreaCorner = Point(grid_x, grid_y);
+        AutoUnits_AreaCornerSet = true;
+
+        return;
+    }
+
+    /* the second corner finishes the picking; the rectangle of the two corners is the work area */
+    unit->area_x0 = static_cast<int16_t>(std::min<int32_t>(AutoUnits_AreaCorner.x, grid_x));
+    unit->area_y0 = static_cast<int16_t>(std::min<int32_t>(AutoUnits_AreaCorner.y, grid_y));
+    unit->area_x1 = static_cast<int16_t>(std::max<int32_t>(AutoUnits_AreaCorner.x, grid_x));
+    unit->area_y1 = static_cast<int16_t>(std::max<int32_t>(AutoUnits_AreaCorner.y, grid_y));
+    unit->area_set = true;
+    unit->area_mode = false;
+    AutoUnits_AreaCornerSet = false;
+
+    GameManager_UpdateInfoDisplay(unit);
+    GameManager_UpdateDrawBounds();
+}
+
+std::string AutoUnits_AreaSaveState() {
+    json data = json::object();
+    json areas = json::array();
+
+    for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+         it != it_end; ++it) {
+        UnitInfo* const unit = it->Get();
+
+        if (unit->hits > 0 && unit->area_set) {
+            areas.push_back({{"id", unit->GetId()},
+                             {"x0", unit->area_x0},
+                             {"y0", unit->area_y0},
+                             {"x1", unit->area_x1},
+                             {"y1", unit->area_y1}});
+        }
+    }
+
+    data["areas"] = areas;
+
+    return data.dump();
+}
+
+void AutoUnits_AreaClear() {
+    for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+         it != it_end; ++it) {
+        UnitInfo* const unit = it->Get();
+
+        unit->area_set = false;
+        unit->area_mode = false;
+    }
+}
+
+bool AutoUnits_AreaLoadState(const std::string& text) {
+    AutoUnits_AreaClear();
+
+    try {
+        const json data = json::parse(text);
+
+        if (!data.is_object()) {
+            return false;
+        }
+
+        const json areas = data.value("areas", json::array());
+
+        if (!areas.is_array()) {
+            return false;
+        }
+
+        for (const auto& entry : areas) {
+            if (!entry.is_object()) {
+                continue;
+            }
+
+            const int32_t id = entry.value("id", -1);
+
+            if (id < 0) {
+                continue;
+            }
+
+            for (auto it = UnitsManager_MobileLandSeaUnits.Begin(),
+                      it_end = UnitsManager_MobileLandSeaUnits.End();
+                 it != it_end; ++it) {
+                UnitInfo* const unit = it->Get();
+
+                if (unit->GetId() == static_cast<uint16_t>(id) && unit->hits > 0) {
+                    unit->area_x0 = entry.value("x0", 0);
+                    unit->area_y0 = entry.value("y0", 0);
+                    unit->area_x1 = entry.value("x1", 0);
+                    unit->area_y1 = entry.value("y1", 0);
+                    unit->area_set = true;
+
+                    break;
+                }
+            }
+        }
+
+    } catch (const std::exception& e) {
+        SDL_Log("Work areas of auto units in the save file are damaged (%s).", e.what());
+
+        return false;
+    }
+
+    return true;
 }

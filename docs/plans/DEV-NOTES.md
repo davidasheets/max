@@ -108,6 +108,14 @@ The container starts empty. Everything needed is on David's PC (the session is l
   the item row, Done, then click inside the tape - the tape sits at the builder's own square, the mouse does not move
   it. A builder is supplied when it has nothing to spare over its build reserve, so any builder at work gets topped
   up eventually. The speed rows in the menu only offer what the builder's cargo can pay for.
+  Item 54 additions: `xdotool key shift+6` (or `key shift+1` on a surveyor) starts the work area picking of the
+  selected auto unit, two map clicks store the corners; the popup key handlers read the shift state, not the text
+  event - `input.cpp` now delivers the shifted digit codes (`GNW_KB_KEY_SHIFT_n`) on the key down and skips the
+  redundant text input events (they arrive unreliably and sometimes out of order for Shift + digit). The `[LOG]`
+  output shows `area [x,y to x,y]` (1-based) or `area none`. `[RULE]`-style debug for the drawing switch is not
+  needed: set `auto_area_draw` in the OPTIONS section of settings.json and reload. With an area that holds nothing
+  to survey the auto survey task gives up immediately (`auto_survey` false again) - that is the filter working, not
+  a broken toggle.
 - Screen offset: the SDL window is 800x600 with the game's 640x480 logical screen at +80,+60; game coordinates in the
   window table are logical, so clicking a button at logical (x,y) means `xdotool mousemove (x+80) (y+60)`. Manual
   clicks without the offset land at (x-80, y-60) - the game then sees the cursor at the wrong place (often clipped to

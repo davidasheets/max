@@ -81,6 +81,28 @@ static int32_t input_put;
 static UTF8InputFunc utf8_input_callback;
 static uint8_t input_key_states[SDL_SCANCODE_COUNT];
 static bool game_paused;
+/* the key down events deliver their game codes; a following text input event for the same character is then
+ * redundant and skipped (the ring covers reordered or delayed text events; item 54 needs single delivery) */
+#define INPUT_LAST_KEYDOWN_RING 8
+static int32_t input_last_keydown_ring[INPUT_LAST_KEYDOWN_RING];
+static int32_t input_last_keydown_pos;
+
+static void input_remember_keydown(int32_t game_key) {
+    if (game_key > 0 && game_key < 256) {
+        input_last_keydown_ring[input_last_keydown_pos] = game_key;
+        input_last_keydown_pos = (input_last_keydown_pos + 1) % INPUT_LAST_KEYDOWN_RING;
+    }
+}
+
+static bool input_is_recent_keydown(int32_t game_key) {
+    for (int32_t i = 0; i < INPUT_LAST_KEYDOWN_RING; ++i) {
+        if (input_last_keydown_ring[i] == game_key) {
+            return true;
+        }
+    }
+
+    return false;
+}
 static bool bk_disabled;
 
 int32_t GNW_input_init(void) {
@@ -106,14 +128,18 @@ int32_t GNW_input_init(void) {
         GNW_KB_KEY_MAP_ITEM(SDLK_TAB, GNW_KB_KEY_TAB, -1, -1, -1, -1),
         GNW_KB_KEY_MAP_ITEM(SDLK_SPACE, GNW_KB_KEY_SPACE, -1, -1, -1, -1),
 
-        // Number keys
-        GNW_KB_KEY_MAP_ITEM(SDLK_1, -1, -1, -1, -1, GNW_KB_KEY_CTRL_1),
-        GNW_KB_KEY_MAP_ITEM(SDLK_2, -1, -1, -1, -1, GNW_KB_KEY_CTRL_2),
-        GNW_KB_KEY_MAP_ITEM(SDLK_3, -1, -1, -1, -1, GNW_KB_KEY_CTRL_3),
-        GNW_KB_KEY_MAP_ITEM(SDLK_4, -1, -1, -1, -1, GNW_KB_KEY_CTRL_4),
-        GNW_KB_KEY_MAP_ITEM(SDLK_5, -1, -1, -1, -1, GNW_KB_KEY_CTRL_5),
-        GNW_KB_KEY_MAP_ITEM(SDLK_6, -1, -1, -1, -1, GNW_KB_KEY_CTRL_6),
-        GNW_KB_KEY_MAP_ITEM(SDLK_7, -1, -1, -1, -1, GNW_KB_KEY_CTRL_7),
+        // Number keys (the shift variants deliver the shifted character codes; item 54 needs the reliable
+        // keydown delivery because the text input event does not always fire for Shift + digit)
+        GNW_KB_KEY_MAP_ITEM(SDLK_1, GNW_KB_KEY_1, GNW_KB_KEY_SHIFT_1, -1, -1, GNW_KB_KEY_CTRL_1),
+        GNW_KB_KEY_MAP_ITEM(SDLK_2, GNW_KB_KEY_2, GNW_KB_KEY_SHIFT_2, -1, -1, GNW_KB_KEY_CTRL_2),
+        GNW_KB_KEY_MAP_ITEM(SDLK_3, GNW_KB_KEY_3, GNW_KB_KEY_SHIFT_3, -1, -1, GNW_KB_KEY_CTRL_3),
+        GNW_KB_KEY_MAP_ITEM(SDLK_4, GNW_KB_KEY_4, GNW_KB_KEY_SHIFT_4, -1, -1, GNW_KB_KEY_CTRL_4),
+        GNW_KB_KEY_MAP_ITEM(SDLK_5, GNW_KB_KEY_5, GNW_KB_KEY_SHIFT_5, -1, -1, GNW_KB_KEY_CTRL_5),
+        GNW_KB_KEY_MAP_ITEM(SDLK_6, GNW_KB_KEY_6, GNW_KB_KEY_SHIFT_6, -1, -1, GNW_KB_KEY_CTRL_6),
+        GNW_KB_KEY_MAP_ITEM(SDLK_7, GNW_KB_KEY_7, GNW_KB_KEY_SHIFT_7, -1, -1, GNW_KB_KEY_CTRL_7),
+        GNW_KB_KEY_MAP_ITEM(SDLK_8, GNW_KB_KEY_8, GNW_KB_KEY_SHIFT_8, -1, -1, -1),
+        GNW_KB_KEY_MAP_ITEM(SDLK_9, GNW_KB_KEY_9, GNW_KB_KEY_SHIFT_9, -1, -1, -1),
+        GNW_KB_KEY_MAP_ITEM(SDLK_0, GNW_KB_KEY_0, GNW_KB_KEY_SHIFT_0, -1, -1, -1),
 
         // Commands
         GNW_KB_KEY_MAP_ITEM(SDLK_A, -1, -1, GNW_KB_KEY_LALT_A, -1, -1),
@@ -266,7 +292,10 @@ void GNW_process_message(void) {
 
                     if (text && text[0]) {
                         if ((unsigned char)text[0] < 128 && !text[1]) {
-                            GNW_add_input_buffer((unsigned char)text[0]);
+                            /* skip the character a recent key down event already delivered */
+                            if (!input_is_recent_keydown(static_cast<unsigned char>(text[0]))) {
+                                GNW_add_input_buffer(static_cast<unsigned char>(text[0]));
+                            }
                         }
                     }
                 }
@@ -310,6 +339,9 @@ void GNW_process_key(SDL_KeyboardEvent* key_data) {
         }
 
         const int32_t game_key = input_sdl_to_game_key(key_data->key, key_data->mod);
+
+        /* remember the delivered code so the text input event for the same character can be skipped */
+        input_remember_keydown(game_key);
 
         if (game_key != 0) {
             GNW_add_input_buffer(game_key);

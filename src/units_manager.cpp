@@ -28,6 +28,7 @@
 #include <vector>
 
 #include "access.hpp"
+#include "autounits.hpp"
 #include "ai.hpp"
 #include "ailog.hpp"
 #include "allocmenu.hpp"
@@ -741,6 +742,14 @@ void UnitsManager_Popup_OnClick_Done(ButtonID bid, UnitInfo* unit) { UnitsManage
 
 void UnitsManager_Popup_OnClick_Auto(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
+
+    /* Shift + Auto (item 54): pick or remove the work area of the unit instead of toggling auto survey */
+    if (AutoUnits_IsShiftHeld()) {
+        AutoUnits_AreaModeToggle(unit);
+
+        return;
+    }
+
     unit->auto_survey = !unit->auto_survey;
 
     if (unit->GetOrder() == ORDER_SENTRY) {
@@ -806,6 +815,13 @@ void UnitsManager_Popup_InitReloaders(UnitInfo* unit, struct PopupButtons* butto
 
 void UnitsManager_Popup_OnClick_AutoSupply(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
+
+    /* Shift + Auto (item 54): pick or remove the work area of the unit instead of toggling auto supply */
+    if (AutoUnits_IsShiftHeld()) {
+        AutoUnits_AreaModeToggle(unit);
+
+        return;
+    }
 
     unit->auto_supply = !unit->auto_supply;
 
@@ -903,6 +919,13 @@ void UnitsManager_Popup_InitRepair(UnitInfo* unit, struct PopupButtons* buttons)
 
 void UnitsManager_Popup_OnClick_AutoRepair(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
+
+    /* Shift + Auto (item 54): pick or remove the work area of the unit instead of toggling auto repair */
+    if (AutoUnits_IsShiftHeld()) {
+        AutoUnits_AreaModeToggle(unit);
+
+        return;
+    }
 
     unit->auto_repair = !unit->auto_repair;
 
@@ -1393,6 +1416,14 @@ void UnitsManager_Popup_InitRemove(UnitInfo* unit, struct PopupButtons* buttons)
 
 void UnitsManager_Popup_OnClick_AutoBulldozer(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
+
+    /* Shift + Auto (item 54): pick or remove the work area of the unit instead of toggling auto bulldozer */
+    if (AutoUnits_IsShiftHeld()) {
+        AutoUnits_AreaModeToggle(unit);
+
+        return;
+    }
+
     unit->auto_bulldozer = !unit->auto_bulldozer;
 
     if (unit->GetOrder() == ORDER_SENTRY) {

@@ -33,6 +33,7 @@
 #include "aiplayer.hpp"
 #include "airesearch.hpp"
 #include "aitargeting.hpp"
+#include "autounits.hpp"
 #include "buildmenu.hpp"
 #include "economyreport.hpp"
 #include "elimination.hpp"
@@ -436,6 +437,7 @@ void Ai_Init() {
     AutoBulldozer_Clear();
     AutoRepair_Clear();
     AutoSupply_Clear();
+    AutoUnits_AreaClear();
 
     TaskManager.Clear();
 

@@ -321,6 +321,7 @@ bool TaskAutoSupply::PickJob(bool& material_needed) {
         UnitInfo* const unit2 = it->Get();
 
         if (unit2->team != m_team || !AutoSupply_IsSupplyTarget(unit2) || IsUnreachable(unit2) ||
+            !AutoUnits_InArea(&*unit, unit2->grid_x, unit2->grid_y) ||
             AutoSupply_IsClaimedByOther(unit2, &*unit)) {
             continue;
         }

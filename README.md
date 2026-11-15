@@ -403,6 +403,29 @@ in games saved before it existed (these start with the default, Yes). With the r
 supply trucks that were on Auto stop at their next turn.
 
 
+### Auto unit areas
+
+Auto units of a human player (a surveyor on Auto survey, a bulldozer on Auto, a repair unit on Auto or Auto
+upg, a supply truck on Auto) can be restricted to a work area. Hold Shift and press the Auto button of the
+popup menu (with the mouse or its key): the message box explains the mode, the map click 1 stores one corner
+of the area, click 2 stores the opposite one and the rectangle of the two corners is the work area. While the
+corners are being picked the area from the first corner to the square under the cursor is drawn on the map; a
+right-click cancels the picking. While the unit is selected its area is drawn as a yellow rectangle, like the
+lines of a bulldozer; the drawing can be hidden with "Draw auto area" in Actions and displays of the
+preferences (the switch `auto_area_draw`, 1 by default) - the unit keeps working inside its area with the
+drawing off. A unit without an area works anywhere, as before.
+
+The area is where the unit picks its targets, not where it drives: an auto unit still drives through anything
+and refills at any complex of its team. Auto survey only surveys sites inside the area, auto bulldozers only
+clear debris whose clearing squares are inside it, auto repair and auto upgrade only pick damaged and
+upgradeable units inside it, auto supply only supplies builders inside it. Targets of other kinds of work
+(build, repair on order, clearing on order) are not affected, the area is the choice of the auto task alone.
+
+Shift + Auto again while the corners are being picked drops out of the picking and removes the area; the same
+removes an area that was set. The area is kept in the save files (the extension `auto_areas`) and cleared when
+the unit changes teams. The `[LOG]` debug command shows the area of the selected unit.
+
+
 ### Pick up builders
 
 A constructor or engineer that has finished its building waits in it until you choose a square to leave to; with no
