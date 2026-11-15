@@ -226,6 +226,7 @@ public:
     uint8_t ini_factory_keeps_progress;
     uint8_t ini_mining_spare_capacity;
     uint8_t ini_auto_bulldozers;
+    uint8_t ini_auto_repair;
     uint8_t ini_repair_lost_units;
     uint8_t ini_safe_save;
     AiTargetingTeamConfigs ini_ai_targeting;

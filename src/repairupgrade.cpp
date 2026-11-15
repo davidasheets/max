@@ -39,6 +39,7 @@ static bool TransportBuilders_On;
 static bool FactoryProgress_On;
 static bool MiningSpare_On;
 static bool AutoBulldozers_On;
+static bool AutoRepair_On;
 /* the game has the rules in its state, Init() and a loaded save file with the rules set it */
 static bool RepairUpgrade_HasState;
 
@@ -50,6 +51,7 @@ static constexpr bool TransportBuilders_DefaultOn{true};
 static constexpr bool FactoryProgress_DefaultOn{true};
 static constexpr bool MiningSpare_DefaultOn{true};
 static constexpr bool AutoBulldozers_DefaultOn{true};
+static constexpr bool AutoRepair_DefaultOn{true};
 
 void RepairUpgrade_InitOff() {
     RepairUpgrade_HasState = false;
@@ -59,8 +61,9 @@ void RepairUpgrade_InitOff() {
     TransportBuilders_On = false;
     FactoryProgress_On = false;
     MiningSpare_On = false;
-    /* not a rule of the game but a help for the player: every game can have it, see AutoBulldozers_IsAvailable() */
+    /* not rules of the game but helps for the player: every game can have them, see the IsAvailable() functions */
     AutoBulldozers_On = AutoBulldozers_DefaultOn;
+    AutoRepair_On = AutoRepair_DefaultOn;
 }
 
 void RepairUpgrade_InitDefaults() {
@@ -93,6 +96,7 @@ void RepairUpgrade_Init() {
     }
 
     AutoBulldozers_On = ResourceManager_GetSettings()->GetNumericValue("auto_bulldozers") != 0;
+    AutoRepair_On = ResourceManager_GetSettings()->GetNumericValue("auto_repair") != 0;
 }
 
 bool RepairUpgrade_IsOn() { return RepairUpgrade_On && !Remote_IsNetworkGame; }
@@ -110,6 +114,12 @@ bool MiningSpare_IsOn() { return MiningSpare_On && !Remote_IsNetworkGame; }
 bool AutoBulldozers_IsOn() { return AutoBulldozers_On && !Remote_IsNetworkGame; }
 
 bool AutoBulldozers_IsAvailable() { return !Remote_IsNetworkGame; }
+
+bool AutoRepair_IsOn() { return AutoRepair_On && !Remote_IsNetworkGame; }
+
+bool AutoRepair_IsAvailable() { return !Remote_IsNetworkGame; }
+
+void AutoRepair_SetOn(bool on) { AutoRepair_On = on; }
 
 bool RepairUpgrade_AreRulesAvailable() { return RepairUpgrade_HasState && Ai_IsCustomGameSetup(); }
 
@@ -163,6 +173,7 @@ std::string RepairUpgrade_SaveState() {
     data["factory_keeps_progress"] = FactoryProgress_On ? 1 : 0;
     data["mining_spare_capacity"] = MiningSpare_On ? 1 : 0;
     data["auto_bulldozers"] = AutoBulldozers_On ? 1 : 0;
+    data["auto_repair"] = AutoRepair_On ? 1 : 0;
 
     return data.dump();
 }
@@ -186,6 +197,7 @@ bool RepairUpgrade_LoadState(const std::string& text) {
             FactoryProgress_On = read("factory_keeps_progress", FactoryProgress_DefaultOn);
             MiningSpare_On = read("mining_spare_capacity", MiningSpare_DefaultOn);
             AutoBulldozers_On = read("auto_bulldozers", AutoBulldozers_DefaultOn);
+            AutoRepair_On = read("auto_repair", AutoRepair_DefaultOn);
             RepairUpgrade_HasState = true;
         }
 

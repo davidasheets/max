@@ -55,6 +55,7 @@
 #include "sound_manager.hpp"
 #include "survey.hpp"
 #include "taskautobulldozer.hpp"
+#include "taskautorepair.hpp"
 #include "teamunits.hpp"
 #include "unitevents.hpp"
 #include "unitinfo.hpp"
@@ -139,6 +140,9 @@ static void UnitsManager_ClearDelayedReactions();
 static void UnitsManager_PerformAutoSurvey(UnitInfo* unit);
 static void UnitsManager_PerformAutoBulldozer(UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_AutoBulldozer(ButtonID bid, UnitInfo* unit);
+static void UnitsManager_PerformAutoRepair(UnitInfo* unit);
+static void UnitsManager_Popup_OnClick_AutoRepair(ButtonID bid, UnitInfo* unit);
+static void UnitsManager_Popup_OnClick_AutoRepairUpgrade(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_DeployMasterBuilder(UnitInfo* unit);
 static bool UnitsManager_PursueEnemy(UnitInfo* unit);
 static bool UnitsManager_InitUnitMove(UnitInfo* unit);
@@ -854,7 +858,49 @@ void UnitsManager_Popup_InitRepair(UnitInfo* unit, struct PopupButtons* buttons)
         UnitsManager_RegisterButton(buttons, unit->cursor == CURSOR_ARROW_SE, _(7fef), '2',
                                     &UnitsManager_Popup_OnClick_RepairUpgrade);
     }
+
+    /* the Auto buttons of a repair unit of a human player (item 52), '6' and '0' are free in its popup; the buttons
+     * are left out while the unit repairs or upgrades */
+    if (AutoRepair_IsOn() && UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER &&
+        unit->GetOrder() != ORDER_REPAIR && unit->GetOrder() != ORDER_UPGRADE &&
+        buttons->popup_count < UNITINFO_MAX_POPUP_BUTTON_COUNT) {
+        UnitsManager_RegisterButton(buttons, unit->auto_repair, _(0286), '6', &UnitsManager_Popup_OnClick_AutoRepair);
+
+        if (RepairUpgrade_IsOn()) {
+            UnitsManager_RegisterButton(buttons, unit->auto_upgrade, _(ddac), '0',
+                                        &UnitsManager_Popup_OnClick_AutoRepairUpgrade);
+        }
+    }
+
     UnitsManager_Popup_InitCommons(unit, buttons);
+}
+
+void UnitsManager_Popup_OnClick_AutoRepair(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+
+    unit->auto_repair = !unit->auto_repair;
+
+    AutoRepair_UpdateTask(unit);
+
+    if ((unit->auto_repair || unit->auto_upgrade) && unit->GetOrder() == ORDER_SENTRY) {
+        UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    }
+
+    GameManager_UpdateInfoDisplay(unit);
+}
+
+void UnitsManager_Popup_OnClick_AutoRepairUpgrade(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+
+    unit->auto_upgrade = !unit->auto_upgrade;
+
+    AutoRepair_UpdateTask(unit);
+
+    if ((unit->auto_repair || unit->auto_upgrade) && unit->GetOrder() == ORDER_SENTRY) {
+        UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    }
+
+    GameManager_UpdateInfoDisplay(unit);
 }
 
 void UnitsManager_Popup_OnClick_BuildStop(ButtonID bid, UnitInfo* unit) {
@@ -2844,6 +2890,19 @@ void UnitsManager_PerformAutoBulldozer(UnitInfo* unit) {
     }
 }
 
+void UnitsManager_PerformAutoRepair(UnitInfo* unit) {
+    if ((unit->auto_repair || unit->auto_upgrade) && GameManager_PlayMode != PLAY_MODE_UNKNOWN &&
+        GameManager_IsActiveTurn(unit->team)) {
+        if (!Remote_IsNetworkGame || !UnitsManager_TeamInfo[unit->team].finished_turn) {
+            AutoRepair_UpdateTask(unit);
+
+            if (unit->GetTask()) {
+                unit->ScheduleDelayedTasks(false);
+            }
+        }
+    }
+}
+
 void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
     if (unit->GetUnitType() != ROAD && unit->GetUnitType() != WTRPLTFM) {
         switch (unit->GetOrderState()) {
@@ -2856,12 +2915,14 @@ void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
 
                 UnitsManager_PerformAutoSurvey(unit);
                 UnitsManager_PerformAutoBulldozer(unit);
+                UnitsManager_PerformAutoRepair(unit);
                 unit->Animate();
             } break;
 
             case ORDER_STATE_READY_TO_EXECUTE_ORDER: {
                 UnitsManager_PerformAutoSurvey(unit);
                 UnitsManager_PerformAutoBulldozer(unit);
+                UnitsManager_PerformAutoRepair(unit);
                 unit->Animate();
             } break;
 
@@ -2881,6 +2942,7 @@ void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
 
                 UnitsManager_PerformAutoSurvey(unit);
                 UnitsManager_PerformAutoBulldozer(unit);
+                UnitsManager_PerformAutoRepair(unit);
                 unit->Animate();
             } break;
         }
@@ -2924,6 +2986,7 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
             if (!UnitsManager_PursueEnemy(unit)) {
                 UnitsManager_PerformAutoSurvey(unit);
                 UnitsManager_PerformAutoBulldozer(unit);
+                UnitsManager_PerformAutoRepair(unit);
                 unit->Animate();
             }
         } break;
@@ -2971,6 +3034,7 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
             if (!UnitsManager_PursueEnemy(unit)) {
                 UnitsManager_PerformAutoSurvey(unit);
                 UnitsManager_PerformAutoBulldozer(unit);
+                UnitsManager_PerformAutoRepair(unit);
                 unit->Animate();
             }
         } break;
@@ -3015,6 +3079,7 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
             if (!UnitsManager_PursueEnemy(unit)) {
                 UnitsManager_PerformAutoSurvey(unit);
                 UnitsManager_PerformAutoBulldozer(unit);
+                UnitsManager_PerformAutoRepair(unit);
                 unit->Animate();
             }
         } break;

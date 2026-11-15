@@ -97,6 +97,11 @@ The container starts empty. Everything needed is on David's PC (the session is l
   Item 50 additions: `[RULE end_turn_checklist 0|1]` / `[RULE end_turn_confirm 0|1]` set the new settings keys; note
   that only the Preferences flow (Actions dialog Done) creates/removes the checklist button and applies the confirm
   switch live, `[RULE]` changes take effect at the next load or Preferences visit.
+  Item 52 additions: `[RULE auto_repair 0|1]` switches the new Auto repair rule (same group as `auto_bulldozers`); a
+  spawned repair unit (mouse over an empty map square, `[UNIT REPAIR]`) gets its Auto flag via popup key 6 (key 0 for
+  Auto upg when `repair_upgrades` is on), `[LOG]` shows the flags and the task; the ai_log (`log_file_debug` 1 in
+  settings.json, in the `settings.DEBUG` section) shows the task's picks ("Auto repair: drive to / repair / upgrade
+  ..."). Note the AI log itself slows turn ends to tens of seconds - turn off for turn-end timing tests.
 - Screen offset: the SDL window is 800x600 with the game's 640x480 logical screen at +80,+60; game coordinates in the
   window table are logical, so clicking a button at logical (x,y) means `xdotool mousemove (x+80) (y+60)`. Manual
   clicks without the offset land at (x-80, y-60) - the game then sees the cursor at the wrong place (often clipped to

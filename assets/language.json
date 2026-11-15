@@ -10395,6 +10395,54 @@
 			"it-IT": "%d cose sono incomplete, terminare comunque il turno?",
 			"es-ES": "%d cosas están sin terminar, ¿terminar el turno de todos modos?",
 			"ru-RU": "Незавершённых дел: %d. Всё равно завершить ход?"
+		},
+		"dda7": {
+			"en-US": "Auto repair",
+			"fr-FR": "Réparation auto",
+			"de-DE": "Auto-Reparatur",
+			"it-IT": "Riparazione auto",
+			"es-ES": "Reparación auto",
+			"ru-RU": "Авторемонт"
+		},
+		"dda8": {
+			"en-US": "When on, a repair unit has Auto buttons: it repairs damaged units of yours on the ground, and with the repair upgrades rule also upgrades units with older values, on its own. The buttons choose repair, upgrade or both. Not in network games.",
+			"fr-FR": "Quand activé, une unité de réparation a des boutons Auto : elle répare seule vos unités endommagées au sol et, avec la règle de mise à niveau, améliore aussi les unités aux valeurs plus anciennes. Les boutons choisissent réparer, améliorer ou les deux. Pas en jeu réseau.",
+			"de-DE": "Wenn aktiv, hat ein Reparaturfahrzeug Auto-Schaltflächen: es repariert beschädigte Bodeneinheiten von selbst und verbessert mit der Reparatur-Aufrüstungs-Regel auch Einheiten mit älteren Werten. Die Schaltflächen wählen Reparieren, Verbessern oder beides. Kein Netzwerkspiel.",
+			"it-IT": "Se attivo, un'unità di riparazione ha pulsanti Auto: ripara da sola le tue unità danneggiate a terra e, con la regola degli aggiornamenti, aggiorna anche le unità con valori più vecchi. I pulsanti scelgono ripara, aggiorna o entrambi. Non in partita di rete.",
+			"es-ES": "Si está activado, una unidad de reparación tiene botones Auto: repara por su cuenta tus unidades dañadas en el suelo y, con la regla de mejoras, también mejora unidades con valores más antiguos. Los botones eligen reparar, mejorar o ambos. No en partidas de red.",
+			"ru-RU": "Если включено, у ремонтной машины есть кнопки «Авто»: она сама ремонтирует повреждённые наземные юниты, а с правилом улучшений также улучшает юниты со старыми характеристиками. Кнопки выбирают ремонт, улучшение или оба. Нет в сетевой игре."
+		},
+		"dda9": {
+			"en-US": "Auto repairing",
+			"fr-FR": "Réparation auto",
+			"de-DE": "Auto-Reparatur",
+			"it-IT": "Riparazione auto",
+			"es-ES": "Reparación auto",
+			"ru-RU": "Авторемонт"
+		},
+		"ddaa": {
+			"en-US": "Auto upgrading",
+			"fr-FR": "Amélioration auto",
+			"de-DE": "Auto-Aufrüstung",
+			"it-IT": "Aggiornamento auto",
+			"es-ES": "Mejora auto",
+			"ru-RU": "Автоулучшение"
+		},
+		"ddab": {
+			"en-US": "Auto repair+upgrade",
+			"fr-FR": "Réparation+amélioration",
+			"de-DE": "Auto-Reparatur+Aufrüstung",
+			"it-IT": "Riparazione+aggiornamento",
+			"es-ES": "Reparación+mejora",
+			"ru-RU": "Ремонт+улучшение"
+		},
+		"ddac": {
+			"en-US": "Auto upg",
+			"fr-FR": "Amél. auto",
+			"de-DE": "Auto Aufr.",
+			"it-IT": "Aggiorn. auto",
+			"es-ES": "Mejora auto",
+			"ru-RU": "Автоулучш."
 		}
 	}
 }

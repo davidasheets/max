@@ -362,6 +362,27 @@ can be switched in any running game from the Rules dialog of the preferences, al
 games saved before it existed (these start with the default, Yes). With the rule off, the Auto button is gone
 and bulldozers that were on Auto stop at their next turn.
 
+### Auto repair units
+
+With "Auto repair" set to Yes in the Rules dialog (`auto_repair` in `OPTIONS`, 1 by default) the popup menu of a repair
+unit of a human player gets an Auto button (key 6), like the surveyor's Auto survey and the bulldozer's Auto. With
+"Repair units upgrade" also on, the popup gets an Auto upg button (key 0) so the unit can repair, upgrade, or do both.
+A repair unit on Auto stays where it is while there is nothing to do. When it has material it drives to the nearest
+damaged own unit it can reach, a building, a land or sea unit, or an aircraft that is on the ground, and repairs it;
+the unit it heads for is claimed, so several repair units on Auto do not pick the same one. With "Repair units upgrade"
+on it also drives to the nearest own unit that can be upgraded and upgrades it from its cargo, for the same price as
+the Upgrade button. When its cargo is empty, or the next job needs more material than it holds, it drives to the
+nearest complex that has raw material, takes what it needs and goes on. With nothing to do, or no complex it can
+reach, it waits where it is, stays on Auto and tries again every turn. The unit info window shows "Auto repairing",
+"Auto upgrading" or "Auto repair+upgrade".
+
+Any order you give the repair unit (move, Fix, Upgrade, Transfer, Sentry) turns Auto off. The state is kept in the save
+files; the rule is off in network games and computer players do not use it. Like the auto bulldozer rule it only helps
+the player, so it can be switched in any running game from the Rules dialog of the preferences, also in campaign and
+scenario games and in games saved before it existed (these start with the default, Yes). With the rule off, both Auto
+buttons are gone and repair units that were on Auto stop at their next turn.
+
+
 ### Pick up builders
 
 A constructor or engineer that has finished its building waits in it until you choose a square to leave to; with no

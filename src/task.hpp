@@ -79,7 +79,10 @@ enum : uint8_t {
     TaskType_TaskTransport = 45,
     TaskType_TaskUpdateTerrain = 46,
     TaskType_TaskUpgrade = 47,
-    TaskType_TaskWaitToAttack = 48
+    TaskType_TaskWaitToAttack = 48,
+
+    /* item 52: the Auto buttons of repair units of human players */
+    TaskType_TaskAutoRepair = 49
 };
 
 // Task Urgency Scale (the original binary calls this field the task "flags").

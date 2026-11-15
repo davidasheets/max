@@ -49,7 +49,9 @@ std::map<uint16_t, AutoUnits_Escape> AutoUnits_Escapes;
 
 }  // namespace
 
-bool AutoUnits_IsAuto(const UnitInfo* unit) { return unit->auto_survey || unit->auto_bulldozer; }
+bool AutoUnits_IsAuto(const UnitInfo* unit) {
+    return unit->auto_survey || unit->auto_bulldozer || unit->auto_repair || unit->auto_upgrade;
+}
 
 bool AutoUnits_IsAvoidDangerOn() {
     return ResourceManager_GetSettings()->GetNumericValue("auto_units_avoid_danger", 1) != 0;

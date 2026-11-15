@@ -52,6 +52,7 @@ bool Ai_IsFarFromOtherTeams(Point site, uint16_t team);
 void Ai_AddUnitToTrackerList(UnitInfo* unit);
 void Ai_EnableAutoSurvey(UnitInfo* unit);
 void Ai_EnableAutoBulldozer(UnitInfo* unit);
+void Ai_EnableAutoRepair(UnitInfo* unit);
 bool Ai_IsDangerousLocation(UnitInfo* unit, Point destination, int32_t caution_level, bool is_for_attacking);
 void Ai_UpdateTerrainDistanceField(UnitInfo* unit);
 int32_t Ai_DetermineCautionLevel(UnitInfo* unit);

@@ -106,4 +106,14 @@ bool RepairUpgrade_LoadState(const std::string& text);
 /// it.
 [[nodiscard]] bool AutoBulldozers_IsAvailable();
 
+/* Game rule: a repair unit of a human player has Auto buttons for repairing and for upgrading damaged or upgradeable
+ * units on its own ("auto_repair" in OPTIONS), see taskautorepair.hpp. Like auto bulldozers it can be switched in
+ * every running game but a network game.
+ */
+[[nodiscard]] bool AutoRepair_IsOn();
+
+[[nodiscard]] bool AutoRepair_IsAvailable();
+
+void AutoRepair_SetOn(bool on);
+
 #endif /* REPAIRUPGRADE_HPP */

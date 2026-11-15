@@ -454,6 +454,9 @@ public:
     bool disabled_reaction_fire;
     bool auto_survey;
     bool auto_bulldozer;
+    /* item 52: the two modes of the Auto buttons of a repair unit of a human player, both on = repair and upgrade */
+    bool auto_repair;
+    bool auto_upgrade;
     uint8_t research_topic;
     uint8_t moved;
     bool bobbed;

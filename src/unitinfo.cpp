@@ -162,6 +162,8 @@ UnitInfo::UnitInfo()
       disabled_reaction_fire(false),
       auto_survey(false),
       auto_bulldozer(false),
+      auto_repair(false),
+      auto_upgrade(false),
       research_topic(false),
       moved(0),
       bobbed(false),
@@ -250,6 +252,8 @@ UnitInfo::UnitInfo(ResourceID unit_type, uint16_t team, uint16_t id, uint8_t ang
       disabled_reaction_fire(false),
       auto_survey(false),
       auto_bulldozer(false),
+      auto_repair(false),
+      auto_upgrade(false),
       research_topic(false),
       moved(0),
       bobbed(false),
@@ -397,6 +401,8 @@ UnitInfo::UnitInfo(const UnitInfo& other)
       disabled_reaction_fire(other.disabled_reaction_fire),
       auto_survey(other.auto_survey),
       auto_bulldozer(other.auto_bulldozer),
+      auto_repair(other.auto_repair),
+      auto_upgrade(other.auto_upgrade),
       research_topic(other.research_topic),
       moved(other.moved),
       bobbed(other.bobbed),
@@ -4956,6 +4962,8 @@ void UnitInfo::ChangeTeam(uint16_t target_team) {
     team = target_team;
     auto_survey = false;
     auto_bulldozer = false;
+    auto_repair = false;
+    auto_upgrade = false;
     flags |= UnitsManager_TeamInfo[target_team].team_units->unit_flags;
     color_cycling_lut = UnitsManager_TeamInfo[target_team].team_units->color_index_table;
 

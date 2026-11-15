@@ -75,6 +75,7 @@
 #include "tacticaloverlay.hpp"
 #include "task_manager.hpp"
 #include "taskautobulldozer.hpp"
+#include "taskautorepair.hpp"
 #include "taskdebugger.hpp"
 #include "teamvoices.hpp"
 #include "text.hpp"
@@ -4728,6 +4729,7 @@ void GameManager_SetUnitOrder(const UnitOrderType order, const UnitOrderStateTyp
 
     unit->auto_survey = false;
     AutoBulldozer_Stop(unit);
+    AutoRepair_Stop(unit);
     unit->RemoveTasks();
     UnitsManager_SetNewOrder(unit, order, state);
 
@@ -5491,8 +5493,9 @@ void GameManager_StartTransfer(UnitInfo* unit, int32_t cargo_transferred) {
     if (cargo_transferred) {
         char message[200];
 
-        /* a transfer of the player ends Auto of a bulldozer */
+        /* a transfer of the player ends Auto of a bulldozer and of a repair unit */
         AutoBulldozer_Stop(unit);
+        AutoRepair_Stop(unit);
 
         unit->transfer_cargo = cargo_transferred;
 
@@ -8816,6 +8819,16 @@ SmartString GameManager_GetUnitStatusMessage(UnitInfo* unit) {
 
             if (unit->auto_bulldozer) {
                 message = _(dd77);
+            }
+
+            if (unit->auto_repair && unit->auto_upgrade) {
+                message = _(ddab);
+
+            } else if (unit->auto_repair) {
+                message = _(dda9);
+
+            } else if (unit->auto_upgrade) {
+                message = _(ddaa);
             }
 
             if (unit->disabled_reaction_fire) {
