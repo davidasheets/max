@@ -973,8 +973,8 @@ public:
  * changes the running game instead, where they are locked if the game cannot have them.
  */
 class EliminationModel : public AiSettingsModel {
-    static constexpr int32_t RowCount{15};
-    static constexpr int32_t GameRowCount{11};
+    static constexpr int32_t RowCount{16};
+    static constexpr int32_t GameRowCount{12};
 
     int32_t values[RowCount];
     bool in_game;
@@ -982,6 +982,7 @@ class EliminationModel : public AiSettingsModel {
     bool rules_locked;
     bool auto_bulldozers_locked;
     bool auto_repair_locked;
+    bool auto_supply_locked;
 
 public:
     explicit EliminationModel(bool in_game)
@@ -989,7 +990,8 @@ public:
           elimination_locked(in_game && !Elimination_IsAvailable()),
           rules_locked(in_game && !RepairUpgrade_AreRulesAvailable()),
           auto_bulldozers_locked(in_game && !AutoBulldozers_IsAvailable()),
-          auto_repair_locked(in_game && !AutoRepair_IsAvailable()) {
+          auto_repair_locked(in_game && !AutoRepair_IsAvailable()),
+          auto_supply_locked(in_game && !AutoSupply_IsAvailable()) {
         const auto settings = ResourceManager_GetSettings();
 
         if (in_game) {
@@ -1017,12 +1019,13 @@ public:
             values[8] = settings->GetNumericValue("mining_spare_capacity");
             values[9] = settings->GetNumericValue("auto_bulldozers");
             values[10] = settings->GetNumericValue("auto_repair");
+            values[11] = settings->GetNumericValue("auto_supply");
         }
 
-        values[11] = settings->GetNumericValue("repair_lost_units");
-        values[12] = settings->GetNumericValue("safe_save");
-        values[13] = settings->GetNumericValue("mark_lost_production");
-        values[14] = settings->GetNumericValue("mark_full_storage");
+        values[12] = settings->GetNumericValue("repair_lost_units");
+        values[13] = settings->GetNumericValue("safe_save");
+        values[14] = settings->GetNumericValue("mark_lost_production");
+        values[15] = settings->GetNumericValue("mark_full_storage");
 
         for (int32_t row = 0; row < RowCount; ++row) {
             SetValue(row, values[row]);
@@ -1057,6 +1060,10 @@ public:
                 AutoRepair_SetOn(values[10] != 0);
             }
 
+            if (!auto_supply_locked) {
+                AutoSupply_SetOn(values[11] != 0);
+            }
+
         } else {
             settings->SetNumericValue("eliminate_units", values[0]);
             settings->SetNumericValue("eliminate_turns", values[1]);
@@ -1069,12 +1076,13 @@ public:
             settings->SetNumericValue("mining_spare_capacity", values[8]);
             settings->SetNumericValue("auto_bulldozers", values[9]);
             settings->SetNumericValue("auto_repair", values[10]);
+            settings->SetNumericValue("auto_supply", values[11]);
         }
 
-        settings->SetNumericValue("repair_lost_units", values[11]);
-        settings->SetNumericValue("safe_save", values[12]);
-        settings->SetNumericValue("mark_lost_production", values[13]);
-        settings->SetNumericValue("mark_full_storage", values[14]);
+        settings->SetNumericValue("repair_lost_units", values[12]);
+        settings->SetNumericValue("safe_save", values[13]);
+        settings->SetNumericValue("mark_lost_production", values[14]);
+        settings->SetNumericValue("mark_full_storage", values[15]);
     }
 
     [[nodiscard]] const char* GetTitle() const override { return _(d7a8); }
@@ -1092,9 +1100,10 @@ public:
                : row == 8  ? _(dd73)
                : row == 9  ? _(dd75)
                : row == 10 ? _(dda7)
-               : row == 11 ? _(d84a)
-               : row == 12 ? _(d84e)
-               : row == 13 ? _(dd9c)
+               : row == 11 ? _(ddad)
+               : row == 12 ? _(d84a)
+               : row == 13 ? _(d84e)
+               : row == 14 ? _(dd9c)
                            : _(dd9e);
     }
 
@@ -1126,9 +1135,10 @@ public:
                : row == 8  ? _(dd74)
                : row == 9  ? _(dd76)
                : row == 10 ? _(dda8)
-               : row == 11 ? _(d84b)
-               : row == 12 ? _(d84f)
-               : row == 13 ? _(dd9d)
+               : row == 11 ? _(ddae)
+               : row == 12 ? _(d84b)
+               : row == 13 ? _(d84f)
+               : row == 14 ? _(dd9d)
                            : _(dd9f);
     }
 
@@ -1153,10 +1163,11 @@ public:
     [[nodiscard]] bool IsChoice(int32_t row) const override { return row >= 2; }
 
     [[nodiscard]] bool IsLocked(int32_t row) const override {
-        /* the auto bulldozer and auto repair rules can be switched in every game but a network game */
+        /* the auto bulldozer, auto repair and auto supply rules can be switched in every game but a network game */
         return row < 3              ? elimination_locked
                : row == 9           ? auto_bulldozers_locked
                : row == 10          ? auto_repair_locked
+               : row == 11          ? auto_supply_locked
                : row < GameRowCount ? rules_locked
                                     : false;
     }
@@ -1178,7 +1189,7 @@ public:
     }
 
     void RestoreDefaults(bool in_game) override {
-        constexpr int32_t defaults[RowCount] = {0, 2, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
+        constexpr int32_t defaults[RowCount] = {0, 2, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
 
         for (int32_t row = 0; row < RowCount; ++row) {
             if (!IsLocked(row)) {

@@ -1,0 +1,528 @@
+/* Copyright (c) 2026 M.A.X. Port Team
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+#include "taskautosupply.hpp"
+
+#include <SDL3/SDL.h>
+
+#include <algorithm>
+#include <cstring>
+#include <map>
+#include <memory>
+#include <nlohmann/json.hpp>
+
+#include "access.hpp"
+#include "ailog.hpp"
+#include "autounits.hpp"
+#include "enemyrange.hpp"
+#include "game_manager.hpp"
+#include "repairupgrade.hpp"
+#include "task_manager.hpp"
+#include "transportermap.hpp"
+#include "unit.hpp"
+#include "units_manager.hpp"
+
+using json = nlohmann::json;
+
+namespace {
+
+/* a re-check of a supply truck that has nothing to do is no sooner than this many milliseconds */
+constexpr uint64_t AutoSupply_IdleDelay{500};
+
+/* the claims of the auto supply trucks by the id of the truck, not saved: after a load the trucks claim again */
+std::map<uint16_t, uint16_t> AutoSupply_Claims;
+
+UnitInfo* AutoSupply_FindSupplyUnit(uint16_t id) {
+    for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+         it != it_end; ++it) {
+        if ((*it).GetId() == id && (*it).GetUnitType() == SPLYTRCK) {
+            return it->Get();
+        }
+    }
+
+    return nullptr;
+}
+
+/* \p builder is claimed by another auto supply truck of the team of \p unit that is alive and still works,
+ * claims of trucks that are gone or have stopped are dropped on the way
+ */
+bool AutoSupply_IsClaimedByOther(const UnitInfo* builder, const UnitInfo* unit) {
+    for (auto it = AutoSupply_Claims.begin(); it != AutoSupply_Claims.end();) {
+        const UnitInfo* const owner = AutoSupply_FindSupplyUnit(it->first);
+
+        if (!owner || owner->hits <= 0 || !owner->auto_supply || owner->team != unit->team) {
+            it = AutoSupply_Claims.erase(it);
+
+        } else {
+            if (it->second == builder->GetId() && owner != unit) {
+                return true;
+            }
+
+            ++it;
+        }
+    }
+
+    return false;
+}
+
+void AutoSupply_Claim(const UnitInfo* unit, const UnitInfo* builder) {
+    AutoSupply_Claims[unit->GetId()] = builder->GetId();
+}
+
+/* a builder at work that will run short of material for the item it builds: it has nothing to spare for the rest of
+ * the item, the next payment or a rate change eats into its reserve
+ */
+bool AutoSupply_IsSupplyTarget(UnitInfo* unit2) {
+    if (unit2->hits <= 0 || (unit2->GetUnitType() != CONSTRCT && unit2->GetUnitType() != ENGINEER) ||
+        !(unit2->flags & MOBILE_LAND_UNIT) || unit2->GetOrder() != ORDER_BUILD ||
+        unit2->GetOrderState() != ORDER_STATE_BUILD_IN_PROGRESS || unit2->build_time <= 0 ||
+        unit2->build_list.GetCount() == 0) {
+        return false;
+    }
+
+    int32_t turns{0};
+    const int32_t needed = unit2->GetTurnsToBuild(*unit2->build_list[0], unit2->GetBuildRate(), &turns);
+
+    if (unit2->storage > needed) {
+        return false;
+    }
+
+    return unit2->storage < unit2->GetBaseValues()->GetAttribute(ATTRIB_STORAGE);
+}
+
+}  // namespace
+
+void AutoSupply_Release(UnitInfo* unit) {
+    if (unit) {
+        AutoSupply_Claims.erase(unit->GetId());
+    }
+}
+
+void AutoSupply_Stop(UnitInfo* unit) {
+    if (unit) {
+        unit->auto_supply = false;
+
+        AutoSupply_Release(unit);
+        unit->RemoveTasks();
+    }
+}
+
+void AutoSupply_UpdateTask(UnitInfo* unit) {
+    if (!unit) {
+        return;
+    }
+
+    if (unit->auto_supply && AutoSupply_IsOn() &&
+        UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER) {
+        if (!unit->GetTask()) {
+            SmartPointer<Task> task(new (std::nothrow) TaskAutoSupply(unit));
+
+            if (task) {
+                TaskManager.AppendTask(*task);
+            }
+        }
+
+    } else {
+        AutoSupply_Stop(unit);
+    }
+}
+
+void AutoSupply_Clear() { AutoSupply_Claims.clear(); }
+
+std::string AutoSupply_SaveState() {
+    json data = json::object();
+    json supply = json::array();
+
+    for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+         it != it_end; ++it) {
+        if ((*it).GetUnitType() == SPLYTRCK && (*it).hits > 0 && (*it).auto_supply) {
+            supply.push_back((*it).GetId());
+        }
+    }
+
+    data["supply"] = supply;
+
+    return data.dump();
+}
+
+bool AutoSupply_LoadState(const std::string& text) {
+    AutoSupply_Clear();
+
+    try {
+        const json data = json::parse(text);
+
+        if (!data.is_object()) {
+            return false;
+        }
+
+        const json ids = data.value("supply", json::array());
+
+        if (!ids.is_array()) {
+            return false;
+        }
+
+        for (const auto& id : ids) {
+            if (!id.is_number_integer()) {
+                continue;
+            }
+
+            UnitInfo* const unit = AutoSupply_FindSupplyUnit(static_cast<uint16_t>(id.get<int32_t>()));
+
+            /* the task comes with the first turn processing of the unit, see UnitsManager_PerformAutoSupply */
+            if (unit && unit->hits > 0 && UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER) {
+                unit->auto_supply = true;
+            }
+        }
+
+    } catch (const std::exception& e) {
+        SDL_Log("Auto supply trucks of the save file are damaged (%s).", e.what());
+
+        return false;
+    }
+
+    return true;
+}
+
+TaskAutoSupply::TaskAutoSupply(UnitInfo* unit_)
+    : Task(unit_->team, nullptr, TASK_PRIORITY_AUTO_SURVEY),
+      unit(unit_),
+      stand_square(unit_->grid_x, unit_->grid_y),
+      unreachable_turn(-1),
+      blocked_turn(-1),
+      last_move_from(-1, -1),
+      last_move_to(-1, -1),
+      last_move_turn(-1),
+      idle_turn(-1),
+      idle_tick(0) {}
+
+TaskAutoSupply::~TaskAutoSupply() {}
+
+std::string TaskAutoSupply::WriteStatusLog() const { return "Auto Supply"; }
+
+uint8_t TaskAutoSupply::GetType() const { return TaskType_TaskAutoSupply; }
+
+void TaskAutoSupply::Init() { unit->AddTask(this); }
+
+void TaskAutoSupply::MarkUnreachable(const UnitInfo* unit2) {
+    if (std::find(unreachable.begin(), unreachable.end(), unit2->GetId()) == unreachable.end()) {
+        unreachable.push_back(unit2->GetId());
+    }
+}
+
+bool TaskAutoSupply::IsUnreachable(const UnitInfo* unit2) {
+    if (unreachable_turn != GameManager_TurnCounter) {
+        unreachable.clear();
+        unreachable_turn = GameManager_TurnCounter;
+    }
+
+    return std::find(unreachable.begin(), unreachable.end(), unit2->GetId()) != unreachable.end();
+}
+
+void TaskAutoSupply::ReleaseTarget() {
+    target = nullptr;
+
+    if (unit) {
+        AutoSupply_Release(&*unit);
+    }
+}
+
+void TaskAutoSupply::Stop() {
+    ReleaseTarget();
+
+    if (unit) {
+        unit->auto_supply = false;
+        unit->RemoveTasks();
+    }
+}
+
+void TaskAutoSupply::SetIdle() {
+    idle_turn = GameManager_TurnCounter;
+    idle_tick = SDL_GetTicks() + AutoSupply_IdleDelay;
+}
+
+bool TaskAutoSupply::OrderMove(Point destination) {
+    const Point position(unit->grid_x, unit->grid_y);
+
+    if (last_move_turn == GameManager_TurnCounter && last_move_from == position && last_move_to == destination) {
+        /* the same move was ordered from this square before and led nowhere */
+        return false;
+    }
+
+    last_move_turn = GameManager_TurnCounter;
+    last_move_from = position;
+    last_move_to = destination;
+
+    unit->move_to_grid_x = destination.x;
+    unit->move_to_grid_y = destination.y;
+
+    UnitsManager_SetNewOrder(&*unit, ORDER_MOVE, ORDER_STATE_INIT);
+
+    return true;
+}
+
+/* the truck stands next to \p unit2: fills the builder's free cargo space from the truck, false when the truck is
+ * empty
+ */
+bool TaskAutoSupply::OrderJob(UnitInfo& unit2) {
+    if (unit->storage <= 0) {
+        return false;
+    }
+
+    const int32_t free_space = unit2.GetBaseValues()->GetAttribute(ATTRIB_STORAGE) - unit2.storage;
+    const int32_t amount = std::min(static_cast<int32_t>(unit->storage), free_space);
+
+    if (amount <= 0) {
+        return false;
+    }
+
+    AILOG(log, "Auto supply: give {} material to {} at [{},{}].", amount,
+          ResourceManager_GetUnit(unit2.GetUnitType()).GetSingularName().data(), unit2.grid_x + 1, unit2.grid_y + 1);
+
+    unit->transfer_cargo = amount;
+    unit->SetParent(&unit2);
+
+    UnitsManager_SetNewOrder(&*unit, ORDER_TRANSFER, ORDER_STATE_INIT);
+
+    return true;
+}
+
+/* finds the nearest builder at work that will run short of material, drives to it or supplies it; sets
+ * material_needed when the truck cannot pay for the delivery; returns false if there is no job to order
+ */
+bool TaskAutoSupply::PickJob(bool& material_needed) {
+    material_needed = false;
+
+    struct Candidate {
+        UnitInfo* unit2;
+        int32_t distance;
+    };
+
+    std::vector<Candidate> candidates;
+
+    for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+         it != it_end; ++it) {
+        UnitInfo* const unit2 = it->Get();
+
+        if (unit2->team != m_team || !AutoSupply_IsSupplyTarget(unit2) || IsUnreachable(unit2) ||
+            AutoSupply_IsClaimedByOther(unit2, &*unit)) {
+            continue;
+        }
+
+        candidates.push_back({unit2, Access_GetApproximateDistance(unit2, &*unit)});
+    }
+
+    std::sort(candidates.begin(), candidates.end(), [](const Candidate& a, const Candidate& b) {
+        return a.distance != b.distance ? a.distance < b.distance : a.unit2->GetId() < b.unit2->GetId();
+    });
+
+    std::unique_ptr<TransporterMap> map;
+
+    for (const auto& candidate : candidates) {
+        UnitInfo* const unit2 = candidate.unit2;
+        bool found = false;
+        Point best;
+        int32_t best_distance{0};
+
+        /* the squares around the builder, a 1x1 mobile unit */
+        for (int32_t x = unit2->grid_x - 1; x <= unit2->grid_x + 1; ++x) {
+            for (int32_t y = unit2->grid_y - 1; y <= unit2->grid_y + 1; ++y) {
+                if (x < 0 || y < 0 || x >= ResourceManager_MapSize.x || y >= ResourceManager_MapSize.y ||
+                    (x == unit2->grid_x && y == unit2->grid_y)) {
+                    continue;
+                }
+
+                const Point square(x, y);
+                const int32_t distance = Access_GetSquaredDistance(&*unit, square);
+
+                if ((found && distance >= best_distance) ||
+                    !Access_IsAccessible(SPLYTRCK, m_team, x, y, AccessModifier_SameClassBlocks)) {
+                    continue;
+                }
+
+                if (!map) {
+                    map = std::make_unique<TransporterMap>(&*unit, 2, AutoUnits_GetCautionLevel(m_team));
+                }
+
+                if (map->Search(square)) {
+                    found = true;
+                    best = square;
+                    best_distance = distance;
+                }
+            }
+        }
+
+        if (!found) {
+            AILOG(log, "Auto supply: {} at [{},{}] is out of reach.",
+                  ResourceManager_GetUnit(unit2->GetUnitType()).GetSingularName().data(), unit2->grid_x + 1,
+                  unit2->grid_y + 1);
+
+            MarkUnreachable(unit2);
+
+            continue;
+        }
+
+        if (Task_IsAdjacent(unit2, unit->grid_x, unit->grid_y)) {
+            if (OrderJob(*unit2)) {
+                target = unit2;
+                stand_square = Point(unit->grid_x, unit->grid_y);
+                AutoSupply_Claim(&*unit, unit2);
+
+                return true;
+            }
+
+            /* it stands next to the builder but the truck has no cargo for it */
+            material_needed = true;
+
+            continue;
+        }
+
+        if (unit->speed <= 0) {
+            /* it cannot drive now, the unit is for the next turn */
+            break;
+        }
+
+        if (!map->Search(best) || !OrderMove(best)) {
+            if (AutoUnits_AvoidsDanger(&*unit) && EnemyRange_IsSquareThreatened(&*unit, best)) {
+                AILOG(log, "Auto supply: {} at [{},{}] is skipped, enemy fire reaches it.",
+                      ResourceManager_GetUnit(unit2->GetUnitType()).GetSingularName().data(), unit2->grid_x + 1,
+                      unit2->grid_y + 1);
+
+            } else {
+                AILOG(log, "Auto supply: {} at [{},{}] is out of reach.",
+                      ResourceManager_GetUnit(unit2->GetUnitType()).GetSingularName().data(), unit2->grid_x + 1,
+                      unit2->grid_y + 1);
+            }
+
+            MarkUnreachable(unit2);
+
+            continue;
+        }
+
+        AILOG(log, "Auto supply: drive to {} at [{},{}].",
+              ResourceManager_GetUnit(unit2->GetUnitType()).GetSingularName().data(), unit2->grid_x + 1,
+              unit2->grid_y + 1);
+
+        target = unit2;
+        stand_square = best;
+        AutoSupply_Claim(&*unit, unit2);
+
+        return true;
+    }
+
+    return false;
+}
+
+/* takes raw material from the nearest complex of the team that has some, as the player's fill button does */
+bool TaskAutoSupply::Refill() {
+    return AutoUnits_RefillFromComplex(&*unit, blocked_turn, SPLYTRCK, "Auto supply");
+}
+
+bool TaskAutoSupply::Execute(UnitInfo& unit_) {
+    if (unit.Get() != &unit_ || !unit->IsReadyForOrders(this) || !GameManager_IsActiveTurn(m_team)) {
+        return false;
+    }
+
+    if (!unit->auto_supply || !AutoSupply_IsOn() || UnitsManager_TeamInfo[m_team].team_type != TEAM_TYPE_PLAYER) {
+        Stop();
+
+        return false;
+    }
+
+    /* on its way, or between two steps of the transfer */
+    if (unit->GetOrder() != ORDER_AWAIT || unit->GetOrderState() != ORDER_STATE_EXECUTING_ORDER) {
+        return false;
+    }
+
+    /* in the fire of a known enemy: out of it first, then the job goes on */
+    if (AutoUnits_LeaveDanger(&*unit)) {
+        ReleaseTarget();
+        idle_turn = -1;
+
+        return true;
+    }
+
+    if (idle_turn == GameManager_TurnCounter && SDL_GetTicks() < idle_tick) {
+        return false;
+    }
+
+    const Point position(unit->grid_x, unit->grid_y);
+
+    /* empty cargo can never pay for a delivery: fill up before looking for work */
+    if (unit->storage <= 0 && Refill()) {
+        idle_turn = -1;
+
+        return true;
+    }
+
+    /* standing at the builder it drove to */
+    if (target) {
+        const bool still_wanted = target->team == m_team && target->hits > 0 && AutoSupply_IsSupplyTarget(&*target);
+
+        if (still_wanted && Task_IsAdjacent(&*target, position.x, position.y) && OrderJob(*target)) {
+            return true;
+        }
+
+        /* the builder is supplied, gone or no longer short: decide again */
+        ReleaseTarget();
+    }
+
+    bool material_needed = false;
+
+    if (PickJob(material_needed)) {
+        idle_turn = -1;
+
+        return true;
+    }
+
+    /* no job could be ordered: the cargo may be empty, the complex has more */
+    if (material_needed && Refill()) {
+        idle_turn = -1;
+
+        return true;
+    }
+
+    SetIdle();
+
+    return false;
+}
+
+void TaskAutoSupply::RemoveSelf() {
+    if (unit) {
+        AutoSupply_Release(&*unit);
+        unit->RemoveTasks();
+    }
+
+    unit = nullptr;
+    target = nullptr;
+    m_parent = nullptr;
+
+    TaskManager.RemoveTask(*this);
+}
+
+void TaskAutoSupply::RemoveUnit(UnitInfo& unit_) {
+    if (unit.Get() == &unit_) {
+        AutoSupply_Release(&unit_);
+
+        unit = nullptr;
+        target = nullptr;
+
+        TaskManager.RemoveTask(*this);
+    }
+}

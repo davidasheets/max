@@ -383,6 +383,26 @@ scenario games and in games saved before it existed (these start with the defaul
 buttons are gone and repair units that were on Auto stop at their next turn.
 
 
+### Auto supply trucks
+
+With "Auto supply" set to Yes in the Rules dialog (`auto_supply` in `OPTIONS`, 1 by default) the popup menu of a supply
+truck of a human player gets an Auto button (key 6), like the surveyor's Auto survey. A truck on Auto stays where it
+is while everything is supplied. A builder at work is supplied when its material will not last the item it is
+building any more (the game holds back exactly what the rest of the item costs, so the truck tops the builder up
+whenever it has nothing to spare): the truck drives to it, fills its free cargo space from the truck and goes on to
+the next builder that needs material. Builders being supplied are claimed, so several trucks on Auto of a team do not
+go for the same one. When the truck's own cargo is empty, or a delivery needs more than it holds, it drives to the
+nearest complex that has raw material, takes what it needs and goes back to work. With nothing to do, or no complex
+or builder it can reach, it waits where it is, stays on Auto and tries again every turn. The unit info window shows
+"Auto supplying".
+
+Any order you give the truck (move, Transfer, Sentry) turns Auto off. The state is kept in the save files; the rule
+is off in network games and computer players do not use it. Like the other auto rules it only helps the player, so it
+can be switched in any running game from the Rules dialog of the preferences, also in campaign and scenario games and
+in games saved before it existed (these start with the default, Yes). With the rule off the Auto button is gone and
+supply trucks that were on Auto stop at their next turn.
+
+
 ### Pick up builders
 
 A constructor or engineer that has finished its building waits in it until you choose a square to leave to; with no

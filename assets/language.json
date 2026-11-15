@@ -10443,6 +10443,30 @@
 			"it-IT": "Aggiorn. auto",
 			"es-ES": "Mejora auto",
 			"ru-RU": "Автоулучш."
+		},
+		"ddad": {
+			"en-US": "Auto supply",
+			"fr-FR": "Ravitaillement auto",
+			"de-DE": "Auto-Versorgung",
+			"it-IT": "Rifornimento auto",
+			"es-ES": "Abastecimiento auto",
+			"ru-RU": "Автоснабжение"
+		},
+		"ddae": {
+			"en-US": "When on, a supply truck has an Auto button: it delivers material to builders at work that will run short of it for the item they build, and refills at the complex on its own. Not in network games.",
+			"fr-FR": "Quand activé, un camion de ravitaillement a un bouton Auto : il livre du matériel aux bâtisseurs au travail qui en manqueront pour leur construction en cours, et se remplit au complexe tout seul. Pas en jeu réseau.",
+			"de-DE": "Wenn aktiv, hat ein Versorgungsfahrzeug eine Auto-Schaltfläche: es liefert Material an Bauarbeiter bei der Arbeit, denen es für ihr aktuelles Bauprojekt ausgehen würde, und füllt sich am Komplex selbst auf. Kein Netzwerkspiel.",
+			"it-IT": "Se attivo, un camion di rifornimento ha un pulsante Auto: consegna materiale ai costruttori al lavoro a cui ne mancherebbe per la costruzione in corso, e si riempie al complesso da solo. Non in partita di rete.",
+			"es-ES": "Si está activado, un camión de suministro tiene un botón Auto: entrega material a constructores en trabajo a los que les faltaría para lo que están construyendo, y se rellena en el complejo por su cuenta. No en partidas de red.",
+			"ru-RU": "Если включено, у машины снабжения есть кнопка «Авто»: она доставляет материал строителям, которым его не хватит на текущую постройку, и сама пополняет запасы на комплексе. Нет в сетевой игре."
+		},
+		"ddaf": {
+			"en-US": "Auto supplying",
+			"fr-FR": "Ravitaillement auto",
+			"de-DE": "Auto-Versorgung",
+			"it-IT": "Rifornimento auto",
+			"es-ES": "Abastecimiento auto",
+			"ru-RU": "Автоснабжение"
 		}
 	}
 }

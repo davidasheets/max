@@ -52,6 +52,7 @@
 #include "surveycoordination.hpp"
 #include "taskautobulldozer.hpp"
 #include "taskautorepair.hpp"
+#include "taskautosupply.hpp"
 #include "unitaudit.hpp"
 #include "units_manager.hpp"
 #include "unitstate.hpp"
@@ -584,6 +585,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
         SurveyCoordination_Clear();
         AutoBulldozer_Clear();
         AutoRepair_Clear();
+        AutoSupply_Clear();
         MaxMaterial_Clear();
 
         return false;
@@ -664,6 +666,13 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
             AutoRepair_Clear();
         }
 
+        if (extensions.contains("auto_supply")) {
+            (void)AutoSupply_LoadState(extensions["auto_supply"].dump());
+
+        } else {
+            AutoSupply_Clear();
+        }
+
         if (extensions.contains("max_material")) {
             MaxMaterial_LoadState(extensions["max_material"].dump());
 
@@ -683,6 +692,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
         SurveyCoordination_Clear();
         AutoBulldozer_Clear();
         AutoRepair_Clear();
+        AutoSupply_Clear();
         MaxMaterial_Clear();
     }
 
@@ -1099,6 +1109,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["survey_claims"] = nlohmann::json::parse(SurveyCoordination_SaveState());
             extensions["auto_bulldozers"] = nlohmann::json::parse(AutoBulldozer_SaveState());
             extensions["auto_repair"] = nlohmann::json::parse(AutoRepair_SaveState());
+            extensions["auto_supply"] = nlohmann::json::parse(AutoSupply_SaveState());
             extensions["max_material"] = nlohmann::json::parse(MaxMaterial_SaveState());
             /* units in the middle of an action continue after a load, see SaveLoad_LoadUnitStates() */
             extensions["unit_states"] = 1;

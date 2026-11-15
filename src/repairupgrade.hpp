@@ -116,4 +116,14 @@ bool RepairUpgrade_LoadState(const std::string& text);
 
 void AutoRepair_SetOn(bool on);
 
+/* Game rule: a supply truck of a human player has an Auto button and delivers material to builders at work that
+ * will run short of it for the item they build ("auto_supply" in OPTIONS), see taskautosupply.hpp. Like auto
+ * bulldozers it can be switched in every running game but a network game.
+ */
+[[nodiscard]] bool AutoSupply_IsOn();
+
+[[nodiscard]] bool AutoSupply_IsAvailable();
+
+void AutoSupply_SetOn(bool on);
+
 #endif /* REPAIRUPGRADE_HPP */

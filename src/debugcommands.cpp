@@ -115,6 +115,7 @@ const std::vector<DebugCommands_Rule>& DebugCommands_Rules() {
         {"MINING_SPARE_CAPACITY", MiningSpare_SetOn, MiningSpare_IsOn},
         {"AUTO_BULLDOZERS", AutoBulldozers_SetOn, AutoBulldozers_IsOn},
         {"AUTO_REPAIR", AutoRepair_SetOn, AutoRepair_IsOn},
+        {"AUTO_SUPPLY", AutoSupply_SetOn, AutoSupply_IsOn},
         {"mark_lost_production",
          [](bool value) {
              ResourceManager_GetSettings()->SetNumericValue("mark_lost_production", value ? 1 : 0);
@@ -322,11 +323,11 @@ void DebugCommands_Log() {
     const auto task = unit->GetTask();
     const std::string text = std::format(
         "{} | x,y {},{} | hits {} | cargo {}/{} | speed {} | build rate {} | task {} | auto survey {} | auto "
-        "bulldozer {} | auto repair {} | auto upgr {} | {}",
+        "bulldozer {} | auto repair {} | auto upgr {} | auto supply {} | {}",
         DebugCommands_UnitName(unit), unit->x, unit->y, unit->hits, unit->storage,
         unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE), unit->speed, unit->GetBuildRate(),
         task ? task->WriteStatusLog() : std::string("none"), unit->auto_survey, unit->auto_bulldozer,
-        unit->auto_repair, unit->auto_upgrade, UnitState_Describe(*unit));
+        unit->auto_repair, unit->auto_upgrade, unit->auto_supply, UnitState_Describe(*unit));
 
     /* the full line goes to stdout.txt, the message box shows the beginning */
     DebugCommands_Message(text);

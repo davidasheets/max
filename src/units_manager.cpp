@@ -56,6 +56,7 @@
 #include "survey.hpp"
 #include "taskautobulldozer.hpp"
 #include "taskautorepair.hpp"
+#include "taskautosupply.hpp"
 #include "teamunits.hpp"
 #include "unitevents.hpp"
 #include "unitinfo.hpp"
@@ -143,6 +144,8 @@ static void UnitsManager_Popup_OnClick_AutoBulldozer(ButtonID bid, UnitInfo* uni
 static void UnitsManager_PerformAutoRepair(UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_AutoRepair(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_AutoRepairUpgrade(ButtonID bid, UnitInfo* unit);
+static void UnitsManager_PerformAutoSupply(UnitInfo* unit);
+static void UnitsManager_Popup_OnClick_AutoSupply(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_DeployMasterBuilder(UnitInfo* unit);
 static bool UnitsManager_PursueEnemy(UnitInfo* unit);
 static bool UnitsManager_InitUnitMove(UnitInfo* unit);
@@ -789,7 +792,30 @@ void UnitsManager_Popup_OnClick_Reload(ButtonID bid, UnitInfo* unit) {
 
 void UnitsManager_Popup_InitReloaders(UnitInfo* unit, struct PopupButtons* buttons) {
     UnitsManager_RegisterButton(buttons, unit->cursor == 6, _(9d39), '1', &UnitsManager_Popup_OnClick_Reload);
+
+    /* the Auto button of a supply truck of a human player (item 53), '6' is free in its popup; the button is left
+     * out while the truck delivers */
+    if (unit->GetUnitType() == SPLYTRCK && AutoSupply_IsOn() &&
+        UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER && unit->GetOrder() != ORDER_TRANSFER &&
+        buttons->popup_count < UNITINFO_MAX_POPUP_BUTTON_COUNT) {
+        UnitsManager_RegisterButton(buttons, unit->auto_supply, _(0286), '6', &UnitsManager_Popup_OnClick_AutoSupply);
+    }
+
     UnitsManager_Popup_InitCommons(unit, buttons);
+}
+
+void UnitsManager_Popup_OnClick_AutoSupply(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+
+    unit->auto_supply = !unit->auto_supply;
+
+    AutoSupply_UpdateTask(unit);
+
+    if (unit->auto_supply && unit->GetOrder() == ORDER_SENTRY) {
+        UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    }
+
+    GameManager_UpdateInfoDisplay(unit);
 }
 
 void UnitsManager_Popup_OnClick_PlaceMine(ButtonID bid, UnitInfo* unit) {
@@ -2903,6 +2929,18 @@ void UnitsManager_PerformAutoRepair(UnitInfo* unit) {
     }
 }
 
+void UnitsManager_PerformAutoSupply(UnitInfo* unit) {
+    if (unit->auto_supply && GameManager_PlayMode != PLAY_MODE_UNKNOWN && GameManager_IsActiveTurn(unit->team)) {
+        if (!Remote_IsNetworkGame || !UnitsManager_TeamInfo[unit->team].finished_turn) {
+            AutoSupply_UpdateTask(unit);
+
+            if (unit->GetTask()) {
+                unit->ScheduleDelayedTasks(false);
+            }
+        }
+    }
+}
+
 void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
     if (unit->GetUnitType() != ROAD && unit->GetUnitType() != WTRPLTFM) {
         switch (unit->GetOrderState()) {
@@ -2916,6 +2954,7 @@ void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
                 UnitsManager_PerformAutoSurvey(unit);
                 UnitsManager_PerformAutoBulldozer(unit);
                 UnitsManager_PerformAutoRepair(unit);
+                UnitsManager_PerformAutoSupply(unit);
                 unit->Animate();
             } break;
 
@@ -2923,6 +2962,7 @@ void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
                 UnitsManager_PerformAutoSurvey(unit);
                 UnitsManager_PerformAutoBulldozer(unit);
                 UnitsManager_PerformAutoRepair(unit);
+                UnitsManager_PerformAutoSupply(unit);
                 unit->Animate();
             } break;
 
@@ -2943,6 +2983,7 @@ void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
                 UnitsManager_PerformAutoSurvey(unit);
                 UnitsManager_PerformAutoBulldozer(unit);
                 UnitsManager_PerformAutoRepair(unit);
+                UnitsManager_PerformAutoSupply(unit);
                 unit->Animate();
             } break;
         }
@@ -2987,6 +3028,7 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
                 UnitsManager_PerformAutoSurvey(unit);
                 UnitsManager_PerformAutoBulldozer(unit);
                 UnitsManager_PerformAutoRepair(unit);
+                UnitsManager_PerformAutoSupply(unit);
                 unit->Animate();
             }
         } break;
@@ -3035,6 +3077,7 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
                 UnitsManager_PerformAutoSurvey(unit);
                 UnitsManager_PerformAutoBulldozer(unit);
                 UnitsManager_PerformAutoRepair(unit);
+                UnitsManager_PerformAutoSupply(unit);
                 unit->Animate();
             }
         } break;
@@ -3080,6 +3123,7 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
                 UnitsManager_PerformAutoSurvey(unit);
                 UnitsManager_PerformAutoBulldozer(unit);
                 UnitsManager_PerformAutoRepair(unit);
+                UnitsManager_PerformAutoSupply(unit);
                 unit->Animate();
             }
         } break;

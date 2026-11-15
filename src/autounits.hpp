@@ -25,6 +25,7 @@
 #include <cstdint>
 
 #include "point.hpp"
+#include "resourcetable.hpp"
 
 class UnitInfo;
 class TransporterMap;
@@ -57,5 +58,13 @@ class TransporterMap;
  * reach, or the same move was tried from this square in this turn already.
  */
 bool AutoUnits_LeaveDanger(UnitInfo* unit);
+
+/* An auto unit with empty cargo takes raw material from the nearest complex of its team that has some and is in
+ * reach, as the player's fill button does: the unit drives there or transfers right away. The complex search of
+ * \p blocked_turn is skipped for the turn it was set in, so an unreachable supply is looked for again next turn.
+ * \p access_type is the unit class the reachable squares are searched for, \p label names the unit in the ai log.
+ * True if a transfer or a drive to a complex was ordered.
+ */
+bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, ResourceID access_type, const char* label);
 
 #endif /* AUTOUNITS_HPP */

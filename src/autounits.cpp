@@ -26,11 +26,14 @@
 
 #include "access.hpp"
 #include "ailog.hpp"
+#include "complex.hpp"
 #include "enemyrange.hpp"
 #include "game_manager.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
+#include "task.hpp"
 #include "transportermap.hpp"
+#include "unit.hpp"
 #include "unitinfo.hpp"
 #include "units_manager.hpp"
 
@@ -50,7 +53,8 @@ std::map<uint16_t, AutoUnits_Escape> AutoUnits_Escapes;
 }  // namespace
 
 bool AutoUnits_IsAuto(const UnitInfo* unit) {
-    return unit->auto_survey || unit->auto_bulldozer || unit->auto_repair || unit->auto_upgrade;
+    return unit->auto_survey || unit->auto_bulldozer || unit->auto_repair || unit->auto_upgrade ||
+           unit->auto_supply;
 }
 
 bool AutoUnits_IsAvoidDangerOn() {
@@ -137,4 +141,133 @@ bool AutoUnits_LeaveDanger(UnitInfo* unit) {
     UnitsManager_SetNewOrder(unit, ORDER_MOVE, ORDER_STATE_INIT);
 
     return true;
+}
+
+bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, ResourceID access_type, const char* label) {
+    if (blocked_turn == GameManager_TurnCounter) {
+        return false;
+    }
+
+    struct Candidate {
+        Complex* complex;
+        int32_t distance;
+    };
+
+    std::vector<Candidate> candidates;
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        UnitInfo* const building = it->Get();
+        Complex* const complex = building->GetComplex();
+
+        if (!complex || building->team != unit->team || building->hits <= 0 ||
+            building->GetOrder() == ORDER_CLEAR || building->GetOrder() == ORDER_DISABLE ||
+            complex->material <= 0 ||
+            ResourceManager_GetUnit(building->GetUnitType()).GetCargoType() != Unit::CargoType::CARGO_TYPE_RAW) {
+            continue;
+        }
+
+        bool known = false;
+
+        for (const auto& candidate : candidates) {
+            if (candidate.complex == complex) {
+                known = true;
+                break;
+            }
+        }
+
+        if (!known) {
+            candidates.push_back({complex, Access_GetApproximateDistance(building, unit)});
+        }
+    }
+
+    std::sort(candidates.begin(), candidates.end(), [](const Candidate& a, const Candidate& b) {
+        return a.distance != b.distance ? a.distance < b.distance : a.complex < b.complex;
+    });
+
+    std::unique_ptr<TransporterMap> map;
+
+    for (const auto& candidate : candidates) {
+        const int32_t free_space = unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE) - unit->storage;
+        const int32_t amount = std::min(free_space, static_cast<int32_t>(candidate.complex->material));
+
+        if (amount <= 0) {
+            continue;
+        }
+
+        bool found = false;
+        Point best;
+        UnitInfo* best_building = nullptr;
+        int32_t best_distance{0};
+
+        for (auto building = UnitsManager_StationaryUnits.Begin(), building_end = UnitsManager_StationaryUnits.End();
+             building != building_end; ++building) {
+            if ((*building).GetComplex() != candidate.complex || (*building).hits <= 0) {
+                continue;
+            }
+
+            const int32_t size = ((*building).flags & BUILDING) ? 2 : 1;
+
+            /* the squares around the building, the ones next to its corners too */
+            for (int32_t x = (*building).grid_x - 1; x <= (*building).grid_x + size; ++x) {
+                for (int32_t y = (*building).grid_y - 1; y <= (*building).grid_y + size; ++y) {
+                    if (x < 0 || y < 0 || x >= ResourceManager_MapSize.x || y >= ResourceManager_MapSize.y ||
+                        (x >= (*building).grid_x && x < (*building).grid_x + size && y >= (*building).grid_y &&
+                         y < (*building).grid_y + size)) {
+                        continue;
+                    }
+
+                    const Point square(x, y);
+                    const int32_t distance = Access_GetSquaredDistance(unit, square);
+
+                    if ((found && distance >= best_distance) ||
+                        !Access_IsAccessible(access_type, unit->team, x, y, AccessModifier_SameClassBlocks)) {
+                        continue;
+                    }
+
+                    if (!map) {
+                        map = std::make_unique<TransporterMap>(unit, 2, AutoUnits_GetCautionLevel(unit->team));
+                    }
+
+                    if (map->Search(square)) {
+                        found = true;
+                        best = square;
+                        best_building = building->Get();
+                        best_distance = distance;
+                    }
+                }
+            }
+        }
+
+        if (found) {
+            if (Task_IsAdjacent(best_building, unit->grid_x, unit->grid_y)) {
+                AILOG(log, "{}: take {} material from the complex.", label, amount);
+
+                unit->transfer_cargo = -amount;
+                unit->SetParent(best_building);
+
+                UnitsManager_SetNewOrder(unit, ORDER_TRANSFER, ORDER_STATE_INIT);
+
+                return true;
+            }
+
+            if (unit->speed > 0) {
+                unit->move_to_grid_x = best.x;
+                unit->move_to_grid_y = best.y;
+
+                UnitsManager_SetNewOrder(unit, ORDER_MOVE, ORDER_STATE_INIT);
+
+                AILOG(log, "{}: drive to the complex for material.", label);
+
+                return true;
+            }
+        }
+    }
+
+    if (unit->speed > 0) {
+        /* no complex with material that it can reach: wait, and look again next turn */
+        blocked_turn = GameManager_TurnCounter;
+    }
+
+    return false;
 }

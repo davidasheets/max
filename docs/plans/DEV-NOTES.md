@@ -102,6 +102,12 @@ The container starts empty. Everything needed is on David's PC (the session is l
   Auto upg when `repair_upgrades` is on), `[LOG]` shows the flags and the task; the ai_log (`log_file_debug` 1 in
   settings.json, in the `settings.DEBUG` section) shows the task's picks ("Auto repair: drive to / repair / upgrade
   ..."). Note the AI log itself slows turn ends to tens of seconds - turn off for turn-end timing tests.
+  Item 53 additions: `[RULE auto_supply 0|1]` switches the new Auto supply rule; `[UNIT SPLYTRCK]` spawns a supply
+  truck, its Auto flag comes via popup key 6, `[LOG]` shows the flag and the task. To test a delivery: spawn a
+  constructor next to it, `[CARGO n]` a small amount on the builder, key 1 (Build) opens the Construction Menu, click
+  the item row, Done, then click inside the tape - the tape sits at the builder's own square, the mouse does not move
+  it. A builder is supplied when it has nothing to spare over its build reserve, so any builder at work gets topped
+  up eventually. The speed rows in the menu only offer what the builder's cargo can pay for.
 - Screen offset: the SDL window is 800x600 with the game's 640x480 logical screen at +80,+60; game coordinates in the
   window table are logical, so clicking a button at logical (x,y) means `xdotool mousemove (x+80) (y+60)`. Manual
   clicks without the offset land at (x-80, y-60) - the game then sees the cursor at the wrong place (often clipped to

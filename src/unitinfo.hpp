@@ -457,6 +457,7 @@ public:
     /* item 52: the two modes of the Auto buttons of a repair unit of a human player, both on = repair and upgrade */
     bool auto_repair;
     bool auto_upgrade;
+    bool auto_supply;
     uint8_t research_topic;
     uint8_t moved;
     bool bobbed;
