@@ -227,6 +227,8 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"mark_hidden_in_enemy_range", {0, "PREFERENCES"}},
     {"mark_lost_production", {1, "PREFERENCES"}},
     {"mark_full_storage", {1, "PREFERENCES"}},
+    {"end_turn_checklist", {1, "PREFERENCES"}},
+    {"end_turn_confirm", {0, "PREFERENCES"}},
     {"auto_units_avoid_danger", {1, "PREFERENCES"}},
     {"warn_trapped_builder", {1, "PREFERENCES"}},
     {"warn_debris_overflow", {1, "PREFERENCES"}},

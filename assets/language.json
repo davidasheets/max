@@ -10339,6 +10339,62 @@
 			"it-IT": "Sì: gli edifici di stoccaggio di un complesso con magazzino pieno mostrano un badge PIENO nel colore della merce.",
 			"es-ES": "Sí: los edificios de almacenamiento de un complejo con almacén lleno muestran una insignia LLENO del color de la mercancía.",
 			"ru-RU": "Да: складские здания комплекса с заполненным хранилищем показывают значок ПОЛН цвета груза."
+		},
+		"dda0": {
+			"en-US": "End turn checklist",
+			"fr-FR": "Liste de fin de tour",
+			"de-DE": "Endturn-Checkliste",
+			"it-IT": "Lista di fine turno",
+			"es-ES": "Lista de fin de turno",
+			"ru-RU": "Список конца хода"
+		},
+		"dda1": {
+			"en-US": "Yes: a drop-down button left of End Turn lists what is unfinished, with a count per line; a click on a line selects and centers on the next such unit.",
+			"fr-FR": "Oui : un bouton déroulant à gauche de Fin de tour liste ce qui est inachevé, avec un compte par ligne ; un clic sur une ligne sélectionne et centre l'unité suivante de ce type.",
+			"de-DE": "Ja: eine Ausklapp-Schaltfläche links von Zugende listet auf, was unfertig ist, mit einer Anzahl je Zeile; ein Klick auf eine Zeile wählt die nächste solche Einheit aus und zentriert sie.",
+			"it-IT": "Sì: un pulsante a discesa a sinistra di Fine turno elenca ciò che è incompleto, con un conteggio per riga; un clic su una riga seleziona e centra l'unità successiva di quel tipo.",
+			"es-ES": "Sí: un botón desplegable a la izquierda de Fin de turno enumera lo que está sin terminar, con un recuento por línea; un clic en una línea selecciona y centra la siguiente unidad de ese tipo.",
+			"ru-RU": "Да: раскрывающаяся кнопка слева от Конца хода перечисляет незавершённое, со счётом по строке; щелчок по строке выбирает и центрирует следующую такую единицу."
+		},
+		"dda2": {
+			"en-US": "End turn confirm",
+			"fr-FR": "Confirmation de fin de tour",
+			"de-DE": "Zugende bestätigen",
+			"it-IT": "Conferma fine turno",
+			"es-ES": "Confirmar fin de turno",
+			"ru-RU": "Подтверждение конца хода"
+		},
+		"dda3": {
+			"en-US": "Yes: End Turn asks how many things are unfinished and whether to end the turn anyway.",
+			"fr-FR": "Oui : Fin de tour demande combien de choses sont inachevées et s'il faut quand même terminer le tour.",
+			"de-DE": "Ja: Zugende fragt, wie viele Dinge unfertig sind und ob der Zug trotzdem enden soll.",
+			"it-IT": "Sì: Fine turno chiede quante cose sono incomplete e se terminare comunque il turno.",
+			"es-ES": "Sí: Fin de turno pregunta cuántas cosas están sin terminar y si terminar el turno de todos modos.",
+			"ru-RU": "Да: Конец хода спрашивает, сколько всего не завершено и завершать ли ход всё равно."
+		},
+		"dda4": {
+			"en-US": "Wasted production",
+			"fr-FR": "Production perdue",
+			"de-DE": "Verlorene Produktion",
+			"it-IT": "Produzione sprecata",
+			"es-ES": "Producción desperdiciada",
+			"ru-RU": "Потерянное производство"
+		},
+		"dda5": {
+			"en-US": "No mining station loses production.",
+			"fr-FR": "Aucune mine ne perd de production.",
+			"de-DE": "Keine Mine verliert Produktion.",
+			"it-IT": "Nessuna miniera spreca produzione.",
+			"es-ES": "Ninguna mina desperdicia producción.",
+			"ru-RU": "Ни одна шахта не теряет производство."
+		},
+		"dda6": {
+			"en-US": "%d things are unfinished, end turn anyway?",
+			"fr-FR": "%d choses sont inachevées, terminer le tour quand même ?",
+			"de-DE": "%d Dinge sind unfertig, Zug trotzdem beenden?",
+			"it-IT": "%d cose sono incomplete, terminare comunque il turno?",
+			"es-ES": "%d cosas están sin terminar, ¿terminar el turno de todos modos?",
+			"ru-RU": "Незавершённых дел: %d. Всё равно завершить ход?"
 		}
 	}
 }

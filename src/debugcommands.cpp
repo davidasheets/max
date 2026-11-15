@@ -124,6 +124,16 @@ const std::vector<DebugCommands_Rule>& DebugCommands_Rules() {
              ResourceManager_GetSettings()->SetNumericValue("mark_full_storage", value ? 1 : 0);
          },
          []() { return ResourceManager_GetSettings()->GetNumericValue("mark_full_storage") != 0; }},
+        {"end_turn_checklist",
+         [](bool value) {
+             ResourceManager_GetSettings()->SetNumericValue("end_turn_checklist", value ? 1 : 0);
+         },
+         []() { return ResourceManager_GetSettings()->GetNumericValue("end_turn_checklist") != 0; }},
+        {"end_turn_confirm",
+         [](bool value) {
+             ResourceManager_GetSettings()->SetNumericValue("end_turn_confirm", value ? 1 : 0);
+         },
+         []() { return ResourceManager_GetSettings()->GetNumericValue("end_turn_confirm") != 0; }},
     };
 
     return rules;

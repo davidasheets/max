@@ -94,6 +94,16 @@ The container starts empty. Everything needed is on David's PC (the session is l
   `[CENTER id]` centers the view on a stationary unit by id (no side effects, use before screenshots). Note: the map
   redraws its markers only when a zone re-renders - after scrolling or view centering re-run `[FILLCOMPLEX]` (or any
   access update) to refresh them at the new scroll.
+  Item 50 additions: `[RULE end_turn_checklist 0|1]` / `[RULE end_turn_confirm 0|1]` set the new settings keys; note
+  that only the Preferences flow (Actions dialog Done) creates/removes the checklist button and applies the confirm
+  switch live, `[RULE]` changes take effect at the next load or Preferences visit.
+- Screen offset: the SDL window is 800x600 with the game's 640x480 logical screen at +80,+60; game coordinates in the
+  window table are logical, so clicking a button at logical (x,y) means `xdotool mousemove (x+80) (y+60)`. Manual
+  clicks without the offset land at (x-80, y-60) - the game then sees the cursor at the wrong place (often clipped to
+  the top edge, which edge-scrolls the view to the top left). The harness scripts already add the offset. Keep every
+  test (start, load, clicks, screenshots, log greps) in ONE `wsl.exe -- bash -c` invocation: the game dies with SIGHUP
+  when its starting session exits, so follow-up sessions find it dead. Hold clicks ~0.2s (`mousedown`, sleep, `mouseup`)
+  - a bare `xdotool click` can fall between the game's frames.
 - Positions on screen: the map view's pixel of a square is `(grid * 64 * 65536 / Gfx_MapScalingFactor) - Gfx_MapWindowUlx
   + 180` (y: `... - Gfx_MapWindowUly + 18`); easier: `[GOTO]` then `[POS]` with the mouse on a spot.
 - Other scripts: `eight.sh` (new 8-team custom game), `game.sh`, `more.sh` (end N turns), `pick.sh` (site selection).

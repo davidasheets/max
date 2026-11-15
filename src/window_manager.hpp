@@ -91,6 +91,8 @@ enum {
     WINDOW_CYCLE_CATEGORY_BUTTON,
     WINDOW_CYCLE_PREVIOUS_BUTTON,
     WINDOW_CYCLE_NEXT_BUTTON,
+    /* the end of turn checklist button left of the End Turn button, see the checklist section of game_manager.cpp */
+    WINDOW_CHECKLIST_BUTTON,
     WINDOW_COUNT
 };
 

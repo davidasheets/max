@@ -121,6 +121,8 @@
 #define MENU_GUI_ITEM_CYCLE_CATEGORY_BUTTON 24
 #define MENU_GUI_ITEM_CYCLE_PREVIOUS_BUTTON 25
 #define MENU_GUI_ITEM_CYCLE_NEXT_BUTTON 26
+/* the end of turn checklist button, drawn here, see the checklist section */
+#define MENU_GUI_ITEM_CHECKLIST_BUTTON 27
 
 #define MENU_DISPLAY_CONTROL_COORDINATES 0
 #define MENU_DISPLAY_CONTROL_UNIT_DESCRIPTION 1
@@ -289,11 +291,12 @@ static struct MenuGuiItem GameManager_MenuItems[] = {
     MENU_GUI_ITEM_DEF(WINDOW_CYCLE_CATEGORY_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
     MENU_GUI_ITEM_DEF(WINDOW_CYCLE_PREVIOUS_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
     MENU_GUI_ITEM_DEF(WINDOW_CYCLE_NEXT_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
+    MENU_GUI_ITEM_DEF(WINDOW_CHECKLIST_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
 };
 
 static Point GameManager_MenuItemLabelOffsets[] = {
     {0, 2}, {0, 2}, {0, 0}, {0, 0}, {0, 0}, {-10, 2}, {0, 3}, {10, 2}, {0, 0}, {0, 3}, {0, 3}, {2, 2}, {2, 2}, {2, 4},
-    {2, 2}, {2, 2}, {2, 4}, {2, 2}, {2, 2}, {2, 4},   {0, 0}, {0, 0},  {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {2, 2}, {2, 2}, {2, 4}, {2, 2}, {2, 2}, {2, 4},   {0, 0}, {0, 0},  {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
 };
 
 static struct MenuDisplayControl GameManager_MenuDisplayControls[] = {
@@ -408,6 +411,13 @@ static void GameManager_MenuClickCycleCategory(int32_t direction);
 static void GameManager_MenuClickCycleUnit(int32_t direction);
 static void GameManager_CreateCycleButton(int32_t index);
 static void GameManager_UpdateCycleButtons();
+static void Checklist_Toggle();
+static void Checklist_ClosePanel();
+static void Checklist_CreateButton(int32_t index);
+static void Checklist_UpdateButton();
+static bool Checklist_IsPanelOpen();
+static void GameManager_MenuClickChecklistButton();
+static void GameManager_TryEndTurn();
 static void GameManager_MenuClickFindButton();
 static void GameManager_MenuClickScanButton(bool rest_state);
 static void GameManager_MenuClickChatGoalButton();
@@ -2935,6 +2945,7 @@ void GameManager_ResetRenderState() {
     GameManager_RenderState = 0;
     GameManager_RenderEnable = false;
     GameManager_DeinitPopupButtons(false);
+    Checklist_ClosePanel();
     GameManager_ManagePlayerAction();
     MessageManager_ClearMessageBox();
 }
@@ -4317,6 +4328,9 @@ void GameManager_MenuClickPreferencesButton() {
 
     /* the Actions dialog may have switched the cycle buttons on or off */
     GameManager_UpdateCycleButtons();
+
+    /* the same for the end of turn checklist button (item 50) */
+    Checklist_UpdateButton();
 
     GameManager_EnableMainMenu(&*GameManager_SelectedUnit);
 }
@@ -6405,12 +6419,7 @@ void GameManager_ProcessKey() {
             if (GameManager_IsMainMenuEnabled && !UnitsManager_TeamInfo[GameManager_PlayerTeam].finished_turn &&
                 (GameManager_PlayMode != PLAY_MODE_TURN_BASED ||
                  GameManager_ActiveTurnTeam == GameManager_PlayerTeam)) {
-                ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
-                GameManager_ResetRenderState();
-
-                if (!GameManager_RefreshOrders(GameManager_PlayerTeam, GameManager_RequestMenuExit)) {
-                    GameManager_MenuClickEndTurnButton(true);
-                }
+                GameManager_TryEndTurn();
             }
         } break;
 
@@ -6430,6 +6439,9 @@ void GameManager_ProcessKey() {
 
             } else if (GameManager_PopupButtons.popup_count) {
                 GameManager_DeinitPopupButtons(false);
+
+            } else if (Checklist_IsPanelOpen()) {
+                Checklist_ClosePanel();
 
             } else if (MessageManager_MessageBox_IsActive) {
                 MessageManager_ClearMessageBox();
@@ -6645,12 +6657,7 @@ void GameManager_ProcessKey() {
         } break;
 
         case 1003: {
-            ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
-            GameManager_ResetRenderState();
-
-            if (!GameManager_RefreshOrders(GameManager_PlayerTeam, GameManager_RequestMenuExit)) {
-                GameManager_MenuClickEndTurnButton(true);
-            }
+            GameManager_TryEndTurn();
         } break;
 
         case 1005: {
@@ -6680,6 +6687,10 @@ void GameManager_ProcessKey() {
 
         case 1000 + WINDOW_CYCLE_NEXT_BUTTON: {
             GameManager_MenuClickCycleUnit(1);
+        } break;
+
+        case 1000 + WINDOW_CHECKLIST_BUTTON: {
+            GameManager_MenuClickChecklistButton();
         } break;
 
         case 1015: {
@@ -9278,6 +9289,362 @@ void GameManager_MenuClickCycleUnit(int32_t direction) {
     GameManager_MenuUnitSelect(unit);
 }
 
+/* The end of turn checklist (item 50), see the plan: a small drop-down button left of the End Turn button that opens
+ * a list of what is unfinished, with a count per line and a Go click per line that selects and centers on the next
+ * unit of that line, the same way the cycle buttons do it. The switch is "end_turn_checklist" (Actions and displays,
+ * second page); "end_turn_confirm" asks at End Turn when things are unfinished.
+ */
+
+/* the lines of the checklist: the categories of the cycle buttons plus the mines that lose production (item 48), in
+ * the order of the plan
+ */
+static constexpr int32_t Checklist_RowCount{7};
+static constexpr int32_t Checklist_RowCycleCategory[Checklist_RowCount - 1] = {
+    CYCLE_CATEGORY_WAITING_BUILDERS, CYCLE_CATEGORY_IDLE_BUILDERS,    CYCLE_CATEGORY_IDLE_SURVEYORS,
+    CYCLE_CATEGORY_SWITCHED_OFF,     CYCLE_CATEGORY_MOVES_LEFT,      CYCLE_CATEGORY_DAMAGED};
+
+struct ChecklistPanel {
+    bool open{false};
+    Button* buttons[Checklist_RowCount]{};
+    /* the panel area as it was, to put back when the panel closes */
+    std::unique_ptr<Image> background;
+    Rect bounds{};
+};
+
+static struct ChecklistPanel GameManager_ChecklistPanel;
+/* the panel of buttons as it is behind the checklist button, to put back when it is switched off */
+static std::unique_ptr<Image> GameManager_ChecklistButtonBackground;
+
+static bool Checklist_IsOn() {
+    return ResourceManager_GetSettings()->GetNumericValue("end_turn_checklist", 1) != 0;
+}
+
+/* the count of the line, and the next unit of the line after \p selected in the order of the unit ids */
+static int32_t Checklist_GetCount(int32_t row) {
+    if (row < Checklist_RowCount - 1) {
+        return CycleButtons_Count(Checklist_RowCycleCategory[row], GameManager_PlayerTeam);
+    }
+
+    return DrawMap_CountLosingCargoUnits();
+}
+
+static UnitInfo* Checklist_FindUnit(int32_t row, UnitInfo* selected) {
+    if (row < Checklist_RowCount - 1) {
+        return CycleButtons_FindUnit(Checklist_RowCycleCategory[row], GameManager_PlayerTeam, selected, 1);
+    }
+
+    return DrawMap_FindLosingCargoUnit(selected);
+}
+
+static const char* Checklist_GetName(int32_t row) {
+    if (row < Checklist_RowCount - 1) {
+        return CycleButtons_GetName(Checklist_RowCycleCategory[row]);
+    }
+
+    return _(dda4);
+}
+
+static const char* Checklist_GetEmptyMessage(int32_t row) {
+    if (row < Checklist_RowCount - 1) {
+        return CycleButtons_GetEmptyMessage(Checklist_RowCycleCategory[row]);
+    }
+
+    return _(dda5);
+}
+
+/* the number of unfinished things of all lines together, for the "end_turn_confirm" prompt */
+static int32_t Checklist_CountUnfinished() {
+    int32_t count = 0;
+
+    for (int32_t row = 0; row < Checklist_RowCount; ++row) {
+        count += Checklist_GetCount(row);
+    }
+
+    return count;
+}
+
+/* the row images: a beige bevel box like the Play button with the caption on the left */
+static void Checklist_DrawRowImage(std::vector<uint8_t>& image, int32_t width, int32_t height, bool down) {
+    constexpr uint8_t outline_color{219};
+    constexpr uint8_t light_color{162};
+    constexpr uint8_t shade_color{201};
+    const uint8_t face_color = down ? 164 : 167;
+    const int32_t bevel = std::max(1, (height + 8) / 16);
+
+    image.assign(static_cast<size_t>(width) * height, face_color);
+
+    for (int32_t y = 0; y < height; ++y) {
+        for (int32_t x = 0; x < width; ++x) {
+            uint8_t& pixel = image[static_cast<size_t>(y) * width + x];
+
+            if (x == 0 || y == 0 || x == width - 1 || y == height - 1) {
+                pixel = outline_color;
+
+            } else if (x <= bevel || y <= bevel) {
+                pixel = down ? shade_color : light_color;
+
+            } else if (x >= width - 1 - bevel || y >= height - 1 - bevel) {
+                pixel = down ? light_color : shade_color;
+            }
+        }
+    }
+}
+
+/* the picture of the checklist button: a bevel box with a list glyph of three bars */
+static void Checklist_DrawButtonImage(std::vector<uint8_t>& image, int32_t width, int32_t height, bool down) {
+    constexpr uint8_t glyph_color{230};
+    const int32_t shift = down ? 1 : 0;
+    const int32_t bars = 3;
+    const int32_t bar_height = std::max(1, height / 6);
+    const int32_t bar_width = std::max(3, width * 2 / 3);
+    const int32_t spacing = (height - 2 - bars * bar_height) / std::max(1, bars - 1);
+    const int32_t left = (width - bar_width) / 2 + shift;
+    int32_t top = (height - bars * bar_height - (bars - 1) * spacing) / 2 + shift;
+
+    Checklist_DrawRowImage(image, width, height, down);
+
+    for (int32_t bar = 0; bar < bars; ++bar) {
+        for (int32_t y = top; y < top + bar_height; ++y) {
+            for (int32_t x = left; x < left + bar_width; ++x) {
+                image[static_cast<size_t>(y) * width + x] = glyph_color;
+            }
+        }
+
+        top += bar_height + spacing;
+    }
+}
+
+/* the click on a line of the panel: select and center on the next unit of that line, as the Next cycle button does */
+static void Checklist_RowRFunction(ButtonID, intptr_t value) {
+    const int32_t row = static_cast<int32_t>(value);
+    UnitInfo* const unit = Checklist_FindUnit(row, GameManager_SelectedUnit.Get());
+
+    Checklist_ClosePanel();
+    ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
+
+    if (unit == nullptr) {
+        MessageManager_DrawMessage(Checklist_GetEmptyMessage(row), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+        return;
+    }
+
+    GameManager_ManagePlayerAction();
+    GameManager_UpdateDrawBounds();
+    GameManager_UpdateMainMapView(MAP_VIEW_CENTER, unit->grid_x, unit->grid_y);
+    GameManager_MenuUnitSelect(unit);
+}
+
+/* closes the panel and puts the map back as it was */
+static void Checklist_ClosePanel() {
+    if (!GameManager_ChecklistPanel.open) {
+        return;
+    }
+
+    GameManager_ChecklistPanel.open = false;
+
+    for (int32_t row = 0; row < Checklist_RowCount; ++row) {
+        delete GameManager_ChecklistPanel.buttons[row];
+        GameManager_ChecklistPanel.buttons[row] = nullptr;
+    }
+
+    const auto& background = GameManager_ChecklistPanel.background;
+
+    if (background) {
+        WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
+        Rect bounds = {background->GetULX(), background->GetULY(), background->GetULX() + background->GetWidth() - 1,
+                       background->GetULY() + background->GetHeight() - 1};
+
+        background->Write(screen);
+        win_draw_rect(screen->id, &bounds);
+    }
+}
+
+/* opens the panel with a line per kind of unfinished thing, right aligned under the End Turn button */
+static void Checklist_OpenPanel() {
+    WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
+    WindowInfo* const map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    WindowInfo* const end_turn = WindowManager_GetWindow(WINDOW_ENDTURN_BUTTON);
+    const int32_t row_height = 16;
+    const int32_t row_gap = 3;
+    int32_t width = 0;
+
+    Text_SetFont(GNW_TEXT_FONT_2);
+
+    for (int32_t row = 0; row < Checklist_RowCount; ++row) {
+        const std::string caption =
+            std::format("{} {}", Checklist_GetName(row), Checklist_GetCount(row));
+
+        width = std::max(width, Text_GetWidth(caption.c_str()) + 10);
+    }
+
+    const int32_t height = Checklist_RowCount * row_height + (Checklist_RowCount + 1) * row_gap;
+    int32_t ulx = end_turn->window.lrx - width + 1;
+    int32_t uly = end_turn->window.lry + 2;
+
+    if (ulx < map->window.ulx) {
+        ulx = map->window.ulx;
+    }
+
+    if (uly + height > map->window.lry) {
+        uly = map->window.lry - height;
+    }
+
+    /* the panel as it is, to put back when it closes */
+    GameManager_ChecklistPanel.background = std::make_unique<Image>(ulx, uly, width, height);
+    GameManager_ChecklistPanel.background->Copy(screen);
+
+    GameManager_ChecklistPanel.bounds = {ulx, uly, ulx + width - 1, uly + height - 1};
+    GameManager_ChecklistPanel.open = true;
+
+    int32_t y = uly + row_gap;
+
+    for (int32_t row = 0; row < Checklist_RowCount; ++row) {
+        std::vector<uint8_t> image;
+        Button* button;
+
+        Checklist_DrawRowImage(image, width, row_height, false);
+
+        button = new (std::nothrow) Button(ulx, y, width, row_height);
+
+        if (button == nullptr) {
+            continue;
+        }
+
+        button->CopyUp(image.data());
+        Checklist_DrawRowImage(image, width, row_height, true);
+        button->CopyDown(image.data());
+
+        button->SetFlags(0x20);
+        button->SetCaption(
+            std::format("{} {}", Checklist_GetName(row), Checklist_GetCount(row)).c_str(), 3, 3,
+            FontColor(230, 230, 168), FontColor(230, 230, 164));
+        button->SetRFunc(Checklist_RowRFunction, row);
+        button->RegisterButton(map->id);
+        button->Enable();
+
+        GameManager_ChecklistPanel.buttons[row] = button;
+        y += row_height + row_gap;
+    }
+
+    win_draw_rect(map->id, &GameManager_ChecklistPanel.bounds);
+}
+
+void Checklist_Toggle() {
+    if (GameManager_ChecklistPanel.open) {
+        Checklist_ClosePanel();
+
+    } else {
+        ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
+        Checklist_OpenPanel();
+    }
+}
+
+/* the click on the checklist button of the panel of buttons */
+static void GameManager_MenuClickChecklistButton() {
+    if (!GameManager_IsCycleAllowed()) {
+        return;
+    }
+
+    Checklist_Toggle();
+}
+
+/* whether the drop-down panel of the checklist is open, for the Escape handling */
+static bool Checklist_IsPanelOpen() { return GameManager_ChecklistPanel.open; }
+
+/* Creates the checklist button from the menu item; the panel of buttons calls it in its init loop. */
+static void Checklist_CreateButton(int32_t index) {
+    MenuGuiItem& item = GameManager_MenuItems[index];
+    WindowInfo* const window = WindowManager_GetWindow(item.wid);
+    WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
+    const int32_t width = window->window.lrx - window->window.ulx + 1;
+    const int32_t height = window->window.lry - window->window.uly + 1;
+    std::vector<uint8_t> image;
+
+    GameManager_ChecklistButtonBackground = std::make_unique<Image>(window->window.ulx, window->window.uly, width, height);
+    GameManager_ChecklistButtonBackground->Copy(screen);
+
+    delete item.button;
+
+    Text_SetFont(GNW_TEXT_FONT_2);
+    Checklist_DrawButtonImage(image, width, height, false);
+
+    item.button = new (std::nothrow) Button(window->window.ulx, window->window.uly, width, height);
+
+    if (item.button == nullptr) {
+        return;
+    }
+
+    item.button->CopyUp(image.data());
+    Checklist_DrawButtonImage(image, width, height, true);
+    item.button->CopyDown(image.data());
+
+    item.button->SetFlags(0x20);
+    item.button->SetRValue(1000 + item.wid);
+    item.button->SetPValue(GNW_INPUT_PRESS + item.wid);
+    item.button->RegisterButton(window->id);
+
+    if (!GameManager_IsMainMenuEnabled && GameManager_DisplayControlsInitialized) {
+        item.button->Disable();
+    }
+}
+
+/* Creates or removes the checklist button when the setting changed; a removed button closes the panel. */
+static void Checklist_UpdateButton() {
+    if (!GameManager_DisplayControlsInitialized) {
+        return;
+    }
+
+    MenuGuiItem& item = GameManager_MenuItems[MENU_GUI_ITEM_CHECKLIST_BUTTON];
+
+    if (Checklist_IsOn() && item.button == nullptr) {
+        Checklist_CreateButton(MENU_GUI_ITEM_CHECKLIST_BUTTON);
+
+    } else if (!Checklist_IsOn() && item.button != nullptr) {
+        Checklist_ClosePanel();
+
+        WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
+
+        delete item.button;
+        item.button = nullptr;
+
+        if (GameManager_ChecklistButtonBackground) {
+            Rect bounds = {
+                GameManager_ChecklistButtonBackground->GetULX(), GameManager_ChecklistButtonBackground->GetULY(),
+                GameManager_ChecklistButtonBackground->GetULX() + GameManager_ChecklistButtonBackground->GetWidth() - 1,
+                GameManager_ChecklistButtonBackground->GetULY() + GameManager_ChecklistButtonBackground->GetHeight() - 1};
+
+            GameManager_ChecklistButtonBackground->Write(screen);
+            win_draw_rect(screen->id, &bounds);
+        }
+    }
+}
+
+/* Ends the player's turn the way a click on the End Turn button does, with the optional "end_turn_confirm" prompt
+ * (item 50) when the end of turn checklist counts unfinished things. The prompt asks first, before anything of the
+ * turn end happens.
+ */
+static void GameManager_TryEndTurn() {
+    if (ResourceManager_GetSettings()->GetNumericValue("end_turn_confirm", 0) != 0) {
+        const int32_t unfinished = Checklist_CountUnfinished();
+
+        if (unfinished > 0) {
+            char text[80];
+
+            SDL_snprintf(text, sizeof(text), _(dda6), unfinished);
+
+            if (!OKCancelMenu_Menu(text)) {
+                return;
+            }
+        }
+    }
+
+    ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
+    GameManager_ResetRenderState();
+
+    if (!GameManager_RefreshOrders(GameManager_PlayerTeam, GameManager_RequestMenuExit)) {
+        GameManager_MenuClickEndTurnButton(true);
+    }
+}
+
 void GameManager_MenuInitButtons(bool mode) {
     WindowInfo* window;
     int32_t r_value;
@@ -9300,6 +9667,14 @@ void GameManager_MenuInitButtons(bool mode) {
     for (uint32_t i = 0; i < sizeof(GameManager_MenuItems) / sizeof(struct MenuGuiItem); ++i) {
         delete GameManager_MenuItems[i].button;
         GameManager_MenuItems[i].button = nullptr;
+
+        if (i == MENU_GUI_ITEM_CHECKLIST_BUTTON) {
+            if (Checklist_IsOn()) {
+                Checklist_CreateButton(i);
+            }
+
+            continue;
+        }
 
         if (i >= MENU_GUI_ITEM_CYCLE_CATEGORY_BUTTON) {
             if (CycleButtons_IsOn()) {

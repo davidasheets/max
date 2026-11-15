@@ -593,6 +593,8 @@ speed) and Displays, auto units (the last three rows of the table). Defaults put
 | Mark hidden in range | `mark_hidden_in_enemy_range` (default 0, off) | your units in range of an enemy you can see that no such enemy has spotted get the mark in its own color |
 | Mark lost production | `mark_lost_production` | mining stations whose complex cannot store or use what they mine get X marks at the bottom edge, one per cargo that overflows: black for material, green for fuel, gold for gold, see Wasted production markers |
 | Mark full storage | `mark_full_storage` | storage buildings of a complex with a full cargo store get a FULL badge in the color of that cargo, see Wasted production markers |
+| End turn checklist | `end_turn_checklist` | a drop-down button left of End Turn lists what is unfinished, with a count per line; a click on a line selects and centers on the next such unit, see End turn checklist |
+| End turn confirm | `end_turn_confirm` (default 0, off) | End Turn asks how many things are unfinished and whether to end the turn anyway |
 
 The key rows show a letter. Click the field and press the new key, Del clears the key and Esc keeps the old one. The
 keys are letters (the settings hold the character code of the upper case letter, 81 for Q); the quick keys must differ
@@ -833,6 +835,19 @@ cargo is full gets a small FULL badge along the bottom edge of its picture, in t
 for material stores, a green one for fuel tanks and a gold one for gold vaults. Unlike the X marks the badge shows
 whenever the store is full, whether or not anything is lost this turn, so you can see at a glance which stores of a
 complex are backed up. Both switches only change the display; they are in the Rules dialog next to the other marks.
+
+### End turn checklist
+
+The End turn checklist (`end_turn_checklist`, on by default) adds a small button left of End Turn. Clicking it opens a
+drop-down panel under the End Turn button with one line per kind of unfinished thing, each with a count: builders
+waiting to leave, idle builders, idle surveyors, buildings switched off, units with moves left, damaged units and
+wasted production (mining stations that lose cargo this turn, see Wasted production markers). A line with nothing to
+do shows "none". A click on a line closes the panel and selects and centers on the next unit of that kind, so you can
+step through them; ESC or another click on the button closes the panel, and the panel always closes when the turn ends.
+
+With End turn confirm (`end_turn_confirm`, off by default) the End Turn button first opens a prompt that tells how many
+things are unfinished and asks whether to end the turn anyway; OK ends it, Cancel keeps the turn. The count is the sum
+of the checklist lines. The panel itself does not require the confirm switch.
 
 ### Square build for engineers
 

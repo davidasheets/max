@@ -56,6 +56,9 @@ void DrawMap_InvalidateUpgradeMarkers();
  * badges of item 48 on its buildings are drawn again.
  */
 void DrawMap_InvalidateCargoMarkers();
+bool DrawMap_IsUnitLosingCargo(UnitInfo* unit);
+UnitInfo* DrawMap_FindLosingCargoUnit(UnitInfo* selected);
+int32_t DrawMap_CountLosingCargoUnits();
 void DrawMap_RenderAirShadow(UnitInfoGroup* group, UnitInfo* unit);
 void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode = true);
 void DrawMap_RenderUnits();

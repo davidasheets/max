@@ -678,15 +678,7 @@ static bool DrawMap_IsComplexCargoFull(UnitInfo* unit, const Unit::CargoType car
     return result;
 }
 
-/* A mining station of the player with the "mark_lost_production" switch on whose complex cannot store a cargo that
- * the station mines this turn: the net production of the cargo is positive and the store of the complex is full, so
- * production is lost. A store that is drained every turn is not full at the moment of the check and gets no mark.
- */
-static bool DrawMap_IsCargoLost(UnitInfo* unit, const Unit::CargoType cargo_type) {
-    if (!DrawMap_MarkLostProduction || unit->team != GameManager_PlayerTeam || unit->GetUnitType() != MININGST) {
-        return false;
-    }
-
+static bool DrawMap_IsCargoOverflowing(UnitInfo* unit, const Unit::CargoType cargo_type) {
     const Cargo cargo = Cargo_GetNetProduction(unit, false);
 
     switch (cargo_type) {
@@ -706,6 +698,18 @@ static bool DrawMap_IsCargoLost(UnitInfo* unit, const Unit::CargoType cargo_type
             return false;
         } break;
     }
+}
+
+/* A mining station of the player with the "mark_lost_production" switch on whose complex cannot store a cargo that
+ * the station mines this turn: the net production of the cargo is positive and the store of the complex is full, so
+ * production is lost. A store that is drained every turn is not full at the moment of the check and gets no mark.
+ */
+static bool DrawMap_IsCargoLost(UnitInfo* unit, const Unit::CargoType cargo_type) {
+    if (!DrawMap_MarkLostProduction || unit->team != GameManager_PlayerTeam || unit->GetUnitType() != MININGST) {
+        return false;
+    }
+
+    return DrawMap_IsCargoOverflowing(unit, cargo_type);
 }
 
 /* The storage buildings that the "mark_full_storage" switch marks: a material storage (ADUMP), a fuel tank (FDUMP) or
@@ -734,6 +738,55 @@ static bool DrawMap_HasFullStorageMark(UnitInfo* unit) {
     }
 
     return DrawMap_IsComplexCargoFull(unit, cargo_type);
+}
+
+/* A mining station of the player whose complex cannot store a cargo that the station mines this turn, whatever the
+ * "mark_lost_production" switch says: the end of turn checklist (item 50) counts them.
+ */
+bool DrawMap_IsUnitLosingCargo(UnitInfo* unit) {
+    return unit->team == GameManager_PlayerTeam && unit->GetUnitType() == MININGST &&
+           (DrawMap_IsCargoOverflowing(unit, Unit::CARGO_TYPE_RAW) || DrawMap_IsCargoOverflowing(unit, Unit::CARGO_TYPE_FUEL) ||
+            DrawMap_IsCargoOverflowing(unit, Unit::CARGO_TYPE_GOLD));
+}
+
+/* The mining stations of the player that lose cargo this turn, in the order of the unit ids, as the end of turn
+ * checklist (item 50) goes through them. nullptr if there is none.
+ */
+UnitInfo* DrawMap_FindLosingCargoUnit(UnitInfo* selected) {
+    std::vector<UnitInfo*> found;
+
+    for (auto& unit : UnitsManager_StationaryUnits) {
+        if (DrawMap_IsUnitLosingCargo(&unit)) {
+            found.push_back(&unit);
+        }
+    }
+
+    if (found.empty()) {
+        return nullptr;
+    }
+
+    std::sort(found.begin(), found.end(), [](const UnitInfo* a, const UnitInfo* b) { return a->GetId() < b->GetId(); });
+
+    const auto position = std::find(found.begin(), found.end(), selected);
+
+    if (position == found.end()) {
+        return found.front();
+    }
+
+    return found[(static_cast<int32_t>(position - found.begin()) + 1) % static_cast<int32_t>(found.size())];
+}
+
+/* the number of the mining stations of the player that lose cargo this turn */
+int32_t DrawMap_CountLosingCargoUnits() {
+    int32_t count = 0;
+
+    for (auto& unit : UnitsManager_StationaryUnits) {
+        if (DrawMap_IsUnitLosingCargo(&unit)) {
+            ++count;
+        }
+    }
+
+    return count;
 }
 
 static bool DrawMap_IsInRangeMarked(UnitInfo* unit) {

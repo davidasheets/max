@@ -112,7 +112,9 @@ static WindowInfo windows[WINDOW_COUNT] = {
      */
     WINDOW_ITEM(WINDOW_RECT(146, 66, 163, 81), WINDOW_WIDTH, 0, nullptr, WINDOW_CYCLE_CATEGORY_BUTTON),
     WINDOW_ITEM(WINDOW_RECT(146, 84, 163, 100), WINDOW_WIDTH, 0, nullptr, WINDOW_CYCLE_PREVIOUS_BUTTON),
-    WINDOW_ITEM(WINDOW_RECT(146, 103, 163, 119), WINDOW_WIDTH, 0, nullptr, WINDOW_CYCLE_NEXT_BUTTON)};
+    WINDOW_ITEM(WINDOW_RECT(146, 103, 163, 119), WINDOW_WIDTH, 0, nullptr, WINDOW_CYCLE_NEXT_BUTTON),
+    /* the small drop-down button left of End Turn (End Turn is at (390,2)-(461,22)) */
+    WINDOW_ITEM(WINDOW_RECT(365, 2, 388, 22), WINDOW_WIDTH, 0, nullptr, WINDOW_CHECKLIST_BUTTON)};
 
 void WindowManager_ResizeSimpleImage(ResourceID id, double scale) {
     uint8_t* resource = ResourceManager_LoadResource(id);
@@ -409,6 +411,7 @@ void WindowManager_ScaleWindows() {
         WindowManager_ScaleWindow(WINDOW_CYCLE_CATEGORY_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_CYCLE_PREVIOUS_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_CYCLE_NEXT_BUTTON, scale);
+        WindowManager_ScaleWindow(WINDOW_CHECKLIST_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_CENTER_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_PRE_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_DONE_BUTTON, scale);
