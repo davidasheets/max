@@ -508,6 +508,7 @@ static void GameManager_DrawTurnOverview();
 static void GameManager_TurnOverviewClearButton();
 bool GameManager_IsTurnOverviewActive();
 void GameManager_TurnOverviewButtonPFunc(ButtonID bid, intptr_t value);
+void GameManager_MenuCreateFlic(ResourceID unit_type, int32_t ulx, int32_t uly);
 static void GameManager_RenderMinimap();
 
 void GameManager_TeamTurnTurnBased(int32_t& game_state) {
@@ -1495,6 +1496,13 @@ void GameManager_RenderMinimap() {
  * frame, so overlays like the rename field or the loading screens cannot leave stale text behind */
 static Button* Gamemanager_TurnOverviewButton{nullptr};
 static int32_t Gamemanager_TurnOverviewPage{0};
+/* the info lines of the selected unit, DrawTurnOverview redraws them above its rows every frame (item 57) */
+static SmartString Gamemanager_InfoName;
+static SmartString Gamemanager_InfoStatus;
+static SmartString Gamemanager_InfoBuildingName;
+static SmartString Gamemanager_InfoBuildingProgress;
+static SmartString Gamemanager_InfoExperience;
+static int32_t Gamemanager_InfoExtraLines{0};
 
 void GameManager_TurnOverviewButtonPFunc(ButtonID bid, intptr_t value) {
     (void)bid;
@@ -1525,14 +1533,39 @@ bool GameManager_IsTurnOverviewActive() {
 
 void GameManager_DrawTurnOverview() {
     static bool was_showing{false};
+    WindowInfo* window = WindowManager_GetWindow(WINDOW_CORNER_FLIC);
+
+    /* the flic animation would fight the overview rows, it stays away while the overview shows */
+    if (GameManager_IsTurnOverviewActive() && GameManager_SelectedUnit != nullptr &&
+        GameManager_Flic.sw.buffer != nullptr) {
+        GameManager_MenuDeleteFlic();
+    }
 
     if (!GameManager_IsTurnOverviewActive()) {
         if (was_showing) {
-            GameManager_FillOrRestoreWindow(WINDOW_CORNER_FLIC, COLOR_BLACK, true);
             GameManager_TurnOverviewClearButton();
 
-            was_showing = false;
+            GameManager_FillOrRestoreWindow(WINDOW_CORNER_FLIC, COLOR_BLACK, true);
+
+            /* the corner goes back to the unit display: animation, name and info lines (item 57) */
+            if (GameManager_SelectedUnit != nullptr) {
+                char text[100];
+
+                GameManager_MenuCreateFlic(GameManager_SelectedUnit->GetUnitType(), window->window.ulx,
+                                           window->window.uly);
+
+                Text_SetFont(GNW_TEXT_FONT_2);
+
+                GameManager_SelectedUnit->GetDisplayName(text, sizeof(text));
+
+                win_print(window->id, text, FLICSMGR_FLIC_SIZE, window->window.ulx, window->window.uly,
+                          GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | COLOR_GREEN);
+
+                GameManager_UpdateInfoDisplay(&*GameManager_SelectedUnit);
+            }
         }
+
+        was_showing = false;
 
         return;
     }
@@ -1542,8 +1575,6 @@ void GameManager_DrawTurnOverview() {
     if (Gamemanager_TurnOverviewPage == 0 || !TurnSummary_GetTotals(GameManager_PlayerTeam, summary)) {
         (void)TurnSummary_GetSummary(GameManager_PlayerTeam, summary);
     }
-
-    WindowInfo* window = WindowManager_GetWindow(WINDOW_CORNER_FLIC);
 
     if (!Gamemanager_TurnOverviewButton) {
         Gamemanager_TurnOverviewButton =
@@ -1566,7 +1597,54 @@ void GameManager_DrawTurnOverview() {
     const int32_t row_height = Text_GetHeight() + 1;
     /* the corner windows share one screen-sized GNW window, the rows are positioned in screen coordinates */
     const int32_t text_x = window->window.ulx + 2;
+
+    /* with a unit selected its info lines come first, the overview rows start below them (item 57) */
     int32_t y = window->window.uly + 1;
+
+    if (GameManager_SelectedUnit != nullptr && Gamemanager_InfoName.GetLength() > 0) {
+        int32_t line_uly = window->window.uly;
+
+        win_print(window->id, Gamemanager_InfoName.GetCStr(), 128, window->window.ulx, line_uly,
+                  GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | COLOR_GREEN);
+
+        line_uly += Text_GetHeight();
+
+        win_print(window->id, Gamemanager_InfoStatus.GetCStr(), 128, window->window.ulx, line_uly,
+                  GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | 0xA2);
+
+        if (Gamemanager_InfoBuildingName.GetLength() > 0) {
+            line_uly += Text_GetHeight();
+
+            win_print(window->id, Gamemanager_InfoBuildingName.GetCStr(), 128, window->window.ulx, line_uly,
+                      GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | 0xA2);
+        }
+
+        if (Gamemanager_InfoBuildingProgress.GetLength() > 0) {
+            line_uly += Text_GetHeight();
+
+            win_print(window->id, Gamemanager_InfoBuildingProgress.GetCStr(), 128, window->window.ulx, line_uly,
+                      GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | 0xA2);
+        }
+
+        if (Gamemanager_InfoExperience.GetLength() > 0) {
+            line_uly += Text_GetHeight();
+
+            win_print(window->id, Gamemanager_InfoExperience.GetCStr(), 128, window->window.ulx, line_uly,
+                      GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | COLOR_GREEN);
+        }
+
+        y = window->window.uly +
+            Text_GetHeight() *
+                (2 + Gamemanager_InfoExtraLines + (Gamemanager_InfoExperience.GetLength() > 0 ? 1 : 0)) +
+            1;
+    }
+
+    /* the rows stop at the bottom of the corner window, the status panel starts there */
+    const auto print_row = [&](const char* row_text, int32_t color) {
+        if (y + Text_GetHeight() <= window->window.lry) {
+            win_print(window->id, row_text, 0, text_x, y, row_flags | color);
+        }
+    };
 
     if (Gamemanager_TurnOverviewPage == 0) {
         snprintf(text, sizeof(text), _(ddb6), summary.turn);
@@ -1575,50 +1653,49 @@ void GameManager_DrawTurnOverview() {
         snprintf(text, sizeof(text), _(ddc1), summary.turn);
     }
 
-    win_print(window->id, text, 0, text_x, y, row_flags | COLOR_GREEN);
+    print_row(text, COLOR_GREEN);
 
     y += row_height;
     snprintf(text, sizeof(text), _(ddb7), summary.credits_now, summary.credits_delta);
-    win_print(window->id, text, 0, text_x, y, row_flags | COLOR_ROMAN_SILVER);
+    print_row(text, COLOR_ROMAN_SILVER);
 
     y += row_height;
     snprintf(text, sizeof(text), _(ddb8), summary.material_now, summary.material_delta);
-    win_print(window->id, text, 0, text_x, y, row_flags | COLOR_CHROME_YELLOW);
+    print_row(text, COLOR_CHROME_YELLOW);
 
     y += row_height;
     snprintf(text, sizeof(text), _(ddb9), summary.fuel_now, summary.fuel_delta);
-    win_print(window->id, text, 0, text_x, y, row_flags | COLOR_PASTEL_YELLOW);
+    print_row(text, COLOR_PASTEL_YELLOW);
 
     y += row_height;
     snprintf(text, sizeof(text), _(ddba), summary.units_built, summary.buildings_built);
-    win_print(window->id, text, 0, text_x, y, row_flags | COLOR_ROMAN_SILVER);
+    print_row(text, COLOR_ROMAN_SILVER);
 
     y += row_height;
     snprintf(text, sizeof(text), _(ddbb), summary.units_lost, summary.buildings_lost);
-    win_print(window->id, text, 0, text_x, y,
-              row_flags | (summary.units_lost || summary.buildings_lost ? COLOR_RED : COLOR_ROMAN_SILVER));
+    print_row(text, summary.units_lost || summary.buildings_lost ? COLOR_RED : COLOR_ROMAN_SILVER);
 
     y += row_height;
     snprintf(text, sizeof(text), _(ddbc), summary.upgrades_gold);
-    win_print(window->id, text, 0, text_x, y, row_flags | COLOR_ROMAN_SILVER);
+    print_row(text, COLOR_ROMAN_SILVER);
 
     y += row_height;
     snprintf(text, sizeof(text), _(ddbd), summary.research_finished, summary.research_underway);
-    win_print(window->id, text, 0, text_x, y, row_flags | COLOR_ROMAN_SILVER);
+    print_row(text, COLOR_ROMAN_SILVER);
 
     y += row_height;
     snprintf(text, sizeof(text), _(ddbe), summary.score_now, summary.score_delta);
-    win_print(window->id, text, 0, text_x, y, row_flags | COLOR_ROMAN_SILVER);
+    print_row(text, COLOR_ROMAN_SILVER);
 
     y += row_height;
     snprintf(text, sizeof(text), _(ddbf), summary.rank, summary.team_count);
-    win_print(window->id, text, 0, text_x, y, row_flags | COLOR_ROMAN_SILVER);
+    print_row(text, COLOR_ROMAN_SILVER);
 
     if (Gamemanager_TurnOverviewPage == 0 &&
         ini_setting_victory_type == VICTORY_TYPE_DURATION && ini_setting_victory_limit > GameManager_TurnCounter) {
         y += row_height;
         snprintf(text, sizeof(text), _(ddc0), ini_setting_victory_limit - GameManager_TurnCounter);
-        win_print(window->id, text, 0, text_x, y, row_flags | COLOR_ROMAN_SILVER);
+        print_row(text, COLOR_ROMAN_SILVER);
     }
 
     win_draw_rect(window->id, &window->window);
@@ -4772,6 +4849,15 @@ void GameManager_MenuInitDisplayControls() {
     WindowInfo* window;
     int32_t width;
     int32_t height;
+
+    /* the images are captured from the current window content: a loaded save has a valid summary at once, so the
+     * first render already drew the turn overview into the corner and it would be baked into the background
+     * restored by every FillOrRestoreWindow afterwards (item 57) */
+    for (uint8_t id : {WINDOW_CORNER_FLIC, WINDOW_STAT_WINDOW}) {
+        window = WindowManager_GetWindow(id);
+        buf_fill(window->buffer, window->window.lrx - window->window.ulx, window->window.lry - window->window.uly,
+                 window->width, COLOR_BLACK);
+    }
 
     window = WindowManager_GetWindow(WINDOW_CORNER_FLIC);
 
@@ -8653,6 +8739,9 @@ void GameManager_MenuUnitSelect(UnitInfo* unit) {
 
             unit->GetDisplayName(text, sizeof(text));
 
+            Gamemanager_InfoName = text;
+            Gamemanager_InfoExperience = "";
+
             Text_SetFont(GNW_TEXT_FONT_2);
 
             win_print(window->id, text, FLICSMGR_FLIC_SIZE, window->window.ulx, window->window.uly,
@@ -8691,6 +8780,8 @@ void GameManager_MenuUnitSelect(UnitInfo* unit) {
                     Text_AppendUtf8(text, exp_text, sizeof(text));
                 }
 
+                Gamemanager_InfoExperience = text;
+
                 win_print(window->id, text, 128, window->window.ulx, window->window.uly + Text_GetHeight() * 2,
                           GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | COLOR_GREEN);
             }
@@ -8725,6 +8816,12 @@ void GameManager_MenuUnitSelect(UnitInfo* unit) {
             GameManager_FillOrRestoreWindow(WINDOW_STAT_WINDOW, COLOR_BLACK, true);
             GameManager_DeinitPopupButtons(false);
             GameManager_SelectedUnit = nullptr;
+            Gamemanager_InfoName = "";
+            Gamemanager_InfoStatus = "";
+            Gamemanager_InfoBuildingName = "";
+            Gamemanager_InfoBuildingProgress = "";
+            Gamemanager_InfoExperience = "";
+            Gamemanager_InfoExtraLines = 0;
 
             /* deselecting turns the automatic survey display off again */
             if (GameManager_IsSurveyorSelected) {
@@ -9163,6 +9260,12 @@ uint8_t GameManager_GetDialogWindowCenterMode() {
 }
 
 void GameManager_UpdateInfoDisplay(UnitInfo* unit) {
+    /* the stored lines only cover a visible unit, the turn overview redraws them every frame (item 57) */
+    Gamemanager_InfoStatus = "";
+    Gamemanager_InfoBuildingName = "";
+    Gamemanager_InfoBuildingProgress = "";
+    Gamemanager_InfoExtraLines = 0;
+
     if (unit->IsVisibleToTeam(GameManager_PlayerTeam) || GameManager_MaxSpy) {
         SmartPointer<UnitValues> unit_values(unit->GetBaseValues());
         WindowInfo* window;
@@ -9267,27 +9370,29 @@ void GameManager_UpdateInfoDisplay(UnitInfo* unit) {
             GameManager_Flic.text_height = text_height;
         }
 
-        /* the corner shows the turn overview (item 57): no status lines, the status panel below keeps working */
-        const bool overview_shown = GameManager_IsTurnOverviewActive();
+        /* the corner shows the turn overview below these lines (item 57); the strings are kept for the
+         * per-frame redraw in DrawTurnOverview */
+        Gamemanager_InfoStatus = status;
+        Gamemanager_InfoBuildingName = building_name;
+        Gamemanager_InfoBuildingProgress = building_progress;
+        Gamemanager_InfoExtraLines = (building_name.GetLength() > 0 ? 1 : 0) + (building_progress.GetLength() > 0);
 
-        if (!overview_shown) {
-            win_print(window->id, status.GetCStr(), 128, window->window.ulx, window->window.uly + Text_GetHeight(),
+        win_print(window->id, status.GetCStr(), 128, window->window.ulx, window->window.uly + Text_GetHeight(),
+                  GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | 0xA2);
+
+        int32_t line_uly = window->window.uly + 2 * Text_GetHeight();
+
+        if (building_name.GetLength() > 0) {
+            /* too long for one line, the name goes below */
+            win_print(window->id, building_name.GetCStr(), 128, window->window.ulx, line_uly,
                       GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | 0xA2);
 
-            int32_t line_uly = window->window.uly + 2 * Text_GetHeight();
+            line_uly += Text_GetHeight();
+        }
 
-            if (building_name.GetLength() > 0) {
-                /* too long for one line, the name goes below */
-                win_print(window->id, building_name.GetCStr(), 128, window->window.ulx, line_uly,
-                          GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | 0xA2);
-
-                line_uly += Text_GetHeight();
-            }
-
-            if (building_progress.GetLength() > 0) {
-                win_print(window->id, building_progress.GetCStr(), 128, window->window.ulx, line_uly,
-                          GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | 0xA2);
-            }
+        if (building_progress.GetLength() > 0) {
+            win_print(window->id, building_progress.GetCStr(), 128, window->window.ulx, line_uly,
+                      GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | 0xA2);
         }
 
         GameManager_FillOrRestoreWindow(WINDOW_STAT_WINDOW, COLOR_BLACK, false);
@@ -9391,6 +9496,12 @@ void GameManager_UpdateInfoDisplay(UnitInfo* unit) {
         window = WindowManager_GetWindow(WINDOW_STAT_WINDOW);
 
         win_draw_rect(window->id, &window->window);
+    }
+
+    /* the turn overview owns the corner below these lines, redraw it right away so no stale rows of the
+     * previous frame survive until the next full redraw (item 57) */
+    if (GameManager_IsTurnOverviewActive()) {
+        GameManager_DrawTurnOverview();
     }
 }
 
