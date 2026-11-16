@@ -426,6 +426,19 @@ removes an area that was set. The area is kept in the save files (the extension 
 the unit changes teams. The `[LOG]` debug command shows the area of the selected unit.
 
 
+### Turn overview
+
+With "Turn overview" switched on in Actions and displays of the preferences (the switch `turn_overview`,
+off by default) the corner window shows a summary of the last turn instead of the unit portrait, as long as a
+turn has ended: the stores of gold, material and fuel with the change of the turn, the units and buildings
+built, the units and buildings lost (red when there were losses), the gold spent on upgrades, the research
+topics finished and underway, the score with its change and the rank among the teams. A click on the
+overview flips it to the totals since the first recorded turn ("Since turn N"), another click flips it back.
+The summary is kept in the save files (the extension `turn_summaries`); older saves start with nothing to
+show until the next turn has ended. The gold/material/fuel lines show one net value per store (what was
+mined less what was spent); enemies killed are not shown for now.
+
+
 ### Pick up builders
 
 A constructor or engineer that has finished its building waits in it until you choose a square to leave to; with no

@@ -10499,6 +10499,118 @@
 			"it-IT": "Area auto rimossa.",
 			"es-ES": "Zona auto quitada.",
 			"ru-RU": "Зона авто удалена."
+		},
+		"ddb4": {
+			"en-US": "Turn overview",
+			"fr-FR": "Resume du tour",
+			"de-DE": "Rundenubersicht",
+			"it-IT": "Panoramica turno",
+			"es-ES": "Resumen del turno",
+			"ru-RU": "Obzor hoda"
+		},
+		"ddb5": {
+			"en-US": "Shows a summary of the last turn (mined and spent, built and lost, research, score) in the corner box while no unit is selected.",
+			"fr-FR": "Affiche un resume du dernier tour (gagne et depense, construit et perdu, recherche, score) dans le carre en haut a gauche quand aucune unite n'est choisie.",
+			"de-DE": "Zeigt eine Zusammenfassung der letzten Runde (gebaut und ausgegeben, verlorene Einheiten, Forschung, Punkte) in der Box oben links, solange keine Einheit gewaehlt ist.",
+			"it-IT": "Mostra un riassunto dell'ultimo turno (guadagnato e speso, costruito e perso, ricerca, punteggio) nel riquadro in alto a sinistra finche' nessuna unita' e' selezionata.",
+			"es-ES": "Muestra un resumen del ultimo turno (ganado y gastado, construido y perdido, investigacion, puntos) en el cuadro superior izquierdo mientras no haya unidad seleccionada.",
+			"ru-RU": "Pokazyvaet obzor poslednego hoda: dobycha i raskhody, postroeno i poteryano, issledovaniya, schet, v okoshke sleva, poka ne vybrana ni odna edinitsa."
+		},
+		"ddb6": {
+			"en-US": "Turn %i",
+			"fr-FR": "Tour %i",
+			"de-DE": "Runde %i",
+			"it-IT": "Turno %i",
+			"es-ES": "Turno %i",
+			"ru-RU": "Hod %i"
+		},
+		"ddb7": {
+			"en-US": "Gold %i (%+i)",
+			"fr-FR": "Or %i (%+i)",
+			"de-DE": "Gold %i (%+i)",
+			"it-IT": "Oro %i (%+i)",
+			"es-ES": "Oro %i (%+i)",
+			"ru-RU": "Zoloto %i (%+i)"
+		},
+		"ddb8": {
+			"en-US": "Mat %i (%+i)",
+			"fr-FR": "Miner. %i (%+i)",
+			"de-DE": "Mater. %i (%+i)",
+			"it-IT": "Mat. %i (%+i)",
+			"es-ES": "Mat. %i (%+i)",
+			"ru-RU": "Mater. %i (%+i)"
+		},
+		"ddb9": {
+			"en-US": "Fuel %i (%+i)",
+			"fr-FR": "Carb. %i (%+i)",
+			"de-DE": "Treib. %i (%+i)",
+			"it-IT": "Carb. %i (%+i)",
+			"es-ES": "Comb. %i (%+i)",
+			"ru-RU": "Topl. %i (%+i)"
+		},
+		"ddba": {
+			"en-US": "Built %i u, %i b",
+			"fr-FR": "Construit %i u, %i b",
+			"de-DE": "Gebaut %i E, %i G",
+			"it-IT": "Costruito %i u, %i e",
+			"es-ES": "Construido %i u, %i e",
+			"ru-RU": "Postroeno %i yu, %i zd"
+		},
+		"ddbb": {
+			"en-US": "Lost %i u, %i b",
+			"fr-FR": "Perdu %i u, %i b",
+			"de-DE": "Verlust %i E, %i G",
+			"it-IT": "Perso %i u, %i e",
+			"es-ES": "Perdido %i u, %i e",
+			"ru-RU": "Poteryano %i yu, %i zd"
+		},
+		"ddbc": {
+			"en-US": "Upg %i cr",
+			"fr-FR": "Amel. %i cr",
+			"de-DE": "Upr. %i Kr",
+			"it-IT": "Amel. %i cr",
+			"es-ES": "Mej. %i cr",
+			"ru-RU": "Uluch. %i kr"
+		},
+		"ddbd": {
+			"en-US": "Res %i (%i on)",
+			"fr-FR": "Rech. %i (%i en cours)",
+			"de-DE": "Forsch. %i (%i laeuft)",
+			"it-IT": "Ric. %i (%i in corso)",
+			"es-ES": "Inv. %i (%i en curso)",
+			"ru-RU": "Issled. %i (%i idet)"
+		},
+		"ddbe": {
+			"en-US": "Score %i (%+i)",
+			"fr-FR": "Score %i (%+i)",
+			"de-DE": "Punkte %i (%+i)",
+			"it-IT": "Punti %i (%+i)",
+			"es-ES": "Puntos %i (%+i)",
+			"ru-RU": "Schet %i (%+i)"
+		},
+		"ddbf": {
+			"en-US": "Rank %i (of %i)",
+			"fr-FR": "Rang %i (sur %i)",
+			"de-DE": "Rang %i (von %i)",
+			"it-IT": "Pos. %i (di %i)",
+			"es-ES": "Puesto %i (de %i)",
+			"ru-RU": "Mesto %i (iz %i)"
+		},
+		"ddc0": {
+			"en-US": "Ends turn %i",
+			"fr-FR": "Finit tour %i",
+			"de-DE": "Endet Runde %i",
+			"it-IT": "Finisce turno %i",
+			"es-ES": "Termina turno %i",
+			"ru-RU": "Konets na hode %i"
+		},
+		"ddc1": {
+			"en-US": "Since turn %i",
+			"fr-FR": "Depuis le tour %i",
+			"de-DE": "Seit Runde %i",
+			"it-IT": "Dal turno %i",
+			"es-ES": "Desde el turno %i",
+			"ru-RU": "S hoda %i"
 		}
 	}
 }

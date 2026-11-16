@@ -1280,7 +1280,7 @@ public:
  * page changes, as the pages have different numbers of rows.
  */
 class ActionsModel : public AiSettingsModel {
-    static constexpr int32_t ValueCount{21};
+    static constexpr int32_t ValueCount{22};
     static constexpr int32_t PageCount{2};
     /* the values of the first page, the others are those of the second page */
     static constexpr int32_t FirstPageValues{14};
@@ -1313,7 +1313,8 @@ class ActionsModel : public AiSettingsModel {
                                              {"mark_hidden_in_enemy_range", 0, false, -1},
                                              {"end_turn_checklist", 1, false, -1},
                                              {"end_turn_confirm", 0, false, -1},
-                                            {"auto_area_draw", 1, false, -1}};
+                                            {"auto_area_draw", 1, false, -1},
+                                           {"turn_overview", 0, false, -1}};
 
     int32_t values[ValueCount];
     int32_t page{0};
@@ -1402,6 +1403,8 @@ public:
                 return _(dda0);
             case 20:
                 return _(ddb0);
+            case 21:
+                return _(ddb4);
             default:
                 return _(dda2);
         }
@@ -1467,6 +1470,8 @@ public:
                 return _(dda1);
             case 20:
                 return _(ddb1);
+            case 21:
+                return _(ddb5);
             default:
                 return _(dda3);
         }

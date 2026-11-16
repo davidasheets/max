@@ -48,6 +48,7 @@
 #include "resource_manager.hpp"
 #include "savequeue.hpp"
 #include "autounits.hpp"
+#include "turnsummary.hpp"
 #include "settings.hpp"
 #include "smartfile.hpp"
 #include "surveycoordination.hpp"
@@ -588,6 +589,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
         AutoRepair_Clear();
         AutoSupply_Clear();
         AutoUnits_AreaClear();
+        TurnSummary_Clear();
         MaxMaterial_Clear();
 
         return false;
@@ -682,6 +684,13 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
             AutoUnits_AreaClear();
         }
 
+        if (extensions.contains("turn_summaries")) {
+            TurnSummary_LoadState(extensions["turn_summaries"].dump());
+
+        } else {
+            TurnSummary_Clear();
+        }
+
         if (extensions.contains("max_material")) {
             MaxMaterial_LoadState(extensions["max_material"].dump());
 
@@ -703,6 +712,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
         AutoRepair_Clear();
         AutoSupply_Clear();
         AutoUnits_AreaClear();
+        TurnSummary_Clear();
         MaxMaterial_Clear();
     }
 
@@ -1121,6 +1131,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["auto_repair"] = nlohmann::json::parse(AutoRepair_SaveState());
             extensions["auto_supply"] = nlohmann::json::parse(AutoSupply_SaveState());
             extensions["auto_areas"] = nlohmann::json::parse(AutoUnits_AreaSaveState());
+            extensions["turn_summaries"] = nlohmann::json::parse(TurnSummary_SaveState());
             extensions["max_material"] = nlohmann::json::parse(MaxMaterial_SaveState());
             /* units in the middle of an action continue after a load, see SaveLoad_LoadUnitStates() */
             extensions["unit_states"] = 1;

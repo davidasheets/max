@@ -47,6 +47,7 @@
 #include "elimination.hpp"
 #include "flicsmgr.hpp"
 #include "gfx.hpp"
+#include "turnsummary.hpp"
 #include "hash.hpp"
 #include "helpmenu.hpp"
 #include "hotkeys.hpp"
@@ -503,6 +504,10 @@ static void GameManager_RenderScanRangeIndicators();
 static void GameManager_RenderAutoAreaIndicator();
 static void GameManager_RenderSurveyIndicator(DrawMapBuffer* drawmap);
 static void GameManager_RenderMultiSelectIndicator();
+static void GameManager_DrawTurnOverview();
+static void GameManager_TurnOverviewClearButton();
+bool GameManager_IsTurnOverviewActive();
+void GameManager_TurnOverviewButtonPFunc(ButtonID bid, intptr_t value);
 static void GameManager_RenderMinimap();
 
 void GameManager_TeamTurnTurnBased(int32_t& game_state) {
@@ -1486,6 +1491,141 @@ void GameManager_RenderMinimap() {
     }
 }
 
+/* item 57: the turn overview replaces the unit portrait in the corner while the switch is on; it redraws every
+ * frame, so overlays like the rename field or the loading screens cannot leave stale text behind */
+static Button* Gamemanager_TurnOverviewButton{nullptr};
+static int32_t Gamemanager_TurnOverviewPage{0};
+
+void GameManager_TurnOverviewButtonPFunc(ButtonID bid, intptr_t value) {
+    (void)bid;
+    (void)value;
+
+    /* clicking the overview flips between the last turn and the totals since the game started */
+    Gamemanager_TurnOverviewPage = (Gamemanager_TurnOverviewPage + 1) % 2;
+}
+
+static void GameManager_TurnOverviewClearButton() {
+    if (Gamemanager_TurnOverviewButton) {
+        delete Gamemanager_TurnOverviewButton;
+        Gamemanager_TurnOverviewButton = nullptr;
+    }
+}
+
+bool GameManager_IsTurnOverviewActive() {
+    TurnSummaryValues summary;
+    const bool setting = ResourceManager_GetSettings()->GetNumericValue("turn_overview") != 0;
+    const bool valid = TurnSummary_GetSummary(GameManager_PlayerTeam, summary);
+
+    if (!setting || !valid) {
+        return false;
+    }
+
+    return true;
+}
+
+void GameManager_DrawTurnOverview() {
+    static bool was_showing{false};
+
+    if (!GameManager_IsTurnOverviewActive()) {
+        if (was_showing) {
+            GameManager_FillOrRestoreWindow(WINDOW_CORNER_FLIC, COLOR_BLACK, true);
+            GameManager_TurnOverviewClearButton();
+
+            was_showing = false;
+        }
+
+        return;
+    }
+
+    TurnSummaryValues summary;
+
+    if (Gamemanager_TurnOverviewPage == 0 || !TurnSummary_GetTotals(GameManager_PlayerTeam, summary)) {
+        (void)TurnSummary_GetSummary(GameManager_PlayerTeam, summary);
+    }
+
+    WindowInfo* window = WindowManager_GetWindow(WINDOW_CORNER_FLIC);
+
+    if (!Gamemanager_TurnOverviewButton) {
+        Gamemanager_TurnOverviewButton =
+            new (std::nothrow) Button(window->window.ulx, window->window.uly, window->window.lrx - window->window.ulx,
+                                      window->window.lry - window->window.uly);
+
+        if (Gamemanager_TurnOverviewButton) {
+            Gamemanager_TurnOverviewButton->SetPFunc(GameManager_TurnOverviewButtonPFunc, 0);
+            Gamemanager_TurnOverviewButton->RegisterButton(window->id);
+            Gamemanager_TurnOverviewButton->Enable();
+        }
+    }
+
+    GameManager_FillOrRestoreWindow(WINDOW_CORNER_FLIC, COLOR_BLACK, false);
+
+    Text_SetFont(GNW_TEXT_FONT_2);
+
+    char text[64];
+    const int32_t row_flags = GNW_TEXT_ALLOW_TRUNCATED;
+    const int32_t row_height = Text_GetHeight() + 1;
+    /* the corner windows share one screen-sized GNW window, the rows are positioned in screen coordinates */
+    const int32_t text_x = window->window.ulx + 2;
+    int32_t y = window->window.uly + 1;
+
+    if (Gamemanager_TurnOverviewPage == 0) {
+        snprintf(text, sizeof(text), _(ddb6), summary.turn);
+
+    } else {
+        snprintf(text, sizeof(text), _(ddc1), summary.turn);
+    }
+
+    win_print(window->id, text, 0, text_x, y, row_flags | COLOR_GREEN);
+
+    y += row_height;
+    snprintf(text, sizeof(text), _(ddb7), summary.credits_now, summary.credits_delta);
+    win_print(window->id, text, 0, text_x, y, row_flags | COLOR_ROMAN_SILVER);
+
+    y += row_height;
+    snprintf(text, sizeof(text), _(ddb8), summary.material_now, summary.material_delta);
+    win_print(window->id, text, 0, text_x, y, row_flags | COLOR_CHROME_YELLOW);
+
+    y += row_height;
+    snprintf(text, sizeof(text), _(ddb9), summary.fuel_now, summary.fuel_delta);
+    win_print(window->id, text, 0, text_x, y, row_flags | COLOR_PASTEL_YELLOW);
+
+    y += row_height;
+    snprintf(text, sizeof(text), _(ddba), summary.units_built, summary.buildings_built);
+    win_print(window->id, text, 0, text_x, y, row_flags | COLOR_ROMAN_SILVER);
+
+    y += row_height;
+    snprintf(text, sizeof(text), _(ddbb), summary.units_lost, summary.buildings_lost);
+    win_print(window->id, text, 0, text_x, y,
+              row_flags | (summary.units_lost || summary.buildings_lost ? COLOR_RED : COLOR_ROMAN_SILVER));
+
+    y += row_height;
+    snprintf(text, sizeof(text), _(ddbc), summary.upgrades_gold);
+    win_print(window->id, text, 0, text_x, y, row_flags | COLOR_ROMAN_SILVER);
+
+    y += row_height;
+    snprintf(text, sizeof(text), _(ddbd), summary.research_finished, summary.research_underway);
+    win_print(window->id, text, 0, text_x, y, row_flags | COLOR_ROMAN_SILVER);
+
+    y += row_height;
+    snprintf(text, sizeof(text), _(ddbe), summary.score_now, summary.score_delta);
+    win_print(window->id, text, 0, text_x, y, row_flags | COLOR_ROMAN_SILVER);
+
+    y += row_height;
+    snprintf(text, sizeof(text), _(ddbf), summary.rank, summary.team_count);
+    win_print(window->id, text, 0, text_x, y, row_flags | COLOR_ROMAN_SILVER);
+
+    if (Gamemanager_TurnOverviewPage == 0 &&
+        ini_setting_victory_type == VICTORY_TYPE_DURATION && ini_setting_victory_limit > GameManager_TurnCounter) {
+        y += row_height;
+        snprintf(text, sizeof(text), _(ddc0), ini_setting_victory_limit - GameManager_TurnCounter);
+        win_print(window->id, text, 0, text_x, y, row_flags | COLOR_ROMAN_SILVER);
+    }
+
+    win_draw_rect(window->id, &window->window);
+
+    was_showing = true;
+}
+
 void GameManager_RenderMap() {
     bool is_message_box_active;
 
@@ -1607,6 +1747,8 @@ void GameManager_RenderMap() {
             if (GameManager_RenderState == 2) {
                 GameManager_RenderMultiSelectIndicator();
             }
+
+            GameManager_DrawTurnOverview();
 
             DrawMap_RedrawDirtyZones();
 
@@ -2460,6 +2602,9 @@ void GameManager_ManageEconomy(uint16_t team) {
 
 void GameManager_UpdateScoreGraph() {
     EconomyReport_RecordTurn(GameManager_TurnCounter);
+
+    /* the turn overview compares the totals of this turn against the turn before (item 57) */
+    TurnSummary_RecordTurn(GameManager_TurnCounter);
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
         memmove(&UnitsManager_TeamInfo[team].score_graph[0], &UnitsManager_TeamInfo[team].score_graph[1],
@@ -8305,6 +8450,13 @@ void GameManager_MenuDeleteFlic() {
 }
 
 void GameManager_MenuCreateFlic(ResourceID unit_type, int32_t ulx, int32_t uly) {
+    /* the turn overview owns the corner while it is on (item 57), no animation */
+    if (GameManager_IsTurnOverviewActive()) {
+        GameManager_MenuDeleteFlic();
+
+        return;
+    }
+
     WindowInfo* main_window = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
     WindowInfo* flic_window = WindowManager_GetWindow(WINDOW_CORNER_FLIC);
     const Unit& base_unit = ResourceManager_GetUnit(unit_type);
@@ -9115,22 +9267,27 @@ void GameManager_UpdateInfoDisplay(UnitInfo* unit) {
             GameManager_Flic.text_height = text_height;
         }
 
-        win_print(window->id, status.GetCStr(), 128, window->window.ulx, window->window.uly + Text_GetHeight(),
-                  GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | 0xA2);
+        /* the corner shows the turn overview (item 57): no status lines, the status panel below keeps working */
+        const bool overview_shown = GameManager_IsTurnOverviewActive();
 
-        int32_t line_uly = window->window.uly + 2 * Text_GetHeight();
-
-        if (building_name.GetLength() > 0) {
-            /* too long for one line, the name goes below */
-            win_print(window->id, building_name.GetCStr(), 128, window->window.ulx, line_uly,
+        if (!overview_shown) {
+            win_print(window->id, status.GetCStr(), 128, window->window.ulx, window->window.uly + Text_GetHeight(),
                       GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | 0xA2);
 
-            line_uly += Text_GetHeight();
-        }
+            int32_t line_uly = window->window.uly + 2 * Text_GetHeight();
 
-        if (building_progress.GetLength() > 0) {
-            win_print(window->id, building_progress.GetCStr(), 128, window->window.ulx, line_uly,
-                      GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | 0xA2);
+            if (building_name.GetLength() > 0) {
+                /* too long for one line, the name goes below */
+                win_print(window->id, building_name.GetCStr(), 128, window->window.ulx, line_uly,
+                          GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | 0xA2);
+
+                line_uly += Text_GetHeight();
+            }
+
+            if (building_progress.GetLength() > 0) {
+                win_print(window->id, building_progress.GetCStr(), 128, window->window.ulx, line_uly,
+                          GNW_TEXT_REFRESH_WINDOW | GNW_TEXT_ALLOW_TRUNCATED | 0xA2);
+            }
         }
 
         GameManager_FillOrRestoreWindow(WINDOW_STAT_WINDOW, COLOR_BLACK, false);

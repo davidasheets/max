@@ -116,6 +116,15 @@ The container starts empty. Everything needed is on David's PC (the session is l
   needed: set `auto_area_draw` in the OPTIONS section of settings.json and reload. With an area that holds nothing
   to survey the auto survey task gives up immediately (`auto_survey` false again) - that is the filter working, not
   a broken toggle.
+  Item 57 additions: the overview needs TWO ended turns before it shows (the first record only stores the baseline);
+  set `turn_overview` in the OPTIONS section of settings.json (or click the Actions page 2 row, value box of the
+  last row) and reload. The game auto-selects a unit whenever nothing is selected (the panel picks a default), so
+  the overview owns the corner while it is on: `GameManager_MenuCreateFlic` and the status rows of
+  `GameManager_UpdateInfoDisplay` are guarded, the status panel below the corner keeps working. `win_print` into
+  WINDOW_CORNER_FLIC needs SCREEN coordinates (all WindowManager windows share one screen-sized GNW window; local
+  x,y garble the text). Dialog row coordinates: the value boxes sit at screen y 102/122/.../242 (15px tall) - a
+  click at the label's height misses. The etwait turn-end waits: one kit-7 end turn takes ~80-90s, a bare sleep 50
+  ends before the AI is done and the second [ENDTURN] is swallowed silently.
 - Screen offset: the SDL window is 800x600 with the game's 640x480 logical screen at +80,+60; game coordinates in the
   window table are logical, so clicking a button at logical (x,y) means `xdotool mousemove (x+80) (y+60)`. Manual
   clicks without the offset land at (x-80, y-60) - the game then sees the cursor at the wrong place (often clipped to
