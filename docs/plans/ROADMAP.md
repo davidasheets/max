@@ -110,6 +110,10 @@ Findings to look at (passed, but not ideal):
 | 57 | Turn overview instead of the unit portrait: material/fuel/gold earned and spent, units built and lost, research, score (enemies killed only if easy); toggle | M | Plan -> Sonnet | plan docs/plans/items-40-43.md |
 | 58 | Default build speed: picking another unit in the build menu goes back to the checked speed (today a cap from the first pick, e.g. Storage Tank x2, sticks) | S | Plan -> Sonnet | plan docs/plans/items-40-43.md |
 | 59 | Storage bars along the left side: storage buildings show the % of the complex filled, units their own; mining stations material/fuel/gold/all three; colours; Colors window gets pages | M | Plan -> Sonnet | plan docs/plans/items-40-43.md |
+| 60 | Auto badge: units in any auto mode show a small "A" at the bottom left of their sprite; switch in Actions to turn the display off, color selection for the letter | M | Plan -> Sonnet | plan docs/plans/items-40-43.md |
+| 61 | Bug: auto repair units on Auto/Auto upg did not move in David's game while many own units nearby needed upgrades — reproduce in the harness (many damaged/upgradeable units, several repair units), diagnose the pick/claim/move chain, fix | M | Opus investigates, then Sonnet | bug report |
+| 62 | Bug: the economy display is messed up — find out what David sees (screenshot or description of the wrong values), diagnose and fix | M | Opus investigates, then Sonnet | bug report |
+| 63 | Bug: the unit display showed several hit lines at the same time, overlapping each other — reproduce, diagnose the status line drawing, fix | M | Opus investigates, then Sonnet | bug report |
 | 42 | Follow another unit (keep offset, stop on death/capture/load/new order) | L | Opus plan, then Sonnet | plan docs/plans/items-40-43.md |
 | 43 | "Move Units" button left of End Turn: units with automatic moves finish them now (move only, does not end the turn - David); switch in Actions | M | Opus investigates, then Sonnet | plan docs/plans/items-40-43.md |
 
