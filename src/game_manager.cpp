@@ -127,6 +127,8 @@
 #define MENU_GUI_ITEM_CYCLE_NEXT_BUTTON 26
 /* the end of turn checklist button, drawn here, see the checklist section */
 #define MENU_GUI_ITEM_CHECKLIST_BUTTON 27
+/* the Move Units button left of the checklist button, drawn here, see the move units section */
+#define MENU_GUI_ITEM_MOVE_UNITS_BUTTON 28
 
 #define MENU_DISPLAY_CONTROL_COORDINATES 0
 #define MENU_DISPLAY_CONTROL_UNIT_DESCRIPTION 1
@@ -296,11 +298,13 @@ static struct MenuGuiItem GameManager_MenuItems[] = {
     MENU_GUI_ITEM_DEF(WINDOW_CYCLE_PREVIOUS_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
     MENU_GUI_ITEM_DEF(WINDOW_CYCLE_NEXT_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
     MENU_GUI_ITEM_DEF(WINDOW_CHECKLIST_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
+    MENU_GUI_ITEM_DEF(WINDOW_MOVE_UNITS_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
 };
 
 static Point GameManager_MenuItemLabelOffsets[] = {
-    {0, 2}, {0, 2}, {0, 0}, {0, 0}, {0, 0}, {-10, 2}, {0, 3}, {10, 2}, {0, 0}, {0, 3}, {0, 3}, {2, 2}, {2, 2}, {2, 4},
-    {2, 2}, {2, 2}, {2, 4}, {2, 2}, {2, 2}, {2, 4},   {0, 0}, {0, 0},  {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},
+    {0, 2}, {0, 2}, {0, 0}, {0, 0}, {0, 0}, {-10, 2}, {0, 3}, {10, 2}, {0, 0}, {0, 3},
+    {0, 3}, {2, 2}, {2, 2}, {2, 4}, {2, 2}, {2, 2},   {2, 4}, {2, 2},  {2, 2}, {2, 4},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},   {0, 0}, {0, 0},  {0, 0},
 };
 
 static struct MenuDisplayControl GameManager_MenuDisplayControls[] = {
@@ -424,6 +428,10 @@ static void Checklist_SelectRow(int32_t row);
 /* the key values of the lines of the open checklist panel, handled in GameManager_ProcessKey (item 50) */
 static constexpr int32_t Checklist_KeyRow{0x2100};
 static void GameManager_MenuClickChecklistButton();
+static void MoveUnits_CreateButton(int32_t index);
+static void MoveUnits_UpdateButton();
+static bool MoveUnits_IsOn();
+static void GameManager_MenuClickMoveUnitsButton();
 static void GameManager_TryEndTurn();
 static void GameManager_MenuClickFindButton();
 static void GameManager_MenuClickScanButton(bool rest_state);
@@ -4689,6 +4697,9 @@ void GameManager_MenuClickPreferencesButton() {
     /* the same for the end of turn checklist button (item 50) */
     Checklist_UpdateButton();
 
+    /* and the Move Units button (item 43) */
+    MoveUnits_UpdateButton();
+
     GameManager_EnableMainMenu(&*GameManager_SelectedUnit);
 }
 
@@ -7075,6 +7086,10 @@ void GameManager_ProcessKey() {
 
         case 1000 + WINDOW_CHECKLIST_BUTTON: {
             GameManager_MenuClickChecklistButton();
+        } break;
+
+        case 1000 + WINDOW_MOVE_UNITS_BUTTON: {
+            GameManager_MenuClickMoveUnitsButton();
         } break;
 
         case 1015: {
@@ -9739,10 +9754,61 @@ void GameManager_MenuClickCycleUnit(int32_t direction) {
 /* the lines of the checklist: the categories of the cycle buttons plus the mines that lose production (item 48), in
  * the order of the plan
  */
-static constexpr int32_t Checklist_RowCount{7};
-static constexpr int32_t Checklist_RowCycleCategory[Checklist_RowCount - 1] = {
-    CYCLE_CATEGORY_WAITING_BUILDERS, CYCLE_CATEGORY_IDLE_BUILDERS,    CYCLE_CATEGORY_IDLE_SURVEYORS,
-    CYCLE_CATEGORY_SWITCHED_OFF,     CYCLE_CATEGORY_MOVES_LEFT,      CYCLE_CATEGORY_DAMAGED};
+static constexpr int32_t Checklist_RowCount{8};
+/* the lines that are not cycle button categories */
+static constexpr int32_t Checklist_RowOffNonGenerators{-1};
+static constexpr int32_t Checklist_RowWastedProduction{-2};
+static constexpr int32_t Checklist_RowKinds[Checklist_RowCount] = {
+    CYCLE_CATEGORY_WAITING_BUILDERS, CYCLE_CATEGORY_IDLE_BUILDERS,  CYCLE_CATEGORY_IDLE_SURVEYORS,
+    CYCLE_CATEGORY_SWITCHED_OFF,     Checklist_RowOffNonGenerators, CYCLE_CATEGORY_MOVES_LEFT,
+    CYCLE_CATEGORY_DAMAGED,          Checklist_RowWastedProduction};
+
+/* a building of the player that is switched off and is not a power generator or power station: generators are often
+ * off on purpose, this line finds the other buildings
+ */
+static bool Checklist_IsOffNonGenerator(UnitInfo* unit) {
+    return unit->team == GameManager_PlayerTeam && unit->GetUnitType() != POWGEN && unit->GetUnitType() != POWERSTN &&
+           DrawMap_IsBuildingOff(unit);
+}
+
+static int32_t Checklist_CountOffNonGenerators() {
+    int32_t count = 0;
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        if (Checklist_IsOffNonGenerator(it->Get())) {
+            ++count;
+        }
+    }
+
+    return count;
+}
+
+/* the next such building after \p selected in the order of the unit ids, wrapping around */
+static UnitInfo* Checklist_FindOffNonGenerator(UnitInfo* selected) {
+    UnitInfo* first = nullptr;
+    UnitInfo* next = nullptr;
+    const uint16_t selected_id = selected ? selected->GetId() : 0;
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        UnitInfo* const unit = it->Get();
+
+        if (!Checklist_IsOffNonGenerator(unit)) {
+            continue;
+        }
+
+        if (!first || unit->GetId() < first->GetId()) {
+            first = unit;
+        }
+
+        if (selected && unit->GetId() > selected_id && (!next || unit->GetId() < next->GetId())) {
+            next = unit;
+        }
+    }
+
+    return next ? next : first;
+}
 
 struct ChecklistPanel {
     bool open{false};
@@ -9760,43 +9826,67 @@ static bool Checklist_IsOn() {
 
 /* the count of the line, and the next unit of the line after \p selected in the order of the unit ids */
 static int32_t Checklist_GetCount(int32_t row) {
-    if (row < Checklist_RowCount - 1) {
-        return CycleButtons_Count(Checklist_RowCycleCategory[row], GameManager_PlayerTeam);
-    }
+    switch (Checklist_RowKinds[row]) {
+        case Checklist_RowOffNonGenerators:
+            return Checklist_CountOffNonGenerators();
 
-    return DrawMap_CountLosingCargoUnits();
+        case Checklist_RowWastedProduction:
+            return DrawMap_CountLosingCargoUnits();
+
+        default:
+            return CycleButtons_Count(Checklist_RowKinds[row], GameManager_PlayerTeam);
+    }
 }
 
 static UnitInfo* Checklist_FindUnit(int32_t row, UnitInfo* selected) {
-    if (row < Checklist_RowCount - 1) {
-        return CycleButtons_FindUnit(Checklist_RowCycleCategory[row], GameManager_PlayerTeam, selected, 1);
-    }
+    switch (Checklist_RowKinds[row]) {
+        case Checklist_RowOffNonGenerators:
+            return Checklist_FindOffNonGenerator(selected);
 
-    return DrawMap_FindLosingCargoUnit(selected);
+        case Checklist_RowWastedProduction:
+            return DrawMap_FindLosingCargoUnit(selected);
+
+        default:
+            return CycleButtons_FindUnit(Checklist_RowKinds[row], GameManager_PlayerTeam, selected, 1);
+    }
 }
 
 static const char* Checklist_GetName(int32_t row) {
-    if (row < Checklist_RowCount - 1) {
-        return CycleButtons_GetName(Checklist_RowCycleCategory[row]);
-    }
+    switch (Checklist_RowKinds[row]) {
+        case Checklist_RowOffNonGenerators:
+            return _(dde4);
 
-    return _(dda4);
+        case Checklist_RowWastedProduction:
+            return _(dda4);
+
+        default:
+            return CycleButtons_GetName(Checklist_RowKinds[row]);
+    }
 }
 
 static const char* Checklist_GetEmptyMessage(int32_t row) {
-    if (row < Checklist_RowCount - 1) {
-        return CycleButtons_GetEmptyMessage(Checklist_RowCycleCategory[row]);
-    }
+    switch (Checklist_RowKinds[row]) {
+        case Checklist_RowOffNonGenerators:
+            return _(dde5);
 
-    return _(dda5);
+        case Checklist_RowWastedProduction:
+            return _(dda5);
+
+        default:
+            return CycleButtons_GetEmptyMessage(Checklist_RowKinds[row]);
+    }
 }
 
-/* the number of unfinished things of all lines together, for the "end_turn_confirm" prompt */
+/* the number of unfinished things of all lines together, for the "end_turn_confirm" prompt; the non-generators line
+ * is part of the switched off line and is not counted twice
+ */
 static int32_t Checklist_CountUnfinished() {
     int32_t count = 0;
 
     for (int32_t row = 0; row < Checklist_RowCount; ++row) {
-        count += Checklist_GetCount(row);
+        if (Checklist_RowKinds[row] != Checklist_RowOffNonGenerators) {
+            count += Checklist_GetCount(row);
+        }
     }
 
     return count;
@@ -9829,28 +9919,21 @@ static void Checklist_DrawRowImage(std::vector<uint8_t>& image, int32_t width, i
     }
 }
 
-/* the picture of the checklist button: a bevel box with a list glyph of three bars */
-static void Checklist_DrawButtonImage(std::vector<uint8_t>& image, int32_t width, int32_t height, bool down) {
-    constexpr uint8_t glyph_color{230};
-    const int32_t shift = down ? 1 : 0;
-    const int32_t bars = 3;
-    const int32_t bar_height = std::max(1, height / 6);
-    const int32_t bar_width = std::max(3, width * 2 / 3);
-    const int32_t spacing = (height - 2 - bars * bar_height) / std::max(1, bars - 1);
-    const int32_t left = (width - bar_width) / 2 + shift;
-    int32_t top = (height - bars * bar_height - (bars - 1) * spacing) / 2 + shift;
+/* The caption of a button of the top bar (checklist, Move Units), centred: in the larger font when it fits, like the
+ * End Turn button, else in the small one.
+ */
+static void GameManager_SetTopBarCaption(Button* button, const char* caption, int32_t width) {
+    const auto font = Text_GetFont();
 
-    Checklist_DrawRowImage(image, width, height, down);
+    Text_SetFont(GNW_TEXT_FONT_5);
 
-    for (int32_t bar = 0; bar < bars; ++bar) {
-        for (int32_t y = top; y < top + bar_height; ++y) {
-            for (int32_t x = left; x < left + bar_width; ++x) {
-                image[static_cast<size_t>(y) * width + x] = glyph_color;
-            }
-        }
-
-        top += bar_height + spacing;
+    if (Text_GetWidth(caption) > width - 6) {
+        Text_SetFont(GNW_TEXT_FONT_2);
     }
+
+    button->SetCaption(caption, 0, 0, FontColor(230, 230, 168), FontColor(230, 230, 164));
+
+    Text_SetFont(font);
 }
 
 /* the click on a line of the panel: select and center on the next unit of that line, as the Next cycle button does */
@@ -9914,8 +9997,14 @@ static void Checklist_OpenPanel() {
     }
 
     const int32_t height = Checklist_RowCount * row_height + (Checklist_RowCount + 1) * row_gap;
-    int32_t ulx = end_turn->window.lrx - width + 1;
+    /* the panel drops down under the checklist button, its left edge at the button's */
+    WindowInfo* const checklist_button = WindowManager_GetWindow(WINDOW_CHECKLIST_BUTTON);
+    int32_t ulx = checklist_button->window.ulx;
     int32_t uly = end_turn->window.lry + 2;
+
+    if (ulx + width - 1 > map->window.lrx) {
+        ulx = map->window.lrx - width + 1;
+    }
 
     if (ulx < map->window.ulx) {
         ulx = map->window.ulx;
@@ -9994,13 +10083,18 @@ static void Checklist_CreateButton(int32_t index) {
     const int32_t height = window->window.lry - window->window.uly + 1;
     std::vector<uint8_t> image;
 
-    GameManager_ChecklistButtonBackground = std::make_unique<Image>(window->window.ulx, window->window.uly, width, height);
-    GameManager_ChecklistButtonBackground->Copy(screen);
+    /* the panel behind the button, taken once per game screen: the buttons are created again while their old
+     * pictures are still on the screen, a later copy would hold the button itself
+     */
+    if (!GameManager_ChecklistButtonBackground) {
+        GameManager_ChecklistButtonBackground =
+            std::make_unique<Image>(window->window.ulx, window->window.uly, width, height);
+        GameManager_ChecklistButtonBackground->Copy(screen);
+    }
 
     delete item.button;
 
-    Text_SetFont(GNW_TEXT_FONT_2);
-    Checklist_DrawButtonImage(image, width, height, false);
+    Checklist_DrawRowImage(image, width, height, false);
 
     item.button = new (std::nothrow) Button(window->window.ulx, window->window.uly, width, height);
 
@@ -10009,10 +10103,11 @@ static void Checklist_CreateButton(int32_t index) {
     }
 
     item.button->CopyUp(image.data());
-    Checklist_DrawButtonImage(image, width, height, true);
+    Checklist_DrawRowImage(image, width, height, true);
     item.button->CopyDown(image.data());
 
     item.button->SetFlags(0x20);
+    GameManager_SetTopBarCaption(item.button, _(dde6), width);
     item.button->SetRValue(1000 + item.wid);
     item.button->SetPValue(GNW_INPUT_PRESS + item.wid);
     item.button->RegisterButton(window->id);
@@ -10048,6 +10143,156 @@ static void Checklist_UpdateButton() {
                 GameManager_ChecklistButtonBackground->GetULY() + GameManager_ChecklistButtonBackground->GetHeight() - 1};
 
             GameManager_ChecklistButtonBackground->Write(screen);
+            win_draw_rect(screen->id, &bounds);
+        }
+    }
+}
+
+/* The Move Units button (item 43): a button left of the checklist button that continues the paths of the player's units
+ * that ran out of movement, "Done" does the same for the selected unit. It only moves, End Turn stays separate. The
+ * switch is "move_units_button" (Actions and displays); the button is not there in network games.
+ */
+static std::unique_ptr<Image> GameManager_MoveUnitsButtonBackground;
+
+static bool MoveUnits_IsOn() {
+    return !Remote_IsNetworkGame && ResourceManager_GetSettings()->GetNumericValue("move_units_button", 1) != 0;
+}
+
+/* A unit that stopped because it ran out of movement keeps its order (move or move to attack), its path, and waits in
+ * the order state "executing order" (see GroundPath::Execute); with movement points again it can continue.
+ */
+static bool MoveUnits_CanResume(UnitInfo* unit) {
+    if (unit->team != GameManager_PlayerTeam || unit->hits == 0) {
+        return false;
+    }
+
+    /* units stored in another unit are idle in the store state, they have no move order */
+    if (unit->GetOrder() != ORDER_MOVE && unit->GetOrder() != ORDER_MOVE_TO_ATTACK) {
+        return false;
+    }
+
+    if (unit->GetOrderState() != ORDER_STATE_EXECUTING_ORDER || unit->path == nullptr || unit->speed <= 0 ||
+        unit->GetUnitList()) {
+        return false;
+    }
+
+    return unit->path->GetEndX() != unit->grid_x || unit->path->GetEndY() != unit->grid_y;
+}
+
+static int32_t MoveUnits_ForEachResumable(SmartList<UnitInfo>& list, bool resume) {
+    int32_t count = 0;
+
+    for (auto it = list.Begin(), it_end = list.End(); it != it_end; ++it) {
+        UnitInfo* const unit = it->Get();
+
+        if (MoveUnits_CanResume(unit)) {
+            if (!resume || UnitsManager_ResumePath(unit)) {
+                ++count;
+            }
+        }
+    }
+
+    return count;
+}
+
+static void GameManager_MenuClickMoveUnitsButton() {
+    if (!GameManager_IsMainMenuEnabled || GameManager_GameState == GAME_STATE_7_SITE_SELECT ||
+        UnitsManager_TeamInfo[GameManager_PlayerTeam].team_type != TEAM_TYPE_PLAYER ||
+        UnitsManager_TeamInfo[GameManager_PlayerTeam].finished_turn ||
+        (GameManager_PlayMode == PLAY_MODE_TURN_BASED && GameManager_ActiveTurnTeam != GameManager_PlayerTeam)) {
+        return;
+    }
+
+    ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
+
+    if (Access_AreTaskEventsPending()) {
+        MessageManager_DrawMessage(_(dde2), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+        return;
+    }
+
+    const int32_t count = MoveUnits_ForEachResumable(UnitsManager_MobileLandSeaUnits, false) +
+                          MoveUnits_ForEachResumable(UnitsManager_MobileAirUnits, false);
+
+    if (count == 0) {
+        MessageManager_DrawMessage(_(dde0), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+        return;
+    }
+
+    const int32_t resumed = MoveUnits_ForEachResumable(UnitsManager_MobileLandSeaUnits, true) +
+                            MoveUnits_ForEachResumable(UnitsManager_MobileAirUnits, true);
+    char text[80];
+
+    SDL_snprintf(text, sizeof(text), resumed == 1 ? _(dde3) : _(dde1), resumed);
+    MessageManager_DrawMessage(text, MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+}
+
+/* Creates the Move Units button from the menu item; the panel of buttons calls it in its init loop. */
+static void MoveUnits_CreateButton(int32_t index) {
+    MenuGuiItem& item = GameManager_MenuItems[index];
+    WindowInfo* const window = WindowManager_GetWindow(item.wid);
+    WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
+    const int32_t width = window->window.lrx - window->window.ulx + 1;
+    const int32_t height = window->window.lry - window->window.uly + 1;
+    std::vector<uint8_t> image;
+
+    /* taken once per game screen, see Checklist_CreateButton */
+    if (!GameManager_MoveUnitsButtonBackground) {
+        GameManager_MoveUnitsButtonBackground =
+            std::make_unique<Image>(window->window.ulx, window->window.uly, width, height);
+        GameManager_MoveUnitsButtonBackground->Copy(screen);
+    }
+
+    delete item.button;
+
+    Text_SetFont(GNW_TEXT_FONT_2);
+    Checklist_DrawRowImage(image, width, height, false);
+
+    item.button = new (std::nothrow) Button(window->window.ulx, window->window.uly, width, height);
+
+    if (item.button == nullptr) {
+        return;
+    }
+
+    item.button->CopyUp(image.data());
+    Checklist_DrawRowImage(image, width, height, true);
+    item.button->CopyDown(image.data());
+
+    item.button->SetFlags(0x20);
+    GameManager_SetTopBarCaption(item.button, _(dddf), width);
+    item.button->SetRValue(1000 + item.wid);
+    item.button->SetPValue(GNW_INPUT_PRESS + item.wid);
+    item.button->RegisterButton(window->id);
+
+    if (!GameManager_IsMainMenuEnabled && GameManager_DisplayControlsInitialized) {
+        item.button->Disable();
+    }
+}
+
+/* Creates or removes the Move Units button when the setting changed. */
+static void MoveUnits_UpdateButton() {
+    if (!GameManager_DisplayControlsInitialized) {
+        return;
+    }
+
+    MenuGuiItem& item = GameManager_MenuItems[MENU_GUI_ITEM_MOVE_UNITS_BUTTON];
+
+    if (MoveUnits_IsOn() && item.button == nullptr) {
+        MoveUnits_CreateButton(MENU_GUI_ITEM_MOVE_UNITS_BUTTON);
+
+    } else if (!MoveUnits_IsOn() && item.button != nullptr) {
+        WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
+
+        delete item.button;
+        item.button = nullptr;
+
+        if (GameManager_MoveUnitsButtonBackground) {
+            Rect bounds = {
+                GameManager_MoveUnitsButtonBackground->GetULX(), GameManager_MoveUnitsButtonBackground->GetULY(),
+                GameManager_MoveUnitsButtonBackground->GetULX() + GameManager_MoveUnitsButtonBackground->GetWidth() - 1,
+                GameManager_MoveUnitsButtonBackground->GetULY() + GameManager_MoveUnitsButtonBackground->GetHeight() -
+                    1};
+
+            GameManager_MoveUnitsButtonBackground->Write(screen);
             win_draw_rect(screen->id, &bounds);
         }
     }
@@ -10106,6 +10351,14 @@ void GameManager_MenuInitButtons(bool mode) {
         if (i == MENU_GUI_ITEM_CHECKLIST_BUTTON) {
             if (Checklist_IsOn()) {
                 Checklist_CreateButton(i);
+            }
+
+            continue;
+        }
+
+        if (i == MENU_GUI_ITEM_MOVE_UNITS_BUTTON) {
+            if (MoveUnits_IsOn()) {
+                MoveUnits_CreateButton(i);
             }
 
             continue;
@@ -10414,6 +10667,8 @@ void GameManager_MenuDeinitDisplayControls() {
         Gamemanager_TurnOverviewShowing = false;
         Gamemanager_TurnOverviewPage = 0;
         Checklist_ClosePanel();
+        GameManager_ChecklistButtonBackground.reset();
+        GameManager_MoveUnitsButtonBackground.reset();
 
         GameManager_MenuDeinitButtons();
 

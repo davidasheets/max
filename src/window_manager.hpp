@@ -93,6 +93,8 @@ enum {
     WINDOW_CYCLE_NEXT_BUTTON,
     /* the end of turn checklist button left of the End Turn button, see the checklist section of game_manager.cpp */
     WINDOW_CHECKLIST_BUTTON,
+    /* the Move Units button left of the checklist button, see the move units section of game_manager.cpp */
+    WINDOW_MOVE_UNITS_BUTTON,
     WINDOW_COUNT
 };
 

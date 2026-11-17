@@ -23,6 +23,8 @@
 
 #include <SDL3/SDL.h>
 
+#include <iterator>
+
 extern "C" {
 #include "gnw.h"
 #include "timer.h"
@@ -395,7 +397,13 @@ void Cursor_UpdateScale() {
 
 uint8_t Cursor_GetCursor() { return Cursor_ActiveCursorIndex; }
 
-uint8_t Cursor_GetDefaultWindowCursor(uint8_t window_index) { return Cursor_DefaultWindowCursorLut[window_index]; }
+/* Windows added after the table (the cycle, checklist and Move Units buttons) and the screen outside every window (the
+ * index WINDOW_COUNT) get the hand; reading past the table gave a random cursor, often none at all.
+ */
+uint8_t Cursor_GetDefaultWindowCursor(uint8_t window_index) {
+    return window_index < std::size(Cursor_DefaultWindowCursorLut) ? Cursor_DefaultWindowCursorLut[window_index]
+                                                                   : static_cast<uint8_t>(CURSOR_HAND);
+}
 
 void Cursor_SetCursor(uint8_t cursor_index) {
     if (cursor_index >= CURSOR_CURSOR_COUNT) {

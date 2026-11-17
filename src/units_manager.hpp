@@ -63,6 +63,7 @@ extern struct PopupFunctions UnitsManager_PopupCallbacks[];
 extern TeamMissionSupplies UnitsManager_TeamMissionSupplies[PLAYER_TEAM_MAX];
 
 void UnitsManager_PerformAction(UnitInfo* unit);
+bool UnitsManager_ResumePath(UnitInfo* unit);
 int32_t UnitsManager_CalculateAttackDamage(UnitInfo* attacker_unit, UnitInfo* target_unit, int32_t damage_potential);
 UnitValues* UnitsManager_GetCurrentUnitValues(CTInfo* team_info, ResourceID unit_type);
 bool UnitsManager_IsMasterBuilderPlaceable(UnitInfo* unit, int32_t grid_x, int32_t grid_y);

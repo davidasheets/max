@@ -712,6 +712,7 @@ speed) and Displays, auto units (the last three rows of the table). Defaults put
 | Mark full storage | `mark_full_storage` | storage buildings of a complex with a full cargo store get a FULL badge in the color of that cargo, see Wasted production markers |
 | End turn checklist | `end_turn_checklist` | a drop-down button left of End Turn lists what is unfinished, with a count per line; a click on a line selects and centers on the next such unit, see End turn checklist |
 | End turn confirm | `end_turn_confirm` (default 0, off) | End Turn asks how many things are unfinished and whether to end the turn anyway |
+| Move units button | `move_units_button` | a Move button left of the checklist button makes the units that still have a move to finish move now, see Move units button |
 | Storage bars: bldg | `storage_bar_buildings` (default 0, off) | a bar along the left edge of material storages, fuel tanks, gold vaults and mining stations that shows the store of their complex, see Storage bars |
 | Storage bars: units | `storage_bar_units` (default 0, off) | a bar along the left edge of units that carry material, fuel or gold that shows the cargo they hold, see Storage bars |
 | Mining bars | `storage_bar_mining` (default 3) | what the bar of a mining station shows: 0 Material, 1 Fuel, 2 Gold, 3 All three; the arrows or a click step through the choices |
@@ -1000,16 +1001,27 @@ window (`color_auto_badge`, white by default). The switch is in Actions and disp
 
 ### End turn checklist
 
-The End turn checklist (`end_turn_checklist`, on by default) adds a small button left of End Turn. Clicking it opens a
-drop-down panel under the End Turn button with one line per kind of unfinished thing, each with a count: builders
-waiting to leave, idle builders, idle surveyors, buildings switched off, units with moves left, damaged units and
-wasted production (mining stations that lose cargo this turn, see Wasted production markers). A line with nothing to
+The End turn checklist (`end_turn_checklist`, on by default) adds a Remaining tasks button left of End Turn. Clicking it
+opens a drop-down panel under the button with one line per kind of unfinished thing, each with a count: builders
+waiting to leave, idle builders, idle surveyors, buildings switched off, non-generators switched off (the switched off
+buildings other than power generators and power stations, which are often off on purpose), units with moves left,
+damaged units and wasted production (mining stations that lose cargo this turn, see Wasted production markers). A line with nothing to
 do shows "none". A click on a line closes the panel and selects and centers on the next unit of that kind, so you can
 step through them; ESC or another click on the button closes the panel, and the panel always closes when the turn ends.
 
 With End turn confirm (`end_turn_confirm`, off by default) the End Turn button first opens a prompt that tells how many
 things are unfinished and asks whether to end the turn anyway; OK ends it, Cancel keeps the turn. The count is the sum
-of the checklist lines. The panel itself does not require the confirm switch.
+of the checklist lines (the non-generators line is part of the switched off line and is not counted twice). The panel itself does not require the confirm switch.
+
+### Move units button
+
+The Move units button (`move_units_button`, on by default, not in network games) adds a button labelled Move left of the
+End turn checklist button. A unit that ran out of movement keeps its path and waits; the button makes all your units
+that wait with a path and have movement points again continue it now, the way Done does for the selected unit. Units
+that are in a group move are left alone. A message tells how many units continue, or that none has a move left to
+finish. It only moves: End Turn stays separate and ends the turn as before. While units are still moving the click does
+nothing but show the message "Units are still moving." The switch is in Actions and displays (page 2) and applies at
+once.
 
 ### Square build for engineers
 

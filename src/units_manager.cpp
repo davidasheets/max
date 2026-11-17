@@ -1022,17 +1022,8 @@ void UnitsManager_RegisterButton(PopupButtons* buttons, bool state, const char* 
     ++buttons->popup_count;
 }
 
-void UnitsManager_PerformAction(UnitInfo* unit) {
-    GameManager_DeinitPopupButtons(true);
-
-    if (unit->GetOrderState() == ORDER_STATE_SELECT_SITE) {
-        GameManager_SelectBuildSite(unit);
-    }
-
-    if (unit->GetOrder() == ORDER_AWAIT && (unit->flags & STATIONARY)) {
-        unit->SetOrderState(ORDER_STATE_READY_TO_EXECUTE_ORDER);
-    }
-
+/* Continues the path of a unit that stopped because it ran out of movement; returns true when it resumed. */
+bool UnitsManager_ResumePath(UnitInfo* unit) {
     if (unit->path != nullptr && unit->speed > 0 && unit->GetOrder() != ORDER_CLEAR &&
         unit->GetOrder() != ORDER_BUILD && !unit->GetUnitList()) {
         uint8_t order;
@@ -1050,7 +1041,25 @@ void UnitsManager_PerformAction(UnitInfo* unit) {
         }
 
         GameManager_UpdateDrawBounds();
+
+        return true;
     }
+
+    return false;
+}
+
+void UnitsManager_PerformAction(UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+
+    if (unit->GetOrderState() == ORDER_STATE_SELECT_SITE) {
+        GameManager_SelectBuildSite(unit);
+    }
+
+    if (unit->GetOrder() == ORDER_AWAIT && (unit->flags & STATIONARY)) {
+        unit->SetOrderState(ORDER_STATE_READY_TO_EXECUTE_ORDER);
+    }
+
+    UnitsManager_ResumePath(unit);
 
     if (ResourceManager_GetSettings()->GetNumericValue("auto_select")) {
         GameManager_SelectNextUnit(1);

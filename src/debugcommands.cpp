@@ -117,24 +117,19 @@ const std::vector<DebugCommands_Rule>& DebugCommands_Rules() {
         {"AUTO_REPAIR", AutoRepair_SetOn, AutoRepair_IsOn},
         {"AUTO_SUPPLY", AutoSupply_SetOn, AutoSupply_IsOn},
         {"mark_lost_production",
-         [](bool value) {
-             ResourceManager_GetSettings()->SetNumericValue("mark_lost_production", value ? 1 : 0);
-         },
+         [](bool value) { ResourceManager_GetSettings()->SetNumericValue("mark_lost_production", value ? 1 : 0); },
          []() { return ResourceManager_GetSettings()->GetNumericValue("mark_lost_production") != 0; }},
         {"mark_full_storage",
-         [](bool value) {
-             ResourceManager_GetSettings()->SetNumericValue("mark_full_storage", value ? 1 : 0);
-         },
+         [](bool value) { ResourceManager_GetSettings()->SetNumericValue("mark_full_storage", value ? 1 : 0); },
          []() { return ResourceManager_GetSettings()->GetNumericValue("mark_full_storage") != 0; }},
         {"end_turn_checklist",
-         [](bool value) {
-             ResourceManager_GetSettings()->SetNumericValue("end_turn_checklist", value ? 1 : 0);
-         },
+         [](bool value) { ResourceManager_GetSettings()->SetNumericValue("end_turn_checklist", value ? 1 : 0); },
          []() { return ResourceManager_GetSettings()->GetNumericValue("end_turn_checklist") != 0; }},
+        {"move_units_button",
+         [](bool value) { ResourceManager_GetSettings()->SetNumericValue("move_units_button", value ? 1 : 0); },
+         []() { return ResourceManager_GetSettings()->GetNumericValue("move_units_button") != 0; }},
         {"end_turn_confirm",
-         [](bool value) {
-             ResourceManager_GetSettings()->SetNumericValue("end_turn_confirm", value ? 1 : 0);
-         },
+         [](bool value) { ResourceManager_GetSettings()->SetNumericValue("end_turn_confirm", value ? 1 : 0); },
          []() { return ResourceManager_GetSettings()->GetNumericValue("end_turn_confirm") != 0; }},
     };
 

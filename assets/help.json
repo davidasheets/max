@@ -4240,6 +4240,17 @@
 					"ru-RU": "Нажмите на эту кнопку когда вы захотите закончить ход. Все объекты которые должны что-то делать сделают это автоматически ."
 				}
 			},
+			"MOVE_UNITS_BUTTON": {
+				"coordinates": {
+					"ux": 318,
+					"uy": 0,
+					"lx": 362,
+					"ly": 22
+				},
+				"text": {
+					"en-US": "Click the Move button to make the units that still have a move to finish continue it now. It only moves your units: it does not end your turn."
+				}
+			},
 			"TURN_COUNTER": {
 				"coordinates": {
 					"ux": 471,

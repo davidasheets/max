@@ -1294,7 +1294,7 @@ public:
  * page changes, as the pages have different numbers of rows.
  */
 class ActionsModel : public AiSettingsModel {
-    static constexpr int32_t ValueCount{26};
+    static constexpr int32_t ValueCount{27};
     static constexpr int32_t PageCount{2};
     /* the values of the first page, the others are those of the second page */
     static constexpr int32_t FirstPageValues{14};
@@ -1334,7 +1334,8 @@ class ActionsModel : public AiSettingsModel {
                                              {"storage_bar_buildings", 0, false, -1, 2},
                                              {"storage_bar_units", 0, false, -1, 2},
                                              {"storage_bar_mining", 3, false, -1, 4},
-                                             {"auto_badge", 1, false, -1, 2}};
+                                             {"auto_badge", 1, false, -1, 2},
+                                             {"move_units_button", 1, false, -1, 2}};
 
     int32_t values[ValueCount];
     int32_t page{0};
@@ -1441,6 +1442,8 @@ public:
                 return _(ddcb);
             case 25:
                 return _(ddcd);
+            case 26:
+                return _(dddd);
             default:
                 return _(dda2);
         }
@@ -1530,6 +1533,8 @@ public:
                 return _(ddcc);
             case 25:
                 return _(ddce);
+            case 26:
+                return _(ddde);
             default:
                 return _(dda3);
         }
@@ -1754,9 +1759,13 @@ AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
       in_game(in_game),
       row_count(std::min(model.GetRowCount(), AiSettingsMenu_MaxRows)),
       row_height(layout.row_height) {
-    /* more rows than the layout has room for get closer together */
-    if (row_count > 0 && layout.rows_uly + row_count * row_height > layout.info_uly) {
-        row_height = std::max(16, (layout.info_uly - layout.rows_uly) / row_count);
+    /* more rows than the layout has room for get closer together; the row height follows the largest page (the layout
+     * row count), so that the rows do not move when the page changes and a shorter page just ends earlier
+     */
+    const int32_t layout_rows = std::min(std::max(model.GetLayoutRowCount(), row_count), AiSettingsMenu_MaxRows);
+
+    if (layout_rows > 0 && layout.rows_uly + layout_rows * row_height > layout.info_uly) {
+        row_height = std::max(16, (layout.info_uly - layout.rows_uly) / layout_rows);
     }
 
     Cursor_SetCursor(CURSOR_HAND);

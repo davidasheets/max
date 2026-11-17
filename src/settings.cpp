@@ -238,6 +238,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"auto_badge", {1, "PREFERENCES"}},
     {"end_turn_checklist", {1, "PREFERENCES"}},
     {"end_turn_confirm", {0, "PREFERENCES"}},
+    {"move_units_button", {1, "PREFERENCES"}},
     {"auto_units_avoid_danger", {1, "PREFERENCES"}},
     {"warn_trapped_builder", {1, "PREFERENCES"}},
     {"warn_debris_overflow", {1, "PREFERENCES"}},

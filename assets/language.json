@@ -10692,6 +10692,36 @@
 		},
 		"dddc": {
 			"en-US": "Military x4"
+		},
+		"dddd": {
+			"en-US": "Move units button"
+		},
+		"ddde": {
+			"en-US": "Yes: a Move button left of End Turn makes the units that still have a move to finish move now. It only moves, End Turn stays separate."
+		},
+		"dddf": {
+			"en-US": "Move"
+		},
+		"dde0": {
+			"en-US": "No units have a move left to finish."
+		},
+		"dde1": {
+			"en-US": "%d units continue their moves."
+		},
+		"dde2": {
+			"en-US": "Units are still moving."
+		},
+		"dde3": {
+			"en-US": "1 unit continues its move."
+		},
+		"dde4": {
+			"en-US": "Non-generators switched off"
+		},
+		"dde5": {
+			"en-US": "No buildings other than generators are switched off."
+		},
+		"dde6": {
+			"en-US": "Remaining tasks"
 		}
 	}
 }
