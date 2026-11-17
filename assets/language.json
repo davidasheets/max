@@ -10517,7 +10517,7 @@
 			"en-US": "Page %d of %d"
 		},
 		"de2e": {
-			"en-US": "Colors"
+			"en-US": "ResetClr"
 		},
 		"de2f": {
 			"en-US": "All colors of this dialog are back to their defaults. Defaults puts back the other settings and leaves the colors as they are."

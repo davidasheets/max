@@ -753,7 +753,7 @@ The four dialogs are made alike. A dialog with several pages has a Page row at t
 ("Page 2 of 4"); its arrows (or a click on the field) switch the page. Every row has a label, left and right arrows and a black value field: a switch (On and Off, in
 Rules Yes and No), a choice with names, a number (click the field to type it) or a key (click the field, then press
 the key). Pointing at a row describes it at the bottom. Defaults puts back the rows of all pages of the dialog but
-not the colors; a dialog with color buttons (Displays, Keys) has a Colors button that puts back all its colors and
+not the colors; a dialog with color buttons (Displays, Keys) has a ResetClr button that puts back all its colors and
 nothing else. Cancel drops the changes of the dialog and Done keeps them and saves the settings. A row that has a color
 has a small color button right of its arrows that shows the color; a click on it opens a grid of 32 colors to the right of
 the button (below the row when the screen has no room there; the color in use has a white frame), a click on one of them gives it to the row, Esc or a click anywhere else
@@ -904,7 +904,7 @@ yours: deep red for ground weapons (`color_range_enemy_ground` 43), purple for a
 green, desert, snow and crater terrain. The Range and Scan buttons of the unit panel draw the circles of the selected
 unit in the colors of your own circles (the colors of the enemy circles for an enemy unit, and for the units selected
 with Lock), so what a button shows matches what the key shows. Click a key in
-the Keys dialog and press the new one; Defaults puts back the keys of the table above and of the other page, Colors the six circle colors; Backspace sets none, Escape keeps the old key. Shift, Ctrl and Alt (either of
+the Keys dialog and press the new one; Defaults puts back the keys of the table above and of the other page, ResetClr the six circle colors; Backspace sets none, Escape keeps the old key. Shift, Ctrl and Alt (either of
 the pair) and other keys show their circles while held; Caps Lock, Num Lock and Scroll Lock while they are on.
 Letters, digits, arrows, the keypad (but for / and *), Enter, Escape, Space, Backspace, `=`, `[`, `/`, F1 to F8, F10
 and the system keys are taken by the game or the operating system and cannot be chosen. Several circles can share a
