@@ -230,3 +230,13 @@ teams; the 8-team game is LARGE_GREEN with 8 Balanced teams. A tool `/home/claud
 A normal game with the screen (save 7, debug build) still takes about 90 s for the computer turns: it works only one
 tick per frame (1/24 s). The "fast computer turns" option is the step for that.
 
+### Runner on David's PC and early stop (2026-11-17)
+
+- `tools/aitest/run_local.sh EXPERIMENT.json [JOBS]` (WSL) or `tools\aitest\run_local.bat EXPERIMENT.json [JOBS]`
+  (Windows) builds `build/linux-x64-release` when it is missing and runs the experiment with the number of cores less two
+  games at once, using `localtest/run` (`AITEST_RUN_ROOT` overrides it; run.py reads it too). The results land in
+  `tools/aitest/results/<name>/`, where the coordinating session can read them over the device bridge.
+- Autoplay config `early_stop_lead` (for example 2.0; 0 is off) and `early_stop_turns` (default 20): the game ends when
+  the team with the most asset value has at least that many times the asset value of the next team for that many turns
+  in a row. The final records are written as at a normal end.
+

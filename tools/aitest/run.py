@@ -21,7 +21,8 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 DEFAULT_BINARY = os.path.join(REPO, "build", "linux-x64-release", "max-port")
-RUN_ROOT = "/home/claude/run"  # holds max-port/ (assets) and data/ (original game files)
+# holds max-port/ (assets) and data/ (original game files); AITEST_RUN_ROOT points elsewhere (localtest/run on David's PC)
+RUN_ROOT = os.environ.get("AITEST_RUN_ROOT", "/home/claude/run")
 
 
 def has_final(path):

@@ -29,6 +29,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <nlohmann/json.hpp>
 #include <optional>
 #include <string>
@@ -94,6 +95,11 @@ struct AutoplayConfig {
     int32_t victory_type{VICTORY_TYPE_DURATION};
     std::vector<AutoplayTeam> teams;
     std::string output;
+    /* the game ends early when the team with the most asset value has at least early_stop_lead times the asset value of
+     * the next team for early_stop_turns turns in a row (0: never)
+     */
+    double early_stop_lead{0.0};
+    int32_t early_stop_turns{20};
 };
 
 AutoplayConfig Autoplay_Config;
@@ -296,6 +302,8 @@ void Autoplay_LoadConfig(const std::string& path) {
     config.alien_derelicts = data.value("alien_derelicts", config.alien_derelicts);
     config.victory_limit = data.value("victory_limit", config.victory_limit);
     config.output = data.value("output", std::string());
+    config.early_stop_lead = data.value("early_stop_lead", config.early_stop_lead);
+    config.early_stop_turns = std::max(1, data.value("early_stop_turns", config.early_stop_turns));
 
     {
         const std::string type = Autoplay_Lower(data.value("victory_type", std::string("duration")));
@@ -795,9 +803,16 @@ void Autoplay_WriteConfigLines() {
     fflush(Autoplay_Output);
 }
 
+/* the asset values of the teams that are still in the game, of the last metrics written */
+std::vector<int32_t> Autoplay_AliveAssets;
+/* turns in a row in which the leader had the early stop lead */
+int32_t Autoplay_LeadTurns{0};
+
 /* the teams that still have units */
 int32_t Autoplay_WriteMetrics(int32_t turn, bool is_final) {
     int32_t teams_alive{0};
+
+    Autoplay_AliveAssets.clear();
 
     for (uint16_t team = PLAYER_TEAM_RED; team < Autoplay_Config.teams.size(); ++team) {
         const json line = Autoplay_GetTeamMetrics(team, turn, is_final);
@@ -805,6 +820,8 @@ int32_t Autoplay_WriteMetrics(int32_t turn, bool is_final) {
 
         if (!eliminated) {
             ++teams_alive;
+
+            Autoplay_AliveAssets.push_back(line.value("asset_value", 0));
         }
 
         /* an eliminated team is written once, when it is found out, and in the final records */
@@ -1067,6 +1084,28 @@ void Autoplay_TurnStart(int32_t turn) {
                 Autoplay_WriteMetrics(turn, true);
                 Autoplay_Exit(0);
             }
+        }
+    }
+
+    /* the early stop of an experiment: a clear leader for a number of turns in a row */
+    if (!is_over && Autoplay_Config.early_stop_lead > 0.0 && Autoplay_AliveAssets.size() >= 2) {
+        std::vector<int32_t> assets = Autoplay_AliveAssets;
+
+        std::sort(assets.begin(), assets.end(), std::greater<int32_t>());
+
+        if (assets[0] >= Autoplay_Config.early_stop_lead * std::max(assets[1], 1)) {
+            ++Autoplay_LeadTurns;
+
+        } else {
+            Autoplay_LeadTurns = 0;
+        }
+
+        if (Autoplay_LeadTurns >= Autoplay_Config.early_stop_turns) {
+            SDL_Log("Autoplay: early stop at turn %i, the leader held a %.2fx asset lead for %i turns.", turn,
+                    Autoplay_Config.early_stop_lead, static_cast<int>(Autoplay_LeadTurns));
+
+            Autoplay_WriteMetrics(turn, true);
+            Autoplay_Exit(0);
         }
     }
 
