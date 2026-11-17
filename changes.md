@@ -1,0 +1,443 @@
+# Changes in this version of M.A.X. Port
+
+Everything this branch (`feature/custom-maps`) adds to M.A.X. Port v0.7.2 (klei1984), from 28 October to
+17 November 2026, in about 190 commits. Item numbers (#) are those of `docs/plans/ROADMAP.md`. Details of every option
+are in `README.md`.
+
+**Conventions kept throughout:**
+- Every new piece of interface can be switched off.
+- Every change to the game rules is a rule switch, saved with the game. Rules are off in network games and campaigns
+  where they would change what other players rely on.
+- Defaults keep the original game wherever a choice changes how the game plays.
+
+Contents:
+
+1. [Game setup and maps](#1-game-setup-and-maps)
+2. [Rules](#2-rules-rules-dialog)
+3. [Unit commands and conveniences](#3-unit-commands-and-conveniences)
+4. [Auto units](#4-auto-units)
+5. [Display options and map markers](#5-display-options-and-map-markers)
+6. [Panels, buttons, reports and warnings](#6-panels-buttons-reports-and-warnings)
+7. [Keys](#7-keys)
+8. [Settings menus](#8-settings-menus)
+9. [AI controls](#9-ai-controls)
+10. [AI behaviour changes](#10-ai-behaviour-changes)
+11. [Bug fixes](#11-bug-fixes)
+12. [Saving, loading and stability](#12-saving-loading-and-stability)
+13. [Speed](#13-speed)
+14. [Testing and developer tools](#14-testing-and-developer-tools)
+15. [Still open](#15-still-open)
+
+---
+
+## 1. Game setup and maps
+
+### Maps
+- **Custom maps:** WRL files in a `maps` folder, with an optional JSON file giving the title, description and world type.
+  - A Custom button on the Planet Select screen opens a scrollable list with a minimap preview.
+  - The chosen map is remembered (`world_custom`) and works in saved games.
+  - The files are checked before they are listed.
+- **Random map generator (#38):** a Generate button on the Custom Maps screen opens the Random Map screen.
+  - Tile set, 10 option rows and a live preview.
+  - New Map (or Space) gives a new seed.
+  - Done saves `NAME.WRL` and `NAME.json` and starts the game on the map.
+- **Map editor:** opened with Edit / Open on the Random Map screen, or with Edit on the Custom Maps screen.
+  - Zoomable view and minimap.
+  - Land, Water and Rocks brushes; Pencil, Box and Fill tools.
+  - Automatic coastline.
+  - Rock group strip with a size filter and Random.
+  - Undo and Redo.
+
+### Players
+- **8 teams:** up to 8 teams in custom and hot seat games: one human against up to 7 computer players.
+  - Teams 5-8 are yellow, orange, purple and indigo, with their own colours and End Turn buttons.
+  - The choose-player screen shows numerals 5-8 in the style of 1-4.
+  - Alien derelicts move to team 8, drawn in tan.
+- **8-player network games (#3):** the network protocol is raised to version 0x0004.
+  - Lobby and chat pages for teams 5-8.
+  - The lobby says which versions cannot play together, and warns about a different build.
+- **Voices of teams 5-8 (#10):** teams 5-8 play their voice lines from WAV files when present, and are silent otherwise.
+  They no longer play unrelated voices when they take the lead or end a turn.
+
+### Computer opponents
+- **Landing distance:** the "Computer opponent distance" slider (0-100% of the map diagonal) keeps computer opponents
+  away from human landing sites. "Computers apart too" also keeps them apart from each other.
+- **Pick computer sites:** the player places every computer opponent after landing. The sites chosen so far are drawn
+  with their exclusion zones.
+- **Clan and strategy:** chosen for each computer team in custom and hot seat games. "Auto" leaves the choice to the AI.
+
+### Loadouts
+- **Purchase loadouts:** Save and Load buttons on the Purchase Menu.
+  - A loadout holds the units with their cargo, the cargo of the free units and the upgrades, as JSON files in `loadouts`.
+  - A loadout is checked in full against the credits before it changes anything.
+- **Computer loadouts:** a Loadouts button on the Custom Game Menu gives each computer team either a saved loadout or the
+  AI's own choice.
+  - Edit opens the Purchase Menu of that team's clan.
+  - Warnings for over budget, unspent credits and the clan's free units.
+
+### Ending a game
+- **Elimination victory:** "Elimination only" on the Options Menu: no turn or score limit, and the last team standing wins.
+  Computer players build research centres in place of eco-spheres in this mode.
+- **Eliminate nearly dead teams (#11):** a team with no buildings and no builders, and at most N units for M turns in a
+  row, is removed (rules `eliminate_units`, `eliminate_turns`, `eliminate_humans`).
+
+---
+
+## 2. Rules (Rules dialog)
+
+All rules are kept in saves. A rule missing from an older save loads with its default and can still be changed.
+
+| Rule | Setting | Default | What it does |
+|---|---|---|---|
+| Eliminate at units / For turns / Human players too | `eliminate_units`, `eliminate_turns`, `eliminate_humans` | Off, 2, No | Removes nearly dead teams (#11). |
+| Repair units upgrade | `repair_upgrades` | Off | Repair units upgrade adjacent land and sea units to the researched values; the AI uses it too (#34). |
+| Supply busy builders | `supply_busy_builders` | On | Transfer to and from a builder at work, keeping the material its current item needs (#4). |
+| Bulldozer pile fix | `bulldozer_pile_fix` | On | Clearing large debris collects only that pile, and each pile is counted once. |
+| Pick up builders | `transport_builders` | On | Air and sea transports pick up a builder waiting in its finished building (#18). |
+| Factories keep progress | `factory_keeps_progress` | On | Done on a building factory's menu keeps the unit in progress. |
+| Use spare mining | `mining_spare_capacity` | On | A complex short of a resource uses its mines' free capacity first. The original often cut material mining by mistake. |
+| Auto bulldozers / Auto repair / Auto supply / Auto scouting | `auto_bulldozers`, `auto_repair`, `auto_supply`, `auto_scouting` | On | Allow the auto units of section 4. |
+| Auto units avoid fire | `auto_units_avoid_danger` | On | Auto units keep out of known enemy fire (#51). |
+| Auto abandon action | `auto_units_abandon_action` | On | An auto unit in the middle of a job in enemy fire gives it up and leaves (#67). |
+| Remove lost units | `repair_lost_units` | On | Loading repairs map entries of units that no longer exist, left by older versions (#36). |
+| Safe AI turn save | `safe_save` | On | A save asked for during computer turns, or while units move, waits for a calm moment. Saves are deterministic (#2). |
+
+The Rules dialog has four pages: Victory, Units and buildings, Automation, Safety. It is reachable from More
+Preferences and from the custom game options. In a running game it edits that game.
+
+---
+
+## 3. Unit commands and conveniences
+
+Each one can be switched off in Controls.
+
+| Feature | What it does |
+|---|---|
+| Fill / Empty (keys Q / E) (#26) | Builders and supply trucks fill from or empty into the complex they stand next to. Factories that are building are included. |
+| Repeat build (key C) (#37) | Starts the last building or unit of that builder type at the same speed, including Path and Square. |
+| Square build (#7) | An engineer's Square button builds the item on a 2x2 square including its own square. It goes round the side that leaves the engineer a way out. |
+| Max Material (#27) | A button on the mining allocation screen gives the best fuel/material/gold split over all mines (free capacity to fuel last), with a Keep check box. |
+| Connector transfer (#24) | Transfer from connectors and other buildings without cargo. |
+| Start new buildings | Eco-spheres, research centres and gold refineries start working as soon as they are built. |
+| Default build speed (#44, #58) | Check boxes beside Build x1/x2/x4, one default for builders and one for factories. Every unit pick goes back to the checked speed. |
+| Factory menu | Opens on the unit being built and keeps the shown unit when the build rate changes. |
+| Follow (#42) | A unit follows another of your units at the offset it had. It stops when the target is gone or the follower gets another order. |
+| Move Units button (#43) | "Move" in the top bar continues every unit that ran out of movement with a path left. |
+| Tasks button (#50, #67) | "Tasks" in the top bar opens a panel of unfinished things with counts. A line click selects the next unit of that kind, with a "k of n" box. Optional End Turn confirm. |
+| Unit cycle buttons (#41, #49, #64) | Above Play/Pause: a category button (W waiting builders, B idle builders, S idle surveyors, D damaged, M moves left, O buildings off, N non-generators off; right click goes back) and previous/next buttons. The letter is drawn like the Play/Pause glyphs. |
+| Queued moves (#79) | "Other units move at" Start of turn: units with a path left go on by themselves when the turn begins. The default, End of turn, is the original. |
+| Fast computer turns (#66) | Once every human has ended the turn, the computer turns run without waiting for the frame time. The screen keeps updating. |
+| Transports pick up builders (#18) | See Rules. |
+| Busy builders trade material (#4) | See Rules. |
+
+---
+
+## 4. Auto units
+
+All are for human players, through an Auto button in the unit's popup menu, and each kind has a rule switch.
+
+- **Auto survey coordination (#1):** surveyors (the player's auto survey and the AI's) claim their destinations and keep
+  away from each other. Claims are kept in saves.
+- **Auto bulldozers (#39):** clear the nearest debris that fits and deliver to the nearest complex.
+- **Auto repair (#52):** repair units repair the nearest damaged unit. With "Repair units upgrade" on, "Auto upg"
+  upgrades units too. They refill at the nearest complex.
+- **Auto supply (#53):** supply trucks deliver material to builders whose material will not last the item they build.
+- **Auto scouting (#76):** scouts, AWACs and fast boats explore the squares your team has not seen for the longest time.
+  Scouts split the map between them.
+- **Work areas (#54):** Shift + Auto picks a rectangle the unit works in. It is drawn while the unit is selected.
+- **Enemy fire (#51):** auto units avoid known enemy fire, route around it and leave it first. Before every move they
+  check again and cancel a move into fire. They give up a job in fire when "Auto abandon action" is on.
+- **Move at start or end of turn (#78):** one option each for scouts, surveyors, repair units, supply trucks and
+  bulldozers.
+  - Start of turn: they carry on with their moves as soon as the turn begins (the default).
+  - End of turn: they wait and act when End Turn is pressed.
+- **Unfinished moves:** an auto unit continues a move that ran out of movement points in its next turn.
+- **Auto badge (#60):** units on any auto mode show a small "A".
+
+---
+
+## 5. Display options and map markers
+
+All are in the Displays dialog. A row marked [colour] has a colour button.
+
+### Map markers
+- **Off buildings, Off generators** [colour]: marks buildings that are switched off. New buildings start marked off.
+- **Debris** [colour], with the **Debris value**: debris is drawn as a ring with its material inside.
+  - The number is centred and has a black outline.
+  - The ring is open, so units on the debris show through.
+  - Values at the right and bottom map edge are shown too.
+- **Flash under bulldozer**: debris with your bulldozer parked on it, not clearing, blinks.
+- **Upgradeable buildings, Upgradeable units** [colour]: upgrade arrows. They also update when the AI upgrade path is used.
+- **Idle constructors, Idle engineers, Idle surveyors** [colour each]: stripes on idle builders.
+- **Grid lines**: Off, Even or Odd emphasised lines, dotted.
+
+### Status marks
+- **Mark range of selected, Mark all in range, Mark hidden in range** [colour] (#55, #56): a blinking target mark on
+  your units in range of the selected enemy, of any visible enemy, or of enemies that cannot see them.
+- **Lost production X** (#48): X marks on mines whose complex loses that cargo this turn.
+- **Full storage badge** (#48): a FULL badge on stores of a full cargo.
+- **Storage bars: buildings, Storage bars: units, Mining bars** [colour] (#59): fill bars along the left of storage
+  buildings, mines and cargo units.
+- **Auto badge** [colour] (#60).
+- **Draw auto area** [colour] (#54, #80).
+- **Follow line** [colour] (#42, #80).
+
+### Panels and reports
+- **Unit info lines:** what a builder is building, turns left, material per turn, factory progress, mining output and
+  eco-sphere points.
+- **Upgrade cost hints** (#28): the cost of an upgrade shown when you point at it.
+- **Turn overview** (#57): the last turn's summary in the corner window instead of the portrait.
+- **Economy report** (#13): an Economy tab with history charts on the Reports screen.
+
+### Warnings
+- **Trapped builders** (#17, #40): warns before a building traps a builder. It also covers builders working next to the
+  site and engineers building on their own square.
+- **Debris overflow** (#33): warns before a bulldozer collects more than it can carry.
+- **End turn confirm** (#50): asks before ending a turn with unfinished tasks.
+
+### Range circles
+- Held keys draw the range circles of many units at once: own ground, own air and own scan, and the same three for
+  enemies.
+- Each circle has a colour button (#80). The enemy circles have their own default colours (dark red, purple, teal).
+
+### Other
+- The landing site label.
+- Survey toggle marks.
+- The survey display keeps working after deselecting a unit.
+- Debug views show AI builder lines, eco-sphere points, bulldozer lines and the names of finished builders.
+
+---
+
+## 6. Panels, buttons, reports and warnings
+
+- **Top bar:** Move and Tasks buttons in the End Turn style (Tasks once read "Remaining tasks"). The cursor no longer
+  vanishes over the top bar, and the buttons are redrawn after menus.
+- **Economy tab (#13):** per-turn economy history, kept in saves, with charts for each total row. In debug view it cycles
+  through the teams.
+- **Turn overview (#57):**
+  - Stores and their change per turn.
+  - Units and buildings built and lost.
+  - Gold spent on upgrades and research.
+  - Score and the rank of the teams.
+- **Save screens:** the Load/Save and Autosaves screens show the turn and date of each save.
+- **Autosaves screen:** an Autosaves button on the Files screen lists the autosave and its backups (`autosave_backups`,
+  default 6) for loading.
+- **Bug report key (#73):** F12 writes `bugreports/NNN/` with:
+  - a screenshot;
+  - the saved game;
+  - the logs and the settings;
+  - an `info.txt`.
+
+  It also works during computer turns.
+
+---
+
+## 7. Keys
+
+All keys are on the Keys dialog:
+
+- **Actions page:** Fill (Q), Empty (E), Repeat build (C). These are letters that must not clash with map keys or popup
+  letters.
+- **Displays page:** the held keys for own and enemy ground, air and scan ranges (Shift, Ctrl, Alt by default), the
+  Survey toggle (Caps Lock) and the Bug report key (F12). Any key the map does not use can be chosen.
+
+---
+
+## 8. Settings menus
+
+- **More Preferences hub (#65):** buttons Rules, Displays, Controls, Keys and AI. The old checkboxes and the separate
+  Colors window are gone.
+- **One dialog style:**
+  - Pages, with the Page row labelled "Page 2 of 4" (#81).
+  - Switches, named choices, numbers and keys.
+  - Help text when you point at a row.
+  - Defaults, Cancel and Done.
+- **Colour buttons (#65, #80):** a colour button on every row with a colour opens a 32-colour grid to the right of the
+  button. Colours follow Cancel and Done.
+  - The ResetClr button (#81) puts back only the colours.
+  - Defaults now puts back only the values.
+- **Controls:** pages Unit actions, Panel buttons and Moves (queued moves and the five auto unit move times).
+- **Settings file:** `settings.json` is merged on install instead of overwritten.
+
+---
+
+## 9. AI controls
+
+Everything is on the AI screen (AI button of More Preferences, or from the Options Menu). It can be set for all
+computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is kept in saves.
+
+### AI targeting
+- **Modes:** Classic (the original: everyone attacks the human players and the points leader), Balanced and
+  Free-for-all.
+- **Weights:** lead in percent of the goal with a threshold, distance, recent damage, how many others already target a
+  team, lock turns and switch margin.
+- **Rush turns** (#32): computers make a team about to win their target at once and go for its eco-spheres.
+
+### AI economy (two pages)
+- **Values:**
+  - surplus raw / fuel / gold;
+  - stockpile weight, factory divisor and factory every N turns;
+  - economy first;
+  - minimum mines, mine every N turns, maximum mines;
+  - surveyors and coordinated surveyors;
+  - defense depth and defense orders;
+  - builders (mines per builder) and first factory;
+  - mines per factory, mine cover, material priority, survey first;
+  - build speed (#45).
+- **Build speed modes:** By strategy, Original, x1 only, By need, Prefer x4, By surplus, Early rush, Military x4.
+  - New custom games use By strategy; old saves and campaigns keep Original.
+- **Presets:** Balanced (the original game), Expansion, Industry, Turtle, Large Map, Fortress, Early Economy.
+
+### Other AI settings
+- **AI research weights (#29):** a weight per research topic, with presets Balanced, Firepower, Long range, Armoured,
+  Mobile and Cheap units. These steer the research topic and gold upgrades.
+- **AI strategy:** the strategy dialog on the AI screen, and per team on the choose-player screen.
+  - The new Fortress strategy is never picked at random.
+- **Computer loadouts:** see section 1.
+
+---
+
+## 10. AI behaviour changes
+
+**The economy**
+- **Fuel:**
+  - Computer players keep a fuel margin for one more generator.
+  - They switch their fuel mines on first at the start of a turn.
+  - They use spare mining capacity, through the rule.
+- **Mines:** mines for the minimum take any rich enough site. Turrets planned in the same turn no longer share a square.
+  A team waiting for its first factory still gets the plant it needs for builders.
+- **Early economy:** with Material priority on, the computers use Max Material and keep the last 24 material for
+  planned mines.
+
+**Units and fighting**
+- **Upgrades:** the AI upgrades its units with repair units when the rule is on.
+- **Pick-ups:** waiting builders are picked up by transports.
+- **Rushing a winner:** computers rush a team that is about to win (targeting weight).
+- **Attack requests:** the attack reserve keeps a limited number of open requests. A factory that could not start its
+  unit used to make tens of thousands of tasks in one turn, which hung the game at turn 96 in long games.
+- **Threat maps:** a larger threat map cache, so 8 computer players no longer rebuild each other's maps over and over.
+
+---
+
+## 11. Bug fixes
+
+### Crashes and hangs
+- The path search could loop until memory ran out (`std::bad_alloc`). Found with a fuzz test; the destination square is
+  no longer expanded.
+- A crash when a builder's construction site was gone (the `SpawnNewUnit` assertion).
+- A crash placing a building next to a builder that waits on its finished building.
+- A crash when a computer player ended its turn while the Files menu was open.
+- Two crashes found by test games: the escort task after its target was gone, and a unit losing its path in the middle of
+  a step.
+- A crash in the chat window with teams 5-8.
+- The **fuel freeze:** negative storage made a complex unable to run anything for the rest of the game. Storage can no
+  longer go below 0, and generators without fuel go off.
+- Units waiting in the attack queue blocked the end of the turn forever after a load. The queue is now restored, and
+  stuck fire orders are dropped.
+- A stranded finished factory unit (the assertion `unit->storage > 0`). It is brought out before the factory builds
+  again.
+
+### Game logic
+- **Build list:** a click during the scroll animation could build the wrong unit.
+- **Zero-health surveyor (#36):** stale map entries of units picked up mid-move, with a repair on load.
+- **Unit ids:** ids could be handed out twice (the alien team overflowed into team 1). They are now unique, and units are
+  renumbered on load.
+- **Fill/Empty and transfer** skipped factories that were building.
+- **Default build speed** stuck after the first pick (#58).
+- **False trapped-builder warnings** for 2x2 buildings (#40), for the site's own tape, and for engineers on their own
+  square.
+- **Debris overflow** warned for an empty bulldozer.
+- **Auto repair units** did not move in crowded bases (bug 61, fixed in the review of items 48-57). That review also:
+  - limited auto upgrade to own units;
+  - made the Rules dialog read Auto supply in a running game;
+  - fixed the turn overview's fuel and gold counts and its clearing on a new game.
+- **Wrong voices:** teams 5-8 played wrong voices when taking the lead or ending a turn.
+- **Message log** texts were freed the wrong way, which is undefined behaviour.
+
+### Interface
+- The mouse cursor vanished over the top bar (the window cursor table was read past its end).
+- The Tasks panel left gaps and did not redraw the map when it closed.
+- The Move and Tasks buttons were not redrawn after the Files menu.
+- A Move button that was switched off stayed on screen.
+- The survey display broke after deselecting a unit.
+- Upgrade arrows did not update when the AI upgrade path changed values.
+
+### Builds
+- Build warnings, including the Windows release build and the enet strict aliasing warning.
+
+---
+
+## 12. Saving, loading and stability
+
+- **Safe saving:** saves are written to a temporary file and replace the old one only once the write is complete. Write
+  errors are reported, and a checksum ends every save. The autosave backups only move up after a good autosave.
+- **Safe loading:** damaged or cut saves are marked DAMAGED and refused instead of crashing.
+- **Settings and loadouts:** both are written the same safe way. An unreadable `settings.json` is kept as
+  `settings.json.broken`.
+- **Clean turn starts:**
+  - The autosave is written at the start of a turn, after production and before the computer players move.
+  - The end of a turn waits for aircraft landing or taking off and for units between squares.
+  - Units in the middle of an action are kept in saves.
+  - A load no longer overwrites the last autosave.
+- **Safe AI turn save (#2):** see Rules.
+- **Unit audit:** a report-only consistency check of units, the map and containers after every load and at each turn
+  start.
+- **Release builds:** a failed internal check is logged once instead of stopping the game.
+
+---
+
+## 13. Speed
+
+- **Computer turns:** much faster, with identical results (#66, #72):
+  - the task list search no longer walks the whole list;
+  - the attack request explosion is capped;
+  - the threat map cache is larger;
+  - each team's view of the enemy is cached;
+  - builder types and small Lua scripts are cached;
+  - settings lookups allocate nothing;
+  - idle units skip their animation step.
+- **Fast computer turns:** see section 3.
+
+| Measured | Before | After |
+|---|---|---|
+| 8 teams, 100 turns (test game) | 517 s | 87 s |
+| 4 teams, 100 turns | 1-7 min | 16-24 s |
+| A computer turn in save 7 | about 90 s | about 8 s |
+
+---
+
+## 14. Testing and developer tools
+
+- **Autoplay (#66):** computer-only games without a screen, with metrics per team and turn (`MAX_AUTOPLAY`). Games are
+  repeatable.
+  - Settings for each team: economy, strategy, clan, loadout and test switches.
+  - Can start from a save, and can stop early once one team leads clearly.
+- **Metrics:**
+  - economy: mines, capacity, mined, stored, factories, units, research, score;
+  - combat (#68): kills and losses by value, damage, first attack and first hit turns, territory;
+  - raid losses: mines and builders lost.
+- **aitest tools (`tools/aitest`):** one command makes, runs and reports an experiment from a short spec, on Linux and on
+  Windows through WSL. Many games run at once.
+  - Can be stopped and resumed safely.
+  - Writes reports in Markdown and CSV.
+- **AI test plan 1:** 10 experiments with 2,192 games, all run with one command.
+- **Test commands (#46):** debug builds take commands such as `[HELP]`, `[POS]`, `[GOTO x y]`, `[SELECT id]`, `[LOG]`,
+  `[DEBRIS n]`, `[UNIT TYPE team]`, `[CARGO n]`, `[HITS n]`, `[RULES]`, `[RULE NAME 0/1]`, `[ENDTURN]`, `[CENTER id]`,
+  `[FILLCOMPLEX]` and `[BUGREPORT]`.
+- **Test saves (#47):** a library of test saves, plus a GUI test harness under Xvfb.
+- **Path searcher fuzz test:** `tools/pathfuzz`.
+- **Plans and results:** in `docs/plans` (ROADMAP, DEV-NOTES, plans and test results).
+
+---
+
+## 15. Still open
+
+See `docs/plans/ROADMAP.md`.
+
+- **AI tuning:** preset tuning (8b) and the economy driver tests (8d), with data from test plan 1.
+- **AI baseline check** (#69).
+- **AI defends mines** (#70), depending on the raid losses in the test data.
+- **"Auto" economy preset** (#71).
+- **Bugs waiting for a report:** the economy display (#62) and overlapping hit lines (#63).
+- **Control groups** (#75).
+- **Screenshot checks for dialogs** (#77).
