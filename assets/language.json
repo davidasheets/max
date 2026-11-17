@@ -10513,6 +10513,15 @@
 		"de29": {
 			"en-US": "When your supply trucks on Auto move. Start of turn: they drive as soon as the turn begins. End of turn: they pick no new job during the turn and move when you press End Turn. A delivery in progress goes on."
 		},
+		"de2d": {
+			"en-US": "Page %d of %d"
+		},
+		"de2e": {
+			"en-US": "Colors"
+		},
+		"de2f": {
+			"en-US": "All colors of this dialog are back to their defaults. Defaults puts back the other settings and leaves the colors as they are."
+		},
 		"de2b": {
 			"en-US": "Other units move at"
 		},

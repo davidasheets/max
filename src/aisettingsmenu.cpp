@@ -123,7 +123,10 @@ public:
     /* what the button of the row does; the dialog draws itself again afterwards */
     virtual void RunRowAction(int32_t row) {}
     virtual void Step(int32_t row, int32_t direction) = 0;
+    /* the values of the rows, not the colors */
     virtual void RestoreDefaults(bool in_game) = 0;
+    /* the colors of the color buttons, a dialog with color buttons has a button for it */
+    virtual void RestoreDefaultColors() {}
 };
 
 /* The rows of the AI targeting values, row 0 is the mode. */
@@ -316,6 +319,15 @@ struct AiResearchRows {
  * one of them gives the team a copy of its own. Values that have presets get a Preset row after the team row: the
  * arrows step through the presets, Custom is shown while the values match none.
  */
+/* the label of the Page row: "Page 2 of 4" */
+static std::string AiSettings_GetPageLabel(int32_t page, int32_t page_count) {
+    char text[64];
+
+    SDL_snprintf(text, sizeof(text), _(de2d), page + 1, page_count);
+
+    return text;
+}
+
 template <typename Rows>
 class AiTeamSettingsModel : public AiSettingsModel {
     using Config = typename Rows::Config;
@@ -323,6 +335,8 @@ class AiTeamSettingsModel : public AiSettingsModel {
     std::vector<int32_t> teams;
     size_t team_index{0};
     int32_t page{0};
+    /* the text of the label of the Page row */
+    mutable std::string page_label;
 
     [[nodiscard]] int32_t GetTeam() const { return teams[team_index]; }
     [[nodiscard]] bool HasTeamRow() const { return teams.size() > 1; }
@@ -387,7 +401,7 @@ public:
     [[nodiscard]] const char* GetLabel(int32_t row) const override {
         return IsTeamRow(row)     ? _(d74f)
                : IsPresetRow(row) ? _(d78d)
-               : IsPageRow(row)   ? _(d8b6)
+               : IsPageRow(row)   ? (page_label = AiSettings_GetPageLabel(page, Rows::PageCount)).c_str()
                                   : Rows::GetLabel(GetValueRow(row));
     }
 
@@ -1096,6 +1110,8 @@ class SettingsPagesModel : public AiSettingsModel {
     bool has_colors{false};
     bool has_scancodes{false};
     int32_t page{0};
+    /* the text of the label of the Page row */
+    mutable std::string page_label;
     /* the values of all rows of all pages in order, the first value of each page */
     std::vector<int32_t> values;
     std::vector<size_t> page_first;
@@ -1254,7 +1270,13 @@ public:
     [[nodiscard]] bool HasColorButtons() const override { return has_colors; }
 
     [[nodiscard]] const char* GetLabel(int32_t row) const override {
-        return IsPageRow(row) ? _(d8b6) : SettingsText(GetRowData(row).label);
+        if (IsPageRow(row)) {
+            page_label = AiSettings_GetPageLabel(page, static_cast<int32_t>(pages.size()));
+
+            return page_label.c_str();
+        }
+
+        return SettingsText(GetRowData(row).label);
     }
 
     [[nodiscard]] std::string GetText(int32_t row) const override {
@@ -1418,7 +1440,7 @@ public:
         }
     }
 
-    /* the values of all pages and all colors, but not those of locked rows */
+    /* the values of all pages, but not those of locked rows; the colors have a button of their own */
     void RestoreDefaults(bool in_game) override {
         size_t index = 0;
 
@@ -1431,7 +1453,10 @@ public:
                 ++index;
             }
         }
+    }
 
+    /* the colors of all pages */
+    void RestoreDefaultColors() override {
         for (size_t overlay = 0; overlay < colors.size(); ++overlay) {
             colors[overlay] = ColorPalette_Overlays[overlay].default_color;
         }
@@ -1807,6 +1832,7 @@ const AiSettingsLayout& AiSettingsMenu_GetLayout(const AiSettingsModel& model) {
 
 enum : int32_t {
     AI_SETTINGS_MENU_KEY_DEFAULTS = 1000,
+    AI_SETTINGS_MENU_KEY_DEFAULT_COLORS = 1001,
     AI_SETTINGS_MENU_KEY_PREVIOUS = 1100,
     AI_SETTINGS_MENU_KEY_NEXT = AI_SETTINGS_MENU_KEY_PREVIOUS + AiSettingsMenu_MaxRows,
     AI_SETTINGS_MENU_KEY_FIELD = AI_SETTINGS_MENU_KEY_NEXT + AiSettingsMenu_MaxRows,
@@ -1846,6 +1872,8 @@ class AiSettingsMenu : public Window {
     Button* button_ok{nullptr};
     Button* button_cancel{nullptr};
     Button* button_defaults{nullptr};
+    /* only in dialogs with color buttons */
+    Button* button_default_colors{nullptr};
     std::string info_text;
     /* the row the mouse is over, -1 for none, and whether it is over the color button of the row */
     int32_t hover_row{-1};
@@ -2041,12 +2069,31 @@ AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
 
     DrawRows();
 
-    button_defaults = CreateButton(HELPOK_U, HELPOK_D, layout.buttons_ulx[0], layout.buttons_uly,
-                                   model.GetRestoreCaption(), AI_SETTINGS_MENU_KEY_DEFAULTS, KCARG0);
+    /* a dialog with color buttons has four buttons: Defaults, Default colors, Cancel and Done, half a step further
+     * apart to each side
+     */
+    const int32_t step = layout.buttons_ulx[1] - layout.buttons_ulx[0];
+    const int32_t shift = model.HasColorButtons() ? step / 2 : 0;
+    int32_t buttons_ulx[3] = {layout.buttons_ulx[0] - shift, layout.buttons_ulx[1] + step - shift,
+                              layout.buttons_ulx[2] + step - shift};
+
+    if (!model.HasColorButtons()) {
+        buttons_ulx[1] = layout.buttons_ulx[1];
+        buttons_ulx[2] = layout.buttons_ulx[2];
+    }
+
+    button_defaults = CreateButton(HELPOK_U, HELPOK_D, buttons_ulx[0], layout.buttons_uly, model.GetRestoreCaption(),
+                                   AI_SETTINGS_MENU_KEY_DEFAULTS, KCARG0);
+
+    if (model.HasColorButtons()) {
+        button_default_colors = CreateButton(HELPOK_U, HELPOK_D, buttons_ulx[0] + step, layout.buttons_uly, _(de2e),
+                                             AI_SETTINGS_MENU_KEY_DEFAULT_COLORS, KCARG0);
+    }
+
     button_cancel =
-        CreateButton(HELPOK_U, HELPOK_D, layout.buttons_ulx[1], layout.buttons_uly, _(2879), GNW_KB_KEY_ESCAPE, NCANC0);
+        CreateButton(HELPOK_U, HELPOK_D, buttons_ulx[1], layout.buttons_uly, _(2879), GNW_KB_KEY_ESCAPE, NCANC0);
     button_ok =
-        CreateButton(HELPOK_U, HELPOK_D, layout.buttons_ulx[2], layout.buttons_uly, _(da62), GNW_KB_KEY_RETURN, NDONE0);
+        CreateButton(HELPOK_U, HELPOK_D, buttons_ulx[2], layout.buttons_uly, _(da62), GNW_KB_KEY_RETURN, NDONE0);
 
     DrawInfo();
 
@@ -2062,6 +2109,7 @@ AiSettingsMenu::~AiSettingsMenu() {
     delete button_ok;
     delete button_cancel;
     delete button_defaults;
+    delete button_default_colors;
 
     for (auto button : popup_buttons) {
         delete button;
@@ -2715,6 +2763,8 @@ bool AiSettingsMenu::Run() {
                     button_cancel->PlaySound();
                 } else if (value == AI_SETTINGS_MENU_KEY_DEFAULTS) {
                     button_defaults->PlaySound();
+                } else if (value == AI_SETTINGS_MENU_KEY_DEFAULT_COLORS && button_default_colors) {
+                    button_default_colors->PlaySound();
                 } else if (!row_buttons.empty()) {
                     row_buttons[0]->PlaySound();
                 }
@@ -2733,6 +2783,15 @@ bool AiSettingsMenu::Run() {
         } else if (key == AI_SETTINGS_MENU_KEY_DEFAULTS) {
             model.RestoreDefaults(in_game);
             info_text.clear();
+
+            DrawRows();
+            DrawInfo();
+
+            win_draw_rect(window.id, &window.window);
+
+        } else if (key == AI_SETTINGS_MENU_KEY_DEFAULT_COLORS) {
+            model.RestoreDefaultColors();
+            info_text = _(de2f);
 
             DrawRows();
             DrawInfo();
