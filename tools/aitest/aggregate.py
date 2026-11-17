@@ -10,6 +10,9 @@ units_built at the checkpoints, the relative asset value (asset value divided by
 game), survival rate, mean rank by asset_value at the end, and a head-to-head table (share of the games in which the
 row label ended with more assets than the column label).
 
+Combat section: kills, kills_value, losses_value, damage_dealt and territory at the checkpoints, the mean first attack
+and first hit turn, and the value exchange ratio per label. Result files of older builds lack these keys (read as 0).
+
 Growth tables (batch SG-T): per label the mean and spread of mines, mined_raw, capacity, factories, units_combat,
 turrets and the relative asset value at each checkpoint (--checkpoints, "final" is always added). With --base LABEL the
 paired difference to the team of that label in the same (map, seed, team slot) cell is given for every other label
@@ -32,7 +35,9 @@ CHECKPOINTS = [25, 50, 75, 100, "final"]
 FIELDS = ["asset_value", "capacity", "mines", "factories", "units_built", "buildings", "units_combat", "surveyors",
           "stored_raw", "stored_fuel", "stored_gold", "casualties", "team_points", "research_levels", "eliminated",
           "turrets", "mined_raw", "mined_fuel", "mined_gold", "storage_raw", "mines_waiting", "mines_building",
-          "constructors", "engineers", "builders_idle", "ecospheres", "turns_left", "power_short", "turn_ms"]
+          "constructors", "engineers", "builders_idle", "ecospheres", "turns_left", "power_short", "turn_ms",
+          "kills", "kills_value", "losses_value", "damage_dealt", "first_attack_turn", "first_hit_turn", "territory"]
+COMBAT = ["kills", "kills_value", "losses_value", "damage_dealt", "territory"]
 # David's mine counts on Rich resources: (map kind, turn) -> mines
 REFERENCE = {"112 map (NORMAL_GREEN)": {21: 7, 42: 14}, "LARGE_GREEN": {78: 28, 122: 84, 172: 171}}
 GROWTH = ["mines", "mined_raw", "capacity", "factories", "units_combat", "turrets"]
@@ -250,6 +255,32 @@ def main():
             for name, ref in REFERENCE.items():
                 cells = [str(ref[cp]) if cp in ref else "-" for cp in CHECKPOINTS]
                 out.append("| David, %s | %s |" % (name, " | ".join(cells)))
+    out.append("\n## Combat\n")
+    for field in COMBAT:
+        out.append("\n### Combat: %s (mean ± sd)\n" % field)
+        out.append("| %s | " % args.group + " | ".join("turn %s" % cp if cp != "final" else "final" for cp in CHECKPOINTS) + " |")
+        out.append("|---|" + "---|" * len(CHECKPOINTS))
+        for label in labels:
+            cells = [fmt(*mean_sd(stats[label].get((field, cp), [])), digits=0) for cp in CHECKPOINTS]
+            out.append("| %s | %s |" % (label, " | ".join(cells)))
+    out.append("\n### Combat: first attack and first hit (mean turn of the team-games in which it happened)\n")
+    out.append("| %s | team-games | first_attack_turn | share | first_hit_turn | share |" % args.group)
+    out.append("|---|---|---|---|---|---|")
+    for label in labels:
+        finals = {f: stats[label].get((f, "final"), []) for f in ("first_attack_turn", "first_hit_turn")}
+        cells = []
+        for f in ("first_attack_turn", "first_hit_turn"):
+            happened = [v for v in finals[f] if v > 0]
+            cells.append("%.1f" % statistics.mean(happened) if happened else "-")
+            cells.append("%.0f%%" % (100.0 * len(happened) / len(finals[f])) if finals[f] else "-")
+        out.append("| %s | %d | %s |" % (label, len(finals["first_attack_turn"]), " | ".join(cells)))
+    out.append("\n### Combat: value exchange ratio at the end (sum of kills_value / sum of losses_value)\n")
+    out.append("| %s | kills_value | losses_value | ratio |" % args.group)
+    out.append("|---|---|---|---|")
+    for label in labels:
+        kv = sum(stats[label].get(("kills_value", "final"), []))
+        lv = sum(stats[label].get(("losses_value", "final"), []))
+        out.append("| %s | %d | %d | %s |" % (label, kv, lv, "%.2f" % (kv / lv) if lv else "-"))
     if args.base:
         paired_table(games, args.base, labels, out, [cp for cp in CHECKPOINTS if cp != "final"] + ["final"])
     out.append("\n### Survival and rank at the end\n")

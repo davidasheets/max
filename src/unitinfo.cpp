@@ -29,6 +29,7 @@
 #include "ai.hpp"
 #include "ailog.hpp"
 #include "aitargeting.hpp"
+#include "autoplay.hpp"
 #include "builder.hpp"
 #include "buildmenu.hpp"
 #include "cargo.hpp"
@@ -1637,6 +1638,12 @@ void UnitInfo::AttackUnit(UnitInfo* enemy, int32_t attack_potential, int32_t dir
 
         /* the damage in material, for computer players that hold a grudge */
         if (enemy->team != team) {
+            Autoplay_RecordDamage(enemy->team, team, attack_damage);
+
+            if (hits == 0) {
+                Autoplay_RecordKill(enemy->team, this);
+            }
+
             const int32_t base_hits = std::max<int32_t>(1, GetBaseValues()->GetAttribute(ATTRIB_HITS));
 
             AiTargeting_RecordDamage(team, enemy->team, (attack_damage * GetNormalRateBuildCost()) / base_hits);

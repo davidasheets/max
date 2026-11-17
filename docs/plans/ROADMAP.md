@@ -86,6 +86,7 @@ Item numbers are the ones used with the user (David).
 | 66 fast AI test games: repeatable autoplay (synchronous paths, fixed think budget per tick, tick-counted turn timer), task list and threat map cache fixes, attack reserve request cap, autoplay `load` and early stop, `fast_computer_turns` (Controls, default on), tools/aitest runner for Linux and Windows (WSL) | 1af779d and earlier | plan docs/plans/settings-layout-and-fast-ai.md part 2; tools/aitest/README.md |
 | 64 cycle category button: the letter is drawn like the Play/Pause glyphs (blocky 2 px strokes, lit edges up/left in the cream of the Play glyph, shaded edges down/right in its red); A-Z table, other characters fall back to the text font | item 64 commit | game_manager.cpp `GameManager_CycleGlyphs`, `GameManager_DrawCycleLetter` |
 | 61 auto repair units on Auto/Auto upg did not move while own units nearby needed upgrades: fixed by the review fixes (adjacent units first, team check for upgrades), verified by David in his game | review fixes commit | src/taskautorepair.cpp |
+| 68 AI test combat metrics: kills, kills_value, losses_value, damage_dealt, first_attack_turn, first_hit_turn, territory (squares in scan range of own buildings) per metrics line; Combat section and value exchange ratio in the aitest report | item 68 commit | autoplay.cpp `Autoplay_RecordDamage`/`Autoplay_RecordKill` called from `UnitInfo::AttackUnit`; aggregate.py; plan docs/plans/batch-68-combat-metrics.md |
 
 ### In-game verification (docs/plans/verify-tests.md, results in docs/plans/verify-results.md)
 Verified in the harness on 2026-11-08 (S1-S13, S15, N1-N7; N6 failed on the client, fixed in ba797e7 and passed on
@@ -119,7 +120,6 @@ Findings to look at (passed, but not ideal):
 | 8d | Test: economy drivers (surveyors, builder cargo and stock counted against mines, 5C 4E start, constructor cap) | S | Sonnet, test only | plan docs/plans/ai-economy-drivers.md |
 | 62 | Bug: the economy display is messed up — find out what David sees (screenshot or description of the wrong values), diagnose and fix | M | Opus investigates, then Sonnet | bug report |
 | 63 | Bug: the unit display showed several hit lines at the same time, overlapping each other — reproduce, diagnose the status line drawing, fix | M | Opus investigates, then Sonnet | bug report |
-| 68 | (in progress) AI test combat metrics: kills and losses by value, territory held, turn of the first attack, in the autoplay metrics and the aitest report | S | Opus plan, Sonnet | David 2026-11-17 |
 | 69 | Automatic AI baseline check: a fixed aitest spec run after each bundle, report compared with the previous baseline to catch AI regressions | S | Opus | David 2026-11-17 |
 | 70 | AI defends mines: raids on mines and builders get a response (nearby combat units, a turret order); check in test games first | M | Opus investigates, then Sonnet | David 2026-11-17 |
 | 71 | AI economy preset "Auto": chosen from map size, resources and team count, mapping decided from aitest results | S-M | Opus + aitest | David 2026-11-17 |

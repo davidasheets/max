@@ -139,6 +139,14 @@ The metrics are one JSON line per team at the start of every turn and a final li
 - factories by type, units built, combat units and turrets;
 - research, score, casualties and builders (idle and busy);
 - whether the team was eliminated;
+- combat, cumulative per team from the start of the game: `kills` (enemy units and buildings destroyed; a unit inside a
+  destroyed transport counts for the team that destroyed the transport), `kills_value` (their build cost, the same
+  value as in the asset value), `losses_value` (the value of the team's own units and buildings destroyed by enemies;
+  `casualties` counts all losses, also self-inflicted ones), `damage_dealt` (hit points taken from enemy units and
+  buildings), `first_attack_turn` and `first_hit_turn` (turn of the first damage dealt and received, 0 = not yet);
+  the counters are not in save files, a game started from a save counts from the load;
+- `territory`: the map squares within the scan range of the team's stationary units (connectors, roads, bridges,
+  platforms and mines excluded), each square once;
 - `turn_ms`.
 
 The report shows, per arm:
@@ -146,6 +154,9 @@ The report shows, per arm:
 - the relative asset value (1.00 is the mean of the game);
 - assets, capacity, mines, factories and units built at turns 25, 50, 75, 100 and at the end;
 - survival;
+- a combat section: kills, kills_value, losses_value, damage_dealt and territory at the checkpoints, the mean first
+  attack and first hit turn (with the share of team-games in which it happened) and the value exchange ratio
+  (kills_value / losses_value, "-" when nothing was lost);
 - a head-to-head table: how often each arm ended with more assets than each other arm.
 
 `aggregate.py` has more options, such as checkpoints, a base arm for paired differences and a world filter. See the

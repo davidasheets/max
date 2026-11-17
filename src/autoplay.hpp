@@ -70,6 +70,19 @@ enum AutoplaySwitch : int32_t {
 /* The value of a switch of the team, or \p normal when autoplay is off or the team does not set the switch. */
 [[nodiscard]] int32_t Autoplay_GetSwitch(uint16_t team, AutoplaySwitch id, int32_t normal);
 
+/* Combat metrics (kills, kills_value, losses_value, damage_dealt, first_attack_turn, first_hit_turn of the metrics
+ * lines). Called where an attack takes hit points from a unit (UnitInfo::AttackUnit()); they do nothing unless autoplay
+ * is on, and ignore attacks within a team. The counters start at 0 when the game starts or is loaded, they are not
+ * saved.
+ */
+void Autoplay_RecordDamage(uint16_t attacker_team, uint16_t target_team, int32_t damage);
+
+/* The target was destroyed by the team: counts a kill and the losses of the target's team, with its build cost, for the
+ * target and the units inside it when it is a transport or hangar.
+ */
+class UnitInfo;
+void Autoplay_RecordKill(uint16_t attacker_team, const UnitInfo* target);
+
 /* Called at the start of every game turn. Writes the metrics, and at the end of the game writes the final metrics and
  * ends the process.
  */

@@ -128,6 +128,21 @@ bool Autoplay_ConfigWritten{false};
 std::array<std::array<uint64_t, AUTOPLAY_SWITCH_COUNT>, PLAYER_TEAM_MAX> Autoplay_SwitchUses{};
 std::array<bool, PLAYER_TEAM_MAX> Autoplay_Eliminated{};
 
+/* the combat counters of every team, cumulative from the start (or the load) of the game, see Autoplay_RecordDamage()
+ */
+struct AutoplayCombat {
+    int64_t kills{0};
+    int64_t kills_value{0};
+    int64_t losses_value{0};
+    int64_t damage_dealt{0};
+    int32_t first_attack_turn{0};
+    int32_t first_hit_turn{0};
+};
+
+std::array<AutoplayCombat, PLAYER_TEAM_MAX> Autoplay_Combat{};
+
+void Autoplay_ResetCombat() { Autoplay_Combat.fill(AutoplayCombat{}); }
+
 [[noreturn]] void Autoplay_Exit(int32_t code) {
     if (Autoplay_Output) {
         fclose(Autoplay_Output);
@@ -535,6 +550,11 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     int64_t ecospheres{0};
     int64_t ecospheres_off{0};
     int64_t power_short{0};
+    /* the squares within the scan range of the stationary units, each one counted once */
+    std::vector<uint8_t> territory_map(static_cast<size_t>(std::max<int32_t>(ResourceManager_MapSize.x, 0)) *
+                                           static_cast<size_t>(std::max<int32_t>(ResourceManager_MapSize.y, 0)),
+                                       0);
+    int64_t territory{0};
     /* centers in half squares and the range of the gun turrets, the centers of the other buildings */
     std::vector<std::pair<Point, int32_t>> guns;
     std::vector<Point> targets;
@@ -573,6 +593,30 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
             {
                 const bool big = (unit->flags & BUILDING) != 0;
                 const Point center(unit->grid_x * 2 + (big ? 2 : 1), unit->grid_y * 2 + (big ? 2 : 1));
+
+                if ((unit->flags & STATIONARY) && type != CNCT_4W && type != ROAD && type != BRIDGE &&
+                    type != WTRPLTFM && type != LANDMINE && type != SEAMINE) {
+                    const int32_t scan = unit->GetBaseValues()->GetAttribute(ATTRIB_SCAN);
+                    const int32_t x_min = std::max<int32_t>(0, (center.x - 2 * scan) / 2 - 1);
+                    const int32_t x_max =
+                        std::min<int32_t>(ResourceManager_MapSize.x - 1, (center.x + 2 * scan) / 2 + 1);
+                    const int32_t y_min = std::max<int32_t>(0, (center.y - 2 * scan) / 2 - 1);
+                    const int32_t y_max =
+                        std::min<int32_t>(ResourceManager_MapSize.y - 1, (center.y + 2 * scan) / 2 + 1);
+
+                    for (int32_t y = y_min; y <= y_max; ++y) {
+                        for (int32_t x = x_min; x <= x_max; ++x) {
+                            const int32_t dx = x * 2 + 1 - center.x;
+                            const int32_t dy = y * 2 + 1 - center.y;
+                            uint8_t& mark = territory_map[static_cast<size_t>(y) * ResourceManager_MapSize.x + x];
+
+                            if (!mark && dx * dx + dy * dy <= 4 * scan * scan) {
+                                mark = 1;
+                                ++territory;
+                            }
+                        }
+                    }
+                }
 
                 if (type == GUNTURRT) {
                     guns.emplace_back(center, unit->GetBaseValues()->GetAttribute(ATTRIB_RANGE));
@@ -755,6 +799,13 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     line["units_built"] = info.stats_units_built;
     line["buildings_built"] = info.stats_buildings_built;
     line["casualties"] = casualties;
+    line["kills"] = Autoplay_Combat[team].kills;
+    line["kills_value"] = Autoplay_Combat[team].kills_value;
+    line["losses_value"] = Autoplay_Combat[team].losses_value;
+    line["damage_dealt"] = Autoplay_Combat[team].damage_dealt;
+    line["first_attack_turn"] = Autoplay_Combat[team].first_attack_turn;
+    line["first_hit_turn"] = Autoplay_Combat[team].first_hit_turn;
+    line["territory"] = territory;
     line["team_points"] = info.team_points;
     line["research_levels"] = research_levels;
     line["gold_upgrades"] = info.stats_gold_spent_on_upgrades;
@@ -1038,8 +1089,82 @@ int32_t Autoplay_GetSwitch(uint16_t team, AutoplaySwitch id, int32_t normal) {
     return Autoplay_Config.teams[team].switch_values[id];
 }
 
+void Autoplay_RecordDamage(uint16_t attacker_team, uint16_t target_team, int32_t damage) {
+    if (!Autoplay_IsOn() || attacker_team == target_team || attacker_team >= PLAYER_TEAM_MAX ||
+        target_team >= PLAYER_TEAM_MAX || damage <= 0) {
+        return;
+    }
+
+    AutoplayCombat& attacker = Autoplay_Combat[attacker_team];
+    AutoplayCombat& target = Autoplay_Combat[target_team];
+
+    attacker.damage_dealt += damage;
+
+    if (attacker.first_attack_turn == 0) {
+        attacker.first_attack_turn = GameManager_TurnCounter;
+    }
+
+    if (target.first_hit_turn == 0) {
+        target.first_hit_turn = GameManager_TurnCounter;
+    }
+}
+
+/* a destroyed unit counts as a kill and a loss of its value, like it counts in the asset value */
+static void Autoplay_CountKill(uint16_t attacker_team, const UnitInfo* target) {
+    if (!(target->flags & SELECTABLE) || (target->flags & (GROUND_COVER | EXPLODING | MISSILE_UNIT)) ||
+        target->team >= PLAYER_TEAM_MAX) {
+        return;
+    }
+
+    const int64_t value = target->GetNormalRateBuildCost();
+
+    ++Autoplay_Combat[attacker_team].kills;
+    Autoplay_Combat[attacker_team].kills_value += value;
+    Autoplay_Combat[target->team].losses_value += value;
+}
+
+void Autoplay_RecordKill(uint16_t attacker_team, const UnitInfo* target) {
+    if (!Autoplay_IsOn() || target == nullptr || attacker_team == target->team || attacker_team >= PLAYER_TEAM_MAX) {
+        return;
+    }
+
+    Autoplay_CountKill(attacker_team, target);
+
+    /* the units inside a destroyed transport or hangar are destroyed with it, see UnitsManager_DestroyUnit() */
+    const ResourceID type = target->GetUnitType();
+
+    if (type == HANGAR || type == AIRPLT || type == SEATRANS || type == AIRTRANS || type == CLNTRANS) {
+        SmartList<UnitInfo>* units =
+            (type == HANGAR || type == AIRPLT) ? &UnitsManager_MobileAirUnits : &UnitsManager_MobileLandSeaUnits;
+
+        for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
+            if ((*it).GetOrder() == ORDER_IDLE && (*it).GetParent() == target) {
+                if (attacker_team != (*it).team) {
+                    Autoplay_CountKill(attacker_team, it->Get());
+                }
+
+                const ResourceID held_type = (*it).GetUnitType();
+
+                if (held_type == SEATRANS || held_type == AIRTRANS || held_type == CLNTRANS) {
+                    for (auto it2 = UnitsManager_MobileLandSeaUnits.Begin(),
+                              it2_end = UnitsManager_MobileLandSeaUnits.End();
+                         it2 != it2_end; ++it2) {
+                        if ((*it2).GetOrder() == ORDER_IDLE && (*it2).GetParent() == it->Get() &&
+                            attacker_team != (*it2).team) {
+                            Autoplay_CountKill(attacker_team, it2->Get());
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 void Autoplay_AfterLoad() {
     AutoplayConfig& config = Autoplay_Config;
+
+    /* a loaded game counts the combat from the load */
+    Autoplay_ResetCombat();
 
     if (config.load.empty()) {
         return;
@@ -1138,6 +1263,7 @@ void Autoplay_Run() {
     }
 
     Autoplay_StartTime = SDL_GetTicks();
+    Autoplay_ResetCombat();
 
     if (!Autoplay_Config.load.empty()) {
         SDL_Log("Autoplay: save %s, seed %u, %i turns.", Autoplay_Config.load.c_str(),
