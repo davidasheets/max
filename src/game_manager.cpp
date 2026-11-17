@@ -443,6 +443,10 @@ static void MoveUnits_UpdateButton();
 static bool MoveUnits_IsOn();
 static void GameManager_MenuClickMoveUnitsButton();
 static void GameManager_TryEndTurn();
+static void MoveUnits_ProcessStartOfTurn();
+
+/* item 79: the turn of the team began, its queued moves may go on at the start of the turn */
+static bool MoveUnits_StartOfTurnPending[PLAYER_TEAM_MAX];
 static void GameManager_MenuClickFindButton();
 static void GameManager_MenuClickScanButton(bool rest_state);
 static void GameManager_MenuClickChatGoalButton();
@@ -555,6 +559,7 @@ void GameManager_TeamTurnTurnBased(int32_t& game_state) {
             }
 
             UnitsManager_TeamInfo[team].finished_turn = false;
+            MoveUnits_StartOfTurnPending[team] = (game_state != GAME_STATE_10_LOAD_GAME);
 
             GameManager_UpdateGui(team, game_state, enable_autosave);
 
@@ -691,6 +696,7 @@ bool GameManager_TeamTurnFinish(uint32_t turn_counter_session_start, uint16_t te
         } else {
             for (uint8_t team = 0; team < PLAYER_TEAM_MAX - 1; ++team) {
                 UnitsManager_TeamInfo[team].finished_turn = false;
+                MoveUnits_StartOfTurnPending[team] = true;
             }
 
             GameManager_UpdateScoreGraph();
@@ -6681,6 +6687,7 @@ bool GameManager_ProcessTick(bool render_screen) {
     }
 
     GameManager_UpdateHeldCircles();
+    MoveUnits_ProcessStartOfTurn();
 
     if (GameManager_SyncTurnTimer()) {
         GameManager_DrawTurnTimer(GameManager_TurnTimerValue);
@@ -10837,6 +10844,43 @@ static int32_t MoveUnits_ForEachResumable(SmartList<UnitInfo>& list, bool resume
     }
 
     return count;
+}
+
+/* Item 79: with "queued_moves_time" 0 (Controls, Moves: "Other units move at" Start of turn) the queued moves of the
+ * player's units go on by themselves at the start of the team's turn, as the Move Units button would move them; with 1
+ * (End of turn, the default and the original game) they wait for End Turn, the Move Units button or Done. Auto units
+ * have their own options (auto_move_time_*, see autounits.hpp). Once per turn of the team, when the turn has begun and
+ * nothing is moving or firing; not in network games, and not right after a load.
+ */
+static void MoveUnits_ProcessStartOfTurn() {
+    const uint16_t team = GameManager_PlayerTeam;
+
+    if (team >= PLAYER_TEAM_MAX || !MoveUnits_StartOfTurnPending[team]) {
+        return;
+    }
+
+    if (Remote_IsNetworkGame || ResourceManager_GetSettings()->GetNumericValue("queued_moves_time", 1) != 0) {
+        MoveUnits_StartOfTurnPending[team] = false;
+        return;
+    }
+
+    if (GameManager_GameState != GAME_STATE_8_IN_GAME || !GameManager_IsMainMenuEnabled ||
+        UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_PLAYER || UnitsManager_TeamInfo[team].finished_turn ||
+        !GameManager_IsActiveTurn(team) || Access_AreTaskEventsPending()) {
+        return;
+    }
+
+    MoveUnits_StartOfTurnPending[team] = false;
+
+    for (SmartList<UnitInfo>* list : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
+        for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+            UnitInfo* const unit = it->Get();
+
+            if (!AutoUnits_IsAuto(unit) && MoveUnits_CanResume(unit)) {
+                UnitsManager_ResumePath(unit);
+            }
+        }
+    }
 }
 
 static void GameManager_MenuClickMoveUnitsButton() {

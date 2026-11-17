@@ -250,6 +250,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"auto_move_time_repair", {0, "PREFERENCES"}},
     {"auto_move_time_supply", {0, "PREFERENCES"}},
     {"auto_move_time_bulldozers", {0, "PREFERENCES"}},
+    {"queued_moves_time", {1, "PREFERENCES"}},
     {"warn_trapped_builder", {1, "PREFERENCES"}},
     {"warn_debris_overflow", {1, "PREFERENCES"}},
     {"grid_emphasis", {0, "PREFERENCES"}},

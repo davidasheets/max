@@ -475,9 +475,18 @@ in games saved before it existed (these start with the default, Yes). With the r
 scouts that were on Auto stop at their next turn.
 
 
+### Queued moves
+
+A unit you sent further than its movement points reach keeps the rest of its path. In the original game it goes on with
+it when you press End Turn (before the turn ends, the turn waits for it), with the Move button of the top bar, or with
+Done in its popup menu. With "Other units move at" set to Start of turn (Controls, Moves page, `queued_moves_time` 0 in
+`PREFERENCES`, 1 = End of turn by default) these units go on as soon as your turn begins, once per turn, when nothing
+is moving or firing yet; a unit you stop or give another order during the turn keeps that order. Units on Auto have
+their own options (next section). Not in network games, and not right after loading a game (the next turn does it).
+
 ### Auto units move at the start or the end of the turn
 
-Each kind of auto unit of a human player has its own preference for when it moves, on the Auto units page of the
+Each kind of auto unit of a human player has its own preference for when it moves, on the Moves page of the
 Controls dialog (the settings `auto_move_time_scouts`, `auto_move_time_surveyors`, `auto_move_time_repair`,
 `auto_move_time_supply` and `auto_move_time_bulldozers` in `PREFERENCES`, 0 = Start of turn by default, 1 = End of turn).
 A repair unit counts for repair on Auto repair and Auto upgrade alike.
@@ -821,8 +830,8 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 ### Controls dialog
 
 The Controls... button opens the buttons and quick actions, on three pages. The first two only give a faster way to do
-something the game already allows; the third, Auto units, says when the auto units move (see Auto units move at the
-start or the end of the turn).
+something the game already allows; the third, Moves, says when queued moves go on and when the auto units move (see Auto units move at the
+start or the end of the turn, and Queued moves).
 
 | Page | Row in the dialog | Setting | What it does |
 |---|---|---|---|
@@ -838,11 +847,12 @@ start or the end of the turn).
 | Panel buttons | Tasks button | `end_turn_checklist` (1) | the drop-down button left of End Turn that lists what is unfinished, see End turn checklist |
 | Panel buttons | Move units button | `move_units_button` (1) | the Move button that makes units with a move to finish move now, see Move units button |
 | Panel buttons | Fast computer turns | `fast_computer_turns` (1) | the computer players' turns do not wait for the clock once every human player has ended the turn, see Fast computer turns (not in network games) |
-| Auto units | Scouts move at | `auto_move_time_scouts` (0) | Start of turn (0) or End of turn (1) for scouts, AWACs and fast boats on Auto, see Auto units move at the start or the end of the turn |
-| Auto units | Surveyors move at | `auto_move_time_surveyors` (0) | the same for surveyors on Auto survey |
-| Auto units | Repair units move at | `auto_move_time_repair` (0) | the same for repair units on Auto repair or Auto upgrade |
-| Auto units | Supply trucks move at | `auto_move_time_supply` (0) | the same for supply trucks on Auto |
-| Auto units | Bulldozers move at | `auto_move_time_bulldozers` (0) | the same for bulldozers on Auto |
+| Moves | Other units move at | `queued_moves_time` (1) | Start of turn (0) or End of turn (1, as in the original game) for the queued moves of your units that are not on Auto, see Queued moves |
+| Moves | Scouts move at | `auto_move_time_scouts` (0) | Start of turn (0) or End of turn (1) for scouts, AWACs and fast boats on Auto, see Auto units move at the start or the end of the turn |
+| Moves | Surveyors move at | `auto_move_time_surveyors` (0) | the same for surveyors on Auto survey |
+| Moves | Repair units move at | `auto_move_time_repair` (0) | the same for repair units on Auto repair or Auto upgrade |
+| Moves | Supply trucks move at | `auto_move_time_supply` (0) | the same for supply trucks on Auto |
+| Moves | Bulldozers move at | `auto_move_time_bulldozers` (0) | the same for bulldozers on Auto |
 
 ### Keys dialog
 

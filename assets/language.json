@@ -10478,7 +10478,7 @@
 			"en-US": "Auto scouting"
 		},
 		"de1e": {
-			"en-US": "Auto units"
+			"en-US": "Moves"
 		},
 		"de1f": {
 			"en-US": "Start of turn"
@@ -10512,6 +10512,12 @@
 		},
 		"de29": {
 			"en-US": "When your supply trucks on Auto move. Start of turn: they drive as soon as the turn begins. End of turn: they pick no new job during the turn and move when you press End Turn. A delivery in progress goes on."
+		},
+		"de2b": {
+			"en-US": "Other units move at"
+		},
+		"de2c": {
+			"en-US": "When your units that are not on Auto go on with a move they could not finish in the last turn. Start of turn: as soon as your turn begins, as the Move button would move them. End of turn (as in the original game): when you press End Turn, the Move button or Done."
 		},
 		"de2a": {
 			"en-US": "When your bulldozers on Auto move. Start of turn: they drive as soon as the turn begins. End of turn: they pick no new job during the turn and move when you press End Turn. Clearing in progress goes on."
