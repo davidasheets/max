@@ -561,8 +561,13 @@ bool TaskAutoRepair::Execute(UnitInfo& unit_) {
 
     const Point position(unit->grid_x, unit->grid_y);
 
+    /* the unit moves at the end of the turn (item 78): a job at the unit it stands at goes on, but it picks no new job
+     * and drives nowhere before the player ends the turn
+     */
+    const bool may_pick = AutoUnits_MayPickJob(&*unit);
+
     /* empty cargo can never pay for a job: fill up before looking for work */
-    if (unit->storage <= 0 && Refill()) {
+    if (may_pick && unit->storage <= 0 && Refill()) {
         idle_turn = -1;
 
         return true;
@@ -580,6 +585,10 @@ bool TaskAutoRepair::Execute(UnitInfo& unit_) {
 
         /* the work is done, the unit is gone or the mode changed: decide again */
         ReleaseTarget();
+    }
+
+    if (!may_pick) {
+        return false;
     }
 
     bool material_needed = false;

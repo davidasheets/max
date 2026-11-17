@@ -10477,6 +10477,45 @@
 		"de1d": {
 			"en-US": "Auto scouting"
 		},
+		"de1e": {
+			"en-US": "Auto units"
+		},
+		"de1f": {
+			"en-US": "Start of turn"
+		},
+		"de20": {
+			"en-US": "End of turn"
+		},
+		"de21": {
+			"en-US": "Scouts move at"
+		},
+		"de22": {
+			"en-US": "Surveyors move at"
+		},
+		"de23": {
+			"en-US": "Repair units move at"
+		},
+		"de24": {
+			"en-US": "Supply trucks move at"
+		},
+		"de25": {
+			"en-US": "Bulldozers move at"
+		},
+		"de26": {
+			"en-US": "When your scouts, AWACs and fast boats on Auto move. Start of turn: they drive as soon as the turn begins. End of turn: they wait where they are and move when you press End Turn; the turn ends when they are done. In enemy fire they back off at once."
+		},
+		"de27": {
+			"en-US": "When your surveyors on Auto survey move. Start of turn: they drive as soon as the turn begins. End of turn: they wait where they are and move when you press End Turn; the turn ends when they are done. In enemy fire they back off at once."
+		},
+		"de28": {
+			"en-US": "When your repair units on Auto repair or Auto upgrade move. Start of turn: they drive as soon as the turn begins. End of turn: they pick no new job during the turn and move when you press End Turn. A repair in progress goes on."
+		},
+		"de29": {
+			"en-US": "When your supply trucks on Auto move. Start of turn: they drive as soon as the turn begins. End of turn: they pick no new job during the turn and move when you press End Turn. A delivery in progress goes on."
+		},
+		"de2a": {
+			"en-US": "When your bulldozers on Auto move. Start of turn: they drive as soon as the turn begins. End of turn: they pick no new job during the turn and move when you press End Turn. Clearing in progress goes on."
+		},
 		"ddb0": {
 			"en-US": "Draw auto area",
 			"fr-FR": "Dessiner zone auto",

@@ -2977,7 +2977,9 @@ void UnitsManager_PerformAutoSurvey(UnitInfo* unit) {
 
                     } else {
                         /* a move left from an earlier turn is checked again before it goes on (item 58) */
-                        AutoUnits_CheckMoveDanger(unit);
+                        if (!AutoUnits_CheckMoveDanger(unit)) {
+                            AutoUnits_ResumeMove(unit);
+                        }
 
                         if (!unit->GetTask()) {
                             Ai_EnableAutoSurvey(unit);

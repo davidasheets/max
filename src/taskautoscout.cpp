@@ -380,11 +380,18 @@ bool TaskAutoScout::Execute(UnitInfo& unit_) {
         return true;
     }
 
+    /* it waits for orders: it has arrived, or the move was cancelled */
+    if (!AutoUnits_MayPickJob(&*unit)) {
+        /* the unit moves at the end of the turn (item 78): it stays where it is until the player ends the turn */
+        ReleaseClaim();
+
+        return false;
+    }
+
     if (idle_turn == GameManager_TurnCounter && SDL_GetTicks() < idle_tick) {
         return false;
     }
 
-    /* it waits for orders: it has arrived, or the move was cancelled */
     ReleaseClaim();
 
     if (unit->speed <= 0) {

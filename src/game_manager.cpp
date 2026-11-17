@@ -976,6 +976,13 @@ bool GameManager_RefreshOrders(uint16_t team, bool check_production) {
         }
     }
 
+    /* auto units that move at the end of the turn pick their jobs and order their moves now, so that the end of the
+     * turn waits for them (item 78)
+     */
+    if (is_player && !Remote_IsNetworkGame) {
+        AutoUnits_RunEndTurnPass(team);
+    }
+
     Access_RenewAttackOrders(UnitsManager_MobileLandSeaUnits, team);
     Access_RenewAttackOrders(UnitsManager_MobileAirUnits, team);
 

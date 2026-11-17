@@ -75,6 +75,25 @@ bool AutoUnits_CheckMoveDanger(UnitInfo* unit);
  */
 bool AutoUnits_ResumeMove(UnitInfo* unit);
 
+/* The unit is an auto unit of a human player (not in network games) whose kind has the preference "End of turn"
+ * (auto_move_time_scouts, _surveyors, _repair, _supply, _bulldozers, item 78): it picks no job and orders no move
+ * during the turn, and does not continue a move of an earlier turn at the start of the turn. Its moves are ordered by
+ * AutoUnits_RunEndTurnPass when the player ends the turn.
+ */
+[[nodiscard]] bool AutoUnits_MovesAtEndOfTurn(const UnitInfo* unit);
+
+/* The task of an auto unit may pick a job (and so order a move) now: the unit moves at the start of the turn, or the
+ * end of turn pass is running. Leaving enemy fire does not ask, it acts at once.
+ */
+[[nodiscard]] bool AutoUnits_MayPickJob(const UnitInfo* unit);
+
+/* The player of \p team ends the turn: every auto unit of the team with "End of turn" that waits for orders and has
+ * movement points left lets its task pick its job and order its move now, synchronously, so that the end of the turn
+ * waits for the moves (Access_AreTaskEventsPending). A move left from an earlier turn is continued by the end of the
+ * turn like the moves of other units. Called by GameManager_RefreshOrders before the team is marked as finished.
+ */
+void AutoUnits_RunEndTurnPass(uint16_t team);
+
 /* A unit that avoids danger and stands where a known enemy can fire at it moves to the nearest square it can reach
  * that is out of fire. True if a move was ordered; false if the unit is safe, cannot move, no safe square is in
  * reach, or the same move was tried from this square in this turn already.

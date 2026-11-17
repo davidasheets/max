@@ -488,8 +488,13 @@ bool TaskAutoSupply::Execute(UnitInfo& unit_) {
 
     const Point position(unit->grid_x, unit->grid_y);
 
+    /* the unit moves at the end of the turn (item 78): a job at the builder it stands at goes on, but it picks no new
+     * job and drives nowhere before the player ends the turn
+     */
+    const bool may_pick = AutoUnits_MayPickJob(&*unit);
+
     /* empty cargo can never pay for a delivery: fill up before looking for work */
-    if (unit->storage <= 0 && Refill()) {
+    if (may_pick && unit->storage <= 0 && Refill()) {
         idle_turn = -1;
 
         return true;
@@ -505,6 +510,10 @@ bool TaskAutoSupply::Execute(UnitInfo& unit_) {
 
         /* the builder is supplied, gone or no longer short: decide again */
         ReleaseTarget();
+    }
+
+    if (!may_pick) {
+        return false;
     }
 
     bool material_needed = false;

@@ -50,6 +50,8 @@ add_executable(
     ../src/bugreportfolder.cpp
     scoutmap.cpp
     ../src/scoutmap.cpp
+    automovetime.cpp
+    ../src/automovetime.cpp
 )
 
 if(NOT BUILD_SHARED_LIBS)

@@ -556,6 +556,11 @@ bool TaskAutoBulldozer::Execute(UnitInfo& unit_) {
         ReleaseTarget();
     }
 
+    /* the unit moves at the end of the turn (item 78): no new job and no drive before the player ends the turn */
+    if (!AutoUnits_MayPickJob(&*unit)) {
+        return false;
+    }
+
     if (PickTarget() || (unit->storage > 0 && Deliver())) {
         idle_turn = -1;
 

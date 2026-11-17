@@ -28,14 +28,18 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "access.hpp"
+#include "ai.hpp"
 #include "ailog.hpp"
+#include "automovetime.hpp"
 #include "complex.hpp"
 #include "enemyrange.hpp"
 #include "game_manager.hpp"
 #include "message_manager.hpp"
 #include "paths_manager.hpp"
+#include "remote.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "surveycoordination.hpp"
@@ -63,6 +67,81 @@ struct AutoUnits_Escape {
 
 /* the last escape attempt of each unit, so that a failed move is not ordered again and again */
 std::map<uint16_t, AutoUnits_Escape> AutoUnits_Escapes;
+
+/* the end of turn pass is running: the tasks of units that move at the end of the turn may act */
+bool AutoUnits_EndTurnPassActive{false};
+
+AutoMoveKind AutoUnits_GetMoveKind(const UnitInfo* unit) {
+    return AutoMoveTime_GetKind(unit->auto_survey, unit->auto_bulldozer, unit->auto_repair || unit->auto_upgrade,
+                                unit->auto_supply, unit->auto_scout);
+}
+
+/* lets the task of the unit pick its job now; the surveyor searches in steps over several calls */
+void AutoUnits_ActNow(UnitInfo* unit) {
+    if (unit->hits <= 0 || unit->speed <= 0 || unit->GetUnitList() || unit->GetOrder() != ORDER_AWAIT ||
+        unit->GetOrderState() != ORDER_STATE_EXECUTING_ORDER) {
+        return;
+    }
+
+    uint8_t task_type;
+
+    switch (AutoUnits_GetMoveKind(unit)) {
+        case AUTO_MOVE_KIND_SCOUT:
+            task_type = TaskType_TaskAutoScout;
+            AutoScout_UpdateTask(unit);
+            break;
+
+        case AUTO_MOVE_KIND_SURVEYOR:
+            task_type = TaskType_TaskAutoSurvey;
+
+            if (!unit->GetTask()) {
+                Ai_EnableAutoSurvey(unit);
+            }
+
+            break;
+
+        case AUTO_MOVE_KIND_REPAIR:
+            task_type = TaskType_TaskAutoRepair;
+            AutoRepair_UpdateTask(unit);
+            break;
+
+        case AUTO_MOVE_KIND_SUPPLY:
+            task_type = TaskType_TaskAutoSupply;
+            AutoSupply_UpdateTask(unit);
+            break;
+
+        case AUTO_MOVE_KIND_BULLDOZER:
+            task_type = TaskType_TaskAutoBulldozer;
+
+            if (!unit->GetTask()) {
+                Ai_EnableAutoBulldozer(unit);
+            }
+
+            break;
+
+        default:
+            return;
+    }
+
+    SmartPointer<Task> task(unit->GetTask());
+
+    if (!task || task->GetType() != task_type) {
+        return;
+    }
+
+    /* the search of the surveyor pauses after a few steps and goes on with the next call, until it ordered a move or
+     * gave up; the other tasks decide in one call
+     */
+    const int32_t max_calls = (task_type == TaskType_TaskAutoSurvey) ? 2000 : 1;
+
+    for (int32_t call = 0; call < max_calls; ++call) {
+        if (unit->GetTask() != task.Get() || unit->GetOrder() != ORDER_AWAIT || !unit->IsReadyForOrders(task.Get())) {
+            break;
+        }
+
+        task->Execute(*unit);
+    }
+}
 
 }  // namespace
 
@@ -100,9 +179,49 @@ bool AutoUnits_IsSquareDangerous(UnitInfo* unit, Point square) {
     return AutoUnits_AvoidsDanger(unit) && EnemyRange_IsSquareThreatened(unit, square);
 }
 
+bool AutoUnits_MovesAtEndOfTurn(const UnitInfo* unit) {
+    if (Remote_IsNetworkGame || UnitsManager_TeamInfo[unit->team].team_type != TEAM_TYPE_PLAYER) {
+        return false;
+    }
+
+    const char* const key = AutoMoveTime_GetSettingKey(AutoUnits_GetMoveKind(unit));
+
+    return key && AutoMoveTime_IsEndOfTurn(ResourceManager_GetSettings()->GetNumericValue(key, 0));
+}
+
+bool AutoUnits_MayPickJob(const UnitInfo* unit) {
+    return AutoUnits_EndTurnPassActive || !AutoUnits_MovesAtEndOfTurn(unit);
+}
+
+void AutoUnits_RunEndTurnPass(uint16_t team) {
+    if (Remote_IsNetworkGame || UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_PLAYER) {
+        return;
+    }
+
+    std::vector<SmartPointer<UnitInfo>> units;
+
+    for (auto* list : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
+        for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+            if ((*it).team == team && (*it).hits > 0 && AutoUnits_IsAuto(it->Get()) &&
+                AutoUnits_MovesAtEndOfTurn(it->Get())) {
+                units.emplace_back(it->Get());
+            }
+        }
+    }
+
+    AutoUnits_EndTurnPassActive = true;
+
+    for (auto& unit : units) {
+        AutoUnits_ActNow(unit.Get());
+    }
+
+    AutoUnits_EndTurnPassActive = false;
+}
+
 bool AutoUnits_ResumeMove(UnitInfo* unit) {
-    if (!AutoUnits_IsAuto(unit) || unit->hits == 0 || unit->speed <= 0 || unit->path == nullptr ||
-        unit->GetUnitList() || UnitsManager_TeamInfo[unit->team].team_type != TEAM_TYPE_PLAYER ||
+    if (!AutoUnits_IsAuto(unit) || AutoUnits_MovesAtEndOfTurn(unit) || unit->hits == 0 || unit->speed <= 0 ||
+        unit->path == nullptr || unit->GetUnitList() ||
+        UnitsManager_TeamInfo[unit->team].team_type != TEAM_TYPE_PLAYER ||
         UnitsManager_TeamInfo[unit->team].finished_turn || !GameManager_IsActiveTurn(unit->team)) {
         return false;
     }

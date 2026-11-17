@@ -108,13 +108,6 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
     bool result;
 
     if (unit == unit_ && unit->IsReadyForOrders(this) && GameManager_IsActiveTurn(m_team) && unit->speed > 0) {
-        AILOG(log, "Auto survey: Move {} at [{},{}]",
-              ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(), unit->grid_x + 1,
-              unit->grid_y + 1);
-
-        uint32_t hash_team_id = UnitsManager_TeamInfo[m_team].team_units->hash_team_id;
-        TransporterMap map(&*unit, 2, AutoUnits_GetCautionLevel(m_team));
-
         /* a surveyor in enemy fire gets out of it first and looks for a destination from where it stops */
         if (AutoUnits_LeaveDanger(&*unit)) {
             SurveyCoordination_Release(&*unit);
@@ -123,6 +116,18 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
 
             return true;
         }
+
+        /* the unit moves at the end of the turn (item 78): it stays where it is until the player ends the turn */
+        if (!AutoUnits_MayPickJob(&*unit)) {
+            return false;
+        }
+
+        AILOG(log, "Auto survey: Move {} at [{},{}]",
+              ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(), unit->grid_x + 1,
+              unit->grid_y + 1);
+
+        uint32_t hash_team_id = UnitsManager_TeamInfo[m_team].team_units->hash_team_id;
+        TransporterMap map(&*unit, 2, AutoUnits_GetCautionLevel(m_team));
 
         if (radius) {
             int32_t loop_count = 0;

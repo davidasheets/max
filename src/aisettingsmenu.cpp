@@ -1069,6 +1069,7 @@ const char* SettingsText(uint32_t key) { return ResourceManager_GetLanguageEntry
 
 /* the names of the grid lines emphasis and of the cargo the bars of mining stations show */
 constexpr uint32_t SettingsNames_Grid[] = {SETTINGS_TEXT(d76f), SETTINGS_TEXT(d770), SETTINGS_TEXT(d771)};
+constexpr uint32_t SettingsNames_MoveTime[] = {SETTINGS_TEXT(de1f), SETTINGS_TEXT(de20)};
 constexpr uint32_t SettingsNames_Mining[] = {SETTINGS_TEXT(ddcf), SETTINGS_TEXT(ddd0), SETTINGS_TEXT(ddd1),
                                              SETTINGS_TEXT(ddd2)};
 
@@ -1690,7 +1691,18 @@ std::vector<SettingsPage> ControlsModel_MakePages() {
              {SettingsRow_Switch("cycle_buttons", 1, SETTINGS_TEXT(dd8a), SETTINGS_TEXT(dd8b)),
               SettingsRow_Switch("end_turn_checklist", 1, SETTINGS_TEXT(de14), SETTINGS_TEXT(dda1)),
               SettingsRow_Switch("move_units_button", 1, SETTINGS_TEXT(dddd), SETTINGS_TEXT(ddde)),
-              SettingsRow_Switch("fast_computer_turns", 1, SETTINGS_TEXT(ddfa), SETTINGS_TEXT(ddfb))}}};
+              SettingsRow_Switch("fast_computer_turns", 1, SETTINGS_TEXT(ddfa), SETTINGS_TEXT(ddfb))}},
+            {SETTINGS_TEXT(de1e),
+             {SettingsRow_Choice("auto_move_time_scouts", 0, SETTINGS_TEXT(de21), SETTINGS_TEXT(de26),
+                                 SettingsNames_MoveTime, 2),
+              SettingsRow_Choice("auto_move_time_surveyors", 0, SETTINGS_TEXT(de22), SETTINGS_TEXT(de27),
+                                 SettingsNames_MoveTime, 2),
+              SettingsRow_Choice("auto_move_time_repair", 0, SETTINGS_TEXT(de23), SETTINGS_TEXT(de28),
+                                 SettingsNames_MoveTime, 2),
+              SettingsRow_Choice("auto_move_time_supply", 0, SETTINGS_TEXT(de24), SETTINGS_TEXT(de29),
+                                 SettingsNames_MoveTime, 2),
+              SettingsRow_Choice("auto_move_time_bulldozers", 0, SETTINGS_TEXT(de25), SETTINGS_TEXT(de2a),
+                                 SettingsNames_MoveTime, 2)}}};
 }
 
 /* The dialog of the keys: the letter keys of the quick actions, and the keys of the map displays (see hotkeys.hpp),
