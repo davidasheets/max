@@ -401,7 +401,18 @@ int32_t Autoplay_FindWorld(const std::string& name) {
         const std::string prefix = std::string(types[type]) + "_";
 
         if (key.starts_with(prefix) && key.size() == prefix.size() + 1 && key.back() >= '1' && key.back() <= '6') {
-            return static_cast<int32_t>(type) * 6 + (key.back() - '1');
+            const int32_t world = static_cast<int32_t>(type) * 6 + (key.back() - '1');
+
+            /* without the planet's file the game would start on an empty map and crash (SIGFPE) */
+            if (FILE* fp = ResourceManager_OpenFileResource(static_cast<ResourceID>(SNOW_1 + world),
+                                                            ResourceType_GameData)) {
+                fclose(fp);
+
+            } else {
+                Autoplay_Fail("the planet file of " + name + " is missing in the game data folder");
+            }
+
+            return world;
         }
     }
 

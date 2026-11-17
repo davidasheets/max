@@ -21,6 +21,31 @@ if [ ! -x "$BUILD/max-port" ]; then
 fi
 
 cd "$REPO"
+
+# the games read the assets of this version (language, help, PATCHES.RES) from the run root: keep them current
+mkdir -p "$AITEST_RUN_ROOT/max-port"
+for FILE in language.json help.json maxint.json PATCHES.RES; do
+    if [ -f "assets/$FILE" ] && ! cmp -s "assets/$FILE" "$AITEST_RUN_ROOT/max-port/$FILE"; then
+        cp "assets/$FILE" "$AITEST_RUN_ROOT/max-port/$FILE"
+    fi
+done
+
+# the original game files the games need: MAX.RES, COLOR.PAL and the 24 planets (SNOW_1.WRL ... DESERT_6.WRL)
+MISSING=""
+for FILE in MAX.RES COLOR.PAL; do
+    [ -f "$AITEST_RUN_ROOT/data/$FILE" ] || MISSING="$MISSING $FILE"
+done
+for KIND in SNOW CRATER GREEN DESERT; do
+    for N in 1 2 3 4 5 6; do
+        [ -f "$AITEST_RUN_ROOT/data/${KIND}_$N.WRL" ] || MISSING="$MISSING ${KIND}_$N.WRL"
+    done
+done
+if [ -n "$MISSING" ]; then
+    echo "aitest: missing in $AITEST_RUN_ROOT/data:$MISSING" >&2
+    echo "aitest: copy them from the original game folder (e.g. D:\\Games\\GoG\\MAX)" >&2
+    exit 2
+fi
+
 echo "aitest: $EXPERIMENT with $JOBS games at once, run root $AITEST_RUN_ROOT"
 # the timeout of a game is 3 x turns x AITEST_SEC_PER_TURN seconds (default 3: big and long games have slow turns)
 python3 tools/aitest/run.py "$EXPERIMENT" --binary "$BUILD/max-port" --jobs "$JOBS" --sec-per-turn "${AITEST_SEC_PER_TURN:-3}"
