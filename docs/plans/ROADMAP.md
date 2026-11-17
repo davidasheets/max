@@ -117,10 +117,6 @@ Findings to look at (passed, but not ideal):
 | 8b | Tune the AI economy preset values with test runs | M | Opus + test harness | - |
 | 8c | Test: computer players start with full builders (3C 6E / 5C 4E loadouts) against David's early mines | S | Sonnet, test only | done, docs/plans/bs-results.md; plan docs/plans/ai-builder-start.md |
 | 8d | Test: economy drivers (surveyors, builder cargo and stock counted against mines, 5C 4E start, constructor cap) | S | Sonnet, test only | plan docs/plans/ai-economy-drivers.md |
-| 52 | Auto repair units — priority 7 | M | Plan -> Sonnet | plan docs/plans/items-40-43.md |
-| 53 | Auto supply trucks for builders at work — priority 8 | M | Plan -> Sonnet | plan docs/plans/items-40-43.md |
-| 54 | Area (circle or rectangle) for auto units — priority 9 | M | Plan -> Sonnet | plan docs/plans/items-40-43.md |
-| 58 | Default build speed: picking another unit in the build menu goes back to the checked speed (today a cap from the first pick, e.g. Storage Tank x2, sticks) | S | Plan -> Sonnet | plan docs/plans/items-40-43.md |
 | 62 | Bug: the economy display is messed up — find out what David sees (screenshot or description of the wrong values), diagnose and fix | M | Opus investigates, then Sonnet | bug report |
 | 63 | Bug: the unit display showed several hit lines at the same time, overlapping each other — reproduce, diagnose the status line drawing, fix | M | Opus investigates, then Sonnet | bug report |
 
