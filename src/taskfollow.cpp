@@ -103,6 +103,10 @@ bool Follow_IsOn() {
     return !Remote_IsNetworkGame && ResourceManager_GetSettings()->GetNumericValue("follow_button", 1) != 0;
 }
 
+bool Follow_IsLineOn() {
+    return !Remote_IsNetworkGame && ResourceManager_GetSettings()->GetNumericValue("follow_line", 1) != 0;
+}
+
 bool Follow_IsButtonAvailable(const UnitInfo* unit) {
     return Follow_IsOn() && Follow_IsHuman(unit) && Follow_IsMobile(unit) && unit->hits > 0 &&
            unit->GetOrder() != ORDER_BUILD && unit->GetOrder() != ORDER_CLEAR && !Follow_IsStored(unit);

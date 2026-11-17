@@ -10631,25 +10631,25 @@
 			"en-US": "Storage bars: bldg"
 		},
 		"ddc8": {
-			"en-US": "Draws a bar along the left edge of material storages, fuel tanks, gold vaults and mining stations: the store of their complex against its capacity. The color is Building Storage in the Colors window."
+			"en-US": "Draws a bar along the left edge of material storages, fuel tanks, gold vaults and mining stations: the store of their complex against its capacity. Its color is set by the color button of this row."
 		},
 		"ddc9": {
 			"en-US": "Storage bars: units"
 		},
 		"ddca": {
-			"en-US": "Draws a bar along the left edge of units that carry material, fuel or gold (trucks, tankers, constructors, engineers, repair and supply units): the cargo against the capacity. The color is Unit Storage in the Colors window."
+			"en-US": "Draws a bar along the left edge of units that carry material, fuel or gold (trucks, tankers, constructors, engineers, repair and supply units): the cargo against the capacity. Its color is set by the color button of this row."
 		},
 		"ddcb": {
 			"en-US": "Mining bars"
 		},
 		"ddcc": {
-			"en-US": "The bar of mining stations, when Storage bars: bldg is on: material, fuel, gold, or all three side by side in the fixed colors of the FULL badges (material, green, yellow). The arrows or a click step through the choices."
+			"en-US": "The bar of mining stations, when Storage bars: buildings is on: material, fuel, gold, or all three side by side in the fixed colors of the FULL badges (material, green, yellow). The arrows or a click step through the choices."
 		},
 		"ddcd": {
 			"en-US": "Auto badge"
 		},
 		"ddce": {
-			"en-US": "Marks your units that are on auto (survey, bulldozer, repair, upgrade, supply) with a small A at the bottom left of the picture. The color is Auto Badge in the Colors window."
+			"en-US": "Marks your units that are on auto (survey, bulldozer, repair, upgrade, supply) with a small A at the bottom left of the picture. Its color is set by the color button of this row."
 		},
 		"ddcf": {
 			"en-US": "Material"
@@ -10772,7 +10772,7 @@
 			"en-US": "Follow button"
 		},
 		"ddf3": {
-			"en-US": "Yes: mobile units get a Follow button. Click it, then one of your units: the unit follows it and keeps the offset it had when picked. A line to the followed unit is drawn while the follower is selected. Units that follow keep following when this is off."
+			"en-US": "Yes: mobile units get a Follow button. Click it, then one of your units: the unit follows it and keeps the offset it had when picked. Units that follow keep following when this is off. Not in network games."
 		},
 		"ddf4": {
 			"en-US": "Commands"
@@ -10785,6 +10785,84 @@
 		},
 		"ddfb": {
 			"en-US": "Yes: while every human player has ended the turn (in turn based games: while a computer player is on turn) the game does not wait for the clock between its steps, so the computer players finish their turn sooner. The screen and the mouse and keys are still updated about 24 times a second, units of the computer players move faster on the screen. Your own turn does not change. Network games always run at the normal speed."
+		},
+		"ddfc": {
+			"en-US": "The settings are on several pages. The name of the page is shown here, the arrows switch the page."
+		},
+		"ddfd": {
+			"en-US": "Click to pick the color."
+		},
+		"ddfe": {
+			"en-US": "Victory"
+		},
+		"ddff": {
+			"en-US": "Units and buildings"
+		},
+		"de00": {
+			"en-US": "Automation"
+		},
+		"de01": {
+			"en-US": "Safety"
+		},
+		"de02": {
+			"en-US": "Panels, reports"
+		},
+		"de03": {
+			"en-US": "Unit actions"
+		},
+		"de04": {
+			"en-US": "Panel buttons"
+		},
+		"de05": {
+			"en-US": "Displays"
+		},
+		"de06": {
+			"en-US": "Controls"
+		},
+		"de07": {
+			"en-US": "Keys"
+		},
+		"de08": {
+			"en-US": "Displays..."
+		},
+		"de09": {
+			"en-US": "Controls..."
+		},
+		"de0a": {
+			"en-US": "Keys..."
+		},
+		"de0b": {
+			"en-US": "Opens the displays: the marks, bars and badges on the map and their colors, the panels and reports and the warnings."
+		},
+		"de0c": {
+			"en-US": "Opens the controls: the quick actions of the units and the buttons of the panels."
+		},
+		"de0d": {
+			"en-US": "Opens the keys: the keys of the quick actions and of the range and survey displays."
+		},
+		"de0e": {
+			"en-US": "Flash under bulldozer"
+		},
+		"de0f": {
+			"en-US": "Yes: marked debris that a bulldozer of yours stands on without clearing it flashes, so that the waiting bulldozer is easy to spot. Needs Debris."
+		},
+		"de10": {
+			"en-US": "Lost production X"
+		},
+		"de11": {
+			"en-US": "Full storage badge"
+		},
+		"de12": {
+			"en-US": "Follow line"
+		},
+		"de13": {
+			"en-US": "Yes: a thin line is drawn from the selected unit to the unit it follows. The Follow button of Controls is a separate switch, units that follow keep following when it is off. Not in network games."
+		},
+		"de14": {
+			"en-US": "Tasks button"
+		},
+		"de15": {
+			"en-US": "Storage bars: buildings"
 		}
 	}
 }

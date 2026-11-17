@@ -240,6 +240,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"end_turn_confirm", {0, "PREFERENCES"}},
     {"move_units_button", {1, "PREFERENCES"}},
     {"follow_button", {1, "PREFERENCES"}},
+    {"follow_line", {1, "PREFERENCES"}},
     {"fast_computer_turns", {1, "PREFERENCES"}},
     {"auto_units_avoid_danger", {1, "PREFERENCES"}},
     {"auto_units_abandon_action", {1, "PREFERENCES"}},

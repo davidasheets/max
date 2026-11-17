@@ -1323,7 +1323,7 @@ void GameManager_RenderScanRangeIndicators() {
 
 /* item 54: the work area of the selected auto unit; while its corners are being picked, the area from the stored
  * corner to the map square under the cursor is drawn instead. Drawn like the bounds of a multiple selection, the
- * switch "auto_area_draw" in Actions and displays turns it off. */
+ * switch "auto_area_draw" in the Displays dialog turns it off. */
 void GameManager_RenderAutoAreaIndicator() {
     if (!ResourceManager_GetSettings()->GetNumericValue("auto_area_draw") || GameManager_SelectedUnit == nullptr) {
         return;
@@ -1395,12 +1395,12 @@ void GameManager_RenderAutoAreaIndicator() {
     GameManager_AddDrawBounds(&bounds);
 }
 
-/* item 42: a thin line from the selected follower to the unit it follows, switched off with "follow_button". The line
+/* item 42: a thin line from the selected follower to the unit it follows, switched off with "follow_line". The line
  * is cut to the map window, draw_line does not clip.
  */
 void GameManager_RenderFollowIndicator() {
     if (GameManager_SelectedUnit == nullptr || GameManager_SelectedUnit->follow_target_id == Follow_NoTarget ||
-        !Follow_IsOn()) {
+        !Follow_IsLineOn()) {
         return;
     }
 
@@ -4827,7 +4827,7 @@ void GameManager_MenuClickPreferencesButton() {
             ResourceManager_GetSettings()->GetNumericValue(menu_team_player_setting[team]);
     }
 
-    /* the Actions dialog may have switched the cycle buttons on or off */
+    /* the Controls dialog may have switched the cycle buttons on or off */
     GameManager_UpdateCycleButtons();
 
     /* the same for the end of turn checklist button (item 50) */
@@ -10033,8 +10033,8 @@ void GameManager_MenuClickCycleUnit(int32_t direction) {
 
 /* The end of turn checklist (item 50), see the plan: a small drop-down button left of the End Turn button that opens
  * a list of what is unfinished, with a count per line and a Go click per line that selects and centers on the next
- * unit of that line, the same way the cycle buttons do it. The switch is "end_turn_checklist" (Actions and displays,
- * second page); "end_turn_confirm" asks at End Turn when things are unfinished.
+ * unit of that line, the same way the cycle buttons do it. The switch is "end_turn_checklist" (Controls, Panel
+ * buttons); "end_turn_confirm" (Displays, Warnings) asks at End Turn when things are unfinished.
  */
 
 /* the lines of the checklist: the categories of the cycle buttons plus the mines that lose production (item 48), in
@@ -10635,7 +10635,7 @@ static void Checklist_UpdateButton() {
 
 /* The Move Units button (item 43): a button left of the checklist button that continues the paths of the player's units
  * that ran out of movement, "Done" does the same for the selected unit. It only moves, End Turn stays separate. The
- * switch is "move_units_button" (Actions and displays); the button is not there in network games.
+ * switch is "move_units_button" (Controls, Panel buttons); the button is not there in network games.
  */
 static std::unique_ptr<Image> GameManager_MoveUnitsButtonBackground;
 

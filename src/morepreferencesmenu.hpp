@@ -22,9 +22,9 @@
 #ifndef MOREPREFERENCESMENU_HPP
 #define MOREPREFERENCESMENU_HPP
 
-/* The second page of the preferences, opened from the first one: the map markings, the keys of the map displays and
- * the computer player dialogs. \p in_game tells whether a game is being played, the computer player dialogs then edit
- * that game instead of the settings new games start with.
+/* The second page of the preferences, opened from the first one: a hub with a button for each dialog of settings
+ * (Rules, Displays, Controls, Keys and AI), see aisettingsmenu.hpp. \p in_game tells whether a game is being played,
+ * the rules and the computer player dialogs then edit that game instead of the settings new games start with.
  */
 void MorePreferencesMenu_Menu(bool in_game);
 

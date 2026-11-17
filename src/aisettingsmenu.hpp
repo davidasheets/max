@@ -58,23 +58,29 @@ void AiLoadoutMenu_Edit();
  */
 void AiPreferencesMenu_Menu(bool in_game);
 
-/* The Rules button of the preferences and of the Options Menu: the rules of the game, see elimination.hpp and
- * repairupgrade.hpp. Outside a game the dialog edits the settings new games start with, during a game (\p in_game) the
- * game being played, where the rules are locked if the game is a campaign or network game or an older save.
+/* The Rules button of More Preferences and of the Options Menu: the rules of the game, in four pages (Victory, Units
+ * and buildings, Automation, Safety), see elimination.hpp and repairupgrade.hpp. Outside a game the dialog edits the
+ * settings new games start with, during a game (\p in_game) the game being played, where the rules are locked if the
+ * game is a campaign or network game or an older save.
  */
 void EliminationMenu_Edit(bool in_game);
 
-/* The Toggles button of More Preferences: the keys of the map displays, see hotkeys.hpp. The new keys are kept when
+/* The Displays button of More Preferences: everything that only changes what is drawn or written on the screen, in four
+ * pages (Map markers, Status marks, Panels and reports, Warnings). A row that has a color has a color button right of
+ * its value, a click on it opens a grid of colors next to the row. The new values and colors are kept when the dialog
+ * is accepted.
+ */
+void DisplaysMenu_Edit();
+
+/* The Controls button of More Preferences: the switches of the quick actions and of the buttons of the panels, which
+ * only give a faster way to do something the game allows (Unit actions, Panel buttons). The new values are kept when
  * the dialog is accepted.
  */
-void TogglesMenu_Edit();
+void ControlsMenu_Edit();
 
-/* The Actions button of More Preferences: switches for the quick actions and extra displays of this port and the keys
- * of the quick actions, see the settings quick_fill_empty, key_fill, key_empty, quick_repeat_build, key_repeat_build,
- * square_build_button, max_material_button, connector_transfer, unit_info_lines, upgrade_cost_hints, economy_report and
- * start_new_buildings.
- * The new values are kept when the dialog is accepted.
+/* The Keys button of More Preferences: the letter keys of the quick actions (Fill, Empty, Repeat build) and the keys of
+ * the range and survey displays, see hotkeys.hpp. The new keys are kept when the dialog is accepted.
  */
-void ActionsMenu_Edit();
+void KeysMenu_Edit();
 
 #endif /* AISETTINGSMENU_HPP */

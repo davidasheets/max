@@ -451,7 +451,7 @@ popup menu (with the mouse or its key): the message box explains the mode, the m
 of the area, click 2 stores the opposite one and the rectangle of the two corners is the work area. While the
 corners are being picked the area from the first corner to the square under the cursor is drawn on the map; a
 right-click cancels the picking. While the unit is selected its area is drawn as a yellow rectangle, like the
-lines of a bulldozer; the drawing can be hidden with "Draw auto area" in Actions and displays of the
+lines of a bulldozer; the drawing can be hidden with "Draw auto area" in the Displays dialog of the
 preferences (the switch `auto_area_draw`, 1 by default) - the unit keeps working inside its area with the
 drawing off. A unit without an area works anywhere, as before.
 
@@ -468,7 +468,7 @@ the unit changes teams. The `[LOG]` debug command shows the area of the selected
 
 ### Turn overview
 
-With "Turn overview" switched on in Actions and displays of the preferences (the switch `turn_overview`,
+With "Turn overview" switched on in the Displays dialog of the preferences (the switch `turn_overview`,
 off by default) the corner window shows a summary of the last turn instead of the unit portrait, as long as a
 turn has ended: the stores of gold, material and fuel with the change of the turn, the units and buildings
 built, the units and buildings lost (red when there were losses), the gold spent on upgrades, the research
@@ -668,71 +668,146 @@ show the date only.
 ### More Preferences
 
 The More... button of the Preferences (in a game) and of the Setup screen (in the main menu) opens a second page with
-the additions of M.A.X. Port in three sections. Map Markings has the checkboxes Off Buildings, Off Generators, Debris,
-Debris Value, Upgradeable Buildings, Upgradeable Units, Idle Constructors, Idle Engineers and Idle Surveyors, and the Grid Lines field (Off, Even, Odd).
-Warnings has Trapped Builders and Debris Overflow. Options has five buttons: Colors... (the overlay colors), Actions...
-(the switches and keys of Actions and displays, below), Toggles... (the keys of the range circles and the survey
-toggle, below), Rules... (the rules of the game, edited in the running game when opened from a game) and AI... (the
-AI screen with the AI Economy, AI Targeting, AI Research and AI Strategy dialogs; the strategies need a game being played with
-computer players). Rules... and AI... are greyed out in network games. Pointing at a checkbox, the field or a button
-describes it at the bottom, and the dialogs opened from here describe the row under the mouse the same way. Done keeps
-the markings and the grid lines, Cancel drops the changes; the dialogs of the buttons keep their own changes.
+the additions of M.A.X. Port: a hub with five buttons, Rules..., Displays..., Controls..., Keys... and AI.... Every
+setting of this port is in exactly one of them:
 
-### Actions and displays
+- **Rules** has everything that changes how the game plays: how a game is won or lost, what units and buildings can do
+  and what the automation does. The rules of a game are saved with it and locked in network games.
+- **Displays** has everything that only changes what is drawn or written on the screen: marks, bars, badges, lines,
+  panel texts, reports and warnings, with the colors of the marks. It never changes play.
+- **Controls** has the buttons and quick actions that only give a faster way to do something the game already allows.
+- **Keys** has every key that can be changed.
+- **AI** is the AI screen with the AI Economy, AI Targeting, AI Research and AI Strategy dialogs; the strategies need a
+  game being played with computer players. Rules... and AI... are greyed out in network games.
 
-The Actions... button of More Preferences opens a dialog that can turn off every extra button, display and key that M.A.X.
-Port added to the game, and sets the keys of the quick actions. Everything is on by default, so the game plays as
-described in this file; a switch that is off takes the feature out completely (no button, no reserved space, the key does
-nothing) and the game then behaves as it did before the feature existed. The values apply at once, also in a running
-game, and are kept in the `PREFERENCES` section of `settings.json`, where they can be edited too (1 = on, 0 = off). The
-dialog has three pages, the Page row at the top switches between them: Actions (the switches and keys up to Default build
-speed), Displays, auto units (Auto units avoid fire to Auto badge, except the Move units button) and Commands (the Move
-units button, the Follow button and Fast computer turns). Defaults puts the rows of all pages back:
+Pointing at a button describes it at the bottom. Done closes the page; the dialogs keep their own changes. The Rules
+dialog can also be opened from the Options Menu of a custom game.
 
-| Row in the dialog | Setting | What it switches |
-|---|---|---|
-| Fill and Empty | `quick_fill_empty` | the Fill and Empty keys and the fill and empty buttons of the popup menu |
-| Fill key | `key_fill` (Q) | the key of Fill, 0 = no key, the popup button stays |
-| Empty key | `key_empty` (E) | the key of Empty, 0 = no key, the popup button stays |
-| Repeat build | `quick_repeat_build` | the key that repeats the last build |
-| Repeat build key | `key_repeat_build` (C) | its key, 0 = no key |
-| Square build button | `square_build_button` | the Square button of the engineer build menu (Path returns to its original place) |
-| Max Material button | `max_material_button` | the Max Material button of the allocation screen of mining stations |
-| Connector transfer | `connector_transfer` | transfer from connectors and other buildings without cargo |
-| Unit info lines | `unit_info_lines` | the extra lines of the unit info window, only the two status lines of the original are left |
-| Upgrade cost hints | `upgrade_cost_hints` | the cost shown over Upgrade and Upgrade All in the popup menu |
-| Economy report | `economy_report` | the Economy tab of the Reports screen (the numbers are still recorded) |
-| Start new buildings | `start_new_buildings` | new eco-spheres, research centers and gold refineries start working as soon as they are built, as if Start was pressed (the production check switches them off when the complex cannot run them); off they wait for Start as in the original game |
-| Unit cycle buttons | `cycle_buttons` | the three buttons next to the unit picture that select the units of a kind one after the other |
-| Default build speed | `build_rate_checkboxes` | the checkboxes beside Build x1, x2 and x4 in the build menus, and the default speeds they set (`default_build_rate_builder`, `default_build_rate_factory`) |
-| Auto units avoid fire | `auto_units_avoid_danger` | auto survey and auto bulldozers keep out of the fire of known enemies, see Auto units and enemy fire |
-| Auto abandon action | `auto_units_abandon_action` | an auto bulldozer in the middle of clearing debris stops and leaves when a known enemy can fire at it (needs Auto units avoid fire), see Auto units and enemy fire |
-| Mark range of selected | `mark_in_selected_enemy_range` | your units that the selected enemy unit can fire at get a blinking target mark, see Units in enemy range blink |
-| Mark all in range | `mark_in_enemy_range` (default 0, off) | your units that any enemy unit you can see can fire at get the mark |
-| Mark hidden in range | `mark_hidden_in_enemy_range` (default 0, off) | your units in range of an enemy you can see that no such enemy has spotted get the mark in its own color |
-| Mark lost production | `mark_lost_production` | mining stations whose complex cannot store or use what they mine get X marks at the bottom edge, one per cargo that overflows: black for material, green for fuel, gold for gold, see Wasted production markers |
-| Mark full storage | `mark_full_storage` | storage buildings of a complex with a full cargo store get a FULL badge in the color of that cargo, see Wasted production markers |
-| End turn checklist | `end_turn_checklist` | a drop-down button left of End Turn lists what is unfinished, with a count per line; a click on a line selects and centers on the next such unit, see End turn checklist |
-| End turn confirm | `end_turn_confirm` (default 0, off) | End Turn asks how many things are unfinished and whether to end the turn anyway |
-| Move units button | `move_units_button` | a Move button left of the checklist button makes the units that still have a move to finish move now, see Move units button |
-| Storage bars: bldg | `storage_bar_buildings` (default 0, off) | a bar along the left edge of material storages, fuel tanks, gold vaults and mining stations that shows the store of their complex, see Storage bars |
-| Storage bars: units | `storage_bar_units` (default 0, off) | a bar along the left edge of units that carry material, fuel or gold that shows the cargo they hold, see Storage bars |
-| Mining bars | `storage_bar_mining` (default 3) | what the bar of a mining station shows: 0 Material, 1 Fuel, 2 Gold, 3 All three; the arrows or a click step through the choices |
-| Auto badge | `auto_badge` (default 1, on) | a small A at the bottom left of your units that are on auto, see Auto badge |
-| Follow button | `follow_button` (default 1, on) | a Follow button in the popup menu of mobile units, and the line from a selected follower to the followed unit, see Follow (not in network games) |
-| Fast computer turns | `fast_computer_turns` (default 1, on) | the computer players' turns do not wait for the clock once every human player has ended the turn, see Fast computer turns (not in network games) |
+The four dialogs are made alike. A dialog with several pages has a Page row at the top; its arrows (or a click on the
+field) switch the page. Every row has a label, left and right arrows and a black value field: a switch (On and Off, in
+Rules Yes and No), a choice with names, a number (click the field to type it) or a key (click the field, then press
+the key). Pointing at a row describes it at the bottom. Defaults puts back the rows of all pages of the dialog and
+their colors, Cancel drops the changes of the dialog and Done keeps them and saves the settings. A row that has a color
+has a small color button right of its arrows that shows the color; a click on it opens a grid of 32 colors to the right of
+the button (below the row when the screen has no room there; the color in use has a white frame), a click on one of them gives it to the row, Esc or a click anywhere else
+closes the grid. Rows that share a color, such as Upgradeable Buildings and Upgradeable Units, show and change the same
+color. A row is dimmed while the switch it needs is off. The values are kept in the `PREFERENCES` section of
+`settings.json` (the rules in `OPTIONS`), where they can be edited too (1 = on, 0 = off); a switch that is off takes the
+feature out completely (no button, no reserved space, the key does nothing) and the game then behaves as it did before
+the feature existed.
 
-The key rows show a letter. Click the field and press the new key, Del clears the key and Esc keeps the old one. The
-keys are letters (the settings hold the character code of the upper case letter, 81 for Q); the quick keys must differ
-from each other and cannot be a key the game already uses: F and G on the map, the digits and the first letters of the
-popup buttons (such as A, B, D, L, M, P, R, S, U and X in English), which work while a unit is selected. The default
-keys Q, E and C are always allowed. A key row is dimmed while its switch is off. Defaults puts back all switches and
-the keys Q, E and C, Done keeps the choices, Cancel drops them.
+### Rules dialog
+
+The Rules... button opens the rules, on four pages. In a game the dialog edits the game being played (the rows marked
+"game" below, which new games take from the settings); from the main menu or the Options Menu it edits the settings new
+games start with. A rule that the game cannot have (a campaign, scenario or training game, a game saved before the rule
+existed, and every rule in a network game) is dimmed and cannot be changed. The Automation switches for auto units that
+avoid fire and the Safety rows are preferences, not saved with the game.
+
+| Page | Row in the dialog | Setting | What it does |
+|---|---|---|---|
+| Victory | Eliminate at units | `eliminate_units` (game, 0 = off) | the most units a team with no buildings and no builders may have to be eliminated, see Eliminating nearly dead teams |
+| Victory | For turns | `eliminate_turns` (game, 2) | the number of turns in a row |
+| Victory | Human players too | `eliminate_humans` (game, 0) | the rule eliminates human players as well |
+| Units and buildings | Repair units upgrade | `repair_upgrades` (game, 0) | see Repair units upgrade units |
+| Units and buildings | Supply busy builders | `supply_busy_builders` (game, 1) | see Material for builders at work |
+| Units and buildings | Bulldozer pile fix | `bulldozer_pile_fix` (game, 1) | see Bulldozer pile fix |
+| Units and buildings | Pick up builders | `transport_builders` (game, 1) | see Pick up builders |
+| Units and buildings | Factories keep progress | `factory_keeps_progress` (game, 1) | see Factories keep progress |
+| Units and buildings | Use spare mining | `mining_spare_capacity` (game, 1) | see Use spare mining |
+| Automation | Auto bulldozers | `auto_bulldozers` (game, 1) | see Auto bulldozers |
+| Automation | Auto repair | `auto_repair` (game, 1) | see Auto repair units |
+| Automation | Auto supply | `auto_supply` (game, 1) | see Auto supply trucks |
+| Automation | Auto units avoid fire | `auto_units_avoid_danger` (1) | auto survey and auto bulldozers keep out of the fire of known enemies, see Auto units and enemy fire |
+| Automation | Auto abandon action | `auto_units_abandon_action` (1) | an auto bulldozer in the middle of clearing debris stops and leaves when a known enemy can fire at it (needs Auto units avoid fire) |
+| Safety | Remove lost units | `repair_lost_units` (1) | see Remove lost units |
+| Safety | Safe AI turn save | `safe_save` (1) | see Safe AI turn save |
+
+### Displays dialog
+
+The Displays... button opens the displays, on four pages. Each row with a color has the color button described above;
+the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `settings.json` (see Overlay colors).
+
+| Page | Row in the dialog | Setting | What it does |
+|---|---|---|---|
+| Map markers | Off Buildings [color] | `mark_off_buildings` (0) | pulsing stripes on buildings that are off, see Mark buildings that are off and debris |
+| Map markers | Off Generators [color] | `mark_off_generators` (0) | the same for power generators |
+| Map markers | Debris [color] | `mark_rubble` (0) | stripes on debris that holds material |
+| Map markers | Debris Value | `show_rubble_material` (0) | the material of each piece of debris (needs Debris) |
+| Map markers | Flash under bulldozer | `flash_rubble_bulldozer` (1) | marked debris that a bulldozer stands on without clearing flashes (needs Debris) |
+| Map markers | Upgradeable Buildings [color] | `mark_upgradable_buildings` (0) | an arrow on buildings that can be upgraded, see Mark upgradable buildings and units, and idle builders |
+| Map markers | Upgradeable Units [color] | `mark_upgradable_units` (0) | the same for units, with the color of the row above |
+| Map markers | Idle Constructors [color] | `mark_idle_constructors` (0) | stripes on constructors that wait for orders |
+| Map markers | Idle Engineers [color] | `mark_idle_engineers` (0) | the same for engineers |
+| Map markers | Idle Surveyors [color] | `mark_idle_surveyors` (0) | the same for surveyors that are not on auto survey |
+| Map markers | Grid Lines | `grid_emphasis` (0) | the grid lines that are emphasized while the Grid button is on: Off, Even, Odd, see Grid line emphasis |
+| Status marks | Mark range of selected [color] | `mark_in_selected_enemy_range` (1) | your units that the selected enemy unit can fire at get a blinking target mark, see Units in enemy range blink |
+| Status marks | Mark all in range [color] | `mark_in_enemy_range` (0) | your units that any enemy you can see can fire at get the mark (the color of the row above) |
+| Status marks | Mark hidden in range [color] | `mark_hidden_in_enemy_range` (0) | your units in range of an enemy that has not spotted them get the mark in its own color |
+| Status marks | Lost production X | `mark_lost_production` (1) | an X per cargo that a mining station loses, see Wasted production markers |
+| Status marks | Full storage badge | `mark_full_storage` (1) | a FULL badge on storage buildings of a complex with a full store |
+| Status marks | Storage bars: buildings [color] | `storage_bar_buildings` (0) | a bar along the left edge of storages and mining stations, see Storage bars |
+| Status marks | Storage bars: units [color] | `storage_bar_units` (0) | a bar on units that carry cargo |
+| Status marks | Mining bars | `storage_bar_mining` (3) | what the bar of a mining station shows: Material, Fuel, Gold or All three (needs Storage bars: buildings) |
+| Status marks | Auto badge [color] | `auto_badge` (1) | a small A on your units that are on auto, see Auto badge |
+| Status marks | Draw auto area | `auto_area_draw` (1) | the yellow rectangle of the work area of the selected auto unit, see Auto unit areas |
+| Status marks | Follow line | `follow_line` (1) | the thin line from the selected follower to the unit it follows, see Follow (not in network games) |
+| Panels, reports | Unit info lines | `unit_info_lines` (1) | the extra lines of the unit info window, only the two status lines of the original are left when off |
+| Panels, reports | Upgrade cost hints | `upgrade_cost_hints` (1) | the cost shown over Upgrade and Upgrade All in the popup menu |
+| Panels, reports | Turn overview | `turn_overview` (0) | a summary of the last turn in the corner window, see Turn overview |
+| Panels, reports | Economy report | `economy_report` (1) | the Economy tab of the Reports screen (the numbers are still recorded), see Economy report |
+| Warnings | Trapped Builders | `warn_trapped_builder` (1) | see Warnings |
+| Warnings | Debris Overflow | `warn_debris_overflow` (1) | see Warnings |
+| Warnings | End turn confirm | `end_turn_confirm` (0) | End Turn asks how many things are unfinished and whether to end the turn anyway, see End turn checklist |
+
+### Controls dialog
+
+The Controls... button opens the buttons and quick actions, on two pages. They only give a faster way to do something
+the game already allows.
+
+| Page | Row in the dialog | Setting | What it does |
+|---|---|---|---|
+| Unit actions | Fill and Empty | `quick_fill_empty` (1) | the Fill and Empty keys and the fill and empty buttons of the popup menu, see Fill and Empty |
+| Unit actions | Repeat build | `quick_repeat_build` (1) | the key that repeats the last build, see Repeat the last build |
+| Unit actions | Square build button | `square_build_button` (1) | the Square button of the engineer build menu (Path returns to its original place) |
+| Unit actions | Max Material button | `max_material_button` (1) | the Max Material button of the allocation screen of mining stations |
+| Unit actions | Connector transfer | `connector_transfer` (1) | transfer from connectors and other buildings without cargo |
+| Unit actions | Start new buildings | `start_new_buildings` (1) | new eco-spheres, research centers and gold refineries start working as soon as they are built, as if Start was pressed (the production check switches them off when the complex cannot run them); off they wait for Start as in the original game |
+| Unit actions | Default build speed | `build_rate_checkboxes` (1) | the checkboxes beside Build x1, x2 and x4 in the build menus, and the default speeds they set (`default_build_rate_builder`, `default_build_rate_factory`), see Default build speed |
+| Unit actions | Follow button | `follow_button` (1) | a Follow button in the popup menu of mobile units, see Follow (not in network games) |
+| Panel buttons | Unit cycle buttons | `cycle_buttons` (1) | the three buttons next to the unit picture that select the units of a kind one after the other, see Unit cycle buttons |
+| Panel buttons | Tasks button | `end_turn_checklist` (1) | the drop-down button left of End Turn that lists what is unfinished, see End turn checklist |
+| Panel buttons | Move units button | `move_units_button` (1) | the Move button that makes units with a move to finish move now, see Move units button |
+| Panel buttons | Fast computer turns | `fast_computer_turns` (1) | the computer players' turns do not wait for the clock once every human player has ended the turn, see Fast computer turns (not in network games) |
+
+### Keys dialog
+
+The Keys... button opens every key that can be changed, on two pages.
+
+| Page | Row in the dialog | Setting | Default | What it does |
+|---|---|---|---|---|
+| Actions | Fill key | `key_fill` | Q | the key of Fill, 0 = no key, the popup button stays |
+| Actions | Empty key | `key_empty` | E | the key of Empty, 0 = no key, the popup button stays |
+| Actions | Repeat build key | `key_repeat_build` | C | the key of Repeat build, 0 = no key |
+| Displays | Own Ground Ranges | `hotkey_own_ground_range` | Shift | see Range circles for all units |
+| Displays | Own Air Ranges | `hotkey_own_air_range` | Shift | |
+| Displays | Own Scan Ranges | `hotkey_own_scan_range` | none | |
+| Displays | Enemy Ground Ranges | `hotkey_enemy_ground_range` | Ctrl | |
+| Displays | Enemy Air Ranges | `hotkey_enemy_air_range` | Ctrl | |
+| Displays | Enemy Scan Ranges | `hotkey_enemy_scan_range` | Alt | |
+| Displays | Survey Toggle | `hotkey_survey_toggle` | Caps Lock | see Survey toggle key |
+
+The keys of the Actions page show a letter. Click the field and press the new key, Del clears the key and Esc keeps the
+old one. The keys are letters and digits (the settings hold the character code of the upper case letter, 81 for Q); the
+quick keys must differ from each other and cannot be a key the game already uses: F and G on the map, the digits and the
+first letters of the popup buttons (such as A, B, D, L, M, P, R, S, U and X in English), which work while a unit is
+selected. The default keys Q, E and C are always allowed. A key row is dimmed while its switch in Controls is off. The
+keys of the Displays page are described under Range circles for all units.
 
 ### Range circles for all units
 
-A key held on the map shows range circles for many units at once. Each kind of circle has its own key in the Toggles...
-dialog of More Preferences:
+A key held on the map shows range circles for many units at once. Each kind of circle has its own key on the Displays
+page of the Keys dialog of More Preferences:
 
 | Circles | Default key |
 |---|---|
@@ -744,7 +819,7 @@ dialog of More Preferences:
 | Enemy scan ranges | Alt |
 
 Weapon ranges are red for ground weapons and orange for anti-aircraft weapons, scan ranges are yellow. Click a key in
-the Toggles dialog and press the new one; Defaults puts back the keys of the table above; Backspace sets none, Escape keeps the old key. Shift, Ctrl and Alt (either of
+the Keys dialog and press the new one; Defaults puts back the keys of the table above and of the other page; Backspace sets none, Escape keeps the old key. Shift, Ctrl and Alt (either of
 the pair) and other keys show their circles while held; Caps Lock, Num Lock and Scroll Lock while they are on.
 Letters, digits, arrows, the keypad (but for / and *), Enter, Escape, Space, Backspace, `=`, `[`, `/`, F1 to F8, F10
 and the system keys are taken by the game or the operating system and cannot be chosen. Several circles can share a
@@ -752,25 +827,24 @@ key. The keys are in the `HOTKEYS` section of `settings.json` as SDL scancodes, 
 
 ### Mark buildings that are off and debris
 
-More Preferences has two checkboxes for this. With Off Buildings checked, every building of the player that is
+The Displays dialog of More Preferences (Map markers) has two switches for this. With Off Buildings on, every building of the player that is
 switched off, and every factory that was stopped, is covered by pulsing red stripes. Power generators and power
-stations have their own Off Generators checkbox, since a base often keeps spare ones off on purpose. Both are off
+stations have their own Off Generators switch, since a base often keeps spare ones off on purpose. Both are off
 by default, which keeps the original look. The settings are `mark_off_buildings` and `mark_off_generators` in the
 `PREFERENCES` section of `settings.json`.
 
-A Debris checkbox does the same in blue for debris that still holds material, so that it is easy to see where a
+A Debris switch does the same in blue for debris that still holds material, so that it is easy to see where a
 bulldozer can scavenge. The setting is `mark_rubble`. With it, Debris Value shows how much material each piece of
 debris holds, in blue inside a dark circle with a blue ring on its upper left square, the size of a big survey marker,
 when zoomed in as far as the survey display shows its numbers. A survey marker with a value on the same square wins
 while the survey display is on; the empty circle that the survey display puts on surveyed squares without resources is
-replaced by the debris circle. Debris Value is greyed out while Debris is off; its setting is
+replaced by the debris circle. Debris Value is dimmed while Debris is off; its setting is
 `show_rubble_material`.
 
 Debris that a bulldozer of the player stands on without clearing it flashes: every other moment its stripes
 disappear and its Debris Value circle turns solid with a black number, so a bulldozer that was parked on debris and
 never told to clear it is easy to spot. It stops as soon as the bulldozer starts clearing or drives off. It needs
-Debris to be on and is on by default; set `flash_rubble_bulldozer` to 0 in the `PREFERENCES` section of
-`settings.json` to turn it off.
+Debris to be on and is on by default; the Flash under bulldozer row of Displays (`flash_rubble_bulldozer`) turns it off.
 
 A building that waits to be started counts as off, just as it does in its menu: a new eco-sphere or research center
 that is not on, a mining station or generator that was switched off and a factory that was stopped.
@@ -791,17 +865,15 @@ on auto survey, in purple.
 
 ### Overlay colors
 
-The Colors... button of More Preferences opens a window with a row for each overlay: Off Buildings, Off Generators,
-Debris, Idle Constructors, Idle Engineers, Idle Surveyors, Upgradable, In Enemy Range, Hidden In Range, Building
-Storage, Unit Storage and Auto Badge, each with a swatch of its color. The rows are on two pages: the Page row at the top
-shows the name of the page (Map markers or Status marks), a click on it shows the other page and selects its first row.
-Map markers holds Off Buildings, Off Generators, Debris, Idle Constructors, Idle Engineers, Idle Surveyors and
-Upgradable; Status marks holds In Enemy Range, Hidden In Range, Building Storage, Unit Storage and Auto Badge. Click a
-row to select it (it gets a white frame), then click one of the 32 colors below to give it to that row. Defaults puts
-all twelve back, on both pages, Cancel keeps the colors as they were and Done keeps the new ones and saves the settings
-at once, the map shows them right away.
-Debris is the color of the stripes on debris and also of the ring and number of the debris material. Cancel in More
-Preferences does not undo colors that were kept with Done in the color window.
+Every overlay has a color button on its row in the Displays dialog (the rows marked [color] in its table): Off Buildings,
+Off Generators, Debris, Idle Constructors, Idle Engineers, Idle Surveyors, Upgradeable Buildings and Units (one color
+for both), Mark range of selected and Mark all in range (one color, In Enemy Range), Mark hidden in range (Hidden In
+Range), Storage bars: buildings (Building Storage), Storage bars: units (Unit Storage) and Auto badge, twelve colors in
+all. The button shows the color of its row. Click it and a grid of the 32 colors opens next to the row, with a white
+frame on the color in use; click a color to give it to the row, Esc or a click anywhere else closes the grid. Defaults
+puts back all twelve colors, Cancel keeps them as they were and Done keeps the new ones and saves the settings, the map
+shows them right away. Debris is the color of the stripes on debris and also of the ring and number of the debris
+material.
 
 The settings are palette indices from 0 to 255 in the `PREFERENCES` section of `settings.json`, which can also be
 edited by hand to use any color of the palette:
@@ -821,13 +893,13 @@ edited by hand to use any color of the palette:
 | `color_storage_units` | 241 (lavender) | the storage bars of units |
 | `color_auto_badge` | 44 (white) | the A on auto units |
 
-The 32 colors of the window are all from the part of the palette that is the same on every planet: the planets replace
+The 32 colors of the grid are all from the part of the palette that is the same on every planet: the planets replace
 the entries 64 to 159 and color cycle parts of 9 to 31 and 96 to 127, so the entries 0 to 8, 32 to 63 and 160 to 255
 are fixed. An index that is typed into `settings.json` from the other ranges looks different on each planet.
 
 ### Economy report
 
-The Reports screen has a fifth tab, Economy (it can be turned off in Actions and displays). It shows the economy of your team: first for all buildings together, then
+The Reports screen has a fifth tab, Economy (it can be turned off with Economy report in the Displays dialog). It shows the economy of your team: first for all buildings together, then
 for each complex (a group of connected buildings, the one with the most buildings first). The rows are Material, Fuel,
 Gold, Power and Workers, with four columns: what is made now (mined, generated or available), what is used now, Max
 mined (what could be made if every mine worked at its maximum, every generator and habitat was on) and Max used (what
@@ -850,16 +922,16 @@ other ground cover, starts a building if the builder would have no free square t
 finished. Squares with terrain the builder cannot enter, or with buildings, count as blocked, units do not since they can
 move away. You can build anyway or cancel the placement (with Pick up builders on, an air or sea transport can still fetch the builder). The same warning comes when the new building would take the last free square of
 another constructor or engineer of yours that is building next to it (or waits on a finished building), so that one
-could no longer leave. The setting is `warn_trapped_builder`, on by default.
+could no longer leave. The setting is `warn_trapped_builder`, on by default (Displays dialog, Warnings page).
 
 Debris Overflow asks before a bulldozer starts to clear debris if the bulldozer cannot carry all of the material
 in it. The material that does not fit is lost. You can clear anyway or leave the bulldozer as it is. An empty bulldozer
 is not asked: emptying it first would not make room for more. The setting is
-`warn_debris_overflow`, on by default.
+`warn_debris_overflow`, on by default (the same page).
 
 ### Grid line emphasis
 
-While the Grid button is on, the Grid Lines button of More Preferences switches between Off, Even and Odd. Even draws
+While the Grid button is on, the Grid Lines row of the Displays dialog of More Preferences (Map markers) switches between Off, Even and Odd. Even draws
 the grid line at the left of every column with an even map x, and the line at the top of every row with an even map y,
 in a darker shade of the grid color, and two pixels thick when a square is at least 32 pixels wide. Odd does the same
 for the odd columns and rows. The other lines are dotted then, so that the two kinds are easy to tell apart. The
@@ -875,7 +947,7 @@ team has landed, with enough material and fuel at each landing site, so the mini
 
 ### Survey toggle key
 
-While the survey toggle key is on (Caps Lock by default, set in More Preferences), the survey display shows the opposite
+While the survey toggle key is on (Caps Lock by default, set in the Keys dialog of More Preferences), the survey display shows the opposite
 of what it would otherwise: it is hidden while a surveyor is selected or the Survey button is on, and shown when neither
 is. The Survey button itself keeps its state but shows yellow hash marks at both ends while the key is on; turning the
 key off returns the display and the button to normal. The survey display that a selected surveyor turns on goes off
@@ -884,7 +956,7 @@ again as soon as the surveyor is deselected.
 ### Repeat the last build
 
 With a constructor or an engineer selected and waiting for orders, the C key (the repeat build key, which can be
-changed or turned off in Actions and displays) starts the last building or unit that was
+changed in Keys and turned off in Controls) starts the last building or unit that was
 built with that kind of builder, at the same build speed (x1, x2 or x4), as if it had been picked in the Build menu and
 Done was clicked. The game remembers the last choice for each kind of builder separately, until the game is closed.
 Buildings go to site selection as usual, small units are built in place, and the usual warning appears when there is not
@@ -911,7 +983,7 @@ a letter:
 A click on the letter button chooses the next kind (W, B, S, D, M, O, N, then W again), a click with the right mouse button
 the previous one. A message names the kind and says how many units it has now. The kind is kept in the `cycle_category`
 setting (0 = W to 6 = N) of the `PREFERENCES` section. The buttons work for the human player whose turn it is, in every
-kind of game. They can be turned off in Actions and displays (`cycle_buttons`, 1 = on, 0 = off).
+kind of game. They can be turned off in Controls (Panel buttons, `cycle_buttons`, 1 = on, 0 = off).
 
 ### Default build speed
 
@@ -922,7 +994,7 @@ and the menu of factories have a default of their own (`default_build_rate_build
 the `PREFERENCES` section: 0 = none, 1, 2 or 4). The default always wins over the speed used last; the material the
 builder has still limits the speed as before, and the speed picked in the menu is the one the build uses. The repeat
 build key (C) repeats the speed of the last build and computer players are not affected. A training hall builds at the
-normal speed only. The checkboxes and the stored defaults can be turned off together in Actions and displays
+normal speed only. The checkboxes and the stored defaults can be turned off together in Controls
 (`build_rate_checkboxes`, 1 = on, 0 = off); the menus then work as in the original game.
 
 ### Auto units and enemy fire
@@ -941,61 +1013,60 @@ notes when an auto bulldozer skips debris, an auto unit skips a target or cancel
 is on too) an auto bulldozer that is in the middle of clearing debris (a clearing of several turns) and stands in fire gives
 the clearing up the way the Stop button does, drops its claim on the debris, which it does not pick again this turn, and
 then leaves the fire as above; with it off the bulldozer finishes the clearing first. Repairing, upgrading, reloading and
-transferring end within the order that does them, the unit is waiting again at once and leaves then. Off, auto units go wherever their targets are, as in the original game. The switch is on the Displays, auto units
-page of Actions and displays and applies to human players only; the rows for later kinds of auto units will be added
-there.
+transferring end within the order that does them, the unit is waiting again at once and leaves then. Off, auto units go wherever their targets are, as in the original game. Both switches are on the Automation
+page of the Rules dialog; they are preferences, not rules saved with the game, and apply to human players only.
 
 ### Units in enemy range blink
 
-Three displays of Actions and displays put a small blinking target mark (a red circle with a vertical and a horizontal
+Three rows of the Displays dialog (Status marks) put a small blinking target mark (a red circle with a vertical and a horizontal
 line through it, black outline) in the upper left corner of your units while an enemy can fire at them, like the
 upgrade arrow in the upper right corner; it blinks twice as fast as the other markers. It is left out when zoomed out
 too far for it to be recognized.
 Mark range of selected (`mark_in_selected_enemy_range`, on by default) marks the units of the player that the enemy
 unit that is selected now can fire at; you can click an enemy unit you can see to select it, and the marks go when you
 select something else. Mark all in range (`mark_in_enemy_range`, off by default) marks all units of the player that any
-enemy unit you can see can fire at, all the time. The color is In Enemy Range in the Colors window (`color_in_range`,
-red by default). Only your own units are marked and enemies you cannot see never cause a mark; in hot seat games the
+enemy unit you can see can fire at, all the time. The color button of the two rows (In Enemy Range, `color_in_range`,
+red by default) sets their color. Only your own units are marked and enemies you cannot see never cause a mark; in hot seat games the
 marks are those of the player whose turn it is.
 Mark hidden in range (`mark_hidden_in_enemy_range`, off by default) marks, all the time, the units of the player that
 an enemy unit you can see could fire at but that none of those enemies has spotted: a stealthy unit (submarine,
 infiltrator) that was not detected, or a unit within the range of an enemy but beyond what its team can scan. The enemy
-cannot fire at them until it spots them. These marks have their own color, Hidden In Range in the Colors window
-(`color_hidden_in_range`, light blue by default), which wins over the color of the other two marks.
+cannot fire at them until it spots them. These marks have their own color, set by the color button of its row
+(Hidden In Range, `color_hidden_in_range`, light blue by default), which wins over the color of the other two marks.
 
 ### Wasted production markers
 
-A mining station that mines more of a cargo than its complex can store or use loses the rest. With Mark lost
-production (`mark_lost_production`, on by default) such a station gets one X mark at the bottom edge of its picture
+A mining station that mines more of a cargo than its complex can store or use loses the rest. With Lost
+production X (`mark_lost_production`, on by default) such a station gets one X mark at the bottom edge of its picture
 per cargo that overflows, each in its own place: a black X for material (lower left), a green X for fuel (bottom
 middle) and a gold X for gold (lower right). The marks only show for cargo that is lost this turn, so a full store
 that is drained every turn does not mark the stations that fill it.
 
-With Mark full storage (`mark_full_storage`, on by default) every storage building of a complex whose store of one
+With Full storage badge (`mark_full_storage`, on by default) every storage building of a complex whose store of one
 cargo is full gets a small FULL badge along the bottom edge of its picture, in the color of that cargo: a grey box
 for material stores, a green one for fuel tanks and a gold one for gold vaults. Unlike the X marks the badge shows
 whenever the store is full, whether or not anything is lost this turn, so you can see at a glance which stores of a
-complex are backed up. Both switches only change the display; they are in the Rules dialog next to the other marks.
+complex are backed up. Both switches only change the display; they are in the Displays dialog (Status marks) with the other marks.
 
 ### Storage bars
 
-With Storage bars: bldg (`storage_bar_buildings`, off by default) the material storages, fuel tanks, gold vaults and
+With Storage bars: buildings (`storage_bar_buildings`, off by default) the material storages, fuel tanks, gold vaults and
 mining stations of your team get a thin vertical bar along the left edge of their picture, filling from the bottom: a
 black frame with the filled part inside, like the hits bar. For a material storage, a fuel tank or a gold vault the bar
 shows the store of that cargo of the whole complex against the capacity of the complex, so every connected building of
 a kind shows the same level; a complex without capacity of that cargo gets no bar. The bar is in the color Building
-Storage of the Colors window (`color_storage_buildings`, blue by default).
+Storage, set by the color button of its row (`color_storage_buildings`, blue by default).
 
 A mining station shows the bar of the cargo that Mining bars (`storage_bar_mining`) picks: Material, Fuel or Gold, in
 the Building Storage color, or All three (the default), three thin bars side by side for material, fuel and gold, left
 to right, in fixed colors that are the colors of the FULL badges (grey for material, green for fuel, gold for gold) and
-do not follow the Colors window. In Actions and displays the Mining bars row steps through the four choices; in
+do not follow the color button. In the Displays dialog the Mining bars row steps through the four choices; in
 `settings.json` the values are 0 to 3.
 
 With Storage bars: units (`storage_bar_units`, off by default) mobile units of your team that carry material, fuel or
 gold get a bar of the same look that shows their cargo against their capacity: cargo trucks, fuel tankers, gold trucks,
 constructors, engineers, repair units and supply trucks. Transports of units are left out, and so are units that are
-inside another unit. The color is Unit Storage in the Colors window (`color_storage_units`, lavender by default).
+inside another unit. The color is Unit Storage, set by the color button of its row (`color_storage_units`, lavender by default).
 
 Everything else that is drawn at the left edge of a picture moves right by the width of the bars (and one pixel of
 space): the target mark of units in enemy range, the X mark of lost material on mining stations and the auto badge. The
@@ -1007,12 +1078,12 @@ out). Both switches only change the display.
 With Auto badge (`auto_badge`, on by default) your units that are on auto (auto survey, bulldozer, repair, upgrade or
 supply) get a small letter A with a black outline at the bottom left of their picture, to the right of the storage bar
 when the unit has one, so that you can tell at a glance which units look after themselves. The letter is a bitmap that
-grows with the zoom, it is left out where a square is smaller than 16 pixels. The color is Auto Badge in the Colors
-window (`color_auto_badge`, white by default). The switch is in Actions and displays.
+grows with the zoom, it is left out where a square is smaller than 16 pixels. The color is Auto Badge, set by the color button of its
+row (`color_auto_badge`, white by default). The switch is in the Displays dialog (Status marks).
 
 ### End turn checklist
 
-The End turn checklist (`end_turn_checklist`, on by default) adds a Tasks button left of End Turn, made like the End Turn button (the same picture, the caption in the same font), with the Move button left of it. Clicking it
+The End turn checklist (`end_turn_checklist`, the Tasks button row of Controls, on by default) adds a Tasks button left of End Turn, made like the End Turn button (the same picture, the caption in the same font), with the Move button left of it. Clicking it
 opens a drop-down panel under the button with one line per kind of unfinished thing, each with a count: builders
 waiting to leave, idle builders, idle surveyors, buildings switched off, non-generators switched off (the switched off
 buildings other than power generators and power stations, which are often off on purpose), units with moves left,
@@ -1024,7 +1095,7 @@ which unit of that line is selected ("3 of 9", the order of the unit ids, the on
 while the selected unit belongs to that line. ESC or another click on the Tasks button closes the panel, and it also
 closes when the turn ends or a menu or dialog opens.
 
-With End turn confirm (`end_turn_confirm`, off by default) the End Turn button first opens a prompt that tells how many
+With End turn confirm (`end_turn_confirm`, Displays dialog, Warnings page, off by default) the End Turn button first opens a prompt that tells how many
 things are unfinished and asks whether to end the turn anyway; OK ends it, Cancel keeps the turn. The count is the sum
 of the checklist lines (the non-generators line, the N kind of the cycle buttons, is part of the switched off line and is not counted twice). The panel itself does not require the confirm switch.
 
@@ -1035,7 +1106,7 @@ Tasks button of the End turn checklist. A unit that ran out of movement keeps it
 that wait with a path and have movement points again continue it now, the way Done does for the selected unit. Units
 that are in a group move are left alone. A message tells how many units continue, or that none has a move left to
 finish. It only moves: End Turn stays separate and ends the turn as before. While units are still moving the click does
-nothing but show the message "Units are still moving." The switch is in Actions and displays (page 3, Commands) and applies at
+nothing but show the message "Units are still moving." The switch is in Controls (Panel buttons) and applies at
 once.
 
 ### Follow
@@ -1057,13 +1128,13 @@ when the follower is stored or starts to build or clear, when the follower gets 
 transfer, reload, repair, sentry, ...) and when Follow is clicked again on a unit that follows (the button is shown
 pressed). Auto survey, auto bulldozer, auto repair and auto supply end when the unit is told to follow. When following
 ends by itself a message says why ("Tank 12 stops following: the followed unit is gone."). Followers are kept in saves (the
-extension `follow`). Following is not available in network games. The switch `follow_button` (Actions and displays, page
-3) turns off the Follow button and the line; units that already follow keep following.
+extension `follow`). Following is not available in network games. The switch `follow_button` (Controls, Unit actions) turns off the Follow
+button and `follow_line` (Displays, Status marks) the line; units that already follow keep following.
 
 ### Fast computer turns
 
 The game does one step of work per frame (1/24 s), so the computer turns of a big game with many computer players can
-take more than a minute. With Fast computer turns (`fast_computer_turns`, on by default, Actions and displays page 3)
+take more than a minute. With Fast computer turns (`fast_computer_turns`, on by default, Controls, Panel buttons)
 the steps run back to back, without waiting for the frame time, while no human player has anything to do: in games with
 simultaneous moves from the moment every human team has ended its turn (End Turn button or turn timer) until the next
 turn starts, in turn based games while a computer player is on turn. The screen is still drawn and the mouse and keys
@@ -1080,12 +1151,12 @@ handy for platforms, roads or connectors that should cover an area. In site sele
 of the four 2x2 squares around the engineer is used, and the cursor shows when one of the squares cannot take the item
 (for instance because it already has one). Buildings that take a 2x2 square of their own ignore the button. The repeat
 build key (C) repeats the last build in the same way, Path and Square included. The Square button can be turned off in
-Actions and displays, Path then goes back to its original place.
+Controls, Path then goes back to its original place.
 
 ### Fill and Empty
 
 With a constructor, an engineer or a supply truck (cargo, fuel or gold) selected and waiting for orders, the Fill and
-Empty keys (Q and E by default, set in Actions and displays) and the fill and empty buttons of the popup menu move cargo between the unit and the
+Empty keys (Q and E by default, set in Keys) and the fill and empty buttons of the popup menu move cargo between the unit and the
 storage next to it, without opening the Transfer dialog. Fill takes as much of the unit's cargo type as fits from the
 connected storage, Empty puts all of the cargo of the unit into it, limited by the free capacity of the storage. It is
 done as a normal transfer, with the usual message and voice, and it is the same order for network games. The unit must
@@ -1095,7 +1166,7 @@ storage in reach. Without storage a message says so, as it does when there is no
 E key means Empty and no longer the enter button, which keeps its number key.
 
 The keys are `key_fill` and `key_empty` in the `PREFERENCES` section of `settings.json`, as the character code of an
-upper case letter (81 for Q and 69 for E), and are set in Actions and displays, where a key can also be cleared (0).
+upper case letter (81 for Q and 69 for E), and are set in the Keys dialog, where a key can also be cleared (0).
 `quick_fill_empty` (1 by default) turns both keys and the two popup buttons off together.
 
 ### Material for builders at work

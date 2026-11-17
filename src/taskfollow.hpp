@@ -82,8 +82,11 @@ public:
     void RemoveUnit(UnitInfo& unit);
 };
 
-/* the Follow button and the line to the followed unit are on: preference "follow_button", not in network games */
+/* the Follow button is on: preference "follow_button", not in network games */
 [[nodiscard]] bool Follow_IsOn();
+
+/* the line to the followed unit is drawn: preference "follow_line", not in network games */
+[[nodiscard]] bool Follow_IsLineOn();
 
 /* the popup of the unit gets a Follow button: a mobile unit of a human player that is not busy or stored */
 [[nodiscard]] bool Follow_IsButtonAvailable(const UnitInfo* unit);

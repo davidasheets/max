@@ -30,6 +30,8 @@
 #include <memory>
 #include <new>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 #include "aieconomy.hpp"
@@ -40,6 +42,8 @@
 #include "button.hpp"
 #include "cargomenu.hpp"
 #include "chooseplayermenu.hpp"
+#include "color.h"
+#include "colorpalette.hpp"
 #include "cursor.hpp"
 #include "elimination.hpp"
 #include "enums.hpp"
@@ -90,14 +94,25 @@ public:
     [[nodiscard]] virtual bool IsLocked(int32_t row) const { return false; }
     /* key rows show a key and capture the next key press when clicked, they have no arrows */
     [[nodiscard]] virtual bool IsKey(int32_t row) const { return false; }
-    /* the keys of the rows are SDL scancodes, any key can be pressed, instead of an upper-case letter or digit */
-    [[nodiscard]] virtual bool UsesScancodes() const { return false; }
+    /* the key of the row is an SDL scancode, any key can be pressed, instead of an upper-case letter or digit */
+    [[nodiscard]] virtual bool UsesScancodes(int32_t row) const { return false; }
     /* the text that says why \p key (an upper-case letter or digit, or a scancode) cannot be the key of the row, empty
      * if it can
      */
     [[nodiscard]] virtual std::string CheckKey(int32_t row, int32_t key) const { return {}; }
     /* the color of a small square before the value, -1 for none */
     [[nodiscard]] virtual int32_t GetSwatchColor(int32_t row) const { return -1; }
+    /* whether any row of the dialog, on any page, has a color button right of its arrows; the value fields of all rows
+     * are narrower then, so that they line up
+     */
+    [[nodiscard]] virtual bool HasColorButtons() const { return false; }
+    /* the palette index of the color button of the row, -1 for a row without one; a click on the button opens the grid
+     * of colors, a click on one of them calls SetRowColor
+     */
+    [[nodiscard]] virtual int32_t GetRowColor(int32_t row) const { return -1; }
+    virtual void SetRowColor(int32_t row, int32_t color) {}
+    /* the page of a dialog with pages, a page change opens the dialog again for the rows of the new page */
+    [[nodiscard]] virtual int32_t GetPage() const { return 0; }
     /* the caption of the button that puts the rows back, and whether the labels are too long for the short layouts */
     [[nodiscard]] virtual const char* GetRestoreCaption() const { return _(d717); }
     [[nodiscard]] virtual bool HasLongLabels() const { return false; }
@@ -980,588 +995,290 @@ public:
     }
 };
 
-/* The rules of the game: the rule that eliminates nearly dead teams, see elimination.hpp, the three rules of
- * repairupgrade.hpp, and two rules that are read from the settings at any time. The first six rows are those of the
- * game: new games take them from the settings, so a dialog opened for a game being played (\p in_game) shows and
- * changes the running game instead, where they are locked if the game cannot have them.
- */
-class EliminationModel : public AiSettingsModel {
-    static constexpr int32_t RowCount{16};
-    static constexpr int32_t GameRowCount{12};
+/* One row of a SettingsPagesModel: a setting, what it is and how it is shown. */
+enum SettingsRowKind : int32_t {
+    /* 0 or 1, shown as On and Off, or Yes and No */
+    SETTINGS_ROW_SWITCH,
+    /* the values min_value to max_value, each with a name */
+    SETTINGS_ROW_CHOICE,
+    /* the values min_value to max_value, typed or stepped; the lowest is shown as Off when it is 0 */
+    SETTINGS_ROW_NUMBER,
+    /* an upper-case letter or digit, 0 for none */
+    SETTINGS_ROW_KEY,
+    /* an SDL scancode, any key, 0 for none */
+    SETTINGS_ROW_SCANCODE,
+};
 
-    int32_t values[RowCount]{};
-    bool in_game;
-    bool elimination_locked;
-    bool rules_locked;
-    bool auto_bulldozers_locked;
-    bool auto_repair_locked;
-    bool auto_supply_locked;
-
-public:
-    explicit EliminationModel(bool in_game)
-        : in_game(in_game),
-          elimination_locked(in_game && !Elimination_IsAvailable()),
-          rules_locked(in_game && !RepairUpgrade_AreRulesAvailable()),
-          auto_bulldozers_locked(in_game && !AutoBulldozers_IsAvailable()),
-          auto_repair_locked(in_game && !AutoRepair_IsAvailable()),
-          auto_supply_locked(in_game && !AutoSupply_IsAvailable()) {
-        const auto settings = ResourceManager_GetSettings();
-
-        if (in_game) {
-            values[0] = Elimination_GetUnits();
-            values[1] = Elimination_GetTurns();
-            values[2] = Elimination_GetHumans() ? 1 : 0;
-            values[3] = RepairUpgrade_IsOn() ? 1 : 0;
-            values[4] = BuilderSupply_IsOn() ? 1 : 0;
-            values[5] = BulldozerFix_IsOn() ? 1 : 0;
-            values[6] = TransportBuilders_IsOn() ? 1 : 0;
-            values[7] = FactoryProgress_IsOn() ? 1 : 0;
-            values[8] = MiningSpare_IsOn() ? 1 : 0;
-            values[9] = AutoBulldozers_IsOn() ? 1 : 0;
-            values[10] = AutoRepair_IsOn() ? 1 : 0;
-            values[11] = AutoSupply_IsOn() ? 1 : 0;
-
-        } else {
-            values[0] = settings->GetNumericValue("eliminate_units");
-            values[1] = settings->GetNumericValue("eliminate_turns");
-            values[2] = settings->GetNumericValue("eliminate_humans");
-            values[3] = settings->GetNumericValue("repair_upgrades");
-            values[4] = settings->GetNumericValue("supply_busy_builders");
-            values[5] = settings->GetNumericValue("bulldozer_pile_fix");
-            values[6] = settings->GetNumericValue("transport_builders");
-            values[7] = settings->GetNumericValue("factory_keeps_progress");
-            values[8] = settings->GetNumericValue("mining_spare_capacity");
-            values[9] = settings->GetNumericValue("auto_bulldozers");
-            values[10] = settings->GetNumericValue("auto_repair");
-            values[11] = settings->GetNumericValue("auto_supply");
-        }
-
-        values[12] = settings->GetNumericValue("repair_lost_units");
-        values[13] = settings->GetNumericValue("safe_save");
-        values[14] = settings->GetNumericValue("mark_lost_production");
-        values[15] = settings->GetNumericValue("mark_full_storage");
-
-        for (int32_t row = 0; row < RowCount; ++row) {
-            SetValue(row, values[row]);
-        }
-    }
-
-    /* writes the values to the running game or to the settings that new games take them from, the last two rows
-     * always go to the settings
+struct SettingsRow {
+    const char* setting;
+    int32_t default_value;
+    SettingsRowKind kind;
+    /* language keys of the label and of the description of the row */
+    uint32_t label;
+    uint32_t description;
+    int32_t min_value;
+    int32_t max_value;
+    /* the language keys of the names of a choice, max_value - min_value + 1 of them */
+    const uint32_t* names;
+    /* the overlay color of the row (OverlayColorIndex), -1 for none: the row has a color button */
+    int32_t color;
+    /* the setting of a switch or number whose value must not be 0 for the row to do anything, the row is dimmed
+     * otherwise; the switch may be a row of the dialog or a setting of another one
      */
-    void Apply() const {
-        const auto settings = ResourceManager_GetSettings();
-
-        if (in_game) {
-            if (!elimination_locked) {
-                Elimination_SetRules(values[0], values[1], values[2] != 0);
-            }
-
-            if (!rules_locked) {
-                RepairUpgrade_SetOn(values[3] != 0);
-                BuilderSupply_SetOn(values[4] != 0);
-                BulldozerFix_SetOn(values[5] != 0);
-                TransportBuilders_SetOn(values[6] != 0);
-                FactoryProgress_SetOn(values[7] != 0);
-                MiningSpare_SetOn(values[8] != 0);
-            }
-
-            if (!auto_bulldozers_locked) {
-                AutoBulldozers_SetOn(values[9] != 0);
-            }
-
-            if (!auto_repair_locked) {
-                AutoRepair_SetOn(values[10] != 0);
-            }
-
-            if (!auto_supply_locked) {
-                AutoSupply_SetOn(values[11] != 0);
-            }
-
-        } else {
-            settings->SetNumericValue("eliminate_units", values[0]);
-            settings->SetNumericValue("eliminate_turns", values[1]);
-            settings->SetNumericValue("eliminate_humans", values[2]);
-            settings->SetNumericValue("repair_upgrades", values[3]);
-            settings->SetNumericValue("supply_busy_builders", values[4]);
-            settings->SetNumericValue("bulldozer_pile_fix", values[5]);
-            settings->SetNumericValue("transport_builders", values[6]);
-            settings->SetNumericValue("factory_keeps_progress", values[7]);
-            settings->SetNumericValue("mining_spare_capacity", values[8]);
-            settings->SetNumericValue("auto_bulldozers", values[9]);
-            settings->SetNumericValue("auto_repair", values[10]);
-            settings->SetNumericValue("auto_supply", values[11]);
-        }
-
-        settings->SetNumericValue("repair_lost_units", values[12]);
-        settings->SetNumericValue("safe_save", values[13]);
-        settings->SetNumericValue("mark_lost_production", values[14]);
-        settings->SetNumericValue("mark_full_storage", values[15]);
-    }
-
-    [[nodiscard]] const char* GetTitle() const override { return _(d7a8); }
-    [[nodiscard]] int32_t GetRowCount() const override { return RowCount; }
-
-    [[nodiscard]] const char* GetLabel(int32_t row) const override {
-        return row == 0    ? _(d79f)
-               : row == 1  ? _(d7a2)
-               : row == 2  ? _(d7a4)
-               : row == 3  ? _(d7c9)
-               : row == 4  ? _(d7cb)
-               : row == 5  ? _(d7cd)
-               : row == 6  ? _(d887)
-               : row == 7  ? _(dd71)
-               : row == 8  ? _(dd73)
-               : row == 9  ? _(dd75)
-               : row == 10 ? _(dda7)
-               : row == 11 ? _(ddad)
-               : row == 12 ? _(d84a)
-               : row == 13 ? _(d84e)
-               : row == 14 ? _(dd9c)
-                           : _(dd9e);
-    }
-
-    [[nodiscard]] std::string GetText(int32_t row) const override {
-        if (row == 0) {
-            return values[0] == 0 ? std::string(_(d7a0)) : std::format("{}", values[0]);
-        }
-
-        if (row == 1) {
-            return std::format("{}", values[1]);
-        }
-
-        return values[row] ? _(d7a6) : _(d7a5);
-    }
-
-    [[nodiscard]] const char* GetDescription(int32_t row) const override {
-        if (IsLocked(row)) {
-            return _(d877);
-        }
-
-        return row == 0    ? _(d7a1)
-               : row == 1  ? _(d7a3)
-               : row == 2  ? _(d7a7)
-               : row == 3  ? _(d7ca)
-               : row == 4  ? _(d7cc)
-               : row == 5  ? _(d7ce)
-               : row == 6  ? _(d888)
-               : row == 7  ? _(dd72)
-               : row == 8  ? _(dd74)
-               : row == 9  ? _(dd76)
-               : row == 10 ? _(dda8)
-               : row == 11 ? _(ddae)
-               : row == 12 ? _(d84b)
-               : row == 13 ? _(d84f)
-               : row == 14 ? _(dd9d)
-                           : _(dd9f);
-    }
-
-    [[nodiscard]] int32_t GetValue(int32_t row) const override { return values[row]; }
-
-    void SetValue(int32_t row, int32_t value) override {
-        if (row < 0 || row >= RowCount) {
-            return;
-        }
-
-        if (row == 0) {
-            values[0] = std::clamp(value, 0, ELIMINATION_MAX_UNITS);
-
-        } else if (row == 1) {
-            values[1] = std::clamp(value, 1, ELIMINATION_MAX_TURNS);
-
-        } else {
-            values[row] = value != 0 ? 1 : 0;
-        }
-    }
-
-    [[nodiscard]] bool IsChoice(int32_t row) const override { return row >= 2; }
-
-    [[nodiscard]] bool IsLocked(int32_t row) const override {
-        /* the auto bulldozer, auto repair and auto supply rules can be switched in every game but a network game */
-        return row < 3              ? elimination_locked
-               : row == 9           ? auto_bulldozers_locked
-               : row == 10          ? auto_repair_locked
-               : row == 11          ? auto_supply_locked
-               : row < GameRowCount ? rules_locked
-                                    : false;
-    }
-
-    /* without units to count the other two elimination rows do nothing */
-    [[nodiscard]] bool IsActive(int32_t row) const override {
-        return !IsLocked(row) && (row == 0 || row >= 3 || values[0] > 0);
-    }
-
-    [[nodiscard]] bool HasLongLabels() const override { return true; }
-
-    void Step(int32_t row, int32_t direction) override {
-        if (row >= 2) {
-            values[row] = 1 - values[row];
-
-        } else {
-            SetValue(row, values[row] + direction);
-        }
-    }
-
-    void RestoreDefaults(bool in_game) override {
-        constexpr int32_t defaults[RowCount] = {0, 2, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1};
-
-        for (int32_t row = 0; row < RowCount; ++row) {
-            if (!IsLocked(row)) {
-                values[row] = defaults[row];
-            }
-        }
-    }
+    const char* needs;
+    /* the rows of a group are locked together, see RulesModel */
+    int32_t group;
 };
 
-/* The keys of the map displays, see hotkeys.hpp. They are SDL scancodes, any key that the game does not use on the map
- * can be pressed. Several displays can share a key, that is how the ground and air ranges are both shown by Shift.
- */
-class TogglesModel : public AiSettingsModel {
-    static constexpr int32_t Defaults[HOTKEY_COUNT] = {SDL_SCANCODE_LSHIFT,  SDL_SCANCODE_LSHIFT, SDL_SCANCODE_UNKNOWN,
-                                                       SDL_SCANCODE_LCTRL,   SDL_SCANCODE_LCTRL,  SDL_SCANCODE_LALT,
-                                                       SDL_SCANCODE_CAPSLOCK};
-
-    std::array<int32_t, HOTKEY_COUNT> keys{};
-
-public:
-    TogglesModel() {
-        for (int32_t action = 0; action < HOTKEY_COUNT; ++action) {
-            keys[action] = Hotkeys_GetKey(action);
-        }
-    }
-
-    /* the game reads the keys whenever it uses them */
-    void Apply() const {
-        for (int32_t action = 0; action < HOTKEY_COUNT; ++action) {
-            Hotkeys_SetKey(action, keys[action]);
-        }
-
-        (void)ResourceManager_GetSettings()->Save();
-    }
-
-    [[nodiscard]] const char* GetTitle() const override { return _(d856); }
-    [[nodiscard]] int32_t GetRowCount() const override { return HOTKEY_COUNT; }
-    [[nodiscard]] const char* GetLabel(int32_t row) const override { return Hotkeys_GetActionName(row); }
-    [[nodiscard]] std::string GetText(int32_t row) const override { return Hotkeys_GetKeyName(keys[row]); }
-
-    [[nodiscard]] const char* GetDescription(int32_t row) const override {
-        switch (row) {
-            case HOTKEY_OWN_GROUND_RANGE:
-                return _(d870);
-            case HOTKEY_OWN_AIR_RANGE:
-                return _(d871);
-            case HOTKEY_OWN_SCAN_RANGE:
-                return _(d872);
-            case HOTKEY_ENEMY_GROUND_RANGE:
-                return _(d873);
-            case HOTKEY_ENEMY_AIR_RANGE:
-                return _(d874);
-            case HOTKEY_ENEMY_SCAN_RANGE:
-                return _(d875);
-            default:
-                return _(d876);
-        }
-    }
-
-    [[nodiscard]] int32_t GetValue(int32_t row) const override { return keys[row]; }
-
-    void SetValue(int32_t row, int32_t value) override {
-        keys[row] = Hotkeys_IsAllowed(value) ? Hotkeys_Normalize(value) : 0;
-    }
-
-    [[nodiscard]] bool IsChoice(int32_t row) const override { return false; }
-    [[nodiscard]] bool IsKey(int32_t row) const override { return true; }
-    [[nodiscard]] bool UsesScancodes() const override { return true; }
-    [[nodiscard]] bool HasLongLabels() const override { return true; }
-
-    /* the game uses some keys on the map */
-    [[nodiscard]] std::string CheckKey(int32_t row, int32_t key) const override {
-        return Hotkeys_IsAllowed(key) ? std::string() : std::string(_(d765));
-    }
-
-    void Step(int32_t row, int32_t direction) override {}
-
-    void RestoreDefaults(bool in_game) override {
-        for (int32_t action = 0; action < HOTKEY_COUNT; ++action) {
-            keys[action] = Defaults[action];
-        }
-    }
+struct SettingsPage {
+    uint32_t name;
+    std::vector<SettingsRow> rows;
 };
 
-/* The switches of the quick actions and of the extra displays, and the keys of the quick actions. A switch that is off
- * removes the feature from the game, see the settings of the same names. The first page holds the actions, the second
- * the displays of units in enemy range and the auto units, the third the buttons of the commands (Move units, Follow)
- * and the speed of the computer turns.
- * Row 0 is the Page row; the dialog is opened again when the page changes, as the pages have different numbers of rows.
+/* the language key (hexadecimal, as the _ macro takes it) of a text */
+#define SETTINGS_TEXT(key) 0x##key
+
+SettingsRow SettingsRow_Switch(const char* setting, int32_t default_value, uint32_t label, uint32_t description,
+                               int32_t color = -1, const char* needs = nullptr, int32_t group = 0) {
+    return {setting, default_value, SETTINGS_ROW_SWITCH, label, description, 0, 1, nullptr, color, needs, group};
+}
+
+SettingsRow SettingsRow_Choice(const char* setting, int32_t default_value, uint32_t label, uint32_t description,
+                               const uint32_t* names, int32_t count, const char* needs = nullptr) {
+    return {setting, default_value, SETTINGS_ROW_CHOICE, label, description, 0, count - 1, names, -1, needs, 0};
+}
+
+SettingsRow SettingsRow_Number(const char* setting, int32_t default_value, uint32_t label, uint32_t description,
+                               int32_t min_value, int32_t max_value, const char* needs = nullptr, int32_t group = 0) {
+    return {setting, default_value, SETTINGS_ROW_NUMBER, label, description, min_value, max_value, nullptr, -1,
+            needs,   group};
+}
+
+SettingsRow SettingsRow_Key(const char* setting, int32_t default_value, uint32_t label, uint32_t description,
+                            const char* needs = nullptr) {
+    return {setting, default_value, SETTINGS_ROW_KEY, label, description, 0, 255, nullptr, -1, needs, 0};
+}
+
+SettingsRow SettingsRow_Scancode(const char* setting, int32_t default_value, uint32_t label, uint32_t description) {
+    return {
+        setting, default_value, SETTINGS_ROW_SCANCODE, label, description, 0, SDL_SCANCODE_COUNT, nullptr, -1, nullptr,
+        0};
+}
+
+const char* SettingsText(uint32_t key) { return ResourceManager_GetLanguageEntry(key).c_str(); }
+
+/* the names of the grid lines emphasis and of the cargo the bars of mining stations show */
+constexpr uint32_t SettingsNames_Grid[] = {SETTINGS_TEXT(d76f), SETTINGS_TEXT(d770), SETTINGS_TEXT(d771)};
+constexpr uint32_t SettingsNames_Mining[] = {SETTINGS_TEXT(ddcf), SETTINGS_TEXT(ddd0), SETTINGS_TEXT(ddd1),
+                                             SETTINGS_TEXT(ddd2)};
+
+/* The dialogs that edit the settings of this port, one table of pages of rows each: a Page row first when there is
+ * more than one page, then the rows of the page. A row is a switch, a choice with names, a number or a key, and may
+ * have a color button (the colors are shared by the rows that have the same overlay, such as the two upgradable rows).
+ * The values are kept in the model and written when the dialog is accepted. All pages of a dialog use the layout of the
+ * page with the most rows, and the dialog is opened again when the page changes, as the pages have other rows.
  */
-class ActionsModel : public AiSettingsModel {
-    static constexpr int32_t ValueCount{30};
-    static constexpr int32_t PageCount{3};
-    /* the values of the first page, then those of the second page, the last ones are those of the third page */
-    static constexpr int32_t FirstPageValues{14};
-    static constexpr int32_t SecondPageValues{13};
-
-    struct Row {
-        const char* setting;
-        int32_t default_value;
-        bool is_key;
-        /* the value of the switch that a key belongs to */
-        int32_t switch_row;
-        /* the number of values of a row that is not a key: 2 for a switch, more for a choice */
-        int32_t choices;
-    };
-
-    static constexpr Row Rows[ValueCount] = {{"quick_fill_empty", 1, false, -1, 2},
-                                             {"key_fill", 'Q', true, 0, 2},
-                                             {"key_empty", 'E', true, 0, 2},
-                                             {"quick_repeat_build", 1, false, -1, 2},
-                                             {"key_repeat_build", 'C', true, 3, 2},
-                                             {"square_build_button", 1, false, -1, 2},
-                                             {"max_material_button", 1, false, -1, 2},
-                                             {"connector_transfer", 1, false, -1, 2},
-                                             {"unit_info_lines", 1, false, -1, 2},
-                                             {"upgrade_cost_hints", 1, false, -1, 2},
-                                             {"economy_report", 1, false, -1, 2},
-                                             {"start_new_buildings", 1, false, -1, 2},
-                                             {"cycle_buttons", 1, false, -1, 2},
-                                             {"build_rate_checkboxes", 1, false, -1, 2},
-                                             {"auto_units_avoid_danger", 1, false, -1, 2},
-                                             {"auto_units_abandon_action", 1, false, -1, 2},
-                                             {"mark_in_selected_enemy_range", 1, false, -1, 2},
-                                             {"mark_in_enemy_range", 0, false, -1, 2},
-                                             {"mark_hidden_in_enemy_range", 0, false, -1, 2},
-                                             {"end_turn_checklist", 1, false, -1, 2},
-                                             {"end_turn_confirm", 0, false, -1, 2},
-                                             {"auto_area_draw", 1, false, -1, 2},
-                                             {"turn_overview", 0, false, -1, 2},
-                                             {"storage_bar_buildings", 0, false, -1, 2},
-                                             {"storage_bar_units", 0, false, -1, 2},
-                                             {"storage_bar_mining", 3, false, -1, 4},
-                                             {"auto_badge", 1, false, -1, 2},
-                                             {"move_units_button", 1, false, -1, 2},
-                                             {"follow_button", 1, false, -1, 2},
-                                             {"fast_computer_turns", 1, false, -1, 2}};
-
-    int32_t values[ValueCount];
+class SettingsPagesModel : public AiSettingsModel {
+    const uint32_t title;
+    const bool yes_no;
+    const bool long_labels;
+    const int32_t extra_label_width;
+    bool has_colors{false};
+    bool has_scancodes{false};
     int32_t page{0};
+    /* the values of all rows of all pages in order, the first value of each page */
+    std::vector<int32_t> values;
+    std::vector<size_t> page_first;
+    std::array<int32_t, OVERLAY_COLOR_COUNT> colors{};
 
-    [[nodiscard]] static bool IsPageRow(int32_t row) { return row == 0; }
-    /* the value a row of the page shows */
-    [[nodiscard]] int32_t GetValueIndex(int32_t row) const { return row - 1 + GetPageFirstValue(page); }
-    /* the index of the first value of a page */
-    [[nodiscard]] static int32_t GetPageFirstValue(int32_t page) {
-        return page == 0 ? 0 : (page == 1 ? FirstPageValues : FirstPageValues + SecondPageValues);
+    [[nodiscard]] bool HasPageRow() const { return pages.size() > 1; }
+    [[nodiscard]] bool IsPageRow(int32_t row) const { return HasPageRow() && row == 0; }
+    [[nodiscard]] size_t GetValueIndex(int32_t row) const {
+        return page_first[page] + static_cast<size_t>(row - (HasPageRow() ? 1 : 0));
     }
-    /* the number of values of a page */
-    [[nodiscard]] static int32_t GetPageValueCount(int32_t page) {
-        return page == 0 ? FirstPageValues
-                         : (page == 1 ? SecondPageValues : ValueCount - FirstPageValues - SecondPageValues);
-    }
-    /* a key is a character code, a switch is 0 or 1, a choice is one of its values */
-    [[nodiscard]] static int32_t Sanitize(const Row& row, int32_t value) {
-        if (row.is_key) {
-            return std::clamp(value, 0, 255);
+    /* the value of the setting of a row of the dialog, nullptr if the dialog has none */
+    [[nodiscard]] const int32_t* FindValue(const char* setting) const {
+        size_t index = 0;
+
+        for (const auto& page_rows : pages) {
+            for (const auto& row : page_rows.rows) {
+                if (SDL_strcmp(row.setting, setting) == 0) {
+                    return &values[index];
+                }
+
+                ++index;
+            }
         }
 
-        return row.choices > 2 ? std::clamp(value, 0, row.choices - 1) : (value != 0 ? 1 : 0);
+        return nullptr;
+    }
+
+protected:
+    std::vector<SettingsPage> pages;
+
+    /* what the dialog starts with, from the settings or from the game being played */
+    [[nodiscard]] virtual int32_t LoadValue(const SettingsRow& row) const {
+        return ResourceManager_GetSettings()->GetNumericValue(row.setting, row.default_value);
+    }
+
+    /* rows that cannot be changed, they keep their value when the defaults are restored */
+    [[nodiscard]] virtual bool IsRowLocked(const SettingsRow& row) const { return false; }
+
+    [[nodiscard]] int32_t GetSetting(const char* setting) const {
+        const int32_t* value = FindValue(setting);
+
+        return value ? *value : 0;
+    }
+
+    [[nodiscard]] const SettingsRow& GetRowData(int32_t row) const {
+        return pages[page].rows[GetValueIndex(row) - page_first[page]];
+    }
+
+    /* a value of the kind of the row: a switch is 0 or 1, a choice or number is between its limits, a key is a letter
+     * or digit or 0, a scancode one the game does not use
+     */
+    [[nodiscard]] static int32_t Sanitize(const SettingsRow& row, int32_t value) {
+        switch (row.kind) {
+            case SETTINGS_ROW_SWITCH:
+                return value != 0 ? 1 : 0;
+
+            case SETTINGS_ROW_SCANCODE:
+                return Hotkeys_IsAllowed(value) ? Hotkeys_Normalize(value) : 0;
+
+            default:
+                return std::clamp(value, row.min_value, row.max_value);
+        }
     }
 
 public:
-    ActionsModel() {
+    /* Reads the values of all rows and the colors, called once the rows are known, the constructor of a model that has
+     * its own rows calls it. */
+    void Load() {
         const auto settings = ResourceManager_GetSettings();
 
-        for (int32_t value = 0; value < ValueCount; ++value) {
-            values[value] = settings->GetNumericValue(Rows[value].setting, Rows[value].default_value);
+        values.clear();
+        page_first.clear();
 
-            values[value] = Sanitize(Rows[value], values[value]);
+        for (const auto& page_rows : pages) {
+            page_first.push_back(values.size());
+
+            for (const auto& row : page_rows.rows) {
+                values.push_back(Sanitize(row, LoadValue(row)));
+
+                has_colors = has_colors || row.color >= 0;
+                has_scancodes = has_scancodes || row.kind == SETTINGS_ROW_SCANCODE;
+            }
+        }
+
+        for (size_t overlay = 0; overlay < colors.size(); ++overlay) {
+            colors[overlay] =
+                std::clamp<int32_t>(settings->GetNumericValue(ColorPalette_Overlays[overlay].setting_key,
+                                                              ColorPalette_Overlays[overlay].default_color),
+                                    0, PALETTE_SIZE - 1);
         }
     }
 
-    /* writes the values to the settings, the game reads them whenever it uses them */
-    void Apply() const {
+protected:
+    /* the values and colors of the dialog to the settings, for the models that write them to the game as well */
+    void WriteSettings(bool skip_group_rows) const {
         const auto settings = ResourceManager_GetSettings();
+        size_t index = 0;
 
-        for (int32_t value = 0; value < ValueCount; ++value) {
-            settings->SetNumericValue(Rows[value].setting, values[value]);
+        for (const auto& page_rows : pages) {
+            for (const auto& row : page_rows.rows) {
+                if (!skip_group_rows || row.group == 0) {
+                    settings->SetNumericValue(row.setting, values[index]);
+                }
+
+                ++index;
+            }
+        }
+
+        for (const auto& page_rows : pages) {
+            for (const auto& row : page_rows.rows) {
+                if (row.color >= 0) {
+                    settings->SetNumericValue(ColorPalette_Overlays[row.color].setting_key, colors[row.color]);
+                }
+            }
+        }
+
+        if (has_scancodes) {
+            Hotkeys_Reload();
         }
 
         (void)settings->Save();
     }
 
-    [[nodiscard]] const char* GetTitle() const override { return _(d831); }
+public:
+    SettingsPagesModel(uint32_t title, std::vector<SettingsPage> pages, bool yes_no, bool long_labels,
+                       int32_t extra_label_width)
+        : title(title),
+          yes_no(yes_no),
+          long_labels(long_labels),
+          extra_label_width(extra_label_width),
+          pages(std::move(pages)) {}
 
-    [[nodiscard]] int32_t GetRowCount() const override { return 1 + GetPageValueCount(page); }
+    /* writes the values to the settings, the game reads them whenever it uses them */
+    virtual void Apply() { WriteSettings(false); }
 
-    /* all pages use the layout of the rows of the first page */
-    [[nodiscard]] int32_t GetLayoutRowCount() const override { return FirstPageValues; }
+    [[nodiscard]] const char* GetTitle() const override { return SettingsText(title); }
 
-    /* "Mark range of selected" is longer than the labels of the other dialogs, the values are short */
-    [[nodiscard]] int32_t GetExtraLabelWidth() const override { return 12; }
+    [[nodiscard]] int32_t GetRowCount() const override {
+        return (HasPageRow() ? 1 : 0) + static_cast<int32_t>(pages[page].rows.size());
+    }
+
+    /* all pages use the layout of the page with the most rows */
+    [[nodiscard]] int32_t GetLayoutRowCount() const override {
+        size_t most = 0;
+
+        for (const auto& page_rows : pages) {
+            most = std::max(most, page_rows.rows.size());
+        }
+
+        return (HasPageRow() ? 1 : 0) + static_cast<int32_t>(most);
+    }
+
+    [[nodiscard]] int32_t GetPage() const override { return page; }
+    [[nodiscard]] bool HasLongLabels() const override { return long_labels; }
+    [[nodiscard]] int32_t GetExtraLabelWidth() const override { return extra_label_width; }
+    [[nodiscard]] bool HasColorButtons() const override { return has_colors; }
 
     [[nodiscard]] const char* GetLabel(int32_t row) const override {
-        if (IsPageRow(row)) {
-            return _(d8b6);
-        }
-
-        switch (GetValueIndex(row)) {
-            case 0:
-                return _(d832);
-            case 1:
-                return _(d834);
-            case 2:
-                return _(d836);
-            case 3:
-                return _(d838);
-            case 4:
-                return _(d83a);
-            case 5:
-                return _(d83c);
-            case 6:
-                return _(d83e);
-            case 7:
-                return _(d840);
-            case 8:
-                return _(d842);
-            case 9:
-                return _(d844);
-            case 10:
-                return _(d846);
-            case 11:
-                return _(d8a8);
-            case 12:
-                return _(dd8a);
-            case 13:
-                return _(dd8c);
-            case 14:
-                return _(dd91);
-            case 15:
-                return _(ddf8);
-            case 16:
-                return _(dd93);
-            case 17:
-                return _(dd96);
-            case 18:
-                return _(dd99);
-            case 19:
-                return _(dda0);
-            case 21:
-                return _(ddb0);
-            case 22:
-                return _(ddb4);
-            case 23:
-                return _(ddc7);
-            case 24:
-                return _(ddc9);
-            case 25:
-                return _(ddcb);
-            case 26:
-                return _(ddcd);
-            case 27:
-                return _(dddd);
-            case 28:
-                return _(ddf2);
-            case 29:
-                return _(ddfa);
-            default:
-                return _(dda2);
-        }
+        return IsPageRow(row) ? _(d8b6) : SettingsText(GetRowData(row).label);
     }
 
     [[nodiscard]] std::string GetText(int32_t row) const override {
         if (IsPageRow(row)) {
-            return page == 0 ? _(dd8e) : (page == 1 ? _(dd8f) : _(ddf4));
+            return SettingsText(pages[page].name);
         }
 
-        const int32_t value = GetValueIndex(row);
+        const SettingsRow& data = GetRowData(row);
+        const int32_t value = values[GetValueIndex(row)];
 
-        if (Rows[value].is_key) {
-            return values[value] == 0 ? std::string(_(d761)) : std::string(1, static_cast<char>(values[value]));
+        switch (data.kind) {
+            case SETTINGS_ROW_SWITCH:
+                return value ? (yes_no ? _(d7a6) : _(d748)) : (yes_no ? _(d7a5) : _(d747));
+
+            case SETTINGS_ROW_CHOICE:
+                return SettingsText(data.names[value - data.min_value]);
+
+            case SETTINGS_ROW_NUMBER:
+                return (value == 0 && data.min_value == 0) ? std::string(_(d7a0)) : std::format("{}", value);
+
+            case SETTINGS_ROW_KEY:
+                return value == 0 ? std::string(_(d761)) : std::string(1, static_cast<char>(value));
+
+            default:
+                return Hotkeys_GetKeyName(value);
         }
-
-        if (Rows[value].choices > 2) {
-            /* the cargo the bar of the mining stations shows */
-            switch (values[value]) {
-                case 0:
-                    return _(ddcf);
-                case 1:
-                    return _(ddd0);
-                case 2:
-                    return _(ddd1);
-                default:
-                    return _(ddd2);
-            }
-        }
-
-        return values[value] ? _(d748) : _(d747);
     }
 
     [[nodiscard]] const char* GetDescription(int32_t row) const override {
         if (IsPageRow(row)) {
-            return _(dd90);
+            return _(ddfc);
         }
 
-        switch (GetValueIndex(row)) {
-            case 0:
-                return _(d833);
-            case 1:
-                return _(d835);
-            case 2:
-                return _(d837);
-            case 3:
-                return _(d839);
-            case 4:
-                return _(d83b);
-            case 5:
-                return _(d83d);
-            case 6:
-                return _(d83f);
-            case 7:
-                return _(d841);
-            case 8:
-                return _(d843);
-            case 9:
-                return _(d845);
-            case 10:
-                return _(d847);
-            case 11:
-                return _(d8a9);
-            case 12:
-                return _(dd8b);
-            case 13:
-                return _(dd8d);
-            case 14:
-                return _(dd92);
-            case 15:
-                return _(ddf9);
-            case 16:
-                return _(dd94);
-            case 17:
-                return _(dd97);
-            case 18:
-                return _(dd9a);
-            case 19:
-                return _(dda1);
-            case 21:
-                return _(ddb1);
-            case 22:
-                return _(ddb5);
-            case 23:
-                return _(ddc8);
-            case 24:
-                return _(ddca);
-            case 25:
-                return _(ddcc);
-            case 26:
-                return _(ddce);
-            case 27:
-                return _(ddde);
-            case 28:
-                return _(ddf3);
-            case 29:
-                return _(ddfb);
-            default:
-                return _(dda3);
-        }
+        return IsLocked(row) ? _(d877) : SettingsText(GetRowData(row).description);
     }
 
     [[nodiscard]] int32_t GetValue(int32_t row) const override {
@@ -1569,43 +1286,75 @@ public:
     }
 
     void SetValue(int32_t row, int32_t value) override {
+        if (row < 0 || row >= GetRowCount()) {
+            return;
+        }
+
         if (IsPageRow(row)) {
-            page = std::clamp(value, 0, PageCount - 1);
+            page = std::clamp(value, 0, static_cast<int32_t>(pages.size()) - 1);
 
             return;
         }
 
-        const int32_t index = GetValueIndex(row);
-
-        values[index] = Sanitize(Rows[index], value);
+        values[GetValueIndex(row)] = Sanitize(GetRowData(row), value);
     }
 
     [[nodiscard]] bool IsChoice(int32_t row) const override {
-        return IsPageRow(row) || !Rows[GetValueIndex(row)].is_key;
+        return IsPageRow(row) || GetRowData(row).kind == SETTINGS_ROW_SWITCH ||
+               GetRowData(row).kind == SETTINGS_ROW_CHOICE;
     }
 
-    [[nodiscard]] bool IsKey(int32_t row) const override { return !IsPageRow(row) && Rows[GetValueIndex(row)].is_key; }
+    [[nodiscard]] bool IsKey(int32_t row) const override {
+        return !IsPageRow(row) &&
+               (GetRowData(row).kind == SETTINGS_ROW_KEY || GetRowData(row).kind == SETTINGS_ROW_SCANCODE);
+    }
 
-    /* a key row does nothing while its switch is off */
+    [[nodiscard]] bool UsesScancodes(int32_t row) const override {
+        return !IsPageRow(row) && GetRowData(row).kind == SETTINGS_ROW_SCANCODE;
+    }
+
+    [[nodiscard]] bool IsLocked(int32_t row) const override { return !IsPageRow(row) && IsRowLocked(GetRowData(row)); }
+
+    /* a row does nothing while its switch is off, or while it is locked */
     [[nodiscard]] bool IsActive(int32_t row) const override {
         if (IsPageRow(row)) {
             return true;
         }
 
-        const int32_t switch_row = Rows[GetValueIndex(row)].switch_row;
+        const SettingsRow& data = GetRowData(row);
 
-        return switch_row < 0 || values[switch_row] != 0;
+        if (IsRowLocked(data)) {
+            return false;
+        }
+
+        if (!data.needs) {
+            return true;
+        }
+
+        const int32_t* value = FindValue(data.needs);
+
+        return (value ? *value : ResourceManager_GetSettings()->GetNumericValue(data.needs, 1)) != 0;
     }
 
-    /* the quick keys differ from each other and from the keys of the map and the popup menu, except that the key a row
-     * has by default is always allowed for it
+    /* the letter keys differ from each other and from the keys of the map and the popup menu, except that the key a row
+     * has by default is always allowed for it; the other keys must be ones the game does not use on the map
      */
     [[nodiscard]] std::string CheckKey(int32_t row, int32_t key) const override {
-        const int32_t index = GetValueIndex(row);
-        bool used = key != Rows[index].default_value && !GameManager_IsQuickKeyAvailable(key);
+        const SettingsRow& data = GetRowData(row);
 
-        for (int32_t other = 0; other < ValueCount; ++other) {
-            used = used || (other != index && Rows[other].is_key && values[other] == key);
+        if (data.kind == SETTINGS_ROW_SCANCODE) {
+            return Hotkeys_IsAllowed(key) ? std::string() : std::string(_(d765));
+        }
+
+        bool used = key != data.default_value && !GameManager_IsQuickKeyAvailable(key);
+        size_t index = 0;
+
+        for (const auto& page_rows : pages) {
+            for (const auto& other : page_rows.rows) {
+                used = used || (other.kind == SETTINGS_ROW_KEY && index != GetValueIndex(row) && values[index] == key);
+
+                ++index;
+            }
         }
 
         if (used) {
@@ -1619,26 +1368,338 @@ public:
         return {};
     }
 
-    void Step(int32_t row, int32_t direction) override {
-        if (IsPageRow(row)) {
-            page = (page + direction + PageCount) % PageCount;
+    [[nodiscard]] int32_t GetRowColor(int32_t row) const override {
+        if (IsPageRow(row) || GetRowData(row).color < 0) {
+            return -1;
+        }
 
-        } else if (!Rows[GetValueIndex(row)].is_key) {
-            const int32_t index = GetValueIndex(row);
-            const int32_t choices = Rows[index].choices;
+        return colors[GetRowData(row).color];
+    }
 
-            /* a switch toggles whichever way the arrow points, a choice steps through its values */
-            values[index] = choices > 2 ? (values[index] + direction + choices) % choices : 1 - values[index];
+    void SetRowColor(int32_t row, int32_t color) override {
+        if (!IsPageRow(row) && GetRowData(row).color >= 0) {
+            colors[GetRowData(row).color] = std::clamp(color, 0, PALETTE_SIZE - 1);
         }
     }
 
-    /* the values of all pages */
+    void Step(int32_t row, int32_t direction) override {
+        if (IsPageRow(row)) {
+            const int32_t count = static_cast<int32_t>(pages.size());
+
+            page = (page + direction + count) % count;
+
+            return;
+        }
+
+        const SettingsRow& data = GetRowData(row);
+        int32_t& value = values[GetValueIndex(row)];
+
+        if (data.kind == SETTINGS_ROW_SWITCH) {
+            /* a switch toggles whichever way the arrow points */
+            value = 1 - value;
+
+        } else if (data.kind == SETTINGS_ROW_CHOICE) {
+            const int32_t count = data.max_value - data.min_value + 1;
+
+            value = data.min_value + (value - data.min_value + direction + count) % count;
+
+        } else if (data.kind == SETTINGS_ROW_NUMBER) {
+            value = Sanitize(data, value + direction);
+        }
+    }
+
+    /* the values of all pages and all colors, but not those of locked rows */
     void RestoreDefaults(bool in_game) override {
-        for (int32_t value = 0; value < ValueCount; ++value) {
-            values[value] = Rows[value].default_value;
+        size_t index = 0;
+
+        for (const auto& page_rows : pages) {
+            for (const auto& row : page_rows.rows) {
+                if (!IsRowLocked(row)) {
+                    values[index] = Sanitize(row, row.default_value);
+                }
+
+                ++index;
+            }
+        }
+
+        for (size_t overlay = 0; overlay < colors.size(); ++overlay) {
+            colors[overlay] = ColorPalette_Overlays[overlay].default_color;
         }
     }
 };
+
+/* The rules of the game: the rule that eliminates nearly dead teams, see elimination.hpp, the rules of
+ * repairupgrade.hpp and the auto units, and the settings read at any time. The rows of a group are those of the game:
+ * new games take them from the settings, so a dialog opened for a game being played (\p in_game) shows and changes the
+ * running game instead, where they are locked if the game cannot have them. The other rows are always settings, among
+ * them the two switches of the auto units that keep out of enemy fire, they are preferences and not saved with the
+ * game.
+ */
+class RulesModel : public SettingsPagesModel {
+    static constexpr int32_t GROUP_ELIMINATION{1};
+    static constexpr int32_t GROUP_RULES{2};
+    static constexpr int32_t GROUP_AUTO_BULLDOZERS{3};
+    static constexpr int32_t GROUP_AUTO_REPAIR{4};
+    static constexpr int32_t GROUP_AUTO_SUPPLY{5};
+
+    bool in_game;
+    bool elimination_locked;
+    bool rules_locked;
+    bool auto_bulldozers_locked;
+    bool auto_repair_locked;
+    bool auto_supply_locked;
+
+    static std::vector<SettingsPage> MakePages() {
+        return {{SETTINGS_TEXT(ddfe),
+                 {SettingsRow_Number("eliminate_units", 0, SETTINGS_TEXT(d79f), SETTINGS_TEXT(d7a1), 0,
+                                     ELIMINATION_MAX_UNITS, nullptr, GROUP_ELIMINATION),
+                  SettingsRow_Number("eliminate_turns", 2, SETTINGS_TEXT(d7a2), SETTINGS_TEXT(d7a3), 1,
+                                     ELIMINATION_MAX_TURNS, "eliminate_units", GROUP_ELIMINATION),
+                  SettingsRow_Switch("eliminate_humans", 0, SETTINGS_TEXT(d7a4), SETTINGS_TEXT(d7a7), -1,
+                                     "eliminate_units", GROUP_ELIMINATION)}},
+                {SETTINGS_TEXT(ddff),
+                 {SettingsRow_Switch("repair_upgrades", 0, SETTINGS_TEXT(d7c9), SETTINGS_TEXT(d7ca), -1, nullptr,
+                                     GROUP_RULES),
+                  SettingsRow_Switch("supply_busy_builders", 1, SETTINGS_TEXT(d7cb), SETTINGS_TEXT(d7cc), -1, nullptr,
+                                     GROUP_RULES),
+                  SettingsRow_Switch("bulldozer_pile_fix", 1, SETTINGS_TEXT(d7cd), SETTINGS_TEXT(d7ce), -1, nullptr,
+                                     GROUP_RULES),
+                  SettingsRow_Switch("transport_builders", 1, SETTINGS_TEXT(d887), SETTINGS_TEXT(d888), -1, nullptr,
+                                     GROUP_RULES),
+                  SettingsRow_Switch("factory_keeps_progress", 1, SETTINGS_TEXT(dd71), SETTINGS_TEXT(dd72), -1, nullptr,
+                                     GROUP_RULES),
+                  SettingsRow_Switch("mining_spare_capacity", 1, SETTINGS_TEXT(dd73), SETTINGS_TEXT(dd74), -1, nullptr,
+                                     GROUP_RULES)}},
+                {SETTINGS_TEXT(de00),
+                 {SettingsRow_Switch("auto_bulldozers", 1, SETTINGS_TEXT(dd75), SETTINGS_TEXT(dd76), -1, nullptr,
+                                     GROUP_AUTO_BULLDOZERS),
+                  SettingsRow_Switch("auto_repair", 1, SETTINGS_TEXT(dda7), SETTINGS_TEXT(dda8), -1, nullptr,
+                                     GROUP_AUTO_REPAIR),
+                  SettingsRow_Switch("auto_supply", 1, SETTINGS_TEXT(ddad), SETTINGS_TEXT(ddae), -1, nullptr,
+                                     GROUP_AUTO_SUPPLY),
+                  SettingsRow_Switch("auto_units_avoid_danger", 1, SETTINGS_TEXT(dd91), SETTINGS_TEXT(dd92)),
+                  SettingsRow_Switch("auto_units_abandon_action", 1, SETTINGS_TEXT(ddf8), SETTINGS_TEXT(ddf9), -1,
+                                     "auto_units_avoid_danger")}},
+                {SETTINGS_TEXT(de01),
+                 {SettingsRow_Switch("repair_lost_units", 1, SETTINGS_TEXT(d84a), SETTINGS_TEXT(d84b)),
+                  SettingsRow_Switch("safe_save", 1, SETTINGS_TEXT(d84e), SETTINGS_TEXT(d84f))}}};
+    }
+
+protected:
+    [[nodiscard]] int32_t LoadValue(const SettingsRow& row) const override {
+        if (!in_game || row.group == 0) {
+            return SettingsPagesModel::LoadValue(row);
+        }
+
+        const std::string_view key = row.setting;
+
+        if (key == "eliminate_units") {
+            return Elimination_GetUnits();
+        }
+
+        if (key == "eliminate_turns") {
+            return Elimination_GetTurns();
+        }
+
+        if (key == "eliminate_humans") {
+            return Elimination_GetHumans() ? 1 : 0;
+        }
+
+        if (key == "repair_upgrades") {
+            return RepairUpgrade_IsOn() ? 1 : 0;
+        }
+
+        if (key == "supply_busy_builders") {
+            return BuilderSupply_IsOn() ? 1 : 0;
+        }
+
+        if (key == "bulldozer_pile_fix") {
+            return BulldozerFix_IsOn() ? 1 : 0;
+        }
+
+        if (key == "transport_builders") {
+            return TransportBuilders_IsOn() ? 1 : 0;
+        }
+
+        if (key == "factory_keeps_progress") {
+            return FactoryProgress_IsOn() ? 1 : 0;
+        }
+
+        if (key == "mining_spare_capacity") {
+            return MiningSpare_IsOn() ? 1 : 0;
+        }
+
+        if (key == "auto_bulldozers") {
+            return AutoBulldozers_IsOn() ? 1 : 0;
+        }
+
+        if (key == "auto_repair") {
+            return AutoRepair_IsOn() ? 1 : 0;
+        }
+
+        return AutoSupply_IsOn() ? 1 : 0;
+    }
+
+    [[nodiscard]] bool IsRowLocked(const SettingsRow& row) const override {
+        switch (row.group) {
+            case GROUP_ELIMINATION:
+                return elimination_locked;
+            case GROUP_RULES:
+                return rules_locked;
+            case GROUP_AUTO_BULLDOZERS:
+                return auto_bulldozers_locked;
+            case GROUP_AUTO_REPAIR:
+                return auto_repair_locked;
+            case GROUP_AUTO_SUPPLY:
+                return auto_supply_locked;
+            default:
+                return false;
+        }
+    }
+
+public:
+    explicit RulesModel(bool in_game)
+        : SettingsPagesModel(SETTINGS_TEXT(d7a8), MakePages(), true, true, 0),
+          in_game(in_game),
+          elimination_locked(in_game && !Elimination_IsAvailable()),
+          rules_locked(in_game && !RepairUpgrade_AreRulesAvailable()),
+          auto_bulldozers_locked(in_game && !AutoBulldozers_IsAvailable()),
+          auto_repair_locked(in_game && !AutoRepair_IsAvailable()),
+          auto_supply_locked(in_game && !AutoSupply_IsAvailable()) {
+        Load();
+    }
+
+    /* writes the rows of the game to the running game or to the settings that new games take them from, the other rows
+     * always go to the settings
+     */
+    void Apply() override {
+        WriteSettings(in_game);
+
+        if (!in_game) {
+            return;
+        }
+
+        if (!elimination_locked) {
+            Elimination_SetRules(GetSetting("eliminate_units"), GetSetting("eliminate_turns"),
+                                 GetSetting("eliminate_humans") != 0);
+        }
+
+        if (!rules_locked) {
+            RepairUpgrade_SetOn(GetSetting("repair_upgrades") != 0);
+            BuilderSupply_SetOn(GetSetting("supply_busy_builders") != 0);
+            BulldozerFix_SetOn(GetSetting("bulldozer_pile_fix") != 0);
+            TransportBuilders_SetOn(GetSetting("transport_builders") != 0);
+            FactoryProgress_SetOn(GetSetting("factory_keeps_progress") != 0);
+            MiningSpare_SetOn(GetSetting("mining_spare_capacity") != 0);
+        }
+
+        if (!auto_bulldozers_locked) {
+            AutoBulldozers_SetOn(GetSetting("auto_bulldozers") != 0);
+        }
+
+        if (!auto_repair_locked) {
+            AutoRepair_SetOn(GetSetting("auto_repair") != 0);
+        }
+
+        if (!auto_supply_locked) {
+            AutoSupply_SetOn(GetSetting("auto_supply") != 0);
+        }
+    }
+};
+
+/* The dialog of the switches, choices and colors of everything that only changes what is drawn or written on the
+ * screen. The colors of the marks are on the rows that use them.
+ */
+std::vector<SettingsPage> DisplaysModel_MakePages() {
+    return {
+        {SETTINGS_TEXT(ddc5),
+         {SettingsRow_Switch("mark_off_buildings", 0, SETTINGS_TEXT(d74b), SETTINGS_TEXT(d85c),
+                             OVERLAY_COLOR_OFF_BUILDINGS),
+          SettingsRow_Switch("mark_off_generators", 0, SETTINGS_TEXT(d74e), SETTINGS_TEXT(d85d),
+                             OVERLAY_COLOR_OFF_GENERATORS),
+          SettingsRow_Switch("mark_rubble", 0, SETTINGS_TEXT(d755), SETTINGS_TEXT(d85e), OVERLAY_COLOR_DEBRIS),
+          SettingsRow_Switch("show_rubble_material", 0, SETTINGS_TEXT(d766), SETTINGS_TEXT(d85f), -1, "mark_rubble"),
+          SettingsRow_Switch("flash_rubble_bulldozer", 1, SETTINGS_TEXT(de0e), SETTINGS_TEXT(de0f), -1, "mark_rubble"),
+          SettingsRow_Switch("mark_upgradable_buildings", 0, SETTINGS_TEXT(d76c), SETTINGS_TEXT(d860),
+                             OVERLAY_COLOR_UPGRADABLE),
+          SettingsRow_Switch("mark_upgradable_units", 0, SETTINGS_TEXT(d76d), SETTINGS_TEXT(d861),
+                             OVERLAY_COLOR_UPGRADABLE),
+          SettingsRow_Switch("mark_idle_constructors", 0, SETTINGS_TEXT(d76e), SETTINGS_TEXT(d862),
+                             OVERLAY_COLOR_IDLE_BUILDERS),
+          SettingsRow_Switch("mark_idle_engineers", 0, SETTINGS_TEXT(dd6a), SETTINGS_TEXT(dd6b),
+                             OVERLAY_COLOR_IDLE_ENGINEERS),
+          SettingsRow_Switch("mark_idle_surveyors", 0, SETTINGS_TEXT(dd6f), SETTINGS_TEXT(dd70),
+                             OVERLAY_COLOR_IDLE_SURVEYORS),
+          SettingsRow_Choice("grid_emphasis", 0, SETTINGS_TEXT(d852), SETTINGS_TEXT(d865), SettingsNames_Grid, 3)}},
+        {SETTINGS_TEXT(ddc6),
+         {SettingsRow_Switch("mark_in_selected_enemy_range", 1, SETTINGS_TEXT(dd93), SETTINGS_TEXT(dd94),
+                             OVERLAY_COLOR_IN_RANGE),
+          SettingsRow_Switch("mark_in_enemy_range", 0, SETTINGS_TEXT(dd96), SETTINGS_TEXT(dd97),
+                             OVERLAY_COLOR_IN_RANGE),
+          SettingsRow_Switch("mark_hidden_in_enemy_range", 0, SETTINGS_TEXT(dd99), SETTINGS_TEXT(dd9a),
+                             OVERLAY_COLOR_HIDDEN_IN_RANGE),
+          SettingsRow_Switch("mark_lost_production", 1, SETTINGS_TEXT(de10), SETTINGS_TEXT(dd9d)),
+          SettingsRow_Switch("mark_full_storage", 1, SETTINGS_TEXT(de11), SETTINGS_TEXT(dd9f)),
+          SettingsRow_Switch("storage_bar_buildings", 0, SETTINGS_TEXT(de15), SETTINGS_TEXT(ddc8),
+                             OVERLAY_COLOR_STORAGE_BUILDINGS),
+          SettingsRow_Switch("storage_bar_units", 0, SETTINGS_TEXT(ddc9), SETTINGS_TEXT(ddca),
+                             OVERLAY_COLOR_STORAGE_UNITS),
+          SettingsRow_Choice("storage_bar_mining", 3, SETTINGS_TEXT(ddcb), SETTINGS_TEXT(ddcc), SettingsNames_Mining, 4,
+                             "storage_bar_buildings"),
+          SettingsRow_Switch("auto_badge", 1, SETTINGS_TEXT(ddcd), SETTINGS_TEXT(ddce), OVERLAY_COLOR_AUTO_BADGE),
+          SettingsRow_Switch("auto_area_draw", 1, SETTINGS_TEXT(ddb0), SETTINGS_TEXT(ddb1)),
+          SettingsRow_Switch("follow_line", 1, SETTINGS_TEXT(de12), SETTINGS_TEXT(de13))}},
+        {SETTINGS_TEXT(de02),
+         {SettingsRow_Switch("unit_info_lines", 1, SETTINGS_TEXT(d842), SETTINGS_TEXT(d843)),
+          SettingsRow_Switch("upgrade_cost_hints", 1, SETTINGS_TEXT(d844), SETTINGS_TEXT(d845)),
+          SettingsRow_Switch("turn_overview", 0, SETTINGS_TEXT(ddb4), SETTINGS_TEXT(ddb5)),
+          SettingsRow_Switch("economy_report", 1, SETTINGS_TEXT(d846), SETTINGS_TEXT(d847))}},
+        {SETTINGS_TEXT(d850),
+         {SettingsRow_Switch("warn_trapped_builder", 1, SETTINGS_TEXT(d772), SETTINGS_TEXT(d863)),
+          SettingsRow_Switch("warn_debris_overflow", 1, SETTINGS_TEXT(d773), SETTINGS_TEXT(d864)),
+          SettingsRow_Switch("end_turn_confirm", 0, SETTINGS_TEXT(dda2), SETTINGS_TEXT(dda3))}}};
+}
+
+/* The dialog of the quick actions and the buttons: they only give a faster way to do something the game allows. */
+std::vector<SettingsPage> ControlsModel_MakePages() {
+    return {{SETTINGS_TEXT(de03),
+             {SettingsRow_Switch("quick_fill_empty", 1, SETTINGS_TEXT(d832), SETTINGS_TEXT(d833)),
+              SettingsRow_Switch("quick_repeat_build", 1, SETTINGS_TEXT(d838), SETTINGS_TEXT(d839)),
+              SettingsRow_Switch("square_build_button", 1, SETTINGS_TEXT(d83c), SETTINGS_TEXT(d83d)),
+              SettingsRow_Switch("max_material_button", 1, SETTINGS_TEXT(d83e), SETTINGS_TEXT(d83f)),
+              SettingsRow_Switch("connector_transfer", 1, SETTINGS_TEXT(d840), SETTINGS_TEXT(d841)),
+              SettingsRow_Switch("start_new_buildings", 1, SETTINGS_TEXT(d8a8), SETTINGS_TEXT(d8a9)),
+              SettingsRow_Switch("build_rate_checkboxes", 1, SETTINGS_TEXT(dd8c), SETTINGS_TEXT(dd8d)),
+              SettingsRow_Switch("follow_button", 1, SETTINGS_TEXT(ddf2), SETTINGS_TEXT(ddf3))}},
+            {SETTINGS_TEXT(de04),
+             {SettingsRow_Switch("cycle_buttons", 1, SETTINGS_TEXT(dd8a), SETTINGS_TEXT(dd8b)),
+              SettingsRow_Switch("end_turn_checklist", 1, SETTINGS_TEXT(de14), SETTINGS_TEXT(dda1)),
+              SettingsRow_Switch("move_units_button", 1, SETTINGS_TEXT(dddd), SETTINGS_TEXT(ddde)),
+              SettingsRow_Switch("fast_computer_turns", 1, SETTINGS_TEXT(ddfa), SETTINGS_TEXT(ddfb))}}};
+}
+
+/* The dialog of the keys: the letter keys of the quick actions, and the keys of the map displays (see hotkeys.hpp),
+ * which are SDL scancodes: any key that the game does not use on the map can be pressed. Several displays can share a
+ * key, that is how the ground and air ranges are both shown by Shift.
+ */
+std::vector<SettingsPage> KeysModel_MakePages() {
+    return {
+        {SETTINGS_TEXT(dd8e),
+         {SettingsRow_Key("key_fill", 'Q', SETTINGS_TEXT(d834), SETTINGS_TEXT(d835), "quick_fill_empty"),
+          SettingsRow_Key("key_empty", 'E', SETTINGS_TEXT(d836), SETTINGS_TEXT(d837), "quick_fill_empty"),
+          SettingsRow_Key("key_repeat_build", 'C', SETTINGS_TEXT(d83a), SETTINGS_TEXT(d83b), "quick_repeat_build")}},
+        {SETTINGS_TEXT(de05),
+         {SettingsRow_Scancode("hotkey_own_ground_range", SDL_SCANCODE_LSHIFT, SETTINGS_TEXT(d75a),
+                               SETTINGS_TEXT(d870)),
+          SettingsRow_Scancode("hotkey_own_air_range", SDL_SCANCODE_LSHIFT, SETTINGS_TEXT(d75b), SETTINGS_TEXT(d871)),
+          SettingsRow_Scancode("hotkey_own_scan_range", SDL_SCANCODE_UNKNOWN, SETTINGS_TEXT(d75c), SETTINGS_TEXT(d872)),
+          SettingsRow_Scancode("hotkey_enemy_ground_range", SDL_SCANCODE_LCTRL, SETTINGS_TEXT(d75d),
+                               SETTINGS_TEXT(d873)),
+          SettingsRow_Scancode("hotkey_enemy_air_range", SDL_SCANCODE_LCTRL, SETTINGS_TEXT(d75e), SETTINGS_TEXT(d874)),
+          SettingsRow_Scancode("hotkey_enemy_scan_range", SDL_SCANCODE_LALT, SETTINGS_TEXT(d75f), SETTINGS_TEXT(d875)),
+          SettingsRow_Scancode("hotkey_survey_toggle", SDL_SCANCODE_CAPSLOCK, SETTINGS_TEXT(d760),
+                               SETTINGS_TEXT(d876))}}};
+}
 
 /* Where things go in the dialog frame. Short lists use the frame of the game's message boxes, longer ones the frame of
  * the preferences.
@@ -1707,10 +1768,26 @@ enum : int32_t {
     AI_SETTINGS_MENU_KEY_NEXT = AI_SETTINGS_MENU_KEY_PREVIOUS + AiSettingsMenu_MaxRows,
     AI_SETTINGS_MENU_KEY_FIELD = AI_SETTINGS_MENU_KEY_NEXT + AiSettingsMenu_MaxRows,
     AI_SETTINGS_MENU_KEY_ACTION = AI_SETTINGS_MENU_KEY_FIELD + AiSettingsMenu_MaxRows,
+    AI_SETTINGS_MENU_KEY_COLOR = AI_SETTINGS_MENU_KEY_ACTION + AiSettingsMenu_MaxRows,
+    /* the colors of the grid */
+    AI_SETTINGS_MENU_KEY_CELL = AI_SETTINGS_MENU_KEY_COLOR + AiSettingsMenu_MaxRows,
 };
 
 /* the row action button sits at the right end of the label column */
 constexpr int32_t AiSettingsMenu_ActionGap{4};
+
+/* The color button of a row, right of the arrows at the end of the row, and the grid of colors that a click on it
+ * opens: 8 columns and 4 rows of cells with 2 pixels between them, in a black box.
+ */
+constexpr int32_t AiSettingsMenu_ColorWidth{20};
+constexpr int32_t AiSettingsMenu_ColorGap{2};
+constexpr int32_t AiSettingsMenu_GridColumns{8};
+constexpr int32_t AiSettingsMenu_CellWidth{14};
+constexpr int32_t AiSettingsMenu_CellHeight{12};
+constexpr int32_t AiSettingsMenu_CellGap{2};
+/* white in the fixed range of the palette, the light edge of the color buttons and the frame of the color in use */
+constexpr int32_t AiSettingsMenu_LightColor{0xFF};
+static_assert(AI_SETTINGS_MENU_KEY_CELL + 32 <= GNW_INPUT_PRESS);
 
 class AiSettingsMenu : public Window {
     AiSettingsModel& model;
@@ -1721,13 +1798,15 @@ class AiSettingsMenu : public Window {
     int32_t row_height;
     int32_t arrow_width;
     int32_t arrow_height;
+    int32_t page;
     int32_t info_row{0};
     Button* button_ok{nullptr};
     Button* button_cancel{nullptr};
     Button* button_defaults{nullptr};
     std::string info_text;
-    /* the row the mouse is over, -1 for none */
+    /* the row the mouse is over, -1 for none, and whether it is over the color button of the row */
     int32_t hover_row{-1};
+    bool hover_color{false};
     std::vector<Button*> row_buttons;
     TextEdit* text_edit{nullptr};
     int32_t edit_row{-1};
@@ -1739,6 +1818,21 @@ class AiSettingsMenu : public Window {
     std::unique_ptr<uint8_t[]> info_background;
     /* the background of the labels, a page change draws other labels */
     std::unique_ptr<uint8_t[]> label_background;
+    /* the background of the color buttons */
+    std::unique_ptr<uint8_t[]> color_background;
+    /* the row whose color the open grid of colors sets, -1 for none, the box of the grid, what it covers and its
+     * buttons
+     */
+    int32_t popup_row{-1};
+    Rect popup_bounds{0, 0, 0, 0};
+    WinID popup_window{0};
+    /* where the window of the grid is on the screen */
+    Rect popup_screen{0, 0, 0, 0};
+    /* the grid closed on a click outside it, wait until the mouse button is let go */
+    bool popup_swallow{false};
+    uint64_t popup_swallow_time{0};
+    /* the cells in the window of the grid */
+    std::vector<Button*> popup_buttons;
     bool event_done{false};
     bool event_cancel{false};
     /* the rows of the model changed in number, the dialog was left to be opened again for the new rows */
@@ -1751,6 +1845,11 @@ class AiSettingsMenu : public Window {
     [[nodiscard]] int32_t GetLabelWidth() const;
     int32_t action_width{0};
     [[nodiscard]] Rect GetFieldBounds(int32_t row) const;
+    [[nodiscard]] Rect GetColorBounds(int32_t row) const;
+    void DrawColorButton(int32_t row);
+    void DrawColorGrid();
+    void OpenColorGrid(int32_t row);
+    void CloseColorGrid();
     void DrawRow(int32_t row);
     void DrawRows();
     void DrawInfo();
@@ -1782,7 +1881,8 @@ AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
       layout(AiSettingsMenu_GetModelLayout(model)),
       in_game(in_game),
       row_count(std::min(model.GetRowCount(), AiSettingsMenu_MaxRows)),
-      row_height(layout.row_height) {
+      row_height(layout.row_height),
+      page(model.GetPage()) {
     /* more rows than the layout has room for get closer together; the row height follows the largest page (the layout
      * row count), so that the rows do not move when the page changes and a shorter page just ends earlier
      */
@@ -1819,6 +1919,15 @@ AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
     buf_to_buf(&window.buffer[layout.rows_uly * window.width + layout.left], layout.label_width, row_count * row_height,
                window.width, label_background.get(), layout.label_width);
 
+    if (model.HasColorButtons()) {
+        const int32_t color_ulx = layout.right - AiSettingsMenu_ColorWidth;
+
+        color_background = std::make_unique<uint8_t[]>(AiSettingsMenu_ColorWidth * row_count * row_height);
+
+        buf_to_buf(&window.buffer[layout.rows_uly * window.width + color_ulx], AiSettingsMenu_ColorWidth,
+                   row_count * row_height, window.width, color_background.get(), AiSettingsMenu_ColorWidth);
+    }
+
     for (int32_t row = 0; row < row_count; ++row) {
         const int32_t uly = GetRowUly(row);
         const int32_t arrow_uly = uly + std::max(0, (row_height - arrow_height) / 2);
@@ -1847,11 +1956,20 @@ AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
             action->SetCaption(model.GetRowActionCaption(), 2, 2);
         }
 
-        const int32_t r_values[] = {AI_SETTINGS_MENU_KEY_PREVIOUS + row, AI_SETTINGS_MENU_KEY_NEXT + row,
-                                    AI_SETTINGS_MENU_KEY_FIELD + row, AI_SETTINGS_MENU_KEY_ACTION + row};
-        Button* const buttons[] = {previous, next, value, action};
+        Button* color = nullptr;
 
-        for (int32_t i = 0; i < 4; ++i) {
+        if (model.GetRowColor(row) >= 0) {
+            const Rect bounds = GetColorBounds(row);
+
+            color = new (std::nothrow) Button(bounds.ulx, bounds.uly, bounds.lrx - bounds.ulx, bounds.lry - bounds.uly);
+        }
+
+        const int32_t r_values[] = {AI_SETTINGS_MENU_KEY_PREVIOUS + row, AI_SETTINGS_MENU_KEY_NEXT + row,
+                                    AI_SETTINGS_MENU_KEY_FIELD + row, AI_SETTINGS_MENU_KEY_ACTION + row,
+                                    AI_SETTINGS_MENU_KEY_COLOR + row};
+        Button* const buttons[] = {previous, next, value, action, color};
+
+        for (int32_t i = 0; i < 5; ++i) {
             if (!buttons[i]) {
                 continue;
             }
@@ -1866,6 +1984,10 @@ AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
 
             if (i == 3) {
                 buttons[i]->SetSfx(NDONE0);
+            }
+
+            if (i == 4) {
+                buttons[i]->SetSfx(MBUTT0);
             }
 
             buttons[i]->RegisterButton(window.id);
@@ -1898,6 +2020,14 @@ AiSettingsMenu::~AiSettingsMenu() {
     delete button_cancel;
     delete button_defaults;
 
+    for (auto button : popup_buttons) {
+        delete button;
+    }
+
+    if (popup_window) {
+        win_delete(popup_window);
+    }
+
     for (auto button : row_buttons) {
         delete button;
     }
@@ -1926,9 +2056,160 @@ Rect AiSettingsMenu::GetFieldBounds(int32_t row) const {
     const int32_t height = std::min(row_height - 3, 15);
     const int32_t top = uly + (row_height - height) / 2;
     const int32_t ulx = layout.left + layout.label_width + arrow_width + 4;
-    const int32_t lrx = layout.right - arrow_width - 2;
+    /* the fields of all rows leave room for the color buttons when any row has one, so that they line up */
+    const int32_t color_room = model.HasColorButtons() ? AiSettingsMenu_ColorWidth + AiSettingsMenu_ColorGap : 0;
+    const int32_t lrx = layout.right - arrow_width - 2 - color_room;
 
     return {ulx, top, lrx, top + height};
+}
+
+/* the color button of a row, as high as the value field, at the right end of the row */
+Rect AiSettingsMenu::GetColorBounds(int32_t row) const {
+    const Rect field = GetFieldBounds(row);
+    const int32_t ulx = layout.right - AiSettingsMenu_ColorWidth;
+
+    return {ulx, field.uly, ulx + AiSettingsMenu_ColorWidth, field.lry};
+}
+
+/* the color of the row in a box with a black frame, a light edge above and left and a dark one below and right */
+void AiSettingsMenu::DrawColorButton(int32_t row) {
+    const Rect bounds = GetColorBounds(row);
+    const int32_t width = bounds.lrx - bounds.ulx;
+    const int32_t height = bounds.lry - bounds.uly;
+    const auto fill = [&](int32_t x, int32_t y, int32_t w, int32_t h, int32_t color) {
+        buf_fill(&window.buffer[(bounds.uly + y) * window.width + bounds.ulx + x], w, h, window.width, color);
+    };
+
+    fill(0, 0, width, height, COLOR_BLACK);
+    fill(1, 1, width - 2, height - 2, AiSettingsMenu_LightColor);
+    fill(2, 2, width - 3, height - 3, COLOR_BLACK);
+    fill(2, 2, width - 4, height - 4, model.GetRowColor(row));
+}
+
+/* the box of the grid of colors with the cells, the color of the row has a light frame */
+void AiSettingsMenu::DrawColorGrid() {
+    const int32_t width = popup_bounds.lrx - popup_bounds.ulx;
+    const int32_t height = popup_bounds.lry - popup_bounds.uly;
+    const int32_t current = model.GetRowColor(popup_row);
+    uint8_t* const buffer = win_get_buf(popup_window);
+
+    buf_fill(buffer, width, height, width, COLOR_BLACK);
+
+    /* a light frame around the box */
+    buf_fill(buffer, width, 1, width, AiSettingsMenu_LightColor);
+    buf_fill(&buffer[(height - 1) * width], width, 1, width, AiSettingsMenu_LightColor);
+    buf_fill(buffer, 1, height, width, AiSettingsMenu_LightColor);
+    buf_fill(&buffer[width - 1], 1, height, width, AiSettingsMenu_LightColor);
+
+    for (size_t cell = 0; cell < ColorPalette_Colors.size(); ++cell) {
+        const int32_t ulx = 1 + AiSettingsMenu_CellGap +
+                            static_cast<int32_t>(cell % AiSettingsMenu_GridColumns) *
+                                (AiSettingsMenu_CellWidth + AiSettingsMenu_CellGap);
+        const int32_t uly = 1 + AiSettingsMenu_CellGap +
+                            static_cast<int32_t>(cell / AiSettingsMenu_GridColumns) *
+                                (AiSettingsMenu_CellHeight + AiSettingsMenu_CellGap);
+
+        if (ColorPalette_Colors[cell] == current) {
+            buf_fill(&buffer[(uly - 1) * width + ulx - 1], AiSettingsMenu_CellWidth + 2, AiSettingsMenu_CellHeight + 2,
+                     width, AiSettingsMenu_LightColor);
+        }
+
+        buf_fill(&buffer[uly * width + ulx], AiSettingsMenu_CellWidth, AiSettingsMenu_CellHeight, width,
+                 ColorPalette_Colors[cell]);
+    }
+}
+
+/* Opens the grid of colors in a window of its own to the right of the color button, its top at the row (below or
+ * above the row where the screen has no room to the right), with a button for every cell.
+ * Run() closes it on a click anywhere else.
+ */
+void AiSettingsMenu::OpenColorGrid(int32_t row) {
+    const int32_t width =
+        AiSettingsMenu_GridColumns * (AiSettingsMenu_CellWidth + AiSettingsMenu_CellGap) + AiSettingsMenu_CellGap + 2;
+    const int32_t rows = (static_cast<int32_t>(ColorPalette_Colors.size()) + AiSettingsMenu_GridColumns - 1) /
+                         AiSettingsMenu_GridColumns;
+    const int32_t height = rows * (AiSettingsMenu_CellHeight + AiSettingsMenu_CellGap) + AiSettingsMenu_CellGap + 2;
+    const Rect button = GetColorBounds(row);
+    const int32_t screen_width = WindowManager_WindowWidth;
+    const int32_t screen_height = WindowManager_WindowHeight;
+    int32_t screen_ulx = ulx + button.lrx + 3;
+    int32_t screen_uly = uly + button.uly - 1;
+
+    /* no room right of the dialog: below the row, its right edge at the one of the button, or above where there is no
+     * room below
+     */
+    if (screen_ulx + width > screen_width) {
+        screen_ulx = ulx + button.lrx - width;
+        screen_uly = uly + button.lry + 2;
+
+        if (screen_uly + height > screen_height) {
+            screen_uly = uly + button.uly - 2 - height;
+        }
+    }
+
+    screen_ulx = std::clamp(screen_ulx, 0, std::max(0, screen_width - width));
+    screen_uly = std::clamp(screen_uly, 0, std::max(0, screen_height - height));
+
+    popup_window = win_add(screen_ulx, screen_uly, width, height, COLOR_BLACK, WINDOW_MOVE_ON_TOP);
+
+    if (!popup_window) {
+        return;
+    }
+
+    popup_row = row;
+    popup_bounds = {0, 0, width, height};
+    popup_screen = {screen_ulx, screen_uly, screen_ulx + width, screen_uly + height};
+    info_row = row;
+    info_text.clear();
+
+    DrawColorGrid();
+
+    for (size_t cell = 0; cell < ColorPalette_Colors.size(); ++cell) {
+        const int32_t cell_ulx = 1 + AiSettingsMenu_CellGap +
+                                 static_cast<int32_t>(cell % AiSettingsMenu_GridColumns) *
+                                     (AiSettingsMenu_CellWidth + AiSettingsMenu_CellGap);
+        const int32_t cell_uly = 1 + AiSettingsMenu_CellGap +
+                                 static_cast<int32_t>(cell / AiSettingsMenu_GridColumns) *
+                                     (AiSettingsMenu_CellHeight + AiSettingsMenu_CellGap);
+        Button* const cell_button =
+            new (std::nothrow) Button(cell_ulx, cell_uly, AiSettingsMenu_CellWidth, AiSettingsMenu_CellHeight);
+        const int32_t r_value = AI_SETTINGS_MENU_KEY_CELL + static_cast<int32_t>(cell);
+
+        cell_button->SetRValue(r_value);
+        cell_button->SetPValue(GNW_INPUT_PRESS + r_value);
+        cell_button->SetSfx(KCARG0);
+        cell_button->RegisterButton(popup_window);
+
+        popup_buttons.push_back(cell_button);
+    }
+
+    DrawInfo();
+
+    win_draw_rect(window.id, &window.window);
+    win_draw(popup_window);
+}
+
+/* Closes the grid of colors: its buttons and window go, and the rows are drawn with the colors. */
+void AiSettingsMenu::CloseColorGrid() {
+    for (auto button : popup_buttons) {
+        delete button;
+    }
+
+    popup_buttons.clear();
+
+    if (popup_window) {
+        win_delete(popup_window);
+        popup_window = 0;
+    }
+
+    popup_row = -1;
+    hover_row = -1;
+    hover_color = false;
+
+    DrawRows();
+    DrawInfo();
+
+    win_draw_rect(window.id, &window.window);
 }
 
 int32_t AiSettingsMenu::GetLabelWidth() const {
@@ -1962,6 +2243,10 @@ void AiSettingsMenu::DrawRow(int32_t row) {
                  : model.IsActive(row) ? 0xA2
                                        : COLOR_ROMAN_SILVER,
                  true);
+
+    if (model.GetRowColor(row) >= 0) {
+        DrawColorButton(row);
+    }
 }
 
 void AiSettingsMenu::DrawRows() {
@@ -1969,6 +2254,12 @@ void AiSettingsMenu::DrawRows() {
     /* not under the action buttons, they would be painted over */
     buf_to_buf(label_background.get(), GetLabelWidth(), row_count * row_height, layout.label_width,
                &window.buffer[layout.rows_uly * window.width + layout.left], window.width);
+
+    if (color_background) {
+        buf_to_buf(color_background.get(), AiSettingsMenu_ColorWidth, row_count * row_height, AiSettingsMenu_ColorWidth,
+                   &window.buffer[layout.rows_uly * window.width + layout.right - AiSettingsMenu_ColorWidth],
+                   window.width);
+    }
 
     Text_SetFont(GNW_TEXT_FONT_5);
 
@@ -1992,8 +2283,8 @@ void AiSettingsMenu::DrawInfo() {
     std::string text = info_text;
 
     if (text.empty()) {
-        /* the description of the row the mouse is over, or else of the row in use */
-        text = model.GetDescription(hover_row >= 0 ? hover_row : info_row);
+        /* the description of the row the mouse is over, or else of the row in use, or what the color button does */
+        text = hover_color ? _(ddfd) : model.GetDescription(hover_row >= 0 ? hover_row : info_row);
     }
 
     Text_TextBox(window.buffer, window.width, text.c_str(), layout.left, layout.info_uly, width, layout.info_height,
@@ -2022,7 +2313,7 @@ int32_t AiSettingsMenu::GetRowAt(int32_t x, int32_t y) const {
  * of clicks stay until the mouse goes to another row.
  */
 void AiSettingsMenu::ProcessHover() {
-    if (key_row >= 0 || text_edit) {
+    if (key_row >= 0 || text_edit || popup_row >= 0) {
         return;
     }
 
@@ -2031,13 +2322,24 @@ void AiSettingsMenu::ProcessHover() {
 
     mouse_get_position(&x, &y);
 
-    const int32_t row = GetRowAt(x - ulx, y - uly);
+    x -= ulx;
+    y -= uly;
 
-    if (row == hover_row) {
+    const int32_t row = GetRowAt(x, y);
+    bool over_color = false;
+
+    if (row >= 0 && model.GetRowColor(row) >= 0) {
+        const Rect bounds = GetColorBounds(row);
+
+        over_color = x >= bounds.ulx && x < bounds.lrx && y >= bounds.uly && y < bounds.lry;
+    }
+
+    if (row == hover_row && over_color == hover_color) {
         return;
     }
 
     hover_row = row;
+    hover_color = over_color;
     info_text.clear();
 
     DrawInfo();
@@ -2051,7 +2353,7 @@ void AiSettingsMenu::Step(int32_t row, int32_t direction) {
 
     model.Step(row, direction);
 
-    if (std::min(model.GetRowCount(), AiSettingsMenu_MaxRows) != row_count) {
+    if (std::min(model.GetRowCount(), AiSettingsMenu_MaxRows) != row_count || model.GetPage() != page) {
         reopen = true;
         event_cancel = true;
 
@@ -2126,9 +2428,9 @@ void AiSettingsMenu::StartKeyCapture(int32_t row) {
 
     info_row = row;
     key_row = row;
-    info_text = model.UsesScancodes() ? _(d764) : _(d848);
+    info_text = model.UsesScancodes(row) ? _(d764) : _(d848);
 
-    if (model.UsesScancodes()) {
+    if (model.UsesScancodes(row)) {
         for (int32_t scancode = 0; scancode < SDL_SCANCODE_COUNT; ++scancode) {
             held_keys[scancode] = input_is_scancode_pressed(scancode);
         }
@@ -2159,7 +2461,7 @@ void AiSettingsMenu::FinishKeyCapture() {
  * capture goes on.
  */
 bool AiSettingsMenu::ProcessKeyCapture(int32_t key) {
-    if (model.UsesScancodes()) {
+    if (model.UsesScancodes(key_row)) {
         return ProcessScancodeCapture(key);
     }
 
@@ -2274,6 +2576,66 @@ bool AiSettingsMenu::Run() {
 
         ProcessHover();
 
+        /* after the grid of colors closed on a click outside it, nothing happens until the mouse button is let go, so
+         * that the click does not also act on what is under it
+         */
+        if (popup_swallow) {
+            if (mouse_get_buttons() & 3) {
+                popup_swallow_time = SDL_GetTicks();
+            }
+
+            /* the release of the button under the mouse can come a little after the mouse button is let go */
+            if (key >= AI_SETTINGS_MENU_KEY_DEFAULTS || SDL_GetTicks() - popup_swallow_time < 250) {
+                if (key >= AI_SETTINGS_MENU_KEY_DEFAULTS && key < GNW_INPUT_PRESS) {
+                    popup_swallow = false;
+                }
+
+                event_release = false;
+
+                continue;
+            }
+
+            popup_swallow = false;
+        }
+
+        if (popup_row >= 0) {
+            const bool cell_key =
+                (key >= AI_SETTINGS_MENU_KEY_CELL &&
+                 key < AI_SETTINGS_MENU_KEY_CELL + static_cast<int32_t>(ColorPalette_Colors.size())) ||
+                (key >= GNW_INPUT_PRESS + AI_SETTINGS_MENU_KEY_CELL &&
+                 key < GNW_INPUT_PRESS + AI_SETTINGS_MENU_KEY_CELL + static_cast<int32_t>(ColorPalette_Colors.size()));
+
+            /* the grid of colors takes Esc and Return for itself and closes on a click anywhere outside it */
+            if (key == GNW_KB_KEY_ESCAPE || key == GNW_KB_KEY_RETURN) {
+                CloseColorGrid();
+
+                continue;
+            }
+
+            if (!cell_key) {
+                int32_t mouse_x;
+                int32_t mouse_y;
+
+                mouse_get_position(&mouse_x, &mouse_y);
+
+                const bool inside = mouse_x >= popup_screen.ulx && mouse_x < popup_screen.lrx &&
+                                    mouse_y >= popup_screen.uly && mouse_y < popup_screen.lry;
+
+                if ((mouse_get_buttons() & 3) && !inside) {
+                    CloseColorGrid();
+
+                    popup_swallow = true;
+                    popup_swallow_time = SDL_GetTicks();
+
+                    continue;
+                }
+
+                if (key > 0) {
+                    continue;
+                }
+            }
+        }
+
         if (key_row >= 0 && ProcessKeyCapture(key)) {
             continue;
         }
@@ -2356,6 +2718,17 @@ bool AiSettingsMenu::Run() {
             DrawInfo();
 
             win_draw_rect(window.id, &window.window);
+
+        } else if (key >= AI_SETTINGS_MENU_KEY_COLOR && key < AI_SETTINGS_MENU_KEY_COLOR + row_count) {
+            if (popup_row < 0 && !model.IsLocked(key - AI_SETTINGS_MENU_KEY_COLOR)) {
+                OpenColorGrid(key - AI_SETTINGS_MENU_KEY_COLOR);
+            }
+
+        } else if (popup_row >= 0 && key >= AI_SETTINGS_MENU_KEY_CELL &&
+                   key < AI_SETTINGS_MENU_KEY_CELL + static_cast<int32_t>(ColorPalette_Colors.size())) {
+            model.SetRowColor(popup_row, ColorPalette_Colors[key - AI_SETTINGS_MENU_KEY_CELL]);
+
+            CloseColorGrid();
 
         } else if (key >= AI_SETTINGS_MENU_KEY_FIELD && key < AI_SETTINGS_MENU_KEY_FIELD + row_count) {
             const int32_t row = key - AI_SETTINGS_MENU_KEY_FIELD;
@@ -2713,27 +3086,13 @@ void AiPreferencesMenu_Menu(bool in_game) {
     menu.Run();
 }
 
-void TogglesMenu_Edit() {
-    TogglesModel model;
-    bool result;
-
-    {
-        AiSettingsMenu menu(model, false);
-
-        result = menu.Run();
-    }
-
-    if (result) {
-        model.Apply();
-    }
-}
-
-void ActionsMenu_Edit() {
-    ActionsModel model;
+/* Opens a dialog of pages and keeps its values when it is accepted. A page change leaves the dialog and opens it again
+ * for the rows of the new page.
+ */
+static void SettingsPagesMenu_Edit(SettingsPagesModel& model) {
     bool result;
     bool reopen;
 
-    /* the pages have different numbers of rows, a page change leaves the dialog and opens it again for the new rows */
     do {
         AiSettingsMenu menu(model, false);
 
@@ -2746,19 +3105,37 @@ void ActionsMenu_Edit() {
     }
 }
 
+void KeysMenu_Edit() {
+    SettingsPagesModel model(SETTINGS_TEXT(de07), KeysModel_MakePages(), false, true, 0);
+
+    model.Load();
+
+    SettingsPagesMenu_Edit(model);
+}
+
+void DisplaysMenu_Edit() {
+    /* "Mark range of selected" and "Storage bars: buildings" are longer than the labels of the other dialogs, the
+     * values are short
+     */
+    SettingsPagesModel model(SETTINGS_TEXT(de05), DisplaysModel_MakePages(), false, false, 12);
+
+    model.Load();
+
+    SettingsPagesMenu_Edit(model);
+}
+
+void ControlsMenu_Edit() {
+    SettingsPagesModel model(SETTINGS_TEXT(de06), ControlsModel_MakePages(), false, true, 0);
+
+    model.Load();
+
+    SettingsPagesMenu_Edit(model);
+}
+
 void EliminationMenu_Edit(bool in_game) {
-    EliminationModel model(in_game);
-    bool result;
+    RulesModel model(in_game);
 
-    {
-        AiSettingsMenu menu(model, false);
-
-        result = menu.Run();
-    }
-
-    if (result) {
-        model.Apply();
-    }
+    SettingsPagesMenu_Edit(model);
 }
 
 void AiTargetingMenu_Edit(bool in_game) {

@@ -106,19 +106,19 @@ static void DrawMap_DrawGridLineHorizontal(WindowInfo* window, const Rect& pixel
 static bool DrawMap_MarkOffBuildings;
 static bool DrawMap_MarkOffGenerators;
 
-/* The palette indices of the overlays, from the "color_*" preferences (see colorpickermenu.hpp). They are read together
+/* The palette indices of the overlays, from the "color_*" preferences (see colorpalette.hpp). They are read together
  * with the switches, a changed color redraws the units that have the overlay.
  */
 static int32_t DrawMap_ColorOffBuildings{COLOR_RED};
 static int32_t DrawMap_ColorOffGenerators{COLOR_RED};
 static int32_t DrawMap_ColorDebris{COLOR_BLUE};
 static int32_t DrawMap_ColorIdleBuilders{COLOR_YELLOW};
-/* amber, a bright orange, palette index 5 (see colorpickermenu.cpp) */
+/* amber, a bright orange, palette index 5 (see colorpalette.hpp) */
 static int32_t DrawMap_ColorIdleEngineers{5};
 static int32_t DrawMap_ColorIdleSurveyors{45};
 static int32_t DrawMap_ColorUpgradable{COLOR_GREEN};
 static int32_t DrawMap_ColorInRange{COLOR_RED};
-/* light blue, palette index 48 (see colorpickermenu.cpp) */
+/* light blue, palette index 48 (see colorpalette.hpp) */
 static int32_t DrawMap_ColorHiddenInRange{48};
 
 /* The "storage_bar_buildings", "storage_bar_units", "storage_bar_mining" and "auto_badge" preferences (items 59, 60)
