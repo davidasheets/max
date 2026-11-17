@@ -420,6 +420,9 @@ static void Checklist_ClosePanel();
 static void Checklist_CreateButton(int32_t index);
 static void Checklist_UpdateButton();
 static bool Checklist_IsPanelOpen();
+static void Checklist_SelectRow(int32_t row);
+/* the key values of the lines of the open checklist panel, handled in GameManager_ProcessKey (item 50) */
+static constexpr int32_t Checklist_KeyRow{0x2100};
 static void GameManager_MenuClickChecklistButton();
 static void GameManager_TryEndTurn();
 static void GameManager_MenuClickFindButton();
@@ -6738,6 +6741,15 @@ void GameManager_ProcessKey() {
     GameManager_IsShiftKeyPressed = input_is_shift_pressed();
     GameManager_IsCtrlKeyPressed = input_is_ctrl_pressed();
 
+    /* a line of the end of turn checklist was clicked (item 50); handled here and not in the button callback, as the
+     * panel deletes its buttons
+     */
+    if (key >= Checklist_KeyRow && key < Checklist_KeyRow + 16) {
+        Checklist_SelectRow(key - Checklist_KeyRow);
+
+        key = -1;
+    }
+
     if (GameManager_RequestMenuExit) {
         if (UnitsManager_TeamInfo[GameManager_PlayerTeam].finished_turn) {
             for (int32_t team = 0; team < PLAYER_TEAM_MAX - 1; ++team) {
@@ -9735,8 +9747,6 @@ static constexpr int32_t Checklist_RowCycleCategory[Checklist_RowCount - 1] = {
 struct ChecklistPanel {
     bool open{false};
     Button* buttons[Checklist_RowCount]{};
-    /* the panel area as it was, to put back when the panel closes */
-    std::unique_ptr<Image> background;
     Rect bounds{};
 };
 
@@ -9844,8 +9854,11 @@ static void Checklist_DrawButtonImage(std::vector<uint8_t>& image, int32_t width
 }
 
 /* the click on a line of the panel: select and center on the next unit of that line, as the Next cycle button does */
-static void Checklist_RowRFunction(ButtonID, intptr_t value) {
-    const int32_t row = static_cast<int32_t>(value);
+static void Checklist_SelectRow(int32_t row) {
+    if (!GameManager_ChecklistPanel.open || row < 0 || row >= Checklist_RowCount) {
+        return;
+    }
+
     UnitInfo* const unit = Checklist_FindUnit(row, GameManager_SelectedUnit.Get());
 
     Checklist_ClosePanel();
@@ -9862,7 +9875,9 @@ static void Checklist_RowRFunction(ButtonID, intptr_t value) {
     GameManager_MenuUnitSelect(unit);
 }
 
-/* closes the panel and puts the map back as it was */
+/* closes the panel; the map under it is drawn again (a copy taken when the panel opened would be out of date once the
+ * map scrolled or units moved)
+ */
 static void Checklist_ClosePanel() {
     if (!GameManager_ChecklistPanel.open) {
         return;
@@ -9875,25 +9890,18 @@ static void Checklist_ClosePanel() {
         GameManager_ChecklistPanel.buttons[row] = nullptr;
     }
 
-    const auto& background = GameManager_ChecklistPanel.background;
-
-    if (background) {
-        WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
-        Rect bounds = {background->GetULX(), background->GetULY(), background->GetULX() + background->GetWidth() - 1,
-                       background->GetULY() + background->GetHeight() - 1};
-
-        background->Write(screen);
-        win_draw_rect(screen->id, &bounds);
+    if (GameManager_DisplayControlsInitialized) {
+        GameManager_UpdateDrawBounds();
     }
 }
 
 /* opens the panel with a line per kind of unfinished thing, right aligned under the End Turn button */
 static void Checklist_OpenPanel() {
-    WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
     WindowInfo* const map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
     WindowInfo* const end_turn = WindowManager_GetWindow(WINDOW_ENDTURN_BUTTON);
     const int32_t row_height = 16;
-    const int32_t row_gap = 3;
+    /* the lines touch, their bevels separate them: no gaps where the map shows through */
+    const int32_t row_gap = 0;
     int32_t width = 0;
 
     Text_SetFont(GNW_TEXT_FONT_2);
@@ -9916,10 +9924,6 @@ static void Checklist_OpenPanel() {
     if (uly + height > map->window.lry) {
         uly = map->window.lry - height;
     }
-
-    /* the panel as it is, to put back when it closes */
-    GameManager_ChecklistPanel.background = std::make_unique<Image>(ulx, uly, width, height);
-    GameManager_ChecklistPanel.background->Copy(screen);
 
     GameManager_ChecklistPanel.bounds = {ulx, uly, ulx + width - 1, uly + height - 1};
     GameManager_ChecklistPanel.open = true;
@@ -9946,7 +9950,9 @@ static void Checklist_OpenPanel() {
         button->SetCaption(
             std::format("{} {}", Checklist_GetName(row), Checklist_GetCount(row)).c_str(), 3, 3,
             FontColor(230, 230, 168), FontColor(230, 230, 164));
-        button->SetRFunc(Checklist_RowRFunction, row);
+        /* the click is handled by GameManager_ProcessKey, the panel deletes its buttons */
+        button->SetRValue(Checklist_KeyRow + row);
+        button->SetPValue(GNW_INPUT_PRESS + Checklist_KeyRow + row);
         button->RegisterButton(map->id);
         button->Enable();
 
