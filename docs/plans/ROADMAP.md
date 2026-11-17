@@ -92,6 +92,7 @@ Item numbers are the ones used with the user (David).
 | 72 faster late game with identical results: union of enemy visibility cached by heat map change counters in GetThreatMap, builder type cache and compiled Lua chunk cache, string_view settings lookups, Animate skips units without effects; 8 teams 100 turns 148.5 s -> 86.8 s, 4 teams 26.4 -> 23.6 s, save 7 8 turns 16 -> 9.2 s, all metrics identical. Next: TerrainDistanceField in TaskUpdateTerrain::BeginTurn (12%, gated by wall time) | item 72 commit | plan docs/plans/batch-72-faster-late-game.md |
 | 78 auto units move at the start or the end of the turn, one option each for scouts, surveyors, repair units, supply trucks and bulldozers (Controls > Auto units, `auto_move_time_*`, default start); End of turn: the unit waits during the turn and picks and drives when End Turn is pressed (`AutoUnits_RunEndTurnPass` in GameManager_RefreshOrders), leaving enemy fire stays immediate | item 78 commit | src/automovetime.cpp, src/autounits.cpp; plan docs/plans/batch-78-auto-move-time.md |
 | 79 queued moves of units not on Auto go on at the start or the end of the turn: Controls > Moves "Other units move at" (`queued_moves_time`, 1 = End of turn as in the original game by default; 0 = they go on once at the start of the team's turn, like the Move button) | item 79 commit | game_manager.cpp `MoveUnits_ProcessStartOfTurn` |
+| 8c test: computer players start with full builders (3C 6E / 5C 4E loadouts) against David's early mines | test only | docs/plans/bs-results.md; plan docs/plans/ai-builder-start.md |
 
 ### In-game verification (docs/plans/verify-tests.md, results in docs/plans/verify-results.md)
 Verified in the harness on 2026-11-08 (S1-S13, S15, N1-N7; N6 failed on the client, fixed in ba797e7 and passed on
@@ -121,7 +122,6 @@ Findings to look at (passed, but not ideal):
 | # | Item | Size | Route | Batch |
 |---|---|---|---|---|
 | 8b | Tune the AI economy preset values with test runs | M | Opus + test harness | - |
-| 8c | Test: computer players start with full builders (3C 6E / 5C 4E loadouts) against David's early mines | S | Sonnet, test only | done, docs/plans/bs-results.md; plan docs/plans/ai-builder-start.md |
 | 8d | Test: economy drivers (surveyors, builder cargo and stock counted against mines, 5C 4E start, constructor cap) | S | Sonnet, test only | plan docs/plans/ai-economy-drivers.md |
 | 62 | Bug: the economy display is messed up — find out what David sees (screenshot or description of the wrong values), diagnose and fix | M | Opus investigates, then Sonnet | bug report |
 | 63 | Bug: the unit display showed several hit lines at the same time, overlapping each other — reproduce, diagnose the status line drawing, fix | M | Opus investigates, then Sonnet | bug report |
