@@ -338,7 +338,10 @@ void TaskTransport::MoveFinishedCallback2(Task* task, UnitInfo* unit, char resul
     } else if (result == TASKMOVE_RESULT_BLOCKED) {
         TaskTransport* transport = dynamic_cast<TaskTransport*>(task);
 
-        if (transport->task_move->GetPassenger()) {
+        if (transport->task_move->GetPassenger() && TaskDump_HasFailedThisTurn(&*transport->unit_transporter)) {
+            AILOG(log, "Transport: no place to unload was found in this turn, wait.");
+
+        } else if (transport->task_move->GetPassenger()) {
             AILOG(
                 log, "Transport: dump client {}.",
                 ResourceManager_GetUnit(transport->task_move->GetPassenger()->GetUnitType()).GetSingularName().data());

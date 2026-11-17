@@ -44,6 +44,7 @@
 #include "taskmanagebuildings.hpp"
 #include "taskmove.hpp"
 #include "taskremovemines.hpp"
+#include "ticktimer.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
 #include "world.hpp"
@@ -914,6 +915,12 @@ void TaskCreateBuilding::Activate() {
 void TaskCreateBuilding::FindBuildSite() {
     AILOG(log, "Task Create Building: Choose new site for {}.",
           ResourceManager_GetUnit(unit_type).GetSingularName().data());
+
+    /* a site search builds and scans maps of the whole planet: in autoplay it uses up a good part of the think budget
+     * of the tick, as it uses up the time of the tick in a normal game (a clear zone task that kept finding new sites
+     * for its buildings ran for a minute of one tick)
+     */
+    TickTimer_ChargeChecks(400);
 
     if (builder->GetTask() == this) {
         Point new_site;

@@ -26,6 +26,10 @@
 
 [[nodiscard]] bool TickTimer_HaveTimeToThink() noexcept;
 [[nodiscard]] bool TickTimer_HaveTimeToThink(uint64_t milliseconds) noexcept;
+/* An expensive step of the AI uses up \p checks of the think budget of the tick in autoplay, where the budget is
+ * counted in checks and not in time (no effect in normal games, where the time itself counts).
+ */
+void TickTimer_ChargeChecks(uint32_t checks) noexcept;
 void TickTimer_RequestTimeLimitUpdate() noexcept;
 void TickTimer_UpdateTimeLimit() noexcept;
 [[nodiscard]] uint64_t TickTimer_GetElapsedTime() noexcept;

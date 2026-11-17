@@ -21,14 +21,29 @@
 
 #include "taskdump.hpp"
 
+#include <map>
+
 #include "access.hpp"
 #include "ai.hpp"
 #include "ailog.hpp"
+#include "game_manager.hpp"
 #include "paths.hpp"
 #include "taskfindpath.hpp"
 #include "taskpathrequest.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
+
+/* how many unload squares are tried before the transporter gives up for now */
+static constexpr int32_t TaskDump_MaxFailedPaths{24};
+
+/* the turn in which the search of each transporter (by unit id) last gave up */
+static std::map<uint16_t, int32_t> TaskDump_FailedTurns;
+
+bool TaskDump_HasFailedThisTurn(const UnitInfo* transporter) {
+    const auto it = TaskDump_FailedTurns.find(transporter->GetId());
+
+    return it != TaskDump_FailedTurns.end() && it->second == GameManager_TurnCounter;
+}
 
 TaskDump::TaskDump(TaskTransport* task_transport, TaskMove* task_move_, UnitInfo* transporter)
     : Task(task_move_->GetTeam(), task_transport, task_move_->GetPriority()),
@@ -42,6 +57,7 @@ TaskDump::TaskDump(TaskTransport* task_transport, TaskMove* task_move_, UnitInfo
     destination.y = transporter_unit->grid_y + 1;
 
     keep_searching = 0;
+    failed_paths = 0;
 }
 
 TaskDump::~TaskDump() {}
@@ -57,8 +73,15 @@ void TaskDump::TaskDump_PathResultCallback(Task* task, PathRequest* request, Poi
         dump_task->RemoveTask();
 
     } else {
-        if (dump_task->task_move->GetPassenger()) {
+        if (dump_task->task_move->GetPassenger() && ++dump_task->failed_paths < TaskDump_MaxFailedPaths) {
             dump_task->Search();
+
+        } else if (dump_task->task_move->GetPassenger()) {
+            AILOG_LOG(log, "Dump: no reachable square after {} tries, wait for the next turn.",
+                      dump_task->failed_paths);
+
+            TaskDump_FailedTurns[dump_task->transporter_unit->GetId()] = GameManager_TurnCounter;
+            dump_task->RemoveTask();
 
         } else {
             dump_task->RemoveTask();
@@ -170,6 +193,7 @@ void TaskDump::Init() {
     destination.y = transporter_unit->grid_y + 1;
 
     keep_searching = 0;
+    failed_paths = 0;
 
     Search();
 }

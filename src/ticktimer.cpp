@@ -52,6 +52,12 @@ bool TickTimer_HaveTimeToThink() noexcept {
     return (timer_get() - TickTimer_LastTimeStamp) <= TickTimer_TimeLimit;
 }
 
+void TickTimer_ChargeChecks(uint32_t checks) noexcept {
+    if (Autoplay_IsOn()) {
+        TickTimer_AutoplayChecks += checks;
+    }
+}
+
 bool TickTimer_HaveTimeToThink(uint64_t milliseconds) noexcept {
     return (timer_get() - TickTimer_LastTimeStamp) <= milliseconds;
 }

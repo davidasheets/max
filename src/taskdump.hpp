@@ -26,6 +26,9 @@
 #include "task_manager.hpp"
 #include "tasktransport.hpp"
 
+/* the transporter's search for a square to unload found none in this turn: no new search until the next turn */
+[[nodiscard]] bool TaskDump_HasFailedThisTurn(const UnitInfo* transporter);
+
 class TaskDump : public Task {
     SmartPointer<TaskMove> task_move;
     SmartPointer<UnitInfo> transporter_unit;
@@ -34,6 +37,10 @@ class TaskDump : public Task {
     int16_t steps_counter;
     Point destination;
     bool keep_searching;
+    /* destinations tried without a path; the search gives up after TaskDump_MaxFailedPaths of them (the original
+     * spiralled over the whole map, a path request per square, when the transporter could reach none)
+     */
+    int32_t failed_paths;
 
     static void TaskDump_PathResultCallback(Task* task, PathRequest* request, Point destination, GroundPath* path,
                                             uint8_t result);
