@@ -119,6 +119,10 @@ Findings to look at (passed, but not ideal):
 | 61 | Bug (probably fixed by the review fixes, retest in David's game): auto repair units on Auto/Auto upg did not move in David's game while many own units nearby needed upgrades — reproduce in the harness (many damaged/upgradeable units, several repair units), diagnose the pick/claim/move chain, fix | M | Opus investigates, then Sonnet | bug report |
 | 62 | Bug: the economy display is messed up — find out what David sees (screenshot or description of the wrong values), diagnose and fix | M | Opus investigates, then Sonnet | bug report |
 | 63 | Bug: the unit display showed several hit lines at the same time, overlapping each other — reproduce, diagnose the status line drawing, fix | M | Opus investigates, then Sonnet | bug report |
+| 64 | Cycle buttons: the category letter should look like the Play/Pause glyphs (font/colour/size), not a text caption | S | Opus | David 2026-11-16 |
+| 65 | Settings layout redesign: Rules / Displays / Controls / Keys / Colors / AI, one consistent dialog style (swatch and named-choice fields, pages, help, Defaults) | L | Opus plan approved by David, then Sonnet | plan docs/plans/settings-layout-and-fast-ai.md part 1 (waiting for David's review) |
+| 66 | Fast AI test games: repeatable autoplay (synchronous paths, fixed AI work per tick), profile, instant movement/combat in autoplay, WSL runner on David's PC, start-from-save and early stop, optional fast computer turns in normal games | M-L | Opus | plan docs/plans/settings-layout-and-fast-ai.md part 2 |
+| 67 | Tasks panel: lines in the End Turn style, stays open after a click, "3 of 9" position box; Auto units can abandon action (Rules/Actions); Move/Tasks buttons lose their bottom rows after the Files menu | M | Sonnet (batch-tasks-panel.md; interrupted by the usage limit, index helpers saved in /home/claude/wip-tasks-panel-index-helpers.patch) | David 2026-11-16 |
 
 Fixed (rule `bulldozer_pile_fix`, Rules dialog, default on): large debris pickup counted the 2x2 from the bulldozer's
 own square and swept up small debris next to the pile; the rule counts from the pile (`UnitInfo_GetDebrisOrigin`).
