@@ -42,6 +42,7 @@
 #include "task.hpp"
 #include "taskautobulldozer.hpp"
 #include "taskautorepair.hpp"
+#include "taskautoscout.hpp"
 #include "taskautosupply.hpp"
 #include "transportermap.hpp"
 #include "unit.hpp"
@@ -66,8 +67,8 @@ std::map<uint16_t, AutoUnits_Escape> AutoUnits_Escapes;
 }  // namespace
 
 bool AutoUnits_IsAuto(const UnitInfo* unit) {
-    return unit->auto_survey || unit->auto_bulldozer || unit->auto_repair || unit->auto_upgrade ||
-           unit->auto_supply;
+    return unit->auto_survey || unit->auto_bulldozer || unit->auto_repair || unit->auto_upgrade || unit->auto_supply ||
+           unit->auto_scout;
 }
 
 bool AutoUnits_IsAvoidDangerOn() {
@@ -97,6 +98,24 @@ uint8_t AutoUnits_GetCautionLevel(uint16_t team) {
 
 bool AutoUnits_IsSquareDangerous(UnitInfo* unit, Point square) {
     return AutoUnits_AvoidsDanger(unit) && EnemyRange_IsSquareThreatened(unit, square);
+}
+
+bool AutoUnits_ResumeMove(UnitInfo* unit) {
+    if (!AutoUnits_IsAuto(unit) || unit->hits == 0 || unit->speed <= 0 || unit->path == nullptr ||
+        unit->GetUnitList() || UnitsManager_TeamInfo[unit->team].team_type != TEAM_TYPE_PLAYER ||
+        UnitsManager_TeamInfo[unit->team].finished_turn || !GameManager_IsActiveTurn(unit->team)) {
+        return false;
+    }
+
+    if (unit->GetOrder() != ORDER_MOVE || unit->GetOrderState() != ORDER_STATE_EXECUTING_ORDER) {
+        return false;
+    }
+
+    if (unit->path->GetEndX() == unit->grid_x && unit->path->GetEndY() == unit->grid_y) {
+        return false;
+    }
+
+    return UnitsManager_ResumePath(unit);
 }
 
 bool AutoUnits_CheckMoveDanger(UnitInfo* unit) {
@@ -151,6 +170,10 @@ bool AutoUnits_CheckMoveDanger(UnitInfo* unit) {
 
     if (unit->auto_supply) {
         AutoSupply_Release(unit);
+    }
+
+    if (unit->auto_scout) {
+        AutoScout_Release(unit);
     }
 
     return true;

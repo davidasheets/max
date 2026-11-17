@@ -117,6 +117,7 @@ void GameConfigMenu::Init() {
     ini_auto_bulldozers = settings->GetNumericValue("auto_bulldozers");
     ini_auto_repair = settings->GetNumericValue("auto_repair");
     ini_auto_supply = settings->GetNumericValue("auto_supply");
+    ini_auto_scouting = settings->GetNumericValue("auto_scouting");
     ini_repair_lost_units = settings->GetNumericValue("repair_lost_units");
     ini_safe_save = settings->GetNumericValue("safe_save");
     ini_ai_targeting = AiTargeting_GetSettingsTeamConfigs();
@@ -838,6 +839,7 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("auto_bulldozers", ini_auto_bulldozers);
     settings->SetNumericValue("auto_repair", ini_auto_repair);
     settings->SetNumericValue("auto_supply", ini_auto_supply);
+    settings->SetNumericValue("auto_scouting", ini_auto_scouting);
     settings->SetNumericValue("repair_lost_units", ini_repair_lost_units);
     settings->SetNumericValue("safe_save", ini_safe_save);
     AiTargeting_SetSettingsTeamConfigs(ini_ai_targeting);

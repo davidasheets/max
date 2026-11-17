@@ -57,6 +57,7 @@
 #include "survey.hpp"
 #include "taskautobulldozer.hpp"
 #include "taskautorepair.hpp"
+#include "taskautoscout.hpp"
 #include "taskautosupply.hpp"
 #include "taskfollow.hpp"
 #include "teamunits.hpp"
@@ -147,7 +148,9 @@ static void UnitsManager_PerformAutoRepair(UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_AutoRepair(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_AutoRepairUpgrade(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_PerformAutoSupply(UnitInfo* unit);
+static void UnitsManager_PerformAutoScout(UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_AutoSupply(ButtonID bid, UnitInfo* unit);
+static void UnitsManager_Popup_OnClick_AutoScout(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_PerformFollow(UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_Follow(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_DeployMasterBuilder(UnitInfo* unit);
@@ -741,6 +744,13 @@ void UnitsManager_Popup_InitCommons(UnitInfo* unit, struct PopupButtons* buttons
         UnitsManager_RegisterButton(buttons, false, _(d77e), '4', &UnitsManager_Popup_OnClick_Empty);
     }
 
+    /* item 76: the Auto button of scouts, AWACs and fast boats of a human player, '1' is free in their popups */
+    if (AutoScout_IsScoutType(unit->GetUnitType()) && AutoScouting_IsOn() &&
+        UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER &&
+        buttons->popup_count < UNITINFO_MAX_POPUP_BUTTON_COUNT) {
+        UnitsManager_RegisterButton(buttons, unit->auto_scout, _(0286), '1', &UnitsManager_Popup_OnClick_AutoScout);
+    }
+
     /* item 42: Follow for the mobile units of a human player. The digits are all taken in some mobile unit's popup,
      * so the key is the letter F; on the map that key is Find and wins over the popup, the button is for the mouse.
      * A unit that follows (or is picking) shows the button pressed.
@@ -847,6 +857,27 @@ void UnitsManager_Popup_OnClick_AutoSupply(ButtonID bid, UnitInfo* unit) {
     AutoSupply_UpdateTask(unit);
 
     if (unit->auto_supply && unit->GetOrder() == ORDER_SENTRY) {
+        UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    }
+
+    GameManager_UpdateInfoDisplay(unit);
+}
+
+void UnitsManager_Popup_OnClick_AutoScout(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+
+    /* Shift + Auto (item 54): pick or remove the work area of the unit instead of toggling auto scouting */
+    if (AutoUnits_IsShiftHeld()) {
+        AutoUnits_AreaModeToggle(unit);
+
+        return;
+    }
+
+    unit->auto_scout = !unit->auto_scout;
+
+    AutoScout_UpdateTask(unit);
+
+    if (unit->auto_scout && unit->GetOrder() == ORDER_SENTRY) {
         UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
     }
 
@@ -2968,7 +2999,9 @@ void UnitsManager_PerformAutoBulldozer(UnitInfo* unit) {
                 AutoBulldozer_Stop(unit);
 
             } else {
-                AutoUnits_CheckMoveDanger(unit);
+                if (!AutoUnits_CheckMoveDanger(unit)) {
+                    AutoUnits_ResumeMove(unit);
+                }
 
                 if (!unit->GetTask()) {
                     Ai_EnableAutoBulldozer(unit);
@@ -2984,7 +3017,10 @@ void UnitsManager_PerformAutoRepair(UnitInfo* unit) {
     if ((unit->auto_repair || unit->auto_upgrade) && GameManager_PlayMode != PLAY_MODE_UNKNOWN &&
         GameManager_IsActiveTurn(unit->team)) {
         if (!Remote_IsNetworkGame || !UnitsManager_TeamInfo[unit->team].finished_turn) {
-            AutoUnits_CheckMoveDanger(unit);
+            if (!AutoUnits_CheckMoveDanger(unit)) {
+                AutoUnits_ResumeMove(unit);
+            }
+
             AutoRepair_UpdateTask(unit);
 
             if (unit->GetTask()) {
@@ -3010,8 +3046,27 @@ void UnitsManager_PerformFollow(UnitInfo* unit) {
 void UnitsManager_PerformAutoSupply(UnitInfo* unit) {
     if (unit->auto_supply && GameManager_PlayMode != PLAY_MODE_UNKNOWN && GameManager_IsActiveTurn(unit->team)) {
         if (!Remote_IsNetworkGame || !UnitsManager_TeamInfo[unit->team].finished_turn) {
-            AutoUnits_CheckMoveDanger(unit);
+            if (!AutoUnits_CheckMoveDanger(unit)) {
+                AutoUnits_ResumeMove(unit);
+            }
+
             AutoSupply_UpdateTask(unit);
+
+            if (unit->GetTask()) {
+                unit->ScheduleDelayedTasks(false);
+            }
+        }
+    }
+}
+
+void UnitsManager_PerformAutoScout(UnitInfo* unit) {
+    if (unit->auto_scout && GameManager_PlayMode != PLAY_MODE_UNKNOWN && GameManager_IsActiveTurn(unit->team)) {
+        if (!Remote_IsNetworkGame || !UnitsManager_TeamInfo[unit->team].finished_turn) {
+            if (!AutoUnits_CheckMoveDanger(unit)) {
+                AutoUnits_ResumeMove(unit);
+            }
+
+            AutoScout_UpdateTask(unit);
 
             if (unit->GetTask()) {
                 unit->ScheduleDelayedTasks(false);
@@ -3034,6 +3089,7 @@ void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
                 UnitsManager_PerformAutoBulldozer(unit);
                 UnitsManager_PerformAutoRepair(unit);
                 UnitsManager_PerformAutoSupply(unit);
+                UnitsManager_PerformAutoScout(unit);
                 UnitsManager_PerformFollow(unit);
                 unit->Animate();
             } break;
@@ -3043,6 +3099,7 @@ void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
                 UnitsManager_PerformAutoBulldozer(unit);
                 UnitsManager_PerformAutoRepair(unit);
                 UnitsManager_PerformAutoSupply(unit);
+                UnitsManager_PerformAutoScout(unit);
                 UnitsManager_PerformFollow(unit);
                 unit->Animate();
             } break;
@@ -3065,6 +3122,7 @@ void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
                 UnitsManager_PerformAutoBulldozer(unit);
                 UnitsManager_PerformAutoRepair(unit);
                 UnitsManager_PerformAutoSupply(unit);
+                UnitsManager_PerformAutoScout(unit);
                 UnitsManager_PerformFollow(unit);
                 unit->Animate();
             } break;
@@ -3111,6 +3169,7 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
                 UnitsManager_PerformAutoBulldozer(unit);
                 UnitsManager_PerformAutoRepair(unit);
                 UnitsManager_PerformAutoSupply(unit);
+                UnitsManager_PerformAutoScout(unit);
                 UnitsManager_PerformFollow(unit);
                 unit->Animate();
             }
@@ -3166,6 +3225,7 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
                 UnitsManager_PerformAutoBulldozer(unit);
                 UnitsManager_PerformAutoRepair(unit);
                 UnitsManager_PerformAutoSupply(unit);
+                UnitsManager_PerformAutoScout(unit);
                 UnitsManager_PerformFollow(unit);
                 unit->Animate();
             }
@@ -3213,6 +3273,7 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
                 UnitsManager_PerformAutoBulldozer(unit);
                 UnitsManager_PerformAutoRepair(unit);
                 UnitsManager_PerformAutoSupply(unit);
+                UnitsManager_PerformAutoScout(unit);
                 UnitsManager_PerformFollow(unit);
                 unit->Animate();
             }

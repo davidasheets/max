@@ -54,6 +54,7 @@
 #include "surveycoordination.hpp"
 #include "taskautobulldozer.hpp"
 #include "taskautorepair.hpp"
+#include "taskautoscout.hpp"
 #include "taskautosupply.hpp"
 #include "taskfollow.hpp"
 #include "unitaudit.hpp"
@@ -589,6 +590,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
         AutoBulldozer_Clear();
         AutoRepair_Clear();
         AutoSupply_Clear();
+        AutoScout_Clear();
         AutoUnits_AreaClear();
         Follow_Clear();
         TurnSummary_Clear();
@@ -679,6 +681,13 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
             AutoSupply_Clear();
         }
 
+        if (extensions.contains("auto_scouts")) {
+            (void)AutoScout_LoadState(extensions["auto_scouts"].dump());
+
+        } else {
+            AutoScout_Clear();
+        }
+
         if (extensions.contains("auto_areas")) {
             (void)AutoUnits_AreaLoadState(extensions["auto_areas"].dump());
 
@@ -720,6 +729,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
         AutoBulldozer_Clear();
         AutoRepair_Clear();
         AutoSupply_Clear();
+        AutoScout_Clear();
         AutoUnits_AreaClear();
         Follow_Clear();
         TurnSummary_Clear();
@@ -1140,6 +1150,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["auto_bulldozers"] = nlohmann::json::parse(AutoBulldozer_SaveState());
             extensions["auto_repair"] = nlohmann::json::parse(AutoRepair_SaveState());
             extensions["auto_supply"] = nlohmann::json::parse(AutoSupply_SaveState());
+            extensions["auto_scouts"] = nlohmann::json::parse(AutoScout_SaveState());
             extensions["auto_areas"] = nlohmann::json::parse(AutoUnits_AreaSaveState());
             extensions["follow"] = nlohmann::json::parse(Follow_SaveState());
             extensions["turn_summaries"] = nlohmann::json::parse(TurnSummary_SaveState());

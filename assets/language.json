@@ -10468,6 +10468,15 @@
 			"es-ES": "Abastecimiento auto",
 			"ru-RU": "Автоснабжение"
 		},
+		"de1a": {
+			"en-US": "Auto scouting"
+		},
+		"de1c": {
+			"en-US": "When on, a scout, an AWAC and a fast boat have an Auto button: they explore on their own, driving to the part of the map (or of their work area) that your team has not seen for the longest time, and keep out of enemy fire. Not in network games."
+		},
+		"de1d": {
+			"en-US": "Auto scouting"
+		},
 		"ddb0": {
 			"en-US": "Draw auto area",
 			"fr-FR": "Dessiner zone auto",

@@ -51,6 +51,7 @@
 #include "task_manager.hpp"
 #include "taskautobulldozer.hpp"
 #include "taskautorepair.hpp"
+#include "taskautoscout.hpp"
 #include "taskautosupply.hpp"
 #include "taskautosurvey.hpp"
 #include "taskfollow.hpp"
@@ -439,6 +440,7 @@ void Ai_Init() {
     AutoBulldozer_Clear();
     AutoRepair_Clear();
     AutoSupply_Clear();
+    AutoScout_Clear();
     AutoUnits_AreaClear();
     Follow_Clear();
     /* the turn overview of an earlier game in this session must not show in a new one (item 57) */

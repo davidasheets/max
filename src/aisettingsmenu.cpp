@@ -1441,6 +1441,7 @@ class RulesModel : public SettingsPagesModel {
     static constexpr int32_t GROUP_AUTO_BULLDOZERS{3};
     static constexpr int32_t GROUP_AUTO_REPAIR{4};
     static constexpr int32_t GROUP_AUTO_SUPPLY{5};
+    static constexpr int32_t GROUP_AUTO_SCOUTING{6};
 
     bool in_game;
     bool elimination_locked;
@@ -1448,6 +1449,7 @@ class RulesModel : public SettingsPagesModel {
     bool auto_bulldozers_locked;
     bool auto_repair_locked;
     bool auto_supply_locked;
+    bool auto_scouting_locked;
 
     static std::vector<SettingsPage> MakePages() {
         return {{SETTINGS_TEXT(ddfe),
@@ -1477,6 +1479,8 @@ class RulesModel : public SettingsPagesModel {
                                      GROUP_AUTO_REPAIR),
                   SettingsRow_Switch("auto_supply", 1, SETTINGS_TEXT(ddad), SETTINGS_TEXT(ddae), -1, nullptr,
                                      GROUP_AUTO_SUPPLY),
+                  SettingsRow_Switch("auto_scouting", 1, SETTINGS_TEXT(de1a), SETTINGS_TEXT(de1c), -1, nullptr,
+                                     GROUP_AUTO_SCOUTING),
                   SettingsRow_Switch("auto_units_avoid_danger", 1, SETTINGS_TEXT(dd91), SETTINGS_TEXT(dd92)),
                   SettingsRow_Switch("auto_units_abandon_action", 1, SETTINGS_TEXT(ddf8), SETTINGS_TEXT(ddf9), -1,
                                      "auto_units_avoid_danger")}},
@@ -1537,7 +1541,11 @@ protected:
             return AutoRepair_IsOn() ? 1 : 0;
         }
 
-        return AutoSupply_IsOn() ? 1 : 0;
+        if (key == "auto_supply") {
+            return AutoSupply_IsOn() ? 1 : 0;
+        }
+
+        return AutoScouting_IsOn() ? 1 : 0;
     }
 
     [[nodiscard]] bool IsRowLocked(const SettingsRow& row) const override {
@@ -1552,6 +1560,8 @@ protected:
                 return auto_repair_locked;
             case GROUP_AUTO_SUPPLY:
                 return auto_supply_locked;
+            case GROUP_AUTO_SCOUTING:
+                return auto_scouting_locked;
             default:
                 return false;
         }
@@ -1565,7 +1575,8 @@ public:
           rules_locked(in_game && !RepairUpgrade_AreRulesAvailable()),
           auto_bulldozers_locked(in_game && !AutoBulldozers_IsAvailable()),
           auto_repair_locked(in_game && !AutoRepair_IsAvailable()),
-          auto_supply_locked(in_game && !AutoSupply_IsAvailable()) {
+          auto_supply_locked(in_game && !AutoSupply_IsAvailable()),
+          auto_scouting_locked(in_game && !AutoScouting_IsAvailable()) {
         Load();
     }
 
@@ -1603,6 +1614,10 @@ public:
 
         if (!auto_supply_locked) {
             AutoSupply_SetOn(GetSetting("auto_supply") != 0);
+        }
+
+        if (!auto_scouting_locked) {
+            AutoScouting_SetOn(GetSetting("auto_scouting") != 0);
         }
     }
 };

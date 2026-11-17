@@ -41,6 +41,7 @@
 #include "task_manager.hpp"
 #include "taskautobulldozer.hpp"
 #include "taskautorepair.hpp"
+#include "taskautoscout.hpp"
 #include "taskautosupply.hpp"
 #include "transportermap.hpp"
 #include "unit.hpp"
@@ -305,6 +306,7 @@ void Follow_Start(UnitInfo* follower, UnitInfo* target) {
     AutoBulldozer_Stop(follower);
     AutoRepair_Stop(follower);
     AutoSupply_Stop(follower);
+    AutoScout_Stop(follower);
     follower->RemoveTasks();
     follower->area_mode = false;
     follower->path = nullptr;

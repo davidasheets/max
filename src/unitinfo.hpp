@@ -458,6 +458,8 @@ public:
     bool auto_repair;
     bool auto_upgrade;
     bool auto_supply;
+    /* item 76: the Auto button of scouts, AWACs and fast boats of human players */
+    bool auto_scout;
     /* item 54: the rectangle the auto work of the unit is restricted to, inclusive corners; area_set false = it
      * works anywhere; area_mode = the player is picking the corners right now, not saved
      */

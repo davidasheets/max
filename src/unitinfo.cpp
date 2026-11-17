@@ -166,6 +166,7 @@ UnitInfo::UnitInfo()
       auto_repair(false),
       auto_upgrade(false),
       auto_supply(false),
+      auto_scout(false),
       area_set(false),
       area_x0(0),
       area_y0(0),
@@ -267,6 +268,7 @@ UnitInfo::UnitInfo(ResourceID unit_type, uint16_t team, uint16_t id, uint8_t ang
       auto_repair(false),
       auto_upgrade(false),
       auto_supply(false),
+      auto_scout(false),
       area_set(false),
       area_x0(0),
       area_y0(0),
@@ -427,6 +429,7 @@ UnitInfo::UnitInfo(const UnitInfo& other)
       auto_repair(other.auto_repair),
       auto_upgrade(other.auto_upgrade),
       auto_supply(other.auto_supply),
+      auto_scout(other.auto_scout),
       area_set(other.area_set),
       area_x0(other.area_x0),
       area_y0(other.area_y0),
@@ -5005,6 +5008,7 @@ void UnitInfo::ChangeTeam(uint16_t target_team) {
     auto_repair = false;
     auto_upgrade = false;
     auto_supply = false;
+    auto_scout = false;
     area_set = false;
     area_x0 = 0;
     area_y0 = 0;

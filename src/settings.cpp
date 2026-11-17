@@ -165,6 +165,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"auto_bulldozers", {1, "OPTIONS"}},
     {"auto_repair", {1, "OPTIONS"}},
     {"auto_supply", {1, "OPTIONS"}},
+    {"auto_scouting", {1, "OPTIONS"}},
     {"auto_area_draw", {1, "OPTIONS"}},
     {"turn_overview", {0, "OPTIONS"}},
     {"repair_lost_units", {1, "OPTIONS"}},

@@ -48,6 +48,8 @@ add_executable(
     ../src/randommap.cpp
     bugreportfolder.cpp
     ../src/bugreportfolder.cpp
+    scoutmap.cpp
+    ../src/scoutmap.cpp
 )
 
 if(NOT BUILD_SHARED_LIBS)

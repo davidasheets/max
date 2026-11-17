@@ -69,6 +69,12 @@ class TransporterMap;
  */
 bool AutoUnits_CheckMoveDanger(UnitInfo* unit);
 
+/* An auto unit of a human player whose move ran out of movement points in an earlier turn goes on with it as soon as
+ * it has movement points again in its team's turn, as the Move Units button would move it (a human unit's path that
+ * ran out waits for the player otherwise). True if the move was continued.
+ */
+bool AutoUnits_ResumeMove(UnitInfo* unit);
+
 /* A unit that avoids danger and stands where a known enemy can fire at it moves to the nearest square it can reach
  * that is out of fire. True if a move was ordered; false if the unit is safe, cannot move, no safe square is in
  * reach, or the same move was tried from this square in this turn already.

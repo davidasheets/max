@@ -83,6 +83,7 @@
 #include "task_manager.hpp"
 #include "taskautobulldozer.hpp"
 #include "taskautorepair.hpp"
+#include "taskautoscout.hpp"
 #include "taskautosupply.hpp"
 #include "taskfollow.hpp"
 #include "taskdebugger.hpp"
@@ -695,6 +696,9 @@ bool GameManager_TeamTurnFinish(uint32_t turn_counter_session_start, uint16_t te
             GameManager_UpdateScoreGraph();
 
             ++GameManager_TurnCounter;
+
+            /* the scouts look at what the team has not seen for the longest time (item 76) */
+            AutoScout_UpdateAllSeen();
 
             GameManager_AnnounceWinner(team_winner);
         }
@@ -5247,6 +5251,7 @@ void GameManager_SetUnitOrder(const UnitOrderType order, const UnitOrderStateTyp
     AutoBulldozer_Stop(unit);
     AutoRepair_Stop(unit);
     AutoSupply_Stop(unit);
+    AutoScout_Stop(unit);
     Follow_Stop(unit);
     unit->RemoveTasks();
     UnitsManager_SetNewOrder(unit, order, state);
@@ -9480,6 +9485,10 @@ SmartString GameManager_GetUnitStatusMessage(UnitInfo* unit) {
 
             } else if (unit->auto_supply) {
                 message = _(ddaf);
+            }
+
+            if (unit->auto_scout) {
+                message = _(de1d);
             }
 
             if (unit->follow_target_id != Follow_NoTarget) {

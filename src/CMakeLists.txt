@@ -46,6 +46,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/fonts.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/window.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/scrollbar.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/scoutmap.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/events.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/mouseevent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/cursor.cpp
@@ -107,6 +108,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/taskactivate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/taskautobulldozer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/taskautorepair.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/taskautoscout.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/taskautosupply.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/taskautosurvey.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/taskcheckassaults.cpp

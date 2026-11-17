@@ -443,10 +443,42 @@ in games saved before it existed (these start with the default, Yes). With the r
 supply trucks that were on Auto stop at their next turn.
 
 
+### Auto scouts
+
+With "Auto scouting" set to Yes in the Rules dialog (`auto_scouting` in `OPTIONS`, 1 by default) the popup menu of a
+scout, an AWAC and a fast boat (the sea unit with the largest scan, 9 like the scout) of a human player gets an Auto
+button (key 1), like the surveyor's Auto survey. A scout on Auto explores on its own: it keeps driving to the part of
+the map that your team has not seen for the longest time. The game keeps a last seen map for each human team, the turn
+in which each square was last in the scan range of one of the team's units (the same scan coverage that makes squares
+visible, read from the team's heat map); it is brought up to date at the start of every turn and whenever a scout picks
+a destination. A scout picks the square it can reach that shows it the most: for each square of a grid (every 4th
+square) the squares within the scan range of the scout around it count (never seen = the turns played + 10, otherwise
+the turns since they were seen, 0 for squares seen this turn), divided by 1 + the distance in squares / 10, so nearby
+gains win over far ones. Scouts of a team claim their destination: a scout does not pick a destination whose scan circle
+overlaps the claim of another scout of the team by more than half, the claim ends when the scout arrives, is stopped or
+told to do something else. When everything the scout can reach was seen this turn it waits where it is, stays on Auto
+and looks again every turn. The unit info window shows "Auto scouting". A move that runs out of movement points goes
+on by itself in the next turn (this holds for all auto units: auto bulldozers, repair units and supply trucks too, which
+before waited for the Move Units button or End Turn).
+
+Auto scouts keep out of enemy fire like the other auto units (see Auto units and enemy fire): they do not pick a
+destination that is in fire, their routes go around the squares in fire, and a scout that spots an enemy and stands in
+its fire backs off to the nearest safe square and keeps watching from there. With a work area (Shift + Auto, see Auto
+unit areas) a scout only picks destinations inside the area and only squares inside the area count for the gain.
+
+The last seen map is not saved: after a load every square counts as never seen, so the scouts look at the map
+afresh, which is cheap, the team's own units and buildings are seen again at once. The scouts that are on Auto are kept
+in the save files (the extension `auto_scouts`). Any order you give the unit (move, attack, Sentry) turns Auto off. The
+rule is off in network games and computer players do not use it. Like the other auto rules it only helps the player, so
+it can be switched in any running game from the Rules dialog of the preferences, also in campaign and scenario games and
+in games saved before it existed (these start with the default, Yes). With the rule off the Auto button is gone and
+scouts that were on Auto stop at their next turn.
+
+
 ### Auto unit areas
 
 Auto units of a human player (a surveyor on Auto survey, a bulldozer on Auto, a repair unit on Auto or Auto
-upg, a supply truck on Auto) can be restricted to a work area. Hold Shift and press the Auto button of the
+upg, a supply truck on Auto, a scout on Auto) can be restricted to a work area. Hold Shift and press the Auto button of the
 popup menu (with the mouse or its key): the message box explains the mode, the map click 1 stores one corner
 of the area, click 2 stores the opposite one and the rectangle of the two corners is the work area. While the
 corners are being picked the area from the first corner to the square under the cursor is drawn on the map; a
@@ -458,7 +490,8 @@ drawing off. A unit without an area works anywhere, as before.
 The area is where the unit picks its targets, not where it drives: an auto unit still drives through anything
 and refills at any complex of its team. Auto survey only surveys sites inside the area, auto bulldozers only
 clear debris whose clearing squares are inside it, auto repair and auto upgrade only pick damaged and
-upgradeable units inside it, auto supply only supplies builders inside it. Targets of other kinds of work
+upgradeable units inside it, auto supply only supplies builders inside it, auto scouting only picks destinations inside
+it and counts only squares inside it. Targets of other kinds of work
 (build, repair on order, clearing on order) are not affected, the area is the choice of the auto task alone.
 
 Shift + Auto again while the corners are being picked drops out of the picking and removes the area; the same
@@ -718,6 +751,7 @@ avoid fire and the Safety rows are preferences, not saved with the game.
 | Automation | Auto bulldozers | `auto_bulldozers` (game, 1) | see Auto bulldozers |
 | Automation | Auto repair | `auto_repair` (game, 1) | see Auto repair units |
 | Automation | Auto supply | `auto_supply` (game, 1) | see Auto supply trucks |
+| Automation | Auto scouting | `auto_scouting` (game, 1) | see Auto scouts |
 | Automation | Auto units avoid fire | `auto_units_avoid_danger` (1) | auto survey and auto bulldozers keep out of the fire of known enemies, see Auto units and enemy fire |
 | Automation | Auto abandon action | `auto_units_abandon_action` (1) | an auto bulldozer in the middle of clearing debris stops and leaves when a known enemy can fire at it (needs Auto units avoid fire) |
 | Safety | Remove lost units | `repair_lost_units` (1) | see Remove lost units |
@@ -1023,7 +1057,7 @@ normal speed only. The checkboxes and the stored defaults can be turned off toge
 
 ### Auto units and enemy fire
 
-Auto survey and auto bulldozers keep out of the fire of enemy units that the player can see now (enemies that are
+Auto survey, auto bulldozers and the other auto units (also auto scouts) keep out of the fire of enemy units that the player can see now (enemies that are
 hidden never count). A unit counts as in fire where an enemy of another team that is alive, armed, not disabled and not
 stored in a transport or depot can attack it within its range, for a building on any of its four squares. With
 Auto units avoid fire on (`auto_units_avoid_danger`, 1 = on, 0 = off, on by default) an auto unit does not pick a target
@@ -1150,7 +1184,7 @@ B, B is to follow A) is refused with a message. A follower does not avoid enemy 
 Following ends when the followed unit is destroyed, captured or stored (loaded into a transport, depot, hangar or dock),
 when the follower is stored or starts to build or clear, when the follower gets any order of the player (move, attack,
 transfer, reload, repair, sentry, ...) and when Follow is clicked again on a unit that follows (the button is shown
-pressed). Auto survey, auto bulldozer, auto repair and auto supply end when the unit is told to follow. When following
+pressed). Auto survey, auto bulldozer, auto repair, auto supply and auto scouting end when the unit is told to follow. When following
 ends by itself a message says why ("Tank 12 stops following: the followed unit is gone."). Followers are kept in saves (the
 extension `follow`). Following is not available in network games. The switch `follow_button` (Controls, Unit actions) turns off the Follow
 button and `follow_line` (Displays, Status marks) the line; units that already follow keep following.

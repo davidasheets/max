@@ -93,9 +93,10 @@ static const std::string Task_TaskNames[] = {"Activate",
                                              "WaitToAttack",
                                              "AutoRepair",
                                              "AutoSupply",
-                                             "Follow"};
+                                             "Follow",
+                                             "AutoScout"};
 
-static_assert(std::size(Task_TaskNames) == TaskType_TaskFollow + 1, "every task type needs a name");
+static_assert(std::size(Task_TaskNames) == TaskType_TaskAutoScout + 1, "every task type needs a name");
 
 static SmartList<UnitInfo>* Task_GetUnitList(ResourceID unit_type);
 

@@ -41,6 +41,7 @@ static bool MiningSpare_On;
 static bool AutoBulldozers_On;
 static bool AutoRepair_On;
 static bool AutoSupply_On;
+static bool AutoScouting_On;
 /* the game has the rules in its state, Init() and a loaded save file with the rules set it */
 static bool RepairUpgrade_HasState;
 
@@ -54,6 +55,7 @@ static constexpr bool MiningSpare_DefaultOn{true};
 static constexpr bool AutoBulldozers_DefaultOn{true};
 static constexpr bool AutoRepair_DefaultOn{true};
 static constexpr bool AutoSupply_DefaultOn{true};
+static constexpr bool AutoScouting_DefaultOn{true};
 
 void RepairUpgrade_InitOff() {
     RepairUpgrade_HasState = false;
@@ -67,6 +69,7 @@ void RepairUpgrade_InitOff() {
     AutoBulldozers_On = AutoBulldozers_DefaultOn;
     AutoRepair_On = AutoRepair_DefaultOn;
     AutoSupply_On = AutoSupply_DefaultOn;
+    AutoScouting_On = AutoScouting_DefaultOn;
 }
 
 void RepairUpgrade_InitDefaults() {
@@ -101,6 +104,7 @@ void RepairUpgrade_Init() {
     AutoBulldozers_On = ResourceManager_GetSettings()->GetNumericValue("auto_bulldozers") != 0;
     AutoRepair_On = ResourceManager_GetSettings()->GetNumericValue("auto_repair") != 0;
     AutoSupply_On = ResourceManager_GetSettings()->GetNumericValue("auto_supply") != 0;
+    AutoScouting_On = ResourceManager_GetSettings()->GetNumericValue("auto_scouting") != 0;
 }
 
 bool RepairUpgrade_IsOn() { return RepairUpgrade_On && !Remote_IsNetworkGame; }
@@ -128,6 +132,12 @@ bool AutoSupply_IsOn() { return AutoSupply_On && !Remote_IsNetworkGame; }
 bool AutoSupply_IsAvailable() { return !Remote_IsNetworkGame; }
 
 void AutoSupply_SetOn(bool on) { AutoSupply_On = on; }
+
+bool AutoScouting_IsOn() { return AutoScouting_On && !Remote_IsNetworkGame; }
+
+bool AutoScouting_IsAvailable() { return !Remote_IsNetworkGame; }
+
+void AutoScouting_SetOn(bool on) { AutoScouting_On = on; }
 
 void AutoRepair_SetOn(bool on) { AutoRepair_On = on; }
 
@@ -185,6 +195,7 @@ std::string RepairUpgrade_SaveState() {
     data["auto_bulldozers"] = AutoBulldozers_On ? 1 : 0;
     data["auto_repair"] = AutoRepair_On ? 1 : 0;
     data["auto_supply"] = AutoSupply_On ? 1 : 0;
+    data["auto_scouting"] = AutoScouting_On ? 1 : 0;
 
     return data.dump();
 }
@@ -210,6 +221,7 @@ bool RepairUpgrade_LoadState(const std::string& text) {
             AutoBulldozers_On = read("auto_bulldozers", AutoBulldozers_DefaultOn);
             AutoRepair_On = read("auto_repair", AutoRepair_DefaultOn);
             AutoSupply_On = read("auto_supply", AutoSupply_DefaultOn);
+            AutoScouting_On = read("auto_scouting", AutoScouting_DefaultOn);
             RepairUpgrade_HasState = true;
         }
 

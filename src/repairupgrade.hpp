@@ -126,4 +126,14 @@ void AutoRepair_SetOn(bool on);
 
 void AutoSupply_SetOn(bool on);
 
+/* Game rule: a scout, an AWAC and a fast boat of a human player have an Auto button and explore on their own, to the
+ * parts of the map the team has not seen for the longest time ("auto_scouting" in OPTIONS), see taskautoscout.hpp.
+ * Like auto bulldozers it can be switched in every running game but a network game.
+ */
+[[nodiscard]] bool AutoScouting_IsOn();
+
+[[nodiscard]] bool AutoScouting_IsAvailable();
+
+void AutoScouting_SetOn(bool on);
+
 #endif /* REPAIRUPGRADE_HPP */
