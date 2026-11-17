@@ -35,6 +35,12 @@ tools/aitest/aitest.sh report example
   `tools/aitest/results/NAME/report.md` and `report.csv`.
 - To have Claude analyse a run, say which `results/NAME` folder.
 
+### A whole test plan
+
+`run_plan.bat tools/aitest/specs/plan1` (Windows) or `tools/aitest/run_plan.sh tools/aitest/specs/plan1` (WSL) runs
+every spec of a folder in turn and writes each report; see `docs/plans/ai-test-plan-1.md` for plan 1. The timeout of a
+game is 3 x turns x `AITEST_SEC_PER_TURN` seconds (default 3).
+
 ### How long it takes
 
 Measured in the 2-core cloud container (1 game at a time):
@@ -147,6 +153,8 @@ The metrics are one JSON line per team at the start of every turn and a final li
   the counters are not in save files, a game started from a save counts from the load;
 - `territory`: the map squares within the scan range of the team's stationary units (connectors, roads, bridges,
   platforms and mines excluded), each square once;
+- `mines_lost`, `builders_lost`: the team's mining stations and builders (constructors, engineers, surveyors)
+  destroyed by enemies, to see how much raids cost;
 - `turn_ms`.
 
 The report shows, per arm:

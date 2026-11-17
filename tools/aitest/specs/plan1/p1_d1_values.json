@@ -1,0 +1,92 @@
+{
+  "name": "p1_d1_values",
+  "turns": 150,
+  "maps": [
+    "GREEN_3",
+    "DESERT_6",
+    "SNOW_2",
+    "CRATER_3"
+  ],
+  "seeds": [
+    101,
+    102,
+    103
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_limit": 100
+  },
+  "arms": {
+    "Balanced": {
+      "economy": "Balanced"
+    },
+    "speed_0_strategy": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_build_speed": 0
+      }
+    },
+    "speed_2_x1": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_build_speed": 2
+      }
+    },
+    "speed_3_need": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_build_speed": 3
+      }
+    },
+    "speed_4_x4": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_build_speed": 4
+      }
+    },
+    "speed_5_surplus": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_build_speed": 5
+      }
+    },
+    "speed_6_rush": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_build_speed": 6
+      }
+    },
+    "speed_7_milx4": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_build_speed": 7
+      }
+    },
+    "def_depth_2": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_defense_depth": 2
+      }
+    },
+    "def_depth_3": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_defense_depth": 3
+      }
+    },
+    "def_orders_2": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_defense_orders": 2
+      }
+    }
+  }
+}

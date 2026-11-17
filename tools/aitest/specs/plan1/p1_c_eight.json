@@ -1,0 +1,54 @@
+{
+  "name": "p1_c_eight",
+  "turns": 150,
+  "maps": [
+    "LARGE_GREEN.WRL",
+    "GREEN_3"
+  ],
+  "seeds": [
+    101,
+    102,
+    103,
+    104,
+    105,
+    106
+  ],
+  "teams": 8,
+  "layout": "rotate",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_limit": 100
+  },
+  "arms": {
+    "Balanced": {
+      "economy": "Balanced"
+    },
+    "Expansion": {
+      "economy": "Expansion"
+    },
+    "Industry": {
+      "economy": "Industry"
+    },
+    "Turtle": {
+      "economy": "Turtle"
+    },
+    "Fortress": {
+      "economy": "Fortress"
+    },
+    "Early_Economy": {
+      "economy": "Early Economy"
+    },
+    "Large_Map": {
+      "economy": "Large Map"
+    },
+    "Balanced_2": {
+      "economy": "Balanced"
+    }
+  }
+}

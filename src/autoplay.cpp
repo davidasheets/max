@@ -137,6 +137,9 @@ struct AutoplayCombat {
     int64_t damage_dealt{0};
     int32_t first_attack_turn{0};
     int32_t first_hit_turn{0};
+    /* own mining stations and builders (constructors, engineers, surveyors) destroyed by enemies, for raids (item 70) */
+    int64_t mines_lost{0};
+    int64_t builders_lost{0};
 };
 
 std::array<AutoplayCombat, PLAYER_TEAM_MAX> Autoplay_Combat{};
@@ -805,6 +808,8 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     line["damage_dealt"] = Autoplay_Combat[team].damage_dealt;
     line["first_attack_turn"] = Autoplay_Combat[team].first_attack_turn;
     line["first_hit_turn"] = Autoplay_Combat[team].first_hit_turn;
+    line["mines_lost"] = Autoplay_Combat[team].mines_lost;
+    line["builders_lost"] = Autoplay_Combat[team].builders_lost;
     line["territory"] = territory;
     line["team_points"] = info.team_points;
     line["research_levels"] = research_levels;
@@ -1121,6 +1126,21 @@ static void Autoplay_CountKill(uint16_t attacker_team, const UnitInfo* target) {
     ++Autoplay_Combat[attacker_team].kills;
     Autoplay_Combat[attacker_team].kills_value += value;
     Autoplay_Combat[target->team].losses_value += value;
+
+    switch (target->GetUnitType()) {
+        case MININGST: {
+            ++Autoplay_Combat[target->team].mines_lost;
+        } break;
+
+        case CONSTRCT:
+        case ENGINEER:
+        case SURVEYOR: {
+            ++Autoplay_Combat[target->team].builders_lost;
+        } break;
+
+        default: {
+        } break;
+    }
 }
 
 void Autoplay_RecordKill(uint16_t attacker_team, const UnitInfo* target) {

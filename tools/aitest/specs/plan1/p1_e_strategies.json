@@ -1,0 +1,73 @@
+{
+  "name": "p1_e_strategies",
+  "turns": 150,
+  "maps": [
+    "GREEN_3",
+    "DESERT_6",
+    "SNOW_2",
+    "CRATER_3"
+  ],
+  "seeds": [
+    101,
+    102,
+    103
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_limit": 100
+  },
+  "arms": {
+    "Random": {
+      "economy": "Balanced",
+      "strategy": 0
+    },
+    "Defensive": {
+      "economy": "Balanced",
+      "strategy": 1
+    },
+    "Missiles": {
+      "economy": "Balanced",
+      "strategy": 2
+    },
+    "Air": {
+      "economy": "Balanced",
+      "strategy": 3
+    },
+    "Sea": {
+      "economy": "Balanced",
+      "strategy": 4
+    },
+    "Scout_horde": {
+      "economy": "Balanced",
+      "strategy": 5
+    },
+    "Tank_horde": {
+      "economy": "Balanced",
+      "strategy": 6
+    },
+    "Fast_attack": {
+      "economy": "Balanced",
+      "strategy": 7
+    },
+    "Combined_arms": {
+      "economy": "Balanced",
+      "strategy": 8
+    },
+    "Espionage": {
+      "economy": "Balanced",
+      "strategy": 9
+    },
+    "Fortress_strategy": {
+      "economy": "Balanced",
+      "strategy": 10
+    }
+  }
+}

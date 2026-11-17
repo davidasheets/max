@@ -36,8 +36,9 @@ FIELDS = ["asset_value", "capacity", "mines", "factories", "units_built", "build
           "stored_raw", "stored_fuel", "stored_gold", "casualties", "team_points", "research_levels", "eliminated",
           "turrets", "mined_raw", "mined_fuel", "mined_gold", "storage_raw", "mines_waiting", "mines_building",
           "constructors", "engineers", "builders_idle", "ecospheres", "turns_left", "power_short", "turn_ms",
-          "kills", "kills_value", "losses_value", "damage_dealt", "first_attack_turn", "first_hit_turn", "territory"]
-COMBAT = ["kills", "kills_value", "losses_value", "damage_dealt", "territory"]
+          "kills", "kills_value", "losses_value", "damage_dealt", "first_attack_turn", "first_hit_turn", "territory",
+          "mines_lost", "builders_lost"]
+COMBAT = ["kills", "kills_value", "losses_value", "damage_dealt", "territory", "mines_lost", "builders_lost"]
 # David's mine counts on Rich resources: (map kind, turn) -> mines
 REFERENCE = {"112 map (NORMAL_GREEN)": {21: 7, 42: 14}, "LARGE_GREEN": {78: 28, 122: 84, 172: 171}}
 GROWTH = ["mines", "mined_raw", "capacity", "factories", "units_combat", "turrets"]

@@ -22,4 +22,5 @@ fi
 
 cd "$REPO"
 echo "aitest: $EXPERIMENT with $JOBS games at once, run root $AITEST_RUN_ROOT"
-python3 tools/aitest/run.py "$EXPERIMENT" --binary "$BUILD/max-port" --jobs "$JOBS" --sec-per-turn 1
+# the timeout of a game is 3 x turns x AITEST_SEC_PER_TURN seconds (default 3: big and long games have slow turns)
+python3 tools/aitest/run.py "$EXPERIMENT" --binary "$BUILD/max-port" --jobs "$JOBS" --sec-per-turn "${AITEST_SEC_PER_TURN:-3}"
