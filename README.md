@@ -672,6 +672,10 @@ speed) and Displays, auto units (the last three rows of the table). Defaults put
 | Mark full storage | `mark_full_storage` | storage buildings of a complex with a full cargo store get a FULL badge in the color of that cargo, see Wasted production markers |
 | End turn checklist | `end_turn_checklist` | a drop-down button left of End Turn lists what is unfinished, with a count per line; a click on a line selects and centers on the next such unit, see End turn checklist |
 | End turn confirm | `end_turn_confirm` (default 0, off) | End Turn asks how many things are unfinished and whether to end the turn anyway |
+| Storage bars: bldg | `storage_bar_buildings` (default 0, off) | a bar along the left edge of material storages, fuel tanks, gold vaults and mining stations that shows the store of their complex, see Storage bars |
+| Storage bars: units | `storage_bar_units` (default 0, off) | a bar along the left edge of units that carry material, fuel or gold that shows the cargo they hold, see Storage bars |
+| Mining bars | `storage_bar_mining` (default 3) | what the bar of a mining station shows: 0 Material, 1 Fuel, 2 Gold, 3 All three; the arrows or a click step through the choices |
+| Auto badge | `auto_badge` (default 1, on) | a small A at the bottom left of your units that are on auto, see Auto badge |
 
 The key rows show a letter. Click the field and press the new key, Del clears the key and Esc keeps the old one. The
 keys are letters (the settings hold the character code of the upper case letter, 81 for Q); the quick keys must differ
@@ -743,9 +747,14 @@ on auto survey, in purple.
 ### Overlay colors
 
 The Colors... button of More Preferences opens a window with a row for each overlay: Off Buildings, Off Generators,
-Debris, Idle Constructors, Idle Engineers, Idle Surveyors, Upgradable, In Enemy Range and Hidden In Range, each with a swatch of its color. Click a row to select it (it
-gets a white frame), then click one of the 32 colors below to give it to that row. Defaults puts all eight back, Cancel
-keeps the colors as they were and Done keeps the new ones and saves the settings at once, the map shows them right away.
+Debris, Idle Constructors, Idle Engineers, Idle Surveyors, Upgradable, In Enemy Range, Hidden In Range, Building
+Storage, Unit Storage and Auto Badge, each with a swatch of its color. The rows are on two pages: the Page row at the top
+shows the name of the page (Map markers or Status marks), a click on it shows the other page and selects its first row.
+Map markers holds Off Buildings, Off Generators, Debris, Idle Constructors, Idle Engineers, Idle Surveyors and
+Upgradable; Status marks holds In Enemy Range, Hidden In Range, Building Storage, Unit Storage and Auto Badge. Click a
+row to select it (it gets a white frame), then click one of the 32 colors below to give it to that row. Defaults puts
+all twelve back, on both pages, Cancel keeps the colors as they were and Done keeps the new ones and saves the settings
+at once, the map shows them right away.
 Debris is the color of the stripes on debris and also of the ring and number of the debris material. Cancel in More
 Preferences does not undo colors that were kept with Done in the color window.
 
@@ -763,6 +772,9 @@ edited by hand to use any color of the palette:
 | `color_upgradable` | 2 (green) | arrow on upgradable buildings and units |
 | `color_in_range` | 1 (red) | the blinking target mark on your units that an enemy can fire at |
 | `color_hidden_in_range` | 48 (light blue) | the blinking target mark on your units in enemy range that no such enemy has spotted |
+| `color_storage_buildings` | 3 (blue) | the storage bars of buildings (the single bar of a storage building or mining station) |
+| `color_storage_units` | 241 (lavender) | the storage bars of units |
+| `color_auto_badge` | 44 (white) | the A on auto units |
 
 The 32 colors of the window are all from the part of the palette that is the same on every planet: the planets replace
 the entries 64 to 159 and color cycle parts of 9 to 31 and 96 to 127, so the entries 0 to 8, 32 to 63 and 160 to 255
@@ -912,6 +924,39 @@ cargo is full gets a small FULL badge along the bottom edge of its picture, in t
 for material stores, a green one for fuel tanks and a gold one for gold vaults. Unlike the X marks the badge shows
 whenever the store is full, whether or not anything is lost this turn, so you can see at a glance which stores of a
 complex are backed up. Both switches only change the display; they are in the Rules dialog next to the other marks.
+
+### Storage bars
+
+With Storage bars: bldg (`storage_bar_buildings`, off by default) the material storages, fuel tanks, gold vaults and
+mining stations of your team get a thin vertical bar along the left edge of their picture, filling from the bottom: a
+black frame with the filled part inside, like the hits bar. For a material storage, a fuel tank or a gold vault the bar
+shows the store of that cargo of the whole complex against the capacity of the complex, so every connected building of
+a kind shows the same level; a complex without capacity of that cargo gets no bar. The bar is in the color Building
+Storage of the Colors window (`color_storage_buildings`, blue by default).
+
+A mining station shows the bar of the cargo that Mining bars (`storage_bar_mining`) picks: Material, Fuel or Gold, in
+the Building Storage color, or All three (the default), three thin bars side by side for material, fuel and gold, left
+to right, in fixed colors that are the colors of the FULL badges (grey for material, green for fuel, gold for gold) and
+do not follow the Colors window. In Actions and displays the Mining bars row steps through the four choices; in
+`settings.json` the values are 0 to 3.
+
+With Storage bars: units (`storage_bar_units`, off by default) mobile units of your team that carry material, fuel or
+gold get a bar of the same look that shows their cargo against their capacity: cargo trucks, fuel tankers, gold trucks,
+constructors, engineers, repair units and supply trucks. Transports of units are left out, and so are units that are
+inside another unit. The color is Unit Storage in the Colors window (`color_storage_units`, lavender by default).
+
+Everything else that is drawn at the left edge of a picture moves right by the width of the bars (and one pixel of
+space): the target mark of units in enemy range, the X mark of lost material on mining stations and the auto badge. The
+bars are drawn on the unit's own picture only and are left out where a square is smaller than 16 pixels (zoomed far
+out). Both switches only change the display.
+
+### Auto badge
+
+With Auto badge (`auto_badge`, on by default) your units that are on auto (auto survey, bulldozer, repair, upgrade or
+supply) get a small letter A with a black outline at the bottom left of their picture, to the right of the storage bar
+when the unit has one, so that you can tell at a glance which units look after themselves. The letter is a bitmap that
+grows with the zoom, it is left out where a square is smaller than 16 pixels. The color is Auto Badge in the Colors
+window (`color_auto_badge`, white by default). The switch is in Actions and displays.
 
 ### End turn checklist
 

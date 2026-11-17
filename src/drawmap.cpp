@@ -25,10 +25,12 @@
 #include <cmath>
 #include <cstring>
 #include <iterator>
+#include <map>
 #include <string>
 #include <vector>
 
 #include "access.hpp"
+#include "autounits.hpp"
 #include "cargo.hpp"
 #include "color.h"
 #include "complex.hpp"
@@ -118,6 +120,18 @@ static int32_t DrawMap_ColorUpgradable{COLOR_GREEN};
 static int32_t DrawMap_ColorInRange{COLOR_RED};
 /* light blue, palette index 48 (see colorpickermenu.cpp) */
 static int32_t DrawMap_ColorHiddenInRange{48};
+
+/* The "storage_bar_buildings", "storage_bar_units", "storage_bar_mining" and "auto_badge" preferences (items 59, 60)
+ * and the colors of the bars and the badge. The mining stations show the bar of the cargo the setting picks: 0
+ * material, 1 fuel, 2 gold, 3 all three.
+ */
+static bool DrawMap_StorageBarBuildings;
+static bool DrawMap_StorageBarUnits;
+static int32_t DrawMap_StorageBarMining{3};
+static bool DrawMap_AutoBadge;
+static int32_t DrawMap_ColorStorageBuildings{3};
+static int32_t DrawMap_ColorStorageUnits{241};
+static int32_t DrawMap_ColorAutoBadge{44};
 
 /* The "mark_in_selected_enemy_range" and "mark_in_enemy_range" preferences: units of the player that the selected enemy
  * unit, or any known enemy, can fire at blink (stripes in the first half of the pulse, nothing in the second half). The
@@ -837,6 +851,232 @@ void DrawMap_GetUnitMapBounds(UnitInfo* unit, Rect& bounds) {
     bounds.lry = unit->y + half_size - 1;
 }
 
+/* Storage bars (item 59) and the auto badge (item 60), drawn on the unit's own picture. A bar runs along the left edge
+ * of the picture and fills from the bottom; everything else at the left edge moves right by the width of the bars.
+ */
+static constexpr int32_t DrawMap_StatusMarkMinTileSize{16};
+static constexpr int32_t DrawMap_StatusMarkMargin{2};
+static constexpr uint64_t DrawMap_StorageMarkScanInterval{TIMER_FPS_TO_MS(10)};
+
+/* the store and the capacity of a complex, read once for each complex during a scan */
+using DrawMap_ComplexCargo = std::map<Complex*, std::pair<Cargo, Cargo>>;
+
+struct DrawMap_StorageBars {
+    int32_t count{0};
+    int32_t inner_width{0};
+    int32_t inner_height{0};
+    int32_t fill[3]{};
+    int32_t color[3]{};
+};
+
+/* the unit states of the last scan that decide how the bars and the badge look: bit 31 bars, bit 30 badge, ten bits of
+ * fill in pixels for each of the three bars
+ */
+static std::map<uint16_t, uint32_t> DrawMap_StorageMarkStates;
+static uint64_t DrawMap_StorageMarkScanTime;
+
+static int32_t DrawMap_GetStatusMarkTileSize() {
+    return (GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
+}
+
+static int32_t DrawMap_GetBarFill(int32_t amount, int32_t capacity, int32_t height) {
+    if (capacity <= 0 || amount <= 0 || height <= 0) {
+        return 0;
+    }
+
+    return std::clamp((amount * height) / capacity, 1, height);
+}
+
+static void DrawMap_GetComplexCargo(UnitInfo* unit, DrawMap_ComplexCargo* cache, Cargo& materials, Cargo& capacity) {
+    Complex* const complex = unit->GetComplex();
+
+    materials.Init();
+    capacity.Init();
+
+    if (!complex) {
+        return;
+    }
+
+    if (cache) {
+        auto it = cache->find(complex);
+
+        if (it == cache->end()) {
+            Cargo complex_materials;
+            Cargo complex_capacity;
+
+            complex->GetCargoInfo(complex_materials, complex_capacity);
+            it = cache->emplace(complex, std::make_pair(complex_materials, complex_capacity)).first;
+        }
+
+        materials = it->second.first;
+        capacity = it->second.second;
+
+    } else {
+        complex->GetCargoInfo(materials, capacity);
+    }
+}
+
+/* The bars of a unit of the player, count 0 for none: the material storage, fuel tank, gold vault and mining stations
+ * of a complex (against the complex's capacity) and the mobile units that carry material, fuel or gold.
+ */
+static DrawMap_StorageBars DrawMap_GetStorageBars(UnitInfo* unit, DrawMap_ComplexCargo* cache = nullptr) {
+    DrawMap_StorageBars bars;
+
+    if ((!DrawMap_StorageBarBuildings && !DrawMap_StorageBarUnits) || unit->team != GameManager_PlayerTeam ||
+        unit->hits <= 0) {
+        return bars;
+    }
+
+    const int32_t tile_size = DrawMap_GetStatusMarkTileSize();
+
+    if (tile_size < DrawMap_StatusMarkMinTileSize) {
+        return bars;
+    }
+
+    const int32_t unit_size = (DrawMap_GetUnitHalfSize(unit) * 2 * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
+
+    bars.inner_width = std::max(2, tile_size / 16);
+    bars.inner_height = unit_size - 2 * DrawMap_StatusMarkMargin - 2;
+
+    if (bars.inner_height <= 0) {
+        return bars;
+    }
+
+    const ResourceID type = unit->GetUnitType();
+
+    const auto add = [&](int32_t amount, int32_t capacity, int32_t color) {
+        if (capacity > 0 && bars.count < 3) {
+            bars.fill[bars.count] = DrawMap_GetBarFill(amount, capacity, bars.inner_height);
+            bars.color[bars.count] = color;
+            ++bars.count;
+        }
+    };
+
+    if (DrawMap_StorageBarBuildings && (type == ADUMP || type == FDUMP || type == GOLDSM || type == MININGST)) {
+        Cargo materials;
+        Cargo capacity;
+
+        DrawMap_GetComplexCargo(unit, cache, materials, capacity);
+
+        if (type == ADUMP) {
+            add(materials.raw, capacity.raw, DrawMap_ColorStorageBuildings);
+
+        } else if (type == FDUMP) {
+            add(materials.fuel, capacity.fuel, DrawMap_ColorStorageBuildings);
+
+        } else if (type == GOLDSM) {
+            add(materials.gold, capacity.gold, DrawMap_ColorStorageBuildings);
+
+        } else if (DrawMap_StorageBarMining == 0) {
+            add(materials.raw, capacity.raw, DrawMap_ColorStorageBuildings);
+
+        } else if (DrawMap_StorageBarMining == 1) {
+            add(materials.fuel, capacity.fuel, DrawMap_ColorStorageBuildings);
+
+        } else if (DrawMap_StorageBarMining == 2) {
+            add(materials.gold, capacity.gold, DrawMap_ColorStorageBuildings);
+
+        } else {
+            /* all three, in the colors of the FULL badges */
+            add(materials.raw, capacity.raw, 0xA2);
+            add(materials.fuel, capacity.fuel, COLOR_GREEN);
+            add(materials.gold, capacity.gold, COLOR_YELLOW);
+        }
+
+    } else if (DrawMap_StorageBarUnits && (unit->flags & (MOBILE_LAND_UNIT | MOBILE_SEA_UNIT | MOBILE_AIR_UNIT)) &&
+               !(unit->GetOrder() == ORDER_IDLE && unit->GetOrderState() == ORDER_STATE_STORE)) {
+        const Unit::CargoType cargo_type = ResourceManager_GetUnit(type).GetCargoType();
+
+        if (cargo_type == Unit::CARGO_TYPE_RAW || cargo_type == Unit::CARGO_TYPE_FUEL ||
+            cargo_type == Unit::CARGO_TYPE_GOLD) {
+            add(unit->storage, unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE), DrawMap_ColorStorageUnits);
+        }
+    }
+
+    return bars;
+}
+
+/* the pixels at the left edge of the picture that the bars take, with one pixel of space after them; 0 without bars */
+static int32_t DrawMap_GetLeftInset(UnitInfo* unit) {
+    const DrawMap_StorageBars bars = DrawMap_GetStorageBars(unit);
+
+    return bars.count > 0 ? bars.count * (bars.inner_width + 2) + 1 : 0;
+}
+
+/* a unit of the player on the map that is an auto unit, as far as the switch wants it badged */
+static bool DrawMap_HasAutoBadge(UnitInfo* unit) {
+    return DrawMap_AutoBadge && unit->team == GameManager_PlayerTeam && unit->hits > 0 &&
+           (unit->flags & (MOBILE_LAND_UNIT | MOBILE_SEA_UNIT | MOBILE_AIR_UNIT)) && AutoUnits_IsAuto(unit);
+}
+
+static uint32_t DrawMap_GetStorageMarkState(UnitInfo* unit, DrawMap_ComplexCargo* cache) {
+    uint32_t state = 0;
+    const DrawMap_StorageBars bars = DrawMap_GetStorageBars(unit, cache);
+
+    if (bars.count > 0) {
+        state |= 0x80000000u;
+
+        for (int32_t i = 0; i < bars.count; ++i) {
+            state |= static_cast<uint32_t>(std::min(bars.fill[i], 1023)) << (10 * i);
+        }
+    }
+
+    if (DrawMap_HasAutoBadge(unit) && DrawMap_GetStatusMarkTileSize() >= DrawMap_StatusMarkMinTileSize) {
+        state |= 0x40000000u;
+    }
+
+    return state;
+}
+
+/* The units with a bar or a badge that changed since the last scan (or all of them after a switch or a color change)
+ * are redrawn; a unit that lost its bar or badge is redrawn as well, so that its picture erases them.
+ */
+static void DrawMap_UpdateStorageMarks(bool switched) {
+    const bool wanted = DrawMap_StorageBarBuildings || DrawMap_StorageBarUnits || DrawMap_AutoBadge;
+
+    if (!wanted && DrawMap_StorageMarkStates.empty()) {
+        return;
+    }
+
+    const uint64_t time = timer_get();
+
+    if (!switched && time - DrawMap_StorageMarkScanTime < DrawMap_StorageMarkScanInterval) {
+        return;
+    }
+
+    DrawMap_StorageMarkScanTime = time;
+
+    std::map<uint16_t, uint32_t> states;
+    DrawMap_ComplexCargo cache;
+
+    for (auto* list : {&UnitsManager_StationaryUnits, &UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
+        for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+            UnitInfo* unit = it->Get();
+
+            if (unit->team != GameManager_PlayerTeam) {
+                continue;
+            }
+
+            const uint32_t state = wanted ? DrawMap_GetStorageMarkState(unit, &cache) : 0;
+            const auto old = DrawMap_StorageMarkStates.find(unit->GetId());
+            const uint32_t old_state = old == DrawMap_StorageMarkStates.end() ? 0 : old->second;
+
+            if (state) {
+                states[unit->GetId()] = state;
+            }
+
+            if ((state != old_state || (switched && state)) && GameManager_IsInsideMapView(unit)) {
+                Rect bounds;
+
+                DrawMap_GetUnitMapBounds(unit, bounds);
+                GameManager_AddDrawBounds(&bounds);
+            }
+        }
+    }
+
+    DrawMap_StorageMarkStates = std::move(states);
+}
+
 void DrawMap_UpdateOffBuildingMarkers() {
     const bool mark_buildings = ResourceManager_GetSettings()->GetNumericValue("mark_off_buildings") != 0;
     const bool mark_generators = ResourceManager_GetSettings()->GetNumericValue("mark_off_generators") != 0;
@@ -875,6 +1115,19 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const bool mark_in_range = mark_in_selected_enemy_range || mark_in_enemy_range || mark_hidden_in_enemy_range;
     const bool mark_lost_production = ResourceManager_GetSettings()->GetNumericValue("mark_lost_production") != 0;
     const bool mark_full_storage = ResourceManager_GetSettings()->GetNumericValue("mark_full_storage") != 0;
+    const bool storage_bar_buildings = ResourceManager_GetSettings()->GetNumericValue("storage_bar_buildings") != 0;
+    const bool storage_bar_units = ResourceManager_GetSettings()->GetNumericValue("storage_bar_units") != 0;
+    const int32_t storage_bar_mining =
+        std::clamp<int32_t>(ResourceManager_GetSettings()->GetNumericValue("storage_bar_mining", 3), 0, 3);
+    const bool auto_badge = ResourceManager_GetSettings()->GetNumericValue("auto_badge", 1) != 0;
+    const int32_t color_storage_buildings = read_color("color_storage_buildings");
+    const int32_t color_storage_units = read_color("color_storage_units");
+    const int32_t color_auto_badge = read_color("color_auto_badge");
+    const bool storage_switched =
+        storage_bar_buildings != DrawMap_StorageBarBuildings || storage_bar_units != DrawMap_StorageBarUnits ||
+        storage_bar_mining != DrawMap_StorageBarMining || auto_badge != DrawMap_AutoBadge ||
+        color_storage_buildings != DrawMap_ColorStorageBuildings || color_storage_units != DrawMap_ColorStorageUnits ||
+        color_auto_badge != DrawMap_ColorAutoBadge;
 
     /* a switch that changed adds or removes the marker of every unit that could have one, so does an upgrade that
      * changed which units can be upgraded, and so does a color that changed
@@ -926,6 +1179,15 @@ void DrawMap_UpdateOffBuildingMarkers() {
     DrawMap_MarkIdleSurveyors = mark_idle_surveyors;
     DrawMap_MarkLostProduction = mark_lost_production;
     DrawMap_MarkFullStorage = mark_full_storage;
+    DrawMap_StorageBarBuildings = storage_bar_buildings;
+    DrawMap_StorageBarUnits = storage_bar_units;
+    DrawMap_StorageBarMining = storage_bar_mining;
+    DrawMap_AutoBadge = auto_badge;
+    DrawMap_ColorStorageBuildings = color_storage_buildings;
+    DrawMap_ColorStorageUnits = color_storage_units;
+    DrawMap_ColorAutoBadge = color_auto_badge;
+
+    DrawMap_UpdateStorageMarks(storage_switched);
 
     /* the grid lines are drawn with the map tiles, a change needs the whole map to be drawn again */
     if (grid_emphasis != DrawMap_GridEmphasis) {
@@ -1240,7 +1502,7 @@ void DrawMap_RenderTargetMark(UnitInfoGroup* group, UnitInfo* unit) {
     const int32_t center = size / 2;
     const int32_t outer = center * center + center;
     const int32_t inner = (center - 1) * (center - 1) + (center - 1);
-    const int32_t ulx = unit_ulx + DrawMap_TargetMarkMargin + 1;
+    const int32_t ulx = unit_ulx + DrawMap_TargetMarkMargin + 1 + DrawMap_GetLeftInset(unit);
     const int32_t uly = unit_uly + DrawMap_TargetMarkMargin + 1;
 
     const auto is_mark = [&](int32_t x, int32_t y) {
@@ -1734,7 +1996,7 @@ static void DrawMap_RenderCargoMarks(UnitInfoGroup* group, UnitInfo* unit) {
 
     if (unit->GetUnitType() == MININGST) {
         const int32_t size = std::max(DrawMap_CargoMarkMinSize, tile_size / 5);
-        const int32_t offsets[3] = {DrawMap_CargoMarkMargin, (unit_size - size) / 2,
+        const int32_t offsets[3] = {DrawMap_CargoMarkMargin + DrawMap_GetLeftInset(unit), (unit_size - size) / 2,
                                     unit_size - DrawMap_CargoMarkMargin - size};
         const int32_t colors[3] = {COLOR_BLACK, COLOR_GREEN, COLOR_YELLOW};
         const int32_t cargo_types[3] = {Unit::CARGO_TYPE_RAW, Unit::CARGO_TYPE_FUEL, Unit::CARGO_TYPE_GOLD};
@@ -1815,6 +2077,114 @@ static void DrawMap_RenderCargoMarks(UnitInfoGroup* group, UnitInfo* unit) {
     }
 }
 
+/* fills a rectangle of the map window, kept to the dirty zone being drawn and to the map window */
+static void DrawMap_FillClipped(UnitInfoGroup* group, int32_t ulx, int32_t uly, int32_t width, int32_t height,
+                                uint8_t color) {
+    WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const Rect* zone = group->GetBounds2();
+    const int32_t left = std::max({ulx, zone->ulx, 0});
+    const int32_t top = std::max({uly, zone->uly, 0});
+    const int32_t right = std::min({ulx + width, zone->lrx, static_cast<int32_t>(WindowManager_MapWidth)});
+    const int32_t bottom = std::min({uly + height, zone->lry, static_cast<int32_t>(WindowManager_MapHeight)});
+
+    for (int32_t y = top; y < bottom; ++y) {
+        if (left < right) {
+            memset(&window->buffer[y * window->width + left], color, right - left);
+        }
+    }
+}
+
+/* The storage bars of item 59: a black frame with the fill inside, like the hits bar but vertical along the left edge
+ * of the picture, filling from the bottom. Three bars (a mining station with all three cargos) touch frame to frame,
+ * material, fuel, gold from left to right.
+ */
+static void DrawMap_RenderStorageBars(UnitInfoGroup* group, UnitInfo* unit) {
+    const DrawMap_StorageBars bars = DrawMap_GetStorageBars(unit);
+
+    if (bars.count == 0) {
+        return;
+    }
+
+    const int32_t half_size = DrawMap_GetUnitHalfSize(unit);
+    const int32_t unit_ulx =
+        (((unit->x - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
+    const int32_t unit_uly =
+        (((unit->y - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly;
+    const int32_t top = unit_uly + DrawMap_StatusMarkMargin;
+
+    for (int32_t i = 0; i < bars.count; ++i) {
+        const int32_t left = unit_ulx + i * (bars.inner_width + 2);
+
+        DrawMap_FillClipped(group, left, top, bars.inner_width + 2, bars.inner_height + 2, COLOR_BLACK);
+
+        if (bars.fill[i] > 0) {
+            DrawMap_FillClipped(group, left + 1, top + 1 + bars.inner_height - bars.fill[i], bars.inner_width,
+                                bars.fill[i], static_cast<uint8_t>(bars.color[i]));
+        }
+    }
+}
+
+/* The auto badge of item 60: a small "A" as a bitmap glyph with a black outline at the bottom left of the picture,
+ * right of the storage bars.
+ */
+static void DrawMap_RenderAutoBadge(UnitInfoGroup* group, UnitInfo* unit) {
+    static constexpr uint8_t glyph[7] = {0x04, 0x0A, 0x11, 0x11, 0x1F, 0x11, 0x11};
+    constexpr int32_t glyph_width = 5;
+    constexpr int32_t glyph_height = 7;
+
+    const int32_t tile_size = DrawMap_GetStatusMarkTileSize();
+
+    if (tile_size < DrawMap_StatusMarkMinTileSize) {
+        return;
+    }
+
+    WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const int32_t half_size = DrawMap_GetUnitHalfSize(unit);
+    const int32_t unit_ulx =
+        (((unit->x - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
+    const int32_t unit_uly =
+        (((unit->y - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly;
+    const int32_t unit_size = (half_size * 2 * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
+    const Rect* zone = group->GetBounds2();
+    const int32_t scale = std::max(1, tile_size / 32);
+    const int32_t width = glyph_width * scale;
+    const int32_t height = glyph_height * scale;
+    const int32_t ulx = unit_ulx + DrawMap_StatusMarkMargin + DrawMap_GetLeftInset(unit);
+    const int32_t uly = unit_uly + unit_size - DrawMap_StatusMarkMargin - height;
+
+    const auto is_mark = [&](int32_t x, int32_t y) {
+        if (x < 0 || y < 0 || x >= width || y >= height) {
+            return false;
+        }
+
+        return ((glyph[y / scale] >> (glyph_width - 1 - x / scale)) & 1) != 0;
+    };
+
+    const int32_t left = std::max({ulx - 1, zone->ulx, 0});
+    const int32_t top = std::max({uly - 1, zone->uly, 0});
+    const int32_t right = std::min({ulx + width + 1, zone->lrx, static_cast<int32_t>(WindowManager_MapWidth)});
+    const int32_t bottom = std::min({uly + height + 1, zone->lry, static_cast<int32_t>(WindowManager_MapHeight)});
+
+    for (int32_t y = top; y < bottom; ++y) {
+        uint8_t* line = &window->buffer[y * window->width];
+
+        for (int32_t x = left; x < right; ++x) {
+            const int32_t mark_x = x - ulx;
+            const int32_t mark_y = y - uly;
+
+            if (is_mark(mark_x, mark_y)) {
+                line[x] = static_cast<uint8_t>(DrawMap_ColorAutoBadge);
+
+            } else if (is_mark(mark_x - 1, mark_y) || is_mark(mark_x + 1, mark_y) || is_mark(mark_x, mark_y - 1) ||
+                       is_mark(mark_x, mark_y + 1) || is_mark(mark_x - 1, mark_y - 1) ||
+                       is_mark(mark_x + 1, mark_y - 1) || is_mark(mark_x - 1, mark_y + 1) ||
+                       is_mark(mark_x + 1, mark_y + 1)) {
+                line[x] = COLOR_BLACK;
+            }
+        }
+    }
+}
+
 void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
     const int32_t mark_color = DrawMap_GetMarkColor(unit);
     /* an idle builder gets its stripes on its own picture only, not on the whole square */
@@ -1854,6 +2224,15 @@ void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
     /* lost production on a mining station, full storage on the storage buildings (item 48) */
     if (DrawMap_MarkLostProduction || DrawMap_MarkFullStorage) {
         DrawMap_RenderCargoMarks(group, unit);
+    }
+
+    /* storage bars (item 59) and the auto badge (item 60) */
+    if (DrawMap_StorageBarBuildings || DrawMap_StorageBarUnits) {
+        DrawMap_RenderStorageBars(group, unit);
+    }
+
+    if (DrawMap_AutoBadge && DrawMap_HasAutoBadge(unit)) {
+        DrawMap_RenderAutoBadge(group, unit);
     }
 
     if ((unit->flags & SELECTABLE) && GameManager_IsInsideMapView(unit)) {

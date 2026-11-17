@@ -6643,7 +6643,7 @@
 					"ly": 330
 				},
 				"text": {
-					"en-US": "Opens Actions and displays: switches for the Fill and Empty, Repeat build, Square build, Max Material, connector transfer, unit info lines, upgrade cost hints and Economy report additions, and the keys for Fill, Empty and Repeat build; on its second page the switches for the target marks on units in enemy range and for auto units that keep out of enemy fire. The choices are kept when you press Done there, even if you cancel More Preferences afterwards."
+					"en-US": "Opens Actions and displays: switches for the Fill and Empty, Repeat build, Square build, Max Material, connector transfer, unit info lines, upgrade cost hints and Economy report additions, and the keys for Fill, Empty and Repeat build; on its second page the switches for the target marks on units in enemy range, for auto units that keep out of enemy fire, for the turn overview, the storage bars and the auto badge. The choices are kept when you press Done there, even if you cancel More Preferences afterwards."
 				}
 			},
 			"TOGGLES_BUTTON": {
@@ -6703,12 +6703,23 @@
 			}
 		},
 		"COLOR_PICKER_SETUP": {
-			"OFF_BUILDINGS": {
+			"PAGE": {
 				"coordinates": {
 					"ux": 230,
 					"uy": 78,
 					"lx": 574,
 					"ly": 99
+				},
+				"text": {
+					"en-US": "Page: this window has two pages of colors. Page 1, Map markers: stripes and arrows on buildings, debris and units. Page 2, Status marks: the target marks, the storage bars and the auto badge. Click the row to show the other page."
+				}
+			},
+			"OFF_BUILDINGS": {
+				"coordinates": {
+					"ux": 230,
+					"uy": 100,
+					"lx": 574,
+					"ly": 121
 				},
 				"text": {
 					"en-US": "Off Buildings: the color of the stripes on your buildings that are switched off, and factories that were stopped, when Mark Off Buildings is checked. Click the row to pick it, then click a color below."
@@ -6717,9 +6728,9 @@
 			"OFF_GENERATORS": {
 				"coordinates": {
 					"ux": 230,
-					"uy": 99,
+					"uy": 122,
 					"lx": 574,
-					"ly": 120
+					"ly": 143
 				},
 				"text": {
 					"en-US": "Off Generators: the color of the stripes on your power generators and power stations that are switched off, when Mark Off Generators is checked. Click the row to pick it, then click a color below."
@@ -6728,9 +6739,9 @@
 			"DEBRIS": {
 				"coordinates": {
 					"ux": 230,
-					"uy": 120,
+					"uy": 144,
 					"lx": 574,
-					"ly": 141
+					"ly": 165
 				},
 				"text": {
 					"en-US": "Debris: the color of the stripes on debris that a bulldozer can turn into material when Mark Debris is checked, and of the ring and number that show the material. Click the row to pick it, then click a color below."
@@ -6739,9 +6750,9 @@
 			"IDLE_BUILDERS": {
 				"coordinates": {
 					"ux": 230,
-					"uy": 141,
+					"uy": 166,
 					"lx": 574,
-					"ly": 162
+					"ly": 187
 				},
 				"text": {
 					"en-US": "Idle Constructors: the color of the stripes on constructors that wait for orders, when Idle Constructors is checked. Click the row to pick it, then click a color below."
@@ -6750,9 +6761,9 @@
 			"IDLE_ENGINEERS": {
 				"coordinates": {
 					"ux": 230,
-					"uy": 162,
+					"uy": 188,
 					"lx": 574,
-					"ly": 183
+					"ly": 209
 				},
 				"text": {
 					"en-US": "Idle Engineers: the color of the stripes on engineers that wait for orders, when Idle Engineers is checked. Click the row to pick it, then click a color below."
@@ -6761,9 +6772,9 @@
 			"IDLE_SURVEYORS": {
 				"coordinates": {
 					"ux": 230,
-					"uy": 183,
+					"uy": 210,
 					"lx": 574,
-					"ly": 204
+					"ly": 231
 				},
 				"text": {
 					"en-US": "Idle Surveyors: the color of the stripes on surveyors that wait for orders, when Idle Surveyors is checked. Click the row to pick it, then click a color below."
@@ -6772,34 +6783,12 @@
 			"UPGRADABLE": {
 				"coordinates": {
 					"ux": 230,
-					"uy": 204,
+					"uy": 232,
 					"lx": 574,
-					"ly": 225
+					"ly": 253
 				},
 				"text": {
 					"en-US": "Upgradable: the color of the small arrow on buildings and units that can be upgraded, when Upgradable Buildings or Upgradable Units is checked. Click the row to pick it, then click a color below."
-				}
-			},
-			"IN_RANGE": {
-				"coordinates": {
-					"ux": 230,
-					"uy": 225,
-					"lx": 574,
-					"ly": 246
-				},
-				"text": {
-					"en-US": "In Enemy Range: the color of the blinking target mark on your units that an enemy unit can fire at, when Mark range of selected or Mark all in range is on in Actions and displays. Click the row to pick it, then click a color below."
-				}
-			},
-			"HIDDEN_IN_RANGE": {
-				"coordinates": {
-					"ux": 230,
-					"uy": 246,
-					"lx": 574,
-					"ly": 267
-				},
-				"text": {
-					"en-US": "Hidden In Range: the color of the blinking target mark on your units that an enemy unit could fire at but that no such enemy has spotted, when Mark hidden in range is on in Actions and displays. It wins over In Enemy Range. Click the row to pick it, then click a color below."
 				}
 			},
 			"COLORS": {
@@ -6821,7 +6810,119 @@
 					"ly": 439
 				},
 				"text": {
-					"en-US": "Puts all nine overlays back to their original colors: red for off buildings and generators, blue for debris, yellow for idle constructors, orange for idle engineers, purple for idle surveyors, green for upgradable buildings and units, red for units in enemy range and light blue for units hidden in enemy range."
+					"en-US": "Puts all twelve overlays back to their original colors: red for off buildings and generators, blue for debris, yellow for idle constructors, orange for idle engineers, purple for idle surveyors, green for upgradable buildings and units, red for units in enemy range, light blue for units hidden in enemy range, blue for building storage bars, lavender for unit storage bars and white for the auto badge. Both pages are reset."
+				}
+			},
+			"CANCEL": {
+				"coordinates": {
+					"ux": 327,
+					"uy": 413,
+					"lx": 390,
+					"ly": 434
+				},
+				"text": {
+					"en-US": "Closes the overlay colors and keeps the colors as they were."
+				}
+			},
+			"DONE": {
+				"coordinates": {
+					"ux": 416,
+					"uy": 413,
+					"lx": 478,
+					"ly": 434
+				},
+				"text": {
+					"en-US": "Keeps the colors and closes the overlay colors. The map shows them at once."
+				}
+			}
+		},
+		"COLOR_PICKER_SETUP_2": {
+			"PAGE": {
+				"coordinates": {
+					"ux": 230,
+					"uy": 78,
+					"lx": 574,
+					"ly": 99
+				},
+				"text": {
+					"en-US": "Page: this window has two pages of colors. Page 1, Map markers: stripes and arrows on buildings, debris and units. Page 2, Status marks: the target marks, the storage bars and the auto badge. Click the row to show the other page."
+				}
+			},
+			"IN_RANGE": {
+				"coordinates": {
+					"ux": 230,
+					"uy": 100,
+					"lx": 574,
+					"ly": 121
+				},
+				"text": {
+					"en-US": "In Enemy Range: the color of the blinking target mark on your units that an enemy unit can fire at, when Mark range of selected or Mark all in range is on in Actions and displays. Click the row to pick it, then click a color below."
+				}
+			},
+			"HIDDEN_IN_RANGE": {
+				"coordinates": {
+					"ux": 230,
+					"uy": 122,
+					"lx": 574,
+					"ly": 143
+				},
+				"text": {
+					"en-US": "Hidden In Range: the color of the blinking target mark on your units that an enemy unit could fire at but that no such enemy has spotted, when Mark hidden in range is on in Actions and displays. It wins over In Enemy Range. Click the row to pick it, then click a color below."
+				}
+			},
+			"BUILDING_STORAGE": {
+				"coordinates": {
+					"ux": 230,
+					"uy": 144,
+					"lx": 574,
+					"ly": 165
+				},
+				"text": {
+					"en-US": "Building Storage: the color of the storage bars on material storages, fuel tanks, gold vaults and mining stations, when Storage bars: bldg is on in Actions and displays. A mining station that shows all three cargos uses fixed colors instead: material, green for fuel and yellow for gold. Click the row to pick it, then click a color below."
+				}
+			},
+			"UNIT_STORAGE": {
+				"coordinates": {
+					"ux": 230,
+					"uy": 166,
+					"lx": 574,
+					"ly": 187
+				},
+				"text": {
+					"en-US": "Unit Storage: the color of the storage bars on units that carry material, fuel or gold, when Storage bars: units is on in Actions and displays. Click the row to pick it, then click a color below."
+				}
+			},
+			"AUTO_BADGE": {
+				"coordinates": {
+					"ux": 230,
+					"uy": 188,
+					"lx": 574,
+					"ly": 209
+				},
+				"text": {
+					"en-US": "Auto Badge: the color of the small A at the bottom left of your units that are on auto, when Auto badge is on in Actions and displays. Click the row to pick it, then click a color below."
+				}
+			},
+			"COLORS": {
+				"coordinates": {
+					"ux": 238,
+					"uy": 269,
+					"lx": 558,
+					"ly": 379
+				},
+				"text": {
+					"en-US": "The colors to choose from. Click one to give it to the row that is marked with a white frame; the color in use by that row has a white frame as well. These colors look the same on every planet."
+				}
+			},
+			"DEFAULTS": {
+				"coordinates": {
+					"ux": 220,
+					"uy": 409,
+					"lx": 320,
+					"ly": 439
+				},
+				"text": {
+					"en-US": "Puts all twelve overlays back to their original colors: red for off buildings and generators, blue for debris, yellow for idle constructors, orange for idle engineers, purple for idle surveyors, green for upgradable buildings and units, red for units in enemy range, light blue for units hidden in enemy range, blue for building storage bars, lavender for unit storage bars and white for the auto badge. Both pages are reset."
 				}
 			},
 			"CANCEL": {

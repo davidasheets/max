@@ -28,8 +28,10 @@
  * engineers, the arrow of upgradable buildings and units and the ring of the debris material), opened from More
  * Preferences. Each color is a palette index in the settings "color_off_buildings", "color_off_generators",
  * "color_debris", "color_idle_builders" (constructors), "color_idle_engineers" and "color_upgradable" of the
- * PREFERENCES section. Done writes them and saves the settings, Cancel keeps them as they
- * were. \p in_game tells whether a game is being played, for the help.
+ * PREFERENCES section. The window has two pages (map markers, status marks) with twelve colors in all, among them the
+ * colors of the storage bars and the auto badge ("color_storage_buildings", "color_storage_units", "color_auto_badge").
+ * Done writes them and saves the settings, Cancel keeps them as they were. \p in_game tells whether a game is being
+ * played, for the help.
  */
 void ColorPickerMenu_Menu(bool in_game);
 

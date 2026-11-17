@@ -1281,7 +1281,7 @@ public:
  * page changes, as the pages have different numbers of rows.
  */
 class ActionsModel : public AiSettingsModel {
-    static constexpr int32_t ValueCount{22};
+    static constexpr int32_t ValueCount{26};
     static constexpr int32_t PageCount{2};
     /* the values of the first page, the others are those of the second page */
     static constexpr int32_t FirstPageValues{14};
@@ -1292,30 +1292,36 @@ class ActionsModel : public AiSettingsModel {
         bool is_key;
         /* the value of the switch that a key belongs to */
         int32_t switch_row;
+        /* the number of values of a row that is not a key: 2 for a switch, more for a choice */
+        int32_t choices;
     };
 
-    static constexpr Row Rows[ValueCount] = {{"quick_fill_empty", 1, false, -1},
-                                             {"key_fill", 'Q', true, 0},
-                                             {"key_empty", 'E', true, 0},
-                                             {"quick_repeat_build", 1, false, -1},
-                                             {"key_repeat_build", 'C', true, 3},
-                                             {"square_build_button", 1, false, -1},
-                                             {"max_material_button", 1, false, -1},
-                                             {"connector_transfer", 1, false, -1},
-                                             {"unit_info_lines", 1, false, -1},
-                                             {"upgrade_cost_hints", 1, false, -1},
-                                             {"economy_report", 1, false, -1},
-                                             {"start_new_buildings", 1, false, -1},
-                                             {"cycle_buttons", 1, false, -1},
-                                             {"build_rate_checkboxes", 1, false, -1},
-                                             {"auto_units_avoid_danger", 1, false, -1},
-                                             {"mark_in_selected_enemy_range", 1, false, -1},
-                                             {"mark_in_enemy_range", 0, false, -1},
-                                             {"mark_hidden_in_enemy_range", 0, false, -1},
-                                             {"end_turn_checklist", 1, false, -1},
-                                             {"end_turn_confirm", 0, false, -1},
-                                            {"auto_area_draw", 1, false, -1},
-                                           {"turn_overview", 0, false, -1}};
+    static constexpr Row Rows[ValueCount] = {{"quick_fill_empty", 1, false, -1, 2},
+                                             {"key_fill", 'Q', true, 0, 2},
+                                             {"key_empty", 'E', true, 0, 2},
+                                             {"quick_repeat_build", 1, false, -1, 2},
+                                             {"key_repeat_build", 'C', true, 3, 2},
+                                             {"square_build_button", 1, false, -1, 2},
+                                             {"max_material_button", 1, false, -1, 2},
+                                             {"connector_transfer", 1, false, -1, 2},
+                                             {"unit_info_lines", 1, false, -1, 2},
+                                             {"upgrade_cost_hints", 1, false, -1, 2},
+                                             {"economy_report", 1, false, -1, 2},
+                                             {"start_new_buildings", 1, false, -1, 2},
+                                             {"cycle_buttons", 1, false, -1, 2},
+                                             {"build_rate_checkboxes", 1, false, -1, 2},
+                                             {"auto_units_avoid_danger", 1, false, -1, 2},
+                                             {"mark_in_selected_enemy_range", 1, false, -1, 2},
+                                             {"mark_in_enemy_range", 0, false, -1, 2},
+                                             {"mark_hidden_in_enemy_range", 0, false, -1, 2},
+                                             {"end_turn_checklist", 1, false, -1, 2},
+                                             {"end_turn_confirm", 0, false, -1, 2},
+                                             {"auto_area_draw", 1, false, -1, 2},
+                                             {"turn_overview", 0, false, -1, 2},
+                                             {"storage_bar_buildings", 0, false, -1, 2},
+                                             {"storage_bar_units", 0, false, -1, 2},
+                                             {"storage_bar_mining", 3, false, -1, 4},
+                                             {"auto_badge", 1, false, -1, 2}};
 
     int32_t values[ValueCount];
     int32_t page{0};
@@ -1323,6 +1329,14 @@ class ActionsModel : public AiSettingsModel {
     [[nodiscard]] static bool IsPageRow(int32_t row) { return row == 0; }
     /* the value a row of the page shows */
     [[nodiscard]] int32_t GetValueIndex(int32_t row) const { return row - 1 + (page == 0 ? 0 : FirstPageValues); }
+    /* a key is a character code, a switch is 0 or 1, a choice is one of its values */
+    [[nodiscard]] static int32_t Sanitize(const Row& row, int32_t value) {
+        if (row.is_key) {
+            return std::clamp(value, 0, 255);
+        }
+
+        return row.choices > 2 ? std::clamp(value, 0, row.choices - 1) : (value != 0 ? 1 : 0);
+    }
 
 public:
     ActionsModel() {
@@ -1331,7 +1345,7 @@ public:
         for (int32_t value = 0; value < ValueCount; ++value) {
             values[value] = settings->GetNumericValue(Rows[value].setting, Rows[value].default_value);
 
-            values[value] = Rows[value].is_key ? std::clamp(values[value], 0, 255) : (values[value] != 0 ? 1 : 0);
+            values[value] = Sanitize(Rows[value], values[value]);
         }
     }
 
@@ -1406,6 +1420,14 @@ public:
                 return _(ddb0);
             case 21:
                 return _(ddb4);
+            case 22:
+                return _(ddc7);
+            case 23:
+                return _(ddc9);
+            case 24:
+                return _(ddcb);
+            case 25:
+                return _(ddcd);
             default:
                 return _(dda2);
         }
@@ -1420,6 +1442,20 @@ public:
 
         if (Rows[value].is_key) {
             return values[value] == 0 ? std::string(_(d761)) : std::string(1, static_cast<char>(values[value]));
+        }
+
+        if (Rows[value].choices > 2) {
+            /* the cargo the bar of the mining stations shows */
+            switch (values[value]) {
+                case 0:
+                    return _(ddcf);
+                case 1:
+                    return _(ddd0);
+                case 2:
+                    return _(ddd1);
+                default:
+                    return _(ddd2);
+            }
         }
 
         return values[value] ? _(d748) : _(d747);
@@ -1473,6 +1509,14 @@ public:
                 return _(ddb1);
             case 21:
                 return _(ddb5);
+            case 22:
+                return _(ddc8);
+            case 23:
+                return _(ddca);
+            case 24:
+                return _(ddcc);
+            case 25:
+                return _(ddce);
             default:
                 return _(dda3);
         }
@@ -1491,7 +1535,7 @@ public:
 
         const int32_t index = GetValueIndex(row);
 
-        values[index] = Rows[index].is_key ? std::clamp(value, 0, 255) : (value != 0 ? 1 : 0);
+        values[index] = Sanitize(Rows[index], value);
     }
 
     [[nodiscard]] bool IsChoice(int32_t row) const override {
@@ -1539,8 +1583,10 @@ public:
 
         } else if (!Rows[GetValueIndex(row)].is_key) {
             const int32_t index = GetValueIndex(row);
+            const int32_t choices = Rows[index].choices;
 
-            values[index] = 1 - values[index];
+            /* a switch toggles whichever way the arrow points, a choice steps through its values */
+            values[index] = choices > 2 ? (values[index] + direction + choices) % choices : 1 - values[index];
         }
     }
 

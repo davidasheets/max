@@ -50,7 +50,7 @@ struct OverlayColor {
     int32_t default_color;
 };
 
-constexpr std::array<OverlayColor, 9> ColorPicker_Overlays{{
+constexpr std::array<OverlayColor, 12> ColorPicker_Overlays{{
     {"color_off_buildings", COLOR_RED},
     {"color_off_generators", COLOR_RED},
     {"color_debris", COLOR_BLUE},
@@ -58,9 +58,22 @@ constexpr std::array<OverlayColor, 9> ColorPicker_Overlays{{
     {"color_idle_engineers", 5},           /* amber, a bright orange */
     {"color_idle_surveyors", 45},          /* purple */
     {"color_upgradable", COLOR_GREEN},
-    {"color_in_range", COLOR_RED}, /* units in range of an enemy, they blink */
-    {"color_hidden_in_range", 48}, /* light blue, units in range of an enemy that does not see them */
+    {"color_in_range", COLOR_RED},  /* units in range of an enemy, they blink */
+    {"color_hidden_in_range", 48},  /* light blue, units in range of an enemy that does not see them */
+    {"color_storage_buildings", 3}, /* blue, the storage bars of buildings */
+    {"color_storage_units", 241},   /* lavender, the storage bars of units */
+    {"color_auto_badge", 44},       /* white, the A on auto units */
 }};
+
+/* The overlays are shown on two pages, the first one of each page is given here: the map markers (off buildings, off
+ * generators, debris, idle constructors, engineers and surveyors, upgradable) and the status marks (in enemy range,
+ * hidden in range, building storage, unit storage, auto badge). The arrays of the colors stay indexed by overlay.
+ */
+constexpr int32_t ColorPicker_PageCount{2};
+constexpr std::array<size_t, ColorPicker_PageCount> ColorPicker_PageFirst{0, 7};
+constexpr std::array<size_t, ColorPicker_PageCount> ColorPicker_PageRows{7, 5};
+/* the Page row and the most rows a page has */
+constexpr size_t ColorPicker_PositionCount{8};
 
 /* The colors on offer, 32 bright and distinct palette indices: pure and warm colors first, then greens, blues and
  * purples, then browns and pinks, then white, greys, black and tans.
@@ -79,8 +92,8 @@ constexpr std::array<uint8_t, 32> ColorPicker_Palette{
 
 /* Layout inside the PREFSPIC frame. */
 constexpr int32_t ColorPicker_RowsUly{48};
-/* nine rows end above the grid of colors */
-constexpr int32_t ColorPicker_RowHeight{21};
+/* the Page row and seven rows end above the grid of colors */
+constexpr int32_t ColorPicker_RowHeight{22};
 constexpr int32_t ColorPicker_RowLeft{28};
 constexpr int32_t ColorPicker_RowRight{372};
 constexpr int32_t ColorPicker_LabelUlx{38};
@@ -128,8 +141,14 @@ const char* ColorPicker_GetOverlayName(size_t index) {
             return _(d78b);
         case 7:
             return _(dd98);
-        default:
+        case 8:
             return _(dd9b);
+        case 9:
+            return _(ddc2);
+        case 10:
+            return _(ddc3);
+        default:
+            return _(ddc4);
     }
 }
 
@@ -140,17 +159,25 @@ class ColorPickerMenu : public Window {
     Button* button_cancel{nullptr};
     Button* button_help{nullptr};
     Button* button_defaults{nullptr};
-    std::array<Button*, ColorPicker_Overlays.size()> row_buttons{};
+    std::array<Button*, ColorPicker_PositionCount> row_buttons{};
     std::array<Button*, ColorPicker_Palette.size()> cell_buttons{};
     std::array<int32_t, ColorPicker_Overlays.size()> colors{};
     std::unique_ptr<uint8_t[]> background;
+    /* the overlay whose color a click on a color sets */
     size_t selected_row{0};
+    size_t page{0};
     bool exit_menu{false};
 
     Button* CreateButton(ResourceID up, ResourceID down, int32_t ulx, int32_t uly, const char* caption, int32_t r_value,
                          ResourceID sfx);
-    [[nodiscard]] static int32_t GetRowUly(size_t row) {
-        return ColorPicker_RowsUly + static_cast<int32_t>(row) * ColorPicker_RowHeight;
+    /* position 0 is the Page row, the overlays of the page follow */
+    [[nodiscard]] static int32_t GetRowUly(size_t position) {
+        return ColorPicker_RowsUly + static_cast<int32_t>(position) * ColorPicker_RowHeight;
+    }
+    [[nodiscard]] size_t GetOverlay(size_t position) const { return ColorPicker_PageFirst[page] + position - 1; }
+    [[nodiscard]] size_t GetPosition(size_t overlay) const { return overlay - ColorPicker_PageFirst[page] + 1; }
+    [[nodiscard]] bool IsOverlayPosition(size_t position) const {
+        return position >= 1 && position <= ColorPicker_PageRows[page];
     }
     [[nodiscard]] static int32_t GetCellUlx(size_t cell) {
         return ColorPicker_GridUlx + static_cast<int32_t>(cell % ColorPicker_GridColumns) * ColorPicker_CellPitchX;
@@ -161,7 +188,7 @@ class ColorPickerMenu : public Window {
     void RestoreBackground(int32_t ulx, int32_t uly, int32_t width, int32_t height);
     void FillBox(int32_t ulx, int32_t uly, int32_t width, int32_t height, int32_t color);
     void DrawSwatch(int32_t ulx, int32_t uly, int32_t width, int32_t height, int32_t color, bool framed);
-    void DrawRow(size_t row);
+    void DrawRow(size_t position);
     void DrawCell(size_t cell);
     void DrawAll();
     void Accept();
@@ -193,17 +220,20 @@ ColorPickerMenu::ColorPickerMenu(bool in_game)
 
     buf_to_buf(window.buffer, window.width, window_height, window.width, background.get(), window.width);
 
-    for (size_t row = 0; row < ColorPicker_Overlays.size(); ++row) {
-        const int32_t value = ResourceManager_GetSettings()->GetNumericValue(ColorPicker_Overlays[row].setting_key,
-                                                                             ColorPicker_Overlays[row].default_color);
+    for (size_t overlay = 0; overlay < ColorPicker_Overlays.size(); ++overlay) {
+        const int32_t value = ResourceManager_GetSettings()->GetNumericValue(
+            ColorPicker_Overlays[overlay].setting_key, ColorPicker_Overlays[overlay].default_color);
 
-        colors[row] = std::clamp(value, 0, PALETTE_SIZE - 1);
+        colors[overlay] = std::clamp(value, 0, PALETTE_SIZE - 1);
+    }
 
-        row_buttons[row] = new (std::nothrow) Button(ColorPicker_RowLeft, GetRowUly(row),
-                                                     ColorPicker_RowRight - ColorPicker_RowLeft, ColorPicker_RowHeight);
-        row_buttons[row]->SetPValue(COLOR_PICKER_KEY_ROW + static_cast<int32_t>(row));
-        row_buttons[row]->SetSfx(MBUTT0);
-        row_buttons[row]->RegisterButton(window.id);
+    for (size_t position = 0; position < ColorPicker_PositionCount; ++position) {
+        row_buttons[position] =
+            new (std::nothrow) Button(ColorPicker_RowLeft, GetRowUly(position),
+                                      ColorPicker_RowRight - ColorPicker_RowLeft, ColorPicker_RowHeight);
+        row_buttons[position]->SetPValue(COLOR_PICKER_KEY_ROW + static_cast<int32_t>(position));
+        row_buttons[position]->SetSfx(MBUTT0);
+        row_buttons[position]->RegisterButton(window.id);
     }
 
     for (size_t cell = 0; cell < ColorPicker_Palette.size(); ++cell) {
@@ -281,11 +311,33 @@ void ColorPickerMenu::DrawSwatch(int32_t ulx, int32_t uly, int32_t width, int32_
     FillBox(ulx, uly, width, height, color);
 }
 
-void ColorPickerMenu::DrawRow(size_t row) {
-    const int32_t uly = GetRowUly(row);
+void ColorPickerMenu::DrawRow(size_t position) {
+    const int32_t uly = GetRowUly(position);
     const int32_t width = ColorPicker_RowRight - ColorPicker_RowLeft;
 
     RestoreBackground(ColorPicker_RowLeft, uly, width, ColorPicker_RowHeight);
+
+    if (position == 0) {
+        /* the Page row: the name of the page in the place of the swatch, a click shows the other page */
+        Text_SetFont(GNW_TEXT_FONT_5);
+        Text_TextBox(window.buffer, window.width, _(d8b6), ColorPicker_LabelUlx, uly, ColorPicker_LabelWidth,
+                     ColorPicker_RowHeight, GNW_TEXT_OUTLINE | 0xFF, false);
+
+        const int32_t swatch_uly = uly + (ColorPicker_RowHeight - ColorPicker_RowSwatchHeight) / 2;
+
+        DrawSwatch(ColorPicker_RowSwatchUlx, swatch_uly, ColorPicker_RowSwatchWidth, ColorPicker_RowSwatchHeight,
+                   COLOR_BLACK, false);
+        Text_TextBox(window.buffer, window.width, page == 0 ? _(ddc5) : _(ddc6), ColorPicker_RowSwatchUlx, swatch_uly,
+                     ColorPicker_RowSwatchWidth, ColorPicker_RowSwatchHeight, COLOR_YELLOW, true);
+
+        return;
+    }
+
+    if (!IsOverlayPosition(position)) {
+        return;
+    }
+
+    const size_t row = GetOverlay(position);
 
     if (row == selected_row) {
         FillBox(ColorPicker_RowLeft, uly, width, ColorPicker_RowHeight, ColorPicker_FrameColor);
@@ -312,8 +364,8 @@ void ColorPickerMenu::DrawCell(size_t cell) {
 }
 
 void ColorPickerMenu::DrawAll() {
-    for (size_t row = 0; row < ColorPicker_Overlays.size(); ++row) {
-        DrawRow(row);
+    for (size_t position = 0; position < ColorPicker_PositionCount; ++position) {
+        DrawRow(position);
     }
 
     for (size_t cell = 0; cell < ColorPicker_Palette.size(); ++cell) {
@@ -370,13 +422,30 @@ void ColorPickerMenu::Run() {
         }
 
         if (key >= COLOR_PICKER_KEY_ROW &&
-            key < COLOR_PICKER_KEY_ROW + static_cast<int32_t>(ColorPicker_Overlays.size())) {
+            key < COLOR_PICKER_KEY_ROW + static_cast<int32_t>(ColorPicker_PositionCount)) {
+            const size_t position = static_cast<size_t>(key - COLOR_PICKER_KEY_ROW);
             const size_t previous = selected_row;
 
-            selected_row = static_cast<size_t>(key - COLOR_PICKER_KEY_ROW);
+            if (position == 0) {
+                /* the other page, its first row is selected */
+                page = (page + 1) % ColorPicker_PageCount;
+                selected_row = ColorPicker_PageFirst[page];
 
-            DrawRow(previous);
-            DrawRow(selected_row);
+                DrawAll();
+
+                win_draw_rect(window.id, &window.window);
+
+                continue;
+            }
+
+            if (!IsOverlayPosition(position)) {
+                continue;
+            }
+
+            selected_row = GetOverlay(position);
+
+            DrawRow(GetPosition(previous));
+            DrawRow(position);
 
             /* the frame of the color in use moves to the color of this row */
             for (size_t cell = 0; cell < ColorPicker_Palette.size(); ++cell) {
@@ -395,7 +464,7 @@ void ColorPickerMenu::Run() {
 
             colors[selected_row] = ColorPicker_Palette[chosen];
 
-            DrawRow(selected_row);
+            DrawRow(GetPosition(selected_row));
 
             for (size_t cell = 0; cell < ColorPicker_Palette.size(); ++cell) {
                 if (ColorPicker_Palette[cell] == previous_color || cell == chosen) {
@@ -420,7 +489,8 @@ void ColorPickerMenu::Run() {
                 } break;
 
                 case GNW_KB_KEY_SHIFT_DIVIDE: {
-                    HelpMenu_Menu("COLOR_PICKER_SETUP", WINDOW_MAIN_WINDOW, in_game && !Remote_IsNetworkGame);
+                    HelpMenu_Menu(page == 0 ? "COLOR_PICKER_SETUP" : "COLOR_PICKER_SETUP_2", WINDOW_MAIN_WINDOW,
+                                  in_game && !Remote_IsNetworkGame);
                 } break;
 
                 case COLOR_PICKER_KEY_DEFAULTS: {

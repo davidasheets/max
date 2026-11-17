@@ -10611,6 +10611,57 @@
 			"it-IT": "Dal turno %i",
 			"es-ES": "Desde el turno %i",
 			"ru-RU": "S hoda %i"
+		},
+		"ddc2": {
+			"en-US": "Building Storage"
+		},
+		"ddc3": {
+			"en-US": "Unit Storage"
+		},
+		"ddc4": {
+			"en-US": "Auto Badge"
+		},
+		"ddc5": {
+			"en-US": "Map markers"
+		},
+		"ddc6": {
+			"en-US": "Status marks"
+		},
+		"ddc7": {
+			"en-US": "Storage bars: bldg"
+		},
+		"ddc8": {
+			"en-US": "Draws a bar along the left edge of material storages, fuel tanks, gold vaults and mining stations: the store of their complex against its capacity. The color is Building Storage in the Colors window."
+		},
+		"ddc9": {
+			"en-US": "Storage bars: units"
+		},
+		"ddca": {
+			"en-US": "Draws a bar along the left edge of units that carry material, fuel or gold (trucks, tankers, constructors, engineers, repair and supply units): the cargo against the capacity. The color is Unit Storage in the Colors window."
+		},
+		"ddcb": {
+			"en-US": "Mining bars"
+		},
+		"ddcc": {
+			"en-US": "The bar of mining stations, when Storage bars: bldg is on: material, fuel, gold, or all three side by side in the fixed colors of the FULL badges (material, green, yellow). The arrows or a click step through the choices."
+		},
+		"ddcd": {
+			"en-US": "Auto badge"
+		},
+		"ddce": {
+			"en-US": "Marks your units that are on auto (survey, bulldozer, repair, upgrade, supply) with a small A at the bottom left of the picture. The color is Auto Badge in the Colors window."
+		},
+		"ddcf": {
+			"en-US": "Material"
+		},
+		"ddd0": {
+			"en-US": "Fuel"
+		},
+		"ddd1": {
+			"en-US": "Gold"
+		},
+		"ddd2": {
+			"en-US": "All three"
 		}
 	}
 }
