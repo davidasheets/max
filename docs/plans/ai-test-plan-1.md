@@ -80,7 +80,11 @@ tools/aitest/run_plan.sh tools/aitest/specs/plan1
   each one. `tools/aitest/results/plan1-done.txt` lists each experiment and when it finished.
 - Games at once: the number of cores less two by default; add a number to change it
   (`run_plan.bat tools/aitest/specs/plan1 8`). Fewer jobs leave the PC usable.
-- It can be stopped with Ctrl+C and started again with the same command: finished games are skipped.
+- It can be stopped at any time (Ctrl+C, closing the window, a restart or crash of the PC) and started again with the
+  same command: finished games are skipped, and every game that did not finish (stopped, timed out, crashed) is played
+  again from its start, so the data of a stopped game is lost but the full set is made in the end. Ctrl+C also stops the
+  games that were running; game processes left from a run that was killed hard are stopped by the next run before it
+  starts. A game is repeatable: playing it again gives the same metrics.
 - A third argument runs only matching experiments, e.g. `run_plan.bat tools/aitest/specs/plan1 10 p1_a` for the noise
   games only. A good first step: run A alone (48 games, about 10 to 15 minutes) and look at its report.
 - A game that takes longer than 3 x turns x 3 seconds is stopped and noted in `failures.jsonl`; set

@@ -59,6 +59,47 @@ def count_game_processes():
         return 0
 
 
+def pid_file(out_dir):
+    return os.path.join(out_dir, "running.pids")
+
+
+def write_pids(out_dir, running):
+    with open(pid_file(out_dir), "w") as f:
+        f.write("".join("%d\n" % game["proc"].pid for game in running))
+
+
+def kill_left_over(out_dir):
+    """games of an earlier run of this experiment that was stopped while they were running (their output is incomplete
+    and is written again by this run, so they must not go on writing)"""
+    try:
+        with open(pid_file(out_dir)) as f:
+            pids = [int(line) for line in f if line.strip()]
+    except (OSError, ValueError):
+        return
+    for pid in pids:
+        try:
+            with open("/proc/%d/cmdline" % pid, "rb") as f:
+                if b"max-port" not in f.read():
+                    continue
+            os.killpg(pid, signal.SIGKILL)
+            print("stopped game process %d left from an earlier run" % pid, flush=True)
+        except (OSError, ProcessLookupError):
+            pass
+    try:
+        os.remove(pid_file(out_dir))
+    except OSError:
+        pass
+
+
+def stop_running(running):
+    for game in running:
+        try:
+            os.killpg(game["proc"].pid, signal.SIGKILL)
+            game["proc"].wait()
+        except (OSError, ProcessLookupError):
+            pass
+
+
 def start_game(config, out_dir, binary, homes_dir):
     gid = config["id"]
     home = os.path.join(homes_dir, gid)
@@ -108,11 +149,44 @@ def main():
     homes_dir = os.path.join(out_dir, "homes")
     only = set(filter(None, args.only.split(",")))
 
+    kill_left_over(out_dir)
+
     todo = [c for c in configs if (not only or c["id"] in only)
             and not has_final(os.path.join(out_dir, c["id"] + ".jsonl"))]
     print("%s: %d games, %d to run" % (name, len(configs), len(todo)), flush=True)
 
     running = []
+    failures = 0
+    done = 0
+
+    # Ctrl+C, a closed window (SIGHUP) or SIGTERM stop the games of this run too: they run in sessions of their own
+    # and would go on otherwise; a game that did not finish is played again from its start by the next run
+    def stop(signum, frame):
+        raise KeyboardInterrupt
+
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, stop)
+
+    try:
+        failures, done = run_games(args, todo, running, out_dir, homes_dir)
+    except KeyboardInterrupt:
+        stop_running(running)
+        try:
+            os.remove(pid_file(out_dir))
+        except OSError:
+            pass
+        print("%s stopped, %d games did not finish and are played again by the next run" % (name, len(running)),
+              flush=True)
+        return 130
+    try:
+        os.remove(pid_file(out_dir))
+    except OSError:
+        pass
+    print("%s finished, %d failures" % (name, failures), flush=True)
+    return 1 if failures else 0
+
+
+def run_games(args, todo, running, out_dir, homes_dir):
     failures = 0
     done = 0
     while todo or running:
@@ -121,6 +195,7 @@ def main():
         while todo and len(running) < args.jobs and count_game_processes() < args.jobs:
             config = todo.pop(0)
             running.append(start_game(config, out_dir, args.binary, homes_dir))
+            write_pids(out_dir, running)
         time.sleep(2)
         for game in list(running):
             code = game["proc"].poll()
@@ -139,6 +214,7 @@ def main():
             else:
                 continue
             running.remove(game)
+            write_pids(out_dir, running)
             game["log"].close()
             done += 1
             # keep the game log (the "AI economy:" lines are the input of stalls.py), failed games too
@@ -167,8 +243,7 @@ def main():
                       flush=True)
                 if not os.environ.get("AITEST_KEEP_HOMES"):
                     shutil.rmtree(game["home"], ignore_errors=True)
-    print("%s finished, %d failures" % (name, failures), flush=True)
-    return 1 if failures else 0
+    return failures, done
 
 
 if __name__ == "__main__":

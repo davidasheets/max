@@ -23,8 +23,14 @@ case "$COMMAND" in
         SPEC=${1:?spec file}
         NAME=$(spec_name "$SPEC")
         python3 "$HERE/make_experiment.py" "$SPEC"
-        "$HERE/run_local.sh" "$HERE/experiments/$NAME.json" "$2"
-        "$0" report "$NAME"
+        STATUS=0
+        "$HERE/run_local.sh" "$HERE/experiments/$NAME.json" "$2" || STATUS=$?
+        # stopped (Ctrl+C): no report, the next run goes on; failed games: the report of the others, exit 1
+        if [ "$STATUS" -eq 130 ]; then
+            exit 130
+        fi
+        "$0" report "$NAME" || true
+        exit "$STATUS"
         ;;
     report)
         NAME=${1:?experiment name}
