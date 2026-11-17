@@ -4,13 +4,15 @@
 #   tools/aitest/aitest.sh run SPEC.json [JOBS]   make the experiment from the spec and play its games
 #   tools/aitest/aitest.sh report NAME            summarise the results of an experiment (tools/aitest/results/NAME)
 #   tools/aitest/aitest.sh make SPEC.json         only write the experiment file (tools/aitest/experiments/NAME.json)
+#   tools/aitest/aitest.sh game SPEC.json GAME_ID play one game of the experiment again (also when it has finished) and
+#                                                 show how long its turns took, e.g. to check that it no longer stalls
 #
 # JOBS: games at once, default the number of cores less two. A run that is interrupted can be started again; games that
 # have their final record are skipped.
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../.." && pwd)
-COMMAND=${1:?"usage: aitest.sh run SPEC.json [JOBS] | report NAME | make SPEC.json"}
+COMMAND=${1:?"usage: aitest.sh run SPEC.json [JOBS] | report NAME | make SPEC.json | game SPEC.json GAME_ID"}
 shift
 
 spec_name() { python3 -c 'import json,os,sys; s=json.load(open(sys.argv[1])); print(s.get("name") or os.path.splitext(os.path.basename(sys.argv[1]))[0])' "$1"; }
@@ -30,6 +32,35 @@ case "$COMMAND" in
             exit "$STATUS"
         fi
         "$0" report "$NAME" || true
+        exit "$STATUS"
+        ;;
+    game)
+        SPEC=${1:?spec file}
+        GAME=${2:?game id, e.g. p1_a_noise_green_3_s108_r0}
+        NAME=$(spec_name "$SPEC")
+        python3 "$HERE/make_experiment.py" "$SPEC"
+        STATUS=0
+        "$HERE/run_local.sh" "$HERE/experiments/$NAME.json" 1 --only "$GAME" --force || STATUS=$?
+        python3 - "$HERE/results/$NAME/$GAME.jsonl" <<'PY'
+import json, sys
+rows = []
+try:
+    for line in open(sys.argv[1]):
+        try:
+            rows.append(json.loads(line))
+        except ValueError:
+            pass
+except OSError:
+    sys.exit("no metrics written")
+turns = [r for r in rows if r.get("team") == 0 and "turn_ms" in r]
+final = any(r.get("final") for r in rows)
+if turns:
+    slow = sorted(turns, key=lambda r: -r["turn_ms"])[:5]
+    print("%s: %s at turn %d after %.0f s; slowest turns: %s" % (
+        sys.argv[1].rsplit("/", 1)[-1][:-6], "finished" if final else "NOT finished", turns[-1]["turn"],
+        turns[-1].get("wall_ms", 0) / 1000.0,
+        ", ".join("turn %d %.1f s" % (r["turn"], r["turn_ms"] / 1000.0) for r in slow)))
+PY
         exit "$STATUS"
         ;;
     report)

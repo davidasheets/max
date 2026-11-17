@@ -35,6 +35,18 @@ tools/aitest/aitest.sh report example
   `tools/aitest/results/NAME/report.md` and `report.csv`.
 - To have Claude analyse a run, say which `results/NAME` folder.
 
+### One game
+
+To play a single game of an experiment again, for example one that timed out, give the spec and the game's id (the
+name of its file in `results/NAME` without `.jsonl`):
+
+```
+tools\aitest\aitest.bat game tools/aitest/specs/plan1/p1_a_noise.json p1_a_noise_green_3_s108_r0
+```
+
+It plays that game even when it has finished before, writes its results to the experiment's folder as a full run
+would, and then shows whether it finished and its slowest turns.
+
 ### A whole test plan
 
 `run_plan.bat tools/aitest/specs/plan1` (Windows) or `tools/aitest/run_plan.sh tools/aitest/specs/plan1` (WSL) runs

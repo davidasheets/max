@@ -396,6 +396,8 @@ Bugs of the original game that are fixed.
 - **aitest tools (`tools/aitest`):** one command makes, runs and reports an experiment from a short spec, on Linux and on
   Windows through WSL. Many games run at once.
   - Can be stopped and resumed safely.
+  - One game of an experiment can be played again on its own (`aitest game SPEC GAME_ID`), with a summary of its
+    slowest turns.
   - Writes reports in Markdown and CSV.
   - Each run copies the current language, help and resource files into the test folder and stops with a clear message
     if the original game files (`MAX.RES`, `COLOR.PAL`, the 24 planets) are missing there.

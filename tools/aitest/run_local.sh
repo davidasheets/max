@@ -11,6 +11,8 @@ set -e
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 EXPERIMENT=${1:?experiment file}
 JOBS=${2:-$(( $(nproc) > 3 ? $(nproc) - 2 : 1 ))}
+# further arguments go to run.py (e.g. --only GAME_ID --force)
+EXTRA=("${@:3}")
 BUILD="$REPO/build/linux-x64-release"
 export AITEST_RUN_ROOT=${AITEST_RUN_ROOT:-$REPO/localtest/run}
 
@@ -56,4 +58,4 @@ fi
 
 echo "aitest: $EXPERIMENT with $JOBS games at once, run root $AITEST_RUN_ROOT"
 # the timeout of a game is 3 x turns x AITEST_SEC_PER_TURN seconds (default 3: big and long games have slow turns)
-python3 tools/aitest/run.py "$EXPERIMENT" --binary "$BUILD/max-port" --jobs "$JOBS" --sec-per-turn "${AITEST_SEC_PER_TURN:-3}"
+python3 tools/aitest/run.py "$EXPERIMENT" --binary "$BUILD/max-port" --jobs "$JOBS" --sec-per-turn "${AITEST_SEC_PER_TURN:-3}" "${EXTRA[@]}"

@@ -139,6 +139,8 @@ def main():
                         help="measured seconds per turn of the slowest kind of game, the timeout is 3x turns x this")
     parser.add_argument("--min-timeout", type=float, default=120.0)
     parser.add_argument("--only", default="")
+    parser.add_argument("--force", action="store_true",
+                        help="play the games again even when they have finished (with --only: just those games)")
     args = parser.parse_args()
 
     with open(args.experiment) as f:
@@ -152,7 +154,12 @@ def main():
     kill_left_over(out_dir)
 
     todo = [c for c in configs if (not only or c["id"] in only)
-            and not has_final(os.path.join(out_dir, c["id"] + ".jsonl"))]
+            and (args.force or not has_final(os.path.join(out_dir, c["id"] + ".jsonl")))]
+    unknown = only - {c["id"] for c in configs}
+    if unknown:
+        print("unknown game id: %s (the ids are the file names in results/%s without .jsonl, or the \"id\" entries of "
+              "the experiment file)" % (", ".join(sorted(unknown)), name), flush=True)
+        return 2
     print("%s: %d games, %d to run" % (name, len(configs), len(todo)), flush=True)
 
     running = []
