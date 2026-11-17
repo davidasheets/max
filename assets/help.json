@@ -6544,7 +6544,7 @@
 					"ly": 270
 				},
 				"text": {
-					"en-US": "Opens the keys. The first page has the letter keys of Fill, Empty and Repeat build, the second page the keys that show the weapon and scan ranges of your units and of the enemy units you can see, and the key that shows or hides the survey display. Click a key, then press the new one: Backspace sets none, Escape keeps the old key. For the displays Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on; letters, digits, arrows and other keys the game uses on the map cannot be chosen, and several displays can share a key. The keys are kept when you press Done there."
+					"en-US": "Opens the keys. The first page has the letter keys of Fill, Empty and Repeat build, the second page the keys that show the weapon and scan ranges of your units and of the enemy units you can see, and the key that shows or hides the survey display. Each range row has a small color button right of its key: click it and pick the color of those circles from the grid that opens next to the row. Click a key, then press the new one: Backspace sets none, Escape keeps the old key. For the displays Shift, Ctrl, Alt and other keys work while held, Caps Lock, Num Lock and Scroll Lock while they are on; letters, digits, arrows and other keys the game uses on the map cannot be chosen, and several displays can share a key. The keys are kept when you press Done there."
 				}
 			},
 			"AI_BUTTON": {

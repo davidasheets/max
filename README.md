@@ -515,8 +515,8 @@ upg, a supply truck on Auto, a scout on Auto) can be restricted to a work area. 
 popup menu (with the mouse or its key): the message box explains the mode, the map click 1 stores one corner
 of the area, click 2 stores the opposite one and the rectangle of the two corners is the work area. While the
 corners are being picked the area from the first corner to the square under the cursor is drawn on the map; a
-right-click cancels the picking. While the unit is selected its area is drawn as a yellow rectangle, like the
-lines of a bulldozer; the drawing can be hidden with "Draw auto area" in the Displays dialog of the
+right-click cancels the picking. While the unit is selected its area is drawn as a rectangle (yellow, like the
+lines of a bulldozer, unless another color is picked with the color button of the row, `color_auto_area`); the drawing can be hidden with "Draw auto area" in the Displays dialog of the
 preferences (the switch `auto_area_draw`, 1 by default) - the unit keeps working inside its area with the
 drawing off. A unit without an area works anywhere, as before.
 
@@ -817,8 +817,8 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Status marks | Storage bars: units [color] | `storage_bar_units` (0) | a bar on units that carry cargo |
 | Status marks | Mining bars | `storage_bar_mining` (3) | what the bar of a mining station shows: Material, Fuel, Gold or All three (needs Storage bars: buildings) |
 | Status marks | Auto badge [color] | `auto_badge` (1) | a small A on your units that are on auto, see Auto badge |
-| Status marks | Draw auto area | `auto_area_draw` (1) | the yellow rectangle of the work area of the selected auto unit, see Auto unit areas |
-| Status marks | Follow line | `follow_line` (1) | the thin line from the selected follower to the unit it follows, see Follow (not in network games) |
+| Status marks | Draw auto area [color] | `auto_area_draw` (1) | the rectangle of the work area of the selected auto unit, yellow unless another color is picked (`color_auto_area`), see Auto unit areas |
+| Status marks | Follow line [color] | `follow_line` (1) | the thin line from the selected follower to the unit it follows, yellow unless another color is picked (`color_follow_line`), see Follow (not in network games) |
 | Panels, reports | Unit info lines | `unit_info_lines` (1) | the extra lines of the unit info window, only the two status lines of the original are left when off |
 | Panels, reports | Upgrade cost hints | `upgrade_cost_hints` (1) | the cost shown over Upgrade and Upgrade All in the popup menu |
 | Panels, reports | Turn overview | `turn_overview` (0) | a summary of the last turn in the corner window, see Turn overview |
@@ -863,12 +863,12 @@ The Keys... button opens every key that can be changed, on two pages.
 | Actions | Fill key | `key_fill` | Q | the key of Fill, 0 = no key, the popup button stays |
 | Actions | Empty key | `key_empty` | E | the key of Empty, 0 = no key, the popup button stays |
 | Actions | Repeat build key | `key_repeat_build` | C | the key of Repeat build, 0 = no key |
-| Displays | Own Ground Ranges | `hotkey_own_ground_range` | Shift | see Range circles for all units |
-| Displays | Own Air Ranges | `hotkey_own_air_range` | Shift | |
-| Displays | Own Scan Ranges | `hotkey_own_scan_range` | none | |
-| Displays | Enemy Ground Ranges | `hotkey_enemy_ground_range` | Ctrl | |
-| Displays | Enemy Air Ranges | `hotkey_enemy_air_range` | Ctrl | |
-| Displays | Enemy Scan Ranges | `hotkey_enemy_scan_range` | Alt | |
+| Displays | Own Ground Ranges [color] | `hotkey_own_ground_range` | Shift | see Range circles for all units; the rows marked [color] have a color button for their circles |
+| Displays | Own Air Ranges [color] | `hotkey_own_air_range` | Shift | |
+| Displays | Own Scan Ranges [color] | `hotkey_own_scan_range` | none | |
+| Displays | Enemy Ground Ranges [color] | `hotkey_enemy_ground_range` | Ctrl | |
+| Displays | Enemy Air Ranges [color] | `hotkey_enemy_air_range` | Ctrl | |
+| Displays | Enemy Scan Ranges [color] | `hotkey_enemy_scan_range` | Alt | |
 | Displays | Survey Toggle | `hotkey_survey_toggle` | Caps Lock | see Survey toggle key |
 | Displays | Bug report | `hotkey_bug_report` | F12 | see Bug reports |
 
@@ -877,7 +877,7 @@ old one. The keys are letters and digits (the settings hold the character code o
 quick keys must differ from each other and cannot be a key the game already uses: F and G on the map, the digits and the
 first letters of the popup buttons (such as A, B, D, L, M, P, R, S, U and X in English), which work while a unit is
 selected. The default keys Q, E and C are always allowed. A key row is dimmed while its switch in Controls is off. The
-keys of the Displays page are described under Range circles for all units.
+keys of the Displays page and the colors of their circles are described under Range circles for all units.
 
 ### Range circles for all units
 
@@ -893,8 +893,17 @@ page of the Keys dialog of More Preferences:
 | Enemy air ranges | Ctrl |
 | Enemy scan ranges | Alt |
 
-Weapon ranges are red for ground weapons and orange for anti-aircraft weapons, scan ranges are yellow. Click a key in
-the Keys dialog and press the new one; Defaults puts back the keys of the table above and of the other page; Backspace sets none, Escape keeps the old key. Shift, Ctrl and Alt (either of
+Each of the six kinds of circle has its own color, with a color button on its row in the Keys dialog (the same grid of
+32 colors as in the Displays dialog, see Overlay colors; click the key field to change the key, the button right of it to
+change the color). Your own circles keep the colors of the original game: weapon ranges are red for ground weapons and
+orange for anti-aircraft weapons, scan ranges are yellow (`color_range_own_ground` 1, `color_range_own_air` 5,
+`color_range_own_scan` 4). The circles of the enemy units have colors of their own, so that they can be told apart from
+yours: deep red for ground weapons (`color_range_enemy_ground` 43), purple for anti-aircraft weapons
+(`color_range_enemy_air` 45) and teal blue for scan ranges (`color_range_enemy_scan` 51); these three stay visible on
+green, desert, snow and crater terrain. The Range and Scan buttons of the unit panel draw the circles of the selected
+unit in the colors of your own circles (the colors of the enemy circles for an enemy unit, and for the units selected
+with Lock), so what a button shows matches what the key shows. Click a key in
+the Keys dialog and press the new one; Defaults puts back the keys of the table above and of the other page and the six circle colors; Backspace sets none, Escape keeps the old key. Shift, Ctrl and Alt (either of
 the pair) and other keys show their circles while held; Caps Lock, Num Lock and Scroll Lock while they are on.
 Letters, digits, arrows, the keypad (but for / and *), Enter, Escape, Space, Backspace, `=`, `[`, `/`, F1 to F8, F10
 and the system keys are taken by the game or the operating system and cannot be chosen. Several circles can share a
@@ -943,10 +952,11 @@ on auto survey, in purple.
 Every overlay has a color button on its row in the Displays dialog (the rows marked [color] in its table): Off Buildings,
 Off Generators, Debris, Idle Constructors, Idle Engineers, Idle Surveyors, Upgradeable Buildings and Units (one color
 for both), Mark range of selected and Mark all in range (one color, In Enemy Range), Mark hidden in range (Hidden In
-Range), Storage bars: buildings (Building Storage), Storage bars: units (Unit Storage) and Auto badge, twelve colors in
+Range), Storage bars: buildings (Building Storage), Storage bars: units (Unit Storage), Auto badge, Draw auto area, Follow
+line and the six circle rows of the Keys dialog (Displays page: the own and enemy ground, air and scan ranges), twenty colors in
 all. The button shows the color of its row. Click it and a grid of the 32 colors opens next to the row, with a white
 frame on the color in use; click a color to give it to the row, Esc or a click anywhere else closes the grid. Defaults
-puts back all twelve colors, Cancel keeps them as they were and Done keeps the new ones and saves the settings, the map
+puts back all the colors of its dialog, Cancel keeps them as they were and Done keeps the new ones and saves the settings, the map
 shows them right away. Debris is the color of the stripes on debris and also of the ring and number of the debris
 material.
 
@@ -967,6 +977,14 @@ edited by hand to use any color of the palette:
 | `color_storage_buildings` | 3 (blue) | the storage bars of buildings (the single bar of a storage building or mining station) |
 | `color_storage_units` | 241 (lavender) | the storage bars of units |
 | `color_auto_badge` | 44 (white) | the A on auto units |
+| `color_auto_area` | 4 (yellow) | the rectangle of the work area of an auto unit |
+| `color_follow_line` | 4 (yellow) | the line from a follower to the unit it follows |
+| `color_range_own_ground` | 1 (red) | the weapon range circles against ground and sea targets of your units |
+| `color_range_own_air` | 5 (orange) | the weapon range circles against aircraft of your units |
+| `color_range_own_scan` | 4 (yellow) | the scan circles of your units |
+| `color_range_enemy_ground` | 43 (deep red) | the same for the enemy units you can see |
+| `color_range_enemy_air` | 45 (purple) | |
+| `color_range_enemy_scan` | 51 (teal blue) | |
 
 The 32 colors of the grid are all from the part of the palette that is the same on every planet: the planets replace
 the entries 64 to 159 and color cycle parts of 9 to 31 and 96 to 127, so the entries 0 to 8, 32 to 63 and 160 to 255
@@ -1217,7 +1235,7 @@ with the followed unit; an offset of more than 6 squares is shortened to 6 along
 ready and has movement left it drives to the square followed unit + offset. When that square is taken or cannot be reached
 the unit stands on the nearest free square around it (up to two squares away) and goes to the right square when it can.
 The follower trails the followed unit by one move: it reacts after the followed unit has moved. A unit that follows says
-"Following" and the name of the followed unit in its status line, and while it is selected a thin yellow line runs from it
+"Following" and the name of the followed unit in its status line, and while it is selected a thin line (yellow, or the color of `color_follow_line`) runs from it
 to the followed unit. A chain (A follows B follows C) works; a click on a unit that follows the follower already (A follows
 B, B is to follow A) is refused with a message. A follower does not avoid enemy fire, it escorts into it on purpose.
 

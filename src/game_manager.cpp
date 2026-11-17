@@ -45,6 +45,7 @@
 #include "chatmenu.hpp"
 #include "cursor.hpp"
 #include "custommaps.hpp"
+#include "colorpalette.hpp"
 #include "cyclebuttons.hpp"
 #include "debugcommands.hpp"
 #include "drawmap.hpp"
@@ -512,7 +513,8 @@ static bool GameManager_SyncTurnTimer();
 static void GameManager_MenuCreateFlic(ResourceID unit_type, int32_t ulx, int32_t uly);
 static void GameManager_DrawFlic(Rect* bounds);
 static void GameManager_AdvanceFlic();
-static void GameManager_DrawCircle(UnitInfo* unit, WindowInfo* window, int32_t radius, int32_t color);
+static void GameManager_DrawCircle(UnitInfo* unit, WindowInfo* window, int32_t radius, int32_t color,
+                                   bool is_scan = false);
 static void GameManager_RenderMap();
 static void GameManager_UpdateProductions(uint16_t team, SmartList<UnitInfo>* units);
 static void GameManager_ResupplyUnits(uint16_t team, SmartList<UnitInfo>* units);
@@ -1238,7 +1240,36 @@ static void GameManager_UpdateHeldCircles() {
     }
 }
 
+/* the palette index of an overlay color setting (see colorpalette.hpp) */
+static int32_t GameManager_GetOverlayColor(OverlayColorIndex overlay) {
+    return std::clamp<int32_t>(
+        ResourceManager_GetSettings()->GetNumericValue(ColorPalette_Overlays[overlay].setting_key,
+                                                       ColorPalette_Overlays[overlay].default_color),
+        0, PALETTE_SIZE - 1);
+}
+
+/* the colors of the weapon range circles against ground and sea and against air units, and of the scan circle, of
+ * your own units or of enemy units; read once per call, not per unit
+ */
+struct GameManager_RangeColors {
+    int32_t ground;
+    int32_t air;
+    int32_t scan;
+};
+
+static GameManager_RangeColors GameManager_GetRangeColors(bool is_own) {
+    return is_own ? GameManager_RangeColors{GameManager_GetOverlayColor(OVERLAY_COLOR_RANGE_OWN_GROUND),
+                                            GameManager_GetOverlayColor(OVERLAY_COLOR_RANGE_OWN_AIR),
+                                            GameManager_GetOverlayColor(OVERLAY_COLOR_RANGE_OWN_SCAN)}
+                  : GameManager_RangeColors{GameManager_GetOverlayColor(OVERLAY_COLOR_RANGE_ENEMY_GROUND),
+                                            GameManager_GetOverlayColor(OVERLAY_COLOR_RANGE_ENEMY_AIR),
+                                            GameManager_GetOverlayColor(OVERLAY_COLOR_RANGE_ENEMY_SCAN)};
+}
+
 static void GameManager_RenderHeldCircles(WindowInfo* window, SmartList<UnitInfo>& units) {
+    const GameManager_RangeColors own_colors = GameManager_GetRangeColors(true);
+    const GameManager_RangeColors enemy_colors = GameManager_GetRangeColors(false);
+
     for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
         UnitInfo* unit = it->Get();
 
@@ -1248,6 +1279,7 @@ static void GameManager_RenderHeldCircles(WindowInfo* window, SmartList<UnitInfo
         }
 
         const bool is_own = unit->team == GameManager_PlayerTeam;
+        const GameManager_RangeColors& colors = is_own ? own_colors : enemy_colors;
 
         if (!is_own && !unit->IsVisibleToTeam(GameManager_PlayerTeam) && !GameManager_MaxSpy) {
             continue;
@@ -1264,16 +1296,16 @@ static void GameManager_RenderHeldCircles(WindowInfo* window, SmartList<UnitInfo
                                (is_own ? GAMEMANAGER_HELD_CIRCLES_OWN_SCAN : GAMEMANAGER_HELD_CIRCLES_ENEMY_SCAN);
 
         if (show_ground && (target_types & (MOBILE_LAND_UNIT | MOBILE_SEA_UNIT | STATIONARY))) {
-            GameManager_DrawCircle(unit, window, unit_values->GetAttribute(ATTRIB_RANGE), COLOR_RED);
+            GameManager_DrawCircle(unit, window, unit_values->GetAttribute(ATTRIB_RANGE), colors.ground);
         }
 
         /* drawn after the ground circle, a unit that hits both shows the color of the air one like its own range */
         if (show_air && (target_types & MOBILE_AIR_UNIT)) {
-            GameManager_DrawCircle(unit, window, unit_values->GetAttribute(ATTRIB_RANGE), COLOR_CHROME_YELLOW);
+            GameManager_DrawCircle(unit, window, unit_values->GetAttribute(ATTRIB_RANGE), colors.air);
         }
 
         if (show_scan) {
-            GameManager_DrawCircle(unit, window, unit_values->GetAttribute(ATTRIB_SCAN), COLOR_YELLOW);
+            GameManager_DrawCircle(unit, window, unit_values->GetAttribute(ATTRIB_SCAN), colors.scan, true);
         }
     }
 }
@@ -1298,23 +1330,27 @@ void GameManager_RenderScanRangeIndicators() {
                 if (unit->team == GameManager_PlayerTeam && unit->path != nullptr) {
                     unit->path->Draw(unit, window);
                 }
+                /* the colors of the held circles of the same kind of unit */
+                const GameManager_RangeColors colors = GameManager_GetRangeColors(unit->team == GameManager_PlayerTeam);
                 if (GameManager_DisplayButtonRange) {
                     int32_t color;
                     if (Access_GetValidAttackTargetTypes(unit->GetUnitType()) & MOBILE_AIR_UNIT) {
-                        color = COLOR_CHROME_YELLOW;
+                        color = colors.air;
                     } else {
-                        color = COLOR_RED;
+                        color = colors.ground;
                     }
                     GameManager_DrawCircle(unit, window, unit_values->GetAttribute(ATTRIB_RANGE), color);
                 }
                 if (GameManager_DisplayButtonScan) {
-                    GameManager_DrawCircle(unit, window, unit_values->GetAttribute(ATTRIB_SCAN), COLOR_YELLOW);
+                    GameManager_DrawCircle(unit, window, unit_values->GetAttribute(ATTRIB_SCAN), colors.scan, true);
                 }
             }
         }
         if (GameManager_DisplayButtonLock && (GameManager_DisplayButtonRange || GameManager_DisplayButtonScan) &&
             GameManager_LockedUnits.GetCount()) {
             SmartPointer<UnitValues> unit_values;
+            /* locked units are enemy units: the colors of the enemy circles */
+            const GameManager_RangeColors enemy_colors = GameManager_GetRangeColors(false);
             for (auto it = GameManager_LockedUnits.Begin(), it_end = GameManager_LockedUnits.End(); it != it_end;
                  ++it) {
                 if ((*it).team != GameManager_PlayerTeam &&
@@ -1325,15 +1361,15 @@ void GameManager_RenderScanRangeIndicators() {
                         if (GameManager_DisplayButtonRange) {
                             int32_t color;
                             if (Access_GetValidAttackTargetTypes((*it).GetUnitType()) & MOBILE_AIR_UNIT) {
-                                color = COLOR_CHROME_YELLOW;
+                                color = enemy_colors.air;
                             } else {
-                                color = COLOR_RED;
+                                color = enemy_colors.ground;
                             }
                             GameManager_DrawCircle(it->Get(), window, unit_values->GetAttribute(ATTRIB_RANGE), color);
                         }
                         if (GameManager_DisplayButtonScan) {
                             GameManager_DrawCircle(it->Get(), window, unit_values->GetAttribute(ATTRIB_SCAN),
-                                                   COLOR_YELLOW);
+                                                   enemy_colors.scan, true);
                         }
                     }
                 }
@@ -1381,6 +1417,7 @@ void GameManager_RenderAutoAreaIndicator() {
     }
 
     WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const int32_t color = GameManager_GetOverlayColor(OVERLAY_COLOR_AUTO_AREA);
 
     const int32_t map_ulx{((x0 * GFX_MAP_TILE_SIZE) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor -
                           Gfx_MapWindowUlx};
@@ -1396,16 +1433,16 @@ void GameManager_RenderAutoAreaIndicator() {
     const int32_t map_lry2{std::min(map_lry, WindowManager_MapHeight - 1)};
 
     if (map_uly >= 0 && map_uly < WindowManager_MapHeight) {
-        draw_line(window->buffer, window->width, map_ulx2, map_uly, map_lrx2, map_uly, COLOR_YELLOW);
+        draw_line(window->buffer, window->width, map_ulx2, map_uly, map_lrx2, map_uly, color);
     }
     if (map_lry >= 0 && map_lry < WindowManager_MapHeight) {
-        draw_line(window->buffer, window->width, map_ulx2, map_lry, map_lrx2, map_lry, COLOR_YELLOW);
+        draw_line(window->buffer, window->width, map_ulx2, map_lry, map_lrx2, map_lry, color);
     }
     if (map_ulx >= 0 && map_ulx < WindowManager_MapWidth) {
-        draw_line(window->buffer, window->width, map_ulx, map_uly2, map_ulx, map_lry2, COLOR_YELLOW);
+        draw_line(window->buffer, window->width, map_ulx, map_uly2, map_ulx, map_lry2, color);
     }
     if (map_lrx >= 0 && map_lrx < WindowManager_MapWidth) {
-        draw_line(window->buffer, window->width, map_lrx, map_uly2, map_lrx, map_lry2, COLOR_YELLOW);
+        draw_line(window->buffer, window->width, map_lrx, map_uly2, map_lrx, map_lry2, color);
     }
 
     Rect bounds;
@@ -1485,7 +1522,8 @@ void GameManager_RenderFollowIndicator() {
         return;
     }
 
-    draw_line(window->buffer, window->width, line_x0, line_y0, line_x1, line_y1, COLOR_YELLOW);
+    draw_line(window->buffer, window->width, line_x0, line_y0, line_x1, line_y1,
+              GameManager_GetOverlayColor(OVERLAY_COLOR_FOLLOW_LINE));
 
     Rect bounds;
 
@@ -8887,7 +8925,7 @@ void GameManager_AdvanceFlic() {
     }
 }
 
-void GameManager_DrawCircle(UnitInfo* unit, WindowInfo* window, int32_t radius, int32_t color) {
+void GameManager_DrawCircle(UnitInfo* unit, WindowInfo* window, int32_t radius, int32_t color, bool is_scan) {
     if (radius > 0 && unit->GetOrder() != ORDER_DISABLE) {
         Rect bounds;
         int32_t scaled_radius;
@@ -8896,7 +8934,8 @@ void GameManager_DrawCircle(UnitInfo* unit, WindowInfo* window, int32_t radius, 
         radius *= GFX_MAP_TILE_SIZE;
         scaled_radius = (radius * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
 
-        if (color == COLOR_YELLOW) {
+        /* the scan circle is one pixel wider, so that it stays visible where it has the radius of the range circle */
+        if (is_scan) {
             ++scaled_radius;
         }
 

@@ -1059,10 +1059,19 @@ SettingsRow SettingsRow_Key(const char* setting, int32_t default_value, uint32_t
     return {setting, default_value, SETTINGS_ROW_KEY, label, description, 0, 255, nullptr, -1, needs, 0};
 }
 
-SettingsRow SettingsRow_Scancode(const char* setting, int32_t default_value, uint32_t label, uint32_t description) {
-    return {
-        setting, default_value, SETTINGS_ROW_SCANCODE, label, description, 0, SDL_SCANCODE_COUNT, nullptr, -1, nullptr,
-        0};
+SettingsRow SettingsRow_Scancode(const char* setting, int32_t default_value, uint32_t label, uint32_t description,
+                                 int32_t color = -1) {
+    return {setting,
+            default_value,
+            SETTINGS_ROW_SCANCODE,
+            label,
+            description,
+            0,
+            SDL_SCANCODE_COUNT,
+            nullptr,
+            color,
+            nullptr,
+            0};
 }
 
 const char* SettingsText(uint32_t key) { return ResourceManager_GetLanguageEntry(key).c_str(); }
@@ -1663,8 +1672,8 @@ std::vector<SettingsPage> DisplaysModel_MakePages() {
           SettingsRow_Choice("storage_bar_mining", 3, SETTINGS_TEXT(ddcb), SETTINGS_TEXT(ddcc), SettingsNames_Mining, 4,
                              "storage_bar_buildings"),
           SettingsRow_Switch("auto_badge", 1, SETTINGS_TEXT(ddcd), SETTINGS_TEXT(ddce), OVERLAY_COLOR_AUTO_BADGE),
-          SettingsRow_Switch("auto_area_draw", 1, SETTINGS_TEXT(ddb0), SETTINGS_TEXT(ddb1)),
-          SettingsRow_Switch("follow_line", 1, SETTINGS_TEXT(de12), SETTINGS_TEXT(de13))}},
+          SettingsRow_Switch("auto_area_draw", 1, SETTINGS_TEXT(ddb0), SETTINGS_TEXT(ddb1), OVERLAY_COLOR_AUTO_AREA),
+          SettingsRow_Switch("follow_line", 1, SETTINGS_TEXT(de12), SETTINGS_TEXT(de13), OVERLAY_COLOR_FOLLOW_LINE)}},
         {SETTINGS_TEXT(de02),
          {SettingsRow_Switch("unit_info_lines", 1, SETTINGS_TEXT(d842), SETTINGS_TEXT(d843)),
           SettingsRow_Switch("upgrade_cost_hints", 1, SETTINGS_TEXT(d844), SETTINGS_TEXT(d845)),
@@ -1718,14 +1727,18 @@ std::vector<SettingsPage> KeysModel_MakePages() {
           SettingsRow_Key("key_empty", 'E', SETTINGS_TEXT(d836), SETTINGS_TEXT(d837), "quick_fill_empty"),
           SettingsRow_Key("key_repeat_build", 'C', SETTINGS_TEXT(d83a), SETTINGS_TEXT(d83b), "quick_repeat_build")}},
         {SETTINGS_TEXT(de05),
-         {SettingsRow_Scancode("hotkey_own_ground_range", SDL_SCANCODE_LSHIFT, SETTINGS_TEXT(d75a),
-                               SETTINGS_TEXT(d870)),
-          SettingsRow_Scancode("hotkey_own_air_range", SDL_SCANCODE_LSHIFT, SETTINGS_TEXT(d75b), SETTINGS_TEXT(d871)),
-          SettingsRow_Scancode("hotkey_own_scan_range", SDL_SCANCODE_UNKNOWN, SETTINGS_TEXT(d75c), SETTINGS_TEXT(d872)),
+         {SettingsRow_Scancode("hotkey_own_ground_range", SDL_SCANCODE_LSHIFT, SETTINGS_TEXT(d75a), SETTINGS_TEXT(d870),
+                               OVERLAY_COLOR_RANGE_OWN_GROUND),
+          SettingsRow_Scancode("hotkey_own_air_range", SDL_SCANCODE_LSHIFT, SETTINGS_TEXT(d75b), SETTINGS_TEXT(d871),
+                               OVERLAY_COLOR_RANGE_OWN_AIR),
+          SettingsRow_Scancode("hotkey_own_scan_range", SDL_SCANCODE_UNKNOWN, SETTINGS_TEXT(d75c), SETTINGS_TEXT(d872),
+                               OVERLAY_COLOR_RANGE_OWN_SCAN),
           SettingsRow_Scancode("hotkey_enemy_ground_range", SDL_SCANCODE_LCTRL, SETTINGS_TEXT(d75d),
-                               SETTINGS_TEXT(d873)),
-          SettingsRow_Scancode("hotkey_enemy_air_range", SDL_SCANCODE_LCTRL, SETTINGS_TEXT(d75e), SETTINGS_TEXT(d874)),
-          SettingsRow_Scancode("hotkey_enemy_scan_range", SDL_SCANCODE_LALT, SETTINGS_TEXT(d75f), SETTINGS_TEXT(d875)),
+                               SETTINGS_TEXT(d873), OVERLAY_COLOR_RANGE_ENEMY_GROUND),
+          SettingsRow_Scancode("hotkey_enemy_air_range", SDL_SCANCODE_LCTRL, SETTINGS_TEXT(d75e), SETTINGS_TEXT(d874),
+                               OVERLAY_COLOR_RANGE_ENEMY_AIR),
+          SettingsRow_Scancode("hotkey_enemy_scan_range", SDL_SCANCODE_LALT, SETTINGS_TEXT(d75f), SETTINGS_TEXT(d875),
+                               OVERLAY_COLOR_RANGE_ENEMY_SCAN),
           SettingsRow_Scancode("hotkey_survey_toggle", SDL_SCANCODE_CAPSLOCK, SETTINGS_TEXT(d760),
                                SETTINGS_TEXT(d876)),
           SettingsRow_Scancode("hotkey_bug_report", SDL_SCANCODE_F12, SETTINGS_TEXT(de16), SETTINGS_TEXT(de17))}}};

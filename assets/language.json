@@ -10114,22 +10114,22 @@
 			"en-US": "There are no computer players in this game."
 		},
 		"d870": {
-			"en-US": "The key that shows the weapon ranges of your units that hit ground and sea targets. Click it, then press a key."
+			"en-US": "The key that shows the weapon ranges of your units that hit ground and sea targets. Click it, then press a key. The color of its circles is set by the color button of this row."
 		},
 		"d871": {
-			"en-US": "The key that shows the weapon ranges of your units that hit aircraft. Click it, then press a key."
+			"en-US": "The key that shows the weapon ranges of your units that hit aircraft. Click it, then press a key. The color of its circles is set by the color button of this row."
 		},
 		"d872": {
-			"en-US": "The key that shows the scan ranges of your units. Click it, then press a key."
+			"en-US": "The key that shows the scan ranges of your units. Click it, then press a key. The color of its circles is set by the color button of this row."
 		},
 		"d873": {
-			"en-US": "The key that shows the weapon ranges of the enemy units you can see that hit ground and sea targets. Click it, then press a key."
+			"en-US": "The key that shows the weapon ranges of the enemy units you can see that hit ground and sea targets. Click it, then press a key. The color of its circles is set by the color button of this row."
 		},
 		"d874": {
-			"en-US": "The key that shows the weapon ranges of the enemy units you can see that hit aircraft. Click it, then press a key."
+			"en-US": "The key that shows the weapon ranges of the enemy units you can see that hit aircraft. Click it, then press a key. The color of its circles is set by the color button of this row."
 		},
 		"d875": {
-			"en-US": "The key that shows the scan ranges of the enemy units you can see. Click it, then press a key."
+			"en-US": "The key that shows the scan ranges of the enemy units you can see. Click it, then press a key. The color of its circles is set by the color button of this row."
 		},
 		"d876": {
 			"en-US": "The key that shows the survey display when the Survey button is off and hides it when it is on. Click it, then press a key."
@@ -10531,7 +10531,7 @@
 			"ru-RU": "Рисовать зону авто"
 		},
 		"ddb1": {
-			"en-US": "Shows the work area of the selected auto unit: it picks its targets only inside it. Set with Shift + Auto on its popup, Shift + Auto again removes it.",
+			"en-US": "Shows the work area of the selected auto unit: it picks its targets only inside it. Set with Shift + Auto on its popup, Shift + Auto again removes it. Its color is set by the color button of this row.",
 			"fr-FR": "Affiche la zone de travail de l'unité auto sélectionnée : elle n'y choisit ses cibles qu'à l'intérieur. Se règle avec Maj + Auto dans son menu contextuel, Maj + Auto à nouveau la retire.",
 			"de-DE": "Zeigt den Arbeitsbereich des gewählten Auto-Fahrzeugs: es sucht seine Ziele nur darin. Festlegen mit Umschalt + Auto in seinem Popup-Menü, nochmals Umschalt + Auto entfernt ihn.",
 			"it-IT": "Mostra l'area di lavoro dell'unità auto selezionata: sceglie i bersagli solo al suo interno. Si imposta con Maiusc + Auto nel suo menu a comparsa, di nuovo Maiusc + Auto la rimuove.",
@@ -10910,7 +10910,7 @@
 			"en-US": "Follow line"
 		},
 		"de13": {
-			"en-US": "Yes: a thin line is drawn from the selected unit to the unit it follows. The Follow button of Controls is a separate switch, units that follow keep following when it is off. Not in network games."
+			"en-US": "Yes: a thin line is drawn from the selected unit to the unit it follows. The Follow button of Controls is a separate switch, units that follow keep following when it is off. Not in network games. Its color is set by the color button of this row."
 		},
 		"de14": {
 			"en-US": "Tasks button"

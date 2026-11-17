@@ -52,6 +52,14 @@ enum OverlayColorIndex : int32_t {
     OVERLAY_COLOR_STORAGE_BUILDINGS,
     OVERLAY_COLOR_STORAGE_UNITS,
     OVERLAY_COLOR_AUTO_BADGE,
+    OVERLAY_COLOR_AUTO_AREA,
+    OVERLAY_COLOR_FOLLOW_LINE,
+    OVERLAY_COLOR_RANGE_OWN_GROUND,
+    OVERLAY_COLOR_RANGE_OWN_AIR,
+    OVERLAY_COLOR_RANGE_OWN_SCAN,
+    OVERLAY_COLOR_RANGE_ENEMY_GROUND,
+    OVERLAY_COLOR_RANGE_ENEMY_AIR,
+    OVERLAY_COLOR_RANGE_ENEMY_SCAN,
     OVERLAY_COLOR_COUNT
 };
 
@@ -68,6 +76,21 @@ inline constexpr std::array<OverlayColor, OVERLAY_COLOR_COUNT> ColorPalette_Over
     {"color_storage_buildings", 3}, /* blue, the storage bars of buildings */
     {"color_storage_units", 241},   /* lavender, the storage bars of units */
     {"color_auto_badge", 44},       /* white, the A on auto units */
+    /* the work area outline of an auto unit and the line from a follower to the unit it follows */
+    {"color_auto_area", COLOR_YELLOW},
+    {"color_follow_line", COLOR_YELLOW},
+    /* the range circles of your units held with their keys, and those of the Range and Scan buttons of the panel */
+    {"color_range_own_ground", COLOR_RED},
+    {"color_range_own_air", COLOR_CHROME_YELLOW},
+    {"color_range_own_scan", COLOR_YELLOW},
+    /* The enemy circles differ from yours. The grid color that is farthest from the terrain of all four planets
+     * (measured against the tile pixels of GREEN_1, DESERT_1, SNOW_1 and CRATER_1): 43 is a deep red that stays apart
+     * from the bright red of yours, 45 a purple that no terrain has, 51 a teal blue; the lighter blues 48 and 49 are
+     * almost the color of snow and of desert shadows.
+     */
+    {"color_range_enemy_ground", 43},
+    {"color_range_enemy_air", 45},
+    {"color_range_enemy_scan", 51},
 }};
 
 /* The colors on offer, 32 bright and distinct palette indices: pure and warm colors first, then greens, blues and

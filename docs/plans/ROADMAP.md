@@ -130,6 +130,7 @@ Findings to look at (passed, but not ideal):
 | 71 | AI economy preset "Auto": chosen from map size, resources and team count, mapping decided from aitest results | S-M | Opus + aitest | data: docs/plans/ai-test-plan-1.md (David runs it) |
 | 75 | Control groups: Ctrl+1-9 stores the selected group, 1-9 selects it, a second press centres the map; keys on the Keys page, switchable off | M | Opus plan, Sonnet | David 2026-11-17 |
 | 77 | Screenshot checks for dialogs: harness scripts in the repo, a command opens every settings dialog and page and compares with reference images | S-M | Opus | David 2026-11-17 |
+| 80 (in progress) | Colour buttons for more displays: the auto work area, the follow line, and the own and enemy range circles (Keys > Displays); enemy circles get colours of their own | S | Sonnet | docs/plans/batch-80-more-colors.md |
 
 Fixed (rule `bulldozer_pile_fix`, Rules dialog, default on): large debris pickup counted the 2x2 from the bulldozer's
 own square and swept up small debris next to the pile; the rule counts from the pile (`UnitInfo_GetDebrisOrigin`).
