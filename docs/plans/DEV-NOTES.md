@@ -14,8 +14,8 @@ scoped work to Sonnet subagents. They capture how the previous session worked an
   merge every pull until the branch was repaired (76916cf).
 - Do not discuss pushing; work stays on the local branch `feature/eight-teams` and travels by bundle.
 - A stop hook complains about uncommitted changes after every turn. The only intended uncommitted change is the local
-  `cmake/versions.cmake` (dependency URLs pointing at local tarballs). Reply in one line: "The only uncommitted change
-  is still the local `cmake/versions.cmake`, which shouldn't be committed." Never commit that file.
+  `cmake/versions.cmake` (dependency URLs pointing at local tarballs). Never commit that file, and do not mention it
+  to David (he asked, 2026-11-17): answer the hook with a bare "No action needed." and nothing else.
 - Commit trailer (use the attribution lines the session reminder gives; last session used):
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and a `Claude-Session:` line.
 - `changes.md` (repository root) lists everything the branch adds, by topic (setup and maps, rules, unit commands,
