@@ -1,0 +1,152 @@
+# AI test games
+
+Computer-only games that play without a screen and write metrics, for comparing AI configurations. One command makes the
+games from a short spec, plays several of them at once and writes a report. Claude can then read the results folder
+and analyse them.
+
+## One-time setup (Windows with WSL)
+
+The games run in WSL, where `localtest/` already has the original game files (`localtest/run/data`) and the assets.
+WSL needs the same build tools you already use for `build/linux-x64-debug`. The first run builds
+`build/linux-x64-release` itself, which takes a few minutes. After you pull a new bundle, delete
+`build\linux-x64-release\max-port` and the next run rebuilds it.
+
+## Running
+
+From a Windows command prompt in `D:\Games\max-dev`:
+
+```
+tools\aitest\aitest.bat run tools/aitest/specs/example.json
+tools\aitest\aitest.bat report example
+```
+
+From a WSL shell in `/mnt/d/Games/max-dev`:
+
+```
+tools/aitest/aitest.sh run tools/aitest/specs/example.json [JOBS]
+tools/aitest/aitest.sh report example
+```
+
+- `run` writes the experiment (`tools/aitest/experiments/NAME.json`) from the spec, plays the games and writes the
+  report.
+- `JOBS` is the number of games at once. It defaults to the number of cores less two.
+- An interrupted run can simply be started again: finished games are skipped.
+- Each game's metrics go to `tools/aitest/results/NAME/<game id>.jsonl`, and the summary to
+  `tools/aitest/results/NAME/report.md` and `report.csv`.
+- To have Claude analyse a run, say which `results/NAME` folder.
+
+### How long it takes
+
+Measured in the 2-core cloud container (1 game at a time):
+
+| Game | Time |
+|---|---|
+| 4 teams, 112x112 map, 100 turns | 15-30 s |
+| 8 teams, LARGE_GREEN, 100 turns | about 4 minutes |
+
+On a PC with 12 cores, 10 games run at once.
+
+## Writing a spec
+
+Copy `specs/example.json` and change it:
+
+```json
+{
+  "name": "speed1",
+  "turns": 100,
+  "maps": ["GREEN_3", "DESERT_6"],
+  "seeds": [1, 2, 3],
+  "teams": 4,
+  "layout": "rotate",
+  "game": {"opponent": "expert", "start_gold": 150, "raw_resource": 1, "fuel_resource": 1, "gold_resource": 1,
+           "alien_derelicts": 0, "play_mode": "simultaneous", "victory_limit": 100},
+  "arms": {
+    "Original":  {"economy": {"preset": "Balanced", "ai_economy_build_speed": 1}},
+    "Prefer x4": {"economy": {"preset": "Balanced", "ai_economy_build_speed": 4}}
+  }
+}
+```
+
+### Top-level keys
+
+| Key | Meaning |
+|---|---|
+| `name` | The name of the experiment and of its results folder. |
+| `turns` | Turns per game. With `load`, the turns played after the saved turn. |
+| `maps` | Planet names (`GREEN_3`, `DESERT_6`, `SNOW_2` ...) or custom map files (`LARGE_GREEN.WRL`, from `localtest/run/data/maps`). |
+| `seeds` | One set of games per seed. A seed fixes the resources and the start sites, and a game with the same seed and arms plays exactly the same every time. |
+| `teams` | Teams per game, 2 to 8. |
+| `layout` | `rotate` (default): every game has all arms, rotated through the team slots so that each arm starts from every slot. Use it to compare arms against each other. `versus_first`: the first arm is the base; every other arm plays one game per slot with base teams in all other slots. Use it to test one change against the base. |
+| `load` | A save file (`.dta`) to start from instead of a new map. Its human teams become computer players, the arms apply to the teams of the save in order, and `maps` and the world settings are ignored. |
+
+### Keys inside `game`
+
+| Key | Values |
+|---|---|
+| `opponent` | `clueless`, `apprentice`, `average`, `expert`, `master`, `god` |
+| `start_gold` | The start credits. |
+| `raw_resource`, `fuel_resource`, `gold_resource` | 0 poor, 1 medium, 2 rich |
+| `alien_derelicts` | 0 off |
+| `play_mode` | `simultaneous` or `turn_based` |
+| `victory_limit` | 100 keeps the computer players' end-of-game planning constant. Leave it at 100 unless that is what you test. |
+| `early_stop_lead`, `early_stop_turns` | End a game early once the leading team has `early_stop_lead` times the asset value of the next team for `early_stop_turns` turns in a row; 0 (the default) never stops early. |
+
+### Arms
+
+Each arm is the entry of one team:
+
+- **`economy`:** a preset name (`Balanced`, `Expansion`, `Industry`, `Turtle`, `Large Map`, `Fortress`,
+  `Early Economy`), or an object with `"preset"` and any values to override:
+
+  | Value | Range |
+  |---|---|
+  | `ai_economy_surplus_raw` / `_fuel` / `_gold` | 0-50 |
+  | `ai_economy_stockpile` | 0-200 |
+  | `ai_economy_factory_divisor` | 2-10 |
+  | `ai_economy_factory_turns` | 0-200 |
+  | `ai_economy_first` | 0/1 |
+  | `ai_economy_min_mines` | 0-40 |
+  | `ai_economy_mine_turns` | 0-200 |
+  | `ai_economy_max_mines` | 0-60 |
+  | `ai_economy_surveyors` | 0-6 |
+  | `ai_economy_survey_coordination` | 0/1 |
+  | `ai_economy_defense_depth` | 1-4 |
+  | `ai_economy_defense_orders` | 1-4 |
+  | `ai_economy_builders` | 0-10 |
+  | `ai_economy_first_factory` | 0-30 |
+  | `ai_economy_mines_per_factory` | 0-4 |
+  | `ai_economy_mine_cover` | 0/1 |
+  | `ai_economy_material_priority` | 0/1 |
+  | `ai_economy_survey_first` | 0/1 |
+  | `ai_economy_build_speed` | 0 by strategy, 1 original, 2 x1 only, 3 by need, 4 prefer x4, 5 by surplus, 6 early rush, 7 military x4 |
+
+- **`strategy`:** 0 random, 1 defensive, 2 missiles, 3 air, 4 sea, 5 scout horde, 6 tank horde, 7 fast attack,
+  8 combined arms, 9 espionage, 10 fortress.
+- **`clan`:** 0-7. Leave it out for a random clan; clans give units different values, so fix it when comparing
+  economies.
+- **`switches`:** experiment switches of `src/autoplay.hpp`: `no_end_estimate`, `reserve`, `constructor_cap`,
+  `idle_ok`, `storage_cap`, `survey_ring`, `mine_reach`, `factory_per_mines`, `heavy_plant`, `builder_stock`.
+- **`loadout`:** start units, in the format of the loadout files.
+
+The arm's name becomes part of the team's label in the report.
+
+## What is measured
+
+The metrics are one JSON line per team at the start of every turn and a final line per team. They include:
+
+- asset value, mines and mining capacity;
+- material, fuel and gold mined and stored;
+- factories by type, units built, combat units and turrets;
+- research, score, casualties and builders (idle and busy);
+- whether the team was eliminated;
+- `turn_ms`.
+
+The report shows, per arm:
+
+- the relative asset value (1.00 is the mean of the game);
+- assets, capacity, mines, factories and units built at turns 25, 50, 75, 100 and at the end;
+- survival;
+- a head-to-head table: how often each arm ended with more assets than each other arm.
+
+`aggregate.py` has more options, such as checkpoints, a base arm for paired differences and a world filter. See the
+top of that file.
