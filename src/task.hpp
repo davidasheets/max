@@ -85,7 +85,10 @@ enum : uint8_t {
     TaskType_TaskAutoRepair = 49,
 
     /* item 53: the Auto button of supply trucks of human players */
-    TaskType_TaskAutoSupply = 50
+    TaskType_TaskAutoSupply = 50,
+
+    /* item 42: a unit that follows another unit of the human player */
+    TaskType_TaskFollow = 51
 };
 
 // Task Urgency Scale (the original binary calls this field the task "flags").

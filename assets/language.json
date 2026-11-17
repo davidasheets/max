@@ -10276,7 +10276,7 @@
 			"en-US": "Displays, auto units"
 		},
 		"dd90": {
-			"en-US": "The switches are on two pages: the quick actions and displays, and the displays of enemy range and the auto units. The arrows switch the page."
+			"en-US": "The switches are on three pages: the quick actions and displays, the displays of enemy range and the auto units, and the buttons of the commands. The arrows switch the page."
 		},
 		"dd91": {
 			"en-US": "Auto units avoid fire"
@@ -10722,6 +10722,51 @@
 		},
 		"dde6": {
 			"en-US": "Remaining tasks"
+		},
+		"dde7": {
+			"en-US": "Follow"
+		},
+		"dde8": {
+			"en-US": "Following %s"
+		},
+		"dde9": {
+			"en-US": "Click one of your units to follow it. Right click or Escape cancels."
+		},
+		"ddea": {
+			"en-US": "%s stops following."
+		},
+		"ddeb": {
+			"en-US": "%s stops following: %s."
+		},
+		"ddec": {
+			"en-US": "the followed unit is gone"
+		},
+		"dded": {
+			"en-US": "the followed unit was captured"
+		},
+		"ddee": {
+			"en-US": "the followed unit is stored"
+		},
+		"ddef": {
+			"en-US": "the unit is stored"
+		},
+		"ddf0": {
+			"en-US": "That unit follows this one, it cannot be followed."
+		},
+		"ddf1": {
+			"en-US": "Follow cancelled."
+		},
+		"ddf2": {
+			"en-US": "Follow button"
+		},
+		"ddf3": {
+			"en-US": "Yes: mobile units get a Follow button. Click it, then one of your units: the unit follows it and keeps the offset it had when picked. A line to the followed unit is drawn while the follower is selected. Units that follow keep following when this is off."
+		},
+		"ddf4": {
+			"en-US": "Commands"
+		},
+		"ddf5": {
+			"en-US": "the unit started to build or clear"
 		}
 	}
 }

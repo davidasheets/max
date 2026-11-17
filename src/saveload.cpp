@@ -55,6 +55,7 @@
 #include "taskautobulldozer.hpp"
 #include "taskautorepair.hpp"
 #include "taskautosupply.hpp"
+#include "taskfollow.hpp"
 #include "unitaudit.hpp"
 #include "units_manager.hpp"
 #include "unitstate.hpp"
@@ -589,6 +590,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
         AutoRepair_Clear();
         AutoSupply_Clear();
         AutoUnits_AreaClear();
+        Follow_Clear();
         TurnSummary_Clear();
         MaxMaterial_Clear();
 
@@ -684,6 +686,13 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
             AutoUnits_AreaClear();
         }
 
+        if (extensions.contains("follow")) {
+            (void)Follow_LoadState(extensions["follow"].dump());
+
+        } else {
+            Follow_Clear();
+        }
+
         if (extensions.contains("turn_summaries")) {
             TurnSummary_LoadState(extensions["turn_summaries"].dump());
 
@@ -712,6 +721,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
         AutoRepair_Clear();
         AutoSupply_Clear();
         AutoUnits_AreaClear();
+        Follow_Clear();
         TurnSummary_Clear();
         MaxMaterial_Clear();
     }
@@ -1131,6 +1141,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["auto_repair"] = nlohmann::json::parse(AutoRepair_SaveState());
             extensions["auto_supply"] = nlohmann::json::parse(AutoSupply_SaveState());
             extensions["auto_areas"] = nlohmann::json::parse(AutoUnits_AreaSaveState());
+            extensions["follow"] = nlohmann::json::parse(Follow_SaveState());
             extensions["turn_summaries"] = nlohmann::json::parse(TurnSummary_SaveState());
             extensions["max_material"] = nlohmann::json::parse(MaxMaterial_SaveState());
             /* units in the middle of an action continue after a load, see SaveLoad_LoadUnitStates() */

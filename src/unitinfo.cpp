@@ -171,6 +171,10 @@ UnitInfo::UnitInfo()
       area_x1(0),
       area_y1(0),
       area_mode(false),
+      follow_target_id(0xFFFF),
+      follow_dx(0),
+      follow_dy(0),
+      follow_pick(false),
       research_topic(false),
       moved(0),
       bobbed(false),
@@ -268,6 +272,10 @@ UnitInfo::UnitInfo(ResourceID unit_type, uint16_t team, uint16_t id, uint8_t ang
       area_x1(0),
       area_y1(0),
       area_mode(false),
+      follow_target_id(0xFFFF),
+      follow_dx(0),
+      follow_dy(0),
+      follow_pick(false),
       research_topic(false),
       moved(0),
       bobbed(false),
@@ -424,6 +432,10 @@ UnitInfo::UnitInfo(const UnitInfo& other)
       area_x1(other.area_x1),
       area_y1(other.area_y1),
       area_mode(false),
+      follow_target_id(other.follow_target_id),
+      follow_dx(other.follow_dx),
+      follow_dy(other.follow_dy),
+      follow_pick(false),
       research_topic(other.research_topic),
       moved(other.moved),
       bobbed(other.bobbed),
@@ -4992,6 +5004,10 @@ void UnitInfo::ChangeTeam(uint16_t target_team) {
     area_x1 = 0;
     area_y1 = 0;
     area_mode = false;
+    follow_target_id = 0xFFFF;
+    follow_dx = 0;
+    follow_dy = 0;
+    follow_pick = false;
     flags |= UnitsManager_TeamInfo[target_team].team_units->unit_flags;
     color_cycling_lut = UnitsManager_TeamInfo[target_team].team_units->color_index_table;
 

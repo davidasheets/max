@@ -24,6 +24,7 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <cmath>
 #include <ctime>
 #include <format>
 #include <memory>
@@ -79,6 +80,7 @@
 #include "taskautobulldozer.hpp"
 #include "taskautorepair.hpp"
 #include "taskautosupply.hpp"
+#include "taskfollow.hpp"
 #include "taskdebugger.hpp"
 #include "teamvoices.hpp"
 #include "text.hpp"
@@ -513,6 +515,7 @@ static void GameManager_TeamTurnConcurrent(int32_t& game_state);
 static bool GameManager_TeamTurnFinish(uint32_t turn_counter_session_start, uint16_t team_winner);
 static void GameManager_RenderScanRangeIndicators();
 static void GameManager_RenderAutoAreaIndicator();
+static void GameManager_RenderFollowIndicator();
 static void GameManager_RenderSurveyIndicator(DrawMapBuffer* drawmap);
 static void GameManager_RenderMultiSelectIndicator();
 static void GameManager_DrawTurnOverview();
@@ -1389,6 +1392,87 @@ void GameManager_RenderAutoAreaIndicator() {
     GameManager_AddDrawBounds(&bounds);
 }
 
+/* item 42: a thin line from the selected follower to the unit it follows, switched off with "follow_button". The line
+ * is cut to the map window, draw_line does not clip.
+ */
+void GameManager_RenderFollowIndicator() {
+    if (GameManager_SelectedUnit == nullptr || GameManager_SelectedUnit->follow_target_id == Follow_NoTarget ||
+        !Follow_IsOn()) {
+        return;
+    }
+
+    const UnitInfo* const target = Follow_GetTarget(&*GameManager_SelectedUnit);
+
+    if (target == nullptr) {
+        return;
+    }
+
+    const auto to_window_x = [](int32_t x) {
+        return static_cast<double>(((x * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx);
+    };
+    const auto to_window_y = [](int32_t y) {
+        return static_cast<double>(((y * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly);
+    };
+
+    const double x0 = to_window_x(GameManager_SelectedUnit->x);
+    const double y0 = to_window_y(GameManager_SelectedUnit->y);
+    const double x1 = to_window_x(target->x);
+    const double y1 = to_window_y(target->y);
+
+    /* Liang-Barsky clipping to the pixels of the map window */
+    const double dx = x1 - x0;
+    const double dy = y1 - y0;
+    const double p[4] = {-dx, dx, -dy, dy};
+    const double q[4] = {x0, (WindowManager_MapWidth - 1) - x0, y0, (WindowManager_MapHeight - 1) - y0};
+    double t0 = 0.0;
+    double t1 = 1.0;
+
+    for (int32_t i = 0; i < 4; ++i) {
+        if (p[i] == 0.0) {
+            if (q[i] < 0.0) {
+                return;
+            }
+
+        } else {
+            const double t = q[i] / p[i];
+
+            if (p[i] < 0.0) {
+                t0 = std::max(t0, t);
+
+            } else {
+                t1 = std::min(t1, t);
+            }
+        }
+    }
+
+    if (t0 > t1) {
+        return;
+    }
+
+    WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+
+    const int32_t line_x0 = static_cast<int32_t>(std::lround(x0 + t0 * dx));
+    const int32_t line_y0 = static_cast<int32_t>(std::lround(y0 + t0 * dy));
+    const int32_t line_x1 = static_cast<int32_t>(std::lround(x0 + t1 * dx));
+    const int32_t line_y1 = static_cast<int32_t>(std::lround(y0 + t1 * dy));
+
+    if (line_x0 < 0 || line_y0 < 0 || line_x1 < 0 || line_y1 < 0 || line_x0 >= WindowManager_MapWidth ||
+        line_x1 >= WindowManager_MapWidth || line_y0 >= WindowManager_MapHeight || line_y1 >= WindowManager_MapHeight) {
+        return;
+    }
+
+    draw_line(window->buffer, window->width, line_x0, line_y0, line_x1, line_y1, COLOR_YELLOW);
+
+    Rect bounds;
+
+    rect_init(&bounds, std::min<int32_t>(GameManager_SelectedUnit->x, target->x),
+              std::min<int32_t>(GameManager_SelectedUnit->y, target->y),
+              std::max<int32_t>(GameManager_SelectedUnit->x, target->x) + 1,
+              std::max<int32_t>(GameManager_SelectedUnit->y, target->y) + 1);
+
+    GameManager_AddDrawBounds(&bounds);
+}
+
 void GameManager_RenderSurveyIndicator(DrawMapBuffer* drawmap) {
     /* The survey toggle key (Caps Lock by default) switches the survey display to the opposite of what the Survey
      * button and a selected surveyor want, without changing the button.
@@ -1827,6 +1911,7 @@ void GameManager_RenderMap() {
             GameManager_RenderScanRangeIndicators();
 
             GameManager_RenderAutoAreaIndicator();
+            GameManager_RenderFollowIndicator();
 
             if (is_message_box_active) {
                 MessageManager_DrawMessageBox();
@@ -5107,6 +5192,7 @@ void GameManager_SetUnitOrder(const UnitOrderType order, const UnitOrderStateTyp
     AutoBulldozer_Stop(unit);
     AutoRepair_Stop(unit);
     AutoSupply_Stop(unit);
+    Follow_Stop(unit);
     unit->RemoveTasks();
     UnitsManager_SetNewOrder(unit, order, state);
 
@@ -5223,6 +5309,11 @@ uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
         if (GameManager_RenderState == 2) {
             return CURSOR_HAND;
         }
+    }
+
+    /* item 42: the player picks the unit to follow, only an own mobile unit is a choice */
+    if (GameManager_SelectedUnit != nullptr && GameManager_SelectedUnit->follow_pick) {
+        return Follow_GetPickCursor(&*GameManager_SelectedUnit, grid_x, grid_y);
     }
 
     /* item 54: the player picks the corners of the work area of the selected unit, every square is one */
@@ -5786,6 +5877,7 @@ void GameManager_ReloadUnit(UnitInfo* unit1, UnitInfo* unit2) {
     } else if (unit1->storage) {
         unit1->SetParent(unit2);
         MessageManager_DrawMessage(_(1fd7), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+        Follow_Stop(unit1);
         UnitsManager_SetNewOrder(unit1, ORDER_RELOAD, ORDER_STATE_INIT);
         ResourceManager_GetSoundManager().PlayVoice(V_M085, V_F085);
 
@@ -5810,6 +5902,7 @@ void GameManager_RepairUnit(UnitInfo* unit1, UnitInfo* unit2) {
 
         } else {
             unit1->SetParent(unit2);
+            Follow_Stop(unit1);
             UnitsManager_SetNewOrder(unit1, ORDER_UPGRADE, ORDER_STATE_INIT);
         }
 
@@ -5823,6 +5916,7 @@ void GameManager_RepairUnit(UnitInfo* unit1, UnitInfo* unit2) {
     } else if (unit1->storage) {
         unit1->SetParent(unit2);
         MessageManager_DrawMessage(_(5ae3), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+        Follow_Stop(unit1);
         UnitsManager_SetNewOrder(unit1, ORDER_REPAIR, ORDER_STATE_INIT);
         ResourceManager_GetSoundManager().PlayVoice(V_M210, V_F210);
 
@@ -5879,6 +5973,7 @@ void GameManager_StartTransfer(UnitInfo* unit, int32_t cargo_transferred) {
         AutoBulldozer_Stop(unit);
         AutoRepair_Stop(unit);
         AutoSupply_Stop(unit);
+        Follow_Stop(unit);
 
         unit->transfer_cargo = cargo_transferred;
 
@@ -6079,6 +6174,7 @@ void GameManager_StealUnit(UnitInfo* unit1, UnitInfo* unit2) {
             unit1->SetParent(unit2);
             unit1->stealth_dice_roll = Randomizer_Generate(101);
 
+            Follow_Stop(unit1);
             UnitsManager_SetNewOrder(unit1, ORDER_AWAIT_STEAL_UNIT, ORDER_STATE_INIT);
 
         } else {
@@ -6095,6 +6191,7 @@ void GameManager_DisableUnit(UnitInfo* unit1, UnitInfo* unit2) {
             unit1->SetParent(unit2);
             unit1->stealth_dice_roll = Randomizer_Generate(101);
 
+            Follow_Stop(unit1);
             UnitsManager_SetNewOrder(unit1, ORDER_AWAIT_DISABLE_UNIT, ORDER_STATE_INIT);
 
         } else {
@@ -6831,6 +6928,19 @@ void GameManager_ProcessKey() {
 #endif /* !defined(NDEBUG) */
             } else if (GameManager_Progress1) {
                 GameManager_Progress1 = false;
+
+            } else if (GameManager_SelectedUnit != nullptr &&
+                       (GameManager_SelectedUnit->follow_pick || GameManager_SelectedUnit->area_mode)) {
+                /* the picking of the unit to follow (item 42) or of the work area (item 54) ends */
+                Follow_CancelPick(&*GameManager_SelectedUnit, true);
+
+                if (GameManager_SelectedUnit->area_mode) {
+                    /* like the right click: the picked corners are dropped, the work area stays as it was */
+                    GameManager_SelectedUnit->area_mode = false;
+
+                    GameManager_UpdateInfoDisplay(&*GameManager_SelectedUnit);
+                    GameManager_UpdateDrawBounds();
+                }
 
             } else if (GameManager_PopupButtons.popup_count) {
                 GameManager_DeinitPopupButtons(false);
@@ -7722,6 +7832,11 @@ void GameManager_UnitSelectOther(UnitInfo* unit1, UnitInfo* unit2, int32_t grid_
 }
 
 void GameManager_UnitSelect(UnitInfo* unit) {
+    /* the picking of the unit to follow belongs to the unit it was started on */
+    if (GameManager_SelectedUnit != nullptr && GameManager_SelectedUnit != unit) {
+        Follow_CancelPick(&*GameManager_SelectedUnit, false);
+    }
+
     GameManager_DeinitPopupButtons(false);
     GameManager_UpdateDrawBounds();
     GameManager_MenuUnitSelect(unit);
@@ -8296,6 +8411,10 @@ void GameManager_ProcessInput() {
                                                         GameManager_MousePosition.y, SELECTABLE);
 
                                 if (GameManager_MouseButtons & MOUSE_RELEASE_RIGHT) {
+                                    if (GameManager_SelectedUnit != nullptr) {
+                                        Follow_CancelPick(&*GameManager_SelectedUnit, true);
+                                    }
+
                                     GameManager_ManagePlayerAction();
 
                                     if (GameManager_SelectedUnit != nullptr &&
@@ -8326,6 +8445,12 @@ void GameManager_ProcessInput() {
 
                                         GameManager_UpdateInfoDisplay(&*GameManager_SelectedUnit);
                                     }
+
+                                } else if (GameManager_SelectedUnit != nullptr &&
+                                           GameManager_SelectedUnit->follow_pick) {
+                                    /* item 42: the click picks the unit to follow, or cancels */
+                                    Follow_PickClick(&*GameManager_SelectedUnit, GameManager_MousePosition.x,
+                                                     GameManager_MousePosition.y);
 
                                 } else if (GameManager_SelectedUnit != nullptr &&
                                            GameManager_SelectedUnit->area_mode) {
@@ -9253,6 +9378,17 @@ SmartString GameManager_GetUnitStatusMessage(UnitInfo* unit) {
 
             } else if (unit->auto_supply) {
                 message = _(ddaf);
+            }
+
+            if (unit->follow_target_id != Follow_NoTarget) {
+                const UnitInfo* const target = Follow_GetTarget(unit);
+
+                if (target) {
+                    char name[100];
+
+                    target->GetName(name, sizeof(name));
+                    message.Sprintf(150, _(dde8), name);
+                }
             }
 
             if (unit->disabled_reaction_fire) {

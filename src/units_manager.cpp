@@ -58,6 +58,7 @@
 #include "taskautobulldozer.hpp"
 #include "taskautorepair.hpp"
 #include "taskautosupply.hpp"
+#include "taskfollow.hpp"
 #include "teamunits.hpp"
 #include "unitevents.hpp"
 #include "unitinfo.hpp"
@@ -147,6 +148,8 @@ static void UnitsManager_Popup_OnClick_AutoRepair(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_AutoRepairUpgrade(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_PerformAutoSupply(UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_AutoSupply(ButtonID bid, UnitInfo* unit);
+static void UnitsManager_PerformFollow(UnitInfo* unit);
+static void UnitsManager_Popup_OnClick_Follow(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_DeployMasterBuilder(UnitInfo* unit);
 static bool UnitsManager_PursueEnemy(UnitInfo* unit);
 static bool UnitsManager_InitUnitMove(UnitInfo* unit);
@@ -400,6 +403,7 @@ void UnitsManager_Popup_OnClick_Sentry(ButtonID bid, UnitInfo* unit) {
     unit->disabled_reaction_fire = false;
     unit->auto_survey = false;
     AutoBulldozer_Stop(unit);
+    Follow_Stop(unit);
 
     if (Remote_IsNetworkGame) {
         Remote_SendNetPacket_38(unit);
@@ -736,6 +740,21 @@ void UnitsManager_Popup_InitCommons(UnitInfo* unit, struct PopupButtons* buttons
         UnitsManager_RegisterButton(buttons, false, _(d77d), '2', &UnitsManager_Popup_OnClick_Fill);
         UnitsManager_RegisterButton(buttons, false, _(d77e), '4', &UnitsManager_Popup_OnClick_Empty);
     }
+
+    /* item 42: Follow for the mobile units of a human player. The digits are all taken in some mobile unit's popup,
+     * so the key is the letter F; on the map that key is Find and wins over the popup, the button is for the mouse.
+     * A unit that follows (or is picking) shows the button pressed.
+     */
+    if (buttons->popup_count < UNITINFO_MAX_POPUP_BUTTON_COUNT && Follow_IsButtonAvailable(unit)) {
+        UnitsManager_RegisterButton(buttons, unit->follow_target_id != Follow_NoTarget || unit->follow_pick, _(dde7),
+                                    'F', &UnitsManager_Popup_OnClick_Follow);
+    }
+}
+
+void UnitsManager_Popup_OnClick_Follow(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+
+    Follow_PopupClick(unit);
 }
 
 void UnitsManager_Popup_OnClick_Done(ButtonID bid, UnitInfo* unit) { UnitsManager_PerformAction(unit); }
@@ -2969,6 +2988,19 @@ void UnitsManager_PerformAutoRepair(UnitInfo* unit) {
     }
 }
 
+void UnitsManager_PerformFollow(UnitInfo* unit) {
+    if (unit->follow_target_id != Follow_NoTarget && GameManager_PlayMode != PLAY_MODE_UNKNOWN &&
+        GameManager_IsActiveTurn(unit->team)) {
+        if (!Remote_IsNetworkGame || !UnitsManager_TeamInfo[unit->team].finished_turn) {
+            Follow_UpdateTask(unit);
+
+            if (unit->GetTask()) {
+                unit->ScheduleDelayedTasks(false);
+            }
+        }
+    }
+}
+
 void UnitsManager_PerformAutoSupply(UnitInfo* unit) {
     if (unit->auto_supply && GameManager_PlayMode != PLAY_MODE_UNKNOWN && GameManager_IsActiveTurn(unit->team)) {
         if (!Remote_IsNetworkGame || !UnitsManager_TeamInfo[unit->team].finished_turn) {
@@ -2995,6 +3027,7 @@ void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
                 UnitsManager_PerformAutoBulldozer(unit);
                 UnitsManager_PerformAutoRepair(unit);
                 UnitsManager_PerformAutoSupply(unit);
+                UnitsManager_PerformFollow(unit);
                 unit->Animate();
             } break;
 
@@ -3003,6 +3036,7 @@ void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
                 UnitsManager_PerformAutoBulldozer(unit);
                 UnitsManager_PerformAutoRepair(unit);
                 UnitsManager_PerformAutoSupply(unit);
+                UnitsManager_PerformFollow(unit);
                 unit->Animate();
             } break;
 
@@ -3024,6 +3058,7 @@ void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
                 UnitsManager_PerformAutoBulldozer(unit);
                 UnitsManager_PerformAutoRepair(unit);
                 UnitsManager_PerformAutoSupply(unit);
+                UnitsManager_PerformFollow(unit);
                 unit->Animate();
             } break;
         }
@@ -3069,6 +3104,7 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
                 UnitsManager_PerformAutoBulldozer(unit);
                 UnitsManager_PerformAutoRepair(unit);
                 UnitsManager_PerformAutoSupply(unit);
+                UnitsManager_PerformFollow(unit);
                 unit->Animate();
             }
         } break;
@@ -3118,6 +3154,7 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
                 UnitsManager_PerformAutoBulldozer(unit);
                 UnitsManager_PerformAutoRepair(unit);
                 UnitsManager_PerformAutoSupply(unit);
+                UnitsManager_PerformFollow(unit);
                 unit->Animate();
             }
         } break;
@@ -3164,6 +3201,7 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
                 UnitsManager_PerformAutoBulldozer(unit);
                 UnitsManager_PerformAutoRepair(unit);
                 UnitsManager_PerformAutoSupply(unit);
+                UnitsManager_PerformFollow(unit);
                 unit->Animate();
             }
         } break;
@@ -4050,6 +4088,9 @@ void UnitsManager_Store(UnitInfo* unit) {
 
     unit->SetOrder(ORDER_IDLE);
     unit->SetOrderState(ORDER_STATE_STORE);
+
+    /* a stored unit follows nobody any more */
+    Follow_Stop(unit, _(ddef));
 
     unit->ClearUnitList();
 }

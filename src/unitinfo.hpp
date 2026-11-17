@@ -467,6 +467,13 @@ public:
     int16_t area_x1;
     int16_t area_y1;
     bool area_mode;
+    /* item 42: the unit follows the unit with this id (0xFFFF = nobody) at this offset in squares; follow_pick = the
+     * player is picking the unit to follow right now, not saved
+     */
+    uint16_t follow_target_id;
+    int16_t follow_dx;
+    int16_t follow_dy;
+    bool follow_pick;
     uint8_t research_topic;
     uint8_t moved;
     bool bobbed;

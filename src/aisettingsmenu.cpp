@@ -1290,14 +1290,15 @@ public:
 
 /* The switches of the quick actions and of the extra displays, and the keys of the quick actions. A switch that is off
  * removes the feature from the game, see the settings of the same names. The first page holds the actions, the second
- * the displays of units in enemy range and the auto units. Row 0 is the Page row; the dialog is opened again when the
- * page changes, as the pages have different numbers of rows.
+ * the displays of units in enemy range and the auto units, the third the buttons of the commands (Move units, Follow).
+ * Row 0 is the Page row; the dialog is opened again when the page changes, as the pages have different numbers of rows.
  */
 class ActionsModel : public AiSettingsModel {
-    static constexpr int32_t ValueCount{27};
-    static constexpr int32_t PageCount{2};
-    /* the values of the first page, the others are those of the second page */
+    static constexpr int32_t ValueCount{28};
+    static constexpr int32_t PageCount{3};
+    /* the values of the first page, then those of the second page, the last ones are those of the third page */
     static constexpr int32_t FirstPageValues{14};
+    static constexpr int32_t SecondPageValues{12};
 
     struct Row {
         const char* setting;
@@ -1335,14 +1336,24 @@ class ActionsModel : public AiSettingsModel {
                                              {"storage_bar_units", 0, false, -1, 2},
                                              {"storage_bar_mining", 3, false, -1, 4},
                                              {"auto_badge", 1, false, -1, 2},
-                                             {"move_units_button", 1, false, -1, 2}};
+                                             {"move_units_button", 1, false, -1, 2},
+                                             {"follow_button", 1, false, -1, 2}};
 
     int32_t values[ValueCount];
     int32_t page{0};
 
     [[nodiscard]] static bool IsPageRow(int32_t row) { return row == 0; }
     /* the value a row of the page shows */
-    [[nodiscard]] int32_t GetValueIndex(int32_t row) const { return row - 1 + (page == 0 ? 0 : FirstPageValues); }
+    [[nodiscard]] int32_t GetValueIndex(int32_t row) const { return row - 1 + GetPageFirstValue(page); }
+    /* the index of the first value of a page */
+    [[nodiscard]] static int32_t GetPageFirstValue(int32_t page) {
+        return page == 0 ? 0 : (page == 1 ? FirstPageValues : FirstPageValues + SecondPageValues);
+    }
+    /* the number of values of a page */
+    [[nodiscard]] static int32_t GetPageValueCount(int32_t page) {
+        return page == 0 ? FirstPageValues
+                         : (page == 1 ? SecondPageValues : ValueCount - FirstPageValues - SecondPageValues);
+    }
     /* a key is a character code, a switch is 0 or 1, a choice is one of its values */
     [[nodiscard]] static int32_t Sanitize(const Row& row, int32_t value) {
         if (row.is_key) {
@@ -1376,11 +1387,9 @@ public:
 
     [[nodiscard]] const char* GetTitle() const override { return _(d831); }
 
-    [[nodiscard]] int32_t GetRowCount() const override {
-        return 1 + (page == 0 ? FirstPageValues : ValueCount - FirstPageValues);
-    }
+    [[nodiscard]] int32_t GetRowCount() const override { return 1 + GetPageValueCount(page); }
 
-    /* both pages use the layout of the rows of the first page */
+    /* all pages use the layout of the rows of the first page */
     [[nodiscard]] int32_t GetLayoutRowCount() const override { return FirstPageValues; }
 
     /* "Mark range of selected" is longer than the labels of the other dialogs, the values are short */
@@ -1444,6 +1453,8 @@ public:
                 return _(ddcd);
             case 26:
                 return _(dddd);
+            case 27:
+                return _(ddf2);
             default:
                 return _(dda2);
         }
@@ -1451,7 +1462,7 @@ public:
 
     [[nodiscard]] std::string GetText(int32_t row) const override {
         if (IsPageRow(row)) {
-            return page == 0 ? _(dd8e) : _(dd8f);
+            return page == 0 ? _(dd8e) : (page == 1 ? _(dd8f) : _(ddf4));
         }
 
         const int32_t value = GetValueIndex(row);
@@ -1535,6 +1546,8 @@ public:
                 return _(ddce);
             case 26:
                 return _(ddde);
+            case 27:
+                return _(ddf3);
             default:
                 return _(dda3);
         }
@@ -1608,7 +1621,7 @@ public:
         }
     }
 
-    /* the values of both pages */
+    /* the values of all pages */
     void RestoreDefaults(bool in_game) override {
         for (int32_t value = 0; value < ValueCount; ++value) {
             values[value] = Rows[value].default_value;

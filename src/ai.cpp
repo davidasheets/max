@@ -53,6 +53,7 @@
 #include "taskautorepair.hpp"
 #include "taskautosupply.hpp"
 #include "taskautosurvey.hpp"
+#include "taskfollow.hpp"
 #include "turnsummary.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
@@ -439,6 +440,7 @@ void Ai_Init() {
     AutoRepair_Clear();
     AutoSupply_Clear();
     AutoUnits_AreaClear();
+    Follow_Clear();
     /* the turn overview of an earlier game in this session must not show in a new one (item 57) */
     TurnSummary_Clear();
 

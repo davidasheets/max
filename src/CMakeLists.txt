@@ -125,6 +125,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/taskexplore.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/taskfindmines.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/taskfindpath.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/taskfollow.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/taskfrontalattack.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/taskfrontierassistant.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/taskgetresource.cpp

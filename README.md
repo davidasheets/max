@@ -685,8 +685,9 @@ Port added to the game, and sets the keys of the quick actions. Everything is on
 described in this file; a switch that is off takes the feature out completely (no button, no reserved space, the key does
 nothing) and the game then behaves as it did before the feature existed. The values apply at once, also in a running
 game, and are kept in the `PREFERENCES` section of `settings.json`, where they can be edited too (1 = on, 0 = off). The
-dialog has two pages, the Page row at the top switches between them: Actions (the switches and keys up to Default build
-speed) and Displays, auto units (the last three rows of the table). Defaults puts the rows of both pages back:
+dialog has three pages, the Page row at the top switches between them: Actions (the switches and keys up to Default build
+speed), Displays, auto units (Auto units avoid fire to Auto badge, except the Move units button) and Commands (the Move
+units button and the Follow button). Defaults puts the rows of all pages back:
 
 | Row in the dialog | Setting | What it switches |
 |---|---|---|
@@ -717,6 +718,7 @@ speed) and Displays, auto units (the last three rows of the table). Defaults put
 | Storage bars: units | `storage_bar_units` (default 0, off) | a bar along the left edge of units that carry material, fuel or gold that shows the cargo they hold, see Storage bars |
 | Mining bars | `storage_bar_mining` (default 3) | what the bar of a mining station shows: 0 Material, 1 Fuel, 2 Gold, 3 All three; the arrows or a click step through the choices |
 | Auto badge | `auto_badge` (default 1, on) | a small A at the bottom left of your units that are on auto, see Auto badge |
+| Follow button | `follow_button` (default 1, on) | a Follow button in the popup menu of mobile units, and the line from a selected follower to the followed unit, see Follow (not in network games) |
 
 The key rows show a letter. Click the field and press the new key, Del clears the key and Esc keeps the old one. The
 keys are letters (the settings hold the character code of the upper case letter, 81 for Q); the quick keys must differ
@@ -1020,8 +1022,30 @@ End turn checklist button. A unit that ran out of movement keeps its path and wa
 that wait with a path and have movement points again continue it now, the way Done does for the selected unit. Units
 that are in a group move are left alone. A message tells how many units continue, or that none has a move left to
 finish. It only moves: End Turn stays separate and ends the turn as before. While units are still moving the click does
-nothing but show the message "Units are still moving." The switch is in Actions and displays (page 2) and applies at
+nothing but show the message "Units are still moving." The switch is in Actions and displays (page 3, Commands) and applies at
 once.
+
+### Follow
+
+A mobile unit (land, sea or air) of a human player can follow one of your other mobile units. Click Follow in the popup
+menu of the unit (the key F belongs to Find on the map, so the button is for the mouse), then click the unit to follow:
+over a unit that can be followed the cursor is the friend cursor, elsewhere the no-go cursor. A click elsewhere, a right
+click or Escape cancels. The unit keeps the offset to the followed unit that it had at the click, in squares, not turned
+with the followed unit; an offset of more than 6 squares is shortened to 6 along the same direction. Whenever the unit is
+ready and has movement left it drives to the square followed unit + offset. When that square is taken or cannot be reached
+the unit stands on the nearest free square around it (up to two squares away) and goes to the right square when it can.
+The follower trails the followed unit by one move: it reacts after the followed unit has moved. A unit that follows says
+"Following" and the name of the followed unit in its status line, and while it is selected a thin yellow line runs from it
+to the followed unit. A chain (A follows B follows C) works; a click on a unit that follows the follower already (A follows
+B, B is to follow A) is refused with a message. A follower does not avoid enemy fire, it escorts into it on purpose.
+
+Following ends when the followed unit is destroyed, captured or stored (loaded into a transport, depot, hangar or dock),
+when the follower is stored or starts to build or clear, when the follower gets any order of the player (move, attack,
+transfer, reload, repair, sentry, ...) and when Follow is clicked again on a unit that follows (the button is shown
+pressed). Auto survey, auto bulldozer, auto repair and auto supply end when the unit is told to follow. When following
+ends by itself a message says why ("Tank 12 stops following: the followed unit is gone."). Followers are kept in saves (the
+extension `follow`). Following is not available in network games. The switch `follow_button` (Actions and displays, page
+3) turns off the Follow button and the line; units that already follow keep following.
 
 ### Square build for engineers
 
