@@ -128,7 +128,6 @@ Findings to look at (passed, but not ideal):
 | 69 | Automatic AI baseline check: a fixed aitest spec run after each bundle, report compared with the previous baseline to catch AI regressions | S | Opus | David 2026-11-17 |
 | 70 | AI defends mines: raids on mines and builders get a response (nearby combat units, a turret order); check in test games first | M | Opus investigates, then Sonnet | David 2026-11-17 |
 | 71 | AI economy preset "Auto": chosen from map size, resources and team count, mapping decided from aitest results | S-M | Opus + aitest | David 2026-11-17 |
-| 74 | Rolling autosaves: keep the autosaves of the last N turns (setting, off = today's behaviour) | S | Sonnet | David 2026-11-17 |
 | 75 | Control groups: Ctrl+1-9 stores the selected group, 1-9 selects it, a second press centres the map; keys on the Keys page, switchable off | M | Opus plan, Sonnet | David 2026-11-17 |
 | 77 | Screenshot checks for dialogs: harness scripts in the repo, a command opens every settings dialog and page and compares with reference images | S-M | Opus | David 2026-11-17 |
 
