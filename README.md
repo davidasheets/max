@@ -199,10 +199,12 @@ the game being played or, opened from the Setup screen of the main menu, for new
 | Mine cover | Off | On: every mine gets a gun turret before other buildings get a second one |
 | Material priority | Off | On: mine sites are ranked with material counted double, the mines of each complex are allocated like Max Material whenever the fuel need or the mines change (with one power generator's fuel more than the buildings burn), and while planned mines wait for a constructor, factories and their production leave the last 24 material in stock for the next mine; a constructor is ordered for every waiting mine (up to 6 constructors) when Mines per builder is set |
 | Survey first | Off | On: the computer builds anything but mines, turrets, radar, connectors and roads only where it has surveyed the site and the squares around it, and keeps squares of 4 or more resources free (8 in the original rule); its surveyors survey the ground within 14 squares of the base before going farther |
+| Build speed | By strategy | how fast the computer builds with its factories and builders, see Build speed below; Original is the old rule, the choice of old saves and campaigns |
 
 The dialog shows the values on two pages, chosen with the Page row under the Preset row: Mines (Economy first, Minimum
 mines, Mine every, Mines per factory, Maximum mines, Material priority, the surpluses and the stockpile weight) and
-Building and defense (the factory values, Mines per builder, the surveyor values, Survey first and the defense values).
+Building and defense (Build speed, the factory values, Mines per builder, the surveyor values, Survey first and the
+defense values).
 A mine for the minimum may also lie up to 14 squares from the computer's buildings instead of 10.
 
 A mine for the minimum mines (Minimum mines, Mine every, Mines per factory) takes any surveyed site with 3 or more
@@ -212,8 +214,10 @@ sites of the material the computer is short of: the gold it always holds back fo
 seldom reached. Turrets of different types planned in the same turn no longer pick the same square (one was built and
 the others waited there for good); this applies to every computer player.
 
-Every default is the original game. New custom and hot seat games take the values from the `AI_ECONOMY` section of
-`settings.json`, other games use the defaults. The values of a game are kept in its save files, games saved by older
+Every default is the original game, except that new custom and hot seat games start with Build speed on By strategy
+(`ai_economy_build_speed` 0 in the `AI_ECONOMY` section of `settings.json`; the built-in value, used by the campaign,
+other games and saves without the value, is 1 Original). New custom and hot seat games take the values from the
+`AI_ECONOMY` section of `settings.json`, other games use the defaults. The values of a game are kept in its save files, games saved by older
 versions use the defaults. Once a turn each computer player writes a line starting with `AI economy:` to the log
 with its mines, factories, surveyors, mining capacity, the balance of production against needs (negative is short)
 and why it did or did not plan a mine.
@@ -231,6 +235,42 @@ the human players (a surveyor in a transport is not counted). The latter is the 
 in the `PREFERENCES` section of `settings.json`, 1 by default and 0 for the original behavior; it has no entry in
 More Preferences. The claimed squares of the surveyors are kept in the save files. A choice that coordination changed
 is written to the log of the computer players.
+
+#### Build speed
+
+The original computer players build at x2 when the difficulty is Average or above and material is plentiful (a factory's
+complex holds more than 100 material; a constructor or engineer builds a mining station or is nearly full and the
+team needs no reserve), else at x1, never at x4. x2 uses 4 times the material per turn for half the turns (2 times in
+all), x4 12 times per turn for a quarter of the turns (3 times in all). The Build speed row picks the rule:
+
+| Choice | Meaning |
+|---|---|
+| By strategy | the choice follows the strategy of the team (table below), resolved when a build starts |
+| Original | the rules above |
+| x1 only | never faster, the cheapest |
+| By need | x1, except mining stations and power generators / stations: x2, x4 when the team mines less material or fuel per turn than it uses; combat units from factories x2 while another team has more victory points; x1 for everything else while the team needs a material reserve (mining stations excepted) |
+| Prefer x4 | x4 when the builder or the complex can pay the whole item, else x2 on the same test, else x1 |
+| By surplus | a factory goes x2 when its complex holds more than half of its raw material capacity and x4 above three quarters; a constructor or engineer uses the same test on all complexes of the team and its own cargo must pay |
+| Early rush | in the first 20 turns the fastest speed that can be paid for mining stations, power generators and stations, storage and the constructors and engineers factories build; everything else and later turns By need |
+| Military x4 | combat units from factories x4, else x2, else x1, whatever can be paid for; everything else as Original |
+
+"Can pay" means that a constructor or engineer has the material in its own cargo, and that the complex of a factory
+keeps at least 50 material (a quarter of its capacity when that is more) after the item. A builder never goes faster
+than it can (training halls build at x1 only), roads are always x1, and in every choice but Original the difficulty
+does not matter. The choice of every build is written to the AI log (`Build speed: team ...`) and the status of a
+building or unit shows its speed (`at x4 rate`). By strategy gives:
+
+| Strategy | Build speed |
+|---|---|
+| Defensive, Combined arms, Espionage | By need |
+| Missiles, Air, Sea, Tank horde | Military x4 |
+| Scout horde, Fast attack | Early rush |
+| Fortress | By surplus |
+| Random (not chosen yet) | Original |
+
+A choice made in the dialog is kept when the strategy changes later. Presets do not change the build speed: applying
+one keeps the build speed of the team, and a team with the values of a preset and any build speed still shows that
+preset (so does choosing the Fortress strategy for a team).
 
 #### AI economy presets
 

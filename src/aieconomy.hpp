@@ -81,7 +81,30 @@ enum AiEconomyValue : int32_t {
     AI_ECONOMY_MATERIAL_PRIORITY,
     /* 1 builds only on surveyed ground and keeps squares with resources free */
     AI_ECONOMY_SURVEY_FIRST,
+    /* how fast builders and factories work, an AiEconomyBuildSpeed */
+    AI_ECONOMY_BUILD_SPEED,
     AI_ECONOMY_COUNT
+};
+
+/* The choices of AI_ECONOMY_BUILD_SPEED. The built-in default is Original, new custom and hot seat games start with
+ * By strategy. AiEconomy_GetBuildSpeedMode() resolves By strategy, so the others are all the rest of the game sees.
+ */
+enum AiEconomyBuildSpeed : int32_t {
+    /* the mode follows the strategy of the team, see AiEconomy_GetBuildSpeedMode() */
+    AI_BUILD_SPEED_BY_STRATEGY,
+    /* the rules of the original game: x2 with plenty of material at Average and above, never x4 */
+    AI_BUILD_SPEED_ORIGINAL,
+    AI_BUILD_SPEED_X1_ONLY,
+    /* fast where time matters: mines and power, combat units of a team that is behind */
+    AI_BUILD_SPEED_BY_NEED,
+    AI_BUILD_SPEED_PREFER_X4,
+    /* the more material is stored, the faster */
+    AI_BUILD_SPEED_BY_SURPLUS,
+    /* the fastest possible economy buildings in the first turns, then By need */
+    AI_BUILD_SPEED_EARLY_RUSH,
+    /* combat units from factories at x4, the rest as Original */
+    AI_BUILD_SPEED_MILITARY_X4,
+    AI_BUILD_SPEED_COUNT
 };
 
 struct AiEconomyValueInfo {
@@ -130,7 +153,11 @@ enum AiEconomyPreset : int32_t {
 [[nodiscard]] const char* AiEconomy_GetPresetName(int32_t preset);
 [[nodiscard]] const char* AiEconomy_GetPresetDescription(int32_t preset);
 [[nodiscard]] AiEconomyConfig AiEconomy_GetPresetConfig(int32_t preset);
-/* the preset that has exactly the values of \p config, -1 for none */
+/* Presets leave the build speed of a team alone: the result has the values of \p preset and the build speed of
+ * \p config.
+ */
+[[nodiscard]] AiEconomyConfig AiEconomy_ApplyPreset(const AiEconomyConfig& config, int32_t preset);
+/* the preset that has exactly the values of \p config (not counting the build speed), -1 for none */
 [[nodiscard]] int32_t AiEconomy_FindPreset(const AiEconomyConfig& config);
 
 /* The values new custom games start with, from the settings. \p team is a team that may have values of its own, or
@@ -149,7 +176,9 @@ void AiEconomy_ClearSettingsTeamConfig(int32_t team);
 
 /* The AI Economy dialog shows the values on pages of related rows. */
 constexpr int32_t AI_ECONOMY_PAGE_COUNT{2};
-constexpr int32_t AI_ECONOMY_PAGE_ROWS{10};
+constexpr int32_t AI_ECONOMY_PAGE_ROWS{11};
+/* the rows of \p page, up to AI_ECONOMY_PAGE_ROWS */
+[[nodiscard]] int32_t AiEconomy_GetPageRows(int32_t page);
 /* the value shown in \p row of \p page */
 [[nodiscard]] int32_t AiEconomy_GetPageValue(int32_t page, int32_t row);
 [[nodiscard]] const char* AiEconomy_GetPageName(int32_t page);
@@ -165,6 +194,11 @@ void AiEconomy_Init();
 
 /* Called for games saved before the option existed, they keep the original rules. */
 void AiEconomy_InitDefaults();
+
+/* The build speed mode (AI_BUILD_SPEED_ORIGINAL to AI_BUILD_SPEED_MILITARY_X4) of computer player \p team: its value,
+ * or for By strategy the mode of the strategy of the team.
+ */
+[[nodiscard]] int32_t AiEconomy_GetBuildSpeedMode(int32_t team);
 
 /* The number of mines computer player \p team aims for at least on the present turn. */
 [[nodiscard]] int32_t AiEconomy_GetMinimumMines(int32_t team);

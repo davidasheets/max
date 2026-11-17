@@ -10662,6 +10662,36 @@
 		},
 		"ddd2": {
 			"en-US": "All three"
+		},
+		"ddd3": {
+			"en-US": "Build speed"
+		},
+		"ddd4": {
+			"en-US": "How fast the computer builds. By strategy follows its strategy. Original: x2 when rich. x1 only. By need: mines and power, army when behind. Prefer x4 when it can pay. By surplus: stored material sets it. Early rush: economy x4 for 20 turns. Military x4: combat units."
+		},
+		"ddd5": {
+			"en-US": "By strategy"
+		},
+		"ddd6": {
+			"en-US": "Original"
+		},
+		"ddd7": {
+			"en-US": "x1 only"
+		},
+		"ddd8": {
+			"en-US": "By need"
+		},
+		"ddd9": {
+			"en-US": "Prefer x4"
+		},
+		"ddda": {
+			"en-US": "By surplus"
+		},
+		"dddb": {
+			"en-US": "Early rush"
+		},
+		"dddc": {
+			"en-US": "Military x4"
 		}
 	}
 }

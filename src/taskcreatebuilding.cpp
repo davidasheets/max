@@ -26,6 +26,7 @@
 #include "access.hpp"
 #include "accessmap.hpp"
 #include "ai.hpp"
+#include "aibuildspeed.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "builder.hpp"
@@ -213,17 +214,18 @@ void TaskCreateBuilding::BeginBuilding() {
 
                                                 build_list.PushBack(&unit_type);
 
-                                                if (ResourceManager_GetSettings()->GetNumericValue("opponent") >=
-                                                        OPPONENT_TYPE_AVERAGE &&
-                                                    (unit_type == MININGST ||
-                                                     ((builder->storage >=
-                                                       builder->GetBaseValues()->GetAttribute(ATTRIB_STORAGE) - 2) &&
-                                                      !TaskManager_NeedToReserveRawMaterials(m_team)))) {
-                                                    builder->SetBuildRate(2);
+                                                const int32_t original_rate =
+                                                    (ResourceManager_GetSettings()->GetNumericValue("opponent") >=
+                                                         OPPONENT_TYPE_AVERAGE &&
+                                                     (unit_type == MININGST ||
+                                                      ((builder->storage >=
+                                                        builder->GetBaseValues()->GetAttribute(ATTRIB_STORAGE) - 2) &&
+                                                       !TaskManager_NeedToReserveRawMaterials(m_team))))
+                                                        ? 2
+                                                        : 1;
 
-                                                } else {
-                                                    builder->SetBuildRate(1);
-                                                }
+                                                builder->SetBuildRate(
+                                                    AiBuildSpeed_Choose(&*builder, unit_type, original_rate));
 
                                                 builder->move_to_grid_x = site.x;
                                                 builder->move_to_grid_y = site.y;
@@ -488,7 +490,7 @@ std::string TaskCreateBuilding::WriteStatusLog() const {
         }
 
         if (builder && builder->GetBuildRate() > 1) {
-            result += " at x2 rate";
+            result += std::format(" at x{} rate", builder->GetBuildRate());
         }
 
         return result;

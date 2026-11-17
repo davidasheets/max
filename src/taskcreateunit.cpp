@@ -24,6 +24,7 @@
 #include <format>
 
 #include "ai.hpp"
+#include "aibuildspeed.hpp"
 #include "ailog.hpp"
 #include "builder.hpp"
 #include "buildmenu.hpp"
@@ -69,7 +70,7 @@ std::string TaskCreateUnit::WriteStatusLog() const {
     std::string result = std::format("Create a {}", ResourceManager_GetUnit(unit_type).GetSingularName().data());
 
     if (builder && builder->GetBuildRate() > 1) {
-        result += " at x2 rate";
+        result += std::format(" at x{} rate", builder->GetBuildRate());
     }
 
     return result;
@@ -358,13 +359,12 @@ void TaskCreateUnit::WaitForMaterials() {
 
                 op_state = CREATE_UNIT_STATE_BUILDING;
 
-                if (materials.raw > 100 &&
-                    ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_AVERAGE) {
-                    builder->SetBuildRate(2);
+                const int32_t original_rate = (materials.raw > 100 && ResourceManager_GetSettings()->GetNumericValue(
+                                                                          "opponent") >= OPPONENT_TYPE_AVERAGE)
+                                                  ? 2
+                                                  : 1;
 
-                } else {
-                    builder->SetBuildRate(1);
-                }
+                builder->SetBuildRate(AiBuildSpeed_Choose(&*builder, unit_type, original_rate));
 
                 build_list.Clear();
                 build_list.PushBack(&unit_type);

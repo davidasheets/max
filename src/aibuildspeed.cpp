@@ -1,0 +1,287 @@
+/* Copyright (c) 2026 M.A.X. Port Team
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+#include "aibuildspeed.hpp"
+
+#include <algorithm>
+#include <cstdint>
+#include <string>
+
+#include "ai.hpp"
+#include "aieconomy.hpp"
+#include "ailog.hpp"
+#include "buildmenu.hpp"
+#include "complex.hpp"
+#include "economyreport.hpp"
+#include "game_manager.hpp"
+#include "resource_manager.hpp"
+#include "unitinfo.hpp"
+#include "units_manager.hpp"
+
+namespace {
+
+/* Early rush lasts for this many turns of the game */
+constexpr int32_t AiBuildSpeed_RushTurns{20};
+
+/* a speed and the reason for the log */
+struct Decision {
+    int32_t rate;
+    const char* reason;
+};
+
+bool IsBuilderType(ResourceID type) { return type == CONSTRCT || type == ENGINEER; }
+
+/* mines, power and storage: what the economy of the first turns is made of */
+bool IsEconomyItem(ResourceID type) {
+    return type == MININGST || type == POWGEN || type == POWERSTN || type == ADUMP || type == FDUMP || type == GOLDSM;
+}
+
+bool IsCombatUnit(uint16_t team, ResourceID type) {
+    switch (type) {
+        case CONSTRCT:
+        case ENGINEER:
+        case SURVEYOR:
+        case SPLYTRCK:
+        case FUELTRCK:
+        case BULLDOZR:
+        case REPAIR:
+            return false;
+
+        default:
+            return UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[team], type)->GetAttribute(ATTRIB_ATTACK) >
+                   0;
+    }
+}
+
+/* the fastest speed the builder can do for the item, the material in its cargo (mobile builders) and the turns of the
+ * item limit it
+ */
+int32_t GetMaxRate(UnitInfo* builder, ResourceID unit_type) {
+    if (builder->GetUnitType() == TRAINHAL) {
+        return 1;
+    }
+
+    const int32_t turns = BuildMenu_GetTurnsToBuild(unit_type, builder->team);
+    const int32_t storage = (builder->flags & MOBILE_LAND_UNIT) ? builder->storage : INT16_MAX;
+
+    return BuildMenu_GetMaxPossibleBuildRate(builder->GetUnitType(), turns, storage);
+}
+
+/* The raw material the complex of a factory keeps beyond the reserve is worth the whole item at \p rate, a mobile
+ * builder pays the item from its own cargo.
+ */
+bool IsAffordable(UnitInfo* builder, ResourceID unit_type, int32_t rate) {
+    if (rate <= 1) {
+        return true;
+    }
+
+    if (rate > GetMaxRate(builder, unit_type)) {
+        return false;
+    }
+
+    if (builder->flags & MOBILE_LAND_UNIT) {
+        return true;
+    }
+
+    Complex* const complex = builder->GetComplex();
+
+    if (!complex) {
+        return false;
+    }
+
+    Cargo materials;
+    Cargo capacity;
+    int32_t turns{0};
+
+    complex->GetCargoInfo(materials, capacity);
+
+    const int32_t cost = builder->GetTurnsToBuild(unit_type, rate, &turns);
+
+    return materials.raw - cost >= std::max(50, static_cast<int32_t>(capacity.raw) / 4);
+}
+
+/* x4 if affordable, else x2 if affordable, else x1 */
+int32_t GetFastestRate(UnitInfo* builder, ResourceID unit_type) {
+    return IsAffordable(builder, unit_type, 4) ? 4 : IsAffordable(builder, unit_type, 2) ? 2 : 1;
+}
+
+/* the team mines less material or fuel per turn than its buildings use */
+bool IsShort(uint16_t team) {
+    const EconomyStats stats = EconomyReport_GetTeamStats(team);
+
+    return stats[ECONOMY_RAW_MINED] < stats[ECONOMY_RAW_USED] || stats[ECONOMY_FUEL_MINED] < stats[ECONOMY_FUEL_USED];
+}
+
+/* another team that is still playing has more victory points */
+bool IsBehind(uint16_t team) {
+    for (int32_t other = PLAYER_TEAM_RED; other < PLAYER_TEAM_ALIEN; ++other) {
+        const uint8_t type = UnitsManager_TeamInfo[other].team_type;
+
+        if (other != team && type != TEAM_TYPE_NONE && type != TEAM_TYPE_ELIMINATED &&
+            UnitsManager_TeamInfo[other].team_points > UnitsManager_TeamInfo[team].team_points) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+Decision ChooseByNeed(UnitInfo* builder, ResourceID unit_type) {
+    const uint16_t team = builder->team;
+    const bool is_mine = unit_type == MININGST;
+    const bool reserve = TaskManager_NeedToReserveRawMaterials(team);
+
+    if (reserve && !is_mine) {
+        return {1, "material reserved"};
+    }
+
+    if (is_mine || unit_type == POWGEN || unit_type == POWERSTN) {
+        if (IsShort(team) && IsAffordable(builder, unit_type, 4)) {
+            return {4, "short of production"};
+        }
+
+        if (IsAffordable(builder, unit_type, 2)) {
+            return {2, "mine or power"};
+        }
+
+        return {1, "mine or power, not affordable"};
+    }
+
+    if (!IsBuilderType(builder->GetUnitType()) && IsCombatUnit(team, unit_type) && IsBehind(team)) {
+        if (IsAffordable(builder, unit_type, 2)) {
+            return {2, "behind in points"};
+        }
+
+        return {1, "behind in points, not affordable"};
+    }
+
+    return {1, "no need"};
+}
+
+/* the stored raw material and the room for it, of the complex of a factory or of all complexes of the team */
+void GetStoredRaw(UnitInfo* builder, int32_t& stored, int32_t& room) {
+    stored = 0;
+    room = 0;
+
+    if (builder->flags & MOBILE_LAND_UNIT) {
+        for (Complex* const complex : EconomyReport_GetComplexes(builder->team)) {
+            Cargo materials;
+            Cargo capacity;
+
+            complex->GetCargoInfo(materials, capacity);
+
+            stored += materials.raw;
+            room += capacity.raw;
+        }
+
+    } else if (Complex* const complex = builder->GetComplex()) {
+        Cargo materials;
+        Cargo capacity;
+
+        complex->GetCargoInfo(materials, capacity);
+
+        stored = materials.raw;
+        room = capacity.raw;
+    }
+}
+
+Decision ChooseBySurplus(UnitInfo* builder, ResourceID unit_type) {
+    int32_t stored;
+    int32_t room;
+
+    GetStoredRaw(builder, stored, room);
+
+    if (room > 0 && stored * 4 > room * 3 && IsAffordable(builder, unit_type, 4)) {
+        return {4, "more than three quarters stored"};
+    }
+
+    if (room > 0 && stored * 2 > room && IsAffordable(builder, unit_type, 2)) {
+        return {2, "more than half stored"};
+    }
+
+    return {1, "little stored"};
+}
+
+Decision ChooseEarlyRush(UnitInfo* builder, ResourceID unit_type) {
+    if (GameManager_TurnCounter < AiBuildSpeed_RushTurns &&
+        (IsEconomyItem(unit_type) || (!IsBuilderType(builder->GetUnitType()) && IsBuilderType(unit_type)))) {
+        return {GetFastestRate(builder, unit_type), "early rush"};
+    }
+
+    return ChooseByNeed(builder, unit_type);
+}
+
+Decision ChooseMilitary(UnitInfo* builder, ResourceID unit_type, int32_t original_rate) {
+    if (!IsBuilderType(builder->GetUnitType()) && IsCombatUnit(builder->team, unit_type)) {
+        return {GetFastestRate(builder, unit_type), "combat unit"};
+    }
+
+    return {original_rate, "original rule"};
+}
+
+}  // namespace
+
+int32_t AiBuildSpeed_Choose(UnitInfo* builder, ResourceID unit_type, int32_t original_rate) {
+    const int32_t mode = AiEconomy_GetBuildSpeedMode(builder->team);
+    Decision decision{original_rate, "original rule"};
+
+    switch (mode) {
+        case AI_BUILD_SPEED_X1_ONLY:
+            decision = {1, "x1 only"};
+            break;
+
+        case AI_BUILD_SPEED_BY_NEED:
+            decision = ChooseByNeed(builder, unit_type);
+            break;
+
+        case AI_BUILD_SPEED_PREFER_X4:
+            decision = {GetFastestRate(builder, unit_type), "fastest affordable"};
+            break;
+
+        case AI_BUILD_SPEED_BY_SURPLUS:
+            decision = ChooseBySurplus(builder, unit_type);
+            break;
+
+        case AI_BUILD_SPEED_EARLY_RUSH:
+            decision = ChooseEarlyRush(builder, unit_type);
+            break;
+
+        case AI_BUILD_SPEED_MILITARY_X4:
+            decision = ChooseMilitary(builder, unit_type, original_rate);
+            break;
+
+        default:
+            /* Original keeps the speed of the old rules, whatever the builder can do */
+            break;
+    }
+
+    if (mode != AI_BUILD_SPEED_ORIGINAL) {
+        decision.rate = std::max(1, std::min(decision.rate, GetMaxRate(builder, unit_type)));
+    }
+
+    [[maybe_unused]] const std::string mode_name = AiEconomy_GetValueText(AI_ECONOMY_BUILD_SPEED, mode);
+
+    AILOG(log, "Build speed: team {}, mode {}, {} builds {} at x{} ({}).", builder->team + 1, mode_name,
+          ResourceManager_GetUnit(builder->GetUnitType()).GetSingularName().data(),
+          ResourceManager_GetUnit(unit_type).GetSingularName().data(), decision.rate, decision.reason);
+
+    return decision.rate;
+}

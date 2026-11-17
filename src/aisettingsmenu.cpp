@@ -122,6 +122,7 @@ struct AiTargetingRows {
     /* one page of rows */
     static constexpr int32_t PageCount{1};
     static constexpr int32_t PageRowCount{RowCount};
+    static int32_t GetPageRows(int32_t page) { return RowCount; }
     static int32_t GetPageValue(int32_t page, int32_t row) { return row; }
     static const char* GetPageName(int32_t page) { return ""; }
 
@@ -192,6 +193,7 @@ struct AiEconomyRows {
     /* two pages of related rows, see AiEconomy_GetPageValue() */
     static constexpr int32_t PageCount{AI_ECONOMY_PAGE_COUNT};
     static constexpr int32_t PageRowCount{AI_ECONOMY_PAGE_ROWS};
+    static int32_t GetPageRows(int32_t page) { return AiEconomy_GetPageRows(page); }
     static int32_t GetPageValue(int32_t page, int32_t row) { return AiEconomy_GetPageValue(page, row); }
     static const char* GetPageName(int32_t page) { return AiEconomy_GetPageName(page); }
 
@@ -213,7 +215,7 @@ struct AiEconomyRows {
 
     static bool IsChoice(int32_t row) {
         return row == AI_ECONOMY_FIRST || row == AI_ECONOMY_SURVEY_COORDINATION || row == AI_ECONOMY_MINE_COVER ||
-               row == AI_ECONOMY_MATERIAL_PRIORITY || row == AI_ECONOMY_SURVEY_FIRST;
+               row == AI_ECONOMY_MATERIAL_PRIORITY || row == AI_ECONOMY_SURVEY_FIRST || row == AI_ECONOMY_BUILD_SPEED;
     }
     static bool IsActive(const Config& config, int32_t row) { return true; }
 
@@ -232,12 +234,18 @@ struct AiEconomyRows {
 
     static void RestoreDefaults(Config& config, bool in_game) {
         config = in_game ? AiEconomy_GetSettingsConfig(AI_TEAMS_ALL) : AiEconomy_GetDefaultConfig();
+
+        /* new games start with the build speed of the strategy, the built-in value is for games without the value */
+        if (!in_game) {
+            config.values[AI_ECONOMY_BUILD_SPEED] = AI_BUILD_SPEED_BY_STRATEGY;
+        }
     }
 
     static int32_t FindPreset(const Config& config) { return AiEconomy_FindPreset(config); }
     static const char* GetPresetName(int32_t preset) { return AiEconomy_GetPresetName(preset); }
     static const char* GetPresetDescription(int32_t preset) { return AiEconomy_GetPresetDescription(preset); }
-    static void ApplyPreset(Config& config, int32_t preset) { config = AiEconomy_GetPresetConfig(preset); }
+    /* a preset keeps the build speed of the team */
+    static void ApplyPreset(Config& config, int32_t preset) { config = AiEconomy_ApplyPreset(config, preset); }
 };
 
 /* The rows of the AI research weights, one for each research topic. */
@@ -251,6 +259,7 @@ struct AiResearchRows {
     /* one page of rows */
     static constexpr int32_t PageCount{1};
     static constexpr int32_t PageRowCount{RowCount};
+    static int32_t GetPageRows(int32_t page) { return RowCount; }
     static int32_t GetPageValue(int32_t page, int32_t row) { return row; }
     static const char* GetPageName(int32_t page) { return ""; }
 
@@ -356,7 +365,9 @@ public:
     }
 
     [[nodiscard]] const char* GetTitle() const override { return Rows::GetTitle(); }
-    [[nodiscard]] int32_t GetRowCount() const override { return Rows::PageRowCount + GetFirstValueRow(); }
+    [[nodiscard]] int32_t GetRowCount() const override { return Rows::GetPageRows(page) + GetFirstValueRow(); }
+    /* the layout fits the page with the most rows */
+    [[nodiscard]] int32_t GetLayoutRowCount() const override { return Rows::PageRowCount + GetFirstValueRow(); }
 
     [[nodiscard]] const char* GetLabel(int32_t row) const override {
         return IsTeamRow(row)     ? _(d74f)
@@ -542,7 +553,9 @@ public:
                     AiEconomyTeamConfigs economy = AiEconomy_GetTeamConfigs();
                     AiResearchTeamConfigs research = AiResearch_GetTeamConfigs();
 
-                    economy.teams[entry.team] = AiEconomy_GetPresetConfig(AI_ECONOMY_PRESET_FORTRESS);
+                    economy.teams[entry.team] =
+                        AiEconomy_ApplyPreset(economy.teams[entry.team] ? *economy.teams[entry.team] : economy.all,
+                                              AI_ECONOMY_PRESET_FORTRESS);
                     research.teams[entry.team] = AiResearch_GetPresetConfig(AI_RESEARCH_PRESET_ARMOURED);
 
                     AiEconomy_SetTeamConfigs(economy);
@@ -2587,12 +2600,16 @@ template <typename Rows>
 static bool AiSettingsMenu_Run(typename Rows::TeamConfigs& configs, bool in_game) {
     AiTeamSettingsModel<Rows> model(configs, AiSettingsMenu_GetTeams(in_game));
     bool result;
+    bool reopen;
 
-    {
+    /* pages with different numbers of rows (the AI economy pages) leave the dialog and open it again for the new rows
+     */
+    do {
         AiSettingsMenu menu(model, in_game);
 
         result = menu.Run();
-    }
+        reopen = menu.WantsReopen();
+    } while (reopen);
 
     if (result) {
         configs = model.configs;

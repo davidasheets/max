@@ -200,6 +200,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"ai_economy_mine_cover", {0, "AI_ECONOMY"}},
     {"ai_economy_material_priority", {0, "AI_ECONOMY"}},
     {"ai_economy_survey_first", {0, "AI_ECONOMY"}},
+    {"ai_economy_build_speed", {0, "AI_ECONOMY"}},
     {"ai_research_attack", {100, "AI_RESEARCH"}},
     {"ai_research_shots", {100, "AI_RESEARCH"}},
     {"ai_research_range", {100, "AI_RESEARCH"}},

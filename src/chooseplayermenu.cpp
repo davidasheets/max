@@ -336,7 +336,8 @@ void ChoosePlayerMenu::StepStrategy(int32_t row, int32_t step) {
     /* Fortress comes with its own economy and research: the team's own values, which the player can still change
      * in the dialogs, other strategies leave them alone */
     if (new_strategy == AI_STRATEGY_FORTRESS) {
-        AiEconomy_SetSettingsConfig(AiEconomy_GetPresetConfig(AI_ECONOMY_PRESET_FORTRESS), team);
+        AiEconomy_SetSettingsConfig(
+            AiEconomy_ApplyPreset(AiEconomy_GetSettingsConfig(team), AI_ECONOMY_PRESET_FORTRESS), team);
         AiResearch_SetSettingsConfig(AiResearch_GetPresetConfig(AI_RESEARCH_PRESET_ARMOURED), team);
     }
 
