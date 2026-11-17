@@ -3468,6 +3468,10 @@ void UnitsManager_ProcessOrderClear(UnitInfo* unit) {
         Ai_SetTasksPendingFlag("Clear start");
 
         UnitsManager_StartClearing(unit);
+
+    } else {
+        /* an auto bulldozer in the middle of a clearing gives it up when it stands in enemy fire */
+        AutoUnits_AbandonJobInDanger(unit);
     }
 }
 

@@ -41,6 +41,9 @@ class TransporterMap;
 /* the preference "auto_units_avoid_danger" is on */
 [[nodiscard]] bool AutoUnits_IsAvoidDangerOn();
 
+/* the preference "auto_units_abandon_action" is on */
+[[nodiscard]] bool AutoUnits_IsAbandonOn();
+
 /* the unit belongs to a human team, avoidance is on and the unit is an auto unit: its moves avoid enemy fire */
 [[nodiscard]] bool AutoUnits_AvoidsDanger(const UnitInfo* unit);
 
@@ -71,6 +74,14 @@ bool AutoUnits_CheckMoveDanger(UnitInfo* unit);
  * reach, or the same move was tried from this square in this turn already.
  */
 bool AutoUnits_LeaveDanger(UnitInfo* unit);
+
+/* An auto unit that is in the middle of a job of several steps or turns (an auto bulldozer clearing debris) and stands
+ * where a known enemy can fire at it gives the job up when the preferences "auto_units_avoid_danger" and
+ * "auto_units_abandon_action" are both on: the job is stopped as the Stop button of the player stops it, its claim is
+ * released and it is marked unreachable for this turn, then AutoUnits_LeaveDanger moves the unit out of fire once it
+ * waits for orders again. Cheap, the threat of a unit is cached. True if a job was abandoned.
+ */
+bool AutoUnits_AbandonJobInDanger(UnitInfo* unit);
 
 /* An auto unit with empty cargo takes raw material from the nearest complex of its team that has some and is in
  * reach, as the player's fill button does: the unit drives there or transfers right away. The complex search of

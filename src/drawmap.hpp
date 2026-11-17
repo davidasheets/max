@@ -59,6 +59,7 @@ void DrawMap_InvalidateCargoMarkers();
 bool DrawMap_IsUnitLosingCargo(UnitInfo* unit);
 UnitInfo* DrawMap_FindLosingCargoUnit(UnitInfo* selected);
 int32_t DrawMap_CountLosingCargoUnits();
+int32_t DrawMap_GetLosingCargoIndex(UnitInfo* unit);
 void DrawMap_RenderAirShadow(UnitInfoGroup* group, UnitInfo* unit);
 void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode = true);
 void DrawMap_RenderUnits();

@@ -74,6 +74,10 @@ bool AutoUnits_IsAvoidDangerOn() {
     return ResourceManager_GetSettings()->GetNumericValue("auto_units_avoid_danger", 1) != 0;
 }
 
+bool AutoUnits_IsAbandonOn() {
+    return ResourceManager_GetSettings()->GetNumericValue("auto_units_abandon_action", 1) != 0;
+}
+
 bool AutoUnits_AvoidsDanger(const UnitInfo* unit) {
     return UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER && AutoUnits_IsAvoidDangerOn() &&
            AutoUnits_IsAuto(unit);
@@ -148,6 +152,33 @@ bool AutoUnits_CheckMoveDanger(UnitInfo* unit) {
     if (unit->auto_supply) {
         AutoSupply_Release(unit);
     }
+
+    return true;
+}
+
+bool AutoUnits_AbandonJobInDanger(UnitInfo* unit) {
+    /* The only job that stays in progress over several steps and turns is the clearing of debris: repairing, upgrading,
+     * reloading and transferring finish within the order that does them, and the unit waits for orders again at once.
+     * The clearing is ORDER_CLEAR from its start (ORDER_STATE_INIT, about to begin) to its end.
+     */
+    if (unit->GetUnitType() != BULLDOZR || !unit->auto_bulldozer || unit->GetOrder() != ORDER_CLEAR ||
+        unit->GetOrderState() == ORDER_STATE_INIT || unit->hits <= 0 || !AutoUnits_IsAbandonOn() ||
+        !AutoUnits_AvoidsDanger(unit) || !EnemyRange_IsThreatened(unit)) {
+        return false;
+    }
+
+    AILOG(log, "Auto bulldozer at [{},{}] abandons clearing debris, enemy fire.", unit->grid_x + 1, unit->grid_y + 1);
+
+    /* the claim is released and the debris marked unreachable for this turn before the order ends the clearing */
+    AutoBulldozer_Abandon(unit);
+
+    /* the Stop button of the clearing (UnitsManager_Popup_OnClick_StopRemove, GameManager_SelectBuildSite): the
+     * cancelled build removes the cones and the tape, the unit waits for orders
+     */
+    unit->move_to_grid_x = unit->grid_x;
+    unit->move_to_grid_y = unit->grid_y;
+
+    UnitsManager_SetNewOrder(unit, ORDER_BUILD, ORDER_STATE_BUILD_CANCEL);
 
     return true;
 }

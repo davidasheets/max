@@ -75,12 +75,19 @@ public:
     uint8_t GetType() const;
     void Init();
     bool Execute(UnitInfo& unit);
+    /* the clearing was given up: the debris is unreachable for this turn and the claim is gone */
+    void Abandon();
     void RemoveSelf();
     void RemoveUnit(UnitInfo& unit);
 };
 
 /* the bulldozer no longer has a claim on debris */
 void AutoBulldozer_Release(UnitInfo* unit);
+
+/* The auto bulldozer gives up the clearing it is doing (it stands in enemy fire): the debris it clears is marked as
+ * unreachable for this turn, its claim is released and its task decides again when the unit waits for orders.
+ */
+void AutoBulldozer_Abandon(UnitInfo* unit);
 
 /* Auto is off for the bulldozer: the player gave it an order, or the rule is off. Its task and claim are gone. */
 void AutoBulldozer_Stop(UnitInfo* unit);

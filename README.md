@@ -706,6 +706,7 @@ units button and the Follow button). Defaults puts the rows of all pages back:
 | Unit cycle buttons | `cycle_buttons` | the three buttons next to the unit picture that select the units of a kind one after the other |
 | Default build speed | `build_rate_checkboxes` | the checkboxes beside Build x1, x2 and x4 in the build menus, and the default speeds they set (`default_build_rate_builder`, `default_build_rate_factory`) |
 | Auto units avoid fire | `auto_units_avoid_danger` | auto survey and auto bulldozers keep out of the fire of known enemies, see Auto units and enemy fire |
+| Auto abandon action | `auto_units_abandon_action` | an auto bulldozer in the middle of clearing debris stops and leaves when a known enemy can fire at it (needs Auto units avoid fire), see Auto units and enemy fire |
 | Mark range of selected | `mark_in_selected_enemy_range` | your units that the selected enemy unit can fire at get a blinking target mark, see Units in enemy range blink |
 | Mark all in range | `mark_in_enemy_range` (default 0, off) | your units that any enemy unit you can see can fire at get the mark |
 | Mark hidden in range | `mark_hidden_in_enemy_range` (default 0, off) | your units in range of an enemy you can see that no such enemy has spotted get the mark in its own color |
@@ -935,7 +936,11 @@ square is in reach it stays where it is. A move for which no safe route exists f
 tries another target. Auto units also check again before they set out: a target or a square chosen earlier, and a move left from an earlier
 turn (the path of a unit that ran out of movement, or a move that is about to start), is dropped when its end square, or
 the debris or the unit to work on, is in fire now; the unit then waits and picks another job. The unit log (`AILOG`)
-notes when an auto bulldozer skips debris, an auto unit skips a target or cancels a move, or leaves enemy fire. Off, auto units go wherever their targets are, as in the original game. The switch is on the Displays, auto units
+notes when an auto bulldozer skips debris, an auto unit skips a target or cancels a move, or leaves enemy fire. With Auto abandon action (`auto_units_abandon_action`, 1 = on, 0 = off, on by default, only acts while Auto units avoid fire
+is on too) an auto bulldozer that is in the middle of clearing debris (a clearing of several turns) and stands in fire gives
+the clearing up the way the Stop button does, drops its claim on the debris, which it does not pick again this turn, and
+then leaves the fire as above; with it off the bulldozer finishes the clearing first. Repairing, upgrading, reloading and
+transferring end within the order that does them, the unit is waiting again at once and leaves then. Off, auto units go wherever their targets are, as in the original game. The switch is on the Displays, auto units
 page of Actions and displays and applies to human players only; the rows for later kinds of auto units will be added
 there.
 
@@ -1010,9 +1015,13 @@ The End turn checklist (`end_turn_checklist`, on by default) adds a Tasks button
 opens a drop-down panel under the button with one line per kind of unfinished thing, each with a count: builders
 waiting to leave, idle builders, idle surveyors, buildings switched off, non-generators switched off (the switched off
 buildings other than power generators and power stations, which are often off on purpose), units with moves left,
-damaged units and wasted production (mining stations that lose cargo this turn, see Wasted production markers). A line with nothing to
-do shows "none". A click on a line closes the panel and selects and centers on the next unit of that kind, so you can
-step through them; ESC or another click on the button closes the panel, and the panel always closes when the turn ends.
+damaged units and wasted production (mining stations that lose cargo this turn, see Wasted production markers). Each line is made like the Tasks button (the End Turn pictures, the caption in the same font and colour) with the name on
+the left and the count on the right; the lines touch and the panel is as wide as its longest line. A click on a line
+selects and centers on the next unit of that kind and the panel stays open, so the next click goes on to the next unit
+and you can step through them. Right of the panel, at the height of the line you clicked last, a small black box shows
+which unit of that line is selected ("3 of 9", the order of the unit ids, the one the cycle buttons use); it shows only
+while the selected unit belongs to that line. ESC or another click on the Tasks button closes the panel, and it also
+closes when the turn ends or a menu or dialog opens.
 
 With End turn confirm (`end_turn_confirm`, off by default) the End Turn button first opens a prompt that tells how many
 things are unfinished and asks whether to end the turn anyway; OK ends it, Cancel keeps the turn. The count is the sum

@@ -427,6 +427,8 @@ static void Checklist_CreateButton(int32_t index);
 static void Checklist_UpdateButton();
 static bool Checklist_IsPanelOpen();
 static bool Checklist_IsMouseOverPanel(int32_t x, int32_t y);
+static void Checklist_UpdateDisplay(bool force);
+static void GameManager_RedrawTopBarButtons();
 static void Checklist_SelectRow(int32_t row);
 /* the key values of the lines of the open checklist panel, handled in GameManager_ProcessKey (item 50) */
 static constexpr int32_t Checklist_KeyRow{0x2100};
@@ -1821,6 +1823,9 @@ void GameManager_RenderMap() {
 
     DrawMap_RenderBuildMarker();
     DrawMap_UpdateOffBuildingMarkers();
+
+    /* the position box of the open Tasks panel follows the selected unit */
+    Checklist_UpdateDisplay(false);
 
     if (GameManager_RenderFlag1) {
         if (GameManager_RenderMinimapDisplay) {
@@ -6728,10 +6733,16 @@ void GameManager_EnableMainMenu(UnitInfo* unit) {
         }
 
         GameManager_IsMainMenuEnabled = true;
+
+        /* the game screen is back: the map was drawn while the buttons of the top bar were gone */
+        GameManager_RedrawTopBarButtons();
     }
 }
 
 void GameManager_DisableMainMenu() {
+    /* a dialog or menu opens: the Tasks panel closes */
+    Checklist_ClosePanel();
+
     if (GameManager_IsMainMenuEnabled) {
         GameManager_MenuDeleteFlic();
 
@@ -9974,6 +9985,16 @@ struct ChecklistPanel {
     bool open{false};
     Button* buttons[Checklist_RowCount]{};
     Rect bounds{};
+    /* the line clicked last and the small "3 of 9" box right of the panel at the height of that line; the box is a
+     * button without a click value, so that it is drawn again after every redraw of the map like the lines are
+     */
+    int32_t last_row{-1};
+    Button* display{nullptr};
+    Rect display_bounds{};
+    int32_t display_index{0};
+    int32_t display_count{0};
+    uint32_t display_unit_id{0};
+    uint64_t display_time_stamp{0};
 };
 
 static struct ChecklistPanel GameManager_ChecklistPanel;
@@ -10038,33 +10059,6 @@ static int32_t Checklist_CountUnfinished() {
     }
 
     return count;
-}
-
-/* the row images: a beige bevel box like the Play button with the caption on the left */
-static void Checklist_DrawRowImage(std::vector<uint8_t>& image, int32_t width, int32_t height, bool down) {
-    constexpr uint8_t outline_color{219};
-    constexpr uint8_t light_color{162};
-    constexpr uint8_t shade_color{201};
-    const uint8_t face_color = down ? 164 : 167;
-    const int32_t bevel = std::max(1, (height + 8) / 16);
-
-    image.assign(static_cast<size_t>(width) * height, face_color);
-
-    for (int32_t y = 0; y < height; ++y) {
-        for (int32_t x = 0; x < width; ++x) {
-            uint8_t& pixel = image[static_cast<size_t>(y) * width + x];
-
-            if (x == 0 || y == 0 || x == width - 1 || y == height - 1) {
-                pixel = outline_color;
-
-            } else if (x <= bevel || y <= bevel) {
-                pixel = down ? shade_color : light_color;
-
-            } else if (x >= width - 1 - bevel || y >= height - 1 - bevel) {
-                pixel = down ? light_color : shade_color;
-            }
-        }
-    }
 }
 
 /* The pictures of the buttons of the top bar (checklist, Move Units) are made from the blank pictures of the End Turn
@@ -10143,7 +10137,207 @@ static Button* GameManager_CreateTopBarButton(WindowInfo* window, const char* ca
     return button;
 }
 
-/* the click on a line of the panel: select and center on the next unit of that line, as the Next cycle button does */
+/* the margin of the captions inside a line */
+static constexpr int32_t Checklist_TextMargin{8};
+
+static int32_t Checklist_GetRowHeight() {
+    WindowInfo* const end_turn = WindowManager_GetWindow(WINDOW_ENDTURN_BUTTON);
+
+    /* the height of End Turn with the window scale applied like the buttons: 21 pixels unscaled */
+    return end_turn->window.lry - end_turn->window.uly + 1;
+}
+
+/* the 1-based position of \p unit among the units of the line, in the order the line steps through; 0 if the unit is
+ * not one of them
+ */
+static int32_t Checklist_GetIndex(int32_t row, UnitInfo* unit) {
+    switch (Checklist_RowKinds[row]) {
+        case Checklist_RowWastedProduction:
+            return DrawMap_GetLosingCargoIndex(unit);
+
+        default:
+            return CycleButtons_GetIndex(Checklist_RowKinds[row], GameManager_PlayerTeam, unit);
+    }
+}
+
+/* The picture of a line: made like the Tasks button from the pictures of End Turn, with the caption on the left and
+ * the count on the right, both drawn into the picture (a button caption is a single text). The font is set by the
+ * caller.
+ */
+static void Checklist_DrawRowImage(std::vector<uint8_t>& image, int32_t width, int32_t height, bool down, int32_t row) {
+    const FontColor color(0xA0, 0xA2, 0xE6);
+    const std::string count = std::format("{}", Checklist_GetCount(row));
+    const int32_t text_y = (height - Text_GetHeight()) / 2;
+    WindowInfo window{};
+
+    GameManager_DrawTopBarImage(image, width, height, down);
+
+    window.buffer = image.data();
+    window.width = width;
+
+    Text_TextLine(&window, Checklist_GetName(row), Checklist_TextMargin, text_y, width, false, color);
+
+    const int32_t count_width = Text_GetWidth(count.c_str());
+
+    Text_TextLine(&window, count.c_str(), width - Checklist_TextMargin - count_width, text_y, count_width + 2, false,
+                  color);
+}
+
+/* creates the buttons of the lines again in the bounds of the panel (the counts change with every click); the click
+ * is handled by GameManager_ProcessKey through the key values, not by a callback, as the panel deletes its buttons
+ */
+static void Checklist_BuildButtons() {
+    WindowInfo* const map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const int32_t row_height = Checklist_GetRowHeight();
+    const int32_t width = GameManager_ChecklistPanel.bounds.lrx - GameManager_ChecklistPanel.bounds.ulx + 1;
+    const int32_t ulx = GameManager_ChecklistPanel.bounds.ulx;
+    const auto font = Text_GetFont();
+    int32_t y = GameManager_ChecklistPanel.bounds.uly;
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    for (int32_t row = 0; row < Checklist_RowCount; ++row) {
+        std::vector<uint8_t> image;
+        Button* const button = new (std::nothrow) Button(ulx, y, width, row_height);
+
+        delete GameManager_ChecklistPanel.buttons[row];
+        GameManager_ChecklistPanel.buttons[row] = nullptr;
+
+        y += row_height;
+
+        if (button == nullptr) {
+            continue;
+        }
+
+        Checklist_DrawRowImage(image, width, row_height, false, row);
+        button->CopyUp(image.data());
+        Checklist_DrawRowImage(image, width, row_height, true, row);
+        button->CopyDown(image.data());
+
+        button->SetFlags(0x20);
+        button->SetRValue(Checklist_KeyRow + row);
+        button->SetPValue(GNW_INPUT_PRESS + Checklist_KeyRow + row);
+        button->RegisterButton(map->id);
+        button->Enable();
+
+        GameManager_ChecklistPanel.buttons[row] = button;
+    }
+
+    Text_SetFont(font);
+
+    win_draw_rect(map->id, &GameManager_ChecklistPanel.bounds);
+}
+
+/* removes the position box; the map under it is drawn again */
+static void Checklist_ClearDisplay() {
+    if (GameManager_ChecklistPanel.display != nullptr) {
+        delete GameManager_ChecklistPanel.display;
+        GameManager_ChecklistPanel.display = nullptr;
+
+        if (GameManager_DisplayControlsInitialized) {
+            GameManager_UpdateDrawBounds();
+        }
+    }
+
+    GameManager_ChecklistPanel.display_index = 0;
+    GameManager_ChecklistPanel.display_count = 0;
+    GameManager_ChecklistPanel.display_unit_id = 0;
+}
+
+/* The position display "3 of 9" right of the panel at the height of the line clicked last, in the style of the turn
+ * counter (black box, font 5, colour 0xA2). It shows while the selected unit belongs to that line. It is a button
+ * without a click value in the map window, so every redraw of the map (which paints over the buffer behind it) is
+ * followed by the button being drawn again, as for the lines of the panel; nothing has to be drawn per frame.
+ */
+static void Checklist_UpdateDisplay(bool force) {
+    ChecklistPanel& panel = GameManager_ChecklistPanel;
+    UnitInfo* const unit = GameManager_SelectedUnit.Get();
+    const uint32_t unit_id = unit != nullptr ? unit->GetId() : 0;
+    const uint64_t now = timer_get();
+
+    if (!panel.open || panel.last_row < 0) {
+        return;
+    }
+
+    /* a change of the selected unit is seen at once, a change of the line's contents within half a second */
+    if (!force && unit_id == panel.display_unit_id && timer_elapsed_time(panel.display_time_stamp) < 500) {
+        return;
+    }
+
+    panel.display_unit_id = unit_id;
+    panel.display_time_stamp = now;
+
+    const int32_t index = unit != nullptr ? Checklist_GetIndex(panel.last_row, unit) : 0;
+
+    if (index <= 0) {
+        Checklist_ClearDisplay();
+        panel.display_unit_id = unit_id;
+        panel.display_time_stamp = now;
+
+        return;
+    }
+
+    const int32_t count = Checklist_GetCount(panel.last_row);
+
+    if (panel.display != nullptr && panel.display_index == index && panel.display_count == count) {
+        return;
+    }
+
+    WindowInfo* const map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const auto font = Text_GetFont();
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    const int32_t row_height = Checklist_GetRowHeight();
+    char text[40];
+
+    SDL_snprintf(text, sizeof(text), _(ddf7), 999, 999);
+
+    const int32_t width = Text_GetWidth(text) + 10;
+    int32_t ulx = panel.bounds.lrx + 3;
+    const int32_t uly = panel.bounds.uly + panel.last_row * row_height;
+
+    /* no room right of the panel: left of it */
+    if (ulx + width - 1 > map->window.lrx) {
+        ulx = panel.bounds.ulx - 2 - width;
+    }
+
+    std::vector<uint8_t> image(static_cast<size_t>(width) * row_height, COLOR_BLACK);
+
+    SDL_snprintf(text, sizeof(text), _(ddf7), index, count);
+
+    Text_TextBox(image.data(), width, text, 0, 0, width, row_height, 0xA2, true);
+    Text_SetFont(font);
+
+    if (panel.display == nullptr) {
+        panel.display = new (std::nothrow) Button(ulx, uly, width, row_height);
+
+        if (panel.display == nullptr) {
+            return;
+        }
+
+        panel.display->CopyUp(image.data());
+        panel.display->CopyDown(image.data());
+        panel.display->RegisterButton(map->id);
+        panel.display->Enable();
+
+    } else {
+        panel.display->CopyUp(image.data());
+        panel.display->CopyDown(image.data());
+        panel.display->Disable();
+        panel.display->Enable();
+    }
+
+    panel.display_bounds = {ulx, uly, ulx + width - 1, uly + row_height - 1};
+    panel.display_index = index;
+    panel.display_count = count;
+
+    win_draw_rect(map->id, &panel.display_bounds);
+}
+
+/* the click on a line of the panel: select and center on the next unit of that line, as the Next cycle button does;
+ * the panel stays open for the next click, with the new counts and the position of the unit in the line
+ */
 static void Checklist_SelectRow(int32_t row) {
     if (!GameManager_ChecklistPanel.open || row < 0 || row >= Checklist_RowCount) {
         return;
@@ -10151,18 +10345,22 @@ static void Checklist_SelectRow(int32_t row) {
 
     UnitInfo* const unit = Checklist_FindUnit(row, GameManager_SelectedUnit.Get());
 
-    Checklist_ClosePanel();
     ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
+
+    GameManager_ChecklistPanel.last_row = row;
 
     if (unit == nullptr) {
         MessageManager_DrawMessage(Checklist_GetEmptyMessage(row), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
-        return;
+
+    } else {
+        GameManager_ManagePlayerAction();
+        GameManager_UpdateDrawBounds();
+        GameManager_UpdateMainMapView(MAP_VIEW_CENTER, unit->grid_x, unit->grid_y);
+        GameManager_MenuUnitSelect(unit);
     }
 
-    GameManager_ManagePlayerAction();
-    GameManager_UpdateDrawBounds();
-    GameManager_UpdateMainMapView(MAP_VIEW_CENTER, unit->grid_x, unit->grid_y);
-    GameManager_MenuUnitSelect(unit);
+    Checklist_BuildButtons();
+    Checklist_UpdateDisplay(true);
 }
 
 /* closes the panel; the map under it is drawn again (a copy taken when the panel opened would be out of date once the
@@ -10174,37 +10372,48 @@ static void Checklist_ClosePanel() {
     }
 
     GameManager_ChecklistPanel.open = false;
+    GameManager_ChecklistPanel.last_row = -1;
 
     for (int32_t row = 0; row < Checklist_RowCount; ++row) {
         delete GameManager_ChecklistPanel.buttons[row];
         GameManager_ChecklistPanel.buttons[row] = nullptr;
     }
 
+    delete GameManager_ChecklistPanel.display;
+    GameManager_ChecklistPanel.display = nullptr;
+    GameManager_ChecklistPanel.display_index = 0;
+    GameManager_ChecklistPanel.display_count = 0;
+    GameManager_ChecklistPanel.display_unit_id = 0;
+
     if (GameManager_DisplayControlsInitialized) {
         GameManager_UpdateDrawBounds();
     }
 }
 
-/* opens the panel with a line per kind of unfinished thing, right aligned under the End Turn button */
+/* opens the panel with a line per kind of unfinished thing, under the Tasks button */
 static void Checklist_OpenPanel() {
     WindowInfo* const map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
     WindowInfo* const end_turn = WindowManager_GetWindow(WINDOW_ENDTURN_BUTTON);
-    const int32_t row_height = 16;
-    /* the lines touch, their bevels separate them: no gaps where the map shows through */
-    const int32_t row_gap = 0;
-    int32_t width = 0;
+    const int32_t row_height = Checklist_GetRowHeight();
+    const auto font = Text_GetFont();
+    int32_t name_width = 0;
 
-    Text_SetFont(GNW_TEXT_FONT_2);
+    Text_SetFont(GNW_TEXT_FONT_5);
 
     for (int32_t row = 0; row < Checklist_RowCount; ++row) {
-        const std::string caption =
-            std::format("{} {}", Checklist_GetName(row), Checklist_GetCount(row));
-
-        width = std::max(width, Text_GetWidth(caption.c_str()) + 10);
+        name_width = std::max(name_width, Text_GetWidth(Checklist_GetName(row)));
     }
 
-    const int32_t height = Checklist_RowCount * row_height + (Checklist_RowCount + 1) * row_gap;
-    /* the panel drops down under the checklist button, its left edge at the button's */
+    /* the count column is wide enough for 3 digits, so that the panel keeps its width while the counts change */
+    const int32_t count_width = Text_GetWidth("999");
+    const int32_t width = Checklist_TextMargin + name_width + Checklist_TextMargin + count_width + Checklist_TextMargin;
+
+    Text_SetFont(font);
+
+    /* the lines touch, their bevels separate them; the panel drops down under the Tasks button, its left edge at the
+     * button's
+     */
+    const int32_t height = Checklist_RowCount * row_height;
     WindowInfo* const checklist_button = WindowManager_GetWindow(WINDOW_CHECKLIST_BUTTON);
     int32_t ulx = checklist_button->window.ulx;
     int32_t uly = end_turn->window.lry + 2;
@@ -10223,40 +10432,37 @@ static void Checklist_OpenPanel() {
 
     GameManager_ChecklistPanel.bounds = {ulx, uly, ulx + width - 1, uly + height - 1};
     GameManager_ChecklistPanel.open = true;
+    GameManager_ChecklistPanel.last_row = -1;
 
-    int32_t y = uly + row_gap;
+    Checklist_BuildButtons();
+}
 
-    for (int32_t row = 0; row < Checklist_RowCount; ++row) {
-        std::vector<uint8_t> image;
-        Button* button;
+/* Draws the Move Units and Tasks buttons (and the open Tasks panel with its position box) again over the map. They span
+ * y 2-22 of the screen, the map window starts at y 18: the map drawn while the buttons did not exist (after a full
+ * screen menu, Files, the dialogs of Preferences) paints over their bottom 5 rows in the screen buffer, and the
+ * buttons are only drawn again by a screen refresh of their own rectangle. Every refresh of a map rectangle draws the
+ * buttons it covers again (GNW_button_refresh), so the map redraw itself is not the problem, the return from the menus
+ * is: it is called when the main menu is enabled again.
+ */
+void GameManager_RedrawTopBarButtons() {
+    for (const int32_t index : {MENU_GUI_ITEM_MOVE_UNITS_BUTTON, MENU_GUI_ITEM_CHECKLIST_BUTTON}) {
+        if (GameManager_MenuItems[index].button != nullptr) {
+            WindowInfo* const window = WindowManager_GetWindow(GameManager_MenuItems[index].wid);
+            Rect bounds = window->window;
 
-        Checklist_DrawRowImage(image, width, row_height, false);
-
-        button = new (std::nothrow) Button(ulx, y, width, row_height);
-
-        if (button == nullptr) {
-            continue;
+            win_draw_rect(window->id, &bounds);
         }
-
-        button->CopyUp(image.data());
-        Checklist_DrawRowImage(image, width, row_height, true);
-        button->CopyDown(image.data());
-
-        button->SetFlags(0x20);
-        button->SetCaption(
-            std::format("{} {}", Checklist_GetName(row), Checklist_GetCount(row)).c_str(), 3, 3,
-            FontColor(230, 230, 168), FontColor(230, 230, 164));
-        /* the click is handled by GameManager_ProcessKey, the panel deletes its buttons */
-        button->SetRValue(Checklist_KeyRow + row);
-        button->SetPValue(GNW_INPUT_PRESS + Checklist_KeyRow + row);
-        button->RegisterButton(map->id);
-        button->Enable();
-
-        GameManager_ChecklistPanel.buttons[row] = button;
-        y += row_height + row_gap;
     }
 
-    win_draw_rect(map->id, &GameManager_ChecklistPanel.bounds);
+    if (GameManager_ChecklistPanel.open) {
+        WindowInfo* const map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+
+        win_draw_rect(map->id, &GameManager_ChecklistPanel.bounds);
+
+        if (GameManager_ChecklistPanel.display != nullptr) {
+            win_draw_rect(map->id, &GameManager_ChecklistPanel.display_bounds);
+        }
+    }
 }
 
 void Checklist_Toggle() {
@@ -10284,8 +10490,15 @@ static bool Checklist_IsPanelOpen() { return GameManager_ChecklistPanel.open; }
 /* the mouse (screen coordinates) is over the open panel */
 static bool Checklist_IsMouseOverPanel(int32_t x, int32_t y) {
     const Rect& bounds = GameManager_ChecklistPanel.bounds;
+    const Rect& display = GameManager_ChecklistPanel.display_bounds;
 
-    return GameManager_ChecklistPanel.open && x >= bounds.ulx && x <= bounds.lrx && y >= bounds.uly && y <= bounds.lry;
+    if (!GameManager_ChecklistPanel.open) {
+        return false;
+    }
+
+    return (x >= bounds.ulx && x <= bounds.lrx && y >= bounds.uly && y <= bounds.lry) ||
+           (GameManager_ChecklistPanel.display != nullptr && x >= display.ulx && x <= display.lrx && y >= display.uly &&
+            y <= display.lry);
 }
 
 /* Creates the checklist button from the menu item; the panel of buttons calls it in its init loop. */

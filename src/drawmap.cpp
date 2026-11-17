@@ -790,6 +790,25 @@ UnitInfo* DrawMap_FindLosingCargoUnit(UnitInfo* selected) {
     return found[(static_cast<int32_t>(position - found.begin()) + 1) % static_cast<int32_t>(found.size())];
 }
 
+/* The 1-based position of \p unit among the mining stations that lose cargo this turn, in the order of the unit ids
+ * (the order DrawMap_FindLosingCargoUnit steps through), 0 if it is not one of them.
+ */
+int32_t DrawMap_GetLosingCargoIndex(UnitInfo* unit) {
+    if (unit == nullptr || !DrawMap_IsUnitLosingCargo(unit)) {
+        return 0;
+    }
+
+    int32_t index = 1;
+
+    for (auto& other : UnitsManager_StationaryUnits) {
+        if (&other != unit && DrawMap_IsUnitLosingCargo(&other) && other.GetId() < unit->GetId()) {
+            ++index;
+        }
+    }
+
+    return index;
+}
+
 /* the number of the mining stations of the player that lose cargo this turn */
 int32_t DrawMap_CountLosingCargoUnits() {
     int32_t count = 0;

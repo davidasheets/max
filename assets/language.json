@@ -10726,6 +10726,15 @@
 		"ddf6": {
 			"en-US": "N"
 		},
+		"ddf7": {
+			"en-US": "%i of %i"
+		},
+		"ddf8": {
+			"en-US": "Auto abandon action"
+		},
+		"ddf9": {
+			"en-US": "Auto abandon action: auto units that are in the middle of a job of several steps, such as an auto bulldozer clearing debris, stop it and leave when a known enemy can fire at them. Needs Auto units avoid fire to be on too. Off, they finish the job first."
+		},
 		"dde7": {
 			"en-US": "Follow"
 		},

@@ -241,6 +241,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"move_units_button", {1, "PREFERENCES"}},
     {"follow_button", {1, "PREFERENCES"}},
     {"auto_units_avoid_danger", {1, "PREFERENCES"}},
+    {"auto_units_abandon_action", {1, "PREFERENCES"}},
     {"warn_trapped_builder", {1, "PREFERENCES"}},
     {"warn_debris_overflow", {1, "PREFERENCES"}},
     {"grid_emphasis", {0, "PREFERENCES"}},

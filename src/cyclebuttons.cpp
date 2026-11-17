@@ -188,6 +188,13 @@ int32_t CycleButtons_Count(int32_t category, uint16_t team) {
     return static_cast<int32_t>(CycleButtons_GetUnits(category, team).size());
 }
 
+int32_t CycleButtons_GetIndex(int32_t category, uint16_t team, UnitInfo* unit) {
+    const auto found = CycleButtons_GetUnits(category, team);
+    const auto position = std::find(found.begin(), found.end(), unit);
+
+    return position == found.end() ? 0 : static_cast<int32_t>(position - found.begin()) + 1;
+}
+
 UnitInfo* CycleButtons_FindUnit(int32_t category, uint16_t team, UnitInfo* selected, int32_t direction) {
     const auto found = CycleButtons_GetUnits(category, team);
 

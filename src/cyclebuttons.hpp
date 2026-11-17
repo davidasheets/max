@@ -64,6 +64,11 @@ void CycleButtons_SetCategory(int32_t category);
 /* the number of units of \p team in \p category */
 [[nodiscard]] int32_t CycleButtons_Count(int32_t category, uint16_t team);
 
+/* The 1-based position of \p unit among the units of the category in the order of the unit ids (the order
+ * CycleButtons_FindUnit steps through), 0 if the unit is not in the category.
+ */
+[[nodiscard]] int32_t CycleButtons_GetIndex(int32_t category, uint16_t team, UnitInfo* unit);
+
 /* The unit after (\p direction > 0) or before (< 0) \p selected among the units of the category in the order of the
  * unit ids, wrapping around. A selected unit that is not in the category starts at the first (next) or last
  * (previous) unit. nullptr if the category has no units.

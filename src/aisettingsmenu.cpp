@@ -1294,11 +1294,11 @@ public:
  * Row 0 is the Page row; the dialog is opened again when the page changes, as the pages have different numbers of rows.
  */
 class ActionsModel : public AiSettingsModel {
-    static constexpr int32_t ValueCount{28};
+    static constexpr int32_t ValueCount{29};
     static constexpr int32_t PageCount{3};
     /* the values of the first page, then those of the second page, the last ones are those of the third page */
     static constexpr int32_t FirstPageValues{14};
-    static constexpr int32_t SecondPageValues{12};
+    static constexpr int32_t SecondPageValues{13};
 
     struct Row {
         const char* setting;
@@ -1325,6 +1325,7 @@ class ActionsModel : public AiSettingsModel {
                                              {"cycle_buttons", 1, false, -1, 2},
                                              {"build_rate_checkboxes", 1, false, -1, 2},
                                              {"auto_units_avoid_danger", 1, false, -1, 2},
+                                             {"auto_units_abandon_action", 1, false, -1, 2},
                                              {"mark_in_selected_enemy_range", 1, false, -1, 2},
                                              {"mark_in_enemy_range", 0, false, -1, 2},
                                              {"mark_hidden_in_enemy_range", 0, false, -1, 2},
@@ -1432,28 +1433,30 @@ public:
             case 14:
                 return _(dd91);
             case 15:
-                return _(dd93);
+                return _(ddf8);
             case 16:
-                return _(dd96);
+                return _(dd93);
             case 17:
-                return _(dd99);
+                return _(dd96);
             case 18:
+                return _(dd99);
+            case 19:
                 return _(dda0);
-            case 20:
-                return _(ddb0);
             case 21:
-                return _(ddb4);
+                return _(ddb0);
             case 22:
-                return _(ddc7);
+                return _(ddb4);
             case 23:
-                return _(ddc9);
+                return _(ddc7);
             case 24:
-                return _(ddcb);
+                return _(ddc9);
             case 25:
-                return _(ddcd);
+                return _(ddcb);
             case 26:
-                return _(dddd);
+                return _(ddcd);
             case 27:
+                return _(dddd);
+            case 28:
                 return _(ddf2);
             default:
                 return _(dda2);
@@ -1525,28 +1528,30 @@ public:
             case 14:
                 return _(dd92);
             case 15:
-                return _(dd94);
+                return _(ddf9);
             case 16:
-                return _(dd97);
+                return _(dd94);
             case 17:
-                return _(dd9a);
+                return _(dd97);
             case 18:
+                return _(dd9a);
+            case 19:
                 return _(dda1);
-            case 20:
-                return _(ddb1);
             case 21:
-                return _(ddb5);
+                return _(ddb1);
             case 22:
-                return _(ddc8);
+                return _(ddb5);
             case 23:
-                return _(ddca);
+                return _(ddc8);
             case 24:
-                return _(ddcc);
+                return _(ddca);
             case 25:
-                return _(ddce);
+                return _(ddcc);
             case 26:
-                return _(ddde);
+                return _(ddce);
             case 27:
+                return _(ddde);
+            case 28:
                 return _(ddf3);
             default:
                 return _(dda3);

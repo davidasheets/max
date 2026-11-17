@@ -106,6 +106,18 @@ void AutoBulldozer_Stop(UnitInfo* unit) {
     }
 }
 
+void AutoBulldozer_Abandon(UnitInfo* unit) {
+    for (auto it = unit->GetTasks().Begin(), it_end = unit->GetTasks().End(); it != it_end; ++it) {
+        if ((*it).GetType() == TaskType_TaskAutoBulldozer) {
+            static_cast<TaskAutoBulldozer&>(*it).Abandon();
+
+            return;
+        }
+    }
+
+    AutoBulldozer_Release(unit);
+}
+
 void AutoBulldozer_Clear() { AutoBulldozer_Claims.clear(); }
 
 std::string AutoBulldozer_SaveState() {
@@ -194,6 +206,19 @@ void TaskAutoBulldozer::ReleaseTarget() {
     if (unit) {
         AutoBulldozer_Release(&*unit);
     }
+}
+
+void TaskAutoBulldozer::Abandon() {
+    /* the debris is the parent of the unit while it clears, and the target of the task if it chose it */
+    if (target) {
+        MarkUnreachable(&*target);
+
+    } else if (unit && unit->GetParent()) {
+        MarkUnreachable(unit->GetParent());
+    }
+
+    ReleaseTarget();
+    idle_turn = -1;
 }
 
 void TaskAutoBulldozer::Stop() {
