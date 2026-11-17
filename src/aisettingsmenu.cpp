@@ -1698,7 +1698,8 @@ std::vector<SettingsPage> KeysModel_MakePages() {
           SettingsRow_Scancode("hotkey_enemy_air_range", SDL_SCANCODE_LCTRL, SETTINGS_TEXT(d75e), SETTINGS_TEXT(d874)),
           SettingsRow_Scancode("hotkey_enemy_scan_range", SDL_SCANCODE_LALT, SETTINGS_TEXT(d75f), SETTINGS_TEXT(d875)),
           SettingsRow_Scancode("hotkey_survey_toggle", SDL_SCANCODE_CAPSLOCK, SETTINGS_TEXT(d760),
-                               SETTINGS_TEXT(d876))}}};
+                               SETTINGS_TEXT(d876)),
+          SettingsRow_Scancode("hotkey_bug_report", SDL_SCANCODE_F12, SETTINGS_TEXT(de16), SETTINGS_TEXT(de17))}}};
 }
 
 /* Where things go in the dialog frame. Short lists use the frame of the game's message boxes, longer ones the frame of

@@ -87,6 +87,7 @@ Item numbers are the ones used with the user (David).
 | 64 cycle category button: the letter is drawn like the Play/Pause glyphs (blocky 2 px strokes, lit edges up/left in the cream of the Play glyph, shaded edges down/right in its red); A-Z table, other characters fall back to the text font | item 64 commit | game_manager.cpp `GameManager_CycleGlyphs`, `GameManager_DrawCycleLetter` |
 | 61 auto repair units on Auto/Auto upg did not move while own units nearby needed upgrades: fixed by the review fixes (adjacent units first, team check for upgrades), verified by David in his game | review fixes commit | src/taskautorepair.cpp |
 | 68 AI test combat metrics: kills, kills_value, losses_value, damage_dealt, first_attack_turn, first_hit_turn, territory (squares in scan range of own buildings) per metrics line; Combat section and value exchange ratio in the aitest report | item 68 commit | autoplay.cpp `Autoplay_RecordDamage`/`Autoplay_RecordKill` called from `UnitInfo::AttackUnit`; aggregate.py; plan docs/plans/batch-68-combat-metrics.md |
+| 73 bug report key: F12 (Keys > Displays `hotkey_bug_report`, None = off) and test command [BUGREPORT] write `bugreports/NNN/` with screen.bmp, game.dta (not in network games), the logs, settings.json and info.txt (version, turn, map, teams, selected unit, mouse square); works during computer turns too | item 73 commit | src/bugreport.cpp, src/bugreportfolder.cpp, `Svga_CaptureScreen`; plan docs/plans/batch-73-bug-report.md |
 
 ### In-game verification (docs/plans/verify-tests.md, results in docs/plans/verify-results.md)
 Verified in the harness on 2026-11-08 (S1-S13, S15, N1-N7; N6 failed on the client, fixed in ba797e7 and passed on
@@ -124,7 +125,6 @@ Findings to look at (passed, but not ideal):
 | 70 | AI defends mines: raids on mines and builders get a response (nearby combat units, a turret order); check in test games first | M | Opus investigates, then Sonnet | David 2026-11-17 |
 | 71 | AI economy preset "Auto": chosen from map size, resources and team count, mapping decided from aitest results | S-M | Opus + aitest | David 2026-11-17 |
 | 72 | (in progress) Faster late game: AI threat/heat maps updated only where units moved instead of rebuilt (largest cost of 8-team late turns) | M | Opus plan, Sonnet | David 2026-11-17 |
-| 73 | (in progress) Bug report key: one key (and a test command) saves the game, a screenshot and the logs into one numbered folder | S | Opus plan, Sonnet | David 2026-11-17 |
 | 74 | Rolling autosaves: keep the autosaves of the last N turns (setting, off = today's behaviour) | S | Sonnet | David 2026-11-17 |
 | 75 | Control groups: Ctrl+1-9 stores the selected group, 1-9 selects it, a second press centres the map; keys on the Keys page, switchable off | M | Opus plan, Sonnet | David 2026-11-17 |
 | 76 | (in progress) Auto scouting: Auto popup button for scouts and fast units, explores unseen squares in its work area and keeps away from enemy fire | M | Opus plan, Sonnet | David 2026-11-17 |

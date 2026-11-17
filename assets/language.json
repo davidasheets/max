@@ -10863,6 +10863,18 @@
 		},
 		"de15": {
 			"en-US": "Storage bars: buildings"
+		},
+		"de16": {
+			"en-US": "Bug report"
+		},
+		"de17": {
+			"en-US": "The key that collects what is needed to reproduce a bug in a new folder bugreports/NNN of the game folder: the screen, the game, the logs and the settings. Click it, then press a key."
+		},
+		"de18": {
+			"en-US": "Bug report %s written to %s"
+		},
+		"de19": {
+			"en-US": "Bug report failed: %s"
 		}
 	}
 }

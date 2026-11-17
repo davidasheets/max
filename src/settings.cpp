@@ -283,6 +283,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"hotkey_enemy_air_range", {SDL_SCANCODE_LCTRL, "HOTKEYS"}},
     {"hotkey_enemy_scan_range", {SDL_SCANCODE_LALT, "HOTKEYS"}},
     {"hotkey_survey_toggle", {SDL_SCANCODE_CAPSLOCK, "HOTKEYS"}},
+    {"hotkey_bug_report", {SDL_SCANCODE_F12, "HOTKEYS"}},
     {"red_team_name", {std::string("Player 1"), "TEAMS"}},
     {"green_team_name", {std::string("Player 2"), "TEAMS"}},
     {"blue_team_name", {std::string("Player 3"), "TEAMS"}},

@@ -31,6 +31,7 @@
 #include <sstream>
 #include <vector>
 
+#include "bugreport.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
 #include "message_manager.hpp"
@@ -139,7 +140,7 @@ const std::vector<DebugCommands_Rule>& DebugCommands_Rules() {
 void DebugCommands_Help() {
     DebugCommands_Message(
         "Test commands: [POS] [GOTO x y] [SELECT id] [LOG] [DEBRIS n] [DEBRISL n] [UNIT TYPE team] [CARGO n] "
-        "[HITS n] [RULE name 0/1] [RULES] [ENDTURN] [SURVEY x y r] [MARKS] [FILLCOMPLEX] [CENTER id]");
+        "[HITS n] [RULE name 0/1] [RULES] [ENDTURN] [SURVEY x y r] [MARKS] [FILLCOMPLEX] [CENTER id] [BUGREPORT]");
 }
 
 void DebugCommands_Pos() {
@@ -464,9 +465,9 @@ bool DebugCommands_Process(const std::string& text) {
     }
 
     const std::string& command = tokens[0];
-    static const std::vector<std::string> commands = {"HELP",     "POS",  "GOTO",  "SELECT", "LOG",    "DEBRIS",
-                                                      "DEBRISL",  "UNIT", "CARGO", "HITS",   "RULE",   "RULES",
-                                                      "ENDTURN", "SURVEY", "MARKS", "FILLCOMPLEX", "CENTER"};
+    static const std::vector<std::string> commands = {
+        "HELP", "POS",  "GOTO",  "SELECT",  "LOG",    "DEBRIS", "DEBRISL",     "UNIT",   "CARGO",
+        "HITS", "RULE", "RULES", "ENDTURN", "SURVEY", "MARKS",  "FILLCOMPLEX", "CENTER", "BUGREPORT"};
 
     if (std::find(commands.begin(), commands.end(), command) == commands.end()) {
         /* the cheat codes and anything else */
@@ -543,6 +544,14 @@ bool DebugCommands_Process(const std::string& text) {
         GameManager_DebugEndTurn();
 
         DebugCommands_Message("Turn ended.");
+
+    } else if (command == "BUGREPORT") {
+        if (BugReport_IsAvailable()) {
+            BugReport_Create();
+
+        } else {
+            DebugCommands_Message("A bug report needs a game on the map.");
+        }
 
     } else if (command == "RULES") {
         DebugCommands_ShowRules();

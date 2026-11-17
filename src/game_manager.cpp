@@ -38,6 +38,7 @@
 #include "ailog.hpp"
 #include "autoplay.hpp"
 #include "autounits.hpp"
+#include "bugreport.hpp"
 #include "builderpickup.hpp"
 #include "buildmenu.hpp"
 #include "cargomenu.hpp"
@@ -6930,6 +6931,18 @@ void GameManager_ProcessKey() {
 
     GameManager_IsShiftKeyPressed = input_is_shift_pressed();
     GameManager_IsCtrlKeyPressed = input_is_ctrl_pressed();
+
+    /* the bug report key acts once for every press, not while it is held */
+    {
+        static bool was_bug_report_key_active = false;
+        const bool is_bug_report_key_active = Hotkeys_IsActive(HOTKEY_BUG_REPORT);
+
+        if (is_bug_report_key_active && !was_bug_report_key_active && BugReport_IsAvailable()) {
+            BugReport_Create();
+        }
+
+        was_bug_report_key_active = is_bug_report_key_active;
+    }
 
     /* a line of the end of turn checklist was clicked (item 50); handled here and not in the button callback, as the
      * panel deletes its buttons

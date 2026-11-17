@@ -796,6 +796,7 @@ The Keys... button opens every key that can be changed, on two pages.
 | Displays | Enemy Air Ranges | `hotkey_enemy_air_range` | Ctrl | |
 | Displays | Enemy Scan Ranges | `hotkey_enemy_scan_range` | Alt | |
 | Displays | Survey Toggle | `hotkey_survey_toggle` | Caps Lock | see Survey toggle key |
+| Displays | Bug report | `hotkey_bug_report` | F12 | see Bug reports |
 
 The keys of the Actions page show a letter. Click the field and press the new key, Del clears the key and Esc keeps the
 old one. The keys are letters and digits (the settings hold the character code of the upper case letter, 81 for Q); the
@@ -952,6 +953,29 @@ of what it would otherwise: it is hidden while a surveyor is selected or the Sur
 is. The Survey button itself keeps its state but shows yellow hash marks at both ends while the key is on; turning the
 key off returns the display and the button to normal. The survey display that a selected surveyor turns on goes off
 again as soon as the surveyor is deselected.
+
+### Bug reports
+
+One key press collects what is needed to reproduce a bug. The key is F12 by default (the Bug report row on the Displays
+page of the Keys dialog, `hotkey_bug_report`, None switches it off); it acts once for every press, not while it is held,
+and works during a game on the map, also while the computer players play (then without `game.dta`: press it again in
+your turn for a save).
+The game creates a new numbered folder `bugreports/001`, `002` and so on in the game folder (the folder of
+`settings.json`) and a message box tells where it is:
+
+| File | What it holds |
+|---|---|
+| `screen.bmp` | the screen as you see it, taken before the message box appears |
+| `game.dta` | the game, saved the way the Files menu saves it, also while units are busy (not in network games) |
+| `stdout.txt`, `ai_log.txt`, `ai_log.prev.txt` | copies of the logs, when they exist |
+| `settings.json` | a copy of the settings |
+| `info.txt` | game version, date and time, turn, map, play mode, the teams (human or computer, difficulty), the selected unit, the mouse position on the map in grid squares, and the line "Describe what went wrong here:" |
+
+To load the saved game on the same or another computer, copy `game.dta` into the save folder (the game folder) as `save10.dta`
+(or another free slot; `info.txt` names the file name for the kind of game, such as `.hot` for hot seat games) and load it
+from the Load menu. A game on a custom map needs that map in its `maps` folder. To send a bug report, write what went
+wrong at the end of `info.txt` and send the whole folder (zipped), or at least `screen.bmp`, `game.dta` and `info.txt`.
+Debug builds also have the test command `[BUGREPORT]`.
 
 ### Repeat the last build
 

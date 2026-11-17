@@ -45,6 +45,8 @@ enum HotkeyAction : int32_t {
     HOTKEY_ENEMY_SCAN_RANGE,
     /* shows the survey display when the Survey button does not, and hides it when it does */
     HOTKEY_SURVEY_TOGGLE,
+    /* writes a bug report (bugreport.hpp) once for every press, F12 by default */
+    HOTKEY_BUG_REPORT,
     HOTKEY_COUNT
 };
 

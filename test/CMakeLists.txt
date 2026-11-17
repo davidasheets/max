@@ -46,6 +46,8 @@ add_executable(
     smartstring.cpp
     randommap.cpp
     ../src/randommap.cpp
+    bugreportfolder.cpp
+    ../src/bugreportfolder.cpp
 )
 
 if(NOT BUILD_SHARED_LIBS)

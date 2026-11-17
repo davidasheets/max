@@ -538,6 +538,21 @@ void Svga_LogicalToWindowCoordinates(float logical_x, float logical_y, float* wi
     }
 }
 
+bool Svga_CaptureScreen(const char* filename) {
+    /* the screen of the game as the player sees it: the 8 bit picture with the current palette */
+    if (!sdlPaletteSurface || !filename) {
+        return false;
+    }
+
+    if (!SDL_SaveBMP(sdlPaletteSurface, filename)) {
+        SDL_Log("Svga: saving the screen to %s failed: %s", filename, SDL_GetError());
+
+        return false;
+    }
+
+    return true;
+}
+
 bool Svga_GetPaletteSurfaceData(uint8_t* buffer, int32_t buffer_size, uint8_t* palette_out) {
     if (!sdlPaletteSurface || !buffer) {
         return false;
