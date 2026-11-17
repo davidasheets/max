@@ -310,6 +310,9 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
 - **Attack requests:** the attack reserve keeps at most max(4, 2 x factories) open requests; in the original a factory
   that could not start its unit made tens of thousands of tasks in one turn and hung long games.
 - **Threat maps:** a threat map cache large enough for 8 computer players.
+- **Builder requests:** a unit order that is dropped also drops its request for a factory, and an order that is put
+  back asks again only when its earlier request is gone. In the original a damaged unit asking for a repair unit in
+  every tick piled up hundreds of thousands of open requests, and every tick of the game slowed to a crawl.
 - **Unloading:** a transport that finds no square to unload its passenger gives up after 24 tries and waits for its
   next turn. The original spiralled over the whole map with one path search per square, again and again in the same
   turn, which could stall a game for many minutes.

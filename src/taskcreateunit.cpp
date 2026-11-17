@@ -165,12 +165,29 @@ void TaskCreateUnit::EndTurn() {
         const auto builder_type = Builder_GetBuilderType(m_team, unit_type);
 
         if (builder_type != INVALID_ID) {
-            SmartPointer<TaskObtainUnits> task_obtain_units = new (std::nothrow) TaskObtainUnits(this, site);
+            /* the builder can be taken away again and again (RemoveUnit puts the task back here): a request for a
+             * builder that is still open is used again, a new one each time piled up hundreds of thousands of
+             * waiting requests in a few turns and slowed every tick of the game to a crawl
+             */
+            bool is_requested = false;
+
+            for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end;
+                 ++it) {
+                if ((*it).GetType() == TaskType_TaskObtainUnits && (*it).GetParent() == this) {
+                    is_requested = true;
+                    break;
+                }
+            }
+
             op_state = CREATE_UNIT_STATE_OBTAININING_BUILDER;
 
-            task_obtain_units->AddUnit(builder_type);
+            if (!is_requested) {
+                SmartPointer<TaskObtainUnits> task_obtain_units = new (std::nothrow) TaskObtainUnits(this, site);
 
-            TaskManager.AppendTask(*task_obtain_units);
+                task_obtain_units->AddUnit(builder_type);
+
+                TaskManager.AppendTask(*task_obtain_units);
+            }
 
         } else {
             RemoveSelf();
@@ -410,6 +427,24 @@ bool TaskCreateUnit::IsUnitStillNeeded() {
 
                 builder = nullptr;
                 m_parent = nullptr;
+
+                /* its request for a builder goes too: left behind it waited for ever, and a task that asks for the
+                 * unit again in every tick (a damaged unit that wants a repair unit) piled up hundreds of thousands
+                 */
+                {
+                    SmartList<Task> requests;
+
+                    for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End();
+                         it != it_end; ++it) {
+                        if ((*it).GetType() == TaskType_TaskObtainUnits && (*it).GetParent() == this) {
+                            requests.PushBack(*it);
+                        }
+                    }
+
+                    for (auto it = requests.Begin(), it_end = requests.End(); it != it_end; ++it) {
+                        (*it).RemoveSelf();
+                    }
+                }
 
                 TaskManager.RemoveTask(*this);
 
