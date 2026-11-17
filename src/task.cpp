@@ -22,6 +22,7 @@
 #include "task.hpp"
 
 #include <format>
+#include <iterator>
 
 #include "access.hpp"
 #include "ai.hpp"
@@ -46,7 +47,7 @@ static const std::string Task_TaskNames[] = {"Activate",
                                              "Attack",
                                              "AttackReserve",
                                              "AutoSurvey",
-                                             "Unknown",
+                                             "AutoBulldozer",
                                              "CheckAssaults",
                                              "ClearZone",
                                              "CreateUnit",
@@ -89,12 +90,25 @@ static const std::string Task_TaskNames[] = {"Activate",
                                              "Transport",
                                              "UpdateTerrain",
                                              "Upgrade",
-                                             "WaitToAttack"};
+                                             "WaitToAttack",
+                                             "AutoRepair",
+                                             "AutoSupply"};
+
+static_assert(std::size(Task_TaskNames) == TaskType_TaskAutoSupply + 1, "every task type needs a name");
 
 static SmartList<UnitInfo>* Task_GetUnitList(ResourceID unit_type);
 
 std::string_view Task_GetName(Task* task) {
-    return task ? std::string_view(Task_TaskNames[task->GetType()]) : std::string_view("");
+    if (!task) {
+        return std::string_view("");
+    }
+
+    /* a task type without a name (a new task added without one) must not read past the table */
+    if (task->GetType() >= std::size(Task_TaskNames)) {
+        return std::string_view("Unknown");
+    }
+
+    return std::string_view(Task_TaskNames[task->GetType()]);
 }
 
 void Task_RemindMoveFinished(UnitInfo* unit, bool priority) {

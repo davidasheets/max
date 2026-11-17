@@ -203,6 +203,29 @@ bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, Resource
             continue;
         }
 
+        /* standing next to a building of the complex already: take the material, no free square needed */
+        UnitInfo* adjacent_building = nullptr;
+
+        for (auto building = UnitsManager_StationaryUnits.Begin(), building_end = UnitsManager_StationaryUnits.End();
+             building != building_end; ++building) {
+            if ((*building).GetComplex() == candidate.complex && (*building).hits > 0 &&
+                Task_IsAdjacent(building->Get(), unit->grid_x, unit->grid_y)) {
+                adjacent_building = building->Get();
+                break;
+            }
+        }
+
+        if (adjacent_building) {
+            AILOG(log, "{}: take {} material from the complex.", label, amount);
+
+            unit->transfer_cargo = -amount;
+            unit->SetParent(adjacent_building);
+
+            UnitsManager_SetNewOrder(unit, ORDER_TRANSFER, ORDER_STATE_INIT);
+
+            return true;
+        }
+
         bool found = false;
         Point best;
         UnitInfo* best_building = nullptr;

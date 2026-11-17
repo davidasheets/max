@@ -22,15 +22,16 @@
 #include "turnsummary.hpp"
 
 #include <SDL3/SDL.h>
-#include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <nlohmann/json.hpp>
 
 #include "complex.hpp"
 #include "ctinfo.hpp"
 #include "economyreport.hpp"
 #include "enums.hpp"
 #include "resource_manager.hpp"
+#include "unit.hpp"
 #include "units_manager.hpp"
 
 using json = nlohmann::json;
@@ -71,19 +72,32 @@ static void TurnSummary_GetStores(uint16_t team, int32_t& credits, int32_t& mate
         fuel += complex->fuel;
     }
 
-    for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
-         it != it_end; ++it) {
-        if ((*it).team == team) {
-            materials += (*it).storage;
-        }
-    }
+    /* the cargo of the units by its kind: a fuel tanker carries fuel and a gold truck gold, not material; the gold
+     * of a truck is not in the gold reserve of the team either, so it is left out
+     */
+    const auto add_cargo = [team, &materials, &fuel](SmartList<UnitInfo>& units) {
+        for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
+            if ((*it).team != team || (*it).storage <= 0) {
+                continue;
+            }
 
-    for (auto it = UnitsManager_MobileAirUnits.Begin(), it_end = UnitsManager_MobileAirUnits.End(); it != it_end;
-         ++it) {
-        if ((*it).team == team) {
-            materials += (*it).storage;
+            switch (ResourceManager_GetUnit((*it).GetUnitType()).GetCargoType()) {
+                case Unit::CargoType::CARGO_TYPE_RAW: {
+                    materials += (*it).storage;
+                } break;
+
+                case Unit::CargoType::CARGO_TYPE_FUEL: {
+                    fuel += (*it).storage;
+                } break;
+
+                default: {
+                } break;
+            }
         }
-    }
+    };
+
+    add_cargo(UnitsManager_MobileLandSeaUnits);
+    add_cargo(UnitsManager_MobileAirUnits);
 }
 
 static void TurnSummary_GetCounters(uint16_t team, TurnOverviewSnapshot& snapshot) {

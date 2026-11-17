@@ -976,7 +976,7 @@ class EliminationModel : public AiSettingsModel {
     static constexpr int32_t RowCount{16};
     static constexpr int32_t GameRowCount{12};
 
-    int32_t values[RowCount];
+    int32_t values[RowCount]{};
     bool in_game;
     bool elimination_locked;
     bool rules_locked;
@@ -1006,6 +1006,7 @@ public:
             values[8] = MiningSpare_IsOn() ? 1 : 0;
             values[9] = AutoBulldozers_IsOn() ? 1 : 0;
             values[10] = AutoRepair_IsOn() ? 1 : 0;
+            values[11] = AutoSupply_IsOn() ? 1 : 0;
 
         } else {
             values[0] = settings->GetNumericValue("eliminate_units");
@@ -1578,6 +1579,11 @@ constexpr AiSettingsLayout AiSettingsMenu_LongLabelLayout{PREFSPIC, 30, 370, {10
 /* Many rows: the rows start higher and the information box is shorter, so that every row keeps 16 pixels. */
 constexpr AiSettingsLayout AiSettingsMenu_TallLayout{PREFSPIC, 30, 370, {108, 12, 292, 29}, 38, 20, 150,
                                                      336,      44, 383, {95, 168, 241}};
+/* Long labels and many rows (the Rules dialog has 16): the rows start higher and the information box is shorter, as in
+ * the tall layout, so that every row keeps 16 pixels and none runs into the information box.
+ */
+constexpr AiSettingsLayout AiSettingsMenu_TallLongLabelLayout{PREFSPIC, 30, 370, {108, 12, 292, 29}, 38, 20, 165,
+                                                              336,      44, 383, {95, 168, 241}};
 constexpr int32_t AiSettingsMenu_SmallLayoutRows{9};
 constexpr int32_t AiSettingsMenu_LargeLayoutRows{14};
 constexpr int32_t AiSettingsMenu_MaxRows{20};
@@ -1595,7 +1601,8 @@ AiSettingsLayout AiSettingsMenu_GetModelLayout(const AiSettingsModel& model) {
 
 const AiSettingsLayout& AiSettingsMenu_GetLayout(const AiSettingsModel& model) {
     if (model.HasLongLabels()) {
-        return AiSettingsMenu_LongLabelLayout;
+        return model.GetLayoutRowCount() <= AiSettingsMenu_LargeLayoutRows ? AiSettingsMenu_LongLabelLayout
+                                                                           : AiSettingsMenu_TallLongLabelLayout;
     }
 
     if (model.GetLayoutRowCount() <= AiSettingsMenu_SmallLayoutRows) {

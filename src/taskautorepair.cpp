@@ -353,8 +353,8 @@ bool TaskAutoRepair::PickJob(bool& material_needed) {
             for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
                 UnitInfo* const unit2 = it->Get();
 
-                if (unit2->team != m_team || !AutoRepair_IsRepairTarget(unit2) || IsUnreachable(unit2) ||
-                    !AutoUnits_InArea(&*unit, unit2->grid_x, unit2->grid_y) ||
+                if (unit2 == &*unit || unit2->team != m_team || !AutoRepair_IsRepairTarget(unit2) ||
+                    IsUnreachable(unit2) || !AutoUnits_InArea(&*unit, unit2->grid_x, unit2->grid_y) ||
                     AutoRepair_IsClaimedByOther(unit2, &*unit)) {
                     continue;
                 }
@@ -373,8 +373,8 @@ bool TaskAutoRepair::PickJob(bool& material_needed) {
              it != it_end; ++it) {
             UnitInfo* const unit2 = it->Get();
 
-            if (!AutoRepair_IsUpgradeTarget(unit2) || IsUnreachable(unit2) ||
-                !AutoUnits_InArea(&*unit, unit2->grid_x, unit2->grid_y) ||
+            if (unit2 == &*unit || unit2->team != m_team || !AutoRepair_IsUpgradeTarget(unit2) ||
+                IsUnreachable(unit2) || !AutoUnits_InArea(&*unit, unit2->grid_x, unit2->grid_y) ||
                 AutoRepair_IsClaimedByOther(unit2, &*unit)) {
                 continue;
             }
@@ -405,6 +405,26 @@ bool TaskAutoRepair::PickJob(bool& material_needed) {
 
     for (const auto& candidate : candidates) {
         UnitInfo* const unit2 = candidate.unit2;
+
+        /* standing next to it already: the job needs no free square around it (in a crowded base the squares next to
+         * the unit are often all taken, the repair unit's own square among them)
+         */
+        if (Task_IsAdjacent(unit2, unit->grid_x, unit->grid_y)) {
+            if (OrderJob(*unit2, candidate.repair)) {
+                target = unit2;
+                stand_square = Point(unit->grid_x, unit->grid_y);
+                repair_job = candidate.repair;
+                AutoRepair_Claim(&*unit, unit2);
+
+                return true;
+            }
+
+            /* it stands next to the unit but the cargo does not pay for the job */
+            material_needed = true;
+
+            continue;
+        }
+
         const int32_t size = (unit2->flags & BUILDING) ? 2 : 1;
         bool found = false;
         Point best;
@@ -445,22 +465,6 @@ bool TaskAutoRepair::PickJob(bool& material_needed) {
                   unit2->grid_y + 1);
 
             MarkUnreachable(unit2);
-
-            continue;
-        }
-
-        if (Task_IsAdjacent(unit2, unit->grid_x, unit->grid_y)) {
-            if (OrderJob(*unit2, candidate.repair)) {
-                target = unit2;
-                stand_square = Point(unit->grid_x, unit->grid_y);
-                repair_job = candidate.repair;
-                AutoRepair_Claim(&*unit, unit2);
-
-                return true;
-            }
-
-            /* it stands next to the unit but the cargo does not pay for the job */
-            material_needed = true;
 
             continue;
         }

@@ -1496,6 +1496,8 @@ void GameManager_RenderMinimap() {
  * frame, so overlays like the rename field or the loading screens cannot leave stale text behind */
 static Button* Gamemanager_TurnOverviewButton{nullptr};
 static int32_t Gamemanager_TurnOverviewPage{0};
+/* the overview was drawn at the last frame, its corner goes back to the unit display when it stops */
+static bool Gamemanager_TurnOverviewShowing{false};
 /* the info lines of the selected unit, DrawTurnOverview redraws them above its rows every frame (item 57) */
 static SmartString Gamemanager_InfoName;
 static SmartString Gamemanager_InfoStatus;
@@ -1532,7 +1534,7 @@ bool GameManager_IsTurnOverviewActive() {
 }
 
 void GameManager_DrawTurnOverview() {
-    static bool was_showing{false};
+    bool& was_showing = Gamemanager_TurnOverviewShowing;
     WindowInfo* window = WindowManager_GetWindow(WINDOW_CORNER_FLIC);
 
     /* the flic animation would fight the overview rows, it stays away while the overview shows */
@@ -10400,6 +10402,12 @@ void GameManager_MenuDeinitDisplayControls() {
     if (GameManager_DisplayControlsInitialized) {
         delete Gamemanager_FlicButton;
         Gamemanager_FlicButton = nullptr;
+
+        /* the click button of the turn overview and the checklist panel belong to this game screen (items 57, 50) */
+        GameManager_TurnOverviewClearButton();
+        Gamemanager_TurnOverviewShowing = false;
+        Gamemanager_TurnOverviewPage = 0;
+        Checklist_ClosePanel();
 
         GameManager_MenuDeinitButtons();
 

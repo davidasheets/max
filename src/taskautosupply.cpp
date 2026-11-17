@@ -337,6 +337,25 @@ bool TaskAutoSupply::PickJob(bool& material_needed) {
 
     for (const auto& candidate : candidates) {
         UnitInfo* const unit2 = candidate.unit2;
+
+        /* standing next to it already: the delivery needs no free square around the builder (in a crowded base the
+         * squares next to it are often all taken, the truck's own square among them)
+         */
+        if (Task_IsAdjacent(unit2, unit->grid_x, unit->grid_y)) {
+            if (OrderJob(*unit2)) {
+                target = unit2;
+                stand_square = Point(unit->grid_x, unit->grid_y);
+                AutoSupply_Claim(&*unit, unit2);
+
+                return true;
+            }
+
+            /* it stands next to the builder but the truck has no cargo for it */
+            material_needed = true;
+
+            continue;
+        }
+
         bool found = false;
         Point best;
         int32_t best_distance{0};
@@ -375,21 +394,6 @@ bool TaskAutoSupply::PickJob(bool& material_needed) {
                   unit2->grid_y + 1);
 
             MarkUnreachable(unit2);
-
-            continue;
-        }
-
-        if (Task_IsAdjacent(unit2, unit->grid_x, unit->grid_y)) {
-            if (OrderJob(*unit2)) {
-                target = unit2;
-                stand_square = Point(unit->grid_x, unit->grid_y);
-                AutoSupply_Claim(&*unit, unit2);
-
-                return true;
-            }
-
-            /* it stands next to the builder but the truck has no cargo for it */
-            material_needed = true;
 
             continue;
         }
