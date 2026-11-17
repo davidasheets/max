@@ -26,14 +26,24 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <utility>
 #include <variant>
 #include <vector>
 
+/// Transparent string hash, so a map keyed by std::string can be searched with a string_view or a literal without
+/// building a temporary std::string.
+struct SettingsStringHash {
+    using is_transparent = void;
+
+    [[nodiscard]] size_t operator()(std::string_view key) const noexcept { return std::hash<std::string_view>{}(key); }
+};
+
 class Settings {
 public:
     using SettingValue = std::variant<int32_t, std::string>;
+    using LoadedSettings = std::unordered_map<std::string, SettingValue, SettingsStringHash, std::equal_to<>>;
 
     struct SettingDefinition {
         SettingValue default_value;
@@ -46,8 +56,8 @@ public:
     [[nodiscard]] bool Load();
     [[nodiscard]] bool Save();
 
-    [[nodiscard]] int32_t GetNumericValue(const std::string& key, int32_t default_value = 0) const;
-    [[nodiscard]] std::string GetStringValue(const std::string& key, const std::string& default_value = "") const;
+    [[nodiscard]] int32_t GetNumericValue(std::string_view key, int32_t default_value = 0) const;
+    [[nodiscard]] std::string GetStringValue(std::string_view key, const std::string& default_value = "") const;
 
     void SetNumericValue(const std::string& key, int32_t value);
     void SetStringValue(const std::string& key, const std::string& value);
@@ -58,7 +68,7 @@ private:
     void ValidateNames();
 
     std::filesystem::path m_filepath;
-    std::unique_ptr<std::unordered_map<std::string, SettingValue>> m_loaded_settings;
+    std::unique_ptr<LoadedSettings> m_loaded_settings;
     std::unique_ptr<std::vector<std::pair<std::string, SettingDefinition>>> m_setting_definitions;
 };
 

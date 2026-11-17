@@ -32,6 +32,9 @@ GameRulesHandler::~GameRulesHandler() {}
 bool GameRulesHandler::LoadScript(const Mission& mission) {
     bool result;
 
+    m_builder_type_cache.clear();
+    m_is_builder_type_cacheable = false;
+
     if (m_interpreter) {
         m_game_rules_script.clear();
         Scripter::DestroyContext(m_interpreter);
@@ -75,6 +78,9 @@ bool GameRulesHandler::LoadScript(const Mission& mission) {
                 }
             }
 
+            m_builder_type_cache.clear();
+            m_is_builder_type_cacheable = result && !mission.HasGameRules();
+
         } else {
             SDL_Log("%s.", error.c_str());
             SDL_assert(0);
@@ -98,6 +104,16 @@ ResourceID GameRulesHandler::GetBuilderType(const uint16_t team, const ResourceI
     SDL_assert(m_interpreter);
 
     if (m_interpreter) {
+        const uint32_t cache_key = (static_cast<uint32_t>(team) << 16) | static_cast<uint32_t>(unit_type);
+
+        if (m_is_builder_type_cacheable) {
+            auto it = m_builder_type_cache.find(cache_key);
+
+            if (it != m_builder_type_cache.end()) {
+                return it->second;
+            }
+        }
+
         if (Scripter::RunScript(m_interpreter, "return max_get_builder_type(...)", args, results, &error)) {
             if (results.size() == 1) {
                 auto builder_type = static_cast<ResourceID>(std::get<int64_t>(results[0]));
@@ -112,6 +128,10 @@ ResourceID GameRulesHandler::GetBuilderType(const uint16_t team, const ResourceI
                     case TRAINHAL: {
                         result = builder_type;
                     } break;
+                }
+
+                if (m_is_builder_type_cacheable) {
+                    m_builder_type_cache[cache_key] = result;
                 }
             }
 
@@ -204,6 +224,9 @@ bool GameRulesHandler::GetMissionLoadout(const uint16_t team, const std::string&
     SDL_assert(m_interpreter);
 
     if (m_interpreter) {
+        // clan loadout scripts are free to change script globals
+        m_builder_type_cache.clear();
+
         Scripter::ScriptParameters args{static_cast<int64_t>(team), static_cast<std::string>(clan_id),
                                         static_cast<int64_t>(supplies.team_gold)};
 

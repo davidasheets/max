@@ -806,6 +806,95 @@ bool AiPlayer::IsAbleToAttack(UnitInfo* attacker, ResourceID target_type, uint16
     return result;
 }
 
+namespace {
+
+enum EnemyVisibilityKind {
+    ENEMY_VISIBILITY_COMPLETE = 0,
+    ENEMY_VISIBILITY_STEALTH_SEA,
+    ENEMY_VISIBILITY_STEALTH_LAND,
+    ENEMY_VISIBILITY_KIND_COUNT
+};
+
+struct EnemyVisibilityCache {
+    std::vector<std::pair<const HeatMap*, uint64_t>> sources;
+    int32_t width{0};
+    int32_t height{0};
+    bool valid{false};
+    std::vector<uint8_t> cells;  // column major (x * height + y), 1 if any source team sees the square
+};
+
+EnemyVisibilityCache AiPlayer_EnemyVisibility[PLAYER_TEAM_MAX][ENEMY_VISIBILITY_KIND_COUNT];
+
+}  // namespace
+
+/// Returns the union of the given teams' heat maps (column major, index x * height + y), rebuilt only when one of the
+/// heat maps changed or the set of heat maps differs from the cached one.
+static const uint8_t* AiPlayer_GetEnemyVisibility(uint16_t player_team, int32_t kind, HeatMap* const* heat_maps,
+                                                  int32_t team_count, int32_t width, int32_t height) {
+    EnemyVisibilityCache& cache = AiPlayer_EnemyVisibility[player_team][kind];
+    bool is_current = cache.valid && cache.width == width && cache.height == height;
+    int32_t source_count = 0;
+
+    for (int32_t team = 0; team < team_count; ++team) {
+        if (heat_maps[team]) {
+            if (is_current && (source_count >= static_cast<int32_t>(cache.sources.size()) ||
+                               cache.sources[source_count].first != heat_maps[team] ||
+                               cache.sources[source_count].second != heat_maps[team]->GetChangeCounter())) {
+                is_current = false;
+            }
+
+            ++source_count;
+        }
+    }
+
+    if (is_current && source_count == static_cast<int32_t>(cache.sources.size())) {
+        return cache.cells.data();
+    }
+
+    cache.sources.clear();
+    cache.width = width;
+    cache.height = height;
+    cache.valid = true;
+    cache.cells.assign(static_cast<size_t>(width) * height, 0);
+
+    for (int32_t team = 0; team < team_count; ++team) {
+        const HeatMap* heat_map = heat_maps[team];
+
+        if (!heat_map) {
+            continue;
+        }
+
+        cache.sources.emplace_back(heat_map, heat_map->GetChangeCounter());
+
+        const std::vector<HeatMapCell>& source_cells = heat_map->GetCells();
+        const int32_t source_width = heat_map->GetWidth();
+        const int32_t max_x = std::min(width, source_width);
+        const int32_t max_y = std::min(height, heat_map->GetHeight());
+
+        for (int32_t y = 0; y < max_y; ++y) {
+            const HeatMapCell* row = &source_cells[static_cast<size_t>(y) * source_width];
+
+            for (int32_t x = 0; x < max_x; ++x) {
+                uint32_t value;
+
+                if (kind == ENEMY_VISIBILITY_STEALTH_SEA) {
+                    value = row[x].stealth_sea;
+                } else if (kind == ENEMY_VISIBILITY_STEALTH_LAND) {
+                    value = row[x].stealth_land;
+                } else {
+                    value = row[x].complete;
+                }
+
+                if (value > 0) {
+                    cache.cells[static_cast<size_t>(x) * height + y] = 1;
+                }
+            }
+        }
+    }
+
+    return cache.cells.data();
+}
+
 ThreatMap* AiPlayer::GetThreatMap(int32_t risk_level, int32_t caution_level, bool is_for_attacking) {
     ThreatMap* result;
 
@@ -935,22 +1024,18 @@ ThreatMap* AiPlayer::GetThreatMap(int32_t risk_level, int32_t caution_level, boo
             }
         }
 
+        const int32_t map_width = ResourceManager_MapSize.x;
+        const int32_t map_height = ResourceManager_MapSize.y;
+
         if (risk_level == 7) {
             auto world = ResourceManager_GetActiveWorld();
+            const uint8_t* sea_visible = AiPlayer_GetEnemyVisibility(player_team, ENEMY_VISIBILITY_STEALTH_SEA,
+                                                                     heat_maps, team_count, map_width, map_height);
 
-            for (int32_t x = 0; x < ResourceManager_MapSize.x; ++x) {
-                for (int32_t y = 0; y < ResourceManager_MapSize.y; ++y) {
+            for (int32_t x = 0; x < map_width; ++x) {
+                for (int32_t y = 0; y < map_height; ++y) {
                     if (world->GetSurfaceType(x, y) == SURFACE_TYPE_WATER) {
-                        bool is_found = false;
-
-                        for (int32_t team = 0; team < team_count; ++team) {
-                            if (heat_maps[team] && heat_maps[team]->GetStealthSea(x, y)) {
-                                is_found = true;
-                                break;
-                            }
-                        }
-
-                        if (!is_found) {
+                        if (!sea_visible[static_cast<size_t>(x) * map_height + y]) {
                             AiPlayer_ThreatMaps[index].damage_potential_map[x][y] = 0x00;
                         }
                     }
@@ -958,23 +1043,25 @@ ThreatMap* AiPlayer::GetThreatMap(int32_t risk_level, int32_t caution_level, boo
             }
         }
 
-        for (int32_t team = 0; team < team_count; ++team) {
-            for (int32_t x = 0; x < ResourceManager_MapSize.x; ++x) {
-                for (int32_t y = 0; y < ResourceManager_MapSize.y; ++y) {
-                    bool is_visible = false;
+        {
+            int32_t kind = ENEMY_VISIBILITY_COMPLETE;
 
-                    if (heat_maps[team]) {
-                        if (risk_level == 6) {
-                            is_visible = heat_maps[team]->GetStealthSea(x, y) > 0;
-                        } else if (risk_level == 5 || risk_level == 4) {
-                            is_visible = heat_maps[team]->GetStealthLand(x, y) > 0;
-                        } else {
-                            is_visible = heat_maps[team]->GetComplete(x, y) > 0;
-                        }
-                    }
+            if (risk_level == 6) {
+                kind = ENEMY_VISIBILITY_STEALTH_SEA;
+            } else if (risk_level == 5 || risk_level == 4) {
+                kind = ENEMY_VISIBILITY_STEALTH_LAND;
+            }
 
-                    if (is_visible) {
-                        AiPlayer_ThreatMaps[index].damage_potential_map[x][y] |= 0x8000;
+            const uint8_t* visible =
+                AiPlayer_GetEnemyVisibility(player_team, kind, heat_maps, team_count, map_width, map_height);
+
+            for (int32_t x = 0; x < map_width; ++x) {
+                int16_t* column = AiPlayer_ThreatMaps[index].damage_potential_map[x];
+                const uint8_t* visible_column = &visible[static_cast<size_t>(x) * map_height];
+
+                for (int32_t y = 0; y < map_height; ++y) {
+                    if (visible_column[y]) {
+                        column[y] |= 0x8000;
                     }
                 }
             }

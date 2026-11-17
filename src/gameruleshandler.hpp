@@ -24,6 +24,7 @@
 
 #include <cstdint>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "mission.hpp"
@@ -37,6 +38,12 @@ struct LoadoutResult {
 class GameRulesHandler {
     std::string m_game_rules_script;
     void* m_interpreter{nullptr};
+
+    /// Results of max_get_builder_type per (team, unit type). Only used with the default game rules: the default
+    /// function depends on constant tables only, while a mission's own rules may read game state. Cleared whenever
+    /// the interpreter is created or re-loaded and whenever other scripts run in it.
+    std::unordered_map<uint32_t, ResourceID> m_builder_type_cache;
+    bool m_is_builder_type_cacheable{false};
 
     [[nodiscard]] bool InitClanLoadoutRules();
 

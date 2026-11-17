@@ -40,7 +40,12 @@ struct Context {
     uint8_t m_type;
     uint64_t m_timestamp;
     uint64_t m_timebudget;
+    std::unordered_map<std::string, int> m_chunks;  ///< registry references of compiled short scripts, by script text
 };
+
+/// Only short scripts (the per call snippets like "return max_get_builder_type(...)") are kept compiled.
+static constexpr size_t ChunkCacheMaxScriptSize = 256;
+static constexpr size_t ChunkCacheMaxEntries = 64;
 
 using MaxEnumType = std::vector<std::pair<const char*, int>>;
 using MaxRegistryKeyType = std::string;
@@ -1187,7 +1192,27 @@ bool RunScript(void* const handle, const std::string script, const ScriptParamet
     bool local_result;
 
     if (context and context->m_lua) {
-        if ((luaL_loadbuffer(context->m_lua, script.data(), script.size(), "script")) != LUA_OK) {
+        bool is_loaded = false;
+
+        if (script.size() <= ChunkCacheMaxScriptSize) {
+            auto it = context->m_chunks.find(script);
+
+            if (it != context->m_chunks.end()) {
+                lua_rawgeti(context->m_lua, LUA_REGISTRYINDEX, it->second);
+                is_loaded = true;
+            }
+        }
+
+        if (!is_loaded && (luaL_loadbuffer(context->m_lua, script.data(), script.size(), "script")) == LUA_OK) {
+            if (script.size() <= ChunkCacheMaxScriptSize && context->m_chunks.size() < ChunkCacheMaxEntries) {
+                lua_pushvalue(context->m_lua, -1);
+                context->m_chunks.emplace(script, luaL_ref(context->m_lua, LUA_REGISTRYINDEX));
+            }
+
+            is_loaded = true;
+        }
+
+        if (!is_loaded) {
             std::string local_error = lua_tostring(context->m_lua, -1);
             lua_pop(context->m_lua, 1);
 

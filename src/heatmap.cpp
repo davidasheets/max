@@ -26,6 +26,10 @@
 #include "smartfile.hpp"
 #include "unitinfo.hpp"
 
+static uint64_t HeatMap_ChangeCounter = 0;
+
+void HeatMap::MarkChanged() noexcept { m_change_counter = ++HeatMap_ChangeCounter; }
+
 HeatMap::HeatMap(int32_t width, int32_t height, uint16_t team, HeatMapQualifier sea_qualifier,
                  HeatMapQualifier land_qualifier, const HeatMapCallouts& callouts)
     : m_width(width),
@@ -37,6 +41,7 @@ HeatMap::HeatMap(int32_t width, int32_t height, uint16_t team, HeatMapQualifier 
       m_callouts(callouts) {
     SDL_assert(width > 0);
     SDL_assert(height > 0);
+    MarkChanged();
 }
 
 HeatMap::HeatMap(SmartFileReader& file, int32_t width, int32_t height, uint16_t team, HeatMapQualifier sea_qualifier,
@@ -50,6 +55,7 @@ HeatMap::HeatMap(SmartFileReader& file, int32_t width, int32_t height, uint16_t 
       m_callouts(callouts) {
     SDL_assert(width > 0);
     SDL_assert(height > 0);
+    MarkChanged();
     Load(file);
 }
 
@@ -62,6 +68,8 @@ bool HeatMap::Add(const UnitInfo* unit, int32_t grid_x, int32_t grid_y, uint32_t
 
     const size_t index = GetIndex(grid_x, grid_y);
     HeatMapCell& cell = m_cells[index];
+
+    MarkChanged();
 
     // Check stealth qualifiers and update respective maps with transition callouts
     if (m_sea_qualifier && m_sea_qualifier(unit)) {
@@ -110,6 +118,8 @@ bool HeatMap::Remove(const UnitInfo* unit, int32_t grid_x, int32_t grid_y) {
 
     const size_t index = GetIndex(grid_x, grid_y);
     HeatMapCell& cell = m_cells[index];
+
+    MarkChanged();
 
     // Check stealth qualifiers and update respective maps with underflow protection
     if (m_sea_qualifier && m_sea_qualifier(unit)) {
@@ -181,6 +191,8 @@ bool HeatMap::IsVisible(const UnitInfo* unit) const noexcept {
 }
 
 void HeatMap::Clear() noexcept {
+    MarkChanged();
+
     for (auto& cell : m_cells) {
         cell.complete = 0;
         cell.stealth_sea = 0;
@@ -192,10 +204,15 @@ void HeatMap::Save(SmartFileWriter& file) const noexcept {
     file.Write(m_cells.data(), m_cells.size() * sizeof(HeatMapCell));
 }
 
-void HeatMap::Load(SmartFileReader& file) noexcept { file.Read(m_cells.data(), m_cells.size() * sizeof(HeatMapCell)); }
+void HeatMap::Load(SmartFileReader& file) noexcept {
+    MarkChanged();
+    file.Read(m_cells.data(), m_cells.size() * sizeof(HeatMapCell));
+}
 
 void HeatMap::LoadV70(SmartFileReader& file, uint32_t map_cell_count) noexcept {
     SDL_assert(map_cell_count == m_cells.size());
+
+    MarkChanged();
 
     // Allocate temporary buffers for the three V70 int8_t arrays
     std::vector<int8_t> legacy_complete(map_cell_count);

@@ -390,7 +390,7 @@ static std::vector<std::pair<std::string, Settings::SettingDefinition>> Settings
 }
 
 Settings::Settings()
-    : m_loaded_settings(std::make_unique<std::unordered_map<std::string, SettingValue>>()),
+    : m_loaded_settings(std::make_unique<LoadedSettings>()),
       m_setting_definitions(
           std::make_unique<std::vector<std::pair<std::string, SettingDefinition>>>(Settings_GetDefinitions())) {}
 
@@ -708,19 +708,20 @@ static json Settings_ToJsonValue(const std::string& key, const Settings::Setting
  */
 template <typename T>
 static const T* Settings_FindDefaultValue(
-    const std::vector<std::pair<std::string, Settings::SettingDefinition>>& definitions, const std::string& key) {
+    const std::vector<std::pair<std::string, Settings::SettingDefinition>>& definitions, std::string_view key) {
     auto it = std::find_if(definitions.begin(), definitions.end(),
                            [&key](const auto& pair) { return pair.first == key; });
 
     if (it == definitions.end()) {
-        SDL_Log("Error: Settings key \"%s\" is not defined.", key.c_str());
+        SDL_Log("Error: Settings key \"%s\" is not defined.", std::string(key).c_str());
         SDL_assert(0);
 
         return nullptr;
     }
 
     if (!std::holds_alternative<T>(it->second.default_value)) {
-        SDL_Log("Error: Settings key \"%s\" requested as the wrong type, it is defined as %s.", key.c_str(),
+        SDL_Log("Error: Settings key \"%s\" requested as the wrong type, it is defined as %s.",
+                std::string(key).c_str(),
                 std::holds_alternative<int32_t>(it->second.default_value) ? "numeric" : "string");
         SDL_assert(0);
 
@@ -730,7 +731,7 @@ static const T* Settings_FindDefaultValue(
     return &std::get<T>(it->second.default_value);
 }
 
-[[nodiscard]] int32_t Settings::GetNumericValue(const std::string& key, int32_t default_value) const {
+[[nodiscard]] int32_t Settings::GetNumericValue(std::string_view key, int32_t default_value) const {
     auto it = m_loaded_settings->find(key);
 
     if (it != m_loaded_settings->end() && std::holds_alternative<int32_t>(it->second)) {
@@ -746,7 +747,7 @@ static const T* Settings_FindDefaultValue(
     return default_value;
 }
 
-[[nodiscard]] std::string Settings::GetStringValue(const std::string& key, const std::string& default_value) const {
+[[nodiscard]] std::string Settings::GetStringValue(std::string_view key, const std::string& default_value) const {
     auto it = m_loaded_settings->find(key);
 
     if (it != m_loaded_settings->end() && std::holds_alternative<std::string>(it->second)) {

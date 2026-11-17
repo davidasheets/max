@@ -283,6 +283,16 @@ public:
      */
     [[nodiscard]] const std::vector<HeatMapCell>& GetCells() const noexcept { return m_cells; }
 
+    /**
+     * \brief Gets the change counter of this heat map.
+     *
+     * Every write to the cell values (Add, Remove, Clear, Load, LoadV70) gives the heat map a new, process wide unique
+     * value, so a derived result can be reused as long as the counter (and the heat map's address) is unchanged.
+     *
+     * \return The current change counter.
+     */
+    [[nodiscard]] uint64_t GetChangeCounter() const noexcept { return m_change_counter; }
+
 private:
     [[nodiscard]] size_t GetIndex(int32_t grid_x, int32_t grid_y) const noexcept;
     [[nodiscard]] bool IsValidCoordinate(int32_t grid_x, int32_t grid_y) const noexcept;
@@ -292,6 +302,10 @@ private:
     uint16_t m_team;
 
     std::vector<HeatMapCell> m_cells;
+
+    uint64_t m_change_counter{0};
+
+    void MarkChanged() noexcept;
 
     HeatMapQualifier m_sea_qualifier;
     HeatMapQualifier m_land_qualifier;

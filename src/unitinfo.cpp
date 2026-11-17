@@ -5173,6 +5173,12 @@ void UnitInfo::SetSpriteFrameForTerrain(int32_t target_grid_x, int32_t target_gr
 }
 
 void UnitInfo::Animate() {
+    // Nothing below can have an effect for a unit that does not hover, is not a sea unit or sea mine and is not the
+    // selected unit, so skip the settings lookup for the (many) other units.
+    if (!(flags & (HOVERING | MOBILE_SEA_UNIT)) && GetUnitType() != SEAMINE && GameManager_SelectedUnit != this) {
+        return;
+    }
+
     if (ResourceManager_GetSettings()->GetNumericValue("effects")) {
         bool is_unit_moved = false;
 
