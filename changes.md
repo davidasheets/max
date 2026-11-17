@@ -1,7 +1,7 @@
 # Changes in this version of M.A.X. Port
 
-Everything this branch (`feature/custom-maps`) adds to M.A.X. Port v0.7.2 (klei1984), from 28 October to
-17 November 2026, in about 190 commits. Item numbers (#) are those of `docs/plans/ROADMAP.md`. Details of every option
+Everything this branch (`feature/custom-maps`) adds to M.A.X. Port v0.7.2 (klei1984), from 28 October 2026 on, in
+about 190 commits. This file is updated with every change that is committed. Item numbers (#) are those of `docs/plans/ROADMAP.md`. Details of every option
 are in `README.md`.
 
 **Conventions kept throughout:**
@@ -420,6 +420,9 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   Windows through WSL. Many games run at once.
   - Can be stopped and resumed safely.
   - Writes reports in Markdown and CSV.
+  - Before each run it copies the current language, help and resource files into the test folder, and stops with a
+    clear message if the original game files (`MAX.RES`, `COLOR.PAL`, the 24 planets) are missing there. A test game
+    whose planet file is missing stops with a message instead of crashing.
 - **AI test plan 1:** 10 experiments with 2,192 games, all run with one command.
 - **Test commands (#46):** debug builds take commands such as `[HELP]`, `[POS]`, `[GOTO x y]`, `[SELECT id]`, `[LOG]`,
   `[DEBRIS n]`, `[UNIT TYPE team]`, `[CARGO n]`, `[HITS n]`, `[RULES]`, `[RULE NAME 0/1]`, `[ENDTURN]`, `[CENTER id]`,

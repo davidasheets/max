@@ -18,6 +18,15 @@ scoped work to Sonnet subagents. They capture how the previous session worked an
   is still the local `cmake/versions.cmake`, which shouldn't be committed." Never commit that file.
 - Commit trailer (use the attribution lines the session reminder gives; last session used):
   `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and a `Claude-Session:` line.
+- `changes.md` (repository root) lists everything the branch adds, by topic (setup and maps, rules, unit commands,
+  auto units, displays, panels, keys, settings menus, AI controls, AI behaviour, bug fixes, saving, speed, test tools,
+  still open). David asked (2026-11-17) that it is kept up to date: every commit that changes what a player, the AI or
+  the test tools do updates `changes.md` in the same commit (or the commit right after it). Roadmap-only commits need
+  no entry. Move items from "Still open" when they are done.
+- Bundles: the device file copy (`device_commit_files`) can deliver an earlier upload again when the same staged file
+  name is reused; give every bundle a new name (e.g. `max-port-<commit>.bundle`), commit it to
+  `D:\Games\max-dev\bundles\`, then copy it over `max-port.bundle` on the PC and check `git bundle list-heads` shows
+  the new commit before telling David.
 - Item numbers (1-56 so far) are shared vocabulary with David; keep using them. Open items and plans:
   `docs/plans/ROADMAP.md`, `docs/plans/items-40-43.md` (a copy is in the claude.ai project as claude/items-40-43-plan.md).
 
