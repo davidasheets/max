@@ -119,6 +119,16 @@ Findings to look at (passed, but not ideal):
 | 8d | Test: economy drivers (surveyors, builder cargo and stock counted against mines, 5C 4E start, constructor cap) | S | Sonnet, test only | plan docs/plans/ai-economy-drivers.md |
 | 62 | Bug: the economy display is messed up — find out what David sees (screenshot or description of the wrong values), diagnose and fix | M | Opus investigates, then Sonnet | bug report |
 | 63 | Bug: the unit display showed several hit lines at the same time, overlapping each other — reproduce, diagnose the status line drawing, fix | M | Opus investigates, then Sonnet | bug report |
+| 68 | (in progress) AI test combat metrics: kills and losses by value, territory held, turn of the first attack, in the autoplay metrics and the aitest report | S | Opus plan, Sonnet | David 2026-11-17 |
+| 69 | Automatic AI baseline check: a fixed aitest spec run after each bundle, report compared with the previous baseline to catch AI regressions | S | Opus | David 2026-11-17 |
+| 70 | AI defends mines: raids on mines and builders get a response (nearby combat units, a turret order); check in test games first | M | Opus investigates, then Sonnet | David 2026-11-17 |
+| 71 | AI economy preset "Auto": chosen from map size, resources and team count, mapping decided from aitest results | S-M | Opus + aitest | David 2026-11-17 |
+| 72 | (in progress) Faster late game: AI threat/heat maps updated only where units moved instead of rebuilt (largest cost of 8-team late turns) | M | Opus plan, Sonnet | David 2026-11-17 |
+| 73 | (in progress) Bug report key: one key (and a test command) saves the game, a screenshot and the logs into one numbered folder | S | Opus plan, Sonnet | David 2026-11-17 |
+| 74 | Rolling autosaves: keep the autosaves of the last N turns (setting, off = today's behaviour) | S | Sonnet | David 2026-11-17 |
+| 75 | Control groups: Ctrl+1-9 stores the selected group, 1-9 selects it, a second press centres the map; keys on the Keys page, switchable off | M | Opus plan, Sonnet | David 2026-11-17 |
+| 76 | (in progress) Auto scouting: Auto popup button for scouts and fast units, explores unseen squares in its work area and keeps away from enemy fire | M | Opus plan, Sonnet | David 2026-11-17 |
+| 77 | Screenshot checks for dialogs: harness scripts in the repo, a command opens every settings dialog and page and compares with reference images | S-M | Opus | David 2026-11-17 |
 
 Fixed (rule `bulldozer_pile_fix`, Rules dialog, default on): large debris pickup counted the 2x2 from the bulldozer's
 own square and swept up small debris next to the pile; the rule counts from the pile (`UnitInfo_GetDebrisOrigin`).
