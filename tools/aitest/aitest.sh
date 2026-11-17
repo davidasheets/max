@@ -26,8 +26,8 @@ case "$COMMAND" in
         STATUS=0
         "$HERE/run_local.sh" "$HERE/experiments/$NAME.json" "$2" || STATUS=$?
         # stopped (Ctrl+C): no report, the next run goes on; failed games: the report of the others, exit 1
-        if [ "$STATUS" -eq 130 ]; then
-            exit 130
+        if [ "$STATUS" -eq 130 ] || [ "$STATUS" -eq 2 ]; then
+            exit "$STATUS"
         fi
         "$0" report "$NAME" || true
         exit "$STATUS"

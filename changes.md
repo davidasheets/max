@@ -392,6 +392,8 @@ Bugs of the original game that are fixed.
   - Writes reports in Markdown and CSV.
   - Each run copies the current language, help and resource files into the test folder and stops with a clear message
     if the original game files (`MAX.RES`, `COLOR.PAL`, the 24 planets) are missing there.
+  - The first run configures and builds the release game itself (also after a configure that stopped half way) and
+    stops the plan with a message when the build or the test folder is not ready.
 - **AI test plan 1:** 10 experiments with 2,192 games, all run with one command.
 - **Test commands (#46):** debug builds take commands such as `[HELP]`, `[POS]`, `[GOTO x y]`, `[SELECT id]`, `[LOG]`,
   `[DEBRIS n]`, `[UNIT TYPE team]`, `[CARGO n]`, `[HITS n]`, `[RULES]`, `[RULE NAME 0/1]`, `[ENDTURN]`, `[CENTER id]`,

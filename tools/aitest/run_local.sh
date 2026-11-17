@@ -16,7 +16,15 @@ export AITEST_RUN_ROOT=${AITEST_RUN_ROOT:-$REPO/localtest/run}
 
 if [ ! -x "$BUILD/max-port" ]; then
     cd "$REPO"
-    [ -d "$BUILD" ] || cmake --preset linux-x64-release
+    # configure when the build folder has no build files yet, also after a configure that stopped half way (it
+    # downloads the libraries from GitHub; a failed download leaves the folder without build.ninja)
+    if [ ! -f "$BUILD/build.ninja" ]; then
+        if ! cmake --preset linux-x64-release; then
+            echo "aitest: configuring $BUILD failed (see the messages above; a failed download from GitHub is the" >&2
+            echo "aitest: usual cause, run the same command again)" >&2
+            exit 2
+        fi
+    fi
     cmake --build "$BUILD" --target max-port -j "$(nproc)"
 fi
 

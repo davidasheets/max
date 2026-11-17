@@ -27,6 +27,9 @@ for SPEC in $(ls "$PLAN"/*.json | sort); do
     if [ "$STATUS" -eq 130 ]; then
         echo "stopped; run the same command again to go on where it stopped"
         exit 130
+    elif [ "$STATUS" -eq 2 ]; then
+        echo "stopped: the test setup is not ready (see the message above); fix it and run the same command again"
+        exit 2
     elif [ "$STATUS" -eq 0 ]; then
         echo "$NAME finished $(date '+%Y-%m-%d %H:%M')" >> "$DONE"
     else
