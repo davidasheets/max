@@ -1,8 +1,8 @@
 # Changes in this version of M.A.X. Port
 
-Everything this branch (`feature/custom-maps`) adds to M.A.X. Port v0.7.2 (klei1984), from 28 October 2026 on, in
-about 190 commits. This file is updated with every change that is committed. Item numbers (#) are those of `docs/plans/ROADMAP.md`. Details of every option
-are in `README.md`.
+How this version differs from the original game as found in M.A.X. Port v0.7.2 (klei1984): the current state of every
+addition and fix, not a history of how they were made. Item numbers (#) are those of `docs/plans/ROADMAP.md`. Details of
+every option are in `README.md`.
 
 **Conventions kept throughout:**
 - Every new piece of interface can be switched off.
@@ -57,7 +57,6 @@ Contents:
   - Lobby and chat pages for teams 5-8.
   - The lobby says which versions cannot play together, and warns about a different build.
 - **Voices of teams 5-8 (#10):** teams 5-8 play their voice lines from WAV files when present, and are silent otherwise.
-  They no longer play unrelated voices when they take the lead or end a turn.
 
 ### Computer opponents
 - **Landing distance:** the "Computer opponent distance" slider (0-100% of the map diagonal) keeps computer opponents
@@ -165,9 +164,8 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 - **Debris** [colour], with the **Debris value**: debris is drawn as a ring with its material inside.
   - The number is centred and has a black outline.
   - The ring is open, so units on the debris show through.
-  - Values at the right and bottom map edge are shown too.
 - **Flash under bulldozer**: debris with your bulldozer parked on it, not clearing, blinks.
-- **Upgradeable buildings, Upgradeable units** [colour]: upgrade arrows. They also update when the AI upgrade path is used.
+- **Upgradeable buildings, Upgradeable units** [colour]: upgrade arrows on what can be upgraded to the researched values.
 - **Idle constructors, Idle engineers, Idle surveyors** [colour each]: stripes on idle builders.
 - **Grid lines**: Off, Even or Odd emphasised lines, dotted.
 
@@ -203,15 +201,13 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 ### Other
 - The landing site label.
 - Survey toggle marks.
-- The survey display keeps working after deselecting a unit.
 - Debug views show AI builder lines, eco-sphere points, bulldozer lines and the names of finished builders.
 
 ---
 
 ## 6. Panels, buttons, reports and warnings
 
-- **Top bar:** Move and Tasks buttons in the End Turn style (Tasks once read "Remaining tasks"). The cursor no longer
-  vanishes over the top bar, and the buttons are redrawn after menus.
+- **Top bar:** Move and Tasks buttons in the End Turn style, left of End Turn.
 - **Economy tab (#13):** per-turn economy history, kept in saves, with charts for each total row. In debug view it cycles
   through the teams.
 - **Turn overview (#57):**
@@ -245,8 +241,7 @@ All keys are on the Keys dialog:
 
 ## 8. Settings menus
 
-- **More Preferences hub (#65):** buttons Rules, Displays, Controls, Keys and AI. The old checkboxes and the separate
-  Colors window are gone.
+- **More Preferences hub (#65):** buttons Rules, Displays, Controls, Keys and AI.
 - **One dialog style:**
   - Pages, with the Page row labelled "Page 2 of 4" (#81).
   - Switches, named choices, numbers and keys.
@@ -254,8 +249,7 @@ All keys are on the Keys dialog:
   - Defaults, Cancel and Done.
 - **Colour buttons (#65, #80):** a colour button on every row with a colour opens a 32-colour grid to the right of the
   button. Colours follow Cancel and Done.
-  - The ResetClr button (#81) puts back only the colours.
-  - Defaults now puts back only the values.
+  - The ResetClr button (#81) puts back only the colours; Defaults puts back only the values.
 - **Controls:** pages Unit actions, Panel buttons and Moves (queued moves and the five auto unit move times).
 - **Settings file:** `settings.json` is merged on install instead of overwritten.
 
@@ -304,7 +298,7 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   - Computer players keep a fuel margin for one more generator.
   - They switch their fuel mines on first at the start of a turn.
   - They use spare mining capacity, through the rule.
-- **Mines:** mines for the minimum take any rich enough site. Turrets planned in the same turn no longer share a square.
+- **Mines:** mines for the minimum take any rich enough site. Turrets planned in the same turn get squares of their own.
   A team waiting for its first factory still gets the plant it needs for builders.
 - **Early economy:** with Material priority on, the computers use Max Material and keep the last 24 material for
   planned mines.
@@ -313,83 +307,59 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
 - **Upgrades:** the AI upgrades its units with repair units when the rule is on.
 - **Pick-ups:** waiting builders are picked up by transports.
 - **Rushing a winner:** computers rush a team that is about to win (targeting weight).
-- **Attack requests:** the attack reserve keeps a limited number of open requests. A factory that could not start its
-  unit used to make tens of thousands of tasks in one turn, which hung the game at turn 96 in long games.
-- **Threat maps:** a larger threat map cache, so 8 computer players no longer rebuild each other's maps over and over.
+- **Attack requests:** the attack reserve keeps at most max(4, 2 x factories) open requests; in the original a factory
+  that could not start its unit made tens of thousands of tasks in one turn and hung long games.
+- **Threat maps:** a threat map cache large enough for 8 computer players.
 
 ---
 
 ## 11. Bug fixes
 
+Bugs of the original game that are fixed.
+
 ### Crashes and hangs
-- The path search could loop until memory ran out (`std::bad_alloc`). Found with a fuzz test; the destination square is
-  no longer expanded.
-- A crash when a builder's construction site was gone (the `SpawnNewUnit` assertion).
-- A crash placing a building next to a builder that waits on its finished building.
-- A crash when a computer player ended its turn while the Files menu was open.
-- Two crashes found by test games: the escort task after its target was gone, and a unit losing its path in the middle of
-  a step.
-- A crash in the chat window with teams 5-8.
-- The **fuel freeze:** negative storage made a complex unable to run anything for the rest of the game. Storage can no
-  longer go below 0, and generators without fuel go off.
-- Units waiting in the attack queue blocked the end of the turn forever after a load. The queue is now restored, and
-  stuck fire orders are dropped.
-- A stranded finished factory unit (the assertion `unit->storage > 0`). It is brought out before the factory builds
-  again.
+- The path search could loop until memory ran out (`std::bad_alloc`); the destination square is not expanded.
+- A builder whose construction site is gone ends its build (logged) instead of crashing (the `SpawnNewUnit` assertion).
+- A computer player ending its turn while the Files menu is open does not crash.
+- An escort whose target is gone, and a unit that loses its path in the middle of a step, do not crash.
+- The **fuel freeze:** storage never goes below 0 and generators without fuel go off. In the original a negative stock
+  left a complex unable to run anything for the rest of the game.
+- Units waiting in the attack queue are put back into it after a load, and stuck fire orders are dropped, so the end of
+  a turn is not blocked forever.
+- A finished factory unit stranded in its factory is brought out before the factory builds again (the assertion
+  `unit->storage > 0`).
 
 ### Game logic
-- **Build list:** a click during the scroll animation could build the wrong unit.
-- **Zero-health surveyor (#36):** stale map entries of units picked up mid-move, with a repair on load.
-- **Unit ids:** ids could be handed out twice (the alien team overflowed into team 1). They are now unique, and units are
-  renumbered on load.
-- **Fill/Empty and transfer** skipped factories that were building.
-- **Default build speed** stuck after the first pick (#58).
-- **False trapped-builder warnings** for 2x2 buildings (#40), for the site's own tape, and for engineers on their own
-  square.
-- **Debris overflow** warned for an empty bulldozer.
-- **Auto repair units** did not move in crowded bases (bug 61, fixed in the review of items 48-57). That review also:
-  - limited auto upgrade to own units;
-  - made the Rules dialog read Auto supply in a running game;
-  - fixed the turn overview's fuel and gold counts and its clearing on a new game.
-- **Wrong voices:** teams 5-8 played wrong voices when taking the lead or ending a turn.
-- **Message log** texts were freed the wrong way, which is undefined behaviour.
-
-### Interface
-- The mouse cursor vanished over the top bar (the window cursor table was read past its end).
-- The Tasks panel left gaps and did not redraw the map when it closed.
-- The Move and Tasks buttons were not redrawn after the Files menu.
-- A Move button that was switched off stayed on screen.
-- The survey display broke after deselecting a unit.
-- Upgrade arrows did not update when the AI upgrade path changed values.
-
-### Builds
-- Build warnings, including the Windows release build and the enet strict aliasing warning.
-
----
+- **Build list:** a click during the scroll animation builds the unit that was clicked.
+- **Zero-health surveyor (#36):** units picked up in the middle of a move leave no stale map entries, and loading repairs
+  such entries (rule Remove lost units).
+- **Unit ids** are never handed out twice; units sharing an id are renumbered on load.
+- **Mining shortages:** see the rule Use spare mining.
+- **Message log** texts are freed the way they were allocated.
 
 ## 12. Saving, loading and stability
 
-- **Safe saving:** saves are written to a temporary file and replace the old one only once the write is complete. Write
-  errors are reported, and a checksum ends every save. The autosave backups only move up after a good autosave.
-- **Safe loading:** damaged or cut saves are marked DAMAGED and refused instead of crashing.
+- **Safe saving:** saves are written to a temporary file that replaces the old save only when the write is complete.
+  Write errors are reported, and a checksum ends every save. The autosave backups only move up after a good autosave.
+- **Safe loading:** damaged or cut saves are marked DAMAGED and refused, they do not crash the game.
 - **Settings and loadouts:** both are written the same safe way. An unreadable `settings.json` is kept as
   `settings.json.broken`.
 - **Clean turn starts:**
   - The autosave is written at the start of a turn, after production and before the computer players move.
   - The end of a turn waits for aircraft landing or taking off and for units between squares.
   - Units in the middle of an action are kept in saves.
-  - A load no longer overwrites the last autosave.
+  - A load keeps the last autosave (it is next written when the loaded game reaches its next turn).
 - **Safe AI turn save (#2):** see Rules.
 - **Unit audit:** a report-only consistency check of units, the map and containers after every load and at each turn
   start.
-- **Release builds:** a failed internal check is logged once instead of stopping the game.
+- **Release builds:** a failed internal check is logged once and the game goes on.
 
 ---
 
 ## 13. Speed
 
-- **Computer turns:** much faster, with identical results (#66, #72):
-  - the task list search no longer walks the whole list;
+- **Computer turns:** much faster, with the same results (#66, #72):
+  - task removal searches the task list from its end;
   - the attack request explosion is capped;
   - the threat map cache is larger;
   - each team's view of the enemy is cached;
@@ -398,7 +368,7 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   - idle units skip their animation step.
 - **Fast computer turns:** see section 3.
 
-| Measured | Before | After |
+| Measured | Original | This version |
 |---|---|---|
 | 8 teams, 100 turns (test game) | 517 s | 87 s |
 | 4 teams, 100 turns | 1-7 min | 16-24 s |
@@ -420,9 +390,8 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   Windows through WSL. Many games run at once.
   - Can be stopped and resumed safely.
   - Writes reports in Markdown and CSV.
-  - Before each run it copies the current language, help and resource files into the test folder, and stops with a
-    clear message if the original game files (`MAX.RES`, `COLOR.PAL`, the 24 planets) are missing there. A test game
-    whose planet file is missing stops with a message instead of crashing.
+  - Each run copies the current language, help and resource files into the test folder and stops with a clear message
+    if the original game files (`MAX.RES`, `COLOR.PAL`, the 24 planets) are missing there.
 - **AI test plan 1:** 10 experiments with 2,192 games, all run with one command.
 - **Test commands (#46):** debug builds take commands such as `[HELP]`, `[POS]`, `[GOTO x y]`, `[SELECT id]`, `[LOG]`,
   `[DEBRIS n]`, `[UNIT TYPE team]`, `[CARGO n]`, `[HITS n]`, `[RULES]`, `[RULE NAME 0/1]`, `[ENDTURN]`, `[CENTER id]`,

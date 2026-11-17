@@ -22,7 +22,10 @@ scoped work to Sonnet subagents. They capture how the previous session worked an
   auto units, displays, panels, keys, settings menus, AI controls, AI behaviour, bug fixes, saving, speed, test tools,
   still open). David asked (2026-11-17) that it is kept up to date: every commit that changes what a player, the AI or
   the test tools do updates `changes.md` in the same commit (or the commit right after it). Roadmap-only commits need
-  no entry. Move items from "Still open" when they are done.
+  no entry. Move items from "Still open" when they are done. `changes.md` describes only the final state compared with
+  the original game, never the history of the branch: change an entry when its feature changes (no "once read",
+  "no longer", "now"), and do not list fixes of bugs that this branch itself introduced; only bugs of the original game
+  go under Bug fixes.
 - Bundles: the device file copy (`device_commit_files`) can deliver an earlier upload again when the same staged file
   name is reused; give every bundle a new name (e.g. `max-port-<commit>.bundle`), commit it to
   `D:\Games\max-dev\bundles\`, then copy it over `max-port.bundle` on the PC and check `git bundle list-heads` shows
