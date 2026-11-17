@@ -339,7 +339,8 @@ Bugs of the original game that are fixed.
 - **Build list:** a click during the scroll animation builds the unit that was clicked.
 - **Zero-health surveyor (#36):** units picked up in the middle of a move leave no stale map entries, and loading repairs
   such entries (rule Remove lost units).
-- **Unit ids** are never handed out twice; units sharing an id are renumbered on load.
+- **Unit ids:** a team's id counter that starts over skips ids still in use, so no id is handed out twice; units of
+  older saves that share an id are renumbered on load.
 - **Mining shortages:** see the rule Use spare mining.
 - **Message log** texts are freed the way they were allocated.
 

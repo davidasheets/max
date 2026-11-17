@@ -25,7 +25,10 @@ scoped work to Sonnet subagents. They capture how the previous session worked an
   no entry. Move items from "Still open" when they are done. `changes.md` describes only the final state compared with
   the original game, never the history of the branch: change an entry when its feature changes (no "once read",
   "no longer", "now"), and do not list fixes of bugs that this branch itself introduced; only bugs of the original game
-  go under Bug fixes.
+  go under Bug fixes. For every bug fixed, decide by reading the code and the history (no test needed) whether it
+  was in the original game (M.A.X. Port v0.7.2, before 2026-10-28; `git log d0a31e5^..HEAD -- FILE` shows what the branch
+  changed): if it was, add its fix to `changes.md` (Bug fixes, or AI behaviour changes for AI stalls); if this branch's
+  own code caused it, leave it out and say so to David when reporting the fix.
 - Bundles: the device file copy (`device_commit_files`) can deliver an earlier upload again when the same staged file
   name is reused; give every bundle a new name (e.g. `max-port-<commit>.bundle`), commit it to
   `D:\Games\max-dev\bundles\`, then copy it over `max-port.bundle` on the PC and check `git bundle list-heads` shows
