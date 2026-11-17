@@ -2617,6 +2617,78 @@ void DrawMap_RenderSurveyDisplay(DrawMapBuffer* drawmap) {
 static constexpr int32_t DrawMap_RubbleCircleSize{38};
 static constexpr int32_t DrawMap_RubbleRingWidth{2};
 
+/* Draws a text with its drawn pixels (not the font box, which has room for descenders below the digits) centered on
+ * (center_x, center_y) of the window, with a black outline of one pixel around every pixel of the glyphs (all eight
+ * neighbours), clipped to the window.
+ */
+static void DrawMap_RenderCenteredOutlinedText(WindowInfo* window, const char* text, double center_x, double center_y,
+                                               uint8_t text_color, uint8_t outline_color) {
+    const int32_t text_width = Text_GetWidth(text) + 2;
+    const int32_t text_height = Text_GetHeight() + 2;
+    /* the glyphs are drawn in one color on a background of another one, the drawn pixels are those that differ */
+    const uint8_t background = text_color == 1 ? 2 : 1;
+    std::vector<uint8_t> glyphs(static_cast<size_t>(text_width) * text_height, background);
+
+    Text_Blit(&glyphs[text_width + 1], text, text_width - 2, text_width, text_color);
+
+    int32_t min_x = text_width;
+    int32_t min_y = text_height;
+    int32_t max_x = -1;
+    int32_t max_y = -1;
+
+    for (int32_t y = 0; y < text_height; ++y) {
+        for (int32_t x = 0; x < text_width; ++x) {
+            if (glyphs[y * text_width + x] != background) {
+                min_x = std::min(min_x, x);
+                max_x = std::max(max_x, x);
+                min_y = std::min(min_y, y);
+                max_y = std::max(max_y, y);
+            }
+        }
+    }
+
+    if (max_x < 0) {
+        return;
+    }
+
+    const auto is_glyph = [&](int32_t x, int32_t y) {
+        return x >= 0 && y >= 0 && x < text_width && y < text_height && glyphs[y * text_width + x] != background;
+    };
+
+    /* the upper left pixel of the drawn glyphs on the window, so that their middle is at the center */
+    const int32_t left = static_cast<int32_t>(std::lround(center_x - (max_x - min_x + 1) / 2.0));
+    const int32_t top = static_cast<int32_t>(std::lround(center_y - (max_y - min_y + 1) / 2.0));
+    const int32_t window_width = WindowManager_MapWidth;
+    const int32_t window_height = WindowManager_MapHeight;
+
+    /* the outline and the glyphs, one pixel around the box of the glyphs */
+    for (int32_t y = min_y - 1; y <= max_y + 1; ++y) {
+        const int32_t screen_y = top + y - min_y;
+
+        if (screen_y < 0 || screen_y >= window_height) {
+            continue;
+        }
+
+        for (int32_t x = min_x - 1; x <= max_x + 1; ++x) {
+            const int32_t screen_x = left + x - min_x;
+
+            if (screen_x < 0 || screen_x >= window_width) {
+                continue;
+            }
+
+            uint8_t* const pixel = &window->buffer[screen_y * window->width + screen_x];
+
+            if (is_glyph(x, y)) {
+                *pixel = text_color;
+
+            } else if (is_glyph(x - 1, y - 1) || is_glyph(x, y - 1) || is_glyph(x + 1, y - 1) || is_glyph(x - 1, y) ||
+                       is_glyph(x + 1, y) || is_glyph(x - 1, y + 1) || is_glyph(x, y + 1) || is_glyph(x + 1, y + 1)) {
+                *pixel = outline_color;
+            }
+        }
+    }
+}
+
 void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed) {
     /* like the numbers of the survey markers, only when zoomed in far enough */
     if (!DrawMap_ShowRubbleMaterial || Gfx_ZoomLevel <= 16 || !drawmap->GetBuffer()) {
@@ -2689,12 +2761,14 @@ void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed)
         const int32_t circle_ulx = ulx + (tile_size - diameter) / 2;
         const int32_t circle_uly = uly + (tile_size - diameter) / 2;
 
-        /* in the off half of a flash the disc is filled with the debris color and the number turns black */
+        /* in the off half of a flash the number turns black with an outline in the debris color */
         const bool inverted = DrawMap_IsRubbleFlashedOff(unit);
-        const uint8_t disc_color = inverted ? static_cast<uint8_t>(DrawMap_ColorDebris) : COLOR_BLACK;
-        const int32_t text_color = inverted ? COLOR_BLACK : DrawMap_ColorDebris;
+        const uint8_t outline_color = inverted ? static_cast<uint8_t>(DrawMap_ColorDebris) : COLOR_BLACK;
+        const uint8_t text_color = inverted ? COLOR_BLACK : static_cast<uint8_t>(DrawMap_ColorDebris);
 
-        /* a dark disc with a blue ring of two pixels, the pixels are tested at their centers in doubled coordinates */
+        /* a ring of two pixels in the debris color, open inside so that the units on the debris stay visible; the
+         * pixels are tested at their centers in doubled coordinates
+         */
         for (int32_t y = 0; y < diameter; ++y) {
             uint8_t* line = &window->buffer[(circle_uly + y) * window->width + circle_ulx];
 
@@ -2702,20 +2776,16 @@ void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed)
                 const int32_t dx = 2 * x + 1 - diameter;
                 const int32_t dy = 2 * y + 1 - diameter;
                 const int32_t distance = dx * dx + dy * dy;
+                const int32_t inner = diameter - 2 * DrawMap_RubbleRingWidth;
 
-                if (distance <= diameter * diameter) {
-                    const int32_t inner = diameter - 2 * DrawMap_RubbleRingWidth;
-
-                    line[x] = (distance > inner * inner) ? static_cast<uint8_t>(DrawMap_ColorDebris) : disc_color;
+                if (distance <= diameter * diameter && distance > inner * inner) {
+                    line[x] = static_cast<uint8_t>(DrawMap_ColorDebris);
                 }
             }
         }
 
-        const int32_t width = std::min(tile_size, std::max(diameter, text_width + 2));
-        const int32_t height = std::min(tile_size, text_height + 2);
-
-        Text_TextBox(window->buffer, window->width, text.c_str(), ulx + (tile_size - width) / 2,
-                     uly + (tile_size - height) / 2, width, height, text_color, true);
+        DrawMap_RenderCenteredOutlinedText(window, text.c_str(), circle_ulx + diameter / 2.0,
+                                           circle_uly + diameter / 2.0, text_color, outline_color);
     }
 }
 
