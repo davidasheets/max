@@ -24,7 +24,10 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <array>
+#include <cctype>
 #include <cmath>
+#include <cstring>
 #include <ctime>
 #include <format>
 #include <memory>
@@ -9766,6 +9769,8 @@ struct CycleButtonLook {
     Rect inside;
     uint8_t face_color;
     uint8_t glyph_color;
+    /* the color of the lit edges of the glyph */
+    uint8_t light_color;
 };
 
 /* The picture of a cycle button is the picture of the Play button (PLAY_OF, PLAY_ON) scaled to the size of the button
@@ -9821,6 +9826,36 @@ static void GameManager_DrawCycleButtonImage(std::vector<uint8_t>& image, int32_
 
     look.face_color = static_cast<uint8_t>(face);
     look.glyph_color = static_cast<uint8_t>(glyph >= 0 ? glyph : (near_glyph >= 0 ? near_glyph : 230));
+
+    /* the lit edges of the Play glyph are the most frequent color inside the bevel that is clearly brighter than the
+     * face, the brightest one if none is
+     */
+    const auto brightness = [](int32_t color) {
+        return WindowManager_ColorPalette[color * 3 + 0] + WindowManager_ColorPalette[color * 3 + 1] +
+               WindowManager_ColorPalette[color * 3 + 2];
+    };
+    int32_t light = -1;
+    int32_t brightest = -1;
+
+    for (int32_t color = 0; color < 256; ++color) {
+        if (histogram[color] == 0 || color == face) {
+            continue;
+        }
+
+        if (brightest < 0 || brightness(color) > brightness(brightest)) {
+            brightest = color;
+        }
+
+        if (brightness(color) > brightness(face) + 40 && (light < 0 || histogram[color] > histogram[light])) {
+            light = color;
+        }
+    }
+
+    if (light < 0) {
+        light = brightest >= 0 ? brightest : 0xFF;
+    }
+
+    look.light_color = static_cast<uint8_t>(light);
     look.inside = {(source_x0 * width + source_width / 2) / source_width,
                    (source_y0 * height + source_height / 2) / source_height,
                    (source_x1 * width + source_width / 2) / source_width,
@@ -9871,24 +9906,119 @@ static void GameManager_DrawCycleButtonImage(std::vector<uint8_t>& image, int32_
     }
 }
 
+/* Item 64: the letter of the category button is drawn like the glyphs of Play and Pause: blocky strokes two pixels
+ * wide, lit on the edges that face up and left and shaded in the glyph color on the edges that face down and right.
+ * Letters that are not in the table fall back to the text font.
+ */
+struct CycleButtonGlyph {
+    char letter;
+    std::array<const char*, 9> rows;
+};
+
+static constexpr std::array<CycleButtonGlyph, 26> GameManager_CycleGlyphs{{
+    {'A', {".#####.", "#######", "##...##", "##...##", "#######", "#######", "##...##", "##...##", "##...##"}},
+    {'B', {"######.", "#######", "##...##", "######.", "######.", "##...##", "##...##", "#######", "######."}},
+    {'C', {".######", "#######", "##.....", "##.....", "##.....", "##.....", "##.....", "#######", ".######"}},
+    {'D', {"######.", "#######", "##...##", "##...##", "##...##", "##...##", "##...##", "#######", "######."}},
+    {'E', {"#######", "#######", "##.....", "##.....", "######.", "######.", "##.....", "#######", "#######"}},
+    {'F', {"#######", "#######", "##.....", "##.....", "######.", "######.", "##.....", "##.....", "##....."}},
+    {'G', {".######", "#######", "##.....", "##.....", "##..###", "##..###", "##...##", "#######", ".######"}},
+    {'H', {"##...##", "##...##", "##...##", "##...##", "#######", "#######", "##...##", "##...##", "##...##"}},
+    {'I', {"######", "######", "..##..", "..##..", "..##..", "..##..", "..##..", "######", "######"}},
+    {'J', {"....##", "....##", "....##", "....##", "....##", "....##", "##..##", "######", ".####."}},
+    {'K', {"##...##", "##..##.", "##.##..", "####...", "###....", "####...", "##.##..", "##..##.", "##...##"}},
+    {'L', {"##.....", "##.....", "##.....", "##.....", "##.....", "##.....", "##.....", "#######", "#######"}},
+    {'M', {"##....##", "###..###", "########", "##.##.##", "##....##", "##....##", "##....##", "##....##", "##....##"}},
+    {'N', {"##...##", "###..##", "###..##", "####.##", "##.####", "##..###", "##..###", "##...##", "##...##"}},
+    {'O', {".#####.", "#######", "##...##", "##...##", "##...##", "##...##", "##...##", "#######", ".#####."}},
+    {'P', {"######.", "#######", "##...##", "##...##", "#######", "######.", "##.....", "##.....", "##....."}},
+    {'Q', {".#####.", "#######", "##...##", "##...##", "##...##", "##.####", "##..##.", "#######", ".######"}},
+    {'R', {"######.", "#######", "##...##", "##...##", "#######", "######.", "##..##.", "##...##", "##...##"}},
+    {'S', {".######", "#######", "##.....", "######.", ".######", ".....##", ".....##", "#######", "######."}},
+    {'T', {"######", "######", "..##..", "..##..", "..##..", "..##..", "..##..", "..##..", "..##.."}},
+    {'U', {"##...##", "##...##", "##...##", "##...##", "##...##", "##...##", "##...##", "#######", ".#####."}},
+    {'V', {"##...##", "##...##", "##...##", "##...##", "##...##", ".##.##.", ".##.##.", "..###..", "..###.."}},
+    {'W', {"##....##", "##....##", "##....##", "##....##", "##.##.##", "##.##.##", "########", "###..###", "##....##"}},
+    {'X', {"##...##", "##...##", ".##.##.", "..###..", "..###..", "..###..", ".##.##.", "##...##", "##...##"}},
+    {'Y', {"##...##", "##...##", ".##.##.", ".#####.", "..###..", "..###..", "..###..", "..###..", "..###.."}},
+    {'Z', {"#######", "#######", "....##.", "...##..", "..##...", ".##....", "##.....", "#######", "#######"}},
+}};
+
+/* Draws the letter centered in the inside of the button, returns false when the table has no glyph for it */
+static bool GameManager_DrawCycleLetter(std::vector<uint8_t>& image, int32_t width, const CycleButtonLook& look,
+                                        const char* text) {
+    if (text == nullptr || text[0] == '\0' || text[1] != '\0') {
+        return false;
+    }
+
+    const char letter = static_cast<char>(std::toupper(static_cast<unsigned char>(text[0])));
+    const CycleButtonGlyph* glyph = nullptr;
+
+    for (const auto& entry : GameManager_CycleGlyphs) {
+        if (entry.letter == letter) {
+            glyph = &entry;
+            break;
+        }
+    }
+
+    if (glyph == nullptr) {
+        return false;
+    }
+
+    const int32_t glyph_width = static_cast<int32_t>(std::strlen(glyph->rows[0]));
+    const int32_t glyph_height = static_cast<int32_t>(glyph->rows.size());
+    const int32_t left = look.inside.ulx + (look.inside.lrx - look.inside.ulx - glyph_width) / 2;
+    const int32_t top = look.inside.uly + (look.inside.lry - look.inside.uly - glyph_height + 1) / 2;
+    const auto is_set = [&](int32_t x, int32_t y) {
+        return x >= 0 && y >= 0 && x < glyph_width && y < glyph_height && glyph->rows[y][x] == '#';
+    };
+
+    for (int32_t y = 0; y < glyph_height; ++y) {
+        for (int32_t x = 0; x < glyph_width; ++x) {
+            if (!is_set(x, y)) {
+                continue;
+            }
+
+            const int32_t lit = (!is_set(x - 1, y) ? 1 : 0) + (!is_set(x, y - 1) ? 1 : 0);
+            const int32_t shaded = (!is_set(x + 1, y) ? 1 : 0) + (!is_set(x, y + 1) ? 1 : 0);
+            const bool light = lit > shaded || (lit == shaded && !is_set(x, y - 1));
+
+            image[static_cast<size_t>(top + y) * width + left + x] = light ? look.light_color : look.glyph_color;
+        }
+    }
+
+    return true;
+}
+
 /* the pictures of a cycle button, the category button shows the letter of its category */
 static void GameManager_DrawCycleButton(Button* button, int32_t kind, int32_t width, int32_t height) {
     std::vector<uint8_t> image;
     CycleButtonLook up_look;
     CycleButtonLook down_look;
+    const char* const letter = (kind == 0) ? CycleButtons_GetLetter(CycleButtons_GetCategory()) : nullptr;
+    bool letter_drawn = true;
 
     GameManager_DrawCycleButtonImage(image, width, height, kind, false, up_look);
-    button->CopyUp(image.data());
-    GameManager_DrawCycleButtonImage(image, width, height, kind, true, down_look);
-    button->CopyDown(image.data());
 
     if (kind == 0) {
+        letter_drawn = GameManager_DrawCycleLetter(image, width, up_look, letter);
+    }
+
+    button->CopyUp(image.data());
+    GameManager_DrawCycleButtonImage(image, width, height, kind, true, down_look);
+
+    if (kind == 0) {
+        GameManager_DrawCycleLetter(image, width, down_look, letter);
+    }
+
+    button->CopyDown(image.data());
+
+    if (!letter_drawn) {
         Rect bounds = up_look.inside;
 
         Text_SetFont(GNW_TEXT_FONT_2);
 
-        button->SetCaption(CycleButtons_GetLetter(CycleButtons_GetCategory()), &bounds,
-                           FontColor(up_look.glyph_color, up_look.glyph_color, up_look.face_color),
+        button->SetCaption(letter, &bounds, FontColor(up_look.glyph_color, up_look.glyph_color, up_look.face_color),
                            FontColor(down_look.glyph_color, down_look.glyph_color, down_look.face_color));
 
         Text_SetFont(GNW_TEXT_FONT_5);
