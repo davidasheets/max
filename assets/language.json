@@ -10721,7 +10721,10 @@
 			"en-US": "No buildings other than generators are switched off."
 		},
 		"dde6": {
-			"en-US": "Remaining tasks"
+			"en-US": "Tasks"
+		},
+		"ddf6": {
+			"en-US": "N"
 		},
 		"dde7": {
 			"en-US": "Follow"

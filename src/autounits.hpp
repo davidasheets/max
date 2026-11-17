@@ -54,6 +54,18 @@ class TransporterMap;
  */
 [[nodiscard]] uint8_t AutoUnits_GetCautionLevel(uint16_t team);
 
+/* the unit avoids danger and a known enemy can fire at it if it stood on \p square (item 58): auto units do not drive
+ * to such a square, and not to a job at one
+ */
+[[nodiscard]] bool AutoUnits_IsSquareDangerous(UnitInfo* unit, Point square);
+
+/* An auto unit that avoids danger and has a move that has not started yet or is left from an earlier turn (move order
+ * with a path that waits for movement points, a move being started or waiting for its path) re-checks the end of the
+ * move: when a known enemy can fire at it the move is cancelled, the unit waits for orders and its claim on the job
+ * is released, so its task picks again. True if a move was cancelled.
+ */
+bool AutoUnits_CheckMoveDanger(UnitInfo* unit);
+
 /* A unit that avoids danger and stands where a known enemy can fire at it moves to the nearest square it can reach
  * that is out of fire. True if a move was ordered; false if the unit is safe, cannot move, no safe square is in
  * reach, or the same move was tried from this square in this turn already.

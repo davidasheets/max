@@ -36,6 +36,10 @@ enum CycleCategory : int32_t {
     CYCLE_CATEGORY_DAMAGED,
     CYCLE_CATEGORY_MOVES_LEFT,
     CYCLE_CATEGORY_SWITCHED_OFF,
+    /* switched off buildings that are not power generators or power stations, added last: the saved values of the
+     * categories before it keep their meaning
+     */
+    CYCLE_CATEGORY_OFF_NON_GENERATORS,
     CYCLE_CATEGORY_COUNT
 };
 

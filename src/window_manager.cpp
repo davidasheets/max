@@ -113,10 +113,10 @@ static WindowInfo windows[WINDOW_COUNT] = {
     WINDOW_ITEM(WINDOW_RECT(146, 66, 163, 81), WINDOW_WIDTH, 0, nullptr, WINDOW_CYCLE_CATEGORY_BUTTON),
     WINDOW_ITEM(WINDOW_RECT(146, 84, 163, 100), WINDOW_WIDTH, 0, nullptr, WINDOW_CYCLE_PREVIOUS_BUTTON),
     WINDOW_ITEM(WINDOW_RECT(146, 103, 163, 119), WINDOW_WIDTH, 0, nullptr, WINDOW_CYCLE_NEXT_BUTTON),
-    /* the small drop-down button left of End Turn (End Turn is at (390,2)-(461,22)) */
-    WINDOW_ITEM(WINDOW_RECT(250, 2, 387, 22), WINDOW_WIDTH, 0, nullptr, WINDOW_CHECKLIST_BUTTON),
+    /* the drop-down button left of End Turn, the size of End Turn (72x21 at (390,2)-(461,22)) */
+    WINDOW_ITEM(WINDOW_RECT(314, 2, 385, 22), WINDOW_WIDTH, 0, nullptr, WINDOW_CHECKLIST_BUTTON),
     /* the Move Units button left of the checklist button */
-    WINDOW_ITEM(WINDOW_RECT(196, 2, 247, 22), WINDOW_WIDTH, 0, nullptr, WINDOW_MOVE_UNITS_BUTTON)};
+    WINDOW_ITEM(WINDOW_RECT(238, 2, 309, 22), WINDOW_WIDTH, 0, nullptr, WINDOW_MOVE_UNITS_BUTTON)};
 
 void WindowManager_ResizeSimpleImage(ResourceID id, double scale) {
     uint8_t* resource = ResourceManager_LoadResource(id);

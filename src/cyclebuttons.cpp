@@ -63,6 +63,8 @@ const char* CycleButtons_GetLetter(int32_t category) {
             return _(dd87);
         case CYCLE_CATEGORY_MOVES_LEFT:
             return _(dd88);
+        case CYCLE_CATEGORY_OFF_NON_GENERATORS:
+            return _(ddf6);
         default:
             return _(dd89);
     }
@@ -80,6 +82,8 @@ const char* CycleButtons_GetName(int32_t category) {
             return _(dd7b);
         case CYCLE_CATEGORY_MOVES_LEFT:
             return _(dd7c);
+        case CYCLE_CATEGORY_OFF_NON_GENERATORS:
+            return _(dde4);
         default:
             return _(dd7d);
     }
@@ -97,6 +101,8 @@ const char* CycleButtons_GetEmptyMessage(int32_t category) {
             return _(dd81);
         case CYCLE_CATEGORY_MOVES_LEFT:
             return _(dd82);
+        case CYCLE_CATEGORY_OFF_NON_GENERATORS:
+            return _(dde5);
         default:
             return _(dd83);
     }
@@ -143,6 +149,10 @@ bool CycleButtons_IsInCategory(UnitInfo* unit, int32_t category, uint16_t team) 
             return DrawMap_IsBuildingOff(unit);
         }
 
+        case CYCLE_CATEGORY_OFF_NON_GENERATORS: {
+            return unit->GetUnitType() != POWGEN && unit->GetUnitType() != POWERSTN && DrawMap_IsBuildingOff(unit);
+        }
+
         default: {
             return false;
         }
@@ -164,7 +174,8 @@ static std::vector<UnitInfo*> CycleButtons_GetUnits(int32_t category, uint16_t t
     CycleButtons_Collect(UnitsManager_MobileLandSeaUnits, category, team, found);
     CycleButtons_Collect(UnitsManager_MobileAirUnits, category, team, found);
 
-    if (category == CYCLE_CATEGORY_DAMAGED || category == CYCLE_CATEGORY_SWITCHED_OFF) {
+    if (category == CYCLE_CATEGORY_DAMAGED || category == CYCLE_CATEGORY_SWITCHED_OFF ||
+        category == CYCLE_CATEGORY_OFF_NON_GENERATORS) {
         CycleButtons_Collect(UnitsManager_StationaryUnits, category, team, found);
     }
 

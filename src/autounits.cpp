@@ -35,9 +35,14 @@
 #include "enemyrange.hpp"
 #include "game_manager.hpp"
 #include "message_manager.hpp"
+#include "paths_manager.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
+#include "surveycoordination.hpp"
 #include "task.hpp"
+#include "taskautobulldozer.hpp"
+#include "taskautorepair.hpp"
+#include "taskautosupply.hpp"
 #include "transportermap.hpp"
 #include "unit.hpp"
 #include "unitinfo.hpp"
@@ -84,6 +89,67 @@ uint8_t AutoUnits_GetCautionLevel(uint16_t team) {
     return (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_PLAYER && !AutoUnits_IsAvoidDangerOn())
                ? CAUTION_LEVEL_NONE
                : CAUTION_LEVEL_AVOID_ALL_DAMAGE;
+}
+
+bool AutoUnits_IsSquareDangerous(UnitInfo* unit, Point square) {
+    return AutoUnits_AvoidsDanger(unit) && EnemyRange_IsSquareThreatened(unit, square);
+}
+
+bool AutoUnits_CheckMoveDanger(UnitInfo* unit) {
+    if (unit->GetOrder() != ORDER_MOVE || unit->hits <= 0 || !AutoUnits_AvoidsDanger(unit)) {
+        return false;
+    }
+
+    const auto state = unit->GetOrderState();
+    Point end;
+
+    if (state == ORDER_STATE_EXECUTING_ORDER) {
+        /* a move left from an earlier turn: its path waits for movement points */
+        if (unit->path == nullptr) {
+            return false;
+        }
+
+        end = Point(unit->path->GetEndX(), unit->path->GetEndY());
+
+    } else if (state == ORDER_STATE_INIT || state == ORDER_STATE_MOVE_INIT || state == ORDER_STATE_NEW_ORDER ||
+               state == ORDER_STATE_MOVE_GETTING_PATH) {
+        /* a move that is about to start or waits for its path */
+        end = Point(unit->move_to_grid_x, unit->move_to_grid_y);
+
+    } else {
+        return false;
+    }
+
+    if (end == Point(unit->grid_x, unit->grid_y) || !EnemyRange_IsSquareThreatened(unit, end)) {
+        return false;
+    }
+
+    AILOG(log, "Auto unit at [{},{}]: the move to [{},{}] is cancelled, enemy fire reaches it.", unit->grid_x + 1,
+          unit->grid_y + 1, end.x + 1, end.y + 1);
+
+    ResourceManager_GetPathsManager().RemoveRequest(unit);
+    unit->path = nullptr;
+
+    UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+
+    /* the task picks again, the claim on the job of the move is dropped */
+    if (unit->auto_survey) {
+        SurveyCoordination_Release(unit);
+    }
+
+    if (unit->auto_bulldozer) {
+        AutoBulldozer_Release(unit);
+    }
+
+    if (unit->auto_repair || unit->auto_upgrade) {
+        AutoRepair_Release(unit);
+    }
+
+    if (unit->auto_supply) {
+        AutoSupply_Release(unit);
+    }
+
+    return true;
 }
 
 bool AutoUnits_LeaveDanger(UnitInfo* unit) {
@@ -282,7 +348,11 @@ bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, Resource
                 return true;
             }
 
-            if (unit->speed > 0) {
+            if (unit->speed > 0 && AutoUnits_IsSquareDangerous(unit, best)) {
+                AILOG(log, "{}: the complex at [{},{}] is skipped, enemy fire reaches it.", label,
+                      best_building->grid_x + 1, best_building->grid_y + 1);
+
+            } else if (unit->speed > 0) {
                 unit->move_to_grid_x = best.x;
                 unit->move_to_grid_y = best.y;
 

@@ -426,6 +426,7 @@ static void Checklist_ClosePanel();
 static void Checklist_CreateButton(int32_t index);
 static void Checklist_UpdateButton();
 static bool Checklist_IsPanelOpen();
+static bool Checklist_IsMouseOverPanel(int32_t x, int32_t y);
 static void Checklist_SelectRow(int32_t row);
 /* the key values of the lines of the open checklist panel, handled in GameManager_ProcessKey (item 50) */
 static constexpr int32_t Checklist_KeyRow{0x2100};
@@ -8104,7 +8105,14 @@ void GameManager_ProcessInput() {
         }
     }
 
-    window_cursor = Cursor_GetDefaultWindowCursor(window_index);
+    /* the open checklist panel: its lines are buttons, the cursor is the hand and the map under them gets no click */
+    const bool is_over_checklist = Checklist_IsMouseOverPanel(GameManager_MouseX, GameManager_MouseY);
+
+    if (is_over_checklist) {
+        window_index = WINDOW_MAIN_WINDOW;
+    }
+
+    window_cursor = is_over_checklist ? static_cast<uint8_t>(CURSOR_HAND) : Cursor_GetDefaultWindowCursor(window_index);
 
     if (window_index == WINDOW_MAIN_MAP) {
         int32_t grid_x;
@@ -9675,52 +9683,111 @@ void GameManager_UpdateInfoDisplay(UnitInfo* unit) {
  */
 static std::unique_ptr<Image> GameManager_CycleBackgrounds[3];
 
-static void GameManager_DrawCycleButtonImage(std::vector<uint8_t>& image, int32_t width, int32_t height, int32_t kind,
-                                             bool down) {
-    constexpr uint8_t outline_color{219};
-    constexpr uint8_t light_color{162};
-    constexpr uint8_t shade_color{201};
-    constexpr uint8_t glyph_color{230};
-    const uint8_t face_color = down ? 164 : 167;
-    const int32_t bevel = std::max(1, (height + 8) / 16);
+/* where the glyph of a cycle button goes and the colors it is drawn in, found in the Play button picture */
+struct CycleButtonLook {
+    Rect inside;
+    uint8_t face_color;
+    uint8_t glyph_color;
+};
 
-    image.assign(static_cast<size_t>(width) * height, face_color);
+/* The picture of a cycle button is the picture of the Play button (PLAY_OF, PLAY_ON) scaled to the size of the button
+ * with the glyph of Play painted over: the inside of the bevel (3 to 14 of the 19 columns and 3 to 15 of the 18 rows
+ * of the picture) gets the face color, the most frequent color there. The glyph of Play is drawn in the most frequent
+ * color there that is far from the face color (the shaded edges of the triangle are near it), the arrows of the cycle
+ * buttons are drawn in the same color.
+ */
+static void GameManager_DrawCycleButtonImage(std::vector<uint8_t>& image, int32_t width, int32_t height, int32_t kind,
+                                             bool down, CycleButtonLook& look) {
+    const auto source_image = reinterpret_cast<struct ImageSimpleHeader*>(
+        ResourceManager_LoadResource(static_cast<ResourceID>(PLAY_OF + (down ? 1 : 0))));
+    const int32_t source_width = source_image->width;
+    const int32_t source_height = source_image->height;
+    const uint8_t* const source = &source_image->transparent_color;
+    const int32_t source_x0 = 3 * source_width / 19;
+    const int32_t source_x1 = 14 * source_width / 19;
+    const int32_t source_y0 = 3 * source_height / 18;
+    const int32_t source_y1 = 15 * source_height / 18;
+    int32_t histogram[256]{};
+
+    for (int32_t y = source_y0; y < source_y1; ++y) {
+        for (int32_t x = source_x0; x < source_x1; ++x) {
+            ++histogram[source[static_cast<size_t>(y) * source_width + x]];
+        }
+    }
+
+    int32_t face = 0;
+
+    for (int32_t color = 1; color < 256; ++color) {
+        if (histogram[color] > histogram[face]) {
+            face = color;
+        }
+    }
+
+    int32_t glyph = -1;
+    int32_t near_glyph = -1;
+
+    for (int32_t color = 0; color < 256; ++color) {
+        if (color == face || histogram[color] == 0) {
+            continue;
+        }
+
+        if (std::abs(color - face) >= 16) {
+            if (glyph < 0 || histogram[color] > histogram[glyph]) {
+                glyph = color;
+            }
+
+        } else if (near_glyph < 0 || histogram[color] > histogram[near_glyph]) {
+            near_glyph = color;
+        }
+    }
+
+    look.face_color = static_cast<uint8_t>(face);
+    look.glyph_color = static_cast<uint8_t>(glyph >= 0 ? glyph : (near_glyph >= 0 ? near_glyph : 230));
+    look.inside = {(source_x0 * width + source_width / 2) / source_width,
+                   (source_y0 * height + source_height / 2) / source_height,
+                   (source_x1 * width + source_width / 2) / source_width,
+                   (source_y1 * height + source_height / 2) / source_height};
+
+    image.assign(static_cast<size_t>(width) * height, 0);
 
     for (int32_t y = 0; y < height; ++y) {
+        const int32_t source_y = (2 * y + 1) * source_height / (2 * height);
+
         for (int32_t x = 0; x < width; ++x) {
-            uint8_t& pixel = image[static_cast<size_t>(y) * width + x];
+            const int32_t source_x = (2 * x + 1) * source_width / (2 * width);
 
-            if (x == 0 || y == 0 || x == width - 1 || y == height - 1) {
-                pixel = outline_color;
+            if (x >= look.inside.ulx && x < look.inside.lrx && y >= look.inside.uly && y < look.inside.lry) {
+                image[static_cast<size_t>(y) * width + x] = look.face_color;
 
-            } else if (x <= bevel || y <= bevel) {
-                pixel = down ? shade_color : light_color;
-
-            } else if (x >= width - 1 - bevel || y >= height - 1 - bevel) {
-                pixel = down ? light_color : shade_color;
+            } else {
+                image[static_cast<size_t>(y) * width + x] =
+                    source[static_cast<size_t>(source_y) * source_width + source_x];
             }
         }
     }
 
     if (kind != 0) {
-        /* a triangle pointing up (previous) or down (next), a pixel further down and right when pressed */
-        const int32_t triangle_width = std::max(5, width * 10 / 18);
-        const int32_t triangle_height = std::max(3, height * 7 / 17);
-        const int32_t top = (height - triangle_height) / 2 + (down ? 1 : 0);
-        const int32_t shift = down ? 1 : 0;
+        /* a triangle pointing up (previous) or down (next), centered in the inside of the bevel */
+        const int32_t inside_width = look.inside.lrx - look.inside.ulx;
+        const int32_t inside_height = look.inside.lry - look.inside.uly;
+        const int32_t triangle_width = std::max(3, inside_width - 2);
+        const int32_t triangle_height = std::max(3, std::min(inside_height - 2, inside_height * 6 / 10));
+        const int32_t top = look.inside.uly + (inside_height - triangle_height) / 2;
 
         for (int32_t row = 0; row < triangle_height; ++row) {
             const int32_t steps = (kind == 1) ? row : triangle_height - 1 - row;
             int32_t span = std::max(1, triangle_width * (steps + 1) / triangle_height);
 
-            if ((width - span) % 2 != 0) {
+            if ((inside_width - span) % 2 != 0) {
                 ++span;
             }
 
-            const int32_t left = (width - span) / 2 + shift;
+            span = std::min(span, inside_width);
 
-            for (int32_t x = left; x < left + span && x < width - 1; ++x) {
-                image[static_cast<size_t>(top + row) * width + x] = glyph_color;
+            const int32_t left = look.inside.ulx + (inside_width - span) / 2;
+
+            for (int32_t x = left; x < left + span; ++x) {
+                image[static_cast<size_t>(top + row) * width + x] = look.glyph_color;
             }
         }
     }
@@ -9729,17 +9796,22 @@ static void GameManager_DrawCycleButtonImage(std::vector<uint8_t>& image, int32_
 /* the pictures of a cycle button, the category button shows the letter of its category */
 static void GameManager_DrawCycleButton(Button* button, int32_t kind, int32_t width, int32_t height) {
     std::vector<uint8_t> image;
+    CycleButtonLook up_look;
+    CycleButtonLook down_look;
 
-    GameManager_DrawCycleButtonImage(image, width, height, kind, false);
+    GameManager_DrawCycleButtonImage(image, width, height, kind, false, up_look);
     button->CopyUp(image.data());
-    GameManager_DrawCycleButtonImage(image, width, height, kind, true);
+    GameManager_DrawCycleButtonImage(image, width, height, kind, true, down_look);
     button->CopyDown(image.data());
 
     if (kind == 0) {
+        Rect bounds = up_look.inside;
+
         Text_SetFont(GNW_TEXT_FONT_2);
 
-        button->SetCaption(CycleButtons_GetLetter(CycleButtons_GetCategory()), 0, 0, FontColor(230, 230, 168),
-                           FontColor(230, 230, 164));
+        button->SetCaption(CycleButtons_GetLetter(CycleButtons_GetCategory()), &bounds,
+                           FontColor(up_look.glyph_color, up_look.glyph_color, up_look.face_color),
+                           FontColor(down_look.glyph_color, down_look.glyph_color, down_look.face_color));
 
         Text_SetFont(GNW_TEXT_FONT_5);
     }
@@ -9891,60 +9963,12 @@ void GameManager_MenuClickCycleUnit(int32_t direction) {
  * the order of the plan
  */
 static constexpr int32_t Checklist_RowCount{8};
-/* the lines that are not cycle button categories */
-static constexpr int32_t Checklist_RowOffNonGenerators{-1};
-static constexpr int32_t Checklist_RowWastedProduction{-2};
+/* the line that is not a cycle button category */
+static constexpr int32_t Checklist_RowWastedProduction{-1};
 static constexpr int32_t Checklist_RowKinds[Checklist_RowCount] = {
-    CYCLE_CATEGORY_WAITING_BUILDERS, CYCLE_CATEGORY_IDLE_BUILDERS,  CYCLE_CATEGORY_IDLE_SURVEYORS,
-    CYCLE_CATEGORY_SWITCHED_OFF,     Checklist_RowOffNonGenerators, CYCLE_CATEGORY_MOVES_LEFT,
+    CYCLE_CATEGORY_WAITING_BUILDERS, CYCLE_CATEGORY_IDLE_BUILDERS,      CYCLE_CATEGORY_IDLE_SURVEYORS,
+    CYCLE_CATEGORY_SWITCHED_OFF,     CYCLE_CATEGORY_OFF_NON_GENERATORS, CYCLE_CATEGORY_MOVES_LEFT,
     CYCLE_CATEGORY_DAMAGED,          Checklist_RowWastedProduction};
-
-/* a building of the player that is switched off and is not a power generator or power station: generators are often
- * off on purpose, this line finds the other buildings
- */
-static bool Checklist_IsOffNonGenerator(UnitInfo* unit) {
-    return unit->team == GameManager_PlayerTeam && unit->GetUnitType() != POWGEN && unit->GetUnitType() != POWERSTN &&
-           DrawMap_IsBuildingOff(unit);
-}
-
-static int32_t Checklist_CountOffNonGenerators() {
-    int32_t count = 0;
-
-    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
-         ++it) {
-        if (Checklist_IsOffNonGenerator(it->Get())) {
-            ++count;
-        }
-    }
-
-    return count;
-}
-
-/* the next such building after \p selected in the order of the unit ids, wrapping around */
-static UnitInfo* Checklist_FindOffNonGenerator(UnitInfo* selected) {
-    UnitInfo* first = nullptr;
-    UnitInfo* next = nullptr;
-    const uint16_t selected_id = selected ? selected->GetId() : 0;
-
-    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
-         ++it) {
-        UnitInfo* const unit = it->Get();
-
-        if (!Checklist_IsOffNonGenerator(unit)) {
-            continue;
-        }
-
-        if (!first || unit->GetId() < first->GetId()) {
-            first = unit;
-        }
-
-        if (selected && unit->GetId() > selected_id && (!next || unit->GetId() < next->GetId())) {
-            next = unit;
-        }
-    }
-
-    return next ? next : first;
-}
 
 struct ChecklistPanel {
     bool open{false};
@@ -9963,9 +9987,6 @@ static bool Checklist_IsOn() {
 /* the count of the line, and the next unit of the line after \p selected in the order of the unit ids */
 static int32_t Checklist_GetCount(int32_t row) {
     switch (Checklist_RowKinds[row]) {
-        case Checklist_RowOffNonGenerators:
-            return Checklist_CountOffNonGenerators();
-
         case Checklist_RowWastedProduction:
             return DrawMap_CountLosingCargoUnits();
 
@@ -9976,9 +9997,6 @@ static int32_t Checklist_GetCount(int32_t row) {
 
 static UnitInfo* Checklist_FindUnit(int32_t row, UnitInfo* selected) {
     switch (Checklist_RowKinds[row]) {
-        case Checklist_RowOffNonGenerators:
-            return Checklist_FindOffNonGenerator(selected);
-
         case Checklist_RowWastedProduction:
             return DrawMap_FindLosingCargoUnit(selected);
 
@@ -9989,9 +10007,6 @@ static UnitInfo* Checklist_FindUnit(int32_t row, UnitInfo* selected) {
 
 static const char* Checklist_GetName(int32_t row) {
     switch (Checklist_RowKinds[row]) {
-        case Checklist_RowOffNonGenerators:
-            return _(dde4);
-
         case Checklist_RowWastedProduction:
             return _(dda4);
 
@@ -10002,9 +10017,6 @@ static const char* Checklist_GetName(int32_t row) {
 
 static const char* Checklist_GetEmptyMessage(int32_t row) {
     switch (Checklist_RowKinds[row]) {
-        case Checklist_RowOffNonGenerators:
-            return _(dde5);
-
         case Checklist_RowWastedProduction:
             return _(dda5);
 
@@ -10020,7 +10032,7 @@ static int32_t Checklist_CountUnfinished() {
     int32_t count = 0;
 
     for (int32_t row = 0; row < Checklist_RowCount; ++row) {
-        if (Checklist_RowKinds[row] != Checklist_RowOffNonGenerators) {
+        if (Checklist_RowKinds[row] != CYCLE_CATEGORY_OFF_NON_GENERATORS) {
             count += Checklist_GetCount(row);
         }
     }
@@ -10055,21 +10067,80 @@ static void Checklist_DrawRowImage(std::vector<uint8_t>& image, int32_t width, i
     }
 }
 
-/* The caption of a button of the top bar (checklist, Move Units), centred: in the larger font when it fits, like the
- * End Turn button, else in the small one.
+/* The pictures of the buttons of the top bar (checklist, Move Units) are made from the blank pictures of the End Turn
+ * button: the left and right edges (the bevel) are copied, the middle is repeated for the rest of the width, and a
+ * different height is reached by repeating rows (nearest pixel). The pressed picture of End Turn is the one of the red
+ * team, taken without its caption.
  */
-static void GameManager_SetTopBarCaption(Button* button, const char* caption, int32_t width) {
+static constexpr int32_t TopBar_EdgeWidth{6};
+
+static void GameManager_DrawTopBarImage(std::vector<uint8_t>& image, int32_t width, int32_t height, bool down) {
+    const auto source_image = reinterpret_cast<struct ImageSimpleHeader*>(
+        ResourceManager_LoadResource(static_cast<ResourceID>(ENDTRN_U + (down ? 1 : 0))));
+    const int32_t source_width = source_image->width;
+    const int32_t source_height = source_image->height;
+    const uint8_t* source = &source_image->transparent_color;
+
+    /* the red team image of the pressed button has the caption of the game screen once it was drawn */
+    if (down && GameManager_EndTurnBlankImage.size() == static_cast<size_t>(source_width) * source_height) {
+        source = GameManager_EndTurnBlankImage.data();
+    }
+
+    const int32_t edge = std::min(TopBar_EdgeWidth, source_width / 4);
+    const int32_t middle = source_width - 2 * edge;
+
+    image.assign(static_cast<size_t>(width) * height, 0);
+
+    for (int32_t y = 0; y < height; ++y) {
+        const int32_t source_y = y * source_height / height;
+
+        for (int32_t x = 0; x < width; ++x) {
+            int32_t source_x;
+
+            if (x < edge) {
+                source_x = x;
+
+            } else if (x >= width - edge) {
+                source_x = source_width - (width - x);
+
+            } else {
+                /* the middle part of the picture repeated */
+                source_x = edge + (x - edge) % middle;
+            }
+
+            image[static_cast<size_t>(y) * width + x] =
+                source[static_cast<size_t>(source_y) * source_width + std::clamp(source_x, 0, source_width - 1)];
+        }
+    }
+}
+
+/* creates a button of the top bar the way End Turn is made: its pictures without text and the caption in the same
+ * font and color; the flag 0x4 of End Turn only has a meaning for toggle buttons, there is no need for it here
+ */
+static Button* GameManager_CreateTopBarButton(WindowInfo* window, const char* caption) {
+    const int32_t width = window->window.lrx - window->window.ulx + 1;
+    const int32_t height = window->window.lry - window->window.uly + 1;
+    std::vector<uint8_t> image;
+    Button* const button = new (std::nothrow) Button(window->window.ulx, window->window.uly, width, height);
+
+    if (button == nullptr) {
+        return nullptr;
+    }
+
+    GameManager_DrawTopBarImage(image, width, height, false);
+    button->CopyUp(image.data());
+    GameManager_DrawTopBarImage(image, width, height, true);
+    button->CopyDown(image.data());
+
+    button->SetFlags(0x20);
+
     const auto font = Text_GetFont();
 
     Text_SetFont(GNW_TEXT_FONT_5);
-
-    if (Text_GetWidth(caption) > width - 6) {
-        Text_SetFont(GNW_TEXT_FONT_2);
-    }
-
-    button->SetCaption(caption, 0, 0, FontColor(230, 230, 168), FontColor(230, 230, 164));
-
+    button->SetCaption(caption, 0, 0, FontColor(0xA0, 0xA2, 0xE6), FontColor(0xA0, 0xA2, 0xE6));
     Text_SetFont(font);
+
+    return button;
 }
 
 /* the click on a line of the panel: select and center on the next unit of that line, as the Next cycle button does */
@@ -10210,6 +10281,13 @@ static void GameManager_MenuClickChecklistButton() {
 /* whether the drop-down panel of the checklist is open, for the Escape handling */
 static bool Checklist_IsPanelOpen() { return GameManager_ChecklistPanel.open; }
 
+/* the mouse (screen coordinates) is over the open panel */
+static bool Checklist_IsMouseOverPanel(int32_t x, int32_t y) {
+    const Rect& bounds = GameManager_ChecklistPanel.bounds;
+
+    return GameManager_ChecklistPanel.open && x >= bounds.ulx && x <= bounds.lrx && y >= bounds.uly && y <= bounds.lry;
+}
+
 /* Creates the checklist button from the menu item; the panel of buttons calls it in its init loop. */
 static void Checklist_CreateButton(int32_t index) {
     MenuGuiItem& item = GameManager_MenuItems[index];
@@ -10217,7 +10295,6 @@ static void Checklist_CreateButton(int32_t index) {
     WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
     const int32_t width = window->window.lrx - window->window.ulx + 1;
     const int32_t height = window->window.lry - window->window.uly + 1;
-    std::vector<uint8_t> image;
 
     /* the panel behind the button, taken once per game screen: the buttons are created again while their old
      * pictures are still on the screen, a later copy would hold the button itself
@@ -10230,20 +10307,12 @@ static void Checklist_CreateButton(int32_t index) {
 
     delete item.button;
 
-    Checklist_DrawRowImage(image, width, height, false);
-
-    item.button = new (std::nothrow) Button(window->window.ulx, window->window.uly, width, height);
+    item.button = GameManager_CreateTopBarButton(window, _(dde6));
 
     if (item.button == nullptr) {
         return;
     }
 
-    item.button->CopyUp(image.data());
-    Checklist_DrawRowImage(image, width, height, true);
-    item.button->CopyDown(image.data());
-
-    item.button->SetFlags(0x20);
-    GameManager_SetTopBarCaption(item.button, _(dde6), width);
     item.button->SetRValue(1000 + item.wid);
     item.button->SetPValue(GNW_INPUT_PRESS + item.wid);
     item.button->RegisterButton(window->id);
@@ -10369,7 +10438,6 @@ static void MoveUnits_CreateButton(int32_t index) {
     WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
     const int32_t width = window->window.lrx - window->window.ulx + 1;
     const int32_t height = window->window.lry - window->window.uly + 1;
-    std::vector<uint8_t> image;
 
     /* taken once per game screen, see Checklist_CreateButton */
     if (!GameManager_MoveUnitsButtonBackground) {
@@ -10380,21 +10448,12 @@ static void MoveUnits_CreateButton(int32_t index) {
 
     delete item.button;
 
-    Text_SetFont(GNW_TEXT_FONT_2);
-    Checklist_DrawRowImage(image, width, height, false);
-
-    item.button = new (std::nothrow) Button(window->window.ulx, window->window.uly, width, height);
+    item.button = GameManager_CreateTopBarButton(window, _(dddf));
 
     if (item.button == nullptr) {
         return;
     }
 
-    item.button->CopyUp(image.data());
-    Checklist_DrawRowImage(image, width, height, true);
-    item.button->CopyDown(image.data());
-
-    item.button->SetFlags(0x20);
-    GameManager_SetTopBarCaption(item.button, _(dddf), width);
     item.button->SetRValue(1000 + item.wid);
     item.button->SetPValue(GNW_INPUT_PRESS + item.wid);
     item.button->RegisterButton(window->id);

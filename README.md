@@ -904,10 +904,11 @@ a letter:
 | D | damaged units and buildings |
 | M | units with moves left that wait for orders, the units the Next button goes through |
 | O | buildings that are switched off (including a research center, eco-sphere or stopped factory that waits for Start) |
+| N | buildings that are switched off and are not power generators or power stations (generators are often off on purpose) |
 
-A click on the letter button chooses the next kind (W, B, S, D, M, O, then W again), a click with the right mouse button
+A click on the letter button chooses the next kind (W, B, S, D, M, O, N, then W again), a click with the right mouse button
 the previous one. A message names the kind and says how many units it has now. The kind is kept in the `cycle_category`
-setting (0 = W to 5 = O) of the `PREFERENCES` section. The buttons work for the human player whose turn it is, in every
+setting (0 = W to 6 = N) of the `PREFERENCES` section. The buttons work for the human player whose turn it is, in every
 kind of game. They can be turned off in Actions and displays (`cycle_buttons`, 1 = on, 0 = off).
 
 ### Default build speed
@@ -931,8 +932,10 @@ Auto units avoid fire on (`auto_units_avoid_danger`, 1 = on, 0 = off, on by defa
 that is in fire, the route of every move it makes goes around the squares in fire, and an auto unit that stands in fire
 moves out first, to the nearest square it can reach that is out of fire, and then goes on with its job; if no such
 square is in reach it stays where it is. A move for which no safe route exists fails like any blocked move and the unit
-tries another target. The unit log (`AILOG`) notes when an auto bulldozer skips debris or an auto unit leaves enemy
-fire. Off, auto units go wherever their targets are, as in the original game. The switch is on the Displays, auto units
+tries another target. Auto units also check again before they set out: a target or a square chosen earlier, and a move left from an earlier
+turn (the path of a unit that ran out of movement, or a move that is about to start), is dropped when its end square, or
+the debris or the unit to work on, is in fire now; the unit then waits and picks another job. The unit log (`AILOG`)
+notes when an auto bulldozer skips debris, an auto unit skips a target or cancels a move, or leaves enemy fire. Off, auto units go wherever their targets are, as in the original game. The switch is on the Displays, auto units
 page of Actions and displays and applies to human players only; the rows for later kinds of auto units will be added
 there.
 
@@ -1003,7 +1006,7 @@ window (`color_auto_badge`, white by default). The switch is in Actions and disp
 
 ### End turn checklist
 
-The End turn checklist (`end_turn_checklist`, on by default) adds a Remaining tasks button left of End Turn. Clicking it
+The End turn checklist (`end_turn_checklist`, on by default) adds a Tasks button left of End Turn, made like the End Turn button (the same picture, the caption in the same font), with the Move button left of it. Clicking it
 opens a drop-down panel under the button with one line per kind of unfinished thing, each with a count: builders
 waiting to leave, idle builders, idle surveyors, buildings switched off, non-generators switched off (the switched off
 buildings other than power generators and power stations, which are often off on purpose), units with moves left,
@@ -1013,12 +1016,12 @@ step through them; ESC or another click on the button closes the panel, and the 
 
 With End turn confirm (`end_turn_confirm`, off by default) the End Turn button first opens a prompt that tells how many
 things are unfinished and asks whether to end the turn anyway; OK ends it, Cancel keeps the turn. The count is the sum
-of the checklist lines (the non-generators line is part of the switched off line and is not counted twice). The panel itself does not require the confirm switch.
+of the checklist lines (the non-generators line, the N kind of the cycle buttons, is part of the switched off line and is not counted twice). The panel itself does not require the confirm switch.
 
 ### Move units button
 
-The Move units button (`move_units_button`, on by default, not in network games) adds a button labelled Move left of the
-End turn checklist button. A unit that ran out of movement keeps its path and waits; the button makes all your units
+The Move units button (`move_units_button`, on by default, not in network games) adds a button labelled Move, made like the End Turn button too, left of the
+Tasks button of the End turn checklist. A unit that ran out of movement keeps its path and waits; the button makes all your units
 that wait with a path and have movement points again continue it now, the way Done does for the selected unit. Units
 that are in a group move are left alone. A message tells how many units continue, or that none has a move left to
 finish. It only moves: End Turn stays separate and ends the turn as before. While units are still moving the click does

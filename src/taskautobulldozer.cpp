@@ -213,6 +213,14 @@ void TaskAutoBulldozer::SetIdle() {
 bool TaskAutoBulldozer::OrderMove(Point destination) {
     const Point position(unit->grid_x, unit->grid_y);
 
+    /* a destination chosen earlier is checked again before the unit sets out (item 58) */
+    if (AutoUnits_IsSquareDangerous(&*unit, destination)) {
+        AILOG(log, "Auto bulldozer: the move to [{},{}] is skipped, enemy fire reaches it.", destination.x + 1,
+              destination.y + 1);
+
+        return false;
+    }
+
     if (last_move_turn == GameManager_TurnCounter && last_move_from == position && last_move_to == destination) {
         /* the same move was ordered from this square before and led nowhere */
         return false;
@@ -324,6 +332,16 @@ bool TaskAutoBulldozer::PickTarget() {
         if (unit->speed <= 0) {
             /* it cannot drive now, the debris is for the next turn */
             break;
+        }
+
+        /* the debris lies in the fire of a known enemy: not now */
+        if (AutoUnits_IsSquareDangerous(&*unit, Point(candidate.rubble->grid_x, candidate.rubble->grid_y))) {
+            AILOG(log, "Auto bulldozer: debris at [{},{}] is skipped, enemy fire reaches it.",
+                  candidate.rubble->grid_x + 1, candidate.rubble->grid_y + 1);
+
+            MarkUnreachable(candidate.rubble);
+
+            continue;
         }
 
         if (!map) {

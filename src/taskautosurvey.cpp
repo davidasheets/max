@@ -76,6 +76,17 @@ void TaskAutoSurvey::OrderMove() {
               best_penalty);
     }
 
+    /* a destination found earlier is checked again before the unit sets out (item 58) */
+    if (AutoUnits_IsSquareDangerous(&*unit, destination)) {
+        AILOG(log, "Auto survey: [{},{}] is skipped, enemy fire reaches it.", destination.x + 1, destination.y + 1);
+
+        location_found = false;
+        radius = 0;
+        ResetSearchState();
+
+        return;
+    }
+
     unit->move_to_grid_x = destination.x;
     unit->move_to_grid_y = destination.y;
 
@@ -187,7 +198,7 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
                                 !location_found || penalty < best_penalty ||
                                 (penalty == best_penalty && extra_rings == 0 && direction_difference > direction2);
 
-                            if (is_better && map.Search(position)) {
+                            if (is_better && !AutoUnits_IsSquareDangerous(&*unit, position) && map.Search(position)) {
                                 Point backup_position;
 
                                 penalty_decided = penalty_decided || (location_found && penalty < best_penalty);
@@ -204,7 +215,8 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
 
                                 if (backup_position.x >= 0 && backup_position.x < ResourceManager_MapSize.x &&
                                     backup_position.y >= 0 && backup_position.y < ResourceManager_MapSize.y) {
-                                    if (map.Search(backup_position)) {
+                                    if (!AutoUnits_IsSquareDangerous(&*unit, backup_position) &&
+                                        map.Search(backup_position)) {
                                         destination = backup_position;
                                     }
                                 }
@@ -271,7 +283,7 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
 
                                 if ((!location_found || penalty < best_penalty ||
                                      (penalty == best_penalty && minimum_distance > distance)) &&
-                                    map.Search(position)) {
+                                    !AutoUnits_IsSquareDangerous(&*unit, position) && map.Search(position)) {
                                     location_found = true;
                                     destination = position;
                                     minimum_distance = distance;

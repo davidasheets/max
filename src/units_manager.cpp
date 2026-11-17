@@ -2945,6 +2945,9 @@ void UnitsManager_PerformAutoSurvey(UnitInfo* unit) {
                         unit->auto_survey = false;
 
                     } else {
+                        /* a move left from an earlier turn is checked again before it goes on (item 58) */
+                        AutoUnits_CheckMoveDanger(unit);
+
                         if (!unit->GetTask()) {
                             Ai_EnableAutoSurvey(unit);
                         }
@@ -2965,6 +2968,8 @@ void UnitsManager_PerformAutoBulldozer(UnitInfo* unit) {
                 AutoBulldozer_Stop(unit);
 
             } else {
+                AutoUnits_CheckMoveDanger(unit);
+
                 if (!unit->GetTask()) {
                     Ai_EnableAutoBulldozer(unit);
                 }
@@ -2979,6 +2984,7 @@ void UnitsManager_PerformAutoRepair(UnitInfo* unit) {
     if ((unit->auto_repair || unit->auto_upgrade) && GameManager_PlayMode != PLAY_MODE_UNKNOWN &&
         GameManager_IsActiveTurn(unit->team)) {
         if (!Remote_IsNetworkGame || !UnitsManager_TeamInfo[unit->team].finished_turn) {
+            AutoUnits_CheckMoveDanger(unit);
             AutoRepair_UpdateTask(unit);
 
             if (unit->GetTask()) {
@@ -3004,6 +3010,7 @@ void UnitsManager_PerformFollow(UnitInfo* unit) {
 void UnitsManager_PerformAutoSupply(UnitInfo* unit) {
     if (unit->auto_supply && GameManager_PlayMode != PLAY_MODE_UNKNOWN && GameManager_IsActiveTurn(unit->team)) {
         if (!Remote_IsNetworkGame || !UnitsManager_TeamInfo[unit->team].finished_turn) {
+            AutoUnits_CheckMoveDanger(unit);
             AutoSupply_UpdateTask(unit);
 
             if (unit->GetTask()) {
@@ -3133,6 +3140,11 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
 
         case ORDER_STATE_INIT:
         case ORDER_STATE_MOVE_INIT: {
+            /* an auto unit does not set out for a square in the fire of a known enemy (item 58) */
+            if (GameManager_IsActiveTurn(unit->team) && AutoUnits_CheckMoveDanger(unit)) {
+                break;
+            }
+
             if (unit->IsVisibleToTeam(GameManager_PlayerTeam)) {
                 if (GameManager_SelectedUnit == unit || GameManager_DisplayButtonRange ||
                     GameManager_DisplayButtonScan) {

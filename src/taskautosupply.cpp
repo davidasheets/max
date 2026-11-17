@@ -260,6 +260,14 @@ void TaskAutoSupply::SetIdle() {
 bool TaskAutoSupply::OrderMove(Point destination) {
     const Point position(unit->grid_x, unit->grid_y);
 
+    /* a destination chosen earlier is checked again before the unit sets out (item 58) */
+    if (AutoUnits_IsSquareDangerous(&*unit, destination)) {
+        AILOG(log, "Auto supply: the move to [{},{}] is skipped, enemy fire reaches it.", destination.x + 1,
+              destination.y + 1);
+
+        return false;
+    }
+
     if (last_move_turn == GameManager_TurnCounter && last_move_from == position && last_move_to == destination) {
         /* the same move was ordered from this square before and led nowhere */
         return false;
@@ -401,6 +409,17 @@ bool TaskAutoSupply::PickJob(bool& material_needed) {
         if (unit->speed <= 0) {
             /* it cannot drive now, the unit is for the next turn */
             break;
+        }
+
+        /* the builder stands in the fire of a known enemy: not now */
+        if (AutoUnits_IsSquareDangerous(&*unit, Point(unit2->grid_x, unit2->grid_y))) {
+            AILOG(log, "Auto supply: {} at [{},{}] is skipped, enemy fire reaches it.",
+                  ResourceManager_GetUnit(unit2->GetUnitType()).GetSingularName().data(), unit2->grid_x + 1,
+                  unit2->grid_y + 1);
+
+            MarkUnreachable(unit2);
+
+            continue;
         }
 
         if (!map->Search(best) || !OrderMove(best)) {
