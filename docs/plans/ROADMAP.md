@@ -93,6 +93,7 @@ Item numbers are the ones used with the user (David).
 | 78 auto units move at the start or the end of the turn, one option each for scouts, surveyors, repair units, supply trucks and bulldozers (Controls > Auto units, `auto_move_time_*`, default start); End of turn: the unit waits during the turn and picks and drives when End Turn is pressed (`AutoUnits_RunEndTurnPass` in GameManager_RefreshOrders), leaving enemy fire stays immediate | item 78 commit | src/automovetime.cpp, src/autounits.cpp; plan docs/plans/batch-78-auto-move-time.md |
 | 79 queued moves of units not on Auto go on at the start or the end of the turn: Controls > Moves "Other units move at" (`queued_moves_time`, 1 = End of turn as in the original game by default; 0 = they go on once at the start of the team's turn, like the Move button) | item 79 commit | game_manager.cpp `MoveUnits_ProcessStartOfTurn` |
 | 8c test: computer players start with full builders (3C 6E / 5C 4E loadouts) against David's early mines | test only | docs/plans/bs-results.md; plan docs/plans/ai-builder-start.md |
+| 80 colour buttons for the auto work area (`color_auto_area`), the follow line (`color_follow_line`) and the held range circles, own (`color_range_own_*`, defaults as before) and enemy (`color_range_enemy_*`, new defaults 43 dark red, 45 purple, 51 teal) on the Keys page; panel Range/Scan circles follow the own or enemy colours | item 80 commit | plan docs/plans/batch-80-more-colors.md |
 
 ### In-game verification (docs/plans/verify-tests.md, results in docs/plans/verify-results.md)
 Verified in the harness on 2026-11-08 (S1-S13, S15, N1-N7; N6 failed on the client, fixed in ba797e7 and passed on
@@ -130,7 +131,6 @@ Findings to look at (passed, but not ideal):
 | 71 | AI economy preset "Auto": chosen from map size, resources and team count, mapping decided from aitest results | S-M | Opus + aitest | data: docs/plans/ai-test-plan-1.md (David runs it) |
 | 75 | Control groups: Ctrl+1-9 stores the selected group, 1-9 selects it, a second press centres the map; keys on the Keys page, switchable off | M | Opus plan, Sonnet | David 2026-11-17 |
 | 77 | Screenshot checks for dialogs: harness scripts in the repo, a command opens every settings dialog and page and compares with reference images | S-M | Opus | David 2026-11-17 |
-| 80 (in progress) | Colour buttons for more displays: the auto work area, the follow line, and the own and enemy range circles (Keys > Displays); enemy circles get colours of their own | S | Sonnet | docs/plans/batch-80-more-colors.md |
 
 Fixed (rule `bulldozer_pile_fix`, Rules dialog, default on): large debris pickup counted the 2x2 from the bulldozer's
 own square and swept up small debris next to the pile; the rule counts from the pile (`UnitInfo_GetDebrisOrigin`).
