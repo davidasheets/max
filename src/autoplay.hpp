@@ -40,6 +40,12 @@
  */
 [[noreturn]] void Autoplay_Run();
 
+/* Called by the game right after it loaded a save file (a game that starts from a save, see "load" in docs/plans/
+ * settings-layout-and-fast-ai.md): switches the human teams to computer players, applies the config of the teams, seeds
+ * the random numbers and sets the last turn. Does nothing when the game is not a loaded autoplay game.
+ */
+void Autoplay_AfterLoad();
+
 /* the random seed of the game */
 [[nodiscard]] uint32_t Autoplay_GetSeed();
 

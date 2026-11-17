@@ -1290,11 +1290,12 @@ public:
 
 /* The switches of the quick actions and of the extra displays, and the keys of the quick actions. A switch that is off
  * removes the feature from the game, see the settings of the same names. The first page holds the actions, the second
- * the displays of units in enemy range and the auto units, the third the buttons of the commands (Move units, Follow).
+ * the displays of units in enemy range and the auto units, the third the buttons of the commands (Move units, Follow)
+ * and the speed of the computer turns.
  * Row 0 is the Page row; the dialog is opened again when the page changes, as the pages have different numbers of rows.
  */
 class ActionsModel : public AiSettingsModel {
-    static constexpr int32_t ValueCount{29};
+    static constexpr int32_t ValueCount{30};
     static constexpr int32_t PageCount{3};
     /* the values of the first page, then those of the second page, the last ones are those of the third page */
     static constexpr int32_t FirstPageValues{14};
@@ -1338,7 +1339,8 @@ class ActionsModel : public AiSettingsModel {
                                              {"storage_bar_mining", 3, false, -1, 4},
                                              {"auto_badge", 1, false, -1, 2},
                                              {"move_units_button", 1, false, -1, 2},
-                                             {"follow_button", 1, false, -1, 2}};
+                                             {"follow_button", 1, false, -1, 2},
+                                             {"fast_computer_turns", 1, false, -1, 2}};
 
     int32_t values[ValueCount];
     int32_t page{0};
@@ -1458,6 +1460,8 @@ public:
                 return _(dddd);
             case 28:
                 return _(ddf2);
+            case 29:
+                return _(ddfa);
             default:
                 return _(dda2);
         }
@@ -1553,6 +1557,8 @@ public:
                 return _(ddde);
             case 28:
                 return _(ddf3);
+            case 29:
+                return _(ddfb);
             default:
                 return _(dda3);
         }

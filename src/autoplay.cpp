@@ -48,7 +48,11 @@
 #include "loadout.hpp"
 #include "menu.hpp"
 #include "missionmanager.hpp"
+#include "randomizer.hpp"
+#include "remote.hpp"
 #include "resource_manager.hpp"
+#include "saveload.hpp"
+#include "saveloadmenu.hpp"
 #include "settings.hpp"
 #include "task.hpp"
 #include "task_manager.hpp"
@@ -73,6 +77,8 @@ struct AutoplayTeam {
      * start units, see ailoadout.hpp; null for none
      */
     json loadout;
+    /* the entry sets the economy (a game that is loaded from a save keeps the saved economy of the other teams) */
+    bool economy_set{false};
 };
 
 /* the names of the switches in the game file, in the order of AutoplaySwitch */
@@ -94,6 +100,15 @@ struct AutoplayConfig {
     int32_t victory_limit{100};
     int32_t victory_type{VICTORY_TYPE_DURATION};
     std::vector<AutoplayTeam> teams;
+    /* a .dta save file to play on from instead of a new game (empty: a new game); then the teams are the teams of the
+     * save, the first listed_teams of them with the entries of the config
+     */
+    std::string load;
+    size_t listed_teams{0};
+    /* the metrics of the turns up to this turn are written, then the game ends: turns, or the turn of the loaded save
+     * plus turns
+     */
+    int32_t stop_turn{0};
     std::string output;
     /* the game ends early when the team with the most asset value has at least early_stop_lead times the asset value of
      * the next team for early_stop_turns turns in a row (0: never)
@@ -170,6 +185,7 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
         return team;
     }
 
+    team.economy_set = entry.contains("economy");
     team.clan = entry.value("clan", static_cast<int32_t>(TEAM_CLAN_RANDOM));
     team.strategy = entry.value("strategy", 0);
 
@@ -302,6 +318,8 @@ void Autoplay_LoadConfig(const std::string& path) {
     config.alien_derelicts = data.value("alien_derelicts", config.alien_derelicts);
     config.victory_limit = data.value("victory_limit", config.victory_limit);
     config.output = data.value("output", std::string());
+    config.load = data.value("load", std::string());
+    config.stop_turn = config.turns;
     config.early_stop_lead = data.value("early_stop_lead", config.early_stop_lead);
     config.early_stop_turns = std::max(1, data.value("early_stop_turns", config.early_stop_turns));
 
@@ -334,14 +352,23 @@ void Autoplay_LoadConfig(const std::string& path) {
         config.opponent = static_cast<int32_t>(it - names.begin());
     }
 
-    if (!data.contains("teams") || !data["teams"].is_array() || data["teams"].size() < 2 ||
-        data["teams"].size() > PLAYER_TEAM_ALIEN) {
-        Autoplay_Fail("teams must list 2 to 8 teams");
+    if (config.load.empty()) {
+        if (!data.contains("teams") || !data["teams"].is_array() || data["teams"].size() < 2 ||
+            data["teams"].size() > PLAYER_TEAM_ALIEN) {
+            Autoplay_Fail("teams must list 2 to 8 teams");
+        }
+
+    } else if (data.contains("teams") && (!data["teams"].is_array() || data["teams"].size() > PLAYER_TEAM_ALIEN)) {
+        Autoplay_Fail("teams must list up to 8 teams");
     }
 
-    for (const auto& entry : data["teams"]) {
-        config.teams.push_back(Autoplay_ParseTeam(entry));
+    if (data.contains("teams") && data["teams"].is_array()) {
+        for (const auto& entry : data["teams"]) {
+            config.teams.push_back(Autoplay_ParseTeam(entry));
+        }
     }
+
+    config.listed_teams = config.teams.size();
 
     if (config.output.empty()) {
         Autoplay_Fail("output is missing");
@@ -373,9 +400,9 @@ int32_t Autoplay_FindWorld(const std::string& name) {
     Autoplay_Fail("unknown world " + name);
 }
 
-void Autoplay_ApplySettings() {
+/* the settings of a game that nobody watches: they also go over what a loaded save brings along */
+void Autoplay_ApplyViewSettings() {
     const auto settings = ResourceManager_GetSettings();
-    const AutoplayConfig& config = Autoplay_Config;
 
     /* nothing to see or hear, nothing to save, no clock */
     settings->SetNumericValue("auto_save", 0);
@@ -390,6 +417,20 @@ void Autoplay_ApplySettings() {
     settings->SetNumericValue("endturn", 180);
     settings->SetNumericValue("all_visible", 0);
     settings->SetNumericValue("real_time", 0);
+}
+
+void Autoplay_ApplySettings() {
+    const auto settings = ResourceManager_GetSettings();
+    const AutoplayConfig& config = Autoplay_Config;
+
+    Autoplay_ApplyViewSettings();
+
+    /* a loaded game keeps what its save says (world, rules, teams), see Autoplay_AfterLoad() */
+    if (!config.load.empty()) {
+        CustomMaps_Refresh();
+
+        return;
+    }
 
     settings->SetNumericValue("play_mode", config.play_mode);
     settings->SetNumericValue("opponent", config.opponent);
@@ -997,6 +1038,95 @@ int32_t Autoplay_GetSwitch(uint16_t team, AutoplaySwitch id, int32_t normal) {
     return Autoplay_Config.teams[team].switch_values[id];
 }
 
+void Autoplay_AfterLoad() {
+    AutoplayConfig& config = Autoplay_Config;
+
+    if (config.load.empty()) {
+        return;
+    }
+
+    const auto settings = ResourceManager_GetSettings();
+
+    /* the save brings its own timer, end turn time and display settings */
+    Autoplay_ApplyViewSettings();
+
+    /* the teams of the save: up to the last one that plays, the config entries are for the teams in the order of the
+     * save (red first), the other teams are played with what the save says
+     */
+    size_t team_count{0};
+
+    for (uint16_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+        if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
+            team_count = static_cast<size_t>(team) + 1;
+        }
+    }
+
+    if (team_count < 2) {
+        Autoplay_Fail("the save " + config.load + " has fewer than 2 teams");
+    }
+
+    if (config.listed_teams > team_count) {
+        SDL_Log("Autoplay: the config lists %i teams, the save has %i, the others are ignored.",
+                static_cast<int>(config.listed_teams), static_cast<int>(team_count));
+    }
+
+    config.teams.resize(team_count);
+
+    for (size_t team = config.listed_teams; team < team_count; ++team) {
+        config.teams[team] = AutoplayTeam();
+        config.teams[team].label = "saved";
+    }
+
+    AiEconomyTeamConfigs economy = AiEconomy_GetTeamConfigs();
+
+    for (uint16_t team = PLAYER_TEAM_RED; team < team_count; ++team) {
+        CTInfo& info = UnitsManager_TeamInfo[team];
+
+        /* the players of the save are computer players now: nothing else is needed for the team, like in a game where
+         * the team was switched in the Preferences (the AI of every team was set up when the game was loaded)
+         */
+        if (info.team_type == TEAM_TYPE_PLAYER) {
+            info.team_type = TEAM_TYPE_COMPUTER;
+
+            SDL_Log("Autoplay: team %i was a human player, now a computer player.", static_cast<int>(team) + 1);
+        }
+
+        settings->SetNumericValue(menu_team_player_setting[team], info.team_type);
+
+        if (team >= config.listed_teams || info.team_type != TEAM_TYPE_COMPUTER) {
+            continue;
+        }
+
+        const AutoplayTeam& entry = config.teams[team];
+
+        if (entry.economy_set) {
+            economy.teams[team] = entry.economy;
+        }
+
+        if (entry.strategy > 0) {
+            settings->SetNumericValue(menu_team_computer_strategy_setting[team], entry.strategy);
+
+            AiPlayer_Teams[team].SetStrategy(entry.strategy);
+        }
+    }
+
+    AiEconomy_SetTeamConfigs(economy);
+
+    /* the rules of the save */
+    config.victory_type = ini_setting_victory_type;
+    config.victory_limit = ini_setting_victory_limit;
+    config.play_mode = settings->GetNumericValue("play_mode");
+
+    /* the random numbers: the same sequence for the same seed, not the one of the save */
+    Remote_RngSeed = config.seed;
+    Randomizer_SetSeed(config.seed);
+
+    config.stop_turn = GameManager_TurnCounter + config.turns;
+
+    SDL_Log("Autoplay: the save is at turn %i with %i teams, playing until turn %i.", GameManager_TurnCounter,
+            static_cast<int>(team_count), config.stop_turn);
+}
+
 void Autoplay_Run() {
     Autoplay_LoadConfig(std::getenv("MAX_AUTOPLAY"));
     Autoplay_ApplySettings();
@@ -1008,6 +1138,33 @@ void Autoplay_Run() {
     }
 
     Autoplay_StartTime = SDL_GetTicks();
+
+    if (!Autoplay_Config.load.empty()) {
+        SDL_Log("Autoplay: save %s, seed %u, %i turns.", Autoplay_Config.load.c_str(),
+                static_cast<unsigned int>(Autoplay_Config.seed), static_cast<int>(Autoplay_Config.turns));
+
+        SaveFileInfo save_file_info;
+
+        if (!SaveLoad_GetSaveFileInfo(std::filesystem::path(Autoplay_Config.load), save_file_info)) {
+            Autoplay_Fail("cannot read the save " + Autoplay_Config.load);
+        }
+
+        if (save_file_info.damaged) {
+            Autoplay_Fail("the save " + Autoplay_Config.load + " is damaged");
+        }
+
+        if (SaveLoadMenu_SelectSaveFile(save_file_info, 1) == 0) {
+            Autoplay_Fail("cannot use the save " + Autoplay_Config.load);
+        }
+
+        GameManager_PlayScenarioIntro = false;
+
+        ResourceManager_GetMissionManager()->SetMissionStart(true);
+
+        GameManager_GameLoop(GAME_STATE_10_LOAD_GAME);
+
+        Autoplay_Fail("the game ended early");
+    }
 
     SDL_Log("Autoplay: %s, %i teams, seed %u, %i turns.", Autoplay_Config.world.c_str(),
             static_cast<int>(Autoplay_Config.teams.size()), static_cast<unsigned int>(Autoplay_Config.seed),
@@ -1069,7 +1226,7 @@ void Autoplay_TurnStart(int32_t turn) {
         Autoplay_WriteConfigLines();
     }
 
-    const bool is_over = turn > Autoplay_Config.turns;
+    const bool is_over = turn > Autoplay_Config.stop_turn;
     const int32_t teams_alive = Autoplay_WriteMetrics(turn, is_over);
 
     SDL_Log("Autoplay: turn %i, %i teams, %llu s.", turn, teams_alive,

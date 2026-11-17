@@ -687,7 +687,7 @@ nothing) and the game then behaves as it did before the feature existed. The val
 game, and are kept in the `PREFERENCES` section of `settings.json`, where they can be edited too (1 = on, 0 = off). The
 dialog has three pages, the Page row at the top switches between them: Actions (the switches and keys up to Default build
 speed), Displays, auto units (Auto units avoid fire to Auto badge, except the Move units button) and Commands (the Move
-units button and the Follow button). Defaults puts the rows of all pages back:
+units button, the Follow button and Fast computer turns). Defaults puts the rows of all pages back:
 
 | Row in the dialog | Setting | What it switches |
 |---|---|---|
@@ -720,6 +720,7 @@ units button and the Follow button). Defaults puts the rows of all pages back:
 | Mining bars | `storage_bar_mining` (default 3) | what the bar of a mining station shows: 0 Material, 1 Fuel, 2 Gold, 3 All three; the arrows or a click step through the choices |
 | Auto badge | `auto_badge` (default 1, on) | a small A at the bottom left of your units that are on auto, see Auto badge |
 | Follow button | `follow_button` (default 1, on) | a Follow button in the popup menu of mobile units, and the line from a selected follower to the followed unit, see Follow (not in network games) |
+| Fast computer turns | `fast_computer_turns` (default 1, on) | the computer players' turns do not wait for the clock once every human player has ended the turn, see Fast computer turns (not in network games) |
 
 The key rows show a letter. Click the field and press the new key, Del clears the key and Esc keeps the old one. The
 keys are letters (the settings hold the character code of the upper case letter, 81 for Q); the quick keys must differ
@@ -1058,6 +1059,18 @@ pressed). Auto survey, auto bulldozer, auto repair and auto supply end when the 
 ends by itself a message says why ("Tank 12 stops following: the followed unit is gone."). Followers are kept in saves (the
 extension `follow`). Following is not available in network games. The switch `follow_button` (Actions and displays, page
 3) turns off the Follow button and the line; units that already follow keep following.
+
+### Fast computer turns
+
+The game does one step of work per frame (1/24 s), so the computer turns of a big game with many computer players can
+take more than a minute. With Fast computer turns (`fast_computer_turns`, on by default, Actions and displays page 3)
+the steps run back to back, without waiting for the frame time, while no human player has anything to do: in games with
+simultaneous moves from the moment every human team has ended its turn (End Turn button or turn timer) until the next
+turn starts, in turn based games while a computer player is on turn. The screen is still drawn and the mouse and keys
+are still handled once per frame (24 times a second), so the game stays responsive (Escape, the menus and the turn
+timer work), but the units of the computer players move faster on the screen. The turn of a human player is never
+affected, and neither are network games, where the steps are synchronised. Switched off, the computer turns run at the
+old speed.
 
 ### Square build for engineers
 

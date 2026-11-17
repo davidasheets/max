@@ -8,6 +8,12 @@ EXPERIMENT.json is a JSON list of game configs, the autoplay files of the game (
 (stdout.txt of its home) is kept as DIR/ID.log, that of a failed game also in DIR/crashes/. A game whose
 output already has a final record is skipped, so an interrupted experiment can be started again. Failures (exit code,
 timeout, no final record) are logged to DIR/failures.jsonl with the last lines of the game log, and the run goes on.
+
+A config with "load": "/path/to/saveN.dta" plays on from that saved game instead of starting a new one: "turns" is then
+the number of turns to play after the turn of the save, every human team of the save is switched to a computer player,
+"seed" seeds the random numbers after the load, and "teams" (optional) lists entries for the teams of the save in order
+(red first; "economy" and "strategy" apply, the other keys and "world", "play_mode", "opponent", ... are ignored, the
+save decides). See docs/plans/settings-layout-and-fast-ai.md (runner section).
 """
 import argparse
 import json

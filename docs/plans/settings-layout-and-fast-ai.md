@@ -239,4 +239,16 @@ tick per frame (1/24 s). The "fast computer turns" option is the step for that.
 - Autoplay config `early_stop_lead` (for example 2.0; 0 is off) and `early_stop_turns` (default 20): the game ends when
   the team with the most asset value has at least that many times the asset value of the next team for that many turns
   in a row. The final records are written as at a normal end.
+- Autoplay config `load` (2026-11-17, item 66): the path of a `.dta` save file. The game is not set up from the config:
+  autoplay loads the save like the Files menu does (`SaveLoadMenu_SelectSaveFile`, then `GameManager_GameLoop(
+  GAME_STATE_10_LOAD_GAME)`) and plays on from its turn for `turns` more turns (the last turn is the turn of the save
+  plus `turns`), writing the same metrics. Right after the load (`Autoplay_AfterLoad`, called from `GameManager_GameSetup`)
+  every human team of the save becomes a computer team, the settings of a game that nobody watches are applied again
+  (the save brings its own timer and end turn time), `seed` seeds the random generator, and the entries of `teams` are
+  applied to the teams of the save in order (red first): `economy` goes into the AI economy of the team (only when the
+  entry has an `economy`, the other teams keep the saved economy), `strategy` is set with `AiPlayer::SetStrategy`
+  (0 keeps the saved one). `world`, `play_mode`, `opponent`, the start values, `clan` and the victory type are ignored,
+  the save decides (`victory_type`, `victory_limit` and `play_mode` of the metrics come from it). `teams` may be left
+  out; teams of the save without an entry are labelled `saved`. A loaded game is repeatable like a new one: the same
+  save, config and seed give identical metrics (apart from `wall_ms` and `turn_ms`).
 

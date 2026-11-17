@@ -188,7 +188,7 @@ void SaveLoadMenu_DrawSaveSlotResource(uint8_t* image, int32_t width, ResourceID
 }
 
 /* Makes the game of a save file the mission to load, returns \p save_slot if that worked and 0 if not. */
-static int32_t SaveLoadMenu_SelectSaveFile(const SaveFileInfo& save_file_info, const int32_t save_slot) {
+int32_t SaveLoadMenu_SelectSaveFile(const SaveFileInfo& save_file_info, const int32_t save_slot) {
     int32_t result = 0;
 
     switch (save_file_info.version) {

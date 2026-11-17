@@ -2665,6 +2665,11 @@ void GameManager_GameSetup(int32_t game_state) {
             GameManager_UpdateDrawBounds();
             Access_UpdateVisibilityStatus(GameManager_AllVisible, false);
 
+            /* an autoplay game that starts from a save: the human players become computer players */
+            if (Autoplay_IsOn()) {
+                Autoplay_AfterLoad();
+            }
+
         } else {
             GameManager_GameState = GAME_STATE_3_MAIN_MENU;
             return;
@@ -3332,11 +3337,51 @@ bool GameManager_OptimizeProduction(uint16_t team, Complex* complex, bool is_pla
     return result;
 }
 
+/* The time the screen was drawn and the input processed last while the computer turns run fast. */
+static uint64_t GameManager_FastTurnFrameTimestamp;
+
+/* "fast_computer_turns" (item 66): true while the human players have nothing to do, so that the work of the game
+ * (GameManager_ProcessTick) does not wait for the frame time: every human player has ended the turn, in turn based
+ * games a computer player is on turn. Never while a human player has their own turn (the human team has not finished
+ * its turn until the End Turn button or the turn timer ends it), in network games (the ticks are synchronised there),
+ * in a demo, or outside of the turns (landing, loading).
+ */
+static bool GameManager_IsFastComputerTurn() {
+    if (Remote_IsNetworkGame || GameManager_DemoMode || Autoplay_IsOn() ||
+        !ResourceManager_GetSettings()->GetNumericValue("fast_computer_turns", 1)) {
+        return false;
+    }
+
+    if (GameManager_GameState != GAME_STATE_8_IN_GAME && GameManager_GameState != GAME_STATE_9_END_TURN &&
+        GameManager_GameState != GAME_STATE_11_TURN_ACTIVE) {
+        return false;
+    }
+
+    if (GameManager_PlayMode == PLAY_MODE_TURN_BASED) {
+        return UnitsManager_TeamInfo[GameManager_ActiveTurnTeam].team_type == TEAM_TYPE_COMPUTER;
+    }
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
+        if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_PLAYER && !UnitsManager_TeamInfo[team].finished_turn) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+/* While the computer turns run fast the screen is drawn and the input processed once per frame of the normal speed. */
+static bool GameManager_IsFastTurnFrameDue() {
+    return timer_elapsed_time(GameManager_FastTurnFrameTimestamp) >= TIMER_FPS_TO_MS(24);
+}
+
 void GameManager_ProgressTurn() {
-    do {
-        GameManager_Progress2 = true;
-        GameManager_ProcessInput();
-    } while (GameManager_Progress1 && GameManager_Progress2);
+    if (!GameManager_IsFastComputerTurn() || GameManager_IsFastTurnFrameDue()) {
+        do {
+            GameManager_Progress2 = true;
+            GameManager_ProcessInput();
+        } while (GameManager_Progress1 && GameManager_Progress2);
+    }
 
     GameManager_ProcessTick(false);
 
@@ -6638,8 +6683,12 @@ bool GameManager_ProcessTick(bool render_screen) {
     // Always poll path results regardless of frame budget
     ResourceManager_GetPathsManager().PollResults();
 
-    /* autoplay does not wait for the clock, every tick is a tick of work */
-    if (Autoplay_IsOn() || !TickTimer_HaveTimeToThink(TIMER_FPS_TO_MS(24))) {
+    const bool is_fast_turn = GameManager_IsFastComputerTurn();
+
+    /* autoplay does not wait for the clock, every tick is a tick of work, and so is every tick of a computer turn that
+     * nobody has to wait for (the screen is drawn once per frame then)
+     */
+    if (Autoplay_IsOn() || is_fast_turn || !TickTimer_HaveTimeToThink(TIMER_FPS_TO_MS(24))) {
         if (GameManager_IsCheater && GameManager_PlayMode != PLAY_MODE_UNKNOWN) {
             GameManager_PunishCheater();
         }
@@ -6655,7 +6704,11 @@ bool GameManager_ProcessTick(bool render_screen) {
             UnitsManager_ProcessOrders();
         }
 
-        GameManager_RenderMap();
+        if (!is_fast_turn || render_screen || GameManager_IsFastTurnFrameDue()) {
+            GameManager_FastTurnFrameTimestamp = timer_get();
+
+            GameManager_RenderMap();
+        }
 
         if (GameManager_GameState != GAME_STATE_11_TURN_ACTIVE && !UnitsManager_OrdersPending) {
             TickTimer_UpdateTimeLimit();

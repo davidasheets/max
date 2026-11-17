@@ -10779,6 +10779,12 @@
 		},
 		"ddf5": {
 			"en-US": "the unit started to build or clear"
+		},
+		"ddfa": {
+			"en-US": "Fast computer turns"
+		},
+		"ddfb": {
+			"en-US": "Yes: while every human player has ended the turn (in turn based games: while a computer player is on turn) the game does not wait for the clock between its steps, so the computer players finish their turn sooner. The screen and the mouse and keys are still updated about 24 times a second, units of the computer players move faster on the screen. Your own turn does not change. Network games always run at the normal speed."
 		}
 	}
 }
