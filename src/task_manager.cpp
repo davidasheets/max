@@ -688,7 +688,10 @@ void TaskManager::RemoveTask(Task& task) {
 
     AILOG(log, "Task Manager: remove task '{}'.", Task_GetName(&task));
 
-    tasks.Remove(task);
+    /* the task list holds every task of every team; tasks that end soon after they were added (activations, moves)
+     * are near its end
+     */
+    tasks.RemoveFromEnd(task);
 }
 
 void TaskManager::RemoveDestroyedUnit(UnitInfo* unit) {

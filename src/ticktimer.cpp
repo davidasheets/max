@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <cstring>
 
+#include "autoplay.hpp"
 #include "gnw.h"
 
 #define TICKTIMER_BENCHMARK_ARRAY_SIZE 20
@@ -36,7 +37,20 @@ static uint8_t TickTimer_TimeBenchmarkNextIndex;
 static uint8_t TickTimer_TimeBenchmarkIndices[TICKTIMER_BENCHMARK_ARRAY_SIZE];
 static uint64_t TickTimer_TimeBenchmarkValues[TICKTIMER_BENCHMARK_ARRAY_SIZE];
 
-bool TickTimer_HaveTimeToThink() noexcept { return (timer_get() - TickTimer_LastTimeStamp) <= TickTimer_TimeLimit; }
+/* Autoplay (computer-only test games) gives every tick the same amount of thinking, counted in checks instead of
+ * milliseconds, so that a game played twice with the same seed does the same work in the same ticks and ends the same
+ * way, whatever the speed of the machine.
+ */
+static uint32_t TickTimer_AutoplayChecks;
+static constexpr uint32_t TickTimer_AutoplayChecksPerTick{2000};
+
+bool TickTimer_HaveTimeToThink() noexcept {
+    if (Autoplay_IsOn()) {
+        return ++TickTimer_AutoplayChecks <= TickTimer_AutoplayChecksPerTick;
+    }
+
+    return (timer_get() - TickTimer_LastTimeStamp) <= TickTimer_TimeLimit;
+}
 
 bool TickTimer_HaveTimeToThink(uint64_t milliseconds) noexcept {
     return (timer_get() - TickTimer_LastTimeStamp) <= milliseconds;
@@ -111,4 +125,7 @@ uint64_t TickTimer_GetElapsedTime() noexcept { return timer_elapsed_time(TickTim
 
 uint64_t TickTimer_GetLastTimeStamp() noexcept { return TickTimer_LastTimeStamp; }
 
-void TickTimer_SetLastTimeStamp(const uint64_t time_stamp) noexcept { TickTimer_LastTimeStamp = time_stamp; }
+void TickTimer_SetLastTimeStamp(const uint64_t time_stamp) noexcept {
+    TickTimer_LastTimeStamp = time_stamp;
+    TickTimer_AutoplayChecks = 0;
+}

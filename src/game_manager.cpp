@@ -6538,6 +6538,20 @@ bool GameManager_SyncTurnTimer() {
 
         seconds_elapsed = (time_stamp - Remote_PauseTimeStamp) / TIMER_FPS_TO_MS(1);
 
+        /* autoplay (computer-only test games) counts the turn time in ticks, 24 ticks a second as a normal game runs,
+         * so that a turn is cut off after the same work in every run of a game and a stalled turn does not wait for
+         * minutes of real time
+         */
+        if (Autoplay_IsOn()) {
+            static uint32_t autoplay_ticks;
+
+            seconds_elapsed = (++autoplay_ticks >= 24) ? 1 : 0;
+
+            if (seconds_elapsed) {
+                autoplay_ticks = 0;
+            }
+        }
+
         if (seconds_elapsed) {
             Remote_PauseTimeStamp += seconds_elapsed * TIMER_FPS_TO_MS(1);
             GameManager_TurnTimerValue -= seconds_elapsed;

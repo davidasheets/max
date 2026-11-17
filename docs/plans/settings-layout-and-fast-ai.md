@@ -207,3 +207,26 @@ Two things cost more than the raw speed:
 
 After steps 1-3, the item 45 build speed modes, the 8b preset tuning and the 8d economy driver tests can all be run as
 paired experiments.
+
+### Results so far (2026-11-17)
+
+Measured in the 2-core cloud container with the relwithdebinfo build. The seed-100 game is GREEN_3 with 4 Balanced
+teams; the 8-team game is LARGE_GREEN with 8 Balanced teams. A tool `/home/claude/prof/bench.sh` runs one game.
+
+| Change | Effect |
+|---|---|
+| `SmartList::Find` walks the raw nodes (no reference count updates per step); `TaskManager::RemoveTask` searches from the end | the task list search was 27-44% of all time in 4-team games |
+| `TaskAttackReserve::AddUnit` keeps at most max(4, 2 x factories) open requests | a factory that could not start its unit was offered again and again: 36,000 tasks in one turn (turn 96 of the seed-100 game), every tick slow, the turn ended only at the 3-minute limit. This was an AI bug in normal games too |
+| Autoplay is repeatable: each path request is waited for, the think budget per tick is 2000 checks instead of milliseconds, the turn time limit counts ticks (24 a second) instead of real time | the same configuration now gives identical metrics in every run (checked over 100 turns) |
+| Autoplay skips the screen blits of the colour cycling | 6-10% of an 8-team game |
+| Threat map cache 40 entries instead of 10 | 8 computer players pushed each other's maps out; rebuilding them was about 60% of an 8-team game |
+
+| Game | Before | After |
+|---|---|---|
+| 4 teams, 40 turns | 12-86 s (varied from run to run) | 5 s |
+| 4 teams, 100 turns | 1-7 min (median about 2); seed 100 hung for minutes at turn 96 | 16 s |
+| 8 teams, 100 turns | 8.6 min | 3.8 min |
+
+A normal game with the screen (save 7, debug build) still takes about 90 s for the computer turns: it works only one
+tick per frame (1/24 s). The "fast computer turns" option is the step for that.
+

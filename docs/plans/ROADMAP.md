@@ -122,7 +122,7 @@ Findings to look at (passed, but not ideal):
 | 63 | Bug: the unit display showed several hit lines at the same time, overlapping each other — reproduce, diagnose the status line drawing, fix | M | Opus investigates, then Sonnet | bug report |
 | 64 | Cycle buttons: the category letter should look like the Play/Pause glyphs (font/colour/size), not a text caption | S | Opus | David 2026-11-16 |
 | 65 | Settings layout redesign: Rules / Displays / Controls / Keys / Colors / AI, one consistent dialog style (swatch and named-choice fields, pages, help, Defaults) | L | Opus plan approved by David, then Sonnet | plan docs/plans/settings-layout-and-fast-ai.md part 1 (waiting for David's review) |
-| 66 | Fast AI test games: repeatable autoplay (synchronous paths, fixed AI work per tick), profile, instant movement/combat in autoplay, WSL runner on David's PC, start-from-save and early stop, optional fast computer turns in normal games | M-L | Opus | plan docs/plans/settings-layout-and-fast-ai.md part 2 |
+| 66 | (in progress: repeatable autoplay, task list and threat map fixes done, see the plan's results) Fast AI test games: repeatable autoplay (synchronous paths, fixed AI work per tick), profile, instant movement/combat in autoplay, WSL runner on David's PC, start-from-save and early stop, optional fast computer turns in normal games | M-L | Opus | plan docs/plans/settings-layout-and-fast-ai.md part 2 |
 
 Fixed (rule `bulldozer_pile_fix`, Rules dialog, default on): large debris pickup counted the 2x2 from the bulldozer's
 own square and swept up small debris next to the pile; the rule counts from the pile (`UnitInfo_GetDebrisOrigin`).

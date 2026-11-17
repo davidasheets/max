@@ -50,6 +50,7 @@
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "task.hpp"
+#include "task_manager.hpp"
 #include "teamunits.hpp"
 #include "unitinfo.hpp"
 #include "units_manager.hpp"
@@ -1013,6 +1014,30 @@ void Autoplay_TurnStart(int32_t turn) {
     }
 
     Autoplay_LastTurn = turn;
+
+    /* the size of the task list of the computer players by task type, for finding tasks that pile up (a long list
+     * makes every tick slower)
+     */
+    {
+        std::array<uint32_t, 64> counts{};
+        uint32_t total = 0;
+
+        for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end;
+             ++it) {
+            ++counts[std::min<uint32_t>((*it).GetType(), 63)];
+            ++total;
+        }
+
+        std::string text;
+
+        for (uint32_t type = 0; type < counts.size(); ++type) {
+            if (counts[type] >= 50) {
+                text += " " + std::to_string(type) + ":" + std::to_string(counts[type]);
+            }
+        }
+
+        SDL_Log("Autoplay tasks: turn %i, %u tasks%s", turn, total, text.c_str());
+    }
 
     {
         const uint64_t now = SDL_GetTicks();

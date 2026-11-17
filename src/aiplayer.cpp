@@ -65,7 +65,9 @@
 #include "world.hpp"
 #include "zonewalker.hpp"
 
-#define AIPLAYER_THREAT_MAP_CACHE_ENTRIES 10
+/* a few maps per computer player: with 10 for all of them, 8 teams pushed each other's maps out and rebuilt them over
+ * and over, the largest cost of a turn in an 8 team game */
+#define AIPLAYER_THREAT_MAP_CACHE_ENTRIES 40
 
 AiPlayer AiPlayer_Teams[PLAYER_TEAM_MAX - 1];
 std::unique_ptr<TerrainDistanceField> AiPlayer_TerrainDistanceField;

@@ -151,6 +151,34 @@ void TaskAttackReserve::AddUnit(UnitInfo& unit) {
 
                 ResourceID unit_type = table.RollUnitType();
 
+                /* A factory that cannot start what is asked of it is offered to the reserve again and again in the same
+                 * turn, and every offer used to add one more request: tens of thousands of them in one turn made every
+                 * tick of the game slow and the turn end only at the turn time limit. A few open requests of the
+                 * reserve are enough, a factory gets new work when one of them is done.
+                 */
+                int32_t open_requests = 0;
+                int32_t factories = 0;
+
+                for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End();
+                     it != it_end; ++it) {
+                    if ((*it).GetType() == TaskType_TaskObtainUnits && (*it).GetParent() == this) {
+                        ++open_requests;
+                    }
+                }
+
+                for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
+                     it != it_end; ++it) {
+                    if ((*it).team == m_team && ((*it).GetUnitType() == LANDPLT || (*it).GetUnitType() == LIGHTPLT ||
+                                                 (*it).GetUnitType() == AIRPLT || (*it).GetUnitType() == SHIPYARD ||
+                                                 (*it).GetUnitType() == TRAINHAL)) {
+                        ++factories;
+                    }
+                }
+
+                if (open_requests >= std::max(4, factories * 2)) {
+                    unit_type = INVALID_ID;
+                }
+
                 if (unit_type != INVALID_ID) {
                     SmartPointer<TaskObtainUnits> obtain_units_task(new (std::nothrow) TaskObtainUnits(this, site));
 

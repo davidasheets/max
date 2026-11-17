@@ -185,9 +185,14 @@ public:
     }
 
     [[nodiscard]] inline Iterator Find(T& object) const noexcept {
-        for (auto it = Begin(), it_end = End(); it != it_end; ++it) {
-            if (it->Get() == &object) {
-                return Iterator(it.GetNode());
+        /* walks the raw node pointers: an iterator step copies a smart pointer (two reference count updates per node),
+         * which made searching long lists (the task list of the computer players) one of the costliest things in a turn
+         */
+        const ListNode<T>* const sentinel = list_node.Get();
+
+        for (ListNode<T>* node = sentinel->next.Get(); node != sentinel; node = node->next.Get()) {
+            if (node->Get() == &object) {
+                return Iterator(*node);
             }
         }
 
@@ -198,6 +203,32 @@ public:
         if (GetCount() > 1) {
             Sort(0, GetCount() - 1, compare);
         }
+    }
+
+    /* like Find, searching from the end: for lists where an object to remove is usually one of the last appended */
+    [[nodiscard]] inline Iterator FindFromEnd(T& object) const noexcept {
+        const ListNode<T>* const sentinel = list_node.Get();
+
+        for (ListNode<T>* node = sentinel->prev.Get(); node != sentinel; node = node->prev.Get()) {
+            if (node->Get() == &object) {
+                return Iterator(*node);
+            }
+        }
+
+        return End();
+    }
+
+    /* removes the last occurrence of the object, for lists that hold an object once and remove recent ones most */
+    inline bool RemoveFromEnd(T& object) noexcept {
+        Iterator it = FindFromEnd(object);
+
+        if (it != End()) {
+            Erase(it);
+
+            return true;
+        }
+
+        return false;
     }
 
     inline bool Remove(T& object) noexcept {

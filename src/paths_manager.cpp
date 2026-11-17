@@ -21,6 +21,8 @@
 
 #include "paths_manager.hpp"
 
+#include <SDL3/SDL.h>
+
 #include <cmath>
 #include <vector>
 
@@ -28,6 +30,7 @@
 #include "ai.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
+#include "autoplay.hpp"
 #include "message_manager.hpp"
 #include "mouseevent.hpp"
 #include "resource_manager.hpp"
@@ -218,6 +221,19 @@ void PathsManager::DispatchJobs() {
         m_pending_requests.Remove(it);
 
         PrepareAndDispatchJob(request);
+
+        /* autoplay (computer-only test games) waits for each path here, so that the results arrive in the same order
+         * and the same tick in every run of a game, whatever the speed of the worker thread
+         */
+        if (Autoplay_IsOn()) {
+            while (!m_dispatched_requests.empty()) {
+                PollResults();
+
+                if (!m_dispatched_requests.empty()) {
+                    SDL_Delay(0);
+                }
+            }
+        }
     }
 }
 
