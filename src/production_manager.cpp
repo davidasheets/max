@@ -33,6 +33,14 @@
 #include "unit.hpp"
 #include "units_manager.hpp"
 
+/* A unit that is blowing up (or being removed) ignores new orders: switching it off changes nothing, and the loop of
+ * ProductionManager_OptimizeProduction, which goes on as long as something was switched off, would pick it for ever.
+ * It is also left out of the census and of the counts of the power plants, it is as good as gone.
+ */
+static bool ProductionManager_IsDying(const UnitInfo* const unit) {
+    return unit->GetOrder() == ORDER_EXPLODE || unit->GetOrderState() == ORDER_STATE_DESTROY;
+}
+
 class ProductionManager {
     uint16_t team;
     SmartPointer<Complex> complex;
@@ -101,7 +109,7 @@ ProductionManager::ProductionManager(const uint16_t team, Complex* const complex
 
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
-        if (this->complex == (*it).GetComplex()) {
+        if (this->complex == (*it).GetComplex() && !ProductionManager_IsDying(it->Get())) {
             Cargo cargo;
 
             cargo = Cargo_GetInventory(it->Get());
@@ -199,7 +207,8 @@ void ProductionManager::UpdateUnitPowerConsumption(UnitInfo* unit, uint16_t* gen
 }
 
 void ProductionManager::UpdatePowerConsumption(UnitInfo* unit) {
-    if (complex == unit->GetComplex() && Cargo_GetPowerConsumptionRate(unit->GetUnitType()) < 0) {
+    if (complex == unit->GetComplex() && !ProductionManager_IsDying(unit) &&
+        Cargo_GetPowerConsumptionRate(unit->GetUnitType()) < 0) {
         if (unit->GetUnitType() == POWGEN) {
             UpdateUnitPowerConsumption(unit, &power_generator_count, &power_generator_active);
 
@@ -377,9 +386,9 @@ void ProductionManager::SatisfyPowerDemand(int32_t amount) {
 }
 
 void ProductionManager::UpdateUnitLifeConsumption(UnitInfo* unit) {
-    if (complex == unit->GetComplex() && Cargo_GetLifeConsumptionRate(unit->GetUnitType()) < 0 &&
-        unit->GetOrder() != ORDER_DISABLE && unit->GetOrder() != ORDER_POWER_ON &&
-        unit->GetOrderState() != ORDER_STATE_INIT &&
+    if (complex == unit->GetComplex() && !ProductionManager_IsDying(unit) &&
+        Cargo_GetLifeConsumptionRate(unit->GetUnitType()) < 0 && unit->GetOrder() != ORDER_DISABLE &&
+        unit->GetOrder() != ORDER_POWER_ON && unit->GetOrderState() != ORDER_STATE_INIT &&
         CheckPowerNeed(Cargo_GetPowerConsumptionRate(unit->GetUnitType()))) {
         int32_t life_consumption_rate = Cargo_GetLifeConsumptionRate(unit->GetUnitType());
 
@@ -390,13 +399,6 @@ void ProductionManager::UpdateUnitLifeConsumption(UnitInfo* unit) {
 
         UnitsManager_SetNewOrder(unit, ORDER_POWER_ON, ORDER_STATE_INIT);
     }
-}
-
-/* A unit that is blowing up (or being removed) ignores new orders: switching it off changes nothing, and the loop of
- * ProductionManager_OptimizeProduction, which goes on as long as something was switched off, would pick it for ever.
- */
-static bool ProductionManager_IsDying(const UnitInfo* const unit) {
-    return unit->GetOrder() == ORDER_EXPLODE || unit->GetOrderState() == ORDER_STATE_DESTROY;
 }
 
 bool ProductionManager::ValidateAuxilaryIndustry(UnitInfo* const unit, const bool forceful_shutoff) {
@@ -722,7 +724,7 @@ void ProductionManager::UpdateLifeConsumption() {
 bool ProductionManager::ValidateIndustry(UnitInfo* const unit, const bool mode) {
     bool result;
 
-    if (complex == unit->GetComplex() && unit->GetOrder() == ORDER_BUILD &&
+    if (complex == unit->GetComplex() && !ProductionManager_IsDying(unit) && unit->GetOrder() == ORDER_BUILD &&
         unit->GetOrderState() != ORDER_STATE_BUILD_CANCEL && unit->GetOrderState() != ORDER_STATE_BUILD_ABORT &&
         unit->GetOrderState() != ORDER_STATE_UNIT_READY && Cargo_GetRawConsumptionRate(unit->GetUnitType(), 1) > 0 &&
         (mode || total.raw < 0)) {
@@ -855,7 +857,8 @@ bool ProductionManager_UpdateIndustryOrders(const uint16_t team, Complex* const 
 
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
          it != it_end && manager.total.raw > 0; ++it) {
-        if ((*it).GetComplex() == complex && (*it).GetOrder() == ORDER_HALT_BUILDING_2 && (*it).storage == 0 &&
+        if ((*it).GetComplex() == complex && !ProductionManager_IsDying(it->Get()) &&
+            (*it).GetOrder() == ORDER_HALT_BUILDING_2 && (*it).storage == 0 &&
             Cargo_GetRawConsumptionRate((*it).GetUnitType(), (*it).GetMaxAllowedBuildRate()) <= manager.total.raw &&
             Cargo_GetLifeConsumptionRate((*it).GetUnitType()) <= manager.total.life &&
             manager.CheckPowerNeed(Cargo_GetPowerConsumptionRate((*it).GetUnitType()))) {

@@ -53,6 +53,7 @@ class TaskAttack : public Task {
 
     bool EvaluateLandAttack();
     void Finish();
+    bool PruneDeadTargets();
     bool RequestReconUnit(ResourceID unit_type, int32_t safe_distance);
     bool FindReconUnit(ResourceID unit_type, int32_t safe_distance);
     bool IsReconUnitUsable(UnitInfo* unit);

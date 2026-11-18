@@ -567,7 +567,7 @@ void ReportStats_Draw(UnitInfo* unit, WinID id, Rect* bounds) {
         }
 
         if (unit->team == GameManager_PlayerTeam && unit_values->GetAttribute(ATTRIB_STORAGE) &&
-            (unit->flags & STATIONARY) &&
+            (unit->flags & STATIONARY) && unit->GetComplex() &&
             ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType() >= Unit::CargoType::CARGO_TYPE_RAW &&
             ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType() <= Unit::CargoType::CARGO_TYPE_GOLD) {
             Cargo materials;

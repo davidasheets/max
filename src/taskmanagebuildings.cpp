@@ -1952,7 +1952,7 @@ bool TaskManageBuildings::MarkBuildings(AccessMap& access_map, Point& site) {
                     best_unit_type = INVALID_ID;
 
                 } else {
-                    const int32_t complex_size = (*it).GetComplex()->GetBuildings();
+                    const int32_t complex_size = (*it).GetComplex() ? (*it).GetComplex()->GetBuildings() : 0;
 
                     if (best_complex_size < complex_size) {
                         best_complex_size = complex_size;

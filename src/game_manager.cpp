@@ -9789,7 +9789,7 @@ void GameManager_UpdateInfoDisplay(UnitInfo* unit) {
         }
 
         if ((unit->team == GameManager_PlayerTeam || GameManager_MaxSpy) &&
-            unit_values->GetAttribute(ATTRIB_STORAGE) > 0 && (unit->flags & STATIONARY) &&
+            unit_values->GetAttribute(ATTRIB_STORAGE) > 0 && (unit->flags & STATIONARY) && unit->GetComplex() &&
             ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType() >= Unit::CargoType::CARGO_TYPE_RAW &&
             ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType() <= Unit::CargoType::CARGO_TYPE_GOLD) {
             Cargo materials;

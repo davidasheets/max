@@ -5389,6 +5389,11 @@ void UnitInfo::ProcessTransfer() {
         transfer_amount = std::max(0, std::min(transfer_amount, source->storage - source->GetBuildReserve()));
     }
 
+    /* a building that was destroyed meanwhile has left its complex and has only its own storage to give */
+    if (!source->GetComplex()) {
+        transfer_amount = std::max(0, std::min(transfer_amount, static_cast<int32_t>(source->storage)));
+    }
+
     if (cargo_type == Unit::CargoType::CARGO_TYPE_RAW) {
         target->TransferRaw(transfer_amount);
 

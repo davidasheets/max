@@ -447,8 +447,8 @@ void UnitsManager_Popup_OnClick_UpgradeAll(ButtonID bid, UnitInfo* unit) {
 
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
-        if (unit->team == (*it).team && unit->GetUnitType() == (*it).GetUnitType() && (*it).IsUpgradeAvailable() &&
-            (*it).GetOrderState() != ORDER_STATE_UNIT_READY) {
+        if (unit->team == (*it).team && unit->GetUnitType() == (*it).GetUnitType() && (*it).GetComplex() &&
+            (*it).IsUpgradeAvailable() && (*it).GetOrderState() != ORDER_STATE_UNIT_READY) {
             for (index = 0; index < complexes.GetCount(); ++index) {
                 if ((*it).GetComplex() == &complexes[index]) {
                     break;
@@ -522,8 +522,8 @@ static int32_t UnitsManager_GetUpgradeAllCost(UnitInfo* unit, int32_t& unit_coun
 
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
-        if (unit->team == (*it).team && unit->GetUnitType() == (*it).GetUnitType() && (*it).IsUpgradeAvailable() &&
-            (*it).GetOrderState() != ORDER_STATE_UNIT_READY) {
+        if (unit->team == (*it).team && unit->GetUnitType() == (*it).GetUnitType() && (*it).GetComplex() &&
+            (*it).IsUpgradeAvailable() && (*it).GetOrderState() != ORDER_STATE_UNIT_READY) {
             int64_t index;
 
             for (index = 0; index < complexes.GetCount(); ++index) {
@@ -2362,6 +2362,10 @@ void UnitsManager_UpdateConnectors(UnitInfo* unit) {
             if (unit->flags & BUILDING) {
                 ++team_info->stats_buildings_built;
             }
+
+            /* a neighbour that was destroyed since the unit was finished (the unit may wait for its builder and be
+             * invisible to Access_GetTeamBuilding) cannot have cleared the bits, so they are recomputed */
+            unit->connectors = 0;
 
             building = Access_GetTeamBuilding(unit->team, grid_x, grid_y - 1);
 

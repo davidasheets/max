@@ -268,6 +268,11 @@ void TaskCreateUnit::WaitForMaterials() {
         }
         Cargo capacity;
 
+        /* a factory that was destroyed meanwhile has left its complex */
+        if (!builder->GetComplex()) {
+            return;
+        }
+
         builder->GetComplex()->GetCargoInfo(materials, capacity);
 
         if (materials.raw >= 10) {

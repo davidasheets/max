@@ -135,7 +135,10 @@ void TaskGetMaterials::DoTransfer() {
             Cargo materials;
             Cargo capacity;
 
-            source->GetComplex()->GetCargoInfo(materials, capacity);
+            /* a building that was destroyed meanwhile has left its complex and has nothing to give */
+            if (source->GetComplex()) {
+                source->GetComplex()->GetCargoInfo(materials, capacity);
+            }
 
             if (materials.raw >= requestor->GetBaseValues()->GetAttribute(ATTRIB_STORAGE) * 2 ||
                 materials.raw == capacity.raw) {

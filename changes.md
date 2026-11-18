@@ -348,6 +348,14 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - *(after v0.7.2)* A building that sinks when the water platform under it is destroyed gives back its connections
   and leaves its complex. Before, its neighbours kept a connection to it and the game crashed when one of them was
   removed later.
+- A computer player's attack no longer keeps targets that are already gone. Before, an attack that had taken over
+  or still listed the order to destroy a vanished unit could crash when it looked at that target again.
+- A building that was finished and waited for its builder keeps no connection to a neighbour that was destroyed
+  meanwhile; its connections are worked out again when the builder takes it over.
+- A building that is blowing up no longer counts for the power and life support of its complex, so the production
+  planner does not count power plants or habitats that are about to be gone (wrong power and worker totals).
+- Repairs, transfers, reports and the computer player's material orders do not crash when a building has just left
+  its complex because it was destroyed.
 
 ### Game logic
 - **Build list:** a click during the scroll animation builds the unit that was clicked.

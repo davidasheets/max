@@ -92,7 +92,10 @@ void TaskRepair::DoRepairs() {
                     Cargo materials;
                     Cargo capacity;
 
-                    operator_unit->GetComplex()->GetCargoInfo(materials, capacity);
+                    /* a repair shop that was destroyed meanwhile has left its complex and has no material */
+                    if (operator_unit->GetComplex()) {
+                        operator_unit->GetComplex()->GetCargoInfo(materials, capacity);
+                    }
 
                     if (materials.raw > 0) {
                         if (Task_IsReadyToTakeOrders(&*operator_unit)) {
