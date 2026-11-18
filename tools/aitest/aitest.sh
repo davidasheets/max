@@ -1,7 +1,9 @@
 #!/bin/bash
 # One command for the AI test games, see tools/aitest/README.md.
 #
-#   tools/aitest/aitest.sh run SPEC.json [JOBS]   make the experiment from the spec and play its games
+#   tools/aitest/aitest.sh run SPEC.json [JOBS] [TIMEOUT]
+#                                                 make the experiment from the spec and play its games (TIMEOUT: seconds a
+#                                                 game may take, for every game; default as the spec says)
 #   tools/aitest/aitest.sh report NAME            summarise the results of an experiment (tools/aitest/results/NAME)
 #   tools/aitest/aitest.sh make SPEC.json         only write the experiment file (tools/aitest/experiments/NAME.json)
 #   tools/aitest/aitest.sh game SPEC.json GAME_ID play one game of the experiment again (also when it has finished) and
@@ -26,7 +28,11 @@ case "$COMMAND" in
         NAME=$(spec_name "$SPEC")
         python3 "$HERE/make_experiment.py" "$SPEC"
         STATUS=0
-        "$HERE/run_local.sh" "$HERE/experiments/$NAME.json" "$2" || STATUS=$?
+        EXTRA=()
+        if [ -n "$3" ] && [ "$3" != "0" ]; then
+            EXTRA=(--timeout "$3")
+        fi
+        "$HERE/run_local.sh" "$HERE/experiments/$NAME.json" "$2" "${EXTRA[@]}" || STATUS=$?
         # stopped (Ctrl+C): no report, the next run goes on; failed games: the report of the others, exit 1
         if [ "$STATUS" -eq 130 ] || [ "$STATUS" -eq 2 ]; then
             exit "$STATUS"

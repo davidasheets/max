@@ -36,7 +36,7 @@ M4 = GREEN_3, DESERT_6, SNOW_2, CRATER_3. Each arm of A gets 192 team-games agai
 - The rule Eliminate nearly dead teams is on with 10 units and 2 turns (`eliminate_units`, `eliminate_turns`): a team
   with **no buildings and no builders** and at most 10 units for 2 turns in a row is removed, so a beaten team does
   not keep the game going with a few stray units. A team that still has buildings is not removed by the rule.
-- Timeout 3,600 s per game (C: 1,200 s, its late turns on GREEN_3 take about 3 s each; the others: 3 x turns x 1 s x
+- Timeout 3,600 s per game (C: 1,600 s, its late turns on GREEN_3 take about 3 s each; the others: 3 x turns x 1 s x
   teams / 4, i.e. 450 s for 150 turns).
 - Plan 1 had almost no eliminations within 150 turns, so many D games may reach turn 400; the turn at which teams are
   eliminated (or the asset shares at turn 400) is the result.
@@ -53,7 +53,9 @@ tools\aitest\run_plan.bat tools/aitest/specs/plan2
 (or `tools/aitest/run_plan.sh tools/aitest/specs/plan2` in WSL in `/mnt/d/Games/max-dev`). The first run rebuilds the
 game (a few minutes). Everything else as in plan 1: stop and start at any time, results in
 `tools/aitest/results/p2_*/`, `tools/aitest/results/plan2-done.txt` lists what finished, a third argument runs only
-matching experiments (e.g. `... plan2 10 p2_d` for the large-map games only).
+matching experiments (e.g. `... plan2 10 p2_d` for the large-map games only). A fourth argument sets the timeout in
+seconds for every game of that run, e.g. `tools\aitest\run_plan.bat tools/aitest/specs/plan2 0 p2_c 2000` (0 = the default
+number of games at once, `all` instead of a filter = every experiment); `AITEST_TIMEOUT` in WSL does the same.
 
 ### Time
 

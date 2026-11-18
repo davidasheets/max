@@ -1,8 +1,11 @@
 #!/bin/bash
 # Runs every spec of a test plan folder in name order, then writes each report.
 #
-# usage (from WSL, in the repository):  tools/aitest/run_plan.sh tools/aitest/specs/plan1 [JOBS] [FILTER]
-#        (from Windows):                tools\aitest\run_plan.bat tools/aitest/specs/plan1 [JOBS] [FILTER]
+# usage (from WSL, in the repository):  tools/aitest/run_plan.sh tools/aitest/specs/plan1 [JOBS] [FILTER] [TIMEOUT]
+#        (from Windows):                tools\aitest\run_plan.bat tools/aitest/specs/plan1 [JOBS] [FILTER] [TIMEOUT]
+#
+# JOBS empty or 0: the number of cores less two. FILTER "all" (or empty): every spec. TIMEOUT: the seconds a game may take,
+# for every game of the run, over what the specs say (e.g. 1600); empty or 0: as the specs say.
 #
 # FILTER is a part of the spec names to run, e.g. "p1_a" for the noise games only (default: all). The run can be
 # stopped (Ctrl+C, closing the window, a restart of the PC) and started again with the same command: finished games
@@ -12,7 +15,14 @@ set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 PLAN=${1:?plan folder}
 JOBS=$2
+if [ "$JOBS" = "0" ]; then
+    JOBS=""
+fi
 FILTER=${3:-}
+if [ "$FILTER" = "all" ]; then
+    FILTER=""
+fi
+TIMEOUT=${4:-0}
 DONE="$HERE/results/$(basename "$PLAN")-done.txt"
 mkdir -p "$HERE/results"
 
@@ -23,7 +33,7 @@ for SPEC in $(ls "$PLAN"/*.json | sort); do
     fi
     echo "=== $NAME ($(date '+%Y-%m-%d %H:%M')) ==="
     STATUS=0
-    "$HERE/aitest.sh" run "$SPEC" $JOBS || STATUS=$?
+    "$HERE/aitest.sh" run "$SPEC" "$JOBS" "$TIMEOUT" || STATUS=$?
     if [ "$STATUS" -eq 130 ]; then
         echo "stopped; run the same command again to go on where it stopped"
         echo "counting the results of the plan (a few seconds; Ctrl+C skips it)..."

@@ -175,6 +175,9 @@ def main():
                         help="seconds per turn allowed for a 4-team game (scaled by teams / 4): the timeout is 3 x turns"
                              " x this x teams / 4")
     parser.add_argument("--min-timeout", type=float, default=120.0)
+    parser.add_argument("--timeout", type=float, default=float(os.environ.get("AITEST_TIMEOUT") or 0),
+                        help="seconds a game may take, for every game (over the spec's timeout and the formula); "
+                             "default AITEST_TIMEOUT, 0 = as the spec says")
     parser.add_argument("--only", default="")
     parser.add_argument("--force", action="store_true",
                         help="play the games again even when they have finished (with --only: just those games)")
@@ -266,7 +269,7 @@ def run_games(args, todo, running, out_dir, homes_dir, version, counts):
             elapsed = time.time() - game["start"]
             # 3 x turns x sec-per-turn x teams / 4: with the default 1 s, 450 s for 4 teams and 900 s for 8 teams of
             # 150 turns (plan 1 on David's PC: 4-team games at most 2 min, 8-team games at most 5 min)
-            timeout = game["timeout"] or max(args.min_timeout,
+            timeout = args.timeout or game["timeout"] or max(args.min_timeout,
                                              3.0 * game["turns"] * args.sec_per_turn * max(game["teams"], 4) / 4.0)
             reason = None
             if code is None and elapsed > timeout:
