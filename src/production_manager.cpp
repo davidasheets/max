@@ -392,11 +392,18 @@ void ProductionManager::UpdateUnitLifeConsumption(UnitInfo* unit) {
     }
 }
 
+/* A unit that is blowing up (or being removed) ignores new orders: switching it off changes nothing, and the loop of
+ * ProductionManager_OptimizeProduction, which goes on as long as something was switched off, would pick it for ever.
+ */
+static bool ProductionManager_IsDying(const UnitInfo* const unit) {
+    return unit->GetOrder() == ORDER_EXPLODE || unit->GetOrderState() == ORDER_STATE_DESTROY;
+}
+
 bool ProductionManager::ValidateAuxilaryIndustry(UnitInfo* const unit, const bool forceful_shutoff) {
     bool result;
 
     if (complex == unit->GetComplex() && unit->GetOrder() != ORDER_POWER_OFF && unit->GetOrder() != ORDER_DISABLE &&
-        unit->GetOrder() != ORDER_IDLE) {
+        unit->GetOrder() != ORDER_IDLE && !ProductionManager_IsDying(unit)) {
         Cargo production;
 
         production = Cargo_GetNetProduction(unit, true);
@@ -770,7 +777,8 @@ bool ProductionManager::OptimizeMiningIndustry() {
     bool result;
 
     if (selected_unit && selected_unit->GetOrder() != ORDER_POWER_OFF && selected_unit->GetOrder() != ORDER_DISABLE &&
-        selected_unit->GetOrder() != ORDER_IDLE && selected_unit->GetUnitType() == MININGST) {
+        selected_unit->GetOrder() != ORDER_IDLE && selected_unit->GetUnitType() == MININGST &&
+        !ProductionManager_IsDying(selected_unit.Get())) {
         mine = selected_unit;
 
         minimum_demand = Cargo_GetNetProduction(selected_unit.Get(), true);
@@ -780,7 +788,7 @@ bool ProductionManager::OptimizeMiningIndustry() {
              ++it) {
             if (complex == (*it).GetComplex() && (*it).GetOrder() != ORDER_POWER_OFF &&
                 (*it).GetOrder() != ORDER_DISABLE && (*it).GetOrder() != ORDER_IDLE &&
-                (*it).GetUnitType() == MININGST) {
+                (*it).GetUnitType() == MININGST && !ProductionManager_IsDying(it->Get())) {
                 Cargo demand = Cargo_GetNetProduction(it->Get(), true);
 
                 if (!mine || demand.fuel < minimum_demand.fuel) {

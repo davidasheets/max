@@ -340,6 +340,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   `unit->storage > 0`).
 - A building given an order while it was still growing (for example a mining station set up by a master builder
   that came under fire) could go back to growing on every tick, and the turn never ended.
+- The production planner does not try to switch off a building that is blowing up. When a complex was short of
+  power or material at the moment one of its mines exploded, it picked that mine again and again, and the turn never
+  ended.
 - *(after v0.7.2)* A building that sinks when the water platform under it is destroyed gives back its connections
   and leaves its complex. Before, its neighbours kept a connection to it and the game crashed when one of them was
   removed later.
