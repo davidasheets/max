@@ -54,16 +54,26 @@ def read_ai_version():
 def result_version(path):
     """AI version of the final record of a metrics file: None when it has no final record, -1 when the record has no
     ai_version (a result of before the AI version existed)"""
+    # the final records are the last lines of the file: read only its end (a whole plan has thousands of results, and
+    # reading every line of each from the Windows drive takes minutes)
+    tail = 64 * 1024
     try:
-        with open(path) as f:
-            for line in f:
-                if '"final":1' in line.replace(" ", ""):
-                    try:
-                        return int(json.loads(line).get("ai_version", -1))
-                    except (ValueError, TypeError):
-                        return -1
+        with open(path, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            size = f.tell()
+            f.seek(max(0, size - tail))
+            data = f.read().decode("utf-8", errors="replace")
     except OSError:
-        pass
+        return None
+    lines = data.splitlines()
+    if size > tail and lines:
+        lines = lines[1:]  # the first line of the chunk may be cut
+    for line in lines:
+        if '"final":1' in line.replace(" ", ""):
+            try:
+                return int(json.loads(line).get("ai_version", -1))
+            except (ValueError, TypeError):
+                return -1
     return None
 
 

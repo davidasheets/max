@@ -26,7 +26,8 @@ for SPEC in $(ls "$PLAN"/*.json | sort); do
     "$HERE/aitest.sh" run "$SPEC" $JOBS || STATUS=$?
     if [ "$STATUS" -eq 130 ]; then
         echo "stopped; run the same command again to go on where it stopped"
-        python3 "$HERE/plan_status.py" "$PLAN" "$FILTER"
+        echo "counting the results of the plan (a few seconds; Ctrl+C skips it)..."
+        python3 "$HERE/plan_status.py" "$PLAN" "$FILTER" || true
         exit 130
     elif [ "$STATUS" -eq 2 ]; then
         echo "stopped: the test setup is not ready (see the message above); fix it and run the same command again"
@@ -38,4 +39,4 @@ for SPEC in $(ls "$PLAN"/*.json | sort); do
     fi
 done
 echo "plan done: $DONE"
-python3 "$HERE/plan_status.py" "$PLAN" "$FILTER"
+python3 "$HERE/plan_status.py" "$PLAN" "$FILTER" || true
