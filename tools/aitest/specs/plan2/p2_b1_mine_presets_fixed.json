@@ -1,0 +1,63 @@
+{
+  "name": "p2_b1_mine_presets_fixed",
+  "turns": 150,
+  "maps": [
+    "GREEN_3",
+    "DESERT_6",
+    "SNOW_2",
+    "CRATER_3"
+  ],
+  "seeds": [
+    201,
+    202,
+    203,
+    204,
+    205,
+    206,
+    207,
+    208,
+    209,
+    210,
+    211,
+    212
+  ],
+  "teams": 4,
+  "layout": "rotate",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 300
+  },
+  "arms": {
+    "Balanced": {
+      "economy": "Balanced"
+    },
+    "Expansion_fix": {
+      "economy": {
+        "preset": "Expansion",
+        "ai_economy_min_mines": 0,
+        "ai_economy_mine_turns": 0
+      }
+    },
+    "Early_Economy_fix": {
+      "economy": {
+        "preset": "Early Economy",
+        "ai_economy_min_mines": 0,
+        "ai_economy_mine_turns": 0
+      }
+    },
+    "Large_Map_fix": {
+      "economy": {
+        "preset": "Large Map",
+        "ai_economy_min_mines": 0,
+        "ai_economy_mine_turns": 0
+      }
+    }
+  }
+}

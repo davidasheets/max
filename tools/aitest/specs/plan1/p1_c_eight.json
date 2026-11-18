@@ -50,5 +50,6 @@
     "Balanced_2": {
       "economy": "Balanced"
     }
-  }
+  },
+  "allow_turn_limit": true
 }

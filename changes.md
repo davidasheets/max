@@ -438,7 +438,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   - Each run configures (also after a configure that stopped half way) and builds the release game with link time
     optimisation first, so a new version is picked up without deleting anything, and stops the plan with a message
     when the build or the test folder is not ready.
-- **AI test plan 1:** 10 experiments with 2,192 games, all run with one command.
+- **AI test plans:** plan 1 (10 experiments, 2,192 games) and plan 2 (5 experiments, 1,440 games, including large
+  maps played until one team is left), each run with one command. A spec refuses a turn limit that is not above the
+  turns played (the computer players stop building at the limit); specs can switch on the rule Eliminate nearly dead
+  teams (`eliminate_units`, `eliminate_turns`) and set a timeout per game.
 - **Test commands (#46):** debug builds take commands such as `[HELP]`, `[POS]`, `[GOTO x y]`, `[SELECT id]`, `[LOG]`,
   `[DEBRIS n]`, `[UNIT TYPE team]`, `[CARGO n]`, `[HITS n]`, `[RULES]`, `[RULE NAME 0/1]`, `[ENDTURN]`, `[CENTER id]`,
   `[FILLCOMPLEX]` and `[BUGREPORT]`.

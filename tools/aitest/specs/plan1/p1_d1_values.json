@@ -88,5 +88,6 @@
         "ai_economy_defense_orders": 2
       }
     }
-  }
+  },
+  "allow_turn_limit": true
 }

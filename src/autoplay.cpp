@@ -116,6 +116,11 @@ struct AutoplayConfig {
      */
     double early_stop_lead{0.0};
     int32_t early_stop_turns{20};
+    /* the rule Eliminate nearly dead teams (rules eliminate_units / eliminate_turns): a team with no buildings and no
+     * builders and at most eliminate_units units for eliminate_turns turns in a row is removed (0: off)
+     */
+    int32_t eliminate_units{0};
+    int32_t eliminate_turns{2};
 };
 
 AutoplayConfig Autoplay_Config;
@@ -341,6 +346,8 @@ void Autoplay_LoadConfig(const std::string& path) {
     config.stop_turn = config.turns;
     config.early_stop_lead = data.value("early_stop_lead", config.early_stop_lead);
     config.early_stop_turns = std::max(1, data.value("early_stop_turns", config.early_stop_turns));
+    config.eliminate_units = std::max(0, data.value("eliminate_units", config.eliminate_units));
+    config.eliminate_turns = std::max(1, data.value("eliminate_turns", config.eliminate_turns));
 
     {
         const std::string type = Autoplay_Lower(data.value("victory_type", std::string("duration")));
@@ -473,7 +480,8 @@ void Autoplay_ApplySettings() {
     settings->SetNumericValue("victory_limit", config.victory_limit);
     settings->SetNumericValue("distant_opponents_percent", 0);
     settings->SetNumericValue("choose_computer_sites", 0);
-    settings->SetNumericValue("eliminate_units", 0);
+    settings->SetNumericValue("eliminate_units", config.eliminate_units);
+    settings->SetNumericValue("eliminate_turns", config.eliminate_turns);
 
     menu_update_resource_levels();
 

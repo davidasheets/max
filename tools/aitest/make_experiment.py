@@ -15,12 +15,19 @@ A spec names the arms to compare (computer player configurations) and the games 
   "layout": "rotate",                   how arms fill the team slots, see below
   "game": {"opponent": "expert", "start_gold": 150, "raw_resource": 1, "fuel_resource": 1, "gold_resource": 1,
            "alien_derelicts": 0, "play_mode": "simultaneous", "victory_limit": 100,
-           "early_stop_lead": 0, "early_stop_turns": 20},
+           "early_stop_lead": 0, "early_stop_turns": 20, "victory_type": "duration",
+           "eliminate_units": 0, "eliminate_turns": 2, "timeout": 3600},
   "arms": {
     "Original":  {"economy": {"preset": "Balanced", "ai_economy_build_speed": 1}},
     "Prefer x4": {"economy": {"preset": "Balanced", "ai_economy_build_speed": 4}}
   }
 }
+
+"victory_type" is duration (default; victory_limit = turns, must be above "turns" or the computer players stop building
+at the limit), score (victory_limit = points) or elimination (the game ends when one team is left). "eliminate_units"
+and "eliminate_turns" switch on the rule Eliminate nearly dead teams (a team with no buildings and no builders and at
+most that many units for that many turns in a row is removed). "timeout" is the seconds a game may take before run.py
+stops it (default 3 x turns x AITEST_SEC_PER_TURN x teams / 4).
 
 An arm is a team entry of the autoplay file: "economy" (a preset name, or an object with "preset" and any
 ai_economy_* values, see src/aieconomy.cpp), "strategy" (0 random, 1 defensive ... 10 fortress), "clan" (0-7),
@@ -66,6 +73,14 @@ def main():
     maps = [None] if load else spec.get("maps", ["GREEN_3"])
     layout = spec.get("layout", "rotate")
     base_game = dict(spec.get("game", {}))
+
+    # a duration game ends at its victory limit: from that turn on the computer players stop building (they treat the
+    # game as over), so a limit at or below the turns played spoils the rest of the game (plan 1 ended at turn 100)
+    if not load and str(base_game.get("victory_type", "duration")).lower() == "duration":
+        limit = int(base_game.get("victory_limit", 100))
+        if limit <= turns and not spec.get("allow_turn_limit"):
+            sys.exit("%s: victory_limit %d is not above turns %d; the computer players stop building at the limit. Raise "
+                     "it (e.g. %d) or set \"allow_turn_limit\": true in the spec" % (name, limit, turns, turns + 100))
 
     def team(arm):
         entry = dict(arms[arm])

@@ -1,0 +1,54 @@
+{
+  "name": "p2_d_large_elimination",
+  "turns": 400,
+  "maps": [
+    "LARGE_GREEN.WRL",
+    "RANDOM_DESERT_50881.WRL"
+  ],
+  "seeds": [
+    201,
+    202,
+    203,
+    204,
+    205,
+    206
+  ],
+  "teams": 4,
+  "layout": "rotate",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "elimination",
+    "victory_limit": 0,
+    "eliminate_units": 10,
+    "eliminate_turns": 2,
+    "timeout": 3600
+  },
+  "arms": {
+    "Balanced": {
+      "economy": "Balanced"
+    },
+    "Turtle": {
+      "economy": "Turtle"
+    },
+    "mpf2_dd3": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_mines_per_factory": 2,
+        "ai_economy_defense_depth": 3
+      }
+    },
+    "Expansion_fix": {
+      "economy": {
+        "preset": "Expansion",
+        "ai_economy_min_mines": 0,
+        "ai_economy_mine_turns": 0
+      }
+    }
+  }
+}

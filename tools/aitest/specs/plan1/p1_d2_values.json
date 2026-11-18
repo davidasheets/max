@@ -89,5 +89,6 @@
         "ai_economy_mine_turns": 20
       }
     }
-  }
+  },
+  "allow_turn_limit": true
 }

@@ -57,7 +57,7 @@ would, and then shows whether it finished, its AI version and its slowest turns.
 ### A whole test plan
 
 `run_plan.bat tools/aitest/specs/plan1` (Windows) or `tools/aitest/run_plan.sh tools/aitest/specs/plan1` (WSL) runs
-every spec of a folder in turn and writes each report; see `docs/plans/ai-test-plan-1.md` for plan 1. The timeout of a
+every spec of a folder in turn and writes each report; see `docs/plans/ai-test-plan-1.md` for plan 1 and `docs/plans/ai-test-plan-2.md` for plan 2. The timeout of a
 game is 3 x turns x `AITEST_SEC_PER_TURN` x teams / 4 seconds (default 1: 450 s for 4 teams and 900 s for 8 teams of
 150 turns).
 

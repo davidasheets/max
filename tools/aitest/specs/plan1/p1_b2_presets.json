@@ -46,5 +46,6 @@
     "Large_Map": {
       "economy": "Large Map"
     }
-  }
+  },
+  "allow_turn_limit": true
 }

@@ -46,5 +46,6 @@
     "Turtle": {
       "economy": "Turtle"
     }
-  }
+  },
+  "allow_turn_limit": true
 }

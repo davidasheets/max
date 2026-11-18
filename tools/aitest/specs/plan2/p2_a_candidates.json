@@ -1,0 +1,73 @@
+{
+  "name": "p2_a_candidates",
+  "turns": 150,
+  "maps": [
+    "GREEN_3",
+    "DESERT_6",
+    "SNOW_2",
+    "CRATER_3"
+  ],
+  "seeds": [
+    201,
+    202,
+    203,
+    204,
+    205,
+    206,
+    207,
+    208,
+    209,
+    210,
+    211,
+    212
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 300
+  },
+  "arms": {
+    "Balanced": {
+      "economy": "Balanced"
+    },
+    "mpf2": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_mines_per_factory": 2
+      }
+    },
+    "dd3": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_defense_depth": 3
+      }
+    },
+    "mpf2_dd3": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_mines_per_factory": 2,
+        "ai_economy_defense_depth": 3
+      }
+    },
+    "turtle_values": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_stockpile": 150,
+        "ai_economy_surplus_raw": 4,
+        "ai_economy_surplus_fuel": 4,
+        "ai_economy_factory_divisor": 4
+      }
+    },
+    "Turtle": {
+      "economy": "Turtle"
+    }
+  }
+}

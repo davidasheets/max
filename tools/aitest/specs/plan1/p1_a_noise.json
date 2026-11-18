@@ -37,5 +37,6 @@
     "Balanced": {
       "economy": "Balanced"
     }
-  }
+  },
+  "allow_turn_limit": true
 }

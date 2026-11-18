@@ -69,5 +69,6 @@
       "economy": "Balanced",
       "strategy": 10
     }
-  }
+  },
+  "allow_turn_limit": true
 }

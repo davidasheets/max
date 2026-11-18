@@ -1,0 +1,50 @@
+{
+  "name": "p2_c_long",
+  "turns": 300,
+  "maps": [
+    "GREEN_3",
+    "DESERT_6",
+    "SNOW_2",
+    "CRATER_3"
+  ],
+  "seeds": [
+    201,
+    202,
+    203
+  ],
+  "teams": 4,
+  "layout": "rotate",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 400
+  },
+  "arms": {
+    "Balanced": {
+      "economy": "Balanced"
+    },
+    "Turtle": {
+      "economy": "Turtle"
+    },
+    "mpf2_dd3": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_mines_per_factory": 2,
+        "ai_economy_defense_depth": 3
+      }
+    },
+    "Expansion_fix": {
+      "economy": {
+        "preset": "Expansion",
+        "ai_economy_min_mines": 0,
+        "ai_economy_mine_turns": 0
+      }
+    }
+  }
+}

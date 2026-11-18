@@ -36,5 +36,6 @@
     "Early_Economy": {
       "economy": "Early Economy"
     }
-  }
+  },
+  "allow_turn_limit": true
 }
