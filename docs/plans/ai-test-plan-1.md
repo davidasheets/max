@@ -87,7 +87,8 @@ tools/aitest/run_plan.sh tools/aitest/specs/plan1
   starts. A game is repeatable: playing it again gives the same metrics.
 - A third argument runs only matching experiments, e.g. `run_plan.bat tools/aitest/specs/plan1 10 p1_a` for the noise
   games only. A good first step: run A alone (48 games, about 10 to 15 minutes) and look at its report.
-- A game that takes longer than 3 x turns x 3 seconds is stopped and noted in `failures.jsonl`; set
+- A game that takes longer than 3 x turns x 1 second x teams / 4 (450 s for 4 teams and 900 s for 8 teams of 150
+  turns, about four and three times the slowest games seen) is stopped and noted in `failures.jsonl`; set
   `AITEST_SEC_PER_TURN` higher in WSL if many games time out.
 
 ### Time

@@ -63,5 +63,6 @@ if [ -n "$MISSING" ]; then
 fi
 
 echo "aitest: $EXPERIMENT with $JOBS games at once, run root $AITEST_RUN_ROOT"
-# the timeout of a game is 3 x turns x AITEST_SEC_PER_TURN seconds (default 3: big and long games have slow turns)
-python3 tools/aitest/run.py "$EXPERIMENT" --binary "$BUILD/max-port" --jobs "$JOBS" --sec-per-turn "${AITEST_SEC_PER_TURN:-3}" "${EXTRA[@]}"
+# the timeout of a game is 3 x turns x AITEST_SEC_PER_TURN x teams / 4 seconds (default 1: 450 s for 4 teams and 900 s
+# for 8 teams of 150 turns)
+python3 tools/aitest/run.py "$EXPERIMENT" --binary "$BUILD/max-port" --jobs "$JOBS" --sec-per-turn "${AITEST_SEC_PER_TURN:-1}" "${EXTRA[@]}"

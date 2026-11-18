@@ -151,7 +151,8 @@ def start_game(config, out_dir, binary, homes_dir):
     proc = subprocess.Popen([binary], cwd=RUN_ROOT, env=env, stdout=log, stderr=subprocess.STDOUT,
                             start_new_session=True)
     return {"id": gid, "proc": proc, "home": home, "start": time.time(), "log": log,
-            "timeout": config.get("timeout"), "turns": config.get("turns", 100), "out": game_config["output"]}
+            "timeout": config.get("timeout"), "turns": config.get("turns", 100),
+            "teams": len(config.get("teams") or []) or 4, "out": game_config["output"]}
 
 
 def main():
@@ -160,8 +161,9 @@ def main():
     parser.add_argument("--out", default=None)
     parser.add_argument("--binary", default=DEFAULT_BINARY)
     parser.add_argument("--jobs", type=int, default=2)
-    parser.add_argument("--sec-per-turn", type=float, default=3.0,
-                        help="measured seconds per turn of the slowest kind of game, the timeout is 3x turns x this")
+    parser.add_argument("--sec-per-turn", type=float, default=1.0,
+                        help="seconds per turn allowed for a 4-team game (scaled by teams / 4): the timeout is 3 x turns"
+                             " x this x teams / 4")
     parser.add_argument("--min-timeout", type=float, default=120.0)
     parser.add_argument("--only", default="")
     parser.add_argument("--force", action="store_true",
@@ -248,7 +250,10 @@ def run_games(args, todo, running, out_dir, homes_dir, version):
         for game in list(running):
             code = game["proc"].poll()
             elapsed = time.time() - game["start"]
-            timeout = game["timeout"] or max(args.min_timeout, 3.0 * game["turns"] * args.sec_per_turn)
+            # 3 x turns x sec-per-turn x teams / 4: with the default 1 s, 450 s for 4 teams and 900 s for 8 teams of
+            # 150 turns (plan 1 on David's PC: 4-team games at most 2 min, 8-team games at most 5 min)
+            timeout = game["timeout"] or max(args.min_timeout,
+                                             3.0 * game["turns"] * args.sec_per_turn * max(game["teams"], 4) / 4.0)
             reason = None
             if code is None and elapsed > timeout:
                 os.killpg(game["proc"].pid, signal.SIGKILL)
