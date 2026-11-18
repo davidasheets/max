@@ -345,6 +345,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   ended.
 - A building that finishes growing next to a building that is blowing up joins a complex without crashing.
 - An attack whose target is already gone does not crash when a scout or other spotter is offered to it.
+- A damaged unit whose repair unit cannot reach it no longer asks for that same repair unit again and again for the
+  rest of the turn (a computer turn could take over a minute); it tries again the next turn.
 - *(after v0.7.2)* A building that sinks when the water platform under it is destroyed gives back its connections
   and leaves its complex. Before, its neighbours kept a connection to it and the game crashed when one of them was
   removed later.

@@ -39,6 +39,11 @@ protected:
     SmartPointer<UnitInfo> target_unit;
     SmartPointer<UnitInfo> operator_unit;
 
+    /* the repair unit that could not reach the target this turn: not chosen again until the next turn (the original
+     * chose it again at once, made a new meeting task that failed the same way, and so on for the whole turn) */
+    SmartPointer<UnitInfo> blocked_operator;
+    int32_t blocked_turn{-1};
+
 public:
     TaskRepair(UnitInfo* unit);
     ~TaskRepair();

@@ -163,7 +163,12 @@ void TaskRepair::RendezvousResultCallback(Task* task, UnitInfo* unit, char resul
     AILOG(log, "Repair: rendezvous result.");
 
     if (result == TASKMOVE_RESULT_BLOCKED) {
-        dynamic_cast<TaskRepair*>(task)->RemoveOperator();
+        TaskRepair* repair_task = dynamic_cast<TaskRepair*>(task);
+
+        repair_task->blocked_operator = repair_task->operator_unit;
+        repair_task->blocked_turn = GameManager_TurnCounter;
+
+        repair_task->RemoveOperator();
 
     } else if (result == TASKMOVE_RESULT_SUCCESS) {
         dynamic_cast<TaskRepair*>(task)->EndTurn();
@@ -460,7 +465,7 @@ void TaskRepair::SelectOperator() {
              it != it_end; ++it) {
             if ((*it).team == m_team && (*it).GetUnitType() == REPAIR && (*it).hits > 0 &&
                 ((*it).GetOrder() == ORDER_AWAIT || ((*it).GetOrder() == ORDER_MOVE && (*it).speed == 0)) &&
-                target_unit != (*it)) {
+                target_unit != (*it) && !(blocked_operator == (*it) && blocked_turn == GameManager_TurnCounter)) {
                 if ((*it).GetTask() == nullptr || (*it).GetTask()->ComparePriority(m_base_priority) > 0) {
                     distance = Access_GetApproximateDistance(it->Get(), &*target_unit);
 
