@@ -36,7 +36,8 @@ M4 = GREEN_3, DESERT_6, SNOW_2, CRATER_3. Each arm of A gets 192 team-games agai
 - The rule Eliminate nearly dead teams is on with 10 units and 2 turns (`eliminate_units`, `eliminate_turns`): a team
   with **no buildings and no builders** and at most 10 units for 2 turns in a row is removed, so a beaten team does
   not keep the game going with a few stray units. A team that still has buildings is not removed by the rule.
-- Timeout 3,600 s per game (the others: 3 x turns x 1 s x teams / 4, i.e. 450 s for 150 turns and 900 s for 300).
+- Timeout 3,600 s per game (C: 1,200 s, its late turns on GREEN_3 take about 3 s each; the others: 3 x turns x 1 s x
+  teams / 4, i.e. 450 s for 150 turns).
 - Plan 1 had almost no eliminations within 150 turns, so many D games may reach turn 400; the turn at which teams are
   eliminated (or the asset shares at turn 400) is the result.
 - The custom maps must be in `localtest/run/data/maps/` (they are: LARGE_GREEN.WRL, RANDOM_DESERT_50881.WRL).

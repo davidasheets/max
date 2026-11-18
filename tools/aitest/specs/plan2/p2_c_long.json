@@ -23,7 +23,8 @@
     "alien_derelicts": 0,
     "play_mode": "simultaneous",
     "victory_type": "duration",
-    "victory_limit": 400
+    "victory_limit": 400,
+    "timeout": 1200
   },
   "arms": {
     "Balanced": {
