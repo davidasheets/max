@@ -960,7 +960,8 @@ void TaskAttack::GetSafeDistances(int32_t* safe_distance_air, int32_t* safe_dist
     *safe_distance_air = 0;
     *safe_distance_ground = 0;
 
-    if (kill_unit_task) {
+    /* the target of the kill task can be gone already (killed or lost from sight) while the task waits to be ended */
+    if (kill_unit_task && kill_unit_task->GetUnitSpotted()) {
         UnitInfo* unit = kill_unit_task->GetUnitSpotted();
         Point unit_position(unit->grid_x, unit->grid_y);
         int32_t safe_air_distance;

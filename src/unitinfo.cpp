@@ -2146,67 +2146,19 @@ void UnitInfo::AttachToPrimaryComplex() {
         complex = nullptr;
     }
 
-    if (connectors & CONNECTOR_NORTH_LEFT) {
-        UnitInfo* building = GetConnectedBuilding(CONNECTOR_NORTH_LEFT);
+    /* the complex of the connected building with the lowest id; a neighbour that is gone or has no complex (one that
+     * is blowing up has already left its complex) is skipped
+     */
+    for (const uint32_t connector :
+         {CONNECTOR_NORTH_LEFT, CONNECTOR_NORTH_RIGHT, CONNECTOR_EAST_TOP, CONNECTOR_EAST_BOTTOM, CONNECTOR_SOUTH_RIGHT,
+          CONNECTOR_SOUTH_LEFT, CONNECTOR_WEST_BOTTOM, CONNECTOR_WEST_TOP}) {
+        if (connectors & connector) {
+            UnitInfo* building = GetConnectedBuilding(connector);
 
-        if (!unit_complex || building->complex->GetId() < unit_complex->GetId()) {
-            unit_complex = building->complex;
-        }
-    }
-
-    if (connectors & CONNECTOR_NORTH_RIGHT) {
-        UnitInfo* building = GetConnectedBuilding(CONNECTOR_NORTH_RIGHT);
-
-        if (!unit_complex || building->complex->GetId() < unit_complex->GetId()) {
-            unit_complex = building->complex;
-        }
-    }
-
-    if (connectors & CONNECTOR_EAST_TOP) {
-        UnitInfo* building = GetConnectedBuilding(CONNECTOR_EAST_TOP);
-
-        if (!unit_complex || building->complex->GetId() < unit_complex->GetId()) {
-            unit_complex = building->complex;
-        }
-    }
-
-    if (connectors & CONNECTOR_EAST_BOTTOM) {
-        UnitInfo* building = GetConnectedBuilding(CONNECTOR_EAST_BOTTOM);
-
-        if (!unit_complex || building->complex->GetId() < unit_complex->GetId()) {
-            unit_complex = building->complex;
-        }
-    }
-
-    if (connectors & CONNECTOR_SOUTH_RIGHT) {
-        UnitInfo* building = GetConnectedBuilding(CONNECTOR_SOUTH_RIGHT);
-
-        if (!unit_complex || building->complex->GetId() < unit_complex->GetId()) {
-            unit_complex = building->complex;
-        }
-    }
-
-    if (connectors & CONNECTOR_SOUTH_LEFT) {
-        UnitInfo* building = GetConnectedBuilding(CONNECTOR_SOUTH_LEFT);
-
-        if (!unit_complex || building->complex->GetId() < unit_complex->GetId()) {
-            unit_complex = building->complex;
-        }
-    }
-
-    if (connectors & CONNECTOR_WEST_BOTTOM) {
-        UnitInfo* building = GetConnectedBuilding(CONNECTOR_WEST_BOTTOM);
-
-        if (!unit_complex || building->complex->GetId() < unit_complex->GetId()) {
-            unit_complex = building->complex;
-        }
-    }
-
-    if (connectors & CONNECTOR_WEST_TOP) {
-        UnitInfo* building = GetConnectedBuilding(CONNECTOR_WEST_TOP);
-
-        if (!unit_complex || building->complex->GetId() < unit_complex->GetId()) {
-            unit_complex = building->complex;
+            if (building && building->complex &&
+                (!unit_complex || building->complex->GetId() < unit_complex->GetId())) {
+                unit_complex = building->complex;
+            }
         }
     }
 

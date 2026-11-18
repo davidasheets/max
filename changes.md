@@ -343,6 +343,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - The production planner does not try to switch off a building that is blowing up. When a complex was short of
   power or material at the moment one of its mines exploded, it picked that mine again and again, and the turn never
   ended.
+- A building that finishes growing next to a building that is blowing up joins a complex without crashing.
+- An attack whose target is already gone does not crash when a scout or other spotter is offered to it.
 - *(after v0.7.2)* A building that sinks when the water platform under it is destroyed gives back its connections
   and leaves its complex. Before, its neighbours kept a connection to it and the game crashed when one of them was
   removed later.
