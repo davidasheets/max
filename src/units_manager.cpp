@@ -3733,7 +3733,12 @@ void UnitsManager_ProcessOrderAwaitDisableStealUnit(UnitInfo* unit) {
         } break;
 
         case ORDER_STATE_EXECUTING_ORDER: {
-            if (UnitsManager_AttemptStealthAction(unit)) {
+            /* the target can be destroyed while the infiltrator works on it: nothing left to disable or capture */
+            UnitInfo* const target = unit->GetParent();
+            const bool is_target_alive = target && target->hits > 0 && target->GetOrderState() != ORDER_STATE_DESTROY &&
+                                         target->GetOrder() != ORDER_EXPLODE;
+
+            if (is_target_alive && UnitsManager_AttemptStealthAction(unit)) {
                 if (unit->GetOrder() == ORDER_AWAIT_STEAL_UNIT) {
                     UnitsManager_CaptureUnit(unit);
 
