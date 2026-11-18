@@ -206,8 +206,8 @@ def main():
               flush=True)
 
     running = []
-    failures = 0
-    done = 0
+    # games of this run that finished and that failed, kept up to date by run_games (also when the run is stopped)
+    counts = {"done": 0, "failed": 0}
 
     # Ctrl+C, a closed window (SIGHUP) or SIGTERM stop the games of this run too: they run in sessions of their own
     # and would go on otherwise; a game that did not finish is played again from its start by the next run
@@ -218,25 +218,29 @@ def main():
         signal.signal(sig, stop)
 
     try:
-        failures, done = run_games(args, todo, running, out_dir, homes_dir, version)
+        run_games(args, todo, running, out_dir, homes_dir, version, counts)
     except KeyboardInterrupt:
         stop_running(running)
         try:
             os.remove(pid_file(out_dir))
         except OSError:
             pass
-        print("%s stopped, %d games did not finish and are played again by the next run" % (name, len(running)),
+        print("%s stopped: %d games finished, %d failed, %d stopped while running; the failed and stopped games are "
+              "played again by the next run" % (name, counts["done"] - counts["failed"], counts["failed"], len(running)),
               flush=True)
         return 130
     try:
         os.remove(pid_file(out_dir))
     except OSError:
         pass
-    print("%s finished, %d failures" % (name, failures), flush=True)
+    failures = counts["failed"]
+    print("%s finished: %d games finished, %d failed%s" % (
+        name, counts["done"] - failures, failures, " (see failures.jsonl; the next run plays them again)" if failures else ""),
+        flush=True)
     return 1 if failures else 0
 
 
-def run_games(args, todo, running, out_dir, homes_dir, version):
+def run_games(args, todo, running, out_dir, homes_dir, version, counts):
     failures = 0
     done = 0
     while todo or running:
@@ -274,6 +278,7 @@ def run_games(args, todo, running, out_dir, homes_dir, version):
             write_pids(out_dir, running)
             game["log"].close()
             done += 1
+            counts["done"] = done
             # keep the game log (the "AI economy:" lines are the input of stalls.py), failed games too
             stdout = os.path.join(game["home"], "max-port", "stdout.txt")
             try:
@@ -282,6 +287,7 @@ def run_games(args, todo, running, out_dir, homes_dir, version):
                 pass
             if reason:
                 failures += 1
+                counts["failed"] = failures
                 console = os.path.join(game["home"], "console.txt")
                 crash_dir = os.path.join(out_dir, "crashes")
                 os.makedirs(crash_dir, exist_ok=True)
@@ -291,7 +297,7 @@ def run_games(args, todo, running, out_dir, homes_dir, version):
                         shutil.copyfile(src, os.path.join(crash_dir, game["id"] + suffix))
                     except OSError:
                         pass
-                entry = {"id": game["id"], "reason": reason, "seconds": int(elapsed),
+                entry = {"id": game["id"], "reason": reason, "seconds": int(elapsed), "ai_version": version,
                          "console": last_lines(console), "stdout": last_lines(stdout)}
                 with open(os.path.join(out_dir, "failures.jsonl"), "a") as f:
                     f.write(json.dumps(entry) + "\n")

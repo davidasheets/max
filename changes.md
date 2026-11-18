@@ -430,7 +430,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   - raid losses: mines and builders lost.
 - **aitest tools (`tools/aitest`):** one command makes, runs and reports an experiment from a short spec, on Linux and on
   Windows through WSL. Many games run at once.
-  - Can be stopped and resumed safely.
+  - Can be stopped and resumed safely. Each experiment ends (or stops) with the number of games finished and failed;
+    a plan ends (or stops) with a table of finished, failed and not yet played games per experiment
+    (`tools/aitest/plan_status.py PLAN_FOLDER` shows it at any time).
   - Every game record carries an AI version (`src/ai_version.hpp`, raised whenever the computer players play
     differently in a test game). Results of another version are played again by themselves, and the reports leave
     them out. The games work in a folder on the Linux disk (`~/.cache/max-aitest`) and copy their result when they end.
