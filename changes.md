@@ -347,6 +347,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - An attack whose target is already gone does not crash when a scout or other spotter is offered to it.
 - A damaged unit whose repair unit cannot reach it no longer asks for that same repair unit again and again for the
   rest of the turn (a computer turn could take over a minute); it tries again the next turn.
+- A computer unit that cannot find a site for a frontal attack on a target no longer starts a new frontal attack on
+  that target over and over for the rest of the turn (computer turns of more than a minute); a team starts at most three
+  frontal attacks on one target per turn.
 - *(after v0.7.2)* A building that sinks when the water platform under it is destroyed gives back its connections
   and leaves its complex. Before, its neighbours kept a connection to it and the game crashed when one of them was
   removed later.

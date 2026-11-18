@@ -21,6 +21,8 @@
 
 #include "aiattack.hpp"
 
+#include <vector>
+
 #include "access.hpp"
 #include "ai.hpp"
 #include "aiplayer.hpp"
@@ -39,6 +41,45 @@
 #include "unit.hpp"
 #include "units_manager.hpp"
 #include "zonewalker.hpp"
+
+/* Frontal attacks started this turn, per team and target. A frontal attack that finds no site gives its units back at
+ * once; their task then asks for a new frontal attack on the same target, which fails the same way, and so on for the
+ * rest of the turn (the original game spent minutes of a computer turn like this). A few tries per target and turn are
+ * plenty.
+ */
+struct AiAttack_FrontalAttackTry {
+    SmartPointer<UnitInfo> target;
+    uint16_t team;
+    int32_t count;
+};
+
+static std::vector<AiAttack_FrontalAttackTry> AiAttack_FrontalAttackTries;
+static int32_t AiAttack_FrontalAttackTurn{-1};
+
+static constexpr int32_t AiAttack_FrontalAttackTriesPerTurn{3};
+
+static bool AiAttack_MayStartFrontalAttack(uint16_t team, UnitInfo* target) {
+    if (AiAttack_FrontalAttackTurn != GameManager_TurnCounter) {
+        AiAttack_FrontalAttackTries.clear();
+        AiAttack_FrontalAttackTurn = GameManager_TurnCounter;
+    }
+
+    for (auto& entry : AiAttack_FrontalAttackTries) {
+        if (entry.team == team && entry.target == target) {
+            if (entry.count >= AiAttack_FrontalAttackTriesPerTurn) {
+                return false;
+            }
+
+            ++entry.count;
+
+            return true;
+        }
+    }
+
+    AiAttack_FrontalAttackTries.push_back({SmartPointer<UnitInfo>(target), team, 1});
+
+    return true;
+}
 
 int32_t AiAttack_GetTargetValue(UnitInfo* unit) {
     int32_t result;
@@ -1019,6 +1060,10 @@ bool AiAttack_EvaluateAssault(UnitInfo* unit, Task* task,
                                     }
 
                                     if (attack_potential < target->hits) {
+                                        if (!AiAttack_MayStartFrontalAttack(unit_team, target)) {
+                                            return false;
+                                        }
+
                                         SmartPointer<Task> frontal_attack_task(new (std::nothrow) TaskFrontalAttack(
                                             unit_team, &*spotted_unit, caution_level));
 
