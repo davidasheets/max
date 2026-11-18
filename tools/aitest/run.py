@@ -4,10 +4,13 @@
 usage: run.py EXPERIMENT.json [--out DIR] [--binary PATH] [--jobs 2] [--sec-per-turn S] [--only ID,ID]
 
 EXPERIMENT.json is a JSON list of game configs, the autoplay files of the game (world, seed, turns, teams, ...) plus an
-"id" that names the game. The metrics of each game go to DIR/ID.jsonl, the config to DIR/ID.json. The game log
-(stdout.txt of its home) is kept as DIR/ID.log, that of a failed game also in DIR/crashes/. A game whose
-output already has a final record is skipped, so an interrupted experiment can be started again. Failures (exit code,
-timeout, no final record) are logged to DIR/failures.jsonl with the last lines of the game log, and the run goes on.
+"id" that names the game. The config goes to DIR/ID.json. Each game runs in a home folder on the Linux disk
+($AITEST_HOMES/NAME, else ~/.cache/max-aitest/NAME) and writes its metrics there (out.jsonl); when it ends they are
+copied to DIR/ID.jsonl and its log (stdout.txt) to DIR/ID.log. A failed game (exit code, timeout, no final record,
+wrong AI version) copies its partial metrics and logs to DIR/crashes/ only, never to ID.jsonl.
+A game whose result has a final record and the current AI version (AI_VERSION in src/ai_version.hpp) is skipped, so an
+interrupted experiment can be started again; a result of another AI version (or none) is old and is played again.
+Failures are logged to DIR/failures.jsonl with the last lines of the game log, and the run goes on.
 
 A config with "load": "/path/to/saveN.dta" plays on from that saved game instead of starting a new one: "turns" is then
 the number of turns to play after the turn of the save, every human team of the save is switched to a computer player,
@@ -18,6 +21,7 @@ save decides). See docs/plans/settings-layout-and-fast-ai.md (runner section).
 import argparse
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
@@ -31,15 +35,36 @@ DEFAULT_BINARY = os.path.join(REPO, "build", "linux-x64-release", "max-port")
 RUN_ROOT = os.environ.get("AITEST_RUN_ROOT", "/home/claude/run")
 
 
-def has_final(path):
+def read_ai_version():
+    """the AI version of this source tree (src/ai_version.hpp); exits with code 2 when it cannot be read"""
+    path = os.path.join(REPO, "src", "ai_version.hpp")
+    match = None
+    try:
+        with open(path) as f:
+            match = re.search(r"AI_VERSION\s*=\s*(\d+)\s*;", f.read())
+    except OSError as error:
+        print("aitest: cannot read the AI version from %s: %s" % (path, error), file=sys.stderr)
+    if not match:
+        print("aitest: no \"AI_VERSION = N;\" found in %s, the AI version of the results cannot be checked" % path,
+              file=sys.stderr)
+        sys.exit(2)
+    return int(match.group(1))
+
+
+def result_version(path):
+    """AI version of the final record of a metrics file: None when it has no final record, -1 when the record has no
+    ai_version (a result of before the AI version existed)"""
     try:
         with open(path) as f:
             for line in f:
                 if '"final":1' in line.replace(" ", ""):
-                    return True
+                    try:
+                        return int(json.loads(line).get("ai_version", -1))
+                    except (ValueError, TypeError):
+                        return -1
     except OSError:
         pass
-    return False
+    return None
 
 
 def last_lines(path, count=15):
@@ -109,7 +134,7 @@ def start_game(config, out_dir, binary, homes_dir):
         json.dump({"$schema": "http://json-schema.org/draft-07/schema#",
                    "settings": {"SETUP": {"game_data": os.path.join(RUN_ROOT, "data")}}}, f)
     game_config = dict(config)
-    game_config["output"] = os.path.abspath(os.path.join(out_dir, gid + ".jsonl"))
+    game_config["output"] = os.path.join(home, "out.jsonl")
     config_path = os.path.join(out_dir, gid + ".json")
     with open(config_path, "w") as f:
         json.dump(game_config, f, indent=1)
@@ -148,19 +173,34 @@ def main():
     name = os.path.splitext(os.path.basename(args.experiment))[0]
     out_dir = os.path.abspath(args.out or os.path.join(HERE, "results", name))
     os.makedirs(out_dir, exist_ok=True)
-    homes_dir = os.path.join(out_dir, "homes")
+    # the games write many small files: their homes are on the Linux disk, not in the repository (slow /mnt/d in WSL)
+    homes_base = os.environ.get("AITEST_HOMES") or os.path.join(os.path.expanduser("~"), ".cache", "max-aitest")
+    homes_dir = os.path.join(homes_base, name)
+    os.makedirs(homes_dir, exist_ok=True)
+    version = read_ai_version()
     only = set(filter(None, args.only.split(",")))
 
     kill_left_over(out_dir)
 
-    todo = [c for c in configs if (not only or c["id"] in only)
-            and (args.force or not has_final(os.path.join(out_dir, c["id"] + ".jsonl")))]
+    todo = []
+    old_version = 0
+    for config in configs:
+        if only and config["id"] not in only:
+            continue
+        state = result_version(os.path.join(out_dir, config["id"] + ".jsonl"))
+        if args.force or state != version:
+            todo.append(config)
+            if state is not None and state != version:
+                old_version += 1
     unknown = only - {c["id"] for c in configs}
     if unknown:
         print("unknown game id: %s (the ids are the file names in results/%s without .jsonl, or the \"id\" entries of "
               "the experiment file)" % (", ".join(sorted(unknown)), name), flush=True)
         return 2
-    print("%s: %d games, %d to run" % (name, len(configs), len(todo)), flush=True)
+    print("%s: %d games, %d to run (AI version %d)" % (name, len(configs), len(todo), version), flush=True)
+    if old_version:
+        print("%s: %d of them are played again because their result has an old AI version" % (name, old_version),
+              flush=True)
 
     running = []
     failures = 0
@@ -175,7 +215,7 @@ def main():
         signal.signal(sig, stop)
 
     try:
-        failures, done = run_games(args, todo, running, out_dir, homes_dir)
+        failures, done = run_games(args, todo, running, out_dir, homes_dir, version)
     except KeyboardInterrupt:
         stop_running(running)
         try:
@@ -193,7 +233,7 @@ def main():
     return 1 if failures else 0
 
 
-def run_games(args, todo, running, out_dir, homes_dir):
+def run_games(args, todo, running, out_dir, homes_dir, version):
     failures = 0
     done = 0
     while todo or running:
@@ -216,8 +256,12 @@ def run_games(args, todo, running, out_dir, homes_dir):
             elif code is not None:
                 if code != 0:
                     reason = "exit code %s" % code
-                elif not has_final(game["out"]):
-                    reason = "no final record"
+                else:
+                    found = result_version(game["out"])
+                    if found is None:
+                        reason = "no final record"
+                    elif found != version:
+                        reason = "the game has AI version %d, src/ai_version.hpp has %d (old binary?)" % (found, version)
             else:
                 continue
             running.remove(game)
@@ -235,7 +279,8 @@ def run_games(args, todo, running, out_dir, homes_dir):
                 console = os.path.join(game["home"], "console.txt")
                 crash_dir = os.path.join(out_dir, "crashes")
                 os.makedirs(crash_dir, exist_ok=True)
-                for src, suffix in ((console, ".console.txt"), (stdout, ".stdout.txt")):
+                # the partial metrics stay out of ID.jsonl, so that they are never taken for a result
+                for src, suffix in ((console, ".console.txt"), (stdout, ".stdout.txt"), (game["out"], ".partial.jsonl")):
                     try:
                         shutil.copyfile(src, os.path.join(crash_dir, game["id"] + suffix))
                     except OSError:
@@ -246,6 +291,10 @@ def run_games(args, todo, running, out_dir, homes_dir):
                     f.write(json.dumps(entry) + "\n")
                 print("FAILED %s: %s" % (game["id"], reason), flush=True)
             else:
+                # complete the result in one step: a half copied ID.jsonl must not look finished
+                result = os.path.join(out_dir, game["id"] + ".jsonl")
+                shutil.copyfile(game["out"], result + ".tmp")
+                os.replace(result + ".tmp", result)
                 print("done %s in %d s (%d/%d)" % (game["id"], elapsed, done, done + len(todo) + len(running)),
                       flush=True)
                 if not os.environ.get("AITEST_KEEP_HOMES"):

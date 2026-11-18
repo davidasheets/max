@@ -142,6 +142,19 @@ public:
     }
 
     /**
+     * \brief Execute a job on the calling thread and queue its result like the worker would.
+     *
+     * \param job The job to process.
+     */
+    void RunInline(std::unique_ptr<TJob> job) {
+        TResult result = ExecuteJob(*job);
+
+        SDL_LockSpinlock(&m_queue_lock);
+        m_completed_jobs.emplace_back(std::move(job), std::move(result));
+        SDL_UnlockSpinlock(&m_queue_lock);
+    }
+
+    /**
      * \brief Poll for a completed job result.
      *
      * \param completed Output parameter for the completed job and result.
@@ -201,6 +214,29 @@ private:
         return 0;
     }
 
+    static TResult ExecuteJob(TJob& job) {
+        TResult result{};
+
+        /* An exception leaving this frame would unwind through SDL's C thread entry
+         * point, which is undefined behaviour and in practice calls std::terminate.
+         * The process dies without main() ever seeing it and, before the crash
+         * reporter existed, without anything being written anywhere. Failing the
+         * single job is the only sane recovery: the submitter still gets a completion
+         * and does not wait forever.
+         */
+        try {
+            result = job.Execute();
+
+        } catch (const std::exception& e) {
+            SDL_Log("WorkerThread: job threw \"%s\", result discarded.", e.what());
+
+        } catch (...) {
+            SDL_Log("WorkerThread: job threw an unknown exception, result discarded.");
+        }
+
+        return result;
+    }
+
     void Run() {
         while (!m_exit_requested.load(std::memory_order_acquire)) {
             std::unique_ptr<TJob> job;
@@ -215,24 +251,7 @@ private:
 
             if (job) {
                 // Execute outside the lock
-                TResult result{};
-
-                /* An exception leaving this frame would unwind through SDL's C thread entry
-                 * point, which is undefined behaviour and in practice calls std::terminate.
-                 * The process dies without main() ever seeing it and, before the crash
-                 * reporter existed, without anything being written anywhere. Failing the
-                 * single job is the only sane recovery: the submitter still gets a completion
-                 * and does not wait forever.
-                 */
-                try {
-                    result = job->Execute();
-
-                } catch (const std::exception& e) {
-                    SDL_Log("WorkerThread: job threw \"%s\", result discarded.", e.what());
-
-                } catch (...) {
-                    SDL_Log("WorkerThread: job threw an unknown exception, result discarded.");
-                }
+                TResult result = ExecuteJob(*job);
 
                 // Store result - minimize lock duration
                 SDL_LockSpinlock(&m_queue_lock);

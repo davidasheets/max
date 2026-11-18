@@ -12,6 +12,7 @@ endif()
 
 option(MAX_BUILD_TESTS "Build unit tests by default" ON)
 option(MAX_ENABLE_UPNP "Use miniupnpc library" ON)
+option(MAX_ENABLE_LTO "Link time optimisation of the game itself (not the libraries); used by the AI test build" OFF)
 
 if(WIN32)
 	set(MAX_SPLIT_DEBUG_SYMBOLS_DEFAULT ON)
@@ -41,6 +42,18 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/src")
 add_executable(${PROJECT_NAME} ${GAME_SOURCES})
 
 set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME "max-port")
+
+if(MAX_ENABLE_LTO)
+	include(CheckIPOSupported)
+	check_ipo_supported(RESULT MAX_IPO_SUPPORTED OUTPUT MAX_IPO_MESSAGE LANGUAGES C CXX)
+
+	if(MAX_IPO_SUPPORTED)
+		set_target_properties(${PROJECT_NAME} PROPERTIES INTERPROCEDURAL_OPTIMIZATION ON)
+
+	else()
+		message(WARNING "MAX_ENABLE_LTO is set but link time optimisation is not supported: ${MAX_IPO_MESSAGE}")
+	endif()
+endif()
 
 target_include_directories(${PROJECT_NAME} PRIVATE
 	${CMAKE_CURRENT_SOURCE_DIR}/src

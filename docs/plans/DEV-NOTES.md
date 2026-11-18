@@ -33,6 +33,10 @@ scoped work to Sonnet subagents. They capture how the previous session worked an
   name is reused; give every bundle a new name (e.g. `max-port-<commit>.bundle`), commit it to
   `D:\Games\max-dev\bundles\`, then copy it over `max-port.bundle` on the PC and check `git bundle list-heads` shows
   the new commit before telling David.
+- AI version: `AI_VERSION` in `src/ai_version.hpp` is written into every record of an AI test game, and
+  `tools/aitest/run.py` plays results of another version again (the analysis scripts leave them out). Raise it in
+  every commit that changes what the computer players do in a test game (AI code, AI settings defaults, game rules the
+  AI plays by, the autoplay setup); not for speed-only changes that keep the metrics identical.
 - Item numbers (1-56 so far) are shared vocabulary with David; keep using them. Open items and plans:
   `docs/plans/ROADMAP.md`, `docs/plans/items-40-43.md` (a copy is in the claude.ai project as claude/items-40-43-plan.md).
 

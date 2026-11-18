@@ -8,8 +8,8 @@ and analyse them.
 
 The games run in WSL, where `localtest/` already has the original game files (`localtest/run/data`) and the assets.
 WSL needs the same build tools you already use for `build/linux-x64-debug`. The first run builds
-`build/linux-x64-release` itself, which takes a few minutes. After you pull a new bundle, delete
-`build\linux-x64-release\max-port` and the next run rebuilds it.
+`build/linux-x64-release` itself, which takes a few minutes. Every run builds it again first (a build with nothing to do
+takes a moment), so after you pull a new bundle you do not delete anything.
 
 ## Running
 
@@ -31,6 +31,13 @@ tools/aitest/aitest.sh report example
   report.
 - `JOBS` is the number of games at once. It defaults to the number of cores less two.
 - An interrupted run can simply be started again: finished games are skipped.
+- Every game record has the AI version of the game (`AI_VERSION` in `src/ai_version.hpp`, raised in every commit that
+  changes what the computer players do). A run plays a game again by itself when its result has another AI version (or
+  none), and says how many; the reports leave out games that are not of the newest AI version in the folder, so you
+  never have to delete old results.
+- While a game runs, its working folder (settings, log, metrics) is on the Linux disk, in `~/.cache/max-aitest/NAME`
+  (`AITEST_HOMES` sets another folder); the result is copied to `results/NAME` when the game ends. A game that fails
+  leaves its partial metrics and logs in `results/NAME/crashes`, not as a result.
 - Each game's metrics go to `tools/aitest/results/NAME/<game id>.jsonl`, and the summary to
   `tools/aitest/results/NAME/report.md` and `report.csv`.
 - To have Claude analyse a run, say which `results/NAME` folder.
@@ -45,7 +52,7 @@ tools\aitest\aitest.bat game tools/aitest/specs/plan1/p1_a_noise.json p1_a_noise
 ```
 
 It plays that game even when it has finished before, writes its results to the experiment's folder as a full run
-would, and then shows whether it finished and its slowest turns.
+would, and then shows whether it finished, its AI version and its slowest turns.
 
 ### A whole test plan
 

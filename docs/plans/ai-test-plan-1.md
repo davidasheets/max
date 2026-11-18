@@ -61,8 +61,8 @@ metrics (item 68), and the raid losses (`mines_lost`, `builders_lost`, added for
 
 ## Running it
 
-Once, after pulling the bundle: delete `build\linux-x64-release\max-port` so the first run builds the new version
-(a few minutes).
+Every run builds the newest version first (a few minutes after pulling a bundle, a moment when nothing changed), so
+you do not delete anything. Results of an older AI version (`ai_version` in each record) are played again by themselves.
 
 From a Windows command prompt in `D:\Games\max-dev`:
 
@@ -81,7 +81,7 @@ tools/aitest/run_plan.sh tools/aitest/specs/plan1
 - Games at once: the number of cores less two by default; add a number to change it
   (`run_plan.bat tools/aitest/specs/plan1 8`). Fewer jobs leave the PC usable.
 - It can be stopped at any time (Ctrl+C, closing the window, a restart or crash of the PC) and started again with the
-  same command: finished games are skipped, and every game that did not finish (stopped, timed out, crashed) is played
+  same command: finished games of the current AI version are skipped, and every game that did not finish (stopped, timed out, crashed) is played
   again from its start, so the data of a stopped game is lost but the full set is made in the end. Ctrl+C also stops the
   games that were running; game processes left from a run that was killed hard are stopped by the next run before it
   starts. A game is repeatable: playing it again gives the same metrics.

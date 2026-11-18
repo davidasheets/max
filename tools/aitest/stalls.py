@@ -32,6 +32,8 @@ import statistics
 import sys
 from collections import defaultdict
 
+import resultversion
+
 PHASES = [(1, 42), (43, 100), (101, 175), (176, 250)]
 REASONS = ["production covers the needs", "no known site", "every constructor has enough jobs",
            "too close to the end of the game", "too few mines for a factory", "other building jobs first",
@@ -157,6 +159,12 @@ def main():
     prefix = args.out or (os.path.join(args.dirs[0], "") if len(args.dirs) == 1 else "stalls-")
     rows = []  # per team-game
     killed = []
+    all_paths = [path for d in args.dirs for path in glob.glob(os.path.join(d, "*.jsonl"))
+                 if os.path.basename(path) != "failures.jsonl"]
+    kept_paths, newest_version, left_out = resultversion.keep_newest(all_paths)
+    kept_paths = set(kept_paths)
+    version_note = resultversion.note(newest_version, left_out)
+    resultversion.report_left_out(newest_version, left_out)
     for d in args.dirs:
         failed = {}
         fpath = os.path.join(d, "failures.jsonl")
@@ -168,7 +176,7 @@ def main():
                 except ValueError:
                     pass
         for path in sorted(glob.glob(os.path.join(d, "*.jsonl"))):
-            if os.path.basename(path) == "failures.jsonl":
+            if path not in kept_paths:
                 continue
             gid = os.path.basename(path)[:-len(".jsonl")]
             if (args.games and not re.search(args.games, gid)) or (args.exclude and re.search(args.exclude, gid)):
@@ -299,6 +307,8 @@ def main():
     else:
         out.append("None.")
 
+    if version_note:
+        out.append("\n" + version_note)
     with open(prefix + "stalls.md", "w") as f:
         f.write("\n".join(out) + "\n")
     print("wrote %sstalls.md and %sstalls.csv (%d team-games)" % (prefix, prefix, len(rows)))

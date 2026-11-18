@@ -4,9 +4,11 @@
 # usage (from WSL, in the repository):  tools/aitest/run_local.sh EXPERIMENT.json [JOBS]
 #        (from Windows):                tools\aitest\run_local.bat EXPERIMENT.json [JOBS]
 #
-# The release build is made when it is missing (build/linux-x64-release; delete max-port there to rebuild). JOBS defaults to the number of cores less two. The games use
-# localtest/run (original game files in data/, the assets in max-port/), or AITEST_RUN_ROOT if set. The results go to
-# tools/aitest/results/<experiment name>/ as with run.py, where the coordinating session reads them.
+# The release build (build/linux-x64-release, with link time optimisation) is configured when needed and built on EVERY
+# run (a build with nothing to do takes a moment), so a new version is picked up without deleting anything. JOBS
+# defaults to the number of cores less two. The games use localtest/run (original game files in data/, the assets in
+# max-port/), or AITEST_RUN_ROOT if set. The results go to tools/aitest/results/<experiment name>/ as with run.py,
+# where the coordinating session reads them; results of an older AI version are played again by themselves.
 set -e
 REPO=$(cd "$(dirname "$0")/../.." && pwd)
 EXPERIMENT=${1:?experiment file}
@@ -16,21 +18,25 @@ EXTRA=("${@:3}")
 BUILD="$REPO/build/linux-x64-release"
 export AITEST_RUN_ROOT=${AITEST_RUN_ROOT:-$REPO/localtest/run}
 
-if [ ! -x "$BUILD/max-port" ]; then
-    cd "$REPO"
-    # configure when the build folder has no build files yet, also after a configure that stopped half way (it
-    # downloads the libraries from GitHub; a failed download leaves the folder without build.ninja)
-    if [ ! -f "$BUILD/build.ninja" ]; then
-        if ! cmake --preset linux-x64-release; then
-            echo "aitest: configuring $BUILD failed (see the messages above; a failed download from GitHub is the" >&2
-            echo "aitest: usual cause, run the same command again)" >&2
-            exit 2
-        fi
-    fi
-    cmake --build "$BUILD" --target max-port -j "$(nproc)"
-fi
-
 cd "$REPO"
+# configure when the build folder has no build files yet (it downloads the libraries from GitHub; a failed download
+# leaves the folder without build.ninja), or when it was configured without link time optimisation
+if [ ! -f "$BUILD/build.ninja" ]; then
+    if ! cmake --preset linux-x64-release -DMAX_ENABLE_LTO=ON; then
+        echo "aitest: configuring $BUILD failed (see the messages above; a failed download from GitHub is the" >&2
+        echo "aitest: usual cause, run the same command again)" >&2
+        exit 2
+    fi
+elif ! grep -q "^MAX_ENABLE_LTO:BOOL=ON" "$BUILD/CMakeCache.txt"; then
+    if ! cmake -S . -B "$BUILD" -DMAX_ENABLE_LTO=ON; then
+        echo "aitest: configuring $BUILD failed (see the messages above)" >&2
+        exit 2
+    fi
+fi
+if ! cmake --build "$BUILD" --target max-port -j "$(nproc)"; then
+    echo "aitest: building the game failed (see the messages above)" >&2
+    exit 2
+fi
 
 # the games read the assets of this version (language, help, PATCHES.RES) from the run root: keep them current
 mkdir -p "$AITEST_RUN_ROOT/max-port"

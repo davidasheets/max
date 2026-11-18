@@ -41,11 +41,13 @@ case "$COMMAND" in
         python3 "$HERE/make_experiment.py" "$SPEC"
         STATUS=0
         "$HERE/run_local.sh" "$HERE/experiments/$NAME.json" 1 --only "$GAME" --force || STATUS=$?
-        python3 - "$HERE/results/$NAME/$GAME.jsonl" <<'PY'
-import json, sys
+        python3 - "$HERE/results/$NAME/$GAME.jsonl" "$HERE/results/$NAME/crashes/$GAME.partial.jsonl" <<'PY'
+import json, os, sys
 rows = []
+# a game that did not finish leaves its partial metrics in crashes/, not as a result
+path = sys.argv[1] if os.path.exists(sys.argv[1]) else sys.argv[2]
 try:
-    for line in open(sys.argv[1]):
+    for line in open(path):
         try:
             rows.append(json.loads(line))
         except ValueError:
@@ -56,8 +58,9 @@ turns = [r for r in rows if r.get("team") == 0 and "turn_ms" in r]
 final = any(r.get("final") for r in rows)
 if turns:
     slow = sorted(turns, key=lambda r: -r["turn_ms"])[:5]
-    print("%s: %s at turn %d after %.0f s; slowest turns: %s" % (
-        sys.argv[1].rsplit("/", 1)[-1][:-6], "finished" if final else "NOT finished", turns[-1]["turn"],
+    print("%s (AI version %s): %s at turn %d after %.0f s; slowest turns: %s" % (
+        path.rsplit("/", 1)[-1].split(".")[0], turns[-1].get("ai_version", "none"),
+        "finished" if final else "NOT finished", turns[-1]["turn"],
         turns[-1].get("wall_ms", 0) / 1000.0,
         ", ".join("turn %d %.1f s" % (r["turn"], r["turn_ms"] / 1000.0) for r in slow)))
 PY

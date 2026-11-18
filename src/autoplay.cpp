@@ -36,6 +36,7 @@
 #include <vector>
 
 #include "ai.hpp"
+#include "ai_version.hpp"
 #include "aieconomy.hpp"
 #include "ailoadout.hpp"
 #include "aiplayer.hpp"
@@ -787,6 +788,7 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
 
     json line;
 
+    line["ai_version"] = AI_VERSION;
     line["turn"] = turn;
     line["team"] = team;
     line["label"] = Autoplay_Config.teams[team].label;

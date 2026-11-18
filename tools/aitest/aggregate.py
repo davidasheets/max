@@ -29,6 +29,8 @@ import os
 import re
 import statistics
 import sys
+
+import resultversion
 from collections import defaultdict
 
 CHECKPOINTS = [25, 50, 75, 100, "final"]
@@ -178,16 +180,18 @@ def main():
     CHECKPOINTS = [int(x) for x in args.checkpoints.split(",") if x] + ["final"]
 
     games = []
-    for d in args.dirs:
-        for path in sorted(glob.glob(os.path.join(d, "*.jsonl"))):
-            if os.path.basename(path) == "failures.jsonl":
-                continue
-            gid = os.path.basename(path)[:-len(".jsonl")]
-            if (args.games and not re.search(args.games, gid)) or (args.exclude and re.search(args.exclude, gid)):
-                continue
-            loaded = load_game(path)
-            if loaded and args.world.lower() in str(loaded[0].get("world", "")).lower():
-                games.append((os.path.basename(path)[:-len(".jsonl")], loaded[0], checkpoint_rows(loaded[1])))
+    all_paths = [path for d in args.dirs for path in sorted(glob.glob(os.path.join(d, "*.jsonl")))
+                 if os.path.basename(path) != "failures.jsonl"]
+    all_paths, newest_version, left_out = resultversion.keep_newest(all_paths)
+    version_note = resultversion.note(newest_version, left_out)
+    resultversion.report_left_out(newest_version, left_out)
+    for path in all_paths:
+        gid = os.path.basename(path)[:-len(".jsonl")]
+        if (args.games and not re.search(args.games, gid)) or (args.exclude and re.search(args.exclude, gid)):
+            continue
+        loaded = load_game(path)
+        if loaded and args.world.lower() in str(loaded[0].get("world", "")).lower():
+            games.append((gid, loaded[0], checkpoint_rows(loaded[1])))
 
     if not games:
         print("no finished games", file=sys.stderr)
@@ -306,6 +310,8 @@ def main():
                     v = versus[a].get(b, [])
                     cells.append("%.0f%% (%d)" % (100 * statistics.mean(v), len(v)) if v else "-")
                 out.append("| %s | %s |" % (a, " | ".join(cells)))
+    if version_note:
+        out.append("\n" + version_note)
     text = "\n".join(out) + "\n"
     if args.md:
         with open(args.md, "w") as f:

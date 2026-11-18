@@ -316,6 +316,9 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
 - **Unloading:** a transport that finds no square to unload its passenger gives up after 24 tries and waits for its
   next turn. The original spiralled over the whole map with one path search per square, again and again in the same
   turn, which could stall a game for many minutes.
+- **Damaged scouts and AWACs:** a recon unit below half of its hits is not taken as the spotter of an attack. In the
+  original the computer could spend a long turn taking a damaged scout or AWAC out of repair and sending it back over
+  and over (hundreds of thousands of repair tasks in one turn).
 
 ---
 
@@ -389,6 +392,7 @@ Bugs of the original game that are fixed.
   repeatable. Each tick has the same think budget, counted in checks; a building site search uses up a share of it as
   it uses up the time of a tick in a normal game.
   - Settings for each team: economy, strategy, clan, loadout and test switches.
+  - Path searches run on the game thread, which is faster than handing each one to the worker thread and waiting.
   - Can start from a save, and can stop early once one team leads clearly.
 - **Metrics:**
   - economy: mines, capacity, mined, stored, factories, units, research, score;
@@ -397,13 +401,17 @@ Bugs of the original game that are fixed.
 - **aitest tools (`tools/aitest`):** one command makes, runs and reports an experiment from a short spec, on Linux and on
   Windows through WSL. Many games run at once.
   - Can be stopped and resumed safely.
+  - Every game record carries an AI version (`src/ai_version.hpp`, raised whenever the computer players play
+    differently in a test game). Results of another version are played again by themselves, and the reports leave
+    them out. The games work in a folder on the Linux disk (`~/.cache/max-aitest`) and copy their result when they end.
   - One game of an experiment can be played again on its own (`aitest game SPEC GAME_ID`), with a summary of its
     slowest turns.
   - Writes reports in Markdown and CSV.
   - Each run copies the current language, help and resource files into the test folder and stops with a clear message
     if the original game files (`MAX.RES`, `COLOR.PAL`, the 24 planets) are missing there.
-  - The first run configures and builds the release game itself (also after a configure that stopped half way) and
-    stops the plan with a message when the build or the test folder is not ready.
+  - Each run configures (also after a configure that stopped half way) and builds the release game with link time
+    optimisation first, so a new version is picked up without deleting anything, and stops the plan with a message
+    when the build or the test folder is not ready.
 - **AI test plan 1:** 10 experiments with 2,192 games, all run with one command.
 - **Test commands (#46):** debug builds take commands such as `[HELP]`, `[POS]`, `[GOTO x y]`, `[SELECT id]`, `[LOG]`,
   `[DEBRIS n]`, `[UNIT TYPE team]`, `[CARGO n]`, `[HITS n]`, `[RULES]`, `[RULE NAME 0/1]`, `[ENDTURN]`, `[CENTER id]`,

@@ -56,6 +56,13 @@ static inline uint32_t GetHeatMapValue(UnitInfo* unit, HeatMap* heat_map, int32_
     }
 }
 
+/* A recon unit or leader below half of its hits is sent to repair by TaskAttack::Execute, so it must not be picked as
+ * recon unit in the first place (that took it out of its repair task again and again within one turn).
+ */
+static inline bool IsTooDamagedForLeadRole(UnitInfo& unit) {
+    return unit.hits < unit.GetBaseValues()->GetAttribute(ATTRIB_HITS) / 2;
+}
+
 TaskAttack::TaskAttack(SpottedUnit* spotted_unit, uint16_t task_priority)
     : Task(spotted_unit->GetTeam(), nullptr, task_priority) {
     op_state = ATTACK_STATE_INIT;
@@ -361,8 +368,7 @@ bool TaskAttack::Execute(UnitInfo& unit) {
             AILOG(log, "Task Attack: move finished.");
 
             if ((unit.hits < unit.GetBaseValues()->GetAttribute(ATTRIB_HITS) / 4) ||
-                ((leader == unit || recon_unit == unit) &&
-                 (unit.hits < unit.GetBaseValues()->GetAttribute(ATTRIB_HITS) / 2))) {
+                ((leader == unit || recon_unit == unit) && IsTooDamagedForLeadRole(unit))) {
                 unit.RemoveTasks();
 
                 SmartPointer<Task> repair_task(new (std::nothrow) TaskRepair(&unit));
@@ -873,7 +879,7 @@ bool TaskAttack::FindReconUnit(ResourceID unit_type, int32_t safe_distance) {
 
         for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
             if ((*it).team == m_team && (*it).GetUnitType() == unit_type &&
-                (*it).GetBaseValues()->GetAttribute(ATTRIB_SCAN) >= safe_distance &&
+                (*it).GetBaseValues()->GetAttribute(ATTRIB_SCAN) >= safe_distance && !IsTooDamagedForLeadRole(*it) &&
                 (!(*it).GetTask() || (*it).GetTask()->ComparePriority(task_priority) > 0)) {
                 if (!new_recon_unit || (new_recon_unit->GetTask() && !(*it).GetTask())) {
                     new_recon_unit = it->Get();
@@ -909,8 +915,11 @@ bool TaskAttack::FindReconUnit(ResourceID unit_type, int32_t safe_distance) {
 bool TaskAttack::IsReconUnitUsable(UnitInfo* unit) {
     bool result;
 
-    if (unit->GetUnitType() == AWAC || unit->GetUnitType() == SCOUT || unit->GetUnitType() == SCANNER ||
-        unit->GetUnitType() == FASTBOAT) {
+    if (IsTooDamagedForLeadRole(*unit)) {
+        result = false;
+
+    } else if (unit->GetUnitType() == AWAC || unit->GetUnitType() == SCOUT || unit->GetUnitType() == SCANNER ||
+               unit->GetUnitType() == FASTBOAT) {
         int32_t safe_distance_ground;
         int32_t safe_distance_air;
 

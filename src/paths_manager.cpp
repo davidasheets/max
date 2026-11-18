@@ -478,7 +478,13 @@ bool PathsManager::PrepareAndDispatchJob(SmartPointer<PathRequest> request) {
 
     AILOG_LOG(log, "Dispatching path job {} to worker thread.", job_id);
 
-    m_worker.Submit(std::move(job));
+    if (Autoplay_IsOn()) {
+        /* computer-only test games run the search right here: no thread hand-over, same result and order */
+        m_worker.RunInline(std::move(job));
+
+    } else {
+        m_worker.Submit(std::move(job));
+    }
 
     return true;
 }

@@ -25,6 +25,7 @@ from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aggregate  # noqa: E402
+import resultversion  # noqa: E402
 
 FIELDS = aggregate.FIELDS
 
@@ -52,27 +53,28 @@ def load_partial(path):
 def load(dirs, games_re="", exclude_re=""):
     """[(gid, config, {team: [rows by turn]})] of the finished games"""
     out = []
-    for d in dirs:
-        for path in sorted(glob.glob(os.path.join(d, "*.jsonl"))):
-            gid = os.path.basename(path)[:-len(".jsonl")]
-            if gid == "failures":
-                continue
-            if (games_re and not re.search(games_re, gid)) or (exclude_re and re.search(exclude_re, gid)):
-                continue
-            loaded = aggregate.load_game(path) or (load_partial(path) if PARTIAL else None)
-            if not loaded:
-                continue
-            config, rows = loaded
-            teams = defaultdict(dict)  # team -> turn -> row
-            for r in rows:
-                r = dict(r)
-                r["capacity"] = r["capacity_raw"] + r["capacity_fuel"] + r["capacity_gold"]
-                r["turrets"] = r["turrets_gun"] + r["turrets_aa"] + r["turrets_missile"] + r["turrets_artillery"]
-                for k in FIELDS:
-                    r.setdefault(k, 0)
-                if not r.get("final"):
-                    teams[r["team"]][r["turn"]] = r
-            out.append((gid, config, teams))
+    paths = [path for d in dirs for path in sorted(glob.glob(os.path.join(d, "*.jsonl")))
+             if os.path.basename(path) != "failures.jsonl"]
+    paths, newest_version, left_out = resultversion.keep_newest(paths)
+    resultversion.report_left_out(newest_version, left_out)
+    for path in paths:
+        gid = os.path.basename(path)[:-len(".jsonl")]
+        if (games_re and not re.search(games_re, gid)) or (exclude_re and re.search(exclude_re, gid)):
+            continue
+        loaded = aggregate.load_game(path) or (load_partial(path) if PARTIAL else None)
+        if not loaded:
+            continue
+        config, rows = loaded
+        teams = defaultdict(dict)  # team -> turn -> row
+        for r in rows:
+            r = dict(r)
+            r["capacity"] = r["capacity_raw"] + r["capacity_fuel"] + r["capacity_gold"]
+            r["turrets"] = r["turrets_gun"] + r["turrets_aa"] + r["turrets_missile"] + r["turrets_artillery"]
+            for k in FIELDS:
+                r.setdefault(k, 0)
+            if not r.get("final"):
+                teams[r["team"]][r["turn"]] = r
+        out.append((gid, config, teams))
     return out
 
 
