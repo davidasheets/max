@@ -2282,6 +2282,15 @@ void Access_ProcessGroupAirPath(UnitInfo* unit) {
     }
 }
 
+/* A unit between two squares whose move goes on: the end of the turn waits for it to arrive. A unit with another order
+ * that is still marked between two squares (left there by an order that replaced its move) would never arrive, and the
+ * turn would never end.
+ */
+static bool Access_IsMovingInTransit(const UnitInfo& unit) {
+    return unit.IsInTransit() && (unit.GetOrder() == ORDER_MOVE || unit.GetOrder() == ORDER_MOVE_TO_UNIT ||
+                                  unit.GetOrder() == ORDER_MOVE_TO_ATTACK);
+}
+
 bool Access_AreTaskEventsPending() {
     for (int32_t i = std::size(Access_UnitsLists) - 1; i >= 0; --i) {
         for (auto it = Access_UnitsLists[i]->Begin(), it_end = Access_UnitsLists[i]->End(); it != it_end; ++it) {
@@ -2289,7 +2298,7 @@ bool Access_AreTaskEventsPending() {
                 (*it).GetOrder() == ORDER_ACTIVATE || (*it).GetOrder() == ORDER_AWAIT_TAPE_POSITIONING ||
                 (*it).GetOrder() == ORDER_AWAIT_DISABLE_UNIT || (*it).GetOrder() == ORDER_AWAIT_STEAL_UNIT ||
                 (*it).GetOrder() == ORDER_AWAIT_SCALING || (*it).GetOrderState() == ORDER_STATE_DESTROY ||
-                UnitState_IsAirTransition(*it) || (*it).IsInTransit() ||
+                UnitState_IsAirTransition(*it) || Access_IsMovingInTransit(*it) ||
                 ((*it).GetOrder() == ORDER_MOVE && (*it).GetOrderState() != ORDER_STATE_EXECUTING_ORDER) ||
                 ((*it).GetOrder() == ORDER_MOVE_TO_UNIT && (*it).GetOrderState() != ORDER_STATE_EXECUTING_ORDER) ||
                 ((*it).GetOrder() == ORDER_MOVE_TO_ATTACK && (*it).GetOrderState() != ORDER_STATE_EXECUTING_ORDER) ||

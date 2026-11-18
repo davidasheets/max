@@ -23,6 +23,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <array>
 #include <format>
 #include <fstream>
 #include <memory>
@@ -106,6 +107,10 @@ static std::shared_ptr<MissionManager> ResourceManager_MissionManager;
 static std::shared_ptr<Attributes> ResourceManager_UnitAttributes;
 static std::shared_ptr<Clans> ResourceManager_Clans;
 static std::unique_ptr<Units> ResourceManager_Units;
+/* ResourceManager_GetUnit() by type without building a string and hashing it on every call (the AI asks millions of
+ * times per turn, e.g. through Access_IsAccessible); filled on first use, cleared when the units are loaded again
+ */
+static std::array<Unit*, RESOURCE_E> ResourceManager_UnitCache{};
 static std::shared_ptr<Settings> ResourceManager_Settings;
 static std::shared_ptr<Language> ResourceManager_LanguageManager;
 static std::shared_ptr<Help> ResourceManager_HelpManager;
@@ -1668,6 +1673,7 @@ void ResourceManager_InitSettings() {
 }
 
 void ResourceManager_InitUnits() {
+    ResourceManager_UnitCache.fill(nullptr);
     ResourceManager_Units = std::make_unique<Units>();
 
     if (ResourceManager_Units && ResourceManager_Units->LoadResource()) {
@@ -1692,8 +1698,19 @@ std::shared_ptr<Settings> ResourceManager_GetSettings() { return ResourceManager
 
 Unit& ResourceManager_GetUnit(const ResourceID unit_type) {
     SDL_assert(ResourceManager_Units);
-    const char* unit_id = ResourceManager_GetResourceID(unit_type);
-    Unit* unit = ResourceManager_Units->GetUnit(unit_id);
+
+    Unit* unit = (unit_type < RESOURCE_E) ? ResourceManager_UnitCache[unit_type] : nullptr;
+
+    if (!unit) {
+        const char* unit_id = ResourceManager_GetResourceID(unit_type);
+
+        unit = ResourceManager_Units->GetUnit(unit_id);
+
+        if (unit && unit_type < RESOURCE_E) {
+            ResourceManager_UnitCache[unit_type] = unit;
+        }
+    }
+
     SDL_assert(unit);
     return *unit;
 }

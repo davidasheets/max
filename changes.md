@@ -347,6 +347,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - An attack whose target is already gone does not crash when a scout or other spotter is offered to it.
 - A damaged unit whose repair unit cannot reach it no longer asks for that same repair unit again and again for the
   rest of the turn (a computer turn could take over a minute); it tries again the next turn.
+- A unit waiting to fire back whose target was lost in the same moment no longer crashes the game.
+- A scout or fast boat that an attack gives back because it cannot reach the target is not taken back by the same
+  attack in that turn (the computer could spend a minute taking it and giving it back).
 - A computer unit that cannot find a site for a frontal attack on a target no longer starts a new frontal attack on
   that target over and over for the rest of the turn (computer turns of more than a minute); a team starts at most three
   frontal attacks on one target per turn.
@@ -400,6 +403,7 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   - builder types and small Lua scripts are cached;
   - settings lookups allocate nothing;
   - idle units skip their animation step.
+  - unit data is looked up by type without a text search;
   - the reaction check looks only at the tasks that can react;
   - a path search checks that the destination can be reached only until it is found.
 - **Fast computer turns:** see section 3.

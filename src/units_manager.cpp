@@ -5402,6 +5402,13 @@ bool UnitsManager_CheckDelayedReactions(uint16_t team) {
         UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_ELIMINATED) {
         AILOG(log, "Check pending reactions.");
 
+        /* the unit that waits to react lost its target meanwhile (the order that set it was cancelled, the unit changed
+         * team, ...): nothing to fire at any more
+         */
+        if (UnitsManager_Units[team] && !UnitsManager_Units[team]->GetEnemy()) {
+            UnitsManager_Units[team] = nullptr;
+        }
+
         if (UnitsManager_Units[team]) {
             UnitInfo* unit1 = UnitsManager_Units[team].Get();
             UnitInfo* unit2 = unit1->GetEnemy();

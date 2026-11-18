@@ -22,6 +22,8 @@
 #ifndef TASKATTACK_HPP
 #define TASKATTACK_HPP
 
+#include <vector>
+
 #include "spottedunit.hpp"
 #include "taskkillunit.hpp"
 #include "tasksupportattack.hpp"
@@ -50,7 +52,12 @@ class TaskAttack : public Task {
     SmartPointer<UnitInfo> recon_unit;
     SmartObjectArray<ResourceID> managed_unit_types;
     bool attack_zone_reached;
+    /* units this attack gave back this turn because they cannot attack its target: not taken again before the next turn
+     * (the original took a spotter that could not reach the target back at once, gave it back, and so on all turn) */
+    std::vector<SmartPointer<UnitInfo>> released_units;
+    int32_t released_turn{-1};
 
+    bool IsReleasedThisTurn(UnitInfo* unit) const;
     bool EvaluateLandAttack();
     void Finish();
     bool PruneDeadTargets();

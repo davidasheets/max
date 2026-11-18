@@ -30,6 +30,7 @@
 #include "aiplayer.hpp"
 #include "aitargeting.hpp"
 #include "continent.hpp"
+#include "game_manager.hpp"
 #include "randomizer.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
@@ -78,7 +79,23 @@ TaskAttack::TaskAttack(SpottedUnit* spotted_unit, uint16_t task_priority)
 
 TaskAttack::~TaskAttack() {}
 
-bool TaskAttack::IsUnitUsable(UnitInfo& unit) { return !recon_unit && IsReconUnitUsable(&unit); }
+bool TaskAttack::IsUnitUsable(UnitInfo& unit) {
+    return !recon_unit && !IsReleasedThisTurn(&unit) && IsReconUnitUsable(&unit);
+}
+
+bool TaskAttack::IsReleasedThisTurn(UnitInfo* unit) const {
+    if (released_turn != GameManager_TurnCounter) {
+        return false;
+    }
+
+    for (const auto& released : released_units) {
+        if (released == unit) {
+            return true;
+        }
+    }
+
+    return false;
+}
 
 int32_t TaskAttack::GetCautionLevel(UnitInfo& unit) {
     int32_t result;
@@ -223,7 +240,7 @@ void TaskAttack::AddUnit(UnitInfo& unit) {
         managed_unit_types.Remove(unit_index);
     }
 
-    if (!recon_unit && IsReconUnitUsable(&unit)) {
+    if (!recon_unit && !IsReleasedThisTurn(&unit) && IsReconUnitUsable(&unit)) {
         AILOG(log, "Task Attack: add spotter.");
 
         recon_unit = unit;
@@ -530,6 +547,13 @@ bool TaskAttack::MoveCombatUnit(Task* task, UnitInfo* unit) {
                 } else {
                     AILOG_LOG(log, "Attack with {} impossible.",
                               ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data());
+
+                    if (released_turn != GameManager_TurnCounter) {
+                        released_units.clear();
+                        released_turn = GameManager_TurnCounter;
+                    }
+
+                    released_units.emplace_back(unit);
 
                     TaskManager.ClearUnitTasksAndRemindAvailable(unit);
 
