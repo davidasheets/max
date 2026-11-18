@@ -324,7 +324,8 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
 
 ## 11. Bug fixes
 
-Bugs of the original game that are fixed.
+Bugs of klei1984's M.A.X. Port that are fixed: of the release v0.7.2, or, where marked *(after v0.7.2)*, of his later
+code that this branch started from (his main branch of 2026-10-15, not in a release).
 
 ### Crashes and hangs
 - The path search could loop until memory ran out (`std::bad_alloc`); the destination square is not expanded.
@@ -339,6 +340,9 @@ Bugs of the original game that are fixed.
   `unit->storage > 0`).
 - A building given an order while it was still growing (for example a mining station set up by a master builder
   that came under fire) could go back to growing on every tick, and the turn never ended.
+- *(after v0.7.2)* A building that sinks when the water platform under it is destroyed gives back its connections
+  and leaves its complex. Before, its neighbours kept a connection to it and the game crashed when one of them was
+  removed later.
 
 ### Game logic
 - **Build list:** a click during the scroll animation builds the unit that was clicked.
