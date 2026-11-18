@@ -1732,6 +1732,14 @@ void Access_ValidateUnitsOnTerrain(int32_t grid_x, int32_t grid_y, const UnitInf
 
             // Check if unit's land type is compatible with surface type
             if (!(unit_land_type & surface_type)) {
+                /* a building that sinks with its platform gives back its connections to its neighbours first, as
+                 * a destroyed building does; else a neighbour keeps a connection to nothing and crashes when it is
+                 * removed later
+                 */
+                if (unit->flags & STATIONARY) {
+                    UnitsManager_RemoveConnections(unit);
+                }
+
                 UnitsManager_DestroyUnit(unit, true);
             }
         }

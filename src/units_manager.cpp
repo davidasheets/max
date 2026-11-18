@@ -1886,9 +1886,9 @@ void UnitsManager_RemoveConnections(UnitInfo* unit) {
         grid_x = unit->grid_x;
         grid_y = unit->grid_y;
 
-        if (unit->connectors & CONNECTOR_NORTH_LEFT) {
-            building = Access_GetTeamBuilding(team, grid_x, grid_y - 1);
-
+        /* a neighbour that is gone without taking back its connection (a stale connector bit) is skipped */
+        if ((unit->connectors & CONNECTOR_NORTH_LEFT) &&
+            (building = Access_GetTeamBuilding(team, grid_x, grid_y - 1)) != nullptr) {
             if (building->flags & (CONNECTOR_UNIT | STANDALONE)) {
                 building->connectors &= ~CONNECTOR_SOUTH_LEFT;
 
@@ -1902,9 +1902,8 @@ void UnitsManager_RemoveConnections(UnitInfo* unit) {
             building->RefreshScreen();
         }
 
-        if (unit->connectors & CONNECTOR_NORTH_RIGHT) {
-            building = Access_GetTeamBuilding(team, grid_x + 1, grid_y - 1);
-
+        if ((unit->connectors & CONNECTOR_NORTH_RIGHT) &&
+            (building = Access_GetTeamBuilding(team, grid_x + 1, grid_y - 1)) != nullptr) {
             if (building->flags & (CONNECTOR_UNIT | STANDALONE)) {
                 building->connectors &= ~CONNECTOR_SOUTH_LEFT;
 
@@ -1918,9 +1917,8 @@ void UnitsManager_RemoveConnections(UnitInfo* unit) {
             building->RefreshScreen();
         }
 
-        if (unit->connectors & CONNECTOR_EAST_TOP) {
-            building = Access_GetTeamBuilding(team, grid_x + unit_size, grid_y);
-
+        if ((unit->connectors & CONNECTOR_EAST_TOP) &&
+            (building = Access_GetTeamBuilding(team, grid_x + unit_size, grid_y)) != nullptr) {
             if (building->flags & (CONNECTOR_UNIT | STANDALONE)) {
                 building->connectors &= ~CONNECTOR_WEST_TOP;
 
@@ -1934,9 +1932,8 @@ void UnitsManager_RemoveConnections(UnitInfo* unit) {
             building->RefreshScreen();
         }
 
-        if (unit->connectors & CONNECTOR_EAST_BOTTOM) {
-            building = Access_GetTeamBuilding(team, grid_x + unit_size, grid_y + 1);
-
+        if ((unit->connectors & CONNECTOR_EAST_BOTTOM) &&
+            (building = Access_GetTeamBuilding(team, grid_x + unit_size, grid_y + 1)) != nullptr) {
             if (building->flags & (CONNECTOR_UNIT | STANDALONE)) {
                 building->connectors &= ~CONNECTOR_WEST_TOP;
 
@@ -1950,9 +1947,8 @@ void UnitsManager_RemoveConnections(UnitInfo* unit) {
             building->RefreshScreen();
         }
 
-        if (unit->connectors & CONNECTOR_SOUTH_LEFT) {
-            building = Access_GetTeamBuilding(team, grid_x, grid_y + unit_size);
-
+        if ((unit->connectors & CONNECTOR_SOUTH_LEFT) &&
+            (building = Access_GetTeamBuilding(team, grid_x, grid_y + unit_size)) != nullptr) {
             if (building->flags & (CONNECTOR_UNIT | STANDALONE)) {
                 building->connectors &= ~CONNECTOR_NORTH_LEFT;
 
@@ -1966,9 +1962,8 @@ void UnitsManager_RemoveConnections(UnitInfo* unit) {
             building->RefreshScreen();
         }
 
-        if (unit->connectors & CONNECTOR_SOUTH_RIGHT) {
-            building = Access_GetTeamBuilding(team, grid_x + 1, grid_y + unit_size);
-
+        if ((unit->connectors & CONNECTOR_SOUTH_RIGHT) &&
+            (building = Access_GetTeamBuilding(team, grid_x + 1, grid_y + unit_size)) != nullptr) {
             if (building->flags & (CONNECTOR_UNIT | STANDALONE)) {
                 building->connectors &= ~CONNECTOR_NORTH_LEFT;
 
@@ -1982,9 +1977,8 @@ void UnitsManager_RemoveConnections(UnitInfo* unit) {
             building->RefreshScreen();
         }
 
-        if (unit->connectors & CONNECTOR_WEST_TOP) {
-            building = Access_GetTeamBuilding(team, grid_x - 1, grid_y);
-
+        if ((unit->connectors & CONNECTOR_WEST_TOP) &&
+            (building = Access_GetTeamBuilding(team, grid_x - 1, grid_y)) != nullptr) {
             if (building->flags & (CONNECTOR_UNIT | STANDALONE)) {
                 building->connectors &= ~CONNECTOR_EAST_TOP;
 
@@ -1998,9 +1992,8 @@ void UnitsManager_RemoveConnections(UnitInfo* unit) {
             building->RefreshScreen();
         }
 
-        if (unit->connectors & CONNECTOR_WEST_BOTTOM) {
-            building = Access_GetTeamBuilding(team, grid_x - 1, grid_y + 1);
-
+        if ((unit->connectors & CONNECTOR_WEST_BOTTOM) &&
+            (building = Access_GetTeamBuilding(team, grid_x - 1, grid_y + 1)) != nullptr) {
             if (building->flags & (CONNECTOR_UNIT | STANDALONE)) {
                 building->connectors &= ~CONNECTOR_EAST_TOP;
 
