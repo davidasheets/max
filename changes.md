@@ -337,6 +337,8 @@ Bugs of the original game that are fixed.
   a turn is not blocked forever.
 - A finished factory unit stranded in its factory is brought out before the factory builds again (the assertion
   `unit->storage > 0`).
+- A building given an order while it was still growing (for example a mining station set up by a master builder
+  that came under fire) could go back to growing on every tick, and the turn never ended.
 
 ### Game logic
 - **Build list:** a click during the scroll animation builds the unit that was clicked.
@@ -376,6 +378,8 @@ Bugs of the original game that are fixed.
   - builder types and small Lua scripts are cached;
   - settings lookups allocate nothing;
   - idle units skip their animation step.
+  - the reaction check looks only at the tasks that can react;
+  - a path search checks that the destination can be reached only until it is found.
 - **Fast computer turns:** see section 3.
 
 | Measured | Original | This version |

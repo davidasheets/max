@@ -62,6 +62,16 @@ public:
     MAXFloodFill(Rect search_bounds, bool diagonal_expansion);
 
     /**
+     * \brief Tells the fill to stop early.
+     *
+     * Checked by Fill() after every marked run; when it returns true the fill ends at once, leaving the rest of the
+     * area unmarked. The default never stops early.
+     *
+     * \return True if the fill is done.
+     */
+    virtual bool IsDone() const;
+
+    /**
      * \brief Scan upward to find the top of a fillable run.
      *
      * Starting from `point`, scans upward (decreasing Y) until a non-fillable cell is found or `upper_bound` is
@@ -117,7 +127,7 @@ public:
      * \brief Performs the flood fill starting from the given point.
      *
      * \param point The seed point to start the fill from.
-     * \return The total number of cells filled.
+     * \return The total number of cells filled (up to the point where IsDone() ended the fill).
      */
     int32_t Fill(Point point);
 };

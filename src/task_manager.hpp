@@ -57,6 +57,7 @@
  */
 class TaskManager {
     SmartList<Task> tasks;
+    SmartList<Task> reaction_tasks;  ///< the tasks with HasReactions(), in the order of `tasks`
     SmartList<TaskObtainUnits> unit_requests;
     SmartList<Reminder> normal_reminders;
     SmartList<Reminder> priority_reminders;

@@ -3667,6 +3667,16 @@ void UnitsManager_ProcessOrderAwaitScaling(UnitInfo* unit) {
 
             } else {
                 unit->RestoreOrders();
+
+                /* a new order given while the unit was still growing saved "scaling" as the order to go back to; a
+                 * building that keeps a repeated order (mining station, power plants, ...) then came back to scaling
+                 * on every tick and the turn never ended
+                 */
+                if (unit->GetOrder() == ORDER_AWAIT_SCALING) {
+                    unit->SetOrder(ORDER_AWAIT);
+                    unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
+                }
+
                 UnitsManager_UpdateConnectors(unit);
 
                 /* Start new buildings: eco-spheres, research centers and gold refineries of a player start as if Start

@@ -39,6 +39,9 @@
  */
 class PathFill : public MAXFloodFill {
     AccessMap& m_map;
+    Point m_target;
+    bool m_has_target;
+    bool m_target_marked;
 
 public:
     /**
@@ -48,6 +51,18 @@ public:
      */
     explicit PathFill(AccessMap& map);
 
+    /**
+     * \brief Constructs a PathFill that stops as soon as the target square is marked.
+     *
+     * Squares that are not reachable before the target is marked stay unmarked, so only the mark of the target
+     * (and of the squares marked before it) can be relied on afterwards.
+     *
+     * \param map The access map to fill (will be modified by setting visited bits).
+     * \param target The square after which the fill has nothing left to do.
+     */
+    PathFill(AccessMap& map, Point target);
+
+    bool IsDone() const override;
     int32_t FindRunTop(Point point, int32_t upper_bound) override;
     int32_t FindRunBottom(Point point, int32_t lower_bound) override;
     int32_t FindNextFillable(Point point, int32_t lower_bound) override;

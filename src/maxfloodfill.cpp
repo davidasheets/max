@@ -35,6 +35,8 @@ MAXFloodFill::MAXFloodFill(Rect search_bounds, bool diagonal_expansion)
 
 Rect* MAXFloodFill::GetBounds() { return &m_filled_bounds; }
 
+bool MAXFloodFill::IsDone() const { return false; }
+
 int32_t MAXFloodFill::Fill(Point point) {
     FloodRun run;
     ObjectArray<FloodRun> runs;
@@ -59,7 +61,9 @@ int32_t MAXFloodFill::Fill(Point point) {
 
     runs.Append(&run);
 
-    while (runs.GetCount()) {
+    bool done = IsDone();
+
+    while (runs.GetCount() && !done) {
         runs_count = runs.GetCount();
 
         if (runs_count > max_runs) {
@@ -95,7 +99,7 @@ int32_t MAXFloodFill::Fill(Point point) {
             point.x = run.grid_x - 1;
             point.y = run.run_top;
 
-            while (point.y < run.run_bottom) {
+            while (point.y < run.run_bottom && !done) {
                 point.y = FindNextFillable(point, run.run_bottom);
 
                 if (point.y < run.run_bottom) {
@@ -112,15 +116,17 @@ int32_t MAXFloodFill::Fill(Point point) {
                     MarkRun(inner_run.grid_x, inner_run.run_top, inner_run.run_bottom);
 
                     runs.Append(&inner_run);
+
+                    done = IsDone();
                 }
             }
         }
 
-        if (run.grid_x < m_search_bounds.lrx - 1) {
+        if (run.grid_x < m_search_bounds.lrx - 1 && !done) {
             point.x = run.grid_x + 1;
             point.y = run.run_top;
 
-            while (point.y < run.run_bottom) {
+            while (point.y < run.run_bottom && !done) {
                 point.y = FindNextFillable(point, run.run_bottom);
 
                 if (point.y < run.run_bottom) {
@@ -137,6 +143,8 @@ int32_t MAXFloodFill::Fill(Point point) {
                     MarkRun(inner_run.grid_x, inner_run.run_top, inner_run.run_bottom);
 
                     runs.Append(&inner_run);
+
+                    done = IsDone();
                 }
             }
         }

@@ -68,6 +68,8 @@ void TaskWaitToAttack::RemoveSelf() {
     TaskManager.RemoveTask(*this);
 }
 
+bool TaskWaitToAttack::HasReactions() const { return true; }
+
 bool TaskWaitToAttack::CheckReactions() {
     if (attacker && !attacker->delayed_reaction && UnitsManager_PendingAttacks.GetCount() == 0 &&
         Ai_GetReactionState() != AI_REACTION_STATE_ANIMATIONS_ACTIVE) {

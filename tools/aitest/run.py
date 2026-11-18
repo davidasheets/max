@@ -167,6 +167,7 @@ def main():
     parser.add_argument("--force", action="store_true",
                         help="play the games again even when they have finished (with --only: just those games)")
     args = parser.parse_args()
+    args.binary = os.path.abspath(args.binary)
 
     with open(args.experiment) as f:
         configs = json.load(f)

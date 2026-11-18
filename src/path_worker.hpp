@@ -63,7 +63,7 @@ struct PathWorkerJob {
             return std::nullopt;
         }
 
-        PathFill path_fill(context->access_map);
+        PathFill path_fill(context->access_map, context->destination);
 
         path_fill.Fill(context->start_point);
 

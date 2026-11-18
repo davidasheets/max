@@ -273,7 +273,7 @@ void TaskManager::CheckComputerReactions() {
             UnitsManager_TeamInfo[GameManager_ActiveTurnTeam].team_type == TEAM_TYPE_COMPUTER) {
             AILOG(log, "Checking computer reactions");
 
-            for (auto it = tasks.Begin(), it_end = tasks.End(); it != it_end; ++it) {
+            for (auto it = reaction_tasks.Begin(), it_end = reaction_tasks.End(); it != it_end; ++it) {
                 if (GameManager_IsActiveTurn((*it).GetTeam())) {
                     if ((*it).CheckReactions()) {
                         return;
@@ -357,6 +357,11 @@ void TaskManager::AppendTask(Task& task) {
     AILOG(log, "Task Manager: append task '{}'.", Task_GetName(&task));
 
     tasks.PushBack(task);
+
+    if (task.HasReactions()) {
+        /* appended at the end like in `tasks`, so both lists keep the same order */
+        reaction_tasks.PushBack(task);
+    }
 
     if (task.GetType() == TaskType_TaskObtainUnits) {
         unit_requests.PushBack(*dynamic_cast<TaskObtainUnits*>(&task));
@@ -492,6 +497,7 @@ void TaskManager::Clear() {
     }
 
     tasks.Clear();
+    reaction_tasks.Clear();
     unit_requests.Clear();
     normal_reminders.Clear();
     priority_reminders.Clear();
@@ -692,6 +698,7 @@ void TaskManager::RemoveTask(Task& task) {
      * are near its end
      */
     tasks.RemoveFromEnd(task);
+    reaction_tasks.RemoveFromEnd(task);
 }
 
 void TaskManager::RemoveDestroyedUnit(UnitInfo* unit) {

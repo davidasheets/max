@@ -24,6 +24,7 @@
 #include <ft2build.h>
 #include FT_FREETYPE_H
 
+#include <algorithm>
 #include <map>
 
 #include "point.hpp"
@@ -670,7 +671,9 @@ SmartString* Text_SplitText(const char* text, int32_t max_row_count, int32_t wid
                 (flag || (Text_GetWidth(string_array[*row_count - 1].GetCStr()) + Text_GetGlyphWidth(' ') +
                               Text_GetWidth(string.GetCStr()) >
                           width))) {
-                SmartString* new_array = new (std::nothrow) SmartString[*row_count + 1];
+                /* row_count is at least 1 here; the bound also tells the compiler (LTO warned of a huge allocation) */
+                const size_t new_count = static_cast<size_t>(std::max<int32_t>(*row_count, 0)) + 1;
+                SmartString* new_array = new (std::nothrow) SmartString[new_count];
 
                 for (int32_t i = 0; i < *row_count; ++i) {
                     new_array[i] = string_array[i];

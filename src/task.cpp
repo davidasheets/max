@@ -645,6 +645,8 @@ void Task::RemoveSelf() {
 
 bool Task::CheckReactions() { return false; }
 
+bool Task::HasReactions() const { return false; }
+
 void Task::RemoveUnit(UnitInfo& unit) {}
 
 void Task::EventCargoTransfer(UnitInfo& unit) {}

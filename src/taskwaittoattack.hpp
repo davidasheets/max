@@ -38,6 +38,7 @@ public:
     void EndTurn();
     void RemoveSelf();
     bool CheckReactions();
+    bool HasReactions() const;
     void RemoveUnit(UnitInfo& unit);
 };
 

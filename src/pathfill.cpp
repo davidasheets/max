@@ -24,7 +24,20 @@
 #include "resource_manager.hpp"
 
 PathFill::PathFill(AccessMap& map)
-    : MAXFloodFill({0, 0, ResourceManager_MapSize.x, ResourceManager_MapSize.y}, true), m_map(map) {}
+    : MAXFloodFill({0, 0, ResourceManager_MapSize.x, ResourceManager_MapSize.y}, true),
+      m_map(map),
+      m_target(0, 0),
+      m_has_target(false),
+      m_target_marked(false) {}
+
+PathFill::PathFill(AccessMap& map, Point target)
+    : MAXFloodFill({0, 0, ResourceManager_MapSize.x, ResourceManager_MapSize.y}, true),
+      m_map(map),
+      m_target(target),
+      m_has_target(true),
+      m_target_marked(false) {}
+
+bool PathFill::IsDone() const { return m_target_marked; }
 
 int32_t PathFill::FindRunTop(Point point, int32_t upper_bound) {
     for (; point.y > upper_bound; --point.y) {
@@ -63,6 +76,10 @@ int32_t PathFill::FindNextFillable(Point point, int32_t lower_bound) {
 }
 
 void PathFill::MarkRun(int32_t grid_x, int32_t run_top, int32_t run_bottom) {
+    if (m_has_target && grid_x == m_target.x && m_target.y >= run_top && m_target.y < run_bottom) {
+        m_target_marked = true;
+    }
+
     for (; run_top < run_bottom; ++run_top) {
         m_map(grid_x, run_top) |= 0x20;
     }

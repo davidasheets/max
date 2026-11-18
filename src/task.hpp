@@ -515,6 +515,17 @@ public:
     virtual bool CheckReactions();
 
     /**
+     * \brief Tells whether CheckReactions() can ever do something.
+     *
+     * The TaskManager only calls CheckReactions() of the tasks that return true here (it lists them when they are
+     * appended), so a task that overrides CheckReactions() with real behaviour must override this too. Must return
+     * the same value for the whole life of the task.
+     *
+     * \return true if the task reacts.
+     */
+    virtual bool HasReactions() const;
+
+    /**
      * \brief Removes a unit from this task's control.
      *
      * \param unit Reference to the unit to remove.
