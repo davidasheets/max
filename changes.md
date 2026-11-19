@@ -350,6 +350,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - A unit waiting to fire back whose target was lost in the same moment no longer crashes the game.
 - An infiltrator whose target is destroyed while it works on it does not crash the game; there is nothing left to
   disable or capture.
+- A destroyed bridge is taken out of every unit list. A bridge that was raised for a ship could be listed twice, and
+  the copy left behind kept the end of the turn waiting for ever.
 - A scout or fast boat that an attack gives back because it cannot reach the target is not taken back by the same
   attack in that turn (the computer could spend a minute taking it and giving it back).
 - A computer unit that cannot find a site for a frontal attack on a target no longer starts a new frontal attack on

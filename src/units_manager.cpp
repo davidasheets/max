@@ -2624,10 +2624,19 @@ void UnitsManager_DestroyUnit(UnitInfo* unit, bool count_casualty) {
 
 void UnitsManager_RemoveUnitFromUnitLists(UnitInfo* unit) {
     if (unit->flags & GROUND_COVER) {
-        if (!UnitsManager_GroundCoverUnits.Remove(*unit)) {
-            if (unit->GetUnitType() == BRIDGE) {
-                UnitsManager_StationaryUnits.Remove(*unit);
+        if (unit->GetUnitType() == BRIDGE) {
+            /* a bridge moves between the two lists as it is raised and lowered, and can end up in both or twice in one
+             * (a raise that starts again before it is up adds it to the stationary units once more); an entry left
+             * behind stays there as a destroyed unit, and the end of the turn waits for it for ever
+             */
+            while (UnitsManager_GroundCoverUnits.Remove(*unit)) {
             }
+
+            while (UnitsManager_StationaryUnits.Remove(*unit)) {
+            }
+
+        } else {
+            UnitsManager_GroundCoverUnits.Remove(*unit);
         }
 
     } else if (unit->flags & (MOBILE_SEA_UNIT | MOBILE_LAND_UNIT)) {
