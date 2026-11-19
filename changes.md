@@ -350,6 +350,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - A unit waiting to fire back whose target was lost in the same moment no longer crashes the game.
 - An infiltrator whose target is destroyed while it works on it does not crash the game; there is nothing left to
   disable or capture.
+- A computer player whose end-of-turn checks keep waking its tasks ends its turn after 40 rounds of them. The
+  original could keep a team busy for ever, and the game waited for it (a turn that never ended).
 - A destroyed bridge is taken out of every unit list. A bridge that was raised for a ship could be listed twice, and
   the copy left behind kept the end of the turn waiting for ever.
 - A scout or fast boat that an attack gives back because it cannot reach the target is not taken back by the same

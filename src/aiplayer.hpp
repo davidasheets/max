@@ -55,6 +55,8 @@ class AiPlayer {
     bool need_init;
     bool tasks_pending;
     uint8_t end_turn_retry_counter;
+    /* rounds of end-of-turn reminders to all tasks in this turn (TaskManager.EndTurn) */
+    int32_t end_turn_rounds{0};
 
     SmartPointer<TaskClearZone> task_clear_ground_zone;
     SmartPointer<TaskClearZone> task_clear_air_zone;

@@ -2589,6 +2589,7 @@ void AiPlayer::BeginTurn() {
         InvalidateThreatMaps();
 
         end_turn_retry_counter = 0;
+        end_turn_rounds = 0;
 
         transport_orders.Clear();
 
@@ -3231,6 +3232,28 @@ void AiPlayer::ChangeTasksPendingFlag(bool value) { tasks_pending = value; }
 bool AiPlayer::CheckEndTurn() {
     bool result;
 
+    /* Each round of end-of-turn reminders can wake a task that does a little and sets the pending flag again, which
+     * starts the count to the next round over: the team then never finishes its turn and the game waits for it for
+     * ever (seen in a long computer-only game). After this many rounds the team ends its turn where the game would
+     * end it anyway.
+     */
+    static constexpr int32_t AiPlayer_EndTurnRoundsMax{40};
+
+    if (!need_init && end_turn_rounds >= AiPlayer_EndTurnRoundsMax &&
+        (GameManager_PlayMode == PLAY_MODE_TURN_BASED || GameManager_GameState == GAME_STATE_9_END_TURN ||
+         IsDemoMode())) {
+        if (end_turn_rounds == AiPlayer_EndTurnRoundsMax) {
+            SDL_Log("AI: team %i ends its turn %i after %i rounds of end of turn reminders.", player_team + 1,
+                    GameManager_TurnCounter, end_turn_rounds);
+
+            ++end_turn_rounds;
+        }
+
+        GameManager_RefreshOrders(player_team, true);
+
+        return false;
+    }
+
     if (!need_init) {
         if (!tasks_pending) {
             if (!end_turn_retry_counter) {
@@ -3255,6 +3278,7 @@ bool AiPlayer::CheckEndTurn() {
 
                             } else {
                                 TaskManager.EndTurn(player_team);
+                                ++end_turn_rounds;
 
                                 result = true;
                             }
@@ -3274,6 +3298,7 @@ bool AiPlayer::CheckEndTurn() {
 
                 } else {
                     TaskManager.EndTurn(player_team);
+                    ++end_turn_rounds;
 
                     result = true;
                 }
