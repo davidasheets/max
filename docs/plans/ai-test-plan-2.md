@@ -55,7 +55,8 @@ game (a few minutes). Everything else as in plan 1: stop and start at any time, 
 `tools/aitest/results/p2_*/`, `tools/aitest/results/plan2-done.txt` lists what finished, a third argument runs only
 matching experiments (e.g. `... plan2 10 p2_d` for the large-map games only). A fourth argument sets the timeout in
 seconds for every game of that run, e.g. `tools\aitest\run_plan.bat tools/aitest/specs/plan2 0 p2_c 2000` (0 = the default
-number of games at once, `all` instead of a filter = every experiment); `AITEST_TIMEOUT` in WSL does the same.
+number of games at once, `all` instead of a filter = every experiment); `AITEST_TIMEOUT` in WSL does the same. Every minute the window shows each running game's turn and the seconds
+spent in it; `STUCK?` marks a turn of 5 minutes or more.
 
 ### Time
 

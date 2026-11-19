@@ -60,7 +60,10 @@ would, and then shows whether it finished, its AI version and its slowest turns.
 every spec of a folder in turn and writes each report; see `docs/plans/ai-test-plan-1.md` for plan 1 and `docs/plans/ai-test-plan-2.md` for plan 2. When a plan ends or is stopped it prints a table of finished, failed and not yet played games
 per experiment; `python3 tools/aitest/plan_status.py tools/aitest/specs/plan2` prints it at any time.
 `run_plan.sh PLAN [JOBS] [FILTER] [TIMEOUT]`: TIMEOUT (seconds) is the time every game of that run may take, over what the
-specs say; JOBS 0 is the default, FILTER `all` runs every spec. `AITEST_TIMEOUT` does the same. The timeout of a
+specs say; JOBS 0 is the default, FILTER `all` runs every spec. `AITEST_TIMEOUT` does the same.
+While games run, every 60 s a progress report lists each running game with its turn, the seconds it has spent in that
+turn and in all, slowest first; a turn running 300 s or more is marked `STUCK?`. `AITEST_PROGRESS` sets the interval
+(0 = off), `AITEST_STUCK` the mark (run.py: `--progress`, `--stuck`). The timeout of a
 game is 3 x turns x `AITEST_SEC_PER_TURN` x teams / 4 seconds (default 1: 450 s for 4 teams and 900 s for 8 teams of
 150 turns).
 

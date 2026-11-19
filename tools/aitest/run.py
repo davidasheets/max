@@ -175,6 +175,11 @@ def main():
                         help="seconds per turn allowed for a 4-team game (scaled by teams / 4): the timeout is 3 x turns"
                              " x this x teams / 4")
     parser.add_argument("--min-timeout", type=float, default=120.0)
+    parser.add_argument("--progress", type=float, default=float(os.environ.get("AITEST_PROGRESS") or 60),
+                        help="seconds between progress reports of the running games (turn, time in the turn); 0 = off; "
+                             "default AITEST_PROGRESS or 60")
+    parser.add_argument("--stuck", type=float, default=float(os.environ.get("AITEST_STUCK") or 300),
+                        help="a turn that has run this many seconds is marked STUCK? in the progress report")
     parser.add_argument("--timeout", type=float, default=float(os.environ.get("AITEST_TIMEOUT") or 0),
                         help="seconds a game may take, for every game (over the spec's timeout and the formula); "
                              "default AITEST_TIMEOUT, 0 = as the spec says")
@@ -253,10 +258,51 @@ def main():
     return 1 if failures else 0
 
 
+def game_progress(game):
+    """(turn, seconds in that turn) of a running game from the end of its metrics file (written at each turn start);
+    (None, seconds since it started) before its first turn"""
+    try:
+        with open(game["out"], "rb") as f:
+            f.seek(0, os.SEEK_END)
+            size = f.tell()
+            f.seek(max(0, size - 4096))
+            lines = f.read().decode("utf-8", errors="replace").splitlines()
+        since = time.time() - os.path.getmtime(game["out"])
+        for line in reversed(lines):
+            try:
+                return int(json.loads(line)["turn"]), since
+            except (ValueError, KeyError, TypeError):
+                continue
+    except OSError:
+        pass
+    return None, time.time() - game["start"]
+
+
+def print_progress(args, name, running, todo, counts):
+    print("[%s] %s: %d running, %d finished, %d failed, %d waiting" % (
+        time.strftime("%H:%M:%S"), name, len(running), counts["done"] - counts["failed"], counts["failed"], len(todo)),
+        flush=True)
+    rows = []
+    for game in running:
+        turn, seconds = game_progress(game)
+        rows.append((seconds, game, turn))
+    for seconds, game, turn in sorted(rows, key=lambda row: -row[0]):
+        short = game["id"][len(name) + 1:] if game["id"].startswith(name + "_") else game["id"]
+        where = "turn %3d of %d" % (turn, game["turns"]) if turn is not None else "starting"
+        mark = "  STUCK?" if seconds >= args.stuck else ""
+        print("    %-34s %-16s %5d s in this turn, %5d s in all%s" % (
+            short, where, seconds, time.time() - game["start"], mark), flush=True)
+
+
 def run_games(args, todo, running, out_dir, homes_dir, version, counts):
     failures = 0
     done = 0
+    name = os.path.basename(out_dir)
+    last_progress = time.time()
     while todo or running:
+        if args.progress > 0 and running and time.time() - last_progress >= args.progress:
+            print_progress(args, name, running, todo, counts)
+            last_progress = time.time()
         # games of other run.py instances (or left over) count too: a game grows to 2-5 GB, three at once were killed
         # by the memory limit (OOM) of the machine
         while todo and len(running) < args.jobs and count_game_processes() < args.jobs:
