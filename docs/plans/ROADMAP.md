@@ -136,6 +136,7 @@ Findings to look at (passed, but not ideal):
 | 83 (done fe0cd28) | Stale connector bits: a finished building waiting for its builder (ORDER_IDLE / BUILDING_READY) is invisible to Access_GetTeamBuilding but has connectors from NewOrderWhileScaling; a neighbour destroyed meanwhile does not clear them. UpdateConnectors recomputes the unit's own bits from zero | S | Sonnet | survey 2026-11-18 |
 | 84 (done fe0cd28) | Production planner counts dying buildings: power generators/stations and habitats in ORDER_EXPLODE or ORDER_STATE_DESTROY count in the ProductionManager census and in UpdateUnitLifeConsumption (wrong power/worker totals, possible endless loop); leave them out (AI version bump) | S | Sonnet | survey 2026-11-18 |
 | 85 (done fe0cd28) | Null complex checks at the ~25 `GetComplex()->` uses (repairs, transfers, reports, AI tasks) for a building that has just left its complex | S | Sonnet | survey 2026-11-18 |
+| 86 | Slow long game: p2_c_long_desert_6_s203_r0 (AI version 5) took 3086 s for 300 turns; 102 turns over 5 s, the worst 139 s (turn 254), 135 s (276), 121 s (262), 112 s (251), mostly after turn 230. Replay with `aitest game`, profile, find the loop (as for the repair and frontal attack loops) | M | Opus | David 2026-11-18 |
 
 Fixed (rule `bulldozer_pile_fix`, Rules dialog, default on): large debris pickup counted the 2x2 from the bulldozer's
 own square and swept up small debris next to the pile; the rule counts from the pile (`UnitInfo_GetDebrisOrigin`).
