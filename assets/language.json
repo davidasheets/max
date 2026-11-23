@@ -1086,6 +1086,12 @@
 		"de31": {
 			"en-US": "Yes: a bulldozer clearing large debris can be attacked on any square of the pile, as a constructor building a large building. No: as in the original, on the corner square of the pile only."
 		},
+		"de32": {
+			"en-US": "Line builders wait"
+		},
+		"de33": {
+			"en-US": "Yes: an engineer building a line waits for an engineer building a line in front of it to move on. No: as in the original, its line stops."
+		},
 		"d7d0": {
 			"en-US": "New %s available",
 			"fr-FR": "%s available",

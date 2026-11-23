@@ -396,6 +396,17 @@ the player, the reaction fire of units and the computer players. Small debris ne
 corner square counts, as in the original. Kept in the save files; network, campaign and scenario games use the
 original rule, older custom saves start with the default.
 
+### Line builders wait
+
+Two engineers can build a line (Path build) one behind the other in the same direction. When the engineer in front
+has finished its piece at the start of a turn, the one behind may try to step onto that square before the first has
+moved on, and in the original game its line then stops. With "Line builders wait" set to Yes in the Rules dialog
+(`line_builders_wait` in `OPTIONS`, 1 by default for new games) an engineer building a line waits for an engineer
+building a line in front of it that is about to move on to its next square, and goes on when the square is free. If the
+engineer in front cannot go on (no material, end of its line, blocked itself) its line ends and so does the waiting
+one, as before; a wait ends after a limit in any case. With the rule off the line stops, as in the original. Kept in
+the save files; network, campaign and scenario games use the original rule, older custom saves start with the default.
+
 ### Auto bulldozers
 
 With "Auto bulldozers" set to Yes in the Rules dialog (`auto_bulldozers` in `OPTIONS`, 1 by default) the popup menu of
@@ -792,6 +803,7 @@ avoid fire and the Safety rows are preferences, not saved with the game.
 | Units and buildings | Supply busy builders | `supply_busy_builders` (game, 1) | see Material for builders at work |
 | Units and buildings | Bulldozer pile fix | `bulldozer_pile_fix` (game, 1) | see Bulldozer pile fix |
 | Units and buildings | Hit clearing bulldozers | `target_clearing_bulldozers` (game, 1) | see Hit clearing bulldozers |
+| Units and buildings | Line builders wait | `line_builders_wait` (game, 1) | see Line builders wait |
 | Units and buildings | Pick up builders | `transport_builders` (game, 1) | see Pick up builders |
 | Units and buildings | Factories keep progress | `factory_keeps_progress` (game, 1) | see Factories keep progress |
 | Units and buildings | Use spare mining | `mining_spare_capacity` (game, 1) | see Use spare mining |

@@ -93,6 +93,7 @@ All rules are kept in saves. A rule missing from an older save loads with its de
 | Supply busy builders | `supply_busy_builders` | On | Transfer to and from a builder at work, keeping the material its current item needs (#4). |
 | Bulldozer pile fix | `bulldozer_pile_fix` | On | Clearing large debris collects only that pile, and each pile is counted once. |
 | Hit clearing bulldozers | `target_clearing_bulldozers` | On | A bulldozer clearing large debris can be attacked on any square of the pile; range checks use the square nearest to the attacker. |
+| Line builders wait | `line_builders_wait` | On | An engineer building a line (Path build) waits for an engineer building a line in front of it to move on, instead of stopping its line. |
 | Pick up builders | `transport_builders` | On | Air and sea transports pick up a builder waiting in its finished building (#18). |
 | Factories keep progress | `factory_keeps_progress` | On | Done on a building factory's menu keeps the unit in progress. |
 | Use spare mining | `mining_spare_capacity` | On | A complex short of a resource uses its mines' free capacity first. The original often cut material mining by mistake. |

@@ -160,6 +160,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"supply_busy_builders", {1, "OPTIONS"}},
     {"bulldozer_pile_fix", {1, "OPTIONS"}},
     {"target_clearing_bulldozers", {1, "OPTIONS"}},
+    {"line_builders_wait", {1, "OPTIONS"}},
     {"transport_builders", {1, "OPTIONS"}},
     {"factory_keeps_progress", {1, "OPTIONS"}},
     {"mining_spare_capacity", {1, "OPTIONS"}},

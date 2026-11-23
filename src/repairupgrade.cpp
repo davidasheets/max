@@ -36,6 +36,7 @@ static bool RepairUpgrade_On;
 static bool BuilderSupply_On;
 static bool BulldozerFix_On;
 static bool ClearingTarget_On;
+static bool LineBuilders_On;
 static bool TransportBuilders_On;
 static bool FactoryProgress_On;
 static bool MiningSpare_On;
@@ -51,6 +52,7 @@ static constexpr bool RepairUpgrade_DefaultOn{false};
 static constexpr bool BuilderSupply_DefaultOn{true};
 static constexpr bool BulldozerFix_DefaultOn{true};
 static constexpr bool ClearingTarget_DefaultOn{true};
+static constexpr bool LineBuilders_DefaultOn{true};
 static constexpr bool TransportBuilders_DefaultOn{true};
 static constexpr bool FactoryProgress_DefaultOn{true};
 static constexpr bool MiningSpare_DefaultOn{true};
@@ -65,6 +67,7 @@ void RepairUpgrade_InitOff() {
     BuilderSupply_On = false;
     BulldozerFix_On = false;
     ClearingTarget_On = false;
+    LineBuilders_On = false;
     TransportBuilders_On = false;
     FactoryProgress_On = false;
     MiningSpare_On = false;
@@ -85,6 +88,7 @@ void RepairUpgrade_InitDefaults() {
         BuilderSupply_On = BuilderSupply_DefaultOn;
         BulldozerFix_On = BulldozerFix_DefaultOn;
         ClearingTarget_On = ClearingTarget_DefaultOn;
+        LineBuilders_On = LineBuilders_DefaultOn;
         TransportBuilders_On = TransportBuilders_DefaultOn;
         FactoryProgress_On = FactoryProgress_DefaultOn;
         MiningSpare_On = MiningSpare_DefaultOn;
@@ -101,6 +105,7 @@ void RepairUpgrade_Init() {
         BuilderSupply_On = ResourceManager_GetSettings()->GetNumericValue("supply_busy_builders") != 0;
         BulldozerFix_On = ResourceManager_GetSettings()->GetNumericValue("bulldozer_pile_fix") != 0;
         ClearingTarget_On = ResourceManager_GetSettings()->GetNumericValue("target_clearing_bulldozers") != 0;
+        LineBuilders_On = ResourceManager_GetSettings()->GetNumericValue("line_builders_wait") != 0;
         TransportBuilders_On = ResourceManager_GetSettings()->GetNumericValue("transport_builders") != 0;
         FactoryProgress_On = ResourceManager_GetSettings()->GetNumericValue("factory_keeps_progress") != 0;
         MiningSpare_On = ResourceManager_GetSettings()->GetNumericValue("mining_spare_capacity") != 0;
@@ -119,6 +124,8 @@ bool BuilderSupply_IsOn() { return BuilderSupply_On && !Remote_IsNetworkGame; }
 bool BulldozerFix_IsOn() { return BulldozerFix_On && !Remote_IsNetworkGame; }
 
 bool ClearingTarget_IsOn() { return ClearingTarget_On && !Remote_IsNetworkGame; }
+
+bool LineBuilders_IsOn() { return LineBuilders_On && !Remote_IsNetworkGame; }
 
 bool TransportBuilders_IsOn() { return TransportBuilders_On && !Remote_IsNetworkGame; }
 
@@ -157,6 +164,8 @@ void BuilderSupply_SetOn(bool on) { BuilderSupply_On = on; }
 void BulldozerFix_SetOn(bool on) { BulldozerFix_On = on; }
 
 void ClearingTarget_SetOn(bool on) { ClearingTarget_On = on; }
+
+void LineBuilders_SetOn(bool on) { LineBuilders_On = on; }
 
 void TransportBuilders_SetOn(bool on) { TransportBuilders_On = on; }
 
@@ -199,6 +208,7 @@ std::string RepairUpgrade_SaveState() {
     data["supply_busy_builders"] = BuilderSupply_On ? 1 : 0;
     data["bulldozer_pile_fix"] = BulldozerFix_On ? 1 : 0;
     data["target_clearing_bulldozers"] = ClearingTarget_On ? 1 : 0;
+    data["line_builders_wait"] = LineBuilders_On ? 1 : 0;
     data["transport_builders"] = TransportBuilders_On ? 1 : 0;
     data["factory_keeps_progress"] = FactoryProgress_On ? 1 : 0;
     data["mining_spare_capacity"] = MiningSpare_On ? 1 : 0;
@@ -226,6 +236,7 @@ bool RepairUpgrade_LoadState(const std::string& text) {
             BuilderSupply_On = read("supply_busy_builders", BuilderSupply_DefaultOn);
             BulldozerFix_On = read("bulldozer_pile_fix", BulldozerFix_DefaultOn);
             ClearingTarget_On = read("target_clearing_bulldozers", ClearingTarget_DefaultOn);
+            LineBuilders_On = read("line_builders_wait", LineBuilders_DefaultOn);
             TransportBuilders_On = read("transport_builders", TransportBuilders_DefaultOn);
             FactoryProgress_On = read("factory_keeps_progress", FactoryProgress_DefaultOn);
             MiningSpare_On = read("mining_spare_capacity", MiningSpare_DefaultOn);

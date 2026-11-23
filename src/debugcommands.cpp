@@ -112,6 +112,7 @@ const std::vector<DebugCommands_Rule>& DebugCommands_Rules() {
         {"SUPPLY_BUSY_BUILDERS", BuilderSupply_SetOn, BuilderSupply_IsOn},
         {"BULLDOZER_PILE_FIX", BulldozerFix_SetOn, BulldozerFix_IsOn},
         {"TARGET_CLEARING_BULLDOZERS", ClearingTarget_SetOn, ClearingTarget_IsOn},
+        {"LINE_BUILDERS_WAIT", LineBuilders_SetOn, LineBuilders_IsOn},
         {"TRANSPORT_BUILDERS", TransportBuilders_SetOn, TransportBuilders_IsOn},
         {"FACTORY_KEEPS_PROGRESS", FactoryProgress_SetOn, FactoryProgress_IsOn},
         {"MINING_SPARE_CAPACITY", MiningSpare_SetOn, MiningSpare_IsOn},

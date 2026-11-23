@@ -50,6 +50,7 @@ void RepairUpgrade_SetOn(bool on);
 void BuilderSupply_SetOn(bool on);
 void BulldozerFix_SetOn(bool on);
 void ClearingTarget_SetOn(bool on);
+void LineBuilders_SetOn(bool on);
 void TransportBuilders_SetOn(bool on);
 void FactoryProgress_SetOn(bool on);
 void MiningSpare_SetOn(bool on);
@@ -84,6 +85,11 @@ bool RepairUpgrade_LoadState(const std::string& text);
  * above.
  */
 [[nodiscard]] bool ClearingTarget_IsOn();
+
+/* Game rule: an engineer building a line (Path build) waits for the line builder in front of it to move on, instead of
+ * ending its line ("line_builders_wait" in OPTIONS), see Access_SetUnitDestination(). Kept like the rules above.
+ */
+[[nodiscard]] bool LineBuilders_IsOn();
 
 /* Game rule: an air transport can land on a constructor or engineer that waits in the building it finished and pick it
  * up, and a sea transport next to that building can take it in ("transport_builders" in OPTIONS), see

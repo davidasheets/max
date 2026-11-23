@@ -1503,6 +1503,8 @@ class RulesModel : public SettingsPagesModel {
                                      GROUP_RULES),
                   SettingsRow_Switch("target_clearing_bulldozers", 1, SETTINGS_TEXT(de30), SETTINGS_TEXT(de31), -1,
                                      nullptr, GROUP_RULES),
+                  SettingsRow_Switch("line_builders_wait", 1, SETTINGS_TEXT(de32), SETTINGS_TEXT(de33), -1, nullptr,
+                                     GROUP_RULES),
                   SettingsRow_Switch("transport_builders", 1, SETTINGS_TEXT(d887), SETTINGS_TEXT(d888), -1, nullptr,
                                      GROUP_RULES),
                   SettingsRow_Switch("factory_keeps_progress", 1, SETTINGS_TEXT(dd71), SETTINGS_TEXT(dd72), -1, nullptr,
@@ -1560,6 +1562,10 @@ protected:
 
         if (key == "target_clearing_bulldozers") {
             return ClearingTarget_IsOn() ? 1 : 0;
+        }
+
+        if (key == "line_builders_wait") {
+            return LineBuilders_IsOn() ? 1 : 0;
         }
 
         if (key == "transport_builders") {
@@ -1641,6 +1647,7 @@ public:
             BuilderSupply_SetOn(GetSetting("supply_busy_builders") != 0);
             BulldozerFix_SetOn(GetSetting("bulldozer_pile_fix") != 0);
             ClearingTarget_SetOn(GetSetting("target_clearing_bulldozers") != 0);
+            LineBuilders_SetOn(GetSetting("line_builders_wait") != 0);
             TransportBuilders_SetOn(GetSetting("transport_builders") != 0);
             FactoryProgress_SetOn(GetSetting("factory_keeps_progress") != 0);
             MiningSpare_SetOn(GetSetting("mining_spare_capacity") != 0);

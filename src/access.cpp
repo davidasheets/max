@@ -34,6 +34,7 @@
 #include "paths_manager.hpp"
 #include "quickbuild.hpp"
 #include "remote.hpp"
+#include "repairupgrade.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "survey.hpp"
@@ -74,12 +75,21 @@ bool Access_SetUnitDestination(int32_t grid_x, int32_t grid_y, int32_t target_gr
                     continue;
                 }
 
-                if (((*it).GetOrder() == ORDER_MOVE || (*it).GetOrder() == ORDER_MOVE_TO_UNIT ||
-                     (*it).GetOrder() == ORDER_MOVE_TO_ATTACK) &&
-                    (*it).GetOrderState() != ORDER_STATE_EXECUTING_ORDER && (*it).path != nullptr &&
-                    (*it).grid_x == target_grid_x && (*it).grid_y == target_grid_y &&
-                    !(*it).path->IsInPath(grid_x - target_grid_x, grid_y - target_grid_y)) {
-                    return true;
+                /* rule line_builders_wait: a unit building a line (Path build) that is about to move on to its next
+                 * square, not back towards the waiting unit, is waited for like a unit that is moving away
+                 */
+                const bool line_builder_leaving = (*it).GetOrder() == ORDER_BUILD &&
+                                                  ((*it).GetOrderState() == ORDER_STATE_UNIT_READY ||
+                                                   (*it).GetOrderState() == ORDER_STATE_IN_PROGRESS ||
+                                                   (*it).GetOrderState() == ORDER_STATE_IN_TRANSITION) &&
+                                                  LineBuilders_IsOn();
+
+                if ((((*it).GetOrder() == ORDER_MOVE || (*it).GetOrder() == ORDER_MOVE_TO_UNIT ||
+                      (*it).GetOrder() == ORDER_MOVE_TO_ATTACK) &&
+                     (*it).GetOrderState() != ORDER_STATE_EXECUTING_ORDER) ||
+                    line_builder_leaving) {
+                    return (*it).path != nullptr && (*it).grid_x == target_grid_x && (*it).grid_y == target_grid_y &&
+                           !(*it).path->IsInPath(grid_x - target_grid_x, grid_y - target_grid_y);
 
                 } else {
                     return false;

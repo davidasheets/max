@@ -112,6 +112,7 @@ void GameConfigMenu::Init() {
     ini_supply_busy_builders = settings->GetNumericValue("supply_busy_builders");
     ini_bulldozer_pile_fix = settings->GetNumericValue("bulldozer_pile_fix");
     ini_target_clearing_bulldozers = settings->GetNumericValue("target_clearing_bulldozers");
+    ini_line_builders_wait = settings->GetNumericValue("line_builders_wait");
     ini_transport_builders = settings->GetNumericValue("transport_builders");
     ini_factory_keeps_progress = settings->GetNumericValue("factory_keeps_progress");
     ini_mining_spare_capacity = settings->GetNumericValue("mining_spare_capacity");
@@ -835,6 +836,7 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("supply_busy_builders", ini_supply_busy_builders);
     settings->SetNumericValue("bulldozer_pile_fix", ini_bulldozer_pile_fix);
     settings->SetNumericValue("target_clearing_bulldozers", ini_target_clearing_bulldozers);
+    settings->SetNumericValue("line_builders_wait", ini_line_builders_wait);
     settings->SetNumericValue("transport_builders", ini_transport_builders);
     settings->SetNumericValue("factory_keeps_progress", ini_factory_keeps_progress);
     settings->SetNumericValue("mining_spare_capacity", ini_mining_spare_capacity);
