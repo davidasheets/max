@@ -222,6 +222,7 @@ public:
     uint8_t ini_repair_upgrades;
     uint8_t ini_supply_busy_builders;
     uint8_t ini_bulldozer_pile_fix;
+    uint8_t ini_target_clearing_bulldozers;
     uint8_t ini_transport_builders;
     uint8_t ini_factory_keeps_progress;
     uint8_t ini_mining_spare_capacity;

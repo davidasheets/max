@@ -92,6 +92,7 @@ All rules are kept in saves. A rule missing from an older save loads with its de
 | Repair units upgrade | `repair_upgrades` | Off | Repair units upgrade adjacent land and sea units to the researched values; the AI uses it too (#34). |
 | Supply busy builders | `supply_busy_builders` | On | Transfer to and from a builder at work, keeping the material its current item needs (#4). |
 | Bulldozer pile fix | `bulldozer_pile_fix` | On | Clearing large debris collects only that pile, and each pile is counted once. |
+| Hit clearing bulldozers | `target_clearing_bulldozers` | On | A bulldozer clearing large debris can be attacked on any square of the pile; range checks use the square nearest to the attacker. |
 | Pick up builders | `transport_builders` | On | Air and sea transports pick up a builder waiting in its finished building (#18). |
 | Factories keep progress | `factory_keeps_progress` | On | Done on a building factory's menu keeps the unit in progress. |
 | Use spare mining | `mining_spare_capacity` | On | A complex short of a resource uses its mines' free capacity first. The original often cut material mining by mistake. |
@@ -378,6 +379,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Unit ids:** a team's id counter that starts over skips ids still in use, so no id is handed out twice; units of
   older saves that share an id are renumbered on load.
 - **Mining shortages:** see the rule Use spare mining.
+- **Clearing bulldozers:** units could not fire at a bulldozer clearing large debris from the squares of the pile
+  that are in range but not the corner square, although the cursor showed an attack (rule Hit clearing bulldozers).
 - **Message log** texts are freed the way they were allocated.
 
 ## 12. Saving, loading and stability

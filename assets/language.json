@@ -1080,6 +1080,12 @@
 		"d7ce": {
 			"en-US": "Yes: clearing large debris collects that pile only. No: as in the original, small debris next to it too."
 		},
+		"de30": {
+			"en-US": "Hit clearing bulldozers"
+		},
+		"de31": {
+			"en-US": "Yes: a bulldozer clearing large debris can be attacked on any square of the pile, as a constructor building a large building. No: as in the original, on the corner square of the pile only."
+		},
 		"d7d0": {
 			"en-US": "New %s available",
 			"fr-FR": "%s available",

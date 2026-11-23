@@ -384,6 +384,18 @@ debris lying next to the pile. With "Bulldozer pile fix" set to Yes in the Rules
 line of the unit info window show what will actually be collected. Kept in the save files; network, campaign and
 scenario games use the original rule, older custom saves start with the default.
 
+### Hit clearing bulldozers
+
+A bulldozer clearing large (2x2) debris moves into the middle of the pile and is drawn there, but the game still takes
+the corner square of the pile as its position. Units can attack it on any of the four squares (the attack cursor shows
+on all of them), but the range was checked from the corner square only: a unit that could reach the square nearest to
+it was told it could, and then did not fire. With "Hit clearing bulldozers" set to Yes in the Rules dialog
+(`target_clearing_bulldozers` in `OPTIONS`, 1 by default for new games) a bulldozer clearing large debris is aimed at
+on the square of the pile nearest to the attacker, as a constructor building a large building is, for the orders of
+the player, the reaction fire of units and the computer players. Small debris needs nothing. With the rule off only the
+corner square counts, as in the original. Kept in the save files; network, campaign and scenario games use the
+original rule, older custom saves start with the default.
+
 ### Auto bulldozers
 
 With "Auto bulldozers" set to Yes in the Rules dialog (`auto_bulldozers` in `OPTIONS`, 1 by default) the popup menu of
@@ -779,6 +791,7 @@ avoid fire and the Safety rows are preferences, not saved with the game.
 | Units and buildings | Repair units upgrade | `repair_upgrades` (game, 0) | see Repair units upgrade units |
 | Units and buildings | Supply busy builders | `supply_busy_builders` (game, 1) | see Material for builders at work |
 | Units and buildings | Bulldozer pile fix | `bulldozer_pile_fix` (game, 1) | see Bulldozer pile fix |
+| Units and buildings | Hit clearing bulldozers | `target_clearing_bulldozers` (game, 1) | see Hit clearing bulldozers |
 | Units and buildings | Pick up builders | `transport_builders` (game, 1) | see Pick up builders |
 | Units and buildings | Factories keep progress | `factory_keeps_progress` (game, 1) | see Factories keep progress |
 | Units and buildings | Use spare mining | `mining_spare_capacity` (game, 1) | see Use spare mining |

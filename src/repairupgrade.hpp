@@ -49,6 +49,7 @@ void RepairUpgrade_InitDefaults();
 void RepairUpgrade_SetOn(bool on);
 void BuilderSupply_SetOn(bool on);
 void BulldozerFix_SetOn(bool on);
+void ClearingTarget_SetOn(bool on);
 void TransportBuilders_SetOn(bool on);
 void FactoryProgress_SetOn(bool on);
 void MiningSpare_SetOn(bool on);
@@ -75,6 +76,14 @@ bool RepairUpgrade_LoadState(const std::string& text);
  * above.
  */
 [[nodiscard]] bool BulldozerFix_IsOn();
+
+/* Game rule: a bulldozer clearing large debris can be attacked on every square of the pile, as a constructor building
+ * a large building ("target_clearing_bulldozers" in OPTIONS), see UnitsManager_GetTargetPosition(). The original game
+ * takes the corner square of the pile as the position of the bulldozer, which is not the nearest square to the
+ * attacker for most of them, so the range check often failed although the cursor showed an attack. Kept like the rules
+ * above.
+ */
+[[nodiscard]] bool ClearingTarget_IsOn();
 
 /* Game rule: an air transport can land on a constructor or engineer that waits in the building it finished and pick it
  * up, and a sea transport next to that building can take it in ("transport_builders" in OPTIONS), see

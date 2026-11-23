@@ -5232,13 +5232,14 @@ bool UnitsManager_ShouldAttack(UnitInfo* unit1, UnitInfo* unit2) {
 
 bool UnitsManager_CheckReaction(UnitInfo* unit1, UnitInfo* unit2) {
     bool result;
+    const Point target_position = UnitsManager_GetTargetPosition(unit1, unit2);
 
     if (unit1->shots > 0 && !unit1->delayed_reaction &&
-        Access_IsWithinAttackRange(unit1, unit2->grid_x, unit2->grid_y,
+        Access_IsWithinAttackRange(unit1, target_position.x, target_position.y,
                                    unit1->GetBaseValues()->GetAttribute(ATTRIB_RANGE)) &&
         Access_IsValidAttackTarget(unit1, unit2) && UnitsManager_ShouldAttack(unit1, unit2)) {
-        unit1->fire_on_grid_x = unit2->grid_x;
-        unit1->fire_on_grid_y = unit2->grid_y;
+        unit1->fire_on_grid_x = target_position.x;
+        unit1->fire_on_grid_y = target_position.y;
 
         if (GameManager_PlayerTeam == unit1->team) {
             const char* const UnitsManager_ReactionsToEnemy[] = {_(1b93), _(5a01), _(eb57)};
@@ -5368,11 +5369,23 @@ bool UnitsManager_IsAttackScheduled() {
     return false;
 }
 
+static bool UnitsManager_IsClearingLargeDebris(UnitInfo* unit) {
+    return ClearingTarget_IsOn() && unit->GetUnitType() == BULLDOZR && unit->GetOrder() == ORDER_CLEAR;
+}
+
 Point UnitsManager_GetAttackPosition(UnitInfo* unit1, UnitInfo* unit2) {
     if (unit2->GetUnitType() == CONSTRCT && unit2->GetOrder() == ORDER_BUILD) {
         auto utility_unit = Access_GetConstructionUtility(unit2->team, unit2->grid_x, unit2->grid_y);
 
         if (utility_unit) {
+            unit2 = utility_unit;
+        }
+
+    } else if (UnitsManager_IsClearingLargeDebris(unit2)) {
+        /* the tape of a large pile only, a small one has the bulldozer on its one square */
+        auto utility_unit = Access_GetConstructionUtility(unit2->team, unit2->grid_x, unit2->grid_y);
+
+        if (utility_unit && (utility_unit->GetUnitType() == LRGTAPE || utility_unit->GetUnitType() == LRGCONES)) {
             unit2 = utility_unit;
         }
     }
@@ -5407,6 +5420,14 @@ Point UnitsManager_GetAttackPosition(UnitInfo* unit1, UnitInfo* unit2) {
     }
 
     return position;
+}
+
+Point UnitsManager_GetTargetPosition(UnitInfo* attacker, UnitInfo* target) {
+    if (UnitsManager_IsClearingLargeDebris(target)) {
+        return UnitsManager_GetAttackPosition(attacker, target);
+    }
+
+    return Point(target->grid_x, target->grid_y);
 }
 
 bool UnitsManager_CheckDelayedReactions(uint16_t team) {

@@ -380,7 +380,11 @@ bool AiAttack_ProcessAttack(UnitInfo* attacker, UnitInfo* target) {
                 is_valid = Task_IsAdjacent(target, attacker->grid_x, attacker->grid_y);
 
             } else {
-                is_valid = Access_IsWithinAttackRange(attacker, target->grid_x, target->grid_y, attack_range);
+                /* a clearing bulldozer can be hit on the nearest square of its pile (rule target_clearing_bulldozers)
+                 */
+                const Point target_position = UnitsManager_GetTargetPosition(attacker, target);
+
+                is_valid = Access_IsWithinAttackRange(attacker, target_position.x, target_position.y, attack_range);
             }
 
             if (is_valid) {
@@ -483,8 +487,10 @@ bool AiAttack_CanAttack(UnitInfo* attacker, UnitInfo* target) {
         }
     }
 
+    const Point target_position = UnitsManager_GetTargetPosition(attacker, target);
+
     return Access_IsValidAttackTarget(attacker, target) &&
-           Access_IsWithinAttackRange(attacker, target->grid_x, target->grid_y,
+           Access_IsWithinAttackRange(attacker, target_position.x, target_position.y,
                                       attacker->GetBaseValues()->GetAttribute(ATTRIB_RANGE));
 }
 

@@ -71,6 +71,13 @@ void UnitsManager_InitPopupMenus();
 bool UnitsManager_Popup_ShowHint(UnitInfo* unit, const struct PopupButtons* buttons, int32_t button_index);
 bool UnitsManager_IsPopupShortcutKey(int32_t key);
 int32_t UnitsManager_GetStealthChancePercentage(UnitInfo* unit1, UnitInfo* unit2, int32_t order);
+
+/* The square \p attacker aims at to hit \p target: its own square, except for a bulldozer clearing large debris while
+ * the rule "target_clearing_bulldozers" is on, where it is the square of the 2x2 pile nearest to \p attacker (the
+ * bulldozer stands on the corner square of the pile, but is drawn in the middle). The range checks of the units that
+ * decide whether they can hit the target use it.
+ */
+Point UnitsManager_GetTargetPosition(UnitInfo* attacker, UnitInfo* target);
 SmartPointer<UnitInfo> UnitsManager_SpawnUnit(ResourceID unit_type, uint16_t team, int32_t grid_x, int32_t grid_y,
                                               UnitInfo* parent);
 void UnitsManager_ProcessOrders();
