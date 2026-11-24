@@ -33,6 +33,7 @@
 #include "menu.hpp"
 #include "message_manager.hpp"
 #include "mouseevent.hpp"
+#include "mousewheel.hpp"
 #include "remote.hpp"
 #include "reportstats.hpp"
 #include "resource_manager.hpp"
@@ -625,8 +626,34 @@ void ReportMenu::Run() {
 
     exit_loop = false;
 
+    MouseWheel_Reset();
+
     while (!exit_loop) {
         key = get_input();
+
+        {
+            /* the wheel does what the up and down arrows do (the message log moves like the up and down keys) */
+            const int32_t notches = MouseWheel_TakeNotches();
+
+            if (notches != 0 && MouseWheel_IsOver(ulx, uly, width, height)) {
+                for (int32_t count = std::abs(notches); count > 0; --count) {
+                    if (radio_button_index == REPORT_TYPE_MESSAGES) {
+                        if (notches > 0) {
+                            MessageUp();
+
+                        } else {
+                            MessageDown();
+                        }
+
+                    } else if (notches > 0) {
+                        ReportMenu_OnClick_Up(0, reinterpret_cast<intptr_t>(this));
+
+                    } else {
+                        ReportMenu_OnClick_Down(0, reinterpret_cast<intptr_t>(this));
+                    }
+                }
+            }
+        }
 
         if (MouseEvent::PopFront(mouse_event) && mouse_event.buttons == MOUSE_PRESS_LEFT) {
             mouse_event.point.x -= ulx;
@@ -701,6 +728,8 @@ void ReportMenu::Run() {
             exit_loop = true;
         }
     }
+
+    MouseWheel_Reset();
 
     if (radio_button_index == REPORT_TYPE_MESSAGES && selected_message != nullptr) {
         selected_message->Select();

@@ -37,6 +37,7 @@
 #include "grbuf.h"
 #include "input.h"
 #include "mouseevent.hpp"
+#include "mousewheel.hpp"
 #include "resource_manager.hpp"
 #include "saveloadmenu.hpp"
 #include "text.hpp"
@@ -306,8 +307,24 @@ void AutosaveMenu::Select(int32_t entry) {
 bool AutosaveMenu::Run(SaveFileInfo& save_file_info) {
     bool event_release = false;
 
+    MouseWheel_Reset();
+
     while (!exit_menu) {
         int32_t key = get_input();
+
+        {
+            /* the wheel scrolls the list by a row like the up and down buttons, without their click sound */
+            const int32_t notches = MouseWheel_TakeNotches();
+            int32_t x;
+            int32_t y;
+
+            GetCursorPosition(x, y);
+
+            if (notches != 0 && x >= window.window.ulx && x < window.window.lrx && y >= window.window.uly &&
+                y < window.window.lry) {
+                Scroll(-notches);
+            }
+        }
 
         if (key > 0 && key < GNW_INPUT_PRESS) {
             event_release = false;
@@ -389,5 +406,9 @@ bool AutosaveMenu::Run(SaveFileInfo& save_file_info) {
 bool AutosaveMenu_Menu(const MissionCategory mission_category, SaveFileInfo& save_file_info) {
     AutosaveMenu menu(mission_category);
 
-    return menu.Run(save_file_info);
+    const bool result = menu.Run(save_file_info);
+
+    MouseWheel_Reset();
+
+    return result;
 }

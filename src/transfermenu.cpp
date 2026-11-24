@@ -22,12 +22,14 @@
 #include "transfermenu.hpp"
 
 #include <algorithm>
+#include <cstdlib>
 
 #include "cargo.hpp"
 #include "cursor.hpp"
 #include "game_manager.hpp"
 #include "helpmenu.hpp"
 #include "menu.hpp"
+#include "mousewheel.hpp"
 #include "reportstats.hpp"
 #include "text.hpp"
 #include "unit.hpp"
@@ -318,8 +320,25 @@ TransferMenu::~TransferMenu() {
 void TransferMenu::Run() {
     event_click_done = false;
 
+    MouseWheel_Reset();
+
     while (!event_click_done) {
         int32_t key = get_input();
+
+        {
+            /* over the slider and its arrow buttons one notch is one step of the slider, wheel up is more */
+            const int32_t notches = MouseWheel_TakeNotches();
+            int32_t x;
+            int32_t y;
+
+            GetCursorPosition(x, y);
+
+            if (notches != 0 && x >= 17 && x < 300 && y >= 89 && y < 106) {
+                for (int32_t count = std::abs(notches); count > 0; --count) {
+                    ProcessKey(scrollbar->GetStepKey(notches > 0));
+                }
+            }
+        }
 
         if (GameManager_RequestMenuExit || source_unit->GetOrder() == ORDER_DISABLE ||
             target_unit->GetOrder() == ORDER_DISABLE || source_unit->team != GameManager_PlayerTeam ||
@@ -330,6 +349,8 @@ void TransferMenu::Run() {
         ProcessKey(key);
         GameManager_ProcessState(true);
     }
+
+    MouseWheel_Reset();
 }
 
 int16_t TransferMenu::GetCargoTransferred() const { return total_materials_transferred; }

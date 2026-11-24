@@ -1092,6 +1092,12 @@
 		"de33": {
 			"en-US": "Yes: an engineer building a line waits for an engineer building a line in front of it to move on. No: as in the original, its line stops."
 		},
+		"de40": {
+			"en-US": "Wheel scrolls lists"
+		},
+		"de41": {
+			"en-US": "Yes: the mouse wheel scrolls the lists, texts and pages of the menus and changes the sliders (reports, build, upgrade, purchase and repair menus, help, Save and Load, the pages of the settings dialogs, transfer and allocation) when the pointer is over them. No: as in the original game, the wheel does nothing in the menus. The wheel zoom of the map does not change."
+		},
 		"d7d0": {
 			"en-US": "New %s available",
 			"fr-FR": "%s available",

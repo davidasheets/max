@@ -52,6 +52,7 @@ add_executable(
     ../src/scoutmap.cpp
     automovetime.cpp
     ../src/automovetime.cpp
+    mousewheel.cpp
 )
 
 if(NOT BUILD_SHARED_LIBS)

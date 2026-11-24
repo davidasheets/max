@@ -26,6 +26,7 @@
 #include <algorithm>
 
 #include "game_manager.hpp"
+#include "mousewheel.hpp"
 #include "reportstats.hpp"
 #include "sound_manager.hpp"
 #include "unit.hpp"
@@ -271,6 +272,29 @@ bool UnitTypeSelector::ProcessKeys(int32_t key_press) {
     }
 
     return result;
+}
+
+/* The mouse wheel, when the pointer is over the list: one notch does what the arrow button does (a page), wheel up is
+ * the up arrow, without its click sound. \return true if the pointer is over the list. */
+bool UnitTypeSelector::ProcessWheel(int32_t notches) {
+    int32_t x;
+    int32_t y;
+
+    window->GetCursorPosition(x, y);
+
+    if (notches == 0 || x < window_info.window.ulx || x >= window_info.window.lrx || y < window_info.window.uly ||
+        y >= window_info.window.lry) {
+        return false;
+    }
+
+    for (int32_t count = std::abs(notches); count > 0; --count) {
+        ProcessKeys(notches > 0 ? key_code : key_code + 1);
+    }
+
+    /* the pages scroll slowly: turns of the wheel meanwhile are not scrolled afterwards */
+    MouseWheel_Reset();
+
+    return true;
 }
 
 void UnitTypeSelector::Select(uint8_t value) {

@@ -29,6 +29,7 @@
 #include "drawmap.hpp"
 #include "flicsmgr.hpp"
 #include "game_manager.hpp"
+#include "mousewheel.hpp"
 #include "remote.hpp"
 #include "reportstats.hpp"
 #include "researchmenu.hpp"
@@ -776,14 +777,27 @@ bool AbstractUpgradeMenu::IsBetterUnit(ResourceID unit_type1, ResourceID unit_ty
     return result;
 }
 
+void AbstractUpgradeMenu::ProcessWheel(int32_t notches) { type_selector->ProcessWheel(notches); }
+
 bool AbstractUpgradeMenu::Run() {
     type_selector->Draw();
     DrawUnitInfo(type_selector->GetLast());
+
+    MouseWheel_Reset();
 
     while (!event_click_done) {
         int32_t key;
 
         key = get_input();
+
+        {
+            /* the wheel scrolls the unit list like its arrow buttons */
+            const int32_t notches = MouseWheel_TakeNotches();
+
+            if (notches != 0) {
+                ProcessWheel(notches);
+            }
+        }
 
         if (key > 0) {
             ProcessKey(key);
@@ -793,6 +807,8 @@ bool AbstractUpgradeMenu::Run() {
             GameManager_ProcessState(false);
         }
     }
+
+    MouseWheel_Reset();
 
     return event_click_cancel == false;
 }

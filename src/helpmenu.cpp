@@ -28,6 +28,7 @@
 #include "help.hpp"
 #include "menu.hpp"
 #include "mouseevent.hpp"
+#include "mousewheel.hpp"
 #include "remote.hpp"
 #include "resource_manager.hpp"
 #include "sound_manager.hpp"
@@ -172,6 +173,58 @@ void HelpMenu::DrawText() {
     win_draw_rect(window.id, &window.window);
 }
 
+/* one page up or down, the scroll of the arrow buttons and the Page keys; the wheel has no click sound */
+void HelpMenu::ScrollPage(bool down, bool play_sound) {
+    uint64_t time_stamp;
+    int32_t row_index;
+
+    if (down) {
+        if ((string_row_index + rows_per_page) >= string_row_count) {
+            return;
+        }
+
+        if (play_sound) {
+            button_down->PlaySound();
+        }
+
+        row_index = string_row_index + rows_per_page;
+
+    } else {
+        if (!string_row_index) {
+            return;
+        }
+
+        if (play_sound) {
+            button_up->PlaySound();
+        }
+
+        row_index = string_row_index - rows_per_page;
+
+        if (row_index < 0) {
+            row_index = 0;
+        }
+    }
+
+    do {
+        time_stamp = timer_get();
+
+        if (down) {
+            ++string_row_index;
+
+        } else {
+            --string_row_index;
+        }
+
+        DrawText();
+        process_bk();
+
+        while ((timer_get() - time_stamp) < TIMER_FPS_TO_MS(96)) {
+            SDL_Delay(1);
+        }
+
+    } while (string_row_index != row_index);
+}
+
 bool HelpMenu::ProcessKey(int32_t key) {
     if (key > 0 && key < GNW_INPUT_PRESS) {
         event_click_done = false;
@@ -180,58 +233,12 @@ bool HelpMenu::ProcessKey(int32_t key) {
     switch (key) {
         case 1001:
         case GNW_KB_KEY_PAGEUP: {
-            if (string_row_index) {
-                int32_t row_index;
-                uint64_t time_stamp;
-
-                button_up->PlaySound();
-
-                row_index = string_row_index - rows_per_page;
-
-                if (row_index < 0) {
-                    row_index = 0;
-                }
-
-                do {
-                    time_stamp = timer_get();
-
-                    --string_row_index;
-                    DrawText();
-                    process_bk();
-
-                    while ((timer_get() - time_stamp) < TIMER_FPS_TO_MS(96)) {
-                        SDL_Delay(1);
-                    }
-
-                } while (string_row_index != row_index);
-            }
-
+            ScrollPage(false, true);
         } break;
 
         case 1002:
         case GNW_KB_KEY_PAGEDOWN: {
-            if ((string_row_index + rows_per_page) < string_row_count) {
-                int32_t row_index;
-                uint64_t time_stamp;
-
-                button_down->PlaySound();
-
-                row_index = string_row_index + rows_per_page;
-
-                do {
-                    time_stamp = timer_get();
-
-                    ++string_row_index;
-                    DrawText();
-                    process_bk();
-
-                    while ((timer_get() - time_stamp) < TIMER_FPS_TO_MS(96)) {
-                        SDL_Delay(1);
-                    }
-
-                } while (string_row_index != row_index);
-            }
-
+            ScrollPage(true, true);
         } break;
 
         case GNW_INPUT_PRESS: {
@@ -279,8 +286,23 @@ bool HelpMenu::Run(int32_t mode) {
 
     event_click_done = false;
 
+    MouseWheel_Reset();
+
     while (!event_click_cancel) {
         key = get_input();
+
+        {
+            /* the wheel scrolls the text a page per notch like the arrow buttons (not when the text fits) */
+            const int32_t notches = MouseWheel_TakeNotches();
+
+            if (notches != 0 && MouseWheel_IsOver(ulx, uly, width, height)) {
+                for (int32_t count = std::abs(notches); count > 0; --count) {
+                    ScrollPage(notches < 0, false);
+                }
+
+                MouseWheel_Reset();
+            }
+        }
 
         if (GameManager_RequestMenuExit) {
             key = GNW_KB_KEY_RETURN;
@@ -308,6 +330,8 @@ bool HelpMenu::Run(int32_t mode) {
             }
         }
     }
+
+    MouseWheel_Reset();
 
     return event_click_help;
 }

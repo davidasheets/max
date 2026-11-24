@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 
 #include "complex.hpp"
 #include "cursor.hpp"
@@ -30,6 +31,7 @@
 #include "helpmenu.hpp"
 #include "maxmaterial.hpp"
 #include "menu.hpp"
+#include "mousewheel.hpp"
 #include "remote.hpp"
 #include "resource_manager.hpp"
 #include "scrollbar.hpp"
@@ -775,8 +777,48 @@ void AllocMenu::Run() {
     bool exit_loop = false;
     bool event_release = false;
 
+    /* the steps the mouse wheel still has to make: the key of the arrow button of the slider under the pointer, one
+     * step for each notch, wheel up is more */
+    int32_t wheel_key = 0;
+    int32_t wheel_steps = 0;
+
+    MouseWheel_Reset();
+
     while (!exit_loop) {
         int32_t key = get_input();
+
+        {
+            const int32_t notches = MouseWheel_TakeNotches();
+            int32_t x;
+            int32_t y;
+
+            GetCursorPosition(x, y);
+
+            /* a slider with its two arrow buttons: raw materials, fuel and gold, each with its own keys */
+            static constexpr int32_t slider_uly[3]{70, 190, 310};
+            static constexpr int32_t slider_keys[3]{1001, 1004, 1007};
+
+            if (notches != 0 && x >= 139 && x < 460) {
+                for (int32_t i = 0; i < 3; ++i) {
+                    if (y >= slider_uly[i] && y < slider_uly[i] + 30) {
+                        /* more is the key of the right arrow, less the key after it */
+                        const int32_t new_key = notches > 0 ? slider_keys[i] : slider_keys[i] + 1;
+
+                        if (new_key != wheel_key) {
+                            wheel_steps = 0;
+                        }
+
+                        wheel_key = new_key;
+                        wheel_steps += std::abs(notches);
+                    }
+                }
+            }
+
+            if (key < 0 && wheel_steps > 0) {
+                key = wheel_key;
+                --wheel_steps;
+            }
+        }
 
         if (key > 0 && key < GNW_INPUT_PRESS) {
             event_release = false;
@@ -877,6 +919,8 @@ void AllocMenu::Run() {
 
         GameManager_ProcessState(false);
     }
+
+    MouseWheel_Reset();
 
     Deinit();
 

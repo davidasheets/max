@@ -23,6 +23,7 @@
 
 #include "cursor.hpp"
 #include "game_manager.hpp"
+#include "mousewheel.hpp"
 #include "remote.hpp"
 #include "text.hpp"
 #include "units_manager.hpp"
@@ -142,6 +143,19 @@ bool DialogMenu::ProcessKey(int32_t key) {
     return true;
 }
 
+/* the wheel scrolls the text a page per notch like the arrow buttons and the Page keys, without a click sound */
+void DialogMenu::ProcessWheel() {
+    const int32_t notches = MouseWheel_TakeNotches();
+
+    if (notches != 0 && MouseWheel_IsOver(ulx, uly, width, height)) {
+        for (int32_t count = std::abs(notches); count > 0; --count) {
+            ProcessKey(notches > 0 ? GNW_KB_KEY_PAGEUP : GNW_KB_KEY_PAGEDOWN);
+        }
+
+        MouseWheel_Reset();
+    }
+}
+
 DialogMenu::DialogMenu(const char* caption, bool mode)
     : Window(HELPFRAM, GameManager_GetDialogWindowCenterMode()),
       is_ingame(GameManager_GameState > GAME_STATE_3_MAIN_MENU),
@@ -199,9 +213,12 @@ void DialogMenu::Run() {
     event_click_ok = false;
     event_release = false;
 
+    MouseWheel_Reset();
+
     while (!event_click_ok) {
         int32_t key = get_input();
 
+        ProcessWheel();
         ProcessKey(key);
 
         if (Remote_IsNetworkGame) {
@@ -214,13 +231,19 @@ void DialogMenu::Run() {
             }
         }
     }
+
+    MouseWheel_Reset();
 }
 
 void DialogMenu::RunMenu() {
     event_click_ok = false;
 
+    MouseWheel_Reset();
+
     while (!event_click_ok) {
         int32_t key = get_input();
+
+        ProcessWheel();
 
         if (Remote_IsNetworkGame) {
             if (Remote_CheckUnpauseEvent()) {
@@ -230,4 +253,6 @@ void DialogMenu::RunMenu() {
 
         ProcessKey(key);
     }
+
+    MouseWheel_Reset();
 }

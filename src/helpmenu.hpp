@@ -46,6 +46,7 @@ class HelpMenu : public Window {
 
     void ProcessText(const std::string& string);
     bool ProcessKey(int32_t key);
+    void ScrollPage(bool down, bool play_sound);
     void DrawText();
 
 public:

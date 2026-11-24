@@ -76,6 +76,7 @@ public:
     void DrawUnitStats(ResourceID unit_type);
     void CommitUpgradeChanges();
     bool ProcessKey(int32_t key);
+    void ProcessWheel(int32_t notches);
 
     UnitValues* GetCurrentUnitValues(ResourceID unit_type);
 

@@ -29,6 +29,7 @@
 #include "helpmenu.hpp"
 #include "menu.hpp"
 #include "message_manager.hpp"
+#include "mousewheel.hpp"
 #include "remote.hpp"
 #include "reportstats.hpp"
 #include "scrollbar.hpp"
@@ -567,8 +568,28 @@ RepairShopMenu::~RepairShopMenu() { Deinit(); }
 void RepairShopMenu::Run() {
     int32_t key;
 
+    MouseWheel_Reset();
+
     while (!exit_loop) {
         key = get_input();
+
+        {
+            /* the wheel pages through the stored units like the up and down arrows */
+            const int32_t notches = MouseWheel_TakeNotches();
+
+            if (notches != 0 && MouseWheel_IsOver(ulx, uly, width, height)) {
+                for (int32_t count = std::abs(notches); count > 0; --count) {
+                    if (notches > 0) {
+                        if (unit_slot_index > 0) {
+                            RepairShopMenu_OnClick_UpArrow(0, reinterpret_cast<intptr_t>(this));
+                        }
+
+                    } else {
+                        RepairShopMenu_OnClick_DownArrow(0, reinterpret_cast<intptr_t>(this));
+                    }
+                }
+            }
+        }
 
         if (key == GNW_KB_KEY_LALT_P) {
             PauseMenu_Menu();
@@ -603,6 +624,8 @@ void RepairShopMenu::Run() {
             RepairShopMenu_OnClick_Done(0, reinterpret_cast<intptr_t>(this));
         }
     }
+
+    MouseWheel_Reset();
 }
 
 bool RepairShopMenu::IsReloadViable(UnitInfo* target_unit) {

@@ -128,6 +128,7 @@ Each one can be switched off in Controls.
 | Unit cycle buttons (#41, #49, #64) | Above Play/Pause: a category button (W waiting builders, B idle builders, S idle surveyors, D damaged, M moves left, O buildings off, N non-generators off; right click goes back) and previous/next buttons. The letter is drawn like the Play/Pause glyphs. |
 | Queued moves (#79) | "Other units move at" Start of turn: units with a path left go on by themselves when the turn begins. The default, End of turn, is the original. |
 | Fast computer turns (#66) | Once every human has ended the turn, the computer turns run without waiting for the frame time. The screen keeps updating. |
+| Mouse wheel in menus (#87) | The wheel scrolls the list under the pointer like its up and down arrows: reports, build menus (unit list and factory queue), upgrades, the start-of-game Purchase menu (both lists), depot/dock/hangar/barracks, Loadout and Autosaves lists, help and text dialogs, Save and Load. In settings dialogs with pages it turns the page (down next, up previous). Over a slider (transfer, mining allocation, purchase cargo amount) one notch is one step, up for more. Controls switch "Wheel scrolls lists"; off is the original, where the wheel does nothing in menus. |
 | Transports pick up builders (#18) | See Rules. |
 | Busy builders trade material (#4) | See Rules. |
 

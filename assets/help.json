@@ -6533,7 +6533,7 @@
 					"ly": 225
 				},
 				"text": {
-					"en-US": "Opens the controls: switches for the quick actions of the units (Fill and Empty, Repeat build, Square build button, Max Material button, connector transfer, start new buildings, default build speed checkboxes and the Follow button) and for the buttons of the panels (cycle buttons, Tasks button, Move units button and fast computer turns), on two pages, and a third page, Moves, where your queued moves and the scouts, surveyors, repair units, supply trucks and bulldozers on Auto each move at the start of the turn (as soon as it begins) or at the end of the turn (when you press End Turn). A switch that is off removes the feature from the game. The values are kept when you press Done there."
+					"en-US": "Opens the controls: switches for the quick actions of the units (Fill and Empty, Repeat build, Square build button, Max Material button, connector transfer, start new buildings, default build speed checkboxes and the Follow button) and for the buttons of the panels (cycle buttons, Tasks button, Move units button, fast computer turns and the mouse wheel in menus), on two pages, and a third page, Moves, where your queued moves and the scouts, surveyors, repair units, supply trucks and bulldozers on Auto each move at the start of the turn (as soon as it begins) or at the end of the turn (when you press End Turn). A switch that is off removes the feature from the game. The values are kept when you press Done there."
 				}
 			},
 			"KEYS_BUTTON": {

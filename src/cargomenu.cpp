@@ -22,6 +22,7 @@
 #include "cargomenu.hpp"
 
 #include <algorithm>
+#include <cstdlib>
 #include <format>
 #include <map>
 
@@ -29,6 +30,7 @@
 #include "helpmenu.hpp"
 #include "loadoutmenu.hpp"
 #include "menu.hpp"
+#include "mousewheel.hpp"
 #include "remote.hpp"
 #include "researchmenu.hpp"
 #include "resource_manager.hpp"
@@ -635,6 +637,25 @@ bool CargoMenu::ProcessKey(int32_t key) {
     }
 
     return result;
+}
+
+/* The mouse wheel: over the slider of the cargo amount (the bar and its arrow buttons) one notch is one step of the
+ * slider, wheel up is more; over a list it scrolls that list, the types to buy or the units bought, like its arrows.
+ */
+void CargoMenu::ProcessWheel(int32_t notches) {
+    int32_t x;
+    int32_t y;
+
+    GetCursorPosition(x, y);
+
+    if (x >= 405 && x < 460 && y >= 276 && y < 446) {
+        for (int32_t count = std::abs(notches); count > 0; --count) {
+            scrollbar->ProcessKey(scrollbar->GetStepKey(notches > 0));
+        }
+
+    } else if (!type_selector->ProcessWheel(notches)) {
+        cargo_selector->ProcessWheel(notches);
+    }
 }
 
 void CargoMenu::BuyUnit() {

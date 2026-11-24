@@ -75,6 +75,7 @@ public:
     virtual void Add(ResourceID unit_type, int64_t position);
     virtual void RemoveLast();
     virtual bool ProcessKeys(int32_t key_press);
+    bool ProcessWheel(int32_t notches);
     virtual void Draw();
 };
 

@@ -79,6 +79,9 @@ public:
 
     int16_t GetValue() const;
 
+    /* the key code of the +1 (\p increase) or -1 step, for the mouse wheel to feed to ProcessKey() */
+    [[nodiscard]] int32_t GetStepKey(bool increase) const { return increase ? key_code_increase : key_code_decrease; }
+
     virtual void Register();
     virtual void RefreshScreen();
     virtual bool ProcessKey(int32_t key_code);

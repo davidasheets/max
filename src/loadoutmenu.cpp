@@ -32,6 +32,7 @@
 #include "grbuf.h"
 #include "loadout.hpp"
 #include "mouseevent.hpp"
+#include "mousewheel.hpp"
 #include "resource_manager.hpp"
 #include "text.hpp"
 #include "textedit.hpp"
@@ -313,8 +314,24 @@ void LoadoutMenu::Scroll(int32_t rows) {
 std::filesystem::path LoadoutMenu::Run(std::string& name) {
     bool event_release = false;
 
+    MouseWheel_Reset();
+
     while (!event_done && !event_cancel) {
         int32_t key = get_input();
+
+        {
+            /* the wheel pages the list like the up and down buttons, without their click sound */
+            const int32_t notches = MouseWheel_TakeNotches();
+            int32_t x;
+            int32_t y;
+
+            GetCursorPosition(x, y);
+
+            if (notches != 0 && x >= window.window.ulx && x < window.window.lrx && y >= window.window.uly &&
+                y < window.window.lry) {
+                Scroll(-row_count * notches);
+            }
+        }
 
         if (key > 0 && key < GNW_INPUT_PRESS) {
             event_release = false;
@@ -421,5 +438,9 @@ std::filesystem::path LoadoutMenu::Run(std::string& name) {
 std::filesystem::path LoadoutMenu_Menu(bool save_mode, std::string& name) {
     LoadoutMenu menu(save_mode, name);
 
-    return menu.Run(name);
+    std::filesystem::path path = menu.Run(name);
+
+    MouseWheel_Reset();
+
+    return path;
 }

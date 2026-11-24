@@ -40,6 +40,7 @@
 #include "message_manager.hpp"
 #include "missionmanager.hpp"
 #include "mouseevent.hpp"
+#include "mousewheel.hpp"
 #include "randomizer.hpp"
 #include "remote.hpp"
 #include "resource_manager.hpp"
@@ -444,12 +445,34 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
     time_stamp = timer_get();
     exit_loop = false;
 
+    MouseWheel_Reset();
+
+    /* the pages the wheel still has to turn, one page per notch like the arrow buttons (positive = next page) */
+    int32_t wheel_pages = 0;
+    bool is_wheel_key;
+
     do {
         if (Remote_GameState == 1) {
             Remote_UiProcessNetPackets();
         }
 
         key = get_input();
+
+        {
+            const int32_t notches = MouseWheel_TakeNotches();
+
+            if (notches != 0 && MouseWheel_IsOver(WindowManager_GetWindow(WINDOW_MAIN_WINDOW)->window)) {
+                wheel_pages -= notches;
+            }
+        }
+
+        is_wheel_key = false;
+
+        if (key < 0 && wheel_pages != 0) {
+            key = wheel_pages > 0 ? GNW_KB_KEY_PAGEDOWN : GNW_KB_KEY_PAGEUP;
+            wheel_pages += wheel_pages > 0 ? -1 : 1;
+            is_wheel_key = true;
+        }
 
         if (save_slot_index >= 0) {
             switch (key) {
@@ -483,7 +506,9 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
             switch (key) {
                 case GNW_KB_KEY_PAGEUP:
                 case GNW_KB_KEY_PAGEDOWN: {
-                    ResourceManager_GetSoundManager().PlaySfx(KCARG0);
+                    if (!is_wheel_key) {
+                        ResourceManager_GetSoundManager().PlaySfx(KCARG0);
+                    }
 
                     if ((key != GNW_KB_KEY_PAGEUP || SaveLoadMenu_FirstSaveSlotOnPage != 1) &&
                         (key != GNW_KB_KEY_PAGEDOWN ||
@@ -677,6 +702,7 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
     }
 
     MouseEvent::Clear();
+    MouseWheel_Reset();
 
     if (!Remote_IsNetworkGame) {
         Remote_PauseTimeStamp = timer_get();

@@ -873,6 +873,7 @@ start or the end of the turn, and Queued moves).
 | Panel buttons | Tasks button | `end_turn_checklist` (1) | the drop-down button left of End Turn that lists what is unfinished, see End turn checklist |
 | Panel buttons | Move units button | `move_units_button` (1) | the Move button that makes units with a move to finish move now, see Move units button |
 | Panel buttons | Fast computer turns | `fast_computer_turns` (1) | the computer players' turns do not wait for the clock once every human player has ended the turn, see Fast computer turns (not in network games) |
+| Panel buttons | Wheel scrolls lists | `wheel_scrolls_lists` (1) | the mouse wheel scrolls the lists, texts and pages of the menus, see Mouse wheel in menus |
 | Moves | Other units move at | `queued_moves_time` (1) | Start of turn (0) or End of turn (1, as in the original game) for the queued moves of your units that are not on Auto, see Queued moves |
 | Moves | Scouts move at | `auto_move_time_scouts` (0) | Start of turn (0) or End of turn (1) for scouts, AWACs and fast boats on Auto, see Auto units move at the start or the end of the turn |
 | Moves | Surveyors move at | `auto_move_time_surveyors` (0) | the same for surveyors on Auto survey |
@@ -1284,6 +1285,26 @@ are still handled once per frame (24 times a second), so the game stays responsi
 timer work), but the units of the computer players move faster on the screen. The turn of a human player is never
 affected, and neither are network games, where the steps are synchronised. Switched off, the computer turns run at the
 old speed.
+
+### Mouse wheel in menus
+
+With Wheel scrolls lists (`wheel_scrolls_lists`, on by default, Controls, Panel buttons) the mouse wheel works in the
+menus when the pointer is over the list, the text or the slider. Wheel up is the up arrow (or more), wheel down the
+down arrow (or less), and one notch is one click on that arrow:
+
+- Lists scroll like their arrow buttons: the Reports (the message log moves like the Up and Down keys), the build
+  menus (the unit list and the build queue of a factory, the one under the pointer), the Upgrades menu, the Purchase
+  menu of the start of a game (the unit types and the units bought, the one under the pointer), the depot, dock,
+  hangar and barracks, the Loadout list and the Autosaves list (a row at a time in the Autosaves, a page in the
+  Loadout list), the help text and the text dialogs, and the Save and Load screens (a page of slots).
+- Dialogs with pages (Rules, Displays, Controls, Keys, the AI economy values and others): wheel down is the next
+  page and wheel up the previous one, they stop at the last and the first page.
+- Sliders, with the pointer on the slider or its arrow buttons: the amount in the transfer menu, each of the three
+  allocations in the mining allocation menu and the cargo amount of a unit in the Purchase menu change by one step
+  for each notch, wheel up for more.
+
+Switched off, the wheel does nothing in the menus, as in the original game. The wheel zoom of the map does not change,
+and a turn of the wheel in a menu never zooms the map after the menu closes.
 
 ### Square build for engineers
 

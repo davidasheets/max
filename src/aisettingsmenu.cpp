@@ -57,6 +57,7 @@
 #include "missionmanager.hpp"
 #include "mouse.h"
 #include "mouseevent.hpp"
+#include "mousewheel.hpp"
 #include "repairupgrade.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
@@ -113,6 +114,11 @@ public:
     virtual void SetRowColor(int32_t row, int32_t color) {}
     /* the page of a dialog with pages, a page change opens the dialog again for the rows of the new page */
     [[nodiscard]] virtual int32_t GetPage() const { return 0; }
+    /* the number of pages and the row that changes the page, -1 for a dialog without pages (the mouse wheel changes
+     * the page like the arrows of that row) */
+    [[nodiscard]] virtual int32_t GetPageIndex() const { return 0; }
+    [[nodiscard]] virtual int32_t GetPageCount() const { return 1; }
+    [[nodiscard]] virtual int32_t GetPageRow() const { return -1; }
     /* the caption of the button that puts the rows back, and whether the labels are too long for the short layouts */
     [[nodiscard]] virtual const char* GetRestoreCaption() const { return _(d717); }
     [[nodiscard]] virtual bool HasLongLabels() const { return false; }
@@ -395,6 +401,9 @@ public:
 
     [[nodiscard]] const char* GetTitle() const override { return Rows::GetTitle(); }
     [[nodiscard]] int32_t GetRowCount() const override { return Rows::GetPageRows(page) + GetFirstValueRow(); }
+    [[nodiscard]] int32_t GetPageIndex() const override { return page; }
+    [[nodiscard]] int32_t GetPageCount() const override { return Rows::PageCount; }
+    [[nodiscard]] int32_t GetPageRow() const override { return HasPageRow() ? GetFirstValueRow() - 1 : -1; }
     /* the layout fits the page with the most rows */
     [[nodiscard]] int32_t GetLayoutRowCount() const override { return Rows::PageRowCount + GetFirstValueRow(); }
 
@@ -1265,6 +1274,9 @@ public:
     }
 
     [[nodiscard]] int32_t GetPage() const override { return page; }
+    [[nodiscard]] int32_t GetPageIndex() const override { return page; }
+    [[nodiscard]] int32_t GetPageCount() const override { return static_cast<int32_t>(pages.size()); }
+    [[nodiscard]] int32_t GetPageRow() const override { return HasPageRow() ? 0 : -1; }
     [[nodiscard]] bool HasLongLabels() const override { return long_labels; }
     [[nodiscard]] int32_t GetExtraLabelWidth() const override { return extra_label_width; }
     [[nodiscard]] bool HasColorButtons() const override { return has_colors; }
@@ -1739,7 +1751,8 @@ std::vector<SettingsPage> ControlsModel_MakePages() {
              {SettingsRow_Switch("cycle_buttons", 1, SETTINGS_TEXT(dd8a), SETTINGS_TEXT(dd8b)),
               SettingsRow_Switch("end_turn_checklist", 1, SETTINGS_TEXT(de14), SETTINGS_TEXT(dda1)),
               SettingsRow_Switch("move_units_button", 1, SETTINGS_TEXT(dddd), SETTINGS_TEXT(ddde)),
-              SettingsRow_Switch("fast_computer_turns", 1, SETTINGS_TEXT(ddfa), SETTINGS_TEXT(ddfb))}},
+              SettingsRow_Switch("fast_computer_turns", 1, SETTINGS_TEXT(ddfa), SETTINGS_TEXT(ddfb)),
+              SettingsRow_Switch("wheel_scrolls_lists", 1, SETTINGS_TEXT(de40), SETTINGS_TEXT(de41))}},
             {SETTINGS_TEXT(de1e),
              {SettingsRow_Choice("queued_moves_time", 1, SETTINGS_TEXT(de2b), SETTINGS_TEXT(de2c),
                                  SettingsNames_MoveTime, 2),
@@ -2672,8 +2685,35 @@ bool AiSettingsMenu::ProcessScancodeCapture(int32_t key) {
 bool AiSettingsMenu::Run() {
     bool event_release = false;
 
+    MouseWheel_Reset();
+
     while (!event_done && !event_cancel) {
         int32_t key = get_input();
+
+        /* in a dialog with pages the wheel turns the page like the arrows of the Page row, down for the next page, up
+         * for the previous one, and stops at the first and the last page. A page change opens the dialog again, which
+         * forgets the wheel turns, so that one notch changes one page.
+         */
+        {
+            const int32_t notches = MouseWheel_TakeNotches();
+            const int32_t page_row = model.GetPageRow();
+            int32_t x;
+            int32_t y;
+
+            GetCursorPosition(x, y);
+
+            if (notches != 0 && page_row >= 0 && !popup_swallow && popup_row < 0 && key_row < 0 && !text_edit &&
+                x >= window.window.ulx && x < window.window.lrx && y >= window.window.uly && y < window.window.lry) {
+                const int32_t direction = notches < 0 ? 1 : -1;
+                const int32_t new_page = model.GetPageIndex() + direction;
+
+                if (new_page >= 0 && new_page < model.GetPageCount() && !model.IsLocked(page_row)) {
+                    Step(page_row, direction);
+
+                    continue;
+                }
+            }
+        }
 
         if (key > 0 && key < GNW_INPUT_PRESS) {
             event_release = false;
@@ -2863,6 +2903,8 @@ bool AiSettingsMenu::Run() {
             }
         }
     }
+
+    MouseWheel_Reset();
 
     return event_done;
 }

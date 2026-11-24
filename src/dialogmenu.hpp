@@ -43,6 +43,7 @@ class DialogMenu : Window {
 
     void DrawText();
     bool ProcessKey(int32_t key);
+    void ProcessWheel();
 
 public:
     DialogMenu(const char* text, bool mode);

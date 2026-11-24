@@ -48,6 +48,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/scrollbar.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/scoutmap.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/automovetime.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/mousewheel.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/events.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/mouseevent.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/cursor.cpp

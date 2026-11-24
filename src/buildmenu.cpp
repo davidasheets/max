@@ -30,6 +30,7 @@
 #include "menu.hpp"
 #include "message_manager.hpp"
 #include "missionmanager.hpp"
+#include "mousewheel.hpp"
 #include "remote.hpp"
 #include "repairupgrade.hpp"
 #include "reportstats.hpp"
@@ -135,6 +136,7 @@ public:
     bool EventHandler(Event* event);
 
     virtual bool ProcessKey(int32_t key);
+    virtual void ProcessWheel(int32_t notches);
     virtual void InitControls();
     virtual int32_t GetTurnsToBuild(ResourceID unit_type);
     virtual void Build() = 0;
@@ -177,6 +179,7 @@ public:
     ~FactoryBuildMenu();
 
     bool ProcessKey(int32_t key);
+    void ProcessWheel(int32_t notches);
     void InitControls();
     int32_t GetTurnsToBuild(ResourceID unit_type);
     void Build();
@@ -979,8 +982,18 @@ bool AbstractBuildMenu::Run() {
     event_click_path_build = false;
     event_click_square_build = false;
 
+    MouseWheel_Reset();
+
     while (!event_click_cancel) {
         int32_t key = get_input();
+
+        {
+            const int32_t notches = MouseWheel_TakeNotches();
+
+            if (notches != 0) {
+                ProcessWheel(notches);
+            }
+        }
 
         if (GameManager_RequestMenuExit || unit->GetOrder() == ORDER_DISABLE || unit->team != GameManager_PlayerTeam) {
             key = GNW_KB_KEY_ESCAPE;
@@ -993,10 +1006,21 @@ bool AbstractBuildMenu::Run() {
         GameManager_ProcessState(false);
     }
 
+    MouseWheel_Reset();
+
     GameManager_EnableMainMenu(unit);
     GameManager_ProcessTick(true);
 
     return event_success;
+}
+
+/* the wheel scrolls the list under the pointer like its arrow buttons */
+void AbstractBuildMenu::ProcessWheel(int32_t notches) { selector->ProcessWheel(notches); }
+
+void FactoryBuildMenu::ProcessWheel(int32_t notches) {
+    if (!selector->ProcessWheel(notches)) {
+        cargo_selector->ProcessWheel(notches);
+    }
 }
 
 MobileBuildMenu::MobileBuildMenu(UnitInfo* unit) : AbstractBuildMenu(CONBUILD, unit) {

@@ -98,6 +98,8 @@ public:
     virtual void DrawUnitStats(ResourceID unit_type);
     virtual void CommitUpgradeChanges();
     virtual bool ProcessKey(int32_t key);
+    /* the mouse wheel, positive notches = wheel up: scrolls the list under the pointer */
+    virtual void ProcessWheel(int32_t notches);
 
     bool Run();
 };
