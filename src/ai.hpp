@@ -35,7 +35,7 @@ bool Ai_SetupStrategy(uint16_t team);
 void Ai_SetInfoMapPoint(Point point, uint16_t team);
 void Ai_MarkMineMapPoint(Point point, uint16_t team);
 void Ai_UpdateMineMap(Point point, uint16_t team);
-void Ai_SetTasksPendingFlag(const char* event);
+void Ai_SetTasksPendingFlag(const char* event, int32_t team = -1);
 void Ai_BeginTurn(uint16_t team);
 void Ai_Init();
 void Ai_CheckEndTurn();

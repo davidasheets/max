@@ -415,10 +415,23 @@ void Ai_UpdateMineMap(Point point, uint16_t team) {
     }
 }
 
-void Ai_SetTasksPendingFlag(const char* event) {
-    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
+void Ai_SetTasksPendingFlag(const char* event, int32_t team) {
+    /* Activity of a team's own units (moves, builds, transfers) keeps only that team from ending its turn; combat keeps
+     * every computer player awake. In the original any unit moving anywhere woke every computer player: a team that was
+     * done ran its whole end of turn again in each pause of the other teams' moves (up to 40 rounds a turn, see
+     * AiPlayer::CheckEndTurn), which took a large part of the late turns of simultaneous games.
+     */
+    if (team >= PLAYER_TEAM_RED && team < PLAYER_TEAM_MAX - 1) {
         if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER) {
             AiPlayer_Teams[team].ChangeTasksPendingFlag(true);
+        }
+
+        return;
+    }
+
+    for (int32_t i = PLAYER_TEAM_RED; i < PLAYER_TEAM_MAX - 1; ++i) {
+        if (UnitsManager_TeamInfo[i].team_type == TEAM_TYPE_COMPUTER) {
+            AiPlayer_Teams[i].ChangeTasksPendingFlag(true);
         }
     }
 }

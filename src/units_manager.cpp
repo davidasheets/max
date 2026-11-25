@@ -3139,7 +3139,7 @@ void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
 }
 
 void UnitsManager_ProcessOrderTransform(UnitInfo* unit) {
-    Ai_SetTasksPendingFlag("Transform");
+    Ai_SetTasksPendingFlag("Transform", unit->team);
     unit->RefreshScreen();
 
     switch (unit->GetOrderState()) {
@@ -3184,19 +3184,19 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
         } break;
 
         case ORDER_STATE_STORE: {
-            Ai_SetTasksPendingFlag("Storing");
+            Ai_SetTasksPendingFlag("Storing", unit->team);
             UnitsManager_Store(unit);
         } break;
 
         case ORDER_STATE_IN_PROGRESS: {
             if (unit->ExecuteMove()) {
-                Ai_SetTasksPendingFlag("Moving");
+                Ai_SetTasksPendingFlag("Moving", unit->team);
                 unit->Move();
             }
         } break;
 
         case ORDER_STATE_IN_TRANSITION: {
-            Ai_SetTasksPendingFlag("Moving");
+            Ai_SetTasksPendingFlag("Moving", unit->team);
             unit->Move();
         } break;
 
@@ -3221,7 +3221,7 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
 
             if (UnitsManager_InitUnitMove(unit)) {
                 if (unit->ExecuteMove()) {
-                    Ai_SetTasksPendingFlag("Moving");
+                    Ai_SetTasksPendingFlag("Moving", unit->team);
                     unit->Move();
                 }
             }
@@ -3345,21 +3345,21 @@ void UnitsManager_ProcessOrderFire(UnitInfo* unit) {
 void UnitsManager_ProcessOrderBuild(UnitInfo* unit) {
     switch (unit->GetOrderState()) {
         case ORDER_STATE_INIT: {
-            Ai_SetTasksPendingFlag("Build start");
+            Ai_SetTasksPendingFlag("Build start", unit->team);
 
             unit->StartBuilding();
         } break;
 
         case ORDER_STATE_IN_PROGRESS: {
             if (unit->ExecuteMove()) {
-                Ai_SetTasksPendingFlag("Moving");
+                Ai_SetTasksPendingFlag("Moving", unit->team);
 
                 unit->Move();
             }
         } break;
 
         case ORDER_STATE_IN_TRANSITION: {
-            Ai_SetTasksPendingFlag("Moving");
+            Ai_SetTasksPendingFlag("Moving", unit->team);
 
             unit->Move();
         } break;
@@ -3384,7 +3384,7 @@ void UnitsManager_ProcessOrderBuild(UnitInfo* unit) {
         } break;
 
         case ORDER_STATE_BUILD_CANCEL: {
-            Ai_SetTasksPendingFlag("Build cancel");
+            Ai_SetTasksPendingFlag("Build cancel", unit->team);
 
             unit->CancelBuilding();
         } break;
@@ -3394,7 +3394,7 @@ void UnitsManager_ProcessOrderBuild(UnitInfo* unit) {
         } break;
 
         case ORDER_STATE_BUILD_CLEARING: {
-            Ai_SetTasksPendingFlag("Build clearing");
+            Ai_SetTasksPendingFlag("Build clearing", unit->team);
 
             UnitsManager_BuildClearing(unit, false);
         } break;
@@ -3409,7 +3409,7 @@ void UnitsManager_ProcessOrderBuild(UnitInfo* unit) {
         } break;
 
         case ORDER_STATE_BUILD_ABORT: {
-            Ai_SetTasksPendingFlag("Build cancel");
+            Ai_SetTasksPendingFlag("Build cancel", unit->team);
 
             unit->CancelBuilding();
         } break;
@@ -3417,7 +3417,7 @@ void UnitsManager_ProcessOrderBuild(UnitInfo* unit) {
 }
 
 void UnitsManager_ProcessOrderActivate(UnitInfo* unit) {
-    Ai_SetTasksPendingFlag("Activation");
+    Ai_SetTasksPendingFlag("Activation", unit->team);
 
     switch (unit->GetOrderState()) {
         case ORDER_STATE_EXECUTING_ORDER: {
@@ -3444,7 +3444,7 @@ void UnitsManager_ProcessOrderActivate(UnitInfo* unit) {
 }
 
 void UnitsManager_ProcessOrderNewAllocate(UnitInfo* unit) {
-    Ai_SetTasksPendingFlag("New allocation");
+    Ai_SetTasksPendingFlag("New allocation", unit->team);
 
     unit->RestoreOrders();
 
@@ -3455,7 +3455,7 @@ void UnitsManager_ProcessOrderNewAllocate(UnitInfo* unit) {
 
 void UnitsManager_ProcessOrderPowerOn(UnitInfo* unit) {
     if (unit->GetOrderState() == ORDER_STATE_INIT) {
-        Ai_SetTasksPendingFlag("Power up");
+        Ai_SetTasksPendingFlag("Power up", unit->team);
 
         if (GameManager_SelectedUnit == unit) {
             ResourceManager_GetSoundManager().PlaySfx(unit, Unit::SFX_TYPE_POWER_CONSUMPTION_START);
@@ -3503,7 +3503,7 @@ void UnitsManager_ProcessOrderExplode(UnitInfo* unit) {
 }
 
 void UnitsManager_ProcessOrderUnload(UnitInfo* unit) {
-    Ai_SetTasksPendingFlag("Unloading");
+    Ai_SetTasksPendingFlag("Unloading", unit->team);
 
     switch (unit->GetOrderState()) {
         case ORDER_STATE_INIT: {
@@ -3534,7 +3534,7 @@ void UnitsManager_ProcessOrderUnload(UnitInfo* unit) {
 
 void UnitsManager_ProcessOrderClear(UnitInfo* unit) {
     if (unit->GetOrderState() == ORDER_STATE_INIT) {
-        Ai_SetTasksPendingFlag("Clear start");
+        Ai_SetTasksPendingFlag("Clear start", unit->team);
 
         UnitsManager_StartClearing(unit);
 
@@ -3559,7 +3559,7 @@ void UnitsManager_ProcessOrderSentry(UnitInfo* unit) {
 }
 
 void UnitsManager_ProcessOrderLand(UnitInfo* unit) {
-    Ai_SetTasksPendingFlag("Landing");
+    Ai_SetTasksPendingFlag("Landing", unit->team);
 
     switch (unit->GetOrderState()) {
         case ORDER_STATE_INIT: {
@@ -3576,7 +3576,7 @@ void UnitsManager_ProcessOrderLand(UnitInfo* unit) {
 }
 
 void UnitsManager_ProcessOrderTakeOff(UnitInfo* unit) {
-    Ai_SetTasksPendingFlag("Taking off");
+    Ai_SetTasksPendingFlag("Taking off", unit->team);
 
     switch (unit->GetOrderState()) {
         case ORDER_STATE_INIT: {
@@ -3603,7 +3603,7 @@ void UnitsManager_ProcessOrderTakeOff(UnitInfo* unit) {
 }
 
 void UnitsManager_ProcessOrderLoad(UnitInfo* unit) {
-    Ai_SetTasksPendingFlag("Loading");
+    Ai_SetTasksPendingFlag("Loading", unit->team);
 
     switch (unit->GetOrderState()) {
         case ORDER_STATE_INIT: {
@@ -3632,33 +3632,33 @@ void UnitsManager_ProcessOrderIdle(UnitInfo* unit) {
 }
 
 void UnitsManager_ProcessOrderRepair(UnitInfo* unit) {
-    Ai_SetTasksPendingFlag("Repairing");
+    Ai_SetTasksPendingFlag("Repairing", unit->team);
 
     unit->ProcessRepair();
 }
 
 void UnitsManager_ProcessOrderReload(UnitInfo* unit) {
-    Ai_SetTasksPendingFlag("Reloading");
+    Ai_SetTasksPendingFlag("Reloading", unit->team);
 
     unit->Reload(unit->GetParent());
 }
 
 void UnitsManager_ProcessOrderTransfer(UnitInfo* unit) {
-    Ai_SetTasksPendingFlag("Tranferring");
+    Ai_SetTasksPendingFlag("Tranferring", unit->team);
 
     unit->ProcessTransfer();
 }
 
 void UnitsManager_ProcessOrderHaltBuilding(UnitInfo* unit) {
     if (unit->GetOrderState() == ORDER_STATE_BUILD_CANCEL) {
-        Ai_SetTasksPendingFlag("Build halting");
+        Ai_SetTasksPendingFlag("Build halting", unit->team);
 
         unit->CancelBuilding();
     }
 }
 
 void UnitsManager_ProcessOrderAwaitScaling(UnitInfo* unit) {
-    Ai_SetTasksPendingFlag("Scaling");
+    Ai_SetTasksPendingFlag("Scaling", unit->team);
 
     unit->RefreshScreen();
 
@@ -3774,13 +3774,13 @@ void UnitsManager_ProcessOrderAwaitDisableStealUnit(UnitInfo* unit) {
 void UnitsManager_ProcessOrderDisable(UnitInfo* unit) { unit->Animate(); }
 
 void UnitsManager_ProcessOrderUpgrade(UnitInfo* unit) {
-    Ai_SetTasksPendingFlag("Upgrading");
+    Ai_SetTasksPendingFlag("Upgrading", unit->team);
 
     unit->Upgrade(unit->GetParent());
 }
 
 void UnitsManager_ProcessOrderLayMine(UnitInfo* unit) {
-    Ai_SetTasksPendingFlag("lay mines");
+    Ai_SetTasksPendingFlag("lay mines", unit->team);
 
     switch (unit->GetOrderState()) {
         case ORDER_STATE_INACTIVE: {

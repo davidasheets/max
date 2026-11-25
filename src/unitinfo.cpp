@@ -1724,13 +1724,13 @@ bool UnitInfo::ExecuteMove() {
         if (path) {
             if ((flags & MOBILE_AIR_UNIT) && !(flags & HOVERING)) {
                 UnitsManager_SetNewOrderInt(this, ORDER_TAKE_OFF, ORDER_STATE_INIT);
-                Ai_SetTasksPendingFlag("plane takeoff");
+                Ai_SetTasksPendingFlag("plane takeoff", team);
 
                 result = false;
 
             } else {
                 if (speed) {
-                    Ai_SetTasksPendingFlag("moving");
+                    Ai_SetTasksPendingFlag("moving", team);
                 }
 
                 result = path->Execute(this);
@@ -4518,7 +4518,7 @@ void UnitInfo::BusyWaitOrder() {
 }
 
 void UnitInfo::PositionInTape() {
-    Ai_SetTasksPendingFlag("Positioning in tape");
+    Ai_SetTasksPendingFlag("Positioning in tape", team);
 
     if (state == ORDER_STATE_TAPE_POSITIONING_INIT) {
         moved = 0;
@@ -5230,7 +5230,7 @@ void UnitInfo::PowerUp(int32_t factor) {
 }
 
 void UnitInfo::PowerDown() {
-    Ai_SetTasksPendingFlag("Power Down");
+    Ai_SetTasksPendingFlag("Power Down", team);
 
     if (GameManager_SelectedUnit == this) {
         ResourceManager_GetSoundManager().PlaySfx(this, Unit::SFX_TYPE_POWER_CONSUMPTION_END);

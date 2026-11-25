@@ -365,6 +365,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   disable or capture.
 - A computer player whose end-of-turn checks keep waking its tasks ends its turn after 40 rounds of them. The
   original could keep a team busy for ever, and the game waited for it (a turn that never ended).
+- A computer player waits only for its own units (moves, building, loading, transfers) before it ends its turn; combat
+  still keeps every computer player awake. In the original any unit moving anywhere woke every computer player, so a
+  team that was done ran its whole end of turn again in every pause of the other teams' moves; in simultaneous games
+  this made late turns about twice as slow.
 - A destroyed bridge is taken out of every unit list. A bridge that was raised for a ship could be listed twice, and
   the copy left behind kept the end of the turn waiting for ever.
 - A scout or fast boat that an attack gives back because it cannot reach the target is not taken back by the same
