@@ -23,6 +23,7 @@
 
 #include "access.hpp"
 #include "ailog.hpp"
+#include "game_manager.hpp"
 #include "task_manager.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
@@ -95,7 +96,11 @@ void TaskReload::SelectOperator() {
              it != it_end; ++it) {
             if ((*it).team == m_team && (*it).GetUnitType() == unit_type && (*it).hits > 0 &&
                 ((*it).GetOrder() == ORDER_AWAIT || ((*it).GetOrder() == ORDER_MOVE && (*it).speed == 0)) &&
-                target_unit != (*it)) {
+                target_unit != (*it) && !(blocked_operator == (*it) && blocked_turn == GameManager_TurnCounter)) {
+                /* a supply truck or cargo ship that could not reach the unit this turn is not chosen again in the same
+                 * turn (as in TaskRepair::SelectOperator): it was chosen, the rendezvous failed, and it was chosen
+                 * again without end, and the turn never ended
+                 */
                 if ((*it).GetTask() == nullptr || (*it).GetTask()->ComparePriority(m_base_priority) > 0) {
                     distance = Access_GetApproximateDistance(it->Get(), &*target_unit);
 

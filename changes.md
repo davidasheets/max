@@ -355,8 +355,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   and kept units that could not react, growing to tens of thousands of entries in long games; it was walked on every
   tick, which made late turns of long games several times slower. A unit is in it once, destroyed units leave it.
 - An attack whose target is already gone does not crash when a scout or other spotter is offered to it.
-- A damaged unit whose repair unit cannot reach it no longer asks for that same repair unit again and again for the
-  rest of the turn (a computer turn could take over a minute); it tries again the next turn.
+- A damaged unit whose repair unit cannot reach it, or a unit out of ammunition whose supply truck or cargo ship cannot
+  reach it, no longer asks for that same unit again and again for the rest of the turn (a computer turn could take
+  over a minute, or never end); it tries again the next turn.
 - A unit waiting to fire back whose target was lost in the same moment no longer crashes the game.
 - An infiltrator whose target is destroyed while it works on it does not crash the game; there is nothing left to
   disable or capture.
