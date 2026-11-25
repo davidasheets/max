@@ -4531,6 +4531,35 @@ void UnitInfo::PositionInTape() {
 
     RefreshScreen();
 
+    /* the site can be lost while the constructor steps into it: a building of another team that it could not see,
+     * finished on an overlapping square, removes the tape (Access_DestroyUtilities in UnitsManager_BuildingReady); the
+     * constructor steps back to the middle of its square and gives up the build instead of crashing
+     */
+    if (state == ORDER_STATE_TAPE_POSITIONING_ENTER && unit_type == CONSTRCT &&
+        !Access_GetConstructionUtility(team, grid_x, grid_y)) {
+        SDL_Log("UnitInfo: %s lost its construction site while moving into it, the build ends.",
+                UnitState_Describe(*this).c_str());
+
+        if (moved > 0) {
+            OffsetDrawZones(-DIRECTION_OFFSETS[angle].x * 8 * moved, -DIRECTION_OFFSETS[angle].y * 8 * moved);
+        }
+
+        Access_DestroyUtilities(grid_x, grid_y, false, false, false, false);
+
+        build_list.Clear();
+        build_time = 0;
+        path = nullptr;
+        moved = 0;
+        orders = ORDER_AWAIT;
+        state = ORDER_STATE_EXECUTING_ORDER;
+
+        DrawSpriteFrame(angle);
+        RefreshScreen();
+        ScheduleDelayedTasks(true);
+
+        return;
+    }
+
     if (moved >= 4) {
         uint8_t old_state = state;
 
