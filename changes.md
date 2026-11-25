@@ -443,7 +443,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **aitest tools (`tools/aitest`):** one command makes, runs and reports an experiment from a short spec, on Linux and on
   Windows through WSL. Many games run at once.
   - Can be stopped and resumed safely. Each experiment ends (or stops) with the number of games finished and failed;
-    a plan ends (or stops) with a table of finished, failed and not yet played games per experiment
+    a plan ends (or stops) with a table of finished, failed and not yet played games per experiment and a list of the
+    failed games with the kind of failure (timeout, crash with its signal, or other) and its reason
     (`tools/aitest/plan_status.py PLAN_FOLDER` shows it at any time).
   - While games run, a progress report every minute shows each game's turn and how long that turn has taken, and
     marks a turn that runs 5 minutes or more as possibly stuck (`AITEST_PROGRESS`, `AITEST_STUCK`; 0 = off).

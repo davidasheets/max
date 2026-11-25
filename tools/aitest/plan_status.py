@@ -26,15 +26,16 @@ def game_ids(spec_path):
 
 
 def failed_ids(results_dir, version):
-    """games that failed with this AI version (entries of older versions, or without one, do not count)"""
-    ids = set()
+    """games that failed with this AI version (entries of older versions, or without one, do not count): id -> the
+    last failure entry of the game"""
+    ids = {}
     try:
         with open(os.path.join(results_dir, "failures.jsonl")) as f:
             for line in f:
                 try:
                     entry = json.loads(line)
                     if entry.get("ai_version") == version:
-                        ids.add(entry["id"])
+                        ids[entry["id"]] = entry
                 except (ValueError, KeyError, AttributeError):
                     pass
     except OSError:
@@ -42,11 +43,30 @@ def failed_ids(results_dir, version):
     return ids
 
 
+SIGNALS = {-4: "SIGILL", -6: "SIGABRT", -7: "SIGBUS", -8: "SIGFPE", -9: "SIGKILL", -11: "SIGSEGV"}
+
+
+def failure_kind(reason):
+    """timeout, crash or other, and the detail, from the reason run.py wrote"""
+    if reason.startswith("timeout"):
+        return "timeout", reason
+    if reason.startswith("exit code"):
+        try:
+            code = int(reason.split()[-1])
+        except ValueError:
+            return "other", reason
+        if code < 0:
+            return "crash", "%s (%s)" % (reason, SIGNALS.get(code, "signal %d" % -code))
+        return "crash", reason
+    return "other", reason
+
+
 def main():
     plan = sys.argv[1]
     pattern = sys.argv[2] if len(sys.argv) > 2 else ""
     version = run.read_ai_version()
     totals = [0, 0, 0, 0]
+    failed_games = []
 
     print("%-32s %7s %9s %7s %12s" % ("experiment", "games", "finished", "failed", "not played"))
     for spec in sorted(os.listdir(plan)):
@@ -61,6 +81,7 @@ def main():
                 finished += 1
             elif gid in failed_before:
                 failed += 1
+                failed_games.append(failed_before[gid])
         missing = len(ids) - finished - failed
         print("%-32s %7d %9d %7d %12d" % (name, len(ids), finished, failed, missing))
         for i, value in enumerate((len(ids), finished, failed, missing)):
@@ -68,8 +89,13 @@ def main():
 
     print("%-32s %7d %9d %7d %12d" % ("total", *totals))
     if totals[2]:
-        print("%d games failed (crash or timeout, see results/<experiment>/failures.jsonl); the next run plays them "
-              "again" % totals[2])
+        print()
+        print("failed games (%d; details and the last log lines in results/<experiment>/failures.jsonl and "
+              "results/<experiment>/crashes/; the next run plays them again):" % totals[2])
+        width = max(len(entry["id"]) for entry in failed_games)
+        for entry in failed_games:
+            kind, detail = failure_kind(str(entry.get("reason", "")))
+            print("  %-*s  %-7s  %s" % (width, entry["id"], kind, detail))
 
 
 if __name__ == "__main__":
