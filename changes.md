@@ -348,6 +348,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   power or material at the moment one of its mines exploded, it picked that mine again and again, and the turn never
   ended.
 - A building that finishes growing next to a building that is blowing up joins a complex without crashing.
+- A computer bulldozer sent to scavenge rubble where a large pile lies over a small one could be handed the job and
+  give it back many thousand times a turn (the pile it checked for danger was not the one it was sent to clear), and
+  late turns of that computer player took a minute each. It now picks only piles it can clear.
 - An attack whose target is already gone does not crash when a scout or other spotter is offered to it.
 - A damaged unit whose repair unit cannot reach it no longer asks for that same repair unit again and again for the
   rest of the turn (a computer turn could take over a minute); it tries again the next turn.

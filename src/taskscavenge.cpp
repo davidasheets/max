@@ -96,15 +96,23 @@ bool TaskScavenge::Execute(UnitInfo& unit) {
         for (auto it = UnitsManager_GroundCoverUnits.Begin(), it_end = UnitsManager_GroundCoverUnits.End();
              it != it_end; ++it) {
             if ((*it).IsVisibleToTeam(m_team) && ((*it).GetUnitType() == SMLRUBLE || (*it).GetUnitType() == LRGRUBLE)) {
-                Point position((*it).grid_x, (*it).grid_y);
+                /* the rubble removal works on the rubble that Access_GetRemovableRubble finds on the square, which can
+                 * be another pile than this one (a large pile over a small one); checked at this pile's square, a
+                 * pile in danger was handed over, given back at once, and handed over again without end
+                 */
+                UnitInfo* rubble = Access_GetRemovableRubble(m_team, (*it).grid_x, (*it).grid_y);
 
-                distance = Access_GetSquaredDistance(&unit, it->Get());
+                if (rubble) {
+                    Point position(rubble->grid_x, rubble->grid_y);
 
-                if ((!target || distance < minimum_distance) &&
-                    !Ai_IsDangerousLocation(&unit, position, CAUTION_LEVEL_AVOID_ALL_DAMAGE, true) &&
-                    Access_GetRemovableRubble(m_team, (*it).grid_x, (*it).grid_y)) {
-                    target = it->Get();
-                    minimum_distance = distance;
+                    distance = Access_GetSquaredDistance(&unit, rubble);
+
+                    if ((!target || distance < minimum_distance) &&
+                        Access_GetRemovableRubble(m_team, rubble->grid_x, rubble->grid_y) == rubble &&
+                        !Ai_IsDangerousLocation(&unit, position, CAUTION_LEVEL_AVOID_ALL_DAMAGE, true)) {
+                        target = rubble;
+                        minimum_distance = distance;
+                    }
                 }
             }
         }
