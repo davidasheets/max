@@ -351,6 +351,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - A computer bulldozer sent to scavenge rubble where a large pile lies over a small one could be handed the job and
   give it back many thousand times a turn (the pile it checked for danger was not the one it was sent to clear), and
   late turns of that computer player took a minute each. It now picks only piles it can clear.
+- The list of computer units waiting to react to an enemy took the same unit again each time an enemy came in range
+  and kept units that could not react, growing to tens of thousands of entries in long games; it was walked on every
+  tick, which made late turns of long games several times slower. A unit is in it once, destroyed units leave it.
 - An attack whose target is already gone does not crash when a scout or other spotter is offered to it.
 - A damaged unit whose repair unit cannot reach it no longer asks for that same repair unit again and again for the
   rest of the turn (a computer turn could take over a minute); it tries again the next turn.

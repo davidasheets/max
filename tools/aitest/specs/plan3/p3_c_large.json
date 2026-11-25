@@ -14,7 +14,6 @@
   ],
   "teams": 4,
   "layout": "rotate",
-  "timeout": 2400,
   "game": {
     "opponent": "expert",
     "start_gold": 150,
@@ -24,7 +23,8 @@
     "alien_derelicts": 0,
     "play_mode": "simultaneous",
     "victory_type": "duration",
-    "victory_limit": 400
+    "victory_limit": 400,
+    "timeout": 2400
   },
   "arms": {
     "Balanced": {

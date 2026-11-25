@@ -48,7 +48,7 @@ tools\aitest\run_plan.bat tools/aitest/specs/plan3
 ```
 
 Everything else as in plan 2 (stop and start at any time, a third argument filters the experiments, e.g. `... plan3 0
-p3_a`, a fourth sets the timeout). Timeouts: A 450 s, B 1,600 s, C 2,400 s. Expect about an hour for A, 30-50 minutes
+p3_a`, a fourth sets the timeout). Timeouts: A 450 s, B 2,400 s, C 2,400 s. Expect about an hour for A, 30-50 minutes
 for B and 20-40 for C.
 
 ## What Claude will look at

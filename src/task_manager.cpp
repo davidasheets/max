@@ -283,6 +283,13 @@ void TaskManager::CheckComputerReactions() {
 
             if (Ai_GetReactionState() == AI_REACTION_STATE_IDLE) {
                 for (auto it = units_to_check.Begin(), it_end = units_to_check.End(); it != it_end; ++it) {
+                    /* a destroyed unit never reacts again */
+                    if ((*it).hits <= 0) {
+                        units_to_check.Remove(*it);
+
+                        continue;
+                    }
+
                     if (GameManager_IsActiveTurn((*it).team) && (*it).hits > 0 && (*it).speed > 0 &&
                         Task_IsReadyToTakeOrders(it->Get()) &&
                         UnitsManager_TeamInfo[(*it).team].team_type == TEAM_TYPE_COMPUTER) {
@@ -319,7 +326,7 @@ void TaskManager::CollectPotentialAttackTargets(UnitInfo* unit) {
                 if ((*it).team != unit->team && (*it).IsVisibleToTeam(unit->team) &&
                     UnitsManager_TeamInfo[(*it).team].team_type == TEAM_TYPE_COMPUTER &&
                     Access_GetSquaredDistance(it->Get(), unit) <= range) {
-                    units_to_check.PushBack(*it);
+                    EnqueueUnitForReactionCheck(*it);
                 }
             }
         }
@@ -330,14 +337,22 @@ void TaskManager::CollectPotentialAttackTargets(UnitInfo* unit) {
                 if ((*it).team != unit->team && (*it).IsVisibleToTeam(unit->team) &&
                     UnitsManager_TeamInfo[(*it).team].team_type == TEAM_TYPE_COMPUTER &&
                     Access_GetSquaredDistance(it->Get(), unit) <= range) {
-                    units_to_check.PushBack(*it);
+                    EnqueueUnitForReactionCheck(*it);
                 }
             }
         }
     }
 }
 
-void TaskManager::EnqueueUnitForReactionCheck(UnitInfo& unit) { units_to_check.PushBack(unit); }
+void TaskManager::EnqueueUnitForReactionCheck(UnitInfo& unit) {
+    /* once per unit: a unit was added again each time an enemy came within range of it, and one that could not react
+     * (no moves left, busy) stayed in the list, which grew to tens of thousands of entries in long games and was walked
+     * on every tick
+     */
+    if (units_to_check.Find(unit) == units_to_check.End()) {
+        units_to_check.PushBack(unit);
+    }
+}
 
 void TaskManager::CreateBuilding(ResourceID unit_type, uint16_t team, Point site, Task* task) {
     if (IsUnitNeeded(unit_type, team, task->GetPriority())) {

@@ -43,7 +43,7 @@ Variants (all Balanced plus Mines per factory 2):
 tools\aitest\run_plan.bat tools/aitest/specs/plan4
 ```
 
-Expect about an hour for A, 35 minutes for B and 40-50 minutes for C (timeouts 450 s, 450 s, 1,600 s).
+Expect about an hour for A, 35 minutes for B and 40-50 minutes for C (timeouts 450 s, 450 s, 2,400 s).
 
 ## What Claude will look at
 

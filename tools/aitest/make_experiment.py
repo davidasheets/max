@@ -75,6 +75,9 @@ def main():
     maps = [None] if load else spec.get("maps", ["GREEN_3"])
     layout = spec.get("layout", "rotate")
     base_game = dict(spec.get("game", {}))
+    # "timeout" belongs in "game"; one at the top of the spec was ignored (plan 3 and 4 had it there), so take it too
+    if "timeout" in spec and "timeout" not in base_game:
+        base_game["timeout"] = spec["timeout"]
 
     # a duration game ends at its victory limit: from that turn on the computer players stop building (they treat the
     # game as over), so a limit at or below the turns played spoils the rest of the game (plan 1 ended at turn 100)
