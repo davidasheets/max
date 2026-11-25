@@ -62,14 +62,34 @@ bool TaskObtainUnits::IsValidCandidate(UnitInfo* unit, bool mode) {
         Task* task = unit->GetTask();
 
         if (task) {
-            if (mode) {
+            /* a unit the requesting task already has (directly or through one of its subtasks, e.g. a move) is not a
+             * new one: with a priority override above the requester's own priority (more surveyors than one) the
+             * task took its own surveyor back again and again instead of getting another one built
+             */
+            bool is_own_unit = false;
+
+            for (Task* owner = task; owner; owner = owner->GetParent()) {
+                if (owner == &*m_parent) {
+                    is_own_unit = true;
+                    break;
+                }
+            }
+
+            if (mode || is_own_unit) {
                 result = false;
 
             } else if (!task->IsUnitTransferable(*unit)) {
                 result = false;
 
             } else {
-                result = task->ComparePriority(GetPriority()) > 0;
+                /* a priority override (more surveyors than one) only hurries the factories: units held by other
+                 * tasks are taken at the requester's own priority, else the surveyors went back and forth between
+                 * the survey and the mine search, each taking the other's every turn
+                 */
+                const uint16_t take_priority =
+                    (priority_override && m_parent != nullptr) ? m_parent->GetPriority() : GetPriority();
+
+                result = task->ComparePriority(take_priority) > 0;
             }
 
         } else {
