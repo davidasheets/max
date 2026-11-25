@@ -1872,6 +1872,14 @@ void TaskManageBuildings::UpdateAccessMap(AccessMap& access_map, TaskCreateBuild
     }
 }
 
+/* Radar cover: the buildings that want to be inside the scan of a radar. Turrets and other units with an attack have
+ * the radar rule of the original game, connectors, roads, bridges and platforms do not count, a radar sees itself.
+ */
+static bool TaskManageBuildings_IsRadarCoverType(ResourceID unit_type) {
+    return unit_type != RADAR && unit_type != CNCT_4W && unit_type != ROAD && unit_type != WTRPLTFM &&
+           unit_type != BRIDGE && unit_type != BLOCK;
+}
+
 bool TaskManageBuildings::EvaluateNeedForRadar(AccessMap& access_map, TaskCreateBuilding* task) {
     int32_t unit_scan =
         UnitsManager_TeamInfo[m_team].team_units->GetCurrentUnitValues(RADAR)->GetAttribute(ATTRIB_SCAN);
@@ -1917,6 +1925,43 @@ bool TaskManageBuildings::EvaluateNeedForRadar(AccessMap& access_map, TaskCreate
                     }
 
                 } while (walker.FindNext());
+            }
+        }
+    }
+
+    if (AiEconomy_Get(m_team, AI_ECONOMY_RADAR_COVER)) {
+        /* every other building, built or actively built, inside the scan of a radar, weighted like the turrets */
+        const auto mark_uncovered = [&](Point position) {
+            if (!IsSiteWithinRadarRange(position, 0, task)) {
+                ZoneWalker walker(position, unit_scan);
+
+                is_radar_needed = true;
+
+                do {
+                    if (!TaskManageBuildings_IsSiteValuable(*walker.GetCurrentLocation(), m_team) &&
+                        Access_GetModifiedSurfaceType(walker.GetGridX(), walker.GetGridY()) != SURFACE_TYPE_AIR) {
+                        ++access_map(walker.GetGridX(), walker.GetGridY());
+                    }
+
+                } while (walker.FindNext());
+            }
+        };
+
+        for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
+            if (((*it).flags & BUILDING) && TaskManageBuildings_IsRadarCoverType((*it).GetUnitType()) &&
+                (*it).GetBaseValues()->GetAttribute(ATTRIB_ATTACK) <= 0) {
+                mark_uncovered(Point((*it).grid_x, (*it).grid_y));
+            }
+        }
+
+        for (auto it = tasks.Begin(), it_end = tasks.End(); it != it_end; ++it) {
+            const ResourceID unit_type = (*it).GetUnitType();
+
+            if ((*it).IsActivelyBuilding() && (ResourceManager_GetUnit(unit_type).GetFlags() & BUILDING) &&
+                TaskManageBuildings_IsRadarCoverType(unit_type) &&
+                UnitsManager_TeamInfo[m_team].team_units->GetCurrentUnitValues(unit_type)->GetAttribute(
+                    ATTRIB_ATTACK) <= 0) {
+                mark_uncovered((*it).DeterminePosition());
             }
         }
     }
@@ -2393,6 +2438,22 @@ void TaskManageBuildings::AddUnit(UnitInfo& unit) {
     }
 }
 
+/* Artillery: the assistant is added when the value is on and the turret can be built, at the difficulty of the gun
+ * turret, at the creation of the manager and at the start of every turn after it (a value changed in the dialog takes
+ * effect on the next turn). The assistant orders nothing while the value is off.
+ */
+void TaskManageBuildings::AddArtilleryAssistant() {
+    if (!has_artillery_assistant && AiEconomy_Get(m_team, AI_ECONOMY_ARTILLERY) &&
+        ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_APPRENTICE &&
+        Builder_IsBuildable(m_team, ARTYTRRT)) {
+        SmartPointer<TaskDefenseAssistant> task(new (std::nothrow) TaskDefenseAssistant(this, ARTYTRRT));
+
+        has_artillery_assistant = true;
+
+        TaskManager.AppendTask(*task);
+    }
+}
+
 void TaskManageBuildings::Init() {
     /* a fortress builds all three kinds of turrets at every difficulty, the others only gun turrets below Average */
     const bool is_fortress = AiPlayer_Teams[m_team].GetStrategy() == AI_STRATEGY_FORTRESS;
@@ -2412,6 +2473,8 @@ void TaskManageBuildings::Init() {
 
             TaskManager.AppendTask(*task);
         }
+
+        AddArtilleryAssistant();
     }
 
     if (opponent >= OPPONENT_TYPE_AVERAGE || (is_fortress && opponent >= OPPONENT_TYPE_APPRENTICE)) {
@@ -2451,6 +2514,7 @@ void TaskManageBuildings::BeginTurn() {
     AILOG(log, "Manage buildings: begin turn.");
 
     MouseEvent::ProcessInput();
+    AddArtilleryAssistant();
     CheckNeeds();
 
     if (!IsScheduledForTurnEnd()) {

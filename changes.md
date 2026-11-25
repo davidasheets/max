@@ -278,6 +278,7 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   - minimum mines, mine every N turns, maximum mines;
   - surveyors and coordinated surveyors;
   - defense depth and defense orders;
+  - early defense (turrets first until a turn), artillery turrets, radar cover (all buildings in a radar's scan);
   - builders (mines per builder) and first factory;
   - mines per factory, mine cover, material priority, survey first;
   - build speed (#45).
@@ -432,7 +433,7 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Autoplay (#66):** computer-only games without a screen, with metrics per team and turn (`MAX_AUTOPLAY`). Games are
   repeatable. Each tick has the same think budget, counted in checks; a building site search uses up a share of it as
   it uses up the time of a tick in a normal game.
-  - Settings for each team: economy, strategy, clan, loadout and test switches.
+  - Settings for each team: economy, research weights, strategy, clan, loadout and test switches.
   - Path searches run on the game thread, which is faster than handing each one to the worker thread and waiting.
   - Can start from a save, and can stop early once one team leads clearly.
 - **Metrics:**

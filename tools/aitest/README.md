@@ -150,8 +150,15 @@ Each arm is the entry of one team:
   | `ai_economy_mine_cover` | 0/1 |
   | `ai_economy_material_priority` | 0/1 |
   | `ai_economy_survey_first` | 0/1 |
+  | `ai_economy_early_defense` | 0-60 turns, steps of 10 |
+  | `ai_economy_artillery` | 0/1 |
+  | `ai_economy_radar_cover` | 0/1 |
   | `ai_economy_build_speed` | 0 by strategy, 1 original, 2 x1 only, 3 by need, 4 prefer x4, 5 by surplus, 6 early rush, 7 military x4 |
 
+- **`research`:** an object of AI research weights for this team only (the other teams keep the original weights):
+  `ai_research_attack`, `_shots`, `_range`, `_armor`, `_hits`, `_speed`, `_scan` and `_cost`, each 0-300 in steps of 25
+  (the `ai_research_` prefix may be left out). 100 is the original preference (cost 0), more favors the topic and 0
+  never picks it. The values are written into the team's `config` line as `research`.
 - **`strategy`:** 0 random, 1 defensive, 2 missiles, 3 air, 4 sea, 5 scout horde, 6 tank horde, 7 fast attack,
   8 combined arms, 9 espionage, 10 fortress.
 - **`clan`:** 0-7. Leave it out for a random clan; clans give units different values, so fix it when comparing

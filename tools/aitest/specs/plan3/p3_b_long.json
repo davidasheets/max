@@ -1,0 +1,74 @@
+{
+  "name": "p3_b_long",
+  "turns": 300,
+  "maps": [
+    "GREEN_3",
+    "DESERT_6",
+    "SNOW_2",
+    "CRATER_3"
+  ],
+  "seeds": [
+    301,
+    302,
+    303
+  ],
+  "teams": 4,
+  "layout": "rotate",
+  "timeout": 1600,
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 400
+  },
+  "arms": {
+    "Balanced": {
+      "economy": "Balanced"
+    },
+    "mpf2": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_mines_per_factory": 2
+      }
+    },
+    "bastion": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_mines_per_factory": 2,
+        "ai_economy_min_mines": 3,
+        "ai_economy_mine_turns": 15,
+        "ai_economy_material_priority": 1,
+        "ai_economy_surveyors": 3,
+        "ai_economy_survey_coordination": 1,
+        "ai_economy_early_defense": 30,
+        "ai_economy_defense_depth": 2,
+        "ai_economy_defense_orders": 2
+      }
+    },
+    "bastion_full": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_mines_per_factory": 2,
+        "ai_economy_min_mines": 3,
+        "ai_economy_mine_turns": 15,
+        "ai_economy_material_priority": 1,
+        "ai_economy_surveyors": 3,
+        "ai_economy_survey_coordination": 1,
+        "ai_economy_early_defense": 30,
+        "ai_economy_defense_depth": 2,
+        "ai_economy_defense_orders": 2,
+        "ai_economy_artillery": 1,
+        "ai_economy_radar_cover": 1
+      },
+      "research": {
+        "ai_research_range": 300,
+        "ai_research_scan": 200
+      }
+    }
+  }
+}

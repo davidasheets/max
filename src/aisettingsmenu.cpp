@@ -239,7 +239,8 @@ struct AiEconomyRows {
 
     static bool IsChoice(int32_t row) {
         return row == AI_ECONOMY_FIRST || row == AI_ECONOMY_SURVEY_COORDINATION || row == AI_ECONOMY_MINE_COVER ||
-               row == AI_ECONOMY_MATERIAL_PRIORITY || row == AI_ECONOMY_SURVEY_FIRST || row == AI_ECONOMY_BUILD_SPEED;
+               row == AI_ECONOMY_MATERIAL_PRIORITY || row == AI_ECONOMY_SURVEY_FIRST || row == AI_ECONOMY_BUILD_SPEED ||
+               row == AI_ECONOMY_ARTILLERY || row == AI_ECONOMY_RADAR_COVER;
     }
     static bool IsActive(const Config& config, int32_t row) { return true; }
 

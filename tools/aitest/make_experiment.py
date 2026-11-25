@@ -31,6 +31,8 @@ stops it (default 3 x turns x AITEST_SEC_PER_TURN x teams / 4).
 
 An arm is a team entry of the autoplay file: "economy" (a preset name, or an object with "preset" and any
 ai_economy_* values, see src/aieconomy.cpp), "strategy" (0 random, 1 defensive ... 10 fortress), "clan" (0-7),
+"research" (an object of ai_research_* values, the AI research weights of that team only, see src/airesearch.cpp:
+attack, shots, range, armor, hits, speed, scan, cost; 100 is the original preference, 0 never picks the topic),
 "switches" (the test switches of src/autoplay.hpp), "loadout". The arm's name is put in its "tag", so the results group
 by it.
 

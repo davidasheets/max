@@ -36,7 +36,10 @@ class TaskManageBuildings : public Task {
     const char* mining_status{"not checked yet"};
     /* a mine for the minimum mines: any site with enough resources, not only those of the material that is short */
     bool mining_for_minimum{false};
+    /* the assistant for artillery turrets was added (the value Artillery is on and the turret can be built) */
+    bool has_artillery_assistant{false};
 
+    void AddArtilleryAssistant();
     bool IsFactoryNeededForMines(ResourceID unit_type);
     bool IsSurveyedSite(Point site, ResourceID unit_type);
     static bool IsSurveyFirstType(ResourceID unit_type);

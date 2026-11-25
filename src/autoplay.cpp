@@ -40,6 +40,7 @@
 #include "aieconomy.hpp"
 #include "ailoadout.hpp"
 #include "aiplayer.hpp"
+#include "airesearch.hpp"
 #include "cargo.hpp"
 #include "complex.hpp"
 #include "custommaps.hpp"
@@ -70,6 +71,8 @@ namespace {
 struct AutoplayTeam {
     std::string label;
     AiEconomyConfig economy;
+    /* the AI research weights of the team (the "research" object of the entry), the defaults when not set */
+    AiResearchConfig research;
     int32_t clan{TEAM_CLAN_RANDOM};
     int32_t strategy{0};
     std::array<int32_t, AUTOPLAY_SWITCH_COUNT> switch_values{};
@@ -80,6 +83,8 @@ struct AutoplayTeam {
     json loadout;
     /* the entry sets the economy (a game that is loaded from a save keeps the saved economy of the other teams) */
     bool economy_set{false};
+    /* the entry sets research weights */
+    bool research_set{false};
 };
 
 /* the names of the switches in the game file, in the order of AutoplaySwitch */
@@ -188,6 +193,18 @@ int32_t Autoplay_FindValue(const std::string& key) {
     return -1;
 }
 
+int32_t Autoplay_FindResearchValue(const std::string& key) {
+    const std::string full = key.starts_with("ai_research_") ? key : "ai_research_" + key;
+
+    for (int32_t i = 0; i < AI_RESEARCH_COUNT; ++i) {
+        if (full == AiResearch_GetValueInfo(i).key) {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
 int32_t Autoplay_FindPreset(const std::string& name) {
     for (int32_t i = 0; i < AI_ECONOMY_PRESET_COUNT; ++i) {
         if (Autoplay_Lower(AiEconomy_GetPresetName(i)) == Autoplay_Lower(name)) {
@@ -203,6 +220,7 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
     const auto balanced = AiEconomy_GetPresetConfig(AI_ECONOMY_PRESET_BALANCED);
 
     team.economy = balanced;
+    team.research = AiResearch_GetPresetConfig(AI_RESEARCH_PRESET_BALANCED);
     team.label = AiEconomy_GetPresetName(AI_ECONOMY_PRESET_BALANCED);
 
     if (!entry.is_object()) {
@@ -263,6 +281,36 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
 
         team.economy = AiEconomy_Clamp(team.economy);
         team.label += label;
+    }
+
+    /* research weights of this team only, an object of ai_research_* values (the key may leave out the prefix) */
+    if (entry.contains("research")) {
+        const json& research = entry["research"];
+
+        if (!research.is_object()) {
+            Autoplay_Fail("research must be an object of ai_research_* values");
+        }
+
+        team.research_set = true;
+
+        for (const auto& [key, value] : research.items()) {
+            const int32_t index = Autoplay_FindResearchValue(key);
+
+            if (index < 0) {
+                Autoplay_Fail("unknown research value " + key);
+            }
+
+            if (!value.is_number_integer()) {
+                Autoplay_Fail("the research value " + key + " needs an integer");
+            }
+
+            team.research.values[index] = value.get<int32_t>();
+
+            team.label += "+research_" + (key.starts_with("ai_research_") ? key.substr(12) : key) + "=" +
+                          std::to_string(value.get<int32_t>());
+        }
+
+        team.research = AiResearch_Clamp(team.research);
     }
 
     /* a free word that keeps teams apart in the results that the rest of the label does not, e.g. a clan */
@@ -494,6 +542,11 @@ void Autoplay_ApplySettings() {
 
     economy.all = AiEconomy_GetPresetConfig(AI_ECONOMY_PRESET_BALANCED);
 
+    /* research weights: those of the original game, a team with a "research" object has values of its own */
+    AiResearchTeamConfigs research;
+
+    research.all = AiResearch_GetPresetConfig(AI_RESEARCH_PRESET_BALANCED);
+
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
         const bool is_used = team < static_cast<int32_t>(config.teams.size());
 
@@ -532,10 +585,15 @@ void Autoplay_ApplySettings() {
             settings->SetStringValue(AiLoadout_GetSettingKey(team), loadout_file);
 
             economy.teams[team] = config.teams[team].economy;
+
+            if (config.teams[team].research_set) {
+                research.teams[team] = config.teams[team].research;
+            }
         }
     }
 
     AiEconomy_SetSettingsTeamConfigs(economy);
+    AiResearch_SetSettingsTeamConfigs(research);
 }
 
 /* the counts of a team, all of them integers */
@@ -563,6 +621,7 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     int64_t turrets_aa{0};
     int64_t turrets_missile{0};
     int64_t turrets_artillery{0};
+    int64_t radars{0};
     int64_t builders{0};
     int64_t mined_raw{0};
     int64_t mined_fuel{0};
@@ -687,6 +746,10 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
 
                 case ARTYTRRT: {
                     ++turrets_artillery;
+                } break;
+
+                case RADAR: {
+                    ++radars;
                 } break;
 
                 case CONSTRCT: {
@@ -839,6 +902,7 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     line["turrets_aa"] = turrets_aa;
     line["turrets_missile"] = turrets_missile;
     line["turrets_artillery"] = turrets_artillery;
+    line["radars"] = radars;
     line["builders"] = builders;
     line["gun_cover2_pct"] = targets.empty() ? 0 : (covered * 100) / static_cast<int64_t>(targets.size());
     {
@@ -887,6 +951,13 @@ void Autoplay_WriteConfigLines() {
         json line;
         json values = json::object();
         json switches = json::object();
+        json research_values = json::object();
+
+        for (int32_t i = 0; i < AI_RESEARCH_COUNT; ++i) {
+            const std::string key = AiResearch_GetValueInfo(i).key;
+
+            research_values[key.starts_with("ai_research_") ? key.substr(12) : key] = AiResearch_Get(team, i);
+        }
 
         for (int32_t i = 0; i < AI_ECONOMY_COUNT; ++i) {
             const std::string key = AiEconomy_GetValueInfo(i).key;
@@ -907,6 +978,7 @@ void Autoplay_WriteConfigLines() {
         line["strategy_set"] = entry.strategy;
         line["clan"] = entry.clan;
         line["economy"] = values;
+        line["research"] = research_values;
         line["switches"] = switches;
 
         if (!entry.loadout.is_null()) {
@@ -1244,6 +1316,7 @@ void Autoplay_AfterLoad() {
     }
 
     AiEconomyTeamConfigs economy = AiEconomy_GetTeamConfigs();
+    AiResearchTeamConfigs research = AiResearch_GetTeamConfigs();
 
     for (uint16_t team = PLAYER_TEAM_RED; team < team_count; ++team) {
         CTInfo& info = UnitsManager_TeamInfo[team];
@@ -1269,6 +1342,10 @@ void Autoplay_AfterLoad() {
             economy.teams[team] = entry.economy;
         }
 
+        if (entry.research_set) {
+            research.teams[team] = entry.research;
+        }
+
         if (entry.strategy > 0) {
             settings->SetNumericValue(menu_team_computer_strategy_setting[team], entry.strategy);
 
@@ -1277,6 +1354,7 @@ void Autoplay_AfterLoad() {
     }
 
     AiEconomy_SetTeamConfigs(economy);
+    AiResearch_SetTeamConfigs(research);
 
     /* the rules of the save */
     config.victory_type = ini_setting_victory_type;

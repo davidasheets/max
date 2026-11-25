@@ -83,6 +83,12 @@ enum AiEconomyValue : int32_t {
     AI_ECONOMY_SURVEY_FIRST,
     /* how fast builders and factories work, an AiEconomyBuildSpeed */
     AI_ECONOMY_BUILD_SPEED,
+    /* turn until which the turret orders go before the other building jobs, 0 is off */
+    AI_ECONOMY_EARLY_DEFENSE,
+    /* 1 also builds artillery turrets */
+    AI_ECONOMY_ARTILLERY,
+    /* 1 wants every building inside the scan of a radar */
+    AI_ECONOMY_RADAR_COVER,
     AI_ECONOMY_COUNT
 };
 
@@ -176,7 +182,7 @@ void AiEconomy_ClearSettingsTeamConfig(int32_t team);
 
 /* The AI Economy dialog shows the values on pages of related rows. */
 constexpr int32_t AI_ECONOMY_PAGE_COUNT{2};
-constexpr int32_t AI_ECONOMY_PAGE_ROWS{11};
+constexpr int32_t AI_ECONOMY_PAGE_ROWS{14};
 /* the rows of \p page, up to AI_ECONOMY_PAGE_ROWS */
 [[nodiscard]] int32_t AiEconomy_GetPageRows(int32_t page);
 /* the value shown in \p row of \p page */

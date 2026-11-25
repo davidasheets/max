@@ -1098,6 +1098,24 @@
 		"de41": {
 			"en-US": "Yes: the mouse wheel scrolls the lists, texts and pages of the menus and changes the sliders (reports, build, upgrade, purchase and repair menus, help, Save and Load, the pages of the settings dialogs, transfer and allocation) when the pointer is over them. No: as in the original game, the wheel does nothing in the menus. The wheel zoom of the map does not change."
 		},
+		"de42": {
+			"en-US": "Early defense"
+		},
+		"de43": {
+			"en-US": "Artillery turrets"
+		},
+		"de44": {
+			"en-US": "Radar cover"
+		},
+		"de45": {
+			"en-US": "Until this turn the computer gives its turret orders a higher priority (right after power stations, before habitats, radars, factories and the rest), so builders take them first. Off is the original game."
+		},
+		"de46": {
+			"en-US": "On: the computer also builds artillery turrets (ground only), by the same depth and orders as the other turrets. Off is the original game."
+		},
+		"de47": {
+			"en-US": "On: every building, not only the turrets, wants to be inside the scan of a radar, and radars go where they cover most. Off is the original game."
+		},
 		"d7d0": {
 			"en-US": "New %s available",
 			"fr-FR": "%s available",

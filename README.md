@@ -193,6 +193,9 @@ the game being played or, opened from the Setup screen of the main menu, for new
 | Coordinated surveyors | Off | On keeps the surveyors of this computer player apart, see Coordinated surveyors below |
 | Defense depth | 1 | defensive turrets of each type (gun, anti aircraft, missile) the computer wants in range of every building; 1 is the original game |
 | Defense orders | 1 | turret orders of each type the computer gives per turn; 1 is the original game |
+| Early defense | Off | until this turn (10 to 60 in steps of 10) the turret orders of the computer have a higher priority than all building jobs after power stations (habitats, radars, mines for replacement, factories, research), so its builders take them first; later they have the normal priority; Off is the original game |
+| Artillery turrets | Off | On: the computer also builds artillery turrets (ground only, no cover against aircraft) with the defense depth and orders of the other turrets, from Apprentice up like gun turrets; a change in a game takes effect on the next turn; Off is the original game |
+| Radar cover | Off | On: every building of the computer (mines, factories, power, habitats, research, ...), not only its turrets, wants to be inside the scan of a radar, and radars go where they cover most buildings (connectors and roads do not count); Off is the original game |
 | Mines per builder | Off | keeps one builder (constructor or engineer) for this many mines, more builders are ordered while the team has fewer, and planned mines that wait for a constructor neither fill the job queue of the constructors nor stop a constructor from being ordered (up to 6); Off is the original game |
 | First factory | Off | no new factory until the team has this many mines, the factories it starts with stay, its first light vehicle plant (surveyors, scouts) is always allowed and its first heavy vehicle plant when it has no constructor or more mines wait than it has constructors; Off is the original game |
 | Mines per factory | Off | mines kept at least for every factory the computer has, so the economy grows with its production |
@@ -204,7 +207,7 @@ the game being played or, opened from the Setup screen of the main menu, for new
 The dialog shows the values on two pages, chosen with the Page row under the Preset row: Mines (Economy first, Minimum
 mines, Mine every, Mines per factory, Maximum mines, Material priority, the surpluses and the stockpile weight) and
 Building and defense (Build speed, the factory values, Mines per builder, the surveyor values, Survey first and the
-defense values).
+defense values: depth, orders, Early defense, Artillery turrets, Radar cover and Mine cover).
 A mine for the minimum may also lie up to 14 squares from the computer's buildings instead of 10.
 
 A mine for the minimum mines (Minimum mines, Mine every, Mines per factory) takes any surveyed site with 3 or more
@@ -302,6 +305,8 @@ The same presets for the rows added later:
 | Large Map | 1 | 1 | 3 | Off | 2 | On | On | Off |
 | Fortress | 2 | 2 | 2 | 4 mines | Off | Off | On | Off |
 | Early Economy | 1 | 1 | 3 | Off | 2 | On | On | Off |
+
+Every preset keeps Early defense, Artillery turrets and Radar cover Off, the original game.
 
 ### AI research
 

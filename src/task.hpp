@@ -133,6 +133,8 @@ enum : uint16_t {
     TASK_PRIORITY_BUILDING_CONNECTOR = 0x0800,    // connector (CNCT_4W) construction
     TASK_PRIORITY_BUILDING_DUMP = 0x0A00,         // storage (ADUMP, FDUMP, GOLDSM) construction
     TASK_PRIORITY_BUILDING_POWER = 0x0B00,        // power station/generator construction
+    // defense turret construction during the early defense turns (AI economy value), between power and habitat
+    TASK_PRIORITY_BUILDING_DEFENSE_EARLY = 0x0B80,
     TASK_PRIORITY_BUILDING_HABITAT = 0x0C00,      // habitat construction
     TASK_PRIORITY_BUILDING_RADAR = 0x0D00,        // radar construction
     TASK_PRIORITY_BUILDING_MEDIUM = 0x0E00,       // replacement mining station

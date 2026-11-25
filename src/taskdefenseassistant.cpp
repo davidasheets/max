@@ -22,6 +22,7 @@
 #include "taskdefenseassistant.hpp"
 
 #include "aieconomy.hpp"
+#include "game_manager.hpp"
 #include "task_manager.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
@@ -41,21 +42,30 @@ std::string TaskDefenseAssistant::WriteStatusLog() const {
 uint8_t TaskDefenseAssistant::GetType() const { return TaskType_TaskDefenseAssistant; }
 
 void TaskDefenseAssistant::BeginTurn() {
+    /* the assistant for artillery turrets stays when the value Artillery is switched off, it orders nothing then */
+    if (unit_type == ARTYTRRT && !AiEconomy_Get(m_team, AI_ECONOMY_ARTILLERY)) {
+        return;
+    }
+
     if (Task_EstimateTurnsTillMissionEnd(m_team) >=
         UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[m_team], unit_type)->GetAttribute(ATTRIB_TURNS)) {
         /* the original game wants one turret of the type near every building and orders one per turn */
         const int32_t depth = AiEconomy_Get(m_team, AI_ECONOMY_DEFENSE_DEPTH);
         const int32_t orders = AiEconomy_Get(m_team, AI_ECONOMY_DEFENSE_ORDERS);
+        /* early defense: until the turn the turrets are ordered before the jobs between power and defense */
+        const uint16_t priority = GameManager_TurnCounter < AiEconomy_Get(m_team, AI_ECONOMY_EARLY_DEFENSE)
+                                      ? TASK_PRIORITY_BUILDING_DEFENSE_EARLY
+                                      : TASK_PRIORITY_BUILDING_DEFENSE;
 
         for (int32_t i = 0; i < orders; ++i) {
             Point site;
 
-            if (!manager->FindDefenseSite(unit_type, nullptr, site, depth, TASK_PRIORITY_BUILDING_DEFENSE)) {
+            if (!manager->FindDefenseSite(unit_type, nullptr, site, depth, priority)) {
                 break;
             }
 
-            SmartPointer<TaskCreateBuilding> create_building_task(new (std::nothrow) TaskCreateBuilding(
-                this, TASK_PRIORITY_BUILDING_DEFENSE, unit_type, site, &*manager));
+            SmartPointer<TaskCreateBuilding> create_building_task(
+                new (std::nothrow) TaskCreateBuilding(this, priority, unit_type, site, &*manager));
 
             manager->AddCreateOrder(&*create_building_task);
         }
