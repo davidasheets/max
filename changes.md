@@ -279,6 +279,7 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   - surveyors and coordinated surveyors;
   - defense depth and defense orders;
   - early defense (turrets first until a turn), artillery turrets, radar cover (all buildings in a radar's scan);
+  - eco-spheres early (without the air plant, at a higher priority) and the eco-sphere share (eco-spheres per 10 factories);
   - builders (mines per builder) and first factory;
   - mines per factory, mine cover, material priority, survey first;
   - build speed (#45).

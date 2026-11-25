@@ -1093,7 +1093,19 @@ bool TaskManageBuildings::PlanNextBuildJob() {
                                        unit_count_shipyard + unit_count_trainhall;
 
             if (unit_count_lightplant > 0 && unit_count_landplant > 0) {
-                if (!GetUnitCount(AIRPLT, TASK_PRIORITY_BUILDING_HEAVY_PLANT) &&
+                /* Eco-spheres early: the first eco-sphere and its research center come before the air plant and all
+                 * eco-spheres are planned at a higher priority. Eco-sphere share: the ratio is the value, and the
+                 * eco-spheres of the ratio do not wait for the air plant.
+                 */
+                const bool is_early = AiEconomy_Get(m_team, AI_ECONOMY_ECOSPHERES_EARLY) != 0;
+                const int32_t ecosphere_share = AiEconomy_Get(m_team, AI_ECONOMY_ECOSPHERE_RATIO);
+                const int32_t greenhouse_ratio =
+                    ecosphere_share > 0 ? ecosphere_share : AiPlayer_Teams[m_team].GetGreenhouseRatio();
+                const uint16_t greenhouse_priority =
+                    is_early ? TASK_PRIORITY_BUILDING_GREENHOUSE_EARLY : TASK_PRIORITY_BUILDING_GREENHOUSE;
+                const bool is_air_plant_needed = ecosphere_share == 0;
+
+                if (!is_early && !GetUnitCount(AIRPLT, TASK_PRIORITY_BUILDING_HEAVY_PLANT) &&
                     CreateBuilding(AIRPLT, this, TASK_PRIORITY_BUILDING_HEAVY_PLANT)) {
                     return true;
                 }
@@ -1106,8 +1118,8 @@ bool TaskManageBuildings::PlanNextBuildJob() {
                 /* eco-spheres only score points; with elimination victory there are none to win */
                 const bool eco_spheres = ini_setting_victory_type != VICTORY_TYPE_ELIMINATION;
 
-                if (eco_spheres && !GetUnitCount(GREENHSE, TASK_PRIORITY_BUILDING_GREENHOUSE) &&
-                    CreateBuilding(GREENHSE, this, TASK_PRIORITY_BUILDING_GREENHOUSE)) {
+                if (eco_spheres && !GetUnitCount(GREENHSE, greenhouse_priority) &&
+                    CreateBuilding(GREENHSE, this, greenhouse_priority)) {
                     return true;
                 }
 
@@ -1116,16 +1128,20 @@ bool TaskManageBuildings::PlanNextBuildJob() {
                     return true;
                 }
 
-                if (unit_count_airplant > 0 && !eco_spheres) {
+                if (is_early && !GetUnitCount(AIRPLT, TASK_PRIORITY_BUILDING_HEAVY_PLANT) &&
+                    CreateBuilding(AIRPLT, this, TASK_PRIORITY_BUILDING_HEAVY_PLANT)) {
+                    return true;
+                }
+
+                if ((unit_count_airplant > 0 || !is_air_plant_needed) && !eco_spheres) {
                     /* the share of the economy that would go to eco-spheres goes to research centers instead */
-                    if (CreateBuildings((AiPlayer_Teams[m_team].GetGreenhouseRatio() * total_unit_count) / 10, RESEARCH,
+                    if (CreateBuildings((greenhouse_ratio * total_unit_count) / 10, RESEARCH,
                                         TASK_PRIORITY_BUILDING_UPGRADES)) {
                         return true;
                     }
 
-                } else if (unit_count_airplant > 0) {
-                    if (CreateBuildings((AiPlayer_Teams[m_team].GetGreenhouseRatio() * total_unit_count) / 10, GREENHSE,
-                                        TASK_PRIORITY_BUILDING_GREENHOUSE)) {
+                } else if (unit_count_airplant > 0 || !is_air_plant_needed) {
+                    if (CreateBuildings((greenhouse_ratio * total_unit_count) / 10, GREENHSE, greenhouse_priority)) {
                         return true;
                     }
 
@@ -1134,8 +1150,8 @@ bool TaskManageBuildings::PlanNextBuildJob() {
                         return true;
                     }
 
-                    if (IsSupremeTeam(m_team) && CreateBuildings(GetHighestGreenHouseCount(m_team) + 1, GREENHSE,
-                                                                 TASK_PRIORITY_BUILDING_GREENHOUSE)) {
+                    if (IsSupremeTeam(m_team) &&
+                        CreateBuildings(GetHighestGreenHouseCount(m_team) + 1, GREENHSE, greenhouse_priority)) {
                         return true;
                     }
                 }

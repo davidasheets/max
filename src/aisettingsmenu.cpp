@@ -235,12 +235,17 @@ struct AiEconomyRows {
         const auto& info = AiEconomy_GetValueInfo(row);
 
         config.values[row] = std::clamp(value, info.minimum, info.maximum);
+
+        /* the eco-sphere share is 0 (by strategy) or 2 and more */
+        if (row == AI_ECONOMY_ECOSPHERE_RATIO && config.values[row] == 1) {
+            config.values[row] = 2;
+        }
     }
 
     static bool IsChoice(int32_t row) {
         return row == AI_ECONOMY_FIRST || row == AI_ECONOMY_SURVEY_COORDINATION || row == AI_ECONOMY_MINE_COVER ||
                row == AI_ECONOMY_MATERIAL_PRIORITY || row == AI_ECONOMY_SURVEY_FIRST || row == AI_ECONOMY_BUILD_SPEED ||
-               row == AI_ECONOMY_ARTILLERY || row == AI_ECONOMY_RADAR_COVER;
+               row == AI_ECONOMY_ARTILLERY || row == AI_ECONOMY_RADAR_COVER || row == AI_ECONOMY_ECOSPHERES_EARLY;
     }
     static bool IsActive(const Config& config, int32_t row) { return true; }
 
@@ -251,6 +256,10 @@ struct AiEconomyRows {
             const int32_t count = info.maximum - info.minimum + 1;
 
             config.values[row] = info.minimum + (config.values[row] - info.minimum + direction + count) % count;
+
+        } else if (row == AI_ECONOMY_ECOSPHERE_RATIO && config.values[row] + direction == 1) {
+            /* 1 is skipped: Off (by strategy) is followed by 2 */
+            config.values[row] = direction > 0 ? 2 : 0;
 
         } else {
             SetValue(config, row, config.values[row] + direction * info.step);

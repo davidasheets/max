@@ -183,6 +183,8 @@ the game being played or, opened from the Setup screen of the main menu, for new
 |---|---|---|
 | Raw / Fuel / Gold surplus | 0 | production per turn the computer aims for beyond what its buildings use |
 | Stockpile weight | 100% | how much of the stored materials count against the need for mines, less builds mines sooner |
+| Eco-spheres early | Off | On: the computer plans its first eco-sphere and the research center that goes with it as soon as it has a light and a land vehicle plant, without waiting for the air plant, and plans all its eco-spheres with a higher priority (after power, habitats, radars and turrets, before the heavy plants, research centers and expansion) instead of last; Off is the original game |
+| Eco-sphere share | By strategy | eco-spheres for every 10 factories, 2 to 15 (with the elimination victory, the research centers that take their place); By strategy is the original game, which rolls 7 to 12, 5, 4 to 7 or none by strategy; with a value the eco-spheres of the share also no longer wait for the air plant |
 | Factory divisor | 3 | factories of the main type grow with all factories divided by this, 2 grows faster |
 | Factory every | Off | adds one factory of the main type to the target every this many turns |
 | Economy first | Off | looks for mines before the other building jobs instead of after them |
@@ -205,7 +207,7 @@ the game being played or, opened from the Setup screen of the main menu, for new
 | Build speed | By strategy | how fast the computer builds with its factories and builders, see Build speed below; Original is the old rule, the choice of old saves and campaigns |
 
 The dialog shows the values on two pages, chosen with the Page row under the Preset row: Mines (Economy first, Minimum
-mines, Mine every, Mines per factory, Maximum mines, Material priority, the surpluses and the stockpile weight) and
+mines, Mine every, Mines per factory, Maximum mines, Material priority, the surpluses, the stockpile weight, Eco-spheres early and the Eco-sphere share) and
 Building and defense (Build speed, the factory values, Mines per builder, the surveyor values, Survey first and the
 defense values: depth, orders, Early defense, Artillery turrets, Radar cover and Mine cover).
 A mine for the minimum may also lie up to 14 squares from the computer's buildings instead of 10.
@@ -306,7 +308,7 @@ The same presets for the rows added later:
 | Fortress | 2 | 2 | 2 | 4 mines | Off | Off | On | Off |
 | Early Economy | 1 | 1 | 3 | Off | 2 | On | On | Off |
 
-Every preset keeps Early defense, Artillery turrets and Radar cover Off, the original game.
+Every preset keeps Early defense, Artillery turrets, Radar cover, Eco-spheres early and the Eco-sphere share Off (by strategy), the original game.
 
 ### AI research
 

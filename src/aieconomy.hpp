@@ -89,6 +89,10 @@ enum AiEconomyValue : int32_t {
     AI_ECONOMY_ARTILLERY,
     /* 1 wants every building inside the scan of a radar */
     AI_ECONOMY_RADAR_COVER,
+    /* 1 plans the eco-spheres early: the first one without the air plant, all of them at a higher priority */
+    AI_ECONOMY_ECOSPHERES_EARLY,
+    /* eco-spheres per 10 factories, 0 is by strategy; a value also lets them go ahead without an air plant */
+    AI_ECONOMY_ECOSPHERE_RATIO,
     AI_ECONOMY_COUNT
 };
 

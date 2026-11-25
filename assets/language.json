@@ -1116,6 +1116,21 @@
 		"de47": {
 			"en-US": "On: every building, not only the turrets, wants to be inside the scan of a radar, and radars go where they cover most. Off is the original game."
 		},
+		"de48": {
+			"en-US": "Eco-spheres early"
+		},
+		"de49": {
+			"en-US": "Eco-sphere share"
+		},
+		"de50": {
+			"en-US": "On: the first eco-sphere and its research center do not wait for the air plant, and the computer plans eco-spheres before its first heavy plant jobs instead of last. Off is the original game."
+		},
+		"de51": {
+			"en-US": "Eco-spheres for every 10 factories, 2 to 15. With a value the eco-spheres no longer wait for the air plant. By strategy is the original game."
+		},
+		"de52": {
+			"en-US": "By strategy"
+		},
 		"d7d0": {
 			"en-US": "New %s available",
 			"fr-FR": "%s available",

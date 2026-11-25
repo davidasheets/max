@@ -143,6 +143,8 @@ enum : uint16_t {
                                                   // of a parentless TaskMove
     TASK_PRIORITY_REPAIR = 0x1100,                // unit repair, reload and upgrade
     TASK_PRIORITY_BUILDING_DEFENSE = 0x1200,      // defense turret construction
+    // eco-sphere (GREENHSE) construction with the AI economy value Eco-spheres early, between defense and heavy plant
+    TASK_PRIORITY_BUILDING_GREENHOUSE_EARLY = 0x1280,
 
     // 0x1300 plays two roles; both names denote the same tier
     TASK_PRIORITY_BUILDING_HEAVY_PLANT = 0x1300,   // tier: first land/air/ship factory and training hall
