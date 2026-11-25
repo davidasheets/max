@@ -369,6 +369,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   still keeps every computer player awake. In the original any unit moving anywhere woke every computer player, so a
   team that was done ran its whole end of turn again in every pause of the other teams' moves; in simultaneous games
   this made late turns about twice as slow.
+- A unit in a computer repair shop gets at most three repair, reload or upgrade orders a turn (an order the shop could
+  not carry out, for lack of material or gold, was given again in every round of the end of the turn), and a unit a
+  computer transport let out is not loaded again in the same turn (it boarded again at once and was let out at the same
+  square, round after round).
 - A destroyed bridge is taken out of every unit list. A bridge that was raised for a ship could be listed twice, and
   the copy left behind kept the end of the turn waiting for ever.
 - A scout or fast boat that an attack gives back because it cannot reach the target is not taken back by the same

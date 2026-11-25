@@ -326,7 +326,18 @@ bool TaskRepair::Execute(UnitInfo& unit) {
                                   ResourceManager_GetUnit(target_unit->GetUnitType()).GetSingularName().data(),
                                   ResourceManager_GetUnit(operator_unit->GetUnitType()).GetSingularName().data());
 
-                        DoRepairs();
+                        static constexpr int32_t TaskRepair_StoredOrdersPerTurn{3};
+
+                        if (stored_orders_turn != GameManager_TurnCounter) {
+                            stored_orders_turn = GameManager_TurnCounter;
+                            stored_orders = 0;
+                        }
+
+                        if (stored_orders < TaskRepair_StoredOrdersPerTurn) {
+                            ++stored_orders;
+
+                            DoRepairs();
+                        }
                     }
 
                     result = true;

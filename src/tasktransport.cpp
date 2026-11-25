@@ -21,6 +21,8 @@
 
 #include "tasktransport.hpp"
 
+#include <vector>
+
 #include "access.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
@@ -37,6 +39,36 @@ TaskTransport::TaskTransport(TaskMove* task_move_, ResourceID transporter)
     task_move = task_move_;
     move_tasks.PushBack(*task_move_);
     task_move_->GetPassenger()->AddDelayedTask(this);
+}
+
+/* units a computer transport let out in this turn: not loaded again before the next turn. A unit let out at a square
+ * from which its path still needed the transport boarded again at once and was let out at the same square, every round
+ * of the end of the turn, until the round limit ended the turn.
+ */
+static std::vector<SmartPointer<UnitInfo>> TaskTransport_UnloadedUnits;
+static int32_t TaskTransport_UnloadedTurn{-1};
+
+static bool TaskTransport_IsUnloadedThisTurn(const UnitInfo* const unit) {
+    if (TaskTransport_UnloadedTurn != GameManager_TurnCounter) {
+        return false;
+    }
+
+    for (const auto& unloaded : TaskTransport_UnloadedUnits) {
+        if (unloaded.Get() == unit) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+static void TaskTransport_MarkUnloaded(UnitInfo* const unit) {
+    if (TaskTransport_UnloadedTurn != GameManager_TurnCounter) {
+        TaskTransport_UnloadedUnits.clear();
+        TaskTransport_UnloadedTurn = GameManager_TurnCounter;
+    }
+
+    TaskTransport_UnloadedUnits.emplace_back(unit);
 }
 
 TaskTransport::~TaskTransport() {}
@@ -182,7 +214,8 @@ bool TaskTransport::ChooseNewTask() {
                         (*it).GetTransporterType() != INVALID_ID) {
                         distance = Access_GetSquaredDistance((*it).GetPassenger(), position);
 
-                        if (!task_move || distance < minimum_distance) {
+                        if ((!task_move || distance < minimum_distance) &&
+                            !TaskTransport_IsUnloadedThisTurn((*it).GetPassenger())) {
                             minimum_distance = distance;
                             task_move = it->Get();
                         }
@@ -201,7 +234,7 @@ bool TaskTransport::ChooseNewTask() {
                  it != it_end; ++it) {
                 if ((*it).team == m_team && ((*it).flags & MOBILE_LAND_UNIT) && (*it).GetUnitType() != SURVEYOR) {
                     if ((*it).GetTask() && (*it).GetTask()->GetType() == TaskType_TaskMove &&
-                        Task_IsReadyToTakeOrders(it->Get())) {
+                        Task_IsReadyToTakeOrders(it->Get()) && !TaskTransport_IsUnloadedThisTurn(it->Get())) {
                         TaskMove* move = dynamic_cast<TaskMove*>((*it).GetTask());
 
                         if (((*it).speed == 0 || move->GetTransporterType() != INVALID_ID) &&
@@ -737,6 +770,8 @@ void TaskTransport_FinishTransport(Task* const task, UnitInfo* const transporter
 
             transporter->SetParent(client);
 
+            TaskTransport_MarkUnloaded(client);
+
             if (transporter->GetUnitType() == AIRTRANS) {
                 UnitsManager_SetNewOrder(transporter, ORDER_UNLOAD, ORDER_STATE_INIT);
 
@@ -759,7 +794,12 @@ bool TaskTransport::LoadUnit(UnitInfo* unit) {
         AILOG(log, "Transport: Load {} on {}.", ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(),
               ResourceManager_GetUnit(unit_transporter->GetUnitType()).GetSingularName().data());
 
-        if (Task_IsReadyToTakeOrders(unit) && GameManager_IsActiveTurn(m_team)) {
+        if (TaskTransport_IsUnloadedThisTurn(unit)) {
+            AILOG_LOG(log, "Let out in this turn, not loaded again before the next turn.");
+
+            result = false;
+
+        } else if (Task_IsReadyToTakeOrders(unit) && GameManager_IsActiveTurn(m_team)) {
             int32_t distance = Access_GetApproximateDistance(unit, &*unit_transporter);
             UnitInfo* const active_loader = Access_GetActiveLoader(unit, &*unit_transporter);
 

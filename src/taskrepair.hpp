@@ -44,6 +44,11 @@ protected:
     SmartPointer<UnitInfo> blocked_operator;
     int32_t blocked_turn{-1};
 
+    /* repair, reload or upgrade orders given in this turn to the repair shop holding the unit: a few at most, an order
+     * the shop could not carry out (no material, no gold) was given again in every round of the end of the turn */
+    int32_t stored_orders_turn{-1};
+    int32_t stored_orders{0};
+
 public:
     TaskRepair(UnitInfo* unit);
     ~TaskRepair();
