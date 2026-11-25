@@ -22,6 +22,8 @@
 #ifndef TASK_MANAGER_HPP
 #define TASK_MANAGER_HPP
 
+#include <unordered_map>
+
 #include "reminders.hpp"
 #include "taskobtainunits.hpp"
 #include "unitinfo.hpp"
@@ -63,6 +65,11 @@ class TaskManager {
     SmartList<Reminder> priority_reminders;
     SmartList<UnitInfo> units_to_check;
     uint32_t reminder_counter;
+
+    /* how often each unit was offered to the tasks in the current turn (FindTaskForUnit); a unit that a task takes and
+     * gives back at once was offered thousands of times a tick and the turn never ended */
+    std::unordered_map<const UnitInfo*, uint32_t> task_offers;
+    int32_t task_offers_turn{-1};
 
     bool IsUnitNeeded(ResourceID unit_type, uint16_t team, uint16_t task_priority);
 

@@ -517,6 +517,8 @@ void TaskManager::Clear() {
     normal_reminders.Clear();
     priority_reminders.Clear();
     units_to_check.Clear();
+    task_offers.clear();
+    task_offers_turn = -1;
 
     reminder_counter = 0;
 }
@@ -539,12 +541,37 @@ void TaskManager::ClearUnitTasksAndRemindAvailable(UnitInfo* unit, bool priority
     }
 }
 
+static constexpr uint32_t TASK_OFFERS_PER_TURN = 200;
+
 void TaskManager::FindTaskForUnit(UnitInfo* unit) {
     if (UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_COMPUTER) {
         if (!(unit->flags & STATIONARY) || unit->GetBaseValues()->GetAttribute(ATTRIB_AMMO) ||
             unit->GetUnitType() == LIGHTPLT || unit->GetUnitType() == LANDPLT || unit->GetUnitType() == SHIPYARD ||
             unit->GetUnitType() == AIRPLT || unit->GetUnitType() == TRAINHAL) {
             if (!unit->GetTask() && unit->hits > 0) {
+                /* a unit offered more often than any task needs in one turn is left alone until the next turn: a task
+                 * that takes it and gives it back at once (the cause is fixed where found) must not hold up the turn
+                 */
+                if (task_offers_turn != GameManager_TurnCounter) {
+                    task_offers.clear();
+                    task_offers_turn = GameManager_TurnCounter;
+                }
+
+                if (++task_offers[unit] > TASK_OFFERS_PER_TURN) {
+                    if (task_offers[unit] == TASK_OFFERS_PER_TURN + 1) {
+                        char unit_name[300];
+
+                        unit->GetDisplayName(unit_name, sizeof(unit_name));
+
+                        SDL_Log(
+                            "TaskManager: %s of team %i was offered to the tasks %u times in turn %i and gets no new "
+                            "task until the next turn.",
+                            unit_name, unit->team + 1, TASK_OFFERS_PER_TURN, GameManager_TurnCounter);
+                    }
+
+                    return;
+                }
+
                 SmartPointer<TaskObtainUnits> obtain_units_task;
                 uint16_t task_priority{UINT16_MAX};
 
