@@ -1,0 +1,55 @@
+{
+  "name": "p5_b_long",
+  "turns": 300,
+  "maps": [
+    "GREEN_3",
+    "DESERT_6",
+    "SNOW_2",
+    "CRATER_3"
+  ],
+  "seeds": [
+    521,
+    522,
+    523
+  ],
+  "teams": 4,
+  "layout": "rotate",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 400,
+    "timeout": 2400
+  },
+  "arms": {
+    "Balanced": {
+      "economy": "Balanced"
+    },
+    "mpf2": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_mines_per_factory": 2
+      }
+    },
+    "mpf2_early_r10": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_mines_per_factory": 2,
+        "ai_economy_ecospheres_early": 1,
+        "ai_economy_ecosphere_ratio": 10
+      }
+    },
+    "bal_early_r10": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_ecospheres_early": 1,
+        "ai_economy_ecosphere_ratio": 10
+      }
+    }
+  }
+}
