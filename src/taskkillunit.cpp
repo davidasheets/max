@@ -401,6 +401,13 @@ bool TaskKillUnit::GiveOrdersToUnit(UnitInfo* unit) {
 bool TaskKillUnit::IsUnitUsable(UnitInfo& unit) {
     bool result;
 
+    /* a unit the attack gave back this turn because it cannot attack the target from anywhere it can reach was taken
+     * again at once by this kill task, given back, and so on for the rest of the turn
+     */
+    if (auto* attack = dynamic_cast<TaskAttack*>(m_parent.Get()); attack && attack->IsReleasedThisTurn(&unit)) {
+        return false;
+    }
+
     if (spotted_unit && unit.GetBaseValues()->GetAttribute(ATTRIB_ROUNDS) > 0 &&
         unit.ammo >= unit.GetBaseValues()->GetAttribute(ATTRIB_ROUNDS) && managed_unit != unit) {
         if (weight_table.GetWeight(unit.GetUnitType())) {

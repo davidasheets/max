@@ -60,6 +60,17 @@ void TaskClearZone::PathFindResultCallback(Task* task, PathRequest* request, Poi
         }
 
     } else {
+        if (clear_zone->moving_unit && !path) {
+            if (clear_zone->failed_moves_turn != GameManager_TurnCounter) {
+                clear_zone->failed_moves.clear();
+                clear_zone->failed_moves_turn = GameManager_TurnCounter;
+            }
+
+            clear_zone->failed_moves.emplace_back(
+                clear_zone->moving_unit,
+                Point(clear_zone->moving_unit->move_to_grid_x, clear_zone->moving_unit->move_to_grid_y));
+        }
+
         if (clear_zone->moving_unit) {
             clear_zone->moving_unit->RemoveTask(clear_zone);
 
@@ -393,9 +404,20 @@ void TaskClearZone::EvaluateSite(ZoneSquare* zone_square, Point site) {
                     unit_hits = 1;
                 }
 
-                if (caution_level > CAUTION_LEVEL_NONE &&
-                    AiPlayer_Teams[m_team].GetDamagePotential(zone_square->unit, site, caution_level, true) >=
-                        unit_hits) {
+                bool has_failed = false;
+
+                if (failed_moves_turn == GameManager_TurnCounter) {
+                    for (const auto& failed : failed_moves) {
+                        if (failed.first == zone_square->unit && failed.second == site) {
+                            has_failed = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (has_failed || (caution_level > CAUTION_LEVEL_NONE &&
+                                   AiPlayer_Teams[m_team].GetDamagePotential(zone_square->unit, site, caution_level,
+                                                                             true) >= unit_hits)) {
                 } else {
                     moving_unit = zone_square->unit;
 

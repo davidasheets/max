@@ -368,7 +368,11 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - A destroyed bridge is taken out of every unit list. A bridge that was raised for a ship could be listed twice, and
   the copy left behind kept the end of the turn waiting for ever.
 - A scout or fast boat that an attack gives back because it cannot reach the target is not taken back by the same
-  attack in that turn (the computer could spend a minute taking it and giving it back).
+  attack in that turn (the computer could spend a minute taking it and giving it back). The same holds for a unit the
+  attack gives back because it cannot attack the target (an infiltrator against a scout, a submarine against a gun
+  turret on land), which its kill task took again at once; an attack swaps its spotter for a nearer one at most once a
+  turn (two attacks swapped their spotters back and forth); and a unit sent out of the way of a building site that
+  finds no path to a square is not sent to that square again in the same turn.
 - A computer unit that cannot find a site for a frontal attack on a target no longer starts a new frontal attack on
   that target over and over for the rest of the turn (computer turns of more than a minute); a team starts at most three
   frontal attacks on one target per turn.

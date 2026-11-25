@@ -83,6 +83,15 @@ bool TaskAttack::IsUnitUsable(UnitInfo& unit) {
     return !recon_unit && !IsReleasedThisTurn(&unit) && IsReconUnitUsable(&unit);
 }
 
+void TaskAttack::ReleaseThisTurn(UnitInfo* unit) {
+    if (released_turn != GameManager_TurnCounter) {
+        released_units.clear();
+        released_turn = GameManager_TurnCounter;
+    }
+
+    released_units.emplace_back(unit);
+}
+
 bool TaskAttack::IsReleasedThisTurn(UnitInfo* unit) const {
     if (released_turn != GameManager_TurnCounter) {
         return false;
@@ -355,7 +364,7 @@ void TaskAttack::EndTurn() {
 bool TaskAttack::ExchangeOperator(UnitInfo& unit) {
     bool result;
 
-    if (recon_unit && kill_unit_task) {
+    if (recon_unit && kill_unit_task && exchange_turn != GameManager_TurnCounter && !IsReleasedThisTurn(&unit)) {
         Point position = kill_unit_task->DeterminePosition();
 
         if (Access_GetSquaredDistance(&unit, position) < Access_GetSquaredDistance(&*recon_unit, position) &&
@@ -376,6 +385,9 @@ bool TaskAttack::ExchangeOperator(UnitInfo& unit) {
             unit.attack_site.y = 0;
 
             Task_RemindMoveFinished(&unit);
+
+            exchange_turn = GameManager_TurnCounter;
+            ReleaseThisTurn(&*copy);
 
             TaskManager.ClearUnitTasksAndRemindAvailable(&*copy);
 
@@ -548,12 +560,7 @@ bool TaskAttack::MoveCombatUnit(Task* task, UnitInfo* unit) {
                     AILOG_LOG(log, "Attack with {} impossible.",
                               ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data());
 
-                    if (released_turn != GameManager_TurnCounter) {
-                        released_units.clear();
-                        released_turn = GameManager_TurnCounter;
-                    }
-
-                    released_units.emplace_back(unit);
+                    ReleaseThisTurn(unit);
 
                     TaskManager.ClearUnitTasksAndRemindAvailable(unit);
 

@@ -22,6 +22,9 @@
 #ifndef TASKCLEARZONE_HPP
 #define TASKCLEARZONE_HPP
 
+#include <utility>
+#include <vector>
+
 #include "pathrequest.hpp"
 #include "paths.hpp"
 #include "task.hpp"
@@ -42,6 +45,10 @@ class TaskClearZone : public Task {
     ObjectArray<Point> points2;
     SmartPointer<UnitInfo> moving_unit;
     uint32_t unit_flags;
+    /* units that found no path to a square this turn: not sent to that square again before the next turn (the search
+     * chose the same unit and square again at once, the path failed again, and so on all turn) */
+    std::vector<std::pair<SmartPointer<UnitInfo>, Point>> failed_moves;
+    int32_t failed_moves_turn{-1};
 
     static void PathFindResultCallback(Task* task, PathRequest* request, Point point, GroundPath* path, uint8_t result);
     static void PathFindCancelCallback(Task* task, PathRequest* request);

@@ -56,8 +56,11 @@ class TaskAttack : public Task {
      * (the original took a spotter that could not reach the target back at once, gave it back, and so on all turn) */
     std::vector<SmartPointer<UnitInfo>> released_units;
     int32_t released_turn{-1};
+    /* the turn this attack last swapped its spotter: at most once a turn, two attacks swapped their spotters back and
+     * forth without end when each one's spotter was nearer the other's target */
+    int32_t exchange_turn{-1};
 
-    bool IsReleasedThisTurn(UnitInfo* unit) const;
+    void ReleaseThisTurn(UnitInfo* unit);
     bool EvaluateLandAttack();
     void Finish();
     bool PruneDeadTargets();
@@ -88,6 +91,7 @@ class TaskAttack : public Task {
     void AssessEnemyUnits();
 
 public:
+    bool IsReleasedThisTurn(UnitInfo* unit) const;
     TaskAttack(SpottedUnit* spotted_unit, uint16_t task_priority);
     ~TaskAttack();
 
