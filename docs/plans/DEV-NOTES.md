@@ -69,6 +69,13 @@ The container starts empty. Everything needed is on David's PC (the session is l
   `-Wformat-overflow` in game_manager.cpp (2), sometimes `-Wformat-truncation` in reportstats.cpp, and
   `-Wsign-compare` in taskabstractsearch.cpp:105 and resource_allocator.cpp:207 when they recompile. Nothing new.
 - `build/linux-x64-debug/test/max_tests` -> 48 tests pass.
+- Memory checks (item 103): `build/asan` is a RelWithDebInfo build with `-fsanitize=address,undefined` (CMAKE_C/CXX
+  flags and linker flags; a full build takes about 20 minutes on 2 cores). Run autoplay games with
+  `ASAN_OPTIONS=detect_leaks=0:halt_on_error=0 UBSAN_OPTIONS=print_stacktrace=1 AITEST_KEEP_HOMES=1` and
+  `--binary build/asan/max-port`; the reports are in each game's `console.txt`. Known and harmless: misaligned
+  image header reads (unitinfo.cpp ~886-910, window_manager.cpp ~649, original data layout) and `&*` on a null
+  SmartPointer (smartpointer.hpp:93). valgrind: a wrapper script `exec valgrind --log-file=... <binary> "$@"` as
+  `--binary`, about 20x slower.
 - Before committing: `git add` then `git clang-format -- <changed .cpp/.hpp>` (never JSON/MD files).
 - `git checkout -- cmake/versions.cmake` is NOT needed if you never stage it; if you do restore it, copy
   `/home/claude/versions.cmake.local` back afterwards or configure will try to download (403).

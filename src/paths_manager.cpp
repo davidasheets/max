@@ -399,6 +399,20 @@ bool PathsManager::PrepareAndDispatchJob(SmartPointer<PathRequest> request) {
     Point destination(request->GetDestination());
     Point position(unit->grid_x, unit->grid_y);
 
+    /* a request with an unset destination (-1,-1, e.g. a sea transport sent to the waypoint of a move that has none)
+     * read the access map outside its bounds: there is no path to a square off the map */
+    if (destination.x < 0 || destination.y < 0 || destination.x >= ResourceManager_MapSize.x ||
+        destination.y >= ResourceManager_MapSize.y || position.x < 0 || position.y < 0 ||
+        position.x >= ResourceManager_MapSize.x || position.y >= ResourceManager_MapSize.y) {
+        SDL_Log("Path request for %s of team %i from %i,%i to %i,%i outside the map: no path.",
+                ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(), unit->team, position.x + 1,
+                position.y + 1, destination.x + 1, destination.y + 1);
+
+        CompleteRequest(request, nullptr);
+
+        return false;
+    }
+
     // Check for early-out
     if (request->TryUseCachedPath()) {
         return false;

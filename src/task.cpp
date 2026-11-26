@@ -158,7 +158,9 @@ bool Task_ShouldReserveShot(UnitInfo* unit, Point site) {
 
     if (unit->shots > 0 && !unit->GetBaseValues()->GetAttribute(ATTRIB_MOVE_AND_FIRE)) {
         int32_t unit_range = 0;
-        bool relevant_teams[PLAYER_TEAM_MAX - 1];
+        /* the alien team has a place too: its units are among the spotted units below, and the original read past
+         * the end of the array for them; aliens never count */
+        bool relevant_teams[PLAYER_TEAM_MAX] = {};
         int32_t team;
 
         for (team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
