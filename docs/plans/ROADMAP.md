@@ -124,7 +124,6 @@ Findings to look at (passed, but not ideal):
 | # | Item | Size | Route | Batch |
 |---|---|---|---|---|
 | 8b | Tune the AI economy preset values with test runs | M | Opus + test harness | data: docs/plans/ai-test-plan-1.md (David runs it) |
-| 8d | Test: economy drivers (surveyors, builder cargo and stock counted against mines, 5C 4E start, constructor cap) | S | Sonnet, test only | data: docs/plans/ai-test-plan-1.md (David runs it) |
 | 70 | AI defends mines: raids on mines and builders get a response (nearby combat units, a turret order); check in test games first | M | Opus investigates, then Sonnet | data: docs/plans/ai-test-plan-1.md (David runs it) |
 | 71 | AI economy preset "Auto": chosen from map size, resources and team count, mapping decided from aitest results | S-M | Opus + aitest | data: docs/plans/ai-test-plan-1.md (David runs it) |
 | 75 | Control groups: Ctrl+1-9 stores the selected group, 1-9 selects it, a second press centres the map; keys on the Keys page, switchable off | M | Opus plan, Sonnet | David 2026-11-17 |
