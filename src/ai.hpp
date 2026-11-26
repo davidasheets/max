@@ -44,6 +44,12 @@ void Ai_CountOfferLimit(uint16_t team);
 void Ai_CountRoundLimit(uint16_t team);
 int32_t Ai_GetOfferLimitCount(uint16_t team);
 int32_t Ai_GetRoundLimitCount(uint16_t team);
+/* attacks held back by the AI economy values Attack margin and Attack gathering, per team (one count each time an
+ * attack that would have started or moved on is held, and again after it has gone on) */
+void Ai_CountAttackHeldMargin(uint16_t team);
+void Ai_CountAttackHeldGather(uint16_t team);
+int32_t Ai_GetAttackHeldMarginCount(uint16_t team);
+int32_t Ai_GetAttackHeldGatherCount(uint16_t team);
 void Ai_BeginTurn(uint16_t team);
 void Ai_Init();
 void Ai_CheckEndTurn();

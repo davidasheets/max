@@ -25,7 +25,9 @@
 
 #include "access.hpp"
 #include "accessmap.hpp"
+#include "ai.hpp"
 #include "aiattack.hpp"
+#include "aieconomy.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "aitargeting.hpp"
@@ -526,6 +528,21 @@ bool TaskAttack::MoveCombatUnit(Task* task, UnitInfo* unit) {
         result = true;
 
     } else {
+        /* Attack gathering: a unit that is already in assault range holds until the share of units is near the leader,
+         * it gets no new move order (the leader is not held, the others gather on it) */
+        if (op_state >= ATTACK_STATE_GATHER_FORCES && op_state < ATTACK_STATE_NORMAL_SEARCH && leader != unit &&
+            AiEconomy_Get(m_team, AI_ECONOMY_ATTACK_GATHER) > 0 && IsUnitInAssaultRange(unit) &&
+            !IsGatherShareReached()) {
+            AILOG_LOG(log, "Attack gathering: {} at [{},{}] in assault range holds.",
+                      ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(), unit->grid_x + 1,
+                      unit->grid_y + 1);
+
+            unit->attack_site.x = unit->grid_x;
+            unit->attack_site.y = unit->grid_y;
+
+            return false;
+        }
+
         if (op_state >= ATTACK_STATE_ATTACK && unit->ammo > 0) {
             if (kill_unit_task && kill_unit_task->GetUnitSpotted()) {
                 Point site;
@@ -1570,6 +1587,67 @@ bool TaskAttack::MoveReconUnit(int32_t caution_level) {
     return result;
 }
 
+/* the AI economy value Attack margin as a percent, 100 when it is Off */
+int32_t TaskAttack::GetAttackMargin() const {
+    const int32_t margin = AiEconomy_Get(m_team, AI_ECONOMY_ATTACK_MARGIN);
+
+    return margin > 100 ? margin : 100;
+}
+
+/* whether \p unit is within its attack range of the place the attack's target was last seen */
+bool TaskAttack::IsUnitInAssaultRange(UnitInfo* unit) {
+    if (!kill_unit_task || !kill_unit_task->GetSpottedUnit()) {
+        return false;
+    }
+
+    const int32_t unit_range = unit->GetAttackRange();
+
+    return Access_GetSquaredDistance(unit, kill_unit_task->GetSpottedUnit()->GetLastPosition()) <=
+           unit_range * unit_range;
+}
+
+/* The AI economy value Attack gathering: whether the share of the mobile units of the attack's kill tasks that are
+ * within 8 squares of the leader is reached (always when the value is Off). An attack that has been gathering for 5
+ * turns since it entered GATHER_FORCES goes on without it for the rest of the attack.
+ */
+bool TaskAttack::IsGatherShareReached() {
+    const int32_t share = AiEconomy_Get(m_team, AI_ECONOMY_ATTACK_GATHER);
+
+    if (share <= 0 || gather_waived || op_state < ATTACK_STATE_GATHER_FORCES || !DetermineLeader()) {
+        return true;
+    }
+
+    int32_t total = 0;
+    int32_t near_leader = 0;
+
+    for (auto it = secondary_targets.Begin(), it_end = secondary_targets.End(); it != it_end; ++it) {
+        for (auto it2 = (*it).GetUnits().Begin(), it2_end = (*it).GetUnits().End(); it2 != it2_end; ++it2) {
+            if ((*it2).flags & (MOBILE_LAND_UNIT | MOBILE_SEA_UNIT | MOBILE_AIR_UNIT)) {
+                ++total;
+
+                if (it2->Get() == &*leader || Access_GetApproximateDistance(it2->Get(), &*leader) / 2 <= 8) {
+                    ++near_leader;
+                }
+            }
+        }
+    }
+
+    if (near_leader * 100 >= total * share) {
+        return true;
+    }
+
+    if (GameManager_TurnCounter - gather_start_turn >= 5) {
+        AILOG(log, "Attack gathering: only {} of {} units near the leader after 5 turns, going on without it.",
+              near_leader, total);
+
+        gather_waived = true;
+
+        return true;
+    }
+
+    return false;
+}
+
 bool TaskAttack::IsAttackUnderControl() {
     int32_t projected_damage = 0;
     int32_t required_damage = 0;
@@ -1617,6 +1695,25 @@ bool TaskAttack::IsAttackUnderControl() {
 
             } else {
                 result = true;
+            }
+
+            /* the damage test passes, but not with the attack margin */
+            if (result) {
+                if (projected_damage * 100 < required_damage * GetAttackMargin()) {
+                    if (!margin_held) {
+                        AILOG(log, "Attack margin: projected damage {} of {} required holds the attack.",
+                              projected_damage, required_damage * GetAttackMargin() / 100);
+
+                        margin_held = true;
+
+                        Ai_CountAttackHeldMargin(m_team);
+                    }
+
+                    result = false;
+
+                } else {
+                    margin_held = false;
+                }
             }
 
         } else {
@@ -1958,19 +2055,37 @@ void TaskAttack::EvaluateAttackReadiness() {
         }
     }
 
-    if (projected_damage >= required_damage) {
+    if (projected_damage * 100 >= required_damage * GetAttackMargin()) {
+        margin_held = false;
+
         if (op_state == ATTACK_STATE_WAIT) {
             AILOG_LOG(log, "Enough units available.");
 
             op_state = ATTACK_STATE_GATHER_FORCES;
             attack_zone_reached = false;
+            gather_held = false;
+            gather_waived = false;
+            gather_start_turn = GameManager_TurnCounter;
         }
 
     } else {
-        if (op_state > ATTACK_STATE_WAIT && (op_state < ATTACK_STATE_ATTACK || !IsAnyTargetInRange())) {
-            AILOG_LOG(log, "Halt attack, too many losses.");
+        /* an attack is called off by the plain required damage, the attack margin only keeps it from starting */
+        if (projected_damage < required_damage) {
+            margin_held = false;
 
-            op_state = ATTACK_STATE_WAIT;
+            if (op_state > ATTACK_STATE_WAIT && (op_state < ATTACK_STATE_ATTACK || !IsAnyTargetInRange())) {
+                AILOG_LOG(log, "Halt attack, too many losses.");
+
+                op_state = ATTACK_STATE_WAIT;
+            }
+
+        } else if (op_state == ATTACK_STATE_WAIT && !margin_held) {
+            AILOG_LOG(log, "Attack margin: projected damage {} of {} required holds the attack.", projected_damage,
+                      required_damage * GetAttackMargin() / 100);
+
+            margin_held = true;
+
+            Ai_CountAttackHeldMargin(m_team);
         }
     }
 
@@ -1984,12 +2099,22 @@ void TaskAttack::EvaluateAttackReadiness() {
         if (op_state >= ATTACK_STATE_GATHER_FORCES && op_state < ATTACK_STATE_NORMAL_SEARCH) {
             if (DetermineLeader() && attack_zone_reached && Task_IsReadyToTakeOrders(&*leader) && leader->speed > 0 &&
                 IsAttackUnderControl()) {
-                AILOG_LOG(log, "Ready for next stage of attack.");
+                if (IsGatherShareReached()) {
+                    AILOG_LOG(log, "Ready for next stage of attack.");
 
-                ++op_state;
-                attack_zone_reached = false;
+                    ++op_state;
+                    attack_zone_reached = false;
+                    gather_held = false;
 
-                MoveUnits();
+                    MoveUnits();
+
+                } else if (!gather_held) {
+                    AILOG_LOG(log, "Attack gathering: units are not near the leader yet, the attack waits.");
+
+                    gather_held = true;
+
+                    Ai_CountAttackHeldGather(m_team);
+                }
             }
 
             if (!kill_unit_task || !kill_unit_task->GetSpottedUnit()) {
@@ -2003,6 +2128,21 @@ void TaskAttack::EvaluateAttackReadiness() {
                     int32_t unit_range = (*it2).GetAttackRange();
 
                     if (Access_GetSquaredDistance(it2->Get(), position) <= unit_range * unit_range) {
+                        if (op_state < ATTACK_STATE_NORMAL_SEARCH && !IsGatherShareReached()) {
+                            /* the unit holds, see MoveCombatUnit; the attack goes on when the share is there */
+                            if (!gather_held) {
+                                AILOG_LOG(log, "Attack gathering: {} at [{},{}] is in assault range, the attack waits.",
+                                          ResourceManager_GetUnit((*it2).GetUnitType()).GetSingularName().data(),
+                                          (*it2).grid_x + 1, (*it2).grid_y + 1);
+
+                                gather_held = true;
+
+                                Ai_CountAttackHeldGather(m_team);
+                            }
+
+                            return;
+                        }
+
                         AILOG_LOG(log, "{} at [{},{}] is in assault range, shifting to attack mode.",
                                   ResourceManager_GetUnit((*it2).GetUnitType()).GetSingularName().data(),
                                   (*it2).grid_x + 1, (*it2).grid_y + 1);

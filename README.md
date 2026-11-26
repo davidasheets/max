@@ -187,6 +187,8 @@ the game being played or, opened from the Setup screen of the main menu, for new
 | Eco-sphere share | By strategy | eco-spheres for every 10 factories, 2 to 15 (with the elimination victory, the research centers that take their place); By strategy is the original game, which rolls 7 to 12, 5, 4 to 7 or none by strategy; with a value the eco-spheres of the share also no longer wait for the air plant |
 | Give up repairs | Off | 2 to 10: a computer unit that has waited this many turns inside a hangar, depot, dock or barracks without its hits, ammunition or upgrade changing (the shop has no material or gold) is let out, and for 10 turns gets no new repair, reload or upgrade order; Off is the original game |
 | Stealth watch | Off | On: after an enemy submarine or commando was seen within 20 squares of a building of the computer, or a commando disabled or stole one of its units, it keeps up to 2 corvettes (sea threat) or infantry (land threat, commandos if infantry cannot be built) in its defense reserve for 20 turns, if it already has a shipyard or training hall; units left over are released when the threat is gone; Off is the original game |
+| Attack margin | Off | 125%, 150% or 200%: an attack waits in its first stage until the damage its units are projected to deal is this share of the damage the target and the defenders near it need (Off is 100%), and keeps this margin to go on to each next stage; an attack that has started is only called off when the projected damage falls below 100%; Off is the original game |
+| Attack gathering | Off | 50%, 75% or 100%: before an attack moves on to its next stage at least this share of the units of its kill tasks (mobile units) must be within 8 squares of its leader, and a unit that gets into assault range earlier holds and does not switch the whole attack to the search and attack stages before that share is there; an attack that has not reached the share 5 turns after it started gathering goes on without it; Off is the original game |
 | Factory divisor | 3 | factories of the main type grow with all factories divided by this, 2 grows faster |
 | Factory every | Off | adds one factory of the main type to the target every this many turns |
 | Economy first | Off | looks for mines before the other building jobs instead of after them |
@@ -208,10 +210,11 @@ the game being played or, opened from the Setup screen of the main menu, for new
 | Survey first | Off | On: the computer builds anything but mines, turrets, radar, connectors and roads only where it has surveyed the site and the squares around it, and keeps squares of 4 or more resources free (8 in the original rule); its surveyors survey the ground within 14 squares of the base before going farther |
 | Build speed | By strategy | how fast the computer builds with its factories and builders, see Build speed below; Original is the old rule, the choice of old saves and campaigns |
 
-The dialog shows the values on two pages, chosen with the Page row under the Preset row: Mines (Economy first, Minimum
-mines, Mine every, Mines per factory, Maximum mines, Material priority, the surpluses, the stockpile weight, Eco-spheres early, the Eco-sphere share, Give up repairs and Stealth watch) and
+The dialog shows the values on three pages, chosen with the Page row under the Preset row: Mines (Economy first, Minimum
+mines, Mine every, Mines per factory, Maximum mines, Material priority, the surpluses, the stockpile weight, Eco-spheres early, the Eco-sphere share, Give up repairs and Stealth watch),
 Building and defense (Build speed, the factory values, Mines per builder, the surveyor values, Survey first and the
-defense values: depth, orders, Early defense, Artillery turrets, Radar cover and Mine cover).
+defense values: depth, orders, Early defense, Artillery turrets, Radar cover and Mine cover) and Attacks (Attack margin and
+Attack gathering).
 A mine for the minimum may also lie up to 14 squares from the computer's buildings instead of 10.
 
 A mine for the minimum mines (Minimum mines, Mine every, Mines per factory) takes any surveyed site with 3 or more
@@ -310,7 +313,7 @@ The same presets for the rows added later:
 | Fortress | 2 | 2 | 2 | 4 mines | Off | Off | On | Off |
 | Early Economy | 1 | 1 | 3 | Off | 2 | On | On | Off |
 
-Every preset keeps Early defense, Artillery turrets, Radar cover, Eco-spheres early, the Eco-sphere share, Give up repairs and Stealth watch Off (by strategy), the original game.
+Every preset keeps Early defense, Artillery turrets, Radar cover, Eco-spheres early, the Eco-sphere share, Give up repairs, Stealth watch, Attack margin and Attack gathering Off (by strategy), the original game.
 
 ### AI research
 

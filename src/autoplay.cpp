@@ -905,6 +905,8 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     line["radars"] = radars;
     line["offer_limit_units"] = Ai_GetOfferLimitCount(team);
     line["round_limit_turns"] = Ai_GetRoundLimitCount(team);
+    line["attacks_held_margin"] = Ai_GetAttackHeldMarginCount(team);
+    line["attacks_held_gather"] = Ai_GetAttackHeldGatherCount(team);
     line["builders"] = builders;
     line["gun_cover2_pct"] = targets.empty() ? 0 : (covered * 100) / static_cast<int64_t>(targets.size());
     {

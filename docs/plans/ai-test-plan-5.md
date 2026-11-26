@@ -1,6 +1,6 @@
 # AI test plan 5: Mines per factory 2 with more victory points
 
-1,992 computer-only games in four experiments. Specs: `tools/aitest/specs/plan5/`. AI version 16.
+2,568 computer-only games in five experiments. Specs: `tools/aitest/specs/plan5/`. AI version 16.
 
 ## Why
 
@@ -28,8 +28,9 @@ random (fixed by the seed), victory limit above the turns played. M4 = GREEN_3, 
 | `p5_b_long` | Balanced, mpf2, mpf2_early_r10, bal_early_r10 | rotate | M4 x 3 | 300 | 48 |
 | `p5_c_large` | the same four | rotate | RANDOM_DESERT_50881 (128x128) x 6 | 200 | 24 |
 | `p5_d_repair_stealth` | vs Balanced: Give up repairs 3 turns (item 93), Stealth watch (item 94), both | versus_first | M4 x 12 | 150 | 576 |
+| `p5_e_attacks` | vs Balanced: Attack margin 150%, Attack gathering 75%, both (item 92) | versus_first | M4 x 12 | 150 | 576 |
 
-Timeouts: A and D 450 s, B and C 2,400 s.
+Timeouts: A, D and E 450 s, B and C 2,400 s.
 
 ## Running it
 
@@ -38,7 +39,7 @@ tools\aitest\run_plan.bat tools/aitest/specs/plan5
 ```
 
 With the speed fixes of AI versions 12-14 the games run about twice as fast as in plan 4: expect about 30-40 minutes
-for A, 20-30 for B and C and 15-20 for D.
+for A, 20-30 for B and C and 15-20 each for D and E.
 
 ## What Claude will look at
 

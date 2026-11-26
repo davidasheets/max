@@ -436,6 +436,29 @@ int32_t Ai_GetOfferLimitCount(uint16_t team) { return team < PLAYER_TEAM_MAX ? A
 
 int32_t Ai_GetRoundLimitCount(uint16_t team) { return team < PLAYER_TEAM_MAX ? Ai_RoundLimitCounts[team] : 0; }
 
+static int32_t Ai_AttackHeldMarginCounts[PLAYER_TEAM_MAX];
+static int32_t Ai_AttackHeldGatherCounts[PLAYER_TEAM_MAX];
+
+void Ai_CountAttackHeldMargin(uint16_t team) {
+    if (team < PLAYER_TEAM_MAX) {
+        ++Ai_AttackHeldMarginCounts[team];
+    }
+}
+
+void Ai_CountAttackHeldGather(uint16_t team) {
+    if (team < PLAYER_TEAM_MAX) {
+        ++Ai_AttackHeldGatherCounts[team];
+    }
+}
+
+int32_t Ai_GetAttackHeldMarginCount(uint16_t team) {
+    return team < PLAYER_TEAM_MAX ? Ai_AttackHeldMarginCounts[team] : 0;
+}
+
+int32_t Ai_GetAttackHeldGatherCount(uint16_t team) {
+    return team < PLAYER_TEAM_MAX ? Ai_AttackHeldGatherCounts[team] : 0;
+}
+
 void Ai_SetTasksPendingFlag(const char* event, int32_t team) {
     /* Activity of a team's own units (moves, builds, transfers) keeps only that team from ending its turn; combat keeps
      * every computer player awake. In the original any unit moving anywhere woke every computer player: a team that was

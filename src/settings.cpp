@@ -212,6 +212,8 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"ai_economy_ecosphere_ratio", {0, "AI_ECONOMY"}},
     {"ai_economy_repair_giveup", {0, "AI_ECONOMY"}},
     {"ai_economy_stealth_watch", {0, "AI_ECONOMY"}},
+    {"ai_economy_attack_margin", {0, "AI_ECONOMY"}},
+    {"ai_economy_attack_gather", {0, "AI_ECONOMY"}},
     {"ai_research_attack", {100, "AI_RESEARCH"}},
     {"ai_research_shots", {100, "AI_RESEARCH"}},
     {"ai_research_range", {100, "AI_RESEARCH"}},

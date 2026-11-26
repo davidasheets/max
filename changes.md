@@ -289,6 +289,7 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   - early defense (turrets first until a turn), artillery turrets, radar cover (all buildings in a radar's scan);
   - eco-spheres early (without the air plant, at a higher priority) and the eco-sphere share (eco-spheres per 10 factories);
   - give up repairs (units that wait for a repair shop without progress are let out) and stealth watch (corvettes and infantry kept at the base after stealth threats);
+  - attack margin (an attack needs 125, 150 or 200% of the required damage projected to start and to go on) and attack gathering (50, 75 or 100% of the units of an attack must be near its leader before it moves on; a unit in assault range holds until then, and the attack goes on after 5 turns without it);
   - builders (mines per builder) and first factory;
   - mines per factory, mine cover, material priority, survey first;
   - build speed (#45).

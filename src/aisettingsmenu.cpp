@@ -216,7 +216,7 @@ struct AiEconomyRows {
     static constexpr int32_t RowCount{AI_ECONOMY_COUNT};
     static constexpr int32_t PresetCount{AI_ECONOMY_PRESET_COUNT};
 
-    /* two pages of related rows, see AiEconomy_GetPageValue() */
+    /* three pages of related rows, see AiEconomy_GetPageValue() */
     static constexpr int32_t PageCount{AI_ECONOMY_PAGE_COUNT};
     static constexpr int32_t PageRowCount{AI_ECONOMY_PAGE_ROWS};
     static int32_t GetPageRows(int32_t page) { return AiEconomy_GetPageRows(page); }
@@ -247,6 +247,9 @@ struct AiEconomyRows {
         if (row == AI_ECONOMY_REPAIR_GIVEUP && config.values[row] == 1) {
             config.values[row] = 2;
         }
+
+        /* the attack margin and attack gathering take only their listed values */
+        config.values[row] = AiEconomy_SnapChoiceValue(row, config.values[row]);
     }
 
     static bool IsChoice(int32_t row) {
@@ -264,6 +267,9 @@ struct AiEconomyRows {
             const int32_t count = info.maximum - info.minimum + 1;
 
             config.values[row] = info.minimum + (config.values[row] - info.minimum + direction + count) % count;
+
+        } else if (row == AI_ECONOMY_ATTACK_MARGIN || row == AI_ECONOMY_ATTACK_GATHER) {
+            config.values[row] = AiEconomy_StepChoiceValue(row, config.values[row], direction);
 
         } else if ((row == AI_ECONOMY_ECOSPHERE_RATIO || row == AI_ECONOMY_REPAIR_GIVEUP) &&
                    config.values[row] + direction == 1) {

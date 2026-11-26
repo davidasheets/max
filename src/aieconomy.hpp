@@ -97,6 +97,10 @@ enum AiEconomyValue : int32_t {
     AI_ECONOMY_REPAIR_GIVEUP,
     /* 1 keeps detectors (infantry, corvettes) at the base while stealth units threaten it */
     AI_ECONOMY_STEALTH_WATCH,
+    /* percent of the required damage an attack needs projected before it starts and goes on, 0 is off (100) */
+    AI_ECONOMY_ATTACK_MARGIN,
+    /* percent of the units of an attack that must be near its leader before it moves on, 0 is off */
+    AI_ECONOMY_ATTACK_GATHER,
     AI_ECONOMY_COUNT
 };
 
@@ -187,9 +191,15 @@ void AiEconomy_ClearSettingsTeamConfig(int32_t team);
 /* the values of the game being played, \p team as above */
 [[nodiscard]] const AiEconomyConfig& AiEconomy_GetConfig(int32_t team = -1);
 [[nodiscard]] int32_t AiEconomy_Get(int32_t team, int32_t value);
+/* the attack margin and attack gathering take only a few values (Off, 125, 150, 200 and Off, 50, 75, 100): \p value
+ * moved \p direction steps along them, and \p value brought to the nearest allowed one at or above it; other rows
+ * are returned as they are
+ */
+[[nodiscard]] int32_t AiEconomy_StepChoiceValue(int32_t row, int32_t value, int32_t direction);
+[[nodiscard]] int32_t AiEconomy_SnapChoiceValue(int32_t row, int32_t value);
 
 /* The AI Economy dialog shows the values on pages of related rows. */
-constexpr int32_t AI_ECONOMY_PAGE_COUNT{2};
+constexpr int32_t AI_ECONOMY_PAGE_COUNT{3};
 constexpr int32_t AI_ECONOMY_PAGE_ROWS{14};
 /* the rows of \p page, up to AI_ECONOMY_PAGE_ROWS */
 [[nodiscard]] int32_t AiEconomy_GetPageRows(int32_t page);

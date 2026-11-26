@@ -59,6 +59,17 @@ class TaskAttack : public Task {
     /* the turn this attack last swapped its spotter: at most once a turn, two attacks swapped their spotters back and
      * forth without end when each one's spotter was nearer the other's target */
     int32_t exchange_turn{-1};
+    /* the AI economy values Attack margin and Attack gathering: whether the current hold was counted already (one
+     * count for each hold, not for each check), the turn the attack entered GATHER_FORCES and whether gathering was
+     * given up after 5 turns */
+    bool margin_held{false};
+    bool gather_held{false};
+    bool gather_waived{false};
+    int32_t gather_start_turn{-1};
+
+    int32_t GetAttackMargin() const;
+    bool IsUnitInAssaultRange(UnitInfo* unit);
+    bool IsGatherShareReached();
 
     void ReleaseThisTurn(UnitInfo* unit);
     bool EvaluateLandAttack();

@@ -1173,6 +1173,21 @@
 		"de60": {
 			"en-US": "Group %i cleared"
 		},
+		"de62": {
+			"en-US": "Attack margin"
+		},
+		"de63": {
+			"en-US": "Attack gathering"
+		},
+		"de64": {
+			"en-US": "Damage an attack must project, in percent of what the target and its defenders need, to start and to move on. Off is the original game (100%)."
+		},
+		"de65": {
+			"en-US": "Share of the units of an attack that must be near its leader before the attack moves on to its next stage or attacks. Off is the original game."
+		},
+		"de66": {
+			"en-US": "Attacks"
+		},
 		"de61": {
 			"en-US": "Group %i is empty"
 		},

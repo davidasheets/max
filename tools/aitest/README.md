@@ -63,7 +63,8 @@ At the end the plan summary `results/<plan>-report.md` is written (`python3 tool
 tools/aitest/specs/plan5` writes it at any time): per experiment and arm the relative assets at the checkpoints, wins,
 victory points and point leads, research, mines, factories, eco-spheres, kills and losses, the difference to the base
 arm with standard errors, and how often the safety nets of the computer players acted (`offer_limit_units`,
-`round_limit_turns` in the results).
+`round_limit_turns` in the results). The results also hold `attacks_held_margin` and `attacks_held_gather`, the
+cumulative number of attacks held back by the AI economy values Attack margin and Attack gathering per team.
 `run_plan.sh PLAN [JOBS] [FILTER] [TIMEOUT]`: TIMEOUT (seconds) is the time every game of that run may take, over what the
 specs say; JOBS 0 is the default, FILTER `all` runs every spec. `AITEST_TIMEOUT` does the same.
 While games run, every 60 s a progress report lists each running game with its turn, the seconds it has spent in that
@@ -162,6 +163,8 @@ Each arm is the entry of one team:
   | `ai_economy_ecosphere_ratio` | 0 by strategy, 2-15 eco-spheres per 10 factories |
   | `ai_economy_repair_giveup` | 0 off, 2-10 turns without progress in a repair shop |
   | `ai_economy_stealth_watch` | 0/1 |
+  | `ai_economy_attack_margin` | 0 off, 125, 150 or 200 (percent of the required damage an attack needs projected) |
+  | `ai_economy_attack_gather` | 0 off, 50, 75 or 100 (percent of the units of an attack near its leader before it moves on) |
   | `ai_economy_build_speed` | 0 by strategy, 1 original, 2 x1 only, 3 by need, 4 prefer x4, 5 by surplus, 6 early rush, 7 military x4 |
 
 - **`research`:** an object of AI research weights for this team only (the other teams keep the original weights):
