@@ -28,10 +28,12 @@
 #include <format>
 #include <nlohmann/json.hpp>
 #include <optional>
+#include <span>
 
 #include "ai.hpp"
 #include "aiplayer.hpp"
 #include "aiteams.hpp"
+#include "economyreport.hpp"
 #include "game_manager.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
@@ -70,53 +72,59 @@ static const AiEconomyValueInfo AiEconomy_ValueInfos[AI_ECONOMY_COUNT] = {
     {"ai_economy_stealth_watch", 0, 0, 1, 1},
     {"ai_economy_attack_margin", 0, 0, 200, 25},
     {"ai_economy_attack_gather", 0, 0, 100, 25},
+    {"ai_economy_points_chase", 0, 0, 1, 1},
+    {"ai_economy_ecosphere_cover", 0, 0, 1, 1},
+    {"ai_economy_factory_spare", 0, 0, 15, 1},
 };
 
-/* the values the attack margin and the attack gathering can have, Off first */
+/* the values the attack margin, the attack gathering and the factory spare can have, Off first */
 static constexpr std::array<int32_t, 4> AiEconomy_AttackMarginChoices{0, 125, 150, 200};
 static constexpr std::array<int32_t, 4> AiEconomy_AttackGatherChoices{0, 50, 75, 100};
+static constexpr std::array<int32_t, 5> AiEconomy_FactorySpareChoices{0, 6, 8, 10, 15};
 
-static const std::array<int32_t, 4>* AiEconomy_GetChoices(int32_t row) {
+static std::span<const int32_t> AiEconomy_GetChoices(int32_t row) {
     switch (row) {
         case AI_ECONOMY_ATTACK_MARGIN:
-            return &AiEconomy_AttackMarginChoices;
+            return AiEconomy_AttackMarginChoices;
         case AI_ECONOMY_ATTACK_GATHER:
-            return &AiEconomy_AttackGatherChoices;
+            return AiEconomy_AttackGatherChoices;
+        case AI_ECONOMY_FACTORY_SPARE:
+            return AiEconomy_FactorySpareChoices;
         default:
-            return nullptr;
+            return {};
     }
 }
 
 int32_t AiEconomy_SnapChoiceValue(int32_t row, int32_t value) {
-    const auto* choices = AiEconomy_GetChoices(row);
+    const auto choices = AiEconomy_GetChoices(row);
 
-    if (choices) {
-        for (const int32_t choice : *choices) {
+    if (!choices.empty()) {
+        for (const int32_t choice : choices) {
             if (value <= choice) {
                 return choice;
             }
         }
 
-        return choices->back();
+        return choices.back();
     }
 
     return value;
 }
 
 int32_t AiEconomy_StepChoiceValue(int32_t row, int32_t value, int32_t direction) {
-    const auto* choices = AiEconomy_GetChoices(row);
+    const auto choices = AiEconomy_GetChoices(row);
 
-    if (choices) {
-        const int32_t count = static_cast<int32_t>(choices->size());
+    if (!choices.empty()) {
+        const int32_t count = static_cast<int32_t>(choices.size());
         int32_t index = 0;
 
         for (int32_t i = 0; i < count; ++i) {
-            if ((*choices)[i] == AiEconomy_SnapChoiceValue(row, value)) {
+            if (choices[i] == AiEconomy_SnapChoiceValue(row, value)) {
                 index = i;
             }
         }
 
-        return (*choices)[(index + direction + count) % count];
+        return choices[(index + direction + count) % count];
     }
 
     return value;
@@ -127,28 +135,28 @@ int32_t AiEconomy_StepChoiceValue(int32_t row, int32_t value, int32_t direction)
  */
 static constexpr std::array<std::array<int32_t, AI_ECONOMY_COUNT>, AI_ECONOMY_PRESET_COUNT> AiEconomy_Presets{{
     /* Balanced: the original game */
-    {0, 0, 0, 100, 3, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 100, 3, 0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     /* Expansion: economy first, 4 mines at least and one more every 30 turns, less stock counted, 2 surveyors; builders
      * and mines for the factories, a turret for every mine, material first
      */
-    {0, 0, 0, 70, 3, 0, 1, 4, 30, 0, 2, 1, 1, 1, 3, 0, 2, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 70, 3, 0, 1, 4, 30, 0, 2, 1, 1, 1, 3, 0, 2, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     /* Industry: factories grow with half of all factories and one more every 40 turns, a surplus to feed them */
-    {3, 2, 0, 100, 2, 40, 0, 2, 60, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {3, 2, 0, 100, 2, 40, 0, 2, 60, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     /* Turtle: a lot of stock counted and a surplus of material and fuel, no growth of mines, at most 12 */
-    {4, 4, 0, 150, 4, 0, 0, 0, 0, 12, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {4, 4, 0, 150, 4, 0, 0, 0, 0, 12, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     /* Large Map: economy first, 6 mines at least and one more every 25 turns, 3 surveyors; as Expansion for the rest */
-    {0, 0, 0, 80, 3, 0, 1, 6, 25, 0, 3, 1, 1, 1, 3, 0, 2, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 80, 3, 0, 1, 6, 25, 0, 3, 1, 1, 1, 3, 0, 2, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     /* Fortress: mines first and all the time, every building in range of 2 turrets of each type, 1 builder per 2 mines,
      * no new factory before 4 mines (after the way David builds, docs/plans/fortress-strategy.md; he waits for about 10
      * mines, which held the computer back too long in the tests), material first
      */
-    {0, 0, 0, 80, 4, 0, 1, 6, 5, 0, 2, 1, 2, 2, 2, 4, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 80, 4, 0, 1, 6, 5, 0, 2, 1, 2, 2, 2, 4, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     /* Early Economy: mines first with 3 at least, one more every 8 turns and 2 per factory, a builder per 3 mines (more
      * constructors while mines wait), a turret for every mine, material first (docs/plans/ai-early-economy.md). The
      * heavy plant is not held back: it makes the constructors the mines need. Survey first stays off, it held back
      * every building in the tests.
      */
-    {0, 0, 0, 80, 3, 0, 1, 3, 8, 0, 2, 1, 1, 1, 3, 0, 2, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+    {0, 0, 0, 80, 3, 0, 1, 3, 8, 0, 2, 1, 1, 1, 3, 0, 2, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
 }};
 
 /* the key in save files is the setting name without the prefix */
@@ -227,6 +235,12 @@ const char* AiEconomy_GetValueName(int32_t value) {
             return _(de62);
         case AI_ECONOMY_ATTACK_GATHER:
             return _(de63);
+        case AI_ECONOMY_POINTS_CHASE:
+            return _(de68);
+        case AI_ECONOMY_ECOSPHERE_COVER:
+            return _(de69);
+        case AI_ECONOMY_FACTORY_SPARE:
+            return _(de70);
         default:
             return "";
     }
@@ -294,6 +308,12 @@ const char* AiEconomy_GetValueDescription(int32_t value) {
             return _(de64);
         case AI_ECONOMY_ATTACK_GATHER:
             return _(de65);
+        case AI_ECONOMY_POINTS_CHASE:
+            return _(de71);
+        case AI_ECONOMY_ECOSPHERE_COVER:
+            return _(de72);
+        case AI_ECONOMY_FACTORY_SPARE:
+            return _(de73);
         default:
             return "";
     }
@@ -317,6 +337,8 @@ static const char* AiEconomy_GetBuildSpeedName(int32_t mode) {
             return _(dddb);
         case AI_BUILD_SPEED_MILITARY_X4:
             return _(dddc);
+        case AI_BUILD_SPEED_BY_SPARE_MINING:
+            return _(de74);
         default:
             return "";
     }
@@ -336,6 +358,8 @@ std::string AiEconomy_GetValueText(int32_t value, int32_t number) {
         case AI_ECONOMY_RADAR_COVER:
         case AI_ECONOMY_ECOSPHERES_EARLY:
         case AI_ECONOMY_STEALTH_WATCH:
+        case AI_ECONOMY_POINTS_CHASE:
+        case AI_ECONOMY_ECOSPHERE_COVER:
             return number ? _(d748) : _(d747);
 
         case AI_ECONOMY_FACTORY_TURNS:
@@ -355,6 +379,7 @@ std::string AiEconomy_GetValueText(int32_t value, int32_t number) {
             return number ? std::format("{}", number) : std::string(_(de52));
 
         case AI_ECONOMY_REPAIR_GIVEUP:
+        case AI_ECONOMY_FACTORY_SPARE:
             return number ? std::format("{}", number) : std::string(_(d747));
 
         case AI_ECONOMY_ATTACK_MARGIN:
@@ -392,6 +417,8 @@ AiEconomyConfig AiEconomy_Clamp(const AiEconomyConfig& config) {
         AiEconomy_SnapChoiceValue(AI_ECONOMY_ATTACK_MARGIN, result.values[AI_ECONOMY_ATTACK_MARGIN]);
     result.values[AI_ECONOMY_ATTACK_GATHER] =
         AiEconomy_SnapChoiceValue(AI_ECONOMY_ATTACK_GATHER, result.values[AI_ECONOMY_ATTACK_GATHER]);
+    result.values[AI_ECONOMY_FACTORY_SPARE] =
+        AiEconomy_SnapChoiceValue(AI_ECONOMY_FACTORY_SPARE, result.values[AI_ECONOMY_FACTORY_SPARE]);
 
     return result;
 }
@@ -677,6 +704,87 @@ int32_t AiEconomy_GetFactoryBonus(int32_t team) {
     return turns > 0 ? std::max(0, GameManager_TurnCounter) / turns : 0;
 }
 
+int32_t AiEconomy_GetSpareRaw(int32_t team) {
+    if (team < PLAYER_TEAM_RED || team >= PLAYER_TEAM_ALIEN) {
+        return 0;
+    }
+
+    const EconomyStats stats = EconomyReport_GetTeamStats(static_cast<uint16_t>(team));
+
+    return std::max(0, stats[ECONOMY_RAW_MAX_MINED] - stats[ECONOMY_RAW_USED]);
+}
+
+int32_t AiEconomy_GetFactorySpareBonus(int32_t team) {
+    const int32_t spare = AiEconomy_GetConfig(team).values[AI_ECONOMY_FACTORY_SPARE];
+
+    return spare > 0 ? AiEconomy_GetSpareRaw(team) / spare : 0;
+}
+
+/* the turn after which the points chase may start (it starts 20% and ends 10% behind the leader) */
+static constexpr int32_t AiEconomy_PointsChaseStartTurn{40};
+
+struct AiEconomyPointsChase {
+    bool is_on{false};
+    int32_t turn{-1};
+};
+
+static std::array<AiEconomyPointsChase, PLAYER_TEAM_MAX> AiEconomy_PointsChases;
+
+bool AiEconomy_IsPointsChase(int32_t team) {
+    if (team < PLAYER_TEAM_RED || team >= PLAYER_TEAM_ALIEN) {
+        return false;
+    }
+
+    AiEconomyPointsChase& chase = AiEconomy_PointsChases[team];
+
+    if (chase.turn == GameManager_TurnCounter) {
+        return chase.is_on;
+    }
+
+    if (GameManager_TurnCounter < chase.turn) {
+        /* a new game or an earlier save was loaded */
+        chase.is_on = false;
+    }
+
+    chase.turn = GameManager_TurnCounter;
+
+    const bool is_enabled = AiEconomy_GetConfig(team).values[AI_ECONOMY_POINTS_CHASE] != 0 &&
+                            ini_setting_victory_type != VICTORY_TYPE_ELIMINATION;
+    int64_t leader_points{0};
+
+    for (int32_t other = PLAYER_TEAM_RED; other < PLAYER_TEAM_ALIEN; ++other) {
+        const uint8_t type = UnitsManager_TeamInfo[other].team_type;
+
+        if (type != TEAM_TYPE_NONE && type != TEAM_TYPE_ELIMINATED) {
+            leader_points = std::max<int64_t>(leader_points, UnitsManager_TeamInfo[other].team_points);
+        }
+    }
+
+    const int64_t gap = leader_points - static_cast<int64_t>(UnitsManager_TeamInfo[team].team_points);
+    /* at least 20 points behind too: a leader with 1 or 2 points is no reason to change the plan */
+    const bool is_behind_20 = leader_points > 0 && gap * 5 >= leader_points && gap >= 20;
+    const bool is_behind_10 = leader_points > 0 && gap * 10 >= leader_points;
+    const bool was_on = chase.is_on;
+
+    if (!is_enabled) {
+        chase.is_on = false;
+
+    } else if (!chase.is_on) {
+        chase.is_on = GameManager_TurnCounter > AiEconomy_PointsChaseStartTurn && is_behind_20;
+
+    } else {
+        chase.is_on = is_behind_10;
+    }
+
+    if (chase.is_on != was_on) {
+        SDL_Log("AI economy: team %i turn %i: points chase %s (%u points, leader %lld).", team + 1,
+                GameManager_TurnCounter, chase.is_on ? "starts" : "stops",
+                static_cast<unsigned>(UnitsManager_TeamInfo[team].team_points), static_cast<long long>(leader_points));
+    }
+
+    return chase.is_on;
+}
+
 static json AiEconomy_ConfigToJson(const AiEconomyConfig& config) {
     json data;
 
@@ -755,7 +863,8 @@ static constexpr std::array<std::array<int32_t, AI_ECONOMY_PAGE_ROWS>, AI_ECONOM
      AI_ECONOMY_BUILDERS, AI_ECONOMY_SURVEYORS, AI_ECONOMY_SURVEY_COORDINATION, AI_ECONOMY_SURVEY_FIRST,
      AI_ECONOMY_DEFENSE_DEPTH, AI_ECONOMY_DEFENSE_ORDERS, AI_ECONOMY_EARLY_DEFENSE, AI_ECONOMY_ARTILLERY,
      AI_ECONOMY_RADAR_COVER, AI_ECONOMY_MINE_COVER},
-    {AI_ECONOMY_ATTACK_MARGIN, AI_ECONOMY_ATTACK_GATHER, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1},
+    {AI_ECONOMY_ATTACK_MARGIN, AI_ECONOMY_ATTACK_GATHER, AI_ECONOMY_POINTS_CHASE, AI_ECONOMY_ECOSPHERE_COVER,
+     AI_ECONOMY_FACTORY_SPARE, -1, -1, -1, -1, -1, -1, -1, -1, -1},
 }};
 
 int32_t AiEconomy_GetPageRows(int32_t page) {
@@ -771,4 +880,4 @@ int32_t AiEconomy_GetPageValue(int32_t page, int32_t row) {
     return std::max(value, 0);
 }
 
-const char* AiEconomy_GetPageName(int32_t page) { return page == 0 ? _(d8b4) : page == 1 ? _(d8b5) : _(de66); }
+const char* AiEconomy_GetPageName(int32_t page) { return page == 0 ? _(d8b4) : page == 1 ? _(d8b5) : _(de67); }

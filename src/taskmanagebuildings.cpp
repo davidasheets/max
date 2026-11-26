@@ -1097,8 +1097,14 @@ bool TaskManageBuildings::PlanNextBuildJob() {
                  * eco-spheres are planned at a higher priority. Eco-sphere share: the ratio is the value, and the
                  * eco-spheres of the ratio do not wait for the air plant.
                  */
-                const bool is_early = AiEconomy_Get(m_team, AI_ECONOMY_ECOSPHERES_EARLY) != 0;
-                const int32_t ecosphere_share = AiEconomy_Get(m_team, AI_ECONOMY_ECOSPHERE_RATIO);
+                /* Points chase: a team far behind in victory points plays as with Eco-spheres early and a share of
+                 * at least 10, the stronger of that and its own values
+                 */
+                const bool is_chase = AiEconomy_IsPointsChase(m_team);
+                const bool is_early = is_chase || AiEconomy_Get(m_team, AI_ECONOMY_ECOSPHERES_EARLY) != 0;
+                const int32_t ecosphere_share = is_chase
+                                                    ? std::max(10, AiEconomy_Get(m_team, AI_ECONOMY_ECOSPHERE_RATIO))
+                                                    : AiEconomy_Get(m_team, AI_ECONOMY_ECOSPHERE_RATIO);
                 const int32_t greenhouse_ratio =
                     ecosphere_share > 0 ? ecosphere_share : AiPlayer_Teams[m_team].GetGreenhouseRatio();
                 const uint16_t greenhouse_priority =
@@ -1159,7 +1165,7 @@ bool TaskManageBuildings::PlanNextBuildJob() {
 
             /* the original game grows the factories of the main type with a third of all factories */
             total_unit_count = total_unit_count / AiEconomy_Get(m_team, AI_ECONOMY_FACTORY_DIVISOR) +
-                               AiEconomy_GetFactoryBonus(m_team);
+                               AiEconomy_GetFactoryBonus(m_team) + AiEconomy_GetFactorySpareBonus(m_team);
 
             if (const int32_t mines_per_factory = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_FACTORY_PER_MINES, 0);
                 mines_per_factory > 0) {
@@ -1720,6 +1726,10 @@ void TaskManageBuildings::MarkDefenseSites(uint16_t** construction_map, AccessMa
     /* mine cover: the squares around a mine want one gun turret more, so a mine gets its turret first */
     const bool is_mine_cover = unit_type == GUNTURRT && AiEconomy_Get(m_team, AI_ECONOMY_MINE_COVER) != 0;
 
+    /* eco-sphere cover: the same for eco-spheres and every turret type the team builds */
+    const bool is_ecosphere_cover = AiEconomy_Get(m_team, AI_ECONOMY_ECOSPHERE_COVER) != 0;
+    const bool is_any_cover = is_mine_cover || is_ecosphere_cover;
+
     AILOG(log, "Mark defense sites.");
 
     for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
@@ -1740,16 +1750,18 @@ void TaskManageBuildings::MarkDefenseSites(uint16_t** construction_map, AccessMa
 
             accessmap_value = ((*it).GetUnitType() == RADAR) ? value + 1 : value;
 
-            if (is_mine_cover && (*it).GetUnitType() == MININGST) {
+            if ((is_mine_cover && (*it).GetUnitType() == MININGST) ||
+                (is_ecosphere_cover && (*it).GetUnitType() == GREENHSE)) {
                 accessmap_value = value + 1;
             }
 
             for (site.x = bounds.ulx; site.x < bounds.lrx; ++site.x) {
                 for (site.y = bounds.uly; site.y < bounds.lry; ++site.y) {
-                    /* with mine cover a neighbour of a mine keeps the higher value, the original order otherwise */
-                    access_map(site.x, site.y) = is_mine_cover
-                                                     ? std::max<int32_t>(access_map(site.x, site.y), accessmap_value)
-                                                     : accessmap_value;
+                    /* with mine or eco-sphere cover a neighbour of a mine or eco-sphere keeps the higher value, the
+                     * original order otherwise
+                     */
+                    access_map(site.x, site.y) =
+                        is_any_cover ? std::max<int32_t>(access_map(site.x, site.y), accessmap_value) : accessmap_value;
                 }
             }
         }

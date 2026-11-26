@@ -248,7 +248,7 @@ struct AiEconomyRows {
             config.values[row] = 2;
         }
 
-        /* the attack margin and attack gathering take only their listed values */
+        /* the attack margin, attack gathering and factory spare take only their listed values */
         config.values[row] = AiEconomy_SnapChoiceValue(row, config.values[row]);
     }
 
@@ -256,7 +256,7 @@ struct AiEconomyRows {
         return row == AI_ECONOMY_FIRST || row == AI_ECONOMY_SURVEY_COORDINATION || row == AI_ECONOMY_MINE_COVER ||
                row == AI_ECONOMY_MATERIAL_PRIORITY || row == AI_ECONOMY_SURVEY_FIRST || row == AI_ECONOMY_BUILD_SPEED ||
                row == AI_ECONOMY_ARTILLERY || row == AI_ECONOMY_RADAR_COVER || row == AI_ECONOMY_ECOSPHERES_EARLY ||
-               row == AI_ECONOMY_STEALTH_WATCH;
+               row == AI_ECONOMY_STEALTH_WATCH || row == AI_ECONOMY_POINTS_CHASE || row == AI_ECONOMY_ECOSPHERE_COVER;
     }
     static bool IsActive(const Config& config, int32_t row) { return true; }
 
@@ -268,7 +268,8 @@ struct AiEconomyRows {
 
             config.values[row] = info.minimum + (config.values[row] - info.minimum + direction + count) % count;
 
-        } else if (row == AI_ECONOMY_ATTACK_MARGIN || row == AI_ECONOMY_ATTACK_GATHER) {
+        } else if (row == AI_ECONOMY_ATTACK_MARGIN || row == AI_ECONOMY_ATTACK_GATHER ||
+                   row == AI_ECONOMY_FACTORY_SPARE) {
             config.values[row] = AiEconomy_StepChoiceValue(row, config.values[row], direction);
 
         } else if ((row == AI_ECONOMY_ECOSPHERE_RATIO || row == AI_ECONOMY_REPAIR_GIVEUP) &&

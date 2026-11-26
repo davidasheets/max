@@ -29,6 +29,7 @@
 #include "aieconomy.hpp"
 #include "ailog.hpp"
 #include "buildmenu.hpp"
+#include "cargo.hpp"
 #include "complex.hpp"
 #include "economyreport.hpp"
 #include "game_manager.hpp"
@@ -88,7 +89,7 @@ int32_t GetMaxRate(UnitInfo* builder, ResourceID unit_type) {
 /* The raw material the complex of a factory keeps beyond the reserve is worth the whole item at \p rate, a mobile
  * builder pays the item from its own cargo.
  */
-bool IsAffordable(UnitInfo* builder, ResourceID unit_type, int32_t rate) {
+bool IsAffordable(UnitInfo* builder, ResourceID unit_type, int32_t rate, int32_t fixed_reserve = 0) {
     if (rate <= 1) {
         return true;
     }
@@ -115,7 +116,8 @@ bool IsAffordable(UnitInfo* builder, ResourceID unit_type, int32_t rate) {
 
     const int32_t cost = builder->GetTurnsToBuild(unit_type, rate, &turns);
 
-    return materials.raw - cost >= std::max(50, static_cast<int32_t>(capacity.raw) / 4);
+    return materials.raw - cost >=
+           (fixed_reserve > 0 ? fixed_reserve : std::max(50, static_cast<int32_t>(capacity.raw) / 4));
 }
 
 /* x4 if affordable, else x2 if affordable, else x1 */
@@ -220,6 +222,35 @@ Decision ChooseBySurplus(UnitInfo* builder, ResourceID unit_type) {
     return {1, "little stored"};
 }
 
+/* The extra raw per turn the factory uses at \p rate over x1 (the rates of the production balance, see
+ * Cargo_GetRawConsumptionRate) */
+int32_t GetExtraRawRate(UnitInfo* builder, int32_t rate) {
+    return Cargo_GetRawConsumptionRate(builder->GetUnitType(), rate) -
+           Cargo_GetRawConsumptionRate(builder->GetUnitType(), 1);
+}
+
+/* A factory goes x4 when the raw mining capacity of the team exceeds the raw its buildings use by the extra x4 costs,
+ * x2 when by the extra x2 costs, and the complex keeps 50 material after the start. Everything else as By need.
+ */
+Decision ChooseBySpareMining(UnitInfo* builder, ResourceID unit_type) {
+    if (!IsBuilderType(builder->GetUnitType()) && !(builder->flags & MOBILE_LAND_UNIT) &&
+        builder->GetUnitType() != TRAINHAL && !TaskManager_NeedToReserveRawMaterials(builder->team)) {
+        const int32_t spare = AiEconomy_GetSpareRaw(builder->team);
+
+        if (spare >= GetExtraRawRate(builder, 4) && IsAffordable(builder, unit_type, 4, 50)) {
+            return {4, "spare mining pays x4"};
+        }
+
+        if (spare >= GetExtraRawRate(builder, 2) && IsAffordable(builder, unit_type, 2, 50)) {
+            return {2, "spare mining pays x2"};
+        }
+
+        return {1, "little spare mining"};
+    }
+
+    return ChooseByNeed(builder, unit_type);
+}
+
 Decision ChooseEarlyRush(UnitInfo* builder, ResourceID unit_type) {
     if (GameManager_TurnCounter < AiBuildSpeed_RushTurns &&
         (IsEconomyItem(unit_type) || (!IsBuilderType(builder->GetUnitType()) && IsBuilderType(unit_type)))) {
@@ -266,6 +297,10 @@ int32_t AiBuildSpeed_Choose(UnitInfo* builder, ResourceID unit_type, int32_t ori
 
         case AI_BUILD_SPEED_MILITARY_X4:
             decision = ChooseMilitary(builder, unit_type, original_rate);
+            break;
+
+        case AI_BUILD_SPEED_BY_SPARE_MINING:
+            decision = ChooseBySpareMining(builder, unit_type);
             break;
 
         default:

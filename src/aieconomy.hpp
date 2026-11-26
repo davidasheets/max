@@ -101,6 +101,13 @@ enum AiEconomyValue : int32_t {
     AI_ECONOMY_ATTACK_MARGIN,
     /* percent of the units of an attack that must be near its leader before it moves on, 0 is off */
     AI_ECONOMY_ATTACK_GATHER,
+    /* 1 plays as with eco-spheres early and an eco-sphere share of at least 10 while the team is 20% or more behind the
+     * victory point leader (until within 10%) */
+    AI_ECONOMY_POINTS_CHASE,
+    /* 1 gives every eco-sphere a turret of each type before other buildings get a further one */
+    AI_ECONOMY_ECOSPHERE_COVER,
+    /* one more factory of the main type for every this many raw of spare mining capacity a turn, 0 is off */
+    AI_ECONOMY_FACTORY_SPARE,
     AI_ECONOMY_COUNT
 };
 
@@ -122,6 +129,9 @@ enum AiEconomyBuildSpeed : int32_t {
     AI_BUILD_SPEED_EARLY_RUSH,
     /* combat units from factories at x4, the rest as Original */
     AI_BUILD_SPEED_MILITARY_X4,
+    /* factories go x2 / x4 while the raw mining capacity exceeds the raw consumption by what that costs extra, the rest
+     * as By need */
+    AI_BUILD_SPEED_BY_SPARE_MINING,
     AI_BUILD_SPEED_COUNT
 };
 
@@ -191,9 +201,9 @@ void AiEconomy_ClearSettingsTeamConfig(int32_t team);
 /* the values of the game being played, \p team as above */
 [[nodiscard]] const AiEconomyConfig& AiEconomy_GetConfig(int32_t team = -1);
 [[nodiscard]] int32_t AiEconomy_Get(int32_t team, int32_t value);
-/* the attack margin and attack gathering take only a few values (Off, 125, 150, 200 and Off, 50, 75, 100): \p value
- * moved \p direction steps along them, and \p value brought to the nearest allowed one at or above it; other rows
- * are returned as they are
+/* the attack margin, attack gathering and factory spare take only a few values (Off, 125, 150, 200; Off, 50, 75, 100;
+ * Off, 6, 8, 10, 15): \p value moved \p direction steps along them, and \p value brought to the nearest allowed one at
+ * or above it; other rows are returned as they are
  */
 [[nodiscard]] int32_t AiEconomy_StepChoiceValue(int32_t row, int32_t value, int32_t direction);
 [[nodiscard]] int32_t AiEconomy_SnapChoiceValue(int32_t row, int32_t value);
@@ -229,6 +239,21 @@ void AiEconomy_InitDefaults();
 
 /* The number of factories the expansion rules of computer player \p team add on the present turn. */
 [[nodiscard]] int32_t AiEconomy_GetFactoryBonus(int32_t team);
+
+/* The raw material per turn the mines of \p team could mine beyond what its buildings use now (the capacity of all
+ * its mines at their maximum minus the raw consumption of its buildings, as the Economy report counts them), never
+ * below 0.
+ */
+[[nodiscard]] int32_t AiEconomy_GetSpareRaw(int32_t team);
+
+/* The factories of the main type that Factory spare adds for the spare raw mining of \p team (0 when Off). */
+[[nodiscard]] int32_t AiEconomy_GetFactorySpareBonus(int32_t team);
+
+/* True while the points chase of \p team is on (Points chase value): the team is 20% or more behind the leader in
+ * victory points after turn 40, until it is within 10%. The state is updated once per turn on the first call, start
+ * and end are written to the log. Always false when victory points do not decide the game.
+ */
+[[nodiscard]] bool AiEconomy_IsPointsChase(int32_t team);
 
 /* Game state for save files, a JSON text. */
 [[nodiscard]] std::string AiEconomy_SaveState();

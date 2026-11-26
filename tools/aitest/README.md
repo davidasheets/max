@@ -165,7 +165,10 @@ Each arm is the entry of one team:
   | `ai_economy_stealth_watch` | 0/1 |
   | `ai_economy_attack_margin` | 0 off, 125, 150 or 200 (percent of the required damage an attack needs projected) |
   | `ai_economy_attack_gather` | 0 off, 50, 75 or 100 (percent of the units of an attack near its leader before it moves on) |
-  | `ai_economy_build_speed` | 0 by strategy, 1 original, 2 x1 only, 3 by need, 4 prefer x4, 5 by surplus, 6 early rush, 7 military x4 |
+  | `ai_economy_points_chase` | 0/1 |
+  | `ai_economy_ecosphere_cover` | 0/1 |
+  | `ai_economy_factory_spare` | 0 off, 6, 8, 10 or 15 (raw of spare mining capacity per extra factory) |
+  | `ai_economy_build_speed` | 0 by strategy, 1 original, 2 x1 only, 3 by need, 4 prefer x4, 5 by surplus, 6 early rush, 7 military x4, 8 by spare mining |
 
 - **`research`:** an object of AI research weights for this team only (the other teams keep the original weights):
   `ai_research_attack`, `_shots`, `_range`, `_armor`, `_hits`, `_speed`, `_scan` and `_cost`, each 0-300 in steps of 25

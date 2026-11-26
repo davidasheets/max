@@ -189,6 +189,9 @@ the game being played or, opened from the Setup screen of the main menu, for new
 | Stealth watch | Off | On: after an enemy submarine or commando was seen within 20 squares of a building of the computer, or a commando disabled or stole one of its units, it keeps up to 2 corvettes (sea threat) or infantry (land threat, commandos if infantry cannot be built) in its defense reserve for 20 turns, if it already has a shipyard or training hall; units left over are released when the threat is gone; Off is the original game |
 | Attack margin | Off | 125%, 150% or 200%: an attack waits in its first stage until the damage its units are projected to deal is this share of the damage the target and the defenders near it need (Off is 100%), and keeps this margin to go on to each next stage; an attack that has started is only called off when the projected damage falls below 100%; Off is the original game |
 | Attack gathering | Off | 50%, 75% or 100%: before an attack moves on to its next stage at least this share of the units of its kill tasks (mobile units) must be within 8 squares of its leader, and a unit that gets into assault range earlier holds and does not switch the whole attack to the search and attack stages before that share is there; an attack that has not reached the share 5 turns after it started gathering goes on without it; Off is the original game |
+| Points chase | Off | On: once a turn, when victory points decide the game (duration or score victory) and the computer has 20% or more fewer points than the leader (the team with the most), and at least 20 points fewer, after turn 40, it plans its eco-spheres as with Eco-spheres early and an Eco-sphere share of at least 10 (the stronger of these and its own values), until it is within 10% of the leader again; the start and end are written to the log (`points chase starts` / `stops`); Off is the original game |
+| Eco-sphere cover | Off | On: like Mine cover, but the squares around every eco-sphere want one turret of each type the computer builds (gun, anti aircraft, missile, artillery when on) more than other buildings, so an eco-sphere gets its turrets first; Off is the original game |
+| Factory spare | Off | 6, 8, 10 or 15 raw: the target number of factories of the main type grows by one for every this many raw per turn of spare mining capacity (the capacity of all mines at their maximum minus the raw its buildings use now, as in the Economy report, never below 0); Off is the original game |
 | Factory divisor | 3 | factories of the main type grow with all factories divided by this, 2 grows faster |
 | Factory every | Off | adds one factory of the main type to the target every this many turns |
 | Economy first | Off | looks for mines before the other building jobs instead of after them |
@@ -213,8 +216,8 @@ the game being played or, opened from the Setup screen of the main menu, for new
 The dialog shows the values on three pages, chosen with the Page row under the Preset row: Mines (Economy first, Minimum
 mines, Mine every, Mines per factory, Maximum mines, Material priority, the surpluses, the stockpile weight, Eco-spheres early, the Eco-sphere share, Give up repairs and Stealth watch),
 Building and defense (Build speed, the factory values, Mines per builder, the surveyor values, Survey first and the
-defense values: depth, orders, Early defense, Artillery turrets, Radar cover and Mine cover) and Attacks (Attack margin and
-Attack gathering).
+defense values: depth, orders, Early defense, Artillery turrets, Radar cover and Mine cover) and Attacks and growth (Attack
+margin, Attack gathering, Points chase, Eco-sphere cover and Factory spare).
 A mine for the minimum may also lie up to 14 squares from the computer's buildings instead of 10.
 
 A mine for the minimum mines (Minimum mines, Mine every, Mines per factory) takes any surveyed site with 3 or more
@@ -263,6 +266,7 @@ all), x4 12 times per turn for a quarter of the turns (3 times in all). The Buil
 | By surplus | a factory goes x2 when its complex holds more than half of its raw material capacity and x4 above three quarters; a constructor or engineer uses the same test on all complexes of the team and its own cargo must pay |
 | Early rush | in the first 20 turns the fastest speed that can be paid for mining stations, power generators and stations, storage and the constructors and engineers factories build; everything else and later turns By need |
 | Military x4 | combat units from factories x4, else x2, else x1, whatever can be paid for; everything else as Original |
+| By spare mining | a factory (not a training hall) goes x4 when the raw mining capacity of the team (all mines at their maximum) exceeds the raw its buildings use now by at least the extra raw x4 costs a turn over x1, else x2 when it exceeds by the extra x2 costs (the same Economy report numbers as Factory spare), and its complex keeps 50 material after the start; x1 while the team reserves raw material; everything else as By need |
 
 "Can pay" means that a constructor or engineer has the material in its own cargo, and that the complex of a factory
 keeps at least 50 material (a quarter of its capacity when that is more) after the item. A builder never goes faster
@@ -313,7 +317,7 @@ The same presets for the rows added later:
 | Fortress | 2 | 2 | 2 | 4 mines | Off | Off | On | Off |
 | Early Economy | 1 | 1 | 3 | Off | 2 | On | On | Off |
 
-Every preset keeps Early defense, Artillery turrets, Radar cover, Eco-spheres early, the Eco-sphere share, Give up repairs, Stealth watch, Attack margin and Attack gathering Off (by strategy), the original game.
+Every preset keeps Early defense, Artillery turrets, Radar cover, Eco-spheres early, the Eco-sphere share, Give up repairs, Stealth watch, Attack margin, Attack gathering, Points chase, Eco-sphere cover and Factory spare Off (by strategy), the original game.
 
 ### AI research
 

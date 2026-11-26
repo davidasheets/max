@@ -1188,6 +1188,30 @@
 		"de66": {
 			"en-US": "Attacks"
 		},
+		"de67": {
+			"en-US": "Attacks and growth"
+		},
+		"de68": {
+			"en-US": "Points chase"
+		},
+		"de69": {
+			"en-US": "Eco-sphere cover"
+		},
+		"de70": {
+			"en-US": "Factory spare"
+		},
+		"de71": {
+			"en-US": "While 20% or more behind the leader in victory points after turn 40, plan eco-spheres early at a share of at least 10, until within 10%. Off is the original game."
+		},
+		"de72": {
+			"en-US": "Every eco-sphere gets a turret of each type before other buildings get a further one. Off is the original game."
+		},
+		"de73": {
+			"en-US": "One more factory for every this many raw of spare mining capacity a turn (capacity minus use). Off is the original game."
+		},
+		"de74": {
+			"en-US": "By spare mining"
+		},
 		"de61": {
 			"en-US": "Group %i is empty"
 		},
@@ -10841,7 +10865,7 @@
 			"en-US": "Build speed"
 		},
 		"ddd4": {
-			"en-US": "How fast the computer builds. By strategy follows its strategy. Original: x2 when rich. x1 only. By need: mines and power, army when behind. Prefer x4 when it can pay. By surplus: stored material sets it. Early rush: economy x4 for 20 turns. Military x4: combat units."
+			"en-US": "How fast the computer builds. By strategy follows its strategy. Original: x2 when rich. x1 only. By need: mines and power, army when behind. Prefer x4 when it can pay. By surplus: stored material sets it. Early rush: economy x4 for 20 turns. Military x4: combat units. By spare mining: factories go faster while mining exceeds use."
 		},
 		"ddd5": {
 			"en-US": "By strategy"
