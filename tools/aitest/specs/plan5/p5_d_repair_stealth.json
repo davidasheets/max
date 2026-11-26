@@ -1,0 +1,61 @@
+{
+  "name": "p5_d_repair_stealth",
+  "turns": 150,
+  "maps": [
+    "GREEN_3",
+    "DESERT_6",
+    "SNOW_2",
+    "CRATER_3"
+  ],
+  "seeds": [
+    541,
+    542,
+    543,
+    544,
+    545,
+    546,
+    547,
+    548,
+    549,
+    550,
+    551,
+    552
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 300
+  },
+  "arms": {
+    "Balanced": {
+      "economy": "Balanced"
+    },
+    "giveup3": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_repair_giveup": 3
+      }
+    },
+    "watch": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_stealth_watch": 1
+      }
+    },
+    "giveup3_watch": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_repair_giveup": 3,
+        "ai_economy_stealth_watch": 1
+      }
+    }
+  }
+}
