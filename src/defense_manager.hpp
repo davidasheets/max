@@ -43,7 +43,10 @@ public:
     void AddRule(uint16_t team, ResourceID unit_type, int32_t weight);
     void MaintainDefences(Task* task);
     void EvaluateNeeds(uint16_t team, int32_t* unit_counts);
-    void PlanDefenses(int32_t asset_value_goal, TaskObtainUnits* task, int32_t* unit_counts);
+    /* returns the number of units ordered in this call */
+    int32_t PlanDefenses(int32_t asset_value_goal, TaskObtainUnits* task, int32_t* unit_counts);
+    /* lets the units go that are worth more than the goal, they return to the task pool */
+    void ReleaseSurplus();
 };
 
 #endif /* DEFENSE_MANAGER_HPP */

@@ -280,6 +280,7 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   - defense depth and defense orders;
   - early defense (turrets first until a turn), artillery turrets, radar cover (all buildings in a radar's scan);
   - eco-spheres early (without the air plant, at a higher priority) and the eco-sphere share (eco-spheres per 10 factories);
+  - give up repairs (units that wait for a repair shop without progress are let out) and stealth watch (corvettes and infantry kept at the base after stealth threats);
   - builders (mines per builder) and first factory;
   - mines per factory, mine cover, material priority, survey first;
   - build speed (#45).
@@ -373,7 +374,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - A unit in a computer repair shop gets at most three repair, reload or upgrade orders a turn (an order the shop could
   not carry out, for lack of material or gold, was given again in every round of the end of the turn), and a unit a
   computer transport let out is not loaded again in the same turn (it boarded again at once and was let out at the same
-  square, round after round).
+  square, round after round). A transport whose transport task found no unit it could reach is not asked for by the
+  team's other transport tasks again in the same turn (it went from one to the next many times a turn).
 - A computer builder that has already stepped off the building it finished waits for the building to finish appearing
   instead of getting a new activation job thousands of times a turn (about 2% faster computer turns).
 - A destroyed bridge is taken out of every unit list. A bridge that was raised for a ship could be listed twice, and

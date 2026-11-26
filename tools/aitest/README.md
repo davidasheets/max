@@ -160,6 +160,8 @@ Each arm is the entry of one team:
   | `ai_economy_radar_cover` | 0/1 |
   | `ai_economy_ecospheres_early` | 0/1 |
   | `ai_economy_ecosphere_ratio` | 0 by strategy, 2-15 eco-spheres per 10 factories |
+  | `ai_economy_repair_giveup` | 0 off, 2-10 turns without progress in a repair shop |
+  | `ai_economy_stealth_watch` | 0/1 |
   | `ai_economy_build_speed` | 0 by strategy, 1 original, 2 x1 only, 3 by need, 4 prefer x4, 5 by surplus, 6 early rush, 7 military x4 |
 
 - **`research`:** an object of AI research weights for this team only (the other teams keep the original weights):

@@ -38,6 +38,7 @@
 #include "taskcreateunit.hpp"
 #include "taskreload.hpp"
 #include "taskrepair.hpp"
+#include "tasktransport.hpp"
 #include "taskupgrade.hpp"
 #include "ticktimer.hpp"
 #include "unit.hpp"
@@ -633,7 +634,7 @@ void TaskManager::FindTaskForUnit(UnitInfo* unit) {
                     if (unit->GetBaseValues()->GetAttribute(ATTRIB_HITS) != unit->hits ||
                         (unit->GetOrderState() == ORDER_STATE_STORE &&
                          unit->GetParent()->GetOrderState() != ORDER_STATE_UNIT_READY)) {
-                        if (!(unit->flags & STATIONARY)) {
+                        if (!(unit->flags & STATIONARY) && !TaskRepair_IsGivenUp(unit)) {
                             SmartPointer<Task> repair_task(new (std::nothrow) TaskRepair(unit));
 
                             AppendTask(*repair_task);
@@ -645,7 +646,7 @@ void TaskManager::FindTaskForUnit(UnitInfo* unit) {
 
                 if (ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_EXPERT) {
                     if (unit->flags & (MOBILE_AIR_UNIT | MOBILE_SEA_UNIT | MOBILE_LAND_UNIT)) {
-                        if (!(unit->flags & REGENERATING_UNIT)) {
+                        if (!(unit->flags & REGENERATING_UNIT) && !TaskRepair_IsGivenUp(unit)) {
                             if (AiPlayer_Teams[unit->team].ShouldUpgradeUnit(unit)) {
                                 SmartPointer<Task> upgrade_task(new (std::nothrow) TaskUpgrade(unit));
 
@@ -657,7 +658,7 @@ void TaskManager::FindTaskForUnit(UnitInfo* unit) {
                     }
                 }
 
-                if (unit->ammo < unit->GetBaseValues()->GetAttribute(ATTRIB_ROUNDS)) {
+                if (unit->ammo < unit->GetBaseValues()->GetAttribute(ATTRIB_ROUNDS) && !TaskRepair_IsGivenUp(unit)) {
                     SmartPointer<Task> reload_task(new (std::nothrow) TaskReload(unit));
 
                     AppendTask(*reload_task);
@@ -676,7 +677,9 @@ void TaskManager::FindTaskForUnit(UnitInfo* unit) {
                 for (auto it = unit_requests.Begin(), it_end = unit_requests.End(); it != it_end; ++it) {
                     if ((*it).GetTeam() == unit->team) {
                         if ((!obtain_units_task || (*it).ComparePriority(task_priority) < 0) &&
-                            (*it).CountInstancesOfUnitType(unit->GetUnitType())) {
+                            (*it).CountInstancesOfUnitType(unit->GetUnitType()) &&
+                            !((*it).GetParent() && (*it).GetParent()->GetType() == TaskType_TaskTransport &&
+                              TaskTransport_IsIdleThisTurn(unit))) {
                             obtain_units_task = *it;
                             task_priority = obtain_units_task->GetPriority();
                         }

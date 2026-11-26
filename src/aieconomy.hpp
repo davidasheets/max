@@ -93,6 +93,10 @@ enum AiEconomyValue : int32_t {
     AI_ECONOMY_ECOSPHERES_EARLY,
     /* eco-spheres per 10 factories, 0 is by strategy; a value also lets them go ahead without an air plant */
     AI_ECONOMY_ECOSPHERE_RATIO,
+    /* turns of a stored unit without progress after which a repair shop is given up, 0 is off */
+    AI_ECONOMY_REPAIR_GIVEUP,
+    /* 1 keeps detectors (infantry, corvettes) at the base while stealth units threaten it */
+    AI_ECONOMY_STEALTH_WATCH,
     AI_ECONOMY_COUNT
 };
 

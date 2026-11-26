@@ -48,6 +48,32 @@ TaskTransport::TaskTransport(TaskMove* task_move_, ResourceID transporter)
 static std::vector<SmartPointer<UnitInfo>> TaskTransport_UnloadedUnits;
 static int32_t TaskTransport_UnloadedTurn{-1};
 
+static std::vector<SmartPointer<UnitInfo>> TaskTransport_IdleTransporters;
+static int32_t TaskTransport_IdleTurn{-1};
+
+bool TaskTransport_IsIdleThisTurn(const UnitInfo* const transporter) {
+    if (TaskTransport_IdleTurn != GameManager_TurnCounter) {
+        return false;
+    }
+
+    for (const auto& idle : TaskTransport_IdleTransporters) {
+        if (idle.Get() == transporter) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+static void TaskTransport_MarkIdle(UnitInfo* const transporter) {
+    if (TaskTransport_IdleTurn != GameManager_TurnCounter) {
+        TaskTransport_IdleTransporters.clear();
+        TaskTransport_IdleTurn = GameManager_TurnCounter;
+    }
+
+    TaskTransport_IdleTransporters.emplace_back(transporter);
+}
+
 static bool TaskTransport_IsUnloadedThisTurn(const UnitInfo* const unit) {
     if (TaskTransport_UnloadedTurn != GameManager_TurnCounter) {
         return false;
@@ -283,6 +309,8 @@ bool TaskTransport::ChooseNewTask() {
 
         } else {
             SmartPointer<Task> task(this);
+
+            TaskTransport_MarkIdle(&*unit_transporter);
 
             TaskManager.ClearUnitTasksAndRemindAvailable(&*unit_transporter);
 

@@ -74,4 +74,9 @@ bool TaskTransport_Search(UnitInfo* transporter, UnitInfo* client, TransporterMa
 void TaskTransport_MoveFinishedCallback(Task* task, UnitInfo* unit, char result);
 void TaskTransport_FinishTransport(Task* const task, UnitInfo* const transporter, UnitInfo* const client, Point site);
 
+/* a transporter that a transport task let go this turn because no client it could reach was waiting: other transport
+ * tasks of the team do not ask for it again before the next turn (it went from one such task to the next many times a
+ * turn) */
+bool TaskTransport_IsIdleThisTurn(const UnitInfo* transporter);
+
 #endif /* TASKTRANSPORT_HPP */

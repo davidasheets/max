@@ -21,9 +21,15 @@
 
 #include "taskrepair.hpp"
 
+#include <SDL3/SDL.h>
+
+#include <algorithm>
+#include <array>
 #include <format>
+#include <vector>
 
 #include "access.hpp"
+#include "aieconomy.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "game_manager.hpp"
@@ -39,6 +45,85 @@
 #include "units_manager.hpp"
 
 static void TaskRepair_RendesvousResultCallback();
+
+/* the units each team gave up repairing and the turn it did, see TaskRepair::HasGivenUp(); a destroyed unit and an
+ * entry older than the pause are dropped when the list is looked at
+ */
+static constexpr int32_t TaskRepair_GiveUpPause{10};
+
+struct TaskRepair_GivenUp {
+    SmartPointer<UnitInfo> unit;
+    int32_t turn;
+};
+
+static std::array<std::vector<TaskRepair_GivenUp>, PLAYER_TEAM_MAX> TaskRepair_GivenUpUnits;
+
+static void TaskRepair_PruneGivenUp(std::vector<TaskRepair_GivenUp>& list) {
+    std::erase_if(list, [](const TaskRepair_GivenUp& entry) {
+        return entry.turn > GameManager_TurnCounter || GameManager_TurnCounter - entry.turn >= TaskRepair_GiveUpPause ||
+               entry.unit->hits == 0;
+    });
+}
+
+bool TaskRepair_IsGivenUp(UnitInfo* unit) {
+    if (unit->team >= PLAYER_TEAM_MAX) {
+        return false;
+    }
+
+    auto& list = TaskRepair_GivenUpUnits[unit->team];
+
+    TaskRepair_PruneGivenUp(list);
+
+    return std::any_of(list.begin(), list.end(),
+                       [unit](const TaskRepair_GivenUp& entry) { return entry.unit.Get() == unit; });
+}
+
+/* Give up repairs: counts the turns the unit has stored in the shop without a change of its hits, its ammunition (and
+ * for an upgrade whether it still wants one); after the chosen number of turns the shop is given up
+ */
+bool TaskRepair::HasGivenUp() {
+    const int32_t limit = AiEconomy_Get(m_team, AI_ECONOMY_REPAIR_GIVEUP);
+
+    if (limit == 0) {
+        return false;
+    }
+
+    if (stall_turn != GameManager_TurnCounter) {
+        const bool upgrade =
+            GetType() == TaskType_TaskUpgrade && AiPlayer_Teams[m_team].ShouldUpgradeUnit(&*target_unit);
+
+        if (stall_turn == GameManager_TurnCounter - 1 && target_unit->hits == stall_hits &&
+            target_unit->ammo == stall_ammo && upgrade == stall_upgrade) {
+            ++stall_count;
+
+        } else {
+            stall_count = 0;
+        }
+
+        stall_turn = GameManager_TurnCounter;
+        stall_hits = target_unit->hits;
+        stall_ammo = target_unit->ammo;
+        stall_upgrade = upgrade;
+    }
+
+    if (stall_count >= limit) {
+        auto& list = TaskRepair_GivenUpUnits[m_team];
+
+        TaskRepair_PruneGivenUp(list);
+        list.push_back({target_unit, GameManager_TurnCounter});
+
+        SDL_Log("AI repair: team %d gives up %s %d in %s after %d turns without progress.", m_team,
+                ResourceManager_GetUnit(target_unit->GetUnitType()).GetSingularName().data(), target_unit->unit_id,
+                operator_unit ? ResourceManager_GetUnit(operator_unit->GetUnitType()).GetSingularName().data() : "-",
+                stall_count);
+
+        gave_up = true;
+
+        return true;
+    }
+
+    return false;
+}
 
 void TaskRepair_RendesvousResultCallback() {}
 
@@ -281,7 +366,7 @@ bool TaskRepair::Execute(UnitInfo& unit) {
         AILOG(log, "Repair/reload {} move unit.",
               ResourceManager_GetUnit(target_unit->GetUnitType()).GetSingularName().data());
 
-        if (IsInPerfectCondition()) {
+        if (gave_up || IsInPerfectCondition()) {
             SmartPointer<Task> task;
 
             if (target_unit->GetOrderState() == ORDER_STATE_STORE) {
@@ -333,7 +418,14 @@ bool TaskRepair::Execute(UnitInfo& unit) {
                             stored_orders = 0;
                         }
 
-                        if (stored_orders < TaskRepair_StoredOrdersPerTurn) {
+                        if (HasGivenUp()) {
+                            /* let the unit out as when it is in perfect condition, the task ends after that */
+                            SmartPointer<Task> task(new (std::nothrow)
+                                                        TaskActivate(&*target_unit, this, target_unit->GetParent()));
+
+                            TaskManager.AppendTask(*task);
+
+                        } else if (stored_orders < TaskRepair_StoredOrdersPerTurn) {
                             ++stored_orders;
 
                             DoRepairs();

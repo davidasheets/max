@@ -49,6 +49,17 @@ protected:
     int32_t stored_orders_turn{-1};
     int32_t stored_orders{0};
 
+    /* Give up repairs: the turn of the last check of the stored unit, the turns in a row it did not change (hits,
+     * ammunition, upgrade wanted) and what it looked like then; gave_up when the shop was given up */
+    int32_t stall_turn{-1};
+    int32_t stall_count{0};
+    int32_t stall_hits{-1};
+    int32_t stall_ammo{-1};
+    bool stall_upgrade{false};
+    bool gave_up{false};
+
+    bool HasGivenUp();
+
 public:
     TaskRepair(UnitInfo* unit);
     ~TaskRepair();
@@ -70,5 +81,10 @@ public:
     virtual void CreateUnit();
     virtual void IssueOrder();
 };
+
+/* true for 10 turns after a repair, reload or upgrade task gave up a unit stored in a shop (Give up repairs), see
+ * TaskManager::FindTaskForUnit
+ */
+bool TaskRepair_IsGivenUp(UnitInfo* unit);
 
 #endif /* TASKREPAIR_HPP */

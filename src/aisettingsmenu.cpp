@@ -240,12 +240,18 @@ struct AiEconomyRows {
         if (row == AI_ECONOMY_ECOSPHERE_RATIO && config.values[row] == 1) {
             config.values[row] = 2;
         }
+
+        /* giving up a repair is Off or after 2 and more turns */
+        if (row == AI_ECONOMY_REPAIR_GIVEUP && config.values[row] == 1) {
+            config.values[row] = 2;
+        }
     }
 
     static bool IsChoice(int32_t row) {
         return row == AI_ECONOMY_FIRST || row == AI_ECONOMY_SURVEY_COORDINATION || row == AI_ECONOMY_MINE_COVER ||
                row == AI_ECONOMY_MATERIAL_PRIORITY || row == AI_ECONOMY_SURVEY_FIRST || row == AI_ECONOMY_BUILD_SPEED ||
-               row == AI_ECONOMY_ARTILLERY || row == AI_ECONOMY_RADAR_COVER || row == AI_ECONOMY_ECOSPHERES_EARLY;
+               row == AI_ECONOMY_ARTILLERY || row == AI_ECONOMY_RADAR_COVER || row == AI_ECONOMY_ECOSPHERES_EARLY ||
+               row == AI_ECONOMY_STEALTH_WATCH;
     }
     static bool IsActive(const Config& config, int32_t row) { return true; }
 
@@ -257,7 +263,8 @@ struct AiEconomyRows {
 
             config.values[row] = info.minimum + (config.values[row] - info.minimum + direction + count) % count;
 
-        } else if (row == AI_ECONOMY_ECOSPHERE_RATIO && config.values[row] + direction == 1) {
+        } else if ((row == AI_ECONOMY_ECOSPHERE_RATIO || row == AI_ECONOMY_REPAIR_GIVEUP) &&
+                   config.values[row] + direction == 1) {
             /* 1 is skipped: Off (by strategy) is followed by 2 */
             config.values[row] = direction > 0 ? 2 : 0;
 

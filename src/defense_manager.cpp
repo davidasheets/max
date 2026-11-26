@@ -148,7 +148,8 @@ void DefenseManager::EvaluateNeeds(uint16_t team, int32_t* unit_counts) {
     }
 }
 
-void DefenseManager::PlanDefenses(int32_t asset_value_goal_, TaskObtainUnits* task, int32_t* unit_counts) {
+int32_t DefenseManager::PlanDefenses(int32_t asset_value_goal_, TaskObtainUnits* task, int32_t* unit_counts) {
+    int32_t ordered = 0;
     TeamUnits* team_units = UnitsManager_TeamInfo[task->GetTeam()].team_units;
     int32_t build_costs = 0;
     int32_t turns_till_mission_end = Task_EstimateTurnsTillMissionEnd();
@@ -198,13 +199,27 @@ void DefenseManager::PlanDefenses(int32_t asset_value_goal_, TaskObtainUnits* ta
 
                     task->AddUnit(unit_type);
 
+                    ++ordered;
+
                 } else {
                     table[unit_type].weight = 0;
                 }
 
             } else {
-                return;
+                return ordered;
             }
         }
+    }
+
+    return ordered;
+}
+
+void DefenseManager::ReleaseSurplus() {
+    while (asset_value > asset_value_goal && units.GetCount() > 0) {
+        SmartPointer<UnitInfo> unit(&units.Back());
+
+        RemoveUnit(&*unit);
+
+        TaskManager.ClearUnitTasksAndRemindAvailable(&*unit);
     }
 }

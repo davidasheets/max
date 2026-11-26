@@ -1131,6 +1131,18 @@
 		"de52": {
 			"en-US": "By strategy"
 		},
+		"de53": {
+			"en-US": "Give up repairs"
+		},
+		"de54": {
+			"en-US": "Stealth watch"
+		},
+		"de55": {
+			"en-US": "Turns a unit can wait in a repair shop without progress, 2 to 10, before the computer lets it out and leaves it alone for 10 turns. Off is the original game."
+		},
+		"de56": {
+			"en-US": "On: after an enemy submarine or commando was seen near its buildings, or a commando disabled or stole a unit, the computer keeps 2 corvettes or infantry at its base. Off is the original game."
+		},
 		"d7d0": {
 			"en-US": "New %s available",
 			"fr-FR": "%s available",

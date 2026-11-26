@@ -21,9 +21,17 @@
 
 #include "taskdefensereserve.hpp"
 
+#include <SDL3/SDL.h>
+
+#include <algorithm>
+
 #include "access.hpp"
+#include "ai.hpp"
 #include "aiattack.hpp"
+#include "aieconomy.hpp"
 #include "aiplayer.hpp"
+#include "aistealth.hpp"
+#include "builder.hpp"
 #include "resource_manager.hpp"
 #include "task_manager.hpp"
 #include "taskmove.hpp"
@@ -40,6 +48,23 @@ enum {
     DEFENSE_TYPE_ADVANCED_SEA,
     DEFENSE_TYPE_SEA_ANTIAIR,
 };
+
+/* Stealth watch: the unit that detects land stealth units, infantry or commandos when infantry cannot be built */
+static ResourceID TaskDefenseReserve_GetLandDetector(uint16_t team) {
+    return Builder_IsBuildable(team, INFANTRY) ? INFANTRY : COMMANDO;
+}
+
+/* Stealth watch: the computer does not order new factories for the detectors */
+static bool TaskDefenseReserve_HasBuilding(uint16_t team, ResourceID unit_type) {
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        if ((*it).team == team && (*it).GetUnitType() == unit_type && (*it).hits > 0) {
+            return true;
+        }
+    }
+
+    return false;
+}
 
 bool TaskDefenseReserve::IsAdjacentToWater(UnitInfo* unit) {
     Point position;
@@ -144,6 +169,10 @@ TaskDefenseReserve::TaskDefenseReserve(uint16_t team_, Point site_)
     managers[DEFENSE_TYPE_LAND_ANTIAIR].AddRule(m_team, ALNPLANE, 1);
 
     managers[DEFENSE_TYPE_SEA_STEALTH].AddRule(m_team, CORVETTE, 12);
+
+    if (AiEconomy_Get(m_team, AI_ECONOMY_STEALTH_WATCH)) {
+        managers[DEFENSE_TYPE_LAND_STEALTH].AddRule(m_team, TaskDefenseReserve_GetLandDetector(m_team), 1);
+    }
 
     if (ai_strategy != AI_STRATEGY_AIR && ai_strategy != AI_STRATEGY_FAST_ATTACK &&
         ai_strategy != AI_STRATEGY_SCOUT_HORDE) {
@@ -308,12 +337,54 @@ void TaskDefenseReserve::EndTurn() {
         }
     }
 
-    managers[DEFENSE_TYPE_LAND_STEALTH].PlanDefenses(total_assets_stealth_land, &*obtain_units_task, unit_counts);
+    const bool stealth_watch = AiEconomy_Get(m_team, AI_ECONOMY_STEALTH_WATCH) != 0;
+    bool land_watch = false;
+    bool sea_watch = false;
+
+    if (stealth_watch) {
+        /* up to 2 detectors while a threat is recent, for as long as the team has the training hall or shipyard */
+        const ResourceID land_detector = TaskDefenseReserve_GetLandDetector(m_team);
+
+        AiStealth_Update(m_team);
+
+        land_watch =
+            AiStealth_IsThreatActive(m_team, AI_STEALTH_LAND) && TaskDefenseReserve_HasBuilding(m_team, TRAINHAL);
+        sea_watch = AiStealth_IsThreatActive(m_team, AI_STEALTH_SEA) &&
+                    TaskDefenseReserve_HasBuilding(m_team, SHIPYARD) && Builder_IsBuildable(m_team, CORVETTE);
+
+        /* only the detectors fill the land stealth manager, it had no rules without the watch */
+        total_assets_stealth_land = land_watch ? 2 * Ai_GetNormalRateBuildCost(land_detector, m_team) : 0;
+
+        if (sea_watch) {
+            total_assets_stealth_sea =
+                std::max(total_assets_stealth_sea, 2 * Ai_GetNormalRateBuildCost(CORVETTE, m_team));
+        }
+    }
+
+    const int32_t land_ordered =
+        managers[DEFENSE_TYPE_LAND_STEALTH].PlanDefenses(total_assets_stealth_land, &*obtain_units_task, unit_counts);
     managers[DEFENSE_TYPE_BASIC_LAND].PlanDefenses(total_assets_land / 2, &*obtain_units_task, unit_counts);
     managers[DEFENSE_TYPE_ADVANCED_LAND].PlanDefenses(total_assets_land / 2, &*obtain_units_task, unit_counts);
-    managers[DEFENSE_TYPE_SEA_STEALTH].PlanDefenses(total_assets_stealth_sea, &*obtain_units_task, unit_counts);
+    const int32_t sea_ordered =
+        managers[DEFENSE_TYPE_SEA_STEALTH].PlanDefenses(total_assets_stealth_sea, &*obtain_units_task, unit_counts);
     managers[DEFENSE_TYPE_BASIC_SEA].PlanDefenses(total_assets_sea / 2, &*obtain_units_task, unit_counts);
     managers[DEFENSE_TYPE_ADVANCED_SEA].PlanDefenses(total_assets_sea / 2, &*obtain_units_task, unit_counts);
+
+    if (stealth_watch) {
+        if (land_watch && land_ordered > 0) {
+            SDL_Log("AI stealth: team %d orders %d %s as detectors.", m_team, land_ordered,
+                    ResourceManager_GetUnit(TaskDefenseReserve_GetLandDetector(m_team)).GetSingularName().data());
+        }
+
+        if (sea_watch && sea_ordered > 0) {
+            SDL_Log("AI stealth: team %d orders %d %s as detectors.", m_team, sea_ordered,
+                    ResourceManager_GetUnit(CORVETTE).GetSingularName().data());
+        }
+
+        /* detectors left over when the threat is gone return to the task pool */
+        managers[DEFENSE_TYPE_LAND_STEALTH].ReleaseSurplus();
+        managers[DEFENSE_TYPE_SEA_STEALTH].ReleaseSurplus();
+    }
 
     TaskManager.AppendTask(*obtain_units_task);
 }

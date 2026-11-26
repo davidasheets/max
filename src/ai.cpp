@@ -32,6 +32,7 @@
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "airesearch.hpp"
+#include "aistealth.hpp"
 #include "aitargeting.hpp"
 #include "autounits.hpp"
 #include "buildmenu.hpp"
@@ -692,6 +693,8 @@ void Ai_RemoveUnit(UnitInfo* unit) {
 void Ai_UnitSpotted(UnitInfo* unit, uint16_t team) {
     if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER && (unit->flags & SELECTABLE)) {
         AiPlayer_Teams[team].UnitSpotted(unit);
+
+        AiStealth_UnitSpotted(unit, team);
     }
 
     TaskManager.AddSpottedUnit(unit);

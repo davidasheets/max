@@ -185,6 +185,8 @@ the game being played or, opened from the Setup screen of the main menu, for new
 | Stockpile weight | 100% | how much of the stored materials count against the need for mines, less builds mines sooner |
 | Eco-spheres early | Off | On: the computer plans its first eco-sphere and the research center that goes with it as soon as it has a light and a land vehicle plant, without waiting for the air plant, and plans all its eco-spheres with a higher priority (after power, habitats, radars and turrets, before the heavy plants, research centers and expansion) instead of last; Off is the original game |
 | Eco-sphere share | By strategy | eco-spheres for every 10 factories, 2 to 15 (with the elimination victory, the research centers that take their place); By strategy is the original game, which rolls 7 to 12, 5, 4 to 7 or none by strategy; with a value the eco-spheres of the share also no longer wait for the air plant |
+| Give up repairs | Off | 2 to 10: a computer unit that has waited this many turns inside a hangar, depot, dock or barracks without its hits, ammunition or upgrade changing (the shop has no material or gold) is let out, and for 10 turns gets no new repair, reload or upgrade order; Off is the original game |
+| Stealth watch | Off | On: after an enemy submarine or commando was seen within 20 squares of a building of the computer, or a commando disabled or stole one of its units, it keeps up to 2 corvettes (sea threat) or infantry (land threat, commandos if infantry cannot be built) in its defense reserve for 20 turns, if it already has a shipyard or training hall; units left over are released when the threat is gone; Off is the original game |
 | Factory divisor | 3 | factories of the main type grow with all factories divided by this, 2 grows faster |
 | Factory every | Off | adds one factory of the main type to the target every this many turns |
 | Economy first | Off | looks for mines before the other building jobs instead of after them |
@@ -207,7 +209,7 @@ the game being played or, opened from the Setup screen of the main menu, for new
 | Build speed | By strategy | how fast the computer builds with its factories and builders, see Build speed below; Original is the old rule, the choice of old saves and campaigns |
 
 The dialog shows the values on two pages, chosen with the Page row under the Preset row: Mines (Economy first, Minimum
-mines, Mine every, Mines per factory, Maximum mines, Material priority, the surpluses, the stockpile weight, Eco-spheres early and the Eco-sphere share) and
+mines, Mine every, Mines per factory, Maximum mines, Material priority, the surpluses, the stockpile weight, Eco-spheres early, the Eco-sphere share, Give up repairs and Stealth watch) and
 Building and defense (Build speed, the factory values, Mines per builder, the surveyor values, Survey first and the
 defense values: depth, orders, Early defense, Artillery turrets, Radar cover and Mine cover).
 A mine for the minimum may also lie up to 14 squares from the computer's buildings instead of 10.
@@ -308,7 +310,7 @@ The same presets for the rows added later:
 | Fortress | 2 | 2 | 2 | 4 mines | Off | Off | On | Off |
 | Early Economy | 1 | 1 | 3 | Off | 2 | On | On | Off |
 
-Every preset keeps Early defense, Artillery turrets, Radar cover, Eco-spheres early and the Eco-sphere share Off (by strategy), the original game.
+Every preset keeps Early defense, Artillery turrets, Radar cover, Eco-spheres early, the Eco-sphere share, Give up repairs and Stealth watch Off (by strategy), the original game.
 
 ### AI research
 

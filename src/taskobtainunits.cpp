@@ -26,6 +26,7 @@
 #include "builder.hpp"
 #include "task_manager.hpp"
 #include "taskcreateunit.hpp"
+#include "tasktransport.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
 
@@ -50,6 +51,9 @@ bool TaskObtainUnits::IsValidCandidate(UnitInfo* unit, bool mode) {
     bool result;
 
     if (m_team != unit->team || unit->hits <= 0) {
+        result = false;
+
+    } else if (m_parent && m_parent->GetType() == TaskType_TaskTransport && TaskTransport_IsIdleThisTurn(unit)) {
         result = false;
 
     } else if (unit->GetOrder() != ORDER_AWAIT && unit->GetOrder() != ORDER_SENTRY &&
