@@ -29,9 +29,14 @@ class UnitInfo;
 
 /* Game rule: repair units can upgrade the units next to them to the team's latest research, for the same material a
  * depot would take, paid from the repair unit's cargo. It is a rule of the game: custom and hot seat games take it
- * from the settings ("repair_upgrades" in OPTIONS) when they start and keep it in their save files. It is off in
- * network, campaign and scenario games and in games saved before it existed.
+ * from the settings ("repair_upgrades" in OPTIONS) when they start and keep it in their save files. A network game
+ * takes it from the settings too: the host's rules were sent to every player with the game settings (networkrules.hpp)
+ * and are the same everywhere, nothing changes them while the game is played. It is off in campaign and scenario
+ * games and in games saved before it existed.
  */
+
+/* The rules are read from the settings when a game starts: a custom or hot seat game, or a network game. */
+[[nodiscard]] bool Rules_AreFromSettings();
 
 /* new game */
 void RepairUpgrade_Init();
@@ -41,8 +46,9 @@ void RepairUpgrade_InitDefaults();
 
 [[nodiscard]] bool RepairUpgrade_IsOn();
 
-/* The three rules of this file can be changed in the running game: it is a custom or hot seat game that keeps them in
- * its save file. Campaign and scenario games, network games and older saved games have them forced off.
+/* The rules of this file can be changed in the running game: it is a custom or hot seat game that keeps them in its
+ * save file. Campaign and scenario games, older saved games and network games (they play by the host's rules) have
+ * them locked.
  */
 [[nodiscard]] bool RepairUpgrade_AreRulesAvailable();
 
@@ -60,13 +66,13 @@ void AutoBulldozers_SetOn(bool on);
  * every rule of the Rules dialog has the value of the original game: the switches are off (so are all the X_IsOn()
  * functions of this file and Elimination_IsOn()), the rules read from the settings at any time come from
  * Rules_GetValue(). The values the player chose are not changed, they are shown dimmed in the Rules dialog and come
- * back when it is switched off. Kept like the rules: custom and hot seat games take it from the settings, the save
- * files keep it (a save without it has it off), campaign games start with it off, and it is always off in network
- * games.
+ * back when it is switched off. Kept like the rules: custom, hot seat and network games take it from the settings
+ * (in a network game those of the host), the save files keep it (a save without it has it off), campaign games start
+ * with it off.
  */
 [[nodiscard]] bool OriginalGame_IsOn();
 
-/// It can be switched in every running game but a network game.
+/// It can be switched in every running game but a network game, whose players all keep the host's choice.
 [[nodiscard]] bool OriginalGame_IsAvailable();
 
 void OriginalGame_SetOn(bool on);
@@ -86,6 +92,11 @@ void OriginalGame_SetOn(bool on);
  */
 [[nodiscard]] bool Rules_GetStoredSwitch(const char* key);
 
+/* The value the game being played has stored for any key of NetworkRules_GetFields() (the switches, "original_game",
+ * the elimination values): what the desync check of a network game compares.
+ */
+[[nodiscard]] int32_t Rules_GetStateValue(const char* key);
+
 /* \p repair_unit may upgrade \p unit now: the rule is on, both are of one team, \p unit is a mobile unit next to it
  * that is not in the air and has older values than the team's research
  */
@@ -96,7 +107,7 @@ bool RepairUpgrade_LoadState(const std::string& text);
 
 /* Game rule: constructors and engineers that are building, or waiting in the building they finished, can trade
  * material ("supply_busy_builders" in OPTIONS), see UnitInfo::GetBuildReserve(). Kept like the rule above: custom and
- * hot seat games take it from the settings, the save files keep it, network, campaign and older games have it off.
+ * hot seat and network games take it from the settings, the save files keep it, campaign and older games have it off.
  * The functions of the rule above set it up and keep it in the same save file entry.
  */
 [[nodiscard]] bool BuilderSupply_IsOn();
@@ -146,9 +157,9 @@ bool RepairUpgrade_LoadState(const std::string& text);
  */
 [[nodiscard]] bool AutoBulldozers_IsOn();
 
-/// The Rules dialog can switch auto bulldozers in every running game but a network game: unlike the rules above it only
-/// helps the player and changes nothing that the other teams depend on, so older, campaign and scenario games may have
-/// it.
+/// The Rules dialog can switch auto bulldozers in every running game but a network game (whose players keep the host's
+/// choice): unlike the rules above it only helps the player, its orders reach the other players like those of a click,
+/// so older, campaign and scenario games may have it.
 [[nodiscard]] bool AutoBulldozers_IsAvailable();
 
 /* Game rule: a repair unit of a human player has Auto buttons for repairing and for upgrading damaged or upgradeable

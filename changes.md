@@ -6,8 +6,8 @@ every option are in `README.md`.
 
 **Conventions kept throughout:**
 - Every new piece of interface can be switched off.
-- Every change to the game rules is a rule switch, saved with the game. Rules are off in network games and campaigns
-  where they would change what other players rely on.
+- Every change to the game rules is a rule switch, saved with the game. Rules are off in campaigns where they
+  would change what the scenario relies on; a network game plays by the rules the host chose.
 - Defaults keep the original game wherever a choice changes how the game plays.
 
 Contents:
@@ -53,7 +53,7 @@ Contents:
   - Teams 5-8 are yellow, orange, purple and indigo, with their own colours and End Turn buttons.
   - The choose-player screen shows numerals 5-8 in the style of 1-4.
   - Alien derelicts move to team 8, drawn in tan.
-- **8-player network games (#3):** the network protocol is raised to version 0x0004.
+- **8-player network games (#3):** the network protocol is raised to version 0x0005.
   - Lobby and chat pages for teams 5-8.
   - The lobby says which versions cannot play together, and warns about a different build.
 - **Voices of teams 5-8 (#10):** teams 5-8 play their voice lines from WAV files when present, and are silent otherwise.
@@ -106,8 +106,15 @@ All rules are kept in saves. A rule missing from an older save loads with its de
 The Rules dialog has four pages: Victory, Units and buildings, Automation, Safety. It is reachable from More
 Preferences and from the custom game options. In a running game it edits that game.
 
+**Rules in network games (#102):** the rules, `original_game` included, are sent to all players of a network game with
+the game settings, so every player plays by the rules the host chose (Rules button in the host's lobby Options, or the
+host's settings). In a running network game the Rules dialog shows them dimmed for everyone, a client's own rule
+settings are replaced by the host's, and the Rules are part of the desync check. A network game loaded from a save uses
+the rules stored in the save. Elimination counts the remote players' teams too, so every computer removes the same
+teams.
+
 **Original game (#101):** a check box in More Preferences (setting `original_game`, default Off, saved with the game; a
-save without it loads Off; always off in network games). While it is on every row of the Rules dialog has the value of
+save without it loads Off; in a network game the host's choice). While it is on every row of the Rules dialog has the value of
 the original game: all switches off and no elimination (the Safety rows, Remove lost units and Safe AI turn save, stay
 as set). The choices in the dialog are not changed: its rows are dimmed
 with their kept values and cannot be changed (Defaults is dimmed too), and they are used again when the box is

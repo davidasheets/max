@@ -37,6 +37,7 @@
 #include "message_manager.hpp"
 #include "mouseevent.hpp"
 #include "networkmenu.hpp"
+#include "networkrules.hpp"
 #include "quickbuild.hpp"
 #include "randomizer.hpp"
 #include "resource_manager.hpp"
@@ -2609,6 +2610,11 @@ void Remote_SendNetPacket_17() {
     packet << alien_seperation;
     packet << alien_unit_value;
 
+    /* the rules of the game: what the host has in its settings, every player plays by them */
+    NetworkRules_Write(packet, [&settings](const NetworkRuleField& field) {
+        return static_cast<int32_t>(settings->GetNumericValue(field.key));
+    });
+
     Remote_TransmitPacket(packet, REMOTE_MULTICAST);
 }
 
@@ -2703,6 +2709,15 @@ void Remote_ReceiveNetPacket_17(NetPacket& packet) {
     packet >> alien_seperation;
     packet >> alien_unit_value;
 
+    /* a packet with rules that are out of range or missing is refused as a whole, nothing of it is used */
+    std::vector<int32_t> rule_values;
+
+    if (!NetworkRules_Read(packet, rule_values)) {
+        AILOG(log, "Remote: Rejected game settings with damaged rules.\n");
+
+        return;
+    }
+
     GameManager_PlayMode = play_mode;
     GameManager_RealTime = real_time;
     GameManager_FastMovement = fast_movement;
@@ -2750,6 +2765,15 @@ void Remote_ReceiveNetPacket_17(NetPacket& packet) {
 
         settings->SetNumericValue("world", world);
         settings->SetNumericValue("game_file_number", game_file_number);
+
+        /* the game that starts now reads the rules from the settings; the rules of a running game cannot change, the
+         * packet that a player sends after the preferences dialog only repeats them
+         */
+        const auto& rule_fields = NetworkRules_GetFields();
+
+        for (size_t i = 0; i < rule_fields.size(); ++i) {
+            settings->SetNumericValue(rule_fields[i].key, rule_values[i]);
+        }
 
     } else {
         if (GameManager_AllVisible != all_visible) {

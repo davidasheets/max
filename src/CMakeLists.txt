@@ -167,6 +167,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/zone.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/networkmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/net_packet.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/networkrules.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/transport.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/transport_udp_default.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/remote.cpp

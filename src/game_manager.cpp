@@ -64,6 +64,7 @@
 #include "missionmanager.hpp"
 #include "mouseevent.hpp"
 #include "movie.hpp"
+#include "networkrules.hpp"
 #include "paths.hpp"
 #include "paths_manager.hpp"
 #include "production_manager.hpp"
@@ -3147,10 +3148,25 @@ bool GameManager_CheckDesync() {
             crc_checksum = GameManager_GetUnitListChecksum(&UnitsManager_MobileAirUnits, team, crc_checksum);
         }
 
+        /* every player plays by the same rules: a computer with other values shows up here as a desync instead of
+         * playing a different game
+         */
+        for (const auto& field : NetworkRules_GetFields()) {
+            crc_checksum = GameManager_GetCrc16(static_cast<uint16_t>(Rules_GetStateValue(field.key)), crc_checksum);
+        }
+
         if (Remote_CheckDesync(GameManager_PlayerTeam, crc_checksum)) {
             result = true;
 
         } else {
+            /* the values of this computer, to be compared with the log of the others */
+            std::string rule_values;
+
+            for (const auto& field : NetworkRules_GetFields()) {
+                rule_values += std::format(" {}={}", field.key, Rules_GetStateValue(field.key));
+            }
+
+            SDL_Log("Desync: the rules of this computer:%s", rule_values.c_str());
             if (DesyncMenu_Menu()) {
                 if (!GameManager_LoadGame(10, GameManager_MenuFadeOut())) {
                     GameManager_GameState = GAME_STATE_3_MAIN_MENU;

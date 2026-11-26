@@ -60,7 +60,7 @@ static constexpr Point GameConfigMenu_EliminationBox{450, 267};
 static constexpr Rect GameConfigMenu_EliminationLabel{472, 267, 622, 283};
 
 /* The Rules and AI buttons in the free space left of Cancel (custom and hot seat games), both buttons are 109 wide and
- * Cancel starts at 354
+ * Cancel starts at 354. The host of a new network game has the Rules button: those are the rules of all players.
  */
 static constexpr int32_t GameConfigMenu_AiTargetingValue{GameConfigMenu_DistantOpponentsValue + 10};
 static constexpr Point GameConfigMenu_RulesButton{133, 438};
@@ -609,7 +609,8 @@ bool GameConfigMenu::ProcessDistantOpponentsSlider(int32_t input) {
 }
 
 void GameConfigMenu::InitAiTargetingControl() {
-    if (game_mode != GAME_CONFIG_MENU_GAME_MODE_1) {
+    /* a network game that is loaded has the rules of its save, there are no computer players in a network game */
+    if (game_mode != GAME_CONFIG_MENU_GAME_MODE_1 && game_mode != GAME_CONFIG_MENU_GAME_MODE_3) {
         return;
     }
 
@@ -620,13 +621,20 @@ void GameConfigMenu::InitAiTargetingControl() {
                                   WindowManager_ScaleUly(window, GameConfigMenu_RulesButton.y));
     rules_button->SetCaption(_(d854));
 
-    ai_button = new (std::nothrow) Button(MNUBTN2U, MNUBTN2D, WindowManager_ScaleUlx(window, GameConfigMenu_AiButton.x),
-                                          WindowManager_ScaleUly(window, GameConfigMenu_AiButton.y));
-    ai_button->SetCaption(_(d855));
+    if (game_mode == GAME_CONFIG_MENU_GAME_MODE_1) {
+        ai_button =
+            new (std::nothrow) Button(MNUBTN2U, MNUBTN2D, WindowManager_ScaleUlx(window, GameConfigMenu_AiButton.x),
+                                      WindowManager_ScaleUly(window, GameConfigMenu_AiButton.y));
+        ai_button->SetCaption(_(d855));
+    }
 
     Button* const controls[] = {rules_button, ai_button};
 
     for (int32_t i = 0; i < GameConfigMenu_AiTargetingControls; ++i) {
+        if (!controls[i]) {
+            continue;
+        }
+
         controls[i]->SetFlags(0);
         controls[i]->SetRValue(GameConfigMenu_AiTargetingValue + i);
         controls[i]->SetPValue(GNW_INPUT_PRESS + GameConfigMenu_AiTargetingValue + i);

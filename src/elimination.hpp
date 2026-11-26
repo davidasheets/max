@@ -30,15 +30,17 @@
  * players only when the option for them is on.
  *
  * Real buildings are the buildings of a team without roads, bridges, platforms, connectors, slabs and mines. Turrets
- * and radars count as units. The rule is off when the number of units is 0, in network games, and in every game but
- * custom and hot seat games. New games take the values from the settings (section OPTIONS), saved games bring their
- * own.
+ * and radars count as units. The rule is off when the number of units is 0 and in every game but custom, hot seat and
+ * network games. New games take the values from the settings (section OPTIONS), saved games bring their own. In a
+ * network game every computer counts the units of all teams at the end of the turn and removes the same teams; the
+ * values are the host's, sent with the game settings (networkrules.hpp).
  */
 
 #define ELIMINATION_MAX_UNITS 10
 #define ELIMINATION_MAX_TURNS 10
 
-/* New game: reads the settings in custom and hot seat games, otherwise the rule is off. The turn counters start at 0.
+/* New game: reads the settings in custom, hot seat and network games, otherwise the rule is off. The turn counters
+ * start at 0.
  */
 void Elimination_Init();
 
@@ -54,7 +56,8 @@ void Elimination_EndTurn();
 [[nodiscard]] bool Elimination_IsOn();
 
 /* The rule can be changed in the running game: it is a custom or hot seat game that keeps the rule in its save file.
- * Campaign and scenario games, network games and saved games from before the rule existed have it forced off.
+ * Campaign and scenario games, saved games from before the rule existed and network games (all players keep the
+ * host's values) have it locked.
  */
 [[nodiscard]] bool Elimination_IsAvailable();
 

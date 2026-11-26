@@ -204,9 +204,8 @@ MorePreferencesMenu::MorePreferencesMenu(bool in_game)
     button_done =
         CreateButton(PRFDNE_U, PRFDNE_D, 215, MorePreferences_ButtonsUly, _(6907), MORE_PREFERENCES_KEY_DONE, NDONE0);
 
-    /* network games keep the original rules and the computer player settings */
+    /* network games play by the rules the host chose, the Rules dialog shows them; there are no computer players */
     if (Remote_IsNetworkGame) {
-        option_buttons[MORE_PREFERENCES_OPTION_RULES]->Disable(false);
         option_buttons[MORE_PREFERENCES_OPTION_AI]->Disable(false);
     }
 
@@ -249,7 +248,7 @@ Button* MorePreferencesMenu::CreateButton(ResourceID up, ResourceID down, int32_
 
 /* The checkbox "Original game": every rule of the Rules dialog has the value of the original game while it is on, the
  * choices in the dialog are kept. In a game being played it is a rule of that game, saved with it; otherwise it is the
- * setting that new games take it from. It is dimmed in network games, where the rules are off anyway.
+ * setting that new games take it from. In a network game it is the host's choice, shown dimmed.
  */
 void MorePreferencesMenu::CreateOriginalGame() {
     const bool available = !Remote_IsNetworkGame;
@@ -279,14 +278,14 @@ void MorePreferencesMenu::CreateOriginalGame() {
     button_original->SetRValue(MORE_PREFERENCES_KEY_ORIGINAL);
     button_original->SetSfx(MBUTT0);
 
-    /* a disabled box shows the box without a check, the rules are off there anyway */
+    /* a disabled box shows the host's choice */
     if (!available) {
-        button_original->CopyUpDisabled(UNCHKED);
-        button_original->CopyDownDisabled(UNCHKED);
+        button_original->CopyUpDisabled(checked ? CHECKED : UNCHKED);
+        button_original->CopyDownDisabled(checked ? CHECKED : UNCHKED);
     }
 
     button_original->RegisterButton(window.id);
-    button_original->SetRestState(available && checked);
+    button_original->SetRestState(checked);
 
     Text_TextBox(window.buffer, window.width, label, ulx + box_width + MorePreferences_OriginalLabelGap,
                  MorePreferences_OriginalUly, label_width + 4, MorePreferences_OriginalHeight,
@@ -416,9 +415,7 @@ void MorePreferencesMenu::Run() {
             } break;
 
             case MORE_PREFERENCES_KEY_OPTION + MORE_PREFERENCES_OPTION_RULES: {
-                if (!Remote_IsNetworkGame) {
-                    EliminationMenu_Edit(in_game);
-                }
+                EliminationMenu_Edit(in_game);
             } break;
 
             case MORE_PREFERENCES_KEY_OPTION + MORE_PREFERENCES_OPTION_DISPLAYS: {

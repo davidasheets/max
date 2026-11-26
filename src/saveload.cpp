@@ -570,7 +570,7 @@ static void SaveLoad_LoadUnitStates(const bool states_kept) {
 }
 
 /* \return true if the save keeps the states of units in the middle of an action, see SaveLoad_LoadUnitStates() */
-static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
+static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = false) {
     uint32_t magic{0};
     uint32_t version{0};
     std::string text;
@@ -584,8 +584,13 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
         AiTargeting_InitClassic();
         AiEconomy_InitDefaults();
         AiResearch_InitDefaults();
-        Elimination_InitDefaults();
-        RepairUpgrade_InitDefaults();
+
+        /* a network game that starts from a scenario keeps the rules the host chose (Ai_Init() read them) */
+        if (!keep_rules) {
+            Elimination_InitDefaults();
+            RepairUpgrade_InitDefaults();
+        }
+
         EconomyReport_ClearHistory();
         SurveyCoordination_Clear();
         AutoBulldozer_Clear();
@@ -1525,7 +1530,8 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
         Ai_FileLoad(file);
     }
 
-    const bool states_kept = SaveLoad_LoadExtensions(file);
+    const bool states_kept = SaveLoad_LoadExtensions(
+        file, Remote_IsNetworkGame && mission_category == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO);
 
     if (SaveLoad_IsDamaged(file, "computer players and extensions")) {
         return false;
@@ -1893,7 +1899,8 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
         Ai_FileLoad(file);
     }
 
-    const bool states_kept = SaveLoad_LoadExtensions(file);
+    const bool states_kept = SaveLoad_LoadExtensions(
+        file, Remote_IsNetworkGame && mission_category == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO);
 
     if (SaveLoad_IsDamaged(file, "computer players and extensions")) {
         return false;

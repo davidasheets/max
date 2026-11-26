@@ -24,6 +24,7 @@
 #include <nlohmann/json.hpp>
 
 #include "ai.hpp"
+#include "elimination.hpp"
 #include "remote.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
@@ -63,6 +64,8 @@ static constexpr bool AutoSupply_DefaultOn{true};
 static constexpr bool AutoScouting_DefaultOn{true};
 static constexpr bool OriginalGame_DefaultOn{false};
 
+bool Rules_AreFromSettings() { return Remote_IsNetworkGame || Ai_IsCustomGameSetup(); }
+
 void RepairUpgrade_InitOff() {
     RepairUpgrade_HasState = false;
     RepairUpgrade_On = false;
@@ -84,8 +87,10 @@ void RepairUpgrade_InitOff() {
 void RepairUpgrade_InitDefaults() {
     RepairUpgrade_InitOff();
 
-    /* a campaign or scenario game has the rules off, as a new one does */
-    if (Ai_IsCustomGameSetup() && !Remote_IsNetworkGame) {
+    /* a campaign or scenario game has the rules off, as a new one does; so has a network game loaded from a save that
+     * has none (the rules of a new network game are those of the host's settings, see Init())
+     */
+    if (Ai_IsCustomGameSetup()) {
         RepairUpgrade_HasState = true;
         RepairUpgrade_On = RepairUpgrade_DefaultOn;
         BuilderSupply_On = BuilderSupply_DefaultOn;
@@ -103,7 +108,10 @@ void RepairUpgrade_Init() {
 
     RepairUpgrade_HasState = true;
 
-    if (Ai_IsCustomGameSetup() && !Remote_IsNetworkGame) {
+    /* a network game plays by the rules of the host: the game settings packet put them in the settings of every
+     * computer, see Remote_SendNetPacket_17()
+     */
+    if (Rules_AreFromSettings()) {
         RepairUpgrade_On = ResourceManager_GetSettings()->GetNumericValue("repair_upgrades") != 0;
         BuilderSupply_On = ResourceManager_GetSettings()->GetNumericValue("supply_busy_builders") != 0;
         BulldozerFix_On = ResourceManager_GetSettings()->GetNumericValue("bulldozer_pile_fix") != 0;
@@ -121,7 +129,7 @@ void RepairUpgrade_Init() {
     AutoScouting_On = ResourceManager_GetSettings()->GetNumericValue("auto_scouting") != 0;
 }
 
-bool OriginalGame_IsOn() { return OriginalGame_On && !Remote_IsNetworkGame; }
+bool OriginalGame_IsOn() { return OriginalGame_On; }
 
 bool OriginalGame_IsAvailable() { return !Remote_IsNetworkGame; }
 
@@ -165,8 +173,28 @@ bool Rules_GetStoredSwitch(const char* key) {
     return false;
 }
 
-/* a rule is on when the game has it on, but not in a network game and not while "Original game" is on */
-static bool Rules_IsOn(bool stored) { return stored && !Remote_IsNetworkGame && !OriginalGame_On; }
+int32_t Rules_GetStateValue(const char* key) {
+    if (SDL_strcmp(key, "eliminate_units") == 0) {
+        return Elimination_GetUnits();
+    }
+
+    if (SDL_strcmp(key, "eliminate_turns") == 0) {
+        return Elimination_GetTurns();
+    }
+
+    if (SDL_strcmp(key, "eliminate_humans") == 0) {
+        return Elimination_GetHumans() ? 1 : 0;
+    }
+
+    if (SDL_strcmp(key, "original_game") == 0) {
+        return OriginalGame_On ? 1 : 0;
+    }
+
+    return Rules_GetStoredSwitch(key) ? 1 : 0;
+}
+
+/* a rule is on when the game has it on and "Original game" is off */
+static bool Rules_IsOn(bool stored) { return stored && !OriginalGame_On; }
 
 bool RepairUpgrade_IsOn() { return Rules_IsOn(RepairUpgrade_On); }
 

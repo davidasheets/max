@@ -80,7 +80,8 @@ void Elimination_Init() {
 
     Elimination_HasState = true;
 
-    if (Ai_IsCustomGameSetup()) {
+    /* a network game plays by the host's values, they are in the settings of every computer (networkrules.hpp) */
+    if (Rules_AreFromSettings()) {
         const auto settings = ResourceManager_GetSettings();
 
         Elimination_Config.units = settings->GetNumericValue("eliminate_units");
@@ -210,14 +211,17 @@ static void Elimination_EliminateTeam(uint16_t team) {
 }
 
 void Elimination_EndTurn() {
-    if (!Elimination_IsOn() || Remote_IsNetworkGame) {
+    if (!Elimination_IsOn()) {
         return;
     }
 
     for (uint16_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
         const auto team_type = UnitsManager_TeamInfo[team].team_type;
 
-        if (team_type != TEAM_TYPE_PLAYER && team_type != TEAM_TYPE_COMPUTER) {
+        /* every computer of a network game counts all the teams alike, the players of the other computers are remote
+         * teams for it: the units are the same everywhere, so is the outcome
+         */
+        if (team_type != TEAM_TYPE_PLAYER && team_type != TEAM_TYPE_COMPUTER && team_type != TEAM_TYPE_REMOTE) {
             Elimination_Counters[team] = 0;
 
             continue;

@@ -343,7 +343,7 @@ provisional and are to be tuned with test games. In `settings.json` the weights 
 `ai_research_scan` and `ai_research_cost` settings of the `AI_RESEARCH` section; single computer players have copies in
 the `AI_TEAM_<number>` sections with the `team<number>_` prefix (see below). New custom and hot seat games take the
 weights from the settings, all other games (campaign, scenario, network and games saved by older versions) use the
-defaults. The weights of a game are kept in its save files.
+defaults (a network game has no computer players). The weights of a game are kept in its save files.
 
 How they work: a research topic is chosen by the turns it takes, rated as the original computer player rates them
 (range counts half, speed double), divided by its weight; a gold upgrade by its cost divided by its weight. A topic
@@ -383,10 +383,11 @@ settings for it, kept in the `OPTIONS` section of `settings.json`:
 - `eliminate_turns`: the number of turns in a row, 1 to 10, 2 by default.
 - `eliminate_humans`: 1 lets the rule eliminate human players as well, 0 (the default) only computer players.
 
-The values and the counts are kept in the save files of the game. The rule is off in network games, campaign,
-scenario and training games. Rules... in the Preferences of a running game edits
-the rules of that game (Elimination and the three rules below it), so the next save keeps the new values; in those
-games where the rules are off the rows are dimmed. A custom game saved before a rule existed loads that rule with its
+The values and the counts are kept in the save files of the game. The rule is off in campaign, scenario and training
+games. In a network game every computer counts the teams at the end of the turn, remote players included, and removes
+the same ones; the values are the host's (see Rules in network games). Rules... in the Preferences of a running game
+edits the rules of that game (Elimination and the three rules below it), so the next save keeps the new values; in
+those games where the rules are off or fixed (a network game) the rows are dimmed. A custom game saved before a rule existed loads that rule with its
 default (the default of its setting, not your own setting) and can change it like any other. A change applies from the next end of turn. The counters stay, so
 a team that is already out of units for more turns than the new limit is eliminated at the next end of turn; switching
 the rule off resets them.
@@ -397,7 +398,7 @@ In the original game a bulldozer clearing large (2x2) debris collects the 2x2 sq
 and go right and down. When it stands on another square of the pile than the upper left one, that also sweeps up small
 debris lying next to the pile. With "Bulldozer pile fix" set to Yes in the Rules dialog (`bulldozer_pile_fix` in
 `OPTIONS`, 1 by default for new games) it collects the squares of the pile only. The overflow warning and the clearing
-line of the unit info window show what will actually be collected. Kept in the save files; network, campaign and
+line of the unit info window show what will actually be collected. Kept in the save files; campaign and
 scenario games use the original rule, older custom saves start with the default.
 
 ### Hit clearing bulldozers
@@ -409,7 +410,7 @@ it was told it could, and then did not fire. With "Hit clearing bulldozers" set 
 (`target_clearing_bulldozers` in `OPTIONS`, 1 by default for new games) a bulldozer clearing large debris is aimed at
 on the square of the pile nearest to the attacker, as a constructor building a large building is, for the orders of
 the player, the reaction fire of units and the computer players. Small debris needs nothing. With the rule off only the
-corner square counts, as in the original. Kept in the save files; network, campaign and scenario games use the
+corner square counts, as in the original. Kept in the save files; campaign and scenario games use the
 original rule, older custom saves start with the default.
 
 ### Line builders wait
@@ -421,7 +422,7 @@ moved on, and in the original game its line then stops. With "Line builders wait
 building a line in front of it that is about to move on to its next square, and goes on when the square is free. If the
 engineer in front cannot go on (no material, end of its line, blocked itself) its line ends and so does the waiting
 one, as before; a wait ends after a limit in any case. With the rule off the line stops, as in the original. Kept in
-the save files; network, campaign and scenario games use the original rule, older custom saves start with the default.
+the save files; campaign and scenario games use the original rule, older custom saves start with the default.
 
 ### Auto bulldozers
 
@@ -436,9 +437,10 @@ has room, or none it can reach, it waits where it is, stays on Auto and tries ag
 Auto of a team do not go for the same debris, each one claims the debris it heads for.
 
 Any order you give the bulldozer (move, Sentry, Remove, Transfer) turns Auto off. The state is kept in the save files; the
-rule is off in network games and computer players do not use it. Unlike the other rules it only helps the player, so it
-can be switched in any running game from the Rules dialog of the preferences, also in campaign and scenario games and in
-games saved before it existed (these start with the default, Yes). With the rule off, the Auto button is gone
+rule is the host's choice in network games (the bulldozer's orders reach the other players like those of a click) and
+computer players do not use it. Unlike the other rules it only helps the player, so it
+can be switched in any running game but a network game from the Rules dialog of the preferences, also in campaign and
+scenario games and in games saved before it existed (these start with the default, Yes). With the rule off, the Auto button is gone
 and bulldozers that were on Auto stop at their next turn.
 
 ### Auto repair units
@@ -456,9 +458,9 @@ reach, it waits where it is, stays on Auto and tries again every turn. The unit 
 "Auto upgrading" or "Auto repair+upgrade".
 
 Any order you give the repair unit (move, Fix, Upgrade, Transfer, Sentry) turns Auto off. The state is kept in the save
-files; the rule is off in network games and computer players do not use it. Like the auto bulldozer rule it only helps
-the player, so it can be switched in any running game from the Rules dialog of the preferences, also in campaign and
-scenario games and in games saved before it existed (these start with the default, Yes). With the rule off, both Auto
+files; the rule is the host's choice in network games and computer players do not use it. Like the auto bulldozer rule it
+only helps the player, so it can be switched in any running game but a network game from the Rules dialog of the
+preferences, also in campaign and scenario games and in games saved before it existed (these start with the default, Yes). With the rule off, both Auto
 buttons are gone and repair units that were on Auto stop at their next turn.
 
 
@@ -476,10 +478,10 @@ or builder it can reach, it waits where it is, stays on Auto and tries again eve
 "Auto supplying".
 
 Any order you give the truck (move, Transfer, Sentry) turns Auto off. The state is kept in the save files; the rule
-is off in network games and computer players do not use it. Like the other auto rules it only helps the player, so it
-can be switched in any running game from the Rules dialog of the preferences, also in campaign and scenario games and
-in games saved before it existed (these start with the default, Yes). With the rule off the Auto button is gone and
-supply trucks that were on Auto stop at their next turn.
+is the host's choice in network games and computer players do not use it. Like the other auto rules it only helps the
+player, so it can be switched in any running game but a network game from the Rules dialog of the preferences, also in
+campaign and scenario games and in games saved before it existed (these start with the default, Yes). With the rule off
+the Auto button is gone and supply trucks that were on Auto stop at their next turn.
 
 
 ### Auto scouts
@@ -508,10 +510,10 @@ unit areas) a scout only picks destinations inside the area and only squares ins
 The last seen map is not saved: after a load every square counts as never seen, so the scouts look at the map
 afresh, which is cheap, the team's own units and buildings are seen again at once. The scouts that are on Auto are kept
 in the save files (the extension `auto_scouts`). Any order you give the unit (move, attack, Sentry) turns Auto off. The
-rule is off in network games and computer players do not use it. Like the other auto rules it only helps the player, so
-it can be switched in any running game from the Rules dialog of the preferences, also in campaign and scenario games and
-in games saved before it existed (these start with the default, Yes). With the rule off the Auto button is gone and
-scouts that were on Auto stop at their next turn.
+rule is the host's choice in network games and computer players do not use it. Like the other auto rules it only helps
+the player, so it can be switched in any running game but a network game from the Rules dialog of the preferences, also
+in campaign and scenario games and in games saved before it existed (these start with the default, Yes). With the rule
+off the Auto button is gone and scouts that were on Auto stop at their next turn.
 
 
 ### Queued moves
@@ -545,7 +547,7 @@ A repair unit counts for repair on Auto repair and Auto upgrade alike.
 * Leaving enemy fire (see Auto units and enemy fire) and the check of a planned move for fire act at once, whatever the
   option: an auto unit with End of turn that stands in fire still backs off at once.
 * The Move Units button and Done on a unit still move auto units with a move left at once, and the option has no effect
-  in network games (the auto rules are off there anyway).
+  in network games (the units move at once there).
 
 ### Auto unit areas
 
@@ -593,15 +595,15 @@ its building, the transport flies to the builder's square, lands and loads it. A
 the building takes the builder in the same way, the builder leaves its building onto the transport. Either way the
 building starts up as if the builder had left onto a square, and the builder can be unloaded anywhere later. Builders
 that still have a path of roads or other ground cover to build are not picked up. Like the other rules it is kept in
-save files, is off in network, campaign and scenario games (older custom saves start with the default), and can be
-changed in a running custom game from the Rules dialog of the preferences. The computer players do not use it.
+save files, is off in campaign and scenario games (older custom saves start with the default), is the host's choice in
+network games, and can be changed in a running custom game from the Rules dialog of the preferences. The computer players do not use it.
 
 ### Factories keep progress
 
 In the original game, pressing Done on the build menu of a factory that is building starts the unit in progress over,
 even when nothing was changed. With "Factories keep progress" set to Yes in the Rules dialog (`factory_keeps_progress`
 in `OPTIONS`, 1 by default) the unit goes on with the turns it had left, as long as it is still first on the list; a
-different first unit starts from the beginning. It is kept in save files like the other rules, and is off in network,
+different first unit starts from the beginning. It is kept in save files like the other rules, and is off in
 campaign and scenario games; older custom saves start with the default.
 
 ### Use spare mining
@@ -674,7 +676,7 @@ an Upgrade button; in that mode the repair cursor shows over units that can be u
 for the same material a depot takes (a quarter of the unit's cost), paid from the repair unit's cargo. Buildings still
 upgrade from their complex, aircraft and units inside depots, hangars and docks from those. Computer players use
 nearby repair units for their upgrades too, and fetch material for them when the cargo is short. Like the other rules
-it is kept in the save files and is off in network, campaign and scenario games; older custom saves start with the
+it is kept in the save files and is off in campaign and scenario games; older custom saves start with the
 default (off).
 
 ### Up to 8 teams
@@ -777,13 +779,13 @@ the additions of M.A.X. Port: a hub with five buttons, Rules..., Displays..., Co
 check box Original game (see Original game). Every setting of this port is in exactly one of the five:
 
 - **Rules** has everything that changes how the game plays: how a game is won or lost, what units and buildings can do
-  and what the automation does. The rules of a game are saved with it and locked in network games.
+  and what the automation does. The rules of a game are saved with it; in a network game they are the host's and locked.
 - **Displays** has everything that only changes what is drawn or written on the screen: marks, bars, badges, lines,
   panel texts, reports and warnings, with the colors of the marks. It never changes play.
 - **Controls** has the buttons and quick actions that only give a faster way to do something the game already allows.
 - **Keys** has every key that can be changed.
 - **AI** is the AI screen with the AI Economy, AI Targeting, AI Research and AI Strategy dialogs; the strategies need a
-  game being played with computer players. Rules... and AI... are greyed out in network games.
+  game being played with computer players. AI... is greyed out in network games, Rules... shows the host's rules there.
 
 Pointing at a button describes it at the bottom. Done closes the page; the dialogs keep their own changes. The Rules
 dialog can also be opened from the Options Menu of a custom game.
@@ -807,7 +809,7 @@ the feature existed.
 The Rules... button opens the rules, on four pages. In a game the dialog edits the game being played (the rows marked
 "game" below, which new games take from the settings); from the main menu or the Options Menu it edits the settings new
 games start with. A rule that the game cannot have (a campaign, scenario or training game, a game saved before the rule
-existed, and every rule in a network game) is dimmed and cannot be changed. The Automation switches for auto units that
+existed, and every rule in a running network game) is dimmed and cannot be changed. The Automation switches for auto units that
 avoid fire and the Safety rows are preferences, not saved with the game.
 
 | Page | Row in the dialog | Setting | What it does |
@@ -835,7 +837,7 @@ avoid fire and the Safety rows are preferences, not saved with the game.
 ### Original game
 
 The check box **Original game** in More Preferences (`original_game` in `OPTIONS`, 0 by default; it is saved with a
-game like the rules, a save without it loads with it off, and it is greyed out in network games) switches every rule
+game like the rules, a save without it loads with it off, and in a network game it is the host's choice, shown greyed out) switches every rule
 of the Rules dialog off at once: all the switches (Repair units upgrade to Use spare mining, the four Auto rows and
 Auto units avoid fire and Auto abandon action) read as off and Eliminate at units reads as off (0), so the game plays
 as the original game. The Safety rows (Remove lost units, Safe AI turn save) guard against bugs and stay as you set
@@ -844,6 +846,22 @@ other row is dimmed with the value you chose and cannot be changed, and
 Defaults is dimmed too; when you uncheck the box the rows show and use your choices again. In a game the box changes
 the game being played and is saved with it, from the main menu it is what new custom and hot seat games start with.
 The test command `[RULE ORIGINAL_GAME 1]` switches it in a running game (debug builds).
+
+### Rules in network games
+
+The rules of the Rules dialog (Elimination, Repair units upgrade ... Use spare mining, the four Auto rows) and the check
+box Original game are the choice of the host, for all players: every computer of a network game simulates the game, so
+the host's values are sent to every player with the game settings when the game starts (one byte per rule, a packet
+with a missing or out of range value is refused) and every computer reads them like a custom game does. The host sets
+them with the Rules button of the Options of the network lobby (a new game, not a loaded one), and Original game in More
+Preferences of the main menu before hosting; a client sees them in the Rules dialog of the in-game Preferences, dimmed
+(the same in the host's game). A network game loaded from a save plays by the rules stored in the
+save; a game that starts from a multi-player scenario by the rules of the host. The rules cannot be changed while a
+network game is played. The rules are part of the desync check at the end of every turn, so a computer with other values
+is reported as out of sync (and logs its values as `Desync: the rules of this computer`). The values of a network game
+are also written to the settings of the computers that join, replacing their own rule settings. The Auto rules give the
+same orders as a click, which the other computers receive like any order; the Auto units end-of-turn moves and Follow stay
+off in network games. The network protocol version is 5, older versions cannot join.
 
 ### Displays dialog
 
@@ -1392,7 +1410,7 @@ and the slider stops there); anything above that can be taken out. Later items o
 each checks the material when it starts. When the builder itself starts the transfer, the other unit carries it out,
 so the build order is not interrupted. The limit is checked again when the transfer happens. This is the rule "Supply
 builders at work" in the Rules dialog of the Options Menu (`supply_busy_builders` in `OPTIONS`, 1 by default): it is
-kept in the save files, and off (the original game) in network, campaign and scenario games and in saves from before
+kept in the save files, and off (the original game) in campaign and scenario games and in saves from before
 the rule existed.
 
 ### Transfer from connectors, upgrade costs and Max Material

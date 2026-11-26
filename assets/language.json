@@ -9994,7 +9994,7 @@
 			"en-US": "Auto bulldozers"
 		},
 		"dd76": {
-			"en-US": "When on, a bulldozer has an Auto button: it clears the debris you can see, nearest first, and brings the material to a complex with room for it, on its own. Not in network games."
+			"en-US": "When on, a bulldozer has an Auto button: it clears the debris you can see, nearest first, and brings the material to a complex with room for it, on its own. In a network game the host chooses it for all players."
 		},
 		"dd77": {
 			"en-US": "Auto clearing"
@@ -10540,7 +10540,7 @@
 			"ru-RU": "Авторемонт"
 		},
 		"dda8": {
-			"en-US": "When on, a repair unit has Auto buttons: it repairs damaged units of yours on the ground, and with the repair upgrades rule also upgrades units with older values, on its own. The buttons choose repair, upgrade or both. Not in network games.",
+			"en-US": "When on, a repair unit has Auto buttons: it repairs damaged units of yours on the ground, and with the repair upgrades rule also upgrades units with older values, on its own. The buttons choose repair, upgrade or both. In a network game the host chooses it for all players.",
 			"fr-FR": "Quand activé, une unité de réparation a des boutons Auto : elle répare seule vos unités endommagées au sol et, avec la règle de mise à niveau, améliore aussi les unités aux valeurs plus anciennes. Les boutons choisissent réparer, améliorer ou les deux. Pas en jeu réseau.",
 			"de-DE": "Wenn aktiv, hat ein Reparaturfahrzeug Auto-Schaltflächen: es repariert beschädigte Bodeneinheiten von selbst und verbessert mit der Reparatur-Aufrüstungs-Regel auch Einheiten mit älteren Werten. Die Schaltflächen wählen Reparieren, Verbessern oder beides. Kein Netzwerkspiel.",
 			"it-IT": "Se attivo, un'unità di riparazione ha pulsanti Auto: ripara da sola le tue unità danneggiate a terra e, con la regola degli aggiornamenti, aggiorna anche le unità con valori più vecchi. I pulsanti scelgono ripara, aggiorna o entrambi. Non in partita di rete.",
@@ -10588,7 +10588,7 @@
 			"ru-RU": "Автоснабжение"
 		},
 		"ddae": {
-			"en-US": "When on, a supply truck has an Auto button: it delivers material to builders at work that will run short of it for the item they build, and refills at the complex on its own. Not in network games.",
+			"en-US": "When on, a supply truck has an Auto button: it delivers material to builders at work that will run short of it for the item they build, and refills at the complex on its own. In a network game the host chooses it for all players.",
 			"fr-FR": "Quand activé, un camion de ravitaillement a un bouton Auto : il livre du matériel aux bâtisseurs au travail qui en manqueront pour leur construction en cours, et se remplit au complexe tout seul. Pas en jeu réseau.",
 			"de-DE": "Wenn aktiv, hat ein Versorgungsfahrzeug eine Auto-Schaltfläche: es liefert Material an Bauarbeiter bei der Arbeit, denen es für ihr aktuelles Bauprojekt ausgehen würde, und füllt sich am Komplex selbst auf. Kein Netzwerkspiel.",
 			"it-IT": "Se attivo, un camion di rifornimento ha un pulsante Auto: consegna materiale ai costruttori al lavoro a cui ne mancherebbe per la costruzione in corso, e si riempie al complesso da solo. Non in partita di rete.",
@@ -10607,7 +10607,7 @@
 			"en-US": "Auto scouting"
 		},
 		"de1c": {
-			"en-US": "When on, a scout, an AWAC and a fast boat have an Auto button: they explore on their own, driving to the part of the map (or of their work area) that your team has not seen for the longest time, and keep out of enemy fire. Not in network games."
+			"en-US": "When on, a scout, an AWAC and a fast boat have an Auto button: they explore on their own, driving to the part of the map (or of their work area) that your team has not seen for the longest time, and keep out of enemy fire. In a network game the host chooses it for all players."
 		},
 		"de1d": {
 			"en-US": "Auto scouting"
