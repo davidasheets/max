@@ -115,6 +115,8 @@ Copy `specs/example.json` and change it:
 | `seeds` | One set of games per seed. A seed fixes the resources and the start sites, and a game with the same seed and arms plays exactly the same every time. |
 | `teams` | Teams per game, 2 to 8. |
 | `layout` | `rotate` (default): every game has all arms, rotated through the team slots so that each arm starts from every slot. Use it to compare arms against each other. `versus_first`: the first arm is the base; every other arm plays one game per slot with base teams in all other slots. Use it to test one change against the base. |
+| `variants` | Game settings that hold for the whole game, e.g. the rules: `{"today": {}, "original": {"rules": {"original_game": 1}}}` plays every game once per variant, with the variant's settings over those of `game`. The variant's name goes into the game id and after the arm name in the tag (`Balanced_original`). The plan report compares each variant with the first, game by game (same map, seed and slot order). |
+| `repeat` | Plays every game this many times (ids ending in `_rep2`, `_rep3` ...). `same_result.py RESULTS_DIR` compares the copies turn by turn and names the first value that differs; the plan report counts only the first copy and says how many copies differ. |
 | `load` | A save file (`.dta`) to start from instead of a new map. Its human teams become computer players, the arms apply to the teams of the save in order, and `maps` and the world settings are ignored. |
 
 ### Keys inside `game`
@@ -127,6 +129,7 @@ Copy `specs/example.json` and change it:
 | `alien_derelicts` | 0 off |
 | `play_mode` | `simultaneous` or `turn_based` |
 | `victory_limit` | 100 keeps the computer players' end-of-game planning constant. Leave it at 100 unless that is what you test. |
+| `rules` | Settings of the game rules, `{"setting": value}` (the keys of the Rules dialog in `src/settings.cpp`, e.g. `original_game`, `repair_upgrades`, `mining_spare_capacity`); an unknown key stops the game with an error. |
 | `early_stop_lead`, `early_stop_turns` | End a game early once the leading team has `early_stop_lead` times the asset value of the next team for `early_stop_turns` turns in a row; 0 (the default) never stops early. |
 
 ### Arms

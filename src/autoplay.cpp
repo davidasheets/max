@@ -30,6 +30,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <limits>
 #include <nlohmann/json.hpp>
 #include <optional>
 #include <string>
@@ -126,6 +127,10 @@ struct AutoplayConfig {
      */
     int32_t eliminate_units{0};
     int32_t eliminate_turns{2};
+    /* settings of the game rules set for this game ("rules" object of the game file, e.g. "original_game": 1), applied
+     * after the other settings; the keys must be settings of the game
+     */
+    std::vector<std::pair<std::string, int32_t>> rules;
 };
 
 AutoplayConfig Autoplay_Config;
@@ -397,6 +402,22 @@ void Autoplay_LoadConfig(const std::string& path) {
     config.eliminate_units = std::max(0, data.value("eliminate_units", config.eliminate_units));
     config.eliminate_turns = std::max(1, data.value("eliminate_turns", config.eliminate_turns));
 
+    if (data.contains("rules")) {
+        const json& rules = data["rules"];
+
+        if (!rules.is_object()) {
+            Autoplay_Fail("rules must be an object of setting name: value");
+        }
+
+        for (const auto& [key, value] : rules.items()) {
+            if (!value.is_number_integer()) {
+                Autoplay_Fail("rules: " + key + " must be a whole number");
+            }
+
+            config.rules.emplace_back(key, value.get<int32_t>());
+        }
+    }
+
     {
         const std::string type = Autoplay_Lower(data.value("victory_type", std::string("duration")));
 
@@ -530,6 +551,17 @@ void Autoplay_ApplySettings() {
     settings->SetNumericValue("choose_computer_sites", 0);
     settings->SetNumericValue("eliminate_units", config.eliminate_units);
     settings->SetNumericValue("eliminate_turns", config.eliminate_turns);
+
+    for (const auto& [key, value] : config.rules) {
+        /* a key the settings do not have would be ignored silently: the test would not test what it says */
+        constexpr int32_t missing{std::numeric_limits<int32_t>::min()};
+
+        if (settings->GetNumericValue(key, missing) == missing) {
+            Autoplay_Fail("rules: unknown setting " + key);
+        }
+
+        settings->SetNumericValue(key, value);
+    }
 
     menu_update_resource_levels();
 

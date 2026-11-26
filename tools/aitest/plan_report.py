@@ -10,13 +10,18 @@ Only results of the current AI version (src/ai_version.hpp) count. Measures:
 - versus_first experiments: "vs base" is the arm's final rel minus that of the base teams in the same games, with its
   standard error (paired by game); rotate experiments compare every arm with the mean (1.00);
 - offer lim / round lim: the safety nets of the computer players per team and game (units offered to the tasks more
-  than 200 times in a turn; turns ended by the 40-round end-of-turn limit).
+  than 200 times in a turn; turns ended by the 40-round end-of-turn limit);
+- experiments with "variants" (game settings such as the rules, which hold for the whole game): "assets" is the mean
+  asset value of a team at the end, and each variant is compared with the first one game by game (same map, seed and
+  slot order): the difference of the teams' mean assets and victory points, with standard errors;
+- experiments with "repeat": only the first copy of a game counts; the copies are compared by same_result.py.
 """
 import argparse
 import glob
 import json
 import math
 import os
+import re
 import statistics as st
 import sys
 from collections import defaultdict
@@ -25,8 +30,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import run  # noqa: E402  (read_ai_version)
+import same_result  # noqa: E402
 
-COUNTS = [("team_points", "points", 0), ("research_levels", "research", 1), ("mines", "mines", 1),
+COUNTS = [("asset_value", "assets", 0), ("team_points", "points", 0), ("research_levels", "research", 1), ("mines", "mines", 1),
           ("factories", "factories", 1), ("ecospheres", "eco-spheres", 1), ("kills_value", "kills value", 0),
           ("losses_value", "losses value", 0), ("offer_limit_units", "offer lim", 2), ("round_limit_turns", "round lim", 2)]
 
@@ -53,7 +59,7 @@ def load(results_dir, version, checkpoints):
     """games: list of {"teams": {team: arm}, "at": {checkpoint or "final": {team: record}}}"""
     games = []
     for path in sorted(glob.glob(os.path.join(results_dir, "*.jsonl"))):
-        if path.endswith("failures.jsonl"):
+        if path.endswith("failures.jsonl") or re.search(r"_rep\d+\.jsonl$", path):
             continue
         arms = {}
         at = defaultdict(dict)
@@ -142,6 +148,46 @@ def report_experiment(name, spec, games, out):
     nets = sum(sum(counts[a]["offer_limit_units"]) for a in counts), sum(sum(counts[a]["round_limit_turns"]) for a in counts)
     out.append("Safety nets in these games: %d units offered too often, %d turns ended by the round limit.\n" % nets)
 
+    variants = list(spec.get("variants") or {})
+    if len(variants) > 1:
+        report_variants(spec, variants, games, out)
+
+
+def report_variants(spec, variants, games, out):
+    """each variant against the first, game by game: the same game id with the other variant's name"""
+    token = lambda v: "_" + str(v).replace(".", "").replace(" ", "").lower() + "_"
+    by_id = {g["id"]: g for g in games}
+    totals = lambda g: (mean([r["asset_value"] for r in g["at"]["final"].values()]),
+                        mean([r.get("team_points", 0) for r in g["at"]["final"].values()]))
+    base = variants[0]
+    out.append("Variants against %s, game by game:\n" % base)
+    out.append("| variant | games | assets | SE | points | SE | assets of %s | points of %s |" % (base, base))
+    out.append("|---|---|---|---|---|---|---|---|")
+    for variant in variants[1:]:
+        d_assets, d_points, b_assets, b_points = [], [], [], []
+        for gid, game in by_id.items():
+            # make_experiment.py puts the variant right after the seed: <name>_<map>_s<seed>_<variant>_...
+            match = re.search(r"_s[^_]+" + re.escape(token(variant)), gid + "_")
+            if not match:
+                continue
+            twin_id = (gid + "_")[:match.start()] + match.group(0)[:-len(token(variant))] + token(base) + \
+                (gid + "_")[match.end():]
+            twin = by_id.get(twin_id[:-1])
+            if not twin:
+                continue
+            (va, vp), (ba, bp) = totals(game), totals(twin)
+            d_assets.append(va - ba)
+            d_points.append(vp - bp)
+            b_assets.append(ba)
+            b_points.append(bp)
+        if not d_assets:
+            out.append("| %s | 0 | | | | | | |" % variant)
+            continue
+        out.append("| %s | %d | %+.0f | %s | %+.1f | %s | %.0f | %.1f |" % (
+            variant, len(d_assets), mean(d_assets), fmt(se(d_assets), "%.0f"), mean(d_points),
+            fmt(se(d_points), "%.1f"), mean(b_assets), mean(b_points)))
+    out.append("")
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -165,6 +211,10 @@ def main():
         step = 50 if turns <= 200 else 100
         games = load(os.path.join(HERE, "results", name), version, set(range(step, turns, step)))
         report_experiment(name, spec, games, out)
+        if int(spec.get("repeat", 1)) > 1:
+            same, differ, lines = same_result.compare(os.path.join(HERE, "results", name))
+            out.append("Same game, same result: %d copies the same, %d differ.\n" % (same, differ))
+            out += ["    " + line for line in lines if line.startswith("DIFFERS")][:20] + [""]
 
     path = args.out or os.path.join(HERE, "results", plan_name + "-report.md")
     with open(path, "w") as f:

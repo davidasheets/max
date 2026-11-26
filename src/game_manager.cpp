@@ -3903,6 +3903,12 @@ void GameManager_InitUnitsAndGameState() {
 
     UnitsManager_InitPopupMenus();
 
+    /* teams with a random clan draw it here, before the seed of the game is set below: a test game (autoplay) draws
+     * them from its own seed too, so that the same seed plays the same game */
+    if (Autoplay_IsOn()) {
+        Randomizer_SetSeed(Autoplay_GetSeed());
+    }
+
     for (int32_t i = PLAYER_TEAM_RED; i < PLAYER_TEAM_MAX; ++i) {
         ResourceManager_InitClanUnitValues(i);
     }

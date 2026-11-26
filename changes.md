@@ -499,6 +499,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   - Every game record carries an AI version (`src/ai_version.hpp`, raised whenever the computer players play
     differently in a test game). Results of another version are played again by themselves, and the reports leave
     them out. The games work in a folder on the Linux disk (`~/.cache/max-aitest`) and copy their result when they end.
+  - Game variants (`variants`, e.g. the rules with `original_game` on and off; `rules` sets any rule of a game) are
+    compared game by game; `repeat` plays each game more than once and `tools/aitest/same_result.py` checks that the
+    copies play out the same.
   - One game of an experiment can be played again on its own (`aitest game SPEC GAME_ID`), with a summary of its
     slowest turns.
   - Writes reports in Markdown and CSV.

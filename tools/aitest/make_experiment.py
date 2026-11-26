@@ -43,6 +43,16 @@ Layouts:
 - "versus_first": the first arm is the base; every other arm plays one game per map, seed and slot against base teams
   in all other slots. Best for "is this change better than the base" questions.
 
+Game variants: "variants": {"today": {}, "original": {"rules": {"original_game": 1}}} plays every game once per variant,
+with the variant's game settings over those of "game" ("rules" is an object of game settings of the rules, e.g.
+"original_game", "repair_upgrades", see src/settings.cpp; a rule is a setting of the whole game, so rules can only be
+compared between games, not between teams of one game). The variant's name goes in the game id and after the arm name
+in the tag ("Balanced_original"). plan_report.py compares each variant with the first one, game by game (same map, seed
+and slot order).
+
+Same game, same result: "repeat": 2 (or more) plays every game that many times (ids ending in _rep2, _rep3 ...);
+same_result.py compares the copies turn by turn, and plan_report.py counts only the first copy.
+
 With "load": "<save file>" in the spec, the games start from that saved game instead of a new map ("maps" and the world
 settings are then ignored); the arms apply to the teams of the save in order.
 """
@@ -74,6 +84,12 @@ def main():
     load = spec.get("load")
     maps = [None] if load else spec.get("maps", ["GREEN_3"])
     layout = spec.get("layout", "rotate")
+    variants = spec.get("variants") or {None: {}}
+    if not isinstance(variants, dict):
+        sys.exit("variants must be an object of name: game settings")
+    repeat = int(spec.get("repeat", 1))
+    if repeat < 1:
+        sys.exit("repeat must be 1 or more")
     base_game = dict(spec.get("game", {}))
     # "timeout" belongs in "game"; one at the top of the spec was ignored (plan 3 and 4 had it there), so take it too
     if "timeout" in spec and "timeout" not in base_game:
@@ -87,40 +103,55 @@ def main():
             sys.exit("%s: victory_limit %d is not above turns %d; the computer players stop building at the limit. Raise "
                      "it (e.g. %d) or set \"allow_turn_limit\": true in the spec" % (name, limit, turns, turns + 100))
 
-    def team(arm):
+    def team(arm, variant):
         entry = dict(arms[arm])
-        entry["tag"] = arm.replace(" ", "_")
+        entry["tag"] = arm.replace(" ", "_") + ("_" + variant.replace(" ", "_") if variant else "")
         return entry
 
     def game_id(*parts):
         return "_".join(str(p).replace(".", "").replace(" ", "").lower() for p in parts if p is not None)
 
     games = []
-    for world in maps:
-        for seed in seeds:
-            if layout == "rotate":
-                rotations = len(arm_names) if len(arm_names) <= teams else teams
-                for r in range(max(rotations, 1)):
-                    slots = [team(arm_names[(i + r) % len(arm_names)]) for i in range(teams)]
-                    games.append((game_id(name, world, "s%s" % seed, "r%d" % r), world, seed, slots))
-            elif layout == "versus_first":
-                base = arm_names[0]
-                for arm in arm_names[1:]:
-                    for slot in range(teams):
-                        slots = [team(arm if i == slot else base) for i in range(teams)]
-                        games.append((game_id(name, world, "s%s" % seed, arm, "p%d" % slot), world, seed, slots))
-            else:
-                sys.exit("unknown layout %s" % layout)
+    for variant in variants:
+        for world in maps:
+            for seed in seeds:
+                if layout == "rotate":
+                    rotations = len(arm_names) if len(arm_names) <= teams else teams
+                    for r in range(max(rotations, 1)):
+                        slots = [team(arm_names[(i + r) % len(arm_names)], variant) for i in range(teams)]
+                        games.append((game_id(name, world, "s%s" % seed, variant, "r%d" % r), world, seed, slots,
+                                      variant))
+                elif layout == "versus_first":
+                    base = arm_names[0]
+                    for arm in arm_names[1:]:
+                        for slot in range(teams):
+                            slots = [team(arm if i == slot else base, variant) for i in range(teams)]
+                            games.append((game_id(name, world, "s%s" % seed, variant, arm, "p%d" % slot), world, seed,
+                                          slots, variant))
+                else:
+                    sys.exit("unknown layout %s" % layout)
 
     out = []
-    for gid, world, seed, slots in games:
+    for gid, world, seed, slots, variant in games:
         g = {"id": gid, "seed": seed, "turns": turns, "teams": slots}
         g.update(base_game)
+        settings = variants[variant]
+        if not isinstance(settings, dict):
+            sys.exit("variant %s must be an object of game settings" % variant)
+        rules = dict(base_game.get("rules", {}))
+        rules.update(settings.get("rules", {}))
+        g.update({k: v for k, v in settings.items() if k != "rules"})
+        if rules:
+            g["rules"] = rules
         if load:
             g["load"] = load
         else:
             g["world"] = world
         out.append(g)
+        for copy in range(2, repeat + 1):
+            again = dict(g)
+            again["id"] = "%s_rep%d" % (gid, copy)
+            out.append(again)
 
     path = args.out or os.path.join(HERE, "experiments", name + ".json")
     os.makedirs(os.path.dirname(path), exist_ok=True)

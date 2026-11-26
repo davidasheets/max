@@ -1,0 +1,55 @@
+{
+  "name": "p5_g_same",
+  "turns": 150,
+  "maps": [
+    "GREEN_3",
+    "DESERT_6",
+    "SNOW_2",
+    "CRATER_3"
+  ],
+  "seeds": [
+    601,
+    602
+  ],
+  "teams": 4,
+  "layout": "rotate",
+  "repeat": 2,
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 300
+  },
+  "arms": {
+    "Balanced": {
+      "economy": "Balanced"
+    },
+    "all_on": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_mines_per_factory": 2,
+        "ai_economy_survey_coordination": 1,
+        "ai_economy_mine_cover": 1,
+        "ai_economy_material_priority": 1,
+        "ai_economy_early_defense": 20,
+        "ai_economy_artillery": 1,
+        "ai_economy_radar_cover": 1,
+        "ai_economy_ecospheres_early": 1,
+        "ai_economy_ecosphere_ratio": 10,
+        "ai_economy_repair_giveup": 3,
+        "ai_economy_stealth_watch": 1,
+        "ai_economy_attack_margin": 150,
+        "ai_economy_attack_gather": 75,
+        "ai_economy_points_chase": 1,
+        "ai_economy_ecosphere_cover": 1,
+        "ai_economy_build_speed": 8,
+        "ai_economy_factory_spare": 10
+      }
+    }
+  }
+}
