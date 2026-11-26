@@ -567,6 +567,8 @@ void TaskManager::FindTaskForUnit(UnitInfo* unit) {
                             "TaskManager: %s of team %i was offered to the tasks %u times in turn %i and gets no new "
                             "task until the next turn.",
                             unit_name, unit->team + 1, TASK_OFFERS_PER_TURN, GameManager_TurnCounter);
+
+                        Ai_CountOfferLimit(unit->team);
                     }
 
                     return;

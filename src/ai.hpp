@@ -36,6 +36,14 @@ void Ai_SetInfoMapPoint(Point point, uint16_t team);
 void Ai_MarkMineMapPoint(Point point, uint16_t team);
 void Ai_UpdateMineMap(Point point, uint16_t team);
 void Ai_SetTasksPendingFlag(const char* event, int32_t team = -1);
+
+/* how often the safety nets of the computer players acted in this game, per team (for the AI test results): units that
+ * were offered to the tasks too often in a turn (TaskManager::FindTaskForUnit) and turns ended by the end-of-turn round
+ * limit (AiPlayer::CheckEndTurn) */
+void Ai_CountOfferLimit(uint16_t team);
+void Ai_CountRoundLimit(uint16_t team);
+int32_t Ai_GetOfferLimitCount(uint16_t team);
+int32_t Ai_GetRoundLimitCount(uint16_t team);
 void Ai_BeginTurn(uint16_t team);
 void Ai_Init();
 void Ai_CheckEndTurn();

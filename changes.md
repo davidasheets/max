@@ -468,6 +468,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     a plan ends (or stops) with a table of finished, failed and not yet played games per experiment and a list of the
     failed games with the kind of failure (timeout, crash with its signal, or other) and its reason
     (`tools/aitest/plan_status.py PLAN_FOLDER` shows it at any time).
+  - A plan also ends with a summary report (`results/<plan>-report.md`, `tools/aitest/plan_report.py`): per arm the
+    relative assets, wins, victory points and point leads, the main economy and combat counts, the difference to the
+    base arm with standard errors, and how often the computer players' safety nets acted (counted per team in the
+    results as `offer_limit_units` and `round_limit_turns`).
   - While games run, a progress report every minute shows each game's turn and how long that turn has taken, and
     marks a turn that runs 5 minutes or more as possibly stuck (`AITEST_PROGRESS`, `AITEST_STUCK`; 0 = off).
   - Every game record carries an AI version (`src/ai_version.hpp`, raised whenever the computer players play

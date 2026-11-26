@@ -415,6 +415,25 @@ void Ai_UpdateMineMap(Point point, uint16_t team) {
     }
 }
 
+static int32_t Ai_OfferLimitCounts[PLAYER_TEAM_MAX];
+static int32_t Ai_RoundLimitCounts[PLAYER_TEAM_MAX];
+
+void Ai_CountOfferLimit(uint16_t team) {
+    if (team < PLAYER_TEAM_MAX) {
+        ++Ai_OfferLimitCounts[team];
+    }
+}
+
+void Ai_CountRoundLimit(uint16_t team) {
+    if (team < PLAYER_TEAM_MAX) {
+        ++Ai_RoundLimitCounts[team];
+    }
+}
+
+int32_t Ai_GetOfferLimitCount(uint16_t team) { return team < PLAYER_TEAM_MAX ? Ai_OfferLimitCounts[team] : 0; }
+
+int32_t Ai_GetRoundLimitCount(uint16_t team) { return team < PLAYER_TEAM_MAX ? Ai_RoundLimitCounts[team] : 0; }
+
 void Ai_SetTasksPendingFlag(const char* event, int32_t team) {
     /* Activity of a team's own units (moves, builds, transfers) keeps only that team from ending its turn; combat keeps
      * every computer player awake. In the original any unit moving anywhere woke every computer player: a team that was

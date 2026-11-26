@@ -3246,6 +3246,8 @@ bool AiPlayer::CheckEndTurn() {
             SDL_Log("AI: team %i ends its turn %i after %i rounds of end of turn reminders.", player_team + 1,
                     GameManager_TurnCounter, end_turn_rounds);
 
+            Ai_CountRoundLimit(player_team);
+
             ++end_turn_rounds;
         }
 

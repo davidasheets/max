@@ -59,6 +59,11 @@ would, and then shows whether it finished, its AI version and its slowest turns.
 `run_plan.bat tools/aitest/specs/plan1` (Windows) or `tools/aitest/run_plan.sh tools/aitest/specs/plan1` (WSL) runs
 every spec of a folder in turn and writes each report; see `docs/plans/ai-test-plan-1.md` for plan 1 and `docs/plans/ai-test-plan-2.md` for plan 2. When a plan ends or is stopped it prints a table of finished, failed and not yet played games
 per experiment; `python3 tools/aitest/plan_status.py tools/aitest/specs/plan2` prints it at any time.
+At the end the plan summary `results/<plan>-report.md` is written (`python3 tools/aitest/plan_report.py
+tools/aitest/specs/plan5` writes it at any time): per experiment and arm the relative assets at the checkpoints, wins,
+victory points and point leads, research, mines, factories, eco-spheres, kills and losses, the difference to the base
+arm with standard errors, and how often the safety nets of the computer players acted (`offer_limit_units`,
+`round_limit_turns` in the results).
 `run_plan.sh PLAN [JOBS] [FILTER] [TIMEOUT]`: TIMEOUT (seconds) is the time every game of that run may take, over what the
 specs say; JOBS 0 is the default, FILTER `all` runs every spec. `AITEST_TIMEOUT` does the same.
 While games run, every 60 s a progress report lists each running game with its turn, the seconds it has spent in that

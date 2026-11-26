@@ -10,7 +10,8 @@
 # FILTER is a part of the spec names to run, e.g. "p1_a" for the noise games only (default: all). The run can be
 # stopped (Ctrl+C, closing the window, a restart of the PC) and started again with the same command: finished games
 # are skipped, games that did not finish (stopped, timed out or crashed) are played again from their start. At the end every experiment of the folder has
-# tools/aitest/results/<name>/report.md, and tools/aitest/results/<folder>-done.txt lists what finished.
+# tools/aitest/results/<name>/report.md, tools/aitest/results/<folder>-done.txt lists what finished, and
+# tools/aitest/results/<folder>-report.md sums up the plan (tools/aitest/plan_report.py, also by hand at any time).
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 PLAN=${1:?plan folder}
@@ -50,3 +51,4 @@ for SPEC in $(ls "$PLAN"/*.json | sort); do
 done
 echo "plan done: $DONE"
 python3 "$HERE/plan_status.py" "$PLAN" "$FILTER" || true
+python3 "$HERE/plan_report.py" "$PLAN" "$FILTER" || true
