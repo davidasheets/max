@@ -61,6 +61,8 @@ struct InputData {
     int32_t input;
     int32_t mx;
     int32_t my;
+    /* the keys that were held when the input arrived, see input_is_scancode_pressed_at_input() */
+    uint8_t keys[SDL_SCANCODE_COUNT];
 };
 
 static int32_t get_input_buffer(void);
@@ -80,6 +82,7 @@ static PauseWinFunc pause_win_func;
 static int32_t input_put;
 static UTF8InputFunc utf8_input_callback;
 static uint8_t input_key_states[SDL_SCANCODE_COUNT];
+static uint8_t input_last_input_keys[SDL_SCANCODE_COUNT];
 static bool game_paused;
 /* the key down events deliver their game codes; a following text input event for the same character is then
  * redundant and skipped (the ring covers reordered or delayed text events; item 54 needs single delivery) */
@@ -398,6 +401,8 @@ void GNW_add_input_buffer(int32_t input) {
 
             mouse_get_position(&input_buffer[input_put].mx, &input_buffer[input_put].my);
 
+            memcpy(input_buffer[input_put].keys, input_key_states, sizeof(input_key_states));
+
             input_put++;
 
             if (input_put == GNW_INPUT_BUFFER_SIZE) {
@@ -420,6 +425,8 @@ int32_t get_input_buffer(void) {
 
         input_mx = input_buffer[input_get].mx;
         input_my = input_buffer[input_get].my;
+
+        memcpy(input_last_input_keys, input_buffer[input_get].keys, sizeof(input_last_input_keys));
 
         input_get++;
 
@@ -595,6 +602,22 @@ int32_t input_sdl_to_game_key(SDL_Keycode sdl_key, uint16_t sdl_mod) {
 
 bool input_is_scancode_pressed(int32_t scancode) {
     return scancode > SDL_SCANCODE_UNKNOWN && scancode < SDL_SCANCODE_COUNT && input_key_states[scancode] != 0;
+}
+
+bool input_is_scancode_pressed_at_input(int32_t scancode) {
+    return scancode > SDL_SCANCODE_UNKNOWN && scancode < SDL_SCANCODE_COUNT && input_last_input_keys[scancode] != 0;
+}
+
+bool input_is_shift_pressed_at_input(void) {
+    return input_last_input_keys[SDL_SCANCODE_RSHIFT] | input_last_input_keys[SDL_SCANCODE_LSHIFT];
+}
+
+bool input_is_ctrl_pressed_at_input(void) {
+    return input_last_input_keys[SDL_SCANCODE_RCTRL] | input_last_input_keys[SDL_SCANCODE_LCTRL];
+}
+
+bool input_is_alt_pressed_at_input(void) {
+    return input_last_input_keys[SDL_SCANCODE_RALT] | input_last_input_keys[SDL_SCANCODE_LALT];
 }
 
 bool input_is_shift_pressed(void) {

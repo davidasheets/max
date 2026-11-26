@@ -33,6 +33,7 @@
 static const char* const Hotkeys_SettingKeys[HOTKEY_COUNT] = {
     "hotkey_own_ground_range", "hotkey_own_air_range",    "hotkey_own_scan_range", "hotkey_enemy_ground_range",
     "hotkey_enemy_air_range",  "hotkey_enemy_scan_range", "hotkey_survey_toggle",  "hotkey_bug_report",
+    "hotkey_group_store",      "hotkey_group_select",
 };
 
 static std::array<int32_t, HOTKEY_COUNT> Hotkeys_Keys;
@@ -60,6 +61,10 @@ const char* Hotkeys_GetActionName(int32_t action) {
             return _(d760);
         case HOTKEY_BUG_REPORT:
             return _(de16);
+        case HOTKEY_GROUP_STORE:
+            return _(de5a);
+        case HOTKEY_GROUP_SELECT:
+            return _(de5b);
         default:
             return "";
     }
@@ -91,21 +96,19 @@ void Hotkeys_SetKey(int32_t action, int32_t scancode) {
     Hotkeys_Reload();
 }
 
-bool Hotkeys_IsActive(int32_t action) {
-    const int32_t scancode = Hotkeys_GetKey(action);
-
+static bool Hotkeys_IsKeyActive(int32_t scancode, bool at_input) {
     switch (scancode) {
         case SDL_SCANCODE_UNKNOWN:
             return false;
 
         case SDL_SCANCODE_LSHIFT:
-            return input_is_shift_pressed();
+            return at_input ? input_is_shift_pressed_at_input() : input_is_shift_pressed();
 
         case SDL_SCANCODE_LCTRL:
-            return input_is_ctrl_pressed();
+            return at_input ? input_is_ctrl_pressed_at_input() : input_is_ctrl_pressed();
 
         case SDL_SCANCODE_LALT:
-            return input_is_alt_pressed();
+            return at_input ? input_is_alt_pressed_at_input() : input_is_alt_pressed();
 
         case SDL_SCANCODE_CAPSLOCK:
             return (SDL_GetModState() & SDL_KMOD_CAPS) != 0;
@@ -117,9 +120,13 @@ bool Hotkeys_IsActive(int32_t action) {
             return (SDL_GetModState() & SDL_KMOD_SCROLL) != 0;
 
         default:
-            return input_is_scancode_pressed(scancode);
+            return at_input ? input_is_scancode_pressed_at_input(scancode) : input_is_scancode_pressed(scancode);
     }
 }
+
+bool Hotkeys_IsActive(int32_t action) { return Hotkeys_IsKeyActive(Hotkeys_GetKey(action), false); }
+
+bool Hotkeys_IsActiveAtInput(int32_t action) { return Hotkeys_IsKeyActive(Hotkeys_GetKey(action), true); }
 
 int32_t Hotkeys_Normalize(int32_t scancode) {
     switch (scancode) {

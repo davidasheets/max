@@ -1152,6 +1152,30 @@
 		"de59": {
 			"en-US": "Plays by the rules of the original game: every rule of the Rules dialog is off. Your choices there are kept and come back when this is off."
 		},
+		"de5a": {
+			"en-US": "Store group"
+		},
+		"de5b": {
+			"en-US": "Select group"
+		},
+		"de5c": {
+			"en-US": "The key you hold with a digit 1 to 9 to store your selection as that control group: the selected unit, or all units of the selected group of units. Storing with nothing selected empties the group. None switches storing off. Click it, then press a key."
+		},
+		"de5d": {
+			"en-US": "The key you hold with a digit 1 to 9 to select that control group; pressed again it centers the map on the group. Units that are destroyed leave the group. None switches selecting off. Click it, then press a key."
+		},
+		"de5e": {
+			"en-US": "Group %i: %i units"
+		},
+		"de5f": {
+			"en-US": "Group %i: %i unit"
+		},
+		"de60": {
+			"en-US": "Group %i cleared"
+		},
+		"de61": {
+			"en-US": "Group %i is empty"
+		},
 		"d7d0": {
 			"en-US": "New %s available",
 			"fr-FR": "%s available",

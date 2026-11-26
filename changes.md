@@ -135,6 +135,7 @@ Each one can be switched off in Controls.
 | Unit cycle buttons (#41, #49, #64) | Above Play/Pause: a category button (W waiting builders, B idle builders, S idle surveyors, D damaged, M moves left, O buildings off, N non-generators off; right click goes back) and previous/next buttons. The letter is drawn like the Play/Pause glyphs. |
 | Queued moves (#79) | "Other units move at" Start of turn: units with a path left go on by themselves when the turn begins. The default, End of turn, is the original. |
 | Fast computer turns (#66) | Once every human has ended the turn, the computer turns run without waiting for the frame time. The screen keeps updating. |
+| Control groups (#75) | Ctrl + 1 to 9 stores the selected unit, or the selected group of units, as control group 1 to 9 of your team; Alt + 1 to 9 selects it (several units become a group that moves together, the first unit leads), and Alt + the same digit again centres the map on it. Destroyed units leave the group, stored units come back when they are on the map. Kept in the save files. The two keys are on the Keys dialog (None switches a function off). |
 | Mouse wheel in menus (#87) | The wheel scrolls the list under the pointer like its up and down arrows: reports, build menus (unit list and factory queue), upgrades, the start-of-game Purchase menu (both lists), depot/dock/hangar/barracks, Loadout and Autosaves lists, help and text dialogs, Save and Load. In settings dialogs with pages it turns the page (down next, up previous). Over a slider (transfer, mining allocation, purchase cargo amount) one notch is one step, up for more. Controls switch "Wheel scrolls lists"; off is the original, where the wheel does nothing in menus. |
 | Transports pick up builders (#18) | See Rules. |
 | Busy builders trade material (#4) | See Rules. |
@@ -243,7 +244,7 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 All keys are on the Keys dialog:
 
 - **Actions page:** Fill (Q), Empty (E), Repeat build (C). These are letters that must not clash with map keys or popup
-  letters.
+  letters. Store group (Ctrl) and Select group (Alt) are held with a digit 1 to 9 for the control groups.
 - **Displays page:** the held keys for own and enemy ground, air and scan ranges (Shift, Ctrl, Alt by default), the
   Survey toggle (Caps Lock) and the Bug report key (F12). Any key the map does not use can be chosen.
 
@@ -426,6 +427,7 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Safe loading:** damaged or cut saves are marked DAMAGED and refused, they do not crash the game.
 - **Settings and loadouts:** both are written the same safe way. An unreadable `settings.json` is kept as
   `settings.json.broken`.
+- **Control groups** are kept in the save file.
 - **Clean turn starts:**
   - The autosave is written at the start of a turn, after production and before the computer players move.
   - The end of a turn waits for aircraft landing or taking off and for units between squares.

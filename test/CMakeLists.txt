@@ -52,6 +52,8 @@ add_executable(
     ../src/scoutmap.cpp
     automovetime.cpp
     ../src/automovetime.cpp
+    controlgroups.cpp
+    ../src/controlgroups.cpp
     mousewheel.cpp
 )
 

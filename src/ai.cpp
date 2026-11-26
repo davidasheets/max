@@ -36,6 +36,7 @@
 #include "aitargeting.hpp"
 #include "autounits.hpp"
 #include "buildmenu.hpp"
+#include "controlgroups.hpp"
 #include "economyreport.hpp"
 #include "elimination.hpp"
 #include "game_manager.hpp"
@@ -476,6 +477,7 @@ void Ai_Init() {
     AutoScout_Clear();
     AutoUnits_AreaClear();
     Follow_Clear();
+    ControlGroups_Clear();
     /* the turn overview of an earlier game in this session must not show in a new one (item 57) */
     TurnSummary_Clear();
 

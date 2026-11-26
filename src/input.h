@@ -457,6 +457,14 @@ bool input_is_shift_pressed(void);
 bool input_is_scancode_pressed(int32_t scancode);
 bool input_is_ctrl_pressed(void);
 bool input_is_alt_pressed(void);
+
+/* The same for the keys that were held when the input that get_input() returned last arrived: a key pressed with a
+ * modifier that is released again before the game reads the input still counts as pressed with it.
+ */
+bool input_is_scancode_pressed_at_input(int32_t scancode);
+bool input_is_shift_pressed_at_input(void);
+bool input_is_ctrl_pressed_at_input(void);
+bool input_is_alt_pressed_at_input(void);
 bool input_is_up_arrow_pressed(void);
 bool input_is_down_arrow_pressed(void);
 bool input_is_left_arrow_pressed(void);

@@ -29,6 +29,7 @@
 #include "aieconomy.hpp"
 #include "airesearch.hpp"
 #include "aitargeting.hpp"
+#include "controlgroups.hpp"
 #include "custommaps.hpp"
 #include "economyreport.hpp"
 #include "elimination.hpp"
@@ -595,6 +596,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
         Follow_Clear();
         TurnSummary_Clear();
         MaxMaterial_Clear();
+        ControlGroups_Clear();
 
         return false;
     }
@@ -716,6 +718,13 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
             MaxMaterial_Clear();
         }
 
+        if (extensions.contains("control_groups")) {
+            ControlGroups_LoadState(extensions["control_groups"].dump());
+
+        } else {
+            ControlGroups_Clear();
+        }
+
     } catch (const std::exception& e) {
         SDL_Log("Save file extensions are damaged (%s).", e.what());
 
@@ -734,6 +743,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file) {
         Follow_Clear();
         TurnSummary_Clear();
         MaxMaterial_Clear();
+        ControlGroups_Clear();
     }
 
     return states_kept;
@@ -1155,6 +1165,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["follow"] = nlohmann::json::parse(Follow_SaveState());
             extensions["turn_summaries"] = nlohmann::json::parse(TurnSummary_SaveState());
             extensions["max_material"] = nlohmann::json::parse(MaxMaterial_SaveState());
+            extensions["control_groups"] = nlohmann::json::parse(ControlGroups_SaveState());
             /* units in the middle of an action continue after a load, see SaveLoad_LoadUnitStates() */
             extensions["unit_states"] = 1;
 

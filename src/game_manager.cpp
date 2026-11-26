@@ -46,6 +46,7 @@
 #include "cursor.hpp"
 #include "custommaps.hpp"
 #include "colorpalette.hpp"
+#include "controlgroups.hpp"
 #include "cyclebuttons.hpp"
 #include "debugcommands.hpp"
 #include "drawmap.hpp"
@@ -479,6 +480,8 @@ static bool GameManager_IsPopupMenuAvailable();
 static bool GameManager_IsFillEmptyUnit(UnitInfo* unit);
 static bool GameManager_ProcessFillEmptyKey(int32_t key);
 static bool GameManager_ProcessRepeatBuildKey(int32_t key);
+static bool GameManager_IsCycleAllowed();
+static bool GameManager_ProcessGroupKey(int32_t key);
 static void GameManager_StealUnit(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_DisableUnit(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_FindValidStartingPosition(Point* position);
@@ -7010,6 +7013,11 @@ void GameManager_ProcessKey() {
         key = -1;
     }
 
+    /* control groups (item 75): Ctrl + digit and Alt + digit never reach the popup menu buttons */
+    if (key >= 0 && GameManager_ProcessGroupKey(key)) {
+        key = -1;
+    }
+
     if (GameManager_RequestMenuExit) {
         if (UnitsManager_TeamInfo[GameManager_PlayerTeam].finished_turn) {
             for (int32_t team = 0; team < PLAYER_TEAM_MAX - 1; ++team) {
@@ -10194,6 +10202,202 @@ static bool GameManager_IsCycleAllowed() {
            UnitsManager_TeamInfo[GameManager_PlayerTeam].team_type == TEAM_TYPE_PLAYER &&
            (GameManager_GameState != GAME_STATE_9_END_TURN || GameManager_PlayMode == PLAY_MODE_SIMULTANEOUS_MOVES) &&
            (GameManager_PlayMode != PLAY_MODE_TURN_BASED || GameManager_ActiveTurnTeam == GameManager_PlayerTeam);
+}
+
+/* The control groups (item 75): the units of the selection, the selected unit and its unit list (the group of units
+ * that Shift + click builds and that moves together), as unit ids per team, see controlgroups.hpp. Ctrl + digit stores
+ * the selection, Alt + digit selects the group, a second time it centers the map on it.
+ */
+
+/* the digit 1 to 9 a key code stands for, 0 if it is none: the digit itself, Ctrl + 1 to 7 have codes of their own and
+ * a Shift + digit delivers the shifted character
+ */
+static int32_t GameManager_GetGroupDigit(int32_t key) {
+    if (key >= GNW_KB_KEY_1 && key <= GNW_KB_KEY_9) {
+        return key - GNW_KB_KEY_1 + 1;
+    }
+
+    if (key >= GNW_KB_KEY_CTRL_1 && key <= GNW_KB_KEY_CTRL_7) {
+        return key - GNW_KB_KEY_CTRL_1 + 1;
+    }
+
+    if (input_is_shift_pressed_at_input()) {
+        switch (key) {
+            case GNW_KB_KEY_SHIFT_1:
+                return 1;
+            case GNW_KB_KEY_SHIFT_2:
+                return 2;
+            case GNW_KB_KEY_SHIFT_3:
+                return 3;
+            case GNW_KB_KEY_SHIFT_4:
+                return 4;
+            case GNW_KB_KEY_SHIFT_5:
+                return 5;
+            case GNW_KB_KEY_SHIFT_6:
+                return 6;
+            case GNW_KB_KEY_SHIFT_7:
+                return 7;
+            case GNW_KB_KEY_SHIFT_8:
+                return 8;
+            case GNW_KB_KEY_SHIFT_9:
+                return 9;
+            default:
+                break;
+        }
+    }
+
+    return 0;
+}
+
+/* the ids of the player's units that are selected: the unit list of the selected unit with the leader first, or the
+ * selected unit alone
+ */
+static std::vector<uint16_t> GameManager_GetSelectedGroupIds() {
+    std::vector<uint16_t> ids;
+    UnitInfo* const selected = GameManager_SelectedUnit.Get();
+
+    if (selected && selected->team == GameManager_PlayerTeam) {
+        ids.push_back(selected->GetId());
+
+        SmartList<UnitInfo>* const units = selected->GetUnitList();
+
+        if (units) {
+            for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
+                if ((*it).team == GameManager_PlayerTeam && (*it).GetId() != selected->GetId()) {
+                    ids.push_back((*it).GetId());
+                }
+            }
+        }
+    }
+
+    return ids;
+}
+
+static ControlGroupUnitState GameManager_GetGroupUnitState(uint16_t id) {
+    UnitInfo* const unit = Hash_UnitHash[id];
+
+    if (!unit || unit->team != GameManager_PlayerTeam || unit->hits <= 0 || unit->GetOrder() == ORDER_EXPLODE ||
+        unit->GetOrderState() == ORDER_STATE_DESTROY) {
+        return CONTROL_GROUP_UNIT_GONE;
+    }
+
+    /* stored inside a transport, hangar or other building */
+    if (unit->GetOrder() == ORDER_IDLE && unit->GetOrderState() == ORDER_STATE_STORE) {
+        return CONTROL_GROUP_UNIT_HIDDEN;
+    }
+
+    return CONTROL_GROUP_UNIT_READY;
+}
+
+/* whether the unit can join a group of units the way Shift + click does it (see GameManager_UpdateSelection) */
+static bool GameManager_CanJoinUnitList(UnitInfo* unit) {
+    return (unit->flags & (MOBILE_AIR_UNIT | MOBILE_SEA_UNIT | MOBILE_LAND_UNIT)) &&
+           unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER && unit->GetOrder() != ORDER_DISABLE &&
+           !(unit->GetOrder() == ORDER_IDLE && unit->GetPriorOrder() == ORDER_DISABLE);
+}
+
+static void GameManager_MessageGroup(const char* format, int32_t group, int32_t count = 0) {
+    char text[100];
+
+    snprintf(text, sizeof(text), format, group, count);
+
+    MessageManager_DrawMessage(text, MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+}
+
+static void GameManager_StoreGroup(int32_t group) {
+    /* the selection of another team is not the player's to store */
+    if (GameManager_SelectedUnit != nullptr && GameManager_SelectedUnit->team != GameManager_PlayerTeam) {
+        return;
+    }
+
+    const int32_t count = ControlGroups_Store(GameManager_PlayerTeam, group, GameManager_GetSelectedGroupIds());
+
+    GameManager_MessageGroup(count == 0 ? _(de60) : (count == 1 ? _(de5f) : _(de5e)), group, count);
+}
+
+static void GameManager_RecallGroup(int32_t group) {
+    std::vector<UnitInfo*> ready;
+
+    for (const uint16_t id : ControlGroups_Resolve(GameManager_PlayerTeam, group, GameManager_GetGroupUnitState)) {
+        ready.push_back(Hash_UnitHash[id]);
+    }
+
+    if (ready.empty()) {
+        GameManager_MessageGroup(_(de61), group);
+        return;
+    }
+
+    /* what the selection will be: the first unit alone, or the units that can move together with it as the leader */
+    std::vector<UnitInfo*> targets;
+
+    for (UnitInfo* const unit : ready) {
+        if (targets.size() < 10 && GameManager_CanJoinUnitList(unit)) {
+            targets.push_back(unit);
+        }
+    }
+
+    if (targets.size() < 2) {
+        targets.assign(1, targets.empty() ? ready.front() : targets.front());
+    }
+
+    const auto selected_ids = GameManager_GetSelectedGroupIds();
+
+    if (selected_ids.size() == targets.size() &&
+        std::all_of(targets.begin(), targets.end(), [&selected_ids](UnitInfo* unit) {
+            return std::find(selected_ids.begin(), selected_ids.end(), unit->GetId()) != selected_ids.end();
+        })) {
+        /* the group is the selection already */
+        UnitInfo* const leader = GameManager_SelectedUnit.Get();
+
+        GameManager_UpdateMainMapView(MAP_VIEW_CENTER, leader->grid_x, leader->grid_y);
+        return;
+    }
+
+    GameManager_ManagePlayerAction();
+
+    for (UnitInfo* const unit : targets) {
+        unit->ClearUnitList();
+    }
+
+    for (size_t index = 1; index < targets.size(); ++index) {
+        targets[index]->AssignUnitList(targets[0]);
+    }
+
+    if (targets.size() > 1) {
+        Access_UpdateMultiSelection(targets[0]);
+    }
+
+    GameManager_UpdateDrawBounds();
+    GameManager_UnitSelect(targets[0]);
+}
+
+/* Ctrl + digit and Alt + digit (the keys of the Keys page), true if the key was one of them; the modifier is read as
+ * it was when the digit was pressed.
+ */
+static bool GameManager_ProcessGroupKey(int32_t key) {
+    const bool is_store = Hotkeys_IsActiveAtInput(HOTKEY_GROUP_STORE);
+    const bool is_select = Hotkeys_IsActiveAtInput(HOTKEY_GROUP_SELECT);
+
+    if (!is_store && !is_select) {
+        return false;
+    }
+
+    const int32_t group = GameManager_GetGroupDigit(key);
+
+    if (group == 0) {
+        return false;
+    }
+
+    if (GameManager_IsCycleAllowed()) {
+        if (is_store) {
+            GameManager_StoreGroup(group);
+
+        } else {
+            GameManager_RecallGroup(group);
+        }
+    }
+
+    return true;
 }
 
 void GameManager_MenuClickCycleCategory(int32_t direction) {

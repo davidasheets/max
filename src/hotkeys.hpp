@@ -47,6 +47,10 @@ enum HotkeyAction : int32_t {
     HOTKEY_SURVEY_TOGGLE,
     /* writes a bug report (bugreport.hpp) once for every press, F12 by default */
     HOTKEY_BUG_REPORT,
+    /* the modifier held with a digit that stores the selection as a control group, Ctrl by default (item 75) */
+    HOTKEY_GROUP_STORE,
+    /* the modifier held with a digit that selects the control group, Alt by default */
+    HOTKEY_GROUP_SELECT,
     HOTKEY_COUNT
 };
 
@@ -62,6 +66,9 @@ void Hotkeys_Reload();
 
 /* Whether the key of \p action is held or on. */
 [[nodiscard]] bool Hotkeys_IsActive(int32_t action);
+
+/* Whether the key of \p action was held or on when the input that get_input() returned last arrived. */
+[[nodiscard]] bool Hotkeys_IsActiveAtInput(int32_t action);
 
 /* The right one of Shift, Ctrl and Alt is stored as the left one, both work the same. */
 [[nodiscard]] int32_t Hotkeys_Normalize(int32_t scancode);

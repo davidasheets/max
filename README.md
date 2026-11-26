@@ -912,6 +912,8 @@ The Keys... button opens every key that can be changed, on two pages.
 | Actions | Fill key | `key_fill` | Q | the key of Fill, 0 = no key, the popup button stays |
 | Actions | Empty key | `key_empty` | E | the key of Empty, 0 = no key, the popup button stays |
 | Actions | Repeat build key | `key_repeat_build` | C | the key of Repeat build, 0 = no key |
+| Actions | Store group | `hotkey_group_store` | Ctrl | the key held with a digit 1 to 9 to store the selection as a control group, None switches storing off, see Control groups |
+| Actions | Select group | `hotkey_group_select` | Alt | the key held with a digit 1 to 9 to select a control group, None switches it off |
 | Displays | Own Ground Ranges [color] | `hotkey_own_ground_range` | Shift | see Range circles for all units; the rows marked [color] have a color button for their circles |
 | Displays | Own Air Ranges [color] | `hotkey_own_air_range` | Shift | |
 | Displays | Own Scan Ranges [color] | `hotkey_own_scan_range` | none | |
@@ -921,7 +923,7 @@ The Keys... button opens every key that can be changed, on two pages.
 | Displays | Survey Toggle | `hotkey_survey_toggle` | Caps Lock | see Survey toggle key |
 | Displays | Bug report | `hotkey_bug_report` | F12 | see Bug reports |
 
-The keys of the Actions page show a letter. Click the field and press the new key, Del clears the key and Esc keeps the
+The keys of the Actions page show a letter, except the two group keys, which show a key held with a digit. Click the field and press the new key, Del clears the key and Esc keeps the
 old one. The keys are letters and digits (the settings hold the character code of the upper case letter, 81 for Q); the
 quick keys must differ from each other and cannot be a key the game already uses: F and G on the map, the digits and the
 first letters of the popup buttons (such as A, B, D, L, M, P, R, S, U and X in English), which work while a unit is
@@ -1126,6 +1128,26 @@ built with that kind of builder, at the same build speed (x1, x2 or x4), as if i
 Done was clicked. The game remembers the last choice for each kind of builder separately, until the game is closed.
 Buildings go to site selection as usual, small units are built in place, and the usual warning appears when there is not
 enough material. If nothing was built yet, or the type cannot be built any more, a message says so.
+
+### Control groups
+
+Ctrl + 1 to 9 stores the selection as control group 1 to 9, Alt + 1 to 9 selects that group. The selection is the selected
+unit, or all units of the selected group of units (the units that Shift + click joins and that move together); a single
+building is a group of one. Storing replaces what the group held before, and with nothing selected it empties the group
+(a unit of another team that is selected is not stored and changes nothing). A message in the message line says what was
+stored. Alt + digit selects the units of the group: one unit is selected as if it was clicked, several units become a
+group of units with the first unit of the group as the leader, so a move order moves them together (at most 10 units, only
+units that can be grouped, as with Shift + click; the others stay in the group). Pressing Alt + digit again while the group
+is the selection centers the map on the leader. Units that are destroyed or have come under another team leave the group; a
+unit stored inside a transport or building stays in it and is selected again when it is on the map. An empty group says so
+and changes nothing. Plain digits keep pressing the buttons of the popup menu, and Shift + digit the auto work area.
+
+Each team has its own groups, so in a hot seat game every player has the groups of their own. The groups are saved with the
+game and work in network games too (the selection is local; selecting several units sets their orders to await the same
+way Shift + click does, which is what the other players are told). The keys are the Store group and Select group rows on
+the Actions page of the Keys dialog (`hotkey_group_store` and `hotkey_group_select` in the `HOTKEYS` section, Ctrl and
+Alt by default). Any key that works while held can be chosen, and None switches the function off. In debug builds Ctrl +
+1 to 7 no longer switch the tactical overlay modes while the Store group key is Ctrl.
 
 ### Unit cycle buttons
 
