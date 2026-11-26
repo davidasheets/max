@@ -31,6 +31,7 @@
 #include <fstream>
 #include <functional>
 #include <limits>
+#include <map>
 #include <nlohmann/json.hpp>
 #include <optional>
 #include <string>
@@ -131,6 +132,17 @@ struct AutoplayConfig {
      * after the other settings; the keys must be settings of the game
      */
     std::vector<std::pair<std::string, int32_t>> rules;
+    /* save and load round trip (tools/aitest/roundtrip.py): at the start of save_turn the game is saved to save_file
+     * (a file name in the save folder) and goes on with the random numbers a load of it starts with; at the start of
+     * dump_turn the state of the units and teams is written to dump_file; player_load loads a save as a player does:
+     * the random numbers and the built statistics of the save go on (otherwise the seed's sequence starts and the
+     * statistics are counted again as at the start of a mission)
+     */
+    int32_t save_turn{0};
+    std::string save_file;
+    int32_t dump_turn{0};
+    std::string dump_file;
+    bool player_load{false};
 };
 
 AutoplayConfig Autoplay_Config;
@@ -396,6 +408,11 @@ void Autoplay_LoadConfig(const std::string& path) {
     config.victory_limit = data.value("victory_limit", config.victory_limit);
     config.output = data.value("output", std::string());
     config.load = data.value("load", std::string());
+    config.save_turn = data.value("save_turn", 0);
+    config.save_file = data.value("save_file", std::string("roundtrip.dta"));
+    config.dump_turn = data.value("dump_turn", 0);
+    config.dump_file = data.value("dump_file", std::string());
+    config.player_load = data.value("player_load", false);
     config.stop_turn = config.turns;
     config.early_stop_lead = data.value("early_stop_lead", config.early_stop_lead);
     config.early_stop_turns = std::max(1, data.value("early_stop_turns", config.early_stop_turns));
@@ -1071,6 +1088,106 @@ int32_t Autoplay_WriteMetrics(int32_t turn, bool is_final) {
  * are covered by defensive turrets. Called from a debugger (gdb: call Autoplay_Census("/path/out.json")) in a loaded
  * game; nothing in the game calls it.
  */
+/* The state of the game for the save and load round trip: every unit (sorted by team and id) and every team, the
+ * things a save must keep. Written at the start of a turn by the game that saved and by the game that loaded the save.
+ */
+static void Autoplay_DumpState(const char* path) {
+    json dump;
+    std::vector<json> units;
+
+    dump["turn"] = GameManager_TurnCounter;
+
+    for (SmartList<UnitInfo>* list : {&UnitsManager_GroundCoverUnits, &UnitsManager_MobileLandSeaUnits,
+                                      &UnitsManager_StationaryUnits, &UnitsManager_MobileAirUnits}) {
+        for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+            const UnitInfo& unit = *it;
+            UnitValues* values = unit.GetBaseValues();
+            json entry;
+
+            entry["id"] = unit.GetId();
+            entry["type"] = static_cast<int32_t>(unit.GetUnitType());
+            entry["team"] = unit.team;
+            entry["pos"] = {unit.grid_x, unit.grid_y};
+            entry["order"] = {static_cast<int32_t>(unit.GetOrder()), static_cast<int32_t>(unit.GetOrderState())};
+            entry["prior"] = {static_cast<int32_t>(unit.GetPriorOrder()),
+                              static_cast<int32_t>(unit.GetPriorOrderState())};
+            entry["flags"] = unit.flags;
+            entry["hits"] = unit.hits;
+            entry["ammo"] = unit.ammo;
+            entry["shots"] = unit.shots;
+            entry["speed"] = unit.speed;
+            entry["storage"] = unit.storage;
+            entry["experience"] = unit.experience;
+            entry["build_time"] = unit.build_time;
+            entry["mining"] = {unit.raw_mining, unit.fuel_mining, unit.gold_mining};
+            entry["move_to"] = {unit.move_to_grid_x, unit.move_to_grid_y};
+            entry["fire_on"] = {unit.fire_on_grid_x, unit.fire_on_grid_y};
+            entry["angle"] = unit.angle;
+            entry["disabled"] = unit.disabled_turns_remaining;
+            entry["parent"] = unit.GetParent() ? unit.GetParent()->GetId() : -1;
+            entry["values"] =
+                values ? json::array({values->GetAttribute(ATTRIB_HITS), values->GetAttribute(ATTRIB_ATTACK),
+                                      values->GetAttribute(ATTRIB_ARMOR), values->GetAttribute(ATTRIB_RANGE),
+                                      values->GetAttribute(ATTRIB_SPEED), values->GetAttribute(ATTRIB_SCAN),
+                                      values->GetAttribute(ATTRIB_ROUNDS), values->GetAttribute(ATTRIB_AMMO)})
+                       : json();
+            entry["auto"] = {unit.auto_survey, unit.auto_bulldozer, unit.auto_repair, unit.auto_supply,
+                             unit.auto_scout};
+
+            units.push_back(std::move(entry));
+        }
+    }
+
+    std::sort(units.begin(), units.end(), [](const json& a, const json& b) {
+        return std::make_pair(a["team"].get<int32_t>(), a["id"].get<int32_t>()) <
+               std::make_pair(b["team"].get<int32_t>(), b["id"].get<int32_t>());
+    });
+
+    dump["units"] = units;
+
+    for (uint16_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
+        const CTInfo& info = UnitsManager_TeamInfo[team];
+
+        if (info.team_type == TEAM_TYPE_NONE) {
+            continue;
+        }
+
+        json entry;
+
+        entry["type"] = info.team_type;
+        entry["points"] = info.team_points;
+        entry["gold"] = info.team_units ? info.team_units->GetGold() : 0;
+        entry["objects_created"] = info.number_of_objects_created;
+        entry["finished_turn"] = info.finished_turn;
+
+        for (const auto& topic : info.research_topics) {
+            entry["research"].push_back({topic.research_level, topic.turns_to_complete, topic.allocation});
+        }
+
+        entry["stats"] = {info.stats_factories_built, info.stats_mines_built, info.stats_buildings_built,
+                          info.stats_units_built, info.stats_gold_spent_on_upgrades};
+
+        dump["teams"][std::to_string(team)] = entry;
+    }
+
+    /* the computer players' tasks are not saved, the game builds them again after a load: for information only */
+    std::map<int32_t, int32_t> tasks;
+
+    for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end; ++it) {
+        ++tasks[(*it).GetType()];
+    }
+
+    for (const auto& [type, count] : tasks) {
+        dump["tasks"][std::to_string(type)] = count;
+    }
+
+    std::ofstream file(path);
+
+    file << dump.dump(1) << "\n";
+
+    SDL_Log("Autoplay: state of turn %i written to %s.", GameManager_TurnCounter, path);
+}
+
 void Autoplay_Census(const char* path) {
     static const ResourceID defense_types[] = {GUNTURRT, ARTYTRRT, ANTIAIR, ANTIMSSL};
     json census;
@@ -1397,9 +1514,13 @@ void Autoplay_AfterLoad() {
     config.victory_limit = ini_setting_victory_limit;
     config.play_mode = settings->GetNumericValue("play_mode");
 
-    /* the random numbers: the same sequence for the same seed, not the one of the save */
-    Remote_RngSeed = config.seed;
-    Randomizer_SetSeed(config.seed);
+    /* the random numbers: the same sequence for the same seed, not the one of the save (a round trip test keeps the
+     * save's, as a player's load does)
+     */
+    if (!config.player_load) {
+        Remote_RngSeed = config.seed;
+        Randomizer_SetSeed(config.seed);
+    }
 
     config.stop_turn = GameManager_TurnCounter + config.turns;
 
@@ -1440,7 +1561,7 @@ void Autoplay_Run() {
 
         GameManager_PlayScenarioIntro = false;
 
-        ResourceManager_GetMissionManager()->SetMissionStart(true);
+        ResourceManager_GetMissionManager()->SetMissionStart(!Autoplay_Config.player_load);
 
         GameManager_GameLoop(GAME_STATE_10_LOAD_GAME);
 
@@ -1509,6 +1630,18 @@ void Autoplay_TurnStart(int32_t turn) {
 
     const bool is_over = turn > Autoplay_Config.stop_turn;
     const int32_t teams_alive = Autoplay_WriteMetrics(turn, is_over);
+
+    if (turn == Autoplay_Config.save_turn && !Autoplay_Config.save_file.empty()) {
+        /* a deterministic save (safe_save): the game goes on with the random numbers a load of it starts with */
+        ResourceManager_GetSettings()->SetNumericValue("safe_save", 1);
+        SaveLoadMenu_Save(Autoplay_Config.save_file.c_str(), "Round trip", false, false, true);
+
+        SDL_Log("Autoplay: saved turn %i to %s.", turn, Autoplay_Config.save_file.c_str());
+    }
+
+    if (turn == Autoplay_Config.dump_turn && !Autoplay_Config.dump_file.empty()) {
+        Autoplay_DumpState(Autoplay_Config.dump_file.c_str());
+    }
 
     SDL_Log("Autoplay: turn %i, %i teams, %llu s.", turn, teams_alive,
             static_cast<unsigned long long>((SDL_GetTicks() - Autoplay_StartTime) / 1000));

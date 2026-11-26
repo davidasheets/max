@@ -54,6 +54,18 @@ tools\aitest\aitest.bat game tools/aitest/specs/plan1/p1_a_noise.json p1_a_noise
 It plays that game even when it has finished before, writes its results to the experiment's folder as a full run
 would, and then shows whether it finished, its AI version and its slowest turns.
 
+### Save and load round trip
+
+```
+python3 tools/aitest/roundtrip.py tools/aitest/specs/plan5/p5_g_same.json GAME_ID [--save-turn N] [--binary BIN]
+```
+
+Plays a game twice: A saves at the start of turn N (half the turns by default) and plays on, B loads that save as a
+player does and plays the rest. It prints whether the state of every unit and team right after the load is the same as
+when it was saved, and the first turn where B's records differ from A's. The game keys behind it: `save_turn` and
+`save_file` (A), `player_load` (B: keeps the save's random numbers and statistics), `dump_turn` and `dump_file` (both:
+the state of the units and teams at the start of that turn, as JSON).
+
 ### A whole test plan
 
 `run_plan.bat tools/aitest/specs/plan1` (Windows) or `tools/aitest/run_plan.sh tools/aitest/specs/plan1` (WSL) runs
