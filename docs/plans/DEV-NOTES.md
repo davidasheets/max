@@ -76,6 +76,15 @@ The container starts empty. Everything needed is on David's PC (the session is l
   image header reads (unitinfo.cpp ~886-910, window_manager.cpp ~649, original data layout) and `&*` on a null
   SmartPointer (smartpointer.hpp:93). valgrind: a wrapper script `exec valgrind --log-file=... <binary> "$@"` as
   `--binary`, about 20x slower.
+- Extra warnings (item 104): `build/warn` is a RelWithDebInfo gcc build with `-Wextra -Wswitch -Wunused-variable
+  -Wreorder -Wnull-dereference -Wduplicated-cond -Wduplicated-branches -Wuninitialized -Wmaybe-uninitialized`
+  (`cmake --build build/warn -j2 -- -k 0`). 2026-11-26: no real bug; duplicated branches are log-only branches and
+  klei's identical COMMANDO sprite branches, -Wnull-dereference (625) are gcc false positives. clang-tidy
+  `bugprone-*` on the files we added: only optional accesses checked one line before and uint16_t loop counters.
+- Windows cross build (item 105): `apt-get install g++-mingw-w64-x86-64-posix`, then `cmake --preset
+  cross-windowsxp-x64-relwithdebinfo -DCMAKE_INSTALL_PREFIX=/tmp/winst` (the preset's Windows install path breaks
+  SDL3's configure on Linux) and `cmake --build build/cross-winxp-x64-relwithdebinfo -j2`; 2026-11-26 builds
+  `max-port.exe` with no warnings.
 - Before committing: `git add` then `git clang-format -- <changed .cpp/.hpp>` (never JSON/MD files).
 - `git checkout -- cmake/versions.cmake` is NOT needed if you never stage it; if you do restore it, copy
   `/home/claude/versions.cmake.local` back afterwards or configure will try to download (403).
