@@ -6511,7 +6511,7 @@
 					"ly": 225
 				},
 				"text": {
-					"en-US": "Opens the rules of the game, on four pages: Victory (Eliminate at units, For turns, Human players too), Units and buildings (Repair units upgrade, Supply busy builders, Bulldozer pile fix, Hit clearing bulldozers, Line builders wait, Pick up builders, Factories keep progress, Use spare mining), Automation (Auto bulldozers, Auto repair, Auto supply, Auto scouting and the two switches of auto units that keep out of enemy fire) and Safety (Remove lost units, Safe AI turn save). In a game it changes the game being played, from the main menu the rules new games start with. The rules of a campaign game, of a game saved before they existed, and all rules in network games cannot be changed, the button is greyed out in network games. The values are kept when you press Done there."
+					"en-US": "Opens the rules of the game, on four pages: Victory (Eliminate at units, For turns, Human players too), Units and buildings (Repair units upgrade, Supply busy builders, Bulldozer pile fix, Hit clearing bulldozers, Line builders wait, Pick up builders, Factories keep progress, Use spare mining), Automation (Auto bulldozers, Auto repair, Auto supply, Auto scouting and the two switches of auto units that keep out of enemy fire) and Safety (Remove lost units, Safe AI turn save). In a game it changes the game being played, from the main menu the rules new games start with. The rules of a campaign game, of a game saved before they existed, and all rules in network games cannot be changed, the button is greyed out in network games. While Original game (below) is checked all rows but those of the Safety page are dimmed and cannot be changed. The values are kept when you press Done there."
 				}
 			},
 			"DISPLAYS_BUTTON": {
@@ -6556,6 +6556,17 @@
 				},
 				"text": {
 					"en-US": "Opens the computer player settings: AI Economy, AI Targeting, AI Research and, in a game against computer players, AI Strategy. In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
+				}
+			},
+			"ORIGINAL_GAME": {
+				"coordinates": {
+					"ux": 335,
+					"uy": 305,
+					"lx": 470,
+					"ly": 329
+				},
+				"text": {
+					"en-US": "Original game: while it is checked the game plays by the rules of the original game, every rule of the Rules dialog is off (a rule that has several values has the value of the original game). The choices in the Rules dialog are not changed: they are shown dimmed there and cannot be changed, and they are used again when Original game is unchecked. In a game it changes the game being played and is saved with it, from the main menu it is what new games start with. It is greyed out in network games, where the rules are off anyway."
 				}
 			},
 			"DONE": {

@@ -1143,6 +1143,15 @@
 		"de56": {
 			"en-US": "On: after an enemy submarine or commando was seen near its buildings, or a commando disabled or stole a unit, the computer keeps 2 corvettes or infantry at its base. Off is the original game."
 		},
+		"de57": {
+			"en-US": "Original game is on: the rules are off and your choices are kept. Switch it off in More Preferences to use them again."
+		},
+		"de58": {
+			"en-US": "Original game"
+		},
+		"de59": {
+			"en-US": "Plays by the rules of the original game: every rule of the Rules dialog is off. Your choices there are kept and come back when this is off."
+		},
 		"d7d0": {
 			"en-US": "New %s available",
 			"fr-FR": "%s available",

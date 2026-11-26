@@ -44,6 +44,7 @@ static bool AutoBulldozers_On;
 static bool AutoRepair_On;
 static bool AutoSupply_On;
 static bool AutoScouting_On;
+static bool OriginalGame_On;
 /* the game has the rules in its state, Init() and a loaded save file with the rules set it */
 static bool RepairUpgrade_HasState;
 
@@ -60,6 +61,7 @@ static constexpr bool AutoBulldozers_DefaultOn{true};
 static constexpr bool AutoRepair_DefaultOn{true};
 static constexpr bool AutoSupply_DefaultOn{true};
 static constexpr bool AutoScouting_DefaultOn{true};
+static constexpr bool OriginalGame_DefaultOn{false};
 
 void RepairUpgrade_InitOff() {
     RepairUpgrade_HasState = false;
@@ -71,6 +73,7 @@ void RepairUpgrade_InitOff() {
     TransportBuilders_On = false;
     FactoryProgress_On = false;
     MiningSpare_On = false;
+    OriginalGame_On = OriginalGame_DefaultOn;
     /* not rules of the game but helps for the player: every game can have them, see the IsAvailable() functions */
     AutoBulldozers_On = AutoBulldozers_DefaultOn;
     AutoRepair_On = AutoRepair_DefaultOn;
@@ -109,6 +112,7 @@ void RepairUpgrade_Init() {
         TransportBuilders_On = ResourceManager_GetSettings()->GetNumericValue("transport_builders") != 0;
         FactoryProgress_On = ResourceManager_GetSettings()->GetNumericValue("factory_keeps_progress") != 0;
         MiningSpare_On = ResourceManager_GetSettings()->GetNumericValue("mining_spare_capacity") != 0;
+        OriginalGame_On = ResourceManager_GetSettings()->GetNumericValue("original_game") != 0;
     }
 
     AutoBulldozers_On = ResourceManager_GetSettings()->GetNumericValue("auto_bulldozers") != 0;
@@ -117,37 +121,84 @@ void RepairUpgrade_Init() {
     AutoScouting_On = ResourceManager_GetSettings()->GetNumericValue("auto_scouting") != 0;
 }
 
-bool RepairUpgrade_IsOn() { return RepairUpgrade_On && !Remote_IsNetworkGame; }
+bool OriginalGame_IsOn() { return OriginalGame_On && !Remote_IsNetworkGame; }
 
-bool BuilderSupply_IsOn() { return BuilderSupply_On && !Remote_IsNetworkGame; }
+bool OriginalGame_IsAvailable() { return !Remote_IsNetworkGame; }
 
-bool BulldozerFix_IsOn() { return BulldozerFix_On && !Remote_IsNetworkGame; }
+void OriginalGame_SetOn(bool on) { OriginalGame_On = on; }
 
-bool ClearingTarget_IsOn() { return ClearingTarget_On && !Remote_IsNetworkGame; }
+int32_t Rules_GetOriginalValue(const char* key) {
+    /* the elimination turns only count while the units are above 0 */
+    return SDL_strcmp(key, "eliminate_turns") == 0 ? 2 : 0;
+}
 
-bool LineBuilders_IsOn() { return LineBuilders_On && !Remote_IsNetworkGame; }
+int32_t Rules_GetValue(const char* key, int32_t default_value) {
+    return OriginalGame_IsOn() ? Rules_GetOriginalValue(key)
+                               : ResourceManager_GetSettings()->GetNumericValue(key, default_value);
+}
 
-bool TransportBuilders_IsOn() { return TransportBuilders_On && !Remote_IsNetworkGame; }
+bool Rules_GetStoredSwitch(const char* key) {
+    struct Switch {
+        const char* key;
+        const bool* value;
+    };
 
-bool FactoryProgress_IsOn() { return FactoryProgress_On && !Remote_IsNetworkGame; }
+    static const Switch switches[] = {{"repair_upgrades", &RepairUpgrade_On},
+                                      {"supply_busy_builders", &BuilderSupply_On},
+                                      {"bulldozer_pile_fix", &BulldozerFix_On},
+                                      {"target_clearing_bulldozers", &ClearingTarget_On},
+                                      {"line_builders_wait", &LineBuilders_On},
+                                      {"transport_builders", &TransportBuilders_On},
+                                      {"factory_keeps_progress", &FactoryProgress_On},
+                                      {"mining_spare_capacity", &MiningSpare_On},
+                                      {"auto_bulldozers", &AutoBulldozers_On},
+                                      {"auto_repair", &AutoRepair_On},
+                                      {"auto_supply", &AutoSupply_On},
+                                      {"auto_scouting", &AutoScouting_On}};
 
-bool MiningSpare_IsOn() { return MiningSpare_On && !Remote_IsNetworkGame; }
+    for (const auto& entry : switches) {
+        if (SDL_strcmp(entry.key, key) == 0) {
+            return *entry.value;
+        }
+    }
 
-bool AutoBulldozers_IsOn() { return AutoBulldozers_On && !Remote_IsNetworkGame; }
+    return false;
+}
+
+/* a rule is on when the game has it on, but not in a network game and not while "Original game" is on */
+static bool Rules_IsOn(bool stored) { return stored && !Remote_IsNetworkGame && !OriginalGame_On; }
+
+bool RepairUpgrade_IsOn() { return Rules_IsOn(RepairUpgrade_On); }
+
+bool BuilderSupply_IsOn() { return Rules_IsOn(BuilderSupply_On); }
+
+bool BulldozerFix_IsOn() { return Rules_IsOn(BulldozerFix_On); }
+
+bool ClearingTarget_IsOn() { return Rules_IsOn(ClearingTarget_On); }
+
+bool LineBuilders_IsOn() { return Rules_IsOn(LineBuilders_On); }
+
+bool TransportBuilders_IsOn() { return Rules_IsOn(TransportBuilders_On); }
+
+bool FactoryProgress_IsOn() { return Rules_IsOn(FactoryProgress_On); }
+
+bool MiningSpare_IsOn() { return Rules_IsOn(MiningSpare_On); }
+
+bool AutoBulldozers_IsOn() { return Rules_IsOn(AutoBulldozers_On); }
 
 bool AutoBulldozers_IsAvailable() { return !Remote_IsNetworkGame; }
 
-bool AutoRepair_IsOn() { return AutoRepair_On && !Remote_IsNetworkGame; }
+bool AutoRepair_IsOn() { return Rules_IsOn(AutoRepair_On); }
 
 bool AutoRepair_IsAvailable() { return !Remote_IsNetworkGame; }
 
-bool AutoSupply_IsOn() { return AutoSupply_On && !Remote_IsNetworkGame; }
+bool AutoSupply_IsOn() { return Rules_IsOn(AutoSupply_On); }
 
 bool AutoSupply_IsAvailable() { return !Remote_IsNetworkGame; }
 
 void AutoSupply_SetOn(bool on) { AutoSupply_On = on; }
 
-bool AutoScouting_IsOn() { return AutoScouting_On && !Remote_IsNetworkGame; }
+bool AutoScouting_IsOn() { return Rules_IsOn(AutoScouting_On); }
 
 bool AutoScouting_IsAvailable() { return !Remote_IsNetworkGame; }
 
@@ -216,6 +267,7 @@ std::string RepairUpgrade_SaveState() {
     data["auto_repair"] = AutoRepair_On ? 1 : 0;
     data["auto_supply"] = AutoSupply_On ? 1 : 0;
     data["auto_scouting"] = AutoScouting_On ? 1 : 0;
+    data["original_game"] = OriginalGame_On ? 1 : 0;
 
     return data.dump();
 }
@@ -244,6 +296,7 @@ bool RepairUpgrade_LoadState(const std::string& text) {
             AutoRepair_On = read("auto_repair", AutoRepair_DefaultOn);
             AutoSupply_On = read("auto_supply", AutoSupply_DefaultOn);
             AutoScouting_On = read("auto_scouting", AutoScouting_DefaultOn);
+            OriginalGame_On = read("original_game", OriginalGame_DefaultOn);
             RepairUpgrade_HasState = true;
         }
 

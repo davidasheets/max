@@ -35,6 +35,7 @@
 #include "menu.hpp"
 #include "message_manager.hpp"
 #include "remote.hpp"
+#include "repairupgrade.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "smartpointer.hpp"
@@ -89,7 +90,7 @@ void Elimination_Init() {
     }
 }
 
-bool Elimination_IsOn() { return Elimination_Config.units > 0; }
+bool Elimination_IsOn() { return Elimination_Config.units > 0 && !OriginalGame_IsOn(); }
 
 bool Elimination_IsAvailable() { return Elimination_HasState && Ai_IsCustomGameSetup(); }
 

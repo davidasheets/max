@@ -231,6 +231,7 @@ public:
     uint8_t ini_auto_repair;
     uint8_t ini_auto_supply;
     uint8_t ini_auto_scouting;
+    uint8_t ini_original_game;
     uint8_t ini_repair_lost_units;
     uint8_t ini_safe_save;
     AiTargetingTeamConfigs ini_ai_targeting;

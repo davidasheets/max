@@ -106,6 +106,13 @@ All rules are kept in saves. A rule missing from an older save loads with its de
 The Rules dialog has four pages: Victory, Units and buildings, Automation, Safety. It is reachable from More
 Preferences and from the custom game options. In a running game it edits that game.
 
+**Original game (#101):** a check box in More Preferences (setting `original_game`, default Off, saved with the game; a
+save without it loads Off; always off in network games). While it is on every row of the Rules dialog has the value of
+the original game: all switches off and no elimination (the Safety rows, Remove lost units and Safe AI turn save, stay
+as set). The choices in the dialog are not changed: its rows are dimmed
+with their kept values and cannot be changed (Defaults is dimmed too), and they are used again when the box is
+unchecked.
+
 ---
 
 ## 3. Unit commands and conveniences
@@ -244,7 +251,7 @@ All keys are on the Keys dialog:
 
 ## 8. Settings menus
 
-- **More Preferences hub (#65):** buttons Rules, Displays, Controls, Keys and AI.
+- **More Preferences hub (#65):** buttons Rules, Displays, Controls, Keys and AI, and the Original game check box (#101).
 - **One dialog style:**
   - Pages, with the Page row labelled "Page 2 of 4" (#81).
   - Switches, named choices, numbers and keys.

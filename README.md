@@ -766,8 +766,8 @@ show the date only.
 ### More Preferences
 
 The More... button of the Preferences (in a game) and of the Setup screen (in the main menu) opens a second page with
-the additions of M.A.X. Port: a hub with five buttons, Rules..., Displays..., Controls..., Keys... and AI.... Every
-setting of this port is in exactly one of them:
+the additions of M.A.X. Port: a hub with five buttons, Rules..., Displays..., Controls..., Keys... and AI..., and the
+check box Original game (see Original game). Every setting of this port is in exactly one of the five:
 
 - **Rules** has everything that changes how the game plays: how a game is won or lost, what units and buildings can do
   and what the automation does. The rules of a game are saved with it and locked in network games.
@@ -824,6 +824,19 @@ avoid fire and the Safety rows are preferences, not saved with the game.
 | Automation | Auto abandon action | `auto_units_abandon_action` (1) | an auto bulldozer in the middle of clearing debris stops and leaves when a known enemy can fire at it (needs Auto units avoid fire) |
 | Safety | Remove lost units | `repair_lost_units` (1) | see Remove lost units |
 | Safety | Safe AI turn save | `safe_save` (1) | see Safe AI turn save |
+
+### Original game
+
+The check box **Original game** in More Preferences (`original_game` in `OPTIONS`, 0 by default; it is saved with a
+game like the rules, a save without it loads with it off, and it is greyed out in network games) switches every rule
+of the Rules dialog off at once: all the switches (Repair units upgrade to Use spare mining, the four Auto rows and
+Auto units avoid fire and Auto abandon action) read as off and Eliminate at units reads as off (0), so the game plays
+as the original game. The Safety rows (Remove lost units, Safe AI turn save) guard against bugs and stay as you set
+them. Your choices in the Rules dialog are not changed. While the box is checked the dialog still opens, but every
+other row is dimmed with the value you chose and cannot be changed, and
+Defaults is dimmed too; when you uncheck the box the rows show and use your choices again. In a game the box changes
+the game being played and is saved with it, from the main menu it is what new custom and hot seat games start with.
+The test command `[RULE ORIGINAL_GAME 1]` switches it in a running game (debug builds).
 
 ### Displays dialog
 

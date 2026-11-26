@@ -40,6 +40,7 @@
 #include "message_manager.hpp"
 #include "paths_manager.hpp"
 #include "remote.hpp"
+#include "repairupgrade.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "surveycoordination.hpp"
@@ -150,13 +151,9 @@ bool AutoUnits_IsAuto(const UnitInfo* unit) {
            unit->auto_scout;
 }
 
-bool AutoUnits_IsAvoidDangerOn() {
-    return ResourceManager_GetSettings()->GetNumericValue("auto_units_avoid_danger", 1) != 0;
-}
+bool AutoUnits_IsAvoidDangerOn() { return Rules_GetValue("auto_units_avoid_danger", 1) != 0; }
 
-bool AutoUnits_IsAbandonOn() {
-    return ResourceManager_GetSettings()->GetNumericValue("auto_units_abandon_action", 1) != 0;
-}
+bool AutoUnits_IsAbandonOn() { return Rules_GetValue("auto_units_abandon_action", 1) != 0; }
 
 bool AutoUnits_AvoidsDanger(const UnitInfo* unit) {
     return UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER && AutoUnits_IsAvoidDangerOn() &&

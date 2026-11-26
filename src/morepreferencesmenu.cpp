@@ -21,6 +21,7 @@
 
 #include "morepreferencesmenu.hpp"
 
+#include <algorithm>
 #include <array>
 #include <memory>
 #include <new>
@@ -37,7 +38,9 @@
 #include "mouse.h"
 #include "mouseevent.hpp"
 #include "remote.hpp"
+#include "repairupgrade.hpp"
 #include "resource_manager.hpp"
+#include "settings.hpp"
 #include "text.hpp"
 #include "window.hpp"
 #include "window_manager.hpp"
@@ -64,9 +67,18 @@ constexpr int32_t MorePreferences_OptionsFirstRowUly{165};
 constexpr int32_t MorePreferences_OptionsSecondRowUly{210};
 constexpr int32_t MorePreferences_OptionsFirstRowCount{3};
 
+/* The "Original game" checkbox and its label, centered under the buttons. The mouse over the box or the label shows
+ * its description, as a number after the buttons.
+ */
+constexpr int32_t MorePreferences_OriginalUly{275};
+constexpr int32_t MorePreferences_OriginalHeight{24};
+constexpr int32_t MorePreferences_OriginalLabelGap{6};
+constexpr int32_t MorePreferences_OriginalHover{MorePreferences_OptionCount};
+
 /* key values of the controls, plain integers as they are added to the option numbers */
 constexpr int32_t MORE_PREFERENCES_KEY_DONE{1000};
 constexpr int32_t MORE_PREFERENCES_KEY_OPTION{1110};
+constexpr int32_t MORE_PREFERENCES_KEY_ORIGINAL{1120};
 
 /* the buttons in the order they are shown */
 enum MorePreferencesOption : int32_t {
@@ -94,6 +106,8 @@ const char* MorePreferences_GetOptionName(int32_t option) {
 
 const char* MorePreferences_GetOptionDescription(int32_t option) {
     switch (option) {
+        case MorePreferences_OriginalHover:
+            return _(de59);
         case MORE_PREFERENCES_OPTION_RULES:
             return _(d869);
         case MORE_PREFERENCES_OPTION_DISPLAYS:
@@ -120,13 +134,17 @@ const char* MorePreferences_GetOptionDescription(int32_t option) {
 }
 
 /* the hub of the settings dialogs: Rules, Displays, Controls, Keys and AI. Every setting is in one of them, each dialog
- * keeps its values when it is accepted, so there is nothing to keep here.
+ * keeps its values when it is accepted, so there is nothing to keep here, except the checkbox "Original game" that is
+ * not in any of the dialogs: it switches the rules of the Rules dialog off without changing them.
  */
 class MorePreferencesMenu : public Window {
     WindowInfo window;
     bool in_game;
     Button* button_done{nullptr};
     Button* button_help{nullptr};
+    Button* button_original{nullptr};
+    /* where the checkbox and its label are, for the mouse */
+    Rect original_bounds{0, 0, 0, 0};
     std::array<Button*, MORE_PREFERENCES_OPTION_AI + 1> option_buttons{};
     std::unique_ptr<uint8_t[]> info_background;
     int32_t hover_option{-1};
@@ -134,6 +152,8 @@ class MorePreferencesMenu : public Window {
 
     Button* CreateButton(ResourceID up, ResourceID down, int32_t ulx, int32_t uly, const char* caption, int32_t r_value,
                          ResourceID sfx, bool can_disable = false);
+    void CreateOriginalGame();
+    void ToggleOriginalGame();
     void DrawInfo(const char* text);
     void ProcessHover();
 
@@ -175,6 +195,8 @@ MorePreferencesMenu::MorePreferencesMenu(bool in_game)
     buf_to_buf(&window.buffer[MorePreferences_InfoUly * window.width + MorePreferences_Left], info_width,
                MorePreferences_InfoHeight, window.width, info_background.get(), info_width);
 
+    CreateOriginalGame();
+
     DrawInfo(_(d763));
 
     button_help =
@@ -194,6 +216,7 @@ MorePreferencesMenu::MorePreferencesMenu(bool in_game)
 MorePreferencesMenu::~MorePreferencesMenu() {
     delete button_done;
     delete button_help;
+    delete button_original;
 
     for (auto button : option_buttons) {
         delete button;
@@ -222,6 +245,68 @@ Button* MorePreferencesMenu::CreateButton(ResourceID up, ResourceID down, int32_
     button->RegisterButton(window.id);
 
     return button;
+}
+
+/* The checkbox "Original game": every rule of the Rules dialog has the value of the original game while it is on, the
+ * choices in the dialog are kept. In a game being played it is a rule of that game, saved with it; otherwise it is the
+ * setting that new games take it from. It is dimmed in network games, where the rules are off anyway.
+ */
+void MorePreferencesMenu::CreateOriginalGame() {
+    const bool available = !Remote_IsNetworkGame;
+    const bool checked =
+        in_game ? OriginalGame_IsOn() : ResourceManager_GetSettings()->GetNumericValue("original_game") != 0;
+
+    auto image = reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(UNCHKED));
+    const int32_t box_width = image ? image->width : 20;
+    const int32_t box_height = image ? image->height : 20;
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    /* the box and its label are centered together */
+    const char* label = _(de58);
+    const int32_t label_width = Text_GetWidth(label);
+    const int32_t total = box_width + MorePreferences_OriginalLabelGap + label_width;
+    const int32_t ulx = std::max(MorePreferences_Left, (window.width - total) / 2);
+    const int32_t uly = MorePreferences_OriginalUly + std::max(0, (MorePreferences_OriginalHeight - box_height) / 2);
+
+    original_bounds = {ulx, MorePreferences_OriginalUly, ulx + total,
+                       MorePreferences_OriginalUly + MorePreferences_OriginalHeight};
+
+    button_original = new (std::nothrow) Button(UNCHKED, CHECKED, ulx, uly);
+    button_original->Copy(window.id);
+    button_original->SetFlags(1);
+    button_original->SetPValue(MORE_PREFERENCES_KEY_ORIGINAL);
+    button_original->SetRValue(MORE_PREFERENCES_KEY_ORIGINAL);
+    button_original->SetSfx(MBUTT0);
+
+    /* a disabled box shows the box without a check, the rules are off there anyway */
+    if (!available) {
+        button_original->CopyUpDisabled(UNCHKED);
+        button_original->CopyDownDisabled(UNCHKED);
+    }
+
+    button_original->RegisterButton(window.id);
+    button_original->SetRestState(available && checked);
+
+    Text_TextBox(window.buffer, window.width, label, ulx + box_width + MorePreferences_OriginalLabelGap,
+                 MorePreferences_OriginalUly, label_width + 4, MorePreferences_OriginalHeight,
+                 available ? COLOR_GREEN : COLOR_ROMAN_SILVER, false, true);
+
+    if (!available) {
+        button_original->Disable(false);
+    }
+}
+
+void MorePreferencesMenu::ToggleOriginalGame() {
+    const bool on = win_button_down(button_original->GetId()) != 0;
+
+    if (in_game) {
+        OriginalGame_SetOn(on);
+
+    } else {
+        ResourceManager_GetSettings()->SetNumericValue("original_game", on ? 1 : 0);
+        (void)ResourceManager_GetSettings()->Save();
+    }
 }
 
 void MorePreferencesMenu::DrawInfo(const char* text) {
@@ -256,6 +341,11 @@ void MorePreferencesMenu::ProcessHover() {
 
             break;
         }
+    }
+
+    if (option < 0 && x >= original_bounds.ulx && x < original_bounds.lrx && y >= original_bounds.uly &&
+        y < original_bounds.lry) {
+        option = MorePreferences_OriginalHover;
     }
 
     if (option != hover_option) {
@@ -315,6 +405,14 @@ void MorePreferencesMenu::Run() {
 
             case GNW_KB_KEY_SHIFT_DIVIDE: {
                 HelpMenu_Menu("MORE_PREFS_SETUP", WINDOW_MAIN_WINDOW, in_game && !Remote_IsNetworkGame);
+            } break;
+
+            case MORE_PREFERENCES_KEY_ORIGINAL: {
+                button_original->PlaySound();
+
+                if (!Remote_IsNetworkGame) {
+                    ToggleOriginalGame();
+                }
             } break;
 
             case MORE_PREFERENCES_KEY_OPTION + MORE_PREFERENCES_OPTION_RULES: {

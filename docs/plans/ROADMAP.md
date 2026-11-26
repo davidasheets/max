@@ -146,7 +146,7 @@ Findings to look at (passed, but not ideal):
 | 98 | Same game, same result: play one seed twice and compare the results, to catch randomness in the AI (noisier tests, possible network desyncs) | S | Opus, aitest | David 2026-11-26 |
 | 99 (done) | Automatic plan report: the per-arm analysis (relative assets, points, point leads, SE, comparison with the base) written by the runner when a plan ends | S-M | Opus | David 2026-11-26 |
 | 100 | Measure against the original game: a test arm with every new AI setting and rule off against today's defaults | S | Opus, aitest | David 2026-11-26 |
-| 101 | "Original game" rules button: one click turns every new rule off | S | Sonnet | David 2026-11-26 |
+| 101 (done) | "Original game" rules button: one click turns every new rule off | S | Sonnet | David 2026-11-26 |
 | 102 | New rules in network games: send the rule settings in the game setup so they can be on in network games (most are off there today) | M | Opus plan, Sonnet | David 2026-11-26 |
 
 Fixed (rule `bulldozer_pile_fix`, Rules dialog, default on): large debris pickup counted the 2x2 from the bulldozer's

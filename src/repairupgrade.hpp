@@ -56,6 +56,36 @@ void FactoryProgress_SetOn(bool on);
 void MiningSpare_SetOn(bool on);
 void AutoBulldozers_SetOn(bool on);
 
+/* Game rule: "Original game" ("original_game" in OPTIONS, the checkbox of the More Preferences dialog). While it is on,
+ * every rule of the Rules dialog has the value of the original game: the switches are off (so are all the X_IsOn()
+ * functions of this file and Elimination_IsOn()), the rules read from the settings at any time come from
+ * Rules_GetValue(). The values the player chose are not changed, they are shown dimmed in the Rules dialog and come
+ * back when it is switched off. Kept like the rules: custom and hot seat games take it from the settings, the save
+ * files keep it (a save without it has it off), campaign games start with it off, and it is always off in network
+ * games.
+ */
+[[nodiscard]] bool OriginalGame_IsOn();
+
+/// It can be switched in every running game but a network game.
+[[nodiscard]] bool OriginalGame_IsAvailable();
+
+void OriginalGame_SetOn(bool on);
+
+/* The value the original game has for a row of the Rules dialog, by its setting name: 0 for every switch and for the
+ * elimination units (the rule is off), the default for the elimination turns (they do not matter while it is off).
+ */
+[[nodiscard]] int32_t Rules_GetOriginalValue(const char* key);
+
+/* The value of a row of the Rules dialog that the game reads from the settings whenever it needs it: the original
+ * game's value while "Original game" is on, else the setting (\p default_value when it has none).
+ */
+[[nodiscard]] int32_t Rules_GetValue(const char* key, int32_t default_value = 0);
+
+/* The value the game being played has stored for a switch of the rules of this file, whether "Original game" is on or
+ * not; false for a key that is not one of them. The Rules dialog shows these.
+ */
+[[nodiscard]] bool Rules_GetStoredSwitch(const char* key);
+
 /* \p repair_unit may upgrade \p unit now: the rule is on, both are of one team, \p unit is a mobile unit next to it
  * that is not in the air and has older values than the team's research
  */

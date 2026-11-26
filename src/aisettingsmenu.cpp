@@ -121,6 +121,8 @@ public:
     [[nodiscard]] virtual int32_t GetPageRow() const { return -1; }
     /* the caption of the button that puts the rows back, and whether the labels are too long for the short layouts */
     [[nodiscard]] virtual const char* GetRestoreCaption() const { return _(d717); }
+    /* the button that puts the rows back is dimmed and does nothing when there is nothing it may change */
+    [[nodiscard]] virtual bool IsRestoreAvailable() const { return true; }
     [[nodiscard]] virtual bool HasLongLabels() const { return false; }
     /* pixels the labels get on top of those of the layout, taken from the value fields */
     [[nodiscard]] virtual int32_t GetExtraLabelWidth() const { return 0; }
@@ -1508,6 +1510,10 @@ class RulesModel : public SettingsPagesModel {
     static constexpr int32_t GROUP_AUTO_SCOUTING{6};
 
     bool in_game;
+    /* "Original game" is on (in the game being played, or in the settings for the dialog of a new game): every row is
+     * locked, shows the value that is kept, and the rules are off
+     */
+    bool original_game;
     bool elimination_locked;
     bool rules_locked;
     bool auto_bulldozers_locked;
@@ -1577,54 +1583,23 @@ protected:
             return Elimination_GetHumans() ? 1 : 0;
         }
 
-        if (key == "repair_upgrades") {
-            return RepairUpgrade_IsOn() ? 1 : 0;
-        }
+        /* what the game has stored, also while "Original game" is on and the rules are off */
+        return Rules_GetStoredSwitch(row.setting) ? 1 : 0;
+    }
 
-        if (key == "supply_busy_builders") {
-            return BuilderSupply_IsOn() ? 1 : 0;
-        }
+    /* the Safety rows (repair of lost units, safe save) protect against bugs and are not rules of the game: "Original
+     * game" leaves them as they are */
+    [[nodiscard]] static bool IsSafetyRow(const SettingsRow& row) {
+        const std::string_view key = row.setting ? row.setting : "";
 
-        if (key == "bulldozer_pile_fix") {
-            return BulldozerFix_IsOn() ? 1 : 0;
-        }
-
-        if (key == "target_clearing_bulldozers") {
-            return ClearingTarget_IsOn() ? 1 : 0;
-        }
-
-        if (key == "line_builders_wait") {
-            return LineBuilders_IsOn() ? 1 : 0;
-        }
-
-        if (key == "transport_builders") {
-            return TransportBuilders_IsOn() ? 1 : 0;
-        }
-
-        if (key == "factory_keeps_progress") {
-            return FactoryProgress_IsOn() ? 1 : 0;
-        }
-
-        if (key == "mining_spare_capacity") {
-            return MiningSpare_IsOn() ? 1 : 0;
-        }
-
-        if (key == "auto_bulldozers") {
-            return AutoBulldozers_IsOn() ? 1 : 0;
-        }
-
-        if (key == "auto_repair") {
-            return AutoRepair_IsOn() ? 1 : 0;
-        }
-
-        if (key == "auto_supply") {
-            return AutoSupply_IsOn() ? 1 : 0;
-        }
-
-        return AutoScouting_IsOn() ? 1 : 0;
+        return key == "repair_lost_units" || key == "safe_save";
     }
 
     [[nodiscard]] bool IsRowLocked(const SettingsRow& row) const override {
+        if (original_game && !IsSafetyRow(row)) {
+            return true;
+        }
+
         switch (row.group) {
             case GROUP_ELIMINATION:
                 return elimination_locked;
@@ -1647,6 +1622,8 @@ public:
     explicit RulesModel(bool in_game)
         : SettingsPagesModel(SETTINGS_TEXT(d7a8), MakePages(), true, true, 0),
           in_game(in_game),
+          original_game(in_game ? OriginalGame_IsOn()
+                                : ResourceManager_GetSettings()->GetNumericValue("original_game") != 0),
           elimination_locked(in_game && !Elimination_IsAvailable()),
           rules_locked(in_game && !RepairUpgrade_AreRulesAvailable()),
           auto_bulldozers_locked(in_game && !AutoBulldozers_IsAvailable()),
@@ -1655,6 +1632,13 @@ public:
           auto_scouting_locked(in_game && !AutoScouting_IsAvailable()) {
         Load();
     }
+
+    /* while "Original game" is on every row says so, instead of its own description */
+    [[nodiscard]] const char* GetDescription(int32_t row) const override {
+        return original_game && !IsSafetyRow(GetRowData(row)) ? _(de57) : SettingsPagesModel::GetDescription(row);
+    }
+
+    [[nodiscard]] bool IsRestoreAvailable() const override { return !original_game; }
 
     /* writes the rows of the game to the running game or to the settings that new games take them from, the other rows
      * always go to the settings
@@ -1954,7 +1938,7 @@ class AiSettingsMenu : public Window {
     bool reopen{false};
 
     Button* CreateButton(ResourceID up, ResourceID down, int32_t ulx, int32_t uly, const char* caption, int32_t r_value,
-                         ResourceID sfx);
+                         ResourceID sfx, bool can_disable = false);
     [[nodiscard]] int32_t GetRowUly(int32_t row) const { return layout.rows_uly + row * row_height; }
     /* the room the labels have, less where rows have an action button */
     [[nodiscard]] int32_t GetLabelWidth() const;
@@ -2127,7 +2111,11 @@ AiSettingsMenu::AiSettingsMenu(AiSettingsModel& model, bool in_game)
     }
 
     button_defaults = CreateButton(HELPOK_U, HELPOK_D, buttons_ulx[0], layout.buttons_uly, model.GetRestoreCaption(),
-                                   AI_SETTINGS_MENU_KEY_DEFAULTS, KCARG0);
+                                   AI_SETTINGS_MENU_KEY_DEFAULTS, KCARG0, !model.IsRestoreAvailable());
+
+    if (!model.IsRestoreAvailable()) {
+        button_defaults->Disable(false);
+    }
 
     if (model.HasColorButtons()) {
         button_default_colors = CreateButton(HELPOK_U, HELPOK_D, buttons_ulx[0] + step, layout.buttons_uly, _(de2e),
@@ -2171,8 +2159,14 @@ AiSettingsMenu::~AiSettingsMenu() {
 }
 
 Button* AiSettingsMenu::CreateButton(ResourceID up, ResourceID down, int32_t ulx, int32_t uly, const char* caption,
-                                     int32_t r_value, ResourceID sfx) {
+                                     int32_t r_value, ResourceID sfx, bool can_disable) {
     Button* button = new (std::nothrow) Button(up, down, ulx, uly);
+
+    /* the dimmed look has to be there before the caption is drawn */
+    if (can_disable) {
+        button->CopyUpDisabled(up);
+        button->CopyDownDisabled(down);
+    }
 
     if (caption) {
         button->SetCaption(caption, 2, 2);
@@ -2852,13 +2846,15 @@ bool AiSettingsMenu::Run() {
             event_cancel = true;
 
         } else if (key == AI_SETTINGS_MENU_KEY_DEFAULTS) {
-            model.RestoreDefaults(in_game);
-            info_text.clear();
+            if (model.IsRestoreAvailable()) {
+                model.RestoreDefaults(in_game);
+                info_text.clear();
 
-            DrawRows();
-            DrawInfo();
+                DrawRows();
+                DrawInfo();
 
-            win_draw_rect(window.id, &window.window);
+                win_draw_rect(window.id, &window.window);
+            }
 
         } else if (key == AI_SETTINGS_MENU_KEY_DEFAULT_COLORS) {
             model.RestoreDefaultColors();

@@ -50,6 +50,7 @@ void Elimination_InitDefaults();
 /* Called once at the end of every game turn. */
 void Elimination_EndTurn();
 
+/// The rule is on: it has units above 0 and "Original game" (repairupgrade.hpp) is off.
 [[nodiscard]] bool Elimination_IsOn();
 
 /* The rule can be changed in the running game: it is a custom or hot seat game that keeps the rule in its save file.

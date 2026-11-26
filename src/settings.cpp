@@ -164,6 +164,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"transport_builders", {1, "OPTIONS"}},
     {"factory_keeps_progress", {1, "OPTIONS"}},
     {"mining_spare_capacity", {1, "OPTIONS"}},
+    {"original_game", {0, "OPTIONS"}},
     {"auto_bulldozers", {1, "OPTIONS"}},
     {"auto_repair", {1, "OPTIONS"}},
     {"auto_supply", {1, "OPTIONS"}},
