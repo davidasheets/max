@@ -143,7 +143,7 @@ Findings to look at (passed, but not ideal):
 | 94 | AI finds stealth units: check how the computer detects enemy infiltrators and submarines (scanners near the base, sub sweeps) and improve | M | Opus investigates, Sonnet | David 2026-11-26 |
 | 95 | AI transports: a cleaner rule for which transport serves which unit (the last open take-and-give-back loop is a sea transport; unload/reload seen) | M | Opus plan, Sonnet | David 2026-11-26 |
 | 96 (done) | AI test results count the safety nets: the 200-offer limit and the 40-round end-of-turn limit per game in the results and the plan report | S | Opus | David 2026-11-26 |
-| 97 (measured, dropped: 2% in 12 games, not worth changing what the computer does) | Engineer polling: an engineer leaving a building that is still appearing gets a new TaskActivate thousands of times a turn (TaskCreateBuilding::Finish) | S | Opus | David 2026-11-26 |
+| 97 (done: about 2% faster in 12 games) | Engineer polling: an engineer leaving a building that is still appearing gets a new TaskActivate thousands of times a turn (TaskCreateBuilding::Finish) | S | Opus | David 2026-11-26 |
 | 98 | Same game, same result: play one seed twice and compare the results, to catch randomness in the AI (noisier tests, possible network desyncs) | S | Opus, aitest | David 2026-11-26 |
 | 99 (done) | Automatic plan report: the per-arm analysis (relative assets, points, point leads, SE, comparison with the base) written by the runner when a plan ends | S-M | Opus | David 2026-11-26 |
 | 100 | Measure against the original game: a test arm with every new AI setting and rule off against today's defaults | S | Opus, aitest | David 2026-11-26 |

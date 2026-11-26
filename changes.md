@@ -374,6 +374,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   not carry out, for lack of material or gold, was given again in every round of the end of the turn), and a unit a
   computer transport let out is not loaded again in the same turn (it boarded again at once and was let out at the same
   square, round after round).
+- A computer builder that has already stepped off the building it finished waits for the building to finish appearing
+  instead of getting a new activation job thousands of times a turn (about 2% faster computer turns).
 - A destroyed bridge is taken out of every unit list. A bridge that was raised for a ship could be listed twice, and
   the copy left behind kept the end of the turn waiting for ever.
 - A scout or fast boat that an attack gives back because it cannot reach the target is not taken back by the same

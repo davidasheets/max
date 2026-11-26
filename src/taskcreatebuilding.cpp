@@ -907,6 +907,23 @@ void TaskCreateBuilding::Activate() {
 
     op_state = CREATE_BUILDING_STATE_MOVING_OFF_SITE;
 
+    /* a builder that has already left the building waits for the building to finish appearing (Finish hands it over
+     * once its order changes): a new activate task for it, made, found done and removed again, thousands of times a
+     * turn while the building grew, was costly (each task added to and removed from the whole task list)
+     */
+    if (building && builder->GetOrder() == ORDER_AWAIT) {
+        Rect bounds;
+        Point position(builder->grid_x, builder->grid_y);
+
+        building->GetBounds(&bounds);
+
+        if (!Access_IsInsideBounds(&bounds, &position)) {
+            RemindTurnEnd(true);
+
+            return;
+        }
+    }
+
     SmartPointer<TaskActivate> activate_task(new (std::nothrow) TaskActivate(&*builder, this, &*building));
 
     TaskManager.AppendTask(*activate_task);
