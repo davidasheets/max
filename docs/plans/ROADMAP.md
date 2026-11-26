@@ -148,6 +148,26 @@ Findings to look at (passed, but not ideal):
 | 100 (done: `variants` / `rules` in the specs; with every rule off (Original game) computer-only games play exactly the same as with today's rules, 4 of 4 games over 150 turns, and the AI economy values are already Off in Balanced, so no plan experiment is needed) | Measure against the original game: a test arm with every new AI setting and rule off against today's defaults | S | Opus, aitest | David 2026-11-26 |
 | 101 (done) | "Original game" rules button: one click turns every new rule off | S | Sonnet | David 2026-11-26 |
 | 102 (done: the host's rules go to every player in the game settings packet, protocol 0x0005; to test by hand with two computers) | New rules in network games: send the rule settings in the game setup so they can be on in network games (most are off there today) | M | Opus plan, Sonnet | David 2026-11-26 |
+| 103 | Memory checks: autoplay games under AddressSanitizer and UBSan builds, valgrind on short games; fix reads of freed or uninitialised memory and undefined behaviour | M | Opus | David 2026-11-26 (no test runs needed) |
+| 104 | Stricter warnings and clang-tidy: extra warnings on, fix real findings in our code (klei's code only when a finding is a bug) | M | Opus survey, Sonnet | David 2026-11-26 (no test runs needed) |
+| 105 | Windows cross-build check: build with MinGW in the cloud to catch Windows-only compile errors before a pull | S-M | Opus | David 2026-11-26 (no test runs needed) |
+| 106 | Clean-up: leftover debug helpers, unused settings keys and language strings | S | Sonnet | David 2026-11-26 (no test runs needed) |
+| 107 | Save and load round trip: play to turn 60, save, load, continue, and compare turn by turn with the same game played straight through (state that is not saved: AI tasks, claims, queued moves) | M | Opus | David 2026-11-26 (no test runs needed) |
+| 108 | Crash sweep: a few hundred short debug-build autoplay games (asserts on) with random settings, maps, 2-8 teams, turn based and simultaneous, every AI economy value and rule | M | Opus | David 2026-11-26 (no test runs needed) |
+| 109 | The player's auto helpers in test games: a "human" autoplay team that uses auto survey/bulldozer/repair/supply/scout and Follow, for crash and stuck-unit coverage | M | Opus plan, Sonnet | David 2026-11-26 (no test runs needed) |
+| 110 | After a network game a client gets back its own rule settings (item 102 wrote the host's into its settings) | S | Sonnet | David 2026-11-26 (no test runs needed) |
+| 111 | Profile late-game turns (perf, 150-300 turns): fix the hot spots, identical results in 12 games | M | Opus | David 2026-11-26 (no test runs needed) |
+| 112 | Remaining retry and polling patterns of the computer players (like item 97), found with the offer-limit and round-limit counters | M | Opus | David 2026-11-26 (no test runs needed) |
+| 113 | Message log filter: F1 message log filtered by kind (combat, construction, research ...), centre on a message's location; switchable | S-M | Opus plan, Sonnet | David 2026-11-26 (no test runs needed) |
+| 114 | "Under attack" markers: the minimap marks where own units were hit since the player's last turn; switchable | S-M | Opus plan, Sonnet | David 2026-11-26 (no test runs needed) |
+| 115 | Settings audit: every settings key in the README tables, help text where its dialog has help, listed on the Keys/Rules pages | S | Sonnet | David 2026-11-26 (no test runs needed) |
+| 116 | Translations: the strings that exist only in en-US (707 of 1,823) in fr-FR, de-DE, it-IT, es-ES, ru-RU, in the original game's terms | M | Sonnet batches | David 2026-11-26 (no test runs needed) |
+| 117 | "What's new" for players: a short guide by screen (rules, helpers, AI settings, editor, network), apart from changes.md | S | Opus | David 2026-11-26 (no test runs needed) |
+| 118 | Factory rally point: a factory sends its finished units to a point the player chose; switchable | M | Opus plan, Sonnet | David 2026-11-26 (no test runs needed) |
+| 119 | Idle factories in the unit cycle buttons and the end-of-turn checklist; switchable | S | Sonnet | David 2026-11-26 (no test runs needed) |
+| 120 | Research screen: turns to the next level and the total cost so far per topic; switchable | S | Sonnet | David 2026-11-26 (no test runs needed) |
+| 121 | Item 70 from existing results (plans 3-4 on David's PC): mines and builders lost per arm and map; is "AI defends mines" worth building | S | Opus | David 2026-11-26 (no test runs needed) |
+| 122 | Item 71 from existing results (plans 1-4): a draft of the "Auto" preset mapping by map size and team count, to confirm with plan 5 | S | Opus | David 2026-11-26 (no test runs needed) |
 
 Fixed (rule `bulldozer_pile_fix`, Rules dialog, default on): large debris pickup counted the 2x2 from the bulldozer's
 own square and swept up small debris next to the pile; the rule counts from the pile (`UnitInfo_GetDebrisOrigin`).
