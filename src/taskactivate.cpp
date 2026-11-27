@@ -39,6 +39,9 @@ TaskActivate::TaskActivate(UnitInfo* unit, Task* task, UnitInfo* parent_)
 
 TaskActivate::~TaskActivate() {}
 
+/* moves out of the building per turn before the unit waits for the next turn */
+static constexpr int32_t TaskActivate_MoveTriesPerTurn{3};
+
 void TaskActivate::Activate() {
     if (unit_to_activate != nullptr) {
         if (GameManager_PlayMode != PLAY_MODE_UNKNOWN) {
@@ -111,6 +114,19 @@ void TaskActivate::Activate() {
                                                 } break;
 
                                                 case ORDER_AWAIT: {
+                                                    if (move_turn != GameManager_TurnCounter) {
+                                                        move_turn = GameManager_TurnCounter;
+                                                        move_tries = 0;
+                                                    }
+
+                                                    /* the unit waits for the next turn's try (EndTurn) */
+                                                    if (++move_tries > TaskActivate_MoveTriesPerTurn) {
+                                                        AILOG_LOG(log, "Moved out {} times this turn, waits.",
+                                                                  move_tries - 1);
+
+                                                        return;
+                                                    }
+
                                                     unit_to_activate->move_to_grid_x = position.x;
                                                     unit_to_activate->move_to_grid_y = position.y;
 

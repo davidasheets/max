@@ -28,6 +28,10 @@ class TaskActivate : public Task {
     SmartPointer<UnitInfo> unit_to_activate;
     SmartPointer<UnitInfo> unit_parent;
     SmartPointer<Zone> zone;
+    /* the moves out of the building ordered this turn: a square that looks open but has no path was tried again on
+     * every failed move, for ever when the turn could not end before (turn based games, item 108) */
+    int32_t move_turn{-1};
+    int32_t move_tries{0};
 
     void Activate();
 

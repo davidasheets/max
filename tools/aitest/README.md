@@ -66,6 +66,19 @@ when it was saved, and the first turn where B's records differ from A's. The gam
 `save_file` (A), `player_load` (B: keeps the save's random numbers and statistics), `dump_turn` and `dump_file` (both:
 the state of the units and teams at the start of that turn, as JSON).
 
+### Crash sweep
+
+```
+python3 tools/aitest/make_sweep.py --games 300 --out tools/aitest/experiments/sweep.json
+python3 tools/aitest/run.py tools/aitest/experiments/sweep.json --binary build/linux-x64-debug/max-port --jobs 2
+```
+
+Short games (40-120 turns) with random settings: 2-8 teams, any planet, start gold, resources, alien derelicts, turn
+based or simultaneous, every victory type, random rules (sometimes Original game) and per team a preset or random AI
+economy values. Played with a debug build the asserts are on; the failures are in `results/sweep/failures.jsonl`, and
+`grep -h "Assertion failure" results/sweep/*.log` finds asserts that did not stop a game. A game that keeps running
+without reaching a new turn is a hang: `gdb -p PID -batch -ex bt` shows where.
+
 ### A whole test plan
 
 `run_plan.bat tools/aitest/specs/plan1` (Windows) or `tools/aitest/run_plan.sh tools/aitest/specs/plan1` (WSL) runs
