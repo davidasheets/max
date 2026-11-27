@@ -1,0 +1,36 @@
+{
+  "name": "p7_a_random_ai",
+  "turns": 150,
+  "maps": [
+    "GREEN_3",
+    "DESERT_6",
+    "SNOW_2",
+    "CRATER_3"
+  ],
+  "seeds": [
+    71,
+    72,
+    73,
+    74,
+    75
+  ],
+  "teams": 4,
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 300,
+    "timeout": 450
+  },
+  "random_ai": {
+    "games": 1000,
+    "seed": 71,
+    "share": 0.3,
+    "research": true
+  }
+}

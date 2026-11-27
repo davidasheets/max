@@ -30,6 +30,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import run  # noqa: E402  (read_ai_version)
+import random_ai  # noqa: E402
 import same_result  # noqa: E402
 
 COUNTS = [("asset_value", "assets", 0), ("team_points", "points", 0), ("research_levels", "research", 1), ("mines", "mines", 1),
@@ -216,6 +217,14 @@ def main():
                 out.append("Details: results/%s/roundtrip-report.md\n" % name)
             else:
                 out.append("Not played yet.\n")
+            continue
+        if "random_ai" in spec:
+            # random AI values per team: compared value by value (random_ai.py)
+            summary, tables = random_ai.report(os.path.join(HERE, "results", name), version, name)
+            if tables:
+                with open(os.path.join(HERE, "results", name, "random-ai-report.md"), "w") as f:
+                    f.write("\n".join(summary + tables) + "\n")
+            out += summary + ["Every value and level: results/%s/random-ai-report.md\n" % name]
             continue
         if "sweep" in spec:
             # random settings: no arms to compare, the failures (plan_status.py) and the safety nets are what count

@@ -53,6 +53,9 @@ and slot order).
 Crash sweep: "sweep": {"games": 1000, "seed": 1} makes that many short games with random settings (make_sweep.py)
 instead of arms, maps and seeds; "timeout" in the spec's top level or "game" caps each game.
 
+Random AI search: "random_ai": {"games": 1000, "seed": 71, "share": 0.3, "research": true} instead of arms makes games
+whose teams draw random AI economy values and research weights (random_ai.py, which also writes the report).
+
 Save and load round trip: a spec with "roundtrip": {"games": 40, "save_turn": 50} is played by roundtrip_plan.py
 (run_plan.sh calls it): the first games of the experiment are each played twice, saved and loaded, see roundtrip.py.
 
@@ -81,16 +84,21 @@ def main():
 
     name = spec.get("name") or os.path.splitext(os.path.basename(args.spec))[0]
 
-    if "sweep" in spec:
+    if "sweep" in spec or "random_ai" in spec:
         sys.path.insert(0, HERE)
-        import make_sweep
+        if "sweep" in spec:
+            import make_sweep
 
-        sweep = spec["sweep"]
-        games = make_sweep.generate(int(sweep.get("games", 200)), int(sweep.get("seed", 1)), name)
-        timeout = spec.get("timeout", spec.get("game", {}).get("timeout"))
-        if timeout:
-            for game in games:
-                game["timeout"] = min(int(timeout), game["timeout"])
+            sweep = spec["sweep"]
+            games = make_sweep.generate(int(sweep.get("games", 200)), int(sweep.get("seed", 1)), name)
+            timeout = spec.get("timeout", spec.get("game", {}).get("timeout"))
+            if timeout:
+                for game in games:
+                    game["timeout"] = min(int(timeout), game["timeout"])
+        else:
+            import random_ai
+
+            games = random_ai.generate(spec, name)
         path = args.out or os.path.join(HERE, "experiments", name + ".json")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w") as f:
