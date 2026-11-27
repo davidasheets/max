@@ -22,6 +22,7 @@
 #include "taskcreateunit.hpp"
 
 #include <format>
+#include <unordered_map>
 
 #include "ai.hpp"
 #include "aibuildspeed.hpp"
@@ -257,6 +258,18 @@ bool TaskCreateUnit::ReleaseStoredUnit() {
     return true;
 }
 
+/* the turn in which a factory's build was called off because the unit was no longer needed, by factory id: its
+ * request was met by another unit meanwhile, and the next request a moment later started and stopped the factory again
+ * in every round of the end of the turn (item 112, up to the 40-round limit); the factory waits for the next turn
+ */
+static std::unordered_map<uint16_t, int32_t> TaskCreateUnit_AbortTurns;
+
+static bool TaskCreateUnit_IsAbortedThisTurn(const UnitInfo* factory) {
+    const auto it = TaskCreateUnit_AbortTurns.find(factory->GetId());
+
+    return it != TaskCreateUnit_AbortTurns.end() && it->second == GameManager_TurnCounter;
+}
+
 void TaskCreateUnit::WaitForMaterials() {
     SDL_assert(op_state == CREATE_UNIT_STATE_WAITING_FOR_MATERIALS);
 
@@ -274,6 +287,10 @@ void TaskCreateUnit::WaitForMaterials() {
         }
 
         builder->GetComplex()->GetCargoInfo(materials, capacity);
+
+        if (TaskCreateUnit_IsAbortedThisTurn(&*builder)) {
+            return;
+        }
 
         if (materials.raw >= 10) {
             if ((unit_type == ENGINEER || unit_type == CONSTRCT) && Task_GetReadyUnitsCount(m_team, unit_type) > 0 &&
@@ -422,6 +439,8 @@ bool TaskCreateUnit::IsUnitStillNeeded() {
 
                 if (op_state == CREATE_UNIT_STATE_BUILDING && builder) {
                     UnitsManager_SetNewOrder(&*builder, ORDER_HALT_BUILDING, ORDER_STATE_BUILD_CANCEL);
+
+                    TaskCreateUnit_AbortTurns[builder->GetId()] = GameManager_TurnCounter;
                 }
 
                 op_state = CREATE_UNIT_STATE_FINISHED;

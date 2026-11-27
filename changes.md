@@ -434,6 +434,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Clearing bulldozers:** units could not fire at a bulldozer clearing large debris from the squares of the pile
   that are in range but not the corner square, although the cursor showed an attack (rule Hit clearing bulldozers).
 - **Message log** texts are freed the way they were allocated.
+- **Factories started and stopped in every round of the end of a turn:** a computer factory whose unit was no longer
+  needed (another unit had met the request) stopped its build, and the next request started it again a moment later,
+  until the 40-round limit ended the turn; the factory now waits for the next turn after such a stop.
 - **Turn based games could hang at the end of a turn:** a computer unit leaving its building tried a square that
   looked open but had no path again after every failed move, and the game waited for that unit for ever; it now tries
   three times a turn and waits for the next turn.
