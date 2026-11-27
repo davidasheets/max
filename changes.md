@@ -265,6 +265,8 @@ All keys are on the Keys dialog:
 
 ## 8. Settings menus
 
+- **Languages (#116):** every text this port added is also in French, German, Italian, Spanish and Russian, in the terms
+  of the original game.
 - **More Preferences hub (#65):** buttons Rules, Displays, Controls, Keys and AI, and the Original game check box (#101).
 - **One dialog style:**
   - Pages, with the Page row labelled "Page 2 of 4" (#81).

@@ -48,7 +48,9 @@ also be objects with one text per language, e.g. `{"en-US": "Dune Sea", "de-DE":
 
 Choose a custom map with the Custom button on the Planet Select Menu. Saved games remember the map by its file name
 and a hash of its contents, so they load as long as the map is installed. Custom maps are not available in network
-games yet.
+games yet. The game keeps the file name of the chosen custom map in `world_custom` (`OPTIONS` section of
+`settings.json`, empty for an original planet) next to `world`; it writes that setting itself, there is no reason to
+edit it.
 
 ### Random maps
 
@@ -64,8 +66,12 @@ space bar) rolls a new seed. Click the name to type your own. Done saves the map
 same tile set, options and seed always give the same map, on every platform, but not the same map as the Python
 editor.
 
-The screen remembers the options in the `RANDOM_MAP` section of settings.json. Set `random_map_button` there to 0 to
-hide the Generate button. When the editor has replaced an original planet, the generator reads the untouched
+The screen remembers the options in the `RANDOM_MAP` section of settings.json: `random_map_tile_set` (the number of the
+tile set, -1 for the green one), `random_map_width` and `random_map_height` (112, 32 to 256), `random_map_symmetry`
+(0 none, 1 left/right, 2 top/bottom, 3 four quadrants), `random_map_strength` (0, how strictly the symmetry is kept:
+0 exact to 4 vague), `random_map_land` (40, percent of land), `random_map_border` (0 water, 1 land, 2 mixed),
+`random_map_blobs` (5, the number of islands or lakes, 1 to 40) and `random_map_rocks` (8, the share of the land covered
+with rock groups, 0 to 40). Set `random_map_button` there to 0 to hide the Generate button. When the editor has replaced an original planet, the generator reads the untouched
 `NAME.WRL.orig` copy.
 
 ### Editing maps
@@ -89,8 +95,8 @@ Done returns the changed map to the Random Map screen, where Done saves it. An o
 named "TITLE (edited)" ("TITLE (edited 2)" for an edited copy); giving it its old title again replaces the file after asking (saved games on the old version
 stop loading). Its .json keeps its other keys and gets `"edited": true`. Maps whose colours match none of the
 original tile sets can be opened but not edited. Settings: `map_editor_button` (0 hides Edit and Open) and the
-remembered tools (`map_editor_zoom`, `_brush`, `_tool`, `_size`, `_coast`, `_stamp_filter`, `_stamp_random`) in the
-`RANDOM_MAP` section.
+remembered tools (`map_editor_zoom` 16, `map_editor_brush` 0, `map_editor_tool` 0, `map_editor_size` 1,
+`map_editor_coast` 1, `map_editor_stamp_filter` 0 and `map_editor_stamp_random` 1) in the `RANDOM_MAP` section.
 
 ### Elimination victory
 
@@ -163,7 +169,10 @@ Switch margin (the soonest winner first), and its attacks prefer the eco-spheres
 choose the target again.
 
 New games take the mode from `ai_targeting` (0 classic, 1 balanced, 2 free-for-all) in the `OPTIONS` section of
-`settings.json` and the weights from its `AI_TARGETING` section, which can also be edited by hand. The mode and
+`settings.json` and the weights from its `AI_TARGETING` section (`ai_targeting_lead`, `ai_targeting_lead_threshold`,
+`ai_targeting_proximity`, `ai_targeting_retaliation`, `ai_targeting_memory`, `ai_targeting_crowding`,
+`ai_targeting_human_bias`, `ai_targeting_lock_turns`, `ai_targeting_switch_margin` and `ai_targeting_rush_turns`, in the
+order of the table), which can also be edited by hand. The mode and
 weights of a game are kept in its save files: the AI Targeting dialog of the AI... button of More Preferences (see
 below) changes them for the game being played, and any game saved afterwards keeps the new values. Opened from the
 Setup screen of the main menu, or from the Options Menu of a new game (Cancel there undoes the changes), the same
@@ -234,6 +243,14 @@ other games and saves without the value, is 1 Original). New custom and hot seat
 versions use the defaults. Once a turn each computer player writes a line starting with `AI economy:` to the log
 with its mines, factories, surveyors, mining capacity, the balance of production against needs (negative is short)
 and why it did or did not plan a mine.
+
+In `settings.json` the rows are the settings `ai_economy_` plus `surplus_raw`, `surplus_fuel` and `surplus_gold` (the
+surpluses), `stockpile` (Stockpile weight), `factory_divisor`, `factory_turns` (Factory every), `first` (Economy first),
+`min_mines`, `mine_turns` (Mine every), `max_mines`, `surveyors`, `survey_coordination`, `defense_depth`,
+`defense_orders`, `builders` (Mines per builder), `first_factory`, `mines_per_factory`, `mine_cover`,
+`material_priority`, `survey_first`, `build_speed`, `early_defense`, `artillery` (Artillery turrets), `radar_cover`,
+`ecospheres_early`, `ecosphere_ratio` (Eco-sphere share), `repair_giveup` (Give up repairs), `stealth_watch`,
+`attack_margin`, `attack_gather` (Attack gathering), `points_chase`, `ecosphere_cover` and `factory_spare`.
 
 #### Coordinated surveyors
 
@@ -700,6 +717,18 @@ join, also not for a game with 4 players. A computer that is refused for its ver
 shows the refused version on the message line of the lobby. Builds of the same version but another build revision can
 still play together, the lobby warns about them because their game logic can differ and go out of sync.
 
+The Choose Player screen keeps its choices in the `TEAMS` section of `settings.json`, for each team under the name of
+its color (`red`, `green`, `blue`, `gray`, `yellow`, `orange`, `purple`, `indigo`): `<color>_team_name` (the name of a
+human player, "Player 5" to "Player 8" for teams 5 to 8), `<color>_team_player` (0 empty, 1 human, 2 computer; 0 for
+teams 5 to 8), `<color>_team_clan` (the clan of a human player, 0 random), `<color>_team_computer_clan` (the clan of a
+computer player, 0 lets the AI choose), `<color>_team_computer_strategy` (0 lets the AI choose, then the strategies in
+the order of the Choose Player screen: defensive, missiles, air, sea, scout horde, tank horde, fast attack, combined
+arms, espionage, fortress) and `<color>_team_computer_loadout` (see Loadouts). The settings `yellow_team_strategy`,
+`orange_team_strategy`, `purple_team_strategy` and `indigo_team_strategy` in the `DEBUG` section, like the ones of the
+first four teams, hold a strategy name (`random` by default, or `defensive`, `missiles`, `air`, `sea`, `scout horde`,
+`tank horde`, `fast attack`, `combined arms`, `espionage` or `fortress`) that overrides the choice of that computer
+team, unless the map rules the strategy out.
+
 #### Voices of teams 5 to 8
 
 The original game speaks five lines that name a team, for teams 1 to 4 only: a team left the game (two wordings), a
@@ -1136,6 +1165,18 @@ While you pick your landing site at the start of a game, the box next to the map
 shows "Mining station:" and the square that the upper left corner of your starting mining station will take when you
 land on the square under the mouse (shown only where a landing is possible). The game places the resources after every
 team has landed, with enough material and fuel at each landing site, so the mining station always goes there.
+
+### Landing sites of computer players
+
+The Play Mode panel of the Options Menu of custom and hot seat games has a slider for how far from the human players'
+landing sites the computer players land, as a share of the map's diagonal (`distant_opponents_percent` in the `OPTIONS`
+section of `settings.json`, 0 by default: they land anywhere, as in the original game; 100: as far away as the map
+allows, which is also where they land when the map has no place far enough). Click the number below the slider to type
+it. The check box Computers apart too (`distant_opponents_ai`, 0) makes each computer player also keep that distance
+from the computer players that landed before it. The check box Pick computer sites (`choose_computer_sites`, 0) lets
+you select the starting location of every computer player yourself, one after the other, once the human players have
+landed; the distance rules do not apply to the sites you pick, and Escape on the map leaves that computer player to its
+own choice.
 
 ### Survey toggle key
 
