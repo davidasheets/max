@@ -1,0 +1,75 @@
+# What's new in this M.A.X. Port
+
+A short tour for players, screen by screen. Everything new can be switched off, and one check box,
+**Original game** in More Preferences, turns every new rule off at once. The full list with every detail is in
+`changes.md`; the settings are in `README.md`.
+
+## Before the game
+
+- **Up to 8 teams.** Custom and hot seat games take up to 8 teams (yellow, orange, purple and indigo join the original
+  four); network games take 8 players too.
+- **Maps.** Play custom maps (Custom on the Planet Select screen), make a random map (Generate, with a live preview), or
+  draw your own in the map editor (Edit): land, water and rock brushes, coastlines drawn for you, undo and redo.
+- **Computer opponents.** Choose each computer's clan and strategy, keep them away from your landing site (Computer
+  opponent distance), or place them yourself (Pick computer sites).
+- **Loadouts.** Save and load your Purchase Menu shopping as a loadout, and give each computer player a loadout of its
+  own (Loadouts on the Custom Game Menu).
+- **Ending the game.** "Elimination only" plays until one team is left; nearly dead teams can be removed automatically
+  (Rules, Victory page).
+
+## On the map
+
+- **Quick actions.** Fill (Q) and Empty (E) builders and supply trucks at a complex; Repeat build (C); the engineer's
+  Square build; Max Material on the mining allocation screen; default build speeds for builders and factories.
+- **Control groups.** Ctrl + 1-9 stores the selection, Alt + 1-9 selects it, a second Alt + number centres the map on it.
+- **Follow.** A unit follows another of your units at the same distance.
+- **Top bar.** Move continues every unit that still has a path; Tasks lists unfinished things (waiting builders, idle
+  builders and surveyors, damaged units ...) and jumps to them; End Turn can ask first.
+- **Cycle buttons.** Next to Play/Pause: pick a kind (W waiting builders, B idle builders, S idle surveyors, D damaged,
+  M moves left, O and N buildings switched off) and step through those units.
+- **Mouse wheel** scrolls every list: reports, build menus, upgrades, cargo, save and load, settings, sliders.
+
+## Units that work by themselves
+
+An Auto button in the unit's menu (rules on the Rules dialog, Automation page):
+
+- **Surveyors** share the map instead of surveying the same squares.
+- **Bulldozers** clear the nearest debris and bring the material home.
+- **Repair units** repair (and with "Repair units upgrade", upgrade) the nearest units; **supply trucks** bring material
+  to builders that will run short; **scouts, AWACs and fast boats** explore what you have not seen for longest.
+- **Work areas:** Shift + Auto gives a unit a rectangle to stay in.
+- Auto units keep out of known enemy fire, and each kind can move at the start or the end of your turn (Controls).
+
+## Seeing what happens
+
+- **Map marks** (Displays): switched-off buildings, debris with its value, upgradeable buildings and units, idle
+  builders, grid lines, storage and mining bars, an "A" on auto units, lost production, full stores.
+- **Danger marks:** your units in range of an enemy blink when an enemy is selected (or always); held keys draw the
+  ground, air and scan ranges of all your units or of the enemy's.
+- **Under attack marks:** the minimap blinks where your units were hit or lost since your last turn.
+- **Reports:** an Economy tab with charts of your economy over the game; the Messages tab can hide kinds of messages,
+  and a double click on a message centres the map on it.
+- **Turn overview:** the corner window can show last turn's summary (stores, units built and lost, score).
+- **Warnings** before a new building traps a builder or a bulldozer picks up more debris than it carries.
+- **Colours:** every mark and circle has a colour button.
+
+## Rules (More Preferences > Rules)
+
+Small fixes of the original rules, each a switch (on unless noted): builders at work can trade material, a bulldozer
+clears only the pile it stands on, clearing bulldozers can be hit on any square of the pile, engineers building lines
+wait for the one in front, transports pick up a builder waiting in its finished building, factories keep the unit in
+progress, a complex uses its mines' spare capacity, and repair units can upgrade units next to them (off by default).
+In network games everyone plays by the host's rules.
+
+## Computer players
+
+- They plan their economy better (mines first, fuel, upgrades), attack the leader when someone is about to win, and many
+  loops that wasted their turns or stalled the game are gone; their turns are much faster.
+- The AI screen (More Preferences > AI) sets how they pick targets, run their economy (presets such as Expansion,
+  Industry, Turtle, Fortress) and research, for all computers or each one.
+
+## Saving and safety
+
+- Autosave keeps backups (Autosaves screen); saves asked for during computer turns wait for a calm moment; loading
+  repairs damage left by older versions; F12 writes a bug report with a screenshot, the save and the logs.
+- Settings and texts: every new text is in English, French, German, Italian, Spanish and Russian.

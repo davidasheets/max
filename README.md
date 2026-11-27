@@ -11,6 +11,9 @@ M.A.X. Port is an [SDL library](https://wiki.libsdl.org/) based runtime executab
 
 Official home page: [https://klei1984.github.io/max/](https://klei1984.github.io/max/)
 
+New in this branch: a short tour for players is in [docs/WHATS-NEW.md](docs/WHATS-NEW.md), every change in
+[changes.md](changes.md).
+
 The goal of the project is to fix the game breaking [defects](https://klei1984.github.io/max/defects/) present in the original game executable and to create a runtime that natively runs on modern operating systems.
 
 M.A.X. Port requires the original game data. The port only provides a modernized executable.
