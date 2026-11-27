@@ -1185,9 +1185,6 @@
 		"de65": {
 			"en-US": "Share of the units of an attack that must be near its leader before the attack moves on to its next stage or attacks. Off is the original game."
 		},
-		"de66": {
-			"en-US": "Attacks"
-		},
 		"de67": {
 			"en-US": "Attacks and growth"
 		},
@@ -3066,9 +3063,6 @@
 		"d899": {
 			"en-US": "Mining station: %3.3i-%3.3i"
 		},
-		"d89a": {
-			"en-US": "Idle Engineers"
-		},
 		"d8aa": {
 			"en-US": "Mines per factory"
 		},
@@ -3104,9 +3098,6 @@
 		},
 		"d8b5": {
 			"en-US": "Building and defense"
-		},
-		"d8b6": {
-			"en-US": "Page"
 		},
 		"d8b7": {
 			"en-US": "The values are on two pages: what and how much the computer mines, and what it builds, its builders, surveyors and defense. The arrows switch the page."
@@ -9288,9 +9279,6 @@
 		"d718": {
 			"en-US": "Original game: computers gang up on humans."
 		},
-		"d719": {
-			"en-US": "AI weights"
-		},
 		"d720": {
 			"en-US": "Yellow Team"
 		},
@@ -9453,12 +9441,6 @@
 		"d757": {
 			"en-US": "More..."
 		},
-		"d758": {
-			"en-US": "Map Markings"
-		},
-		"d759": {
-			"en-US": "Keys"
-		},
 		"d75a": {
 			"en-US": "Own Ground Ranges"
 		},
@@ -9482,9 +9464,6 @@
 		},
 		"d761": {
 			"en-US": "None"
-		},
-		"d762": {
-			"en-US": "Press a key"
 		},
 		"d763": {
 			"en-US": "Point at a setting to see what it does."
@@ -9591,26 +9570,8 @@
 		"d785": {
 			"en-US": "No autosaves yet."
 		},
-		"d786": {
-			"en-US": "Overlay Colors"
-		},
-		"d787": {
-			"en-US": "Off Buildings"
-		},
-		"d788": {
-			"en-US": "Off Generators"
-		},
 		"d789": {
 			"en-US": "Debris"
-		},
-		"d78a": {
-			"en-US": "Idle Constructors"
-		},
-		"d78b": {
-			"en-US": "Upgradable"
-		},
-		"d78c": {
-			"en-US": "Colors..."
 		},
 		"d78d": {
 			"en-US": "Preset"
@@ -10002,9 +9963,6 @@
 		"dd6c": {
 			"en-US": "This clan gets other free units than the loadout was saved with (Axis Inc. gets more constructors and engineers), so the %i credits of cargo put into them are not spent."
 		},
-		"d798": {
-			"en-US": "Click an overlay, then click the color it should have."
-		},
 		"d799": {
 			"en-US": "Lead threshold %"
 		},
@@ -10019,9 +9977,6 @@
 		},
 		"d79d": {
 			"en-US": "%s team was eliminated: too few units for %i turns."
-		},
-		"d79e": {
-			"en-US": "Rules"
 		},
 		"d79f": {
 			"en-US": "Eliminate at units"
@@ -10161,17 +10116,11 @@
 		"d852": {
 			"en-US": "Grid Lines"
 		},
-		"d853": {
-			"en-US": "Toggles..."
-		},
 		"d854": {
 			"en-US": "Rules..."
 		},
 		"d855": {
 			"en-US": "AI..."
-		},
-		"d856": {
-			"en-US": "Toggles"
 		},
 		"d857": {
 			"en-US": "AI Economy"
@@ -10217,15 +10166,6 @@
 		},
 		"d865": {
 			"en-US": "Chooses which grid lines are emphasized: Off, Even or Odd."
-		},
-		"d866": {
-			"en-US": "Opens the colors of the map markings."
-		},
-		"d867": {
-			"en-US": "Opens the quick actions and extra displays and their keys."
-		},
-		"d868": {
-			"en-US": "Opens the keys of the range and survey displays."
 		},
 		"d869": {
 			"en-US": "Opens the rules of the game: elimination, repair upgrades and more."
@@ -10407,12 +10347,6 @@
 		"dd8e": {
 			"en-US": "Actions"
 		},
-		"dd8f": {
-			"en-US": "Displays, auto units"
-		},
-		"dd90": {
-			"en-US": "The switches are on three pages: the quick actions and displays, the displays of enemy range and the auto units, and the buttons of the commands. The arrows switch the page."
-		},
 		"dd91": {
 			"en-US": "Auto units avoid fire"
 		},
@@ -10431,17 +10365,11 @@
 		"dd97": {
 			"en-US": "Your units that any enemy unit you can see can fire at get a blinking target mark in their upper left corner, all the time. Enemies you cannot see are not counted. Off: no marks."
 		},
-		"dd98": {
-			"en-US": "In Enemy Range"
-		},
 		"dd99": {
 			"en-US": "Mark hidden in range"
 		},
 		"dd9a": {
 			"en-US": "Your units that an enemy unit you can see could fire at, but that no such enemy has spotted (a stealthy unit not detected, or a unit beyond the enemy's scan but within its range), get the target mark in the Hidden In Range color, all the time. The enemy cannot fire at them until it spots them. This color wins over the other two marks. Off: no such marks."
-		},
-		"dd9b": {
-			"en-US": "Hidden In Range"
 		},
 		"dd9c": {
 			"en-US": "Mark lost production",
@@ -10813,20 +10741,11 @@
 		"ddc2": {
 			"en-US": "Building Storage"
 		},
-		"ddc3": {
-			"en-US": "Unit Storage"
-		},
-		"ddc4": {
-			"en-US": "Auto Badge"
-		},
 		"ddc5": {
 			"en-US": "Map markers"
 		},
 		"ddc6": {
 			"en-US": "Status marks"
-		},
-		"ddc7": {
-			"en-US": "Storage bars: bldg"
 		},
 		"ddc8": {
 			"en-US": "Draws a bar along the left edge of material storages, fuel tanks, gold vaults and mining stations: the store of their complex against its capacity. Its color is set by the color button of this row."
@@ -10971,9 +10890,6 @@
 		},
 		"ddf3": {
 			"en-US": "Yes: mobile units get a Follow button. Click it, then one of your units: the unit follows it and keeps the offset it had when picked. Units that follow keep following when this is off. Not in network games."
-		},
-		"ddf4": {
-			"en-US": "Commands"
 		},
 		"ddf5": {
 			"en-US": "the unit started to build or clear"
