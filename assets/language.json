@@ -1745,6 +1745,134 @@
 			"es-ES": "Cuántos autoguardados anteriores se conservan como copias (save10.bak, save10.ba1, ...), de 1 a 50. Si lo reduce, las copias que superen el nuevo número se borran en el próximo autoguardado, no antes.",
 			"ru-RU": "Сколько прежних автосохранений хранится как копии (save10.bak, save10.ba1, ...), от 1 до 50. Если уменьшить число, лишние копии удаляются при следующем автосохранении, не раньше."
 		},
+		"de86": {
+			"en-US": "Rally",
+			"fr-FR": "Rallier",
+			"de-DE": "Sammeln",
+			"it-IT": "Raduno",
+			"es-ES": "Reunir",
+			"ru-RU": "Сбор"
+		},
+		"de87": {
+			"en-US": "Factory rally point",
+			"fr-FR": "Ralliement des usines",
+			"de-DE": "Fabrik-Sammelpunkt",
+			"it-IT": "Raduno fabbriche",
+			"es-ES": "Reunión de fábricas",
+			"ru-RU": "Сбор у заводов"
+		},
+		"de88": {
+			"en-US": "Yes: your factories get a Rally button. Click it, then a map square: finished units leave the factory by themselves and go to that square, or to the nearest free square within 5 squares of it. Click the button again to clear the point. The line to the point is a separate switch in Displays. Off: no button, finished units wait for you.",
+			"fr-FR": "Oui : vos usines ont un bouton Rallier. Cliquez dessus, puis sur une case de la carte : les unités terminées quittent l'usine d'elles-mêmes et vont à cette case, ou à la case libre la plus proche dans un rayon de 5 cases. Recliquez sur le bouton pour effacer le point. La ligne vers le point est un interrupteur séparé dans Affichages. Désactivé : pas de bouton, les unités terminées vous attendent.",
+			"de-DE": "Ja: Ihre Fabriken erhalten einen Sammeln-Knopf. Klicken Sie darauf und dann auf ein Kartenfeld: Fertige Einheiten verlassen die Fabrik von selbst und fahren zu diesem Feld oder zum nächsten freien Feld im Umkreis von 5 Feldern. Ein weiterer Klick auf den Knopf löscht den Punkt. Die Linie zum Punkt ist ein eigener Schalter unter Anzeigen. Aus: kein Knopf, fertige Einheiten warten auf Sie.",
+			"it-IT": "Sì: le vostre fabbriche hanno un pulsante Raduno. Fateci clic, poi su un quadrato della mappa: le unità finite lasciano la fabbrica da sole e vanno a quel quadrato, o al quadrato libero più vicino entro 5 quadrati. Un altro clic sul pulsante cancella il punto. La linea verso il punto è un interruttore separato in Visualizzazioni. Disattivato: nessun pulsante, le unità finite vi aspettano.",
+			"es-ES": "Sí: sus fábricas tienen un botón Reunir. Haga clic en él y luego en una casilla del mapa: las unidades terminadas salen solas de la fábrica y van a esa casilla, o a la casilla libre más cercana en un radio de 5 casillas. Otro clic en el botón borra el punto. La línea hasta el punto es un interruptor aparte en Pantallas. Desactivado: sin botón, las unidades terminadas le esperan.",
+			"ru-RU": "Да: у ваших заводов появляется кнопка «Сбор». Нажмите её, затем щёлкните по клетке карты: готовые юниты сами выезжают с завода и идут к этой клетке или к ближайшей свободной клетке не дальше 5 клеток от неё. Повторное нажатие кнопки снимает точку. Линия к точке — отдельный переключатель в «Показ». Выкл: кнопки нет, готовые юниты ждут вас."
+		},
+		"de89": {
+			"en-US": "Rally point line",
+			"fr-FR": "Ligne de ralliement",
+			"de-DE": "Sammelpunkt-Linie",
+			"it-IT": "Linea di raduno",
+			"es-ES": "Línea de reunión",
+			"ru-RU": "Линия сбора"
+		},
+		"de8a": {
+			"en-US": "Yes: a thin line and a small square show the rally point of the selected factory. The Rally button of Controls is a separate switch. Its color is set by the color button of this row.",
+			"fr-FR": "Oui : une ligne fine et un petit carré montrent le point de ralliement de l'usine sélectionnée. Le bouton Rallier de Commandes est un interrupteur séparé. Sa couleur se règle avec le bouton de couleur de cette ligne.",
+			"de-DE": "Ja: Eine dünne Linie und ein kleines Quadrat zeigen den Sammelpunkt der gewählten Fabrik. Der Sammeln-Knopf unter Steuerung ist ein eigener Schalter. Die Farbe wird mit dem Farbknopf dieser Zeile gewählt.",
+			"it-IT": "Sì: una linea sottile e un quadratino mostrano il punto di raduno della fabbrica selezionata. Il pulsante Raduno di Controlli è un interruttore separato. Il colore si sceglie con il pulsante colore di questa riga.",
+			"es-ES": "Sí: una línea fina y un cuadrito muestran el punto de reunión de la fábrica seleccionada. El botón Reunir de Controles es un interruptor aparte. Su color se elige con el botón de color de esta fila.",
+			"ru-RU": "Да: тонкая линия и маленький квадрат показывают точку сбора выбранного завода. Кнопка «Сбор» в «Управление» — отдельный переключатель. Цвет выбирается кнопкой цвета в этой строке."
+		},
+		"de8b": {
+			"en-US": "Click the map square the units of this factory go to. Right click or Escape cancels.",
+			"fr-FR": "Cliquez sur la case de la carte où vont les unités de cette usine. Clic droit ou Échap annule.",
+			"de-DE": "Klicken Sie auf das Kartenfeld, zu dem die Einheiten dieser Fabrik fahren. Rechtsklick oder Esc bricht ab.",
+			"it-IT": "Fate clic sul quadrato della mappa dove vanno le unità di questa fabbrica. Clic destro o Esc annulla.",
+			"es-ES": "Haga clic en la casilla del mapa a la que van las unidades de esta fábrica. Clic derecho o Esc cancela.",
+			"ru-RU": "Щёлкните по клетке карты, куда идут юниты этого завода. Правый щелчок или Esc отменяет."
+		},
+		"de8c": {
+			"en-US": "Rally point set at %i,%i.",
+			"fr-FR": "Point de ralliement en %i,%i.",
+			"de-DE": "Sammelpunkt auf %i,%i gesetzt.",
+			"it-IT": "Punto di raduno su %i,%i.",
+			"es-ES": "Punto de reunión en %i,%i.",
+			"ru-RU": "Точка сбора: %i,%i."
+		},
+		"de8d": {
+			"en-US": "Rally point cleared.",
+			"fr-FR": "Point de ralliement effacé.",
+			"de-DE": "Sammelpunkt gelöscht.",
+			"it-IT": "Punto di raduno cancellato.",
+			"es-ES": "Punto de reunión borrado.",
+			"ru-RU": "Точка сбора снята."
+		},
+		"de8e": {
+			"en-US": "No rally point set.",
+			"fr-FR": "Pas de point de ralliement.",
+			"de-DE": "Kein Sammelpunkt gesetzt.",
+			"it-IT": "Nessun punto di raduno impostato.",
+			"es-ES": "Sin punto de reunión.",
+			"ru-RU": "Точка сбора не задана."
+		},
+		"de8f": {
+			"en-US": "F",
+			"fr-FR": "U",
+			"de-DE": "F",
+			"it-IT": "F",
+			"es-ES": "F",
+			"ru-RU": "F"
+		},
+		"de90": {
+			"en-US": "Idle factories",
+			"fr-FR": "Usines inactives",
+			"de-DE": "Inaktive Fabriken",
+			"it-IT": "Fabbriche inattive",
+			"es-ES": "Fábricas inactivas",
+			"ru-RU": "Простой заводов"
+		},
+		"de91": {
+			"en-US": "No factories are idle.",
+			"fr-FR": "Aucune usine n'est inactive.",
+			"de-DE": "Keine Fabrik ist inaktiv.",
+			"it-IT": "Nessuna fabbrica è inattiva.",
+			"es-ES": "Ninguna fábrica está inactiva.",
+			"ru-RU": "Нет простаивающих заводов."
+		},
+		"de92": {
+			"en-US": "To go: %i",
+			"fr-FR": "Reste : %i",
+			"de-DE": "Noch: %i",
+			"it-IT": "Mancano: %i",
+			"es-ES": "Faltan: %i",
+			"ru-RU": "Осталось: %i"
+		},
+		"de93": {
+			"en-US": "Research details",
+			"fr-FR": "Détails de recherche",
+			"de-DE": "Forschungsdetails",
+			"it-IT": "Dettagli ricerca",
+			"es-ES": "Detalles investigación",
+			"ru-RU": "Детали исследований"
+		},
+		"de94": {
+			"en-US": "Yes: the Research Topics screen shows under each topic the research center turns still needed for the next level (To go) and all the turns spent on the topic so far (Spent: finished levels and the progress in the current one). Off: the screen of the original game.",
+			"fr-FR": "Oui : l'écran Sujets de Recherche montre sous chaque sujet les tours de centre de recherche encore nécessaires pour le niveau suivant (Reste) et tous les tours déjà dépensés pour le sujet (Dépensé : niveaux terminés et progrès du niveau en cours). Désactivé : écran du jeu original.",
+			"de-DE": "Ja: Der Forschungs-Themen-Bildschirm zeigt unter jedem Thema die Forschungszentrum-Runden, die für die nächste Stufe noch fehlen (Noch), und alle bisher für das Thema aufgewendeten Runden (Aufgewendet: fertige Stufen und der Fortschritt der laufenden). Aus: Bildschirm des Originalspiels.",
+			"it-IT": "Sì: la schermata Argomenti di Ricerca mostra sotto ogni argomento i turni del centro di ricerca ancora necessari per il prossimo livello (Mancano) e tutti i turni già spesi per l'argomento (Speso: livelli finiti e progresso del livello in corso). Disattivato: schermata del gioco originale.",
+			"es-ES": "Sí: la pantalla Temas de investigación muestra bajo cada tema los turnos del centro de investigación que aún faltan para el siguiente nivel (Faltan) y todos los turnos gastados en el tema (Gastado: niveles terminados y progreso del actual). Desactivado: pantalla del juego original.",
+			"ru-RU": "Да: на экране «Изучаемые Темы» под каждой темой показано, сколько ходов исследовательского центра ещё нужно до следующего уровня (Осталось) и сколько всего затрачено на тему (Затрачено: завершённые уровни и прогресс текущего). Выкл: экран оригинальной игры."
+		},
+		"de95": {
+			"en-US": "Spent: %i",
+			"fr-FR": "Dépensé : %i",
+			"de-DE": "Aufgewendet: %i",
+			"it-IT": "Speso: %i",
+			"es-ES": "Gastado: %i",
+			"ru-RU": "Затрачено: %i"
+		},
 		"de61": {
 			"en-US": "Group %i is empty",
 			"fr-FR": "Le groupe %i est vide",

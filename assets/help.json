@@ -3831,7 +3831,7 @@
 					"ly": 81
 				},
 				"text": {
-					"en-US": "This button shows which units the two arrows below it go through: W builders waiting to leave their finished building, B idle builders, S idle surveyors, D damaged units and buildings, M units with moves left, O buildings that are switched off. Click it for the next kind, right click for the previous one. The Actions dialog of the preferences can remove the three buttons."
+					"en-US": "This button shows which units the two arrows below it go through: W builders waiting to leave their finished building, B idle builders, S idle surveyors, D damaged units and buildings, M units with moves left, O buildings that are switched off, N switched off buildings that are not generators, F idle factories. Click it for the next kind, right click for the previous one. The Actions dialog of the preferences can remove the three buttons."
 				}
 			},
 			"CYCLE_PREVIOUS_BUTTON": {
@@ -6522,7 +6522,7 @@
 					"ly": 225
 				},
 				"text": {
-					"en-US": "Opens the displays, everything that only changes what is drawn or written on the screen, on four pages: Map markers (the marks on buildings and generators that are off, on debris, upgradable buildings and units and idle builders, and the grid lines), Status marks (the marks of units in enemy range, lost production and full storage, the storage bars, the auto badge, the auto work area and the follow line), Panels and reports (unit info lines, upgrade cost hints, turn overview and the Economy report tab) and Warnings. A row that has a color has a small color button right of its arrows: click it and pick the color from the grid that opens next to the row. The arrows left of the first row switch the page. The values and colors are kept when you press Done there."
+					"en-US": "Opens the displays, everything that only changes what is drawn or written on the screen, on four pages: Map markers (the marks on buildings and generators that are off, on debris, upgradable buildings and units and idle builders, and the grid lines), Status marks (the marks of units in enemy range, lost production and full storage, the storage bars, the auto badge, the auto work area, the follow line and the rally point line), Panels and reports (unit info lines, upgrade cost hints, turn overview, the Economy report tab, the message filter and the research details) and Warnings. A row that has a color has a small color button right of its arrows: click it and pick the color from the grid that opens next to the row. The arrows left of the first row switch the page. The values and colors are kept when you press Done there."
 				}
 			},
 			"CONTROLS_BUTTON": {
@@ -6533,7 +6533,7 @@
 					"ly": 225
 				},
 				"text": {
-					"en-US": "Opens the controls: switches for the quick actions of the units (Fill and Empty, Repeat build, Square build button, Max Material button, connector transfer, start new buildings, default build speed checkboxes and the Follow button) and for the buttons of the panels (cycle buttons, Tasks button, Move units button, fast computer turns, the mouse wheel in menus, and the Random map, Map editor and Loadouts buttons of the setup screens), on two pages, and a third page, Moves, where your queued moves and the scouts, surveyors, repair units, supply trucks and bulldozers on Auto each move at the start of the turn (as soon as it begins) or at the end of the turn (when you press End Turn). A switch that is off removes the feature from the game. The values are kept when you press Done there."
+					"en-US": "Opens the controls: switches for the quick actions of the units (Fill and Empty, Repeat build, Square build button, Max Material button, connector transfer, start new buildings, default build speed checkboxes, the Follow button and the factory Rally button) and for the buttons of the panels (cycle buttons, Tasks button, Move units button, fast computer turns, the mouse wheel in menus, and the Random map, Map editor and Loadouts buttons of the setup screens), on two pages, and a third page, Moves, where your queued moves and the scouts, surveyors, repair units, supply trucks and bulldozers on Auto each move at the start of the turn (as soon as it begins) or at the end of the turn (when you press End Turn). A switch that is off removes the feature from the game. The values are kept when you press Done there."
 				}
 			},
 			"KEYS_BUTTON": {
@@ -8593,6 +8593,94 @@
 					"it-IT": "Questa finestra visualizza il numero di turni richiesto per effettuare una ricerca su COSTO. Per velocizzare la ricerca, assegna più Centri Ricerche allo stesso argomento.",
 					"es-ES": "Esta ventana muestra la cantidad de turnos necesaria para investigar el COSTE. Para llevar a cabo las investigaciones a más velocidad, asigna varios centros de investigación al mismo tema.",
 					"ru-RU": "Здесь показывается сколько ходов потребуется для исследования ЭКОНОМИИ. Для того, чтобы исследовать быстрее подключите к работе дополнительные исследовательские центры ."
+				}
+			},
+			"ATTACK_DETAILS": {
+				"coordinates": {
+					"ux": 246,
+					"uy": 163,
+					"lx": 557,
+					"ly": 171
+				},
+				"text": {
+					"en-US": "Under the topic: To go is the number of research center turns still needed for the next level of this topic, Spent is all the research center turns spent on it so far (the finished levels and the progress in the current one). The number of turns at the right of the row is how long the next level takes with the Labs set for the topic. The Displays dialog can switch these numbers off (Panels, reports: Research details)."
+				}
+			},
+			"SHOTS_DETAILS": {
+				"coordinates": {
+					"ux": 246,
+					"uy": 191,
+					"lx": 557,
+					"ly": 199
+				},
+				"text": {
+					"en-US": "Under the topic: To go is the number of research center turns still needed for the next level of this topic, Spent is all the research center turns spent on it so far (the finished levels and the progress in the current one). The number of turns at the right of the row is how long the next level takes with the Labs set for the topic. The Displays dialog can switch these numbers off (Panels, reports: Research details)."
+				}
+			},
+			"AMMO_DETAILS": {
+				"coordinates": {
+					"ux": 246,
+					"uy": 219,
+					"lx": 557,
+					"ly": 227
+				},
+				"text": {
+					"en-US": "Under the topic: To go is the number of research center turns still needed for the next level of this topic, Spent is all the research center turns spent on it so far (the finished levels and the progress in the current one). The number of turns at the right of the row is how long the next level takes with the Labs set for the topic. The Displays dialog can switch these numbers off (Panels, reports: Research details)."
+				}
+			},
+			"ARMOR_DETAILS": {
+				"coordinates": {
+					"ux": 246,
+					"uy": 248,
+					"lx": 557,
+					"ly": 256
+				},
+				"text": {
+					"en-US": "Under the topic: To go is the number of research center turns still needed for the next level of this topic, Spent is all the research center turns spent on it so far (the finished levels and the progress in the current one). The number of turns at the right of the row is how long the next level takes with the Labs set for the topic. The Displays dialog can switch these numbers off (Panels, reports: Research details)."
+				}
+			},
+			"HITS_DETAILS": {
+				"coordinates": {
+					"ux": 246,
+					"uy": 276,
+					"lx": 557,
+					"ly": 284
+				},
+				"text": {
+					"en-US": "Under the topic: To go is the number of research center turns still needed for the next level of this topic, Spent is all the research center turns spent on it so far (the finished levels and the progress in the current one). The number of turns at the right of the row is how long the next level takes with the Labs set for the topic. The Displays dialog can switch these numbers off (Panels, reports: Research details)."
+				}
+			},
+			"MOVEMENT_DETAILS": {
+				"coordinates": {
+					"ux": 246,
+					"uy": 304,
+					"lx": 557,
+					"ly": 312
+				},
+				"text": {
+					"en-US": "Under the topic: To go is the number of research center turns still needed for the next level of this topic, Spent is all the research center turns spent on it so far (the finished levels and the progress in the current one). The number of turns at the right of the row is how long the next level takes with the Labs set for the topic. The Displays dialog can switch these numbers off (Panels, reports: Research details)."
+				}
+			},
+			"SCAN_DETAILS": {
+				"coordinates": {
+					"ux": 246,
+					"uy": 333,
+					"lx": 557,
+					"ly": 341
+				},
+				"text": {
+					"en-US": "Under the topic: To go is the number of research center turns still needed for the next level of this topic, Spent is all the research center turns spent on it so far (the finished levels and the progress in the current one). The number of turns at the right of the row is how long the next level takes with the Labs set for the topic. The Displays dialog can switch these numbers off (Panels, reports: Research details)."
+				}
+			},
+			"PRICE_DETAILS": {
+				"coordinates": {
+					"ux": 246,
+					"uy": 359,
+					"lx": 557,
+					"ly": 367
+				},
+				"text": {
+					"en-US": "Under the topic: To go is the number of research center turns still needed for the next level of this topic, Spent is all the research center turns spent on it so far (the finished levels and the progress in the current one). The number of turns at the right of the row is how long the next level takes with the Labs set for the topic. The Displays dialog can switch these numbers off (Panels, reports: Research details)."
 				}
 			},
 			"CANCEL_BUTTON": {

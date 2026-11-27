@@ -38,6 +38,7 @@
 #include "cursor.hpp"
 #include "drawmap.hpp"
 #include "enums.hpp"
+#include "factoryrally.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
 #include "menu.hpp"
@@ -153,6 +154,7 @@ static void UnitsManager_Popup_OnClick_AutoSupply(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_AutoScout(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_PerformFollow(UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_Follow(ButtonID bid, UnitInfo* unit);
+static void UnitsManager_Popup_OnClick_Rally(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_DeployMasterBuilder(UnitInfo* unit);
 static bool UnitsManager_PursueEnemy(UnitInfo* unit);
 static bool UnitsManager_InitUnitMove(UnitInfo* unit);
@@ -1218,7 +1220,22 @@ void UnitsManager_Popup_InitFactories(UnitInfo* unit, struct PopupButtons* butto
         }
 
         UnitsManager_Popup_InitCommons(unit, buttons);
+
+        /* item 118: the rally point of the factory, pressed while it is set or being picked. The key is R as the
+         * caption says, the Remove button comes first for that key, so the button is for the mouse
+         */
+        if (buttons->popup_count < UNITINFO_MAX_POPUP_BUTTON_COUNT && FactoryRally_IsButtonAvailable(unit)) {
+            UnitsManager_RegisterButton(buttons,
+                                        FactoryRally_GetPoint(unit).has_value() || FactoryRally_IsPicking(unit),
+                                        _(de86), 'R', &UnitsManager_Popup_OnClick_Rally);
+        }
     }
+}
+
+void UnitsManager_Popup_OnClick_Rally(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+
+    FactoryRally_PopupClick(unit);
 }
 
 void UnitsManager_Popup_OnClick_PowerOn(ButtonID bid, UnitInfo* unit) {

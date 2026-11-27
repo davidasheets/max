@@ -23,10 +23,13 @@ A short tour for players, screen by screen. Everything new can be switched off, 
   Square build; Max Material on the mining allocation screen; default build speeds for builders and factories.
 - **Control groups.** Ctrl + 1-9 stores the selection, Alt + 1-9 selects it, a second Alt + number centres the map on it.
 - **Follow.** A unit follows another of your units at the same distance.
+- **Rally point.** Rally in a factory's menu, then a map square: the factory's finished units leave by themselves and
+  go there (or to the nearest free square).
 - **Top bar.** Move continues every unit that still has a path; Tasks lists unfinished things (waiting builders, idle
-  builders and surveyors, damaged units ...) and jumps to them; End Turn can ask first.
+  builders and surveyors, idle factories, damaged units ...) and jumps to them; End Turn can ask first.
 - **Cycle buttons.** Next to Play/Pause: pick a kind (W waiting builders, B idle builders, S idle surveyors, D damaged,
-  M moves left, O and N buildings switched off) and step through those units.
+  M moves left, O and N buildings switched off, F idle factories) and step through those units.
+- **Research screen.** Under each topic: the research turns still needed for the next level and the turns spent so far.
 - **Mouse wheel** scrolls every list: reports, build menus, upgrades, cargo, save and load, settings, sliders.
 
 ## Units that work by themselves

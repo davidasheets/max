@@ -33,6 +33,7 @@
 #include "custommaps.hpp"
 #include "economyreport.hpp"
 #include "elimination.hpp"
+#include "factoryrally.hpp"
 #include "fileteams.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
@@ -602,6 +603,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         TurnSummary_Clear();
         MaxMaterial_Clear();
         ControlGroups_Clear();
+        FactoryRally_Clear();
 
         return false;
     }
@@ -730,6 +732,13 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
             ControlGroups_Clear();
         }
 
+        if (extensions.contains("factory_rally")) {
+            FactoryRally_LoadState(extensions["factory_rally"].dump());
+
+        } else {
+            FactoryRally_Clear();
+        }
+
     } catch (const std::exception& e) {
         SDL_Log("Save file extensions are damaged (%s).", e.what());
 
@@ -749,6 +758,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         TurnSummary_Clear();
         MaxMaterial_Clear();
         ControlGroups_Clear();
+        FactoryRally_Clear();
     }
 
     return states_kept;
@@ -1171,6 +1181,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["turn_summaries"] = nlohmann::json::parse(TurnSummary_SaveState());
             extensions["max_material"] = nlohmann::json::parse(MaxMaterial_SaveState());
             extensions["control_groups"] = nlohmann::json::parse(ControlGroups_SaveState());
+            extensions["factory_rally"] = nlohmann::json::parse(FactoryRally_SaveState());
             /* units in the middle of an action continue after a load, see SaveLoad_LoadUnitStates() */
             extensions["unit_states"] = 1;
 

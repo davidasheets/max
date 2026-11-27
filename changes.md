@@ -137,9 +137,10 @@ Each one can be switched off in Controls.
 | Default build speed (#44, #58) | Check boxes beside Build x1/x2/x4, one default for builders and one for factories. Every unit pick goes back to the checked speed. |
 | Factory menu | Opens on the unit being built and keeps the shown unit when the build rate changes. |
 | Follow (#42) | A unit follows another of your units at the offset it had. It stops when the target is gone or the follower gets another order. |
+| Factory rally point (#118) | A Rally button in the popup menu of your factories (shipyard, vehicle plants, air plant, training hall): click it, then a map square. A finished unit leaves the factory by itself onto a free square next to it and moves to the rally point, or to the nearest free square within 5 squares of it (the square nearest to the factory wins, a square another unit of the factory chose this turn is skipped). A second click clears the point; a unit that finds no free square next to the factory waits as in the original. Not for computer players. A line and a small square show the point of the selected factory. Kept in saves. |
 | Move Units button (#43) | "Move" in the top bar continues every unit that ran out of movement with a path left. |
-| Tasks button (#50, #67) | "Tasks" in the top bar opens a panel of unfinished things with counts. A line click selects the next unit of that kind, with a "k of n" box. Optional End Turn confirm. |
-| Unit cycle buttons (#41, #49, #64) | Above Play/Pause: a category button (W waiting builders, B idle builders, S idle surveyors, D damaged, M moves left, O buildings off, N non-generators off; right click goes back) and previous/next buttons. The letter is drawn like the Play/Pause glyphs. |
+| Tasks button (#50, #67) | "Tasks" in the top bar opens a panel of unfinished things (including idle factories) with counts. A line click selects the next unit of that kind, with a "k of n" box. Optional End Turn confirm. |
+| Unit cycle buttons (#41, #49, #64) | Above Play/Pause: a category button (W waiting builders, B idle builders, S idle surveyors, D damaged, M moves left, O buildings off, N non-generators off, F idle factories; right click goes back) and previous/next buttons. The letter is drawn like the Play/Pause glyphs. |
 | Queued moves (#79) | "Other units move at" Start of turn: units with a path left go on by themselves when the turn begins. The default, End of turn, is the original. |
 | Fast computer turns (#66) | Once every human has ended the turn, the computer turns run without waiting for the frame time. The screen keeps updating. |
 | Control groups (#75) | Ctrl + 1 to 9 stores the selected unit, or the selected group of units, as control group 1 to 9 of your team; Alt + 1 to 9 selects it (several units become a group that moves together, the first unit leads), and Alt + the same digit again centres the map on it. Destroyed units leave the group, stored units come back when they are on the map. Kept in the save files. The two keys are on the Keys dialog (None switches a function off). |
@@ -197,6 +198,8 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 - **Auto badge** [colour] (#60).
 - **Draw auto area** [colour] (#54, #80).
 - **Follow line** [colour] (#42, #80).
+- **Rally point line** [colour] (#118): a line from the selected factory to its rally point, with a small square around
+  the point.
 - **Under attack marks** [colour] (#114): blinking marks on the minimap where your units were hit (a cross), destroyed
   (an X) and where the attacker was when visible (a square), for the last two turns of the team, drawn over the fog.
 
@@ -206,6 +209,8 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 - **Upgrade cost hints** (#28): the cost of an upgrade shown when you point at it.
 - **Turn overview** (#57): the last turn's summary in the corner window instead of the portrait.
 - **Economy report** (#13): an Economy tab with history charts on the Reports screen.
+- **Research details** (#120): the Research Topics screen shows under each topic the research center turns still needed
+  for the next level and all the turns spent on the topic so far.
 - **Message log filter** (#113): the Messages tab has a switch for each kind of message (Combat, Production, Chat, Other)
   and a double click on a message centres the map on it.
 
@@ -461,7 +466,7 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Safe loading:** damaged or cut saves are marked DAMAGED and refused, they do not crash the game.
 - **Settings and loadouts:** both are written the same safe way. An unreadable `settings.json` is kept as
   `settings.json.broken`.
-- **Control groups** are kept in the save file.
+- **Control groups** and **factory rally points** are kept in the save file.
 - **Clean turn starts:**
   - The autosave is written at the start of a turn, after production and before the computer players move.
   - The end of a turn waits for aircraft landing or taking off and for units between squares.

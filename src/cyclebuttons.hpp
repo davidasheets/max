@@ -40,6 +40,8 @@ enum CycleCategory : int32_t {
      * categories before it keep their meaning
      */
     CYCLE_CATEGORY_OFF_NON_GENERATORS,
+    /* factories (item 119) that have nothing to build, added last for the same reason */
+    CYCLE_CATEGORY_IDLE_FACTORIES,
     CYCLE_CATEGORY_COUNT
 };
 

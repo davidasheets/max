@@ -39,6 +39,7 @@
 #include "controlgroups.hpp"
 #include "economyreport.hpp"
 #include "elimination.hpp"
+#include "factoryrally.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
 #include "menu.hpp"
@@ -501,6 +502,7 @@ void Ai_Init() {
     AutoUnits_AreaClear();
     Follow_Clear();
     ControlGroups_Clear();
+    FactoryRally_Clear();
     /* the turn overview of an earlier game in this session must not show in a new one (item 57) */
     TurnSummary_Clear();
 

@@ -103,6 +103,10 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/builderpickup.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/cyclebuttons.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/controlgroups.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/rallypoints.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/factorystate.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/researchcost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/factoryrally.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/autounits.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/enemyrange.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/message_manager.cpp

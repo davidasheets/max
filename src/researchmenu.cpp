@@ -21,6 +21,7 @@
 
 #include "researchmenu.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include "cursor.hpp"
@@ -30,6 +31,7 @@
 #include "menu.hpp"
 #include "remote.hpp"
 #include "reportstats.hpp"
+#include "researchcost.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "sound_manager.hpp"
@@ -412,6 +414,28 @@ void ResearchControl::Init(ResearchMenu* menu, uint8_t research_topic_index, uin
     Text_SetFont(GNW_TEXT_FONT_5);
 
     Text_TextBox(&window, ResearchMenu_TopicLabels[topic_index], 185, uly_slider, 49, 15, false, true);
+
+    /* item 120: in the strip under the row (the rows are 28 pixels apart, the controls of a row 17 pixels high) the
+     * research center turns still needed for the next level and all the turns spent on the topic so far, under the
+     * Labs and the Turns columns. The game keeps the level and the turns left, the turns spent follow from the cost of
+     * the levels (see researchcost.hpp). The turns to the next level at the allocation are the number in the Turns
+     * column, and only the allocation changes with the slider, so the strip is drawn once.
+     */
+    if (ResourceManager_GetSettings()->GetNumericValue("research_details", 1) != 0) {
+        const ResearchTopic& topic_state = UnitsManager_TeamInfo[research_menu->GetTeam()].research_topics[topic_index];
+        const int32_t factor =
+            ResourceManager_GetSettings()->GetNumericValue(menu_research_factor_setting[topic_index]);
+        const int64_t spent =
+            ResearchCost_GetTotalSpent(topic_state.research_level, topic_state.turns_to_complete, factor);
+        char text[100];
+
+        SDL_snprintf(text, sizeof(text), _(de92),
+                     ResearchCost_GetTurnsLeft(topic_state.research_level, topic_state.turns_to_complete, factor));
+        Text_TextLine(&window, text, 28, uly_slider + 17, Text_GetWidth(text) + 2, false);
+
+        SDL_snprintf(text, sizeof(text), _(de95), static_cast<int32_t>(std::min<int64_t>(spent, INT32_MAX)));
+        Text_TextLine(&window, text, 333 - Text_GetWidth(text), uly_slider + 17, Text_GetWidth(text) + 2, false);
+    }
 
     icon = ResourceManager_LoadResource(ResearchMenu_TopicIcons[topic_index]);
     image = reinterpret_cast<struct ImageSimpleHeader*>(icon);

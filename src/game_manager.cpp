@@ -53,6 +53,7 @@
 #include "drawmap.hpp"
 #include "economyreport.hpp"
 #include "elimination.hpp"
+#include "factoryrally.hpp"
 #include "flicsmgr.hpp"
 #include "gfx.hpp"
 #include "turnsummary.hpp"
@@ -535,6 +536,7 @@ static bool GameManager_TeamTurnFinish(uint32_t turn_counter_session_start, uint
 static void GameManager_RenderScanRangeIndicators();
 static void GameManager_RenderAutoAreaIndicator();
 static void GameManager_RenderFollowIndicator();
+static void GameManager_RenderRallyIndicator();
 static void GameManager_RenderSurveyIndicator(DrawMapBuffer* drawmap);
 static void GameManager_RenderMultiSelectIndicator();
 static void GameManager_DrawTurnOverview();
@@ -1459,21 +1461,10 @@ void GameManager_RenderAutoAreaIndicator() {
     GameManager_AddDrawBounds(&bounds);
 }
 
-/* item 42: a thin line from the selected follower to the unit it follows, switched off with "follow_line". The line
- * is cut to the map window, draw_line does not clip.
+/* A thin line between two points of the map (in the pixel coordinates of the units) in a palette color, cut to the map
+ * window, draw_line does not clip. The pixels it covers are drawn again with the next map render.
  */
-void GameManager_RenderFollowIndicator() {
-    if (GameManager_SelectedUnit == nullptr || GameManager_SelectedUnit->follow_target_id == Follow_NoTarget ||
-        !Follow_IsLineOn()) {
-        return;
-    }
-
-    const UnitInfo* const target = Follow_GetTarget(&*GameManager_SelectedUnit);
-
-    if (target == nullptr) {
-        return;
-    }
-
+static void GameManager_RenderMapLine(int32_t from_x, int32_t from_y, int32_t to_x, int32_t to_y, uint8_t color) {
     const auto to_window_x = [](int32_t x) {
         return static_cast<double>(((x * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx);
     };
@@ -1481,10 +1472,10 @@ void GameManager_RenderFollowIndicator() {
         return static_cast<double>(((y * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly);
     };
 
-    const double x0 = to_window_x(GameManager_SelectedUnit->x);
-    const double y0 = to_window_y(GameManager_SelectedUnit->y);
-    const double x1 = to_window_x(target->x);
-    const double y1 = to_window_y(target->y);
+    const double x0 = to_window_x(from_x);
+    const double y0 = to_window_y(from_y);
+    const double x1 = to_window_x(to_x);
+    const double y1 = to_window_y(to_y);
 
     /* Liang-Barsky clipping to the pixels of the map window */
     const double dx = x1 - x0;
@@ -1528,17 +1519,59 @@ void GameManager_RenderFollowIndicator() {
         return;
     }
 
-    draw_line(window->buffer, window->width, line_x0, line_y0, line_x1, line_y1,
-              GameManager_GetOverlayColor(OVERLAY_COLOR_FOLLOW_LINE));
+    draw_line(window->buffer, window->width, line_x0, line_y0, line_x1, line_y1, color);
 
     Rect bounds;
 
-    rect_init(&bounds, std::min<int32_t>(GameManager_SelectedUnit->x, target->x),
-              std::min<int32_t>(GameManager_SelectedUnit->y, target->y),
-              std::max<int32_t>(GameManager_SelectedUnit->x, target->x) + 1,
-              std::max<int32_t>(GameManager_SelectedUnit->y, target->y) + 1);
+    rect_init(&bounds, std::min<int32_t>(from_x, to_x), std::min<int32_t>(from_y, to_y),
+              std::max<int32_t>(from_x, to_x) + 1, std::max<int32_t>(from_y, to_y) + 1);
 
     GameManager_AddDrawBounds(&bounds);
+}
+
+/* item 42: a thin line from the selected follower to the unit it follows, switched off with "follow_line". */
+void GameManager_RenderFollowIndicator() {
+    if (GameManager_SelectedUnit == nullptr || GameManager_SelectedUnit->follow_target_id == Follow_NoTarget ||
+        !Follow_IsLineOn()) {
+        return;
+    }
+
+    const UnitInfo* const target = Follow_GetTarget(&*GameManager_SelectedUnit);
+
+    if (target == nullptr) {
+        return;
+    }
+
+    GameManager_RenderMapLine(GameManager_SelectedUnit->x, GameManager_SelectedUnit->y, target->x, target->y,
+                              GameManager_GetOverlayColor(OVERLAY_COLOR_FOLLOW_LINE));
+}
+
+/* item 118: a thin line from the selected factory to its rally point, with a small square around the point; switched
+ * off with "rally_line", the color is "color_rally_point"
+ */
+void GameManager_RenderRallyIndicator() {
+    if (GameManager_SelectedUnit == nullptr || !FactoryRally_IsLineOn() ||
+        GameManager_SelectedUnit->team != GameManager_PlayerTeam) {
+        return;
+    }
+
+    const auto rally = FactoryRally_GetPoint(&*GameManager_SelectedUnit);
+
+    if (!rally) {
+        return;
+    }
+
+    const int32_t center_x = rally->x * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2;
+    const int32_t center_y = rally->y * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2;
+    const uint8_t color = static_cast<uint8_t>(GameManager_GetOverlayColor(OVERLAY_COLOR_RALLY_POINT));
+    constexpr int32_t half = GFX_MAP_TILE_SIZE / 4;
+
+    GameManager_RenderMapLine(GameManager_SelectedUnit->x, GameManager_SelectedUnit->y, center_x, center_y, color);
+
+    GameManager_RenderMapLine(center_x - half, center_y - half, center_x + half, center_y - half, color);
+    GameManager_RenderMapLine(center_x + half, center_y - half, center_x + half, center_y + half, color);
+    GameManager_RenderMapLine(center_x + half, center_y + half, center_x - half, center_y + half, color);
+    GameManager_RenderMapLine(center_x - half, center_y + half, center_x - half, center_y - half, color);
 }
 
 void GameManager_RenderSurveyIndicator(DrawMapBuffer* drawmap) {
@@ -2044,6 +2077,7 @@ void GameManager_RenderMap() {
 
             GameManager_RenderAutoAreaIndicator();
             GameManager_RenderFollowIndicator();
+            GameManager_RenderRallyIndicator();
 
             if (is_message_box_active) {
                 MessageManager_DrawMessageBox();
@@ -5519,6 +5553,11 @@ uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
         }
     }
 
+    /* item 118: the player picks the rally point of the selected factory, every square of the map is one */
+    if (FactoryRally_IsPicking(GameManager_SelectedUnit.Get())) {
+        return FactoryRally_GetPickCursor(&*GameManager_SelectedUnit, grid_x, grid_y);
+    }
+
     /* item 42: the player picks the unit to follow, only an own mobile unit is a choice */
     if (GameManager_SelectedUnit != nullptr && GameManager_SelectedUnit->follow_pick) {
         return Follow_GetPickCursor(&*GameManager_SelectedUnit, grid_x, grid_y);
@@ -6823,6 +6862,7 @@ bool GameManager_ProcessTick(bool render_screen) {
 
     GameManager_UpdateHeldCircles();
     MoveUnits_ProcessStartOfTurn();
+    FactoryRally_Tick();
 
     if (GameManager_SyncTurnTimer()) {
         GameManager_DrawTurnTimer(GameManager_TurnTimerValue);
@@ -7182,6 +7222,10 @@ void GameManager_ProcessKey() {
 #endif /* !defined(NDEBUG) */
             } else if (GameManager_Progress1) {
                 GameManager_Progress1 = false;
+
+            } else if (FactoryRally_IsPicking(GameManager_SelectedUnit.Get())) {
+                /* the picking of the rally point of a factory ends (item 118) */
+                FactoryRally_CancelPick(&*GameManager_SelectedUnit, true);
 
             } else if (GameManager_SelectedUnit != nullptr &&
                        (GameManager_SelectedUnit->follow_pick || GameManager_SelectedUnit->area_mode)) {
@@ -8089,6 +8133,7 @@ void GameManager_UnitSelect(UnitInfo* unit) {
     /* the picking of the unit to follow belongs to the unit it was started on */
     if (GameManager_SelectedUnit != nullptr && GameManager_SelectedUnit != unit) {
         Follow_CancelPick(&*GameManager_SelectedUnit, false);
+        FactoryRally_CancelPick(&*GameManager_SelectedUnit, false);
     }
 
     GameManager_DeinitPopupButtons(false);
@@ -8674,6 +8719,7 @@ void GameManager_ProcessInput() {
                                 if (GameManager_MouseButtons & MOUSE_RELEASE_RIGHT) {
                                     if (GameManager_SelectedUnit != nullptr) {
                                         Follow_CancelPick(&*GameManager_SelectedUnit, true);
+                                        FactoryRally_CancelPick(&*GameManager_SelectedUnit, true);
                                     }
 
                                     GameManager_ManagePlayerAction();
@@ -8706,6 +8752,11 @@ void GameManager_ProcessInput() {
 
                                         GameManager_UpdateInfoDisplay(&*GameManager_SelectedUnit);
                                     }
+
+                                } else if (FactoryRally_IsPicking(GameManager_SelectedUnit.Get())) {
+                                    /* item 118: the click sets the rally point of the selected factory */
+                                    FactoryRally_PickClick(&*GameManager_SelectedUnit, GameManager_MousePosition.x,
+                                                           GameManager_MousePosition.y);
 
                                 } else if (GameManager_SelectedUnit != nullptr &&
                                            GameManager_SelectedUnit->follow_pick) {
@@ -10543,13 +10594,13 @@ void GameManager_MenuClickCycleUnit(int32_t direction) {
 /* the lines of the checklist: the categories of the cycle buttons plus the mines that lose production (item 48), in
  * the order of the plan
  */
-static constexpr int32_t Checklist_RowCount{8};
+static constexpr int32_t Checklist_RowCount{9};
 /* the line that is not a cycle button category */
 static constexpr int32_t Checklist_RowWastedProduction{-1};
 static constexpr int32_t Checklist_RowKinds[Checklist_RowCount] = {
-    CYCLE_CATEGORY_WAITING_BUILDERS, CYCLE_CATEGORY_IDLE_BUILDERS,      CYCLE_CATEGORY_IDLE_SURVEYORS,
-    CYCLE_CATEGORY_SWITCHED_OFF,     CYCLE_CATEGORY_OFF_NON_GENERATORS, CYCLE_CATEGORY_MOVES_LEFT,
-    CYCLE_CATEGORY_DAMAGED,          Checklist_RowWastedProduction};
+    CYCLE_CATEGORY_WAITING_BUILDERS, CYCLE_CATEGORY_IDLE_BUILDERS, CYCLE_CATEGORY_IDLE_SURVEYORS,
+    CYCLE_CATEGORY_IDLE_FACTORIES,   CYCLE_CATEGORY_SWITCHED_OFF,  CYCLE_CATEGORY_OFF_NON_GENERATORS,
+    CYCLE_CATEGORY_MOVES_LEFT,       CYCLE_CATEGORY_DAMAGED,       Checklist_RowWastedProduction};
 
 struct ChecklistPanel {
     bool open{false};
@@ -10617,13 +10668,15 @@ static const char* Checklist_GetEmptyMessage(int32_t row) {
 }
 
 /* the number of unfinished things of all lines together, for the "end_turn_confirm" prompt; the non-generators line
- * is part of the switched off line and is not counted twice
+ * is part of the switched off line and is not counted twice, and a factory with nothing to build (item 119) is a hint,
+ * not something unfinished
  */
 static int32_t Checklist_CountUnfinished() {
     int32_t count = 0;
 
     for (int32_t row = 0; row < Checklist_RowCount; ++row) {
-        if (Checklist_RowKinds[row] != CYCLE_CATEGORY_OFF_NON_GENERATORS) {
+        if (Checklist_RowKinds[row] != CYCLE_CATEGORY_OFF_NON_GENERATORS &&
+            Checklist_RowKinds[row] != CYCLE_CATEGORY_IDLE_FACTORIES) {
             count += Checklist_GetCount(row);
         }
     }

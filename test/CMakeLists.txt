@@ -54,6 +54,12 @@ add_executable(
     ../src/automovetime.cpp
     controlgroups.cpp
     ../src/controlgroups.cpp
+    rallypoints.cpp
+    ../src/rallypoints.cpp
+    factorystate.cpp
+    ../src/factorystate.cpp
+    researchcost.cpp
+    ../src/researchcost.cpp
     messagekinds.cpp
     ../src/messagekinds.cpp
     attackmarkers.cpp

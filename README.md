@@ -929,12 +929,14 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Status marks | Auto badge [color] | `auto_badge` (1) | a small A on your units that are on auto, see Auto badge |
 | Status marks | Draw auto area [color] | `auto_area_draw` (1) | the rectangle of the work area of the selected auto unit, yellow unless another color is picked (`color_auto_area`), see Auto unit areas |
 | Status marks | Follow line [color] | `follow_line` (1) | the thin line from the selected follower to the unit it follows, yellow unless another color is picked (`color_follow_line`), see Follow (not in network games) |
+| Status marks | Rally point line [color] | `rally_line` (1) | the thin line and the small square that show the rally point of the selected factory, green unless another color is picked (`color_rally_point`), see Factory rally points |
 | Status marks | Under attack marks [color] | `minimap_attack_markers` (1) | blinking marks on the minimap where your units were hit, red unless another color is picked (`color_attack_markers`), see Under attack marks |
 | Panels, reports | Unit info lines | `unit_info_lines` (1) | the extra lines of the unit info window, only the two status lines of the original are left when off |
 | Panels, reports | Upgrade cost hints | `upgrade_cost_hints` (1) | the cost shown over Upgrade and Upgrade All in the popup menu |
 | Panels, reports | Turn overview | `turn_overview` (0) | a summary of the last turn in the corner window, see Turn overview |
 | Panels, reports | Economy report | `economy_report` (1) | the Economy tab of the Reports screen (the numbers are still recorded), see Economy report |
 | Panels, reports | Message log filter | `message_filter` (1) | a switch for each kind of message on the Messages tab of the Reports screen and a double click that centers the map, see Message log filter (the kinds shown are kept in `message_filter_mask`) |
+| Panels, reports | Research details | `research_details` (1) | the turns still needed for the next level and the turns spent so far under each topic of the Research Topics screen, see Research details
 | Warnings | Trapped Builders | `warn_trapped_builder` (1) | see Warnings |
 | Warnings | Debris Overflow | `warn_debris_overflow` (1) | see Warnings |
 | Warnings | End turn confirm | `end_turn_confirm` (0) | End Turn asks how many things are unfinished and whether to end the turn anyway, see End turn checklist |
@@ -955,6 +957,7 @@ start or the end of the turn, and Queued moves).
 | Unit actions | Start new buildings | `start_new_buildings` (1) | new eco-spheres, research centers and gold refineries start working as soon as they are built, as if Start was pressed (the production check switches them off when the complex cannot run them); off they wait for Start as in the original game |
 | Unit actions | Default build speed | `build_rate_checkboxes` (1) | the checkboxes beside Build x1, x2 and x4 in the build menus, and the default speeds they set (`default_build_rate_builder`, `default_build_rate_factory`), see Default build speed |
 | Unit actions | Follow button | `follow_button` (1) | a Follow button in the popup menu of mobile units, see Follow (not in network games) |
+| Unit actions | Factory rally point | `factory_rally` (1) | a Rally button in the popup menu of your factories, and finished units that leave the factory by themselves and go to its rally point, see Factory rally points |
 | Panel buttons | Unit cycle buttons | `cycle_buttons` (1) | the three buttons next to the unit picture that select the units of a kind one after the other, see Unit cycle buttons |
 | Panel buttons | Tasks button | `end_turn_checklist` (1) | the drop-down button left of End Turn that lists what is unfinished, see End turn checklist |
 | Panel buttons | Move units button | `move_units_button` (1) | the Move button that makes units with a move to finish move now, see Move units button |
@@ -1097,6 +1100,7 @@ edited by hand to use any color of the palette:
 | `color_auto_badge` | 44 (white) | the A on auto units |
 | `color_auto_area` | 4 (yellow) | the rectangle of the work area of an auto unit |
 | `color_follow_line` | 4 (yellow) | the line from a follower to the unit it follows |
+| `color_rally_point` | green | the line from a factory to its rally point and the square around the point |
 | `color_attack_markers` | 1 (red) | the marks of the minimap where your units were hit |
 | `color_range_own_ground` | 1 (red) | the weapon range circles against ground and sea targets of your units |
 | `color_range_own_air` | 5 (orange) | the weapon range circles against aircraft of your units |
@@ -1265,10 +1269,11 @@ a letter:
 | M | units with moves left that wait for orders, the units the Next button goes through |
 | O | buildings that are switched off (including a research center, eco-sphere or stopped factory that waits for Start) |
 | N | buildings that are switched off and are not power generators or power stations (generators are often off on purpose) |
+| F | idle factories: shipyards, light and heavy vehicle plants, air plants and training halls that are not building, are not holding a finished unit and are neither switched off nor disabled (a factory that was stopped counts, and so does a new one that the builder has not left yet) |
 
-A click on the letter button chooses the next kind (W, B, S, D, M, O, N, then W again), a click with the right mouse button
+A click on the letter button chooses the next kind (W, B, S, D, M, O, N, F, then W again), a click with the right mouse button
 the previous one. A message names the kind and says how many units it has now. The kind is kept in the `cycle_category`
-setting (0 = W to 6 = N) of the `PREFERENCES` section. The buttons work for the human player whose turn it is, in every
+setting (0 = W to 7 = F) of the `PREFERENCES` section. The buttons work for the human player whose turn it is, in every
 kind of game. They can be turned off in Controls (Panel buttons, `cycle_buttons`, 1 = on, 0 = off).
 
 ### Default build speed
@@ -1371,7 +1376,7 @@ row (`color_auto_badge`, white by default). The switch is in the Displays dialog
 
 The End turn checklist (`end_turn_checklist`, the Tasks button row of Controls, on by default) adds a Tasks button left of End Turn, made like the End Turn button (the same picture, the caption in the same font), with the Move button left of it. Clicking it
 opens a drop-down panel under the button with one line per kind of unfinished thing, each with a count: builders
-waiting to leave, idle builders, idle surveyors, buildings switched off, non-generators switched off (the switched off
+waiting to leave, idle builders, idle surveyors, idle factories (the F kind of the cycle buttons), buildings switched off, non-generators switched off (the switched off
 buildings other than power generators and power stations, which are often off on purpose), units with moves left,
 damaged units and wasted production (mining stations that lose cargo this turn, see Wasted production markers). Each line is made like the Tasks button (the End Turn pictures, the caption in the same font and colour) with the name on
 the left and the count on the right; the lines touch and the panel is as wide as its longest line. A click on a line
@@ -1383,7 +1388,7 @@ closes when the turn ends or a menu or dialog opens.
 
 With End turn confirm (`end_turn_confirm`, Displays dialog, Warnings page, off by default) the End Turn button first opens a prompt that tells how many
 things are unfinished and asks whether to end the turn anyway; OK ends it, Cancel keeps the turn. The count is the sum
-of the checklist lines (the non-generators line, the N kind of the cycle buttons, is part of the switched off line and is not counted twice). The panel itself does not require the confirm switch.
+of the checklist lines (the non-generators line, the N kind of the cycle buttons, is part of the switched off line and is not counted twice; idle factories are a hint and are not counted). The panel itself does not require the confirm switch.
 
 ### Move units button
 
@@ -1416,6 +1421,48 @@ pressed). Auto survey, auto bulldozer, auto repair, auto supply and auto scoutin
 ends by itself a message says why ("Tank 12 stops following: the followed unit is gone."). Followers are kept in saves (the
 extension `follow`). Following is not available in network games. The switch `follow_button` (Controls, Unit actions) turns off the Follow
 button and `follow_line` (Displays, Status marks) the line; units that already follow keep following.
+
+### Factory rally points
+
+A factory of a human player (shipyard, light and heavy vehicle plant, air plant, training hall) can have a rally point: a
+square of the map its finished units go to. Click Rally in the popup menu of the factory (the key R belongs to Remove in
+that menu, so the button is for the mouse), then click a square of the map: every square is accepted and a message names
+it. A right click or Escape cancels, so does selecting another unit. Clicking Rally again
+while a point is set clears it (the button is shown pressed while a point is set or being picked). While the factory is
+selected a thin line runs from it to the point and a small square marks the point (green, or the color of
+`color_rally_point`).
+
+When a factory with a rally point finishes a unit, the unit leaves the factory by itself, in your turn, onto a
+free square next to the factory (the square nearest to the rally point; the squares around the factory, corners included,
+are looked at, as for the click that places a unit), with the same order the click on that square gives. When it stands
+there it gets a move order to the rally point, the same move order a click on the map gives, so in a network game the
+other players receive both orders like any order of yours. If no square next to the factory is free (or an aircraft has
+no moves), the unit waits inside as in the original game and the factory tries again in the next turn; you can place it
+yourself at any time. The factory goes on with its build list as it does after a click.
+
+The unit does not stop on the rally square if that is not free for it: a square is free when it is on the map, the unit
+can stand on it (no water for a land unit, no land for a ship) and no unit or building blocks it (aircraft only block
+aircraft, buildings do not block them). The unit then takes the nearest free square in rings around the rally point: first
+the point itself, then the eight squares around it, then the next ring, up to 5 squares away. In a ring the square nearest
+to the factory wins, then the upper left one, and a square that another unit of the same factory already chose in this turn
+is skipped, so that a group of units fills the squares one by one instead of queueing for one. When no square is free in
+5 rings the unit stays next to its factory.
+
+Rally points are kept in saves (extension `factory_rally`, a list of factory, team and square). A point is forgotten when the
+factory is destroyed or captured. Computer players have no rally points and play as before. The switch `factory_rally`
+(Controls, Unit actions) removes the Rally button and the automatic activation (points that are set stay in the save and
+work again when it is switched on); `rally_line` (Displays, Status marks) hides the line and the square.
+
+### Research details
+
+The Research Topics screen (the Research button of a research center) shows under each topic, in the strip between the rows,
+the research center turns that are still needed for the next level (To go) on the left and all the research center turns
+spent on the topic so far (Spent) on the right, in the colors of the screen's other labels. The game does not store what was
+spent, so the number is computed: the cost of every finished level, as the game works it out when it starts a level
+(from the level and the research factor of the topic in the rules), plus the progress in the level in progress (its cost
+less the turns that are left). A level that was not started has its whole cost left. The turns to the next level at the
+allocation of labs set with the sliders is still the number in the Turns column. The numbers do not change with the sliders. The switch `research_details` (Displays,
+Panels, reports) gives back the screen of the original game.
 
 ### Fast computer turns
 
