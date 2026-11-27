@@ -859,7 +859,8 @@ Preferences of the main menu before hosting; a client sees them in the Rules dia
 save; a game that starts from a multi-player scenario by the rules of the host. The rules cannot be changed while a
 network game is played. The rules are part of the desync check at the end of every turn, so a computer with other values
 is reported as out of sync (and logs its values as `Desync: the rules of this computer`). The values of a network game
-are also written to the settings of the computers that join, replacing their own rule settings. The Auto rules give the
+are also written to the settings of the computers that join while the game lasts; their own rule settings come back when
+the network game ends. The Auto rules give the
 same orders as a click, which the other computers receive like any order; the Auto units end-of-turn moves and Follow stay
 off in network games. The network protocol version is 5, older versions cannot join.
 

@@ -108,8 +108,8 @@ Preferences and from the custom game options. In a running game it edits that ga
 
 **Rules in network games (#102):** the rules, `original_game` included, are sent to all players of a network game with
 the game settings, so every player plays by the rules the host chose (Rules button in the host's lobby Options, or the
-host's settings). In a running network game the Rules dialog shows them dimmed for everyone, a client's own rule
-settings are replaced by the host's, and the Rules are part of the desync check. A network game loaded from a save uses
+host's settings). In a running network game the Rules dialog shows them dimmed for everyone, a client plays with the
+host's rule settings and gets its own back when the game ends, and the Rules are part of the desync check. A network game loaded from a save uses
 the rules stored in the save. Elimination counts the remote players' teams too, so every computer removes the same
 teams.
 

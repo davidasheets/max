@@ -871,7 +871,38 @@ static void Remote_TransmitPacket(NetPacket& packet, int32_t transmit_mode) {
     }
 }
 
+/* the rule settings of this computer from before the host's were written into them (a client of a network game), put
+ * back when the network game ends so that the player's own choice for single player games is kept (item 110)
+ */
+static std::vector<std::pair<std::string, int32_t>> Remote_OwnRuleSettings;
+
+static void Remote_KeepOwnRuleSettings() {
+    if (Remote_OwnRuleSettings.empty()) {
+        const auto settings = ResourceManager_GetSettings();
+
+        for (const auto& field : NetworkRules_GetFields()) {
+            Remote_OwnRuleSettings.emplace_back(field.key, settings->GetNumericValue(field.key));
+        }
+    }
+}
+
+static void Remote_RestoreOwnRuleSettings() {
+    if (!Remote_OwnRuleSettings.empty()) {
+        const auto settings = ResourceManager_GetSettings();
+
+        for (const auto& [key, value] : Remote_OwnRuleSettings) {
+            settings->SetNumericValue(key, value);
+        }
+
+        Remote_OwnRuleSettings.clear();
+
+        (void)settings->Save();
+    }
+}
+
 void Remote_Deinit() {
+    Remote_RestoreOwnRuleSettings();
+
     if (Remote_Transport) {
         if (Remote_IsNetworkGame && GameManager_PlayerTeam < TRANSPORT_MAX_TEAM_COUNT) {
             Remote_AnnounceLeave(GameManager_PlayerTeam, true);
@@ -2770,6 +2801,8 @@ void Remote_ReceiveNetPacket_17(NetPacket& packet) {
          * packet that a player sends after the preferences dialog only repeats them
          */
         const auto& rule_fields = NetworkRules_GetFields();
+
+        Remote_KeepOwnRuleSettings();
 
         for (size_t i = 0; i < rule_fields.size(); ++i) {
             settings->SetNumericValue(rule_fields[i].key, rule_values[i]);
