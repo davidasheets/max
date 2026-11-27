@@ -63,6 +63,17 @@ extern struct PopupFunctions UnitsManager_PopupCallbacks[];
 extern TeamMissionSupplies UnitsManager_TeamMissionSupplies[PLAYER_TEAM_MAX];
 
 void UnitsManager_PerformAction(UnitInfo* unit);
+
+/* What the Auto buttons of the popup menu do, without the menu: switch the Auto mode of the unit on or off and start or
+ * remove its task. The popup handlers call them, so do the helpers that autoplay (test games) starts for its human
+ * team. The caller checks that the rule is on and the unit is of the right kind.
+ */
+void UnitsManager_SetAutoSurvey(UnitInfo* unit, bool on);
+void UnitsManager_SetAutoBulldozer(UnitInfo* unit, bool on);
+void UnitsManager_SetAutoRepair(UnitInfo* unit, bool on);
+void UnitsManager_SetAutoUpgrade(UnitInfo* unit, bool on);
+void UnitsManager_SetAutoSupply(UnitInfo* unit, bool on);
+void UnitsManager_SetAutoScout(UnitInfo* unit, bool on);
 bool UnitsManager_ResumePath(UnitInfo* unit);
 int32_t UnitsManager_CalculateAttackDamage(UnitInfo* attacker_unit, UnitInfo* target_unit, int32_t damage_potential);
 UnitValues* UnitsManager_GetCurrentUnitValues(CTInfo* team_info, ResourceID unit_type);

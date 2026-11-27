@@ -486,6 +486,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   - Settings for each team: economy, research weights, strategy, clan, loadout and test switches.
   - Path searches run on the game thread, which is faster than handing each one to the worker thread and waiting.
   - Can start from a save, and can stop early once one team leads clearly.
+  - A team entry with `human` makes that team a human player that nobody plays (#109): the helpers of a human team
+    (auto survey, bulldozers, repair, upgrade, supply, scouting, work areas, Follow) are put on Auto at the start of
+    each of its turns and the turn is ended like the End Turn button ends it, so test games play them. The metrics
+    count the units on Auto (`auto_units`, `auto_idle`).
 - **Metrics:**
   - economy: mines, capacity, mined, stored, factories, units, research, score;
   - combat (#68): kills and losses by value, damage, first attack and first hit turns, territory;

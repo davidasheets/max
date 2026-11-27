@@ -1,0 +1,126 @@
+{
+  "name": "helpers_turn_based",
+  "turns": 100,
+  "maps": [
+    "GREEN_3",
+    "DESERT_6",
+    "SNOW_2",
+    "CRATER_3"
+  ],
+  "seeds": [
+    1,
+    2
+  ],
+  "teams": 4,
+  "layout": "rotate",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 250,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "turn_based",
+    "victory_limit": 200
+  },
+  "arms": {
+    "Human": {
+      "economy": "Balanced",
+      "human": {},
+      "loadout": {
+        "version": 1,
+        "name": "Helpers",
+        "start_gold": 250,
+        "cost": 250,
+        "units": [
+          {
+            "type": "CONSTRCT",
+            "cargo": 60,
+            "free": true
+          },
+          {
+            "type": "ENGINEER",
+            "cargo": 40,
+            "free": true
+          },
+          {
+            "type": "SURVEYOR",
+            "cargo": 0,
+            "free": true
+          },
+          {
+            "type": "BULLDOZR",
+            "cargo": 0
+          },
+          {
+            "type": "REPAIR",
+            "cargo": 0
+          },
+          {
+            "type": "SPLYTRCK",
+            "cargo": 20
+          },
+          {
+            "type": "SURVEYOR",
+            "cargo": 0
+          },
+          {
+            "type": "TANK",
+            "cargo": 0
+          },
+          {
+            "type": "SCOUT",
+            "cargo": 0
+          },
+          {
+            "type": "BULLDOZR",
+            "cargo": 0
+          },
+          {
+            "type": "REPAIR",
+            "cargo": 0
+          },
+          {
+            "type": "SPLYTRCK",
+            "cargo": 20
+          },
+          {
+            "type": "SURVEYOR",
+            "cargo": 0
+          },
+          {
+            "type": "TANK",
+            "cargo": 0
+          },
+          {
+            "type": "SCOUT",
+            "cargo": 0
+          },
+          {
+            "type": "AWAC",
+            "cargo": 0
+          }
+        ],
+        "upgrades": {}
+      }
+    },
+    "Computer A": {
+      "economy": "Balanced"
+    },
+    "Computer B": {
+      "economy": "Balanced"
+    },
+    "Computer C": {
+      "economy": "Balanced"
+    }
+  },
+  "variants": {
+    "war": {},
+    "peace": {
+      "rules": {
+        "ai_targeting": 1,
+        "ai_targeting_human_bias": -1000
+      }
+    }
+  }
+}

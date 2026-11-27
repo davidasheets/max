@@ -779,7 +779,13 @@ void UnitsManager_Popup_OnClick_Auto(ButtonID bid, UnitInfo* unit) {
         return;
     }
 
-    unit->auto_survey = !unit->auto_survey;
+    UnitsManager_SetAutoSurvey(unit, !unit->auto_survey);
+
+    GameManager_UpdateInfoDisplay(unit);
+}
+
+void UnitsManager_SetAutoSurvey(UnitInfo* unit, bool on) {
+    unit->auto_survey = on;
 
     if (unit->GetOrder() == ORDER_SENTRY) {
         UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
@@ -791,8 +797,6 @@ void UnitsManager_Popup_OnClick_Auto(ButtonID bid, UnitInfo* unit) {
     } else {
         unit->RemoveTasks();
     }
-
-    GameManager_UpdateInfoDisplay(unit);
 }
 
 void UnitsManager_Popup_InitSurveyor(UnitInfo* unit, struct PopupButtons* buttons) {
@@ -852,15 +856,19 @@ void UnitsManager_Popup_OnClick_AutoSupply(ButtonID bid, UnitInfo* unit) {
         return;
     }
 
-    unit->auto_supply = !unit->auto_supply;
+    UnitsManager_SetAutoSupply(unit, !unit->auto_supply);
+
+    GameManager_UpdateInfoDisplay(unit);
+}
+
+void UnitsManager_SetAutoSupply(UnitInfo* unit, bool on) {
+    unit->auto_supply = on;
 
     AutoSupply_UpdateTask(unit);
 
     if (unit->auto_supply && unit->GetOrder() == ORDER_SENTRY) {
         UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
     }
-
-    GameManager_UpdateInfoDisplay(unit);
 }
 
 void UnitsManager_Popup_OnClick_AutoScout(ButtonID bid, UnitInfo* unit) {
@@ -873,15 +881,19 @@ void UnitsManager_Popup_OnClick_AutoScout(ButtonID bid, UnitInfo* unit) {
         return;
     }
 
-    unit->auto_scout = !unit->auto_scout;
+    UnitsManager_SetAutoScout(unit, !unit->auto_scout);
+
+    GameManager_UpdateInfoDisplay(unit);
+}
+
+void UnitsManager_SetAutoScout(UnitInfo* unit, bool on) {
+    unit->auto_scout = on;
 
     AutoScout_UpdateTask(unit);
 
     if (unit->auto_scout && unit->GetOrder() == ORDER_SENTRY) {
         UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
     }
-
-    GameManager_UpdateInfoDisplay(unit);
 }
 
 void UnitsManager_Popup_OnClick_PlaceMine(ButtonID bid, UnitInfo* unit) {
@@ -977,29 +989,37 @@ void UnitsManager_Popup_OnClick_AutoRepair(ButtonID bid, UnitInfo* unit) {
         return;
     }
 
-    unit->auto_repair = !unit->auto_repair;
+    UnitsManager_SetAutoRepair(unit, !unit->auto_repair);
+
+    GameManager_UpdateInfoDisplay(unit);
+}
+
+void UnitsManager_SetAutoRepair(UnitInfo* unit, bool on) {
+    unit->auto_repair = on;
 
     AutoRepair_UpdateTask(unit);
 
     if ((unit->auto_repair || unit->auto_upgrade) && unit->GetOrder() == ORDER_SENTRY) {
         UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
     }
-
-    GameManager_UpdateInfoDisplay(unit);
 }
 
 void UnitsManager_Popup_OnClick_AutoRepairUpgrade(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
 
-    unit->auto_upgrade = !unit->auto_upgrade;
+    UnitsManager_SetAutoUpgrade(unit, !unit->auto_upgrade);
+
+    GameManager_UpdateInfoDisplay(unit);
+}
+
+void UnitsManager_SetAutoUpgrade(UnitInfo* unit, bool on) {
+    unit->auto_upgrade = on;
 
     AutoRepair_UpdateTask(unit);
 
     if ((unit->auto_repair || unit->auto_upgrade) && unit->GetOrder() == ORDER_SENTRY) {
         UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
     }
-
-    GameManager_UpdateInfoDisplay(unit);
 }
 
 void UnitsManager_Popup_OnClick_BuildStop(ButtonID bid, UnitInfo* unit) {
@@ -1483,7 +1503,13 @@ void UnitsManager_Popup_OnClick_AutoBulldozer(ButtonID bid, UnitInfo* unit) {
         return;
     }
 
-    unit->auto_bulldozer = !unit->auto_bulldozer;
+    UnitsManager_SetAutoBulldozer(unit, !unit->auto_bulldozer);
+
+    GameManager_UpdateInfoDisplay(unit);
+}
+
+void UnitsManager_SetAutoBulldozer(UnitInfo* unit, bool on) {
+    unit->auto_bulldozer = on;
 
     if (unit->GetOrder() == ORDER_SENTRY) {
         UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
@@ -1496,8 +1522,6 @@ void UnitsManager_Popup_OnClick_AutoBulldozer(ButtonID bid, UnitInfo* unit) {
         AutoBulldozer_Release(unit);
         unit->RemoveTasks();
     }
-
-    GameManager_UpdateInfoDisplay(unit);
 }
 
 bool UnitsManager_FindValidPowerGeneratorPosition(uint16_t team, int16_t* grid_x, int16_t* grid_y) {

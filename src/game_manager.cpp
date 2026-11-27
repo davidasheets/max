@@ -949,8 +949,9 @@ void GameManager_DrawUnitSelector(uint8_t* buffer, int32_t pitch, int32_t offset
     }
 }
 
-/* Ends the human player's turn exactly like a click on the End Turn button, for the [ENDTURN] test command; the
- * production is optimized in one go like the final pass of the repeated button handler calls.
+/* Ends the human player's turn exactly like a click on the End Turn button, for the [ENDTURN] test command and the
+ * human team of a test game (autoplay); the production is optimized in one go like the final pass of the repeated
+ * button handler calls.
  */
 void GameManager_DebugEndTurn() {
     ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
@@ -3454,6 +3455,11 @@ static bool GameManager_IsFastTurnFrameDue() {
 }
 
 void GameManager_ProgressTurn() {
+    /* the human team of a test game plays itself (its helpers), see Autoplay_ProcessHumanTeam() */
+    if (Autoplay_IsOn()) {
+        Autoplay_ProcessHumanTeam();
+    }
+
     if (!GameManager_IsFastComputerTurn() || GameManager_IsFastTurnFrameDue()) {
         do {
             GameManager_Progress2 = true;

@@ -35,14 +35,17 @@
 #include <nlohmann/json.hpp>
 #include <optional>
 #include <string>
+#include <tuple>
 #include <vector>
 
+#include "access.hpp"
 #include "ai.hpp"
 #include "ai_version.hpp"
 #include "aieconomy.hpp"
 #include "ailoadout.hpp"
 #include "aiplayer.hpp"
 #include "airesearch.hpp"
+#include "autounits.hpp"
 #include "cargo.hpp"
 #include "complex.hpp"
 #include "custommaps.hpp"
@@ -54,12 +57,15 @@
 #include "missionmanager.hpp"
 #include "randomizer.hpp"
 #include "remote.hpp"
+#include "repairupgrade.hpp"
 #include "resource_manager.hpp"
 #include "saveload.hpp"
 #include "saveloadmenu.hpp"
 #include "settings.hpp"
 #include "task.hpp"
 #include "task_manager.hpp"
+#include "taskautoscout.hpp"
+#include "taskfollow.hpp"
 #include "teamunits.hpp"
 #include "unitinfo.hpp"
 #include "units_manager.hpp"
@@ -70,8 +76,31 @@ extern bool GameManager_PlayScenarioIntro;
 
 namespace {
 
+/* The "human" object of a team entry: the team is a human player that nobody plays, only the helpers play for it (auto
+ * survey, bulldozers, repair, upgrade, supply, scouting, work areas, Follow), see Autoplay_ProcessHumanTeam()
+ */
+struct AutoplayHuman {
+    bool survey{true};
+    bool bulldozer{true};
+    bool repair{true};
+    bool upgrade{true};
+    bool supply{true};
+    bool scout{true};
+    /* every second unit that is put on Auto gets a work area around the landing site */
+    bool areas{true};
+    /* every tank follows another unit of the team */
+    bool follow{true};
+    /* there is work for the helpers: every few turns a unit of the team is damaged and a pile of debris appears near
+     * the landing site (test games without enemies near the team have none)
+     */
+    bool wear{true};
+};
+
 struct AutoplayTeam {
     std::string label;
+    /* the team is the human player of the game (at most one), see AutoplayHuman */
+    bool human{false};
+    AutoplayHuman human_config;
     AiEconomyConfig economy;
     /* the AI research weights of the team (the "research" object of the entry), the defaults when not set */
     AiResearchConfig research;
@@ -108,6 +137,8 @@ struct AutoplayConfig {
     int32_t victory_limit{100};
     int32_t victory_type{VICTORY_TYPE_DURATION};
     std::vector<AutoplayTeam> teams;
+    /* the team of the human player of the game (-1: none), see AutoplayHuman */
+    int32_t human_team{-1};
     /* a .dta save file to play on from instead of a new game (empty: a new game); then the teams are the teams of the
      * save, the first listed_teams of them with the entries of the config
      */
@@ -155,6 +186,8 @@ bool Autoplay_ConfigWritten{false};
 /* how often the game asked for each switch that the team sets, shows that the code place was reached */
 std::array<std::array<uint64_t, AUTOPLAY_SWITCH_COUNT>, PLAYER_TEAM_MAX> Autoplay_SwitchUses{};
 std::array<bool, PLAYER_TEAM_MAX> Autoplay_Eliminated{};
+/* the turns of the human team that the safety net ended, see Autoplay_ProcessHumanTeam() */
+std::array<int64_t, PLAYER_TEAM_MAX> Autoplay_SafetyEndTurns{};
 
 /* the combat counters of every team, cumulative from the start (or the load) of the game, see Autoplay_RecordDamage()
  */
@@ -345,6 +378,73 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
         team.label += "+loadout=" + team.loadout.value("name", std::string("unnamed"));
     }
 
+    if (entry.contains("human")) {
+        const json& human = entry["human"];
+
+        if (!human.is_object()) {
+            Autoplay_Fail("human must be an object (an empty one is fine)");
+        }
+
+        team.human = true;
+
+        for (const auto& [key, value] : human.items()) {
+            if (key == "auto") {
+                if (!value.is_array()) {
+                    Autoplay_Fail("human: auto must be a list of survey, bulldozer, repair, upgrade, supply, scout");
+                }
+
+                AutoplayHuman& config = team.human_config;
+
+                config.survey = config.bulldozer = config.repair = config.upgrade = config.supply = config.scout =
+                    false;
+
+                for (const auto& name : value) {
+                    const std::string kind = name.is_string() ? name.get<std::string>() : std::string();
+
+                    if (kind == "survey") {
+                        config.survey = true;
+
+                    } else if (kind == "bulldozer") {
+                        config.bulldozer = true;
+
+                    } else if (kind == "repair") {
+                        config.repair = true;
+
+                    } else if (kind == "upgrade") {
+                        config.upgrade = true;
+
+                    } else if (kind == "supply") {
+                        config.supply = true;
+
+                    } else if (kind == "scout") {
+                        config.scout = true;
+
+                    } else {
+                        Autoplay_Fail("human: unknown auto kind " + name.dump());
+                    }
+                }
+
+            } else if (key == "areas" || key == "follow" || key == "wear") {
+                if (!value.is_boolean() && !value.is_number_integer()) {
+                    Autoplay_Fail("human: " + key + " must be true or false");
+                }
+
+                (key == "areas" ? team.human_config.areas
+                                : (key == "follow" ? team.human_config.follow : team.human_config.wear)) =
+                    value.is_boolean() ? value.get<bool>() : value.get<int32_t>() != 0;
+
+            } else {
+                Autoplay_Fail("human: unknown key " + key + " (auto, areas, follow, wear)");
+            }
+        }
+
+        if (team.loadout.is_null()) {
+            Autoplay_Fail("a human team needs a loadout (its start units)");
+        }
+
+        team.label += "+human";
+    }
+
     if (entry.contains("switches")) {
         const json& switches = entry["switches"];
 
@@ -482,6 +582,23 @@ void Autoplay_LoadConfig(const std::string& path) {
 
     config.listed_teams = config.teams.size();
 
+    for (size_t team = 0; team < config.teams.size(); ++team) {
+        if (!config.teams[team].human) {
+            continue;
+        }
+
+        if (config.human_team >= 0) {
+            Autoplay_Fail("only one team can be the human player (teams " + std::to_string(config.human_team + 1) +
+                          " and " + std::to_string(team + 1) + " have a human entry)");
+        }
+
+        if (!config.load.empty()) {
+            Autoplay_Fail("a human team cannot be used in a game that loads a save");
+        }
+
+        config.human_team = static_cast<int32_t>(team);
+    }
+
     if (config.output.empty()) {
         Autoplay_Fail("output is missing");
     }
@@ -569,6 +686,13 @@ void Autoplay_ApplySettings() {
     settings->SetNumericValue("eliminate_units", config.eliminate_units);
     settings->SetNumericValue("eliminate_turns", config.eliminate_turns);
 
+    /* Auto upgrade of the repair units is a rule that is off in a new game; the games that use it set it, unless the
+     * game file sets the rule itself
+     */
+    if (config.human_team >= 0 && config.teams[config.human_team].human_config.upgrade) {
+        settings->SetNumericValue("repair_upgrades", 1);
+    }
+
     for (const auto& [key, value] : config.rules) {
         /* a key the settings do not have would be ignored silently: the test would not test what it says */
         constexpr int32_t missing{std::numeric_limits<int32_t>::min()};
@@ -599,6 +723,9 @@ void Autoplay_ApplySettings() {
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
         const bool is_used = team < static_cast<int32_t>(config.teams.size());
 
+        /* the human team too: it lands and buys its start units as a computer player does (its loadout), and becomes
+         * the human player when the first turn starts, see Autoplay_StartHumanTeam()
+         */
         settings->SetNumericValue(menu_team_player_setting[team], is_used ? TEAM_TYPE_COMPUTER : TEAM_TYPE_NONE);
         settings->SetNumericValue(menu_team_clan_setting[team], is_used ? config.teams[team].clan : TEAM_CLAN_RANDOM);
 
@@ -681,6 +808,8 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     int64_t ecospheres{0};
     int64_t ecospheres_off{0};
     int64_t power_short{0};
+    int64_t auto_units{0};
+    int64_t auto_idle{0};
     /* the squares within the scan range of the stationary units, each one counted once */
     std::vector<uint8_t> territory_map(static_cast<size_t>(std::max<int32_t>(ResourceManager_MapSize.x, 0)) *
                                            static_cast<size_t>(std::max<int32_t>(ResourceManager_MapSize.y, 0)),
@@ -778,6 +907,15 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
 
             if ((type == CONSTRCT || type == ENGINEER) && (!unit->GetTask() || unit->GetOrder() == ORDER_AWAIT)) {
                 ++builders_idle;
+            }
+
+            /* units on any Auto mode (helpers of a human player), and those that wait for orders without a task */
+            if (AutoUnits_IsAuto(unit)) {
+                ++auto_units;
+
+                if (!unit->GetTask() && (unit->GetOrder() == ORDER_AWAIT || unit->GetOrder() == ORDER_SENTRY)) {
+                    ++auto_idle;
+                }
             }
 
             switch (type) {
@@ -988,6 +1126,9 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     line["turns_left"] = Task_EstimateTurnsTillMissionEnd();
     line["power_short"] = power_short;
     line["ecospheres_off"] = ecospheres_off;
+    line["auto_units"] = auto_units;
+    line["auto_idle"] = auto_idle;
+    line["auto_safety_end_turns"] = Autoplay_SafetyEndTurns[team];
     line["turn_ms"] = Autoplay_LastTurnMs;
     line["wall_ms"] = static_cast<int64_t>(SDL_GetTicks() - Autoplay_StartTime);
 
@@ -1036,6 +1177,27 @@ void Autoplay_WriteConfigLines() {
 
         if (!entry.loadout.is_null()) {
             line["loadout"] = entry.loadout;
+        }
+
+        if (entry.human) {
+            const AutoplayHuman& human = entry.human_config;
+            json kinds = json::array();
+
+            for (const auto& [on, name] : {std::pair<bool, const char*>{human.survey, "survey"},
+                                           {human.bulldozer, "bulldozer"},
+                                           {human.repair, "repair"},
+                                           {human.upgrade, "upgrade"},
+                                           {human.supply, "supply"},
+                                           {human.scout, "scout"}}) {
+                if (on) {
+                    kinds.push_back(name);
+                }
+            }
+
+            line["human"] = {{"auto", kinds},
+                             {"areas", human.areas ? 1 : 0},
+                             {"follow", human.follow ? 1 : 0},
+                             {"wear", human.wear ? 1 : 0}};
         }
 
         const std::string text = line.dump() + "\n";
@@ -1426,6 +1588,399 @@ void Autoplay_RecordKill(uint16_t attacker_team, const UnitInfo* target) {
     }
 }
 
+/* ---- the human team of a test game ----
+ *
+ * The team is set up like the computer teams (it lands where the computer players do and buys its loadout), and at the
+ * start of the first turn it becomes the human player: TEAM_TYPE_PLAYER and GameManager_PlayerTeam. Nobody plays it, no
+ * unit gets an order but the ones the helpers give: at the start of every turn of the team the units of the kinds of
+ * the "human" entry that are not on Auto yet are put on Auto (new and captured units too), and the turn ends as a click
+ * on the End Turn button ends it, when nothing of the team is moving any more or after a fixed time.
+ */
+
+namespace {
+
+/* the human team waits at least this many ticks (one second of the game) before it ends its turn, the helpers start
+ * their jobs in the first ticks
+ */
+constexpr int32_t Autoplay_HumanMinTicks{24};
+
+/* a turn of the human team that is not over after this many ticks (50 seconds of the game) is ended anyway, and logged
+ * (auto_safety_end_turns of the metrics): something of the team is moving for too long or waits for a move that does
+ * not start
+ */
+constexpr int32_t Autoplay_HumanSafetyTicks{1200};
+
+/* half the side of the square work area around the landing site (item 54) */
+constexpr int32_t Autoplay_HumanAreaRadius{16};
+
+struct AutoplayHumanState {
+    bool started{false};
+    /* the turn the helpers were started for and the ticks of the team's turn so far */
+    int32_t turn{0};
+    int32_t ticks{0};
+    /* units put on Auto so far: every second one gets a work area */
+    int32_t switched{0};
+};
+
+AutoplayHumanState Autoplay_HumanState;
+
+/* the letters of the Auto modes of the unit for the log: s survey, b bulldozer, r repair, u upgrade, p supply, c scout,
+ * f follow, a work area
+ */
+std::string Autoplay_GetHelperFlags(const UnitInfo* unit) {
+    std::string flags;
+
+    if (unit->auto_survey) {
+        flags += 's';
+    }
+
+    if (unit->auto_bulldozer) {
+        flags += 'b';
+    }
+
+    if (unit->auto_repair) {
+        flags += 'r';
+    }
+
+    if (unit->auto_upgrade) {
+        flags += 'u';
+    }
+
+    if (unit->auto_supply) {
+        flags += 'p';
+    }
+
+    if (unit->auto_scout) {
+        flags += 'c';
+    }
+
+    if (unit->follow_target_id != Follow_NoTarget) {
+        flags += 'f';
+    }
+
+    if (unit->area_set) {
+        flags += 'a';
+    }
+
+    return flags;
+}
+
+/* the unit can be told what the popup menu of a unit on the map can tell it: alive, not stored or still being made */
+bool Autoplay_IsHelperCandidate(const UnitInfo* unit, uint16_t team) {
+    return unit->team == team && unit->hits > 0 && (unit->flags & SELECTABLE) && unit->GetOrder() != ORDER_IDLE;
+}
+
+/* puts the units of the human team on the Auto modes of the "human" entry that are not on yet, through the functions
+ * the Auto buttons of the popup menus call (units_manager.cpp), under the same conditions as the buttons (the kind of
+ * unit, the rule, the unit does not do the thing the button is left out for)
+ */
+void Autoplay_PutHelpersOnAuto(uint16_t team) {
+    const AutoplayHuman& config = Autoplay_Config.teams[team].human_config;
+    const Point start = UnitsManager_TeamMissionSupplies[team].starting_position;
+    std::vector<UnitInfo*> units;
+
+    for (SmartList<UnitInfo>* list : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
+        for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+            if (Autoplay_IsHelperCandidate(it->Get(), team)) {
+                units.push_back(it->Get());
+            }
+        }
+    }
+
+    for (UnitInfo* unit : units) {
+        const ResourceID type = unit->GetUnitType();
+        bool switched{false};
+
+        if (config.survey && type == SURVEYOR && !unit->auto_survey) {
+            UnitsManager_SetAutoSurvey(unit, true);
+            switched = true;
+        }
+
+        if (config.bulldozer && type == BULLDOZR && AutoBulldozers_IsOn() && !unit->auto_bulldozer &&
+            unit->GetOrder() != ORDER_CLEAR) {
+            UnitsManager_SetAutoBulldozer(unit, true);
+            switched = true;
+        }
+
+        if (config.repair && type == REPAIR && AutoRepair_IsOn() && !unit->auto_repair &&
+            unit->GetOrder() != ORDER_REPAIR && unit->GetOrder() != ORDER_UPGRADE) {
+            UnitsManager_SetAutoRepair(unit, true);
+            switched = true;
+        }
+
+        if (config.upgrade && type == REPAIR && AutoRepair_IsOn() && RepairUpgrade_IsOn() && !unit->auto_upgrade &&
+            unit->GetOrder() != ORDER_REPAIR && unit->GetOrder() != ORDER_UPGRADE) {
+            UnitsManager_SetAutoUpgrade(unit, true);
+            switched = true;
+        }
+
+        if (config.supply && type == SPLYTRCK && AutoSupply_IsOn() && !unit->auto_supply &&
+            unit->GetOrder() != ORDER_TRANSFER) {
+            UnitsManager_SetAutoSupply(unit, true);
+            switched = true;
+        }
+
+        if (config.scout && AutoScout_IsScoutType(type) && AutoScouting_IsOn() && !unit->auto_scout) {
+            UnitsManager_SetAutoScout(unit, true);
+            switched = true;
+        }
+
+        if (switched) {
+            ++Autoplay_HumanState.switched;
+
+            /* every second unit works inside a square around the landing site */
+            if (config.areas && !unit->area_set && (Autoplay_HumanState.switched & 1) == 0) {
+                AutoUnits_SetArea(unit, std::max(0, start.x - Autoplay_HumanAreaRadius),
+                                  std::max(0, start.y - Autoplay_HumanAreaRadius),
+                                  std::min<int32_t>(ResourceManager_MapSize.x - 1, start.x + Autoplay_HumanAreaRadius),
+                                  std::min<int32_t>(ResourceManager_MapSize.y - 1, start.y + Autoplay_HumanAreaRadius));
+            }
+
+            SDL_Log("Autoplay helpers: turn %i, unit %i (%s) on Auto%s.", GameManager_TurnCounter,
+                    static_cast<int>(unit->GetId()), ResourceManager_GetUnit(type).GetSingularName().data(),
+                    unit->area_set ? " with a work area" : "");
+        }
+    }
+
+    /* every tank that follows nobody follows another unit of the team, one that does not follow the tank (the first
+     * unit that is not a tank, else a tank)
+     */
+    if (config.follow) {
+        for (UnitInfo* tank : units) {
+            if (tank->GetUnitType() != TANK || tank->follow_target_id != Follow_NoTarget) {
+                continue;
+            }
+
+            for (const bool tanks : {false, true}) {
+                bool started{false};
+
+                for (UnitInfo* target : units) {
+                    if ((target->GetUnitType() == TANK) == tanks && Follow_StartFollowing(tank, target)) {
+                        started = true;
+
+                        break;
+                    }
+                }
+
+                if (started) {
+                    SDL_Log("Autoplay helpers: turn %i, unit %i (tank) follows unit %i.", GameManager_TurnCounter,
+                            static_cast<int>(tank->GetId()), static_cast<int>(tank->follow_target_id));
+
+                    break;
+                }
+            }
+        }
+    }
+}
+
+/* Work for the helpers (the "wear" key): every fourth turn the next unit of the team (in the order of the unit ids)
+ * loses half of its hit points and its ammunition, every fifth turn a small pile of debris appears on a free square
+ * near the landing site, as a fight would leave them. Nothing random: the random numbers of the game are not used.
+ */
+void Autoplay_WearHumanTeam(uint16_t team) {
+    const int32_t turn = GameManager_TurnCounter;
+    std::vector<UnitInfo*> units;
+
+    for (SmartList<UnitInfo>* list : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
+        for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+            if (Autoplay_IsHelperCandidate(it->Get(), team)) {
+                units.push_back(it->Get());
+            }
+        }
+    }
+
+    std::sort(units.begin(), units.end(), [](const UnitInfo* a, const UnitInfo* b) { return a->GetId() < b->GetId(); });
+
+    if (turn % 4 == 2 && !units.empty()) {
+        UnitInfo* const unit = units[static_cast<size_t>(turn / 4) % units.size()];
+        const int32_t base_hits = unit->GetBaseValues()->GetAttribute(ATTRIB_HITS);
+
+        unit->hits = std::clamp<int32_t>(base_hits / 2, 1, unit->hits);
+        unit->ammo = 0;
+
+        SDL_Log("Autoplay helpers: turn %i, unit %i (%s) damaged to %i hits.", turn, static_cast<int>(unit->GetId()),
+                ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(), static_cast<int>(unit->hits));
+    }
+
+    if (turn % 5 == 3) {
+        const Point start = UnitsManager_TeamMissionSupplies[team].starting_position;
+        const int32_t ring = 3 + (turn / 5) % 5;
+
+        /* the squares of the ring around the start, from a square that changes with the turn */
+        for (int32_t i = 0; i < 8 * ring; ++i) {
+            const int32_t step = (i + turn * 3) % (8 * ring);
+            Point square(start.x - ring, start.y - ring);
+
+            if (step < 2 * ring) {
+                square.x += step;
+
+            } else if (step < 4 * ring) {
+                square.x += 2 * ring;
+                square.y += step - 2 * ring;
+
+            } else if (step < 6 * ring) {
+                square.x += 2 * ring - (step - 4 * ring);
+                square.y += 2 * ring;
+
+            } else {
+                square.y += 2 * ring - (step - 6 * ring);
+            }
+
+            if (square.x < 0 || square.y < 0 || square.x >= ResourceManager_MapSize.x ||
+                square.y >= ResourceManager_MapSize.y ||
+                Access_IsAccessible(BULLDOZR, team, square.x, square.y, AccessModifier_SameClassBlocks) != 4) {
+                continue;
+            }
+
+            SmartPointer<UnitInfo> rubble = UnitsManager_DeployUnit(SMLRUBLE, team, nullptr, square.x, square.y, 0);
+
+            rubble->storage = 8;
+
+            SDL_Log("Autoplay helpers: turn %i, debris at [%i,%i].", turn, square.x + 1, square.y + 1);
+
+            break;
+        }
+    }
+}
+
+/* the log line of every unit of the human team that is on Auto, follows or is damaged, at the start of a turn: where it
+ * is, what it does and the task it has, for finding helpers that stand idle for many turns
+ */
+void Autoplay_LogHelpers(uint16_t team) {
+    int32_t count{0};
+
+    for (SmartList<UnitInfo>* list : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
+        for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+            const UnitInfo* unit = it->Get();
+
+            if (unit->team != team || unit->hits <= 0 ||
+                (!AutoUnits_IsAuto(unit) && unit->follow_target_id == Follow_NoTarget &&
+                 unit->hits >= unit->GetBaseValues()->GetAttribute(ATTRIB_HITS))) {
+                continue;
+            }
+
+            const std::string task = unit->GetTask() ? unit->GetTask()->WriteStatusLog() : std::string("none");
+
+            SDL_Log("Autoplay helper: turn %i, unit %i %s [%i,%i] %s hits %i/%i order %i/%i speed %i task %s.",
+                    GameManager_TurnCounter, static_cast<int>(unit->GetId()),
+                    ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(), unit->grid_x + 1,
+                    unit->grid_y + 1, Autoplay_GetHelperFlags(unit).c_str(), static_cast<int>(unit->hits),
+                    unit->GetBaseValues()->GetAttribute(ATTRIB_HITS), static_cast<int>(unit->GetOrder()),
+                    static_cast<int>(unit->GetOrderState()), static_cast<int>(unit->speed), task.c_str());
+
+            ++count;
+        }
+    }
+
+    /* the debris piles around the landing site, work for the bulldozers */
+    const Point start = UnitsManager_TeamMissionSupplies[team].starting_position;
+    int32_t debris{0};
+
+    for (auto it = UnitsManager_GroundCoverUnits.Begin(), it_end = UnitsManager_GroundCoverUnits.End(); it != it_end;
+         ++it) {
+        if (((*it).GetUnitType() == SMLRUBLE || (*it).GetUnitType() == LRGRUBLE) &&
+            std::abs((*it).grid_x - start.x) <= Autoplay_HumanAreaRadius &&
+            std::abs((*it).grid_y - start.y) <= Autoplay_HumanAreaRadius) {
+            ++debris;
+        }
+    }
+
+    SDL_Log("Autoplay helpers: turn %i, %i helpers, %i debris piles near the start.", GameManager_TurnCounter,
+            static_cast<int>(count), static_cast<int>(debris));
+}
+
+/* the human team becomes the human player, at the start of the first turn */
+void Autoplay_StartHumanTeam() {
+    const auto settings = ResourceManager_GetSettings();
+    const uint16_t team = static_cast<uint16_t>(Autoplay_Config.human_team);
+    CTInfo& info = UnitsManager_TeamInfo[team];
+
+    Autoplay_HumanState.started = true;
+
+    if (info.team_type != TEAM_TYPE_COMPUTER) {
+        Autoplay_Fail("the human team " + std::to_string(team + 1) + " is not set up (team type " +
+                      std::to_string(static_cast<int>(info.team_type)) + ")");
+    }
+
+    info.team_type = TEAM_TYPE_PLAYER;
+    settings->SetNumericValue(menu_team_player_setting[team], TEAM_TYPE_PLAYER);
+
+    GameManager_PlayerTeam = team;
+
+    /* the computer player had no turn yet, its units have no tasks; nothing of its AI runs for a human team */
+    for (SmartList<UnitInfo>* list : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
+        for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+            if ((*it).team == team) {
+                (*it).RemoveTasks();
+            }
+        }
+    }
+
+    const AutoplayHuman& config = Autoplay_Config.teams[team].human_config;
+
+    SDL_Log("Autoplay: team %i is the human player (no one plays it, its helpers do).", team + 1);
+
+    /* a rule that is off in the game file keeps its helper from working: say so */
+    for (const auto& [wanted, is_on, name] :
+         {std::tuple<bool, bool, const char*>{config.bulldozer, AutoBulldozers_IsOn(), "auto_bulldozers"},
+          {config.repair, AutoRepair_IsOn(), "auto_repair"},
+          {config.upgrade, RepairUpgrade_IsOn(), "repair_upgrades"},
+          {config.supply, AutoSupply_IsOn(), "auto_supply"},
+          {config.scout, AutoScouting_IsOn(), "auto_scouting"},
+          {config.follow, Follow_IsOn(), "follow_button"}}) {
+        if (wanted && !is_on) {
+            SDL_Log("Autoplay: the rule %s is off, the human team's helper does not work.", name);
+        }
+    }
+}
+
+}  // namespace
+
+void Autoplay_ProcessHumanTeam() {
+    if (Autoplay_Config.human_team < 0 || !Autoplay_HumanState.started) {
+        return;
+    }
+
+    const uint16_t team = static_cast<uint16_t>(Autoplay_Config.human_team);
+    const CTInfo& info = UnitsManager_TeamInfo[team];
+
+    /* only while the team plays its turn: not the turns of the others (turn based games), nor after End Turn */
+    if (info.team_type != TEAM_TYPE_PLAYER || info.finished_turn || GameManager_GameState != GAME_STATE_8_IN_GAME ||
+        GameManager_ActiveTurnTeam != team) {
+        return;
+    }
+
+    AutoplayHumanState& state = Autoplay_HumanState;
+
+    if (state.turn != GameManager_TurnCounter) {
+        state.turn = GameManager_TurnCounter;
+        state.ticks = 0;
+
+        if (Autoplay_Config.teams[team].human_config.wear) {
+            Autoplay_WearHumanTeam(team);
+        }
+
+        Autoplay_PutHelpersOnAuto(team);
+    }
+
+    ++state.ticks;
+
+    if (state.ticks >= Autoplay_HumanSafetyTicks) {
+        ++Autoplay_SafetyEndTurns[team];
+
+        SDL_Log(
+            "Autoplay: turn %i, the turn of the human team is ended after %i ticks, a unit of the team is still "
+            "moving or waits for a move.",
+            GameManager_TurnCounter, static_cast<int>(state.ticks));
+
+    } else if (state.ticks < Autoplay_HumanMinTicks || Access_AreTeamEventsPending(team)) {
+        return;
+    }
+
+    /* the End Turn button */
+    GameManager_DebugEndTurn();
+}
+
 void Autoplay_AfterLoad() {
     AutoplayConfig& config = Autoplay_Config;
 
@@ -1591,6 +2146,10 @@ void Autoplay_TurnStart(int32_t turn) {
 
     Autoplay_LastTurn = turn;
 
+    if (Autoplay_Config.human_team >= 0 && !Autoplay_HumanState.started) {
+        Autoplay_StartHumanTeam();
+    }
+
     /* the size of the task list of the computer players by task type, for finding tasks that pile up (a long list
      * makes every tick slower)
      */
@@ -1641,6 +2200,10 @@ void Autoplay_TurnStart(int32_t turn) {
 
     if (turn == Autoplay_Config.dump_turn && !Autoplay_Config.dump_file.empty()) {
         Autoplay_DumpState(Autoplay_Config.dump_file.c_str());
+    }
+
+    if (Autoplay_Config.human_team >= 0) {
+        Autoplay_LogHelpers(static_cast<uint16_t>(Autoplay_Config.human_team));
     }
 
     SDL_Log("Autoplay: turn %i, %i teams, %llu s.", turn, teams_alive,

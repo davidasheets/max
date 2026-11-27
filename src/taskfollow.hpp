@@ -105,6 +105,12 @@ public:
 /* the Follow button of the popup: ends following, or starts picking the unit to follow (or ends the picking) */
 void Follow_PopupClick(UnitInfo* unit);
 
+/* \p follower starts to follow \p target as a click on the target while picking does (the offset is the one they have
+ * now), without the picking; autoplay uses it for its human team. False, and nothing changes, when the follower has no
+ * Follow button now, the target is not valid or the target follows the follower.
+ */
+bool Follow_StartFollowing(UnitInfo* follower, UnitInfo* target);
+
 /* the cursor over the map square while the player picks the unit to follow */
 [[nodiscard]] uint8_t Follow_GetPickCursor(UnitInfo* follower, int32_t grid_x, int32_t grid_y);
 

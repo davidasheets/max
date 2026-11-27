@@ -30,6 +30,10 @@
  * without drawing and without waiting for the clock, writes metrics of every team to the output file of the JSON file
  * at the start of every turn, and ends the process when the turns are over or one team is left. Everything in the
  * game that differs for autoplay is behind Autoplay_IsOn(), a normal game never takes those branches.
+ *
+ * One team of the game file can be a human player that nobody plays ("human" in its entry, see
+ * Autoplay_ProcessHumanTeam()): its helpers (auto survey, bulldozers, repair, supply, scouting, work areas, Follow)
+ * then work in the game as they do for a player.
  */
 
 /* true when MAX_AUTOPLAY is set to a non-empty value */
@@ -82,6 +86,14 @@ void Autoplay_RecordDamage(uint16_t attacker_team, uint16_t target_team, int32_t
  */
 class UnitInfo;
 void Autoplay_RecordKill(uint16_t attacker_team, const UnitInfo* target);
+
+/* The human team of a test game (the "human" entry of a team, tools/aitest/README.md): the team is a human player that
+ * nobody plays. Called by the game once per tick while it waits for the human team to end its turn: at the start of the
+ * team's turn the units of the kinds of the entry that are not on Auto are put on Auto, then it ends the turn as the
+ * End Turn button does, once nothing of the team is moving, or after a time limit. Does nothing without a human team,
+ * while the team is not on turn and after it ended its turn.
+ */
+void Autoplay_ProcessHumanTeam();
 
 /* Called at the start of every game turn. Writes the metrics, and at the end of the game writes the final metrics and
  * ends the process.

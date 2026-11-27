@@ -209,6 +209,29 @@ Each arm is the entry of one team:
 - **`switches`:** experiment switches of `src/autoplay.hpp`: `no_end_estimate`, `reserve`, `constructor_cap`,
   `idle_ok`, `storage_cap`, `survey_ring`, `mine_reach`, `factory_per_mines`, `heavy_plant`, `builder_stock`.
 - **`loadout`:** start units, in the format of the loadout files.
+- **`human`:** makes the team a human player that nobody plays (at most one per game, and it needs a `loadout`), to
+  play the helpers that only a human team uses in a test game: auto survey, auto bulldozers, auto repair and auto
+  upgrade, auto supply, auto scouting, work areas, Follow, the moves of auto units at the start and end of the turn and
+  the checks for enemy fire. The team lands and buys its loadout like a computer player and becomes the human player
+  when the first turn starts; it builds nothing and attacks nothing. At the start of each of its turns every unit of a
+  kind below that is not on Auto yet is put on Auto (new and captured units too), and it ends its turn as the End Turn
+  button does, once none of its units is moving, or after 1200 ticks (50 seconds of the game; this safety net is
+  logged and counted in `auto_safety_end_turns`). The object is empty (`{}`) for everything, or holds:
+  - `auto`: the kinds to put on Auto, a list of `survey`, `bulldozer`, `repair`, `upgrade`, `supply`, `scout` (the
+    default is all of them; `upgrade` switches the rule Repair units upgrade on, which is off in a new game);
+  - `areas` (default true): every second unit that is put on Auto gets a work area, a square of 33 x 33 squares around
+    the landing site;
+  - `follow` (default true): every tank follows another unit of the team (one that is not a tank first);
+  - `wear` (default true): there is work for the helpers. Every fourth turn the next unit of the team loses half of its
+    hit points and its ammunition, every fifth turn a small pile of debris appears near the landing site (nothing
+    random, the random numbers of the game are not used).
+
+  `loadouts/helpers.json` is a loadout for it (3 surveyors, 2 bulldozers, 2 repair units, 2 supply trucks, 2 scouts, an
+  AWAC, 2 tanks and the free constructor and engineer; 178 of the 250 credits), `specs/helpers.json` and
+  `specs/helpers_turn_based.json` play it against 3 computer players on four planets, with the computer players
+  attacking it (`war`) and, with `ai_targeting` Balanced and the human bias at -1000, leaving it alone (`peace`). The
+  log (`stdout.txt` of the game) has a line per helper and turn (`Autoplay helper: turn, unit, position, Auto modes,
+  hit points, order, task`) to find units that stand idle while there is work.
 
 The arm's name becomes part of the team's label in the report.
 
@@ -231,6 +254,9 @@ The metrics are one JSON line per team at the start of every turn and a final li
   platforms and mines excluded), each square once;
 - `mines_lost`, `builders_lost`: the team's mining stations and builders (constructors, engineers, surveyors)
   destroyed by enemies, to see how much raids cost;
+- `auto_units`, `auto_idle`: the units of the team on any Auto mode, and of those the units without a task that wait for
+  orders at the start of the turn (a unit that gave up and is put on Auto again at the start of its turn counts as
+  idle); `auto_safety_end_turns`: the turns of the human team that the time limit ended (all 0 without a `human` team);
 - `turn_ms`.
 
 The report shows, per arm:

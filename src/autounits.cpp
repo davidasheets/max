@@ -600,16 +600,20 @@ void AutoUnits_AreaClick(UnitInfo* unit, int32_t grid_x, int32_t grid_y) {
     }
 
     /* the second corner finishes the picking; the rectangle of the two corners is the work area */
-    unit->area_x0 = static_cast<int16_t>(std::min<int32_t>(AutoUnits_AreaCorner.x, grid_x));
-    unit->area_y0 = static_cast<int16_t>(std::min<int32_t>(AutoUnits_AreaCorner.y, grid_y));
-    unit->area_x1 = static_cast<int16_t>(std::max<int32_t>(AutoUnits_AreaCorner.x, grid_x));
-    unit->area_y1 = static_cast<int16_t>(std::max<int32_t>(AutoUnits_AreaCorner.y, grid_y));
-    unit->area_set = true;
-    unit->area_mode = false;
+    AutoUnits_SetArea(unit, AutoUnits_AreaCorner.x, AutoUnits_AreaCorner.y, grid_x, grid_y);
     AutoUnits_AreaCornerSet = false;
 
     GameManager_UpdateInfoDisplay(unit);
     GameManager_UpdateDrawBounds();
+}
+
+void AutoUnits_SetArea(UnitInfo* unit, int32_t grid_x0, int32_t grid_y0, int32_t grid_x1, int32_t grid_y1) {
+    unit->area_x0 = static_cast<int16_t>(std::min(grid_x0, grid_x1));
+    unit->area_y0 = static_cast<int16_t>(std::min(grid_y0, grid_y1));
+    unit->area_x1 = static_cast<int16_t>(std::max(grid_x0, grid_x1));
+    unit->area_y1 = static_cast<int16_t>(std::max(grid_y0, grid_y1));
+    unit->area_set = true;
+    unit->area_mode = false;
 }
 
 std::string AutoUnits_AreaSaveState() {

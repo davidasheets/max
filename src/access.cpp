@@ -2301,18 +2301,35 @@ static bool Access_IsMovingInTransit(const UnitInfo& unit) {
                                   unit.GetOrder() == ORDER_MOVE_TO_ATTACK);
 }
 
+/* the unit is in the middle of something the end of a turn waits for: a move, a shot, an explosion ... */
+static bool Access_IsTaskEventPending(const UnitInfo& unit) {
+    return unit.GetOrder() == ORDER_FIRE || unit.GetOrder() == ORDER_EXPLODE || unit.GetOrder() == ORDER_ACTIVATE ||
+           unit.GetOrder() == ORDER_AWAIT_TAPE_POSITIONING || unit.GetOrder() == ORDER_AWAIT_DISABLE_UNIT ||
+           unit.GetOrder() == ORDER_AWAIT_STEAL_UNIT || unit.GetOrder() == ORDER_AWAIT_SCALING ||
+           unit.GetOrderState() == ORDER_STATE_DESTROY || UnitState_IsAirTransition(unit) ||
+           Access_IsMovingInTransit(unit) ||
+           (unit.GetOrder() == ORDER_MOVE && unit.GetOrderState() != ORDER_STATE_EXECUTING_ORDER) ||
+           (unit.GetOrder() == ORDER_MOVE_TO_UNIT && unit.GetOrderState() != ORDER_STATE_EXECUTING_ORDER) ||
+           (unit.GetOrder() == ORDER_MOVE_TO_ATTACK && unit.GetOrderState() != ORDER_STATE_EXECUTING_ORDER) ||
+           unit.GetOrderState() == ORDER_STATE_INIT;
+}
+
+bool Access_AreTeamEventsPending(uint16_t team) {
+    for (int32_t i = std::size(Access_UnitsLists) - 1; i >= 0; --i) {
+        for (auto it = Access_UnitsLists[i]->Begin(), it_end = Access_UnitsLists[i]->End(); it != it_end; ++it) {
+            if ((*it).team == team && Access_IsTaskEventPending(*it)) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
 bool Access_AreTaskEventsPending() {
     for (int32_t i = std::size(Access_UnitsLists) - 1; i >= 0; --i) {
         for (auto it = Access_UnitsLists[i]->Begin(), it_end = Access_UnitsLists[i]->End(); it != it_end; ++it) {
-            if ((*it).GetOrder() == ORDER_FIRE || (*it).GetOrder() == ORDER_EXPLODE ||
-                (*it).GetOrder() == ORDER_ACTIVATE || (*it).GetOrder() == ORDER_AWAIT_TAPE_POSITIONING ||
-                (*it).GetOrder() == ORDER_AWAIT_DISABLE_UNIT || (*it).GetOrder() == ORDER_AWAIT_STEAL_UNIT ||
-                (*it).GetOrder() == ORDER_AWAIT_SCALING || (*it).GetOrderState() == ORDER_STATE_DESTROY ||
-                UnitState_IsAirTransition(*it) || Access_IsMovingInTransit(*it) ||
-                ((*it).GetOrder() == ORDER_MOVE && (*it).GetOrderState() != ORDER_STATE_EXECUTING_ORDER) ||
-                ((*it).GetOrder() == ORDER_MOVE_TO_UNIT && (*it).GetOrderState() != ORDER_STATE_EXECUTING_ORDER) ||
-                ((*it).GetOrder() == ORDER_MOVE_TO_ATTACK && (*it).GetOrderState() != ORDER_STATE_EXECUTING_ORDER) ||
-                (*it).GetOrderState() == ORDER_STATE_INIT) {
+            if (Access_IsTaskEventPending(*it)) {
                 if ((*it).GetOrderState() == ORDER_STATE_NEW_ORDER && (*it).team == GameManager_PlayerTeam &&
                     !ResourceManager_GetPathsManager().HasRequest(it->Get())) {
                     if ((*it).path != nullptr) {

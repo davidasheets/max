@@ -342,6 +342,17 @@ UnitInfo* Follow_GetPickAt(UnitInfo* follower, int32_t grid_x, int32_t grid_y) {
 
 }  // namespace
 
+bool Follow_StartFollowing(UnitInfo* follower, UnitInfo* target) {
+    if (!Follow_IsButtonAvailable(follower) || !Follow_IsValidTarget(follower, target) ||
+        Follow_WouldLoop(follower, target)) {
+        return false;
+    }
+
+    Follow_Start(follower, target);
+
+    return true;
+}
+
 void Follow_PopupClick(UnitInfo* unit) {
     if (unit->follow_target_id != Follow_NoTarget) {
         /* the button is pressed while the unit follows: it stops */

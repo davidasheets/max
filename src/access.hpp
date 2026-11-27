@@ -111,6 +111,11 @@ UnitInfo* Access_GetReceiverUnit(UnitInfo* unit, int32_t grid_x, int32_t grid_y)
 UnitInfo* Access_GetTeamBuilding(uint16_t team, int32_t grid_x, int32_t grid_y);
 void Access_MultiSelect(UnitInfo* unit, Rect* bounds);
 bool Access_AreTaskEventsPending();
+
+/* like Access_AreTaskEventsPending() for the units of one team, and without its side effects (it starts no path
+ * requests): a unit of the team is moving, firing or exploding, or waits for its move to start
+ */
+[[nodiscard]] bool Access_AreTeamEventsPending(uint16_t team);
 bool Access_ProcessNewGroupOrder(UnitInfo* unit);
 void Access_UpdateMultiSelection(UnitInfo* unit);
 void Access_TriggerEnemyMine(uint16_t team, int32_t grid_x, int32_t grid_y);
