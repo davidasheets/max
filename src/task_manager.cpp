@@ -286,6 +286,7 @@ void TaskManager::CheckComputerReactions() {
                 for (auto it = units_to_check.Begin(), it_end = units_to_check.End(); it != it_end; ++it) {
                     /* a destroyed unit never reacts again */
                     if ((*it).hits <= 0) {
+                        units_to_check_set.erase(it->Get());
                         units_to_check.Remove(*it);
 
                         continue;
@@ -301,6 +302,7 @@ void TaskManager::CheckComputerReactions() {
                             Task_RetreatIfNecessary(nullptr, it->Get(), Ai_DetermineCautionLevel(it->Get()));
                         }
 
+                        units_to_check_set.erase(it->Get());
                         units_to_check.Remove(*it);
 
                         if (!TickTimer_HaveTimeToThink()) {
@@ -350,7 +352,7 @@ void TaskManager::EnqueueUnitForReactionCheck(UnitInfo& unit) {
      * (no moves left, busy) stayed in the list, which grew to tens of thousands of entries in long games and was walked
      * on every tick
      */
-    if (units_to_check.Find(unit) == units_to_check.End()) {
+    if (units_to_check_set.insert(&unit).second) {
         units_to_check.PushBack(unit);
     }
 }
@@ -518,6 +520,7 @@ void TaskManager::Clear() {
     normal_reminders.Clear();
     priority_reminders.Clear();
     units_to_check.Clear();
+    units_to_check_set.clear();
     task_offers.clear();
     task_offers_turn = -1;
 
@@ -755,9 +758,10 @@ void TaskManager::RemoveDestroyedUnit(UnitInfo* unit) {
 }
 
 void TaskManager::AddSpottedUnit(UnitInfo* unit) {
-    for (auto it = tasks.Begin(), it_end = tasks.End(); it != it_end; ++it) {
-        (*it).EventEnemyUnitSpotted(*unit);
-    }
+    /* no task does anything on this event (Task and TaskKillUnit have empty handlers), walking every task of every team
+     * for each sighting cost about 2% of a long game; the event is kept for a task that will need it
+     */
+    (void)unit;
 }
 
 uint32_t TaskManager::GetRemindersCount() const { return normal_reminders.GetCount() + priority_reminders.GetCount(); }

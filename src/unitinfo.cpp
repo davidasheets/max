@@ -639,8 +639,6 @@ void UnitInfo::Init() {
     }
 }
 
-bool UnitInfo::IsVisibleToTeam(uint16_t team) const { return visible_to_team[team]; }
-
 void UnitInfo::SetEnemy(UnitInfo* enemy) { enemy_unit = enemy; }
 
 UnitInfo* UnitInfo::GetEnemy() const { return enemy_unit.Get(); }
@@ -722,8 +720,6 @@ void UnitInfo::SetBaseValues(UnitValues* unit_values) { base_values = unit_value
 UnitValues* UnitInfo::GetBaseValues() const { return base_values.Get(); }
 
 bool UnitInfo::IsDetectedByTeam(uint16_t team) const { return (spotted_by_team[team] || visible_to_team[team]); }
-
-Complex* UnitInfo::GetComplex() const { return complex.Get(); }
 
 SmartPointer<UnitInfo> UnitInfo::MakeCopy() {
     SmartPointer<UnitInfo> copy = new (std::nothrow) UnitInfo(*this);
@@ -5037,15 +5033,11 @@ Unit::SfxType UnitInfo::SetSfxType(Unit::SfxType sound) noexcept {
     return previous_sound;
 }
 
-[[nodiscard]] ResourceID UnitInfo::GetUnitType() const noexcept { return unit_type; }
-
 void UnitInfo::SetUnitType(const ResourceID unit_type) noexcept {
     SDL_assert(unit_type < UNIT_END);
 
     this->unit_type = unit_type;
 }
-
-[[nodiscard]] UnitOrderType UnitInfo::GetOrder() const noexcept { return orders; }
 
 UnitOrderType UnitInfo::SetOrder(const UnitOrderType order) noexcept {
     auto previous_order{this->orders};
@@ -5064,8 +5056,6 @@ UnitOrderType UnitInfo::SetPriorOrder(const UnitOrderType order) noexcept {
 
     return previous_order;
 }
-
-UnitOrderStateType UnitInfo::GetOrderState() const noexcept { return state; }
 
 UnitOrderStateType UnitInfo::SetOrderState(const UnitOrderStateType order_state) noexcept {
     auto previous_order_state{this->state};

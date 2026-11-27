@@ -2997,9 +2997,10 @@ void UnitsManager_ClearPins(SmartList<UnitInfo>* units) {
 }
 
 void UnitsManager_PerformAutoSurvey(UnitInfo* unit) {
-    if (GameManager_PlayMode != PLAY_MODE_UNKNOWN) {
+    /* asked for every waiting unit on every tick: the cheap test of the unit first */
+    if (unit->auto_survey && GameManager_PlayMode != PLAY_MODE_UNKNOWN) {
         if (GameManager_IsActiveTurn(unit->team)) {
-            if (unit->auto_survey && unit->speed) {
+            if (unit->speed) {
                 if (!Remote_IsNetworkGame || !UnitsManager_TeamInfo[unit->team].finished_turn) {
                     if (UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_COMPUTER ||
                         UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_REMOTE) {

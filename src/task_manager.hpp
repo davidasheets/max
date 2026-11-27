@@ -23,6 +23,7 @@
 #define TASK_MANAGER_HPP
 
 #include <unordered_map>
+#include <unordered_set>
 
 #include "reminders.hpp"
 #include "taskobtainunits.hpp"
@@ -64,6 +65,8 @@ class TaskManager {
     SmartList<Reminder> normal_reminders;
     SmartList<Reminder> priority_reminders;
     SmartList<UnitInfo> units_to_check;
+    /* the units of units_to_check, to find one without walking the list (it is asked on every reaction event) */
+    std::unordered_set<const UnitInfo*> units_to_check_set;
     uint32_t reminder_counter;
 
     /* how often each unit was offered to the tasks in the current turn (FindTaskForUnit); a unit that a task takes and

@@ -93,6 +93,4 @@ void SpottedUnit::UpdatePositionIfVisible() {
     }
 }
 
-UnitInfo* SpottedUnit::GetUnit() const { return unit.Get(); }
-
 uint16_t SpottedUnit::GetTeam() const { return team; }

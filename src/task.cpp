@@ -435,8 +435,6 @@ bool Task::IsScheduledForTurnEnd() const { return m_scheduled_for_turn_end; }
 
 void Task::ChangeIsScheduledForTurnEnd(bool value) { m_scheduled_for_turn_end = value; }
 
-uint16_t Task::GetTeam() const { return m_team; }
-
 Task* Task::GetParent() { return m_parent.Get(); }
 
 void Task::SetParent(Task* task) { m_parent = task; }

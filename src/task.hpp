@@ -314,7 +314,7 @@ public:
      *
      * \return Team ID.
      */
-    uint16_t GetTeam() const;
+    uint16_t GetTeam() const { return m_team; }
 
     /**
      * \brief Gets the unique identifier for this task instance.

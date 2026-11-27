@@ -49,7 +49,7 @@ public:
     void UpdatePosition();
     void UpdatePositionIfVisible();
 
-    UnitInfo* GetUnit() const;
+    UnitInfo* GetUnit() const { return unit.Get(); }
 
     uint16_t GetTeam() const;
 };

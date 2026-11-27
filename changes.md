@@ -462,6 +462,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   - the attack request explosion is capped;
   - the threat map cache is larger;
   - each team's view of the enemy is cached;
+  - the getters the game calls for every unit on every tick (type, order, state, visibility, complex, a task's team)
+    are inline, the reaction check finds a queued unit without walking its list, and the enemy sighting event no longer
+    walks every task (no task handles it): about 7% faster (#111);
   - builder types and small Lua scripts are cached;
   - settings lookups allocate nothing;
   - idle units skip their animation step.

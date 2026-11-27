@@ -162,7 +162,7 @@ public:
      *
      * \returns one of the ResourceID enum values below UNIT_END
      */
-    [[nodiscard]] ResourceID GetUnitType() const noexcept;
+    [[nodiscard]] ResourceID GetUnitType() const noexcept { return unit_type; }
 
     /**
      * Set type of unit.
@@ -176,7 +176,7 @@ public:
      *
      * \returns one of the UnitOrderType enum values.
      */
-    [[nodiscard]] UnitOrderType GetOrder() const noexcept;
+    [[nodiscard]] UnitOrderType GetOrder() const noexcept { return orders; }
 
     /**
      * Set current order of unit. The prior order is not changed.
@@ -206,7 +206,7 @@ public:
      *
      * \returns one of the UnitOrderStateType enum values.
      */
-    [[nodiscard]] UnitOrderStateType GetOrderState() const noexcept;
+    [[nodiscard]] UnitOrderStateType GetOrderState() const noexcept { return state; }
 
     /**
      * Set current order state of unit. The prior order state is not changed.
@@ -236,7 +236,7 @@ public:
     void FileLoad(SmartFileReader& file) noexcept;
     void FileSave(SmartFileWriter& file) noexcept;
     static int32_t GetDrawLayer(ResourceID unit_type);
-    bool IsVisibleToTeam(uint16_t team) const;
+    bool IsVisibleToTeam(uint16_t team) const { return visible_to_team[team]; }
     void SetEnemy(UnitInfo* enemy);
     UnitInfo* GetEnemy() const;
     uint16_t GetId() const;
@@ -251,7 +251,7 @@ public:
     void SetBaseValues(UnitValues* unit_values);
     UnitValues* GetBaseValues() const;
     bool IsDetectedByTeam(uint16_t team) const;
-    Complex* GetComplex() const;
+    Complex* GetComplex() const { return complex.Get(); }
     int32_t GetLayingState() const;
     void SetLayingState(int32_t state);
     void ClearPins();
