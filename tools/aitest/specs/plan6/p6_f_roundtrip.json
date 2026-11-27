@@ -1,0 +1,45 @@
+{
+  "name": "p6_f_roundtrip",
+  "turns": 100,
+  "maps": [
+    "GREEN_3",
+    "DESERT_6",
+    "SNOW_2",
+    "CRATER_3"
+  ],
+  "seeds": [
+    741,
+    742,
+    743,
+    744,
+    745,
+    746,
+    747,
+    748,
+    749,
+    750
+  ],
+  "teams": 4,
+  "layout": "rotate",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 300,
+    "timeout": 600
+  },
+  "arms": {
+    "Balanced": {
+      "economy": "Balanced"
+    }
+  },
+  "roundtrip": {
+    "games": 40,
+    "save_turn": 50
+  }
+}

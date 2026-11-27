@@ -62,6 +62,11 @@ if [ -n "$MISSING" ]; then
     exit 2
 fi
 
+# AITEST_BUILD_ONLY=1: only build and check (roundtrip_plan.py plays the games itself)
+if [ -n "${AITEST_BUILD_ONLY:-}" ]; then
+    exit 0
+fi
+
 echo "aitest: $EXPERIMENT with $JOBS games at once, run root $AITEST_RUN_ROOT"
 # the timeout of a game is 3 x turns x AITEST_SEC_PER_TURN x teams / 4 seconds (default 1: 450 s for 4 teams and 900 s
 # for 8 teams of 150 turns)

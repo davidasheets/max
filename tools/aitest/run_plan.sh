@@ -34,7 +34,15 @@ for SPEC in $(ls "$PLAN"/*.json | sort); do
     fi
     echo "=== $NAME ($(date '+%Y-%m-%d %H:%M')) ==="
     STATUS=0
-    "$HERE/aitest.sh" run "$SPEC" "$JOBS" "$TIMEOUT" || STATUS=$?
+    if python3 -c 'import json,sys; sys.exit(0 if "roundtrip" in json.load(open(sys.argv[1])) else 1)' "$SPEC"; then
+        # save and load round trips: build, then roundtrip_plan.py plays the pairs
+        AITEST_BUILD_ONLY=1 "$HERE/run_local.sh" "$SPEC" || STATUS=$?
+        if [ "$STATUS" -eq 0 ]; then
+            python3 "$HERE/roundtrip_plan.py" "$SPEC" "$JOBS" || STATUS=$?
+        fi
+    else
+        "$HERE/aitest.sh" run "$SPEC" "$JOBS" "$TIMEOUT" || STATUS=$?
+    fi
     if [ "$STATUS" -eq 130 ]; then
         echo "stopped; run the same command again to go on where it stopped"
         echo "counting the results of the plan (a few seconds; Ctrl+C skips it)..."

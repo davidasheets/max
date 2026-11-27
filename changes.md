@@ -539,6 +539,11 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   - Game variants (`variants`, e.g. the rules with `original_game` on and off; `rules` sets any rule of a game) are
     compared game by game; `repeat` plays each game more than once and `tools/aitest/same_result.py` checks that the
     copies play out the same.
+  - Save and load round trips (`tools/aitest/roundtrip.py`): a game saved at a turn and loaded as a player loads it is
+    compared with the same game played straight through, unit by unit right after the load and turn by turn after;
+    `"roundtrip"` in a spec plays many of them in a plan with a summary report (`roundtrip_plan.py`).
+  - Crash sweeps (`tools/aitest/make_sweep.py`, or `"sweep"` in a spec): many short games with random settings, teams,
+    rules and AI economy values, to find crashes, asserts and hangs.
   - One game of an experiment can be played again on its own (`aitest game SPEC GAME_ID`), with a summary of its
     slowest turns.
   - Writes reports in Markdown and CSV.

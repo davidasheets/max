@@ -65,7 +65,15 @@ save (after the economy and build progress of the turn, before the computer play
 player does and plays the rest. It prints whether the state of every unit and team right after the load is the same as
 when it was saved, and the first turn where B's records differ from A's. The game keys behind it: `save_turn` and
 `save_file` (A), `player_load` (B: keeps the save's random numbers and statistics), `dump_turn` and `dump_file` (both:
-the state of the units and teams at the start of that turn, as JSON).
+the state of the units and teams at the start of that turn, as JSON). It also writes `result.json` (the state
+differences, the first difference in play from the turn after the save, and the final asset values of A and B).
+
+Many round trips at once: a spec with `"roundtrip": {"games": 40, "save_turn": 50}` (an ordinary spec otherwise) in a
+plan folder is played by `tools/aitest/roundtrip_plan.py SPEC [JOBS] [--binary BIN]`, which `run_plan.sh` calls for
+it after building. It plays `games` of the experiment's games (spread evenly) as round trips, skips pairs that already
+have a result, and writes `results/NAME/roundtrip-report.md`: how many loaded games have a different state, and how
+far the final assets of B are from A's (the games go apart after a load because the computer players build their tasks
+again; the gap shows how much that matters).
 
 ### Crash sweep
 
@@ -79,6 +87,10 @@ based or simultaneous, every victory type, random rules (sometimes Original game
 economy values. Played with a debug build the asserts are on; the failures are in `results/sweep/failures.jsonl`, and
 `grep -h "Assertion failure" results/sweep/*.log` finds asserts that did not stop a game. A game that keeps running
 without reaching a new turn is a hang: `gdb -p PID -batch -ex bt` shows where.
+
+A spec with `"sweep": {"games": 1000, "seed": 61}` (and optionally `"timeout"`, the most seconds a game may take) makes
+the same games through `make_experiment.py`, so a sweep can be part of a plan folder and runs with the release build
+like the other experiments; the plan report counts its finished games and safety nets, the plan status its failures.
 
 ### A whole test plan
 
@@ -143,6 +155,8 @@ Copy `specs/example.json` and change it:
 | `layout` | `rotate` (default): every game has all arms, rotated through the team slots so that each arm starts from every slot. Use it to compare arms against each other. `versus_first`: the first arm is the base; every other arm plays one game per slot with base teams in all other slots. Use it to test one change against the base. |
 | `variants` | Game settings that hold for the whole game, e.g. the rules: `{"today": {}, "original": {"rules": {"original_game": 1}}}` plays every game once per variant, with the variant's settings over those of `game`. The variant's name goes into the game id and after the arm name in the tag (`Balanced_original`). The plan report compares each variant with the first, game by game (same map, seed and slot order). |
 | `repeat` | Plays every game this many times (ids ending in `_rep2`, `_rep3` ...). `same_result.py RESULTS_DIR` compares the copies turn by turn and names the first value that differs; the plan report counts only the first copy and says how many copies differ. |
+| `sweep` | Instead of maps, seeds and arms: `{"games": N, "seed": S}` makes N games with random settings as `make_sweep.py` does (ids `NAME_0000` ...); `timeout` next to it caps the seconds of every game. |
+| `roundtrip` | `{"games": N, "save_turn": T}`: the plan plays N of the experiment's games as save and load round trips (`roundtrip_plan.py`) instead of playing them once. |
 | `load` | A save file (`.dta`) to start from instead of a new map. Its human teams become computer players, the arms apply to the teams of the save in order, and `maps` and the world settings are ignored. |
 
 ### Keys inside `game`

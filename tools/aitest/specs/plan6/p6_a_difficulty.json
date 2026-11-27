@@ -1,0 +1,57 @@
+{
+  "name": "p6_a_difficulty",
+  "turns": 150,
+  "maps": [
+    "GREEN_3",
+    "DESERT_6",
+    "SNOW_2",
+    "CRATER_3"
+  ],
+  "seeds": [
+    701,
+    702,
+    703,
+    704,
+    705,
+    706
+  ],
+  "teams": 4,
+  "layout": "rotate",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 300,
+    "timeout": 450
+  },
+  "arms": {
+    "Balanced": {
+      "economy": "Balanced"
+    }
+  },
+  "variants": {
+    "expert": {
+      "opponent": "expert"
+    },
+    "clueless": {
+      "opponent": "clueless"
+    },
+    "apprentice": {
+      "opponent": "apprentice"
+    },
+    "average": {
+      "opponent": "average"
+    },
+    "master": {
+      "opponent": "master"
+    },
+    "god": {
+      "opponent": "god"
+    }
+  }
+}

@@ -207,6 +207,29 @@ def main():
         with open(os.path.join(args.plan, spec_file)) as f:
             spec = json.load(f)
         name = spec.get("name") or spec_file[:-len(".json")]
+        if "roundtrip" in spec:
+            # round trips are played and summed up by roundtrip_plan.py
+            summary = os.path.join(HERE, "results", name, "roundtrip-report.md")
+            out.append("## %s\n" % name)
+            if os.path.exists(summary):
+                out += [line for line in open(summary).read().splitlines()[2:5] if line] + [""]
+                out.append("Details: results/%s/roundtrip-report.md\n" % name)
+            else:
+                out.append("Not played yet.\n")
+            continue
+        if "sweep" in spec:
+            # random settings: no arms to compare, the failures (plan_status.py) and the safety nets are what count
+            games = load(os.path.join(HERE, "results", name), version, set())
+            nets = [0, 0]
+            for game in games:
+                for record in game["at"]["final"].values():
+                    nets[0] += record.get("offer_limit_units", 0)
+                    nets[1] += record.get("round_limit_turns", 0)
+            out.append("## %s\n" % name)
+            out.append("%d games with random settings finished; safety nets: %d units offered too often, %d turns ended "
+                       "by the round limit. Failed games: see the plan status (timeouts, crashes).\n" % (
+                           len(games), nets[0], nets[1]))
+            continue
         turns = int(spec.get("turns", 100))
         step = 50 if turns <= 200 else 100
         games = load(os.path.join(HERE, "results", name), version, set(range(step, turns, step)))

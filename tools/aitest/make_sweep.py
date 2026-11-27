@@ -36,19 +36,13 @@ def economy_ranges():
     return ranges
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--games", type=int, default=200)
-    parser.add_argument("--seed", type=int, default=1)
-    parser.add_argument("--name", default="sweep")
-    parser.add_argument("--out", default=None)
-    args = parser.parse_args()
-
-    rng = random.Random(args.seed)
+def generate(count, seed, name):
+    """the games of a sweep: count games with settings drawn from seed, ids name_000 ..."""
+    rng = random.Random(seed)
     ranges = economy_ranges()
     games = []
 
-    for i in range(args.games):
+    for i in range(count):
         teams = []
         for _ in range(rng.choice([2, 3, 4, 4, 4, 5, 6, 8])):
             team = {"strategy": rng.randint(0, 10), "clan": rng.randint(0, 8)}
@@ -66,7 +60,7 @@ def main():
 
         turns = rng.choice([40, 60, 80, 100, 120])
         victory = rng.choice(["duration", "duration", "score", "elimination"])
-        game = {"id": "%s_%03d" % (args.name, i), "seed": 1000 + i, "world": rng.choice(PLANETS), "turns": turns,
+        game = {"id": "%s_%04d" % (name, i), "seed": 1000 + i, "world": rng.choice(PLANETS), "turns": turns,
                 "teams": teams, "opponent": rng.choice(["average", "expert", "master", "god"]),
                 "start_gold": rng.choice([0, 75, 150, 250]), "raw_resource": rng.randint(0, 2),
                 "fuel_resource": rng.randint(0, 2), "gold_resource": rng.randint(0, 2),
@@ -82,6 +76,19 @@ def main():
         if rules:
             game["rules"] = rules
         games.append(game)
+
+    return games
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--games", type=int, default=200)
+    parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--name", default="sweep")
+    parser.add_argument("--out", default=None)
+    args = parser.parse_args()
+
+    games = generate(args.games, args.seed, args.name)
 
     path = args.out or os.path.join(HERE, "experiments", args.name + ".json")
     os.makedirs(os.path.dirname(path), exist_ok=True)

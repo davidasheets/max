@@ -50,6 +50,12 @@ compared between games, not between teams of one game). The variant's name goes 
 in the tag ("Balanced_original"). plan_report.py compares each variant with the first one, game by game (same map, seed
 and slot order).
 
+Crash sweep: "sweep": {"games": 1000, "seed": 1} makes that many short games with random settings (make_sweep.py)
+instead of arms, maps and seeds; "timeout" in the spec's top level or "game" caps each game.
+
+Save and load round trip: a spec with "roundtrip": {"games": 40, "save_turn": 50} is played by roundtrip_plan.py
+(run_plan.sh calls it): the first games of the experiment are each played twice, saved and loaded, see roundtrip.py.
+
 Same game, same result: "repeat": 2 (or more) plays every game that many times (ids ending in _rep2, _rep3 ...);
 same_result.py compares the copies turn by turn, and plan_report.py counts only the first copy.
 
@@ -74,6 +80,23 @@ def main():
         spec = json.load(f)
 
     name = spec.get("name") or os.path.splitext(os.path.basename(args.spec))[0]
+
+    if "sweep" in spec:
+        sys.path.insert(0, HERE)
+        import make_sweep
+
+        sweep = spec["sweep"]
+        games = make_sweep.generate(int(sweep.get("games", 200)), int(sweep.get("seed", 1)), name)
+        timeout = spec.get("timeout", spec.get("game", {}).get("timeout"))
+        if timeout:
+            for game in games:
+                game["timeout"] = min(int(timeout), game["timeout"])
+        path = args.out or os.path.join(HERE, "experiments", name + ".json")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f:
+            json.dump(games, f, indent=1)
+        print("%s: %d games -> %s" % (name, len(games), path))
+        return
     arms = spec["arms"]
     if not isinstance(arms, dict) or not arms:
         sys.exit("arms must be a non-empty object of name: team entry")

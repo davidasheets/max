@@ -120,15 +120,32 @@ def main():
         print("    " + line)
 
     same_result.IGNORED |= NOT_SAVED
-    ra = {k: v for k, v in same_result.records(a_records).items() if (k[0] or 0) >= save_turn}
-    rb = same_result.records(b_records)
+    # the records of the save turn itself are written before the loaded game has built its computer players' tasks
+    # again (idle builders etc.); the state dump compares that turn, the play starts at the next one
+    ra = {k: v for k, v in same_result.records(a_records).items() if (k[0] or 0) > save_turn}
+    rb = {k: v for k, v in same_result.records(b_records).items() if (k[0] or 0) > save_turn}
     diff = same_result.first_difference(ra, rb)
     if diff is None:
         print("  play after the load: the same to the end")
     else:
         turn, team, field, va, vb = diff
         print("  play after the load: first difference turn %s team %s %s: %s / %s" % (turn, team, field, va, vb))
+
+    # the summary for roundtrip_plan.py
+    with open(os.path.join(args.out, "result.json"), "w") as f:
+        json.dump({"game": game["id"], "save_turn": save_turn, "state_differences": state,
+                   "first_play_difference": list(diff) if diff else None,
+                   "assets_a": final_assets(ra), "assets_b": final_assets(rb)}, f, indent=1, default=str)
     sys.exit(1 if state else 0)
+
+
+def final_assets(recs):
+    """the asset value of every team at the last turn of the records"""
+    final = {k: v for k, v in recs.items() if k[2]} or recs
+    if not final:
+        return {}
+    last = max(k[0] or 0 for k in final)
+    return {str(k[1]): v.get("asset_value") for k, v in final.items() if (k[0] or 0) == last}
 
 
 if __name__ == "__main__":

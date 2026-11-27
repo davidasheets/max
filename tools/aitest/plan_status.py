@@ -72,6 +72,13 @@ def main():
     for spec in sorted(os.listdir(plan)):
         if not spec.endswith(".json") or pattern not in spec:
             continue
+        with open(os.path.join(plan, spec)) as f:
+            if "roundtrip" in json.load(f):
+                # round trips: one result.json per pair (roundtrip_plan.py)
+                name = os.path.splitext(spec)[0]
+                done = sum(1 for _ in __import__("glob").glob(os.path.join(HERE, "results", name, "*", "result.json")))
+                print("%-32s %7s %9d %7s %12s   (round trip pairs)" % (name, "", done, "", ""))
+                continue
         name, ids = game_ids(os.path.join(plan, spec))
         results = os.path.join(HERE, "results", name)
         failed_before = failed_ids(results, version)

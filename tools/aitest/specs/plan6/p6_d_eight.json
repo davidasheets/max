@@ -1,0 +1,41 @@
+{
+  "name": "p6_d_eight",
+  "turns": 150,
+  "maps": [
+    "RANDOM_DESERT_50881.WRL",
+    "LARGE_GREEN.WRL"
+  ],
+  "seeds": [
+    731,
+    732,
+    733,
+    734,
+    735,
+    736
+  ],
+  "teams": 8,
+  "layout": "rotate",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 300,
+    "timeout": 3600
+  },
+  "arms": {
+    "Balanced": {
+      "economy": "Balanced"
+    },
+    "mpf2": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_mines_per_factory": 2
+      }
+    }
+  }
+}
