@@ -99,6 +99,11 @@ def main():
             import random_ai
 
             games = random_ai.generate(spec, name)
+            # the run's settings beside its results, for the report (share asked for, seed)
+            results = os.path.join(HERE, "results", name)
+            os.makedirs(results, exist_ok=True)
+            with open(os.path.join(results, "random_ai_spec.json"), "w") as f:
+                json.dump(spec, f, indent=2)
         path = args.out or os.path.join(HERE, "experiments", name + ".json")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w") as f:

@@ -7,13 +7,6 @@
     "SNOW_2",
     "CRATER_3"
   ],
-  "seeds": [
-    71,
-    72,
-    73,
-    74,
-    75
-  ],
   "teams": 4,
   "game": {
     "opponent": "expert",

@@ -543,7 +543,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     compared with the same game played straight through, unit by unit right after the load and turn by turn after;
     `"roundtrip"` in a spec plays many of them in a plan with a summary report (`roundtrip_plan.py`).
   - Random AI searches (`"random_ai"` in a spec, `tools/aitest/random_ai.py`): every team draws random AI economy
-    values and research weights, and the report compares each level of each value with its default over all games.
+    values and research weights, and the report compares each level of each value with its default over all games;
+    `run_random_ai` plays new runs (the share of changed values set on the command line) in their own folders, and
+    one report sums up all runs.
   - Crash sweeps (`tools/aitest/make_sweep.py`, or `"sweep"` in a spec): many short games with random settings, teams,
     rules and AI economy values, to find crashes, asserts and hangs.
   - One game of an experiment can be played again on its own (`aitest game SPEC GAME_ID`), with a summary of its

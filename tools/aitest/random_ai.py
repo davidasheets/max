@@ -6,17 +6,22 @@ A spec with "random_ai" instead of "arms":
 
   "random_ai": {"games": 1000, "seed": 71, "share": 0.3, "research": true}
 
-makes that many games (make_experiment.py calls generate()): the maps and seeds cycle through the spec's "maps", the
-game settings are the spec's "game", and every team starts from Balanced and draws each AI economy value (and, with
-"research", each AI research weight) with the chance "share": a level of that value other than its default, from at
-most five levels spread over its range (every level when it has nine or fewer; the values that take only some levels,
-such as Attack margin, from those). The strategy and clan stay random
-(fixed by the game's seed). Because every value is drawn on its own, the other values even out over many games, and the
-mean result of the teams with one level of a value, against those with its default, shows what that level does.
+makes that many games (make_experiment.py calls generate()): the maps cycle through the spec's "maps", the map seed
+of every game is drawn too, the game settings are the spec's "game", and every team starts from Balanced and draws each
+AI economy value (and, with "research", each AI research weight) with the chance "share": a level of that value other
+than its default, from at most five levels spread over its range (every level when it has nine or fewer; the values
+that take only some levels, such as Attack margin, from those). The strategy and clan stay random (fixed by the game's
+seed). Because every value is drawn on its own, the other values even out over many games, and the mean result of the
+teams with one level of a value, against those with its default, shows what that level does. Another "seed" gives
+other games; run_random_ai.sh (run_random_ai.bat) plays a new run in its own results folder each time.
 
-usage: random_ai.py RESULTS_DIR [--out REPORT.md]   (plan_report.py calls report() for such a spec)
+usage: random_ai.py RESULTS_DIR [RESULTS_DIR ...] [--out REPORT.md]
+       random_ai.py --all [--out REPORT.md]     every run of run_random_ai.sh and plan 7 together
+                                                (results/random-ai-all.md)
+(plan_report.py calls report() for such a spec)
 
-The report, per value and level: the teams that had it, their mean relative assets at the end (asset value / the mean
+The report: per run, the share asked for and the share of values the teams really had changed (to check the draws),
+and per value and level: the teams that had it, their mean relative assets at the end (asset value / the mean
 of their game, 1.00 = average) and victory points against their game's mean, the difference to the teams with the
 default level, its standard error and t (difference / SE), and at the top the levels with t of 2.5 or more on assets
 or points (candidates for a new preset or new defaults, to confirm with a versus_first experiment).
@@ -76,7 +81,6 @@ def generate(spec, name):
     if options.get("research", True):
         ranges += [("research", r, None) for r in value_ranges("airesearch.cpp", "ai_research_")]
     maps = spec.get("maps", ["GREEN_3"])
-    seeds = spec.get("seeds", [1])
     team_count = int(spec.get("teams", 4))
     base_game = dict(spec.get("game", {}))
     turns = int(spec.get("turns", 150))
@@ -96,7 +100,8 @@ def generate(spec, name):
                 team["research"] = research
             teams.append(team)
         world = maps[i % len(maps)]
-        seed = seeds[(i // len(maps)) % len(seeds)] * 10000 + i
+        # the map seed (resources, start sites) is drawn too, so runs with another seed play other maps
+        seed = rng.randint(1, 99999999)
         games.append(dict(base_game, id="%s_%04d" % (name, i), seed=seed, world=world, turns=turns, teams=teams))
     return games
 
@@ -142,19 +147,52 @@ def load_teams(results_dir, version):
     return rows
 
 
-def report(results_dir, version, title):
-    """(summary lines with the candidates, the tables of every value)"""
-    rows = load_teams(results_dir, version)
-    out = ["## %s\n" % title]
-    if not rows:
-        return out + ["No finished games yet.\n"], []
+def defaults_of():
     defaults = {"economy_" + k[len("ai_economy_"):]: d for k, d, *_ in value_ranges("aieconomy.cpp", "ai_economy_")}
     defaults.update({"research_" + k[len("ai_research_"):]: d
                      for k, d, *_ in value_ranges("airesearch.cpp", "ai_research_")})
-    games = len(rows) // 4 if rows else 0
+    return defaults
+
+
+def run_line(results_dir, rows, defaults):
+    """a table row about one run: its settings and the share of values the teams really had changed"""
+    settings = {}
+    try:
+        with open(os.path.join(results_dir, "random_ai_spec.json")) as f:
+            settings = json.load(f).get("random_ai", {})
+    except (OSError, ValueError):
+        pass
+    changed = total = 0
+    research = any(k.startswith("research_") and r["values"][k] != defaults.get(k) for r in rows for k in r["values"])
+    for r in rows:
+        for key, value in r["values"].items():
+            if key in defaults and (research or not key.startswith("research_")):
+                total += 1
+                changed += value != defaults[key]
+    return "| %s | %s | %s | %d | %s |" % (
+        os.path.basename(os.path.normpath(results_dir)), settings.get("seed", "?"),
+        "%.0f%%" % (100 * float(settings["share"])) if "share" in settings else "?", len(rows) // 4,
+        "%.1f%%" % (100.0 * changed / total) if total else "")
+
+
+def report(results_dirs, version, title):
+    """(summary lines with the candidates, the tables of every value) of one results folder or a list of them"""
+    if isinstance(results_dirs, str):
+        results_dirs = [results_dirs]
+    defaults = defaults_of()
+    rows, runs = [], []
+    for results_dir in results_dirs:
+        run_rows = load_teams(results_dir, version)
+        rows += run_rows
+        runs.append(run_line(results_dir, run_rows, defaults))
+    out = ["## %s\n" % title]
+    if not rows:
+        return out + ["No finished games yet.\n"], []
+    out += ["| run | seed | share asked | games | values changed |", "|---|---|---|---|---|"] + runs + [""]
     out.append("%d teams in about %d games. rel = asset value / mean of the game at the end; pts = victory points "
-               "minus the game's mean. d = difference to the teams with the default level, t = d / SE.\n" % (
-                   len(rows), games))
+               "minus the game's mean. d = difference to the teams with the default level, t = d / SE. Values "
+               "changed: the share of AI economy values (and research weights, when the run drew them) the teams had "
+               "at another level than the default; it should come out close to the share asked for.\n" % (len(rows), len(rows) // 4))
 
     tables, candidates = [], []
     for key in sorted({k for r in rows for k in r["values"]}):
@@ -206,15 +244,25 @@ def main():
     import run
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("results_dir")
+    parser.add_argument("results_dirs", nargs="*")
+    parser.add_argument("--all", action="store_true", help="every run of run_random_ai.sh (results/random_*) and plan 7")
     parser.add_argument("--out", default=None)
     args = parser.parse_args()
-    name = os.path.basename(os.path.normpath(args.results_dir))
-    summary, tables = report(args.results_dir, run.read_ai_version(), name)
-    lines = summary + tables
-    path = args.out or os.path.join(args.results_dir, "random-ai-report.md")
+    dirs = list(args.results_dirs)
+    if args.all:
+        dirs += sorted(d for d in glob.glob(os.path.join(HERE, "results", "random_*")) +
+                       glob.glob(os.path.join(HERE, "results", "p7_a_random_ai")) if os.path.isdir(d))
+    if not dirs:
+        sys.exit(__doc__)
+    if len(dirs) == 1:
+        name = os.path.basename(os.path.normpath(dirs[0]))
+        path = args.out or os.path.join(dirs[0], "random-ai-report.md")
+    else:
+        name = "%d random AI runs together" % len(dirs)
+        path = args.out or os.path.join(HERE, "results", "random-ai-all.md")
+    summary, tables = report(dirs, run.read_ai_version(), name)
     with open(path, "w") as f:
-        f.write("\n".join(lines) + "\n")
+        f.write("\n".join(summary + tables) + "\n")
     print("report: %s" % path)
 
 
