@@ -1466,7 +1466,8 @@ void UnitsManager_Popup_OnClick_StopRemove(ButtonID bid, UnitInfo* unit) {
 
             sprintf(message, _(b9b7), unit->build_time);
 
-            MessageManager_DrawMessage(message, MESSAGE_BOX_INFO, unit, Point(unit->grid_x, unit->grid_y));
+            MessageManager_DrawMessage(message, MESSAGE_BOX_INFO, unit, Point(unit->grid_x, unit->grid_y),
+                                       MESSAGE_KIND_PRODUCTION);
 
         } else {
             MessageManager_DrawMessage(_(a615), MESSAGE_BOX_NOTICE, MESSAGE_BOX_MODELESS);
@@ -1875,7 +1876,8 @@ void UnitsManager_StartBuild(UnitInfo* unit) {
                        ResourceManager_GetUnit(unit_type).GetSingularName().data(),
                        UnitsManager_TeamInfo[GameManager_PlayerTeam].unit_counters[unit_type], turns_to_build_unit);
 
-        MessageManager_DrawMessage(string.GetCStr(), MESSAGE_BOX_INFO, unit, Point(unit->grid_x, unit->grid_y));
+        MessageManager_DrawMessage(string.GetCStr(), MESSAGE_BOX_INFO, unit, Point(unit->grid_x, unit->grid_y),
+                                   MESSAGE_KIND_PRODUCTION);
     }
 }
 
@@ -4833,12 +4835,12 @@ bool UnitsManager_AttemptStealthAction(UnitInfo* unit) {
             if (parent->GetOrder() == ORDER_DISABLE) {
                 if (GameManager_PlayerTeam == unit->team) {
                     if (unit->GetOrder() == ORDER_AWAIT_STEAL_UNIT) {
-                        MessageManager_DrawMessage(_(1141), MESSAGE_BOX_NOTICE, unit,
-                                                   Point(unit->grid_x, unit->grid_y));
+                        MessageManager_DrawMessage(_(1141), MESSAGE_BOX_NOTICE, unit, Point(unit->grid_x, unit->grid_y),
+                                                   MESSAGE_KIND_COMBAT);
 
                     } else {
-                        MessageManager_DrawMessage(_(1c5c), MESSAGE_BOX_NOTICE, unit,
-                                                   Point(unit->grid_x, unit->grid_y));
+                        MessageManager_DrawMessage(_(1c5c), MESSAGE_BOX_NOTICE, unit, Point(unit->grid_x, unit->grid_y),
+                                                   MESSAGE_KIND_COMBAT);
                     }
                 }
 
@@ -4861,12 +4863,12 @@ bool UnitsManager_AttemptStealthAction(UnitInfo* unit) {
 
                 } else if (GameManager_PlayerTeam == unit->team) {
                     if (unit->GetOrder() == ORDER_AWAIT_STEAL_UNIT) {
-                        MessageManager_DrawMessage(_(f876), MESSAGE_BOX_NOTICE, unit,
-                                                   Point(unit->grid_x, unit->grid_y));
+                        MessageManager_DrawMessage(_(f876), MESSAGE_BOX_NOTICE, unit, Point(unit->grid_x, unit->grid_y),
+                                                   MESSAGE_KIND_COMBAT);
 
                     } else {
-                        MessageManager_DrawMessage(_(a939), MESSAGE_BOX_NOTICE, unit,
-                                                   Point(unit->grid_x, unit->grid_y));
+                        MessageManager_DrawMessage(_(a939), MESSAGE_BOX_NOTICE, unit, Point(unit->grid_x, unit->grid_y),
+                                                   MESSAGE_KIND_COMBAT);
                     }
 
                     ResourceManager_GetSoundManager().PlayVoice(V_M007, V_F012);
@@ -5277,7 +5279,7 @@ bool UnitsManager_CheckReaction(UnitInfo* unit1, UnitInfo* unit2) {
                             unit1->grid_y + 1, base_unit.GetSingularName().data(), unit2->grid_x + 1,
                             unit2->grid_y + 1);
 
-            MessageManager_DrawMessage(message.GetCStr(), MESSAGE_BOX_INFO, unit1, position);
+            MessageManager_DrawMessage(message.GetCStr(), MESSAGE_BOX_INFO, unit1, position, MESSAGE_KIND_COMBAT);
         }
 
         UnitsManager_SetNewOrder(unit1, ORDER_FIRE, ORDER_STATE_INIT);

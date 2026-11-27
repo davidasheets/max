@@ -1639,6 +1639,9 @@ void UnitInfo::AttackUnit(UnitInfo* enemy, int32_t attack_potential, int32_t dir
         if (enemy->team != team) {
             Autoplay_RecordDamage(enemy->team, team, attack_damage);
 
+            /* the "under attack" marks of the minimap (item 114) */
+            GameManager_RecordAttackMarkers(this, enemy, hits == 0);
+
             if (hits == 0) {
                 Autoplay_RecordKill(enemy->team, this);
             }

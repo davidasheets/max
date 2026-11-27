@@ -1209,6 +1209,30 @@
 		"de74": {
 			"en-US": "By spare mining"
 		},
+		"de75": {
+			"en-US": "Message log filter"
+		},
+		"de76": {
+			"en-US": "Yes: the Messages tab of the Reports screen has a switch for each kind of message (Combat, Production, Chat, Other) and hides the kinds that are switched off; a double click on a message closes the screen and centers the map on its unit or place. Off is the Messages tab of the original game."
+		},
+		"de77": {
+			"en-US": "Combat"
+		},
+		"de78": {
+			"en-US": "Production"
+		},
+		"de79": {
+			"en-US": "Chat"
+		},
+		"de7a": {
+			"en-US": "Other"
+		},
+		"de7b": {
+			"en-US": "Under attack marks"
+		},
+		"de7c": {
+			"en-US": "Yes: the minimap shows blinking marks where your units were hit by an enemy since the start of your last turn (a cross), where they were destroyed (an X) and, when you could see it, where the attacker was (a square). Its color is set by the color button of this row. Nothing is sent in network games."
+		},
 		"de61": {
 			"en-US": "Group %i is empty"
 		},

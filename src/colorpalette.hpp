@@ -54,6 +54,7 @@ enum OverlayColorIndex : int32_t {
     OVERLAY_COLOR_AUTO_BADGE,
     OVERLAY_COLOR_AUTO_AREA,
     OVERLAY_COLOR_FOLLOW_LINE,
+    OVERLAY_COLOR_ATTACK_MARKERS,
     OVERLAY_COLOR_RANGE_OWN_GROUND,
     OVERLAY_COLOR_RANGE_OWN_AIR,
     OVERLAY_COLOR_RANGE_OWN_SCAN,
@@ -79,6 +80,7 @@ inline constexpr std::array<OverlayColor, OVERLAY_COLOR_COUNT> ColorPalette_Over
     /* the work area outline of an auto unit and the line from a follower to the unit it follows */
     {"color_auto_area", COLOR_YELLOW},
     {"color_follow_line", COLOR_YELLOW},
+    {"color_attack_markers", COLOR_RED}, /* the "under attack" marks of the minimap */
     /* the range circles of your units held with their keys, and those of the Range and Scan buttons of the panel */
     {"color_range_own_ground", COLOR_RED},
     {"color_range_own_air", COLOR_CHROME_YELLOW},

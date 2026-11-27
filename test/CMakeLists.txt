@@ -54,6 +54,10 @@ add_executable(
     ../src/automovetime.cpp
     controlgroups.cpp
     ../src/controlgroups.cpp
+    messagekinds.cpp
+    ../src/messagekinds.cpp
+    attackmarkers.cpp
+    ../src/attackmarkers.cpp
     mousewheel.cpp
     networkrules.cpp
     ../src/networkrules.cpp

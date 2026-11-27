@@ -36,6 +36,7 @@
 #include "access.hpp"
 #include "ai.hpp"
 #include "ailog.hpp"
+#include "attackmarkers.hpp"
 #include "autoplay.hpp"
 #include "autounits.hpp"
 #include "bugreport.hpp"
@@ -1595,6 +1596,66 @@ void GameManager_RenderMultiSelectIndicator() {
     }
 }
 
+static_assert(ATTACK_MARKER_TEAM_COUNT == PLAYER_TEAM_MAX, "One list of attack marks for each team.");
+
+/* the "under attack" marks of the minimap are on (item 114) */
+static bool GameManager_AttackMarkersOn() {
+    return ResourceManager_GetSettings()->GetNumericValue("minimap_attack_markers", 1) != 0;
+}
+
+void GameManager_RecordAttackMarkers(UnitInfo* target, UnitInfo* attacker, bool destroyed) {
+    if (target->team < ATTACK_MARKER_TEAM_COUNT && GameManager_AttackMarkersOn()) {
+        auto& list = AttackMarkers_Teams[target->team];
+
+        list.Add(target->grid_x, target->grid_y, destroyed ? ATTACK_MARKER_DESTROYED : ATTACK_MARKER_HIT);
+
+        if (attacker->IsVisibleToTeam(target->team)) {
+            list.Add(attacker->grid_x, attacker->grid_y, ATTACK_MARKER_ATTACKER);
+        }
+    }
+}
+
+void GameManager_RenderMinimapAttackMarkers() {
+    /* they blink with the timer of the other blinking marks of the map */
+    if (GameManager_PlayerTeam < ATTACK_MARKER_TEAM_COUNT && GameManager_MarkerColor != 0 &&
+        GameManager_AttackMarkersOn()) {
+        AttackMarkers_Plot(AttackMarkers_Teams[GameManager_PlayerTeam], ResourceManager_MinimapUnits,
+                           ResourceManager_MapSize.x, ResourceManager_MapSize.y,
+                           static_cast<uint8_t>(GameManager_GetOverlayColor(OVERLAY_COLOR_ATTACK_MARKERS)));
+    }
+}
+
+/* asks for a redraw of the minimap when the marks of the player changed or have to blink */
+static void GameManager_UpdateAttackMarkers() {
+    static uint64_t blink_time = 0;
+    static uint16_t last_team = PLAYER_TEAM_MAX;
+    static uint32_t last_version = 0;
+    static int32_t last_color = -1;
+    static bool last_on = false;
+
+    const bool on = GameManager_PlayerTeam < ATTACK_MARKER_TEAM_COUNT && GameManager_AttackMarkersOn();
+    const AttackMarkerList* list = on ? &AttackMarkers_Teams[GameManager_PlayerTeam] : nullptr;
+    const uint32_t version = list ? list->GetVersion() : 0;
+    const int32_t color = on ? GameManager_GetOverlayColor(OVERLAY_COLOR_ATTACK_MARKERS) : -1;
+    bool redraw =
+        on != last_on || GameManager_PlayerTeam != last_team || version != last_version || color != last_color;
+
+    if (list && !list->GetMarkers().empty() && timer_elapsed_time(blink_time) >= TIMER_FPS_TO_MS(24) * 5) {
+        blink_time = timer_get();
+        redraw = true;
+    }
+
+    if (redraw) {
+        last_on = on;
+        last_team = GameManager_PlayerTeam;
+        last_version = version;
+        last_color = color;
+
+        GameManager_RenderMinimapDisplay = true;
+        GameManager_RenderFlag1 = true;
+    }
+}
+
 void GameManager_RenderMinimap() {
     if (GameManager_RenderMinimapDisplay) {
         WindowInfo* mmw = WindowManager_GetWindow(WINDOW_MINIMAP);
@@ -1887,6 +1948,7 @@ void GameManager_RenderMap() {
 
     DrawMap_RenderBuildMarker();
     DrawMap_UpdateOffBuildingMarkers();
+    GameManager_UpdateAttackMarkers();
 
     /* the position box of the open Tasks panel follows the selected unit */
     Checklist_UpdateDisplay(false);
@@ -4493,7 +4555,7 @@ void GameManager_NotifyEvent(UnitInfo* unit, int32_t event) {
         Text_AppendUtf8(text, _(c719), sizeof(text));
     }
 
-    MessageManager_DrawMessage(text, MESSAGE_BOX_NOTICE, unit, GameManager_SpottedEnemyPosition);
+    MessageManager_DrawMessage(text, MESSAGE_BOX_NOTICE, unit, GameManager_SpottedEnemyPosition, MESSAGE_KIND_COMBAT);
 
     if (resource_id1 != INVALID_ID) {
         ResourceManager_GetSoundManager().PlayVoice(resource_id1, resource_id2);
@@ -11743,6 +11805,11 @@ void GameManager_ReportNewUnitsMessage(uint32_t* counts) {
 
 void GameManager_ProgressBuildState(uint16_t team) {
     uint32_t unit_counters[UNIT_END];
+
+    /* the marks of the turn before the last one go (item 114) */
+    if (team < ATTACK_MARKER_TEAM_COUNT) {
+        AttackMarkers_Teams[team].StartTurn();
+    }
 
     ResearchMenu_NewTurn(team);
 

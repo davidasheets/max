@@ -2337,6 +2337,8 @@ void DrawMap_RenderMiniMap() {
     DrawMap_RenderMiniMapUnitList(&UnitsManager_StationaryUnits);
     DrawMap_RenderMiniMapUnitList(&UnitsManager_MobileLandSeaUnits);
     DrawMap_RenderMiniMapUnitList(&UnitsManager_MobileAirUnits);
+
+    GameManager_RenderMinimapAttackMarkers();
 }
 
 void DrawMap_RenderUnits() {

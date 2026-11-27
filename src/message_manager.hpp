@@ -22,6 +22,7 @@
 #ifndef MESSAGE_MANAGER_HPP
 #define MESSAGE_MANAGER_HPP
 
+#include "messagekinds.hpp"
 #include "smartfile.hpp"
 #include "unitinfo.hpp"
 
@@ -49,7 +50,14 @@ enum MessageBoxMode : uint8_t {
 };
 
 void MessageManager_AddMessage(const char* text, ResourceID id);
-void MessageManager_DrawMessage(const char* text, const MessageBoxStyle style, UnitInfo* unit, Point point);
+/**
+ * \brief Logs a message with the unit and the place it is about (an alert) and shows it in the message box.
+ *
+ * \param kind The kind of the message for the filter of the Messages tab (item 113), derived from what the entry holds
+ * when it is MESSAGE_KIND_DERIVE.
+ */
+void MessageManager_DrawMessage(const char* text, const MessageBoxStyle style, UnitInfo* unit, Point point,
+                                MessageKind kind = MESSAGE_KIND_DERIVE);
 void MessageManager_DrawMessage(const char* text, const MessageBoxStyle style, const MessageBoxMode mode,
                                 bool center_align_text = false, bool save_to_log = false);
 void MessageManager_DrawMessageBox();
@@ -74,11 +82,14 @@ class MessageLogEntry : public SmartObject {
     SmartPointer<UnitInfo> unit;
     Point point;
     bool is_alert_message;
+    /* not saved: a loaded entry derives its kind from what it holds, see MessageKinds_Derive() */
+    MessageKind kind;
 
 public:
-    MessageLogEntry(SmartFileReader& file);
+    /* \p team is the team whose log the entry is in */
+    MessageLogEntry(SmartFileReader& file, uint16_t team);
     MessageLogEntry(const char* text, ResourceID id);
-    MessageLogEntry(const char* text, UnitInfo* unit, Point point);
+    MessageLogEntry(const char* text, UnitInfo* unit, Point point, MessageKind kind = MESSAGE_KIND_DERIVE);
 
     virtual ~MessageLogEntry();
 
@@ -88,7 +99,16 @@ public:
     Point GetPosition() const;
     char* GetCStr() const;
     ResourceID GetIcon() const;
+    MessageKind GetKind() const;
     void Select();
+
+    /* an alert has a position, the other entries do not */
+    bool HasPosition() const;
+
+    /* centers the map on the unit of the entry if it is alive and visible to the player, else on its place; does
+     * nothing for an entry without a position
+     */
+    void GoTo() const;
 };
 
 extern bool MessageManager_MessageBox_IsActive;

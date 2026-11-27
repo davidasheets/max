@@ -197,6 +197,8 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 - **Auto badge** [colour] (#60).
 - **Draw auto area** [colour] (#54, #80).
 - **Follow line** [colour] (#42, #80).
+- **Under attack marks** [colour] (#114): blinking marks on the minimap where your units were hit (a cross), destroyed
+  (an X) and where the attacker was when visible (a square), for the last two turns of the team, drawn over the fog.
 
 ### Panels and reports
 - **Unit info lines:** what a builder is building, turns left, material per turn, factory progress, mining output and
@@ -204,6 +206,8 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 - **Upgrade cost hints** (#28): the cost of an upgrade shown when you point at it.
 - **Turn overview** (#57): the last turn's summary in the corner window instead of the portrait.
 - **Economy report** (#13): an Economy tab with history charts on the Reports screen.
+- **Message log filter** (#113): the Messages tab has a switch for each kind of message (Combat, Production, Chat, Other)
+  and a double click on a message centres the map on it.
 
 ### Warnings
 - **Trapped builders** (#17, #40): warns before a building traps a builder. It also covers builders working next to the
@@ -226,6 +230,8 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 ## 6. Panels, buttons, reports and warnings
 
 - **Top bar:** Move and Tasks buttons in the End Turn style, left of End Turn.
+- **Messages tab (#113):** a row of four switches hides kinds of messages (the choice is kept); two quick clicks on a
+  message with a place close the screen and centre the map on its unit or point.
 - **Economy tab (#13):** per-turn economy history, kept in saves, with charts for each total row. In debug view it cycles
   through the teams.
 - **Turn overview (#57):**

@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <cstring>
 
+#include "attackmarkers.hpp"
 #include "color.h"
 #include "dialogmenu.hpp"
 #include "fileteams.hpp"
@@ -130,10 +131,11 @@ void MessageManager_AddMessage(const char* text, ResourceID id) {
     }
 }
 
-void MessageManager_DrawMessage(const char* text, const MessageBoxStyle style, UnitInfo* unit, Point point) {
+void MessageManager_DrawMessage(const char* text, const MessageBoxStyle style, UnitInfo* unit, Point point,
+                                MessageKind kind) {
     if (text[0] != '\0') {
         MessageManager_TeamMessageLog[GameManager_PlayerTeam].PushBack(
-            *dynamic_cast<MessageLogEntry*>(new (std::nothrow) MessageLogEntry(text, unit, point)));
+            *dynamic_cast<MessageLogEntry*>(new (std::nothrow) MessageLogEntry(text, unit, point, kind)));
 
         if (MessageManager_TeamMessageLog[GameManager_PlayerTeam].GetCount() > MESSAGE_MANAGER_MAX_COUNT) {
             MessageManager_TeamMessageLog[GameManager_PlayerTeam].Remove(
@@ -276,7 +278,7 @@ void MessageManager_LoadMessageLogs(SmartFileReader& file) {
     for (int32_t i = 0; i < team_count; ++i) {
         for (int64_t count = file.ReadObjectCount(); count > 0 && !file.HasFailed(); --count) {
             MessageManager_TeamMessageLog[i].PushBack(
-                *dynamic_cast<MessageLogEntry*>(new (std::nothrow) MessageLogEntry(file)));
+                *dynamic_cast<MessageLogEntry*>(new (std::nothrow) MessageLogEntry(file, static_cast<uint16_t>(i))));
         }
     }
 }
@@ -295,6 +297,9 @@ void MessageManager_SaveMessageLogs(SmartFileWriter& file) {
 }
 
 void MessageManager_ClearMessageLogs() {
+    /* a new game and a load start without the "under attack" marks of the minimap (item 114) */
+    AttackMarkers_ClearAll();
+
     for (int32_t i = 0; i < PLAYER_TEAM_MAX - 1; ++i) {
         MessageManager_TeamMessageLog[i].Clear();
     }
@@ -312,7 +317,7 @@ static char* MessageLogEntry_CopyText(const char* text) {
     return copy;
 }
 
-MessageLogEntry::MessageLogEntry(SmartFileReader& file) {
+MessageLogEntry::MessageLogEntry(SmartFileReader& file, uint16_t team) {
     uint16_t length;
 
     file.Read(length);
@@ -325,13 +330,27 @@ MessageLogEntry::MessageLogEntry(SmartFileReader& file) {
     file.Read(point);
     file.Read(is_alert_message);
     file.Read(id);
+
+    kind = MessageKinds_Derive(id == LIPS, id == I_CMPLX, is_alert_message, unit != nullptr && unit->team != team,
+                               unit != nullptr && unit->hits == 0);
 }
 
 MessageLogEntry::MessageLogEntry(const char* text, ResourceID id)
-    : id(id), text(MessageLogEntry_CopyText(text)), is_alert_message(false) {}
+    : id(id),
+      text(MessageLogEntry_CopyText(text)),
+      is_alert_message(false),
+      kind(MessageKinds_Derive(id == LIPS, id == I_CMPLX, false, false, false)) {}
 
-MessageLogEntry::MessageLogEntry(const char* text, UnitInfo* unit, Point point)
-    : text(MessageLogEntry_CopyText(text)), unit(unit), point(point), is_alert_message(true), id(INVALID_ID) {}
+MessageLogEntry::MessageLogEntry(const char* text, UnitInfo* unit, Point point, MessageKind kind)
+    : id(INVALID_ID),
+      text(MessageLogEntry_CopyText(text)),
+      unit(unit),
+      point(point),
+      is_alert_message(true),
+      kind(kind != MESSAGE_KIND_DERIVE
+               ? kind
+               : MessageKinds_Derive(false, false, true, unit != nullptr && unit->team != GameManager_PlayerTeam,
+                                     unit != nullptr && unit->hits == 0)) {}
 
 MessageLogEntry::~MessageLogEntry() { delete[] text; }
 
@@ -365,3 +384,18 @@ UnitInfo* MessageLogEntry::GetUnit() const { return unit.Get(); }
 Point MessageLogEntry::GetPosition() const { return point; }
 
 ResourceID MessageLogEntry::GetIcon() const { return id; }
+
+MessageKind MessageLogEntry::GetKind() const { return kind; }
+
+bool MessageLogEntry::HasPosition() const { return is_alert_message; }
+
+void MessageLogEntry::GoTo() const {
+    if (is_alert_message) {
+        if (unit != nullptr && unit->hits > 0 && unit->IsVisibleToTeam(GameManager_PlayerTeam)) {
+            GameManager_UpdateMainMapView(MAP_VIEW_CENTER, unit->grid_x, unit->grid_y);
+
+        } else {
+            GameManager_UpdateMainMapView(MAP_VIEW_CENTER, point.x, point.y);
+        }
+    }
+}

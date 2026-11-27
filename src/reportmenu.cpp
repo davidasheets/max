@@ -32,6 +32,7 @@
 #include "helpmenu.hpp"
 #include "menu.hpp"
 #include "message_manager.hpp"
+#include "messagekinds.hpp"
 #include "mouseevent.hpp"
 #include "mousewheel.hpp"
 #include "remote.hpp"
@@ -39,6 +40,7 @@
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "text.hpp"
+#include "timer.h"
 #include "unit.hpp"
 #include "unitinfo.hpp"
 #include "units_manager.hpp"
@@ -77,6 +79,8 @@ static void ReportMenu_OnClick_RStealthyUnits(ButtonID bid, intptr_t value);
 static void ReportMenu_OnClick_Up(ButtonID bid, intptr_t value);
 static void ReportMenu_OnClick_Down(ButtonID bid, intptr_t value);
 static void ReportMenu_OnClick_Help(ButtonID bid, intptr_t value);
+static void ReportMenu_OnClick_PMessageKind(ButtonID bid, intptr_t value);
+static void ReportMenu_OnClick_RMessageKind(ButtonID bid, intptr_t value);
 
 static bool ReportMenu_ButtonState_AirUnits = true;
 static bool ReportMenu_ButtonState_LandUnits = true;
@@ -265,6 +269,17 @@ class ReportMenu : public Window {
 
     SmartPointer<MessageLogEntry> selected_message;
 
+    /* the filter of the Messages tab (item 113): the kinds shown, the height of the row of switches above the lines
+     * (0 without the filter), the last click on a message and whether closing the screen centers the map on the
+     * selected message instead of selecting its unit
+     */
+    bool message_filter_enabled;
+    uint32_t message_kind_mask;
+    int32_t message_bar_height;
+    MessageLogEntry* message_click_entry;
+    uint64_t message_click_time;
+    bool goto_on_exit;
+
     int64_t row_counts[4];
     int64_t row_indices[4];
 
@@ -296,6 +311,7 @@ class ReportMenu : public Window {
     Button* button_down;
     Button* button_done;
     Button* button_help;
+    Button* button_message_kinds[MESSAGE_KIND_COUNT];
 
     Image* report_screen_image;
 
@@ -323,6 +339,8 @@ class ReportMenu : public Window {
     friend void ReportMenu_OnClick_Up(ButtonID bid, intptr_t value);
     friend void ReportMenu_OnClick_Down(ButtonID bid, intptr_t value);
     friend void ReportMenu_OnClick_Help(ButtonID bid, intptr_t value);
+    friend void ReportMenu_OnClick_PMessageKind(ButtonID bid, intptr_t value);
+    friend void ReportMenu_OnClick_RMessageKind(ButtonID bid, intptr_t value);
 
     void DrawUnits();
     void DrawCasualties();
@@ -346,6 +364,11 @@ class ReportMenu : public Window {
     int64_t GetNextMessageIndex(MessageLogEntry* message);
     void SelectMessage(MessageLogEntry* message);
     void SelectMessage(Point point);
+    void ScrollToMessage(MessageLogEntry* message);
+    void DrawMessageFilter(WindowInfo* window);
+    bool GetMessageFilterRect(int32_t kind, Rect* bounds);
+    void SetMessageKind(ButtonID bid, bool shown);
+    void UpdateMessageButtons();
     void MessageUp();
     void MessageDown();
 
@@ -390,6 +413,18 @@ ReportMenu::ReportMenu() : Window(REP_FRME, GameManager_GetDialogWindowCenterMod
     row_counts[1] = (report_screen_image->GetHeight() - 20) / 40;
     row_counts[2] = (report_screen_image->GetHeight() - 12) / Text_GetHeight();
     row_counts[3] = row_counts[2];
+
+    message_filter_enabled = ResourceManager_GetSettings()->GetNumericValue("message_filter", 1) != 0;
+    message_kind_mask = message_filter_enabled ? MessageKinds_Sanitize(ResourceManager_GetSettings()->GetNumericValue(
+                                                     "message_filter_mask", MESSAGE_KIND_MASK_ALL))
+                                               : MESSAGE_KIND_MASK_ALL;
+    message_bar_height = message_filter_enabled ? 2 * Text_GetHeight() : 0;
+    message_click_entry = nullptr;
+    message_click_time = 0;
+    goto_on_exit = false;
+
+    /* the row of switches takes the place of the first lines of the list */
+    row_counts[2] = (report_screen_image->GetHeight() - 12 - message_bar_height) / Text_GetHeight();
 
     row_indices[0] = 0;
     row_indices[1] = 0;
@@ -459,6 +494,29 @@ ReportMenu::ReportMenu() : Window(REP_FRME, GameManager_GetDialogWindowCenterMod
     }
 
     win_group_radio_buttons(button_economy ? 5 : 4, button_list);
+
+    /* the switches of the kinds of message, shown on the Messages tab only (item 113) */
+    for (int32_t kind = 0; kind < MESSAGE_KIND_COUNT; ++kind) {
+        Rect kind_bounds;
+
+        button_message_kinds[kind] = nullptr;
+
+        if (message_filter_enabled && GetMessageFilterRect(kind, &kind_bounds)) {
+            Button* kind_button = new (std::nothrow) Button(UNCHKED, CHECKED, kind_bounds.ulx, kind_bounds.uly);
+
+            kind_button->SetFlags(0x01);
+            kind_button->Copy(window.id);
+            kind_button->CopyDisabled(&window);
+            kind_button->SetPFunc(&ReportMenu_OnClick_PMessageKind, reinterpret_cast<intptr_t>(this));
+            kind_button->SetRFunc(&ReportMenu_OnClick_RMessageKind, reinterpret_cast<intptr_t>(this));
+            kind_button->SetSfx(MBUTT0);
+            kind_button->RegisterButton(window.id);
+            kind_button->SetRestState((message_kind_mask & (1u << kind)) != 0);
+            kind_button->Disable(false);
+
+            button_message_kinds[kind] = kind_button;
+        }
+    }
 
     Text_TextLine(&window, _(bbb4), 497, 206, 140);
 
@@ -609,6 +667,10 @@ ReportMenu::~ReportMenu() {
     delete button_down;
     delete button_done;
     delete button_help;
+
+    for (auto* kind_button : button_message_kinds) {
+        delete kind_button;
+    }
 }
 
 void ReportMenu::Run() {
@@ -732,7 +794,12 @@ void ReportMenu::Run() {
     MouseWheel_Reset();
 
     if (radio_button_index == REPORT_TYPE_MESSAGES && selected_message != nullptr) {
-        selected_message->Select();
+        if (goto_on_exit) {
+            selected_message->GoTo();
+
+        } else {
+            selected_message->Select();
+        }
     }
 
     if (selected_unit != GameManager_SelectedUnit) {
@@ -876,6 +943,10 @@ void ReportMenu::InitMessages() {
     for (auto it = MessageManager_TeamMessageLog[GameManager_PlayerTeam].Begin(),
               it_end = MessageManager_TeamMessageLog[GameManager_PlayerTeam].End();
          it != it_end; ++it) {
+        if (!MessageKinds_IsShown(message_kind_mask, (*it).GetKind())) {
+            continue;
+        }
+
         rows = Text_SplitText((*it).GetCStr(), 100, report_screen_image->GetWidth() - 95, &row_count);
 
         if (rows) {
@@ -907,7 +978,15 @@ void ReportMenu::InitMessages() {
         row_indices[2] = 0;
     }
 
-    selected_message = nullptr;
+    /* the selected message stays selected if it is still in the list (a change of the filter rebuilds the list) */
+    if (selected_message != nullptr) {
+        if (GetMessageIndex(&*selected_message) < static_cast<int64_t>(message_lines.GetCount())) {
+            ScrollToMessage(&*selected_message);
+
+        } else {
+            selected_message = nullptr;
+        }
+    }
 }
 
 void ReportMenu::DrawUnits() {
@@ -1220,6 +1299,11 @@ void ReportMenu::DrawMessages() {
 
     FillWindowInfo(&window);
 
+    if (message_filter_enabled) {
+        DrawMessageFilter(&window);
+        window_uly += message_bar_height;
+    }
+
     if (row_indices[2] > 0) {
         message1 = message_lines[row_indices[2] - 1].GetMessage();
 
@@ -1286,9 +1370,9 @@ void ReportMenu::DrawMessages() {
         image_lry = report_screen_image->GetULY() + report_screen_image->GetHeight();
 
         x1 = report_screen_image->GetULX();
-        y1 = Text_GetHeight() * start_index + image_uly + 3;
+        y1 = Text_GetHeight() * start_index + image_uly + 3 + message_bar_height;
         x2 = report_screen_image->GetWidth() + x1 - 1;
-        y2 = Text_GetHeight() * end_index + image_uly + 8;
+        y2 = Text_GetHeight() * end_index + image_uly + 8 + message_bar_height;
 
         if (image_uly <= y1 && image_lry > y1) {
             draw_line(window.buffer, window.width, x1, y1, x2, y1, 0xA2);
@@ -1908,6 +1992,16 @@ void ReportMenu::SelectMessage(MessageLogEntry* message) {
 
     selected_message = message;
 
+    ScrollToMessage(message);
+
+    Draw(true);
+}
+
+/* scrolls the list so that the lines of the message are shown */
+void ReportMenu::ScrollToMessage(MessageLogEntry* message) {
+    int64_t message_index;
+    int64_t index;
+
     message_index = GetMessageIndex(message);
 
     for (index = message_index; index < message_lines.GetCount(); ++index) {
@@ -1931,18 +2025,125 @@ void ReportMenu::SelectMessage(MessageLogEntry* message) {
     if (row_indices[2] < 0) {
         row_indices[2] = 0;
     }
-
-    Draw(true);
 }
 
 void ReportMenu::SelectMessage(Point point) {
     Text_SetFont(GNW_TEXT_FONT_5);
 
-    int64_t index = ((point.y - report_screen_image->GetULY() - 6) / Text_GetHeight()) + row_indices[2];
+    const int64_t offset = point.y - report_screen_image->GetULY() - 6 - message_bar_height;
+
+    /* the row of switches above the lines has buttons of its own */
+    if (message_filter_enabled && offset < 0) {
+        return;
+    }
+
+    int64_t index = (offset / Text_GetHeight()) + row_indices[2];
 
     if (message_lines.GetCount() > index) {
-        if (message_lines[index].GetMessage()) {
-            SelectMessage(message_lines[index].GetMessage());
+        MessageLogEntry* message = message_lines[index].GetMessage();
+
+        if (message) {
+            /* two quick clicks on a message with a position close the screen and center the map on it, a slower
+             * second click on the selected message selects its unit as it always did
+             */
+            if (message_filter_enabled && message == message_click_entry && message_click_time != 0 &&
+                timer_elapsed_time(message_click_time) <= 500 && message->HasPosition()) {
+                goto_on_exit = true;
+            }
+
+            message_click_entry = message;
+            message_click_time = timer_get();
+
+            SelectMessage(message);
+        }
+    }
+}
+
+/* the place of the switch of a kind in the row above the lines, in the coordinates of the window */
+bool ReportMenu::GetMessageFilterRect(int32_t kind, Rect* bounds) {
+    const ResourceID icon = (message_kind_mask & (1u << kind)) ? CHECKED : UNCHKED;
+    const struct ImageSimpleHeader* sprite =
+        reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(icon));
+    const char* const labels[MESSAGE_KIND_COUNT] = {_(de77), _(de78), _(de79), _(de7a)};
+
+    if (!sprite) {
+        return false;
+    }
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    const int32_t x = report_screen_image->GetULX() + 8 + kind * 110;
+    const int32_t y = report_screen_image->GetULY() + 4;
+
+    rect_init(bounds, x, y, x + sprite->width + 5 + Text_GetWidth(labels[kind]),
+              y + std::max<int32_t>(sprite->height, 14));
+
+    return true;
+}
+
+/* the labels of the switches, the switches are buttons of their own, and the line under them */
+void ReportMenu::DrawMessageFilter(WindowInfo* window) {
+    const char* const labels[MESSAGE_KIND_COUNT] = {_(de77), _(de78), _(de79), _(de7a)};
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    for (int32_t kind = 0; kind < MESSAGE_KIND_COUNT; ++kind) {
+        Rect bounds;
+
+        if (GetMessageFilterRect(kind, &bounds)) {
+            const struct ImageSimpleHeader* sprite =
+                reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(UNCHKED));
+
+            Text_Blit(&window->buffer[(bounds.ulx + sprite->width + 5) + (bounds.uly + 2) * window->width],
+                      labels[kind], bounds.lrx - bounds.ulx - sprite->width - 5, window->width, 0xA2);
+        }
+    }
+
+    const int32_t line_y = report_screen_image->GetULY() + message_bar_height - 1;
+
+    draw_line(window->buffer, window->width, report_screen_image->GetULX() + 4, line_y,
+              report_screen_image->GetULX() + report_screen_image->GetWidth() - 5, line_y, 0xA2);
+}
+
+/* a switch was pressed or released: the kind is shown or hidden, the list is built again */
+void ReportMenu::SetMessageKind(ButtonID bid, bool shown) {
+    for (int32_t kind = 0; kind < MESSAGE_KIND_COUNT; ++kind) {
+        if (button_message_kinds[kind] && button_message_kinds[kind]->GetId() == bid) {
+            if (shown) {
+                message_kind_mask |= 1u << kind;
+
+            } else {
+                message_kind_mask &= ~(1u << kind);
+            }
+
+            ResourceManager_GetSettings()->SetNumericValue("message_filter_mask", message_kind_mask);
+
+            InitMessages();
+            Draw(true);
+
+            break;
+        }
+    }
+}
+
+/* the switches are shown on the Messages tab and hidden (their disabled image is the background) on the others; Draw()
+ * paints the report over them, so the shown ones are painted again
+ */
+void ReportMenu::UpdateMessageButtons() {
+    const bool visible = message_filter_enabled && radio_button_index == REPORT_TYPE_MESSAGES;
+
+    for (auto* kind_button : button_message_kinds) {
+        if (kind_button) {
+            if (!visible) {
+                kind_button->Disable(false);
+
+            } else if (!kind_button->IsEnabled()) {
+                kind_button->Enable(true, true);
+
+            } else {
+                win_register_button_image(kind_button->GetId(), kind_button->GetUpData(), kind_button->GetDownData(),
+                                          nullptr, 1);
+            }
         }
     }
 }
@@ -2009,6 +2210,8 @@ void ReportMenu::Draw(bool draw_to_screen) {
             DrawEconomy();
         } break;
     }
+
+    UpdateMessageButtons();
 
     if (draw_to_screen) {
         win_draw(window.id);
@@ -2426,6 +2629,14 @@ void ReportMenu_OnClick_Down(ButtonID bid, intptr_t value) {
             }
         } break;
     }
+}
+
+void ReportMenu_OnClick_PMessageKind(ButtonID bid, intptr_t value) {
+    reinterpret_cast<ReportMenu*>(value)->SetMessageKind(bid, true);
+}
+
+void ReportMenu_OnClick_RMessageKind(ButtonID bid, intptr_t value) {
+    reinterpret_cast<ReportMenu*>(value)->SetMessageKind(bid, false);
 }
 
 void ReportMenu_OnClick_Help(ButtonID bid, intptr_t value) { HelpMenu_Menu("REPORTS_SETUP", WINDOW_MAIN_WINDOW); }

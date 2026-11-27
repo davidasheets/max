@@ -42,6 +42,14 @@ bool GameManager_ProcessTick(bool render_screen);
 void GameManager_GuiSwitchTeam(uint16_t team);
 bool GameManager_LoadGame(int32_t save_slot, Color* palette_buffer);
 void GameManager_NotifyEvent(UnitInfo* unit, int32_t event);
+
+/* records that \p target was hit by \p attacker for the "under attack" marks of the minimap of its team, \p destroyed
+ * when it was destroyed (item 114); does nothing while the switch minimap_attack_markers is off
+ */
+void GameManager_RecordAttackMarkers(UnitInfo* target, UnitInfo* attacker, bool destroyed);
+
+/* draws the marks of the team of the player into the minimap image of one byte per map square (while they blink on) */
+void GameManager_RenderMinimapAttackMarkers();
 void GameManager_SelectBuildSite(UnitInfo* unit);
 
 /* The trapped builder warnings (setting "warn_trapped_builder") before \p unit of the player builds \p unit_type at

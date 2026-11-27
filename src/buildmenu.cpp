@@ -1201,7 +1201,7 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
                 point.x = unit->grid_x;
                 point.y = unit->grid_y;
 
-                MessageManager_DrawMessage(string.GetCStr(), MESSAGE_BOX_INFO, unit, point);
+                MessageManager_DrawMessage(string.GetCStr(), MESSAGE_BOX_INFO, unit, point, MESSAGE_KIND_PRODUCTION);
             }
         }
 
@@ -1488,7 +1488,8 @@ void FactoryBuildMenu::Build() {
                        base_unit.GetSingularName().data(), UnitsManager_TeamInfo[unit->team].unit_counters[unit_type],
                        (unit->build_time + build_rate - 1) / build_rate);
 
-        MessageManager_DrawMessage(string.GetCStr(), MESSAGE_BOX_NOTICE, unit, Point(unit->grid_x, unit->grid_y));
+        MessageManager_DrawMessage(string.GetCStr(), MESSAGE_BOX_NOTICE, unit, Point(unit->grid_x, unit->grid_y),
+                                   MESSAGE_KIND_PRODUCTION);
 
         /* The unit that was being built stays first: it goes on where it was (rule "factory_keeps_progress"). The
          * factory was only asked to stop when the menu opened, and BuildOrder() starts over unless the stop had been

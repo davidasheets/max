@@ -893,10 +893,12 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Status marks | Auto badge [color] | `auto_badge` (1) | a small A on your units that are on auto, see Auto badge |
 | Status marks | Draw auto area [color] | `auto_area_draw` (1) | the rectangle of the work area of the selected auto unit, yellow unless another color is picked (`color_auto_area`), see Auto unit areas |
 | Status marks | Follow line [color] | `follow_line` (1) | the thin line from the selected follower to the unit it follows, yellow unless another color is picked (`color_follow_line`), see Follow (not in network games) |
+| Status marks | Under attack marks [color] | `minimap_attack_markers` (1) | blinking marks on the minimap where your units were hit, red unless another color is picked (`color_attack_markers`), see Under attack marks |
 | Panels, reports | Unit info lines | `unit_info_lines` (1) | the extra lines of the unit info window, only the two status lines of the original are left when off |
 | Panels, reports | Upgrade cost hints | `upgrade_cost_hints` (1) | the cost shown over Upgrade and Upgrade All in the popup menu |
 | Panels, reports | Turn overview | `turn_overview` (0) | a summary of the last turn in the corner window, see Turn overview |
 | Panels, reports | Economy report | `economy_report` (1) | the Economy tab of the Reports screen (the numbers are still recorded), see Economy report |
+| Panels, reports | Message log filter | `message_filter` (1) | a switch for each kind of message on the Messages tab of the Reports screen and a double click that centers the map, see Message log filter (the kinds shown are kept in `message_filter_mask`) |
 | Warnings | Trapped Builders | `warn_trapped_builder` (1) | see Warnings |
 | Warnings | Debris Overflow | `warn_debris_overflow` (1) | see Warnings |
 | Warnings | End turn confirm | `end_turn_confirm` (0) | End Turn asks how many things are unfinished and whether to end the turn anyway, see End turn checklist |
@@ -1056,6 +1058,7 @@ edited by hand to use any color of the palette:
 | `color_auto_badge` | 44 (white) | the A on auto units |
 | `color_auto_area` | 4 (yellow) | the rectangle of the work area of an auto unit |
 | `color_follow_line` | 4 (yellow) | the line from a follower to the unit it follows |
+| `color_attack_markers` | 1 (red) | the marks of the minimap where your units were hit |
 | `color_range_own_ground` | 1 (red) | the weapon range circles against ground and sea targets of your units |
 | `color_range_own_air` | 5 (orange) | the weapon range circles against aircraft of your units |
 | `color_range_own_scan` | 4 (yellow) | the scan circles of your units |
@@ -1084,6 +1087,25 @@ the game (saves from older versions start recording when they are loaded). Click
 chart of its last 50 turns, with one line for each column (a unit count has one line). Click the chart or the Economy
 tab again to return to the table. In the debug view (MaxSpy or all visible, never in network games) a click on the first line of
 the table switches to the economy of the next team.
+
+### Message log filter
+
+The Messages tab of the Reports screen lists the last 50 messages of your team. With Message log filter on in the Displays dialog (`message_filter`, on by default, Panels, reports) a row of four switches above the list hides the kinds of message that are switched off; the switches are the same as those of the unit lists, a click turns a kind on or off and the list is built again (the selected message stays selected while its kind is shown). The kinds are told apart by what the message is about:
+
+| Kind | Messages |
+| --- | --- |
+| Combat | a unit under attack, destroyed, captured or disabled, an enemy in radar range, "... at [12,34] reacting to enemy ... at [20,8].", an enemy unit that you destroyed, and the attempts to capture or disable your units |
+| Production | the build time estimates of a builder and "Number of turns to clear site", and "Factories in complex n re-started" |
+| Chat | the chat texts of the other players and your own |
+| Other | everything else that has a place, like a transport that is full |
+
+The kind is not in the saved game: a message that is loaded from a save is told apart by what the entry holds. Chat and factory messages keep their kind, an enemy unit or a unit that is gone makes a Combat message, and the other messages with a place (the build time estimates of a builder, an own unit that is under attack) are Other until the game is played on. The kinds that are shown are kept in `message_filter_mask` (a bit for each kind: Combat 1, Production 2, Chat 4, Other 8; 15 shows all) and are the same in every game.
+
+Two quick clicks on a message that has a place (the unit it is about, or a point) close the Reports screen and center the map on the unit if it is alive and you can see it, else on the point; a message without a place does nothing more than the click always did. A single click selects a message, a second, slower click on the selected message (or Done with a message selected) closes the screen and selects its unit as before. With the switch off the Messages tab is the one of the original game.
+
+### Under attack marks
+
+With Under attack marks on in the Displays dialog (`minimap_attack_markers`, on by default, Status marks) the minimap shows where your units were hit by an enemy: a cross on the square of a unit that was hit, an X on the last square of a unit that was destroyed and a hollow square on the square of the attacker when you could see it. The marks are red (or the color of the color button of the row, `color_attack_markers`), blink like the other blinking marks of the map and are drawn over the fog of war; they are 3 squares wide on the minimap, and a click on the minimap centers the map there as always. A team keeps the points of the turn before its current turn and of the current turn (that is, everything since the start of its last turn, what the enemies did while you waited in a turn based game too); at the start of its turn the older ones go. At most 32 points are kept for a team, points of the same kind within 3 squares of each other are one point (the newest), and the oldest point goes first when there are more. Every human player sees only the marks of his own team (hot seat), the marks are not saved (a loaded game starts without them) and nothing is sent in network games.
 
 ### Warnings
 
