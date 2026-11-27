@@ -434,6 +434,12 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Clearing bulldozers:** units could not fire at a bulldozer clearing large debris from the squares of the pile
   that are in range but not the corner square, although the cursor showed an attack (rule Hit clearing bulldozers).
 - **Message log** texts are freed the way they were allocated.
+- **Aircraft tried to leave their hangar in every round of the end of a turn:** an aircraft without moves left cannot
+  take off, and the computer player ordered it out again and again until the 40-round limit; it now waits for the next
+  turn, and a unit tries to leave a building at most three times a turn.
+- **A transport could count a unit it did not hold:** a unit keeps the transport that unloaded it as its parent, and a
+  later shrink stored it into that transport from far away (the unit vanished from the map, and the transport counted
+  one unit too many after the unit was given new orders); a unit is now only stored into a container next to it.
 - **Factories started and stopped in every round of the end of a turn:** a computer factory whose unit was no longer
   needed (another unit had met the request) stopped its build, and the next request started it again a moment later,
   until the 40-round limit ended the turn; the factory now waits for the next turn after such a stop.

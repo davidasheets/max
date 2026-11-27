@@ -2931,7 +2931,12 @@ void UnitsManager_FinishUnitScaling(UnitInfo* unit) {
     if (unit->GetOrder() == ORDER_IDLE) {
         SmartPointer<UnitInfo> parent = unit->GetParent();
 
-        if (parent->storage < parent->GetBaseValues()->GetAttribute(ATTRIB_STORAGE) && parent->team == unit->team) {
+        /* only into a container next to the unit: a unit keeps the transport that unloaded it as its parent, and a
+         * later shrink with that parent stored it into the transport from far away, which then counted a unit it did
+         * not hold (item 124); a transport that moved off while the unit was boarding is not boarded either
+         */
+        if (parent->storage < parent->GetBaseValues()->GetAttribute(ATTRIB_STORAGE) && parent->team == unit->team &&
+            Task_IsAdjacent(parent.Get(), unit->grid_x, unit->grid_y)) {
             unit->SetOrder(ORDER_AWAIT);
 
             Access_UpdateMapStatus(unit, false);

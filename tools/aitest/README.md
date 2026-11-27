@@ -60,7 +60,8 @@ would, and then shows whether it finished, its AI version and its slowest turns.
 python3 tools/aitest/roundtrip.py tools/aitest/specs/plan5/p5_g_same.json GAME_ID [--save-turn N] [--binary BIN]
 ```
 
-Plays a game twice: A saves at the start of turn N (half the turns by default) and plays on, B loads that save as a
+Plays a game twice: A saves at the start of turn N (half the turns by default), where the game makes its turn start
+save (after the economy and build progress of the turn, before the computer players begin it) and plays on, B loads that save as a
 player does and plays the rest. It prints whether the state of every unit and team right after the load is the same as
 when it was saved, and the first turn where B's records differ from A's. The game keys behind it: `save_turn` and
 `save_file` (A), `player_load` (B: keeps the save's random numbers and statistics), `dump_turn` and `dump_file` (both:

@@ -2139,6 +2139,32 @@ void Autoplay_Run() {
     Autoplay_Fail("the game ended early");
 }
 
+/* The round trip save and the state dump are made where the game makes its turn start save (autosave): after the
+ * economy and the build progress of the turn, before the computer players begin it; a loaded game goes on from there
+ */
+void Autoplay_AtTurnStartSave(bool is_loaded) {
+    static int32_t done_turn{-1};
+    const int32_t turn = GameManager_TurnCounter;
+
+    if (turn == done_turn) {
+        return;
+    }
+
+    done_turn = turn;
+
+    if (!is_loaded && turn == Autoplay_Config.save_turn && !Autoplay_Config.save_file.empty()) {
+        /* a deterministic save (safe_save): the game goes on with the random numbers a load of it starts with */
+        ResourceManager_GetSettings()->SetNumericValue("safe_save", 1);
+        SaveLoadMenu_Save(Autoplay_Config.save_file.c_str(), "Round trip", false, false, true);
+
+        SDL_Log("Autoplay: saved turn %i to %s.", turn, Autoplay_Config.save_file.c_str());
+    }
+
+    if (turn == Autoplay_Config.dump_turn && !Autoplay_Config.dump_file.empty()) {
+        Autoplay_DumpState(Autoplay_Config.dump_file.c_str());
+    }
+}
+
 void Autoplay_TurnStart(int32_t turn) {
     if (turn == Autoplay_LastTurn) {
         return;
@@ -2189,18 +2215,6 @@ void Autoplay_TurnStart(int32_t turn) {
 
     const bool is_over = turn > Autoplay_Config.stop_turn;
     const int32_t teams_alive = Autoplay_WriteMetrics(turn, is_over);
-
-    if (turn == Autoplay_Config.save_turn && !Autoplay_Config.save_file.empty()) {
-        /* a deterministic save (safe_save): the game goes on with the random numbers a load of it starts with */
-        ResourceManager_GetSettings()->SetNumericValue("safe_save", 1);
-        SaveLoadMenu_Save(Autoplay_Config.save_file.c_str(), "Round trip", false, false, true);
-
-        SDL_Log("Autoplay: saved turn %i to %s.", turn, Autoplay_Config.save_file.c_str());
-    }
-
-    if (turn == Autoplay_Config.dump_turn && !Autoplay_Config.dump_file.empty()) {
-        Autoplay_DumpState(Autoplay_Config.dump_file.c_str());
-    }
 
     if (Autoplay_Config.human_team >= 0) {
         Autoplay_LogHelpers(static_cast<uint16_t>(Autoplay_Config.human_team));

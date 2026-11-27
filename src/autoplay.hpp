@@ -100,6 +100,9 @@ void Autoplay_ProcessHumanTeam();
  */
 void Autoplay_TurnStart(int32_t turn);
 
+/* The round trip save and state dump of a test game, at the game's turn start save (see GameManager_SaveAtTurnStart) */
+void Autoplay_AtTurnStartSave(bool is_loaded);
+
 /* Writes a snapshot of every team of the running game to a JSON file, for the analysis of saved games. Called from a
  * debugger only.
  */

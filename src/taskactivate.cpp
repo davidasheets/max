@@ -103,6 +103,25 @@ void TaskActivate::Activate() {
                                                 } break;
 
                                                 case ORDER_IDLE: {
+                                                    /* an aircraft without moves left cannot take off from its hangar
+                                                     * (UnitsManager_ActivateUnit lets it stay), and a try in every
+                                                     * round of the end of the turn kept the team busy up to the
+                                                     * 40-round limit (item 125): it waits for the next turn
+                                                     */
+                                                    if ((unit_to_activate->flags & MOBILE_AIR_UNIT) &&
+                                                        unit_to_activate->speed == 0) {
+                                                        return;
+                                                    }
+
+                                                    if (move_turn != GameManager_TurnCounter) {
+                                                        move_turn = GameManager_TurnCounter;
+                                                        move_tries = 0;
+                                                    }
+
+                                                    if (++move_tries > TaskActivate_MoveTriesPerTurn) {
+                                                        return;
+                                                    }
+
                                                     unit_parent->move_to_grid_x = position.x;
                                                     unit_parent->move_to_grid_y = position.y;
 
