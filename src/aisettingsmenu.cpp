@@ -60,6 +60,7 @@
 #include "mousewheel.hpp"
 #include "repairupgrade.hpp"
 #include "resource_manager.hpp"
+#include "saveloadmenu.hpp"
 #include "settings.hpp"
 #include "teammissionsupplies.hpp"
 #include "text.hpp"
@@ -1564,10 +1565,13 @@ class RulesModel : public SettingsPagesModel {
                                      GROUP_AUTO_SCOUTING),
                   SettingsRow_Switch("auto_units_avoid_danger", 1, SETTINGS_TEXT(dd91), SETTINGS_TEXT(dd92)),
                   SettingsRow_Switch("auto_units_abandon_action", 1, SETTINGS_TEXT(ddf8), SETTINGS_TEXT(ddf9), -1,
-                                     "auto_units_avoid_danger")}},
+                                     "auto_units_avoid_danger"),
+                  SettingsRow_Switch("auto_survey_coordination", 1, SETTINGS_TEXT(d7c6), SETTINGS_TEXT(de7d))}},
                 {SETTINGS_TEXT(de01),
                  {SettingsRow_Switch("repair_lost_units", 1, SETTINGS_TEXT(d84a), SETTINGS_TEXT(d84b)),
-                  SettingsRow_Switch("safe_save", 1, SETTINGS_TEXT(d84e), SETTINGS_TEXT(d84f))}}};
+                  SettingsRow_Switch("safe_save", 1, SETTINGS_TEXT(d84e), SETTINGS_TEXT(d84f)),
+                  SettingsRow_Number("autosave_backups", 6, SETTINGS_TEXT(de84), SETTINGS_TEXT(de85), 1,
+                                     SaveLoadMenu_AutosaveBackupsMax)}}};
     }
 
 protected:
@@ -1594,12 +1598,12 @@ protected:
         return Rules_GetStoredSwitch(row.setting) ? 1 : 0;
     }
 
-    /* the Safety rows (repair of lost units, safe save) protect against bugs and are not rules of the game: "Original
-     * game" leaves them as they are */
+    /* the Safety rows (repair of lost units, safe save, the number of autosave backups) protect against bugs and
+     * lost saves and are not rules of the game: "Original game" leaves them as they are */
     [[nodiscard]] static bool IsSafetyRow(const SettingsRow& row) {
         const std::string_view key = row.setting ? row.setting : "";
 
-        return key == "repair_lost_units" || key == "safe_save";
+        return key == "repair_lost_units" || key == "safe_save" || key == "autosave_backups";
     }
 
     [[nodiscard]] bool IsRowLocked(const SettingsRow& row) const override {
@@ -1763,7 +1767,10 @@ std::vector<SettingsPage> ControlsModel_MakePages() {
               SettingsRow_Switch("end_turn_checklist", 1, SETTINGS_TEXT(de14), SETTINGS_TEXT(dda1)),
               SettingsRow_Switch("move_units_button", 1, SETTINGS_TEXT(dddd), SETTINGS_TEXT(ddde)),
               SettingsRow_Switch("fast_computer_turns", 1, SETTINGS_TEXT(ddfa), SETTINGS_TEXT(ddfb)),
-              SettingsRow_Switch("wheel_scrolls_lists", 1, SETTINGS_TEXT(de40), SETTINGS_TEXT(de41))}},
+              SettingsRow_Switch("wheel_scrolls_lists", 1, SETTINGS_TEXT(de40), SETTINGS_TEXT(de41)),
+              SettingsRow_Switch("random_map_button", 1, SETTINGS_TEXT(de7e), SETTINGS_TEXT(de7f)),
+              SettingsRow_Switch("map_editor_button", 1, SETTINGS_TEXT(de80), SETTINGS_TEXT(de81)),
+              SettingsRow_Switch("ai_loadout_button", 1, SETTINGS_TEXT(de82), SETTINGS_TEXT(de83))}},
             {SETTINGS_TEXT(de1e),
              {SettingsRow_Choice("queued_moves_time", 1, SETTINGS_TEXT(de2b), SETTINGS_TEXT(de2c),
                                  SettingsNames_MoveTime, 2),

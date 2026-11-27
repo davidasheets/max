@@ -74,7 +74,7 @@ tile set, -1 for the green one), `random_map_width` and `random_map_height` (112
 (0 none, 1 left/right, 2 top/bottom, 3 four quadrants), `random_map_strength` (0, how strictly the symmetry is kept:
 0 exact to 4 vague), `random_map_land` (40, percent of land), `random_map_border` (0 water, 1 land, 2 mixed),
 `random_map_blobs` (5, the number of islands or lakes, 1 to 40) and `random_map_rocks` (8, the share of the land covered
-with rock groups, 0 to 40). Set `random_map_button` there to 0 to hide the Generate button. When the editor has replaced an original planet, the generator reads the untouched
+with rock groups, 0 to 40). Set `random_map_button` there to 0 (or turn off Random map button in Controls, Panel buttons) to hide the Generate button. When the editor has replaced an original planet, the generator reads the untouched
 `NAME.WRL.orig` copy.
 
 ### Editing maps
@@ -97,7 +97,7 @@ also - and +) and these tools:
 Done returns the changed map to the Random Map screen, where Done saves it. An opened map is saved as a new map
 named "TITLE (edited)" ("TITLE (edited 2)" for an edited copy); giving it its old title again replaces the file after asking (saved games on the old version
 stop loading). Its .json keeps its other keys and gets `"edited": true`. Maps whose colours match none of the
-original tile sets can be opened but not edited. Settings: `map_editor_button` (0 hides Edit and Open) and the
+original tile sets can be opened but not edited. Settings: `map_editor_button` (0 hides Edit and Open; the Map editor buttons row in Controls, Panel buttons) and the
 remembered tools (`map_editor_zoom` 16, `map_editor_brush` 0, `map_editor_tool` 0, `map_editor_size` 1,
 `map_editor_coast` 1, `map_editor_stamp_filter` 0 and `map_editor_stamp_random` 1) in the `RANDOM_MAP` section.
 
@@ -124,7 +124,7 @@ gets the cargo that is left). Unspent credits become its gold. When the dialog i
 cost more than the team's credits or leave credits unspent, and, for clans with other free units (Axis Inc. gets more
 constructors and engineers) or a clan chosen at random, about cargo put into free units. Settings:
 `<color>_team_computer_loadout` (file name in the loadouts folder, empty for AI choice) and `ai_loadout_button` (0
-hides the button). Network games ignore the loadouts.
+hides the button; the Loadouts button row in Controls, Panel buttons). Network games ignore the loadouts.
 
 The Edit button of a row opens the Purchase Menu of that computer player's clan, with its loadout loaded (empty for AI
 choice). A loadout saved there becomes the row's choice when the Purchase Menu is left with Done; Cancel keeps the
@@ -265,8 +265,10 @@ another surveyor, or no better one turns up within a few more rings of the searc
 those squares anyway. Coordination never stops a surveyor from surveying. It applies to the surveyors of the computer
 players (the Coordinated surveyors row above, Off in the original game) and to the surveyors on automatic survey of
 the human players (a surveyor in a transport is not counted). The latter is the `auto_survey_coordination` setting
-in the `PREFERENCES` section of `settings.json`, 1 by default and 0 for the original behavior; it has no entry in
-More Preferences. The claimed squares of the surveyors are kept in the save files. A choice that coordination changed
+(the Coordinated surveyors row on the Automation page of the Rules dialog, `PREFERENCES` section of `settings.json`, 1 by
+default and 0 for the original behavior). It is a preference, not saved with the game, read whenever a surveyor picks
+its next square (so it changes in a running game at once), and off while Original game is on; nothing is sent in network
+games, it only changes where your own surveyors go. The claimed squares of the surveyors are kept in the save files. A choice that coordination changed
 is written to the log of the computer players.
 
 #### Build speed
@@ -774,9 +776,9 @@ alone, and the AI Economy and AI Research dialogs can change them.
 
 The game saves slot 10 (`save10.dta` for custom games, `save10.hot` for hot seat games) at the start of every turn when
 the Auto Save preference is on. The autosave it replaces is kept as `save10.bak`, the one before as `save10.ba1`, then
-`save10.ba2` and so on. The `autosave_backups` setting in the `PREFERENCES` section of `settings.json` (it has no
-control in the game) says how many backups are kept; it defaults to 6, as in earlier versions, and ranges from 1 to
-50. Lowering it deletes the older backups at the next autosave.
+`save10.ba2` and so on. The Autosave backups row on the Safety page of the Rules dialog (`autosave_backups` in the `PREFERENCES`
+section of `settings.json`) says how many backups are kept; it defaults to 6, as in earlier versions, and ranges from 1
+to 50. It is read at every autosave. Lowering it deletes the older backups at the next autosave, not before.
 
 ### Safe saving
 
@@ -842,7 +844,7 @@ The Rules... button opens the rules, on four pages. In a game the dialog edits t
 "game" below, which new games take from the settings); from the main menu or the Options Menu it edits the settings new
 games start with. A rule that the game cannot have (a campaign, scenario or training game, a game saved before the rule
 existed, and every rule in a running network game) is dimmed and cannot be changed. The Automation switches for auto units that
-avoid fire and the Safety rows are preferences, not saved with the game.
+avoid fire and for coordinated surveyors, and the Safety rows, are preferences, not saved with the game.
 
 | Page | Row in the dialog | Setting | What it does |
 |---|---|---|---|
@@ -863,16 +865,18 @@ avoid fire and the Safety rows are preferences, not saved with the game.
 | Automation | Auto scouting | `auto_scouting` (game, 1) | see Auto scouts |
 | Automation | Auto units avoid fire | `auto_units_avoid_danger` (1) | auto survey and auto bulldozers keep out of the fire of known enemies, see Auto units and enemy fire |
 | Automation | Auto abandon action | `auto_units_abandon_action` (1) | an auto bulldozer in the middle of clearing debris stops and leaves when a known enemy can fire at it (needs Auto units avoid fire) |
+| Automation | Coordinated surveyors | `auto_survey_coordination` (1) | your auto surveyors claim their targets and spread out, see Coordinated surveyors (computer players use their AI economy value) |
 | Safety | Remove lost units | `repair_lost_units` (1) | see Remove lost units |
 | Safety | Safe AI turn save | `safe_save` (1) | see Safe AI turn save |
+| Safety | Autosave backups | `autosave_backups` (6, 1 to 50) | how many older autosaves are kept as `save10.bak`, `save10.ba1`, ..., see Autosaves |
 
 ### Original game
 
 The check box **Original game** in More Preferences (`original_game` in `OPTIONS`, 0 by default; it is saved with a
 game like the rules, a save without it loads with it off, and in a network game it is the host's choice, shown greyed out) switches every rule
 of the Rules dialog off at once: all the switches (Repair units upgrade to Use spare mining, the four Auto rows and
-Auto units avoid fire and Auto abandon action) read as off and Eliminate at units reads as off (0), so the game plays
-as the original game. The Safety rows (Remove lost units, Safe AI turn save) guard against bugs and stay as you set
+Auto units avoid fire, Auto abandon action and Coordinated surveyors) read as off and Eliminate at units reads as off (0), so the game plays
+as the original game. The Safety rows (Remove lost units, Safe AI turn save, Autosave backups) guard against bugs and stay as you set
 them. Your choices in the Rules dialog are not changed. While the box is checked the dialog still opens, but every
 other row is dimmed with the value you chose and cannot be changed, and
 Defaults is dimmed too; when you uncheck the box the rows show and use your choices again. In a game the box changes
@@ -956,6 +960,9 @@ start or the end of the turn, and Queued moves).
 | Panel buttons | Move units button | `move_units_button` (1) | the Move button that makes units with a move to finish move now, see Move units button |
 | Panel buttons | Fast computer turns | `fast_computer_turns` (1) | the computer players' turns do not wait for the clock once every human player has ended the turn, see Fast computer turns (not in network games) |
 | Panel buttons | Wheel scrolls lists | `wheel_scrolls_lists` (1) | the mouse wheel scrolls the lists, texts and pages of the menus, see Mouse wheel in menus |
+| Panel buttons | Random map button | `random_map_button` (1) | the Generate button of the Custom Maps screen, see Random maps |
+| Panel buttons | Map editor buttons | `map_editor_button` (1) | the Edit and Open buttons of the Custom Maps screen (and the click on the preview), see Editing maps |
+| Panel buttons | Loadouts button | `ai_loadout_button` (1) | the Loadouts button of the Choose Player screen, see Loadouts |
 | Moves | Other units move at | `queued_moves_time` (1) | Start of turn (0) or End of turn (1, as in the original game) for the queued moves of your units that are not on Auto, see Queued moves |
 | Moves | Scouts move at | `auto_move_time_scouts` (0) | Start of turn (0) or End of turn (1) for scouts, AWACs and fast boats on Auto, see Auto units move at the start or the end of the turn |
 | Moves | Surveyors move at | `auto_move_time_surveyors` (0) | the same for surveyors on Auto survey |

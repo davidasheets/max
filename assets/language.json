@@ -1673,6 +1673,78 @@
 			"es-ES": "Sí: el minimapa muestra marcas parpadeantes donde un enemigo alcanzó a sus unidades desde el inicio de su último turno (una cruz), donde fueron destruidas (una X) y, si pudo verlo, donde estaba el atacante (un cuadrado). Su color se ajusta con el botón de color de esta fila. En las partidas en red no se envía nada.",
 			"ru-RU": "Да: на миникарте мигают метки там, где по вашим юнитам попал враг с начала вашего последнего хода (крест), где они были уничтожены (X) и, если вы это видели, где был нападавший (квадрат). Цвет задаётся кнопкой цвета в этой строке. В сетевых играх ничего не передаётся."
 		},
+		"de7d": {
+			"en-US": "Yes: your auto surveyors claim the square they are going to and spread out, instead of surveying the same squares. Computer players use the Coordinated surveyors value of their AI economy. Not sent in network games: it only changes where your own surveyors go.",
+			"fr-FR": "Oui : vos sondeurs automatiques réservent la case où ils vont et se répartissent, au lieu de sonder les mêmes cases. Les joueurs ordinateur utilisent la valeur Sondeurs coordonnés de leur économie IA. Rien n'est envoyé en réseau : cela ne change que la destination de vos propres sondeurs.",
+			"de-DE": "Ja: Ihre automatischen Gutachter belegen das Feld, zu dem sie fahren, und verteilen sich, statt dieselben Felder zu vermessen. Computerspieler nutzen den Wert Koordinierte Gutachter ihrer KI-Wirtschaft. In Netzwerkspielen wird nichts gesendet: Es ändert nur, wohin Ihre eigenen Gutachter fahren.",
+			"it-IT": "Sì: i vostri ricognitori automatici prenotano il quadrato verso cui vanno e si distribuiscono, invece di ricognire gli stessi quadrati. I giocatori computer usano il valore Ricognitori coordinati della loro economia IA. Non viene inviato nulla in rete: cambia solo dove vanno i vostri ricognitori.",
+			"es-ES": "Sí: sus rastreadores automáticos reservan la casilla a la que van y se reparten, en lugar de rastrear las mismas casillas. Los jugadores ordenador usan el valor Rastreadores coordinados de su economía IA. No se envía nada en red: solo cambia adónde van sus propios rastreadores.",
+			"ru-RU": "Да: ваши автосурвейеры занимают клетку, к которой идут, и расходятся, вместо того чтобы исследовать одни и те же клетки. Компьютерные игроки берут значение «Согласов. сурвейеры» своей экономики ИИ. В сети ничего не передаётся: меняется только маршрут ваших сурвейеров."
+		},
+		"de7e": {
+			"en-US": "Random map button",
+			"fr-FR": "Bouton Carte hasard",
+			"de-DE": "Zufallskarte-Knopf",
+			"it-IT": "Pulsante Mappa casuale",
+			"es-ES": "Botón Mapa al azar",
+			"ru-RU": "Кнопка «Случ. карта»"
+		},
+		"de7f": {
+			"en-US": "Yes: the Custom Maps screen has the Generate button that opens the Random Map screen. No: the button is not offered.",
+			"fr-FR": "Oui : l'écran Cartes perso. a le bouton Générer qui ouvre l'écran Carte hasard. Non : le bouton n'est pas proposé.",
+			"de-DE": "Ja: Der Bildschirm Eigene Karten hat die Schaltfläche Erzeugen, die den Bildschirm Zufallskarte öffnet. Nein: Die Schaltfläche wird nicht angeboten.",
+			"it-IT": "Sì: la schermata Mappe person. ha il pulsante Genera che apre la schermata Mappa casuale. No: il pulsante non viene offerto.",
+			"es-ES": "Sí: la pantalla Mapas person. tiene el botón Generar que abre la pantalla Mapa al azar. No: el botón no se ofrece.",
+			"ru-RU": "Да: на экране «Свои карты» есть кнопка «Создать», открывающая экран «Случ. карта». Нет: кнопки нет."
+		},
+		"de80": {
+			"en-US": "Map editor buttons",
+			"fr-FR": "Boutons Éditeur carte",
+			"de-DE": "Karteneditor-Knöpfe",
+			"it-IT": "Pulsanti Editor mappe",
+			"es-ES": "Botones Editor mapas",
+			"ru-RU": "Кнопки «Редактор карт»"
+		},
+		"de81": {
+			"en-US": "Yes: the Custom Maps screen has the Edit and Open buttons of the map editor, and a click on the map preview opens it. No: they are not offered.",
+			"fr-FR": "Oui : l'écran Cartes perso. a les boutons Éditer et Ouvrir de l'éditeur de cartes, et un clic sur l'aperçu de la carte l'ouvre. Non : ils ne sont pas proposés.",
+			"de-DE": "Ja: Der Bildschirm Eigene Karten hat die Schaltflächen Bearb. und Öffnen des Karteneditors, und ein Klick auf die Kartenvorschau öffnet ihn. Nein: Sie werden nicht angeboten.",
+			"it-IT": "Sì: la schermata Mappe person. ha i pulsanti Modif. e Apri dell'editor di mappe, e un clic sull'anteprima della mappa lo apre. No: non vengono offerti.",
+			"es-ES": "Sí: la pantalla Mapas person. tiene los botones Editar y Abrir del editor de mapas, y un clic en la vista previa del mapa lo abre. No: no se ofrecen.",
+			"ru-RU": "Да: на экране «Свои карты» есть кнопки «Ред.» и «Откр.» редактора карт, а щелчок по превью карты открывает его. Нет: кнопок нет."
+		},
+		"de82": {
+			"en-US": "Loadouts button",
+			"fr-FR": "Bouton Équipements",
+			"de-DE": "Ausrüstung-Knopf",
+			"it-IT": "Pulsante Dotazioni",
+			"es-ES": "Botón Equipos",
+			"ru-RU": "Кнопка «Наборы»"
+		},
+		"de83": {
+			"en-US": "Yes: the Choose Player screen has the Loadouts button, where each computer player can get a saved loadout. No: the button is not offered and the computer players choose their own units.",
+			"fr-FR": "Oui : l'écran Choisir un joueur a le bouton Équipements, où chaque joueur ordinateur peut recevoir un équipement enregistré. Non : le bouton n'est pas proposé et les joueurs ordinateur choisissent leurs unités.",
+			"de-DE": "Ja: Der Bildschirm Spieler wählen hat die Schaltfläche Ausrüstung, mit der jeder Computerspieler eine gespeicherte Ausrüstung bekommen kann. Nein: Die Schaltfläche wird nicht angeboten und die Computerspieler wählen ihre Einheiten selbst.",
+			"it-IT": "Sì: la schermata Scegli giocatore ha il pulsante Dotazioni, dove ogni giocatore computer può avere una dotazione salvata. No: il pulsante non viene offerto e i giocatori computer scelgono le proprie unità.",
+			"es-ES": "Sí: la pantalla Elegir jugador tiene el botón Equipos, donde cada jugador ordenador puede recibir un equipo guardado. No: el botón no se ofrece y los jugadores ordenador eligen sus propias unidades.",
+			"ru-RU": "Да: на экране выбора игрока есть кнопка «Наборы», где каждому компьютерному игроку можно дать сохранённый набор. Нет: кнопки нет, компьютерные игроки сами выбирают юниты."
+		},
+		"de84": {
+			"en-US": "Autosave backups",
+			"fr-FR": "Copies autosauv.",
+			"de-DE": "Auto-Save-Kopien",
+			"it-IT": "Backup autosalv.",
+			"es-ES": "Copias autoguard.",
+			"ru-RU": "Копии автосохр."
+		},
+		"de85": {
+			"en-US": "How many older autosaves are kept as backups (save10.bak, save10.ba1, ...), 1 to 50. When you lower it, the backups beyond the new number are deleted at the next autosave, not before.",
+			"fr-FR": "Nombre d'anciennes sauvegardes automatiques conservées comme copies (save10.bak, save10.ba1, ...), de 1 à 50. Si vous le réduisez, les copies au-delà du nouveau nombre sont supprimées à la prochaine sauvegarde automatique, pas avant.",
+			"de-DE": "Wie viele ältere Auto-Saves als Kopien behalten werden (save10.bak, save10.ba1, ...), 1 bis 50. Wenn Sie den Wert senken, werden die Kopien über der neuen Zahl beim nächsten Auto-Save gelöscht, nicht vorher.",
+			"it-IT": "Quante vecchie autosalvataggi vengono conservate come backup (save10.bak, save10.ba1, ...), da 1 a 50. Se la riducete, i backup oltre il nuovo numero vengono eliminati al prossimo autosalvataggio, non prima.",
+			"es-ES": "Cuántos autoguardados anteriores se conservan como copias (save10.bak, save10.ba1, ...), de 1 a 50. Si lo reduce, las copias que superen el nuevo número se borran en el próximo autoguardado, no antes.",
+			"ru-RU": "Сколько прежних автосохранений хранится как копии (save10.bak, save10.ba1, ...), от 1 до 50. Если уменьшить число, лишние копии удаляются при следующем автосохранении, не раньше."
+		},
 		"de61": {
 			"en-US": "Group %i is empty",
 			"fr-FR": "Le groupe %i est vide",

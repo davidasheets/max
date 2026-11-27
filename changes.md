@@ -241,7 +241,7 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
   - Score and the rank of the teams.
 - **Save screens:** the Load/Save and Autosaves screens show the turn and date of each save.
 - **Autosaves screen:** an Autosaves button on the Files screen lists the autosave and its backups (`autosave_backups`,
-  default 6) for loading.
+  default 6, set in the Rules dialog) for loading.
 - **Bug report key (#73):** F12 writes `bugreports/NNN/` with:
   - a screenshot;
   - the saved game;
@@ -277,6 +277,8 @@ All keys are on the Keys dialog:
   button. Colours follow Cancel and Done.
   - The ResetClr button (#81) puts back only the colours; Defaults puts back only the values.
 - **Controls:** pages Unit actions, Panel buttons and Moves (queued moves and the five auto unit move times).
+- **Rows for preferences:** Coordinated surveyors (Rules, Automation), Autosave backups (Rules, Safety, 1 to 50) and
+  the Random map button, Map editor buttons and Loadouts button switches (Controls, Panel buttons) have a row.
 - **Settings file:** `settings.json` is merged on install instead of overwritten.
 
 ---

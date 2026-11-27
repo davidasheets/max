@@ -8,7 +8,7 @@ still had `settings.ini`) does not have.
 
 - Port keys in the table: 225, plus 440 generated per-team keys (8 teams x (52 copies of the AI targeting mode and weights, the AI economy values and the AI research weights, and 3 `team<n>_<kind>_custom` switches); see README, AI settings for each computer player).
 - Documented in README before this batch: 174 (by key name, or by the dialog label in the AI tables); after: 225.
-- With a UI: 216. Without a UI (settings.json only): 9.
+- With a UI: 221. Without a UI (settings.json only): 4 (the `yellow`, `orange`, `purple` and `indigo` team strategy test aids; `world_custom` is state).
 - Help text: every row of the Rules, Displays, Controls, Keys, AI Targeting, AI Economy and AI Research dialogs has a description (the line at the bottom of the dialog; all language keys exist in en-US). The other screens use `assets/help.json`; no gap found, `assets/help.json` and `assets/language.json` are unchanged.
 - README mentions of keys that do not exist: none that matter (see the end).
 
@@ -22,9 +22,9 @@ README section = where the key is described (the dialog tables of More Preferenc
 | `orange_team_strategy` | "random" | DEBUG | NONE (settings.json only, DEBUG section; test aid) | Up to 8 teams | n/a |
 | `purple_team_strategy` | "random" | DEBUG | NONE (settings.json only, DEBUG section; test aid) | Up to 8 teams | n/a |
 | `indigo_team_strategy` | "random" | DEBUG | NONE (settings.json only, DEBUG section; test aid) | Up to 8 teams | n/a |
-| `autosave_backups` | 6 | PREFERENCES | NONE (settings.json only) | Autosaves | n/a |
+| `autosave_backups` | 6 | PREFERENCES | Rules dialog, Safety page, Autosave backups (number row, 1 to 50) | Autosaves | n/a |
 | `world_custom` | "" | OPTIONS | written by the game when a custom map is chosen (Planet Select Menu, Custom button); not meant to be edited | Custom maps | n/a |
-| `random_map_button` | 1 | RANDOM_MAP | NONE (settings.json only; hides the Generate button) | Random maps | n/a |
+| `random_map_button` | 1 | RANDOM_MAP | Controls, Panel buttons, Random map button | Random maps | n/a |
 | `random_map_tile_set` | -1 | RANDOM_MAP | Random Map screen, option row Tile set (state is saved) | Random maps | yes (row hints dd1e-dd2d) |
 | `random_map_width` | 112 | RANDOM_MAP | Random Map screen, option row Width (state is saved) | Random maps | yes (row hints dd1e-dd2d) |
 | `random_map_height` | 112 | RANDOM_MAP | Random Map screen, option row Height (state is saved) | Random maps | yes (row hints dd1e-dd2d) |
@@ -34,8 +34,8 @@ README section = where the key is described (the dialog tables of More Preferenc
 | `random_map_border` | 0 | RANDOM_MAP | Random Map screen, option row Border (state is saved) | Random maps | yes (row hints dd1e-dd2d) |
 | `random_map_blobs` | 5 | RANDOM_MAP | Random Map screen, option row Islands/Lakes (state is saved) | Random maps | yes (row hints dd1e-dd2d) |
 | `random_map_rocks` | 8 | RANDOM_MAP | Random Map screen, option row Rocks (state is saved) | Random maps | yes (row hints dd1e-dd2d) |
-| `map_editor_button` | 1 | RANDOM_MAP | NONE (settings.json only; hides Edit and Open) | Editing maps | n/a |
-| `ai_loadout_button` | 1 | PREFERENCES | NONE (settings.json only; hides the Loadouts button) | Loadouts | n/a |
+| `map_editor_button` | 1 | RANDOM_MAP | Controls, Panel buttons, Map editor buttons | Editing maps | n/a |
+| `ai_loadout_button` | 1 | PREFERENCES | Controls, Panel buttons, Loadouts button | Loadouts | n/a |
 | `map_editor_zoom` | 16 | RANDOM_MAP | Map Editor tools (state is saved) | Editing maps | yes (help.json MAP_EDITOR_SETUP/EDITOR_TOOLS) |
 | `map_editor_brush` | 0 | RANDOM_MAP | Map Editor tools (state is saved) | Editing maps | yes (help.json MAP_EDITOR_SETUP/EDITOR_TOOLS) |
 | `map_editor_tool` | 0 | RANDOM_MAP | Map Editor tools (state is saved) | Editing maps | yes (help.json MAP_EDITOR_SETUP/EDITOR_TOOLS) |
@@ -118,7 +118,7 @@ README section = where the key is described (the dialog tables of More Preferenc
 | `ai_research_speed` | 100 | AI_RESEARCH | AI Research dialog, row Speed | AI research | yes (row description) |
 | `ai_research_scan` | 100 | AI_RESEARCH | AI Research dialog, row Scan | AI research | yes (row description) |
 | `ai_research_cost` | 0 | AI_RESEARCH | AI Research dialog, row Cost | AI research | yes (row description) |
-| `auto_survey_coordination` | 1 | PREFERENCES | NONE (settings.json only; computer players have the AI Economy row Coordinated surveyors) | Coordinated surveyors | n/a |
+| `auto_survey_coordination` | 1 | PREFERENCES | Rules dialog, Automation page, Coordinated surveyors (computer players have the AI Economy row of the same name) | Coordinated surveyors | n/a |
 | `mark_off_buildings` | 0 | PREFERENCES | Displays dialog, page Map markers, row Off Buildings | Mark buildings that are off and debris, Displays dialog | yes (row description) |
 | `mark_off_generators` | 0 | PREFERENCES | Displays dialog, page Map markers, row Off Generators | Mark buildings that are off and debris, Displays dialog | yes (row description) |
 | `mark_rubble` | 0 | PREFERENCES | Displays dialog, page Map markers, row Debris | Mark buildings that are off and debris, Displays dialog | yes (row description) |
@@ -246,11 +246,6 @@ README section = where the key is described (the dialog tables of More Preferenc
 
 ## Keys without UI
 
-- `autosave_backups` (default 6): number row (1 to 50) on the Autosaves screen, next to the list of backups.
-- `random_map_button` (default 1): hide-switch for the Generate button: a row on Controls, page Panel buttons (or leave in settings.json; it exists for players who never want the button).
-- `map_editor_button` (default 1): same: a Controls row "Map editor buttons".
-- `ai_loadout_button` (default 1): same: a Controls row "Loadouts button".
-- `auto_survey_coordination` (default 1): a switch "Coordinated surveyors" on the Rules dialog, page Automation (it changes how the player's auto surveyors play, so it is a rule or at least a preference).
 - `yellow_team_strategy`, `orange_team_strategy`, `purple_team_strategy`, `indigo_team_strategy` (default "random", `DEBUG` section): test aids like the original `red_team_strategy` to `alien_team_strategy`; no UI needed (the strategy arrows of the Choose Player screen do the same for a player).
 - `world_custom` is written by the game when a custom map is chosen (state, not a setting to offer).
 

@@ -30,6 +30,7 @@
 
 #include "aieconomy.hpp"
 #include "enums.hpp"
+#include "repairupgrade.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "unitinfo.hpp"
@@ -95,7 +96,8 @@ bool SurveyCoordination_IsOn(uint16_t team) {
         return AiEconomy_Get(team, AI_ECONOMY_SURVEY_COORDINATION) != 0;
     }
 
-    return ResourceManager_GetSettings()->GetNumericValue("auto_survey_coordination") != 0;
+    /* 0 while "Original game" is on, like the other Automation rows */
+    return Rules_GetValue("auto_survey_coordination", 1) != 0;
 }
 
 int32_t SurveyCoordination_GetPenalty(UnitInfo* unit, Point site) {
