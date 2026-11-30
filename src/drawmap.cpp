@@ -1171,6 +1171,9 @@ void DrawMap_UpdateOffBuildingMarkers() {
         (DrawMap_UpgradeMarkersDirty && (mark_upgradable_buildings || mark_upgradable_units));
     bool redraw = false;
     const bool cargo_markers_dirty = DrawMap_CargoMarkersDirty;
+    /* an upgrade took the marker from a unit that is not marked any more: its tile is drawn again as well (item 154) */
+    const bool upgrade_markers_dirty =
+        DrawMap_UpgradeMarkersDirty && (mark_upgradable_buildings || mark_upgradable_units);
 
     DrawMap_UpgradeMarkersDirty = false;
     DrawMap_CargoMarkersDirty = false;
@@ -1239,13 +1242,17 @@ void DrawMap_UpdateOffBuildingMarkers() {
                 continue;
             }
 
+            const bool is_upgrade_list = upgrade_markers_dirty && (list == &UnitsManager_StationaryUnits ||
+                                                                   list == &UnitsManager_MobileLandSeaUnits);
+
             for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
                 UnitInfo* unit = it->Get();
 
-                if ((switched ? DrawMap_IsBuildingOff(unit) || DrawMap_IsScavengeableRubble(unit) ||
-                                    DrawMap_IsIdleBuilder(unit) || DrawMap_IsUpgradableBuilding(unit) ||
-                                    DrawMap_IsUpgradableUnit(unit) || DrawMap_IsInRangeMarked(unit)
-                              : DrawMap_GetMarkColor(unit) >= 0 || DrawMap_IsInRangeMarked(unit)) &&
+                if ((is_upgrade_list ||
+                     (switched ? DrawMap_IsBuildingOff(unit) || DrawMap_IsScavengeableRubble(unit) ||
+                                     DrawMap_IsIdleBuilder(unit) || DrawMap_IsUpgradableBuilding(unit) ||
+                                     DrawMap_IsUpgradableUnit(unit) || DrawMap_IsInRangeMarked(unit)
+                               : DrawMap_GetMarkColor(unit) >= 0 || DrawMap_IsInRangeMarked(unit))) &&
                     GameManager_IsInsideMapView(unit)) {
                     Rect bounds;
 

@@ -53,22 +53,29 @@ class UnitInfo;
 class TaskFollow : public Task {
     SmartPointer<UnitInfo> unit;
 
-    /* the last move the unit was ordered to, a move that ends where it began has failed */
+    /* the last move the unit was ordered to, a move that ends where it began has failed; the square of the followed
+     * unit it was planned for
+     */
     Point last_move_from;
     Point last_move_to;
+    Point last_move_leader;
     int32_t last_move_turn;
     /* squares that could not be reached, valid for the turn they were found in */
     std::vector<Point> unreachable;
     int32_t unreachable_turn;
+    Point unreachable_leader;
     /* nothing to do: look again when this much time has passed or the turn is another */
     int32_t idle_turn;
     uint64_t idle_tick;
+    /* the square of the followed unit when it went idle: another square ends the delay */
+    Point idle_leader;
 
     bool IsUnreachable(Point square);
     void SetIdle();
 
-    /* orders the move, false if the unit already tried this move from this square this turn */
-    bool OrderMove(Point destination);
+    /* orders the move, false if the unit already tried this move from this square this turn with the followed unit
+     * on \p leader */
+    bool OrderMove(Point destination, Point leader);
 
 public:
     explicit TaskFollow(UnitInfo* unit);

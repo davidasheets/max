@@ -1386,41 +1386,105 @@ void GameManager_RenderScanRangeIndicators() {
     }
 }
 
-/* item 54: the work area of the selected auto unit; while its corners are being picked, the area from the stored
- * corner to the map square under the cursor is drawn instead. Drawn like the bounds of a multiple selection, the
- * switch "auto_area_draw" in the Displays dialog turns it off. */
-void GameManager_RenderAutoAreaIndicator() {
-    if (!ResourceManager_GetSettings()->GetNumericValue("auto_area_draw") || GameManager_SelectedUnit == nullptr) {
+/* The overlays of the selected unit (work area, follow line, rally line) are drawn into the map window buffer after
+ * the map tiles. The tiles under the drawing of the previous frame have to be rendered again when the shape changes
+ * or ends, else the old lines stay: every overlay remembers the map bounds (pixels of the map) it drew last and
+ * GameManager_UpdateOverlayBounds makes the union of old and new bounds dirty before the tiles are rendered.
+ */
+struct GameManager_OverlayBounds {
+    bool valid{false};
+    Rect bounds{0, 0, 0, 0};
+};
+
+static GameManager_OverlayBounds GameManager_AutoAreaBounds;
+static GameManager_OverlayBounds GameManager_FollowBounds;
+static GameManager_OverlayBounds GameManager_RallyBounds;
+
+static void GameManager_UpdateOverlayBounds(GameManager_OverlayBounds* last, bool is_valid, const Rect& bounds) {
+    if (!last->valid && !is_valid) {
         return;
     }
 
+    /* unchanged: the overlay is drawn again over the same pixels, no tiles to render again */
+    if (last->valid && is_valid && last->bounds.ulx == bounds.ulx && last->bounds.uly == bounds.uly &&
+        last->bounds.lrx == bounds.lrx && last->bounds.lry == bounds.lry) {
+        return;
+    }
+
+    Rect dirty = is_valid ? bounds : last->bounds;
+
+    if (last->valid && is_valid) {
+        dirty.ulx = std::min(dirty.ulx, last->bounds.ulx);
+        dirty.uly = std::min(dirty.uly, last->bounds.uly);
+        dirty.lrx = std::max(dirty.lrx, last->bounds.lrx);
+        dirty.lry = std::max(dirty.lry, last->bounds.lry);
+
+    } else if (last->valid) {
+        dirty = last->bounds;
+    }
+
+    GameManager_AddDrawBounds(&dirty);
+
+    last->valid = is_valid;
+    last->bounds = bounds;
+}
+
+/* The square corners of the work area that is drawn, if any. The stored area is drawn only while the unit is in an
+ * auto mode (it is what the auto work is restricted to) or while its corners are picked (item 159). */
+static bool GameManager_GetAutoAreaSquares(int32_t* x0, int32_t* y0, int32_t* x1, int32_t* y1) {
+    if (!ResourceManager_GetSettings()->GetNumericValue("auto_area_draw") || GameManager_SelectedUnit == nullptr) {
+        return false;
+    }
+
     UnitInfo* const unit = &*GameManager_SelectedUnit;
-    int32_t x0;
-    int32_t y0;
-    int32_t x1;
-    int32_t y1;
-    bool draw = false;
 
     if (unit->area_mode && AutoUnits_AreaCornerPicked()) {
         const Point corner = AutoUnits_GetAreaCorner();
 
-        x0 = std::min(corner.x, GameManager_MousePosition.x);
-        y0 = std::min(corner.y, GameManager_MousePosition.y);
-        x1 = std::max(corner.x, GameManager_MousePosition.x);
-        y1 = std::max(corner.y, GameManager_MousePosition.y);
+        *x0 = std::min<int32_t>(corner.x, GameManager_MousePosition.x);
+        *y0 = std::min<int32_t>(corner.y, GameManager_MousePosition.y);
+        *x1 = std::max<int32_t>(corner.x, GameManager_MousePosition.x);
+        *y1 = std::max<int32_t>(corner.y, GameManager_MousePosition.y);
 
-        draw = true;
+    } else if (unit->area_set && AutoUnits_IsAuto(unit)) {
+        *x0 = unit->area_x0;
+        *y0 = unit->area_y0;
+        *x1 = unit->area_x1;
+        *y1 = unit->area_y1;
 
-    } else if (unit->area_set) {
-        x0 = unit->area_x0;
-        y0 = unit->area_y0;
-        x1 = unit->area_x1;
-        y1 = unit->area_y1;
-
-        draw = true;
+    } else {
+        return false;
     }
 
-    if (!draw || x0 < 0 || y0 < 0 || x1 >= ResourceManager_MapSize.x || y1 >= ResourceManager_MapSize.y) {
+    return *x0 >= 0 && *y0 >= 0 && *x1 < ResourceManager_MapSize.x && *y1 < ResourceManager_MapSize.y;
+}
+
+static bool GameManager_GetAutoAreaBounds(Rect* bounds) {
+    int32_t x0;
+    int32_t y0;
+    int32_t x1;
+    int32_t y1;
+
+    if (!GameManager_GetAutoAreaSquares(&x0, &y0, &x1, &y1)) {
+        return false;
+    }
+
+    rect_init(bounds, x0 * GFX_MAP_TILE_SIZE, y0 * GFX_MAP_TILE_SIZE, (x1 + 1) * GFX_MAP_TILE_SIZE + 1,
+              (y1 + 1) * GFX_MAP_TILE_SIZE + 1);
+
+    return true;
+}
+
+/* item 54: the work area of the selected auto unit; while its corners are being picked, the area from the stored
+ * corner to the map square under the cursor is drawn instead. Drawn like the bounds of a multiple selection, the
+ * switch "auto_area_draw" in the Displays dialog turns it off. */
+void GameManager_RenderAutoAreaIndicator() {
+    int32_t x0;
+    int32_t y0;
+    int32_t x1;
+    int32_t y1;
+
+    if (!GameManager_GetAutoAreaSquares(&x0, &y0, &x1, &y1)) {
         return;
     }
 
@@ -1440,25 +1504,22 @@ void GameManager_RenderAutoAreaIndicator() {
     const int32_t map_lrx2{std::min(map_lrx, WindowManager_MapWidth - 1)};
     const int32_t map_lry2{std::min(map_lry, WindowManager_MapHeight - 1)};
 
-    if (map_uly >= 0 && map_uly < WindowManager_MapHeight) {
+    /* draw_line does not clip: a line is drawn only where the area overlaps the window in its direction (item 158) */
+    const bool is_x_span{map_ulx2 <= map_lrx2};
+    const bool is_y_span{map_uly2 <= map_lry2};
+
+    if (is_x_span && map_uly >= 0 && map_uly < WindowManager_MapHeight) {
         draw_line(window->buffer, window->width, map_ulx2, map_uly, map_lrx2, map_uly, color);
     }
-    if (map_lry >= 0 && map_lry < WindowManager_MapHeight) {
+    if (is_x_span && map_lry >= 0 && map_lry < WindowManager_MapHeight) {
         draw_line(window->buffer, window->width, map_ulx2, map_lry, map_lrx2, map_lry, color);
     }
-    if (map_ulx >= 0 && map_ulx < WindowManager_MapWidth) {
+    if (is_y_span && map_ulx >= 0 && map_ulx < WindowManager_MapWidth) {
         draw_line(window->buffer, window->width, map_ulx, map_uly2, map_ulx, map_lry2, color);
     }
-    if (map_lrx >= 0 && map_lrx < WindowManager_MapWidth) {
+    if (is_y_span && map_lrx >= 0 && map_lrx < WindowManager_MapWidth) {
         draw_line(window->buffer, window->width, map_lrx, map_uly2, map_lrx, map_lry2, color);
     }
-
-    Rect bounds;
-
-    rect_init(&bounds, x0 * GFX_MAP_TILE_SIZE, y0 * GFX_MAP_TILE_SIZE, (x1 + 1) * GFX_MAP_TILE_SIZE + 1,
-              (y1 + 1) * GFX_MAP_TILE_SIZE + 1);
-
-    GameManager_AddDrawBounds(&bounds);
 }
 
 /* A thin line between two points of the map (in the pixel coordinates of the units) in a palette color, cut to the map
@@ -1520,23 +1581,41 @@ static void GameManager_RenderMapLine(int32_t from_x, int32_t from_y, int32_t to
     }
 
     draw_line(window->buffer, window->width, line_x0, line_y0, line_x1, line_y1, color);
+}
 
-    Rect bounds;
+/* the map bounds of a line between two points, for the dirty zones */
+static void GameManager_AddLineBounds(Rect* bounds, bool* is_valid, int32_t from_x, int32_t from_y, int32_t to_x,
+                                      int32_t to_y) {
+    Rect line;
 
-    rect_init(&bounds, std::min<int32_t>(from_x, to_x), std::min<int32_t>(from_y, to_y),
+    rect_init(&line, std::min<int32_t>(from_x, to_x), std::min<int32_t>(from_y, to_y),
               std::max<int32_t>(from_x, to_x) + 1, std::max<int32_t>(from_y, to_y) + 1);
 
-    GameManager_AddDrawBounds(&bounds);
+    if (*is_valid) {
+        bounds->ulx = std::min(bounds->ulx, line.ulx);
+        bounds->uly = std::min(bounds->uly, line.uly);
+        bounds->lrx = std::max(bounds->lrx, line.lrx);
+        bounds->lry = std::max(bounds->lry, line.lry);
+
+    } else {
+        *bounds = line;
+        *is_valid = true;
+    }
+}
+
+/* the unit the selected follower follows, when its line is drawn */
+static const UnitInfo* GameManager_GetFollowLineTarget() {
+    if (GameManager_SelectedUnit == nullptr || GameManager_SelectedUnit->follow_target_id == Follow_NoTarget ||
+        !Follow_IsLineOn()) {
+        return nullptr;
+    }
+
+    return Follow_GetTarget(&*GameManager_SelectedUnit);
 }
 
 /* item 42: a thin line from the selected follower to the unit it follows, switched off with "follow_line". */
 void GameManager_RenderFollowIndicator() {
-    if (GameManager_SelectedUnit == nullptr || GameManager_SelectedUnit->follow_target_id == Follow_NoTarget ||
-        !Follow_IsLineOn()) {
-        return;
-    }
-
-    const UnitInfo* const target = Follow_GetTarget(&*GameManager_SelectedUnit);
+    const UnitInfo* const target = GameManager_GetFollowLineTarget();
 
     if (target == nullptr) {
         return;
@@ -1546,16 +1625,21 @@ void GameManager_RenderFollowIndicator() {
                               GameManager_GetOverlayColor(OVERLAY_COLOR_FOLLOW_LINE));
 }
 
+/* the rally point of the selected factory, when its line is drawn */
+static std::optional<Point> GameManager_GetRallyLinePoint() {
+    if (GameManager_SelectedUnit == nullptr || !FactoryRally_IsLineOn() ||
+        GameManager_SelectedUnit->team != GameManager_PlayerTeam) {
+        return std::nullopt;
+    }
+
+    return FactoryRally_GetPoint(&*GameManager_SelectedUnit);
+}
+
 /* item 118: a thin line from the selected factory to its rally point, with a small square around the point; switched
  * off with "rally_line", the color is "color_rally_point"
  */
 void GameManager_RenderRallyIndicator() {
-    if (GameManager_SelectedUnit == nullptr || !FactoryRally_IsLineOn() ||
-        GameManager_SelectedUnit->team != GameManager_PlayerTeam) {
-        return;
-    }
-
-    const auto rally = FactoryRally_GetPoint(&*GameManager_SelectedUnit);
+    const auto rally = GameManager_GetRallyLinePoint();
 
     if (!rally) {
         return;
@@ -1572,6 +1656,38 @@ void GameManager_RenderRallyIndicator() {
     GameManager_RenderMapLine(center_x + half, center_y - half, center_x + half, center_y + half, color);
     GameManager_RenderMapLine(center_x + half, center_y + half, center_x - half, center_y + half, color);
     GameManager_RenderMapLine(center_x - half, center_y + half, center_x - half, center_y - half, color);
+}
+
+/* The dirty zones of the overlays of the selected unit, before the map tiles are rendered (items 137, 158, 159). */
+static void GameManager_UpdateOverlayZones() {
+    Rect bounds{0, 0, 0, 0};
+    bool is_valid = GameManager_GetAutoAreaBounds(&bounds);
+
+    GameManager_UpdateOverlayBounds(&GameManager_AutoAreaBounds, is_valid, bounds);
+
+    is_valid = false;
+
+    if (const UnitInfo* const target = GameManager_GetFollowLineTarget()) {
+        GameManager_AddLineBounds(&bounds, &is_valid, GameManager_SelectedUnit->x, GameManager_SelectedUnit->y,
+                                  target->x, target->y);
+    }
+
+    GameManager_UpdateOverlayBounds(&GameManager_FollowBounds, is_valid, bounds);
+
+    is_valid = false;
+
+    if (const auto rally = GameManager_GetRallyLinePoint()) {
+        const int32_t center_x = rally->x * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2;
+        const int32_t center_y = rally->y * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2;
+
+        GameManager_AddLineBounds(&bounds, &is_valid, GameManager_SelectedUnit->x, GameManager_SelectedUnit->y,
+                                  center_x, center_y);
+        GameManager_AddLineBounds(&bounds, &is_valid, center_x - GFX_MAP_TILE_SIZE / 4,
+                                  center_y - GFX_MAP_TILE_SIZE / 4, center_x + GFX_MAP_TILE_SIZE / 4,
+                                  center_y + GFX_MAP_TILE_SIZE / 4);
+    }
+
+    GameManager_UpdateOverlayBounds(&GameManager_RallyBounds, is_valid, bounds);
 }
 
 void GameManager_RenderSurveyIndicator(DrawMapBuffer* drawmap) {
@@ -1978,6 +2094,8 @@ void GameManager_RenderMap() {
         GameManager_GridStepLevel = GameManager_QuickScroll;
         GameManager_GridStepOffset = 0;
     }
+
+    GameManager_UpdateOverlayZones();
 
     DrawMap_RenderBuildMarker();
     DrawMap_UpdateOffBuildingMarkers();
@@ -11416,8 +11534,9 @@ void GameManager_MenuInitButtons(bool mode) {
         delete GameManager_MenuItems[i].button;
         GameManager_MenuItems[i].button = nullptr;
 
+        /* the buttons of the top bar belong to the game screen, not to the landing site screen (item 131) */
         if (i == MENU_GUI_ITEM_CHECKLIST_BUTTON) {
-            if (Checklist_IsOn()) {
+            if (mode && Checklist_IsOn()) {
                 Checklist_CreateButton(i);
             }
 
@@ -11425,7 +11544,7 @@ void GameManager_MenuInitButtons(bool mode) {
         }
 
         if (i == MENU_GUI_ITEM_MOVE_UNITS_BUTTON) {
-            if (MoveUnits_IsOn()) {
+            if (mode && MoveUnits_IsOn()) {
                 MoveUnits_CreateButton(i);
             }
 

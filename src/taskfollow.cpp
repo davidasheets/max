@@ -35,6 +35,7 @@
 #include "cursor.hpp"
 #include "game_manager.hpp"
 #include "message_manager.hpp"
+#include "path.hpp"
 #include "remote.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
@@ -46,6 +47,7 @@
 #include "transportermap.hpp"
 #include "unit.hpp"
 #include "unitinfo.hpp"
+#include "unitpath.hpp"
 #include "units_manager.hpp"
 
 using json = nlohmann::json;
@@ -414,10 +416,13 @@ TaskFollow::TaskFollow(UnitInfo* unit_)
       unit(unit_),
       last_move_from(-1, -1),
       last_move_to(-1, -1),
+      last_move_leader(-1, -1),
       last_move_turn(-1),
       unreachable_turn(-1),
+      unreachable_leader(-1, -1),
       idle_turn(-1),
-      idle_tick(0) {}
+      idle_tick(0),
+      idle_leader(-1, -1) {}
 
 TaskFollow::~TaskFollow() {}
 
@@ -437,21 +442,26 @@ bool TaskFollow::IsUnreachable(Point square) {
 }
 
 void TaskFollow::SetIdle() {
+    const UnitInfo* const target = Follow_GetTarget(&*unit);
+
+    idle_leader = target ? Point(target->grid_x, target->grid_y) : Point(-1, -1);
     idle_turn = GameManager_TurnCounter;
     idle_tick = SDL_GetTicks() + Follow_IdleDelay;
 }
 
-bool TaskFollow::OrderMove(Point destination) {
+bool TaskFollow::OrderMove(Point destination, Point leader) {
     const Point position(unit->grid_x, unit->grid_y);
 
-    if (last_move_turn == GameManager_TurnCounter && last_move_from == position && last_move_to == destination) {
-        /* the same move was ordered from this square before and led nowhere */
+    if (last_move_turn == GameManager_TurnCounter && last_move_from == position && last_move_to == destination &&
+        last_move_leader == leader) {
+        /* the same move was ordered from this square before, with the followed unit where it is now, and led nowhere */
         return false;
     }
 
     last_move_turn = GameManager_TurnCounter;
     last_move_from = position;
     last_move_to = destination;
+    last_move_leader = leader;
 
     unit->move_to_grid_x = destination.x;
     unit->move_to_grid_y = destination.y;
@@ -506,12 +516,26 @@ bool TaskFollow::Execute(UnitInfo& unit_) {
         return false;
     }
 
-    /* on its way, or between two steps of a move */
-    if (unit->GetOrder() != ORDER_AWAIT || unit->GetOrderState() != ORDER_STATE_EXECUTING_ORDER) {
+    /* a move that was cut short (its path was blocked, an enemy came into view) waits with its path in the order
+     * ORDER_MOVE; the follower plans a new move as soon as the followed unit is on another square than the one the
+     * move was planned for (item 138)
+     */
+    const Point leader_square(target->grid_x, target->grid_y);
+    const bool is_move_cut_short{unit->GetOrder() == ORDER_MOVE &&
+                                 unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER && unit->path != nullptr};
+
+    if (is_move_cut_short) {
+        if (leader_square == last_move_leader) {
+            return false;
+        }
+
+    } else if (unit->GetOrder() != ORDER_AWAIT || unit->GetOrderState() != ORDER_STATE_EXECUTING_ORDER) {
+        /* on its way, or between two steps of a move */
         return false;
     }
 
-    if (idle_turn == GameManager_TurnCounter && SDL_GetTicks() < idle_tick) {
+    if (!is_move_cut_short && idle_turn == GameManager_TurnCounter && SDL_GetTicks() < idle_tick &&
+        leader_square == idle_leader) {
         return false;
     }
 
@@ -522,12 +546,32 @@ bool TaskFollow::Execute(UnitInfo& unit_) {
         return false;
     }
 
+    if (leader_square != unreachable_leader) {
+        /* the followed unit moved: a square that was not reachable around it may be now */
+        unreachable.clear();
+        unreachable_leader = leader_square;
+    }
+
     const Point position(unit->grid_x, unit->grid_y);
-    const Point target_square(target->grid_x, target->grid_y);
+    const Point target_square = leader_square;
     const Point desired(std::clamp<int32_t>(target_square.x + unit->follow_dx, 0, ResourceManager_MapSize.x - 1),
                         std::clamp<int32_t>(target_square.y + unit->follow_dy, 0, ResourceManager_MapSize.y - 1));
 
-    if (position == desired) {
+    /* item 140: squares that would block the followed unit next turn (on its path, or right in front of it) are the
+     * last choice
+     */
+    const auto blocks_leader = [target](Point square) {
+        if (target->path != nullptr && target->path->IsInPath(square.x - target->grid_x, square.y - target->grid_y)) {
+            return true;
+        }
+
+        const Point front(target->grid_x + DIRECTION_OFFSETS[target->angle & 0x07].x,
+                          target->grid_y + DIRECTION_OFFSETS[target->angle & 0x07].y);
+
+        return square == front && (target->flags & (MOBILE_LAND_UNIT | MOBILE_SEA_UNIT)) != 0;
+    };
+
+    if (position == desired && !blocks_leader(position)) {
         SetIdle();
 
         return false;
@@ -538,6 +582,7 @@ bool TaskFollow::Execute(UnitInfo& unit_) {
      */
     struct Candidate {
         Point square;
+        bool blocks;
         int32_t ring;
         int32_t distance;
     };
@@ -553,13 +598,15 @@ bool TaskFollow::Execute(UnitInfo& unit_) {
 
             const Point square(x, y);
 
-            candidates.push_back({square, std::max(std::abs(x - desired.x), std::abs(y - desired.y)),
+            candidates.push_back({square, blocks_leader(square),
+                                  std::max(std::abs(x - desired.x), std::abs(y - desired.y)),
                                   Access_GetSquaredDistance(&*unit, square)});
         }
     }
 
     std::sort(candidates.begin(), candidates.end(), [](const Candidate& a, const Candidate& b) {
-        return a.ring != b.ring ? a.ring < b.ring
+        return a.blocks != b.blocks ? b.blocks
+               : a.ring != b.ring   ? a.ring < b.ring
                : a.distance != b.distance
                    ? a.distance < b.distance
                    : (a.square.x != b.square.x ? a.square.x < b.square.x : a.square.y < b.square.y);
@@ -592,7 +639,7 @@ bool TaskFollow::Execute(UnitInfo& unit_) {
             continue;
         }
 
-        if (!OrderMove(candidate.square)) {
+        if (!OrderMove(candidate.square, leader_square)) {
             continue;
         }
 

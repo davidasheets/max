@@ -1154,7 +1154,6 @@ class SettingsPagesModel : public AiSettingsModel {
     std::array<int32_t, OVERLAY_COLOR_COUNT> colors{};
 
     [[nodiscard]] bool HasPageRow() const { return pages.size() > 1; }
-    [[nodiscard]] bool IsPageRow(int32_t row) const { return HasPageRow() && row == 0; }
     [[nodiscard]] size_t GetValueIndex(int32_t row) const {
         return page_first[page] + static_cast<size_t>(row - (HasPageRow() ? 1 : 0));
     }
@@ -1176,6 +1175,7 @@ class SettingsPagesModel : public AiSettingsModel {
     }
 
 protected:
+    [[nodiscard]] bool IsPageRow(int32_t row) const { return HasPageRow() && row == 0; }
     std::vector<SettingsPage> pages;
 
     /* what the dialog starts with, from the settings or from the game being played */
@@ -1646,7 +1646,10 @@ public:
 
     /* while "Original game" is on every row says so, instead of its own description */
     [[nodiscard]] const char* GetDescription(int32_t row) const override {
-        return original_game && !IsSafetyRow(GetRowData(row)) ? _(de57) : SettingsPagesModel::GetDescription(row);
+        /* the page row has no row data (item 135) */
+        return !IsPageRow(row) && original_game && !IsSafetyRow(GetRowData(row))
+                   ? _(de57)
+                   : SettingsPagesModel::GetDescription(row);
     }
 
     [[nodiscard]] bool IsRestoreAvailable() const override { return !original_game; }

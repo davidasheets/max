@@ -433,6 +433,15 @@ bool TaskAutoRepair::PickJob(bool& material_needed) {
             continue;
         }
 
+        /* driving to a unit whose job the cargo cannot pay is no use: the unit would arrive, fail and drive on (item
+         * 155); it is for after a refill
+         */
+        if (candidate.repair ? unit->storage <= 0 : unit->storage < unit2->GetUpgradeCost()) {
+            material_needed = true;
+
+            continue;
+        }
+
         const int32_t size = (unit2->flags & BUILDING) ? 2 : 1;
         bool found = false;
         Point best;
