@@ -212,6 +212,7 @@ another page or splitting the page; when splitting, look across all menus for th
 | 159 | Bug: the work area stays drawn after Auto is switched off (David's list of 2026-11-30, no. 30) | S | Opus plans, Sonnet builds | David 2026-11-30 |
 | 160 | Crash report on next start: after a crash, the next start asks once whether to make a bug report from what was saved, and shows it; switchable (David's list of 2026-11-30, no. 31) | M | Opus plans, Sonnet builds | David 2026-11-30 |
 | 161 | Crashes in the random AI runs on David's PC: find the cause of each (fix one, replay the remaining failures to see which share it) (David's list of 2026-11-30, no. 32) | M-L | Opus plans, Sonnet builds | David 2026-11-30 |
+| 162 | Key reference screen: a help page or dialog listing every hotkey from the Keys settings, with the player's own changed keys; switchable (optional list of 2026-11-26, no. 17; place it per the menu rule) | S-M | Opus plans, Sonnet builds | David 2026-11-30 |
 
 Fixed (rule `bulldozer_pile_fix`, Rules dialog, default on): large debris pickup counted the 2x2 from the bulldozer's
 own square and swept up small debris next to the pile; the rule counts from the pile (`UnitInfo_GetDebrisOrigin`).
