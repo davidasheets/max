@@ -3805,7 +3805,13 @@ void UnitsManager_ProcessOrderAwaitDisableStealUnit(UnitInfo* unit) {
                 }
             }
 
-            unit->SetOrder(ORDER_AWAIT);
+            /* the infiltrator can be destroyed meanwhile (spotted and shot, or while the game waited for the target to
+             * stop): its explosion must go on, an order to wait left it half destroyed and the end of the turn waited
+             * for it for ever
+             */
+            if (unit->GetOrder() != ORDER_EXPLODE && unit->GetOrderState() != ORDER_STATE_DESTROY) {
+                unit->SetOrder(ORDER_AWAIT);
+            }
         } break;
 
         case ORDER_STATE_IN_PROGRESS: {

@@ -376,6 +376,11 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   a turn is not blocked forever.
 - A finished factory unit stranded in its factory is brought out before the factory builds again (the assertion
   `unit->storage > 0`).
+- Three ways a computer turn could never end, found in random AI test games: an infiltrator destroyed while it
+  disabled or captured a unit was told to wait afterwards, which stopped its explosion half way, and the end of the turn
+  waited for it for ever; a bulldozer stopped by an infiltrator in the middle of clearing got its clearing order back
+  from its task while the game waited for it to stop; a computer player ordering units to kill a target could pick a
+  unit type that does no damage to it (an infiltrator) and requested such units without end until the memory was full.
 - A building given an order while it was still growing (for example a mining station set up by a master builder
   that came under fire) could go back to growing on every tick, and the turn never ended.
 - The production planner does not try to switch off a building that is blowing up. When a complex was short of
@@ -452,6 +457,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Factories started and stopped in every round of the end of a turn:** a computer factory whose unit was no longer
   needed (another unit had met the request) stopped its build, and the next request started it again a moment later,
   until the 40-round limit ended the turn; the factory now waits for the next turn after such a stop.
+- **Builders with negative material:** a constructor or engineer with three turns of building left (at x1) and
+  19-23 material (constructor and engineer costs) could be given an x4 turn costing 24 at the start of a turn, ending
+  with negative material; the check for finishing the last x2 and x1 turns as one x4 turn compared the build rates
+  instead of their costs.
 - **Turn based games could hang at the end of a turn:** a computer unit leaving its building tried a square that
   looked open but had no path again after every failed move, and the game waited for that unit for ever; it now tries
   three times a turn and waits for the next turn.

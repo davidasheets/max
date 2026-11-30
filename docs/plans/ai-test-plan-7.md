@@ -15,7 +15,8 @@ That can find good values nobody thought to test, and values that combine well w
   earlier plans; every team has them, so the comparison is fair.
 - Normal maps: GREEN_3, DESERT_6, SNOW_2 and CRATER_3 (112x112) in turn, a random map seed (resources, start sites)
   for every game.
-- Start gold 150, medium resources, no alien derelicts, simultaneous turns, 150 turns, victory limit 300, timeout 450 s.
+- Start gold 150, medium resources, no alien derelicts, simultaneous turns, 150 turns, victory limit 300, timeout
+  900 s (some random values make slow games: two games of the first runs timed out at 450 s while still playing).
 - Strategy and clan random (fixed by the game's seed).
 - Every team starts from Balanced, then each of the 33 AI economy values and 8 AI research weights is changed with a
   30% chance (about 12 changes per team) to a level other than its default: every level when the value has nine or

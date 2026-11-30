@@ -284,7 +284,23 @@ bool TaskKillUnit::GetNewUnits() {
 
                             unit = new (std::nothrow) UnitInfo(unit_type, m_team, 0xFFFF);
 
-                            remaining_hits -= GetProjectedDamage(&*unit, spotted_unit->GetUnit());
+                            const int32_t damage = GetProjectedDamage(&*unit, spotted_unit->GetUnit());
+
+                            /* a unit type that does no damage to the target (an infiltrator against a unit it cannot
+                             * disable, for example) would be requested again and again without the hits ever going
+                             * down: the loop ran until the memory was full; that type is left out
+                             */
+                            if (damage <= 0) {
+                                for (uint32_t i = 0; i < table.GetCount(); ++i) {
+                                    if (table[i].unit_type == unit_type) {
+                                        table[i].weight = 0;
+                                    }
+                                }
+
+                                continue;
+                            }
+
+                            remaining_hits -= damage;
 
                             obtain_units_task =
                                 new (std::nothrow) TaskObtainUnits(this, spotted_unit->GetLastPosition());

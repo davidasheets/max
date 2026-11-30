@@ -3883,7 +3883,11 @@ void UnitInfo::RemoveTask(Task* task, bool mode) {
 bool UnitInfo::IsReadyForOrders(Task* task) {
     bool result;
 
-    if (Task_IsReadyToTakeOrders(this) && GetTask() == task) {
+    /* while the unit's tasks are switched off (BusyWaitOrder waits for the unit to stop), a reminder that was already
+     * queued must not give it a new order: a bulldozer stopped by an infiltrator got its clearing order back from its
+     * task in the same tick and the wait never ended (the game hung)
+     */
+    if (tasks_enabled && Task_IsReadyToTakeOrders(this) && GetTask() == task) {
         result = true;
 
     } else {
