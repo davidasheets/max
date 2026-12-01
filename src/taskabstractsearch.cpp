@@ -21,6 +21,7 @@
 
 #include "taskabstractsearch.hpp"
 
+#include "aidifficulty.hpp"
 #include "ailog.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
@@ -83,7 +84,7 @@ void TaskAbstractSearch::EndTurn() {
         for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
             if ((*it).speed && (*it).IsReadyForOrders(this)) {
                 if ((*it).hits <= ((*it).GetBaseValues()->GetAttribute(ATTRIB_HITS) / 2) &&
-                    ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_APPRENTICE) {
+                    AiDifficulty_GetLevel((*it).team) >= OPPONENT_TYPE_APPRENTICE) {
                     (*it).RemoveTasks();
 
                     SmartPointer<Task> repair_task = new (std::nothrow) TaskRepair(it->Get());

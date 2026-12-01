@@ -23,6 +23,7 @@
 
 #include "ai.hpp"
 #include "aiattack.hpp"
+#include "aidifficulty.hpp"
 #include "aiplayer.hpp"
 #include "builder.hpp"
 #include "resource_manager.hpp"
@@ -269,14 +270,14 @@ void TaskAttackReserve::EndTurn() {
                 TaskManager.AppendTask(*reload_task);
 
             } else if ((*it).hits < (*it).GetBaseValues()->GetAttribute(ATTRIB_HITS) / 2 &&
-                       ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_APPRENTICE) {
+                       AiDifficulty_GetLevel((*it).team) >= OPPONENT_TYPE_APPRENTICE) {
                 SmartPointer<Task> repair_task(new (std::nothrow) TaskRepair(it->Get()));
 
                 TaskManager.AppendTask(*repair_task);
 
             } else if (((*it).flags & (MOBILE_AIR_UNIT | MOBILE_SEA_UNIT | MOBILE_LAND_UNIT)) &&
                        !((*it).flags & REGENERATING_UNIT) &&
-                       ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_EXPERT &&
+                       AiDifficulty_GetLevel((*it).team) >= OPPONENT_TYPE_EXPERT &&
                        AiPlayer_Teams[(*it).team].ShouldUpgradeUnit(it->Get())) {
                 SmartPointer<Task> upgrade_task(new (std::nothrow) TaskUpgrade(it->Get()));
 

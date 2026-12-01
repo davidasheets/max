@@ -27,6 +27,7 @@
 #include "accessmap.hpp"
 #include "ai.hpp"
 #include "aibuildspeed.hpp"
+#include "aidifficulty.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "builder.hpp"
@@ -147,7 +148,7 @@ bool TaskCreateBuilding::BuildRoad() {
 
     if (builder->GetUnitType() == ENGINEER && Task_IsReadyToTakeOrders(&*builder) && builder->speed == 0 &&
         (builder->grid_x != site.x || builder->grid_y != site.y)) {
-        if (ResourceManager_GetSettings()->GetNumericValue("opponent") >= MASTER || builder->storage >= 26) {
+        if (AiDifficulty_GetLevel(m_team) >= MASTER || builder->storage >= 26) {
             if (GameManager_IsActiveTurn(m_team)) {
                 if (builder->storage >= 2 && Access_IsAccessible(ROAD, m_team, builder->grid_x, builder->grid_y,
                                                                  AccessModifier_EnemySameClassBlocks)) {
@@ -216,8 +217,7 @@ void TaskCreateBuilding::BeginBuilding() {
                                                 build_list.PushBack(&unit_type);
 
                                                 const int32_t original_rate =
-                                                    (ResourceManager_GetSettings()->GetNumericValue("opponent") >=
-                                                         OPPONENT_TYPE_AVERAGE &&
+                                                    (AiDifficulty_GetLevel(m_team) >= OPPONENT_TYPE_AVERAGE &&
                                                      (unit_type == MININGST ||
                                                       ((builder->storage >=
                                                         builder->GetBaseValues()->GetAttribute(ATTRIB_STORAGE) - 2) &&

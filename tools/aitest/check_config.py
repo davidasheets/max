@@ -19,6 +19,10 @@ PRESETS = {  # values of the presets as the game reports them (taken from the co
 }
 
 
+LEVELS = ["clueless", "apprentice", "average", "expert", "master", "god"]
+CHEATING = ["none", "tolerable", "shameless", "insufferable"]
+
+
 def main():
     games = json.load(open(sys.argv[1]))
     folder = sys.argv[2]
@@ -77,6 +81,11 @@ def main():
                 problems.append("clan %s, expected %s" % (row.get("clan"), spec["clan"]))
             if spec.get("strategy") and row["strategy"] != spec["strategy"]:
                 problems.append("strategy %s, expected %s" % (row["strategy"], spec["strategy"]))
+            for key, field, names in (("opponent", "level", LEVELS), ("cheating", "cheating_level", CHEATING)):
+                if key in spec and str(spec[key]).lower() != "game":
+                    want = names.index(str(spec[key]).lower()) if str(spec[key]).lower() in names else spec[key]
+                    if row.get(field) != want:
+                        problems.append("%s %s, expected %s" % (field, row.get(field), want))
             for p in problems:
                 print("%s team %d: %s" % (g["id"], i + 1, p))
             bad += bool(problems)

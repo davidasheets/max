@@ -25,6 +25,7 @@
 #include <vector>
 
 #include "abstractmenu.hpp"
+#include "aidifficulty.hpp"
 #include "autotransfer.hpp"
 #include "builder.hpp"
 #include "cargo.hpp"
@@ -939,7 +940,7 @@ int32_t BuildMenu_GetTurnsToBuild(ResourceID unit_type, uint16_t team, ResourceI
         turns_to_build = UnitsManager_GetCurrentUnitValues(team_info, unit_type)->GetAttribute(ATTRIB_TURNS);
 
         if (team_info->team_type == TEAM_TYPE_COMPUTER) {
-            switch (ResourceManager_GetSettings()->GetNumericValue("opponent")) {
+            switch (AiDifficulty_GetLevel(team)) {
                 case OPPONENT_TYPE_MASTER: {
                     result = (turns_to_build * 4 + 2) / 5;
                 } break;

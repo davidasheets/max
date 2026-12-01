@@ -24,6 +24,7 @@
 #include "access.hpp"
 #include "accessmap.hpp"
 #include "ai.hpp"
+#include "aidifficulty.hpp"
 #include "aieconomy.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
@@ -2472,8 +2473,7 @@ void TaskManageBuildings::AddUnit(UnitInfo& unit) {
  */
 void TaskManageBuildings::AddArtilleryAssistant() {
     if (!has_artillery_assistant && AiEconomy_Get(m_team, AI_ECONOMY_ARTILLERY) &&
-        ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_APPRENTICE &&
-        Builder_IsBuildable(m_team, ARTYTRRT)) {
+        AiDifficulty_GetLevel(m_team) >= OPPONENT_TYPE_APPRENTICE && Builder_IsBuildable(m_team, ARTYTRRT)) {
         SmartPointer<TaskDefenseAssistant> task(new (std::nothrow) TaskDefenseAssistant(this, ARTYTRRT));
 
         has_artillery_assistant = true;
@@ -2485,7 +2485,7 @@ void TaskManageBuildings::AddArtilleryAssistant() {
 void TaskManageBuildings::Init() {
     /* a fortress builds all three kinds of turrets at every difficulty, the others only gun turrets below Average */
     const bool is_fortress = AiPlayer_Teams[m_team].GetStrategy() == AI_STRATEGY_FORTRESS;
-    const int32_t opponent = ResourceManager_GetSettings()->GetNumericValue("opponent");
+    const int32_t opponent = AiDifficulty_GetLevel(m_team);
 
     if (opponent >= OPPONENT_TYPE_AVERAGE || (is_fortress && opponent >= OPPONENT_TYPE_APPRENTICE)) {
         if (Builder_IsBuildable(m_team, ANTIAIR)) {

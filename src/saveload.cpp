@@ -26,6 +26,7 @@
 #include <stdexcept>
 
 #include "ai.hpp"
+#include "aidifficulty.hpp"
 #include "aieconomy.hpp"
 #include "airesearch.hpp"
 #include "aitargeting.hpp"
@@ -606,6 +607,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         AiTargeting_InitClassic();
         AiEconomy_InitDefaults();
         AiResearch_InitDefaults();
+        AiDifficulty_InitDefaults();
 
         /* a network game that starts from a scenario keeps the rules the host chose (Ai_Init() read them) */
         if (!keep_rules) {
@@ -654,6 +656,14 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
 
         } else {
             AiEconomy_InitDefaults();
+        }
+
+        /* a save without the block gives every team the level of the game and the cheating level of the settings */
+        if (extensions.contains("ai_difficulty")) {
+            (void)AiDifficulty_LoadState(extensions["ai_difficulty"].dump());
+
+        } else {
+            AiDifficulty_InitDefaults();
         }
 
         if (extensions.contains("ai_research")) {
@@ -801,6 +811,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         AiTargeting_InitClassic();
         AiEconomy_InitDefaults();
         AiResearch_InitDefaults();
+        AiDifficulty_InitDefaults();
         Elimination_InitOff();
         RepairUpgrade_InitOff();
         EconomyReport_ClearHistory();
@@ -939,7 +950,8 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             for (int32_t file_team = 0; file_team < file_team_count; ++file_team) {
                 const uint16_t team = FileTeams_FromFile(static_cast<uint16_t>(file_team), format);
 
-                int32_t difficulty_level = ResourceManager_GetSettings()->GetNumericValue("opponent");
+                /* the level of the team: older versions of the game read the one of the game from every entry */
+                int32_t difficulty_level = AiDifficulty_GetLevel(team);
 
                 switch (difficulty_level) {
                     case OPPONENT_TYPE_CLUELESS:
@@ -1228,6 +1240,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["ai_targeting"] = nlohmann::json::parse(AiTargeting_SaveState());
             extensions["ai_economy"] = nlohmann::json::parse(AiEconomy_SaveState());
             extensions["ai_research"] = nlohmann::json::parse(AiResearch_SaveState());
+            extensions["ai_difficulty"] = nlohmann::json::parse(AiDifficulty_SaveState());
             extensions["elimination"] = nlohmann::json::parse(Elimination_SaveState());
             extensions["repair_upgrades"] = nlohmann::json::parse(RepairUpgrade_SaveState());
             extensions["in_transit"] = nlohmann::json::parse(MapHashRepair_SaveInTransit());

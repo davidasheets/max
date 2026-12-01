@@ -34,6 +34,8 @@
 #include <utility>
 #include <vector>
 
+#include "ai.hpp"
+#include "aidifficulty.hpp"
 #include "aieconomy.hpp"
 #include "ailoadout.hpp"
 #include "aiplayer.hpp"
@@ -676,6 +678,203 @@ public:
         for (auto& entry : entries) {
             entry.strategy = entry.original;
         }
+    }
+};
+
+/* The level and the cheating of the computer players of the running game: the row "Computer" chooses all computer
+ * players (the level and cheating of the game) or one team, which can have values of its own or follow the game. The
+ * new values are in force from the next computer turn and saved with the game. Campaign and network games keep the
+ * values they started with.
+ */
+class AiDifficultyModel : public AiSettingsModel {
+    enum : int32_t { ROW_TEAM, ROW_LEVEL, ROW_CHEATING, ROW_COUNT };
+
+    std::vector<int32_t> teams;
+    size_t team_index{0};
+    int32_t game_level;
+    int32_t game_cheating;
+    std::array<int32_t, PLAYER_TEAM_ALIEN> levels;
+    std::array<int32_t, PLAYER_TEAM_ALIEN> cheatings;
+    const int32_t original_game_level;
+    const int32_t original_game_cheating;
+    const std::array<int32_t, PLAYER_TEAM_ALIEN> original_levels;
+    const std::array<int32_t, PLAYER_TEAM_ALIEN> original_cheatings;
+    const bool locked;
+    mutable std::string text;
+
+    [[nodiscard]] static std::array<int32_t, PLAYER_TEAM_ALIEN> GetTeamValues(bool cheating) {
+        std::array<int32_t, PLAYER_TEAM_ALIEN> values;
+
+        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+            values[team] = cheating ? AiDifficulty_GetTeamCheating(team) : AiDifficulty_GetTeamLevel(team);
+        }
+
+        return values;
+    }
+
+    [[nodiscard]] int32_t GetTeam() const { return teams[team_index]; }
+    [[nodiscard]] bool IsAll() const { return !AiTeams_IsTeam(GetTeam()); }
+
+public:
+    AiDifficultyModel()
+        : game_level(AiDifficulty_GetGameLevel()),
+          game_cheating(AiDifficulty_GetGameCheating()),
+          levels(GetTeamValues(false)),
+          cheatings(GetTeamValues(true)),
+          original_game_level(game_level),
+          original_game_cheating(game_cheating),
+          original_levels(levels),
+          original_cheatings(cheatings),
+          locked(!Ai_IsCustomGameSetup()) {
+        teams.push_back(AI_TEAMS_ALL);
+
+        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+            if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER) {
+                teams.push_back(team);
+            }
+        }
+    }
+
+    [[nodiscard]] int32_t GetComputerCount() const { return static_cast<int32_t>(teams.size()) - 1; }
+
+    /* gives the changed values to the game */
+    void Apply() const {
+        if (locked) {
+            return;
+        }
+
+        if (game_level != original_game_level) {
+            AiDifficulty_SetGameLevel(game_level);
+        }
+
+        if (game_cheating != original_game_cheating) {
+            AiDifficulty_SetGameCheating(game_cheating);
+        }
+
+        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+            if (levels[team] != original_levels[team]) {
+                AiDifficulty_SetTeamLevel(team, levels[team]);
+            }
+
+            if (cheatings[team] != original_cheatings[team]) {
+                AiDifficulty_SetTeamCheating(team, cheatings[team]);
+            }
+        }
+    }
+
+    [[nodiscard]] const char* GetTitle() const override { return _(deef); }
+    [[nodiscard]] int32_t GetRowCount() const override { return ROW_COUNT; }
+
+    [[nodiscard]] const char* GetLabel(int32_t row) const override {
+        return row == ROW_TEAM ? _(d74f) : row == ROW_LEVEL ? _(deed) : _(deee);
+    }
+
+    [[nodiscard]] std::string GetText(int32_t row) const override {
+        const int32_t team = GetTeam();
+
+        if (row == ROW_TEAM) {
+            return AiTeams_IsTeam(team) ? std::format("{} {}: {}", _(d751), team + 1, menu_get_team_color_name(team))
+                                        : std::string(_(d750));
+        }
+
+        const bool is_level = row == ROW_LEVEL;
+
+        if (IsAll()) {
+            return is_level ? AiDifficulty_GetLevelName(game_level) : AiDifficulty_GetCheatingName(game_cheating);
+        }
+
+        const int32_t value = is_level ? levels[team] : cheatings[team];
+
+        if (value != AI_DIFFICULTY_GAME) {
+            return is_level ? AiDifficulty_GetLevelName(value) : AiDifficulty_GetCheatingName(value);
+        }
+
+        /* the value of the game that the team follows */
+        return std::format(
+            "{} ({})", _(dee8),
+            is_level ? AiDifficulty_GetLevelName(game_level) : AiDifficulty_GetCheatingName(game_cheating));
+    }
+
+    [[nodiscard]] const char* GetDescription(int32_t row) const override {
+        if (row == ROW_TEAM) {
+            return IsAll() ? _(d752) : _(def7);
+        }
+
+        if (locked) {
+            return _(def5);
+        }
+
+        if (row == ROW_LEVEL) {
+            return IsAll() ? _(def1) : _(def2);
+        }
+
+        return IsAll() ? _(def3) : _(def4);
+    }
+
+    [[nodiscard]] int32_t GetValue(int32_t row) const override {
+        if (row == ROW_TEAM) {
+            return static_cast<int32_t>(team_index);
+        }
+
+        if (IsAll()) {
+            return row == ROW_LEVEL ? game_level : game_cheating;
+        }
+
+        return AiDifficulty_ToChoice(row == ROW_LEVEL ? levels[GetTeam()] : cheatings[GetTeam()]);
+    }
+
+    void SetValue(int32_t row, int32_t value) override {
+        if (row == ROW_TEAM) {
+            team_index = static_cast<size_t>(std::clamp(value, 0, static_cast<int32_t>(teams.size()) - 1));
+
+        } else if (IsAll()) {
+            if (row == ROW_LEVEL) {
+                game_level = std::clamp(value, 0, AI_DIFFICULTY_LEVEL_COUNT - 1);
+
+            } else {
+                game_cheating = std::clamp(value, 0, AI_DIFFICULTY_CHEATING_COUNT - 1);
+            }
+
+        } else if (row == ROW_LEVEL) {
+            levels[GetTeam()] = AiDifficulty_FromChoice(std::clamp(value, 0, AI_DIFFICULTY_LEVEL_COUNT));
+
+        } else {
+            cheatings[GetTeam()] = AiDifficulty_FromChoice(std::clamp(value, 0, AI_DIFFICULTY_CHEATING_COUNT));
+        }
+    }
+
+    [[nodiscard]] bool IsChoice(int32_t row) const override { return true; }
+    [[nodiscard]] bool IsLocked(int32_t row) const override { return locked && row != ROW_TEAM; }
+
+    /* team colors such as blue are hard to read as text on black */
+    [[nodiscard]] int32_t GetSwatchColor(int32_t row) const override {
+        return row == ROW_TEAM && AiTeams_IsTeam(GetTeam()) ? ResourceManager_GetTeamDisplayColor(GetTeam()) : -1;
+    }
+
+    [[nodiscard]] const char* GetRestoreCaption() const override { return _(d781); }
+    /* the descriptions need the larger information box of the dialogs with long labels */
+    [[nodiscard]] bool HasLongLabels() const override { return true; }
+
+    void Step(int32_t row, int32_t direction) override {
+        if (row == ROW_TEAM) {
+            team_index = (team_index + teams.size() + direction) % teams.size();
+
+            return;
+        }
+
+        /* the game's value has no "Game" choice, a team's has it first */
+        const int32_t count =
+            (row == ROW_LEVEL ? AI_DIFFICULTY_LEVEL_COUNT : AI_DIFFICULTY_CHEATING_COUNT) + (IsAll() ? 0 : 1);
+
+        SetValue(row, (GetValue(row) + direction + count) % count);
+    }
+
+    /* back to the values the dialog was opened with */
+    void RestoreDefaults(bool in_game) override {
+        game_level = original_game_level;
+        game_cheating = original_game_cheating;
+        levels = original_levels;
+        cheatings = original_cheatings;
     }
 };
 
@@ -3067,11 +3266,13 @@ bool AiSettingsMenu::Run() {
  * button for them outside a game or without computer players.
  */
 class AiPreferencesMenu : public Window {
-    static constexpr int32_t ButtonCount{4};
+    static constexpr int32_t ButtonCount{5};
     static constexpr int32_t ButtonWidth{100};
     static constexpr int32_t ButtonHeight{30};
-    static constexpr int32_t ButtonsUly{30};
-    static constexpr int32_t ButtonsStep{32};
+    static constexpr int32_t ButtonsUly{34};
+    static constexpr int32_t ButtonsStep{38};
+    /* the dialogs of the settings are the left column, those of the computer players of a game the right one */
+    static constexpr int32_t ButtonsPerColumn{3};
     static constexpr int32_t Left{20};
     static constexpr int32_t Right{285};
     static constexpr int32_t InfoUly{160};
@@ -3083,11 +3284,13 @@ class AiPreferencesMenu : public Window {
         KEY_TARGETING = 1001,
         KEY_RESEARCH = 1002,
         KEY_STRATEGY = 1003,
+        KEY_DIFFICULTY = 1004,
     };
 
     WindowInfo window;
     bool in_game;
     bool strategy_available;
+    bool difficulty_available;
     Button* buttons[ButtonCount]{};
     Button* button_done{nullptr};
     std::unique_ptr<uint8_t[]> info_background;
@@ -3111,7 +3314,8 @@ public:
 AiPreferencesMenu::AiPreferencesMenu(bool in_game)
     : Window(HELPFRAM, GameManager_GetDialogWindowCenterMode()),
       in_game(in_game),
-      strategy_available(in_game && AiStrategyModel().GetRowCount() > 0) {
+      strategy_available(in_game && AiStrategyModel().GetRowCount() > 0),
+      difficulty_available(in_game && AiDifficultyModel().GetComputerCount() > 0) {
     Cursor_SetCursor(CURSOR_HAND);
     SetFlags(WINDOW_MODAL);
     Add();
@@ -3120,11 +3324,11 @@ AiPreferencesMenu::AiPreferencesMenu(bool in_game)
     Text_SetFont(GNW_TEXT_FONT_5);
     Text_TextBox(window.buffer, window.width, _(d77f), Left, 10, Right - Left, 18, COLOR_GREEN, true);
 
-    const char* const captions[ButtonCount] = {_(d857), _(d858), _(d885), _(d859)};
+    const char* const captions[ButtonCount] = {_(d857), _(d858), _(d885), _(d859), _(deef)};
 
     for (int32_t i = 0; i < ButtonCount; ++i) {
         buttons[i] = CreateButton(SBLNK_UP, SBLNK_DN, GetButtonBounds(i).ulx, GetButtonBounds(i).uly, captions[i],
-                                  KEY_ECONOMY + i, KCARG0, i == 3);
+                                  KEY_ECONOMY + i, KCARG0, i >= 3);
     }
 
     /* keep the background of the description, it changes with the button under the mouse */
@@ -3142,6 +3346,10 @@ AiPreferencesMenu::AiPreferencesMenu(bool in_game)
 
     if (!strategy_available) {
         buttons[3]->Disable(false);
+    }
+
+    if (!difficulty_available) {
+        buttons[4]->Disable(false);
     }
 
     DrawInfo(_(d763));
@@ -3179,8 +3387,9 @@ Button* AiPreferencesMenu::CreateButton(ResourceID up, ResourceID down, int32_t 
 }
 
 Rect AiPreferencesMenu::GetButtonBounds(int32_t index) const {
-    const int32_t ulx = (window.width - ButtonWidth) / 2;
-    const int32_t uly = ButtonsUly + index * ButtonsStep;
+    const int32_t column_gap = (window.width - 2 * ButtonWidth) / 3;
+    const int32_t ulx = column_gap + (index / ButtonsPerColumn) * (ButtonWidth + column_gap);
+    const int32_t uly = ButtonsUly + (index % ButtonsPerColumn) * ButtonsStep;
 
     return {ulx, uly, ulx + ButtonWidth, uly + ButtonHeight};
 }
@@ -3196,6 +3405,10 @@ const char* AiPreferencesMenu::GetDescription(int32_t index) const {
 
     if (index == 2) {
         return _(d886);
+    }
+
+    if (index == 4) {
+        return difficulty_available ? _(def0) : in_game ? _(d86f) : _(def6);
     }
 
     return strategy_available ? _(d86d) : in_game ? _(d86f) : _(d86e);
@@ -3292,6 +3505,12 @@ void AiPreferencesMenu::Run() {
                 }
             } break;
 
+            case KEY_DIFFICULTY: {
+                if (difficulty_available) {
+                    AiDifficultyMenu_Edit();
+                }
+            } break;
+
             default:
                 break;
         }
@@ -3377,6 +3596,25 @@ void AiStrategyMenu_Edit() {
     bool result;
 
     if (model.GetRowCount() == 0) {
+        return;
+    }
+
+    {
+        AiSettingsMenu menu(model, true);
+
+        result = menu.Run();
+    }
+
+    if (result) {
+        model.Apply();
+    }
+}
+
+void AiDifficultyMenu_Edit() {
+    AiDifficultyModel model;
+    bool result;
+
+    if (model.GetComputerCount() == 0) {
         return;
     }
 

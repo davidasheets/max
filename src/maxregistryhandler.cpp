@@ -21,6 +21,7 @@
 
 #include "maxregistryhandler.hpp"
 
+#include "aidifficulty.hpp"
 #include "aiplayer.hpp"
 #include "game_manager.hpp"
 #include "resource_manager.hpp"
@@ -133,28 +134,28 @@ void MaxRegistryHandler::Init() {
     // Team difficulty levels (human players get OPPONENT_TYPE_GOD)
     Scripter::MaxRegistryRegister("RedTeamDifficulty", []() -> std::variant<bool, int64_t, double, std::string> {
         if (UnitsManager_TeamInfo[PLAYER_TEAM_RED].team_type == TEAM_TYPE_COMPUTER) {
-            return static_cast<int64_t>(ResourceManager_GetSettings()->GetNumericValue("opponent"));
+            return static_cast<int64_t>(AiDifficulty_GetLevel(PLAYER_TEAM_RED));
         }
         return static_cast<int64_t>(OPPONENT_TYPE_GOD);
     });
 
     Scripter::MaxRegistryRegister("GreenTeamDifficulty", []() -> std::variant<bool, int64_t, double, std::string> {
         if (UnitsManager_TeamInfo[PLAYER_TEAM_GREEN].team_type == TEAM_TYPE_COMPUTER) {
-            return static_cast<int64_t>(ResourceManager_GetSettings()->GetNumericValue("opponent"));
+            return static_cast<int64_t>(AiDifficulty_GetLevel(PLAYER_TEAM_GREEN));
         }
         return static_cast<int64_t>(OPPONENT_TYPE_GOD);
     });
 
     Scripter::MaxRegistryRegister("BlueTeamDifficulty", []() -> std::variant<bool, int64_t, double, std::string> {
         if (UnitsManager_TeamInfo[PLAYER_TEAM_BLUE].team_type == TEAM_TYPE_COMPUTER) {
-            return static_cast<int64_t>(ResourceManager_GetSettings()->GetNumericValue("opponent"));
+            return static_cast<int64_t>(AiDifficulty_GetLevel(PLAYER_TEAM_BLUE));
         }
         return static_cast<int64_t>(OPPONENT_TYPE_GOD);
     });
 
     Scripter::MaxRegistryRegister("GrayTeamDifficulty", []() -> std::variant<bool, int64_t, double, std::string> {
         if (UnitsManager_TeamInfo[PLAYER_TEAM_GRAY].team_type == TEAM_TYPE_COMPUTER) {
-            return static_cast<int64_t>(ResourceManager_GetSettings()->GetNumericValue("opponent"));
+            return static_cast<int64_t>(AiDifficulty_GetLevel(PLAYER_TEAM_GRAY));
         }
         return static_cast<int64_t>(OPPONENT_TYPE_GOD);
     });

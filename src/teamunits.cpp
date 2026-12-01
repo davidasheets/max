@@ -27,6 +27,7 @@
 #include <cstdlib>
 
 #include "access.hpp"
+#include "aidifficulty.hpp"
 #include "ailog.hpp"
 #include "net_packet.hpp"
 #include "production_manager.hpp"
@@ -255,7 +256,7 @@ int32_t TeamUnits_GetUpgradeCost(uint16_t team, ResourceID unit_type, int32_t at
         upgrade_cost;
 
     if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER) {
-        switch (ResourceManager_GetSettings()->GetNumericValue("opponent")) {
+        switch (AiDifficulty_GetLevel(team)) {
             case OPPONENT_TYPE_MASTER: {
                 upgrade_cost = (upgrade_cost * 4) / 5;
             } break;

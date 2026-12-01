@@ -33,8 +33,9 @@ An arm is a team entry of the autoplay file: "economy" (a preset name, or an obj
 ai_economy_* values, see src/aieconomy.cpp), "strategy" (0 random, 1 defensive ... 10 fortress), "clan" (0-7),
 "research" (an object of ai_research_* values, the AI research weights of that team only, see src/airesearch.cpp:
 attack, shots, range, armor, hits, speed, scan, cost; 100 is the original preference, 0 never picks the topic),
-"switches" (the test switches of src/autoplay.hpp), "loadout". The arm's name is put in its "tag", so the results group
-by it.
+"switches" (the test switches of src/autoplay.hpp), "loadout", "opponent" (the level of that team: clueless ... god, or
+"game") and "cheating" (its cheating level: none, tolerable, shameless, insufferable, or "game"; the key "cheating" in
+"game" sets it for all teams). The arm's name is put in its "tag", so the results group by it.
 
 Layouts:
 - "rotate" (default): every game has the arms in the team slots in turn (arm i in slot i, cycling when there are more

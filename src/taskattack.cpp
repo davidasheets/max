@@ -27,6 +27,7 @@
 #include "accessmap.hpp"
 #include "ai.hpp"
 #include "aiattack.hpp"
+#include "aidifficulty.hpp"
 #include "aieconomy.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
@@ -112,7 +113,7 @@ int32_t TaskAttack::GetCautionLevel(UnitInfo& unit) {
     int32_t result;
 
     if (unit.GetBaseValues()->GetAttribute(ATTRIB_MOVE_AND_FIRE) &&
-        ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_AVERAGE) {
+        AiDifficulty_GetLevel(unit.team) >= OPPONENT_TYPE_AVERAGE) {
         if (unit.shots > 0) {
             result = CAUTION_LEVEL_AVOID_REACTION_FIRE;
 

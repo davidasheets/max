@@ -26,6 +26,7 @@
 
 #include "ai.hpp"
 #include "aibuildspeed.hpp"
+#include "aidifficulty.hpp"
 #include "ailog.hpp"
 #include "builder.hpp"
 #include "buildmenu.hpp"
@@ -398,10 +399,8 @@ void TaskCreateUnit::WaitForMaterials() {
 
                 op_state = CREATE_UNIT_STATE_BUILDING;
 
-                const int32_t original_rate = (materials.raw > 100 && ResourceManager_GetSettings()->GetNumericValue(
-                                                                          "opponent") >= OPPONENT_TYPE_AVERAGE)
-                                                  ? 2
-                                                  : 1;
+                const int32_t original_rate =
+                    (materials.raw > 100 && AiDifficulty_GetLevel(m_team) >= OPPONENT_TYPE_AVERAGE) ? 2 : 1;
 
                 builder->SetBuildRate(AiBuildSpeed_Choose(&*builder, unit_type, original_rate));
 

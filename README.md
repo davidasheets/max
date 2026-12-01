@@ -793,7 +793,8 @@ human player, "Player 5" to "Player 8" for teams 5 to 8), `<color>_team_player` 
 teams 5 to 8), `<color>_team_clan` (the clan of a human player, 0 random), `<color>_team_computer_clan` (the clan of a
 computer player, 0 lets the AI choose), `<color>_team_computer_strategy` (0 lets the AI choose, then the strategies in
 the order of the Choose Player screen: defensive, missiles, air, sea, scout horde, tank horde, fast attack, combined
-arms, espionage, fortress) and `<color>_team_computer_loadout` (see Loadouts). The settings `yellow_team_strategy`,
+arms, espionage, fortress), `<color>_team_computer_level` and `<color>_team_computer_cheating` (see Level and cheating of
+each computer player) and `<color>_team_computer_loadout` (see Loadouts). The settings `yellow_team_strategy`,
 `orange_team_strategy`, `purple_team_strategy` and `indigo_team_strategy` in the `DEBUG` section, like the ones of the
 first four teams, hold a strategy name (`random` by default, or `defensive`, `missiles`, `air`, `sea`, `scout horde`,
 `tank horde`, `fast attack`, `combined arms`, `espionage` or `fortress`) that overrides the choice of that computer
@@ -816,6 +817,37 @@ Missing files leave the line silent for that team, as before. The originals to m
 F118 to F130 and F279 to F282 (`.SPW` files are WAV files: 16-bit mono at 22050 Hz). Each line that plays is written
 to the log as `Team voice: ...`. Which of two wordings plays does not use the game's random numbers, so network
 players with and without the files stay in step.
+
+### Level and cheating of each computer player
+
+A game has one computer level (Clueless, Apprentice, Average, Expert, Master, God: the Computer Opponent box of the
+Options Menu, kept in the save) and one cheating level (None, Tolerable, Shameless, Insufferable). Each computer player
+can have a level and a cheating level of its own instead; "Game" means the level or cheating level of the game, which is
+the default, so games that choose nothing play exactly as before. Everything that depends on the difficulty follows the
+team that it is about: what a computer player builds, upgrades and attacks, what its units risk, how fast its factories
+build and what its upgrades cost, and how much its mines produce (Master x1.25, God x1.5). The cheating levels are the
+ones of the original game, per team: Tolerable (Expert and tougher computer players) shows it where enemy mining stations
+and greenhouses are, Shameless picks its target by points (Classic targeting) and, from Master up, counts enemy buildings
+out of sight in its attack threat maps, and Insufferable makes it attack its chosen target only.
+
+- **Choose Player screen** (custom and hot seat games, also teams 5 to 8): every computer player has a Level and a Cheating
+  field left of its team number. A click steps through Game and the levels (or the cheating levels). The names that do
+  not fit the field are written in the small font. The choices are kept in the `TEAMS` section of `settings.json` as
+  `<color>_team_computer_level` (0 Game, 1 Clueless ... 6 God) and `<color>_team_computer_cheating` (0 Game, 1 None ...
+  4 Insufferable); the cheating level of the game is the setting `cheating_computer` (`SETUP` section, 3 = Insufferable
+  by default) at the start of the game.
+- **In a running game** the AI Difficulty button of the AI screen (More Preferences, AI...) lists "All computers" (the
+  level and cheating level of the game) and every computer player; Level and Cheating change the game's value for all
+  computers, or those of one team, which can go back to Game. Done applies the changes from the next computer turn,
+  Revert goes back to the values the dialog was opened with. Campaign, scenario and network games keep their values: the
+  rows are shown dimmed.
+- **Save files** keep the values in the `ai_difficulty` block of the save file extensions: the cheating level of the game
+  and the level and cheating level of every team that has its own. A save of an older version has no block: all teams then
+  have the level of the game and the cheating level of the settings at the time of the load, and the next save keeps it,
+  so a game does not change when `cheating_computer` is changed later. The difficulty list of the save file header also
+  holds the level of each team now; older versions of the game ignore it.
+- **Network games** use the level and cheating level of the game for every computer player (the game state must be the
+  same on every computer), so the fields are not shown on the Choose Player screen and the rows of the dialog are locked.
 
 ### AI strategies in a running game
 
@@ -883,8 +915,8 @@ check box Original game (see Original game). Every setting of this port is in ex
   panel texts, reports and warnings, with the colors of the marks. It never changes play.
 - **Controls** has the buttons and quick actions that only give a faster way to do something the game already allows.
 - **Keys** has every key that can be changed.
-- **AI** is the AI screen with the AI Economy, AI Targeting, AI Research and AI Strategy dialogs; the strategies need a
-  game being played with computer players. AI... is greyed out in network games, Rules... shows the host's rules there.
+- **AI** is the AI screen with the AI Economy, AI Targeting, AI Research, AI Strategy and AI Difficulty dialogs; the
+  strategies and the difficulty need a game being played with computer players. AI... is greyed out in network games, Rules... shows the host's rules there.
 
 Pointing at a button describes it at the bottom. Done closes the page; the dialogs keep their own changes. The Rules
 dialog can also be opened from the Options Menu of a custom game.

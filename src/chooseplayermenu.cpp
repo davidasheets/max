@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <tuple>
 
+#include "aidifficulty.hpp"
 #include "aieconomy.hpp"
 #include "airesearch.hpp"
 #include "aisettingsmenu.hpp"
@@ -43,6 +44,17 @@
 /* r_values of the strategy arrow buttons of the first team, the p_values are GNW_INPUT_PRESS higher */
 static constexpr int32_t ChoosePlayerMenu_StrategyPrevious{2000};
 static constexpr int32_t ChoosePlayerMenu_StrategyNext{2010};
+
+/* r_values of the level and cheating buttons of the first team, the p_values are GNW_INPUT_PRESS higher */
+static constexpr int32_t ChoosePlayerMenu_LevelStep{2020};
+static constexpr int32_t ChoosePlayerMenu_CheatingStep{2030};
+
+/* the size of a level or cheating selector: a caption above a field, left of the team number */
+static constexpr int32_t ChoosePlayerMenu_DifficultyUlx{8};
+static constexpr int32_t ChoosePlayerMenu_DifficultyWidth{74};
+static constexpr int32_t ChoosePlayerMenu_DifficultyCaptionHeight{12};
+static constexpr int32_t ChoosePlayerMenu_DifficultyFieldHeight{17};
+static constexpr int32_t ChoosePlayerMenu_DifficultyPartHeight{29};
 
 /* r_value of the button that flips between teams 1 to 4 and teams 5 to 8 */
 static constexpr int32_t ChoosePlayerMenu_PageValue{2100};
@@ -200,6 +212,19 @@ bool ChoosePlayerMenu::IsComputerStrategySelectable(int32_t row) const {
                                              menu_team_player_setting[GetRowTeam(row)]) == TEAM_TYPE_COMPUTER;
 }
 
+bool ChoosePlayerMenu::IsComputerDifficultySelectable(int32_t row) const {
+    /* in a network game every computer player plays at the level of the game */
+    return IsComputerStrategySelectable(row) && !Remote_IsNetworkGame;
+}
+
+Rect ChoosePlayerMenu::GetDifficultyBounds(int32_t team) const {
+    /* left of the team number, above the strategy */
+    const int32_t uly = choose_player_menu_controls[team].bounds.uly;
+
+    return {ChoosePlayerMenu_DifficultyUlx, uly, ChoosePlayerMenu_DifficultyUlx + ChoosePlayerMenu_DifficultyWidth,
+            uly + 2 * ChoosePlayerMenu_DifficultyPartHeight};
+}
+
 Rect ChoosePlayerMenu::GetStrategyBounds(int32_t team) const {
     /* below the team number, above the next row */
     const int32_t uly = choose_player_menu_controls[team].bounds.uly + 59;
@@ -220,6 +245,17 @@ void ChoosePlayerMenu::InitStrategyButtons() {
 
         buf_to_buf(&window->buffer[uly * window->width + ulx], width, height, window->width, strategy_backgrounds[i],
                    width);
+
+        const Rect difficulty = GetDifficultyBounds(i);
+        const int32_t difficulty_ulx = WindowManager_ScaleUlx(window, difficulty.ulx);
+        const int32_t difficulty_uly = WindowManager_ScaleUly(window, difficulty.uly);
+        const int32_t difficulty_width = difficulty.lrx - difficulty.ulx;
+        const int32_t difficulty_height = difficulty.lry - difficulty.uly;
+
+        difficulty_backgrounds[i] = new (std::nothrow) uint8_t[difficulty_width * difficulty_height];
+
+        buf_to_buf(&window->buffer[difficulty_uly * window->width + difficulty_ulx], difficulty_width,
+                   difficulty_height, window->width, difficulty_backgrounds[i], difficulty_width);
     }
 }
 
@@ -236,7 +272,114 @@ void ChoosePlayerMenu::DeinitStrategyButtons() {
 
         delete[] strategy_backgrounds[i];
         strategy_backgrounds[i] = nullptr;
+
+        delete level_buttons[i];
+        level_buttons[i] = nullptr;
+
+        delete cheating_buttons[i];
+        cheating_buttons[i] = nullptr;
+
+        delete[] difficulty_backgrounds[i];
+        difficulty_backgrounds[i] = nullptr;
     }
+}
+
+/* One selector of a computer team: a caption and a dark field with the value, the field is the button. \p part is 0 for
+ * the level and 1 for the cheating level.
+ */
+void ChoosePlayerMenu::DrawDifficultyField(int32_t row, int32_t part, const char* caption, const char* text) {
+    const Rect bounds = GetDifficultyBounds(row);
+    const int32_t ulx = WindowManager_ScaleUlx(window, bounds.ulx);
+    const int32_t uly = WindowManager_ScaleUly(window, bounds.uly) + part * ChoosePlayerMenu_DifficultyPartHeight;
+    const int32_t width = bounds.lrx - bounds.ulx;
+    const int32_t field_uly = uly + ChoosePlayerMenu_DifficultyCaptionHeight;
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    Text_TextBox(window, caption, ulx, uly, width, ChoosePlayerMenu_DifficultyCaptionHeight, true, true,
+                 Fonts_BrightYellowColor);
+
+    draw_box(window->buffer, window->width, ulx, field_uly + 1, ulx + width - 1,
+             field_uly + ChoosePlayerMenu_DifficultyFieldHeight - 2, COLOR_BLACK);
+    buf_fill(&window->buffer[(field_uly + 2) * window->width + ulx + 1], width - 2,
+             ChoosePlayerMenu_DifficultyFieldHeight - 4, window->width, COLOR_BLACK);
+
+    /* a name that does not fit (Insufferable, and the longer names of other languages) takes the small font */
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    if (Text_GetWidth(text) > width - 4) {
+        Text_SetFont(GNW_TEXT_FONT_2);
+    }
+
+    Text_TextBox(window, text, ulx, field_uly + 1, width, ChoosePlayerMenu_DifficultyFieldHeight - 2, true, true,
+                 Fonts_BrightBrownColor);
+
+    Button*& button = part == 0 ? level_buttons[row] : cheating_buttons[row];
+    const int32_t r_value = (part == 0 ? ChoosePlayerMenu_LevelStep : ChoosePlayerMenu_CheatingStep) + row;
+
+    button = new (std::nothrow) Button(ulx, field_uly, width, ChoosePlayerMenu_DifficultyFieldHeight);
+    button->SetRValue(r_value);
+    button->SetPValue(GNW_INPUT_PRESS + r_value);
+    button->SetSfx(KCARG0);
+    button->RegisterButton(window->id);
+    button->Enable(true, false);
+}
+
+void ChoosePlayerMenu::DrawDifficultyLabels() {
+    for (int32_t i = 0; i < CHOOSE_PLAYER_MENU_TEAM_COUNT; ++i) {
+        if (!difficulty_backgrounds[i]) {
+            continue;
+        }
+
+        const Rect bounds = GetDifficultyBounds(i);
+        const int32_t ulx = WindowManager_ScaleUlx(window, bounds.ulx);
+        const int32_t uly = WindowManager_ScaleUly(window, bounds.uly);
+        const int32_t width = bounds.lrx - bounds.ulx;
+        const int32_t height = bounds.lry - bounds.uly;
+
+        delete level_buttons[i];
+        level_buttons[i] = nullptr;
+
+        delete cheating_buttons[i];
+        cheating_buttons[i] = nullptr;
+
+        buf_to_buf(difficulty_backgrounds[i], width, height, width, &window->buffer[uly * window->width + ulx],
+                   window->width);
+
+        if (!IsComputerDifficultySelectable(i)) {
+            continue;
+        }
+
+        const int32_t team = GetRowTeam(i);
+
+        DrawDifficultyField(i, 0, _(deed), AiDifficulty_GetLevelName(AiDifficulty_GetSettingsLevel(team)));
+        DrawDifficultyField(i, 1, _(deee), AiDifficulty_GetCheatingName(AiDifficulty_GetSettingsCheating(team)));
+    }
+}
+
+/* \p part: 0 steps the level, 1 the cheating level; "Game" and every value in a circle */
+void ChoosePlayerMenu::StepDifficulty(int32_t row, int32_t part) {
+    if (!IsComputerDifficultySelectable(row)) {
+        return;
+    }
+
+    const int32_t team = GetRowTeam(row);
+
+    if (part == 0) {
+        const int32_t count = AI_DIFFICULTY_LEVEL_COUNT + 1;
+
+        AiDifficulty_SetSettingsLevel(
+            team, AiDifficulty_FromChoice((AiDifficulty_ToChoice(AiDifficulty_GetSettingsLevel(team)) + 1) % count));
+
+    } else {
+        const int32_t count = AI_DIFFICULTY_CHEATING_COUNT + 1;
+
+        AiDifficulty_SetSettingsCheating(
+            team, AiDifficulty_FromChoice((AiDifficulty_ToChoice(AiDifficulty_GetSettingsCheating(team)) + 1) % count));
+    }
+
+    DrawDifficultyLabels();
+    win_draw(window->id);
 }
 
 void ChoosePlayerMenu::DrawStrategyLabels() {
@@ -378,6 +521,26 @@ bool ChoosePlayerMenu::ProcessStrategyKey(int32_t key) {
             Init();
 
             return true;
+        }
+    }
+
+    for (int32_t i = 0; i < CHOOSE_PLAYER_MENU_TEAM_COUNT; ++i) {
+        for (const auto& [r_value, part, button] :
+             {std::tuple{ChoosePlayerMenu_LevelStep + i, 0, level_buttons[i]},
+              std::tuple{ChoosePlayerMenu_CheatingStep + i, 1, cheating_buttons[i]}}) {
+            if (key == GNW_INPUT_PRESS + r_value) {
+                if (button) {
+                    button->PlaySound();
+                }
+
+                return true;
+            }
+
+            if (key == r_value) {
+                StepDifficulty(i, part);
+
+                return true;
+            }
         }
     }
 
@@ -584,6 +747,7 @@ void ChoosePlayerMenu::UpdateButtons() {
     }
 
     DrawStrategyLabels();
+    DrawDifficultyLabels();
 
     win_draw(window->id);
 }

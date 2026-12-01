@@ -28,6 +28,7 @@
 
 #include "access.hpp"
 #include "aiattack.hpp"
+#include "aidifficulty.hpp"
 #include "aieconomy.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
@@ -495,6 +496,7 @@ void Ai_Init() {
     AiTargeting_Init();
     AiEconomy_Init();
     AiResearch_Init();
+    AiDifficulty_Init();
     Elimination_Init();
     RepairUpgrade_Init();
     EconomyReport_ClearHistory();

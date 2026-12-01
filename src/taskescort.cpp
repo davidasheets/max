@@ -25,6 +25,7 @@
 
 #include "access.hpp"
 #include "aiattack.hpp"
+#include "aidifficulty.hpp"
 #include "aiplayer.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
@@ -193,13 +194,13 @@ void TaskEscort::EndTurn() {
                         TaskManager.AppendTask(*reload_task);
 
                     } else if (escort->hits < escort->GetBaseValues()->GetAttribute(ATTRIB_HITS) / 2 &&
-                               ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_APPRENTICE) {
+                               AiDifficulty_GetLevel(escort->team) >= OPPONENT_TYPE_APPRENTICE) {
                         SmartPointer<Task> repair_task(new (std::nothrow) TaskRepair(&*escort));
 
                         TaskManager.AppendTask(*repair_task);
 
                     } else if (!(escort->flags & REGENERATING_UNIT) &&
-                               ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_EXPERT &&
+                               AiDifficulty_GetLevel(escort->team) >= OPPONENT_TYPE_EXPERT &&
                                AiPlayer_Teams[escort->team].ShouldUpgradeUnit(&*escort)) {
                         SmartPointer<Task> upgrade_task(new (std::nothrow) TaskUpgrade(&*escort));
 

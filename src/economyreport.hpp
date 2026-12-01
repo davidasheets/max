@@ -80,6 +80,11 @@ struct EconomyHistoryEntry {
 /* all complexes of the team and its unit counts */
 [[nodiscard]] EconomyStats EconomyReport_GetTeamStats(uint16_t team);
 
+/* what the mines of \p team produce compared to their mining values, in quarters: 4 (the same), 5 for a Master and 6
+ * for a God computer player (the level of the team, see aidifficulty.hpp)
+ */
+[[nodiscard]] int32_t EconomyReport_GetDifficultyFactor(uint16_t team);
+
 /* one complex of the team, the unit counts stay 0 */
 [[nodiscard]] EconomyStats EconomyReport_GetComplexStats(uint16_t team, Complex* complex);
 

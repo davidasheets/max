@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <nlohmann/json.hpp>
 
+#include "aidifficulty.hpp"
 #include "cargo.hpp"
 #include "complex.hpp"
 #include "enums.hpp"
@@ -47,11 +48,11 @@ static bool EconomyReport_IsActive(UnitInfo* unit) {
 }
 
 /* the same factor as Cargo_GetNetProduction uses for the output of a mine, in quarters */
-static int32_t EconomyReport_GetDifficultyFactor(uint16_t team) {
+int32_t EconomyReport_GetDifficultyFactor(uint16_t team) {
     int32_t factor{4};
 
     if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER) {
-        const int32_t opponent = ResourceManager_GetSettings()->GetNumericValue("opponent");
+        const int32_t opponent = AiDifficulty_GetLevel(team);
 
         if (opponent == OPPONENT_TYPE_MASTER) {
             factor = 5;

@@ -79,6 +79,8 @@ add_executable(
     ../src/surveylanes.cpp
     networkrules.cpp
     ../src/networkrules.cpp
+    aidifficulty.cpp
+    ../src/aidifficulty.cpp
     ../src/net_packet.cpp
 )
 

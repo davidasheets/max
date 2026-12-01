@@ -27,6 +27,7 @@
 #include "access.hpp"
 #include "ai.hpp"
 #include "aiattack.hpp"
+#include "aidifficulty.hpp"
 #include "ailoadout.hpp"
 #include "airesearch.hpp"
 #include "aitargeting.hpp"
@@ -226,7 +227,7 @@ void AiPlayer::DetermineAttack(SpottedUnit* spotted_unit, uint16_t task_priority
         if (task_index >= 0) {
             // expert and tougher computer players capture alien units
             if (spotted_unit->GetUnit()->team == PLAYER_TEAM_ALIEN &&
-                ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_EXPERT) {
+                AiDifficulty_GetLevel(player_team) >= OPPONENT_TYPE_EXPERT) {
                 if (TaskMove::FindUnit(&UnitsManager_MobileLandSeaUnits, player_team, COMMANDO)) {
                     if (attack_tasks[task_index]) {
                         attack_tasks[task_index]->RemoveSelf();
@@ -903,7 +904,7 @@ ThreatMap* AiPlayer::GetThreatMap(int32_t risk_level, int32_t caution_level, boo
             BeginTurn();
         }
 
-        if (ResourceManager_GetSettings()->GetNumericValue("opponent") < OPPONENT_TYPE_EXPERT) {
+        if (AiDifficulty_GetLevel(player_team) < OPPONENT_TYPE_EXPERT) {
             is_for_attacking = false;
         }
 
@@ -962,9 +963,8 @@ ThreatMap* AiPlayer::GetThreatMap(int32_t risk_level, int32_t caution_level, boo
         }
 
         if (is_for_attacking) {
-            if (ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_MASTER &&
-                ResourceManager_GetSettings()->GetNumericValue("cheating_computer") >=
-                    COMPUTER_CHEATING_LEVEL_SHAMELESS) {
+            if (AiDifficulty_GetLevel(player_team) >= OPPONENT_TYPE_MASTER &&
+                AiDifficulty_GetCheating(player_team) >= COMPUTER_CHEATING_LEVEL_SHAMELESS) {
                 for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
                      it != it_end; ++it) {
                     if (IsAbleToAttack(it->Get(), risk_group_unit, player_team) && (*it).team != player_team) {
@@ -1217,7 +1217,7 @@ WeightTable AiPlayer::GetWeightTable(ResourceID unit_type) {
             table += weight_table_bomber;
             table += weight_table_submarine;
 
-            if (ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_EXPERT) {
+            if (AiDifficulty_GetLevel(player_team) >= OPPONENT_TYPE_EXPERT) {
                 table += weight_table_commando;
             }
 
@@ -1443,7 +1443,7 @@ void AiPlayer::RollGreenhouseRatio() {
 }
 
 void AiPlayer::RollMinefieldDensity() {
-    if (ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_AVERAGE) {
+    if (AiDifficulty_GetLevel(player_team) >= OPPONENT_TYPE_AVERAGE) {
         switch (strategy) {
             case AI_STRATEGY_AIR:
             case AI_STRATEGY_SEA: {
@@ -1618,7 +1618,7 @@ void AiPlayer::RollTeamMissionSupplies(int32_t clan) {
                 AddUnitToTeamMissionSupplies(SCOUT, 0);
                 ChooseInitialUpgrades(mission_supplies->team_gold / 2);
 
-                if (ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_AVERAGE) {
+                if (AiDifficulty_GetLevel(player_team) >= OPPONENT_TYPE_AVERAGE) {
                     while (AddUnitToTeamMissionSupplies(TANK, 0)) {
                     }
 
@@ -2501,7 +2501,7 @@ bool AiPlayer::IsTargetTeamDefined() const { return (target_team >= PLAYER_TEAM_
 bool AiPlayer::IsTargetTeam(const uint8_t team) const {
     bool result;
 
-    if (ResourceManager_GetSettings()->GetNumericValue("cheating_computer") >= COMPUTER_CHEATING_LEVEL_INSUFFERABLE) {
+    if (AiDifficulty_GetCheating(player_team) >= COMPUTER_CHEATING_LEVEL_INSUFFERABLE) {
         result = (team == target_team);
 
     } else {
@@ -2516,8 +2516,7 @@ void AiPlayer::DetermineTargetTeam() {
     if (AiTargeting_GetConfig(player_team).mode != AI_TARGETING_CLASSIC) {
         target_team = AiTargeting_ChooseTarget(player_team, target_team, GetTeamClusterCoordinates(player_team));
 
-    } else if (ResourceManager_GetSettings()->GetNumericValue("cheating_computer") >=
-               COMPUTER_CHEATING_LEVEL_SHAMELESS) {
+    } else if (AiDifficulty_GetCheating(player_team) >= COMPUTER_CHEATING_LEVEL_SHAMELESS) {
         int32_t player_team_points = UnitsManager_TeamInfo[player_team].team_points;
         int32_t team_building_counts[PLAYER_TEAM_MAX];
         int32_t target_team_points;
@@ -2782,9 +2781,8 @@ void AiPlayer::BeginTurn() {
                 }
             }
 
-            if (ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_EXPERT &&
-                ResourceManager_GetSettings()->GetNumericValue("cheating_computer") >=
-                    COMPUTER_CHEATING_LEVEL_TOLERABLE) {
+            if (AiDifficulty_GetLevel(player_team) >= OPPONENT_TYPE_EXPERT &&
+                AiDifficulty_GetCheating(player_team) >= COMPUTER_CHEATING_LEVEL_TOLERABLE) {
                 for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
                      it != it_end; ++it) {
                     if ((*it).team != player_team &&
@@ -2826,7 +2824,7 @@ void AiPlayer::BeginTurn() {
             SmartPointer<Task> update_terrain(new (std::nothrow) TaskUpdateTerrain(player_team));
             TaskManager.AppendTask(*update_terrain);
 
-            if (ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_APPRENTICE) {
+            if (AiDifficulty_GetLevel(player_team) >= OPPONENT_TYPE_APPRENTICE) {
                 SmartPointer<Task> scavenge(new (std::nothrow) TaskScavenge(player_team));
                 TaskManager.AppendTask(*scavenge);
 
@@ -2931,7 +2929,7 @@ void AiPlayer::BeginTurn() {
         for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
              ++it) {
             if ((*it).team == player_team) {
-                if (ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_AVERAGE) {
+                if (AiDifficulty_GetLevel(player_team) >= OPPONENT_TYPE_AVERAGE) {
                     if ((*it).GetUnitType() == RADAR || (*it).GetUnitType() == GUNTURRT ||
                         (*it).GetUnitType() == ARTYTRRT || (*it).GetUnitType() == ANTIMSSL ||
                         (*it).GetUnitType() == ANTIAIR) {
@@ -3386,7 +3384,7 @@ void AiPlayer::Init(uint16_t team) {
 
 /* The weight tables a computer player starts with, UpdateWeightTables() then adds the weights of its strategy. */
 void AiPlayer::InitWeightTables() {
-    int32_t opponent = ResourceManager_GetSettings()->GetNumericValue("opponent");
+    int32_t opponent = AiDifficulty_GetLevel(player_team);
 
     weight_table_ground_defense.Clear();
     weight_table_ground_defense.SetTeam(player_team);
@@ -3899,8 +3897,7 @@ WeightTable AiPlayer::GetExtendedWeightTable(UnitInfo* target, uint8_t flags) {
     TeamUnits* team_units = UnitsManager_TeamInfo[player_team].team_units;
     Point position(target->grid_x, target->grid_y);
 
-    if (target->team == PLAYER_TEAM_ALIEN &&
-        ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_EXPERT) {
+    if (target->team == PLAYER_TEAM_ALIEN && AiDifficulty_GetLevel(player_team) >= OPPONENT_TYPE_EXPERT) {
         table.Clear();
         table.Add(COMMANDO, 1);
 
@@ -3928,7 +3925,7 @@ WeightTable AiPlayer::GetExtendedWeightTable(UnitInfo* target, uint8_t flags) {
                 table.Add(CORVETTE, 1);
             }
 
-            if (ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_AVERAGE) {
+            if (AiDifficulty_GetLevel(player_team) >= OPPONENT_TYPE_AVERAGE) {
                 table.Add(SUBMARNE, 1);
             }
         }
@@ -4224,7 +4221,7 @@ bool AiPlayer::SelectStrategy() {
         }
     }
 
-    int32_t opponent_class = ResourceManager_GetSettings()->GetNumericValue("opponent");
+    int32_t opponent_class = AiDifficulty_GetLevel(player_team);
 
     for (uint32_t i = 0; i < AI_STRATEGY_MAX; ++i) {
         strategy_scores[i] = 0;
@@ -4838,7 +4835,7 @@ int32_t AiPlayer_CalculateProjectedDamage(UnitInfo* friendly_unit, UnitInfo* ene
             Point(enemy_unit->grid_x, enemy_unit->grid_y),
             ResourceManager_GetUnit(friendly_unit->GetUnitType()).GetLandType()) <= range * range) {
         if (unit_values->GetAttribute(ATTRIB_MOVE_AND_FIRE) &&
-            ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_AVERAGE) {
+            AiDifficulty_GetLevel(friendly_unit->team) >= OPPONENT_TYPE_AVERAGE) {
             int32_t distance2 = ((friendly_unit->speed / 2) + range);
 
             if (distance <= distance2 * distance2) {

@@ -25,6 +25,7 @@
 
 #include "access.hpp"
 #include "aiattack.hpp"
+#include "aidifficulty.hpp"
 #include "aiplayer.hpp"
 #include "game_manager.hpp"
 #include "settings.hpp"
@@ -70,9 +71,9 @@ void TaskFrontalAttack::IssueOrders() {
 
     if (GameManager_PlayMode != PLAY_MODE_UNKNOWN && target->hits > 0) {
         for (auto it = units1.Begin(), it_end = units1.End(); it != it_end; ++it) {
-            if ((*it).shots == 0 && ((*it).speed == 0 || ((*it).GetBaseValues()->GetAttribute(ATTRIB_MOVE_AND_FIRE) &&
-                                                          ResourceManager_GetSettings()->GetNumericValue("opponent") >=
-                                                              OPPONENT_TYPE_AVERAGE))) {
+            if ((*it).shots == 0 &&
+                ((*it).speed == 0 || ((*it).GetBaseValues()->GetAttribute(ATTRIB_MOVE_AND_FIRE) &&
+                                      AiDifficulty_GetLevel((*it).team) >= OPPONENT_TYPE_AVERAGE))) {
                 (*it).RemoveTask(this);
                 units1.Remove(*it);
             }
@@ -159,7 +160,7 @@ void TaskFrontalAttack::IssueOrders() {
                     bool is_found;
 
                     if (attacker->GetBaseValues()->GetAttribute(ATTRIB_MOVE_AND_FIRE) &&
-                        ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_AVERAGE) {
+                        AiDifficulty_GetLevel(attacker->team) >= OPPONENT_TYPE_AVERAGE) {
                         local_caution_level = CAUTION_LEVEL_AVOID_REACTION_FIRE;
 
                     } else {

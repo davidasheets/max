@@ -213,6 +213,22 @@
 					"ru-RU": "Нажимая на кнопки кланов вы выбираете клан для боя ."
 				}
 			},
+			"DIFFICULTY_SELECTORS": {
+				"coordinates": {
+					"ux": 8,
+					"uy": 67,
+					"lx": 69,
+					"ly": 400
+				},
+				"text": {
+					"en-US": "The Level and Cheating fields left of a computer player's number: a click steps through Game and the levels (Level) or Game and the cheating levels (Cheating). Game uses the level of the Options Menu or the cheating of the game. Not shown in network games, where every computer player uses the game's values.",
+					"fr-FR": "Les champs Niveau et Triche à gauche du numéro d'un joueur ordinateur : un clic parcourt Partie et les niveaux (Niveau) ou Partie et les degrés de triche (Triche). Partie utilise le niveau du menu Options ou la triche de la partie. Absents des parties en réseau, où chaque joueur ordinateur utilise les valeurs de la partie.",
+					"de-DE": "Die Felder Stufe und Schummeln links von der Nummer eines Computerspielers: Ein Klick schaltet durch Spiel und die Stufen (Stufe) oder Spiel und die Schummelstufen (Schummeln) weiter. Spiel nimmt die Stufe aus dem Optionsmenü oder das Schummeln des Spiels. In Netzwerkspielen nicht sichtbar, dort gelten für alle Computerspieler die Werte des Spiels.",
+					"it-IT": "I campi Livello e Imbrogli a sinistra del numero di un giocatore computer: un clic scorre Partita e i livelli (Livello) oppure Partita e i gradi di imbroglio (Imbrogli). Partita usa il livello del menu Opzioni o gli imbrogli della partita. Non compaiono nelle partite in rete, dove ogni giocatore computer usa i valori della partita.",
+					"es-ES": "Los campos Nivel y Trampas a la izquierda del número de un jugador del ordenador: un clic recorre Partida y los niveles (Nivel) o Partida y los grados de trampas (Trampas). Partida usa el nivel del menú Opciones o las trampas de la partida. No aparecen en partidas en red, donde todos los jugadores del ordenador usan los valores de la partida.",
+					"ru-RU": "Поля «Уровень» и «Читы» слева от номера компьютерного игрока: щелчок перебирает «Игра» и уровни («Уровень») или «Игра» и степени читов («Читы»). «Игра» берёт уровень из меню настроек или читы игры. В сетевых играх их нет: все компьютерные игроки используют значения игры."
+				}
+			},
 			"TEAMS_PAGE_BUTTON": {
 				"coordinates": {
 					"ux": 244,
@@ -6571,7 +6587,7 @@
 					"ly": 270
 				},
 				"text": {
-					"en-US": "Opens the computer player settings: AI Economy, AI Targeting, AI Research and, in a game against computer players, AI Strategy. In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
+					"en-US": "Opens the computer player settings: AI Economy, AI Targeting, AI Research and, in a game against computer players, AI Strategy and AI Difficulty (the level and cheating of each computer player). In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
 				}
 			},
 			"ORIGINAL_GAME": {
@@ -6661,7 +6677,7 @@
 					"ly": 270
 				},
 				"text": {
-					"en-US": "Opens the computer player settings: AI Economy, AI Targeting, AI Research and, in a game against computer players, AI Strategy. In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
+					"en-US": "Opens the computer player settings: AI Economy, AI Targeting, AI Research and, in a game against computer players, AI Strategy and AI Difficulty (the level and cheating of each computer player). In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
 				}
 			},
 			"ORIGINAL_GAME": {
@@ -7500,6 +7516,22 @@
 					"ru-RU": "Нажатие на эту кнопку открывает меню кланов и позволяет вам выбрать ваш клан."
 				}
 			},
+			"DIFFICULTY_SELECTORS": {
+				"coordinates": {
+					"ux": 8,
+					"uy": 67,
+					"lx": 69,
+					"ly": 400
+				},
+				"text": {
+					"en-US": "The Level and Cheating fields left of a computer player's number: a click steps through Game and the levels (Level) or Game and the cheating levels (Cheating). Game uses the level of the Options Menu or the cheating of the game. Not shown in network games, where every computer player uses the game's values.",
+					"fr-FR": "Les champs Niveau et Triche à gauche du numéro d'un joueur ordinateur : un clic parcourt Partie et les niveaux (Niveau) ou Partie et les degrés de triche (Triche). Partie utilise le niveau du menu Options ou la triche de la partie. Absents des parties en réseau, où chaque joueur ordinateur utilise les valeurs de la partie.",
+					"de-DE": "Die Felder Stufe und Schummeln links von der Nummer eines Computerspielers: Ein Klick schaltet durch Spiel und die Stufen (Stufe) oder Spiel und die Schummelstufen (Schummeln) weiter. Spiel nimmt die Stufe aus dem Optionsmenü oder das Schummeln des Spiels. In Netzwerkspielen nicht sichtbar, dort gelten für alle Computerspieler die Werte des Spiels.",
+					"it-IT": "I campi Livello e Imbrogli a sinistra del numero di un giocatore computer: un clic scorre Partita e i livelli (Livello) oppure Partita e i gradi di imbroglio (Imbrogli). Partita usa il livello del menu Opzioni o gli imbrogli della partita. Non compaiono nelle partite in rete, dove ogni giocatore computer usa i valori della partita.",
+					"es-ES": "Los campos Nivel y Trampas a la izquierda del número de un jugador del ordenador: un clic recorre Partida y los niveles (Nivel) o Partida y los grados de trampas (Trampas). Partida usa el nivel del menú Opciones o las trampas de la partida. No aparecen en partidas en red, donde todos los jugadores del ordenador usan los valores de la partida.",
+					"ru-RU": "Поля «Уровень» и «Читы» слева от номера компьютерного игрока: щелчок перебирает «Игра» и уровни («Уровень») или «Игра» и степени читов («Читы»). «Игра» берёт уровень из меню настроек или читы игры. В сетевых играх их нет: все компьютерные игроки используют значения игры."
+				}
+			},
 			"TEAMS_PAGE_BUTTON": {
 				"coordinates": {
 					"ux": 244,
@@ -7986,7 +8018,7 @@
 					"ly": 472
 				},
 				"text": {
-					"en-US": "The AI button opens the computer player settings: AI Economy (how eagerly the computer players build mines and factories and how many surveyors they keep), AI Targeting (how they pick whom to fight: Classic keeps the original rules, Balanced and Free-for-all treat human and computer players alike and score every opponent with the AI weights), AI Research (which research topics and gold upgrades they prefer) and AI Strategy, which is only available in a game being played. Each dialog has a Computer row at the top that picks all computer players or a single one, which can have values of its own. Games keep these values in their save files. Cancel on this screen undoes the changes made here."
+					"en-US": "The AI button opens the computer player settings: AI Economy (how eagerly the computer players build mines and factories and how many surveyors they keep), AI Targeting (how they pick whom to fight: Classic keeps the original rules, Balanced and Free-for-all treat human and computer players alike and score every opponent with the AI weights), AI Research (which research topics and gold upgrades they prefer) and AI Strategy and AI Difficulty (the level and cheating of each computer player), which are only available in a game being played; new games choose them on the Choose Player screen. Each dialog has a Computer row at the top that picks all computer players or a single one, which can have values of its own. Games keep these values in their save files. Cancel on this screen undoes the changes made here."
 				}
 			},
 			"RULES_BUTTON": {

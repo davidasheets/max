@@ -25,6 +25,7 @@
 
 #include "access.hpp"
 #include "ai.hpp"
+#include "aidifficulty.hpp"
 #include "aiplayer.hpp"
 #include "aitargeting.hpp"
 #include "game_manager.hpp"
@@ -394,8 +395,7 @@ bool AiAttack_ProcessAttack(UnitInfo* attacker, UnitInfo* target) {
             } else {
                 int32_t attack_radius = attacker->GetBaseValues()->GetAttribute(ATTRIB_ATTACK_RADIUS);
 
-                if (attack_radius >= 1 &&
-                    ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_AVERAGE &&
+                if (attack_radius >= 1 && AiDifficulty_GetLevel(attacker->team) >= OPPONENT_TYPE_AVERAGE &&
                     attacker->shots > 0) {
                     ZoneWalker walker(Point(target->grid_x, target->grid_y), attack_radius);
                     Point site;
@@ -506,7 +506,7 @@ bool AiAttack_FindAttackSupport(UnitInfo* unit, SmartList<UnitInfo>* units, uint
                     Point position((*it).grid_x, (*it).grid_y);
 
                     if (((*it).GetBaseValues()->GetAttribute(ATTRIB_MOVE_AND_FIRE) &&
-                         ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_AVERAGE) ||
+                         AiDifficulty_GetLevel(team) >= OPPONENT_TYPE_AVERAGE) ||
                         (AiPlayer_Teams[team].GetDamagePotential(it->Get(), position, caution_level, true) <
                          (*it).hits)) {
                         AiAttack_ProcessAttack(it->Get(), unit);
@@ -570,11 +570,11 @@ bool AiAttack_IsAttackProfitable(UnitInfo* friendly_unit, UnitInfo* enemy_unit, 
 }
 
 void AiAttack_GetTargetTeams(uint16_t team, bool* teams) {
-    if (ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_AVERAGE &&
+    if (AiDifficulty_GetLevel(team) >= OPPONENT_TYPE_AVERAGE &&
         AiTargeting_GetConfig(team).mode != AI_TARGETING_CLASSIC) {
         AiTargeting_GetTargetTeams(team, teams);
 
-    } else if (ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_AVERAGE) {
+    } else if (AiDifficulty_GetLevel(team) >= OPPONENT_TYPE_AVERAGE) {
         int16_t target_team;
 
         memset(teams, 0, PLAYER_TEAM_MAX * sizeof(bool));
@@ -657,8 +657,7 @@ SpottedUnit* AiAttack_SelectTargetToAttack(UnitInfo* unit, int32_t range, int32_
                            unit->GetUnitType() == COMMANDO) &&
                           (!UnitsManager_IsUnitUnderWater(target_unit) || unit->GetUnitType() == CORVETTE))) &&
                         (target_unit->GetOrder() != ORDER_DISABLE || (target_unit->flags & STATIONARY) ||
-                         unit->GetUnitType() == COMMANDO ||
-                         ResourceManager_GetSettings()->GetNumericValue("opponent") < OPPONENT_TYPE_EXPERT)) {
+                         unit->GetUnitType() == COMMANDO || AiDifficulty_GetLevel(unit_team) < OPPONENT_TYPE_EXPERT)) {
                         if (!target_unit->IsVisibleToTeam(unit_team) && UnitsManager_TeamInfo[unit_team].heat_map &&
                             UnitsManager_TeamInfo[unit_team].heat_map->GetComplete(unit_position.x, unit_position.y)) {
                             (*it).UpdatePosition();
@@ -811,15 +810,13 @@ bool AiAttack_EvaluateAttack(UnitInfo* unit, bool mode) {
                                 result = true;
 
                             } else {
-                                if (ResourceManager_GetSettings()->GetNumericValue("opponent") <
-                                    OPPONENT_TYPE_APPRENTICE) {
+                                if (AiDifficulty_GetLevel(unit->team) < OPPONENT_TYPE_APPRENTICE) {
                                     mode = false;
                                 }
 
                                 if (mode && unit->speed > 0 &&
                                     (!unit->GetBaseValues()->GetAttribute(ATTRIB_MOVE_AND_FIRE) ||
-                                     ResourceManager_GetSettings()->GetNumericValue("opponent") <
-                                         OPPONENT_TYPE_AVERAGE) &&
+                                     AiDifficulty_GetLevel(unit->team) < OPPONENT_TYPE_AVERAGE) &&
                                     (target->GetBaseValues()->GetAttribute(ATTRIB_TURNS) <
                                          unit->GetBaseValues()->GetAttribute(ATTRIB_TURNS) ||
                                      unit->shots * UnitsManager_GetAttackDamage(unit, target, 0) < target->hits)) {
@@ -904,7 +901,7 @@ bool AiAttack_EvaluateAssault(UnitInfo* unit, Task* task,
 
             if (unit_speed >= 1) {
                 if (!unit_values->GetAttribute(ATTRIB_MOVE_AND_FIRE) ||
-                    ResourceManager_GetSettings()->GetNumericValue("opponent") < OPPONENT_TYPE_AVERAGE) {
+                    AiDifficulty_GetLevel(unit->team) < OPPONENT_TYPE_AVERAGE) {
                     caution_level = CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE;
                 }
 
@@ -925,7 +922,7 @@ bool AiAttack_EvaluateAssault(UnitInfo* unit, Task* task,
                         result = AiAttack_EvaluateAttack(unit);
 
                     } else if ((target->GetOrder() != ORDER_DISABLE ||
-                                ResourceManager_GetSettings()->GetNumericValue("opponent") < OPPONENT_TYPE_EXPERT) &&
+                                AiDifficulty_GetLevel(unit->team) < OPPONENT_TYPE_EXPERT) &&
                                (AiAttack_FindAttackSupport(target, &UnitsManager_MobileAirUnits, unit_team,
                                                            CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE) ||
                                 AiAttack_FindAttackSupport(target, &UnitsManager_MobileLandSeaUnits, unit_team,
@@ -1018,8 +1015,7 @@ bool AiAttack_EvaluateAssault(UnitInfo* unit, Task* task,
                             attack_potential = attack_potential * unit_shots;
 
                             if (projected_damage > attack_potential || projected_damage >= unit->hits) {
-                                if (ResourceManager_GetSettings()->GetNumericValue("opponent") <
-                                    OPPONENT_TYPE_APPRENTICE) {
+                                if (AiDifficulty_GetLevel(unit->team) < OPPONENT_TYPE_APPRENTICE) {
                                     AiAttack_SetAttackTargetCooldown(target);
 
                                     result = Task_RetreatIfNecessary(task, unit, Ai_DetermineCautionLevel(unit));

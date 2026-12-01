@@ -22,6 +22,7 @@
 #include "taskexplore.hpp"
 
 #include "access.hpp"
+#include "aidifficulty.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "builder.hpp"
@@ -39,10 +40,10 @@ TaskExplore::TaskExplore(uint16_t team_, Point point_)
 
     obtain_requests[SCOUT] = 1;
     obtain_requests[AWAC] = Builder_IsBuildable(m_team, AWAC);
-    obtain_requests[SUBMARNE] = Builder_IsBuildable(m_team, SUBMARNE) &&
-                                ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_AVERAGE;
-    obtain_requests[COMMANDO] = Builder_IsBuildable(m_team, COMMANDO) &&
-                                ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_EXPERT;
+    obtain_requests[SUBMARNE] =
+        Builder_IsBuildable(m_team, SUBMARNE) && AiDifficulty_GetLevel(m_team) >= OPPONENT_TYPE_AVERAGE;
+    obtain_requests[COMMANDO] =
+        Builder_IsBuildable(m_team, COMMANDO) && AiDifficulty_GetLevel(m_team) >= OPPONENT_TYPE_EXPERT;
 }
 
 TaskExplore::~TaskExplore() {}

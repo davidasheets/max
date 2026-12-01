@@ -87,11 +87,16 @@ class ChoosePlayerMenu {
     [[nodiscard]] bool IsComputerClanSelectable() const;
     void ButtonSetState(int32_t team, int32_t rest_state);
     [[nodiscard]] bool IsComputerStrategySelectable(int32_t team) const;
+    [[nodiscard]] bool IsComputerDifficultySelectable(int32_t team) const;
     [[nodiscard]] Rect GetStrategyBounds(int32_t team) const;
+    [[nodiscard]] Rect GetDifficultyBounds(int32_t team) const;
     void InitStrategyButtons();
     void DeinitStrategyButtons();
     void DrawStrategyLabels();
+    void DrawDifficultyField(int32_t row, int32_t part, const char* caption, const char* text);
+    void DrawDifficultyLabels();
     void StepStrategy(int32_t row, int32_t step);
+    void StepDifficulty(int32_t row, int32_t part);
     void InitPageButton();
     void InitLoadoutButton();
     void DrawPageNumerals();
@@ -111,6 +116,13 @@ class ChoosePlayerMenu {
     Button* strategy_next_buttons[CHOOSE_PLAYER_MENU_TEAM_COUNT]{};
     Button* strategy_name_buttons[CHOOSE_PLAYER_MENU_TEAM_COUNT]{};
     uint8_t* strategy_backgrounds[CHOOSE_PLAYER_MENU_TEAM_COUNT]{};
+
+    /* "Level" and "Cheating" selectors left of the team numbers of computer teams: a field that shows the value and
+     * steps to the next one when clicked ("Game" and every level)
+     */
+    Button* level_buttons[CHOOSE_PLAYER_MENU_TEAM_COUNT]{};
+    Button* cheating_buttons[CHOOSE_PLAYER_MENU_TEAM_COUNT]{};
+    uint8_t* difficulty_backgrounds[CHOOSE_PLAYER_MENU_TEAM_COUNT]{};
 
 public:
     WindowInfo* window;

@@ -256,7 +256,8 @@ Copy `specs/example.json` and change it:
 
 | Key | Values |
 |---|---|
-| `opponent` | `clueless`, `apprentice`, `average`, `expert`, `master`, `god` |
+| `opponent` | `clueless`, `apprentice`, `average`, `expert`, `master`, `god`: the level of the game (what every team without an `opponent` of its own plays at) |
+| `cheating` | `none`, `tolerable`, `shameless`, `insufferable` (or 0 to 3): the cheating level of all teams without a `cheating` of their own. Without it the game uses the setting `cheating_computer` of the game's `settings.json` (3, insufferable, in the test homes) |
 | `start_gold` | The start credits. |
 | `raw_resource`, `fuel_resource`, `gold_resource` | 0 poor, 1 medium, 2 rich |
 | `alien_derelicts` | 0 off |
@@ -312,6 +313,15 @@ Each arm is the entry of one team:
   never picks it. The values are written into the team's `config` line as `research`.
 - **`strategy`:** 0 random, 1 defensive, 2 missiles, 3 air, 4 sea, 5 scout horde, 6 tank horde, 7 fast attack,
   8 combined arms, 9 espionage, 10 fortress.
+- **`opponent`:** the level of this team only: `clueless`, `apprentice`, `average`, `expert`, `master` or `god` (or 0 to
+  5, or `game` for the level of the game, the default). A team with a level of its own gets what the level decides
+  for its own units: the mining bonus of a Master (x1.25) and God (x1.5) computer player, build times and upgrade
+  costs, and what its AI does. In a game that loads a save the entry is applied after the load.
+- **`cheating`:** the cheating level of this team only: `none`, `tolerable`, `shameless`, `insufferable` (or 0 to 3, or
+  `game`, the default).
+  Both appear in the team's `config` line as `level` and `cheating_level` (the values the team plays with) and
+  `mining_factor` (what its mines produce, in quarters: 4, Master 5, God 6). Arms that set them can be compared like any other arm, e.g. one God team against three Expert
+  teams: `"arms": {"Expert": {}, "God": {"opponent": "god"}}`.
 - **`clan`:** 0-7. Leave it out for a random clan; clans give units different values, so fix it when comparing
   economies.
 - **`switches`:** experiment switches of `src/autoplay.hpp`: `no_end_estimate`, `reserve`, `constructor_cap`,

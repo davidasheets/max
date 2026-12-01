@@ -15288,6 +15288,134 @@
 			"it-IT": "Sì: i vostri ricognitori automatici percorrono lunghe corsie dritte nel terreno non ancora ricognito e passano alla corsia successiva, 3 quadrati più in là, come si taglia un prato, invece di andare al quadrato non ricognito più vicino. Restano nell'area di lavoro e fuori dal fuoco nemico, e con Ricognitori coordinati evitano le corsie degli altri. No: il comportamento originale.",
 			"es-ES": "Sí: sus rastreadores automáticos recorren largos carriles rectos por terreno sin rastrear y pasan al siguiente carril, 3 casillas más allá, como al cortar el césped, en vez de ir a la casilla sin rastrear más cercana. Se quedan en el área de trabajo y fuera del fuego enemigo, y con Rastreadores coordinados evitan los carriles de los demás. No: el comportamiento original.",
 			"ru-RU": "Да: ваши автосурвейеры едут по длинным прямым полосам через неисследованную местность и переходят на следующую полосу через 3 клетки, как при стрижке газона, вместо поездки к ближайшей неисследованной клетке. Они остаются в рабочей зоне и вне огня врага, а при включённой согласованности не заезжают на полосы друг друга. Нет: поведение оригинала."
+		},
+		"dee8": {
+			"en-US": "Game",
+			"fr-FR": "Partie",
+			"de-DE": "Spiel",
+			"it-IT": "Partita",
+			"es-ES": "Partida",
+			"ru-RU": "Игра"
+		},
+		"dee9": {
+			"en-US": "None",
+			"fr-FR": "Aucune",
+			"de-DE": "Keine",
+			"it-IT": "Nessuno",
+			"es-ES": "Ninguna",
+			"ru-RU": "Нет"
+		},
+		"deea": {
+			"en-US": "Tolerable",
+			"fr-FR": "Tolérable",
+			"de-DE": "Erträglich",
+			"it-IT": "Tollerabile",
+			"es-ES": "Tolerable",
+			"ru-RU": "Терпимо"
+		},
+		"deeb": {
+			"en-US": "Shameless",
+			"fr-FR": "Éhonté",
+			"de-DE": "Schamlos",
+			"it-IT": "Spudorato",
+			"es-ES": "Descarado",
+			"ru-RU": "Бесстыдно"
+		},
+		"deec": {
+			"en-US": "Insufferable",
+			"fr-FR": "Insupportable",
+			"de-DE": "Unerträglich",
+			"it-IT": "Insopportabile",
+			"es-ES": "Insufrible",
+			"ru-RU": "Невыносимо"
+		},
+		"deed": {
+			"en-US": "Level",
+			"fr-FR": "Niveau",
+			"de-DE": "Stufe",
+			"it-IT": "Livello",
+			"es-ES": "Nivel",
+			"ru-RU": "Уровень"
+		},
+		"deee": {
+			"en-US": "Cheating",
+			"fr-FR": "Triche",
+			"de-DE": "Schummeln",
+			"it-IT": "Imbrogli",
+			"es-ES": "Trampas",
+			"ru-RU": "Читы"
+		},
+		"deef": {
+			"en-US": "AI Difficulty",
+			"fr-FR": "Difficulté IA",
+			"de-DE": "KI-Stufen",
+			"it-IT": "Difficoltà IA",
+			"es-ES": "Dificultad IA",
+			"ru-RU": "Сложность ИИ"
+		},
+		"def0": {
+			"en-US": "Opens the level and cheating of each computer player in this game.",
+			"fr-FR": "Ouvre le niveau et la triche de chaque joueur ordinateur de cette partie.",
+			"de-DE": "Öffnet Stufe und Schummeln jedes Computerspielers dieses Spiels.",
+			"it-IT": "Apre il livello e gli imbrogli di ogni giocatore computer di questa partita.",
+			"es-ES": "Abre el nivel y las trampas de cada jugador del ordenador en esta partida.",
+			"ru-RU": "Открывает уровень и читы каждого компьютерного игрока в этой игре."
+		},
+		"def1": {
+			"en-US": "The level of the game. Every computer player without a level of its own plays at it.",
+			"fr-FR": "Le niveau de la partie. Chaque joueur ordinateur sans niveau propre joue à ce niveau.",
+			"de-DE": "Die Stufe des Spiels. Jeder Computerspieler ohne eigene Stufe spielt damit.",
+			"it-IT": "Il livello della partita. Ogni giocatore computer senza un livello proprio gioca a questo livello.",
+			"es-ES": "El nivel de la partida. Cada jugador del ordenador sin nivel propio juega con él.",
+			"ru-RU": "Уровень игры. Каждый компьютерный игрок без собственного уровня играет на нём."
+		},
+		"def2": {
+			"en-US": "The level of this computer player. Game means the level of the game.",
+			"fr-FR": "Le niveau de ce joueur ordinateur. Partie signifie le niveau de la partie.",
+			"de-DE": "Die Stufe dieses Computerspielers. Spiel bedeutet die Stufe des Spiels.",
+			"it-IT": "Il livello di questo giocatore computer. Partita indica il livello della partita.",
+			"es-ES": "El nivel de este jugador del ordenador. Partida es el nivel de la partida.",
+			"ru-RU": "Уровень этого компьютерного игрока. «Игра» — уровень игры."
+		},
+		"def3": {
+			"en-US": "How much the computers cheat: Tolerable sees mines and greenhouses (Expert up), Shameless defenses too (Master up), Insufferable keeps one target.",
+			"fr-FR": "Degré de triche des ordinateurs : Tolérable voit mines et serres (Expert et plus), Éhonté les défenses aussi (Maître et plus), Insupportable garde une cible.",
+			"de-DE": "Wie stark die Computer schummeln: Erträglich sieht Minen und Gewächshäuser (ab Experte), Schamlos auch Verteidigung (ab Meister), Unerträglich behält ein Ziel.",
+			"it-IT": "Quanto imbrogliano i computer: Tollerabile vede miniere e serre (da Esperto), Spudorato anche le difese (da Maestro), Insopportabile tiene un solo bersaglio.",
+			"es-ES": "Cuántas trampas hacen los ordenadores: Tolerable ve minas e invernaderos (desde Experto), Descarado también defensas (desde Maestro), Insufrible mantiene un objetivo.",
+			"ru-RU": "Насколько жульничают компьютеры: «Терпимо» видит шахты и теплицы (от Крутого), «Бесстыдно» ещё и оборону (от Мастера), «Невыносимо» держит одну цель."
+		},
+		"def4": {
+			"en-US": "The cheating of this computer player. Game means the cheating of the game.",
+			"fr-FR": "La triche de ce joueur ordinateur. Partie signifie la triche de la partie.",
+			"de-DE": "Das Schummeln dieses Computerspielers. Spiel bedeutet das Schummeln des Spiels.",
+			"it-IT": "Gli imbrogli di questo giocatore computer. Partita indica quelli della partita.",
+			"es-ES": "Las trampas de este jugador del ordenador. Partida son las de la partida.",
+			"ru-RU": "Читы этого компьютерного игрока. «Игра» — читы игры."
+		},
+		"def5": {
+			"en-US": "The levels cannot be changed in campaign and network games.",
+			"fr-FR": "Les niveaux ne peuvent pas être modifiés dans les campagnes et les parties en réseau.",
+			"de-DE": "Die Stufen lassen sich in Kampagnen und Netzwerkspielen nicht ändern.",
+			"it-IT": "I livelli non si possono cambiare nelle campagne e nelle partite in rete.",
+			"es-ES": "Los niveles no se pueden cambiar en campañas ni en partidas en red.",
+			"ru-RU": "Уровни нельзя менять в кампаниях и сетевых играх."
+		},
+		"def6": {
+			"en-US": "Levels and cheating are chosen on the Choose Player screen of a new game and can be changed here in a game being played.",
+			"fr-FR": "Niveaux et triche se choisissent sur l'écran Choix des joueurs d'une nouvelle partie et peuvent être modifiés ici en cours de partie.",
+			"de-DE": "Stufen und Schummeln werden auf dem Bildschirm Spielerwahl eines neuen Spiels gewählt und lassen sich hier in einem laufenden Spiel ändern.",
+			"it-IT": "Livello e imbrogli si scelgono nella schermata di scelta dei giocatori di una nuova partita e qui si possono cambiare durante una partita.",
+			"es-ES": "El nivel y las trampas se eligen en la pantalla de elegir jugadores de una partida nueva y aquí se pueden cambiar durante la partida.",
+			"ru-RU": "Уровень и читы выбираются на экране выбора игроков новой игры, а здесь их можно менять в идущей игре."
+		},
+		"def7": {
+			"en-US": "A single computer player. Its level and cheating replace those of the game unless they are Game.",
+			"fr-FR": "Un seul joueur ordinateur. Son niveau et sa triche remplacent ceux de la partie, sauf s'ils sont sur Partie.",
+			"de-DE": "Ein einzelner Computerspieler. Seine Stufe und sein Schummeln ersetzen die des Spiels, außer bei Spiel.",
+			"it-IT": "Un singolo giocatore computer. Il suo livello e i suoi imbrogli sostituiscono quelli della partita, tranne se sono su Partita.",
+			"es-ES": "Un solo jugador del ordenador. Su nivel y sus trampas sustituyen a los de la partida, salvo que estén en Partida.",
+			"ru-RU": "Один компьютерный игрок. Его уровень и читы заменяют игровые, если не выбрано «Игра»."
 		}
 	}
 }

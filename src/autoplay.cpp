@@ -41,6 +41,7 @@
 #include "access.hpp"
 #include "ai.hpp"
 #include "ai_version.hpp"
+#include "aidifficulty.hpp"
 #include "aieconomy.hpp"
 #include "ailoadout.hpp"
 #include "aiplayer.hpp"
@@ -106,6 +107,11 @@ struct AutoplayTeam {
     AiResearchConfig research;
     int32_t clan{TEAM_CLAN_RANDOM};
     int32_t strategy{0};
+    /* the level and cheating level of the team ("opponent" and "cheating" of the entry), AI_DIFFICULTY_GAME for those
+     * of the game
+     */
+    int32_t level{AI_DIFFICULTY_GAME};
+    int32_t cheating{AI_DIFFICULTY_GAME};
     std::array<int32_t, AUTOPLAY_SWITCH_COUNT> switch_values{};
     std::array<bool, AUTOPLAY_SWITCH_COUNT> switch_set{};
     /* a loadout in the format of the loadout files (see loadout.hpp) that the team buys instead of choosing its own
@@ -129,6 +135,8 @@ struct AutoplayConfig {
     int32_t turns{100};
     int32_t play_mode{1};
     int32_t opponent{OPPONENT_TYPE_EXPERT};
+    /* the cheating level of the game ("cheating" of the game object), -1 keeps the setting */
+    int32_t cheating{-1};
     int32_t start_gold{150};
     int32_t raw_resource{1};
     int32_t fuel_resource{1};
@@ -265,6 +273,38 @@ int32_t Autoplay_FindPreset(const std::string& name) {
     return -1;
 }
 
+/* a level of a team entry or of the game: a name or a number, "game" (-1) for the level of the game */
+int32_t Autoplay_ParseDifficulty(const json& value, const std::string& key, const char* const* names, int32_t count,
+                                 bool allow_game) {
+    if (value.is_number_integer()) {
+        const int32_t number = value.get<int32_t>();
+
+        if ((number >= 0 && number < count) || (allow_game && number == AI_DIFFICULTY_GAME)) {
+            return number;
+        }
+
+    } else if (value.is_string()) {
+        const std::string name = Autoplay_Lower(value.get<std::string>());
+
+        if (allow_game && name == "game") {
+            return AI_DIFFICULTY_GAME;
+        }
+
+        for (int32_t i = 0; i < count; ++i) {
+            if (name == names[i]) {
+                return i;
+            }
+        }
+    }
+
+    Autoplay_Fail(key + " is not a valid value: " + value.dump());
+}
+
+const std::array<const char*, AI_DIFFICULTY_LEVEL_COUNT> Autoplay_LevelNames{"clueless", "apprentice", "average",
+                                                                             "expert",   "master",     "god"};
+const std::array<const char*, AI_DIFFICULTY_CHEATING_COUNT> Autoplay_CheatingNames{"none", "tolerable", "shameless",
+                                                                                   "insufferable"};
+
 AutoplayTeam Autoplay_ParseTeam(const json& entry) {
     AutoplayTeam team;
     const auto balanced = AiEconomy_GetPresetConfig(AI_ECONOMY_PRESET_BALANCED);
@@ -280,6 +320,16 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
     team.economy_set = entry.contains("economy");
     team.clan = entry.value("clan", static_cast<int32_t>(TEAM_CLAN_RANDOM));
     team.strategy = entry.value("strategy", 0);
+
+    if (entry.contains("opponent")) {
+        team.level = Autoplay_ParseDifficulty(entry["opponent"], "team opponent", Autoplay_LevelNames.data(),
+                                              AI_DIFFICULTY_LEVEL_COUNT, true);
+    }
+
+    if (entry.contains("cheating")) {
+        team.cheating = Autoplay_ParseDifficulty(entry["cheating"], "team cheating", Autoplay_CheatingNames.data(),
+                                                 AI_DIFFICULTY_CHEATING_COUNT, true);
+    }
 
     const json& economy = entry.contains("economy") ? entry["economy"] : json();
 
@@ -564,6 +614,11 @@ void Autoplay_LoadConfig(const std::string& path) {
         config.opponent = static_cast<int32_t>(it - names.begin());
     }
 
+    if (data.contains("cheating")) {
+        config.cheating = Autoplay_ParseDifficulty(data["cheating"], "cheating", Autoplay_CheatingNames.data(),
+                                                   AI_DIFFICULTY_CHEATING_COUNT, false);
+    }
+
     if (config.load.empty()) {
         if (!data.contains("teams") || !data["teams"].is_array() || data["teams"].size() < 2 ||
             data["teams"].size() > PLAYER_TEAM_ALIEN) {
@@ -674,6 +729,11 @@ void Autoplay_ApplySettings() {
 
     settings->SetNumericValue("play_mode", config.play_mode);
     settings->SetNumericValue("opponent", config.opponent);
+
+    if (config.cheating >= 0) {
+        settings->SetNumericValue("cheating_computer", config.cheating);
+    }
+
     settings->SetNumericValue("start_gold", config.start_gold);
     settings->SetNumericValue("raw_resource", config.raw_resource);
     settings->SetNumericValue("fuel_resource", config.fuel_resource);
@@ -732,6 +792,9 @@ void Autoplay_ApplySettings() {
         if (is_used) {
             settings->SetNumericValue(menu_team_computer_clan_setting[team], config.teams[team].clan);
             settings->SetNumericValue(menu_team_computer_strategy_setting[team], config.teams[team].strategy);
+
+            AiDifficulty_SetSettingsLevel(team, config.teams[team].level);
+            AiDifficulty_SetSettingsCheating(team, config.teams[team].cheating);
 
             /* the loadout goes into the loadouts folder of the game's home, where the computer player reads it */
             std::string loadout_file;
@@ -1186,6 +1249,9 @@ void Autoplay_WriteConfigLines() {
         line["label"] = entry.label;
         line["strategy"] = AiPlayer_Teams[team].GetStrategy();
         line["strategy_set"] = entry.strategy;
+        line["level"] = AiDifficulty_GetLevel(team);
+        line["mining_factor"] = EconomyReport_GetDifficultyFactor(team);
+        line["cheating_level"] = AiDifficulty_GetCheating(team);
         line["clan"] = entry.clan;
         line["economy"] = values;
         line["research"] = research_values;
@@ -2039,6 +2105,10 @@ void Autoplay_AfterLoad() {
         config.teams[team].label = "saved";
     }
 
+    if (config.cheating >= 0) {
+        AiDifficulty_SetGameCheating(config.cheating);
+    }
+
     AiEconomyTeamConfigs economy = AiEconomy_GetTeamConfigs();
     AiResearchTeamConfigs research = AiResearch_GetTeamConfigs();
 
@@ -2074,6 +2144,14 @@ void Autoplay_AfterLoad() {
             settings->SetNumericValue(menu_team_computer_strategy_setting[team], entry.strategy);
 
             AiPlayer_Teams[team].SetStrategy(entry.strategy);
+        }
+
+        if (entry.level != AI_DIFFICULTY_GAME) {
+            AiDifficulty_SetTeamLevel(team, entry.level);
+        }
+
+        if (entry.cheating != AI_DIFFICULTY_GAME) {
+            AiDifficulty_SetTeamCheating(team, entry.cheating);
         }
     }
 

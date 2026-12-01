@@ -23,6 +23,7 @@
 
 #include "access.hpp"
 #include "ai.hpp"
+#include "aidifficulty.hpp"
 #include "aieconomy.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
@@ -633,7 +634,7 @@ void TaskManager::FindTaskForUnit(UnitInfo* unit) {
                     }
                 }
 
-                if (ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_APPRENTICE) {
+                if (AiDifficulty_GetLevel(unit->team) >= OPPONENT_TYPE_APPRENTICE) {
                     if (unit->GetBaseValues()->GetAttribute(ATTRIB_HITS) != unit->hits ||
                         (unit->GetOrderState() == ORDER_STATE_STORE &&
                          unit->GetParent()->GetOrderState() != ORDER_STATE_UNIT_READY)) {
@@ -647,7 +648,7 @@ void TaskManager::FindTaskForUnit(UnitInfo* unit) {
                     }
                 }
 
-                if (ResourceManager_GetSettings()->GetNumericValue("opponent") >= OPPONENT_TYPE_EXPERT) {
+                if (AiDifficulty_GetLevel(unit->team) >= OPPONENT_TYPE_EXPERT) {
                     if (unit->flags & (MOBILE_AIR_UNIT | MOBILE_SEA_UNIT | MOBILE_LAND_UNIT)) {
                         if (!(unit->flags & REGENERATING_UNIT) && !TaskRepair_IsGivenUp(unit)) {
                             if (AiPlayer_Teams[unit->team].ShouldUpgradeUnit(unit)) {

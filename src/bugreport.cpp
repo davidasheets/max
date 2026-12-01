@@ -30,6 +30,7 @@
 #include <fstream>
 #include <string>
 
+#include "aidifficulty.hpp"
 #include "bugreportfolder.hpp"
 #include "custommaps.hpp"
 #include "enums.hpp"
@@ -89,7 +90,6 @@ static const char* BugReport_GetDifficultyName(int32_t opponent) {
 
 static std::string BugReport_GetTeamsText() {
     const auto team_names = menu_get_team_names();
-    const int32_t opponent = ResourceManager_GetSettings()->GetNumericValue("opponent");
     std::string text;
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
@@ -104,9 +104,13 @@ static std::string BugReport_GetTeamsText() {
                 type = "human";
                 break;
 
-            case TEAM_TYPE_COMPUTER:
-                type = std::format("computer, difficulty {} ({})", BugReport_GetDifficultyName(opponent), opponent);
-                break;
+            case TEAM_TYPE_COMPUTER: {
+                const int32_t level = AiDifficulty_GetLevel(team);
+                const int32_t cheating = AiDifficulty_GetCheating(team);
+
+                type = std::format("computer, difficulty {} ({}), cheating {}", BugReport_GetDifficultyName(level),
+                                   level, cheating);
+            } break;
 
             case TEAM_TYPE_REMOTE:
                 type = "human (remote)";
