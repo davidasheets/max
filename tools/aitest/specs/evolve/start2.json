@@ -1,0 +1,56 @@
+{
+  "_doc": "Second real search (item 129), after David's 30-round start1 search (docs/plans/batch-evolve-2.md). Run: tools\\aitest\\run_evolve.bat tools/aitest/specs/evolve/start2.json (the GENERATIONS argument 0 = the spec's). Needs the finished search start1 (results/evolve/start1/) for its start.",
+
+  "_start": "Balanced; mpf2; mpf2 with Points chase and Eco-sphere cover (references of plan 5); and the 8 best candidates of the search start1 by the ranking key below, with at least a full round of games: their weights only, the games are not carried over (the AI is version 23 now, start1 played an older version, and any version may seed). start1's results come from results/evolve/start1/state.json.",
+  "start": [
+    "Balanced",
+    {"economy": {"mines_per_factory": 2}},
+    {"economy": {"mines_per_factory": 2, "points_chase": 1, "ecosphere_cover": 1}},
+    {"from_search": {"name": "start1", "top": 8}}
+  ],
+
+  "_rank": "rank_by lower: the candidates are ranked, chosen as parents and written to best.json and confirm.json by fitness - lower_k x SE, so a candidate that is on top by luck with few games does not lead (start1's top rounds were candidates with 12-36 games and SE 0.25-0.48). A candidate with fewer than 2 games gets the typical SE of the round.",
+  "rank_by": "lower",
+  "lower_k": 1.0,
+  "_until_stable": "until_stable 5: go on until the best lower edge (among candidates with a full round of games) has not improved by more than min_improvement for 5 rounds in a row; generations 60 is only the cap. The search says why it stopped.",
+  "until_stable": 5,
+  "min_improvement": 0.02,
+
+  "_mutation": "The values that moved results in the random runs, as in start1 (the harmful ones and the research weights stay at Balanced). chance 0.15, 1-4 changes per child. jump 0.3: a mutated number or list value jumps with this chance to a random level of its grid (the levels the random runs used) instead of the percent step, so a value at 0 can reach 12 or 25 and not only 1 (start1 crept up one step at a time: surplus raw/fuel 1-3, min mines 1).",
+  "mutation": {"chance": 0.15, "min_changes": 1, "max_changes": 4, "step": 25, "jump": 0.3,
+               "values": ["ai_economy_mines_per_factory", "ai_economy_defense_depth", "ai_economy_defense_orders",
+                          "ai_economy_surplus_raw", "ai_economy_surplus_fuel", "ai_economy_surplus_gold",
+                          "ai_economy_stockpile", "ai_economy_min_mines", "ai_economy_max_mines",
+                          "ai_economy_mine_turns", "ai_economy_factory_turns", "ai_economy_factory_divisor",
+                          "ai_economy_artillery", "ai_economy_build_speed", "ai_economy_points_chase",
+                          "ai_economy_ecosphere_cover", "ai_economy_ecosphere_ratio", "ai_economy_factory_spare",
+                          "ai_economy_mine_cover", "ai_economy_radar_cover", "ai_economy_material_priority",
+                          "ai_economy_survey_first", "ai_economy_first", "ai_economy_attack_margin",
+                          "ai_economy_attack_gather"]},
+  "crossover": 0.5,
+
+  "players": 4,
+  "yardstick": 1,
+  "population": 24,
+  "_games": "16 games per candidate and round (12 was noisy); about 128 games a round with 3 candidates per game; start1's 96 games took 4 minutes.",
+  "games_per_candidate": 16,
+  "repeats": 1,
+  "generations": 60,
+
+  "game": {
+    "maps": ["GREEN_3", "DESERT_6", "SNOW_2", "CRATER_3", "GREEN_5", "DESERT_2"],
+    "turns": 150,
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "opponent": "expert",
+    "play_mode": "simultaneous",
+    "timeout": 900
+  },
+
+  "top": 0.25,
+  "fitness": {"win": 1, "points": 1, "assets": 1},
+  "strategy_gene": false
+}

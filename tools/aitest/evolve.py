@@ -5,8 +5,11 @@ AI weights, scored by wins, victory points and final assets; the best candidates
 
 usage: evolve.py SPEC.json [--generations N] [--jobs J] [--binary BIN] [--name NAME] [--resume]
                  [--population N] [--games-per-candidate N] [--top X] [--elite N] [--mutation-chance P]
-                 [--min-changes N] [--max-changes N] [--step PERCENT] [--crossover P] [--players N|MIN-MAX]
+                 [--min-changes N] [--max-changes N] [--step PERCENT] [--jump P] [--crossover P] [--players N|MIN-MAX]
                  [--repeats N] [--yardstick N] [--turns N] [--maps A,B,..] [--strategy-gene] [--seed N]
+                 [--rank-by lower|mean] [--lower-k K] [--until-stable N] [--min-improvement X]
+                 [--confirm [--confirm-seeds N] [--confirm-turns N]]
+       evolve.py --ablation NAME                      (writes results/evolve/NAME/ablation.json of a finished search)
 (run_evolve.sh / run_evolve.bat build the release game first and call this.) tools/aitest/specs/evolve/default.json is a
 documented default spec. Every option below can be written in the spec (keys starting with "_" are notes and ignored)
 and the main ones also come on the command line, which wins over the spec.
@@ -15,7 +18,7 @@ The search is called NAME (--name, else the spec's "name", else the file name) a
 tools/aitest/results/evolve/NAME/: state.json (candidates, their results, the seed and options: a stopped search, Ctrl+C
 or a closed window, goes on where it stopped when started again with the same NAME; --resume insists that the state
 exists, and the saved options are used, only --generations may be raised), gen_NNN/ (experiment.json, the games'
-results, report.md of every round), failures/, best.json, confirm.json and history.csv. To start over use another
+results, report.md of every round), failures/, best.json, confirm.json, ablation.json and history.csv. To start over use another
 --name or delete the folder.
 
 Spec options (all optional):
@@ -30,10 +33,17 @@ Spec options (all optional):
                     AI runs: "dirs" is "all" (results/random_* and results/p7_a_random_ai) or a folder or list of
                     folders (relative to tools/aitest/results/ or the current folder). The teams are read with the actual
                     values of their config records, whatever AI version the run had (the values that a version does not
-                    have stay at Balanced); a team needs at least its game's final record. Default: ["Balanced"].
+                    have stay at Balanced); a team needs at least its game's final record,
+                  {"from_search": {"name": "start1", "top": 8}}  the top candidates of an earlier search (its folder name
+                    in results/evolve/, or {"path": "path/to/state.json"}; a plain string is either), by this search's
+                    ranking key and with at least the games a round of that search planned: their weights only, the
+                    results are not carried over (another AI version may play differently), so any AI version works.
+                    The round 1 report names the source. Default start: ["Balanced"].
                 The first round plays the start sets and mutants/children of them until the population is full.
-  mutation      {"chance": 0.05, "min_changes": 1, "max_changes": 5, "step": 25, "values": [...]}. A child gets a number
-                of changed values drawn with "chance" for each value, kept within min_changes..max_changes. A changed value
+  mutation      {"chance": 0.05, "min_changes": 1, "max_changes": 5, "step": 25, "jump": 0.3, "values": [...]}. A child
+                gets a number of changed values drawn with "chance" for each value, kept within min_changes..max_changes.
+                A changed range value jumps, with the chance "jump" (default 0.3), to a random other level of its level
+                list (the grid the random AI runs used: a value at 0 then reaches 12 or 25, not only 1); otherwise it
                 moves up or down by "step" percent of its current value, at least one step of its range, rounded to its
                 step and kept in its range; switches (0/1) flip; list values (Build speed, Attack margin, Attack gathering,
                 Factory spare, eco-sphere ratio, the strategy) move one level up or down; a value at 0 that means off moves
@@ -42,8 +52,16 @@ Spec options (all optional):
   crossover     share of children made from two parents (each searched value from either parent, uniform) before the
                 mutation (default 0.5); the others are mutants of one parent.
   players       AI teams per game, a number or [min, max] (drawn per game; default 4).
-  population    candidates per round (default 24).   games_per_candidate  setups per candidate and round (default 12).
-  generations   rounds (default 10).
+  population    candidates per round (default 24).   games_per_candidate  setups per candidate and round (default 16).
+  generations   rounds (default 10; 100 when until_stable is on and the spec gives none: then it is only the cap).
+  rank_by       "lower" (default for new searches) or "mean": what ranks the candidates (choice of the parents and elites,
+                best.json, confirm.json). lower = fitness - lower_k x SE (lower_k, default 1.0); a candidate with fewer
+                than 2 games has no SE and gets the typical SE of the ranked candidates (their median), not 0. A search
+                started before this option goes on ranking by the mean.
+  until_stable  N rounds (default 0 = off, then "generations" rounds): the search goes on until the best candidate's key
+                (among candidates with at least the planned games) has not improved by more than min_improvement (default
+                0.02) for N rounds in a row, or "generations" is reached. The reason it stopped is printed and written to
+                state.json and the last report.md.
   game          the game settings, each a fixed value, a range [min, max] (two numbers), a list to draw from, or
                 {"choice": [a, b]} to draw from two numbers, drawn per game: turns (150), start_gold (150), raw_resource,
                 fuel_resource, gold_resource (1), alien_derelicts (0), maps (list; GREEN_3, DESERT_6, SNOW_2, CRATER_3),
@@ -61,7 +79,8 @@ Spec options (all optional):
                 assets = the team's asset value / the mean asset value of the game. A candidate's fitness is the weighted
                 sum of its means over ALL games it played, in any round (the history is kept per candidate id; this
                 is what stops a lucky candidate from staying on top), with the standard error of the per-game sum.
-                Candidates are ranked by fitness; one with fewer than half of the games a round plans is ranked last.
+                Candidates are ranked by the key above (rank_by); one with fewer than half of the games a round plans is
+                ranked last.
   strategy_gene false: the strategy stays random (fixed by the game seed). true: the strategy (0 random, 1-10) is one of
                 the weights and mutates like a list value.
   seed          the search's own random seed (default: drawn and printed; kept in the state).
@@ -74,11 +93,28 @@ left out of the fitness and copied, with its exact experiment entry (entry.json,
 reason, the tail of its log and its crash files, to failures/GAME_ID/; a stopped search does not play it again.
 
 Outputs: gen_NNN/report.md (ranking: id, parents, changed values against Balanced, games, win rate, points, assets,
-fitness +- SE, result against Balanced; failures; timing), best.json (the best candidate with enough games so far, as
-{"economy": {...}, "research": {...}, "strategy": N, "stats": {...}}: a start set, or an arm of a spec), confirm.json (a
-versus_first spec of the best 3 against Balanced on other maps, 12 seeds, 150 turns, to confirm the result before it
-becomes a preset: python3 tools/aitest/make_experiment.py or aitest.sh run on it) and history.csv (a line per candidate
-and round).
+fitness +- SE, lower edge, result against Balanced; failures; timing; why the search stopped), best.json (the best
+candidate with enough games so far, as {"economy": {...}, "research": {...}, "strategy": N, "stats": {...}}: a start set,
+or an arm of a spec), confirm.json (a versus_first spec of the best 3 against Balanced on other maps, 12 seeds, 150
+turns, to confirm the result before it becomes a preset: aitest.sh run on it, or --confirm), ablation.json and
+history.csv (a line per candidate and round).
+
+"vs Balanced" is the mean difference, over the candidate's games, between its relative assets (relative points) and the
+mean of the Balanced teams' in the same game (0 = as good as Balanced), and the share of games in which it was ahead of
+every Balanced team. (A ratio of assets exploded when the Balanced teams were nearly wiped out.) Results played before
+this change have no such differences and count only for the fitness.
+
+ablation.json (written when the search ends, or with --ablation NAME) is a versus_first spec whose base arm "best" is
+the best candidate (by the key) and whose other arms "back_VALUE" are the best candidate with ONE changed value put back
+to Balanced (an arm per changed value), 4 teams, the first 4 of the search's maps, 6 seeds. make_experiment.py is run on it to check it
+and the game count is printed (arms x maps x 6 seeds x 4 slots; put fewer "seeds" or "maps" in the file for fewer
+games). Play it with aitest.sh run: an arm clearly below the base in "vs base" is a value that carries the result, one
+around 0 is a hitchhiker that came along.
+
+--confirm: when the search ends, make the experiment from confirm.json, play it with run.py (the same binary and jobs) and
+write its plan report (plan_report.py on a folder with the spec) to confirm_report.md; without it the command is printed.
+--confirm-seeds and --confirm-turns (default 12 and 150) change the spec, e.g. for a quick check. At the start of every
+round the estimated time is printed: games x the mean game time of the last round (25 s when unknown) / jobs.
 """
 import argparse
 import csv
@@ -92,6 +128,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -110,15 +147,27 @@ NUMERIC_GAME_KEYS = ("turns", "start_gold", "raw_resource", "fuel_resource", "go
 GAME_KEYS = NUMERIC_GAME_KEYS + ("maps", "opponent", "play_mode", "victory_type", "rules")
 DEFAULT_MAPS = ["GREEN_3", "DESERT_6", "SNOW_2", "CRATER_3"]
 YARDSTICK_TAG = "yardstick"
+UNTIL_STABLE_CAP = 100  # generations when until_stable is on and the spec gives none
+CONFIRM_SEEDS = 12
+CONFIRM_TURNS = 150
+ABLATION_SEEDS = 6
+SECONDS_PER_GAME = 25.0  # the time estimate when no round has finished yet
+# what the options are for a search that was started before they existed (its state.json has none of them): its old
+# behaviour, not the defaults of new searches
+OLD_STATE_OPTIONS = {"rank_by": "mean", "lower_k": 1.0, "until_stable": 0, "min_improvement": 0.02}
 
 DEFAULTS = {
     "start": ["Balanced"],
-    "mutation": {"chance": 0.05, "min_changes": 1, "max_changes": 5, "step": 25, "values": None},
+    "mutation": {"chance": 0.05, "min_changes": 1, "max_changes": 5, "step": 25, "jump": 0.3, "values": None},
     "crossover": 0.5,
     "players": 4,
     "population": 24,
-    "games_per_candidate": 12,
+    "games_per_candidate": 16,
     "generations": 10,
+    "rank_by": "lower",
+    "lower_k": 1.0,
+    "until_stable": 0,
+    "min_improvement": 0.02,
     "game": {},
     "repeats": 1,
     "yardstick": 1,
@@ -293,12 +342,14 @@ class Space:
             return self.weights(entry.get("economy"), entry.get("research"), entry.get("strategy"), where)
         die("%s: a start set is a preset name, an object or a file path" % where)
 
-    def mutate_value(self, gene, value, rng, percent):
+    def mutate_value(self, gene, value, rng, percent, jump=0.0):
         levels = gene.levels
         last = len(levels) - 1
         i = gene.nearest(value)
         if gene.mode == "switch":
             j = 1 - i
+        elif jump > 0 and last > 0 and rng.random() < jump:
+            j = rng.choice([k for k in range(last + 1) if k != i])  # a bigger step: any other level of the grid
         elif levels[i] == 0 and last > 0:
             j = 1  # a value at 0 (off, by strategy, random) moves to its first non-zero level
         else:
@@ -321,7 +372,7 @@ class Space:
         wanted = sum(1 for _ in genes if rng.random() < mutation["chance"])
         count = min(len(genes), max(mutation["min_changes"], min(wanted, mutation["max_changes"])))
         for gene in rng.sample(genes, count):
-            out[gene.key] = self.mutate_value(gene, out[gene.key], rng, mutation["step"])
+            out[gene.key] = self.mutate_value(gene, out[gene.key], rng, mutation["step"], float(mutation.get("jump", 0.0)))
         return out
 
     def team_entry(self, weights, tag=None):
@@ -425,12 +476,33 @@ def standard_error(values):
     return math.sqrt(sum((v - m) ** 2 for v in values) / (len(values) - 1) / len(values))
 
 
+def median(values):
+    values = sorted(values)
+    if not values:
+        return 0.0
+    middle = len(values) // 2
+    return values[middle] if len(values) % 2 else (values[middle - 1] + values[middle]) / 2.0
+
+
+def add_edges(opts, stats_list):
+    """adds "lower" (fitness - lower_k x SE) and "key" (what ranks: the lower edge or, with rank_by mean, the fitness) to
+    each stats dict. A candidate with fewer than 2 games has no SE: it gets the typical SE of the list (the median SE of
+    the candidates with 2 or more games), not 0, so that one lucky game does not rank it first."""
+    typical = median([s["se"] for s in stats_list if s["games"] >= 2])
+    k = float(opts.get("lower_k", 1.0))
+    for s in stats_list:
+        s["lower"] = s["fitness"] - k * (s["se"] if s["games"] >= 2 else typical)
+        s["key"] = s["lower"] if opts.get("rank_by", "mean") == "lower" else s["fitness"]
+    return stats_list
+
+
 def candidate_stats(results, fit):
     """the means of a candidate's per-game results, its fitness with the standard error, and the result against the
-    Balanced teams of its games"""
+    Balanced teams of its games (the mean differences of relative assets and of relative points, and the share of games
+    ahead of every Balanced team)"""
     per_game = [fit["win"] * r["win"] + fit["points"] * r["points"] + fit["assets"] * r["assets"] for r in results]
-    vs_assets = [r["bal_assets"] for r in results if r.get("bal_assets") is not None]
-    vs_points = [r["bal_points"] for r in results if r.get("bal_points") is not None]
+    vs_assets = [r["bal_assets_diff"] for r in results if r.get("bal_assets_diff") is not None]
+    vs_points = [r["bal_points_diff"] for r in results if r.get("bal_points_diff") is not None]
     ahead = [r["ahead"] for r in results if r.get("ahead") is not None]
     return {"games": len(results), "win": mean([r["win"] for r in results]),
             "points": mean([r["points"] for r in results]), "assets": mean([r["assets"] for r in results]),
@@ -467,12 +539,13 @@ def normalize_options(spec, args):
             opts[key] = value
     override = {"population": args.population, "games_per_candidate": args.games_per_candidate,
                 "generations": args.generations, "top": args.top, "elite": args.elite, "crossover": args.crossover,
-                "repeats": args.repeats, "yardstick": args.yardstick, "seed": args.seed}
+                "repeats": args.repeats, "yardstick": args.yardstick, "seed": args.seed, "rank_by": args.rank_by,
+                "lower_k": args.lower_k, "until_stable": args.until_stable, "min_improvement": args.min_improvement}
     for key, value in override.items():
         if value is not None:
             opts[key] = value
     for key, value in (("chance", args.mutation_chance), ("min_changes", args.min_changes),
-                       ("max_changes", args.max_changes), ("step", args.step)):
+                       ("max_changes", args.max_changes), ("step", args.step), ("jump", args.jump)):
         if value is not None:
             opts["mutation"][key] = value
     if args.players is not None:
@@ -499,6 +572,15 @@ def normalize_options(spec, args):
         opts[key] = int(opts[key])
         if opts[key] < 1:
             die("%s must be 1 or more" % key)
+    if opts["rank_by"] not in ("lower", "mean"):
+        die("rank_by is \"lower\" (fitness - lower_k x SE) or \"mean\"")
+    opts["lower_k"] = float(opts["lower_k"])
+    opts["min_improvement"] = float(opts["min_improvement"])
+    opts["until_stable"] = int(opts["until_stable"])
+    if opts["lower_k"] < 0 or opts["min_improvement"] < 0 or opts["until_stable"] < 0:
+        die("lower_k, min_improvement and until_stable must be 0 or more")
+    if opts["until_stable"] and "generations" not in spec and args.generations is None:
+        opts["generations"] = UNTIL_STABLE_CAP  # with until_stable, generations is only a cap
     opts["yardstick"] = int(opts["yardstick"])
     if opts["population"] < 2:
         die("population must be 2 or more")
@@ -507,6 +589,8 @@ def normalize_options(spec, args):
         die("mutation chance is from 0 to 1")
     if int(mutation["min_changes"]) > int(mutation["max_changes"]) or int(mutation["min_changes"]) < 0:
         die("mutation min_changes must be 0 or more and not above max_changes")
+    if not 0 <= float(mutation["jump"]) <= 1:
+        die("mutation jump is a chance from 0 to 1")
     if not 0 <= float(opts["crossover"]) <= 1:
         die("crossover is a share from 0 to 1")
     if float(opts["top"]) <= 0:
@@ -588,6 +672,78 @@ def import_random_runs(space, config, fit, where):
     return picked, note
 
 
+def find_search_state(config, spec_dir, where):
+    """the state.json path of a from_search entry: a search name (results/evolve/NAME/), or a path of a state.json or of
+    the folder that holds it"""
+    if isinstance(config, str):
+        config = {"name": config} if re.fullmatch(r"[A-Za-z0-9_.-]+", config) and \
+            os.path.isfile(os.path.join(RESULTS, "evolve", config, "state.json")) else {"path": config}
+    if not isinstance(config, dict) or not ({"name", "path"} & set(config)):
+        die("%s: from_search is {\"name\": SEARCH, \"top\": N} or {\"path\": \"path/to/state.json\", \"top\": N}" % where)
+    odd = [k for k in config if k not in ("name", "path", "top")]
+    if odd:
+        die("%s: unknown keys in from_search: %s (name, path, top)" % (where, ", ".join(odd)))
+    if "name" in config:
+        path = os.path.join(RESULTS, "evolve", str(config["name"]), "state.json")
+        if not os.path.isfile(path):
+            die("%s: there is no search %s (%s)" % (where, config["name"], path))
+        return path
+    for base in (os.getcwd(), spec_dir, ROOT):
+        path = os.path.join(base, str(config["path"]))
+        if os.path.isdir(path):
+            path = os.path.join(path, "state.json")
+        if os.path.isfile(path):
+            return path
+    die("%s: cannot find the state file %s" % (where, config["path"]))
+
+
+def import_from_search(space, config, opts, spec_dir, where):
+    """([(weights, origin)], note): the top candidates of an earlier search by the ranking key (this search's rank_by and
+    lower_k; the fitness weights, the games a round planned and the results are the earlier search's own), with at least
+    the games a round of that search planned. Only their weights are taken, the results are not carried over (another AI
+    version may play differently)."""
+    top = int(config.get("top", 8)) if isinstance(config, dict) else 8
+    path = find_search_state(config, spec_dir, where)
+    try:
+        with open(path) as f:
+            old = json.load(f)
+        old_opts = old["options"]
+        candidates = old["candidates"]
+    except (OSError, ValueError, KeyError) as error:
+        die("%s: cannot read the search state %s: %s" % (where, path, error))
+    fit = {k: float(v) for k, v in dict(DEFAULTS["fitness"], **old_opts.get("fitness", {})).items()}
+    planned = int(old_opts.get("games_per_candidate", 12)) * int(old_opts.get("repeats", 1))
+    scored = [(cid, candidate_stats(c["results"], fit)) for cid, c in candidates.items() if c.get("results")]
+    add_edges(opts, [stats for _, stats in scored])
+    for need in (planned, planned / 2.0):
+        pool = [(cid, stats) for cid, stats in scored if stats["games"] >= need]
+        if pool:
+            break
+    else:
+        die("%s: no candidate of search %s has %.0f games or more" % (where, old.get("name", path), planned / 2.0))
+    pool.sort(key=lambda p: (-p[1]["key"], p[0]))
+    picked, seen = [], set()
+    name = old.get("name", os.path.basename(os.path.dirname(path)))
+    for cid, stats in pool:
+        weights = candidates[cid]["weights"]
+        economy = {k: v for k, v in weights.items() if k.startswith("ai_economy_") and k in space.by_key}
+        research = {k: v for k, v in weights.items() if k.startswith("ai_research_") and k in space.by_key}
+        mapped = space.weights(economy, research, weights.get("strategy"), where)
+        fp = fingerprint(mapped)
+        if fp in seen:
+            continue
+        seen.add(fp)
+        picked.append((mapped, "search %s %s (%.3f +- %.3f, lower %.3f, %d games)" % (
+            name, cid, stats["fitness"], stats["se"], stats["lower"], stats["games"])))
+        if len(picked) >= top:
+            break
+    note = ("seeded with the top %d candidates of search %s (AI version %s, %d rounds, ranked by %s, at least %.0f games), "
+            "weights only; results not carried over" % (len(picked), name, old.get("ai_version", "?"), old.get("round", 0),
+                                                        opts.get("rank_by", "mean"), need))
+    print(note)
+    return picked, note
+
+
 def resolve_start(space, opts, spec_dir, fit):
     """[(weights, origin)] and notes about the seeding"""
     sets, notes = [], []
@@ -595,6 +751,10 @@ def resolve_start(space, opts, spec_dir, fit):
         where = "start[%d]" % n
         if isinstance(entry, dict) and "from_random_runs" in entry:
             picked, note = import_random_runs(space, entry["from_random_runs"], fit, where)
+            sets += picked
+            notes.append(note)
+        elif isinstance(entry, dict) and "from_search" in entry:
+            picked, note = import_from_search(space, entry["from_search"], opts, spec_dir, where)
             sets += picked
             notes.append(note)
         else:
@@ -760,14 +920,12 @@ def score_round(state, opts, games, gendir, version):
                 continue
             win, points, assets = scores[slot]
             result = {"gen": state["round"], "game": entry["id"], "slot": slot, "win": win, "points": points,
-                      "assets": assets, "bal_assets": None, "bal_points": None, "ahead": None}
+                      "assets": assets, "bal_assets_diff": None, "bal_points_diff": None, "ahead": None}
             if yard:
-                ya = mean([float(final[t]["asset_value"]) for t in yard])
-                yp = mean([float(final[t].get("team_points", 0)) for t in yard])
-                if ya > 0:
-                    result["bal_assets"] = float(final[slot]["asset_value"]) / ya
-                if yp > 0:
-                    result["bal_points"] = float(final[slot].get("team_points", 0)) / yp
+                # the candidate's relative assets / points minus the mean of the Balanced teams' in the same game (a
+                # ratio explodes when the Balanced teams are nearly wiped out; the difference cannot)
+                result["bal_assets_diff"] = assets - mean([scores[t][2] for t in yard])
+                result["bal_points_diff"] = points - mean([scores[t][1] for t in yard])
                 mine = (float(final[slot].get("team_points", 0)), float(final[slot]["asset_value"]))
                 best = max((float(final[t].get("team_points", 0)), float(final[t]["asset_value"])) for t in yard)
                 result["ahead"] = 1.0 if mine > best else 0.0
@@ -776,14 +934,15 @@ def score_round(state, opts, games, gendir, version):
 
 
 def rank(state, opts, ids):
-    """ids sorted best first: by fitness over every game played, candidates with too few games last"""
+    """ids sorted best first: by the ranking key (the lower edge fitness - lower_k x SE, or with rank_by mean the fitness)
+    over every game played, candidates with too few games last"""
     fit = {k: float(v) for k, v in opts["fitness"].items()}
     planned = opts["games_per_candidate"] * opts["repeats"]
+    all_stats = add_edges(opts, [candidate_stats(state["candidates"][cid]["results"], fit) for cid in ids])
     keyed = []
-    for cid in ids:
-        stats = candidate_stats(state["candidates"][cid]["results"], fit)
+    for cid, stats in zip(ids, all_stats):
         thin = stats["games"] < planned / 2.0
-        keyed.append((thin, -stats["fitness"] if stats["games"] else 0.0, cid, stats))
+        keyed.append((thin, -stats["key"] if stats["games"] else 0.0, cid, stats))
     keyed.sort(key=lambda k: (k[0], k[1], k[2]))
     return [(cid, stats, thin) for thin, _, cid, stats in keyed]
 
@@ -816,32 +975,44 @@ def pct(value):
     return "" if value is None else "%.0f%%" % (100 * value)
 
 
+def vs_text(stats):
+    """the result against the Balanced teams of the candidate's games, as text"""
+    if stats["vs_assets"] is None:
+        return ""
+    return "assets %+.2f, points %+.2f, ahead %s" % (stats["vs_assets"], stats["vs_points"] or 0.0, pct(stats["ahead"]))
+
+
 def write_report(root, space, opts, state, round_no, ranking, parents, elites, failed, games, timing):
     """gen_NNN/report.md"""
     fit = {k: float(v) for k, v in opts["fitness"].items()}
     planned = opts["games_per_candidate"] * opts["repeats"]
-    lines = ["# Search %s, round %d of %d\n" % (state["name"], round_no, opts["generations"]),
+    by_lower = opts.get("rank_by", "mean") == "lower"
+    lines = ["# Search %s, round %d of %s\n" % (state["name"], round_no, "up to %d" % opts["generations"]
+                                                if opts.get("until_stable") else opts["generations"]),
              "Fitness = %g x win rate + %g x points + %g x assets (means over every game of the candidate, in any round; "
              "SE of the per-game sum). win = the most victory points at the end (ties by assets), points and assets "
-             "relative to the game's mean. A candidate with fewer than %.1f games (half of the %d a round plans) is "
-             "ranked last (marked *). vs Balanced: the candidate's assets / the mean of the Balanced teams of its games, "
-             "and the share of its games in which it was ahead of every Balanced team.\n" % (
-                 fit["win"], fit["points"], fit["assets"], planned / 2.0, planned),
+             "relative to the game's mean. lower = fitness - %g x SE (a candidate with fewer than 2 games gets the "
+             "typical SE of the round). Ranked by %s. A candidate with fewer than %.1f games (half of the %d a round "
+             "plans) is ranked last (marked *). vs Balanced: the candidate's relative assets and relative points minus "
+             "the mean of the Balanced teams' in the same game (mean differences, 0 = as good as Balanced), and the "
+             "share of its games in which it was ahead of every Balanced team.\n" % (
+                 fit["win"], fit["points"], fit["assets"], float(opts.get("lower_k", 1.0)),
+                 "the lower edge (lower)" if by_lower else "the fitness (mean)", planned / 2.0, planned),
              "%d candidates, %d games planned, search seed %d, AI version %s.\n" % (
                  len(ranking), len(games), opts["seed"], state["ai_version"])]
     if round_no == 1 and state.get("seeding"):
         lines += ["Seeding: " + "; ".join(state["seeding"]) + "\n"]
-    lines += ["| # | id | parents | changed against Balanced | games | round games | win | points | assets | fitness +- SE | vs Balanced | next |",
-              "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    lines += ["| # | id | parents | changed against Balanced | games | round games | win | points | assets | fitness +- SE | lower | vs Balanced | next |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for place, (cid, stats, thin) in enumerate(ranking, 1):
         candidate = state["candidates"][cid]
         this_round = [r for r in candidate["results"] if r["gen"] == round_no]
         role = "elite" if cid in elites else ("parent" if cid in parents else "")
-        vs = "" if stats["vs_assets"] is None else "%.2f assets, ahead %s" % (stats["vs_assets"], pct(stats["ahead"]))
-        lines.append("| %d | %s%s | %s | %s | %d | %d | %s | %.2f | %.2f | %.3f +- %.3f | %s | %s |" % (
+        vs = vs_text(stats)
+        lines.append("| %d | %s%s | %s | %s | %d | %d | %s | %.2f | %.2f | %.3f +- %.3f | %.3f | %s | %s |" % (
             place, cid, "*" if thin else "", ", ".join(candidate["parents"]) or candidate["origin"],
             space.changes(candidate["weights"]), stats["games"], len(this_round), pct(stats["win"]),
-            stats["points"], stats["assets"], stats["fitness"], stats["se"], vs, role))
+            stats["points"], stats["assets"], stats["fitness"], stats["se"], stats["lower"], vs, role))
     lines.append("")
     lines.append("## Failures\n")
     if failed:
@@ -866,19 +1037,91 @@ def write_report(root, space, opts, state, round_no, ranking, parents, elites, f
 
 
 def eligible_best(state, opts, count=1):
-    """the best candidates over the whole search that have enough games (a full round if any has, else half a round)"""
-    fit = {k: float(v) for k, v in opts["fitness"].items()}
+    """the best candidates over the whole search by the ranking key that have enough games (a full round if any has, else
+    half a round)"""
     planned = opts["games_per_candidate"] * opts["repeats"]
-    scored = [(candidate_stats(c["results"], fit), cid) for cid, c in state["candidates"].items() if c["results"]]
+    scored = search_stats(state, opts)
     for need in (planned, planned / 2.0):
         pool = [(s, cid) for s, cid in scored if s["games"] >= need]
         if pool:
-            pool.sort(key=lambda p: (-p[0]["fitness"], p[1]))
+            pool.sort(key=lambda p: (-p[0]["key"], p[1]))
             return pool[:count]
     return []
 
 
-def write_best(root, space, opts, state):
+def search_stats(state, opts):
+    """[(stats, id)] of every candidate that has played, with the lower edges (the typical SE is the one of the whole search)"""
+    fit = {k: float(v) for k, v in opts["fitness"].items()}
+    ids = [cid for cid, c in state["candidates"].items() if c["results"]]
+    stats = add_edges(opts, [candidate_stats(state["candidates"][cid]["results"], fit) for cid in ids])
+    return list(zip(stats, ids))
+
+
+def best_key(state, opts):
+    """the ranking key of the best candidate that has at least the planned games (None when none has): what until_stable watches"""
+    planned = opts["games_per_candidate"] * opts["repeats"]
+    keys = [s["key"] for s, _ in search_stats(state, opts) if s["games"] >= planned]
+    return max(keys) if keys else None
+
+
+def stable_rounds(state, opts):
+    """(rounds in a row without an improvement of the best key by more than min_improvement, the key it is measured from)"""
+    reference, stale = None, 0
+    for number in sorted(int(r) for r in state["rounds"]):
+        value = state["rounds"][str(number)].get("best_key")
+        if value is None:
+            continue
+        if reference is None or value > reference + float(opts.get("min_improvement", 0.02)):
+            reference, stale = value, 0
+        else:
+            stale += 1
+    return stale, reference
+
+
+def fixed_game_settings(game):
+    """the game settings of a spec as fixed values (confirm.json, ablation.json): opponent, resources, mode, rules"""
+    out = {"opponent": fixed_setting(game.get("opponent", "expert"), "opponent"),
+           "start_gold": fixed_setting(game.get("start_gold", 150), "start_gold"),
+           "raw_resource": fixed_setting(game.get("raw_resource", 1), "raw_resource"),
+           "fuel_resource": fixed_setting(game.get("fuel_resource", 1), "fuel_resource"),
+           "gold_resource": fixed_setting(game.get("gold_resource", 1), "gold_resource"),
+           "alien_derelicts": fixed_setting(game.get("alien_derelicts", 0), "alien_derelicts"),
+           "play_mode": fixed_setting(game.get("play_mode", "simultaneous"), "play_mode")}
+    if "rules" in game:
+        out["rules"] = game["rules"]
+    return out
+
+
+def stop_reason(state, opts):
+    """why the search has no next round, or "" when it goes on: the generations cap, or until_stable rounds in a row
+    without an improvement of the best key by more than min_improvement"""
+    stable = int(opts.get("until_stable", 0))
+    if stable:
+        stale, reference = stable_rounds(state, opts)
+        if stale >= stable:
+            what = "lower edge" if opts.get("rank_by") == "lower" else "fitness"
+            return "stable: the best %s has not improved by more than %g for %d rounds in a row (%.3f at the last " \
+                   "improvement)" % (what, float(opts.get("min_improvement", 0.02)), stale, reference)
+    if state["round"] >= opts["generations"]:
+        return "reached the generations limit of %d rounds%s" % (
+            opts["generations"], " before %d stable rounds" % stable if stable else "")
+    return ""
+
+
+def add_stop_to_report(root, round_no, reason):
+    """the stop reason at the end of the last round's report.md (replaced when the search is started again)"""
+    path = os.path.join(root, "gen_%03d" % round_no, "report.md")
+    try:
+        with open(path) as f:
+            text = f.read()
+    except OSError:
+        return
+    text = text.split("\n## Why the search stopped")[0].rstrip("\n")
+    with open(path, "w") as f:
+        f.write(text + "\n\n## Why the search stopped\n\n%s.\n" % reason)
+
+
+def write_best(root, space, opts, state, confirm_seeds=CONFIRM_SEEDS, confirm_turns=CONFIRM_TURNS):
     best = eligible_best(state, opts, 3)
     if not best:
         return
@@ -886,10 +1129,11 @@ def write_best(root, space, opts, state):
     out = space.full_json(state["candidates"][cid]["weights"])
     out["candidate"] = cid
     out["round"] = state["round"]
+    out["rank_by"] = opts.get("rank_by", "mean")
     out["stats"] = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in stats.items()}
     with open(os.path.join(root, "best.json"), "w") as f:
         json.dump(out, f, indent=2)
-    # confirm.json: the best 3 against Balanced on other maps, 12 seeds, 150 turns
+    # confirm.json: the best 3 against Balanced on other maps, 12 seeds (confirm_seeds), 150 turns
     game = opts["game"]
     used = game.get("maps", DEFAULT_MAPS)
     used = [used] if isinstance(used, str) else used
@@ -900,22 +1144,125 @@ def write_best(root, space, opts, state):
     for _, name in best:
         if state["candidates"][name]["weights"] != space.weights(strategy=state["candidates"][name]["weights"].get("strategy")):
             arms[name] = space.team_entry(state["candidates"][name]["weights"])
-    confirm_game = {"opponent": fixed_setting(game.get("opponent", "expert"), "opponent"),
-                    "start_gold": fixed_setting(game.get("start_gold", 150), "start_gold"),
-                    "raw_resource": fixed_setting(game.get("raw_resource", 1), "raw_resource"),
-                    "fuel_resource": fixed_setting(game.get("fuel_resource", 1), "fuel_resource"),
-                    "gold_resource": fixed_setting(game.get("gold_resource", 1), "gold_resource"),
-                    "alien_derelicts": fixed_setting(game.get("alien_derelicts", 0), "alien_derelicts"),
-                    "play_mode": fixed_setting(game.get("play_mode", "simultaneous"), "play_mode"),
-                    "victory_type": "duration", "victory_limit": 300, "timeout": 900}
-    if "rules" in game:
-        confirm_game["rules"] = game["rules"]
-    confirm = {"name": "%s_confirm" % state["name"], "turns": 150, "maps": maps, "seeds": list(range(1, 13)),
+    confirm_game = dict(fixed_game_settings(game), victory_type="duration", victory_limit=300, timeout=900)
+    confirm = {"name": "%s_confirm" % state["name"], "turns": confirm_turns, "maps": maps, "seeds": list(range(1, confirm_seeds + 1)),
                "teams": 4, "layout": "versus_first", "game": confirm_game, "arms": arms,
                "_note": "the best candidates of search %s against Balanced on maps the search did not use; play it with "
                         "aitest.sh run before the weights become a preset" % state["name"]}
     with open(os.path.join(root, "confirm.json"), "w") as f:
         json.dump(confirm, f, indent=2)
+
+
+def gene_name(gene):
+    """a value's name as the reports write it"""
+    if gene.key.startswith("ai_economy_"):
+        return gene.key[len("ai_economy_"):]
+    return "research_" + gene.key[len("ai_research_"):] if gene.key.startswith("ai_research_") else gene.key
+
+
+def write_ablation(root, space, opts, state):
+    """ablation.json: a versus_first spec whose base arm is the best candidate and whose other arms are the best candidate
+    with ONE changed value put back to Balanced (one arm per changed value), on the search's maps with 12 seeds. It shows
+    which values carry the result. make_experiment.py must accept it: it is run on it (into a temporary file) to check
+    and print the game count. Returns the spec path, or None."""
+    best = eligible_best(state, opts, 1)
+    if not best:
+        print("ablation: no candidate with enough games yet")
+        return None
+    _, cid = best[0]
+    weights = state["candidates"][cid]["weights"]
+    genes = [g for g in space.genes if weights[g.key] != g.default]
+    if space.strategy_gene and weights.get("strategy"):
+        genes.append(STRATEGY_GENE)
+    if not genes:
+        print("ablation: the best candidate %s is Balanced, nothing to put back" % cid)
+        return None
+    arms = {"best": space.team_entry(weights)}
+    for gene in genes:
+        back = dict(weights)
+        back[gene.key] = gene.default
+        arms["back_" + gene_name(gene)] = space.team_entry(back)
+    game = opts["game"]
+    maps = game.get("maps", DEFAULT_MAPS)
+    # at most 4 maps and 6 seeds: with one arm per changed value the experiment grows fast (an arm plays maps x seeds x
+    # 4 slot games); edit the file for more
+    maps = ([maps] if isinstance(maps, str) else list(maps))[:4]
+    turns = int(fixed_setting(game.get("turns", 150), "turns"))
+    limit = int(fixed_setting(game["victory_limit"], "victory_limit")) if "victory_limit" in game else \
+        (300 if turns <= 200 else turns + 100)
+    timeout = int(fixed_setting(game["timeout"], "timeout")) if "timeout" in game else max(900, 6 * turns)
+    settings = dict(fixed_game_settings(game), victory_type=fixed_setting(game.get("victory_type", "duration"), "victory_type"),
+                    victory_limit=limit, timeout=timeout)
+    spec = {"name": "%s_ablation" % state["name"], "turns": turns, "maps": maps, "seeds": list(range(1, ABLATION_SEEDS + 1)),
+            "teams": 4, "layout": "versus_first", "game": settings, "arms": arms,
+            "_note": "search %s, best candidate %s: arm 'best' is the base, every other arm is the best candidate with one "
+                     "changed value put back to Balanced (%d arms). 'vs base' in the report is that arm minus the best "
+                     "candidate: clearly negative = the value carries the result, around 0 = a hitchhiker" % (
+                         state["name"], cid, len(genes))}
+    path = os.path.join(root, "ablation.json")
+    with open(path, "w") as f:
+        json.dump(spec, f, indent=2)
+    count = check_experiment(path)
+    print("ablation: %s, best %s, %d changed values: %d arms x %d maps x %d seeds x 4 slots = %s games" % (
+        path, cid, len(genes), len(arms) - 1, len(maps), ABLATION_SEEDS, count if count is not None else "?"))
+    print("  play it with: tools/aitest/aitest.sh run %s   (fewer games: put fewer \"seeds\" or \"maps\" in it)" % (
+        os.path.relpath(path, ROOT)))
+    return path
+
+
+def check_experiment(spec_path):
+    """runs make_experiment.py on a spec into a temporary file; returns its game count (None, with a message, when it
+    refuses the spec)"""
+    folder = tempfile.mkdtemp(prefix="evolve_check_")
+    try:
+        done = subprocess.run([sys.executable, os.path.join(HERE, "make_experiment.py"), spec_path, "--out",
+                               os.path.join(folder, "experiment.json")], capture_output=True, text=True)
+        found = re.search(r": (\d+) games ->", done.stdout)
+        if done.returncode != 0 or not found:
+            print("make_experiment.py does not accept %s: %s" % (spec_path, (done.stderr or done.stdout).strip()),
+                  file=sys.stderr)
+            return None
+        return int(found.group(1))
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+def run_confirm(root, state, args):
+    """--confirm: makes the experiment of confirm.json, plays it with run.py (the search's binary and jobs) and writes its
+    plan report (plan_report.py on a folder that holds the spec) to confirm_report.md; returns run.py's exit code"""
+    spec_path = os.path.join(root, "confirm.json")
+    if not os.path.isfile(spec_path):
+        print("--confirm: there is no confirm.json (no candidate with enough games)")
+        return 1
+    with open(spec_path) as f:
+        name = json.load(f).get("name") or "%s_confirm" % state["name"]
+    made = subprocess.run([sys.executable, os.path.join(HERE, "make_experiment.py"), spec_path], capture_output=True, text=True)
+    if made.returncode != 0:
+        print("make_experiment.py does not accept confirm.json: %s" % (made.stderr or made.stdout).strip(), file=sys.stderr)
+        return 1
+    print(made.stdout.strip(), flush=True)
+    command = [sys.executable, os.path.join(HERE, "run.py"), os.path.join(HERE, "experiments", name + ".json"),
+               "--jobs", str(args.jobs)]
+    if args.binary:
+        command += ["--binary", args.binary]
+    print("confirm: " + " ".join(command[2:]), flush=True)
+    code = stream(command, dict(os.environ))
+    if Child.stopping or code in (130, 2):
+        print("confirm stopped; run it again with: tools/aitest/aitest.sh run %s" % os.path.relpath(spec_path, ROOT))
+        return code
+    folder = os.path.join(root, "confirm_plan")
+    os.makedirs(folder, exist_ok=True)
+    shutil.copyfile(spec_path, os.path.join(folder, name + ".json"))
+    report = os.path.join(root, "confirm_report.md")
+    done = subprocess.run([sys.executable, os.path.join(HERE, "plan_report.py"), folder, "--out", report],
+                          capture_output=True, text=True)
+    if done.returncode != 0:
+        print("plan_report.py failed: %s" % (done.stderr or done.stdout).strip(), file=sys.stderr)
+        return code or 1
+    print("confirm report: %s" % report)
+    with open(report) as f:
+        print("\n".join(line for line in f.read().splitlines() if line.startswith("|") or line.startswith("##")), flush=True)
+    return code
 
 
 def write_history(root, space, opts, state):
@@ -924,22 +1271,26 @@ def write_history(root, space, opts, state):
         out = csv.writer(f)
         out.writerow(["round", "id", "parents", "origin", "role", "rank", "games_round", "win_round", "points_round",
                       "assets_round", "fitness_round", "games_total", "win_total", "points_total", "assets_total",
-                      "fitness_total", "se_total", "vs_balanced_assets", "ahead_of_balanced", "changes"])
+                      "fitness_total", "se_total", "lower_total", "vs_balanced_assets_diff", "vs_balanced_points_diff",
+                      "ahead_of_balanced", "changes"])
         for number in sorted(int(r) for r in state["rounds"]):
             info = state["rounds"][str(number)]
             if "ranking" not in info:
                 continue
-            for place, cid in enumerate(info["ranking"], 1):
+            totals = add_edges(opts, [candidate_stats([r for r in state["candidates"][cid]["results"] if r["gen"] <= number],
+                                                      fit) for cid in info["ranking"]])
+            for place, (cid, total) in enumerate(zip(info["ranking"], totals), 1):
                 candidate = state["candidates"][cid]
-                upto = [r for r in candidate["results"] if r["gen"] <= number]
                 now = [r for r in candidate["results"] if r["gen"] == number]
-                total, this = candidate_stats(upto, fit), candidate_stats(now, fit)
+                this = candidate_stats(now, fit)
                 role = "elite" if cid in info["elites"] else ("parent" if cid in info["parents"] else "")
                 out.writerow([number, cid, " ".join(candidate["parents"]), candidate["origin"], role, place, this["games"],
                               "%.4f" % this["win"], "%.4f" % this["points"], "%.4f" % this["assets"],
                               "%.4f" % this["fitness"], total["games"], "%.4f" % total["win"], "%.4f" % total["points"],
                               "%.4f" % total["assets"], "%.4f" % total["fitness"], "%.4f" % total["se"],
+                              "%.4f" % total["lower"],
                               "" if total["vs_assets"] is None else "%.4f" % total["vs_assets"],
+                              "" if total["vs_points"] is None else "%.4f" % total["vs_points"],
                               "" if total["ahead"] is None else "%.4f" % total["ahead"], space.changes(candidate["weights"])])
 
 
@@ -975,6 +1326,20 @@ def on_signal(signum, frame):
             pass
 
 
+def stream(command, env, timing=None):
+    """runs a child process, copies its output, and returns its exit code; signals that stop the search reach it"""
+    Child.process = subprocess.Popen(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                     bufsize=1)
+    for line in Child.process.stdout:
+        print(line, end="", flush=True)
+        found = re.match(r"done \S+ in (\d+) s", line)
+        if found and timing is not None:
+            timing["game_seconds"].append(int(found.group(1)))
+    code = Child.process.wait()
+    Child.process = None
+    return code
+
+
 def play(root, gendir, games, todo, opts, args, homes, timing):
     """plays the games of the round that have no result and did not fail before; returns run.py's exit code"""
     if not todo:
@@ -987,16 +1352,7 @@ def play(root, gendir, games, todo, opts, args, homes, timing):
         command += ["--only", ",".join(todo)]
     env = dict(os.environ, AITEST_HOMES=homes)
     print("round %s: %s" % (os.path.basename(gendir), " ".join(command[2:])), flush=True)
-    Child.process = subprocess.Popen(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                                     bufsize=1)
-    for line in Child.process.stdout:
-        print(line, end="", flush=True)
-        found = re.match(r"done \S+ in (\d+) s", line)
-        if found:
-            timing["game_seconds"].append(int(found.group(1)))
-    code = Child.process.wait()
-    Child.process = None
-    return code
+    return stream(command, env, timing)
 
 
 def default_jobs():
@@ -1008,7 +1364,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
                                      epilog="The options of the spec are described in the docstring of evolve.py and in "
                                             "tools/aitest/README.md.")
-    parser.add_argument("spec")
+    parser.add_argument("spec", nargs="?", help="the spec file (not needed with --ablation)")
     parser.add_argument("--generations", type=int)
     parser.add_argument("--jobs", type=int, default=default_jobs())
     parser.add_argument("--binary", default=None)
@@ -1030,10 +1386,35 @@ def main():
     parser.add_argument("--maps", help="comma separated maps (over the spec's game.maps)")
     parser.add_argument("--strategy-gene", action="store_true")
     parser.add_argument("--seed", type=int)
+    parser.add_argument("--rank-by", choices=["lower", "mean"], help="rank by the lower edge (fitness - lower-k x SE) or by the mean")
+    parser.add_argument("--lower-k", type=float, help="the SE multiple of the lower edge (default 1)")
+    parser.add_argument("--until-stable", type=int, help="go on until the best lower edge has not improved by more than "
+                                                         "min-improvement for N rounds (0 = off); --generations is the cap")
+    parser.add_argument("--min-improvement", type=float, help="the improvement that counts for --until-stable (default 0.02)")
+    parser.add_argument("--jump", type=float, help="chance that a mutated value jumps to a random level (default 0.3)")
+    parser.add_argument("--ablation", metavar="NAME", help="write results/evolve/NAME/ablation.json (the best candidate "
+                                                           "with one changed value put back to Balanced per arm) and exit")
+    parser.add_argument("--confirm", action="store_true", help="after the search ends play confirm.json and write its report")
+    parser.add_argument("--confirm-seeds", type=int, default=CONFIRM_SEEDS, help="seeds of confirm.json (default 12)")
+    parser.add_argument("--confirm-turns", type=int, default=CONFIRM_TURNS, help="turns of confirm.json (default 150)")
     args = parser.parse_args()
     if args.binary:
         args.binary = os.path.abspath(args.binary)
     args.jobs = max(1, args.jobs)
+
+    if args.ablation:
+        state_path = os.path.join(RESULTS, "evolve", args.ablation, "state.json")
+        try:
+            with open(state_path) as f:
+                state = json.load(f)
+        except (OSError, ValueError) as error:
+            die("--ablation: cannot read the state of search %s: %s" % (args.ablation, error))
+        for key, value in OLD_STATE_OPTIONS.items():
+            state["options"].setdefault(key, value)
+        space = Space(state["options"]["strategy_gene"], state["options"]["mutation"].get("values"))
+        return 0 if write_ablation(os.path.dirname(state_path), space, state["options"], state) else 1
+    if not args.spec:
+        parser.error("a spec file is needed (or --ablation NAME)")
 
     spec_path = os.path.abspath(args.spec)
     try:
@@ -1059,14 +1440,22 @@ def main():
         if state.get("version") != STATE_VERSION:
             die("the state of %s has another format" % name)
         opts = state["options"]
+        # a search from before these options existed keeps its old behaviour (rank by the mean, no stopping rule, no jumps)
+        for key, value in OLD_STATE_OPTIONS.items():
+            opts.setdefault(key, value)
+        opts["mutation"].setdefault("jump", 0.0)
         if args.generations:
             opts["generations"] = args.generations
+        if args.until_stable is not None:
+            opts["until_stable"] = max(0, args.until_stable)
         ignored = [flag for flag, value in (("population", args.population), ("games-per-candidate", args.games_per_candidate),
                                             ("top", args.top), ("elite", args.elite), ("mutation-chance", args.mutation_chance),
                                             ("min-changes", args.min_changes), ("max-changes", args.max_changes),
                                             ("step", args.step), ("crossover", args.crossover), ("players", args.players),
                                             ("repeats", args.repeats), ("yardstick", args.yardstick), ("turns", args.turns),
-                                            ("maps", args.maps), ("seed", args.seed)) if value is not None]
+                                            ("maps", args.maps), ("seed", args.seed), ("rank-by", args.rank_by),
+                                            ("lower-k", args.lower_k), ("min-improvement", args.min_improvement),
+                                            ("jump", args.jump)) if value is not None]
         if ignored:
             print("continuing search %s with its saved options; ignored: --%s (use another --name to start a new search)" % (
                 name, ", --".join(ignored)))
@@ -1090,7 +1479,8 @@ def main():
     while True:
         round_no = state["round"]
         if state["phase"] == "done":
-            if round_no >= opts["generations"]:
+            reason = stop_reason(state, opts)
+            if reason:
                 break
             round_no += 1
             if round_no == 1:
@@ -1126,8 +1516,13 @@ def main():
             state["rounds"][str(round_no)] = {"population": state["population"], "seconds": 0.0, "games": len(games)}
             state["phase"] = "play"
             save_state(state_path, state, rng)
-            print("round %d of %d: %d candidates, %d games" % (round_no, opts["generations"], len(population), len(games)),
-                  flush=True)
+            last = [state["rounds"][str(n)].get("mean_game_seconds") for n in range(round_no - 1, 0, -1)]
+            last = next((v for v in last if v), None)
+            per_game = last or SECONDS_PER_GAME
+            print("round %d of %s: %d candidates, %d games; estimated %.0f min (%d games x %.0f s %s / %d games at once)" % (
+                round_no, "up to %d" % opts["generations"] if opts["until_stable"] else opts["generations"],
+                len(population), len(games), len(games) * per_game / args.jobs / 60.0, len(games), per_game,
+                "mean game time of the last round" if last else "assumed", args.jobs), flush=True)
         gendir = os.path.join(root, "gen_%03d" % round_no)
         with open(os.path.join(gendir, "experiment.json")) as f:
             games = json.load(f)
@@ -1160,18 +1555,37 @@ def main():
         parents = [cid for cid, _, _ in ranking[:parent_count(opts)]]
         elites = parents[:elite_count(opts)]
         info.update(ranking=[cid for cid, _, _ in ranking], parents=parents, elites=elites,
-                    failed=sorted(failed))
+                    failed=sorted(failed), best_key=best_key(state, opts))
+        if timing["game_seconds"]:
+            info["mean_game_seconds"] = mean(timing["game_seconds"])
         report = write_report(root, space, opts, state, round_no, ranking, parents, elites, failed, games, timing)
-        write_best(root, space, opts, state)
+        write_best(root, space, opts, state, args.confirm_seeds, args.confirm_turns)
         write_history(root, space, opts, state)
         state["phase"] = "done"
         save_state(state_path, state, rng)
         print("round %d done: %s" % (round_no, report))
         for place, (cid, stats, thin) in enumerate(ranking[:5], 1):
-            print("  %d. %s fitness %.3f +- %.3f, %d games, win %s" % (place, cid, stats["fitness"], stats["se"],
-                                                                      stats["games"], pct(stats["win"])), flush=True)
-    print("search %s finished %d rounds; best.json, confirm.json and history.csv are in %s" % (
-        name, opts["generations"], root))
+            print("  %d. %s fitness %.3f +- %.3f, lower %.3f, %d games, win %s%s" % (
+                place, cid, stats["fitness"], stats["se"], stats["lower"], stats["games"], pct(stats["win"]),
+                ", vs Balanced " + vs_text(stats) if stats["vs_assets"] is not None else ""), flush=True)
+        if opts["until_stable"]:
+            stale, reference = stable_rounds(state, opts)
+            print("  best key %s, %d of %d rounds without an improvement of more than %g" % (
+                "%.3f" % info["best_key"] if info.get("best_key") is not None else "none yet", stale,
+                opts["until_stable"], float(opts["min_improvement"])), flush=True)
+    state["stop_reason"] = reason
+    save_state(state_path, state, rng)
+    print("search %s stopped after %d rounds: %s" % (name, state["round"], reason))
+    print("best.json, confirm.json and history.csv are in %s" % root)
+    add_stop_to_report(root, state["round"], reason)
+    write_best(root, space, opts, state, args.confirm_seeds, args.confirm_turns)
+    write_ablation(root, space, opts, state)
+    confirm_path = os.path.join(root, "confirm.json")
+    if args.confirm:
+        run_confirm(root, state, args)
+    elif os.path.isfile(confirm_path):
+        print("confirm the best candidates with: tools/aitest/aitest.sh run %s   (or start the search again with --confirm)" % (
+            os.path.relpath(confirm_path, ROOT)))
     return 0
 
 

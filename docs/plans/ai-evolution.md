@@ -95,16 +95,30 @@ The script is `tools/aitest/evolve.py`; every option, the fitness and the output
 
 1. From Windows: `tools\aitest\run_evolve.bat [SPEC] [GENERATIONS] [JOBS]` (from WSL: `tools/aitest/run_evolve.sh`). With
    no SPEC it plays `tools/aitest/specs/evolve/default.json`: four normal maps, expert opponent, 4 players with one
-   Balanced yardstick, 150 turns, 24 candidates x 12 games per round, 10 rounds. It builds the release game first.
+   Balanced yardstick, 150 turns, 24 candidates x 16 games per round, 10 rounds. It builds the release game first.
+   The second real search is `tools\aitest\run_evolve.bat tools/aitest/specs/evolve/start2.json` (GENERATIONS 0 = the
+   spec's): it starts from the 8 best candidates of the finished search start1 (`{"from_search": {"name": "start1",
+   "top": 8}}`, weights only), ranks by the lower edge (fitness - SE) and runs until the best lower edge has not
+   improved by more than 0.02 for 5 rounds (`until_stable`; `generations` 60 is the cap).
 2. Copy the default spec to start from other weights or settings: `start` takes preset names, weight objects, the
    `best.json` of an earlier search and `{"from_random_runs": {"top": 20, "dirs": "all"}}` (the best teams of plan 7 and
    every `run_random_ai` folder). Search the values that the random runs found important first with
    `"mutation": {"values": [...]}`; the rest stay at the start set's values.
+   New in round 2 (`docs/plans/batch-evolve-2.md`): `rank_by` lower (default) and `lower_k`; `until_stable` and
+   `min_improvement`; `mutation.jump` (0.3: a mutated value jumps to a random level of its grid, so values at 0 are not
+   only reached one step at a time); "vs Balanced" as mean differences of relative assets and points instead of an
+   assets ratio; `from_search` start entries; 16 games per candidate; a time estimate at the start of every round;
+   `ablation.json` and `--confirm`.
 3. Watch `tools/aitest/results/evolve/NAME/gen_NNN/report.md` after every round. The search can be stopped (Ctrl+C) and
    started again with the same command and name; `--generations N` raises the number of rounds of a finished search.
-4. When the best candidate has held on for some rounds, play `results/evolve/NAME/confirm.json` with
+4. When the best candidate has held on for some rounds (with `until_stable` the search stops by itself and says why),
+   play `results/evolve/NAME/confirm.json` with
    `tools\aitest\aitest.bat run tools/aitest/results/evolve/NAME/confirm.json` (the best 3 against Balanced on maps the
-   search did not use) before turning `best.json` into a preset. Failed games are in `results/evolve/NAME/failures/`
+   search did not use; or start the search again with `--confirm` to have it played and reported as `confirm_report.md`)
+   before turning `best.json` into a preset. Then play `results/evolve/NAME/ablation.json` the same way
+   (`evolve.py --ablation NAME` writes it for a search that is still going): the best candidate against itself with one
+   changed value put back to Balanced per arm, so that "vs base" shows which values carry the result and which only
+   came along (hitchhikers). Failed games are in `results/evolve/NAME/failures/`
    with their exact entries (item 161 finds their cause).
 
 ## Starting values from plans 5-7 (2026-11-30)
