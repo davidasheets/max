@@ -24,6 +24,9 @@
 
 #include "button.hpp"
 
+/* the key of the button under Cancel that limits the landing sites to even or odd ones (item 133) */
+constexpr int32_t MENU_LANDING_KEY_PARITY{0x2300};
+
 class MenuLandingSequence {
     WindowInfo* panel_top;
     WindowInfo* panel_bottom;
@@ -42,9 +45,12 @@ public:
     void ClosePanel();
     void Init(bool enable_controls);
     void Deinit();
+    /* creates the parity button again, with the caption of the setting (item 133) */
+    void UpdateParityButton();
 
     Button* button_1;
     Button* button_2;
+    Button* button_3;
 };
 
 #endif /* MENULANDINGSEQUENCE_HPP */

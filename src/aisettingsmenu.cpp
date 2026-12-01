@@ -113,6 +113,11 @@ public:
      */
     [[nodiscard]] virtual int32_t GetRowColor(int32_t row) const { return -1; }
     virtual void SetRowColor(int32_t row, int32_t color) {}
+    /* the color button of the row is shown dimmed and does nothing, as another row of the dialog overrides the color;
+     * the text that says so is shown while the mouse is over the button
+     */
+    [[nodiscard]] virtual bool IsColorLocked(int32_t row) const { return false; }
+    [[nodiscard]] virtual const char* GetColorDescription(int32_t row) const { return _(ddfd); }
     /* the page of a dialog with pages, a page change opens the dialog again for the rows of the new page */
     [[nodiscard]] virtual int32_t GetPage() const { return 0; }
     /* the number of pages and the row that changes the page, -1 for a dialog without pages (the mouse wheel changes
@@ -1078,6 +1083,8 @@ struct SettingsRow {
     const char* needs;
     /* the rows of a group are locked together, see RulesModel */
     int32_t group;
+    /* the switch of the dialog that, while it is on, overrides the color of the row: the color button is dimmed */
+    const char* color_overridden_by;
 };
 
 struct SettingsPage {
@@ -1089,24 +1096,27 @@ struct SettingsPage {
 #define SETTINGS_TEXT(key) 0x##key
 
 SettingsRow SettingsRow_Switch(const char* setting, int32_t default_value, uint32_t label, uint32_t description,
-                               int32_t color = -1, const char* needs = nullptr, int32_t group = 0) {
-    return {setting, default_value, SETTINGS_ROW_SWITCH, label, description, 0, 1, nullptr, color, needs, group};
+                               int32_t color = -1, const char* needs = nullptr, int32_t group = 0,
+                               const char* color_overridden_by = nullptr) {
+    return {setting, default_value, SETTINGS_ROW_SWITCH, label, description, 0, 1, nullptr, color,
+            needs,   group,         color_overridden_by};
 }
 
 SettingsRow SettingsRow_Choice(const char* setting, int32_t default_value, uint32_t label, uint32_t description,
                                const uint32_t* names, int32_t count, const char* needs = nullptr) {
-    return {setting, default_value, SETTINGS_ROW_CHOICE, label, description, 0, count - 1, names, -1, needs, 0};
+    return {setting, default_value, SETTINGS_ROW_CHOICE, label, description, 0, count - 1, names, -1, needs,
+            0,       nullptr};
 }
 
 SettingsRow SettingsRow_Number(const char* setting, int32_t default_value, uint32_t label, uint32_t description,
                                int32_t min_value, int32_t max_value, const char* needs = nullptr, int32_t group = 0) {
-    return {setting, default_value, SETTINGS_ROW_NUMBER, label, description, min_value, max_value, nullptr, -1,
-            needs,   group};
+    return {setting, default_value, SETTINGS_ROW_NUMBER, label, description, min_value, max_value, nullptr, -1, needs,
+            group,   nullptr};
 }
 
 SettingsRow SettingsRow_Key(const char* setting, int32_t default_value, uint32_t label, uint32_t description,
                             const char* needs = nullptr) {
-    return {setting, default_value, SETTINGS_ROW_KEY, label, description, 0, 255, nullptr, -1, needs, 0};
+    return {setting, default_value, SETTINGS_ROW_KEY, label, description, 0, 255, nullptr, -1, needs, 0, nullptr};
 }
 
 SettingsRow SettingsRow_Scancode(const char* setting, int32_t default_value, uint32_t label, uint32_t description,
@@ -1121,7 +1131,8 @@ SettingsRow SettingsRow_Scancode(const char* setting, int32_t default_value, uin
             nullptr,
             color,
             nullptr,
-            0};
+            0,
+            nullptr};
 }
 
 const char* SettingsText(uint32_t key) { return ResourceManager_GetLanguageEntry(key).c_str(); }
@@ -1453,6 +1464,32 @@ public:
         }
     }
 
+    /* the color of the row is overridden by a switch of the dialog that is on (item 136) */
+    [[nodiscard]] bool IsColorLocked(int32_t row) const override {
+        if (IsPageRow(row) || !GetRowData(row).color_overridden_by) {
+            return false;
+        }
+
+        return GetSetting(GetRowData(row).color_overridden_by) != 0;
+    }
+
+    /* what the overriding switch does, the description of its row */
+    [[nodiscard]] const char* GetColorDescription(int32_t row) const override {
+        if (IsColorLocked(row)) {
+            const char* const setting = GetRowData(row).color_overridden_by;
+
+            for (const auto& page_rows : pages) {
+                for (const auto& other : page_rows.rows) {
+                    if (SDL_strcmp(other.setting, setting) == 0) {
+                        return SettingsText(other.description);
+                    }
+                }
+            }
+        }
+
+        return _(ddfd);
+    }
+
     void Step(int32_t row, int32_t direction) override {
         if (IsPageRow(row)) {
             const int32_t count = static_cast<int32_t>(pages.size());
@@ -1721,7 +1758,8 @@ std::vector<SettingsPage> DisplaysModel_MakePages() {
                              OVERLAY_COLOR_IDLE_ENGINEERS),
           SettingsRow_Switch("mark_idle_surveyors", 0, SETTINGS_TEXT(dd6f), SETTINGS_TEXT(dd70),
                              OVERLAY_COLOR_IDLE_SURVEYORS),
-          SettingsRow_Choice("grid_emphasis", 0, SETTINGS_TEXT(d852), SETTINGS_TEXT(d865), SettingsNames_Grid, 3)}},
+          SettingsRow_Choice("grid_emphasis", 0, SETTINGS_TEXT(d852), SETTINGS_TEXT(d865), SettingsNames_Grid, 3),
+          SettingsRow_Switch("clear_survey_numbers", 1, SETTINGS_TEXT(de9e), SETTINGS_TEXT(de9f))}},
         {SETTINGS_TEXT(ddc6),
          {SettingsRow_Switch("mark_in_selected_enemy_range", 1, SETTINGS_TEXT(dd93), SETTINGS_TEXT(dd94),
                              OVERLAY_COLOR_IN_RANGE),
@@ -1729,27 +1767,31 @@ std::vector<SettingsPage> DisplaysModel_MakePages() {
                              OVERLAY_COLOR_IN_RANGE),
           SettingsRow_Switch("mark_hidden_in_enemy_range", 0, SETTINGS_TEXT(dd99), SETTINGS_TEXT(dd9a),
                              OVERLAY_COLOR_HIDDEN_IN_RANGE),
-          SettingsRow_Switch("mark_lost_production", 1, SETTINGS_TEXT(de10), SETTINGS_TEXT(dd9d)),
-          SettingsRow_Switch("mark_full_storage", 1, SETTINGS_TEXT(de11), SETTINGS_TEXT(dd9f)),
-          SettingsRow_Switch("storage_bar_buildings", 0, SETTINGS_TEXT(de15), SETTINGS_TEXT(ddc8),
-                             OVERLAY_COLOR_STORAGE_BUILDINGS),
-          SettingsRow_Switch("storage_bar_units", 0, SETTINGS_TEXT(ddc9), SETTINGS_TEXT(ddca),
-                             OVERLAY_COLOR_STORAGE_UNITS),
-          SettingsRow_Choice("storage_bar_mining", 3, SETTINGS_TEXT(ddcb), SETTINGS_TEXT(ddcc), SettingsNames_Mining, 4,
-                             "storage_bar_buildings"),
           SettingsRow_Switch("auto_badge", 1, SETTINGS_TEXT(ddcd), SETTINGS_TEXT(ddce), OVERLAY_COLOR_AUTO_BADGE),
           SettingsRow_Switch("auto_area_draw", 1, SETTINGS_TEXT(ddb0), SETTINGS_TEXT(ddb1), OVERLAY_COLOR_AUTO_AREA),
           SettingsRow_Switch("follow_line", 1, SETTINGS_TEXT(de12), SETTINGS_TEXT(de13), OVERLAY_COLOR_FOLLOW_LINE),
           SettingsRow_Switch("rally_line", 1, SETTINGS_TEXT(de89), SETTINGS_TEXT(de8a), OVERLAY_COLOR_RALLY_POINT),
           SettingsRow_Switch("minimap_attack_markers", 1, SETTINGS_TEXT(de7b), SETTINGS_TEXT(de7c),
                              OVERLAY_COLOR_ATTACK_MARKERS)}},
+        /* the marks and bars of the stores (items 48, 59, 136), split off the status marks (item 136) */
+        {SETTINGS_TEXT(de96),
+         {SettingsRow_Switch("mark_lost_production", 1, SETTINGS_TEXT(de10), SETTINGS_TEXT(dd9d)),
+          SettingsRow_Switch("mark_full_storage", 1, SETTINGS_TEXT(de11), SETTINGS_TEXT(dd9f)),
+          SettingsRow_Switch("storage_bar_buildings", 0, SETTINGS_TEXT(de15), SETTINGS_TEXT(ddc8),
+                             OVERLAY_COLOR_STORAGE_BUILDINGS, nullptr, 0, "storage_bar_cargo_colors"),
+          SettingsRow_Switch("storage_bar_units", 0, SETTINGS_TEXT(ddc9), SETTINGS_TEXT(ddca),
+                             OVERLAY_COLOR_STORAGE_UNITS, nullptr, 0, "storage_bar_cargo_colors"),
+          SettingsRow_Switch("storage_bar_cargo_colors", 0, SETTINGS_TEXT(dea0), SETTINGS_TEXT(dea1)),
+          SettingsRow_Choice("storage_bar_mining", 3, SETTINGS_TEXT(ddcb), SETTINGS_TEXT(ddcc), SettingsNames_Mining, 4,
+                             "storage_bar_buildings")}},
         {SETTINGS_TEXT(de02),
          {SettingsRow_Switch("unit_info_lines", 1, SETTINGS_TEXT(d842), SETTINGS_TEXT(d843)),
           SettingsRow_Switch("upgrade_cost_hints", 1, SETTINGS_TEXT(d844), SETTINGS_TEXT(d845)),
           SettingsRow_Switch("turn_overview", 0, SETTINGS_TEXT(ddb4), SETTINGS_TEXT(ddb5)),
           SettingsRow_Switch("economy_report", 1, SETTINGS_TEXT(d846), SETTINGS_TEXT(d847)),
           SettingsRow_Switch("message_filter", 1, SETTINGS_TEXT(de75), SETTINGS_TEXT(de76)),
-          SettingsRow_Switch("research_details", 1, SETTINGS_TEXT(de93), SETTINGS_TEXT(de94))}},
+          SettingsRow_Switch("research_details", 1, SETTINGS_TEXT(de93), SETTINGS_TEXT(de94)),
+          SettingsRow_Switch("site_info", 1, SETTINGS_TEXT(de97), SETTINGS_TEXT(de98))}},
         {SETTINGS_TEXT(d850),
          {SettingsRow_Switch("warn_trapped_builder", 1, SETTINGS_TEXT(d772), SETTINGS_TEXT(d863)),
           SettingsRow_Switch("warn_debris_overflow", 1, SETTINGS_TEXT(d773), SETTINGS_TEXT(d864)),
@@ -1767,7 +1809,8 @@ std::vector<SettingsPage> ControlsModel_MakePages() {
               SettingsRow_Switch("start_new_buildings", 1, SETTINGS_TEXT(d8a8), SETTINGS_TEXT(d8a9)),
               SettingsRow_Switch("build_rate_checkboxes", 1, SETTINGS_TEXT(dd8c), SETTINGS_TEXT(dd8d)),
               SettingsRow_Switch("follow_button", 1, SETTINGS_TEXT(ddf2), SETTINGS_TEXT(ddf3)),
-              SettingsRow_Switch("factory_rally", 1, SETTINGS_TEXT(de87), SETTINGS_TEXT(de88))}},
+              SettingsRow_Switch("factory_rally", 1, SETTINGS_TEXT(de87), SETTINGS_TEXT(de88)),
+              SettingsRow_Switch("auto_sentry_turrets", 0, SETTINGS_TEXT(dea2), SETTINGS_TEXT(dea3))}},
             {SETTINGS_TEXT(de04),
              {SettingsRow_Switch("cycle_buttons", 1, SETTINGS_TEXT(dd8a), SETTINGS_TEXT(dd8b)),
               SettingsRow_Switch("end_turn_checklist", 1, SETTINGS_TEXT(de14), SETTINGS_TEXT(dda1)),
@@ -1776,7 +1819,8 @@ std::vector<SettingsPage> ControlsModel_MakePages() {
               SettingsRow_Switch("wheel_scrolls_lists", 1, SETTINGS_TEXT(de40), SETTINGS_TEXT(de41)),
               SettingsRow_Switch("random_map_button", 1, SETTINGS_TEXT(de7e), SETTINGS_TEXT(de7f)),
               SettingsRow_Switch("map_editor_button", 1, SETTINGS_TEXT(de80), SETTINGS_TEXT(de81)),
-              SettingsRow_Switch("ai_loadout_button", 1, SETTINGS_TEXT(de82), SETTINGS_TEXT(de83))}},
+              SettingsRow_Switch("ai_loadout_button", 1, SETTINGS_TEXT(de82), SETTINGS_TEXT(de83)),
+              SettingsRow_Switch("start_site_parity_button", 1, SETTINGS_TEXT(de9b), SETTINGS_TEXT(de9c))}},
             {SETTINGS_TEXT(de1e),
              {SettingsRow_Choice("queued_moves_time", 1, SETTINGS_TEXT(de2b), SETTINGS_TEXT(de2c),
                                  SettingsNames_MoveTime, 2),
@@ -2235,6 +2279,21 @@ void AiSettingsMenu::DrawColorButton(int32_t row) {
     };
 
     fill(0, 0, width, height, COLOR_BLACK);
+
+    if (model.IsColorLocked(row)) {
+        /* overridden: grey frame, the color shown through a grid of black dots */
+        fill(1, 1, width - 2, height - 2, COLOR_ROMAN_SILVER);
+        fill(2, 2, width - 4, height - 4, COLOR_BLACK);
+
+        for (int32_t y = 2; y < height - 2; ++y) {
+            for (int32_t x = 2 + (y & 1); x < width - 2; x += 2) {
+                fill(x, y, 1, 1, model.GetRowColor(row));
+            }
+        }
+
+        return;
+    }
+
     fill(1, 1, width - 2, height - 2, AiSettingsMenu_LightColor);
     fill(2, 2, width - 3, height - 3, COLOR_BLACK);
     fill(2, 2, width - 4, height - 4, model.GetRowColor(row));
@@ -2438,7 +2497,8 @@ void AiSettingsMenu::DrawInfo() {
 
     if (text.empty()) {
         /* the description of the row the mouse is over, or else of the row in use, or what the color button does */
-        text = hover_color ? _(ddfd) : model.GetDescription(hover_row >= 0 ? hover_row : info_row);
+        text = hover_color ? model.GetColorDescription(hover_row)
+                           : model.GetDescription(hover_row >= 0 ? hover_row : info_row);
     }
 
     Text_TextBox(window.buffer, window.width, text.c_str(), layout.left, layout.info_uly, width, layout.info_height,
@@ -2914,7 +2974,8 @@ bool AiSettingsMenu::Run() {
             win_draw_rect(window.id, &window.window);
 
         } else if (key >= AI_SETTINGS_MENU_KEY_COLOR && key < AI_SETTINGS_MENU_KEY_COLOR + row_count) {
-            if (popup_row < 0 && !model.IsLocked(key - AI_SETTINGS_MENU_KEY_COLOR)) {
+            if (popup_row < 0 && !model.IsLocked(key - AI_SETTINGS_MENU_KEY_COLOR) &&
+                !model.IsColorLocked(key - AI_SETTINGS_MENU_KEY_COLOR)) {
                 OpenColorGrid(key - AI_SETTINGS_MENU_KEY_COLOR);
             }
 

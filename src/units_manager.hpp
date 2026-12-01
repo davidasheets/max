@@ -94,6 +94,10 @@ SmartPointer<UnitInfo> UnitsManager_SpawnUnit(ResourceID unit_type, uint16_t tea
 void UnitsManager_ProcessOrders();
 void UnitsManager_NewOrderWhileScaling(UnitInfo* unit);
 void UnitsManager_SetNewOrderInt(UnitInfo* unit, const UnitOrderType order, const UnitOrderStateType state);
+/* A turret of a human player whose attack is over goes back on sentry when the "auto_sentry_turrets" preference is on
+ * (item 143); the order is the one of the Sentry button. Not in network games.
+ */
+void UnitsManager_ReturnTurretToSentry(UnitInfo* unit);
 void UnitsManager_SetNewOrder(UnitInfo* unit, const UnitOrderType order, const UnitOrderStateType state);
 void UnitsManager_MoveUnit(UnitInfo* unit, int32_t grid_x, int32_t grid_y);
 uint32_t UnitsManager_MoveUnitAndParent(UnitInfo* unit, int32_t grid_x, int32_t grid_y);

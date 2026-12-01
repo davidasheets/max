@@ -466,6 +466,8 @@ static void GameManager_MenuInitDisplayControls();
 static void GameManager_DrawMouseCoordinates(int32_t x, int32_t y);
 static bool GameManager_HandleProximityOverlaps();
 static bool GameManager_IsValidStartingPosition(int32_t grid_x, int32_t grid_y);
+static int32_t GameManager_GetSiteParity();
+static bool GameManager_IsPickableStartingPosition(int32_t grid_x, int32_t grid_y);
 static uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y);
 static void GameManager_PathBuild(UnitInfo* unit);
 static bool GameManager_IsSquareBuild(UnitInfo* unit);
@@ -1061,14 +1063,43 @@ static constexpr int32_t GameManager_SiteLabelWidth{180};
 static constexpr int32_t GameManager_SiteLabelHeight{14};
 static constexpr int32_t GameManager_SiteLabelMargin{6};
 
+/* The "site_info" preference (item 130): under the label two more lines, the size of the map and how many squares lie
+ * between the mining station (its two squares) and each edge of the map: Left is the number of squares left of its left
+ * column, Right the number right of its right column, the same for Top and Bottom, so that a station against the edge
+ * has 0 there and the four numbers and the 2 squares of the station add up to the map size.
+ */
+static constexpr int32_t GameManager_SiteInfoLines{2};
+
+static bool GameManager_IsSiteInfoOn() { return ResourceManager_GetSettings()->GetNumericValue("site_info", 1) != 0; }
+
+/* the width of the box: the label, or with the info lines the widest of them as they are with the widest numbers */
+static int32_t GameManager_GetSiteLabelWidth() {
+    int32_t width = GameManager_SiteLabelWidth;
+
+    if (GameManager_IsSiteInfoOn()) {
+        char text[100];
+
+        Text_SetFont(GNW_TEXT_FONT_5);
+
+        snprintf(text, sizeof(text), _(de9a), 999, 999, 999, 999);
+        width = std::max(width, Text_GetWidth(text) + 8);
+
+        snprintf(text, sizeof(text), _(de99), 999, 999);
+        width = std::max(width, Text_GetWidth(text) + 8);
+    }
+
+    return width;
+}
+
 static void GameManager_GetSiteLabelBounds(Rect* window_bounds, Rect* map_bounds) {
     WindowInfo* const window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
     Rect bounds;
+    const int32_t lines = GameManager_IsSiteInfoOn() ? 1 + GameManager_SiteInfoLines : 1;
 
     bounds.ulx = GameManager_SiteLabelMargin;
     bounds.lry = (window->window.lry - window->window.uly) - GameManager_SiteLabelMargin;
-    bounds.uly = bounds.lry - GameManager_SiteLabelHeight;
-    bounds.lrx = bounds.ulx + GameManager_SiteLabelWidth;
+    bounds.uly = bounds.lry - lines * GameManager_SiteLabelHeight;
+    bounds.lrx = bounds.ulx + GameManager_GetSiteLabelWidth();
 
     if (window_bounds) {
         *window_bounds = bounds;
@@ -1089,7 +1120,7 @@ static void GameManager_GetSiteLabelBounds(Rect* window_bounds, Rect* map_bounds
 static void GameManager_RenderSiteLabel() {
     if (GameManager_GameState != GAME_STATE_7_SITE_SELECT || GameManager_MousePosition.x >= ResourceManager_MapSize.x ||
         GameManager_MousePosition.y >= ResourceManager_MapSize.y ||
-        !GameManager_IsValidStartingPosition(GameManager_MousePosition.x, GameManager_MousePosition.y)) {
+        !GameManager_IsPickableStartingPosition(GameManager_MousePosition.x, GameManager_MousePosition.y)) {
         return;
     }
 
@@ -1099,14 +1130,31 @@ static void GameManager_RenderSiteLabel() {
 
     GameManager_GetSiteLabelBounds(&bounds, nullptr);
 
-    snprintf(text, sizeof(text), _(d899), GameManager_MousePosition.x + 1, GameManager_MousePosition.y + 1);
-
     buf_fill(&window->buffer[bounds.uly * window->width + bounds.ulx], bounds.lrx - bounds.ulx, bounds.lry - bounds.uly,
              window->width, COLOR_BLACK);
 
     Text_SetFont(GNW_TEXT_FONT_5);
-    Text_TextBox(window->buffer, window->width, text, bounds.ulx + 4, bounds.uly, bounds.lrx - bounds.ulx - 8,
-                 bounds.lry - bounds.uly, GNW_TEXT_OUTLINE | COLOR_YELLOW, false, true);
+
+    const int32_t lines = GameManager_IsSiteInfoOn() ? 1 + GameManager_SiteInfoLines : 1;
+    const int32_t x = GameManager_MousePosition.x;
+    const int32_t y = GameManager_MousePosition.y;
+
+    for (int32_t line = 0; line < lines; ++line) {
+        if (line == 0) {
+            snprintf(text, sizeof(text), _(d899), x + 1, y + 1);
+
+        } else if (line == 1) {
+            snprintf(text, sizeof(text), _(de99), ResourceManager_MapSize.x, ResourceManager_MapSize.y);
+
+        } else {
+            snprintf(text, sizeof(text), _(de9a), x, ResourceManager_MapSize.x - (x + 2), y,
+                     ResourceManager_MapSize.y - (y + 2));
+        }
+
+        Text_TextBox(window->buffer, window->width, text, bounds.ulx + 4,
+                     bounds.uly + line * GameManager_SiteLabelHeight, bounds.lrx - bounds.ulx - 8,
+                     GameManager_SiteLabelHeight, GNW_TEXT_OUTLINE | COLOR_YELLOW, false, true);
+    }
 }
 
 void GameManager_GetScaledMessageBoxBounds(Rect* bounds) {
@@ -5580,6 +5628,91 @@ bool GameManager_IsValidStartingPosition(int32_t grid_x, int32_t grid_y) {
     return true;
 }
 
+/* The "start_site_parity_button" and "start_site_parity" preferences (item 133): while a landing site is picked, 1 only
+ * lets the sites through whose mining station lines up with the emphasized grid lines of "grid_emphasis" 1 (Even), 2
+ * those of 2 (Odd). The emphasis marks the lines at the left and top edge of the squares whose column or row is of the
+ * parity (0-based, as the map is indexed: line x is the left edge of square x); the mining station takes the squares
+ * x and x + 1, so both of its outer edges are emphasized lines (x and x + 2) when its upper left square x, y is of that
+ * parity in both directions. The label shows the squares from 1, so the sites of Even show odd numbers.
+ */
+int32_t GameManager_GetSiteParity() {
+    const auto settings = ResourceManager_GetSettings();
+
+    if (!settings->GetNumericValue("start_site_parity_button", 1)) {
+        return 0;
+    }
+
+    return std::clamp<int32_t>(settings->GetNumericValue("start_site_parity", 0), 0, 2);
+}
+
+bool GameManager_IsPickableStartingPosition(int32_t grid_x, int32_t grid_y) {
+    const int32_t parity = GameManager_GetSiteParity();
+
+    return GameManager_IsValidStartingPosition(grid_x, grid_y) &&
+           (parity == 0 || ((grid_x & 1) == parity - 1 && (grid_y & 1) == parity - 1));
+}
+
+/* The button of the site screen cycles All, Even, Odd; Even and Odd also set the grid lines that are emphasized, All
+ * leaves them as they were.
+ */
+static void GameManager_CycleSiteParity() {
+    const auto settings = ResourceManager_GetSettings();
+    const int32_t parity = (GameManager_GetSiteParity() + 1) % 3;
+
+    settings->SetNumericValue("start_site_parity", parity);
+
+    if (parity != 0) {
+        settings->SetNumericValue("grid_emphasis", parity);
+    }
+
+    (void)settings->Save();
+
+    GameManager_LandingSequence.UpdateParityButton();
+}
+
+/* The site under the mouse moved to the nearest one that the parity allows (item 133): a square of the wrong parity in
+ * a direction goes to the neighbor on the side of the mouse, or to the other one if that is no site. Without a site the
+ * square stays, the cursor says so.
+ */
+static Point GameManager_SnapSite(int32_t grid_x, int32_t grid_y, bool is_right_half, bool is_lower_half) {
+    const int32_t parity = GameManager_GetSiteParity();
+
+    if (parity == 0 || GameManager_IsPickableStartingPosition(grid_x, grid_y)) {
+        return Point(grid_x, grid_y);
+    }
+
+    const auto options = [parity](int32_t position, bool is_far_half, int32_t* values) {
+        if ((position & 1) == parity - 1) {
+            values[0] = position;
+
+            return 1;
+        }
+
+        values[0] = position + (is_far_half ? 1 : -1);
+        values[1] = position + (is_far_half ? -1 : 1);
+
+        return 2;
+    };
+
+    int32_t xs[2];
+    int32_t ys[2];
+    const int32_t x_count = options(grid_x, is_right_half, xs);
+    const int32_t y_count = options(grid_y, is_lower_half, ys);
+
+    /* the nearest first: the preferred neighbor in both directions, then in one of them, then the far ones */
+    for (int32_t rank = 0; rank <= 2; ++rank) {
+        for (int32_t i = 0; i < x_count; ++i) {
+            for (int32_t j = 0; j < y_count; ++j) {
+                if (i + j == rank && GameManager_IsPickableStartingPosition(xs[i], ys[j])) {
+                    return Point(xs[i], ys[j]);
+                }
+            }
+        }
+    }
+
+    return Point(grid_x, grid_y);
+}
+
 uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
     UnitInfo* team_unit = Access_GetTeamUnit(grid_x, grid_y, GameManager_PlayerTeam, SELECTABLE);
     UnitInfo* unit_under_cursor = team_unit;
@@ -5632,7 +5765,7 @@ uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
     if (GameManager_GameState == GAME_STATE_7_SITE_SELECT) {
         uint8_t result;
 
-        if (GameManager_IsValidStartingPosition(grid_x, grid_y)) {
+        if (GameManager_IsPickableStartingPosition(grid_x, grid_y)) {
             result = CURSOR_UNIT_GO;
 
         } else if (GameManager_MousePosition.x >= ResourceManager_MapSize.x ||
@@ -7699,6 +7832,13 @@ void GameManager_ProcessKey() {
             GameManager_MenuClickScanButton(!GameManager_DisplayButtonScan);
         } break;
 
+        case MENU_LANDING_KEY_PARITY: {
+            /* the button under Cancel of the screen where the landing site is picked (item 133) */
+            if (GameManager_GameState == GAME_STATE_7_SITE_SELECT && GameManager_LandingSequence.button_3) {
+                GameManager_CycleSiteParity();
+            }
+        } break;
+
         case 1034: {
             ResourceManager_GetSoundManager().PlaySfx(INAME0);
             GameManager_MenuClickNamesButton(!GameManager_DisplayButtonNames);
@@ -7721,6 +7861,10 @@ void GameManager_ProcessKey() {
                 if (GameManager_GameState == GAME_STATE_7_SITE_SELECT) {
                     if (key == GNW_KB_KEY_SHIFT_DIVIDE && GameManager_LandingSequence.button_1) {
                         GameManager_LandingSequence.button_1->PlaySound();
+
+                    } else if (key == GNW_INPUT_PRESS + MENU_LANDING_KEY_PARITY &&
+                               GameManager_LandingSequence.button_3) {
+                        GameManager_LandingSequence.button_3->PlaySound();
 
                     } else if (GameManager_LandingSequence.button_2) {
                         GameManager_LandingSequence.button_2->PlaySound();
@@ -8543,6 +8687,21 @@ void GameManager_ProcessInput() {
         grid_y = ((((GameManager_MouseY - window->window.uly) * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR) +
                   GameManager_MapWindowDrawBounds.uly) /
                  GFX_MAP_TILE_SIZE;
+
+        if (GameManager_GameState == GAME_STATE_7_SITE_SELECT && GameManager_GetSiteParity() != 0) {
+            /* the half of the square the mouse is in decides which neighbor a site snaps to */
+            const int32_t map_x =
+                (((GameManager_MouseX - window->window.ulx) * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR) +
+                GameManager_MapWindowDrawBounds.ulx;
+            const int32_t map_y =
+                (((GameManager_MouseY - window->window.uly) * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR) +
+                GameManager_MapWindowDrawBounds.uly;
+            const Point snapped = GameManager_SnapSite(grid_x, grid_y, (map_x % GFX_MAP_TILE_SIZE) >= 32,
+                                                       (map_y % GFX_MAP_TILE_SIZE) >= 32);
+
+            grid_x = snapped.x;
+            grid_y = snapped.y;
+        }
 
         window_cursor = GameManager_GetWindowCursor(grid_x, grid_y);
     }

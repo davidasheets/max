@@ -127,6 +127,11 @@ static int32_t DrawMap_ColorHiddenInRange{48};
  */
 static bool DrawMap_StorageBarBuildings;
 static bool DrawMap_StorageBarUnits;
+/* the "storage_bar_cargo_colors" preference (item 136): the bars take the color of the cargo instead of the color of
+ * their row, material tan, fuel green and gold yellow like the bars of the mining stations that show all three
+ */
+static bool DrawMap_StorageBarCargoColors;
+static constexpr int32_t DrawMap_ColorCargoMaterial{0xA2};
 static int32_t DrawMap_StorageBarMining{3};
 static bool DrawMap_AutoBadge;
 static int32_t DrawMap_ColorStorageBuildings{3};
@@ -971,6 +976,11 @@ static DrawMap_StorageBars DrawMap_GetStorageBars(UnitInfo* unit, DrawMap_Comple
         }
     };
 
+    /* the color of a bar of buildings: the one of the row, or the one of the cargo */
+    const auto building_color = [](int32_t cargo_color) {
+        return DrawMap_StorageBarCargoColors ? cargo_color : DrawMap_ColorStorageBuildings;
+    };
+
     if (DrawMap_StorageBarBuildings && (type == ADUMP || type == FDUMP || type == GOLDSM || type == MININGST)) {
         Cargo materials;
         Cargo capacity;
@@ -978,26 +988,26 @@ static DrawMap_StorageBars DrawMap_GetStorageBars(UnitInfo* unit, DrawMap_Comple
         DrawMap_GetComplexCargo(unit, cache, materials, capacity);
 
         if (type == ADUMP) {
-            add(materials.raw, capacity.raw, DrawMap_ColorStorageBuildings);
+            add(materials.raw, capacity.raw, building_color(DrawMap_ColorCargoMaterial));
 
         } else if (type == FDUMP) {
-            add(materials.fuel, capacity.fuel, DrawMap_ColorStorageBuildings);
+            add(materials.fuel, capacity.fuel, building_color(COLOR_GREEN));
 
         } else if (type == GOLDSM) {
-            add(materials.gold, capacity.gold, DrawMap_ColorStorageBuildings);
+            add(materials.gold, capacity.gold, building_color(COLOR_YELLOW));
 
         } else if (DrawMap_StorageBarMining == 0) {
-            add(materials.raw, capacity.raw, DrawMap_ColorStorageBuildings);
+            add(materials.raw, capacity.raw, building_color(DrawMap_ColorCargoMaterial));
 
         } else if (DrawMap_StorageBarMining == 1) {
-            add(materials.fuel, capacity.fuel, DrawMap_ColorStorageBuildings);
+            add(materials.fuel, capacity.fuel, building_color(COLOR_GREEN));
 
         } else if (DrawMap_StorageBarMining == 2) {
-            add(materials.gold, capacity.gold, DrawMap_ColorStorageBuildings);
+            add(materials.gold, capacity.gold, building_color(COLOR_YELLOW));
 
         } else {
             /* all three, in the colors of the FULL badges */
-            add(materials.raw, capacity.raw, 0xA2);
+            add(materials.raw, capacity.raw, DrawMap_ColorCargoMaterial);
             add(materials.fuel, capacity.fuel, COLOR_GREEN);
             add(materials.gold, capacity.gold, COLOR_YELLOW);
         }
@@ -1008,7 +1018,12 @@ static DrawMap_StorageBars DrawMap_GetStorageBars(UnitInfo* unit, DrawMap_Comple
 
         if (cargo_type == Unit::CARGO_TYPE_RAW || cargo_type == Unit::CARGO_TYPE_FUEL ||
             cargo_type == Unit::CARGO_TYPE_GOLD) {
-            add(unit->storage, unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE), DrawMap_ColorStorageUnits);
+            const int32_t cargo_color = cargo_type == Unit::CARGO_TYPE_RAW    ? DrawMap_ColorCargoMaterial
+                                        : cargo_type == Unit::CARGO_TYPE_FUEL ? COLOR_GREEN
+                                                                              : COLOR_YELLOW;
+
+            add(unit->storage, unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE),
+                DrawMap_StorageBarCargoColors ? cargo_color : DrawMap_ColorStorageUnits);
         }
     }
 
@@ -1136,6 +1151,8 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const bool mark_full_storage = ResourceManager_GetSettings()->GetNumericValue("mark_full_storage") != 0;
     const bool storage_bar_buildings = ResourceManager_GetSettings()->GetNumericValue("storage_bar_buildings") != 0;
     const bool storage_bar_units = ResourceManager_GetSettings()->GetNumericValue("storage_bar_units") != 0;
+    const bool storage_bar_cargo_colors =
+        ResourceManager_GetSettings()->GetNumericValue("storage_bar_cargo_colors") != 0;
     const int32_t storage_bar_mining =
         std::clamp<int32_t>(ResourceManager_GetSettings()->GetNumericValue("storage_bar_mining", 3), 0, 3);
     const bool auto_badge = ResourceManager_GetSettings()->GetNumericValue("auto_badge", 1) != 0;
@@ -1144,9 +1161,9 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const int32_t color_auto_badge = read_color("color_auto_badge");
     const bool storage_switched =
         storage_bar_buildings != DrawMap_StorageBarBuildings || storage_bar_units != DrawMap_StorageBarUnits ||
-        storage_bar_mining != DrawMap_StorageBarMining || auto_badge != DrawMap_AutoBadge ||
-        color_storage_buildings != DrawMap_ColorStorageBuildings || color_storage_units != DrawMap_ColorStorageUnits ||
-        color_auto_badge != DrawMap_ColorAutoBadge;
+        storage_bar_cargo_colors != DrawMap_StorageBarCargoColors || storage_bar_mining != DrawMap_StorageBarMining ||
+        auto_badge != DrawMap_AutoBadge || color_storage_buildings != DrawMap_ColorStorageBuildings ||
+        color_storage_units != DrawMap_ColorStorageUnits || color_auto_badge != DrawMap_ColorAutoBadge;
 
     /* a switch that changed adds or removes the marker of every unit that could have one, so does an upgrade that
      * changed which units can be upgraded, and so does a color that changed
@@ -1203,6 +1220,7 @@ void DrawMap_UpdateOffBuildingMarkers() {
     DrawMap_MarkFullStorage = mark_full_storage;
     DrawMap_StorageBarBuildings = storage_bar_buildings;
     DrawMap_StorageBarUnits = storage_bar_units;
+    DrawMap_StorageBarCargoColors = storage_bar_cargo_colors;
     DrawMap_StorageBarMining = storage_bar_mining;
     DrawMap_AutoBadge = auto_badge;
     DrawMap_ColorStorageBuildings = color_storage_buildings;
@@ -2626,12 +2644,16 @@ void DrawMap_RenderSurveyDisplay(DrawMapBuffer* drawmap) {
 static constexpr int32_t DrawMap_RubbleCircleSize{38};
 static constexpr int32_t DrawMap_RubbleRingWidth{2};
 
+/* the same for the clear survey numbers (item 134) */
+static constexpr int32_t DrawMap_SurveyDiscSize{38};
+static constexpr int32_t DrawMap_SurveyRingWidth{2};
+
 /* Draws a text with its drawn pixels (not the font box, which has room for descenders below the digits) centered on
  * (center_x, center_y) of the window, with a black outline of one pixel around every pixel of the glyphs (all eight
- * neighbours), clipped to the window.
+ * neighbours), clipped to the window. \p scale makes every pixel of the glyphs and of the outline \p scale pixels wide.
  */
 static void DrawMap_RenderCenteredOutlinedText(WindowInfo* window, const char* text, double center_x, double center_y,
-                                               uint8_t text_color, uint8_t outline_color) {
+                                               uint8_t text_color, uint8_t outline_color, int32_t scale = 1) {
     const int32_t text_width = Text_GetWidth(text) + 2;
     const int32_t text_height = Text_GetHeight() + 2;
     /* the glyphs are drawn in one color on a background of another one, the drawn pixels are those that differ */
@@ -2660,26 +2682,39 @@ static void DrawMap_RenderCenteredOutlinedText(WindowInfo* window, const char* t
         return;
     }
 
+    /* x and y are in pixels of the drawing, the glyphs are \p scale times as large as in the font */
     const auto is_glyph = [&](int32_t x, int32_t y) {
-        return x >= 0 && y >= 0 && x < text_width && y < text_height && glyphs[y * text_width + x] != background;
+        if (x < 0 || y < 0) {
+            return false;
+        }
+
+        x /= scale;
+        y /= scale;
+
+        return x < text_width && y < text_height && glyphs[y * text_width + x] != background;
     };
 
+    const int32_t scaled_min_x = min_x * scale;
+    const int32_t scaled_min_y = min_y * scale;
+    const int32_t scaled_max_x = (max_x + 1) * scale - 1;
+    const int32_t scaled_max_y = (max_y + 1) * scale - 1;
+
     /* the upper left pixel of the drawn glyphs on the window, so that their middle is at the center */
-    const int32_t left = static_cast<int32_t>(std::lround(center_x - (max_x - min_x + 1) / 2.0));
-    const int32_t top = static_cast<int32_t>(std::lround(center_y - (max_y - min_y + 1) / 2.0));
+    const int32_t left = static_cast<int32_t>(std::lround(center_x - (scaled_max_x - scaled_min_x + 1) / 2.0));
+    const int32_t top = static_cast<int32_t>(std::lround(center_y - (scaled_max_y - scaled_min_y + 1) / 2.0));
     const int32_t window_width = WindowManager_MapWidth;
     const int32_t window_height = WindowManager_MapHeight;
 
-    /* the outline and the glyphs, one pixel around the box of the glyphs */
-    for (int32_t y = min_y - 1; y <= max_y + 1; ++y) {
-        const int32_t screen_y = top + y - min_y;
+    /* the outline and the glyphs, \p scale pixels around the box of the glyphs */
+    for (int32_t y = scaled_min_y - scale; y <= scaled_max_y + scale; ++y) {
+        const int32_t screen_y = top + y - scaled_min_y;
 
         if (screen_y < 0 || screen_y >= window_height) {
             continue;
         }
 
-        for (int32_t x = min_x - 1; x <= max_x + 1; ++x) {
-            const int32_t screen_x = left + x - min_x;
+        for (int32_t x = scaled_min_x - scale; x <= scaled_max_x + scale; ++x) {
+            const int32_t screen_x = left + x - scaled_min_x;
 
             if (screen_x < 0 || screen_x >= window_width) {
                 continue;
@@ -2689,13 +2724,76 @@ static void DrawMap_RenderCenteredOutlinedText(WindowInfo* window, const char* t
 
             if (is_glyph(x, y)) {
                 *pixel = text_color;
+                continue;
+            }
 
-            } else if (is_glyph(x - 1, y - 1) || is_glyph(x, y - 1) || is_glyph(x + 1, y - 1) || is_glyph(x - 1, y) ||
-                       is_glyph(x + 1, y) || is_glyph(x - 1, y + 1) || is_glyph(x, y + 1) || is_glyph(x + 1, y + 1)) {
+            /* a glyph pixel within the outline width, in the eight directions at the width of the outline */
+            bool is_outline = false;
+
+            for (int32_t dy = -1; dy <= 1 && !is_outline; ++dy) {
+                for (int32_t dx = -1; dx <= 1; ++dx) {
+                    if ((dx != 0 || dy != 0) && is_glyph(x + dx * scale, y + dy * scale)) {
+                        is_outline = true;
+
+                        break;
+                    }
+                }
+            }
+
+            if (is_outline) {
                 *pixel = outline_color;
             }
         }
     }
+}
+
+void DrawMap_RenderSurveyNumber(WindowInfo* window, int32_t grid_x, int32_t grid_y, int32_t value, uint8_t color) {
+    const int32_t tile_size = (GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
+    const double center_x = ((((grid_x * 64 + 32) << 16) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx);
+    const double center_y = ((((grid_y * 64 + 32) << 16) / Gfx_MapScalingFactor) - Gfx_MapWindowUly);
+
+    /* a large font, the biggest that fits the square, drawn twice as large on the big squares */
+    Text_SetFont(Gfx_ZoomLevel >= 48 ? GNW_TEXT_FONT_1 : (Gfx_ZoomLevel >= 32 ? GNW_TEXT_FONT_5 : GNW_TEXT_FONT_2));
+
+    const int32_t scale = Gfx_ZoomLevel >= 48 ? 2 : 1;
+    const std::string text = std::to_string(value);
+    const int32_t text_width = Text_GetWidth(text.c_str()) * scale;
+    const int32_t text_height = Text_GetHeight() * scale;
+
+    /* the dark disc is about the size of the big survey markers (38 of 64 pixels) and holds the number */
+    const int32_t diameter =
+        std::min(tile_size - 2, std::max((DrawMap_SurveyDiscSize * tile_size) / GFX_MAP_TILE_SIZE,
+                                         static_cast<int32_t>(std::ceil(std::hypot(text_width, text_height))) + 4));
+    const int32_t left = static_cast<int32_t>(std::lround(center_x - diameter / 2.0));
+    const int32_t top = static_cast<int32_t>(std::lround(center_y - diameter / 2.0));
+    const int32_t inner = diameter - 2 * DrawMap_SurveyRingWidth;
+
+    for (int32_t y = 0; y < diameter; ++y) {
+        const int32_t screen_y = top + y;
+
+        if (screen_y < 0 || screen_y >= WindowManager_MapHeight) {
+            continue;
+        }
+
+        for (int32_t x = 0; x < diameter; ++x) {
+            const int32_t screen_x = left + x;
+
+            if (screen_x < 0 || screen_x >= WindowManager_MapWidth) {
+                continue;
+            }
+
+            const int32_t dx = 2 * x + 1 - diameter;
+            const int32_t dy = 2 * y + 1 - diameter;
+            const int32_t distance = dx * dx + dy * dy;
+
+            if (distance <= diameter * diameter) {
+                window->buffer[screen_y * window->width + screen_x] =
+                    distance > inner * inner ? color : static_cast<uint8_t>(COLOR_BLACK);
+            }
+        }
+    }
+
+    DrawMap_RenderCenteredOutlinedText(window, text.c_str(), center_x, center_y, color, COLOR_BLACK, scale);
 }
 
 void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed) {

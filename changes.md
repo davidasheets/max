@@ -58,6 +58,14 @@ Contents:
   - The lobby says which versions cannot play together, and warns about a different build.
 - **Voices of teams 5-8 (#10):** teams 5-8 play their voice lines from WAV files when present, and are silent otherwise.
 
+### Landing site
+- **Start site info (#130):** the box of the landing site screen shows under "Mining station" the size of the map and the
+  squares between the mining station and the left, right, top and bottom edge (0 at an edge). It has a switch.
+- **Even/odd site button (#133):** a button under Cancel cycles All, Even and Odd. Even or Odd lets only the sites through
+  where the mining station lines up with the emphasised grid lines of that kind (the cursor snaps to the nearest one, other
+  squares show the no-go cursor), sets Grid Lines to Even or Odd. The choice is kept, and
+  it applies to every player who picks a site. It has a switch.
+
 ### Computer opponents
 - **Landing distance:** the "Computer opponent distance" slider (0-100% of the map diagonal) keeps computer opponents
   away from human landing sites. "Computers apart too" also keeps them apart from each other.
@@ -137,6 +145,7 @@ Each one can be switched off in Controls.
 | Default build speed (#44, #58) | Check boxes beside Build x1/x2/x4, one default for builders and one for factories. Every unit pick goes back to the checked speed. |
 | Factory menu | Opens on the unit being built and keeps the shown unit when the build rate changes. |
 | Follow (#42) | A unit follows another of your units at the offset it had, and keeps off squares on the leader's path or right in front of it. It stops when the target is gone or the follower gets another order. |
+| Turrets back on sentry (#143) | A gun turret, anti-aircraft turret, artillery turret or missile launcher of the player that was ordered to attack goes back on sentry by itself when the attack is over (the order of the Sentry button). Off by default; not in network games. |
 | Factory rally point (#118) | A Rally button in the popup menu of your factories (shipyard, vehicle plants, air plant, training hall): click it, then a map square. A finished unit leaves the factory by itself onto a free square next to it and moves to the rally point, or to the nearest free square within 5 squares of it (the square nearest to the factory wins, a square another unit of the factory chose this turn is skipped). A second click clears the point; a unit that finds no free square next to the factory waits as in the original. Not for computer players. A line and a small square show the point of the selected factory. Kept in saves. |
 | Move Units button (#43) | "Move" in the top bar continues every unit that ran out of movement with a path left. |
 | Tasks button (#50, #67) | "Tasks" in the top bar opens a panel of unfinished things (including idle factories) with counts. A line click selects the next unit of that kind, with a "k of n" box. Optional End Turn confirm. |
@@ -187,14 +196,12 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 - **Upgradeable buildings, Upgradeable units** [colour]: upgrade arrows on what can be upgraded to the researched values.
 - **Idle constructors, Idle engineers, Idle surveyors** [colour each]: stripes on idle builders.
 - **Grid lines**: Off, Even or Odd emphasised lines, dotted.
+- **Clear survey numbers** (#134): the survey display shows the amount of a square as a large number on a dark disc with
+  a ring, in the colour of the cargo (material tan, fuel green, gold yellow), where squares are at least 32 pixels wide.
 
 ### Status marks
 - **Mark range of selected, Mark all in range, Mark hidden in range** [colour] (#55, #56): a blinking target mark on
   your units in range of the selected enemy, of any visible enemy, or of enemies that cannot see them.
-- **Lost production X** (#48): X marks on mines whose complex loses that cargo this turn.
-- **Full storage badge** (#48): a FULL badge on stores of a full cargo.
-- **Storage bars: buildings, Storage bars: units, Mining bars** [colour] (#59): fill bars along the left of storage
-  buildings, mines and cargo units.
 - **Auto badge** [colour] (#60).
 - **Draw auto area** [colour] (#54, #80).
 - **Follow line** [colour] (#42, #80).
@@ -202,6 +209,14 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
   the point.
 - **Under attack marks** [colour] (#114): blinking marks on the minimap where your units were hit (a cross), destroyed
   (an X) and where the attacker was when visible (a square), for the last two turns of the team, drawn over the fog.
+
+### Storage marks
+- **Lost production X** (#48): X marks on mines whose complex loses that cargo this turn.
+- **Full storage badge** (#48): a FULL badge on stores of a full cargo.
+- **Storage bars: buildings, Storage bars: units, Mining bars** [colour] (#59): fill bars along the left of storage
+  buildings, mines and cargo units.
+- **Bars in cargo colours** (#136): the bars take the colour of what is stored (material tan, fuel green, gold yellow);
+  the colour buttons of the two Storage bars rows are dimmed while it is on.
 
 ### Panels and reports
 - **Unit info lines:** what a builder is building, turns left, material per turn, factory progress, mining output and
@@ -211,6 +226,7 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 - **Economy report** (#13): an Economy tab with history charts on the Reports screen.
 - **Research details** (#120): the Research Topics screen shows under each topic the research center turns still needed
   for the next level and all the turns spent on the topic so far.
+- **Start site info** (#130): the map size and the distances to the edges on the landing site screen.
 - **Message log filter** (#113): the Messages tab has a switch for each kind of message (Combat, Production, Chat, Other)
   and a double click on a message centres the map on it.
 
@@ -226,7 +242,7 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 - Each circle has a colour button (#80). The enemy circles have their own default colours (dark red, purple, teal).
 
 ### Other
-- The landing site label.
+- The landing site label (the box with the square of the mining station).
 - Survey toggle marks.
 - Debug views show AI builder lines, eco-sphere points, bulldozer lines and the names of finished builders.
 
@@ -281,9 +297,11 @@ All keys are on the Keys dialog:
 - **Colour buttons (#65, #80):** a colour button on every row with a colour opens a 32-colour grid to the right of the
   button. Colours follow Cancel and Done.
   - The ResetClr button (#81) puts back only the colours; Defaults puts back only the values.
+- **Displays:** pages Map markers, Status marks, Storage marks, Panels and reports, and Warnings.
 - **Controls:** pages Unit actions, Panel buttons and Moves (queued moves and the five auto unit move times).
 - **Rows for preferences:** Coordinated surveyors (Rules, Automation), Autosave backups (Rules, Safety, 1 to 50) and
-  the Random map button, Map editor buttons and Loadouts button switches (Controls, Panel buttons) have a row.
+  the Random map button, Map editor buttons, Loadouts button and Even/odd site button switches (Controls, Panel buttons)
+  have a row.
 - **Settings file:** `settings.json` is merged on install instead of overwritten.
 
 ---

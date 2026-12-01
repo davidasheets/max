@@ -10,6 +10,8 @@ A short tour for players, screen by screen. Everything new can be switched off, 
   four); network games take 8 players too.
 - **Maps.** Play custom maps (Custom on the Planet Select screen), make a random map (Generate, with a live preview), or
   draw your own in the map editor (Edit): land, water and rock brushes, coastlines drawn for you, undo and redo.
+- **Landing site.** The box on the site screen also shows the map size and how far the mining station is from each
+  edge; a button under Cancel limits the sites to the even or odd ones that line up with the emphasised grid lines.
 - **Computer opponents.** Choose each computer's clan and strategy, keep them away from your landing site (Computer
   opponent distance), or place them yourself (Pick computer sites).
 - **Loadouts.** Save and load your Purchase Menu shopping as a loadout, and give each computer player a loadout of its
@@ -25,6 +27,8 @@ A short tour for players, screen by screen. Everything new can be switched off, 
 - **Follow.** A unit follows another of your units at the same distance.
 - **Rally point.** Rally in a factory's menu, then a map square: the factory's finished units leave by themselves and
   go there (or to the nearest free square).
+- **Turrets back on sentry** (Controls, off by default): a turret that you ordered to attack goes back on sentry when
+  the attack is over.
 - **Top bar.** Move continues every unit that still has a path; Tasks lists unfinished things (waiting builders, idle
   builders and surveyors, idle factories, damaged units ...) and jumps to them; End Turn can ask first.
 - **Cycle buttons.** Next to Play/Pause: pick a kind (W waiting builders, B idle builders, S idle surveyors, D damaged,
@@ -46,7 +50,8 @@ An Auto button in the unit's menu (rules on the Rules dialog, Automation page):
 ## Seeing what happens
 
 - **Map marks** (Displays): switched-off buildings, debris with its value, upgradeable buildings and units, idle
-  builders, grid lines, storage and mining bars, an "A" on auto units, lost production, full stores.
+  builders, grid lines, storage and mining bars (in the colour of what is stored, if you like), an "A" on auto units,
+  lost production, full stores. Survey numbers can be drawn large and clear.
 - **Danger marks:** your units in range of an enemy blink when an enemy is selected (or always); held keys draw the
   ground, air and scan ranges of all your units or of the enemy's.
 - **Under attack marks:** the minimap blinks where your units were hit or lost since your last turn.

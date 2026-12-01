@@ -5790,6 +5790,22 @@
 					"ru-RU": "Нажмите эту кнопку чтобы возвратиться в меню грузов ."
 				}
 			},
+			"SITE_PARITY": {
+				"coordinates": {
+					"ux": 41,
+					"uy": 276,
+					"lx": 99,
+					"ly": 294
+				},
+				"text": {
+					"en-US": "Limits the landing sites to those where the mining station lines up with the even or odd grid lines: All, Even or Odd. Even and Odd also set the Grid Lines display.",
+					"fr-FR": "Limite les sites d'atterrissage à ceux où la station minière s'aligne sur les lignes de grille paires ou impaires : Tous, Pair ou Impair. Pair et Impair règlent aussi l'affichage Lignes de grille.",
+					"de-DE": "Beschränkt die Landeplätze auf solche, bei denen das Bergwerk an den geraden oder ungeraden Gitterlinien ausgerichtet ist: Alle, Gerade oder Ungerade. Gerade und Ungerade stellen auch die Anzeige Gitterlinien ein.",
+					"it-IT": "Limita i siti di atterraggio a quelli in cui la stazione mineraria è allineata alle linee pari o dispari della griglia: Tutti, Pari o Dispari. Pari e Dispari impostano anche la visualizzazione Linee griglia.",
+					"es-ES": "Limita los sitios de aterrizaje a aquellos en que la estación minera se alinea con las líneas pares o impares de la cuadrícula: Todos, Par o Impar. Par e Impar también ajustan la pantalla Líneas cuadrícula.",
+					"ru-RU": "Ограничивает места посадки теми, где шахта совпадает с чётными или нечётными линиями сетки: Все, Чет или Нечет. «Чет» и «Нечет» также задают отображение «Линии сетки»."
+				}
+			},
 			"MAP_WINDOW": {
 				"coordinates": {
 					"ux": 179,

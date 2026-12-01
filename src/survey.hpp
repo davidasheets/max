@@ -24,7 +24,9 @@
 
 #include "unitinfo.hpp"
 
-void Survey_RenderMarker(WindowInfo* window, int32_t grid_x, int32_t grid_y, uint16_t material_type);
+/* \p clear_numbers draws the amount as a large outlined number where the squares are wide enough (item 134) */
+void Survey_RenderMarker(WindowInfo* window, int32_t grid_x, int32_t grid_y, uint16_t material_type,
+                         bool clear_numbers = false);
 void Survey_SurveyArea(UnitInfo* unit, int32_t radius);
 void Survey_RenderMarkers(uint16_t team, int32_t grid_ulx, int32_t grid_uly, int32_t grid_lrx);
 /* whether the survey display shows a marker on the square for \p team, if the display is on */

@@ -4958,6 +4958,9 @@ void UnitInfo::ProgressFire() {
         if (speed > 0) {
             ScheduleDelayedTasks(true);
         }
+
+        /* item 143: the attack of the turret is over */
+        UnitsManager_ReturnTurretToSentry(this);
     }
 }
 

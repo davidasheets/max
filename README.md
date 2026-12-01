@@ -902,7 +902,7 @@ off in network games. The network protocol version is 5, older versions cannot j
 
 ### Displays dialog
 
-The Displays... button opens the displays, on four pages. Each row with a color has the color button described above;
+The Displays... button opens the displays, on five pages. Each row with a color has the color button described above;
 the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `settings.json` (see Overlay colors).
 
 | Page | Row in the dialog | Setting | What it does |
@@ -918,25 +918,28 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Map markers | Idle Engineers [color] | `mark_idle_engineers` (0) | the same for engineers |
 | Map markers | Idle Surveyors [color] | `mark_idle_surveyors` (0) | the same for surveyors that are not on auto survey |
 | Map markers | Grid Lines | `grid_emphasis` (0) | the grid lines that are emphasized while the Grid button is on: Off, Even, Odd, see Grid line emphasis |
+| Map markers | Clear survey numbers | `clear_survey_numbers` (1) | the amounts of the survey display as large numbers in the color of the cargo, see Clear survey numbers |
 | Status marks | Mark range of selected [color] | `mark_in_selected_enemy_range` (1) | your units that the selected enemy unit can fire at get a blinking target mark, see Units in enemy range blink |
 | Status marks | Mark all in range [color] | `mark_in_enemy_range` (0) | your units that any enemy you can see can fire at get the mark (the color of the row above) |
 | Status marks | Mark hidden in range [color] | `mark_hidden_in_enemy_range` (0) | your units in range of an enemy that has not spotted them get the mark in its own color |
-| Status marks | Lost production X | `mark_lost_production` (1) | an X per cargo that a mining station loses, see Wasted production markers |
-| Status marks | Full storage badge | `mark_full_storage` (1) | a FULL badge on storage buildings of a complex with a full store |
-| Status marks | Storage bars: buildings [color] | `storage_bar_buildings` (0) | a bar along the left edge of storages and mining stations, see Storage bars |
-| Status marks | Storage bars: units [color] | `storage_bar_units` (0) | a bar on units that carry cargo |
-| Status marks | Mining bars | `storage_bar_mining` (3) | what the bar of a mining station shows: Material, Fuel, Gold or All three (needs Storage bars: buildings) |
 | Status marks | Auto badge [color] | `auto_badge` (1) | a small A on your units that are on auto, see Auto badge |
 | Status marks | Draw auto area [color] | `auto_area_draw` (1) | the rectangle of the work area of the selected auto unit, yellow unless another color is picked (`color_auto_area`), see Auto unit areas |
 | Status marks | Follow line [color] | `follow_line` (1) | the thin line from the selected follower to the unit it follows, yellow unless another color is picked (`color_follow_line`), see Follow (not in network games) |
 | Status marks | Rally point line [color] | `rally_line` (1) | the thin line and the small square that show the rally point of the selected factory, green unless another color is picked (`color_rally_point`), see Factory rally points |
 | Status marks | Under attack marks [color] | `minimap_attack_markers` (1) | blinking marks on the minimap where your units were hit, red unless another color is picked (`color_attack_markers`), see Under attack marks |
+| Storage marks | Lost production X | `mark_lost_production` (1) | an X per cargo that a mining station loses, see Wasted production markers |
+| Storage marks | Full storage badge | `mark_full_storage` (1) | a FULL badge on storage buildings of a complex with a full store |
+| Storage marks | Storage bars: buildings [color] | `storage_bar_buildings` (0) | a bar along the left edge of storages and mining stations, see Storage bars (the color button is dimmed while Bars in cargo colors is on) |
+| Storage marks | Storage bars: units [color] | `storage_bar_units` (0) | a bar on units that carry cargo (the color button is dimmed while Bars in cargo colors is on) |
+| Storage marks | Bars in cargo colors | `storage_bar_cargo_colors` (0) | the bars take the color of what is stored instead of the colors of the two rows above, see Storage bars |
+| Storage marks | Mining bars | `storage_bar_mining` (3) | what the bar of a mining station shows: Material, Fuel, Gold or All three (needs Storage bars: buildings) |
 | Panels, reports | Unit info lines | `unit_info_lines` (1) | the extra lines of the unit info window, only the two status lines of the original are left when off |
 | Panels, reports | Upgrade cost hints | `upgrade_cost_hints` (1) | the cost shown over Upgrade and Upgrade All in the popup menu |
 | Panels, reports | Turn overview | `turn_overview` (0) | a summary of the last turn in the corner window, see Turn overview |
 | Panels, reports | Economy report | `economy_report` (1) | the Economy tab of the Reports screen (the numbers are still recorded), see Economy report |
 | Panels, reports | Message log filter | `message_filter` (1) | a switch for each kind of message on the Messages tab of the Reports screen and a double click that centers the map, see Message log filter (the kinds shown are kept in `message_filter_mask`) |
 | Panels, reports | Research details | `research_details` (1) | the turns still needed for the next level and the turns spent so far under each topic of the Research Topics screen, see Research details
+| Panels, reports | Start site info | `site_info` (1) | the size of the map and the distances to its edges under the mining station label of the landing site screen, see Landing site |
 | Warnings | Trapped Builders | `warn_trapped_builder` (1) | see Warnings |
 | Warnings | Debris Overflow | `warn_debris_overflow` (1) | see Warnings |
 | Warnings | End turn confirm | `end_turn_confirm` (0) | End Turn asks how many things are unfinished and whether to end the turn anyway, see End turn checklist |
@@ -958,6 +961,7 @@ start or the end of the turn, and Queued moves).
 | Unit actions | Default build speed | `build_rate_checkboxes` (1) | the checkboxes beside Build x1, x2 and x4 in the build menus, and the default speeds they set (`default_build_rate_builder`, `default_build_rate_factory`), see Default build speed |
 | Unit actions | Follow button | `follow_button` (1) | a Follow button in the popup menu of mobile units, see Follow (not in network games) |
 | Unit actions | Factory rally point | `factory_rally` (1) | a Rally button in the popup menu of your factories, and finished units that leave the factory by themselves and go to its rally point, see Factory rally points |
+| Unit actions | Turrets back on sentry | `auto_sentry_turrets` (0) | a turret that you ordered to attack goes back on sentry when the attack is over, see Turrets back on sentry (not in network games) |
 | Panel buttons | Unit cycle buttons | `cycle_buttons` (1) | the three buttons next to the unit picture that select the units of a kind one after the other, see Unit cycle buttons |
 | Panel buttons | Tasks button | `end_turn_checklist` (1) | the drop-down button left of End Turn that lists what is unfinished, see End turn checklist |
 | Panel buttons | Move units button | `move_units_button` (1) | the Move button that makes units with a move to finish move now, see Move units button |
@@ -966,6 +970,7 @@ start or the end of the turn, and Queued moves).
 | Panel buttons | Random map button | `random_map_button` (1) | the Generate button of the Custom Maps screen, see Random maps |
 | Panel buttons | Map editor buttons | `map_editor_button` (1) | the Edit and Open buttons of the Custom Maps screen (and the click on the preview), see Editing maps |
 | Panel buttons | Loadouts button | `ai_loadout_button` (1) | the Loadouts button of the Choose Player screen, see Loadouts |
+| Panel buttons | Even/odd site button | `start_site_parity_button` (1) | the button under Cancel of the landing site screen that limits the sites to even or odd ones (the choice is `start_site_parity`, 0 to 2), see Landing site |
 | Moves | Other units move at | `queued_moves_time` (1) | Start of turn (0) or End of turn (1, as in the original game) for the queued moves of your units that are not on Auto, see Queued moves |
 | Moves | Scouts move at | `auto_move_time_scouts` (0) | Start of turn (0) or End of turn (1) for scouts, AWACs and fast boats on Auto, see Auto units move at the start or the end of the turn |
 | Moves | Surveyors move at | `auto_move_time_surveyors` (0) | the same for surveyors on Auto survey |
@@ -1171,7 +1176,8 @@ the grid line at the left of every column with an even map x, and the line at th
 in a darker shade of the grid color, and two pixels thick when a square is at least 32 pixels wide. Odd does the same
 for the odd columns and rows. The other lines are dotted then, so that the two kinds are easy to tell apart. The
 pattern follows the map coordinates, so it stays put while scrolling. The setting
-is `grid_emphasis` in the `PREFERENCES` section of `settings.json`: 0 for off, 1 for even and 2 for odd.
+is `grid_emphasis` in the `PREFERENCES` section of `settings.json`: 0 for off, 1 for even and 2 for odd. The landing site
+screen has a button that restricts the sites to the ones that line up with these lines, see Landing site.
 
 ### Landing site
 
@@ -1179,6 +1185,26 @@ While you pick your landing site at the start of a game, the box next to the map
 shows "Mining station:" and the square that the upper left corner of your starting mining station will take when you
 land on the square under the mouse (shown only where a landing is possible). The game places the resources after every
 team has landed, with enough material and fuel at each landing site, so the mining station always goes there.
+
+With Start site info (`site_info`, Displays, Panels, reports; on by default) the box has two more lines under the
+label: the size of the map ("Map 112 x 112") and the number of squares between the mining station and each edge of the
+map ("Left 73  Right 37  Top 111  Bottom 0"). The mining station takes two squares in each direction: Left is the number
+of squares left of its left column, Right the number right of its right column, the same for Top and Bottom, so that a
+mining station against an edge has 0 there and Left + Right + 2 is the width of the map. With the switch off the box
+shows the label only.
+
+The button under Cancel on the left of the screen (Even/odd site button, `start_site_parity_button`, Controls, Panel
+buttons; on by default) cycles All, Even and Odd, shown on the button. With Even or Odd only the sites where the mining
+station lines up with the emphasized grid lines of that kind can be landed on, so that the buildings you start with fit
+the lines (see Grid line emphasis): the upper left square x, y of the station, counted from 0 as the grid is (the label
+shows it from 1, so the sites of Even show odd numbers), must be even in both directions for Even and odd in both for
+Odd, which puts both outer edges of the station on emphasized lines. The cursor snaps to the nearest such site (the
+neighbor on the side of the mouse in the direction that is off, or the other one when that is no site) and the other
+squares show the no-go cursor. Choosing Even or Odd also sets Grid Lines (`grid_emphasis`) to Even or Odd, so that the
+lines the station lines up with are the emphasized ones once the Grid button is on in the game (the site screen is zoomed
+too far out to show them); All leaves Grid Lines as it was and the restriction is gone. The choice is kept
+in `start_site_parity` (0 All, 1 Even, 2 Odd) and applies to every player who picks a site, also in hot seat games. With
+the switch off there is no button and any site can be picked. Computer players choose their sites as before.
 
 ### Landing sites of computer players
 
@@ -1191,6 +1217,16 @@ from the computer players that landed before it. The check box Pick computer sit
 you select the starting location of every computer player yourself, one after the other, once the human players have
 landed; the distance rules do not apply to the sites you pick, and Escape on the map leaves that computer player to its
 own choice.
+
+### Clear survey numbers
+
+The numbers of the survey display (the amount of material, fuel or gold on a surveyed square) are small and part of the
+marker picture. With Clear survey numbers (`clear_survey_numbers`, Displays, Map markers; on by default) squares that are at
+least 32 pixels wide show the amount as a large number on a dark disc with a ring, in the color of the cargo: material tan,
+fuel green, gold yellow (the colors of the bars of mining stations, see Storage bars). The squares that are surveyed
+and hold nothing keep the empty circle of the original markers, and so do the markers where the squares are smaller than
+32 pixels (zoomed out), where there is no room for a number. With the switch off the survey display looks as in the
+original game.
 
 ### Survey toggle key
 
@@ -1359,10 +1395,23 @@ gold get a bar of the same look that shows their cargo against their capacity: c
 constructors, engineers, repair units and supply trucks. Transports of units are left out, and so are units that are
 inside another unit. The color is Unit Storage, set by the color button of its row (`color_storage_units`, lavender by default).
 
+With Bars in cargo colors (`storage_bar_cargo_colors`, off by default, right under the two Storage bars rows) the bars of
+buildings and units take the color of what is stored, instead of the colors of those rows: material tan, fuel green, gold
+yellow, the fixed colors that the bars of mining stations that show all three already use. While it is on the color buttons
+of the two Storage bars rows are dimmed and do nothing (their colors are kept for when it is off again).
+
 Everything else that is drawn at the left edge of a picture moves right by the width of the bars (and one pixel of
 space): the target mark of units in enemy range, the X mark of lost material on mining stations and the auto badge. The
 bars are drawn on the unit's own picture only and are left out where a square is smaller than 16 pixels (zoomed far
 out). Both switches only change the display.
+
+### Turrets back on sentry
+
+With Turrets back on sentry (`auto_sentry_turrets`, Controls, Unit actions; off by default) a gun turret, anti-aircraft
+turret, artillery turret or missile launcher of yours that you ordered to attack goes back on sentry by itself when the
+attack is over, with the order of the Sentry button. A turret that was on sentry before the order goes back to it anyway; the
+switch also puts back the turret that you had taken off sentry. It does not apply to computer players, and it is not used in
+network games, where the end of an attack is simulated on every computer.
 
 ### Auto badge
 

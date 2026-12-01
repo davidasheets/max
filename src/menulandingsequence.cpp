@@ -21,7 +21,11 @@
 
 #include "menulandingsequence.hpp"
 
+#include <algorithm>
+
 #include "game_manager.hpp"
+#include "resource_manager.hpp"
+#include "settings.hpp"
 #include "sound_manager.hpp"
 #include "window_manager.hpp"
 
@@ -34,6 +38,7 @@ MenuLandingSequence::MenuLandingSequence()
       image_2(nullptr),
       button_1(nullptr),
       button_2(nullptr),
+      button_3(nullptr),
       time_stamp(0),
       step_size(20) {}
 
@@ -45,6 +50,9 @@ void MenuLandingSequence::DeleteButtons() {
 
     delete button_2;
     button_2 = nullptr;
+
+    delete button_3;
+    button_3 = nullptr;
 }
 
 void MenuLandingSequence::Deinit() {
@@ -93,7 +101,35 @@ void MenuLandingSequence::Init(bool enable_controls) {
         button_2->SetCaption(_(773a));
         button_2->RegisterButton(panel_bottom->id);
         button_2->Enable();
+
+        UpdateParityButton();
     }
+}
+
+void MenuLandingSequence::UpdateParityButton() {
+    const auto settings = ResourceManager_GetSettings();
+
+    delete button_3;
+    button_3 = nullptr;
+
+    if (!panel_bottom || !settings->GetNumericValue("start_site_parity_button", 1)) {
+        return;
+    }
+
+    const double scale = WindowManager_GetScale();
+    const int32_t parity = std::clamp<int32_t>(settings->GetNumericValue("start_site_parity", 0), 0, 2);
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    button_3 = new (std::nothrow) Button(PNLCAN_U, PNLCAN_D, 40 * scale, 276 * scale);
+    button_3->SetRValue(MENU_LANDING_KEY_PARITY);
+    button_3->SetPValue(GNW_INPUT_PRESS + MENU_LANDING_KEY_PARITY);
+    button_3->SetSfx(NHELP0);
+    button_3->SetCaption(parity == 0 ? _(de9d) : parity == 1 ? _(d770) : _(d771));
+    button_3->RegisterButton(panel_bottom->id);
+    button_3->Enable();
+
+    win_draw_rect(panel_bottom->id, &panel_bottom->window);
 }
 
 void MenuLandingSequence::AnimateStep(int32_t offset) {

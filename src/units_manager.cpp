@@ -2318,6 +2318,32 @@ void UnitsManager_SetNewOrderInt(UnitInfo* unit, const UnitOrderType order, cons
     }
 }
 
+/* a turret of a human player that goes back on sentry when its attack is over (item 143): the turrets that attack and
+ * can stand on sentry; the order sent to the other computers in network games would come on top of the end of the
+ * attack that they simulate themselves, so the preference is not used there
+ */
+static bool UnitsManager_IsAutoSentryTurret(UnitInfo* unit) {
+    const ResourceID type = unit->GetUnitType();
+
+    return !Remote_IsNetworkGame && (type == GUNTURRT || type == ANTIAIR || type == ARTYTRRT || type == ANTIMSSL) &&
+           unit->hits > 0 && UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER &&
+           ResourceManager_GetSettings()->GetNumericValue("auto_sentry_turrets") != 0;
+}
+
+void UnitsManager_ReturnTurretToSentry(UnitInfo* unit) {
+    if (!UnitsManager_IsAutoSentryTurret(unit) || unit->GetOrder() != ORDER_AWAIT) {
+        return;
+    }
+
+    unit->path = nullptr;
+
+    UnitsManager_SetNewOrder(unit, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
+
+    if (GameManager_SelectedUnit == unit) {
+        GameManager_UpdateInfoDisplay(unit);
+    }
+}
+
 void UnitsManager_SetNewOrder(UnitInfo* unit, const UnitOrderType order, const UnitOrderStateType state) {
     UnitsManager_SetNewOrderInt(unit, order, state);
 
@@ -4139,6 +4165,10 @@ bool UnitsManager_PursueEnemy(UnitInfo* unit) {
 
                 } else if (UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_ELIMINATED) {
                     enemy_unit = nullptr;
+
+                } else if (unit->shots <= 0 && UnitsManager_IsAutoSentryTurret(unit)) {
+                    /* item 143: a turret that is out of shots this turn ends its attack */
+                    enemy_unit = nullptr;
                 }
 
             } else {
@@ -4190,6 +4220,10 @@ bool UnitsManager_PursueEnemy(UnitInfo* unit) {
                 UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_CLEAR_PATH);
 
                 unit->ScheduleDelayedTasks(false);
+
+                /* item 143: the attack of the turret is over (target destroyed or gone, out of range or out of shots)
+                 */
+                UnitsManager_ReturnTurretToSentry(unit);
 
                 if (GameManager_SelectedUnit == unit) {
                     GameManager_UpdateInfoDisplay(unit);

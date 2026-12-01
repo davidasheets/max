@@ -69,6 +69,12 @@ void DrawMap_RenderSurveyDisplay(DrawMapBuffer* drawmap);
  * and the survey display shows a marker with a value.
  */
 void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed);
+/* the clear style of the survey numbers (item 134): the amount of the square \p value in the color \p color on a dark
+ * disc with a ring, centered on the square; for the zoom levels where the markers of the original game show a number
+ * (more than 16 pixels per square)
+ */
+constexpr int32_t DRAWMAP_CLEAR_SURVEY_MIN_ZOOM{17};
+void DrawMap_RenderSurveyNumber(WindowInfo* window, int32_t grid_x, int32_t grid_y, int32_t value, uint8_t color);
 void DrawMap_RedrawDirtyZones();
 bool DrawMap_IsInsideBounds(Rect* bounds);
 void DrawMap_ClearDirtyZones();

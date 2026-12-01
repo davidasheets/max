@@ -14648,6 +14648,118 @@
 			"it-IT": "Rapporto bug non riuscito: %s",
 			"es-ES": "Falló el informe de error: %s",
 			"ru-RU": "Не удалось создать отчёт об ошибке: %s"
+		},
+		"de96": {
+			"en-US": "Storage marks",
+			"fr-FR": "Marques de stock",
+			"de-DE": "Lagermarker",
+			"it-IT": "Segni magazzino",
+			"es-ES": "Marcas de almacén",
+			"ru-RU": "Метки хранилищ"
+		},
+		"de97": {
+			"en-US": "Start site info",
+			"fr-FR": "Infos site de départ",
+			"de-DE": "Startplatz-Info",
+			"it-IT": "Info sito di partenza",
+			"es-ES": "Info sitio inicial",
+			"ru-RU": "Инфо о старте"
+		},
+		"de98": {
+			"en-US": "Yes: while you pick your landing site, the box at the lower left of the map also shows the size of the map and how many squares lie between the mining station and the left, right, top and bottom edge of the map. No: the box shows only the position.",
+			"fr-FR": "Oui : pendant le choix du site d'atterrissage, la boîte en bas à gauche de la carte indique aussi la taille de la carte et le nombre de cases entre la station minière et les bords gauche, droit, haut et bas de la carte. Non : la boîte n'indique que la position.",
+			"de-DE": "Ja: Während Sie den Landeplatz wählen, zeigt das Feld unten links auf der Karte auch die Kartengröße und wie viele Felder zwischen dem Bergwerk und dem linken, rechten, oberen und unteren Kartenrand liegen. Nein: Das Feld zeigt nur die Position.",
+			"it-IT": "Sì: mentre scegli il sito di atterraggio, il riquadro in basso a sinistra della mappa mostra anche la dimensione della mappa e quante caselle ci sono tra la stazione mineraria e i bordi sinistro, destro, superiore e inferiore della mappa. No: il riquadro mostra solo la posizione.",
+			"es-ES": "Sí: mientras eliges el sitio de aterrizaje, el recuadro de la esquina inferior izquierda del mapa muestra también el tamaño del mapa y cuántas casillas hay entre la estación minera y los bordes izquierdo, derecho, superior e inferior del mapa. No: el recuadro solo muestra la posición.",
+			"ru-RU": "Да: при выборе места посадки рамка внизу слева на карте показывает также размер карты и число клеток между шахтой и левым, правым, верхним и нижним краем карты. Нет: рамка показывает только положение."
+		},
+		"de99": {
+			"en-US": "Map %i x %i",
+			"fr-FR": "Carte %i x %i",
+			"de-DE": "Karte %i x %i",
+			"it-IT": "Mappa %i x %i",
+			"es-ES": "Mapa %i x %i",
+			"ru-RU": "Карта %i x %i"
+		},
+		"de9a": {
+			"en-US": "Left %i  Right %i  Top %i  Bottom %i",
+			"fr-FR": "Gauche %i  Droite %i  Haut %i  Bas %i",
+			"de-DE": "Links %i  Rechts %i  Oben %i  Unten %i",
+			"it-IT": "Sinistra %i  Destra %i  Alto %i  Basso %i",
+			"es-ES": "Izq. %i  Der. %i  Arriba %i  Abajo %i",
+			"ru-RU": "Слева %i  Справа %i  Сверху %i  Снизу %i"
+		},
+		"de9b": {
+			"en-US": "Even/odd site button",
+			"fr-FR": "Bouton site pair/impair",
+			"de-DE": "Gerade/ungerade Plätze",
+			"it-IT": "Pulsante sito pari/dispari",
+			"es-ES": "Botón sitio par/impar",
+			"ru-RU": "Кнопка чёт/нечет"
+		},
+		"de9c": {
+			"en-US": "Yes: the screen where you pick your landing site has a button under Cancel that limits the sites to those where the mining station lines up with the grid lines: All, Even or Odd. Even and Odd also set the Grid Lines row of the Displays. The choice is kept. No: no button, every site can be picked.",
+			"fr-FR": "Oui : l'écran de choix du site d'atterrissage a sous Annuler un bouton qui limite les sites à ceux où la station minière s'aligne sur les lignes de grille : Tous, Pair ou Impair. Pair et Impair règlent aussi la ligne Lignes de grille des Affichages. Le choix est conservé. Non : pas de bouton, tous les sites sont possibles.",
+			"de-DE": "Ja: Der Bildschirm zur Wahl des Landeplatzes hat unter Abbruch einen Knopf, der die Plätze auf solche beschränkt, bei denen das Bergwerk an den Gitterlinien ausgerichtet ist: Alle, Gerade oder Ungerade. Gerade und Ungerade setzen auch die Zeile Gitterlinien der Anzeigen. Die Wahl bleibt erhalten. Nein: kein Knopf, jeder Platz ist wählbar.",
+			"it-IT": "Sì: la schermata di scelta del sito di atterraggio ha sotto Annulla un pulsante che limita i siti a quelli in cui la stazione mineraria è allineata alle linee della griglia: Tutti, Pari o Dispari. Pari e Dispari impostano anche la riga Linee griglia delle Visualizzazioni. La scelta viene ricordata. No: nessun pulsante, ogni sito è valido.",
+			"es-ES": "Sí: la pantalla de elección del sitio de aterrizaje tiene bajo Cancelar un botón que limita los sitios a aquellos en que la estación minera se alinea con las líneas de la cuadrícula: Todos, Par o Impar. Par e Impar también ajustan la fila Líneas cuadrícula de las Pantallas. La elección se conserva. No: sin botón, se puede elegir cualquier sitio.",
+			"ru-RU": "Да: на экране выбора места посадки под кнопкой «Отмена» есть кнопка, ограничивающая места теми, где шахта совпадает с линиями сетки: Все, Чет или Нечет. «Чет» и «Нечет» также задают строку «Линии сетки» экранов. Выбор сохраняется. Нет: кнопки нет, можно выбрать любое место."
+		},
+		"de9d": {
+			"en-US": "All",
+			"fr-FR": "Tous",
+			"de-DE": "Alle",
+			"it-IT": "Tutti",
+			"es-ES": "Todos",
+			"ru-RU": "Все"
+		},
+		"de9e": {
+			"en-US": "Clear survey numbers",
+			"fr-FR": "Chiffres de prospection nets",
+			"de-DE": "Klare Suchzahlen",
+			"it-IT": "Numeri esplorazione chiari",
+			"es-ES": "Números de sondeo claros",
+			"ru-RU": "Чёткие числа разведки"
+		},
+		"de9f": {
+			"en-US": "Yes: in the survey display the amount of material, fuel and gold on a square is written as a large number with a dark outline in the color of the cargo, when the squares are at least 32 pixels wide. No: the small numbers of the original markers.",
+			"fr-FR": "Oui : dans l'affichage de prospection, la quantité de minerai, de carburant et d'or d'une case s'écrit en grand chiffre cerné de sombre, dans la couleur de la cargaison, quand les cases font au moins 32 pixels. Non : les petits chiffres des marqueurs d'origine.",
+			"de-DE": "Ja: In der Suchanzeige steht die Menge an Material, Treibstoff und Gold eines Feldes als große Zahl mit dunkler Kontur in der Farbe der Ladung, wenn die Felder mindestens 32 Pixel breit sind. Nein: die kleinen Zahlen der Original-Markierungen.",
+			"it-IT": "Sì: nella visualizzazione di esplorazione la quantità di materiale, combustibile e oro di una casella è scritta come un numero grande con contorno scuro nel colore del carico, quando le caselle sono larghe almeno 32 pixel. No: i piccoli numeri dei marcatori originali.",
+			"es-ES": "Sí: en la vista de sondeo la cantidad de materiales, combustible y oro de una casilla se escribe como un número grande con contorno oscuro en el color de la carga, cuando las casillas miden al menos 32 píxeles. No: los números pequeños de los marcadores originales.",
+			"ru-RU": "Да: в режиме разведки количество сырья, бензина и золота на клетке пишется крупным числом с тёмным контуром цвета груза, если клетки не уже 32 пикселей. Нет: мелкие числа исходных меток."
+		},
+		"dea0": {
+			"en-US": "Bars in cargo colors",
+			"fr-FR": "Barres aux couleurs cargaison",
+			"de-DE": "Balken in Frachtfarben",
+			"it-IT": "Barre nei colori del carico",
+			"es-ES": "Barras en colores de carga",
+			"ru-RU": "Полосы в цветах груза"
+		},
+		"dea1": {
+			"en-US": "Yes: the storage bars take the color of what is stored: material tan, fuel green, gold yellow, as on the bars of mining stations. The color buttons of the two storage bar rows are dimmed. No: the bars use the colors of those buttons.",
+			"fr-FR": "Oui : les barres de stockage prennent la couleur de ce qui est stocké : minerai beige, carburant vert, or jaune, comme sur les barres des stations minières. Les boutons de couleur des deux lignes de barres sont grisés. Non : les barres utilisent les couleurs de ces boutons.",
+			"de-DE": "Ja: Die Lagerbalken haben die Farbe des Gelagerten: Material beige, Treibstoff grün, Gold gelb, wie die Balken der Bergwerke. Die Farbknöpfe der beiden Lagerbalken-Zeilen sind abgeblendet. Nein: Die Balken haben die Farben dieser Knöpfe.",
+			"it-IT": "Sì: le barre di magazzino prendono il colore di ciò che contengono: materiale beige, combustibile verde, oro giallo, come le barre delle stazioni minerarie. I pulsanti colore delle due righe delle barre sono attenuati. No: le barre usano i colori di quei pulsanti.",
+			"es-ES": "Sí: las barras de almacén toman el color de lo almacenado: materiales beige, combustible verde, oro amarillo, como las barras de las estaciones mineras. Los botones de color de las dos filas de barras aparecen atenuados. No: las barras usan los colores de esos botones.",
+			"ru-RU": "Да: полосы хранилищ берут цвет хранимого: сырьё бежевое, бензин зелёный, золото жёлтое, как полосы шахт. Кнопки цвета двух строк полос затемнены. Нет: полосы используют цвета этих кнопок."
+		},
+		"dea2": {
+			"en-US": "Turrets back on sentry",
+			"fr-FR": "Tourelles en faction",
+			"de-DE": "Türme zurück auf Wache",
+			"it-IT": "Torrette di nuovo di guardia",
+			"es-ES": "Torretas de nuevo en guardia",
+			"ru-RU": "Башни снова на страже"
+		},
+		"dea3": {
+			"en-US": "Yes: a turret of yours that you ordered to attack (gun turret, anti-aircraft, artillery or missile launcher) goes back on sentry by itself when the attack is over. No: it waits for orders. Not in network games.",
+			"fr-FR": "Oui : une tourelle à vous à qui vous avez ordonné d'attaquer (canon, antiaérien, artillerie ou lance-missiles) se remet en faction d'elle-même à la fin de l'attaque. Non : elle attend des ordres. Pas dans les parties en réseau.",
+			"de-DE": "Ja: Ein Turm von Ihnen, dem Sie einen Angriff befohlen haben (Geschütz, Flugabwehr, Artillerie oder Raketenwerfer), geht nach dem Angriff von selbst wieder auf Wache. Nein: Er wartet auf Befehle. Nicht in Netzwerkspielen.",
+			"it-IT": "Sì: una tua torretta a cui hai ordinato di attaccare (cannone, antiaerea, artiglieria o lanciamissili) torna di guardia da sola quando l'attacco è finito. No: aspetta ordini. Non nelle partite in rete.",
+			"es-ES": "Sí: una torreta tuya a la que ordenaste atacar (cañón, antiaérea, artillería o lanzamisiles) vuelve a ponerse en guardia sola cuando termina el ataque. No: espera órdenes. No en partidas en red.",
+			"ru-RU": "Да: ваша башня, которой вы приказали атаковать (пушка, зенитка, артиллерия или ракетная установка), сама возвращается на стражу после атаки. Нет: она ждёт приказов. Не в сетевых играх."
 		}
 	}
 }

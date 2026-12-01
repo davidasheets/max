@@ -23,13 +23,17 @@
 
 #include "access.hpp"
 #include "ai.hpp"
+#include "color.h"
+#include "drawmap.hpp"
 #include "game_manager.hpp"
 #include "gfx.hpp"
 #include "resource_manager.hpp"
+#include "settings.hpp"
 #include "units_manager.hpp"
 #include "window_manager.hpp"
 
-void Survey_RenderMarker(WindowInfo* window, int32_t grid_x, int32_t grid_y, uint16_t material_type) {
+void Survey_RenderMarker(WindowInfo* window, int32_t grid_x, int32_t grid_y, uint16_t material_type,
+                         bool clear_numbers) {
     int32_t resource_value;
     ResourceID marker_big;
     ResourceID marker_small;
@@ -37,6 +41,16 @@ void Survey_RenderMarker(WindowInfo* window, int32_t grid_x, int32_t grid_y, uin
     bool flag = false;
 
     resource_value = std::min(material_type & CARGO_MASK, 16);
+
+    if (clear_numbers && resource_value > 0 && Gfx_ZoomLevel >= DRAWMAP_CLEAR_SURVEY_MIN_ZOOM) {
+        /* the colors of the bars of the mining stations: material tan, fuel green, gold yellow */
+        DrawMap_RenderSurveyNumber(window, grid_x, grid_y, resource_value,
+                                   (material_type & CARGO_GOLD)   ? COLOR_YELLOW
+                                   : (material_type & CARGO_FUEL) ? COLOR_GREEN
+                                                                  : 0xA2);
+
+        return;
+    }
 
     if (material_type & CARGO_GOLD) {
         marker_big = GOLDMK0;
@@ -160,13 +174,16 @@ void Survey_RenderMarkers(uint16_t team, int32_t grid_ulx, int32_t grid_uly, int
 
     mask |= team_info->team_units->hash_team_id;
 
+    const bool clear_numbers = ResourceManager_GetSettings()->GetNumericValue("clear_survey_numbers", 1) != 0;
+
     for (int32_t i = std::max(GameManager_MapView.ulx, grid_ulx); i < std::min(GameManager_MapView.lrx + 1, grid_lrx);
          ++i) {
         for (int32_t j = std::max(GameManager_MapView.uly, grid_uly);
              j < std::min(GameManager_MapView.lry + 1, grid_lry); ++j) {
             if (Access_GetModifiedSurfaceType(i, j) != SURFACE_TYPE_AIR &&
                 (ResourceManager_CargoMap[ResourceManager_MapSize.x * j + i] & mask)) {
-                Survey_RenderMarker(window, i, j, ResourceManager_CargoMap[ResourceManager_MapSize.x * j + i]);
+                Survey_RenderMarker(window, i, j, ResourceManager_CargoMap[ResourceManager_MapSize.x * j + i],
+                                    clear_numbers);
             }
         }
     }
