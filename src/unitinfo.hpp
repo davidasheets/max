@@ -465,7 +465,8 @@ public:
     /* item 76: the Auto button of scouts, AWACs and fast boats of human players */
     bool auto_scout;
     /* item 54: the rectangle the auto work of the unit is restricted to, inclusive corners; area_set false = it
-     * works anywhere; area_mode = the player is picking the corners right now, not saved
+     * works anywhere; area_mode = the player is picking the corners right now, not saved; area_used = the unit has
+     * been on Auto with this area (turning Auto on again later forgets it)
      */
     bool area_set;
     int16_t area_x0;
@@ -473,6 +474,7 @@ public:
     int16_t area_x1;
     int16_t area_y1;
     bool area_mode;
+    bool area_used;
     /* item 42: the unit follows the unit with this id (0xFFFF = nobody) at this offset in squares; follow_pick = the
      * player is picking the unit to follow right now, not saved
      */

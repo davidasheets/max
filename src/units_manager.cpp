@@ -835,7 +835,10 @@ void UnitsManager_Popup_OnClick_Auto(ButtonID bid, UnitInfo* unit) {
 }
 
 void UnitsManager_SetAutoSurvey(UnitInfo* unit, bool on) {
+    const bool was_auto = AutoUnits_IsAuto(unit);
+
     unit->auto_survey = on;
+    AutoUnits_AutoSwitched(unit, was_auto);
 
     if (unit->GetOrder() == ORDER_SENTRY) {
         UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
@@ -912,7 +915,10 @@ void UnitsManager_Popup_OnClick_AutoSupply(ButtonID bid, UnitInfo* unit) {
 }
 
 void UnitsManager_SetAutoSupply(UnitInfo* unit, bool on) {
+    const bool was_auto = AutoUnits_IsAuto(unit);
+
     unit->auto_supply = on;
+    AutoUnits_AutoSwitched(unit, was_auto);
 
     AutoSupply_UpdateTask(unit);
 
@@ -937,7 +943,10 @@ void UnitsManager_Popup_OnClick_AutoScout(ButtonID bid, UnitInfo* unit) {
 }
 
 void UnitsManager_SetAutoScout(UnitInfo* unit, bool on) {
+    const bool was_auto = AutoUnits_IsAuto(unit);
+
     unit->auto_scout = on;
+    AutoUnits_AutoSwitched(unit, was_auto);
 
     AutoScout_UpdateTask(unit);
 
@@ -1045,7 +1054,10 @@ void UnitsManager_Popup_OnClick_AutoRepair(ButtonID bid, UnitInfo* unit) {
 }
 
 void UnitsManager_SetAutoRepair(UnitInfo* unit, bool on) {
+    const bool was_auto = AutoUnits_IsAuto(unit);
+
     unit->auto_repair = on;
+    AutoUnits_AutoSwitched(unit, was_auto);
 
     AutoRepair_UpdateTask(unit);
 
@@ -1063,7 +1075,10 @@ void UnitsManager_Popup_OnClick_AutoRepairUpgrade(ButtonID bid, UnitInfo* unit) 
 }
 
 void UnitsManager_SetAutoUpgrade(UnitInfo* unit, bool on) {
+    const bool was_auto = AutoUnits_IsAuto(unit);
+
     unit->auto_upgrade = on;
+    AutoUnits_AutoSwitched(unit, was_auto);
 
     AutoRepair_UpdateTask(unit);
 
@@ -1575,7 +1590,10 @@ void UnitsManager_Popup_OnClick_AutoBulldozer(ButtonID bid, UnitInfo* unit) {
 }
 
 void UnitsManager_SetAutoBulldozer(UnitInfo* unit, bool on) {
+    const bool was_auto = AutoUnits_IsAuto(unit);
+
     unit->auto_bulldozer = on;
+    AutoUnits_AutoSwitched(unit, was_auto);
 
     if (unit->GetOrder() == ORDER_SENTRY) {
         UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);

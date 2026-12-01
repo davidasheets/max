@@ -599,7 +599,9 @@ corners are being picked the area from the first corner to the square under the 
 right-click cancels the picking. While the unit is selected its area is drawn as a rectangle (yellow, like the
 lines of a bulldozer, unless another color is picked with the color button of the row, `color_auto_area`); the drawing can be hidden with "Draw auto area" in the Displays dialog of the
 preferences (the switch `auto_area_draw`, 1 by default) - the unit keeps working inside its area with the
-drawing off. A unit without an area works anywhere, as before.
+drawing off. A unit without an area works anywhere, as before. An area belongs to one stretch of Auto work: when
+Auto is switched off (or ended by an order) and later on again, the unit works anywhere unless a new area was picked
+while it was off Auto.
 
 The area is where the unit picks its targets, not where it drives: an auto unit still drives through anything
 and refills at any complex of its team. Auto survey only surveys sites inside the area, auto bulldozers only

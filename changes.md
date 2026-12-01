@@ -194,6 +194,7 @@ All are for human players, through an Auto button in the unit's popup menu, and 
 - **Auto scouting (#76):** scouts, AWACs and fast boats explore the squares your team has not seen for the longest time.
   Scouts split the map between them.
 - **Work areas (#54):** Shift + Auto picks a rectangle the unit works in. It is drawn while the unit is selected.
+  Auto switched on again later works everywhere unless a new area was picked.
 - **Enemy fire (#51):** auto units avoid known enemy fire, route around it and leave it first. Before every move they
   check again and cancel a move into fire. They give up a job in fire when "Auto abandon action" is on.
 - **Move at start or end of turn (#78):** one option each for scouts, surveyors, repair units, supply trucks and

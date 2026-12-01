@@ -143,6 +143,11 @@ void AutoUnits_AreaClick(UnitInfo* unit, int32_t grid_x, int32_t grid_y);
 
 /* sets the work area of the unit to the rectangle of the two corner squares, as the second click of the picking does
  * (autoplay uses it for its human team without clicks) */
+/* called by the Auto buttons right after a unit's auto flag changed: when the unit goes on Auto again after it had been
+ * on Auto with its work area, the old area is forgotten and the unit works anywhere; an area picked while the unit was
+ * off Auto is kept */
+void AutoUnits_AutoSwitched(UnitInfo* unit, bool was_auto);
+
 void AutoUnits_SetArea(UnitInfo* unit, int32_t grid_x0, int32_t grid_y0, int32_t grid_x1, int32_t grid_y1);
 
 /* the square a picking started on, valid after AutoUnits_AreaClick stored it; used for the preview drawing */

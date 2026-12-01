@@ -614,6 +614,21 @@ void AutoUnits_SetArea(UnitInfo* unit, int32_t grid_x0, int32_t grid_y0, int32_t
     unit->area_y1 = static_cast<int16_t>(std::max(grid_y0, grid_y1));
     unit->area_set = true;
     unit->area_mode = false;
+    unit->area_used = AutoUnits_IsAuto(unit);
+}
+
+void AutoUnits_AutoSwitched(UnitInfo* unit, bool was_auto) {
+    if (was_auto || !AutoUnits_IsAuto(unit)) {
+        return;
+    }
+
+    /* the area belonged to the unit's earlier Auto work: a new Auto start is global unless a new area was picked */
+    if (unit->area_set && unit->area_used) {
+        unit->area_set = false;
+        GameManager_UpdateDrawBounds();
+    }
+
+    unit->area_used = unit->area_set;
 }
 
 std::string AutoUnits_AreaSaveState() {
@@ -629,7 +644,8 @@ std::string AutoUnits_AreaSaveState() {
                              {"x0", unit->area_x0},
                              {"y0", unit->area_y0},
                              {"x1", unit->area_x1},
-                             {"y1", unit->area_y1}});
+                             {"y1", unit->area_y1},
+                             {"used", unit->area_used}});
         }
     }
 
@@ -686,6 +702,8 @@ bool AutoUnits_AreaLoadState(const std::string& text) {
                     unit->area_x1 = entry.value("x1", 0);
                     unit->area_y1 = entry.value("y1", 0);
                     unit->area_set = true;
+                    /* saves before the flag: the area counts as used, so a later Auto start is global */
+                    unit->area_used = entry.value("used", true);
 
                     break;
                 }

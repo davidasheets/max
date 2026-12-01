@@ -199,3 +199,37 @@ highest relative assets + relative points; 25% would be even):
   lacks Points chase, the value both good candidates share. The long-played candidate is the trustworthy one.
 - Next: the ablation test of g06_c03 (`evolve.py --ablation start2 --candidate g06_c03`, 12 arms, 1,152 games) to see
   which of its 12 values carry the result; then the preset.
+
+## start2 ablation of g06_c03 (2026-12-01)
+
+12 arms, each g06_c03 with one value put back to Balanced, against three g06_c03 teams (versus_first), on GREEN_3,
+DESERT_6, SNOW_2 and CRATER_3, 6 seeds, all 4 positions, 150 turns: 1,152 games, none missing. Arm minus the g06_c03
+teams of the same game (negative = the value helps; 25% wins would be even; ± one standard error):
+
+| value put back | assets | points | assets + points | wins |
+|---|---|---|---|---|
+| Points chase | +0.04 ± 0.06 | **-0.42 ± 0.08** | **-0.38 ± 0.13** | 11% |
+| artillery | -0.04 ± 0.06 | -0.10 ± 0.08 | -0.14 ± 0.13 | 23% |
+| factory spare 6 | -0.02 ± 0.06 | -0.10 ± 0.07 | -0.12 ± 0.12 | 21% |
+| stockpile 50 | -0.01 ± 0.06 | -0.05 ± 0.08 | -0.06 ± 0.13 | 19% |
+| surplus fuel 1 | +0.01 ± 0.05 | -0.04 ± 0.08 | -0.03 ± 0.13 | 22% |
+| defense orders 2 | +0.00 ± 0.05 | -0.04 ± 0.08 | -0.03 ± 0.12 | 26% |
+| surplus gold 1 | -0.00 ± 0.06 | -0.01 ± 0.09 | -0.01 ± 0.14 | 23% |
+| eco-sphere share 3 | -0.06 ± 0.05 | +0.08 ± 0.08 | +0.02 ± 0.13 | 27% |
+| Economy first | +0.03 ± 0.06 | +0.01 ± 0.08 | +0.04 ± 0.13 | 24% |
+| surplus raw 1 | +0.01 ± 0.05 | +0.03 ± 0.08 | +0.05 ± 0.13 | 22% |
+| attack gathering 75 | +0.01 ± 0.06 | +0.04 ± 0.09 | +0.06 ± 0.14 | 28% |
+| Eco-sphere cover | +0.02 ± 0.06 | +0.09 ± 0.08 | +0.10 ± 0.13 | 30% |
+
+- **Points chase carries the result**: without it the team loses 0.42 relative points (t = -5 on points) and wins 11%
+  of its games instead of 25%, on all four maps. It costs a little in assets (+0.04 without it, not significant).
+- Nothing else is clearly significant (|t| <= 1.1, 12 tests). Weak hints in favour of keeping: artillery and factory
+  spare 6 (about -0.1 points each when removed, -0.12 to -0.14 combined), eco-sphere share 3 (assets -0.06 when removed,
+  but points +0.08). Hitchhikers (around 0 or slightly better when removed): surplus raw/fuel/gold 1, Economy first,
+  defense orders 2, attack gathering 75, stockpile 50. Eco-sphere cover looks slightly harmful (+0.10 when removed, t
+  0.8): not proven either way.
+- The confirm test's +0.10 assets of g06_c03 against Balanced is not traced to any single value: it is either spread
+  over artillery / factory spare / eco-sphere share, or noise of the size of one standard error.
+- Proposal for the "Evolved" preset: Balanced + Points chase + artillery + factory spare 6 (+ eco-sphere share 3).
+  Before making it the preset: one confirm run (versus_first against Balanced, new maps) of three arms: Points chase
+  only, the trimmed set, and full g06_c03.
