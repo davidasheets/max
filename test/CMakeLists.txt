@@ -62,6 +62,8 @@ add_executable(
     ../src/researchcost.cpp
     researchbalance.cpp
     ../src/researchbalance.cpp
+    displaymemory.cpp
+    ../src/displaymemory.cpp
     messagekinds.cpp
     ../src/messagekinds.cpp
     attackmarkers.cpp

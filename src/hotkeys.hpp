@@ -51,6 +51,8 @@ enum HotkeyAction : int32_t {
     HOTKEY_GROUP_STORE,
     /* the modifier held with a digit that selects the control group, Alt by default */
     HOTKEY_GROUP_SELECT,
+    /* opens the key list (keylistmenu.hpp) once for every press, F9 by default (item 162) */
+    HOTKEY_KEY_LIST,
     HOTKEY_COUNT
 };
 

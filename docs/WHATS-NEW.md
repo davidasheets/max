@@ -44,6 +44,10 @@ A short tour for players, screen by screen. Everything new can be switched off, 
   checkbox sets the default topic of new research centers. The Points and Turns buttons spread the centers evenly over the
   topics, or so that the topics finish their level on the same turn, and keep doing it as centers come and go.
 - **Mouse wheel** scrolls every list: reports, build menus, upgrades, cargo, save and load, settings, sliders.
+- **Key list.** A Key list button on More Preferences, and F9 in a game, list every key with its current key, also the
+  ones you changed.
+- **Remembered display buttons.** Survey, Hits, Scan, Status, Ammo, Grid, Colors, Range, Names, the minimap buttons and the
+  zoom stay as you left them: a new game starts with them and a save keeps them.
 
 ## Units that work by themselves
 
@@ -61,6 +65,8 @@ An Auto button in the unit's menu (rules on the Rules dialog, Automation page):
 - **Map marks** (Displays): switched-off buildings, debris with its value, upgradeable buildings and units, idle
   builders, grid lines, storage and mining bars (in the colour of what is stored, if you like), an "A" on auto units,
   lost production, full stores. Survey numbers can be drawn large and clear.
+- **Other builders' lines:** drawing a line or a square for an engineer also shows, as dashed frames, what your other
+  builders still have to build.
 - **Danger marks:** your units in range of an enemy blink when an enemy is selected (or always); held keys draw the
   ground, air and scan ranges of all your units or of the enemy's.
 - **Under attack marks:** the minimap blinks where your units were hit or lost since your last turn.

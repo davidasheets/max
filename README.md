@@ -981,6 +981,7 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Status marks | Draw auto area [color] | `auto_area_draw` (1) | the rectangle of the work area of the selected auto unit, yellow unless another color is picked (`color_auto_area`), see Auto unit areas |
 | Status marks | Follow line [color] | `follow_line` (1) | the thin line from the selected follower to the unit it follows, yellow unless another color is picked (`color_follow_line`), see Follow (not in network games) |
 | Status marks | Rally point line [color] | `rally_line` (1) | the thin line and the small square that show the rally point of the selected factory, green unless another color is picked (`color_rally_point`), see Factory rally points |
+| Status marks | Other builders' lines | `show_other_build_lines` (1) | the dashed frames of what your other builders still have to build, shown while you pick a line or a square for an engineer or the sites of a constructor series, see Other builders' lines |
 | Status marks | Under attack marks [color] | `minimap_attack_markers` (1) | blinking marks on the minimap where your units were hit, red unless another color is picked (`color_attack_markers`), see Under attack marks |
 | Storage marks | Lost production X | `mark_lost_production` (1) | an X per cargo that a mining station loses, see Wasted production markers |
 | Storage marks | Full storage badge | `mark_full_storage` (1) | a FULL badge on storage buildings of a complex with a full store |
@@ -996,6 +997,7 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Panels, reports | Research details | `research_details` (1) | the turns still needed for the next level and the turns spent so far under each topic of the Research Topics screen, see Research details
 | Panels, reports | Default topic | `research_default_topic` (1) | the checkbox of each topic on the Research Topics screen that sets the default topic of new research centers, see Default research topic
 | Panels, reports | Points and Turns buttons | `research_balance_buttons` (1) | the Points and Turns buttons of the Research Topics screen that spread the research centers over the topics, see Points and Turns buttons
+| Panels, reports | Remember buttons | `remember_display_buttons` (1) | the display buttons of the panel and the zoom stay as you left them for the next game and in the save file, see Remember display buttons |
 | Panels, reports | Start site info | `site_info` (1) | the size of the map and the distances to its edges under the mining station label of the landing site screen, see Landing site |
 | Warnings | Trapped Builders | `warn_trapped_builder` (1) | see Warnings |
 | Warnings | Debris Overflow | `warn_debris_overflow` (1) | see Warnings |
@@ -1029,6 +1031,7 @@ start or the end of the turn, and Queued moves).
 | Panel buttons | Map editor buttons | `map_editor_button` (1) | the Edit and Open buttons of the Custom Maps screen (and the click on the preview), see Editing maps |
 | Panel buttons | Loadouts button | `ai_loadout_button` (1) | the Loadouts button of the Choose Player screen, see Loadouts |
 | Panel buttons | Even/odd site button | `start_site_parity_button` (1) | the button under Cancel of the landing site screen that limits the sites to even or odd ones (the choice is `start_site_parity`, 0 to 2), see Landing site |
+| Panel buttons | Key list | `key_reference` (1) | the Key list button of More Preferences and the key that opens the list of all keys in a game (`hotkey_key_list`, Keys dialog), see Key list |
 | Moves | Other units move at | `queued_moves_time` (1) | Start of turn (0) or End of turn (1, as in the original game) for the queued moves of your units that are not on Auto, see Queued moves |
 | Moves | Scouts move at | `auto_move_time_scouts` (0) | Start of turn (0) or End of turn (1) for scouts, AWACs and fast boats on Auto, see Auto units move at the start or the end of the turn |
 | Moves | Surveyors move at | `auto_move_time_surveyors` (0) | the same for surveyors on Auto survey |
@@ -1047,6 +1050,7 @@ The Keys... button opens every key that can be changed, on two pages.
 | Actions | Repeat build key | `key_repeat_build` | C | the key of Repeat build, 0 = no key |
 | Actions | Store group | `hotkey_group_store` | Ctrl | the key held with a digit 1 to 9 to store the selection as a control group, None switches storing off, see Control groups |
 | Actions | Select group | `hotkey_group_select` | Alt | the key held with a digit 1 to 9 to select a control group, None switches it off |
+| Actions | Key list | `hotkey_key_list` | F9 | opens the list of all keys in a game, see Key list; dimmed while the switch `key_reference` in Controls is off |
 | Displays | Own Ground Ranges [color] | `hotkey_own_ground_range` | Shift | see Range circles for all units; the rows marked [color] have a color button for their circles |
 | Displays | Own Air Ranges [color] | `hotkey_own_air_range` | Shift | |
 | Displays | Own Scan Ranges [color] | `hotkey_own_scan_range` | none | |
@@ -1637,6 +1641,47 @@ spread with the others. Changing the labs of a topic by hand (arrows or slider) 
 as it is. The switch `research_balance_buttons` (Displays, Panels, reports) removes the buttons and stops the automatic
 spread. Computer players and the other players of a network game are not affected; in a network game the new allocation goes to
 the other players as the one of the Done button does.
+
+### Remember display buttons
+
+The display buttons of the panel on the left (Survey, Hits, Scan, Status, Ammo, Grid, Colors, Range, Names, the 2x and TNT
+buttons of the minimap, and Lock) and the zoom level of the map stay as you left them (`remember_display_buttons`, on by
+default, Displays, Panels, reports):
+
+- When you change a button or the zoom the new state goes to the settings (`display_buttons`, the buttons that are on as bits
+  of a number, and `display_zoom`, in the `PREFERENCES` section of `settings.json`); the file is written a second after
+  the last change and when the game ends, so turning the wheel does not write it many times a second.
+- A new game starts with the remembered buttons and zoom. In a hot seat game every human team starts with them and the
+  teams then keep their own, as in the original game.
+- A save keeps the buttons and the zoom of the player in the extension `display_buttons` of the save file, and loading it
+  brings them back. A save without that extension (one from before this existed, or from the original game) keeps the buttons it
+  stores itself, as the original game does.
+- What you see when a game starts or a save is loaded is what the next game starts with.
+
+Switched off, a new game starts with every button off, and a load restores what the save holds (the original game saved
+the buttons but Lock), as before. Network games use the local settings only, nothing is sent to the other players. Test games
+with computer players only (autoplay) neither read nor write the remembered states.
+
+### Other builders' lines
+
+While you pick the end of a line or the corner of a square for an engineer (the Path and Square buttons of its build
+menu), or the sites of a series for a constructor (Constructor series), the squares that your other builders still have to
+build are drawn too: for an engineer on a line or round a square, its own square and the squares of its path that it has not
+reached yet, one dashed yellow frame for each square; for a constructor with a series under way, one frame round each 2x2
+site that it has not started. They are drawn only while you pick, are a dimmer variant of the yellow dashed tape (no black
+frame), and go with the pick. The switch `show_other_build_lines` (Displays, Status marks, on by default) turns them off.
+
+### Key list
+
+A scrolling list of every key of the game with its current key, in the groups Map, Game, Units and Displays: the fixed keys
+of the original game (arrows, zoom, Find, Grid, the saved views F5 to F8 with Alt to store them, the spotted enemy F1, Enter
+for End Turn, Alt+F, S, L, P and X, Shift+/ for help, the letter or digit of the buttons of a unit's menu, Shift + the digit
+of an Auto unit's button for its work area) and the keys of the Keys dialog and the quick keys, as you set them (a key that
+is not set shows None, so does a quick key whose switch in Controls is off). The list opens from the Key list button of More
+Preferences (between Keys and AI), and in a game, on your turn, with the key `hotkey_key_list` (F9, Keys dialog, Actions
+page, or None to switch it off). The mouse wheel, the arrow buttons, the arrow, Page Up, Page Down, Home and End keys scroll
+it; Done, Enter or Esc close it. The keys are read from the settings each time it opens. The switch `key_reference`
+(Controls, Panel buttons, on by default) removes the button and the key.
 
 ### Fast computer turns
 

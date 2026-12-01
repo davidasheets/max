@@ -23,6 +23,7 @@
 #define GAME_MANAGER_HPP
 
 #include "button.hpp"
+#include "displaymemory.hpp"
 #include "flicsmgr.hpp"
 #include "smartstring.hpp"
 #include "unitinfo.hpp"
@@ -42,6 +43,9 @@ void GameManager_OrderAttack(UnitInfo* unit, int32_t grid_x, int32_t grid_y);
 void GameManager_ProcessState(bool process_tick, bool clear_mouse_events = true);
 bool GameManager_ProcessTick(bool render_screen);
 void GameManager_GuiSwitchTeam(uint16_t team);
+
+/* the display buttons and the zoom as they are now, for the save file (item 132) */
+[[nodiscard]] DisplayMemoryState GameManager_GetDisplayState();
 bool GameManager_LoadGame(int32_t save_slot, Color* palette_buffer);
 void GameManager_NotifyEvent(UnitInfo* unit, int32_t event);
 

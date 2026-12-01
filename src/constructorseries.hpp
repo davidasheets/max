@@ -58,6 +58,11 @@ void ConstructorSeries_Begin(UnitInfo* unit, ResourceID unit_type, int32_t build
 /* the constructor has a series under way */
 [[nodiscard]] bool ConstructorSeries_IsActive(const UnitInfo* unit);
 
+/* The sites that the series of the unit still has to build, not counting the one it builds now (item 142); empty when
+ * the unit has no series.
+ */
+[[nodiscard]] std::vector<SeriesSite> ConstructorSeries_GetRemainingSites(const UnitInfo* unit);
+
 /* the series of the unit ends (an order of the player, the unit is lost, ...) */
 void ConstructorSeries_End(const UnitInfo* unit);
 

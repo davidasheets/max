@@ -14986,7 +14986,7 @@
 			"ru-RU": "Да: флажок рядом с каждой темой на экране «Изучаемые Темы» отмечает тему по умолчанию: её изучает исследовательский центр, построенный и включённый в первый раз. Центр, у которого уже есть тема, сохраняет её при выключении и повторном включении. Выкл: без флажков, новый центр изучает первую тему, как в оригинальной игре."
 		},
 		"dec2": {
-			"en-US": "Points and Turns buttons",
+			"en-US": "Points/Turns buttons",
 			"fr-FR": "Boutons Points et Tours",
 			"de-DE": "Tasten Punkte und Runden",
 			"it-IT": "Pulsanti Punti e Turni",
@@ -15000,6 +15000,262 @@
 			"it-IT": "Sì: la schermata Argomenti di Ricerca ha i pulsanti Punti e Turni. Punti distribuisce i centri di ricerca in parti uguali sugli argomenti studiati. Turni li distribuisce in modo che gli argomenti finiscano il livello nello stesso turno, o il più vicino possibile. Finché un pulsante è attivo, i centri vengono distribuiti di nuovo quando un centro viene acceso, spento o distrutto e quando un argomento finisce un livello; una modifica a mano lo disattiva. Disattivato: nessun pulsante.",
 			"es-ES": "Sí: la pantalla Temas de investigación tiene los botones Puntos y Turnos. Puntos reparte los centros de investigación por igual entre los temas que se investigan. Turnos los reparte para que los temas terminen su nivel en el mismo turno, o lo más cerca posible. Mientras un botón está activo, los centros se reparten de nuevo cuando se enciende, apaga o destruye un centro y cuando un tema termina un nivel; cambiar el reparto a mano lo desactiva. Desactivado: sin botones.",
 			"ru-RU": "Да: на экране «Изучаемые Темы» есть кнопки «Очки» и «Ходы». «Очки» поровну распределяет исследовательские центры между изучаемыми темами. «Ходы» распределяет их так, чтобы темы завершали уровень в один и тот же ход или как можно ближе к нему. Пока кнопка включена, центры распределяются заново при включении, выключении или уничтожении центра и когда тема завершает уровень; ручное изменение распределения выключает её. Выкл: без кнопок."
+		},
+		"dec4": {
+			"en-US": "Remember buttons",
+			"fr-FR": "Mémoriser boutons",
+			"de-DE": "Tasten merken",
+			"it-IT": "Ricorda pulsanti",
+			"es-ES": "Recordar botones",
+			"ru-RU": "Помнить кнопки"
+		},
+		"dec5": {
+			"en-US": "Yes: the display buttons of the side panel (Survey to Names, the two minimap buttons and Lock) and the zoom stay as you left them: a new game starts with them and a save keeps them (a save of an older version takes the ones you set last). Off: a new game starts with all buttons off and a load restores the buttons that the original game saved.",
+			"fr-FR": "Oui : les boutons d'affichage du panneau latéral (de Étude à Noms, les deux boutons de la minicarte et Verrou) et le zoom restent comme vous les avez laissés : une nouvelle partie démarre avec eux et une sauvegarde les garde (une sauvegarde d'une ancienne version prend les derniers réglés). Désactivé : une nouvelle partie démarre sans bouton actif et un chargement rétablit les boutons enregistrés par le jeu d'origine.",
+			"de-DE": "Ja: Die Anzeigetasten des Seitenfelds (von Studie bis Namen, die beiden Minikarten-Tasten und Sperre) und der Zoom bleiben, wie Sie sie verlassen haben: Ein neues Spiel beginnt damit und ein Spielstand behält sie (ein Spielstand einer älteren Version nimmt die zuletzt eingestellten). Aus: Ein neues Spiel beginnt mit allen Tasten aus und ein Laden stellt die Tasten wieder her, die das Originalspiel gespeichert hat.",
+			"it-IT": "Sì: i pulsanti di visualizzazione del pannello laterale (da Rilievo a Nomi, i due pulsanti della minimappa e Blocco) e lo zoom restano come li hai lasciati: una nuova partita inizia con essi e un salvataggio li conserva (un salvataggio di una versione precedente usa gli ultimi impostati). Disattivato: una nuova partita inizia con tutti i pulsanti spenti e un caricamento ripristina i pulsanti salvati dal gioco originale.",
+			"es-ES": "Sí: los botones de visualización del panel lateral (de Prospección a Nombres, los dos botones del minimapa y Bloqueo) y el zoom se quedan como los dejaste: una partida nueva empieza con ellos y un guardado los conserva (un guardado de una versión anterior usa los últimos que pusiste). Desactivado: una partida nueva empieza con todos los botones apagados y una carga restaura los botones que guardó el juego original.",
+			"ru-RU": "Да: кнопки отображения боковой панели (от «Разведка» до «Имена», две кнопки миникарты и «Захват») и масштаб остаются такими, как вы их оставили: новая игра начинается с ними, и сохранение их хранит (сохранение старой версии берёт последние установленные). Выкл: новая игра начинается со всеми выключенными кнопками, а загрузка восстанавливает кнопки, сохранённые оригинальной игрой."
+		},
+		"dec6": {
+			"en-US": "Other builders' lines",
+			"fr-FR": "Lignes des autres",
+			"de-DE": "Linien anderer Bauer",
+			"it-IT": "Linee degli altri",
+			"es-ES": "Líneas de otros",
+			"ru-RU": "Линии др. строителей"
+		},
+		"dec7": {
+			"en-US": "Yes: while you draw a line or a square for an engineer, or a line or square of sites for a constructor, the squares that your other builders still have to build are drawn too, as dashed yellow frames, so that you do not overlap them. Off: only the line you draw is shown.",
+			"fr-FR": "Oui : pendant que vous tracez une ligne ou un carré pour un ingénieur, ou une ligne ou un carré d'emplacements pour un constructeur, les cases que vos autres bâtisseurs doivent encore construire sont aussi dessinées, en cadres jaunes pointillés, pour que vous ne les chevauchiez pas. Désactivé : seule la ligne que vous tracez est affichée.",
+			"de-DE": "Ja: Während Sie eine Linie oder ein Quadrat für einen Ingenieur oder eine Linie oder ein Quadrat von Bauplätzen für einen Konstrukteur ziehen, werden auch die Felder gezeichnet, die Ihre anderen Bauer noch bauen müssen, als gestrichelte gelbe Rahmen, damit Sie sich nicht überschneiden. Aus: Nur die Linie, die Sie ziehen, wird angezeigt.",
+			"it-IT": "Sì: mentre tracci una linea o un quadrato per un ingegnere, o una linea o un quadrato di siti per un costruttore, vengono disegnate anche le caselle che gli altri costruttori devono ancora costruire, come riquadri gialli tratteggiati, così non le sovrapponi. Disattivato: viene mostrata solo la linea che tracci.",
+			"es-ES": "Sí: mientras trazas una línea o un cuadrado para un ingeniero, o una línea o un cuadrado de solares para un constructor, también se dibujan las casillas que tus otros constructores aún tienen que construir, como marcos amarillos discontinuos, para que no las solapes. Desactivado: solo se muestra la línea que trazas.",
+			"ru-RU": "Да: пока вы рисуете линию или квадрат для инженера либо линию или квадрат площадок для строителя, показываются и клетки, которые ваши другие строители ещё должны построить, жёлтыми пунктирными рамками, чтобы вы не перекрывали их. Выкл: показывается только ваша линия."
+		},
+		"dec8": {
+			"en-US": "Key list",
+			"fr-FR": "Liste touches",
+			"de-DE": "Tastenliste",
+			"it-IT": "Elenco tasti",
+			"es-ES": "Lista de teclas",
+			"ru-RU": "Список клавиш"
+		},
+		"dec9": {
+			"en-US": "Yes: More Preferences has a Key list button, and the key set in the Keys dialog (F9 by default) opens the same list in a game: every key of the game with its current key. Off: no button and no key.",
+			"fr-FR": "Oui : Plus de préférences a un bouton Liste touches, et la touche réglée dans le dialogue Touches (F9 par défaut) ouvre la même liste en jeu : toutes les touches du jeu avec leur touche actuelle. Désactivé : ni bouton ni touche.",
+			"de-DE": "Ja: Weitere Einstellungen hat eine Taste Tastenliste, und die im Tasten-Dialog eingestellte Taste (standardmäßig F9) öffnet dieselbe Liste im Spiel: alle Tasten des Spiels mit ihrer aktuellen Taste. Aus: keine Taste und kein Knopf.",
+			"it-IT": "Sì: Altre preferenze ha un pulsante Elenco tasti, e il tasto impostato nel dialogo Tasti (F9 per impostazione predefinita) apre lo stesso elenco in partita: tutti i tasti del gioco con il loro tasto attuale. Disattivato: né pulsante né tasto.",
+			"es-ES": "Sí: Más preferencias tiene un botón Lista de teclas, y la tecla fijada en el diálogo Teclas (F9 por defecto) abre la misma lista en la partida: todas las teclas del juego con su tecla actual. Desactivado: ni botón ni tecla.",
+			"ru-RU": "Да: в «Дополнительных настройках» есть кнопка «Список клавиш», а клавиша, заданная в диалоге клавиш (по умолчанию F9), открывает тот же список в игре: все клавиши игры с их текущими значениями. Выкл: ни кнопки, ни клавиши."
+		},
+		"deca": {
+			"en-US": "The key that opens the key list in a game, the list of all keys of the game. Click it, then press a key. None switches it off.",
+			"fr-FR": "La touche qui ouvre la liste des touches en jeu, la liste de toutes les touches du jeu. Cliquez dessus, puis appuyez sur une touche. Aucune la désactive.",
+			"de-DE": "Die Taste, die im Spiel die Tastenliste öffnet, die Liste aller Tasten des Spiels. Klicken Sie darauf und drücken Sie dann eine Taste. Keine schaltet sie aus.",
+			"it-IT": "Il tasto che apre l'elenco dei tasti in partita, l'elenco di tutti i tasti del gioco. Clicca su di esso, poi premi un tasto. Nessuno lo disattiva.",
+			"es-ES": "La tecla que abre la lista de teclas en la partida, la lista de todas las teclas del juego. Haz clic en ella y pulsa una tecla. Ninguna la desactiva.",
+			"ru-RU": "Клавиша, открывающая в игре список клавиш, то есть список всех клавиш игры. Нажмите на поле, затем нажмите клавишу. «Нет» отключает её."
+		},
+		"decb": {
+			"en-US": "Opens the list of all keys of the game with their current keys, the fixed ones and those you set under Keys.",
+			"fr-FR": "Ouvre la liste de toutes les touches du jeu avec leur touche actuelle, les touches fixes et celles que vous réglez sous Touches.",
+			"de-DE": "Öffnet die Liste aller Tasten des Spiels mit ihrer aktuellen Taste, die festen und die, die Sie unter Tasten eingestellt haben.",
+			"it-IT": "Apre l'elenco di tutti i tasti del gioco con il loro tasto attuale, quelli fissi e quelli che imposti sotto Tasti.",
+			"es-ES": "Abre la lista de todas las teclas del juego con su tecla actual, las fijas y las que fijas en Teclas.",
+			"ru-RU": "Открывает список всех клавиш игры с их текущими значениями: постоянных и заданных вами в разделе «Клавиши»."
+		},
+		"decc": {
+			"en-US": "Keys of the game",
+			"fr-FR": "Touches du jeu",
+			"de-DE": "Tasten des Spiels",
+			"it-IT": "Tasti del gioco",
+			"es-ES": "Teclas del juego",
+			"ru-RU": "Клавиши игры"
+		},
+		"decd": {
+			"en-US": "Map",
+			"fr-FR": "Carte",
+			"de-DE": "Karte",
+			"it-IT": "Mappa",
+			"es-ES": "Mapa",
+			"ru-RU": "Карта"
+		},
+		"dece": {
+			"en-US": "Game",
+			"fr-FR": "Jeu",
+			"de-DE": "Spiel",
+			"it-IT": "Gioco",
+			"es-ES": "Juego",
+			"ru-RU": "Игра"
+		},
+		"decf": {
+			"en-US": "Units",
+			"fr-FR": "Unités",
+			"de-DE": "Einheiten",
+			"it-IT": "Unità",
+			"es-ES": "Unidades",
+			"ru-RU": "Объекты"
+		},
+		"ded0": {
+			"en-US": "Scroll the map",
+			"fr-FR": "Défiler la carte",
+			"de-DE": "Karte scrollen",
+			"it-IT": "Scorri la mappa",
+			"es-ES": "Desplazar el mapa",
+			"ru-RU": "Прокрутка карты"
+		},
+		"ded1": {
+			"en-US": "Arrow keys",
+			"fr-FR": "Flèches",
+			"de-DE": "Pfeiltasten",
+			"it-IT": "Frecce",
+			"es-ES": "Flechas",
+			"ru-RU": "Стрелки"
+		},
+		"ded2": {
+			"en-US": "Zoom in",
+			"fr-FR": "Zoom avant",
+			"de-DE": "Hineinzoomen",
+			"it-IT": "Ingrandisci",
+			"es-ES": "Acercar",
+			"ru-RU": "Приблизить"
+		},
+		"ded3": {
+			"en-US": "Zoom out",
+			"fr-FR": "Zoom arrière",
+			"de-DE": "Herauszoomen",
+			"it-IT": "Riduci",
+			"es-ES": "Alejar",
+			"ru-RU": "Отдалить"
+		},
+		"ded4": {
+			"en-US": "Center on the unit",
+			"fr-FR": "Centrer sur l'unité",
+			"de-DE": "Auf Einheit zentrieren",
+			"it-IT": "Centra sull'unità",
+			"es-ES": "Centrar en la unidad",
+			"ru-RU": "К объекту"
+		},
+		"ded5": {
+			"en-US": "Grid",
+			"fr-FR": "Grille",
+			"de-DE": "Raster",
+			"it-IT": "Griglia",
+			"es-ES": "Cuadrícula",
+			"ru-RU": "Сетка"
+		},
+		"ded6": {
+			"en-US": "Last spotted enemy",
+			"fr-FR": "Dernier ennemi repéré",
+			"de-DE": "Zuletzt gesehener Feind",
+			"it-IT": "Ultimo nemico visto",
+			"es-ES": "Último enemigo visto",
+			"ru-RU": "Последний враг"
+		},
+		"ded7": {
+			"en-US": "Go to saved view",
+			"fr-FR": "Aller à la vue",
+			"de-DE": "Gespeicherte Ansicht",
+			"it-IT": "Vai alla vista salvata",
+			"es-ES": "Ir a vista guardada",
+			"ru-RU": "К сохранённому виду"
+		},
+		"ded8": {
+			"en-US": "Save the view",
+			"fr-FR": "Mémoriser la vue",
+			"de-DE": "Ansicht speichern",
+			"it-IT": "Salva la vista",
+			"es-ES": "Guardar la vista",
+			"ru-RU": "Сохранить вид"
+		},
+		"ded9": {
+			"en-US": "End the turn",
+			"fr-FR": "Finir le tour",
+			"de-DE": "Runde beenden",
+			"it-IT": "Fine turno",
+			"es-ES": "Terminar turno",
+			"ru-RU": "Конец хода"
+		},
+		"deda": {
+			"en-US": "Files menu",
+			"fr-FR": "Menu Fichiers",
+			"de-DE": "Dateimenü",
+			"it-IT": "Menu File",
+			"es-ES": "Menú Archivos",
+			"ru-RU": "Меню файлов"
+		},
+		"dedb": {
+			"en-US": "Save game",
+			"fr-FR": "Sauvegarder",
+			"de-DE": "Spiel speichern",
+			"it-IT": "Salva partita",
+			"es-ES": "Guardar partida",
+			"ru-RU": "Сохранить игру"
+		},
+		"dedc": {
+			"en-US": "Load game",
+			"fr-FR": "Charger",
+			"de-DE": "Spiel laden",
+			"it-IT": "Carica partita",
+			"es-ES": "Cargar partida",
+			"ru-RU": "Загрузить игру"
+		},
+		"dedd": {
+			"en-US": "Pause",
+			"fr-FR": "Pause",
+			"de-DE": "Pause",
+			"it-IT": "Pausa",
+			"es-ES": "Pausa",
+			"ru-RU": "Пауза"
+		},
+		"dede": {
+			"en-US": "Exit the game",
+			"fr-FR": "Quitter le jeu",
+			"de-DE": "Spiel beenden",
+			"it-IT": "Esci dal gioco",
+			"es-ES": "Salir del juego",
+			"ru-RU": "Выход из игры"
+		},
+		"dedf": {
+			"en-US": "Help",
+			"fr-FR": "Aide",
+			"de-DE": "Hilfe",
+			"it-IT": "Aiuto",
+			"es-ES": "Ayuda",
+			"ru-RU": "Справка"
+		},
+		"dee0": {
+			"en-US": "Unit menu button",
+			"fr-FR": "Bouton du menu",
+			"de-DE": "Menüknopf der Einheit",
+			"it-IT": "Pulsante del menu",
+			"es-ES": "Botón del menú",
+			"ru-RU": "Кнопка меню"
+		},
+		"dee1": {
+			"en-US": "Its letter or digit",
+			"fr-FR": "Sa lettre ou chiffre",
+			"de-DE": "Buchstabe oder Ziffer",
+			"it-IT": "Lettera o cifra",
+			"es-ES": "Letra o dígito",
+			"ru-RU": "Буква или цифра"
+		},
+		"dee2": {
+			"en-US": "Work area of Auto",
+			"fr-FR": "Zone de travail Auto",
+			"de-DE": "Arbeitsbereich Auto",
+			"it-IT": "Area di lavoro Auto",
+			"es-ES": "Área de trabajo Auto",
+			"ru-RU": "Зона работы Auto"
+		},
+		"dee3": {
+			"en-US": "Shift + digit",
+			"fr-FR": "Shift + chiffre",
+			"de-DE": "Shift + Ziffer",
+			"it-IT": "Shift + cifra",
+			"es-ES": "Shift + dígito",
+			"ru-RU": "Shift + цифра"
 		}
 	}
 }

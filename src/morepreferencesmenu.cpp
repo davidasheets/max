@@ -34,6 +34,7 @@
 #include "grbuf.h"
 #include "helpmenu.hpp"
 #include "input.h"
+#include "keylistmenu.hpp"
 #include "menu.hpp"
 #include "mouse.h"
 #include "mouseevent.hpp"
@@ -56,10 +57,11 @@ constexpr int32_t MorePreferences_InfoUly{345};
 constexpr int32_t MorePreferences_InfoHeight{30};
 constexpr int32_t MorePreferences_ButtonsUly{383};
 
-/* The buttons of the dialogs: five do not fit in a row, so three and two are centered in the frame, a button is 100
- * wide and 30 high.
+/* The buttons of the dialogs: five or six do not fit in a row, so three and two or three are centered in the frame, a
+ * button is 100 wide and 30 high. The Key list button (item 162) is the sixth; without it (switch key_reference off)
+ * the second row has the Keys and AI buttons only.
  */
-constexpr int32_t MorePreferences_OptionCount{5};
+constexpr int32_t MorePreferences_OptionCount{6};
 constexpr int32_t MorePreferences_OptionWidth{100};
 constexpr int32_t MorePreferences_OptionHeight{30};
 constexpr int32_t MorePreferences_OptionGap{10};
@@ -86,6 +88,7 @@ enum MorePreferencesOption : int32_t {
     MORE_PREFERENCES_OPTION_DISPLAYS,
     MORE_PREFERENCES_OPTION_CONTROLS,
     MORE_PREFERENCES_OPTION_KEYS,
+    MORE_PREFERENCES_OPTION_KEY_LIST,
     MORE_PREFERENCES_OPTION_AI,
 };
 
@@ -99,6 +102,8 @@ const char* MorePreferences_GetOptionName(int32_t option) {
             return _(de09);
         case MORE_PREFERENCES_OPTION_KEYS:
             return _(de0a);
+        case MORE_PREFERENCES_OPTION_KEY_LIST:
+            return _(dec8);
         default:
             return _(d855);
     }
@@ -116,16 +121,41 @@ const char* MorePreferences_GetOptionDescription(int32_t option) {
             return _(de0c);
         case MORE_PREFERENCES_OPTION_KEYS:
             return _(de0d);
+        case MORE_PREFERENCES_OPTION_KEY_LIST:
+            return _(decb);
         default:
             return _(d86a);
     }
 }
 
+/* whether the button is there: the Key list button only while the switch key_reference is on */
+[[nodiscard]] bool MorePreferences_IsOptionShown(int32_t option) {
+    return option != MORE_PREFERENCES_OPTION_KEY_LIST || KeyListMenu_IsAvailable();
+}
+
+/* the buttons that are shown, in the order of the options */
+[[nodiscard]] int32_t MorePreferences_GetShownCount() {
+    int32_t count = 0;
+
+    for (int32_t option = 0; option < MorePreferences_OptionCount; ++option) {
+        count += MorePreferences_IsOptionShown(option) ? 1 : 0;
+    }
+
+    return count;
+}
+
 [[nodiscard]] Rect MorePreferences_GetOptionBounds(int32_t option, int32_t window_width) {
-    const bool first_row = option < MorePreferences_OptionsFirstRowCount;
+    /* the place of the button among the buttons that are shown */
+    int32_t place = 0;
+
+    for (int32_t i = 0; i < option; ++i) {
+        place += MorePreferences_IsOptionShown(i) ? 1 : 0;
+    }
+
+    const bool first_row = place < MorePreferences_OptionsFirstRowCount;
     const int32_t count = first_row ? MorePreferences_OptionsFirstRowCount
-                                    : MorePreferences_OptionCount - MorePreferences_OptionsFirstRowCount;
-    const int32_t index = first_row ? option : option - MorePreferences_OptionsFirstRowCount;
+                                    : MorePreferences_GetShownCount() - MorePreferences_OptionsFirstRowCount;
+    const int32_t index = first_row ? place : place - MorePreferences_OptionsFirstRowCount;
     const int32_t total = count * MorePreferences_OptionWidth + (count - 1) * MorePreferences_OptionGap;
     const int32_t ulx = (window_width - total) / 2 + index * (MorePreferences_OptionWidth + MorePreferences_OptionGap);
     const int32_t uly = first_row ? MorePreferences_OptionsFirstRowUly : MorePreferences_OptionsSecondRowUly;
@@ -179,6 +209,10 @@ MorePreferencesMenu::MorePreferencesMenu(bool in_game)
                  Fonts_GoldColor);
 
     for (int32_t option = 0; option < MorePreferences_OptionCount; ++option) {
+        if (!MorePreferences_IsOptionShown(option)) {
+            continue;
+        }
+
         const Rect bounds = MorePreferences_GetOptionBounds(option, window.width);
         const bool can_disable = option == MORE_PREFERENCES_OPTION_RULES || option == MORE_PREFERENCES_OPTION_AI;
 
@@ -333,6 +367,10 @@ void MorePreferencesMenu::ProcessHover() {
     int32_t option = -1;
 
     for (int32_t i = 0; i < MorePreferences_OptionCount; ++i) {
+        if (!MorePreferences_IsOptionShown(i)) {
+            continue;
+        }
+
         const Rect bounds = MorePreferences_GetOptionBounds(i, window.width);
 
         if (x >= bounds.ulx && x < bounds.lrx && y >= bounds.uly && y < bounds.lry) {
@@ -386,7 +424,9 @@ void MorePreferencesMenu::Run() {
                     button_help->PlaySound();
                 } else if (value >= MORE_PREFERENCES_KEY_OPTION &&
                            value < MORE_PREFERENCES_KEY_OPTION + MorePreferences_OptionCount) {
-                    option_buttons[value - MORE_PREFERENCES_KEY_OPTION]->PlaySound();
+                    if (option_buttons[value - MORE_PREFERENCES_KEY_OPTION]) {
+                        option_buttons[value - MORE_PREFERENCES_KEY_OPTION]->PlaySound();
+                    }
                 }
             }
 
@@ -403,7 +443,8 @@ void MorePreferencesMenu::Run() {
             } break;
 
             case GNW_KB_KEY_SHIFT_DIVIDE: {
-                HelpMenu_Menu("MORE_PREFS_SETUP", WINDOW_MAIN_WINDOW, in_game && !Remote_IsNetworkGame);
+                HelpMenu_Menu(KeyListMenu_IsAvailable() ? "MORE_PREFS_KEY_LIST_SETUP" : "MORE_PREFS_SETUP",
+                              WINDOW_MAIN_WINDOW, in_game && !Remote_IsNetworkGame);
             } break;
 
             case MORE_PREFERENCES_KEY_ORIGINAL: {
@@ -428,6 +469,12 @@ void MorePreferencesMenu::Run() {
 
             case MORE_PREFERENCES_KEY_OPTION + MORE_PREFERENCES_OPTION_KEYS: {
                 KeysMenu_Edit();
+            } break;
+
+            case MORE_PREFERENCES_KEY_OPTION + MORE_PREFERENCES_OPTION_KEY_LIST: {
+                if (KeyListMenu_IsAvailable()) {
+                    KeyListMenu_Menu(in_game);
+                }
             } break;
 
             case MORE_PREFERENCES_KEY_OPTION + MORE_PREFERENCES_OPTION_AI: {

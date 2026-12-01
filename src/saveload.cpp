@@ -34,6 +34,7 @@
 #include "constructorseries.hpp"
 #include "controlgroups.hpp"
 #include "custommaps.hpp"
+#include "displaymemory.hpp"
 #include "economyreport.hpp"
 #include "elimination.hpp"
 #include "factoryrally.hpp"
@@ -574,6 +575,22 @@ static void SaveLoad_LoadUnitStates(const bool states_kept) {
     }
 }
 
+/* The display buttons and the zoom of a load (item 132): the ones of the save. A save that has none (an older save, or
+ * one that is damaged) keeps the buttons the original save format stores per team. The panel takes them after the
+ * load, when the switch remember_display_buttons is on.
+ */
+static void SaveLoad_LoadDisplayButtons(const nlohmann::json* state) {
+    if (state) {
+        if (const auto parsed = DisplayMemory_ParseState(state->dump())) {
+            DisplayMemory_SetPending(*parsed);
+
+            return;
+        }
+    }
+
+    DisplayMemory_ClearPending();
+}
+
 /* \return true if the save keeps the states of units in the middle of an action, see SaveLoad_LoadUnitStates() */
 static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = false) {
     uint32_t magic{0};
@@ -612,6 +629,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         AutoTransfer_Clear();
         ConstructorSeries_Clear();
         ResearchBalance_Clear();
+        SaveLoad_LoadDisplayButtons(nullptr);
 
         return false;
     }
@@ -775,6 +793,8 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
             SentryFire_Clear();
         }
 
+        SaveLoad_LoadDisplayButtons(extensions.contains("display_buttons") ? &extensions["display_buttons"] : nullptr);
+
     } catch (const std::exception& e) {
         SDL_Log("Save file extensions are damaged (%s).", e.what());
 
@@ -799,6 +819,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         AutoTransfer_Clear();
         ConstructorSeries_Clear();
         ResearchBalance_Clear();
+        SaveLoad_LoadDisplayButtons(nullptr);
     }
 
     return states_kept;
@@ -1226,6 +1247,8 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["constructor_series"] = nlohmann::json::parse(ConstructorSeries_SaveState());
             extensions["research_balance"] = nlohmann::json::parse(ResearchBalance_SaveState());
             extensions["sentry_buildings"] = nlohmann::json::parse(SentryFire_SaveState());
+            extensions["display_buttons"] =
+                nlohmann::json::parse(DisplayMemory_SaveState(GameManager_GetDisplayState()));
             /* units in the middle of an action continue after a load, see SaveLoad_LoadUnitStates() */
             extensions["unit_states"] = 1;
 

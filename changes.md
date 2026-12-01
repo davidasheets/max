@@ -216,6 +216,9 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 - **Follow line** [colour] (#42, #80).
 - **Rally point line** [colour] (#118): a line from the selected factory to its rally point, with a small square around
   the point.
+- **Other builders' lines** (#142): while you pick a line or a square for an engineer, or the sites of a series for a
+  constructor, the squares that your other engineers still have to build and the sites that your other constructors'
+  series still have to build are drawn as dashed yellow frames, so that you do not overlap them.
 - **Under attack marks** [colour] (#114): blinking marks on the minimap where your units were hit (a cross), destroyed
   (an X) and where the attacker was when visible (a square), for the last two turns of the team, drawn over the fog.
 
@@ -242,6 +245,11 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
   over the topics being researched (Points) or so that the topics finish their level on the same turn, or as close to it
   as possible (Turns). While one is on, the centers are spread again when a center is switched on, off or destroyed and
   when a topic finishes a level; changing the labs by hand turns it off. Kept for the team in the save file.
+- **Remember buttons** (#132): the display buttons of the side panel (Survey, Hits, Scan, Status, Ammo, Grid, Colors,
+  Range, Names, the two minimap buttons and Lock) and the zoom level stay as you left them. A new game starts with them,
+  and a save keeps them (a save from before this existed, or from the original game, keeps the buttons it stores itself). With
+  the switch off a new game starts with all buttons off and a load restores what the save holds. One set for the
+  machine, also in hot seat games; not in test games with computer players only.
 - **Start site info** (#130): the map size and the distances to the edges on the landing site screen.
 - **Message log filter** (#113): the Messages tab has a switch for each kind of message (Combat, Production, Chat, Other)
   and a double click on a message centres the map on it.
@@ -279,6 +287,10 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 - **Save screens:** the Load/Save and Autosaves screens show the turn and date of each save.
 - **Autosaves screen:** an Autosaves button on the Files screen lists the autosave and its backups (`autosave_backups`,
   default 6, set in the Rules dialog) for loading.
+- **Key list (#162):** a Key list button on the More Preferences screen, and a key in a game (F9 by default, set on the
+  Actions page of the Keys dialog), open a scrolling list of every key of the game with its current key: the fixed keys
+  of the original game (map, game, units) and the keys of the Keys dialog as you set them. The Controls switch
+  `key_reference` removes the button and the key.
 - **Bug report key (#73):** F12 writes `bugreports/NNN/` with:
   - a screenshot;
   - the saved game;
@@ -294,7 +306,8 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 All keys are on the Keys dialog:
 
 - **Actions page:** Fill (Q), Empty (E), Repeat build (C). These are letters that must not clash with map keys or popup
-  letters. Store group (Ctrl) and Select group (Alt) are held with a digit 1 to 9 for the control groups.
+  letters. Store group (Ctrl) and Select group (Alt) are held with a digit 1 to 9 for the control groups. Key list (F9) opens the
+  list of all keys (#162).
 - **Displays page:** the held keys for own and enemy ground, air and scan ranges (Shift, Ctrl, Alt by default), the
   Survey toggle (Caps Lock) and the Bug report key (F12). Any key the map does not use can be chosen.
 
@@ -304,7 +317,7 @@ All keys are on the Keys dialog:
 
 - **Languages (#116):** every text this port added is also in French, German, Italian, Spanish and Russian, in the terms
   of the original game.
-- **More Preferences hub (#65):** buttons Rules, Displays, Controls, Keys and AI, and the Original game check box (#101).
+- **More Preferences hub (#65):** buttons Rules, Displays, Controls, Keys, Key list (#162) and AI, and the Original game check box (#101).
 - **One dialog style:**
   - Pages, with the Page row labelled "Page 2 of 4" (#81).
   - Switches, named choices, numbers and keys.
@@ -510,8 +523,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Safe loading:** damaged or cut saves are marked DAMAGED and refused, they do not crash the game.
 - **Settings and loadouts:** both are written the same safe way. An unreadable `settings.json` is kept as
   `settings.json.broken`.
-- **Control groups**, **factory rally points** and the **research default topic** and **Points and Turns buttons** are kept
-  in the save file.
+- **Control groups**, **factory rally points**, the **research default topic**, the **Points and Turns buttons** and the
+  **display buttons and zoom** (#132) are kept in the save file.
 - **Clean turn starts:**
   - The autosave is written at the start of a turn, after production and before the computer players move.
   - The end of a turn waits for aircraft landing or taking off and for units between squares.

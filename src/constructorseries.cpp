@@ -181,6 +181,24 @@ bool ConstructorSeries_IsActive(const UnitInfo* unit) {
                        [unit](const Series& series) { return series.unit_id == unit->GetId(); });
 }
 
+std::vector<SeriesSite> ConstructorSeries_GetRemainingSites(const UnitInfo* unit) {
+    for (const Series& series : ConstructorSeries_List) {
+        if (series.unit_id == unit->GetId()) {
+            /* a constructor on its way to the next site has not started it yet */
+            const size_t first = series.is_leaving ? series.current : series.current + 1;
+
+            if (first >= series.sites.size()) {
+                return {};
+            }
+
+            return std::vector<SeriesSite>(series.sites.begin() + static_cast<std::ptrdiff_t>(first),
+                                           series.sites.end());
+        }
+    }
+
+    return {};
+}
+
 void ConstructorSeries_End(const UnitInfo* unit) {
     std::erase_if(ConstructorSeries_List, [unit](const Series& series) { return series.unit_id == unit->GetId(); });
 }

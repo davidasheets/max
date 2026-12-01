@@ -1120,19 +1120,10 @@ SettingsRow SettingsRow_Key(const char* setting, int32_t default_value, uint32_t
 }
 
 SettingsRow SettingsRow_Scancode(const char* setting, int32_t default_value, uint32_t label, uint32_t description,
-                                 int32_t color = -1) {
-    return {setting,
-            default_value,
-            SETTINGS_ROW_SCANCODE,
-            label,
-            description,
-            0,
-            SDL_SCANCODE_COUNT,
-            nullptr,
-            color,
-            nullptr,
-            0,
-            nullptr};
+                                 int32_t color = -1, const char* needs = nullptr) {
+    return {
+        setting, default_value, SETTINGS_ROW_SCANCODE, label, description, 0, SDL_SCANCODE_COUNT, nullptr, color, needs,
+        0,       nullptr};
 }
 
 const char* SettingsText(uint32_t key) { return ResourceManager_GetLanguageEntry(key).c_str(); }
@@ -1818,6 +1809,7 @@ std::vector<SettingsPage> DisplaysModel_MakePages() {
           SettingsRow_Switch("auto_area_draw", 1, SETTINGS_TEXT(ddb0), SETTINGS_TEXT(ddb1), OVERLAY_COLOR_AUTO_AREA),
           SettingsRow_Switch("follow_line", 1, SETTINGS_TEXT(de12), SETTINGS_TEXT(de13), OVERLAY_COLOR_FOLLOW_LINE),
           SettingsRow_Switch("rally_line", 1, SETTINGS_TEXT(de89), SETTINGS_TEXT(de8a), OVERLAY_COLOR_RALLY_POINT),
+          SettingsRow_Switch("show_other_build_lines", 1, SETTINGS_TEXT(dec6), SETTINGS_TEXT(dec7)),
           SettingsRow_Switch("minimap_attack_markers", 1, SETTINGS_TEXT(de7b), SETTINGS_TEXT(de7c),
                              OVERLAY_COLOR_ATTACK_MARKERS)}},
         /* the marks and bars of the stores (items 48, 59, 136), split off the status marks (item 136) */
@@ -1840,6 +1832,7 @@ std::vector<SettingsPage> DisplaysModel_MakePages() {
           SettingsRow_Switch("research_details", 1, SETTINGS_TEXT(de93), SETTINGS_TEXT(de94)),
           SettingsRow_Switch("research_default_topic", 1, SETTINGS_TEXT(dec0), SETTINGS_TEXT(dec1)),
           SettingsRow_Switch("research_balance_buttons", 1, SETTINGS_TEXT(dec2), SETTINGS_TEXT(dec3)),
+          SettingsRow_Switch("remember_display_buttons", 1, SETTINGS_TEXT(dec4), SETTINGS_TEXT(dec5)),
           SettingsRow_Switch("site_info", 1, SETTINGS_TEXT(de97), SETTINGS_TEXT(de98))}},
         {SETTINGS_TEXT(d850),
          {SettingsRow_Switch("warn_trapped_builder", 1, SETTINGS_TEXT(d772), SETTINGS_TEXT(d863)),
@@ -1870,7 +1863,8 @@ std::vector<SettingsPage> ControlsModel_MakePages() {
               SettingsRow_Switch("random_map_button", 1, SETTINGS_TEXT(de7e), SETTINGS_TEXT(de7f)),
               SettingsRow_Switch("map_editor_button", 1, SETTINGS_TEXT(de80), SETTINGS_TEXT(de81)),
               SettingsRow_Switch("ai_loadout_button", 1, SETTINGS_TEXT(de82), SETTINGS_TEXT(de83)),
-              SettingsRow_Switch("start_site_parity_button", 1, SETTINGS_TEXT(de9b), SETTINGS_TEXT(de9c))}},
+              SettingsRow_Switch("start_site_parity_button", 1, SETTINGS_TEXT(de9b), SETTINGS_TEXT(de9c)),
+              SettingsRow_Switch("key_reference", 1, SETTINGS_TEXT(dec8), SETTINGS_TEXT(dec9))}},
             {SETTINGS_TEXT(de1e),
              {SettingsRow_Choice("queued_moves_time", 1, SETTINGS_TEXT(de2b), SETTINGS_TEXT(de2c),
                                  SettingsNames_MoveTime, 2),
@@ -1897,7 +1891,9 @@ std::vector<SettingsPage> KeysModel_MakePages() {
           SettingsRow_Key("key_empty", 'E', SETTINGS_TEXT(d836), SETTINGS_TEXT(d837), "quick_fill_empty"),
           SettingsRow_Key("key_repeat_build", 'C', SETTINGS_TEXT(d83a), SETTINGS_TEXT(d83b), "quick_repeat_build"),
           SettingsRow_Scancode("hotkey_group_store", SDL_SCANCODE_LCTRL, SETTINGS_TEXT(de5a), SETTINGS_TEXT(de5c)),
-          SettingsRow_Scancode("hotkey_group_select", SDL_SCANCODE_LALT, SETTINGS_TEXT(de5b), SETTINGS_TEXT(de5d))}},
+          SettingsRow_Scancode("hotkey_group_select", SDL_SCANCODE_LALT, SETTINGS_TEXT(de5b), SETTINGS_TEXT(de5d)),
+          SettingsRow_Scancode("hotkey_key_list", SDL_SCANCODE_F9, SETTINGS_TEXT(dec8), SETTINGS_TEXT(deca), -1,
+                               "key_reference")}},
         {SETTINGS_TEXT(de05),
          {SettingsRow_Scancode("hotkey_own_ground_range", SDL_SCANCODE_LSHIFT, SETTINGS_TEXT(d75a), SETTINGS_TEXT(d870),
                                OVERLAY_COLOR_RANGE_OWN_GROUND),

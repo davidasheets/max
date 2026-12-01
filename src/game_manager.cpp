@@ -51,15 +51,18 @@
 #include "custommaps.hpp"
 #include "cyclebuttons.hpp"
 #include "debugcommands.hpp"
+#include "displaymemory.hpp"
 #include "drawmap.hpp"
 #include "economyreport.hpp"
 #include "elimination.hpp"
 #include "factoryrally.hpp"
 #include "flicsmgr.hpp"
 #include "gfx.hpp"
+#include "groundpath.hpp"
 #include "hash.hpp"
 #include "helpmenu.hpp"
 #include "hotkeys.hpp"
+#include "keylistmenu.hpp"
 #include "menu.hpp"
 #include "menulandingsequence.hpp"
 #include "message_manager.hpp"
@@ -419,6 +422,18 @@ static void GameManager_ManagePlayerAction();
 static bool GameManager_InitPopupButtons(UnitInfo* unit);
 static void GameManager_UpdateGridCenterOffset(bool minimap_zoom_state);
 static void GameManager_UpdatePanelButtons(uint16_t team);
+static void GameManager_ApplyDisplayButtons(int32_t buttons);
+static void GameManager_ArmDisplayMemory();
+static void GameManager_FlushDisplayMemory();
+static void GameManager_UpdateDisplayMemory();
+static bool GameManager_IsDisplayMemoryOn();
+static DisplayMemoryState GameManager_GetRememberedDisplayState();
+
+/* item 132: the display states the settings were last given, and whether the changes are written to them */
+static DisplayMemoryState GameManager_LastDisplayState;
+static bool GameManager_IsDisplayMemoryArmed;
+static bool GameManager_IsDisplayMemoryDirty;
+static uint64_t GameManager_DisplayMemoryChanged;
 static bool GameManager_ScrollMainMapView(int32_t& offset_x, int32_t& offset_y);
 static bool GameManager_CenterMainMapView(int32_t ulx, int32_t uly);
 static void GameManager_UpdateZoomSlider();
@@ -549,6 +564,7 @@ static void GameManager_RenderFollowIndicator();
 static void GameManager_RenderRallyIndicator();
 static bool GameManager_IsSeriesBuild(UnitInfo* unit);
 static void GameManager_RenderSeriesPreview();
+static void GameManager_RenderOtherBuildLines();
 static void GameManager_RenderSurveyIndicator(DrawMapBuffer* drawmap);
 static void GameManager_RenderMultiSelectIndicator();
 static void GameManager_DrawTurnOverview();
@@ -1461,6 +1477,7 @@ static GameManager_OverlayBounds GameManager_AutoAreaBounds;
 static GameManager_OverlayBounds GameManager_FollowBounds;
 static GameManager_OverlayBounds GameManager_RallyBounds;
 static GameManager_OverlayBounds GameManager_SeriesBounds;
+static GameManager_OverlayBounds GameManager_OtherBuildBounds;
 
 static void GameManager_UpdateOverlayBounds(GameManager_OverlayBounds* last, bool is_valid, const Rect& bounds) {
     if (!last->valid && !is_valid) {
@@ -1752,6 +1769,113 @@ void GameManager_RenderSeriesPreview() {
     }
 }
 
+/* A square of 1x1 or 2x2 map squares that another builder of the player has still to build (item 142). */
+struct GameManager_OtherBuildSite {
+    int32_t x;
+    int32_t y;
+    int32_t size;
+
+    [[nodiscard]] bool operator==(const GameManager_OtherBuildSite& other) const {
+        return x == other.x && y == other.y && size == other.size;
+    }
+};
+
+static std::vector<GameManager_OtherBuildSite> GameManager_OtherBuildSites;
+
+/* item 142: while the player draws a line or a square for an engineer, or the sites of a series for a constructor, the
+ * squares and the sites that the other builders of the player still have to build are drawn too
+ */
+static bool GameManager_IsOtherBuildLinesShown() {
+    return GameManager_SelectedUnit != nullptr && GameManager_TempTape != nullptr &&
+           GameManager_SelectedUnit->team == GameManager_PlayerTeam &&
+           GameManager_SelectedUnit->GetOrderState() == ORDER_STATE_SELECT_SITE &&
+           (GameManager_SelectedUnit->GetUnitType() == ENGINEER ||
+            GameManager_IsSeriesBuild(GameManager_SelectedUnit.Get())) &&
+           ResourceManager_GetSettings()->GetNumericValue("show_other_build_lines") != 0;
+}
+
+/* The squares of the path of an engineer that builds along a line or round a square: its own square (it builds there
+ * first) and the squares that its path still crosses.
+ */
+static void GameManager_GetPathBuildSquares(const UnitInfo* unit, std::vector<GameManager_OtherBuildSite>* sites) {
+    const auto* const path = dynamic_cast<GroundPath*>(unit->path.Get());
+
+    if (path == nullptr) {
+        return;
+    }
+
+    int32_t x = unit->grid_x;
+    int32_t y = unit->grid_y;
+
+    sites->push_back({x, y, 1});
+
+    auto steps = const_cast<GroundPath*>(path)->GetSteps();
+
+    for (uint32_t i = path->GetStepIndex(); i < steps.GetCount(); ++i) {
+        x += steps[i]->x;
+        y += steps[i]->y;
+
+        sites->push_back({x, y, 1});
+    }
+}
+
+static void GameManager_UpdateOtherBuildSites() {
+    GameManager_OtherBuildSites.clear();
+
+    if (!GameManager_IsOtherBuildLinesShown()) {
+        return;
+    }
+
+    for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), end = UnitsManager_MobileLandSeaUnits.End(); it != end;
+         ++it) {
+        const UnitInfo* const unit = it->Get();
+
+        if (unit == GameManager_SelectedUnit.Get() || unit->team != GameManager_PlayerTeam || unit->hits <= 0) {
+            continue;
+        }
+
+        if (unit->GetUnitType() == ENGINEER && unit->GetOrder() == ORDER_BUILD) {
+            GameManager_GetPathBuildSquares(unit, &GameManager_OtherBuildSites);
+
+        } else if (unit->GetUnitType() == CONSTRCT) {
+            for (const auto& site : ConstructorSeries_GetRemainingSites(unit)) {
+                GameManager_OtherBuildSites.push_back({site.x, site.y, 2});
+            }
+        }
+    }
+}
+
+/* A frame of dashes inside the squares, the dashed yellow of the tape without its black, so that it reads as a dimmer
+ * variant of the frame the player is drawing. The coordinates are map pixels.
+ */
+static void GameManager_RenderDashedFrame(int32_t ulx, int32_t uly, int32_t lrx, int32_t lry, uint8_t color) {
+    constexpr int32_t dash = GFX_MAP_TILE_SIZE / 4;
+
+    for (int32_t offset = 0; offset < lrx - ulx; offset += 2 * dash) {
+        const int32_t end_x = std::min(ulx + offset + dash, lrx);
+
+        GameManager_RenderMapLine(ulx + offset, uly, end_x, uly, color);
+        GameManager_RenderMapLine(ulx + offset, lry, end_x, lry, color);
+    }
+
+    for (int32_t offset = 0; offset < lry - uly; offset += 2 * dash) {
+        const int32_t end_y = std::min(uly + offset + dash, lry);
+
+        GameManager_RenderMapLine(ulx, uly + offset, ulx, end_y, color);
+        GameManager_RenderMapLine(lrx, uly + offset, lrx, end_y, color);
+    }
+}
+
+void GameManager_RenderOtherBuildLines() {
+    for (const auto& site : GameManager_OtherBuildSites) {
+        constexpr int32_t inset = 3;
+
+        GameManager_RenderDashedFrame(site.x * GFX_MAP_TILE_SIZE + inset, site.y * GFX_MAP_TILE_SIZE + inset,
+                                      (site.x + site.size) * GFX_MAP_TILE_SIZE - inset,
+                                      (site.y + site.size) * GFX_MAP_TILE_SIZE - inset, COLOR_YELLOW);
+    }
+}
+
 /* The dirty zones of the overlays of the selected unit, before the map tiles are rendered (items 137, 158, 159). */
 static void GameManager_UpdateOverlayZones() {
     Rect bounds{0, 0, 0, 0};
@@ -1793,6 +1917,28 @@ static void GameManager_UpdateOverlayZones() {
     }
 
     GameManager_UpdateOverlayBounds(&GameManager_SeriesBounds, is_valid, bounds);
+
+    /* item 142: the squares of the other builders; a change of the squares inside the same bounds (the square an
+     * engineer has built is dropped from its path) renders the bounds again as well */
+    {
+        const std::vector<GameManager_OtherBuildSite> last_sites = GameManager_OtherBuildSites;
+
+        GameManager_UpdateOtherBuildSites();
+
+        is_valid = false;
+
+        for (const auto& site : GameManager_OtherBuildSites) {
+            GameManager_AddLineBounds(&bounds, &is_valid, site.x * GFX_MAP_TILE_SIZE, site.y * GFX_MAP_TILE_SIZE,
+                                      (site.x + site.size) * GFX_MAP_TILE_SIZE,
+                                      (site.y + site.size) * GFX_MAP_TILE_SIZE);
+        }
+
+        if (is_valid && GameManager_OtherBuildBounds.valid && !(last_sites == GameManager_OtherBuildSites)) {
+            GameManager_AddDrawBounds(&bounds);
+        }
+
+        GameManager_UpdateOverlayBounds(&GameManager_OtherBuildBounds, is_valid, bounds);
+    }
 }
 
 void GameManager_RenderSurveyIndicator(DrawMapBuffer* drawmap) {
@@ -2302,6 +2448,7 @@ void GameManager_RenderMap() {
             GameManager_RenderFollowIndicator();
             GameManager_RenderRallyIndicator();
             GameManager_RenderSeriesPreview();
+            GameManager_RenderOtherBuildLines();
 
             if (is_message_box_active) {
                 MessageManager_DrawMessageBox();
@@ -3082,6 +3229,40 @@ void GameManager_GameSetup(int32_t game_state) {
     GameManager_MenuAnimateDisplayControls();
     GameManager_MenuInitDisplayControls();
     GameManager_DisableMainMenu();
+
+    /* item 132: a new game starts with the display buttons and the zoom of the last one; a load restores them later, in
+     * GameManager_UpdatePanelButtons() */
+    if (game_state == GAME_STATE_6_GAME_SETUP && GameManager_IsDisplayMemoryOn()) {
+        const DisplayMemoryState remembered = GameManager_GetRememberedDisplayState();
+
+        GameManager_ApplyDisplayButtons(remembered.buttons);
+
+        /* hot seat: one set for the machine, every human team of the new game starts with it */
+        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
+            if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_PLAYER && team != GameManager_PlayerTeam) {
+                CTInfo* const team_info = &UnitsManager_TeamInfo[team];
+
+                team_info->display_button_survey = (remembered.buttons & DISPLAY_MEMORY_SURVEY) != 0;
+                team_info->display_button_hits = (remembered.buttons & DISPLAY_MEMORY_HITS) != 0;
+                team_info->display_button_scan = (remembered.buttons & DISPLAY_MEMORY_SCAN) != 0;
+                team_info->display_button_status = (remembered.buttons & DISPLAY_MEMORY_STATUS) != 0;
+                team_info->display_button_ammo = (remembered.buttons & DISPLAY_MEMORY_AMMO) != 0;
+                team_info->display_button_grid = (remembered.buttons & DISPLAY_MEMORY_GRID) != 0;
+                team_info->display_button_colors = (remembered.buttons & DISPLAY_MEMORY_COLORS) != 0;
+                team_info->display_button_range = (remembered.buttons & DISPLAY_MEMORY_RANGE) != 0;
+                team_info->display_button_names = (remembered.buttons & DISPLAY_MEMORY_NAMES) != 0;
+                team_info->display_button_minimap_2x = (remembered.buttons & DISPLAY_MEMORY_MINIMAP_2X) != 0;
+                team_info->display_button_minimap_tnt = (remembered.buttons & DISPLAY_MEMORY_MINIMAP_TNT) != 0;
+            }
+        }
+
+        if (remembered.zoom > 0) {
+            GameManager_UpdateMainMapView(MAP_VIEW_ZOOM, remembered.zoom, 0);
+        }
+    }
+
+    GameManager_ArmDisplayMemory();
+
     GameManager_UpdateTurnTimer(false, GameManager_TurnTimerValue);
     GameManager_DrawMouseCoordinates(0, 0);
 
@@ -3091,6 +3272,11 @@ void GameManager_GameSetup(int32_t game_state) {
 }
 
 void GameManager_GameLoopCleanup() {
+    /* the display buttons and the zoom of the game that ends (item 132) */
+    GameManager_UpdateDisplayMemory();
+    GameManager_FlushDisplayMemory();
+    GameManager_IsDisplayMemoryArmed = false;
+
     Remote_UpdatePauseTimer = false;
     GameManager_RequestMenuExit = false;
     GameManager_TurnTimerValue = 0;
@@ -3563,6 +3749,7 @@ void GameManager_UpdateGui(uint16_t team, int32_t game_state, bool enable_autosa
         GameManager_GameState = SaveLoadMenu_GameState;
 
         GameManager_UpdatePanelButtons(GameManager_PlayerTeam);
+        GameManager_ArmDisplayMemory();
 
     } else {
         ini_timer_setting = ResourceManager_GetSettings()->GetNumericValue("timer");
@@ -4276,6 +4463,11 @@ void GameManager_InitUnitsAndGameState() {
     GameManager_DisplayButtonMinimap2x = false;
     GameManager_DisplayButtonMinimapTnt = false;
 
+    /* the display buttons are reset by a new game and a load, then set again (item 132): nothing is remembered from
+     * what is reset here */
+    GameManager_IsDisplayMemoryArmed = false;
+    DisplayMemory_ClearPending();
+
     TacticalOverlay_Init();
 
     GameManager_HumanPlayerCount = 0;
@@ -4707,6 +4899,7 @@ bool GameManager_LoadGame(int32_t save_slot, Color* palette_buffer) {
 
     if (load_successful) {
         GameManager_UpdatePanelButtons(GameManager_PlayerTeam);
+        GameManager_ArmDisplayMemory();
     }
 
     if (GameManager_SelectedUnit != nullptr) {
@@ -5021,12 +5214,109 @@ void GameManager_UpdateGridCenterOffset(bool minimap_zoom_state) {
         std::min((ResourceManager_MapSize.y / 2), std::max(0, static_cast<int32_t>(GameManager_GridCenterOffset.y)));
 }
 
+/* The display buttons are on in the bits of \p buttons (DisplayMemoryButton) and off otherwise. */
+void GameManager_ApplyDisplayButtons(int32_t buttons) {
+    GameManager_MenuClickSurveyButton((buttons & DISPLAY_MEMORY_SURVEY) != 0);
+    GameManager_MenuClickStatusButton((buttons & DISPLAY_MEMORY_STATUS) != 0);
+    GameManager_MenuClickColorsButton((buttons & DISPLAY_MEMORY_COLORS) != 0);
+    GameManager_MenuClickHitsButton((buttons & DISPLAY_MEMORY_HITS) != 0);
+    GameManager_MenuClickAmmoButton((buttons & DISPLAY_MEMORY_AMMO) != 0);
+    GameManager_MenuClickNamesButton((buttons & DISPLAY_MEMORY_NAMES) != 0);
+    GameManager_MenuClickRangeButton((buttons & DISPLAY_MEMORY_RANGE) != 0);
+    GameManager_MenuClickScanButton((buttons & DISPLAY_MEMORY_SCAN) != 0);
+    GameManager_MenuClickGridButton((buttons & DISPLAY_MEMORY_GRID) != 0);
+    GameManager_MenuClickMinimap2xButton((buttons & DISPLAY_MEMORY_MINIMAP_2X) != 0);
+    GameManager_MenuClickMinimapTntButton((buttons & DISPLAY_MEMORY_MINIMAP_TNT) != 0);
+    GameManager_MenuClickLockButton((buttons & DISPLAY_MEMORY_LOCK) != 0);
+}
+
+DisplayMemoryState GameManager_GetDisplayState() {
+    DisplayMemoryState state;
+
+    state.buttons = (GameManager_DisplayButtonSurvey ? DISPLAY_MEMORY_SURVEY : 0) |
+                    (GameManager_DisplayButtonHits ? DISPLAY_MEMORY_HITS : 0) |
+                    (GameManager_DisplayButtonScan ? DISPLAY_MEMORY_SCAN : 0) |
+                    (GameManager_DisplayButtonStatus ? DISPLAY_MEMORY_STATUS : 0) |
+                    (GameManager_DisplayButtonAmmo ? DISPLAY_MEMORY_AMMO : 0) |
+                    (GameManager_DisplayButtonGrid ? DISPLAY_MEMORY_GRID : 0) |
+                    (GameManager_DisplayButtonColors ? DISPLAY_MEMORY_COLORS : 0) |
+                    (GameManager_DisplayButtonRange ? DISPLAY_MEMORY_RANGE : 0) |
+                    (GameManager_DisplayButtonNames ? DISPLAY_MEMORY_NAMES : 0) |
+                    (GameManager_DisplayButtonMinimap2x ? DISPLAY_MEMORY_MINIMAP_2X : 0) |
+                    (GameManager_DisplayButtonMinimapTnt ? DISPLAY_MEMORY_MINIMAP_TNT : 0) |
+                    (GameManager_DisplayButtonLock ? DISPLAY_MEMORY_LOCK : 0);
+    state.zoom = Gfx_ZoomLevel;
+
+    return DisplayMemory_Clamp(state);
+}
+
+/* item 132: the display buttons and the zoom are remembered while the switch is on, for the human player of this
+ * machine (not in a test game with computer players only) */
+bool GameManager_IsDisplayMemoryOn() {
+    return !Autoplay_IsOn() && ResourceManager_GetSettings()->GetNumericValue("remember_display_buttons") != 0;
+}
+
+DisplayMemoryState GameManager_GetRememberedDisplayState() {
+    return DisplayMemory_Clamp({ResourceManager_GetSettings()->GetNumericValue("display_buttons"),
+                                ResourceManager_GetSettings()->GetNumericValue("display_zoom")});
+}
+
+/* The remembered states are changed when the player changes a button or the zoom: the settings in memory at once, the
+ * file once the player has been done with it for a second (a zoom with the wheel changes it many times a second), and
+ * when the game ends.
+ */
+void GameManager_ArmDisplayMemory() {
+    /* the state the game starts or loads with is remembered too: the first update takes it as a change */
+    GameManager_LastDisplayState = {-1, -1};
+    GameManager_IsDisplayMemoryArmed = GameManager_IsDisplayMemoryOn();
+    GameManager_IsDisplayMemoryDirty = false;
+}
+
+void GameManager_FlushDisplayMemory() {
+    if (GameManager_IsDisplayMemoryDirty) {
+        GameManager_IsDisplayMemoryDirty = false;
+
+        (void)ResourceManager_GetSettings()->Save();
+    }
+}
+
+void GameManager_UpdateDisplayMemory() {
+    if (!GameManager_IsDisplayMemoryArmed) {
+        return;
+    }
+
+    if (!GameManager_IsDisplayMemoryOn() || !GameManager_DisplayControlsInitialized) {
+        GameManager_IsDisplayMemoryArmed = GameManager_IsDisplayMemoryOn() && GameManager_IsDisplayMemoryArmed;
+
+        return;
+    }
+
+    const DisplayMemoryState state = GameManager_GetDisplayState();
+
+    if (!(state == GameManager_LastDisplayState)) {
+        GameManager_LastDisplayState = state;
+        GameManager_DisplayMemoryChanged = SDL_GetTicks();
+        GameManager_IsDisplayMemoryDirty = true;
+
+        ResourceManager_GetSettings()->SetNumericValue("display_buttons", state.buttons);
+        ResourceManager_GetSettings()->SetNumericValue("display_zoom", state.zoom);
+
+    } else if (GameManager_IsDisplayMemoryDirty && SDL_GetTicks() - GameManager_DisplayMemoryChanged >= 1000) {
+        GameManager_FlushDisplayMemory();
+    }
+}
+
 void GameManager_UpdatePanelButtons(uint16_t team) {
     CTInfo* team_info;
 
     team_info = &UnitsManager_TeamInfo[team];
 
-    Gfx_ZoomLevel = team_info->zoom_level;
+    /* item 132: a load with the remembered display states takes them from the save, or from the settings when the save
+     * has none (SaveLoad_LoadExtensions) */
+    const auto remembered = DisplayMemory_TakePending();
+    const bool use_remembered = remembered && GameManager_IsDisplayMemoryOn();
+
+    Gfx_ZoomLevel = (use_remembered && remembered->zoom > 0) ? remembered->zoom : team_info->zoom_level;
 
     GameManager_UpdateMainMapView(MAP_VIEW_ZOOM, Gfx_ZoomLevel, 0);
     GameManager_UpdateMainMapView(MAP_VIEW_CENTER, team_info->camera_position.x, team_info->camera_position.y);
@@ -5050,6 +5340,10 @@ void GameManager_UpdatePanelButtons(uint16_t team) {
     GameManager_MenuClickMinimap2xButton(team_info->display_button_minimap_2x);
     GameManager_MenuClickMinimapTntButton(team_info->display_button_minimap_tnt);
     GameManager_MenuClickLockButton(GameManager_DisplayButtonLock);
+
+    if (use_remembered) {
+        GameManager_ApplyDisplayButtons(remembered->buttons);
+    }
 }
 
 void GameManager_MenuClickLockButton(bool rest_state) {
@@ -5203,6 +5497,9 @@ void GameManager_MenuClickPreferencesButton() {
     GameManager_DisableMainMenu();
 
     menu_preferences_window(GameManager_PlayerTeam);
+
+    /* the switch remember_display_buttons may have been changed (item 132) */
+    GameManager_ArmDisplayMemory();
 
     GameManager_RealTime = ResourceManager_GetSettings()->GetNumericValue("real_time");
     GameManager_FastMovement = ResourceManager_GetSettings()->GetNumericValue("fast_movement");
@@ -7480,6 +7777,8 @@ void GameManager_ProcessKey() {
     GameManager_IsShiftKeyPressed = input_is_shift_pressed();
     GameManager_IsCtrlKeyPressed = input_is_ctrl_pressed();
 
+    GameManager_UpdateDisplayMemory();
+
     /* the bug report key acts once for every press, not while it is held */
     {
         static bool was_bug_report_key_active = false;
@@ -7490,6 +7789,23 @@ void GameManager_ProcessKey() {
         }
 
         was_bug_report_key_active = is_bug_report_key_active;
+    }
+
+    /* the key list key opens the list once for every press (item 162), on the player's turn only */
+    {
+        static bool was_key_list_key_active = false;
+        const bool is_key_list_key_active = KeyListMenu_IsAvailable() && Hotkeys_IsActive(HOTKEY_KEY_LIST);
+
+        if (is_key_list_key_active && !was_key_list_key_active && GameManager_IsMainMenuEnabled &&
+            GameManager_GameState != GAME_STATE_7_SITE_SELECT && !Autoplay_IsOn()) {
+            GameManager_DisableMainMenu();
+
+            KeyListMenu_Menu(true);
+
+            GameManager_EnableMainMenu(&*GameManager_SelectedUnit);
+        }
+
+        was_key_list_key_active = is_key_list_key_active;
     }
 
     /* a line of the end of turn checklist was clicked (item 50); handled here and not in the button callback, as the
