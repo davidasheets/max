@@ -1,0 +1,110 @@
+/* Copyright (c) 2026 M.A.X. Port Team
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+#include "builderseries.hpp"
+
+#include <algorithm>
+#include <cstdlib>
+
+std::vector<SeriesSite> BuilderSeries_GetLine(int32_t builder_x, int32_t builder_y, int32_t mouse_x, int32_t mouse_y) {
+    std::vector<SeriesSite> sites;
+    const int32_t distance_x = mouse_x - builder_x;
+    const int32_t distance_y = mouse_y - builder_y;
+    const bool along_x = std::abs(distance_x) >= std::abs(distance_y);
+
+    /* the position of the line across its direction, and of its first site along it */
+    const int32_t builder_across = along_x ? builder_y : builder_x;
+    const int32_t builder_along = along_x ? builder_x : builder_y;
+    const int32_t mouse_across = along_x ? mouse_y : mouse_x;
+    const int32_t mouse_along = along_x ? mouse_x : mouse_y;
+
+    if (std::abs(mouse_across - builder_across) > 1) {
+        return sites;
+    }
+
+    const int32_t across = (mouse_across < builder_across) ? builder_across - 1 : builder_across;
+    int32_t count;
+    int32_t step;
+    int32_t first;
+
+    if (mouse_along >= builder_along) {
+        first = builder_along;
+        step = 2;
+        count = (mouse_along - builder_along) / 2 + 1;
+
+    } else {
+        first = builder_along - 1;
+        step = -2;
+        count = (first - mouse_along + 1) / 2 + 1;
+    }
+
+    count = std::min(count, BUILDERSERIES_MAX_LINE);
+
+    for (int32_t i = 0; i < count; ++i) {
+        const int32_t along = first + step * i;
+
+        sites.push_back(along_x ? SeriesSite{along, across} : SeriesSite{across, along});
+    }
+
+    return sites;
+}
+
+std::vector<SeriesSite> BuilderSeries_GetSquare(int32_t builder_x, int32_t builder_y, int32_t mouse_x,
+                                                int32_t mouse_y) {
+    std::vector<SeriesSite> sites;
+    const int32_t step_x = (mouse_x >= builder_x) ? 1 : -1;
+    const int32_t step_y = (mouse_y >= builder_y) ? 1 : -1;
+
+    if (std::abs(mouse_x - builder_x) > 3 || std::abs(mouse_y - builder_y) > 3) {
+        return sites;
+    }
+
+    /* the mouse on the far side of the constructor's square, not past the block */
+    const int32_t first_x = (step_x > 0) ? builder_x : builder_x - 1;
+    const int32_t first_y = (step_y > 0) ? builder_y : builder_y - 1;
+
+    sites.push_back({first_x, first_y});
+    sites.push_back({first_x + 2 * step_x, first_y});
+    sites.push_back({first_x + 2 * step_x, first_y + 2 * step_y});
+    sites.push_back({first_x, first_y + 2 * step_y});
+
+    return sites;
+}
+
+bool BuilderSeries_Covers(const std::vector<SeriesSite>& sites, int32_t grid_x, int32_t grid_y) {
+    return std::any_of(sites.begin(), sites.end(), [&](const SeriesSite& site) {
+        return grid_x >= site.x && grid_x <= site.x + 1 && grid_y >= site.y && grid_y <= site.y + 1;
+    });
+}
+
+SeriesSite BuilderSeries_GetExit(const SeriesSite& built, const SeriesSite& next, int32_t builder_x,
+                                 int32_t builder_y) {
+    if (next.x != built.x) {
+        /* along x: the column of the next site that touches the building, in the constructor's row */
+        return {(next.x > built.x) ? next.x : next.x + 1, std::clamp(builder_y, next.y, next.y + 1)};
+    }
+
+    return {std::clamp(builder_x, next.x, next.x + 1), (next.y > built.y) ? next.y : next.y + 1};
+}
+
+int32_t AutoTransfer_GetAmount(int32_t cost, int32_t storage, int32_t capacity, int32_t available) {
+    return std::max(0, std::min({cost - storage, capacity - storage, available}));
+}

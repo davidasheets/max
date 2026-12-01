@@ -1,0 +1,281 @@
+/* Copyright (c) 2026 M.A.X. Port Team
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+#include "constructorseries.hpp"
+
+#include <algorithm>
+#include <nlohmann/json.hpp>
+
+#include "access.hpp"
+#include "autotransfer.hpp"
+#include "constructorblocks.hpp"
+#include "game_manager.hpp"
+#include "hash.hpp"
+#include "repairupgrade.hpp"
+#include "resource_manager.hpp"
+#include "settings.hpp"
+#include "unit.hpp"
+#include "unitinfo.hpp"
+#include "units_manager.hpp"
+
+namespace {
+
+struct Series {
+    uint16_t unit_id;
+    ResourceID unit_type;
+    int32_t build_rate;
+    std::vector<SeriesSite> sites;
+    /* the site the constructor builds on (or has just left for) */
+    size_t current;
+    /* the constructor has been sent onto the next site and has not arrived */
+    bool is_leaving;
+};
+
+std::vector<Series> ConstructorSeries_List;
+
+UnitInfo* ConstructorSeries_FindUnit(uint16_t id) {
+    for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+         it != it_end; ++it) {
+        if ((*it).GetId() == id) {
+            return it->Get();
+        }
+    }
+
+    return nullptr;
+}
+
+/* the constructor waits in the building it has finished */
+bool ConstructorSeries_IsFinished(const UnitInfo* unit) {
+    const UnitInfo* const building = unit->GetParent();
+
+    return unit->GetOrder() == ORDER_BUILD && unit->GetOrderState() == ORDER_STATE_UNIT_READY && !unit->path &&
+           building && building->GetOrder() == ORDER_IDLE && building->GetOrderState() == ORDER_STATE_BUILDING_READY;
+}
+
+/* returns true when the series goes on */
+bool ConstructorSeries_Step(Series& series, UnitInfo* unit) {
+    if (series.is_leaving) {
+        /* on its way: the order of leaving, the step out of the tape and the move to the square */
+        if (unit->GetOrder() != ORDER_AWAIT || unit->GetOrderState() != ORDER_STATE_EXECUTING_ORDER) {
+            return unit->GetOrder() == ORDER_ACTIVATE || unit->GetOrder() == ORDER_AWAIT_TAPE_POSITIONING ||
+                   unit->GetOrder() == ORDER_MOVE;
+        }
+
+        const SeriesSite& site = series.sites[series.current];
+
+        /* it stands on the next site: material, then the building */
+        if (unit->grid_x < site.x || unit->grid_x > site.x + 1 || unit->grid_y < site.y || unit->grid_y > site.y + 1) {
+            SDL_Log("Constructor series: unit %i did not arrive on its next site, the series ends.", unit->GetId());
+
+            return false;
+        }
+
+        std::vector<SeriesSite> next{site};
+
+        if (!ConstructorSeries_AreSitesFree(unit, series.unit_type, next)) {
+            SDL_Log("Constructor series: the next site of unit %i is blocked, the series ends.", unit->GetId());
+
+            return false;
+        }
+
+        unit->GetBuildList().Clear();
+        unit->GetBuildList().PushBack(&series.unit_type);
+        unit->SetBuildRate(series.build_rate);
+
+        const int32_t cost = AutoTransfer_GetItemCost(unit, series.unit_type);
+
+        if (unit->storage < cost) {
+            if (AutoTransfer_Request(unit, cost) == AUTO_TRANSFER_PENDING) {
+                unit->GetBuildList().Clear();
+
+                return true;
+            }
+
+            SDL_Log("Constructor series: unit %i cannot get the material for its next building, the series ends.",
+                    unit->GetId());
+
+            unit->GetBuildList().Clear();
+
+            return false;
+        }
+
+        unit->move_to_grid_x = site.x;
+        unit->move_to_grid_y = site.y;
+        unit->path = nullptr;
+        unit->BuildOrder();
+
+        series.is_leaving = false;
+
+        return true;
+    }
+
+    if (!ConstructorSeries_IsFinished(unit)) {
+        /* building, or the player took over (any other order ends the series) */
+        return unit->GetOrder() == ORDER_BUILD || unit->GetOrder() == ORDER_AWAIT_TAPE_POSITIONING ||
+               unit->GetOrder() == ORDER_ACTIVATE;
+    }
+
+    if (series.current + 1 >= series.sites.size()) {
+        return false;
+    }
+
+    const SeriesSite& built = series.sites[series.current];
+    const SeriesSite& next = series.sites[series.current + 1];
+    const SeriesSite exit = BuilderSeries_GetExit(built, next, unit->grid_x, unit->grid_y);
+
+    if (!Access_IsAccessible(unit->GetUnitType(), unit->team, exit.x, exit.y, AccessModifier_SameClassBlocks) ||
+        !ConstructorSeries_AreSitesFree(unit, series.unit_type, {next})) {
+        SDL_Log("Constructor series: the next site of unit %i is blocked, the series ends.", unit->GetId());
+
+        return false;
+    }
+
+    ++series.current;
+    series.is_leaving = true;
+
+    unit->move_to_grid_x = exit.x;
+    unit->move_to_grid_y = exit.y;
+
+    UnitsManager_SetNewOrder(unit, ORDER_ACTIVATE, ORDER_STATE_IN_TRANSITION);
+
+    return true;
+}
+
+}  // namespace
+
+bool ConstructorSeries_IsAvailable(const UnitInfo* unit) {
+    return unit && unit->GetUnitType() == CONSTRCT && AutoTransfer_IsOn() &&
+           ResourceManager_GetSettings()->GetNumericValue("constructor_series") != 0 &&
+           UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER;
+}
+
+void ConstructorSeries_Begin(UnitInfo* unit, ResourceID unit_type, int32_t build_rate,
+                             const std::vector<SeriesSite>& sites) {
+    ConstructorSeries_End(unit);
+
+    if (sites.size() > 1) {
+        ConstructorSeries_List.push_back({unit->GetId(), unit_type, build_rate, sites, 0, false});
+    }
+}
+
+bool ConstructorSeries_IsActive(const UnitInfo* unit) {
+    return std::any_of(ConstructorSeries_List.begin(), ConstructorSeries_List.end(),
+                       [unit](const Series& series) { return series.unit_id == unit->GetId(); });
+}
+
+void ConstructorSeries_End(const UnitInfo* unit) {
+    std::erase_if(ConstructorSeries_List, [unit](const Series& series) { return series.unit_id == unit->GetId(); });
+}
+
+bool ConstructorSeries_AreSitesFree(UnitInfo* unit, ResourceID unit_type, const std::vector<SeriesSite>& sites) {
+    bool result = true;
+
+    Hash_MapHash.Remove(unit);
+
+    for (const auto& site : sites) {
+        if (!UnitsManager_IsAccessible(unit->team, unit_type, site.x, site.y)) {
+            result = false;
+            break;
+        }
+
+        /* a water platform is built on water, the square is judged by the unit type, like a building's */
+        if (Access_GetModifiedSurfaceType(site.x, site.y) == SURFACE_TYPE_AIR) {
+            result = false;
+            break;
+        }
+    }
+
+    Hash_MapHash.Add(unit);
+
+    return result;
+}
+
+void ConstructorSeries_Tick() {
+    if (ConstructorSeries_List.empty()) {
+        return;
+    }
+
+    for (size_t i = 0; i < ConstructorSeries_List.size();) {
+        UnitInfo* const unit = ConstructorSeries_FindUnit(ConstructorSeries_List[i].unit_id);
+
+        if (!unit || unit->hits <= 0 || !ConstructorSeries_IsAvailable(unit) ||
+            !ConstructorSeries_Step(ConstructorSeries_List[i], unit)) {
+            ConstructorSeries_List.erase(ConstructorSeries_List.begin() + i);
+
+        } else {
+            ++i;
+        }
+    }
+}
+
+void ConstructorSeries_Clear() { ConstructorSeries_List.clear(); }
+
+std::string ConstructorSeries_SaveState() {
+    nlohmann::json data = nlohmann::json::array();
+
+    for (const auto& series : ConstructorSeries_List) {
+        nlohmann::json sites = nlohmann::json::array();
+
+        for (const auto& site : series.sites) {
+            sites.push_back({site.x, site.y});
+        }
+
+        data.push_back({{"unit", series.unit_id},
+                        {"type", static_cast<int32_t>(series.unit_type)},
+                        {"rate", series.build_rate},
+                        {"sites", sites},
+                        {"current", series.current},
+                        {"leaving", series.is_leaving}});
+    }
+
+    return data.dump();
+}
+
+bool ConstructorSeries_LoadState(const std::string& text) {
+    ConstructorSeries_Clear();
+
+    try {
+        const auto data = nlohmann::json::parse(text);
+
+        for (const auto& entry : data) {
+            Series series{entry.at("unit").get<uint16_t>(),  static_cast<ResourceID>(entry.at("type").get<int32_t>()),
+                          entry.at("rate").get<int32_t>(),   {},
+                          entry.at("current").get<size_t>(), entry.at("leaving").get<bool>()};
+
+            for (const auto& site : entry.at("sites")) {
+                series.sites.push_back({site.at(0).get<int32_t>(), site.at(1).get<int32_t>()});
+            }
+
+            if (series.sites.size() > 1 && series.current < series.sites.size()) {
+                ConstructorSeries_List.push_back(series);
+            }
+        }
+
+    } catch (const std::exception& e) {
+        SDL_Log("Constructor series: the saved state is damaged (%s).", e.what());
+
+        ConstructorSeries_Clear();
+
+        return false;
+    }
+
+    return true;
+}

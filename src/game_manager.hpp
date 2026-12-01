@@ -89,6 +89,14 @@ void GameManager_InitLandingSequenceMenu(bool enable_controls);
 void GameManager_DeinitPopupButtons(bool clear_mouse_events);
 bool GameManager_CanFillEmpty(UnitInfo* unit);
 void GameManager_FillEmpty(UnitInfo* unit, bool fill);
+/* item 150: the site selection of a constructor picks a series (0 none, 1 a line, 2 a square) */
+void GameManager_SetSeriesMode(int32_t mode);
+/* the storage building of the complex next to \p unit to fill it from (or empty it into) and how much the unit can take
+ * (or give) there, nullptr when no complex is next to the unit
+ */
+UnitInfo* GameManager_GetFillEmptyStorage(UnitInfo* unit, bool fill, int32_t& amount);
+/* the transfer of the X-fer dialog: \p unit gives \p cargo_transferred to its parent (takes it when negative) */
+void GameManager_StartTransfer(UnitInfo* unit, int32_t cargo_transferred);
 bool GameManager_IsQuickKeyAvailable(int32_t key);
 SmartString GameManager_GetUnitStatusMessage(UnitInfo* unit);
 uint8_t GameManager_GetDialogWindowCenterMode();

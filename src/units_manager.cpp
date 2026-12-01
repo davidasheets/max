@@ -28,13 +28,15 @@
 #include <vector>
 
 #include "access.hpp"
-#include "autounits.hpp"
 #include "ai.hpp"
 #include "ailog.hpp"
 #include "allocmenu.hpp"
+#include "autotransfer.hpp"
+#include "autounits.hpp"
 #include "builder.hpp"
 #include "builderpickup.hpp"
 #include "buildmenu.hpp"
+#include "constructorblocks.hpp"
 #include "cursor.hpp"
 #include "drawmap.hpp"
 #include "enums.hpp"
@@ -52,9 +54,9 @@
 #include "repairupgrade.hpp"
 #include "researchmenu.hpp"
 #include "resource_manager.hpp"
+#include "sentryfire.hpp"
 #include "settings.hpp"
 #include "smartlist.hpp"
-#include "sentryfire.hpp"
 #include "sound_manager.hpp"
 #include "survey.hpp"
 #include "taskautobulldozer.hpp"
@@ -3039,7 +3041,7 @@ void UnitsManager_FinishUnitScaling(UnitInfo* unit) {
          * not hold (item 124); a transport that moved off while the unit was boarding is not boarded either
          */
         if (parent->storage < parent->GetBaseValues()->GetAttribute(ATTRIB_STORAGE) && parent->team == unit->team &&
-            Task_IsAdjacent(parent.Get(), unit->grid_x, unit->grid_y)) {
+            Task_IsAdjacent(parent.Get(), unit)) {
             unit->SetOrder(ORDER_AWAIT);
 
             Access_UpdateMapStatus(unit, false);
@@ -4492,7 +4494,13 @@ void UnitsManager_BuildClearing(UnitInfo* unit, bool mode) {
 
 void UnitsManager_BuildNext(UnitInfo* unit) {
     ResourceID unit_type = *unit->GetBuildList()[0];
-    int32_t turns_to_build = BuildMenu_GetTurnsToBuild(unit_type, unit->team);
+    int32_t turns_to_build = BuildMenu_GetTurnsToBuild(unit_type, unit->team, unit->GetUnitType());
+
+    /* item 149: a builder that runs short gets the material from a storage next to it and goes on after it arrives */
+    if (AutoTransfer_IsEnabledFor(unit) && unit->storage < AutoTransfer_GetItemCost(unit, unit_type) &&
+        AutoTransfer_Request(unit, AutoTransfer_GetItemCost(unit, unit_type)) == AUTO_TRANSFER_PENDING) {
+        return;
+    }
 
     if (unit->storage >= turns_to_build * Cargo_GetRawConsumptionRate(unit->GetUnitType(), 1) &&
         (unit->path->GetEndX() != unit->grid_x || unit->path->GetEndY() != unit->grid_y)) {
@@ -4534,7 +4542,8 @@ void UnitsManager_ActivateUnit(UnitInfo* unit) {
         if (unit->GetBuildList().GetCount() > 0) {
             unit->SetOrder(ORDER_BUILD);
             unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
-            unit->build_time = BuildMenu_GetTurnsToBuild(unit->GetConstructedUnitType(), unit->team);
+            unit->build_time =
+                BuildMenu_GetTurnsToBuild(unit->GetConstructedUnitType(), unit->team, unit->GetUnitType());
 
             unit->StartBuilding();
 
@@ -5697,7 +5706,6 @@ bool UnitsManager_IsAccessible(uint16_t team, ResourceID unit_type, int32_t grid
 }
 
 bool UnitsManager_IssueBuildOrder(UnitInfo* unit, int16_t* grid_x, int16_t* grid_y, ResourceID unit_type) {
-    const Unit& base_unit = ResourceManager_GetUnit(unit_type);
     bool result;
     uint16_t team;
 
@@ -5709,7 +5717,7 @@ bool UnitsManager_IssueBuildOrder(UnitInfo* unit, int16_t* grid_x, int16_t* grid
     } else {
         Hash_MapHash.Remove(unit);
 
-        if (base_unit.GetFlags() & BUILDING) {
+        if (ConstructorBlocks_IsLargeSite(unit, unit_type)) {
             result = UnitsManager_IsAccessible(team, unit_type, *grid_x, *grid_y) ||
                      UnitsManager_IsAccessible(team, unit_type, *grid_x, --*grid_y) ||
                      UnitsManager_IsAccessible(team, unit_type, --*grid_x, *grid_y) ||

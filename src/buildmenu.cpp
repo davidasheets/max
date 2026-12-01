@@ -21,9 +21,15 @@
 
 #include "buildmenu.hpp"
 
+#include <algorithm>
+#include <vector>
+
 #include "abstractmenu.hpp"
+#include "autotransfer.hpp"
 #include "builder.hpp"
 #include "cargo.hpp"
+#include "constructorblocks.hpp"
+#include "constructorseries.hpp"
 #include "cursor.hpp"
 #include "game_manager.hpp"
 #include "helpmenu.hpp"
@@ -86,6 +92,24 @@ static int32_t BuildMenu_GetDefaultBuildRate(const UnitInfo* unit) {
     return (rate > 1 && unit->GetUnitType() == TRAINHAL) ? 0 : rate;
 }
 
+/* what the builder offers: the units of the game's rules and, for a constructor, the blocks of four roads or platforms
+ * of the rules of items 152 and 153
+ */
+static std::vector<ResourceID> BuildMenu_GetBuildableUnits(UnitInfo* unit) {
+    std::vector<ResourceID> result = Builder_GetBuildableUnits(unit->team, unit->GetUnitType());
+
+    if (unit->GetUnitType() == CONSTRCT && UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER) {
+        for (const ResourceID block : {ROAD, WTRPLTFM}) {
+            if (ConstructorBlocks_IsBlockType(block) && Builder_IsBuildable(unit->team, block) &&
+                std::find(result.begin(), result.end(), block) == result.end()) {
+                result.push_back(block);
+            }
+        }
+    }
+
+    return result;
+}
+
 class AbstractBuildMenu : public AbstractMenu {
 protected:
     WindowInfo window;
@@ -113,6 +137,7 @@ protected:
     Button* button_cancel;
     Button* button_path_build;
     Button* button_square_build;
+    Button* button_auto_transfer;
 
     Button* build_rate_x1;
     Button* build_rate_x2;
@@ -229,7 +254,8 @@ void BuildUnitTypeSelector::Draw() {
 
     for (uint32_t i = 0; i < max_item_count && i < unit_types.GetCount(); ++i) {
         turns = UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[unit->team], *unit_types[i + page_min_index])
-                    ->GetAttribute(ATTRIB_TURNS);
+                    ->GetAttribute(ATTRIB_TURNS) *
+                ConstructorBlocks_GetTurnsFactor(unit->GetUnitType(), *unit_types[i + page_min_index], unit->team);
 
         if ((unit->flags & STATIONARY) || unit->storage >= turns * consumption_rate) {
             color = 0xA2;
@@ -266,6 +292,7 @@ AbstractBuildMenu::AbstractBuildMenu(ResourceID resource_id, UnitInfo* unit)
     button_cancel = nullptr;
     button_path_build = nullptr;
     button_square_build = nullptr;
+    button_auto_transfer = nullptr;
 
     build_rate_x1 = nullptr;
     build_rate_x2 = nullptr;
@@ -294,7 +321,7 @@ AbstractBuildMenu::AbstractBuildMenu(ResourceID resource_id, UnitInfo* unit)
 
     shown_unit_type = INVALID_ID;
 
-    for (const auto buildable_unit : Builder_GetBuildableUnits(unit->team, unit->GetUnitType())) {
+    for (const auto buildable_unit : BuildMenu_GetBuildableUnits(unit)) {
         unit_types.PushBack(&buildable_unit);
     }
 
@@ -323,6 +350,7 @@ AbstractBuildMenu::~AbstractBuildMenu() {
     delete build_rate_check[2];
     delete button_path_build;
     delete button_square_build;
+    delete button_auto_transfer;
 
     delete stats_background;
     delete turns_background_x1;
@@ -428,6 +456,16 @@ bool AbstractBuildMenu::ProcessKey(int32_t key) {
             Build();
         } break;
 
+        case 1108: {
+            /* item 149a: the Auto button of the unit switches its Auto transfer */
+            if (button_auto_transfer) {
+                const bool on = !AutoTransfer_GetUnitSwitch(unit);
+
+                AutoTransfer_SetUnitSwitch(unit, on);
+                button_auto_transfer->SetRestState(on);
+            }
+        } break;
+
         default: {
             if (key < GNW_INPUT_PRESS) {
                 result = selector->ProcessKeys(key);
@@ -456,6 +494,12 @@ bool AbstractBuildMenu::ProcessKey(int32_t key) {
                         case 1107: {
                             if (button_square_build) {
                                 button_square_build->PlaySound();
+                            }
+                        } break;
+
+                        case 1108: {
+                            if (button_auto_transfer) {
+                                button_auto_transfer->PlaySound();
                             }
                         } break;
 
@@ -527,6 +571,13 @@ void AbstractBuildMenu::InitControls() {
         button_square_build->SetSfx(NDONE0);
     }
 
+    if (button_auto_transfer) {
+        button_auto_transfer->SetPValue(1108 + GNW_INPUT_PRESS);
+        button_auto_transfer->SetRValue(1108);
+        button_auto_transfer->SetFlags(0x01);
+        button_auto_transfer->SetSfx(NDONE0);
+    }
+
     button_description->RegisterButton(window.id);
     button_done->RegisterButton(window.id);
     button_help->RegisterButton(window.id);
@@ -560,6 +611,11 @@ void AbstractBuildMenu::InitControls() {
 
     if (button_square_build) {
         button_square_build->RegisterButton(window.id);
+    }
+
+    if (button_auto_transfer) {
+        button_auto_transfer->RegisterButton(window.id);
+        button_auto_transfer->SetRestState(AutoTransfer_GetUnitSwitch(unit));
     }
 
     button_list[0] = build_rate_x1->GetId();
@@ -601,7 +657,7 @@ void AbstractBuildMenu::InitControls() {
 }
 
 int32_t AbstractBuildMenu::GetTurnsToBuild(ResourceID unit_type) {
-    return BuildMenu_GetTurnsToBuild(unit_type, unit->team);
+    return BuildMenu_GetTurnsToBuild(unit_type, unit->team, unit->GetUnitType());
 }
 
 bool AbstractBuildMenu::Select(UnitTypeSelector* type_selector, bool mode) {
@@ -868,7 +924,7 @@ bool BuildMenu_Menu(UnitInfo* unit) {
     return result;
 }
 
-int32_t BuildMenu_GetTurnsToBuild(ResourceID unit_type, uint16_t team) {
+int32_t BuildMenu_GetTurnsToBuild(ResourceID unit_type, uint16_t team, ResourceID builder_type) {
     int32_t result;
 
     if (ResourceManager_GetSettings()->GetNumericValue("quick_build")) {
@@ -902,7 +958,7 @@ int32_t BuildMenu_GetTurnsToBuild(ResourceID unit_type, uint16_t team) {
             }
 
         } else {
-            result = turns_to_build;
+            result = turns_to_build * ConstructorBlocks_GetTurnsFactor(builder_type, unit_type, team);
         }
     }
 
@@ -1046,7 +1102,7 @@ MobileBuildMenu::MobileBuildMenu(UnitInfo* unit) : AbstractBuildMenu(CONBUILD, u
 
     CreateBuildRateCheckboxes(345, 369, 394);
 
-    if (unit->GetUnitType() == ENGINEER) {
+    if (unit->GetUnitType() == ENGINEER || ConstructorSeries_IsAvailable(unit)) {
         /* without the Square button Path keeps the place it has in the original game */
         const bool square_button = ResourceManager_GetSettings()->GetNumericValue("square_build_button") != 0;
 
@@ -1059,6 +1115,13 @@ MobileBuildMenu::MobileBuildMenu(UnitInfo* unit) : AbstractBuildMenu(CONBUILD, u
 
             button_square_build->SetCaption(_(d7a9));
         }
+    }
+
+    if ((unit->GetUnitType() == ENGINEER || unit->GetUnitType() == CONSTRCT) && AutoTransferButton_IsOn()) {
+        /* item 149a: a latching button, down while Auto transfer is on for this unit */
+        button_auto_transfer = new (std::nothrow) Button(BLDPTH_U, BLDPTH_D, 292, 306);
+
+        button_auto_transfer->SetCaption(_(debd));
     }
 
     window_info = window;
@@ -1120,15 +1183,24 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
         int32_t max_build_rate;
 
         const auto& base_unit = ResourceManager_GetUnit(unit_type);
+        /* a building, or a block of four roads or platforms of a constructor (items 152, 153), has a 2x2 site */
+        const bool is_large_site = ConstructorBlocks_IsLargeSite(unit, unit_type);
+        const bool is_constructor = unit->GetUnitType() == CONSTRCT;
 
         /* a building has a square of its own, and a last build in square mode is a normal one without the button */
         if (build_mode == BUILD_MODE_SQUARE &&
-            ((base_unit.GetFlags() & BUILDING) ||
-             !ResourceManager_GetSettings()->GetNumericValue("square_build_button"))) {
+            (is_constructor
+                 ? !ConstructorSeries_IsAvailable(unit)
+                 : (is_large_site || !ResourceManager_GetSettings()->GetNumericValue("square_build_button")))) {
             build_mode = BUILD_MODE_NORMAL;
         }
 
-        turns_to_build = BuildMenu_GetTurnsToBuild(unit_type, unit->team);
+        /* a constructor builds its series of buildings (item 150) only where Auto transfer lets it get the material */
+        if (is_constructor && build_mode == BUILD_MODE_PATH && !ConstructorSeries_IsAvailable(unit)) {
+            build_mode = BUILD_MODE_NORMAL;
+        }
+
+        turns_to_build = BuildMenu_GetTurnsToBuild(unit_type, unit->team, unit->GetUnitType());
 
         max_build_rate = BuildMenu_GetMaxPossibleBuildRate(unit->GetUnitType(), turns_to_build, unit->storage);
 
@@ -1139,7 +1211,7 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
         /* A building on the engineer's own square has no site to choose, where the trapped builder warnings come
          * (GameManager_PathBuild), so they come here. Ground covers and mines leave the square free.
          */
-        const bool builds_in_place = !(base_unit.GetFlags() & BUILDING) && build_mode == BUILD_MODE_NORMAL;
+        const bool builds_in_place = !is_large_site && build_mode == BUILD_MODE_NORMAL;
         const bool is_blocking = unit_type != ROAD && unit_type != BRIDGE && unit_type != WTRPLTFM &&
                                  unit_type != CNCT_4W && unit_type != LANDMINE && unit_type != SEAMINE &&
                                  !(base_unit.GetFlags() & (GROUND_COVER | CONNECTOR_UNIT));
@@ -1168,12 +1240,13 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
                 Remote_SendNetPacket_38(unit);
             }
 
-            if ((base_unit.GetFlags() & BUILDING) || build_mode != BUILD_MODE_NORMAL) {
-                const bool large_tape = (base_unit.GetFlags() & BUILDING) || build_mode == BUILD_MODE_SQUARE;
+            if (is_large_site || build_mode != BUILD_MODE_NORMAL) {
+                const bool large_tape = is_large_site || build_mode == BUILD_MODE_SQUARE;
 
                 UnitsManager_SetNewOrderInt(unit, ORDER_BUILD, ORDER_STATE_SELECT_SITE);
 
-                GameManager_SetSquareBuild(build_mode == BUILD_MODE_SQUARE);
+                GameManager_SetSquareBuild(!is_constructor && build_mode == BUILD_MODE_SQUARE);
+                GameManager_SetSeriesMode(is_constructor ? static_cast<int32_t>(build_mode) : 0);
 
                 GameManager_TempTape = UnitsManager_SpawnUnit(large_tape ? LRGTAPE : SMLTAPE, GameManager_PlayerTeam,
                                                               grid_x, grid_y, unit);
@@ -1229,7 +1302,7 @@ bool BuildMenu_RepeatLastBuild(UnitInfo* unit) {
     bool result = false;
 
     if (last_build.unit_type != INVALID_ID && Builder_IsBuildable(unit->team, last_build.unit_type)) {
-        for (const auto buildable_unit : Builder_GetBuildableUnits(unit->team, unit->GetUnitType())) {
+        for (const auto buildable_unit : BuildMenu_GetBuildableUnits(unit)) {
             if (buildable_unit == last_build.unit_type) {
                 result = BuildMenu_StartBuild(unit, last_build.unit_type, last_build.build_rate, last_build.build_mode);
 

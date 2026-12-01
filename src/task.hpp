@@ -192,7 +192,11 @@ bool Task_ShouldReserveShot(UnitInfo* unit, Point site);
 bool Task_IsUnitDoomedToDestruction(UnitInfo* unit, int32_t caution_level);
 bool Task_RetreatIfNecessary(Task* task, UnitInfo* unit, int32_t caution_level);
 bool Task_RetreatFromDanger(Task* task, UnitInfo* unit, int32_t caution_level);
+/* The square is next to the unit, which counts a busy 2x2 builder as all four of its squares (Access_IsNextToUnit()).
+ */
 bool Task_IsAdjacent(UnitInfo* unit, int16_t grid_x, int16_t grid_y);
+/* The two units are next to each other, every square of both counts (item 148). */
+bool Task_IsAdjacent(UnitInfo* unit1, UnitInfo* unit2);
 /* \p team >= 0 is the team that asks; autoplay can switch the end of game estimate off for it */
 int32_t Task_EstimateTurnsTillMissionEnd(int32_t team = -1);
 int32_t Task_GetReadyUnitsCount(uint16_t team, ResourceID unit_type);

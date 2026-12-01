@@ -1,0 +1,56 @@
+/* Copyright (c) 2026 M.A.X. Port Team
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+#ifndef CONSTRUCTORBLOCKS_HPP
+#define CONSTRUCTORBLOCKS_HPP
+
+#include <cstdint>
+
+#include "resourcetable.hpp"
+
+class UnitInfo;
+
+/* Blocks of roads and water platforms built by constructors (items 152 and 153, rules "constructor_roads" and
+ * "constructor_platforms"). A constructor builds them like a 2x2 building: the build menu lists a Road (and a Platform)
+ * entry, the player picks a 2x2 site (or a line or square of sites, see constructorseries.hpp), the construction tape
+ * covers the site, and when the build is done the site holds four ordinary ROAD (or WTRPLTFM) units, one per square,
+ * that everything else treats like the roads and platforms of an engineer.
+ *
+ * The cost is four times the cost of the engineer's road or platform: the block takes 4 times the build turns of the
+ * unit (the constructor and the engineer use material at the same rate per turn), so the build rates x1, x2 and x4 work
+ * as for any building. Only constructors of human players build blocks.
+ */
+
+constexpr int32_t CONSTRUCTORBLOCKS_SQUARES{4};
+
+/* the unit type is built as a block by constructors (it is a road or platform and its rule is on) */
+[[nodiscard]] bool ConstructorBlocks_IsBlockType(ResourceID unit_type);
+
+/* the \p builder builds \p unit_type as a block of four */
+[[nodiscard]] bool ConstructorBlocks_IsBlock(const UnitInfo* builder, ResourceID unit_type);
+
+/* 4 for a block built by a constructor of the (human) team, else 1: the turns of the unit are multiplied by it */
+[[nodiscard]] int32_t ConstructorBlocks_GetTurnsFactor(ResourceID builder_type, ResourceID unit_type, uint16_t team);
+
+/* the site of the builder's building is a 2x2 area: a building, or a block of squares */
+[[nodiscard]] bool ConstructorBlocks_IsLargeSite(const UnitInfo* builder, ResourceID unit_type);
+
+#endif /* CONSTRUCTORBLOCKS_HPP */

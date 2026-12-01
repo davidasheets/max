@@ -27,6 +27,10 @@ A short tour for players, screen by screen. Everything new can be switched off, 
 - **Follow.** A unit follows another of your units at the same distance.
 - **Rally point.** Rally in a factory's menu, then a map square: the factory's finished units leave by themselves and
   go there (or to the nearest free square).
+- **Constructors and engineers:** Auto transfer takes missing material from a storage next to the builder; constructors
+  build a line or a 4x4 block of buildings one after the other (Path and Square) and, with their own rules, roads and
+  platforms in 2x2 blocks (Rules, Construction page). A builder at work on a 2x2 site can now be reached from any of its
+  four squares.
 - **Turrets back on sentry** (Controls, off by default): a turret that you ordered to attack goes back on sentry when
   the attack is over.
 - **Turret and sentry rules** (Rules > Combat, all off by default): a Stop button ends a turret's attack; turrets and

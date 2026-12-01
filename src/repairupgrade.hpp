@@ -64,6 +64,10 @@ void TurretsAbortAttack_SetOn(bool on);
 void TurretsTargetBuildings_SetOn(bool on);
 void UnitsTargetBuildings_SetOn(bool on);
 void BuildingAttackButton_SetOn(bool on);
+void AutoTransfer_SetOn(bool on);
+void AutoTransferButton_SetOn(bool on);
+void ConstructorRoads_SetOn(bool on);
+void ConstructorPlatforms_SetOn(bool on);
 void AutoBulldozers_SetOn(bool on);
 
 /* Game rule: "Original game" ("original_game" in OPTIONS, the checkbox of the More Preferences dialog). While it is on,
@@ -178,6 +182,25 @@ bool RepairUpgrade_LoadState(const std::string& text);
  * does something while one of the two rules above is on.
  */
 [[nodiscard]] bool BuildingAttackButton_IsOn();
+
+/* Game rule (item 149): an engineer or constructor that builds a line or a square (or a series of buildings, item
+ * 150) and has no material left for the next item takes what it needs from the complex it stands next to
+ * ("auto_transfer" in OPTIONS, off by default), see autotransfer.hpp. The builder does it by itself on every computer,
+ * which a network game does not send as an order of the player: the rule is off in network games.
+ */
+[[nodiscard]] bool AutoTransfer_IsOn();
+
+/* Game rule (item 149a): the build menu of a builder has a button that switches the auto transfer of that builder on
+ * and off ("auto_transfer_button" in OPTIONS, off by default); it needs Auto transfer.
+ */
+[[nodiscard]] bool AutoTransferButton_IsOn();
+
+/* Game rules (items 152, 153): a constructor can build a 2x2 block of four roads ("constructor_roads") or four water
+ * platforms ("constructor_platforms") in one go, see constructorblocks.hpp. Kept like the rules above, they work in
+ * network games (the build order and the site go out as usual and every computer puts the four units in).
+ */
+[[nodiscard]] bool ConstructorRoads_IsOn();
+[[nodiscard]] bool ConstructorPlatforms_IsOn();
 
 /* Game rule: a bulldozer of a human player has an Auto button, it then clears the debris it can see and brings the
  * material to a complex on its own ("auto_bulldozers" in OPTIONS), see taskautobulldozer.hpp. Saved with the rules

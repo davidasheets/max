@@ -34,8 +34,10 @@
 #include "airesearch.hpp"
 #include "aistealth.hpp"
 #include "aitargeting.hpp"
+#include "autotransfer.hpp"
 #include "autounits.hpp"
 #include "buildmenu.hpp"
+#include "constructorseries.hpp"
 #include "controlgroups.hpp"
 #include "economyreport.hpp"
 #include "elimination.hpp"
@@ -505,6 +507,8 @@ void Ai_Init() {
     ControlGroups_Clear();
     FactoryRally_Clear();
     SentryFire_Clear();
+    AutoTransfer_Clear();
+    ConstructorSeries_Clear();
     /* the turn overview of an earlier game in this session must not show in a new one (item 57) */
     TurnSummary_Clear();
 

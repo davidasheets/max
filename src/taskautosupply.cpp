@@ -349,7 +349,7 @@ bool TaskAutoSupply::PickJob(bool& material_needed) {
         /* standing next to it already: the delivery needs no free square around the builder (in a crowded base the
          * squares next to it are often all taken, the truck's own square among them)
          */
-        if (Task_IsAdjacent(unit2, unit->grid_x, unit->grid_y)) {
+        if (Task_IsAdjacent(unit2, &*unit)) {
             if (OrderJob(*unit2)) {
                 target = unit2;
                 stand_square = Point(unit->grid_x, unit->grid_y);
@@ -368,11 +368,13 @@ bool TaskAutoSupply::PickJob(bool& material_needed) {
         Point best;
         int32_t best_distance{0};
 
-        /* the squares around the builder, a 1x1 mobile unit */
-        for (int32_t x = unit2->grid_x - 1; x <= unit2->grid_x + 1; ++x) {
-            for (int32_t y = unit2->grid_y - 1; y <= unit2->grid_y + 1; ++y) {
+        /* the squares around the builder: all four squares of a 2x2 site it works on count (item 148) */
+        const Footprint footprint = Access_GetUnitFootprint(unit2);
+
+        for (int32_t x = footprint.ulx - 1; x <= footprint.ulx + footprint.size; ++x) {
+            for (int32_t y = footprint.uly - 1; y <= footprint.uly + footprint.size; ++y) {
                 if (x < 0 || y < 0 || x >= ResourceManager_MapSize.x || y >= ResourceManager_MapSize.y ||
-                    (x == unit2->grid_x && y == unit2->grid_y)) {
+                    Footprint_Contains(footprint, x, y)) {
                     continue;
                 }
 

@@ -445,7 +445,7 @@ bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, Resource
         for (auto building = UnitsManager_StationaryUnits.Begin(), building_end = UnitsManager_StationaryUnits.End();
              building != building_end; ++building) {
             if ((*building).GetComplex() == candidate.complex && (*building).hits > 0 &&
-                Task_IsAdjacent(building->Get(), unit->grid_x, unit->grid_y)) {
+                Task_IsAdjacent(building->Get(), unit)) {
                 adjacent_building = building->Get();
                 break;
             }
@@ -507,7 +507,7 @@ bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, Resource
         }
 
         if (found) {
-            if (Task_IsAdjacent(best_building, unit->grid_x, unit->grid_y)) {
+            if (Task_IsAdjacent(best_building, unit)) {
                 AILOG(log, "{}: take {} material from the complex.", label, amount);
 
                 unit->transfer_cargo = -amount;

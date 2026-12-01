@@ -231,6 +231,10 @@ public:
     uint8_t ini_turrets_target_buildings;
     uint8_t ini_units_target_buildings;
     uint8_t ini_building_attack_button;
+    uint8_t ini_auto_transfer;
+    uint8_t ini_auto_transfer_button;
+    uint8_t ini_constructor_roads;
+    uint8_t ini_constructor_platforms;
     uint8_t ini_auto_bulldozers;
     uint8_t ini_auto_repair;
     uint8_t ini_auto_supply;

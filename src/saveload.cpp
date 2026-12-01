@@ -29,6 +29,9 @@
 #include "aieconomy.hpp"
 #include "airesearch.hpp"
 #include "aitargeting.hpp"
+#include "autotransfer.hpp"
+#include "autounits.hpp"
+#include "constructorseries.hpp"
 #include "controlgroups.hpp"
 #include "custommaps.hpp"
 #include "economyreport.hpp"
@@ -49,8 +52,6 @@
 #include "repairupgrade.hpp"
 #include "resource_manager.hpp"
 #include "savequeue.hpp"
-#include "autounits.hpp"
-#include "turnsummary.hpp"
 #include "sentryfire.hpp"
 #include "settings.hpp"
 #include "smartfile.hpp"
@@ -60,6 +61,7 @@
 #include "taskautoscout.hpp"
 #include "taskautosupply.hpp"
 #include "taskfollow.hpp"
+#include "turnsummary.hpp"
 #include "unitaudit.hpp"
 #include "units_manager.hpp"
 #include "unitstate.hpp"
@@ -606,6 +608,8 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         ControlGroups_Clear();
         FactoryRally_Clear();
         SentryFire_Clear();
+        AutoTransfer_Clear();
+        ConstructorSeries_Clear();
 
         return false;
     }
@@ -741,6 +745,20 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
             FactoryRally_Clear();
         }
 
+        if (extensions.contains("auto_transfer")) {
+            (void)AutoTransfer_LoadState(extensions["auto_transfer"].dump());
+
+        } else {
+            AutoTransfer_Clear();
+        }
+
+        if (extensions.contains("constructor_series")) {
+            (void)ConstructorSeries_LoadState(extensions["constructor_series"].dump());
+
+        } else {
+            ConstructorSeries_Clear();
+        }
+
         if (extensions.contains("sentry_buildings")) {
             (void)SentryFire_LoadState(extensions["sentry_buildings"].dump());
 
@@ -769,6 +787,8 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         ControlGroups_Clear();
         FactoryRally_Clear();
         SentryFire_Clear();
+        AutoTransfer_Clear();
+        ConstructorSeries_Clear();
     }
 
     return states_kept;
@@ -1192,6 +1212,8 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["max_material"] = nlohmann::json::parse(MaxMaterial_SaveState());
             extensions["control_groups"] = nlohmann::json::parse(ControlGroups_SaveState());
             extensions["factory_rally"] = nlohmann::json::parse(FactoryRally_SaveState());
+            extensions["auto_transfer"] = nlohmann::json::parse(AutoTransfer_SaveState());
+            extensions["constructor_series"] = nlohmann::json::parse(ConstructorSeries_SaveState());
             extensions["sentry_buildings"] = nlohmann::json::parse(SentryFire_SaveState());
             /* units in the middle of an action continue after a load, see SaveLoad_LoadUnitStates() */
             extensions["unit_states"] = 1;

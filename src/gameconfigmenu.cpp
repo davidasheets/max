@@ -120,6 +120,10 @@ void GameConfigMenu::Init() {
     ini_turrets_target_buildings = settings->GetNumericValue("turrets_target_buildings");
     ini_units_target_buildings = settings->GetNumericValue("units_target_buildings");
     ini_building_attack_button = settings->GetNumericValue("building_attack_button");
+    ini_auto_transfer = settings->GetNumericValue("auto_transfer");
+    ini_auto_transfer_button = settings->GetNumericValue("auto_transfer_button");
+    ini_constructor_roads = settings->GetNumericValue("constructor_roads");
+    ini_constructor_platforms = settings->GetNumericValue("constructor_platforms");
     ini_auto_bulldozers = settings->GetNumericValue("auto_bulldozers");
     ini_auto_repair = settings->GetNumericValue("auto_repair");
     ini_auto_supply = settings->GetNumericValue("auto_supply");
@@ -857,6 +861,10 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("turrets_target_buildings", ini_turrets_target_buildings);
     settings->SetNumericValue("units_target_buildings", ini_units_target_buildings);
     settings->SetNumericValue("building_attack_button", ini_building_attack_button);
+    settings->SetNumericValue("auto_transfer", ini_auto_transfer);
+    settings->SetNumericValue("auto_transfer_button", ini_auto_transfer_button);
+    settings->SetNumericValue("constructor_roads", ini_constructor_roads);
+    settings->SetNumericValue("constructor_platforms", ini_constructor_platforms);
     settings->SetNumericValue("auto_bulldozers", ini_auto_bulldozers);
     settings->SetNumericValue("auto_repair", ini_auto_repair);
     settings->SetNumericValue("auto_supply", ini_auto_supply);

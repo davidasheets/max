@@ -24,6 +24,7 @@
 
 #include <cstdint>
 
+#include "footprint.hpp"
 #include "unitinfo.hpp"
 
 bool Access_SetUnitDestination(int32_t grid_x, int32_t grid_y, int32_t target_grid_x, int32_t target_grid_y, bool mode);
@@ -121,6 +122,20 @@ void Access_UpdateMultiSelection(UnitInfo* unit);
 void Access_TriggerEnemyMine(uint16_t team, int32_t grid_x, int32_t grid_y);
 bool Access_IsGroupOrderInterrupted(UnitInfo* unit);
 bool Access_IsInsideBounds(Rect* bounds, Point* point);
+
+/* Item 148: the squares a unit occupies for the purpose of reaching it. A building is 2x2; a constructor at work on
+ * a 2x2 building (or a block of roads or platforms), or in the finished building it waits in, and a bulldozer that
+ * clears a large pile of debris are drawn over four squares but stand on one of them, so they count as all four. Use
+ * these and not the grid position of a unit and its BUILDING flag wherever one unit acts on another (repair, reload,
+ * transfer, supply, upgrade, auto units), so that new code reaches busy builders from every side.
+ */
+[[nodiscard]] Footprint Access_GetUnitFootprint(const UnitInfo* unit);
+/* the squares of the footprint, the end is one past the last square */
+[[nodiscard]] Rect Access_GetUnitBounds(const UnitInfo* unit);
+/* the square is next to the unit (or inside its footprint) */
+[[nodiscard]] bool Access_IsNextToUnit(const UnitInfo* unit, int32_t grid_x, int32_t grid_y);
+/* the two units are next to each other (or share squares), counting every square of both footprints */
+[[nodiscard]] bool Access_IsNextToUnit(const UnitInfo* unit1, const UnitInfo* unit2);
 
 // Heat map transition callout functions for use by HeatMap class
 uint32_t Access_OnCellRevealed(const UnitInfo* unit, int32_t grid_x, int32_t grid_y);

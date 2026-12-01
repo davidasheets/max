@@ -431,7 +431,7 @@ bool TaskAutoBulldozer::Deliver() {
                 continue;
             }
 
-            if (Task_IsAdjacent(building->Get(), unit->grid_x, unit->grid_y)) {
+            if (Task_IsAdjacent(building->Get(), &*unit)) {
                 AILOG(log, "Auto bulldozer: transfer {} to the complex.", unit->storage);
 
                 unit->transfer_cargo = std::min(static_cast<int32_t>(unit->storage),

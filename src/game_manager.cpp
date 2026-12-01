@@ -44,10 +44,11 @@
 #include "buildmenu.hpp"
 #include "cargomenu.hpp"
 #include "chatmenu.hpp"
+#include "colorpalette.hpp"
+#include "constructorseries.hpp"
+#include "controlgroups.hpp"
 #include "cursor.hpp"
 #include "custommaps.hpp"
-#include "colorpalette.hpp"
-#include "controlgroups.hpp"
 #include "cyclebuttons.hpp"
 #include "debugcommands.hpp"
 #include "drawmap.hpp"
@@ -56,7 +57,6 @@
 #include "factoryrally.hpp"
 #include "flicsmgr.hpp"
 #include "gfx.hpp"
-#include "turnsummary.hpp"
 #include "hash.hpp"
 #include "helpmenu.hpp"
 #include "hotkeys.hpp"
@@ -91,12 +91,13 @@
 #include "taskautorepair.hpp"
 #include "taskautoscout.hpp"
 #include "taskautosupply.hpp"
-#include "taskfollow.hpp"
 #include "taskdebugger.hpp"
+#include "taskfollow.hpp"
 #include "teamvoices.hpp"
 #include "text.hpp"
 #include "ticktimer.hpp"
 #include "transfermenu.hpp"
+#include "turnsummary.hpp"
 #include "unitaudit.hpp"
 #include "units_manager.hpp"
 #include "unitstats.hpp"
@@ -197,6 +198,12 @@ Rect GameManager_MapWindowDrawBounds;
 SmartPointer<UnitInfo> GameManager_SelectedUnit;
 SmartPointer<UnitInfo> GameManager_TempTape;
 static bool GameManager_SquareBuild;
+/* item 150: the sites a constructor picks for a series of buildings, 0 none, 1 a line, 2 a square (BuildMode of the
+ * build menu), and the sites the mouse is on now
+ */
+static int32_t GameManager_SeriesMode;
+static std::vector<SeriesSite> GameManager_SeriesSites;
+static bool GameManager_SeriesSitesFree;
 SmartPointer<UnitInfo> GameManager_UnknownUnit3;
 SmartPointer<UnitInfo> GameManager_UnitUnderMouseCursor;
 Image* GameManager_TurnTimerImageNormal;
@@ -480,8 +487,8 @@ static UnitInfo* GameManager_FindBuilderTrappedBy(UnitInfo* unit, int32_t grid_x
 static void GameManager_ReloadUnit(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_RepairUnit(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_TransferCargo(UnitInfo* unit1, UnitInfo* unit2);
-static void GameManager_StartTransfer(UnitInfo* unit, int32_t cargo_transferred);
-static UnitInfo* GameManager_GetFillEmptyStorage(UnitInfo* unit, bool fill, int32_t& amount);
+void GameManager_StartTransfer(UnitInfo* unit, int32_t cargo_transferred);
+UnitInfo* GameManager_GetFillEmptyStorage(UnitInfo* unit, bool fill, int32_t& amount);
 static bool GameManager_IsPopupMenuAvailable();
 static bool GameManager_IsFillEmptyUnit(UnitInfo* unit);
 static bool GameManager_ProcessFillEmptyKey(int32_t key);
@@ -540,6 +547,8 @@ static void GameManager_RenderScanRangeIndicators();
 static void GameManager_RenderAutoAreaIndicator();
 static void GameManager_RenderFollowIndicator();
 static void GameManager_RenderRallyIndicator();
+static bool GameManager_IsSeriesBuild(UnitInfo* unit);
+static void GameManager_RenderSeriesPreview();
 static void GameManager_RenderSurveyIndicator(DrawMapBuffer* drawmap);
 static void GameManager_RenderMultiSelectIndicator();
 static void GameManager_DrawTurnOverview();
@@ -1451,6 +1460,7 @@ struct GameManager_OverlayBounds {
 static GameManager_OverlayBounds GameManager_AutoAreaBounds;
 static GameManager_OverlayBounds GameManager_FollowBounds;
 static GameManager_OverlayBounds GameManager_RallyBounds;
+static GameManager_OverlayBounds GameManager_SeriesBounds;
 
 static void GameManager_UpdateOverlayBounds(GameManager_OverlayBounds* last, bool is_valid, const Rect& bounds) {
     if (!last->valid && !is_valid) {
@@ -1710,6 +1720,38 @@ void GameManager_RenderRallyIndicator() {
     GameManager_RenderMapLine(center_x - half, center_y + half, center_x - half, center_y - half, color);
 }
 
+/* the sites of the series a constructor is choosing are drawn, none otherwise */
+static bool GameManager_IsSeriesPreviewShown() {
+    return GameManager_SelectedUnit != nullptr && !GameManager_SeriesSites.empty() &&
+           GameManager_SelectedUnit->GetOrderState() == ORDER_STATE_SELECT_SITE &&
+           GameManager_IsSeriesBuild(GameManager_SelectedUnit.Get());
+}
+
+/* item 150: a frame round every site of the series that the mouse picks, in green, or in red (the color of the no-go
+ * cursor) when the series cannot be built: a site is blocked or the mouse is beside the line
+ */
+void GameManager_RenderSeriesPreview() {
+    if (!GameManager_IsSeriesPreviewShown()) {
+        return;
+    }
+
+    const uint8_t color = GameManager_SeriesSitesFree ? COLOR_GREEN : COLOR_RED;
+
+    for (const auto& site : GameManager_SeriesSites) {
+        for (int32_t inset = 1; inset <= 2; ++inset) {
+            const int32_t ulx = site.x * GFX_MAP_TILE_SIZE + inset;
+            const int32_t uly = site.y * GFX_MAP_TILE_SIZE + inset;
+            const int32_t lrx = (site.x + 2) * GFX_MAP_TILE_SIZE - inset;
+            const int32_t lry = (site.y + 2) * GFX_MAP_TILE_SIZE - inset;
+
+            GameManager_RenderMapLine(ulx, uly, lrx, uly, color);
+            GameManager_RenderMapLine(lrx, uly, lrx, lry, color);
+            GameManager_RenderMapLine(lrx, lry, ulx, lry, color);
+            GameManager_RenderMapLine(ulx, lry, ulx, uly, color);
+        }
+    }
+}
+
 /* The dirty zones of the overlays of the selected unit, before the map tiles are rendered (items 137, 158, 159). */
 static void GameManager_UpdateOverlayZones() {
     Rect bounds{0, 0, 0, 0};
@@ -1740,6 +1782,17 @@ static void GameManager_UpdateOverlayZones() {
     }
 
     GameManager_UpdateOverlayBounds(&GameManager_RallyBounds, is_valid, bounds);
+
+    is_valid = false;
+
+    if (GameManager_IsSeriesPreviewShown()) {
+        for (const auto& site : GameManager_SeriesSites) {
+            GameManager_AddLineBounds(&bounds, &is_valid, site.x * GFX_MAP_TILE_SIZE, site.y * GFX_MAP_TILE_SIZE,
+                                      (site.x + 2) * GFX_MAP_TILE_SIZE, (site.y + 2) * GFX_MAP_TILE_SIZE);
+        }
+    }
+
+    GameManager_UpdateOverlayBounds(&GameManager_SeriesBounds, is_valid, bounds);
 }
 
 void GameManager_RenderSurveyIndicator(DrawMapBuffer* drawmap) {
@@ -2248,6 +2301,7 @@ void GameManager_RenderMap() {
             GameManager_RenderAutoAreaIndicator();
             GameManager_RenderFollowIndicator();
             GameManager_RenderRallyIndicator();
+            GameManager_RenderSeriesPreview();
 
             if (is_message_box_active) {
                 MessageManager_DrawMessageBox();
@@ -4434,25 +4488,7 @@ void GameManager_ColorEffect(struct ColorCycleData* color_cycle_table) {
 }
 
 bool GameManager_IsUnitNextToPosition(UnitInfo* unit, int32_t grid_x, int32_t grid_y) {
-    int32_t grid_size;
-    bool result;
-
-    if (unit->flags & BUILDING) {
-        grid_size = 2;
-
-    } else {
-        grid_size = 1;
-    }
-
-    if (unit->grid_x - 1 <= grid_x && unit->grid_x + grid_size >= grid_x && unit->grid_y - 1 <= grid_y &&
-        unit->grid_y + grid_size >= grid_y) {
-        result = true;
-
-    } else {
-        result = false;
-    }
-
-    return result;
+    return Access_IsNextToUnit(unit, grid_x, grid_y);
 }
 
 bool GameManager_IsInteractable(UnitInfo* unit) {
@@ -4785,6 +4821,7 @@ void GameManager_SelectBuildSite(UnitInfo* unit) {
         UnitsManager_DestroyUnit(&*GameManager_TempTape, false);
         GameManager_TempTape = nullptr;
         GameManager_SquareBuild = false;
+        GameManager_SetSeriesMode(0);
 
         unit->GetBuildList().Clear();
         unit->SetOrder(unit->GetPriorOrder());
@@ -6261,6 +6298,45 @@ bool GameManager_ConfirmTrappedBuilders(UnitInfo* unit, int32_t grid_x, int32_t 
 
 void GameManager_SetSquareBuild(bool square_build) { GameManager_SquareBuild = square_build; }
 
+void GameManager_SetSeriesMode(int32_t mode) {
+    GameManager_SeriesMode = mode;
+    GameManager_SeriesSites.clear();
+    GameManager_SeriesSitesFree = false;
+}
+
+/* The site selection of \p unit is for a series of buildings of a constructor (item 150). */
+static bool GameManager_IsSeriesBuild(UnitInfo* unit) {
+    return GameManager_SeriesMode != 0 && unit->GetUnitType() == CONSTRCT && GameManager_TempTape != nullptr &&
+           GameManager_TempTape->GetUnitType() == LRGTAPE;
+}
+
+/* The cursor of the site selection of a series: the sites that the mouse reaches from the constructor are kept for the
+ * preview and the order, the cursor is the no-go cursor when the mouse is beside them or one of them is blocked.
+ */
+static int32_t GameManager_GetSeriesCursor(UnitInfo* unit, int32_t grid_x, int32_t grid_y) {
+    const ResourceID unit_type = unit->GetConstructedUnitType();
+    std::vector<SeriesSite> sites = GameManager_SeriesMode == 2
+                                        ? BuilderSeries_GetSquare(unit->grid_x, unit->grid_y, grid_x, grid_y)
+                                        : BuilderSeries_GetLine(unit->grid_x, unit->grid_y, grid_x, grid_y);
+    const bool is_on_sites = BuilderSeries_Covers(sites, grid_x, grid_y);
+
+    if (sites.empty() || !is_on_sites) {
+        /* beside the line: the first site only, nothing to pick */
+        sites = BuilderSeries_GetLine(unit->grid_x, unit->grid_y, unit->grid_x, unit->grid_y);
+    }
+
+    UnitsManager_MoveUnit(&*GameManager_TempTape, sites[0].x, sites[0].y);
+
+    Hash_MapHash.Remove(&*GameManager_TempTape);
+    const bool is_free = ConstructorSeries_AreSitesFree(unit, unit_type, sites);
+    Hash_MapHash.Add(&*GameManager_TempTape);
+
+    GameManager_SeriesSites = sites;
+    GameManager_SeriesSitesFree = is_free && is_on_sites;
+
+    return GameManager_SeriesSitesFree ? CURSOR_MAP2 : CURSOR_UNIT_NO_GO;
+}
+
 /* The site selection of \p unit is for a 2x2 square around the engineer. */
 bool GameManager_IsSquareBuild(UnitInfo* unit) {
     return GameManager_SquareBuild && unit->GetUnitType() == ENGINEER && GameManager_TempTape != nullptr &&
@@ -6302,6 +6378,7 @@ void GameManager_PathBuild(UnitInfo* unit) {
      * (along y first) when the engineer could not leave that last square
      */
     const bool square_build = GameManager_IsSquareBuild(unit);
+    const bool series_build = GameManager_IsSeriesBuild(unit);
     const int32_t step_x = (GameManager_TempTape->grid_x == unit->grid_x) ? 1 : -1;
     const int32_t step_y = (GameManager_TempTape->grid_y == unit->grid_y) ? 1 : -1;
     const ResourceID unit_type = unit->GetConstructedUnitType();
@@ -6349,6 +6426,13 @@ void GameManager_PathBuild(UnitInfo* unit) {
     UnitsManager_DestroyUnit(&*GameManager_TempTape, false);
     GameManager_TempTape = nullptr;
     GameManager_SquareBuild = false;
+
+    /* item 150: the constructor builds the first building now and the others one after the other */
+    if (series_build) {
+        ConstructorSeries_Begin(unit, unit_type, unit->GetBuildRate(), GameManager_SeriesSites);
+    }
+
+    GameManager_SetSeriesMode(0);
 
     unit->path = nullptr;
 
@@ -6541,7 +6625,7 @@ UnitInfo* GameManager_GetFillEmptyStorage(UnitInfo* unit, bool fill, int32_t& am
 
         /* a factory at work is part of its complex too, the transfer goes through the storage */
         if (complex && (*it).team == unit->team && (*it).GetOrder() != ORDER_CLEAR &&
-            GameManager_IsUnitNextToPosition(it->Get(), unit->grid_x, unit->grid_y) &&
+            Access_IsNextToUnit(it->Get(), unit) &&
             std::find(complexes.begin(), complexes.end(), complex) == complexes.end()) {
             UnitInfo* storage = nullptr;
             Cargo materials;
@@ -7132,6 +7216,7 @@ bool GameManager_ProcessTick(bool render_screen) {
     GameManager_UpdateHeldCircles();
     MoveUnits_ProcessStartOfTurn();
     FactoryRally_Tick();
+    ConstructorSeries_Tick();
 
     if (GameManager_SyncTurnTimer()) {
         GameManager_DrawTurnTimer(GameManager_TurnTimerValue);
@@ -7935,6 +8020,9 @@ int32_t GameManager_GetBuilderUnitCursor(UnitInfo* unit1, int32_t grid_x, int32_
             result = CURSOR_UNIT_NO_GO;
         }
 
+    } else if (unit1->GetOrderState() == ORDER_STATE_SELECT_SITE && GameManager_IsSeriesBuild(unit1)) {
+        result = GameManager_GetSeriesCursor(unit1, grid_x, grid_y);
+
     } else if (unit1->GetOrderState() == ORDER_STATE_SELECT_SITE) {
         int32_t unit_grid_x;
         int32_t unit_grid_y;
@@ -8170,8 +8258,9 @@ int32_t GameManager_GetUnitActionCursor(UnitInfo* unit1, int32_t grid_x, int32_t
         } else {
             GameManager_Unit = Access_GetUnit2(grid_x, grid_y, GameManager_PlayerTeam);
 
-            if (GameManager_Unit && GameManager_IsUnitNextToPosition(unit1, grid_x, grid_y) &&
-                GameManager_Unit != unit1 && GameManager_Unit->hits > 0) {
+            /* a builder at work is next to the unit if any of the four squares it works on is (item 148) */
+            if (GameManager_Unit && Access_IsNextToUnit(unit1, GameManager_Unit) && GameManager_Unit != unit1 &&
+                GameManager_Unit->hits > 0) {
                 switch (unit1->cursor) {
                     case CURSOR_ARROW_NE: {
                         if (ResourceManager_GetUnit(unit1->GetUnitType()).GetCargoType() ==
@@ -8242,18 +8331,13 @@ bool GameManager_IsValidTransferTarget(UnitInfo* unit1, UnitInfo* unit2) {
 
     if (unit1 != unit2) {
         SmartPointer<Complex> complex;
-        int32_t grid_x;
-        int32_t grid_y;
-
-        grid_x = unit1->grid_x;
-        grid_y = unit1->grid_y;
 
         complex = unit2->GetComplex();
 
         if (complex != nullptr) {
             for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
                  it != it_end; ++it) {
-                if (complex == (*it).GetComplex() && GameManager_IsUnitNextToPosition(it->Get(), grid_x, grid_y)) {
+                if (complex == (*it).GetComplex() && Access_IsNextToUnit(it->Get(), unit1)) {
                     return true;
                 }
             }
@@ -8261,7 +8345,7 @@ bool GameManager_IsValidTransferTarget(UnitInfo* unit1, UnitInfo* unit2) {
             result = false;
 
         } else {
-            result = GameManager_IsUnitNextToPosition(unit2, grid_x, grid_y);
+            result = Access_IsNextToUnit(unit2, unit1);
         }
 
     } else {

@@ -437,7 +437,7 @@ bool TaskRepair::Execute(UnitInfo& unit) {
                 } else {
                     if ((operator_unit->flags & STATIONARY) || operator_unit->storage > 0 ||
                         operator_unit->GetTask() != this) {
-                        if (Task_IsAdjacent(&*operator_unit, target_unit->grid_x, target_unit->grid_y)) {
+                        if (Task_IsAdjacent(&*operator_unit, &*target_unit)) {
                             AILOG_LOG(log, "Adjacent to {}.",
                                       ResourceManager_GetUnit(operator_unit->GetUnitType()).GetSingularName().data());
 

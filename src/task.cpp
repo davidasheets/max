@@ -328,18 +328,10 @@ bool Task_IsUnitDoomedToDestruction(UnitInfo* unit, int32_t caution_level) {
 }
 
 bool Task_IsAdjacent(UnitInfo* unit, int16_t grid_x, int16_t grid_y) {
-    int32_t unit_size;
-
-    if (unit->flags & BUILDING) {
-        unit_size = 2;
-
-    } else {
-        unit_size = 1;
-    }
-
-    return unit->grid_x - 1 <= grid_x && unit->grid_x + unit_size >= grid_x && unit->grid_y - 1 <= grid_y &&
-           unit->grid_y + unit_size >= grid_y;
+    return Access_IsNextToUnit(unit, grid_x, grid_y);
 }
+
+bool Task_IsAdjacent(UnitInfo* unit1, UnitInfo* unit2) { return Access_IsNextToUnit(unit1, unit2); }
 
 int32_t Task_EstimateTurnsTillMissionEnd(int32_t team_asking) {
     int32_t victory_limit = ini_setting_victory_limit;

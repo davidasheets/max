@@ -417,7 +417,7 @@ bool TaskAutoRepair::PickJob(bool& material_needed) {
         /* standing next to it already: the job needs no free square around it (in a crowded base the squares next to
          * the unit are often all taken, the repair unit's own square among them)
          */
-        if (Task_IsAdjacent(unit2, unit->grid_x, unit->grid_y)) {
+        if (Task_IsAdjacent(unit2, &*unit)) {
             if (OrderJob(*unit2, candidate.repair)) {
                 target = unit2;
                 stand_square = Point(unit->grid_x, unit->grid_y);
@@ -442,17 +442,17 @@ bool TaskAutoRepair::PickJob(bool& material_needed) {
             continue;
         }
 
-        const int32_t size = (unit2->flags & BUILDING) ? 2 : 1;
+        /* a builder at work on a 2x2 site counts as all four squares (item 148) */
+        const Footprint footprint = Access_GetUnitFootprint(unit2);
         bool found = false;
         Point best;
         int32_t best_distance{0};
 
         /* the squares around the unit to work on, the ones next to its corners too */
-        for (int32_t x = unit2->grid_x - 1; x <= unit2->grid_x + size; ++x) {
-            for (int32_t y = unit2->grid_y - 1; y <= unit2->grid_y + size; ++y) {
+        for (int32_t x = footprint.ulx - 1; x <= footprint.ulx + footprint.size; ++x) {
+            for (int32_t y = footprint.uly - 1; y <= footprint.uly + footprint.size; ++y) {
                 if (x < 0 || y < 0 || x >= ResourceManager_MapSize.x || y >= ResourceManager_MapSize.y ||
-                    (x >= unit2->grid_x && x < unit2->grid_x + size && y >= unit2->grid_y &&
-                     y < unit2->grid_y + size)) {
+                    Footprint_Contains(footprint, x, y)) {
                     continue;
                 }
 

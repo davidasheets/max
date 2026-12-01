@@ -1596,6 +1596,19 @@ class RulesModel : public SettingsPagesModel {
                                      GROUP_RULES),
                   SettingsRow_Switch("transport_builders", 1, SETTINGS_TEXT(d887), SETTINGS_TEXT(d888), -1, nullptr,
                                      GROUP_RULES)}},
+                /* the rules of the builders are on two pages: the workers and what they do on the first, what
+                 * constructors and engineers build and how they are supplied on the second (the pages hold eight rows
+                 * with the information box, nine rows of one page did not fit)
+                 */
+                {SETTINGS_TEXT(deb2),
+                 {SettingsRow_Switch("auto_transfer", 0, SETTINGS_TEXT(deb3), SETTINGS_TEXT(deb4), -1, nullptr,
+                                     GROUP_RULES),
+                  SettingsRow_Switch("auto_transfer_button", 0, SETTINGS_TEXT(deb5), SETTINGS_TEXT(deb6), -1,
+                                     "auto_transfer", GROUP_RULES),
+                  SettingsRow_Switch("constructor_roads", 0, SETTINGS_TEXT(deb7), SETTINGS_TEXT(deb8), -1, nullptr,
+                                     GROUP_RULES),
+                  SettingsRow_Switch("constructor_platforms", 0, SETTINGS_TEXT(deb9), SETTINGS_TEXT(deba), -1, nullptr,
+                                     GROUP_RULES)}},
                 {SETTINGS_TEXT(dea4),
                  {SettingsRow_Switch("turrets_abort_attack", 0, SETTINGS_TEXT(dea6), SETTINGS_TEXT(dea7), -1, nullptr,
                                      GROUP_RULES),
@@ -1745,6 +1758,10 @@ public:
             TurretsTargetBuildings_SetOn(GetSetting("turrets_target_buildings") != 0);
             UnitsTargetBuildings_SetOn(GetSetting("units_target_buildings") != 0);
             BuildingAttackButton_SetOn(GetSetting("building_attack_button") != 0);
+            AutoTransfer_SetOn(GetSetting("auto_transfer") != 0);
+            AutoTransferButton_SetOn(GetSetting("auto_transfer_button") != 0);
+            ConstructorRoads_SetOn(GetSetting("constructor_roads") != 0);
+            ConstructorPlatforms_SetOn(GetSetting("constructor_platforms") != 0);
         }
 
         if (!auto_bulldozers_locked) {
@@ -1840,7 +1857,8 @@ std::vector<SettingsPage> ControlsModel_MakePages() {
               SettingsRow_Switch("build_rate_checkboxes", 1, SETTINGS_TEXT(dd8c), SETTINGS_TEXT(dd8d)),
               SettingsRow_Switch("follow_button", 1, SETTINGS_TEXT(ddf2), SETTINGS_TEXT(ddf3)),
               SettingsRow_Switch("factory_rally", 1, SETTINGS_TEXT(de87), SETTINGS_TEXT(de88)),
-              SettingsRow_Switch("auto_sentry_turrets", 0, SETTINGS_TEXT(dea2), SETTINGS_TEXT(dea3))}},
+              SettingsRow_Switch("auto_sentry_turrets", 0, SETTINGS_TEXT(dea2), SETTINGS_TEXT(dea3)),
+              SettingsRow_Switch("constructor_series", 1, SETTINGS_TEXT(debb), SETTINGS_TEXT(debc))}},
             {SETTINGS_TEXT(de04),
              {SettingsRow_Switch("cycle_buttons", 1, SETTINGS_TEXT(dd8a), SETTINGS_TEXT(dd8b)),
               SettingsRow_Switch("end_turn_checklist", 1, SETTINGS_TEXT(de14), SETTINGS_TEXT(dda1)),

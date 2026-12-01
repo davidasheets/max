@@ -26,7 +26,10 @@
 
 bool BuildMenu_Menu(UnitInfo* unit);
 bool BuildMenu_RepeatLastBuild(UnitInfo* unit);
-int32_t BuildMenu_GetTurnsToBuild(ResourceID unit_type, uint16_t team);
+/* \p builder_type is the unit that builds it: a constructor builds a block of four roads or platforms in four times the
+ * turns of the engineer's road or platform (constructorblocks.hpp)
+ */
+int32_t BuildMenu_GetTurnsToBuild(ResourceID unit_type, uint16_t team, ResourceID builder_type = INVALID_ID);
 int32_t BuildMenu_GetMaxPossibleBuildRate(ResourceID unit_type, int32_t build_time, int32_t storage);
 
 #endif /* BUILDMENU_HPP */

@@ -45,6 +45,10 @@ static bool TurretsAbortAttack_On;
 static bool TurretsTargetBuildings_On;
 static bool UnitsTargetBuildings_On;
 static bool BuildingAttackButton_On;
+static bool AutoTransfer_On;
+static bool AutoTransferButton_On;
+static bool ConstructorRoads_On;
+static bool ConstructorPlatforms_On;
 static bool AutoBulldozers_On;
 static bool AutoRepair_On;
 static bool AutoSupply_On;
@@ -66,6 +70,10 @@ static constexpr bool TurretsAbortAttack_DefaultOn{false};
 static constexpr bool TurretsTargetBuildings_DefaultOn{false};
 static constexpr bool UnitsTargetBuildings_DefaultOn{false};
 static constexpr bool BuildingAttackButton_DefaultOn{false};
+static constexpr bool AutoTransfer_DefaultOn{false};
+static constexpr bool AutoTransferButton_DefaultOn{false};
+static constexpr bool ConstructorRoads_DefaultOn{false};
+static constexpr bool ConstructorPlatforms_DefaultOn{false};
 static constexpr bool AutoBulldozers_DefaultOn{true};
 static constexpr bool AutoRepair_DefaultOn{true};
 static constexpr bool AutoSupply_DefaultOn{true};
@@ -88,6 +96,10 @@ void RepairUpgrade_InitOff() {
     TurretsTargetBuildings_On = false;
     UnitsTargetBuildings_On = false;
     BuildingAttackButton_On = false;
+    AutoTransfer_On = false;
+    AutoTransferButton_On = false;
+    ConstructorRoads_On = false;
+    ConstructorPlatforms_On = false;
     OriginalGame_On = OriginalGame_DefaultOn;
     /* not rules of the game but helps for the player: every game can have them, see the IsAvailable() functions */
     AutoBulldozers_On = AutoBulldozers_DefaultOn;
@@ -116,6 +128,10 @@ void RepairUpgrade_InitDefaults() {
         TurretsTargetBuildings_On = TurretsTargetBuildings_DefaultOn;
         UnitsTargetBuildings_On = UnitsTargetBuildings_DefaultOn;
         BuildingAttackButton_On = BuildingAttackButton_DefaultOn;
+        AutoTransfer_On = AutoTransfer_DefaultOn;
+        AutoTransferButton_On = AutoTransferButton_DefaultOn;
+        ConstructorRoads_On = ConstructorRoads_DefaultOn;
+        ConstructorPlatforms_On = ConstructorPlatforms_DefaultOn;
     }
 }
 
@@ -140,6 +156,10 @@ void RepairUpgrade_Init() {
         TurretsTargetBuildings_On = ResourceManager_GetSettings()->GetNumericValue("turrets_target_buildings") != 0;
         UnitsTargetBuildings_On = ResourceManager_GetSettings()->GetNumericValue("units_target_buildings") != 0;
         BuildingAttackButton_On = ResourceManager_GetSettings()->GetNumericValue("building_attack_button") != 0;
+        AutoTransfer_On = ResourceManager_GetSettings()->GetNumericValue("auto_transfer") != 0;
+        AutoTransferButton_On = ResourceManager_GetSettings()->GetNumericValue("auto_transfer_button") != 0;
+        ConstructorRoads_On = ResourceManager_GetSettings()->GetNumericValue("constructor_roads") != 0;
+        ConstructorPlatforms_On = ResourceManager_GetSettings()->GetNumericValue("constructor_platforms") != 0;
         OriginalGame_On = ResourceManager_GetSettings()->GetNumericValue("original_game") != 0;
     }
 
@@ -183,6 +203,10 @@ bool Rules_GetStoredSwitch(const char* key) {
                                       {"turrets_target_buildings", &TurretsTargetBuildings_On},
                                       {"units_target_buildings", &UnitsTargetBuildings_On},
                                       {"building_attack_button", &BuildingAttackButton_On},
+                                      {"auto_transfer", &AutoTransfer_On},
+                                      {"auto_transfer_button", &AutoTransferButton_On},
+                                      {"constructor_roads", &ConstructorRoads_On},
+                                      {"constructor_platforms", &ConstructorPlatforms_On},
                                       {"auto_bulldozers", &AutoBulldozers_On},
                                       {"auto_repair", &AutoRepair_On},
                                       {"auto_supply", &AutoSupply_On},
@@ -244,6 +268,15 @@ bool UnitsTargetBuildings_IsOn() { return Rules_IsOn(UnitsTargetBuildings_On); }
 
 bool BuildingAttackButton_IsOn() { return Rules_IsOn(BuildingAttackButton_On); }
 
+/* the transfers run by the builders themselves are not part of the orders a network game sends: off there */
+bool AutoTransfer_IsOn() { return Rules_IsOn(AutoTransfer_On) && !Remote_IsNetworkGame; }
+
+bool AutoTransferButton_IsOn() { return AutoTransfer_IsOn() && Rules_IsOn(AutoTransferButton_On); }
+
+bool ConstructorRoads_IsOn() { return Rules_IsOn(ConstructorRoads_On); }
+
+bool ConstructorPlatforms_IsOn() { return Rules_IsOn(ConstructorPlatforms_On); }
+
 bool AutoBulldozers_IsOn() { return Rules_IsOn(AutoBulldozers_On); }
 
 bool AutoBulldozers_IsAvailable() { return !Remote_IsNetworkGame; }
@@ -292,6 +325,14 @@ void UnitsTargetBuildings_SetOn(bool on) { UnitsTargetBuildings_On = on; }
 
 void BuildingAttackButton_SetOn(bool on) { BuildingAttackButton_On = on; }
 
+void AutoTransfer_SetOn(bool on) { AutoTransfer_On = on; }
+
+void AutoTransferButton_SetOn(bool on) { AutoTransferButton_On = on; }
+
+void ConstructorRoads_SetOn(bool on) { ConstructorRoads_On = on; }
+
+void ConstructorPlatforms_SetOn(bool on) { ConstructorPlatforms_On = on; }
+
 void AutoBulldozers_SetOn(bool on) { AutoBulldozers_On = on; }
 
 bool RepairUpgrade_CanUpgrade(UnitInfo* repair_unit, UnitInfo* unit) {
@@ -335,6 +376,10 @@ std::string RepairUpgrade_SaveState() {
     data["turrets_target_buildings"] = TurretsTargetBuildings_On ? 1 : 0;
     data["units_target_buildings"] = UnitsTargetBuildings_On ? 1 : 0;
     data["building_attack_button"] = BuildingAttackButton_On ? 1 : 0;
+    data["auto_transfer"] = AutoTransfer_On ? 1 : 0;
+    data["auto_transfer_button"] = AutoTransferButton_On ? 1 : 0;
+    data["constructor_roads"] = ConstructorRoads_On ? 1 : 0;
+    data["constructor_platforms"] = ConstructorPlatforms_On ? 1 : 0;
     data["auto_bulldozers"] = AutoBulldozers_On ? 1 : 0;
     data["auto_repair"] = AutoRepair_On ? 1 : 0;
     data["auto_supply"] = AutoSupply_On ? 1 : 0;
@@ -368,6 +413,10 @@ bool RepairUpgrade_LoadState(const std::string& text) {
             TurretsTargetBuildings_On = read("turrets_target_buildings", TurretsTargetBuildings_DefaultOn);
             UnitsTargetBuildings_On = read("units_target_buildings", UnitsTargetBuildings_DefaultOn);
             BuildingAttackButton_On = read("building_attack_button", BuildingAttackButton_DefaultOn);
+            AutoTransfer_On = read("auto_transfer", AutoTransfer_DefaultOn);
+            AutoTransferButton_On = read("auto_transfer_button", AutoTransferButton_DefaultOn);
+            ConstructorRoads_On = read("constructor_roads", ConstructorRoads_DefaultOn);
+            ConstructorPlatforms_On = read("constructor_platforms", ConstructorPlatforms_DefaultOn);
             AutoBulldozers_On = read("auto_bulldozers", AutoBulldozers_DefaultOn);
             AutoRepair_On = read("auto_repair", AutoRepair_DefaultOn);
             AutoSupply_On = read("auto_supply", AutoSupply_DefaultOn);

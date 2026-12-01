@@ -33,6 +33,7 @@
 #include "builder.hpp"
 #include "buildmenu.hpp"
 #include "cargo.hpp"
+#include "constructorblocks.hpp"
 #include "cursor.hpp"
 #include "drawmap.hpp"
 #include "fileteams.hpp"
@@ -1457,7 +1458,7 @@ void UnitInfo::RemoveInTransitUnitFromMapHash() {
 
 void UnitInfo::BuildOrder(bool keep_turns) {
     if (!keep_turns && orders != ORDER_HALT_BUILDING && orders != ORDER_HALT_BUILDING_2) {
-        build_time = BuildMenu_GetTurnsToBuild(GetConstructedUnitType(), team);
+        build_time = BuildMenu_GetTurnsToBuild(GetConstructedUnitType(), team, unit_type);
     }
 
     orders = ORDER_AWAIT;
@@ -1791,7 +1792,7 @@ void UnitInfo::Build() {
             move_to_grid_x = grid_x;
             move_to_grid_y = grid_y;
 
-            build_time = BuildMenu_GetTurnsToBuild(build_unit_type, team);
+            build_time = BuildMenu_GetTurnsToBuild(build_unit_type, team, unit_type);
 
             StartBuilding();
 
@@ -3436,7 +3437,8 @@ bool UnitInfo::AttemptSideStep(int32_t grid_x, int32_t grid_y, int32_t angle) {
     return result;
 }
 
-int32_t UnitInfo::GetTurnsToBuild(ResourceID unit_type, int32_t build_speed_multiplier, int32_t* turns_to_build) {
+int32_t UnitInfo::GetTurnsToBuild(ResourceID unit_type, int32_t build_speed_multiplier, int32_t* turns_to_build,
+                                  int32_t available_storage) {
     int32_t result;
     int32_t turns;
     int32_t local_storage;
@@ -3445,11 +3447,12 @@ int32_t UnitInfo::GetTurnsToBuild(ResourceID unit_type, int32_t build_speed_mult
         turns = build_time;
 
     } else {
-        turns = UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[team], unit_type)->GetAttribute(ATTRIB_TURNS);
+        turns = UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[team], unit_type)->GetAttribute(ATTRIB_TURNS) *
+                ConstructorBlocks_GetTurnsFactor(this->unit_type, unit_type, team);
     }
 
     if (flags & MOBILE_LAND_UNIT) {
-        local_storage = storage;
+        local_storage = available_storage >= 0 ? available_storage : storage;
 
     } else {
         local_storage = INT16_MAX;
@@ -3683,8 +3686,25 @@ void UnitInfo::SpawnNewUnit() {
                 return;
             }
 
-            utility_unit = UnitsManager_DeployUnit(GetConstructedUnitType(), team, nullptr, utility_unit->grid_x,
-                                                   utility_unit->grid_y, 0, false, true);
+            const Point site(utility_unit->grid_x, utility_unit->grid_y);
+            const bool is_block = ConstructorBlocks_IsBlock(this, GetConstructedUnitType());
+            std::vector<SmartPointer<UnitInfo>> block_units;
+
+            utility_unit =
+                UnitsManager_DeployUnit(GetConstructedUnitType(), team, nullptr, site.x, site.y, 0, false, true);
+
+            /* a block of roads or platforms (items 152, 153) is four units, one on each square of the site */
+            if (is_block) {
+                for (int32_t offset_y = 0; offset_y < 2; ++offset_y) {
+                    for (int32_t offset_x = 0; offset_x < 2; ++offset_x) {
+                        if (offset_x || offset_y) {
+                            block_units.push_back(UnitsManager_DeployUnit(GetConstructedUnitType(), team, nullptr,
+                                                                          site.x + offset_x, site.y + offset_y, 0,
+                                                                          false, true));
+                        }
+                    }
+                }
+            }
 
             if (!path) {
                 build_list.Clear();
@@ -3712,6 +3732,14 @@ void UnitInfo::SpawnNewUnit() {
 
                 UnitsManager_UpdateConnectors(&*utility_unit);
                 Access_UpdateMapStatus(&*utility_unit, true);
+
+                for (auto& block_unit : block_units) {
+                    block_unit->SetOrder(ORDER_AWAIT);
+                    block_unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
+
+                    UnitsManager_UpdateConnectors(&*block_unit);
+                    Access_UpdateMapStatus(&*block_unit, true);
+                }
 
                 GameManager_RenderMinimapDisplay = true;
 
@@ -3943,7 +3971,7 @@ void UnitInfo::DeployConstructionSiteUtilities(ResourceID unit_type) {
     ResourceID unit_type1;
     ResourceID unit_type2;
 
-    if (ResourceManager_GetUnit(unit_type).GetFlags() & BUILDING) {
+    if (ConstructorBlocks_IsLargeSite(this, unit_type)) {
         unit_type1 = LRGTAPE;
         unit_type2 = LRGCONES;
 
@@ -4211,6 +4239,12 @@ void UnitInfo::StepMoveUnit(Point position) {
 
 void UnitInfo::PrepareConstructionSite(ResourceID unit_type) {
     uint32_t unit_flags = ResourceManager_GetUnit(unit_type).GetFlags();
+
+    /* a block of roads or platforms has a site of four squares like a building (items 152, 153) */
+    if (ConstructorBlocks_IsBlock(this, unit_type)) {
+        unit_flags |= BUILDING;
+    }
+
     SmartPointer<UnitInfo> utility_unit(Access_GetConstructionUtility(team, grid_x, grid_y));
     Point position(utility_unit->grid_x, utility_unit->grid_y);
 

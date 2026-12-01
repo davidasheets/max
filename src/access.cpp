@@ -1598,6 +1598,21 @@ UnitInfo* Access_GetUnit2(int32_t grid_x, int32_t grid_y, uint16_t team) {
         if (unit && (unit->GetUnitType() == LRGTAPE || unit->GetUnitType() == SMLTAPE)) {
             unit = unit->GetParent();
         }
+
+        /* the constructor that waits in the building it finished is on one of its four squares (item 148) */
+        if (!unit && units) {
+            for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
+                UnitInfo* const builder = (*it).GetParent();
+
+                if ((*it).team == team && ((*it).flags & BUILDING) && (*it).GetOrder() == ORDER_IDLE &&
+                    (*it).GetOrderState() == ORDER_STATE_BUILDING_READY && builder && builder->team == team &&
+                    builder->GetUnitType() == CONSTRCT && builder->GetOrder() == ORDER_BUILD &&
+                    builder->GetOrderState() == ORDER_STATE_UNIT_READY && builder->GetParent() == it->Get()) {
+                    unit = builder;
+                    break;
+                }
+            }
+        }
     }
 
     return unit;
@@ -2457,6 +2472,54 @@ bool Access_IsGroupOrderInterrupted(UnitInfo* unit) {
     }
 
     return false;
+}
+
+Footprint Access_GetUnitFootprint(const UnitInfo* unit) {
+    Footprint footprint{unit->grid_x, unit->grid_y, (unit->flags & BUILDING) ? 2 : 1};
+
+    if (footprint.size == 1 && (unit->flags & MOBILE_LAND_UNIT)) {
+        const ResourceID unit_type = unit->GetUnitType();
+        const bool is_building =
+            unit_type == CONSTRCT &&
+            (unit->GetOrder() == ORDER_BUILD || unit->GetOrder() == ORDER_AWAIT_TAPE_POSITIONING) &&
+            unit->GetOrderState() != ORDER_STATE_SELECT_SITE;
+        const bool is_clearing = unit_type == BULLDOZR && unit->GetOrder() == ORDER_CLEAR;
+
+        if (is_building || is_clearing) {
+            /* the tape (or the cones) of the site is the 2x2 area the unit works on, a small site has a small tape */
+            const UnitInfo* const utility = Access_GetConstructionUtility(unit->team, unit->grid_x, unit->grid_y);
+
+            if (utility && (utility->GetUnitType() == LRGTAPE || utility->GetUnitType() == LRGCONES) &&
+                Footprint_Contains({utility->grid_x, utility->grid_y, 2}, unit->grid_x, unit->grid_y)) {
+                footprint = {utility->grid_x, utility->grid_y, 2};
+
+            } else if (is_building) {
+                /* the finished building the constructor waits in */
+                const UnitInfo* const parent = unit->GetParent();
+
+                if (parent && (parent->flags & BUILDING) && parent->GetOrder() == ORDER_IDLE &&
+                    Footprint_Contains({parent->grid_x, parent->grid_y, 2}, unit->grid_x, unit->grid_y)) {
+                    footprint = {parent->grid_x, parent->grid_y, 2};
+                }
+            }
+        }
+    }
+
+    return footprint;
+}
+
+Rect Access_GetUnitBounds(const UnitInfo* unit) {
+    const Footprint footprint = Access_GetUnitFootprint(unit);
+
+    return {footprint.ulx, footprint.uly, footprint.ulx + footprint.size, footprint.uly + footprint.size};
+}
+
+bool Access_IsNextToUnit(const UnitInfo* unit, int32_t grid_x, int32_t grid_y) {
+    return Footprint_IsNextToSquare(Access_GetUnitFootprint(unit), grid_x, grid_y);
+}
+
+bool Access_IsNextToUnit(const UnitInfo* unit1, const UnitInfo* unit2) {
+    return Footprint_AreNext(Access_GetUnitFootprint(unit1), Access_GetUnitFootprint(unit2));
 }
 
 bool Access_IsInsideBounds(Rect* bounds, Point* point) {

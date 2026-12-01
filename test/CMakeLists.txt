@@ -67,6 +67,10 @@ add_executable(
     mousewheel.cpp
     sentrytargets.cpp
     ../src/sentrytargets.cpp
+    footprint.cpp
+    ../src/footprint.cpp
+    builderseries.cpp
+    ../src/builderseries.cpp
     networkrules.cpp
     ../src/networkrules.cpp
     ../src/net_packet.cpp

@@ -131,7 +131,7 @@ void TaskGetResource::EndTurn() {
         }
 
         if (source && source->GetTask() == this) {
-            if (Task_IsAdjacent(&*supplier, requestor->grid_x, requestor->grid_y)) {
+            if (Task_IsAdjacent(&*supplier, &*requestor)) {
                 if (GameManager_PlayMode != PLAY_MODE_UNKNOWN) {
                     if (GameManager_IsActiveTurn(m_team)) {
                         DoTransfer();

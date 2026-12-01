@@ -206,7 +206,7 @@ bool TaskRemoveRubble::DumpMaterials(UnitInfo* unit_) {
                           building_end = UnitsManager_StationaryUnits.End();
                      building != building_end; ++building) {
                     if ((*building).GetComplex() == complex) {
-                        if (Task_IsAdjacent(building->Get(), unit_->grid_x, unit_->grid_y)) {
+                        if (Task_IsAdjacent(building->Get(), unit_)) {
                             if (GameManager_IsActiveTurn(m_team)) {
                                 unit_->transfer_cargo =
                                     std::min(static_cast<int32_t>(unit_->storage),

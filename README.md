@@ -620,6 +620,53 @@ that still have a path of roads or other ground cover to build are not picked up
 save files, is off in campaign and scenario games (older custom saves start with the default), is the host's choice in
 network games, and can be changed in a running custom game from the Rules dialog of the preferences. The computer players do not use it.
 
+### Next to a building at work
+
+A constructor that builds a 2x2 building stands on one of its four squares, and a bulldozer that clears a 2x2 pile of
+debris stands on one square of the pile. The original game treated only that one square as occupied when it asked
+whether one unit stands next to another, so a repair unit, supply truck or engineer on the far side of the building
+could not reach the constructor (the transfer cursor was missing and Fill and Empty found nothing), and the same went for
+the bulldozer. Now the builder or bulldozer counts as standing on all four squares for every "next to" check between
+two units: the cursor and the validity of a transfer, repair, reload and supply, Fill and Empty, and the automatic
+repair, supply, bulldozer, rendezvous and getting-resources tasks of the computer. There is no rule for it.
+
+### Auto transfer
+
+With Auto transfer (`auto_transfer`, Rules, Construction page; off by default) an engineer or constructor of yours that
+runs short of material for the next item takes what is missing from the storage unit, generator or depot it stands next
+to, with an ordinary transfer (the same as the X-fer dialog), and goes on. It applies to the next road or platform of
+a Path or Square build of an engineer, and to the next building of a constructor series (see Constructor series). The builder
+takes the most it can use: what the item costs at its build speed, less what it has, no more than it can hold and the
+storage has. Without a storage next to it, or with an empty one, the builder stops as before. The rule is off in network games and does
+not apply to computer players. With "Auto transfer button" (`auto_transfer_button`, needs Auto transfer) the build menu of an engineer or constructor
+has an **Auto** button, down while the builder does it, and a builder that has it switched off stops as without the rule. The
+builders that were switched off are kept in the save ("auto_transfer" in its extension block).
+
+### Constructor roads and platforms
+
+With Constructor roads (`constructor_roads`) and Constructor platforms (`constructor_platforms`), both on the Rules
+Construction page and off by default, the build menu of a constructor also lists the Road and the Water Platform. A
+constructor builds them in blocks of 2x2 squares, the way it builds a building: the tape of the site is 2x2 and must
+include the constructor's own square, and the four squares are laid at the end of the build together. A block costs four times the turns and
+the material of one square (the menu shows the four-fold numbers), so the speeds x1, x2 and x4 work as for every item. A
+platform block must lie on water or coast squares, as a platform of an engineer does, so the constructor stands on the
+coast or on a platform. Engineers keep building single squares, lines and squares of 1x1 roads and platforms. Both rules also
+work in network games (they are in the rule block that the host sends).
+
+### Constructor series
+
+With Constructor series (`constructor_series`, Controls, Unit actions; on by default, but it needs the rule Auto transfer
+to be on, so not in network games) the build menu of a constructor has the **Path** and **Square** buttons of the engineer
+for buildings and, with the rules above, road and platform blocks. After Path, the map shows the sites of the line, 2x2
+each, double frames that are green where the constructor can build and red where it cannot: the line runs from the
+constructor's square towards the mouse along x or y (up to 16 sites). After Square, the four sites of a 4x4 block that
+has the constructor's square in a corner are built one after the other, going round. The constructor builds the first site
+as usual; when the building is done it leaves it onto the next site, next to the finished building, takes the material for the
+next building from the storage next to it (Auto transfer), and starts it. The series ends when a site is not free or the
+material cannot be had, and the constructor then waits in or next to its last building as after a normal build. The state of a series is kept in the
+save ("constructor_series" in its extension block).
+
+
 ### Factories keep progress
 
 In the original game, pressing Done on the build menu of a factory that is building starts the unit in progress over,
@@ -859,6 +906,10 @@ avoid fire and for coordinated surveyors, and the Safety rows, are preferences, 
 | Builders | Hit clearing bulldozers | `target_clearing_bulldozers` (game, 1) | see Hit clearing bulldozers |
 | Builders | Line builders wait | `line_builders_wait` (game, 1) | see Line builders wait |
 | Builders | Pick up builders | `transport_builders` (game, 1) | see Pick up builders |
+| Construction | Auto transfer | `auto_transfer` (game, 0) | engineers and constructors that run short of material take it from a storage next to them, see Auto transfer (not in network games) |
+| Construction | Auto transfer button | `auto_transfer_button` (game, 0) | an Auto button in the build menu switches Auto transfer for that one builder, see Auto transfer (needs Auto transfer) |
+| Construction | Constructor roads | `constructor_roads` (game, 0) | constructors build roads in blocks of 2x2 squares, see Constructor roads and platforms |
+| Construction | Constructor platforms | `constructor_platforms` (game, 0) | constructors build platforms in blocks of 2x2 squares, see Constructor roads and platforms |
 | Combat | Turrets can abort attack | `turrets_abort_attack` (game, 0) | see Stop button for turrets (works in network games too) |
 | Combat | Turrets target buildings | `turrets_target_buildings` (game, 0) | see Sentry fire at buildings (not in network games) |
 | Combat | Units target buildings | `units_target_buildings` (game, 0) | see Sentry fire at buildings (not in network games) |
@@ -966,6 +1017,7 @@ start or the end of the turn, and Queued moves).
 | Unit actions | Follow button | `follow_button` (1) | a Follow button in the popup menu of mobile units, see Follow (not in network games) |
 | Unit actions | Factory rally point | `factory_rally` (1) | a Rally button in the popup menu of your factories, and finished units that leave the factory by themselves and go to its rally point, see Factory rally points |
 | Unit actions | Turrets back on sentry | `auto_sentry_turrets` (0) | a turret that you ordered to attack goes back on sentry when the attack is over, see Turrets back on sentry (not in network games) |
+| Unit actions | Constructor series | `constructor_series` (1) | Path and Square buttons in the build menu of a constructor, for a line or a 4x4 block of buildings, see Constructor series (needs Auto transfer, so not in network games) |
 | Panel buttons | Unit cycle buttons | `cycle_buttons` (1) | the three buttons next to the unit picture that select the units of a kind one after the other, see Unit cycle buttons |
 | Panel buttons | Tasks button | `end_turn_checklist` (1) | the drop-down button left of End Turn that lists what is unfinished, see End turn checklist |
 | Panel buttons | Move units button | `move_units_button` (1) | the Move button that makes units with a move to finish move now, see Move units button |

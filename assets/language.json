@@ -14856,6 +14856,102 @@
 			"it-IT": "Guardia (edifici)",
 			"es-ES": "Guardia (edificios)",
 			"ru-RU": "Страж (здания)"
+		},
+		"deb2": {
+			"en-US": "Construction",
+			"fr-FR": "Construction",
+			"de-DE": "Bauen",
+			"it-IT": "Costruzione",
+			"es-ES": "Construcción",
+			"ru-RU": "Строительство"
+		},
+		"deb3": {
+			"en-US": "Auto transfer",
+			"fr-FR": "Transfert auto",
+			"de-DE": "Auto-Transfer",
+			"it-IT": "Trasferimento auto",
+			"es-ES": "Transferencia auto",
+			"ru-RU": "Автопередача"
+		},
+		"deb4": {
+			"en-US": "Yes: your engineer or constructor that runs short of material for the next item (the next road or platform of a line or square, or the next building of a series) takes what it needs from the storage, generator or depot it stands next to, by itself, and goes on. Without material at hand it stops as before. Not in network games.",
+			"fr-FR": "Oui : votre ingénieur ou constructeur à court de matériaux pour l'élément suivant (la route ou plate-forme suivante d'une ligne ou d'un carré, ou le bâtiment suivant d'une série) prend ce qu'il lui faut dans le stockage, le générateur ou le dépôt à côté de lui, et continue. Sans matériaux à portée, il s'arrête comme avant. Pas dans les parties en réseau.",
+			"de-DE": "Ja: Ihr Ingenieur oder Konstrukteur, dem das Material für das nächste Element fehlt (die nächste Straße oder Plattform einer Linie oder eines Quadrats oder das nächste Gebäude einer Serie), holt sich von selbst, was er braucht, aus dem Lager, Generator oder Depot neben ihm und macht weiter. Ohne Material in Reichweite hält er wie bisher an. Nicht in Netzwerkspielen.",
+			"it-IT": "Sì: il tuo ingegnere o costruttore a corto di materiale per l'elemento successivo (la strada o piattaforma successiva di una linea o di un quadrato, o l'edificio successivo di una serie) prende da solo ciò che gli serve dal deposito, generatore o magazzino accanto a lui e prosegue. Senza materiale a portata si ferma come prima. Non nelle partite in rete.",
+			"es-ES": "Sí: su ingeniero o constructor al que le falta material para el siguiente elemento (la siguiente carretera o plataforma de una línea o un cuadrado, o el siguiente edificio de una serie) toma solo lo que necesita del almacén, generador o depósito que tiene al lado y continúa. Sin material a mano se detiene como antes. No en partidas en red.",
+			"ru-RU": "Да: ваш инженер или строитель, которому не хватает материала для следующего элемента (следующей дороги или платформы линии или квадрата либо следующего здания серии), сам берёт нужное из хранилища, генератора или склада рядом с собой и продолжает. Если материала рядом нет, он останавливается, как раньше. Не в сетевых играх."
+		},
+		"deb5": {
+			"en-US": "Auto transfer button",
+			"fr-FR": "Bouton transfert auto",
+			"de-DE": "Auto-Transfer-Knopf",
+			"it-IT": "Pulsante trasferimento auto",
+			"es-ES": "Botón de transferencia auto",
+			"ru-RU": "Кнопка автопередачи"
+		},
+		"deb6": {
+			"en-US": "Yes: the build menu of an engineer or constructor gets an Auto button that switches Auto transfer on or off for that one unit. No: Auto transfer works for every engineer and constructor. Needs Auto transfer.",
+			"fr-FR": "Oui : le menu de construction d'un ingénieur ou constructeur a un bouton Auto qui active ou désactive le transfert auto pour cette seule unité. Non : le transfert auto vaut pour tous les ingénieurs et constructeurs. Nécessite le transfert auto.",
+			"de-DE": "Ja: Das Baumenü eines Ingenieurs oder Konstrukteurs erhält einen Auto-Knopf, der den Auto-Transfer für genau diese Einheit ein- oder ausschaltet. Nein: Der Auto-Transfer gilt für alle Ingenieure und Konstrukteure. Benötigt Auto-Transfer.",
+			"it-IT": "Sì: il menu di costruzione di un ingegnere o costruttore ha un pulsante Auto che attiva o disattiva il trasferimento auto per quella sola unità. No: il trasferimento auto vale per tutti gli ingegneri e costruttori. Richiede il trasferimento auto.",
+			"es-ES": "Sí: el menú de construcción de un ingeniero o constructor tiene un botón Auto que activa o desactiva la transferencia auto solo para esa unidad. No: la transferencia auto vale para todos los ingenieros y constructores. Requiere la transferencia auto.",
+			"ru-RU": "Да: в меню строительства инженера или строителя появляется кнопка «Авто», которая включает или выключает автопередачу только для этого юнита. Нет: автопередача действует для всех инженеров и строителей. Нужна автопередача."
+		},
+		"deb7": {
+			"en-US": "Constructor roads",
+			"fr-FR": "Routes du constructeur",
+			"de-DE": "Konstrukteur-Straßen",
+			"it-IT": "Strade del costruttore",
+			"es-ES": "Carreteras del constructor",
+			"ru-RU": "Дороги строителя"
+		},
+		"deb8": {
+			"en-US": "Yes: a constructor can build roads, in blocks of 2x2 squares (the four squares of a block cost and take four times as much as one square). No: only engineers build roads.",
+			"fr-FR": "Oui : un constructeur peut construire des routes, par blocs de 2x2 cases (les quatre cases d'un bloc coûtent et prennent quatre fois plus qu'une case). Non : seuls les ingénieurs construisent des routes.",
+			"de-DE": "Ja: Ein Konstrukteur kann Straßen bauen, in Blöcken von 2x2 Feldern (die vier Felder eines Blocks kosten und brauchen viermal so viel wie ein Feld). Nein: Nur Ingenieure bauen Straßen.",
+			"it-IT": "Sì: un costruttore può costruire strade, a blocchi di 2x2 quadrati (i quattro quadrati di un blocco costano e richiedono il quadruplo di un quadrato). No: solo gli ingegneri costruiscono strade.",
+			"es-ES": "Sí: un constructor puede construir carreteras, en bloques de 2x2 casillas (las cuatro casillas de un bloque cuestan y tardan cuatro veces lo que una casilla). No: solo los ingenieros construyen carreteras.",
+			"ru-RU": "Да: строитель может строить дороги блоками 2x2 клетки (четыре клетки блока стоят и занимают в четыре раза больше одной клетки). Нет: дороги строят только инженеры."
+		},
+		"deb9": {
+			"en-US": "Constructor platforms",
+			"fr-FR": "Plates-formes du constructeur",
+			"de-DE": "Konstrukteur-Plattformen",
+			"it-IT": "Piattaforme del costruttore",
+			"es-ES": "Plataformas del constructor",
+			"ru-RU": "Платформы строителя"
+		},
+		"deba": {
+			"en-US": "Yes: a constructor can build platforms, in blocks of 2x2 squares (the four squares of a block cost and take four times as much as one square). The constructor stands on the coast or on a platform. No: only engineers build platforms.",
+			"fr-FR": "Oui : un constructeur peut construire des plates-formes, par blocs de 2x2 cases (les quatre cases d'un bloc coûtent et prennent quatre fois plus qu'une case). Le constructeur se tient sur la côte ou sur une plate-forme. Non : seuls les ingénieurs construisent des plates-formes.",
+			"de-DE": "Ja: Ein Konstrukteur kann Plattformen bauen, in Blöcken von 2x2 Feldern (die vier Felder eines Blocks kosten und brauchen viermal so viel wie ein Feld). Der Konstrukteur steht an der Küste oder auf einer Plattform. Nein: Nur Ingenieure bauen Plattformen.",
+			"it-IT": "Sì: un costruttore può costruire piattaforme, a blocchi di 2x2 quadrati (i quattro quadrati di un blocco costano e richiedono il quadruplo di un quadrato). Il costruttore sta sulla costa o su una piattaforma. No: solo gli ingegneri costruiscono piattaforme.",
+			"es-ES": "Sí: un constructor puede construir plataformas, en bloques de 2x2 casillas (las cuatro casillas de un bloque cuestan y tardan cuatro veces lo que una casilla). El constructor está en la costa o sobre una plataforma. No: solo los ingenieros construyen plataformas.",
+			"ru-RU": "Да: строитель может строить платформы блоками 2x2 клетки (четыре клетки блока стоят и занимают в четыре раза больше одной клетки). Строитель стоит на берегу или на платформе. Нет: платформы строят только инженеры."
+		},
+		"debb": {
+			"en-US": "Constructor series",
+			"fr-FR": "Série du constructeur",
+			"de-DE": "Konstrukteur-Serie",
+			"it-IT": "Serie del costruttore",
+			"es-ES": "Serie del constructor",
+			"ru-RU": "Серия строителя"
+		},
+		"debc": {
+			"en-US": "Yes: a constructor build menu gets the Path and Square buttons of the engineer for 2x2 buildings: the constructor builds a line of buildings, or the four buildings of a 4x4 block, one after the other, leaving each finished building for the next site. Needs Auto transfer (the material for each building comes from the complex), so not in network games. No: one building at a time.",
+			"fr-FR": "Oui : le menu de construction d'un constructeur a les boutons Chemin et Carré de l'ingénieur pour les bâtiments 2x2 : le constructeur bâtit une ligne de bâtiments, ou les quatre bâtiments d'un bloc 4x4, l'un après l'autre, en quittant chaque bâtiment fini pour le site suivant. Nécessite le transfert auto (les matériaux de chaque bâtiment viennent du complexe), donc pas en réseau. Non : un bâtiment à la fois.",
+			"de-DE": "Ja: Das Baumenü eines Konstrukteurs erhält die Pfad- und Quadrat-Knöpfe des Ingenieurs für 2x2-Gebäude: Der Konstrukteur baut eine Reihe von Gebäuden oder die vier Gebäude eines 4x4-Blocks nacheinander und verlässt jedes fertige Gebäude zum nächsten Bauplatz. Benötigt Auto-Transfer (das Material für jedes Gebäude kommt aus dem Komplex), daher nicht in Netzwerkspielen. Nein: ein Gebäude nach dem anderen.",
+			"it-IT": "Sì: il menu di costruzione di un costruttore ha i pulsanti Percorso e Quadrato dell'ingegnere per gli edifici 2x2: il costruttore costruisce una linea di edifici, o i quattro edifici di un blocco 4x4, uno dopo l'altro, lasciando ogni edificio finito per il sito successivo. Richiede il trasferimento auto (il materiale di ogni edificio viene dal complesso), quindi non nelle partite in rete. No: un edificio alla volta.",
+			"es-ES": "Sí: el menú de construcción de un constructor tiene los botones Camino y Cuadrado del ingeniero para edificios 2x2: el constructor construye una línea de edificios, o los cuatro edificios de un bloque 4x4, uno tras otro, saliendo de cada edificio terminado hacia el siguiente solar. Requiere la transferencia auto (el material de cada edificio sale del complejo), así que no en partidas en red. No: un edificio cada vez.",
+			"ru-RU": "Да: в меню строительства строителя появляются кнопки «Путь» и «Квадрат» инженера для зданий 2x2: строитель возводит ряд зданий или четыре здания блока 4x4 одно за другим, выходя из каждого готового здания на следующий участок. Нужна автопередача (материал для каждого здания берётся из комплекса), поэтому не в сетевых играх. Нет: по одному зданию."
+		},
+		"debd": {
+			"en-US": "Auto",
+			"fr-FR": "Auto",
+			"de-DE": "Auto",
+			"it-IT": "Auto",
+			"es-ES": "Auto",
+			"ru-RU": "Авто"
 		}
 	}
 }

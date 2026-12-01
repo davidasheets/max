@@ -103,6 +103,10 @@ All rules are kept in saves. A rule missing from an older save loads with its de
 | Hit clearing bulldozers | `target_clearing_bulldozers` | On | A bulldozer clearing large debris can be attacked on any square of the pile; range checks use the square nearest to the attacker. |
 | Line builders wait | `line_builders_wait` | On | An engineer building a line (Path build) waits for an engineer building a line in front of it to move on, instead of stopping its line. |
 | Pick up builders | `transport_builders` | On | Air and sea transports pick up a builder waiting in its finished building (#18). |
+| Auto transfer | `auto_transfer` | Off | Engineers and constructors that run short of material for the next item of a Path or Square build or a constructor series take it from the storage next to them (#149). Not in network games. |
+| Auto transfer button | `auto_transfer_button` | Off | An Auto button in the build menu switches Auto transfer for that one builder (#149a). Needs Auto transfer. |
+| Constructor roads | `constructor_roads` | Off | A constructor builds roads in 2x2 blocks that cost four times one square (#152). |
+| Constructor platforms | `constructor_platforms` | Off | A constructor builds water platforms in 2x2 blocks that cost four times one square (#153). |
 | Factories keep progress | `factory_keeps_progress` | On | Done on a building factory's menu keeps the unit in progress. |
 | Use spare mining | `mining_spare_capacity` | On | A complex short of a resource uses its mines' free capacity first. The original often cut material mining by mistake. |
 | Turrets can abort attack | `turrets_abort_attack` | Off | An attacking turret has a Stop button; it goes back on sentry if the attack began there (#144). Works in network games. |
@@ -150,6 +154,7 @@ Each one can be switched off in Controls.
 | Factory menu | Opens on the unit being built and keeps the shown unit when the build rate changes. |
 | Follow (#42) | A unit follows another of your units at the offset it had, and keeps off squares on the leader's path or right in front of it. It stops when the target is gone or the follower gets another order. |
 | Turrets back on sentry (#143) | A gun turret, anti-aircraft turret, artillery turret or missile launcher of the player that was ordered to attack goes back on sentry by itself when the attack is over (the order of the Sentry button). Off by default; not in network games. |
+| Constructor series (#150) | Controls, Unit actions, on by default: Path and Square buttons in the build menu of a constructor build a line or a 4x4 block of buildings one after the other; the material comes by Auto transfer, so it needs that rule (not in network games). |
 | Factory rally point (#118) | A Rally button in the popup menu of your factories (shipyard, vehicle plants, air plant, training hall): click it, then a map square. A finished unit leaves the factory by itself onto a free square next to it and moves to the rally point, or to the nearest free square within 5 squares of it (the square nearest to the factory wins, a square another unit of the factory chose this turn is skipped). A second click clears the point; a unit that finds no free square next to the factory waits as in the original. Not for computer players. A line and a small square show the point of the selected factory. Kept in saves. |
 | Move Units button (#43) | "Move" in the top bar continues every unit that ran out of movement with a path left. |
 | Tasks button (#50, #67) | "Tasks" in the top bar opens a panel of unfinished things (including idle factories) with counts. A line click selects the next unit of that kind, with a "k of n" box. Optional End Turn confirm. |
@@ -461,6 +466,7 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   its complex because it was destroyed.
 
 ### Game logic
+- **Large sites (#148, original bug):** a constructor building a 2x2 building and a bulldozer clearing a 2x2 pile count as standing on all four squares for every "next to" check between two units (transfer, repair, reload, Fill and Empty, the auto tasks), not only on the square they stand on.
 - **Build list:** a click during the scroll animation builds the unit that was clicked.
 - **Zero-health surveyor (#36):** units picked up in the middle of a move leave no stale map entries, and loading repairs
   such entries (rule Remove lost units).
