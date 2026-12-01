@@ -92,6 +92,79 @@ A spec with `"sweep": {"games": 1000, "seed": 61}` (and optionally `"timeout"`, 
 the same games through `make_experiment.py`, so a sweep can be part of a plan folder and runs with the release build
 like the other experiments; the plan report counts its finished games and safety nets, the plan status its failures.
 
+### Genetic search of AI weights
+
+```
+tools/aitest/run_evolve.sh [SPEC] [GENERATIONS] [JOBS]          (WSL, in the repository)
+tools\aitest\run_evolve.bat [SPEC] [GENERATIONS] [JOBS]         (Windows)
+python3 tools/aitest/evolve.py SPEC.json [--generations N] [--jobs J] [--binary BIN] [--name NAME] [--resume] [...]
+```
+
+Rounds (generations) of computer-only games in which the teams play with candidate sets of AI economy values, AI
+research weights and optionally the strategy. Every candidate is scored by win rate, victory points and final assets;
+the best share become the parents of the next round (some of them unchanged, the others as the base of children made by
+crossover and mutation), and so on: weights that win more often than the defaults. `run_evolve` builds the release game
+first (like the plans do), then runs `evolve.py` with it; with no SPEC it uses `specs/evolve/default.json` (maps
+GREEN_3, DESERT_6, SNOW_2, CRATER_3, expert opponent, 4 players of which one is Balanced, 150 turns, 150 credits,
+resources 1, 24 candidates x 12 games per round, 10 rounds). A round of 24 x 12 games with 3 candidates and 1 Balanced
+team per game is about 96 games. The design and its reasons are in `docs/plans/ai-evolution.md`.
+
+The search is kept in `results/evolve/NAME/` (NAME: `--name`, else the spec's `name`, else the spec's file name):
+`state.json` (candidates, their results, options and seed), `gen_NNN/` (`experiment.json`, the games' results and
+`report.md` of every round), `failures/`, `best.json`, `confirm.json` and `history.csv`. A search that is stopped
+(Ctrl+C, a closed window, a restart) goes on in the round where it stopped when started again with the same name
+(finished games are not played again; `--resume` insists that the state exists); it uses the options it started with,
+only `--generations` can be raised to go on after the last round. Use another `--name` for a new search. Stop it with
+Ctrl+C or a normal kill: its games are stopped with it.
+
+**Options** (the spec; keys starting with `_` are notes; the command line wins over the spec):
+
+| Option | Meaning |
+|---|---|
+| `start` | The starting weight sets, a list (default `["Balanced"]`): a preset name (`"Expansion"`; a research preset such as `"Firepower"` sets the research weights), an object `{"economy": {...}, "research": {...}, "strategy": N}` (keys with or without the `ai_economy_` / `ai_research_` prefix; `economy` may be a preset name or hold `"preset"`), the path of a JSON file of that kind (the `best.json` of an earlier search), or `{"from_random_runs": {"top": 20, "dirs": "all"}}`: the best teams (by the fitness below) of earlier random AI runs, read with the actual values of their `config` records. `dirs` is `"all"` (`results/random_*` and `results/p7_a_random_ai`) or a folder or list of folders; runs of any AI version may be used for seeding (the values a version lacks stay at Balanced; the search says which versions it read), and a team needs at least its game's final record. The first round plays the start sets and children of them until the population is full. |
+| `mutation` | `chance` (0-1, default 0.05) that a value changes; `min_changes` / `max_changes` (1 / 5): the number of changed values per child is drawn with the chance and kept within them; `step` (percent, default 25): a changed number moves up or down by that share of its current value, at least one step of its range, rounded to its step and kept in its range. Switches (0/1) flip; list values (Build speed, Attack margin, Attack gathering, Factory spare, eco-sphere ratio, the strategy) move one level up or down; a value at 0 that means off moves to its first non-zero level. `values`: optional list of the keys to search (default all economy and research values); the others stay at the start set's values. |
+| `crossover` | Share of children made from two parents (each searched value from either parent, uniform) before the mutation (default 0.5). |
+| `players` | AI teams per game: a number or `[min, max]`, drawn per game (default 4). |
+| `population`, `games_per_candidate`, `generations` | Candidates per round (24), games each candidate plays per round (12), rounds (10). |
+| `game` | `turns`, `start_gold`, `raw_resource`, `fuel_resource`, `gold_resource`, `alien_derelicts`, `maps`, `opponent` (expert), `play_mode` (simultaneous), `timeout` (6 x turns, at least 900 s): each a fixed value, a range `[min, max]` of two numbers, a list to draw from, or `{"choice": [a, b]}`, drawn per game. The victory type is duration with a limit above the turns (300, or turns + 100 over 200 turns); `victory_type`, `victory_limit` and `rules` can be set. |
+| `repeats` | How many times the same game setup (candidates, players, settings) is played with other seeds (default 1). |
+| `yardstick` | Balanced teams in every game (default 1): the fixed reference. Without it candidates only beat each other and can drift away from what beats the game's AI. The report shows each candidate's result against the Balanced teams of its games. |
+| `top`, `elite` | The share of the population kept as parents (0.25; a number above 1 is a count) and how many of them go into the next round unchanged and are played again (default all parents). |
+| `fitness` | `{"win": 1, "points": 1, "assets": 1}`, the weights (see below). |
+| `strategy_gene` | `true`: the strategy (0 random, 1-10) is one of the weights and mutates like a list value; `false` (default): it stays random, fixed by the game seed. |
+| `seed` | The search's own random seed (default: drawn, printed and kept in the state). |
+
+The command line has `--population`, `--games-per-candidate`, `--generations`, `--top`, `--elite`, `--mutation-chance`,
+`--min-changes`, `--max-changes`, `--step`, `--crossover`, `--players N|MIN-MAX`, `--repeats`, `--yardstick`, `--turns`,
+`--maps A,B`, `--strategy-gene` and `--seed`.
+
+**Fitness and selection.** Per game and team: `win` is 1 for the team with the most victory points at the end (ties broken
+by the asset value; a tie that remains shares the win), else 0; `points` is the team's points divided by the mean points
+of the game's teams (1.0 when nobody has points); `assets` is its asset value divided by the mean asset value of the game.
+A candidate's fitness is the weighted sum of its means over ALL games it played, in any round (the results are kept per
+candidate id, so a parent that is played again adds games, and a candidate that was lucky once does not stay on top),
+with the standard error of the per-game sum. Candidates are ranked by fitness; one with fewer than half of the games a
+round plans (`games_per_candidate` x `repeats`) is ranked last. The best `top` share are the parents; the first `elite`
+of them are played again unchanged, the rest of the population are children, each made from a parent or (with the
+`crossover` share) from two parents, then mutated.
+
+**A round.** Every candidate gets `games_per_candidate` x `repeats` slots, spread over games of `players` teams with
+`yardstick` Balanced teams each; the candidates are mixed at random so that they meet different opponents, the order of
+the games is shuffled, the game settings are drawn from the ranges and the game seeds from the search seed. The team
+entries carry the candidate id (`g03_c07`: round 3, candidate 7) as their `tag`. The round is played with `run.py`
+(`gen_NNN/experiment.json`). **Failed games** (crash, timeout, out of memory) are left out of the fitness and kept:
+`failures/GAME_ID/` has `entry.json` (the game's exact experiment entry as a list, `run.py entry.json --out DIR --binary BIN`
+plays it again), `failure.json` (the reason, seconds, the tails of the console and the game log) and `crashes/` (the
+partial metrics and logs). A stopped search does not play its failed games again.
+
+**Outputs.** `gen_NNN/report.md`: the ranking (id, parents, the values that differ from Balanced, games, win rate, mean
+points, mean assets, fitness +- SE, result against Balanced), the failures and the timing. `best.json`: the best
+candidate so far with enough games (a full round if any has, else half), as `{"economy": {...}, "research": {...},
+"strategy": N, "stats": {...}}` with full `ai_economy_` / `ai_research_` keys: a start set of another search and an arm of
+a spec. `confirm.json`: a ready `versus_first` spec (the best 3 against Balanced on 4 maps the search did not use, 12
+seeds, 150 turns): play it with `aitest.sh run` to confirm the result before it becomes a preset. `history.csv`: a line
+per candidate and round, for charts.
+
 ### A whole test plan
 
 `run_plan.bat tools/aitest/specs/plan1` (Windows) or `tools/aitest/run_plan.sh tools/aitest/specs/plan1` (WSL) runs

@@ -573,6 +573,14 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     values and research weights, and the report compares each level of each value with its default over all games;
     `run_random_ai` plays new runs (the share of changed values set on the command line) in their own folders, and
     one report sums up all runs.
+  - Genetic search of AI weights (`tools/aitest/evolve.py`, `run_evolve.sh` / `run_evolve.bat`, default spec
+    `specs/evolve/default.json`): rounds of computer-only games in which candidate sets of AI economy values, research
+    weights and optionally the strategy play with a Balanced team as the fixed yardstick; candidates are scored by win
+    rate, victory points and final assets over all their games, the best share become parents, and the next round plays
+    them again plus children made by crossover and mutation (percentage steps, flips for switches, one level for list
+    values). Start sets can be presets, weight objects, `best.json` files of earlier searches or the best teams of
+    earlier random AI runs. Failed games are kept with their exact inputs, the search resumes after a stop, and it
+    writes a report per round, `best.json`, a `confirm.json` spec and `history.csv`.
   - Crash sweeps (`tools/aitest/make_sweep.py`, or `"sweep"` in a spec): many short games with random settings, teams,
     rules and AI economy values, to find crashes, asserts and hangs.
   - One game of an experiment can be played again on its own (`aitest game SPEC GAME_ID`), with a summary of its

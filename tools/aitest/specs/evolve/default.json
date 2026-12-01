@@ -1,0 +1,45 @@
+{
+  "_doc": "Default spec of tools/aitest/evolve.py (genetic search of AI weights, item 129). Keys starting with _ are notes. Every option is described in the docstring of evolve.py and in tools/aitest/README.md; the values below are the defaults except where noted.",
+
+  "_start": "Starting weight sets (the built-in default is just Balanced): preset names, objects {economy, research, strategy}, JSON files (e.g. results/evolve/OLD/best.json) and {from_random_runs: {top, dirs}} (the best teams of earlier random AI runs; dirs 'all' = results/random_* and results/p7_a_random_ai, or a folder or list of folders). The first round plays them plus mutants of them until the population is full.",
+  "start": ["Balanced", "Expansion", "Early Economy"],
+
+  "_mutation": "chance: the chance that a value is changed (the number changed per child is drawn with it and kept within min_changes..max_changes); step: percent of the current value a changed value moves (at least one level of its range); switches flip, list values move one level, a value at 0 moves to its first non-zero level. values: optional list of keys to search (default: all economy and research values).",
+  "mutation": {"chance": 0.05, "min_changes": 1, "max_changes": 5, "step": 25},
+
+  "_crossover": "share of children made from two parents (each value from either, uniform) before the mutation",
+  "crossover": 0.5,
+
+  "_players": "AI teams per game: a number or [min, max]; yardstick of them are Balanced teams (the fixed reference), the rest are candidates",
+  "players": 4,
+  "yardstick": 1,
+
+  "_size": "candidates per round, games each candidate plays per round (times repeats), rounds",
+  "population": 24,
+  "games_per_candidate": 12,
+  "repeats": 1,
+  "generations": 10,
+
+  "_game": "each setting: a fixed value, a range [min, max], a list to draw from, or {choice: [a, b]}; drawn per game. The victory type is duration with a limit above the turns.",
+  "game": {
+    "maps": ["GREEN_3", "DESERT_6", "SNOW_2", "CRATER_3"],
+    "turns": 150,
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "opponent": "expert",
+    "play_mode": "simultaneous",
+    "timeout": 900
+  },
+
+  "_selection": "top: share of the population kept as parents (a number above 1 is a count); elite: how many parents go into the next round unchanged and are played again (default: all parents)",
+  "top": 0.25,
+
+  "_fitness": "weights of the win rate (most victory points at the end, ties by assets), the points and the assets of a team relative to the mean of its game; the fitness of a candidate is the weighted sum of its means over all its games in any round",
+  "fitness": {"win": 1, "points": 1, "assets": 1},
+
+  "_strategy_gene": "true: the strategy (0 random, 1-10) is one of the weights; false: it stays random (fixed by the game seed)",
+  "strategy_gene": false
+}

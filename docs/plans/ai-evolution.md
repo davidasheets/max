@@ -87,3 +87,22 @@ The random AI runs keep every team's actual values (config record) and results, 
 `random_s*` folder on David's PC) can be read as round 0: each team is a candidate with its relative assets and
 points. They were played against random fields rather than Balanced, so they choose the starting parents, not the
 final answer.
+
+## How to run (item 129)
+
+The script is `tools/aitest/evolve.py`; every option, the fitness and the outputs are described in its docstring and in the
+"Genetic search of AI weights" section of `tools/aitest/README.md`.
+
+1. From Windows: `tools\aitest\run_evolve.bat [SPEC] [GENERATIONS] [JOBS]` (from WSL: `tools/aitest/run_evolve.sh`). With
+   no SPEC it plays `tools/aitest/specs/evolve/default.json`: four normal maps, expert opponent, 4 players with one
+   Balanced yardstick, 150 turns, 24 candidates x 12 games per round, 10 rounds. It builds the release game first.
+2. Copy the default spec to start from other weights or settings: `start` takes preset names, weight objects, the
+   `best.json` of an earlier search and `{"from_random_runs": {"top": 20, "dirs": "all"}}` (the best teams of plan 7 and
+   every `run_random_ai` folder). Search the values that the random runs found important first with
+   `"mutation": {"values": [...]}`; the rest stay at the start set's values.
+3. Watch `tools/aitest/results/evolve/NAME/gen_NNN/report.md` after every round. The search can be stopped (Ctrl+C) and
+   started again with the same command and name; `--generations N` raises the number of rounds of a finished search.
+4. When the best candidate has held on for some rounds, play `results/evolve/NAME/confirm.json` with
+   `tools\aitest\aitest.bat run tools/aitest/results/evolve/NAME/confirm.json` (the best 3 against Balanced on maps the
+   search did not use) before turning `best.json` into a preset. Failed games are in `results/evolve/NAME/failures/`
+   with their exact entries (item 161 finds their cause).
