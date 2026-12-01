@@ -994,6 +994,8 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Panels, reports | Economy report | `economy_report` (1) | the Economy tab of the Reports screen (the numbers are still recorded), see Economy report |
 | Panels, reports | Message log filter | `message_filter` (1) | a switch for each kind of message on the Messages tab of the Reports screen and a double click that centers the map, see Message log filter (the kinds shown are kept in `message_filter_mask`) |
 | Panels, reports | Research details | `research_details` (1) | the turns still needed for the next level and the turns spent so far under each topic of the Research Topics screen, see Research details
+| Panels, reports | Default topic | `research_default_topic` (1) | the checkbox of each topic on the Research Topics screen that sets the default topic of new research centers, see Default research topic
+| Panels, reports | Points and Turns buttons | `research_balance_buttons` (1) | the Points and Turns buttons of the Research Topics screen that spread the research centers over the topics, see Points and Turns buttons
 | Panels, reports | Start site info | `site_info` (1) | the size of the map and the distances to its edges under the mining station label of the landing site screen, see Landing site |
 | Warnings | Trapped Builders | `warn_trapped_builder` (1) | see Warnings |
 | Warnings | Debris Overflow | `warn_debris_overflow` (1) | see Warnings |
@@ -1599,6 +1601,42 @@ spent, so the number is computed: the cost of every finished level, as the game 
 less the turns that are left). A level that was not started has its whole cost left. The turns to the next level at the
 allocation of labs set with the sliders is still the number in the Turns column. The numbers do not change with the sliders. The switch `research_details` (Displays,
 Panels, reports) gives back the screen of the original game.
+
+### Default research topic
+
+A research center that is built and switched on for the first time has no topic yet (in the original game it researches the
+first one, Attack). On the Research Topics screen every topic has a checkbox at the right of the Turns column; checking one
+makes it the default topic, and the topic is named in the strip under its row ("Default topic"). Only one topic is the default,
+unchecking it removes the default. A research center of yours that is switched on for the first time then researches the
+default topic. A center that has a topic keeps it when it is switched off (by hand or because the complex runs out of power
+or workers) and switched on again, and so does every center of a game saved before the default existed. With no default
+checked the centers behave as in the original game. The choice is stored for the team with the Done button (Cancel forgets
+it) and in the save file, and a new game starts without a default. The switch `research_default_topic` (Displays, Panels,
+reports) removes the checkboxes and the default. Computer players and the other players of a network game are not affected;
+in a network game the allocation goes to the other players as the one of the Done button does.
+
+### Points and Turns buttons
+
+Two toggle buttons in the top corners of the Research Topics screen spread the research centers over the topics that are being
+researched (the topics that have at least one lab); only one of them is on at a time and pressing the one that is on turns it
+off.
+
+- **Points** (top left) spreads the centers evenly: 20 centers on Armor and Speed make 10 and 10, and a remainder goes to the
+  topics that come first on the screen.
+- **Turns** (top right) spreads them so that the topics finish their next level on the same turn, or as close together as
+  possible: the allocation with the smallest difference between the first and the last topic to finish, and among those the one
+  whose last topic finishes first. The turns are the numbers of the Turns column: the turns still needed for the level in
+  progress (To go) divided by the labs, rounded up. If 5 labs on Attack need 4 turns and 10 on Speed need 5, Turns moves labs
+  until the two finish together. Every topic keeps at least one center, so with fewer centers than topics nothing is spread.
+
+The screen shows the new numbers at once, they count with Done. While a button is on (its state is kept for the team and in the
+save file, and a new game starts with both off) the spread is done again, with no screen open, whenever a research center is
+switched on, switched off or destroyed, and when a topic finishes a level (the next level has other costs); a center that is
+switched on without a topic gets the default topic if there is one, else it joins the topic with most centers, and is then
+spread with the others. Changing the labs of a topic by hand (arrows or slider) turns both buttons off and the allocation stays
+as it is. The switch `research_balance_buttons` (Displays, Panels, reports) removes the buttons and stops the automatic
+spread. Computer players and the other players of a network game are not affected; in a network game the new allocation goes to
+the other players as the one of the Done button does.
 
 ### Fast computer turns
 

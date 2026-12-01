@@ -40,7 +40,9 @@ A short tour for players, screen by screen. Everything new can be switched off, 
   builders and surveyors, idle factories, damaged units ...) and jumps to them; End Turn can ask first.
 - **Cycle buttons.** Next to Play/Pause: pick a kind (W waiting builders, B idle builders, S idle surveyors, D damaged,
   M moves left, O and N buildings switched off, F idle factories) and step through those units.
-- **Research screen.** Under each topic: the research turns still needed for the next level and the turns spent so far.
+- **Research screen.** Under each topic: the research turns still needed for the next level and the turns spent so far. A
+  checkbox sets the default topic of new research centers. The Points and Turns buttons spread the centers evenly over the
+  topics, or so that the topics finish their level on the same turn, and keep doing it as centers come and go.
 - **Mouse wheel** scrolls every list: reports, build menus, upgrades, cargo, save and load, settings, sliders.
 
 ## Units that work by themselves

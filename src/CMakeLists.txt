@@ -106,6 +106,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/rallypoints.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/factorystate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/researchcost.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/researchbalance.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/footprint.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/builderseries.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/autotransfer.cpp

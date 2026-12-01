@@ -5303,6 +5303,7 @@ void UnitInfo::PowerDown() {
 
     if (GetUnitType() == RESEARCH) {
         ResearchMenu_UpdateResearchProgress(team, research_topic, -1);
+        ResearchMenu_PowerOff(this);
     }
 }
 

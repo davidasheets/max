@@ -8699,6 +8699,39 @@
 					"en-US": "Under the topic: To go is the number of research center turns still needed for the next level of this topic, Spent is all the research center turns spent on it so far (the finished levels and the progress in the current one). The number of turns at the right of the row is how long the next level takes with the Labs set for the topic. The Displays dialog can switch these numbers off (Panels, reports: Research details)."
 				}
 			},
+			"POINTS_BUTTON": {
+				"coordinates": {
+					"ux": 238,
+					"uy": 89,
+					"lx": 308,
+					"ly": 108
+				},
+				"text": {
+					"en-US": "Points: spreads the research centers evenly over the topics that are being researched (20 centers on Armor and Speed make 10 each; a remainder goes to the topics higher in the list). While the button is on, the centers are spread again when a research center is switched on or off or destroyed and when a topic finishes a level. Changing the Labs of a topic by hand turns it off. Only one of Points and Turns can be on. The Displays dialog can remove the buttons (Panels, reports: Points and Turns buttons)."
+				}
+			},
+			"TURNS_BUTTON": {
+				"coordinates": {
+					"ux": 500,
+					"uy": 89,
+					"lx": 570,
+					"ly": 108
+				},
+				"text": {
+					"en-US": "Turns: spreads the research centers over the topics that are being researched so that they finish their next level on the same turn, or as close together as possible (every topic keeps at least one center). The turns at the right of each row show the result. While the button is on, the centers are spread again when a research center is switched on or off or destroyed and when a topic finishes a level. Changing the Labs of a topic by hand turns it off. Only one of Points and Turns can be on. The Displays dialog can remove the buttons (Panels, reports: Points and Turns buttons)."
+				}
+			},
+			"DEFAULT_CHECKS": {
+				"coordinates": {
+					"ux": 560,
+					"uy": 146,
+					"lx": 576,
+					"ly": 366
+				},
+				"text": {
+					"en-US": "Check the box of a topic to make it the default topic: a research center that is built and switched on for the first time researches it. A research center that already has a topic keeps it when it is switched off and on again. Only one topic can be the default; unchecking the box removes the default (new centers then research the first topic). The choice is kept for the game when you press Done. The Displays dialog can remove the boxes (Panels, reports: Default topic)."
+				}
+			},
 			"CANCEL_BUTTON": {
 				"coordinates": {
 					"ux": 315,

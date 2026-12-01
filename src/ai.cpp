@@ -50,6 +50,7 @@
 #include "randomizer.hpp"
 #include "remote.hpp"
 #include "repairupgrade.hpp"
+#include "researchbalance.hpp"
 #include "resource_manager.hpp"
 #include "sentryfire.hpp"
 #include "settings.hpp"
@@ -509,6 +510,7 @@ void Ai_Init() {
     SentryFire_Clear();
     AutoTransfer_Clear();
     ConstructorSeries_Clear();
+    ResearchBalance_Clear();
     /* the turn overview of an earlier game in this session must not show in a new one (item 57) */
     TurnSummary_Clear();
 

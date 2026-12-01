@@ -52,6 +52,7 @@
 #include "remote.hpp"
 #include "repairshopmenu.hpp"
 #include "repairupgrade.hpp"
+#include "researchbalance.hpp"
 #include "researchmenu.hpp"
 #include "resource_manager.hpp"
 #include "sentryfire.hpp"
@@ -2982,9 +2983,18 @@ SmartPointer<UnitInfo> UnitsManager_DeployUnit(ResourceID unit_type, uint16_t te
                 unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
             } break;
 
-            case POWERSTN:
-            case POWGEN:
             case RESEARCH: {
+                /* it has no topic until it is switched on (item 141) */
+                if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_PLAYER) {
+                    ResearchBalance_MarkNew(team, unit->GetId());
+                }
+
+                unit->SetOrder(ORDER_POWER_OFF);
+                unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
+            } break;
+
+            case POWERSTN:
+            case POWGEN: {
                 unit->SetOrder(ORDER_POWER_OFF);
                 unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
             } break;
@@ -3602,7 +3612,7 @@ void UnitsManager_ProcessOrderPowerOn(UnitInfo* unit) {
         unit->DrawSpriteFrame(unit->image_base + 1);
 
         if (unit->GetUnitType() == RESEARCH) {
-            ResearchMenu_UpdateResearchProgress(unit->team, unit->research_topic, 1);
+            ResearchMenu_PowerOn(unit);
         }
     }
 
@@ -4366,7 +4376,10 @@ void UnitsManager_BuildClearing(UnitInfo* unit, bool mode) {
         if (unit->GetUnitType() == RESEARCH) {
             if (unit->GetOrder() == ORDER_POWER_ON && unit->GetOrderState() != ORDER_STATE_INIT) {
                 ResearchMenu_UpdateResearchProgress(unit->team, unit->research_topic, -1);
+                ResearchMenu_PowerOff(unit);
             }
+
+            ResearchBalance_ForgetNew(unit->team, unit->GetId());
         }
 
         if (unit->GetUnitType() == GREENHSE) {

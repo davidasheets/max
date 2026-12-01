@@ -60,6 +60,8 @@ add_executable(
     ../src/factorystate.cpp
     researchcost.cpp
     ../src/researchcost.cpp
+    researchbalance.cpp
+    ../src/researchbalance.cpp
     messagekinds.cpp
     ../src/messagekinds.cpp
     attackmarkers.cpp

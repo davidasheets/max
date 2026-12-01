@@ -1838,6 +1838,8 @@ std::vector<SettingsPage> DisplaysModel_MakePages() {
           SettingsRow_Switch("economy_report", 1, SETTINGS_TEXT(d846), SETTINGS_TEXT(d847)),
           SettingsRow_Switch("message_filter", 1, SETTINGS_TEXT(de75), SETTINGS_TEXT(de76)),
           SettingsRow_Switch("research_details", 1, SETTINGS_TEXT(de93), SETTINGS_TEXT(de94)),
+          SettingsRow_Switch("research_default_topic", 1, SETTINGS_TEXT(dec0), SETTINGS_TEXT(dec1)),
+          SettingsRow_Switch("research_balance_buttons", 1, SETTINGS_TEXT(dec2), SETTINGS_TEXT(dec3)),
           SettingsRow_Switch("site_info", 1, SETTINGS_TEXT(de97), SETTINGS_TEXT(de98))}},
         {SETTINGS_TEXT(d850),
          {SettingsRow_Switch("warn_trapped_builder", 1, SETTINGS_TEXT(d772), SETTINGS_TEXT(d863)),

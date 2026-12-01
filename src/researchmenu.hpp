@@ -33,4 +33,13 @@ void ResearchMenu_UpdateResearchProgress(uint16_t team, int32_t research_topic, 
 void ResearchMenu_NewTurn(uint16_t team);
 int32_t ResearchMenu_CalculateFactor(uint16_t team, int32_t research_topic, ResourceID unit_type);
 
+/* Items 141 and 157, helpers of the human player: a research center that is switched on adds its allocation to its
+ * topic (a center that was built and not switched on yet gets the default topic of the Research Topics screen first),
+ * and a center that is switched off or destroyed takes it away (\p unit has the topic it is counted on). While the
+ * Points or Turns button of the screen is on, the research centers are spread again each time, and when a topic
+ * finished a level (ResearchMenu_NewTurn).
+ */
+void ResearchMenu_PowerOn(UnitInfo* unit);
+void ResearchMenu_PowerOff(UnitInfo* unit);
+
 #endif /* RESEARCHMENU_HPP */

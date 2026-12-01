@@ -50,6 +50,7 @@
 #include "randomizer.hpp"
 #include "remote.hpp"
 #include "repairupgrade.hpp"
+#include "researchbalance.hpp"
 #include "resource_manager.hpp"
 #include "savequeue.hpp"
 #include "sentryfire.hpp"
@@ -610,6 +611,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         SentryFire_Clear();
         AutoTransfer_Clear();
         ConstructorSeries_Clear();
+        ResearchBalance_Clear();
 
         return false;
     }
@@ -759,6 +761,13 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
             ConstructorSeries_Clear();
         }
 
+        if (extensions.contains("research_balance")) {
+            ResearchBalance_LoadState(extensions["research_balance"].dump());
+
+        } else {
+            ResearchBalance_Clear();
+        }
+
         if (extensions.contains("sentry_buildings")) {
             (void)SentryFire_LoadState(extensions["sentry_buildings"].dump());
 
@@ -789,6 +798,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         SentryFire_Clear();
         AutoTransfer_Clear();
         ConstructorSeries_Clear();
+        ResearchBalance_Clear();
     }
 
     return states_kept;
@@ -1214,6 +1224,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["factory_rally"] = nlohmann::json::parse(FactoryRally_SaveState());
             extensions["auto_transfer"] = nlohmann::json::parse(AutoTransfer_SaveState());
             extensions["constructor_series"] = nlohmann::json::parse(ConstructorSeries_SaveState());
+            extensions["research_balance"] = nlohmann::json::parse(ResearchBalance_SaveState());
             extensions["sentry_buildings"] = nlohmann::json::parse(SentryFire_SaveState());
             /* units in the middle of an action continue after a load, see SaveLoad_LoadUnitStates() */
             extensions["unit_states"] = 1;

@@ -31,6 +31,7 @@
 #include "menu.hpp"
 #include "remote.hpp"
 #include "reportstats.hpp"
+#include "researchbalance.hpp"
 #include "researchcost.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
@@ -50,6 +51,16 @@ static void ResearchMenu_OnClick_Cancel(ButtonID bid, intptr_t value);
 
 static void ResearchMenu_ApplyUpgrades(uint16_t team, uint8_t research_topic);
 
+/* the keys the checkboxes and the buttons of the screen give (items 141 and 157): the checkbox of topic n gives
+ * RESEARCH_KEY_DEFAULT_ON + n when it is checked and RESEARCH_KEY_DEFAULT_OFF + n when it is unchecked
+ */
+constexpr int32_t RESEARCH_KEY_DEFAULT_ON = 1110;
+constexpr int32_t RESEARCH_KEY_DEFAULT_OFF = 1120;
+constexpr int32_t RESEARCH_KEY_POINTS_ON = 1130;
+constexpr int32_t RESEARCH_KEY_POINTS_OFF = 1131;
+constexpr int32_t RESEARCH_KEY_TURNS_ON = 1132;
+constexpr int32_t RESEARCH_KEY_TURNS_OFF = 1133;
+
 class ResearchMenu;
 
 class ResearchControl {
@@ -62,6 +73,8 @@ class ResearchControl {
     Image* image_labs_count_bg;
     Image* image_turns_bg;
     Image* image_labs_slider_bg;
+    Image* image_default_bg;
+    Button* button_default;
 
     friend void ResearchMenu_OnClick_Left(ButtonID bid, intptr_t value);
     friend void ResearchMenu_OnClick_Right(ButtonID bid, intptr_t value);
@@ -76,6 +89,8 @@ public:
     void Update(int32_t value);
     void UpdateButtons();
     uint16_t GetValue() const;
+    void SetValue(uint16_t value);
+    void SetDefault(bool checked, bool redraw);
 };
 
 class ResearchMenu : public Window {
@@ -87,6 +102,12 @@ class ResearchMenu : public Window {
     Button* button_cancel;
     Button* button_done;
     Button* button_help;
+    Button* button_points;
+    Button* button_turns;
+
+    /* the choices of the screen, stored for the team with Done (items 141 and 157) */
+    int32_t default_topic;
+    ResearchBalanceMode balance_mode;
 
     ResearchControl topics[RESEARCH_TOPIC_COUNT];
 
@@ -101,8 +122,15 @@ public:
     uint16_t GetFreeCapacity() const;
     uint16_t GetTeam() const;
     uint16_t GetActiveResearchersCount() const;
+    int32_t GetDefaultTopic() const;
     void UpdateTopics(int32_t difference);
     void Run();
+
+    void ProcessKey(int32_t key);
+    void SetDefaultTopic(int32_t topic);
+    void SetBalanceMode(ResearchBalanceMode mode, bool spread);
+    void Spread();
+    void AllocationChangedByHand();
 };
 
 const ResourceID ResearchMenu_TopicIcons[] = {I_HRDATK, I_SHOTS, I_RANGE, I_ARMOR, I_HITS, I_SPEED, I_SCAN, I_GOLD};
@@ -134,6 +162,185 @@ void ResearchMenu_UpdateResearchProgress(uint16_t team, int32_t research_topic, 
 
     if (topic->allocation == 0 && topic->turns_to_complete == turns_to_complete) {
         topic->turns_to_complete = 0;
+    }
+}
+
+/* Items 141 and 157 help the human player of this computer only: the computer players and the other players of a
+ * network game are not touched (their centers are counted as the original game does).
+ */
+static bool ResearchMenu_IsHelped(uint16_t team) {
+    return team == GameManager_PlayerTeam && UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_PLAYER;
+}
+
+static bool ResearchMenu_IsDefaultTopicOn() {
+    return ResourceManager_GetSettings()->GetNumericValue("research_default_topic", 1) != 0;
+}
+
+static bool ResearchMenu_AreBalanceButtonsOn() {
+    return ResourceManager_GetSettings()->GetNumericValue("research_balance_buttons", 1) != 0;
+}
+
+/* the centers of \p team that research a topic and are counted in its allocation: switched on and started (a center
+ * that was just switched on is counted when its allocation was added, see \p include)
+ */
+static std::vector<UnitInfo*> ResearchMenu_GetCenters(uint16_t team, const UnitInfo* include, const UnitInfo* exclude) {
+    std::vector<UnitInfo*> centers;
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        UnitInfo* const unit = it->Get();
+
+        if (unit->team == team && unit->GetUnitType() == RESEARCH && unit->GetOrder() == ORDER_POWER_ON &&
+            unit != exclude && (unit->GetOrderState() != ORDER_STATE_INIT || unit == include) &&
+            unit->research_topic < RESEARCH_TOPIC_COUNT) {
+            centers.push_back(unit);
+        }
+    }
+
+    return centers;
+}
+
+/* what the level in progress of each topic still needs, the numbers of the screen's Turns column */
+static ResearchBalance_Allocation ResearchMenu_GetTurnsLeft(uint16_t team) {
+    ResearchBalance_Allocation turns_left{};
+
+    for (int32_t i = 0; i < RESEARCH_TOPIC_COUNT; ++i) {
+        const ResearchTopic& topic = UnitsManager_TeamInfo[team].research_topics[i];
+        const int32_t factor = ResourceManager_GetSettings()->GetNumericValue(menu_research_factor_setting[i]);
+
+        turns_left[i] = ResearchCost_GetTurnsLeft(topic.research_level, topic.turns_to_complete, factor);
+    }
+
+    return turns_left;
+}
+
+static ResearchBalance_Allocation ResearchMenu_Spread(uint16_t team, ResearchBalanceMode mode,
+                                                      const ResearchBalance_Allocation& current) {
+    return mode == RESEARCH_BALANCE_TURNS ? ResearchBalance_Turns(current, ResearchMenu_GetTurnsLeft(team))
+                                          : ResearchBalance_Points(current);
+}
+
+/* gives a center that has no topic yet the default topic (or the topic being researched most while a spread is on);
+ * true if it changed the topic of the center
+ */
+static bool ResearchMenu_AssignTopic(UnitInfo* unit) {
+    const uint8_t topic_before = unit->research_topic;
+
+    if (!ResearchBalance_IsNew(unit->team, unit->GetId())) {
+        return false;
+    }
+
+    /* the center has no topic yet; once it is switched on it has one, and keeps it when it is switched off and on */
+    ResearchBalance_ForgetNew(unit->team, unit->GetId());
+
+    if (!ResearchMenu_IsHelped(unit->team)) {
+        return false;
+    }
+
+    const int32_t default_topic = ResearchBalance_GetDefaultTopic(unit->team);
+
+    if (ResearchMenu_IsDefaultTopicOn() && default_topic >= 0 && default_topic < RESEARCH_TOPIC_COUNT) {
+        unit->research_topic = default_topic;
+
+    } else if (ResearchMenu_AreBalanceButtonsOn() && ResearchBalance_GetMode(unit->team) != RESEARCH_BALANCE_OFF) {
+        /* a spread over the topics being researched: the new center joins the topic with most of them */
+        int32_t counts[RESEARCH_TOPIC_COUNT] = {};
+        int32_t best = -1;
+
+        for (const UnitInfo* center : ResearchMenu_GetCenters(unit->team, nullptr, unit)) {
+            ++counts[center->research_topic];
+        }
+
+        for (int32_t i = 0; i < RESEARCH_TOPIC_COUNT; ++i) {
+            if (counts[i] > 0 && (best < 0 || counts[i] > counts[best])) {
+                best = i;
+            }
+        }
+
+        if (best >= 0) {
+            unit->research_topic = best;
+        }
+    }
+
+    return unit->research_topic != topic_before;
+}
+
+/* spreads the centers of the team again while the Points or Turns button is on; true if a center got another topic */
+static bool ResearchMenu_RebalanceCenters(uint16_t team, const UnitInfo* include, const UnitInfo* exclude) {
+    const ResearchBalanceMode mode = ResearchBalance_GetMode(team);
+
+    if (!ResearchMenu_IsHelped(team) || !ResearchMenu_AreBalanceButtonsOn() || mode == RESEARCH_BALANCE_OFF) {
+        return false;
+    }
+
+    std::vector<UnitInfo*> centers = ResearchMenu_GetCenters(team, include, exclude);
+    ResearchBalance_Allocation current{};
+
+    /* the center that was just switched on is moved first, the others stay where they are as far as they can */
+    std::stable_partition(centers.begin(), centers.end(), [include](const UnitInfo* unit) { return unit != include; });
+
+    for (const UnitInfo* unit : centers) {
+        ++current[unit->research_topic];
+    }
+
+    const ResearchBalance_Allocation target = ResearchMenu_Spread(team, mode, current);
+    ResearchBalance_Allocation room = target;
+    std::vector<UnitInfo*> movers;
+
+    for (UnitInfo* unit : centers) {
+        if (room[unit->research_topic] > 0) {
+            --room[unit->research_topic];
+
+        } else {
+            movers.push_back(unit);
+        }
+    }
+
+    size_t next = 0;
+
+    for (int32_t topic = 0; topic < RESEARCH_TOPIC_COUNT && next < movers.size(); ++topic) {
+        for (; room[topic] > 0 && next < movers.size(); --room[topic], ++next) {
+            UnitInfo* const unit = movers[next];
+
+            ResearchMenu_UpdateResearchProgress(team, unit->research_topic, -1);
+            unit->research_topic = topic;
+            ResearchMenu_UpdateResearchProgress(team, unit->research_topic, 1);
+
+            unit->RefreshScreen();
+        }
+    }
+
+    if (next > 0) {
+        SDL_Log("Research: team %i spreads its %i research centers again (%s), %i moved.", team + 1,
+                static_cast<int32_t>(centers.size()), mode == RESEARCH_BALANCE_TURNS ? "Turns" : "Points",
+                static_cast<int32_t>(next));
+    }
+
+    return next > 0;
+}
+
+/* The allocation of the team goes to the other players as the Done of the screen sends it: the other computers count
+ * the centers by the topic they know, the packet sets the allocation of the topics as it is now.
+ */
+static void ResearchMenu_SendAllocation(uint16_t team) {
+    if (Remote_IsNetworkGame) {
+        Remote_SendNetPacket_09(team);
+    }
+}
+
+void ResearchMenu_PowerOn(UnitInfo* unit) {
+    const bool assigned = ResearchMenu_AssignTopic(unit);
+
+    ResearchMenu_UpdateResearchProgress(unit->team, unit->research_topic, 1);
+
+    if (ResearchMenu_RebalanceCenters(unit->team, unit, nullptr) || assigned) {
+        ResearchMenu_SendAllocation(unit->team);
+    }
+}
+
+void ResearchMenu_PowerOff(UnitInfo* unit) {
+    if (ResearchMenu_RebalanceCenters(unit->team, nullptr, unit)) {
+        ResearchMenu_SendAllocation(unit->team);
     }
 }
 
@@ -233,6 +440,7 @@ void ResearchMenu_ApplyUpgrades(uint16_t team, uint8_t research_topic) {
 
 void ResearchMenu_NewTurn(uint16_t team) {
     ResearchTopic* topic;
+    bool level_finished = false;
 
     for (int32_t i = 0; i < RESEARCH_TOPIC_COUNT; ++i) {
         topic = &UnitsManager_TeamInfo[team].research_topics[i];
@@ -244,6 +452,7 @@ void ResearchMenu_NewTurn(uint16_t team) {
                 topic->turns_to_complete = 0;
 
                 ++topic->research_level;
+                level_finished = true;
 
                 ResearchMenu_ApplyUpgrades(team, i);
 
@@ -262,6 +471,11 @@ void ResearchMenu_NewTurn(uint16_t team) {
                 }
             }
         }
+    }
+
+    /* the costs of the next level of a topic that finished one are different: the spread is done again */
+    if (level_finished && ResearchMenu_RebalanceCenters(team, nullptr, nullptr)) {
+        ResearchMenu_SendAllocation(team);
     }
 }
 
@@ -327,7 +541,9 @@ ResearchControl::ResearchControl()
       button_slider(nullptr),
       image_labs_count_bg(nullptr),
       image_turns_bg(nullptr),
-      image_labs_slider_bg(nullptr) {}
+      image_labs_slider_bg(nullptr),
+      image_default_bg(nullptr),
+      button_default(nullptr) {}
 
 ResearchControl::~ResearchControl() {
     delete button_upgrade_right;
@@ -336,6 +552,8 @@ ResearchControl::~ResearchControl() {
     delete image_labs_count_bg;
     delete image_turns_bg;
     delete image_labs_slider_bg;
+    delete image_default_bg;
+    delete button_default;
 }
 
 void ResearchControl::Update(int32_t value) {
@@ -356,7 +574,45 @@ void ResearchControl::Update(int32_t value) {
 
         RefreshScreen(true);
 
+        research_menu->AllocationChangedByHand();
         research_menu->UpdateTopics(difference);
+    }
+}
+
+/* the allocation of the screen is set by the Points or Turns button: only the screen's numbers change */
+void ResearchControl::SetValue(uint16_t value) {
+    if (value != topic_value) {
+        topic_value = value;
+
+        RefreshScreen(true);
+    }
+}
+
+/* the checkbox of the default topic is checked or unchecked; a checked one is named in the middle of the strip under
+ * the row, where the numbers of the research details leave room
+ */
+void ResearchControl::SetDefault(bool checked, bool redraw) {
+    if (button_default) {
+        WindowInfo window;
+
+        button_default->SetRestState(checked);
+
+        research_menu->FillWindowInfo(&window);
+
+        image_default_bg->Write(&window);
+
+        if (checked) {
+            const char* const text = _(dec0);
+
+            Text_SetFont(GNW_TEXT_FONT_5);
+            Text_TextLine(&window, text,
+                          image_default_bg->GetULX() + (image_default_bg->GetWidth() - Text_GetWidth(text)) / 2,
+                          image_default_bg->GetULY(), Text_GetWidth(text) + 2, false);
+        }
+
+        if (redraw) {
+            image_default_bg->Draw(window.id);
+        }
     }
 }
 
@@ -402,6 +658,21 @@ void ResearchControl::Init(ResearchMenu* menu, uint8_t research_topic_index, uin
     button_slider->SetPFunc(&ResearchMenu_OnClick_Slider, reinterpret_cast<intptr_t>(this));
     button_slider->RegisterButton(window.id);
 
+    /* item 141: the checkbox right of the Turns column marks the default topic of research centers that are switched
+     * on without one; only one topic is checked
+     */
+    if (ResearchMenu_IsDefaultTopicOn()) {
+        button_default = new (std::nothrow) Button(BLDDES_U, BLDDES_D, 337, uly_slider + 2);
+        button_default->SetFlags(0x01);
+        button_default->SetPValue(RESEARCH_KEY_DEFAULT_ON + topic_index);
+        button_default->SetRValue(RESEARCH_KEY_DEFAULT_OFF + topic_index);
+        button_default->SetSfx(KCARG0);
+        button_default->RegisterButton(window.id);
+
+        image_default_bg = new (std::nothrow) Image(100, uly_slider + 17, 140, 12);
+        image_default_bg->Copy(&window);
+    }
+
     image_labs_count_bg = new (std::nothrow) Image(28, uly_slider + 3, 32, 10);
     image_labs_count_bg->Copy(&window);
 
@@ -412,6 +683,8 @@ void ResearchControl::Init(ResearchMenu* menu, uint8_t research_topic_index, uin
     image_labs_slider_bg->Copy(&window);
 
     Text_SetFont(GNW_TEXT_FONT_5);
+
+    SetDefault(research_menu->GetDefaultTopic() == topic_index, false);
 
     Text_TextBox(&window, ResearchMenu_TopicLabels[topic_index], 185, uly_slider, 49, 15, false, true);
 
@@ -587,6 +860,14 @@ void ResearchMenu_OnClick_Done(ButtonID bid, intptr_t value) {
         }
     }
 
+    if (ResearchMenu_IsDefaultTopicOn()) {
+        ResearchBalance_SetDefaultTopic(control->team, control->default_topic);
+    }
+
+    if (ResearchMenu_AreBalanceButtonsOn()) {
+        ResearchBalance_SetMode(control->team, control->balance_mode);
+    }
+
     if (Remote_IsNetworkGame) {
         Remote_SendNetPacket_09(control->team);
     }
@@ -645,6 +926,41 @@ ResearchMenu::ResearchMenu(uint16_t team) : Window(RSRCHPIC, GameManager_GetDial
     active_research_centers = 0;
     exit_loop = false;
 
+    /* items 141 and 157: what the team chose last time; the choices are stored with Done */
+    default_topic = ResearchBalance_GetDefaultTopic(team);
+    balance_mode = ResearchBalance_GetMode(team);
+    button_points = nullptr;
+    button_turns = nullptr;
+
+    if (ResearchMenu_AreBalanceButtonsOn()) {
+        button_points = new (std::nothrow) Button(DPTBAYUP, DPTBAYDN, 14, 13);
+        button_points->Copy(window.id);
+        button_points->SetCaption(_(debe));
+        button_points->SetFlags(0x01);
+        button_points->SetPValue(RESEARCH_KEY_POINTS_ON);
+        button_points->SetRValue(RESEARCH_KEY_POINTS_OFF);
+        button_points->SetSfx(MBUTT0);
+        button_points->RegisterButton(window.id);
+        button_points->SetRestState(balance_mode == RESEARCH_BALANCE_POINTS);
+
+        button_turns = new (std::nothrow) Button(DPTBAYUP, DPTBAYDN, 276, 13);
+        button_turns->Copy(window.id);
+        button_turns->SetCaption(_(debf));
+        button_turns->SetFlags(0x01);
+        button_turns->SetPValue(RESEARCH_KEY_TURNS_ON);
+        button_turns->SetRValue(RESEARCH_KEY_TURNS_OFF);
+        button_turns->SetSfx(MBUTT0);
+        button_turns->RegisterButton(window.id);
+        button_turns->SetRestState(balance_mode == RESEARCH_BALANCE_TURNS);
+
+    } else {
+        balance_mode = RESEARCH_BALANCE_OFF;
+    }
+
+    if (!ResearchMenu_IsDefaultTopicOn()) {
+        default_topic = -1;
+    }
+
     memset(research_topics, 0, sizeof(research_topics));
 
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
@@ -666,6 +982,8 @@ ResearchMenu::~ResearchMenu() {
     delete button_cancel;
     delete button_help;
     delete button_done;
+    delete button_points;
+    delete button_turns;
 
     GameManager_EnableMainMenu(&*GameManager_SelectedUnit);
     GameManager_ProcessTick(true);
@@ -677,11 +995,108 @@ uint16_t ResearchMenu::GetTeam() const { return team; }
 
 uint16_t ResearchMenu::GetActiveResearchersCount() const { return active_research_centers; }
 
+int32_t ResearchMenu::GetDefaultTopic() const { return default_topic; }
+
 void ResearchMenu::UpdateTopics(int32_t difference) {
     free_capacity += difference;
 
     for (int32_t i = 0; i < RESEARCH_TOPIC_COUNT; ++i) {
         topics[i].UpdateButtons();
+    }
+}
+
+/* the checkbox of a topic is checked or unchecked (item 141), the Points or the Turns button is pressed (item 157) */
+void ResearchMenu::ProcessKey(int32_t key) {
+    if (key >= RESEARCH_KEY_DEFAULT_ON && key < RESEARCH_KEY_DEFAULT_ON + RESEARCH_TOPIC_COUNT) {
+        SetDefaultTopic(key - RESEARCH_KEY_DEFAULT_ON);
+
+    } else if (key >= RESEARCH_KEY_DEFAULT_OFF && key < RESEARCH_KEY_DEFAULT_OFF + RESEARCH_TOPIC_COUNT) {
+        if (default_topic == key - RESEARCH_KEY_DEFAULT_OFF) {
+            SetDefaultTopic(-1);
+        }
+
+    } else if (key == RESEARCH_KEY_POINTS_ON) {
+        SetBalanceMode(RESEARCH_BALANCE_POINTS, true);
+
+    } else if (key == RESEARCH_KEY_TURNS_ON) {
+        SetBalanceMode(RESEARCH_BALANCE_TURNS, true);
+
+    } else if (key == RESEARCH_KEY_POINTS_OFF) {
+        if (balance_mode == RESEARCH_BALANCE_POINTS) {
+            SetBalanceMode(RESEARCH_BALANCE_OFF, false);
+        }
+
+    } else if (key == RESEARCH_KEY_TURNS_OFF) {
+        if (balance_mode == RESEARCH_BALANCE_TURNS) {
+            SetBalanceMode(RESEARCH_BALANCE_OFF, false);
+        }
+    }
+}
+
+/* only one topic is the default: the checkbox of the one that was checked before is unchecked */
+void ResearchMenu::SetDefaultTopic(int32_t topic) {
+    default_topic = topic;
+
+    for (int32_t i = 0; i < RESEARCH_TOPIC_COUNT; ++i) {
+        topics[i].SetDefault(i == topic, true);
+    }
+}
+
+/* only one of the Points and Turns buttons is on; a button that is switched on spreads the research centers at once */
+void ResearchMenu::SetBalanceMode(ResearchBalanceMode mode, bool spread) {
+    balance_mode = mode;
+
+    if (button_points) {
+        button_points->SetRestState(mode == RESEARCH_BALANCE_POINTS);
+    }
+
+    if (button_turns) {
+        button_turns->SetRestState(mode == RESEARCH_BALANCE_TURNS);
+    }
+
+    if (spread && mode != RESEARCH_BALANCE_OFF) {
+        Spread();
+    }
+}
+
+/* the centers are spread over the topics that have some now, those that are not given a topic (free) too */
+void ResearchMenu::Spread() {
+    ResearchBalance_Allocation current{};
+    int32_t first = -1;
+
+    for (int32_t i = 0; i < RESEARCH_TOPIC_COUNT; ++i) {
+        current[i] = topics[i].GetValue();
+
+        if (first < 0 && current[i] > 0) {
+            first = i;
+        }
+    }
+
+    if (first < 0) {
+        return;
+    }
+
+    current[first] += free_capacity;
+
+    const ResearchBalance_Allocation target = ResearchMenu_Spread(team, balance_mode, current);
+    int32_t total = 0;
+
+    for (int32_t i = 0; i < RESEARCH_TOPIC_COUNT; ++i) {
+        topics[i].SetValue(target[i]);
+        total += target[i];
+    }
+
+    free_capacity = active_research_centers - total;
+
+    for (int32_t i = 0; i < RESEARCH_TOPIC_COUNT; ++i) {
+        topics[i].UpdateButtons();
+    }
+}
+
+/* the player moved a slider or pressed an arrow: the allocation is the player's again */
+void ResearchMenu::AllocationChangedByHand() {
+    if (balance_mode != RESEARCH_BALANCE_OFF) {
+        SetBalanceMode(RESEARCH_BALANCE_OFF, false);
     }
 }
 
@@ -695,6 +1110,8 @@ void ResearchMenu::Run() {
         if (GameManager_RequestMenuExit || key == GNW_KB_KEY_ESCAPE) {
             exit_loop = true;
         }
+
+        ProcessKey(key);
 
         GameManager_ProcessState(true);
     }

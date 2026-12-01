@@ -235,6 +235,13 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 - **Economy report** (#13): an Economy tab with history charts on the Reports screen.
 - **Research details** (#120): the Research Topics screen shows under each topic the research center turns still needed
   for the next level and all the turns spent on the topic so far.
+- **Default topic** (#141): a checkbox beside each topic of the Research Topics screen marks the default topic; a research
+  center that is built and switched on for the first time researches it. A center that has a topic keeps it when it is
+  switched off and on again. Kept for the team in the save file.
+- **Points and Turns buttons** (#157): two toggle buttons on the Research Topics screen spread the research centers evenly
+  over the topics being researched (Points) or so that the topics finish their level on the same turn, or as close to it
+  as possible (Turns). While one is on, the centers are spread again when a center is switched on, off or destroyed and
+  when a topic finishes a level; changing the labs by hand turns it off. Kept for the team in the save file.
 - **Start site info** (#130): the map size and the distances to the edges on the landing site screen.
 - **Message log filter** (#113): the Messages tab has a switch for each kind of message (Combat, Production, Chat, Other)
   and a double click on a message centres the map on it.
@@ -503,7 +510,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Safe loading:** damaged or cut saves are marked DAMAGED and refused, they do not crash the game.
 - **Settings and loadouts:** both are written the same safe way. An unreadable `settings.json` is kept as
   `settings.json.broken`.
-- **Control groups** and **factory rally points** are kept in the save file.
+- **Control groups**, **factory rally points** and the **research default topic** and **Points and Turns buttons** are kept
+  in the save file.
 - **Clean turn starts:**
   - The autosave is written at the start of a turn, after production and before the computer players move.
   - The end of a turn waits for aircraft landing or taking off and for units between squares.

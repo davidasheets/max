@@ -14952,6 +14952,54 @@
 			"it-IT": "Auto",
 			"es-ES": "Auto",
 			"ru-RU": "Авто"
+		},
+		"debe": {
+			"en-US": "Points",
+			"fr-FR": "Points",
+			"de-DE": "Punkte",
+			"it-IT": "Punti",
+			"es-ES": "Puntos",
+			"ru-RU": "Очки"
+		},
+		"debf": {
+			"en-US": "Turns",
+			"fr-FR": "Tours",
+			"de-DE": "Runden",
+			"it-IT": "Turni",
+			"es-ES": "Turnos",
+			"ru-RU": "Ходы"
+		},
+		"dec0": {
+			"en-US": "Default topic",
+			"fr-FR": "Sujet par défaut",
+			"de-DE": "Standardthema",
+			"it-IT": "Argomento predefinito",
+			"es-ES": "Tema por defecto",
+			"ru-RU": "Тема по умолчанию"
+		},
+		"dec1": {
+			"en-US": "Yes: a checkbox beside each topic of the Research Topics screen marks the default topic: a research center that is built and switched on for the first time researches it. A center that has a topic keeps it when it is switched off and on again. Off: no checkboxes, a new center researches the first topic, as in the original game.",
+			"fr-FR": "Oui : une case à cocher près de chaque sujet de l'écran Sujets de Recherche marque le sujet par défaut : un centre de recherche construit et mis en marche pour la première fois l'étudie. Un centre qui a un sujet le garde quand on l'arrête puis le remet en marche. Désactivé : pas de cases, un nouveau centre étudie le premier sujet, comme dans le jeu original.",
+			"de-DE": "Ja: Ein Kontrollkästchen neben jedem Thema des Forschungs-Themen-Bildschirms markiert das Standardthema: Ein Forschungszentrum, das gebaut und zum ersten Mal eingeschaltet wird, erforscht es. Ein Zentrum mit einem Thema behält es, wenn es aus- und wieder eingeschaltet wird. Aus: keine Kästchen, ein neues Zentrum erforscht das erste Thema wie im Originalspiel.",
+			"it-IT": "Sì: una casella accanto a ogni argomento della schermata Argomenti di Ricerca indica l'argomento predefinito: un centro di ricerca costruito e acceso per la prima volta lo studia. Un centro che ha un argomento lo mantiene quando viene spento e riacceso. Disattivato: nessuna casella, un nuovo centro studia il primo argomento, come nel gioco originale.",
+			"es-ES": "Sí: una casilla junto a cada tema de la pantalla Temas de investigación marca el tema por defecto: un centro de investigación que se construye y se enciende por primera vez lo investiga. Un centro que ya tiene un tema lo conserva al apagarlo y encenderlo de nuevo. Desactivado: sin casillas, un centro nuevo investiga el primer tema, como en el juego original.",
+			"ru-RU": "Да: флажок рядом с каждой темой на экране «Изучаемые Темы» отмечает тему по умолчанию: её изучает исследовательский центр, построенный и включённый в первый раз. Центр, у которого уже есть тема, сохраняет её при выключении и повторном включении. Выкл: без флажков, новый центр изучает первую тему, как в оригинальной игре."
+		},
+		"dec2": {
+			"en-US": "Points and Turns buttons",
+			"fr-FR": "Boutons Points et Tours",
+			"de-DE": "Tasten Punkte und Runden",
+			"it-IT": "Pulsanti Punti e Turni",
+			"es-ES": "Botones Puntos y Turnos",
+			"ru-RU": "Кнопки «Очки» и «Ходы»"
+		},
+		"dec3": {
+			"en-US": "Yes: the Research Topics screen has the buttons Points and Turns. Points spreads the research centers evenly over the topics being researched. Turns spreads them so that the topics finish their level on the same turn, or as close to it as possible. While a button is on, the centers are spread again when a center is switched on or off or destroyed and when a topic finishes a level; changing the allocation by hand turns it off. Off: no buttons.",
+			"fr-FR": "Oui : l'écran Sujets de Recherche a les boutons Points et Tours. Points répartit les centres de recherche également entre les sujets étudiés. Tours les répartit pour que les sujets terminent leur niveau au même tour, ou le plus près possible. Tant qu'un bouton est actif, les centres sont répartis de nouveau quand un centre est mis en marche, arrêté ou détruit et quand un sujet termine un niveau ; modifier la répartition à la main le désactive. Désactivé : pas de boutons.",
+			"de-DE": "Ja: Der Forschungs-Themen-Bildschirm hat die Tasten Punkte und Runden. Punkte verteilt die Forschungszentren gleichmäßig auf die erforschten Themen. Runden verteilt sie so, dass die Themen ihre Stufe in derselben Runde oder möglichst nah beieinander abschließen. Solange eine Taste an ist, werden die Zentren neu verteilt, wenn ein Zentrum ein- oder ausgeschaltet oder zerstört wird und wenn ein Thema eine Stufe abschließt; eine Änderung von Hand schaltet sie aus. Aus: keine Tasten.",
+			"it-IT": "Sì: la schermata Argomenti di Ricerca ha i pulsanti Punti e Turni. Punti distribuisce i centri di ricerca in parti uguali sugli argomenti studiati. Turni li distribuisce in modo che gli argomenti finiscano il livello nello stesso turno, o il più vicino possibile. Finché un pulsante è attivo, i centri vengono distribuiti di nuovo quando un centro viene acceso, spento o distrutto e quando un argomento finisce un livello; una modifica a mano lo disattiva. Disattivato: nessun pulsante.",
+			"es-ES": "Sí: la pantalla Temas de investigación tiene los botones Puntos y Turnos. Puntos reparte los centros de investigación por igual entre los temas que se investigan. Turnos los reparte para que los temas terminen su nivel en el mismo turno, o lo más cerca posible. Mientras un botón está activo, los centros se reparten de nuevo cuando se enciende, apaga o destruye un centro y cuando un tema termina un nivel; cambiar el reparto a mano lo desactiva. Desactivado: sin botones.",
+			"ru-RU": "Да: на экране «Изучаемые Темы» есть кнопки «Очки» и «Ходы». «Очки» поровну распределяет исследовательские центры между изучаемыми темами. «Ходы» распределяет их так, чтобы темы завершали уровень в один и тот же ход или как можно ближе к нему. Пока кнопка включена, центры распределяются заново при включении, выключении или уничтожении центра и когда тема завершает уровень; ручное изменение распределения выключает её. Выкл: без кнопок."
 		}
 	}
 }

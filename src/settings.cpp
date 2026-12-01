@@ -269,6 +269,8 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"factory_rally", {1, "PREFERENCES"}},
     {"rally_line", {1, "PREFERENCES"}},
     {"research_details", {1, "PREFERENCES"}},
+    {"research_default_topic", {1, "PREFERENCES"}},
+    {"research_balance_buttons", {1, "PREFERENCES"}},
     {"fast_computer_turns", {1, "PREFERENCES"}},
     {"wheel_scrolls_lists", {1, "PREFERENCES"}},
     {"auto_units_avoid_danger", {1, "PREFERENCES"}},
