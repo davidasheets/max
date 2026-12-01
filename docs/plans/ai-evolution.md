@@ -106,3 +106,41 @@ The script is `tools/aitest/evolve.py`; every option, the fitness and the output
    `tools\aitest\aitest.bat run tools/aitest/results/evolve/NAME/confirm.json` (the best 3 against Balanced on maps the
    search did not use) before turning `best.json` into a preset. Failed games are in `results/evolve/NAME/failures/`
    with their exact entries (item 161 finds their cause).
+
+## Starting values from plans 5-7 (2026-11-30)
+
+Read from David's results (AI version 21; version 22 only changed rare edge cases). Spec:
+`tools/aitest/specs/evolve/start1.json`.
+
+What the head-to-head plans showed:
+- **Mines per factory 2 (mpf2)** is the strongest single change: +0.15 to +0.17 relative assets against Balanced in 150
+  turns (plan 5 A, F), 1.78 against 1.06 at 300 turns (5 B), best on the 128x128 map (5 C) and with 8 teams (6 D). Its
+  weakness is victory points: about half of Balanced's, and it leads on points in only 10-11% of games.
+- **mpf2 + Points chase + Eco-sphere cover** keeps most of the assets (+0.13) with Balanced's points (99 against 103):
+  the best fit for a fitness that counts wins (by points), points and assets.
+- Eco-spheres early and an eco-sphere share cost assets (-0.15 to -0.42); Give up repairs, Stealth watch, Attack margin
+  and Attack gathering do nothing measurable (plan 5 D, E).
+- Strategies (6 B): combined arms is best (+0.11), scout horde (-0.19) and fortress (-0.14) worst.
+
+What the random runs showed (52,983 games, 211,932 teams, each value's levels against its default, all others random):
+- Better assets: mines per factory 3-4 (+0.035/+0.052, but -14 points), defense depth 2-4 (+0.03-0.04, -5 to -8
+  points), surplus raw 12-50 (+0.03-0.05, slightly more points too), minimum mines 10 (+0.035, but -27 points),
+  stockpile 0-50 (+0.01-0.015), artillery on (+0.015), build speed By spare mining / Military x4 / By surplus (about
+  +0.01).
+- Clearly worse away from the default: first factory > 0 (-0.18 to -0.20, the largest effect of all), early defense
+  (-0.02 to -0.04), extra builders (-0.02), surveyors other than 1, minimum mines 20+ (-40 points), build speed x1 only,
+  By need, Early rush (-0.09 to -0.12).
+- More points: eco-spheres early (+19 points, -0.04 assets), eco-sphere share 11-15, points chase (+8 points, about
+  even on assets).
+- The research weights did nothing above noise (every |t| under 3.2): left out of the search for now.
+
+So the first search starts from Balanced, mpf2, mpf2 + chase + cover, "rand_best" (mines per factory 3, defense depth
+3, surplus raw 25, stockpile 0, artillery, build speed By spare mining) and rand_best + chase + cover, and searches
+only the 25 economy values that moved results (the harmful ones and the research weights stay at Balanced). The random
+runs are not imported as start sets: each of their teams played one game, so the top ones are mostly lucky. Six
+planets instead of four, to keep the result from fitting four maps. Strategy stays random (strategy_gene false); the
+strategy results are a separate question (the AI picks its strategy from the map).
+
+Note on the fitness: "win" is the most victory points at the end, so it rewards points twice (win and points) and
+assets once; that suits David's goal (beat the default in a game decided by points). For an economy-only search set
+`"fitness": {"win": 0, "points": 0, "assets": 1}`.

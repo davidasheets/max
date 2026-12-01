@@ -1,0 +1,51 @@
+{
+  "_doc": "First real search (item 129), start sets and search space chosen from plans 5-7 and 52,983 random AI games (docs/plans/ai-evolution.md, 'Starting values'). Run: tools\\aitest\\run_evolve.bat tools/aitest/specs/evolve/start1.json",
+
+  "_start": "Balanced; mpf2 (plan 5: +0.15-0.17 assets against Balanced, 1.78 at 300 turns, but half the points); mpf2_chase (mpf2 + Points chase + Eco-sphere cover: +0.13 assets with Balanced's points); 'rand_best' (the best single levels of the random runs: mines per factory 3, defense depth 3, surplus raw 25, stockpile 0, artillery on, build speed by spare mining); rand_best with Points chase.",
+  "start": [
+    "Balanced",
+    {"economy": {"mines_per_factory": 2}},
+    {"economy": {"mines_per_factory": 2, "points_chase": 1, "ecosphere_cover": 1}},
+    {"economy": {"mines_per_factory": 3, "defense_depth": 3, "surplus_raw": 25, "stockpile": 0, "artillery": 1,
+                 "build_speed": 8}},
+    {"economy": {"mines_per_factory": 3, "defense_depth": 3, "surplus_raw": 25, "stockpile": 0, "artillery": 1,
+                 "build_speed": 8, "points_chase": 1, "ecosphere_cover": 1}}
+  ],
+
+  "_mutation": "only the values that moved results in the random runs; left at Balanced: first factory, early defense, builders, surveyors (all clearly worse away from the default), eco-spheres early (-0.04 assets) and the research weights (no effect above noise).",
+  "mutation": {"chance": 0.15, "min_changes": 1, "max_changes": 4, "step": 25,
+               "values": ["ai_economy_mines_per_factory", "ai_economy_defense_depth", "ai_economy_defense_orders",
+                          "ai_economy_surplus_raw", "ai_economy_surplus_fuel", "ai_economy_surplus_gold",
+                          "ai_economy_stockpile", "ai_economy_min_mines", "ai_economy_max_mines",
+                          "ai_economy_mine_turns", "ai_economy_factory_turns", "ai_economy_factory_divisor",
+                          "ai_economy_artillery", "ai_economy_build_speed", "ai_economy_points_chase",
+                          "ai_economy_ecosphere_cover", "ai_economy_ecosphere_ratio", "ai_economy_factory_spare",
+                          "ai_economy_mine_cover", "ai_economy_radar_cover", "ai_economy_material_priority",
+                          "ai_economy_survey_first", "ai_economy_first", "ai_economy_attack_margin",
+                          "ai_economy_attack_gather"]},
+  "crossover": 0.5,
+
+  "players": 4,
+  "yardstick": 1,
+  "population": 24,
+  "games_per_candidate": 12,
+  "repeats": 1,
+  "generations": 10,
+
+  "game": {
+    "maps": ["GREEN_3", "DESERT_6", "SNOW_2", "CRATER_3", "GREEN_5", "DESERT_2"],
+    "turns": 150,
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "opponent": "expert",
+    "play_mode": "simultaneous",
+    "timeout": 900
+  },
+
+  "top": 0.25,
+  "fitness": {"win": 1, "points": 1, "assets": 1},
+  "strategy_gene": false
+}
