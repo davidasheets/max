@@ -9,8 +9,8 @@
     {"from_search": {"name": "start1", "top": 8}}
   ],
 
-  "_rank": "rank_by lower: the candidates are ranked, chosen as parents and written to best.json and confirm.json by fitness - lower_k x SE, so a candidate that is on top by luck with few games does not lead (start1's top rounds were candidates with 12-36 games and SE 0.25-0.48). A candidate with fewer than 2 games gets the typical SE of the round.",
-  "rank_by": "lower",
+  "_rank": "rank_by shrunk: the candidates are ranked, chosen as parents and written to best.json and confirm.json by their fitness pulled towards the mean of all candidates, the more the fewer games they have (empirical Bayes), so a candidate on top by luck with few games does not lead (start1's top rounds were candidates with 12-36 games and SE 0.25-0.48), without holding back good new candidates as the lower edge would.",
+  "rank_by": "shrunk",
   "lower_k": 1.0,
   "_until_stable": "until_stable 5: go on until the best lower edge (among candidates with a full round of games) has not improved by more than min_improvement for 5 rounds in a row; generations 60 is only the cap. The search says why it stopped.",
   "until_stable": 5,
@@ -51,6 +51,8 @@
   },
 
   "top": 0.25,
+  "_fitness": "David 2026-12-01: points and assets weigh the same, also in the win: win_by combined makes the winner of a game the team with the highest relative points + relative assets (in start1 the winner was the team with the most victory points, so points counted twice).",
+  "win_by": "combined",
   "fitness": {"win": 1, "points": 1, "assets": 1},
   "strategy_gene": false
 }

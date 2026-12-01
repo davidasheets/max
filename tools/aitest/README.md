@@ -109,7 +109,7 @@ GREEN_3, DESERT_6, SNOW_2, CRATER_3, expert opponent, 4 players of which one is 
 resources 1, 24 candidates x 16 games per round, 10 rounds). A round of 24 x 16 games with 3 candidates and 1 Balanced
 team per game is about 128 games; the start of every round prints the estimated time (games x the mean game time of the
 last round, 25 s when unknown, / jobs). `specs/evolve/start2.json` is the second real search: it starts from the best
-candidates of the finished `start1`, ranks by the lower edge and runs until it is stable
+candidates of the finished `start1`, ranks by the shrunk fitness, lets points and assets count the same (`win_by` combined) and runs until it is stable
 (`tools\aitest\run_evolve.bat tools/aitest/specs/evolve/start2.json`, GENERATIONS 0 = the spec's). The design and its reasons are in `docs/plans/ai-evolution.md`.
 
 The search is kept in `results/evolve/NAME/` (NAME: `--name`, else the spec's `name`, else the spec's file name):
@@ -130,7 +130,8 @@ Ctrl+C or a normal kill: its games are stopped with it.
 | `crossover` | Share of children made from two parents (each searched value from either parent, uniform) before the mutation (default 0.5). |
 | `players` | AI teams per game: a number or `[min, max]`, drawn per game (default 4). |
 | `population`, `games_per_candidate`, `generations` | Candidates per round (24), games each candidate plays per round (16; 12 was noisy), rounds (10; with `until_stable` the cap, default 100). |
-| `rank_by`, `lower_k` | `"lower"` (default for new searches) or `"mean"`: what ranks the candidates (parents, elites, `best.json`, `confirm.json`). `lower` is the fitness - `lower_k` (1.0) x SE, the lower edge of the fitness, so a candidate with few games and a big SE cannot lead by luck; a candidate with fewer than 2 games has no SE and gets the typical SE (the median of the candidates with 2 or more games). The reports show the mean and the lower edge. |
+| `rank_by`, `lower_k` | `"shrunk"` (default for new searches), `"lower"` or `"mean"`: what ranks the candidates (parents, elites, `best.json`, `confirm.json`). `shrunk` is the empirical Bayes estimate: the fitness pulled towards the mean of all candidates, the more the fewer games a candidate has (grand + (fitness - grand) x tau² / (tau² + sigma² / games)), so a candidate with few games cannot lead by luck and a good new one is not held back. `lower` is the fitness - `lower_k` (1.0) x SE; a candidate with fewer than 2 games gets the typical SE. The reports show the mean, the lower edge and the shrunk fitness. |
+| `win_by` | `"points"` (default): the team with the most victory points wins a game; `"combined"`: the highest relative points + relative assets wins, so points and assets count the same in the win too. |
 | `until_stable`, `min_improvement` | `until_stable` N rounds (default 0 = off, then `generations` rounds): the search goes on until the best candidate's key (among candidates with at least the planned games) has not improved by more than `min_improvement` (0.02) for N rounds in a row, or `generations` is reached. It prints the reason and writes it to `state.json` and the last `report.md`. |
 | `game` | `turns`, `start_gold`, `raw_resource`, `fuel_resource`, `gold_resource`, `alien_derelicts`, `maps`, `opponent` (expert), `play_mode` (simultaneous), `timeout` (6 x turns, at least 900 s): each a fixed value, a range `[min, max]` of two numbers, a list to draw from, or `{"choice": [a, b]}`, drawn per game. The victory type is duration with a limit above the turns (300, or turns + 100 over 200 turns); `victory_type`, `victory_limit` and `rules` can be set. |
 | `repeats` | How many times the same game setup (candidates, players, settings) is played with other seeds (default 1). |
@@ -150,7 +151,7 @@ by the asset value; a tie that remains shares the win), else 0; `points` is the 
 of the game's teams (1.0 when nobody has points); `assets` is its asset value divided by the mean asset value of the game.
 A candidate's fitness is the weighted sum of its means over ALL games it played, in any round (the results are kept per
 candidate id, so a parent that is played again adds games, and a candidate that was lucky once does not stay on top),
-with the standard error of the per-game sum. Candidates are ranked by the lower edge (`rank_by`: fitness - `lower_k` x SE, or
+with the standard error of the per-game sum. Candidates are ranked by `rank_by` (the shrunk fitness by default, or the lower edge fitness - `lower_k` x SE, or
 the mean); one with fewer than half of the games a round plans (`games_per_candidate` x `repeats`) is ranked last. The best `top` share are the parents; the first `elite`
 of them are played again unchanged, the rest of the population are children, each made from a parent or (with the
 `crossover` share) from two parents, then mutated.

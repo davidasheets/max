@@ -98,13 +98,15 @@ The script is `tools/aitest/evolve.py`; every option, the fitness and the output
    Balanced yardstick, 150 turns, 24 candidates x 16 games per round, 10 rounds. It builds the release game first.
    The second real search is `tools\aitest\run_evolve.bat tools/aitest/specs/evolve/start2.json` (GENERATIONS 0 = the
    spec's): it starts from the 8 best candidates of the finished search start1 (`{"from_search": {"name": "start1",
-   "top": 8}}`, weights only), ranks by the lower edge (fitness - SE) and runs until the best lower edge has not
-   improved by more than 0.02 for 5 rounds (`until_stable`; `generations` 60 is the cap).
+   "top": 8}}`, weights only), ranks by the shrunk fitness (`rank_by` shrunk: the mean pulled towards the average the
+   more the fewer games a candidate has), counts points and assets the same (`win_by` combined, David 2026-12-01) and
+   runs until the best key has not improved by more than 0.02 for 5 rounds (`until_stable`; `generations` 60 is the
+   cap).
 2. Copy the default spec to start from other weights or settings: `start` takes preset names, weight objects, the
    `best.json` of an earlier search and `{"from_random_runs": {"top": 20, "dirs": "all"}}` (the best teams of plan 7 and
    every `run_random_ai` folder). Search the values that the random runs found important first with
    `"mutation": {"values": [...]}`; the rest stay at the start set's values.
-   New in round 2 (`docs/plans/batch-evolve-2.md`): `rank_by` lower (default) and `lower_k`; `until_stable` and
+   New in round 2 (`docs/plans/batch-evolve-2.md`): `rank_by` (now shrunk by default; lower and mean) and `lower_k`; `win_by`; `until_stable` and
    `min_improvement`; `mutation.jump` (0.3: a mutated value jumps to a random level of its grid, so values at 0 are not
    only reached one step at a time); "vs Balanced" as mean differences of relative assets and points instead of an
    assets ratio; `from_search` start entries; 16 games per candidate; a time estimate at the start of every round;

@@ -54,10 +54,17 @@ Spec options (all optional):
   players       AI teams per game, a number or [min, max] (drawn per game; default 4).
   population    candidates per round (default 24).   games_per_candidate  setups per candidate and round (default 16).
   generations   rounds (default 10; 100 when until_stable is on and the spec gives none: then it is only the cap).
-  rank_by       "lower" (default for new searches) or "mean": what ranks the candidates (choice of the parents and elites,
-                best.json, confirm.json). lower = fitness - lower_k x SE (lower_k, default 1.0); a candidate with fewer
-                than 2 games has no SE and gets the typical SE of the ranked candidates (their median), not 0. A search
-                started before this option goes on ranking by the mean.
+  rank_by       "shrunk" (default for new searches), "lower" or "mean": what ranks the candidates (choice of the parents and elites,
+                best.json, confirm.json). shrunk = grand + (fitness - grand) x tau2 / (tau2 + sigma2 / games), the
+                empirical Bayes estimate: sigma2 the variance of one game's fitness, tau2 the real spread between the
+                candidates, grand the mean of all; a candidate with few games is pulled towards the average, so a lucky
+                one is not ranked first, without punishing a new candidate for having few games as the lower edge does.
+                lower = fitness - lower_k x SE (lower_k, default 1.0); a candidate with fewer than 2 games has no SE and
+                gets the typical SE of the ranked candidates (their median), not 0. A search started before this option
+                goes on ranking by the mean.
+  win_by        "points" (default): the team with the most victory points wins a game (ties by assets); "combined": the
+                team with the highest relative points + relative assets wins, so points and assets count the same in
+                the win as well.
   until_stable  N rounds (default 0 = off, then "generations" rounds): the search goes on until the best candidate's key
                 (among candidates with at least the planned games) has not improved by more than min_improvement (default
                 0.02) for N rounds in a row, or "generations" is reached. The reason it stopped is printed and written to
@@ -154,7 +161,7 @@ ABLATION_SEEDS = 6
 SECONDS_PER_GAME = 25.0  # the time estimate when no round has finished yet
 # what the options are for a search that was started before they existed (its state.json has none of them): its old
 # behaviour, not the defaults of new searches
-OLD_STATE_OPTIONS = {"rank_by": "mean", "lower_k": 1.0, "until_stable": 0, "min_improvement": 0.02}
+OLD_STATE_OPTIONS = {"rank_by": "mean", "win_by": "points", "lower_k": 1.0, "until_stable": 0, "min_improvement": 0.02}
 
 DEFAULTS = {
     "start": ["Balanced"],
@@ -164,7 +171,8 @@ DEFAULTS = {
     "population": 24,
     "games_per_candidate": 16,
     "generations": 10,
-    "rank_by": "lower",
+    "rank_by": "shrunk",
+    "win_by": "points",
     "lower_k": 1.0,
     "until_stable": 0,
     "min_improvement": 0.02,
@@ -451,18 +459,24 @@ def read_metrics(path):
     return config, final
 
 
-def game_scores(final):
-    """{team: (win, points, assets)} of a game from the teams' final records"""
+def game_scores(final, win_by="points"):
+    """{team: (win, points, assets)} of a game from the teams' final records. The winner is the team with the most
+    victory points (ties by assets), or with win_by "combined" the team with the highest relative points + relative
+    assets (points and assets weigh the same)"""
     teams = list(final)
     points = {t: float(final[t].get("team_points", 0)) for t in teams}
     assets = {t: float(final[t].get("asset_value", 0)) for t in teams}
     mean_points = sum(points.values()) / len(teams)
     mean_assets = sum(assets.values()) / len(teams)
-    best = max((points[t], assets[t]) for t in teams)
-    winners = [t for t in teams if (points[t], assets[t]) == best]
-    return {t: (1.0 / len(winners) if t in winners else 0.0,
-                points[t] / mean_points if mean_points > 0 else 1.0,
-                assets[t] / mean_assets if mean_assets > 0 else 1.0) for t in teams}
+    rel_points = {t: points[t] / mean_points if mean_points > 0 else 1.0 for t in teams}
+    rel_assets = {t: assets[t] / mean_assets if mean_assets > 0 else 1.0 for t in teams}
+    if win_by == "combined":
+        order = {t: (round(rel_points[t] + rel_assets[t], 9), assets[t]) for t in teams}
+    else:
+        order = {t: (points[t], assets[t]) for t in teams}
+    best = max(order.values())
+    winners = [t for t in teams if order[t] == best]
+    return {t: (1.0 / len(winners) if t in winners else 0.0, rel_points[t], rel_assets[t]) for t in teams}
 
 
 def mean(values):
@@ -492,7 +506,26 @@ def add_edges(opts, stats_list):
     k = float(opts.get("lower_k", 1.0))
     for s in stats_list:
         s["lower"] = s["fitness"] - k * (s["se"] if s["games"] >= 2 else typical)
-        s["key"] = s["lower"] if opts.get("rank_by", "mean") == "lower" else s["fitness"]
+    # "shrunk" (empirical Bayes): every candidate's mean is pulled towards the mean of all candidates, the more the fewer
+    # games it has: shrunk = grand + (mean - grand) x tau2 / (tau2 + sigma2 / games), sigma2 the variance of one game's
+    # fitness (pooled over the candidates), tau2 the true spread between candidates (the spread of the means less the
+    # part the game noise explains). A lucky candidate with few games is not ranked first, and a good new one is not
+    # held back as much as by the lower edge, which also punishes it for having few games.
+    known = [s for s in stats_list if s["games"] >= 2]
+    sigma2 = mean([s["se"] ** 2 * s["games"] for s in known]) if known else 0.0
+    if len(known) >= 3:
+        grand = sum(s["fitness"] * s["games"] for s in known) / sum(s["games"] for s in known)
+        spread = sum((s["fitness"] - grand) ** 2 for s in known) / (len(known) - 1)
+        tau2 = max(spread - mean([sigma2 / s["games"] for s in known]), 0.05 * spread, 1e-6)
+    else:
+        grand, tau2 = (mean([s["fitness"] for s in stats_list]) if stats_list else 0.0), 0.0
+    for s in stats_list:
+        if s["games"] == 0 or tau2 <= 0.0:
+            s["shrunk"] = s["fitness"] if tau2 <= 0.0 and s["games"] else grand
+        else:
+            s["shrunk"] = grand + (s["fitness"] - grand) * tau2 / (tau2 + sigma2 / s["games"])
+        by = opts.get("rank_by", "mean")
+        s["key"] = s["lower"] if by == "lower" else s["shrunk"] if by == "shrunk" else s["fitness"]
     return stats_list
 
 
@@ -540,7 +573,7 @@ def normalize_options(spec, args):
     override = {"population": args.population, "games_per_candidate": args.games_per_candidate,
                 "generations": args.generations, "top": args.top, "elite": args.elite, "crossover": args.crossover,
                 "repeats": args.repeats, "yardstick": args.yardstick, "seed": args.seed, "rank_by": args.rank_by,
-                "lower_k": args.lower_k, "until_stable": args.until_stable, "min_improvement": args.min_improvement}
+                "lower_k": args.lower_k, "win_by": args.win_by, "until_stable": args.until_stable, "min_improvement": args.min_improvement}
     for key, value in override.items():
         if value is not None:
             opts[key] = value
@@ -572,8 +605,11 @@ def normalize_options(spec, args):
         opts[key] = int(opts[key])
         if opts[key] < 1:
             die("%s must be 1 or more" % key)
-    if opts["rank_by"] not in ("lower", "mean"):
-        die("rank_by is \"lower\" (fitness - lower_k x SE) or \"mean\"")
+    if opts["rank_by"] not in ("lower", "mean", "shrunk"):
+        die("rank_by is \"shrunk\" (the mean pulled towards the mean of all candidates the more the fewer games it has), "
+            "\"lower\" (fitness - lower_k x SE) or \"mean\"")
+    if opts.get("win_by", "points") not in ("points", "combined"):
+        die("win_by is \"points\" (the most victory points wins) or \"combined\" (the highest relative points + assets)")
     opts["lower_k"] = float(opts["lower_k"])
     opts["min_improvement"] = float(opts["min_improvement"])
     opts["until_stable"] = int(opts["until_stable"])
@@ -645,7 +681,7 @@ def import_random_runs(space, config, fit, where):
             if len(final) < 2 or any(t not in records for t in final):
                 continue
             games += 1
-            scores = game_scores(final)
+            scores = game_scores(final, config.get("win_by", "points"))
             for team, (win, points, assets) in scores.items():
                 record = records[team]
                 version = final[team].get("ai_version", "none")
@@ -911,7 +947,7 @@ def score_round(state, opts, games, gendir, version):
         if final is None:
             missing.append(entry["id"])
             continue
-        scores = game_scores(final)
+        scores = game_scores(final, opts.get("win_by", "points"))
         tags = [t.get("tag") for t in entry["teams"]]
         yard = [t for t, tag in enumerate(tags) if tag == YARDSTICK_TAG]
         for slot, tag in enumerate(tags):
@@ -986,33 +1022,36 @@ def write_report(root, space, opts, state, round_no, ranking, parents, elites, f
     """gen_NNN/report.md"""
     fit = {k: float(v) for k, v in opts["fitness"].items()}
     planned = opts["games_per_candidate"] * opts["repeats"]
-    by_lower = opts.get("rank_by", "mean") == "lower"
+    by = opts.get("rank_by", "mean")
     lines = ["# Search %s, round %d of %s\n" % (state["name"], round_no, "up to %d" % opts["generations"]
                                                 if opts.get("until_stable") else opts["generations"]),
              "Fitness = %g x win rate + %g x points + %g x assets (means over every game of the candidate, in any round; "
-             "SE of the per-game sum). win = the most victory points at the end (ties by assets), points and assets "
+             "SE of the per-game sum). win = %s, points and assets "
              "relative to the game's mean. lower = fitness - %g x SE (a candidate with fewer than 2 games gets the "
-             "typical SE of the round). Ranked by %s. A candidate with fewer than %.1f games (half of the %d a round "
+             "typical SE of the round). shrunk = the fitness pulled towards the mean of all candidates, the more the fewer games a candidate has (empirical Bayes). Ranked by %s. A candidate with fewer than %.1f games (half of the %d a round "
              "plans) is ranked last (marked *). vs Balanced: the candidate's relative assets and relative points minus "
              "the mean of the Balanced teams' in the same game (mean differences, 0 = as good as Balanced), and the "
              "share of its games in which it was ahead of every Balanced team.\n" % (
-                 fit["win"], fit["points"], fit["assets"], float(opts.get("lower_k", 1.0)),
-                 "the lower edge (lower)" if by_lower else "the fitness (mean)", planned / 2.0, planned),
+                 fit["win"], fit["points"], fit["assets"],
+                 "the highest relative points + relative assets of the game" if opts.get("win_by") == "combined"
+                 else "the most victory points at the end (ties by assets)", float(opts.get("lower_k", 1.0)),
+                 {"lower": "the lower edge (lower)", "shrunk": "the shrunk fitness (shrunk)"}.get(by, "the fitness (mean)"),
+                 planned / 2.0, planned),
              "%d candidates, %d games planned, search seed %d, AI version %s.\n" % (
                  len(ranking), len(games), opts["seed"], state["ai_version"])]
     if round_no == 1 and state.get("seeding"):
         lines += ["Seeding: " + "; ".join(state["seeding"]) + "\n"]
-    lines += ["| # | id | parents | changed against Balanced | games | round games | win | points | assets | fitness +- SE | lower | vs Balanced | next |",
-              "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    lines += ["| # | id | parents | changed against Balanced | games | round games | win | points | assets | fitness +- SE | lower | shrunk | vs Balanced | next |",
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for place, (cid, stats, thin) in enumerate(ranking, 1):
         candidate = state["candidates"][cid]
         this_round = [r for r in candidate["results"] if r["gen"] == round_no]
         role = "elite" if cid in elites else ("parent" if cid in parents else "")
         vs = vs_text(stats)
-        lines.append("| %d | %s%s | %s | %s | %d | %d | %s | %.2f | %.2f | %.3f +- %.3f | %.3f | %s | %s |" % (
+        lines.append("| %d | %s%s | %s | %s | %d | %d | %s | %.2f | %.2f | %.3f +- %.3f | %.3f | %.3f | %s | %s |" % (
             place, cid, "*" if thin else "", ", ".join(candidate["parents"]) or candidate["origin"],
             space.changes(candidate["weights"]), stats["games"], len(this_round), pct(stats["win"]),
-            stats["points"], stats["assets"], stats["fitness"], stats["se"], stats["lower"], vs, role))
+            stats["points"], stats["assets"], stats["fitness"], stats["se"], stats["lower"], stats["shrunk"], vs, role))
     lines.append("")
     lines.append("## Failures\n")
     if failed:
@@ -1099,7 +1138,7 @@ def stop_reason(state, opts):
     if stable:
         stale, reference = stable_rounds(state, opts)
         if stale >= stable:
-            what = "lower edge" if opts.get("rank_by") == "lower" else "fitness"
+            what = {"lower": "lower edge", "shrunk": "shrunk fitness"}.get(opts.get("rank_by"), "fitness")
             return "stable: the best %s has not improved by more than %g for %d rounds in a row (%.3f at the last " \
                    "improvement)" % (what, float(opts.get("min_improvement", 0.02)), stale, reference)
     if state["round"] >= opts["generations"]:
@@ -1386,7 +1425,10 @@ def main():
     parser.add_argument("--maps", help="comma separated maps (over the spec's game.maps)")
     parser.add_argument("--strategy-gene", action="store_true")
     parser.add_argument("--seed", type=int)
-    parser.add_argument("--rank-by", choices=["lower", "mean"], help="rank by the lower edge (fitness - lower-k x SE) or by the mean")
+    parser.add_argument("--rank-by", choices=["shrunk", "lower", "mean"],
+                        help="rank by the shrunk fitness (default), the lower edge (fitness - lower-k x SE) or the mean")
+    parser.add_argument("--win-by", choices=["points", "combined"],
+                        help="the winner of a game: the most victory points, or the highest relative points + assets")
     parser.add_argument("--lower-k", type=float, help="the SE multiple of the lower edge (default 1)")
     parser.add_argument("--until-stable", type=int, help="go on until the best lower edge has not improved by more than "
                                                          "min-improvement for N rounds (0 = off); --generations is the cap")
