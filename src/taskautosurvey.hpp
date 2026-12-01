@@ -24,6 +24,8 @@
 
 #include "task.hpp"
 
+class TransporterMap;
+
 class TaskAutoSurvey : public Task {
     Point central_site;
     SmartPointer<UnitInfo> unit;
@@ -43,8 +45,23 @@ class TaskAutoSurvey : public Task {
     /* the penalty chose the destination found so far over a nearer or better aimed one */
     bool penalty_decided;
 
+    /* the lane of the rule "surveyor_coverage" (item 151, surveylanes.hpp): the surveyor drives to its start first when
+     * it is not there, then along the lane to its end
+     */
+    bool lane_active;
+    bool lane_driving;
+    Point lane_start;
+    Point lane_end;
+    /* the lane the surveyor has just driven to its end: the next lane is the one beside it */
+    bool has_previous_lane;
+    Point previous_start;
+    Point previous_end;
+
     void ResetSearchState();
     void OrderMove();
+    void OrderMoveTo(Point site);
+    void ReleaseLane();
+    bool ExecuteLane(TransporterMap& map);
 
 public:
     TaskAutoSurvey(UnitInfo* unit);

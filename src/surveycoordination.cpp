@@ -42,7 +42,11 @@ namespace {
 
 struct Claim {
     uint16_t team;
+    /* the destination, the end of the lane of a lane claim */
     Point site;
+    /* a lane claim (item 151): the band of the lane from \p lane_start to \p site is claimed */
+    bool is_lane{false};
+    Point lane_start;
 };
 
 /* the destinations of the surveyors by the id of the unit */
@@ -77,6 +81,40 @@ void SurveyCoordination_Claim(UnitInfo* unit, Point site) {
     if (unit) {
         SurveyCoordination_Claims[unit->GetId()] = {unit->team, site};
     }
+}
+
+void SurveyCoordination_ClaimLane(UnitInfo* unit, Point start, Point end) {
+    if (unit) {
+        SurveyCoordination_Claims[unit->GetId()] = {unit->team, end, true, start};
+    }
+}
+
+std::vector<std::pair<Point, Point>> SurveyCoordination_GetOtherLanes(UnitInfo* unit) {
+    std::vector<std::pair<Point, Point>> lanes;
+
+    if (!unit) {
+        return lanes;
+    }
+
+    const std::vector<SurveyorInfo> surveyors = SurveyCoordination_GetSurveyors();
+
+    for (auto it = SurveyCoordination_Claims.begin(); it != SurveyCoordination_Claims.end();) {
+        const auto surveyor = std::find_if(surveyors.begin(), surveyors.end(),
+                                           [&it](const SurveyorInfo& info) { return info.id == it->first; });
+
+        if (surveyor == surveyors.end() || surveyor->team != it->second.team) {
+            it = SurveyCoordination_Claims.erase(it);
+
+        } else {
+            if (it->first != unit->GetId() && it->second.team == unit->team && it->second.is_lane) {
+                lanes.emplace_back(it->second.lane_start, it->second.site);
+            }
+
+            ++it;
+        }
+    }
+
+    return lanes;
 }
 
 void SurveyCoordination_Release(UnitInfo* unit) {
@@ -144,7 +182,13 @@ std::string SurveyCoordination_SaveState() {
     json data = json::array();
 
     for (const auto& [id, claim] : SurveyCoordination_Claims) {
-        data.push_back(json::array({id, claim.team, claim.site.x, claim.site.y}));
+        if (claim.is_lane) {
+            data.push_back(
+                json::array({id, claim.team, claim.site.x, claim.site.y, claim.lane_start.x, claim.lane_start.y}));
+
+        } else {
+            data.push_back(json::array({id, claim.team, claim.site.x, claim.site.y}));
+        }
     }
 
     return data.dump();
@@ -161,15 +205,24 @@ bool SurveyCoordination_LoadState(const std::string& text) {
         }
 
         for (const auto& entry : data) {
-            if (entry.is_array() && entry.size() == 4 && entry[0].is_number_integer() && entry[1].is_number_integer() &&
-                entry[2].is_number_integer() && entry[3].is_number_integer()) {
+            const bool is_lane = entry.is_array() && entry.size() == 6;
+
+            if (entry.is_array() && (entry.size() == 4 || is_lane) &&
+                std::all_of(entry.begin(), entry.end(), [](const json& value) { return value.is_number_integer(); })) {
                 const int32_t id = entry[0].get<int32_t>();
                 const int32_t team = entry[1].get<int32_t>();
                 const int32_t x = entry[2].get<int32_t>();
                 const int32_t y = entry[3].get<int32_t>();
 
                 if (id >= 0 && id <= UINT16_MAX && team >= PLAYER_TEAM_RED && team < PLAYER_TEAM_ALIEN) {
-                    SurveyCoordination_Claims[static_cast<uint16_t>(id)] = {static_cast<uint16_t>(team), Point(x, y)};
+                    Claim claim{static_cast<uint16_t>(team), Point(x, y)};
+
+                    if (is_lane) {
+                        claim.is_lane = true;
+                        claim.lane_start = Point(entry[4].get<int32_t>(), entry[5].get<int32_t>());
+                    }
+
+                    SurveyCoordination_Claims[static_cast<uint16_t>(id)] = claim;
                 }
             }
         }

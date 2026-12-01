@@ -24,6 +24,8 @@
 
 #include <cstdint>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "point.hpp"
 
@@ -43,6 +45,16 @@ class UnitInfo;
 
 /* \p unit now heads for \p site, replaces its old claim */
 void SurveyCoordination_Claim(UnitInfo* unit, Point site);
+
+/* \p unit now drives the lane from \p start to \p end (item 151, surveylanes.hpp), replaces its old claim: the band of
+ * the lane is claimed, other surveyors of the team keep out of it while the claim stands
+ */
+void SurveyCoordination_ClaimLane(UnitInfo* unit, Point start, Point end);
+
+/* the lanes (start, end) that the other surveyors of the team of \p unit have claimed; claims of units that are gone
+ * are dropped on the way
+ */
+[[nodiscard]] std::vector<std::pair<Point, Point>> SurveyCoordination_GetOtherLanes(UnitInfo* unit);
 
 void SurveyCoordination_Release(UnitInfo* unit);
 

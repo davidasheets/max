@@ -3930,13 +3930,64 @@ bool GameManager_OptimizeProduction(uint16_t team, Complex* complex, bool is_pla
 /* The time the screen was drawn and the input processed last while the computer turns run fast. */
 static uint64_t GameManager_FastTurnFrameTimestamp;
 
-/* "fast_computer_turns" (item 66): true while the human players have nothing to do, so that the work of the game
- * (GameManager_ProcessTick) does not wait for the frame time: every human player has ended the turn, in turn based
- * games a computer player is on turn. Never while a human player has their own turn (the human team has not finished
- * its turn until the End Turn button or the turn timer ends it), in network games (the ticks are synchronised there),
- * in a demo, or outside of the turns (landing, loading).
+/* "slow_ai_in_view" (item 139): true while a unit of a computer player that the player's team can see is moving or
+ * firing on the screen. The units are looked at once per 20 ms (the ticks of a fast computer turn come much more often
+ * than that), and the answer stays true for 200 ms after the last one, so that the gap between two steps of a unit
+ * does not speed the turn up for a moment. A step is the order state IN_PROGRESS / IN_TRANSITION of a move order
+ * (also of the moves to a unit and to attack), aircraft included; of a fight only the shooting unit counts.
  */
-static bool GameManager_IsFastComputerTurn() {
+static bool GameManager_IsComputerActionInView() {
+    constexpr uint32_t CHECK_INTERVAL_MS = 20;
+    constexpr uint32_t HOLD_MS = 200;
+    static uint64_t checked_at = 0;
+    static uint64_t seen_at = 0;
+    static bool seen = false;
+
+    if (checked_at != 0 && timer_elapsed_time(checked_at) < CHECK_INTERVAL_MS) {
+        return seen && timer_elapsed_time(seen_at) < HOLD_MS;
+    }
+
+    checked_at = timer_get();
+
+    const auto is_acting = [](UnitInfo& unit) {
+        if (unit.hits <= 0 || UnitsManager_TeamInfo[unit.team].team_type != TEAM_TYPE_COMPUTER) {
+            return false;
+        }
+
+        const UnitOrderType order = unit.GetOrder();
+        const UnitOrderStateType state = unit.GetOrderState();
+
+        const bool is_acting_order =
+            ((order == ORDER_MOVE || order == ORDER_MOVE_TO_UNIT || order == ORDER_MOVE_TO_ATTACK) &&
+             (state == ORDER_STATE_IN_PROGRESS || state == ORDER_STATE_IN_TRANSITION)) ||
+            order == ORDER_FIRE;
+
+        return is_acting_order && unit.IsVisibleToTeam(GameManager_PlayerTeam) && GameManager_IsInsideMapView(&unit);
+    };
+
+    bool found = false;
+
+    for (SmartList<UnitInfo>* units : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
+        for (auto it = units->Begin(), it_end = units->End(); it != it_end && !found; ++it) {
+            found = is_acting(*it);
+        }
+    }
+
+    if (found) {
+        seen_at = checked_at;
+    }
+
+    seen = found || (seen && timer_elapsed_time(seen_at) < HOLD_MS);
+
+    return seen;
+}
+
+/* the turn phases in which the work of the game does not have to wait for the frame time ("fast_computer_turns", item
+ * 66): every human player has ended the turn, in turn based games a computer player is on turn. Never while a human
+ * player has their own turn (the human team has not finished its turn until the End Turn button or the turn timer ends
+ * it), in network games (the ticks are synchronised there), in a demo, or outside of the turns (landing, loading).
+ */
+static bool GameManager_IsFastComputerTurnPhase() {
     if (Remote_IsNetworkGame || GameManager_DemoMode || Autoplay_IsOn() ||
         !ResourceManager_GetSettings()->GetNumericValue("fast_computer_turns", 1)) {
         return false;
@@ -3958,6 +4009,19 @@ static bool GameManager_IsFastComputerTurn() {
     }
 
     return true;
+}
+
+/* A fast computer turn: the ticks do not wait for the frame time. With "slow_ai_in_view" (item 139) they do again
+ * while a computer unit moves or fires where the player can see it, so that the player watches that move at the speed
+ * of the game; the turn runs fast again as soon as no such unit is left.
+ */
+static bool GameManager_IsFastComputerTurn() {
+    if (!GameManager_IsFastComputerTurnPhase()) {
+        return false;
+    }
+
+    return !ResourceManager_GetSettings()->GetNumericValue("slow_ai_in_view", 1) ||
+           !GameManager_IsComputerActionInView();
 }
 
 /* While the computer turns run fast the screen is drawn and the input processed once per frame of the normal speed. */

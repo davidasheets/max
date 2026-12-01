@@ -243,4 +243,14 @@ void AutoSupply_SetOn(bool on);
 
 void AutoScouting_SetOn(bool on);
 
+/* Game rule: the auto surveyors of a human player drive straight lanes that reveal the most new squares, and mow the
+ * ground lane by lane, instead of driving to the nearest unsurveyed square ("surveyor_coverage" in OPTIONS, item 151),
+ * see surveylanes.hpp. It only changes where the surveyors of the player choose to go, their orders are ordinary
+ * moves, so it can be switched in every running game, a network game too
+ * (the surveyors of the other players choose their destinations on their own computers).
+ */
+[[nodiscard]] bool SurveyorCoverage_IsOn();
+
+void SurveyorCoverage_SetOn(bool on);
+
 #endif /* REPAIRUPGRADE_HPP */

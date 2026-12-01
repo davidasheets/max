@@ -128,6 +128,7 @@ const std::vector<DebugCommands_Rule>& DebugCommands_Rules() {
         {"AUTO_REPAIR", AutoRepair_SetOn, AutoRepair_IsOn},
         {"AUTO_SUPPLY", AutoSupply_SetOn, AutoSupply_IsOn},
         {"AUTO_SCOUTING", AutoScouting_SetOn, AutoScouting_IsOn},
+        {"SURVEYOR_COVERAGE", SurveyorCoverage_SetOn, SurveyorCoverage_IsOn},
         {"ORIGINAL_GAME", OriginalGame_SetOn, OriginalGame_IsOn},
         {"mark_lost_production",
          [](bool value) { ResourceManager_GetSettings()->SetNumericValue("mark_lost_production", value ? 1 : 0); },

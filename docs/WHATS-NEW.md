@@ -53,7 +53,7 @@ A short tour for players, screen by screen. Everything new can be switched off, 
 
 An Auto button in the unit's menu (rules on the Rules dialog, Automation page):
 
-- **Surveyors** share the map instead of surveying the same squares.
+- **Surveyors** share the map instead of surveying the same squares; with Surveyor coverage on they mow it lane by lane.
 - **Bulldozers** clear the nearest debris and bring the material home.
 - **Repair units** repair (and with "Repair units upgrade", upgrade) the nearest units; **supply trucks** bring material
   to builders that will run short; **scouts, AWACs and fast boats** explore what you have not seen for longest.
@@ -88,6 +88,8 @@ In network games everyone plays by the host's rules.
 
 - They plan their economy better (mines first, fuel, upgrades), attack the leader when someone is about to win, and many
   loops that wasted their turns or stalled the game are gone; their turns are much faster.
+  Fast computer turns slow down to the normal speed while a computer unit you can see moves on your screen (Slow AI in
+  your view, Controls > Moves).
 - The AI screen (More Preferences > AI) sets how they pick targets, run their economy (presets such as Expansion,
   Industry, Turtle, Fortress) and research, for all computers or each one.
 

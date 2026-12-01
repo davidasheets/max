@@ -1544,6 +1544,7 @@ class RulesModel : public SettingsPagesModel {
     static constexpr int32_t GROUP_AUTO_REPAIR{4};
     static constexpr int32_t GROUP_AUTO_SUPPLY{5};
     static constexpr int32_t GROUP_AUTO_SCOUTING{6};
+    static constexpr int32_t GROUP_SURVEYOR_COVERAGE{7};
 
     bool in_game;
     /* "Original game" is on (in the game being played, or in the settings for the dialog of a new game): every row is
@@ -1621,7 +1622,9 @@ class RulesModel : public SettingsPagesModel {
                   SettingsRow_Switch("auto_units_avoid_danger", 1, SETTINGS_TEXT(dd91), SETTINGS_TEXT(dd92)),
                   SettingsRow_Switch("auto_units_abandon_action", 1, SETTINGS_TEXT(ddf8), SETTINGS_TEXT(ddf9), -1,
                                      "auto_units_avoid_danger"),
-                  SettingsRow_Switch("auto_survey_coordination", 1, SETTINGS_TEXT(d7c6), SETTINGS_TEXT(de7d))}},
+                  SettingsRow_Switch("auto_survey_coordination", 1, SETTINGS_TEXT(d7c6), SETTINGS_TEXT(de7d)),
+                  SettingsRow_Switch("surveyor_coverage", 0, SETTINGS_TEXT(dee6), SETTINGS_TEXT(dee7), -1, nullptr,
+                                     GROUP_SURVEYOR_COVERAGE)}},
                 {SETTINGS_TEXT(de01),
                  {SettingsRow_Switch("repair_lost_units", 1, SETTINGS_TEXT(d84a), SETTINGS_TEXT(d84b)),
                   SettingsRow_Switch("safe_save", 1, SETTINGS_TEXT(d84e), SETTINGS_TEXT(d84f)),
@@ -1770,6 +1773,9 @@ public:
         if (!auto_scouting_locked) {
             AutoScouting_SetOn(GetSetting("auto_scouting") != 0);
         }
+
+        /* available in every game, a network game too (it only changes where the player's surveyors go) */
+        SurveyorCoverage_SetOn(GetSetting("surveyor_coverage") != 0);
     }
 };
 
@@ -1858,7 +1864,6 @@ std::vector<SettingsPage> ControlsModel_MakePages() {
              {SettingsRow_Switch("cycle_buttons", 1, SETTINGS_TEXT(dd8a), SETTINGS_TEXT(dd8b)),
               SettingsRow_Switch("end_turn_checklist", 1, SETTINGS_TEXT(de14), SETTINGS_TEXT(dda1)),
               SettingsRow_Switch("move_units_button", 1, SETTINGS_TEXT(dddd), SETTINGS_TEXT(ddde)),
-              SettingsRow_Switch("fast_computer_turns", 1, SETTINGS_TEXT(ddfa), SETTINGS_TEXT(ddfb)),
               SettingsRow_Switch("wheel_scrolls_lists", 1, SETTINGS_TEXT(de40), SETTINGS_TEXT(de41)),
               SettingsRow_Switch("random_map_button", 1, SETTINGS_TEXT(de7e), SETTINGS_TEXT(de7f)),
               SettingsRow_Switch("map_editor_button", 1, SETTINGS_TEXT(de80), SETTINGS_TEXT(de81)),
@@ -1866,7 +1871,10 @@ std::vector<SettingsPage> ControlsModel_MakePages() {
               SettingsRow_Switch("start_site_parity_button", 1, SETTINGS_TEXT(de9b), SETTINGS_TEXT(de9c)),
               SettingsRow_Switch("key_reference", 1, SETTINGS_TEXT(dec8), SETTINGS_TEXT(dec9))}},
             {SETTINGS_TEXT(de1e),
-             {SettingsRow_Choice("queued_moves_time", 1, SETTINGS_TEXT(de2b), SETTINGS_TEXT(de2c),
+             {SettingsRow_Switch("fast_computer_turns", 1, SETTINGS_TEXT(ddfa), SETTINGS_TEXT(ddfb)),
+              SettingsRow_Switch("slow_ai_in_view", 1, SETTINGS_TEXT(dee4), SETTINGS_TEXT(dee5), -1,
+                                 "fast_computer_turns"),
+              SettingsRow_Choice("queued_moves_time", 1, SETTINGS_TEXT(de2b), SETTINGS_TEXT(de2c),
                                  SettingsNames_MoveTime, 2),
               SettingsRow_Choice("auto_move_time_scouts", 0, SETTINGS_TEXT(de21), SETTINGS_TEXT(de26),
                                  SettingsNames_MoveTime, 2),

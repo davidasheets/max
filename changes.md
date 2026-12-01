@@ -114,6 +114,7 @@ All rules are kept in saves. A rule missing from an older save loads with its de
 | Units target buildings | `units_target_buildings` | Off | The same for land and sea units on sentry, with the same code (#146). Not in network games. |
 | Building attack button | `building_attack_button` | Off | A BLD ATK button next to Sentry: only units on sentry set with it fire at buildings; status "Sentry (buildings)" (#147). Needs #145 or #146. |
 | Auto bulldozers / Auto repair / Auto supply / Auto scouting | `auto_bulldozers`, `auto_repair`, `auto_supply`, `auto_scouting` | On | Allow the auto units of section 4. |
+| Surveyor coverage (#151) | `surveyor_coverage` | Off | Auto surveyors drive long straight lanes through unsurveyed ground, one lane 3 squares next to the other (lawn mower), instead of the nearest unsurveyed square. Works in network games too. |
 | Auto units avoid fire | `auto_units_avoid_danger` | On | Auto units keep out of known enemy fire (#51). |
 | Auto abandon action | `auto_units_abandon_action` | On | An auto unit in the middle of a job in enemy fire gives it up and leaves (#67). |
 | Remove lost units | `repair_lost_units` | On | Loading repairs map entries of units that no longer exist, left by older versions (#36). |
@@ -160,7 +161,7 @@ Each one can be switched off in Controls.
 | Tasks button (#50, #67) | "Tasks" in the top bar opens a panel of unfinished things (including idle factories) with counts. A line click selects the next unit of that kind, with a "k of n" box. Optional End Turn confirm. |
 | Unit cycle buttons (#41, #49, #64) | Above Play/Pause: a category button (W waiting builders, B idle builders, S idle surveyors, D damaged, M moves left, O buildings off, N non-generators off, F idle factories; right click goes back) and previous/next buttons. The letter is drawn like the Play/Pause glyphs. |
 | Queued moves (#79) | "Other units move at" Start of turn: units with a path left go on by themselves when the turn begins. The default, End of turn, is the original. |
-| Fast computer turns (#66) | Once every human has ended the turn, the computer turns run without waiting for the frame time. The screen keeps updating. |
+| Fast computer turns (#66, #139) | Once every human has ended the turn, the computer turns run without waiting for the frame time. The screen keeps updating. With "Slow AI in your view" (Controls, Moves) the turn runs at the normal speed again while a computer unit that you can see moves or fires on your screen. |
 | Control groups (#75) | Ctrl + 1 to 9 stores the selected unit, or the selected group of units, as control group 1 to 9 of your team; Alt + 1 to 9 selects it (several units become a group that moves together, the first unit leads), and Alt + the same digit again centres the map on it. Destroyed units leave the group, stored units come back when they are on the map. Kept in the save files. The two keys are on the Keys dialog (None switches a function off). |
 | Mouse wheel in menus (#87) | The wheel scrolls the list under the pointer like its up and down arrows: reports, build menus (unit list and factory queue), upgrades, the start-of-game Purchase menu (both lists), depot/dock/hangar/barracks, Loadout and Autosaves lists, help and text dialogs, Save and Load. In settings dialogs with pages it turns the page (down next, up previous). Over a slider (transfer, mining allocation, purchase cargo amount) one notch is one step, up for more. Controls switch "Wheel scrolls lists"; off is the original, where the wheel does nothing in menus. |
 | Transports pick up builders (#18) | See Rules. |
@@ -174,6 +175,9 @@ All are for human players, through an Auto button in the unit's popup menu, and 
 
 - **Auto survey coordination (#1):** surveyors (the player's auto survey and the AI's) claim their destinations and keep
   away from each other. Claims are kept in saves.
+- **Surveyor coverage (#151):** with the rule on, auto surveyors plan lanes: a straight run of up to 40 squares whose
+  3-wide band has the most unsurveyed squares, then the lane 3 squares aside, back the way they came. They keep to work
+  areas and out of enemy fire and, with coordination on, out of each other's lanes (a lane is claimed as a whole).
 - **Auto bulldozers (#39):** clear the nearest debris that fits and deliver to the nearest complex.
 - **Auto repair (#52):** repair units repair the nearest damaged unit. With "Repair units upgrade" on, "Auto upg"
   upgrades units too. They refill at the nearest complex.
@@ -327,7 +331,8 @@ All keys are on the Keys dialog:
   button. Colours follow Cancel and Done.
   - The ResetClr button (#81) puts back only the colours; Defaults puts back only the values.
 - **Displays:** pages Map markers, Status marks, Storage marks, Panels and reports, and Warnings.
-- **Controls:** pages Unit actions, Panel buttons and Moves (queued moves and the five auto unit move times).
+- **Controls:** pages Unit actions, Panel buttons and Moves (Fast computer turns and Slow AI in your view #139, queued moves
+  and the five auto unit move times).
 - **Rows for preferences:** Coordinated surveyors (Rules, Automation), Autosave backups (Rules, Safety, 1 to 50) and
   the Random map button, Map editor buttons, Loadouts button and Even/odd site button switches (Controls, Panel buttons)
   have a row.

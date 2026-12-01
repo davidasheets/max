@@ -538,6 +538,24 @@ in campaign and scenario games and in games saved before it existed (these start
 off the Auto button is gone and scouts that were on Auto stop at their next turn.
 
 
+### Surveyor coverage
+
+A surveyor reveals the 3 x 3 squares around it, so driving in a straight line it surveys a lane 3 squares wide. With the
+rule Surveyor coverage (`surveyor_coverage` in `OPTIONS`, Rules, Automation page, off by default and off while Original
+game is on, kept in saves) a surveyor on Auto survey plans lanes instead of driving to the nearest unsurveyed square:
+from the squares near it (up to 12 squares away, in the 4 straight directions) it picks the straight run, up to 40
+squares, of passable squares whose 3-wide band has the most squares the team has not surveyed, per square driven (the
+way to the start of the lane and the lane itself, and 4 squares for the turn). It drives there, and at the end of the
+lane plans again: the lane 3 squares aside, back the way it came, wins while it is mostly unsurveyed (at least 2 new
+squares for each square of the lane; the lawn mower pattern), else the best lane elsewhere. A lane has at least 4 squares and 8 new squares; when no lane is worth it the
+surveyor looks for the nearest unsurveyed square as before. Squares outside the work area (Auto unit areas) and squares
+in known enemy fire (Auto units and enemy fire) are not driven on and not counted, the move times of Auto units apply,
+and an order of yours ends Auto as always. With Coordinated surveyors on, a surveyor claims the band of its lane as a
+whole; the other surveyors of the team do not drive through it or count it, until it is done with the lane or plans
+another one (the claims are kept in saves). It only changes where the surveyors of the player choose to go, so it works
+in network games: every player's own computer chooses the destinations of that player's surveyors and sends them as
+ordinary moves. The test command `[RULE SURVEYOR_COVERAGE 1]` switches it in a running game (debug builds).
+
 ### Queued moves
 
 A unit you sent further than its movement points reach keeps the rest of its path. In the original game it goes on with
@@ -921,6 +939,7 @@ avoid fire and for coordinated surveyors, and the Safety rows, are preferences, 
 | Automation | Auto units avoid fire | `auto_units_avoid_danger` (1) | auto survey and auto bulldozers keep out of the fire of known enemies, see Auto units and enemy fire |
 | Automation | Auto abandon action | `auto_units_abandon_action` (1) | an auto bulldozer in the middle of clearing debris stops and leaves when a known enemy can fire at it (needs Auto units avoid fire) |
 | Automation | Coordinated surveyors | `auto_survey_coordination` (1) | your auto surveyors claim their targets and spread out, see Coordinated surveyors (computer players use their AI economy value) |
+| Automation | Surveyor coverage | `surveyor_coverage` (game, 0) | your auto surveyors drive long straight lanes through unsurveyed ground, one lane next to the other, see Surveyor coverage (works in network games too) |
 | Safety | Remove lost units | `repair_lost_units` (1) | see Remove lost units |
 | Safety | Safe AI turn save | `safe_save` (1) | see Safe AI turn save |
 | Safety | Autosave backups | `autosave_backups` (6, 1 to 50) | how many older autosaves are kept as `save10.bak`, `save10.ba1`, ..., see Autosaves |
@@ -930,7 +949,7 @@ avoid fire and for coordinated surveyors, and the Safety rows, are preferences, 
 The check box **Original game** in More Preferences (`original_game` in `OPTIONS`, 0 by default; it is saved with a
 game like the rules, a save without it loads with it off, and in a network game it is the host's choice, shown greyed out) switches every rule
 of the Rules dialog off at once: all the switches (Repair units upgrade to Use spare mining, the four Combat rows, the four Auto rows and
-Auto units avoid fire, Auto abandon action and Coordinated surveyors) read as off and Eliminate at units reads as off (0), so the game plays
+Auto units avoid fire, Auto abandon action, Coordinated surveyors and Surveyor coverage) read as off and Eliminate at units reads as off (0), so the game plays
 as the original game. The Safety rows (Remove lost units, Safe AI turn save, Autosave backups) guard against bugs and stay as you set
 them. Your choices in the Rules dialog are not changed. While the box is checked the dialog still opens, but every
 other row is dimmed with the value you chose and cannot be changed, and
@@ -1025,13 +1044,14 @@ start or the end of the turn, and Queued moves).
 | Panel buttons | Unit cycle buttons | `cycle_buttons` (1) | the three buttons next to the unit picture that select the units of a kind one after the other, see Unit cycle buttons |
 | Panel buttons | Tasks button | `end_turn_checklist` (1) | the drop-down button left of End Turn that lists what is unfinished, see End turn checklist |
 | Panel buttons | Move units button | `move_units_button` (1) | the Move button that makes units with a move to finish move now, see Move units button |
-| Panel buttons | Fast computer turns | `fast_computer_turns` (1) | the computer players' turns do not wait for the clock once every human player has ended the turn, see Fast computer turns (not in network games) |
 | Panel buttons | Wheel scrolls lists | `wheel_scrolls_lists` (1) | the mouse wheel scrolls the lists, texts and pages of the menus, see Mouse wheel in menus |
 | Panel buttons | Random map button | `random_map_button` (1) | the Generate button of the Custom Maps screen, see Random maps |
 | Panel buttons | Map editor buttons | `map_editor_button` (1) | the Edit and Open buttons of the Custom Maps screen (and the click on the preview), see Editing maps |
 | Panel buttons | Loadouts button | `ai_loadout_button` (1) | the Loadouts button of the Choose Player screen, see Loadouts |
 | Panel buttons | Even/odd site button | `start_site_parity_button` (1) | the button under Cancel of the landing site screen that limits the sites to even or odd ones (the choice is `start_site_parity`, 0 to 2), see Landing site |
 | Panel buttons | Key list | `key_reference` (1) | the Key list button of More Preferences and the key that opens the list of all keys in a game (`hotkey_key_list`, Keys dialog), see Key list |
+| Moves | Fast computer turns | `fast_computer_turns` (1) | the computer players' turns do not wait for the clock once every human player has ended the turn, see Fast computer turns (not in network games) |
+| Moves | Slow AI in your view | `slow_ai_in_view` (1) | while Fast computer turns run, a computer unit that moves or fires where you can see it on your screen makes the game run at the normal speed again, see Fast computer turns (dimmed unless Fast computer turns is on) |
 | Moves | Other units move at | `queued_moves_time` (1) | Start of turn (0) or End of turn (1, as in the original game) for the queued moves of your units that are not on Auto, see Queued moves |
 | Moves | Scouts move at | `auto_move_time_scouts` (0) | Start of turn (0) or End of turn (1) for scouts, AWACs and fast boats on Auto, see Auto units move at the start or the end of the turn |
 | Moves | Surveyors move at | `auto_move_time_surveyors` (0) | the same for surveyors on Auto survey |
@@ -1694,6 +1714,18 @@ are still handled once per frame (24 times a second), so the game stays responsi
 timer work), but the units of the computer players move faster on the screen. The turn of a human player is never
 affected, and neither are network games, where the steps are synchronised. Switched off, the computer turns run at the
 old speed.
+
+With Slow AI in your view (`slow_ai_in_view`, on by default, Controls, Moves; dimmed while Fast computer turns is off)
+the turn waits for the frame time again, as with the switch off, while a unit of a computer player that your team can
+see is moving or firing inside the map view of your screen (a step of a move, also of the moves to a unit or to attack,
+aircraft included; a unit that fires). You watch that move at the speed of the game; as soon as no such unit is left the
+turn runs fast again (the answer is looked at every 20 ms and kept for 200 ms, so the gap between two steps of a unit
+does not speed the turn up for a moment). It is the view of your team and your screen (in a hot seat game of the player
+who is on turn), so moves in the fog or off the screen stay fast. Many visible computer units keep the turn slow for as
+long as any of them moves. With simultaneous moves it applies while the computer units move after you pressed End Turn
+(you can scroll away from them to speed the turn up), in turn based games during the turn of a computer player. The
+option Fast movement of the game (`fast_movement`) is separate: it makes the units themselves faster and applies in
+both modes. Network games always run at the normal speed.
 
 ### Mouse wheel in menus
 

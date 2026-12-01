@@ -53,6 +53,7 @@ static bool AutoBulldozers_On;
 static bool AutoRepair_On;
 static bool AutoSupply_On;
 static bool AutoScouting_On;
+static bool SurveyorCoverage_On;
 static bool OriginalGame_On;
 /* the game has the rules in its state, Init() and a loaded save file with the rules set it */
 static bool RepairUpgrade_HasState;
@@ -78,6 +79,7 @@ static constexpr bool AutoBulldozers_DefaultOn{true};
 static constexpr bool AutoRepair_DefaultOn{true};
 static constexpr bool AutoSupply_DefaultOn{true};
 static constexpr bool AutoScouting_DefaultOn{true};
+static constexpr bool SurveyorCoverage_DefaultOn{false};
 static constexpr bool OriginalGame_DefaultOn{false};
 
 bool Rules_AreFromSettings() { return Remote_IsNetworkGame || Ai_IsCustomGameSetup(); }
@@ -106,6 +108,7 @@ void RepairUpgrade_InitOff() {
     AutoRepair_On = AutoRepair_DefaultOn;
     AutoSupply_On = AutoSupply_DefaultOn;
     AutoScouting_On = AutoScouting_DefaultOn;
+    SurveyorCoverage_On = SurveyorCoverage_DefaultOn;
 }
 
 void RepairUpgrade_InitDefaults() {
@@ -167,6 +170,7 @@ void RepairUpgrade_Init() {
     AutoRepair_On = ResourceManager_GetSettings()->GetNumericValue("auto_repair") != 0;
     AutoSupply_On = ResourceManager_GetSettings()->GetNumericValue("auto_supply") != 0;
     AutoScouting_On = ResourceManager_GetSettings()->GetNumericValue("auto_scouting") != 0;
+    SurveyorCoverage_On = ResourceManager_GetSettings()->GetNumericValue("surveyor_coverage") != 0;
 }
 
 bool OriginalGame_IsOn() { return OriginalGame_On; }
@@ -210,7 +214,8 @@ bool Rules_GetStoredSwitch(const char* key) {
                                       {"auto_bulldozers", &AutoBulldozers_On},
                                       {"auto_repair", &AutoRepair_On},
                                       {"auto_supply", &AutoSupply_On},
-                                      {"auto_scouting", &AutoScouting_On}};
+                                      {"auto_scouting", &AutoScouting_On},
+                                      {"surveyor_coverage", &SurveyorCoverage_On}};
 
     for (const auto& entry : switches) {
         if (SDL_strcmp(entry.key, key) == 0) {
@@ -296,6 +301,10 @@ bool AutoScouting_IsOn() { return Rules_IsOn(AutoScouting_On); }
 bool AutoScouting_IsAvailable() { return !Remote_IsNetworkGame; }
 
 void AutoScouting_SetOn(bool on) { AutoScouting_On = on; }
+
+bool SurveyorCoverage_IsOn() { return Rules_IsOn(SurveyorCoverage_On); }
+
+void SurveyorCoverage_SetOn(bool on) { SurveyorCoverage_On = on; }
 
 void AutoRepair_SetOn(bool on) { AutoRepair_On = on; }
 
@@ -384,6 +393,7 @@ std::string RepairUpgrade_SaveState() {
     data["auto_repair"] = AutoRepair_On ? 1 : 0;
     data["auto_supply"] = AutoSupply_On ? 1 : 0;
     data["auto_scouting"] = AutoScouting_On ? 1 : 0;
+    data["surveyor_coverage"] = SurveyorCoverage_On ? 1 : 0;
     data["original_game"] = OriginalGame_On ? 1 : 0;
 
     return data.dump();
@@ -421,6 +431,7 @@ bool RepairUpgrade_LoadState(const std::string& text) {
             AutoRepair_On = read("auto_repair", AutoRepair_DefaultOn);
             AutoSupply_On = read("auto_supply", AutoSupply_DefaultOn);
             AutoScouting_On = read("auto_scouting", AutoScouting_DefaultOn);
+            SurveyorCoverage_On = read("surveyor_coverage", SurveyorCoverage_DefaultOn);
             OriginalGame_On = read("original_game", OriginalGame_DefaultOn);
             RepairUpgrade_HasState = true;
         }

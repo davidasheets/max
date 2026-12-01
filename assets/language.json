@@ -14402,7 +14402,7 @@
 			"ru-RU": "Быстрые ходы машины"
 		},
 		"ddfb": {
-			"en-US": "Yes: while every human player has ended the turn (in turn based games: while a computer player is on turn) the game does not wait for the clock between its steps, so the computer players finish their turn sooner. The screen and the mouse and keys are still updated about 24 times a second, units of the computer players move faster on the screen. Your own turn does not change. Network games always run at the normal speed.",
+			"en-US": "Yes: once every human player has ended the turn (turn based: while a computer player is on turn) the game does not wait for the clock between its steps, so the computer turns finish sooner; the screen is still drawn about 24 times a second. Not in network games.",
 			"fr-FR": "Oui : tant que chaque joueur humain a terminé son tour (dans les parties au tour par tour : tant qu'un joueur ordinateur joue), le jeu n'attend pas l'horloge entre ses étapes, si bien que les joueurs ordinateur finissent leur tour plus vite. L'écran, la souris et le clavier sont toujours mis à jour environ 24 fois par seconde, les unités des joueurs ordinateur se déplacent plus vite à l'écran. Votre propre tour ne change pas. Les parties en réseau tournent toujours à vitesse normale.",
 			"de-DE": "Ja: Solange jeder menschliche Spieler seine Runde beendet hat (in rundenbasierten Spielen: solange ein Computerspieler am Zug ist), wartet das Spiel zwischen seinen Schritten nicht auf die Uhr, sodass die Computerspieler ihre Runde schneller beenden. Bildschirm, Maus und Tasten werden weiterhin etwa 24-mal pro Sekunde aktualisiert, Einheiten der Computerspieler bewegen sich schneller auf dem Bildschirm. Ihre eigene Runde ändert sich nicht. Netzwerkspiele laufen immer mit normaler Geschwindigkeit.",
 			"it-IT": "Sì: mentre ogni giocatore umano ha terminato il turno (nelle partite a turni: mentre è di turno un giocatore computer) il gioco non aspetta l'orologio tra i suoi passi, così i giocatori computer finiscono prima il turno. Lo schermo, il mouse e i tasti sono comunque aggiornati circa 24 volte al secondo, le unità dei giocatori computer si muovono più veloci sullo schermo. Il vostro turno non cambia. Le partite in rete girano sempre a velocità normale.",
@@ -15256,6 +15256,38 @@
 			"it-IT": "Shift + cifra",
 			"es-ES": "Shift + dígito",
 			"ru-RU": "Shift + цифра"
+		},
+		"dee4": {
+			"en-US": "Slow AI in your view",
+			"fr-FR": "IA lente en vue",
+			"de-DE": "KI langsam in Sicht",
+			"it-IT": "IA lenta in vista",
+			"es-ES": "IA lenta a la vista",
+			"ru-RU": "Ходы машины в поле зрения"
+		},
+		"dee5": {
+			"en-US": "Yes: while fast computer turns run, a unit of a computer player that you can see moving or firing on your screen makes the game run at the normal speed again, so that you can watch it. The turn runs fast again when no such unit is left. Needs Fast computer turns.",
+			"fr-FR": "Oui : pendant les tours ordinateur rapides, une unité d'un joueur ordinateur que vous voyez se déplacer ou tirer à l'écran fait reprendre au jeu sa vitesse normale, pour que vous puissiez la regarder. Le tour redevient rapide quand il n'y en a plus. Demande Tours ordi rapides.",
+			"de-DE": "Ja: Während schnelle Computerzüge laufen, lässt eine Einheit eines Computerspielers, die Sie auf Ihrem Bildschirm fahren oder schießen sehen, das Spiel wieder mit normaler Geschwindigkeit laufen, damit Sie sie beobachten können. Sobald keine solche Einheit mehr da ist, läuft die Runde wieder schnell. Braucht Schnelle Computerzüge.",
+			"it-IT": "Sì: durante i turni computer rapidi, un'unità di un giocatore computer che vedete muoversi o sparare sullo schermo riporta il gioco alla velocità normale, così potete guardarla. Il turno torna veloce quando non ce ne sono più. Richiede Turni computer rapidi.",
+			"es-ES": "Sí: mientras van los turnos de ordenador rápidos, una unidad de un jugador ordenador que vea moverse o disparar en su pantalla hace que el juego vuelva a la velocidad normal, para que pueda verla. El turno vuelve a ser rápido cuando no queda ninguna. Necesita Turnos ordenad. rápidos.",
+			"ru-RU": "Да: пока идут быстрые ходы машины, юнит игрока-машины, который вы видите на экране движущимся или стреляющим, возвращает игре обычную скорость, чтобы вы могли за ним наблюдать. Когда таких юнитов не остаётся, ход снова идёт быстро. Требует Быстрые ходы машины."
+		},
+		"dee6": {
+			"en-US": "Surveyor coverage",
+			"fr-FR": "Couverture sondeurs",
+			"de-DE": "Gutachter-Abdeckung",
+			"it-IT": "Copertura ricognitori",
+			"es-ES": "Cobertura rastreadores",
+			"ru-RU": "Охват сурвейеров"
+		},
+		"dee7": {
+			"en-US": "Yes: your auto surveyors drive long straight lanes through ground that has not been surveyed and turn into the next lane 3 squares aside, like mowing a lawn, instead of driving to the nearest unsurveyed square. They keep to the work area and out of enemy fire, and with Coordinated surveyors on they keep out of each other's lanes. No: the original behavior.",
+			"fr-FR": "Oui : vos sondeurs automatiques parcourent de longues voies droites dans le terrain non sondé et passent à la voie suivante, 3 cases plus loin, comme on tond une pelouse, au lieu de rouler vers la case non sondée la plus proche. Ils restent dans la zone de travail et hors du feu ennemi, et avec Sondeurs coordonnés ils évitent les voies des autres. Non : le comportement d'origine.",
+			"de-DE": "Ja: Ihre automatischen Gutachter fahren lange gerade Bahnen durch Gelände, das noch nicht begutachtet ist, und wechseln 3 Felder weiter in die nächste Bahn, wie beim Rasenmähen, statt zum nächsten unbegutachteten Feld zu fahren. Sie bleiben im Arbeitsbereich und außerhalb von Feindfeuer, und mit Koordinierte Gutachter meiden sie die Bahnen der anderen. Nein: das Verhalten des Originals.",
+			"it-IT": "Sì: i vostri ricognitori automatici percorrono lunghe corsie dritte nel terreno non ancora ricognito e passano alla corsia successiva, 3 quadrati più in là, come si taglia un prato, invece di andare al quadrato non ricognito più vicino. Restano nell'area di lavoro e fuori dal fuoco nemico, e con Ricognitori coordinati evitano le corsie degli altri. No: il comportamento originale.",
+			"es-ES": "Sí: sus rastreadores automáticos recorren largos carriles rectos por terreno sin rastrear y pasan al siguiente carril, 3 casillas más allá, como al cortar el césped, en vez de ir a la casilla sin rastrear más cercana. Se quedan en el área de trabajo y fuera del fuego enemigo, y con Rastreadores coordinados evitan los carriles de los demás. No: el comportamiento original.",
+			"ru-RU": "Да: ваши автосурвейеры едут по длинным прямым полосам через неисследованную местность и переходят на следующую полосу через 3 клетки, как при стрижке газона, вместо поездки к ближайшей неисследованной клетке. Они остаются в рабочей зоне и вне огня врага, а при включённой согласованности не заезжают на полосы друг друга. Нет: поведение оригинала."
 		}
 	}
 }

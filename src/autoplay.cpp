@@ -1069,6 +1069,22 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     line["units_mobile"] = units_mobile;
     line["units_combat"] = units_combat;
     line["surveyors"] = surveyors;
+
+    /* the squares the team has surveyed (item 151) */
+    int64_t squares_surveyed{0};
+
+    if (info.team_units) {
+        const uint32_t hash_team_id = info.team_units->hash_team_id;
+        const size_t squares = static_cast<size_t>(ResourceManager_MapSize.x) * ResourceManager_MapSize.y;
+
+        for (size_t index = 0; index < squares; ++index) {
+            if (ResourceManager_CargoMap[index] & hash_team_id) {
+                ++squares_surveyed;
+            }
+        }
+    }
+
+    line["squares_surveyed"] = squares_surveyed;
     line["asset_value"] = asset_value;
     line["units_built"] = info.stats_units_built;
     line["buildings_built"] = info.stats_buildings_built;

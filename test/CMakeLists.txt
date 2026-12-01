@@ -75,6 +75,8 @@ add_executable(
     ../src/footprint.cpp
     builderseries.cpp
     ../src/builderseries.cpp
+    surveylanes.cpp
+    ../src/surveylanes.cpp
     networkrules.cpp
     ../src/networkrules.cpp
     ../src/net_packet.cpp

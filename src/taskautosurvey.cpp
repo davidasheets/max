@@ -21,13 +21,17 @@
 
 #include "taskautosurvey.hpp"
 
+#include <chrono>
 #include <format>
+#include <optional>
 
 #include "access.hpp"
 #include "ailog.hpp"
 #include "autounits.hpp"
 #include "game_manager.hpp"
+#include "repairupgrade.hpp"
 #include "surveycoordination.hpp"
+#include "surveylanes.hpp"
 #include "task_manager.hpp"
 #include "ticktimer.hpp"
 #include "transportermap.hpp"
@@ -47,6 +51,10 @@ TaskAutoSurvey::TaskAutoSurvey(UnitInfo* unit_) : Task(unit_->team, nullptr, TAS
     location_found = false;
 
     current_radius = 0;
+
+    lane_active = false;
+    lane_driving = false;
+    has_previous_lane = false;
 
     ResetSearchState();
 
@@ -98,6 +106,133 @@ void TaskAutoSurvey::OrderMove() {
     UnitsManager_SetNewOrder(&*unit, ORDER_MOVE, ORDER_STATE_INIT);
 }
 
+/* orders the move to a square of a lane: the squares were checked for enemy fire when the lane was planned */
+void TaskAutoSurvey::OrderMoveTo(Point site) {
+    unit->move_to_grid_x = site.x;
+    unit->move_to_grid_y = site.y;
+
+    UnitsManager_SetNewOrder(&*unit, ORDER_MOVE, ORDER_STATE_INIT);
+}
+
+void TaskAutoSurvey::ReleaseLane() {
+    if (lane_active) {
+        SurveyCoordination_Release(&*unit);
+    }
+
+    lane_active = false;
+    lane_driving = false;
+}
+
+/* The rule "surveyor_coverage" (item 151): the surveyor drives lanes. Returns true when it ordered a move; false when
+ * the planning found no lane worth driving, the surveyor then looks for the nearest unsurveyed square as always.
+ *
+ * The planning looks at a window of the map around the surveyor: the squares it can reach (the map of the search,
+ * which keeps out of enemy fire when the unit does), the squares the team has surveyed, the squares outside of the work
+ * area or in enemy fire, and the bands of the lanes of the other surveyors of the team (with the coordination of
+ * surveyors on). The lane found is claimed as a whole until the surveyor is done with it or plans another one.
+ */
+bool TaskAutoSurvey::ExecuteLane(TransporterMap& map) {
+    const Point here(unit->grid_x, unit->grid_y);
+
+    if (lane_active) {
+        if (!lane_driving && here == lane_start && !(lane_start == lane_end)) {
+            lane_driving = true;
+
+            OrderMoveTo(lane_end);
+
+            return true;
+        }
+
+        /* the surveyor is at the end of the lane, or the drive was stopped on the way: plan the next lane */
+        has_previous_lane = lane_driving && here == lane_end;
+        previous_start = lane_start;
+        previous_end = lane_end;
+
+        ReleaseLane();
+
+    } else if (has_previous_lane && !(here == previous_end)) {
+        has_previous_lane = false;
+    }
+
+    constexpr int32_t WINDOW_RADIUS = 44;
+
+    [[maybe_unused]] const auto planning_start = std::chrono::steady_clock::now();
+
+    const Point origin(std::max(0, here.x - WINDOW_RADIUS), std::max(0, here.y - WINDOW_RADIUS));
+    const Point limit(std::min<int32_t>(ResourceManager_MapSize.x - 1, here.x + WINDOW_RADIUS),
+                      std::min<int32_t>(ResourceManager_MapSize.y - 1, here.y + WINDOW_RADIUS));
+    SurveyLaneMap lane_map(limit.x - origin.x + 1, limit.y - origin.y + 1);
+    const uint32_t hash_team_id = UnitsManager_TeamInfo[m_team].team_units->hash_team_id;
+    const bool avoids_danger = AutoUnits_AvoidsDanger(&*unit);
+
+    for (int32_t y = origin.y; y <= limit.y; ++y) {
+        for (int32_t x = origin.x; x <= limit.x; ++x) {
+            const Point square(x - origin.x, y - origin.y);
+            const bool surveyable = Access_GetModifiedSurfaceType(x, y) != SURFACE_TYPE_AIR;
+
+            if (!surveyable || (ResourceManager_CargoMap[ResourceManager_MapSize.x * y + x] & hash_team_id)) {
+                lane_map.Add(square, SurveyLaneMap::SURVEYED);
+            }
+
+            if (!AutoUnits_InArea(&*unit, x, y) ||
+                (avoids_danger && AutoUnits_IsSquareDangerous(&*unit, Point(x, y)))) {
+                lane_map.Add(square, SurveyLaneMap::FORBIDDEN);
+
+            } else if (surveyable && map.Search(Point(x, y))) {
+                lane_map.Add(square, SurveyLaneMap::PASSABLE);
+            }
+        }
+    }
+
+    if (SurveyCoordination_IsOn(m_team)) {
+        for (const auto& [start, end] : SurveyCoordination_GetOtherLanes(&*unit)) {
+            for (const Point& square : SurveyLanes_GetBand(start, end)) {
+                lane_map.Add(square.x - origin.x, square.y - origin.y, SurveyLaneMap::CLAIMED);
+            }
+        }
+    }
+
+    const Point local_here(here.x - origin.x, here.y - origin.y);
+    std::optional<SurveyLane> lane;
+
+    if (has_previous_lane) {
+        SurveyLane previous;
+
+        previous.start = Point(previous_start.x - origin.x, previous_start.y - origin.y);
+        previous.end = Point(previous_end.x - origin.x, previous_end.y - origin.y);
+        previous.step = Point(std::clamp<int32_t>(previous.end.x - previous.start.x, -1, 1),
+                              std::clamp<int32_t>(previous.end.y - previous.start.y, -1, 1));
+
+        lane = SurveyLanes_PlanNext(lane_map, local_here, previous);
+
+    } else {
+        lane = SurveyLanes_Plan(lane_map, local_here);
+    }
+
+    has_previous_lane = false;
+
+    if (!lane) {
+        AILOG(log, "Auto survey: no lane to drive near [{},{}].", here.x + 1, here.y + 1);
+
+        return false;
+    }
+
+    lane_start = Point(lane->start.x + origin.x, lane->start.y + origin.y);
+    lane_end = Point(lane->end.x + origin.x, lane->end.y + origin.y);
+    lane_active = true;
+    lane_driving = lane_start == here;
+
+    SurveyCoordination_ClaimLane(&*unit, lane_start, lane_end);
+
+    AILOG(log, "Auto survey: lane [{},{}] to [{},{}], {} new squares, {} to its start, planned in {:.2f} ms.",
+          lane_start.x + 1, lane_start.y + 1, lane_end.x + 1, lane_end.y + 1, lane->new_squares, lane->approach,
+          std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - planning_start).count());
+
+    OrderMoveTo(lane_driving ? lane_end : lane_start);
+
+    return true;
+}
+
 std::string TaskAutoSurvey::WriteStatusLog() const { return std::format("Auto Survey (radius {})", radius); }
 
 uint8_t TaskAutoSurvey::GetType() const { return TaskType_TaskAutoSurvey; }
@@ -111,6 +246,8 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
         /* a surveyor in enemy fire gets out of it first and looks for a destination from where it stops */
         if (AutoUnits_LeaveDanger(&*unit)) {
             SurveyCoordination_Release(&*unit);
+            lane_active = false;
+            lane_driving = false;
             radius = 0;
             ResetSearchState();
 
@@ -128,6 +265,11 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
 
         uint32_t hash_team_id = UnitsManager_TeamInfo[m_team].team_units->hash_team_id;
         TransporterMap map(&*unit, 2, AutoUnits_GetCautionLevel(m_team));
+
+        /* the lanes of the rule "surveyor_coverage" (item 151), the search of the rings goes on when it is under way */
+        if (radius == 0 && SurveyorCoverage_IsOn() && ExecuteLane(map)) {
+            return true;
+        }
 
         if (radius) {
             int32_t loop_count = 0;

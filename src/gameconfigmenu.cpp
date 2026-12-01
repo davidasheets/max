@@ -128,6 +128,7 @@ void GameConfigMenu::Init() {
     ini_auto_repair = settings->GetNumericValue("auto_repair");
     ini_auto_supply = settings->GetNumericValue("auto_supply");
     ini_auto_scouting = settings->GetNumericValue("auto_scouting");
+    ini_surveyor_coverage = settings->GetNumericValue("surveyor_coverage");
     ini_original_game = settings->GetNumericValue("original_game");
     ini_repair_lost_units = settings->GetNumericValue("repair_lost_units");
     ini_safe_save = settings->GetNumericValue("safe_save");
@@ -869,6 +870,7 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("auto_repair", ini_auto_repair);
     settings->SetNumericValue("auto_supply", ini_auto_supply);
     settings->SetNumericValue("auto_scouting", ini_auto_scouting);
+    settings->SetNumericValue("surveyor_coverage", ini_surveyor_coverage);
     settings->SetNumericValue("original_game", ini_original_game);
     settings->SetNumericValue("repair_lost_units", ini_repair_lost_units);
     settings->SetNumericValue("safe_save", ini_safe_save);
