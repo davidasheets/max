@@ -161,7 +161,8 @@ ABLATION_SEEDS = 6
 SECONDS_PER_GAME = 25.0  # the time estimate when no round has finished yet
 # what the options are for a search that was started before they existed (its state.json has none of them): its old
 # behaviour, not the defaults of new searches
-OLD_STATE_OPTIONS = {"rank_by": "mean", "win_by": "points", "lower_k": 1.0, "until_stable": 0, "min_improvement": 0.02}
+OLD_STATE_OPTIONS = {"rank_by": "mean", "win_by": "points", "lower_k": 1.0, "until_stable": 0, "min_improvement": 0.02,
+                     "stable_by": "key"}
 
 DEFAULTS = {
     "start": ["Balanced"],
@@ -176,6 +177,7 @@ DEFAULTS = {
     "lower_k": 1.0,
     "until_stable": 0,
     "min_improvement": 0.02,
+    "stable_by": "yardstick",
     "game": {},
     "repeats": 1,
     "yardstick": 1,
@@ -537,7 +539,12 @@ def candidate_stats(results, fit):
     vs_assets = [r["bal_assets_diff"] for r in results if r.get("bal_assets_diff") is not None]
     vs_points = [r["bal_points_diff"] for r in results if r.get("bal_points_diff") is not None]
     ahead = [r["ahead"] for r in results if r.get("ahead") is not None]
-    return {"games": len(results), "win": mean([r["win"] for r in results]),
+    # the margin over the Balanced teams of the same games (relative assets + relative points): unlike the fitness, which is
+    # relative to a field that gets stronger every round, it measures against a fixed opponent (what until_stable watches)
+    vs_score = [r["bal_assets_diff"] + r["bal_points_diff"] for r in results
+                if r.get("bal_assets_diff") is not None and r.get("bal_points_diff") is not None]
+    return {"vs_score": mean(vs_score) if vs_score else None,
+            "vs_score_se": standard_error(vs_score) if len(vs_score) >= 2 else None,"games": len(results), "win": mean([r["win"] for r in results]),
             "points": mean([r["points"] for r in results]), "assets": mean([r["assets"] for r in results]),
             "fitness": mean(per_game), "se": standard_error(per_game),
             "vs_assets": mean(vs_assets) if vs_assets else None, "vs_points": mean(vs_points) if vs_points else None,
@@ -573,7 +580,8 @@ def normalize_options(spec, args):
     override = {"population": args.population, "games_per_candidate": args.games_per_candidate,
                 "generations": args.generations, "top": args.top, "elite": args.elite, "crossover": args.crossover,
                 "repeats": args.repeats, "yardstick": args.yardstick, "seed": args.seed, "rank_by": args.rank_by,
-                "lower_k": args.lower_k, "win_by": args.win_by, "until_stable": args.until_stable, "min_improvement": args.min_improvement}
+                "lower_k": args.lower_k, "win_by": args.win_by, "until_stable": args.until_stable, "min_improvement": args.min_improvement,
+                "stable_by": args.stable_by}
     for key, value in override.items():
         if value is not None:
             opts[key] = value
@@ -613,6 +621,8 @@ def normalize_options(spec, args):
     opts["lower_k"] = float(opts["lower_k"])
     opts["min_improvement"] = float(opts["min_improvement"])
     opts["until_stable"] = int(opts["until_stable"])
+    if opts.get("stable_by", "yardstick") not in ("yardstick", "key"):
+        die("stable_by is \"yardstick\" (the best margin over the Balanced teams) or \"key\" (the best ranking key)")
     if opts["lower_k"] < 0 or opts["min_improvement"] < 0 or opts["until_stable"] < 0:
         die("lower_k, min_improvement and until_stable must be 0 or more")
     if opts["until_stable"] and "generations" not in spec and args.generations is None:
@@ -1103,11 +1113,21 @@ def best_key(state, opts):
     return max(keys) if keys else None
 
 
+def best_yardstick(state, opts):
+    """the best margin over the Balanced teams (relative assets + relative points, less one SE) of the candidates that
+    have at least the planned games (None when none has): what until_stable watches with stable_by yardstick"""
+    planned = opts["games_per_candidate"] * opts["repeats"]
+    values = [s["vs_score"] - s["vs_score_se"] for s, _ in search_stats(state, opts)
+              if s["games"] >= planned and s.get("vs_score") is not None and s.get("vs_score_se") is not None]
+    return max(values) if values else None
+
+
 def stable_rounds(state, opts):
     """(rounds in a row without an improvement of the best key by more than min_improvement, the key it is measured from)"""
     reference, stale = None, 0
     for number in sorted(int(r) for r in state["rounds"]):
-        value = state["rounds"][str(number)].get("best_key")
+        field = "best_yardstick" if opts.get("stable_by", "key") == "yardstick" else "best_key"
+        value = state["rounds"][str(number)].get(field)
         if value is None:
             continue
         if reference is None or value > reference + float(opts.get("min_improvement", 0.02)):
@@ -1138,7 +1158,9 @@ def stop_reason(state, opts):
     if stable:
         stale, reference = stable_rounds(state, opts)
         if stale >= stable:
-            what = {"lower": "lower edge", "shrunk": "shrunk fitness"}.get(opts.get("rank_by"), "fitness")
+            what = "margin over the Balanced teams (relative assets + points, less one SE)" \
+                if opts.get("stable_by", "key") == "yardstick" else \
+                {"lower": "lower edge", "shrunk": "shrunk fitness"}.get(opts.get("rank_by"), "fitness")
             return "stable: the best %s has not improved by more than %g for %d rounds in a row (%.3f at the last " \
                    "improvement)" % (what, float(opts.get("min_improvement", 0.02)), stale, reference)
     if state["round"] >= opts["generations"]:
@@ -1430,6 +1452,9 @@ def main():
     parser.add_argument("--win-by", choices=["points", "combined"],
                         help="the winner of a game: the most victory points, or the highest relative points + assets")
     parser.add_argument("--lower-k", type=float, help="the SE multiple of the lower edge (default 1)")
+    parser.add_argument("--stable-by", choices=["yardstick", "key"],
+                        help="what until_stable watches: the best margin over the Balanced teams (default; the fitness is "
+                             "relative to a field that gets stronger every round) or the best ranking key")
     parser.add_argument("--until-stable", type=int, help="go on until the best lower edge has not improved by more than "
                                                          "min-improvement for N rounds (0 = off); --generations is the cap")
     parser.add_argument("--min-improvement", type=float, help="the improvement that counts for --until-stable (default 0.02)")
@@ -1490,6 +1515,8 @@ def main():
             opts["generations"] = args.generations
         if args.until_stable is not None:
             opts["until_stable"] = max(0, args.until_stable)
+        if args.stable_by is not None:
+            opts["stable_by"] = args.stable_by
         ignored = [flag for flag, value in (("population", args.population), ("games-per-candidate", args.games_per_candidate),
                                             ("top", args.top), ("elite", args.elite), ("mutation-chance", args.mutation_chance),
                                             ("min-changes", args.min_changes), ("max-changes", args.max_changes),
@@ -1597,7 +1624,8 @@ def main():
         parents = [cid for cid, _, _ in ranking[:parent_count(opts)]]
         elites = parents[:elite_count(opts)]
         info.update(ranking=[cid for cid, _, _ in ranking], parents=parents, elites=elites,
-                    failed=sorted(failed), best_key=best_key(state, opts))
+                    failed=sorted(failed), best_key=best_key(state, opts),
+                    best_yardstick=best_yardstick(state, opts))
         if timing["game_seconds"]:
             info["mean_game_seconds"] = mean(timing["game_seconds"])
         report = write_report(root, space, opts, state, round_no, ranking, parents, elites, failed, games, timing)
@@ -1612,8 +1640,10 @@ def main():
                 ", vs Balanced " + vs_text(stats) if stats["vs_assets"] is not None else ""), flush=True)
         if opts["until_stable"]:
             stale, reference = stable_rounds(state, opts)
-            print("  best key %s, %d of %d rounds without an improvement of more than %g" % (
-                "%.3f" % info["best_key"] if info.get("best_key") is not None else "none yet", stale,
+            watched = info.get("best_yardstick") if opts.get("stable_by", "key") == "yardstick" else info.get("best_key")
+            print("  best %s %s, %d of %d rounds without an improvement of more than %g" % (
+                "margin over Balanced" if opts.get("stable_by", "key") == "yardstick" else "key",
+                "%.3f" % watched if watched is not None else "none yet", stale,
                 opts["until_stable"], float(opts["min_improvement"])), flush=True)
     state["stop_reason"] = reason
     save_state(state_path, state, rng)

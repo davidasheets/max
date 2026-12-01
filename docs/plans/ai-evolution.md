@@ -160,3 +160,21 @@ strategy results are a separate question (the AI picks its strategy from the map
 Note on the fitness: "win" is the most victory points at the end, so it rewards points twice (win and points) and
 assets once; that suits David's goal (beat the default in a game decided by points). For an economy-only search set
 `"fitness": {"win": 0, "points": 0, "assets": 1}`.
+
+## start2 results and the stopping rule (2026-12-01)
+
+start2 (AI version 23, points and assets weighed the same, shrunk ranking) stopped after 11 rounds because the best
+shrunk fitness had not improved for 5 rounds. That rule was wrong for this fitness: the fitness is relative to the
+other teams of each game, and those get stronger every round, so the best fitness stays flat even while the candidates
+improve. `until_stable` now watches the margin over the Balanced teams of the same games (`stable_by` yardstick,
+relative assets + relative points, less one SE), a fixed opponent.
+
+What the leaders share after 11 rounds (they beat the Balanced team in 54-69% of their games, by +0.1 to +0.3
+relative assets and +0.2 to +0.5 relative points): Points chase and Eco-sphere cover, stockpile 50-70, minimum mines
+1, defense orders 2-3, attack margin 125, attack gathering 50, radar cover, factory spare 6, surplus raw (up to 17) and
+fuel (3-12) once the jumps let them grow, factory divisor 2, artillery in about half. best.json: g11_c17 (16 games:
++0.31 assets, +0.50 points against Balanced); the steadiest long-played one: g06_c03 (96 games: +0.12 assets, +0.22
+points).
+
+Next: confirm.json (the best 3 against Balanced on 4 maps the search did not use), ablation.json (which of the values
+carry the result), and continuing start2 with the yardstick stopping rule.

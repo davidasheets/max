@@ -12,8 +12,9 @@
   "_rank": "rank_by shrunk: the candidates are ranked, chosen as parents and written to best.json and confirm.json by their fitness pulled towards the mean of all candidates, the more the fewer games they have (empirical Bayes), so a candidate on top by luck with few games does not lead (start1's top rounds were candidates with 12-36 games and SE 0.25-0.48), without holding back good new candidates as the lower edge would.",
   "rank_by": "shrunk",
   "lower_k": 1.0,
-  "_until_stable": "until_stable 5: go on until the best lower edge (among candidates with a full round of games) has not improved by more than min_improvement for 5 rounds in a row; generations 60 is only the cap. The search says why it stopped.",
+  "_until_stable": "until_stable 5: go on until the best margin over the Balanced teams (stable_by yardstick; among candidates with a full round of games) has not improved by more than min_improvement for 5 rounds in a row; generations 60 is only the cap. The search says why it stopped.",
   "until_stable": 5,
+  "stable_by": "yardstick",
   "min_improvement": 0.02,
 
   "_mutation": "The values that moved results in the random runs, as in start1 (the harmful ones and the research weights stay at Balanced). chance 0.15, 1-4 changes per child. jump 0.3: a mutated number or list value jumps with this chance to a random level of its grid (the levels the random runs used) instead of the percent step, so a value at 0 can reach 12 or 25 and not only 1 (start1 crept up one step at a time: surplus raw/fuel 1-3, min mines 1).",
