@@ -357,7 +357,7 @@ void ChoosePlayerMenu::DrawDifficultyLabels() {
     }
 }
 
-/* \p part: 0 steps the level, 1 the cheating level; "Game" and every value in a circle */
+/* \p part: 0 steps the level, 1 the cheating; "Game" and every value in a circle */
 void ChoosePlayerMenu::StepDifficulty(int32_t row, int32_t part) {
     if (!IsComputerDifficultySelectable(row)) {
         return;
@@ -372,10 +372,9 @@ void ChoosePlayerMenu::StepDifficulty(int32_t row, int32_t part) {
             team, AiDifficulty_FromChoice((AiDifficulty_ToChoice(AiDifficulty_GetSettingsLevel(team)) + 1) % count));
 
     } else {
-        const int32_t count = AI_DIFFICULTY_CHEATING_COUNT + 1;
-
-        AiDifficulty_SetSettingsCheating(
-            team, AiDifficulty_FromChoice((AiDifficulty_ToChoice(AiDifficulty_GetSettingsCheating(team)) + 1) % count));
+        /* Game, By level, None, Tolerable, Shameless, Insufferable */
+        AiDifficulty_SetSettingsCheating(team,
+                                         AiDifficulty_StepCheating(AiDifficulty_GetSettingsCheating(team), 1, true));
     }
 
     DrawDifficultyLabels();

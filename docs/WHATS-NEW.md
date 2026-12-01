@@ -14,7 +14,8 @@ A short tour for players, screen by screen. Everything new can be switched off, 
   edge; a button under Cancel limits the sites to the even or odd ones that line up with the emphasised grid lines.
 - **Computer opponents.** Choose each computer's clan, strategy, level and cheating level, keep them away from your
   landing site (Computer opponent distance), or place them yourself (Pick computer sites). The Options Menu has a
-  Cheating choice for all computers next to their level. In a running game AI Difficulty (More Preferences, AI...)
+  Cheating choice for all computers next to their level (By level, the default, cheats like the original game for each
+  computer's level; None to Insufferable do not depend on it). In a running game AI Difficulty (More Preferences, AI...)
   changes the level and cheating of all computers or of one; before a game it sets the level and cheating of all.
 - **Loadouts.** Save and load your Purchase Menu shopping as a loadout, and give each computer player a loadout of its
   own (Loadouts on the Custom Game Menu).

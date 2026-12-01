@@ -69,14 +69,14 @@ TEST(NetworkRules, ListHasEveryRuleOnce) {
     EXPECT_EQ(seen.count("eliminate_humans"), 1u);
     EXPECT_EQ(seen.count("mining_spare_capacity"), 1u);
     EXPECT_EQ(seen.count("auto_scouting"), 1u);
-    EXPECT_EQ(seen.count("cheating_computer"), 1u);
+    EXPECT_EQ(seen.count("computer_cheating"), 1u);
 }
 
 TEST(NetworkRules, CheatingLevelRangeIsTheCheatingLevels) {
     for (const auto& field : NetworkRules_GetFields()) {
-        if (std::string(field.key) == "cheating_computer") {
+        if (std::string(field.key) == "computer_cheating") {
             EXPECT_EQ(field.min, COMPUTER_CHEATING_LEVEL_NONE);
-            EXPECT_EQ(field.max, COMPUTER_CHEATING_LEVEL_INSUFFERABLE);
+            EXPECT_EQ(field.max, COMPUTER_CHEATING_LEVEL_INSUFFERABLE + 1);
 
             return;
         }

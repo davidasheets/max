@@ -245,7 +245,7 @@ int32_t Rules_GetStateValue(const char* key) {
     }
 
     /* what the computer players of this game cheat with, kept by aidifficulty.cpp */
-    if (SDL_strcmp(key, "cheating_computer") == 0) {
+    if (SDL_strcmp(key, "computer_cheating") == 0) {
         return AiDifficulty_GetGameCheating();
     }
 

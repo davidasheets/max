@@ -35,8 +35,14 @@ namespace {
 std::array<int32_t, PLAYER_TEAM_ALIEN> AiDifficulty_Levels;
 std::array<int32_t, PLAYER_TEAM_ALIEN> AiDifficulty_Cheatings;
 
-/* the cheating level of the game */
-int32_t AiDifficulty_GameCheating{COMPUTER_CHEATING_LEVEL_INSUFFERABLE};
+/* the cheating of the game */
+int32_t AiDifficulty_GameCheating{AI_DIFFICULTY_CHEATING_BY_LEVEL};
+
+/* the value "cheating_mode" of the save block: the cheating levels are independent of the level of the computer player
+ * and "By level" is a choice of its own. A block without it (saved before) has the cheating levels that depended on
+ * the level, which is only the default Insufferable (3) in the games of the original rules.
+ */
+constexpr int32_t AiDifficulty_CheatingMode{2};
 
 [[nodiscard]] bool AiDifficulty_IsTeam(int32_t team) { return team >= PLAYER_TEAM_RED && team < PLAYER_TEAM_ALIEN; }
 
@@ -45,9 +51,13 @@ int32_t AiDifficulty_GameCheating{COMPUTER_CHEATING_LEVEL_INSUFFERABLE};
 }
 
 [[nodiscard]] int32_t AiDifficulty_ClampCheating(int32_t cheating) {
-    return cheating >= COMPUTER_CHEATING_LEVEL_NONE && cheating <= COMPUTER_CHEATING_LEVEL_INSUFFERABLE
-               ? cheating
-               : AI_DIFFICULTY_GAME;
+    return cheating >= COMPUTER_CHEATING_LEVEL_NONE && cheating <= AI_DIFFICULTY_CHEATING_BY_LEVEL ? cheating
+                                                                                                   : AI_DIFFICULTY_GAME;
+}
+
+/* a cheating value of a block without "cheating_mode": Insufferable was what the game did by level */
+[[nodiscard]] int32_t AiDifficulty_ConvertOldCheating(int32_t cheating) {
+    return cheating == COMPUTER_CHEATING_LEVEL_INSUFFERABLE ? AI_DIFFICULTY_CHEATING_BY_LEVEL : cheating;
 }
 
 }  // namespace
@@ -70,11 +80,36 @@ int32_t AiDifficulty_GetCheating(int32_t team) {
     return AiDifficulty_GameCheating;
 }
 
+bool AiDifficulty_HasCheat(int32_t team, const AiCheat& cheat) {
+    return AiDifficulty_IsCheatOn(AiDifficulty_GetCheating(team), AiDifficulty_GetLevel(team), cheat);
+}
+
+int32_t AiDifficulty_StepCheating(int32_t value, int32_t direction, bool with_game) {
+    const std::array<int32_t, 6> order{AI_DIFFICULTY_GAME,
+                                       AI_DIFFICULTY_CHEATING_BY_LEVEL,
+                                       COMPUTER_CHEATING_LEVEL_NONE,
+                                       COMPUTER_CHEATING_LEVEL_TOLERABLE,
+                                       COMPUTER_CHEATING_LEVEL_SHAMELESS,
+                                       COMPUTER_CHEATING_LEVEL_INSUFFERABLE};
+    const int32_t first = with_game ? 0 : 1;
+    const int32_t count = static_cast<int32_t>(order.size()) - first;
+
+    int32_t index = first;
+
+    for (int32_t i = first; i < static_cast<int32_t>(order.size()); ++i) {
+        if (order[i] == value) {
+            index = i;
+        }
+    }
+
+    return order[first + ((index - first) + (direction < 0 ? count - 1 : 1)) % count];
+}
+
 int32_t AiDifficulty_GetGameCheating() { return AiDifficulty_GameCheating; }
 
 void AiDifficulty_SetGameCheating(int32_t cheating) {
     AiDifficulty_GameCheating = std::clamp(cheating, static_cast<int32_t>(COMPUTER_CHEATING_LEVEL_NONE),
-                                           static_cast<int32_t>(COMPUTER_CHEATING_LEVEL_INSUFFERABLE));
+                                           static_cast<int32_t>(AI_DIFFICULTY_CHEATING_BY_LEVEL));
 }
 
 int32_t AiDifficulty_GetTeamLevel(int32_t team) {
@@ -107,6 +142,7 @@ void AiDifficulty_InitDefaults() {
 std::string AiDifficulty_SaveState() {
     json data;
 
+    data["cheating_mode"] = AiDifficulty_CheatingMode;
     data["game_cheating"] = AiDifficulty_GameCheating;
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
@@ -133,8 +169,13 @@ bool AiDifficulty_LoadState(const std::string& text) {
         const json data = json::parse(text);
 
         if (data.is_object()) {
+            const bool is_old = !(data.contains("cheating_mode") && data["cheating_mode"].is_number_integer() &&
+                                  data["cheating_mode"].get<int32_t>() >= AiDifficulty_CheatingMode);
+
             if (data.contains("game_cheating") && data["game_cheating"].is_number_integer()) {
-                AiDifficulty_SetGameCheating(data["game_cheating"].get<int32_t>());
+                const int32_t cheating = data["game_cheating"].get<int32_t>();
+
+                AiDifficulty_SetGameCheating(is_old ? AiDifficulty_ConvertOldCheating(cheating) : cheating);
             }
 
             if (data.contains("teams") && data["teams"].is_object()) {
@@ -152,7 +193,10 @@ bool AiDifficulty_LoadState(const std::string& text) {
                     }
 
                     if (entry.contains("cheating") && entry["cheating"].is_number_integer()) {
-                        AiDifficulty_SetTeamCheating(team, entry["cheating"].get<int32_t>());
+                        const int32_t cheating = entry["cheating"].get<int32_t>();
+
+                        AiDifficulty_SetTeamCheating(team,
+                                                     is_old ? AiDifficulty_ConvertOldCheating(cheating) : cheating);
                     }
                 }
             }

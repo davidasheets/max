@@ -34,7 +34,7 @@ ai_economy_* values, see src/aieconomy.cpp), "strategy" (0 random, 1 defensive .
 "research" (an object of ai_research_* values, the AI research weights of that team only, see src/airesearch.cpp:
 attack, shots, range, armor, hits, speed, scan, cost; 100 is the original preference, 0 never picks the topic),
 "switches" (the test switches of src/autoplay.hpp), "loadout", "opponent" (the level of that team: clueless ... god, or
-"game") and "cheating" (its cheating level: none, tolerable, shameless, insufferable, or "game"; the key "cheating" in
+"game") and "cheating" (its cheating: by_level, none, tolerable, shameless, insufferable, or "game"; the key "cheating" in
 "game" sets it for all teams). The arm's name is put in its "tag", so the results group by it.
 
 Layouts:

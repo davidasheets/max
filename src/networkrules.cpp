@@ -51,7 +51,7 @@ const std::vector<NetworkRuleField>& NetworkRules_GetFields() {
                                                          {"auto_supply", 0, 1},
                                                          {"auto_scouting", 0, 1},
                                                          {"original_game", 0, 1},
-                                                         {"cheating_computer", 0, 3}};
+                                                         {"computer_cheating", 0, 4}};
 
     return fields;
 }

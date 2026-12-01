@@ -303,7 +303,7 @@ int32_t Autoplay_ParseDifficulty(const json& value, const std::string& key, cons
 const std::array<const char*, AI_DIFFICULTY_LEVEL_COUNT> Autoplay_LevelNames{"clueless", "apprentice", "average",
                                                                              "expert",   "master",     "god"};
 const std::array<const char*, AI_DIFFICULTY_CHEATING_COUNT> Autoplay_CheatingNames{"none", "tolerable", "shameless",
-                                                                                   "insufferable"};
+                                                                                   "insufferable", "by_level"};
 
 AutoplayTeam Autoplay_ParseTeam(const json& entry) {
     AutoplayTeam team;
@@ -731,7 +731,7 @@ void Autoplay_ApplySettings() {
     settings->SetNumericValue("opponent", config.opponent);
 
     if (config.cheating >= 0) {
-        settings->SetNumericValue("cheating_computer", config.cheating);
+        settings->SetNumericValue("computer_cheating", config.cheating);
     }
 
     settings->SetNumericValue("start_gold", config.start_gold);
@@ -1214,6 +1214,29 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     return line;
 }
 
+/* the cheats the team has with its level and cheating (the config line shows them) */
+json Autoplay_GetCheats(uint16_t team) {
+    json cheats = json::array();
+
+    if (AiDifficulty_HasCheat(team, AI_CHEAT_THREAT_MAP)) {
+        cheats.push_back("threat_map");
+    }
+
+    if (AiDifficulty_HasCheat(team, AI_CHEAT_ONE_TARGET)) {
+        cheats.push_back("one_target");
+    }
+
+    if (AiDifficulty_HasCheat(team, AI_CHEAT_TARGET_BY_BUILDINGS)) {
+        cheats.push_back("target_by_buildings");
+    }
+
+    if (AiDifficulty_HasCheat(team, AI_CHEAT_KNOWN_MINES)) {
+        cheats.push_back("known_mines");
+    }
+
+    return cheats;
+}
+
 /* One line per team before the first metrics: what the game really uses (label, strategy, all AI economy values,
  * switches), so that a result can be checked against what the experiment meant.
  */
@@ -1252,6 +1275,7 @@ void Autoplay_WriteConfigLines() {
         line["level"] = AiDifficulty_GetLevel(team);
         line["mining_factor"] = EconomyReport_GetDifficultyFactor(team);
         line["cheating_level"] = AiDifficulty_GetCheating(team);
+        line["cheats"] = Autoplay_GetCheats(team);
         line["clan"] = entry.clan;
         line["economy"] = values;
         line["research"] = research_values;

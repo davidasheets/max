@@ -108,8 +108,8 @@ static std::string BugReport_GetTeamsText() {
                 const int32_t level = AiDifficulty_GetLevel(team);
                 const int32_t cheating = AiDifficulty_GetCheating(team);
 
-                type = std::format("computer, difficulty {} ({}), cheating {}", BugReport_GetDifficultyName(level),
-                                   level, cheating);
+                type = std::format("computer, difficulty {} ({}), cheating {}{}", BugReport_GetDifficultyName(level),
+                                   level, cheating, cheating == AI_DIFFICULTY_CHEATING_BY_LEVEL ? " (by level)" : "");
             } break;
 
             case TEAM_TYPE_REMOTE:

@@ -687,7 +687,7 @@ public:
  * values they started with.
  *
  * Outside a game (More Preferences from the main menu, AI on the Options Menu) there are no computer players: the
- * dialog has only the two rows of all computers, which are the settings "opponent" and "cheating_computer" the next
+ * dialog has only the two rows of all computers, which are the settings "opponent" and "computer_cheating" the next
  * game starts with (the Options Menu shows the same level and its Cheating choice the same cheating).
  */
 class AiDifficultyModel : public AiSettingsModel {
@@ -846,7 +846,8 @@ public:
             return row == ROW_LEVEL ? game_level : game_cheating;
         }
 
-        return AiDifficulty_ToChoice(row == ROW_LEVEL ? levels[GetTeam()] : cheatings[GetTeam()]);
+        /* the level of a team as a choice (0 is Game), its cheating as it is (AI_DIFFICULTY_GAME is -1) */
+        return row == ROW_LEVEL ? AiDifficulty_ToChoice(levels[GetTeam()]) : cheatings[GetTeam()];
     }
 
     void SetValue(int32_t row, int32_t value) override {
@@ -867,7 +868,8 @@ public:
             levels[GetTeam()] = AiDifficulty_FromChoice(std::clamp(value, 0, AI_DIFFICULTY_LEVEL_COUNT));
 
         } else {
-            cheatings[GetTeam()] = AiDifficulty_FromChoice(std::clamp(value, 0, AI_DIFFICULTY_CHEATING_COUNT));
+            cheatings[GetTeam()] = std::clamp(value, static_cast<int32_t>(AI_DIFFICULTY_GAME),
+                                              static_cast<int32_t>(AI_DIFFICULTY_CHEATING_BY_LEVEL));
         }
     }
 
@@ -894,9 +896,15 @@ public:
             return;
         }
 
+        /* the cheating goes By level, None ... Insufferable (a team's has Game first) */
+        if (row == ROW_CHEATING) {
+            SetValue(row - row_offset, AiDifficulty_StepCheating(GetValue(row - row_offset), direction, !IsAll()));
+
+            return;
+        }
+
         /* the game's value has no "Game" choice, a team's has it first */
-        const int32_t count =
-            (row == ROW_LEVEL ? AI_DIFFICULTY_LEVEL_COUNT : AI_DIFFICULTY_CHEATING_COUNT) + (IsAll() ? 0 : 1);
+        const int32_t count = AI_DIFFICULTY_LEVEL_COUNT + (IsAll() ? 0 : 1);
 
         SetValue(row - row_offset, (GetValue(row - row_offset) + direction + count) % count);
     }

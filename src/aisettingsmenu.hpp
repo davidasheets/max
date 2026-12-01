@@ -52,7 +52,7 @@ void AiStrategyMenu_Edit();
  * lets the player change them: the level and cheating of the game, or those of one team (or "Game"). The new values are
  * in force from the next computer turn and saved with the game. Campaign and network games show them but keep them.
  * Outside a game (\p in_game false) it has the level and cheating of all computers only, the settings "opponent" and
- * "cheating_computer" that the next game starts with.
+ * "computer_cheating" that the next game starts with.
  */
 void AiDifficultyMenu_Edit(bool in_game);
 

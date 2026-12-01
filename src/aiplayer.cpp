@@ -963,8 +963,7 @@ ThreatMap* AiPlayer::GetThreatMap(int32_t risk_level, int32_t caution_level, boo
         }
 
         if (is_for_attacking) {
-            if (AiDifficulty_GetLevel(player_team) >= OPPONENT_TYPE_MASTER &&
-                AiDifficulty_GetCheating(player_team) >= COMPUTER_CHEATING_LEVEL_SHAMELESS) {
+            if (AiDifficulty_HasCheat(player_team, AI_CHEAT_THREAT_MAP)) {
                 for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
                      it != it_end; ++it) {
                     if (IsAbleToAttack(it->Get(), risk_group_unit, player_team) && (*it).team != player_team) {
@@ -2501,7 +2500,7 @@ bool AiPlayer::IsTargetTeamDefined() const { return (target_team >= PLAYER_TEAM_
 bool AiPlayer::IsTargetTeam(const uint8_t team) const {
     bool result;
 
-    if (AiDifficulty_GetCheating(player_team) >= COMPUTER_CHEATING_LEVEL_INSUFFERABLE) {
+    if (AiDifficulty_HasCheat(player_team, AI_CHEAT_ONE_TARGET)) {
         result = (team == target_team);
 
     } else {
@@ -2516,7 +2515,7 @@ void AiPlayer::DetermineTargetTeam() {
     if (AiTargeting_GetConfig(player_team).mode != AI_TARGETING_CLASSIC) {
         target_team = AiTargeting_ChooseTarget(player_team, target_team, GetTeamClusterCoordinates(player_team));
 
-    } else if (AiDifficulty_GetCheating(player_team) >= COMPUTER_CHEATING_LEVEL_SHAMELESS) {
+    } else if (AiDifficulty_HasCheat(player_team, AI_CHEAT_TARGET_BY_BUILDINGS)) {
         int32_t player_team_points = UnitsManager_TeamInfo[player_team].team_points;
         int32_t team_building_counts[PLAYER_TEAM_MAX];
         int32_t target_team_points;
@@ -2781,8 +2780,7 @@ void AiPlayer::BeginTurn() {
                 }
             }
 
-            if (AiDifficulty_GetLevel(player_team) >= OPPONENT_TYPE_EXPERT &&
-                AiDifficulty_GetCheating(player_team) >= COMPUTER_CHEATING_LEVEL_TOLERABLE) {
+            if (AiDifficulty_HasCheat(player_team, AI_CHEAT_KNOWN_MINES)) {
                 for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
                      it != it_end; ++it) {
                     if ((*it).team != player_team &&

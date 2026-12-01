@@ -15378,20 +15378,20 @@
 			"ru-RU": "Уровень этого компьютерного игрока. «Игра» — уровень игры."
 		},
 		"def3": {
-			"en-US": "How much the computers cheat: Tolerable sees mines and greenhouses (Expert up), Shameless defenses too (Master up), Insufferable keeps one target.",
-			"fr-FR": "Degré de triche des ordinateurs : Tolérable voit mines et serres (Expert et plus), Éhonté les défenses aussi (Maître et plus), Insupportable garde une cible.",
-			"de-DE": "Wie stark die Computer schummeln: Erträglich sieht Minen und Gewächshäuser (ab Experte), Schamlos auch Verteidigung (ab Meister), Unerträglich behält ein Ziel.",
-			"it-IT": "Quanto imbrogliano i computer: Tollerabile vede miniere e serre (da Esperto), Spudorato anche le difese (da Maestro), Insopportabile tiene un solo bersaglio.",
-			"es-ES": "Cuántas trampas hacen los ordenadores: Tolerable ve minas e invernaderos (desde Experto), Descarado también defensas (desde Maestro), Insufrible mantiene un objetivo.",
-			"ru-RU": "Насколько жульничают компьютеры: «Терпимо» видит шахты и теплицы (от Крутого), «Бесстыдно» ещё и оборону (от Мастера), «Невыносимо» держит одну цель."
+			"en-US": "How much the computers cheat. By level: the cheats of the original game, which depend on the level (Expert up know mines and greenhouses and keep one target, Master up see defenses too). The others do not depend on the level: Tolerable sees mines and greenhouses, Shameless defenses and target choice too, Insufferable keeps one target.",
+			"fr-FR": "Degré de triche des ordinateurs. Selon le niveau : les triches du jeu d'origine, qui dépendent du niveau (Expert et plus voient mines et serres et gardent une cible, Maître et plus voient aussi les défenses). Les autres ne dépendent pas du niveau : Tolérable voit mines et serres, Éhonté aussi les défenses et le choix de cible, Insupportable garde une cible.",
+			"de-DE": "Wie stark die Computer schummeln. Nach Stufe: die Tricks des Originalspiels, die von der Stufe abhängen (ab Experte Minen und Gewächshäuser sehen und ein Ziel behalten, ab Meister auch Verteidigung sehen). Die anderen sind stufenunabhängig: Erträglich sieht Minen und Gewächshäuser, Schamlos auch Verteidigung und Zielwahl, Unerträglich behält ein Ziel.",
+			"it-IT": "Quanto imbrogliano i computer. Per livello: gli imbrogli del gioco originale, che dipendono dal livello (da Esperto vedono miniere e serre e tengono un bersaglio, da Maestro anche le difese). Gli altri non dipendono dal livello: Tollerabile vede miniere e serre, Spudorato anche difese e scelta del bersaglio, Insopportabile tiene un solo bersaglio.",
+			"es-ES": "Cuántas trampas hacen los ordenadores. Por nivel: las trampas del juego original, que dependen del nivel (desde Experto ven minas e invernaderos y mantienen un objetivo, desde Maestro también las defensas). Las demás no dependen del nivel: Tolerable ve minas e invernaderos, Descarado también defensas y la elección de objetivo, Insufrible mantiene un objetivo.",
+			"ru-RU": "Насколько компьютеры жульничают. По уровню: читы оригинальной игры, зависящие от уровня (с Эксперта видят шахты и теплицы и держат одну цель, с Мастера видят и оборону). Остальные от уровня не зависят: «Терпимо» видит шахты и теплицы, «Бесстыдно» ещё оборону и выбор цели, «Невыносимо» держит одну цель."
 		},
 		"def4": {
-			"en-US": "The cheating of this computer player. Game means the cheating of the game.",
-			"fr-FR": "La triche de ce joueur ordinateur. Partie signifie la triche de la partie.",
-			"de-DE": "Das Schummeln dieses Computerspielers. Spiel bedeutet das Schummeln des Spiels.",
-			"it-IT": "Gli imbrogli di questo giocatore computer. Partita indica quelli della partita.",
-			"es-ES": "Las trampas de este jugador del ordenador. Partida son las de la partida.",
-			"ru-RU": "Читы этого компьютерного игрока. «Игра» — читы игры."
+			"en-US": "The cheating of this computer player. Game means the cheating of the game. By level follows this player's level, like the original game.",
+			"fr-FR": "La triche de ce joueur ordinateur. Partie signifie la triche de la partie. Selon le niveau suit le niveau de ce joueur, comme le jeu d'origine.",
+			"de-DE": "Das Schummeln dieses Computerspielers. Spiel bedeutet das Schummeln des Spiels. Nach Stufe folgt der Stufe dieses Spielers, wie im Originalspiel.",
+			"it-IT": "Gli imbrogli di questo giocatore computer. Partita indica quelli della partita. Per livello segue il livello di questo giocatore, come il gioco originale.",
+			"es-ES": "Las trampas de este jugador del ordenador. Partida son las de la partida. Por nivel sigue el nivel de este jugador, como el juego original.",
+			"ru-RU": "Читы этого компьютерного игрока. «Игра» — читы игры. «По уровню» следует уровню этого игрока, как в оригинальной игре."
 		},
 		"def5": {
 			"en-US": "The levels cannot be changed in campaign and network games.",
@@ -15416,6 +15416,14 @@
 			"it-IT": "Apre il livello e gli imbrogli di tutti i giocatori computer, con cui inizia la prossima partita. Ogni giocatore computer può averne di propri nella schermata di scelta dei giocatori.",
 			"es-ES": "Abre el nivel y las trampas de todos los jugadores del ordenador, con los que empieza la próxima partida. Cada jugador del ordenador puede tener los suyos en la pantalla de elegir jugadores.",
 			"ru-RU": "Открывает уровень и читы всех компьютерных игроков, с которыми начнётся следующая игра. У каждого компьютерного игрока могут быть свои на экране выбора игроков."
+		},
+		"def9": {
+			"en-US": "By level",
+			"fr-FR": "Selon le niveau",
+			"de-DE": "Nach Stufe",
+			"it-IT": "Per livello",
+			"es-ES": "Por nivel",
+			"ru-RU": "По уровню"
 		}
 	}
 }

@@ -20,7 +20,7 @@ PRESETS = {  # values of the presets as the game reports them (taken from the co
 
 
 LEVELS = ["clueless", "apprentice", "average", "expert", "master", "god"]
-CHEATING = ["none", "tolerable", "shameless", "insufferable"]
+CHEATING = ["none", "tolerable", "shameless", "insufferable", "by_level"]
 
 
 def main():

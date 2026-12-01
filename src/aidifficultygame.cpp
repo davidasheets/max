@@ -51,15 +51,15 @@ void AiDifficulty_SetGameLevel(int32_t level) {
 }
 
 int32_t AiDifficulty_GetSettingsGameCheating() {
-    return std::clamp(ResourceManager_GetSettings()->GetNumericValue("cheating_computer"),
+    return std::clamp(ResourceManager_GetSettings()->GetNumericValue("computer_cheating"),
                       static_cast<int32_t>(COMPUTER_CHEATING_LEVEL_NONE),
-                      static_cast<int32_t>(COMPUTER_CHEATING_LEVEL_INSUFFERABLE));
+                      static_cast<int32_t>(AI_DIFFICULTY_CHEATING_BY_LEVEL));
 }
 
 void AiDifficulty_SetSettingsGameCheating(int32_t cheating) {
     ResourceManager_GetSettings()->SetNumericValue(
-        "cheating_computer", std::clamp(cheating, static_cast<int32_t>(COMPUTER_CHEATING_LEVEL_NONE),
-                                        static_cast<int32_t>(COMPUTER_CHEATING_LEVEL_INSUFFERABLE)));
+        "computer_cheating", std::clamp(cheating, static_cast<int32_t>(COMPUTER_CHEATING_LEVEL_NONE),
+                                        static_cast<int32_t>(AI_DIFFICULTY_CHEATING_BY_LEVEL)));
 }
 
 bool AiDifficulty_IsPerTeamAllowed() { return !Remote_IsNetworkGame; }
@@ -83,9 +83,8 @@ int32_t AiDifficulty_GetSettingsCheating(int32_t team) {
     const int32_t cheating =
         AiDifficulty_FromChoice(ResourceManager_GetSettings()->GetNumericValue(AiDifficulty_CheatingSettings[team]));
 
-    return cheating >= COMPUTER_CHEATING_LEVEL_NONE && cheating <= COMPUTER_CHEATING_LEVEL_INSUFFERABLE
-               ? cheating
-               : AI_DIFFICULTY_GAME;
+    return cheating >= COMPUTER_CHEATING_LEVEL_NONE && cheating <= AI_DIFFICULTY_CHEATING_BY_LEVEL ? cheating
+                                                                                                   : AI_DIFFICULTY_GAME;
 }
 
 void AiDifficulty_SetSettingsLevel(int32_t team, int32_t level) {
@@ -100,7 +99,7 @@ void AiDifficulty_SetSettingsCheating(int32_t team, int32_t cheating) {
     if (team >= PLAYER_TEAM_RED && team < PLAYER_TEAM_ALIEN) {
         ResourceManager_GetSettings()->SetNumericValue(
             AiDifficulty_CheatingSettings[team],
-            cheating >= COMPUTER_CHEATING_LEVEL_NONE && cheating <= COMPUTER_CHEATING_LEVEL_INSUFFERABLE
+            cheating >= COMPUTER_CHEATING_LEVEL_NONE && cheating <= AI_DIFFICULTY_CHEATING_BY_LEVEL
                 ? AiDifficulty_ToChoice(cheating)
                 : 0);
     }
@@ -149,6 +148,8 @@ const char* AiDifficulty_GetCheatingName(int32_t cheating) {
             return _(deeb);
         case COMPUTER_CHEATING_LEVEL_INSUFFERABLE:
             return _(deec);
+        case AI_DIFFICULTY_CHEATING_BY_LEVEL:
+            return _(def9);
         default:
             return _(dee8);
     }

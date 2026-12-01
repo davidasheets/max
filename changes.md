@@ -73,11 +73,14 @@ Contents:
   with their exclusion zones.
 - **Clan and strategy:** chosen for each computer team in custom and hot seat games. "Auto" leaves the choice to the AI.
 - **Level and cheating (#163):** every computer team of a custom or hot seat game can have a level (Clueless to God) and a
-  cheating level (None to Insufferable) of its own, chosen in the Level and Cheating fields of the Choose Player screen;
-  "Game" uses the level of the Options Menu and the cheating level of the game.
-- **Cheating of the game (#163b):** the Options Menu of custom and hot seat games has a Cheating choice (None, Tolerable,
-  Shameless, Insufferable) for all computers, independent of the Computer Opponent level; it is the cheating of every
-  computer team that is set to Game.
+  cheating (By level, None to Insufferable) of its own, chosen in the Level and Cheating fields of the Choose Player
+  screen; "Game" uses the level of the Options Menu and the cheating of the game.
+- **Cheating of the game (#163b, #163c):** the Options Menu of custom and hot seat games has a Cheating choice (By level,
+  None, Tolerable, Shameless, Insufferable) for all computers; it is the cheating of every computer team that is set to
+  Game. By level, the default, is the cheating of the original game (the cheats of Insufferable that the computer's level
+  allows: an Average none of the level dependent ones, an Expert the known mines and greenhouses, a Master or God also the
+  threat map); the other choices do not depend on the level (an Average on Shameless has the threat map and the mine
+  knowledge, an Expert on None no cheat).
 
 ### Loadouts
 - **Purchase loadouts:** Save and Load buttons on the Purchase Menu.
@@ -383,16 +386,16 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   Mobile and Cheap units. These steer the research topic and gold upgrades.
 - **AI strategy:** the strategy dialog on the AI screen, and per team on the choose-player screen.
   - The new Fortress strategy is never picked at random.
-- **AI difficulty (#163):** the AI Difficulty dialog on the AI screen changes the level and cheating level of the game,
+- **AI difficulty (#163):** the AI Difficulty dialog on the AI screen changes the level and cheating of the game,
   or of one computer team (or sets it back to Game), in a game being played.
   - Everything the level decides (what a computer team builds, upgrades, attacks and risks, its build speed, upgrade cost
-    and mine output) uses the level of that team, and the cheating level is that of the team too.
+    and mine output) uses the level of that team, and the cheating is that of the team too.
   - The values are kept in the save file; an older save gives every team the level of the game and the cheating
-    level of the settings at the load, which the save keeps from then on.
+    of the settings at the load, which the save keeps from then on.
   - Campaign, scenario and network games use the values of the game for every computer team and keep them locked.
   - Outside a game (More Preferences from the main menu, AI on the Options Menu) the dialog has the Level and Cheating
     of all computers only, which are the settings the next game starts with (the same as the Options Menu choices).
-  - In a network game the host's cheating level goes with the rules of the game settings packet (protocol 0x0006) and
+  - In a network game the host's cheating (0 to 4) goes with the rules of the game settings packet (protocol 0x0007) and
     is used on every computer for that game, because computer players of a loaded network game are played on every
     computer; a computer that differs is reported by the desync check. The client's own setting is put back after the
     game.
@@ -593,7 +596,7 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   repeatable. Each tick has the same think budget, counted in checks; a building site search uses up a share of it as
   it uses up the time of a tick in a normal game.
   - Settings for each team: economy, research weights, strategy, clan, level and cheating level, loadout and test switches.
-  - A game can set the cheating level of all teams (`cheating`).
+  - A game can set the cheating of all teams (`cheating`, with `by_level` as the default).
   - Path searches run on the game thread, which is faster than handing each one to the worker thread and waiting.
   - Can start from a save, and can stop early once one team leads clearly.
   - A team entry with `human` makes that team a human player that nobody plays (#109): the helpers of a human team

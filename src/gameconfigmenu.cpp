@@ -101,7 +101,7 @@ void GameConfigMenu::Init() {
     ini_endturn = settings->GetNumericValue("endturn");
     ini_start_gold = settings->GetNumericValue("start_gold");
     ini_opponent = settings->GetNumericValue("opponent");
-    ini_cheating_computer = settings->GetNumericValue("cheating_computer");
+    ini_cheating_computer = settings->GetNumericValue("computer_cheating");
 
     if (game_mode != GAME_CONFIG_MENU_GAME_MODE_3 && game_mode != GAME_CONFIG_MENU_GAME_MODE_4) {
         ini_victory_type = settings->GetNumericValue("victory_type");
@@ -760,7 +760,7 @@ bool GameConfigMenu::ProcessCheating(int32_t input) {
 
     cheating_button->PlaySound();
 
-    AiDifficulty_SetSettingsGameCheating((AiDifficulty_GetSettingsGameCheating() + 1) % AI_DIFFICULTY_CHEATING_COUNT);
+    AiDifficulty_SetSettingsGameCheating(AiDifficulty_StepCheating(AiDifficulty_GetSettingsGameCheating(), 1, false));
 
     DrawCheatingControl();
     win_draw(window->id);
@@ -918,7 +918,7 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("endturn", ini_endturn);
     settings->SetNumericValue("start_gold", ini_start_gold);
     settings->SetNumericValue("opponent", ini_opponent);
-    settings->SetNumericValue("cheating_computer", ini_cheating_computer);
+    settings->SetNumericValue("computer_cheating", ini_cheating_computer);
 
     if (game_mode != GAME_CONFIG_MENU_GAME_MODE_3 && game_mode != GAME_CONFIG_MENU_GAME_MODE_4) {
         settings->SetNumericValue("victory_type", ini_victory_type);
