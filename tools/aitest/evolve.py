@@ -1221,16 +1221,22 @@ def gene_name(gene):
     return "research_" + gene.key[len("ai_research_"):] if gene.key.startswith("ai_research_") else gene.key
 
 
-def write_ablation(root, space, opts, state):
+def write_ablation(root, space, opts, state, candidate=None):
     """ablation.json: a versus_first spec whose base arm is the best candidate and whose other arms are the best candidate
     with ONE changed value put back to Balanced (one arm per changed value), on the search's maps with 12 seeds. It shows
     which values carry the result. make_experiment.py must accept it: it is run on it (into a temporary file) to check
     and print the game count. Returns the spec path, or None."""
-    best = eligible_best(state, opts, 1)
-    if not best:
-        print("ablation: no candidate with enough games yet")
-        return None
-    _, cid = best[0]
+    if candidate:
+        if candidate not in state["candidates"]:
+            print("ablation: the search has no candidate %s" % candidate)
+            return None
+        cid = candidate
+    else:
+        best = eligible_best(state, opts, 1)
+        if not best:
+            print("ablation: no candidate with enough games yet")
+            return None
+        _, cid = best[0]
     weights = state["candidates"][cid]["weights"]
     genes = [g for g in space.genes if weights[g.key] != g.default]
     if space.strategy_gene and weights.get("strategy"):
@@ -1459,6 +1465,8 @@ def main():
                                                          "min-improvement for N rounds (0 = off); --generations is the cap")
     parser.add_argument("--min-improvement", type=float, help="the improvement that counts for --until-stable (default 0.02)")
     parser.add_argument("--jump", type=float, help="chance that a mutated value jumps to a random level (default 0.3)")
+    parser.add_argument("--candidate", help="with --ablation: the candidate id to test (default: the best one), e.g. a "
+                                            "candidate that did best in the confirm test")
     parser.add_argument("--ablation", metavar="NAME", help="write results/evolve/NAME/ablation.json (the best candidate "
                                                            "with one changed value put back to Balanced per arm) and exit")
     parser.add_argument("--confirm", action="store_true", help="after the search ends play confirm.json and write its report")
@@ -1479,7 +1487,7 @@ def main():
         for key, value in OLD_STATE_OPTIONS.items():
             state["options"].setdefault(key, value)
         space = Space(state["options"]["strategy_gene"], state["options"]["mutation"].get("values"))
-        return 0 if write_ablation(os.path.dirname(state_path), space, state["options"], state) else 1
+        return 0 if write_ablation(os.path.dirname(state_path), space, state["options"], state, args.candidate) else 1
     if not args.spec:
         parser.error("a spec file is needed (or --ablation NAME)")
 

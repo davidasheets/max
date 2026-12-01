@@ -178,3 +178,24 @@ points).
 
 Next: confirm.json (the best 3 against Balanced on 4 maps the search did not use), ablation.json (which of the values
 carry the result), and continuing start2 with the yardstick stopping rule.
+
+## start2 confirm test (2026-12-01)
+
+The best 3 candidates of start2 against Balanced, versus_first (one candidate and three Balanced teams per game), on 4
+maps the search did not use (SNOW_3, GREEN_6, DESERT_5, CRATER_5), 12 seeds, 150 turns, 576 games, no failures.
+Differences to the Balanced teams of the same games (relative assets, relative points; a team wins when it has the
+highest relative assets + relative points; 25% would be even):
+
+| candidate | search games | assets | points | assets + points | wins | point lead |
+|---|---|---|---|---|---|---|
+| g06_c03 | 96 | +0.10 ± 0.05 | +0.33 ± 0.09 | +0.43 ± 0.12 | 37% | 39% |
+| g09_c03 | 48 | +0.05 ± 0.05 | +0.24 ± 0.09 | +0.29 ± 0.12 | 42% | 43% |
+| g11_c17 (best.json) | 16 | +0.07 ± 0.04 | -0.04 ± 0.09 | +0.03 ± 0.12 | 29% | 28% |
+
+- g06_c03 holds up on new maps (ahead on all four) and is the candidate for an "Evolved" preset: Balanced plus
+  surplus raw/fuel/gold 1, stockpile 50, Economy first, defense orders 2, artillery, eco-sphere share 3, attack
+  gathering 75, Points chase, Eco-sphere cover, factory spare 6.
+- g11_c17, the search's best.json after only 16 games, was luck: no gain on points, a small one on assets. It also
+  lacks Points chase, the value both good candidates share. The long-played candidate is the trustworthy one.
+- Next: the ablation test of g06_c03 (`evolve.py --ablation start2 --candidate g06_c03`, 12 arms, 1,152 games) to see
+  which of its 12 values carry the result; then the preset.
