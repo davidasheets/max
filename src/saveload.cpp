@@ -51,6 +51,7 @@
 #include "savequeue.hpp"
 #include "autounits.hpp"
 #include "turnsummary.hpp"
+#include "sentryfire.hpp"
 #include "settings.hpp"
 #include "smartfile.hpp"
 #include "surveycoordination.hpp"
@@ -604,6 +605,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         MaxMaterial_Clear();
         ControlGroups_Clear();
         FactoryRally_Clear();
+        SentryFire_Clear();
 
         return false;
     }
@@ -739,6 +741,13 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
             FactoryRally_Clear();
         }
 
+        if (extensions.contains("sentry_buildings")) {
+            (void)SentryFire_LoadState(extensions["sentry_buildings"].dump());
+
+        } else {
+            SentryFire_Clear();
+        }
+
     } catch (const std::exception& e) {
         SDL_Log("Save file extensions are damaged (%s).", e.what());
 
@@ -759,6 +768,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         MaxMaterial_Clear();
         ControlGroups_Clear();
         FactoryRally_Clear();
+        SentryFire_Clear();
     }
 
     return states_kept;
@@ -1182,6 +1192,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["max_material"] = nlohmann::json::parse(MaxMaterial_SaveState());
             extensions["control_groups"] = nlohmann::json::parse(ControlGroups_SaveState());
             extensions["factory_rally"] = nlohmann::json::parse(FactoryRally_SaveState());
+            extensions["sentry_buildings"] = nlohmann::json::parse(SentryFire_SaveState());
             /* units in the middle of an action continue after a load, see SaveLoad_LoadUnitStates() */
             extensions["unit_states"] = 1;
 

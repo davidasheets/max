@@ -840,7 +840,7 @@ the feature existed.
 
 ### Rules dialog
 
-The Rules... button opens the rules, on four pages. In a game the dialog edits the game being played (the rows marked
+The Rules... button opens the rules, on six pages. In a game the dialog edits the game being played (the rows marked
 "game" below, which new games take from the settings); from the main menu or the Options Menu it edits the settings new
 games start with. A rule that the game cannot have (a campaign, scenario or training game, a game saved before the rule
 existed, and every rule in a running network game) is dimmed and cannot be changed. The Automation switches for auto units that
@@ -852,13 +852,17 @@ avoid fire and for coordinated surveyors, and the Safety rows, are preferences, 
 | Victory | For turns | `eliminate_turns` (game, 2) | the number of turns in a row |
 | Victory | Human players too | `eliminate_humans` (game, 0) | the rule eliminates human players as well |
 | Units and buildings | Repair units upgrade | `repair_upgrades` (game, 0) | see Repair units upgrade units |
-| Units and buildings | Supply busy builders | `supply_busy_builders` (game, 1) | see Material for builders at work |
-| Units and buildings | Bulldozer pile fix | `bulldozer_pile_fix` (game, 1) | see Bulldozer pile fix |
-| Units and buildings | Hit clearing bulldozers | `target_clearing_bulldozers` (game, 1) | see Hit clearing bulldozers |
-| Units and buildings | Line builders wait | `line_builders_wait` (game, 1) | see Line builders wait |
-| Units and buildings | Pick up builders | `transport_builders` (game, 1) | see Pick up builders |
 | Units and buildings | Factories keep progress | `factory_keeps_progress` (game, 1) | see Factories keep progress |
 | Units and buildings | Use spare mining | `mining_spare_capacity` (game, 1) | see Use spare mining |
+| Builders | Supply busy builders | `supply_busy_builders` (game, 1) | see Material for builders at work |
+| Builders | Bulldozer pile fix | `bulldozer_pile_fix` (game, 1) | see Bulldozer pile fix |
+| Builders | Hit clearing bulldozers | `target_clearing_bulldozers` (game, 1) | see Hit clearing bulldozers |
+| Builders | Line builders wait | `line_builders_wait` (game, 1) | see Line builders wait |
+| Builders | Pick up builders | `transport_builders` (game, 1) | see Pick up builders |
+| Combat | Turrets can abort attack | `turrets_abort_attack` (game, 0) | see Stop button for turrets (works in network games too) |
+| Combat | Turrets target buildings | `turrets_target_buildings` (game, 0) | see Sentry fire at buildings (not in network games) |
+| Combat | Units target buildings | `units_target_buildings` (game, 0) | see Sentry fire at buildings (not in network games) |
+| Combat | Building attack button | `building_attack_button` (game, 0) | see Sentry fire at buildings (dimmed unless one of the two rules above is on) |
 | Automation | Auto bulldozers | `auto_bulldozers` (game, 1) | see Auto bulldozers |
 | Automation | Auto repair | `auto_repair` (game, 1) | see Auto repair units |
 | Automation | Auto supply | `auto_supply` (game, 1) | see Auto supply trucks |
@@ -874,7 +878,7 @@ avoid fire and for coordinated surveyors, and the Safety rows, are preferences, 
 
 The check box **Original game** in More Preferences (`original_game` in `OPTIONS`, 0 by default; it is saved with a
 game like the rules, a save without it loads with it off, and in a network game it is the host's choice, shown greyed out) switches every rule
-of the Rules dialog off at once: all the switches (Repair units upgrade to Use spare mining, the four Auto rows and
+of the Rules dialog off at once: all the switches (Repair units upgrade to Use spare mining, the four Combat rows, the four Auto rows and
 Auto units avoid fire, Auto abandon action and Coordinated surveyors) read as off and Eliminate at units reads as off (0), so the game plays
 as the original game. The Safety rows (Remove lost units, Safe AI turn save, Autosave backups) guard against bugs and stay as you set
 them. Your choices in the Rules dialog are not changed. While the box is checked the dialog still opens, but every
@@ -1412,6 +1416,37 @@ turret, artillery turret or missile launcher of yours that you ordered to attack
 attack is over, with the order of the Sentry button. A turret that was on sentry before the order goes back to it anyway; the
 switch also puts back the turret that you had taken off sentry. It does not apply to computer players, and it is not used in
 network games, where the end of an attack is simulated on every computer.
+
+### Stop button for turrets
+
+With Turrets can abort attack (`turrets_abort_attack`, Rules, Combat page; off by default) a turret of yours that is
+attacking a target it has not destroyed has a **Stop** button (key 7) in its menu. The turret normally stays locked on
+its target until that is destroyed or out of sight. Stop ends the attack: the turret goes back on sentry if the attack
+began from sentry (or if Turrets back on sentry is set), else it waits for orders and can attack something else at once.
+The rule works in network games too, the stop is sent like the order that started the attack.
+
+### Sentry fire at buildings
+
+Turrets target buildings (`turrets_target_buildings`) and Units target buildings (`units_target_buildings`), both off
+by default, make your units on sentry fire at enemy buildings. Sentry normally reacts only to enemy units; with these
+rules, when you end the turn each of your turrets (first rule) or land and sea units (second rule) on sentry that has
+shots and ammo left fires them, at an enemy unit in range first, otherwise at an enemy building in range that you can
+see. Buildings are taken in this order: armed buildings that can hit your units or buildings (and so are a threat),
+other armed buildings, factories, mining stations, power, other buildings, connectors and platforms last; a building
+that the shots can destroy goes before one they cannot, then the most damaged one, the nearest, the lowest id. A
+connector or a platform that holds an enemy complex together (its removal splits the complex) counts as a factory.
+Units that stand where they are: only targets in range from the unit's square count, nothing moves. Units shoot in the
+order of their ids, a unit that destroyed its target goes on with the next one (at most 8 targets a turn), and the unit
+is back on sentry at the end. Air units, mines, commandos and anti-aircraft turrets do not take part. Computer players
+keep their AI and do not use these rules. The rules are not used in network games, where the end of an attack is
+simulated on every computer.
+
+With Building attack button (`building_attack_button`, off by default, needs one of the two rules above) units and
+turrets that can attack ground targets get a **BLD ATK** button (key 8, next to Sentry). Only the units that you put on
+sentry with BLD ATK fire at buildings at the end of the turn, their status reads "Sentry (buildings)"; the Sentry button
+is again the plain sentry of the original game (Sentry on a unit in BLD ATK mode switches the mode off). The mode is
+saved with the game ("sentry_buildings" in the extension block of the save). Without the button, every unit of the
+chosen kind on sentry takes part.
 
 ### Auto badge
 

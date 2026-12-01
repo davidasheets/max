@@ -60,6 +60,10 @@ void LineBuilders_SetOn(bool on);
 void TransportBuilders_SetOn(bool on);
 void FactoryProgress_SetOn(bool on);
 void MiningSpare_SetOn(bool on);
+void TurretsAbortAttack_SetOn(bool on);
+void TurretsTargetBuildings_SetOn(bool on);
+void UnitsTargetBuildings_SetOn(bool on);
+void BuildingAttackButton_SetOn(bool on);
 void AutoBulldozers_SetOn(bool on);
 
 /* Game rule: "Original game" ("original_game" in OPTIONS, the checkbox of the More Preferences dialog). While it is on,
@@ -150,6 +154,30 @@ bool RepairUpgrade_LoadState(const std::string& text);
  * moved mining away from material where free capacity was there. Kept like the rules above.
  */
 [[nodiscard]] bool MiningSpare_IsOn();
+
+/* Game rule: a turret of a human player that attacked a unit or building without destroying it has a Stop button, it
+ * ends the attack ("turrets_abort_attack" in OPTIONS, off by default), see sentryfire.hpp. Kept like the rules above;
+ * the order of the button reaches the other players of a network game like the order of a click, so the rule works
+ * there.
+ */
+[[nodiscard]] bool TurretsAbortAttack_IsOn();
+
+/* Game rule: when the human player ends the turn, every turret on sentry that has shots left fires them, at an enemy
+ * unit in range or else at an enemy building in range ("turrets_target_buildings" in OPTIONS, off by default), see
+ * sentryfire.hpp. Kept like the rules above. It acts on the computer of the player only: it is off in network games.
+ */
+[[nodiscard]] bool TurretsTargetBuildings_IsOn();
+
+/* Game rule: the same for the mobile units on sentry that can attack ground targets ("units_target_buildings" in
+ * OPTIONS, off by default). Off in network games.
+ */
+[[nodiscard]] bool UnitsTargetBuildings_IsOn();
+
+/* Game rule: units and turrets that can attack ground targets have a BLD ATK button next to Sentry, only units in that
+ * sentry mode fire at buildings at the end of the turn ("building_attack_button" in OPTIONS, off by default); it only
+ * does something while one of the two rules above is on.
+ */
+[[nodiscard]] bool BuildingAttackButton_IsOn();
 
 /* Game rule: a bulldozer of a human player has an Auto button, it then clears the debris it can see and brings the
  * material to a complex on its own ("auto_bulldozers" in OPTIONS), see taskautobulldozer.hpp. Saved with the rules

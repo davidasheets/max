@@ -37,6 +37,8 @@ void GameManager_DrawUnitSelector(uint8_t* buffer, int32_t pitch, int32_t offset
 bool GameManager_RefreshOrders(uint16_t team, bool check_production);
 void GameManager_HandleTurnTimer();
 void GameManager_DebugEndTurn();
+/* The order a click on an enemy makes: the unit attacks the unit or building on the square (items 145 and 146). */
+void GameManager_OrderAttack(UnitInfo* unit, int32_t grid_x, int32_t grid_y);
 void GameManager_ProcessState(bool process_tick, bool clear_mouse_events = true);
 bool GameManager_ProcessTick(bool render_screen);
 void GameManager_GuiSwitchTeam(uint16_t team);

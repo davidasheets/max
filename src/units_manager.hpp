@@ -89,13 +89,17 @@ int32_t UnitsManager_GetStealthChancePercentage(UnitInfo* unit1, UnitInfo* unit2
  * decide whether they can hit the target use it.
  */
 Point UnitsManager_GetTargetPosition(UnitInfo* attacker, UnitInfo* target);
+
+/* The square of \p target that \p unit aims at: the square of a building nearest to the unit, the square of a unit. */
+Point UnitsManager_GetAttackPosition(UnitInfo* unit1, UnitInfo* unit2);
 SmartPointer<UnitInfo> UnitsManager_SpawnUnit(ResourceID unit_type, uint16_t team, int32_t grid_x, int32_t grid_y,
                                               UnitInfo* parent);
 void UnitsManager_ProcessOrders();
 void UnitsManager_NewOrderWhileScaling(UnitInfo* unit);
 void UnitsManager_SetNewOrderInt(UnitInfo* unit, const UnitOrderType order, const UnitOrderStateType state);
 /* A turret of a human player whose attack is over goes back on sentry when the "auto_sentry_turrets" preference is on
- * (item 143); the order is the one of the Sentry button. Not in network games.
+ * (item 143); the order is the one of the Sentry button. Not in network games. A unit that the end of the turn pass of
+ * sentryfire.hpp ordered to shoot goes back on sentry whatever the preference says.
  */
 void UnitsManager_ReturnTurretToSentry(UnitInfo* unit);
 void UnitsManager_SetNewOrder(UnitInfo* unit, const UnitOrderType order, const UnitOrderStateType state);

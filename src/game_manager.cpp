@@ -81,6 +81,7 @@
 #include "resource_manager.hpp"
 #include "saveloadmenu.hpp"
 #include "savequeue.hpp"
+#include "sentryfire.hpp"
 #include "settings.hpp"
 #include "sound_manager.hpp"
 #include "survey.hpp"
@@ -999,6 +1000,9 @@ bool GameManager_RefreshOrders(uint16_t team, bool check_production) {
      */
     if (is_player && !Remote_IsNetworkGame) {
         AutoUnits_RunEndTurnPass(team);
+
+        /* the turrets and units on sentry that shoot at the end of the turn (items 145 and 146) */
+        SentryFire_RunEndTurnPass(team);
     }
 
     Access_RenewAttackOrders(UnitsManager_MobileLandSeaUnits, team);
@@ -5563,6 +5567,9 @@ void GameManager_SetUnitOrder(const UnitOrderType order, const UnitOrderStateTyp
                               int32_t grid_y) {
     GameManager_DeinitPopupButtons(false);
 
+    /* the unit is on sentry, or attacks and was on sentry before (turrets, item 144) */
+    const bool from_sentry = SentryFire_IsAttackFromSentry(unit);
+
     if (order == ORDER_MOVE_TO_ATTACK) {
         UnitInfo* target = Access_GetAttackTarget(unit, grid_x, grid_y);
 
@@ -5602,11 +5609,22 @@ void GameManager_SetUnitOrder(const UnitOrderType order, const UnitOrderStateTyp
     AutoScout_Stop(unit);
     Follow_Stop(unit);
     unit->RemoveTasks();
+
+    /* items 144 to 147: a new order ends the BLD ATK mode, an attack of a unit that was on sentry remembers it */
+    SentryFire_OrderGiven(unit, order == ORDER_MOVE_TO_ATTACK && from_sentry);
+
     UnitsManager_SetNewOrder(unit, order, state);
 
     if (GameManager_SelectedUnit == unit) {
         GameManager_UpdateInfoDisplay(&*GameManager_SelectedUnit);
     }
+}
+
+void GameManager_OrderAttack(UnitInfo* unit, int32_t grid_x, int32_t grid_y) {
+    unit->move_to_grid_x = grid_x;
+    unit->move_to_grid_y = grid_y;
+
+    GameManager_SetUnitOrder(ORDER_MOVE_TO_ATTACK, ORDER_STATE_EXECUTING_ORDER, unit, grid_x, grid_y);
 }
 
 bool GameManager_IsValidStartingPosition(int32_t grid_x, int32_t grid_y) {
@@ -9946,6 +9964,11 @@ SmartString GameManager_GetUnitStatusMessage(UnitInfo* unit) {
 
     } else {
         message = GameManager_OrderStatusMessages[unit->GetOrder()];
+
+        if (unit->GetOrder() == ORDER_SENTRY && unit->team == GameManager_PlayerTeam &&
+            SentryFire_IsBuildingMode(unit)) {
+            message = _(deb0);
+        }
 
         if ((unit->GetOrder() == ORDER_AWAIT || unit->GetOrder() == ORDER_MOVE) &&
             unit->team == GameManager_PlayerTeam) {

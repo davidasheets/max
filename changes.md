@@ -105,13 +105,17 @@ All rules are kept in saves. A rule missing from an older save loads with its de
 | Pick up builders | `transport_builders` | On | Air and sea transports pick up a builder waiting in its finished building (#18). |
 | Factories keep progress | `factory_keeps_progress` | On | Done on a building factory's menu keeps the unit in progress. |
 | Use spare mining | `mining_spare_capacity` | On | A complex short of a resource uses its mines' free capacity first. The original often cut material mining by mistake. |
+| Turrets can abort attack | `turrets_abort_attack` | Off | An attacking turret has a Stop button; it goes back on sentry if the attack began there (#144). Works in network games. |
+| Turrets target buildings | `turrets_target_buildings` | Off | At the end of the turn a turret on sentry fires its remaining shots at an enemy unit in range, else at a building, the most dangerous first (#145). Not in network games. |
+| Units target buildings | `units_target_buildings` | Off | The same for land and sea units on sentry, with the same code (#146). Not in network games. |
+| Building attack button | `building_attack_button` | Off | A BLD ATK button next to Sentry: only units on sentry set with it fire at buildings; status "Sentry (buildings)" (#147). Needs #145 or #146. |
 | Auto bulldozers / Auto repair / Auto supply / Auto scouting | `auto_bulldozers`, `auto_repair`, `auto_supply`, `auto_scouting` | On | Allow the auto units of section 4. |
 | Auto units avoid fire | `auto_units_avoid_danger` | On | Auto units keep out of known enemy fire (#51). |
 | Auto abandon action | `auto_units_abandon_action` | On | An auto unit in the middle of a job in enemy fire gives it up and leaves (#67). |
 | Remove lost units | `repair_lost_units` | On | Loading repairs map entries of units that no longer exist, left by older versions (#36). |
 | Safe AI turn save | `safe_save` | On | A save asked for during computer turns, or while units move, waits for a calm moment. Saves are deterministic (#2). |
 
-The Rules dialog has four pages: Victory, Units and buildings, Automation, Safety. It is reachable from More
+The Rules dialog has six pages: Victory, Units and buildings, Builders, Combat, Automation, Safety. It is reachable from More
 Preferences and from the custom game options. In a running game it edits that game.
 
 **Rules in network games (#102):** the rules, `original_game` included, are sent to all players of a network game with

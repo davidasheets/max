@@ -65,6 +65,8 @@ add_executable(
     attackmarkers.cpp
     ../src/attackmarkers.cpp
     mousewheel.cpp
+    sentrytargets.cpp
+    ../src/sentrytargets.cpp
     networkrules.cpp
     ../src/networkrules.cpp
     ../src/net_packet.cpp

@@ -41,6 +41,10 @@ static bool LineBuilders_On;
 static bool TransportBuilders_On;
 static bool FactoryProgress_On;
 static bool MiningSpare_On;
+static bool TurretsAbortAttack_On;
+static bool TurretsTargetBuildings_On;
+static bool UnitsTargetBuildings_On;
+static bool BuildingAttackButton_On;
 static bool AutoBulldozers_On;
 static bool AutoRepair_On;
 static bool AutoSupply_On;
@@ -58,6 +62,10 @@ static constexpr bool LineBuilders_DefaultOn{true};
 static constexpr bool TransportBuilders_DefaultOn{true};
 static constexpr bool FactoryProgress_DefaultOn{true};
 static constexpr bool MiningSpare_DefaultOn{true};
+static constexpr bool TurretsAbortAttack_DefaultOn{false};
+static constexpr bool TurretsTargetBuildings_DefaultOn{false};
+static constexpr bool UnitsTargetBuildings_DefaultOn{false};
+static constexpr bool BuildingAttackButton_DefaultOn{false};
 static constexpr bool AutoBulldozers_DefaultOn{true};
 static constexpr bool AutoRepair_DefaultOn{true};
 static constexpr bool AutoSupply_DefaultOn{true};
@@ -76,6 +84,10 @@ void RepairUpgrade_InitOff() {
     TransportBuilders_On = false;
     FactoryProgress_On = false;
     MiningSpare_On = false;
+    TurretsAbortAttack_On = false;
+    TurretsTargetBuildings_On = false;
+    UnitsTargetBuildings_On = false;
+    BuildingAttackButton_On = false;
     OriginalGame_On = OriginalGame_DefaultOn;
     /* not rules of the game but helps for the player: every game can have them, see the IsAvailable() functions */
     AutoBulldozers_On = AutoBulldozers_DefaultOn;
@@ -100,6 +112,10 @@ void RepairUpgrade_InitDefaults() {
         TransportBuilders_On = TransportBuilders_DefaultOn;
         FactoryProgress_On = FactoryProgress_DefaultOn;
         MiningSpare_On = MiningSpare_DefaultOn;
+        TurretsAbortAttack_On = TurretsAbortAttack_DefaultOn;
+        TurretsTargetBuildings_On = TurretsTargetBuildings_DefaultOn;
+        UnitsTargetBuildings_On = UnitsTargetBuildings_DefaultOn;
+        BuildingAttackButton_On = BuildingAttackButton_DefaultOn;
     }
 }
 
@@ -120,6 +136,10 @@ void RepairUpgrade_Init() {
         TransportBuilders_On = ResourceManager_GetSettings()->GetNumericValue("transport_builders") != 0;
         FactoryProgress_On = ResourceManager_GetSettings()->GetNumericValue("factory_keeps_progress") != 0;
         MiningSpare_On = ResourceManager_GetSettings()->GetNumericValue("mining_spare_capacity") != 0;
+        TurretsAbortAttack_On = ResourceManager_GetSettings()->GetNumericValue("turrets_abort_attack") != 0;
+        TurretsTargetBuildings_On = ResourceManager_GetSettings()->GetNumericValue("turrets_target_buildings") != 0;
+        UnitsTargetBuildings_On = ResourceManager_GetSettings()->GetNumericValue("units_target_buildings") != 0;
+        BuildingAttackButton_On = ResourceManager_GetSettings()->GetNumericValue("building_attack_button") != 0;
         OriginalGame_On = ResourceManager_GetSettings()->GetNumericValue("original_game") != 0;
     }
 
@@ -159,6 +179,10 @@ bool Rules_GetStoredSwitch(const char* key) {
                                       {"transport_builders", &TransportBuilders_On},
                                       {"factory_keeps_progress", &FactoryProgress_On},
                                       {"mining_spare_capacity", &MiningSpare_On},
+                                      {"turrets_abort_attack", &TurretsAbortAttack_On},
+                                      {"turrets_target_buildings", &TurretsTargetBuildings_On},
+                                      {"units_target_buildings", &UnitsTargetBuildings_On},
+                                      {"building_attack_button", &BuildingAttackButton_On},
                                       {"auto_bulldozers", &AutoBulldozers_On},
                                       {"auto_repair", &AutoRepair_On},
                                       {"auto_supply", &AutoSupply_On},
@@ -212,6 +236,14 @@ bool FactoryProgress_IsOn() { return Rules_IsOn(FactoryProgress_On); }
 
 bool MiningSpare_IsOn() { return Rules_IsOn(MiningSpare_On); }
 
+bool TurretsAbortAttack_IsOn() { return Rules_IsOn(TurretsAbortAttack_On); }
+
+bool TurretsTargetBuildings_IsOn() { return Rules_IsOn(TurretsTargetBuildings_On); }
+
+bool UnitsTargetBuildings_IsOn() { return Rules_IsOn(UnitsTargetBuildings_On); }
+
+bool BuildingAttackButton_IsOn() { return Rules_IsOn(BuildingAttackButton_On); }
+
 bool AutoBulldozers_IsOn() { return Rules_IsOn(AutoBulldozers_On); }
 
 bool AutoBulldozers_IsAvailable() { return !Remote_IsNetworkGame; }
@@ -252,6 +284,14 @@ void FactoryProgress_SetOn(bool on) { FactoryProgress_On = on; }
 
 void MiningSpare_SetOn(bool on) { MiningSpare_On = on; }
 
+void TurretsAbortAttack_SetOn(bool on) { TurretsAbortAttack_On = on; }
+
+void TurretsTargetBuildings_SetOn(bool on) { TurretsTargetBuildings_On = on; }
+
+void UnitsTargetBuildings_SetOn(bool on) { UnitsTargetBuildings_On = on; }
+
+void BuildingAttackButton_SetOn(bool on) { BuildingAttackButton_On = on; }
+
 void AutoBulldozers_SetOn(bool on) { AutoBulldozers_On = on; }
 
 bool RepairUpgrade_CanUpgrade(UnitInfo* repair_unit, UnitInfo* unit) {
@@ -291,6 +331,10 @@ std::string RepairUpgrade_SaveState() {
     data["transport_builders"] = TransportBuilders_On ? 1 : 0;
     data["factory_keeps_progress"] = FactoryProgress_On ? 1 : 0;
     data["mining_spare_capacity"] = MiningSpare_On ? 1 : 0;
+    data["turrets_abort_attack"] = TurretsAbortAttack_On ? 1 : 0;
+    data["turrets_target_buildings"] = TurretsTargetBuildings_On ? 1 : 0;
+    data["units_target_buildings"] = UnitsTargetBuildings_On ? 1 : 0;
+    data["building_attack_button"] = BuildingAttackButton_On ? 1 : 0;
     data["auto_bulldozers"] = AutoBulldozers_On ? 1 : 0;
     data["auto_repair"] = AutoRepair_On ? 1 : 0;
     data["auto_supply"] = AutoSupply_On ? 1 : 0;
@@ -320,6 +364,10 @@ bool RepairUpgrade_LoadState(const std::string& text) {
             TransportBuilders_On = read("transport_builders", TransportBuilders_DefaultOn);
             FactoryProgress_On = read("factory_keeps_progress", FactoryProgress_DefaultOn);
             MiningSpare_On = read("mining_spare_capacity", MiningSpare_DefaultOn);
+            TurretsAbortAttack_On = read("turrets_abort_attack", TurretsAbortAttack_DefaultOn);
+            TurretsTargetBuildings_On = read("turrets_target_buildings", TurretsTargetBuildings_DefaultOn);
+            UnitsTargetBuildings_On = read("units_target_buildings", UnitsTargetBuildings_DefaultOn);
+            BuildingAttackButton_On = read("building_attack_button", BuildingAttackButton_DefaultOn);
             AutoBulldozers_On = read("auto_bulldozers", AutoBulldozers_DefaultOn);
             AutoRepair_On = read("auto_repair", AutoRepair_DefaultOn);
             AutoSupply_On = read("auto_supply", AutoSupply_DefaultOn);

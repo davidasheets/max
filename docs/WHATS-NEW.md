@@ -29,6 +29,9 @@ A short tour for players, screen by screen. Everything new can be switched off, 
   go there (or to the nearest free square).
 - **Turrets back on sentry** (Controls, off by default): a turret that you ordered to attack goes back on sentry when
   the attack is over.
+- **Turret and sentry rules** (Rules > Combat, all off by default): a Stop button ends a turret's attack; turrets and
+  land and sea units on sentry fire at enemy buildings in range at the end of your turn, the most dangerous first (not
+  in network games); a BLD ATK button next to Sentry picks which units do it.
 - **Top bar.** Move continues every unit that still has a path; Tasks lists unfinished things (waiting builders, idle
   builders and surveyors, idle factories, damaged units ...) and jumps to them; End Turn can ask first.
 - **Cycle buttons.** Next to Play/Pause: pick a kind (W waiting builders, B idle builders, S idle surveyors, D damaged,

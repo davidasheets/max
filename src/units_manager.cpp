@@ -54,6 +54,7 @@
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "smartlist.hpp"
+#include "sentryfire.hpp"
 #include "sound_manager.hpp"
 #include "survey.hpp"
 #include "taskautobulldozer.hpp"
@@ -154,6 +155,8 @@ static void UnitsManager_Popup_OnClick_AutoSupply(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_AutoScout(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_PerformFollow(UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_Follow(ButtonID bid, UnitInfo* unit);
+static void UnitsManager_Popup_OnClick_StopAttack(ButtonID bid, UnitInfo* unit);
+static void UnitsManager_Popup_OnClick_BuildingSentry(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_Rally(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_DeployMasterBuilder(UnitInfo* unit);
 static bool UnitsManager_PursueEnemy(UnitInfo* unit);
@@ -180,7 +183,6 @@ static bool UnitsManager_IsReactionPending(SmartList<UnitInfo>* units, UnitInfo*
 static AirPath* UnitsManager_GetMissilePath(UnitInfo* unit);
 static void UnitsManager_InitUnitPath(UnitInfo* unit);
 static bool UnitsManager_IsAttackScheduled();
-static Point UnitsManager_GetAttackPosition(UnitInfo* unit1, UnitInfo* unit2);
 static bool UnitsManager_CheckDelayedReactions(uint16_t team);
 
 static void UnitsManager_ProcessOrderAwait(UnitInfo* unit);
@@ -403,6 +405,13 @@ UnitValues* UnitsManager_GetCurrentUnitValues(CTInfo* team_info, ResourceID unit
 void UnitsManager_Popup_OnClick_Sentry(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
     GameManager_UpdateDrawBounds();
+
+    /* item 147: a unit in the BLD ATK mode stays on sentry, now the plain one */
+    if (SentryFire_SentryButtonClick(unit)) {
+        GameManager_UpdateInfoDisplay(unit);
+
+        return;
+    }
 
     unit->path = nullptr;
     unit->disabled_reaction_fire = false;
@@ -662,6 +671,7 @@ void UnitsManager_Popup_OnClick_Empty(ButtonID bid, UnitInfo* unit) { GameManage
 void UnitsManager_Popup_OnClick_Manual(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
     unit->disabled_reaction_fire = !unit->disabled_reaction_fire;
+    unit->sentry_buildings = false;
 
     if (unit->GetOrder() == ORDER_SENTRY) {
         UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
@@ -718,6 +728,11 @@ void UnitsManager_Popup_InitCommons(UnitInfo* unit, struct PopupButtons* buttons
         UnitsManager_RegisterButton(buttons, false, _(6c45), '7', &UnitsManager_Popup_OnClick_Stop);
     }
 
+    /* item 144: the Stop button of a turret that attacks, '7' is free in its popup */
+    if (buttons->popup_count < UNITINFO_MAX_POPUP_BUTTON_COUNT && SentryFire_IsStopAvailable(unit)) {
+        UnitsManager_RegisterButton(buttons, false, _(6c45), '7', &UnitsManager_Popup_OnClick_StopAttack);
+    }
+
     if (unit->IsUpgradeAvailable()) {
         UnitsManager_RegisterButton(buttons, false, _(7fef), '5', &UnitsManager_Popup_OnClick_Upgrade);
         UnitsManager_RegisterButton(buttons, false, _(97a2), '6', &UnitsManager_Popup_OnClick_UpgradeAll);
@@ -725,11 +740,23 @@ void UnitsManager_Popup_InitCommons(UnitInfo* unit, struct PopupButtons* buttons
 
     if (unit->flags & SENTRY_UNIT) {
         if (unit->GetUnitType() != COMMANDO) {
+            /* item 147: with the BLD ATK button the Sentry button is pressed for the plain sentry only, BLD ATK is
+             * next to it and has the key B (the digit 8 is the one of Sentry, which comes first)
+             */
+            const bool building_button = SentryFire_IsBuildingButtonAvailable(unit);
+            const bool building_mode = SentryFire_IsBuildingMode(unit);
+
             if (unit->GetOrder() == ORDER_SENTRY) {
-                UnitsManager_RegisterButton(buttons, true, _(0cf6), '8', &UnitsManager_Popup_OnClick_Sentry);
+                UnitsManager_RegisterButton(buttons, !building_mode, _(0cf6), '8', &UnitsManager_Popup_OnClick_Sentry);
 
             } else if (unit->GetOrder() == ORDER_AWAIT) {
                 UnitsManager_RegisterButton(buttons, false, _(524e), '8', &UnitsManager_Popup_OnClick_Sentry);
+            }
+
+            if (building_button && (unit->GetOrder() == ORDER_SENTRY || unit->GetOrder() == ORDER_AWAIT) &&
+                buttons->popup_count + 1 < UNITINFO_MAX_POPUP_BUTTON_COUNT) {
+                UnitsManager_RegisterButton(buttons, building_mode, _(deaf), '8',
+                                            &UnitsManager_Popup_OnClick_BuildingSentry);
             }
         }
 
@@ -767,6 +794,24 @@ void UnitsManager_Popup_OnClick_Follow(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
 
     Follow_PopupClick(unit);
+}
+
+void UnitsManager_Popup_OnClick_StopAttack(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+    GameManager_UpdateDrawBounds();
+
+    SentryFire_StopAttack(unit);
+}
+
+void UnitsManager_Popup_OnClick_BuildingSentry(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+    GameManager_UpdateDrawBounds();
+
+    unit->auto_survey = false;
+    AutoBulldozer_Stop(unit);
+    Follow_Stop(unit);
+
+    SentryFire_BuildingButtonClick(unit);
 }
 
 void UnitsManager_Popup_OnClick_Done(ButtonID bid, UnitInfo* unit) { UnitsManager_PerformAction(unit); }
@@ -2325,8 +2370,16 @@ void UnitsManager_SetNewOrderInt(UnitInfo* unit, const UnitOrderType order, cons
 static bool UnitsManager_IsAutoSentryTurret(UnitInfo* unit) {
     const ResourceID type = unit->GetUnitType();
 
+    if (unit->hits <= 0 || UnitsManager_TeamInfo[unit->team].team_type != TEAM_TYPE_PLAYER) {
+        return false;
+    }
+
+    /* the shots of the end of the turn (items 145 and 146, never in network games) */
+    if (SentryFire_ReturnsToSentry(unit)) {
+        return true;
+    }
+
     return !Remote_IsNetworkGame && (type == GUNTURRT || type == ANTIAIR || type == ARTYTRRT || type == ANTIMSSL) &&
-           unit->hits > 0 && UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER &&
            ResourceManager_GetSettings()->GetNumericValue("auto_sentry_turrets") != 0;
 }
 
@@ -2335,12 +2388,19 @@ void UnitsManager_ReturnTurretToSentry(UnitInfo* unit) {
         return;
     }
 
+    const bool was_shooting = unit->sentry_fire;
+
     unit->path = nullptr;
+    unit->sentry_fire = false;
 
     UnitsManager_SetNewOrder(unit, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
 
     if (GameManager_SelectedUnit == unit) {
         GameManager_UpdateInfoDisplay(unit);
+    }
+
+    if (was_shooting && unit->shots > 0) {
+        SentryFire_Continue(unit);
     }
 }
 
@@ -4167,7 +4227,7 @@ bool UnitsManager_PursueEnemy(UnitInfo* unit) {
                     enemy_unit = nullptr;
 
                 } else if (unit->shots <= 0 && UnitsManager_IsAutoSentryTurret(unit)) {
-                    /* item 143: a turret that is out of shots this turn ends its attack */
+                    /* items 143, 145, 146: a unit that is out of shots this turn ends its attack */
                     enemy_unit = nullptr;
                 }
 

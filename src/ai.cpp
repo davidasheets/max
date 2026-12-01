@@ -49,6 +49,7 @@
 #include "remote.hpp"
 #include "repairupgrade.hpp"
 #include "resource_manager.hpp"
+#include "sentryfire.hpp"
 #include "settings.hpp"
 #include "surveycoordination.hpp"
 #include "task_manager.hpp"
@@ -503,6 +504,7 @@ void Ai_Init() {
     Follow_Clear();
     ControlGroups_Clear();
     FactoryRally_Clear();
+    SentryFire_Clear();
     /* the turn overview of an earlier game in this session must not show in a new one (item 57) */
     TurnSummary_Clear();
 

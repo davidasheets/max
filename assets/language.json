@@ -14760,6 +14760,102 @@
 			"it-IT": "Sì: una tua torretta a cui hai ordinato di attaccare (cannone, antiaerea, artiglieria o lanciamissili) torna di guardia da sola quando l'attacco è finito. No: aspetta ordini. Non nelle partite in rete.",
 			"es-ES": "Sí: una torreta tuya a la que ordenaste atacar (cañón, antiaérea, artillería o lanzamisiles) vuelve a ponerse en guardia sola cuando termina el ataque. No: espera órdenes. No en partidas en red.",
 			"ru-RU": "Да: ваша башня, которой вы приказали атаковать (пушка, зенитка, артиллерия или ракетная установка), сама возвращается на стражу после атаки. Нет: она ждёт приказов. Не в сетевых играх."
+		},
+		"dea4": {
+			"en-US": "Combat",
+			"fr-FR": "Combat",
+			"de-DE": "Kampf",
+			"it-IT": "Combattimento",
+			"es-ES": "Combate",
+			"ru-RU": "Бой"
+		},
+		"dea5": {
+			"en-US": "Builders",
+			"fr-FR": "Constructeurs",
+			"de-DE": "Bauer",
+			"it-IT": "Costruttori",
+			"es-ES": "Constructores",
+			"ru-RU": "Строители"
+		},
+		"dea6": {
+			"en-US": "Turrets can abort attack",
+			"fr-FR": "Tourelles interrompent l'attaque",
+			"de-DE": "Türme brechen Angriff ab",
+			"it-IT": "Torrette interrompono l'attacco",
+			"es-ES": "Torretas abortan ataque",
+			"ru-RU": "Башни прерывают атаку"
+		},
+		"dea7": {
+			"en-US": "Yes: a turret of yours that attacks a unit or building without destroying it has a Stop button, which ends the attack. The turret then goes back on sentry if it was on sentry before the attack (or if Turrets back on sentry is set), else it waits for orders, and can attack something else at once. No: it stays locked on its target until the target is destroyed or gone.",
+			"fr-FR": "Oui : une tourelle à vous qui attaque une unité ou un bâtiment sans le détruire a un bouton Stop qui met fin à l'attaque. La tourelle se remet alors en faction si elle l'était avant l'attaque (ou si Tourelles en faction est activé), sinon elle attend des ordres, et peut aussitôt attaquer autre chose. Non : elle reste verrouillée sur sa cible jusqu'à ce que la cible soit détruite ou partie.",
+			"de-DE": "Ja: Ein Turm von Ihnen, der eine Einheit oder ein Gebäude angreift, ohne es zu zerstören, hat eine Stopp-Taste, die den Angriff beendet. Der Turm geht dann wieder auf Wache, wenn er vor dem Angriff auf Wache war (oder wenn Türme zurück auf Wache gewählt ist), sonst wartet er auf Befehle und kann sofort etwas anderes angreifen. Nein: Er bleibt auf sein Ziel fixiert, bis es zerstört oder weg ist.",
+			"it-IT": "Sì: una tua torretta che attacca un'unità o un edificio senza distruggerlo ha un pulsante Stop che termina l'attacco. La torretta torna poi di guardia se lo era prima dell'attacco (o se Torrette di nuovo di guardia è attivo), altrimenti aspetta ordini e può attaccare subito altro. No: resta agganciata al bersaglio finché non è distrutto o scomparso.",
+			"es-ES": "Sí: una torreta tuya que ataca una unidad o un edificio sin destruirlo tiene un botón Stop que termina el ataque. La torreta vuelve entonces a ponerse en guardia si lo estaba antes del ataque (o si Torretas de nuevo en guardia está activado); si no, espera órdenes y puede atacar otra cosa de inmediato. No: sigue fijada en su objetivo hasta que se destruye o desaparece.",
+			"ru-RU": "Да: у вашей башни, которая атакует юнит или здание и не уничтожает его, есть кнопка Стоп, прекращающая атаку. Затем башня снова встаёт на стражу, если стояла на страже до атаки (или включено «Башни снова на страже»), иначе ждёт приказов и может сразу атаковать другую цель. Нет: она остаётся нацеленной на цель, пока та не будет уничтожена или не исчезнет."
+		},
+		"dea9": {
+			"en-US": "Turrets target buildings",
+			"fr-FR": "Tourelles visent bâtiments",
+			"de-DE": "Türme zielen auf Gebäude",
+			"it-IT": "Torrette mirano edifici",
+			"es-ES": "Torretas atacan edificios",
+			"ru-RU": "Башни бьют по зданиям"
+		},
+		"deaa": {
+			"en-US": "Yes: when you end the turn, every turret of yours on sentry that has shots left fires them, at an enemy unit in range, or else at an enemy building in range: first armed buildings (those that can hit your units or buildings first), then factories (and connectors that hold an enemy complex together), mining stations, power, other buildings and connectors last. Only what you can see counts. Not in network games.",
+			"fr-FR": "Oui : quand vous finissez le tour, chaque tourelle à vous en faction qui a encore des tirs les utilise sur une unité ennemie à portée, sinon sur un bâtiment ennemi à portée : d'abord les bâtiments armés (ceux qui peuvent toucher vos unités ou bâtiments en premier), puis les usines (et les connecteurs qui tiennent un complexe ennemi ensemble), les stations minières, l'énergie, les autres bâtiments et les connecteurs en dernier. Seul ce que vous voyez compte. Pas dans les parties en réseau.",
+			"de-DE": "Ja: Wenn Sie den Zug beenden, feuert jeder Turm von Ihnen auf Wache, der noch Schüsse hat, auf eine feindliche Einheit in Reichweite oder sonst auf ein feindliches Gebäude in Reichweite: zuerst bewaffnete Gebäude (zuerst die, die Ihre Einheiten oder Gebäude treffen können), dann Fabriken (und Verbinder, die einen feindlichen Komplex zusammenhalten), Bergbaustationen, Energie, andere Gebäude und zuletzt Verbinder. Nur was Sie sehen, zählt. Nicht in Netzwerkspielen.",
+			"it-IT": "Sì: quando finisci il turno, ogni tua torretta di guardia che ha ancora colpi li spara contro un'unità nemica a portata, altrimenti contro un edificio nemico a portata: prima gli edifici armati (prima quelli che possono colpire le tue unità o i tuoi edifici), poi le fabbriche (e i connettori che tengono unito un complesso nemico), le stazioni minerarie, l'energia, gli altri edifici e per ultimi i connettori. Conta solo ciò che vedi. Non nelle partite in rete.",
+			"es-ES": "Sí: al terminar el turno, cada torreta tuya en guardia que aún tenga disparos los usa contra una unidad enemiga al alcance o, si no hay, contra un edificio enemigo al alcance: primero los edificios armados (primero los que pueden alcanzar tus unidades o edificios), luego las fábricas (y los conectores que mantienen unido un complejo enemigo), las estaciones mineras, la energía, otros edificios y los conectores al final. Solo cuenta lo que ves. No en partidas en red.",
+			"ru-RU": "Да: когда вы завершаете ход, каждая ваша башня на страже, у которой остались выстрелы, стреляет по вражескому юниту в радиусе, а если его нет, по вражескому зданию в радиусе: сначала вооружённые здания (раньше те, что могут поразить ваши юниты или здания), затем заводы (и соединители, удерживающие вражеский комплекс), шахты, энергия, прочие здания и в последнюю очередь соединители. Учитывается только то, что вы видите. Не в сетевых играх."
+		},
+		"deab": {
+			"en-US": "Units target buildings",
+			"fr-FR": "Unités visent bâtiments",
+			"de-DE": "Einheiten zielen auf Gebäude",
+			"it-IT": "Unità mirano edifici",
+			"es-ES": "Unidades atacan edificios",
+			"ru-RU": "Юниты бьют по зданиям"
+		},
+		"deac": {
+			"en-US": "Yes: the same for your land and sea units on sentry that can attack ground targets: at the end of the turn they fire the shots they have left at a target in range, enemy units first, then buildings in the order of Turrets target buildings. They do not move, only targets in range from where they stand count. Not in network games.",
+			"fr-FR": "Oui : la même chose pour vos unités terrestres et navales en faction qui peuvent attaquer des cibles au sol : à la fin du tour, elles tirent leurs tirs restants sur une cible à portée, les unités ennemies d'abord, puis les bâtiments dans l'ordre de Tourelles visent bâtiments. Elles ne bougent pas, seules les cibles à portée de leur position comptent. Pas dans les parties en réseau.",
+			"de-DE": "Ja: Dasselbe für Ihre Land- und Seeeinheiten auf Wache, die Bodenziele angreifen können: Am Ende des Zuges feuern sie ihre restlichen Schüsse auf ein Ziel in Reichweite, zuerst feindliche Einheiten, dann Gebäude in der Reihenfolge von Türme zielen auf Gebäude. Sie bewegen sich nicht, nur Ziele in Reichweite von ihrem Standort zählen. Nicht in Netzwerkspielen.",
+			"it-IT": "Sì: lo stesso per le tue unità di terra e di mare di guardia che possono attaccare bersagli a terra: a fine turno sparano i colpi rimasti contro un bersaglio a portata, prima le unità nemiche, poi gli edifici nell'ordine di Torrette mirano edifici. Non si muovono, contano solo i bersagli a portata da dove si trovano. Non nelle partite in rete.",
+			"es-ES": "Sí: lo mismo para tus unidades terrestres y navales en guardia que pueden atacar objetivos en tierra: al final del turno disparan los disparos que les quedan contra un objetivo al alcance, primero unidades enemigas y luego edificios en el orden de Torretas atacan edificios. No se mueven, solo cuentan los objetivos al alcance desde donde están. No en partidas en red.",
+			"ru-RU": "Да: то же для ваших наземных и морских юнитов на страже, способных атаковать наземные цели: в конце хода они стреляют оставшимися выстрелами по цели в радиусе, сначала по вражеским юнитам, затем по зданиям в порядке правила «Башни бьют по зданиям». Они не двигаются, учитываются только цели в радиусе с их места. Не в сетевых играх."
+		},
+		"dead": {
+			"en-US": "Building attack button",
+			"fr-FR": "Bouton d'attaque de bâtiments",
+			"de-DE": "Gebäudeangriff-Taste",
+			"it-IT": "Pulsante attacco edifici",
+			"es-ES": "Botón de ataque a edificios",
+			"ru-RU": "Кнопка атаки зданий"
+		},
+		"deae": {
+			"en-US": "Yes: units and turrets that can attack ground targets get a BLD ATK button next to Sentry. Only units on sentry that were put there with BLD ATK fire at buildings at the end of the turn (see Turrets target buildings and Units target buildings); the Sentry button is then the plain sentry of the original game. Needs one of those two rules.",
+			"fr-FR": "Oui : les unités et tourelles qui peuvent attaquer des cibles au sol ont un bouton ATQ BAT à côté de Faction. Seules les unités en faction mises là avec ATQ BAT tirent sur les bâtiments à la fin du tour (voir Tourelles visent bâtiments et Unités visent bâtiments) ; le bouton Faction est alors la faction simple du jeu d'origine. Demande l'une de ces deux règles.",
+			"de-DE": "Ja: Einheiten und Türme, die Bodenziele angreifen können, bekommen neben Wache eine Taste GEB ANG. Nur Einheiten auf Wache, die mit GEB ANG dorthin gestellt wurden, feuern am Zugende auf Gebäude (siehe Türme zielen auf Gebäude und Einheiten zielen auf Gebäude); die Wache-Taste ist dann die einfache Wache des Originalspiels. Braucht eine dieser beiden Regeln.",
+			"it-IT": "Sì: le unità e le torrette che possono attaccare bersagli a terra hanno un pulsante ATT EDI accanto a Guardia. Solo le unità di guardia messe lì con ATT EDI sparano agli edifici a fine turno (vedi Torrette mirano edifici e Unità mirano edifici); il pulsante Guardia è allora la guardia semplice del gioco originale. Richiede una di queste due regole.",
+			"es-ES": "Sí: las unidades y torretas que pueden atacar objetivos en tierra tienen un botón ATQ EDI junto a Guardia. Solo las unidades en guardia puestas ahí con ATQ EDI disparan a edificios al final del turno (ver Torretas atacan edificios y Unidades atacan edificios); el botón Guardia es entonces la guardia simple del juego original. Necesita una de esas dos reglas.",
+			"ru-RU": "Да: у юнитов и башен, способных атаковать наземные цели, рядом с «Страж» появляется кнопка АТК ЗД. Только юниты на страже, поставленные туда кнопкой АТК ЗД, стреляют по зданиям в конце хода (см. «Башни бьют по зданиям» и «Юниты бьют по зданиям»); кнопка «Страж» тогда обычная стража оригинальной игры. Нужно одно из этих двух правил."
+		},
+		"deaf": {
+			"en-US": "BLD ATK",
+			"fr-FR": "ATQ BAT",
+			"de-DE": "GEB ANG",
+			"it-IT": "ATT EDI",
+			"es-ES": "ATQ EDI",
+			"ru-RU": "АТК ЗД"
+		},
+		"deb0": {
+			"en-US": "Sentry (buildings)",
+			"fr-FR": "Faction (bâtiments)",
+			"de-DE": "Wache (Gebäude)",
+			"it-IT": "Guardia (edifici)",
+			"es-ES": "Guardia (edificios)",
+			"ru-RU": "Страж (здания)"
 		}
 	}
 }

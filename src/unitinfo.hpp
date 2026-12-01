@@ -252,6 +252,8 @@ public:
     UnitValues* GetBaseValues() const;
     bool IsDetectedByTeam(uint16_t team) const;
     Complex* GetComplex() const { return complex.Get(); }
+    /// The buildings and connectors this building is connected to (the neighbours in its complex).
+    void GetConnectedBuildings(std::vector<UnitInfo*>& buildings);
     int32_t GetLayingState() const;
     void SetLayingState(int32_t state);
     void ClearPins();
@@ -476,6 +478,14 @@ public:
     int16_t follow_dx;
     int16_t follow_dy;
     bool follow_pick;
+    /* items 144 to 147 (sentryfire.hpp): sentry_buildings = the unit is on sentry in the BLD ATK mode, it also fires at
+     * buildings at the end of the turn (saved); attack_from_sentry = the unit attacked from sentry, the Stop button
+     * or the end of the attack puts it back there; sentry_fire = the end of the turn pass ordered this attack. The last
+     * two are not saved
+     */
+    bool sentry_buildings;
+    bool attack_from_sentry;
+    bool sentry_fire;
     uint8_t research_topic;
     uint8_t moved;
     bool bobbed;

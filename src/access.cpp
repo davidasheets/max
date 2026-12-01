@@ -36,6 +36,7 @@
 #include "remote.hpp"
 #include "repairupgrade.hpp"
 #include "resource_manager.hpp"
+#include "sentryfire.hpp"
 #include "settings.hpp"
 #include "survey.hpp"
 #include "unit.hpp"
@@ -2311,7 +2312,7 @@ static bool Access_IsTaskEventPending(const UnitInfo& unit) {
            (unit.GetOrder() == ORDER_MOVE && unit.GetOrderState() != ORDER_STATE_EXECUTING_ORDER) ||
            (unit.GetOrder() == ORDER_MOVE_TO_UNIT && unit.GetOrderState() != ORDER_STATE_EXECUTING_ORDER) ||
            (unit.GetOrder() == ORDER_MOVE_TO_ATTACK && unit.GetOrderState() != ORDER_STATE_EXECUTING_ORDER) ||
-           unit.GetOrderState() == ORDER_STATE_INIT;
+           unit.GetOrderState() == ORDER_STATE_INIT || SentryFire_IsPending(unit);
 }
 
 bool Access_AreTeamEventsPending(uint16_t team) {

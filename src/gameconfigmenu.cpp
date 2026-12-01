@@ -116,6 +116,10 @@ void GameConfigMenu::Init() {
     ini_transport_builders = settings->GetNumericValue("transport_builders");
     ini_factory_keeps_progress = settings->GetNumericValue("factory_keeps_progress");
     ini_mining_spare_capacity = settings->GetNumericValue("mining_spare_capacity");
+    ini_turrets_abort_attack = settings->GetNumericValue("turrets_abort_attack");
+    ini_turrets_target_buildings = settings->GetNumericValue("turrets_target_buildings");
+    ini_units_target_buildings = settings->GetNumericValue("units_target_buildings");
+    ini_building_attack_button = settings->GetNumericValue("building_attack_button");
     ini_auto_bulldozers = settings->GetNumericValue("auto_bulldozers");
     ini_auto_repair = settings->GetNumericValue("auto_repair");
     ini_auto_supply = settings->GetNumericValue("auto_supply");
@@ -849,6 +853,10 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("transport_builders", ini_transport_builders);
     settings->SetNumericValue("factory_keeps_progress", ini_factory_keeps_progress);
     settings->SetNumericValue("mining_spare_capacity", ini_mining_spare_capacity);
+    settings->SetNumericValue("turrets_abort_attack", ini_turrets_abort_attack);
+    settings->SetNumericValue("turrets_target_buildings", ini_turrets_target_buildings);
+    settings->SetNumericValue("units_target_buildings", ini_units_target_buildings);
+    settings->SetNumericValue("building_attack_button", ini_building_attack_button);
     settings->SetNumericValue("auto_bulldozers", ini_auto_bulldozers);
     settings->SetNumericValue("auto_repair", ini_auto_repair);
     settings->SetNumericValue("auto_supply", ini_auto_supply);

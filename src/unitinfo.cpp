@@ -177,6 +177,9 @@ UnitInfo::UnitInfo()
       follow_dx(0),
       follow_dy(0),
       follow_pick(false),
+      sentry_buildings(false),
+      attack_from_sentry(false),
+      sentry_fire(false),
       research_topic(false),
       moved(0),
       bobbed(false),
@@ -279,6 +282,9 @@ UnitInfo::UnitInfo(ResourceID unit_type, uint16_t team, uint16_t id, uint8_t ang
       follow_dx(0),
       follow_dy(0),
       follow_pick(false),
+      sentry_buildings(false),
+      attack_from_sentry(false),
+      sentry_fire(false),
       research_topic(false),
       moved(0),
       bobbed(false),
@@ -440,6 +446,9 @@ UnitInfo::UnitInfo(const UnitInfo& other)
       follow_dx(other.follow_dx),
       follow_dy(other.follow_dy),
       follow_pick(false),
+      sentry_buildings(false),
+      attack_from_sentry(false),
+      sentry_fire(false),
       research_topic(other.research_topic),
       moved(other.moved),
       bobbed(other.bobbed),
@@ -2059,6 +2068,21 @@ UnitInfo* UnitInfo::GetConnectedBuilding(uint32_t connector) {
     }
 
     return result;
+}
+
+void UnitInfo::GetConnectedBuildings(std::vector<UnitInfo*>& buildings) {
+    for (const uint32_t connector :
+         {CONNECTOR_NORTH_LEFT, CONNECTOR_NORTH_RIGHT, CONNECTOR_EAST_TOP, CONNECTOR_EAST_BOTTOM, CONNECTOR_SOUTH_RIGHT,
+          CONNECTOR_SOUTH_LEFT, CONNECTOR_WEST_BOTTOM, CONNECTOR_WEST_TOP}) {
+        if (connectors & connector) {
+            UnitInfo* const building = GetConnectedBuilding(connector);
+
+            if (building && building != this &&
+                std::find(buildings.begin(), buildings.end(), building) == buildings.end()) {
+                buildings.push_back(building);
+            }
+        }
+    }
 }
 
 void UnitInfo::AttachComplex(Complex* complex) {
@@ -5006,6 +5030,9 @@ void UnitInfo::ChangeTeam(uint16_t target_team) {
     follow_dx = 0;
     follow_dy = 0;
     follow_pick = false;
+    sentry_buildings = false;
+    attack_from_sentry = false;
+    sentry_fire = false;
     flags |= UnitsManager_TeamInfo[target_team].team_units->unit_flags;
     color_cycling_lut = UnitsManager_TeamInfo[target_team].team_units->color_index_table;
 

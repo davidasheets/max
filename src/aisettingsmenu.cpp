@@ -1574,10 +1574,19 @@ class RulesModel : public SettingsPagesModel {
                                      ELIMINATION_MAX_TURNS, "eliminate_units", GROUP_ELIMINATION),
                   SettingsRow_Switch("eliminate_humans", 0, SETTINGS_TEXT(d7a4), SETTINGS_TEXT(d7a7), -1,
                                      "eliminate_units", GROUP_ELIMINATION)}},
+                /* The rules of the units and buildings are on three pages, and the turrets have one: no page has more
+                 * rows than the dialog shows with its information box (8 and the Page row), and the Builders page has
+                 * room for the rules of constructors that come.
+                 */
                 {SETTINGS_TEXT(ddff),
                  {SettingsRow_Switch("repair_upgrades", 0, SETTINGS_TEXT(d7c9), SETTINGS_TEXT(d7ca), -1, nullptr,
                                      GROUP_RULES),
-                  SettingsRow_Switch("supply_busy_builders", 1, SETTINGS_TEXT(d7cb), SETTINGS_TEXT(d7cc), -1, nullptr,
+                  SettingsRow_Switch("factory_keeps_progress", 1, SETTINGS_TEXT(dd71), SETTINGS_TEXT(dd72), -1, nullptr,
+                                     GROUP_RULES),
+                  SettingsRow_Switch("mining_spare_capacity", 1, SETTINGS_TEXT(dd73), SETTINGS_TEXT(dd74), -1, nullptr,
+                                     GROUP_RULES)}},
+                {SETTINGS_TEXT(dea5),
+                 {SettingsRow_Switch("supply_busy_builders", 1, SETTINGS_TEXT(d7cb), SETTINGS_TEXT(d7cc), -1, nullptr,
                                      GROUP_RULES),
                   SettingsRow_Switch("bulldozer_pile_fix", 1, SETTINGS_TEXT(d7cd), SETTINGS_TEXT(d7ce), -1, nullptr,
                                      GROUP_RULES),
@@ -1586,11 +1595,16 @@ class RulesModel : public SettingsPagesModel {
                   SettingsRow_Switch("line_builders_wait", 1, SETTINGS_TEXT(de32), SETTINGS_TEXT(de33), -1, nullptr,
                                      GROUP_RULES),
                   SettingsRow_Switch("transport_builders", 1, SETTINGS_TEXT(d887), SETTINGS_TEXT(d888), -1, nullptr,
-                                     GROUP_RULES),
-                  SettingsRow_Switch("factory_keeps_progress", 1, SETTINGS_TEXT(dd71), SETTINGS_TEXT(dd72), -1, nullptr,
-                                     GROUP_RULES),
-                  SettingsRow_Switch("mining_spare_capacity", 1, SETTINGS_TEXT(dd73), SETTINGS_TEXT(dd74), -1, nullptr,
                                      GROUP_RULES)}},
+                {SETTINGS_TEXT(dea4),
+                 {SettingsRow_Switch("turrets_abort_attack", 0, SETTINGS_TEXT(dea6), SETTINGS_TEXT(dea7), -1, nullptr,
+                                     GROUP_RULES),
+                  SettingsRow_Switch("turrets_target_buildings", 0, SETTINGS_TEXT(dea9), SETTINGS_TEXT(deaa), -1,
+                                     nullptr, GROUP_RULES),
+                  SettingsRow_Switch("units_target_buildings", 0, SETTINGS_TEXT(deab), SETTINGS_TEXT(deac), -1, nullptr,
+                                     GROUP_RULES),
+                  SettingsRow_Switch("building_attack_button", 0, SETTINGS_TEXT(dead), SETTINGS_TEXT(deae), -1,
+                                     "turrets_target_buildings", GROUP_RULES)}},
                 {SETTINGS_TEXT(de00),
                  {SettingsRow_Switch("auto_bulldozers", 1, SETTINGS_TEXT(dd75), SETTINGS_TEXT(dd76), -1, nullptr,
                                      GROUP_AUTO_BULLDOZERS),
@@ -1641,6 +1655,18 @@ protected:
         const std::string_view key = row.setting ? row.setting : "";
 
         return key == "repair_lost_units" || key == "safe_save" || key == "autosave_backups";
+    }
+
+    /* the building attack button needs one of the two rules that shoot at buildings: the row is dimmed while both are
+     * off (it has the first one as its switch, the second one is checked here)
+     */
+    [[nodiscard]] bool IsActive(int32_t row) const override {
+        if (!IsPageRow(row) && SDL_strcmp(GetRowData(row).setting, "building_attack_button") == 0) {
+            return !IsRowLocked(GetRowData(row)) &&
+                   (GetSetting("turrets_target_buildings") != 0 || GetSetting("units_target_buildings") != 0);
+        }
+
+        return SettingsPagesModel::IsActive(row);
     }
 
     [[nodiscard]] bool IsRowLocked(const SettingsRow& row) const override {
@@ -1715,6 +1741,10 @@ public:
             TransportBuilders_SetOn(GetSetting("transport_builders") != 0);
             FactoryProgress_SetOn(GetSetting("factory_keeps_progress") != 0);
             MiningSpare_SetOn(GetSetting("mining_spare_capacity") != 0);
+            TurretsAbortAttack_SetOn(GetSetting("turrets_abort_attack") != 0);
+            TurretsTargetBuildings_SetOn(GetSetting("turrets_target_buildings") != 0);
+            UnitsTargetBuildings_SetOn(GetSetting("units_target_buildings") != 0);
+            BuildingAttackButton_SetOn(GetSetting("building_attack_button") != 0);
         }
 
         if (!auto_bulldozers_locked) {
