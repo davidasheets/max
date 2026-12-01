@@ -51,8 +51,10 @@ void AiStrategyMenu_Edit();
 /* Lists the computer players of the game being played ("all computers" first) with their level and cheating level and
  * lets the player change them: the level and cheating of the game, or those of one team (or "Game"). The new values are
  * in force from the next computer turn and saved with the game. Campaign and network games show them but keep them.
+ * Outside a game (\p in_game false) it has the level and cheating of all computers only, the settings "opponent" and
+ * "cheating_computer" that the next game starts with.
  */
-void AiDifficultyMenu_Edit();
+void AiDifficultyMenu_Edit(bool in_game);
 
 /* The Loadouts button of the Custom Game Menu: a saved loadout (see loadout.hpp) or "AI choice" for each computer team
  * of the new game, kept in the settings. Warns when a chosen loadout costs more than the game's starting credits.

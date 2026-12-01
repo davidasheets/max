@@ -101,7 +101,8 @@ void OriginalGame_SetOn(bool on);
 [[nodiscard]] bool Rules_GetStoredSwitch(const char* key);
 
 /* The value the game being played has stored for any key of NetworkRules_GetFields() (the switches, "original_game",
- * the elimination values): what the desync check of a network game compares.
+ * the elimination values, the cheating level of the computer players "cheating_computer"): what the desync check of a
+ * network game compares.
  */
 [[nodiscard]] int32_t Rules_GetStateValue(const char* key);
 

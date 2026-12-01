@@ -685,6 +685,10 @@ public:
  * players (the level and cheating of the game) or one team, which can have values of its own or follow the game. The
  * new values are in force from the next computer turn and saved with the game. Campaign and network games keep the
  * values they started with.
+ *
+ * Outside a game (More Preferences from the main menu, AI on the Options Menu) there are no computer players: the
+ * dialog has only the two rows of all computers, which are the settings "opponent" and "cheating_computer" the next
+ * game starts with (the Options Menu shows the same level and its Cheating choice the same cheating).
  */
 class AiDifficultyModel : public AiSettingsModel {
     enum : int32_t { ROW_TEAM, ROW_LEVEL, ROW_CHEATING, ROW_COUNT };
@@ -699,7 +703,10 @@ class AiDifficultyModel : public AiSettingsModel {
     const int32_t original_game_cheating;
     const std::array<int32_t, PLAYER_TEAM_ALIEN> original_levels;
     const std::array<int32_t, PLAYER_TEAM_ALIEN> original_cheatings;
+    const bool in_game;
     const bool locked;
+    /* the rows of the dialog start at ROW_LEVEL outside a game, there is no row to choose a computer player */
+    const int32_t row_offset;
     mutable std::string text;
 
     [[nodiscard]] static std::array<int32_t, PLAYER_TEAM_ALIEN> GetTeamValues(bool cheating) {
@@ -716,20 +723,22 @@ class AiDifficultyModel : public AiSettingsModel {
     [[nodiscard]] bool IsAll() const { return !AiTeams_IsTeam(GetTeam()); }
 
 public:
-    AiDifficultyModel()
+    explicit AiDifficultyModel(bool in_game)
         : game_level(AiDifficulty_GetGameLevel()),
-          game_cheating(AiDifficulty_GetGameCheating()),
+          game_cheating(in_game ? AiDifficulty_GetGameCheating() : AiDifficulty_GetSettingsGameCheating()),
           levels(GetTeamValues(false)),
           cheatings(GetTeamValues(true)),
           original_game_level(game_level),
           original_game_cheating(game_cheating),
           original_levels(levels),
           original_cheatings(cheatings),
-          locked(!Ai_IsCustomGameSetup()) {
+          in_game(in_game),
+          locked(in_game && !Ai_IsCustomGameSetup()),
+          row_offset(in_game ? 0 : 1) {
         teams.push_back(AI_TEAMS_ALL);
 
         for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
-            if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER) {
+            if (in_game && UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER) {
                 teams.push_back(team);
             }
         }
@@ -737,7 +746,7 @@ public:
 
     [[nodiscard]] int32_t GetComputerCount() const { return static_cast<int32_t>(teams.size()) - 1; }
 
-    /* gives the changed values to the game */
+    /* gives the changed values to the game, or to the settings of the next game outside a game */
     void Apply() const {
         if (locked) {
             return;
@@ -748,7 +757,16 @@ public:
         }
 
         if (game_cheating != original_game_cheating) {
-            AiDifficulty_SetGameCheating(game_cheating);
+            if (in_game) {
+                AiDifficulty_SetGameCheating(game_cheating);
+
+            } else {
+                AiDifficulty_SetSettingsGameCheating(game_cheating);
+            }
+        }
+
+        if (!in_game) {
+            return;
         }
 
         for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
@@ -763,14 +781,18 @@ public:
     }
 
     [[nodiscard]] const char* GetTitle() const override { return _(deef); }
-    [[nodiscard]] int32_t GetRowCount() const override { return ROW_COUNT; }
+    [[nodiscard]] int32_t GetRowCount() const override { return ROW_COUNT - row_offset; }
 
     [[nodiscard]] const char* GetLabel(int32_t row) const override {
+        row += row_offset;
+
         return row == ROW_TEAM ? _(d74f) : row == ROW_LEVEL ? _(deed) : _(deee);
     }
 
     [[nodiscard]] std::string GetText(int32_t row) const override {
         const int32_t team = GetTeam();
+
+        row += row_offset;
 
         if (row == ROW_TEAM) {
             return AiTeams_IsTeam(team) ? std::format("{} {}: {}", _(d751), team + 1, menu_get_team_color_name(team))
@@ -796,6 +818,8 @@ public:
     }
 
     [[nodiscard]] const char* GetDescription(int32_t row) const override {
+        row += row_offset;
+
         if (row == ROW_TEAM) {
             return IsAll() ? _(d752) : _(def7);
         }
@@ -812,6 +836,8 @@ public:
     }
 
     [[nodiscard]] int32_t GetValue(int32_t row) const override {
+        row += row_offset;
+
         if (row == ROW_TEAM) {
             return static_cast<int32_t>(team_index);
         }
@@ -824,6 +850,8 @@ public:
     }
 
     void SetValue(int32_t row, int32_t value) override {
+        row += row_offset;
+
         if (row == ROW_TEAM) {
             team_index = static_cast<size_t>(std::clamp(value, 0, static_cast<int32_t>(teams.size()) - 1));
 
@@ -844,11 +872,13 @@ public:
     }
 
     [[nodiscard]] bool IsChoice(int32_t row) const override { return true; }
-    [[nodiscard]] bool IsLocked(int32_t row) const override { return locked && row != ROW_TEAM; }
+    [[nodiscard]] bool IsLocked(int32_t row) const override { return locked && row + row_offset != ROW_TEAM; }
 
     /* team colors such as blue are hard to read as text on black */
     [[nodiscard]] int32_t GetSwatchColor(int32_t row) const override {
-        return row == ROW_TEAM && AiTeams_IsTeam(GetTeam()) ? ResourceManager_GetTeamDisplayColor(GetTeam()) : -1;
+        return row + row_offset == ROW_TEAM && AiTeams_IsTeam(GetTeam())
+                   ? ResourceManager_GetTeamDisplayColor(GetTeam())
+                   : -1;
     }
 
     [[nodiscard]] const char* GetRestoreCaption() const override { return _(d781); }
@@ -856,6 +886,8 @@ public:
     [[nodiscard]] bool HasLongLabels() const override { return true; }
 
     void Step(int32_t row, int32_t direction) override {
+        row += row_offset;
+
         if (row == ROW_TEAM) {
             team_index = (team_index + teams.size() + direction) % teams.size();
 
@@ -866,7 +898,7 @@ public:
         const int32_t count =
             (row == ROW_LEVEL ? AI_DIFFICULTY_LEVEL_COUNT : AI_DIFFICULTY_CHEATING_COUNT) + (IsAll() ? 0 : 1);
 
-        SetValue(row, (GetValue(row) + direction + count) % count);
+        SetValue(row - row_offset, (GetValue(row - row_offset) + direction + count) % count);
     }
 
     /* back to the values the dialog was opened with */
@@ -3315,7 +3347,7 @@ AiPreferencesMenu::AiPreferencesMenu(bool in_game)
     : Window(HELPFRAM, GameManager_GetDialogWindowCenterMode()),
       in_game(in_game),
       strategy_available(in_game && AiStrategyModel().GetRowCount() > 0),
-      difficulty_available(in_game && AiDifficultyModel().GetComputerCount() > 0) {
+      difficulty_available(!in_game || AiDifficultyModel(true).GetComputerCount() > 0) {
     Cursor_SetCursor(CURSOR_HAND);
     SetFlags(WINDOW_MODAL);
     Add();
@@ -3408,7 +3440,7 @@ const char* AiPreferencesMenu::GetDescription(int32_t index) const {
     }
 
     if (index == 4) {
-        return difficulty_available ? _(def0) : in_game ? _(d86f) : _(def6);
+        return !difficulty_available ? _(d86f) : in_game ? _(def0) : _(def8);
     }
 
     return strategy_available ? _(d86d) : in_game ? _(d86f) : _(d86e);
@@ -3507,7 +3539,7 @@ void AiPreferencesMenu::Run() {
 
             case KEY_DIFFICULTY: {
                 if (difficulty_available) {
-                    AiDifficultyMenu_Edit();
+                    AiDifficultyMenu_Edit(in_game);
                 }
             } break;
 
@@ -3610,16 +3642,16 @@ void AiStrategyMenu_Edit() {
     }
 }
 
-void AiDifficultyMenu_Edit() {
-    AiDifficultyModel model;
+void AiDifficultyMenu_Edit(bool in_game) {
+    AiDifficultyModel model(in_game);
     bool result;
 
-    if (model.GetComputerCount() == 0) {
+    if (in_game && model.GetComputerCount() == 0) {
         return;
     }
 
     {
-        AiSettingsMenu menu(model, true);
+        AiSettingsMenu menu(model, in_game);
 
         result = menu.Run();
     }

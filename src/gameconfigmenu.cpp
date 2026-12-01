@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <format>
 
+#include "aidifficulty.hpp"
 #include "aisettingsmenu.hpp"
 #include "button.h"
 #include "game_manager.hpp"
@@ -67,6 +68,14 @@ static constexpr Point GameConfigMenu_RulesButton{133, 438};
 static constexpr Point GameConfigMenu_AiButton{243, 438};
 static constexpr int32_t GameConfigMenu_AiTargetingControls{2};
 
+/* The Cheating choice of all computer players: a caption and the cheating level in the free space left of the Rules
+ * button (the Computer Opponent panel above has no room), a click steps through None to Insufferable.
+ */
+static constexpr int32_t GameConfigMenu_CheatingValue{GameConfigMenu_DistantOpponentsValue + 20};
+static constexpr Rect GameConfigMenu_CheatingArea{20, 438, 130, 470};
+static constexpr Rect GameConfigMenu_CheatingCaption{20, 438, 130, 452};
+static constexpr Rect GameConfigMenu_CheatingText{22, 454, 128, 470};
+
 static void DrawCaption(WindowInfo* window, MenuTitleItem* menu_item, FontColor color = Fonts_BrightYellowColor,
                         bool horizontal_align = false) {
     if (menu_item->title.length() > 0) {
@@ -92,6 +101,7 @@ void GameConfigMenu::Init() {
     ini_endturn = settings->GetNumericValue("endturn");
     ini_start_gold = settings->GetNumericValue("start_gold");
     ini_opponent = settings->GetNumericValue("opponent");
+    ini_cheating_computer = settings->GetNumericValue("cheating_computer");
 
     if (game_mode != GAME_CONFIG_MENU_GAME_MODE_3 && game_mode != GAME_CONFIG_MENU_GAME_MODE_4) {
         ini_victory_type = settings->GetNumericValue("victory_type");
@@ -151,6 +161,8 @@ void GameConfigMenu::Init() {
     distant_opponents_edit = nullptr;
     rules_button = nullptr;
     ai_button = nullptr;
+    bg_cheating = nullptr;
+    cheating_button = nullptr;
     active_text_edit_index = 0;
 
     mouse_hide();
@@ -188,6 +200,8 @@ void GameConfigMenu::Init() {
         bg_panels[i]->Copy(window);
     }
 
+    InitCheatingControl();
+
     menu_draw_menu_title(window, &game_config_menu_items[0], GNW_TEXT_OUTLINE | COLOR_GREEN, true);
     DrawPanels();
     mouse_show();
@@ -210,6 +224,8 @@ void GameConfigMenu::Deinit() {
     delete elimination_button;
     delete rules_button;
     delete ai_button;
+    delete cheating_button;
+    delete bg_cheating;
 
     if (distant_opponents_edit) {
         distant_opponents_edit->LeaveTextEditField();
@@ -677,9 +693,77 @@ bool GameConfigMenu::ProcessAiTargeting(int32_t input) {
     } else {
         ai_button->PlaySound();
 
-        /* economy and targeting of the computer players, the strategies are those of a game being played */
+        /* economy, targeting, research and the level and cheating of all computer players of the new game, the
+         * strategies are those of a game being played
+         */
         AiPreferencesMenu_Menu(false);
+
+        /* the level and the cheating may have changed */
+        Text_SetFont(GNW_TEXT_FONT_5);
+        DrawPanels();
     }
+
+    return true;
+}
+
+void GameConfigMenu::InitCheatingControl() {
+    if (game_mode != GAME_CONFIG_MENU_GAME_MODE_1 && game_mode != GAME_CONFIG_MENU_GAME_MODE_2) {
+        return;
+    }
+
+    const Rect& area = GameConfigMenu_CheatingArea;
+
+    /* the free wall under the control, kept to draw the changing text on */
+    bg_cheating =
+        new (std::nothrow) Image(WindowManager_ScaleUlx(window, area.ulx), WindowManager_ScaleUly(window, area.uly),
+                                 area.lrx - area.ulx, area.lry - area.uly);
+    bg_cheating->Copy(window);
+
+    cheating_button =
+        new (std::nothrow) Button(WindowManager_ScaleUlx(window, area.ulx), WindowManager_ScaleUly(window, area.uly),
+                                  area.lrx - area.ulx, area.lry - area.uly);
+    cheating_button->SetFlags(0);
+    cheating_button->SetPValue(GNW_INPUT_PRESS + GameConfigMenu_CheatingValue);
+    cheating_button->SetRValue(GameConfigMenu_CheatingValue);
+    cheating_button->SetSfx(KCARG0);
+    cheating_button->RegisterButton(window->id);
+}
+
+void GameConfigMenu::DrawCheatingControl() {
+    if (!bg_cheating) {
+        return;
+    }
+
+    bg_cheating->Write(window);
+
+    MenuTitleItem caption{GameConfigMenu_CheatingCaption, _(deee)};
+    MenuTitleItem value{GameConfigMenu_CheatingText,
+                        AiDifficulty_GetCheatingName(AiDifficulty_GetSettingsGameCheating())};
+
+    DrawCaption(window, &caption, Fonts_BrightYellowColor, true);
+    DrawCaption(window, &value, Fonts_BrightBrownColor, true);
+    DrawSelector(window, &value, 0xFF);
+}
+
+bool GameConfigMenu::ProcessCheating(int32_t input) {
+    if (!cheating_button) {
+        return false;
+    }
+
+    if (input == GNW_INPUT_PRESS + GameConfigMenu_CheatingValue) {
+        return true;
+    }
+
+    if (input != GameConfigMenu_CheatingValue) {
+        return false;
+    }
+
+    cheating_button->PlaySound();
+
+    AiDifficulty_SetSettingsGameCheating((AiDifficulty_GetSettingsGameCheating() + 1) % AI_DIFFICULTY_CHEATING_COUNT);
+
+    DrawCheatingControl();
+    win_draw(window->id);
 
     return true;
 }
@@ -834,6 +918,7 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("endturn", ini_endturn);
     settings->SetNumericValue("start_gold", ini_start_gold);
     settings->SetNumericValue("opponent", ini_opponent);
+    settings->SetNumericValue("cheating_computer", ini_cheating_computer);
 
     if (game_mode != GAME_CONFIG_MENU_GAME_MODE_3 && game_mode != GAME_CONFIG_MENU_GAME_MODE_4) {
         settings->SetNumericValue("victory_type", ini_victory_type);
@@ -923,6 +1008,7 @@ void GameConfigMenu::DrawPanels() {
         DrawPanelComputerOpponent();
     }
 
+    DrawCheatingControl();
     DrawPanelTurnTimers();
     DrawPanelPlayMode();
 

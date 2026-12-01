@@ -31,10 +31,10 @@
  * COMPUTER_CHEATING_LEVEL_INSUFFERABLE) of every computer player.
  *
  * A game has one level, the setting "opponent" (chosen in the Options Menu, saved in the header of the save file), and
- * one cheating level, which is the setting "cheating_computer" at the start of the game and is kept in the save file
- * from then on. Each computer team can have a level and a cheating level of its own, or AI_DIFFICULTY_GAME for "the
- * game's". Everything that decides what a computer team does or gets asks for the values of that team here, not for the
- * settings.
+ * one cheating level, which is the setting "cheating_computer" at the start of the game (the Cheating choice of the
+ * Options Menu) and is kept in the save file from then on. Each computer team can have a level and a cheating level of
+ * its own, or AI_DIFFICULTY_GAME for "the game's". Everything that decides what a computer team does or gets asks for
+ * the values of that team here, not for the settings.
  *
  * The values of a game are kept in its save files. New custom and hot seat games take them from the settings (the
  * choices of the Choose Player screen), every other game, and every network game, uses the game's values for all teams.
@@ -60,6 +60,8 @@ constexpr int32_t AI_DIFFICULTY_CHEATING_COUNT{COMPUTER_CHEATING_LEVEL_INSUFFERA
 void AiDifficulty_SetGameLevel(int32_t level);
 /* the setting "cheating_computer" within its range */
 [[nodiscard]] int32_t AiDifficulty_GetSettingsGameCheating();
+/* changes the setting "cheating_computer", the cheating level of the next game (not of the game being played) */
+void AiDifficulty_SetSettingsGameCheating(int32_t cheating);
 /* false in network games: all computer players play with the values of the game there, as the game state has to be the
  * same on every machine
  */

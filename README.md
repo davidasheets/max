@@ -830,12 +830,19 @@ ones of the original game, per team: Tolerable (Expert and tougher computer play
 and greenhouses are, Shameless picks its target by points (Classic targeting) and, from Master up, counts enemy buildings
 out of sight in its attack threat maps, and Insufferable makes it attack its chosen target only.
 
+- **Options Menu** (custom and hot seat games): the Cheating choice at the bottom left, next to the Computer Opponent
+  level, sets the cheating level of the game for all computers: a click steps through None, Tolerable, Shameless and
+  Insufferable. It does not depend on the level. It is the setting `cheating_computer` (`SETUP` section, 0 None ...
+  3 Insufferable, the default) at the start of the game, and the cheating of every computer player that is set to Game
+  below. Cancel puts back the level and the cheating that the screen was opened with.
 - **Choose Player screen** (custom and hot seat games, also teams 5 to 8): every computer player has a Level and a Cheating
   field left of its team number. A click steps through Game and the levels (or the cheating levels). The names that do
   not fit the field are written in the small font. The choices are kept in the `TEAMS` section of `settings.json` as
   `<color>_team_computer_level` (0 Game, 1 Clueless ... 6 God) and `<color>_team_computer_cheating` (0 Game, 1 None ...
-  4 Insufferable); the cheating level of the game is the setting `cheating_computer` (`SETUP` section, 3 = Insufferable
-  by default) at the start of the game.
+  4 Insufferable).
+- **Outside a game** the AI Difficulty button of the AI screen (More Preferences from the main menu, AI... on the
+  Options Menu) has the Level and Cheating of all computers only: the settings `opponent` and `cheating_computer` that
+  the next game starts with, the same as the Computer Opponent and Cheating choices of the Options Menu.
 - **In a running game** the AI Difficulty button of the AI screen (More Preferences, AI...) lists "All computers" (the
   level and cheating level of the game) and every computer player; Level and Cheating change the game's value for all
   computers, or those of one team, which can go back to Game. Done applies the changes from the next computer turn,
@@ -848,6 +855,10 @@ out of sight in its attack threat maps, and Insufferable makes it attack its cho
   holds the level of each team now; older versions of the game ignore it.
 - **Network games** use the level and cheating level of the game for every computer player (the game state must be the
   same on every computer), so the fields are not shown on the Choose Player screen and the rows of the dialog are locked.
+  Computer players of a loaded network game are played on every computer, so the cheating level of the host's setting
+  `cheating_computer` is one of the rules in the game settings that the host sends (the clients use it for that game and
+  get their own value back afterwards), and a computer with another value shows up in the desync check. A save that has
+  the cheating level of its game uses that one.
 
 ### AI strategies in a running game
 
@@ -916,7 +927,8 @@ check box Original game (see Original game). Every setting of this port is in ex
 - **Controls** has the buttons and quick actions that only give a faster way to do something the game already allows.
 - **Keys** has every key that can be changed.
 - **AI** is the AI screen with the AI Economy, AI Targeting, AI Research, AI Strategy and AI Difficulty dialogs; the
-  strategies and the difficulty need a game being played with computer players. AI... is greyed out in network games, Rules... shows the host's rules there.
+  strategies need a game being played with computer players, the difficulty outside a game has the level and cheating
+  of all computers. AI... is greyed out in network games, Rules... shows the host's rules there.
 
 Pointing at a button describes it at the bottom. Done closes the page; the dialogs keep their own changes. The Rules
 dialog can also be opened from the Options Menu of a custom game.

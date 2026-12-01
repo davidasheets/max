@@ -61,8 +61,9 @@ enum : intptr_t {
 
 /* 0x0004: the game packets carry 8 teams, older versions with 4 teams cannot join
  * 0x0005: the game settings packet carries the rules of the game (networkrules.hpp)
+ * 0x0006: the rules of the game include the cheating level of the computer players
  */
-static constexpr uint16_t TransportUdpDefault_ProtocolVersionId = 0x0005;
+static constexpr uint16_t TransportUdpDefault_ProtocolVersionId = 0x0006;
 
 /* The build revision is sent after the protocol version, older versions do not read it and do not send one. Two
  * builds of the same version and protocol can play together, a different revision is only a warning: its game logic

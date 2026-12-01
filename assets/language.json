@@ -15401,14 +15401,6 @@
 			"es-ES": "Los niveles no se pueden cambiar en campañas ni en partidas en red.",
 			"ru-RU": "Уровни нельзя менять в кампаниях и сетевых играх."
 		},
-		"def6": {
-			"en-US": "Levels and cheating are chosen on the Choose Player screen of a new game and can be changed here in a game being played.",
-			"fr-FR": "Niveaux et triche se choisissent sur l'écran Choix des joueurs d'une nouvelle partie et peuvent être modifiés ici en cours de partie.",
-			"de-DE": "Stufen und Schummeln werden auf dem Bildschirm Spielerwahl eines neuen Spiels gewählt und lassen sich hier in einem laufenden Spiel ändern.",
-			"it-IT": "Livello e imbrogli si scelgono nella schermata di scelta dei giocatori di una nuova partita e qui si possono cambiare durante una partita.",
-			"es-ES": "El nivel y las trampas se eligen en la pantalla de elegir jugadores de una partida nueva y aquí se pueden cambiar durante la partida.",
-			"ru-RU": "Уровень и читы выбираются на экране выбора игроков новой игры, а здесь их можно менять в идущей игре."
-		},
 		"def7": {
 			"en-US": "A single computer player. Its level and cheating replace those of the game unless they are Game.",
 			"fr-FR": "Un seul joueur ordinateur. Son niveau et sa triche remplacent ceux de la partie, sauf s'ils sont sur Partie.",
@@ -15416,6 +15408,14 @@
 			"it-IT": "Un singolo giocatore computer. Il suo livello e i suoi imbrogli sostituiscono quelli della partita, tranne se sono su Partita.",
 			"es-ES": "Un solo jugador del ordenador. Su nivel y sus trampas sustituyen a los de la partida, salvo que estén en Partida.",
 			"ru-RU": "Один компьютерный игрок. Его уровень и читы заменяют игровые, если не выбрано «Игра»."
+		},
+		"def8": {
+			"en-US": "Opens the level and cheating of all computer players, which the next game starts with. Each computer player can have its own on the Choose Player screen.",
+			"fr-FR": "Ouvre le niveau et la triche de tous les joueurs ordinateur, avec lesquels la prochaine partie commence. Chaque joueur ordinateur peut avoir les siens sur l'écran Choix des joueurs.",
+			"de-DE": "Öffnet Stufe und Schummeln aller Computerspieler, mit denen das nächste Spiel beginnt. Jeder Computerspieler kann auf dem Bildschirm Spielerwahl eigene Werte haben.",
+			"it-IT": "Apre il livello e gli imbrogli di tutti i giocatori computer, con cui inizia la prossima partita. Ogni giocatore computer può averne di propri nella schermata di scelta dei giocatori.",
+			"es-ES": "Abre el nivel y las trampas de todos los jugadores del ordenador, con los que empieza la próxima partida. Cada jugador del ordenador puede tener los suyos en la pantalla de elegir jugadores.",
+			"ru-RU": "Открывает уровень и читы всех компьютерных игроков, с которыми начнётся следующая игра. У каждого компьютерного игрока могут быть свои на экране выбора игроков."
 		}
 	}
 }

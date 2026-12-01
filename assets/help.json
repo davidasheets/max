@@ -6587,7 +6587,7 @@
 					"ly": 270
 				},
 				"text": {
-					"en-US": "Opens the computer player settings: AI Economy, AI Targeting, AI Research and, in a game against computer players, AI Strategy and AI Difficulty (the level and cheating of each computer player). In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
+					"en-US": "Opens the computer player settings: AI Economy, AI Targeting, AI Research and, in a game against computer players, AI Strategy (in a game against computer players) and AI Difficulty (the level and cheating of all computer players, in a game also of each one). In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
 				}
 			},
 			"ORIGINAL_GAME": {
@@ -6677,7 +6677,7 @@
 					"ly": 270
 				},
 				"text": {
-					"en-US": "Opens the computer player settings: AI Economy, AI Targeting, AI Research and, in a game against computer players, AI Strategy and AI Difficulty (the level and cheating of each computer player). In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
+					"en-US": "Opens the computer player settings: AI Economy, AI Targeting, AI Research and, in a game against computer players, AI Strategy (in a game against computer players) and AI Difficulty (the level and cheating of all computer players, in a game also of each one). In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
 				}
 			},
 			"ORIGINAL_GAME": {
@@ -7983,6 +7983,17 @@
 					"ru-RU": "Эта Панель позволяет Вам выбрать силу вашего компьютерного оппонента. При нажатии каждого уровня на экране отобразится информация о способностях вашего компьютера ."
 				}
 			},
+			"CHEATING": {
+				"coordinates": {
+					"ux": 20,
+					"uy": 438,
+					"lx": 131,
+					"ly": 472
+				},
+				"text": {
+					"en-US": "Cheating sets how much all computer players cheat: None, Tolerable (sees enemy mines and greenhouses, Expert and tougher), Shameless (also enemy defenses, Master and tougher) or Insufferable (keeps one target, the original game's cheating). A click steps to the next one. It is independent of the level above and is the cheating of every computer player that is set to Game on the Choose Player screen. In a network game every computer uses the host's value."
+				}
+			},
 			"TURN_TIMERS": {
 				"coordinates": {
 					"ux": 217,
@@ -8018,7 +8029,7 @@
 					"ly": 472
 				},
 				"text": {
-					"en-US": "The AI button opens the computer player settings: AI Economy (how eagerly the computer players build mines and factories and how many surveyors they keep), AI Targeting (how they pick whom to fight: Classic keeps the original rules, Balanced and Free-for-all treat human and computer players alike and score every opponent with the AI weights), AI Research (which research topics and gold upgrades they prefer) and AI Strategy and AI Difficulty (the level and cheating of each computer player), which are only available in a game being played; new games choose them on the Choose Player screen. Each dialog has a Computer row at the top that picks all computer players or a single one, which can have values of its own. Games keep these values in their save files. Cancel on this screen undoes the changes made here."
+					"en-US": "The AI button opens the computer player settings: AI Economy (how eagerly the computer players build mines and factories and how many surveyors they keep), AI Targeting (how they pick whom to fight: Classic keeps the original rules, Balanced and Free-for-all treat human and computer players alike and score every opponent with the AI weights), AI Research (which research topics and gold upgrades they prefer) and AI Strategy (the strategy of each computer player), which is only available in a game being played, and AI Difficulty (the level and cheating of all computer players, which is also the Computer Opponent and Cheating choice of this screen; in a game being played also those of each computer player). Each dialog has a Computer row at the top that picks all computer players or a single one, which can have values of its own; new games choose those on the Choose Player screen. Games keep these values in their save files. Cancel on this screen undoes the changes made here."
 				}
 			},
 			"RULES_BUTTON": {

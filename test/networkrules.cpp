@@ -26,6 +26,7 @@
 #include <map>
 #include <string>
 
+#include "enums.hpp"
 #include "net_packet.hpp"
 
 namespace {
@@ -68,6 +69,20 @@ TEST(NetworkRules, ListHasEveryRuleOnce) {
     EXPECT_EQ(seen.count("eliminate_humans"), 1u);
     EXPECT_EQ(seen.count("mining_spare_capacity"), 1u);
     EXPECT_EQ(seen.count("auto_scouting"), 1u);
+    EXPECT_EQ(seen.count("cheating_computer"), 1u);
+}
+
+TEST(NetworkRules, CheatingLevelRangeIsTheCheatingLevels) {
+    for (const auto& field : NetworkRules_GetFields()) {
+        if (std::string(field.key) == "cheating_computer") {
+            EXPECT_EQ(field.min, COMPUTER_CHEATING_LEVEL_NONE);
+            EXPECT_EQ(field.max, COMPUTER_CHEATING_LEVEL_INSUFFERABLE);
+
+            return;
+        }
+    }
+
+    FAIL() << "the cheating level of the game is not one of the rules";
 }
 
 TEST(NetworkRules, RoundTrip) {

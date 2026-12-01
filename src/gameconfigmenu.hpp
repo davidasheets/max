@@ -179,6 +179,8 @@ class GameConfigMenu {
     void UpdateDistantOpponentsFromEdit();
     [[nodiscard]] Rect GetDistantOpponentsSliderBounds() const;
     void InitAiTargetingControl();
+    void InitCheatingControl();
+    void DrawCheatingControl();
 
 public:
     WindowInfo* window;
@@ -200,12 +202,15 @@ public:
     char distant_opponents_edit_text[8];
     int32_t distant_opponents_edit_initial;
     Image* bg_panels[6];
+    Image* bg_cheating;
+    Button* cheating_button;
     char victory_limit_text[30];
     uint32_t active_text_edit_index;
     uint8_t ini_play_mode;
     uint16_t ini_timer;
     uint16_t ini_endturn;
     uint8_t ini_opponent;
+    uint8_t ini_cheating_computer;
     uint16_t ini_start_gold;
     uint8_t ini_raw_resource;
     uint8_t ini_fuel_resource;
@@ -254,6 +259,7 @@ public:
     [[nodiscard]] bool ProcessDistantOpponentsSlider(int32_t input);
     [[nodiscard]] bool ProcessDistantOpponentsEdit(int32_t input);
     [[nodiscard]] bool ProcessAiTargeting(int32_t input);
+    [[nodiscard]] bool ProcessCheating(int32_t input);
     void EventComputerOpponent();
     void EventTurnTimer();
     void EventEndturn();

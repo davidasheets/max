@@ -53,7 +53,7 @@ Contents:
   - Teams 5-8 are yellow, orange, purple and indigo, with their own colours and End Turn buttons.
   - The choose-player screen shows numerals 5-8 in the style of 1-4.
   - Alien derelicts move to team 8, drawn in tan.
-- **8-player network games (#3):** the network protocol is raised to version 0x0005.
+- **8-player network games (#3):** the network protocol is raised to version 0x0006.
   - Lobby and chat pages for teams 5-8.
   - The lobby says which versions cannot play together, and warns about a different build.
 - **Voices of teams 5-8 (#10):** teams 5-8 play their voice lines from WAV files when present, and are silent otherwise.
@@ -75,6 +75,9 @@ Contents:
 - **Level and cheating (#163):** every computer team of a custom or hot seat game can have a level (Clueless to God) and a
   cheating level (None to Insufferable) of its own, chosen in the Level and Cheating fields of the Choose Player screen;
   "Game" uses the level of the Options Menu and the cheating level of the game.
+- **Cheating of the game (#163b):** the Options Menu of custom and hot seat games has a Cheating choice (None, Tolerable,
+  Shameless, Insufferable) for all computers, independent of the Computer Opponent level; it is the cheating of every
+  computer team that is set to Game.
 
 ### Loadouts
 - **Purchase loadouts:** Save and Load buttons on the Purchase Menu.
@@ -387,6 +390,12 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   - The values are kept in the save file; an older save gives every team the level of the game and the cheating
     level of the settings at the load, which the save keeps from then on.
   - Campaign, scenario and network games use the values of the game for every computer team and keep them locked.
+  - Outside a game (More Preferences from the main menu, AI on the Options Menu) the dialog has the Level and Cheating
+    of all computers only, which are the settings the next game starts with (the same as the Options Menu choices).
+  - In a network game the host's cheating level goes with the rules of the game settings packet (protocol 0x0006) and
+    is used on every computer for that game, because computer players of a loaded network game are played on every
+    computer; a computer that differs is reported by the desync check. The client's own setting is put back after the
+    game.
 - **Computer loadouts:** see section 1.
 
 ---

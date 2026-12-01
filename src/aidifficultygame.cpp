@@ -56,6 +56,12 @@ int32_t AiDifficulty_GetSettingsGameCheating() {
                       static_cast<int32_t>(COMPUTER_CHEATING_LEVEL_INSUFFERABLE));
 }
 
+void AiDifficulty_SetSettingsGameCheating(int32_t cheating) {
+    ResourceManager_GetSettings()->SetNumericValue(
+        "cheating_computer", std::clamp(cheating, static_cast<int32_t>(COMPUTER_CHEATING_LEVEL_NONE),
+                                        static_cast<int32_t>(COMPUTER_CHEATING_LEVEL_INSUFFERABLE)));
+}
+
 bool AiDifficulty_IsPerTeamAllowed() { return !Remote_IsNetworkGame; }
 
 int32_t AiDifficulty_GetSettingsLevel(int32_t team) {

@@ -24,6 +24,7 @@
 #include <nlohmann/json.hpp>
 
 #include "ai.hpp"
+#include "aidifficulty.hpp"
 #include "elimination.hpp"
 #include "remote.hpp"
 #include "resource_manager.hpp"
@@ -241,6 +242,11 @@ int32_t Rules_GetStateValue(const char* key) {
 
     if (SDL_strcmp(key, "original_game") == 0) {
         return OriginalGame_On ? 1 : 0;
+    }
+
+    /* what the computer players of this game cheat with, kept by aidifficulty.cpp */
+    if (SDL_strcmp(key, "cheating_computer") == 0) {
+        return AiDifficulty_GetGameCheating();
     }
 
     return Rules_GetStoredSwitch(key) ? 1 : 0;
