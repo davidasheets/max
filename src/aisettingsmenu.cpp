@@ -1858,12 +1858,20 @@ class RulesModel : public SettingsPagesModel {
                                      GROUP_AUTO_SUPPLY),
                   SettingsRow_Switch("auto_scouting", 1, SETTINGS_TEXT(de1a), SETTINGS_TEXT(de1c), -1, nullptr,
                                      GROUP_AUTO_SCOUTING),
-                  SettingsRow_Switch("auto_units_avoid_danger", 1, SETTINGS_TEXT(dd91), SETTINGS_TEXT(dd92)),
-                  SettingsRow_Switch("auto_units_abandon_action", 1, SETTINGS_TEXT(ddf8), SETTINGS_TEXT(ddf9), -1,
-                                     "auto_units_avoid_danger"),
                   SettingsRow_Switch("auto_survey_coordination", 1, SETTINGS_TEXT(d7c6), SETTINGS_TEXT(de7d)),
                   SettingsRow_Switch("surveyor_coverage", 0, SETTINGS_TEXT(dee6), SETTINGS_TEXT(dee7), -1, nullptr,
                                      GROUP_SURVEYOR_COVERAGE)}},
+                /* what auto units do about enemy fire: the Automation page has the auto modes, with the four rows of
+                 * the safety it held nine rows (item 165)
+                 */
+                {SETTINGS_TEXT(defe),
+                 {SettingsRow_Switch("auto_units_avoid_danger", 1, SETTINGS_TEXT(dd91), SETTINGS_TEXT(dd92)),
+                  SettingsRow_Switch("auto_units_abandon_action", 1, SETTINGS_TEXT(ddf8), SETTINGS_TEXT(ddf9), -1,
+                                     "auto_units_avoid_danger"),
+                  SettingsRow_Switch("auto_units_attack_history", 0, SETTINGS_TEXT(defa), SETTINGS_TEXT(defb),
+                                     OVERLAY_COLOR_ATTACK_HISTORY, "auto_units_avoid_danger"),
+                  SettingsRow_Number("auto_units_attack_history_turns", 10, SETTINGS_TEXT(defc), SETTINGS_TEXT(defd), 2,
+                                     100, "auto_units_attack_history")}},
                 {SETTINGS_TEXT(de01),
                  {SettingsRow_Switch("repair_lost_units", 1, SETTINGS_TEXT(d84a), SETTINGS_TEXT(d84b)),
                   SettingsRow_Switch("safe_save", 1, SETTINGS_TEXT(d84e), SETTINGS_TEXT(d84f)),
@@ -1910,6 +1918,12 @@ protected:
         if (!IsPageRow(row) && SDL_strcmp(GetRowData(row).setting, "building_attack_button") == 0) {
             return !IsRowLocked(GetRowData(row)) &&
                    (GetSetting("turrets_target_buildings") != 0 || GetSetting("units_target_buildings") != 0);
+        }
+
+        /* the number of turns of the attack history needs the history, which needs avoiding fire (item 165) */
+        if (!IsPageRow(row) && SDL_strcmp(GetRowData(row).setting, "auto_units_attack_history_turns") == 0) {
+            return !IsRowLocked(GetRowData(row)) && GetSetting("auto_units_attack_history") != 0 &&
+                   GetSetting("auto_units_avoid_danger") != 0;
         }
 
         return SettingsPagesModel::IsActive(row);

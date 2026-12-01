@@ -57,15 +57,16 @@ class TransporterMap;
  */
 [[nodiscard]] uint8_t AutoUnits_GetCautionLevel(uint16_t team);
 
-/* the unit avoids danger and a known enemy can fire at it if it stood on \p square (item 58): auto units do not drive
- * to such a square, and not to a job at one
+/* the unit avoids danger and a known enemy can fire at it if it stood on \p square (item 58), or the square lies in an
+ * area of the attack history of its team that applies to it (item 165): auto units do not drive to such a square, and
+ * not to a job at one
  */
 [[nodiscard]] bool AutoUnits_IsSquareDangerous(UnitInfo* unit, Point square);
 
 /* An auto unit that avoids danger and has a move that has not started yet or is left from an earlier turn (move order
  * with a path that waits for movement points, a move being started or waiting for its path) re-checks the end of the
- * move: when a known enemy can fire at it the move is cancelled, the unit waits for orders and its claim on the job
- * is released, so its task picks again. True if a move was cancelled.
+ * move: when a known enemy can fire at it, or it lies in an area of the attack history, the move is cancelled, the unit
+ * waits for orders and its claim on the job is released, so its task picks again. True if a move was cancelled.
  */
 bool AutoUnits_CheckMoveDanger(UnitInfo* unit);
 
@@ -134,8 +135,9 @@ void AutoUnits_ShiftQueue();
 void AutoUnits_ShiftClear();
 
 /* Shift + Auto: with the unit already picking corners it drops out of it and removes the area, otherwise the unit
- * starts picking. Shows the hint message of the first corner. */
-void AutoUnits_AreaModeToggle(UnitInfo* unit);
+ * starts picking. Shows the hint message of the first corner. \p enable_auto is the setter of the Auto mode of the
+ * button that was pressed: the second corner switches that Auto mode on if it is off. */
+void AutoUnits_AreaModeToggle(UnitInfo* unit, void (*enable_auto)(UnitInfo* unit, bool on));
 
 /* a map click of the unit that is picking corners: the first click stores the corner, the second one sets the area
  * and leaves the picking mode */

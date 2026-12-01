@@ -164,6 +164,8 @@ void EnemyRange_Refresh(uint16_t team) {
 
 }  // namespace
 
+bool EnemyRange_IsKnownArmedEnemy(UnitInfo* enemy, uint16_t team) { return EnemyRange_IsActiveEnemy(enemy, team); }
+
 bool EnemyRange_CanFireAt(UnitInfo* enemy, UnitInfo* unit) {
     return enemy && unit && EnemyRange_IsActiveEnemy(enemy, unit->team) && EnemyRange_IsCandidate(unit) &&
            EnemyRange_CanFireAtChecked(enemy, unit);

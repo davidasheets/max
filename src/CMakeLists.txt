@@ -50,6 +50,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/automovetime.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/messagekinds.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/attackmarkers.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/attackhistory.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/mousewheel.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/events.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/mouseevent.cpp
@@ -117,6 +118,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/factoryrally.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/sentryfire.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/sentrytargets.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/autohistory.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/autounits.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/enemyrange.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/message_manager.cpp

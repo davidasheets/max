@@ -15424,6 +15424,62 @@
 			"it-IT": "Per livello",
 			"es-ES": "Por nivel",
 			"ru-RU": "По уровню"
+		},
+		"defa": {
+			"en-US": "Auto units attack history",
+			"fr-FR": "Historique d'attaques auto",
+			"de-DE": "Auto: Angriffsverlauf",
+			"it-IT": "Cronologia attacchi auto",
+			"es-ES": "Historial de ataques auto",
+			"ru-RU": "Авто: история атак"
+		},
+		"defb": {
+			"en-US": "Auto units attack history: your units remember where they were attacked for the set number of turns, and auto units keep out of that area: the whole range of the attacker if you saw it, otherwise 5 x 5 squares round the unit that was hit. When the area is in view again with no enemy there, it is forgotten at once. Needs Auto units avoid fire to be on too. The color button sets the color of the display typed as [AUTOHIS] on the map.",
+			"fr-FR": "Historique d'attaques auto : vos unités se souviennent d'où elles ont été attaquées pendant le nombre de tours réglé, et les unités auto restent hors de cette zone : toute la portée de l'attaquant si vous l'avez vu, sinon 5 x 5 cases autour de l'unité touchée. Quand la zone est de nouveau visible sans ennemi, elle est oubliée aussitôt. Nécessite que Auto : éviter le feu soit aussi activé. Le bouton de couleur règle la couleur de l'affichage saisi [AUTOHIS] sur la carte.",
+			"de-DE": "Auto: Angriffsverlauf: Ihre Einheiten merken sich für die eingestellte Zahl von Runden, wo sie angegriffen wurden, und Auto-Einheiten meiden dieses Gebiet: die ganze Reichweite des Angreifers, wenn Sie ihn sahen, sonst 5 x 5 Felder um die getroffene Einheit. Ist das Gebiet wieder sichtbar und kein Feind dort, wird es sofort vergessen. Erfordert, dass Auto meidet Feuer ebenfalls eingeschaltet ist. Der Farbknopf stellt die Farbe der Anzeige ein, die als [AUTOHIS] auf der Karte eingegeben wird.",
+			"it-IT": "Cronologia attacchi auto: le vostre unità ricordano dove sono state attaccate per il numero di turni impostato, e le unità auto restano fuori da quell'area: tutta la portata dell'attaccante se lo avete visto, altrimenti 5 x 5 caselle attorno all'unità colpita. Quando l'area torna visibile senza nemici, viene dimenticata subito. Richiede che anche Auto evita il fuoco sia attivo. Il pulsante colore imposta il colore della visualizzazione digitata come [AUTOHIS] sulla mappa.",
+			"es-ES": "Historial de ataques auto: sus unidades recuerdan dónde fueron atacadas durante el número de turnos fijado, y las unidades automáticas se mantienen fuera de esa zona: todo el alcance del atacante si lo vio, si no 5 x 5 casillas alrededor de la unidad alcanzada. Cuando la zona vuelve a estar a la vista sin enemigos, se olvida de inmediato. Requiere que Auto evita fuego también esté activado. El botón de color fija el color de la visualización que se escribe como [AUTOHIS] en el mapa.",
+			"ru-RU": "Авто: история атак: ваши юниты помнят, где их атаковали, заданное число ходов, а автоматические юниты держатся вне этой зоны: всей дальности нападавшего, если вы его видели, иначе 5 x 5 клеток вокруг подбитого юнита. Если зона снова видна и врагов там нет, она забывается сразу. Требует, чтобы «Авто: беречься» тоже было включено. Кнопка цвета задаёт цвет показа, который вводится на карте как [AUTOHIS]."
+		},
+		"defc": {
+			"en-US": "Attack history turns",
+			"fr-FR": "Tours de l'historique",
+			"de-DE": "Verlauf: Runden",
+			"it-IT": "Turni cronologia",
+			"es-ES": "Turnos del historial",
+			"ru-RU": "Ходов истории атак"
+		},
+		"defd": {
+			"en-US": "Attack history turns: how many turns an attack stays in the history, 2 to 100. An attack of this turn is avoided for the rest of the turn and for the turns after it, and forgotten when the turn that many turns later starts (with 2: this turn and the next). Needs Auto units attack history.",
+			"fr-FR": "Tours de l'historique : combien de tours une attaque reste dans l'historique, de 2 à 100. Une attaque de ce tour est évitée pour le reste du tour et pour les tours suivants, et oubliée quand commence le tour situé autant de tours plus tard (avec 2 : ce tour et le suivant). Nécessite Historique d'attaques auto.",
+			"de-DE": "Verlauf: Runden: wie viele Runden ein Angriff im Verlauf bleibt, 2 bis 100. Ein Angriff dieser Runde wird für den Rest der Runde und die folgenden Runden gemieden und vergessen, wenn die entsprechend spätere Runde beginnt (bei 2: diese Runde und die nächste). Erfordert Auto: Angriffsverlauf.",
+			"it-IT": "Turni cronologia: per quanti turni un attacco resta nella cronologia, da 2 a 100. Un attacco di questo turno viene evitato per il resto del turno e per i turni seguenti, e dimenticato quando inizia il turno di quel numero di turni dopo (con 2: questo turno e il successivo). Richiede Cronologia attacchi auto.",
+			"es-ES": "Turnos del historial: cuántos turnos permanece un ataque en el historial, de 2 a 100. Un ataque de este turno se evita durante el resto del turno y los siguientes, y se olvida cuando empieza el turno de esa cantidad de turnos más tarde (con 2: este turno y el siguiente). Requiere Historial de ataques auto.",
+			"ru-RU": "Ходов истории атак: сколько ходов атака остаётся в истории, от 2 до 100. Атаки этого хода обходятся до конца хода и в следующие ходы и забываются, когда начинается ход через столько ходов (при 2: этот ход и следующий). Требует «Авто: история атак»."
+		},
+		"defe": {
+			"en-US": "Auto safety",
+			"fr-FR": "Sécurité auto",
+			"de-DE": "Auto-Sicherheit",
+			"it-IT": "Sicurezza auto",
+			"es-ES": "Seguridad auto",
+			"ru-RU": "Безопасность авто"
+		},
+		"deff": {
+			"en-US": "Attack history display on: %d areas",
+			"fr-FR": "Affichage de l'historique d'attaques activé : %d zones",
+			"de-DE": "Anzeige des Angriffsverlaufs an: %d Gebiete",
+			"it-IT": "Visualizzazione cronologia attacchi attiva: %d aree",
+			"es-ES": "Visualización del historial de ataques activada: %d zonas",
+			"ru-RU": "Показ истории атак включён: зон: %d"
+		},
+		"df00": {
+			"en-US": "Attack history display off",
+			"fr-FR": "Affichage de l'historique d'attaques désactivé",
+			"de-DE": "Anzeige des Angriffsverlaufs aus",
+			"it-IT": "Visualizzazione cronologia attacchi disattivata",
+			"es-ES": "Visualización del historial de ataques desactivada",
+			"ru-RU": "Показ истории атак выключен"
 		}
 	}
 }

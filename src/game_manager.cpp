@@ -37,6 +37,7 @@
 #include "ai.hpp"
 #include "ailog.hpp"
 #include "attackmarkers.hpp"
+#include "autohistory.hpp"
 #include "autoplay.hpp"
 #include "autounits.hpp"
 #include "bugreport.hpp"
@@ -1876,12 +1877,150 @@ void GameManager_RenderOtherBuildLines() {
     }
 }
 
+/* item 165: the debug display [AUTOHIS] draws the areas of the attack history of the player's team, the places the auto
+ * units keep away from, as the outline of the squares of each entry in the color "color_attack_history"; the key square
+ * of an entry whose attacker was seen has an X
+ */
+static GameManager_OverlayBounds GameManager_AttackHistoryBounds;
+
+static bool GameManager_GetAttackHistoryBounds(Rect* bounds) {
+    if (!AutoHistory_IsDisplayOn() || GameManager_PlayerTeam >= PLAYER_TEAM_MAX) {
+        return false;
+    }
+
+    int32_t x0 = INT32_MAX;
+    int32_t y0 = INT32_MAX;
+    int32_t x1 = -1;
+    int32_t y1 = -1;
+
+    for (const auto& entry : AutoHistory_Get(GameManager_PlayerTeam).GetEntries()) {
+        const int32_t reach = AttackHistory_GetReach(entry);
+
+        x0 = std::min<int32_t>(x0, std::max<int32_t>(entry.key_x - reach, 0));
+        y0 = std::min<int32_t>(y0, std::max<int32_t>(entry.key_y - reach, 0));
+        x1 = std::max<int32_t>(x1, std::min<int32_t>(entry.key_x + reach, ResourceManager_MapSize.x - 1));
+        y1 = std::max<int32_t>(y1, std::min<int32_t>(entry.key_y + reach, ResourceManager_MapSize.y - 1));
+    }
+
+    if (x1 < x0 || y1 < y0) {
+        return false;
+    }
+
+    rect_init(bounds, x0 * GFX_MAP_TILE_SIZE, y0 * GFX_MAP_TILE_SIZE, (x1 + 1) * GFX_MAP_TILE_SIZE + 1,
+              (y1 + 1) * GFX_MAP_TILE_SIZE + 1);
+
+    return true;
+}
+
+static void GameManager_RenderAttackHistory() {
+    Rect bounds;
+
+    if (!GameManager_GetAttackHistoryBounds(&bounds)) {
+        return;
+    }
+
+    const uint8_t color = static_cast<uint8_t>(GameManager_GetOverlayColor(OVERLAY_COLOR_ATTACK_HISTORY));
+
+    /* the squares in the map window, a square more to each side */
+    const auto to_square = [](int64_t window_pixel) {
+        return static_cast<int32_t>(window_pixel * Gfx_MapScalingFactor / GFX_SCALE_DENOMINATOR / GFX_MAP_TILE_SIZE);
+    };
+    const int32_t view_x0 = std::max(to_square(Gfx_MapWindowUlx) - 1, 0);
+    const int32_t view_y0 = std::max(to_square(Gfx_MapWindowUly) - 1, 0);
+    const int32_t view_x1 = to_square(static_cast<int64_t>(Gfx_MapWindowUlx) + WindowManager_MapWidth) + 1;
+    const int32_t view_y1 = to_square(static_cast<int64_t>(Gfx_MapWindowUly) + WindowManager_MapHeight) + 1;
+
+    /* a window pixel in map pixels, the outline is two lines so that it is two pixels wide at every zoom */
+    const int32_t step = std::max(1, (Gfx_MapScalingFactor + GFX_SCALE_DENOMINATOR - 1) / GFX_SCALE_DENOMINATOR);
+
+    for (const auto& entry : AutoHistory_Get(GameManager_PlayerTeam).GetEntries()) {
+        const int32_t reach = AttackHistory_GetReach(entry);
+        const int32_t x_first = std::max({entry.key_x - reach, view_x0, 0});
+        const int32_t y_first = std::max({entry.key_y - reach, view_y0, 0});
+        const int32_t x_last = std::min({entry.key_x + reach, view_x1, ResourceManager_MapSize.x - 1});
+        const int32_t y_last = std::min({entry.key_y + reach, view_y1, ResourceManager_MapSize.y - 1});
+
+        for (int32_t x = x_first; x <= x_last; ++x) {
+            for (int32_t y = y_first; y <= y_last; ++y) {
+                if (!AttackHistory_Contains(entry, x, y)) {
+                    continue;
+                }
+
+                for (int32_t line = 1; line <= 2; ++line) {
+                    const int32_t inset = line * step;
+                    /* the lines run along the whole edge of the square, so that the edges of squares side by side join
+                     * and the corners close, and lie inside the square by the inset
+                     */
+                    const int32_t left = x * GFX_MAP_TILE_SIZE;
+                    const int32_t top = y * GFX_MAP_TILE_SIZE;
+                    const int32_t right = (x + 1) * GFX_MAP_TILE_SIZE;
+                    const int32_t bottom = (y + 1) * GFX_MAP_TILE_SIZE;
+
+                    if (!AttackHistory_Contains(entry, x, y - 1)) {
+                        GameManager_RenderMapLine(left, top + inset, right, top + inset, color);
+                    }
+
+                    if (!AttackHistory_Contains(entry, x, y + 1)) {
+                        GameManager_RenderMapLine(left, bottom - inset, right, bottom - inset, color);
+                    }
+
+                    if (!AttackHistory_Contains(entry, x - 1, y)) {
+                        GameManager_RenderMapLine(left + inset, top, left + inset, bottom, color);
+                    }
+
+                    if (!AttackHistory_Contains(entry, x + 1, y)) {
+                        GameManager_RenderMapLine(right - inset, top, right - inset, bottom, color);
+                    }
+                }
+            }
+        }
+
+        /* the square of the attacker that was seen */
+        if (entry.known && entry.key_x >= x_first && entry.key_x <= x_last && entry.key_y >= y_first &&
+            entry.key_y <= y_last) {
+            for (int32_t line = 0; line < 2; ++line) {
+                const int32_t ulx = entry.key_x * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 4 + line * step;
+                const int32_t uly = entry.key_y * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 4;
+                const int32_t lrx = (entry.key_x + 1) * GFX_MAP_TILE_SIZE - GFX_MAP_TILE_SIZE / 4 + line * step;
+                const int32_t lry = (entry.key_y + 1) * GFX_MAP_TILE_SIZE - GFX_MAP_TILE_SIZE / 4;
+
+                GameManager_RenderMapLine(ulx, uly, lrx, lry, color);
+                GameManager_RenderMapLine(ulx, lry, lrx, uly, color);
+            }
+        }
+    }
+}
+
 /* The dirty zones of the overlays of the selected unit, before the map tiles are rendered (items 137, 158, 159). */
 static void GameManager_UpdateOverlayZones() {
     Rect bounds{0, 0, 0, 0};
     bool is_valid = GameManager_GetAutoAreaBounds(&bounds);
 
     GameManager_UpdateOverlayBounds(&GameManager_AutoAreaBounds, is_valid, bounds);
+
+    /* item 165: the areas of the attack history; entries that come and go inside the same bounds, another color or
+     * another team's history render the bounds again as well */
+    {
+        static uint32_t last_version = 0;
+        static uint16_t last_team = PLAYER_TEAM_MAX;
+        static int32_t last_color = -1;
+
+        is_valid = GameManager_GetAttackHistoryBounds(&bounds);
+
+        const uint32_t version = is_valid ? AutoHistory_Get(GameManager_PlayerTeam).GetVersion() : 0;
+        const int32_t color = is_valid ? GameManager_GetOverlayColor(OVERLAY_COLOR_ATTACK_HISTORY) : -1;
+
+        if (is_valid && GameManager_AttackHistoryBounds.valid &&
+            (version != last_version || GameManager_PlayerTeam != last_team || color != last_color)) {
+            GameManager_AddDrawBounds(&bounds);
+        }
+
+        last_version = version;
+        last_team = GameManager_PlayerTeam;
+        last_color = color;
+
+        GameManager_UpdateOverlayBounds(&GameManager_AttackHistoryBounds, is_valid, bounds);
+    }
 
     is_valid = false;
 
@@ -2449,6 +2588,7 @@ void GameManager_RenderMap() {
             GameManager_RenderRallyIndicator();
             GameManager_RenderSeriesPreview();
             GameManager_RenderOtherBuildLines();
+            GameManager_RenderAttackHistory();
 
             if (is_message_box_active) {
                 MessageManager_DrawMessageBox();
@@ -3272,6 +3412,9 @@ void GameManager_GameSetup(int32_t game_state) {
 }
 
 void GameManager_GameLoopCleanup() {
+    /* the debug display of the attack history is off in the next game (item 165) */
+    AutoHistory_ClearDisplay();
+
     /* the display buttons and the zoom of the game that ends (item 132) */
     GameManager_UpdateDisplayMemory();
     GameManager_FlushDisplayMemory();
@@ -7578,6 +7721,7 @@ bool GameManager_ProcessTick(bool render_screen) {
     MoveUnits_ProcessStartOfTurn();
     FactoryRally_Tick();
     ConstructorSeries_Tick();
+    AutoHistory_Tick();
 
     if (GameManager_SyncTurnTimer()) {
         GameManager_DrawTurnTimer(GameManager_TurnTimerValue);
@@ -7752,7 +7896,9 @@ bool GameManager_ProcessTextInput(int32_t key) {
                 case GNW_KB_KEY_RETURN: {
                     MessageManager_ClearMessageBox();
 
-                    if (!DebugCommands_Process(GameManager_TextInput.GetCStr())) {
+                    /* the display of the attack history is no cheat and no test command: in all builds and games */
+                    if (!AutoHistory_ProcessCommand(GameManager_TextInput.GetCStr()) &&
+                        !DebugCommands_Process(GameManager_TextInput.GetCStr())) {
                         GameManager_ProcessCheatCodes();
                     }
 
@@ -12632,6 +12778,9 @@ void GameManager_ProgressBuildState(uint16_t team) {
     if (team < ATTACK_MARKER_TEAM_COUNT) {
         AttackMarkers_Teams[team].StartTurn();
     }
+
+    /* the attack history of the auto units of a human team: old attacks go (item 165) */
+    AutoHistory_StartTurn(team);
 
     ResearchMenu_NewTurn(team);
 

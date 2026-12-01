@@ -33,6 +33,7 @@
 #include "access.hpp"
 #include "ai.hpp"
 #include "ailog.hpp"
+#include "autohistory.hpp"
 #include "automovetime.hpp"
 #include "complex.hpp"
 #include "enemyrange.hpp"
@@ -173,7 +174,8 @@ uint8_t AutoUnits_GetCautionLevel(uint16_t team) {
 }
 
 bool AutoUnits_IsSquareDangerous(UnitInfo* unit, Point square) {
-    return AutoUnits_AvoidsDanger(unit) && EnemyRange_IsSquareThreatened(unit, square);
+    return AutoUnits_AvoidsDanger(unit) &&
+           (EnemyRange_IsSquareThreatened(unit, square) || AutoHistory_IsSquareAvoided(unit, square));
 }
 
 bool AutoUnits_MovesAtEndOfTurn(const UnitInfo* unit) {
@@ -259,12 +261,15 @@ bool AutoUnits_CheckMoveDanger(UnitInfo* unit) {
         return false;
     }
 
-    if (end == Point(unit->grid_x, unit->grid_y) || !EnemyRange_IsSquareThreatened(unit, end)) {
+    /* enemy fire, or an area of the attack history (item 165) */
+    const bool in_fire = EnemyRange_IsSquareThreatened(unit, end);
+
+    if (end == Point(unit->grid_x, unit->grid_y) || (!in_fire && !AutoHistory_IsSquareAvoided(unit, end))) {
         return false;
     }
 
-    AILOG(log, "Auto unit at [{},{}]: the move to [{},{}] is cancelled, enemy fire reaches it.", unit->grid_x + 1,
-          unit->grid_y + 1, end.x + 1, end.y + 1);
+    AILOG(log, "Auto unit at [{},{}]: the move to [{},{}] is cancelled, {} reaches it.", unit->grid_x + 1,
+          unit->grid_y + 1, end.x + 1, end.y + 1, in_fire ? "enemy fire" : "an area of the attack history");
 
     ResourceManager_GetPathsManager().RemoveRequest(unit);
     unit->path = nullptr;
@@ -566,13 +571,16 @@ void AutoUnits_ShiftClear() { AutoUnits_ShiftQueued = false; }
 /* the corner a corner picking started on; a single auto unit of the player picks at a time */
 static Point AutoUnits_AreaCorner;
 static bool AutoUnits_AreaCornerSet{false};
+/* the setter of the Auto mode whose button started the picking (item 164: the finished area switches it on) */
+static void (*AutoUnits_AreaEnableAuto)(UnitInfo* unit, bool on){nullptr};
 
 Point AutoUnits_GetAreaCorner() { return AutoUnits_AreaCorner; }
 
 bool AutoUnits_AreaCornerPicked() { return AutoUnits_AreaCornerSet; }
 
-void AutoUnits_AreaModeToggle(UnitInfo* unit) {
+void AutoUnits_AreaModeToggle(UnitInfo* unit, void (*enable_auto)(UnitInfo* unit, bool on)) {
     AutoUnits_AreaCornerSet = false;
+    AutoUnits_AreaEnableAuto = enable_auto;
 
     if (unit->area_mode) {
         /* picked corners are dropped, the work area of the unit is removed */
@@ -602,6 +610,13 @@ void AutoUnits_AreaClick(UnitInfo* unit, int32_t grid_x, int32_t grid_y) {
     /* the second corner finishes the picking; the rectangle of the two corners is the work area */
     AutoUnits_SetArea(unit, AutoUnits_AreaCorner.x, AutoUnits_AreaCorner.y, grid_x, grid_y);
     AutoUnits_AreaCornerSet = false;
+
+    /* a unit off Auto goes on Auto with its new area at once; the area counts as picked while off Auto, so it stays */
+    if (!AutoUnits_IsAuto(unit) && AutoUnits_AreaEnableAuto) {
+        AutoUnits_AreaEnableAuto(unit, true);
+    }
+
+    AutoUnits_AreaEnableAuto = nullptr;
 
     GameManager_UpdateInfoDisplay(unit);
     GameManager_UpdateDrawBounds();

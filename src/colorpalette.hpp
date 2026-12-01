@@ -56,6 +56,7 @@ enum OverlayColorIndex : int32_t {
     OVERLAY_COLOR_FOLLOW_LINE,
     OVERLAY_COLOR_RALLY_POINT,
     OVERLAY_COLOR_ATTACK_MARKERS,
+    OVERLAY_COLOR_ATTACK_HISTORY,
     OVERLAY_COLOR_RANGE_OWN_GROUND,
     OVERLAY_COLOR_RANGE_OWN_AIR,
     OVERLAY_COLOR_RANGE_OWN_SCAN,
@@ -83,6 +84,7 @@ inline constexpr std::array<OverlayColor, OVERLAY_COLOR_COUNT> ColorPalette_Over
     {"color_follow_line", COLOR_YELLOW},
     {"color_rally_point", COLOR_GREEN},  /* green, the line to the rally point of a factory and its square */
     {"color_attack_markers", COLOR_RED}, /* the "under attack" marks of the minimap */
+    {"color_attack_history", 45},        /* purple, the areas auto units avoid, the display [AUTOHIS] (item 165) */
     /* the range circles of your units held with their keys, and those of the Range and Scan buttons of the panel */
     {"color_range_own_ground", COLOR_RED},
     {"color_range_own_air", COLOR_CHROME_YELLOW},

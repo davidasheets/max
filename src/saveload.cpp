@@ -30,6 +30,7 @@
 #include "aieconomy.hpp"
 #include "airesearch.hpp"
 #include "aitargeting.hpp"
+#include "autohistory.hpp"
 #include "autotransfer.hpp"
 #include "autounits.hpp"
 #include "constructorseries.hpp"
@@ -622,6 +623,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         AutoSupply_Clear();
         AutoScout_Clear();
         AutoUnits_AreaClear();
+        AutoHistory_Clear();
         Follow_Clear();
         TurnSummary_Clear();
         MaxMaterial_Clear();
@@ -740,6 +742,13 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
             AutoUnits_AreaClear();
         }
 
+        if (extensions.contains("attack_history")) {
+            (void)AutoHistory_LoadState(extensions["attack_history"].dump());
+
+        } else {
+            AutoHistory_Clear();
+        }
+
         if (extensions.contains("follow")) {
             (void)Follow_LoadState(extensions["follow"].dump());
 
@@ -821,6 +830,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         AutoSupply_Clear();
         AutoScout_Clear();
         AutoUnits_AreaClear();
+        AutoHistory_Clear();
         Follow_Clear();
         TurnSummary_Clear();
         MaxMaterial_Clear();
@@ -1251,6 +1261,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["auto_supply"] = nlohmann::json::parse(AutoSupply_SaveState());
             extensions["auto_scouts"] = nlohmann::json::parse(AutoScout_SaveState());
             extensions["auto_areas"] = nlohmann::json::parse(AutoUnits_AreaSaveState());
+            extensions["attack_history"] = nlohmann::json::parse(AutoHistory_SaveState());
             extensions["follow"] = nlohmann::json::parse(Follow_SaveState());
             extensions["turn_summaries"] = nlohmann::json::parse(TurnSummary_SaveState());
             extensions["max_material"] = nlohmann::json::parse(MaxMaterial_SaveState());

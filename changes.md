@@ -126,10 +126,11 @@ All rules are kept in saves. A rule missing from an older save loads with its de
 | Surveyor coverage (#151) | `surveyor_coverage` | Off | Auto surveyors drive long straight lanes through unsurveyed ground, one lane 3 squares next to the other (lawn mower), instead of the nearest unsurveyed square. Works in network games too. |
 | Auto units avoid fire | `auto_units_avoid_danger` | On | Auto units keep out of known enemy fire (#51). |
 | Auto abandon action | `auto_units_abandon_action` | On | An auto unit in the middle of a job in enemy fire gives it up and leaves (#67). |
+| Auto units attack history / Attack history turns | `auto_units_attack_history`, `auto_units_attack_history_turns`, `color_attack_history` | Off, 10 (2 to 100), purple | Your team remembers where its units were attacked and auto units keep out of those areas for that many turns (#165). Needs Auto units avoid fire. |
 | Remove lost units | `repair_lost_units` | On | Loading repairs map entries of units that no longer exist, left by older versions (#36). |
 | Safe AI turn save | `safe_save` | On | A save asked for during computer turns, or while units move, waits for a calm moment. Saves are deterministic (#2). |
 
-The Rules dialog has six pages: Victory, Units and buildings, Builders, Combat, Automation, Safety. It is reachable from More
+The Rules dialog has eight pages: Victory, Units and buildings, Builders, Construction, Combat, Automation, Auto safety, Safety. It is reachable from More
 Preferences and from the custom game options. In a running game it edits that game.
 
 **Rules in network games (#102):** the rules, `original_game` included, are sent to all players of a network game with
@@ -193,10 +194,19 @@ All are for human players, through an Auto button in the unit's popup menu, and 
 - **Auto supply (#53):** supply trucks deliver material to builders whose material will not last the item they build.
 - **Auto scouting (#76):** scouts, AWACs and fast boats explore the squares your team has not seen for the longest time.
   Scouts split the map between them.
-- **Work areas (#54):** Shift + Auto picks a rectangle the unit works in. It is drawn while the unit is selected.
+- **Work areas (#54):** Shift + Auto picks a rectangle the unit works in and puts it on Auto. It is drawn while the unit is selected.
   Auto switched on again later works everywhere unless a new area was picked.
 - **Enemy fire (#51):** auto units avoid known enemy fire, route around it and leave it first. Before every move they
   check again and cancel a move into fire. They give up a job in fire when "Auto abandon action" is on.
+- **Attack history (#165):** with "Auto units attack history" on (off by default, needs "Auto units avoid fire"), your team
+  keeps an entry for each place its units were hit, for "Attack history turns" turns (2 to 100, 10 by default; a hit of
+  turn T is avoided until turn T + N starts). The area is the circle of the attacker's range round its square when you
+  could see it, else the 5 x 5 squares round the unit that was hit (also for mines). Auto units pick no target in an
+  area and their routes go round the areas, except the areas they stand in; a seen attacker's entry applies only to
+  units it can fire at. An entry goes early when its key square was out of view and is in view again with no enemy that
+  can fire there, or when you saw the attacker destroyed. Auto units do not run from an old area, only from real fire.
+  The history is kept in saves; computer players keep none. Typing `[AUTOHIS]` on the map (all builds) outlines the
+  areas of your team in the colour of the row's colour button.
 - **Move at start or end of turn (#78):** one option each for scouts, surveyors, repair units, supply trucks and
   bulldozers.
   - Start of turn: they carry on with their moves as soon as the turn begins (the default).
@@ -657,7 +667,7 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   teams (`eliminate_units`, `eliminate_turns`) and set a timeout per game.
 - **Test commands (#46):** debug builds take commands such as `[HELP]`, `[POS]`, `[GOTO x y]`, `[SELECT id]`, `[LOG]`,
   `[DEBRIS n]`, `[UNIT TYPE team]`, `[CARGO n]`, `[HITS n]`, `[RULES]`, `[RULE NAME 0/1]`, `[ENDTURN]`, `[CENTER id]`,
-  `[FILLCOMPLEX]` and `[BUGREPORT]`.
+  `[FILLCOMPLEX]` and `[BUGREPORT]`. `[AUTOHIS]` (#165) is in all builds, see Attack history.
 - **Test saves (#47):** a library of test saves, plus a GUI test harness under Xvfb.
 - **Path searcher fuzz test:** `tools/pathfuzz`.
 - **Plans and results:** in `docs/plans` (ROADMAP, DEV-NOTES, plans and test results).

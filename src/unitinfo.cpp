@@ -30,6 +30,7 @@
 #include "aidifficulty.hpp"
 #include "ailog.hpp"
 #include "aitargeting.hpp"
+#include "autohistory.hpp"
 #include "autoplay.hpp"
 #include "builder.hpp"
 #include "buildmenu.hpp"
@@ -1656,8 +1657,14 @@ void UnitInfo::AttackUnit(UnitInfo* enemy, int32_t attack_potential, int32_t dir
             /* the "under attack" marks of the minimap (item 114) */
             GameManager_RecordAttackMarkers(this, enemy, hits == 0);
 
+            /* where the auto units of a human team keep away from for a while (item 165) */
+            AutoHistory_Record(this, enemy);
+
             if (hits == 0) {
                 Autoplay_RecordKill(enemy->team, this);
+
+                /* the attacks of a unit that the human teams saw being destroyed are forgotten (item 165) */
+                AutoHistory_Destroyed(this);
             }
 
             const int32_t base_hits = std::max<int32_t>(1, GetBaseValues()->GetAttribute(ATTRIB_HITS));

@@ -35,6 +35,11 @@ class UnitInfo;
  * squares is.
  */
 
+/* \p enemy belongs to another team than \p team, is visible to it now and can shoot at all (alive, armed, not
+ * disabled, not stored): the enemies the checks above go through (item 165)
+ */
+[[nodiscard]] bool EnemyRange_IsKnownArmedEnemy(UnitInfo* enemy, uint16_t team);
+
 /* \p enemy can fire at \p unit where it stands now */
 [[nodiscard]] bool EnemyRange_CanFireAt(UnitInfo* enemy, UnitInfo* unit);
 

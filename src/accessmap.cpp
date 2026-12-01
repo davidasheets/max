@@ -29,6 +29,7 @@
 #include "access.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
+#include "autohistory.hpp"
 #include "enums.hpp"
 #include "resource_manager.hpp"
 #include "unitinfo.hpp"
@@ -325,6 +326,12 @@ void AccessMap::ProcessDangers(UnitInfo* unit) {
             ProcessSurface(it->Get());
         }
     }
+
+    /* the places where the team was attacked and its auto units keep away from for a while (item 165): every square of
+     * those areas is out of reach, except the areas the unit stands in
+     */
+    AutoHistory_ForEachAvoidedColumn(
+        unit, [this](int32_t x, int32_t first_y, int32_t last_y) { FillColumn(x, first_y, last_y - first_y + 1, 0); });
 }
 
 void AccessMap::ProcessSurface(UnitInfo* unit) {

@@ -35,6 +35,7 @@
 #include "airesearch.hpp"
 #include "aistealth.hpp"
 #include "aitargeting.hpp"
+#include "autohistory.hpp"
 #include "autotransfer.hpp"
 #include "autounits.hpp"
 #include "buildmenu.hpp"
@@ -506,6 +507,7 @@ void Ai_Init() {
     AutoSupply_Clear();
     AutoScout_Clear();
     AutoUnits_AreaClear();
+    AutoHistory_Clear();
     Follow_Clear();
     ControlGroups_Clear();
     FactoryRally_Clear();

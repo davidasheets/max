@@ -68,6 +68,8 @@ add_executable(
     ../src/messagekinds.cpp
     attackmarkers.cpp
     ../src/attackmarkers.cpp
+    attackhistory.cpp
+    ../src/attackhistory.cpp
     mousewheel.cpp
     sentrytargets.cpp
     ../src/sentrytargets.cpp

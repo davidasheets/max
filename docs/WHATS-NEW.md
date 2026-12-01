@@ -54,7 +54,7 @@ A short tour for players, screen by screen. Everything new can be switched off, 
 
 ## Units that work by themselves
 
-An Auto button in the unit's menu (rules on the Rules dialog, Automation page):
+An Auto button in the unit's menu (rules on the Rules dialog, Automation and Auto safety pages):
 
 - **Surveyors** share the map instead of surveying the same squares; with Surveyor coverage on they mow it lane by lane.
 - **Bulldozers** clear the nearest debris and bring the material home.
@@ -62,6 +62,9 @@ An Auto button in the unit's menu (rules on the Rules dialog, Automation page):
   to builders that will run short; **scouts, AWACs and fast boats** explore what you have not seen for longest.
 - **Work areas:** Shift + Auto gives a unit a rectangle to stay in.
 - Auto units keep out of known enemy fire, and each kind can move at the start or the end of your turn (Controls).
+- **Attack history** (Rules, Auto safety page, off by default): your team remembers where its units were attacked, and auto
+  units keep out of those places for a number of turns, or until you see the place again with no enemy there. Type
+  `[AUTOHIS]` on the map to see the areas outlined.
 
 ## Seeing what happens
 

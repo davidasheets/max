@@ -824,7 +824,7 @@ void UnitsManager_Popup_OnClick_Auto(ButtonID bid, UnitInfo* unit) {
 
     /* Shift + Auto (item 54): pick or remove the work area of the unit instead of toggling auto survey */
     if (AutoUnits_IsShiftHeld()) {
-        AutoUnits_AreaModeToggle(unit);
+        AutoUnits_AreaModeToggle(unit, &UnitsManager_SetAutoSurvey);
 
         return;
     }
@@ -904,7 +904,7 @@ void UnitsManager_Popup_OnClick_AutoSupply(ButtonID bid, UnitInfo* unit) {
 
     /* Shift + Auto (item 54): pick or remove the work area of the unit instead of toggling auto supply */
     if (AutoUnits_IsShiftHeld()) {
-        AutoUnits_AreaModeToggle(unit);
+        AutoUnits_AreaModeToggle(unit, &UnitsManager_SetAutoSupply);
 
         return;
     }
@@ -932,7 +932,7 @@ void UnitsManager_Popup_OnClick_AutoScout(ButtonID bid, UnitInfo* unit) {
 
     /* Shift + Auto (item 54): pick or remove the work area of the unit instead of toggling auto scouting */
     if (AutoUnits_IsShiftHeld()) {
-        AutoUnits_AreaModeToggle(unit);
+        AutoUnits_AreaModeToggle(unit, &UnitsManager_SetAutoScout);
 
         return;
     }
@@ -1043,7 +1043,7 @@ void UnitsManager_Popup_OnClick_AutoRepair(ButtonID bid, UnitInfo* unit) {
 
     /* Shift + Auto (item 54): pick or remove the work area of the unit instead of toggling auto repair */
     if (AutoUnits_IsShiftHeld()) {
-        AutoUnits_AreaModeToggle(unit);
+        AutoUnits_AreaModeToggle(unit, &UnitsManager_SetAutoRepair);
 
         return;
     }
@@ -1579,7 +1579,7 @@ void UnitsManager_Popup_OnClick_AutoBulldozer(ButtonID bid, UnitInfo* unit) {
 
     /* Shift + Auto (item 54): pick or remove the work area of the unit instead of toggling auto bulldozer */
     if (AutoUnits_IsShiftHeld()) {
-        AutoUnits_AreaModeToggle(unit);
+        AutoUnits_AreaModeToggle(unit, &UnitsManager_SetAutoBulldozer);
 
         return;
     }

@@ -594,7 +594,8 @@ A repair unit counts for repair on Auto repair and Auto upgrade alike.
 Auto units of a human player (a surveyor on Auto survey, a bulldozer on Auto, a repair unit on Auto or Auto
 upg, a supply truck on Auto, a scout on Auto) can be restricted to a work area. Hold Shift and press the Auto button of the
 popup menu (with the mouse or its key): the message box explains the mode, the map click 1 stores one corner
-of the area, click 2 stores the opposite one and the rectangle of the two corners is the work area. While the
+of the area, click 2 stores the opposite one and the rectangle of the two corners is the work area (a unit that was
+off Auto goes on Auto with it at once). While the
 corners are being picked the area from the first corner to the square under the cursor is drawn on the map; a
 right-click cancels the picking. While the unit is selected its area is drawn as a rectangle (yellow, like the
 lines of a bulldozer, unless another color is picked with the color button of the row, `color_auto_area`); the drawing can be hidden with "Draw auto area" in the Displays dialog of the
@@ -959,11 +960,11 @@ the feature existed.
 
 ### Rules dialog
 
-The Rules... button opens the rules, on six pages. In a game the dialog edits the game being played (the rows marked
+The Rules... button opens the rules, on eight pages. In a game the dialog edits the game being played (the rows marked
 "game" below, which new games take from the settings); from the main menu or the Options Menu it edits the settings new
 games start with. A rule that the game cannot have (a campaign, scenario or training game, a game saved before the rule
-existed, and every rule in a running network game) is dimmed and cannot be changed. The Automation switches for auto units that
-avoid fire and for coordinated surveyors, and the Safety rows, are preferences, not saved with the game.
+existed, and every rule in a running network game) is dimmed and cannot be changed. The Auto safety rows, the Coordinated surveyors row of the Automation page and the Safety rows are preferences, not saved
+with the game.
 
 | Page | Row in the dialog | Setting | What it does |
 |---|---|---|---|
@@ -990,10 +991,12 @@ avoid fire and for coordinated surveyors, and the Safety rows, are preferences, 
 | Automation | Auto repair | `auto_repair` (game, 1) | see Auto repair units |
 | Automation | Auto supply | `auto_supply` (game, 1) | see Auto supply trucks |
 | Automation | Auto scouting | `auto_scouting` (game, 1) | see Auto scouts |
-| Automation | Auto units avoid fire | `auto_units_avoid_danger` (1) | auto survey and auto bulldozers keep out of the fire of known enemies, see Auto units and enemy fire |
-| Automation | Auto abandon action | `auto_units_abandon_action` (1) | an auto bulldozer in the middle of clearing debris stops and leaves when a known enemy can fire at it (needs Auto units avoid fire) |
 | Automation | Coordinated surveyors | `auto_survey_coordination` (1) | your auto surveyors claim their targets and spread out, see Coordinated surveyors (computer players use their AI economy value) |
 | Automation | Surveyor coverage | `surveyor_coverage` (game, 0) | your auto surveyors drive long straight lanes through unsurveyed ground, one lane next to the other, see Surveyor coverage (works in network games too) |
+| Auto safety | Auto units avoid fire | `auto_units_avoid_danger` (1) | auto survey and auto bulldozers keep out of the fire of known enemies, see Auto units and enemy fire |
+| Auto safety | Auto abandon action | `auto_units_abandon_action` (1) | an auto bulldozer in the middle of clearing debris stops and leaves when a known enemy can fire at it (needs Auto units avoid fire) |
+| Auto safety | Auto units attack history [color] | `auto_units_attack_history` (0), `color_attack_history` (45) | your team remembers where its units were attacked and auto units keep out of those places for a while, see Auto units attack history (needs Auto units avoid fire; the color button sets the color of the `[AUTOHIS]` display) |
+| Auto safety | Attack history turns | `auto_units_attack_history_turns` (10, 2 to 100) | how many turns an attack stays in the history (needs Auto units attack history) |
 | Safety | Remove lost units | `repair_lost_units` (1) | see Remove lost units |
 | Safety | Safe AI turn save | `safe_save` (1) | see Safe AI turn save |
 | Safety | Autosave backups | `autosave_backups` (6, 1 to 50) | how many older autosaves are kept as `save10.bak`, `save10.ba1`, ..., see Autosaves |
@@ -1003,7 +1006,7 @@ avoid fire and for coordinated surveyors, and the Safety rows, are preferences, 
 The check box **Original game** in More Preferences (`original_game` in `OPTIONS`, 0 by default; it is saved with a
 game like the rules, a save without it loads with it off, and in a network game it is the host's choice, shown greyed out) switches every rule
 of the Rules dialog off at once: all the switches (Repair units upgrade to Use spare mining, the four Combat rows, the four Auto rows and
-Auto units avoid fire, Auto abandon action, Coordinated surveyors and Surveyor coverage) read as off and Eliminate at units reads as off (0), so the game plays
+Auto units avoid fire, Auto abandon action, Auto units attack history, Coordinated surveyors and Surveyor coverage) read as off and Eliminate at units reads as off (0), so the game plays
 as the original game. The Safety rows (Remove lost units, Safe AI turn save, Autosave backups) guard against bugs and stay as you set
 them. Your choices in the Rules dialog are not changed. While the box is checked the dialog still opens, but every
 other row is dimmed with the value you chose and cannot be changed, and
@@ -1243,6 +1246,7 @@ edited by hand to use any color of the palette:
 | `color_follow_line` | 4 (yellow) | the line from a follower to the unit it follows |
 | `color_rally_point` | green | the line from a factory to its rally point and the square around the point |
 | `color_attack_markers` | 1 (red) | the marks of the minimap where your units were hit |
+| `color_attack_history` | 45 (purple) | the outlines of the `[AUTOHIS]` display of the places auto units keep out of |
 | `color_range_own_ground` | 1 (red) | the weapon range circles against ground and sea targets of your units |
 | `color_range_own_air` | 5 (orange) | the weapon range circles against aircraft of your units |
 | `color_range_own_scan` | 4 (yellow) | the scan circles of your units |
@@ -1476,8 +1480,57 @@ notes when an auto bulldozer skips debris, an auto unit skips a target or cancel
 is on too) an auto bulldozer that is in the middle of clearing debris (a clearing of several turns) and stands in fire gives
 the clearing up the way the Stop button does, drops its claim on the debris, which it does not pick again this turn, and
 then leaves the fire as above; with it off the bulldozer finishes the clearing first. Repairing, upgrading, reloading and
-transferring end within the order that does them, the unit is waiting again at once and leaves then. Off, auto units go wherever their targets are, as in the original game. Both switches are on the Automation
+transferring end within the order that does them, the unit is waiting again at once and leaves then. Off, auto units go wherever their targets are, as in the original game. Both switches are on the Auto safety
 page of the Rules dialog; they are preferences, not rules saved with the game, and apply to human players only.
+
+#### Auto units attack history
+
+An enemy that fired and then drew back into the fog is no longer in sight, so the rules above do not see it, and the
+auto units walk into its fire again. With Auto units attack history on (`auto_units_attack_history`, 0 = off, off by
+default, needs Auto units avoid fire; switch Original game on and it is off) your team keeps a history of where its
+units were attacked, and auto units keep out of those places until the history forgets them. It is a preference of the
+player (it is not saved in the rules of the game and changes only your own auto units; computer players keep no history).
+
+- **What is recorded.** Every time an enemy hits one of your units (a unit with several targets in the blast of a shot
+  makes one entry for the attacker, not one per unit). If you could see the attacker, the area is the circle of its
+  attack range round the square it stood on (the shape the route finder uses for known enemy fire, dx^2 + dy^2 <= range^2,
+  with the range it had then) and the entry knows its unit type. If you could not see it, or it is a land or sea mine (other
+  mines may lie beside it), the area is the 5 x 5 squares round the unit that was hit (for a building its upper left
+  square). A second hit by the same seen attacker from the same square, or a second hit by an unseen attacker within 2
+  squares of the key square of an earlier unseen entry, only renews that entry (it keeps its area); an attacker that
+  moves makes a new entry on each square it fires from. At most 128 entries are kept for a team, the oldest go first.
+- **How long.** Attack history turns (`auto_units_attack_history_turns`, 10 by default, 2 to 100) turns. An attack of
+  turn T is avoided for the rest of turn T and in the turns after it, and is forgotten when turn T + N starts (with 2:
+  the rest of this turn and the whole next turn; in a turn based game the turn number is the number of the round, so
+  an attack that happens during the enemies' moves of round T counts for round T too). A renewal starts the time again.
+  Lowering the number takes effect at the start of the next turn, switching the history off drops it at once.
+- **Forgotten early.** An area that you see again with nobody there is forgotten before its time runs out. "Seen again"
+  means that the key square (the square of the attacker, or of the unit that was hit) was out of your view at some check
+  since the hit and is in view now, and no enemy you can see that could fire at the units the entry applies to has the key
+  square in its range. This holds for both kinds of entry: the unit that was hit still stands on its square, and an
+  attacker that stepped back into the fog while its old square stays in view has not gone away. The entries of an
+  attacker that you saw being destroyed go at once. An attacker that is still in view and in range of the key square keeps its entry (the real enemy fire
+  covers your units while you see it, and the entry is still there when it slips into the fog). The checks run every
+  tick when what your team sees changed, and at least every quarter of a second, and at the start of your turn.
+- **What auto units do.** They do not pick a target (survey square, debris, a unit to repair or supply, a scouting
+  square) in the area of an entry, a building on any of its four squares, and the route of every move goes round the
+  areas of the history exactly as it goes round the range of seen enemies, except the areas the unit itself stands in (it may drive out of or
+  through the area it stands in). An entry of a seen attacker applies only to units its weapon can fire at (an anti-aircraft
+  entry does not keep a ground unit out; an entry of an unseen attacker applies to every unit). A unit that stands in an old area does not run
+  away from it, only real fire from enemies you see makes a unit leave.
+  Like the enemy fire of the section above the history only guides moves of auto units; every other unit and every order you give
+  yourself ignores it.
+- **Saved games** keep the history (the `attack_history` block of the save file extensions); a save of an older
+  version has none. In a network game every player's auto units decide on that player's computer, from what that computer has recorded for that
+  player's team (every computer sees the same hits, and only the human player of the computer keeps a history); in a hot
+  seat game every human team has a history of its own.
+- **The display `[AUTOHIS]`**: type `[AUTOHIS]` on the map (the same way the cheat codes are typed; upper or lower case, in
+  every build, not a cheat, also in network games) to show the areas the auto units of the player's team avoid: each entry is
+  outlined in the color of the color button of the row (`color_attack_history`, purple), an entry of a seen attacker has an X on the
+  square of the attacker. A message tells how many areas there are; type it again to switch the display off. It is off at the start
+  of every game and is not saved. The game log (`stdout.txt`) lists the entries when the display is switched on
+  (team, key square, range or 5x5, seen or unseen attacker, turn, whether the square has been out of view), and notes
+  each new entry, each entry that is forgotten early or by time.
 
 ### Units in enemy range blink
 
