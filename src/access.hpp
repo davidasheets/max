@@ -23,6 +23,7 @@
 #define ACCESS_HPP
 
 #include <cstdint>
+#include <string>
 
 #include "footprint.hpp"
 #include "unitinfo.hpp"
@@ -117,6 +118,12 @@ bool Access_AreTaskEventsPending();
  * requests): a unit of the team is moving, firing or exploding, or waits for its move to start
  */
 [[nodiscard]] bool Access_AreTeamEventsPending(uint16_t team);
+
+/* What keeps Access_AreTaskEventsPending() true, for the logs and bug reports of a turn that does not end (bug report
+ * 013): up to \p max_units units with the reason of each, and the waiting delayed attacks; empty when nothing is
+ * pending. No side effects.
+ */
+[[nodiscard]] std::string Access_DescribeTaskEvents(int32_t max_units);
 bool Access_ProcessNewGroupOrder(UnitInfo* unit);
 void Access_UpdateMultiSelection(UnitInfo* unit);
 void Access_TriggerEnemyMine(uint16_t team, int32_t grid_x, int32_t grid_y);

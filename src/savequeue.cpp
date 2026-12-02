@@ -135,7 +135,8 @@ bool SaveQueue_Save(const char* file_name, const char* save_name, bool play_voic
     SaveQueue_Pending.units_wait_since = 0;
     SaveQueue_Pending.blocker_logged = false;
 
-    SDL_Log("Save: \"%s\" waits until the computer players and the units are done.", save_name);
+    SDL_Log("Save: \"%s\" waits until the computer players and the units are done (now: %s).", save_name,
+            SaveQueue_DescribeWait().c_str());
 
     MessageManager_DrawMessage(_(d84c), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
 
@@ -197,6 +198,14 @@ void SaveQueue_ProcessAtTurnStart() {
 }
 
 bool SaveQueue_HasPending() { return SaveQueue_Pending.active; }
+
+std::string SaveQueue_DescribeWait() {
+    if (SaveQueue_IsComputerPlaying()) {
+        return "a computer player plays";
+    }
+
+    return SaveQueue_GetBusyReason();
+}
 
 std::string SaveQueue_GetPendingName() { return SaveQueue_Pending.save_name; }
 

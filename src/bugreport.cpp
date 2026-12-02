@@ -30,6 +30,7 @@
 #include <fstream>
 #include <string>
 
+#include "access.hpp"
 #include "aidifficulty.hpp"
 #include "bugreportfolder.hpp"
 #include "custommaps.hpp"
@@ -175,6 +176,11 @@ static std::string BugReport_GetInfoText(const std::string& number, const std::s
 #endif /* defined(GAME_VERSION_REVISION) */
         ;
 
+    /* what a turn that does not end waits for (bug report 013) */
+    const std::string end_turn_wait = GameManager_DescribeEndTurnWait();
+    const std::string save_wait = SaveQueue_DescribeWait();
+    const std::string task_events = Access_DescribeTaskEvents(8);
+
     return std::format(
         "Bug report {}\n"
         "Game version: {}\n"
@@ -184,6 +190,9 @@ static std::string BugReport_GetInfoText(const std::string& number, const std::s
         "Map size: {} x {}\n"
         "Play mode: {}{}\n"
         "Active team: {}\n"
+        "Game state: {}{}\n"
+        "A save would wait for: {}\n"
+        "Units the end of the turn waits for: {}\n"
         "Teams:\n{}"
         "Selected unit: {}\n"
         "Mouse position: {}\n"
@@ -193,7 +202,9 @@ static std::string BugReport_GetInfoText(const std::string& number, const std::s
         "Describe what went wrong here:\n",
         number, version, date, GameManager_TurnCounter, CustomMaps_GetWorldTitle(world), world,
         ResourceManager_MapSize.x, ResourceManager_MapSize.y, BugReport_GetPlayModeName(),
-        Remote_IsNetworkGame ? ", network game" : "", GameManager_ActiveTurnTeam, BugReport_GetTeamsText(),
+        Remote_IsNetworkGame ? ", network game" : "", GameManager_ActiveTurnTeam,
+        static_cast<int32_t>(GameManager_GameState), end_turn_wait.empty() ? "" : ", end of turn: " + end_turn_wait,
+        save_wait.empty() ? "nothing" : save_wait, task_events.empty() ? "none" : task_events, BugReport_GetTeamsText(),
         BugReport_GetUnitText(), BugReport_GetMouseText(), save_text, BugReport_GetLoadName());
 }
 

@@ -22,6 +22,7 @@
 #include "access.hpp"
 
 #include <array>
+#include <format>
 
 #include "ai.hpp"
 #include "ailog.hpp"
@@ -2328,6 +2329,83 @@ static bool Access_IsTaskEventPending(const UnitInfo& unit) {
            (unit.GetOrder() == ORDER_MOVE_TO_UNIT && unit.GetOrderState() != ORDER_STATE_EXECUTING_ORDER) ||
            (unit.GetOrder() == ORDER_MOVE_TO_ATTACK && unit.GetOrderState() != ORDER_STATE_EXECUTING_ORDER) ||
            unit.GetOrderState() == ORDER_STATE_INIT || SentryFire_IsPending(unit);
+}
+
+/* the reason of Access_IsTaskEventPending() for one unit, for Access_DescribeTaskEvents() */
+static const char* Access_GetTaskEventReason(const UnitInfo& unit) {
+    switch (unit.GetOrder()) {
+        case ORDER_FIRE:
+            return "firing";
+        case ORDER_EXPLODE:
+            return "exploding";
+        case ORDER_ACTIVATE:
+            return "activating";
+        case ORDER_AWAIT_TAPE_POSITIONING:
+            return "tape positioning";
+        case ORDER_AWAIT_DISABLE_UNIT:
+            return "disabling";
+        case ORDER_AWAIT_STEAL_UNIT:
+            return "stealing";
+        case ORDER_AWAIT_SCALING:
+            return "scaling";
+        default:
+            break;
+    }
+
+    if (unit.GetOrderState() == ORDER_STATE_DESTROY) {
+        return "being destroyed";
+    }
+
+    if (UnitState_IsAirTransition(unit)) {
+        return "taking off or landing";
+    }
+
+    if (Access_IsMovingInTransit(unit)) {
+        return "between squares";
+    }
+
+    if (unit.GetOrder() == ORDER_MOVE || unit.GetOrder() == ORDER_MOVE_TO_UNIT ||
+        unit.GetOrder() == ORDER_MOVE_TO_ATTACK) {
+        return ResourceManager_GetPathsManager().HasRequest(const_cast<UnitInfo*>(&unit)) ? "move, path requested"
+                                                                                          : "move not started";
+    }
+
+    if (unit.GetOrderState() == ORDER_STATE_INIT) {
+        return "order starting";
+    }
+
+    return "sentry fire";
+}
+
+std::string Access_DescribeTaskEvents(int32_t max_units) {
+    std::string text;
+    int32_t count = 0;
+
+    for (int32_t i = std::size(Access_UnitsLists) - 1; i >= 0; --i) {
+        for (auto it = Access_UnitsLists[i]->Begin(), it_end = Access_UnitsLists[i]->End(); it != it_end; ++it) {
+            if (Access_IsTaskEventPending(*it)) {
+                if (count < max_units) {
+                    text += std::format("{}{}: {}{}", text.empty() ? "" : "; ", UnitState_Describe(*it),
+                                        Access_GetTaskEventReason(*it), (*it).path != nullptr ? ", has path" : "");
+                }
+
+                ++count;
+            }
+        }
+    }
+
+    if (count > max_units) {
+        text += std::format("; {} more", count - max_units);
+    }
+
+    for (uint32_t i = 0; i < std::size(UnitsManager_DelayedAttackTargets); ++i) {
+        if (UnitsManager_DelayedAttackTargets[i].GetCount()) {
+            text += std::format("{}delayed attack targets of team {}: {}", text.empty() ? "" : "; ", i + 1,
+                                UnitsManager_DelayedAttackTargets[i].GetCount());
+        }
+    }
+
+    return text;
 }
 
 bool Access_AreTeamEventsPending(uint16_t team) {

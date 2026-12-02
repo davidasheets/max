@@ -22,6 +22,8 @@
 #ifndef GAME_MANAGER_HPP
 #define GAME_MANAGER_HPP
 
+#include <string>
+
 #include "button.hpp"
 #include "displaymemory.hpp"
 #include "flicsmgr.hpp"
@@ -38,6 +40,8 @@ void GameManager_DrawUnitSelector(uint8_t* buffer, int32_t pitch, int32_t offset
 bool GameManager_RefreshOrders(uint16_t team, bool check_production);
 void GameManager_HandleTurnTimer();
 void GameManager_DebugEndTurn();
+/* the end of turn wait that runs now and for how long ("" when none), for bug reports */
+[[nodiscard]] std::string GameManager_DescribeEndTurnWait();
 /* The order a click on an enemy makes: the unit attacks the unit or building on the square (items 145 and 146). */
 void GameManager_OrderAttack(UnitInfo* unit, int32_t grid_x, int32_t grid_y);
 void GameManager_ProcessState(bool process_tick, bool clear_mouse_events = true);

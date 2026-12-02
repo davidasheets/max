@@ -575,6 +575,42 @@ void GameManager_TurnOverviewButtonPFunc(ButtonID bid, intptr_t value);
 void GameManager_MenuCreateFlic(ResourceID unit_type, int32_t ulx, int32_t uly);
 static void GameManager_RenderMinimap();
 
+/* The waits for the units at the end of a turn (bug report 013: a turn based turn that never passed to the next team):
+ * after 20 seconds the units that keep the wait are logged, then every minute; the bug report shows them too.
+ */
+static const char* GameManager_EndTurnWaitName{nullptr};
+static uint64_t GameManager_EndTurnWaitSince{0};
+static uint64_t GameManager_EndTurnWaitNextLog{0};
+
+static void GameManager_BeginEndTurnWait(const char* name) {
+    GameManager_EndTurnWaitName = name;
+    GameManager_EndTurnWaitSince = SDL_GetTicks();
+    GameManager_EndTurnWaitNextLog = GameManager_EndTurnWaitSince + 20000;
+}
+
+static void GameManager_EndEndTurnWait() { GameManager_EndTurnWaitName = nullptr; }
+
+static void GameManager_WatchEndTurnWait() {
+    const uint64_t now = SDL_GetTicks();
+
+    if (GameManager_EndTurnWaitName && now >= GameManager_EndTurnWaitNextLog) {
+        GameManager_EndTurnWaitNextLog = now + 60000;
+
+        SDL_Log("End of turn %i: %s for %i s: %s", GameManager_TurnCounter, GameManager_EndTurnWaitName,
+                static_cast<int32_t>((now - GameManager_EndTurnWaitSince) / 1000),
+                Access_DescribeTaskEvents(8).c_str());
+    }
+}
+
+std::string GameManager_DescribeEndTurnWait() {
+    if (!GameManager_EndTurnWaitName) {
+        return {};
+    }
+
+    return std::format("{} for {} s", GameManager_EndTurnWaitName,
+                       (SDL_GetTicks() - GameManager_EndTurnWaitSince) / 1000);
+}
+
 void GameManager_TeamTurnTurnBased(int32_t& game_state) {
     bool enable_autosave;
 
@@ -613,9 +649,14 @@ void GameManager_TeamTurnTurnBased(int32_t& game_state) {
 
             GameManager_ResetRenderState();
 
+            GameManager_BeginEndTurnWait("turn based, waiting for the units of the team to stop");
+
             while (Access_AreTaskEventsPending()) {
                 GameManager_ProgressTurn();
+                GameManager_WatchEndTurnWait();
             }
+
+            GameManager_EndEndTurnWait();
 
             GameManager_GuiSwitchTeam(GameManager_PlayerTeam);
 
@@ -689,9 +730,14 @@ void GameManager_TeamTurnConcurrent(int32_t& game_state) {
 
         AILOG_LOG(log, "Waiting for units to finish moving.  Game status = {}.", GameManager_GameState);
 
+        GameManager_BeginEndTurnWait("waiting for the units to stop");
+
         while (GameManager_GameState == GAME_STATE_9_END_TURN && Access_AreTaskEventsPending()) {
             GameManager_ProgressTurn();
+            GameManager_WatchEndTurnWait();
         }
+
+        GameManager_EndEndTurnWait();
 
         if (Remote_IsNetworkGame) {
             if (ResourceManager_GetSettings()->GetNumericValue("log_file_debug")) {

@@ -51,6 +51,9 @@ void SaveQueue_ProcessAtTurnStart();
 
 [[nodiscard]] bool SaveQueue_HasPending();
 [[nodiscard]] std::string SaveQueue_GetPendingName();
+/* what a save would wait for now: a computer player that plays, or the first busy unit ("" when it could save), for
+ * bug reports */
+[[nodiscard]] std::string SaveQueue_DescribeWait();
 /* forgets a waiting save, for example when another game is loaded or started */
 void SaveQueue_Cancel();
 
