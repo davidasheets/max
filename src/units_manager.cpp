@@ -3141,7 +3141,7 @@ void UnitsManager_PerformAutoSurvey(UnitInfo* unit) {
     if (unit->auto_survey && GameManager_PlayMode != PLAY_MODE_UNKNOWN) {
         if (GameManager_IsActiveTurn(unit->team)) {
             if (unit->speed) {
-                if (!Remote_IsNetworkGame || !UnitsManager_TeamInfo[unit->team].finished_turn) {
+                if (!UnitsManager_TeamInfo[unit->team].finished_turn) {
                     if (UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_COMPUTER ||
                         UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_REMOTE) {
                         unit->auto_survey = false;
@@ -3166,7 +3166,7 @@ void UnitsManager_PerformAutoSurvey(UnitInfo* unit) {
 
 void UnitsManager_PerformAutoBulldozer(UnitInfo* unit) {
     if (unit->auto_bulldozer && GameManager_PlayMode != PLAY_MODE_UNKNOWN && GameManager_IsActiveTurn(unit->team)) {
-        if (!Remote_IsNetworkGame || !UnitsManager_TeamInfo[unit->team].finished_turn) {
+        if (!UnitsManager_TeamInfo[unit->team].finished_turn) {
             if (!AutoBulldozers_IsOn() || UnitsManager_TeamInfo[unit->team].team_type != TEAM_TYPE_PLAYER) {
                 /* the rule is off, or the unit is not of a human player */
                 AutoBulldozer_Stop(unit);
@@ -3189,7 +3189,7 @@ void UnitsManager_PerformAutoBulldozer(UnitInfo* unit) {
 void UnitsManager_PerformAutoRepair(UnitInfo* unit) {
     if ((unit->auto_repair || unit->auto_upgrade) && GameManager_PlayMode != PLAY_MODE_UNKNOWN &&
         GameManager_IsActiveTurn(unit->team)) {
-        if (!Remote_IsNetworkGame || !UnitsManager_TeamInfo[unit->team].finished_turn) {
+        if (!UnitsManager_TeamInfo[unit->team].finished_turn) {
             if (!AutoUnits_CheckMoveDanger(unit)) {
                 AutoUnits_ResumeMove(unit);
             }
@@ -3206,7 +3206,7 @@ void UnitsManager_PerformAutoRepair(UnitInfo* unit) {
 void UnitsManager_PerformFollow(UnitInfo* unit) {
     if (unit->follow_target_id != Follow_NoTarget && GameManager_PlayMode != PLAY_MODE_UNKNOWN &&
         GameManager_IsActiveTurn(unit->team)) {
-        if (!Remote_IsNetworkGame || !UnitsManager_TeamInfo[unit->team].finished_turn) {
+        if (!UnitsManager_TeamInfo[unit->team].finished_turn) {
             Follow_UpdateTask(unit);
 
             if (unit->GetTask()) {
@@ -3218,7 +3218,7 @@ void UnitsManager_PerformFollow(UnitInfo* unit) {
 
 void UnitsManager_PerformAutoSupply(UnitInfo* unit) {
     if (unit->auto_supply && GameManager_PlayMode != PLAY_MODE_UNKNOWN && GameManager_IsActiveTurn(unit->team)) {
-        if (!Remote_IsNetworkGame || !UnitsManager_TeamInfo[unit->team].finished_turn) {
+        if (!UnitsManager_TeamInfo[unit->team].finished_turn) {
             if (!AutoUnits_CheckMoveDanger(unit)) {
                 AutoUnits_ResumeMove(unit);
             }
@@ -3234,7 +3234,7 @@ void UnitsManager_PerformAutoSupply(UnitInfo* unit) {
 
 void UnitsManager_PerformAutoScout(UnitInfo* unit) {
     if (unit->auto_scout && GameManager_PlayMode != PLAY_MODE_UNKNOWN && GameManager_IsActiveTurn(unit->team)) {
-        if (!Remote_IsNetworkGame || !UnitsManager_TeamInfo[unit->team].finished_turn) {
+        if (!UnitsManager_TeamInfo[unit->team].finished_turn) {
             if (!AutoUnits_CheckMoveDanger(unit)) {
                 AutoUnits_ResumeMove(unit);
             }
@@ -3931,12 +3931,22 @@ void UnitsManager_ProcessOrderAwaitDisableStealUnit(UnitInfo* unit) {
         } break;
 
         case ORDER_STATE_IN_PROGRESS: {
-            unit->GetParent()->ShakeSabotage();
+            UnitInfo* const target = unit->GetParent();
+            const bool is_target_alive = target && target->hits > 0 && target->GetOrderState() != ORDER_STATE_DESTROY &&
+                                         target->GetOrder() != ORDER_EXPLODE;
 
-            if (unit->GetParent()->shake_effect_state == 0) {
+            if (!is_target_alive) {
                 unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
 
                 UnitsManager_ScaleUnit(unit, ORDER_STATE_EXPAND);
+            } else {
+                target->ShakeSabotage();
+
+                if (target->shake_effect_state == 0) {
+                    unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
+
+                    UnitsManager_ScaleUnit(unit, ORDER_STATE_EXPAND);
+                }
             }
         } break;
     }

@@ -2399,7 +2399,8 @@ std::string Access_DescribeTaskEvents(int32_t max_units) {
     }
 
     for (uint32_t i = 0; i < std::size(UnitsManager_DelayedAttackTargets); ++i) {
-        if (UnitsManager_DelayedAttackTargets[i].GetCount()) {
+        if (UnitsManager_TeamInfo[i].team_type != TEAM_TYPE_ELIMINATED &&
+            UnitsManager_DelayedAttackTargets[i].GetCount()) {
             text += std::format("{}delayed attack targets of team {}: {}", text.empty() ? "" : "; ", i + 1,
                                 UnitsManager_DelayedAttackTargets[i].GetCount());
         }
@@ -2421,9 +2422,13 @@ bool Access_AreTeamEventsPending(uint16_t team) {
 }
 
 bool Access_AreTaskEventsPending() {
+    bool pending = false;
+
     for (int32_t i = std::size(Access_UnitsLists) - 1; i >= 0; --i) {
         for (auto it = Access_UnitsLists[i]->Begin(), it_end = Access_UnitsLists[i]->End(); it != it_end; ++it) {
             if (Access_IsTaskEventPending(*it)) {
+                pending = true;
+
                 if ((*it).GetOrderState() == ORDER_STATE_NEW_ORDER && (*it).team == GameManager_PlayerTeam &&
                     !ResourceManager_GetPathsManager().HasRequest(it->Get())) {
                     if ((*it).path != nullptr) {
@@ -2445,14 +2450,17 @@ bool Access_AreTaskEventsPending() {
                         Paths_RequestPath(it->Get(), AccessModifier_SameClassBlocks);
                     }
                 }
-
-                return true;
             }
         }
     }
 
+    if (pending) {
+        return true;
+    }
+
     for (uint32_t i = 0; i < std::size(UnitsManager_DelayedAttackTargets); ++i) {
-        if (UnitsManager_DelayedAttackTargets[i].GetCount()) {
+        if (UnitsManager_TeamInfo[i].team_type != TEAM_TYPE_ELIMINATED &&
+            UnitsManager_DelayedAttackTargets[i].GetCount()) {
             return true;
         }
     }

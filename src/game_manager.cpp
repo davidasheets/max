@@ -651,12 +651,22 @@ void GameManager_TeamTurnTurnBased(int32_t& game_state) {
 
             GameManager_BeginEndTurnWait("turn based, waiting for the units of the team to stop");
 
-            while (Access_AreTaskEventsPending()) {
+            while (GameManager_GameState == GAME_STATE_9_END_TURN && Access_AreTaskEventsPending()) {
                 GameManager_ProgressTurn();
                 GameManager_WatchEndTurnWait();
             }
 
             GameManager_EndEndTurnWait();
+
+            if (GameManager_GameState == GAME_STATE_10_LOAD_GAME) {
+                game_state = GAME_STATE_10_LOAD_GAME;
+                GameManager_GameState = GAME_STATE_8_IN_GAME;
+                break;
+            }
+
+            if (GameManager_GameState != GAME_STATE_9_END_TURN) {
+                break;
+            }
 
             GameManager_GuiSwitchTeam(GameManager_PlayerTeam);
 

@@ -522,6 +522,11 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   planner does not count power plants or habitats that are about to be gone (wrong power and worker totals).
 - Repairs, transfers, reports and the computer player's material orders do not crash when a building has just left
   its complex because it was destroyed.
+- End-of-turn waits no longer hang on multi-unit group moves where one unit already has a path and another still needs
+  a path request, on stale delayed attack targets of an eliminated team, on auto surveyors scheduling new tasks after
+  the human player has ended the turn, or on loading/exiting during a turn-based end-of-turn wait.
+- An infiltrator whose target is destroyed while the sabotage animation is in progress expands cleanly instead of
+  stalling or crashing.
 
 ### Game logic
 - **Large sites (#148, original bug):** a constructor building a 2x2 building and a bulldozer clearing a 2x2 pile count as standing on all four squares for every "next to" check between two units (transfer, repair, reload, Fill and Empty, the auto tasks), not only on the square they stand on.
