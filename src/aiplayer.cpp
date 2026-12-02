@@ -31,6 +31,7 @@
 #include "ailoadout.hpp"
 #include "airesearch.hpp"
 #include "aitargeting.hpp"
+#include "autoplay.hpp"
 #include "builder.hpp"
 #include "circumferencewalker.hpp"
 #include "complex.hpp"
@@ -1240,8 +1241,17 @@ WeightTable AiPlayer::GetWeightTable(ResourceID unit_type) {
                 table += weight_table_commando;
             }
 
+            const bool counter_build = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_COUNTER_BUILD, 0) != 0;
+
             for (auto it = spotted_units.Begin(), it_end = spotted_units.End(); it != it_end; ++it) {
-                table += GetWeightTable((*it).GetUnit()->GetUnitType());
+                UnitInfo* spotted = (*it).GetUnit();
+                const ResourceID spotted_type = spotted->GetUnitType();
+
+                table += GetWeightTable(spotted_type);
+
+                if (counter_build && spotted->GetBaseValues()->GetAttribute(ATTRIB_ATTACK) > 0) {
+                    table += GetWeightTable(spotted_type);
+                }
             }
 
             result = table;
@@ -4402,6 +4412,15 @@ bool AiPlayer::SelectStrategy() {
                 SDL_Log("AI: team %i cannot play strategy %i on this map, choosing another one.", player_team,
                         chosen_strategy);
             }
+        }
+    }
+
+    if (strategy == AI_STRATEGY_RANDOM && Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_SMART_STRATEGY, 0) != 0) {
+        if (isolated_continents > 0 && isolated_continents == static_cast<int32_t>(continents.GetCount())) {
+            strategy = strategy_scores[AI_STRATEGY_AIR] > 0 ? AI_STRATEGY_AIR : AI_STRATEGY_SEA;
+
+        } else {
+            strategy = AI_STRATEGY_COMBINED_ARMS;
         }
     }
 

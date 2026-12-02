@@ -68,6 +68,9 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_HEAVY_PLANT,
     /* percent of the material in the constructors and engineers that counts against the need for mines (100) */
     AUTOPLAY_SWITCH_BUILDER_STOCK,
+    /* Stage 1 (#167): map-aware smart strategy selection & threat-weighted counter-building */
+    AUTOPLAY_SWITCH_SMART_STRATEGY,
+    AUTOPLAY_SWITCH_COUNTER_BUILD,
     AUTOPLAY_SWITCH_COUNT
 };
 

@@ -259,4 +259,25 @@ void AiEconomy_InitDefaults();
 [[nodiscard]] std::string AiEconomy_SaveState();
 [[nodiscard]] bool AiEconomy_LoadState(const std::string& text);
 
+/* Optional per-team Early / Mid / Late game-phase economy overrides (Stage 1, #167).
+ * When active for a team, AiEconomy_Get() applies the current phase's non-empty overrides on top of the team's
+ * base AiEconomyConfig. In Elimination victory mode, eco-sphere overrides are skipped automatically.
+ */
+struct AiEconomyPhaseOverrides {
+    std::array<std::optional<int32_t>, AI_ECONOMY_COUNT> values{};
+};
+
+struct AiEconomyPhaseConfig {
+    int32_t early_until{35};
+    int32_t mid_until{75};
+    AiEconomyPhaseOverrides early;
+    AiEconomyPhaseOverrides mid;
+    AiEconomyPhaseOverrides late;
+};
+
+void AiEconomy_SetTeamPhaseConfig(int32_t team, const std::optional<AiEconomyPhaseConfig>& config);
+void AiEconomy_ClearAllPhaseConfigs();
+[[nodiscard]] int32_t AiEconomy_ApplyPhaseOverride(int32_t value_id, int32_t base_value, int32_t turn,
+                                                   int32_t victory_type, const AiEconomyPhaseConfig& phases);
+
 #endif /* AIECONOMY_HPP */

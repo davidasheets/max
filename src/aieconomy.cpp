@@ -549,8 +549,52 @@ const AiEconomyConfig& AiEconomy_GetConfig(int32_t team) {
     return AiEconomy_Config;
 }
 
+static std::array<std::optional<AiEconomyPhaseConfig>, PLAYER_TEAM_MAX> AiEconomy_PhaseConfigs;
+
+void AiEconomy_SetTeamPhaseConfig(int32_t team, const std::optional<AiEconomyPhaseConfig>& config) {
+    if (team >= PLAYER_TEAM_RED && team < PLAYER_TEAM_ALIEN) {
+        AiEconomy_PhaseConfigs[team] = config;
+    }
+}
+
+void AiEconomy_ClearAllPhaseConfigs() {
+    for (auto& cfg : AiEconomy_PhaseConfigs) {
+        cfg.reset();
+    }
+}
+
+int32_t AiEconomy_ApplyPhaseOverride(int32_t value_id, int32_t base_value, int32_t turn, int32_t victory_type,
+                                     const AiEconomyPhaseConfig& phases) {
+    const int32_t clamped = std::clamp(value_id, 0, AI_ECONOMY_COUNT - 1);
+
+    if (victory_type == VICTORY_TYPE_ELIMINATION &&
+        (clamped == AI_ECONOMY_ECOSPHERES_EARLY || clamped == AI_ECONOMY_ECOSPHERE_RATIO ||
+         clamped == AI_ECONOMY_POINTS_CHASE || clamped == AI_ECONOMY_ECOSPHERE_COVER)) {
+        return base_value;
+    }
+
+    const AiEconomyPhaseOverrides& phase =
+        (turn <= phases.early_until) ? phases.early : (turn <= phases.mid_until) ? phases.mid : phases.late;
+
+    if (!phase.values[clamped].has_value()) {
+        return base_value;
+    }
+
+    const auto& info = AiEconomy_ValueInfos[clamped];
+
+    return std::clamp(*phase.values[clamped], info.minimum, info.maximum);
+}
+
 int32_t AiEconomy_Get(int32_t team, int32_t value) {
-    return AiEconomy_GetConfig(team).values[std::clamp(value, 0, AI_ECONOMY_COUNT - 1)];
+    const int32_t clamped = std::clamp(value, 0, AI_ECONOMY_COUNT - 1);
+    const int32_t base = AiEconomy_GetConfig(team).values[clamped];
+
+    if (team >= PLAYER_TEAM_RED && team < PLAYER_TEAM_ALIEN && AiEconomy_PhaseConfigs[team].has_value()) {
+        return AiEconomy_ApplyPhaseOverride(clamped, base, GameManager_TurnCounter, ini_setting_victory_type,
+                                            *AiEconomy_PhaseConfigs[team]);
+    }
+
+    return base;
 }
 
 void AiEconomy_SetTeamConfigs(const AiEconomyTeamConfigs& configs) {
