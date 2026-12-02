@@ -1,0 +1,53 @@
+{
+ "_comment": "Post-klei (max-updates, AI_VERSION 25) v2 evolution gauntlet: paired CRN mirror evaluation, variance-normalized fitness (+combat), L0 parsimony penalty, Hall-of-Fame opponents, multi-regime gauntlet (duration + elimination + long), plus strategy, phase, and Stage 1 switch genes. Runs on klei's non-cheating, last-seen-position, no-team-targeting, overhauled-attack engine.",
+ "name": "v2_gauntlet_max",
+ "start": [
+  "Balanced",
+  {
+   "economy": {"preset": "Balanced", "points_chase": 1, "survey_coordination": 1},
+   "switches": {"smart_strategy": 1, "counter_build": 1}
+  }
+ ],
+ "population": 16,
+ "games_per_candidate": 12,
+ "generations": 20,
+ "until_stable": 4,
+ "min_improvement": 0.03,
+ "stable_by": "key",
+ "rank_by": "shrunk",
+ "win_by": "points",
+ "paired_crn": true,
+ "normalize_fitness": true,
+ "parsimony": 0.02,
+ "hall_of_fame": 2,
+ "strategy_gene": true,
+ "phase_genes": true,
+ "switch_genes": true,
+ "top": 0.25,
+ "elite": 2,
+ "crossover": 0.5,
+ "fitness": {"win": 2.0, "points": 1.0, "assets": 1.0, "combat": 0.5},
+ "mutation": {
+  "chance": 0.06,
+  "min_changes": 1,
+  "max_changes": 4,
+  "step": 25,
+  "jump": 0.25,
+  "revert": 0.30
+ },
+ "players": 4,
+ "game": {
+  "start_gold": 150,
+  "raw_resource": 1,
+  "fuel_resource": 1,
+  "gold_resource": 1,
+  "alien_derelicts": 0,
+  "opponent": "expert",
+  "play_mode": "simultaneous"
+ },
+ "regimes": [
+  {"name": "std_150",  "turns": 150, "victory_type": "duration",    "victory_limit": 300, "maps": ["DESERT_2", "GREEN_1", "CRATER_3", "SNOW_2"]},
+  {"name": "elim_150", "turns": 150, "victory_type": "elimination", "victory_limit": 300, "maps": ["DESERT_2", "GREEN_1"]},
+  {"name": "long_250", "turns": 250, "victory_type": "duration",    "victory_limit": 400, "maps": ["CRATER_3", "SNOW_2"]}
+ ]
+}

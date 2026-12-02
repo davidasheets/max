@@ -235,8 +235,16 @@ def main():
     def stop(signum, frame):
         raise KeyboardInterrupt
 
-    for sig in (signal.SIGTERM, signal.SIGHUP):
+    for sig in (getattr(signal, s) for s in ("SIGTERM", "SIGHUP") if hasattr(signal, s)):
         signal.signal(sig, stop)
+
+    # Copy the binary onto the Linux cache disk for this run so rebuilding in the repo cannot collide with execve
+    # (which raises Errno 61 ENODATA on WSL2 DrvFs /mnt/d during a relink).
+    staged_binary = None
+    if todo and os.path.isfile(args.binary):
+        staged_binary = os.path.join(homes_dir, "%s.%d" % (os.path.basename(args.binary), os.getpid()))
+        shutil.copy2(args.binary, staged_binary)
+        args.binary = staged_binary
 
     try:
         run_games(args, todo, running, out_dir, homes_dir, version, counts)
@@ -250,6 +258,12 @@ def main():
               "played again by the next run" % (name, counts["done"] - counts["failed"], counts["failed"], len(running)),
               flush=True)
         return 130
+    finally:
+        if staged_binary:
+            try:
+                os.remove(staged_binary)
+            except OSError:
+                pass
     try:
         os.remove(pid_file(out_dir))
     except OSError:

@@ -330,7 +330,7 @@ class Space:
             return self.short[name]
         die("unknown AI value %r (use ai_economy_NAME or ai_research_NAME, with or without the prefix)" % name)
 
-    def weights(self, economy=None, research=None, strategy=None, where="start set"):
+    def weights(self, economy=None, research=None, strategy=None, where="start set", switches=None, phases=None):
         """full weights (every value, snapped to its levels) from the pieces of a start set"""
         w = dict(self.balanced)
         if isinstance(economy, str):
@@ -359,11 +359,29 @@ class Space:
         if self.strategy_gene:
             w["strategy"] = STRATEGY_GENE.snap(int(strategy or 0))
         if self.switch_genes:
+            sw = switches if isinstance(switches, dict) else {}
             for g in SWITCH_GENES:
-                w.setdefault(g.key, g.default)
+                short = g.key[len("switch_"):]
+                raw = sw.get(short, sw.get(g.key, g.default))
+                w[g.key] = g.snap(int(raw))
         if self.phase_genes:
+            ph = phases if isinstance(phases, dict) else {}
             for g in PHASE_GENES:
-                w.setdefault(g.key, g.default)
+                val = g.default
+                if g.key in ph:
+                    val = ph[g.key]
+                elif g.key == "phase_early_until" and "early_until" in ph:
+                    val = ph["early_until"]
+                elif g.key == "phase_mid_until" and "mid_until" in ph:
+                    val = ph["mid_until"]
+                else:
+                    for p in ("early", "mid", "late"):
+                        pref = "phase_%s_" % p
+                        if g.key.startswith(pref) and isinstance(ph.get(p), dict):
+                            short = g.key[len(pref):]
+                            if short in ph[p]:
+                                val = ph[p][short]
+                w[g.key] = g.snap(int(val))
         return w
 
     def start_set(self, entry, spec_dir, where):
@@ -384,11 +402,12 @@ class Space:
                         die("%s: cannot read %s: %s" % (where, path, error))
             die("%s: %r is neither a preset name nor a file" % (where, entry))
         if isinstance(entry, dict):
-            known = {"economy", "research", "strategy", "stats", "candidate", "round", "tag", "clan"}
+            known = {"economy", "research", "strategy", "switches", "phases", "stats", "candidate", "round", "tag", "clan"}
             odd = [k for k in entry if k not in known]
             if odd:
-                die("%s: unknown keys %s (economy, research, strategy)" % (where, ", ".join(odd)))
-            return self.weights(entry.get("economy"), entry.get("research"), entry.get("strategy"), where)
+                die("%s: unknown keys %s (economy, research, strategy, switches, phases)" % (where, ", ".join(odd)))
+            return self.weights(entry.get("economy"), entry.get("research"), entry.get("strategy"), where,
+                                switches=entry.get("switches"), phases=entry.get("phases"))
         die("%s: a start set is a preset name, an object or a file path" % where)
 
     def mutate_value(self, gene, value, rng, percent, jump=0.0):
@@ -893,7 +912,9 @@ def import_from_search(space, config, opts, spec_dir, where):
         weights = candidates[cid]["weights"]
         economy = {k: v for k, v in weights.items() if k.startswith("ai_economy_") and k in space.by_key}
         research = {k: v for k, v in weights.items() if k.startswith("ai_research_") and k in space.by_key}
-        mapped = space.weights(economy, research, weights.get("strategy"), where)
+        switches = {k: v for k, v in weights.items() if k.startswith("switch_")}
+        phases = {k: v for k, v in weights.items() if k.startswith("phase_")}
+        mapped = space.weights(economy, research, weights.get("strategy"), where, switches=switches, phases=phases)
         fp = fingerprint(mapped)
         if fp in seen:
             continue

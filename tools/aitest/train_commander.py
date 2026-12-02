@@ -21,6 +21,9 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 RESULTS = os.path.join(HERE, "results", "commander")
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+import run as aitest_run
 
 PARAM_COUNT = 32 * 24 + 24 + 24 * 16 + 16  # 1192
 
@@ -113,25 +116,56 @@ def main():
     ap.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 4) - 2))
     ap.add_argument("--binary", default=None)
     ap.add_argument("--seed", type=int, default=170)
+    ap.add_argument("--opponent", default="expert", help="AI difficulty level (default: expert)")
+    ap.add_argument("--init-from", default=None, help="optional policy JSON path to warm-start theta")
+    ap.add_argument("--base-arm", default=None, help="optional evolve best.json path to use as candidate base arm")
     args = ap.parse_args()
 
+    ai_version = aitest_run.read_ai_version()
     out_root = os.path.join(RESULTS, args.name)
     os.makedirs(out_root, exist_ok=True)
     state_path = os.path.join(out_root, "state.json")
     hist_path = os.path.join(out_root, "history.csv")
 
+    base_arm = {"economy": {"preset": "Balanced", "survey_coordination": 1},
+                "switches": {"smart_strategy": 1, "counter_build": 1}}
+    if args.base_arm:
+        with open(args.base_arm) as f:
+            loaded = json.load(f)
+        base_arm = {k: v for k, v in loaded.items() if k in ("economy", "research", "strategy", "switches", "phases")}
+        base_arm.setdefault("switches", {"smart_strategy": 1, "counter_build": 1})
+
     if os.path.exists(state_path):
         with open(state_path) as f:
             state = json.load(f)
+        if state.get("ai_version") is not None and state.get("ai_version") != ai_version:
+            print(f"train_commander: '{args.name}' was trained on AI version {state.get('ai_version')}, "
+                  f"but src/ai_version.hpp has {ai_version}; start a new --name (optionally with --init-from)",
+                  file=sys.stderr)
+            sys.exit(2)
+        state["ai_version"] = ai_version
         rng = random.Random()
         v, internal, g = state["rng"]
         rng.setstate((v, tuple(internal), g))
-        print(f"Resuming commander training '{args.name}' at gen {state['gen']}", flush=True)
+        print(f"Resuming commander training '{args.name}' at gen {state['gen']} (AI version {ai_version})", flush=True)
     else:
         rng = random.Random(args.seed)
+        init_theta = [0.0] * PARAM_COUNT
+        if args.init_from:
+            with open(args.init_from) as f:
+                pol = json.load(f)
+            params = pol.get("params") if isinstance(pol, dict) else None
+            if not isinstance(params, list) or len(params) != PARAM_COUNT:
+                print(f"train_commander: --init-from {args.init_from} must contain {PARAM_COUNT} params", file=sys.stderr)
+                sys.exit(2)
+            init_theta = [float(x) for x in params]
+            print(f"Warm-starting commander '{args.name}' from {args.init_from} (AI version {ai_version})", flush=True)
+        else:
+            print(f"Starting commander training '{args.name}' (AI version {ai_version})", flush=True)
         state = {
+            "ai_version": ai_version,
             "gen": 0,
-            "theta": [0.0] * PARAM_COUNT,
+            "theta": init_theta,
             "m": [0.0] * PARAM_COUNT,
             "v": [0.0] * PARAM_COUNT,
             "best_fit": -1e9,
@@ -181,18 +215,14 @@ def main():
             if args.hof > 0 and hof and (w_idx % 2 == 1):
                 opp_path = os.path.join(gendir, f"hof_{w_idx}.json")
                 save_policy(opp_path, hof[(w_idx // 2) % len(hof)], args.interval)
-                opp_entry = {"economy": {"preset": "Balanced", "survey_coordination": 1},
-                             "switches": {"smart_strategy": 1, "counter_build": 1},
-                             "commander": opp_path, "tag": "hof"}
+                opp_entry = dict(base_arm, commander=opp_path, tag="hof")
             else:
                 opp_entry = {"economy": "Balanced", "tag": "yardstick"}
             worlds.append((w_idx, reg, world, seed, opp_entry))
 
         games = []
         for pname, _ in policies:
-            cand_entry = {"economy": {"preset": "Balanced", "survey_coordination": 1},
-                          "switches": {"smart_strategy": 1, "counter_build": 1},
-                          "commander": pol_paths[pname], "tag": pname}
+            cand_entry = dict(base_arm, commander=pol_paths[pname], tag=pname)
             for w_idx, reg, world, seed, opp_entry in worlds:
                 for swap in (0, 1):
                     teams = ([dict(cand_entry), dict(opp_entry), dict(cand_entry), dict(opp_entry)]
@@ -203,7 +233,7 @@ def main():
                         "world": world, "seed": seed, "turns": reg["turns"],
                         "victory_type": reg["victory_type"], "victory_limit": reg["victory_limit"],
                         "start_gold": 150, "raw_resource": 1, "fuel_resource": 1, "gold_resource": 1,
-                        "alien_derelicts": 0, "opponent": "expert", "play_mode": "simultaneous",
+                        "alien_derelicts": 0, "opponent": args.opponent, "play_mode": "simultaneous",
                         "timeout": max(900, 6 * reg["turns"]), "teams": teams,
                     })
 
