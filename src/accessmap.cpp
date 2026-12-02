@@ -61,51 +61,61 @@ bool AccessMap::IsProcessed(int32_t grid_x, int32_t grid_y) const {
 }
 
 void AccessMap::ProcessStationaryUnits(UnitInfo* unit) {
-    uint16_t team = unit->team;
+    const uint16_t team = unit->team;
+    uint8_t* const data = m_data.data();
+    const int32_t sy = m_size.y;
 
-    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
-         ++it) {
-        if ((*it).GetUnitType() != CNCT_4W && ((*it).IsVisibleToTeam(team) || (*it).IsDetectedByTeam(team))) {
-            (*this)((*it).grid_x, (*it).grid_y) = 0;
+    UnitsManager_StationaryUnits.ForEachRaw([team, data, sy](UnitInfo& u) {
+        if (u.GetUnitType() != CNCT_4W && (u.IsVisibleToTeam(team) || u.IsDetectedByTeam(team))) {
+            const size_t base = static_cast<size_t>(u.grid_x) * sy + u.grid_y;
+            data[base] = 0;
 
-            if ((*it).flags & BUILDING) {
-                (*this)((*it).grid_x + 1, (*it).grid_y) = 0;
-                (*this)((*it).grid_x, (*it).grid_y + 1) = 0;
-                (*this)((*it).grid_x + 1, (*it).grid_y + 1) = 0;
+            if (u.flags & BUILDING) {
+                data[base + sy] = 0;
+                data[base + 1] = 0;
+                data[base + sy + 1] = 0;
             }
         }
-    }
+    });
 }
 
 void AccessMap::ProcessMobileUnits(SmartList<UnitInfo>* units, UnitInfo* unit, uint8_t flags) {
-    uint16_t team = unit->team;
-    bool is_air_pathfinder = (unit->flags & MOBILE_AIR_UNIT);
+    const uint16_t team = unit->team;
+    const bool is_air_pathfinder = (unit->flags & MOBILE_AIR_UNIT) != 0;
+    const bool same_blocks = (flags & AccessModifier_SameClassBlocks) != 0;
+    const bool enemy_blocks = (flags & AccessModifier_EnemySameClassBlocks) != 0;
+    uint8_t* const data = m_data.data();
+    const int32_t sy = m_size.y;
 
-    for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
-        if ((*it).GetOrder() != ORDER_IDLE && (*it).IsVisibleToTeam(team)) {
-            if ((flags & AccessModifier_SameClassBlocks) ||
-                ((flags & AccessModifier_EnemySameClassBlocks) && (*it).team != team)) {
+    units->ForEachRaw([team, unit, is_air_pathfinder, same_blocks, enemy_blocks, data, sy](UnitInfo& u) {
+        if (!u.IsVisibleToTeam(team)) {
+            return;
+        }
+
+        const bool is_air = (u.flags & MOBILE_AIR_UNIT) != 0;
+
+        if (u.GetOrder() != ORDER_IDLE) {
+            if (same_blocks || (enemy_blocks && u.team != team)) {
                 // Skip hovering aircraft when building land unit access maps
-                if (((*it).flags & MOBILE_AIR_UNIT) && !is_air_pathfinder && ((*it).flags & HOVERING)) {
-                    continue;
+                if (is_air && !is_air_pathfinder && (u.flags & HOVERING)) {
+                    return;
                 }
 
-                (*this)((*it).grid_x, (*it).grid_y) = 0;
+                data[static_cast<size_t>(u.grid_x) * sy + u.grid_y] = 0;
 
-                if ((*it).path != nullptr && (*it).GetOrderState() != ORDER_STATE_EXECUTING_ORDER &&
-                    it->Get() != unit) {
-                    Point position = (*it).path->GetPosition(it->Get());
-                    (*this)(position.x, position.y) = 0;
+                if (u.path != nullptr && u.GetOrderState() != ORDER_STATE_EXECUTING_ORDER && &u != unit) {
+                    const Point position = u.path->GetPosition(&u);
+                    data[static_cast<size_t>(position.x) * sy + position.y] = 0;
                 }
             }
         }
 
         // Block landed air units for land/sea unit pathfinding (redundant check but kept for clarity)
-        if (!is_air_pathfinder && ((*it).flags & MOBILE_AIR_UNIT) && !((*it).flags & HOVERING) &&
-            (*it).IsVisibleToTeam(team) && ((*it).GetOrder() != ORDER_IDLE || ((*it).flags & STATIONARY))) {
-            (*this)((*it).grid_x, (*it).grid_y) = 0;
+        if (!is_air_pathfinder && is_air && !(u.flags & HOVERING) &&
+            (u.GetOrder() != ORDER_IDLE || (u.flags & STATIONARY))) {
+            data[static_cast<size_t>(u.grid_x) * sy + u.grid_y] = 0;
         }
-    }
+    });
 }
 
 namespace {
@@ -185,10 +195,17 @@ void AccessMap::ProcessMapSurface(int32_t surface_type, uint8_t value) {
 }
 
 void AccessMap::ApplyDamageMask(const int16_t* const* damage_potential_map, int32_t unit_hits) {
-    for (int32_t i = 0; i < m_size.x; ++i) {
-        for (int32_t j = 0; j < m_size.y; ++j) {
-            if (damage_potential_map[i][j] >= unit_hits) {
-                (*this)(i, j) = 0;
+    uint8_t* const dst = m_data.data();
+    const int32_t sx = m_size.x;
+    const int32_t sy = m_size.y;
+
+    for (int32_t i = 0; i < sx; ++i) {
+        const int16_t* const row = damage_potential_map[i];
+        uint8_t* const col = dst + static_cast<size_t>(i) * sy;
+
+        for (int32_t j = 0; j < sy; ++j) {
+            if (row[j] >= unit_hits) {
+                col[j] = 0;
             }
         }
     }
@@ -198,134 +215,104 @@ void AccessMap::ProcessGroundCover(UnitInfo* unit, int32_t surface_type) {
     const uint16_t team = unit->team;
     const bool process_paved =
         (surface_type & SURFACE_TYPE_LAND) && unit->GetLayingState() != 2 && unit->GetLayingState() != 1;
+    uint8_t* const data = m_data.data();
+    const int32_t sy = m_size.y;
 
-    static std::vector<UnitInfo*> surface_units;
     static std::vector<UnitInfo*> paved_units;
     static std::vector<UnitInfo*> tape_units;
     static std::vector<UnitInfo*> mine_units;
 
-    surface_units.clear();
     paved_units.clear();
     tape_units.clear();
     mine_units.clear();
 
-    for (auto it = UnitsManager_GroundCoverUnits.Begin(), it_end = UnitsManager_GroundCoverUnits.End(); it != it_end;
-         ++it) {
-        if (!((*it).IsVisibleToTeam(team) || (*it).IsDetectedByTeam(team))) {
-            continue;
+    UnitsManager_GroundCoverUnits.ForEachRaw([team, surface_type, process_paved, data, sy](UnitInfo& cover) {
+        if (!(cover.IsVisibleToTeam(team) || cover.IsDetectedByTeam(team))) {
+            return;
         }
 
-        UnitInfo* const cover = it->Get();
-
-        switch (cover->GetUnitType()) {
+        switch (cover.GetUnitType()) {
             case BRIDGE: {
-                surface_units.push_back(cover);
+                if (surface_type & (SURFACE_TYPE_LAND | SURFACE_TYPE_WATER)) {
+                    data[static_cast<size_t>(cover.grid_x) * sy + cover.grid_y] = 4;
+                }
 
                 if (process_paved) {
-                    paved_units.push_back(cover);
+                    paved_units.push_back(&cover);
                 }
             } break;
 
             case WTRPLTFM: {
-                surface_units.push_back(cover);
+                data[static_cast<size_t>(cover.grid_x) * sy + cover.grid_y] = (surface_type & SURFACE_TYPE_LAND) ? 4 : 0;
             } break;
 
             case ROAD:
             case SMLSLAB:
             case LRGSLAB: {
                 if (process_paved) {
-                    paved_units.push_back(cover);
+                    paved_units.push_back(&cover);
                 }
             } break;
 
             case LRGTAPE:
             case SMLTAPE: {
-                tape_units.push_back(cover);
+                tape_units.push_back(&cover);
             } break;
 
             case LANDMINE:
             case SEAMINE: {
-                mine_units.push_back(cover);
+                if (cover.team != team && cover.IsDetectedByTeam(team)) {
+                    mine_units.push_back(&cover);
+                }
             } break;
         }
-    }
-
-    for (UnitInfo* const cover : surface_units) {
-        if (cover->GetUnitType() == BRIDGE) {
-            if (surface_type & (SURFACE_TYPE_LAND | SURFACE_TYPE_WATER)) {
-                (*this)(cover->grid_x, cover->grid_y) = 4;
-            }
-
-        } else {
-            if (surface_type & SURFACE_TYPE_LAND) {
-                (*this)(cover->grid_x, cover->grid_y) = 4;
-
-            } else {
-                (*this)(cover->grid_x, cover->grid_y) = 0;
-            }
-        }
-    }
+    });
 
     for (UnitInfo* const cover : paved_units) {
-        (*this)(cover->grid_x, cover->grid_y) = 2;
+        const size_t base = static_cast<size_t>(cover->grid_x) * sy + cover->grid_y;
+        data[base] = 2;
 
         if (cover->flags & BUILDING) {
-            (*this)(cover->grid_x + 1, cover->grid_y) = 2;
-            (*this)(cover->grid_x, cover->grid_y + 1) = 2;
-            (*this)(cover->grid_x + 1, cover->grid_y + 1) = 2;
+            data[base + sy] = 2;
+            data[base + 1] = 2;
+            data[base + sy + 1] = 2;
         }
     }
 
     for (UnitInfo* const cover : tape_units) {
-        (*this)(cover->grid_x, cover->grid_y) = 0;
+        const size_t base = static_cast<size_t>(cover->grid_x) * sy + cover->grid_y;
+        data[base] = 0;
 
         if (cover->flags & BUILDING) {
-            (*this)(cover->grid_x + 1, cover->grid_y) = 0;
-            (*this)(cover->grid_x, cover->grid_y + 1) = 0;
-            (*this)(cover->grid_x + 1, cover->grid_y + 1) = 0;
+            data[base + sy] = 0;
+            data[base + 1] = 0;
+            data[base + sy + 1] = 0;
         }
     }
 
     // mine fields shall be processed after everything else otherwise the map would overwrite no-go zones
     for (UnitInfo* const cover : mine_units) {
-        if (cover->team != team && cover->IsDetectedByTeam(team)) {
-            (*this)(cover->grid_x, cover->grid_y) = 0;
-        }
+        data[static_cast<size_t>(cover->grid_x) * sy + cover->grid_y] = 0;
     }
 }
 
 void AccessMap::ProcessDangers(UnitInfo* unit) {
-    uint16_t team = unit->team;
+    const uint16_t team = unit->team;
+    const ResourceID target_type = unit->GetUnitType();
 
-    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
-         ++it) {
-        if ((*it).team != team && (*it).IsVisibleToTeam(team) &&
-            (*it).GetBaseValues()->GetAttribute(ATTRIB_ATTACK) > 0 && (*it).GetOrder() != ORDER_DISABLE &&
-            (*it).GetOrder() != ORDER_IDLE && (*it).hits > 0 &&
-            Access_IsValidAttackTargetType((*it).GetUnitType(), unit->GetUnitType())) {
-            ProcessSurface(it->Get());
-        }
-    }
+    auto check_list = [this, team, target_type](const SmartList<UnitInfo>& list) {
+        list.ForEachRaw([this, team, target_type](UnitInfo& u) {
+            if (u.team != team && u.IsVisibleToTeam(team) && u.GetBaseValues()->GetAttribute(ATTRIB_ATTACK) > 0 &&
+                u.GetOrder() != ORDER_DISABLE && u.GetOrder() != ORDER_IDLE && u.hits > 0 &&
+                Access_IsValidAttackTargetType(u.GetUnitType(), target_type)) {
+                ProcessSurface(&u);
+            }
+        });
+    };
 
-    for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
-         it != it_end; ++it) {
-        if ((*it).team != team && (*it).IsVisibleToTeam(team) &&
-            (*it).GetBaseValues()->GetAttribute(ATTRIB_ATTACK) > 0 && (*it).GetOrder() != ORDER_DISABLE &&
-            (*it).GetOrder() != ORDER_IDLE && (*it).hits > 0 &&
-            Access_IsValidAttackTargetType((*it).GetUnitType(), unit->GetUnitType())) {
-            ProcessSurface(it->Get());
-        }
-    }
-
-    for (auto it = UnitsManager_MobileAirUnits.Begin(), it_end = UnitsManager_MobileAirUnits.End(); it != it_end;
-         ++it) {
-        if ((*it).team != team && (*it).IsVisibleToTeam(team) &&
-            (*it).GetBaseValues()->GetAttribute(ATTRIB_ATTACK) > 0 && (*it).GetOrder() != ORDER_DISABLE &&
-            (*it).GetOrder() != ORDER_IDLE && (*it).hits > 0 &&
-            Access_IsValidAttackTargetType((*it).GetUnitType(), unit->GetUnitType())) {
-            ProcessSurface(it->Get());
-        }
-    }
+    check_list(UnitsManager_StationaryUnits);
+    check_list(UnitsManager_MobileLandSeaUnits);
+    check_list(UnitsManager_MobileAirUnits);
 
     /* the places where the team was attacked and its auto units keep away from for a while (item 165): every square of
      * those areas is out of reach, except the areas the unit stands in

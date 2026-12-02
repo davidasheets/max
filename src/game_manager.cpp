@@ -893,6 +893,10 @@ void GameManager_UpdateDrawBounds() {
 }
 
 void GameManager_AddDrawBounds(Rect* bounds) {
+    if (Autoplay_IsOn()) {
+        return;
+    }
+
     Rect new_bounds;
 
     rect_init(&new_bounds, bounds->ulx, bounds->uly, bounds->lrx + 1, bounds->lry + 1);

@@ -184,6 +184,16 @@ public:
         }
     }
 
+    /* walks the raw node pointers without reference-count updates; caller must not mutate the list during iteration */
+    template <typename Fn>
+    inline void ForEachRaw(Fn&& fn) const {
+        const ListNode<T>* const sentinel = list_node.Get();
+
+        for (ListNode<T>* node = sentinel->next.Get(); node != sentinel; node = node->next.Get()) {
+            fn(*node->Get());
+        }
+    }
+
     [[nodiscard]] inline Iterator Find(T& object) const noexcept {
         /* walks the raw node pointers: an iterator step copies a smart pointer (two reference count updates per node),
          * which made searching long lists (the task list of the computer players) one of the costliest things in a turn

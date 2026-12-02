@@ -33,6 +33,7 @@
 #include "allocmenu.hpp"
 #include "autotransfer.hpp"
 #include "autounits.hpp"
+#include "autoplay.hpp"
 #include "builder.hpp"
 #include "builderpickup.hpp"
 #include "buildmenu.hpp"
@@ -2265,8 +2266,11 @@ void UnitsManager_ScaleUnit(UnitInfo* unit, const UnitOrderStateType state) {
     unit->RefreshScreen();
 }
 
+static bool UnitsManager_TickEffects{false};
+
 void UnitsManager_ProcessOrders() {
     UnitsManager_BobEffectQuota = 5;
+    UnitsManager_TickEffects = !Autoplay_IsOn() && (ResourceManager_GetSettings()->GetNumericValue("effects") != 0);
 
     Ai_ClearTasksPendingFlags();
 
@@ -3131,9 +3135,7 @@ void UnitsManager_NewOrderWhileScaling(UnitInfo* unit) {
 }
 
 void UnitsManager_ClearPins(SmartList<UnitInfo>* units) {
-    for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
-        (*it).ClearPins();
-    }
+    units->ForEachRaw([](UnitInfo& u) { u.ClearPins(); });
 }
 
 void UnitsManager_PerformAutoSurvey(UnitInfo* unit) {
@@ -3530,7 +3532,7 @@ void UnitsManager_ProcessOrderBuild(UnitInfo* unit) {
         } break;
 
         case ORDER_STATE_BUILD_IN_PROGRESS: {
-            if (ResourceManager_GetSettings()->GetNumericValue("effects") && unit->GetUnitType() == CONSTRCT) {
+            if (UnitsManager_TickEffects && unit->GetUnitType() == CONSTRCT) {
                 if (unit->moved & 0x01) {
                     if (unit->GetImageIndex() + 8 >= 40) {
                         unit->DrawSpriteFrame(unit->GetImageIndex() - 16);
@@ -3710,7 +3712,7 @@ void UnitsManager_ProcessOrderClear(UnitInfo* unit) {
 }
 
 void UnitsManager_ProcessOrderSentry(UnitInfo* unit) {
-    if ((unit->flags & ANIMATED) && ResourceManager_GetSettings()->GetNumericValue("effects")) {
+    if ((unit->flags & ANIMATED) && UnitsManager_TickEffects) {
         if (unit->GetImageIndex() + 1 <= unit->image_index_max) {
             unit->DrawSpriteFrame(unit->GetImageIndex() + 1);
 
@@ -3718,7 +3720,7 @@ void UnitsManager_ProcessOrderSentry(UnitInfo* unit) {
             unit->DrawSpriteFrame(unit->image_base);
         }
 
-    } else {
+    } else if (UnitsManager_TickEffects) {
         unit->Animate();
     }
 }
@@ -3984,8 +3986,7 @@ void UnitsManager_ProcessOrderLayMine(UnitInfo* unit) {
 }
 
 void UnitsManager_ProcessOrder(UnitInfo* unit) {
-    if ((unit->flags & SPINNING_TURRET) && unit->GetOrder() != ORDER_DISABLE &&
-        ResourceManager_GetSettings()->GetNumericValue("effects")) {
+    if ((unit->flags & SPINNING_TURRET) && unit->GetOrder() != ORDER_DISABLE && UnitsManager_TickEffects) {
         unit->SpinningTurretAdvanceAnimation();
     }
 
@@ -4123,8 +4124,45 @@ void UnitsManager_ProcessOrder(UnitInfo* unit) {
 }
 
 void UnitsManager_ProcessUnitOrders(SmartList<UnitInfo>* units) {
+    const bool effects = UnitsManager_TickEffects;
+    const UnitInfo* const selected = effects ? GameManager_SelectedUnit.Get() : nullptr;
+
     for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
-        UnitsManager_ProcessOrder(it->Get());
+        UnitInfo* const unit = it->Get();
+        const uint8_t order = unit->GetOrder();
+        const uint8_t state = unit->GetOrderState();
+        const uint32_t flags = unit->flags;
+
+        if (!(flags & MISSILE_UNIT) && state != ORDER_STATE_DESTROY) {
+            const bool needs_visual = effects && ((flags & (SPINNING_TURRET | HOVERING | MOBILE_SEA_UNIT)) ||
+                                                  unit->GetUnitType() == SEAMINE || unit == selected);
+
+            if (!needs_visual) {
+                if (order == ORDER_SENTRY && !(effects && (flags & ANIMATED))) {
+                    continue;
+                }
+
+                if ((order == ORDER_POWER_ON || order == ORDER_POWER_OFF) && state != ORDER_STATE_INIT) {
+                    continue;
+                }
+
+                if (order == ORDER_IDLE && state != ORDER_STATE_BUILDING_READY) {
+                    continue;
+                }
+
+                if (order == ORDER_DISABLE) {
+                    continue;
+                }
+
+                if (order == ORDER_AWAIT && state == ORDER_STATE_EXECUTING_ORDER &&
+                    (unit->GetUnitType() != BRIDGE || !unit->IsBridgeElevated()) && !AutoUnits_IsAuto(unit) &&
+                    unit->follow_target_id == Follow_NoTarget) {
+                    continue;
+                }
+            }
+        }
+
+        UnitsManager_ProcessOrder(unit);
     }
 }
 

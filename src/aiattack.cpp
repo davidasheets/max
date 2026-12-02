@@ -627,15 +627,13 @@ SpottedUnit* AiAttack_SelectTargetToAttack(UnitInfo* unit, int32_t range, int32_
     range = range * range;
     scan = scan * scan;
 
-    for (auto it = AiPlayer_Teams[unit->team].GetSpottedUnits().Begin(),
-              it_end = AiPlayer_Teams[unit->team].GetSpottedUnits().End();
-         it != it_end; ++it) {
-        UnitInfo* target_unit = (*it).GetUnit();
+    AiPlayer_Teams[unit->team].GetSpottedUnits().ForEachRaw([&](SpottedUnit& candidate) {
+        UnitInfo* target_unit = candidate.GetUnit();
 
         if (teams[target_unit->team] && target_unit->GetOrder() != ORDER_IDLE &&
             target_unit->GetOrderState() != ORDER_STATE_DESTROY && target_unit->hits > 0 &&
             target_unit->GetOrder() != ORDER_EXPLODE) {
-            unit_position = (*it).GetLastPosition();
+            unit_position = candidate.GetLastPosition();
             distance = Access_GetSquaredDistance(unit, unit_position);
 
             if (distance <= range) {
@@ -645,11 +643,11 @@ SpottedUnit* AiAttack_SelectTargetToAttack(UnitInfo* unit, int32_t range, int32_
                             (UnitsManager_GetStealthChancePercentage(unit, target_unit, ORDER_AWAIT_DISABLE_UNIT) <=
                                  85 &&
                              target_unit->GetOrder() != ORDER_DISABLE)) {
-                            continue;
+                            return;
                         }
 
                     } else if (!Access_IsValidAttackTarget(unit, target_unit)) {
-                        continue;
+                        return;
                     }
 
                     if ((target_unit->IsVisibleToTeam(unit_team) ||
@@ -660,8 +658,8 @@ SpottedUnit* AiAttack_SelectTargetToAttack(UnitInfo* unit, int32_t range, int32_
                          unit->GetUnitType() == COMMANDO || AiDifficulty_GetLevel(unit_team) < OPPONENT_TYPE_EXPERT)) {
                         if (!target_unit->IsVisibleToTeam(unit_team) && UnitsManager_TeamInfo[unit_team].heat_map &&
                             UnitsManager_TeamInfo[unit_team].heat_map->GetComplete(unit_position.x, unit_position.y)) {
-                            (*it).UpdatePosition();
-                            unit_position = (*it).GetLastPosition();
+                            candidate.UpdatePosition();
+                            unit_position = candidate.GetLastPosition();
                         }
 
                         if ((target_unit->GetUnitType() != LANDMINE && target_unit->GetUnitType() != SEAMINE) ||
@@ -719,7 +717,7 @@ SpottedUnit* AiAttack_SelectTargetToAttack(UnitInfo* unit, int32_t range, int32_
                                                            (damage_potential <= minimum_damage &&
                                                             (damage_potential != minimum_damage ||
                                                              spotted_unit->GetUnit()->hits >= target_unit->hits))))) {
-                                        spotted_unit = it->Get();
+                                        spotted_unit = &candidate;
                                         minimum_score = score;
                                         minimum_damage = damage_potential;
                                     }
@@ -730,7 +728,7 @@ SpottedUnit* AiAttack_SelectTargetToAttack(UnitInfo* unit, int32_t range, int32_
                 }
             }
         }
-    }
+    });
 
     return spotted_unit;
 }

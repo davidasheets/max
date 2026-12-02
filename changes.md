@@ -595,7 +595,12 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   - idle units skip their animation step.
   - unit data is looked up by type without a text search;
   - the reaction check looks only at the tasks that can react;
-  - a path search checks that the destination can be reached only until it is found.
+  - a path search checks that the destination can be reached only until it is found;
+  - inert units are fast-pathed in `UnitsManager_ProcessUnitOrders` (with the `effects` setting read once per tick),
+    headless autoplay skips visual redraw/animation work, hot read-only `SmartList` traversals avoid reference-count
+    churn (`ForEachRaw`), `AccessMap` uses direct indexing and inline ground-cover updates, and threat-map circle
+    updates are vectorized with reused scratch buffers: about 15-18% faster on long/large AI games with identical
+    results (#86).
 - **Fast computer turns:** see section 3.
 
 | Measured | Original | This version |
