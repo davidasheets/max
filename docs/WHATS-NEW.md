@@ -12,11 +12,11 @@ A short tour for players, screen by screen. Everything new can be switched off, 
   draw your own in the map editor (Edit): land, water and rock brushes, coastlines drawn for you, undo and redo.
 - **Landing site.** The box on the site screen also shows the map size and how far the mining station is from each
   edge; a button under Cancel limits the sites to the even or odd ones that line up with the emphasised grid lines.
-- **Computer opponents.** Choose each computer's clan, strategy, level and cheating level, keep them away from your
-  landing site (Computer opponent distance), or place them yourself (Pick computer sites). The Options Menu has a
-  Cheating choice for all computers next to their level (By level, the default, cheats like the original game for each
-  computer's level; None to Insufferable do not depend on it). In a running game AI Difficulty (More Preferences, AI...)
-  changes the level and cheating of all computers or of one; before a game it sets the level and cheating of all.
+- **Computer opponents.** Choose each computer's clan, strategy and difficulty level (Clueless to God), keep them away
+  from your landing site (Computer opponent distance), or place them yourself (Pick computer sites). In a running game
+  AI Difficulty (More Preferences, AI...) changes the level of all computers or of one; before a game it sets the level
+  of all. *(Computer cheating and single-team targeting were removed in the upstream `klei1984/max` merge: computers no
+  longer cheat or peek at unseen units.)*
 - **Loadouts.** Save and load your Purchase Menu shopping as a loadout, and give each computer player a loadout of its
   own (Loadouts on the Custom Game Menu).
 - **Ending the game.** "Elimination only" plays until one team is left; nearly dead teams can be removed automatically

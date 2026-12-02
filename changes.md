@@ -26,7 +26,9 @@ Contents:
 12. [Saving, loading and stability](#12-saving-loading-and-stability)
 13. [Speed](#13-speed)
 14. [Testing and developer tools](#14-testing-and-developer-tools)
-15. [Still open](#15-still-open)
+15. [Upstream merge updates (klei1984/max)](#15-upstream-merge-updates-klei1984max)
+16. [Implemented and later removed during merges](#16-implemented-and-later-removed-during-merges)
+17. [Still open](#17-still-open)
 
 ---
 
@@ -72,15 +74,10 @@ Contents:
 - **Pick computer sites:** the player places every computer opponent after landing. The sites chosen so far are drawn
   with their exclusion zones.
 - **Clan and strategy:** chosen for each computer team in custom and hot seat games. "Auto" leaves the choice to the AI.
-- **Level and cheating (#163):** every computer team of a custom or hot seat game can have a level (Clueless to God) and a
-  cheating (By level, None to Insufferable) of its own, chosen in the Level and Cheating fields of the Choose Player
-  screen; "Game" uses the level of the Options Menu and the cheating of the game.
-- **Cheating of the game (#163b, #163c):** the Options Menu of custom and hot seat games has a Cheating choice (By level,
-  None, Tolerable, Shameless, Insufferable) for all computers; it is the cheating of every computer team that is set to
-  Game. By level, the default, is the cheating of the original game (the cheats of Insufferable that the computer's level
-  allows: an Average none of the level dependent ones, an Expert the known mines and greenhouses, a Master or God also the
-  threat map); the other choices do not depend on the level (an Average on Shameless has the threat map and the mine
-  knowledge, an Expert on None no cheat).
+- **Level per team (#163):** every computer team of a custom or hot seat game can have a difficulty level (Clueless to
+  God) of its own, chosen in the Level field of the Choose Player screen; "Game" uses the level of the Options Menu.
+  *(Per-team and game-wide computer cheating levels from #163b/#163c were subsequently removed when merging upstream
+  `klei1984/max`; see section 16.)*
 
 ### Loadouts
 - **Purchase loadouts:** Save and Load buttons on the Purchase Menu.
@@ -366,11 +363,8 @@ Everything is on the AI screen (AI button of More Preferences, or from the Optio
 computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is kept in saves.
 
 ### AI targeting
-- **Modes:** Classic (the original: everyone attacks the human players and the points leader), Balanced and
-  Free-for-all.
-- **Weights:** lead in percent of the goal with a threshold, distance, recent damage, how many others already target a
-  team, lock turns and switch margin.
-- **Rush turns** (#32): computers make a team about to win their target at once and go for its eco-spheres.
+- *(Retired in upstream merge)* Upstream `klei1984/max` (`0309be0c`) removed the AI target-team concept; computer players
+  now treat all enemy teams as valid targets. See section 16 for details of what was removed.
 
 ### AI economy (two pages)
 - **Values:**
@@ -397,19 +391,19 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   Mobile and Cheap units. These steer the research topic and gold upgrades.
 - **AI strategy:** the strategy dialog on the AI screen, and per team on the choose-player screen.
   - The new Fortress strategy is never picked at random.
-- **AI difficulty (#163):** the AI Difficulty dialog on the AI screen changes the level and cheating of the game,
-  or of one computer team (or sets it back to Game), in a game being played.
+- **AI difficulty (#163):** the AI Difficulty dialog on the AI screen changes the difficulty level of the game, or of one
+  computer team (or sets it back to Game), in a game being played.
   - Everything the level decides (what a computer team builds, upgrades, attacks and risks, its build speed, upgrade cost
-    and mine output) uses the level of that team, and the cheating is that of the team too.
-  - The values are kept in the save file; an older save gives every team the level of the game and the cheating
-    of the settings at the load, which the save keeps from then on.
-  - Campaign, scenario and network games use the values of the game for every computer team and keep them locked.
-  - Outside a game (More Preferences from the main menu, AI on the Options Menu) the dialog has the Level and Cheating
-    of all computers only, which are the settings the next game starts with (the same as the Options Menu choices).
-  - In a network game the host's cheating (0 to 4) goes with the rules of the game settings packet (protocol 0x0007) and
-    is used on every computer for that game, because computer players of a loaded network game are played on every
-    computer; a computer that differs is reported by the desync check. The client's own setting is put back after the
-    game.
+    and mine output) uses the level of that team.
+  - Computer cheating was removed in the upstream `klei1984/max` merge (`b49c5055`; see section 16).
+  - The per-team levels are kept in the save file; an older save gives every team the level of the game.
+  - Campaign, scenario and network games use the level of the game for every computer team and keep it locked.
+  - Outside a game (More Preferences from the main menu, AI on the Options Menu) the dialog sets the `opponent` level
+    that the next game starts with.
+- **Per-team AI phases, switches and MLP commander (#167, #170):** autoplay and AI config support per-team Early/Mid/Late
+  economy phase overrides (`phases`), map-aware strategy selection (`smart_strategy`), threat-weighted counter-unit
+  production (`counter_build`), and an optional pure-C++ `32 -> 24 -> 16` tanh MLP macro-commander (`AiCommander`)
+  evaluating spotted game state every N turns.
 - **Computer loadouts:** see section 1.
 
 ---
@@ -427,9 +421,15 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   planned mines.
 
 **Units and fighting**
+- **No cheating, no peeking, no single target team (upstream `klei1984/max`):** computer players no longer cheat, no
+  longer lock onto a single target team, and no longer peek at unseen enemy units or facilities. Spotted units retain
+  their last-seen position when leaving sight, and attack threat maps, scan upgrades, and defense reserve planning use
+  spotted/last-seen information only.
+- **Overhauled attacks and defense reserve (upstream `klei1984/max`):** attacks press on with units on site after a
+  kill, commit more units, scale attack slots, keep idle taken units occupied, and log an attack census; defense reserve
+  goals were updated and reserve units avoid wasting shots needlessly.
 - **Upgrades:** the AI upgrades its units with repair units when the rule is on.
 - **Pick-ups:** waiting builders are picked up by transports.
-- **Rushing a winner:** computers rush a team that is about to win (targeting weight).
 - **Attack requests:** the attack reserve keeps at most max(4, 2 x factories) open requests; in the original a factory
   that could not start its unit made tens of thousands of tasks in one turn and hung long games.
 - **Threat maps:** a threat map cache large enough for 8 computer players.
@@ -537,8 +537,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Build list:** a click during the scroll animation builds the unit that was clicked.
 - **Zero-health surveyor (#36):** units picked up in the middle of a move leave no stale map entries, and loading repairs
   such entries (rule Remove lost units).
-- **Unit ids:** a team's id counter that starts over skips ids still in use, so no id is handed out twice; units of
-  older saves that share an id are renumbered on load.
+- **Unit ids:** upstream `klei1984/max` moved unit ids from 16-bit per-team counters to a 32-bit global counter
+  (`uint32_t`, `UnitInfo::NO_ID`); units of older saves that share an id are renumbered on load.
 - **Mining shortages:** see the rule Use spare mining.
 - **Clearing bulldozers:** units could not fire at a bulldozer clearing large debris from the squares of the pile
   that are in range but not the corner square, although the cursor showed an attack (rule Hit clearing bulldozers).
@@ -620,8 +620,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Autoplay (#66):** computer-only games without a screen, with metrics per team and turn (`MAX_AUTOPLAY`). Games are
   repeatable. Each tick has the same think budget, counted in checks; a building site search uses up a share of it as
   it uses up the time of a tick in a normal game.
-  - Settings for each team: economy, research weights, strategy, clan, level and cheating level, loadout and test switches.
-  - A game can set the cheating of all teams (`cheating`, with `by_level` as the default).
+  - Settings for each team: economy, research weights, strategy, clan, level, loadout, phases, test switches
+    (`smart_strategy`, `counter_build`), and optional MLP `commander` policy (`cheating` is still parsed as a no-op for
+    older specs).
   - Path searches run on the game thread, which is faster than handing each one to the worker thread and waiting.
   - Can start from a save, and can stop early once one team leads clearly.
   - A team entry with `human` makes that team a human player that nobody plays (#109): the helpers of a human team
@@ -657,14 +658,17 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     values and research weights, and the report compares each level of each value with its default over all games;
     `run_random_ai` plays new runs (the share of changed values set on the command line) in their own folders, and
     one report sums up all runs.
-  - Genetic search of AI weights (`tools/aitest/evolve.py`, `run_evolve.sh` / `run_evolve.bat`, default spec
-    `specs/evolve/default.json`): rounds of computer-only games in which candidate sets of AI economy values, research
-    weights and optionally the strategy play with a Balanced team as the fixed yardstick; candidates are scored by win
-    rate, victory points and final assets over all their games, the best share become parents, and the next round plays
-    them again plus children made by crossover and mutation (percentage steps, flips for switches, one level for list
-    values). Start sets can be presets, weight objects, `best.json` files of earlier searches or the best teams of
-    earlier random AI runs. Failed games are kept with their exact inputs, the search resumes after a stop, and it
-    writes a report per round, `best.json`, a `confirm.json` spec and `history.csv`.
+  - Genetic search of AI weights (`tools/aitest/evolve.py`, `run_evolve.sh` / `run_evolve.bat`, specs
+    `specs/evolve/default.json` and `specs/evolve/v2_gauntlet_max.json`): rounds of computer-only games using paired CRN
+    mirror evaluation, variance-normalized fitness (win rate, victory points, final assets, and combat ratio), L0
+    parsimony penalty, Hall-of-Fame opponents, multi-regime gauntlets (`std_150`, `elim_150`, `long_250`), plus optional
+    strategy, phase, and switch genes. Start sets can be presets, weight objects (including `switches` and `phases`),
+    `best.json` files of earlier searches, or the best teams of earlier random AI runs. Failed games are kept with their
+    exact inputs, the search resumes after a stop, and it writes a report per round, `best.json`, a `confirm.json` spec
+    and `history.csv`.
+  - Commander MLP training (`tools/aitest/train_commander.py`): antithetic paired-CRN OpenAI-ES + Adam trainer for the
+    1,192-parameter `AiCommander` MLP across multi-regime gauntlets, with `AI_VERSION` mismatch protection, Hall-of-Fame
+    opponents, optional `--init-from` policy warm-start, and `--base-arm` support.
   - Crash sweeps (`tools/aitest/make_sweep.py`, or `"sweep"` in a spec): many short games with random settings, teams,
     rules and AI economy values, to find crashes, asserts and hangs.
   - One game of an experiment can be played again on its own (`aitest game SPEC GAME_ID`), with a summary of its
@@ -688,7 +692,67 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 
 ---
 
-## 15. Still open
+## 15. Upstream merge updates (klei1984/max)
+
+Merged 84 upstream commits from `klei1984/max` (`master` through `711b3deb`, defect 306) on branch `max-updates`
+(`AI_VERSION` raised from `24` to `25`):
+
+- **AI fairness and vision:**
+  - Removed computer cheating settings and behaviors (`b49c5055`).
+  - Removed the AI target-team concept (`0309be0c`) and the key-facility hint (`77701426`).
+  - Spotted units keep the last position where they left sight (`b74da058`), and attack threat maps use last-seen
+    positions instead of live positions of unseen units (`9b029bcb`).
+  - Scan upgrades and defense reserve plan against spotted enemy units only (`dd80aef1`, `a6d90f8c`).
+- **AI attack and defense overhaul:**
+  - Attacks press on with units on site after a kill (`434ad6d7`), commit more units (`caf9d069`), scale attack slots
+    (`cca28233`), keep idle taken units occupied (`8299b0e0`), and log an attack census (`8f2e4f19`).
+  - Updated defense reserve goal (`997094e1`) and stopped reserve units from losing shots needlessly (`65454f5e`).
+- **Engine, performance and tooling:**
+  - Switched unit ids to 32-bit `uint32_t` with global `UnitsManager_UnitIdCounter` and `UnitInfo::NO_ID`.
+  - Map hash buckets scale with map size (`c26210b5`).
+  - Added PNG and BMP screenshot support (`18fc323a`) and reimplemented timer mode (`82cb7918`).
+  - Cached settings lookups (`45a2c52e`), offloaded logging from the main thread (`9a3fe8ec`), inlined reference
+    counting (`86c469e1`), added `order_log`, skipped idle tasks during end-turn retries (`470e7c4d`), and generated
+    `version_info.hpp.in` to avoid full rebuilds on git commit (`e8d217ca`).
+  - Upstream defect fixes: 129, 158, 206, 250, 269, 274–292, 294–296, 300–306 and associated regression fixes.
+
+---
+
+## 16. Implemented and later removed during merges
+
+Features that were previously implemented on this fork and later removed, retired, or superseded when merging upstream
+changes from `klei1984/max`:
+
+- **Computer cheating levels and per-team cheating (#163b, #163c, `computer_cheating`):**
+  - Previously added independent cheating levels (`By level`, `None`, `Tolerable`, `Shameless`, `Insufferable`) in the
+    Options Menu, Choose Player screen, AI Difficulty dialog, `settings.json`, and network rules (`0x0007`).
+  - **Removed** in the `max-updates` merge when adopting upstream `b49c5055` (*"Removed cheating computer settings and
+    behaviors. Computers shall not cheat."*). `"computer_cheating"` was removed from `assets/settings.json` and
+    `src/settings.cpp`, and all AI cheat branches were removed from `aiplayer.cpp` and `aiattack.cpp`. Legacy constants
+    and save/autoplay parsers remain as no-ops so older saves, unit tests, and autoplay specs continue to load.
+- **AI target-team selection and targeting modes (`ai_targeting`, #32):**
+  - Previously implemented Classic, Balanced, and Free-for-all targeting modes, weighted target-team scoring (lead,
+    proximity, retaliation, crowding, human bias, lock turns, switch margin), and rush-target switching in
+    `src/aitargeting.cpp` and `AiPlayer::GetTargetTeam()` / `DetermineTargetTeam()`.
+  - **Retired** in the `max-updates` merge when adopting upstream `0309be0c` (*"Removed AI target team concept."*).
+    Computer players now treat every enemy team as a valid target (`AiTargeting_GetTargetTeams` always enables all
+    teams).
+- **Cheat-gated live-position attack threat maps (`is_for_attacking` parameter) and known-mine peeking:**
+  - Previously supported `AI_CHEAT_THREAT_MAP` and `AI_CHEAT_KNOWN_MINES` in `AiPlayer::GetThreatMap` /
+    `GetDamagePotential` / `Ai_IsDangerousLocation` (4-argument overloads).
+  - **Removed** in favor of upstream's non-peeking last-seen-position spotted-unit model (`b74da058`, `9b029bcb`,
+    `77701426`).
+- **16-bit per-team unit id allocator (`UnitsManager_AllocateUnitId`, `CTInfo::number_of_objects_created`):**
+  - Previously added collision-skipping 16-bit per-team id allocation and alien top-down ids (`0xFFFF - counter`) to
+    avoid id collisions with 8 teams.
+  - **Superseded** by upstream's 32-bit global `UnitsManager_UnitIdCounter` and `UnitInfo::NO_ID` (the save repair
+    helper `UnitsManager_RenumberDuplicateIds` was updated to allocate 32-bit ids).
+- **Legacy `UnitsManager_ClearPins` helper:**
+  - **Superseded** by upstream's `UnitsManager_PinAttackTargets` / `UnitsManager_EndAttack` live-attack tracking.
+
+---
+
+## 17. Still open
 
 See `docs/plans/ROADMAP.md`.
 

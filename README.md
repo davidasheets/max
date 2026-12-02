@@ -133,6 +133,10 @@ depend on it.
 
 ### AI targeting
 
+> **Note (`max-updates` merge):** Upstream `klei1984/max` (`0309be0c`) removed the AI target-team concept, so computer
+> players now treat all enemy teams as valid targets regardless of targeting mode. The settings and save blocks below
+> remain readable for compatibility with older saves and configs (see [changes.md](changes.md#16-implemented-and-later-removed-during-merges)).
+
 The AI... button of the Options Menu of custom and hot seat games, next to the Cancel button, and of More Preferences
 opens the AI screen. Its AI Targeting button opens a dialog whose Mode row selects:
 
@@ -823,7 +827,13 @@ F118 to F130 and F279 to F282 (`.SPW` files are WAV files: 16-bit mono at 22050 
 to the log as `Team voice: ...`. Which of two wordings plays does not use the game's random numbers, so network
 players with and without the files stay in step.
 
-### Level and cheating of each computer player
+### Level of each computer player (per-team AI difficulty)
+
+> **Note (`max-updates` merge):** Upstream `klei1984/max` (`b49c5055`) removed all computer cheating settings and
+> behaviors (*"Computers shall not cheat"*). `computer_cheating` was removed from `settings.json`, and any legacy
+> cheating controls or save/autoplay fields are retained as no-ops for compatibility (see
+> [changes.md](changes.md#16-implemented-and-later-removed-during-merges)). Per-team difficulty **level** (`Clueless` to
+> `God`) remains active.
 
 A game has one computer level (Clueless, Apprentice, Average, Expert, Master, God: the Computer Opponent box of the
 Options Menu, kept in the save) and one cheating choice (By level, None, Tolerable, Shameless, Insufferable). Each
