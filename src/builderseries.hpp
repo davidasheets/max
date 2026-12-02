@@ -30,7 +30,8 @@
  *
  * A site is a 2x2 area of squares, named by its upper left square. A series is the sites a constructor builds one
  * after the other: a line of adjacent sites, or the four sites of a 4x4 block that go round (first, the one next to it
- * along x, the diagonal one, the one next to the first along y). The first site always holds the constructor's square.
+ * along x, the diagonal one, the one next to the first along y), the constructor anywhere in the block. The first site
+ * always holds the constructor's square.
  */
 struct SeriesSite {
     int32_t x;
@@ -49,8 +50,9 @@ constexpr int32_t BUILDERSERIES_MAX_LINE{16};
 [[nodiscard]] std::vector<SeriesSite> BuilderSeries_GetLine(int32_t builder_x, int32_t builder_y, int32_t mouse_x,
                                                             int32_t mouse_y);
 
-/* The four sites of a 4x4 block that has the constructor's square in its corner and reaches towards the mouse, in the
- * order they are built. Empty when the mouse is not on the block.
+/* The four sites of the 4x4 block that has the mouse square in a corner and the constructor's square anywhere in it, in
+ * the order they are built (the site with the constructor first). A mouse in the constructor's row or column puts the
+ * block on the side of the larger coordinates. Empty when the mouse is more than 3 squares away along x or y.
  */
 [[nodiscard]] std::vector<SeriesSite> BuilderSeries_GetSquare(int32_t builder_x, int32_t builder_y, int32_t mouse_x,
                                                               int32_t mouse_y);

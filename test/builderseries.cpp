@@ -77,7 +77,7 @@ TEST(BuilderSeriesTest, SquareGoesRound) {
 }
 
 TEST(BuilderSeriesTest, SquareNorthWest) {
-    const auto sites = BuilderSeries_GetSquare(10, 10, 8, 8);
+    const auto sites = BuilderSeries_GetSquare(10, 10, 7, 7);
 
     ASSERT_EQ(sites.size(), 4u);
     EXPECT_EQ(sites[0], (SeriesSite{9, 9}));
@@ -85,6 +85,41 @@ TEST(BuilderSeriesTest, SquareNorthWest) {
     EXPECT_EQ(sites[2], (SeriesSite{7, 7}));
     EXPECT_EQ(sites[3], (SeriesSite{9, 7}));
     EXPECT_TRUE(BuilderSeries_GetSquare(10, 10, 20, 10).empty());
+}
+
+TEST(BuilderSeriesTest, SquareWithTheConstructorInside) {
+    /* the mouse at (12,12) is the lower right corner: the block 9..12 x 9..12, the constructor in its upper left
+     * quarter but not in that quarter's corner
+     */
+    auto sites = BuilderSeries_GetSquare(10, 10, 12, 12);
+
+    ASSERT_EQ(sites.size(), 4u);
+    EXPECT_EQ(sites[0], (SeriesSite{9, 9}));
+    EXPECT_EQ(sites[1], (SeriesSite{11, 9}));
+    EXPECT_EQ(sites[2], (SeriesSite{11, 11}));
+    EXPECT_EQ(sites[3], (SeriesSite{9, 11}));
+
+    /* the mouse at (9,12): the block 9..12 along x, 9..12 along y, the constructor (11,10) in the upper right quarter
+     */
+    sites = BuilderSeries_GetSquare(11, 10, 9, 12);
+
+    ASSERT_EQ(sites.size(), 4u);
+    EXPECT_EQ(sites[0], (SeriesSite{11, 9}));
+    EXPECT_EQ(sites[1], (SeriesSite{9, 9}));
+    EXPECT_EQ(sites[2], (SeriesSite{9, 11}));
+    EXPECT_EQ(sites[3], (SeriesSite{11, 11}));
+
+    /* every block that holds the constructor can be picked with one of its corners, and every site is a 2x2 */
+    for (int32_t mx = 7; mx <= 13; ++mx) {
+        for (int32_t my = 7; my <= 13; ++my) {
+            sites = BuilderSeries_GetSquare(10, 10, mx, my);
+
+            ASSERT_EQ(sites.size(), 4u);
+            EXPECT_TRUE(BuilderSeries_Covers(sites, 10, 10));
+            EXPECT_TRUE(BuilderSeries_Covers(sites, mx, my));
+            EXPECT_TRUE(10 >= sites[0].x && 10 <= sites[0].x + 1 && 10 >= sites[0].y && 10 <= sites[0].y + 1);
+        }
+    }
 }
 
 TEST(BuilderSeriesTest, ExitIsNextToTheBuilding) {

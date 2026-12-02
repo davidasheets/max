@@ -680,8 +680,10 @@ With Constructor series (`constructor_series`, Controls, Unit actions; on by def
 to be on, so not in network games) the build menu of a constructor has the **Path** and **Square** buttons of the engineer
 for buildings and, with the rules above, road and platform blocks. After Path, the map shows the sites of the line, 2x2
 each, double frames that are green where the constructor can build and red where it cannot: the line runs from the
-constructor's square towards the mouse along x or y (up to 16 sites). After Square, the four sites of a 4x4 block that
-has the constructor's square in a corner are built one after the other, going round. The constructor builds the first site
+constructor's square towards the mouse along x or y (up to 16 sites). After Square, the square under the mouse is a
+corner of a 4x4 block that holds the constructor's square anywhere in it (up to 3 squares away along x and y; with the
+mouse in the constructor's row or column the block lies towards the larger coordinates); its four sites are built one
+after the other, going round, starting with the site the constructor stands on. The constructor builds the first site
 as usual; when the building is done it leaves it onto the next site, next to the finished building, takes the material for the
 next building from the storage next to it (Auto transfer), and starts it. The series ends when a site is not free or the
 material cannot be had, and the constructor then waits in or next to its last building as after a normal build. The state of a series is kept in the

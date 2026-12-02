@@ -70,21 +70,32 @@ std::vector<SeriesSite> BuilderSeries_GetLine(int32_t builder_x, int32_t builder
 std::vector<SeriesSite> BuilderSeries_GetSquare(int32_t builder_x, int32_t builder_y, int32_t mouse_x,
                                                 int32_t mouse_y) {
     std::vector<SeriesSite> sites;
-    const int32_t step_x = (mouse_x >= builder_x) ? 1 : -1;
-    const int32_t step_y = (mouse_y >= builder_y) ? 1 : -1;
 
     if (std::abs(mouse_x - builder_x) > 3 || std::abs(mouse_y - builder_y) > 3) {
         return sites;
     }
 
-    /* the mouse on the far side of the constructor's square, not past the block */
-    const int32_t first_x = (step_x > 0) ? builder_x : builder_x - 1;
-    const int32_t first_y = (step_y > 0) ? builder_y : builder_y - 1;
+    /* the mouse is a corner of the block, which holds the constructor's square anywhere in it; a mouse in the
+     * constructor's row or column puts the block on the side of the larger coordinates
+     */
+    const auto block_start = [](int32_t builder, int32_t mouse) {
+        return (mouse > builder) ? mouse - 3 : (mouse < builder ? mouse : builder);
+    };
+    const int32_t block_x = block_start(builder_x, mouse_x);
+    const int32_t block_y = block_start(builder_y, mouse_y);
+
+    /* the first site is the quarter of the block with the constructor's square, the others go round from it */
+    const bool right = builder_x >= block_x + 2;
+    const bool lower = builder_y >= block_y + 2;
+    const int32_t first_x = block_x + (right ? 2 : 0);
+    const int32_t first_y = block_y + (lower ? 2 : 0);
+    const int32_t other_x = block_x + (right ? 0 : 2);
+    const int32_t other_y = block_y + (lower ? 0 : 2);
 
     sites.push_back({first_x, first_y});
-    sites.push_back({first_x + 2 * step_x, first_y});
-    sites.push_back({first_x + 2 * step_x, first_y + 2 * step_y});
-    sites.push_back({first_x, first_y + 2 * step_y});
+    sites.push_back({other_x, first_y});
+    sites.push_back({other_x, other_y});
+    sites.push_back({first_x, other_y});
 
     return sites;
 }
