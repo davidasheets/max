@@ -439,6 +439,10 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
 - **Unloading:** a transport that finds no square to unload its passenger gives up after 24 tries and waits for its
   next turn. The original spiralled over the whole map with one path search per square, again and again in the same
   turn, which could stall a game for many minutes.
+- **Transport matching (#95):** sea and personnel transports are only handed to transport tasks whose clients they can
+  reach, check unit compatibility and total capacity (loaded + queued), claim opportunistic pickups so two transports do
+  not race for the same unit, prefer delivering loaded passengers over equal-distance detours, and do not abort an
+  in-progress delivery when a new client joins.
 - **Damaged scouts and AWACs:** a recon unit below half of its hits is not taken as the spotter of an attack. In the
   original the computer could spend a long turn taking a damaged scout or AWAC out of repair and sending it back over
   and over (hundreds of thousands of repair tasks in one turn).

@@ -83,6 +83,8 @@ add_executable(
     ../src/networkrules.cpp
     aidifficulty.cpp
     ../src/aidifficulty.cpp
+    transportmatch.cpp
+    ../src/transportmatch.cpp
     ../src/net_packet.cpp
 )
 

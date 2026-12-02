@@ -53,7 +53,8 @@ bool TaskObtainUnits::IsValidCandidate(UnitInfo* unit, bool mode) {
     if (m_team != unit->team || unit->hits <= 0) {
         result = false;
 
-    } else if (m_parent && m_parent->GetType() == TaskType_TaskTransport && TaskTransport_IsIdleThisTurn(unit)) {
+    } else if (m_parent && m_parent->GetType() == TaskType_TaskTransport &&
+               !dynamic_cast<TaskTransport*>(m_parent.Get())->CanServeTransporter(unit)) {
         result = false;
 
     } else if (unit->GetOrder() != ORDER_AWAIT && unit->GetOrder() != ORDER_SENTRY &&

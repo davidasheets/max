@@ -66,7 +66,9 @@ public:
 
     ResourceID GetTransporterType() const;
     bool WillTransportNewClient(TaskMove* task);
+    bool CanServeTransporter(UnitInfo* transporter) const;
     bool IsClient(TaskMove* move);
+    bool HasActiveTransporter() const;
     void AddClient(TaskMove* move);
 };
 

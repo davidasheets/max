@@ -30,6 +30,7 @@
 #include "remote.hpp"
 #include "task_manager.hpp"
 #include "taskdump.hpp"
+#include "transportmatch.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
 
@@ -123,132 +124,195 @@ void TaskTransport::AddClients(SmartList<TaskMove>* list) {
     }
 }
 
-bool TaskTransport::WillTransportNewClient(TaskMove* task) {
-    bool result;
+static bool TaskTransport_IsClaimedByOther(TaskMove* move, const TaskTransport* self) {
+    bool claimed = false;
+    const uint16_t team = self->GetTeam();
 
-    if (!unit_transporter || unit_transporter->hits > 0) {
-        if (!unit_transporter ||
-            (UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[m_team], transporter_unit_type)
-                 ->GetAttribute(ATTRIB_STORAGE) > unit_transporter->storage)) {
-            if (task->GetPassenger()) {
-                if (move_tasks.GetCount() != 0 || (unit_transporter && unit_transporter->storage != 0)) {
-                    if (unit_transporter) {
-                        int32_t distance;
-                        Point position(unit_transporter->grid_x, unit_transporter->grid_y);
-                        UnitInfo* passenger = task->GetPassenger();
-
-                        distance = Access_GetApproximateDistance(unit_transporter->grid_x - passenger->grid_x,
-                                                                 unit_transporter->grid_y - passenger->grid_y);
-
-                        if (move_tasks.GetCount()) {
-                            int32_t distance2;
-
-                            for (auto it = move_tasks.Begin(), it_end = move_tasks.End(); it != it_end; ++it) {
-                                if ((*it).GetPassenger()) {
-                                    passenger = (*it).GetPassenger();
-
-                                    distance2 =
-                                        Access_GetApproximateDistance(unit_transporter->grid_x - passenger->grid_x,
-                                                                      unit_transporter->grid_y - passenger->grid_y);
-
-                                    if (distance2 < distance) {
-                                        return false;
-                                    }
-                                }
-                            }
-                        }
-
-                        if (unit_transporter->storage > 0) {
-                            SmartList<TaskMove> moves;
-                            int32_t distance2;
-
-                            AILOG(log, "Task Transport: Will Transport ");
-
-                            AddClients(&moves);
-
-                            for (auto it = moves.Begin(), it_end = moves.End(); it != it_end; ++it) {
-                                if ((*it).GetPassenger()) {
-                                    distance2 = Access_GetApproximateDistance(position, (*it).GetDestination());
-
-                                    if (distance2 < distance) {
-                                        AILOG_LOG(log, "FALSE");
-
-                                        return false;
-                                    }
-                                }
-                            }
-
-                            AILOG_LOG(log, "TRUE");
-
-                            result = true;
-
-                        } else {
-                            result = true;
-                        }
-
-                    } else {
-                        if (static_cast<uint32_t>(
-                                UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[m_team], transporter_unit_type)
-                                    ->GetAttribute(ATTRIB_STORAGE)) > move_tasks.GetCount()) {
-                            result = true;
-
-                        } else {
-                            result = false;
-                        }
-                    }
-
-                } else {
-                    result = true;
-                }
-
-            } else {
-                result = false;
-            }
-
-        } else {
-            result = false;
+    TaskManager.GetTaskList().ForEachRaw([&](Task& task) {
+        if (claimed || task.GetTeam() != team || task.GetType() != TaskType_TaskTransport) {
+            return;
         }
 
-    } else {
-        result = false;
+        TaskTransport* const other = dynamic_cast<TaskTransport*>(&task);
+
+        if (other && other != self && other->HasActiveTransporter() && other->IsClient(move)) {
+            claimed = true;
+        }
+    });
+
+    return claimed;
+}
+
+bool TaskTransport::HasActiveTransporter() const { return unit_transporter && unit_transporter->hits > 0; }
+
+bool TaskTransport::CanServeTransporter(UnitInfo* transporter) const {
+    if (!transporter || transporter->hits <= 0 || transporter->GetUnitType() != transporter_unit_type ||
+        TaskTransport_IsIdleThisTurn(transporter)) {
+        return false;
     }
 
-    return result;
+    if (transporter_unit_type == AIRTRANS) {
+        return move_tasks.GetCount() > 0;
+    }
+
+    if (move_tasks.GetCount() == 0) {
+        return false;
+    }
+
+    TransporterMap map(transporter, 1,
+                       transporter_unit_type == CLNTRANS ? CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE
+                                                         : CAUTION_LEVEL_AVOID_ALL_DAMAGE);
+
+    for (auto it = move_tasks.Begin(), it_end = move_tasks.End(); it != it_end; ++it) {
+        UnitInfo* const passenger = (*it).GetPassenger();
+
+        if (passenger && passenger->hits > 0 && passenger->GetOrder() != ORDER_IDLE &&
+            (*it).GetTransporterType() != INVALID_ID &&
+            TransportMatch_CanCarry(transporter_unit_type, passenger->GetUnitType()) &&
+            !TaskTransport_IsUnloadedThisTurn(passenger) && TaskTransport_Search(transporter, passenger, &map)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool TaskTransport::WillTransportNewClient(TaskMove* task) {
+    if (!task || !task->GetPassenger()) {
+        return false;
+    }
+
+    UnitInfo* const passenger = task->GetPassenger();
+
+    if (!TransportMatch_CanCarry(transporter_unit_type, passenger->GetUnitType())) {
+        return false;
+    }
+
+    if (unit_transporter && unit_transporter->hits <= 0) {
+        return false;
+    }
+
+    const int32_t max_storage =
+        unit_transporter
+            ? unit_transporter->GetBaseValues()->GetAttribute(ATTRIB_STORAGE)
+            : UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[m_team], transporter_unit_type)
+                  ->GetAttribute(ATTRIB_STORAGE);
+    const int32_t loaded_count = unit_transporter ? unit_transporter->storage : 0;
+
+    if (!TransportMatch_HasCapacity(max_storage, loaded_count, static_cast<int32_t>(move_tasks.GetCount()))) {
+        return false;
+    }
+
+    if (!unit_transporter) {
+        return true;
+    }
+
+    if (transporter_unit_type != AIRTRANS) {
+        TransporterMap map(&*unit_transporter, 1,
+                           transporter_unit_type == CLNTRANS ? CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE
+                                                             : CAUTION_LEVEL_AVOID_ALL_DAMAGE);
+
+        if (!TaskTransport_Search(&*unit_transporter, passenger, &map)) {
+            return false;
+        }
+    }
+
+    if (move_tasks.GetCount() == 0 && unit_transporter->storage == 0) {
+        return true;
+    }
+
+    const Point position(unit_transporter->grid_x, unit_transporter->grid_y);
+    const int32_t distance =
+        Access_GetApproximateDistance(unit_transporter->grid_x - passenger->grid_x,
+                                      unit_transporter->grid_y - passenger->grid_y);
+
+    for (auto it = move_tasks.Begin(), it_end = move_tasks.End(); it != it_end; ++it) {
+        if ((*it).GetPassenger()) {
+            UnitInfo* const existing = (*it).GetPassenger();
+            const int32_t distance2 =
+                Access_GetApproximateDistance(unit_transporter->grid_x - existing->grid_x,
+                                              unit_transporter->grid_y - existing->grid_y);
+
+            if (distance2 < distance) {
+                return false;
+            }
+        }
+    }
+
+    if (unit_transporter->storage > 0) {
+        SmartList<TaskMove> moves;
+
+        AILOG(log, "Task Transport: Will Transport ");
+
+        AddClients(&moves);
+
+        for (auto it = moves.Begin(), it_end = moves.End(); it != it_end; ++it) {
+            if ((*it).GetPassenger()) {
+                const int32_t distance2 = Access_GetApproximateDistance(position, (*it).GetDestination());
+
+                if (distance2 < distance) {
+                    AILOG_LOG(log, "FALSE");
+
+                    return false;
+                }
+            }
+        }
+
+        AILOG_LOG(log, "TRUE");
+    }
+
+    return true;
 }
 
 bool TaskTransport::ChooseNewTask() {
-    int32_t distance;
-    int32_t minimum_distance{INT32_MAX};
+    int32_t best_score{INT32_MAX};
+    bool picked_opportunistic{false};
     bool result;
 
     AILOG(log, "Transport: Choose New Task.");
 
     if (unit_transporter) {
-        Point position(unit_transporter->grid_x, unit_transporter->grid_y);
-        Point point;
+        const Point position(unit_transporter->grid_x, unit_transporter->grid_y);
+        const int32_t max_storage = unit_transporter->GetBaseValues()->GetAttribute(ATTRIB_STORAGE);
+        const int32_t loaded_count = unit_transporter->storage;
+        const ResourceID t_type = unit_transporter->GetUnitType();
 
         task_move = nullptr;
 
-        if (unit_transporter->storage < unit_transporter->GetBaseValues()->GetAttribute(ATTRIB_STORAGE)) {
+        if (loaded_count < max_storage) {
             TransporterMap map(&*unit_transporter, 1,
-                               unit_transporter->GetUnitType() == CLNTRANS ? CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE
-                                                                           : CAUTION_LEVEL_AVOID_ALL_DAMAGE);
+                               t_type == CLNTRANS ? CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE
+                                                  : CAUTION_LEVEL_AVOID_ALL_DAMAGE);
 
             if (move_tasks.GetCount()) {
                 for (auto it = move_tasks.Begin(), it_end = move_tasks.End(); it != it_end; ++it) {
-                    if ((*it).GetPassenger() && (*it).GetPassenger()->GetOrder() != ORDER_IDLE &&
-                        (*it).GetTransporterType() != INVALID_ID) {
-                        distance = Access_GetSquaredDistance((*it).GetPassenger(), position);
+                    UnitInfo* const passenger = (*it).GetPassenger();
 
-                        if ((!task_move || distance < minimum_distance) &&
-                            !TaskTransport_IsUnloadedThisTurn((*it).GetPassenger())) {
-                            minimum_distance = distance;
-                            task_move = it->Get();
+                    if (passenger && passenger->hits > 0 && passenger->GetOrder() != ORDER_IDLE &&
+                        (*it).GetTransporterType() != INVALID_ID &&
+                        TransportMatch_CanCarry(t_type, passenger->GetUnitType())) {
+                        if (!TaskTransport_Search(&*unit_transporter, passenger, &map)) {
+                            /* unreachable by this transport (e.g. disconnected ocean): release so another transport can
+                             * serve it */
+                            RemoveClient(it->Get());
+                            continue;
+                        }
+
+                        if (!TaskTransport_IsUnloadedThisTurn(passenger) &&
+                            (t_type == AIRTRANS || passenger->speed > 0)) {
+                            const int32_t sq_dist = Access_GetSquaredDistance(passenger, position);
+                            const int32_t score = TransportMatch_Score(false, sq_dist, loaded_count, max_storage);
+
+                            if (!task_move || score < best_score) {
+                                best_score = score;
+                                task_move = it->Get();
+                                picked_opportunistic = false;
+                            }
                         }
 
                     } else {
-                        if ((*it).GetPassenger()) {
-                            (*it).GetPassenger()->RemoveDelayedTask(this);
+                        if (passenger) {
+                            passenger->RemoveDelayedTask(this);
                         }
 
                         move_tasks.Remove(*it);
@@ -256,23 +320,28 @@ bool TaskTransport::ChooseNewTask() {
                 }
             }
 
-            for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
-                 it != it_end; ++it) {
-                if ((*it).team == m_team && ((*it).flags & MOBILE_LAND_UNIT) && (*it).GetUnitType() != SURVEYOR) {
-                    if ((*it).GetTask() && (*it).GetTask()->GetType() == TaskType_TaskMove &&
-                        Task_IsReadyToTakeOrders(it->Get()) && !TaskTransport_IsUnloadedThisTurn(it->Get())) {
-                        TaskMove* move = dynamic_cast<TaskMove*>((*it).GetTask());
+            if (TransportMatch_HasCapacity(max_storage, loaded_count, static_cast<int32_t>(move_tasks.GetCount()))) {
+                for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+                     it != it_end; ++it) {
+                    if ((*it).team == m_team && ((*it).flags & MOBILE_LAND_UNIT) && (*it).GetUnitType() != SURVEYOR &&
+                        TransportMatch_CanCarry(t_type, (*it).GetUnitType())) {
+                        if ((*it).GetTask() && (*it).GetTask()->GetType() == TaskType_TaskMove &&
+                            Task_IsReadyToTakeOrders(it->Get()) && !TaskTransport_IsUnloadedThisTurn(it->Get())) {
+                            TaskMove* move = dynamic_cast<TaskMove*>((*it).GetTask());
 
-                        if (((*it).speed == 0 || move->GetTransporterType() != INVALID_ID) &&
-                            !Access_GetActiveLoader(it->Get(), &*unit_transporter)) {
-                            distance = Access_GetSquaredDistance(it->Get(), position);
+                            if (TransportMatch_CanPickupNow(t_type, (*it).speed,
+                                                            move->GetTransporterType() != INVALID_ID) &&
+                                !IsClient(move) && !TaskTransport_IsClaimedByOther(move, this) &&
+                                !Access_GetActiveLoader(it->Get(), &*unit_transporter)) {
+                                const int32_t sq_dist = Access_GetSquaredDistance(it->Get(), position);
+                                const int32_t score = TransportMatch_Score(false, sq_dist, loaded_count, max_storage);
 
-                            if (!task_move || distance < minimum_distance) {
-                                if (TaskTransport_Search(&*unit_transporter, it->Get(), &map)) {
-                                    task_move = move;
-                                    minimum_distance = distance;
-                                    point.x = (*it).grid_x;
-                                    point.y = (*it).grid_y;
+                                if (!task_move || score < best_score) {
+                                    if (TaskTransport_Search(&*unit_transporter, it->Get(), &map)) {
+                                        task_move = move;
+                                        best_score = score;
+                                        picked_opportunistic = true;
+                                    }
                                 }
                             }
                         }
@@ -281,18 +350,20 @@ bool TaskTransport::ChooseNewTask() {
             }
         }
 
-        if (unit_transporter->storage > 0) {
+        if (loaded_count > 0) {
             SmartList<TaskMove> moves;
 
             AddClients(&moves);
 
             for (auto it = moves.Begin(), it_end = moves.End(); it != it_end; ++it) {
                 if ((*it).GetPassenger()) {
-                    distance = Access_GetSquaredDistance(position, (*it).GetDestination());
+                    const int32_t sq_dist = Access_GetSquaredDistance(position, (*it).GetDestination());
+                    const int32_t score = TransportMatch_Score(true, sq_dist, loaded_count, max_storage);
 
-                    if (!task_move || distance < minimum_distance) {
-                        minimum_distance = distance;
+                    if (!task_move || score < best_score) {
+                        best_score = score;
                         task_move = it->Get();
+                        picked_opportunistic = false;
                     }
 
                 } else {
@@ -302,6 +373,11 @@ bool TaskTransport::ChooseNewTask() {
         }
 
         if (task_move) {
+            if (picked_opportunistic && !IsClient(task_move.Get()) && task_move->GetPassenger()) {
+                move_tasks.PushBack(*task_move);
+                task_move->GetPassenger()->AddDelayedTask(this);
+            }
+
             AILOG_LOG(log, "Transport: moving to drop off {}.",
                       ResourceManager_GetUnit(task_move->GetPassenger()->GetUnitType()).GetSingularName().data());
 
@@ -349,19 +425,29 @@ bool TaskTransport::IsClient(TaskMove* move) {
 }
 
 void TaskTransport::AddClient(TaskMove* move) {
+    if (IsClient(move)) {
+        return;
+    }
+
     AILOG(log, "Transport: Add Client {}.",
           ResourceManager_GetUnit(move->GetPassenger()->GetUnitType()).GetSingularName().data());
 
     move_tasks.PushBack(*move);
     move->GetPassenger()->AddDelayedTask(this);
 
+    const bool had_active = task_move != nullptr;
+    const bool active_loaded =
+        had_active && task_move->GetPassenger() && task_move->GetPassenger()->GetOrder() == ORDER_IDLE;
+
     if (!task_move) {
         task_move = move;
     }
 
     if (unit_transporter) {
-        Task_RemoveMovementTasks(&*unit_transporter);
-        Task_RemindMoveFinished(&*unit_transporter, true);
+        if (TransportMatch_ShouldInterruptForNewClient(had_active, active_loaded)) {
+            Task_RemoveMovementTasks(&*unit_transporter);
+            Task_RemindMoveFinished(&*unit_transporter, true);
+        }
 
     } else {
         AILOG_LOG(log, "Waiting for transport.");
@@ -716,7 +802,16 @@ void TaskTransport::EventZoneCleared(Zone* zone, bool status) {
 }
 
 bool TaskTransport_Search(UnitInfo* transporter, UnitInfo* client, TransporterMap* map) {
+    if (!transporter || !client) {
+        return false;
+    }
+
     SmartPointer<TaskMove> move(dynamic_cast<TaskMove*>(client->GetTask()));
+
+    if (!move) {
+        return false;
+    }
+
     Point destination = move->GetDestination();
     Point position(client->grid_x, client->grid_y);
     bool result;

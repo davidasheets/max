@@ -683,7 +683,7 @@ void TaskManager::FindTaskForUnit(UnitInfo* unit) {
                         if ((!obtain_units_task || (*it).ComparePriority(task_priority) < 0) &&
                             (*it).CountInstancesOfUnitType(unit->GetUnitType()) &&
                             !((*it).GetParent() && (*it).GetParent()->GetType() == TaskType_TaskTransport &&
-                              TaskTransport_IsIdleThisTurn(unit))) {
+                              !dynamic_cast<TaskTransport*>((*it).GetParent())->CanServeTransporter(unit))) {
                             obtain_units_task = *it;
                             task_priority = obtain_units_task->GetPriority();
                         }

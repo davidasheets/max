@@ -248,6 +248,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/hotkeys.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bugreport.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bugreportfolder.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/transportmatch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/morepreferencesmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/ticktimer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/scripter.cpp
