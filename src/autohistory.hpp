@@ -90,7 +90,7 @@ bool AutoHistory_LoadState(const std::string& text);
 /* ---- the debug display "[AUTOHIS]" ---- */
 
 /* The text typed on the map is the command: toggles the display of the history of the player's team (the areas the
- * auto units avoid, in the color "color_attack_history") and says so. True if it was the command, in upper or lower
+ * auto units avoid, in purple) and says so. True if it was the command, in upper or lower
  * case.
  */
 bool AutoHistory_ProcessCommand(const std::string& text);

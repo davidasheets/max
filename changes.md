@@ -126,7 +126,7 @@ All rules are kept in saves. A rule missing from an older save loads with its de
 | Surveyor coverage (#151) | `surveyor_coverage` | Off | Auto surveyors drive long straight lanes through unsurveyed ground, one lane 3 squares next to the other (lawn mower), instead of the nearest unsurveyed square. Works in network games too. |
 | Auto units avoid fire | `auto_units_avoid_danger` | On | Auto units keep out of known enemy fire (#51). |
 | Auto abandon action | `auto_units_abandon_action` | On | An auto unit in the middle of a job in enemy fire gives it up and leaves (#67). |
-| Auto units attack history / Attack history turns | `auto_units_attack_history`, `auto_units_attack_history_turns`, `color_attack_history` | Off, 10 (2 to 100), purple | Your team remembers where its units were attacked and auto units keep out of those areas for that many turns (#165). Needs Auto units avoid fire. |
+| Auto units attack history / Attack history turns | `auto_units_attack_history`, `auto_units_attack_history_turns` | Off, 10 (2 to 100) | Your team remembers where its units were attacked and auto units keep out of those areas for that many turns (#165). Needs Auto units avoid fire. |
 | Remove lost units | `repair_lost_units` | On | Loading repairs map entries of units that no longer exist, left by older versions (#36). |
 | Safe AI turn save | `safe_save` | On | A save asked for during computer turns, or while units move, waits for a calm moment. Saves are deterministic (#2). |
 

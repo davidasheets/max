@@ -1878,10 +1878,12 @@ void GameManager_RenderOtherBuildLines() {
 }
 
 /* item 165: the debug display [AUTOHIS] draws the areas of the attack history of the player's team, the places the auto
- * units keep away from, as the outline of the squares of each entry in the color "color_attack_history"; the key square
- * of an entry whose attacker was seen has an X
+ * units keep away from, as the outline of the squares of each entry in purple (a debug display, no color setting); the
+ * key square of an entry whose attacker was seen has an X
  */
 static GameManager_OverlayBounds GameManager_AttackHistoryBounds;
+/* purple, a color that no terrain has */
+static constexpr uint8_t GameManager_AttackHistoryColor{45};
 
 static bool GameManager_GetAttackHistoryBounds(Rect* bounds) {
     if (!AutoHistory_IsDisplayOn() || GameManager_PlayerTeam >= PLAYER_TEAM_MAX) {
@@ -1919,7 +1921,7 @@ static void GameManager_RenderAttackHistory() {
         return;
     }
 
-    const uint8_t color = static_cast<uint8_t>(GameManager_GetOverlayColor(OVERLAY_COLOR_ATTACK_HISTORY));
+    const uint8_t color = GameManager_AttackHistoryColor;
 
     /* the squares in the map window, a square more to each side */
     const auto to_square = [](int64_t window_pixel) {
@@ -2008,7 +2010,7 @@ static void GameManager_UpdateOverlayZones() {
         is_valid = GameManager_GetAttackHistoryBounds(&bounds);
 
         const uint32_t version = is_valid ? AutoHistory_Get(GameManager_PlayerTeam).GetVersion() : 0;
-        const int32_t color = is_valid ? GameManager_GetOverlayColor(OVERLAY_COLOR_ATTACK_HISTORY) : -1;
+        const int32_t color = is_valid ? GameManager_AttackHistoryColor : -1;
 
         if (is_valid && GameManager_AttackHistoryBounds.valid &&
             (version != last_version || GameManager_PlayerTeam != last_team || color != last_color)) {

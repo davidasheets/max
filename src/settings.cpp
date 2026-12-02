@@ -315,7 +315,6 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"color_follow_line", {COLOR_YELLOW, "PREFERENCES"}},
     {"color_rally_point", {COLOR_GREEN, "PREFERENCES"}},
     {"color_attack_markers", {COLOR_RED, "PREFERENCES"}},
-    {"color_attack_history", {45, "PREFERENCES"}},
     {"color_range_own_ground", {COLOR_RED, "PREFERENCES"}},
     {"color_range_own_air", {COLOR_CHROME_YELLOW, "PREFERENCES"}},
     {"color_range_own_scan", {COLOR_YELLOW, "PREFERENCES"}},

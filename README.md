@@ -997,7 +997,7 @@ with the game.
 | Automation | Surveyor coverage | `surveyor_coverage` (game, 0) | your auto surveyors drive long straight lanes through unsurveyed ground, one lane next to the other, see Surveyor coverage (works in network games too) |
 | Auto safety | Auto units avoid fire | `auto_units_avoid_danger` (1) | auto survey and auto bulldozers keep out of the fire of known enemies, see Auto units and enemy fire |
 | Auto safety | Auto abandon action | `auto_units_abandon_action` (1) | an auto bulldozer in the middle of clearing debris stops and leaves when a known enemy can fire at it (needs Auto units avoid fire) |
-| Auto safety | Auto units attack history [color] | `auto_units_attack_history` (0), `color_attack_history` (45) | your team remembers where its units were attacked and auto units keep out of those places for a while, see Auto units attack history (needs Auto units avoid fire; the color button sets the color of the `[AUTOHIS]` display) |
+| Auto safety | Auto units attack history | `auto_units_attack_history` (0) | your team remembers where its units were attacked and auto units keep out of those places for a while, see Auto units attack history (needs Auto units avoid fire) |
 | Auto safety | Attack history turns | `auto_units_attack_history_turns` (10, 2 to 100) | how many turns an attack stays in the history (needs Auto units attack history) |
 | Safety | Remove lost units | `repair_lost_units` (1) | see Remove lost units |
 | Safety | Safe AI turn save | `safe_save` (1) | see Safe AI turn save |
@@ -1248,7 +1248,6 @@ edited by hand to use any color of the palette:
 | `color_follow_line` | 4 (yellow) | the line from a follower to the unit it follows |
 | `color_rally_point` | green | the line from a factory to its rally point and the square around the point |
 | `color_attack_markers` | 1 (red) | the marks of the minimap where your units were hit |
-| `color_attack_history` | 45 (purple) | the outlines of the `[AUTOHIS]` display of the places auto units keep out of |
 | `color_range_own_ground` | 1 (red) | the weapon range circles against ground and sea targets of your units |
 | `color_range_own_air` | 5 (orange) | the weapon range circles against aircraft of your units |
 | `color_range_own_scan` | 4 (yellow) | the scan circles of your units |
@@ -1528,7 +1527,7 @@ player (it is not saved in the rules of the game and changes only your own auto 
   seat game every human team has a history of its own.
 - **The display `[AUTOHIS]`**: type `[AUTOHIS]` on the map (the same way the cheat codes are typed; upper or lower case, in
   every build, not a cheat, also in network games) to show the areas the auto units of the player's team avoid: each entry is
-  outlined in the color of the color button of the row (`color_attack_history`, purple), an entry of a seen attacker has an X on the
+  outlined in purple, an entry of a seen attacker has an X on the
   square of the attacker. A message tells how many areas there are; type it again to switch the display off. It is off at the start
   of every game and is not saved. The game log (`stdout.txt`) lists the entries when the display is switched on
   (team, key square, range or 5x5, seen or unseen attacker, turn, whether the square has been out of view), and notes
