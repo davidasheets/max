@@ -443,7 +443,7 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   reach, check unit compatibility and total capacity (loaded + queued), claim opportunistic pickups so two transports do
   not race for the same unit, prefer delivering loaded passengers over equal-distance detours, and do not abort an
   in-progress delivery when a new client joins.
-- **Damaged scouts and AWACs:** a recon unit below half of its hits is not taken as the spotter of an attack. In the
+- **Damaged scouts and AWACs** *(also fixed upstream: defect 274)*: a recon unit below half of its hits is not taken as the spotter of an attack. In the
   original the computer could spend a long turn taking a damaged scout or AWAC out of repair and sending it back over
   and over (hundreds of thousands of repair tasks in one turn).
 
@@ -455,7 +455,7 @@ Bugs of klei1984's M.A.X. Port that are fixed: of the release v0.7.2, or, where 
 code that this branch started from (his main branch of 2026-10-15, not in a release).
 
 ### Crashes and hangs
-- The path search could loop until memory ran out (`std::bad_alloc`); the destination square is not expanded.
+- *(also fixed upstream: defect 279)* The path search could loop until memory ran out (`std::bad_alloc`); the destination square is not expanded.
 - A builder whose construction site is gone ends its build (logged) instead of crashing (the `SpawnNewUnit` assertion).
 - A computer player ending its turn while the Files menu is open does not crash.
 - An escort whose target is gone, and a unit that loses its path in the middle of a step, do not crash.
@@ -481,7 +481,7 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - A computer bulldozer sent to scavenge rubble where a large pile lies over a small one could be handed the job and
   give it back many thousand times a turn (the pile it checked for danger was not the one it was sent to clear), and
   late turns of that computer player took a minute each. It now picks only piles it can clear.
-- The list of computer units waiting to react to an enemy took the same unit again each time an enemy came in range
+- *(also fixed upstream: defect 269)* The list of computer units waiting to react to an enemy took the same unit again each time an enemy came in range
   and kept units that could not react, growing to tens of thousands of entries in long games; it was walked on every
   tick, which made late turns of long games several times slower. A unit is in it once, destroyed units leave it.
 - An attack whose target is already gone does not crash when a scout or other spotter is offered to it.
@@ -489,7 +489,7 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   reach it, no longer asks for that same unit again and again for the rest of the turn (a computer turn could take
   over a minute, or never end); it tries again the next turn.
 - A unit waiting to fire back whose target was lost in the same moment no longer crashes the game.
-- An infiltrator whose target is destroyed while it works on it does not crash the game; there is nothing left to
+- *(also fixed upstream: defects 276, 277, 278, 283)* An infiltrator whose target is destroyed while it works on it does not crash the game; there is nothing left to
   disable or capture.
 - A computer player whose end-of-turn checks keep waking its tasks ends its turn after 40 rounds of them. The
   original could keep a team busy for ever, and the game waited for it (a turn that never ended).
@@ -502,11 +502,11 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   computer transport let out is not loaded again in the same turn (it boarded again at once and was let out at the same
   square, round after round). A transport whose transport task found no unit it could reach is not asked for by the
   team's other transport tasks again in the same turn (it went from one to the next many times a turn).
-- A computer builder that has already stepped off the building it finished waits for the building to finish appearing
+- *(also fixed upstream: defects 280, 292)* A computer builder that has already stepped off the building it finished waits for the building to finish appearing
   instead of getting a new activation job thousands of times a turn (about 2% faster computer turns).
-- A destroyed bridge is taken out of every unit list. A bridge that was raised for a ship could be listed twice, and
+- *(also fixed upstream: defect 250 update)* A destroyed bridge is taken out of every unit list. A bridge that was raised for a ship could be listed twice, and
   the copy left behind kept the end of the turn waiting for ever.
-- A scout or fast boat that an attack gives back because it cannot reach the target is not taken back by the same
+- *(partially fixed upstream: defects 158, 275, 286)* A scout or fast boat that an attack gives back because it cannot reach the target is not taken back by the same
   attack in that turn (the computer could spend a minute taking it and giving it back). The same holds for a unit the
   attack gives back because it cannot attack the target (an infiltrator against a scout, a submarine against a gun
   turret on land), which its kill task took again at once; an attack swaps its spotter for a nearer one at most once a
@@ -518,18 +518,18 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - *(after v0.7.2)* A building that sinks when the water platform under it is destroyed gives back its connections
   and leaves its complex. Before, its neighbours kept a connection to it and the game crashed when one of them was
   removed later.
-- A computer player's attack no longer keeps targets that are already gone. Before, an attack that had taken over
+- *(also fixed upstream: defects 285, 288)* A computer player's attack no longer keeps targets that are already gone. Before, an attack that had taken over
   or still listed the order to destroy a vanished unit could crash when it looked at that target again.
 - A building that was finished and waited for its builder keeps no connection to a neighbour that was destroyed
   meanwhile; its connections are worked out again when the builder takes it over.
-- A building that is blowing up no longer counts for the power and life support of its complex, so the production
+- *(also fixed upstream: defect 304)* A building that is blowing up no longer counts for the power and life support of its complex, so the production
   planner does not count power plants or habitats that are about to be gone (wrong power and worker totals).
 - Repairs, transfers, reports and the computer player's material orders do not crash when a building has just left
   its complex because it was destroyed.
 - End-of-turn waits no longer hang on multi-unit group moves where one unit already has a path and another still needs
   a path request, on stale delayed attack targets of an eliminated team, on auto surveyors scheduling new tasks after
   the human player has ended the turn, or on loading/exiting during a turn-based end-of-turn wait.
-- An infiltrator whose target is destroyed while the sabotage animation is in progress expands cleanly instead of
+- *(also fixed upstream: defects 277, 278)* An infiltrator whose target is destroyed while the sabotage animation is in progress expands cleanly instead of
   stalling or crashing.
 
 ### Game logic
@@ -537,7 +537,7 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Build list:** a click during the scroll animation builds the unit that was clicked.
 - **Zero-health surveyor (#36):** units picked up in the middle of a move leave no stale map entries, and loading repairs
   such entries (rule Remove lost units).
-- **Unit ids:** upstream `klei1984/max` moved unit ids from 16-bit per-team counters to a 32-bit global counter
+- **Unit ids** *(also fixed upstream: defect 295)*: upstream `klei1984/max` moved unit ids from 16-bit per-team counters to a 32-bit global counter
   (`uint32_t`, `UnitInfo::NO_ID`); units of older saves that share an id are renumbered on load.
 - **Mining shortages:** see the rule Use spare mining.
 - **Clearing bulldozers:** units could not fire at a bulldozer clearing large debris from the squares of the pile
@@ -561,7 +561,7 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   three times a turn and waits for the next turn.
 - **Memory errors found with AddressSanitizer:** a computer unit deciding whether to keep a shot for reaction fire read
   past the end of its list of teams when alien units were spotted; a sea transport sent to the waypoint of a move
-  that had none *(after v0.7.2)* made the path search read outside the map (it now finds no path).
+  that had none *(after v0.7.2; also fixed upstream: defect 290)* made the path search read outside the map (it now finds no path).
 
 ## 12. Saving, loading and stability
 
