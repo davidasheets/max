@@ -162,11 +162,12 @@ SECONDS_PER_GAME = 25.0  # the time estimate when no round has finished yet
 # what the options are for a search that was started before they existed (its state.json has none of them): its old
 # behaviour, not the defaults of new searches
 OLD_STATE_OPTIONS = {"rank_by": "mean", "win_by": "points", "lower_k": 1.0, "until_stable": 0, "min_improvement": 0.02,
-                     "stable_by": "key"}
+                     "stable_by": "key", "paired_crn": False, "normalize_fitness": False, "parsimony": 0.0,
+                     "hall_of_fame": 0, "regimes": None, "phase_genes": False, "switch_genes": False}
 
 DEFAULTS = {
     "start": ["Balanced"],
-    "mutation": {"chance": 0.05, "min_changes": 1, "max_changes": 5, "step": 25, "jump": 0.3, "values": None},
+    "mutation": {"chance": 0.05, "min_changes": 1, "max_changes": 5, "step": 25, "jump": 0.3, "revert": None, "values": None},
     "crossover": 0.5,
     "players": 4,
     "population": 24,
@@ -178,12 +179,19 @@ DEFAULTS = {
     "until_stable": 0,
     "min_improvement": 0.02,
     "stable_by": "yardstick",
+    "paired_crn": False,
+    "normalize_fitness": False,
+    "parsimony": 0.0,
+    "hall_of_fame": 0,
+    "regimes": None,
+    "phase_genes": False,
+    "switch_genes": False,
     "game": {},
     "repeats": 1,
     "yardstick": 1,
     "top": 0.25,
     "elite": None,
-    "fitness": {"win": 1.0, "points": 1.0, "assets": 1.0},
+    "fitness": {"win": 1.0, "points": 1.0, "assets": 1.0, "combat": 0.0},
     "strategy_gene": False,
     "seed": None,
     "name": None,
@@ -246,6 +254,24 @@ def build_genes():
 
 STRATEGY_GENE = Gene("strategy", list(range(11)), "list", 0)
 
+SWITCH_GENES = [
+    Gene("switch_smart_strategy", [0, 1], "switch", 0),
+    Gene("switch_counter_build", [0, 1], "switch", 0),
+]
+
+PHASE_GENES = [
+    Gene("phase_early_until", [20, 30, 35, 45, 60], "list", 35),
+    Gene("phase_mid_until", [60, 75, 90, 110], "list", 75),
+]
+for _p in ("early", "mid", "late"):
+    PHASE_GENES += [
+        Gene("phase_%s_build_speed" % _p, [-1, 0, 1, 2, 3, 4, 5, 6, 7], "list", -1),
+        Gene("phase_%s_mines_per_factory" % _p, [-1, 0, 1, 2, 3], "list", -1),
+        Gene("phase_%s_factory_spare" % _p, [-1, 0, 4, 8, 12, 16], "list", -1),
+        Gene("phase_%s_points_chase" % _p, [-1, 0, 1], "list", -1),
+        Gene("phase_%s_ecospheres_early" % _p, [-1, 0, 1], "list", -1),
+    ]
+
 
 def read_presets():
     """{name: {key: value}} of the economy presets and of the research presets, from the tables in src/"""
@@ -269,7 +295,7 @@ def read_presets():
 class Space:
     """the genes, the presets and what the search may change"""
 
-    def __init__(self, strategy_gene, values):
+    def __init__(self, strategy_gene, values, phase_genes=False, switch_genes=False):
         self.genes = build_genes()
         self.by_key = {g.key: g for g in self.genes}
         self.presets = read_presets()
@@ -282,12 +308,19 @@ class Space:
                 self.short[key[len("ai_research_"):]] = key
                 self.short["research_" + key[len("ai_research_"):]] = key
         self.strategy_gene = strategy_gene
+        self.phase_genes = bool(phase_genes)
+        self.switch_genes = bool(switch_genes)
         keys = [g.key for g in self.genes]
         if values:
             keys = [self.full_key(v) for v in values]
         self.search = [self.by_key[k] for k in keys]
         if strategy_gene:
             self.search.append(STRATEGY_GENE)
+        if self.switch_genes:
+            self.search.extend(SWITCH_GENES)
+        if self.phase_genes:
+            self.search.extend(PHASE_GENES)
+        self.extra_by_key = {g.key: g for g in ([STRATEGY_GENE] + SWITCH_GENES + PHASE_GENES)}
 
     def full_key(self, name):
         name = str(name)
@@ -325,6 +358,12 @@ class Space:
             w[key] = self.by_key[key].snap(w[key])
         if self.strategy_gene:
             w["strategy"] = STRATEGY_GENE.snap(int(strategy or 0))
+        if self.switch_genes:
+            for g in SWITCH_GENES:
+                w.setdefault(g.key, g.default)
+        if self.phase_genes:
+            for g in PHASE_GENES:
+                w.setdefault(g.key, g.default)
         return w
 
     def start_set(self, entry, spec_dir, where):
@@ -381,9 +420,18 @@ class Space:
         genes = self.search
         wanted = sum(1 for _ in genes if rng.random() < mutation["chance"])
         count = min(len(genes), max(mutation["min_changes"], min(wanted, mutation["max_changes"])))
+        revert = float(mutation.get("revert") or 0.0)
         for gene in rng.sample(genes, count):
-            out[gene.key] = self.mutate_value(gene, out[gene.key], rng, mutation["step"], float(mutation.get("jump", 0.0)))
+            cur = out.get(gene.key, gene.default)
+            if revert > 0 and cur != gene.default and rng.random() < revert:
+                out[gene.key] = gene.default
+            else:
+                out[gene.key] = self.mutate_value(gene, cur, rng, mutation["step"], float(mutation.get("jump", 0.0)))
         return out
+
+    def num_changed(self, weights):
+        """number of searched genes differing from their default (for L0 parsimony penalty)"""
+        return sum(1 for g in self.search if weights.get(g.key, g.default) != g.default)
 
     def team_entry(self, weights, tag=None):
         """the autoplay team entry of a weight set: Balanced plus the values that differ from it"""
@@ -398,6 +446,30 @@ class Space:
             entry["research"] = research
         if self.strategy_gene and weights.get("strategy"):
             entry["strategy"] = weights["strategy"]
+        if self.switch_genes:
+            switches = {}
+            for g in SWITCH_GENES:
+                if weights.get(g.key, g.default):
+                    switches[g.key[len("switch_"):]] = int(weights[g.key])
+            if switches:
+                entry["switches"] = switches
+        if self.phase_genes:
+            phases = {"early_until": int(weights.get("phase_early_until", 35)),
+                      "mid_until": int(weights.get("phase_mid_until", 75))}
+            any_phase = False
+            for p in ("early", "mid", "late"):
+                p_obj = {}
+                prefix = "phase_%s_" % p
+                for g in PHASE_GENES:
+                    if g.key.startswith(prefix) and not g.key.endswith("_until"):
+                        val = int(weights.get(g.key, -1))
+                        if val >= 0:
+                            p_obj[g.key[len(prefix):]] = val
+                            any_phase = True
+                if p_obj:
+                    phases[p] = p_obj
+            if any_phase:
+                entry["phases"] = phases
         if tag:
             entry["tag"] = tag
         return entry
@@ -408,6 +480,10 @@ class Space:
                "research": {g.key: weights[g.key] for g in self.genes if g.key.startswith("ai_research_")}}
         if self.strategy_gene:
             out["strategy"] = weights.get("strategy", 0)
+        if self.switch_genes:
+            out["switches"] = {g.key[len("switch_"):]: weights.get(g.key, g.default) for g in SWITCH_GENES}
+        if self.phase_genes:
+            out["phases"] = {g.key: weights.get(g.key, g.default) for g in PHASE_GENES}
         return out
 
     def changes(self, weights):
@@ -420,6 +496,14 @@ class Space:
                 parts.append("%s=%s" % (name, weights[gene.key]))
         if self.strategy_gene and weights.get("strategy"):
             parts.append("strategy=%s" % weights["strategy"])
+        if self.switch_genes:
+            for g in SWITCH_GENES:
+                if weights.get(g.key, g.default) != g.default:
+                    parts.append("%s=%s" % (g.key, weights[g.key]))
+        if self.phase_genes:
+            for g in PHASE_GENES:
+                if weights.get(g.key, g.default) != g.default:
+                    parts.append("%s=%s" % (g.key, weights[g.key]))
         return ", ".join(parts) or "(Balanced)"
 
 
@@ -462,12 +546,14 @@ def read_metrics(path):
 
 
 def game_scores(final, win_by="points"):
-    """{team: (win, points, assets)} of a game from the teams' final records. The winner is the team with the most
+    """{team: (win, points, assets, combat)} of a game from the teams' final records. The winner is the team with the most
     victory points (ties by assets), or with win_by "combined" the team with the highest relative points + relative
-    assets (points and assets weigh the same)"""
+    assets (points and assets weigh the same). combat is smoothed kills_value / losses_value capped at 3.0."""
     teams = list(final)
     points = {t: float(final[t].get("team_points", 0)) for t in teams}
     assets = {t: float(final[t].get("asset_value", 0)) for t in teams}
+    combat = {t: min(3.0, float(final[t].get("kills_value", 0)) / max(50.0, float(final[t].get("losses_value", 0))))
+              for t in teams}
     mean_points = sum(points.values()) / len(teams)
     mean_assets = sum(assets.values()) / len(teams)
     rel_points = {t: points[t] / mean_points if mean_points > 0 else 1.0 for t in teams}
@@ -478,7 +564,7 @@ def game_scores(final, win_by="points"):
         order = {t: (points[t], assets[t]) for t in teams}
     best = max(order.values())
     winners = [t for t in teams if order[t] == best]
-    return {t: (1.0 / len(winners) if t in winners else 0.0, rel_points[t], rel_assets[t]) for t in teams}
+    return {t: (1.0 / len(winners) if t in winners else 0.0, rel_points[t], rel_assets[t], combat[t]) for t in teams}
 
 
 def mean(values):
@@ -513,40 +599,65 @@ def add_edges(opts, stats_list):
     # fitness (pooled over the candidates), tau2 the true spread between candidates (the spread of the means less the
     # part the game noise explains). A lucky candidate with few games is not ranked first, and a good new one is not
     # held back as much as by the lower edge, which also punishes it for having few games.
-    known = [s for s in stats_list if s["games"] >= 2]
-    sigma2 = mean([s["se"] ** 2 * s["games"] for s in known]) if known else 0.0
+    known = [s for s in stats_list if s.get("units", s["games"]) >= 2]
+    sigma2 = mean([s["se"] ** 2 * s.get("units", s["games"]) for s in known]) if known else 0.0
     if len(known) >= 3:
-        grand = sum(s["fitness"] * s["games"] for s in known) / sum(s["games"] for s in known)
+        grand = sum(s["fitness"] * s.get("units", s["games"]) for s in known) / sum(s.get("units", s["games"]) for s in known)
         spread = sum((s["fitness"] - grand) ** 2 for s in known) / (len(known) - 1)
-        tau2 = max(spread - mean([sigma2 / s["games"] for s in known]), 0.05 * spread, 1e-6)
+        tau2 = max(spread - mean([sigma2 / s.get("units", s["games"]) for s in known]), 0.05 * spread, 1e-6)
     else:
         grand, tau2 = (mean([s["fitness"] for s in stats_list]) if stats_list else 0.0), 0.0
     for s in stats_list:
-        if s["games"] == 0 or tau2 <= 0.0:
-            s["shrunk"] = s["fitness"] if tau2 <= 0.0 and s["games"] else grand
+        u = s.get("units", s["games"])
+        if u == 0 or tau2 <= 0.0:
+            s["shrunk"] = s["fitness"] if tau2 <= 0.0 and u else grand
         else:
-            s["shrunk"] = grand + (s["fitness"] - grand) * tau2 / (tau2 + sigma2 / s["games"])
+            s["shrunk"] = grand + (s["fitness"] - grand) * tau2 / (tau2 + sigma2 / u)
         by = opts.get("rank_by", "mean")
         s["key"] = s["lower"] if by == "lower" else s["shrunk"] if by == "shrunk" else s["fitness"]
     return stats_list
 
 
-def candidate_stats(results, fit):
+def candidate_stats(results, fit, opts=None):
     """the means of a candidate's per-game results, its fitness with the standard error, and the result against the
-    Balanced teams of its games (the mean differences of relative assets and of relative points, and the share of games
-    ahead of every Balanced team)"""
-    per_game = [fit["win"] * r["win"] + fit["points"] * r["points"] + fit["assets"] * r["assets"] for r in results]
+    Balanced teams of its games. With paired_crn, fitness and SE are computed over paired-world (cand - opp) diffs
+    so map/seed/clan variance cancels out; with normalize_fitness, components are scaled by fixed reference SDs."""
+    w_win = float(fit.get("win", 1.0))
+    w_pts = float(fit.get("points", 1.0))
+    w_ast = float(fit.get("assets", 1.0))
+    w_cmb = float(fit.get("combat", 0.0))
+    norm = bool(opts and opts.get("normalize_fitness"))
+    paired = bool(opts and opts.get("paired_crn"))
+    s_win, s_pts, s_ast, s_cmb = (0.35, 0.50, 0.15, 0.25) if norm else (1.0, 1.0, 1.0, 1.0)
+
+    if paired and results and any(r.get("pair_key") for r in results):
+        by_pair = {}
+        for r in results:
+            pk = r.get("pair_key") or r["game"]
+            by_pair.setdefault(pk, []).append(r)
+        per_unit = []
+        for rs in by_pair.values():
+            dw = mean([r["win"] - r.get("opp_win", 0.0) for r in rs])
+            dp = mean([r["points"] - r.get("opp_points", 1.0) for r in rs])
+            da = mean([r["assets"] - r.get("opp_assets", 1.0) for r in rs])
+            dc = mean([r.get("combat", 1.0) - r.get("opp_combat", 1.0) for r in rs])
+            per_unit.append(w_win * (dw / s_win) + w_pts * (dp / s_pts) + w_ast * (da / s_ast) + w_cmb * (dc / s_cmb))
+    else:
+        per_unit = [w_win * (r["win"] / s_win) + w_pts * (r["points"] / s_pts) +
+                    w_ast * (r["assets"] / s_ast) + w_cmb * (r.get("combat", 1.0) / s_cmb) for r in results]
+
     vs_assets = [r["bal_assets_diff"] for r in results if r.get("bal_assets_diff") is not None]
     vs_points = [r["bal_points_diff"] for r in results if r.get("bal_points_diff") is not None]
     ahead = [r["ahead"] for r in results if r.get("ahead") is not None]
-    # the margin over the Balanced teams of the same games (relative assets + relative points): unlike the fitness, which is
-    # relative to a field that gets stronger every round, it measures against a fixed opponent (what until_stable watches)
     vs_score = [r["bal_assets_diff"] + r["bal_points_diff"] for r in results
                 if r.get("bal_assets_diff") is not None and r.get("bal_points_diff") is not None]
     return {"vs_score": mean(vs_score) if vs_score else None,
-            "vs_score_se": standard_error(vs_score) if len(vs_score) >= 2 else None,"games": len(results), "win": mean([r["win"] for r in results]),
+            "vs_score_se": standard_error(vs_score) if len(vs_score) >= 2 else None, "games": len(results),
+            "units": len(per_unit),
+            "win": mean([r["win"] for r in results]),
             "points": mean([r["points"] for r in results]), "assets": mean([r["assets"] for r in results]),
-            "fitness": mean(per_game), "se": standard_error(per_game),
+            "combat": mean([r.get("combat", 1.0) for r in results]),
+            "fitness": mean(per_unit), "se": standard_error(per_unit),
             "vs_assets": mean(vs_assets) if vs_assets else None, "vs_points": mean(vs_points) if vs_points else None,
             "ahead": mean(ahead) if ahead else None}
 
@@ -581,10 +692,18 @@ def normalize_options(spec, args):
                 "generations": args.generations, "top": args.top, "elite": args.elite, "crossover": args.crossover,
                 "repeats": args.repeats, "yardstick": args.yardstick, "seed": args.seed, "rank_by": args.rank_by,
                 "lower_k": args.lower_k, "win_by": args.win_by, "until_stable": args.until_stable, "min_improvement": args.min_improvement,
-                "stable_by": args.stable_by}
+                "stable_by": args.stable_by, "parsimony": args.parsimony, "hall_of_fame": args.hall_of_fame}
     for key, value in override.items():
         if value is not None:
             opts[key] = value
+    for flag, key in ((args.paired_crn, "paired_crn"), (args.normalize_fitness, "normalize_fitness"),
+                      (args.phase_genes, "phase_genes"), (args.switch_genes, "switch_genes")):
+        if flag:
+            opts[key] = True
+    opts["parsimony"] = float(opts.get("parsimony", 0.0))
+    opts["hall_of_fame"] = int(opts.get("hall_of_fame", 0))
+    if opts["mutation"].get("revert") is None:
+        opts["mutation"]["revert"] = 0.25 if opts["parsimony"] > 0 else 0.0
     for key, value in (("chance", args.mutation_chance), ("min_changes", args.min_changes),
                        ("max_changes", args.max_changes), ("step", args.step), ("jump", args.jump)):
         if value is not None:
@@ -867,13 +986,58 @@ def draw_game(game, rng):
     return entry
 
 
-def build_round(space, opts, candidates, round_no, rng):
+def build_round(space, opts, candidates, round_no, rng, hof=None):
     """the experiment (list of game entries) of a round"""
     players = opts["players"]
     low, high = (players, players) if isinstance(players, int) else (min(players), max(players))
+    yardstick = {"economy": "Balanced", "tag": YARDSTICK_TAG}
+
+    if opts.get("paired_crn"):
+        # Paired Common Random Numbers (CRN) mirror evaluation: every candidate plays the exact same
+        # (world, seed, opponent) pairs with swapped seats so map/spawn/clan variance cancels out.
+        pairs = max(1, opts["games_per_candidate"] // 2)
+        regimes = opts.get("regimes") or [{}]
+        hof_list = list(hof or [])
+        hof_cap = int(opts.get("hall_of_fame", 0))
+        worlds = []
+        for w_idx in range(pairs):
+            reg = dict(opts["game"])
+            r_spec = dict(regimes[w_idx % len(regimes)])
+            r_players = r_spec.pop("players", None)
+            r_spec.pop("name", None)
+            reg.update(r_spec)
+            settings = draw_game(reg, rng)
+            if r_players is not None:
+                p_lo, p_hi = (r_players, r_players) if isinstance(r_players, int) else (min(r_players), max(r_players))
+                count = rng.randint(p_lo, p_hi)
+            else:
+                count = rng.randint(low, high)
+            seed = rng.randint(1, 99999999)
+            if hof_cap > 0 and hof_list and (w_idx % 2 == 1):
+                opp_weights = hof_list[(w_idx // 2) % len(hof_list)]
+                opp_entry = space.team_entry(opp_weights, "hof")
+            else:
+                opp_entry = dict(yardstick)
+            worlds.append((w_idx, settings, count, seed, opp_entry))
+
+        games = []
+        for cid in candidates:
+            cand_entry = space.team_entry(candidates[cid]["weights"], cid)
+            for w_idx, settings, count, seed, opp_entry in worlds:
+                for swap in (0, 1):
+                    teams = []
+                    for slot in range(count):
+                        is_cand = (slot % 2 == 0) if swap == 0 else (slot % 2 == 1)
+                        teams.append(dict(cand_entry) if is_cand else dict(opp_entry))
+                    entry = {"id": "g%03d_%s_w%02d_p%d" % (round_no, cid, w_idx, swap),
+                             "seed": seed, "teams": teams}
+                    entry.update(settings)
+                    games.append(entry)
+        rng.shuffle(games)
+        return games
+
     pool = [cid for cid in candidates for _ in range(opts["games_per_candidate"])]
     rng.shuffle(pool)
-    yardstick = {"economy": "Balanced", "tag": YARDSTICK_TAG}
     setups = []
     while pool:
         count = rng.randint(low, high)
@@ -960,13 +1124,23 @@ def score_round(state, opts, games, gendir, version):
         scores = game_scores(final, opts.get("win_by", "points"))
         tags = [t.get("tag") for t in entry["teams"]]
         yard = [t for t, tag in enumerate(tags) if tag == YARDSTICK_TAG]
+        pair_key = re.sub(r"_p[01]$", "", entry["id"]) if opts.get("paired_crn") else None
         for slot, tag in enumerate(tags):
             candidate = state["candidates"].get(tag)
             if candidate is None or any(r["game"] == entry["id"] and r["slot"] == slot for r in candidate["results"]):
                 continue
-            win, points, assets = scores[slot]
+            win, points, assets, combat = scores[slot]
             result = {"gen": state["round"], "game": entry["id"], "slot": slot, "win": win, "points": points,
-                      "assets": assets, "bal_assets_diff": None, "bal_points_diff": None, "ahead": None}
+                      "assets": assets, "combat": combat, "bal_assets_diff": None, "bal_points_diff": None,
+                      "ahead": None}
+            if pair_key is not None:
+                opps = [t for t, ttag in enumerate(tags) if ttag != tag]
+                if opps:
+                    result["pair_key"] = pair_key
+                    result["opp_win"] = mean([scores[t][0] for t in opps])
+                    result["opp_points"] = mean([scores[t][1] for t in opps])
+                    result["opp_assets"] = mean([scores[t][2] for t in opps])
+                    result["opp_combat"] = mean([scores[t][3] for t in opps])
             if yard:
                 # the candidate's relative assets / points minus the mean of the Balanced teams' in the same game (a
                 # ratio explodes when the Balanced teams are nearly wiped out; the difference cannot)
@@ -979,12 +1153,18 @@ def score_round(state, opts, games, gendir, version):
     return missing
 
 
-def rank(state, opts, ids):
-    """ids sorted best first: by the ranking key (the lower edge fitness - lower_k x SE, or with rank_by mean the fitness)
-    over every game played, candidates with too few games last"""
+def rank(state, opts, ids, space=None):
+    """ids sorted best first: by the ranking key (the lower edge fitness - lower_k x SE, shrunk, or mean)
+    minus parsimony * changed_genes, over every game played; candidates with too few games last"""
     fit = {k: float(v) for k, v in opts["fitness"].items()}
     planned = opts["games_per_candidate"] * opts["repeats"]
-    all_stats = add_edges(opts, [candidate_stats(state["candidates"][cid]["results"], fit) for cid in ids])
+    all_stats = add_edges(opts, [candidate_stats(state["candidates"][cid]["results"], fit, opts) for cid in ids])
+    parsimony = float(opts.get("parsimony", 0.0))
+    if parsimony > 0 and space is not None:
+        for cid, stats in zip(ids, all_stats):
+            changed = space.num_changed(state["candidates"][cid]["weights"])
+            stats["changed"] = changed
+            stats["key"] -= parsimony * changed
     keyed = []
     for cid, stats in zip(ids, all_stats):
         thin = stats["games"] < planned / 2.0
@@ -1102,7 +1282,7 @@ def search_stats(state, opts):
     """[(stats, id)] of every candidate that has played, with the lower edges (the typical SE is the one of the whole search)"""
     fit = {k: float(v) for k, v in opts["fitness"].items()}
     ids = [cid for cid, c in state["candidates"].items() if c["results"]]
-    stats = add_edges(opts, [candidate_stats(state["candidates"][cid]["results"], fit) for cid in ids])
+    stats = add_edges(opts, [candidate_stats(state["candidates"][cid]["results"], fit, opts) for cid in ids])
     return list(zip(stats, ids))
 
 
@@ -1345,11 +1525,11 @@ def write_history(root, space, opts, state):
             if "ranking" not in info:
                 continue
             totals = add_edges(opts, [candidate_stats([r for r in state["candidates"][cid]["results"] if r["gen"] <= number],
-                                                      fit) for cid in info["ranking"]])
+                                                      fit, opts) for cid in info["ranking"]])
             for place, (cid, total) in enumerate(zip(info["ranking"], totals), 1):
                 candidate = state["candidates"][cid]
                 now = [r for r in candidate["results"] if r["gen"] == number]
-                this = candidate_stats(now, fit)
+                this = candidate_stats(now, fit, opts)
                 role = "elite" if cid in info["elites"] else ("parent" if cid in info["parents"] else "")
                 out.writerow([number, cid, " ".join(candidate["parents"]), candidate["origin"], role, place, this["games"],
                               "%.4f" % this["win"], "%.4f" % this["points"], "%.4f" % this["assets"],
@@ -1452,6 +1632,18 @@ def main():
     parser.add_argument("--turns", type=int, help="turns per game (over the spec's game.turns)")
     parser.add_argument("--maps", help="comma separated maps (over the spec's game.maps)")
     parser.add_argument("--strategy-gene", action="store_true")
+    parser.add_argument("--paired-crn", action="store_true",
+                        help="evaluate every candidate on shared mirrored (world, seed) pairs against yardstick/HoF")
+    parser.add_argument("--normalize-fitness", action="store_true",
+                        help="scale win/points/assets/combat by fixed reference SDs so points variance does not dominate")
+    parser.add_argument("--parsimony", type=float,
+                        help="L0 penalty subtracted from ranking key per changed gene (kills hitchhikers)")
+    parser.add_argument("--hall-of-fame", type=int,
+                        help="number of past round champions kept as paired-CRN opponents alongside Balanced")
+    parser.add_argument("--phase-genes", action="store_true",
+                        help="evolve Early/Mid/Late game-phase economy thresholds and overrides")
+    parser.add_argument("--switch-genes", action="store_true",
+                        help="evolve Stage 1 AI switches (smart_strategy, counter_build)")
     parser.add_argument("--seed", type=int)
     parser.add_argument("--rank-by", choices=["shrunk", "lower", "mean"],
                         help="rank by the shrunk fitness (default), the lower edge (fitness - lower-k x SE) or the mean")
@@ -1486,7 +1678,8 @@ def main():
             die("--ablation: cannot read the state of search %s: %s" % (args.ablation, error))
         for key, value in OLD_STATE_OPTIONS.items():
             state["options"].setdefault(key, value)
-        space = Space(state["options"]["strategy_gene"], state["options"]["mutation"].get("values"))
+        space = Space(state["options"]["strategy_gene"], state["options"]["mutation"].get("values"),
+                      state["options"].get("phase_genes", False), state["options"].get("switch_genes", False))
         return 0 if write_ablation(os.path.dirname(state_path), space, state["options"], state, args.candidate) else 1
     if not args.spec:
         parser.error("a spec file is needed (or --ablation NAME)")
@@ -1548,9 +1741,10 @@ def main():
         die("this search was played with AI version %s, src/ai_version.hpp has %s; start a new search" % (
             state["ai_version"], version))
 
-    space = Space(opts["strategy_gene"], opts["mutation"].get("values"))
+    space = Space(opts["strategy_gene"], opts["mutation"].get("values"),
+                  opts.get("phase_genes", False), opts.get("switch_genes", False))
     fit = {k: float(v) for k, v in opts["fitness"].items()}
-    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+    for sig in (getattr(signal, name) for name in ("SIGINT", "SIGTERM", "SIGHUP") if hasattr(signal, name)):
         signal.signal(sig, on_signal)
 
     while True:
@@ -1587,7 +1781,7 @@ def main():
             state["population"] = [c["id"] for c in population]
             gendir = os.path.join(root, "gen_%03d" % round_no)
             os.makedirs(gendir, exist_ok=True)
-            games = build_round(space, opts, {c["id"]: c for c in population}, round_no, rng)
+            games = build_round(space, opts, {c["id"]: c for c in population}, round_no, rng, state.get("hof"))
             with open(os.path.join(gendir, "experiment.json"), "w") as f:
                 json.dump(games, f, indent=1)
             state["rounds"][str(round_no)] = {"population": state["population"], "seconds": 0.0, "games": len(games)}
@@ -1619,6 +1813,11 @@ def main():
             print("search %s stopped in round %d; start it again with the same name to go on" % (name, round_no),
                   flush=True)
             sys.exit(2 if code == 2 and not Child.stopping else 130)
+        if code != 0 and todo and all(read_valid_game(gendir, g, version) is None for g in games):
+            info["seconds"] += elapsed
+            save_state(state_path, state, rng)
+            die("round %d finished 0 of %d games (run.py exit code %d); check AITEST_RUN_ROOT / binary and try again" % (
+                round_no, len(games), code))
 
         missing = score_round(state, opts, games, gendir, version)
         failed = copy_failures(root, gendir, games, round_no, version, args.binary)
@@ -1628,9 +1827,17 @@ def main():
         failed = {gid: rec for gid, rec in failed.items() if gid in {g["id"] for g in games}}
         info["seconds"] += elapsed
         timing.update(failed=len(failed), finished=len(games) - len(missing), seconds=info["seconds"])
-        ranking = rank(state, opts, state["population"])
+        ranking = rank(state, opts, state["population"], space)
         parents = [cid for cid, _, _ in ranking[:parent_count(opts)]]
         elites = parents[:elite_count(opts)]
+        hof_cap = int(opts.get("hall_of_fame", 0))
+        if hof_cap > 0 and ranking:
+            hof = state.setdefault("hof", [])
+            champ_w = state["candidates"][ranking[0][0]]["weights"]
+            if all(fingerprint(w) != fingerprint(champ_w) for w in hof):
+                hof.append(dict(champ_w))
+                if len(hof) > hof_cap:
+                    del hof[:-hof_cap]
         info.update(ranking=[cid for cid, _, _ in ranking], parents=parents, elites=elites,
                     failed=sorted(failed), best_key=best_key(state, opts),
                     best_yardstick=best_yardstick(state, opts))

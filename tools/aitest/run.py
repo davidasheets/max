@@ -32,7 +32,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 DEFAULT_BINARY = os.path.join(REPO, "build", "linux-x64-release", "max-port")
 # holds max-port/ (assets) and data/ (original game files); AITEST_RUN_ROOT points elsewhere (localtest/run on David's PC)
-RUN_ROOT = os.environ.get("AITEST_RUN_ROOT", "/home/claude/run")
+_LOCAL_RUN_ROOT = os.path.join(REPO, "localtest", "run")
+RUN_ROOT = os.environ.get("AITEST_RUN_ROOT") or (
+    _LOCAL_RUN_ROOT if os.path.isdir(_LOCAL_RUN_ROOT) else "/home/claude/run"
+)
 
 
 def read_ai_version():
