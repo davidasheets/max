@@ -54,7 +54,7 @@ enum SentryTargetClass : uint8_t {
 };
 
 struct SentryCandidate {
-    uint16_t id;
+    uint32_t id;
     SentryTargetClass target_class;
     /* the shots the shooter has left destroy the target */
     bool can_destroy;

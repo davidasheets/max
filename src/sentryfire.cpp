@@ -48,7 +48,7 @@ namespace {
 constexpr uint64_t SentryFire_PendingLimit{15000};
 
 /* when the pending unit began to wait */
-std::unordered_map<uint16_t, uint64_t> SentryFire_PendingSince;
+std::unordered_map<uint32_t, uint64_t> SentryFire_PendingSince;
 
 bool SentryFire_IsHuman(const UnitInfo* unit) {
     return UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER;

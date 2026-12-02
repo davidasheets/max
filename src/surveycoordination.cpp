@@ -50,10 +50,10 @@ struct Claim {
 };
 
 /* the destinations of the surveyors by the id of the unit */
-std::map<uint16_t, Claim> SurveyCoordination_Claims;
+std::map<uint32_t, Claim> SurveyCoordination_Claims;
 
 struct SurveyorInfo {
-    uint16_t id;
+    uint32_t id;
     uint16_t team;
     Point position;
 };
@@ -209,12 +209,12 @@ bool SurveyCoordination_LoadState(const std::string& text) {
 
             if (entry.is_array() && (entry.size() == 4 || is_lane) &&
                 std::all_of(entry.begin(), entry.end(), [](const json& value) { return value.is_number_integer(); })) {
-                const int32_t id = entry[0].get<int32_t>();
+                const int64_t id = entry[0].get<int64_t>();
                 const int32_t team = entry[1].get<int32_t>();
                 const int32_t x = entry[2].get<int32_t>();
                 const int32_t y = entry[3].get<int32_t>();
 
-                if (id >= 0 && id <= UINT16_MAX && team >= PLAYER_TEAM_RED && team < PLAYER_TEAM_ALIEN) {
+                if (id >= 0 && id <= UINT32_MAX && team >= PLAYER_TEAM_RED && team < PLAYER_TEAM_ALIEN) {
                     Claim claim{static_cast<uint16_t>(team), Point(x, y)};
 
                     if (is_lane) {
@@ -222,7 +222,7 @@ bool SurveyCoordination_LoadState(const std::string& text) {
                         claim.lane_start = Point(entry[4].get<int32_t>(), entry[5].get<int32_t>());
                     }
 
-                    SurveyCoordination_Claims[static_cast<uint16_t>(id)] = claim;
+                    SurveyCoordination_Claims[static_cast<uint32_t>(id)] = claim;
                 }
             }
         }

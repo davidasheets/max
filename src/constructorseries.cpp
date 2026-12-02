@@ -39,7 +39,7 @@
 namespace {
 
 struct Series {
-    uint16_t unit_id;
+    uint32_t unit_id;
     ResourceID unit_type;
     int32_t build_rate;
     std::vector<SeriesSite> sites;
@@ -51,7 +51,7 @@ struct Series {
 
 std::vector<Series> ConstructorSeries_List;
 
-UnitInfo* ConstructorSeries_FindUnit(uint16_t id) {
+UnitInfo* ConstructorSeries_FindUnit(uint32_t id) {
     for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
          it != it_end; ++it) {
         if ((*it).GetId() == id) {
@@ -274,7 +274,7 @@ bool ConstructorSeries_LoadState(const std::string& text) {
         const auto data = nlohmann::json::parse(text);
 
         for (const auto& entry : data) {
-            Series series{entry.at("unit").get<uint16_t>(),  static_cast<ResourceID>(entry.at("type").get<int32_t>()),
+            Series series{entry.at("unit").get<uint32_t>(),  static_cast<ResourceID>(entry.at("type").get<int32_t>()),
                           entry.at("rate").get<int32_t>(),   {},
                           entry.at("current").get<size_t>(), entry.at("leaving").get<bool>()};
 

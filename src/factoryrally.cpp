@@ -44,8 +44,8 @@ namespace {
 
 /* a unit that left its factory and waits for the end of its activation, to be sent to the rally point */
 struct FactoryRally_Pending {
-    uint16_t unit_id;
-    uint16_t factory_id;
+    uint32_t unit_id;
+    uint32_t factory_id;
     Point rally;
     int32_t turn;
 };
@@ -55,13 +55,13 @@ constexpr int32_t FactoryRally_PendingTurns{2};
 
 std::vector<FactoryRally_Pending> FactoryRally_PendingUnits;
 
-/* the factory whose rally point the player picks, -1 if none */
-int32_t FactoryRally_PickingId{-1};
+/* the factory whose rally point the player picks, empty if none */
+std::optional<uint32_t> FactoryRally_PickingId;
 
 /* the turn a factory tried to bring its unit out last: one try per turn, a factory with no free square next to it waits
  * for the next turn
  */
-std::unordered_map<uint16_t, int32_t> FactoryRally_TryTurns;
+std::unordered_map<uint32_t, int32_t> FactoryRally_TryTurns;
 
 bool FactoryRally_IsHuman(const UnitInfo* unit) {
     return unit->team < PLAYER_TEAM_MAX && UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER;
@@ -192,14 +192,16 @@ std::optional<Point> FactoryRally_GetPoint(const UnitInfo* unit) {
     return RallyPoints_Get(unit->GetId());
 }
 
-bool FactoryRally_IsPicking(const UnitInfo* unit) { return unit != nullptr && FactoryRally_PickingId == unit->GetId(); }
+bool FactoryRally_IsPicking(const UnitInfo* unit) {
+    return unit != nullptr && FactoryRally_PickingId.has_value() && *FactoryRally_PickingId == unit->GetId();
+}
 
 void FactoryRally_CancelPick(const UnitInfo* unit, bool show_message) {
     if (!FactoryRally_IsPicking(unit)) {
         return;
     }
 
-    FactoryRally_PickingId = -1;
+    FactoryRally_PickingId.reset();
 
     if (show_message) {
         FactoryRally_Say(unit, _(de8e));
@@ -243,7 +245,7 @@ uint8_t FactoryRally_GetPickCursor(const UnitInfo* factory, int32_t grid_x, int3
 }
 
 void FactoryRally_PickClick(UnitInfo* factory, int32_t grid_x, int32_t grid_y) {
-    FactoryRally_PickingId = -1;
+    FactoryRally_PickingId.reset();
 
     if (grid_x < 0 || grid_y < 0 || grid_x >= ResourceManager_MapSize.x || grid_y >= ResourceManager_MapSize.y ||
         !RallyPoints_Set(factory->team, factory->GetId(), Point(grid_x, grid_y))) {
@@ -266,7 +268,7 @@ void FactoryRally_Clear() {
 
     FactoryRally_PendingUnits.clear();
     FactoryRally_TryTurns.clear();
-    FactoryRally_PickingId = -1;
+    FactoryRally_PickingId.reset();
 }
 
 std::string FactoryRally_SaveState() { return RallyPoints_SaveState(); }
@@ -290,9 +292,9 @@ void FactoryRally_Tick() {
                FactoryState_IsFactoryType(factory->GetUnitType());
     });
 
-    if (FactoryRally_PickingId >= 0 && !RallyPoints_Get(static_cast<uint16_t>(FactoryRally_PickingId)) &&
-        Hash_UnitHash[static_cast<uint16_t>(FactoryRally_PickingId)] == nullptr) {
-        FactoryRally_PickingId = -1;
+    if (FactoryRally_PickingId.has_value() && !RallyPoints_Get(static_cast<uint16_t>(*FactoryRally_PickingId)) &&
+        Hash_UnitHash[*FactoryRally_PickingId] == nullptr) {
+        FactoryRally_PickingId.reset();
     }
 
     if (!FactoryRally_IsOn() || !FactoryRally_CanAct(GameManager_PlayerTeam)) {
