@@ -27,6 +27,7 @@
 #include "access.hpp"
 #include "ai.hpp"
 #include "aiattack.hpp"
+#include "aicommander.hpp"
 #include "aidifficulty.hpp"
 #include "ailoadout.hpp"
 #include "airesearch.hpp"
@@ -2610,6 +2611,8 @@ void AiPlayer::DetermineTargetTeam() {
 
 void AiPlayer::BeginTurn() {
     if (UnitsManager_TeamInfo[player_team].team_type == TEAM_TYPE_COMPUTER) {
+        AiCommander_BeginTurn(player_team);
+
         if (!AiPlayer_TerrainDistanceField) {
             AiPlayer_TerrainDistanceField = std::make_unique<TerrainDistanceField>(ResourceManager_MapSize);
         }
@@ -3865,6 +3868,15 @@ WeightTable AiPlayer::GetFilteredWeightTable(ResourceID unit_type, uint16_t flag
             if (table[i].unit_type != INVALID_ID &&
                 (ResourceManager_GetUnit(table[i].unit_type).GetFlags() & REGENERATING_UNIT)) {
                 table[i].weight = 0;
+            }
+        }
+    }
+
+    if (AiCommander_IsActive(player_team)) {
+        for (uint32_t i = 0; i < table.GetCount(); ++i) {
+            if (table[i].unit_type != INVALID_ID && table[i].weight > 0) {
+                const int32_t pct = AiCommander_GetUnitWeightPercent(player_team, table[i].unit_type);
+                table[i].weight = std::max<int16_t>(1, static_cast<int16_t>((table[i].weight * pct) / 100));
             }
         }
     }

@@ -41,6 +41,7 @@
 #include "access.hpp"
 #include "ai.hpp"
 #include "ai_version.hpp"
+#include "aicommander.hpp"
 #include "aidifficulty.hpp"
 #include "aieconomy.hpp"
 #include "ailoadout.hpp"
@@ -110,6 +111,8 @@ struct AutoplayTeam {
     AiTargetingConfig targeting;
     /* optional per-team Early / Mid / Late game-phase economy overrides (the "phases" object of the entry) */
     std::optional<AiEconomyPhaseConfig> phases;
+    /* optional Stage 3b (#170) hierarchical macro-commander MLP policy (the "commander" field of the entry) */
+    std::optional<AiCommanderPolicy> commander;
     int32_t clan{TEAM_CLAN_RANDOM};
     int32_t strategy{0};
     /* the level and cheating level of the team ("opponent" and "cheating" of the entry), AI_DIFFICULTY_GAME for those
@@ -531,6 +534,49 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
         team.label += "+phases";
     }
 
+    /* optional Stage 3b (#170) hierarchical macro-commander policy (inline object or JSON file path) */
+    if (entry.contains("commander")) {
+        json cobj;
+        if (entry["commander"].is_string()) {
+            const std::string path = entry["commander"].get<std::string>();
+            std::ifstream f(path);
+            if (!f) {
+                Autoplay_Fail("cannot open commander policy file " + path);
+            }
+            try {
+                f >> cobj;
+            } catch (const std::exception& e) {
+                Autoplay_Fail("cannot parse commander policy file " + path + ": " + e.what());
+            }
+        } else if (entry["commander"].is_object()) {
+            cobj = entry["commander"];
+        } else {
+            Autoplay_Fail("commander must be an object or a path to a JSON file");
+        }
+
+        if (!cobj.is_object() || !cobj.contains("params") || !cobj["params"].is_array()) {
+            Autoplay_Fail("commander policy must contain a 'params' array");
+        }
+
+        std::vector<float> flat;
+        flat.reserve(cobj["params"].size());
+        for (const auto& v : cobj["params"]) {
+            if (!v.is_number()) {
+                Autoplay_Fail("commander params must be numbers");
+            }
+            flat.push_back(v.get<float>());
+        }
+
+        AiCommanderPolicy pol;
+        std::string err;
+        if (!AiCommander_LoadParams(flat, cobj.value("interval", 5), pol, err)) {
+            Autoplay_Fail("invalid commander policy: " + err);
+        }
+
+        team.commander = pol;
+        team.label += "+commander";
+    }
+
     /* a free word that keeps teams apart in the results that the rest of the label does not, e.g. a clan */
     if (entry.contains("tag")) {
         team.label += "+" + entry["tag"].get<std::string>();
@@ -900,6 +946,7 @@ void Autoplay_ApplySettings() {
 
     AiTargetingTeamConfigs targeting = AiTargeting_GetSettingsTeamConfigs();
     AiEconomy_ClearAllPhaseConfigs();
+    AiCommander_ClearAll();
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
         const bool is_used = team < static_cast<int32_t>(config.teams.size());
@@ -956,6 +1003,10 @@ void Autoplay_ApplySettings() {
 
             if (config.teams[team].phases.has_value()) {
                 AiEconomy_SetTeamPhaseConfig(team, config.teams[team].phases);
+            }
+
+            if (config.teams[team].commander.has_value()) {
+                AiCommander_SetTeamPolicy(team, config.teams[team].commander);
             }
         }
     }
@@ -2267,6 +2318,7 @@ void Autoplay_AfterLoad() {
     AiResearchTeamConfigs research = AiResearch_GetTeamConfigs();
     AiTargetingTeamConfigs targeting = AiTargeting_GetTeamConfigs();
     AiEconomy_ClearAllPhaseConfigs();
+    AiCommander_ClearAll();
 
     for (uint16_t team = PLAYER_TEAM_RED; team < team_count; ++team) {
         CTInfo& info = UnitsManager_TeamInfo[team];
@@ -2302,6 +2354,10 @@ void Autoplay_AfterLoad() {
 
         if (entry.phases.has_value()) {
             AiEconomy_SetTeamPhaseConfig(team, entry.phases);
+        }
+
+        if (entry.commander.has_value()) {
+            AiCommander_SetTeamPolicy(team, entry.commander);
         }
 
         if (entry.strategy > 0) {

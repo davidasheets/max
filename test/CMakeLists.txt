@@ -85,6 +85,8 @@ add_executable(
     ../src/aidifficulty.cpp
     transportmatch.cpp
     ../src/transportmatch.cpp
+    aicommander.cpp
+    ../src/aicommander_core.cpp
     ../src/net_packet.cpp
 )
 

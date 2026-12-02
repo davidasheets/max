@@ -628,7 +628,7 @@ def candidate_stats(results, fit, opts=None):
     w_cmb = float(fit.get("combat", 0.0))
     norm = bool(opts and opts.get("normalize_fitness"))
     paired = bool(opts and opts.get("paired_crn"))
-    s_win, s_pts, s_ast, s_cmb = (0.35, 0.50, 0.15, 0.25) if norm else (1.0, 1.0, 1.0, 1.0)
+    s_win, s_pts, s_ast, s_cmb = (0.35, 0.40, 0.30, 0.25) if norm else (1.0, 1.0, 1.0, 1.0)
 
     if paired and results and any(r.get("pair_key") for r in results):
         by_pair = {}
@@ -1282,7 +1282,15 @@ def search_stats(state, opts):
     """[(stats, id)] of every candidate that has played, with the lower edges (the typical SE is the one of the whole search)"""
     fit = {k: float(v) for k, v in opts["fitness"].items()}
     ids = [cid for cid, c in state["candidates"].items() if c["results"]]
-    stats = add_edges(opts, [candidate_stats(state["candidates"][cid]["results"], fit, opts) for cid in ids])
+    use_yard_only = bool(opts.get("paired_crn") and int(opts.get("hall_of_fame", 0)) > 0)
+    def _res(cid):
+        rs = state["candidates"][cid]["results"]
+        if use_yard_only:
+            yr = [r for r in rs if r.get("bal_assets_diff") is not None]
+            if yr:
+                return yr
+        return rs
+    stats = add_edges(opts, [candidate_stats(_res(cid), fit, opts) for cid in ids])
     return list(zip(stats, ids))
 
 

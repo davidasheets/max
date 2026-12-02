@@ -31,6 +31,7 @@
 #include <span>
 
 #include "ai.hpp"
+#include "aicommander.hpp"
 #include "aiplayer.hpp"
 #include "aiteams.hpp"
 #include "economyreport.hpp"
@@ -588,6 +589,10 @@ int32_t AiEconomy_ApplyPhaseOverride(int32_t value_id, int32_t base_value, int32
 int32_t AiEconomy_Get(int32_t team, int32_t value) {
     const int32_t clamped = std::clamp(value, 0, AI_ECONOMY_COUNT - 1);
     const int32_t base = AiEconomy_GetConfig(team).values[clamped];
+
+    if (AiCommander_IsActive(team)) {
+        return AiCommander_GetEconomyOverride(team, clamped, base);
+    }
 
     if (team >= PLAYER_TEAM_RED && team < PLAYER_TEAM_ALIEN && AiEconomy_PhaseConfigs[team].has_value()) {
         return AiEconomy_ApplyPhaseOverride(clamped, base, GameManager_TurnCounter, ini_setting_victory_type,

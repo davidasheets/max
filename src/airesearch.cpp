@@ -21,6 +21,8 @@
 
 #include "airesearch.hpp"
 
+#include "aicommander.hpp"
+
 #include <SDL3/SDL.h>
 
 #include <algorithm>
@@ -246,7 +248,14 @@ const AiResearchConfig& AiResearch_GetConfig(int32_t team) {
 }
 
 int32_t AiResearch_Get(int32_t team, int32_t topic) {
-    return AiResearch_GetConfig(team).values[std::clamp(topic, 0, AI_RESEARCH_COUNT - 1)];
+    const int32_t clamped = std::clamp(topic, 0, AI_RESEARCH_COUNT - 1);
+    const int32_t base = AiResearch_GetConfig(team).values[clamped];
+
+    if (AiCommander_IsActive(team)) {
+        return AiCommander_GetResearchOverride(team, clamped, base);
+    }
+
+    return base;
 }
 
 void AiResearch_SetTeamConfigs(const AiResearchTeamConfigs& configs) {

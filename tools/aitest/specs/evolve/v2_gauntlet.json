@@ -12,7 +12,7 @@
  "min_improvement": 0.03,
  "stable_by": "key",
  "rank_by": "shrunk",
- "win_by": "combined",
+ "win_by": "points",
  "paired_crn": true,
  "normalize_fitness": true,
  "parsimony": 0.02,
@@ -23,7 +23,7 @@
  "top": 0.25,
  "elite": 2,
  "crossover": 0.5,
- "fitness": {"win": 1.0, "points": 1.0, "assets": 1.0, "combat": 0.5},
+ "fitness": {"win": 2.0, "points": 1.0, "assets": 1.0, "combat": 0.5},
  "mutation": {
   "chance": 0.06,
   "min_changes": 1,
