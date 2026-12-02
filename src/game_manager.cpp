@@ -71,6 +71,7 @@
 #include "mouseevent.hpp"
 #include "movie.hpp"
 #include "networkrules.hpp"
+#include "order_log.hpp"
 #include "paths.hpp"
 #include "paths_manager.hpp"
 #include "production_manager.hpp"
@@ -275,6 +276,11 @@ uint8_t GameManager_PlayMode;
 bool GameManager_FastMovement;
 uint16_t GameManager_MultiChatTargets[PLAYER_TEAM_MAX - 1];
 
+#if !defined(NDEBUG)
+static bool GameManager_TimerMode{true};
+static uint64_t GameManager_TimerModeRenderTimeStamp;
+#endif /* !defined(NDEBUG) */
+
 uint32_t GameManager_LastZoomLevel;
 
 static Point GameManager_GridOffset;
@@ -367,6 +373,7 @@ static GameManager_ComputerSiteChoice GameManager_SelectComputerSite(uint16_t te
 static bool GameManager_ComputerSiteSelection{false};
 static void GameManager_InitMap();
 static void GameManager_GameSetup(int32_t game_state);
+static void GameManager_LogGameStart();
 static void GameManager_GameLoopCleanup();
 static uint16_t GameManager_EvaluateWinner();
 static void GameManager_AnnounceWinner(uint16_t team);
@@ -377,7 +384,6 @@ static bool GameManager_DebugDelayedEndTurn(SmartList<UnitInfo>& units);
 static void GameManager_ProcessKey();
 static int32_t GameManager_GetBuilderUnitCursor(UnitInfo* unit1, int32_t grid_x, int32_t grid_y, UnitInfo* unit2);
 static int32_t GameManager_GetAirUnitCursor(UnitInfo* unit1, int32_t grid_x, int32_t grid_y, UnitInfo* unit2);
-static bool GameManager_IsUnitNotInAir(UnitInfo* unit);
 static UnitInfo* GameManager_GetUnitWithCargoType(Complex* complex, int32_t cargo_type);
 static UnitInfo* GameManager_GetTransferSource(UnitInfo* unit, UnitInfo* target);
 static bool GameManager_IsComplexTransferBuilding(UnitInfo* unit);
@@ -542,6 +548,11 @@ static void GameManager_DrawInfoDisplayType2(UnitInfo* unit);
 static void GameManager_DrawInfoDisplayType1(UnitInfo* unit);
 static void GameManager_DrawInfoDisplayType3(UnitInfo* unit);
 static bool GameManager_SyncTurnTimer();
+static bool GameManager_IsTickDue();
+static bool GameManager_IsTickRenderDue();
+#if !defined(NDEBUG)
+static void GameManager_ToggleTimerMode();
+#endif /* !defined(NDEBUG) */
 static void GameManager_MenuCreateFlic(ResourceID unit_type, int32_t ulx, int32_t uly);
 static void GameManager_DrawFlic(Rect* bounds);
 static void GameManager_AdvanceFlic();
@@ -933,7 +944,7 @@ void GameManager_DeployUnit(uint16_t team, ResourceID unit_type, int32_t grid_x,
         UnitsManager_SetInitialMining(&*unit, grid_x, grid_y);
     }
 
-    if (flags & (CONNECTOR_UNIT | BUILDING | STANDALONE)) {
+    if (unit->IsComplexMember()) {
         UnitsManager_UpdateConnectors(&*unit);
     }
 
@@ -3326,7 +3337,6 @@ void GameManager_GameSetup(int32_t game_state) {
     Ai_Init();
 
     ResourceManager_GetPathsManager().Clear();
-    Paths_ClearSiteReservations();
 
     if (game_state == GAME_STATE_6_GAME_SETUP) {
         const auto mission_category = ResourceManager_GetMissionManager()->GetMission()->GetCategory();
@@ -3422,7 +3432,7 @@ void GameManager_GameSetup(int32_t game_state) {
 
     GameManager_GameState = GAME_STATE_8_IN_GAME;
 
-    Access_UpdateVisibilityStatus(GameManager_AllVisible);
+    Access_UpdateVisibilityStatus(GameManager_AllVisible, game_state == GAME_STATE_6_GAME_SETUP);
 
     ResourceManager_GetSoundManager().PlayMusic(
         static_cast<ResourceID>(
@@ -3471,6 +3481,21 @@ void GameManager_GameSetup(int32_t game_state) {
     mouse_hide();
     mouse_set_position(WindowManager_GetWidth(window) / 2, WindowManager_GetHeight(window) / 2);
     mouse_show();
+
+    GameManager_LogGameStart();
+}
+
+/* Marks a new or loaded game in the AI log and starts its order log game.
+ */
+void GameManager_LogGameStart() {
+#if !defined(NDEBUG)
+    if (const World* world = ResourceManager_GetActiveWorld()) {
+        AILOG(log, "Game start on world {}, {}x{} map.", ResourceManager_GetResourceID(world->GetResourceId()),
+              world->GetMapSize().x, world->GetMapSize().y);
+    }
+#endif /* !defined(NDEBUG) */
+
+    ORDER_LOG_GAME_START();
 }
 
 void GameManager_GameLoopCleanup() {
@@ -3481,6 +3506,8 @@ void GameManager_GameLoopCleanup() {
     GameManager_UpdateDisplayMemory();
     GameManager_FlushDisplayMemory();
     GameManager_IsDisplayMemoryArmed = false;
+
+    ORDER_LOG_GAME_END();
 
     Remote_UpdatePauseTimer = false;
     GameManager_RequestMenuExit = false;
@@ -3810,7 +3837,7 @@ uint16_t GameManager_GetCrc16(uint16_t data, uint16_t crc_checksum) {
 uint16_t GameManager_GetUnitListChecksum(SmartList<UnitInfo>* units, uint16_t team, uint16_t crc_checksum) {
     if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE || team == PLAYER_TEAM_ALIEN) {
         for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
-            if ((*it).GetId() != 0xFFFF && !((*it).flags & EXPLODING) && (*it).team == team) {
+            if ((*it).GetId() != UnitInfo::NO_ID && !((*it).flags & EXPLODING) && (*it).team == team) {
                 crc_checksum = GameManager_GetCrc16((*it).team, crc_checksum);
                 crc_checksum = GameManager_GetCrc16((*it).GetUnitType(), crc_checksum);
                 crc_checksum = GameManager_GetCrc16((*it).unit_id, crc_checksum);
@@ -4761,6 +4788,10 @@ void GameManager_InitUnitsAndGameState() {
     GameManager_PlayMode = ResourceManager_GetSettings()->GetNumericValue("play_mode");
     GameManager_FastMovement = ResourceManager_GetSettings()->GetNumericValue("fast_movement");
 
+#if !defined(NDEBUG)
+    GameManager_TimerMode = ResourceManager_GetSettings()->GetNumericValue("timer_mode");
+#endif /* !defined(NDEBUG) */
+
     GameManager_ArrowKeyFlags = 0;
 
     GameManager_TurnCounter = 1;
@@ -5045,9 +5076,6 @@ bool GameManager_LoadGame(int32_t save_slot, Color* palette_buffer) {
 
     load_successful = false;
 
-    GameManager_MaxSpy = false;
-    GameManager_MaxSurvey = false;
-
     /* a save whose checksum does not match is refused before the running game is cleared, the game goes on as after
      * Cancel
      */
@@ -5059,8 +5087,11 @@ bool GameManager_LoadGame(int32_t save_slot, Color* palette_buffer) {
         damaged_file = true;
         save_slot = 0;
     }
-
     if (save_slot) {
+        // cheats active in the game left behind do not carry over into the loaded one
+        GameManager_MaxSpy = false;
+        GameManager_MaxSurvey = false;
+
         if (GameManager_SelectedUnit != nullptr) {
             ResourceManager_GetSoundManager().PlaySfx(&*GameManager_SelectedUnit, Unit::SFX_TYPE_INVALID);
         }
@@ -5069,6 +5100,8 @@ bool GameManager_LoadGame(int32_t save_slot, Color* palette_buffer) {
 
         GameManager_PlayFlic = false;
         GameManager_GameState = GAME_STATE_10_LOAD_GAME;
+
+        ORDER_LOG_GAME_END();
 
         UnitsManager_GroundCoverUnits.Clear();
         UnitsManager_MobileLandSeaUnits.Clear();
@@ -5082,7 +5115,6 @@ bool GameManager_LoadGame(int32_t save_slot, Color* palette_buffer) {
         Ai_Init();
 
         ResourceManager_GetPathsManager().Clear();
-        Paths_ClearSiteReservations();
 
         GameManager_LockedUnits.Clear();
 
@@ -5129,6 +5161,8 @@ bool GameManager_LoadGame(int32_t save_slot, Color* palette_buffer) {
         }
 
         if (load_successful) {
+            GameManager_LogGameStart();
+
             if (Remote_IsNetworkGame) {
                 Remote_WaitBeginTurnAcknowledge();
             }
@@ -6195,8 +6229,7 @@ void GameManager_SetUnitOrder(const UnitOrderType order, const UnitOrderStateTyp
     unit->move_to_grid_x = grid_x;
     unit->move_to_grid_y = grid_y;
 
-    if (unit->GetOrder() == ORDER_MOVE || unit->GetOrder() == ORDER_MOVE_TO_UNIT ||
-        unit->GetOrder() == ORDER_MOVE_TO_ATTACK) {
+    if (unit->HasMoveOrder()) {
         unit->SetOrder(unit->GetPriorOrder());
         unit->SetOrderState(unit->GetPriorOrderState());
     }
@@ -7771,6 +7804,47 @@ void GameManager_ProcessState(bool process_tick, bool clear_mouse_events) {
     }
 }
 
+bool GameManager_IsTickDue() {
+    if (!TickTimer_HaveTimeToThink(TIMER_FPS_TO_MS(24))) {
+        return true;
+    }
+
+#if !defined(NDEBUG)
+    if (!GameManager_TimerMode && !Remote_IsNetworkGame && !ResourceManager_GetPathsManager().HasDispatchedJobs()) {
+        return true;
+    }
+#endif /* !defined(NDEBUG) */
+
+    return false;
+}
+
+bool GameManager_IsTickRenderDue() {
+#if !defined(NDEBUG)
+    if (!GameManager_TimerMode && !Remote_IsNetworkGame) {
+        const uint64_t time_stamp = timer_get();
+
+        if (time_stamp - GameManager_TimerModeRenderTimeStamp < TIMER_FPS_TO_MS(Svga_GetScreenRefreshRate())) {
+            return false;
+        }
+
+        GameManager_TimerModeRenderTimeStamp = time_stamp;
+    }
+#endif /* !defined(NDEBUG) */
+
+    return true;
+}
+
+#if !defined(NDEBUG)
+void GameManager_ToggleTimerMode() {
+    if (!Remote_IsNetworkGame) {
+        GameManager_TimerMode = !GameManager_TimerMode;
+
+        MessageManager_DrawMessage(GameManager_TimerMode ? "Timer mode now ON." : "Timer mode now OFF.",
+                                   MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+    }
+}
+#endif /* !defined(NDEBUG) */
+
 bool GameManager_ProcessTick(bool render_screen) {
     uint64_t time_stamp;
     bool result;
@@ -7807,7 +7881,7 @@ bool GameManager_ProcessTick(bool render_screen) {
     /* autoplay does not wait for the clock, every tick is a tick of work, and so is every tick of a computer turn that
      * nobody has to wait for (the screen is drawn once per frame then)
      */
-    if (Autoplay_IsOn() || is_fast_turn || !TickTimer_HaveTimeToThink(TIMER_FPS_TO_MS(24))) {
+    if (Autoplay_IsOn() || is_fast_turn || GameManager_IsTickDue()) {
         if (GameManager_IsCheater && GameManager_PlayMode != PLAY_MODE_UNKNOWN) {
             GameManager_PunishCheater();
         }
@@ -7823,9 +7897,8 @@ bool GameManager_ProcessTick(bool render_screen) {
             UnitsManager_ProcessOrders();
         }
 
-        if (!is_fast_turn || render_screen || GameManager_IsFastTurnFrameDue()) {
+        if (is_fast_turn ? (render_screen || GameManager_IsFastTurnFrameDue()) : GameManager_IsTickRenderDue()) {
             GameManager_FastTurnFrameTimestamp = timer_get();
-
             GameManager_RenderMap();
         }
 
@@ -8314,6 +8387,12 @@ void GameManager_ProcessKey() {
 #endif /* !defined(NDEBUG) */
         } break;
 
+        case GNW_KB_KEY_LALT_T: {
+#if !defined(NDEBUG)
+            GameManager_ToggleTimerMode();
+#endif /* !defined(NDEBUG) */
+        } break;
+
         case GNW_KB_KEY_LALT_D: {
 #if !defined(NDEBUG)
             if (GameManager_SelectedUnit) {
@@ -8770,7 +8849,6 @@ UnitInfo* GameManager_GetTransferSource(UnitInfo* unit, UnitInfo* target) {
 
     return nullptr;
 }
-
 UnitInfo* GameManager_GetUnitWithCargoType(Complex* complex, int32_t cargo_type) {
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
@@ -8946,14 +9024,7 @@ bool GameManager_IsValidTransferTarget(UnitInfo* unit1, UnitInfo* unit2) {
 bool GameManager_IsValidStealTarget(UnitInfo* unit1, UnitInfo* unit2) {
     bool result;
 
-    if ((unit2->flags & STATIONARY) || !(unit2->flags & ELECTRONIC_UNIT) || unit2->GetOrder() == ORDER_TRANSFORM ||
-        unit2->GetOrder() == ORDER_FIRE || unit2->GetOrder() == ORDER_EXPLODE ||
-        unit2->GetOrderState() == ORDER_STATE_DESTROY) {
-        result = false;
-
-    } else if ((unit2->GetUnitType() == CLNTRANS || unit2->GetUnitType() == SEATRANS ||
-                unit2->GetUnitType() == AIRTRANS) &&
-               unit2->storage) {
+    if (!UnitsManager_IsValidStealthTarget(unit1, unit2, ORDER_AWAIT_STEAL_UNIT)) {
         result = false;
 
     } else {
@@ -8969,9 +9040,7 @@ bool GameManager_IsValidStealTarget(UnitInfo* unit1, UnitInfo* unit2) {
 bool GameManager_IsValidDisableTarget(UnitInfo* unit1, UnitInfo* unit2) {
     bool result;
 
-    if (!(unit2->flags & ELECTRONIC_UNIT) || unit2->GetOrder() == ORDER_TRANSFORM || unit2->GetOrder() == ORDER_FIRE ||
-        unit2->GetOrder() == ORDER_EXPLODE || unit2->GetOrderState() == ORDER_STATE_DESTROY ||
-        unit2->GetOrder() == ORDER_DISABLE) {
+    if (!UnitsManager_IsValidStealthTarget(unit1, unit2, ORDER_AWAIT_DISABLE_UNIT)) {
         result = false;
 
     } else {
@@ -9006,8 +9075,7 @@ int32_t GameManager_GetMilitaryCursor(UnitInfo* unit, int32_t grid_x, int32_t gr
 
         if (target) {
             if (GameManager_SelectedUnit->GetUnitType() == COMMANDO && GameManager_SelectedUnit->targeting_mode == 0) {
-                if (GameManager_IsUnitNextToPosition(GameManager_SelectedUnit.Get(), grid_x, grid_y) &&
-                    GameManager_IsUnitNotInAir(target)) {
+                if (GameManager_IsUnitNextToPosition(GameManager_SelectedUnit.Get(), grid_x, grid_y)) {
                     if (GameManager_SelectedUnit->cursor == CURSOR_ARROW_NW ||
                         GameManager_SelectedUnit->cursor == CURSOR_HIDDEN) {
                         if (GameManager_IsValidDisableTarget(GameManager_SelectedUnit.Get(), target)) {

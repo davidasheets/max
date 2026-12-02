@@ -101,7 +101,7 @@ void GameConfigMenu::Init() {
     ini_endturn = settings->GetNumericValue("endturn");
     ini_start_gold = settings->GetNumericValue("start_gold");
     ini_opponent = settings->GetNumericValue("opponent");
-    ini_cheating_computer = settings->GetNumericValue("computer_cheating");
+    ini_cheating_computer = AiDifficulty_GetSettingsGameCheating();
 
     if (game_mode != GAME_CONFIG_MENU_GAME_MODE_3 && game_mode != GAME_CONFIG_MENU_GAME_MODE_4) {
         ini_victory_type = settings->GetNumericValue("victory_type");
@@ -918,7 +918,7 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("endturn", ini_endturn);
     settings->SetNumericValue("start_gold", ini_start_gold);
     settings->SetNumericValue("opponent", ini_opponent);
-    settings->SetNumericValue("computer_cheating", ini_cheating_computer);
+    AiDifficulty_SetSettingsGameCheating(ini_cheating_computer);
 
     if (game_mode != GAME_CONFIG_MENU_GAME_MODE_3 && game_mode != GAME_CONFIG_MENU_GAME_MODE_4) {
         settings->SetNumericValue("victory_type", ini_victory_type);

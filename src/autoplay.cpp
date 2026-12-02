@@ -895,7 +895,7 @@ void Autoplay_ApplySettings() {
     settings->SetNumericValue("opponent", config.opponent);
 
     if (config.cheating >= 0) {
-        settings->SetNumericValue("computer_cheating", config.cheating);
+        AiDifficulty_SetSettingsGameCheating(config.cheating);
     }
 
     settings->SetNumericValue("start_gold", config.start_gold);
@@ -1606,7 +1606,6 @@ static void Autoplay_DumpState(const char* path) {
         entry["type"] = info.team_type;
         entry["points"] = info.team_points;
         entry["gold"] = info.team_units ? info.team_units->GetGold() : 0;
-        entry["objects_created"] = info.number_of_objects_created;
         entry["finished_turn"] = info.finished_turn;
 
         for (const auto& topic : info.research_topics) {

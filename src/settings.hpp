@@ -22,6 +22,8 @@
 #ifndef SETTINGS_HPP
 #define SETTINGS_HPP
 
+#include <atomic>
+#include <cstdint>
 #include <filesystem>
 #include <map>
 #include <memory>
@@ -56,8 +58,10 @@ public:
     [[nodiscard]] bool Load();
     [[nodiscard]] bool Save();
 
-    [[nodiscard]] int32_t GetNumericValue(std::string_view key, int32_t default_value = 0) const;
-    [[nodiscard]] std::string GetStringValue(std::string_view key, const std::string& default_value = "") const;
+    [[nodiscard]] int32_t GetNumericValue(const std::string& key, int32_t default_value = 0) const;
+    // a lookup by string literal, kept per thread until the settings change
+    [[nodiscard]] int32_t GetNumericValue(const char* key, int32_t default_value = 0) const;
+    [[nodiscard]] std::string GetStringValue(const std::string& key, const std::string& default_value = "") const;
 
     void SetNumericValue(const std::string& key, int32_t value);
     void SetStringValue(const std::string& key, const std::string& value);
@@ -70,6 +74,8 @@ private:
     std::filesystem::path m_filepath;
     std::unique_ptr<LoadedSettings> m_loaded_settings;
     std::unique_ptr<std::vector<std::pair<std::string, SettingDefinition>>> m_setting_definitions;
+    // changes whenever a setting changes, so cached lookups know they are stale
+    std::atomic<uint32_t> m_revision{0};
 };
 
 #endif /* SETTINGS_HPP */

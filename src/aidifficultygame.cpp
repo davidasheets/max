@@ -50,17 +50,9 @@ void AiDifficulty_SetGameLevel(int32_t level) {
         std::clamp(level, static_cast<int32_t>(OPPONENT_TYPE_CLUELESS), static_cast<int32_t>(OPPONENT_TYPE_GOD)));
 }
 
-int32_t AiDifficulty_GetSettingsGameCheating() {
-    return std::clamp(ResourceManager_GetSettings()->GetNumericValue("computer_cheating"),
-                      static_cast<int32_t>(COMPUTER_CHEATING_LEVEL_NONE),
-                      static_cast<int32_t>(AI_DIFFICULTY_CHEATING_BY_LEVEL));
-}
+int32_t AiDifficulty_GetSettingsGameCheating() { return COMPUTER_CHEATING_LEVEL_NONE; }
 
-void AiDifficulty_SetSettingsGameCheating(int32_t cheating) {
-    ResourceManager_GetSettings()->SetNumericValue(
-        "computer_cheating", std::clamp(cheating, static_cast<int32_t>(COMPUTER_CHEATING_LEVEL_NONE),
-                                        static_cast<int32_t>(AI_DIFFICULTY_CHEATING_BY_LEVEL)));
-}
+void AiDifficulty_SetSettingsGameCheating(int32_t) {}
 
 bool AiDifficulty_IsPerTeamAllowed() { return !Remote_IsNetworkGame; }
 

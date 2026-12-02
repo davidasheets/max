@@ -42,14 +42,13 @@ public:
     Task* GetTask() const;
     void SetTask(Task* task);
 
-    Point GetLastPosition();
-    int32_t GetLastPositionX();
-    int32_t GetLastPositionY();
-    void SetPosition(Point position);
+    Point GetLastPosition() const;
+    int32_t GetLastPositionX() const;
+    int32_t GetLastPositionY() const;
     void UpdatePosition();
-    void UpdatePositionIfVisible();
+    void SetVisible(bool visible);
 
-    UnitInfo* GetUnit() const { return unit.Get(); }
+    UnitInfo* GetUnit() const;
 
     uint16_t GetTeam() const;
 };

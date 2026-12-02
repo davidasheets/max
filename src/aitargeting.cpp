@@ -507,14 +507,7 @@ int16_t AiTargeting_ChooseTarget(uint16_t team, int16_t current_target, Point po
         const int32_t proximity =
             distance < 0 ? 0 : (weights[AI_WEIGHT_PROXIMITY] * std::max(0, map_diagonal - distance)) / map_diagonal;
         const int32_t grievance = AiTargeting_Grievance[team][candidate];
-        int32_t crowding = 0;
-
-        for (int32_t other = PLAYER_TEAM_RED; other < PLAYER_TEAM_MAX - 1; ++other) {
-            if (other != team && UnitsManager_TeamInfo[other].team_type == TEAM_TYPE_COMPUTER &&
-                AiPlayer_Teams[other].GetTargetTeam() == candidate) {
-                ++crowding;
-            }
-        }
+        const int32_t crowding = 0;
 
         /* leads and deficits inside the threshold count 0 */
         const int64_t points_score = std::abs(static_cast<int64_t>(points)) * 100 <
@@ -562,38 +555,9 @@ int16_t AiTargeting_ChooseTarget(uint16_t team, int16_t current_target, Point po
 
 int32_t AiTargeting_GetRushTarget(uint16_t team) { return team < PLAYER_TEAM_MAX ? AiTargeting_RushTarget[team] : -1; }
 
-void AiTargeting_GetTargetTeams(uint16_t team, bool* teams) {
-    if (AiTargeting_GetConfig(team).mode == AI_TARGETING_FREE_FOR_ALL) {
-        std::fill(teams, teams + PLAYER_TEAM_MAX, true);
-
-        return;
-    }
-
-    std::fill(teams, teams + PLAYER_TEAM_MAX, false);
-
-    teams[PLAYER_TEAM_ALIEN] = true;
-
-    const int16_t target_team = AiPlayer_Teams[team].GetTargetTeam();
-
-    if (target_team >= PLAYER_TEAM_RED && target_team < PLAYER_TEAM_MAX) {
-        teams[target_team] = true;
-    }
-
-    for (int32_t other = PLAYER_TEAM_RED; other < PLAYER_TEAM_MAX - 1; ++other) {
-        if (other == team) {
-            continue;
-        }
-
-        /* fight back against whoever hurt us lately */
-        if (team < PLAYER_TEAM_MAX && AiTargeting_Grievance[team][other] > 0) {
-            teams[other] = true;
-        }
-
-        if (UnitsManager_TeamInfo[other].team_type == TEAM_TYPE_COMPUTER &&
-            AiPlayer_Teams[other].GetTargetTeam() == team) {
-            teams[other] = true;
-        }
-    }
+void AiTargeting_GetTargetTeams(uint16_t, bool* teams) {
+    /* Upstream removed AI target team selection: every enemy team is a valid target. */
+    std::fill(teams, teams + PLAYER_TEAM_MAX, true);
 }
 
 static json AiTargeting_ConfigToJson(const AiTargetingConfig& config) {

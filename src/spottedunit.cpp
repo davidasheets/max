@@ -21,8 +21,6 @@
 
 #include "spottedunit.hpp"
 
-#include "fileteams.hpp"
-
 SpottedUnit::SpottedUnit(UnitInfo* unit_, uint16_t team_) {
     unit = unit_;
 
@@ -43,14 +41,13 @@ void SpottedUnit::FileLoad(SmartFileReader& file) {
 
     unit = dynamic_cast<UnitInfo*>(file.ReadObject());
     file.Read(team);
-    team = FileTeams_FromFile(team, file.GetFormat());
     file.Read(visible_to_team);
     file.Read(last_position);
 }
 
 void SpottedUnit::FileSave(SmartFileWriter& file) {
     file.WriteObject(&*unit);
-    file.Write(FileTeams_ToFile(team, file.GetFormat()));
+    file.Write(team);
     file.Write(visible_to_team);
     file.Write(last_position);
 }
@@ -59,38 +56,31 @@ Task* SpottedUnit::GetTask() const { return task.Get(); }
 
 void SpottedUnit::SetTask(Task* task_) { task = task_; }
 
-Point SpottedUnit::GetLastPosition() {
-    UpdatePositionIfVisible();
+Point SpottedUnit::GetLastPosition() const {
+    // a unit in sight is where it stands, one out of sight where the team saw it last
+    if (unit->IsVisibleToTeam(team)) {
+        return Point(unit->grid_x, unit->grid_y);
+    }
 
     return last_position;
 }
 
-int32_t SpottedUnit::GetLastPositionX() {
-    UpdatePositionIfVisible();
+int32_t SpottedUnit::GetLastPositionX() const { return GetLastPosition().x; }
 
-    return last_position.x;
-}
-
-int32_t SpottedUnit::GetLastPositionY() {
-    UpdatePositionIfVisible();
-
-    return last_position.y;
-}
-
-void SpottedUnit::SetPosition(Point position) { last_position = position; }
+int32_t SpottedUnit::GetLastPositionY() const { return GetLastPosition().y; }
 
 void SpottedUnit::UpdatePosition() {
     last_position.x = unit->grid_x;
     last_position.y = unit->grid_y;
 }
 
-void SpottedUnit::UpdatePositionIfVisible() {
-    if (visible_to_team || unit->IsVisibleToTeam(team)) {
-        last_position.x = unit->grid_x;
-        last_position.y = unit->grid_y;
+// the unit came into or left the team's sight where it stands now
+void SpottedUnit::SetVisible(bool visible) {
+    visible_to_team = visible;
 
-        visible_to_team = unit->IsVisibleToTeam(team);
-    }
+    UpdatePosition();
 }
+
+UnitInfo* SpottedUnit::GetUnit() const { return unit.Get(); }
 
 uint16_t SpottedUnit::GetTeam() const { return team; }

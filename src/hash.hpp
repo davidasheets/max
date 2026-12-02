@@ -40,6 +40,7 @@ class MapHash {
     uint16_t x_shift;
     SmartList<MapHashObject>* entry;
 
+    void Init(uint16_t size);
     void AddEx(UnitInfo* unit, uint16_t grid_x, uint16_t grid_y, bool mode);
     void RemoveEx(UnitInfo* unit, uint16_t grid_x, uint16_t grid_y);
 
@@ -47,6 +48,8 @@ public:
     MapHash(uint16_t hash_size);
     ~MapHash();
 
+    // clears the hash and sizes it for the map
+    void SetMapSize(const Point& map_size);
     void Add(UnitInfo* unit, bool mode = false);
     void Remove(UnitInfo* unit);
     /* removes one entry of \p unit from the square, whatever the position of the unit says */
@@ -76,7 +79,7 @@ public:
     void FileLoad(SmartFileReader& file);
     void FileSave(SmartFileWriter& file);
 
-    UnitInfo* operator[](const uint16_t& key);
+    UnitInfo* operator[](const uint32_t& key);
 };
 
 extern UnitHash Hash_UnitHash;

@@ -34,6 +34,9 @@ if(CMAKE_SIZEOF_VOID_P EQUAL 4)
 	add_compile_options(-fasynchronous-unwind-tables)
 endif()
 
+# Debug builds run long unattended AI games, -Og keeps them debuggable at a fraction of the -O0 cost.
+add_compile_options($<$<CONFIG:Debug>:-Og> $<$<CONFIG:Debug>:-ggdb>)
+
 set(GAME_INCLUDES "")
 set(GAME_SOURCES "")
 
@@ -55,34 +58,22 @@ if(MAX_ENABLE_LTO)
 	endif()
 endif()
 
+configure_file("${CMAKE_CURRENT_SOURCE_DIR}/src/version_info.hpp.in" "${CMAKE_CURRENT_BINARY_DIR}/generated/version_info.hpp" @ONLY)
+
+if(MINGW)
+	# windres writes no dependency file, so the resource script's dependency on the version is set explicitly.
+	set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/src/max.rc" PROPERTIES
+		OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/version.hpp;${CMAKE_CURRENT_BINARY_DIR}/generated/version_info.hpp"
+	)
+endif()
+
 target_include_directories(${PROJECT_NAME} PRIVATE
 	${CMAKE_CURRENT_SOURCE_DIR}/src
+	${CMAKE_CURRENT_BINARY_DIR}/generated
 	${GAME_INCLUDES}
 )
 
-if(GAME_VERSION_REVISION)
-    # The revision changes with every commit. Only the files that print or send it get the definition, so that a new
-    # commit does not change the compile command of, and recompile, every other source file.
-    set_property(SOURCE
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/menu.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/crash_reporter.cpp"
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/transport_udp_default.cpp"
-        TARGET_DIRECTORY ${PROJECT_NAME}
-        APPEND PROPERTY COMPILE_DEFINITIONS GAME_VERSION_REVISION="${GAME_VERSION_REVISION}"
-    )
-endif()
-
-if(GAME_VERSION_USE_BUILD_TIME)
-    target_compile_definitions(${PROJECT_NAME} PRIVATE
-		GAME_VERSION_USE_BUILD_TIME=${GAME_VERSION_USE_BUILD_TIME}
-    )
-endif()
-
-
 target_compile_definitions(${PROJECT_NAME} PRIVATE
-    GAME_VERSION_MAJOR=${GAME_VERSION_MAJOR}
-    GAME_VERSION_MINOR=${GAME_VERSION_MINOR}
-    GAME_VERSION_PATCH=${GAME_VERSION_PATCH}
     SDL_ASSERT_LEVEL=2
 )
 

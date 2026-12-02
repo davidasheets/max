@@ -26,6 +26,7 @@
 #include <map>
 #include <string>
 
+#include "aidifficulty.hpp"
 #include "enums.hpp"
 #include "net_packet.hpp"
 

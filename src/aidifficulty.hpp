@@ -48,6 +48,16 @@
 /* "the game's value": the team uses the level or cheating level of the game */
 constexpr int32_t AI_DIFFICULTY_GAME{-1};
 
+/* Cheating levels were removed from gameplay upstream (computers no longer cheat); kept as constants for save/UI/test
+ * compatibility.
+ */
+enum : int32_t {
+    COMPUTER_CHEATING_LEVEL_NONE = 0,
+    COMPUTER_CHEATING_LEVEL_TOLERABLE = 1,
+    COMPUTER_CHEATING_LEVEL_SHAMELESS = 2,
+    COMPUTER_CHEATING_LEVEL_INSUFFERABLE = 3
+};
+
 constexpr int32_t AI_DIFFICULTY_LEVEL_COUNT{OPPONENT_TYPE_GOD + 1};
 /* the cheating choice that follows the level, the default of the game and of every team */
 constexpr int32_t AI_DIFFICULTY_CHEATING_BY_LEVEL{COMPUTER_CHEATING_LEVEL_INSUFFERABLE + 1};
