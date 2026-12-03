@@ -1,0 +1,97 @@
+{
+ "_comment": "144x144 Rich-Resources Elimination evolution gauntlet (AI_VERSION 25): no ecospheres, combat/asset/knockout fitness across 150- and 250-turn elimination regimes on 4 custom 144x144 maps.",
+ "name": "elim144_rich",
+ "start": [
+  "Balanced",
+  {
+   "economy": {
+    "preset": "Balanced",
+    "ai_economy_surplus_raw": 15,
+    "ai_economy_surplus_fuel": 1,
+    "ai_economy_stockpile": 10,
+    "ai_economy_artillery": 1,
+    "ai_economy_attack_margin": 150
+   },
+   "research": {
+    "ai_research_attack": 225,
+    "ai_research_scan": 275,
+    "ai_research_cost": 25
+   },
+   "switches": {"smart_strategy": 0, "counter_build": 0},
+   "phases": {
+    "early_until": 35,
+    "mid_until": 75,
+    "early": {"build_speed": 0, "mines_per_factory": 1},
+    "late": {"factory_spare": 8}
+   }
+  },
+  {
+   "economy": {
+    "preset": "Balanced",
+    "ai_economy_surplus_fuel": 1,
+    "ai_economy_stockpile": 10,
+    "ai_economy_mine_cover": 1,
+    "ai_economy_artillery": 1,
+    "ai_economy_repair_giveup": 2,
+    "ai_economy_attack_margin": 150,
+    "ai_economy_attack_gather": 100
+   },
+   "research": {
+    "ai_research_attack": 225,
+    "ai_research_scan": 275,
+    "ai_research_cost": 25
+   },
+   "strategy": 1,
+   "switches": {"smart_strategy": 0, "counter_build": 0},
+   "phases": {
+    "early_until": 35,
+    "mid_until": 75,
+    "early": {"build_speed": 0, "mines_per_factory": 1},
+    "mid": {"build_speed": 0, "factory_spare": 0}
+   }
+  }
+ ],
+ "population": 16,
+ "games_per_candidate": 12,
+ "generations": 20,
+ "until_stable": 4,
+ "min_improvement": 0.03,
+ "stable_by": "key",
+ "rank_by": "shrunk",
+ "win_by": "points",
+ "paired_crn": true,
+ "normalize_fitness": true,
+ "parsimony": 0.02,
+ "hall_of_fame": 2,
+ "strategy_gene": true,
+ "phase_genes": true,
+ "switch_genes": true,
+ "top": 0.25,
+ "elite": 2,
+ "crossover": 0.5,
+ "fitness": {"win": 2.0, "points": 0.0, "assets": 1.5, "combat": 1.5},
+ "mutation": {
+  "chance": 0.06,
+  "min_changes": 1,
+  "max_changes": 4,
+  "step": 25,
+  "jump": 0.25,
+  "revert": 0.30
+ },
+ "players": 4,
+ "game": {
+  "start_gold": 150,
+  "raw_resource": 2,
+  "fuel_resource": 2,
+  "gold_resource": 2,
+  "alien_derelicts": 0,
+  "opponent": "expert",
+  "play_mode": "simultaneous"
+ },
+ "regimes": [
+  {"name": "elim144_150", "turns": 150, "victory_type": "elimination", "victory_limit": 300,
+   "maps": ["ELIM144_GREEN_1.WRL", "ELIM144_DESERT_1.WRL", "ELIM144_CRATER_1.WRL", "ELIM144_SNOW_1.WRL"]},
+  {"name": "elim144_250", "turns": 250, "victory_type": "elimination", "victory_limit": 400,
+   "maps": ["ELIM144_GREEN_1.WRL", "ELIM144_DESERT_1.WRL", "ELIM144_CRATER_1.WRL", "ELIM144_SNOW_1.WRL"]}
+ ]
+}

@@ -1,0 +1,111 @@
+{
+  "name": "elim144_rich_baseline",
+  "turns": 200,
+  "maps": [
+    "ELIM144_GREEN_2.WRL",
+    "ELIM144_DESERT_2.WRL",
+    "ELIM144_CRATER_2.WRL",
+    "ELIM144_SNOW_2.WRL"
+  ],
+  "seeds": [1, 2, 3, 4, 5, 6],
+  "teams": 4,
+  "layout": "rotate",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 2,
+    "fuel_resource": 2,
+    "gold_resource": 2,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "elimination",
+    "victory_limit": 400,
+    "timeout": 1200
+  },
+  "arms": {
+    "Balanced": {
+      "economy": "Balanced"
+    },
+    "Vanguard": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_surplus_fuel": 1,
+        "ai_economy_stockpile": 10,
+        "ai_economy_mine_cover": 1,
+        "ai_economy_artillery": 1,
+        "ai_economy_repair_giveup": 2,
+        "ai_economy_attack_margin": 150,
+        "ai_economy_attack_gather": 100
+      },
+      "research": {
+        "ai_research_attack": 225,
+        "ai_research_scan": 275,
+        "ai_research_cost": 25
+      },
+      "strategy": 1,
+      "switches": {"smart_strategy": 0, "counter_build": 0},
+      "phases": {
+        "early_until": 35,
+        "mid_until": 75,
+        "early": {"build_speed": 0, "mines_per_factory": 1, "ecospheres_early": 0},
+        "mid": {"build_speed": 0, "factory_spare": 0},
+        "late": {"ecospheres_early": 0}
+      }
+    },
+    "Apex": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_surplus_fuel": 1,
+        "ai_economy_stockpile": 10,
+        "ai_economy_mine_cover": 1,
+        "ai_economy_artillery": 1,
+        "ai_economy_repair_giveup": 2,
+        "ai_economy_attack_margin": 150,
+        "ai_economy_attack_gather": 100
+      },
+      "research": {
+        "ai_research_attack": 225,
+        "ai_research_scan": 275,
+        "ai_research_cost": 25
+      },
+      "strategy": 1,
+      "switches": {"smart_strategy": 0, "counter_build": 0},
+      "phases": {
+        "early_until": 35,
+        "mid_until": 75,
+        "early": {"build_speed": 0, "mines_per_factory": 1, "ecospheres_early": 0},
+        "mid": {"build_speed": 0, "factory_spare": 0},
+        "late": {"ecospheres_early": 0}
+      },
+      "commander": "/mnt/d/Games/max-dev/tools/aitest/results/commander/cmd_v25_g15/latest_policy.json"
+    },
+    "Sovereign": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_surplus_fuel": 1,
+        "ai_economy_stockpile": 10,
+        "ai_economy_mine_cover": 1,
+        "ai_economy_artillery": 1,
+        "ai_economy_repair_giveup": 2,
+        "ai_economy_attack_margin": 150,
+        "ai_economy_attack_gather": 100
+      },
+      "research": {
+        "ai_research_attack": 225,
+        "ai_research_scan": 275,
+        "ai_research_cost": 25
+      },
+      "strategy": 1,
+      "switches": {"smart_strategy": 0, "counter_build": 0},
+      "phases": {
+        "early_until": 35,
+        "mid_until": 75,
+        "early": {"build_speed": 0, "mines_per_factory": 1, "ecospheres_early": 0},
+        "mid": {"build_speed": 0, "factory_spare": 0},
+        "late": {"ecospheres_early": 0}
+      },
+      "commander": "/mnt/d/Games/max-dev/tools/aitest/results/commander/cmd_v25_g15/best_policy.json"
+    }
+  },
+  "_note": "Baseline 4-way rotated benchmark on 4 held-out 144x144 maps with Rich resources in Elimination mode (no ecospheres)"
+}

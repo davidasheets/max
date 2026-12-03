@@ -36,6 +36,13 @@ DEFAULT_REGIMES = [
      "maps": ["CRATER_3", "SNOW_2"]},
 ]
 
+ELIM144_REGIMES = [
+    {"name": "elim144_150", "turns": 150, "victory_type": "elimination", "victory_limit": 300,
+     "maps": ["ELIM144_GREEN_1.WRL", "ELIM144_DESERT_1.WRL", "ELIM144_CRATER_1.WRL", "ELIM144_SNOW_1.WRL"]},
+    {"name": "elim144_250", "turns": 250, "victory_type": "elimination", "victory_limit": 400,
+     "maps": ["ELIM144_GREEN_1.WRL", "ELIM144_DESERT_1.WRL", "ELIM144_CRATER_1.WRL", "ELIM144_SNOW_1.WRL"]},
+]
+
 
 def save_policy(path, params, interval=5):
     with open(path, "w") as f:
@@ -58,7 +65,7 @@ def read_final(path):
     return finals
 
 
-def score_mirror_pair(f0, f1):
+def score_mirror_pair(f0, f1, elimination=False):
     """Returns (fitness, rel_assets_diff, rel_points_diff, win_diff, kv_lv_diff) for a mirrored 4p CRN pair."""
     if len(f0) != 4 or len(f1) != 4:
         return None
@@ -87,7 +94,10 @@ def score_mirror_pair(f0, f1):
     dp = cand["p"] - opp["p"]
     da = cand["a"] - opp["a"]
     dc = cand["c"] - opp["c"]
-    fit = 2.0 * (dw / 0.35) + (dp / 0.40) + (da / 0.30) + 0.5 * (dc / 0.25)
+    if elimination:
+        fit = 2.0 * (dw / 0.35) + 1.5 * (da / 0.30) + 1.5 * (dc / 0.25)
+    else:
+        fit = 2.0 * (dw / 0.35) + (dp / 0.40) + (da / 0.30) + 0.5 * (dc / 0.25)
     return fit, da, dp, dw, dc
 
 
@@ -119,6 +129,8 @@ def main():
     ap.add_argument("--opponent", default="expert", help="AI difficulty level (default: expert)")
     ap.add_argument("--init-from", default=None, help="optional policy JSON path to warm-start theta")
     ap.add_argument("--base-arm", default=None, help="optional evolve best.json path to use as candidate base arm")
+    ap.add_argument("--mode", choices=("default", "elim144"), default="default",
+                    help="training regime: default (mixed 112x112 medium) or elim144 (144x144 rich elimination)")
     args = ap.parse_args()
 
     ai_version = aitest_run.read_ai_version()
@@ -176,7 +188,9 @@ def main():
             csv.writer(f).writerow(["gen", "center_fit", "mean_fit", "best_cand_fit", "assets_diff", "points_diff",
                                     "win_diff", "combat_diff", "elapsed_s"])
 
-    regimes = [dict(r) for r in DEFAULT_REGIMES]
+    is_elim_mode = (args.mode == "elim144")
+    res_level = 2 if is_elim_mode else 1
+    regimes = [dict(r) for r in (ELIM144_REGIMES if is_elim_mode else DEFAULT_REGIMES)]
     if args.turns is not None:
         for r in regimes:
             r["turns"] = args.turns
@@ -232,7 +246,7 @@ def main():
                         "id": f"g{gen:03d}_{pname}_w{w_idx:02d}_p{swap}",
                         "world": world, "seed": seed, "turns": reg["turns"],
                         "victory_type": reg["victory_type"], "victory_limit": reg["victory_limit"],
-                        "start_gold": 150, "raw_resource": 1, "fuel_resource": 1, "gold_resource": 1,
+                        "start_gold": 150, "raw_resource": res_level, "fuel_resource": res_level, "gold_resource": res_level,
                         "alien_derelicts": 0, "opponent": args.opponent, "play_mode": "simultaneous",
                         "timeout": max(900, 6 * reg["turns"]), "teams": teams,
                     })
@@ -258,7 +272,7 @@ def main():
             for w_idx, _, _, _, _ in worlds:
                 f0 = read_final(os.path.join(gendir, f"g{gen:03d}_{pname}_w{w_idx:02d}_p0.jsonl"))
                 f1 = read_final(os.path.join(gendir, f"g{gen:03d}_{pname}_w{w_idx:02d}_p1.jsonl"))
-                res = score_mirror_pair(f0, f1)
+                res = score_mirror_pair(f0, f1, elimination=is_elim_mode)
                 if res is not None:
                     scores.append(res)
             if not scores:
