@@ -37,9 +37,9 @@ DEFAULT_REGIMES = [
 ]
 
 ELIM144_REGIMES = [
-    {"name": "elim144_150", "turns": 150, "victory_type": "elimination", "victory_limit": 300,
-     "maps": ["ELIM144_GREEN_1.WRL", "ELIM144_DESERT_1.WRL", "ELIM144_CRATER_1.WRL", "ELIM144_SNOW_1.WRL"]},
     {"name": "elim144_250", "turns": 250, "victory_type": "elimination", "victory_limit": 400,
+     "maps": ["ELIM144_GREEN_1.WRL", "ELIM144_DESERT_1.WRL", "ELIM144_CRATER_1.WRL", "ELIM144_SNOW_1.WRL"]},
+    {"name": "elim144_300", "turns": 300, "victory_type": "elimination", "victory_limit": 450,
      "maps": ["ELIM144_GREEN_1.WRL", "ELIM144_DESERT_1.WRL", "ELIM144_CRATER_1.WRL", "ELIM144_SNOW_1.WRL"]},
 ]
 
@@ -272,7 +272,7 @@ def main():
                         "victory_type": reg["victory_type"], "victory_limit": reg["victory_limit"],
                         "start_gold": start_gold, "raw_resource": res_level, "fuel_resource": res_level, "gold_resource": res_level,
                         "alien_derelicts": 0, "opponent": args.opponent, "play_mode": "simultaneous",
-                        "timeout": max(900, 6 * reg["turns"]), "teams": teams,
+                        "timeout": max(900, 8 * reg["turns"]), "teams": teams,
                     })
 
         exp_path = os.path.join(gendir, "experiment.json")
