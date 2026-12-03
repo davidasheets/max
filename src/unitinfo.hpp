@@ -421,7 +421,7 @@ public:
 
     static constexpr uint16_t MOVEMENT_WAIT_LIMIT = 512u;
 
-    [[nodiscard]] bool RegisterMovementWait() noexcept;
+    [[nodiscard]] bool RegisterMovementWait(uint16_t weight = 1u) noexcept;
     void ClearMovementWait() noexcept;
 
     struct PopupFunctions* popup;

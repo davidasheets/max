@@ -2379,8 +2379,9 @@ std::string Access_DescribeTaskEvents(int32_t max_units) {
         for (auto it = Access_UnitsLists[i]->Begin(), it_end = Access_UnitsLists[i]->End(); it != it_end; ++it) {
             if (Access_IsTaskEventPending(*it)) {
                 if (count < max_units) {
-                    text += std::format("{}{}: {}{}", text.empty() ? "" : "; ", UnitState_Describe(*it),
-                                        Access_GetTaskEventReason(*it), (*it).path != nullptr ? ", has path" : "");
+                    text += std::format("{}{}: {}{}{}", text.empty() ? "" : "; ", UnitState_Describe(*it),
+                                        Access_GetTaskEventReason(*it), (*it).path != nullptr ? ", has path" : "",
+                                        UnitsManager_IsEngaged(it->Get()) ? ", engaged" : "");
                 }
 
                 ++count;

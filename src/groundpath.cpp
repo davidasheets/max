@@ -410,11 +410,10 @@ bool GroundPath::Execute(UnitInfo* unit) {
         } else {
             SmartPointer<UnitPath> path(this);
 
-            unit->ClearMovementWait();
-
             if (unit->GetOrder() == ORDER_BUILD ||
                 UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_ELIMINATED ||
-                (GameManager_GameState == GAME_STATE_9_END_TURN && GameManager_TurnTimerValue == 0)) {
+                (GameManager_GameState == GAME_STATE_9_END_TURN && GameManager_TurnTimerValue == 0) ||
+                unit->RegisterMovementWait(64u)) {
                 unit->BlockedOnPathRequest();
 
             } else if (UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_REMOTE ||

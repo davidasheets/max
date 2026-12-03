@@ -3339,8 +3339,10 @@ void UnitInfo::SetLayingState(int32_t state) { laying_state = state; }
 bool UnitInfo::AttemptSideStep(int32_t grid_x, int32_t grid_y, int32_t angle) {
     bool result;
 
-    // an engaged unit keeps its cell and its order, the mover has to treat it as a blocker
-    if ((orders == ORDER_AWAIT || orders == ORDER_SENTRY || orders == ORDER_MOVE) && !UnitsManager_IsEngaged(this)) {
+    // an engaged unit keeps its cell and its order, the mover has to treat it as a blocker;
+    // do not start new sidestep moves while end-of-turn is waiting for units to stop
+    if (GameManager_PlayMode != PLAY_MODE_UNKNOWN &&
+        (orders == ORDER_AWAIT || orders == ORDER_SENTRY || orders == ORDER_MOVE) && !UnitsManager_IsEngaged(this)) {
         if (speed > 0 || UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER) {
             if (this->grid_x != grid_x || this->grid_y != grid_y) {
                 int32_t backup_grid_x = this->grid_x;
@@ -3386,8 +3388,9 @@ bool UnitInfo::AttemptSideStep(int32_t grid_x, int32_t grid_y, int32_t angle) {
                         }
 
                         if (best_cost == 0 || unit_angle > best_angle) {
-                            step_cost = Access_IsAccessible(unit_type, team, position.x, position.y,
-                                                            AccessModifier_SameClassBlocks);
+                            step_cost = Access_IsAccessible(
+                                unit_type, team, position.x, position.y,
+                                AccessModifier_IgnoreVisibility | AccessModifier_SameClassBlocks);
 
                             if (direction & 0x01) {
                                 step_cost = (step_cost * 3) / 2;
@@ -3847,9 +3850,10 @@ int32_t UnitInfo::GetExperience() {
     return result;
 }
 
-bool UnitInfo::RegisterMovementWait() noexcept {
+bool UnitInfo::RegisterMovementWait(uint16_t weight) noexcept {
     if (movement_wait_count < MOVEMENT_WAIT_LIMIT) {
-        ++movement_wait_count;
+        movement_wait_count = static_cast<uint16_t>(
+            std::min<uint32_t>(MOVEMENT_WAIT_LIMIT, static_cast<uint32_t>(movement_wait_count) + weight));
     }
 
     return movement_wait_count >= MOVEMENT_WAIT_LIMIT;

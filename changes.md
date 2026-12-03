@@ -573,6 +573,15 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   (freezing the game at 100% CPU forever). `UnitInfo::BusyWaitOrder` (`src/unitinfo.cpp`) now exits on death/idle or
   after a 10 s safety timeout, and `UnitsManager_DisableUnit` (`src/units_manager.cpp`) returns early if the target was
   destroyed during the wait instead of overwriting `ORDER_EXPLODE` with `ORDER_DISABLE`. (`50aea4fa`)
+- **Infinite stealth-unit sidestep deadlock (`UnitInfo::AttemptSideStep` / `GroundPath::Execute`):** when stealth sea
+  units of opposing teams (submarines / submerged personnel carriers) collided in a 2×2 square, `AttemptSideStep`
+  (`src/unitinfo.cpp`) checked adjacent squares with `AccessModifier_SameClassBlocks` without
+  `AccessModifier_IgnoreVisibility`, so each unit tried to sidestep onto a square occupied by another cloaked enemy;
+  whenever one unit abandoned its wait after `MOVEMENT_WAIT_LIMIT` ticks, the next unit's `Paths_IsOccupied`
+  immediately re-triggered `AttemptSideStep` even during `PLAY_MODE_UNKNOWN` end-of-turn wait, looping forever.
+  `AttemptSideStep` now checks `AccessModifier_IgnoreVisibility | AccessModifier_SameClassBlocks` and does not start
+  new sidestep moves during `PLAY_MODE_UNKNOWN`; `GroundPath::Execute` (`src/groundpath.cpp`) also no longer resets
+  `movement_wait_count` on blocked re-paths and caps consecutive blocked re-paths without advancing.
 
 ## 12. Saving, loading and stability
 
