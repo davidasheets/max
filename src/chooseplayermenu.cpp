@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <tuple>
 
+#include "aicommander.hpp"
 #include "aidifficulty.hpp"
 #include "aieconomy.hpp"
 #include "airesearch.hpp"
@@ -85,6 +86,14 @@ const char* ChoosePlayerMenu_GetStrategyName(int32_t strategy) {
             return _(d7fd);
         case AI_STRATEGY_FORTRESS:
             return _(d8a5);
+        case AI_STRATEGY_EVOLVED_RANDOM:
+            return "Evolved Auto";
+        case AI_STRATEGY_VANGUARD:
+            return "Vanguard";
+        case AI_STRATEGY_APEX:
+            return "Apex";
+        case AI_STRATEGY_SOVEREIGN:
+            return "Sovereign";
         default:
             return _(d7f4);
     }
@@ -481,6 +490,9 @@ void ChoosePlayerMenu::StepStrategy(int32_t row, int32_t step) {
         AiEconomy_SetSettingsConfig(
             AiEconomy_ApplyPreset(AiEconomy_GetSettingsConfig(team), AI_ECONOMY_PRESET_FORTRESS), team);
         AiResearch_SetSettingsConfig(AiResearch_GetPresetConfig(AI_RESEARCH_PRESET_ARMOURED), team);
+
+    } else if (AiCommander_IsEvolvedStrategy(new_strategy) || new_strategy == AI_STRATEGY_EVOLVED_RANDOM) {
+        AiCommander_ApplyStrategySettings(team, new_strategy);
     }
 
     DrawStrategyLabels();

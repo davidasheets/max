@@ -25,6 +25,7 @@
 #include <array>
 #include <cmath>
 
+#include "aicommander_weights.hpp"
 #include "aieconomy.hpp"
 #include "aiplayer.hpp"
 #include "airesearch.hpp"
@@ -347,5 +348,98 @@ int32_t AiCommander_GetUnitWeightPercent(int32_t team, ResourceID unit_type) {
         case MSSLBOAT: return d.bias_sea;
 
         default: return 100;
+    }
+}
+
+namespace {
+
+AiEconomyConfig BuildEvolvedEconomyConfig() {
+    AiEconomyConfig cfg = AiEconomy_GetPresetConfig(AI_ECONOMY_PRESET_BALANCED);
+    cfg.values[AI_ECONOMY_SURPLUS_FUEL] = 1;
+    cfg.values[AI_ECONOMY_STOCKPILE] = 10;
+    cfg.values[AI_ECONOMY_MINE_COVER] = 1;
+    cfg.values[AI_ECONOMY_ARTILLERY] = 1;
+    cfg.values[AI_ECONOMY_REPAIR_GIVEUP] = 2;
+    cfg.values[AI_ECONOMY_ATTACK_MARGIN] = 150;
+    cfg.values[AI_ECONOMY_ATTACK_GATHER] = 100;
+    return cfg;
+}
+
+AiResearchConfig BuildEvolvedResearchConfig() {
+    AiResearchConfig cfg = AiResearch_GetPresetConfig(AI_RESEARCH_PRESET_BALANCED);
+    cfg.values[RESEARCH_TOPIC_ATTACK] = 225;
+    cfg.values[RESEARCH_TOPIC_SCAN] = 275;
+    cfg.values[RESEARCH_TOPIC_COST] = 25;
+    return cfg;
+}
+
+AiEconomyPhaseConfig BuildEvolvedPhaseConfig() {
+    AiEconomyPhaseConfig phases{};
+    phases.early_until = 35;
+    phases.mid_until = 75;
+    phases.early.values[AI_ECONOMY_BUILD_SPEED] = 0;
+    phases.early.values[AI_ECONOMY_MINES_PER_FACTORY] = 1;
+    phases.early.values[AI_ECONOMY_ECOSPHERES_EARLY] = 0;
+    phases.mid.values[AI_ECONOMY_BUILD_SPEED] = 0;
+    phases.mid.values[AI_ECONOMY_FACTORY_SPARE] = 0;
+    phases.late.values[AI_ECONOMY_ECOSPHERES_EARLY] = 1;
+    return phases;
+}
+
+}  // namespace
+
+bool AiCommander_IsEvolvedStrategy(int32_t strategy) {
+    return strategy == AI_STRATEGY_VANGUARD || strategy == AI_STRATEGY_APEX || strategy == AI_STRATEGY_SOVEREIGN;
+}
+
+void AiCommander_ApplyStrategyProfile(int32_t team, int32_t strategy, bool update_team_configs) {
+    if (team < PLAYER_TEAM_RED || team >= PLAYER_TEAM_ALIEN) {
+        return;
+    }
+
+    if (!AiCommander_IsEvolvedStrategy(strategy)) {
+        AiEconomy_SetTeamPhaseConfig(team, std::nullopt);
+        AiCommander_SetTeamPolicy(team, std::nullopt);
+        return;
+    }
+
+    if (update_team_configs) {
+        AiEconomyTeamConfigs economy = AiEconomy_GetTeamConfigs();
+        AiResearchTeamConfigs research = AiResearch_GetTeamConfigs();
+
+        economy.teams[team] = BuildEvolvedEconomyConfig();
+        research.teams[team] = BuildEvolvedResearchConfig();
+
+        AiEconomy_SetTeamConfigs(economy);
+        AiResearch_SetTeamConfigs(research);
+    }
+
+    AiEconomy_SetTeamPhaseConfig(team, BuildEvolvedPhaseConfig());
+
+    if (strategy == AI_STRATEGY_APEX) {
+        AiCommanderPolicy policy{};
+        policy.interval = AiCommander_ApexInterval;
+        policy.params = AiCommander_ApexParams;
+        AiCommander_SetTeamPolicy(team, policy);
+
+    } else if (strategy == AI_STRATEGY_SOVEREIGN) {
+        AiCommanderPolicy policy{};
+        policy.interval = AiCommander_SovereignInterval;
+        policy.params = AiCommander_SovereignParams;
+        AiCommander_SetTeamPolicy(team, policy);
+
+    } else {
+        AiCommander_SetTeamPolicy(team, std::nullopt);
+    }
+}
+
+void AiCommander_ApplyStrategySettings(int32_t team, int32_t strategy) {
+    if (team < PLAYER_TEAM_RED || team >= PLAYER_TEAM_ALIEN) {
+        return;
+    }
+
+    if (AiCommander_IsEvolvedStrategy(strategy) || strategy == AI_STRATEGY_EVOLVED_RANDOM) {
+        AiEconomy_SetSettingsConfig(BuildEvolvedEconomyConfig(), team);
+        AiResearch_SetSettingsConfig(BuildEvolvedResearchConfig(), team);
     }
 }

@@ -45,4 +45,9 @@ void AiCommander_BeginTurn(uint16_t team);
 [[nodiscard]] int32_t AiCommander_GetResearchOverride(int32_t team, int32_t topic_id, int32_t base_value);
 [[nodiscard]] int32_t AiCommander_GetUnitWeightPercent(int32_t team, ResourceID unit_type);
 
+/* Built-in evolved/trained AI strategy profiles (Vanguard, Apex, Sovereign, and Evolved Auto). */
+[[nodiscard]] bool AiCommander_IsEvolvedStrategy(int32_t strategy);
+void AiCommander_ApplyStrategyProfile(int32_t team, int32_t strategy, bool update_team_configs = true);
+void AiCommander_ApplyStrategySettings(int32_t team, int32_t strategy);
+
 #endif /* AICOMMANDER_HPP */

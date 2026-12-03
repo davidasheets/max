@@ -1174,7 +1174,10 @@ bool TaskManageBuildings::PlanNextBuildJob() {
             }
 
             switch (AiPlayer_Teams[m_team].GetStrategy()) {
-                case AI_STRATEGY_DEFENSIVE: {
+                case AI_STRATEGY_DEFENSIVE:
+                case AI_STRATEGY_VANGUARD:
+                case AI_STRATEGY_APEX:
+                case AI_STRATEGY_SOVEREIGN: {
                     if (CreateBuildings(total_unit_count, LIGHTPLT, TASK_PRIORITY_BUILDING_EXPANSION)) {
                         return true;
                     }

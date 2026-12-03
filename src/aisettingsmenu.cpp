@@ -35,6 +35,7 @@
 #include <vector>
 
 #include "ai.hpp"
+#include "aicommander.hpp"
 #include "aidifficulty.hpp"
 #include "aieconomy.hpp"
 #include "ailoadout.hpp"
@@ -632,6 +633,10 @@ public:
 
                     AiEconomy_SetTeamConfigs(economy);
                     AiResearch_SetTeamConfigs(research);
+                    AiCommander_ApplyStrategyProfile(entry.team, entry.strategy, false);
+
+                } else {
+                    AiCommander_ApplyStrategyProfile(entry.team, AiPlayer_Teams[entry.team].GetStrategy(), true);
                 }
             }
         }

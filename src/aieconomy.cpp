@@ -690,6 +690,9 @@ int32_t AiEconomy_GetBuildSpeedMode(int32_t team) {
 
     switch (AiPlayer_Teams[team].GetStrategy()) {
         case AI_STRATEGY_DEFENSIVE:
+        case AI_STRATEGY_VANGUARD:
+        case AI_STRATEGY_APEX:
+        case AI_STRATEGY_SOVEREIGN:
         case AI_STRATEGY_COMBINED_ARMS:
         case AI_STRATEGY_ESPIONAGE:
             return AI_BUILD_SPEED_BY_NEED;

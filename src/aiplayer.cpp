@@ -111,7 +111,10 @@ void AiPlayer::RebuildWeightTables(ResourceID unit_type, int32_t factor) {
 void AiPlayer::UpdateWeightTables() {
     switch (strategy) {
         case AI_STRATEGY_DEFENSIVE:
-        case AI_STRATEGY_FORTRESS: {
+        case AI_STRATEGY_FORTRESS:
+        case AI_STRATEGY_VANGUARD:
+        case AI_STRATEGY_APEX:
+        case AI_STRATEGY_SOVEREIGN: {
             RebuildWeightTables(GUNTURRT, 3);
             RebuildWeightTables(ANTIMSSL, 3);
             RebuildWeightTables(ANTIAIR, 3);
@@ -1333,7 +1336,10 @@ int32_t AiPlayer::SelectTeamClan() {
         } break;
 
         case AI_STRATEGY_DEFENSIVE:
-        case AI_STRATEGY_FORTRESS: {
+        case AI_STRATEGY_FORTRESS:
+        case AI_STRATEGY_VANGUARD:
+        case AI_STRATEGY_APEX:
+        case AI_STRATEGY_SOVEREIGN: {
             if (Randomizer_Generate(7)) {
                 team_clan = TEAM_CLAN_7_KNIGHTS;
 
@@ -1419,6 +1425,9 @@ void AiPlayer::RollGreenhouseRatio() {
     switch (strategy) {
         case AI_STRATEGY_DEFENSIVE:
         case AI_STRATEGY_FORTRESS:
+        case AI_STRATEGY_VANGUARD:
+        case AI_STRATEGY_APEX:
+        case AI_STRATEGY_SOVEREIGN:
         case AI_STRATEGY_AIR:
         case AI_STRATEGY_SEA: {
             greenhouse_ratio = Randomizer_Generate(6) + 7;
@@ -1456,7 +1465,10 @@ void AiPlayer::RollMinefieldDensity() {
             } break;
 
             case AI_STRATEGY_DEFENSIVE:
-            case AI_STRATEGY_FORTRESS: {
+            case AI_STRATEGY_FORTRESS:
+            case AI_STRATEGY_VANGUARD:
+            case AI_STRATEGY_APEX:
+            case AI_STRATEGY_SOVEREIGN: {
                 minefield_density = (Randomizer_Generate(7) + Randomizer_Generate(7)) * 12;
             } break;
 
@@ -1582,7 +1594,10 @@ void AiPlayer::RollTeamMissionSupplies(int32_t clan) {
             }
         } break;
 
-        case AI_STRATEGY_DEFENSIVE: {
+        case AI_STRATEGY_DEFENSIVE:
+        case AI_STRATEGY_VANGUARD:
+        case AI_STRATEGY_APEX:
+        case AI_STRATEGY_SOVEREIGN: {
             if (clan != TEAM_CLAN_AXIS_INC) {
                 AddUnitToTeamMissionSupplies(ENGINEER, 0);
             }
@@ -1992,7 +2007,10 @@ SmartObjectArray<BuildOrder> AiPlayer::ChooseStrategicBuildOrders(bool mode) {
     if (!build_orders->GetCount()) {
         switch (strategy) {
             case AI_STRATEGY_DEFENSIVE:
-            case AI_STRATEGY_FORTRESS: {
+            case AI_STRATEGY_FORTRESS:
+            case AI_STRATEGY_VANGUARD:
+            case AI_STRATEGY_APEX:
+            case AI_STRATEGY_SOVEREIGN: {
                 AddBuildOrder(&build_orders, player_team, ANTIMSSL, ATTRIB_RANGE);
                 AddBuildOrder(&build_orders, player_team, ANTIMSSL, ATTRIB_ATTACK);
 
@@ -2397,6 +2415,11 @@ int32_t AiPlayer::GetStrategy() const { return strategy; }
  */
 void AiPlayer::SetStrategy(int32_t new_strategy) {
     new_strategy = std::clamp(new_strategy, static_cast<int32_t>(AI_STRATEGY_RANDOM), AI_STRATEGY_MAX - 1);
+
+    if (new_strategy == AI_STRATEGY_EVOLVED_RANDOM) {
+        static constexpr uint8_t kEvolved[] = {AI_STRATEGY_VANGUARD, AI_STRATEGY_APEX, AI_STRATEGY_SOVEREIGN};
+        new_strategy = kEvolved[Randomizer_Generate(3)];
+    }
 
     if (new_strategy == strategy || (new_strategy == AI_STRATEGY_RANDOM && !need_init)) {
         return;
@@ -4225,9 +4248,10 @@ bool AiPlayer::SelectStrategy() {
 
     {
         char strategy_string[80];
-        const char* strategy_strings[AI_STRATEGY_MAX] = {"random",        "defensive",   "missiles",   "air",
-                                                         "sea",           "scout horde", "tank horde", "fast attack",
-                                                         "combined arms", "espionage",   "fortress"};
+        const char* strategy_strings[AI_STRATEGY_MAX] = {
+            "random",      "defensive",    "missiles",  "air",       "sea",       "scout horde",  "tank horde",
+            "fast attack", "combined arms", "espionage", "fortress", "evolved auto", "vanguard", "apex",
+            "sovereign"};
 
         SDL_utf8strlcpy(strategy_string,
                         ResourceManager_GetSettings()->GetStringValue(menu_team_strategy_setting[player_team]).c_str(),
@@ -4235,8 +4259,9 @@ bool AiPlayer::SelectStrategy() {
         if (strategy_string[0] != '\0') {
             for (int32_t i = 0; i < AI_STRATEGY_MAX; ++i) {
                 if (!SDL_strcasecmp(strategy_string, strategy_strings[i])) {
-                    /* Fortress has no score, the random choice never picks it */
-                    if (strategy_scores[i] == 0 && i != AI_STRATEGY_FORTRESS) {
+                    /* Fortress and the evolved strategies have no map score, the random choice never picks them */
+                    if (strategy_scores[i] == 0 && i != AI_STRATEGY_FORTRESS && i != AI_STRATEGY_EVOLVED_RANDOM &&
+                        !AiCommander_IsEvolvedStrategy(i)) {
                         strategy = AI_STRATEGY_RANDOM;
 
                     } else {
@@ -4254,7 +4279,8 @@ bool AiPlayer::SelectStrategy() {
         const int32_t chosen_strategy = Ai_GetChosenStrategy(player_team);
 
         if (chosen_strategy != AI_STRATEGY_RANDOM) {
-            if (strategy_scores[chosen_strategy] > 0 || chosen_strategy == AI_STRATEGY_FORTRESS) {
+            if (strategy_scores[chosen_strategy] > 0 || chosen_strategy == AI_STRATEGY_FORTRESS ||
+                chosen_strategy == AI_STRATEGY_EVOLVED_RANDOM || AiCommander_IsEvolvedStrategy(chosen_strategy)) {
                 strategy = chosen_strategy;
 
             } else {
@@ -4262,6 +4288,18 @@ bool AiPlayer::SelectStrategy() {
                         chosen_strategy);
             }
         }
+    }
+
+    if (strategy == AI_STRATEGY_EVOLVED_RANDOM) {
+        static constexpr uint8_t kEvolved[] = {AI_STRATEGY_VANGUARD, AI_STRATEGY_APEX, AI_STRATEGY_SOVEREIGN};
+        static constexpr const char* kEvolvedNames[] = {"Vanguard", "Apex", "Sovereign"};
+        const uint32_t pick = Randomizer_Generate(3);
+        strategy = kEvolved[pick];
+        SDL_Log("AI: team %i Evolved Auto chose %s.", player_team, kEvolvedNames[pick]);
+    }
+
+    if (AiCommander_IsEvolvedStrategy(strategy) && !Autoplay_IsOn()) {
+        AiCommander_ApplyStrategyProfile(player_team, strategy, true);
     }
 
     if (strategy == AI_STRATEGY_RANDOM && Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_SMART_STRATEGY, 0) != 0) {
@@ -4289,7 +4327,8 @@ bool AiPlayer::SelectStrategy() {
         for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
             if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER && team != player_team &&
                 AiPlayer_Teams[team].GetStrategy() != AI_STRATEGY_RANDOM &&
-                AiPlayer_Teams[team].GetStrategy() != AI_STRATEGY_FORTRESS) {
+                AiPlayer_Teams[team].GetStrategy() != AI_STRATEGY_FORTRESS &&
+                !AiCommander_IsEvolvedStrategy(AiPlayer_Teams[team].GetStrategy())) {
                 --potential_strategies;
             }
         }
@@ -4406,8 +4445,9 @@ bool AiPlayer::SelectStrategy() {
 
     Point map_center(ResourceManager_MapSize.x / 2, ResourceManager_MapSize.y / 2);
 
-    if (strategy == AI_STRATEGY_DEFENSIVE || strategy == AI_STRATEGY_FORTRESS || strategy == AI_STRATEGY_AIR ||
-        strategy == AI_STRATEGY_SEA || strategy == AI_STRATEGY_ESPIONAGE) {
+    if (strategy == AI_STRATEGY_DEFENSIVE || strategy == AI_STRATEGY_FORTRESS ||
+        AiCommander_IsEvolvedStrategy(strategy) || strategy == AI_STRATEGY_AIR || strategy == AI_STRATEGY_SEA ||
+        strategy == AI_STRATEGY_ESPIONAGE) {
         int32_t maximum_distance = 0;
         int32_t distance;
 
@@ -4537,6 +4577,10 @@ void AiPlayer::FileLoad(SmartFileReader& file) {
 
     file.Read(player_team);
     file.Read(strategy);
+
+    if (AiCommander_IsEvolvedStrategy(strategy) && !Autoplay_IsOn()) {
+        AiCommander_ApplyStrategyProfile(player_team, strategy, false);
+    }
 
     if (file.GetFormat() == SmartFileFormat::V70) {
         int16_t unused_field;

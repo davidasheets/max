@@ -1926,6 +1926,10 @@ void* CreateContext(const ScriptType type) {
                             {"COMBINED_ARMS", AI_STRATEGY_COMBINED_ARMS},
                             {"ESPIONAGE", AI_STRATEGY_ESPIONAGE},
                             {"FORTRESS", AI_STRATEGY_FORTRESS},
+                            {"EVOLVED_AUTO", AI_STRATEGY_EVOLVED_RANDOM},
+                            {"VANGUARD", AI_STRATEGY_VANGUARD},
+                            {"APEX", AI_STRATEGY_APEX},
+                            {"SOVEREIGN", AI_STRATEGY_SOVEREIGN},
                         });
             }
 
