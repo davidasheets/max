@@ -131,6 +131,12 @@ def main():
     ap.add_argument("--base-arm", default=None, help="optional evolve best.json path to use as candidate base arm")
     ap.add_argument("--mode", choices=("default", "elim144"), default="default",
                     help="training regime: default (mixed 112x112 medium) or elim144 (144x144 rich elimination)")
+    ap.add_argument("--start-gold", type=int, default=None,
+                    help="starting credits (default: 250 in elim144 mode, 150 in default mode)")
+    ap.add_argument("--clan", type=int, default=None,
+                    help="fixed clan index for all tested teams (default: 8 [Axis Inc.] in elim144 mode, random in default)")
+    ap.add_argument("--loadout", default=None,
+                    help="path to starting loadout JSON for all tested teams (default: Engineers_Full.json in elim144 mode)")
     args = ap.parse_args()
 
     ai_version = aitest_run.read_ai_version()
@@ -190,6 +196,24 @@ def main():
 
     is_elim_mode = (args.mode == "elim144")
     res_level = 2 if is_elim_mode else 1
+    start_gold = args.start_gold if args.start_gold is not None else (250 if is_elim_mode else 150)
+    team_clan = args.clan if args.clan is not None else (8 if is_elim_mode else None)
+    loadout_path = args.loadout if args.loadout is not None else (
+        os.path.join(HERE, "loadouts", "Engineers_Full.json") if is_elim_mode else None
+    )
+    team_loadout = None
+    if loadout_path:
+        with open(loadout_path) as f:
+            team_loadout = json.load(f)
+
+    def apply_team_defaults(entry):
+        out = dict(entry)
+        if team_clan is not None:
+            out["clan"] = team_clan
+        if team_loadout is not None:
+            out["loadout"] = team_loadout
+        return out
+
     regimes = [dict(r) for r in (ELIM144_REGIMES if is_elim_mode else DEFAULT_REGIMES)]
     if args.turns is not None:
         for r in regimes:
@@ -229,14 +253,14 @@ def main():
             if args.hof > 0 and hof and (w_idx % 2 == 1):
                 opp_path = os.path.join(gendir, f"hof_{w_idx}.json")
                 save_policy(opp_path, hof[(w_idx // 2) % len(hof)], args.interval)
-                opp_entry = dict(base_arm, commander=opp_path, tag="hof")
+                opp_entry = apply_team_defaults(dict(base_arm, commander=opp_path, tag="hof"))
             else:
-                opp_entry = {"economy": "Balanced", "tag": "yardstick"}
+                opp_entry = apply_team_defaults({"economy": "Balanced", "tag": "yardstick"})
             worlds.append((w_idx, reg, world, seed, opp_entry))
 
         games = []
         for pname, _ in policies:
-            cand_entry = dict(base_arm, commander=pol_paths[pname], tag=pname)
+            cand_entry = apply_team_defaults(dict(base_arm, commander=pol_paths[pname], tag=pname))
             for w_idx, reg, world, seed, opp_entry in worlds:
                 for swap in (0, 1):
                     teams = ([dict(cand_entry), dict(opp_entry), dict(cand_entry), dict(opp_entry)]
@@ -246,7 +270,7 @@ def main():
                         "id": f"g{gen:03d}_{pname}_w{w_idx:02d}_p{swap}",
                         "world": world, "seed": seed, "turns": reg["turns"],
                         "victory_type": reg["victory_type"], "victory_limit": reg["victory_limit"],
-                        "start_gold": 150, "raw_resource": res_level, "fuel_resource": res_level, "gold_resource": res_level,
+                        "start_gold": start_gold, "raw_resource": res_level, "fuel_resource": res_level, "gold_resource": res_level,
                         "alien_derelicts": 0, "opponent": args.opponent, "play_mode": "simultaneous",
                         "timeout": max(900, 6 * reg["turns"]), "teams": teams,
                     })

@@ -10,9 +10,13 @@
   "seeds": [1, 2, 3, 4, 5, 6],
   "teams": 4,
   "layout": "rotate",
+  "team_defaults": {
+    "clan": 8,
+    "loadout": "tools/aitest/loadouts/Engineers_Full.json"
+  },
   "game": {
     "opponent": "expert",
-    "start_gold": 150,
+    "start_gold": 250,
     "raw_resource": 2,
     "fuel_resource": 2,
     "gold_resource": 2,
@@ -107,5 +111,5 @@
       "commander": "/mnt/d/Games/max-dev/tools/aitest/results/commander/cmd_v25_g15/best_policy.json"
     }
   },
-  "_note": "Baseline 4-way rotated benchmark on 4 held-out 144x144 maps with Rich resources in Elimination mode (no ecospheres)"
+  "_note": "Baseline 4-way rotated benchmark on 4 held-out 144x144 maps with Rich resources, Too Much! (250) starting credits, Axis Inc. clan, and Engineers Full loadout in Elimination mode (no ecospheres)"
 }

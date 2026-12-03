@@ -163,7 +163,8 @@ SECONDS_PER_GAME = 25.0  # the time estimate when no round has finished yet
 # behaviour, not the defaults of new searches
 OLD_STATE_OPTIONS = {"rank_by": "mean", "win_by": "points", "lower_k": 1.0, "until_stable": 0, "min_improvement": 0.02,
                      "stable_by": "key", "paired_crn": False, "normalize_fitness": False, "parsimony": 0.0,
-                     "hall_of_fame": 0, "regimes": None, "phase_genes": False, "switch_genes": False}
+                     "hall_of_fame": 0, "regimes": None, "phase_genes": False, "switch_genes": False,
+                     "team_clan": None, "team_loadout": None}
 
 DEFAULTS = {
     "start": ["Balanced"],
@@ -186,6 +187,8 @@ DEFAULTS = {
     "regimes": None,
     "phase_genes": False,
     "switch_genes": False,
+    "team_clan": None,
+    "team_loadout": None,
     "game": {},
     "repeats": 1,
     "yardstick": 1,
@@ -785,6 +788,11 @@ def normalize_options(spec, args):
         opts["seed"] = random.SystemRandom().randint(1, 999999)
         print("search seed %d (kept in the state; --seed %d repeats this search)" % (opts["seed"], opts["seed"]))
     opts["seed"] = int(opts["seed"])
+    if opts.get("team_clan") is not None:
+        opts["team_clan"] = int(opts["team_clan"])
+    if opts.get("team_loadout") is not None:
+        spec_dir = os.path.dirname(os.path.abspath(args.spec)) if getattr(args, "spec", None) else None
+        opts["team_loadout"] = resolve_loadout(opts["team_loadout"], spec_dir)
     return opts
 
 
@@ -1007,11 +1015,42 @@ def draw_game(game, rng):
     return entry
 
 
+def resolve_loadout(value, spec_dir=None):
+    if value is None or isinstance(value, dict):
+        return value
+    if not isinstance(value, str):
+        die("team_loadout must be a loadout JSON object or file path")
+    bases = [os.getcwd(), HERE, ROOT]
+    if spec_dir:
+        bases.insert(1, spec_dir)
+    for base in bases:
+        path = os.path.join(base, value)
+        if os.path.isfile(path):
+            try:
+                with open(path) as f:
+                    data = json.load(f)
+            except (OSError, ValueError) as error:
+                die("cannot read team_loadout %s: %s" % (path, error))
+            if not isinstance(data, dict) or "units" not in data:
+                die("team_loadout %s must be a loadout JSON object with 'units'" % path)
+            return data
+    die("team_loadout file not found: %s" % value)
+
+
+def apply_team_defaults(entry, opts):
+    out = dict(entry)
+    if opts.get("team_clan") is not None and "clan" not in out:
+        out["clan"] = int(opts["team_clan"])
+    if opts.get("team_loadout") is not None and "loadout" not in out:
+        out["loadout"] = opts["team_loadout"]
+    return out
+
+
 def build_round(space, opts, candidates, round_no, rng, hof=None):
     """the experiment (list of game entries) of a round"""
     players = opts["players"]
     low, high = (players, players) if isinstance(players, int) else (min(players), max(players))
-    yardstick = {"economy": "Balanced", "tag": YARDSTICK_TAG}
+    yardstick = apply_team_defaults({"economy": "Balanced", "tag": YARDSTICK_TAG}, opts)
 
     if opts.get("paired_crn"):
         # Paired Common Random Numbers (CRN) mirror evaluation: every candidate plays the exact same
@@ -1036,14 +1075,14 @@ def build_round(space, opts, candidates, round_no, rng, hof=None):
             seed = rng.randint(1, 99999999)
             if hof_cap > 0 and hof_list and (w_idx % 2 == 1):
                 opp_weights = hof_list[(w_idx // 2) % len(hof_list)]
-                opp_entry = space.team_entry(opp_weights, "hof")
+                opp_entry = apply_team_defaults(space.team_entry(opp_weights, "hof"), opts)
             else:
                 opp_entry = dict(yardstick)
             worlds.append((w_idx, settings, count, seed, opp_entry))
 
         games = []
         for cid in candidates:
-            cand_entry = space.team_entry(candidates[cid]["weights"], cid)
+            cand_entry = apply_team_defaults(space.team_entry(candidates[cid]["weights"], cid), opts)
             for w_idx, settings, count, seed, opp_entry in worlds:
                 for swap in (0, 1):
                     teams = []
@@ -1068,7 +1107,7 @@ def build_round(space, opts, candidates, round_no, rng, hof=None):
             # a candidate meets other candidates, not itself, unless the pool has nothing else left
             index = next((i for i, cid in enumerate(pool) if cid not in picked), 0)
             picked.append(pool.pop(index))
-        teams = [space.team_entry(candidates[cid]["weights"], cid) for cid in picked]
+        teams = [apply_team_defaults(space.team_entry(candidates[cid]["weights"], cid), opts) for cid in picked]
         teams += [dict(yardstick) for _ in range(count - len(teams))]
         rng.shuffle(teams)
         setups.append((draw_game(opts["game"], rng), teams))
@@ -1410,11 +1449,14 @@ def write_best(root, space, opts, state, confirm_seeds=CONFIRM_SEEDS, confirm_tu
     planets = ["%s_%d" % (kind, n) for kind in ("SNOW", "CRATER", "GREEN", "DESERT") for n in range(1, 7)]
     others = [p for p in planets if p not in used]
     maps = random.Random(opts["seed"] + 1).sample(others, min(4, len(others)))
-    arms = {"Balanced": {"economy": "Balanced"}}
+    arms = {"Balanced": apply_team_defaults({"economy": "Balanced"}, opts)}
     for _, name in best:
         if state["candidates"][name]["weights"] != space.weights(strategy=state["candidates"][name]["weights"].get("strategy")):
-            arms[name] = space.team_entry(state["candidates"][name]["weights"])
-    confirm_game = dict(fixed_game_settings(game), victory_type="duration", victory_limit=300, timeout=900)
+            arms[name] = apply_team_defaults(space.team_entry(state["candidates"][name]["weights"]), opts)
+    confirm_game = dict(fixed_game_settings(game),
+                        victory_type=fixed_setting(game.get("victory_type", "duration"), "victory_type"),
+                        victory_limit=int(fixed_setting(game.get("victory_limit", 300), "victory_limit")),
+                        timeout=max(900, 6 * confirm_turns))
     confirm = {"name": "%s_confirm" % state["name"], "turns": confirm_turns, "maps": maps, "seeds": list(range(1, confirm_seeds + 1)),
                "teams": 4, "layout": "versus_first", "game": confirm_game, "arms": arms,
                "_note": "the best candidates of search %s against Balanced on maps the search did not use; play it with "
@@ -1453,11 +1495,11 @@ def write_ablation(root, space, opts, state, candidate=None):
     if not genes:
         print("ablation: the best candidate %s is Balanced, nothing to put back" % cid)
         return None
-    arms = {"best": space.team_entry(weights)}
+    arms = {"best": apply_team_defaults(space.team_entry(weights), opts)}
     for gene in genes:
         back = dict(weights)
         back[gene.key] = gene.default
-        arms["back_" + gene_name(gene)] = space.team_entry(back)
+        arms["back_" + gene_name(gene)] = apply_team_defaults(space.team_entry(back), opts)
     game = opts["game"]
     maps = game.get("maps", DEFAULT_MAPS)
     # at most 4 maps and 6 seeds: with one arm per changed value the experiment grows fast (an arm plays maps x seeds x

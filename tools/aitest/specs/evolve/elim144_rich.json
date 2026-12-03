@@ -1,28 +1,74 @@
 {
- "_comment": "144x144 Rich-Resources Elimination evolution gauntlet (AI_VERSION 25): no ecospheres, combat/asset/knockout fitness across 150- and 250-turn elimination regimes on 4 custom 144x144 maps.",
+ "_comment": "144x144 Rich-Resources Elimination evolution gauntlet (AI_VERSION 25): Too Much! credits (250), Axis Inc. clan (8), Engineers Full starting loadout, seeded to prioritize scan range, attack range, mines, and turrets while evolving freely.",
  "name": "elim144_rich",
+ "team_clan": 8,
+ "team_loadout": "tools/aitest/loadouts/Engineers_Full.json",
  "start": [
-  "Balanced",
   {
    "economy": {
     "preset": "Balanced",
     "ai_economy_surplus_raw": 15,
-    "ai_economy_surplus_fuel": 1,
-    "ai_economy_stockpile": 10,
+    "ai_economy_surplus_fuel": 5,
+    "ai_economy_min_mines": 8,
+    "ai_economy_mines_per_factory": 2,
+    "ai_economy_mine_cover": 1,
+    "ai_economy_defense_depth": 3,
+    "ai_economy_defense_orders": 3,
+    "ai_economy_early_defense": 20,
+    "ai_economy_radar_cover": 1,
     "ai_economy_artillery": 1,
-    "ai_economy_attack_margin": 150
+    "ai_economy_stealth_watch": 1,
+    "ai_economy_survey_coordination": 1
    },
    "research": {
-    "ai_research_attack": 225,
     "ai_research_scan": 275,
+    "ai_research_range": 275,
+    "ai_research_attack": 200,
+    "ai_research_armor": 150,
+    "ai_research_hits": 150,
     "ai_research_cost": 25
    },
-   "switches": {"smart_strategy": 0, "counter_build": 0},
+   "strategy": 10,
+   "switches": {"smart_strategy": 1, "counter_build": 1},
    "phases": {
     "early_until": 35,
     "mid_until": 75,
-    "early": {"build_speed": 0, "mines_per_factory": 1},
-    "late": {"factory_spare": 8}
+    "early": {"build_speed": 0, "mines_per_factory": 2, "ecospheres_early": 0},
+    "late": {"ecospheres_early": 0}
+   }
+  },
+  {
+   "economy": {
+    "preset": "Balanced",
+    "ai_economy_surplus_raw": 15,
+    "ai_economy_surplus_fuel": 2,
+    "ai_economy_stockpile": 10,
+    "ai_economy_min_mines": 6,
+    "ai_economy_mines_per_factory": 2,
+    "ai_economy_mine_cover": 1,
+    "ai_economy_defense_depth": 2,
+    "ai_economy_defense_orders": 3,
+    "ai_economy_early_defense": 30,
+    "ai_economy_radar_cover": 1,
+    "ai_economy_artillery": 1,
+    "ai_economy_survey_coordination": 1,
+    "ai_economy_attack_margin": 150,
+    "ai_economy_attack_gather": 100
+   },
+   "research": {
+    "ai_research_scan": 275,
+    "ai_research_range": 250,
+    "ai_research_attack": 225,
+    "ai_research_cost": 25
+   },
+   "strategy": 1,
+   "switches": {"smart_strategy": 0, "counter_build": 1},
+   "phases": {
+    "early_until": 35,
+    "mid_until": 75,
+    "early": {"build_speed": 0, "mines_per_factory": 2, "ecospheres_early": 0},
+    "mid": {"build_speed": 0, "factory_spare": 0},
+    "late": {"ecospheres_early": 0}
    }
   },
   {
@@ -30,15 +76,20 @@
     "preset": "Balanced",
     "ai_economy_surplus_fuel": 1,
     "ai_economy_stockpile": 10,
+    "ai_economy_mines_per_factory": 2,
     "ai_economy_mine_cover": 1,
+    "ai_economy_defense_depth": 2,
+    "ai_economy_defense_orders": 2,
+    "ai_economy_radar_cover": 1,
     "ai_economy_artillery": 1,
     "ai_economy_repair_giveup": 2,
     "ai_economy_attack_margin": 150,
     "ai_economy_attack_gather": 100
    },
    "research": {
-    "ai_research_attack": 225,
     "ai_research_scan": 275,
+    "ai_research_range": 250,
+    "ai_research_attack": 225,
     "ai_research_cost": 25
    },
    "strategy": 1,
@@ -46,10 +97,12 @@
    "phases": {
     "early_until": 35,
     "mid_until": 75,
-    "early": {"build_speed": 0, "mines_per_factory": 1},
-    "mid": {"build_speed": 0, "factory_spare": 0}
+    "early": {"build_speed": 0, "mines_per_factory": 1, "ecospheres_early": 0},
+    "mid": {"build_speed": 0, "factory_spare": 0},
+    "late": {"ecospheres_early": 0}
    }
-  }
+  },
+  "Balanced"
  ],
  "population": 16,
  "games_per_candidate": 12,
@@ -80,13 +133,14 @@
  },
  "players": 4,
  "game": {
-  "start_gold": 150,
+  "start_gold": 250,
   "raw_resource": 2,
   "fuel_resource": 2,
   "gold_resource": 2,
   "alien_derelicts": 0,
   "opponent": "expert",
-  "play_mode": "simultaneous"
+  "play_mode": "simultaneous",
+  "victory_type": "elimination"
  },
  "regimes": [
   {"name": "elim144_150", "turns": 150, "victory_type": "elimination", "victory_limit": 300,

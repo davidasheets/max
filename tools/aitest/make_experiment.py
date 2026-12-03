@@ -72,6 +72,20 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+
+
+def resolve_loadout(value, spec_dir):
+    if value is None or isinstance(value, dict):
+        return value
+    if not isinstance(value, str):
+        sys.exit("loadout must be an object or a path to a loadout JSON file")
+    for base in (os.getcwd(), spec_dir, HERE, ROOT):
+        path = os.path.join(base, value)
+        if os.path.isfile(path):
+            with open(path) as f:
+                return json.load(f)
+    sys.exit("loadout file not found: %s" % value)
 
 
 def main():
@@ -140,8 +154,16 @@ def main():
             sys.exit("%s: victory_limit %d is not above turns %d; the computer players stop building at the limit. Raise "
                      "it (e.g. %d) or set \"allow_turn_limit\": true in the spec" % (name, limit, turns, turns + 100))
 
+    spec_dir = os.path.dirname(os.path.abspath(args.spec))
+    team_defaults = dict(spec.get("team_defaults", {}))
+    if "loadout" in team_defaults:
+        team_defaults["loadout"] = resolve_loadout(team_defaults["loadout"], spec_dir)
+
     def team(arm, variant):
-        entry = dict(arms[arm])
+        entry = dict(team_defaults)
+        entry.update(arms[arm])
+        if "loadout" in entry:
+            entry["loadout"] = resolve_loadout(entry["loadout"], spec_dir)
         entry["tag"] = arm.replace(" ", "_") + ("_" + variant.replace(" ", "_") if variant else "")
         return entry
 

@@ -1,0 +1,93 @@
+{
+  "cost": 250,
+  "name": "Engineers Full",
+  "start_gold": 250,
+  "units": [
+    {
+      "cargo": 60,
+      "free": true,
+      "type": "CONSTRCT"
+    },
+    {
+      "cargo": 40,
+      "free": true,
+      "type": "ENGINEER"
+    },
+    {
+      "cargo": 0,
+      "free": true,
+      "type": "SURVEYOR"
+    },
+    {
+      "cargo": 40,
+      "free": true,
+      "type": "ENGINEER"
+    },
+    {
+      "cargo": 60,
+      "free": true,
+      "type": "CONSTRCT"
+    },
+    {
+      "cargo": 40,
+      "free": true,
+      "type": "ENGINEER"
+    },
+    {
+      "cargo": 60,
+      "free": true,
+      "type": "CONSTRCT"
+    },
+    {
+      "cargo": 0,
+      "type": "SCOUT"
+    },
+    {
+      "cargo": 25,
+      "type": "ENGINEER"
+    },
+    {
+      "cargo": 25,
+      "type": "ENGINEER"
+    },
+    {
+      "cargo": 25,
+      "type": "ENGINEER"
+    },
+    {
+      "cargo": 25,
+      "type": "ENGINEER"
+    },
+    {
+      "cargo": 0,
+      "type": "SURVEYOR"
+    }
+  ],
+  "upgrades": {
+    "ANTIMSSL": {
+      "armor": 7,
+      "attack": 33,
+      "hits": 26,
+      "range": 13
+    },
+    "CONSTRCT": {
+      "speed": 7
+    },
+    "ENGINEER": {
+      "speed": 7
+    },
+    "GUNTURRT": {
+      "armor": 14,
+      "attack": 18,
+      "hits": 26,
+      "range": 7
+    },
+    "RADAR": {
+      "scan": 20
+    },
+    "SURVEYOR": {
+      "speed": 8
+    }
+  },
+  "version": 1
+}
