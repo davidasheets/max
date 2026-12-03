@@ -4682,7 +4682,10 @@ void UnitInfo::BusyWaitOrder() {
 
     tasks_enabled = false;
 
-    while (orders != ORDER_AWAIT) {
+    const uint64_t wait_start = SDL_GetTicks();
+
+    while (orders != ORDER_AWAIT && hits > 0 && orders != ORDER_EXPLODE && state != ORDER_STATE_DESTROY &&
+           orders != ORDER_IDLE && SDL_GetTicks() - wait_start < 10000) {
         GameManager_ProcessTick(false);
         MouseEvent::ProcessInput();
     }

@@ -5372,6 +5372,11 @@ void UnitsManager_DisableUnit(UnitInfo* unit) {
                 if (!(parent->flags & STATIONARY)) {
                     unit->SetOrder(ORDER_AWAIT);
                     parent->BusyWaitOrder();
+
+                    if (parent->hits <= 0 || parent->GetOrder() == ORDER_EXPLODE ||
+                        parent->GetOrderState() == ORDER_STATE_DESTROY) {
+                        return;
+                    }
                 }
             }
         } break;
