@@ -1146,7 +1146,7 @@ The Keys... button opens every key that can be changed, on two pages.
 | Displays | Enemy Ground Ranges [color] | `hotkey_enemy_ground_range` | Ctrl | |
 | Displays | Enemy Air Ranges [color] | `hotkey_enemy_air_range` | Ctrl | |
 | Displays | Enemy Scan Ranges [color] | `hotkey_enemy_scan_range` | Alt | |
-| Displays | Survey Toggle | `hotkey_survey_toggle` | Caps Lock | see Survey toggle key |
+| Displays | Survey Toggle | `hotkey_survey_toggle` | Tab | see Survey toggle key |
 | Displays | Bug report | `hotkey_bug_report` | F12 | see Bug reports |
 
 The keys of the Actions page show a letter, except the two group keys, which show a key held with a digit. Click the field and press the new key, Del clears the key and Esc keeps the
@@ -1381,7 +1381,7 @@ original game.
 
 ### Survey toggle key
 
-While the survey toggle key is on (Caps Lock by default, set in the Keys dialog of More Preferences), the survey display shows the opposite
+While the survey toggle key is on (Tab by default, set in the Keys dialog of More Preferences), the survey display shows the opposite
 of what it would otherwise: it is hidden while a surveyor is selected or the Survey button is on, and shown when neither
 is. The Survey button itself keeps its state but shows yellow hash marks at both ends while the key is on; turning the
 key off returns the display and the button to normal. The survey display that a selected surveyor turns on goes off

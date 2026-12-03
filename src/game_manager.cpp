@@ -1285,7 +1285,7 @@ enum : uint8_t {
     GAMEMANAGER_HELD_CIRCLES_ENEMY_GROUND = 0x8,
     GAMEMANAGER_HELD_CIRCLES_ENEMY_AIR = 0x10,
     GAMEMANAGER_HELD_CIRCLES_ENEMY_SCAN = 0x20,
-    /* not a circle: inverts whether the survey display is shown, Caps Lock by default */
+    /* not a circle: inverts whether the survey display is shown, Tab by default */
     GAMEMANAGER_HELD_SURVEY_TOGGLE = 0x40,
 };
 
@@ -2154,7 +2154,7 @@ static void GameManager_UpdateOverlayZones() {
 }
 
 void GameManager_RenderSurveyIndicator(DrawMapBuffer* drawmap) {
-    /* The survey toggle key (Caps Lock by default) switches the survey display to the opposite of what the Survey
+    /* The survey toggle key (Tab by default) switches the survey display to the opposite of what the Survey
      * button and a selected surveyor want, without changing the button.
      */
     const bool is_survey_displayed =

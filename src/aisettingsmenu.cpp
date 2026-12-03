@@ -2173,7 +2173,7 @@ std::vector<SettingsPage> KeysModel_MakePages() {
                                OVERLAY_COLOR_RANGE_ENEMY_AIR),
           SettingsRow_Scancode("hotkey_enemy_scan_range", SDL_SCANCODE_LALT, SETTINGS_TEXT(d75f), SETTINGS_TEXT(d875),
                                OVERLAY_COLOR_RANGE_ENEMY_SCAN),
-          SettingsRow_Scancode("hotkey_survey_toggle", SDL_SCANCODE_CAPSLOCK, SETTINGS_TEXT(d760),
+          SettingsRow_Scancode("hotkey_survey_toggle", SDL_SCANCODE_TAB, SETTINGS_TEXT(d760),
                                SETTINGS_TEXT(d876)),
           SettingsRow_Scancode("hotkey_bug_report", SDL_SCANCODE_F12, SETTINGS_TEXT(de16), SETTINGS_TEXT(de17))}}};
 }
