@@ -454,6 +454,8 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
 Bugs of klei1984's M.A.X. Port that are fixed: of the release v0.7.2, or, where marked *(after v0.7.2)*, of his later
 code that this branch started from (his main branch of 2026-10-15, not in a release).
 
+> **Upstream handoff status:** The fixes in **Crashes and hangs** and **Game logic** below (excluding items already fixed upstream) were packaged and sent to klei in `klei-bug-fixes.patch` (based on `klei1984/max` `711b3deb`). Any new bug fixes that also apply to upstream `klei1984/max` are recorded separately under **New upstream bug fixes (post-`klei-bug-fixes.patch`)** below.
+
 ### Crashes and hangs
 - *(also fixed upstream: defect 279)* The path search could loop until memory ran out (`std::bad_alloc`); the destination square is not expanded.
 - A builder whose construction site is gone ends its build (logged) instead of crashing (the `SpawnNewUnit` assertion).
@@ -562,6 +564,15 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Memory errors found with AddressSanitizer:** a computer unit deciding whether to keep a shot for reaction fire read
   past the end of its list of teams when alien units were spotted; a sea transport sent to the waypoint of a move
   that had none *(after v0.7.2; also fixed upstream: defect 290)* made the path search read outside the map (it now finds no path).
+
+### New upstream bug fixes (post-`klei-bug-fixes.patch`, not yet sent)
+- **Infinite loop when an infiltrator disables a mobile builder (`UnitInfo::BusyWaitOrder`):** when an infiltrator
+  disabled a mobile constructor, engineer, or bulldozer in `ORDER_BUILD` / `ORDER_CLEAR`, `UnitsManager_DisableUnit`
+  called `parent->BusyWaitOrder()`, which looped `while (orders != ORDER_AWAIT)` without checking whether the target
+  unit was destroyed (`hits <= 0`, `ORDER_EXPLODE`, `ORDER_STATE_DESTROY`), transitioned to `ORDER_IDLE`, or stalled
+  (freezing the game at 100% CPU forever). `UnitInfo::BusyWaitOrder` (`src/unitinfo.cpp`) now exits on death/idle or
+  after a 10 s safety timeout, and `UnitsManager_DisableUnit` (`src/units_manager.cpp`) returns early if the target was
+  destroyed during the wait instead of overwriting `ORDER_EXPLODE` with `ORDER_DISABLE`. (`50aea4fa`)
 
 ## 12. Saving, loading and stability
 
