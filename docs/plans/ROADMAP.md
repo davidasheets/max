@@ -233,6 +233,7 @@ another page or splitting the page; when splitting, look across all menus for th
 | 180 | Research topics menu layout polish (extends item 141): shift the topic entries slightly left so the default-topic checkmark column on the right fits cleanly inside the window | S | Sonnet | David 2026-12-03 |
 | 181 | Mining / allocation Keep button auto-deselect: when changing material allocation while the Keep button is selected, automatically deselect Keep once the material is changed (the player can reselect Keep afterward if they want to lock max material again) | S | Sonnet | David 2026-12-03 |
 | 182 | Save unit-filter selection in savefile: persist the selected unit visibility/cycle filter (land, air, sea, etc.) in the savefile so it is restored when loading the game | S | Sonnet | David 2026-12-03 |
+| 183 | Bug report 015 (constructor exiting 2x2 water platform / 2x2 road, extends items 152/153): a constructor that finished a 2x2 water platform was left positioned in the middle after exiting instead of letting the player pick one of the 4 squares of the 2x2 platform to exit onto; check and fix the same exit behavior for 2x2 constructor roads as well | S-M | Opus investigates, Sonnet builds | bug report 015 (David 2026-12-04) |
 
 Fixed (rule `bulldozer_pile_fix`, Rules dialog, default on): large debris pickup counted the 2x2 from the bulldozer's
 own square and swept up small debris next to the pile; the rule counts from the pile (`UnitInfo_GetDebrisOrigin`).
