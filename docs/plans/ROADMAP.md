@@ -232,6 +232,7 @@ another page or splitting the page; when splitting, look across all menus for th
 | 179 | Move `auto_sentry_turrets` ("Auto sentry turrets", item 143) from Controls > Unit actions to Rules > Combat (and review default / network rule sync): returns turrets to sentry automatically after finishing an attack | S | Sonnet | David 2026-12-03 |
 | 180 | Research topics menu layout polish (extends item 141): shift the topic entries slightly left so the default-topic checkmark column on the right fits cleanly inside the window | S | Sonnet | David 2026-12-03 |
 | 181 | Mining / allocation Keep button auto-deselect: when changing material allocation while the Keep button is selected, automatically deselect Keep once the material is changed (the player can reselect Keep afterward if they want to lock max material again) | S | Sonnet | David 2026-12-03 |
+| 182 | Save unit-filter selection in savefile: persist the selected unit visibility/cycle filter (land, air, sea, etc.) in the savefile so it is restored when loading the game | S | Sonnet | David 2026-12-03 |
 
 Fixed (rule `bulldozer_pile_fix`, Rules dialog, default on): large debris pickup counted the 2x2 from the bulldozer's
 own square and swept up small debris next to the pile; the rule counts from the pile (`UnitInfo_GetDebrisOrigin`).
