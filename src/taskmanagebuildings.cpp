@@ -1923,7 +1923,7 @@ bool TaskManageBuildings::EvaluateNeedForRadar(AccessMap& access_map, TaskCreate
             Point position((*it).grid_x, (*it).grid_y);
 
             if (!IsSiteWithinRadarRange(position, (*it).GetBaseValues()->GetAttribute(ATTRIB_RANGE), task)) {
-                ZoneWalker walker(position, unit_scan - (*it).GetBaseValues()->GetAttribute(ATTRIB_RANGE));
+                ZoneWalker walker(position, std::max<int32_t>(0, unit_scan - (*it).GetBaseValues()->GetAttribute(ATTRIB_RANGE)));
 
                 is_radar_needed = true;
 
@@ -1946,7 +1946,7 @@ bool TaskManageBuildings::EvaluateNeedForRadar(AccessMap& access_map, TaskCreate
 
             if (unit_values->GetAttribute(ATTRIB_ATTACK) > 0 &&
                 !IsSiteWithinRadarRange(position, unit_values->GetAttribute(ATTRIB_RANGE), task)) {
-                ZoneWalker walker(position, unit_scan - unit_values->GetAttribute(ATTRIB_RANGE));
+                ZoneWalker walker(position, std::max<int32_t>(0, unit_scan - unit_values->GetAttribute(ATTRIB_RANGE)));
 
                 is_radar_needed = true;
 

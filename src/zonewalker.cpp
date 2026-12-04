@@ -21,27 +21,22 @@
 
 #include "zonewalker.hpp"
 
+#include <algorithm>
+
 #include "resource_manager.hpp"
 
 ZoneWalker::ZoneWalker(Point position, int32_t range_) {
-    range = range_;
-    start = position;
+    range = std::max<int32_t>(0, range_);
+    start.x = std::clamp<int32_t>(position.x, 0, ResourceManager_MapSize.x - 1);
+    start.y = std::clamp<int32_t>(position.y, 0, ResourceManager_MapSize.y - 1);
     distance = range * range;
-    limit.y = start.y + range;
-
-    if (limit.y > ResourceManager_MapSize.y - 1) {
-        limit.y = ResourceManager_MapSize.y - 1;
-    }
+    limit.y = std::min<int32_t>(start.y + range, ResourceManager_MapSize.y - 1);
 
     InitXY();
 }
 
 void ZoneWalker::InitXY() {
-    current.y = start.y - range;
-
-    if (current.y < 0) {
-        current.y = 0;
-    }
+    current.y = std::clamp<int32_t>(start.y - range, 0, ResourceManager_MapSize.y - 1);
 
     InitX();
 }
@@ -61,16 +56,8 @@ void ZoneWalker::InitX() {
         }
     }
 
-    current.x = index_x;
-    limit.x = start.x * 2 - index_x;
-
-    if (current.x < 0) {
-        current.x = 0;
-    }
-
-    if (limit.x > ResourceManager_MapSize.x - 1) {
-        limit.x = ResourceManager_MapSize.x - 1;
-    }
+    current.x = std::clamp<int32_t>(index_x, 0, ResourceManager_MapSize.x - 1);
+    limit.x = std::clamp<int32_t>(start.x * 2 - index_x, 0, ResourceManager_MapSize.x - 1);
 }
 
 int32_t ZoneWalker::GetGridX() const { return current.x; }

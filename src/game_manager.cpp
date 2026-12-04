@@ -3490,8 +3490,10 @@ void GameManager_GameSetup(int32_t game_state) {
 void GameManager_LogGameStart() {
 #if !defined(NDEBUG)
     if (const World* world = ResourceManager_GetActiveWorld()) {
-        AILOG(log, "Game start on world {}, {}x{} map.", ResourceManager_GetResourceID(world->GetResourceId()),
-              world->GetMapSize().x, world->GetMapSize().y);
+        const ResourceID res_id = world->GetResourceId();
+        AILOG(log, "Game start on world {}, {}x{} map.",
+              (res_id < RESOURCE_E) ? ResourceManager_GetResourceID(res_id) : "custom", world->GetMapSize().x,
+              world->GetMapSize().y);
     }
 #endif /* !defined(NDEBUG) */
 

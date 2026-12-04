@@ -589,6 +589,15 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   `m_parent = nullptr` / `TaskManager.RemoveTask(*this)`. `RemindMoveFinished::Execute` now holds a `SmartPointer<Task>`,
   and `TaskMove::Execute`, `TaskMove::RemoveSelf`, and `TaskMove::Finished` pin `SmartPointer<TaskMove> self(this)` (with
   `Finished` clearing members before invoking `result_callback`).
+- **Heap buffer overflow in `ZoneWalker` / `TaskManageBuildings::EvaluateNeedForRadar`:** when an armed building's
+  upgraded `ATTRIB_RANGE` exceeded the radar's `ATTRIB_SCAN` (common with high attack-range research or upgraded missile
+  turrets), `EvaluateNeedForRadar` (`src/taskmanagebuildings.cpp`) passed a negative radius `unit_scan - attack_range`
+  into `ZoneWalker`. Because `ZoneWalker::InitXY` / `InitX` (`src/zonewalker.cpp`) did not clamp negative ranges or upper
+  map bounds on `current.x`/`current.y`, `++access_map(walker.GetGridX(), walker.GetGridY())` wrote past the end of the
+  `AccessMap` heap buffer, corrupting heap metadata and causing delayed `SIGSEGV` crashes in unrelated tasks.
+  `ZoneWalker` now clamps `range >= 0` and all coordinates to `[0, MapSize - 1]`, and `EvaluateNeedForRadar` clamps the
+  radius to `>= 0`. Also guarded `GameManager_LogGameStart` (`src/game_manager.cpp`) against `INVALID_ID` on custom
+  `.WRL` maps in debug/ASan builds.
 
 ## 12. Saving, loading and stability
 
