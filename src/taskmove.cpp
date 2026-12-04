@@ -216,6 +216,7 @@ void TaskMove::EndTurn() {
 }
 
 bool TaskMove::Execute(UnitInfo& unit) {
+    SmartPointer<TaskMove> self(this);
     bool result;
 
     if (passenger == &unit) {
@@ -325,6 +326,8 @@ bool TaskMove::Execute(UnitInfo& unit) {
 }
 
 void TaskMove::RemoveSelf() {
+    SmartPointer<TaskMove> self(this);
+
     if (passenger) {
         passenger->RemoveTask(this);
 
@@ -510,26 +513,34 @@ void TaskMove::Search(bool mode) {
 }
 
 void TaskMove::Finished(int32_t result) {
+    SmartPointer<TaskMove> self(this);
+
     if (passenger) {
+        SmartPointer<UnitInfo> unit(passenger);
+        SmartPointer<Task> parent(m_parent);
+        auto callback = result_callback;
         const char* result_codes[] = {"success", "already in range", "blocked", "cancelled"};
 
-        AILOG(log, "Move {}: finished ({})", ResourceManager_GetUnit(passenger->GetUnitType()).GetSingularName().data(),
+        AILOG(log, "Move {}: finished ({})", ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(),
               result_codes[result]);
 
         AILOG_LOG(log, "Move (Finished): Remove {} at [{},{}].",
-                  ResourceManager_GetUnit(passenger->GetUnitType()).GetSingularName().data(), passenger->grid_x + 1,
-                  passenger->grid_y + 1);
+                  ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(), unit->grid_x + 1,
+                  unit->grid_y + 1);
 
-        passenger->RemoveTask(this, false);
+        passenger = nullptr;
+        zone = nullptr;
+        m_parent = nullptr;
 
-        if (m_parent) {
-            result_callback(&*m_parent, &*passenger, result);
+        unit->RemoveTask(this, false);
+
+        if (parent && callback) {
+            callback(&*parent, &*unit, result);
         }
+    } else {
+        zone = nullptr;
+        m_parent = nullptr;
     }
-
-    passenger = nullptr;
-    zone = nullptr;
-    m_parent = nullptr;
 
     TaskManager.RemoveTask(*this);
 }

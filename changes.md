@@ -582,6 +582,13 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   `AttemptSideStep` now checks `AccessModifier_IgnoreVisibility | AccessModifier_SameClassBlocks` and does not start
   new sidestep moves during `PLAY_MODE_UNKNOWN`; `GroundPath::Execute` (`src/groundpath.cpp`) also no longer resets
   `movement_wait_count` on blocked re-paths and caps consecutive blocked re-paths without advancing.
+- **Use-after-free crash in `TaskMove::Finished` / `RemindMoveFinished::Execute` (`SIGSEGV`):** `RemindMoveFinished::Execute`
+  (`src/reminders.cpp`) held a raw `Task*` across `task->Execute(*unit)`. When `TaskMove::Finished` (`src/taskmove.cpp`)
+  removed itself from `passenger` and invoked `result_callback` on `m_parent`, a callback that removed the move task from
+  `TaskManager` dropped the last reference and deleted `this` mid-function, causing `SIGSEGV` on the subsequent
+  `m_parent = nullptr` / `TaskManager.RemoveTask(*this)`. `RemindMoveFinished::Execute` now holds a `SmartPointer<Task>`,
+  and `TaskMove::Execute`, `TaskMove::RemoveSelf`, and `TaskMove::Finished` pin `SmartPointer<TaskMove> self(this)` (with
+  `Finished` clearing members before invoking `result_callback`).
 
 ## 12. Saving, loading and stability
 

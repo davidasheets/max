@@ -87,7 +87,7 @@ void RemindMoveFinished::Execute() {
         unit->ChangeAiStateBits(UnitInfo::AI_STATE_MOVE_FINISHED_REMINDER, false);
     }
 
-    Task* task = unit->GetTask();
+    SmartPointer<Task> task(unit->GetTask());
 
     if (task && unit->hits > 0) {
         AILOG(log, "Move finished reminder for {}", task->WriteStatusLog());
