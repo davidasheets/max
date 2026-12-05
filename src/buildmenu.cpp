@@ -61,6 +61,8 @@ public:
     ~BuildUnitTypeSelector();
 
     void Draw();
+    /* item 187: the blocks of a constructor are "Road (2x2)", "Bridge (2x2)" and "Water Platform (2x2)" */
+    [[nodiscard]] std::string GetItemName(ResourceID unit_type) const override;
 };
 
 /* the speeds of the three Build buttons */
@@ -100,7 +102,7 @@ static std::vector<ResourceID> BuildMenu_GetBuildableUnits(UnitInfo* unit) {
     std::vector<ResourceID> result = Builder_GetBuildableUnits(unit->team, unit->GetUnitType());
 
     if (unit->GetUnitType() == CONSTRCT && UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER) {
-        for (const ResourceID block : {ROAD, WTRPLTFM}) {
+        for (const ResourceID block : {ROAD, BRIDGE, WTRPLTFM}) {
             if (ConstructorBlocks_IsBlockType(block) && Builder_IsBuildable(unit->team, block) &&
                 std::find(result.begin(), result.end(), block) == result.end()) {
                 result.push_back(block);
@@ -234,6 +236,16 @@ BuildUnitTypeSelector::BuildUnitTypeSelector(Window* window, WindowInfo* window_
 }
 
 BuildUnitTypeSelector::~BuildUnitTypeSelector() { delete[] sprite; }
+
+std::string BuildUnitTypeSelector::GetItemName(ResourceID unit_type) const {
+    std::string name = UnitTypeSelector::GetItemName(unit_type);
+
+    if (ConstructorBlocks_IsBlock(unit, unit_type)) {
+        name += " (2x2)";
+    }
+
+    return name;
+}
 
 void BuildUnitTypeSelector::Draw() {
     struct ImageSimpleHeader* local_image;

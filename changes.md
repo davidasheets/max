@@ -113,6 +113,7 @@ All rules are kept in saves. A rule missing from an older save loads with its de
 | Auto transfer button | `auto_transfer_button` | Off | An Auto button in the build menu switches Auto transfer for that one builder (#149a). Needs Auto transfer. |
 | Constructor roads | `constructor_roads` | Off | A constructor builds roads in 2x2 blocks that cost four times one square (#152). When a block is done the constructor waits in its middle and leaves onto the square you pick, as after a building; a constructor series of blocks goes on by itself (#183, #190). |
 | Constructor platforms | `constructor_platforms` | Off | A constructor builds water platforms in 2x2 blocks that cost four times one square (#153), and leaves a finished block like a road block. |
+| Constructor bridges | `constructor_bridges` | Off | A constructor builds bridges in 2x2 blocks that cost four times one square, like its roads and platforms (#187). The constructor's build menu lists its blocks as "Road (2x2)", "Bridge (2x2)" and "Water Platform (2x2)". |
 | Factories keep progress | `factory_keeps_progress` | On | Done on a building factory's menu keeps the unit in progress. |
 | Use spare mining | `mining_spare_capacity` | On | A complex short of a resource uses its mines' free capacity first. The original often cut material mining by mistake. |
 | Turrets can abort attack | `turrets_abort_attack` | Off | An attacking turret has a Stop button; it goes back on sentry if the attack began there (#144). Works in network games. |

@@ -28,6 +28,7 @@
 #include "game_manager.hpp"
 #include "mousewheel.hpp"
 #include "reportstats.hpp"
+#include "resource_manager.hpp"
 #include "sound_manager.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
@@ -315,8 +316,10 @@ void UnitTypeSelector::Draw() {
     Text_SetFont(GNW_TEXT_FONT_5);
 
     for (int32_t i = 0; i < max_item_count && i + page_min_index < unit_types.GetCount(); ++i) {
-        ReportStats_DrawListItem(window_info.buffer, window_info.width, *unit_types[page_min_index + i], 0, i * 32,
-                                 width, 0xA2);
+        const ResourceID unit_type = *unit_types[page_min_index + i];
+
+        ReportStats_DrawListItem(window_info.buffer, window_info.width, unit_type, GetItemName(unit_type).c_str(), 0,
+                                 i * 32, width, 0xA2);
     }
 
     if (unit_types.GetCount() && (page_max_index >= page_min_index) &&
@@ -347,6 +350,10 @@ void UnitTypeSelector::Draw() {
 }
 
 int64_t UnitTypeSelector::GetPageMaxIndex() const { return page_max_index; }
+
+std::string UnitTypeSelector::GetItemName(ResourceID unit_type) const {
+    return std::string(ResourceManager_GetUnit(unit_type).GetSingularName());
+}
 
 /* Marks \p unit_type in the list and scrolls to it, without the selection event. \return false if it is not listed. */
 bool UnitTypeSelector::SelectUnitType(ResourceID unit_type) {

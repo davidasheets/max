@@ -28,11 +28,12 @@
 
 class UnitInfo;
 
-/* Blocks of roads and water platforms built by constructors (items 152 and 153, rules "constructor_roads" and
- * "constructor_platforms"). A constructor builds them like a 2x2 building: the build menu lists a Road (and a Platform)
- * entry, the player picks a 2x2 site (or a line or square of sites, see constructorseries.hpp), the construction tape
- * covers the site, and when the build is done the site holds four ordinary ROAD (or WTRPLTFM) units, one per square,
- * that everything else treats like the roads and platforms of an engineer.
+/* Blocks of roads, water platforms and bridges built by constructors (items 152, 153 and 187, rules
+ * "constructor_roads", "constructor_platforms" and "constructor_bridges"). A constructor builds them like a 2x2
+ * building: the build menu lists "Road (2x2)", "Bridge (2x2)" and "Water Platform (2x2)", the player picks a 2x2 site
+ * (or a line or square of sites, see constructorseries.hpp), the construction tape covers the site, and when the build
+ * is done the site holds four ordinary ROAD (BRIDGE, WTRPLTFM) units, one per square, that everything else treats like
+ * the roads, bridges and platforms of an engineer.
  *
  * The cost is four times the cost of the engineer's road or platform: the block takes 4 times the build turns of the
  * unit (the constructor and the engineer use material at the same rate per turn), so the build rates x1, x2 and x4 work

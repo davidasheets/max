@@ -1844,6 +1844,8 @@ class RulesModel : public SettingsPagesModel {
                   SettingsRow_Switch("constructor_roads", 0, SETTINGS_TEXT(deb7), SETTINGS_TEXT(deb8), -1, nullptr,
                                      GROUP_RULES),
                   SettingsRow_Switch("constructor_platforms", 0, SETTINGS_TEXT(deb9), SETTINGS_TEXT(deba), -1, nullptr,
+                                     GROUP_RULES),
+                  SettingsRow_Switch("constructor_bridges", 0, SETTINGS_TEXT(df01), SETTINGS_TEXT(df02), -1, nullptr,
                                      GROUP_RULES)}},
                 {SETTINGS_TEXT(dea4),
                  {SettingsRow_Switch("turrets_abort_attack", 0, SETTINGS_TEXT(dea6), SETTINGS_TEXT(dea7), -1, nullptr,
@@ -2014,6 +2016,7 @@ public:
             AutoTransferButton_SetOn(GetSetting("auto_transfer_button") != 0);
             ConstructorRoads_SetOn(GetSetting("constructor_roads") != 0);
             ConstructorPlatforms_SetOn(GetSetting("constructor_platforms") != 0);
+            ConstructorBridges_SetOn(GetSetting("constructor_bridges") != 0);
         }
 
         if (!auto_bulldozers_locked) {

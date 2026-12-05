@@ -46,6 +46,7 @@ const std::vector<NetworkRuleField>& NetworkRules_GetFields() {
                                                          {"auto_transfer_button", 0, 1},
                                                          {"constructor_roads", 0, 1},
                                                          {"constructor_platforms", 0, 1},
+                                                         {"constructor_bridges", 0, 1},
                                                          {"auto_bulldozers", 0, 1},
                                                          {"auto_repair", 0, 1},
                                                          {"auto_supply", 0, 1},

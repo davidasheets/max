@@ -667,16 +667,18 @@ not apply to computer players. With "Auto transfer button" (`auto_transfer_butto
 has an **Auto** button, down while the builder does it, and a builder that has it switched off stops as without the rule. The
 builders that were switched off are kept in the save ("auto_transfer" in its extension block).
 
-### Constructor roads and platforms
+### Constructor roads, platforms and bridges
 
-With Constructor roads (`constructor_roads`) and Constructor platforms (`constructor_platforms`), both on the Rules
-Construction page and off by default, the build menu of a constructor also lists the Road and the Water Platform. A
+With Constructor roads (`constructor_roads`), Constructor platforms (`constructor_platforms`) and Constructor bridges
+(`constructor_bridges`), all on the Rules Construction page and off by default, the build menu of a constructor also
+lists "Road (2x2)", "Bridge (2x2)" and "Water Platform (2x2)". A
 constructor builds them in blocks of 2x2 squares, the way it builds a building: the tape of the site is 2x2 and must
 include the constructor's own square, and the four squares are laid at the end of the build together. A block costs four times the turns and
 the material of one square (the menu shows the four-fold numbers), so the speeds x1, x2 and x4 work as for every item. A
 platform block must lie on water or coast squares, as a platform of an engineer does, so the constructor stands on the
-coast or on a platform. Engineers keep building single squares, lines and squares of 1x1 roads and platforms. Both rules also
-work in network games (they are in the rule block that the host sends).
+coast or on a platform. A bridge block must lie where an engineer could put each of its four bridges. Engineers keep
+building single squares, lines and squares of 1x1 roads, bridges and platforms. The rules also work in network games
+(they are in the rule block that the host sends; network protocol 0x0008 since Constructor bridges).
 
 When a block is done the constructor stays in the middle of it, as after a building: the squares it can leave onto blink
 (the four squares of the block and the squares around it), and a click on one of them moves it there. It is counted with
@@ -1008,8 +1010,9 @@ with the game.
 | Builders | Pick up builders | `transport_builders` (game, 1) | see Pick up builders |
 | Construction | Auto transfer | `auto_transfer` (game, 0) | engineers and constructors that run short of material take it from a storage next to them, see Auto transfer (not in network games) |
 | Construction | Auto transfer button | `auto_transfer_button` (game, 0) | an Auto button in the build menu switches Auto transfer for that one builder, see Auto transfer (needs Auto transfer) |
-| Construction | Constructor roads | `constructor_roads` (game, 0) | constructors build roads in blocks of 2x2 squares, see Constructor roads and platforms |
-| Construction | Constructor platforms | `constructor_platforms` (game, 0) | constructors build platforms in blocks of 2x2 squares, see Constructor roads and platforms |
+| Construction | Constructor roads | `constructor_roads` (game, 0) | constructors build roads in blocks of 2x2 squares, see Constructor roads, platforms and bridges |
+| Construction | Constructor platforms | `constructor_platforms` (game, 0) | constructors build platforms in blocks of 2x2 squares, see Constructor roads, platforms and bridges |
+| Construction | Constructor bridges | `constructor_bridges` (game, 0) | constructors build bridges in blocks of 2x2 squares, see Constructor roads, platforms and bridges |
 | Combat | Turrets can abort attack | `turrets_abort_attack` (game, 0) | see Stop button for turrets (works in network games too) |
 | Combat | Turrets target buildings | `turrets_target_buildings` (game, 0) | see Sentry fire at buildings (not in network games) |
 | Combat | Units target buildings | `units_target_buildings` (game, 0) | see Sentry fire at buildings (not in network games) |

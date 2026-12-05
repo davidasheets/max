@@ -124,6 +124,7 @@ const std::vector<DebugCommands_Rule>& DebugCommands_Rules() {
         {"AUTO_TRANSFER_BUTTON", AutoTransferButton_SetOn, AutoTransferButton_IsOn},
         {"CONSTRUCTOR_ROADS", ConstructorRoads_SetOn, ConstructorRoads_IsOn},
         {"CONSTRUCTOR_PLATFORMS", ConstructorPlatforms_SetOn, ConstructorPlatforms_IsOn},
+        {"CONSTRUCTOR_BRIDGES", ConstructorBridges_SetOn, ConstructorBridges_IsOn},
         {"AUTO_BULLDOZERS", AutoBulldozers_SetOn, AutoBulldozers_IsOn},
         {"AUTO_REPAIR", AutoRepair_SetOn, AutoRepair_IsOn},
         {"AUTO_SUPPLY", AutoSupply_SetOn, AutoSupply_IsOn},

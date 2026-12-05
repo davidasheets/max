@@ -176,6 +176,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"auto_transfer_button", {0, "OPTIONS"}},
     {"constructor_roads", {0, "OPTIONS"}},
     {"constructor_platforms", {0, "OPTIONS"}},
+    {"constructor_bridges", {0, "OPTIONS"}},
     {"constructor_series", {1, "PREFERENCES"}},
     {"original_game", {0, "OPTIONS"}},
     {"auto_bulldozers", {1, "OPTIONS"}},

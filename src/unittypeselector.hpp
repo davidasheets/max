@@ -22,6 +22,8 @@
 #ifndef UNITTYPESELECTOR_HPP
 #define UNITTYPESELECTOR_HPP
 
+#include <string>
+
 #include "button.hpp"
 #include "buttonmanager.hpp"
 #include "events.hpp"
@@ -77,6 +79,8 @@ public:
     virtual bool ProcessKeys(int32_t key_press);
     bool ProcessWheel(int32_t notches);
     virtual void Draw();
+    /* the name of a unit type in the list, its singular name unless a selector shows another */
+    [[nodiscard]] virtual std::string GetItemName(ResourceID unit_type) const;
 };
 
 #endif /* UNITTYPESELECTOR_HPP */

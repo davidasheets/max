@@ -15480,6 +15480,22 @@
 			"it-IT": "Visualizzazione cronologia attacchi disattivata",
 			"es-ES": "Visualización del historial de ataques desactivada",
 			"ru-RU": "Показ истории атак выключен"
+		},
+		"df01": {
+			"en-US": "Constructor bridges",
+			"fr-FR": "Ponts du constructeur",
+			"de-DE": "Konstrukteur-Brücken",
+			"it-IT": "Ponti del costruttore",
+			"es-ES": "Puentes del constructor",
+			"ru-RU": "Мосты строителя"
+		},
+		"df02": {
+			"en-US": "Yes: a constructor can build bridges, in blocks of 2x2 squares (the four squares of a block cost and take four times as much as one square). No: only engineers build bridges.",
+			"fr-FR": "Oui : un constructeur peut construire des ponts, par blocs de 2x2 cases (les quatre cases d'un bloc coûtent et prennent quatre fois plus qu'une case). Non : seuls les ingénieurs construisent des ponts.",
+			"de-DE": "Ja: Ein Konstrukteur kann Brücken bauen, in Blöcken von 2x2 Feldern (die vier Felder eines Blocks kosten und brauchen viermal so viel wie ein Feld). Nein: Nur Ingenieure bauen Brücken.",
+			"it-IT": "Sì: un costruttore può costruire ponti, a blocchi di 2x2 quadrati (i quattro quadrati di un blocco costano e richiedono il quadruplo di un quadrato). No: solo gli ingegneri costruiscono ponti.",
+			"es-ES": "Sí: un constructor puede construir puentes, en bloques de 2x2 casillas (las cuatro casillas de un bloque cuestan y tardan cuatro veces lo que una casilla). No: solo los ingenieros construyen puentes.",
+			"ru-RU": "Да: строитель может строить мосты блоками 2x2 клетки (четыре клетки блока стоят и занимают в четыре раза больше одной клетки). Нет: мосты строят только инженеры."
 		}
 	}
 }

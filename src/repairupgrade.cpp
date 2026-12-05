@@ -50,6 +50,7 @@ static bool AutoTransfer_On;
 static bool AutoTransferButton_On;
 static bool ConstructorRoads_On;
 static bool ConstructorPlatforms_On;
+static bool ConstructorBridges_On;
 static bool AutoBulldozers_On;
 static bool AutoRepair_On;
 static bool AutoSupply_On;
@@ -76,6 +77,7 @@ static constexpr bool AutoTransfer_DefaultOn{false};
 static constexpr bool AutoTransferButton_DefaultOn{false};
 static constexpr bool ConstructorRoads_DefaultOn{false};
 static constexpr bool ConstructorPlatforms_DefaultOn{false};
+static constexpr bool ConstructorBridges_DefaultOn{false};
 static constexpr bool AutoBulldozers_DefaultOn{true};
 static constexpr bool AutoRepair_DefaultOn{true};
 static constexpr bool AutoSupply_DefaultOn{true};
@@ -103,6 +105,7 @@ void RepairUpgrade_InitOff() {
     AutoTransferButton_On = false;
     ConstructorRoads_On = false;
     ConstructorPlatforms_On = false;
+    ConstructorBridges_On = false;
     OriginalGame_On = OriginalGame_DefaultOn;
     /* not rules of the game but helps for the player: every game can have them, see the IsAvailable() functions */
     AutoBulldozers_On = AutoBulldozers_DefaultOn;
@@ -136,6 +139,7 @@ void RepairUpgrade_InitDefaults() {
         AutoTransferButton_On = AutoTransferButton_DefaultOn;
         ConstructorRoads_On = ConstructorRoads_DefaultOn;
         ConstructorPlatforms_On = ConstructorPlatforms_DefaultOn;
+        ConstructorBridges_On = ConstructorBridges_DefaultOn;
     }
 }
 
@@ -164,6 +168,7 @@ void RepairUpgrade_Init() {
         AutoTransferButton_On = ResourceManager_GetSettings()->GetNumericValue("auto_transfer_button") != 0;
         ConstructorRoads_On = ResourceManager_GetSettings()->GetNumericValue("constructor_roads") != 0;
         ConstructorPlatforms_On = ResourceManager_GetSettings()->GetNumericValue("constructor_platforms") != 0;
+        ConstructorBridges_On = ResourceManager_GetSettings()->GetNumericValue("constructor_bridges") != 0;
         OriginalGame_On = ResourceManager_GetSettings()->GetNumericValue("original_game") != 0;
     }
 
@@ -212,6 +217,7 @@ bool Rules_GetStoredSwitch(const char* key) {
                                       {"auto_transfer_button", &AutoTransferButton_On},
                                       {"constructor_roads", &ConstructorRoads_On},
                                       {"constructor_platforms", &ConstructorPlatforms_On},
+                                      {"constructor_bridges", &ConstructorBridges_On},
                                       {"auto_bulldozers", &AutoBulldozers_On},
                                       {"auto_repair", &AutoRepair_On},
                                       {"auto_supply", &AutoSupply_On},
@@ -288,6 +294,8 @@ bool ConstructorRoads_IsOn() { return Rules_IsOn(ConstructorRoads_On); }
 
 bool ConstructorPlatforms_IsOn() { return Rules_IsOn(ConstructorPlatforms_On); }
 
+bool ConstructorBridges_IsOn() { return Rules_IsOn(ConstructorBridges_On); }
+
 bool AutoBulldozers_IsOn() { return Rules_IsOn(AutoBulldozers_On); }
 
 bool AutoBulldozers_IsAvailable() { return !Remote_IsNetworkGame; }
@@ -348,6 +356,8 @@ void ConstructorRoads_SetOn(bool on) { ConstructorRoads_On = on; }
 
 void ConstructorPlatforms_SetOn(bool on) { ConstructorPlatforms_On = on; }
 
+void ConstructorBridges_SetOn(bool on) { ConstructorBridges_On = on; }
+
 void AutoBulldozers_SetOn(bool on) { AutoBulldozers_On = on; }
 
 bool RepairUpgrade_CanUpgrade(UnitInfo* repair_unit, UnitInfo* unit) {
@@ -395,6 +405,7 @@ std::string RepairUpgrade_SaveState() {
     data["auto_transfer_button"] = AutoTransferButton_On ? 1 : 0;
     data["constructor_roads"] = ConstructorRoads_On ? 1 : 0;
     data["constructor_platforms"] = ConstructorPlatforms_On ? 1 : 0;
+    data["constructor_bridges"] = ConstructorBridges_On ? 1 : 0;
     data["auto_bulldozers"] = AutoBulldozers_On ? 1 : 0;
     data["auto_repair"] = AutoRepair_On ? 1 : 0;
     data["auto_supply"] = AutoSupply_On ? 1 : 0;
@@ -433,6 +444,7 @@ bool RepairUpgrade_LoadState(const std::string& text) {
             AutoTransferButton_On = read("auto_transfer_button", AutoTransferButton_DefaultOn);
             ConstructorRoads_On = read("constructor_roads", ConstructorRoads_DefaultOn);
             ConstructorPlatforms_On = read("constructor_platforms", ConstructorPlatforms_DefaultOn);
+            ConstructorBridges_On = read("constructor_bridges", ConstructorBridges_DefaultOn);
             AutoBulldozers_On = read("auto_bulldozers", AutoBulldozers_DefaultOn);
             AutoRepair_On = read("auto_repair", AutoRepair_DefaultOn);
             AutoSupply_On = read("auto_supply", AutoSupply_DefaultOn);

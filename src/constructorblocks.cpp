@@ -30,7 +30,8 @@
 #include "units_manager.hpp"
 
 bool ConstructorBlocks_IsBlockType(ResourceID unit_type) {
-    return (unit_type == ROAD && ConstructorRoads_IsOn()) || (unit_type == WTRPLTFM && ConstructorPlatforms_IsOn());
+    return (unit_type == ROAD && ConstructorRoads_IsOn()) || (unit_type == WTRPLTFM && ConstructorPlatforms_IsOn()) ||
+           (unit_type == BRIDGE && ConstructorBridges_IsOn());
 }
 
 bool ConstructorBlocks_IsBlock(const UnitInfo* builder, ResourceID unit_type) {

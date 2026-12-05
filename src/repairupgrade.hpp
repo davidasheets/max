@@ -68,6 +68,7 @@ void AutoTransfer_SetOn(bool on);
 void AutoTransferButton_SetOn(bool on);
 void ConstructorRoads_SetOn(bool on);
 void ConstructorPlatforms_SetOn(bool on);
+void ConstructorBridges_SetOn(bool on);
 void AutoBulldozers_SetOn(bool on);
 
 /* Game rule: "Original game" ("original_game" in OPTIONS, the checkbox of the More Preferences dialog). While it is on,
@@ -196,12 +197,14 @@ bool RepairUpgrade_LoadState(const std::string& text);
  */
 [[nodiscard]] bool AutoTransferButton_IsOn();
 
-/* Game rules (items 152, 153): a constructor can build a 2x2 block of four roads ("constructor_roads") or four water
- * platforms ("constructor_platforms") in one go, see constructorblocks.hpp. Kept like the rules above, they work in
- * network games (the build order and the site go out as usual and every computer puts the four units in).
+/* Game rules (items 152, 153, 187): a constructor can build a 2x2 block of four roads ("constructor_roads"), four water
+ * platforms ("constructor_platforms") or four bridges ("constructor_bridges") in one go, see constructorblocks.hpp.
+ * Kept like the rules above, they work in network games (the build order and the site go out as usual and every
+ * computer puts the four units in).
  */
 [[nodiscard]] bool ConstructorRoads_IsOn();
 [[nodiscard]] bool ConstructorPlatforms_IsOn();
+[[nodiscard]] bool ConstructorBridges_IsOn();
 
 /* Game rule: a bulldozer of a human player has an Auto button, it then clears the debris it can see and brings the
  * material to a complex on its own ("auto_bulldozers" in OPTIONS), see taskautobulldozer.hpp. Saved with the rules
