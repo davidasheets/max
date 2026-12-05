@@ -160,7 +160,8 @@ def main():
             }
             for p in ("early", "mid", "late"):
                 pref = f"phase_{p}_"
-                p_obj = {k[len(pref):]: int(v) for k, v in ph.items() if k.startswith(pref) and int(v) >= 0}
+                p_obj = {k[len(pref):]: int(v) for k, v in ph.items()
+                         if k.startswith(pref) and not k.endswith("_until") and int(v) >= 0}
                 if p_obj:
                     nested[p] = p_obj
             base_arm["phases"] = nested
