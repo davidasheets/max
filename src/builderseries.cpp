@@ -41,19 +41,33 @@ std::vector<SeriesSite> BuilderSeries_GetLine(int32_t builder_x, int32_t builder
     }
 
     const int32_t across = (mouse_across < builder_across) ? builder_across - 1 : builder_across;
+    /* The mouse square is the far edge of the last site, so the sites keep the parity of the mouse and the first one
+     * covers the constructor's square from one side or the other (item 189): from 133 towards 131 the first site is
+     * 133-134, towards 130 it is 132-133. With the mouse on the constructor's square the site starts there.
+     */
+    const auto first_with_parity_of = [builder_along](int32_t lower_edge) {
+        return ((builder_along - lower_edge) % 2 == 0) ? builder_along : builder_along - 1;
+    };
     int32_t count;
     int32_t step;
     int32_t first;
 
-    if (mouse_along >= builder_along) {
+    if (mouse_along == builder_along) {
         first = builder_along;
         step = 2;
-        count = (mouse_along - builder_along) / 2 + 1;
+        count = 1;
+
+    } else if (mouse_along > builder_along) {
+        const int32_t last = mouse_along - 1;
+
+        first = first_with_parity_of(last);
+        step = 2;
+        count = (last - first) / 2 + 1;
 
     } else {
-        first = builder_along - 1;
+        first = first_with_parity_of(mouse_along);
         step = -2;
-        count = (first - mouse_along + 1) / 2 + 1;
+        count = (first - mouse_along) / 2 + 1;
     }
 
     count = std::min(count, BUILDERSERIES_MAX_LINE);

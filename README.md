@@ -689,7 +689,9 @@ With Constructor series (`constructor_series`, Controls, Unit actions; on by def
 to be on, so not in network games) the build menu of a constructor has the **Path** and **Square** buttons of the engineer
 for buildings and, with the rules above, road and platform blocks. After Path, the map shows the sites of the line, 2x2
 each, double frames that are green where the constructor can build and red where it cannot: the line runs from the
-constructor's square towards the mouse along x or y (up to 16 sites). After Square, the square under the mouse is a
+constructor's square towards the mouse along x or y (up to 16 sites) and ends on the mouse square: the first site covers
+the constructor's square from one side or the other, so moving the mouse by one square shifts the whole line by one.
+After Square, the square under the mouse is a
 corner of a 4x4 block that holds the constructor's square anywhere in it (up to 3 squares away along x and y; with the
 mouse in the constructor's row or column the block lies towards the larger coordinates); its four sites are built one
 after the other, going round, starting with the site the constructor stands on. The constructor builds the first site

@@ -60,6 +60,34 @@ TEST(BuilderSeriesTest, LineOfOneAndBesideTheLine) {
     EXPECT_TRUE(BuilderSeries_GetLine(10, 10, 20, 13).empty());
 }
 
+TEST(BuilderSeriesTest, LineEndsOnTheMouseSquare) {
+    /* item 189: constructor on 133,18 building west; towards 131 the first site covers 133-134 */
+    const auto west_odd = BuilderSeries_GetLine(133, 18, 131, 18);
+    ASSERT_EQ(west_odd.size(), 2u);
+    EXPECT_EQ(west_odd[0], (SeriesSite{133, 18}));
+    EXPECT_EQ(west_odd[1], (SeriesSite{131, 18}));
+
+    /* one square farther the line shifts: 132-133, 130-131 */
+    const auto west_even = BuilderSeries_GetLine(133, 18, 130, 18);
+    ASSERT_EQ(west_even.size(), 2u);
+    EXPECT_EQ(west_even[0], (SeriesSite{132, 18}));
+    EXPECT_EQ(west_even[1], (SeriesSite{130, 18}));
+
+    /* east: the mouse square is the right edge of the last site */
+    const auto east = BuilderSeries_GetLine(10, 10, 14, 10);
+    ASSERT_EQ(east.size(), 3u);
+    EXPECT_EQ(east[0], (SeriesSite{9, 10}));
+    EXPECT_EQ(east[2], (SeriesSite{13, 10}));
+
+    /* every line covers the constructor's square and the mouse square */
+    for (int32_t mouse = 2; mouse <= 18; ++mouse) {
+        const auto line = BuilderSeries_GetLine(10, 10, mouse, 10);
+
+        EXPECT_TRUE(BuilderSeries_Covers(line, 10, 10)) << mouse;
+        EXPECT_TRUE(BuilderSeries_Covers(line, mouse, 10)) << mouse;
+    }
+}
+
 TEST(BuilderSeriesTest, LineIsLimited) {
     EXPECT_EQ(BuilderSeries_GetLine(10, 10, 100, 10).size(), static_cast<size_t>(BUILDERSERIES_MAX_LINE));
 }

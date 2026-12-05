@@ -45,7 +45,9 @@ constexpr int32_t BUILDERSERIES_MAX_LINE{16};
 
 /* The sites of a line that starts at the constructor's square (\p builder) and reaches the square the mouse is on. The
  * line runs along x or along y, whichever the mouse is farther away in, and the mouse has to be in the two rows (or
- * columns) of the sites; a mouse on the first site is a line of one. Empty when the mouse is beside the line.
+ * columns) of the sites; a mouse on the first site is a line of one. Empty when the mouse is beside the line. The
+ * mouse square is the far edge of the last site: the first site covers the constructor's square on the side that
+ * gives that, so moving the mouse by one square shifts the whole line by one (item 189).
  */
 [[nodiscard]] std::vector<SeriesSite> BuilderSeries_GetLine(int32_t builder_x, int32_t builder_y, int32_t mouse_x,
                                                             int32_t mouse_y);
