@@ -1177,7 +1177,8 @@ bool TaskManageBuildings::PlanNextBuildJob() {
                 case AI_STRATEGY_DEFENSIVE:
                 case AI_STRATEGY_VANGUARD:
                 case AI_STRATEGY_APEX:
-                case AI_STRATEGY_SOVEREIGN: {
+                case AI_STRATEGY_SOVEREIGN:
+                case AI_STRATEGY_BUILDER: {
                     if (CreateBuildings(total_unit_count, LIGHTPLT, TASK_PRIORITY_BUILDING_EXPANSION)) {
                         return true;
                     }

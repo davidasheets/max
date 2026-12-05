@@ -94,6 +94,8 @@ const char* ChoosePlayerMenu_GetStrategyName(int32_t strategy) {
             return "Apex";
         case AI_STRATEGY_SOVEREIGN:
             return "Sovereign";
+        case AI_STRATEGY_BUILDER:
+            return "Builder";
         default:
             return _(d7f4);
     }

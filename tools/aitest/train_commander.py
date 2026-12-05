@@ -151,6 +151,19 @@ def main():
         with open(args.base_arm) as f:
             loaded = json.load(f)
         base_arm = {k: v for k, v in loaded.items() if k in ("economy", "research", "strategy", "switches", "phases")}
+        # Convert flat evolve best.json phases ("phase_early_factory_spare": 0) to autoplay's nested format
+        ph = base_arm.get("phases")
+        if isinstance(ph, dict) and any(k.startswith("phase_") for k in ph):
+            nested = {
+                "early_until": int(ph.get("phase_early_until", ph.get("early_until", 35))),
+                "mid_until": int(ph.get("phase_mid_until", ph.get("mid_until", 75))),
+            }
+            for p in ("early", "mid", "late"):
+                pref = f"phase_{p}_"
+                p_obj = {k[len(pref):]: int(v) for k, v in ph.items() if k.startswith(pref) and int(v) >= 0}
+                if p_obj:
+                    nested[p] = p_obj
+            base_arm["phases"] = nested
         base_arm.setdefault("switches", {"smart_strategy": 1, "counter_build": 1})
 
     if os.path.exists(state_path):

@@ -1930,6 +1930,7 @@ void* CreateContext(const ScriptType type) {
                             {"VANGUARD", AI_STRATEGY_VANGUARD},
                             {"APEX", AI_STRATEGY_APEX},
                             {"SOVEREIGN", AI_STRATEGY_SOVEREIGN},
+                            {"BUILDER", AI_STRATEGY_BUILDER},
                         });
             }
 

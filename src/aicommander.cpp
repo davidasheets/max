@@ -386,10 +386,43 @@ AiEconomyPhaseConfig BuildEvolvedPhaseConfig() {
     return phases;
 }
 
+/* elim144_rich evolution winner (g11_c11): 59% win rate vs Balanced (1v3, 250 turns, 576 games). */
+AiEconomyConfig BuildBuilderEconomyConfig() {
+    AiEconomyConfig cfg = AiEconomy_GetPresetConfig(AI_ECONOMY_PRESET_BALANCED);
+    cfg.values[AI_ECONOMY_MIN_MINES] = 1;
+    cfg.values[AI_ECONOMY_SURVEY_COORDINATION] = 1;
+    cfg.values[AI_ECONOMY_MINES_PER_FACTORY] = 2;
+    cfg.values[AI_ECONOMY_MATERIAL_PRIORITY] = 1;
+    cfg.values[AI_ECONOMY_BUILD_SPEED] = 1;
+    cfg.values[AI_ECONOMY_RADAR_COVER] = 1;
+    cfg.values[AI_ECONOMY_ATTACK_MARGIN] = 125;
+    cfg.values[AI_ECONOMY_FACTORY_SPARE] = 6;
+    return cfg;
+}
+
+AiResearchConfig BuildBuilderResearchConfig() {
+    AiResearchConfig cfg = AiResearch_GetPresetConfig(AI_RESEARCH_PRESET_BALANCED);
+    cfg.values[RESEARCH_TOPIC_SHOTS] = 125;
+    cfg.values[RESEARCH_TOPIC_RANGE] = 250;
+    return cfg;
+}
+
+AiEconomyPhaseConfig BuildBuilderPhaseConfig() {
+    AiEconomyPhaseConfig phases{};
+    phases.early_until = 35;
+    phases.mid_until = 60;
+    phases.early.values[AI_ECONOMY_FACTORY_SPARE] = 0;
+    phases.mid.values[AI_ECONOMY_BUILD_SPEED] = 0;
+    phases.mid.values[AI_ECONOMY_ECOSPHERES_EARLY] = 0;
+    phases.late.values[AI_ECONOMY_MINES_PER_FACTORY] = 3;
+    return phases;
+}
+
 }  // namespace
 
 bool AiCommander_IsEvolvedStrategy(int32_t strategy) {
-    return strategy == AI_STRATEGY_VANGUARD || strategy == AI_STRATEGY_APEX || strategy == AI_STRATEGY_SOVEREIGN;
+    return strategy == AI_STRATEGY_VANGUARD || strategy == AI_STRATEGY_APEX || strategy == AI_STRATEGY_SOVEREIGN ||
+           strategy == AI_STRATEGY_BUILDER;
 }
 
 void AiCommander_ApplyStrategyProfile(int32_t team, int32_t strategy, bool update_team_configs) {
@@ -403,18 +436,20 @@ void AiCommander_ApplyStrategyProfile(int32_t team, int32_t strategy, bool updat
         return;
     }
 
+    const bool is_builder = (strategy == AI_STRATEGY_BUILDER);
+
     if (update_team_configs) {
         AiEconomyTeamConfigs economy = AiEconomy_GetTeamConfigs();
         AiResearchTeamConfigs research = AiResearch_GetTeamConfigs();
 
-        economy.teams[team] = BuildEvolvedEconomyConfig();
-        research.teams[team] = BuildEvolvedResearchConfig();
+        economy.teams[team] = is_builder ? BuildBuilderEconomyConfig() : BuildEvolvedEconomyConfig();
+        research.teams[team] = is_builder ? BuildBuilderResearchConfig() : BuildEvolvedResearchConfig();
 
         AiEconomy_SetTeamConfigs(economy);
         AiResearch_SetTeamConfigs(research);
     }
 
-    AiEconomy_SetTeamPhaseConfig(team, BuildEvolvedPhaseConfig());
+    AiEconomy_SetTeamPhaseConfig(team, is_builder ? BuildBuilderPhaseConfig() : BuildEvolvedPhaseConfig());
 
     if (strategy == AI_STRATEGY_APEX) {
         AiCommanderPolicy policy{};
@@ -438,7 +473,11 @@ void AiCommander_ApplyStrategySettings(int32_t team, int32_t strategy) {
         return;
     }
 
-    if (AiCommander_IsEvolvedStrategy(strategy) || strategy == AI_STRATEGY_EVOLVED_RANDOM) {
+    if (strategy == AI_STRATEGY_BUILDER) {
+        AiEconomy_SetSettingsConfig(BuildBuilderEconomyConfig(), team);
+        AiResearch_SetSettingsConfig(BuildBuilderResearchConfig(), team);
+
+    } else if (AiCommander_IsEvolvedStrategy(strategy) || strategy == AI_STRATEGY_EVOLVED_RANDOM) {
         AiEconomy_SetSettingsConfig(BuildEvolvedEconomyConfig(), team);
         AiResearch_SetSettingsConfig(BuildEvolvedResearchConfig(), team);
     }

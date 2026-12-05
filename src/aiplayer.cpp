@@ -114,7 +114,8 @@ void AiPlayer::UpdateWeightTables() {
         case AI_STRATEGY_FORTRESS:
         case AI_STRATEGY_VANGUARD:
         case AI_STRATEGY_APEX:
-        case AI_STRATEGY_SOVEREIGN: {
+        case AI_STRATEGY_SOVEREIGN:
+        case AI_STRATEGY_BUILDER: {
             RebuildWeightTables(GUNTURRT, 3);
             RebuildWeightTables(ANTIMSSL, 3);
             RebuildWeightTables(ANTIAIR, 3);
@@ -1215,7 +1216,9 @@ WeightTable AiPlayer::GetWeightTable(ResourceID unit_type) {
                 table += weight_table_commando;
             }
 
-            const bool counter_build = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_COUNTER_BUILD, 0) != 0;
+            const bool counter_build =
+        (strategy == AI_STRATEGY_BUILDER && !Autoplay_IsOn()) ||
+        (Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_COUNTER_BUILD, 0) != 0);
 
             for (auto it = spotted_units.Begin(), it_end = spotted_units.End(); it != it_end; ++it) {
                 UnitInfo* spotted = (*it).GetUnit();
@@ -1339,7 +1342,8 @@ int32_t AiPlayer::SelectTeamClan() {
         case AI_STRATEGY_FORTRESS:
         case AI_STRATEGY_VANGUARD:
         case AI_STRATEGY_APEX:
-        case AI_STRATEGY_SOVEREIGN: {
+        case AI_STRATEGY_SOVEREIGN:
+        case AI_STRATEGY_BUILDER: {
             if (Randomizer_Generate(7)) {
                 team_clan = TEAM_CLAN_7_KNIGHTS;
 
@@ -1428,6 +1432,7 @@ void AiPlayer::RollGreenhouseRatio() {
         case AI_STRATEGY_VANGUARD:
         case AI_STRATEGY_APEX:
         case AI_STRATEGY_SOVEREIGN:
+        case AI_STRATEGY_BUILDER:
         case AI_STRATEGY_AIR:
         case AI_STRATEGY_SEA: {
             greenhouse_ratio = Randomizer_Generate(6) + 7;
@@ -1468,7 +1473,8 @@ void AiPlayer::RollMinefieldDensity() {
             case AI_STRATEGY_FORTRESS:
             case AI_STRATEGY_VANGUARD:
             case AI_STRATEGY_APEX:
-            case AI_STRATEGY_SOVEREIGN: {
+            case AI_STRATEGY_SOVEREIGN:
+            case AI_STRATEGY_BUILDER: {
                 minefield_density = (Randomizer_Generate(7) + Randomizer_Generate(7)) * 12;
             } break;
 
@@ -1597,7 +1603,8 @@ void AiPlayer::RollTeamMissionSupplies(int32_t clan) {
         case AI_STRATEGY_DEFENSIVE:
         case AI_STRATEGY_VANGUARD:
         case AI_STRATEGY_APEX:
-        case AI_STRATEGY_SOVEREIGN: {
+        case AI_STRATEGY_SOVEREIGN:
+        case AI_STRATEGY_BUILDER: {
             if (clan != TEAM_CLAN_AXIS_INC) {
                 AddUnitToTeamMissionSupplies(ENGINEER, 0);
             }
@@ -2010,7 +2017,8 @@ SmartObjectArray<BuildOrder> AiPlayer::ChooseStrategicBuildOrders(bool mode) {
             case AI_STRATEGY_FORTRESS:
             case AI_STRATEGY_VANGUARD:
             case AI_STRATEGY_APEX:
-            case AI_STRATEGY_SOVEREIGN: {
+            case AI_STRATEGY_SOVEREIGN:
+            case AI_STRATEGY_BUILDER: {
                 AddBuildOrder(&build_orders, player_team, ANTIMSSL, ATTRIB_RANGE);
                 AddBuildOrder(&build_orders, player_team, ANTIMSSL, ATTRIB_ATTACK);
 
@@ -2417,8 +2425,9 @@ void AiPlayer::SetStrategy(int32_t new_strategy) {
     new_strategy = std::clamp(new_strategy, static_cast<int32_t>(AI_STRATEGY_RANDOM), AI_STRATEGY_MAX - 1);
 
     if (new_strategy == AI_STRATEGY_EVOLVED_RANDOM) {
-        static constexpr uint8_t kEvolved[] = {AI_STRATEGY_VANGUARD, AI_STRATEGY_APEX, AI_STRATEGY_SOVEREIGN};
-        new_strategy = kEvolved[Randomizer_Generate(3)];
+        static constexpr uint8_t kEvolved[] = {AI_STRATEGY_VANGUARD, AI_STRATEGY_APEX, AI_STRATEGY_SOVEREIGN,
+                                               AI_STRATEGY_BUILDER};
+        new_strategy = kEvolved[Randomizer_Generate(static_cast<int32_t>(std::size(kEvolved)))];
     }
 
     if (new_strategy == strategy || (new_strategy == AI_STRATEGY_RANDOM && !need_init)) {
@@ -4291,9 +4300,10 @@ bool AiPlayer::SelectStrategy() {
     }
 
     if (strategy == AI_STRATEGY_EVOLVED_RANDOM) {
-        static constexpr uint8_t kEvolved[] = {AI_STRATEGY_VANGUARD, AI_STRATEGY_APEX, AI_STRATEGY_SOVEREIGN};
-        static constexpr const char* kEvolvedNames[] = {"Vanguard", "Apex", "Sovereign"};
-        const uint32_t pick = Randomizer_Generate(3);
+        static constexpr uint8_t kEvolved[] = {AI_STRATEGY_VANGUARD, AI_STRATEGY_APEX, AI_STRATEGY_SOVEREIGN,
+                                               AI_STRATEGY_BUILDER};
+        static constexpr const char* kEvolvedNames[] = {"Vanguard", "Apex", "Sovereign", "Builder"};
+        const uint32_t pick = Randomizer_Generate(static_cast<int32_t>(std::size(kEvolved)));
         strategy = kEvolved[pick];
         SDL_Log("AI: team %i Evolved Auto chose %s.", player_team, kEvolvedNames[pick]);
     }
