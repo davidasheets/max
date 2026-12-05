@@ -26,7 +26,9 @@ scoped work to Sonnet subagents. They capture how the previous session worked an
   auto units, displays, panels, keys, settings menus, AI controls, AI behaviour, bug fixes, saving, speed, test tools,
   still open). David asked (2026-11-17) that it is kept up to date: every commit that changes what a player, the AI or
   the test tools do updates `changes.md` in the same commit (or the commit right after it). Roadmap-only commits need
-  no entry. Move items from "Still open" when they are done. `changes.md` describes only the final state compared with
+  no entry. Move items from "Still open" when they are done. `changes.md` is David's basis for discussing the
+  branch with klei1984: the exception to the final-state rule is section "Implemented and later removed during merges",
+  which keeps features of ours removed or superseded by a klei1984 merge (David 2026-12-05). Otherwise `changes.md` describes only the final state compared with
   the original game, never the history of the branch: change an entry when its feature changes (no "once read",
   "no longer", "now"), and do not list fixes of bugs that this branch itself introduced; only bugs of the original game
   go under Bug fixes. For every bug fixed, decide by reading the code and the history (no test needed) whether it
@@ -42,6 +44,10 @@ scoped work to Sonnet subagents. They capture how the previous session worked an
   `tools/aitest/run.py` plays results of another version again (the analysis scripts leave them out). Raise it in
   every commit that changes what the computer players do in a test game (AI code, AI settings defaults, game rules the
   AI plays by, the autoplay setup); not for speed-only changes that keep the metrics identical.
+  David 2026-12-05: do NOT raise it without his go-ahead (he runs tests with the current version). When a commit
+  would need a raise, leave the value, say so in the report, and keep reminding him in later reports until he says
+  to raise it. Pending since 2026-12-05: ec5178e6 (evolved strategies), c5491f90 (stealth sidestep), 22d5bf7a
+  (ZoneWalker clamp for radar evaluation).
 - Item numbers (1-191 so far) are shared vocabulary with David; keep using them. Open items and plans:
   `docs/plans/ROADMAP.md`, `docs/plans/items-40-43.md` (a copy is in the claude.ai project as claude/items-40-43-plan.md).
 
