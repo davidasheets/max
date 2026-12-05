@@ -81,6 +81,7 @@ public:
     virtual void Draw();
     /* the name of a unit type in the list, its singular name unless a selector shows another */
     [[nodiscard]] virtual std::string GetItemName(ResourceID unit_type) const;
+    [[nodiscard]] virtual std::string GetItemNameAt(uint32_t index) const;
 };
 
 #endif /* UNITTYPESELECTOR_HPP */

@@ -21,7 +21,11 @@
 
 #include "constructorblocks.hpp"
 
+#include <nlohmann/json.hpp>
+#include <set>
+
 #include "access.hpp"
+#include "builder.hpp"
 #include "hash.hpp"
 #include "repairupgrade.hpp"
 #include "resource_manager.hpp"
@@ -79,4 +83,116 @@ bool ConstructorBlocks_CanLeaveTo(UnitInfo* builder, int32_t grid_x, int32_t gri
     Hash_MapHash.Add(builder);
 
     return result;
+}
+
+namespace {
+std::set<uint16_t> AutoRoadBridge_Units;
+}
+
+bool AutoRoadBridge_IsAvailable(const UnitInfo* builder) {
+    if (!builder || UnitsManager_TeamInfo[builder->team].team_type != TEAM_TYPE_PLAYER) {
+        return false;
+    }
+
+    if (!Builder_IsBuildable(builder->team, ROAD) || !Builder_IsBuildable(builder->team, BRIDGE)) {
+        return false;
+    }
+
+    if (builder->GetUnitType() == ENGINEER) {
+        return true;
+    }
+
+    if (builder->GetUnitType() == CONSTRCT) {
+        return ConstructorRoads_IsOn() && ConstructorBridges_IsOn();
+    }
+
+    return false;
+}
+
+void AutoRoadBridge_SetActive(const UnitInfo* builder, bool active) {
+    if (!builder) {
+        return;
+    }
+
+    if (active) {
+        AutoRoadBridge_Units.insert(builder->GetId());
+    } else {
+        AutoRoadBridge_Units.erase(builder->GetId());
+    }
+}
+
+bool AutoRoadBridge_IsActive(const UnitInfo* builder) {
+    return builder && AutoRoadBridge_Units.find(builder->GetId()) != AutoRoadBridge_Units.end();
+}
+
+void AutoRoadBridge_Clear() { AutoRoadBridge_Units.clear(); }
+
+ResourceID AutoRoadBridge_GetTypeForSquare(int32_t grid_x, int32_t grid_y) {
+    const uint8_t surface = Access_GetModifiedSurfaceType(grid_x, grid_y);
+
+    if (surface & ResourceManager_GetUnit(ROAD).GetLandType()) {
+        return ROAD;
+    }
+
+    if (surface & ResourceManager_GetUnit(BRIDGE).GetLandType()) {
+        return BRIDGE;
+    }
+
+    return ROAD;
+}
+
+bool AutoRoadBridge_IsSquareAccessible(uint16_t team, int32_t grid_x, int32_t grid_y) {
+    if (grid_x < 0 || grid_y < 0 || grid_x >= ResourceManager_MapSize.x || grid_y >= ResourceManager_MapSize.y) {
+        return false;
+    }
+
+    if (Access_GetModifiedSurfaceType(grid_x, grid_y) == SURFACE_TYPE_AIR) {
+        return false;
+    }
+
+    return Access_IsAccessible(ROAD, team, grid_x, grid_y, AccessModifier_SameClassBlocks) ||
+           Access_IsAccessible(BRIDGE, team, grid_x, grid_y, AccessModifier_SameClassBlocks);
+}
+
+bool AutoRoadBridge_IsSiteAccessible(uint16_t team, int32_t grid_x, int32_t grid_y) {
+    if (grid_x < 0 || grid_y < 0 || grid_x > ResourceManager_MapSize.x - 2 || grid_y > ResourceManager_MapSize.y - 2) {
+        return false;
+    }
+
+    return AutoRoadBridge_IsSquareAccessible(team, grid_x, grid_y) &&
+           AutoRoadBridge_IsSquareAccessible(team, grid_x + 1, grid_y) &&
+           AutoRoadBridge_IsSquareAccessible(team, grid_x, grid_y + 1) &&
+           AutoRoadBridge_IsSquareAccessible(team, grid_x + 1, grid_y + 1);
+}
+
+std::string AutoRoadBridge_SaveState() {
+    nlohmann::json arr = nlohmann::json::array();
+
+    for (const uint16_t id : AutoRoadBridge_Units) {
+        arr.push_back(id);
+    }
+
+    return arr.dump();
+}
+
+bool AutoRoadBridge_LoadState(const std::string& text) {
+    AutoRoadBridge_Clear();
+
+    try {
+        const auto arr = nlohmann::json::parse(text);
+
+        if (!arr.is_array()) {
+            return false;
+        }
+
+        for (const auto& entry : arr) {
+            if (entry.is_number_integer()) {
+                AutoRoadBridge_Units.insert(static_cast<uint16_t>(entry.get<int32_t>()));
+            }
+        }
+    } catch (...) {
+        return false;
+    }
+
+    return true;
 }

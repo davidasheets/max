@@ -23,6 +23,7 @@
 #define CONSTRUCTORBLOCKS_HPP
 
 #include <cstdint>
+#include <string>
 
 #include "resourcetable.hpp"
 
@@ -63,5 +64,19 @@ constexpr int32_t CONSTRUCTORBLOCKS_SQUARES{4};
  * to it, that the constructor can stand on (its own square counts as free).
  */
 [[nodiscard]] bool ConstructorBlocks_CanLeaveTo(UnitInfo* builder, int32_t grid_x, int32_t grid_y);
+
+/* item 186 (+ 187 "Road/Bridge (2x2)" label): auto-terrain Road/Bridge build mode for human Engineers and
+ * Constructors (when constructor roads and bridges rules are both on). Automatically builds ROAD on land squares and
+ * BRIDGE on water squares so a single continuous path/line/square build or 2x2 shoreline block crosses mixed terrain.
+ */
+[[nodiscard]] bool AutoRoadBridge_IsAvailable(const UnitInfo* builder);
+void AutoRoadBridge_SetActive(const UnitInfo* builder, bool active);
+[[nodiscard]] bool AutoRoadBridge_IsActive(const UnitInfo* builder);
+void AutoRoadBridge_Clear();
+[[nodiscard]] ResourceID AutoRoadBridge_GetTypeForSquare(int32_t grid_x, int32_t grid_y);
+[[nodiscard]] bool AutoRoadBridge_IsSquareAccessible(uint16_t team, int32_t grid_x, int32_t grid_y);
+[[nodiscard]] bool AutoRoadBridge_IsSiteAccessible(uint16_t team, int32_t grid_x, int32_t grid_y);
+[[nodiscard]] std::string AutoRoadBridge_SaveState();
+bool AutoRoadBridge_LoadState(const std::string& text);
 
 #endif /* CONSTRUCTORBLOCKS_HPP */

@@ -39,6 +39,8 @@
 #include "autotransfer.hpp"
 #include "autounits.hpp"
 #include "buildmenu.hpp"
+#include "buildingsets.hpp"
+#include "constructorblocks.hpp"
 #include "constructorseries.hpp"
 #include "controlgroups.hpp"
 #include "economyreport.hpp"
@@ -515,6 +517,8 @@ void Ai_Init() {
     SentryFire_Clear();
     AutoTransfer_Clear();
     ConstructorSeries_Clear();
+    AutoRoadBridge_Clear();
+    BuildingSets_ClearActive();
     ResearchBalance_Clear();
     ReportMenu_ClearState();
     /* the turn overview of an earlier game in this session must not show in a new one (item 57) */

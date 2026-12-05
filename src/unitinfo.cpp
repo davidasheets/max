@@ -36,6 +36,7 @@
 #include "buildmenu.hpp"
 #include "cargo.hpp"
 #include "constructorblocks.hpp"
+#include "constructorseries.hpp"
 #include "cursor.hpp"
 #include "drawmap.hpp"
 #include "fileteams.hpp"
@@ -1804,12 +1805,23 @@ void UnitInfo::ClearBuildListAndPath() {
     ORDER_LOG_WRITE(this);
 
     build_list.Clear();
+
+    if (!ConstructorSeries_IsActive(this)) {
+        AutoRoadBridge_SetActive(this, false);
+    }
 }
 
 void UnitInfo::Build() {
     ResourceID build_unit_type;
 
     build_unit_type = *build_list[0];
+
+    /* item 186: resolve Road/Bridge for the square the engineer just stepped onto */
+    if (AutoRoadBridge_IsActive(this)) {
+        build_unit_type = AutoRoadBridge_GetTypeForSquare(grid_x, grid_y);
+        *build_list[0] = build_unit_type;
+    }
+
     orders = ORDER_BUILD;
     ORDER_LOG_WRITE_HERE(this);
 
@@ -3742,19 +3754,25 @@ void UnitInfo::SpawnNewUnit() {
 
             const Point site(utility_unit->grid_x, utility_unit->grid_y);
             const bool is_block = ConstructorBlocks_IsBlock(this, GetConstructedUnitType());
+            const bool auto_rb = AutoRoadBridge_IsActive(this);
             std::vector<SmartPointer<UnitInfo>> block_units;
 
-            utility_unit =
-                UnitsManager_DeployUnit(GetConstructedUnitType(), team, nullptr, site.x, site.y, 0, false, true);
+            const ResourceID first_type =
+                auto_rb ? AutoRoadBridge_GetTypeForSquare(site.x, site.y) : GetConstructedUnitType();
 
-            /* a block of roads or platforms (items 152, 153) is four units, one on each square of the site */
+            utility_unit = UnitsManager_DeployUnit(first_type, team, nullptr, site.x, site.y, 0, false, true);
+
+            /* a block of roads or platforms (items 152, 153, 186/187) is four units, one on each square of the site */
             if (is_block) {
                 for (int32_t offset_y = 0; offset_y < 2; ++offset_y) {
                     for (int32_t offset_x = 0; offset_x < 2; ++offset_x) {
                         if (offset_x || offset_y) {
-                            block_units.push_back(UnitsManager_DeployUnit(GetConstructedUnitType(), team, nullptr,
-                                                                          site.x + offset_x, site.y + offset_y, 0,
-                                                                          false, true));
+                            const ResourceID sq_type =
+                                auto_rb ? AutoRoadBridge_GetTypeForSquare(site.x + offset_x, site.y + offset_y)
+                                        : GetConstructedUnitType();
+
+                            block_units.push_back(UnitsManager_DeployUnit(sq_type, team, nullptr, site.x + offset_x,
+                                                                          site.y + offset_y, 0, false, true));
                         }
                     }
                 }

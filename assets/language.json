@@ -15576,6 +15576,86 @@
             "it-IT": "Rapporto di bug %s salvato in:\n%s\nFile di crash: %s",
             "es-ES": "Informe de error %s guardado en:\n%s\nArchivo de fallo: %s",
             "ru-RU": "Отчёт об ошибке %s сохранён в:\n%s\nФайл сбоя: %s"
+        },
+        "df0d": {
+            "en-US": "Road/Bridge",
+            "fr-FR": "Route/Pont",
+            "de-DE": "Straße/Brücke",
+            "it-IT": "Strada/Ponte",
+            "es-ES": "Camino/Puente",
+            "ru-RU": "Дорога/Мост"
+        },
+        "df0e": {
+            "en-US": "Road/Bridge (2x2)",
+            "fr-FR": "Route/Pont (2x2)",
+            "de-DE": "Straße/Brücke (2x2)",
+            "it-IT": "Strada/Ponte (2x2)",
+            "es-ES": "Camino/Puente (2x2)",
+            "ru-RU": "Дорога/Мост (2x2)"
+        },
+        "df0f": {
+            "en-US": "Sets",
+            "fr-FR": "Plans",
+            "de-DE": "Sets",
+            "it-IT": "Set",
+            "es-ES": "Sets",
+            "ru-RU": "Наборы"
+        },
+        "df10": {
+            "en-US": "Recording building set: select buildings in order, then press %s again to save.",
+            "fr-FR": "Enregistrement du plan : sélectionnez les bâtiments dans l'ordre, puis appuyez sur %s pour enregistrer.",
+            "de-DE": "Gebäude-Set wird aufgezeichnet: Gebäude der Reihe nach wählen, dann erneut %s zum Speichern drücken.",
+            "it-IT": "Registrazione set edifici: seleziona gli edifici in ordine, poi premi di nuovo %s per salvare.",
+            "es-ES": "Grabando set de edificios: selecciona los edificios en orden y pulsa %s de nuevo para guardar.",
+            "ru-RU": "Запись набора зданий: выберите здания по порядку, затем снова нажмите %s для сохранения."
+        },
+        "df11": {
+            "en-US": "Added %s (#%d) to building set.",
+            "fr-FR": "%s (#%d) ajouté au plan de construction.",
+            "de-DE": "%s (#%d) zum Gebäude-Set hinzugefügt.",
+            "it-IT": "Aggiunto %s (#%d) al set di edifici.",
+            "es-ES": "Añadido %s (#%d) al set de edificios.",
+            "ru-RU": "Добавлено %s (#%d) в набор зданий."
+        },
+        "df12": {
+            "en-US": "Building set recording cancelled.",
+            "fr-FR": "Enregistrement du plan annulé.",
+            "de-DE": "Aufzeichnung des Gebäude-Sets abgebrochen.",
+            "it-IT": "Registrazione del set di edifici annullata.",
+            "es-ES": "Grabación del set de edificios cancelada.",
+            "ru-RU": "Запись набора зданий отменена."
+        },
+        "df13": {
+            "en-US": "Saved building set \"%s\" (%d buildings).",
+            "fr-FR": "Plan \"%s\" enregistré (%d bâtiments).",
+            "de-DE": "Gebäude-Set \"%s\" gespeichert (%d Gebäude).",
+            "it-IT": "Salvato set \"%s\" (%d edifici).",
+            "es-ES": "Set \"%s\" guardado (%d edificios).",
+            "ru-RU": "Набор зданий \"%s\" сохранён (%d зданий)."
+        },
+        "df14": {
+            "en-US": "Enter a name for this building set:",
+            "fr-FR": "Entrez un nom pour ce plan de construction :",
+            "de-DE": "Name für dieses Gebäude-Set eingeben:",
+            "it-IT": "Inserisci un nome per questo set di edifici:",
+            "es-ES": "Introduce un nombre para este set de edificios:",
+            "ru-RU": "Введите название для этого набора зданий:"
+        },
+        "df15": {
+            "en-US": "Record building set",
+            "fr-FR": "Enregistrer un plan",
+            "de-DE": "Gebäude-Set aufnehmen",
+            "it-IT": "Registra set edifici",
+            "es-ES": "Grabar set de edificios",
+            "ru-RU": "Запись набора зданий"
+        },
+        "df16": {
+            "en-US": "Press to start recording a custom building set by selecting existing buildings in order; press again to name and save it.",
+            "fr-FR": "Appuyez pour enregistrer un plan en sélectionnant des bâtiments existants dans l'ordre ; appuyez à nouveau pour le nommer et le sauvegarder.",
+            "de-DE": "Drücken, um ein Gebäude-Set durch Auswählen vorhandener Gebäude aufzuzeichnen; erneut drücken zum Benennen und Speichern.",
+            "it-IT": "Premi per registrare un set selezionando edifici esistenti in ordine; premi di nuovo per nominarlo e salvarlo.",
+            "es-ES": "Pulsa para grabar un set seleccionando edificios existentes en orden; pulsa de nuevo para nombrarlo y guardarlo.",
+            "ru-RU": "Нажмите, чтобы начать запись набора зданий, выбирая постройки по порядку; нажмите снова, чтобы назвать и сохранить."
         }
     }
 }

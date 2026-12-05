@@ -203,15 +203,18 @@ std::vector<SeriesSite> ConstructorSeries_GetRemainingSites(const UnitInfo* unit
 
 void ConstructorSeries_End(const UnitInfo* unit) {
     std::erase_if(ConstructorSeries_List, [unit](const Series& series) { return series.unit_id == unit->GetId(); });
+    AutoRoadBridge_SetActive(unit, false);
 }
 
 bool ConstructorSeries_AreSitesFree(UnitInfo* unit, ResourceID unit_type, const std::vector<SeriesSite>& sites) {
     bool result = true;
+    const bool auto_rb = AutoRoadBridge_IsActive(unit);
 
     Hash_MapHash.Remove(unit);
 
     for (const auto& site : sites) {
-        if (!UnitsManager_IsAccessible(unit->team, unit_type, site.x, site.y)) {
+        if (!(auto_rb ? AutoRoadBridge_IsSiteAccessible(unit->team, site.x, site.y)
+                      : UnitsManager_IsAccessible(unit->team, unit_type, site.x, site.y))) {
             result = false;
             break;
         }

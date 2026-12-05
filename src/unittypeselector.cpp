@@ -318,8 +318,9 @@ void UnitTypeSelector::Draw() {
     for (int32_t i = 0; i < max_item_count && i + page_min_index < unit_types.GetCount(); ++i) {
         const ResourceID unit_type = *unit_types[page_min_index + i];
 
-        ReportStats_DrawListItem(window_info.buffer, window_info.width, unit_type, GetItemName(unit_type).c_str(), 0,
-                                 i * 32, width, 0xA2);
+        ReportStats_DrawListItem(window_info.buffer, window_info.width, unit_type,
+                                 GetItemNameAt(static_cast<uint32_t>(page_min_index + i)).c_str(), 0, i * 32, width,
+                                 0xA2);
     }
 
     if (unit_types.GetCount() && (page_max_index >= page_min_index) &&
@@ -354,6 +355,8 @@ int64_t UnitTypeSelector::GetPageMaxIndex() const { return page_max_index; }
 std::string UnitTypeSelector::GetItemName(ResourceID unit_type) const {
     return std::string(ResourceManager_GetUnit(unit_type).GetSingularName());
 }
+
+std::string UnitTypeSelector::GetItemNameAt(uint32_t index) const { return GetItemName(*unit_types[index]); }
 
 /* Marks \p unit_type in the list and scrolls to it, without the selection event. \return false if it is not listed. */
 bool UnitTypeSelector::SelectUnitType(ResourceID unit_type) {

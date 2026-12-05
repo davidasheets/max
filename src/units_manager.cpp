@@ -1949,15 +1949,20 @@ uint32_t UnitsManager_MoveUnitAndParent(UnitInfo* unit, int32_t grid_x, int32_t 
         unit_type = parent->GetConstructedUnitType();
     }
 
+    const bool auto_rb = parent != nullptr && AutoRoadBridge_IsActive(&*parent);
+
     if (ResourceManager_GetUnit(unit->GetUnitType()).GetFlags() & BUILDING) {
-        result = UnitsManager_IsAccessible(unit->team, unit_type, grid_x, grid_y);
+        result = auto_rb ? AutoRoadBridge_IsSiteAccessible(unit->team, grid_x, grid_y)
+                         : UnitsManager_IsAccessible(unit->team, unit_type, grid_x, grid_y);
 
     } else {
         if (Access_GetModifiedSurfaceType(grid_x, grid_y) == SURFACE_TYPE_AIR) {
             result = 0;
 
         } else {
-            result = Access_IsAccessible(unit_type, unit->team, grid_x, grid_y, AccessModifier_SameClassBlocks);
+            result = auto_rb ? AutoRoadBridge_IsSquareAccessible(unit->team, grid_x, grid_y)
+                             : Access_IsAccessible(unit_type, unit->team, grid_x, grid_y,
+                                                   AccessModifier_SameClassBlocks);
         }
     }
 
@@ -4724,6 +4729,13 @@ void UnitsManager_BuildClearing(UnitInfo* unit, bool mode) {
 
 void UnitsManager_BuildNext(UnitInfo* unit) {
     ResourceID unit_type = *unit->GetBuildList()[0];
+
+    /* item 186: in Road/Bridge auto-terrain mode, resolve the next tile's type before checking cost/turns */
+    if (AutoRoadBridge_IsActive(unit)) {
+        unit_type = AutoRoadBridge_GetTypeForSquare(unit->grid_x, unit->grid_y);
+        *unit->GetBuildList()[0] = unit_type;
+    }
+
     int32_t turns_to_build = BuildMenu_GetTurnsToBuild(unit_type, unit->team, unit->GetUnitType());
 
     /* item 184: wait until after turn-start material collection before auto-transferring or aborting a path build */
@@ -5985,14 +5997,19 @@ bool UnitsManager_IssueBuildOrder(UnitInfo* unit, int16_t* grid_x, int16_t* grid
     } else {
         Hash_MapHash.Remove(unit);
 
+        const bool auto_rb = AutoRoadBridge_IsActive(unit);
+
         if (ConstructorBlocks_IsLargeSite(unit, unit_type)) {
-            result = UnitsManager_IsAccessible(team, unit_type, *grid_x, *grid_y) ||
-                     UnitsManager_IsAccessible(team, unit_type, *grid_x, --*grid_y) ||
-                     UnitsManager_IsAccessible(team, unit_type, --*grid_x, *grid_y) ||
-                     UnitsManager_IsAccessible(team, unit_type, *grid_x, ++*grid_y);
+            const auto site_ok = [&](int32_t sx, int32_t sy) {
+                return auto_rb ? AutoRoadBridge_IsSiteAccessible(team, sx, sy)
+                               : UnitsManager_IsAccessible(team, unit_type, sx, sy);
+            };
+            result = site_ok(*grid_x, *grid_y) || site_ok(*grid_x, --*grid_y) || site_ok(--*grid_x, *grid_y) ||
+                     site_ok(*grid_x, ++*grid_y);
 
         } else {
-            result = Access_IsAccessible(unit_type, team, *grid_x, *grid_y, AccessModifier_SameClassBlocks);
+            result = auto_rb ? AutoRoadBridge_IsSquareAccessible(team, *grid_x, *grid_y)
+                             : Access_IsAccessible(unit_type, team, *grid_x, *grid_y, AccessModifier_SameClassBlocks);
         }
 
         Hash_MapHash.Add(unit);

@@ -53,6 +53,8 @@ enum HotkeyAction : int32_t {
     HOTKEY_GROUP_SELECT,
     /* opens the key list (keylistmenu.hpp) once for every press, F9 by default (item 162) */
     HOTKEY_KEY_LIST,
+    /* records a custom building set / blueprint (buildingsets.hpp), F10 by default (item 191) */
+    HOTKEY_BUILDING_SET,
     HOTKEY_COUNT
 };
 

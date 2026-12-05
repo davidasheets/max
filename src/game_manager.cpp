@@ -41,6 +41,7 @@
 #include "autoplay.hpp"
 #include "autounits.hpp"
 #include "bugreport.hpp"
+#include "buildingsets.hpp"
 #include "builderpickup.hpp"
 #include "buildmenu.hpp"
 #include "cargomenu.hpp"
@@ -6982,11 +6983,14 @@ bool GameManager_IsSquareBuildAccessible(UnitInfo* unit, int32_t grid_x, int32_t
     Hash_MapHash.Remove(&*GameManager_TempTape);
     Hash_MapHash.Remove(unit);
 
+    const bool auto_rb = AutoRoadBridge_IsActive(unit);
+
     for (int32_t y = grid_y; y <= grid_y + 1 && result; ++y) {
         for (int32_t x = grid_x; x <= grid_x + 1 && result; ++x) {
             if (x < 0 || y < 0 || x >= ResourceManager_MapSize.x || y >= ResourceManager_MapSize.y ||
                 Access_GetModifiedSurfaceType(x, y) == SURFACE_TYPE_AIR ||
-                !Access_IsAccessible(unit_type, unit->team, x, y, AccessModifier_SameClassBlocks)) {
+                !(auto_rb ? AutoRoadBridge_IsSquareAccessible(unit->team, x, y)
+                          : Access_IsAccessible(unit_type, unit->team, x, y, AccessModifier_SameClassBlocks))) {
                 result = false;
             }
         }
@@ -7886,6 +7890,7 @@ bool GameManager_ProcessTick(bool render_screen) {
     MoveUnits_ProcessStartOfTurn();
     FactoryRally_Tick();
     ConstructorSeries_Tick();
+    BuildingSets_Tick();
     AutoHistory_Tick();
 
     if (GameManager_SyncTurnTimer()) {
@@ -8180,6 +8185,30 @@ void GameManager_ProcessKey() {
         }
 
         was_key_list_key_active = is_key_list_key_active;
+    }
+
+    /* item 191: custom building set recording hotkey and selection observer */
+    {
+        static bool was_bset_key_active = false;
+        static uint16_t last_recorded_id = 0;
+        const bool is_bset_key_active = Hotkeys_IsActive(HOTKEY_BUILDING_SET);
+
+        if (is_bset_key_active && !was_bset_key_active && GameManager_IsMainMenuEnabled &&
+            GameManager_GameState != GAME_STATE_7_SITE_SELECT && !Autoplay_IsOn()) {
+            BuildingSets_ToggleRecording(GameManager_SelectedUnit ? &*GameManager_SelectedUnit : nullptr);
+            last_recorded_id =
+                (BuildingSets_IsRecording() && GameManager_SelectedUnit) ? GameManager_SelectedUnit->GetId() : 0;
+        }
+
+        was_bset_key_active = is_bset_key_active;
+
+        if (BuildingSets_IsRecording() && GameManager_SelectedUnit != nullptr &&
+            GameManager_SelectedUnit->GetId() != last_recorded_id) {
+            last_recorded_id = GameManager_SelectedUnit->GetId();
+            BuildingSets_OnUnitSelected(&*GameManager_SelectedUnit);
+        } else if (!BuildingSets_IsRecording()) {
+            last_recorded_id = 0;
+        }
     }
 
     /* a line of the end of turn checklist was clicked (item 50); handled here and not in the button callback, as the

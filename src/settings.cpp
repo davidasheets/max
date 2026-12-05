@@ -362,6 +362,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"hotkey_group_store", {SDL_SCANCODE_LCTRL, "HOTKEYS"}},
     {"hotkey_group_select", {SDL_SCANCODE_LALT, "HOTKEYS"}},
     {"hotkey_key_list", {SDL_SCANCODE_F9, "HOTKEYS"}},
+    {"hotkey_building_set", {SDL_SCANCODE_F10, "HOTKEYS"}},
     {"red_team_name", {std::string("Player 1"), "TEAMS"}},
     {"green_team_name", {std::string("Player 2"), "TEAMS"}},
     {"blue_team_name", {std::string("Player 3"), "TEAMS"}},

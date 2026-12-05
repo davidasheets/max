@@ -33,6 +33,8 @@
 #include "autohistory.hpp"
 #include "autotransfer.hpp"
 #include "autounits.hpp"
+#include "buildingsets.hpp"
+#include "constructorblocks.hpp"
 #include "constructorseries.hpp"
 #include "controlgroups.hpp"
 #include "custommaps.hpp"
@@ -634,6 +636,8 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         SentryFire_Clear();
         AutoTransfer_Clear();
         ConstructorSeries_Clear();
+        AutoRoadBridge_Clear();
+        BuildingSets_ClearActive();
         ResearchBalance_Clear();
     ReportMenu_ClearState();
         SaveLoad_LoadDisplayButtons(nullptr);
@@ -799,6 +803,22 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
 
         } else {
             ConstructorSeries_Clear();
+        AutoRoadBridge_Clear();
+        BuildingSets_ClearActive();
+        }
+
+        if (extensions.contains("auto_road_bridge")) {
+            (void)AutoRoadBridge_LoadState(extensions["auto_road_bridge"].dump());
+
+        } else {
+            AutoRoadBridge_Clear();
+        }
+
+        if (extensions.contains("building_sets_active")) {
+            (void)BuildingSets_LoadState(extensions["building_sets_active"].dump());
+
+        } else {
+            BuildingSets_ClearActive();
         }
 
         if (extensions.contains("research_balance")) {
@@ -849,6 +869,8 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         SentryFire_Clear();
         AutoTransfer_Clear();
         ConstructorSeries_Clear();
+        AutoRoadBridge_Clear();
+        BuildingSets_ClearActive();
         ResearchBalance_Clear();
     ReportMenu_ClearState();
         SaveLoad_LoadDisplayButtons(nullptr);
@@ -1286,6 +1308,8 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["factory_rally"] = nlohmann::json::parse(FactoryRally_SaveState());
             extensions["auto_transfer"] = nlohmann::json::parse(AutoTransfer_SaveState());
             extensions["constructor_series"] = nlohmann::json::parse(ConstructorSeries_SaveState());
+            extensions["auto_road_bridge"] = nlohmann::json::parse(AutoRoadBridge_SaveState());
+            extensions["building_sets_active"] = nlohmann::json::parse(BuildingSets_SaveState());
             extensions["research_balance"] = nlohmann::json::parse(ResearchBalance_SaveState());
             extensions["report_menu"] = nlohmann::json::parse(ReportMenu_SaveState());
             extensions["sentry_buildings"] = nlohmann::json::parse(SentryFire_SaveState());

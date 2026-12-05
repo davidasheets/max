@@ -286,7 +286,7 @@ def main():
                         "victory_type": reg["victory_type"], "victory_limit": reg["victory_limit"],
                         "start_gold": start_gold, "raw_resource": res_level, "fuel_resource": res_level, "gold_resource": res_level,
                         "alien_derelicts": 0, "opponent": args.opponent, "play_mode": "simultaneous",
-                        "timeout": max(900, 8 * reg["turns"]), "teams": teams,
+                        "timeout": max(900, (12 if is_elim_mode else 8) * reg["turns"]), "teams": teams,
                     })
 
         exp_path = os.path.join(gendir, "experiment.json")

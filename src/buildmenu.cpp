@@ -29,6 +29,7 @@
 #include "autotransfer.hpp"
 #include "builder.hpp"
 #include "cargo.hpp"
+#include "buildingsets.hpp"
 #include "constructorblocks.hpp"
 #include "constructorseries.hpp"
 #include "cursor.hpp"
@@ -54,6 +55,8 @@
 class BuildUnitTypeSelector : public UnitTypeSelector {
     uint8_t* sprite;
     UnitInfo* unit;
+    int32_t road_bridge_index{-1};
+    std::vector<std::string> custom_names;
 
 public:
     BuildUnitTypeSelector(Window* window, WindowInfo* window_info, SmartObjectArray<ResourceID> unit_types,
@@ -63,6 +66,13 @@ public:
     void Draw();
     /* item 187: the blocks of a constructor are "Road (2x2)", "Bridge (2x2)" and "Water Platform (2x2)" */
     [[nodiscard]] std::string GetItemName(ResourceID unit_type) const override;
+    /* item 186/187/191: virtual "Road/Bridge" / "Road/Bridge (2x2)" entry and custom building set names */
+    [[nodiscard]] std::string GetItemNameAt(uint32_t index) const override;
+    void SetRoadBridgeIndex(int32_t index) { road_bridge_index = index; }
+    void SetCustomNames(std::vector<std::string> names) { custom_names = std::move(names); }
+    [[nodiscard]] bool IsRoadBridgeSelected() const {
+        return custom_names.empty() && road_bridge_index >= 0 && GetPageMaxIndex() == road_bridge_index;
+    }
 };
 
 /* the speeds of the three Build buttons */
@@ -130,6 +140,7 @@ protected:
     ResourceID shown_unit_type;
 
     SmartObjectArray<ResourceID> unit_types;
+    int32_t road_bridge_index{-1};
     BuildUnitTypeSelector* selector;
 
     Button* button_up_arrow;
@@ -141,6 +152,10 @@ protected:
     Button* button_path_build;
     Button* button_square_build;
     Button* button_auto_transfer;
+    Button* button_sets;
+
+    bool sets_mode{false};
+    std::vector<BuildingSet> saved_sets;
 
     Button* build_rate_x1;
     Button* build_rate_x2;
@@ -247,6 +262,18 @@ std::string BuildUnitTypeSelector::GetItemName(ResourceID unit_type) const {
     return name;
 }
 
+std::string BuildUnitTypeSelector::GetItemNameAt(uint32_t index) const {
+    if (!custom_names.empty() && index < custom_names.size()) {
+        return custom_names[index];
+    }
+
+    if (road_bridge_index >= 0 && static_cast<int32_t>(index) == road_bridge_index) {
+        return unit->GetUnitType() == CONSTRCT ? _(df0e) : _(df0d);
+    }
+
+    return GetItemName(*unit_types[index]);
+}
+
 void BuildUnitTypeSelector::Draw() {
     struct ImageSimpleHeader* local_image;
     int32_t consumption_rate;
@@ -306,6 +333,7 @@ AbstractBuildMenu::AbstractBuildMenu(ResourceID resource_id, UnitInfo* unit)
     button_path_build = nullptr;
     button_square_build = nullptr;
     button_auto_transfer = nullptr;
+    button_sets = nullptr;
 
     build_rate_x1 = nullptr;
     build_rate_x2 = nullptr;
@@ -338,6 +366,12 @@ AbstractBuildMenu::AbstractBuildMenu(ResourceID resource_id, UnitInfo* unit)
         unit_types.PushBack(&buildable_unit);
     }
 
+    if (AutoRoadBridge_IsAvailable(unit)) {
+        road_bridge_index = static_cast<int32_t>(unit_types.GetCount());
+        ResourceID rb_type = ROAD;
+        unit_types.PushBack(&rb_type);
+    }
+
     Add(true);
 
     Cursor_SetCursor(CURSOR_HAND);
@@ -364,6 +398,7 @@ AbstractBuildMenu::~AbstractBuildMenu() {
     delete button_path_build;
     delete button_square_build;
     delete button_auto_transfer;
+    delete button_sets;
 
     delete stats_background;
     delete turns_background_x1;
@@ -479,6 +514,37 @@ bool AbstractBuildMenu::ProcessKey(int32_t key) {
             }
         } break;
 
+        case 1109: {
+            /* item 191: toggle between normal buildable units and saved custom building sets */
+            if (button_sets) {
+                sets_mode = !sets_mode;
+                button_sets->SetRestState(sets_mode);
+
+                if (sets_mode) {
+                    saved_sets = BuildingSets_GetForBuilder(unit->GetUnitType());
+                    SmartObjectArray<ResourceID> set_icons;
+                    std::vector<std::string> names;
+
+                    for (const auto& set : saved_sets) {
+                        if (!set.items.empty()) {
+                            ResourceID icon = set.items[0].unit_type;
+                            set_icons.PushBack(&icon);
+                            names.push_back(set.name);
+                        }
+                    }
+
+                    selector->SetCustomNames(std::move(names));
+                    selector->AddItems(set_icons);
+                } else {
+                    selector->SetCustomNames({});
+                    selector->AddItems(unit_types);
+                }
+
+                selector->Draw();
+                Draw(selector->GetLast());
+            }
+        } break;
+
         default: {
             if (key < GNW_INPUT_PRESS) {
                 result = selector->ProcessKeys(key);
@@ -513,6 +579,12 @@ bool AbstractBuildMenu::ProcessKey(int32_t key) {
                         case 1108: {
                             if (button_auto_transfer) {
                                 button_auto_transfer->PlaySound();
+                            }
+                        } break;
+
+                        case 1109: {
+                            if (button_sets) {
+                                button_sets->PlaySound();
                             }
                         } break;
 
@@ -591,6 +663,13 @@ void AbstractBuildMenu::InitControls() {
         button_auto_transfer->SetSfx(NDONE0);
     }
 
+    if (button_sets) {
+        button_sets->SetPValue(1109 + GNW_INPUT_PRESS);
+        button_sets->SetRValue(1109);
+        button_sets->SetFlags(0x01);
+        button_sets->SetSfx(NDONE0);
+    }
+
     button_description->RegisterButton(window.id);
     button_done->RegisterButton(window.id);
     button_help->RegisterButton(window.id);
@@ -629,6 +708,11 @@ void AbstractBuildMenu::InitControls() {
     if (button_auto_transfer) {
         button_auto_transfer->RegisterButton(window.id);
         button_auto_transfer->SetRestState(AutoTransfer_GetUnitSwitch(unit));
+    }
+
+    if (button_sets) {
+        button_sets->RegisterButton(window.id);
+        button_sets->SetRestState(sets_mode);
     }
 
     button_list[0] = build_rate_x1->GetId();
@@ -1137,6 +1221,12 @@ MobileBuildMenu::MobileBuildMenu(UnitInfo* unit) : AbstractBuildMenu(CONBUILD, u
         button_auto_transfer->SetCaption(_(debd));
     }
 
+    if (unit->GetUnitType() == ENGINEER || unit->GetUnitType() == CONSTRCT) {
+        /* item 191: "Sets" button to the right of the up/down arrows toggling between normal buildings and saved sets */
+        button_sets = new (std::nothrow) Button(BLDPTH_U, BLDPTH_D, 515, 439);
+        button_sets->SetCaption(_(df0f));
+    }
+
     window_info = window;
 
     window_info.window.ulx = 483;
@@ -1147,6 +1237,7 @@ MobileBuildMenu::MobileBuildMenu(UnitInfo* unit) : AbstractBuildMenu(CONBUILD, u
 
     selector = new (std::nothrow)
         BuildUnitTypeSelector(this, &window_info, unit_types, this->unit, 2000, button_up_arrow, button_down_arrow);
+    selector->SetRoadBridgeIndex(road_bridge_index);
 
     stats_background = new (std::nothrow) Image(11, 293, 250, 174);
     turns_background_x1 = new (std::nothrow) Image(378, 349, 20, 11);
@@ -1175,11 +1266,13 @@ static struct {
     ResourceID unit_type{INVALID_ID};
     uint16_t build_rate{1};
     BuildMode build_mode{BUILD_MODE_NORMAL};
+    bool auto_road_bridge{false};
 } BuildMenu_LastBuilds[PLAYER_TEAM_MAX][2];
 
 static int32_t BuildMenu_GetBuilderKind(UnitInfo* unit) { return unit->GetUnitType() == ENGINEER ? 1 : 0; }
 
-static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t build_rate, BuildMode build_mode) {
+static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t build_rate, BuildMode build_mode,
+                                 bool auto_road_bridge = false) {
     const auto mission_category = ResourceManager_GetMissionManager()->GetMission()->GetCategory();
     const char* const BuildMenu_EventStrings_InvalidSquare[] = {_(1031), _(05fa), _(ff73)};
     const char* const BuildMenu_EventStrings_Available1[] = {_(fa62), _(9eb5), _(01fa)};
@@ -1190,6 +1283,12 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
 
     grid_x = unit->grid_x;
     grid_y = unit->grid_y;
+
+    AutoRoadBridge_SetActive(unit, auto_road_bridge);
+
+    if (auto_road_bridge) {
+        unit_type = unit->GetUnitType() == ENGINEER ? AutoRoadBridge_GetTypeForSquare(grid_x, grid_y) : ROAD;
+    }
 
     if (UnitsManager_IssueBuildOrder(unit, &grid_x, &grid_y, unit_type)) {
         int32_t turns_to_build;
@@ -1245,7 +1344,7 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
             result = true;
 
             BuildMenu_LastBuilds[unit->team][BuildMenu_GetBuilderKind(unit)] = {unit_type, requested_build_rate,
-                                                                                build_mode};
+                                                                                build_mode, auto_road_bridge};
 
             unit->path = nullptr;
 
@@ -1298,6 +1397,8 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
         }
 
     } else {
+        AutoRoadBridge_SetActive(unit, false);
+
         SmartString string;
 
         string.Sprintf(150,
@@ -1313,6 +1414,10 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
 bool BuildMenu_RepeatLastBuild(UnitInfo* unit) {
     const auto& last_build = BuildMenu_LastBuilds[unit->team][BuildMenu_GetBuilderKind(unit)];
     bool result = false;
+
+    if (last_build.auto_road_bridge && AutoRoadBridge_IsAvailable(unit)) {
+        return BuildMenu_StartBuild(unit, ROAD, last_build.build_rate, last_build.build_mode, true);
+    }
 
     if (last_build.unit_type != INVALID_ID && Builder_IsBuildable(unit->team, last_build.unit_type)) {
         for (const auto buildable_unit : BuildMenu_GetBuildableUnits(unit)) {
@@ -1330,7 +1435,27 @@ bool BuildMenu_RepeatLastBuild(UnitInfo* unit) {
 }
 
 void MobileBuildMenu::Build() {
+    if (sets_mode) {
+        const int64_t idx = selector->GetPageMaxIndex();
+
+        if (idx >= 0 && static_cast<size_t>(idx) < saved_sets.size()) {
+            event_click_cancel = true;
+
+            const BuildMode build_mode = event_click_square_build ? BUILD_MODE_SQUARE
+                                         : event_click_path_build ? BUILD_MODE_PATH
+                                                                  : BUILD_MODE_NORMAL;
+
+            if (BuildingSets_Begin(unit, saved_sets[static_cast<size_t>(idx)], build_rate,
+                                   static_cast<int32_t>(build_mode))) {
+                event_success = true;
+            }
+        }
+
+        return;
+    }
+
     ResourceID unit_type;
+    const bool auto_road_bridge = selector->IsRoadBridgeSelected();
 
     unit_type = selector->GetLast();
 
@@ -1341,7 +1466,7 @@ void MobileBuildMenu::Build() {
                                      : event_click_path_build ? BUILD_MODE_PATH
                                                               : BUILD_MODE_NORMAL;
 
-        if (BuildMenu_StartBuild(unit, unit_type, build_rate, build_mode)) {
+        if (BuildMenu_StartBuild(unit, unit_type, build_rate, build_mode, auto_road_bridge)) {
             event_success = true;
         }
 
@@ -1382,6 +1507,12 @@ FactoryBuildMenu::FactoryBuildMenu(UnitInfo* unit)
 
     button_build_queue_delete->SetCaption(_(e2d0));
     button_build_queue_build->SetCaption(_(bdd2));
+
+    if (unit->GetUnitType() == ENGINEER || unit->GetUnitType() == CONSTRCT) {
+        /* item 191: "Sets" button to the right of the up/down arrows toggling between normal buildings and saved sets */
+        button_sets = new (std::nothrow) Button(BLDPTH_U, BLDPTH_D, 515, 439);
+        button_sets->SetCaption(_(df0f));
+    }
 
     window_info = window;
 
