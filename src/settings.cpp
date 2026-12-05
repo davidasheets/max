@@ -302,6 +302,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"start_site_parity_button", {1, "PREFERENCES"}},
     {"start_site_parity", {0, "PREFERENCES"}},
     {"clear_survey_numbers", {1, "PREFERENCES"}},
+    {"build_countdown", {1, "PREFERENCES"}},
     {"storage_bar_cargo_colors", {0, "PREFERENCES"}},
     {"auto_sentry_turrets", {0, "PREFERENCES"}},
     {"color_off_buildings", {COLOR_RED, "PREFERENCES"}},

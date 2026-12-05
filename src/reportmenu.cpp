@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <array>
+#include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
 
@@ -90,6 +91,7 @@ static bool ReportMenu_ButtonState_ProductionUnits = false;
 static bool ReportMenu_ButtonState_CombatUnits = false;
 static bool ReportMenu_ButtonState_DamagedUnits = false;
 static bool ReportMenu_ButtonState_StealthyUnits = false;
+static int32_t ReportMenu_LastTab = REPORT_TYPE_UNITS;
 
 static const ColorIndex ReportMenu_TeamColors[PLAYER_TEAM_MAX] = {
     COLOR_RED, COLOR_GREEN, COLOR_BLUE, 0xA9, COLOR_YELLOW, COLOR_CHROME_YELLOW, 45, 241, 0xFF};
@@ -628,13 +630,38 @@ ReportMenu::ReportMenu() : Window(REP_FRME, GameManager_GetDialogWindowCenterMod
     button_help->SetSfx(MBUTT0);
     button_help->RegisterButton(window.id);
 
-    radio_button_index = REPORT_TYPE_UNITS;
+    radio_button_index = ReportMenu_LastTab;
+
+    if (radio_button_index < REPORT_TYPE_UNITS || radio_button_index > REPORT_TYPE_ECONOMY ||
+        (radio_button_index == REPORT_TYPE_ECONOMY && button_economy == nullptr)) {
+        radio_button_index = REPORT_TYPE_UNITS;
+    }
 
     UpdateStatistics();
     InitMessages();
     Draw(true);
 
-    button_units->SetRestState(true);
+    switch (radio_button_index) {
+        case REPORT_TYPE_CASUALTIES:
+            button_casulties->SetRestState(true);
+            break;
+        case REPORT_TYPE_SCORE:
+            button_score->SetRestState(true);
+            break;
+        case REPORT_TYPE_MESSAGES:
+            button_messages->SetRestState(true);
+            break;
+        case REPORT_TYPE_ECONOMY:
+            if (button_economy) {
+                button_economy->SetRestState(true);
+            } else {
+                button_units->SetRestState(true);
+            }
+            break;
+        default:
+            button_units->SetRestState(true);
+            break;
+    }
     button_air_units->SetRestState(ReportMenu_ButtonState_AirUnits);
     button_land_units->SetRestState(ReportMenu_ButtonState_LandUnits);
     button_sea_units->SetRestState(ReportMenu_ButtonState_SeaUnits);
@@ -649,6 +676,8 @@ ReportMenu::ReportMenu() : Window(REP_FRME, GameManager_GetDialogWindowCenterMod
 }
 
 ReportMenu::~ReportMenu() {
+    ReportMenu_LastTab = radio_button_index;
+
     delete report_screen_image;
     delete button_units;
     delete button_casulties;
@@ -2640,3 +2669,58 @@ void ReportMenu_OnClick_RMessageKind(ButtonID bid, intptr_t value) {
 }
 
 void ReportMenu_OnClick_Help(ButtonID bid, intptr_t value) { HelpMenu_Menu("REPORTS_SETUP", WINDOW_MAIN_WINDOW); }
+
+std::string ReportMenu_SaveState() {
+    nlohmann::json j = {
+        {"tab", ReportMenu_LastTab},
+        {"air", ReportMenu_ButtonState_AirUnits},
+        {"land", ReportMenu_ButtonState_LandUnits},
+        {"sea", ReportMenu_ButtonState_SeaUnits},
+        {"stationary", ReportMenu_ButtonState_StationaryUnits},
+        {"production", ReportMenu_ButtonState_ProductionUnits},
+        {"combat", ReportMenu_ButtonState_CombatUnits},
+        {"damaged", ReportMenu_ButtonState_DamagedUnits},
+        {"stealthy", ReportMenu_ButtonState_StealthyUnits},
+    };
+    return j.dump();
+}
+
+void ReportMenu_LoadState(const std::string& data) {
+    ReportMenu_ClearState();
+
+    try {
+        const nlohmann::json j = nlohmann::json::parse(data);
+
+        if (!j.is_object()) {
+            return;
+        }
+
+        const int32_t tab = j.value("tab", static_cast<int32_t>(REPORT_TYPE_UNITS));
+        ReportMenu_LastTab = (tab >= REPORT_TYPE_UNITS && tab <= REPORT_TYPE_ECONOMY)
+                                 ? tab
+                                 : static_cast<int32_t>(REPORT_TYPE_UNITS);
+        ReportMenu_ButtonState_AirUnits = j.value("air", true);
+        ReportMenu_ButtonState_LandUnits = j.value("land", true);
+        ReportMenu_ButtonState_SeaUnits = j.value("sea", true);
+        ReportMenu_ButtonState_StationaryUnits = j.value("stationary", true);
+        ReportMenu_ButtonState_ProductionUnits = j.value("production", false);
+        ReportMenu_ButtonState_CombatUnits = j.value("combat", false);
+        ReportMenu_ButtonState_DamagedUnits = j.value("damaged", false);
+        ReportMenu_ButtonState_StealthyUnits = j.value("stealthy", false);
+
+    } catch (const std::exception&) {
+        ReportMenu_ClearState();
+    }
+}
+
+void ReportMenu_ClearState() {
+    ReportMenu_LastTab = REPORT_TYPE_UNITS;
+    ReportMenu_ButtonState_AirUnits = true;
+    ReportMenu_ButtonState_LandUnits = true;
+    ReportMenu_ButtonState_SeaUnits = true;
+    ReportMenu_ButtonState_StationaryUnits = true;
+    ReportMenu_ButtonState_ProductionUnits = false;
+    ReportMenu_ButtonState_CombatUnits = false;
+    ReportMenu_ButtonState_DamagedUnits = false;
+    ReportMenu_ButtonState_StealthyUnits = false;
+}

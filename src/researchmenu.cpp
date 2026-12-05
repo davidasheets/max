@@ -640,21 +640,24 @@ void ResearchControl::Init(ResearchMenu* menu, uint8_t research_topic_index, uin
 
     research_menu->FillWindowInfo(&window);
 
-    button_upgrade_right = new (std::nothrow) Button(UPGRGT_U, UPGRGT_D, 143, uly_slider);
+    /* item 180: shift the topic columns slightly left when the default-topic checkmark column is shown */
+    const int32_t col_shift = ResearchMenu_IsDefaultTopicOn() ? 10 : 0;
+
+    button_upgrade_right = new (std::nothrow) Button(UPGRGT_U, UPGRGT_D, 143 - col_shift, uly_slider);
     button_upgrade_right->SetRFunc(&ResearchMenu_OnClick_Right, reinterpret_cast<intptr_t>(this));
     button_upgrade_right->CopyUpDisabled(UPGRGT_X);
     button_upgrade_right->Copy(window.id);
     button_upgrade_right->Enable(research_menu->GetFreeCapacity());
     button_upgrade_right->RegisterButton(window.id);
 
-    button_upgrade_left = new (std::nothrow) Button(UPGLFT_U, UPGLFT_D, 72, uly_slider);
+    button_upgrade_left = new (std::nothrow) Button(UPGLFT_U, UPGLFT_D, 72 - col_shift, uly_slider);
     button_upgrade_left->SetRFunc(&ResearchMenu_OnClick_Left, reinterpret_cast<intptr_t>(this));
     button_upgrade_left->CopyUpDisabled(UPGLFT_X);
     button_upgrade_left->Copy(window.id);
     button_upgrade_left->Enable(topic_value);
     button_upgrade_left->RegisterButton(window.id);
 
-    button_slider = new (std::nothrow) Button(87, uly_slider, 56, 17);
+    button_slider = new (std::nothrow) Button(87 - col_shift, uly_slider, 56, 17);
     button_slider->SetPFunc(&ResearchMenu_OnClick_Slider, reinterpret_cast<intptr_t>(this));
     button_slider->RegisterButton(window.id);
 
@@ -662,31 +665,31 @@ void ResearchControl::Init(ResearchMenu* menu, uint8_t research_topic_index, uin
      * on without one; only one topic is checked
      */
     if (ResearchMenu_IsDefaultTopicOn()) {
-        button_default = new (std::nothrow) Button(BLDDES_U, BLDDES_D, 337, uly_slider + 2);
+        button_default = new (std::nothrow) Button(BLDDES_U, BLDDES_D, 337 - col_shift, uly_slider + 2);
         button_default->SetFlags(0x01);
         button_default->SetPValue(RESEARCH_KEY_DEFAULT_ON + topic_index);
         button_default->SetRValue(RESEARCH_KEY_DEFAULT_OFF + topic_index);
         button_default->SetSfx(KCARG0);
         button_default->RegisterButton(window.id);
 
-        image_default_bg = new (std::nothrow) Image(100, uly_slider + 17, 140, 12);
+        image_default_bg = new (std::nothrow) Image(100 - col_shift, uly_slider + 17, 140, 12);
         image_default_bg->Copy(&window);
     }
 
-    image_labs_count_bg = new (std::nothrow) Image(28, uly_slider + 3, 32, 10);
+    image_labs_count_bg = new (std::nothrow) Image(28 - col_shift, uly_slider + 3, 32, 10);
     image_labs_count_bg->Copy(&window);
 
-    image_turns_bg = new (std::nothrow) Image(293, uly_slider + 3, 40, 10);
+    image_turns_bg = new (std::nothrow) Image(293 - col_shift, uly_slider + 3, 40, 10);
     image_turns_bg->Copy(&window);
 
-    image_labs_slider_bg = new (std::nothrow) Image(91, uly_slider, 48, 17);
+    image_labs_slider_bg = new (std::nothrow) Image(91 - col_shift, uly_slider, 48, 17);
     image_labs_slider_bg->Copy(&window);
 
     Text_SetFont(GNW_TEXT_FONT_5);
 
     SetDefault(research_menu->GetDefaultTopic() == topic_index, false);
 
-    Text_TextBox(&window, ResearchMenu_TopicLabels[topic_index], 185, uly_slider, 49, 15, false, true);
+    Text_TextBox(&window, ResearchMenu_TopicLabels[topic_index], 185 - col_shift, uly_slider, 49, 15, false, true);
 
     /* item 120: in the strip under the row (the rows are 28 pixels apart, the controls of a row 17 pixels high) the
      * research center turns still needed for the next level and all the turns spent on the topic so far, under the
@@ -704,22 +707,23 @@ void ResearchControl::Init(ResearchMenu* menu, uint8_t research_topic_index, uin
 
         SDL_snprintf(text, sizeof(text), _(de92),
                      ResearchCost_GetTurnsLeft(topic_state.research_level, topic_state.turns_to_complete, factor));
-        Text_TextLine(&window, text, 28, uly_slider + 17, Text_GetWidth(text) + 2, false);
+        Text_TextLine(&window, text, 28 - col_shift, uly_slider + 17, Text_GetWidth(text) + 2, false);
 
         SDL_snprintf(text, sizeof(text), _(de95), static_cast<int32_t>(std::min<int64_t>(spent, INT32_MAX)));
-        Text_TextLine(&window, text, 333 - Text_GetWidth(text), uly_slider + 17, Text_GetWidth(text) + 2, false);
+        Text_TextLine(&window, text, (333 - col_shift) - Text_GetWidth(text), uly_slider + 17, Text_GetWidth(text) + 2,
+                      false);
     }
 
     icon = ResourceManager_LoadResource(ResearchMenu_TopicIcons[topic_index]);
     image = reinterpret_cast<struct ImageSimpleHeader*>(icon);
 
-    WindowManager_DecodeSimpleImage(image, 170 - (image->width / 2), (uly_slider + 7) - (image->height / 2), true,
-                                    &window);
+    WindowManager_DecodeSimpleImage(image, (170 - col_shift) - (image->width / 2), (uly_slider + 7) - (image->height / 2),
+                                    true, &window);
 
     string.Sprintf(10, "+%i%%",
                    UnitsManager_TeamInfo[research_menu->GetTeam()].research_topics[topic_index].research_level * 10);
 
-    Text_Blit(&window.buffer[(278 + (uly_slider + 3) * window.width) - Text_GetWidth(string.GetCStr())],
+    Text_Blit(&window.buffer[((278 - col_shift) + (uly_slider + 3) * window.width) - Text_GetWidth(string.GetCStr())],
               string.GetCStr(), 40, window.width, 0xA2);
 
     RefreshScreen(false);
@@ -900,9 +904,11 @@ ResearchMenu::ResearchMenu(uint16_t team) : Window(RSRCHPIC, GameManager_GetDial
 
     Text_SetFont(GNW_TEXT_FONT_1);
 
-    Text_TextLine(&window, _(d181), 23, 52, 125, true);
-    Text_TextLine(&window, _(e228), 184, 52, 90, true);
-    Text_TextLine(&window, _(9892), 282, 52, 60, true);
+    const int32_t col_shift = ResearchMenu_IsDefaultTopicOn() ? 10 : 0;
+
+    Text_TextLine(&window, _(d181), 23 - col_shift, 52, 125, true);
+    Text_TextLine(&window, _(e228), 184 - col_shift, 52, 90, true);
+    Text_TextLine(&window, _(9892), 282 - col_shift, 52, 60, true);
 
     Text_SetFont(GNW_TEXT_FONT_5);
 

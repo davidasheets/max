@@ -53,6 +53,7 @@
 #include "remote.hpp"
 #include "repairupgrade.hpp"
 #include "researchbalance.hpp"
+#include "reportmenu.hpp"
 #include "resource_manager.hpp"
 #include "sentryfire.hpp"
 #include "settings.hpp"
@@ -515,6 +516,7 @@ void Ai_Init() {
     AutoTransfer_Clear();
     ConstructorSeries_Clear();
     ResearchBalance_Clear();
+    ReportMenu_ClearState();
     /* the turn overview of an earlier game in this session must not show in a new one (item 57) */
     TurnSummary_Clear();
 

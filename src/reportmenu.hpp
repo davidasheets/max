@@ -22,6 +22,13 @@
 #ifndef REPORTMENU_HPP
 #define REPORTMENU_HPP
 
+#include <string>
+
 void ReportMenu_Menu();
+
+/* Items 182 & 192: persist the Reports dialog's selected tab and unit-filter checkboxes in savefiles. */
+std::string ReportMenu_SaveState();
+void ReportMenu_LoadState(const std::string& data);
+void ReportMenu_ClearState();
 
 #endif /* REPORTMENU_HPP */

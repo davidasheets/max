@@ -15496,6 +15496,22 @@
 			"it-IT": "Sì: un costruttore può costruire ponti, a blocchi di 2x2 quadrati (i quattro quadrati di un blocco costano e richiedono il quadruplo di un quadrato). No: solo gli ingegneri costruiscono ponti.",
 			"es-ES": "Sí: un constructor puede construir puentes, en bloques de 2x2 casillas (las cuatro casillas de un bloque cuestan y tardan cuatro veces lo que una casilla). No: solo los ingenieros construyen puentes.",
 			"ru-RU": "Да: строитель может строить мосты блоками 2x2 клетки (четыре клетки блока стоят и занимают в четыре раза больше одной клетки). Нет: мосты строят только инженеры."
+		},
+		"df03": {
+			"en-US": "Build countdown",
+			"fr-FR": "Compte à rebours de construction",
+			"de-DE": "Bau-Countdown",
+			"it-IT": "Conto alla rovescia costruzione",
+			"es-ES": "Cuenta regresiva de construcción",
+			"ru-RU": "Обратный отсчёт стройки"
+		},
+		"df04": {
+			"en-US": "Show the number of remaining turns in the lower right corner of buildings that are currently being built.",
+			"fr-FR": "Affiche le nombre de tours restants dans le coin inférieur droit des bâtiments en cours de construction.",
+			"de-DE": "Zeigt die verbleibenden Runden in der unteren rechten Ecke von Gebäuden im Bau an.",
+			"it-IT": "Mostra il numero di turni rimanenti nell'angolo inferiore destro degli edifici in costruzione.",
+			"es-ES": "Muestra los turnos restantes en la esquina inferior derecha de los edificios en construcción.",
+			"ru-RU": "Показывать оставшееся число ходов в правом нижнем углу строящихся зданий."
 		}
 	}
 }

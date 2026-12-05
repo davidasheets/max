@@ -135,6 +135,8 @@ static bool DrawMap_StorageBarCargoColors;
 static constexpr int32_t DrawMap_ColorCargoMaterial{0xA2};
 static int32_t DrawMap_StorageBarMining{3};
 static bool DrawMap_AutoBadge;
+static bool DrawMap_BuildCountdown{true};
+static std::map<uint32_t, int32_t> DrawMap_BuildCountdownStates;
 static int32_t DrawMap_ColorStorageBuildings{3};
 static int32_t DrawMap_ColorStorageUnits{241};
 static int32_t DrawMap_ColorAutoBadge{44};
@@ -1052,6 +1054,75 @@ static int32_t DrawMap_GetLeftInset(UnitInfo* unit) {
 }
 
 /* a unit of the player on the map that is an auto unit, as far as the switch wants it badged */
+/* item 171: remaining turns for a building currently under construction (LRGTAPE for 2x2 constructor sites, ENGINEER
+ * for 1x1 engineer sites) */
+static int32_t DrawMap_GetBuildCountdownTurns(const UnitInfo* unit) {
+    if (!DrawMap_BuildCountdown || unit == nullptr) {
+        return 0;
+    }
+
+    const UnitInfo* builder = nullptr;
+
+    if (unit->GetUnitType() == LRGTAPE) {
+        builder = unit->GetParent();
+    } else if (unit->GetUnitType() == ENGINEER) {
+        builder = unit;
+    } else {
+        return 0;
+    }
+
+    if (builder == nullptr || builder->team != GameManager_PlayerTeam || builder->hits <= 0 ||
+        builder->build_time <= 0) {
+        return 0;
+    }
+
+    const uint8_t order = builder->GetOrder();
+
+    if (order != ORDER_BUILD && order != ORDER_HALT_BUILDING && order != ORDER_HALT_BUILDING_2) {
+        return 0;
+    }
+
+    const uint8_t state = builder->GetOrderState();
+
+    if (state == ORDER_STATE_UNIT_READY || state == ORDER_STATE_SELECT_SITE) {
+        return 0;
+    }
+
+    const int32_t rate = std::max<int32_t>(1, builder->GetBuildRate());
+
+    return (builder->build_time + rate - 1) / rate;
+}
+
+static void DrawMap_UpdateBuildCountdowns(bool switched) {
+    if (!DrawMap_BuildCountdown && DrawMap_BuildCountdownStates.empty()) {
+        return;
+    }
+
+    std::map<uint32_t, int32_t> states;
+
+    for (auto* list : {&UnitsManager_GroundCoverUnits, &UnitsManager_MobileLandSeaUnits}) {
+        for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+            UnitInfo* unit = it->Get();
+            const int32_t turns = DrawMap_GetBuildCountdownTurns(unit);
+            const auto old = DrawMap_BuildCountdownStates.find(unit->GetId());
+            const int32_t old_turns = old == DrawMap_BuildCountdownStates.end() ? 0 : old->second;
+
+            if (turns > 0) {
+                states[unit->GetId()] = turns;
+            }
+
+            if ((turns != old_turns || (switched && turns > 0)) && GameManager_IsInsideMapView(unit)) {
+                Rect bounds;
+
+                DrawMap_GetUnitMapBounds(unit, bounds);
+                GameManager_AddDrawBounds(&bounds);
+            }
+        }
+    }
+
+    DrawMap_BuildCountdownStates = std::move(states);
+}
+
 static bool DrawMap_HasAutoBadge(UnitInfo* unit) {
     return DrawMap_AutoBadge && unit->team == GameManager_PlayerTeam && unit->hits > 0 &&
            (unit->flags & (MOBILE_LAND_UNIT | MOBILE_SEA_UNIT | MOBILE_AIR_UNIT)) && AutoUnits_IsAuto(unit);
@@ -1170,6 +1241,8 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const int32_t storage_bar_mining =
         std::clamp<int32_t>(ResourceManager_GetSettings()->GetNumericValue("storage_bar_mining", 3), 0, 3);
     const bool auto_badge = ResourceManager_GetSettings()->GetNumericValue("auto_badge", 1) != 0;
+    const bool build_countdown = ResourceManager_GetSettings()->GetNumericValue("build_countdown", 1) != 0;
+    const bool countdown_switched = build_countdown != DrawMap_BuildCountdown;
     const int32_t color_storage_buildings = read_color("color_storage_buildings");
     const int32_t color_storage_units = read_color("color_storage_units");
     const int32_t color_auto_badge = read_color("color_auto_badge");
@@ -1237,11 +1310,13 @@ void DrawMap_UpdateOffBuildingMarkers() {
     DrawMap_StorageBarCargoColors = storage_bar_cargo_colors;
     DrawMap_StorageBarMining = storage_bar_mining;
     DrawMap_AutoBadge = auto_badge;
+    DrawMap_BuildCountdown = build_countdown;
     DrawMap_ColorStorageBuildings = color_storage_buildings;
     DrawMap_ColorStorageUnits = color_storage_units;
     DrawMap_ColorAutoBadge = color_auto_badge;
 
     DrawMap_UpdateStorageMarks(storage_switched);
+    DrawMap_UpdateBuildCountdowns(countdown_switched);
 
     /* the grid lines are drawn with the map tiles, a change needs the whole map to be drawn again */
     if (grid_emphasis != DrawMap_GridEmphasis) {
@@ -2243,6 +2318,95 @@ static void DrawMap_RenderAutoBadge(UnitInfoGroup* group, UnitInfo* unit) {
     }
 }
 
+static void DrawMap_RenderBuildCountdown(UnitInfoGroup* group, UnitInfo* unit, int32_t turns) {
+    /* Crisp 4x5 digit bitmaps (0..9) for a compact outlined number in the lower right corner (item 171) */
+    static constexpr uint8_t digits[10][5] = {
+        {0x6, 0x9, 0x9, 0x9, 0x6},  // 0
+        {0x2, 0x6, 0x2, 0x2, 0x7},  // 1
+        {0x6, 0x9, 0x2, 0x4, 0xF},  // 2
+        {0xE, 0x1, 0x6, 0x1, 0xE},  // 3
+        {0x9, 0x9, 0xF, 0x1, 0x1},  // 4
+        {0xF, 0x8, 0xE, 0x1, 0xE},  // 5
+        {0x6, 0x8, 0xE, 0x9, 0x6},  // 6
+        {0xF, 0x1, 0x2, 0x4, 0x4},  // 7
+        {0x6, 0x9, 0x6, 0x9, 0x6},  // 8
+        {0x6, 0x9, 0x7, 0x1, 0x6},  // 9
+    };
+    constexpr int32_t glyph_w = 4;
+    constexpr int32_t glyph_h = 5;
+
+    const int32_t tile_size = DrawMap_GetStatusMarkTileSize();
+
+    if (tile_size < DrawMap_StatusMarkMinTileSize) {
+        return;
+    }
+
+    char text[16];
+    const int32_t len = SDL_snprintf(text, sizeof(text), "%d", turns);
+
+    if (len <= 0) {
+        return;
+    }
+
+    WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const int32_t half_size = DrawMap_GetUnitHalfSize(unit);
+    const int32_t unit_ulx =
+        (((unit->x - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
+    const int32_t unit_uly =
+        (((unit->y - half_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly;
+    const int32_t unit_size = (half_size * 2 * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
+    const Rect* zone = group->GetBounds2();
+    const int32_t scale = std::max(1, tile_size / 32);
+    const int32_t gap = scale;
+    const int32_t total_w = (len * glyph_w * scale) + ((len - 1) * gap);
+    const int32_t total_h = glyph_h * scale;
+    const int32_t ulx = unit_ulx + unit_size - DrawMap_StatusMarkMargin - total_w - 1;
+    const int32_t uly = unit_uly + unit_size - DrawMap_StatusMarkMargin - total_h - 1;
+
+    const auto is_mark = [&](int32_t x, int32_t y) {
+        if (x < 0 || y < 0 || x >= total_w || y >= total_h) {
+            return false;
+        }
+
+        const int32_t stride = glyph_w * scale + gap;
+        const int32_t idx = x / stride;
+        const int32_t gx = x % stride;
+
+        if (idx < 0 || idx >= len || gx >= glyph_w * scale) {
+            return false;
+        }
+
+        const int32_t d = text[idx] - '0';
+
+        if (d < 0 || d > 9) {
+            return false;
+        }
+
+        return ((digits[d][y / scale] >> (glyph_w - 1 - gx / scale)) & 1) != 0;
+    };
+
+    const int32_t left = std::max({ulx - 1, zone->ulx, 0});
+    const int32_t top = std::max({uly - 1, zone->uly, 0});
+    const int32_t right = std::min({ulx + total_w + 1, zone->lrx, static_cast<int32_t>(WindowManager_MapWidth)});
+    const int32_t bottom = std::min({uly + total_h + 1, zone->lry, static_cast<int32_t>(WindowManager_MapHeight)});
+
+    for (int32_t y = top; y < bottom; ++y) {
+        uint8_t* line = &window->buffer[y * window->width];
+
+        for (int32_t x = left; x < right; ++x) {
+            const int32_t dx = x - ulx;
+            const int32_t dy = y - uly;
+
+            if (is_mark(dx, dy)) {
+                line[x] = COLOR_YELLOW;
+
+            } else if (is_mark(dx - 1, dy) || is_mark(dx + 1, dy) || is_mark(dx, dy - 1) || is_mark(dx, dy + 1)) {
+                line[x] = COLOR_BLACK;
+            }
+        }
+    }
+}
+
 void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
     const int32_t mark_color = DrawMap_GetMarkColor(unit);
     /* an idle builder gets its stripes on its own picture only, not on the whole square */
@@ -2291,6 +2455,10 @@ void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
 
     if (DrawMap_AutoBadge && DrawMap_HasAutoBadge(unit)) {
         DrawMap_RenderAutoBadge(group, unit);
+    }
+
+    if (const int32_t countdown = DrawMap_GetBuildCountdownTurns(unit); countdown > 0) {
+        DrawMap_RenderBuildCountdown(group, unit, countdown);
     }
 
     if ((unit->flags & SELECTABLE) && GameManager_IsInsideMapView(unit)) {

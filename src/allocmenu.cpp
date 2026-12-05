@@ -156,6 +156,7 @@ class AllocMenu : public Window {
     void OnClickGoldBar();
     void OnClickMaterialFirst();
     void OnClickKeepMaxMaterial();
+    void ClearKeepMaxMaterial();
     void ApplyMaxMaterial();
     /* Keep Max Material, next to the Max Material button (not in network games) */
     Button* button_keep{nullptr};
@@ -645,6 +646,16 @@ int32_t AllocMenu::GetHorizontalBarClickValue(WinID wid, int32_t material) {
     return (material * x + 120) / 240;
 }
 
+void AllocMenu::ClearKeepMaxMaterial() {
+    if (MaxMaterial_IsKept(&*complex)) {
+        MaxMaterial_SetKept(&*complex, false);
+
+        if (button_keep) {
+            button_keep->SetRestState(false);
+        }
+    }
+}
+
 void AllocMenu::UpdateRawAllocation(int32_t material) {
     buttons[6]->PlaySound();
 
@@ -652,6 +663,10 @@ void AllocMenu::UpdateRawAllocation(int32_t material) {
     production.free_capacity -= material;
 
     complex->material += material;
+
+    if (material != 0) {
+        ClearKeepMaxMaterial();
+    }
 
     DrawCargoBars();
 }
@@ -664,6 +679,10 @@ void AllocMenu::UpdateFuelAllocation(int32_t material) {
 
     complex->fuel += material;
 
+    if (material != 0) {
+        ClearKeepMaxMaterial();
+    }
+
     DrawCargoBars();
 }
 
@@ -674,6 +693,10 @@ void AllocMenu::UpdateGoldAllocation(int32_t material) {
     production.free_capacity -= material;
 
     complex->gold += material;
+
+    if (material != 0) {
+        ClearKeepMaxMaterial();
+    }
 
     DrawCargoBars();
 }

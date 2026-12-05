@@ -54,6 +54,7 @@
 #include "remote.hpp"
 #include "repairupgrade.hpp"
 #include "researchbalance.hpp"
+#include "reportmenu.hpp"
 #include "resource_manager.hpp"
 #include "savequeue.hpp"
 #include "sentryfire.hpp"
@@ -634,6 +635,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         AutoTransfer_Clear();
         ConstructorSeries_Clear();
         ResearchBalance_Clear();
+    ReportMenu_ClearState();
         SaveLoad_LoadDisplayButtons(nullptr);
 
         return false;
@@ -806,6 +808,13 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
             ResearchBalance_Clear();
         }
 
+        if (extensions.contains("report_menu")) {
+            ReportMenu_LoadState(extensions["report_menu"].dump());
+
+        } else {
+            ReportMenu_ClearState();
+        }
+
         if (extensions.contains("sentry_buildings")) {
             (void)SentryFire_LoadState(extensions["sentry_buildings"].dump());
 
@@ -841,6 +850,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         AutoTransfer_Clear();
         ConstructorSeries_Clear();
         ResearchBalance_Clear();
+    ReportMenu_ClearState();
         SaveLoad_LoadDisplayButtons(nullptr);
     }
 
@@ -1277,6 +1287,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["auto_transfer"] = nlohmann::json::parse(AutoTransfer_SaveState());
             extensions["constructor_series"] = nlohmann::json::parse(ConstructorSeries_SaveState());
             extensions["research_balance"] = nlohmann::json::parse(ResearchBalance_SaveState());
+            extensions["report_menu"] = nlohmann::json::parse(ReportMenu_SaveState());
             extensions["sentry_buildings"] = nlohmann::json::parse(SentryFire_SaveState());
             extensions["display_buttons"] =
                 nlohmann::json::parse(DisplayMemory_SaveState(GameManager_GetDisplayState()));
