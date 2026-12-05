@@ -126,6 +126,28 @@ Menu rule (David 2026-11-30): when a new item would give a menu or dialog page t
 another page or splitting the page; when splitting, look across all menus for the most logical new layout.
 
 
+### Planned work sets (2026-12-05)
+
+The open items in batches that touch the same code, in the planned order. Sets A-G change only what the player
+controls (UI, the player's auto units and builders) and do not change computer-only test games, so they can go in while
+David's AI tests run; set H changes what the computer players do and waits for those tests (and needs an `AI_VERSION`
+raise, only on David's go-ahead).
+
+| Set | Items | Why together | Status |
+|---|---|---|---|
+| A. Constructor 2x2 builds | 183, 190, 189, 188, 187 | builder and series code; 183 and 190 had one cause (the constructor stayed centred on a finished block) | done 2026-12-05 (da66790, e6c4960, 5a0b9ba, ea66763), checked in the harness; open: Bridge (2x2) cannot be placed (see 187), waits for David's decision |
+| B. Quick polish | 179, 180, 181, 182, 171 | small separate changes, one commit each | planned next |
+| C. Auto services | 177 (four parts), 184 | auto repair/upgrade/supply and auto transfer code; 177 builds on 148 | planned |
+| D. Builder conveniences | 186, then 191 | 186 follows set A (and brings the "Road/Bridge (2x2)" label of 187); 191 reuses the Path/Square logic | planned |
+| E. Popups and controls | 173, 174, 176 | 173 and 174 share the popup and cycle-button UI; 176 is input handling | planned |
+| F. View and scouting | 178, 175 | medium, independent (178 extends 139, 175 extends 151) | planned |
+| G. Large standalones | 172, 160 | each one its own batch (172 needs art from the Mining Station and a Rules switch) | planned |
+| H. AI tuning and analysis | 8b, 70, 71, 121, 122, 169, 185 | change what the computer players do; after David's current AI tests | waits for David |
+
+Also open from set A testing: one unexplained cancel of a series' first block (end of turn 138, no message, no material
+spent; not reproduced in two more runs), and an upstream crash with the debug setting `order_log` on when a game on a
+custom or random map is loaded (`OrderLog_GameStart`, klei's code from the merge).
+
 | # | Item | Size | Route | Batch |
 |---|---|---|---|---|
 | 8b | Tune the AI economy preset values with test runs | M | Opus + test harness | data: docs/plans/ai-test-plan-1.md (David runs it) |
