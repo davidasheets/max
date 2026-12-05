@@ -4726,6 +4726,11 @@ void UnitsManager_BuildNext(UnitInfo* unit) {
     ResourceID unit_type = *unit->GetBuildList()[0];
     int32_t turns_to_build = BuildMenu_GetTurnsToBuild(unit_type, unit->team, unit->GetUnitType());
 
+    /* item 184: wait until after turn-start material collection before auto-transferring or aborting a path build */
+    if (AutoTransfer_IsEnabledFor(unit) && GameManager_GameState == GAME_STATE_9_END_TURN) {
+        return;
+    }
+
     /* item 149: a builder that runs short gets the material from a storage next to it and goes on after it arrives */
     if (AutoTransfer_IsEnabledFor(unit) && unit->storage < AutoTransfer_GetItemCost(unit, unit_type) &&
         AutoTransfer_Request(unit, AutoTransfer_GetItemCost(unit, unit_type)) == AUTO_TRANSFER_PENDING) {

@@ -1593,8 +1593,20 @@ UnitInfo* Access_GetUnit2(int32_t grid_x, int32_t grid_y, uint16_t team) {
             }
         }
 
-        if (unit && (unit->GetUnitType() == LRGTAPE || unit->GetUnitType() == SMLTAPE)) {
+        if (unit && (unit->GetUnitType() == LRGTAPE || unit->GetUnitType() == SMLTAPE ||
+                     unit->GetUnitType() == LRGCONES || unit->GetUnitType() == SMLCONES)) {
             unit = unit->GetParent();
+        }
+
+        /* item 177: a clearing bulldozer or building constructor on a 2x2 site is reachable via its cones/tape on all
+         * four squares even if the utility itself is not selectable */
+        if (!unit) {
+            UnitInfo* const utility = Access_GetConstructionUtility(team, grid_x, grid_y);
+
+            if (utility && utility->GetParent() && utility->GetParent()->team == team &&
+                utility->GetParent()->hits > 0) {
+                unit = utility->GetParent();
+            }
         }
 
         /* the constructor that waits in the building it finished is on one of its four squares (item 148) */

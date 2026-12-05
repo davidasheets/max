@@ -933,6 +933,7 @@ void ProductionManager_OptimizeProduction(const uint16_t team, Complex* const co
                          * on, and their fuel was taken from an empty stock every turn).
                          */
                         manager.SwitchOffUnfuelledPower();
+                        Access_UpdateResourcesTotal(complex);
 
                         return;
                     }

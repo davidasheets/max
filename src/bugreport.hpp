@@ -38,4 +38,9 @@ void BugReport_Create();
  */
 [[nodiscard]] bool BugReport_IsAvailable();
 
+/* item 160: on startup at the main menu, check once for a newer crash report in <pref>/crashes; if found and
+ * "crash_report_prompt" is on, ask once whether to create a bug report from the saved crash files and show it.
+ */
+void BugReport_CheckCrashOnStartup();
+
 #endif /* BUGREPORT_HPP */

@@ -32,8 +32,11 @@
 
 #include "access.hpp"
 #include "aidifficulty.hpp"
+#include "autoplay.hpp"
 #include "bugreportfolder.hpp"
+#include "crash_reporter.hpp"
 #include "custommaps.hpp"
+#include "dialogmenu.hpp"
 #include "enums.hpp"
 #include "game_manager.hpp"
 #include "menu.hpp"
@@ -311,5 +314,177 @@ void BugReport_Create() {
 
     } else {
         BugReport_ShowMessage(_(de19), error.c_str(), nullptr, MESSAGE_BOX_WARNING);
+    }
+}
+
+void BugReport_CheckCrashOnStartup() {
+    static bool checked = false;
+
+    if (checked || Autoplay_IsOn()) {
+        return;
+    }
+
+    checked = true;
+
+    const auto settings = ResourceManager_GetSettings();
+
+    if (!settings || !settings->GetNumericValue("crash_report_prompt", 1)) {
+        return;
+    }
+
+    const auto crashes_dir = (ResourceManager_FilePathGamePref / "crashes").lexically_normal();
+    std::error_code ec;
+
+    if (!std::filesystem::exists(crashes_dir, ec) || !std::filesystem::is_directory(crashes_dir, ec)) {
+        return;
+    }
+
+    std::filesystem::path newest_path;
+    std::string newest_name;
+    const auto current_report = CrashReporter_GetReportPath().lexically_normal();
+
+    for (const auto& entry : std::filesystem::directory_iterator(crashes_dir, ec)) {
+        if (ec) {
+            break;
+        }
+
+        if (!entry.is_regular_file(ec) || ec) {
+            ec.clear();
+            continue;
+        }
+
+        const auto path = entry.path().lexically_normal();
+
+        if (path == current_report || path.extension() != ".txt") {
+            continue;
+        }
+
+        const std::string name = path.filename().string();
+
+        if (newest_name.empty() || name > newest_name) {
+            newest_name = name;
+            newest_path = path;
+        }
+    }
+
+    if (newest_name.empty()) {
+        return;
+    }
+
+    const std::string last_seen = settings->GetStringValue("last_seen_crash", "");
+
+    if (!last_seen.empty() && newest_name <= last_seen) {
+        return;
+    }
+
+    /* mark as seen immediately so we ask at most once per crash, whether the user accepts or declines */
+    settings->SetStringValue("last_seen_crash", newest_name);
+    static_cast<void>(settings->Save());
+
+    char prompt_text[512];
+    SDL_snprintf(prompt_text, sizeof(prompt_text), _(df0b), newest_name.c_str());
+
+    if (!OKCancelMenu_Menu(prompt_text)) {
+        return;
+    }
+
+    std::filesystem::path folder;
+    std::string error;
+    const auto base = (ResourceManager_FilePathGamePref / "bugreports").lexically_normal();
+    const int32_t number = BugReportFolder_Create(base, folder, error);
+
+    if (number == 0) {
+        SDL_Log("Crash bug report: %s", error.c_str());
+
+        char err_text[512];
+        SDL_snprintf(err_text, sizeof(err_text), _(de19), error.c_str());
+        DialogMenu dialog(err_text, false);
+        dialog.Run();
+
+        return;
+    }
+
+    const std::string number_text = BugReportFolder_FormatNumber(number);
+    std::string notes;
+
+    std::filesystem::copy_file(newest_path, folder / newest_name, std::filesystem::copy_options::overwrite_existing, ec);
+
+    if (ec) {
+        notes += std::format("{} was not copied: {}\n", newest_name, ec.message());
+        ec.clear();
+    }
+
+    for (const char* name : {"stdout.txt", "ai_log.txt", "ai_log.prev.txt", "settings.json"}) {
+        BugReport_CopyLog(folder, name, notes);
+    }
+
+    /* read the opening summary lines of the crash report to show in the dialog */
+    std::string crash_preview;
+    {
+        std::ifstream crash_in(newest_path);
+        std::string line;
+        int32_t lines_read = 0;
+
+        while (lines_read < 12 && std::getline(crash_in, line)) {
+            if (!line.empty() && line.back() == '\r') {
+                line.pop_back();
+            }
+
+            crash_preview += line;
+            crash_preview += '\n';
+            ++lines_read;
+        }
+    }
+
+    {
+        std::ofstream info(folder / "info.txt", std::ios::binary | std::ios::trunc);
+        const std::time_t now = std::time(nullptr);
+        std::tm local_time{};
+
+#ifdef _WIN32
+        localtime_s(&local_time, &now);
+#else
+        localtime_r(&now, &local_time);
+#endif
+        char timestamp[32]{};
+        std::strftime(timestamp, sizeof(timestamp), "%Y-%m-%d %H:%M:%S", &local_time);
+
+        info << std::format(
+            "Bug report {} (from crash)\n"
+            "Game version: M.A.X. Port {}\n"
+            "Date and time: {}\n"
+            "Crash file: {}\n"
+            "{}"
+            "\nDescribe what went wrong here:\n",
+            number_text, GAME_VERSION, timestamp, newest_name, notes);
+
+        if (!info.good()) {
+            error = (folder / "info.txt").string() + ": write error";
+        }
+    }
+
+    SDL_Log("Crash bug report %s written to %s", number_text.c_str(), folder.string().c_str());
+
+    if (error.empty()) {
+        std::string summary;
+        char header[1024];
+
+        SDL_snprintf(header, sizeof(header), _(df0c), number_text.c_str(), folder.string().c_str(),
+                     newest_name.c_str());
+        summary = header;
+
+        if (!crash_preview.empty()) {
+            summary += "\n\n";
+            summary += crash_preview;
+        }
+
+        DialogMenu dialog(summary.c_str(), false);
+        dialog.Run();
+
+    } else {
+        char err_text[512];
+        SDL_snprintf(err_text, sizeof(err_text), _(de19), error.c_str());
+        DialogMenu dialog(err_text, false);
+        dialog.Run();
     }
 }

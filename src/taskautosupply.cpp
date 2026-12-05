@@ -358,17 +358,24 @@ bool TaskAutoSupply::PickJob(bool& material_needed) {
                 return true;
             }
 
-            /* it stands next to the builder but the truck has no cargo for it */
-            material_needed = true;
+            /* only request a refill when the truck is empty; otherwise skip this builder so it never loops stuck */
+            if (unit->storage <= 0) {
+                material_needed = true;
+            } else {
+                MarkUnreachable(unit2);
+            }
 
             continue;
         }
 
         bool found = false;
+        bool best_blocks_builder = false;
         Point best;
         int32_t best_distance{0};
 
-        /* the squares around the builder: all four squares of a 2x2 site it works on count (item 148) */
+        /* the squares around the builder: all four squares of a 2x2 site it works on count (item 148); avoid standing
+         * on a line/square builder's next planned build square(s) when another adjacent square is reachable (item 177)
+         */
         const Footprint footprint = Access_GetUnitFootprint(unit2);
 
         for (int32_t x = footprint.ulx - 1; x <= footprint.ulx + footprint.size; ++x) {
@@ -380,9 +387,11 @@ bool TaskAutoSupply::PickJob(bool& material_needed) {
 
                 const Point square(x, y);
                 const int32_t distance = Access_GetSquaredDistance(&*unit, square);
+                const bool blocks_builder = AutoUnits_IsBuilderPlannedSquare(unit2, square);
+                const bool is_better = !found || (best_blocks_builder && !blocks_builder) ||
+                                       (best_blocks_builder == blocks_builder && distance < best_distance);
 
-                if ((found && distance >= best_distance) ||
-                    !Access_IsAccessible(SPLYTRCK, m_team, x, y, AccessModifier_SameClassBlocks)) {
+                if (!is_better || !Access_IsAccessible(SPLYTRCK, m_team, x, y, AccessModifier_SameClassBlocks)) {
                     continue;
                 }
 
@@ -394,6 +403,7 @@ bool TaskAutoSupply::PickJob(bool& material_needed) {
                     found = true;
                     best = square;
                     best_distance = distance;
+                    best_blocks_builder = blocks_builder;
                 }
             }
         }
@@ -506,8 +516,20 @@ bool TaskAutoSupply::Execute(UnitInfo& unit_) {
     if (target) {
         const bool still_wanted = target->team == m_team && target->hits > 0 && AutoSupply_IsSupplyTarget(&*target);
 
-        if (still_wanted && Task_IsAdjacent(&*target, position.x, position.y) && OrderJob(*target)) {
-            return true;
+        if (still_wanted) {
+            if (Task_IsAdjacent(&*target, position.x, position.y)) {
+                if (OrderJob(*target)) {
+                    return true;
+                }
+
+                if (unit->storage > 0) {
+                    MarkUnreachable(&*target);
+                }
+
+            } else if (last_move_turn == GameManager_TurnCounter && position == last_move_from) {
+                /* the move to this builder could not advance at all: skip it this turn and pick another */
+                MarkUnreachable(&*target);
+            }
         }
 
         /* the builder is supplied, gone or no longer short: decide again */

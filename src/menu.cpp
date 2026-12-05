@@ -26,6 +26,7 @@
 #include <memory>
 
 #include "autoplay.hpp"
+#include "bugreport.hpp"
 #include "button.hpp"
 #include "chooseplayermenu.hpp"
 #include "clanselectmenu.hpp"
@@ -2672,6 +2673,9 @@ void main_menu() {
         Cursor_SetCursor(CURSOR_HAND);
         mouse_show();
         palette_from_image = 0;
+
+        /* item 160: on first entry to the main menu after a crash, offer once to create a bug report */
+        BugReport_CheckCrashOnStartup();
 
         exit_loop = false;
 

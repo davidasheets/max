@@ -604,6 +604,12 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   `ZoneWalker` now clamps `range >= 0` and all coordinates to `[0, MapSize - 1]`, and `EvaluateNeedForRadar` clamps the
   radius to `>= 0`. Also guarded `GameManager_LogGameStart` (`src/game_manager.cpp`) against `INVALID_ID` on custom
   `.WRL` maps in debug/ASan builds.
+- **Aborted factory raw-material bookkeeping (upstream issue #80, item 185):** `Cargo_GetNetProduction` (`src/cargo.cpp`)
+  no longer counts raw consumption for factories in `ORDER_BUILD` / `ORDER_STATE_BUILD_ABORT`; `UnitInfo::CancelBuilding`
+  (`src/unitinfo.cpp`) skips the double-counted refund when cancelling `ORDER_STATE_BUILD_ABORT`; `GameManager_SpawnNewUnits`
+  (`src/game_manager.cpp`) skips advancing aborted builds; `ProductionManager_OptimizeProduction` (`src/production_manager.cpp`)
+  updates complex totals before its early return; and `TaskGetMaterials::DoTransfer` (`src/taskgetmaterials.cpp`) refuses
+  non-positive transfer amounts.
 
 ## 12. Saving, loading and stability
 

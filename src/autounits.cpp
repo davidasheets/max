@@ -36,6 +36,7 @@
 #include "autohistory.hpp"
 #include "automovetime.hpp"
 #include "complex.hpp"
+#include "constructorseries.hpp"
 #include "enemyrange.hpp"
 #include "game_manager.hpp"
 #include "message_manager.hpp"
@@ -732,4 +733,27 @@ bool AutoUnits_AreaLoadState(const std::string& text) {
     }
 
     return true;
+}
+
+bool AutoUnits_IsBuilderPlannedSquare(const UnitInfo* unit2, Point square) {
+    if (!unit2) {
+        return false;
+    }
+
+    if (ConstructorSeries_IsActive(unit2)) {
+        const auto sites = ConstructorSeries_GetRemainingSites(unit2);
+
+        if (BuilderSeries_Covers(sites, square.x, square.y)) {
+            return true;
+        }
+    }
+
+    if (unit2->path != nullptr &&
+        (unit2->GetOrder() == ORDER_BUILD || unit2->GetOrder() == ORDER_AWAIT_TAPE_POSITIONING)) {
+        if (unit2->path->IsInPath(square.x - unit2->grid_x, square.y - unit2->grid_y)) {
+            return true;
+        }
+    }
+
+    return false;
 }

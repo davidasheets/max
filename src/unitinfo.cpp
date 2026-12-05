@@ -4488,6 +4488,8 @@ int32_t UnitInfo::Repair(int32_t materials) {
 void UnitInfo::CancelBuilding() {
     if (flags & STATIONARY) {
         if (orders == ORDER_BUILD) {
+            const uint8_t prev_state = state;
+
             if (state == ORDER_STATE_BUILD_CANCEL) {
                 orders = ORDER_HALT_BUILDING;
 
@@ -4497,7 +4499,9 @@ void UnitInfo::CancelBuilding() {
 
             state = ORDER_STATE_EXECUTING_ORDER;
 
-            Cargo_UpdateResourceLevels(this, 1);
+            if (prev_state != ORDER_STATE_BUILD_ABORT) {
+                Cargo_UpdateResourceLevels(this, 1);
+            }
 
         } else {
             orders = ORDER_AWAIT;

@@ -160,6 +160,11 @@ void TaskGetMaterials::DoTransfer() {
             }
         }
 
+        if (source->transfer_cargo <= 0) {
+            RemoveSelf();
+            return;
+        }
+
         source->SetParent(requestor.Get());
 
         SDL_assert(GameManager_IsActiveTurn(m_team));

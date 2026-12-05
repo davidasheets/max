@@ -1863,6 +1863,8 @@ class RulesModel : public SettingsPagesModel {
                                      GROUP_AUTO_BULLDOZERS),
                   SettingsRow_Switch("auto_repair", 1, SETTINGS_TEXT(dda7), SETTINGS_TEXT(dda8), -1, nullptr,
                                      GROUP_AUTO_REPAIR),
+                  SettingsRow_Switch("auto_repair_busy_builders", 0, SETTINGS_TEXT(df07), SETTINGS_TEXT(df08), -1,
+                                     "auto_repair"),
                   SettingsRow_Switch("auto_supply", 1, SETTINGS_TEXT(ddad), SETTINGS_TEXT(ddae), -1, nullptr,
                                      GROUP_AUTO_SUPPLY),
                   SettingsRow_Switch("auto_scouting", 1, SETTINGS_TEXT(de1a), SETTINGS_TEXT(de1c), -1, nullptr,
@@ -2107,7 +2109,8 @@ std::vector<SettingsPage> DisplaysModel_MakePages() {
         {SETTINGS_TEXT(d850),
          {SettingsRow_Switch("warn_trapped_builder", 1, SETTINGS_TEXT(d772), SETTINGS_TEXT(d863)),
           SettingsRow_Switch("warn_debris_overflow", 1, SETTINGS_TEXT(d773), SETTINGS_TEXT(d864)),
-          SettingsRow_Switch("end_turn_confirm", 0, SETTINGS_TEXT(dda2), SETTINGS_TEXT(dda3))}}};
+          SettingsRow_Switch("end_turn_confirm", 0, SETTINGS_TEXT(dda2), SETTINGS_TEXT(dda3)),
+          SettingsRow_Switch("crash_report_prompt", 1, SETTINGS_TEXT(df09), SETTINGS_TEXT(df0a))}}};
 }
 
 /* The dialog of the quick actions and the buttons: they only give a faster way to do something the game allows. */
@@ -2136,6 +2139,8 @@ std::vector<SettingsPage> ControlsModel_MakePages() {
             {SETTINGS_TEXT(de1e),
              {SettingsRow_Switch("fast_computer_turns", 1, SETTINGS_TEXT(ddfa), SETTINGS_TEXT(ddfb)),
               SettingsRow_Switch("slow_ai_in_view", 1, SETTINGS_TEXT(dee4), SETTINGS_TEXT(dee5), -1,
+                                 "fast_computer_turns"),
+              SettingsRow_Switch("slow_ai_in_scan", 0, SETTINGS_TEXT(df05), SETTINGS_TEXT(df06), -1,
                                  "fast_computer_turns"),
               SettingsRow_Choice("queued_moves_time", 1, SETTINGS_TEXT(de2b), SETTINGS_TEXT(de2c),
                                  SettingsNames_MoveTime, 2),

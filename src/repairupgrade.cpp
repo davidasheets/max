@@ -23,6 +23,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "access.hpp"
 #include "ai.hpp"
 #include "aidifficulty.hpp"
 #include "elimination.hpp"
@@ -376,10 +377,9 @@ bool RepairUpgrade_CanUpgrade(UnitInfo* repair_unit, UnitInfo* unit) {
         return false;
     }
 
-    const int32_t dx = unit->grid_x - repair_unit->grid_x;
-    const int32_t dy = unit->grid_y - repair_unit->grid_y;
-
-    if (dx < -1 || dx > 1 || dy < -1 || dy > 1) {
+    /* item 177: allow upgrading from adjacent to any of the four squares of a 2x2 building constructor or clearing
+     * bulldozer, matching Access_GetUnitFootprint() and Task_IsAdjacent() */
+    if (!Access_IsNextToUnit(unit, repair_unit)) {
         return false;
     }
 

@@ -3574,8 +3574,9 @@ void GameManager_ResupplyUnits(uint16_t team, SmartList<UnitInfo>* units) {
 void GameManager_ManageEconomy(uint16_t team) {
     UnitsManager_TeamInfo[team].team_units->OptimizeComplexes(team);
 
-    GameManager_UpdateProductions(team, &UnitsManager_MobileLandSeaUnits);
+    /* item 184: collect stationary mining/storage production before mobile builders update */
     GameManager_UpdateProductions(team, &UnitsManager_StationaryUnits);
+    GameManager_UpdateProductions(team, &UnitsManager_MobileLandSeaUnits);
     GameManager_UpdateProductions(team, &UnitsManager_MobileAirUnits);
 
     GameManager_ResupplyUnits(team, &UnitsManager_MobileLandSeaUnits);
@@ -4165,24 +4166,18 @@ bool GameManager_OptimizeProduction(uint16_t team, Complex* complex, bool is_pla
 /* The time the screen was drawn and the input processed last while the computer turns run fast. */
 static uint64_t GameManager_FastTurnFrameTimestamp;
 
-/* "slow_ai_in_view" (item 139): true while a unit of a computer player that the player's team can see is moving or
- * firing on the screen. The units are looked at once per 20 ms (the ticks of a fast computer turn come much more often
- * than that), and the answer stays true for 200 ms after the last one, so that the gap between two steps of a unit
- * does not speed the turn up for a moment. A step is the order state IN_PROGRESS / IN_TRANSITION of a move order
- * (also of the moves to a unit and to attack), aircraft included; of a fight only the shooting unit counts.
+/* "slow_ai_in_view" (item 139) and "slow_ai_in_scan" (item 178): true while a unit of a computer player that the
+ * player's team can see is moving or firing on the screen (or anywhere in the player's scan range when
+ * "slow_ai_in_scan" is on, centering the map on it when none is already in view). Checked on every tick during fast
+ * computer turns so a unit entering the view slows the turn down on its very first step rather than after crossing
+ * several tiles during a throttle window; the answer stays true for 200 ms after the last acting unit so the gap
+ * between two steps does not speed the turn up for a moment.
  */
-static bool GameManager_IsComputerActionInView() {
-    constexpr uint32_t CHECK_INTERVAL_MS = 20;
+static bool GameManager_IsComputerActionInView(bool slow_in_view, bool slow_in_scan) {
     constexpr uint32_t HOLD_MS = 200;
-    static uint64_t checked_at = 0;
     static uint64_t seen_at = 0;
     static bool seen = false;
-
-    if (checked_at != 0 && timer_elapsed_time(checked_at) < CHECK_INTERVAL_MS) {
-        return seen && timer_elapsed_time(seen_at) < HOLD_MS;
-    }
-
-    checked_at = timer_get();
+    static uint16_t last_scan_unit_id = 0;
 
     const auto is_acting = [](UnitInfo& unit) {
         if (unit.hits <= 0 || UnitsManager_TeamInfo[unit.team].team_type != TEAM_TYPE_COMPUTER) {
@@ -4194,25 +4189,50 @@ static bool GameManager_IsComputerActionInView() {
 
         const bool is_acting_order =
             ((order == ORDER_MOVE || order == ORDER_MOVE_TO_UNIT || order == ORDER_MOVE_TO_ATTACK) &&
-             (state == ORDER_STATE_IN_PROGRESS || state == ORDER_STATE_IN_TRANSITION)) ||
+             (state == ORDER_STATE_IN_PROGRESS || state == ORDER_STATE_IN_TRANSITION ||
+              state == ORDER_STATE_NEW_ORDER)) ||
             order == ORDER_FIRE;
 
-        return is_acting_order && unit.IsVisibleToTeam(GameManager_PlayerTeam) && GameManager_IsInsideMapView(&unit);
+        return is_acting_order && unit.IsVisibleToTeam(GameManager_PlayerTeam);
     };
 
-    bool found = false;
+    bool found_in_view = false;
+    UnitInfo* scan_focus = nullptr;
 
     for (SmartList<UnitInfo>* units : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
-        for (auto it = units->Begin(), it_end = units->End(); it != it_end && !found; ++it) {
-            found = is_acting(*it);
+        for (auto it = units->Begin(), it_end = units->End(); it != it_end && !found_in_view; ++it) {
+            if (!is_acting(*it)) {
+                continue;
+            }
+
+            if (GameManager_IsInsideMapView(&*it)) {
+                found_in_view = true;
+            } else if (slow_in_scan && (scan_focus == nullptr || (*it).GetId() == last_scan_unit_id)) {
+                scan_focus = &*it;
+            }
         }
     }
 
+    bool found = false;
+
+    if (found_in_view) {
+        found = slow_in_view || slow_in_scan;
+    } else if (slow_in_scan && scan_focus != nullptr) {
+        found = true;
+        last_scan_unit_id = scan_focus->GetId();
+        GameManager_UpdateMainMapView(MAP_VIEW_CENTER, scan_focus->grid_x, scan_focus->grid_y, true);
+        GameManager_RenderEnable = true;
+    }
+
     if (found) {
-        seen_at = checked_at;
+        seen_at = timer_get();
     }
 
     seen = found || (seen && timer_elapsed_time(seen_at) < HOLD_MS);
+
+    if (!seen) {
+        last_scan_unit_id = 0;
+    }
 
     return seen;
 }
@@ -4255,8 +4275,14 @@ static bool GameManager_IsFastComputerTurn() {
         return false;
     }
 
-    return !ResourceManager_GetSettings()->GetNumericValue("slow_ai_in_view", 1) ||
-           !GameManager_IsComputerActionInView();
+    const bool slow_in_view = ResourceManager_GetSettings()->GetNumericValue("slow_ai_in_view", 1) != 0;
+    const bool slow_in_scan = ResourceManager_GetSettings()->GetNumericValue("slow_ai_in_scan", 0) != 0;
+
+    if (!slow_in_view && !slow_in_scan) {
+        return true;
+    }
+
+    return !GameManager_IsComputerActionInView(slow_in_view, slow_in_scan);
 }
 
 /* While the computer turns run fast the screen is drawn and the input processed once per frame of the normal speed. */
@@ -12842,7 +12868,8 @@ void GameManager_MenuDeinitDisplayControls() {
 void GameManager_SpawnNewUnits(uint16_t team, SmartList<UnitInfo>* units, uint32_t* counts) {
     for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
         if ((*it).team == team && (*it).build_time && (*it).GetOrder() != ORDER_HALT_BUILDING &&
-            (*it).GetOrder() != ORDER_HALT_BUILDING_2) {
+            (*it).GetOrder() != ORDER_HALT_BUILDING_2 &&
+            !((*it).GetOrder() == ORDER_BUILD && (*it).GetOrderState() == ORDER_STATE_BUILD_ABORT)) {
             if ((*it).build_time <= (*it).GetBuildRate()) {
                 (*it).build_time = 0;
 

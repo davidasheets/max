@@ -34,6 +34,8 @@
 #include "enemyrange.hpp"
 #include "game_manager.hpp"
 #include "repairupgrade.hpp"
+#include "resource_manager.hpp"
+#include "settings.hpp"
 #include "task_manager.hpp"
 #include "transportermap.hpp"
 #include "unit.hpp"
@@ -87,11 +89,30 @@ void AutoRepair_Claim(const UnitInfo* unit, const UnitInfo* target) {
     AutoRepair_Claims[unit->GetId()] = target->GetId();
 }
 
+/* an own builder that is actively building (or waiting to exit a finished site): skipped by auto repair/upgrade
+ * unless the user turns "auto_repair_busy_builders" on (item 177)
+ */
+bool AutoRepair_IsBusyBuilder(const UnitInfo* unit2) {
+    if (!unit2 || (unit2->GetUnitType() != CONSTRCT && unit2->GetUnitType() != ENGINEER)) {
+        return false;
+    }
+
+    const UnitOrderType order = unit2->GetOrder();
+
+    return order == ORDER_BUILD || order == ORDER_AWAIT_TAPE_POSITIONING;
+}
+
+bool AutoRepair_ShouldSkipBusyBuilder(const UnitInfo* unit2) {
+    return AutoRepair_IsBusyBuilder(unit2) &&
+           !ResourceManager_GetSettings()->GetNumericValue("auto_repair_busy_builders", 0);
+}
+
 /* a damaged own unit that the repair cursor of a repair unit could work on: on the ground, not stored, not disabled */
 bool AutoRepair_IsRepairTarget(const UnitInfo* unit2) {
     return unit2->hits > 0 && unit2->hits < unit2->GetBaseValues()->GetAttribute(ATTRIB_HITS) &&
            unit2->GetOrder() != ORDER_DISABLE && !(unit2->flags & HOVERING) && !(unit2->flags & GROUND_COVER) &&
-           unit2->GetUnitType() != LANDPAD && !(unit2->GetOrder() == ORDER_IDLE && unit2->GetParent());
+           unit2->GetUnitType() != LANDPAD && !(unit2->GetOrder() == ORDER_IDLE && unit2->GetParent()) &&
+           !AutoRepair_ShouldSkipBusyBuilder(unit2);
 }
 
 /* an own unit with upgradeable attributes that a repair unit could upgrade (the checks of
@@ -100,7 +121,8 @@ bool AutoRepair_IsRepairTarget(const UnitInfo* unit2) {
 bool AutoRepair_IsUpgradeTarget(const UnitInfo* unit2) {
     return unit2->hits > 0 && (unit2->flags & (MOBILE_LAND_UNIT | MOBILE_SEA_UNIT)) &&
            !(unit2->flags & (STATIONARY | MOBILE_AIR_UNIT)) && unit2->GetOrder() != ORDER_DISABLE &&
-           !(unit2->GetOrder() == ORDER_IDLE && unit2->GetParent()) && unit2->HasUpgradeableAttributes();
+           !(unit2->GetOrder() == ORDER_IDLE && unit2->GetParent()) && unit2->HasUpgradeableAttributes() &&
+           !AutoRepair_ShouldSkipBusyBuilder(unit2);
 }
 
 }  // namespace
@@ -318,6 +340,10 @@ bool TaskAutoRepair::OrderJob(UnitInfo& unit2, bool repair) {
         UnitsManager_SetNewOrder(&*unit, ORDER_REPAIR, ORDER_STATE_INIT);
 
     } else {
+        if (!RepairUpgrade_CanUpgrade(&*unit, &unit2)) {
+            return false;
+        }
+
         const int32_t cost = unit2.GetUpgradeCost();
 
         if (unit->storage < cost) {
@@ -427,8 +453,13 @@ bool TaskAutoRepair::PickJob(bool& material_needed) {
                 return true;
             }
 
-            /* it stands next to the unit but the cargo does not pay for the job */
-            material_needed = true;
+            /* only request a refill when the failure was actually due to low cargo; otherwise skip this target so
+             * the repair unit never loops stuck next to a unit it cannot service (item 177) */
+            if (candidate.repair ? unit->storage <= 0 : unit->storage < unit2->GetUpgradeCost()) {
+                material_needed = true;
+            } else {
+                MarkUnreachable(unit2);
+            }
 
             continue;
         }
@@ -445,10 +476,12 @@ bool TaskAutoRepair::PickJob(bool& material_needed) {
         /* a builder at work on a 2x2 site counts as all four squares (item 148) */
         const Footprint footprint = Access_GetUnitFootprint(unit2);
         bool found = false;
+        bool best_blocks_builder = false;
         Point best;
         int32_t best_distance{0};
 
-        /* the squares around the unit to work on, the ones next to its corners too */
+        /* the squares around the unit to work on, the ones next to its corners too; avoid standing on a line/square
+         * builder's next planned build square(s) when another adjacent square is reachable (item 177) */
         for (int32_t x = footprint.ulx - 1; x <= footprint.ulx + footprint.size; ++x) {
             for (int32_t y = footprint.uly - 1; y <= footprint.uly + footprint.size; ++y) {
                 if (x < 0 || y < 0 || x >= ResourceManager_MapSize.x || y >= ResourceManager_MapSize.y ||
@@ -458,9 +491,11 @@ bool TaskAutoRepair::PickJob(bool& material_needed) {
 
                 const Point square(x, y);
                 const int32_t distance = Access_GetSquaredDistance(&*unit, square);
+                const bool blocks_builder = AutoUnits_IsBuilderPlannedSquare(unit2, square);
+                const bool is_better = !found || (best_blocks_builder && !blocks_builder) ||
+                                       (best_blocks_builder == blocks_builder && distance < best_distance);
 
-                if ((found && distance >= best_distance) ||
-                    !Access_IsAccessible(REPAIR, m_team, x, y, AccessModifier_SameClassBlocks)) {
+                if (!is_better || !Access_IsAccessible(REPAIR, m_team, x, y, AccessModifier_SameClassBlocks)) {
                     continue;
                 }
 
@@ -472,6 +507,7 @@ bool TaskAutoRepair::PickJob(bool& material_needed) {
                     found = true;
                     best = square;
                     best_distance = distance;
+                    best_blocks_builder = blocks_builder;
                 }
             }
         }
@@ -588,8 +624,20 @@ bool TaskAutoRepair::Execute(UnitInfo& unit_) {
         const bool still_wanted = target->team == m_team && target->hits > 0 &&
                                   (repair ? AutoRepair_IsRepairTarget(&*target) : AutoRepair_IsUpgradeTarget(&*target));
 
-        if (still_wanted && Task_IsAdjacent(&*target, position.x, position.y) && OrderJob(*target, repair)) {
-            return true;
+        if (still_wanted) {
+            if (Task_IsAdjacent(&*target, position.x, position.y)) {
+                if (OrderJob(*target, repair)) {
+                    return true;
+                }
+
+                if (!(repair ? unit->storage <= 0 : unit->storage < target->GetUpgradeCost())) {
+                    MarkUnreachable(&*target);
+                }
+
+            } else if (last_move_turn == GameManager_TurnCounter && position == last_move_from) {
+                /* the move to this target could not advance at all: skip it this turn and pick another unit */
+                MarkUnreachable(&*target);
+            }
         }
 
         /* the work is done, the unit is gone or the mode changed: decide again */

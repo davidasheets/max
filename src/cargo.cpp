@@ -86,7 +86,8 @@ Cargo Cargo_GetNetProduction(UnitInfo* const unit, const bool current_order) {
         case LANDPLT:
         case TRAINHAL:
         case AIRPLT: {
-            if (orders == ORDER_BUILD && unit->GetOrderState() != ORDER_STATE_UNIT_READY) {
+            if (orders == ORDER_BUILD && unit->GetOrderState() != ORDER_STATE_UNIT_READY &&
+                unit->GetOrderState() != ORDER_STATE_BUILD_ABORT) {
                 Cargo_ApplyUnitConsumption(unit->GetUnitType(), unit->GetMaxAllowedBuildRate(), cargo);
             }
         } break;

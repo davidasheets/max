@@ -229,7 +229,7 @@ bool ConstructorSeries_AreSitesFree(UnitInfo* unit, ResourceID unit_type, const 
 }
 
 void ConstructorSeries_Tick() {
-    if (ConstructorSeries_List.empty()) {
+    if (ConstructorSeries_List.empty() || GameManager_GameState == GAME_STATE_9_END_TURN) {
         return;
     }
 

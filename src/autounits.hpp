@@ -166,4 +166,10 @@ bool AutoUnits_AreaLoadState(const std::string& text);
 /* no unit of the game has a work area (missing extension, a new game, an AI team takes over) */
 void AutoUnits_AreaClear();
 
+/* True if \p square lies on the next planned build square(s) of \p unit2 (a constructor's series sites or an
+ * engineer's line/square build path): auto repair and auto supply avoid standing on it when another adjacent square
+ * is reachable (item 177).
+ */
+[[nodiscard]] bool AutoUnits_IsBuilderPlannedSquare(const UnitInfo* unit2, Point square);
+
 #endif /* AUTOUNITS_HPP */
