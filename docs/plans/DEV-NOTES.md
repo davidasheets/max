@@ -6,18 +6,22 @@ scoped work to Sonnet subagents. They capture how the previous session worked an
 ## People and conventions
 - The user is David. He plays the dev build on Windows (`D:\Games\max-port-dev`, portable install, saves and
   `stdout.txt` there; his saves `saveN.dta` are what he refers to as "save N") and keeps his clone in
-  `D:\Games\max-dev` (moved there from `D:\Games\max-port 0.7.0\code` on 2026-11-13) on local branch
-  `feature/custom-maps`, which is identical to `feature/eight-teams`: he pulls with a plain fast-forward
-  `git pull max-port.bundle feature/eight-teams` (his `pull.ff = only`).
-- NEVER rewrite delivered history and always build on the newest delivered bundle (stage `D:\Games\max-dev\max-port.bundle`
-  at the start of a session): two commits were once lost because a session built on an older copy, and David had to
-  merge every pull until the branch was repaired (76916cf).
-- Do not discuss pushing; work stays on the local branch `feature/eight-teams` and travels by bundle.
+  `D:\Games\max-dev` (moved there from `D:\Games\max-port 0.7.0\code` on 2026-11-13). Since 2026-12-02 the work
+  branch is `max-updates` (klei1984/max master merged in, 64b8eb6); `feature/custom-maps` and the old
+  `feature/eight-teams` are history. David also commits on `max-updates` himself (items 167-191 and the merge).
+- Since 2026-12-05 sessions commit directly in David's clone through device_bash (`$HOME/mnt/max-dev`, delete
+  permission needed for git's lock files, ask once per session with device_request_delete_permission). No bundles.
+  Check `git status` and `git log -5` first: David may have committed since the last session.
+- NEVER rewrite history (no amend of commits he has seen, no rebase, no reset of `max-updates`).
+- Do not discuss pushing.
 - A stop hook complains about uncommitted changes after every turn. The only intended uncommitted change is the local
   `cmake/versions.cmake` (dependency URLs pointing at local tarballs). Never commit that file, and do not mention it
   to David (he asked, 2026-11-17): answer the hook with a bare "No action needed." and nothing else.
-- Commit trailer (use the attribution lines the session reminder gives; last session used):
-  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` and a `Claude-Session:` line.
+- Commit format (David 2026-12-05: the same as his own commits): author `davidasheets
+  <128205098+davidasheets@users.noreply.github.com>` (pass `-c user.name=... -c user.email=...`, the shell has no git
+  identity), a one-line imperative subject (`Roadmap item 186: Road/Bridge auto-terrain build option ...`,
+  `Fix ...`, `Add ...`, `Update ...`), optionally a blank line and `- ` bullets; no trailers. Run git with
+  `TZ=America/New_York` (the shell is on UTC, his commits are -0500).
 - `changes.md` (repository root) lists everything the branch adds, by topic (setup and maps, rules, unit commands,
   auto units, displays, panels, keys, settings menus, AI controls, AI behaviour, bug fixes, saving, speed, test tools,
   still open). David asked (2026-11-17) that it is kept up to date: every commit that changes what a player, the AI or
@@ -31,23 +35,22 @@ scoped work to Sonnet subagents. They capture how the previous session worked an
   a commit is in the release): if it was, add its fix to `changes.md` (Bug fixes, or AI behaviour changes for AI
   stalls), marked *(after v0.7.2)* when the bug is not in the release; if this branch's own code caused it, leave it
   out and say so to David when reporting the fix.
-- Bundles: the device file copy (`device_commit_files`) can deliver an earlier upload again when the same staged file
-  name is reused; give every bundle a new name (e.g. `max-port-<commit>.bundle`), commit it to
-  `D:\Games\max-dev\bundles\`, then copy it over `max-port.bundle` on the PC and check `git bundle list-heads` shows
-  the new commit before telling David.
+- Bundles (only when work is done in a cloud container instead of the clone): give every bundle a new name
+  (e.g. `max-port-<commit>.bundle`, the device copy can deliver an earlier upload again under a reused name), put it in
+  `D:\Games\max-dev\bundles\` and check `git bundle list-heads` shows the new commit.
 - AI version: `AI_VERSION` in `src/ai_version.hpp` is written into every record of an AI test game, and
   `tools/aitest/run.py` plays results of another version again (the analysis scripts leave them out). Raise it in
   every commit that changes what the computer players do in a test game (AI code, AI settings defaults, game rules the
   AI plays by, the autoplay setup); not for speed-only changes that keep the metrics identical.
-- Item numbers (1-56 so far) are shared vocabulary with David; keep using them. Open items and plans:
+- Item numbers (1-191 so far) are shared vocabulary with David; keep using them. Open items and plans:
   `docs/plans/ROADMAP.md`, `docs/plans/items-40-43.md` (a copy is in the claude.ai project as claude/items-40-43-plan.md).
 
 ## Bootstrapping a new cloud container
 The container starts empty. Everything needed is on David's PC (the session is linked to it; folders
 `D:\Games\max-dev` and `D:\Games\GoG\MAX` are normally connected; `D:\Games\max-port-dev` may need
 `device_request_folder_access`). There is no shell on David's PC: only list/stage/commit of files.
-1. Stage the dev kit and the bundle:
-   `D:\Games\max-dev\devkit\max-devkit.tar.gz` and `D:\Games\max-dev\max-port.bundle`.
+1. Stage the dev kit and a bundle of `max-updates` (make one in the clone with device_bash:
+   `git bundle create bundles/max-port-<commit>.bundle max-updates`) and `D:\Games\max-dev\devkit\max-devkit.tar.gz`.
 2. Stage the original game data from `D:\Games\GoG\MAX`: `MAX.RES`, `COLOR.PAL` and all 24 `*.WRL`. They land in
    `/mnt/user-data/uploads/MAX/...`. The custom maps of the test saves are in the kit (`maps/`).
 3. `mkdir -p /home/claude/devkit && tar xzf <staged kit> -C /home/claude/devkit` then
@@ -68,7 +71,7 @@ The container starts empty. Everything needed is on David's PC (the session is l
 - `cmake --build build/linux-x64-debug -j16 2>&1 | grep -E "error|warning"`; known pre-existing warnings:
   `-Wformat-overflow` in game_manager.cpp (2), sometimes `-Wformat-truncation` in reportstats.cpp, and
   `-Wsign-compare` in taskabstractsearch.cpp:105 and resource_allocator.cpp:207 when they recompile. Nothing new.
-- `build/linux-x64-debug/test/max_tests` -> 48 tests pass.
+- `build/linux-x64-debug/test/max_tests` -> all tests pass (239 after item 170).
 - Memory checks (item 103): `build/asan` is a RelWithDebInfo build with `-fsanitize=address,undefined` (CMAKE_C/CXX
   flags and linker flags; a full build takes about 20 minutes on 2 cores). Run autoplay games with
   `ASAN_OPTIONS=detect_leaks=0:halt_on_error=0 UBSAN_OPTIONS=print_stacktrace=1 AITEST_KEEP_HOMES=1` and
@@ -183,16 +186,11 @@ The container starts empty. Everything needed is on David's PC (the session is l
   A save on a random map needs that map from `D:\Games\max-port-dev\maps` in `/home/claude/run/home/max-port/maps`.
 
 ## Delivering work to David
-1. Commit on `feature/eight-teams`.
-2. `git format-patch -1 --stdout > /mnt/user-data/outputs/<topic>.patch`
-3. `git bundle create /mnt/user-data/outputs/max-port-<shorthash>.bundle feature/eight-teams` (ALWAYS a new unique
-   file name: re-sending the same output name delivered a stale cached copy once).
-4. `SendUserFile` the bundle to get a file_uuid, then `device_commit_files` it to
-   `D:\Games\max-dev\max-port.bundle` with `expectedMtimeMs` from a fresh `device_list_dir`, plus the named copy to
-   `D:\Games\max-dev\bundles\max-port-<shorthash>.bundle`, and the patch to `D:\Games\max-dev` (stagedPath).
-5. Verify: `device_stage_files` the device bundle back and `git bundle list-heads` must show the new commit.
-   Do not guess hashes or file ids before the commit/send results are in (it failed once).
-6. Tell David to run `cmake --install` after building when language.json/help.json/settings changed (install merges
+1. Commit on `max-updates` in `$HOME/mnt/max-dev` (format above), one commit per item or tight group of items, with
+   `changes.md` / README / ROADMAP updates in the same commit.
+2. Never commit `cmake/versions.cmake` local edits, build folders, bundles or the untracked files in the clone's root.
+3. Report the commit hashes from `git log`, never guessed ones.
+4. Tell David to run `cmake --install` after building when language.json/help.json/settings changed (install merges
    new settings into his settings.json: MAX_INSTALL_SETTINGS=MERGE).
 
 ## Handing work to Sonnet (what worked)

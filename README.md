@@ -802,11 +802,12 @@ human player, "Player 5" to "Player 8" for teams 5 to 8), `<color>_team_player` 
 teams 5 to 8), `<color>_team_clan` (the clan of a human player, 0 random), `<color>_team_computer_clan` (the clan of a
 computer player, 0 lets the AI choose), `<color>_team_computer_strategy` (0 lets the AI choose, then the strategies in
 the order of the Choose Player screen: defensive, missiles, air, sea, scout horde, tank horde, fast attack, combined
-arms, espionage, fortress), `<color>_team_computer_level` and `<color>_team_computer_cheating` (see Level and cheating of
+arms, espionage, fortress, evolved auto, vanguard, apex, sovereign), `<color>_team_computer_level` and `<color>_team_computer_cheating` (see Level and cheating of
 each computer player) and `<color>_team_computer_loadout` (see Loadouts). The settings `yellow_team_strategy`,
 `orange_team_strategy`, `purple_team_strategy` and `indigo_team_strategy` in the `DEBUG` section, like the ones of the
 first four teams, hold a strategy name (`random` by default, or `defensive`, `missiles`, `air`, `sea`, `scout horde`,
-`tank horde`, `fast attack`, `combined arms`, `espionage` or `fortress`) that overrides the choice of that computer
+`tank horde`, `fast attack`, `combined arms`, `espionage`, `fortress`, `evolved auto`, `vanguard`, `apex` or
+`sovereign`) that overrides the choice of that computer
 team, unless the map rules the strategy out.
 
 #### Voices of teams 5 to 8
@@ -902,6 +903,13 @@ that do not choose it play exactly as before. Choosing it also sets the Fortress
 Armoured preset of the AI research as the values of that team (in the AI Strategy dialog the values of the running
 game, in the Choose Player screen the values new games start with). Choosing another strategy afterwards leaves those values
 alone, and the AI Economy and AI Research dialogs can change them.
+
+The evolved strategies Vanguard, Apex and Sovereign come from the AI evolution and commander training runs
+(tools/aitest). They build and defend like Defensive and set the team's AI economy values (Surplus fuel, Stockpile 10,
+Mine cover, Artillery turrets, Give up repairs, Attack margin 150, Attack gathering 100), research weights (Attack 225,
+Scan 275, Cost 25) and economy phases (early until turn 35, mid until turn 75). Apex and Sovereign also steer
+economy, research and production every few turns with a built-in trained commander network. Evolved Auto picks one of
+the three when the game starts. Like Fortress, they are never picked at random.
 
 ### Autosaves
 

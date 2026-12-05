@@ -330,7 +330,7 @@ All keys are on the Keys dialog:
   letters. Store group (Ctrl) and Select group (Alt) are held with a digit 1 to 9 for the control groups. Key list (F9) opens the
   list of all keys (#162).
 - **Displays page:** the held keys for own and enemy ground, air and scan ranges (Shift, Ctrl, Alt by default), the
-  Survey toggle (Caps Lock) and the Bug report key (F12). Any key the map does not use can be chosen.
+  Survey toggle (Tab) and the Bug report key (F12). Any key the map does not use can be chosen.
 
 ---
 
@@ -391,6 +391,11 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   Mobile and Cheap units. These steer the research topic and gold upgrades.
 - **AI strategy:** the strategy dialog on the AI screen, and per team on the choose-player screen.
   - The new Fortress strategy is never picked at random.
+  - Evolved strategies Vanguard, Apex and Sovereign: they play like Defensive (turrets, clan, start units, build
+    orders) with the evolved AI economy values (Surplus fuel, Stockpile 10, Mine cover, Artillery turrets, Give up
+    repairs, Attack margin 150, Attack gathering 100), research weights (Attack 225, Scan 275, Cost 25) and economy
+    phases (early until turn 35, mid until 75); Apex and Sovereign also run a built-in trained MLP commander
+    (`aicommander_weights.hpp`). Evolved Auto picks one of the three. None of them is picked at random.
 - **AI difficulty (#163):** the AI Difficulty dialog on the AI screen changes the difficulty level of the game, or of one
   computer team (or sets it back to Game), in a game being played.
   - Everything the level decides (what a computer team builds, upgrades, attacks and risks, its build speed, upgrade cost
@@ -797,5 +802,8 @@ See `docs/plans/ROADMAP.md`.
 - **AI defends mines** (#70), depending on the raid losses in the test data.
 - **"Auto" economy preset** (#71).
 - **Bugs waiting for a report:** the economy display (#62) and overlapping hit lines (#63).
-- **Control groups** (#75).
+- **Crash report on the next start** (#160) and the context-aware "Auto" AI (#169).
+- **Items 171-191:** construction countdown, Small Mining Station, popup sub-menus, cycle filter menu, surveyor spiral,
+  Shift waypoints, auto service fixes (bug report 014), scan-range slowdown, menu moves and polish, constructor 2x2
+  fixes (bug report 015, 188-190), auto transfer timing, upstream issue #80, Road/Bridge builds, building sets.
 - **Screenshot checks for dialogs** (#77).
