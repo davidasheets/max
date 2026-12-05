@@ -40,6 +40,7 @@
 #include "autounits.hpp"
 #include "buildmenu.hpp"
 #include "buildingsets.hpp"
+#include "waypoints.hpp"
 #include "constructorblocks.hpp"
 #include "constructorseries.hpp"
 #include "controlgroups.hpp"
@@ -519,6 +520,7 @@ void Ai_Init() {
     ConstructorSeries_Clear();
     AutoRoadBridge_Clear();
     BuildingSets_ClearActive();
+    Waypoints_ClearAll();
     ResearchBalance_Clear();
     ReportMenu_ClearState();
     /* the turn overview of an earlier game in this session must not show in a new one (item 57) */

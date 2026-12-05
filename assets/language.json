@@ -15656,6 +15656,86 @@
             "it-IT": "Premi per registrare un set selezionando edifici esistenti in ordine; premi di nuovo per nominarlo e salvarlo.",
             "es-ES": "Pulsa para grabar un set seleccionando edificios existentes en orden; pulsa de nuevo para nombrarlo y guardarlo.",
             "ru-RU": "Нажмите, чтобы начать запись набора зданий, выбирая постройки по порядку; нажмите снова, чтобы назвать и сохранить."
+        },
+        "df17": {
+            "en-US": "Shift movement waypoints",
+            "fr-FR": "Points de passage (Maj)",
+            "de-DE": "Shift-Wegpunkte",
+            "it-IT": "Waypoint con Maiusc",
+            "es-ES": "Puntos de ruta (Mayús)",
+            "ru-RU": "Маршрутные точки (Shift)"
+        },
+        "df18": {
+            "en-US": "Holding Shift while clicking movement destinations queues multiple sequential move waypoints for a unit and draws the chained path.",
+            "fr-FR": "Maintenir Maj en cliquant sur des destinations ajoute plusieurs points de passage séquentiels et affiche le trajet.",
+            "de-DE": "Shift beim Klicken auf Bewegungsziele reiht mehrere Wegpunkte nacheinander ein und zeigt den Pfad an.",
+            "it-IT": "Tenendo premuto Maiusc mentre si clicca sulle destinazioni si accodano più waypoint sequenziali con percorso visibile.",
+            "es-ES": "Mantener Mayús al hacer clic en destinos encola múltiples puntos de ruta secuenciales y muestra el recorrido.",
+            "ru-RU": "Удерживая Shift при клике по целям движения, можно задать цепочку маршрутных точек с отображением пути."
+        },
+        "df19": {
+            "en-US": "Selected filters",
+            "fr-FR": "Filtres sélectionnés",
+            "de-DE": "Gewählte Filter",
+            "it-IT": "Filtri selezionati",
+            "es-ES": "Filtros seleccionados",
+            "ru-RU": "Выбранные фильтры"
+        },
+        "df1a": {
+            "en-US": "No units match the selected filters.",
+            "fr-FR": "Aucune unité ne correspond aux filtres sélectionnés.",
+            "de-DE": "Keine Einheiten entsprechen den gewählten Filtern.",
+            "it-IT": "Nessuna unità corrisponde ai filtri selezionati.",
+            "es-ES": "Ninguna unidad coincide con los filtros seleccionados.",
+            "ru-RU": "Нет юнитов, соответствующих выбранным фильтрам."
+        },
+        "df1b": {
+            "en-US": "Units",
+            "fr-FR": "Unités",
+            "de-DE": "Einheiten",
+            "it-IT": "Unità",
+            "es-ES": "Unidades",
+            "ru-RU": "Юниты"
+        },
+        "df1c": {
+            "en-US": "Buildings",
+            "fr-FR": "Bâtiments",
+            "de-DE": "Gebäude",
+            "it-IT": "Edifici",
+            "es-ES": "Edificios",
+            "ru-RU": "Здания"
+        },
+        "df1d": {
+            "en-US": "Both",
+            "fr-FR": "Les deux",
+            "de-DE": "Beide",
+            "it-IT": "Entrambi",
+            "es-ES": "Ambos",
+            "ru-RU": "Оба"
+        },
+        "df1e": {
+            "en-US": "Off",
+            "fr-FR": "Arrêt",
+            "de-DE": "Aus",
+            "it-IT": "Spento",
+            "es-ES": "No",
+            "ru-RU": "Выкл"
+        },
+        "df1f": {
+            "en-US": "Normal",
+            "fr-FR": "Normal",
+            "de-DE": "Normal",
+            "it-IT": "Normale",
+            "es-ES": "Normal",
+            "ru-RU": "Обычный"
+        },
+        "df20": {
+            "en-US": "Area",
+            "fr-FR": "Zone",
+            "de-DE": "Bereich",
+            "it-IT": "Area",
+            "es-ES": "Área",
+            "ru-RU": "Область"
         }
     }
 }

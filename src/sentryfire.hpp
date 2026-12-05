@@ -107,6 +107,17 @@ void SentryFire_Continue(UnitInfo* unit);
  */
 [[nodiscard]] bool SentryFire_IsPending(const UnitInfo& unit);
 
+/* item 173: Sentry targeting mode (Units only, Buildings only, or Both) */
+enum SentryFireMode : int32_t {
+    SENTRY_MODE_UNITS = 0,
+    SENTRY_MODE_BUILDINGS = 1,
+    SENTRY_MODE_BOTH = 2,
+};
+
+[[nodiscard]] SentryFireMode SentryFire_GetMode(const UnitInfo* unit);
+void SentryFire_SetMode(UnitInfo* unit, SentryFireMode mode);
+[[nodiscard]] bool SentryFire_IsBuildingsOnly(const UnitInfo* unit);
+
 /* the units in the BLD ATK mode, as a list of their ids, for the save file (extension "sentry_buildings") */
 [[nodiscard]] std::string SentryFire_SaveState();
 bool SentryFire_LoadState(const std::string& text);

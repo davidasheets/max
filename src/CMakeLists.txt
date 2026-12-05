@@ -254,6 +254,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/bugreport.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bugreportfolder.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/buildingsets.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/waypoints.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/transportmatch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/morepreferencesmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/ticktimer.cpp

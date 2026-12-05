@@ -193,6 +193,32 @@ bool TaskAutoSurvey::ExecuteLane(TransporterMap& map) {
     }
 
     const Point local_here(here.x - origin.x, here.y - origin.y);
+
+    /* item 175: expanding-spiral surveyor coverage — anchor lanes to the player's base and grow max lane length as
+     * the base expands */
+    SurveyLaneOptions options;
+    int64_t sum_x = 0;
+    int64_t sum_y = 0;
+    int32_t building_count = 0;
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        if ((*it).team == m_team && (*it).hits > 0 && !((*it).flags & (GROUND_COVER | CONNECTOR_UNIT))) {
+            sum_x += (*it).grid_x;
+            sum_y += (*it).grid_y;
+            ++building_count;
+        }
+    }
+
+    const Point base_center =
+        building_count > 0 ? Point(static_cast<int32_t>(sum_x / building_count),
+                                   static_cast<int32_t>(sum_y / building_count))
+                           : here;
+
+    options.max_length = std::clamp(10 + building_count * 2, 10, 40);
+    options.use_base_anchor = true;
+    options.base_anchor = Point(base_center.x - origin.x, base_center.y - origin.y);
+
     std::optional<SurveyLane> lane;
 
     if (has_previous_lane) {
@@ -203,10 +229,10 @@ bool TaskAutoSurvey::ExecuteLane(TransporterMap& map) {
         previous.step = Point(std::clamp<int32_t>(previous.end.x - previous.start.x, -1, 1),
                               std::clamp<int32_t>(previous.end.y - previous.start.y, -1, 1));
 
-        lane = SurveyLanes_PlanNext(lane_map, local_here, previous);
+        lane = SurveyLanes_PlanNext(lane_map, local_here, previous, options);
 
     } else {
-        lane = SurveyLanes_Plan(lane_map, local_here);
+        lane = SurveyLanes_Plan(lane_map, local_here, options);
     }
 
     has_previous_lane = false;

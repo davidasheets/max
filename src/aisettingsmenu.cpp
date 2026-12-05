@@ -2144,6 +2144,7 @@ std::vector<SettingsPage> ControlsModel_MakePages() {
                                  "fast_computer_turns"),
               SettingsRow_Choice("queued_moves_time", 1, SETTINGS_TEXT(de2b), SETTINGS_TEXT(de2c),
                                  SettingsNames_MoveTime, 2),
+              SettingsRow_Switch("shift_waypoints", 1, SETTINGS_TEXT(df17), SETTINGS_TEXT(df18)),
               SettingsRow_Choice("auto_move_time_scouts", 0, SETTINGS_TEXT(de21), SETTINGS_TEXT(de26),
                                  SettingsNames_MoveTime, 2),
               SettingsRow_Choice("auto_move_time_surveyors", 0, SETTINGS_TEXT(de22), SETTINGS_TEXT(de27),

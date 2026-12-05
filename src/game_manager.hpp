@@ -95,6 +95,8 @@ void GameManager_MenuInitButtons(bool mode);
 void GameManager_MenuDeinitButtons();
 void GameManager_InitLandingSequenceMenu(bool enable_controls);
 void GameManager_DeinitPopupButtons(bool clear_mouse_events);
+/* item 173: opens a popup sub-menu of mode buttons for \p unit using the native unit popup UI */
+void GameManager_OpenPopupSubMenu(UnitInfo* unit, void (*populate)(UnitInfo* unit, struct PopupButtons* buttons));
 bool GameManager_CanFillEmpty(UnitInfo* unit);
 void GameManager_FillEmpty(UnitInfo* unit, bool fill);
 /* item 150: the site selection of a constructor picks a series (0 none, 1 a line, 2 a square) */

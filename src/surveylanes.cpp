@@ -165,8 +165,20 @@ std::optional<SurveyLane> SurveyLanes_Plan(const SurveyLaneMap& map, Point from,
 
                 candidate.lane.approach = approach;
                 candidate.direction = direction;
+
+                int32_t base_penalty = 0;
+
+                if (options.use_base_anchor) {
+                    const int32_t mid_x = (candidate.lane.start.x + candidate.lane.end.x) / 2;
+                    const int32_t mid_y = (candidate.lane.start.y + candidate.lane.end.y) / 2;
+                    const int32_t base_dist =
+                        std::max(std::abs(mid_x - options.base_anchor.x), std::abs(mid_y - options.base_anchor.y));
+
+                    base_penalty = base_dist / 2;
+                }
+
                 candidate.score = candidate.lane.new_squares * SurveyLanes_Scale /
-                                  (approach + candidate.lane.length + SurveyLanes_TurnCost);
+                                  (approach + candidate.lane.length + SurveyLanes_TurnCost + base_penalty);
 
                 /* better score, then the nearer start, then more new squares; the scan order breaks the rest */
                 const bool is_better =
@@ -206,9 +218,28 @@ std::optional<SurveyLane> SurveyLanes_PlanNext(const SurveyLaneMap& map, Point f
 
             if (SurveyLanes_Walk(map, start, Point(-step.x, -step.y), options.max_length, stamps, stamp, lane) &&
                 lane.length >= options.min_length && lane.new_squares >= options.min_new_squares &&
-                lane.new_squares >= 2 * lane.length && (!best || lane.new_squares > best->new_squares)) {
+                lane.new_squares >= 2 * lane.length) {
                 lane.approach = std::max(std::abs(start.x - from.x), std::abs(start.y - from.y));
-                best = lane;
+
+                bool prefer = !best;
+
+                if (!prefer && options.use_base_anchor) {
+                    const int32_t cur_dist =
+                        std::max(std::abs((lane.start.x + lane.end.x) / 2 - options.base_anchor.x),
+                                 std::abs((lane.start.y + lane.end.y) / 2 - options.base_anchor.y));
+                    const int32_t best_dist =
+                        std::max(std::abs((best->start.x + best->end.x) / 2 - options.base_anchor.x),
+                                 std::abs((best->start.y + best->end.y) / 2 - options.base_anchor.y));
+
+                    prefer = (cur_dist != best_dist) ? (cur_dist < best_dist) : (lane.new_squares > best->new_squares);
+
+                } else if (!prefer) {
+                    prefer = lane.new_squares > best->new_squares;
+                }
+
+                if (prefer) {
+                    best = lane;
+                }
             }
         }
 

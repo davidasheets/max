@@ -42,6 +42,7 @@
 #include "autounits.hpp"
 #include "bugreport.hpp"
 #include "buildingsets.hpp"
+#include "waypoints.hpp"
 #include "builderpickup.hpp"
 #include "buildmenu.hpp"
 #include "cargomenu.hpp"
@@ -474,6 +475,11 @@ static void GameManager_RedrawTopBarButtons();
 static void Checklist_SelectRow(int32_t row);
 /* the key values of the lines of the open checklist panel, handled in GameManager_ProcessKey (item 50) */
 static constexpr int32_t Checklist_KeyRow{0x2100};
+static void CycleFilter_ClosePanel();
+static bool CycleFilter_IsPanelOpen();
+static bool CycleFilter_IsMouseOverPanel(int32_t x, int32_t y);
+static void CycleFilter_SelectRow(int32_t row);
+static constexpr int32_t CycleFilter_KeyRow{0x2200};
 static void GameManager_MenuClickChecklistButton();
 static void MoveUnits_CreateButton(int32_t index);
 static void MoveUnits_UpdateButton();
@@ -576,6 +582,7 @@ static void GameManager_RenderScanRangeIndicators();
 static void GameManager_RenderAutoAreaIndicator();
 static void GameManager_RenderFollowIndicator();
 static void GameManager_RenderRallyIndicator();
+static void GameManager_RenderWaypoints();
 static bool GameManager_IsSeriesBuild(UnitInfo* unit);
 static void GameManager_RenderSeriesPreview();
 static void GameManager_RenderOtherBuildLines();
@@ -1811,6 +1818,44 @@ void GameManager_RenderRallyIndicator() {
     GameManager_RenderMapLine(center_x - half, center_y + half, center_x - half, center_y - half, color);
 }
 
+/* item 176: chained movement waypoint path + small marker at each queued waypoint for the selected unit */
+void GameManager_RenderWaypoints() {
+    if (GameManager_SelectedUnit == nullptr || GameManager_SelectedUnit->team != GameManager_PlayerTeam) {
+        return;
+    }
+
+    const auto waypoints = Waypoints_Get(&*GameManager_SelectedUnit);
+
+    if (waypoints.empty()) {
+        return;
+    }
+
+    int32_t prev_x = GameManager_SelectedUnit->x;
+    int32_t prev_y = GameManager_SelectedUnit->y;
+
+    if (GameManager_SelectedUnit->GetOrder() == ORDER_MOVE) {
+        prev_x = GameManager_SelectedUnit->move_to_grid_x * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2;
+        prev_y = GameManager_SelectedUnit->move_to_grid_y * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2;
+    }
+
+    const uint8_t color = static_cast<uint8_t>(GameManager_GetOverlayColor(OVERLAY_COLOR_FOLLOW_LINE));
+    constexpr int32_t half = GFX_MAP_TILE_SIZE / 5;
+
+    for (const Point& wp : waypoints) {
+        const int32_t cx = wp.x * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2;
+        const int32_t cy = wp.y * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2;
+
+        GameManager_RenderMapLine(prev_x, prev_y, cx, cy, color);
+        GameManager_RenderMapLine(cx - half, cy - half, cx + half, cy - half, color);
+        GameManager_RenderMapLine(cx + half, cy - half, cx + half, cy + half, color);
+        GameManager_RenderMapLine(cx + half, cy + half, cx - half, cy + half, color);
+        GameManager_RenderMapLine(cx - half, cy + half, cx - half, cy - half, color);
+
+        prev_x = cx;
+        prev_y = cy;
+    }
+}
+
 /* the sites of the series a constructor is choosing are drawn, none otherwise */
 static bool GameManager_IsSeriesPreviewShown() {
     return GameManager_SelectedUnit != nullptr && !GameManager_SeriesSites.empty() &&
@@ -2661,6 +2706,7 @@ void GameManager_RenderMap() {
             GameManager_RenderAutoAreaIndicator();
             GameManager_RenderFollowIndicator();
             GameManager_RenderRallyIndicator();
+            GameManager_RenderWaypoints();
             GameManager_RenderSeriesPreview();
             GameManager_RenderOtherBuildLines();
             GameManager_RenderAttackHistory();
@@ -4318,6 +4364,7 @@ void GameManager_ResetRenderState() {
     GameManager_RenderEnable = false;
     GameManager_DeinitPopupButtons(false);
     Checklist_ClosePanel();
+    CycleFilter_ClosePanel();
     GameManager_ManagePlayerAction();
     MessageManager_ClearMessageBox();
 }
@@ -5373,88 +5420,108 @@ void GameManager_ManagePlayerAction() {
     }
 }
 
-bool GameManager_InitPopupButtons(UnitInfo* unit) {
-    WindowInfo* main_map_window;
-    WindowInfo* popups_window;
-    bool result;
+static bool GameManager_BuildPopupButtonsWindow(UnitInfo* unit) {
+    WindowInfo* const main_map_window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    WindowInfo* const popups_window = WindowManager_GetWindow(WINDOW_POPUP_BUTTONS);
 
-    main_map_window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
-    popups_window = WindowManager_GetWindow(WINDOW_POPUP_BUTTONS);
+    if (!GameManager_PopupButtons.popup_count) {
+        return false;
+    }
+
+    struct ImageSimpleHeader* const image =
+        reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(UNTBTN_U));
+
+    GameManager_PopupButtons.width = image->width + 6;
+    GameManager_PopupButtons.height =
+        image->height * GameManager_PopupButtons.popup_count + (GameManager_PopupButtons.popup_count + 1) * 3;
+
+    int32_t ulx = (((unit->x + 32) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
+    int32_t uly = ((unit->y * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly -
+                  (GameManager_PopupButtons.height / 2);
+
+    ulx += main_map_window->window.ulx;
+
+    if ((GameManager_PopupButtons.width + ulx) > main_map_window->window.lrx) {
+        ulx -= GameManager_PopupButtons.width + Gfx_ZoomLevel;
+    }
+
+    uly += main_map_window->window.uly;
+
+    if (uly < main_map_window->window.uly) {
+        uly = main_map_window->window.uly;
+
+    } else if ((GameManager_PopupButtons.height + uly) > main_map_window->window.lry) {
+        uly = main_map_window->window.lry - GameManager_PopupButtons.height;
+    }
+
+    popups_window->window.ulx = ulx;
+    popups_window->window.uly = uly;
+    popups_window->window.lrx = popups_window->window.ulx + GameManager_PopupButtons.width;
+    popups_window->window.lry = popups_window->window.uly + GameManager_PopupButtons.height;
+
+    GameManager_PopupButtons.ulx = ulx;
+    GameManager_PopupButtons.uly = uly;
+
+    ulx += 3;
+    uly += 3;
+
+    Text_SetFont(GNW_TEXT_FONT_2);
+
+    for (int32_t i = 0; i < GameManager_PopupButtons.popup_count; ++i) {
+        ResourceID image_up;
+        ResourceID image_down;
+
+        if (GameManager_PopupButtons.state[i]) {
+            image_up = UNTBTN_D;
+            image_down = UNTBTN_U;
+        } else {
+            image_up = UNTBTN_U;
+            image_down = UNTBTN_D;
+        }
+
+        Button* const button = new (std::nothrow) Button(image_up, image_down, ulx, uly);
+
+        button->SetFlags(0x20);
+        button->SetCaption(GameManager_PopupButtons.caption[i], -1, 2);
+        button->SetRFunc(GameManager_PopupButtons.r_func[i], reinterpret_cast<intptr_t>(unit));
+        button->RegisterButton(main_map_window->id);
+        button->Enable();
+
+        GameManager_PopupButtons.buttons[i] = button;
+        uly += image->height + 3;
+    }
+
+    win_draw_rect(main_map_window->id, &popups_window->window);
+
+    return true;
+}
+
+void GameManager_OpenPopupSubMenu(UnitInfo* unit, void (*populate)(UnitInfo* unit, struct PopupButtons* buttons)) {
+    GameManager_DeinitPopupButtons(false);
+    GameManager_UpdateDrawBounds();
+
+    if (!unit || !populate) {
+        return;
+    }
+
+    GameManager_PopupButtons.popup_count = 0;
+    populate(unit, &GameManager_PopupButtons);
+
+    if (GameManager_BuildPopupButtonsWindow(unit)) {
+        GameManager_RenderState = 1;
+        GameManager_RenderEnable = false;
+    }
+}
+
+bool GameManager_InitPopupButtons(UnitInfo* unit) {
+    bool result;
 
     if (unit->GetOrder() != ORDER_DISABLE && GameManager_IsInsideMapView(unit) &&
         (!(unit->flags & MOBILE_LAND_UNIT) || unit->GetOrderState() != ORDER_STATE_UNIT_READY)) {
         GameManager_PopupButtons.popup_count = 0;
         unit->popup->init(unit, &GameManager_PopupButtons);
 
-        if (GameManager_PopupButtons.popup_count) {
-            struct ImageSimpleHeader* image;
-            int32_t ulx;
-            int32_t uly;
-
-            image = reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(UNTBTN_U));
-
-            GameManager_PopupButtons.width = image->width + 6;
-            GameManager_PopupButtons.height =
-                image->height * GameManager_PopupButtons.popup_count + (GameManager_PopupButtons.popup_count + 1) * 3;
-
-            ulx = (((unit->x + 32) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
-            uly = ((unit->y * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly -
-                  (GameManager_PopupButtons.height / 2);
-
-            ulx += main_map_window->window.ulx;
-
-            if ((GameManager_PopupButtons.width + ulx) > main_map_window->window.lrx) {
-                ulx -= GameManager_PopupButtons.width + Gfx_ZoomLevel;
-            }
-
-            uly += main_map_window->window.uly;
-
-            if (uly < main_map_window->window.uly) {
-                uly = main_map_window->window.uly;
-
-            } else if ((GameManager_PopupButtons.height + uly) > main_map_window->window.lry) {
-                uly = main_map_window->window.lry - GameManager_PopupButtons.height;
-            }
-
-            popups_window->window.ulx = ulx;
-            popups_window->window.uly = uly;
-            popups_window->window.lrx = popups_window->window.ulx + GameManager_PopupButtons.width;
-            popups_window->window.lry = popups_window->window.uly + GameManager_PopupButtons.height;
-
-            GameManager_PopupButtons.ulx = ulx;
-            GameManager_PopupButtons.uly = uly;
-
-            ulx += 3;
-            uly += 3;
-
-            Text_SetFont(GNW_TEXT_FONT_2);
-
-            for (int32_t i = 0; i < GameManager_PopupButtons.popup_count; ++i) {
-                Button* button;
-                ResourceID image_up;
-                ResourceID image_down;
-
-                if (GameManager_PopupButtons.state[i]) {
-                    image_up = UNTBTN_D;
-                    image_down = UNTBTN_U;
-                } else {
-                    image_up = UNTBTN_U;
-                    image_down = UNTBTN_D;
-                }
-
-                button = new (std::nothrow) Button(image_up, image_down, ulx, uly);
-
-                button->SetFlags(0x20);
-                button->SetCaption(GameManager_PopupButtons.caption[i], -1, 2);
-                button->SetRFunc(GameManager_PopupButtons.r_func[i], reinterpret_cast<intptr_t>(unit));
-                button->RegisterButton(main_map_window->id);
-                button->Enable();
-
-                GameManager_PopupButtons.buttons[i] = button;
-                uly += image->height + 3;
-            }
-
-            win_draw_rect(main_map_window->id, &popups_window->window);
+        if (GameManager_BuildPopupButtonsWindow(unit)) {
 
             result = true;
 
@@ -7891,6 +7958,7 @@ bool GameManager_ProcessTick(bool render_screen) {
     FactoryRally_Tick();
     ConstructorSeries_Tick();
     BuildingSets_Tick();
+    Waypoints_Tick();
     AutoHistory_Tick();
 
     if (GameManager_SyncTurnTimer()) {
@@ -8035,6 +8103,7 @@ void GameManager_EnableMainMenu(UnitInfo* unit) {
 void GameManager_DisableMainMenu() {
     /* a dialog or menu opens: the Tasks panel closes */
     Checklist_ClosePanel();
+    CycleFilter_ClosePanel();
 
     if (GameManager_IsMainMenuEnabled) {
         GameManager_MenuDeleteFlic();
@@ -8220,6 +8289,13 @@ void GameManager_ProcessKey() {
         key = -1;
     }
 
+    /* item 174: multi-select cycle filter popup rows */
+    if (key >= CycleFilter_KeyRow && key < CycleFilter_KeyRow + CYCLE_CATEGORY_COUNT) {
+        CycleFilter_SelectRow(key - CycleFilter_KeyRow);
+
+        key = -1;
+    }
+
     /* control groups (item 75): Ctrl + digit and Alt + digit never reach the popup menu buttons */
     if (key >= 0 && GameManager_ProcessGroupKey(key)) {
         key = -1;
@@ -8318,6 +8394,9 @@ void GameManager_ProcessKey() {
 
             } else if (Checklist_IsPanelOpen()) {
                 Checklist_ClosePanel();
+            } else if (CycleFilter_IsPanelOpen()) {
+                CycleFilter_ClosePanel();
+    CycleFilter_ClosePanel();
 
             } else if (MessageManager_MessageBox_IsActive) {
                 MessageManager_ClearMessageBox();
@@ -9508,7 +9587,8 @@ void GameManager_ProcessInput() {
     }
 
     /* the open checklist panel: its lines are buttons, the cursor is the hand and the map under them gets no click */
-    const bool is_over_checklist = Checklist_IsMouseOverPanel(GameManager_MouseX, GameManager_MouseY);
+    const bool is_over_checklist = Checklist_IsMouseOverPanel(GameManager_MouseX, GameManager_MouseY) ||
+                                   CycleFilter_IsMouseOverPanel(GameManager_MouseX, GameManager_MouseY);
 
     if (is_over_checklist) {
         window_index = WINDOW_MAIN_WINDOW;
@@ -9783,9 +9863,18 @@ void GameManager_ProcessInput() {
 
                         if (cursor == CURSOR_UNIT_GO || cursor == CURSOR_WAY) {
                             if (GameManager_SelectedUnit->GetOrderState() != ORDER_STATE_UNIT_READY) {
-                                GameManager_SetUnitOrder(
-                                    ORDER_MOVE, cursor == CURSOR_UNIT_GO ? ORDER_STATE_INIT : ORDER_STATE_MOVE_INIT,
-                                    &*GameManager_SelectedUnit, minimap_position.x, minimap_position.y);
+                                if (cursor == CURSOR_WAY && Waypoints_IsOn() &&
+                                    GameManager_SelectedUnit->GetOrder() == ORDER_MOVE) {
+                                    Waypoints_Add(&*GameManager_SelectedUnit,
+                                                  Point(minimap_position.x, minimap_position.y));
+                                    ResourceManager_GetSoundManager().PlaySfx(KCARG0);
+                                    GameManager_UpdateDrawBounds();
+                                } else {
+                                    Waypoints_Clear(&*GameManager_SelectedUnit);
+                                    GameManager_SetUnitOrder(
+                                        ORDER_MOVE, cursor == CURSOR_UNIT_GO ? ORDER_STATE_INIT : ORDER_STATE_MOVE_INIT,
+                                        &*GameManager_SelectedUnit, minimap_position.x, minimap_position.y);
+                                }
                             }
                         }
                     }
@@ -10022,7 +10111,17 @@ void GameManager_ProcessInput() {
                                                     UnitsManager_SetNewOrder(&*GameManager_SelectedUnit, ORDER_ACTIVATE,
                                                                              ORDER_STATE_IN_TRANSITION);
 
+                                                } else if (Cursor_GetCursor() == CURSOR_WAY && Waypoints_IsOn() &&
+                                                           GameManager_SelectedUnit->GetOrder() == ORDER_MOVE) {
+                                                    /* item 176: append sequential waypoint onto active/queued move */
+                                                    Waypoints_Add(&*GameManager_SelectedUnit,
+                                                                  Point(GameManager_MousePosition.x,
+                                                                        GameManager_MousePosition.y));
+                                                    ResourceManager_GetSoundManager().PlaySfx(KCARG0);
+                                                    GameManager_UpdateDrawBounds();
+
                                                 } else {
+                                                    Waypoints_Clear(&*GameManager_SelectedUnit);
                                                     GameManager_SetUnitOrder(
                                                         ORDER_MOVE,
                                                         Cursor_GetCursor() == CURSOR_UNIT_GO ? ORDER_STATE_INIT
@@ -11363,7 +11462,7 @@ static void GameManager_DrawCycleButton(Button* button, int32_t kind, int32_t wi
     std::vector<uint8_t> image;
     CycleButtonLook up_look;
     CycleButtonLook down_look;
-    const char* const letter = (kind == 0) ? CycleButtons_GetLetter(CycleButtons_GetCategory()) : nullptr;
+    const char* const letter = (kind == 0) ? CycleButtons_GetMaskLetter(CycleButtons_GetCategoryMask()) : nullptr;
     bool letter_drawn = true;
 
     GameManager_DrawCycleButtonImage(image, width, height, kind, false, up_look);
@@ -11685,6 +11784,178 @@ static bool GameManager_ProcessGroupKey(int32_t key) {
     return true;
 }
 
+/* item 174: multi-select unit cycle filter popup window to the right of the unit portrait */
+static void GameManager_DrawTopBarImage(std::vector<uint8_t>& image, int32_t width, int32_t height, bool down);
+static int32_t Checklist_GetRowHeight();
+
+struct CycleFilterPanel {
+    bool open{false};
+    Button* buttons[CYCLE_CATEGORY_COUNT]{};
+    Rect bounds{};
+};
+
+static CycleFilterPanel GameManager_CycleFilterPanel;
+
+static void CycleFilter_DrawRowImage(std::vector<uint8_t>& image, int32_t width, int32_t height, bool down,
+                                     int32_t row) {
+    const uint32_t mask = CycleButtons_GetCategoryMask();
+    const bool selected = (mask & (1u << row)) != 0;
+    const FontColor color = selected ? FontColor(0xA2, 0xFF, 0xA2) : FontColor(0xA0, 0xA2, 0xE6);
+    const std::string label = std::format("{} {}", selected ? "[*]" : "[ ]", CycleButtons_GetName(row));
+    const std::string count = std::format("{}", CycleButtons_Count(row, GameManager_PlayerTeam));
+    const int32_t text_y = (height - Text_GetHeight()) / 2;
+    WindowInfo window{};
+
+    GameManager_DrawTopBarImage(image, width, height, down || selected);
+
+    window.buffer = image.data();
+    window.width = width;
+
+    Text_TextLine(&window, label.c_str(), 8, text_y, width, false, color);
+
+    const int32_t count_width = Text_GetWidth(count.c_str());
+
+    Text_TextLine(&window, count.c_str(), width - 8 - count_width, text_y, count_width + 2, false,
+                  color);
+}
+
+static void CycleFilter_BuildButtons() {
+    WindowInfo* const map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const int32_t row_height = Checklist_GetRowHeight();
+    const int32_t width = GameManager_CycleFilterPanel.bounds.lrx - GameManager_CycleFilterPanel.bounds.ulx + 1;
+    const int32_t ulx = GameManager_CycleFilterPanel.bounds.ulx;
+    const auto font = Text_GetFont();
+    int32_t y = GameManager_CycleFilterPanel.bounds.uly;
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    for (int32_t row = 0; row < CYCLE_CATEGORY_COUNT; ++row) {
+        std::vector<uint8_t> image;
+        Button* const button = new (std::nothrow) Button(ulx, y, width, row_height);
+
+        delete GameManager_CycleFilterPanel.buttons[row];
+        GameManager_CycleFilterPanel.buttons[row] = nullptr;
+
+        y += row_height;
+
+        if (button == nullptr) {
+            continue;
+        }
+
+        CycleFilter_DrawRowImage(image, width, row_height, false, row);
+        button->CopyUp(image.data());
+        CycleFilter_DrawRowImage(image, width, row_height, true, row);
+        button->CopyDown(image.data());
+
+        button->SetFlags(0x20);
+        button->SetRValue(CycleFilter_KeyRow + row);
+        button->SetPValue(GNW_INPUT_PRESS + CycleFilter_KeyRow + row);
+        button->RegisterButton(map->id);
+        button->Enable();
+
+        GameManager_CycleFilterPanel.buttons[row] = button;
+    }
+
+    Text_SetFont(font);
+    win_draw_rect(map->id, &GameManager_CycleFilterPanel.bounds);
+}
+
+static void CycleFilter_ClosePanel() {
+    if (!GameManager_CycleFilterPanel.open) {
+        return;
+    }
+
+    GameManager_CycleFilterPanel.open = false;
+
+    for (int32_t row = 0; row < CYCLE_CATEGORY_COUNT; ++row) {
+        delete GameManager_CycleFilterPanel.buttons[row];
+        GameManager_CycleFilterPanel.buttons[row] = nullptr;
+    }
+
+    if (GameManager_DisplayControlsInitialized) {
+        GameManager_UpdateDrawBounds();
+    }
+}
+
+static void CycleFilter_OpenPanel() {
+    WindowInfo* const map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    WindowInfo* const cat_btn = WindowManager_GetWindow(WINDOW_CYCLE_CATEGORY_BUTTON);
+    const int32_t row_height = Checklist_GetRowHeight();
+    const auto font = Text_GetFont();
+    int32_t name_width = 0;
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    const int32_t prefix_width = Text_GetWidth("[*] ");
+
+    for (int32_t row = 0; row < CYCLE_CATEGORY_COUNT; ++row) {
+        name_width = std::max(name_width, prefix_width + Text_GetWidth(CycleButtons_GetName(row)));
+    }
+
+    const int32_t count_width = Text_GetWidth("999");
+    const int32_t width = 8 + name_width + 8 + count_width + 8;
+
+    Text_SetFont(font);
+
+    const int32_t height = CYCLE_CATEGORY_COUNT * row_height;
+    int32_t ulx = std::max(map->window.ulx, cat_btn->window.lrx + 2);
+    int32_t uly = std::max(map->window.uly, cat_btn->window.uly);
+
+    if (ulx + width - 1 > map->window.lrx) {
+        ulx = map->window.lrx - width + 1;
+    }
+
+    if (uly + height > map->window.lry) {
+        uly = map->window.lry - height;
+    }
+
+    GameManager_CycleFilterPanel.bounds = {ulx, uly, ulx + width - 1, uly + height - 1};
+    GameManager_CycleFilterPanel.open = true;
+
+    CycleFilter_BuildButtons();
+}
+
+static bool CycleFilter_IsPanelOpen() { return GameManager_CycleFilterPanel.open; }
+
+static bool CycleFilter_IsMouseOverPanel(int32_t x, int32_t y) {
+    if (!GameManager_CycleFilterPanel.open) {
+        return false;
+    }
+
+    const Rect& b = GameManager_CycleFilterPanel.bounds;
+
+    return x >= b.ulx && x <= b.lrx && y >= b.uly && y <= b.lry;
+}
+
+static void CycleFilter_SelectRow(int32_t row) {
+    if (!GameManager_CycleFilterPanel.open || row < 0 || row >= CYCLE_CATEGORY_COUNT) {
+        return;
+    }
+
+    ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
+
+    if (GameManager_IsShiftKeyPressed || input_is_shift_pressed_at_input()) {
+        /* Shift+click: toggle this category in the multi-select mask and keep popup open */
+        CycleButtons_ToggleCategoryInMask(row);
+        GameManager_UpdateCycleCategoryButton();
+        CycleFilter_BuildButtons();
+
+        const uint32_t mask = CycleButtons_GetCategoryMask();
+        const auto text = std::format("{}: {}", _(df19), CycleButtons_CountInMask(mask, GameManager_PlayerTeam));
+        MessageManager_DrawMessage(text.c_str(), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+
+    } else {
+        /* Normal click: select single category and close popup */
+        CycleButtons_SetCategoryMask(1u << row);
+        GameManager_UpdateCycleCategoryButton();
+        CycleFilter_ClosePanel();
+
+        const auto text =
+            std::format("{}: {}", CycleButtons_GetName(row), CycleButtons_Count(row, GameManager_PlayerTeam));
+        MessageManager_DrawMessage(text.c_str(), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+    }
+}
+
 void GameManager_MenuClickCycleCategory(int32_t direction) {
     if (!GameManager_IsCycleAllowed()) {
         return;
@@ -11692,6 +11963,18 @@ void GameManager_MenuClickCycleCategory(int32_t direction) {
 
     ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
 
+    if (direction > 0) {
+        if (GameManager_CycleFilterPanel.open) {
+            CycleFilter_ClosePanel();
+        } else {
+            Checklist_ClosePanel();
+            CycleFilter_OpenPanel();
+        }
+        return;
+    }
+
+    /* Right-click still quick-steps to the previous single category */
+    CycleFilter_ClosePanel();
     const int32_t category = CycleButtons_GetNeighbourCategory(CycleButtons_GetCategory(), direction);
 
     CycleButtons_SetCategory(category);
@@ -11710,12 +11993,15 @@ void GameManager_MenuClickCycleUnit(int32_t direction) {
 
     ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
 
-    const int32_t category = CycleButtons_GetCategory();
+    const uint32_t mask = CycleButtons_GetCategoryMask();
     UnitInfo* const unit =
-        CycleButtons_FindUnit(category, GameManager_PlayerTeam, GameManager_SelectedUnit.Get(), direction);
+        CycleButtons_FindUnitInMask(mask, GameManager_PlayerTeam, GameManager_SelectedUnit.Get(), direction);
 
     if (unit == nullptr) {
-        MessageManager_DrawMessage(CycleButtons_GetEmptyMessage(category), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+        const int32_t category = CycleButtons_GetCategory();
+        const bool is_single = (mask & (mask - 1u)) == 0;
+        MessageManager_DrawMessage(is_single ? CycleButtons_GetEmptyMessage(category) : _(df1a), MESSAGE_BOX_INFO,
+                                   MESSAGE_BOX_MODELESS);
         return;
     }
 
@@ -12169,7 +12455,7 @@ static void Checklist_OpenPanel() {
 
     /* the count column is wide enough for 3 digits, so that the panel keeps its width while the counts change */
     const int32_t count_width = Text_GetWidth("999");
-    const int32_t width = Checklist_TextMargin + name_width + Checklist_TextMargin + count_width + Checklist_TextMargin;
+    const int32_t width = 8 + name_width + 8 + count_width + 8;
 
     Text_SetFont(font);
 
@@ -12217,6 +12503,12 @@ void GameManager_RedrawTopBarButtons() {
         }
     }
 
+    if (GameManager_CycleFilterPanel.open) {
+        WindowInfo* const map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+
+        win_draw_rect(map->id, &GameManager_CycleFilterPanel.bounds);
+    }
+
     if (GameManager_ChecklistPanel.open) {
         WindowInfo* const map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
 
@@ -12229,8 +12521,15 @@ void GameManager_RedrawTopBarButtons() {
 }
 
 void Checklist_Toggle() {
+    if (GameManager_CycleFilterPanel.open) {
+        WindowInfo* const map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+
+        win_draw_rect(map->id, &GameManager_CycleFilterPanel.bounds);
+    }
+
     if (GameManager_ChecklistPanel.open) {
         Checklist_ClosePanel();
+    CycleFilter_ClosePanel();
 
     } else {
         ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
@@ -12311,6 +12610,7 @@ static void Checklist_UpdateButton() {
 
     } else if (!Checklist_IsOn() && item.button != nullptr) {
         Checklist_ClosePanel();
+    CycleFilter_ClosePanel();
 
         WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
 
@@ -12876,6 +13176,7 @@ void GameManager_MenuDeinitDisplayControls() {
         Gamemanager_TurnOverviewShowing = false;
         Gamemanager_TurnOverviewPage = 0;
         Checklist_ClosePanel();
+    CycleFilter_ClosePanel();
         GameManager_ChecklistButtonBackground.reset();
         GameManager_MoveUnitsButtonBackground.reset();
 

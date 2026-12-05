@@ -34,6 +34,7 @@
 #include "autotransfer.hpp"
 #include "autounits.hpp"
 #include "buildingsets.hpp"
+#include "waypoints.hpp"
 #include "constructorblocks.hpp"
 #include "constructorseries.hpp"
 #include "controlgroups.hpp"
@@ -638,6 +639,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         ConstructorSeries_Clear();
         AutoRoadBridge_Clear();
         BuildingSets_ClearActive();
+        Waypoints_ClearAll();
         ResearchBalance_Clear();
     ReportMenu_ClearState();
         SaveLoad_LoadDisplayButtons(nullptr);
@@ -805,6 +807,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
             ConstructorSeries_Clear();
         AutoRoadBridge_Clear();
         BuildingSets_ClearActive();
+        Waypoints_ClearAll();
         }
 
         if (extensions.contains("auto_road_bridge")) {
@@ -819,6 +822,13 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
 
         } else {
             BuildingSets_ClearActive();
+        }
+
+        if (extensions.contains("waypoints")) {
+            (void)Waypoints_LoadState(extensions["waypoints"].dump());
+
+        } else {
+            Waypoints_ClearAll();
         }
 
         if (extensions.contains("research_balance")) {
@@ -871,6 +881,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         ConstructorSeries_Clear();
         AutoRoadBridge_Clear();
         BuildingSets_ClearActive();
+        Waypoints_ClearAll();
         ResearchBalance_Clear();
     ReportMenu_ClearState();
         SaveLoad_LoadDisplayButtons(nullptr);
@@ -1310,6 +1321,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["constructor_series"] = nlohmann::json::parse(ConstructorSeries_SaveState());
             extensions["auto_road_bridge"] = nlohmann::json::parse(AutoRoadBridge_SaveState());
             extensions["building_sets_active"] = nlohmann::json::parse(BuildingSets_SaveState());
+            extensions["waypoints"] = nlohmann::json::parse(Waypoints_SaveState());
             extensions["research_balance"] = nlohmann::json::parse(ResearchBalance_SaveState());
             extensions["report_menu"] = nlohmann::json::parse(ReportMenu_SaveState());
             extensions["sentry_buildings"] = nlohmann::json::parse(SentryFire_SaveState());

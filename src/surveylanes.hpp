@@ -96,6 +96,9 @@ struct SurveyLaneOptions {
     /* the longest lane and how far from the surveyor a lane may start */
     int32_t max_length{40};
     int32_t search_radius{12};
+    /* item 175: when set, prefer lanes closer to the player's base so surveyors spiral outward from it */
+    bool use_base_anchor{false};
+    Point base_anchor{0, 0};
 };
 
 /* The best lane for a surveyor on \p from: the one with the most new squares per square driven (the way to its start

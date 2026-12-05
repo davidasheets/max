@@ -417,7 +417,69 @@ UnitValues* UnitsManager_GetCurrentUnitValues(CTInfo* team_info, ResourceID unit
     return team_info->team_units->GetCurrentUnitValues(unit_type);
 }
 
+static void UnitsManager_Popup_OnClick_SentryMode(UnitInfo* unit, SentryFireMode mode) {
+    GameManager_DeinitPopupButtons(true);
+    GameManager_UpdateDrawBounds();
+
+    unit->auto_survey = false;
+    AutoBulldozer_Stop(unit);
+    Follow_Stop(unit);
+
+    SentryFire_SetMode(unit, mode);
+}
+
+static void UnitsManager_Popup_OnClick_SentryUnits(ButtonID bid, UnitInfo* unit) {
+    UnitsManager_Popup_OnClick_SentryMode(unit, SENTRY_MODE_UNITS);
+}
+
+static void UnitsManager_Popup_OnClick_SentryBuildings(ButtonID bid, UnitInfo* unit) {
+    UnitsManager_Popup_OnClick_SentryMode(unit, SENTRY_MODE_BUILDINGS);
+}
+
+static void UnitsManager_Popup_OnClick_SentryBoth(ButtonID bid, UnitInfo* unit) {
+    UnitsManager_Popup_OnClick_SentryMode(unit, SENTRY_MODE_BOTH);
+}
+
+static void UnitsManager_Popup_OnClick_SentryOff(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+    GameManager_UpdateDrawBounds();
+
+    SentryFire_SentryButtonClick(unit);
+    unit->path = nullptr;
+    unit->disabled_reaction_fire = false;
+
+    if (Remote_IsNetworkGame) {
+        Remote_SendNetPacket_38(unit);
+    }
+
+    UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    GameManager_UpdateInfoDisplay(unit);
+}
+
+static void UnitsManager_Popup_InitSentrySubMenu(UnitInfo* unit, struct PopupButtons* buttons) {
+    const bool on_sentry = unit->GetOrder() == ORDER_SENTRY;
+    const SentryFireMode mode = SentryFire_GetMode(unit);
+
+    UnitsManager_RegisterButton(buttons, on_sentry && mode == SENTRY_MODE_UNITS, _(df1b), '1',
+                                &UnitsManager_Popup_OnClick_SentryUnits);
+    UnitsManager_RegisterButton(buttons, on_sentry && mode == SENTRY_MODE_BUILDINGS, _(df1c), '2',
+                                &UnitsManager_Popup_OnClick_SentryBuildings);
+    UnitsManager_RegisterButton(buttons, on_sentry && mode == SENTRY_MODE_BOTH, _(df1d), '3',
+                                &UnitsManager_Popup_OnClick_SentryBoth);
+
+    if (on_sentry) {
+        UnitsManager_RegisterButton(buttons, false, _(df1e), '4', &UnitsManager_Popup_OnClick_SentryOff);
+    }
+}
+
 void UnitsManager_Popup_OnClick_Sentry(ButtonID bid, UnitInfo* unit) {
+    /* item 173: when building-attack sentry modes are available, open the Units / Buildings / Both sub-menu */
+    if (SentryFire_IsBuildingButtonAvailable(unit)) {
+        GameManager_OpenPopupSubMenu(unit, &UnitsManager_Popup_InitSentrySubMenu);
+
+        return;
+    }
+
     GameManager_DeinitPopupButtons(true);
     GameManager_UpdateDrawBounds();
 
@@ -755,23 +817,13 @@ void UnitsManager_Popup_InitCommons(UnitInfo* unit, struct PopupButtons* buttons
 
     if (unit->flags & SENTRY_UNIT) {
         if (unit->GetUnitType() != COMMANDO) {
-            /* item 147: with the BLD ATK button the Sentry button is pressed for the plain sentry only, BLD ATK is
-             * next to it and has the key B (the digit 8 is the one of Sentry, which comes first)
-             */
-            const bool building_button = SentryFire_IsBuildingButtonAvailable(unit);
-            const bool building_mode = SentryFire_IsBuildingMode(unit);
-
+            /* item 173: Sentry button opens Units / Buildings / Both sub-menu when building attack is available,
+             * replacing the separate BLD ATK button */
             if (unit->GetOrder() == ORDER_SENTRY) {
-                UnitsManager_RegisterButton(buttons, !building_mode, _(0cf6), '8', &UnitsManager_Popup_OnClick_Sentry);
+                UnitsManager_RegisterButton(buttons, true, _(0cf6), '8', &UnitsManager_Popup_OnClick_Sentry);
 
             } else if (unit->GetOrder() == ORDER_AWAIT) {
                 UnitsManager_RegisterButton(buttons, false, _(524e), '8', &UnitsManager_Popup_OnClick_Sentry);
-            }
-
-            if (building_button && (unit->GetOrder() == ORDER_SENTRY || unit->GetOrder() == ORDER_AWAIT) &&
-                buttons->popup_count + 1 < UNITINFO_MAX_POPUP_BUTTON_COUNT) {
-                UnitsManager_RegisterButton(buttons, building_mode, _(deaf), '8',
-                                            &UnitsManager_Popup_OnClick_BuildingSentry);
             }
         }
 
@@ -831,19 +883,46 @@ void UnitsManager_Popup_OnClick_BuildingSentry(ButtonID bid, UnitInfo* unit) {
 
 void UnitsManager_Popup_OnClick_Done(ButtonID bid, UnitInfo* unit) { UnitsManager_PerformAction(unit); }
 
-void UnitsManager_Popup_OnClick_Auto(ButtonID bid, UnitInfo* unit) {
+static void UnitsManager_Popup_OnClick_AutoSurveyNormal(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
+    unit->area_set = false;
+    UnitsManager_SetAutoSurvey(unit, true);
+    GameManager_UpdateInfoDisplay(unit);
+}
 
-    /* Shift + Auto (item 54): pick or remove the work area of the unit instead of toggling auto survey */
+static void UnitsManager_Popup_OnClick_AutoSurveyArea(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+    AutoUnits_AreaModeToggle(unit, &UnitsManager_SetAutoSurvey);
+}
+
+static void UnitsManager_Popup_OnClick_AutoSurveyOff(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+    UnitsManager_SetAutoSurvey(unit, false);
+    GameManager_UpdateInfoDisplay(unit);
+}
+
+static void UnitsManager_Popup_InitAutoSurveySubMenu(UnitInfo* unit, struct PopupButtons* buttons) {
+    UnitsManager_RegisterButton(buttons, unit->auto_survey && !unit->area_set, _(df1f), '1',
+                                &UnitsManager_Popup_OnClick_AutoSurveyNormal);
+    UnitsManager_RegisterButton(buttons, unit->auto_survey && unit->area_set, _(df20), '2',
+                                &UnitsManager_Popup_OnClick_AutoSurveyArea);
+
+    if (unit->auto_survey) {
+        UnitsManager_RegisterButton(buttons, false, _(df1e), '3', &UnitsManager_Popup_OnClick_AutoSurveyOff);
+    }
+}
+
+void UnitsManager_Popup_OnClick_Auto(ButtonID bid, UnitInfo* unit) {
+    /* Shift + Auto shortcut still works directly */
     if (AutoUnits_IsShiftHeld()) {
+        GameManager_DeinitPopupButtons(true);
         AutoUnits_AreaModeToggle(unit, &UnitsManager_SetAutoSurvey);
 
         return;
     }
 
-    UnitsManager_SetAutoSurvey(unit, !unit->auto_survey);
-
-    GameManager_UpdateInfoDisplay(unit);
+    /* item 173: Surveyor Auto opens Normal / Area / Off sub-menu */
+    GameManager_OpenPopupSubMenu(unit, &UnitsManager_Popup_InitAutoSurveySubMenu);
 }
 
 void UnitsManager_SetAutoSurvey(UnitInfo* unit, bool on) {
@@ -1034,35 +1113,84 @@ void UnitsManager_Popup_InitRepair(UnitInfo* unit, struct PopupButtons* buttons)
                                     &UnitsManager_Popup_OnClick_RepairUpgrade);
     }
 
-    /* the Auto buttons of a repair unit of a human player (item 52), '6' and '0' are free in its popup; the buttons
-     * are left out while the unit repairs or upgrades */
+    /* item 173: single Auto button on repair units opening the Repair / Upgrade / Both sub-menu */
     if (AutoRepair_IsOn() && UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER &&
         unit->GetOrder() != ORDER_REPAIR && unit->GetOrder() != ORDER_UPGRADE &&
         buttons->popup_count < UNITINFO_MAX_POPUP_BUTTON_COUNT) {
-        UnitsManager_RegisterButton(buttons, unit->auto_repair, _(0286), '6', &UnitsManager_Popup_OnClick_AutoRepair);
-
-        if (RepairUpgrade_IsOn()) {
-            UnitsManager_RegisterButton(buttons, unit->auto_upgrade, _(ddac), '0',
-                                        &UnitsManager_Popup_OnClick_AutoRepairUpgrade);
-        }
+        UnitsManager_RegisterButton(buttons, unit->auto_repair || unit->auto_upgrade, _(0286), '6',
+                                    &UnitsManager_Popup_OnClick_AutoRepair);
     }
 
     UnitsManager_Popup_InitCommons(unit, buttons);
 }
 
-void UnitsManager_Popup_OnClick_AutoRepair(ButtonID bid, UnitInfo* unit) {
-    GameManager_DeinitPopupButtons(true);
+static void UnitsManager_SetAutoRepairModes(UnitInfo* unit, bool repair, bool upgrade) {
+    const bool was_auto = AutoUnits_IsAuto(unit);
 
-    /* Shift + Auto (item 54): pick or remove the work area of the unit instead of toggling auto repair */
+    unit->auto_repair = repair;
+    unit->auto_upgrade = upgrade;
+    AutoUnits_AutoSwitched(unit, was_auto);
+    AutoRepair_UpdateTask(unit);
+
+    if ((unit->auto_repair || unit->auto_upgrade) && unit->GetOrder() == ORDER_SENTRY) {
+        UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    }
+
+    GameManager_UpdateInfoDisplay(unit);
+}
+
+static void UnitsManager_Popup_OnClick_AutoRepairOnly(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+    UnitsManager_SetAutoRepairModes(unit, true, false);
+}
+
+static void UnitsManager_Popup_OnClick_AutoUpgradeOnly(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+    UnitsManager_SetAutoRepairModes(unit, false, true);
+}
+
+static void UnitsManager_Popup_OnClick_AutoRepairBoth(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+    UnitsManager_SetAutoRepairModes(unit, true, true);
+}
+
+static void UnitsManager_Popup_OnClick_AutoRepairArea(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+    AutoUnits_AreaModeToggle(unit, &UnitsManager_SetAutoRepair);
+}
+
+static void UnitsManager_Popup_OnClick_AutoRepairOff(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+    UnitsManager_SetAutoRepairModes(unit, false, false);
+}
+
+static void UnitsManager_Popup_InitAutoRepairSubMenu(UnitInfo* unit, struct PopupButtons* buttons) {
+    UnitsManager_RegisterButton(buttons, unit->auto_repair && !unit->auto_upgrade, _(1184), '1',
+                                &UnitsManager_Popup_OnClick_AutoRepairOnly);
+
+    if (RepairUpgrade_IsOn()) {
+        UnitsManager_RegisterButton(buttons, !unit->auto_repair && unit->auto_upgrade, _(7fef), '2',
+                                    &UnitsManager_Popup_OnClick_AutoUpgradeOnly);
+        UnitsManager_RegisterButton(buttons, unit->auto_repair && unit->auto_upgrade, _(df1d), '3',
+                                    &UnitsManager_Popup_OnClick_AutoRepairBoth);
+    }
+
+    UnitsManager_RegisterButton(buttons, unit->area_set, _(df20), '4', &UnitsManager_Popup_OnClick_AutoRepairArea);
+
+    if (unit->auto_repair || unit->auto_upgrade) {
+        UnitsManager_RegisterButton(buttons, false, _(df1e), '5', &UnitsManager_Popup_OnClick_AutoRepairOff);
+    }
+}
+
+void UnitsManager_Popup_OnClick_AutoRepair(ButtonID bid, UnitInfo* unit) {
     if (AutoUnits_IsShiftHeld()) {
+        GameManager_DeinitPopupButtons(true);
         AutoUnits_AreaModeToggle(unit, &UnitsManager_SetAutoRepair);
 
         return;
     }
 
-    UnitsManager_SetAutoRepair(unit, !unit->auto_repair);
-
-    GameManager_UpdateInfoDisplay(unit);
+    GameManager_OpenPopupSubMenu(unit, &UnitsManager_Popup_InitAutoRepairSubMenu);
 }
 
 void UnitsManager_SetAutoRepair(UnitInfo* unit, bool on) {
@@ -5584,6 +5712,10 @@ bool UnitsManager_IsTeamReactionPending(uint16_t team, UnitInfo* unit, SmartList
 
 bool UnitsManager_ShouldAttack(UnitInfo* unit1, UnitInfo* unit2) {
     bool result;
+
+    if (SentryFire_IsBuildingsOnly(unit1) && !(unit2->flags & STATIONARY)) {
+        return false;
+    }
 
     if ((unit1->GetUnitType() == SP_FLAK || unit1->GetUnitType() == ANTIAIR || unit1->GetUnitType() == FASTBOAT) &&
         !(unit2->flags & MOBILE_AIR_UNIT)) {

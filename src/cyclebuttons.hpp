@@ -52,6 +52,15 @@ enum CycleCategory : int32_t {
 [[nodiscard]] int32_t CycleButtons_GetCategory();
 void CycleButtons_SetCategory(int32_t category);
 
+/* item 174: multi-select bitmask of active cycle categories (kept in "cycle_category_mask") */
+[[nodiscard]] uint32_t CycleButtons_GetCategoryMask();
+void CycleButtons_SetCategoryMask(uint32_t mask);
+void CycleButtons_ToggleCategoryInMask(int32_t category);
+[[nodiscard]] const char* CycleButtons_GetMaskLetter(uint32_t mask);
+[[nodiscard]] int32_t CycleButtons_CountInMask(uint32_t mask, uint16_t team);
+[[nodiscard]] UnitInfo* CycleButtons_FindUnitInMask(uint32_t mask, uint16_t team, UnitInfo* selected,
+                                                    int32_t direction);
+
 /* the category after (direction > 0) or before the one given, wrapping around */
 [[nodiscard]] int32_t CycleButtons_GetNeighbourCategory(int32_t category, int32_t direction);
 

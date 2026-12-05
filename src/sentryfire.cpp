@@ -25,6 +25,7 @@
 
 #include <algorithm>
 #include <nlohmann/json.hpp>
+#include <set>
 #include <unordered_map>
 #include <vector>
 
@@ -49,6 +50,8 @@ constexpr uint64_t SentryFire_PendingLimit{15000};
 
 /* when the pending unit began to wait */
 std::unordered_map<uint32_t, uint64_t> SentryFire_PendingSince;
+/* item 173: units on sentry targeting enemy buildings only (not mobile enemy units) */
+std::set<uint32_t> SentryFire_BuildingsOnly;
 
 bool SentryFire_IsHuman(const UnitInfo* unit) {
     return UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER;
@@ -187,9 +190,11 @@ std::vector<SentryFire_Entry> SentryFire_GetEntries(UnitInfo* shooter, bool buil
                            position});
     };
 
-    for (auto* units : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
-        for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
-            add(it->Get(), SENTRY_TARGET_UNIT);
+    if (!SentryFire_IsBuildingsOnly(shooter)) {
+        for (auto* units : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
+            for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
+                add(it->Get(), SENTRY_TARGET_UNIT);
+            }
         }
     }
 
@@ -476,11 +481,20 @@ std::string SentryFire_SaveState() {
 
     data["units"] = ids;
 
+    json bonly = json::array();
+
+    for (const uint32_t id : SentryFire_BuildingsOnly) {
+        bonly.push_back(id);
+    }
+
+    data["buildings_only"] = bonly;
+
     return data.dump();
 }
 
 void SentryFire_Clear() {
     SentryFire_PendingSince.clear();
+    SentryFire_BuildingsOnly.clear();
 
     for (auto* units :
          {&UnitsManager_StationaryUnits, &UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
@@ -518,6 +532,14 @@ bool SentryFire_LoadState(const std::string& text) {
             }
         }
 
+        if (data.contains("buildings_only") && data["buildings_only"].is_array()) {
+            for (const auto& entry : data["buildings_only"]) {
+                if (entry.is_number_integer()) {
+                    SentryFire_BuildingsOnly.insert(static_cast<uint32_t>(entry.get<int32_t>()));
+                }
+            }
+        }
+
     } catch (const std::exception& e) {
         SDL_Log("Units in the building attack mode of the save file are damaged (%s).", e.what());
 
@@ -527,4 +549,49 @@ bool SentryFire_LoadState(const std::string& text) {
     }
 
     return true;
+}
+
+bool SentryFire_IsBuildingsOnly(const UnitInfo* unit) {
+    return unit && unit->GetOrder() == ORDER_SENTRY &&
+           SentryFire_BuildingsOnly.find(unit->GetId()) != SentryFire_BuildingsOnly.end();
+}
+
+SentryFireMode SentryFire_GetMode(const UnitInfo* unit) {
+    if (!unit || unit->GetOrder() != ORDER_SENTRY || !unit->sentry_buildings) {
+        return SENTRY_MODE_UNITS;
+    }
+
+    return SentryFire_IsBuildingsOnly(unit) ? SENTRY_MODE_BUILDINGS : SENTRY_MODE_BOTH;
+}
+
+void SentryFire_SetMode(UnitInfo* unit, SentryFireMode mode) {
+    if (!unit) {
+        return;
+    }
+
+    unit->path = nullptr;
+    unit->disabled_reaction_fire = false;
+
+    const bool was_sentry = unit->GetOrder() == ORDER_SENTRY;
+
+    if (!was_sentry) {
+        UnitsManager_SetNewOrder(unit, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
+    }
+
+    if (mode == SENTRY_MODE_UNITS) {
+        unit->sentry_buildings = false;
+        SentryFire_BuildingsOnly.erase(unit->GetId());
+    } else if (mode == SENTRY_MODE_BUILDINGS) {
+        unit->sentry_buildings = true;
+        SentryFire_BuildingsOnly.insert(unit->GetId());
+    } else {
+        unit->sentry_buildings = true;
+        SentryFire_BuildingsOnly.erase(unit->GetId());
+    }
+
+    GameManager_UpdateInfoDisplay(unit);
+
+    if (!was_sentry) {
+        GameManager_AutoSelectNext(unit);
+    }
 }

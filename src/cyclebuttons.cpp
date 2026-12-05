@@ -43,9 +43,79 @@ int32_t CycleButtons_GetCategory() {
 
 void CycleButtons_SetCategory(int32_t category) {
     const auto settings = ResourceManager_GetSettings();
+    const int32_t clamped = std::clamp(category, 0, CYCLE_CATEGORY_COUNT - 1);
 
-    settings->SetNumericValue("cycle_category", std::clamp(category, 0, CYCLE_CATEGORY_COUNT - 1));
+    settings->SetNumericValue("cycle_category", clamped);
+    settings->SetNumericValue("cycle_category_mask", static_cast<int32_t>(1u << clamped));
     (void)settings->Save();
+}
+
+uint32_t CycleButtons_GetCategoryMask() {
+    constexpr uint32_t kAllMask = (1u << CYCLE_CATEGORY_COUNT) - 1u;
+    const int32_t raw = ResourceManager_GetSettings()->GetNumericValue("cycle_category_mask", 0);
+    const uint32_t mask = static_cast<uint32_t>(raw) & kAllMask;
+
+    if (mask != 0) {
+        return mask;
+    }
+
+    return 1u << CycleButtons_GetCategory();
+}
+
+void CycleButtons_SetCategoryMask(uint32_t mask) {
+    constexpr uint32_t kAllMask = (1u << CYCLE_CATEGORY_COUNT) - 1u;
+    mask &= kAllMask;
+
+    if (mask == 0) {
+        mask = 1u;
+    }
+
+    int32_t first_cat = 0;
+
+    for (int32_t i = 0; i < CYCLE_CATEGORY_COUNT; ++i) {
+        if (mask & (1u << i)) {
+            first_cat = i;
+            break;
+        }
+    }
+
+    const auto settings = ResourceManager_GetSettings();
+    settings->SetNumericValue("cycle_category", first_cat);
+    settings->SetNumericValue("cycle_category_mask", static_cast<int32_t>(mask));
+    (void)settings->Save();
+}
+
+void CycleButtons_ToggleCategoryInMask(int32_t category) {
+    if (category < 0 || category >= CYCLE_CATEGORY_COUNT) {
+        return;
+    }
+
+    const uint32_t bit = 1u << category;
+    uint32_t mask = CycleButtons_GetCategoryMask();
+
+    if (mask & bit) {
+        if ((mask & ~bit) != 0) {
+            mask &= ~bit;
+        }
+    } else {
+        mask |= bit;
+    }
+
+    CycleButtons_SetCategoryMask(mask);
+}
+
+const char* CycleButtons_GetMaskLetter(uint32_t mask) {
+    int32_t count = 0;
+    int32_t single = 0;
+
+    for (int32_t i = 0; i < CYCLE_CATEGORY_COUNT; ++i) {
+        if (mask & (1u << i)) {
+            single = i;
+            ++count;
+        }
+    }
+
+    return (count <= 1) ? CycleButtons_GetLetter(single) : "M";
 }
 
 int32_t CycleButtons_GetNeighbourCategory(int32_t category, int32_t direction) {
@@ -210,6 +280,59 @@ int32_t CycleButtons_GetIndex(int32_t category, uint16_t team, UnitInfo* unit) {
 
 UnitInfo* CycleButtons_FindUnit(int32_t category, uint16_t team, UnitInfo* selected, int32_t direction) {
     const auto found = CycleButtons_GetUnits(category, team);
+
+    if (found.empty()) {
+        return nullptr;
+    }
+
+    const auto position = std::find(found.begin(), found.end(), selected);
+    const int32_t count = static_cast<int32_t>(found.size());
+
+    if (position == found.end()) {
+        return direction < 0 ? found.back() : found.front();
+    }
+
+    const int32_t index = static_cast<int32_t>(position - found.begin());
+
+    return found[(index + (direction < 0 ? count - 1 : 1)) % count];
+}
+
+static std::vector<UnitInfo*> CycleButtons_GetUnitsInMask(uint32_t mask, uint16_t team) {
+    std::vector<UnitInfo*> found;
+
+    const auto scan = [&](SmartList<UnitInfo>& list) {
+        for (auto& unit : list) {
+            for (int32_t cat = 0; cat < CYCLE_CATEGORY_COUNT; ++cat) {
+                if ((mask & (1u << cat)) && CycleButtons_IsInCategory(&unit, cat, team)) {
+                    found.push_back(&unit);
+                    break;
+                }
+            }
+        }
+    };
+
+    scan(UnitsManager_MobileLandSeaUnits);
+    scan(UnitsManager_MobileAirUnits);
+
+    constexpr uint32_t kStationaryMask = (1u << CYCLE_CATEGORY_DAMAGED) | (1u << CYCLE_CATEGORY_SWITCHED_OFF) |
+                                         (1u << CYCLE_CATEGORY_OFF_NON_GENERATORS) |
+                                         (1u << CYCLE_CATEGORY_IDLE_FACTORIES);
+
+    if (mask & kStationaryMask) {
+        scan(UnitsManager_StationaryUnits);
+    }
+
+    std::sort(found.begin(), found.end(), [](const UnitInfo* a, const UnitInfo* b) { return a->GetId() < b->GetId(); });
+
+    return found;
+}
+
+int32_t CycleButtons_CountInMask(uint32_t mask, uint16_t team) {
+    return static_cast<int32_t>(CycleButtons_GetUnitsInMask(mask, team).size());
+}
+
+UnitInfo* CycleButtons_FindUnitInMask(uint32_t mask, uint16_t team, UnitInfo* selected, int32_t direction) {
+    const auto found = CycleButtons_GetUnitsInMask(mask, team);
 
     if (found.empty()) {
         return nullptr;
