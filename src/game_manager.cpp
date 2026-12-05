@@ -8721,6 +8721,18 @@ int32_t GameManager_GetBuilderUnitCursor(UnitInfo* unit1, int32_t grid_x, int32_
             target_grid_x = (unit_grid_x <= grid_x) ? unit_grid_x : unit_grid_x - 1;
             target_grid_y = (unit_grid_y <= grid_y) ? unit_grid_y : unit_grid_y - 1;
 
+            /* item 188: the mouse on the engineer's own square takes the first of the four squares that is free */
+            if (grid_x == unit_grid_x && grid_y == unit_grid_y &&
+                !GameManager_IsSquareBuildAccessible(unit1, target_grid_x, target_grid_y)) {
+                for (const auto& offset : {Point(-1, 0), Point(0, -1), Point(-1, -1)}) {
+                    if (GameManager_IsSquareBuildAccessible(unit1, unit_grid_x + offset.x, unit_grid_y + offset.y)) {
+                        target_grid_x = unit_grid_x + offset.x;
+                        target_grid_y = unit_grid_y + offset.y;
+                        break;
+                    }
+                }
+            }
+
             if (GameManager_IsSquareBuildAccessible(unit1, target_grid_x, target_grid_y)) {
                 UnitsManager_MoveUnit(&*GameManager_TempTape, target_grid_x, target_grid_y);
 
@@ -9967,6 +9979,22 @@ void GameManager_ProcessInput() {
                                         } break;
 
                                         case CURSOR_UNIT_NO_GO: {
+                                            /* item 188: a click next to the builder while it picks the squares of
+                                             * a Square or a series is a miss, not the end of the picking
+                                             */
+                                            if (GameManager_SelectedUnit != nullptr &&
+                                                GameManager_SelectedUnit->GetOrderState() == ORDER_STATE_SELECT_SITE &&
+                                                (GameManager_IsSquareBuild(&*GameManager_SelectedUnit) ||
+                                                 GameManager_IsSeriesBuild(&*GameManager_SelectedUnit)) &&
+                                                std::abs(GameManager_MousePosition.x -
+                                                         GameManager_SelectedUnit->grid_x) <= 1 &&
+                                                std::abs(GameManager_MousePosition.y -
+                                                         GameManager_SelectedUnit->grid_y) <= 1) {
+                                                ResourceManager_GetSoundManager().PlaySfx(NCANC0);
+
+                                                break;
+                                            }
+
                                             GameManager_ManagePlayerAction();
 
                                             if (GameManager_SelectedUnit != nullptr) {

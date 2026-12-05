@@ -154,7 +154,7 @@ Each one can be switched off in Controls.
 |---|---|
 | Fill / Empty (keys Q / E) (#26) | Builders and supply trucks fill from or empty into the complex they stand next to. Factories that are building are included. |
 | Repeat build (key C) (#37) | Starts the last building or unit of that builder type at the same speed, including Path and Square. |
-| Square build (#7) | An engineer's Square button builds the item on a 2x2 square including its own square. It goes round the side that leaves the engineer a way out. |
+| Square build (#7) | An engineer's Square button builds the item on a 2x2 square including its own square. It goes round the side that leaves the engineer a way out. With the mouse on the engineer's own square the first free one of the four squares is used, and a click on a blocked choice next to the engineer does not end the picking (#188). |
 | Max Material (#27) | A button on the mining allocation screen gives the best fuel/material/gold split over all mines (free capacity to fuel last), with a Keep check box. |
 | Connector transfer (#24) | Transfer from connectors and other buildings without cargo. |
 | Start new buildings | Eco-spheres, research centres and gold refineries start working as soon as they are built. |

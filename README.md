@@ -1886,7 +1886,9 @@ The build menu of an engineer has a Square button next to the Path button. It bu
 of a 2x2 square that includes the engineer's square, one square after the other, starting under the engineer, which is
 handy for platforms, roads or connectors that should cover an area. In site selection the mouse position chooses which
 of the four 2x2 squares around the engineer is used, and the cursor shows when one of the squares cannot take the item
-(for instance because it already has one). Buildings that take a 2x2 square of their own ignore the button. The repeat
+(for instance because it already has one). With the mouse on the engineer's own square the first of the four 2x2
+squares that is free is used (towards the lower right first). A click on a blocked choice next to the engineer is a
+miss: the site selection goes on instead of ending. Buildings that take a 2x2 square of their own ignore the button. The repeat
 build key (C) repeats the last build in the same way, Path and Square included. The Square button can be turned off in
 Controls, Path then goes back to its original place.
 
