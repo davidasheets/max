@@ -1600,11 +1600,37 @@ void AiPlayer::RollTeamMissionSupplies(int32_t clan) {
             }
         } break;
 
+        case AI_STRATEGY_BUILDER: {
+            /* Modeled after the Engineers Full opening: surveyor + scout, builder-heavy core with cargo,
+             * upgrades for radar scan, gun/missile turrets, and builder speed, then more builders with any spare gold.
+             */
+            AddUnitToTeamMissionSupplies(SCOUT, 0);
+            AddUnitToTeamMissionSupplies(SURVEYOR, 0);
+
+            if (clan != TEAM_CLAN_AXIS_INC) {
+                AddUnitToTeamMissionSupplies(CONSTRCT, 40);
+                AddUnitToTeamMissionSupplies(CONSTRCT, 40);
+            }
+
+            for (int32_t i = 0; i < 4; ++i) {
+                if (!AddUnitToTeamMissionSupplies(ENGINEER, 25)) {
+                    break;
+                }
+            }
+
+            ChooseInitialUpgrades((mission_supplies->team_gold * 3) / 4);
+
+            while (AddUnitToTeamMissionSupplies(ENGINEER, 25)) {
+            }
+
+            while (AddUnitToTeamMissionSupplies(ENGINEER, 8)) {
+            }
+        } break;
+
         case AI_STRATEGY_DEFENSIVE:
         case AI_STRATEGY_VANGUARD:
         case AI_STRATEGY_APEX:
-        case AI_STRATEGY_SOVEREIGN:
-        case AI_STRATEGY_BUILDER: {
+        case AI_STRATEGY_SOVEREIGN: {
             if (clan != TEAM_CLAN_AXIS_INC) {
                 AddUnitToTeamMissionSupplies(ENGINEER, 0);
             }
@@ -2013,12 +2039,33 @@ SmartObjectArray<BuildOrder> AiPlayer::ChooseStrategicBuildOrders(bool mode) {
 
     if (!build_orders->GetCount()) {
         switch (strategy) {
+            case AI_STRATEGY_BUILDER: {
+                AddBuildOrder(&build_orders, player_team, RADAR, ATTRIB_SCAN);
+                AddBuildOrder(&build_orders, player_team, ANTIMSSL, ATTRIB_RANGE);
+                AddBuildOrder(&build_orders, player_team, ANTIMSSL, ATTRIB_ATTACK);
+                AddBuildOrder(&build_orders, player_team, GUNTURRT, ATTRIB_RANGE);
+                AddBuildOrder(&build_orders, player_team, GUNTURRT, ATTRIB_ATTACK);
+                AddBuildOrder(&build_orders, player_team, GUNTURRT, ATTRIB_ARMOR);
+                AddBuildOrder(&build_orders, player_team, GUNTURRT, ATTRIB_HITS);
+                AddBuildOrder(&build_orders, player_team, ANTIMSSL, ATTRIB_ARMOR);
+                AddBuildOrder(&build_orders, player_team, ANTIMSSL, ATTRIB_HITS);
+                AddBuildOrder(&build_orders, player_team, CONSTRCT, ATTRIB_SPEED);
+                AddBuildOrder(&build_orders, player_team, ENGINEER, ATTRIB_SPEED);
+                AddBuildOrder(&build_orders, player_team, SURVEYOR, ATTRIB_SPEED);
+
+                if (!mode) {
+                    AddBuildOrder(&build_orders, player_team, GUNTURRT, ATTRIB_ROUNDS);
+                    AddBuildOrder(&build_orders, player_team, ANTIAIR, ATTRIB_ROUNDS);
+                    AddBuildOrder(&build_orders, player_team, ANTIAIR, ATTRIB_RANGE);
+                    AddBuildOrder(&build_orders, player_team, ANTIAIR, ATTRIB_ATTACK);
+                }
+            } break;
+
             case AI_STRATEGY_DEFENSIVE:
             case AI_STRATEGY_FORTRESS:
             case AI_STRATEGY_VANGUARD:
             case AI_STRATEGY_APEX:
-            case AI_STRATEGY_SOVEREIGN:
-            case AI_STRATEGY_BUILDER: {
+            case AI_STRATEGY_SOVEREIGN: {
                 AddBuildOrder(&build_orders, player_team, ANTIMSSL, ATTRIB_RANGE);
                 AddBuildOrder(&build_orders, player_team, ANTIMSSL, ATTRIB_ATTACK);
 
