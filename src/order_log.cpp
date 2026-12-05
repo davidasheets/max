@@ -800,7 +800,9 @@ void OrderLog_GameStart() noexcept {
         OrderLog_Line(false, "\n");
 
         if (const World* world = ResourceManager_GetActiveWorld()) {
-            OrderLog_Line(false, "W\t%s\t%d\t%d\n", ResourceManager_GetResourceID(world->GetResourceId()),
+            const ResourceID res_id = world->GetResourceId();
+            OrderLog_Line(false, "W\t%s\t%d\t%d\n",
+                          (res_id < RESOURCE_E) ? ResourceManager_GetResourceID(res_id) : "custom",
                           world->GetMapSize().x, world->GetMapSize().y);
         }
 

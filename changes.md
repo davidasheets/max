@@ -602,8 +602,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   map bounds on `current.x`/`current.y`, `++access_map(walker.GetGridX(), walker.GetGridY())` wrote past the end of the
   `AccessMap` heap buffer, corrupting heap metadata and causing delayed `SIGSEGV` crashes in unrelated tasks.
   `ZoneWalker` now clamps `range >= 0` and all coordinates to `[0, MapSize - 1]`, and `EvaluateNeedForRadar` clamps the
-  radius to `>= 0`. Also guarded `GameManager_LogGameStart` (`src/game_manager.cpp`) against `INVALID_ID` on custom
-  `.WRL` maps in debug/ASan builds.
+  radius to `>= 0`. Also guarded `GameManager_LogGameStart` (`src/game_manager.cpp`) and `OrderLog_GameStart`
+  (`src/order_log.cpp`) against `INVALID_ID` (`nullptr` `%s` dereference) on custom/random `.WRL` maps.
 - **Aborted factory raw-material bookkeeping (upstream issue #80, item 185):** `Cargo_GetNetProduction` (`src/cargo.cpp`)
   no longer counts raw consumption for factories in `ORDER_BUILD` / `ORDER_STATE_BUILD_ABORT`; `UnitInfo::CancelBuilding`
   (`src/unitinfo.cpp`) skips the double-counted refund when cancelling `ORDER_STATE_BUILD_ABORT`; `GameManager_SpawnNewUnits`
@@ -804,13 +804,5 @@ changes from `klei1984/max`:
 
 See `docs/plans/ROADMAP.md`.
 
-- **AI tuning:** preset tuning (8b) and the economy driver tests (8d), with data from test plan 1.
-- **AI baseline check** (#69).
-- **AI defends mines** (#70), depending on the raid losses in the test data.
-- **"Auto" economy preset** (#71).
-- **Bugs waiting for a report:** the economy display (#62) and overlapping hit lines (#63).
-- **Crash report on the next start** (#160) and the context-aware "Auto" AI (#169).
-- **Items 171-191:** construction countdown, Small Mining Station, popup sub-menus, cycle filter menu, surveyor spiral,
-  Shift waypoints, auto service fixes (bug report 014), scan-range slowdown, menu moves and polish, constructor 2x2
-  fixes (bug report 015, 188-190), auto transfer timing, upstream issue #80, Road/Bridge builds, building sets.
-- **Screenshot checks for dialogs** (#77).
+- **Small Mining Station** (#172).
+- **AI roadmap sequence (Set H):** finish `Builder` Commander training & ship presets (#170) -> lossless late-game mega-empire speedup (#195) -> context-aware `"Auto"` AI & map-adaptive loadouts (#193) -> raid-loss check (#121, gating #70) -> breakpoint-aware Gold upgrades & siege support (#194) -> full regression/difficulty sweep (#126).
