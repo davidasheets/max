@@ -53,4 +53,14 @@ constexpr int32_t CONSTRUCTORBLOCKS_SQUARES{4};
 /* the site of the builder's building is a 2x2 area: a building, or a block of squares */
 [[nodiscard]] bool ConstructorBlocks_IsLargeSite(const UnitInfo* builder, ResourceID unit_type);
 
+/* The constructor has finished a block and waits in the middle of it to be told where to leave (items 183, 190): its
+ * parent is the unit on the upper left square of the block.
+ */
+[[nodiscard]] bool ConstructorBlocks_IsWaitingInBlock(const UnitInfo* builder);
+
+/* The waiting constructor can leave its block onto the square: one of the four squares of the block or a square next
+ * to it, that the constructor can stand on (its own square counts as free).
+ */
+[[nodiscard]] bool ConstructorBlocks_CanLeaveTo(UnitInfo* builder, int32_t grid_x, int32_t grid_y);
+
 #endif /* CONSTRUCTORBLOCKS_HPP */

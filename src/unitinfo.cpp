@@ -3780,7 +3780,12 @@ void UnitInfo::SpawnNewUnit() {
                 utility_unit->unit_type == WTRPLTFM || utility_unit->unit_type == CNCT_4W) {
                 Access_DestroyUtilities(position_x, position_y, false, false, false, false);
 
-                SetParent(nullptr);
+                /* a constructor that finished a block (items 183, 190) stays in the middle of it, its parent is the
+                 * first unit of the block, until it is told which square to leave onto, like after a building
+                 */
+                const bool waits_in_block = is_block && !path;
+
+                SetParent(waits_in_block ? &*utility_unit : nullptr);
                 utility_unit->SetOrder(ORDER_AWAIT);
                 utility_unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
 
@@ -3800,7 +3805,11 @@ void UnitInfo::SpawnNewUnit() {
                 Hash_MapHash.Remove(this);
                 Hash_MapHash.Add(this);
 
-                if (path) {
+                if (waits_in_block) {
+                    orders = ORDER_BUILD;
+                    state = ORDER_STATE_UNIT_READY;
+
+                } else if (path) {
                     state = ORDER_STATE_UNIT_READY;
 
                 } else {

@@ -678,6 +678,11 @@ platform block must lie on water or coast squares, as a platform of an engineer 
 coast or on a platform. Engineers keep building single squares, lines and squares of 1x1 roads and platforms. Both rules also
 work in network games (they are in the rule block that the host sends).
 
+When a block is done the constructor stays in the middle of it, as after a building: the squares it can leave onto blink
+(the four squares of the block and the squares around it), and a click on one of them moves it there. It is counted with
+the builders waiting to leave. In a constructor series it leaves onto the next site by itself, so a line or square of
+blocks goes on like one of buildings.
+
 ### Constructor series
 
 With Constructor series (`constructor_series`, Controls, Unit actions; on by default, but it needs the rule Auto transfer

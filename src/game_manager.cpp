@@ -46,6 +46,7 @@
 #include "cargomenu.hpp"
 #include "chatmenu.hpp"
 #include "colorpalette.hpp"
+#include "constructorblocks.hpp"
 #include "constructorseries.hpp"
 #include "controlgroups.hpp"
 #include "cursor.hpp"
@@ -8677,9 +8678,23 @@ int32_t GameManager_GetBuilderUnitCursor(UnitInfo* unit1, int32_t grid_x, int32_
     }
 
     if (unit1->GetOrderState() == ORDER_STATE_UNIT_READY) {
-        if (unit1->GetParent() && GameManager_IsUnitNextToPosition(unit1->GetParent(), grid_x, grid_y) &&
-            Access_IsAccessible(unit1->GetUnitType(), GameManager_PlayerTeam, grid_x, grid_y,
-                                AccessModifier_SameClassBlocks)) {
+        if (ConstructorBlocks_IsWaitingInBlock(unit1)) {
+            /* items 183, 190: a constructor in the middle of its finished block leaves onto one of its squares or a
+             * square next to it
+             */
+            if (ConstructorBlocks_CanLeaveTo(unit1, grid_x, grid_y)) {
+                result = CURSOR_UNIT_GO;
+
+            } else if (unit2) {
+                result = CURSOR_FRIEND;
+
+            } else {
+                result = CURSOR_UNIT_NO_GO;
+            }
+
+        } else if (unit1->GetParent() && GameManager_IsUnitNextToPosition(unit1->GetParent(), grid_x, grid_y) &&
+                   Access_IsAccessible(unit1->GetUnitType(), GameManager_PlayerTeam, grid_x, grid_y,
+                                       AccessModifier_SameClassBlocks)) {
             result = CURSOR_UNIT_GO;
 
         } else if (unit2) {

@@ -62,12 +62,14 @@ UnitInfo* ConstructorSeries_FindUnit(uint32_t id) {
     return nullptr;
 }
 
-/* the constructor waits in the building it has finished */
+/* the constructor waits in the building or the block of roads or platforms it has finished */
 bool ConstructorSeries_IsFinished(const UnitInfo* unit) {
     const UnitInfo* const building = unit->GetParent();
 
-    return unit->GetOrder() == ORDER_BUILD && unit->GetOrderState() == ORDER_STATE_UNIT_READY && !unit->path &&
-           building && building->GetOrder() == ORDER_IDLE && building->GetOrderState() == ORDER_STATE_BUILDING_READY;
+    return (unit->GetOrder() == ORDER_BUILD && unit->GetOrderState() == ORDER_STATE_UNIT_READY && !unit->path &&
+            building && building->GetOrder() == ORDER_IDLE &&
+            building->GetOrderState() == ORDER_STATE_BUILDING_READY) ||
+           ConstructorBlocks_IsWaitingInBlock(unit);
 }
 
 /* returns true when the series goes on */

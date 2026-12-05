@@ -34,6 +34,7 @@
 #include "cargo.hpp"
 #include "color.h"
 #include "complex.hpp"
+#include "constructorblocks.hpp"
 #include "enemyrange.hpp"
 #include "game_manager.hpp"
 #include "gfx.hpp"
@@ -448,6 +449,19 @@ void DrawMap_RedrawUnit(UnitInfo* unit, void (*callback)(int32_t ulx, int32_t ul
                  (unit->GetOrder() == ORDER_BUILD && unit->GetOrderState() == ORDER_STATE_UNIT_READY &&
                   (unit->flags & STATIONARY) == 0)) &&
                 parent->GetUnitType() != AIRTRANS) {
+                /* items 183, 190: a constructor in its finished block can leave onto the block or next to it */
+                if (ConstructorBlocks_IsWaitingInBlock(unit)) {
+                    for (int32_t y = parent->grid_y - 1; y <= parent->grid_y + 2; ++y) {
+                        for (int32_t x = parent->grid_x - 1; x <= parent->grid_x + 2; ++x) {
+                            if (ConstructorBlocks_CanLeaveTo(unit, x, y)) {
+                                callback(x, y);
+                            }
+                        }
+                    }
+
+                    return;
+                }
+
                 Point point(parent->grid_x - 1, parent->grid_y + 1);
                 int32_t limit;
 

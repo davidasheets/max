@@ -4282,6 +4282,23 @@ void UnitsManager_ProcessUnitOrders(SmartList<UnitInfo>* units) {
 void UnitsManager_ActivateEngineer(UnitInfo* unit) {
     Access_DestroyUtilities(unit->grid_x, unit->grid_y, false, false, false, false);
 
+    /* a constructor that left its finished block onto one of the block's squares (items 183, 190) is already there */
+    if (unit->GetUnitType() == CONSTRCT && unit->grid_x == unit->move_to_grid_x &&
+        unit->grid_y == unit->move_to_grid_y && unit->GetParent() && !(unit->GetParent()->flags & BUILDING)) {
+        unit->GetParent()->SetParent(unit);
+        unit->SetParent(nullptr);
+
+        unit->SetOrder(ORDER_AWAIT);
+        unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
+        unit->SetSpriteFrameForTerrain(unit->grid_x, unit->grid_y);
+
+        if (GameManager_SelectedUnit == unit) {
+            GameManager_UpdateInfoDisplay(unit);
+        }
+
+        return;
+    }
+
     unit->SetPriorOrder(ORDER_AWAIT);
     unit->SetPriorOrderState(ORDER_STATE_EXECUTING_ORDER);
     unit->SetOrder(ORDER_MOVE);

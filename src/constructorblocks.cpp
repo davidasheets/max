@@ -21,6 +21,8 @@
 
 #include "constructorblocks.hpp"
 
+#include "access.hpp"
+#include "hash.hpp"
 #include "repairupgrade.hpp"
 #include "resource_manager.hpp"
 #include "unit.hpp"
@@ -45,4 +47,35 @@ int32_t ConstructorBlocks_GetTurnsFactor(ResourceID builder_type, ResourceID uni
 
 bool ConstructorBlocks_IsLargeSite(const UnitInfo* builder, ResourceID unit_type) {
     return (ResourceManager_GetUnit(unit_type).GetFlags() & BUILDING) || ConstructorBlocks_IsBlock(builder, unit_type);
+}
+
+bool ConstructorBlocks_IsWaitingInBlock(const UnitInfo* builder) {
+    const UnitInfo* const block = builder->GetParent();
+
+    return builder->GetUnitType() == CONSTRCT && builder->GetOrder() == ORDER_BUILD &&
+           builder->GetOrderState() == ORDER_STATE_UNIT_READY && !builder->path && block &&
+           (block->GetUnitType() == ROAD || block->GetUnitType() == BRIDGE || block->GetUnitType() == WTRPLTFM);
+}
+
+bool ConstructorBlocks_CanLeaveTo(UnitInfo* builder, int32_t grid_x, int32_t grid_y) {
+    if (!ConstructorBlocks_IsWaitingInBlock(builder)) {
+        return false;
+    }
+
+    const UnitInfo* const block = builder->GetParent();
+
+    if (grid_x < block->grid_x - 1 || grid_x > block->grid_x + 2 || grid_y < block->grid_y - 1 ||
+        grid_y > block->grid_y + 2 || grid_x < 0 || grid_y < 0 || grid_x >= ResourceManager_MapSize.x ||
+        grid_y >= ResourceManager_MapSize.y) {
+        return false;
+    }
+
+    Hash_MapHash.Remove(builder);
+
+    const bool result =
+        Access_IsAccessible(builder->GetUnitType(), builder->team, grid_x, grid_y, AccessModifier_SameClassBlocks);
+
+    Hash_MapHash.Add(builder);
+
+    return result;
 }
