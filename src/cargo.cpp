@@ -104,7 +104,8 @@ Cargo Cargo_GetNetProduction(UnitInfo* const unit, const bool current_order) {
 
         } break;
 
-        case MININGST: {
+        case MININGST:
+        case SMLMINE: {
             if (orders == ORDER_POWER_ON || orders == ORDER_NEW_ALLOCATE) {
                 difficulty_factor = 4;
 
@@ -214,7 +215,8 @@ int32_t Cargo_GetPowerConsumptionRate(const ResourceID unit_type) {
         case GREENHSE:
         case RESEARCH:
         case COMMTWR:
-        case MININGST: {
+        case MININGST:
+        case SMLMINE: {
             result = 1;
         } break;
 

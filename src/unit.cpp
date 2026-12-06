@@ -127,9 +127,27 @@ uint8_t* Unit::GetShadowData() const { return m_shadow_data; }
 
 const FrameInfo& Unit::GetFrameInfo() const { return m_frame_info; }
 
-void Unit::SetSpriteData(uint8_t* sprite_data) { m_sprite_data = sprite_data; }
+void Unit::SetSpriteData(uint8_t* sprite_data) {
+    m_owned_sprite_data.reset();
+    m_sprite_data = sprite_data;
+}
 
-void Unit::SetShadowData(uint8_t* shadow_data) { m_shadow_data = shadow_data; }
+void Unit::SetShadowData(uint8_t* shadow_data) {
+    m_owned_shadow_data.reset();
+    m_shadow_data = shadow_data;
+}
+
+void Unit::SetOwnedSpriteData(std::unique_ptr<uint8_t[]> sprite_data) {
+    m_sprite_data = sprite_data.get();
+    m_owned_sprite_data = std::move(sprite_data);
+}
+
+void Unit::SetOwnedShadowData(std::unique_ptr<uint8_t[]> shadow_data) {
+    m_shadow_data = shadow_data.get();
+    m_owned_shadow_data = std::move(shadow_data);
+}
+
+void Unit::SetFrameInfo(const FrameInfo& frame_info) { m_frame_info = frame_info; }
 
 const Unit::SoundEffectInfo& Unit::GetSoundEffect(SfxType sfx_type) const {
     auto it = m_sound_effects.find(sfx_type);

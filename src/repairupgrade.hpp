@@ -69,6 +69,7 @@ void AutoTransferButton_SetOn(bool on);
 void ConstructorRoads_SetOn(bool on);
 void ConstructorPlatforms_SetOn(bool on);
 void ConstructorBridges_SetOn(bool on);
+void SmallMiningStation_SetOn(bool on);
 void AutoBulldozers_SetOn(bool on);
 
 /* Game rule: "Original game" ("original_game" in OPTIONS, the checkbox of the More Preferences dialog). While it is on,
@@ -205,6 +206,11 @@ bool RepairUpgrade_LoadState(const std::string& text);
 [[nodiscard]] bool ConstructorRoads_IsOn();
 [[nodiscard]] bool ConstructorPlatforms_IsOn();
 [[nodiscard]] bool ConstructorBridges_IsOn();
+
+/* Game rule (item 172): constructors can build the 1x1 Small Mining Station ("small_mining_station" in OPTIONS, off by
+ * default) that mines only the single square beneath it. Kept like the rules above and synced in network games.
+ */
+[[nodiscard]] bool SmallMiningStation_IsOn();
 
 /* Game rule: a bulldozer of a human player has an Auto button, it then clears the debris it can see and brings the
  * material to a complex on its own ("auto_bulldozers" in OPTIONS), see taskautobulldozer.hpp. Saved with the rules

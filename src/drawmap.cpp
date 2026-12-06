@@ -576,7 +576,8 @@ bool DrawMap_IsBuildingOff(UnitInfo* unit) {
         case HANGAR:
         case DOCK:
         case RECCENTR:
-        case MININGST: {
+        case MININGST:
+        case SMLMINE: {
             return order == ORDER_POWER_OFF;
         }
 
@@ -740,7 +741,8 @@ static bool DrawMap_IsCargoOverflowing(UnitInfo* unit, const Unit::CargoType car
  * production is lost. A store that is drained every turn is not full at the moment of the check and gets no mark.
  */
 static bool DrawMap_IsCargoLost(UnitInfo* unit, const Unit::CargoType cargo_type) {
-    if (!DrawMap_MarkLostProduction || unit->team != GameManager_PlayerTeam || unit->GetUnitType() != MININGST) {
+    if (!DrawMap_MarkLostProduction || unit->team != GameManager_PlayerTeam ||
+        !UnitsManager_IsMiningStation(unit->GetUnitType())) {
         return false;
     }
 
@@ -779,7 +781,7 @@ static bool DrawMap_HasFullStorageMark(UnitInfo* unit) {
  * "mark_lost_production" switch says: the end of turn checklist (item 50) counts them.
  */
 bool DrawMap_IsUnitLosingCargo(UnitInfo* unit) {
-    return unit->team == GameManager_PlayerTeam && unit->GetUnitType() == MININGST &&
+    return unit->team == GameManager_PlayerTeam && UnitsManager_IsMiningStation(unit->GetUnitType()) &&
            (DrawMap_IsCargoOverflowing(unit, Unit::CARGO_TYPE_RAW) || DrawMap_IsCargoOverflowing(unit, Unit::CARGO_TYPE_FUEL) ||
             DrawMap_IsCargoOverflowing(unit, Unit::CARGO_TYPE_GOLD));
 }
@@ -876,9 +878,13 @@ int32_t DrawMap_GetMarkColor(UnitInfo* unit) {
     return -1;
 }
 
-/* half the size of the unit in map pixels, large rubble covers four squares like a building */
+/* half the size of the unit in map pixels, large rubble and a constructor waiting inside its finished 2x2 block cover
+ * four squares like a building
+ */
 int32_t DrawMap_GetUnitHalfSize(UnitInfo* unit) {
-    return ((unit->flags & BUILDING) || unit->GetUnitType() == LRGRUBLE) ? 64 : 32;
+    return ((unit->flags & BUILDING) || unit->GetUnitType() == LRGRUBLE || ConstructorBlocks_IsWaitingInBlock(unit))
+               ? 64
+               : 32;
 }
 
 /* the area of the unit in map pixels, as the dirty zones use them */
@@ -997,7 +1003,8 @@ static DrawMap_StorageBars DrawMap_GetStorageBars(UnitInfo* unit, DrawMap_Comple
         return DrawMap_StorageBarCargoColors ? cargo_color : DrawMap_ColorStorageBuildings;
     };
 
-    if (DrawMap_StorageBarBuildings && (type == ADUMP || type == FDUMP || type == GOLDSM || type == MININGST)) {
+    if (DrawMap_StorageBarBuildings &&
+        (type == ADUMP || type == FDUMP || type == GOLDSM || UnitsManager_IsMiningStation(type))) {
         Cargo materials;
         Cargo capacity;
 
@@ -1011,6 +1018,28 @@ static DrawMap_StorageBars DrawMap_GetStorageBars(UnitInfo* unit, DrawMap_Comple
 
         } else if (type == GOLDSM) {
             add(materials.gold, capacity.gold, building_color(COLOR_YELLOW));
+
+        } else if (type == SMLMINE) {
+            /* item 172: a Small Mining Station mines one square, so it only shows the single bar for the resource it is
+             * mining (or the deposit beneath it when idle/unallocated)
+             */
+            const bool is_gold = unit->gold_mining > 0 ||
+                                 (unit->total_mining == 0 && unit->gold_mining_max > 0);
+            const bool is_fuel = !is_gold &&
+                                 (unit->fuel_mining > 0 || (unit->total_mining == 0 && unit->fuel_mining_max > 0));
+            const bool is_raw = !is_gold && !is_fuel &&
+                                (unit->raw_mining > 0 || (unit->total_mining == 0 && unit->raw_mining_max > 0));
+            const auto mine_color = [&](int32_t cargo_color) {
+                return DrawMap_StorageBarMining == 3 ? cargo_color : building_color(cargo_color);
+            };
+
+            if (is_raw && (DrawMap_StorageBarMining == 0 || DrawMap_StorageBarMining == 3)) {
+                add(materials.raw, capacity.raw, mine_color(DrawMap_ColorCargoMaterial));
+            } else if (is_fuel && (DrawMap_StorageBarMining == 1 || DrawMap_StorageBarMining == 3)) {
+                add(materials.fuel, capacity.fuel, mine_color(COLOR_GREEN));
+            } else if (is_gold && (DrawMap_StorageBarMining == 2 || DrawMap_StorageBarMining == 3)) {
+                add(materials.gold, capacity.gold, mine_color(COLOR_YELLOW));
+            }
 
         } else if (DrawMap_StorageBarMining == 0) {
             add(materials.raw, capacity.raw, building_color(DrawMap_ColorCargoMaterial));
@@ -1065,7 +1094,10 @@ static int32_t DrawMap_GetBuildCountdownTurns(const UnitInfo* unit) {
 
     if (unit->GetUnitType() == LRGTAPE) {
         builder = unit->GetParent();
-    } else if (unit->GetUnitType() == ENGINEER) {
+    } else if (unit->GetUnitType() == ENGINEER ||
+               (unit->GetUnitType() == CONSTRCT &&
+                unit->x == unit->grid_x * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2 &&
+                unit->y == unit->grid_y * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2)) {
         builder = unit;
     } else {
         return 0;
@@ -1408,8 +1440,8 @@ void DrawMap_UpdateOffBuildingMarkers() {
                 UnitInfo* unit = it->Get();
 
                 if (unit->team == GameManager_PlayerTeam &&
-                    (unit->GetUnitType() == MININGST || unit->GetUnitType() == ADUMP || unit->GetUnitType() == FDUMP ||
-                     unit->GetUnitType() == GOLDSM) &&
+                    (UnitsManager_IsMiningStation(unit->GetUnitType()) || unit->GetUnitType() == ADUMP ||
+                     unit->GetUnitType() == FDUMP || unit->GetUnitType() == GOLDSM) &&
                     GameManager_IsInsideMapView(unit)) {
                     Rect bounds;
 
@@ -1840,7 +1872,9 @@ void DrawMap_RenderUnitDisplays(UnitInfoGroup* group, UnitInfo* unit) {
 
     window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
 
-    if (unit->flags & BUILDING) {
+    const bool is_large = (unit->flags & BUILDING) || ConstructorBlocks_IsWaitingInBlock(unit);
+
+    if (is_large) {
         unit_size = 64;
 
     } else {
@@ -1853,7 +1887,7 @@ void DrawMap_RenderUnitDisplays(UnitInfoGroup* group, UnitInfo* unit) {
     uly = unit->y - unit_size;
     uly = ((uly * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly + 1;
 
-    if (unit->flags & BUILDING) {
+    if (is_large) {
         unit_size = 128;
 
     } else {
@@ -1973,7 +2007,9 @@ void DrawMap_RenderTextBox(UnitInfo* unit, char* text, int32_t color) {
 
     window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
 
-    if (unit->flags & BUILDING) {
+    const bool is_large = (unit->flags & BUILDING) || ConstructorBlocks_IsWaitingInBlock(unit);
+
+    if (is_large) {
         unit_size = 128;
 
     } else {
@@ -1991,7 +2027,7 @@ void DrawMap_RenderTextBox(UnitInfo* unit, char* text, int32_t color) {
 
         zoom_level = Gfx_ZoomLevel;
 
-        if (!(unit->flags & BUILDING)) {
+        if (!is_large) {
             zoom_level /= 2;
         }
 
@@ -2038,7 +2074,7 @@ void DrawMap_RenderNamesDisplay(UnitInfo* unit) {
             sprintf(text, DrawMap_UnitCompletionLabels[ResourceManager_GetUnit(parent->GetUnitType()).GetGender()],
                     ResourceManager_GetUnit(parent->GetUnitType()).GetSingularName().data());
 
-            if (parent->flags & STATIONARY) {
+            if ((parent->flags & STATIONARY) && !ConstructorBlocks_IsWaitingInBlock(unit)) {
                 unit = parent;
             }
 
@@ -2127,7 +2163,7 @@ static void DrawMap_RenderCargoMarks(UnitInfoGroup* group, UnitInfo* unit) {
         }
     };
 
-    if (unit->GetUnitType() == MININGST) {
+    if (UnitsManager_IsMiningStation(unit->GetUnitType())) {
         const int32_t size = std::max(DrawMap_CargoMarkMinSize, tile_size / 5);
         const int32_t offsets[3] = {DrawMap_CargoMarkMargin + DrawMap_GetLeftInset(unit), (unit_size - size) / 2,
                                     unit_size - DrawMap_CargoMarkMargin - size};
@@ -2486,16 +2522,9 @@ void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
     }
 
     if (GameManager_SelectedUnit == unit) {
-        WindowInfo* window;
-        int32_t unit_size;
-
-        window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
-
-        if (GameManager_SelectedUnit->flags & BUILDING) {
-            unit_size = 64;
-        } else {
-            unit_size = 32;
-        }
+        WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+        const bool is_large = (unit->flags & BUILDING) || ConstructorBlocks_IsWaitingInBlock(unit);
+        const int32_t unit_size = is_large ? 64 : 32;
 
         GameManager_DrawUnitSelector(
             window->buffer, window->width,
@@ -2504,7 +2533,7 @@ void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
             ((GameManager_SelectedUnit->y - unit_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor -
                 Gfx_MapWindowUly + 1,
             group->GetBounds2()->ulx, group->GetBounds2()->uly, group->GetBounds2()->lrx - 1,
-            group->GetBounds2()->lry - 1, Gfx_MapScalingFactor, unit->flags & BUILDING, true);
+            group->GetBounds2()->lry - 1, Gfx_MapScalingFactor, is_large, true);
     }
 }
 

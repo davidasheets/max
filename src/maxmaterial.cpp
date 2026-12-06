@@ -38,8 +38,8 @@
 namespace {
 
 bool MaxMaterial_IsWorkingMine(UnitInfo& unit, const Complex* complex) {
-    return unit.GetComplex() == complex && unit.GetUnitType() == MININGST && unit.GetOrder() != ORDER_POWER_OFF &&
-           unit.GetOrder() != ORDER_DISABLE && unit.GetOrder() != ORDER_IDLE;
+    return unit.GetComplex() == complex && UnitsManager_IsMiningStation(unit.GetUnitType()) &&
+           unit.GetOrder() != ORDER_POWER_OFF && unit.GetOrder() != ORDER_DISABLE && unit.GetOrder() != ORDER_IDLE;
 }
 
 bool MaxMaterial_IsComputerMaterialFirst(const Complex* complex);
@@ -107,7 +107,8 @@ bool MaxMaterial_Allocate(Complex* complex) {
             int16_t gold;
             MaxMaterialMine mine;
 
-            Survey_GetResourcesInArea((*it).grid_x, (*it).grid_y, 1, 16, &raw, &gold, &fuel, true, (*it).team);
+            Survey_GetResourcesInArea((*it).grid_x, (*it).grid_y, UnitsManager_GetMiningRadius((*it).GetUnitType()), 16,
+                                      &raw, &gold, &fuel, true, (*it).team);
 
             mine.raw_max = raw;
             mine.fuel_max = fuel;

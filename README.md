@@ -680,10 +680,11 @@ coast or on a platform. A bridge block must lie where an engineer could put each
 building single squares, lines and squares of 1x1 roads, bridges and platforms. The rules also work in network games
 (they are in the rule block that the host sends; network protocol 0x0008 since Constructor bridges).
 
-When a block is done the constructor stays in the middle of it, as after a building: the squares it can leave onto blink
-(the four squares of the block and the squares around it), and a click on one of them moves it there. It is counted with
-the builders waiting to leave. In a constructor series it leaves onto the next site by itself, so a line or square of
-blocks goes on like one of buildings.
+When a block is done the constructor stays in the middle of it, as after a building: while the constructor is still inside, the block acts as one 2x2 site (clicking any of its four squares selects the constructor with a 2x2 selection frame), the squares it can leave onto blink (the four squares of the block and the squares around it), and a click on one of them moves it there, turning the four squares into separate usable units. It is counted with the builders waiting to leave. In a constructor series or building set it leaves onto the next site by itself, so a line or square of blocks goes on like one of buildings.
+
+### Small mining station
+
+With Small mining station (`small_mining_station` on the Rules Construction page, off by default; synced in network games, protocol 0x0009), a Constructor's build menu also offers a 1x1 **Small Mining Station** for hard-to-reach deposits where a 2x2 Mining Station cannot fit (Engineers cannot build it, and computer players do not use it). It costs half the material and build turns of a standard Mining Station (6 turns / 12 material at x1), provides 1/4 the raw storage (6), has 60% of the hit points and armor (34 hits, 5 armor), consumes 1 power, mines only the single square beneath it, and displays a single storage bar for the one resource it is mining when building storage bars are enabled.
 
 ### Constructor series
 
@@ -1013,6 +1014,7 @@ with the game.
 | Construction | Constructor roads | `constructor_roads` (game, 0) | constructors build roads in blocks of 2x2 squares, see Constructor roads, platforms and bridges |
 | Construction | Constructor platforms | `constructor_platforms` (game, 0) | constructors build platforms in blocks of 2x2 squares, see Constructor roads, platforms and bridges |
 | Construction | Constructor bridges | `constructor_bridges` (game, 0) | constructors build bridges in blocks of 2x2 squares, see Constructor roads, platforms and bridges |
+| Construction | Small mining station | `small_mining_station` (game, 0) | constructors can build a 1x1 Small Mining Station that mines the single square beneath it, see Small mining station |
 | Combat | Turrets can abort attack | `turrets_abort_attack` (game, 0) | see Stop button for turrets (works in network games too) |
 | Combat | Turrets target buildings | `turrets_target_buildings` (game, 0) | see Sentry fire at buildings (not in network games) |
 | Combat | Units target buildings | `units_target_buildings` (game, 0) | see Sentry fire at buildings (not in network games) |

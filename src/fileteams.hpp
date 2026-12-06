@@ -26,16 +26,25 @@
 #include <cstdint>
 
 #include "enums.hpp"
+#include "resourcetable.hpp"
 #include "smartfile.hpp"
 
 /* Team numbers and per-team arrays in save files.
  *
- * Formats V70 and V71 know 4 teams and store the aliens as team 4, in arrays of 5 entries. V72 stores the 8 teams and
- * the aliens (team 8) in arrays of PLAYER_TEAM_MAX entries. Games that use none of the teams 5 to 8 are saved as V71
- * so that other versions of the game can still load them.
+ * Formats V70 and V71 know 4 teams and store the aliens as team 4, in arrays of 5 entries. V72 and V73 store the 8
+ * teams and the aliens (team 8) in arrays of PLAYER_TEAM_MAX entries. Formats before V73 store UNIT_LEGACY_END (93)
+ * unit entries per team; V73 stores UNIT_END (including SMLMINE).
  */
 
+constexpr int32_t UNIT_LEGACY_END = 93;
+static_assert(SMLMINE == UNIT_LEGACY_END, "SMLMINE must sit right at the end of the legacy 93 unit types.");
+
 [[nodiscard]] inline bool FileTeams_IsLegacy(SmartFileFormat format) { return format < SmartFileFormat::V72; }
+
+/* the number of unit entries in per-team unit arrays in files of this format */
+[[nodiscard]] inline int32_t FileTeams_GetUnitCount(SmartFileFormat format) {
+    return format < SmartFileFormat::V73 ? UNIT_LEGACY_END : UNIT_END;
+}
 
 /* the number of entries of per-team arrays in files of this format */
 [[nodiscard]] inline int32_t FileTeams_GetCount(SmartFileFormat format) {

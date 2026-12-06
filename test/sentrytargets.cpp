@@ -39,6 +39,7 @@ TEST(SentryTargetsTest, BuildingClasses) {
     }
 
     EXPECT_EQ(SentryTargets_GetBuildingClass(MININGST, false, false, false), SENTRY_TARGET_MINING);
+    EXPECT_EQ(SentryTargets_GetBuildingClass(SMLMINE, false, false, false), SENTRY_TARGET_MINING);
     EXPECT_EQ(SentryTargets_GetBuildingClass(POWGEN, false, false, false), SENTRY_TARGET_POWER);
     EXPECT_EQ(SentryTargets_GetBuildingClass(POWERSTN, false, false, false), SENTRY_TARGET_POWER);
 

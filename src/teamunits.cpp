@@ -29,6 +29,7 @@
 #include "access.hpp"
 #include "aidifficulty.hpp"
 #include "ailog.hpp"
+#include "fileteams.hpp"
 #include "net_packet.hpp"
 #include "production_manager.hpp"
 #include "researchmenu.hpp"
@@ -83,12 +84,39 @@ void TeamUnits::FileLoad(SmartFileReader& file) {
         file.Read(gold);
     }
 
-    for (uint32_t unit_id = 0; unit_id < UNIT_END; ++unit_id) {
+    const int32_t file_unit_count = FileTeams_GetUnitCount(file.GetFormat());
+
+    for (int32_t unit_id = 0; unit_id < file_unit_count; ++unit_id) {
         base_values[unit_id] = dynamic_cast<UnitValues*>(file.ReadObject());
     }
 
-    for (uint32_t unit_id = 0; unit_id < UNIT_END; ++unit_id) {
+    for (int32_t unit_id = 0; unit_id < file_unit_count; ++unit_id) {
         current_values[unit_id] = dynamic_cast<UnitValues*>(file.ReadObject());
+    }
+
+    /* older saves (before V73) do not carry SMLMINE: fill missing unit types with their default attributes */
+    for (int32_t unit_id = file_unit_count; unit_id < UNIT_END; ++unit_id) {
+        UnitAttributes attribs{};
+        SmartPointer<UnitValues> defaults = new (std::nothrow) UnitValues();
+
+        if (ResourceManager_GetUnitAttributes(unit_id, &attribs)) {
+            defaults->SetAttribute(ATTRIB_TURNS, attribs.turns_to_build);
+            defaults->SetAttribute(ATTRIB_HITS, std::min(attribs.hit_points, static_cast<uint32_t>(UINT16_MAX)));
+            defaults->SetAttribute(ATTRIB_ARMOR, attribs.armor_rating);
+            defaults->SetAttribute(ATTRIB_ATTACK, attribs.attack_rating);
+            defaults->SetAttribute(ATTRIB_MOVE_AND_FIRE, attribs.move_and_fire);
+            defaults->SetAttribute(ATTRIB_SPEED, std::min(attribs.movement_points, static_cast<uint32_t>(UINT16_MAX)));
+            defaults->SetAttribute(ATTRIB_FUEL, 0uL);
+            defaults->SetAttribute(ATTRIB_RANGE, attribs.attack_range);
+            defaults->SetAttribute(ATTRIB_ROUNDS, attribs.shots_per_turn);
+            defaults->SetAttribute(ATTRIB_SCAN, attribs.scan_range);
+            defaults->SetAttribute(ATTRIB_STORAGE, attribs.storage_capacity);
+            defaults->SetAttribute(ATTRIB_AMMO, attribs.ammunition);
+            defaults->SetAttribute(ATTRIB_ATTACK_RADIUS, attribs.blast_radius);
+        }
+
+        SetBaseUnitValues(unit_id, *defaults);
+        SetCurrentUnitValues(unit_id, *defaults);
     }
 
     complexes.Clear();

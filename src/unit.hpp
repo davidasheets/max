@@ -23,6 +23,7 @@
 #define UNIT_HPP
 
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -143,12 +144,14 @@ private:
     const uint32_t m_plural_name;
     const uint32_t m_description;
     const uint32_t m_tutorial_description;
-    const FrameInfo m_frame_info;
+    FrameInfo m_frame_info;
     const std::unordered_map<SfxType, SoundEffectInfo> m_sound_effects;
 
     uint32_t m_flags;
     uint8_t* m_sprite_data;
     uint8_t* m_shadow_data;
+    std::unique_ptr<uint8_t[]> m_owned_sprite_data;
+    std::unique_ptr<uint8_t[]> m_owned_shadow_data;
 
 public:
     Unit(uint32_t flags, ResourceID sprite, ResourceID shadow, ResourceID data, ResourceID flics_animation,
@@ -186,6 +189,9 @@ public:
 
     void SetSpriteData(uint8_t* sprite_data);
     void SetShadowData(uint8_t* shadow_data);
+    void SetOwnedSpriteData(std::unique_ptr<uint8_t[]> sprite_data);
+    void SetOwnedShadowData(std::unique_ptr<uint8_t[]> shadow_data);
+    void SetFrameInfo(const FrameInfo& frame_info);
 
 private:
     void LoadDataFile();

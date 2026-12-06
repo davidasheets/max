@@ -21,17 +21,23 @@
 
 #include "constructorblocks.hpp"
 
+#include <algorithm>
 #include <nlohmann/json.hpp>
 #include <set>
 
 #include "access.hpp"
 #include "builder.hpp"
+#include "footprint.hpp"
 #include "hash.hpp"
 #include "repairupgrade.hpp"
 #include "resource_manager.hpp"
 #include "unit.hpp"
 #include "unitinfo.hpp"
 #include "units_manager.hpp"
+
+bool ConstructorBlocks_IsBlockUnitType(ResourceID unit_type) {
+    return unit_type == ROAD || unit_type == BRIDGE || unit_type == WTRPLTFM;
+}
 
 bool ConstructorBlocks_IsBlockType(ResourceID unit_type) {
     return (unit_type == ROAD && ConstructorRoads_IsOn()) || (unit_type == WTRPLTFM && ConstructorPlatforms_IsOn()) ||
@@ -55,11 +61,67 @@ bool ConstructorBlocks_IsLargeSite(const UnitInfo* builder, ResourceID unit_type
 }
 
 bool ConstructorBlocks_IsWaitingInBlock(const UnitInfo* builder) {
+    if (!builder) {
+        return false;
+    }
+
     const UnitInfo* const block = builder->GetParent();
 
     return builder->GetUnitType() == CONSTRCT && builder->GetOrder() == ORDER_BUILD &&
            builder->GetOrderState() == ORDER_STATE_UNIT_READY && !builder->path && block &&
-           (block->GetUnitType() == ROAD || block->GetUnitType() == BRIDGE || block->GetUnitType() == WTRPLTFM);
+           ConstructorBlocks_IsBlockUnitType(block->GetUnitType());
+}
+
+UnitInfo* ConstructorBlocks_GetWaitingBuilder(int32_t grid_x, int32_t grid_y, uint16_t team) {
+    if (grid_x < 0 || grid_y < 0 || grid_x >= ResourceManager_MapSize.x || grid_y >= ResourceManager_MapSize.y) {
+        return nullptr;
+    }
+
+    const auto square_units = Hash_MapHash[Point(grid_x, grid_y)];
+
+    if (!square_units) {
+        return nullptr;
+    }
+
+    bool has_block_tile = false;
+
+    for (auto it = square_units->Begin(), it_end = square_units->End(); it != it_end; ++it) {
+        if ((team >= PLAYER_TEAM_MAX || (*it).team == team) && ConstructorBlocks_IsBlockUnitType((*it).GetUnitType())) {
+            has_block_tile = true;
+            break;
+        }
+    }
+
+    if (!has_block_tile) {
+        return nullptr;
+    }
+
+    const int32_t min_x = std::max(0, grid_x - 1);
+    const int32_t max_x = std::min(static_cast<int32_t>(ResourceManager_MapSize.x) - 1, grid_x + 1);
+    const int32_t min_y = std::max(0, grid_y - 1);
+    const int32_t max_y = std::min(static_cast<int32_t>(ResourceManager_MapSize.y) - 1, grid_y + 1);
+
+    for (int32_t y = min_y; y <= max_y; ++y) {
+        for (int32_t x = min_x; x <= max_x; ++x) {
+            const auto nearby = Hash_MapHash[Point(x, y)];
+
+            if (!nearby) {
+                continue;
+            }
+
+            for (auto it = nearby->Begin(), it_end = nearby->End(); it != it_end; ++it) {
+                if ((team >= PLAYER_TEAM_MAX || (*it).team == team) && ConstructorBlocks_IsWaitingInBlock(it->Get())) {
+                    const UnitInfo* const block = (*it).GetParent();
+
+                    if (Footprint_Contains({block->grid_x, block->grid_y, 2}, grid_x, grid_y)) {
+                        return it->Get();
+                    }
+                }
+            }
+        }
+    }
+
+    return nullptr;
 }
 
 bool ConstructorBlocks_CanLeaveTo(UnitInfo* builder, int32_t grid_x, int32_t grid_y) {

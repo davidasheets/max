@@ -15736,6 +15736,46 @@
             "it-IT": "Area",
             "es-ES": "Área",
             "ru-RU": "Область"
+        },
+        "df21": {
+            "en-US": "Small Mining Station",
+            "fr-FR": "Petite station minière",
+            "de-DE": "Kleines Bergwerk",
+            "it-IT": "Piccola stazione mineraria",
+            "es-ES": "Estación minera pequeña",
+            "ru-RU": "Малая шахта"
+        },
+        "df22": {
+            "en-US": "Small Mining Stations",
+            "fr-FR": "Petites stations minières",
+            "de-DE": "Kleine Bergwerke",
+            "it-IT": "Piccole stazioni minerarie",
+            "es-ES": "Estaciones mineras pequeñas",
+            "ru-RU": "Малые шахты"
+        },
+        "df23": {
+            "en-US": "A compact 1x1 mining station built by a Constructor that extracts raw materials, fuel, or gold from the single square beneath it every turn (using 1 power). Useful for hard-to-reach deposits where a 2x2 Mining Station cannot fit.",
+            "fr-FR": "Une petite station minière 1x1 construite par un constructeur qui extrait du minerai, du carburant ou de l'or de l'unique case sous elle à chaque tour (utilise 1 d'énergie). Utile pour les gisements difficiles d'accès où une station minière 2x2 ne tient pas.",
+            "de-DE": "Ein kompaktes 1x1-Bergwerk, das von einem Konstrukteur gebaut wird und in jeder Runde Rohstoffe, Treibstoff oder Gold aus dem einzelnen Feld darunter fördert (verbraucht 1 Energie). Nützlich für schwer erreichbare Vorkommen, auf die kein 2x2-Bergwerk passt.",
+            "it-IT": "Una stazione mineraria compatta 1x1 costruita da un costruttore che estrae a ogni turno materie prime, combustibile o oro dal singolo quadrato sottostante (usa 1 di energia). Utile per giacimenti difficili da raggiungere dove una stazione 2x2 non entra.",
+            "es-ES": "Una estación minera compacta de 1x1 construida por un constructor que extrae materia prima, combustible u oro de la única casilla bajo ella en cada turno (consume 1 de energía). Útil para yacimientos de difícil acceso donde no cabe una estación minera de 2x2.",
+            "ru-RU": "Компактная шахта 1x1, возводимая строителем, которая каждый ход добывает сырьё, горючее или золото из одной клетки под собой (потребляет 1 энергии). Удобна для труднодоступных месторождений, где не помещается шахта 2x2."
+        },
+        "df24": {
+            "en-US": "Small mining station",
+            "fr-FR": "Petite station minière",
+            "de-DE": "Kleines Bergwerk",
+            "it-IT": "Piccola stazione mineraria",
+            "es-ES": "Estación minera pequeña",
+            "ru-RU": "Малая шахта"
+        },
+        "df25": {
+            "en-US": "Yes: constructors can build a 1x1 Small Mining Station (half the cost and turns of a Mining Station, 1/4 raw storage, 60% hits and armor, uses 1 power) that mines the single square beneath it. No: only the standard 2x2 Mining Station is available.",
+            "fr-FR": "Oui : les constructeurs peuvent bâtir une petite station minière 1x1 (moitié du coût et des tours d'une station minière, 1/4 du stockage, 60 % des points de structure et du blindage, 1 d'énergie) qui exploite l'unique case sous elle. Non : seule la station minière 2x2 est disponible.",
+            "de-DE": "Ja: Konstrukteure können ein 1x1 kleines Bergwerk bauen (halbe Kosten und Bauzeit eines Bergwerks, 1/4 Rohstofflager, 60 % Trefferpunkte und Panzerung, 1 Energie), das nur das Feld darunter abbaut. Nein: Nur das normale 2x2-Bergwerk ist verfügbar.",
+            "it-IT": "Sì: i costruttori possono costruire una piccola stazione mineraria 1x1 (metà costo e turni di una stazione mineraria, 1/4 di stoccaggio, 60% di punti struttura e corazza, 1 di energia) che estrae dal singolo quadrato sottostante. No: è disponibile solo la stazione mineraria 2x2.",
+            "es-ES": "Sí: los constructores pueden construir una estación minera pequeña de 1x1 (mitad de coste y turnos que una estación minera, 1/4 de almacén, 60 % de impactos y blindaje, 1 de energía) que explota la casilla bajo ella. No: solo está disponible la estación minera de 2x2.",
+            "ru-RU": "Да: строители могут возводить малую шахту 1x1 (вдвое дешевле и быстрее обычной шахты, 1/4 склада сырья, 60 % прочности и брони, 1 энергии), добывающую ресурсы с одной клетки под ней. Нет: доступна только обычная шахта 2x2."
         }
     }
 }

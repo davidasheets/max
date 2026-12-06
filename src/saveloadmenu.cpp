@@ -217,7 +217,8 @@ int32_t SaveLoadMenu_SelectSaveFile(const SaveFileInfo& save_file_info, const in
             }
         } break;
         case static_cast<uint32_t>(SmartFileFormat::V71):
-        case static_cast<uint32_t>(SmartFileFormat::V72): {
+        case static_cast<uint32_t>(SmartFileFormat::V72):
+        case static_cast<uint32_t>(SmartFileFormat::V73): {
             /// \todo language
             auto mission = std::make_shared<Mission>();
 

@@ -88,6 +88,18 @@ Attributes::~Attributes() {}
             (*m_attributes)[unit_name] = unit_data.get<UnitAttributes>();
         }
 
+        /* item 172: Small Mining Station (SMLMINE) has 1/2 the build turns/cost, 1/4 the raw storage, and 60% of the
+         * hits and armor of the standard Mining Station
+         */
+        if (m_attributes->contains("MININGST") && !m_attributes->contains("SMLMINE")) {
+            UnitAttributes smlmine = (*m_attributes)["MININGST"];
+            smlmine.turns_to_build = std::max<uint32_t>(1u, smlmine.turns_to_build / 2u);
+            smlmine.hit_points = std::max<uint32_t>(1u, (smlmine.hit_points * 60u + 50u) / 100u);
+            smlmine.armor_rating = (smlmine.armor_rating * 60u + 50u) / 100u;
+            smlmine.storage_capacity = smlmine.storage_capacity / 4u;
+            (*m_attributes)["SMLMINE"] = smlmine;
+        }
+
         result = true;
 
     } catch (const json::parse_error& e) {

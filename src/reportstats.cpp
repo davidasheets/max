@@ -32,6 +32,7 @@
 
 struct InterfaceMeta {
     uint16_t divisor;
+    uint16_t decode_scale;
     ColorIndex* color_index_table;
     uint16_t brightness;
     ResourceID icon;
@@ -94,7 +95,8 @@ void ReportStats_RenderSprite(struct InterfaceMeta* data) {
     window_width_backup = WindowManager_WindowWidth;
     WindowManager_WindowWidth = data->width;
 
-    if (Gfx_DecodeSpriteSetup(Point(data->ulx, data->uly), image_frame, 2, &data->bounds)) {
+    if (Gfx_DecodeSpriteSetup(Point(data->ulx, data->uly), image_frame, data->decode_scale ? data->decode_scale : 2,
+                              &data->bounds)) {
         Gfx_SpriteRowAddresses = reinterpret_cast<uint32_t*>(&image_frame[sizeof(int16_t) * 4]);
         Gfx_TeamColorIndexBase = 0;
         Gfx_ColorIndices = data->color_index_table;
@@ -292,6 +294,8 @@ void ReportStats_DrawListItemIcon(uint8_t* buffer, int32_t width, ResourceID uni
     } else {
         data.divisor = 1;
     }
+
+    data.decode_scale = unit_type == SMLMINE ? 4 : 2;
 
     data.buffer = buffer;
     data.width = width;

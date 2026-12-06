@@ -323,7 +323,7 @@ static int HasProductionInfrastructure(const lua_Integer team) {
 
         if (sum_cargo_fuel < 8 || sum_cargo_materials < 24) {
             for (it = UnitsManager_StationaryUnits.Begin(); it != UnitsManager_StationaryUnits.End(); ++it) {
-                if ((*it).team == team && (*it).GetUnitType() == MININGST) {
+                if ((*it).team == team && UnitsManager_IsMiningStation((*it).GetUnitType())) {
                     break;
                 }
             }
@@ -397,7 +397,7 @@ static int HasConstructionInfrastructure(const lua_Integer team) {
             resources_needed = 38;
 
             for (it = UnitsManager_StationaryUnits.Begin(); it != UnitsManager_StationaryUnits.End(); ++it) {
-                if ((*it).team == team && (*it).GetUnitType() == MININGST) {
+                if ((*it).team == team && UnitsManager_IsMiningStation((*it).GetUnitType())) {
                     break;
                 }
             }
@@ -464,7 +464,8 @@ static void CountTotalMining(const lua_Integer team, lua_Integer* const raw_mini
 
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
-        if ((*it).team == team && (*it).GetUnitType() == MININGST && (*it).GetOrder() == ORDER_POWER_ON) {
+        if ((*it).team == team && UnitsManager_IsMiningStation((*it).GetUnitType()) &&
+            (*it).GetOrder() == ORDER_POWER_ON) {
             raw_mining_max[0] += (*it).raw_mining_max;
             fuel_mining_max[0] += (*it).fuel_mining_max;
             gold_mining_max[0] += (*it).gold_mining_max;
@@ -595,7 +596,8 @@ static lua_Integer GetTotalMining(const lua_Integer team, const lua_Integer carg
 
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
-        if ((*it).team == team && (*it).GetUnitType() == MININGST && (*it).GetOrder() == ORDER_POWER_ON) {
+        if ((*it).team == team && UnitsManager_IsMiningStation((*it).GetUnitType()) &&
+            (*it).GetOrder() == ORDER_POWER_ON) {
             switch (cargo_type) {
                 case Unit::CargoType::CARGO_TYPE_RAW: {
                     result += (*it).raw_mining;

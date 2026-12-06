@@ -920,7 +920,7 @@ void Remote_Deinit() {
 
 bool Remote_AnalyzeDesyncHost(SmartList<UnitInfo>& units) {
     for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
-        if ((*it).GetUnitType() != MININGST) {
+        if (!UnitsManager_IsMiningStation((*it).GetUnitType())) {
             for (int32_t i = 0; i < TRANSPORT_MAX_TEAM_COUNT; ++i) {
                 Remote_P24_Signals[i] = false;
             }
@@ -2336,8 +2336,9 @@ void Remote_ReceiveNetPacket_10(NetPacket& packet) {
 void Remote_SendNetPacket_11(int32_t team, Complex* complex) {
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
-        if ((*it).GetComplex() == complex && (*it).GetUnitType() == MININGST && (*it).GetOrder() != ORDER_POWER_OFF &&
-            (*it).GetOrder() != ORDER_DISABLE && (*it).GetOrder() != ORDER_IDLE) {
+        if ((*it).GetComplex() == complex && UnitsManager_IsMiningStation((*it).GetUnitType()) &&
+            (*it).GetOrder() != ORDER_POWER_OFF && (*it).GetOrder() != ORDER_DISABLE &&
+            (*it).GetOrder() != ORDER_IDLE) {
             UnitsManager_SetNewOrder(it->Get(), ORDER_NEW_ALLOCATE, ORDER_STATE_INIT);
         }
     }

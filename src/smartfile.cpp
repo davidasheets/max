@@ -53,6 +53,10 @@ void SmartFileReader::SetFormat(const uint16_t format) noexcept {
             m_format = static_cast<uint16_t>(SmartFileFormat::V72);
         } break;
 
+        case static_cast<uint16_t>(SmartFileFormat::V73): {
+            m_format = static_cast<uint16_t>(SmartFileFormat::V73);
+        } break;
+
         default: {
             m_format = static_cast<uint16_t>(SmartFileFormat::UNSUPPORTED);
         } break;
@@ -99,7 +103,8 @@ void SmartFileReader::CheckTrailer() noexcept {
     constexpr uint64_t trailer_size{2 * sizeof(uint32_t)};
 
     if ((m_format != static_cast<uint16_t>(SmartFileFormat::V71) &&
-         m_format != static_cast<uint16_t>(SmartFileFormat::V72)) ||
+         m_format != static_cast<uint16_t>(SmartFileFormat::V72) &&
+         m_format != static_cast<uint16_t>(SmartFileFormat::V73)) ||
         m_data_end < trailer_size) {
         return;
     }
@@ -537,6 +542,10 @@ SmartFileFormat SmartFileWriter::GetFormat() noexcept { return static_cast<Smart
 
         case static_cast<uint16_t>(SmartFileFormat::V72): {
             m_format = static_cast<uint16_t>(SmartFileFormat::V72);
+        } break;
+
+        case static_cast<uint16_t>(SmartFileFormat::V73): {
+            m_format = static_cast<uint16_t>(SmartFileFormat::V73);
         } break;
 
         default: {

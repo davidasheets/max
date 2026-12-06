@@ -110,6 +110,12 @@ void UnitsManager_SetNewOrder(UnitInfo* unit, const UnitOrderType order, const U
 void UnitsManager_MoveUnit(UnitInfo* unit, int32_t grid_x, int32_t grid_y);
 uint32_t UnitsManager_MoveUnitAndParent(UnitInfo* unit, int32_t grid_x, int32_t grid_y);
 void UnitsManager_SetInitialMining(UnitInfo* unit, int32_t grid_x, int32_t grid_y);
+[[nodiscard]] inline bool UnitsManager_IsMiningStation(ResourceID unit_type) noexcept {
+    return unit_type == MININGST || unit_type == SMLMINE;
+}
+[[nodiscard]] inline int32_t UnitsManager_GetMiningRadius(ResourceID unit_type) noexcept {
+    return unit_type == SMLMINE ? 0 : 1;
+}
 void UnitsManager_StartBuild(UnitInfo* unit);
 bool UnitsManager_IsUnitUnderWater(UnitInfo* unit);
 void UnitsManager_UpdateConnectors(UnitInfo* unit);

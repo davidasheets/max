@@ -36,7 +36,7 @@ SentryTargetClass SentryTargets_GetBuildingClass(ResourceID type, bool armed, bo
         return SENTRY_TARGET_FACTORY;
     }
 
-    if (type == MININGST) {
+    if (type == MININGST || type == SMLMINE) {
         return SENTRY_TARGET_MINING;
     }
 

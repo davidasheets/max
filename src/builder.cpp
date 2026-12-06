@@ -21,17 +21,49 @@
 
 #include "builder.hpp"
 
+#include <algorithm>
+
 #include "missionmanager.hpp"
+#include "repairupgrade.hpp"
 #include "resource_manager.hpp"
+#include "units_manager.hpp"
+
+static bool Builder_IsSmallMineAllowed(uint16_t team) {
+    return SmallMiningStation_IsOn() && team < PLAYER_TEAM_MAX &&
+           UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_COMPUTER &&
+           ResourceManager_GetMissionManager()->GetGameRulesHandler()->IsBuildable(team, MININGST);
+}
 
 ResourceID Builder_GetBuilderType(uint16_t team, ResourceID unit_type) {
+    if (unit_type == SMLMINE) {
+        return Builder_IsSmallMineAllowed(team) ? CONSTRCT : INVALID_ID;
+    }
+
     return ResourceManager_GetMissionManager()->GetGameRulesHandler()->GetBuilderType(team, unit_type);
 }
 
 bool Builder_IsBuildable(uint16_t team, ResourceID unit_type) {
+    if (unit_type == SMLMINE) {
+        return Builder_IsSmallMineAllowed(team);
+    }
+
     return ResourceManager_GetMissionManager()->GetGameRulesHandler()->IsBuildable(team, unit_type);
 }
 
 std::vector<ResourceID> Builder_GetBuildableUnits(uint16_t team, ResourceID unit_type) {
-    return ResourceManager_GetMissionManager()->GetGameRulesHandler()->GetBuildableUnits(team, unit_type);
+    std::vector<ResourceID> result =
+        ResourceManager_GetMissionManager()->GetGameRulesHandler()->GetBuildableUnits(team, unit_type);
+
+    if (unit_type == CONSTRCT && Builder_IsSmallMineAllowed(team) &&
+        std::find(result.begin(), result.end(), SMLMINE) == result.end()) {
+        const auto it = std::find(result.begin(), result.end(), MININGST);
+
+        if (it != result.end()) {
+            result.insert(it + 1, SMLMINE);
+        } else {
+            result.push_back(SMLMINE);
+        }
+    }
+
+    return result;
 }

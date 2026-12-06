@@ -93,7 +93,7 @@ void Complex::GetCargoMinable(Cargo& capacity) {
             (*it).GetOrder() != ORDER_IDLE) {
             Cargo cargo = Cargo_GetNetProduction(it->Get());
 
-            if ((*it).GetUnitType() == MININGST) {
+            if (UnitsManager_IsMiningStation((*it).GetUnitType())) {
                 cargo.gold -= (*it).gold_mining;
                 cargo.raw -= (*it).raw_mining;
                 cargo.fuel -= (*it).fuel_mining;
@@ -116,15 +116,16 @@ void Complex::GetCargoMining(Cargo& materials, Cargo& capacity) {
 
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
-        if ((*it).GetComplex() == this && (*it).GetUnitType() == MININGST && (*it).GetOrder() != ORDER_POWER_OFF &&
-            (*it).GetOrder() != ORDER_DISABLE && (*it).GetOrder() != ORDER_IDLE) {
+        if ((*it).GetComplex() == this && UnitsManager_IsMiningStation((*it).GetUnitType()) &&
+            (*it).GetOrder() != ORDER_POWER_OFF && (*it).GetOrder() != ORDER_DISABLE &&
+            (*it).GetOrder() != ORDER_IDLE) {
             materials.gold += (*it).gold_mining;
             materials.raw += (*it).raw_mining;
             materials.fuel += (*it).fuel_mining;
             materials.free_capacity += 16 - ((*it).gold_mining + (*it).raw_mining + (*it).fuel_mining);
 
-            Survey_GetResourcesInArea((*it).grid_x, (*it).grid_y, 1, 16, &cargo_raw, &cargo_gold, &cargo_fuel, true,
-                                      (*it).team);
+            Survey_GetResourcesInArea((*it).grid_x, (*it).grid_y, UnitsManager_GetMiningRadius((*it).GetUnitType()), 16,
+                                      &cargo_raw, &cargo_gold, &cargo_fuel, true, (*it).team);
 
             capacity.raw += cargo_raw;
             capacity.fuel += cargo_fuel;

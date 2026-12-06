@@ -69,6 +69,7 @@ TEST(NetworkRules, ListHasEveryRuleOnce) {
     EXPECT_EQ(seen.count("eliminate_turns"), 1u);
     EXPECT_EQ(seen.count("eliminate_humans"), 1u);
     EXPECT_EQ(seen.count("mining_spare_capacity"), 1u);
+    EXPECT_EQ(seen.count("small_mining_station"), 1u);
     EXPECT_EQ(seen.count("auto_scouting"), 1u);
     EXPECT_EQ(seen.count("computer_cheating"), 1u);
 }

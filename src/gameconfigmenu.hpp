@@ -241,6 +241,7 @@ public:
     uint8_t ini_constructor_roads;
     uint8_t ini_constructor_platforms;
     uint8_t ini_constructor_bridges;
+    uint8_t ini_small_mining_station;
     uint8_t ini_auto_bulldozers;
     uint8_t ini_auto_repair;
     uint8_t ini_auto_supply;

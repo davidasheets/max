@@ -157,7 +157,7 @@ ProductionManager::ProductionManager(const uint16_t team, Complex* const complex
                 ++power_station_count;
             }
 
-            if ((*it).GetUnitType() == MININGST &&
+            if (UnitsManager_IsMiningStation((*it).GetUnitType()) &&
                 ((*it).GetOrder() == ORDER_POWER_ON || (*it).GetOrder() == ORDER_NEW_ALLOCATE)) {
                 production_capacity.raw += std::min(static_cast<int32_t>((*it).raw_mining_max), 16);
                 production_capacity.fuel += std::min(static_cast<int32_t>((*it).fuel_mining_max), 16);
@@ -779,7 +779,7 @@ bool ProductionManager::OptimizeMiningIndustry() {
     bool result;
 
     if (selected_unit && selected_unit->GetOrder() != ORDER_POWER_OFF && selected_unit->GetOrder() != ORDER_DISABLE &&
-        selected_unit->GetOrder() != ORDER_IDLE && selected_unit->GetUnitType() == MININGST &&
+        selected_unit->GetOrder() != ORDER_IDLE && UnitsManager_IsMiningStation(selected_unit->GetUnitType()) &&
         !ProductionManager_IsDying(selected_unit.Get())) {
         mine = selected_unit;
 
@@ -790,7 +790,7 @@ bool ProductionManager::OptimizeMiningIndustry() {
              ++it) {
             if (complex == (*it).GetComplex() && (*it).GetOrder() != ORDER_POWER_OFF &&
                 (*it).GetOrder() != ORDER_DISABLE && (*it).GetOrder() != ORDER_IDLE &&
-                (*it).GetUnitType() == MININGST && !ProductionManager_IsDying(it->Get())) {
+                UnitsManager_IsMiningStation((*it).GetUnitType()) && !ProductionManager_IsDying(it->Get())) {
                 Cargo demand = Cargo_GetNetProduction(it->Get(), true);
 
                 if (!mine || demand.fuel < minimum_demand.fuel) {

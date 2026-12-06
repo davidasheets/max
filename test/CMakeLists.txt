@@ -88,6 +88,7 @@ add_executable(
     aicommander.cpp
     ../src/aicommander_core.cpp
     ../src/net_packet.cpp
+    ../src/resourcetable.cpp
 )
 
 if(NOT BUILD_SHARED_LIBS)

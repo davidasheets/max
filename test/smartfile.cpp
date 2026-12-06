@@ -27,8 +27,10 @@
 #include <iterator>
 
 #include "crc32.hpp"
+#include "fileteams.hpp"
 #include "point.hpp"
 #include "registerarray.hpp"
+#include "resourcetable.hpp"
 
 static uint32_t TestSmartFileObject_TypeIndex{0};
 
@@ -452,4 +454,46 @@ TEST_F(SmartFileTest, FailedReadsGiveZero) {
     uint8_t byte{0xFF};
     EXPECT_FALSE(reader.Read(byte));
     EXPECT_EQ(byte, 0u);
+}
+
+TEST_F(SmartFileTest, FormatV73AndLegacyUnitCounts) {
+    EXPECT_EQ(SMLMINE, UNIT_LEGACY_END);
+    EXPECT_EQ(UNIT_END, UNIT_LEGACY_END + 1);
+    EXPECT_STREQ(ResourceManager_ResourceIdList[SMLMINE], "SMLMINE");
+    EXPECT_STREQ(ResourceManager_ResourceIdList[UNIT_END], "UNIT_END");
+    EXPECT_STREQ(ResourceManager_ResourceIdList[SC_L0001], "SC_L0001");
+    EXPECT_STREQ(ResourceManager_ResourceIdList[SC_SCHEE], "SC_SCHEE");
+
+    EXPECT_EQ(FileTeams_GetUnitCount(SmartFileFormat::V70), 93);
+    EXPECT_EQ(FileTeams_GetUnitCount(SmartFileFormat::V71), 93);
+    EXPECT_EQ(FileTeams_GetUnitCount(SmartFileFormat::V72), 93);
+    EXPECT_EQ(FileTeams_GetUnitCount(SmartFileFormat::V73), 94);
+    EXPECT_FALSE(FileTeams_IsLegacy(SmartFileFormat::V73));
+
+    {
+        SmartFileWriter writer;
+        ASSERT_TRUE(writer.Open(file_path));
+        ASSERT_TRUE(writer.SetFormat(static_cast<uint16_t>(SmartFileFormat::V73)));
+        uint32_t version = static_cast<uint32_t>(SmartFileFormat::V73);
+        uint32_t payload = 0x17200172u;
+        ASSERT_TRUE(writer.Write(version));
+        ASSERT_TRUE(writer.Write(payload));
+        ASSERT_TRUE(writer.WriteChecksumTrailer());
+        ASSERT_TRUE(writer.Close());
+    }
+
+    {
+        SmartFileReader reader;
+        ASSERT_TRUE(reader.Open(file_path));
+        EXPECT_EQ(reader.GetFormat(), SmartFileFormat::V73);
+        EXPECT_EQ(reader.GetChecksum(), SmartFileChecksum::OK);
+
+        uint32_t version = 0;
+        uint32_t payload = 0;
+        ASSERT_TRUE(reader.Read(version));
+        ASSERT_TRUE(reader.Read(payload));
+        EXPECT_EQ(version, static_cast<uint32_t>(SmartFileFormat::V73));
+        EXPECT_EQ(payload, 0x17200172u);
+        EXPECT_FALSE(reader.HasFailed());
+    }
 }

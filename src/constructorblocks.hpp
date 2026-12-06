@@ -25,6 +25,7 @@
 #include <cstdint>
 #include <string>
 
+#include "enums.hpp"
 #include "resourcetable.hpp"
 
 class UnitInfo;
@@ -43,6 +44,9 @@ class UnitInfo;
 
 constexpr int32_t CONSTRUCTORBLOCKS_SQUARES{4};
 
+/* the unit type is one of the ground/water cover types constructors build in 2x2 blocks */
+[[nodiscard]] bool ConstructorBlocks_IsBlockUnitType(ResourceID unit_type);
+
 /* the unit type is built as a block by constructors (it is a road or platform and its rule is on) */
 [[nodiscard]] bool ConstructorBlocks_IsBlockType(ResourceID unit_type);
 
@@ -55,10 +59,16 @@ constexpr int32_t CONSTRUCTORBLOCKS_SQUARES{4};
 /* the site of the builder's building is a 2x2 area: a building, or a block of squares */
 [[nodiscard]] bool ConstructorBlocks_IsLargeSite(const UnitInfo* builder, ResourceID unit_type);
 
-/* The constructor has finished a block and waits in the middle of it to be told where to leave (items 183, 190): its
- * parent is the unit on the upper left square of the block.
+/* The constructor has finished a block and waits in the middle of it to be told where to leave (items 183, 190, 197):
+ * its parent is the unit on the upper left square of the block.
  */
 [[nodiscard]] bool ConstructorBlocks_IsWaitingInBlock(const UnitInfo* builder);
+
+/* Returns the constructor of \p team (or any team when \p team >= PLAYER_TEAM_MAX) waiting inside a finished 2x2 block
+ * that covers (\p grid_x, \p grid_y), or nullptr if none (item 197).
+ */
+[[nodiscard]] UnitInfo* ConstructorBlocks_GetWaitingBuilder(int32_t grid_x, int32_t grid_y,
+                                                            uint16_t team = PLAYER_TEAM_MAX);
 
 /* The waiting constructor can leave its block onto the square: one of the four squares of the block or a square next
  * to it, that the constructor can stand on (its own square counts as free).

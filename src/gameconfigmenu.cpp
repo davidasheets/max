@@ -135,6 +135,7 @@ void GameConfigMenu::Init() {
     ini_constructor_roads = settings->GetNumericValue("constructor_roads");
     ini_constructor_platforms = settings->GetNumericValue("constructor_platforms");
     ini_constructor_bridges = settings->GetNumericValue("constructor_bridges");
+    ini_small_mining_station = settings->GetNumericValue("small_mining_station");
     ini_auto_bulldozers = settings->GetNumericValue("auto_bulldozers");
     ini_auto_repair = settings->GetNumericValue("auto_repair");
     ini_auto_supply = settings->GetNumericValue("auto_supply");
@@ -953,6 +954,7 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("constructor_roads", ini_constructor_roads);
     settings->SetNumericValue("constructor_platforms", ini_constructor_platforms);
     settings->SetNumericValue("constructor_bridges", ini_constructor_bridges);
+    settings->SetNumericValue("small_mining_station", ini_small_mining_station);
     settings->SetNumericValue("auto_bulldozers", ini_auto_bulldozers);
     settings->SetNumericValue("auto_repair", ini_auto_repair);
     settings->SetNumericValue("auto_supply", ini_auto_supply);

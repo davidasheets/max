@@ -1301,14 +1301,14 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
 
         /* a building has a square of its own, and a last build in square mode is a normal one without the button */
         if (build_mode == BUILD_MODE_SQUARE &&
-            (is_constructor
-                 ? !ConstructorSeries_IsAvailable(unit)
-                 : (is_large_site || !ResourceManager_GetSettings()->GetNumericValue("square_build_button")))) {
+            ((is_constructor && is_large_site) ? !ConstructorSeries_IsAvailable(unit)
+                                               : (is_large_site || !ResourceManager_GetSettings()->GetNumericValue(
+                                                                       "square_build_button")))) {
             build_mode = BUILD_MODE_NORMAL;
         }
 
         /* a constructor builds its series of buildings (item 150) only where Auto transfer lets it get the material */
-        if (is_constructor && build_mode == BUILD_MODE_PATH && !ConstructorSeries_IsAvailable(unit)) {
+        if (is_constructor && is_large_site && build_mode == BUILD_MODE_PATH && !ConstructorSeries_IsAvailable(unit)) {
             build_mode = BUILD_MODE_NORMAL;
         }
 
@@ -1357,8 +1357,8 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
 
                 UnitsManager_SetNewOrderInt(unit, ORDER_BUILD, ORDER_STATE_SELECT_SITE);
 
-                GameManager_SetSquareBuild(!is_constructor && build_mode == BUILD_MODE_SQUARE);
-                GameManager_SetSeriesMode(is_constructor ? static_cast<int32_t>(build_mode) : 0);
+                GameManager_SetSquareBuild(!is_large_site && build_mode == BUILD_MODE_SQUARE);
+                GameManager_SetSeriesMode(is_constructor && is_large_site ? static_cast<int32_t>(build_mode) : 0);
 
                 GameManager_TempTape = UnitsManager_SpawnUnit(large_tape ? LRGTAPE : SMLTAPE, GameManager_PlayerTeam,
                                                               grid_x, grid_y, unit);

@@ -60,7 +60,7 @@ TaskAutoSurvey::TaskAutoSurvey(UnitInfo* unit_) : Task(unit_->team, nullptr, TAS
 
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
-        if ((*it).team == m_team && (*it).GetUnitType() == MININGST) {
+        if ((*it).team == m_team && UnitsManager_IsMiningStation((*it).GetUnitType())) {
             central_site.x = (*it).grid_x;
             central_site.y = (*it).grid_y;
 

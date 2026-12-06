@@ -38,7 +38,9 @@ enum class SmartFileFormat : uint16_t {
     V71 = 71,
     /* V71 with 8 teams: per-team arrays of PLAYER_TEAM_MAX entries, aliens as team 8, 32 bit cargo map */
     V72 = 72,
-    LATEST = 72,
+    /* V72 with Small Mining Station (SMLMINE, 94 unit types in per-team unit arrays) */
+    V73 = 73,
+    LATEST = 73,
     UNSUPPORTED = 0xFFFF,
 };
 

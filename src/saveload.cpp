@@ -264,12 +264,15 @@ bool SaveLoad_GetSaveFileInfoV70(SmartFileReader& file, struct SaveFileInfo& sav
 
 /* The part of a V71/V72 save file that every team has, in the order of the file. */
 static void SaveLoad_ReadTeamInfo(SmartFileReader& file, CTInfo* team_info, uint32_t* selected_unit_id) {
+    const int32_t file_unit_count = FileTeams_GetUnitCount(file.GetFormat());
+
     file.Read(team_info->team_type);
     file.Read(team_info->finished_turn);
     file.Read(team_info->team_clan);
     file.Read(team_info->research_topics);
     file.Read(team_info->team_points);
-    file.Read(team_info->unit_counters);
+    std::fill(std::begin(team_info->unit_counters), std::end(team_info->unit_counters), 0u);
+    file.Read(team_info->unit_counters, static_cast<size_t>(file_unit_count) * sizeof(uint32_t));
     file.Read(team_info->screen_locations);
     file.Read(team_info->score_graph, sizeof(team_info->score_graph));
     file.Read(*selected_unit_id);
@@ -291,7 +294,8 @@ static void SaveLoad_ReadTeamInfo(SmartFileReader& file, CTInfo* team_info, uint
     file.Read(team_info->stats_mines_built);
     file.Read(team_info->stats_buildings_built);
     file.Read(team_info->stats_units_built);
-    file.Read(team_info->casualties);
+    std::fill(std::begin(team_info->casualties), std::end(team_info->casualties), 0u);
+    file.Read(team_info->casualties, static_cast<size_t>(file_unit_count) * sizeof(uint32_t));
     file.Read(team_info->stats_gold_spent_on_upgrades);
 }
 
@@ -374,7 +378,8 @@ bool SaveLoad_GetSaveFileInfoV71(SmartFileReader& file, struct SaveFileInfo& sav
         file.Read(version);
 
         if (version != static_cast<uint32_t>(SmartFileFormat::V71) &&
-            version != static_cast<uint32_t>(SmartFileFormat::V72)) {
+            version != static_cast<uint32_t>(SmartFileFormat::V72) &&
+            version != static_cast<uint32_t>(SmartFileFormat::V73)) {
             throw std::runtime_error(std::format("Invalid version: {}", version));
         }
 
@@ -457,7 +462,8 @@ bool SaveLoad_GetSaveFileInfo(const std::filesystem::path& filepath, struct Save
             } break;
 
             case SmartFileFormat::V71:
-            case SmartFileFormat::V72: {
+            case SmartFileFormat::V72:
+            case SmartFileFormat::V73: {
                 result = SaveLoad_GetSaveFileInfoV71(file, save_file_info, load_options);
 
                 /* the slot stays visible with a mark, loading it shows why it is refused */
@@ -504,7 +510,8 @@ bool SaveLoad_WasLastLoadDamaged() { return SaveLoad_LastLoadDamaged; }
         } break;
 
         case static_cast<uint32_t>(SmartFileFormat::V71):
-        case static_cast<uint32_t>(SmartFileFormat::V72): {
+        case static_cast<uint32_t>(SmartFileFormat::V72):
+        case static_cast<uint32_t>(SmartFileFormat::V73): {
             result = true;
         } break;
 
@@ -516,16 +523,7 @@ bool SaveLoad_WasLastLoadDamaged() { return SaveLoad_LastLoadDamaged; }
     return result;
 }
 
-/* Games without the teams 5 to 8 are saved in the format of the original 4 teams. */
-static SmartFileFormat SaveLoad_GetSaveFormat() {
-    for (int32_t team = PLAYER_TEAM_LEGACY_COUNT; team < PLAYER_TEAM_ALIEN; ++team) {
-        if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
-            return SmartFileFormat::V72;
-        }
-    }
-
-    return SmartFileFormat::V71;
-}
+static SmartFileFormat SaveLoad_GetSaveFormat() { return SmartFileFormat::V73; }
 
 /* An optional block at the end of save files for data the original file format has no room for: a magic number, a
  * version and a JSON text. Files without it come from older versions of the game.
@@ -573,6 +571,10 @@ static void SaveLoad_LoadUnitStates(const bool states_kept) {
 
                 (*it).SetOrderState(ORDER_STATE_EXECUTING_ORDER);
                 ++reset_count;
+            }
+
+            if (ConstructorBlocks_IsWaitingInBlock(it->Get())) {
+                (*it).UpdateUnitDrawZones();
             }
         }
     }
@@ -1469,7 +1471,7 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_LEGACY_COUNT; ++team) {
         CTInfo* team_info;
         uint16_t number_of_objects_created_v70;
-        uint8_t unit_counters_v70[UNIT_END];
+        uint8_t unit_counters_v70[UNIT_LEGACY_END];
         Point markers_v70[10];
 
         team_info = &UnitsManager_TeamInfo[team];
@@ -1484,7 +1486,8 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
 
         file.Read(unit_counters_v70);
 
-        for (int32_t i = 0; i < UNIT_END; ++i) {
+        std::fill(std::begin(team_info->unit_counters), std::end(team_info->unit_counters), 0u);
+        for (int32_t i = 0; i < UNIT_LEGACY_END; ++i) {
             team_info->unit_counters[i] = static_cast<uint32_t>(unit_counters_v70[i]);
         }
 
@@ -1518,11 +1521,12 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
         file.Read(team_info->stats_units_built);
 
         {
-            uint16_t casualties_v70[UNIT_END];
+            uint16_t casualties_v70[UNIT_LEGACY_END];
 
             file.Read(casualties_v70);
 
-            for (int32_t i = 0; i < UNIT_END; ++i) {
+            std::fill(std::begin(team_info->casualties), std::end(team_info->casualties), 0u);
+            for (int32_t i = 0; i < UNIT_LEGACY_END; ++i) {
                 team_info->casualties[i] = casualties_v70[i];
             }
         }
@@ -1747,7 +1751,8 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
     file.Read(version);
 
     SDL_assert(version == static_cast<uint32_t>(SmartFileFormat::V71) ||
-               version == static_cast<uint32_t>(SmartFileFormat::V72));
+               version == static_cast<uint32_t>(SmartFileFormat::V72) ||
+               version == static_cast<uint32_t>(SmartFileFormat::V73));
 
     const SmartFileFormat format = file.GetFormat();
     const int32_t file_team_count = FileTeams_GetCount(format);
@@ -2304,7 +2309,8 @@ bool SaveLoad_Load(const std::filesystem::path& filepath, const MissionCategory 
             } break;
 
             case SmartFileFormat::V71:
-            case SmartFileFormat::V72: {
+            case SmartFileFormat::V72:
+            case SmartFileFormat::V73: {
                 if (file.GetChecksum() == SmartFileChecksum::BAD) {
                     /* refused before anything of the running game is touched */
                     SDL_Log("SaveLoad: the checksum of %s does not match, it is not loaded.",

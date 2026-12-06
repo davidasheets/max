@@ -338,7 +338,7 @@ UnitInfo::UnitInfo(ResourceID unit_type, uint16_t team, uint32_t id, uint8_t ang
     firing_image_base = unit.GetFrameInfo().firing_image_base;
     connector_image_base = unit.GetFrameInfo().connector_image_base;
 
-    if (unit_type == MININGST) {
+    if (UnitsManager_IsMiningStation(unit_type)) {
         image_base = (UnitsManager_TeamInfo[team].team_clan - 1) * sizeof(uint16_t);
     }
 
@@ -506,28 +506,180 @@ static RegisterClass UnitInfo_ClassRegister("UnitInfo", &UnitInfo_TypeIndex, &Un
 
 uint32_t UnitInfo::GetTypeIndex() const { return UnitInfo_TypeIndex; }
 
+namespace {
+
+/* Computes the byte length of one RLE row (mode 0: sprite with pixel runs, mode 1: shadow with count pairs) including
+ * its trailing 0xFF delimiter.
+ */
+size_t UnitInfo_GetRleRowLength(const uint8_t* row, int32_t mode) {
+    const uint8_t* p = row;
+
+    while (*p != 0xFF) {
+        const uint8_t pixel_count = p[1];
+        p += 2 + (mode == 0 ? pixel_count : 0);
+    }
+
+    return static_cast<size_t>(p - row) + 1;
+}
+
+/* Builds the 20-frame multi-sprite (mode 0) or shadow (mode 1) buffer of SMLMINE: frames 0..15 are the clan Mining
+ * Station frames shrunk 2:1 (128->64 px), and frames 16..19 are the four 1x1 connector stubs of POWGEN.
+ */
+std::unique_ptr<uint8_t[]> UnitInfo_BuildSmallMineMultiImage(ResourceID mine_res, ResourceID conn_res, int32_t mode) {
+    std::unique_ptr<uint8_t[]> raw_mine(ResourceManager_ReadResource(mine_res));
+    std::unique_ptr<uint8_t[]> raw_conn(ResourceManager_ReadResource(conn_res));
+
+    if (!raw_mine || !raw_conn) {
+        return nullptr;
+    }
+
+    const int32_t mine_scale = ResourceManager_DisableEnhancedGraphics ? 4 : 2;
+    const int32_t conn_scale = ResourceManager_DisableEnhancedGraphics ? 2 : 1;
+    uint32_t scaled_mine_size = 0;
+    uint32_t scaled_conn_size = 0;
+
+    std::unique_ptr<uint8_t[]> scaled_mine(Gfx_RescaleSprite(raw_mine.get(), &scaled_mine_size, mode, mine_scale));
+    std::unique_ptr<uint8_t[]> scaled_conn;
+    const uint8_t* conn_buf = raw_conn.get();
+
+    if (conn_scale > 1) {
+        scaled_conn.reset(Gfx_RescaleSprite(raw_conn.get(), &scaled_conn_size, mode, conn_scale));
+        conn_buf = scaled_conn.get();
+    }
+
+    if (!scaled_mine || !conn_buf) {
+        return nullptr;
+    }
+
+    constexpr uint16_t mine_frames = 16;
+    constexpr uint16_t conn_first = 2;
+    constexpr uint16_t conn_frames = 4;
+    constexpr uint16_t total_frames = mine_frames + conn_frames;
+
+    if (*reinterpret_cast<const uint16_t*>(scaled_mine.get()) < mine_frames ||
+        *reinterpret_cast<const uint16_t*>(conn_buf) < conn_first + conn_frames) {
+        return nullptr;
+    }
+
+    struct SourceFrame {
+        const uint8_t* base;
+        const uint8_t* frame;
+        uint16_t width;
+        uint16_t height;
+        int16_t hotx;
+        int16_t hoty;
+        std::vector<size_t> row_lengths;
+    };
+
+    std::vector<SourceFrame> frames;
+    frames.reserve(total_frames);
+
+    const auto collect_frame = [&](const uint8_t* base, uint16_t idx, int16_t override_hotx, bool use_override_hotx,
+                                   int16_t override_hoty, bool use_override_hoty) {
+        const uint32_t foff = reinterpret_cast<const uint32_t*>(base + sizeof(uint16_t))[idx];
+        const uint8_t* fptr = base + foff;
+        SourceFrame sf{};
+        sf.base = base;
+        sf.frame = fptr;
+        sf.width = reinterpret_cast<const uint16_t*>(fptr)[0];
+        sf.height = reinterpret_cast<const uint16_t*>(fptr)[1];
+        sf.hotx = use_override_hotx ? override_hotx : reinterpret_cast<const int16_t*>(fptr)[2];
+        sf.hoty = use_override_hoty ? override_hoty : reinterpret_cast<const int16_t*>(fptr)[3];
+
+        const uint32_t* roffs = reinterpret_cast<const uint32_t*>(fptr + 4 * sizeof(uint16_t));
+        sf.row_lengths.resize(sf.height);
+
+        for (uint16_t r = 0; r < sf.height; ++r) {
+            sf.row_lengths[r] = UnitInfo_GetRleRowLength(base + roffs[r], mode);
+        }
+
+        frames.push_back(std::move(sf));
+    };
+
+    for (uint16_t i = 0; i < mine_frames; ++i) {
+        collect_frame(scaled_mine.get(), i, 0, false, 0, false);
+    }
+
+    for (uint16_t i = 0; i < conn_frames; ++i) {
+        /* preserve signed connector hotspot when rescaled in non-enhanced mode */
+        const uint32_t raw_foff = reinterpret_cast<const uint32_t*>(raw_conn.get() + sizeof(uint16_t))[conn_first + i];
+        const int16_t raw_hx = reinterpret_cast<const int16_t*>(raw_conn.get() + raw_foff)[2];
+        const int16_t raw_hy = reinterpret_cast<const int16_t*>(raw_conn.get() + raw_foff)[3];
+        collect_frame(conn_buf, conn_first + i, static_cast<int16_t>(raw_hx / conn_scale), conn_scale > 1,
+                      static_cast<int16_t>(raw_hy / conn_scale), conn_scale > 1);
+    }
+
+    size_t total_size = sizeof(uint16_t) + total_frames * sizeof(uint32_t);
+
+    for (const auto& sf : frames) {
+        total_size += 4 * sizeof(uint16_t) + sf.height * sizeof(uint32_t);
+
+        for (const size_t len : sf.row_lengths) {
+            total_size += len;
+        }
+    }
+
+    auto out = std::make_unique<uint8_t[]>(total_size);
+    *reinterpret_cast<uint16_t*>(out.get()) = total_frames;
+    uint32_t* out_frame_offsets = reinterpret_cast<uint32_t*>(out.get() + sizeof(uint16_t));
+    uint8_t* cursor = out.get() + sizeof(uint16_t) + total_frames * sizeof(uint32_t);
+
+    for (uint16_t i = 0; i < total_frames; ++i) {
+        const auto& sf = frames[i];
+        out_frame_offsets[i] = static_cast<uint32_t>(cursor - out.get());
+
+        reinterpret_cast<uint16_t*>(cursor)[0] = sf.width;
+        reinterpret_cast<uint16_t*>(cursor)[1] = sf.height;
+        reinterpret_cast<int16_t*>(cursor)[2] = sf.hotx;
+        reinterpret_cast<int16_t*>(cursor)[3] = sf.hoty;
+        cursor += 4 * sizeof(uint16_t);
+
+        uint32_t* out_row_offsets = reinterpret_cast<uint32_t*>(cursor);
+        cursor += sf.height * sizeof(uint32_t);
+
+        const uint32_t* src_row_offsets = reinterpret_cast<const uint32_t*>(sf.frame + 4 * sizeof(uint16_t));
+
+        for (uint16_t r = 0; r < sf.height; ++r) {
+            out_row_offsets[r] = static_cast<uint32_t>(cursor - out.get());
+            memcpy(cursor, sf.base + src_row_offsets[r], sf.row_lengths[r]);
+            cursor += sf.row_lengths[r];
+        }
+    }
+
+    SDL_assert(static_cast<size_t>(cursor - out.get()) == total_size);
+
+    return out;
+}
+
+}  // namespace
+
 void UnitInfo::Init() {
     Unit& unit = ResourceManager_GetUnit(unit_type);
     uint32_t data_size;
 
     if (!unit.GetSpriteData()) {
-        uint8_t* sprite_data = ResourceManager_LoadResource(unit.GetSprite());
-        uint8_t* shadow_data = ResourceManager_LoadResource(unit.GetShadow());
+        if (unit_type == SMLMINE) {
+            unit.SetOwnedSpriteData(UnitInfo_BuildSmallMineMultiImage(MININGST, POWGEN, 0));
+            unit.SetOwnedShadowData(UnitInfo_BuildSmallMineMultiImage(S_MINING, S_POWGEN, 1));
+        } else {
+            uint8_t* sprite_data = ResourceManager_LoadResource(unit.GetSprite());
+            uint8_t* shadow_data = ResourceManager_LoadResource(unit.GetShadow());
 
-        if (ResourceManager_DisableEnhancedGraphics) {
-            if (sprite_data) {
-                sprite_data = Gfx_RescaleSprite(sprite_data, &data_size, 0, 2);
-                ResourceManager_Realloc(unit.GetSprite(), sprite_data, data_size);
+            if (ResourceManager_DisableEnhancedGraphics) {
+                if (sprite_data) {
+                    sprite_data = Gfx_RescaleSprite(sprite_data, &data_size, 0, 2);
+                    ResourceManager_Realloc(unit.GetSprite(), sprite_data, data_size);
+                }
+
+                if (shadow_data) {
+                    shadow_data = Gfx_RescaleSprite(shadow_data, &data_size, 1, 2);
+                    ResourceManager_Realloc(unit.GetShadow(), shadow_data, data_size);
+                }
             }
 
-            if (shadow_data) {
-                shadow_data = Gfx_RescaleSprite(shadow_data, &data_size, 1, 2);
-                ResourceManager_Realloc(unit.GetShadow(), shadow_data, data_size);
-            }
+            unit.SetSpriteData(sprite_data);
+            unit.SetShadowData(shadow_data);
         }
-
-        unit.SetSpriteData(sprite_data);
-        unit.SetShadowData(shadow_data);
     }
 
     switch (unit_type) {
@@ -600,7 +752,8 @@ void UnitInfo::Init() {
             popup = &UnitsManager_PopupCallbacks[3];
         } break;
 
-        case MININGST: {
+        case MININGST:
+        case SMLMINE: {
             popup = &UnitsManager_PopupCallbacks[16];
         } break;
 
@@ -785,7 +938,7 @@ void UnitInfo::UpdateUnitDrawZones() {
         position.x = x;
         position.y = y;
 
-        if (flags & BUILDING) {
+        if ((flags & BUILDING) || ConstructorBlocks_IsWaitingInBlock(this)) {
             unit_size = GFX_MAP_TILE_SIZE;
 
         } else {
@@ -2893,7 +3046,7 @@ void UnitInfo::StartBuilding() {
         state = ORDER_STATE_BUILD_IN_PROGRESS;
         ORDER_LOG_WRITE_HERE(this);
 
-        if (unit_type == CONSTRCT) {
+        if (unit_type == CONSTRCT && ConstructorBlocks_IsLargeSite(this, unit_to_build)) {
             UnitsManager_SetNewOrderInt(this, ORDER_AWAIT_TAPE_POSITIONING, ORDER_STATE_TAPE_POSITIONING_INIT);
 
         } else {
@@ -3826,6 +3979,8 @@ void UnitInfo::SpawnNewUnit() {
                 if (waits_in_block) {
                     orders = ORDER_BUILD;
                     state = ORDER_STATE_UNIT_READY;
+                    UpdateUnitDrawZones();
+                    RefreshScreen();
 
                 } else if (path) {
                     state = ORDER_STATE_UNIT_READY;
@@ -4048,8 +4203,8 @@ bool UnitInfo::IsReadyForOrders(Task* task) {
 }
 
 void UnitInfo::RestoreOrders() {
-    if (prior_orders == orders && unit_type != COMMTWR && unit_type != MININGST && unit_type != HABITAT &&
-        unit_type != POWGEN && unit_type != POWERSTN && unit_type != RESEARCH) {
+    if (prior_orders == orders && unit_type != COMMTWR && unit_type != MININGST && unit_type != SMLMINE &&
+        unit_type != HABITAT && unit_type != POWGEN && unit_type != POWERSTN && unit_type != RESEARCH) {
         prior_orders = ORDER_AWAIT;
         prior_state = ORDER_STATE_EXECUTING_ORDER;
     }
@@ -4556,12 +4711,18 @@ void UnitInfo::CancelBuilding() {
 
         ORDER_LOG_WRITE(this);
 
-        if (unit_type == CONSTRCT || (unit_type == BULLDOZR && (GetParent()->flags & BUILDING))) {
+        if ((unit_type == CONSTRCT &&
+             (x != grid_x * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2 ||
+              y != grid_y * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2)) ||
+            (unit_type == BULLDOZR && (GetParent()->flags & BUILDING))) {
             move_to_grid_x = grid_x;
             move_to_grid_y = grid_y;
 
             UnitsManager_SetNewOrderInt(this, ORDER_AWAIT_TAPE_POSITIONING, ORDER_STATE_TAPE_POSITIONING_DEINIT);
 
+            DrawSpriteFrame(angle);
+
+        } else if (unit_type == CONSTRCT) {
             DrawSpriteFrame(angle);
 
         } else if (unit_type == ENGINEER && image_index >= 16) {

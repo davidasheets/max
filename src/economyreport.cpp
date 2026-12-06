@@ -133,7 +133,7 @@ static void EconomyReport_AddBuilding(UnitInfo* unit, EconomyStats& stats) {
         stats[ECONOMY_WORKERS_MAX_AVAILABLE] -= life_rate;
     }
 
-    if (type == MININGST) {
+    if (UnitsManager_IsMiningStation(type)) {
         const int32_t factor = EconomyReport_GetDifficultyFactor(unit->team);
 
         stats[ECONOMY_RAW_MAX_MINED] += (unit->raw_mining_max * factor) / 4;

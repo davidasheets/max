@@ -491,10 +491,11 @@ int32_t AllocMenu_Optimize(Complex* complex, int32_t cargo_type1, int32_t materi
 
         for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
              ++it) {
-            if ((*it).GetComplex() == complex && (*it).GetUnitType() == MININGST &&
+            if ((*it).GetComplex() == complex && UnitsManager_IsMiningStation((*it).GetUnitType()) &&
                 (*it).GetOrder() != ORDER_POWER_OFF && (*it).GetOrder() != ORDER_DISABLE &&
                 (*it).GetOrder() != ORDER_IDLE) {
-                Survey_GetResourcesInArea((*it).grid_x, (*it).grid_y, 1, 16, &raw, &gold, &fuel, true, (*it).team);
+                Survey_GetResourcesInArea((*it).grid_x, (*it).grid_y, UnitsManager_GetMiningRadius((*it).GetUnitType()),
+                                          16, &raw, &gold, &fuel, true, (*it).team);
 
                 uint8_t* cargo{nullptr};
                 int16_t cargo_value{0};
@@ -565,8 +566,9 @@ int32_t AllocMenu_Optimize(Complex* complex, int32_t cargo_type1, int32_t materi
 void AllocMenu_ReduceProduction(Complex* complex, int32_t cargo_type, int32_t amount) {
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
-        if ((*it).GetComplex() == complex && (*it).GetUnitType() == MININGST && (*it).GetOrder() != ORDER_POWER_OFF &&
-            (*it).GetOrder() != ORDER_DISABLE && (*it).GetOrder() != ORDER_IDLE) {
+        if ((*it).GetComplex() == complex && UnitsManager_IsMiningStation((*it).GetUnitType()) &&
+            (*it).GetOrder() != ORDER_POWER_OFF && (*it).GetOrder() != ORDER_DISABLE &&
+            (*it).GetOrder() != ORDER_IDLE) {
             uint8_t* production{nullptr};
 
             switch (cargo_type) {

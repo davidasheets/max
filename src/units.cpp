@@ -382,6 +382,38 @@ Units::~Units() {
             }
         }
 
+        /* item 172: Small Mining Station (SMLMINE) is a 1x1 STANDALONE variant of MININGST built in code so PATCHES.RES
+         * stays untouched; its sprite holds the 16 clan Mining Station frames shrunk 2:1 followed by the 4 1x1
+         * connector stubs of POWGEN
+         */
+        if (units_object.contains("MININGST") && !m_units->contains("SMLMINE")) {
+            json smlmine_data = units_object["MININGST"];
+            json flags = json::array();
+
+            for (const auto& flag : smlmine_data.at("flags")) {
+                if (flag.get<std::string>() != "BUILDING") {
+                    flags.push_back(flag);
+                }
+            }
+
+            flags.push_back("STANDALONE");
+            smlmine_data["flags"] = std::move(flags);
+            smlmine_data["singular_name"] = "0xdf21";
+            smlmine_data["plural_name"] = "0xdf22";
+            smlmine_data["description"] = "0xdf23";
+
+            if (Unit* smlmine = CreateUnitFromJson(sfx_types, default_sound_effects, smlmine_data)) {
+                FrameInfo frame_info{};
+                frame_info.image_base = 0;
+                frame_info.image_count = 16;
+                frame_info.connector_image_base = 16;
+                frame_info.connector_image_count = 4;
+                smlmine->SetFrameInfo(frame_info);
+
+                (*m_units)["SMLMINE"] = smlmine;
+            }
+        }
+
         result = true;
 
     } catch (const json::parse_error& e) {

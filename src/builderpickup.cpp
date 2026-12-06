@@ -24,13 +24,15 @@
 #include <SDL3/SDL.h>
 
 #include "access.hpp"
+#include "constructorblocks.hpp"
 #include "repairupgrade.hpp"
 #include "unitinfo.hpp"
 #include "units_manager.hpp"
 
-/* the squares of the building, from its upper left square, 2x2 for a large building */
-static Rect BuilderPickup_GetBuildingBounds(const UnitInfo* building) {
-    const int32_t size = (building->flags & BUILDING) ? 2 : 1;
+/* the squares of the building or 2x2 block, from its upper left square */
+static Rect BuilderPickup_GetBuildingBounds(const UnitInfo* builder) {
+    const UnitInfo* const building = builder->GetParent();
+    const int32_t size = ((building->flags & BUILDING) || ConstructorBlocks_IsWaitingInBlock(builder)) ? 2 : 1;
 
     return {building->grid_x, building->grid_y, building->grid_x + size, building->grid_y + size};
 }
@@ -39,6 +41,10 @@ bool BuilderPickup_IsWaiting(const UnitInfo* unit) {
     if (!unit || (unit->GetUnitType() != CONSTRCT && unit->GetUnitType() != ENGINEER) || unit->hits <= 0 ||
         unit->GetOrder() != ORDER_BUILD || unit->GetOrderState() != ORDER_STATE_UNIT_READY || unit->path) {
         return false;
+    }
+
+    if (ConstructorBlocks_IsWaitingInBlock(unit)) {
+        return true;
     }
 
     const UnitInfo* const building = unit->GetParent();
@@ -60,7 +66,7 @@ UnitInfo* BuilderPickup_GetWaitingBuilder(int32_t grid_x, int32_t grid_y, uint16
             return &unit;
         }
 
-        Rect bounds = BuilderPickup_GetBuildingBounds(unit.GetParent());
+        Rect bounds = BuilderPickup_GetBuildingBounds(&unit);
         Point position(grid_x, grid_y);
 
         if (Access_IsInsideBounds(&bounds, &position)) {
@@ -85,7 +91,9 @@ bool BuilderPickup_IsBeingPickedUp(const UnitInfo* unit) {
 
     const UnitInfo* const building = unit->GetParent();
 
-    return building && building->GetOrder() == ORDER_IDLE && building->GetOrderState() == ORDER_STATE_BUILDING_READY;
+    return building &&
+           ((building->GetOrder() == ORDER_IDLE && building->GetOrderState() == ORDER_STATE_BUILDING_READY) ||
+            (unit->GetUnitType() == CONSTRCT && ConstructorBlocks_IsBlockUnitType(building->GetUnitType())));
 }
 
 bool BuilderPickup_IsNextToBuilding(const UnitInfo* builder, int32_t grid_x, int32_t grid_y) {
@@ -93,7 +101,7 @@ bool BuilderPickup_IsNextToBuilding(const UnitInfo* builder, int32_t grid_x, int
         return false;
     }
 
-    Rect bounds = BuilderPickup_GetBuildingBounds(builder->GetParent());
+    Rect bounds = BuilderPickup_GetBuildingBounds(builder);
     Point position(grid_x, grid_y);
 
     if (Access_IsInsideBounds(&bounds, &position)) {
@@ -107,6 +115,7 @@ bool BuilderPickup_IsNextToBuilding(const UnitInfo* builder, int32_t grid_x, int
 void BuilderPickup_LeaveBuilding(UnitInfo* builder) {
     UnitInfo* const building = builder->GetParent();
 
+    builder->RefreshScreen();
     Access_DestroyUtilities(builder->grid_x, builder->grid_y, false, false, false, false);
 
     builder->SetPriorOrder(ORDER_AWAIT);
@@ -117,6 +126,7 @@ void BuilderPickup_LeaveBuilding(UnitInfo* builder) {
     building->SetParent(builder);
     builder->SetParent(nullptr);
 
+    builder->UpdateUnitDrawZones();
     builder->SetSpriteFrameForTerrain(builder->grid_x, builder->grid_y);
 
     SDL_Log("Builder pickup: unit %i leaves its %i at %i,%i into a transport.", builder->GetId(),

@@ -949,7 +949,7 @@ void GameManager_DeployUnit(uint16_t team, ResourceID unit_type, int32_t grid_x,
                                 Randomizer_Generate(ResourceManager_GetUnit(slab_type).GetFrameInfo().image_count));
     }
 
-    if (unit_type == MININGST) {
+    if (UnitsManager_IsMiningStation(unit_type)) {
         UnitsManager_SetInitialMining(&*unit, grid_x, grid_y);
     }
 
@@ -1953,7 +1953,7 @@ static void GameManager_UpdateOtherBuildSites() {
             continue;
         }
 
-        if (unit->GetUnitType() == ENGINEER && unit->GetOrder() == ORDER_BUILD) {
+        if (unit->GetOrder() == ORDER_BUILD && unit->path != nullptr) {
             GameManager_GetPathBuildSquares(unit, &GameManager_OtherBuildSites);
 
         } else if (unit->GetUnitType() == CONSTRCT) {
@@ -7035,8 +7035,11 @@ static int32_t GameManager_GetSeriesCursor(UnitInfo* unit, int32_t grid_x, int32
 
 /* The site selection of \p unit is for a 2x2 square around the engineer. */
 bool GameManager_IsSquareBuild(UnitInfo* unit) {
-    return GameManager_SquareBuild && unit->GetUnitType() == ENGINEER && GameManager_TempTape != nullptr &&
-           GameManager_TempTape->GetUnitType() == LRGTAPE;
+    return GameManager_SquareBuild &&
+           (unit->GetUnitType() == ENGINEER ||
+            (unit->GetUnitType() == CONSTRCT && unit->GetBuildList()->GetCount() > 0 &&
+             !ConstructorBlocks_IsLargeSite(unit, unit->GetConstructedUnitType()))) &&
+           GameManager_TempTape != nullptr && GameManager_TempTape->GetUnitType() == LRGTAPE;
 }
 
 /* The squares of a 2x2 square are judged one by one like the square of the path tape of an engineer, see
@@ -7139,7 +7142,8 @@ void GameManager_PathBuild(UnitInfo* unit) {
         Remote_SendNetPacket_38(unit);
     }
 
-    if (unit->GetUnitType() == ENGINEER &&
+    if ((unit->GetUnitType() == ENGINEER ||
+         (unit->GetUnitType() == CONSTRCT && !series_build && !ConstructorBlocks_IsLargeSite(unit, unit_type))) &&
         (unit->grid_x != unit->move_to_grid_x || unit->grid_y != unit->move_to_grid_y)) {
         unit->path = new (std::nothrow) GroundPath(unit->move_to_grid_x, unit->move_to_grid_y);
 
@@ -11053,7 +11057,8 @@ void GameManager_UpdateInfoDisplay(UnitInfo* unit) {
 
             join_building_name();
 
-        } else if (unit->GetUnitType() == MININGST && show_lines && unit->GetOrder() == ORDER_POWER_ON) {
+        } else if (UnitsManager_IsMiningStation(unit->GetUnitType()) && show_lines &&
+                   unit->GetOrder() == ORDER_POWER_ON) {
             /* what the mining station adds to its complex each turn */
             building_progress.Sprintf(80, _(d767), unit->raw_mining, unit->fuel_mining, unit->gold_mining);
 

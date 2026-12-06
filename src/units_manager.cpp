@@ -44,6 +44,7 @@
 #include "enums.hpp"
 #include "factoryrally.hpp"
 #include "game_manager.hpp"
+#include "gfx.hpp"
 #include "hash.hpp"
 #include "menu.hpp"
 #include "message_manager.hpp"
@@ -1833,7 +1834,8 @@ bool UnitsManager_IsMasterBuilderPlaceable(UnitInfo* unit, int32_t grid_x, int32
 
     result = false;
 
-    Survey_GetTotalResourcesInArea(grid_x, grid_y, 1, &raw, &gold, &fuel, true, unit->team);
+    Survey_GetTotalResourcesInArea(grid_x, grid_y, UnitsManager_GetMiningRadius(unit->GetUnitType()), &raw, &gold,
+                                   &fuel, true, unit->team);
 
     if (raw && Cargo_GetFuelConsumptionRate(POWGEN) < fuel) {
         Hash_MapHash.Remove(unit);
@@ -2109,7 +2111,8 @@ void UnitsManager_SetInitialMining(UnitInfo* unit, int32_t grid_x, int32_t grid_
     int16_t gold;
     int16_t free_capacity;
 
-    Survey_GetTotalResourcesInArea(grid_x, grid_y, 1, &raw, &gold, &fuel, true, unit->team);
+    Survey_GetTotalResourcesInArea(grid_x, grid_y, UnitsManager_GetMiningRadius(unit->GetUnitType()), &raw, &gold,
+                                   &fuel, true, unit->team);
 
     unit->raw_mining_max = raw;
     unit->fuel_mining_max = fuel;
@@ -2135,7 +2138,9 @@ void UnitsManager_SetInitialMining(UnitInfo* unit, int32_t grid_x, int32_t grid_
 }
 
 void UnitsManager_StartBuild(UnitInfo* unit) {
-    if (unit->GetUnitType() == ENGINEER) {
+    if (unit->GetUnitType() == ENGINEER ||
+        (unit->GetBuildList().GetCount() > 0 &&
+         !ConstructorBlocks_IsLargeSite(unit, *unit->GetBuildList()[0]))) {
         unit->move_to_grid_x = unit->grid_x;
         unit->move_to_grid_y = unit->grid_y;
     }
@@ -2692,7 +2697,7 @@ void UnitsManager_RecountBuiltStatistics() {
             ++team_info->stats_factories_built;
         }
 
-        if ((*it).GetUnitType() == MININGST) {
+        if (UnitsManager_IsMiningStation((*it).GetUnitType())) {
             ++team_info->stats_mines_built;
         }
 
@@ -2726,7 +2731,7 @@ void UnitsManager_UpdateConnectors(UnitInfo* unit) {
             ++team_info->stats_factories_built;
         }
 
-        if (unit->GetUnitType() == MININGST) {
+        if (UnitsManager_IsMiningStation(unit->GetUnitType())) {
             ++team_info->stats_mines_built;
         }
 
@@ -3178,7 +3183,8 @@ SmartPointer<UnitInfo> UnitsManager_DeployUnit(ResourceID unit_type, uint16_t te
 
             case COMMTWR:
             case HABITAT:
-            case MININGST: {
+            case MININGST:
+            case SMLMINE: {
                 unit->SetOrder(ORDER_POWER_ON);
                 unit->SetOrderState(ORDER_STATE_INIT);
                 unit->SetPriorOrder(ORDER_POWER_ON);
@@ -3234,7 +3240,7 @@ SmartPointer<UnitInfo> UnitsManager_DeployUnit(ResourceID unit_type, uint16_t te
         }
     }
 
-    if (unit_type == MININGST && !is_existing_unit) {
+    if (UnitsManager_IsMiningStation(unit_type) && !is_existing_unit) {
         UnitsManager_SetInitialMining(unit, grid_x, grid_y);
     }
 
@@ -3828,9 +3834,13 @@ void UnitsManager_ProcessOrderActivate(UnitInfo* unit) {
         } break;
 
         case ORDER_STATE_IN_TRANSITION: {
+            unit->RefreshScreen();
+            unit->UpdateUnitDrawZones();
             unit->GetParent()->RefreshScreen();
 
-            if (unit->GetUnitType() == CONSTRCT) {
+            if (unit->GetUnitType() == CONSTRCT &&
+                (unit->x != unit->grid_x * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2 ||
+                 unit->y != unit->grid_y * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2)) {
                 unit->SetOrderState(ORDER_STATE_BUILD_IN_PROGRESS);
 
                 UnitsManager_SetNewOrderInt(unit, ORDER_AWAIT_TAPE_POSITIONING, ORDER_STATE_TAPE_POSITIONING_DEINIT);
@@ -4423,7 +4433,9 @@ void UnitsManager_ActivateEngineer(UnitInfo* unit) {
 
         unit->SetOrder(ORDER_AWAIT);
         unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
+        unit->UpdateUnitDrawZones();
         unit->SetSpriteFrameForTerrain(unit->grid_x, unit->grid_y);
+        unit->RefreshScreen();
 
         if (GameManager_SelectedUnit == unit) {
             GameManager_UpdateInfoDisplay(unit);
@@ -4812,7 +4824,7 @@ void UnitsManager_BuildClearing(UnitInfo* unit, bool mode) {
         if (unit_type == CONSTRCT && unit_orders == ORDER_BUILD && rubble_type == SMLRUBLE) {
             SmartPointer<UnitInfo> utility_unit(Access_GetConstructionUtility(unit_team, unit_grid_x, unit_grid_y));
 
-            if (utility_unit) {
+            if (utility_unit && (utility_unit->flags & BUILDING)) {
                 unit_grid_x = utility_unit->grid_x;
                 unit_grid_y = utility_unit->grid_y;
 

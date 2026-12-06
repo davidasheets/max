@@ -27,6 +27,7 @@
 #include "ai.hpp"
 #include "ailog.hpp"
 #include "buildmenu.hpp"
+#include "constructorblocks.hpp"
 #include "drawmap.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
@@ -136,6 +137,18 @@ uint32_t Access_IsAccessible(ResourceID unit_type, uint16_t team, int32_t grid_x
             }
 
             const auto units = Hash_MapHash[Point(grid_x, grid_y)];
+
+            /* item 197: a finished 2x2 road/bridge/platform block acts as one 2x2 building while its constructor still
+             * waits inside; once the constructor leaves (or while CanLeaveTo temporarily removes it from Hash_MapHash),
+             * the four squares become ordinary usable units again.
+             */
+            if (!(unit_flags & MOBILE_AIR_UNIT)) {
+                if (UnitInfo* const waiting_builder = ConstructorBlocks_GetWaitingBuilder(grid_x, grid_y);
+                    waiting_builder &&
+                    (waiting_builder->IsVisibleToTeam(team) || (flags & AccessModifier_IgnoreVisibility))) {
+                    return 0;
+                }
+            }
 
             if (units) {
                 // the end node must be cached in case Hash_MapHash.Remove() deletes the list
@@ -1174,7 +1187,7 @@ UnitInfo* Access_GetSelectableUnit(UnitInfo* unit, int32_t grid_x, int32_t grid_
 UnitInfo* Access_GetFirstMiningStation(uint16_t team) {
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
-        if ((*it).team == team && (*it).GetUnitType() == MININGST) {
+        if ((*it).team == team && UnitsManager_IsMiningStation((*it).GetUnitType())) {
             return it->Get();
         }
     }
@@ -1609,7 +1622,13 @@ UnitInfo* Access_GetUnit2(int32_t grid_x, int32_t grid_y, uint16_t team) {
             }
         }
 
-        /* the constructor that waits in the building it finished is on one of its four squares (item 148) */
+        /* the constructor that waits in the building or 2x2 block it finished is reachable on all four squares
+         * (items 148, 197)
+         */
+        if (!unit) {
+            unit = ConstructorBlocks_GetWaitingBuilder(grid_x, grid_y, team);
+        }
+
         if (!unit && units) {
             for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
                 UnitInfo* const builder = (*it).GetParent();
@@ -1798,6 +1817,14 @@ UnitInfo* Access_GetEnemyUnit(uint16_t team, int32_t grid_x, int32_t grid_y, uin
             }
         }
 
+        if (!unit) {
+            if (UnitInfo* const builder = ConstructorBlocks_GetWaitingBuilder(grid_x, grid_y);
+                builder && builder->team != team && (builder->IsVisibleToTeam(team) || GameManager_MaxSpy) &&
+                (builder->flags & flags)) {
+                unit = builder;
+            }
+        }
+
         if (!unit && units) {
             // Second try to find a ground cover unit if unit is still nullptr
             for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
@@ -1863,6 +1890,13 @@ UnitInfo* Access_GetTeamUnit(int32_t grid_x, int32_t grid_y, uint16_t team, uint
                     (*it).GetUnitType() != SMLTAPE && !((*it).flags & GROUND_COVER)) {
                     unit = *it;
                     break;
+                }
+            }
+
+            if (!unit) {
+                if (UnitInfo* const builder = ConstructorBlocks_GetWaitingBuilder(grid_x, grid_y, team);
+                    builder && (builder->flags & flags)) {
+                    unit = builder;
                 }
             }
 
@@ -2587,10 +2621,12 @@ Footprint Access_GetUnitFootprint(const UnitInfo* unit) {
                 footprint = {utility->grid_x, utility->grid_y, 2};
 
             } else if (is_building) {
-                /* the finished building the constructor waits in */
+                /* the finished building or 2x2 block the constructor waits in (items 148, 197) */
                 const UnitInfo* const parent = unit->GetParent();
 
-                if (parent && (parent->flags & BUILDING) && parent->GetOrder() == ORDER_IDLE &&
+                if (parent &&
+                    (((parent->flags & BUILDING) && parent->GetOrder() == ORDER_IDLE) ||
+                     ConstructorBlocks_IsWaitingInBlock(unit)) &&
                     Footprint_Contains({parent->grid_x, parent->grid_y, 2}, unit->grid_x, unit->grid_y)) {
                     footprint = {parent->grid_x, parent->grid_y, 2};
                 }
