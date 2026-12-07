@@ -508,6 +508,12 @@ void TaskClearZone::SearchMap() {
         points2.Append(&zone_square.point);
 
         for (int32_t direction = 0; direction < 8 && state == CLEARZONE_STATE_SEARCHING_MAP; ++direction) {
+            /* the search runs over several ticks: the unit of the square may have been destroyed and freed meanwhile
+             * (item 213, a use after free) */
+            if (!zone_square.IsUnitAlive()) {
+                break;
+            }
+
             position = zone_square.point;
             position += DIRECTION_OFFSETS[direction];
 

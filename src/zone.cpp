@@ -21,6 +21,7 @@
 
 #include "zone.hpp"
 
+#include "hash.hpp"
 #include "task.hpp"
 #include "unitinfo.hpp"
 
@@ -48,7 +49,15 @@ bool Zone::IsImportant() const { return !is_unimportant; }
 
 void Zone::SetImportance(bool value) { is_unimportant = !value; }
 
-ZoneSquare::ZoneSquare() : point(0, 0), unit(nullptr) {}
+ZoneSquare::ZoneSquare() : point(0, 0), unit(nullptr), unit_id(UnitInfo::NO_ID) {}
 
 ZoneSquare::ZoneSquare(const int32_t grid_x, const int32_t grid_y, UnitInfo* const unit)
-    : point(grid_x, grid_y), unit(unit) {}
+    : point(grid_x, grid_y), unit(unit), unit_id(unit ? unit->GetId() : UnitInfo::NO_ID) {}
+
+bool ZoneSquare::IsUnitAlive() const {
+    if (!unit || unit_id == UnitInfo::NO_ID || Hash_UnitHash[unit_id] != unit) {
+        return false;
+    }
+
+    return unit->hits > 0 && unit->GetOrder() != ORDER_EXPLODE && unit->GetOrderState() != ORDER_STATE_DESTROY;
+}

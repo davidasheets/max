@@ -46,8 +46,16 @@ bool TaskPathRequest::TryUseCachedPath() {
 }
 
 void TaskPathRequest::Cancel() {
-    find_path->CancelRequest();
+    /* the task is taken first: a nested cancel of this request (from the task's cancel callback, item 214) finds
+     * none */
+    SmartPointer<TaskFindPath> task(find_path);
+
     find_path = nullptr;
+
+    if (task) {
+        task->CancelRequest();
+    }
+
     client = nullptr;
 }
 

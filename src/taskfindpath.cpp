@@ -97,15 +97,24 @@ void TaskFindPath::RemoveUnit(UnitInfo& unit) {
 
 void TaskFindPath::CancelRequest() {
     if (path_request) {
-        AILOG(log, "Task find path for {}: cancelled.",
-              ResourceManager_GetUnit(path_request->GetClient()->GetUnitType()).GetSingularName().data());
-
-        path_request->GetClient()->RemoveTask(this, false);
-
-        cancel_callback(&*m_parent, &*path_request);
+        /* the cancel callback can start a new path request for the same unit, which removes the unit's requests again
+         * and so cancels this one a second time (item 214, a use after free): the request is cleared before the
+         * callback, so that a nested cancel does nothing, and this task is kept alive until the end
+         */
+        SmartPointer<TaskFindPath> keep_alive(this);
+        SmartPointer<PathRequest> request(path_request);
+        SmartPointer<Task> parent(m_parent);
 
         path_request = nullptr;
         m_parent = nullptr;
+
+        AILOG(log, "Task find path for {}: cancelled.",
+              ResourceManager_GetUnit(request->GetClient()->GetUnitType()).GetSingularName().data());
+
+        request->GetClient()->RemoveTask(this, false);
+
+        cancel_callback(&*parent, &*request);
+
         TaskManager.RemoveTask(*this);
     }
 }

@@ -51,12 +51,20 @@ public:
     SmartPointer<UnitInfo> unit;
 };
 
+/* A square of a clear zone and the unit on it. Zone squares are kept in an ObjectArray (copied byte by byte), so the
+ * unit is not held by a smart pointer: the search of TaskClearZone runs over several ticks and the unit can be
+ * destroyed and freed meanwhile. Check IsUnitAlive() before using the unit (item 213).
+ */
 struct ZoneSquare {
     Point point;
     UnitInfo* unit;
+    uint32_t unit_id;
 
     ZoneSquare();
     ZoneSquare(const int32_t grid_x, const int32_t grid_y, UnitInfo* const unit);
+
+    /* the unit is still in the game (its id still finds it) and not destroyed */
+    [[nodiscard]] bool IsUnitAlive() const;
 };
 
 #endif /* ZONE_HPP */

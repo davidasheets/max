@@ -594,6 +594,24 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   that had none *(after v0.7.2; also fixed upstream: defect 290)* made the path search read outside the map (it now finds no path).
 
 ### New upstream bug fixes (post-`klei-bug-fixes.patch`, not yet sent)
+- **Use-after-free in `TaskClearZone::SearchMap` / `EvaluateSite` (`SIGSEGV` or heap corruption):** the computer
+  player's clear-zone search runs over several ticks and keeps the unit standing on each square as a raw `UnitInfo*` in
+  `ZoneSquare` (`src/zone.hpp`, held in an `ObjectArray`, so no smart pointer). When that unit was destroyed and freed
+  between two ticks, `Task_IsReadyToTakeOrders(zone_square->unit)` read freed memory (seen as a crash in
+  `RemindAvailable::Execute` / `UnitInfo::GetTask` or `free(): corrupted unsorted chunks` later on). `ZoneSquare` now
+  also keeps the unit's id and `ZoneSquare::IsUnitAlive()` (`src/zone.cpp`) checks that the id still finds the same unit
+  and that it is not destroyed; `TaskClearZone::SearchMap` (`src/taskclearzone.cpp`) skips the square otherwise.
+- **Use-after-free when cancelling path requests (`TaskFindPath::CancelRequest`, `PathsManager::RemoveRequest`):**
+  cancelling a path request runs the task's cancel callback, which can issue a new path request for the same unit
+  (for example `TaskMove::Finished` -> `TaskFrontalAttack::IssueOrders` -> `TaskMove::Search` ->
+  `TaskFindPath::Init` -> `PathsManager::RemoveRequest(unit)`), so the unit's requests were removed and cancelled a
+  second time inside the first cancel: the nested cancel freed the `TaskFindPath` that the outer
+  `TaskFindPath::CancelRequest` (`src/taskfindpath.cpp`) still wrote to, and *(after v0.7.2)*
+  `PathsManager::RemoveRequest(UnitInfo*)` (`src/paths_manager.cpp`) went on over a queue that the nested call had
+  changed. Seen when an infiltrator captured a unit (`UnitInfo::ChangeTeam`). `CancelRequest` now clears its request
+  and parent before the callback and keeps itself alive, `TaskPathRequest::Cancel` (`src/taskpathrequest.cpp`) takes
+  its task first, and both `RemoveRequest` functions take the requests out of the queues before cancelling them (the
+  same order of cancellation as before).
 - **Infinite loop when an infiltrator disables a mobile builder (`UnitInfo::BusyWaitOrder`):** when an infiltrator
   disabled a mobile constructor, engineer, or bulldozer in `ORDER_BUILD` / `ORDER_CLEAR`, `UnitsManager_DisableUnit`
   called `parent->BusyWaitOrder()`, which looped `while (orders != ORDER_AWAIT)` without checking whether the target

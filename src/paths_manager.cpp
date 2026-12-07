@@ -74,11 +74,14 @@ void PathsManager::RemoveRequest(PathRequest* path_request) {
     AILOG(log, "Remove path request for {}.",
           ResourceManager_GetUnit(protect_request->GetClient()->GetUnitType()).GetSingularName().data());
 
+    /* the request leaves the queues before it is cancelled: cancelling runs task callbacks that can add and remove
+     * path requests (item 214) */
+
     // Check pending queue first
     for (auto it = m_pending_requests.Begin(), it_end = m_pending_requests.End(); it != it_end; ++it) {
         if (it->Get() == path_request) {
-            protect_request->Cancel();
             m_pending_requests.Remove(it);
+            protect_request->Cancel();
 
             return;
         }
@@ -91,9 +94,8 @@ void PathsManager::RemoveRequest(PathRequest* path_request) {
             const uint32_t cancelled_job_id = job_id;
 
             m_cancelled_job_ids.insert(cancelled_job_id);
-            protect_request->Cancel();
-
             m_dispatched_requests.erase(cancelled_job_id);
+            protect_request->Cancel();
 
             return;
         }
@@ -101,23 +103,25 @@ void PathsManager::RemoveRequest(PathRequest* path_request) {
 }
 
 void PathsManager::RemoveRequest(UnitInfo* unit) {
-    SmartList<PathRequest> to_remove_pending;
     std::vector<uint32_t> to_remove;
     std::vector<SmartPointer<PathRequest>> to_cancel;
 
-    // Remove from pending queue - collect items to remove first to avoid iterator invalidation
+    /* All requests of the unit leave the queues before any of them is cancelled: cancelling runs task callbacks that
+     * can issue a new path request for the same unit and so call this function again; it found the requests still
+     * queued and cancelled them a second time, and the outer loop went on over a changed queue (item 214, a use
+     * after free). The requests are cancelled in the same order as before.
+     */
     for (auto it = m_pending_requests.Begin(), it_end = m_pending_requests.End(); it != it_end; ++it) {
         if ((*it).GetClient() == unit) {
             AILOG(log, "Remove path request for {}.",
                   ResourceManager_GetUnit((*it).GetClient()->GetUnitType()).GetSingularName().data());
 
-            (*it).Cancel();
-            to_remove_pending.PushBack(*it);
+            to_cancel.push_back(it->Get());
         }
     }
 
-    for (auto it = to_remove_pending.Begin(), it_end = to_remove_pending.End(); it != it_end; ++it) {
-        m_pending_requests.Remove(it);
+    for (auto& request : to_cancel) {
+        m_pending_requests.Remove(*request);
     }
 
     /* Remove from dispatched - mark job IDs for cancellation.
@@ -135,12 +139,12 @@ void PathsManager::RemoveRequest(UnitInfo* unit) {
         }
     }
 
-    for (auto& request : to_cancel) {
-        request->Cancel();
-    }
-
     for (uint32_t job_id : to_remove) {
         m_dispatched_requests.erase(job_id);
+    }
+
+    for (auto& request : to_cancel) {
+        request->Cancel();
     }
 }
 
