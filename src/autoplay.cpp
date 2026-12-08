@@ -220,6 +220,14 @@ struct AutoplayCombat {
     /* own mining stations and builders (constructors, engineers, surveyors) destroyed by enemies, for raids (item 70) */
     int64_t mines_lost{0};
     int64_t builders_lost{0};
+    /* where and how the builders died (item 121 follow-up, see Autoplay_CountBuilderLoss()) */
+    int64_t builders_lost_far{0};
+    int64_t builders_lost_working{0};
+    int64_t builders_lost_seen{0};
+    int64_t builders_lost_to_turrets{0};
+    int64_t builders_lost_to_air{0};
+    int64_t builders_lost_constructors{0};
+    int64_t builders_lost_distance_sum{0};
 };
 
 std::array<AutoplayCombat, PLAYER_TEAM_MAX> Autoplay_Combat{};
@@ -1341,6 +1349,13 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     line["first_hit_turn"] = Autoplay_Combat[team].first_hit_turn;
     line["mines_lost"] = Autoplay_Combat[team].mines_lost;
     line["builders_lost"] = Autoplay_Combat[team].builders_lost;
+    line["builders_lost_far"] = Autoplay_Combat[team].builders_lost_far;
+    line["builders_lost_working"] = Autoplay_Combat[team].builders_lost_working;
+    line["builders_lost_seen"] = Autoplay_Combat[team].builders_lost_seen;
+    line["builders_lost_to_turrets"] = Autoplay_Combat[team].builders_lost_to_turrets;
+    line["builders_lost_to_air"] = Autoplay_Combat[team].builders_lost_to_air;
+    line["builders_lost_constructors"] = Autoplay_Combat[team].builders_lost_constructors;
+    line["builders_lost_distance_sum"] = Autoplay_Combat[team].builders_lost_distance_sum;
     line["territory"] = territory;
     line["team_points"] = info.team_points;
     line["research_levels"] = research_levels;
@@ -1808,8 +1823,60 @@ void Autoplay_RecordDamage(uint16_t attacker_team, uint16_t target_team, int32_t
     }
 }
 
+/* a builder farther than this from the nearest building of its team counts as lost far from the base */
+static constexpr int32_t AUTOPLAY_BUILDER_FAR_SQUARES{10};
+
+/* Where and how a builder of the target's team died: its distance to the nearest building of the team (stationary,
+ * not ground cover, connectors or mines, not the site it builds), whether it was building, whether the team saw the
+ * attacker before the shot (the builder stood or walked into fire the team knew of), and what killed it.
+ */
+static void Autoplay_CountBuilderLoss(const UnitInfo* target, const UnitInfo* attacker, bool attacker_was_seen) {
+    AutoplayCombat& combat = Autoplay_Combat[target->team];
+    int32_t nearest = std::numeric_limits<int32_t>::max();
+
+    UnitsManager_StationaryUnits.ForEachRaw([target, &nearest](UnitInfo& unit) {
+        if (unit.team == target->team && unit.hits > 0 && unit.GetId() != UnitInfo::NO_ID &&
+            !(unit.flags & (GROUND_COVER | CONNECTOR_UNIT)) && unit.GetUnitType() != MININGST &&
+            &unit != target->GetParent()) {
+            nearest = std::min(
+                nearest, Access_GetApproximateDistance(unit.grid_x - target->grid_x, unit.grid_y - target->grid_y));
+        }
+    });
+
+    /* in squares; a team without buildings counts as far */
+    const int32_t distance = nearest == std::numeric_limits<int32_t>::max() ? 99 : std::min(nearest / 2, 99);
+
+    combat.builders_lost_distance_sum += distance;
+
+    if (distance > AUTOPLAY_BUILDER_FAR_SQUARES) {
+        ++combat.builders_lost_far;
+    }
+
+    if (target->GetOrder() == ORDER_BUILD) {
+        ++combat.builders_lost_working;
+    }
+
+    if (target->GetUnitType() == CONSTRCT) {
+        ++combat.builders_lost_constructors;
+    }
+
+    if (attacker) {
+        if (attacker_was_seen) {
+            ++combat.builders_lost_seen;
+        }
+
+        if (attacker->flags & STATIONARY) {
+            ++combat.builders_lost_to_turrets;
+
+        } else if (attacker->flags & MOBILE_AIR_UNIT) {
+            ++combat.builders_lost_to_air;
+        }
+    }
+}
+
 /* a destroyed unit counts as a kill and a loss of its value, like it counts in the asset value */
-static void Autoplay_CountKill(uint16_t attacker_team, const UnitInfo* target) {
+static void Autoplay_CountKill(uint16_t attacker_team, const UnitInfo* target, const UnitInfo* attacker = nullptr,
+                               bool attacker_was_seen = false) {
     if (!(target->flags & SELECTABLE) || (target->flags & (GROUND_COVER | EXPLODING | MISSILE_UNIT)) ||
         target->team >= PLAYER_TEAM_MAX) {
         return;
@@ -1830,6 +1897,8 @@ static void Autoplay_CountKill(uint16_t attacker_team, const UnitInfo* target) {
         case ENGINEER:
         case SURVEYOR: {
             ++Autoplay_Combat[target->team].builders_lost;
+
+            Autoplay_CountBuilderLoss(target, attacker, attacker_was_seen);
         } break;
 
         default: {
@@ -1837,12 +1906,13 @@ static void Autoplay_CountKill(uint16_t attacker_team, const UnitInfo* target) {
     }
 }
 
-void Autoplay_RecordKill(uint16_t attacker_team, const UnitInfo* target) {
+void Autoplay_RecordKill(uint16_t attacker_team, const UnitInfo* target, const UnitInfo* attacker,
+                         bool attacker_was_seen) {
     if (!Autoplay_IsOn() || target == nullptr || attacker_team == target->team || attacker_team >= PLAYER_TEAM_MAX) {
         return;
     }
 
-    Autoplay_CountKill(attacker_team, target);
+    Autoplay_CountKill(attacker_team, target, attacker, attacker_was_seen);
 
     /* the units inside a destroyed transport or hangar are destroyed with it, see UnitsManager_DestroyUnit() */
     const ResourceID type = target->GetUnitType();

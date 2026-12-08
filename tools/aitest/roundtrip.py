@@ -30,7 +30,9 @@ import same_result  # noqa: E402
 
 # counted by the test game itself, not part of the game state: they start over after a load
 NOT_SAVED = {"kills", "kills_value", "losses_value", "damage_dealt", "first_attack_turn", "first_hit_turn", "mines_lost",
-             "builders_lost", "offer_limit_units", "round_limit_turns", "attacks_held_margin", "attacks_held_gather",
+             "builders_lost", "builders_lost_far", "builders_lost_working", "builders_lost_seen",
+             "builders_lost_to_turrets", "builders_lost_to_air", "builders_lost_constructors",
+             "builders_lost_distance_sum", "offer_limit_units", "round_limit_turns", "attacks_held_margin", "attacks_held_gather",
              "switch_uses", "label", "wall_ms", "turn_ms"}
 
 

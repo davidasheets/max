@@ -1841,7 +1841,10 @@ void UnitInfo::AttackUnit(UnitInfo* enemy, int32_t attack_potential, int32_t dir
     if (hits > 0) {
         damaged_this_turn = true;
 
-        if (!enemy->IsVisibleToTeam(team)) {
+        // for the test metrics of builders lost: did the team see the attacker before it fired
+        const bool attacker_was_seen = enemy->IsVisibleToTeam(team);
+
+        if (!attacker_was_seen) {
             Ai_UnitSpotted(enemy, team);
         }
 
@@ -1862,7 +1865,7 @@ void UnitInfo::AttackUnit(UnitInfo* enemy, int32_t attack_potential, int32_t dir
             AutoHistory_Record(this, enemy);
 
             if (hits == 0) {
-                Autoplay_RecordKill(enemy->team, this);
+                Autoplay_RecordKill(enemy->team, this, enemy, attacker_was_seen);
 
                 /* the attacks of a unit that the human teams saw being destroyed are forgotten (item 165) */
                 AutoHistory_Destroyed(this);

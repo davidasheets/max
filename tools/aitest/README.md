@@ -380,7 +380,13 @@ The metrics are one JSON line per team at the start of every turn and a final li
 - `territory`: the map squares within the scan range of the team's stationary units (connectors, roads, bridges,
   platforms and mines excluded), each square once;
 - `mines_lost`, `builders_lost`: the team's mining stations and builders (constructors, engineers, surveyors)
-  destroyed by enemies, to see how much raids cost;
+  destroyed by enemies, to see how much raids cost; of the builders lost (item 121, docs/plans/raid-audit-121.md):
+  `builders_lost_far` more than 10 squares from the nearest building of the team (connectors, ground cover, mines and
+  the builder's own site not counted), `builders_lost_working` while building, `builders_lost_seen` by an attacker the
+  team saw before the shot (fire it knew of), `builders_lost_to_turrets` by a stationary attacker,
+  `builders_lost_to_air` by an aircraft, `builders_lost_constructors` constructors among them, and
+  `builders_lost_distance_sum` the sum of their distances to the nearest building in squares (99 at most; divided by
+  `builders_lost` it is the mean distance);
 - `auto_units`, `auto_idle`: the units of the team on any Auto mode, and of those the units without a task that wait for
   orders at the start of the turn (a unit that gave up and is put on Auto again at the start of its turn counts as
   idle); `auto_safety_end_turns`: the turns of the human team that the time limit ended (all 0 without a `human` team);

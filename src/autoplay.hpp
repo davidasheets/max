@@ -85,10 +85,13 @@ enum AutoplaySwitch : int32_t {
 void Autoplay_RecordDamage(uint16_t attacker_team, uint16_t target_team, int32_t damage);
 
 /* The target was destroyed by the team: counts a kill and the losses of the target's team, with its build cost, for the
- * target and the units inside it when it is a transport or hangar.
+ * target and the units inside it when it is a transport or hangar. \p attacker (if known) is the unit that fired and
+ * \p attacker_was_seen whether the target's team saw it before the shot: they sort the builders lost by where and how
+ * they died (item 121 follow-up).
  */
 class UnitInfo;
-void Autoplay_RecordKill(uint16_t attacker_team, const UnitInfo* target);
+void Autoplay_RecordKill(uint16_t attacker_team, const UnitInfo* target, const UnitInfo* attacker = nullptr,
+                         bool attacker_was_seen = false);
 
 /* The human team of a test game (the "human" entry of a team, tools/aitest/README.md): the team is a human player that
  * nobody plays. Called by the game once per tick while it waits for the human team to end its turn: at the start of the

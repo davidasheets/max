@@ -60,4 +60,5 @@ win back.
   the job started (`builders_lost_far`, `builders_lost_in_known_fire`). If most die far from the base or at sites in
   known fire, an AI change in the spirit of item 51 (AI builders skip sites and paths in known enemy fire and leave a
   site when an enemy comes in range) is the follow-up, measured by builders lost and relative assets against
-  Balanced. Proposed as a new item; not added to the roadmap without David's go-ahead.
+  Balanced. The metric was added on 2026-12-08 (`builders_lost_far`, `_working`, `_seen`, `_to_turrets`, `_to_air`,
+  `_constructors`, `_distance_sum`; docs/plans/commander-metrics.md section 1).
