@@ -6,6 +6,10 @@ confirm_commander.py, after policy version 2 and AI version 27.
 
 ## Bugs
 
+Fixed 2026-12-08 (still AI version 27, not yet used for results): 1 (every computer team's strategy now sets or
+clears the profile outside autoplay) and 2 (a version 1 policy keeps the team's values until its first evaluation; in
+g013 only turn 1 of one team changed).
+
 1. **Commander and phases stay on in the next game of a session.** `AiCommander_ApplyStrategyProfile` sets a
    team's policy and phase configuration only when the team plays an evolved strategy (new game, load, AI settings
    dialog); nothing clears them otherwise outside autoplay (`AiCommander_ClearAll` is only called by autoplay). A team

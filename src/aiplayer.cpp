@@ -4357,7 +4357,10 @@ bool AiPlayer::SelectStrategy() {
         SDL_Log("AI: team %i Evolved Auto chose %s.", player_team, kEvolvedNames[pick]);
     }
 
-    if (AiCommander_IsEvolvedStrategy(strategy) && !Autoplay_IsOn()) {
+    /* every strategy: an evolved one sets its profile, any other clears the policy and phases a team of an earlier game
+     * of this session may still have (autoplay sets them from the spec)
+     */
+    if (!Autoplay_IsOn()) {
         AiCommander_ApplyStrategyProfile(player_team, strategy, true);
     }
 
@@ -4637,7 +4640,7 @@ void AiPlayer::FileLoad(SmartFileReader& file) {
     file.Read(player_team);
     file.Read(strategy);
 
-    if (AiCommander_IsEvolvedStrategy(strategy) && !Autoplay_IsOn()) {
+    if (!Autoplay_IsOn()) {
         AiCommander_ApplyStrategyProfile(player_team, strategy, false);
     }
 

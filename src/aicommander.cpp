@@ -720,6 +720,11 @@ int32_t AiCommander_GetEconomyOverride(int32_t team, int32_t value_id, int32_t b
         return EconomyAdjusted(team, AiCommander_Teams[team].adjustments, value_id, base_value);
     }
 
+    /* a version 1 policy that has not run yet (after a load, until the team's next turn) keeps the team's values */
+    if (AiCommander_Teams[team].last_eval_turn < 0) {
+        return base_value;
+    }
+
     const auto& d = AiCommander_Teams[team].directives;
     switch (value_id) {
         case AI_ECONOMY_MINES_PER_FACTORY: return d.mines_per_factory;
@@ -743,6 +748,10 @@ int32_t AiCommander_GetResearchOverride(int32_t team, int32_t topic_id, int32_t 
 
     if (AiCommander_IsRelative(team)) {
         return ResearchAdjusted(team, AiCommander_Teams[team].adjustments, topic_id, base_value);
+    }
+
+    if (AiCommander_Teams[team].last_eval_turn < 0) {
+        return base_value;
     }
 
     const auto& d = AiCommander_Teams[team].directives;
@@ -774,6 +783,10 @@ int32_t AiCommander_GetUnitWeightPercent(int32_t team, ResourceID unit_type) {
         const int32_t percents[] = {a.bias_land_heavy, a.bias_land_light, a.bias_air, a.bias_sea, a.bias_counter};
 
         return CountUse(team, 8 + unit_class, 100, percents[unit_class]);
+    }
+
+    if (AiCommander_Teams[team].last_eval_turn < 0) {
+        return 100;
     }
 
     const auto& d = AiCommander_Teams[team].directives;
