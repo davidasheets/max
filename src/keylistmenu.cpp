@@ -349,6 +349,8 @@ std::vector<KeyListEntry> KeyListMenu_GetEntries() {
     /* the keys of the Keys dialog: what the settings say now */
     entries.push_back(KeyList_Fixed(_(dec8), KeyList_GetHotkey(HOTKEY_KEY_LIST).c_str()));
     entries.push_back(KeyList_Fixed(_(de16), KeyList_GetHotkey(HOTKEY_BUG_REPORT).c_str()));
+    entries.push_back(KeyList_Fixed(_(df2f), KeyList_GetHotkey(HOTKEY_WATCH_AI).c_str()));
+    entries.push_back(KeyList_Fixed(_(df31), KeyList_GetHotkey(HOTKEY_FAST_AI).c_str()));
 
     entries.push_back(KeyList_Header(_(decf)));
     entries.push_back(KeyList_Fixed(_(dee0), _(dee1)));

@@ -28,12 +28,13 @@
 #include "aidifficulty.hpp"
 #include "autotransfer.hpp"
 #include "builder.hpp"
-#include "cargo.hpp"
 #include "buildingsets.hpp"
+#include "cargo.hpp"
 #include "constructorblocks.hpp"
 #include "constructorseries.hpp"
 #include "cursor.hpp"
 #include "game_manager.hpp"
+#include "grbuf.h"
 #include "helpmenu.hpp"
 #include "menu.hpp"
 #include "message_manager.hpp"
@@ -81,6 +82,58 @@ static constexpr int32_t BuildMenu_BuildRates[3] = {1, 2, 4};
 /* the checkboxes next to the build buttons are on (setting "build_rate_checkboxes") */
 static bool BuildMenu_AreRateCheckboxesOn() {
     return ResourceManager_GetSettings()->GetNumericValue("build_rate_checkboxes", 1) != 0;
+}
+
+/* item 198: the T boxes beside the costs of the builder's build menu (setting "build_exact_transfer") */
+static bool BuildMenu_IsExactTransferOn() {
+    return ResourceManager_GetSettings()->GetNumericValue("build_exact_transfer", 1) != 0;
+}
+
+/* Item 198: the material the builder takes from the complex next to it (amount > 0) or gives back to it (amount < 0) to
+ * hold exactly \p cost; false when it cannot (no complex next to it, too little material, the cost is more than the
+ * builder holds, it holds the cost already). What goes back is cut to the free room of the complex, nothing is lost.
+ */
+static bool BuildMenu_GetExactTransfer(UnitInfo* unit, int32_t cost, UnitInfo** storage, int32_t* amount) {
+    const int32_t capacity = unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE);
+    const int32_t change = cost - unit->storage;
+
+    if (cost <= 0 || cost > capacity || change == 0) {
+        return false;
+    }
+
+    int32_t available;
+    UnitInfo* const source = GameManager_GetFillEmptyStorage(unit, change > 0, available);
+
+    if (!source || available <= 0 || (change > 0 && available < change)) {
+        return false;
+    }
+
+    *storage = source;
+    *amount = change > 0 ? change : -std::min(-change, available);
+
+    return true;
+}
+
+/* item 198: moves raw material between a builder and a storage building of its complex as the transfer order does
+ * (UnitInfo::ProcessTransfer), at once
+ */
+static void BuildMenu_MoveRaw(UnitInfo* source, UnitInfo* target, int32_t amount) {
+    target->TransferRaw(amount);
+
+    if (source->GetComplex()) {
+        source->GetComplex()->material -= amount;
+    }
+
+    if (source->storage >= amount) {
+        source->storage -= amount;
+
+    } else {
+        amount -= source->storage;
+        source->storage = 0;
+
+        source->GetComplex()->Transfer(-amount, 0, 0);
+        source->GetComplex()->material += amount;
+    }
 }
 
 /* constructors and engineers have a default of their own, factories another */
@@ -163,6 +216,14 @@ protected:
 
     /* checkboxes beside the three build buttons, the checked one is the speed the menu starts with (item 44) */
     Button* build_rate_check[3];
+
+    /* item 198: the T boxes right of the costs, and what is under them */
+    Button* button_exact[3]{};
+    Image* exact_background[3]{};
+
+    int32_t GetCost(ResourceID unit_type, int32_t rate);
+    void DrawExactTransfer(ResourceID unit_type);
+    void ExactTransfer(int32_t index);
 
     Image* stats_background;
     Image* turns_background_x1;
@@ -395,6 +456,11 @@ AbstractBuildMenu::~AbstractBuildMenu() {
     delete build_rate_check[0];
     delete build_rate_check[1];
     delete build_rate_check[2];
+
+    for (int32_t i = 0; i < 3; ++i) {
+        delete button_exact[i];
+        delete exact_background[i];
+    }
     delete button_path_build;
     delete button_square_build;
     delete button_auto_transfer;
@@ -480,6 +546,12 @@ bool AbstractBuildMenu::ProcessKey(int32_t key) {
         case 1122: {
             /* the checked checkbox was unchecked: no default speed */
             SetDefaultBuildRate(0);
+        } break;
+
+        case 1130:
+        case 1131:
+        case 1132: {
+            ExactTransfer(key - 1130);
         } break;
 
         case 1104: {
@@ -679,6 +751,13 @@ void AbstractBuildMenu::InitControls() {
     build_rate_x4->RegisterButton(window.id);
 
     for (int32_t i = 0; i < 3; ++i) {
+        if (button_exact[i]) {
+            button_exact[i]->SetPValue(1130 + i);
+            button_exact[i]->RegisterButton(window.id);
+        }
+    }
+
+    for (int32_t i = 0; i < 3; ++i) {
         if (build_rate_check[i]) {
             build_rate_check[i]->SetFlags(0x01);
             build_rate_check[i]->SetPValue(1110 + i);
@@ -745,12 +824,83 @@ void AbstractBuildMenu::InitControls() {
     turns_background_x4->Copy(&window);
     cost_background_x4->Copy(&window);
 
+    for (Image* image : exact_background) {
+        if (image) {
+            image->Copy(&window);
+        }
+    }
+
     selector->Draw();
 
     Draw(selector->GetLast());
 
     // Ensure window is drawn to screen even when no buildable units are available
     win_draw(window.id);
+}
+
+/* the material a build of the unit type at the speed costs in all, with material for all of it (as AutoTransfer) */
+int32_t AbstractBuildMenu::GetCost(ResourceID unit_type, int32_t rate) {
+    int32_t turns;
+
+    return unit->GetTurnsToBuild(unit_type, rate, &turns, INT16_MAX);
+}
+
+/* item 198: a T box beside each cost, light when a click leaves the builder with exactly that cost */
+void AbstractBuildMenu::DrawExactTransfer(ResourceID unit_type) {
+    for (int32_t i = 0; i < 3; ++i) {
+        if (!button_exact[i] || !exact_background[i]) {
+            continue;
+        }
+
+        UnitInfo* storage;
+        int32_t amount;
+        /* a speed the build cannot use (too few turns for it) has no cost of its own */
+        const bool is_possible =
+            BuildMenu_GetMaxPossibleBuildRate(unit->GetUnitType(), GetTurnsToBuild(unit_type), INT16_MAX) >=
+                BuildMenu_BuildRates[i] &&
+            BuildMenu_GetExactTransfer(unit, GetCost(unit_type, BuildMenu_BuildRates[i]), &storage, &amount);
+        const int32_t ulx = exact_background[i]->GetULX();
+        const int32_t uly = exact_background[i]->GetULY();
+        const int32_t color = is_possible ? COLOR_GREEN : COLOR_ROMAN_SILVER;
+
+        exact_background[i]->Write(&window);
+
+        draw_box(window.buffer, window.width, ulx, uly, ulx + exact_background[i]->GetWidth() - 1,
+                 uly + exact_background[i]->GetHeight() - 1, color);
+
+        Text_SetFont(GNW_TEXT_FONT_5);
+        Text_TextBox(window.buffer, window.width, "T", ulx, uly + 1, exact_background[i]->GetWidth(),
+                     exact_background[i]->GetHeight() - 1, color, true);
+
+        button_exact[i]->Enable(is_possible);
+    }
+}
+
+/* item 198: the builder takes or gives back material so that it holds the cost of the speed of the row exactly */
+void AbstractBuildMenu::ExactTransfer(int32_t index) {
+    UnitInfo* storage;
+    int32_t amount;
+
+    if (index < 0 || index >= 3 || shown_unit_type == INVALID_ID ||
+        !BuildMenu_GetExactTransfer(unit, GetCost(shown_unit_type, BuildMenu_BuildRates[index]), &storage, &amount)) {
+        ResourceManager_GetSoundManager().PlaySfx(NCANC0);
+
+        return;
+    }
+
+    if (amount > 0) {
+        BuildMenu_MoveRaw(storage, unit, amount);
+
+    } else {
+        BuildMenu_MoveRaw(unit, storage, -amount);
+    }
+
+    ResourceManager_GetSoundManager().PlaySfx(KCARG0);
+
+    /* the speed of the row is the one the material allows now */
+    build_rate = BuildMenu_BuildRates[index];
+
+    Draw(shown_unit_type);
 }
 
 int32_t AbstractBuildMenu::GetTurnsToBuild(ResourceID unit_type) {
@@ -999,6 +1149,8 @@ void AbstractBuildMenu::Draw(ResourceID unit_type) {
         }
     }
 
+    DrawExactTransfer(unit_type);
+
     win_draw(window.id);
 }
 
@@ -1246,6 +1398,16 @@ MobileBuildMenu::MobileBuildMenu(UnitInfo* unit) : AbstractBuildMenu(CONBUILD, u
     cost_background_x2 = new (std::nothrow) Image(414, 374, 30, 11);
     turns_background_x4 = new (std::nothrow) Image(378, 399, 20, 11);
     cost_background_x4 = new (std::nothrow) Image(414, 399, 30, 11);
+
+    if ((unit->GetUnitType() == ENGINEER || unit->GetUnitType() == CONSTRCT) && BuildMenu_IsExactTransferOn() &&
+        !Remote_IsNetworkGame && UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER) {
+        const int32_t uly[3] = {348, 373, 398};
+
+        for (int32_t i = 0; i < 3; ++i) {
+            button_exact[i] = new (std::nothrow) Button(448, uly[i], 14, 13);
+            exact_background[i] = new (std::nothrow) Image(448, uly[i], 14, 13);
+        }
+    }
 
     Text_TextBox(window.buffer, window.width, _(3a76), 327, 7, 158, 18, COLOR_GREEN, true);
 

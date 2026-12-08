@@ -55,6 +55,10 @@ enum HotkeyAction : int32_t {
     HOTKEY_KEY_LIST,
     /* records a custom building set / blueprint (buildingsets.hpp), F10 by default (item 191) */
     HOTKEY_BUILDING_SET,
+    /* switches watching the computer turns once for every press, F11 by default (item 200) */
+    HOTKEY_WATCH_AI,
+    /* switches the fast computer turns once for every press, Insert by default (item 201) */
+    HOTKEY_FAST_AI,
     HOTKEY_COUNT
 };
 

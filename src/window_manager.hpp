@@ -95,6 +95,9 @@ enum {
     WINDOW_CHECKLIST_BUTTON,
     /* the Move Units button left of the checklist button, see the move units section of game_manager.cpp */
     WINDOW_MOVE_UNITS_BUTTON,
+    /* the Watch and Fast buttons of the computer turns left of Move Units (items 200 and 201) */
+    WINDOW_WATCH_AI_BUTTON,
+    WINDOW_FAST_AI_BUTTON,
     WINDOW_COUNT
 };
 

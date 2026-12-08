@@ -125,18 +125,9 @@ bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, Resource
 /* square is inside the area of the unit; true when it has no area, the auto work then happens anywhere */
 [[nodiscard]] bool AutoUnits_InArea(const UnitInfo* unit, int32_t grid_x, int32_t grid_y);
 
-/* the player holds the Shift key: a popup Auto button then picks the work area instead of toggling */
-[[nodiscard]] bool AutoUnits_IsShiftHeld();
-
-/* the popup dispatcher queued the Shift state of a buffered shifted character code (item 54) */
-void AutoUnits_ShiftQueue();
-
-/* the popup dispatcher clears the queued Shift state after the button handler ran */
-void AutoUnits_ShiftClear();
-
-/* Shift + Auto: with the unit already picking corners it drops out of it and removes the area, otherwise the unit
- * starts picking. Shows the hint message of the first corner. \p enable_auto is the setter of the Auto mode of the
- * button that was pressed: the second corner switches that Auto mode on if it is off. */
+/* The Area button of an Auto sub-menu (item 173): with the unit already picking corners it drops out of it and removes
+ * the area, otherwise the unit starts picking. Shows the hint message of the first corner. \p enable_auto is the setter
+ * of the Auto mode of the button that was pressed: the second corner switches that Auto mode on if it is off. */
 void AutoUnits_AreaModeToggle(UnitInfo* unit, void (*enable_auto)(UnitInfo* unit, bool on));
 
 /* a map click of the unit that is picking corners: the first click stores the corner, the second one sets the area

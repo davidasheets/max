@@ -140,6 +140,10 @@ The container starts empty. Everything needed is on David's PC (the session is l
   `[CENTER id]` centers the view on a stationary unit by id (no side effects, use before screenshots). Note: the map
   redraws its markers only when a zone re-renders - after scrolling or view centering re-run `[FILLCOMPLEX]` (or any
   access update) to refresh them at the new scroll.
+  Item 196: `[RESEARCH]` opens the Research Topics screen of the player (any research center of the team). Harness notes
+  (2026-12-08): copy assets/language.json into run/max-port/ after adding strings; SDL_Log lines reach
+  home/max-port/stdout.txt only when the game exits (buffered); a Path is picked by clicking inside the tape, Shift must
+  be down at that click (xdotool keydown shift, mousedown/mouseup).
   Item 50 additions: `[RULE end_turn_checklist 0|1]` / `[RULE end_turn_confirm 0|1]` set the new settings keys; note
   that only the Preferences flow (Actions dialog Done) creates/removes the checklist button and applies the confirm
   switch live, `[RULE]` changes take effect at the next load or Preferences visit.

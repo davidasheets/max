@@ -22,6 +22,8 @@
 #ifndef MESSAGE_MANAGER_HPP
 #define MESSAGE_MANAGER_HPP
 
+#include <string>
+
 #include "messagekinds.hpp"
 #include "smartfile.hpp"
 #include "unitinfo.hpp"
@@ -84,6 +86,8 @@ class MessageLogEntry : public SmartObject {
     bool is_alert_message;
     /* not saved: a loaded entry derives its kind from what it holds, see MessageKinds_Derive() */
     MessageKind kind;
+    /* the turn of the message (item 206), kept in the save extension "message_turns"; 0 when not known */
+    int32_t turn{0};
 
 public:
     /* \p team is the team whose log the entry is in */
@@ -100,6 +104,8 @@ public:
     char* GetCStr() const;
     ResourceID GetIcon() const;
     MessageKind GetKind() const;
+    int32_t GetTurn() const;
+    void SetTurn(int32_t value);
     void Select();
 
     /* an alert has a position, the other entries do not */
@@ -114,5 +120,11 @@ public:
 extern bool MessageManager_MessageBox_IsActive;
 extern uint32_t MessageManager_DrawCount; /* number of modeless messages drawn so far */
 extern SmartList<MessageLogEntry> MessageManager_TeamMessageLog[PLAYER_TEAM_MAX - 1];
+
+/* item 206: the turns of the messages of all logs for the save extension "message_turns" (one array of turns per team,
+ * in the order of the log), and back; a log whose count does not match keeps no turns
+ */
+[[nodiscard]] std::string MessageManager_SaveTurns();
+void MessageManager_LoadTurns(const std::string& text);
 
 #endif /* MESSAGE_MANAGER_HPP */

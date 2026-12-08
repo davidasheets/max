@@ -41,9 +41,8 @@
 #include "autoplay.hpp"
 #include "autounits.hpp"
 #include "bugreport.hpp"
-#include "buildingsets.hpp"
-#include "waypoints.hpp"
 #include "builderpickup.hpp"
+#include "buildingsets.hpp"
 #include "buildmenu.hpp"
 #include "cargomenu.hpp"
 #include "chatmenu.hpp"
@@ -75,6 +74,7 @@
 #include "movie.hpp"
 #include "networkrules.hpp"
 #include "order_log.hpp"
+#include "pathchain.hpp"
 #include "paths.hpp"
 #include "paths_manager.hpp"
 #include "production_manager.hpp"
@@ -109,6 +109,7 @@
 #include "unitaudit.hpp"
 #include "units_manager.hpp"
 #include "unitstats.hpp"
+#include "waypoints.hpp"
 #include "window_manager.hpp"
 #include "world.hpp"
 
@@ -151,6 +152,9 @@
 #define MENU_GUI_ITEM_CHECKLIST_BUTTON 27
 /* the Move Units button left of the checklist button, drawn here, see the move units section */
 #define MENU_GUI_ITEM_MOVE_UNITS_BUTTON 28
+/* the Watch and Fast buttons of the computer turns left of Move Units, see the AI turn buttons section */
+#define MENU_GUI_ITEM_WATCH_AI_BUTTON 29
+#define MENU_GUI_ITEM_FAST_AI_BUTTON 30
 
 #define MENU_DISPLAY_CONTROL_COORDINATES 0
 #define MENU_DISPLAY_CONTROL_UNIT_DESCRIPTION 1
@@ -212,6 +216,9 @@ static bool GameManager_SquareBuild;
 static int32_t GameManager_SeriesMode;
 static std::vector<SeriesSite> GameManager_SeriesSites;
 static bool GameManager_SeriesSitesFree;
+
+/* item 205: the ends of the lines of a chain of Path builds the player has picked with Shift so far */
+static std::vector<Point> GameManager_PathChainEnds;
 SmartPointer<UnitInfo> GameManager_UnknownUnit3;
 SmartPointer<UnitInfo> GameManager_UnitUnderMouseCursor;
 Image* GameManager_TurnTimerImageNormal;
@@ -332,11 +339,13 @@ static struct MenuGuiItem GameManager_MenuItems[] = {
     MENU_GUI_ITEM_DEF(WINDOW_CYCLE_NEXT_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
     MENU_GUI_ITEM_DEF(WINDOW_CHECKLIST_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
     MENU_GUI_ITEM_DEF(WINDOW_MOVE_UNITS_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
+    MENU_GUI_ITEM_DEF(WINDOW_WATCH_AI_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
+    MENU_GUI_ITEM_DEF(WINDOW_FAST_AI_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
 };
 
 static Point GameManager_MenuItemLabelOffsets[] = {
-    {0, 2}, {0, 2}, {0, 0}, {0, 0}, {0, 0}, {-10, 2}, {0, 3}, {10, 2}, {0, 0}, {0, 3},
-    {0, 3}, {2, 2}, {2, 2}, {2, 4}, {2, 2}, {2, 2},   {2, 4}, {2, 2},  {2, 2}, {2, 4},
+    {0, 2}, {0, 2}, {0, 0}, {0, 0}, {0, 0}, {-10, 2}, {0, 3}, {10, 2}, {0, 0}, {0, 3}, {0, 3},
+    {2, 2}, {2, 2}, {2, 4}, {2, 2}, {2, 2}, {2, 4},   {2, 2}, {2, 2},  {2, 4}, {0, 0}, {0, 0},
     {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},   {0, 0}, {0, 0},  {0, 0},
 };
 
@@ -483,6 +492,11 @@ static constexpr int32_t CycleFilter_KeyRow{0x2200};
 static void GameManager_MenuClickChecklistButton();
 static void MoveUnits_CreateButton(int32_t index);
 static void MoveUnits_UpdateButton();
+static void AiButtons_CreateButton(int32_t index);
+static void AiButtons_UpdateButtons();
+static void AiButtons_Toggle(int32_t index);
+static bool AiButtons_IsOn();
+static bool AiButtons_IsWatchOn();
 static bool MoveUnits_IsOn();
 static void GameManager_MenuClickMoveUnitsButton();
 static void GameManager_TryEndTurn();
@@ -1863,6 +1877,57 @@ static bool GameManager_IsSeriesPreviewShown() {
            GameManager_IsSeriesBuild(GameManager_SelectedUnit.Get());
 }
 
+/* Item 205: the lines of a chain of Path builds, a frame round each square: the lines picked so far while the player
+ * picks, and the lines still to come of the selected engineer.
+ */
+static void GameManager_RenderPathChain() {
+    if (GameManager_SelectedUnit == nullptr || GameManager_SelectedUnit->GetUnitType() != ENGINEER ||
+        GameManager_SelectedUnit->team != GameManager_PlayerTeam) {
+        return;
+    }
+
+    std::vector<std::pair<Point, Point>> lines;
+
+    if (!GameManager_PathChainEnds.empty()) {
+        Point from(GameManager_SelectedUnit->grid_x, GameManager_SelectedUnit->grid_y);
+
+        for (size_t i = 0; i < GameManager_PathChainEnds.size(); ++i) {
+            const Point start = i == 0 ? from : PathChain_GetLineStart(from, GameManager_PathChainEnds[i]);
+
+            lines.emplace_back(start, GameManager_PathChainEnds[i]);
+            from = GameManager_PathChainEnds[i];
+        }
+
+    } else {
+        lines = PathChain_GetRemainingLines(GameManager_SelectedUnit.Get());
+    }
+
+    for (const auto& [start, end] : lines) {
+        const int32_t dx = (end.x > start.x) - (end.x < start.x);
+        const int32_t dy = (end.y > start.y) - (end.y < start.y);
+        Point square = start;
+
+        while (true) {
+            const int32_t ulx = square.x * GFX_MAP_TILE_SIZE + 2;
+            const int32_t uly = square.y * GFX_MAP_TILE_SIZE + 2;
+            const int32_t lrx = (square.x + 1) * GFX_MAP_TILE_SIZE - 2;
+            const int32_t lry = (square.y + 1) * GFX_MAP_TILE_SIZE - 2;
+
+            GameManager_RenderMapLine(ulx, uly, lrx, uly, COLOR_GREEN);
+            GameManager_RenderMapLine(lrx, uly, lrx, lry, COLOR_GREEN);
+            GameManager_RenderMapLine(lrx, lry, ulx, lry, COLOR_GREEN);
+            GameManager_RenderMapLine(ulx, lry, ulx, uly, COLOR_GREEN);
+
+            if (square == end) {
+                break;
+            }
+
+            square.x += dx;
+            square.y += dy;
+        }
+    }
+}
+
 /* item 150: a frame round every site of the series that the mouse picks, in green, or in red (the color of the no-go
  * cursor) when the series cannot be built: a site is blocked or the mouse is beside the line
  */
@@ -2708,6 +2773,7 @@ void GameManager_RenderMap() {
             GameManager_RenderRallyIndicator();
             GameManager_RenderWaypoints();
             GameManager_RenderSeriesPreview();
+            GameManager_RenderPathChain();
             GameManager_RenderOtherBuildLines();
             GameManager_RenderAttackHistory();
 
@@ -4216,6 +4282,11 @@ bool GameManager_OptimizeProduction(uint16_t team, Complex* complex, bool is_pla
 /* The time the screen was drawn and the input processed last while the computer turns run fast. */
 static uint64_t GameManager_FastTurnFrameTimestamp;
 
+/* the left mouse button is held down on the minimap (item 210) */
+static bool GameManager_IsMinimapHeld() {
+    return GameManager_ActiveWindow == WINDOW_MINIMAP && (mouse_get_buttons() & MOUSE_LONG_PRESS_LEFT) != 0;
+}
+
 /* "slow_ai_in_view" (item 139) and "slow_ai_in_scan" (item 178): true while a unit of a computer player that the
  * player's team can see is moving or firing on the screen (or anywhere in the player's scan range when
  * "slow_ai_in_scan" is on, centering the map on it when none is already in view). Checked on every tick during fast
@@ -4270,8 +4341,14 @@ static bool GameManager_IsComputerActionInView(bool slow_in_view, bool slow_in_s
     } else if (slow_in_scan && scan_focus != nullptr) {
         found = true;
         last_scan_unit_id = scan_focus->GetId();
-        GameManager_UpdateMainMapView(MAP_VIEW_CENTER, scan_focus->grid_x, scan_focus->grid_y, true);
-        GameManager_RenderEnable = true;
+
+        /* the left button held down on the minimap keeps the map where the player points until it is released (item
+         * 210); the turn goes on as before
+         */
+        if (!GameManager_IsMinimapHeld()) {
+            GameManager_UpdateMainMapView(MAP_VIEW_CENTER, scan_focus->grid_x, scan_focus->grid_y, true);
+            GameManager_RenderEnable = true;
+        }
     }
 
     if (found) {
@@ -4325,8 +4402,10 @@ static bool GameManager_IsFastComputerTurn() {
         return false;
     }
 
-    const bool slow_in_view = ResourceManager_GetSettings()->GetNumericValue("slow_ai_in_view", 1) != 0;
-    const bool slow_in_scan = ResourceManager_GetSettings()->GetNumericValue("slow_ai_in_scan", 0) != 0;
+    /* the Watch button and key switch both off and on again (item 200) */
+    const bool watch = AiButtons_IsWatchOn();
+    const bool slow_in_view = watch && ResourceManager_GetSettings()->GetNumericValue("slow_ai_in_view", 1) != 0;
+    const bool slow_in_scan = watch && ResourceManager_GetSettings()->GetNumericValue("slow_ai_in_scan", 0) != 0;
 
     if (!slow_in_view && !slow_in_scan) {
         return true;
@@ -4427,54 +4506,6 @@ bool GameManager_ProcessPopupMenuInput(int32_t key) {
         return false;
     }
 
-    /* Shift + a digit types the shifted character code; the auto buttons of the popup use the shifted keys to
-     * pick the work area of the unit instead of toggling (item 54). The key down event delivers the code, the
-     * Shift key may already be released when the buffered input is processed, so the state is queued. */
-    switch (key) {
-        case '!':
-            AutoUnits_ShiftQueue();
-            key = '1';
-            break;
-        case '@':
-            AutoUnits_ShiftQueue();
-            key = '2';
-            break;
-        case '#':
-            AutoUnits_ShiftQueue();
-            key = '3';
-            break;
-        case '$':
-            AutoUnits_ShiftQueue();
-            key = '4';
-            break;
-        case '%':
-            AutoUnits_ShiftQueue();
-            key = '5';
-            break;
-        case '^':
-            AutoUnits_ShiftQueue();
-            key = '6';
-            break;
-        case '&':
-            AutoUnits_ShiftQueue();
-            key = '7';
-            break;
-        case '*':
-            AutoUnits_ShiftQueue();
-            key = '8';
-            break;
-        case '(':
-            AutoUnits_ShiftQueue();
-            key = '9';
-            break;
-        case ')':
-            AutoUnits_ShiftQueue();
-            key = '0';
-            break;
-        default:
-            break;
-    }
-
     {
         bool flag;
         bool result;
@@ -4517,8 +4548,6 @@ bool GameManager_ProcessPopupMenuInput(int32_t key) {
         } else {
             result = false;
         }
-
-        AutoUnits_ShiftClear();
 
         return result;
     }
@@ -5933,6 +5962,9 @@ void GameManager_MenuClickPreferencesButton() {
     /* and the Move Units button (item 43) */
     MoveUnits_UpdateButton();
 
+    /* and the Watch and Fast buttons (items 200 and 201) */
+    AiButtons_UpdateButtons();
+
     GameManager_EnableMainMenu(&*GameManager_SelectedUnit);
 }
 
@@ -6303,6 +6335,9 @@ bool GameManager_HandleProximityOverlaps() {
 void GameManager_SetUnitOrder(const UnitOrderType order, const UnitOrderStateType state, UnitInfo* unit, int32_t grid_x,
                               int32_t grid_y) {
     GameManager_DeinitPopupButtons(false);
+
+    /* an order of the player ends the chained Path builds of an engineer (item 205) */
+    PathChain_End(unit);
 
     /* the unit is on sentry, or attacks and was on sentry before (turrets, item 144) */
     const bool from_sentry = SentryFire_IsAttackFromSentry(unit);
@@ -7078,6 +7113,40 @@ bool GameManager_IsSquareBuildAccessible(UnitInfo* unit, int32_t grid_x, int32_t
 void GameManager_PathBuild(UnitInfo* unit) {
     SDL_assert(GameManager_TempTape != nullptr);
 
+    /* Item 205: Shift + click adds the line to the chain and the next line starts at its end; the click without Shift
+     * picks the last end, and the engineer builds the first line now, the others after it.
+     */
+    std::vector<Point> chain_ends;
+
+    if (PathChain_IsAvailable(unit) && !GameManager_IsSquareBuild(unit) && !GameManager_IsSeriesBuild(unit)) {
+        const Point end(GameManager_TempTape->grid_x, GameManager_TempTape->grid_y);
+        const Point origin =
+            GameManager_PathChainEnds.empty() ? Point(unit->grid_x, unit->grid_y) : GameManager_PathChainEnds.back();
+
+        if ((SDL_GetModState() & SDL_KMOD_SHIFT) != 0) {
+            if (end != origin) {
+                GameManager_PathChainEnds.push_back(end);
+                ResourceManager_GetSoundManager().PlaySfx(KCARG0);
+                GameManager_UpdateDrawBounds();
+            }
+
+            return;
+        }
+
+        if (!GameManager_PathChainEnds.empty()) {
+            chain_ends = GameManager_PathChainEnds;
+
+            if (end != origin) {
+                chain_ends.push_back(end);
+            }
+
+            GameManager_PathChainEnds.clear();
+
+            /* the first line is built now */
+            UnitsManager_MoveUnit(&*GameManager_TempTape, chain_ends[0].x, chain_ends[0].y);
+        }
+    }
+
     /* a square starts at the engineer and goes round it: the first square, the one next to it along x, the one
      * diagonally and the one next to the first along y, the last one is the end of the path; the other way round
      * (along y first) when the engineer could not leave that last square
@@ -7172,6 +7241,12 @@ void GameManager_PathBuild(UnitInfo* unit) {
     }
 
     UnitsManager_StartBuild(unit);
+
+    if (chain_ends.size() > 1) {
+        PathChain_Begin(unit, unit_type, unit->GetBuildRate(), chain_ends[0],
+                        std::vector<Point>(chain_ends.begin() + 1, chain_ends.end()));
+    }
+
     GameManager_AutoSelectNext(unit);
 }
 
@@ -7964,7 +8039,16 @@ bool GameManager_ProcessTick(bool render_screen) {
     MoveUnits_ProcessStartOfTurn();
     FactoryRally_Tick();
     ConstructorSeries_Tick();
+    PathChain_Tick();
     BuildingSets_Tick();
+
+    /* the picked lines of a chain are dropped when the player stops picking (item 205) */
+    if (!GameManager_PathChainEnds.empty() &&
+        (GameManager_SelectedUnit == nullptr || GameManager_SelectedUnit->GetOrderState() != ORDER_STATE_SELECT_SITE ||
+         GameManager_TempTape == nullptr)) {
+        GameManager_PathChainEnds.clear();
+        GameManager_UpdateDrawBounds();
+    }
     Waypoints_Tick();
     AutoHistory_Tick();
 
@@ -8118,7 +8202,9 @@ void GameManager_DisableMainMenu() {
         Gamemanager_FlicButton->Disable();
 
         for (uint32_t i = 0; i < sizeof(GameManager_MenuItems) / sizeof(struct MenuGuiItem); ++i) {
-            if (GameManager_MenuItems[i].button) {
+            /* the Watch and Fast buttons work during the computer turns too (items 200 and 201) */
+            if (GameManager_MenuItems[i].button && i != MENU_GUI_ITEM_WATCH_AI_BUTTON &&
+                i != MENU_GUI_ITEM_FAST_AI_BUTTON) {
                 GameManager_MenuItems[i].button->Disable();
             }
         }
@@ -8261,6 +8347,27 @@ void GameManager_ProcessKey() {
         }
 
         was_key_list_key_active = is_key_list_key_active;
+    }
+
+    /* the Watch and Fast keys switch once for every press, also during the computer turns (items 200 and 201) */
+    {
+        static bool was_watch_key_active = false;
+        static bool was_fast_key_active = false;
+        const bool is_watch_key_active = Hotkeys_IsActive(HOTKEY_WATCH_AI);
+        const bool is_fast_key_active = Hotkeys_IsActive(HOTKEY_FAST_AI);
+        const bool is_allowed = GameManager_GameState != GAME_STATE_7_SITE_SELECT && !Autoplay_IsOn() &&
+                                GameManager_DisplayControlsInitialized;
+
+        if (is_watch_key_active && !was_watch_key_active && is_allowed) {
+            AiButtons_Toggle(MENU_GUI_ITEM_WATCH_AI_BUTTON);
+        }
+
+        if (is_fast_key_active && !was_fast_key_active && is_allowed) {
+            AiButtons_Toggle(MENU_GUI_ITEM_FAST_AI_BUTTON);
+        }
+
+        was_watch_key_active = is_watch_key_active;
+        was_fast_key_active = is_fast_key_active;
     }
 
     /* item 191: custom building set recording hotkey and selection observer */
@@ -8665,6 +8772,14 @@ void GameManager_ProcessKey() {
             GameManager_MenuClickMoveUnitsButton();
         } break;
 
+        case 1000 + WINDOW_WATCH_AI_BUTTON: {
+            AiButtons_Toggle(MENU_GUI_ITEM_WATCH_AI_BUTTON);
+        } break;
+
+        case 1000 + WINDOW_FAST_AI_BUTTON: {
+            AiButtons_Toggle(MENU_GUI_ITEM_FAST_AI_BUTTON);
+        } break;
+
         case 1015: {
             ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
             GameManager_MenuClickLockButton(!GameManager_DisplayButtonLock);
@@ -8856,6 +8971,17 @@ int32_t GameManager_GetBuilderUnitCursor(UnitInfo* unit1, int32_t grid_x, int32_
 
         unit_grid_x = unit1->grid_x;
         unit_grid_y = unit1->grid_y;
+
+        /* item 205: the next line of a chain starts at the end of the line before it */
+        if (unit1->GetUnitType() == ENGINEER && !GameManager_PathChainEnds.empty() &&
+            !GameManager_IsSquareBuild(unit1)) {
+            unit_grid_x = GameManager_PathChainEnds.back().x;
+            unit_grid_y = GameManager_PathChainEnds.back().y;
+
+            if (grid_x == unit_grid_x && grid_y == unit_grid_y) {
+                return CURSOR_UNIT_NO_GO;
+            }
+        }
 
         if (GameManager_IsSquareBuild(unit1)) {
             /* the 2x2 square that includes the engineer's square, the mouse picks which of the four */
@@ -11808,7 +11934,11 @@ static void CycleFilter_DrawRowImage(std::vector<uint8_t>& image, int32_t width,
                                      int32_t row) {
     const uint32_t mask = CycleButtons_GetCategoryMask();
     const bool selected = (mask & (1u << row)) != 0;
-    const FontColor color = selected ? FontColor(0xA2, 0xFF, 0xA2) : FontColor(0xA0, 0xA2, 0xE6);
+    /* a selected line keeps the pressed picture with black text, which reads better on it than the light text the
+     * line had (item 203)
+     */
+    const FontColor color = selected ? FontColor(0xCF, 0xCF, 0xCF) /* near black, index 0 is see-through */
+                                     : FontColor(0xA0, 0xA2, 0xE6);
     const std::string label = std::format("{} {}", selected ? "[*]" : "[ ]", CycleButtons_GetName(row));
     const std::string count = std::format("{}", CycleButtons_Count(row, GameManager_PlayerTeam));
     const int32_t text_y = (height - Text_GetHeight()) / 2;
@@ -12502,7 +12632,8 @@ static void Checklist_OpenPanel() {
  * is: it is called when the main menu is enabled again.
  */
 void GameManager_RedrawTopBarButtons() {
-    for (const int32_t index : {MENU_GUI_ITEM_MOVE_UNITS_BUTTON, MENU_GUI_ITEM_CHECKLIST_BUTTON}) {
+    for (const int32_t index : {MENU_GUI_ITEM_MOVE_UNITS_BUTTON, MENU_GUI_ITEM_CHECKLIST_BUTTON,
+                                MENU_GUI_ITEM_WATCH_AI_BUTTON, MENU_GUI_ITEM_FAST_AI_BUTTON}) {
         if (GameManager_MenuItems[index].button != nullptr) {
             WindowInfo* const window = WindowManager_GetWindow(GameManager_MenuItems[index].wid);
             Rect bounds = window->window;
@@ -12642,6 +12773,9 @@ static void Checklist_UpdateButton() {
  * switch is "move_units_button" (Controls, Panel buttons); the button is not there in network games.
  */
 static std::unique_ptr<Image> GameManager_MoveUnitsButtonBackground;
+
+/* items 200 and 201: what the screen shows where the Watch and the Fast buttons are, see Checklist_CreateButton */
+static std::unique_ptr<Image> GameManager_AiButtonBackgrounds[2];
 
 static bool MoveUnits_IsOn() {
     return !Remote_IsNetworkGame && ResourceManager_GetSettings()->GetNumericValue("move_units_button", 1) != 0;
@@ -12784,6 +12918,132 @@ static void MoveUnits_CreateButton(int32_t index) {
     }
 }
 
+/* Items 200 and 201: the Watch and Fast buttons of the top bar, left of Move Units. Watch switches watching the
+ * computer players (setting "watch_ai": the slowdown and map centring of "slow_ai_in_view" and "slow_ai_in_scan"), Fast
+ * the fast computer turns ("fast_computer_turns", item 66). Both are read on every tick, so a click during a computer
+ * turn acts at once. The button is down while its switch is on. Switch "ai_turn_buttons"; not in network games, which
+ * have neither.
+ */
+static bool AiButtons_IsOn() {
+    return !Remote_IsNetworkGame && ResourceManager_GetSettings()->GetNumericValue("ai_turn_buttons", 1) != 0;
+}
+
+static bool AiButtons_IsWatchOn() { return ResourceManager_GetSettings()->GetNumericValue("watch_ai", 1) != 0; }
+
+static bool AiButtons_IsFastOn() {
+    return ResourceManager_GetSettings()->GetNumericValue("fast_computer_turns", 1) != 0;
+}
+
+static void AiButtons_CreateButton(int32_t index) {
+    MenuGuiItem& item = GameManager_MenuItems[index];
+    WindowInfo* const window = WindowManager_GetWindow(item.wid);
+    WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
+    const int32_t width = window->window.lrx - window->window.ulx + 1;
+    const int32_t height = window->window.lry - window->window.uly + 1;
+    const bool is_watch = index == MENU_GUI_ITEM_WATCH_AI_BUTTON;
+    auto& background = GameManager_AiButtonBackgrounds[is_watch ? 0 : 1];
+
+    /* taken once per game screen, see Checklist_CreateButton */
+    if (!background) {
+        background = std::make_unique<Image>(window->window.ulx, window->window.uly, width, height);
+        background->Copy(screen);
+    }
+
+    delete item.button;
+
+    /* the state shows as a pressed picture with a green caption while the switch is on */
+    const bool on = is_watch ? AiButtons_IsWatchOn() : AiButtons_IsFastOn();
+    std::vector<uint8_t> image;
+
+    item.button = new (std::nothrow) Button(window->window.ulx, window->window.uly, width, height);
+
+    if (item.button == nullptr) {
+        return;
+    }
+
+    GameManager_DrawTopBarImage(image, width, height, on);
+    item.button->CopyUp(image.data());
+    GameManager_DrawTopBarImage(image, width, height, true);
+    item.button->CopyDown(image.data());
+
+    item.button->SetFlags(0x20);
+
+    {
+        const auto font = Text_GetFont();
+        const FontColor color = on ? FontColor(0xA2, 0xFF, 0xA2) : FontColor(0xA0, 0xA2, 0xE6);
+
+        Text_SetFont(GNW_TEXT_FONT_5);
+        item.button->SetCaption(is_watch ? _(df29) : _(df2a), 0, 0, color, color);
+        Text_SetFont(font);
+    }
+
+    item.button->SetRValue(1000 + item.wid);
+    item.button->SetPValue(GNW_INPUT_PRESS + item.wid);
+    item.button->RegisterButton(window->id);
+
+    /* they stay enabled while the main menu is off for the computer turns, they are for those (see
+     * GameManager_DisableMainMenu)
+     */
+}
+
+/* Creates or removes the two buttons when the setting changed, and shows the switches as they are now. */
+static void AiButtons_UpdateButtons() {
+    if (!GameManager_DisplayControlsInitialized) {
+        return;
+    }
+
+    for (const int32_t index : {MENU_GUI_ITEM_WATCH_AI_BUTTON, MENU_GUI_ITEM_FAST_AI_BUTTON}) {
+        MenuGuiItem& item = GameManager_MenuItems[index];
+        auto& background = GameManager_AiButtonBackgrounds[index == MENU_GUI_ITEM_WATCH_AI_BUTTON ? 0 : 1];
+
+        if (AiButtons_IsOn() && item.button == nullptr) {
+            AiButtons_CreateButton(index);
+
+        } else if (!AiButtons_IsOn() && item.button != nullptr) {
+            WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
+
+            delete item.button;
+            item.button = nullptr;
+
+            if (background) {
+                Rect bounds = {background->GetULX(), background->GetULY(),
+                               background->GetULX() + background->GetWidth() - 1,
+                               background->GetULY() + background->GetHeight() - 1};
+
+                background->Write(screen);
+                win_draw_rect(screen->id, &bounds);
+            }
+
+        } else if (item.button != nullptr) {
+            AiButtons_CreateButton(index);
+        }
+    }
+}
+
+/* the button or the key of Watch or Fast: the switch changes and is kept in the settings */
+static void AiButtons_Toggle(int32_t index) {
+    if (Remote_IsNetworkGame) {
+        return;
+    }
+
+    const bool is_watch = index == MENU_GUI_ITEM_WATCH_AI_BUTTON;
+    const bool on = !(is_watch ? AiButtons_IsWatchOn() : AiButtons_IsFastOn());
+    auto settings = ResourceManager_GetSettings();
+
+    settings->SetNumericValue(is_watch ? "watch_ai" : "fast_computer_turns", on ? 1 : 0);
+    (void)settings->Save();
+
+    ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
+
+    if (GameManager_MenuItems[index].button) {
+        /* drawn again with the new state */
+        AiButtons_CreateButton(index);
+    }
+
+    MessageManager_DrawMessage(is_watch ? (on ? _(df2b) : _(df2c)) : (on ? _(df2d) : _(df2e)), MESSAGE_BOX_INFO,
+                               MESSAGE_BOX_MODELESS);
+}
+
 /* Creates or removes the Move Units button when the setting changed. */
 static void MoveUnits_UpdateButton() {
     if (!GameManager_DisplayControlsInitialized) {
@@ -12876,6 +13136,14 @@ void GameManager_MenuInitButtons(bool mode) {
         if (i == MENU_GUI_ITEM_MOVE_UNITS_BUTTON) {
             if (mode && MoveUnits_IsOn()) {
                 MoveUnits_CreateButton(i);
+            }
+
+            continue;
+        }
+
+        if (i == MENU_GUI_ITEM_WATCH_AI_BUTTON || i == MENU_GUI_ITEM_FAST_AI_BUTTON) {
+            if (mode && AiButtons_IsOn()) {
+                AiButtons_CreateButton(i);
             }
 
             continue;
@@ -13187,6 +13455,8 @@ void GameManager_MenuDeinitDisplayControls() {
     CycleFilter_ClosePanel();
         GameManager_ChecklistButtonBackground.reset();
         GameManager_MoveUnitsButtonBackground.reset();
+        GameManager_AiButtonBackgrounds[0].reset();
+        GameManager_AiButtonBackgrounds[1].reset();
 
         GameManager_MenuDeinitButtons();
 

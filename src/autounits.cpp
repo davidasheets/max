@@ -598,16 +598,6 @@ bool AutoUnits_InArea(const UnitInfo* unit, int32_t grid_x, int32_t grid_y) {
             grid_y <= unit->area_y1);
 }
 
-/* the key down event delivered a shifted character code while the Shift key may already be released again when
- * the buffered input is processed; the popup dispatcher queues the state for the handler (item 54) */
-static bool AutoUnits_ShiftQueued{false};
-
-bool AutoUnits_IsShiftHeld() { return AutoUnits_ShiftQueued || (SDL_GetModState() & SDL_KMOD_SHIFT) != 0; }
-
-void AutoUnits_ShiftQueue() { AutoUnits_ShiftQueued = true; }
-
-void AutoUnits_ShiftClear() { AutoUnits_ShiftQueued = false; }
-
 /* the corner a corner picking started on; a single auto unit of the player picks at a time */
 static Point AutoUnits_AreaCorner;
 static bool AutoUnits_AreaCornerSet{false};

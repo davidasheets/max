@@ -115,6 +115,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/autotransfer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/constructorblocks.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/constructorseries.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/pathchain.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/factoryrally.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/sentryfire.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/sentrytargets.cpp

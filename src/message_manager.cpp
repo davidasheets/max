@@ -23,6 +23,8 @@
 
 #include <algorithm>
 #include <cstring>
+#include <nlohmann/json.hpp>
+#include <string>
 
 #include "attackmarkers.hpp"
 #include "color.h"
@@ -339,7 +341,8 @@ MessageLogEntry::MessageLogEntry(const char* text, ResourceID id)
     : id(id),
       text(MessageLogEntry_CopyText(text)),
       is_alert_message(false),
-      kind(MessageKinds_Derive(id == LIPS, id == I_CMPLX, false, false, false)) {}
+      kind(MessageKinds_Derive(id == LIPS, id == I_CMPLX, false, false, false)),
+      turn(GameManager_TurnCounter) {}
 
 MessageLogEntry::MessageLogEntry(const char* text, UnitInfo* unit, Point point, MessageKind kind)
     : id(INVALID_ID),
@@ -350,7 +353,8 @@ MessageLogEntry::MessageLogEntry(const char* text, UnitInfo* unit, Point point, 
       kind(kind != MESSAGE_KIND_DERIVE
                ? kind
                : MessageKinds_Derive(false, false, true, unit != nullptr && unit->team != GameManager_PlayerTeam,
-                                     unit != nullptr && unit->hits == 0)) {}
+                                     unit != nullptr && unit->hits == 0)),
+      turn(GameManager_TurnCounter) {}
 
 MessageLogEntry::~MessageLogEntry() { delete[] text; }
 
@@ -366,6 +370,52 @@ void MessageLogEntry::FileSave(SmartFileWriter& file) {
 }
 
 char* MessageLogEntry::GetCStr() const { return text; }
+
+int32_t MessageLogEntry::GetTurn() const { return turn; }
+
+void MessageLogEntry::SetTurn(int32_t value) { turn = value; }
+
+std::string MessageManager_SaveTurns() {
+    nlohmann::json state = nlohmann::json::array();
+
+    for (int32_t team = 0; team < PLAYER_TEAM_MAX - 1; ++team) {
+        nlohmann::json turns = nlohmann::json::array();
+
+        for (auto it = MessageManager_TeamMessageLog[team].Begin(), it_end = MessageManager_TeamMessageLog[team].End();
+             it != it_end; ++it) {
+            turns.push_back((*it).GetTurn());
+        }
+
+        state.push_back(turns);
+    }
+
+    return state.dump();
+}
+
+void MessageManager_LoadTurns(const std::string& text) {
+    const nlohmann::json state = nlohmann::json::parse(text, nullptr, false);
+
+    if (!state.is_array()) {
+        return;
+    }
+
+    for (int32_t team = 0; team < PLAYER_TEAM_MAX - 1 && team < static_cast<int32_t>(state.size()); ++team) {
+        const nlohmann::json& turns = state[team];
+
+        if (!turns.is_array() || turns.size() != MessageManager_TeamMessageLog[team].GetCount()) {
+            continue;
+        }
+
+        size_t index = 0;
+
+        for (auto it = MessageManager_TeamMessageLog[team].Begin(), it_end = MessageManager_TeamMessageLog[team].End();
+             it != it_end; ++it, ++index) {
+            if (turns[index].is_number_integer()) {
+                (*it).SetTurn(turns[index].get<int32_t>());
+            }
+        }
+    }
+}
 
 void MessageLogEntry::Select() {
     MessageManager_DrawMessage(text, MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);

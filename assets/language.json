@@ -15776,6 +15776,166 @@
 			"it-IT": "Sì: i costruttori possono costruire una piccola stazione mineraria 1x1 (metà costo e turni di una stazione mineraria, 1/4 di stoccaggio, 60% di punti struttura e corazza, 1 di energia) che estrae dal singolo quadrato sottostante. No: è disponibile solo la stazione mineraria 2x2.",
 			"es-ES": "Sí: los constructores pueden construir una estación minera pequeña de 1x1 (mitad de coste y turnos que una estación minera, 1/4 de almacén, 60 % de impactos y blindaje, 1 de energía) que explota la casilla bajo ella. No: solo está disponible la estación minera de 2x2.",
 			"ru-RU": "Да: строители могут возводить малую шахту 1x1 (вдвое дешевле и быстрее обычной шахты, 1/4 склада сырья, 60 % прочности и брони, 1 энергии), добывающую ресурсы с одной клетки под ней. Нет: доступна только обычная шахта 2x2."
+		},
+		"df27": {
+			"en-US": "Exact cost transfer",
+			"fr-FR": "Transfert au coût exact",
+			"de-DE": "Transfer genaue Kosten",
+			"it-IT": "Trasferimento costo esatto",
+			"es-ES": "Transferencia coste exacto",
+			"ru-RU": "Перенос точной стоимости"
+		},
+		"df28": {
+			"en-US": "A T box beside the x1, x2 and x4 costs in the build menu of engineers and constructors: next to a complex, a click takes just enough material from it, or gives the surplus back, so that the builder holds exactly that cost (what goes back is cut to the free room of the complex). Grey when it cannot. Not in network games.",
+			"fr-FR": "Une case T à côté des coûts x1, x2 et x4 dans le menu de construction des ingénieurs et des constructeurs : à côté d'un complexe, un clic y prend juste assez de matériaux, ou y rend le surplus, pour que le constructeur ait exactement ce coût (ce qui est rendu est limité à la place libre du complexe). Grisée si impossible. Pas en partie réseau.",
+			"de-DE": "Ein T-Feld neben den Kosten x1, x2 und x4 im Baumenü von Ingenieuren und Konstrukteuren: neben einem Komplex holt ein Klick gerade genug Material daraus oder gibt den Überschuss zurück, sodass der Bauer genau diese Kosten hat (die Rückgabe wird auf den freien Platz des Komplexes begrenzt). Grau, wenn es nicht geht. Nicht im Netzwerkspiel.",
+			"it-IT": "Una casella T accanto ai costi x1, x2 e x4 nel menu di costruzione di ingegneri e costruttori: accanto a un complesso, un clic preleva il materiale appena sufficiente, o restituisce l'eccedenza, così che il costruttore abbia esattamente quel costo (la restituzione è limitata allo spazio libero del complesso). Grigia se non è possibile. Non nelle partite in rete.",
+			"es-ES": "Una casilla T junto a los costes x1, x2 y x4 en el menú de construcción de ingenieros y constructores: junto a un complejo, un clic toma justo el material necesario, o devuelve el sobrante, para que el constructor tenga exactamente ese coste (lo devuelto se limita al espacio libre del complejo). Gris si no es posible. No en partidas en red.",
+			"ru-RU": "Поле T рядом со стоимостью x1, x2 и x4 в меню строительства инженеров и конструкторов: рядом с комплексом щелчок берёт ровно столько материалов, сколько нужно, или возвращает излишек, чтобы у строителя была точно эта стоимость (возврат ограничен свободным местом комплекса). Серое, если нельзя. Не в сетевой игре."
+		},
+		"df29": {
+			"en-US": "Watch",
+			"fr-FR": "Suivre",
+			"de-DE": "Zusehen",
+			"it-IT": "Guarda",
+			"es-ES": "Ver",
+			"ru-RU": "Смотр"
+		},
+		"df2a": {
+			"en-US": "Fast",
+			"fr-FR": "Rapide",
+			"de-DE": "Schnell",
+			"it-IT": "Veloce",
+			"es-ES": "Rápido",
+			"ru-RU": "Быстро"
+		},
+		"df2b": {
+			"en-US": "Watching the computer turns: on.",
+			"fr-FR": "Suivi des tours de l'ordinateur : activé.",
+			"de-DE": "Zusehen bei den Computerzügen: an.",
+			"it-IT": "Guarda i turni del computer: attivo.",
+			"es-ES": "Ver los turnos del ordenador: activado.",
+			"ru-RU": "Наблюдение за ходами компьютера: вкл."
+		},
+		"df2c": {
+			"en-US": "Watching the computer turns: off.",
+			"fr-FR": "Suivi des tours de l'ordinateur : désactivé.",
+			"de-DE": "Zusehen bei den Computerzügen: aus.",
+			"it-IT": "Guarda i turni del computer: disattivo.",
+			"es-ES": "Ver los turnos del ordenador: desactivado.",
+			"ru-RU": "Наблюдение за ходами компьютера: выкл."
+		},
+		"df2d": {
+			"en-US": "Fast computer turns: on.",
+			"fr-FR": "Tours rapides de l'ordinateur : activé.",
+			"de-DE": "Schnelle Computerzüge: an.",
+			"it-IT": "Turni veloci del computer: attivo.",
+			"es-ES": "Turnos rápidos del ordenador: activado.",
+			"ru-RU": "Быстрые ходы компьютера: вкл."
+		},
+		"df2e": {
+			"en-US": "Fast computer turns: off.",
+			"fr-FR": "Tours rapides de l'ordinateur : désactivé.",
+			"de-DE": "Schnelle Computerzüge: aus.",
+			"it-IT": "Turni veloci del computer: disattivo.",
+			"es-ES": "Turnos rápidos del ordenador: desactivado.",
+			"ru-RU": "Быстрые ходы компьютера: выкл."
+		},
+		"df2f": {
+			"en-US": "Watch computer turns",
+			"fr-FR": "Suivre les tours IA",
+			"de-DE": "Computerzügen zusehen",
+			"it-IT": "Guarda turni computer",
+			"es-ES": "Ver turnos ordenador",
+			"ru-RU": "Смотреть ходы ИИ"
+		},
+		"df30": {
+			"en-US": "Switches watching the computer turns (Slow AI in your view, in your scan) on or off, like the Watch button of the top bar. Also during a computer turn.",
+			"fr-FR": "Active ou désactive le suivi des tours de l'ordinateur (IA lente dans votre vue, dans votre balayage), comme le bouton Suivre de la barre du haut. Aussi pendant un tour de l'ordinateur.",
+			"de-DE": "Schaltet das Zusehen bei den Computerzügen (Langsame KI in Sicht, im Scan) ein oder aus, wie der Knopf Zusehen oben. Auch während eines Computerzugs.",
+			"it-IT": "Attiva o disattiva la visione dei turni del computer (IA lenta nella tua vista, nella tua scansione), come il pulsante Guarda in alto. Anche durante un turno del computer.",
+			"es-ES": "Activa o desactiva ver los turnos del ordenador (IA lenta en tu vista, en tu escaneo), como el botón Ver de la barra superior. También durante un turno del ordenador.",
+			"ru-RU": "Включает или выключает наблюдение за ходами компьютера (медленный ИИ в обзоре, в зоне сканирования), как кнопка «Смотр» вверху. Также во время хода компьютера."
+		},
+		"df31": {
+			"en-US": "Fast computer turns",
+			"fr-FR": "Tours IA rapides",
+			"de-DE": "Schnelle Computerzüge",
+			"it-IT": "Turni computer veloci",
+			"es-ES": "Turnos rápidos IA",
+			"ru-RU": "Быстрые ходы ИИ"
+		},
+		"df32": {
+			"en-US": "Switches the fast computer turns on or off, like the Fast button of the top bar. Also during a computer turn.",
+			"fr-FR": "Active ou désactive les tours rapides de l'ordinateur, comme le bouton Rapide de la barre du haut. Aussi pendant un tour de l'ordinateur.",
+			"de-DE": "Schaltet die schnellen Computerzüge ein oder aus, wie der Knopf Schnell oben. Auch während eines Computerzugs.",
+			"it-IT": "Attiva o disattiva i turni veloci del computer, come il pulsante Veloce in alto. Anche durante un turno del computer.",
+			"es-ES": "Activa o desactiva los turnos rápidos del ordenador, como el botón Rápido de la barra superior. También durante un turno del ordenador.",
+			"ru-RU": "Включает или выключает быстрые ходы компьютера, как кнопка «Быстро» вверху. Также во время хода компьютера."
+		},
+		"df33": {
+			"en-US": "Watch and Fast buttons",
+			"fr-FR": "Boutons Suivre et Rapide",
+			"de-DE": "Knöpfe Zusehen und Schnell",
+			"it-IT": "Pulsanti Guarda e Veloce",
+			"es-ES": "Botones Ver y Rápido",
+			"ru-RU": "Кнопки «Смотр» и «Быстро»"
+		},
+		"df34": {
+			"en-US": "The Watch and Fast buttons left of Move in the top bar switch watching the computer turns and the fast computer turns, also during a computer turn; the button is down while its switch is on. Not in network games.",
+			"fr-FR": "Les boutons Suivre et Rapide à gauche de Déplacer dans la barre du haut activent le suivi des tours de l'ordinateur et les tours rapides, aussi pendant un tour de l'ordinateur ; le bouton est enfoncé quand son option est active. Pas en partie réseau.",
+			"de-DE": "Die Knöpfe Zusehen und Schnell links von Bewegen oben schalten das Zusehen bei den Computerzügen und die schnellen Computerzüge, auch während eines Computerzugs; der Knopf ist gedrückt, solange sein Schalter an ist. Nicht im Netzwerkspiel.",
+			"it-IT": "I pulsanti Guarda e Veloce a sinistra di Muovi in alto attivano la visione dei turni del computer e i turni veloci, anche durante un turno del computer; il pulsante è premuto quando la sua opzione è attiva. Non nelle partite in rete.",
+			"es-ES": "Los botones Ver y Rápido a la izquierda de Mover en la barra superior activan ver los turnos del ordenador y los turnos rápidos, también durante un turno del ordenador; el botón está pulsado mientras su opción está activa. No en partidas en red.",
+			"ru-RU": "Кнопки «Смотр» и «Быстро» слева от «Движение» вверху включают наблюдение за ходами компьютера и быстрые ходы, также во время хода компьютера; кнопка нажата, пока её переключатель включён. Не в сетевой игре."
+		},
+		"df35": {
+			"en-US": "Watch computer turns",
+			"fr-FR": "Suivre les tours IA",
+			"de-DE": "Computerzügen zusehen",
+			"it-IT": "Guarda turni computer",
+			"es-ES": "Ver turnos ordenador",
+			"ru-RU": "Смотреть ходы ИИ"
+		},
+		"df37": {
+			"en-US": "On: during fast computer turns the game slows down and follows the computer units as the two rows below say. Off: no slowing down and no following, the rows below keep their values. The Watch button and its key switch this.",
+			"fr-FR": "Activé : pendant les tours rapides, le jeu ralentit et suit les unités de l'ordinateur comme le disent les deux lignes ci-dessous. Désactivé : ni ralentissement ni suivi, les lignes gardent leurs valeurs. Le bouton Suivre et sa touche changent cette option.",
+			"de-DE": "An: während schneller Computerzüge verlangsamt das Spiel und folgt den Computereinheiten, wie die zwei Zeilen darunter sagen. Aus: kein Verlangsamen und kein Folgen, die Zeilen behalten ihre Werte. Der Knopf Zusehen und seine Taste schalten dies.",
+			"it-IT": "Attivo: durante i turni veloci il gioco rallenta e segue le unità del computer come dicono le due righe sotto. Disattivo: nessun rallentamento né inseguimento, le righe mantengono i loro valori. Il pulsante Guarda e il suo tasto cambiano questa opzione.",
+			"es-ES": "Activado: durante los turnos rápidos el juego se ralentiza y sigue a las unidades del ordenador como dicen las dos filas de abajo. Desactivado: sin ralentizar ni seguir, las filas conservan sus valores. El botón Ver y su tecla cambian esta opción.",
+			"ru-RU": "Вкл.: во время быстрых ходов игра замедляется и следит за юнитами компьютера, как указано в двух строках ниже. Выкл.: без замедления и слежения, строки сохраняют значения. Кнопка «Смотр» и её клавиша переключают это."
+		},
+		"df38": {
+			"en-US": "Message turns",
+			"fr-FR": "Tours des messages",
+			"de-DE": "Runden der Meldungen",
+			"it-IT": "Turni dei messaggi",
+			"es-ES": "Turnos de mensajes",
+			"ru-RU": "Ходы сообщений"
+		},
+		"df39": {
+			"en-US": "A first column in the Messages tab of the Reports screen gives the turn of each message (saves made before it give none).",
+			"fr-FR": "Une première colonne de l'onglet Messages de l'écran Rapports donne le tour de chaque message (les sauvegardes plus anciennes n'en donnent pas).",
+			"de-DE": "Eine erste Spalte im Reiter Meldungen der Berichte zeigt die Runde jeder Meldung (ältere Spielstände zeigen keine).",
+			"it-IT": "Una prima colonna nella scheda Messaggi della schermata Rapporti indica il turno di ogni messaggio (i salvataggi precedenti non lo indicano).",
+			"es-ES": "Una primera columna en la pestaña Mensajes de la pantalla Informes da el turno de cada mensaje (las partidas guardadas antes no lo dan).",
+			"ru-RU": "Первый столбец на вкладке «Сообщения» экрана отчётов показывает ход каждого сообщения (старые сохранения его не показывают)."
+		},
+		"df3a": {
+			"en-US": "Chained Path builds",
+			"fr-FR": "Chemins enchaînés",
+			"de-DE": "Verkettete Pfade",
+			"it-IT": "Percorsi concatenati",
+			"es-ES": "Caminos encadenados",
+			"ru-RU": "Цепочки путей"
+		},
+		"df3b": {
+			"en-US": "While picking the end of a Path for an engineer, Shift + click adds the line and the next line starts at its end; the click without Shift picks the last end. The engineer builds the lines one after the other. Not in network games.",
+			"fr-FR": "Pendant le choix de la fin d'un chemin pour un ingénieur, Maj + clic ajoute la ligne et la suivante commence à sa fin ; le clic sans Maj choisit la dernière fin. L'ingénieur construit les lignes l'une après l'autre. Pas en partie réseau.",
+			"de-DE": "Beim Wählen des Endes eines Pfades für einen Ingenieur fügt Umschalt + Klick die Linie hinzu, und die nächste beginnt an ihrem Ende; der Klick ohne Umschalt wählt das letzte Ende. Der Ingenieur baut die Linien nacheinander. Nicht im Netzwerkspiel.",
+			"it-IT": "Durante la scelta della fine di un percorso per un ingegnere, Maiusc + clic aggiunge la linea e la successiva inizia alla sua fine; il clic senza Maiusc sceglie l'ultima fine. L'ingegnere costruisce le linee una dopo l'altra. Non nelle partite in rete.",
+			"es-ES": "Al elegir el final de un camino para un ingeniero, Mayús + clic añade la línea y la siguiente empieza en su final; el clic sin Mayús elige el último final. El ingeniero construye las líneas una tras otra. No en partidas en red.",
+			"ru-RU": "При выборе конца пути для инженера Shift + щелчок добавляет линию, и следующая начинается с её конца; щелчок без Shift выбирает последний конец. Инженер строит линии одну за другой. Не в сетевой игре."
 		}
 	}
 }

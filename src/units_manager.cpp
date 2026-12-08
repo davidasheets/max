@@ -913,15 +913,46 @@ static void UnitsManager_Popup_InitAutoSurveySubMenu(UnitInfo* unit, struct Popu
     }
 }
 
-void UnitsManager_Popup_OnClick_Auto(ButtonID bid, UnitInfo* unit) {
-    /* Shift + Auto shortcut still works directly */
-    if (AutoUnits_IsShiftHeld()) {
-        GameManager_DeinitPopupButtons(true);
-        AutoUnits_AreaModeToggle(unit, &UnitsManager_SetAutoSurvey);
+/* Item 205: the Auto button of the bulldozer, the supply truck and the scouting units opens the same sub-menu as the
+ * surveyor's (item 173): Normal (Auto anywhere), Area (pick a work area, item 54) and Off; it took the place of Shift +
+ * Auto for the work area. \p Flag is the Auto switch of the unit, \p Set switches it.
+ */
+template <bool UnitInfo::*Flag, void (*Set)(UnitInfo*, bool)>
+static void UnitsManager_Popup_OnClick_AutoNormal(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+    unit->area_set = false;
+    Set(unit, true);
+    GameManager_UpdateInfoDisplay(unit);
+}
 
-        return;
+template <bool UnitInfo::*Flag, void (*Set)(UnitInfo*, bool)>
+static void UnitsManager_Popup_OnClick_AutoArea(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+    AutoUnits_AreaModeToggle(unit, Set);
+}
+
+template <bool UnitInfo::*Flag, void (*Set)(UnitInfo*, bool)>
+static void UnitsManager_Popup_OnClick_AutoOff(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+    Set(unit, false);
+    GameManager_UpdateInfoDisplay(unit);
+}
+
+template <bool UnitInfo::*Flag, void (*Set)(UnitInfo*, bool)>
+static void UnitsManager_Popup_InitAutoSubMenu(UnitInfo* unit, struct PopupButtons* buttons) {
+    const bool on = unit->*Flag;
+
+    UnitsManager_RegisterButton(buttons, on && !unit->area_set, _(df1f), '1',
+                                &UnitsManager_Popup_OnClick_AutoNormal<Flag, Set>);
+    UnitsManager_RegisterButton(buttons, on && unit->area_set, _(df20), '2',
+                                &UnitsManager_Popup_OnClick_AutoArea<Flag, Set>);
+
+    if (on) {
+        UnitsManager_RegisterButton(buttons, false, _(df1e), '3', &UnitsManager_Popup_OnClick_AutoOff<Flag, Set>);
     }
+}
 
+void UnitsManager_Popup_OnClick_Auto(ButtonID bid, UnitInfo* unit) {
     /* item 173: Surveyor Auto opens Normal / Area / Off sub-menu */
     GameManager_OpenPopupSubMenu(unit, &UnitsManager_Popup_InitAutoSurveySubMenu);
 }
@@ -992,18 +1023,8 @@ void UnitsManager_Popup_InitReloaders(UnitInfo* unit, struct PopupButtons* butto
 }
 
 void UnitsManager_Popup_OnClick_AutoSupply(ButtonID bid, UnitInfo* unit) {
-    GameManager_DeinitPopupButtons(true);
-
-    /* Shift + Auto (item 54): pick or remove the work area of the unit instead of toggling auto supply */
-    if (AutoUnits_IsShiftHeld()) {
-        AutoUnits_AreaModeToggle(unit, &UnitsManager_SetAutoSupply);
-
-        return;
-    }
-
-    UnitsManager_SetAutoSupply(unit, !unit->auto_supply);
-
-    GameManager_UpdateInfoDisplay(unit);
+    GameManager_OpenPopupSubMenu(
+        unit, &UnitsManager_Popup_InitAutoSubMenu<&UnitInfo::auto_supply, &UnitsManager_SetAutoSupply>);
 }
 
 void UnitsManager_SetAutoSupply(UnitInfo* unit, bool on) {
@@ -1020,18 +1041,8 @@ void UnitsManager_SetAutoSupply(UnitInfo* unit, bool on) {
 }
 
 void UnitsManager_Popup_OnClick_AutoScout(ButtonID bid, UnitInfo* unit) {
-    GameManager_DeinitPopupButtons(true);
-
-    /* Shift + Auto (item 54): pick or remove the work area of the unit instead of toggling auto scouting */
-    if (AutoUnits_IsShiftHeld()) {
-        AutoUnits_AreaModeToggle(unit, &UnitsManager_SetAutoScout);
-
-        return;
-    }
-
-    UnitsManager_SetAutoScout(unit, !unit->auto_scout);
-
-    GameManager_UpdateInfoDisplay(unit);
+    GameManager_OpenPopupSubMenu(
+        unit, &UnitsManager_Popup_InitAutoSubMenu<&UnitInfo::auto_scout, &UnitsManager_SetAutoScout>);
 }
 
 void UnitsManager_SetAutoScout(UnitInfo* unit, bool on) {
@@ -1184,13 +1195,6 @@ static void UnitsManager_Popup_InitAutoRepairSubMenu(UnitInfo* unit, struct Popu
 }
 
 void UnitsManager_Popup_OnClick_AutoRepair(ButtonID bid, UnitInfo* unit) {
-    if (AutoUnits_IsShiftHeld()) {
-        GameManager_DeinitPopupButtons(true);
-        AutoUnits_AreaModeToggle(unit, &UnitsManager_SetAutoRepair);
-
-        return;
-    }
-
     GameManager_OpenPopupSubMenu(unit, &UnitsManager_Popup_InitAutoRepairSubMenu);
 }
 
@@ -1716,18 +1720,8 @@ void UnitsManager_Popup_InitRemove(UnitInfo* unit, struct PopupButtons* buttons)
 }
 
 void UnitsManager_Popup_OnClick_AutoBulldozer(ButtonID bid, UnitInfo* unit) {
-    GameManager_DeinitPopupButtons(true);
-
-    /* Shift + Auto (item 54): pick or remove the work area of the unit instead of toggling auto bulldozer */
-    if (AutoUnits_IsShiftHeld()) {
-        AutoUnits_AreaModeToggle(unit, &UnitsManager_SetAutoBulldozer);
-
-        return;
-    }
-
-    UnitsManager_SetAutoBulldozer(unit, !unit->auto_bulldozer);
-
-    GameManager_UpdateInfoDisplay(unit);
+    GameManager_OpenPopupSubMenu(
+        unit, &UnitsManager_Popup_InitAutoSubMenu<&UnitInfo::auto_bulldozer, &UnitsManager_SetAutoBulldozer>);
 }
 
 void UnitsManager_SetAutoBulldozer(UnitInfo* unit, bool on) {

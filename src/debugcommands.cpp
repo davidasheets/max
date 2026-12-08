@@ -31,16 +31,17 @@
 #include <sstream>
 #include <vector>
 
+#include "access.hpp"
 #include "bugreport.hpp"
+#include "cargo.hpp"
+#include "complex.hpp"
+#include "enums.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
 #include "message_manager.hpp"
 #include "remote.hpp"
-#include "access.hpp"
-#include "cargo.hpp"
-#include "complex.hpp"
-#include "enums.hpp"
 #include "repairupgrade.hpp"
+#include "researchmenu.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "task.hpp"
@@ -155,7 +156,8 @@ const std::vector<DebugCommands_Rule>& DebugCommands_Rules() {
 void DebugCommands_Help() {
     DebugCommands_Message(
         "Test commands: [POS] [GOTO x y] [SELECT id] [LOG] [DEBRIS n] [DEBRISL n] [UNIT TYPE team] [CARGO n] "
-        "[HITS n] [RULE name 0/1] [RULES] [ENDTURN] [SURVEY x y r] [MARKS] [FILLCOMPLEX] [CENTER id] [BUGREPORT]");
+        "[HITS n] [RULE name 0/1] [RULES] [ENDTURN] [SURVEY x y r] [MARKS] [FILLCOMPLEX] [CENTER id] [BUGREPORT] "
+        "[RESEARCH]");
 }
 
 void DebugCommands_Pos() {
@@ -258,8 +260,8 @@ void DebugCommands_FillComplex() {
         return;
     }
 
-    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
-         it != it_end; ++it) {
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
         UnitInfo* building = it->Get();
 
         if (building->GetComplex() == complex && building->GetBaseValues()->GetAttribute(ATTRIB_STORAGE) > 0) {
@@ -275,16 +277,15 @@ void DebugCommands_FillComplex() {
 /* Centers the map view on a unit by id, to look at a specific building or unit without searching it by hand.
  */
 void DebugCommands_Center(int32_t id) {
-    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
-         it != it_end; ++it) {
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
         UnitInfo* unit = it->Get();
 
         if (unit->GetId() == id) {
             GameManager_UpdateMainMapView(MAP_VIEW_CENTER, unit->grid_x, unit->grid_y);
             GameManager_UpdateDrawBounds();
-            DebugCommands_Message(
-                std::format("Centered on {} at {},{} (shown as {},{}).", DebugCommands_UnitName(unit), unit->grid_x,
-                            unit->grid_y, unit->grid_x + 1, unit->grid_y + 1));
+            DebugCommands_Message(std::format("Centered on {} at {},{} (shown as {},{}).", DebugCommands_UnitName(unit),
+                                              unit->grid_x, unit->grid_y, unit->grid_x + 1, unit->grid_y + 1));
 
             return;
         }
@@ -332,10 +333,9 @@ void DebugCommands_Log() {
     }
 
     const auto task = unit->GetTask();
-    const std::string area_text =
-        unit->area_set ? std::format("[{},{} to {},{}]", unit->area_x0 + 1, unit->area_y0 + 1, unit->area_x1 + 1,
-                                     unit->area_y1 + 1)
-                       : std::string("none");
+    const std::string area_text = unit->area_set ? std::format("[{},{} to {},{}]", unit->area_x0 + 1, unit->area_y0 + 1,
+                                                               unit->area_x1 + 1, unit->area_y1 + 1)
+                                                 : std::string("none");
     const std::string text = std::format(
         "{} | x,y {},{} | hits {} | cargo {}/{} | speed {} | build rate {} | task {} | auto survey {} | auto "
         "bulldozer {} | auto repair {} | auto upgr {} | auto supply {} | auto scout {} | area {} | {}",
@@ -481,8 +481,8 @@ bool DebugCommands_Process(const std::string& text) {
 
     const std::string& command = tokens[0];
     static const std::vector<std::string> commands = {
-        "HELP", "POS",  "GOTO",  "SELECT",  "LOG",    "DEBRIS", "DEBRISL",     "UNIT",   "CARGO",
-        "HITS", "RULE", "RULES", "ENDTURN", "SURVEY", "MARKS",  "FILLCOMPLEX", "CENTER", "BUGREPORT"};
+        "HELP", "POS",   "GOTO",    "SELECT", "LOG",   "DEBRIS",      "DEBRISL", "UNIT",      "CARGO",   "HITS",
+        "RULE", "RULES", "ENDTURN", "SURVEY", "MARKS", "FILLCOMPLEX", "CENTER",  "BUGREPORT", "RESEARCH"};
 
     if (std::find(commands.begin(), commands.end(), command) == commands.end()) {
         /* the cheat codes and anything else */
@@ -566,6 +566,25 @@ bool DebugCommands_Process(const std::string& text) {
 
         } else {
             DebugCommands_Message("A bug report needs a game on the map.");
+        }
+
+    } else if (command == "RESEARCH") {
+        /* the Research Topics screen of the player, as the Research button of a research center opens it */
+        UnitInfo* center{nullptr};
+
+        for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+             ++it) {
+            if ((*it).team == GameManager_PlayerTeam && (*it).GetUnitType() == RESEARCH) {
+                center = it->Get();
+                break;
+            }
+        }
+
+        if (center) {
+            ResearchMenu_Menu(center);
+
+        } else {
+            DebugCommands_Message("The player has no research center.");
         }
 
     } else if (command == "RULES") {

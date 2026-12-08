@@ -34,7 +34,6 @@
 #include "autotransfer.hpp"
 #include "autounits.hpp"
 #include "buildingsets.hpp"
-#include "waypoints.hpp"
 #include "constructorblocks.hpp"
 #include "constructorseries.hpp"
 #include "controlgroups.hpp"
@@ -53,12 +52,13 @@
 #include "message_manager.hpp"
 #include "missionmanager.hpp"
 #include "missionregistry.hpp"
+#include "pathchain.hpp"
 #include "randomizer.hpp"
 #include "remote.hpp"
 #include "repairupgrade.hpp"
+#include "reportmenu.hpp"
 #include "researchbalance.hpp"
 #include "researchmenu.hpp"
-#include "reportmenu.hpp"
 #include "resource_manager.hpp"
 #include "savequeue.hpp"
 #include "sentryfire.hpp"
@@ -74,6 +74,7 @@
 #include "unitaudit.hpp"
 #include "units_manager.hpp"
 #include "unitstate.hpp"
+#include "waypoints.hpp"
 #include "world.hpp"
 
 /// \todo
@@ -641,6 +642,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         SentryFire_Clear();
         AutoTransfer_Clear();
         ConstructorSeries_Clear();
+        PathChain_Clear();
         AutoRoadBridge_Clear();
         BuildingSets_ClearActive();
         Waypoints_ClearAll();
@@ -804,6 +806,10 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
             AutoTransfer_Clear();
         }
 
+        if (extensions.contains("path_chains")) {
+            (void)PathChain_LoadState(extensions["path_chains"].dump());
+        }
+
         if (extensions.contains("constructor_series")) {
             (void)ConstructorSeries_LoadState(extensions["constructor_series"].dump());
 
@@ -840,6 +846,11 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
 
         } else {
             ResearchBalance_Clear();
+        }
+
+        /* the turns of the messages (item 206); older saves show none */
+        if (extensions.contains("message_turns")) {
+            MessageManager_LoadTurns(extensions["message_turns"].dump());
         }
 
         if (extensions.contains("report_menu")) {
@@ -884,6 +895,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         SentryFire_Clear();
         AutoTransfer_Clear();
         ConstructorSeries_Clear();
+        PathChain_Clear();
         AutoRoadBridge_Clear();
         BuildingSets_ClearActive();
         Waypoints_ClearAll();
@@ -1324,11 +1336,13 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["factory_rally"] = nlohmann::json::parse(FactoryRally_SaveState());
             extensions["auto_transfer"] = nlohmann::json::parse(AutoTransfer_SaveState());
             extensions["constructor_series"] = nlohmann::json::parse(ConstructorSeries_SaveState());
+            extensions["path_chains"] = nlohmann::json::parse(PathChain_SaveState());
             extensions["auto_road_bridge"] = nlohmann::json::parse(AutoRoadBridge_SaveState());
             extensions["building_sets_active"] = nlohmann::json::parse(BuildingSets_SaveState());
             extensions["waypoints"] = nlohmann::json::parse(Waypoints_SaveState());
             extensions["research_balance"] = nlohmann::json::parse(ResearchBalance_SaveState());
             extensions["report_menu"] = nlohmann::json::parse(ReportMenu_SaveState());
+            extensions["message_turns"] = nlohmann::json::parse(MessageManager_SaveTurns());
             extensions["sentry_buildings"] = nlohmann::json::parse(SentryFire_SaveState());
             extensions["display_buttons"] =
                 nlohmann::json::parse(DisplayMemory_SaveState(GameManager_GetDisplayState()));

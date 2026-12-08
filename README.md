@@ -539,7 +539,7 @@ before waited for the Move Units button or End Turn).
 
 Auto scouts keep out of enemy fire like the other auto units (see Auto units and enemy fire): they do not pick a
 destination that is in fire, their routes go around the squares in fire, and a scout that spots an enemy and stands in
-its fire backs off to the nearest safe square and keeps watching from there. With a work area (Shift + Auto, see Auto
+its fire backs off to the nearest safe square and keeps watching from there. With a work area (Auto, Area, see Auto
 unit areas) a scout only picks destinations inside the area and only squares inside the area count for the gain.
 
 The last seen map is not saved: after a load every square counts as never seen, so the scouts look at the map
@@ -608,8 +608,9 @@ A repair unit counts for repair on Auto repair and Auto upgrade alike.
 ### Auto unit areas
 
 Auto units of a human player (a surveyor on Auto survey, a bulldozer on Auto, a repair unit on Auto, a supply truck
-on Auto, a scout on Auto) can be restricted to a work area. Choose Area in the Auto sub-menu of a surveyor or repair unit,
-or hold Shift and press the Auto button of the popup menu (with the mouse or its key): the message box explains the mode, the map click 1 stores one corner
+on Auto, a scout on Auto) can be restricted to a work area. The Auto button of each of them opens a sub-menu: Normal
+(Auto anywhere; the repair unit has Repair, Upgrade and Both), Area and Off. Choose Area: the message box explains the
+mode, the map click 1 stores one corner
 of the area, click 2 stores the opposite one and the rectangle of the two corners is the work area (a unit that was
 off Auto goes on Auto with it at once). While the
 corners are being picked the area from the first corner to the square under the cursor is drawn on the map; a
@@ -627,8 +628,8 @@ upgradeable units inside it, auto supply only supplies builders inside it, auto 
 it and counts only squares inside it. Targets of other kinds of work
 (build, repair on order, clearing on order) are not affected, the area is the choice of the auto task alone.
 
-Shift + Auto again while the corners are being picked drops out of the picking and removes the area; the same
-removes an area that was set. The area is kept in the save files (the extension `auto_areas`) and cleared when
+Area again while the corners are being picked drops out of the picking and removes the area; Normal removes an area
+that was set. (Shift + Auto, the first way to pick an area, was removed when the sub-menus came, item 205.) The area is kept in the save files (the extension `auto_areas`) and cleared when
 the unit changes teams. The `[LOG]` debug command shows the area of the selected unit.
 
 
@@ -1138,6 +1139,7 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Panels, reports | Turn overview | `turn_overview` (0) | a summary of the last turn in the corner window, see Turn overview |
 | Panels, reports | Economy report | `economy_report` (1) | the Economy tab of the Reports screen (the numbers are still recorded), see Economy report |
 | Panels, reports | Message log filter | `message_filter` (1) | a switch for each kind of message on the Messages tab of the Reports screen and a double click that centers the map, see Message log filter (the kinds shown are kept in `message_filter_mask`) |
+| Panels, reports | Message turns | `message_turn_column` (1) | a first column with the turn of each message on the Messages tab of the Reports screen, see Message turns |
 | Panels, reports | Research details | `research_details` (1) | the turns still needed for the next level and the turns spent so far under each topic of the Research Topics screen, see Research details
 | Panels, reports | Default topic | `research_default_topic` (1) | the checkbox of each topic on the Research Topics screen that sets the default topic of new research centers, see Default research topic
 | Panels, reports | Points and Turns buttons | `research_balance_buttons` (1) | the Points and Turns buttons of the Research Topics screen that spread the research centers over the topics, see Points and Turns buttons
@@ -1162,6 +1164,8 @@ start or the end of the turn, and Queued moves).
 | Unit actions | Max Material button | `max_material_button` (1) | the Max Material button of the allocation screen of mining stations |
 | Unit actions | Connector transfer | `connector_transfer` (1) | transfer from connectors and other buildings without cargo |
 | Unit actions | Start new buildings | `start_new_buildings` (1) | new eco-spheres, research centers and gold refineries start working as soon as they are built, as if Start was pressed (the production check switches them off when the complex cannot run them); off they wait for Start as in the original game |
+| Unit actions | Chained Path builds | `chained_paths` (1) | Shift + click while picking the end of an engineer's Path adds the line and starts the next at its end, see Chained Path builds |
+| Unit actions | Exact cost transfer | `build_exact_transfer` (1) | the T boxes beside the costs in the build menu of engineers and constructors that take or give back material so the builder holds exactly the cost, see Exact cost transfer |
 | Unit actions | Default build speed | `build_rate_checkboxes` (1) | the checkboxes beside Build x1, x2 and x4 in the build menus, and the default speeds they set (`default_build_rate_builder`, `default_build_rate_factory`), see Default build speed |
 | Unit actions | Follow button | `follow_button` (1) | a Follow button in the popup menu of mobile units, see Follow (not in network games) |
 | Unit actions | Factory rally point | `factory_rally` (1) | a Rally button in the popup menu of your factories, and finished units that leave the factory by themselves and go to its rally point, see Factory rally points |
@@ -1169,6 +1173,7 @@ start or the end of the turn, and Queued moves).
 | Panel buttons | Unit cycle buttons | `cycle_buttons` (1) | the three buttons next to the unit picture that select the units of a kind one after the other, see Unit cycle buttons |
 | Panel buttons | Tasks button | `end_turn_checklist` (1) | the drop-down button left of End Turn that lists what is unfinished, see End turn checklist |
 | Panel buttons | Move units button | `move_units_button` (1) | the Move button that makes units with a move to finish move now, see Move units button |
+| Panel buttons | Watch and Fast buttons | `ai_turn_buttons` (1) | the Watch and Fast buttons left of Move that switch Watch computer turns and Fast computer turns, also during a computer turn, see Fast computer turns (not in network games) |
 | Panel buttons | Wheel scrolls lists | `wheel_scrolls_lists` (1) | the mouse wheel scrolls the lists, texts and pages of the menus, see Mouse wheel in menus |
 | Panel buttons | Random map button | `random_map_button` (1) | the Generate button of the Custom Maps screen, see Random maps |
 | Panel buttons | Map editor buttons | `map_editor_button` (1) | the Edit and Open buttons of the Custom Maps screen (and the click on the preview), see Editing maps |
@@ -1176,6 +1181,7 @@ start or the end of the turn, and Queued moves).
 | Panel buttons | Even/odd site button | `start_site_parity_button` (1) | the button under Cancel of the landing site screen that limits the sites to even or odd ones (the choice is `start_site_parity`, 0 to 2), see Landing site |
 | Panel buttons | Key list | `key_reference` (1) | the Key list button of More Preferences and the key that opens the list of all keys in a game (`hotkey_key_list`, Keys dialog), see Key list |
 | Moves | Fast computer turns | `fast_computer_turns` (1) | the computer players' turns do not wait for the clock once every human player has ended the turn, see Fast computer turns (not in network games) |
+| Moves | Watch computer turns | `watch_ai` (1) | switches Slow AI in your view and Slow & center in scan on and off together, as the Watch button and its key do, see Fast computer turns |
 | Moves | Slow AI in your view | `slow_ai_in_view` (1) | while Fast computer turns run, a computer unit that moves or fires where you can see it on your screen makes the game run at the normal speed again, see Fast computer turns (dimmed unless Fast computer turns is on) |
 | Moves | Slow & center in scan | `slow_ai_in_scan` (0) | while Fast computer turns run, an enemy unit that moves or fires inside your scan range slows the turn down and the map is centred on it, see Fast computer turns |
 | Moves | Shift movement waypoints | `shift_waypoints` (1) | Shift + click adds a move destination after the last one, see Shift waypoints |
@@ -1199,6 +1205,8 @@ The Keys... button opens every key that can be changed, on two pages.
 | Actions | Select group | `hotkey_group_select` | Alt | the key held with a digit 1 to 9 to select a control group, None switches it off |
 | Actions | Key list | `hotkey_key_list` | F9 | opens the list of all keys in a game, see Key list; dimmed while the switch `key_reference` in Controls is off |
 | Actions | Record building set | `hotkey_building_set` | F10 | starts and ends the recording of a building set, see Building sets |
+| Actions | Watch computer turns | `hotkey_watch_ai` | F11 | switches Watch computer turns, as the Watch button does |
+| Actions | Fast computer turns | `hotkey_fast_ai` | Insert | switches Fast computer turns, as the Fast button does |
 | Displays | Own Ground Ranges [color] | `hotkey_own_ground_range` | Shift | see Range circles for all units; the rows marked [color] have a color button for their circles |
 | Displays | Own Air Ranges [color] | `hotkey_own_air_range` | Shift | |
 | Displays | Own Scan Ranges [color] | `hotkey_own_scan_range` | none | |
@@ -1355,6 +1363,12 @@ block).
 With Build countdown (`build_countdown`, Displays, on by default), a building under construction shows the turns it
 still needs as a small number in the lower right corner of its site (2x2 tapes and the squares engineers build on).
 
+### Message turns
+
+With Message turns (`message_turn_column`, Displays, Panels, reports, on by default) the Messages tab of the Reports
+screen has a first column with the turn of each message. The turns are kept in saves (extension `message_turns`);
+messages of saves made before it have none.
+
 ### Message log filter
 
 The Messages tab of the Reports screen lists the last 50 messages of your team. With Message log filter on in the Displays dialog (`message_filter`, on by default, Panels, reports) a row of four switches above the list hides the kinds of message that are switched off; the switches are the same as those of the unit lists, a click turns a kind on or off and the list is built again (the selected message stays selected while its kind is shown). The kinds are told apart by what the message is about:
@@ -1502,7 +1516,7 @@ group of units with the first unit of the group as the leader, so a move order m
 units that can be grouped, as with Shift + click; the others stay in the group). Pressing Alt + digit again while the group
 is the selection centers the map on the leader. Units that are destroyed or have come under another team leave the group; a
 unit stored inside a transport or building stays in it and is selected again when it is on the map. An empty group says so
-and changes nothing. Plain digits keep pressing the buttons of the popup menu, and Shift + digit the auto work area.
+and changes nothing. Plain digits keep pressing the buttons of the popup menu.
 
 Each team has its own groups, so in a hot seat game every player has the groups of their own. The groups are saved with the
 game and work in network games too (the selection is local; selecting several units sets their orders to await the same
@@ -1532,7 +1546,7 @@ a letter:
 
 A click on the letter button opens a list of all kinds beside the unit picture: a click on a line chooses that kind,
 Shift + click adds a kind to the chosen ones or takes it out, and the arrows then step through the units of all chosen
-kinds together. A click with the right mouse button on the letter button chooses the previous kind (W, B, S, D, M, O,
+kinds together. The chosen lines are drawn pressed with black text. A click with the right mouse button on the letter button chooses the previous kind (W, B, S, D, M, O,
 N, F). A message names the kind and says how many units it has now. The choice is kept in the `cycle_category` and
 `cycle_category_mask` settings of the `PREFERENCES` section. The buttons work for the human player whose turn it is, in every
 kind of game. They can be turned off in Controls (Panel buttons, `cycle_buttons`, 1 = on, 0 = off).
@@ -1548,6 +1562,17 @@ builder has still limits the speed as before, and the speed picked in the menu i
 build key (C) repeats the speed of the last build and computer players are not affected. A training hall builds at the
 normal speed only. The checkboxes and the stored defaults can be turned off together in Controls
 (`build_rate_checkboxes`, 1 = on, 0 = off); the menus then work as in the original game.
+
+### Exact cost transfer
+
+In the build menu of engineers and constructors a small T box sits right of each cost (x1, x2 and x4). When the builder
+stands next to a complex, a click on a T takes just enough raw material from the complex, or gives what the builder holds
+beyond the cost back to it, so that the builder holds exactly the cost of that speed (an engineer building a gun turret
+ends up with 8 for x1, 16 for x2, 24 for x4), selects that speed and draws the costs again. Material given back is cut to
+the free room of the complex, so nothing is lost. A T is grey when it cannot be done: no complex next to the builder, too
+little material in it, a cost above what the builder can carry, a speed the building's turns do not allow, or the builder
+holds the cost already. The switch `build_exact_transfer` (Controls, Unit actions, 1 = on) removes the boxes; not in
+network games.
 
 ### Auto units and enemy fire
 
@@ -1744,6 +1769,19 @@ With End turn confirm (`end_turn_confirm`, Displays dialog, Warnings page, off b
 things are unfinished and asks whether to end the turn anyway; OK ends it, Cancel keeps the turn. The count is the sum
 of the checklist lines (the non-generators line, the N kind of the cycle buttons, is part of the switched off line and is not counted twice; idle factories are a hint and are not counted). The panel itself does not require the confirm switch.
 
+### Chained Path builds
+
+While you pick the end of a Path for an engineer, hold Shift and click inside the tape: the line is added to a chain and
+the next line starts at its end (its first square is the square after that end), so the tape now follows the mouse from
+there. Add as many lines as you like the same way; the click without Shift picks the end of the last line. The lines
+picked so far are framed in green. The engineer builds the first line at once and then each next line in turn: when a
+line is done it steps out of the last building onto the first square of the next line and builds that line, taking
+material from a complex next to it first when Auto transfer is on. While the engineer is selected its lines still to
+come are framed in green. Any order you give the engineer ends the chain, so does a blocked square or too little
+material (the engineer then stops as at the end of a line). Chains are kept in saves (extension `path_chains`). The switch
+`chained_paths` (Controls, Unit actions, on by default) turns it off; not in network games. Square builds and the
+constructor series are not chained.
+
 ### Move units button
 
 The Move units button (`move_units_button`, on by default, not in network games) adds a button labelled Move, made like the End Turn button too, left of the
@@ -1890,8 +1928,7 @@ frame), and go with the pick. The switch `show_other_build_lines` (Displays, Sta
 
 A scrolling list of every key of the game with its current key, in the groups Map, Game, Units and Displays: the fixed keys
 of the original game (arrows, zoom, Find, Grid, the saved views F5 to F8 with Alt to store them, the spotted enemy F1, Enter
-for End Turn, Alt+F, S, L, P and X, Shift+/ for help, the letter or digit of the buttons of a unit's menu, Shift + the digit
-of an Auto unit's button for its work area) and the keys of the Keys dialog and the quick keys, as you set them (a key that
+for End Turn, Alt+F, S, L, P and X, Shift+/ for help, the letter or digit of the buttons of a unit's menu) and the keys of the Keys dialog and the quick keys, as you set them (a key that
 is not set shows None, so does a quick key whose switch in Controls is off). The list opens from the Key list button of More
 Preferences (between Keys and AI), and in a game, on your turn, with the key `hotkey_key_list` (F9, Keys dialog, Actions
 page, or None to switch it off). The mouse wheel, the arrow buttons, the arrow, Page Up, Page Down, Home and End keys scroll
@@ -1931,7 +1968,17 @@ both modes. Network games always run at the normal speed.
 
 With Slow & center in scan (`slow_ai_in_scan`, off by default, Controls, Moves, under Fast computer turns) the turn
 also slows down while an enemy unit moves or fires anywhere inside your team's scan range, and the map is centred on it,
-also when it is off the screen.
+also when it is off the screen. While you hold the left mouse button down on the minimap, the map stays where you
+point and is not centred on the computer units; following them starts again when you let go, and the turn goes on as
+before.
+
+Watch computer turns (`watch_ai`, on by default, Controls, Moves) switches the two rows above on and off together,
+without changing them: off, the computer turns run fast all the way through. The Watch and Fast buttons of the top bar,
+left of Move (`ai_turn_buttons`, Controls, Panel buttons, on by default, not in network games), switch Watch computer
+turns and Fast computer turns, also in the middle of a computer turn: they act at once. A button is drawn pressed, with
+a green caption, while its switch is on, and a message says the new state. The keys `hotkey_watch_ai` (F11) and
+`hotkey_fast_ai` (Insert) of the Keys dialog (Actions page) do the same. To make room the Move and Tasks buttons are a
+little narrower.
 
 ### Mouse wheel in menus
 

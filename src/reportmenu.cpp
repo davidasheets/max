@@ -57,6 +57,11 @@ enum {
 };
 
 static void ReportMenu_OnClick_Units(ButtonID bid, intptr_t value);
+
+/* item 206: the width of the turn column of the Messages tab, 0 while it is switched off ("message_turn_column") */
+static int32_t ReportMenu_GetTurnColumnWidth() {
+    return ResourceManager_GetSettings()->GetNumericValue("message_turn_column", 1) != 0 ? 26 : 0;
+}
 static void ReportMenu_OnClick_Casualties(ButtonID bid, intptr_t value);
 static void ReportMenu_OnClick_Score(ButtonID bid, intptr_t value);
 static void ReportMenu_OnClick_Messages(ButtonID bid, intptr_t value);
@@ -976,7 +981,8 @@ void ReportMenu::InitMessages() {
             continue;
         }
 
-        rows = Text_SplitText((*it).GetCStr(), 100, report_screen_image->GetWidth() - 95, &row_count);
+        rows = Text_SplitText((*it).GetCStr(), 100,
+                              report_screen_image->GetWidth() - 95 - ReportMenu_GetTurnColumnWidth(), &row_count);
 
         if (rows) {
             if (!skip_new_paragraph) {
@@ -1321,6 +1327,9 @@ void ReportMenu::DrawMessages() {
 
     Text_SetFont(GNW_TEXT_FONT_5);
 
+    /* item 206: a first column with the turn of each message moves the other columns right */
+    const int32_t turn_width = ReportMenu_GetTurnColumnWidth();
+
     window_ulx = report_screen_image->GetULX() + 5;
     window_uly = report_screen_image->GetULY() + 6;
 
@@ -1350,11 +1359,20 @@ void ReportMenu::DrawMessages() {
             color = 0xA2;
         }
 
-        Text_Blit(&window.buffer[window_ulx + window_uly * window.width + 85], message_lines[i].GetCStr(),
-                  report_screen_image->GetWidth() - 95, window.width, color);
+        Text_Blit(&window.buffer[window_ulx + turn_width + window_uly * window.width + 85], message_lines[i].GetCStr(),
+                  report_screen_image->GetWidth() - 95 - turn_width, window.width, color);
 
         if (message2 && message2 != message1 &&
             (report_screen_image->GetULY() + report_screen_image->GetHeight() - window_uly) >= 38) {
+            if (turn_width > 0 && message2->GetTurn() > 0) {
+                SmartString string;
+
+                string.Sprintf(10, "%i", message2->GetTurn());
+
+                Text_TextBox(window.buffer, window.width, string.GetCStr(), window_ulx - 2, window_uly, turn_width, 32,
+                             0xA2, true);
+            }
+
             if (message2->GetUnit()) {
                 Point position = message2->GetPosition();
                 UnitInfo* unit = message2->GetUnit();
@@ -1362,18 +1380,18 @@ void ReportMenu::DrawMessages() {
 
                 string.Sprintf(10, "%i,%i", position.x + 1, position.y + 1);
 
-                Text_TextBox(window.buffer, window.width, string.GetCStr(), window_ulx + 40, window_uly, 40, 32,
-                             ReportMenu_TeamColors[unit->team], true);
+                Text_TextBox(window.buffer, window.width, string.GetCStr(), window_ulx + turn_width + 40, window_uly,
+                             40, 32, ReportMenu_TeamColors[unit->team], true);
 
                 ReportStats_DrawListItemIcon(window.buffer, window.width, unit->GetUnitType(), unit->team,
-                                             window_ulx + 16, window_uly + 16);
+                                             window_ulx + turn_width + 16, window_uly + 16);
 
             } else if (message2->GetIcon() != INVALID_ID) {
                 struct ImageSimpleHeader* sprite =
                     reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(message2->GetIcon()));
 
-                WindowManager_DecodeSimpleImage(sprite, window_ulx, window_uly + 16 - (sprite->height / 2), true,
-                                                &window);
+                WindowManager_DecodeSimpleImage(sprite, window_ulx + turn_width, window_uly + 16 - (sprite->height / 2),
+                                                true, &window);
             }
         }
 
