@@ -1,0 +1,18 @@
+{
+  "name": "p228_elim",
+  "_note": "Item 228 part 1: Vanguard and Builder as shipped (profile) at AI version 27 against Balanced, set up like the elim144_rich evolution (144x144 Rich, 250 credits, Axis Inc., Engineers Full, elimination). Builder won 59% there before AI version 27.",
+  "turns": 250,
+  "maps": ["ELIM144_GREEN_1.WRL", "ELIM144_DESERT_1.WRL", "ELIM144_CRATER_1.WRL", "ELIM144_SNOW_1.WRL"],
+  "seeds": [1, 2, 3],
+  "teams": 4,
+  "layout": "versus_first",
+  "team_defaults": {"clan": 8, "loadout": "tools/aitest/loadouts/Engineers_Full.json"},
+  "game": {"opponent": "expert", "start_gold": 250, "raw_resource": 2, "fuel_resource": 2, "gold_resource": 2,
+           "alien_derelicts": 0, "play_mode": "simultaneous", "victory_type": "elimination", "victory_limit": 400,
+           "timeout": 1800},
+  "arms": {
+    "Balanced": {"economy": "Balanced"},
+    "Vanguard": {"profile": "vanguard"},
+    "Builder": {"profile": "builder"}
+  }
+}

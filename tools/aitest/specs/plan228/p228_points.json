@@ -1,0 +1,17 @@
+{
+  "name": "p228_points",
+  "_note": "Item 228 part 2 (Commander review item 6): does Apex gain from its Commander or only from eco-sphere cover? Apex as shipped, Apex without its Commander, and Apex without its Commander but with eco-sphere cover on, each against Balanced in 150-turn points games.",
+  "turns": 150,
+  "maps": ["GREEN_3", "DESERT_6", "SNOW_2", "CRATER_3"],
+  "seeds": [1, 2, 3, 4],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {"opponent": "expert", "start_gold": 150, "raw_resource": 1, "fuel_resource": 1, "gold_resource": 1,
+           "alien_derelicts": 0, "play_mode": "simultaneous", "victory_limit": 250},
+  "arms": {
+    "Balanced": {"economy": "Balanced"},
+    "Apex": {"profile": "apex"},
+    "Apex no commander": {"profile": "apex", "commander": false},
+    "Apex no commander + cover": {"profile": "apex", "commander": false, "economy": {"ecosphere_cover": 1}}
+  }
+}
