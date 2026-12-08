@@ -33,6 +33,7 @@
 #include "autounits.hpp"
 #include "enemyrange.hpp"
 #include "game_manager.hpp"
+#include "hash.hpp"
 #include "repairupgrade.hpp"
 #include "task_manager.hpp"
 #include "transportermap.hpp"
@@ -48,6 +49,9 @@ constexpr uint64_t AutoSupply_IdleDelay{500};
 
 /* the claims of the auto supply trucks by the id of the truck, not saved: after a load the trucks claim again */
 std::map<uint16_t, uint16_t> AutoSupply_Claims;
+
+/* where the claimed unit stood when it was claimed, by the id of the claiming unit (item 208) */
+std::map<uint16_t, Point> AutoSupply_ClaimPositions;
 
 UnitInfo* AutoSupply_FindSupplyUnit(uint16_t id) {
     for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
@@ -68,6 +72,7 @@ bool AutoSupply_IsClaimedByOther(const UnitInfo* builder, const UnitInfo* unit) 
         const UnitInfo* const owner = AutoSupply_FindSupplyUnit(it->first);
 
         if (!owner || owner->hits <= 0 || !owner->auto_supply || owner->team != unit->team) {
+            AutoSupply_ClaimPositions.erase(it->first);
             it = AutoSupply_Claims.erase(it);
 
         } else {
@@ -84,6 +89,7 @@ bool AutoSupply_IsClaimedByOther(const UnitInfo* builder, const UnitInfo* unit) 
 
 void AutoSupply_Claim(const UnitInfo* unit, const UnitInfo* builder) {
     AutoSupply_Claims[unit->GetId()] = builder->GetId();
+    AutoSupply_ClaimPositions[unit->GetId()] = Point(builder->grid_x, builder->grid_y);
 }
 
 /* a builder at work that will run short of material for the item it builds: it has nothing to spare for the rest of
@@ -112,7 +118,25 @@ bool AutoSupply_IsSupplyTarget(UnitInfo* unit2) {
 void AutoSupply_Release(UnitInfo* unit) {
     if (unit) {
         AutoSupply_Claims.erase(unit->GetId());
+        AutoSupply_ClaimPositions.erase(unit->GetId());
     }
+}
+
+UnitInfo* AutoSupply_GetClaimedTarget(const UnitInfo* unit, Point* claimed_position) {
+    if (!unit) {
+        return nullptr;
+    }
+
+    const auto it = AutoSupply_Claims.find(unit->GetId());
+    const auto position = AutoSupply_ClaimPositions.find(unit->GetId());
+
+    if (it == AutoSupply_Claims.end() || position == AutoSupply_ClaimPositions.end()) {
+        return nullptr;
+    }
+
+    *claimed_position = position->second;
+
+    return Hash_UnitHash[it->second];
 }
 
 void AutoSupply_Stop(UnitInfo* unit) {
@@ -144,7 +168,10 @@ void AutoSupply_UpdateTask(UnitInfo* unit) {
     }
 }
 
-void AutoSupply_Clear() { AutoSupply_Claims.clear(); }
+void AutoSupply_Clear() {
+    AutoSupply_Claims.clear();
+    AutoSupply_ClaimPositions.clear();
+}
 
 std::string AutoSupply_SaveState() {
     json data = json::object();

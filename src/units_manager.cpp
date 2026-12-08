@@ -3446,7 +3446,15 @@ void UnitsManager_PerformAutoRepair(UnitInfo* unit) {
 void UnitsManager_PerformFollow(UnitInfo* unit) {
     if (unit->follow_target_id != Follow_NoTarget && GameManager_PlayMode != PLAY_MODE_UNKNOWN &&
         GameManager_IsActiveTurn(unit->team)) {
-        if (!UnitsManager_TeamInfo[unit->team].finished_turn) {
+        /* the moves at the end of the turn (item 79) run after the team finished its turn: a follower goes along with a
+         * followed unit that moves then (item 204)
+         */
+        const UnitInfo* const leader = Follow_GetTarget(unit);
+        const bool is_end_turn_move = GameManager_GameState == GAME_STATE_9_END_TURN && leader &&
+                                      leader->GetOrder() == ORDER_MOVE &&
+                                      leader->GetOrderState() != ORDER_STATE_EXECUTING_ORDER;
+
+        if (!UnitsManager_TeamInfo[unit->team].finished_turn || is_end_turn_move) {
             Follow_UpdateTask(unit);
 
             if (unit->GetTask()) {

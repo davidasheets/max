@@ -42,4 +42,10 @@ int32_t ResearchMenu_CalculateFactor(uint16_t team, int32_t research_topic, Reso
 void ResearchMenu_PowerOn(UnitInfo* unit);
 void ResearchMenu_PowerOff(UnitInfo* unit);
 
+/* The spread after a topic finished a level waits until the player opens the Research Topics screen or ends the turn,
+ * so that the research centers keep their "research complete" text until then (item 209).
+ */
+void ResearchMenu_RespreadIfPending(uint16_t team);
+void ResearchMenu_ClearRespreadPending();
+
 #endif /* RESEARCHMENU_HPP */

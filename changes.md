@@ -594,6 +594,12 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   that had none *(after v0.7.2; also fixed upstream: defect 290)* made the path search read outside the map (it now finds no path).
 
 ### New upstream bug fixes (post-`klei-bug-fixes.patch`, not yet sent)
+- **Heap overflow when loading a game after a game on a larger map (`AiPlayer::Init`, access violation):**
+  `AiPlayer::FileLoad` (`src/aiplayer.cpp`) allocates the computer player's `info_map` and `mine_map` with the width of
+  the loaded map but did not set `dimension_x`, the count by which `AiPlayer::Init` and the destructor free them, so it
+  kept the width of the map played before. Loading a game on a smaller map after one on a larger map, and then any other
+  game, freed past the end of the arrays (seen as a crash at the third load). `FileLoad` now sets `dimension_x`, and the
+  constructor starts it at 0.
 - **Use-after-free in `TaskClearZone::SearchMap` / `EvaluateSite` (`SIGSEGV` or heap corruption):** the computer
   player's clear-zone search runs over several ticks and keeps the unit standing on each square as a raw `UnitInfo*` in
   `ZoneSquare` (`src/zone.hpp`, held in an `ObjectArray`, so no smart pointer). When that unit was destroyed and freed

@@ -22,6 +22,7 @@
 #include "production_manager.hpp"
 
 #include <algorithm>
+#include <string>
 
 #include "access.hpp"
 #include "allocmenu.hpp"
@@ -40,6 +41,10 @@
 static bool ProductionManager_IsDying(const UnitInfo* const unit) {
     return unit->GetOrder() == ORDER_EXPLODE || unit->GetOrderState() == ORDER_STATE_DESTROY;
 }
+
+class ProductionManager;
+
+static bool ProductionManager_OptimizeOnce(ProductionManager& manager, Complex* const complex);
 
 class ProductionManager {
     uint16_t team;
@@ -74,6 +79,7 @@ class ProductionManager {
                                        const char* format1, const char* format2);
 
     friend bool ProductionManager_UpdateIndustryOrders(const uint16_t team, Complex* const complex);
+    friend bool ProductionManager_OptimizeOnce(ProductionManager& manager, Complex* const complex);
     friend void ProductionManager_OptimizeProduction(const uint16_t team, Complex* const complex, UnitInfo* const unit,
                                                      bool show_messages);
 
@@ -876,82 +882,166 @@ bool ProductionManager_UpdateIndustryOrders(const uint16_t team, Complex* const 
     return is_found;
 }
 
+static bool ProductionManager_IsShort(const Cargo& total) {
+    return total.raw < 0 || total.fuel < 0 || total.gold < 0 || total.power < 0 || total.life < 0;
+}
+
+/* One round of the original optimization. Returns false when nothing more could be switched off. */
+static bool ProductionManager_OptimizeOnce(ProductionManager& manager, Complex* const complex) {
+    manager.OptimizePowerProduction();
+
+    while (manager.total.raw < 0 || manager.total.fuel < 0 || manager.total.power < 0 || manager.total.life < 0 ||
+           manager.total.gold < 0) {
+        manager.CheckPowerNeed(0);
+
+        if (manager.total.raw < 0) {
+            manager.OptimizeCargoProduction(CARGO_MATERIALS, -manager.total.raw, false);
+        }
+
+        if (manager.total.fuel < 0) {
+            manager.OptimizeCargoProduction(CARGO_FUEL, -manager.total.fuel, false);
+        }
+
+        if (manager.total.gold < 0) {
+            manager.OptimizeCargoProduction(CARGO_GOLD, -manager.total.gold, false);
+        }
+
+        bool flag = false;
+
+        if ((manager.total.raw < 0 || manager.total.fuel < 0 || manager.total.gold < 0) &&
+            (manager.OptimizeIndustry(false) || manager.OptimizeAuxilaryIndustry(COMMTWR, false))) {
+            flag = true;
+        }
+
+        if (!flag) {
+            if (manager.total.life < 0) {
+                manager.UpdateLifeConsumption();
+            }
+
+            if (manager.total.raw < 0 || manager.total.fuel < 0 || manager.total.power < 0 || manager.total.life < 0 ||
+                manager.total.gold < 0) {
+                if ((!manager.selected_unit || !manager.ValidateIndustry(manager.selected_unit.Get(), true)) &&
+                    !manager.OptimizeAuxilaryIndustry(RESEARCH, true) &&
+                    !manager.OptimizeAuxilaryIndustry(GREENHSE, true) &&
+                    !manager.OptimizeAuxilaryIndustry(COMMTWR, true) && !manager.OptimizeIndustry(true) &&
+                    !manager.OptimizeMiningIndustry()) {
+                    /* Nothing more can be switched off. The power plants still run on fuel the complex does not
+                     * have: keep only as many as the fuel pays for, the rest go off (the original game left them
+                     * on, and their fuel was taken from an empty stock every turn).
+                     */
+                    manager.SwitchOffUnfuelledPower();
+                    Access_UpdateResourcesTotal(complex);
+
+                    return false;
+                }
+            }
+        }
+    }
+
+    manager.OptimizePowerProduction();
+    manager.OptimizePowerConsumption();
+
+    Access_UpdateResourcesTotal(complex);
+
+    return true;
+}
+
 void ProductionManager_OptimizeProduction(const uint16_t team, Complex* const complex, UnitInfo* const unit,
                                           bool show_messages) {
-    if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_REMOTE) {
+    if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_REMOTE) {
+        return;
+    }
+
+    /* A complex that keeps Max Material allocates its mines again when its power plants change (the totals are
+     * counted again at the end of each round): that can leave the complex short again, and the original then
+     * adjusted it again at the next End Turn, with a second message (bug reports 020 and 021). The rounds run here
+     * until the complex settles, and one message gives what changed in all of them.
+     */
+    static constexpr int32_t ProductionManager_RoundsMax{4};
+
+    std::string industry_text;
+    Cargo first_net_production;
+    Cargo last_net_production;
+    bool is_shown{false};
+    bool is_given_up{false};
+
+    for (int32_t round = 0; round < ProductionManager_RoundsMax; ++round) {
         Access_UpdateResourcesTotal(complex);
 
         ProductionManager manager(team, complex);
 
-        if (manager.total.raw >= 0 && manager.total.fuel >= 0 && manager.total.gold >= 0 && manager.total.power >= 0 &&
-            manager.total.life >= 0) {
-            show_messages = false;
+        if (round == 0) {
+            first_net_production = manager.prev_net_production;
+
+        } else if (!ProductionManager_IsShort(manager.total)) {
+            last_net_production = manager.prev_net_production;
+            break;
         }
+
+        const bool is_short = ProductionManager_IsShort(manager.total);
 
         manager.selected_unit = unit;
-        manager.show_messages = show_messages;
+        manager.show_messages = show_messages && is_short;
 
-        manager.OptimizePowerProduction();
+        const bool is_settled = ProductionManager_OptimizeOnce(manager, complex);
 
-        while (manager.total.raw < 0 || manager.total.fuel < 0 || manager.total.power < 0 || manager.total.life < 0 ||
-               manager.total.gold < 0) {
-            manager.CheckPowerNeed(0);
+        if (manager.show_messages) {
+            is_shown = true;
 
-            if (manager.total.raw < 0) {
-                manager.OptimizeCargoProduction(CARGO_MATERIALS, -manager.total.raw, false);
+            /* the lines of the plants switched; each round starts its text with the heading, kept once */
+            std::string text = manager.buffer;
+            const std::string heading = _(b441);
+
+            if (!industry_text.empty() && text.starts_with(heading)) {
+                text.erase(0, heading.size());
             }
 
-            if (manager.total.fuel < 0) {
-                manager.OptimizeCargoProduction(CARGO_FUEL, -manager.total.fuel, false);
-            }
+            for (size_t start = 0; start < text.size();) {
+                size_t end = text.find('\n', start);
+                end = (end == std::string::npos) ? text.size() : end + 1;
 
-            if (manager.total.gold < 0) {
-                manager.OptimizeCargoProduction(CARGO_GOLD, -manager.total.gold, false);
-            }
+                const std::string line = text.substr(start, end - start);
 
-            bool flag = false;
-
-            if ((manager.total.raw < 0 || manager.total.fuel < 0 || manager.total.gold < 0) &&
-                (manager.OptimizeIndustry(false) || manager.OptimizeAuxilaryIndustry(COMMTWR, false))) {
-                flag = true;
-            }
-
-            if (!flag) {
-                if (manager.total.life < 0) {
-                    manager.UpdateLifeConsumption();
+                if (industry_text.find(line) == std::string::npos || line == heading) {
+                    industry_text += line;
                 }
 
-                if (manager.total.raw < 0 || manager.total.fuel < 0 || manager.total.power < 0 ||
-                    manager.total.life < 0 || manager.total.gold < 0) {
-                    if ((!manager.selected_unit || !manager.ValidateIndustry(manager.selected_unit.Get(), true)) &&
-                        !manager.OptimizeAuxilaryIndustry(RESEARCH, true) &&
-                        !manager.OptimizeAuxilaryIndustry(GREENHSE, true) &&
-                        !manager.OptimizeAuxilaryIndustry(COMMTWR, true) && !manager.OptimizeIndustry(true) &&
-                        !manager.OptimizeMiningIndustry()) {
-                        /* Nothing more can be switched off. The power plants still run on fuel the complex does not
-                         * have: keep only as many as the fuel pays for, the rest go off (the original game left them
-                         * on, and their fuel was taken from an empty stock every turn).
-                         */
-                        manager.SwitchOffUnfuelledPower();
-                        Access_UpdateResourcesTotal(complex);
-
-                        return;
-                    }
-                }
+                start = end;
             }
         }
 
-        manager.OptimizePowerProduction();
-        manager.OptimizePowerConsumption();
+        last_net_production = manager.net_production;
 
-        Access_UpdateResourcesTotal(complex);
-
-        if (Remote_IsNetworkGame && GameManager_PlayerTeam == team) {
-            Remote_SendNetPacket_11(team, complex);
+        if (!is_settled) {
+            /* nothing more could be switched off: the original gave no message then */
+            is_given_up = true;
+            break;
         }
 
-        if (show_messages) {
-            manager.DrawResourceMessage();
+        if (round + 1 == ProductionManager_RoundsMax) {
+            break;
         }
+
+        /* a round that was not short was the original's only round */
+        if (!is_short) {
+            break;
+        }
+    }
+
+    if (is_given_up) {
+        return;
+    }
+
+    if (Remote_IsNetworkGame && GameManager_PlayerTeam == team) {
+        Remote_SendNetPacket_11(team, complex);
+    }
+
+    if (is_shown) {
+        ProductionManager manager(team, complex);
+
+        SDL_utf8strlcpy(manager.buffer, industry_text.c_str(), sizeof(manager.buffer));
+        manager.prev_net_production = first_net_production;
+        manager.net_production = last_net_production;
+        manager.DrawResourceMessage();
     }
 }

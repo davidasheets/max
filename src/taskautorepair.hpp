@@ -86,6 +86,10 @@ public:
 /* the repair unit no longer has a claim on a unit */
 void AutoRepair_Release(UnitInfo* unit);
 
+/* the unit the repair unit has claimed (drives to or works on), nullptr if none; \p claimed_position is where it stood
+ * when it was claimed */
+UnitInfo* AutoRepair_GetClaimedTarget(const UnitInfo* unit, Point* claimed_position);
+
 /* Auto is off for the repair unit: the player gave it an order, or the rule is off. Its task and claim are gone. */
 void AutoRepair_Stop(UnitInfo* unit);
 

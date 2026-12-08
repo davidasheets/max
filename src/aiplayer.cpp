@@ -2438,7 +2438,7 @@ void AiPlayer::UpgradeUnitType() {
 }
 
 AiPlayer::AiPlayer()
-    : attack_tasks(AttackTaskLimitMin), info_map(nullptr), mine_map(nullptr), target_location(1, 1) {}
+    : attack_tasks(AttackTaskLimitMin), dimension_x(0), info_map(nullptr), mine_map(nullptr), target_location(1, 1) {}
 
 AiPlayer::~AiPlayer() {
     if (info_map) {
@@ -4665,6 +4665,12 @@ void AiPlayer::FileLoad(SmartFileReader& file) {
     }
 
     SDL_assert(info_map == nullptr);
+
+    /* the maps below have the width of the loaded game's map; Init and the destructor free them by this count, which
+     * otherwise kept the width of the map of the game played before the load (a load after a game on a larger map
+     * freed past the end of the arrays at the next load)
+     */
+    dimension_x = ResourceManager_MapSize.x;
 
     item_count = file.ReadObjectCount();
 

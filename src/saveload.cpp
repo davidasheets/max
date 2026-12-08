@@ -57,6 +57,7 @@
 #include "remote.hpp"
 #include "repairupgrade.hpp"
 #include "researchbalance.hpp"
+#include "researchmenu.hpp"
 #include "reportmenu.hpp"
 #include "resource_manager.hpp"
 #include "savequeue.hpp"
@@ -634,6 +635,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         Follow_Clear();
         TurnSummary_Clear();
         MaxMaterial_Clear();
+        ResearchMenu_ClearRespreadPending();
         ControlGroups_Clear();
         FactoryRally_Clear();
         SentryFire_Clear();
@@ -876,6 +878,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         Follow_Clear();
         TurnSummary_Clear();
         MaxMaterial_Clear();
+        ResearchMenu_ClearRespreadPending();
         ControlGroups_Clear();
         FactoryRally_Clear();
         SentryFire_Clear();

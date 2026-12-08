@@ -25,6 +25,7 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <map>
 #include <memory>
 #include <string>
@@ -237,8 +238,29 @@ bool AutoUnits_ResumeMove(UnitInfo* unit) {
     return UnitsManager_ResumePath(unit);
 }
 
+/* the own unit an auto repair unit or supply truck has claimed and where it stood then, nullptr for other units */
+static UnitInfo* AutoUnits_GetMoveTarget(const UnitInfo* unit, Point* claimed_position) {
+    if (unit->auto_repair || unit->auto_upgrade) {
+        return AutoRepair_GetClaimedTarget(unit, claimed_position);
+    }
+
+    if (unit->auto_supply) {
+        return AutoSupply_GetClaimedTarget(unit, claimed_position);
+    }
+
+    return nullptr;
+}
+
 bool AutoUnits_CheckMoveDanger(UnitInfo* unit) {
-    if (unit->GetOrder() != ORDER_MOVE || unit->hits <= 0 || !AutoUnits_AvoidsDanger(unit)) {
+    if (unit->GetOrder() != ORDER_MOVE || unit->hits <= 0) {
+        return false;
+    }
+
+    Point claimed_position;
+    UnitInfo* const move_target = AutoUnits_GetMoveTarget(unit, &claimed_position);
+    const bool avoids_danger = AutoUnits_AvoidsDanger(unit);
+
+    if (!avoids_danger && !move_target) {
         return false;
     }
 
@@ -262,15 +284,32 @@ bool AutoUnits_CheckMoveDanger(UnitInfo* unit) {
         return false;
     }
 
-    /* enemy fire, or an area of the attack history (item 165) */
-    const bool in_fire = EnemyRange_IsSquareThreatened(unit, end);
-
-    if (end == Point(unit->grid_x, unit->grid_y) || (!in_fire && !AutoHistory_IsSquareAvoided(unit, end))) {
+    if (end == Point(unit->grid_x, unit->grid_y)) {
         return false;
     }
 
-    AILOG(log, "Auto unit at [{},{}]: the move to [{},{}] is cancelled, {} reaches it.", unit->grid_x + 1,
-          unit->grid_y + 1, end.x + 1, end.y + 1, in_fire ? "enemy fire" : "an area of the attack history");
+    /* enemy fire, or an area of the attack history (item 165) */
+    const bool in_fire = avoids_danger && EnemyRange_IsSquareThreatened(unit, end);
+    const bool avoided = avoids_danger && !in_fire && AutoHistory_IsSquareAvoided(unit, end);
+
+    /* the unit to repair, upgrade or supply moved away from the end of the move since it was chosen: the task plans a
+     * new move to where it is now before the unit sets out or goes on (item 208); a move that does not end next to
+     * the claimed unit (a refill at a complex) is left alone
+     */
+    const bool target_moved = !in_fire && !avoided && move_target && move_target->hits > 0 &&
+                              Point(move_target->grid_x, move_target->grid_y) != claimed_position &&
+                              std::abs(end.x - claimed_position.x) <= 2 && std::abs(end.y - claimed_position.y) <= 2 &&
+                              !Task_IsAdjacent(move_target, end.x, end.y);
+
+    if (!in_fire && !avoided && !target_moved) {
+        return false;
+    }
+
+    AILOG(log, "Auto unit at [{},{}]: the move to [{},{}] is cancelled, {}.", unit->grid_x + 1, unit->grid_y + 1,
+          end.x + 1, end.y + 1,
+          in_fire   ? "enemy fire reaches it"
+          : avoided ? "an area of the attack history reaches it"
+                    : "the unit it drives to has moved");
 
     ResourceManager_GetPathsManager().RemoveRequest(unit);
     unit->path = nullptr;

@@ -54,6 +54,15 @@
 #include "units_manager.hpp"
 #include "version.hpp"
 
+/* "M.A.X. Port v0.7.2 Revision ...", the same in a bug report and in one made from a crash */
+static std::string BugReport_GetVersionText() {
+    return "M.A.X. Port " GAME_VERSION_STRING
+#if defined(GAME_VERSION_REVISION)
+           " Revision " GAME_VERSION_REVISION
+#endif /* defined(GAME_VERSION_REVISION) */
+        ;
+}
+
 static const char* BugReport_GetPlayModeName() {
     switch (GameManager_PlayMode) {
         case PLAY_MODE_TURN_BASED:
@@ -173,11 +182,7 @@ static std::string BugReport_GetInfoText(const std::string& number, const std::s
 
     std::strftime(date, sizeof(date), "%Y-%m-%d %H:%M:%S", std::localtime(&now));
 
-    std::string version = "M.A.X. Port " GAME_VERSION_STRING
-#if defined(GAME_VERSION_REVISION)
-                          " Revision " GAME_VERSION_REVISION
-#endif /* defined(GAME_VERSION_REVISION) */
-        ;
+    const std::string version = BugReport_GetVersionText();
 
     /* what a turn that does not end waits for (bug report 013) */
     const std::string end_turn_wait = GameManager_DescribeEndTurnWait();
@@ -451,12 +456,12 @@ void BugReport_CheckCrashOnStartup() {
 
         info << std::format(
             "Bug report {} (from crash)\n"
-            "Game version: M.A.X. Port {}\n"
+            "Game version: {}\n"
             "Date and time: {}\n"
             "Crash file: {}\n"
             "{}"
             "\nDescribe what went wrong here:\n",
-            number_text, GAME_VERSION, timestamp, newest_name, notes);
+            number_text, BugReport_GetVersionText(), timestamp, newest_name, notes);
 
         if (!info.good()) {
             error = (folder / "info.txt").string() + ": write error";

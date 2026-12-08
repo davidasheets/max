@@ -83,6 +83,10 @@ public:
 /* the supply truck no longer has a claim on a builder */
 void AutoSupply_Release(UnitInfo* unit);
 
+/* the builder the supply truck has claimed (drives to or supplies), nullptr if none; \p claimed_position is where it
+ * stood when it was claimed */
+UnitInfo* AutoSupply_GetClaimedTarget(const UnitInfo* unit, Point* claimed_position);
+
 /* Auto is off for the supply truck: the player gave it an order, or the rule is off. Its task and claim are gone. */
 void AutoSupply_Stop(UnitInfo* unit);
 

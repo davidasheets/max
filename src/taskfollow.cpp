@@ -441,10 +441,24 @@ bool TaskFollow::IsUnreachable(Point square) {
     return std::find(unreachable.begin(), unreachable.end(), square) != unreachable.end();
 }
 
+/* Where the followed unit is going: the end of a move it is making or about to make (the followers then set out at the
+ * same time, also in the moves at the end of the turn, item 204), otherwise the square it stands on. A move that waits
+ * for the next turn or End Turn (ORDER_STATE_EXECUTING_ORDER) does not count until it goes on.
+ */
+static Point Follow_GetLeaderSquare(const UnitInfo* target) {
+    if (target->GetOrder() == ORDER_MOVE && target->GetOrderState() != ORDER_STATE_EXECUTING_ORDER &&
+        target->move_to_grid_x >= 0 && target->move_to_grid_y >= 0 &&
+        target->move_to_grid_x < ResourceManager_MapSize.x && target->move_to_grid_y < ResourceManager_MapSize.y) {
+        return Point(target->move_to_grid_x, target->move_to_grid_y);
+    }
+
+    return Point(target->grid_x, target->grid_y);
+}
+
 void TaskFollow::SetIdle() {
     const UnitInfo* const target = Follow_GetTarget(&*unit);
 
-    idle_leader = target ? Point(target->grid_x, target->grid_y) : Point(-1, -1);
+    idle_leader = target ? Follow_GetLeaderSquare(target) : Point(-1, -1);
     idle_turn = GameManager_TurnCounter;
     idle_tick = SDL_GetTicks() + Follow_IdleDelay;
 }
@@ -520,7 +534,7 @@ bool TaskFollow::Execute(UnitInfo& unit_) {
      * ORDER_MOVE; the follower plans a new move as soon as the followed unit is on another square than the one the
      * move was planned for (item 138)
      */
-    const Point leader_square(target->grid_x, target->grid_y);
+    const Point leader_square = Follow_GetLeaderSquare(target);
     const bool is_move_cut_short{unit->GetOrder() == ORDER_MOVE &&
                                  unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER && unit->path != nullptr};
 

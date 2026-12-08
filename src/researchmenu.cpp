@@ -135,7 +135,11 @@ public:
 
 const ResourceID ResearchMenu_TopicIcons[] = {I_HRDATK, I_SHOTS, I_RANGE, I_ARMOR, I_HITS, I_SPEED, I_SCAN, I_GOLD};
 
-void ResearchMenu_Menu(UnitInfo* unit) { ResearchMenu(unit->team).Run(); }
+void ResearchMenu_Menu(UnitInfo* unit) {
+    ResearchMenu_RespreadIfPending(unit->team);
+
+    ResearchMenu(unit->team).Run();
+}
 
 void ResearchMenu_UpdateResearchProgress(uint16_t team, int32_t research_topic, int32_t allocation) {
     ResearchTopic* topic;
@@ -264,6 +268,9 @@ static bool ResearchMenu_AssignTopic(UnitInfo* unit) {
 
     return unit->research_topic != topic_before;
 }
+
+/* a topic of the team finished a level and the centers are not spread again yet (item 209) */
+static bool ResearchMenu_RespreadPending[PLAYER_TEAM_MAX];
 
 /* spreads the centers of the team again while the Points or Turns button is on; true if a center got another topic */
 static bool ResearchMenu_RebalanceCenters(uint16_t team, const UnitInfo* include, const UnitInfo* exclude) {
@@ -473,9 +480,28 @@ void ResearchMenu_NewTurn(uint16_t team) {
         }
     }
 
-    /* the costs of the next level of a topic that finished one are different: the spread is done again */
-    if (level_finished && ResearchMenu_RebalanceCenters(team, nullptr, nullptr)) {
-        ResearchMenu_SendAllocation(team);
+    /* the costs of the next level of a topic that finished one are different: the spread is done again, when the
+     * player opens the research screen or ends the turn (a center moved onto or off the finished topic would lose its
+     * "research complete" text at once)
+     */
+    if (level_finished) {
+        ResearchMenu_RespreadPending[team] = true;
+    }
+}
+
+void ResearchMenu_RespreadIfPending(uint16_t team) {
+    if (team < PLAYER_TEAM_MAX && ResearchMenu_RespreadPending[team]) {
+        ResearchMenu_RespreadPending[team] = false;
+
+        if (ResearchMenu_RebalanceCenters(team, nullptr, nullptr)) {
+            ResearchMenu_SendAllocation(team);
+        }
+    }
+}
+
+void ResearchMenu_ClearRespreadPending() {
+    for (bool& pending : ResearchMenu_RespreadPending) {
+        pending = false;
     }
 }
 

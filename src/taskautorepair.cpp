@@ -33,6 +33,7 @@
 #include "autounits.hpp"
 #include "enemyrange.hpp"
 #include "game_manager.hpp"
+#include "hash.hpp"
 #include "repairupgrade.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
@@ -50,6 +51,9 @@ constexpr uint64_t AutoRepair_IdleDelay{500};
 
 /* the jobs of the auto repair units by the id of the repair unit, not saved: after a load the units claim again */
 std::map<uint16_t, uint16_t> AutoRepair_Claims;
+
+/* where the claimed unit stood when it was claimed, by the id of the claiming unit (item 208) */
+std::map<uint16_t, Point> AutoRepair_ClaimPositions;
 
 UnitInfo* AutoRepair_FindRepairUnit(uint16_t id) {
     for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
@@ -71,6 +75,7 @@ bool AutoRepair_IsClaimedByOther(const UnitInfo* target, const UnitInfo* unit) {
 
         if (!owner || owner->hits <= 0 || (!owner->auto_repair && !owner->auto_upgrade) ||
             owner->team != unit->team) {
+            AutoRepair_ClaimPositions.erase(it->first);
             it = AutoRepair_Claims.erase(it);
 
         } else {
@@ -87,6 +92,7 @@ bool AutoRepair_IsClaimedByOther(const UnitInfo* target, const UnitInfo* unit) {
 
 void AutoRepair_Claim(const UnitInfo* unit, const UnitInfo* target) {
     AutoRepair_Claims[unit->GetId()] = target->GetId();
+    AutoRepair_ClaimPositions[unit->GetId()] = Point(target->grid_x, target->grid_y);
 }
 
 /* an own builder that is actively building (or waiting to exit a finished site): skipped by auto repair/upgrade
@@ -130,7 +136,25 @@ bool AutoRepair_IsUpgradeTarget(const UnitInfo* unit2) {
 void AutoRepair_Release(UnitInfo* unit) {
     if (unit) {
         AutoRepair_Claims.erase(unit->GetId());
+        AutoRepair_ClaimPositions.erase(unit->GetId());
     }
+}
+
+UnitInfo* AutoRepair_GetClaimedTarget(const UnitInfo* unit, Point* claimed_position) {
+    if (!unit) {
+        return nullptr;
+    }
+
+    const auto it = AutoRepair_Claims.find(unit->GetId());
+    const auto position = AutoRepair_ClaimPositions.find(unit->GetId());
+
+    if (it == AutoRepair_Claims.end() || position == AutoRepair_ClaimPositions.end()) {
+        return nullptr;
+    }
+
+    *claimed_position = position->second;
+
+    return Hash_UnitHash[it->second];
 }
 
 void AutoRepair_Stop(UnitInfo* unit) {
@@ -163,7 +187,10 @@ void AutoRepair_UpdateTask(UnitInfo* unit) {
     }
 }
 
-void AutoRepair_Clear() { AutoRepair_Claims.clear(); }
+void AutoRepair_Clear() {
+    AutoRepair_Claims.clear();
+    AutoRepair_ClaimPositions.clear();
+}
 
 std::string AutoRepair_SaveState() {
     json data = json::object();

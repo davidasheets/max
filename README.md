@@ -491,7 +491,8 @@ preferences, also in campaign and scenario games and in games saved before it ex
 button is gone and repair units that were on Auto stop at their next turn.
 
 A repair unit or supply truck on Auto that cannot reach the unit it chose (its move fails or gets stuck) marks it out of
-reach and serves another unit instead of waiting. A builder or a bulldozer on a 2x2 site can be repaired, upgraded and
+reach and serves another unit instead of waiting. When the unit it drives to has moved since it was chosen, the move is
+planned again to where that unit is now before the repair unit or supply truck sets out or goes on in a new turn. A builder or a bulldozer on a 2x2 site can be repaired, upgraded and
 supplied from any square next to one of its four squares. When it waits for a builder of a line, square or series, it
 does not stand on the builder's next squares if another square next to the builder is free. Builders that are still
 building are skipped and other units served first, unless Service busy builders (`auto_repair_busy_builders`, Rules,
@@ -1762,7 +1763,8 @@ click or Escape cancels. The unit keeps the offset to the followed unit that it 
 with the followed unit; an offset of more than 6 squares is shortened to 6 along the same direction. Whenever the unit is
 ready and has movement left it drives to the square followed unit + offset. When that square is taken or cannot be reached
 the unit stands on the nearest free square around it (up to two squares away) and goes to the right square when it can.
-The follower trails the followed unit by one move: it reacts after the followed unit has moved. A unit that follows says
+While the followed unit makes a move, also a queued move that goes on at the end of the turn, the follower sets out at
+the same time for the square at the end of that move + offset; otherwise it reacts after the followed unit has moved. A unit that follows says
 "Following" and the name of the followed unit in its status line, and while it is selected a thin line (yellow, or the color of `color_follow_line`) runs from it
 to the followed unit. A chain (A follows B follows C) works; a click on a unit that follows the follower already (A follows
 B, B is to follow A) is refused with a message. A follower does not avoid enemy fire, it escorts into it on purpose.
@@ -1846,7 +1848,9 @@ off.
 
 The screen shows the new numbers at once, they count with Done. While a button is on (its state is kept for the team and in the
 save file, and a new game starts with both off) the spread is done again, with no screen open, whenever a research center is
-switched on, switched off or destroyed, and when a topic finishes a level (the next level has other costs); a center that is
+switched on, switched off or destroyed, and when a topic finishes a level (the next level has other costs; this spread
+waits until you open the Research Topics screen or end the turn, so that the centers keep their "research complete" text
+until then); a center that is
 switched on without a topic gets the default topic if there is one, else it joins the topic with most centers, and is then
 spread with the others. Changing the labs of a topic by hand (arrows or slider) turns both buttons off and the allocation stays
 as it is. The switch `research_balance_buttons` (Displays, Panels, reports) removes the buttons and stops the automatic
@@ -2005,4 +2009,7 @@ complex on Max Material: the allocation is done again whenever the fuel the comp
 station is built, switched on or off, or lost) or its mines change (a new mine, a mine switched on or off). The setting
 is kept per complex in the save file; when complexes are joined or split, the resulting complex can lose it (tick Keep
 again). Changing the
-allocation of a mine by hand clears Keep (tick it again to go back to Max Material).
+allocation of a mine by hand clears Keep (tick it again to go back to Max Material). When End Turn finds a complex short
+and switches its power plants or changes its mining, a complex on Keep is allocated again in the same step and adjusted
+until it settles, with one "Adjustments made" message for all of it (before, the next End Turn adjusted the mining a
+second time with another message).

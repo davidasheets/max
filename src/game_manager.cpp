@@ -3630,6 +3630,9 @@ void GameManager_ManageEconomy(uint16_t team) {
     GameManager_ResupplyUnits(team, &UnitsManager_StationaryUnits);
     GameManager_ResupplyUnits(team, &UnitsManager_MobileAirUnits);
 
+    /* the spread after a finished level that waited for the end of the turn (item 209) */
+    ResearchMenu_RespreadIfPending(team);
+
     for (int32_t i = 0; i < RESEARCH_TOPIC_COUNT; ++i) {
         ResearchTopic* topic = &UnitsManager_TeamInfo[team].research_topics[i];
 
