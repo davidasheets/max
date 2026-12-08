@@ -420,6 +420,13 @@ The metrics are one JSON line per team at the start of every turn and a final li
   `factory_turns` and `factory_idle_turns` (a factory not building in a turn), `research_topics` the research levels
   [attack, shots, range, armor, hits, speed, scan, cost]; with a version 2 commander `commander_use`, per output
   [times it changed the value read, times read];
+- attacks and sieges (cumulative, item 217): `turrets_destroyed` enemy turrets destroyed and `turrets_destroyed_by`
+  [artillery (artillery, rocket launcher, artillery turret), missile (missile crawler, missile boat, missile turret),
+  air, direct fire]; `buildings_destroyed` other enemy buildings; `building_damage` hit points taken from enemy
+  buildings; `attacks` the team's attack tasks [started, reached their attack zone, won (targets gone), merged into
+  another attack, dropped (removed with targets left: replaced by a higher priority target or given up)];
+  `attack_turns` the turns in which the team had an attack with units and `attack_idle_turns` those of them in which
+  the team dealt no damage (a front that stands still). The report has a table "Attacks and sieges";
 - a team with a commander writes a line `{"commander": 1, "cmd_turn", "team", "version", "inputs", "outputs"}` each time
   its policy runs (not a metrics line: it has no "turn");
 - `auto_units`, `auto_idle`: the units of the team on any Auto mode, and of those the units without a task that wait for

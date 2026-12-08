@@ -26,6 +26,8 @@
 
 #include "resourcetable.hpp"
 
+class UnitInfo;
+
 /* Autoplay: a development switch for computer-only test games (see tools/aitest and docs/plans/8b-results.md).
  *
  * It is off unless the environment variable MAX_AUTOPLAY names a JSON file with the game to play. Then the game starts
@@ -85,15 +87,28 @@ enum AutoplaySwitch : int32_t {
  * is on, and ignore attacks within a team. The counters start at 0 when the game starts or is loaded, they are not
  * saved.
  */
-void Autoplay_RecordDamage(uint16_t attacker_team, uint16_t target_team, int32_t damage);
+void Autoplay_RecordDamage(uint16_t attacker_team, uint16_t target_team, int32_t damage,
+                           const UnitInfo* target = nullptr);
+
+/* What happened to an attack task of a computer team (item 217): it started, its units first reached the attack zone,
+ * it ended with its targets gone (won), it handed its targets to another attack (merged), or it was removed with
+ * targets left (dropped: replaced by a higher priority target or given up). Each attack counts one ending.
+ */
+enum AutoplayAttackEvent : int32_t {
+    AUTOPLAY_ATTACK_STARTED,
+    AUTOPLAY_ATTACK_REACHED,
+    AUTOPLAY_ATTACK_WON,
+    AUTOPLAY_ATTACK_MERGED,
+    AUTOPLAY_ATTACK_DROPPED,
+    AUTOPLAY_ATTACK_EVENT_COUNT
+};
+void Autoplay_RecordAttack(uint16_t team, int32_t event);
 
 /* The target was destroyed by the team: counts a kill and the losses of the target's team, with its build cost, for the
  * target and the units inside it when it is a transport or hangar. \p attacker (if known) is the unit that fired and
  * \p attacker_was_seen whether the target's team saw it before the shot: they sort the builders lost by where and how
  * they died (item 121 follow-up).
  */
-class UnitInfo;
-
 /* A computer team's commander policy ran (item 170): one line with "commander": 1, the turn ("cmd_turn"), the team, the
  * policy version, its inputs and its outputs, for the analysis of training runs (docs/plans/commander-metrics.md).
  */

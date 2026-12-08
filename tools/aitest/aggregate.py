@@ -13,6 +13,11 @@ row label ended with more assets than the column label).
 Combat section: kills, kills_value, losses_value, damage_dealt and territory at the checkpoints, the mean first attack
 and first hit turn, and the value exchange ratio per label. Result files of older builds lack these keys (read as 0).
 
+Attacks and sieges (item 217): per label the sums at the end of attacks started, the shares that reached their zone,
+won (targets gone), merged into another attack and were dropped, the attack turns and the share of them without damage
+dealt (a front that stands still), enemy turrets destroyed by artillery / missile / air / direct fire, other enemy
+buildings destroyed and the mean damage dealt to buildings.
+
 Growth tables (batch SG-T): per label the mean and spread of mines, mined_raw, capacity, factories, units_combat,
 turrets and the relative asset value at each checkpoint (--checkpoints, "final" is always added). With --base LABEL the
 paired difference to the team of that label in the same (map, seed, team slot) cell is given for every other label
@@ -40,7 +45,13 @@ FIELDS = ["asset_value", "capacity", "mines", "factories", "units_built", "build
           "constructors", "engineers", "builders_idle", "ecospheres", "turns_left", "power_short", "turn_ms",
           "kills", "kills_value", "losses_value", "damage_dealt", "first_attack_turn", "first_hit_turn", "territory",
           "mines_lost", "builders_lost", "builders_lost_far", "builders_lost_working", "builders_lost_seen", "builders_lost_to_turrets",
-          "builders_lost_to_air", "builders_lost_constructors", "builders_lost_distance_sum"]
+          "builders_lost_to_air", "builders_lost_constructors", "builders_lost_distance_sum",
+          "turrets_destroyed", "turrets_by_artillery", "turrets_by_missile", "turrets_by_air", "turrets_by_direct",
+          "buildings_destroyed", "building_damage", "attacks_started", "attacks_reached", "attacks_won",
+          "attacks_merged", "attacks_dropped", "attack_turns", "attack_idle_turns"]
+# the arrays of the metrics lines, written as one field per entry
+ARRAYS = {"turrets_destroyed_by": ["turrets_by_artillery", "turrets_by_missile", "turrets_by_air", "turrets_by_direct"],
+          "attacks": ["attacks_started", "attacks_reached", "attacks_won", "attacks_merged", "attacks_dropped"]}
 COMBAT = ["kills", "kills_value", "losses_value", "damage_dealt", "territory", "mines_lost", "builders_lost",
           "builders_lost_far", "builders_lost_seen", "builders_lost_to_turrets"]
 # David's mine counts on Rich resources: (map kind, turn) -> mines
@@ -63,7 +74,8 @@ def load_game(jsonl_path):
                     row = json.loads(line)
                 except ValueError:
                     continue
-                if not row.get("config"):  # the config lines of Part A1 hold no metrics
+                # the config lines of Part A1 and the commander trace lines hold no metrics
+                if not row.get("config") and not row.get("commander"):
                     rows.append(row)
     if not any(r.get("final") for r in rows):
         return None
@@ -79,6 +91,9 @@ def checkpoint_rows(rows):
         r = dict(r)
         r["capacity"] = r["capacity_raw"] + r["capacity_fuel"] + r["capacity_gold"]
         r["turrets"] = r["turrets_gun"] + r["turrets_aa"] + r["turrets_missile"] + r["turrets_artillery"]
+        for key, names in ARRAYS.items():
+            for name, value in zip(names, r.get(key) or []):
+                r[name] = value
         for key in FIELDS:  # games of older builds lack the new fields
             r.setdefault(key, 0)
         if r.get("final"):
@@ -288,6 +303,24 @@ def main():
         kv = sum(stats[label].get(("kills_value", "final"), []))
         lv = sum(stats[label].get(("losses_value", "final"), []))
         out.append("| %s | %d | %d | %s |" % (label, kv, lv, "%.2f" % (kv / lv) if lv else "-"))
+    out.append("\n### Attacks and sieges (sums at the end over the team-games)\n")
+    out.append("| %s | team-games | attacks | reached | won | merged | dropped | attack turns | idle | turrets destroyed "
+               "(art/msl/air/direct) | buildings destroyed | building damage (mean) |" % args.group)
+    out.append("|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for label in labels:
+        total = {f: sum(stats[label].get((f, "final"), [])) for f in FIELDS}
+        n = len(stats[label].get(("attacks_started", "final"), []))
+        started = total["attacks_started"]
+
+        def share(v, of):
+            return "%.0f%%" % (100.0 * v / of) if of else "-"
+
+        out.append("| %s | %d | %d | %s | %s | %s | %s | %d | %s | %d (%d/%d/%d/%d) | %d | %.0f |" % (
+            label, n, started, share(total["attacks_reached"], started), share(total["attacks_won"], started),
+            share(total["attacks_merged"], started), share(total["attacks_dropped"], started), total["attack_turns"],
+            share(total["attack_idle_turns"], total["attack_turns"]), total["turrets_destroyed"],
+            total["turrets_by_artillery"], total["turrets_by_missile"], total["turrets_by_air"],
+            total["turrets_by_direct"], total["buildings_destroyed"], total["building_damage"] / n if n else 0))
     if args.base:
         paired_table(games, args.base, labels, out, [cp for cp in CHECKPOINTS if cp != "final"] + ["final"])
     out.append("\n### Survival and rank at the end\n")

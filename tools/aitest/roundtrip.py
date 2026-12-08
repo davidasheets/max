@@ -33,7 +33,9 @@ NOT_SAVED = {"kills", "kills_value", "losses_value", "damage_dealt", "first_atta
              "builders_lost", "builders_lost_far", "builders_lost_working", "builders_lost_seen",
              "builders_lost_to_turrets", "builders_lost_to_air", "builders_lost_constructors",
              "builders_lost_distance_sum", "offer_limit_units", "round_limit_turns", "attacks_held_margin", "attacks_held_gather",
-             "switch_uses", "label", "wall_ms", "turn_ms"}
+             "units_built_class", "build_rates", "factory_turns", "factory_idle_turns", "commander_use",
+             "turrets_destroyed", "turrets_destroyed_by", "buildings_destroyed", "building_damage", "attacks",
+             "attack_turns", "attack_idle_turns", "switch_uses", "label", "wall_ms", "turn_ms"}
 
 
 def load_game(args):

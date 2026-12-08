@@ -1857,7 +1857,7 @@ void UnitInfo::AttackUnit(UnitInfo* enemy, int32_t attack_potential, int32_t dir
 
         /* the damage in material, for computer players that hold a grudge */
         if (enemy->team != team) {
-            Autoplay_RecordDamage(enemy->team, team, attack_damage);
+            Autoplay_RecordDamage(enemy->team, team, attack_damage, this);
             AiCommander_RecordDamage(this, attack_damage);
 
             /* the "under attack" marks of the minimap (item 114) */

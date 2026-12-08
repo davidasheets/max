@@ -68,6 +68,7 @@
 #include "settings.hpp"
 #include "task.hpp"
 #include "task_manager.hpp"
+#include "taskattack.hpp"
 #include "taskautoscout.hpp"
 #include "taskfollow.hpp"
 #include "teamunits.hpp"
@@ -241,11 +242,31 @@ struct AutoplayCombat {
     std::array<int64_t, 3> build_rates{};
     int64_t factory_turns{0};
     int64_t factory_idle_turns{0};
+    /* attacks and sieges (item 217): enemy turrets destroyed, also by what (artillery, missile, air, direct fire),
+     * other enemy buildings destroyed, damage dealt to enemy buildings, the attack tasks by AutoplayAttackEvent, and
+     * the turns in which the team had an attack with units (attack_turns) and of those the turns without any damage
+     * dealt by the team (attack_idle_turns: a front that stands still)
+     */
+    int64_t turrets_destroyed{0};
+    std::array<int64_t, 4> turrets_destroyed_by{};
+    int64_t buildings_destroyed{0};
+    int64_t building_damage{0};
+    std::array<int64_t, AUTOPLAY_ATTACK_EVENT_COUNT> attacks{};
+    int64_t attack_turns{0};
+    int64_t attack_idle_turns{0};
+    /* the damage dealt when the attack turns were last counted */
+    int64_t damage_at_turn{0};
 };
+
+/* the turn the attack turns were last counted, see Autoplay_CountAttackTurns() */
+int32_t Autoplay_AttackTurn{-1};
 
 std::array<AutoplayCombat, PLAYER_TEAM_MAX> Autoplay_Combat{};
 
-void Autoplay_ResetCombat() { Autoplay_Combat.fill(AutoplayCombat{}); }
+void Autoplay_ResetCombat() {
+    Autoplay_Combat.fill(AutoplayCombat{});
+    Autoplay_AttackTurn = -1;
+}
 
 [[noreturn]] void Autoplay_Exit(int32_t code) {
     if (Autoplay_Output) {
@@ -1520,6 +1541,13 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     line["build_rates"] = Autoplay_Combat[team].build_rates;
     line["factory_turns"] = Autoplay_Combat[team].factory_turns;
     line["factory_idle_turns"] = Autoplay_Combat[team].factory_idle_turns;
+    line["turrets_destroyed"] = Autoplay_Combat[team].turrets_destroyed;
+    line["turrets_destroyed_by"] = Autoplay_Combat[team].turrets_destroyed_by;
+    line["buildings_destroyed"] = Autoplay_Combat[team].buildings_destroyed;
+    line["building_damage"] = Autoplay_Combat[team].building_damage;
+    line["attacks"] = Autoplay_Combat[team].attacks;
+    line["attack_turns"] = Autoplay_Combat[team].attack_turns;
+    line["attack_idle_turns"] = Autoplay_Combat[team].attack_idle_turns;
 
     {
         std::array<int64_t, RESEARCH_TOPIC_COUNT> levels{};
@@ -1709,9 +1737,50 @@ std::vector<int32_t> Autoplay_AliveAssets;
 /* turns in a row in which the leader had the early stop lead */
 int32_t Autoplay_LeadTurns{0};
 
+/* Once per turn, before the metrics: a team with an attack that has units (a leader) counts an attack turn, and an idle
+ * one when it dealt no damage since the last count.
+ */
+static void Autoplay_CountAttackTurns(int32_t turn) {
+    if (turn == Autoplay_AttackTurn) {
+        return;
+    }
+
+    std::array<bool, PLAYER_TEAM_MAX> attacking{};
+
+    for (auto it = TaskManager.GetTasksOfType(TaskType_TaskAttack).Begin(),
+              it_end = TaskManager.GetTasksOfType(TaskType_TaskAttack).End();
+         it != it_end; ++it) {
+        const TaskAttack* attack = dynamic_cast<const TaskAttack*>(it->Get());
+
+        if (attack && attack->GetTeam() < PLAYER_TEAM_MAX && attack->HasLeader()) {
+            attacking[attack->GetTeam()] = true;
+        }
+    }
+
+    for (int32_t team = 0; team < PLAYER_TEAM_MAX; ++team) {
+        AutoplayCombat& combat = Autoplay_Combat[team];
+
+        if (Autoplay_AttackTurn >= 0 && attacking[team]) {
+            ++combat.attack_turns;
+
+            if (combat.damage_dealt == combat.damage_at_turn) {
+                ++combat.attack_idle_turns;
+            }
+        }
+
+        combat.damage_at_turn = combat.damage_dealt;
+    }
+
+    Autoplay_AttackTurn = turn;
+}
+
 /* the teams that still have units */
 int32_t Autoplay_WriteMetrics(int32_t turn, bool is_final) {
     int32_t teams_alive{0};
+
+    if (!is_final) {
+        Autoplay_CountAttackTurns(turn);
+    }
 
     Autoplay_AliveAssets.clear();
 
@@ -1997,7 +2066,17 @@ int32_t Autoplay_GetSwitch(uint16_t team, AutoplaySwitch id, int32_t normal) {
     return Autoplay_Config.teams[team].switch_values[id];
 }
 
-void Autoplay_RecordDamage(uint16_t attacker_team, uint16_t target_team, int32_t damage) {
+/* enemy turrets and buildings for the siege metrics (item 217): stationary units that are not ground cover or mines */
+static bool Autoplay_IsTurret(ResourceID type) {
+    return type == GUNTURRT || type == ANTIAIR || type == ARTYTRRT || type == ANTIMSSL;
+}
+
+static bool Autoplay_IsBuilding(const UnitInfo* unit) {
+    return (unit->flags & STATIONARY) && !(unit->flags & GROUND_COVER) && unit->GetUnitType() != LANDMINE &&
+           unit->GetUnitType() != SEAMINE;
+}
+
+void Autoplay_RecordDamage(uint16_t attacker_team, uint16_t target_team, int32_t damage, const UnitInfo* target_unit) {
     if (!Autoplay_IsOn() || attacker_team == target_team || attacker_team >= PLAYER_TEAM_MAX ||
         target_team >= PLAYER_TEAM_MAX || damage <= 0) {
         return;
@@ -2008,12 +2087,22 @@ void Autoplay_RecordDamage(uint16_t attacker_team, uint16_t target_team, int32_t
 
     attacker.damage_dealt += damage;
 
+    if (target_unit && Autoplay_IsBuilding(target_unit)) {
+        attacker.building_damage += damage;
+    }
+
     if (attacker.first_attack_turn == 0) {
         attacker.first_attack_turn = GameManager_TurnCounter;
     }
 
     if (target.first_hit_turn == 0) {
         target.first_hit_turn = GameManager_TurnCounter;
+    }
+}
+
+void Autoplay_RecordAttack(uint16_t team, int32_t event) {
+    if (Autoplay_IsOn() && team < PLAYER_TEAM_MAX && event >= 0 && event < AUTOPLAY_ATTACK_EVENT_COUNT) {
+        ++Autoplay_Combat[team].attacks[event];
     }
 }
 
@@ -2081,6 +2170,32 @@ static void Autoplay_CountKill(uint16_t attacker_team, const UnitInfo* target, c
     ++Autoplay_Combat[attacker_team].kills;
     Autoplay_Combat[attacker_team].kills_value += value;
     Autoplay_Combat[target->team].losses_value += value;
+
+    /* sieges (item 217): turrets by what destroyed them (the units inside a destroyed building have no attacker) */
+    if (attacker && Autoplay_IsBuilding(target)) {
+        AutoplayCombat& combat = Autoplay_Combat[attacker_team];
+
+        if (Autoplay_IsTurret(target->GetUnitType())) {
+            const ResourceID by = attacker->GetUnitType();
+            int32_t kind = 3;
+
+            if (attacker->flags & MOBILE_AIR_UNIT) {
+                kind = 2;
+
+            } else if (by == MISSLLCH || by == MSSLBOAT || by == ANTIMSSL) {
+                kind = 1;
+
+            } else if (by == ARTILLRY || by == ROCKTLCH || by == ARTYTRRT) {
+                kind = 0;
+            }
+
+            ++combat.turrets_destroyed;
+            ++combat.turrets_destroyed_by[kind];
+
+        } else {
+            ++combat.buildings_destroyed;
+        }
+    }
 
     switch (target->GetUnitType()) {
         case MININGST: {

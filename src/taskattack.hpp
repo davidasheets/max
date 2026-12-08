@@ -70,6 +70,12 @@ class TaskAttack : public Task {
     const UnitInfo* fire_target{nullptr};
     int32_t fire_turn{-1};
     int32_t defenders_fire{0};
+    /* the test metrics of attacks (item 217): the zone reach and the ending are counted once */
+    bool reach_recorded{false};
+    bool end_recorded{false};
+
+    void RecordReach();
+    void RecordEnd(int32_t event);
 
     int32_t GetAttackMargin() const;
     bool IsUnitInAssaultRange(UnitInfo* unit);
@@ -109,6 +115,8 @@ class TaskAttack : public Task {
 
 public:
     bool IsReleasedThisTurn(UnitInfo* unit) const;
+    /* the attack has units under a leader (test metrics, item 217) */
+    [[nodiscard]] bool HasLeader() const { return leader != nullptr; }
     TaskAttack(SpottedUnit* spotted_unit, uint16_t task_priority);
     ~TaskAttack();
 

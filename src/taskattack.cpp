@@ -32,6 +32,7 @@
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "attack_census.hpp"
+#include "autoplay.hpp"
 #include "continent.hpp"
 #include "game_manager.hpp"
 #include "randomizer.hpp"
@@ -311,6 +312,8 @@ void TaskAttack::AddUnit(UnitInfo& unit) {
 
 void TaskAttack::Init() {
     access_flags = MOBILE_AIR_UNIT | MOBILE_SEA_UNIT | MOBILE_LAND_UNIT;
+
+    Autoplay_RecordAttack(m_team, AUTOPLAY_ATTACK_STARTED);
 
     TaskManager.AppendTask(primary_targets[0]);
 
@@ -601,7 +604,25 @@ bool TaskAttack::Execute(UnitInfo& unit) {
     return result;
 }
 
+void TaskAttack::RecordReach() {
+    if (!reach_recorded) {
+        reach_recorded = true;
+
+        Autoplay_RecordAttack(m_team, AUTOPLAY_ATTACK_REACHED);
+    }
+}
+
+void TaskAttack::RecordEnd(int32_t event) {
+    if (!end_recorded) {
+        end_recorded = true;
+
+        Autoplay_RecordAttack(m_team, event);
+    }
+}
+
 void TaskAttack::RemoveSelf() {
+    RecordEnd(AUTOPLAY_ATTACK_DROPPED);
+
     if (support_attack_task) {
         support_attack_task->RemoveSelf();
     }
@@ -1010,6 +1031,8 @@ bool TaskAttack::EvaluateLandAttack() {
 
 void TaskAttack::Finish() {
     AILOG(log, "Task Attack: finish.");
+
+    RecordEnd(AUTOPLAY_ATTACK_WON);
 
     if (support_attack_task) {
         support_attack_task->RemoveSelf();
@@ -1516,6 +1539,7 @@ bool TaskAttack::MoveUnit(Task* task, UnitInfo* unit, Point site, int32_t cautio
 
                             } else {
                                 attack_zone_reached = true;
+                                RecordReach();
 
                                 EvaluateAttackReadiness();
                                 ChooseFirstTarget();
@@ -1695,6 +1719,7 @@ bool TaskAttack::MoveReconUnit(int32_t caution_level) {
 
             if (leader->grid_x == site.x && leader->grid_y == site.y) {
                 attack_zone_reached = true;
+                RecordReach();
 
                 EvaluateAttackReadiness();
                 ChooseFirstTarget();
@@ -2455,6 +2480,7 @@ void TaskAttack::AssessEnemyUnits() {
 
                     secondary_targets.Clear();
 
+                    RecordEnd(AUTOPLAY_ATTACK_MERGED);
                     Finish();
 
                     return;
