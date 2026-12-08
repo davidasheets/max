@@ -206,7 +206,12 @@ s (`AITEST_REFRESH`, `--refresh`); when the output goes to a pipe or a file the 
 writes to a terminal), `AITEST_TTY=0` switches it off. Every line, and the block every 300 s, also goes with the time to
 a plain log for `tail -f`: `status.log` of the training (the folder above `gen_NNN`, with `state.json`) for
 `train_commander.py` and `evolve.py`, `DIR/status.log` for other runs, or the file `AITEST_STATUS_LOG` names
-(`tools/aitest/status.py`). The timeout of a
+(`tools/aitest/status.py`). Each `done` line gives the turns the game played (`230 of 230 turns`) and, like the second
+line of the block, the time left and the finish time of the run, estimated from the seconds per game turn of the games
+that finished; under `train_commander.py` and `evolve.py` also of the whole training or search (the mean time of the
+last 5 generations or rounds times those left; before the first one finished, that many runs as long as this one; a
+search with `until_stable` counts up to its cap). They print the same estimate after each generation or round. A parent
+script passes it with `AITEST_AFTER_SECONDS` or `AITEST_AFTER_RUNS` and `AITEST_AFTER_LABEL`. The timeout of a
 game is 3 x turns x `AITEST_SEC_PER_TURN` x teams / 4 seconds (default 1: 450 s for 4 teams and 900 s for 8 teams of
 150 turns).
 

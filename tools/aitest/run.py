@@ -28,7 +28,7 @@ import subprocess
 import sys
 import time
 
-from status import Status, env_float
+from status import Status, after_seconds, env_float, format_eta
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -54,6 +54,25 @@ def read_ai_version():
               file=sys.stderr)
         sys.exit(2)
     return int(match.group(1))
+
+
+def final_turn(path):
+    """the turn of the final records of a metrics file (the turn the game ended in), or None"""
+    try:
+        with open(path, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            size = f.tell()
+            f.seek(max(0, size - 64 * 1024))
+            lines = f.read().decode("utf-8", errors="replace").splitlines()
+    except OSError:
+        return None
+    for line in reversed(lines):
+        if '"final":1' in line.replace(" ", ""):
+            try:
+                return int(json.loads(line)["turn"])
+            except (ValueError, KeyError, TypeError):
+                return None
+    return None
 
 
 def result_version(path):
@@ -324,14 +343,51 @@ def running_games(running):
     return games
 
 
+class Estimate:
+    """the time left of a run from the games that finished: seconds per game turn (finished games' seconds over their
+    turns), so games of different lengths count right; a parent script's time after the run (status.after_seconds)"""
+
+    def __init__(self, jobs):
+        self.jobs = max(1, jobs)
+        self.seconds = 0.0
+        self.turns = 0
+        self.started = time.time()
+
+    def add(self, seconds, turns):
+        self.seconds += seconds
+        self.turns += max(1, turns)
+
+    def left(self, todo, running):
+        """seconds until the run ends, or None before the first game finished"""
+        if not self.turns:
+            return None
+        rate = self.seconds / self.turns
+        running_left = [max(0.0, g["turns"] * rate - (time.time() - g["start"])) for g in running]
+        work = sum(c.get("turns", 100) * rate for c in todo) + sum(running_left)
+        if not todo:
+            return max(running_left) if running_left else 0.0
+        return max(work / self.jobs, max(running_left) if running_left else 0.0)
+
+    def text(self, todo, running):
+        left = self.left(todo, running)
+        if left is None:
+            return "estimate after the first game"
+        line = "this run: " + format_eta(left)
+        after = after_seconds(time.time() - self.started + left)
+        if after is not None:
+            line += "; %s: %s" % (os.environ.get("AITEST_AFTER_LABEL") or "all", format_eta(left + after))
+        return line
+
+
 def run_games(args, todo, running, out_dir, homes_dir, version, counts, status):
     failures = 0
     done = 0
     expected = len(todo)
+    estimate = Estimate(args.jobs)
     while todo or running:
         if running:
             status.tick(lambda: running_games(running), expected, counts["done"] - counts["failed"], counts["failed"],
-                        len(todo))
+                        len(todo), eta_fn=lambda: estimate.text(todo, running))
         # games of other run.py instances (or left over) count too: a game grows to 2-5 GB, three at once were killed
         # by the memory limit (OOM) of the machine
         while todo and len(running) < args.jobs and count_game_processes() < args.jobs:
@@ -395,7 +451,13 @@ def run_games(args, todo, running, out_dir, homes_dir, version, counts, status):
                 result = os.path.join(out_dir, game["id"] + ".jsonl")
                 shutil.copyfile(game["out"], result + ".tmp")
                 os.replace(result + ".tmp", result)
-                status.line("done %s in %d s (%d/%d)" % (game["id"], elapsed, done, done + len(todo) + len(running)))
+                estimate.add(elapsed, game["turns"])
+                turn = final_turn(result)
+                # the final records carry the turn after the last one played
+                played = ("%d of %d turns" % (max(0, turn - 1), game["turns"])) if turn is not None else "%d turns" % game["turns"]
+                status.line("done %s in %d s, %s (%d/%d), %s" % (game["id"], elapsed, played, done,
+                                                                done + len(todo) + len(running),
+                                                                estimate.text(todo, running)))
                 if not os.environ.get("AITEST_KEEP_HOMES"):
                     shutil.rmtree(game["home"], ignore_errors=True)
     return failures, done

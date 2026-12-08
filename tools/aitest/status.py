@@ -22,6 +22,40 @@ import time
 ERASE = "\x1b[J"
 
 
+def format_duration(seconds):
+    """1h23m, 12m, 45s"""
+    seconds = max(0, int(seconds))
+    if seconds >= 3600:
+        return "%dh%02dm" % (seconds // 3600, seconds % 3600 // 60)
+    if seconds >= 60:
+        return "%dm" % (seconds // 60)
+    return "%ds" % seconds
+
+
+def format_finish(seconds):
+    """the clock time a span from now ends: 14:05, or Wed 14:05 when it is not today"""
+    end = time.time() + max(0, seconds)
+    if time.strftime("%Y%m%d", time.localtime(end)) == time.strftime("%Y%m%d"):
+        return time.strftime("%H:%M", time.localtime(end))
+    return time.strftime("%a %H:%M", time.localtime(end))
+
+
+def format_eta(seconds):
+    """time left and finish time, e.g. 1h23m left, done ~14:05"""
+    return "%s left, done ~%s" % (format_duration(seconds), format_finish(seconds))
+
+
+def after_seconds(run_total):
+    """the time a parent script (train_commander.py, evolve.py) expects after this run, from its environment:
+    AITEST_AFTER_SECONDS (known seconds) plus AITEST_AFTER_RUNS runs as long as this one (run_total seconds); None when
+    neither is set"""
+    known = env_float("AITEST_AFTER_SECONDS", -1.0)
+    runs = env_float("AITEST_AFTER_RUNS", -1.0)
+    if known < 0 and runs < 0:
+        return None
+    return max(0.0, known) + max(0.0, runs) * max(0.0, run_total or 0.0)
+
+
 def cursor_up(lines):
     return "\x1b[%dA" % lines if lines > 0 else ""
 
@@ -74,11 +108,14 @@ class Status:
 
     # -- the block ---------------------------------------------------------------------------------------------------
 
-    def block(self, games, expected, done, failed, waiting):
-        """the lines of the block; games are dicts with id, turn (or None), turns, seconds (in the turn), total"""
+    def block(self, games, expected, done, failed, waiting, eta=""):
+        """the lines of the block; games are dicts with id, turn (or None), turns, seconds (in the turn), total; eta
+        is the estimate line of the run (run.py) or empty"""
         short = lambda gid: gid[len(self.name) + 1:] if gid.startswith(self.name + "_") else gid
         lines = ["[%s] %s: %d expected, %d done, %d running, %d failed, %d waiting" % (
             time.strftime("%H:%M:%S"), self.name, expected, done, len(games), failed, waiting)]
+        if eta:
+            lines.append("    " + eta)
         for game in sorted(games, key=lambda g: -g["seconds"]):
             where = "turn %3d of %d" % (game["turn"], game["turns"]) if game["turn"] is not None else "starting"
             mark = "  STUCK?" if game["seconds"] >= self.stuck else ""
@@ -86,15 +123,15 @@ class Status:
                 short(game["id"]), where, game["seconds"], game["total"], mark))
         return lines
 
-    def tick(self, games_fn, expected, done, failed, waiting, force=False):
+    def tick(self, games_fn, expected, done, failed, waiting, force=False, eta_fn=None):
         """called often; draws the block when it is due. games_fn() gives the running games (it reads their files,
-        so it is called only when something is drawn)"""
+        so it is called only when something is drawn), eta_fn() the estimate line"""
         now = time.time()
         progress_due = self.progress > 0 and now - self.last_progress >= self.progress
         refresh_due = self.live and (force or now - self.last_refresh >= self.refresh)
         if not progress_due and not refresh_due:
             return
-        lines = self.block(games_fn(), expected, done, failed, waiting)
+        lines = self.block(games_fn(), expected, done, failed, waiting, eta_fn() if eta_fn else "")
         if progress_due:
             self.last_progress = now
             self.write_log("\n".join(lines))

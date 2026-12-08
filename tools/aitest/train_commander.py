@@ -38,6 +38,7 @@ RESULTS = os.path.join(HERE, "results", "commander")
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 import run as aitest_run
+import status
 
 PARAM_COUNT = 32 * 24 + 24 + 24 * 16 + 16  # 1192 (version 1)
 INPUT_SIZES = {1: 32, 2: 74}
@@ -139,8 +140,9 @@ def read_team_finals(path):
     return finals, traces
 
 
-def run_experiment(games, out_dir, args):
-    """plays the games with run.py; returns its exit status (0 all played, 1 some failed)"""
+def run_experiment(games, out_dir, args, after=None):
+    """plays the games with run.py; returns its exit status (0 all played, 1 some failed). after: the training's time
+    after this experiment for run.py's estimate line ({"seconds": s} or {"runs": n}, see status.after_seconds)"""
     os.makedirs(out_dir, exist_ok=True)
     exp_path = os.path.join(out_dir, "experiment.json")
     with open(exp_path, "w") as f:
@@ -148,7 +150,23 @@ def run_experiment(games, out_dir, args):
     cmd = [sys.executable, os.path.join(HERE, "run.py"), exp_path, "--out", out_dir, "--jobs", str(args.jobs)]
     if args.binary:
         cmd += ["--binary", os.path.abspath(args.binary)]
-    return subprocess.call(cmd)
+    env = dict(os.environ, AITEST_AFTER_LABEL="training")
+    for key in ("AITEST_AFTER_SECONDS", "AITEST_AFTER_RUNS"):
+        env.pop(key, None)
+    if after and "seconds" in after:
+        env["AITEST_AFTER_SECONDS"] = "%.0f" % after["seconds"]
+    elif after and "runs" in after:
+        env["AITEST_AFTER_RUNS"] = "%.2f" % after["runs"]
+    return subprocess.call(cmd, env=env)
+
+
+def training_after(state, gens_after):
+    """the time the training needs after the current generation: the mean wall time of the last 5 generations
+    (validation included) times the generations left, or, before the first one finished, that many runs"""
+    recent = state.get("gen_seconds", [])[-5:]
+    if recent:
+        return {"seconds": gens_after * sum(recent) / len(recent)}
+    return {"runs": gens_after}
 
 
 def check_binary_version(game_template, out_root, args, ai_version):
@@ -431,7 +449,7 @@ def main():
         reg = regimes[w % len(regimes)]
         val_worlds.append((w, reg, reg["maps"][(w // len(regimes)) % len(reg["maps"])], vrng.randint(1, 99999999)))
 
-    def validate(params, label):
+    def validate(params, label, after=None):
         """the policy and the base arm without a commander against Balanced on the validation worlds; returns the
         mean paired fitness difference, its standard error and the number of worlds"""
         vdir = os.path.join(out_root, "validation")
@@ -445,7 +463,7 @@ def main():
                 games.append(make_game(f"val_{label}_w{w:02d}_p{swap}", reg, world, seed, cand, yardstick, swap))
                 # the arm without a commander is the same every time: run.py plays it only once
                 games.append(make_game(f"val_none_w{w:02d}_p{swap}", reg, world, seed, no_commander, yardstick, swap))
-        rc = run_experiment(games, vdir, args)
+        rc = run_experiment(games, vdir, args, after)
         if rc == 130 or rc not in (0, 1):
             print(f"train_commander: validation run.py exited with {rc}", file=sys.stderr)
             sys.exit(rc)
@@ -466,6 +484,7 @@ def main():
     while state["gen"] < args.generations:
         gen = state["gen"] + 1
         t0 = time.time()
+        gen_started = t0
         gendir = os.path.join(out_root, f"gen_{gen:03d}")
         os.makedirs(gendir, exist_ok=True)
 
@@ -516,7 +535,7 @@ def main():
 
         print(f"\n=== Gen {gen}/{args.generations}: {len(policies)} policies x {args.worlds} mirrored worlds = {len(games)} games ===",
               flush=True)
-        rc = run_experiment(games, gendir, args)
+        rc = run_experiment(games, gendir, args, training_after(state, args.generations - gen))
         if rc == 130 or rc not in (0, 1):
             print(f"train_commander: run.py exited with {rc}", file=sys.stderr)
             sys.exit(rc)
@@ -620,7 +639,8 @@ def main():
         val_score = val_se = None
         val_n = 0
         if args.validate_every > 0 and (gen % args.validate_every == 0 or gen == args.generations):
-            val_score, val_se, val_n = validate(new_theta, f"after_g{gen:03d}")
+            val_score, val_se, val_n = validate(new_theta, f"after_g{gen:03d}",
+                                                training_after(state, args.generations - gen))
             if val_score is not None:
                 print(f"Validation after gen {gen}: {val_score:+.3f} ± {val_se:.3f} against no commander "
                       f"({val_n} worlds)", flush=True)
@@ -631,6 +651,8 @@ def main():
         elif args.validate_every <= 0 and c_fit >= state["best_fit"]:
             save_policy(os.path.join(out_root, "best_policy.json"), theta, args.interval, policy_version)
 
+        # wall time of the whole generation (games, scoring, validation) for the estimate of the time left
+        state.setdefault("gen_seconds", []).append(round(time.time() - gen_started, 1))
         state["rng"] = [rng.getstate()[0], list(rng.getstate()[1]), rng.getstate()[2]]
         with open(state_path + ".tmp", "w") as f:
             json.dump(state, f)
@@ -661,6 +683,8 @@ def main():
         print(f"Gen {gen:3d} done in {elapsed:.1f}s | center_fit={c_fit:+.3f} (best={state['best_fit']:+.3f} @g{state['best_gen']}) "
               f"| assets={c_da:+.3f} pts={c_dp:+.3f} win={c_dw:+.3f} combat={c_dc:+.3f} "
               f"| spread {fit_spread:.3f} vs noise {noise:.3f}", flush=True)
+        left = training_after(state, args.generations - gen).get("seconds", 0.0)
+        print(f"Training: {gen} of {args.generations} generations, {status.format_eta(left)}", flush=True)
 
 if __name__ == "__main__":
     main()

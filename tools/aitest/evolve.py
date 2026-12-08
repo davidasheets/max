@@ -144,6 +144,7 @@ sys.path.insert(0, HERE)
 
 import random_ai  # noqa: E402
 import run  # noqa: E402
+from status import format_eta  # noqa: E402
 
 RESULTS = os.path.join(HERE, "results")
 STATE_VERSION = 1
@@ -1662,8 +1663,9 @@ def stream(command, env, timing=None):
     return code
 
 
-def play(root, gendir, games, todo, opts, args, homes, timing):
-    """plays the games of the round that have no result and did not fail before; returns run.py's exit code"""
+def play(root, gendir, games, todo, opts, args, homes, timing, after=None):
+    """plays the games of the round that have no result and did not fail before; returns run.py's exit code. after:
+    the search's time after this round for run.py's estimate line ({"seconds": s} or {"runs": n})"""
     if not todo:
         return 0
     command = [sys.executable, os.path.join(HERE, "run.py"), os.path.join(gendir, "experiment.json"), "--out", gendir,
@@ -1672,9 +1674,28 @@ def play(root, gendir, games, todo, opts, args, homes, timing):
         command += ["--binary", args.binary]
     if len(todo) < len(games):
         command += ["--only", ",".join(todo)]
-    env = dict(os.environ, AITEST_HOMES=homes)
+    env = dict(os.environ, AITEST_HOMES=homes, AITEST_AFTER_LABEL="search" if opts.get("until_stable") else "all rounds")
+    for key in ("AITEST_AFTER_SECONDS", "AITEST_AFTER_RUNS"):
+        env.pop(key, None)
+    if after and "seconds" in after:
+        env["AITEST_AFTER_SECONDS"] = "%.0f" % after["seconds"]
+    elif after and "runs" in after:
+        env["AITEST_AFTER_RUNS"] = "%.2f" % after["runs"]
     print("round %s: %s" % (os.path.basename(gendir), " ".join(command[2:])), flush=True)
     return stream(command, env, timing)
+
+
+def rounds_after(state, opts, round_no, finished=False):
+    """the search's time after round round_no: the mean seconds of the last 5 finished rounds (round_no itself when it
+    has finished) times the rounds left (with until_stable the rounds up to the cap: an upper bound), or that many runs
+    before a round finished"""
+    left = max(0, int(opts["generations"]) - round_no)
+    last = round_no if finished else round_no - 1
+    done = [state["rounds"][str(n)].get("seconds") for n in range(last, 0, -1)
+            if str(n) in state["rounds"] and state["rounds"][str(n)].get("seconds")][:5]
+    if done:
+        return {"seconds": left * sum(done) / len(done)}
+    return {"runs": left}
 
 
 def default_jobs():
@@ -1880,7 +1901,7 @@ def main():
         failed_before = failure_lines(gendir)
         todo = [g["id"] for g in games
                 if read_valid_game(gendir, g, version) is None and g["id"] not in failed_before]
-        code = play(root, gendir, games, todo, opts, args, homes, timing)
+        code = play(root, gendir, games, todo, opts, args, homes, timing, rounds_after(state, opts, round_no))
         elapsed = time.time() - started
         if Child.stopping or code in (130, 2):
             info["seconds"] += elapsed
@@ -1924,6 +1945,9 @@ def main():
         state["phase"] = "done"
         save_state(state_path, state, rng)
         print("round %d done: %s" % (round_no, report))
+        print("search: %d of %s rounds, %s" % (
+            round_no, "up to %d" % opts["generations"] if opts["until_stable"] else opts["generations"],
+            format_eta(rounds_after(state, opts, round_no, finished=True).get("seconds", 0.0))), flush=True)
         for place, (cid, stats, thin) in enumerate(ranking[:5], 1):
             print("  %d. %s fitness %.3f +- %.3f, lower %.3f, %d games, win %s%s" % (
                 place, cid, stats["fitness"], stats["se"], stats["lower"], stats["games"], pct(stats["win"]),
