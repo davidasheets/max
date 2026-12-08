@@ -22,6 +22,7 @@
 #ifndef AICOMMANDER_HPP
 #define AICOMMANDER_HPP
 
+#include <array>
 #include <cstdint>
 #include <optional>
 
@@ -52,6 +53,20 @@ void AiCommander_BeginTurn(uint16_t team);
 [[nodiscard]] int32_t AiCommander_GetEconomyOverride(int32_t team, int32_t value_id, int32_t base_value);
 [[nodiscard]] int32_t AiCommander_GetResearchOverride(int32_t team, int32_t topic_id, int32_t base_value);
 [[nodiscard]] int32_t AiCommander_GetUnitWeightPercent(int32_t team, ResourceID unit_type);
+
+/* The production class of a unit type for the unit weight outputs: 0 land heavy, 1 land light, 2 air, 3 sea, 4 counter
+ * units, -1 none of them.
+ */
+[[nodiscard]] int32_t AiCommander_GetUnitClass(ResourceID unit_type);
+
+/* For the test metrics: how often each of the 16 outputs of a version 2 policy was read by the AI and how often it
+ * changed the value read (economy and research values, unit weights), since the start of the game.
+ */
+struct AiCommanderUse {
+    int64_t reads{0};
+    int64_t changed{0};
+};
+[[nodiscard]] std::array<AiCommanderUse, AiCommander_OutputSize> AiCommander_GetUse(int32_t team);
 
 /* Built-in evolved/trained AI strategy profiles (Vanguard, Apex, Sovereign, and Evolved Auto). */
 [[nodiscard]] bool AiCommander_IsEvolvedStrategy(int32_t strategy);

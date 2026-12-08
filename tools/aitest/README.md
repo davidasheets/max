@@ -387,6 +387,13 @@ The metrics are one JSON line per team at the start of every turn and a final li
   `builders_lost_to_air` by an aircraft, `builders_lost_constructors` constructors among them, and
   `builders_lost_distance_sum` the sum of their distances to the nearest building in squares (99 at most; divided by
   `builders_lost` it is the mean distance);
+- effect metrics (cumulative): `units_built_class` units from factories by the commander's production classes [land
+  heavy, land light, air, sea, counter units, other], `build_rates` the AI's build starts at [x1, x2, x4],
+  `factory_turns` and `factory_idle_turns` (a factory not building in a turn), `research_topics` the research levels
+  [attack, shots, range, armor, hits, speed, scan, cost]; with a version 2 commander `commander_use`, per output
+  [times it changed the value read, times read];
+- a team with a commander writes a line `{"commander": 1, "cmd_turn", "team", "version", "inputs", "outputs"}` each time
+  its policy runs (not a metrics line: it has no "turn");
 - `auto_units`, `auto_idle`: the units of the team on any Auto mode, and of those the units without a task that wait for
   orders at the start of the turn (a unit that gave up and is put on Auto again at the start of its turn counts as
   idle); `auto_safety_end_turns`: the turns of the human team that the time limit ended (all 0 without a `human` team);

@@ -24,6 +24,8 @@
 #include <cstdint>
 #include <vector>
 
+#include "resourcetable.hpp"
+
 /* Autoplay: a development switch for computer-only test games (see tools/aitest and docs/plans/8b-results.md).
  *
  * It is off unless the environment variable MAX_AUTOPLAY names a JSON file with the game to play. Then the game starts
@@ -97,6 +99,10 @@ class UnitInfo;
  */
 void Autoplay_RecordCommander(uint16_t team, int32_t turn, int32_t version, const std::vector<float>& inputs,
                               const std::vector<float>& outputs);
+
+/* effect metrics: a factory finished a unit; the AI chose the build rate of a build it starts */
+void Autoplay_RecordUnitBuilt(uint16_t team, ResourceID unit_type);
+void Autoplay_RecordBuildRate(uint16_t team, int32_t rate);
 
 void Autoplay_RecordKill(uint16_t attacker_team, const UnitInfo* target, const UnitInfo* attacker = nullptr,
                          bool attacker_was_seen = false);

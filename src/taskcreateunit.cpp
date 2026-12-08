@@ -28,6 +28,7 @@
 #include "aibuildspeed.hpp"
 #include "aidifficulty.hpp"
 #include "ailog.hpp"
+#include "autoplay.hpp"
 #include "builder.hpp"
 #include "buildmenu.hpp"
 #include "game_manager.hpp"
@@ -404,6 +405,7 @@ void TaskCreateUnit::WaitForMaterials() {
                     (materials.raw > 100 && AiDifficulty_GetLevel(m_team) >= OPPONENT_TYPE_AVERAGE) ? 2 : 1;
 
                 builder->SetBuildRate(AiBuildSpeed_Choose(&*builder, unit_type, original_rate));
+                Autoplay_RecordBuildRate(m_team, builder->GetBuildRate());
 
                 build_list.Clear();
                 build_list.PushBack(&unit_type);

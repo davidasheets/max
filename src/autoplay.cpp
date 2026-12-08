@@ -228,6 +228,14 @@ struct AutoplayCombat {
     int64_t builders_lost_to_air{0};
     int64_t builders_lost_constructors{0};
     int64_t builders_lost_distance_sum{0};
+    /* what the AI made (commander-metrics.md, effect metrics): units from factories by the production classes of the
+     * commander (land heavy, land light, air, sea, counter, other), AI build starts at x1 / x2 / x4, and the turns of
+     * the team's factories and of those not building, summed over the turns
+     */
+    std::array<int64_t, 6> units_built_class{};
+    std::array<int64_t, 3> build_rates{};
+    int64_t factory_turns{0};
+    int64_t factory_idle_turns{0};
 };
 
 std::array<AutoplayCombat, PLAYER_TEAM_MAX> Autoplay_Combat{};
@@ -1157,6 +1165,16 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
                 ++ecospheres;
             }
 
+            /* a factory that is not building this turn (for the cumulative factory_idle_turns) */
+            if (!is_final &&
+                (type == LIGHTPLT || type == LANDPLT || type == SHIPYARD || type == AIRPLT || type == TRAINHAL)) {
+                ++Autoplay_Combat[team].factory_turns;
+
+                if (unit->GetOrder() != ORDER_BUILD) {
+                    ++Autoplay_Combat[team].factory_idle_turns;
+                }
+            }
+
             if ((type == CONSTRCT || type == ENGINEER) && (!unit->GetTask() || unit->GetOrder() == ORDER_AWAIT)) {
                 ++builders_idle;
             }
@@ -1356,6 +1374,30 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     line["builders_lost_to_air"] = Autoplay_Combat[team].builders_lost_to_air;
     line["builders_lost_constructors"] = Autoplay_Combat[team].builders_lost_constructors;
     line["builders_lost_distance_sum"] = Autoplay_Combat[team].builders_lost_distance_sum;
+    line["units_built_class"] = Autoplay_Combat[team].units_built_class;
+    line["build_rates"] = Autoplay_Combat[team].build_rates;
+    line["factory_turns"] = Autoplay_Combat[team].factory_turns;
+    line["factory_idle_turns"] = Autoplay_Combat[team].factory_idle_turns;
+
+    {
+        std::array<int64_t, RESEARCH_TOPIC_COUNT> levels{};
+
+        for (int32_t i = 0; i < RESEARCH_TOPIC_COUNT; ++i) {
+            levels[i] = info.research_topics[i].research_level;
+        }
+
+        line["research_topics"] = levels;
+    }
+
+    if (AiCommander_IsRelative(team)) {
+        nlohmann::json uses = nlohmann::json::array();
+
+        for (const auto& use : AiCommander_GetUse(team)) {
+            uses.push_back({use.changed, use.reads});
+        }
+
+        line["commander_use"] = uses;
+    }
     line["territory"] = territory;
     line["team_points"] = info.team_points;
     line["research_levels"] = research_levels;
@@ -1904,6 +1946,24 @@ static void Autoplay_CountKill(uint16_t attacker_team, const UnitInfo* target, c
         default: {
         } break;
     }
+}
+
+void Autoplay_RecordUnitBuilt(uint16_t team, ResourceID unit_type) {
+    if (!Autoplay_IsOn() || team >= PLAYER_TEAM_MAX) {
+        return;
+    }
+
+    const int32_t unit_class = AiCommander_GetUnitClass(unit_type);
+
+    ++Autoplay_Combat[team].units_built_class[unit_class < 0 ? 5 : unit_class];
+}
+
+void Autoplay_RecordBuildRate(uint16_t team, int32_t rate) {
+    if (!Autoplay_IsOn() || team >= PLAYER_TEAM_MAX) {
+        return;
+    }
+
+    ++Autoplay_Combat[team].build_rates[rate >= 4 ? 2 : (rate >= 2 ? 1 : 0)];
 }
 
 void Autoplay_RecordCommander(uint16_t team, int32_t turn, int32_t version, const std::vector<float>& inputs,

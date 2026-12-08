@@ -74,6 +74,21 @@ struct AiCommanderCombat {
 
 std::array<AiCommanderCombat, PLAYER_TEAM_MAX> AiCommander_Combat;
 
+std::array<std::array<AiCommanderUse, AiCommander_OutputSize>, PLAYER_TEAM_MAX> AiCommander_Uses;
+
+/* counts a read of output \p output by the AI and whether it changed the value */
+int32_t CountUse(int32_t team, size_t output, int32_t base_value, int32_t value) {
+    auto& use = AiCommander_Uses[team][output];
+
+    ++use.reads;
+
+    if (value != base_value) {
+        ++use.changed;
+    }
+
+    return value;
+}
+
 static_assert(AiCommander_BuildSpeedByNeed == AI_BUILD_SPEED_BY_NEED);
 static_assert(AiCommander_BuildSpeedPreferX4 == AI_BUILD_SPEED_PREFER_X4);
 static_assert(AiCommander_BuildSpeedMilitaryX4 == AI_BUILD_SPEED_MILITARY_X4);
@@ -495,6 +510,7 @@ void AiCommander_SetTeamPolicy(int32_t team, const std::optional<AiCommanderPoli
     if (team >= PLAYER_TEAM_RED && team < PLAYER_TEAM_ALIEN) {
         AiCommander_Teams[team] = AiCommanderTeamState{};
         AiCommander_Teams[team].policy = policy;
+        AiCommander_Uses[team] = {};
     }
 }
 
@@ -504,6 +520,50 @@ void AiCommander_ClearAll() {
     }
 
     AiCommander_Combat.fill(AiCommanderCombat{});
+
+    for (auto& uses : AiCommander_Uses) {
+        uses = {};
+    }
+}
+
+std::array<AiCommanderUse, AiCommander_OutputSize> AiCommander_GetUse(int32_t team) {
+    return team >= 0 && team < PLAYER_TEAM_MAX ? AiCommander_Uses[team]
+                                               : std::array<AiCommanderUse, AiCommander_OutputSize>{};
+}
+
+int32_t AiCommander_GetUnitClass(ResourceID unit_type) {
+    switch (unit_type) {
+        case TANK:
+        case ARTILLRY:
+        case ROCKTLCH:
+        case MISSLLCH:
+        case ALNTANK:
+        case ALNASGUN:
+            return 0;
+
+        case SCOUT:
+        case FASTBOAT:
+            return 1;
+
+        case BOMBER:
+        case ALNPLANE:
+            return 2;
+
+        case CORVETTE:
+        case BATTLSHP:
+        case SUBMARNE:
+        case MSSLBOAT:
+            return 3;
+
+        case FIGHTER:
+        case SP_FLAK:
+        case INFANTRY:
+        case SCANNER:
+            return 4;
+
+        default:
+            return -1;
+    }
 }
 
 void AiCommander_RecordDamage(const UnitInfo* target, int32_t damage) {
@@ -590,59 +650,63 @@ int32_t AdjustEconomy(int32_t value_id, int32_t base_value, int32_t delta) {
 
 int32_t KeepOr(int32_t choice, int32_t base_value) { return choice >= 0 ? choice : base_value; }
 
-int32_t EconomyAdjusted(const AiCommanderAdjustments& a, int32_t value_id, int32_t base_value) {
+int32_t EconomyAdjusted(int32_t team, const AiCommanderAdjustments& a, int32_t value_id, int32_t base_value) {
     switch (value_id) {
         case AI_ECONOMY_MINES_PER_FACTORY:
-            return AdjustEconomy(value_id, base_value, a.mines_per_factory_delta);
+            return CountUse(team, 0, base_value, AdjustEconomy(value_id, base_value, a.mines_per_factory_delta));
         case AI_ECONOMY_FACTORY_SPARE:
-            return AdjustEconomy(value_id, base_value, a.factory_spare_delta);
+            return CountUse(team, 1, base_value, AdjustEconomy(value_id, base_value, a.factory_spare_delta));
         case AI_ECONOMY_BUILD_SPEED:
-            return KeepOr(a.build_speed, base_value);
+            return CountUse(team, 2, base_value, KeepOr(a.build_speed, base_value));
         case AI_ECONOMY_ATTACK_MARGIN:
-            return AdjustEconomy(value_id, base_value, a.attack_margin_delta);
+            return CountUse(team, 3, base_value, AdjustEconomy(value_id, base_value, a.attack_margin_delta));
         case AI_ECONOMY_DEFENSE_DEPTH:
-            return AdjustEconomy(value_id, base_value, a.defense_depth_delta);
+            return CountUse(team, 4, base_value, AdjustEconomy(value_id, base_value, a.defense_depth_delta));
         case AI_ECONOMY_MINE_COVER:
-            return KeepOr(a.mine_cover, base_value);
+            return CountUse(team, 5, base_value, KeepOr(a.mine_cover, base_value));
         case AI_ECONOMY_POINTS_CHASE:
         case AI_ECONOMY_ECOSPHERES_EARLY:
         case AI_ECONOMY_ECOSPHERE_COVER:
-            return KeepOr(a.ecospheres, base_value);
+            return CountUse(team, 6, base_value, KeepOr(a.ecospheres, base_value));
         case AI_ECONOMY_MATERIAL_PRIORITY:
-            return KeepOr(a.material_priority, base_value);
+            return CountUse(team, 7, base_value, KeepOr(a.material_priority, base_value));
         default:
             return base_value;
     }
 }
 
-int32_t ResearchAdjusted(const AiCommanderAdjustments& a, int32_t topic_id, int32_t base_value) {
+int32_t ResearchAdjusted(int32_t team, const AiCommanderAdjustments& a, int32_t topic_id, int32_t base_value) {
     int32_t percent = 100;
+    size_t output = 0;
 
     switch (topic_id) {
         case RESEARCH_TOPIC_ATTACK:
         case RESEARCH_TOPIC_SHOTS:
             percent = a.research_offense;
+            output = 13;
             break;
         case RESEARCH_TOPIC_RANGE:
         case RESEARCH_TOPIC_SCAN:
             percent = a.research_range_scan;
+            output = 14;
             break;
         case RESEARCH_TOPIC_ARMOR:
         case RESEARCH_TOPIC_HITS:
         case RESEARCH_TOPIC_COST:
             percent = a.research_defense_cost;
+            output = 15;
             break;
         default:
             return base_value;
     }
 
     if (percent == 100) {
-        return base_value;
+        return CountUse(team, output, base_value, base_value);
     }
 
     const auto& info = AiResearch_GetValueInfo(topic_id);
 
-    return std::clamp((base_value * percent) / 100, info.minimum, info.maximum);
+    return CountUse(team, output, base_value, std::clamp((base_value * percent) / 100, info.minimum, info.maximum));
 }
 
 }  // namespace
@@ -653,7 +717,7 @@ int32_t AiCommander_GetEconomyOverride(int32_t team, int32_t value_id, int32_t b
     }
 
     if (AiCommander_IsRelative(team)) {
-        return EconomyAdjusted(AiCommander_Teams[team].adjustments, value_id, base_value);
+        return EconomyAdjusted(team, AiCommander_Teams[team].adjustments, value_id, base_value);
     }
 
     const auto& d = AiCommander_Teams[team].directives;
@@ -678,7 +742,7 @@ int32_t AiCommander_GetResearchOverride(int32_t team, int32_t topic_id, int32_t 
     }
 
     if (AiCommander_IsRelative(team)) {
-        return ResearchAdjusted(AiCommander_Teams[team].adjustments, topic_id, base_value);
+        return ResearchAdjusted(team, AiCommander_Teams[team].adjustments, topic_id, base_value);
     }
 
     const auto& d = AiCommander_Teams[team].directives;
@@ -699,46 +763,23 @@ int32_t AiCommander_GetUnitWeightPercent(int32_t team, ResourceID unit_type) {
         return 100;
     }
 
-    const bool relative = AiCommander_IsRelative(team);
-    const auto& d = AiCommander_Teams[team].directives;
-    const auto& a = AiCommander_Teams[team].adjustments;
-    const int32_t land_heavy = relative ? a.bias_land_heavy : d.bias_land_heavy;
-    const int32_t land_light = relative ? a.bias_land_light : d.bias_land_light;
-    const int32_t air = relative ? a.bias_air : d.bias_air;
-    const int32_t counter = relative ? a.bias_counter : d.bias_counter;
-    const int32_t sea = relative ? a.bias_sea : d.bias_sea;
+    const int32_t unit_class = AiCommander_GetUnitClass(unit_type);
 
-    switch (unit_type) {
-        case TANK:
-        case ARTILLRY:
-        case ROCKTLCH:
-        case MISSLLCH:
-        case ALNTANK:
-        case ALNASGUN:
-            return land_heavy;
-
-        case SCOUT:
-        case FASTBOAT:
-            return land_light;
-
-        case BOMBER:
-        case ALNPLANE:
-            return air;
-
-        case FIGHTER:
-        case SP_FLAK:
-        case INFANTRY:
-        case SCANNER:
-            return counter;
-
-        case CORVETTE:
-        case BATTLSHP:
-        case SUBMARNE:
-        case MSSLBOAT:
-            return sea;
-
-        default: return 100;
+    if (unit_class < 0) {
+        return 100;
     }
+
+    if (AiCommander_IsRelative(team)) {
+        const auto& a = AiCommander_Teams[team].adjustments;
+        const int32_t percents[] = {a.bias_land_heavy, a.bias_land_light, a.bias_air, a.bias_sea, a.bias_counter};
+
+        return CountUse(team, 8 + unit_class, 100, percents[unit_class]);
+    }
+
+    const auto& d = AiCommander_Teams[team].directives;
+    const int32_t percents[] = {d.bias_land_heavy, d.bias_land_light, d.bias_air, d.bias_sea, d.bias_counter};
+
+    return percents[unit_class];
 }
 
 namespace {

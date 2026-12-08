@@ -106,6 +106,59 @@ at 0, which leaves its outputs exactly as before, and training goes on from ther
 7. **Rebuild before training**: the binary has to match `ai_version.hpp` (the last confirmation was all rejected for
    AI version 25 against 26); the training script could check the binary's version before the first generation.
 
+## 6. Done (2026-12-08)
+
+- **Commander policy version 2** (src/aicommander*.cpp): the 74 inputs below and outputs that adjust the team's own
+  values (comments 2 and 3 of the review of the inputs and outputs): version 1 replaced the base arm's economy and
+  research values and skipped its phases, and a policy of zeros was not "no commander" (it gave Military x4, research
+  125 everywhere, mine cover off ...). In version 2 the phases are applied first and every output at 0 keeps the value:
+  a zero policy played g013 exactly like the same teams without a commander (1 059 rows identical). Version 1 policies
+  (Apex, Sovereign) play exactly as before.
+- **Outputs to record**: the commander trace line, the use counters (`commander_use`) and the effect metrics
+  (`units_built_class`, `build_rates`, `factory_turns`, `factory_idle_turns`, `research_topics`), tools/aitest/README.md.
+- **Training** (train_commander.py, on top of David's uncommitted changes: `--timeout`, 24 s a turn in elim144, scoring
+  the pairs that finished when some games fail): version 2 by default, opponent the base arm without a commander,
+  4 pairs x 8 worlds, validation every 5 generations on 12 fixed worlds with best_policy.json by validation, worlds.csv,
+  diagnostics.csv, trace_summary.json per generation, a one-turn version check of the binary.
+
+### Version 2 inputs (0-31 as version 1, counts on a log scale: log2(1 + x) / 3)
+
+| # | input |
+|---|---|
+| 32, 33 | assets and combat value: change since the last evaluation against the level |
+| 34-38 | in the interval: kills value, losses value, damage taken, builders lost, mines lost |
+| 39-41 | material, fuel and gold mined per turn |
+| 42 | combat value of the enemies seen / own combat value |
+| 43, 44 | distance from the team's buildings to the nearest enemy building and nearest enemy combat unit seen (map widths) |
+| 45 | share of factories not building |
+| 46-48 | own research levels: attack + shots, range + scan, armor + hits |
+| 49 | resource settings (raw + fuel + gold) / 3 - 1 |
+| 50-53 | share of the enemy units and buildings seen with better range, armor, attack, scan than the team's own of the same type (range and attack: armed ones only) |
+| 54-57 | the number of them |
+| 58-73 | the 16 outputs of the last evaluation |
+
+### Version 2 outputs (0 = the team's own value)
+
+| # | output | decoding |
+|---|---|---|
+| 0 | mines per factory | -2..+2 |
+| 1 | factory spare | -8..+8 in steps of 2 |
+| 2 | build speed | keep in -0.2..0.2; By need / By spare mining below, Prefer x4 / Military x4 above |
+| 3 | attack margin (replaces builders, which never binds) | -50..+50 in steps of 25 |
+| 4 | defense depth | -2..+2 |
+| 5, 7 | mine cover, material priority | on above 0.5, off below -0.5, else keep |
+| 6 | points chase, early eco-spheres, eco-sphere cover | the same, ignored in elimination games |
+| 8-12 | unit weights land heavy, land light, air, sea, counter | x0.25 .. x1 .. x3 |
+| 13-15 | research offense, range/scan, defense/cost | x0.5 .. x1 .. x2 of the team's weights |
+
+### Found by the use counters
+
+`mines_per_factory` and `factory_spare` were read 0 times in a 150-turn test: `AiEconomy_GetMinimumMines` and
+`AiEconomy_GetFactorySpareBonus` read the team's configuration directly, not through `AiEconomy_Get`. So outputs 0 and
+1 have never done anything (version 1 too), and neither have the phase values of these two (the Builder strategy's
+late `mines_per_factory` 3, the evolved early `mines_per_factory` 1). Reading them through `AiEconomy_Get` changes how
+those strategies play (new AI version); it waits for David's decision.
+
 ## Suggested order
 
 1. Training process: score against `none` (5.1), validation set (5.3), per-world CSV (5.4), version check (5.7). Small

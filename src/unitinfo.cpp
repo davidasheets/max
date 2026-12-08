@@ -3901,6 +3901,7 @@ void UnitInfo::SpawnNewUnit() {
             factory_unit->scaler_adjust = 4;
 
             ++UnitsManager_TeamInfo[team].stats_units_built;
+            Autoplay_RecordUnitBuilt(team, factory_unit->GetUnitType());
 
             build_list.Remove(0);
 

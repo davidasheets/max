@@ -30,6 +30,7 @@
 #include "aidifficulty.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
+#include "autoplay.hpp"
 #include "builder.hpp"
 #include "buildmenu.hpp"
 #include "cargo.hpp"
@@ -226,6 +227,7 @@ void TaskCreateBuilding::BeginBuilding() {
 
                                                 builder->SetBuildRate(
                                                     AiBuildSpeed_Choose(&*builder, unit_type, original_rate));
+                                                Autoplay_RecordBuildRate(m_team, builder->GetBuildRate());
 
                                                 builder->move_to_grid_x = site.x;
                                                 builder->move_to_grid_y = site.y;
