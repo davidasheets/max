@@ -46,8 +46,8 @@ scoped work to Sonnet subagents. They capture how the previous session worked an
   AI plays by, the autoplay setup); not for speed-only changes that keep the metrics identical.
   David 2026-12-05: do NOT raise it without his go-ahead (he runs tests with the current version). When a commit
   would need a raise, leave the value, say so in the report, and keep reminding him in later reports until he says
-  to raise it. Pending since 2026-12-05: ec5178e6 (evolved strategies), c5491f90 (stealth sidestep), 22d5bf7a
-  (ZoneWalker clamp for radar evaluation).
+  to raise it. Raised to 26 on 2026-12-07 with his go-ahead (covers ec5178e6, c5491f90, 22d5bf7a, the Builder
+  strategy aca98679/9941bf61, item 185, item 212 349c4761 and set K 15854fd0); nothing pending since.
 - Item numbers (1-191 so far) are shared vocabulary with David; keep using them. Open items and plans:
   `docs/plans/ROADMAP.md`, `docs/plans/items-40-43.md` (a copy is in the claude.ai project as claude/items-40-43-plan.md).
 
