@@ -8,7 +8,9 @@ confirm_commander.py, after policy version 2 and AI version 27.
 
 Fixed 2026-12-08 (still AI version 27, not yet used for results): 1 (every computer team's strategy now sets or
 clears the profile outside autoplay) and 2 (a version 1 policy keeps the team's values until its first evaluation; in
-g013 only turn 1 of one team changed).
+g013 only turn 1 of one team changed), and 3 (version 1 policies keep the team's mines per factory, factory spare and
+points chase: Apex and Sovereign play as trained; g013 with a version 1 policy matches its AI version 26 result except
+that turn-1 row).
 
 1. **Commander and phases stay on in the next game of a session.** `AiCommander_ApplyStrategyProfile` sets a
    team's policy and phase configuration only when the team plays an evolved strategy (new game, load, AI settings

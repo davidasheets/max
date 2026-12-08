@@ -725,6 +725,15 @@ int32_t AiCommander_GetEconomyOverride(int32_t team, int32_t value_id, int32_t b
         return base_value;
     }
 
+    /* frozen as trained (AI version 27): Apex and Sovereign were trained while mines per factory, factory spare and
+     * the points chase were read from the team's configuration, so their outputs for these never acted; they keep
+     * the team's values, and these two strategies play as they were measured
+     */
+    if (value_id == AI_ECONOMY_MINES_PER_FACTORY || value_id == AI_ECONOMY_FACTORY_SPARE ||
+        value_id == AI_ECONOMY_POINTS_CHASE) {
+        return base_value;
+    }
+
     const auto& d = AiCommander_Teams[team].directives;
     switch (value_id) {
         case AI_ECONOMY_MINES_PER_FACTORY: return d.mines_per_factory;
