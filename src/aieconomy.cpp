@@ -725,11 +725,13 @@ int32_t AiEconomy_GetBuildSpeedMode(int32_t team) {
 }
 
 int32_t AiEconomy_GetMinimumMines(int32_t team) {
-    const auto& values = AiEconomy_GetConfig(team).values;
-    int32_t minimum = values[AI_ECONOMY_MIN_MINES];
-    const int32_t turns = values[AI_ECONOMY_MINE_TURNS];
-    const int32_t maximum = values[AI_ECONOMY_MAX_MINES];
-    const int32_t mines_per_factory = values[AI_ECONOMY_MINES_PER_FACTORY];
+    /* through AiEconomy_Get, like every other value, so the phases and a commander policy act on them (AI version 27;
+     * before, the team's configuration was read directly and commander outputs 0 and 1 never did anything)
+     */
+    int32_t minimum = AiEconomy_Get(team, AI_ECONOMY_MIN_MINES);
+    const int32_t turns = AiEconomy_Get(team, AI_ECONOMY_MINE_TURNS);
+    const int32_t maximum = AiEconomy_Get(team, AI_ECONOMY_MAX_MINES);
+    const int32_t mines_per_factory = AiEconomy_Get(team, AI_ECONOMY_MINES_PER_FACTORY);
 
     if (turns > 0) {
         minimum += std::max(0, GameManager_TurnCounter) / turns;
@@ -760,7 +762,7 @@ int32_t AiEconomy_GetMinimumMines(int32_t team) {
 }
 
 int32_t AiEconomy_GetFactoryBonus(int32_t team) {
-    const int32_t turns = AiEconomy_GetConfig(team).values[AI_ECONOMY_FACTORY_TURNS];
+    const int32_t turns = AiEconomy_Get(team, AI_ECONOMY_FACTORY_TURNS);
 
     return turns > 0 ? std::max(0, GameManager_TurnCounter) / turns : 0;
 }
@@ -776,7 +778,7 @@ int32_t AiEconomy_GetSpareRaw(int32_t team) {
 }
 
 int32_t AiEconomy_GetFactorySpareBonus(int32_t team) {
-    const int32_t spare = AiEconomy_GetConfig(team).values[AI_ECONOMY_FACTORY_SPARE];
+    const int32_t spare = AiEconomy_Get(team, AI_ECONOMY_FACTORY_SPARE);
 
     return spare > 0 ? AiEconomy_GetSpareRaw(team) / spare : 0;
 }
@@ -809,8 +811,8 @@ bool AiEconomy_IsPointsChase(int32_t team) {
 
     chase.turn = GameManager_TurnCounter;
 
-    const bool is_enabled = AiEconomy_GetConfig(team).values[AI_ECONOMY_POINTS_CHASE] != 0 &&
-                            ini_setting_victory_type != VICTORY_TYPE_ELIMINATION;
+    const bool is_enabled =
+        AiEconomy_Get(team, AI_ECONOMY_POINTS_CHASE) != 0 && ini_setting_victory_type != VICTORY_TYPE_ELIMINATION;
     int64_t leader_points{0};
 
     for (int32_t other = PLAYER_TEAM_RED; other < PLAYER_TEAM_ALIEN; ++other) {

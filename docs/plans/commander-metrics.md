@@ -156,8 +156,11 @@ at 0, which leaves its outputs exactly as before, and training goes on from ther
 `mines_per_factory` and `factory_spare` were read 0 times in a 150-turn test: `AiEconomy_GetMinimumMines` and
 `AiEconomy_GetFactorySpareBonus` read the team's configuration directly, not through `AiEconomy_Get`. So outputs 0 and
 1 have never done anything (version 1 too), and neither have the phase values of these two (the Builder strategy's
-late `mines_per_factory` 3, the evolved early `mines_per_factory` 1). Reading them through `AiEconomy_Get` changes how
-those strategies play (new AI version); it waits for David's decision.
+late `mines_per_factory` 3, the evolved early `mines_per_factory` 1). Fixed with David's go-ahead (AI version 27):
+`AiEconomy_GetMinimumMines` (min mines, mine turns, max mines, mines per factory), `AiEconomy_GetFactoryBonus`,
+`AiEconomy_GetFactorySpareBonus` and the points chase read through `AiEconomy_Get`. In a 150-turn test both outputs
+are now read and change the value (mines per factory 287 of 324 reads, factory spare 179 of 179). This changes how the
+strategies with phases (Builder, Vanguard, Apex, Sovereign) and every commander policy play.
 
 ## Suggested order
 

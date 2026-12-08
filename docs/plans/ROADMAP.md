@@ -1,6 +1,6 @@
 # M.A.X. Port feature roadmap (branch max-updates)
 
-Status as of 2026-12-08: items up to 214 done or closed except AI track Set H (`170 -> 193 -> 194 -> 126`; 199, 195 and 121 done and 70 closed 2026-12-08). AI version 26.
+Status as of 2026-12-08: items up to 214 done or closed except AI track Set H (`170 -> 193 -> 194 -> 126`; 199, 195 and 121 done and 70 closed 2026-12-08). AI version 27 (2026-12-08: the minimum mines, factory bonus and points chase read their values through AiEconomy_Get, so phases and commander outputs act on them).
 The klei1984/max merge of 2026-12-02 (64b8eb6) removed items 21, 32 and the cheating part of 163 (marked below).
 
 Decisions from David (2026-11-03): ME3 dropped (keep counting the majority by cells); 21 symmetric lead score;

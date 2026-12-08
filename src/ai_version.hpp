@@ -33,6 +33,6 @@
  *
  * tools/aitest/run.py reads the number from the line below: keep its form.
  */
-constexpr int32_t AI_VERSION = 26;
+constexpr int32_t AI_VERSION = 27;
 
 #endif /* AI_VERSION_HPP */
