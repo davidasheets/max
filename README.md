@@ -1164,7 +1164,7 @@ start or the end of the turn, and Queued moves).
 | Unit actions | Max Material button | `max_material_button` (1) | the Max Material button of the allocation screen of mining stations |
 | Unit actions | Connector transfer | `connector_transfer` (1) | transfer from connectors and other buildings without cargo |
 | Unit actions | Start new buildings | `start_new_buildings` (1) | new eco-spheres, research centers and gold refineries start working as soon as they are built, as if Start was pressed (the production check switches them off when the complex cannot run them); off they wait for Start as in the original game |
-| Unit actions | Chained Path builds | `chained_paths` (1) | Shift + click while picking the end of an engineer's Path adds the line and starts the next at its end, see Chained Path builds |
+| Unit actions | Chained Path builds | `chained_paths` (1) | Shift + click while picking the end of an engineer's Path or the line of a constructor series adds the line and starts the next at its end, see Chained Path builds |
 | Unit actions | Exact cost transfer | `build_exact_transfer` (1) | the T boxes beside the costs in the build menu of engineers and constructors that take or give back material so the builder holds exactly the cost, see Exact cost transfer |
 | Unit actions | Default build speed | `build_rate_checkboxes` (1) | the checkboxes beside Build x1, x2 and x4 in the build menus, and the default speeds they set (`default_build_rate_builder`, `default_build_rate_factory`), see Default build speed |
 | Unit actions | Follow button | `follow_button` (1) | a Follow button in the popup menu of mobile units, see Follow (not in network games) |
@@ -1779,8 +1779,14 @@ line is done it steps out of the last building onto the first square of the next
 material from a complex next to it first when Auto transfer is on. While the engineer is selected its lines still to
 come are framed in green. Any order you give the engineer ends the chain, so does a blocked square or too little
 material (the engineer then stops as at the end of a line). Chains are kept in saves (extension `path_chains`). The switch
-`chained_paths` (Controls, Unit actions, on by default) turns it off; not in network games. Square builds and the
-constructor series are not chained.
+`chained_paths` (Controls, Unit actions, on by default) turns it off; not in network games. Square builds are not
+chained.
+
+The line of a constructor series (Path of a constructor, see Constructor series) is chained the same way: Shift + click
+adds the sites of the line, and the next line starts with the site next to the last one, along x or y towards the mouse
+(also round a corner), in the rows or columns of that site. Its sites are framed as usual, the lines picked before in
+green. The click without Shift picks the last line, and the constructor builds all the sites of all the lines one after
+the other as one series (kept in saves like any series).
 
 ### Move units button
 

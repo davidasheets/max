@@ -170,3 +170,27 @@ TEST(AutoTransferTest, Amount) {
     EXPECT_EQ(AutoTransfer_GetAmount(30, 40, 40, 100), 0);
     EXPECT_EQ(AutoTransfer_GetAmount(30, 10, 40, 0), 0);
 }
+
+TEST(BuilderSeriesTest, ChainLineStartsNextToTheLastSite) {
+    /* item 205b: the last site of the line before is 10-11, 20-21 */
+    const SeriesSite last{10, 20};
+
+    /* east: the mouse on 15 is in the second site 14-15 */
+    const auto east = BuilderSeries_GetChainLine(last, 15, 21);
+    ASSERT_EQ(east.size(), 2u);
+    EXPECT_EQ(east[0], (SeriesSite{12, 20}));
+    EXPECT_EQ(east[1], (SeriesSite{14, 20}));
+
+    /* south, a turn of the chain: the mouse on 22 is in the first site 22-23 */
+    const auto south = BuilderSeries_GetChainLine(last, 11, 22);
+    ASSERT_EQ(south.size(), 1u);
+    EXPECT_EQ(south[0], (SeriesSite{10, 22}));
+
+    /* west and north */
+    EXPECT_EQ(BuilderSeries_GetChainLine(last, 7, 20).back(), (SeriesSite{6, 20}));
+    EXPECT_EQ(BuilderSeries_GetChainLine(last, 10, 17).back(), (SeriesSite{10, 16}));
+
+    /* on the last site, or beside the line */
+    EXPECT_TRUE(BuilderSeries_GetChainLine(last, 11, 21).empty());
+    EXPECT_TRUE(BuilderSeries_GetChainLine(last, 16, 24).empty());
+}

@@ -197,9 +197,16 @@ arm with standard errors, and how often the safety nets of the computer players 
 cumulative number of attacks held back by the AI economy values Attack margin and Attack gathering per team.
 `run_plan.sh PLAN [JOBS] [FILTER] [TIMEOUT]`: TIMEOUT (seconds) is the time every game of that run may take, over what the
 specs say; JOBS 0 is the default, FILTER `all` runs every spec. `AITEST_TIMEOUT` does the same.
-While games run, every 60 s a progress report lists each running game with its turn, the seconds it has spent in that
-turn and in all, slowest first; a turn running 300 s or more is marked `STUCK?`. `AITEST_PROGRESS` sets the interval
-(0 = off), `AITEST_STUCK` the mark (run.py: `--progress`, `--stuck`). The timeout of a
+While games run, the console shows a line when a game ends (`done`) or fails (`FAILED`) and a status block: the games
+expected, done, running, failed and waiting, then each running game with its turn, the seconds it has spent in that
+turn and in all, slowest first; a turn running 300 s or more is marked `STUCK?` (`AITEST_STUCK`, `--stuck`). In a
+terminal (also the WSL console and the Windows Terminal) the block stays at the bottom and is redrawn in place every 30
+s (`AITEST_REFRESH`, `--refresh`); when the output goes to a pipe or a file the block is printed as plain lines every
+300 s (`AITEST_PROGRESS`, `--progress`, 0 = off). `AITEST_TTY=1` forces the in-place block (evolve.py sets it when it
+writes to a terminal), `AITEST_TTY=0` switches it off. Every line, and the block every 300 s, also goes with the time to
+a plain log for `tail -f`: `status.log` of the training (the folder above `gen_NNN`, with `state.json`) for
+`train_commander.py` and `evolve.py`, `DIR/status.log` for other runs, or the file `AITEST_STATUS_LOG` names
+(`tools/aitest/status.py`). The timeout of a
 game is 3 x turns x `AITEST_SEC_PER_TURN` x teams / 4 seconds (default 1: 450 s for 4 teams and 900 s for 8 teams of
 150 turns).
 

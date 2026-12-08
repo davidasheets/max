@@ -219,6 +219,16 @@ static bool GameManager_SeriesSitesFree;
 
 /* item 205: the ends of the lines of a chain of Path builds the player has picked with Shift so far */
 static std::vector<Point> GameManager_PathChainEnds;
+
+/* item 205b: the sites of the lines of a chained constructor series the player has picked with Shift so far */
+static std::vector<SeriesSite> GameManager_SeriesChainSites;
+
+/* item 205b: lines of a constructor series can be chained like the Path of an engineer (switch "chained_paths") */
+static bool GameManager_IsSeriesChainAvailable(const UnitInfo* unit) {
+    return unit && unit->GetUnitType() == CONSTRCT && !Remote_IsNetworkGame &&
+           ResourceManager_GetSettings()->GetNumericValue("chained_paths", 1) != 0 &&
+           UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER;
+}
 SmartPointer<UnitInfo> GameManager_UnknownUnit3;
 SmartPointer<UnitInfo> GameManager_UnitUnderMouseCursor;
 Image* GameManager_TurnTimerImageNormal;
@@ -1872,7 +1882,8 @@ void GameManager_RenderWaypoints() {
 
 /* the sites of the series a constructor is choosing are drawn, none otherwise */
 static bool GameManager_IsSeriesPreviewShown() {
-    return GameManager_SelectedUnit != nullptr && !GameManager_SeriesSites.empty() &&
+    return GameManager_SelectedUnit != nullptr &&
+           (!GameManager_SeriesSites.empty() || !GameManager_SeriesChainSites.empty()) &&
            GameManager_SelectedUnit->GetOrderState() == ORDER_STATE_SELECT_SITE &&
            GameManager_IsSeriesBuild(GameManager_SelectedUnit.Get());
 }
@@ -1937,6 +1948,21 @@ void GameManager_RenderSeriesPreview() {
     }
 
     const uint8_t color = GameManager_SeriesSitesFree ? COLOR_GREEN : COLOR_RED;
+
+    /* item 205b: the lines of a chain picked so far are green */
+    for (const auto& site : GameManager_SeriesChainSites) {
+        for (int32_t inset = 1; inset <= 2; ++inset) {
+            const int32_t ulx = site.x * GFX_MAP_TILE_SIZE + inset;
+            const int32_t uly = site.y * GFX_MAP_TILE_SIZE + inset;
+            const int32_t lrx = (site.x + 2) * GFX_MAP_TILE_SIZE - inset;
+            const int32_t lry = (site.y + 2) * GFX_MAP_TILE_SIZE - inset;
+
+            GameManager_RenderMapLine(ulx, uly, lrx, uly, COLOR_GREEN);
+            GameManager_RenderMapLine(lrx, uly, lrx, lry, COLOR_GREEN);
+            GameManager_RenderMapLine(lrx, lry, ulx, lry, COLOR_GREEN);
+            GameManager_RenderMapLine(ulx, lry, ulx, uly, COLOR_GREEN);
+        }
+    }
 
     for (const auto& site : GameManager_SeriesSites) {
         for (int32_t inset = 1; inset <= 2; ++inset) {
@@ -7036,6 +7062,7 @@ void GameManager_SetSeriesMode(int32_t mode) {
     GameManager_SeriesMode = mode;
     GameManager_SeriesSites.clear();
     GameManager_SeriesSitesFree = false;
+    GameManager_SeriesChainSites.clear();
 }
 
 /* The site selection of \p unit is for a series of buildings of a constructor (item 150). */
@@ -7049,6 +7076,32 @@ static bool GameManager_IsSeriesBuild(UnitInfo* unit) {
  */
 static int32_t GameManager_GetSeriesCursor(UnitInfo* unit, int32_t grid_x, int32_t grid_y) {
     const ResourceID unit_type = unit->GetConstructedUnitType();
+
+    /* item 205b: the next line of a chain starts next to the last site picked so far */
+    if (!GameManager_SeriesChainSites.empty() && GameManager_SeriesMode == 1) {
+        const std::vector<SeriesSite> chained =
+            BuilderSeries_GetChainLine(GameManager_SeriesChainSites.back(), grid_x, grid_y);
+        const bool is_on_line = !chained.empty() && BuilderSeries_Covers(chained, grid_x, grid_y);
+
+        if (!chained.empty()) {
+            UnitsManager_MoveUnit(&*GameManager_TempTape, chained.back().x, chained.back().y);
+        }
+
+        /* the tape does not block the sites, as for the first line */
+        Hash_MapHash.Remove(&*GameManager_TempTape);
+        const bool is_free = ConstructorSeries_AreSitesFree(unit, unit_type, chained);
+        Hash_MapHash.Add(&*GameManager_TempTape);
+
+        GameManager_SeriesSites = chained;
+        GameManager_SeriesSitesFree =
+            is_on_line && is_free && std::none_of(chained.begin(), chained.end(), [](const SeriesSite& site) {
+                return std::find(GameManager_SeriesChainSites.begin(), GameManager_SeriesChainSites.end(), site) !=
+                       GameManager_SeriesChainSites.end();
+            });
+
+        return GameManager_SeriesSitesFree ? CURSOR_MAP2 : CURSOR_UNIT_NO_GO;
+    }
+
     std::vector<SeriesSite> sites = GameManager_SeriesMode == 2
                                         ? BuilderSeries_GetSquare(unit->grid_x, unit->grid_y, grid_x, grid_y)
                                         : BuilderSeries_GetLine(unit->grid_x, unit->grid_y, grid_x, grid_y);
@@ -7117,6 +7170,32 @@ void GameManager_PathBuild(UnitInfo* unit) {
      * picks the last end, and the engineer builds the first line now, the others after it.
      */
     std::vector<Point> chain_ends;
+
+    /* Item 205b: the same for the lines of a constructor series; the constructor builds the sites of all the lines
+     * one after the other, each site shares a side with the one before
+     */
+    if (GameManager_IsSeriesBuild(unit) && GameManager_SeriesMode == 1 && GameManager_IsSeriesChainAvailable(unit) &&
+        GameManager_SeriesSitesFree) {
+        if ((SDL_GetModState() & SDL_KMOD_SHIFT) != 0) {
+            GameManager_SeriesChainSites.insert(GameManager_SeriesChainSites.end(), GameManager_SeriesSites.begin(),
+                                                GameManager_SeriesSites.end());
+            ResourceManager_GetSoundManager().PlaySfx(KCARG0);
+            GameManager_UpdateDrawBounds();
+
+            return;
+        }
+
+        if (!GameManager_SeriesChainSites.empty()) {
+            std::vector<SeriesSite> all = GameManager_SeriesChainSites;
+
+            all.insert(all.end(), GameManager_SeriesSites.begin(), GameManager_SeriesSites.end());
+            GameManager_SeriesSites = all;
+            GameManager_SeriesChainSites.clear();
+
+            /* the first site is built now */
+            UnitsManager_MoveUnit(&*GameManager_TempTape, all[0].x, all[0].y);
+        }
+    }
 
     if (PathChain_IsAvailable(unit) && !GameManager_IsSquareBuild(unit) && !GameManager_IsSeriesBuild(unit)) {
         const Point end(GameManager_TempTape->grid_x, GameManager_TempTape->grid_y);
@@ -8042,7 +8121,14 @@ bool GameManager_ProcessTick(bool render_screen) {
     PathChain_Tick();
     BuildingSets_Tick();
 
-    /* the picked lines of a chain are dropped when the player stops picking (item 205) */
+    /* the picked lines of a chain are dropped when the player stops picking (items 205, 205b) */
+    if (!GameManager_SeriesChainSites.empty() &&
+        (GameManager_SelectedUnit == nullptr || GameManager_SelectedUnit->GetOrderState() != ORDER_STATE_SELECT_SITE ||
+         GameManager_TempTape == nullptr)) {
+        GameManager_SeriesChainSites.clear();
+        GameManager_UpdateDrawBounds();
+    }
+
     if (!GameManager_PathChainEnds.empty() &&
         (GameManager_SelectedUnit == nullptr || GameManager_SelectedUnit->GetOrderState() != ORDER_STATE_SELECT_SITE ||
          GameManager_TempTape == nullptr)) {

@@ -81,6 +81,39 @@ std::vector<SeriesSite> BuilderSeries_GetLine(int32_t builder_x, int32_t builder
     return sites;
 }
 
+std::vector<SeriesSite> BuilderSeries_GetChainLine(const SeriesSite& last, int32_t mouse_x, int32_t mouse_y) {
+    std::vector<SeriesSite> sites;
+
+    /* how far the mouse is beyond the two columns and the two rows of the last site */
+    const auto beyond = [](int32_t mouse, int32_t first) {
+        return (mouse > first + 1) ? mouse - (first + 1) : (mouse < first ? first - mouse : 0);
+    };
+    const int32_t beyond_x = beyond(mouse_x, last.x);
+    const int32_t beyond_y = beyond(mouse_y, last.y);
+
+    if (beyond_x == 0 && beyond_y == 0) {
+        return sites;
+    }
+
+    const bool along_x = beyond_x >= beyond_y;
+
+    /* the mouse has to be in the rows (columns) of the line, one more on either side is still the line */
+    if ((along_x ? beyond_y : beyond_x) > 1) {
+        return sites;
+    }
+
+    const int32_t along_mouse = along_x ? mouse_x : mouse_y;
+    const int32_t along_last = along_x ? last.x : last.y;
+    const int32_t step = (along_mouse > along_last) ? 2 : -2;
+    const int32_t count = std::min((std::max(beyond_x, beyond_y) + 1) / 2, BUILDERSERIES_MAX_LINE);
+
+    for (int32_t i = 1; i <= count; ++i) {
+        sites.push_back(along_x ? SeriesSite{last.x + step * i, last.y} : SeriesSite{last.x, last.y + step * i});
+    }
+
+    return sites;
+}
+
 std::vector<SeriesSite> BuilderSeries_GetSquare(int32_t builder_x, int32_t builder_y, int32_t mouse_x,
                                                 int32_t mouse_y) {
     std::vector<SeriesSite> sites;

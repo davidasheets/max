@@ -1646,11 +1646,15 @@ def on_signal(signum, frame):
 
 def stream(command, env, timing=None):
     """runs a child process, copies its output, and returns its exit code; signals that stop the search reach it"""
+    # item 211: run.py draws its status block in place when this script writes to a terminal
+    if sys.stdout.isatty() and "AITEST_TTY" not in env:
+        env = dict(env, AITEST_TTY="1", COLUMNS=str(shutil.get_terminal_size((120, 24)).columns))
     Child.process = subprocess.Popen(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                      bufsize=1)
     for line in Child.process.stdout:
         print(line, end="", flush=True)
-        found = re.match(r"done \S+ in (\d+) s", line)
+        # a line can start with the escape sequences that erase the status block
+        found = re.search(r"done \S+ in (\d+) s", line)
         if found and timing is not None:
             timing["game_seconds"].append(int(found.group(1)))
     code = Child.process.wait()

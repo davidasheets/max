@@ -52,6 +52,15 @@ constexpr int32_t BUILDERSERIES_MAX_LINE{16};
 [[nodiscard]] std::vector<SeriesSite> BuilderSeries_GetLine(int32_t builder_x, int32_t builder_y, int32_t mouse_x,
                                                             int32_t mouse_y);
 
+/* Item 205b: the sites of the next line of a chained series, which starts next to \p last, the last site of the line
+ * before: along x or y, whichever the mouse is farther away from \p last in, in the rows (or columns) of \p last, up to
+ * the site that holds the mouse square. Empty when the mouse is on \p last or beside the line (the mouse has to be
+ * within one row or column of the two of \p last). Every site shares a whole side with the one before it, so the
+ * constructor leaves each building onto the next site (BuilderSeries_GetExit).
+ */
+[[nodiscard]] std::vector<SeriesSite> BuilderSeries_GetChainLine(const SeriesSite& last, int32_t mouse_x,
+                                                                 int32_t mouse_y);
+
 /* The four sites of the 4x4 block that has the mouse square in a corner and the constructor's square anywhere in it, in
  * the order they are built (the site with the constructor first). A mouse in the constructor's row or column puts the
  * block on the side of the larger coordinates. Empty when the mouse is more than 3 squares away along x or y.

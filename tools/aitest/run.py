@@ -28,6 +28,8 @@ import subprocess
 import sys
 import time
 
+from status import Status, env_float
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 DEFAULT_BINARY = os.path.join(REPO, "build", "linux-x64-release", "max-port")
@@ -178,9 +180,12 @@ def main():
                         help="seconds per turn allowed for a 4-team game (scaled by teams / 4): the timeout is 3 x turns"
                              " x this x teams / 4")
     parser.add_argument("--min-timeout", type=float, default=120.0)
-    parser.add_argument("--progress", type=float, default=float(os.environ.get("AITEST_PROGRESS") or 60),
-                        help="seconds between progress reports of the running games (turn, time in the turn); 0 = off; "
-                             "default AITEST_PROGRESS or 60")
+    parser.add_argument("--progress", type=float, default=env_float("AITEST_PROGRESS", 300),
+                        help="seconds between the status reports of the running games in the log and, when the output "
+                             "is not a terminal, on it (turn, time in the turn); 0 = off; default AITEST_PROGRESS or 300")
+    parser.add_argument("--refresh", type=float, default=env_float("AITEST_REFRESH", 30),
+                        help="seconds between two redraws of the status block in a terminal; default AITEST_REFRESH or "
+                             "30 (see status.py)")
     parser.add_argument("--stuck", type=float, default=float(os.environ.get("AITEST_STUCK") or 300),
                         help="a turn that has run this many seconds is marked STUCK? in the progress report")
     parser.add_argument("--timeout", type=float, default=float(os.environ.get("AITEST_TIMEOUT") or 0),
@@ -203,6 +208,8 @@ def main():
     os.makedirs(homes_dir, exist_ok=True)
     version = read_ai_version()
     only = set(filter(None, args.only.split(",")))
+    # item 211: the status block in a terminal and the status log (tail -f) of the run
+    status = Status(name, status_log_path(out_dir), progress=args.progress, refresh=args.refresh, stuck=args.stuck)
 
     kill_left_over(out_dir)
 
@@ -221,10 +228,9 @@ def main():
         print("unknown game id: %s (the ids are the file names in results/%s without .jsonl, or the \"id\" entries of "
               "the experiment file)" % (", ".join(sorted(unknown)), name), flush=True)
         return 2
-    print("%s: %d games, %d to run (AI version %d)" % (name, len(configs), len(todo), version), flush=True)
+    status.line("%s: %d games, %d to run (AI version %d)" % (name, len(configs), len(todo), version))
     if old_version:
-        print("%s: %d of them are played again because their result has an old AI version" % (name, old_version),
-              flush=True)
+        status.line("%s: %d of them are played again because their result has an old AI version" % (name, old_version))
 
     running = []
     # games of this run that finished and that failed, kept up to date by run_games (also when the run is stopped)
@@ -247,16 +253,17 @@ def main():
         args.binary = staged_binary
 
     try:
-        run_games(args, todo, running, out_dir, homes_dir, version, counts)
+        run_games(args, todo, running, out_dir, homes_dir, version, counts, status)
     except KeyboardInterrupt:
         stop_running(running)
         try:
             os.remove(pid_file(out_dir))
         except OSError:
             pass
-        print("%s stopped: %d games finished, %d failed, %d stopped while running; the failed and stopped games are "
-              "played again by the next run" % (name, counts["done"] - counts["failed"], counts["failed"], len(running)),
-              flush=True)
+        status.line("%s stopped: %d games finished, %d failed, %d stopped while running; the failed and stopped games "
+                    "are played again by the next run" % (name, counts["done"] - counts["failed"], counts["failed"],
+                                                           len(running)))
+        status.close()
         return 130
     finally:
         if staged_binary:
@@ -269,9 +276,9 @@ def main():
     except OSError:
         pass
     failures = counts["failed"]
-    print("%s finished: %d games finished, %d failed%s" % (
-        name, counts["done"] - failures, failures, " (see failures.jsonl; the next run plays them again)" if failures else ""),
-        flush=True)
+    status.line("%s finished: %d games finished, %d failed%s" % (
+        name, counts["done"] - failures, failures, " (see failures.jsonl; the next run plays them again)" if failures else ""))
+    status.close()
     return 1 if failures else 0
 
 
@@ -295,31 +302,36 @@ def game_progress(game):
     return None, time.time() - game["start"]
 
 
-def print_progress(args, name, running, todo, counts):
-    print("[%s] %s: %d running, %d finished, %d failed, %d waiting" % (
-        time.strftime("%H:%M:%S"), name, len(running), counts["done"] - counts["failed"], counts["failed"], len(todo)),
-        flush=True)
-    rows = []
+def status_log_path(out_dir):
+    """AITEST_STATUS_LOG; else the status.log of the training when DIR is a round of one (evolve.py and
+    train_commander.py keep state.json in the folder above their gen_NNN folders), so one file follows the whole
+    training; else DIR/status.log"""
+    if os.environ.get("AITEST_STATUS_LOG"):
+        return os.environ["AITEST_STATUS_LOG"]
+    parent = os.path.dirname(out_dir)
+    if os.path.isfile(os.path.join(parent, "state.json")):
+        return os.path.join(parent, "status.log")
+    return os.path.join(out_dir, "status.log")
+
+
+def running_games(running):
+    """the running games for the status block: id, last turn, seconds of that turn and in all"""
+    games = []
     for game in running:
         turn, seconds = game_progress(game)
-        rows.append((seconds, game, turn))
-    for seconds, game, turn in sorted(rows, key=lambda row: -row[0]):
-        short = game["id"][len(name) + 1:] if game["id"].startswith(name + "_") else game["id"]
-        where = "turn %3d of %d" % (turn, game["turns"]) if turn is not None else "starting"
-        mark = "  STUCK?" if seconds >= args.stuck else ""
-        print("    %-34s %-16s %5d s in this turn, %5d s in all%s" % (
-            short, where, seconds, time.time() - game["start"], mark), flush=True)
+        games.append({"id": game["id"], "turn": turn, "turns": game["turns"], "seconds": seconds,
+                      "total": time.time() - game["start"]})
+    return games
 
 
-def run_games(args, todo, running, out_dir, homes_dir, version, counts):
+def run_games(args, todo, running, out_dir, homes_dir, version, counts, status):
     failures = 0
     done = 0
-    name = os.path.basename(out_dir)
-    last_progress = time.time()
+    expected = len(todo)
     while todo or running:
-        if args.progress > 0 and running and time.time() - last_progress >= args.progress:
-            print_progress(args, name, running, todo, counts)
-            last_progress = time.time()
+        if running:
+            status.tick(lambda: running_games(running), expected, counts["done"] - counts["failed"], counts["failed"],
+                        len(todo))
         # games of other run.py instances (or left over) count too: a game grows to 2-5 GB, three at once were killed
         # by the memory limit (OOM) of the machine
         while todo and len(running) < args.jobs and count_game_processes() < args.jobs:
@@ -377,14 +389,13 @@ def run_games(args, todo, running, out_dir, homes_dir, version, counts):
                          "console": last_lines(console), "stdout": last_lines(stdout)}
                 with open(os.path.join(out_dir, "failures.jsonl"), "a") as f:
                     f.write(json.dumps(entry) + "\n")
-                print("FAILED %s: %s" % (game["id"], reason), flush=True)
+                status.line("FAILED %s: %s" % (game["id"], reason))
             else:
                 # complete the result in one step: a half copied ID.jsonl must not look finished
                 result = os.path.join(out_dir, game["id"] + ".jsonl")
                 shutil.copyfile(game["out"], result + ".tmp")
                 os.replace(result + ".tmp", result)
-                print("done %s in %d s (%d/%d)" % (game["id"], elapsed, done, done + len(todo) + len(running)),
-                      flush=True)
+                status.line("done %s in %d s (%d/%d)" % (game["id"], elapsed, done, done + len(todo) + len(running)))
                 if not os.environ.get("AITEST_KEEP_HOMES"):
                     shutil.rmtree(game["home"], ignore_errors=True)
     return failures, done
