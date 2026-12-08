@@ -47,6 +47,7 @@
 #include "ailoadout.hpp"
 #include "aiplayer.hpp"
 #include "airesearch.hpp"
+#include "aistyle.hpp"
 #include "aitargeting.hpp"
 #include "autounits.hpp"
 #include "cargo.hpp"
@@ -113,6 +114,10 @@ struct AutoplayTeam {
     std::optional<AiEconomyPhaseConfig> phases;
     /* optional Stage 3b (#170) hierarchical macro-commander MLP policy (the "commander" field of the entry) */
     std::optional<AiCommanderPolicy> commander;
+    /* the shipped strategy whose settings the entry plays ("profile", item 216), 0 for none */
+    int32_t profile{0};
+    /* the scripted opponent style of the team ("style", item 215) */
+    std::optional<AiStyleConfig> style;
     int32_t clan{TEAM_CLAN_RANDOM};
     int32_t strategy{0};
     /* the level and cheating level of the team ("opponent" and "cheating" of the entry), AI_DIFFICULTY_GAME for those
@@ -348,6 +353,130 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
     team.clan = entry.value("clan", static_cast<int32_t>(TEAM_CLAN_RANDOM));
     team.strategy = entry.value("strategy", 0);
 
+    /* the label an economy object without a preset starts from: Balanced, or the profile or style */
+    std::string base_label = team.label;
+
+    if (entry.contains("profile") && entry.contains("style")) {
+        Autoplay_Fail("a team has either a profile or a style, not both");
+    }
+
+    /* a shipped strategy as the game plays it (item 216): its strategy number, economy and research values, game phases
+     * and Commander policy; the other keys of the entry go over them ("commander": false and "phases": false drop
+     * those of the profile)
+     */
+    if (entry.contains("profile")) {
+        if (!entry["profile"].is_string()) {
+            Autoplay_Fail("profile must be apex, sovereign, vanguard or builder");
+        }
+
+        struct ProfileName {
+            const char* key;
+            const char* label;
+            int32_t strategy;
+        };
+        static constexpr std::array<ProfileName, 4> profiles{{{"vanguard", "Vanguard", AI_STRATEGY_VANGUARD},
+                                                              {"apex", "Apex", AI_STRATEGY_APEX},
+                                                              {"sovereign", "Sovereign", AI_STRATEGY_SOVEREIGN},
+                                                              {"builder", "Builder", AI_STRATEGY_BUILDER}}};
+        const std::string name = entry["profile"].get<std::string>();
+        AiStrategyProfile profile;
+
+        for (const auto& item : profiles) {
+            if (SDL_strcasecmp(name.c_str(), item.key) == 0) {
+                team.profile = item.strategy;
+                team.label = std::string("Profile ") + item.label;
+            }
+        }
+
+        if (team.profile == 0 || !AiCommander_GetStrategyProfile(team.profile, profile)) {
+            Autoplay_Fail("unknown profile " + name + " (apex, sovereign, vanguard or builder)");
+        }
+
+        if (entry.contains("strategy") && team.strategy != team.profile) {
+            Autoplay_Fail("the profile " + name + " plays strategy " + std::to_string(team.profile) + ", not " +
+                          std::to_string(team.strategy));
+        }
+
+        team.strategy = team.profile;
+        team.economy = profile.economy;
+        team.research = profile.research;
+        team.phases = profile.phases;
+        team.commander = profile.policy;
+        team.economy_set = true;
+        team.research_set = true;
+        base_label = team.label;
+    }
+
+    /* a scripted human-like opponent (item 215): a strategy and economy values that fit the style, and its posture
+     * (holding back attacks, raiding); "style" is a name or {"name", "hold_until", "raid"}, the other keys of the entry
+     * go over the style's settings
+     */
+    if (entry.contains("style")) {
+        const json& style = entry["style"];
+        std::string name;
+
+        if (style.is_string()) {
+            name = style.get<std::string>();
+
+        } else if (style.is_object() && style.contains("name") && style["name"].is_string()) {
+            name = style["name"].get<std::string>();
+
+        } else {
+            Autoplay_Fail("style must be a name or an object with \"name\"");
+        }
+
+        const int32_t style_type = AiStyle_Find(name);
+
+        if (style_type == AI_STYLE_NONE) {
+            Autoplay_Fail("unknown style " + name + " (turtle, rush, air or naval)");
+        }
+
+        AiStyleConfig config = AiStyle_GetDefaultConfig(style_type);
+
+        if (style.is_object()) {
+            config.hold_until = style.value("hold_until", config.hold_until);
+            config.raid = style.value("raid", config.raid);
+        }
+
+        AiEconomyConfig economy = AiEconomy_GetPresetConfig(AI_ECONOMY_PRESET_BALANCED);
+        int32_t strategy = AI_STRATEGY_RANDOM;
+
+        switch (style_type) {
+            case AI_STYLE_TURTLE: {
+                strategy = AI_STRATEGY_FORTRESS;
+                economy = AiEconomy_GetPresetConfig(AI_ECONOMY_PRESET_FORTRESS);
+                economy.values[AI_ECONOMY_DEFENSE_DEPTH] = 3;
+                economy.values[AI_ECONOMY_DEFENSE_ORDERS] = 3;
+                economy.values[AI_ECONOMY_ARTILLERY] = 1;
+                economy.values[AI_ECONOMY_MINE_COVER] = 1;
+                economy.values[AI_ECONOMY_EARLY_DEFENSE] = 30;
+            } break;
+
+            case AI_STYLE_RUSH: {
+                strategy = AI_STRATEGY_TANK_HORDE;
+                economy.values[AI_ECONOMY_BUILD_SPEED] = AI_BUILD_SPEED_EARLY_RUSH;
+            } break;
+
+            case AI_STYLE_AIR: {
+                strategy = AI_STRATEGY_AIR;
+            } break;
+
+            case AI_STYLE_NAVAL: {
+                strategy = AI_STRATEGY_SEA;
+            } break;
+        }
+
+        if (!entry.contains("strategy")) {
+            team.strategy = strategy;
+        }
+
+        team.economy = AiEconomy_Clamp(economy);
+        team.economy_set = true;
+        team.style = config;
+        team.label = std::string("Style ") + AiStyle_GetName(style_type);
+        base_label = team.label;
+    }
+
     if (entry.contains("opponent")) {
         team.level = Autoplay_ParseDifficulty(entry["opponent"], "team opponent", Autoplay_LevelNames.data(),
                                               AI_DIFFICULTY_LEVEL_COUNT, true);
@@ -373,8 +502,8 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
     } else if (economy.is_object()) {
         std::string label;
 
-        /* the label is the preset, the overridden values and the switches, joined with + */
-        team.label = AiEconomy_GetPresetName(AI_ECONOMY_PRESET_BALANCED);
+        /* the label is the preset (or the profile or style), the overridden values and the switches, joined with + */
+        team.label = base_label;
 
         /* the preset first: the keys of a JSON object come in alphabetical order, the values go over the preset */
         if (economy.contains("preset")) {
@@ -512,7 +641,12 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
     }
 
     /* optional per-team Early / Mid / Late game-phase economy overrides */
-    if (entry.contains("phases")) {
+    /* false or null drops the phases of a profile */
+    if (entry.contains("phases") && (entry["phases"].is_null() || entry["phases"] == false)) {
+        team.phases = std::nullopt;
+        team.label += "+no_phases";
+
+    } else if (entry.contains("phases")) {
         const json& ph = entry["phases"];
 
         if (!ph.is_object()) {
@@ -551,7 +685,12 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
     }
 
     /* optional Stage 3b (#170) hierarchical macro-commander policy (inline object or JSON file path) */
-    if (entry.contains("commander")) {
+    /* false or null drops the Commander policy of a profile */
+    if (entry.contains("commander") && (entry["commander"].is_null() || entry["commander"] == false)) {
+        team.commander = std::nullopt;
+        team.label += "+no_commander";
+
+    } else if (entry.contains("commander")) {
         json cobj;
         if (entry["commander"].is_string()) {
             const std::string path = entry["commander"].get<std::string>();
@@ -963,6 +1102,7 @@ void Autoplay_ApplySettings() {
     AiTargetingTeamConfigs targeting = AiTargeting_GetSettingsTeamConfigs();
     AiEconomy_ClearAllPhaseConfigs();
     AiCommander_ClearAll();
+    AiStyle_ClearAll();
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
         const bool is_used = team < static_cast<int32_t>(config.teams.size());
@@ -1024,6 +1164,8 @@ void Autoplay_ApplySettings() {
             if (config.teams[team].commander.has_value()) {
                 AiCommander_SetTeamPolicy(team, config.teams[team].commander);
             }
+
+            AiStyle_SetTeam(team, config.teams[team].style);
         }
     }
 
@@ -1518,6 +1660,16 @@ void Autoplay_WriteConfigLines() {
         line["economy"] = values;
         line["research"] = research_values;
         line["switches"] = switches;
+
+        if (entry.profile != 0) {
+            line["profile"] = entry.profile;
+        }
+
+        if (entry.style.has_value()) {
+            line["style"] = {{"name", AiStyle_GetName(entry.style->style)},
+                             {"hold_until", entry.style->hold_until},
+                             {"raid", entry.style->raid}};
+        }
 
         if (!entry.loadout.is_null()) {
             line["loadout"] = entry.loadout;
@@ -2481,6 +2633,7 @@ void Autoplay_AfterLoad() {
     AiTargetingTeamConfigs targeting = AiTargeting_GetTeamConfigs();
     AiEconomy_ClearAllPhaseConfigs();
     AiCommander_ClearAll();
+    AiStyle_ClearAll();
 
     for (uint16_t team = PLAYER_TEAM_RED; team < team_count; ++team) {
         CTInfo& info = UnitsManager_TeamInfo[team];
@@ -2521,6 +2674,8 @@ void Autoplay_AfterLoad() {
         if (entry.commander.has_value()) {
             AiCommander_SetTeamPolicy(team, entry.commander);
         }
+
+        AiStyle_SetTeam(team, entry.style);
 
         if (entry.strategy > 0) {
             settings->SetNumericValue(menu_team_computer_strategy_setting[team], entry.strategy);

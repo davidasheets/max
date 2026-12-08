@@ -1,0 +1,17 @@
+{
+  "name": "styles",
+  "turns": 150,
+  "maps": ["CRATER_3", "DESERT_2", "GREEN_5", "SNOW_5"],
+  "seeds": [1, 2],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {"opponent": "expert", "start_gold": 150, "raw_resource": 1, "fuel_resource": 1, "gold_resource": 1,
+           "alien_derelicts": 0, "play_mode": "simultaneous", "victory_limit": 250},
+  "arms": {
+    "Balanced": {"economy": "Balanced"},
+    "Turtle": {"style": "turtle"},
+    "Rush": {"style": "rush"},
+    "Air": {"style": "air"},
+    "Naval": {"style": "naval"}
+  }
+}

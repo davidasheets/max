@@ -32,6 +32,7 @@
 #include "ailoadout.hpp"
 #include "ailog.hpp"
 #include "airesearch.hpp"
+#include "aistyle.hpp"
 #include "attack_census.hpp"
 #include "autoplay.hpp"
 #include "builder.hpp"
@@ -210,8 +211,14 @@ Point AiPlayer::GetTeamClusterCoordinates(uint16_t team) {
 
 void AiPlayer::DetermineAttack(SpottedUnit* spotted_unit, uint16_t task_priority) {
     if (!spotted_unit->GetTask()) {
+        /* a test opponent style (item 215) that holds back: only targets in reach of its buildings (the mobile tier) */
+        if (task_priority != TASK_PRIORITY_ATTACK_MOBILE && AiStyle_IsAttackHeld(player_team)) {
+            return;
+        }
+
         if (task_priority > TASK_PRIORITY_ATTACK_MOBILE &&
-            AiAttack_IsPriorityTarget(spotted_unit->GetUnit(), player_team)) {
+            (AiAttack_IsPriorityTarget(spotted_unit->GetUnit(), player_team) ||
+             AiStyle_IsRaidTarget(player_team, spotted_unit->GetUnit()))) {
             task_priority = TASK_PRIORITY_ATTACK_PRIORITY_TARGET;
         }
 
@@ -2828,7 +2835,7 @@ void AiPlayer::BeginTurn() {
 
                 } else if (IsEnemyTeam(target->team) || target->team == PLAYER_TEAM_ALIEN) {
                     if ((target->GetUnitType() == CONSTRCT && target->GetOrder() == ORDER_BUILD) ||
-                        IsKeyFacility(target->GetUnitType()) ||
+                        IsKeyFacility(target->GetUnitType()) || AiStyle_IsRaidTarget(player_team, target) ||
                         (target->team == PLAYER_TEAM_ALIEN &&
                          (target->flags & (MOBILE_AIR_UNIT | MOBILE_SEA_UNIT | MOBILE_LAND_UNIT)))) {
                         DetermineAttack(it->Get(), TASK_PRIORITY_ATTACK_DEFAULT);
@@ -3829,6 +3836,16 @@ WeightTable AiPlayer::GetFilteredWeightTable(ResourceID unit_type, uint16_t flag
         }
     }
 
+    /* a test opponent style (item 215) leans on the units of its style */
+    if (AiStyle_GetStyle(player_team) != AI_STYLE_NONE) {
+        for (uint32_t i = 0; i < table.GetCount(); ++i) {
+            if (table[i].unit_type != INVALID_ID && table[i].weight > 0) {
+                const int32_t pct = AiStyle_GetUnitWeightPercent(player_team, table[i].unit_type);
+                table[i].weight = std::max<int16_t>(1, static_cast<int16_t>((table[i].weight * pct) / 100));
+            }
+        }
+    }
+
     return table;
 }
 
@@ -4060,7 +4077,8 @@ void AiPlayer::UnitSpotted(UnitInfo* unit) {
                 }
             }
 
-            if ((IsKeyFacility(unit->GetUnitType()) || (!is_key_facility && unit->GetUnitType() == CONSTRCT)) &&
+            if ((IsKeyFacility(unit->GetUnitType()) || (!is_key_facility && unit->GetUnitType() == CONSTRCT) ||
+                 AiStyle_IsRaidTarget(player_team, unit)) &&
                 IsEnemyTeam(unit->team)) {
                 DetermineAttack(&*spotted_unit2, TASK_PRIORITY_ATTACK_DEFAULT);
             }
@@ -4338,7 +4356,8 @@ bool AiPlayer::SelectStrategy() {
 
         if (chosen_strategy != AI_STRATEGY_RANDOM) {
             if (strategy_scores[chosen_strategy] > 0 || chosen_strategy == AI_STRATEGY_FORTRESS ||
-                chosen_strategy == AI_STRATEGY_EVOLVED_RANDOM || AiCommander_IsEvolvedStrategy(chosen_strategy)) {
+                chosen_strategy == AI_STRATEGY_EVOLVED_RANDOM || AiCommander_IsEvolvedStrategy(chosen_strategy) ||
+                AiStyle_IsForcedStrategy(player_team, chosen_strategy)) {
                 strategy = chosen_strategy;
 
             } else {
@@ -4481,9 +4500,13 @@ bool AiPlayer::SelectStrategy() {
         } break;
 
         case AI_STRATEGY_AIR: {
-            for (int64_t i = static_cast<int64_t>(continents.GetCount()) - 1; i >= 0; --i) {
-                if (!continents[i].IsCloseProximity()) {
-                    continents.Erase(i);
+            /* an Air style test opponent (item 215) plays air on maps without close continents too: it keeps them all
+             */
+            if (strategy_scores[AI_STRATEGY_AIR] > 0 || !AiStyle_IsForcedStrategy(player_team, AI_STRATEGY_AIR)) {
+                for (int64_t i = static_cast<int64_t>(continents.GetCount()) - 1; i >= 0; --i) {
+                    if (!continents[i].IsCloseProximity()) {
+                        continents.Erase(i);
+                    }
                 }
             }
         } break;

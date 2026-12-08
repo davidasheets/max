@@ -231,6 +231,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/aieconomy.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aicommander_core.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aicommander.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/aistyle.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aistealth.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/autoplay.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/airesearch.cpp

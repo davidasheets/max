@@ -889,36 +889,51 @@ void AiCommander_ApplyStrategyProfile(int32_t team, int32_t strategy, bool updat
         return;
     }
 
-    const bool is_builder = (strategy == AI_STRATEGY_BUILDER);
+    AiStrategyProfile profile;
+
+    (void)AiCommander_GetStrategyProfile(strategy, profile);
 
     if (update_team_configs) {
         AiEconomyTeamConfigs economy = AiEconomy_GetTeamConfigs();
         AiResearchTeamConfigs research = AiResearch_GetTeamConfigs();
 
-        economy.teams[team] = is_builder ? BuildBuilderEconomyConfig() : BuildEvolvedEconomyConfig();
-        research.teams[team] = is_builder ? BuildBuilderResearchConfig() : BuildEvolvedResearchConfig();
+        economy.teams[team] = profile.economy;
+        research.teams[team] = profile.research;
 
         AiEconomy_SetTeamConfigs(economy);
         AiResearch_SetTeamConfigs(research);
     }
 
-    AiEconomy_SetTeamPhaseConfig(team, is_builder ? BuildBuilderPhaseConfig() : BuildEvolvedPhaseConfig());
+    AiEconomy_SetTeamPhaseConfig(team, profile.phases);
+    AiCommander_SetTeamPolicy(team, profile.policy);
+}
+
+bool AiCommander_GetStrategyProfile(int32_t strategy, AiStrategyProfile& profile) {
+    if (!AiCommander_IsEvolvedStrategy(strategy)) {
+        return false;
+    }
+
+    const bool is_builder = (strategy == AI_STRATEGY_BUILDER);
+
+    profile.economy = is_builder ? BuildBuilderEconomyConfig() : BuildEvolvedEconomyConfig();
+    profile.research = is_builder ? BuildBuilderResearchConfig() : BuildEvolvedResearchConfig();
+    profile.phases = is_builder ? BuildBuilderPhaseConfig() : BuildEvolvedPhaseConfig();
+    profile.policy = std::nullopt;
 
     if (strategy == AI_STRATEGY_APEX) {
         AiCommanderPolicy policy{};
         policy.interval = AiCommander_ApexInterval;
         policy.params.assign(AiCommander_ApexParams.begin(), AiCommander_ApexParams.end());
-        AiCommander_SetTeamPolicy(team, policy);
+        profile.policy = policy;
 
     } else if (strategy == AI_STRATEGY_SOVEREIGN) {
         AiCommanderPolicy policy{};
         policy.interval = AiCommander_SovereignInterval;
         policy.params.assign(AiCommander_SovereignParams.begin(), AiCommander_SovereignParams.end());
-        AiCommander_SetTeamPolicy(team, policy);
-
-    } else {
-        AiCommander_SetTeamPolicy(team, std::nullopt);
+        profile.policy = policy;
     }
+
+    return true;
 }
 
 void AiCommander_ApplyStrategySettings(int32_t team, int32_t strategy) {

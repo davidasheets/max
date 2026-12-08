@@ -27,6 +27,8 @@
 #include <optional>
 
 #include "aicommander_core.hpp"
+#include "aieconomy.hpp"
+#include "airesearch.hpp"
 #include "enums.hpp"
 #include "resource_manager.hpp"
 
@@ -72,5 +74,17 @@ struct AiCommanderUse {
 [[nodiscard]] bool AiCommander_IsEvolvedStrategy(int32_t strategy);
 void AiCommander_ApplyStrategyProfile(int32_t team, int32_t strategy, bool update_team_configs = true);
 void AiCommander_ApplyStrategySettings(int32_t team, int32_t strategy);
+
+/* The settings a shipped evolved strategy (Vanguard, Apex, Sovereign, Builder) plays with, as
+ * AiCommander_ApplyStrategyProfile() applies them: economy and research values, game-phase overrides and the
+ * Commander policy (Apex and Sovereign). False for any other strategy.
+ */
+struct AiStrategyProfile {
+    AiEconomyConfig economy;
+    AiResearchConfig research;
+    AiEconomyPhaseConfig phases;
+    std::optional<AiCommanderPolicy> policy;
+};
+[[nodiscard]] bool AiCommander_GetStrategyProfile(int32_t strategy, AiStrategyProfile& profile);
 
 #endif /* AICOMMANDER_HPP */

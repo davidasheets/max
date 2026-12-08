@@ -28,6 +28,7 @@
 #include "aieconomy.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
+#include "aistyle.hpp"
 #include "autoplay.hpp"
 #include "builder.hpp"
 #include "buildmenu.hpp"
@@ -1082,6 +1083,12 @@ bool TaskManageBuildings::PlanNextBuildJob() {
 
         } else if (!GetUnitCount(LANDPLT, TASK_PRIORITY_BUILDING_HEAVY_PLANT) &&
                    CreateBuilding(LANDPLT, this, TASK_PRIORITY_BUILDING_HEAVY_PLANT)) {
+            result = true;
+
+        } else if (const ResourceID style_plant = AiStyle_GetFirstFactory(m_team);
+                   style_plant != INVALID_ID && !GetUnitCount(style_plant, TASK_PRIORITY_BUILDING_HEAVY_PLANT) &&
+                   CreateBuilding(style_plant, this, TASK_PRIORITY_BUILDING_HEAVY_PLANT)) {
+            /* a test opponent style (item 215) builds its own kind of factory third, right after the heavy plant */
             result = true;
 
         } else {

@@ -324,7 +324,30 @@ Each arm is the entry of one team:
   (the `ai_research_` prefix may be left out). 100 is the original preference (cost 0), more favors the topic and 0
   never picks it. The values are written into the team's `config` line as `research`.
 - **`strategy`:** 0 random, 1 defensive, 2 missiles, 3 air, 4 sea, 5 scout horde, 6 tank horde, 7 fast attack,
-  8 combined arms, 9 espionage, 10 fortress.
+  8 combined arms, 9 espionage, 10 fortress, 11 evolved auto, 12 vanguard, 13 apex, 14 sovereign, 15 builder. A
+  strategy number alone plays without the settings of the shipped strategies; use `profile` for those.
+- **`profile`:** `vanguard`, `apex`, `sovereign` or `builder`: the shipped strategy as the game plays it, with its
+  strategy number, economy and research values, game phases and (Apex, Sovereign) its Commander policy. The other keys
+  of the entry go over the profile: an `economy` object without `preset` and `research` change single values,
+  `"phases": false` and `"commander": false` drop the profile's phases or Commander (for example Apex without its
+  Commander: `{"profile": "apex", "commander": false}`). The label starts with `Profile Apex`; the `config` line has
+  `profile` (the strategy number).
+- **`style`:** a scripted opponent that plays like a typical human style, to measure the AI against something other
+  than copies of itself: `turtle`, `rush`, `air` or `naval`, or `{"name": "turtle", "hold_until": 60, "raid": true}`.
+  The style sets a strategy and economy values (the entry's own `strategy`, `economy` and other keys go over them) and
+  a posture that only style teams have:
+
+  | Style | Strategy | Settings | Posture |
+  |---|---|---|---|
+  | `turtle` | fortress | Fortress preset, defense depth 3, 3 turret orders, artillery turrets, mine cover, turrets first until turn 30; artillery and missile units weighted x3 | no attacks on targets out of reach of its buildings before `hold_until` (100) |
+  | `rush` | tank horde | Balanced, build speed Early rush; scouts and tanks x3, artillery and missiles x0.5 | `raid`: enemy mining stations, eco-spheres, constructors, engineers and surveyors are attacked wherever they are seen, as priority targets |
+  | `air` | air | Balanced; an air plant right after the heavy plant; bombers and fighters x5, land attackers x0.25 | plays air on every map (the map check would rule it out where no continents are close) |
+  | `naval` | sea | Balanced; a shipyard right after the heavy plant; ships x5, land attackers x0.25 | needs a map with water: where the map rules sea out, the team plays another strategy (the log says so); sea is possible on CRATER_1, _3, _6, DESERT_1, _2, _4, _6, GREEN_5, SNOW_5 |
+
+  The label is `Style turtle` and so on; the `config` line has `style` (`name`, `hold_until`, `raid`). Styles only
+  change teams that have one; a team cannot have both a profile and a style. In 90-turn tests the Air and Naval styles
+  still built more land than air or sea units (the AI asks for land units in many places), so they lean their way
+  rather than play pure.
 - **`opponent`:** the level of this team only: `clueless`, `apprentice`, `average`, `expert`, `master` or `god` (or 0 to
   5, or `game` for the level of the game, the default). A team with a level of its own gets what the level decides
   for its own units: the mining bonus of a Master (x1.25) and God (x1.5) computer player, build times and upgrade
