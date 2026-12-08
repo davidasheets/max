@@ -1282,7 +1282,9 @@ void TaskCreateBuilding::MarkBridgeAreas(AccessMap& map) {
         }
     }
 
-    for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end; ++it) {
+    for (auto it = TaskManager.GetTasksOfType(TaskType_TaskCreateBuilding).Begin(),
+              it_end = TaskManager.GetTasksOfType(TaskType_TaskCreateBuilding).End();
+         it != it_end; ++it) {
         if ((*it).GetTeam() == m_team && (*it).GetType() == TaskType_TaskCreateBuilding) {
             Rect bounds;
             TaskCreateBuilding* create_building_task = dynamic_cast<TaskCreateBuilding*>(it->Get());
@@ -1309,7 +1311,9 @@ void TaskCreateBuilding::PopulateMap(AccessMap& map) {
         }
     }
 
-    for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end; ++it) {
+    for (auto it = TaskManager.GetTasksOfType(TaskType_TaskCreateBuilding).Begin(),
+              it_end = TaskManager.GetTasksOfType(TaskType_TaskCreateBuilding).End();
+         it != it_end; ++it) {
         if ((*it).GetTeam() == m_team && (*it).GetType() == TaskType_TaskCreateBuilding) {
             Rect bounds;
             TaskCreateBuilding* create_building_task = dynamic_cast<TaskCreateBuilding*>(it->Get());
@@ -1513,8 +1517,9 @@ bool TaskCreateBuilding_IsMorePowerNeeded(uint16_t team) {
     }
 
     if (consumption_rate > 0) {
-        for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end;
-             ++it) {
+        for (auto it = TaskManager.GetTasksOfType(TaskType_TaskCreateBuilding).Begin(),
+                  it_end = TaskManager.GetTasksOfType(TaskType_TaskCreateBuilding).End();
+             it != it_end; ++it) {
             if ((*it).GetTeam() == team && (*it).GetType() == TaskType_TaskCreateBuilding) {
                 TaskCreateBuilding* create_building_Task = dynamic_cast<TaskCreateBuilding*>(it->Get());
 
@@ -1545,8 +1550,9 @@ bool TaskCreateBuilding_IsMoreLifeNeeded(uint16_t team) {
     }
 
     if (consumption_rate > 0) {
-        for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end;
-             ++it) {
+        for (auto it = TaskManager.GetTasksOfType(TaskType_TaskCreateBuilding).Begin(),
+                  it_end = TaskManager.GetTasksOfType(TaskType_TaskCreateBuilding).End();
+             it != it_end; ++it) {
             if ((*it).GetTeam() == team && (*it).GetType() == TaskType_TaskCreateBuilding) {
                 TaskCreateBuilding* create_building_Task = dynamic_cast<TaskCreateBuilding*>(it->Get());
 

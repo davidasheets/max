@@ -721,6 +721,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     seen or lost from sight, the order check of every unit on every tick reads the units from a cache of each list,
     and the computer players' zone clearing checks its squares with a set: late-game computer turns about three
     times as fast as before #195, with identical results.
+  - the task manager keeps the moves, transports, build orders and attacks in lists of their own for the searches of
+    other tasks, the map look-ups walk their lists without reference counts, and a destroyed unit is passed to the
+    tasks only when one of them follows it: late-game computer turns about 3.6 times as fast as before #195.
 - **Fast computer turns:** see section 3.
 
 | Measured | Original | This version |

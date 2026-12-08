@@ -1883,15 +1883,12 @@ UnitInfo* Access_GetTeamUnit(int32_t grid_x, int32_t grid_y, uint16_t team, uint
         const auto units = Hash_MapHash[Point(grid_x, grid_y)];
 
         if (units) {
-            // the end node must be cached in case Hash_MapHash.Remove() deletes the list
-            for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
-                if ((*it).team == team && ((*it).flags & flags) && (*it).GetOrder() != ORDER_IDLE &&
-                    (*it).GetId() != UnitInfo::NO_ID && (*it).GetUnitType() != LRGTAPE &&
-                    (*it).GetUnitType() != SMLTAPE && !((*it).flags & GROUND_COVER)) {
-                    unit = *it;
-                    break;
-                }
-            }
+            // item 195: the look-ups only read the units, so the lists are walked without reference counts
+            unit = units->FindRaw([team, flags](const UnitInfo& candidate) {
+                return candidate.team == team && (candidate.flags & flags) && candidate.GetOrder() != ORDER_IDLE &&
+                       candidate.GetId() != UnitInfo::NO_ID && candidate.GetUnitType() != LRGTAPE &&
+                       candidate.GetUnitType() != SMLTAPE && !(candidate.flags & GROUND_COVER);
+            });
 
             if (!unit) {
                 if (UnitInfo* const builder = ConstructorBlocks_GetWaitingBuilder(grid_x, grid_y, team);
@@ -1901,14 +1898,10 @@ UnitInfo* Access_GetTeamUnit(int32_t grid_x, int32_t grid_y, uint16_t team, uint
             }
 
             if (!unit) {
-                // the end node must be cached in case Hash_MapHash.Remove() deletes the list
-                for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
-                    if ((*it).team == team && ((*it).flags & flags) && (*it).GetOrder() != ORDER_IDLE &&
-                        (*it).GetId() != UnitInfo::NO_ID) {
-                        unit = *it;
-                        break;
-                    }
-                }
+                unit = units->FindRaw([team, flags](const UnitInfo& candidate) {
+                    return candidate.team == team && (candidate.flags & flags) && candidate.GetOrder() != ORDER_IDLE &&
+                           candidate.GetId() != UnitInfo::NO_ID;
+                });
             }
         }
 

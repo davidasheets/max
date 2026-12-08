@@ -51,6 +51,9 @@ public:
     void RemoveSelf();
     void RemoveUnit(UnitInfo& unit);
     void EventUnitDestroyed(UnitInfo& unit);
+
+    /* EventUnitDestroyed does something for \p unit (item 195) */
+    [[nodiscard]] bool IsAffectedByDestruction(const UnitInfo& unit) const;
 };
 
 #endif /* TASKFRONTALATTACK_HPP */

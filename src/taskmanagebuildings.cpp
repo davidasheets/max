@@ -2672,6 +2672,8 @@ void TaskManageBuildings::RemoveUnit(UnitInfo& unit) { units.Remove(unit); }
 
 void TaskManageBuildings::EventUnitDestroyed(UnitInfo& unit) { units.Remove(unit); }
 
+bool TaskManageBuildings::IsAffectedByDestruction(UnitInfo& unit) const { return units.Find(unit) != units.End(); }
+
 /* A team that waits with its factories for mines still needs a light vehicle plant once it has no surveyor left, and
  * a heavy vehicle plant once it has no constructor left, or it could never get more mines.
  */

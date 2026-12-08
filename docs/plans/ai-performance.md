@@ -193,6 +193,31 @@ skips units at rest without reading them) and 3 (cached ground cover of the acce
 
 Together g013 went from 1 050 s to 340 s (3.1x).
 
+### Step 3 (2026-12-08): the three after step 2
+
+- **Build requests** (`TaskManager::IsUnitNeeded`, `TaskObtainUnits::RequestUnits`): the task manager keeps a list of
+  its own for the task types other tasks search for (moves, transports, unit and building orders, attacks, unit
+  requests, kill unit tasks, frontal attacks, building managers), each in the order of the task list, kept in
+  `AppendTask` / `RemoveTask` / `Clear` like the reaction list. The 20 loops that walked every task of every team for
+  one of these types (all of them only read the tasks) walk that list. The unit and request counts walk their lists
+  without reference counts (`SmartList::FindRaw`, `ForEachRaw`).
+- **Reserve units following an attack** (`AiAttack_FollowAttacker`): the search for the leader walks the unit lists
+  without reference counts, and `TaskMove::GetClaimedSites` (half of the function's time: a walk of every task for
+  every reserve unit) walks only the moves.
+- **Zone clearing**: `MapHash::operator[]` and `Access_GetTeamUnit`, the look-ups of the squares, walk their short lists
+  without reference counts (the map hash look-up is one of the most called functions of the game).
+- **Destroyed units** (`TaskManager::RemoveDestroyedUnit`, 13% of the last samples): only kill unit tasks, frontal
+  attacks and building managers handle the event; when none of them has anything to do for the unit, the walk of
+  every task is skipped (it would only call empty handlers).
+
+g013: 340 s to 288-298 s, identical. Identical too on the 10 other games and one more 300-turn elim144 game (with
+`MAX_VERIFY_CACHES=1`). In all, 1 050 s to about 290 s (3.6x).
+
+What is left: the per-tick order check is still about a third of the time. It walks about 2 300 ground cover units
+per tick that never need anything, and calls `UnitsManager_ProcessOrder` for about 1 400 mobile units per tick that are
+mostly waiting (`ORDER_MOVE` / executing). Skipping them needs a mark kept by every change of a unit's order, state,
+auto and follow settings (about 50 places), a larger and riskier change than the ones so far.
+
 ## 5. Time limits: does faster code let the AI do more?
 
 - **Autoplay (all tests):** no. The thinking per tick is counted in checks, the round and offer limits in rounds

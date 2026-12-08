@@ -173,8 +173,9 @@ void TaskCreateUnit::EndTurn() {
              */
             bool is_requested = false;
 
-            for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end;
-                 ++it) {
+            for (auto it = TaskManager.GetTasksOfType(TaskType_TaskObtainUnits).Begin(),
+                      it_end = TaskManager.GetTasksOfType(TaskType_TaskObtainUnits).End();
+                 it != it_end; ++it) {
                 if ((*it).GetType() == TaskType_TaskObtainUnits && (*it).GetParent() == this) {
                     is_requested = true;
                     break;
@@ -457,7 +458,8 @@ bool TaskCreateUnit::IsUnitStillNeeded() {
                 {
                     SmartList<Task> requests;
 
-                    for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End();
+                    for (auto it = TaskManager.GetTasksOfType(TaskType_TaskObtainUnits).Begin(),
+                              it_end = TaskManager.GetTasksOfType(TaskType_TaskObtainUnits).End();
                          it != it_end; ++it) {
                         if ((*it).GetType() == TaskType_TaskObtainUnits && (*it).GetParent() == this) {
                             requests.PushBack(*it);

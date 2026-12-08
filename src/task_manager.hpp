@@ -61,6 +61,10 @@
 class TaskManager {
     SmartList<Task> tasks;
     SmartList<Task> reaction_tasks;  ///< the tasks with HasReactions(), in the order of `tasks`
+    /* item 195: the tasks of the types that other tasks search for (moves, transports, unit and building orders), each
+     * type in the order of `tasks`; the other types have no list
+     */
+    SmartList<Task> typed_tasks[TaskType_TaskAutoScout + 1];
     SmartList<TaskObtainUnits> unit_requests;
     SmartList<Reminder> normal_reminders;
     SmartList<Reminder> priority_reminders;
@@ -279,6 +283,11 @@ public:
      * \return Reference to the smart list containing all active tasks.
      */
     SmartList<Task>& GetTaskList();
+
+    /* item 195: the tasks of \p type (TaskType_TaskMove, TaskType_TaskTransport, TaskType_TaskCreateUnit or
+     * TaskType_TaskCreateBuilding) in the order of GetTaskList()
+     */
+    [[nodiscard]] const SmartList<Task>& GetTasksOfType(uint8_t type) const;
 };
 
 extern class TaskManager TaskManager;

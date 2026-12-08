@@ -100,7 +100,9 @@ void AttackCensus_Log(uint16_t team) {
         AILOG_LOG(log, "Owner {} units={} value={} tasks {}", root_name, share.units, share.value, tasks);
     }
 
-    for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end; ++it) {
+    for (auto it = TaskManager.GetTasksOfType(TaskType_TaskAttack).Begin(),
+              it_end = TaskManager.GetTasksOfType(TaskType_TaskAttack).End();
+         it != it_end; ++it) {
         if ((*it).GetTeam() == team && (*it).GetType() == TaskType_TaskAttack) {
             ++attack_count;
         }
@@ -108,7 +110,9 @@ void AttackCensus_Log(uint16_t team) {
 
     AILOG_LOG(log, "Attacks {}", attack_count);
 
-    for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end; ++it) {
+    for (auto it = TaskManager.GetTasksOfType(TaskType_TaskAttack).Begin(),
+              it_end = TaskManager.GetTasksOfType(TaskType_TaskAttack).End();
+         it != it_end; ++it) {
         if ((*it).GetTeam() == team && (*it).GetType() == TaskType_TaskAttack) {
             AILOG_LOG(log, "Attack {}", dynamic_cast<TaskAttack*>(it->Get())->GetCensus());
         }

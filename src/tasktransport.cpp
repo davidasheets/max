@@ -134,8 +134,8 @@ static std::unordered_set<const TaskMove*> TaskTransport_GetClaimedByOthers(cons
     std::unordered_set<const TaskMove*> claimed;
     const uint16_t team = self->GetTeam();
 
-    TaskManager.GetTaskList().ForEachRaw([&](Task& task) {
-        if (task.GetTeam() != team || task.GetType() != TaskType_TaskTransport) {
+    TaskManager.GetTasksOfType(TaskType_TaskTransport).ForEachRaw([&](Task& task) {
+        if (task.GetTeam() != team) {
             return;
         }
 

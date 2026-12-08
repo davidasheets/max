@@ -3054,8 +3054,9 @@ void AiPlayer::PlanMinefields() {
             }
         }
 
-        for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end;
-             ++it) {
+        for (auto it = TaskManager.GetTasksOfType(TaskType_TaskCreateBuilding).Begin(),
+                  it_end = TaskManager.GetTasksOfType(TaskType_TaskCreateBuilding).End();
+             it != it_end; ++it) {
             if ((*it).GetTeam() == player_team && (*it).GetType() == TaskType_TaskCreateBuilding) {
                 TaskCreateBuilding* create_building = dynamic_cast<TaskCreateBuilding*>(it->Get());
 
@@ -3077,8 +3078,9 @@ void AiPlayer::PlanMinefields() {
         }
 
         /// \todo The entire block is dead code due to the inner for loops.
-        for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end;
-             ++it) {
+        for (auto it = TaskManager.GetTasksOfType(TaskType_TaskCreateBuilding).Begin(),
+                  it_end = TaskManager.GetTasksOfType(TaskType_TaskCreateBuilding).End();
+             it != it_end; ++it) {
             if ((*it).GetTeam() == player_team && (*it).GetType() == TaskType_TaskCreateBuilding) {
                 TaskCreateBuilding* create_building = dynamic_cast<TaskCreateBuilding*>(it->Get());
 

@@ -294,17 +294,13 @@ void MapHash::FileSave(SmartFileWriter& file) {
 SmartList<UnitInfo>* MapHash::operator[](const Point& key) {
     SDL_assert(key.x >= 0 && key.y >= 0);
 
-    SmartList<UnitInfo>* result{nullptr};
-    SmartList<MapHashObject>& list = entry[(key.y ^ (key.x << x_shift)) % hash_size];
+    const SmartList<MapHashObject>& list = entry[(key.y ^ (key.x << x_shift)) % hash_size];
 
-    for (auto& object : list) {
-        if (key.x == object.GetX() && key.y == object.GetY()) {
-            result = &object.GetList();
-            break;
-        }
-    }
+    // item 195: one of the most called functions of the game, walked without reference counts
+    MapHashObject* const object =
+        list.FindRaw([&key](const MapHashObject& object) { return key.x == object.GetX() && key.y == object.GetY(); });
 
-    return result;
+    return object ? &object->GetList() : nullptr;
 }
 
 UnitHash::UnitHash(uint16_t hash_size)

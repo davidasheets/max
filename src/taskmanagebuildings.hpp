@@ -121,6 +121,9 @@ public:
     void RemoveUnit(UnitInfo& unit);
     void EventUnitDestroyed(UnitInfo& unit);
 
+    /* EventUnitDestroyed does something for \p unit (item 195) */
+    [[nodiscard]] bool IsAffectedByDestruction(UnitInfo& unit) const;
+
     void AddCreateOrder(TaskCreateBuilding* task);
     bool CheckPower();
     void CheckWorkers();

@@ -37,6 +37,9 @@
 #include "settings.hpp"
 #include "taskactivate.hpp"
 #include "taskcreateunit.hpp"
+#include "taskfrontalattack.hpp"
+#include "taskkillunit.hpp"
+#include "taskmanagebuildings.hpp"
 #include "taskreload.hpp"
 #include "taskrepair.hpp"
 #include "tasktransport.hpp"
@@ -60,7 +63,9 @@ TaskManager::~TaskManager() {}
 int32_t TaskManager_GetWaitingMineCount(uint16_t team) {
     int32_t count{0};
 
-    for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end; ++it) {
+    for (auto it = TaskManager.GetTasksOfType(TaskType_TaskCreateBuilding).Begin(),
+              it_end = TaskManager.GetTasksOfType(TaskType_TaskCreateBuilding).End();
+         it != it_end; ++it) {
         if ((*it).GetTeam() == team && (*it).GetType() == TaskType_TaskCreateBuilding) {
             TaskCreate* task = dynamic_cast<TaskCreate*>(it->Get());
 
@@ -77,7 +82,9 @@ int32_t TaskManager_GetWaitingMineCount(uint16_t team) {
 int32_t TaskManager_GetBuildingMineCount(uint16_t team) {
     int32_t count{0};
 
-    for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end; ++it) {
+    for (auto it = TaskManager.GetTasksOfType(TaskType_TaskCreateBuilding).Begin(),
+              it_end = TaskManager.GetTasksOfType(TaskType_TaskCreateBuilding).End();
+         it != it_end; ++it) {
         if ((*it).GetTeam() == team && (*it).GetType() == TaskType_TaskCreateBuilding) {
             TaskCreate* task = dynamic_cast<TaskCreate*>(it->Get());
 
@@ -129,8 +136,9 @@ static bool TaskManager_IsBuilderShort(ResourceID unit_type, uint16_t team) {
             }
         }
 
-        for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end;
-             ++it) {
+        for (auto it = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).Begin(),
+                  it_end = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).End();
+             it != it_end; ++it) {
             if ((*it).GetTeam() == team && (*it).GetType() == TaskType_TaskCreateUnit &&
                 dynamic_cast<TaskCreate*>(it->Get())->GetUnitType() == CONSTRCT) {
                 ++constructors;
@@ -160,7 +168,9 @@ static bool TaskManager_IsBuilderShort(ResourceID unit_type, uint16_t team) {
         }
     }
 
-    for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end; ++it) {
+    for (auto it = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).Begin(),
+              it_end = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).End();
+         it != it_end; ++it) {
         if ((*it).GetTeam() == team && (*it).GetType() == TaskType_TaskCreateUnit) {
             const ResourceID type = dynamic_cast<TaskCreate*>(it->Get())->GetUnitType();
 
@@ -171,6 +181,13 @@ static bool TaskManager_IsBuilderShort(ResourceID unit_type, uint16_t team) {
     }
 
     return builders < mines / mines_per_builder + 2;
+}
+
+/* the task types with a list of their own in the task manager (item 195) */
+static bool TaskManager_IsTypedTask(uint8_t type) {
+    return type == TaskType_TaskMove || type == TaskType_TaskTransport || type == TaskType_TaskCreateUnit ||
+           type == TaskType_TaskCreateBuilding || type == TaskType_TaskAttack || type == TaskType_TaskObtainUnits ||
+           type == TaskType_TaskKillUnit || type == TaskType_TaskFrontalAttack || type == TaskType_TaskManageBuildings;
 }
 
 bool TaskManager::IsUnitNeeded(ResourceID unit_type, uint16_t team, uint16_t task_priority) {
@@ -193,40 +210,58 @@ bool TaskManager::IsUnitNeeded(ResourceID unit_type, uint16_t team, uint16_t tas
                 unit_list = &UnitsManager_MobileLandSeaUnits;
             }
 
-            for (auto it = unit_list->Begin(), it_end = unit_list->End(); it != it_end; ++it) {
-                if ((*it).team == team && (*it).GetUnitType() == unit_type) {
+            // item 195: the counts only read the lists, so they are walked without reference counts
+            const bool has_idle_unit = unit_list->FindRaw([&available_count, team, unit_type](UnitInfo& unit) {
+                if (unit.team == team && unit.GetUnitType() == unit_type) {
                     ++available_count;
 
                     /* idle_ok (autoplay): an idle constructor does not stop an order while mines wait */
-                    if (!(*it).GetTask() &&
+                    if (!unit.GetTask() &&
                         !(unit_type == CONSTRCT && Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_IDLE_OK, 0) &&
                           TaskManager_GetWaitingMineCount(team) > 0)) {
-                        return false;
+                        return true;
                     }
                 }
+
+                return false;
+            });
+
+            if (has_idle_unit) {
+                return false;
             }
 
-            for (auto it = unit_requests.Begin(), it_end = unit_requests.End(); it != it_end; ++it) {
-                if ((*it).GetTeam() == team && (*it).CountInstancesOfUnitType(unit_type) &&
-                    (*it).ComparePriority(task_priority + TASK_PRIORITY_OFFSET_CENSUS_SLACK) <= 0) {
-                    requested_count += (*it).CountInstancesOfUnitType(unit_type);
+            unit_requests.ForEachRaw([&requested_count, team, unit_type, task_priority](TaskObtainUnits& request) {
+                if (request.GetTeam() == team && request.CountInstancesOfUnitType(unit_type) &&
+                    request.ComparePriority(task_priority + TASK_PRIORITY_OFFSET_CENSUS_SLACK) <= 0) {
+                    requested_count += request.CountInstancesOfUnitType(unit_type);
                 }
-            }
+            });
 
             /* a team that keeps builders per mine orders several at once while it has too few */
             const bool is_builder_short = TaskManager_IsBuilderShort(unit_type, team);
 
-            for (auto it = tasks.Begin(), it_end = tasks.End(); it != it_end; ++it) {
-                if ((*it).GetTeam() == team &&
-                    ((*it).GetType() == TaskType_TaskCreateBuilding || (*it).GetType() == TaskType_TaskCreateUnit)) {
-                    TaskCreate* create_task = dynamic_cast<TaskCreate*>(it->Get());
+            // an order of the type that is under way or as urgent: the two lists of orders hold the same tasks as
+            // the task list, and the check only reads them
+            for (const uint8_t create_type : {TaskType_TaskCreateBuilding, TaskType_TaskCreateUnit}) {
+                if (is_builder_short) {
+                    break;
+                }
 
-                    if (create_task->GetUnitType() == unit_type && !is_builder_short) {
-                        if (create_task->IsActivelyBuilding() ||
-                            create_task->ComparePriority(task_priority + TASK_PRIORITY_OFFSET_CENSUS_SLACK) <= 0) {
+                const Task* const order =
+                    typed_tasks[create_type].FindRaw([team, unit_type, task_priority](Task& task) {
+                        if (task.GetTeam() != team) {
                             return false;
                         }
-                    }
+
+                        TaskCreate* const create_task = dynamic_cast<TaskCreate*>(&task);
+
+                        return create_task->GetUnitType() == unit_type &&
+                               (create_task->IsActivelyBuilding() ||
+                                create_task->ComparePriority(task_priority + TASK_PRIORITY_OFFSET_CENSUS_SLACK) <= 0);
+                    });
+
+                if (order) {
+                    return false;
                 }
             }
 
@@ -387,6 +422,10 @@ void TaskManager::AppendTask(Task& task) {
 
     tasks.PushBack(task);
 
+    if (TaskManager_IsTypedTask(task.GetType())) {
+        typed_tasks[task.GetType()].PushBack(task);
+    }
+
     if (task.HasReactions()) {
         /* appended at the end like in `tasks`, so both lists keep the same order */
         reaction_tasks.PushBack(task);
@@ -538,6 +577,11 @@ void TaskManager::Clear() {
 
     tasks.Clear();
     reaction_tasks.Clear();
+
+    for (auto& list : typed_tasks) {
+        list.Clear();
+    }
+
     unit_requests.Clear();
     normal_reminders.Clear();
     priority_reminders.Clear();
@@ -781,9 +825,29 @@ void TaskManager::RemoveTask(Task& task) {
      */
     tasks.RemoveFromEnd(task);
     reaction_tasks.RemoveFromEnd(task);
+
+    if (TaskManager_IsTypedTask(task.GetType())) {
+        typed_tasks[task.GetType()].RemoveFromEnd(task);
+    }
 }
 
 void TaskManager::RemoveDestroyedUnit(UnitInfo* unit) {
+    /* item 195: only kill unit tasks, frontal attacks and building managers do something on this event (the others have
+     * the empty handler of Task); when none of them has to do anything for this unit, the walk of every task of every
+     * team would change nothing
+     */
+    const bool is_affecting = typed_tasks[TaskType_TaskKillUnit].FindRaw([unit](Task& task) {
+        return dynamic_cast<TaskKillUnit&>(task).GetUnitSpotted() == unit;
+    }) || typed_tasks[TaskType_TaskFrontalAttack].FindRaw([unit](Task& task) {
+        return dynamic_cast<TaskFrontalAttack&>(task).IsAffectedByDestruction(*unit);
+    }) || typed_tasks[TaskType_TaskManageBuildings].FindRaw([unit](Task& task) {
+        return dynamic_cast<TaskManageBuildings&>(task).IsAffectedByDestruction(*unit);
+    });
+
+    if (!is_affecting) {
+        return;
+    }
+
     for (auto it = tasks.Begin(), it_end = tasks.End(); it != it_end; ++it) {
         (*it).EventUnitDestroyed(*unit);
     }
@@ -801,3 +865,9 @@ uint32_t TaskManager::GetRemindersCount() const {
 }
 
 SmartList<Task>& TaskManager::GetTaskList() { return tasks; }
+
+const SmartList<Task>& TaskManager::GetTasksOfType(uint8_t type) const {
+    SDL_assert(TaskManager_IsTypedTask(type));
+
+    return typed_tasks[type];
+}

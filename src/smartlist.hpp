@@ -269,6 +269,22 @@ public:
         }
     }
 
+    /* the first object for which \p pred is true, or nullptr; walks the raw node pointers like ForEachRaw, so \p pred
+     * must not change the list
+     */
+    template <typename Pred>
+    [[nodiscard]] inline T* FindRaw(Pred&& pred) const {
+        const ListNode<T>* const sentinel = list_node.Get();
+
+        for (ListNode<T>* node = sentinel->next.Get(); node != sentinel; node = node->next.Get()) {
+            if (pred(*node->Get())) {
+                return node->Get();
+            }
+        }
+
+        return nullptr;
+    }
+
     [[nodiscard]] inline Iterator Find(T& object) const noexcept {
         /* walks the raw node pointers: an iterator step copies a smart pointer (two reference count updates per node),
          * which made searching long lists (the task list of the computer players) one of the costliest things in a turn

@@ -116,8 +116,9 @@ void TaskAssistMove::BeginTurn() {
                 }
             }
 
-            for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end;
-                 ++it) {
+            for (auto it = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).Begin(),
+                      it_end = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).End();
+                 it != it_end; ++it) {
                 if ((*it).GetTeam() == m_team && (*it).GetType() == TaskType_TaskCreateUnit &&
                     dynamic_cast<TaskCreate*>(it->Get())->GetUnitType() == AIRTRANS) {
                     ++unit_count_transport;
@@ -157,8 +158,9 @@ void TaskAssistMove::BeginTurn() {
                 }
             }
 
-            for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end;
-                 ++it) {
+            for (auto it = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).Begin(),
+                      it_end = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).End();
+                 it != it_end; ++it) {
                 if ((*it).GetTeam() == m_team && (*it).GetType() == TaskType_TaskCreateUnit &&
                     dynamic_cast<TaskCreate*>(it->Get())->GetUnitType() == CLNTRANS) {
                     ++unit_count_transport;

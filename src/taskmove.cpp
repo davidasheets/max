@@ -1384,9 +1384,10 @@ UnitInfo* TaskMove::FindUnit(SmartList<UnitInfo>* units, uint16_t team, Resource
 std::vector<Point> TaskMove::GetClaimedSites(UnitInfo* unit) {
     std::vector<Point> sites;
 
-    for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end; ++it) {
-        if ((*it).GetTeam() == unit->team && (*it).GetType() == TaskType_TaskMove) {
-            TaskMove* move = dynamic_cast<TaskMove*>(it->Get());
+    // item 195: the moves of all teams, without the other tasks and without reference counts
+    TaskManager.GetTasksOfType(TaskType_TaskMove).ForEachRaw([&sites, unit](Task& task) {
+        if (task.GetTeam() == unit->team) {
+            TaskMove* move = dynamic_cast<TaskMove*>(&task);
 
             if (move->passenger && move->passenger != unit &&
                 (move->passenger->flags & MOBILE_AIR_UNIT) == (unit->flags & MOBILE_AIR_UNIT)) {
@@ -1402,7 +1403,7 @@ std::vector<Point> TaskMove::GetClaimedSites(UnitInfo* unit) {
                 }
             }
         }
-    }
+    });
 
     return sites;
 }
@@ -1416,7 +1417,9 @@ void TaskMove::FindTransport(ResourceID unit_type) {
 
     transporter_unit_type = unit_type;
 
-    for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end; ++it) {
+    for (auto it = TaskManager.GetTasksOfType(TaskType_TaskTransport).Begin(),
+              it_end = TaskManager.GetTasksOfType(TaskType_TaskTransport).End();
+         it != it_end; ++it) {
         if ((*it).GetTeam() == m_team && (*it).GetType() == TaskType_TaskTransport) {
             TaskTransport* task = dynamic_cast<TaskTransport*>(it->Get());
 

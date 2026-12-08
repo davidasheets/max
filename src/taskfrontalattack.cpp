@@ -409,6 +409,10 @@ void TaskFrontalAttack::RemoveUnit(UnitInfo& unit) {
     }
 }
 
+bool TaskFrontalAttack::IsAffectedByDestruction(const UnitInfo& unit) const {
+    return !spotted_unit || spotted_unit->GetUnit() == &unit;
+}
+
 void TaskFrontalAttack::EventUnitDestroyed(UnitInfo& unit) {
     if (spotted_unit->GetUnit() == &unit) {
         Finish();

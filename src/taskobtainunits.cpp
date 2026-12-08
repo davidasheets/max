@@ -329,7 +329,9 @@ void TaskObtainUnits::EndTurn() {
 }
 
 bool TaskObtainUnits::HasPendingProduction() {
-    for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end; ++it) {
+    for (auto it = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).Begin(),
+              it_end = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).End();
+         it != it_end; ++it) {
         if ((*it).GetType() == TaskType_TaskCreateUnit && (*it).GetParent() == this) {
             return true;
         }
@@ -346,8 +348,6 @@ bool TaskObtainUnits::IsEndTurnNeeded() {
 void TaskObtainUnits::RequestUnits(ResourceID unit_type, uint16_t team, int32_t requested_amount, Point site) {
     uint16_t task_priority = this->GetPriority();
     uint16_t task_team = this->GetTeam();
-    auto& tasks = TaskManager.GetTaskList();
-
     AILOG(log, "Task: Request {}.", ResourceManager_GetUnit(unit_type).GetSingularName().data());
 
     if (Task_EstimateTurnsTillMissionEnd() >=
@@ -360,20 +360,19 @@ void TaskObtainUnits::RequestUnits(ResourceID unit_type, uint16_t team, int32_t 
 
         memset(unit_counters, 0, sizeof(unit_counters));
 
-        for (auto it = tasks.Begin(), it_end = tasks.End(); it != it_end; ++it) {
-            if ((*it).GetTeam() == this->GetTeam() && (*it).GetType() == TaskType_TaskCreateUnit) {
-                if ((*it).ComparePriority(task_priority + TASK_PRIORITY_OFFSET_CENSUS_SLACK) <= 0) {
-                    ++unit_counters[dynamic_cast<TaskCreateUnit*>(it->Get())->GetUnitType()];
-                }
+        // item 195: the counts only read the lists, so they are walked without reference counts
+        TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).ForEachRaw([&](Task& task) {
+            if (task.GetTeam() == this->GetTeam() &&
+                task.ComparePriority(task_priority + TASK_PRIORITY_OFFSET_CENSUS_SLACK) <= 0) {
+                ++unit_counters[dynamic_cast<TaskCreateUnit*>(&task)->GetUnitType()];
             }
-        }
+        });
 
-        for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
-             ++it) {
-            if ((*it).team == task_team && (*it).GetUnitType() == builder_type) {
+        UnitsManager_StationaryUnits.ForEachRaw([&](UnitInfo& unit) {
+            if (unit.team == task_team && unit.GetUnitType() == builder_type) {
                 ++builder_count;
             }
-        }
+        });
 
         for (const auto unit : Builder_GetBuildableUnits(m_team, builder_type)) {
             unit_count += unit_counters[unit];

@@ -160,7 +160,8 @@ void TaskAttackReserve::AddUnit(UnitInfo& unit) {
                 int32_t open_requests = 0;
                 int32_t factories = 0;
 
-                for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End();
+                for (auto it = TaskManager.GetTasksOfType(TaskType_TaskObtainUnits).Begin(),
+                          it_end = TaskManager.GetTasksOfType(TaskType_TaskObtainUnits).End();
                      it != it_end; ++it) {
                     if ((*it).GetType() == TaskType_TaskObtainUnits && (*it).GetParent() == this) {
                         ++open_requests;

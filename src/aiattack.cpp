@@ -1173,49 +1173,30 @@ bool AiAttack_FollowAttacker(Task* task, UnitInfo* unit, uint16_t task_priority)
     int32_t minimum_distance{INT32_MAX};
     bool result;
 
-    for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
-         it != it_end; ++it) {
-        if ((*it).team == unit->team) {
-            attack_task = AiAttack_GetAttackTask(it->Get());
+    // item 195: the search for the leader only reads the unit lists, so they are walked without reference counts
+    const auto consider_leader = [&](UnitInfo& candidate) {
+        if (candidate.team == unit->team) {
+            attack_task = AiAttack_GetAttackTask(&candidate);
 
             if (attack_task) {
                 if (!is_execution_phase || attack_task->IsExecutionPhase()) {
                     if (attack_task->ComparePriority(task_priority) <= 0) {
-                        distance = Access_GetSquaredDistance(unit, it->Get());
+                        distance = Access_GetSquaredDistance(unit, &candidate);
 
                         if (!leader || distance < minimum_distance ||
                             (!is_execution_phase && attack_task->IsExecutionPhase())) {
                             minimum_distance = distance;
-                            leader = *it;
+                            leader = &candidate;
                             is_execution_phase = attack_task->IsExecutionPhase();
                         }
                     }
                 }
             }
         }
-    }
+    };
 
-    for (auto it = UnitsManager_MobileAirUnits.Begin(), it_end = UnitsManager_MobileAirUnits.End(); it != it_end;
-         ++it) {
-        if ((*it).team == unit->team) {
-            attack_task = AiAttack_GetAttackTask(it->Get());
-
-            if (attack_task) {
-                if (!is_execution_phase || attack_task->IsExecutionPhase()) {
-                    if (attack_task->ComparePriority(task_priority) <= 0) {
-                        distance = Access_GetSquaredDistance(unit, it->Get());
-
-                        if (!leader || distance < minimum_distance ||
-                            (!is_execution_phase && attack_task->IsExecutionPhase())) {
-                            minimum_distance = distance;
-                            leader = *it;
-                            is_execution_phase = attack_task->IsExecutionPhase();
-                        }
-                    }
-                }
-            }
-        }
-    }
+    UnitsManager_MobileLandSeaUnits.ForEachRaw(consider_leader);
+    UnitsManager_MobileAirUnits.ForEachRaw(consider_leader);
 
     if (leader) {
         Point target_location;
