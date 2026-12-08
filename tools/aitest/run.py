@@ -56,6 +56,27 @@ def read_ai_version():
     return int(match.group(1))
 
 
+def copy_result(src, result, attempts=5):
+    """copies a finished game's metrics into the results folder in one step (a half copied ID.jsonl must not look
+    finished); a few tries, because writes to the Windows drive from WSL now and then fail with an I/O error (a file
+    held by the indexer, a virus scanner or a sync tool); returns the last error, or None"""
+    error = None
+    for attempt in range(attempts):
+        tmp = "%s.tmp%d" % (result, attempt)
+        try:
+            shutil.copyfile(src, tmp)
+            os.replace(tmp, result)
+            return None
+        except OSError as e:
+            error = e
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            time.sleep(2 * (attempt + 1))
+    return error
+
+
 def final_turn(path):
     """the turn of the final records of a metrics file (the turn the game ended in), or None"""
     try:
@@ -447,10 +468,21 @@ def run_games(args, todo, running, out_dir, homes_dir, version, counts, status):
                     f.write(json.dumps(entry) + "\n")
                 status.line("FAILED %s: %s" % (game["id"], reason))
             else:
-                # complete the result in one step: a half copied ID.jsonl must not look finished
                 result = os.path.join(out_dir, game["id"] + ".jsonl")
-                shutil.copyfile(game["out"], result + ".tmp")
-                os.replace(result + ".tmp", result)
+                error = copy_result(game["out"], result)
+                if error is not None:
+                    # the game is played again by the next run; its home is kept for a look
+                    failures += 1
+                    counts["failed"] = failures
+                    reason = "could not write the result: %s" % error
+                    try:
+                        with open(os.path.join(out_dir, "failures.jsonl"), "a") as f:
+                            f.write(json.dumps({"id": game["id"], "reason": reason, "seconds": int(elapsed),
+                                                "ai_version": version}) + "\n")
+                    except OSError:
+                        pass
+                    status.line("FAILED %s: %s" % (game["id"], reason))
+                    continue
                 estimate.add(elapsed, game["turns"])
                 turn = final_turn(result)
                 # the final records carry the turn after the last one played

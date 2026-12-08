@@ -174,19 +174,19 @@ def check_binary_version(game_template, out_root, args, ai_version):
     """plays one turn of one game: run.py refuses a result of another AI version (an old binary), as the last
     confirmation run found out after 128 games"""
     check_dir = os.path.join(out_root, "version_check")
-    game = dict(game_template, id="version_check", turns=1, timeout=600)
-    for name in ("version_check.jsonl", "failures.jsonl"):
-        path = os.path.join(check_dir, name)
-        if os.path.exists(path):
-            os.remove(path)
+    # a new game id each time: nothing to delete first (deleting and writing the same file again on the Windows drive
+    # from WSL can fail), and run.py never takes an old result for this one
+    game_id = "version_check_" + time.strftime("%Y%m%d_%H%M%S")
+    game = dict(game_template, id=game_id, turns=1, timeout=600)
     rc = run_experiment([game], check_dir, args)
-    finals = read_final(os.path.join(check_dir, "version_check.jsonl"))
+    finals = read_final(os.path.join(check_dir, game_id + ".jsonl"))
     if rc not in (0, 1) or not finals:
         reason = ""
         failures = os.path.join(check_dir, "failures.jsonl")
         if os.path.exists(failures):
             with open(failures) as f:
-                reason = f.read().strip()[-400:]
+                mine = [line for line in f if game_id in line]
+            reason = mine[-1].strip()[-400:] if mine else ""
         print(f"train_commander: the binary did not play a test game of AI version {ai_version}: {reason}\n"
               "train_commander: rebuild it (or pass --skip-version-check)", file=sys.stderr)
         sys.exit(2)
