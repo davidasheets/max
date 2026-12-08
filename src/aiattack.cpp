@@ -530,15 +530,21 @@ bool AiAttack_FindAttackSupport(UnitInfo* unit, SmartList<UnitInfo>* units, uint
                     if (((*it).GetBaseValues()->GetAttribute(ATTRIB_MOVE_AND_FIRE) &&
                          AiDifficulty_GetLevel(team) >= OPPONENT_TYPE_AVERAGE) ||
                         (AiPlayer_Teams[team].GetDamagePotential(it->Get(), position, caution_level) < (*it).hits)) {
-                        if (!AiAttack_ProcessAttack(it->Get(), unit)) {
+                        /* Only support that was ordered counts: the callers wait for it. The original counted a unit
+                         * that could not be ordered (out of range), often the waiting attacker itself, which then
+                         * waited for itself in every end-of-turn reminder of its frontal attack and never ended its
+                         * turn (commander training game g008, turn 285).
+                         */
+                        if (AiAttack_ProcessAttack(it->Get(), unit)) {
+                            result = true;
+
+                        } else {
                             AILOG(log, "Support by {} id {} at [{},{}] on {} id {} at [{},{}] was not ordered.",
                                   ResourceManager_GetUnit((*it).GetUnitType()).GetSingularName().data(), (*it).GetId(),
                                   (*it).grid_x + 1, (*it).grid_y + 1,
                                   ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(), unit->GetId(),
                                   unit->grid_x + 1, unit->grid_y + 1);
                         }
-
-                        result = true;
                     }
                 }
             }
@@ -849,7 +855,13 @@ bool AiAttack_EvaluateAttack(UnitInfo* unit, bool mode) {
                                     }
                                 }
 
-                                if (!AiAttack_ProcessAttack(unit, target)) {
+                                /* An attack that could not be ordered is no attack: the original returned true here, and
+                                 * a frontal attack then waited for it in every end-of-turn reminder for ever.
+                                 */
+                                if (AiAttack_ProcessAttack(unit, target)) {
+                                    result = true;
+
+                                } else {
                                     AILOG(log,
                                           "Attack by {} id {} at [{},{}] on {} id {} at [{},{}] was not ordered, "
                                           "range {}, target {} sight, last seen at [{},{}].",
@@ -860,9 +872,9 @@ bool AiAttack_EvaluateAttack(UnitInfo* unit, bool mode) {
                                           unit->GetBaseValues()->GetAttribute(ATTRIB_RANGE),
                                           target->IsVisibleToTeam(unit->team) ? "in" : "out of",
                                           spotted_unit->GetLastPositionX() + 1, spotted_unit->GetLastPositionY() + 1);
-                                }
 
-                                result = true;
+                                    result = false;
+                                }
                             }
 
                         } else {

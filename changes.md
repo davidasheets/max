@@ -612,6 +612,16 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   and parent before the callback and keeps itself alive, `TaskPathRequest::Cancel` (`src/taskpathrequest.cpp`) takes
   its task first, and both `RemoveRequest` functions take the requests out of the queues before cancelling them (the
   same order of cancellation as before).
+- **Computer turn that never ends, a frontal attack waiting for an attack that was never ordered
+  (`AiAttack_EvaluateAttack`, `AiAttack_FindAttackSupport`):** `AiAttack_EvaluateAttack` returned true ("attacking")
+  also when `AiAttack_ProcessAttack` could not order the attack (target out of range, no attack radius), and
+  `AiAttack_FindAttackSupport` returned true ("support found, wait for it") for every unit that could attack the target
+  whether it was ordered or not; the list it searches includes the waiting attacker itself. Nothing happened, and
+  `TaskFrontalAttack::IssueOrders` (`src/taskfrontalattack.cpp`) appended another end-of-turn reminder for the same task,
+  for ever: in a simultaneous-moves game the team never finished its turn (seen with a submarine 7 squares from its
+  target, 128 evaluations a second, each going over all units). Both functions (`src/aiattack.cpp`) now count only an
+  attack or support that `AiAttack_ProcessAttack` ordered; this changes the computer player's decisions where an attack
+  could not be ordered.
 - **Infinite loop when an infiltrator disables a mobile builder (`UnitInfo::BusyWaitOrder`):** when an infiltrator
   disabled a mobile constructor, engineer, or bulldozer in `ORDER_BUILD` / `ORDER_CLEAR`, `UnitsManager_DisableUnit`
   called `parent->BusyWaitOrder()`, which looped `while (orders != ORDER_AWAIT)` without checking whether the target
