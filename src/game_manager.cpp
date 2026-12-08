@@ -13037,7 +13037,9 @@ static void AiButtons_CreateButton(int32_t index) {
 
     delete item.button;
 
-    /* the state shows as a pressed picture with a green caption while the switch is on */
+    /* a toggle button like Survey or Hits: the window system shows the pressed picture as soon as it is clicked, and
+     * the pressed picture has a green frame and a green caption, so the switch reads as on
+     */
     const bool on = is_watch ? AiButtons_IsWatchOn() : AiButtons_IsFastOn();
     std::vector<uint8_t> image;
 
@@ -13047,25 +13049,42 @@ static void AiButtons_CreateButton(int32_t index) {
         return;
     }
 
-    GameManager_DrawTopBarImage(image, width, height, on);
+    GameManager_DrawTopBarImage(image, width, height, false);
     item.button->CopyUp(image.data());
     GameManager_DrawTopBarImage(image, width, height, true);
+
+    /* the green frame, one pixel inside the edge of the pressed picture */
+    for (int32_t x = 1; x < width - 1; ++x) {
+        image[width + x] = COLOR_GREEN;
+        image[(height - 2) * width + x] = COLOR_GREEN;
+    }
+
+    for (int32_t y = 1; y < height - 1; ++y) {
+        image[y * width + 1] = COLOR_GREEN;
+        image[y * width + width - 2] = COLOR_GREEN;
+    }
+
     item.button->CopyDown(image.data());
 
-    item.button->SetFlags(0x20);
+    item.button->SetFlags(0x21);
 
     {
         const auto font = Text_GetFont();
-        const FontColor color = on ? FontColor(0xA2, 0xFF, 0xA2) : FontColor(0xA0, 0xA2, 0xE6);
 
         Text_SetFont(GNW_TEXT_FONT_5);
-        item.button->SetCaption(is_watch ? _(df29) : _(df2a), 0, 0, color, color);
+        item.button->SetCaption(is_watch ? _(df29) : _(df2a), 0, 0, FontColor(0xA0, 0xA2, 0xE6),
+                                FontColor(COLOR_GREEN, COLOR_GREEN, COLOR_BLACK));
         Text_SetFont(font);
     }
 
     item.button->SetRValue(1000 + item.wid);
-    item.button->SetPValue(GNW_INPUT_PRESS + item.wid);
+    item.button->SetPValue(1000 + item.wid);
     item.button->RegisterButton(window->id);
+    item.button->Enable();
+    item.button->SetRestState(on);
+
+    /* GameManager_EnableMainMenu sets the rest state of the menu buttons from this */
+    item.disabled = on;
 
     /* they stay enabled while the main menu is off for the computer turns, they are for those (see
      * GameManager_DisableMainMenu)
@@ -13121,9 +13140,11 @@ static void AiButtons_Toggle(int32_t index) {
 
     ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
 
+    /* a click has already pressed or raised the toggle button; a key press shows the new state the same way */
+    GameManager_MenuItems[index].disabled = on;
+
     if (GameManager_MenuItems[index].button) {
-        /* drawn again with the new state */
-        AiButtons_CreateButton(index);
+        GameManager_MenuItems[index].button->SetRestState(on);
     }
 
     MessageManager_DrawMessage(is_watch ? (on ? _(df2b) : _(df2c)) : (on ? _(df2d) : _(df2e)), MESSAGE_BOX_INFO,
