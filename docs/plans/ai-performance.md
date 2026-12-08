@@ -168,6 +168,31 @@ The per-tick walk of every unit is the quadratic part: autoplay gives each tick 
 of a turn grow with the AI's work, and each tick walks every unit. The next steps are 4 (an "active" mark so the walk
 skips units at rest without reading them) and 3 (cached ground cover of the access map), both medium risk.
 
+### Step 2 (2026-12-08)
+
+- **Ground cover of the access map** (speedup 3): the ground cover units each team knows of are kept per team, in
+  list order, while the ground cover list (a new version counter of `SmartList`, changed by every insertion, removal
+  and reordering) and the team's sight of ground cover (`UnitInfo_GetCoverSightEpoch`, changed by every change of
+  `visible_to_team` / `spotted_by_team` of a ground cover unit) stay the same. `MAX_VERIFY_CACHES=1` checks every use
+  against a fresh walk (used on all the games below, no difference). `AccessMap::Init` fell from 15% to 7%.
+- **The per-tick unit walk** (speedup 4, without marks on every order change): `SmartList::ForEachUnlessSkipped`
+  keeps the nodes and units of each of the five unit lists in a vector while the list's version is unchanged, reads
+  the units from it with the next ones fetched ahead (`__builtin_prefetch`), and takes no reference count for units
+  that rest. When a processed unit changes the list, the rest is walked from that unit's node exactly as the old
+  iterator loop walks it.
+- **`TaskClearZone::ExamineZones`**: `IsNewSite` (a walk of two lists for every square of every zone) is a set of the
+  sites put in them by the same examination.
+
+| game | step 1 | step 2 | results |
+|---|---|---|---|
+| g013, 300 turns | 510-570 s | 340 s | identical |
+| g013 turns 200-249 (sum of `turn_ms`) | 360 s | 260 s | |
+| g013 turns 250-300 (sum of `turn_ms`) | 931 s | 576 s | |
+| 4 games of 230 turns (step 1 set) | | | identical |
+| 6 helper games (human teams with auto units, 3 simultaneous, 3 turn-based; 100 turns) | | | identical |
+
+Together g013 went from 1 050 s to 340 s (3.1x).
+
 ## 5. Time limits: does faster code let the AI do more?
 
 - **Autoplay (all tests):** no. The thinking per tick is counted in checks, the round and offer limits in rounds
@@ -185,6 +210,6 @@ skips units at rest without reading them) and 3 (cached ground cover of the acce
 
 1. Keep the baseline jsonl and wall time of g013 (RelWithDebInfo). Done.
 2. Apply 1 and 2, compare: identical jsonl, wall time of turns 200-300. Done (with the transport claims), about 2x.
-3. Sample again; apply 3 and 4 if they are still at the top, each checked the same way.
+3. Sample again; apply 3 and 4 if they are still at the top, each checked the same way. Done (step 2), 3.1x in all.
 4. Run 12+ games of a normal spec before and after and compare them with `same_result.py`'s rule.
 5. Record the gains in the roadmap; `AI_VERSION` stays 26 when every game is identical.

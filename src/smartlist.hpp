@@ -22,6 +22,8 @@
 #ifndef SMARTLIST_HPP
 #define SMARTLIST_HPP
 
+#include <vector>
+
 #include "smartpointer.hpp"
 
 template <class T>
@@ -64,6 +66,8 @@ class SmartList {
     };
 
     uint32_t count{0};
+    // changed by every insertion, removal and reordering, so a cache built from the list can tell it is out of date
+    uint32_t version{0};
     SmartPointer<ListNode<T>> list_node;
 
     [[nodiscard]] inline ListNode<T>& Get(int64_t index) const noexcept {
@@ -159,11 +163,13 @@ public:
     inline void PushBack(T& object) noexcept {
         End()->InsertBefore(*(new (std::nothrow) ListNode<T>(object)));
         ++count;
+        ++version;
     }
 
     inline void PushFront(T& object) noexcept {
         Begin()->InsertBefore(*(new (std::nothrow) ListNode<T>(object)));
         ++count;
+        ++version;
     }
 
     inline void InsertAfter(Iterator& position, T& object) noexcept {
@@ -173,6 +179,7 @@ public:
         } else {
             position->InsertAfter(*(new (std::nothrow) ListNode<T>(object)));
             ++count;
+            ++version;
         }
     }
 
@@ -183,6 +190,72 @@ public:
         } else {
             position->InsertBefore(*(new (std::nothrow) ListNode<T>(object)));
             ++count;
+            ++version;
+        }
+    }
+
+    /* Item 195: the nodes and objects of a list in order, kept by the caller of ForEachUnlessSkipped while the list
+     * stays the same (its version)
+     */
+    struct StepCache {
+        bool valid{false};
+        uint32_t version{0};
+        std::vector<ListNode<T>*> nodes;
+        std::vector<T*> objects;
+    };
+
+    /* Item 195: the same as
+     *     for (auto it = Begin(), it_end = End(); it != it_end; ++it) { if (!skip(*it)) { process(*it); } }
+     * for a long list walked again and again (every unit, every tick) of which few objects are processed: while the
+     * list is unchanged its objects are read from the cache, the next ones fetched ahead, without the node and
+     * reference count of each step. Once process() changes the list, the rest is walked from the node of the processed
+     * object exactly as the loop above walks it. skip() must not change the list.
+     */
+    template <typename Skip, typename Process>
+    inline void ForEachUnlessSkipped(StepCache& cache, Skip&& skip, Process&& process) {
+        if (!cache.valid || cache.version != version) {
+            cache.nodes.clear();
+            cache.objects.clear();
+
+            const ListNode<T>* const sentinel = list_node.Get();
+
+            for (ListNode<T>* node = sentinel->next.Get(); node != sentinel; node = node->next.Get()) {
+                cache.nodes.push_back(node);
+                cache.objects.push_back(node->Get());
+            }
+
+            cache.valid = true;
+            cache.version = version;
+        }
+
+        constexpr size_t ahead{8};
+        const size_t size = cache.objects.size();
+        const uint32_t walk_version = version;
+
+        for (size_t i = 0; i < size; ++i) {
+            if (i + ahead < size) {
+                __builtin_prefetch(cache.objects[i + ahead]);
+            }
+
+            T& object = *cache.objects[i];
+
+            if (skip(object)) {
+                continue;
+            }
+
+            Iterator it(*cache.nodes[i]);
+
+            process(object);
+
+            if (version != walk_version) {
+                for (++it; it != End(); ++it) {
+                    if (!skip(*it)) {
+                        process(*it);
+                    }
+                }
+
+                return;
+            }
         }
     }
 
@@ -280,6 +353,8 @@ public:
         return count;
     }
 
+    [[nodiscard]] inline uint32_t GetVersion() const noexcept { return version; }
+
     inline SmartList<T>& operator=(const SmartList<T>& other) {
         if (this == &other) {
             return *this;
@@ -305,6 +380,7 @@ private:
         if (list_node != position.Get()) {
             position->RemoveSelf();
             --count;
+            ++version;
         }
 
         SDL_assert(count == 0 ? Begin() == End() : true);
@@ -314,6 +390,8 @@ private:
         if (lhs == rhs) {
             return;
         }
+
+        ++version;
 
         SmartPointer<T> object = Get(lhs).object;
         Get(lhs).object = Get(rhs).object;

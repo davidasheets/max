@@ -74,6 +74,24 @@ static void UnitInfo_BuildList_FileSave(SmartObjectArray<ResourceID>* build_list
 /* item 195: the short lists of units whose parent matters (constructors in blocks, infiltrators) follow every change of
  * a unit's parent or type
  */
+static uint32_t UnitInfo_CoverSightEpoch[PLAYER_TEAM_MAX];
+
+uint32_t UnitInfo_GetCoverSightEpoch(uint16_t team) { return UnitInfo_CoverSightEpoch[team]; }
+
+/* the sight of \p team (all teams for PLAYER_TEAM_MAX) of the unit changed */
+static void UnitInfo_NoteCoverSight(const UnitInfo* unit, uint16_t team) {
+    if (unit->flags & GROUND_COVER) {
+        if (team < PLAYER_TEAM_MAX) {
+            ++UnitInfo_CoverSightEpoch[team];
+
+        } else {
+            for (auto& epoch : UnitInfo_CoverSightEpoch) {
+                ++epoch;
+            }
+        }
+    }
+}
+
 static void UnitInfo_NoteParent(UnitInfo* unit) {
     ConstructorBlocks_NoteUnit(unit);
     UnitsManager_NoteInfiltrator(unit);
@@ -504,6 +522,7 @@ UnitInfo::UnitInfo(const UnitInfo& other)
     memcpy(visible_to_team, other.visible_to_team, sizeof(visible_to_team));
     memcpy(spotted_by_team, other.spotted_by_team, sizeof(spotted_by_team));
 
+    UnitInfo_NoteCoverSight(this, PLAYER_TEAM_MAX);
     UnitInfo_NoteParent(this);
 }
 
@@ -834,6 +853,10 @@ void UnitInfo::SetVisibleToTeam(uint16_t team, bool visible) {
     const bool was_visible = visible_to_team[team];
 
     visible_to_team[team] = visible;
+
+    if (was_visible != visible) {
+        UnitInfo_NoteCoverSight(this, team);
+    }
 
     // the computer players remember where the unit left their sight
     if (was_visible && !visible && team != this->team) {
@@ -2638,6 +2661,7 @@ void UnitInfo::FileLoad(SmartFileReader& file) noexcept {
     file.Read(angle);
     FileTeams_ReadArray(file, visible_to_team);
     FileTeams_ReadArray(file, spotted_by_team);
+    UnitInfo_NoteCoverSight(this, PLAYER_TEAM_MAX);
     file.Read(max_velocity);
     file.Read(velocity);
     file.Read(sound);
@@ -3084,6 +3108,8 @@ void UnitInfo::InitStealthStatus() {
         spotted_by_team[i] = 0;
     }
 
+    UnitInfo_NoteCoverSight(this, PLAYER_TEAM_MAX);
+
     SetVisibleToTeam(team, true);
 }
 
@@ -3091,6 +3117,7 @@ void UnitInfo::SpotByTeam(uint16_t team) {
     if (this->team != team && orders != ORDER_IDLE && !visible_to_team[team]) {
         SetVisibleToTeam(team, true);
         spotted_by_team[team] = true;
+        UnitInfo_NoteCoverSight(this, team);
 
         if (UnitsManager_TeamInfo[this->team].team_type == TEAM_TYPE_COMPUTER) {
             Ai_AddUnitToTrackerList(this);
@@ -3237,6 +3264,8 @@ void UnitInfo::UpdateProduction() {
         for (int32_t i = PLAYER_TEAM_RED; i < PLAYER_TEAM_MAX; ++i) {
             spotted_by_team[i] = false;
         }
+
+        UnitInfo_NoteCoverSight(this, PLAYER_TEAM_MAX);
     }
 
     if (orders == ORDER_DISABLE || (orders == ORDER_IDLE && prior_orders == ORDER_DISABLE)) {

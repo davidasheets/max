@@ -21,6 +21,8 @@
 
 #include "taskclearzone.hpp"
 
+#include <unordered_set>
+
 #include "access.hpp"
 #include "ai.hpp"
 #include "ailog.hpp"
@@ -246,6 +248,16 @@ bool TaskClearZone::ExamineZones() {
     zone_squares.Clear();
     points2.Clear();
 
+    /* item 195: the sites put in points2 and zone_squares by this examination, for IsNewSite without a walk of both
+     * lists for every square of every zone
+     */
+    static std::unordered_set<uint32_t> known_sites;
+    const auto site_key = [](Point point) {
+        return (static_cast<uint32_t>(static_cast<uint16_t>(point.x)) << 16) | static_cast<uint16_t>(point.y);
+    };
+
+    known_sites.clear();
+
     auto info_map = AiPlayer_Teams[m_team].GetInfoMap();
 
     if (info_map) {
@@ -278,7 +290,7 @@ bool TaskClearZone::ExamineZones() {
                 is_found = true;
             }
 
-            if (IsNewSite(site)) {
+            if (!known_sites.contains(site_key(site))) {
                 if (unit) {
                     if (unit->team != m_team) {
                         EraseZone(i);
@@ -290,6 +302,7 @@ bool TaskClearZone::ExamineZones() {
 
                     if (zone->unit == unit) {
                         points2.Append(&site);
+                        known_sites.insert(site_key(site));
 
                     } else {
                         if (zone->IsImportant() && unit->speed < 2) {
@@ -304,6 +317,7 @@ bool TaskClearZone::ExamineZones() {
                             ZoneSquare zone_square(site.x, site.y, unit);
 
                             zone_squares.Append(&zone_square);
+                            known_sites.insert(site_key(site));
 
                         } else {
                             if ((unit->GetOrder() == ORDER_BUILD && unit->GetOrderState() != ORDER_STATE_UNIT_READY) ||
@@ -316,6 +330,7 @@ bool TaskClearZone::ExamineZones() {
                             }
 
                             points2.Append(&site);
+                            known_sites.insert(site_key(site));
                         }
                     }
 
@@ -328,6 +343,7 @@ bool TaskClearZone::ExamineZones() {
                         AILOG_LOG(log, "Anomalous block at [{},{}].", site.x + 1, site.y + 1);
 
                         points2.Append(&site);
+                        known_sites.insert(site_key(site));
                     }
                 }
             }

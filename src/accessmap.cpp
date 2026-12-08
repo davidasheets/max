@@ -211,6 +211,92 @@ void AccessMap::ApplyDamageMask(const int16_t* const* damage_potential_map, int3
     }
 }
 
+static bool AccessMap_IsKnownGroundCover(UnitInfo& cover, uint16_t team) {
+    if (!(cover.IsVisibleToTeam(team) || cover.IsDetectedByTeam(team))) {
+        return false;
+    }
+
+    switch (cover.GetUnitType()) {
+        case BRIDGE:
+        case WTRPLTFM:
+        case ROAD:
+        case SMLSLAB:
+        case LRGSLAB:
+        case LRGTAPE:
+        case SMLTAPE: {
+            return true;
+        }
+
+        case LANDMINE:
+        case SEAMINE: {
+            return cover.team != team && cover.IsDetectedByTeam(team);
+        }
+
+        default: {
+            return false;
+        }
+    }
+}
+
+/* Item 195: the ground cover units that change the access map of \p team, in the order of the ground cover list. Kept
+ * per team while the list and the team's sight of ground cover stay the same (a path search builds an access map, and
+ * the walk of every road and platform of the map was a tenth of the late-game computer turns); the units' positions
+ * and flags are read when the map is built. MAX_VERIFY_CACHES=1 checks every use against a fresh walk.
+ */
+static const std::vector<UnitInfo*>& AccessMap_GetKnownGroundCover(uint16_t team) {
+    struct KnownCover {
+        bool valid{false};
+        uint32_t list_version{0};
+        uint32_t sight_epoch{0};
+        std::vector<UnitInfo*> units;
+    };
+
+    static std::array<KnownCover, PLAYER_TEAM_MAX> caches;
+    static const bool verify = [] {
+        const char* const value = SDL_getenv("MAX_VERIFY_CACHES");
+
+        return value && value[0] == '1';
+    }();
+
+    KnownCover& cache = caches[team];
+    const uint32_t list_version = UnitsManager_GroundCoverUnits.GetVersion();
+    const uint32_t sight_epoch = UnitInfo_GetCoverSightEpoch(team);
+
+    if (cache.valid && cache.list_version == list_version && cache.sight_epoch == sight_epoch) {
+        if (verify) {
+            std::vector<UnitInfo*> fresh;
+
+            UnitsManager_GroundCoverUnits.ForEachRaw([&fresh, team](UnitInfo& cover) {
+                if (AccessMap_IsKnownGroundCover(cover, team)) {
+                    fresh.push_back(&cover);
+                }
+            });
+
+            if (fresh != cache.units) {
+                SDL_Log("AccessMap: the known ground cover of team %i is out of date (%zu cached, %zu now).", team,
+                        cache.units.size(), fresh.size());
+                SDL_assert_release(false);
+            }
+        }
+
+        return cache.units;
+    }
+
+    cache.units.clear();
+
+    UnitsManager_GroundCoverUnits.ForEachRaw([&cache, team](UnitInfo& cover) {
+        if (AccessMap_IsKnownGroundCover(cover, team)) {
+            cache.units.push_back(&cover);
+        }
+    });
+
+    cache.valid = true;
+    cache.list_version = list_version;
+    cache.sight_epoch = sight_epoch;
+
+    return cache.units;
+}
+
 void AccessMap::ProcessGroundCover(UnitInfo* unit, int32_t surface_type) {
     const uint16_t team = unit->team;
     const bool process_paved =
@@ -226,10 +312,8 @@ void AccessMap::ProcessGroundCover(UnitInfo* unit, int32_t surface_type) {
     tape_units.clear();
     mine_units.clear();
 
-    UnitsManager_GroundCoverUnits.ForEachRaw([team, surface_type, process_paved, data, sy](UnitInfo& cover) {
-        if (!(cover.IsVisibleToTeam(team) || cover.IsDetectedByTeam(team))) {
-            return;
-        }
+    for (UnitInfo* const unit_cover : AccessMap_GetKnownGroundCover(team)) {
+        UnitInfo& cover = *unit_cover;
 
         switch (cover.GetUnitType()) {
             case BRIDGE: {
@@ -261,12 +345,10 @@ void AccessMap::ProcessGroundCover(UnitInfo* unit, int32_t surface_type) {
 
             case LANDMINE:
             case SEAMINE: {
-                if (cover.team != team && cover.IsDetectedByTeam(team)) {
-                    mine_units.push_back(&cover);
-                }
+                mine_units.push_back(&cover);
             } break;
         }
-    });
+    }
 
     for (UnitInfo* const cover : paved_units) {
         const size_t base = static_cast<size_t>(cover->grid_x) * sy + cover->grid_y;

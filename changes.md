@@ -717,6 +717,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     the units that can be in that state instead of the map squares or all units, and a transport gathers the clients
     of the other transports once per search: late-game computer turns about twice as fast, with identical results
     (#195, plan in docs/plans/ai-performance.md, #199).
+  - the access maps keep the roads, bridges, platforms and mines each team knows of until one is built, removed,
+    seen or lost from sight, the order check of every unit on every tick reads the units from a cache of each list,
+    and the computer players' zone clearing checks its squares with a set: late-game computer turns about three
+    times as fast as before #195, with identical results.
 - **Fast computer turns:** see section 3.
 
 | Measured | Original | This version |

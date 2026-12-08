@@ -549,4 +549,10 @@ public:
     uint32_t ai_state_bits;
 };
 
+/* Item 195: changes whenever a ground cover unit (road, bridge, platform, slab, tape, mine) is seen or spotted by the
+ * team or stops being so; with the version of UnitsManager_GroundCoverUnits it tells the access maps that the ground
+ * cover the team knows of is still the same.
+ */
+[[nodiscard]] uint32_t UnitInfo_GetCoverSightEpoch(uint16_t team);
+
 #endif /* UNITINFO_HPP */

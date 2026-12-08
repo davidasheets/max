@@ -4430,8 +4430,17 @@ void UnitsManager_ProcessUnitOrders(SmartList<UnitInfo>* units) {
     const bool effects = UnitsManager_TickEffects;
     const UnitInfo* const selected = effects ? GameManager_SelectedUnit.Get() : nullptr;
 
-    for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
-        UnitInfo* const unit = it->Get();
+    /* item 195: every unit of every list is looked at on every tick and most of them rest; the lists are walked from a
+     * cache of their units (SmartList::ForEachUnlessSkipped), in the same order and with the same checks
+     */
+    static const SmartList<UnitInfo>* cache_lists[] = {&UnitsManager_GroundCoverUnits, &UnitsManager_MobileLandSeaUnits,
+                                                       &UnitsManager_StationaryUnits, &UnitsManager_MobileAirUnits,
+                                                       &UnitsManager_ParticleUnits};
+    static SmartList<UnitInfo>::StepCache caches[std::size(cache_lists)];
+    const auto list_index = std::find(std::begin(cache_lists), std::end(cache_lists), units) - std::begin(cache_lists);
+
+    const auto skip = [effects, selected](UnitInfo& unit_ref) {
+        UnitInfo* const unit = &unit_ref;
         const uint8_t order = unit->GetOrder();
         const uint8_t state = unit->GetOrderState();
         const uint32_t flags = unit->flags;
@@ -4442,31 +4451,43 @@ void UnitsManager_ProcessUnitOrders(SmartList<UnitInfo>* units) {
 
             if (!needs_visual) {
                 if (order == ORDER_SENTRY && !(effects && (flags & ANIMATED))) {
-                    continue;
+                    return true;
                 }
 
                 if ((order == ORDER_POWER_ON || order == ORDER_POWER_OFF) && state != ORDER_STATE_INIT) {
-                    continue;
+                    return true;
                 }
 
                 if (order == ORDER_IDLE && state != ORDER_STATE_BUILDING_READY) {
-                    continue;
+                    return true;
                 }
 
                 if (order == ORDER_DISABLE) {
-                    continue;
+                    return true;
                 }
 
                 if (order == ORDER_AWAIT && state == ORDER_STATE_EXECUTING_ORDER &&
                     (unit->GetUnitType() != BRIDGE || !unit->IsBridgeElevated()) && !AutoUnits_IsAuto(unit) &&
                     unit->follow_target_id == Follow_NoTarget) {
-                    continue;
+                    return true;
                 }
             }
         }
 
-        UnitsManager_ProcessOrder(unit);
+        return false;
+    };
+
+    if (list_index == static_cast<ptrdiff_t>(std::size(cache_lists))) {
+        for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
+            if (!skip(*it)) {
+                UnitsManager_ProcessOrder(it->Get());
+            }
+        }
+
+        return;
     }
+
+    units->ForEachUnlessSkipped(caches[list_index], skip, [](UnitInfo& unit) { UnitsManager_ProcessOrder(&unit); });
 }
 
 void UnitsManager_ActivateEngineer(UnitInfo* unit) {
