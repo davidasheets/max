@@ -18,8 +18,9 @@ Changes of 2026-12-08 (docs/plans/commander-metrics.md):
   against Balanced on the same worlds, scored as the paired difference (what confirm_commander.py measures);
   best_policy.json is the best validated policy (best_center_policy.json the best by the noisy center score);
 - worlds.csv (every policy and world of every generation), diagnostics.csv (gradient, step, signal against noise,
-  validation) and gen_NNN/trace_summary.json (the commander inputs and outputs of the center's games: dead inputs,
-  inputs at the clamp, saturated outputs, how often each output changed a value);
+  validation) and gen_NNN/trace_summary.json (the commander inputs and outputs of all the generation's policies, the
+  center's outputs under "center": dead inputs, inputs at the clamp, saturated outputs, the share of evaluations in each
+  output's keep zone ("neutral"), how often each output changed a value);
 - the binary is checked for the AI version of the source before the first generation.
 """
 import argparse
@@ -197,6 +198,8 @@ def summarize_traces(traces, finals_list, version):
     inputs = [t["inputs"] for t in traces if len(t.get("inputs", [])) == n_in]
     outputs = [t["outputs"] for t in traces if len(t.get("outputs", [])) == 16]
     summary = {"evaluations": len(inputs), "inputs": [], "outputs": []}
+    # |output| below which a version 2 output keeps the team's value (aicommander_core.cpp); the weights are continuous
+    keep = {0: 0.25, 1: 0.125, 2: 0.2, 3: 0.25, 4: 0.25, 5: 0.5, 6: 0.5, 7: 0.5} if version == 2 else {}
     for i in range(n_in):
         col = [row[i] for row in inputs]
         if not col:
@@ -217,7 +220,8 @@ def summarize_traces(traces, finals_list, version):
         if col:
             entry.update({"mean": round(sum(col) / len(col), 4),
                           "saturated": round(sum(1 for x in col if abs(x) > 0.95) / len(col), 3),
-                          "neutral": round(sum(1 for x in col if abs(x) < 0.2) / len(col), 3)})
+                          "neutral": round(sum(1 for x in col if abs(x) < keep.get(k, 0.2 if version != 2 else 0.005)) /
+                                           len(col), 3)})
         summary["outputs"].append(entry)
     summary["dead_inputs"] = [e["index"] for e in summary["inputs"] if e["min"] == e["max"]]
     summary["clamped_inputs"] = [e["index"] for e in summary["inputs"] if e["at_clamp"] > 0.5]
@@ -548,6 +552,8 @@ def main():
         center_world_fits = []
         center_traces = []
         center_finals = []
+        all_traces = []
+        all_finals = []
         world_rows = []
         for pname, _ in policies:
             scores = []
@@ -568,11 +574,15 @@ def main():
                                                  effect_columns(f1, is_cand_team(1))[10]])
                     if pname == "center":
                         center_world_fits.append(res[0])
+                traces = ([t for t in t0_traces if is_cand_team(0)(t.get("team", 0))] +
+                          [t for t in t1_traces if is_cand_team(1)(t.get("team", 0))])
+                cand_finals = ([r for t, r in f0.items() if is_cand_team(0)(t)] +
+                               [r for t, r in f1.items() if is_cand_team(1)(t)])
+                all_traces += traces
+                all_finals.append(cand_finals)
                 if pname == "center":
-                    center_traces += [t for t in t0_traces if is_cand_team(0)(t.get("team", 0))]
-                    center_traces += [t for t in t1_traces if is_cand_team(1)(t.get("team", 0))]
-                    center_finals.append([r for t, r in f0.items() if is_cand_team(0)(t)] +
-                                         [r for t, r in f1.items() if is_cand_team(1)(t)])
+                    center_traces += traces
+                    center_finals.append(cand_finals)
             if not scores:
                 print(f"train_commander: policy {pname} had 0 valid paired games", file=sys.stderr)
                 sys.exit(2)
@@ -582,7 +592,12 @@ def main():
         with open(worlds_csv, "a", newline="") as f:
             csv.writer(f).writerows(world_rows)
 
-        summary = summarize_traces(center_traces, center_finals, policy_version)
+        # every policy of the generation (what the perturbations explore), with the center's outputs alongside
+        summary = summarize_traces(all_traces, all_finals, policy_version)
+        center_summary = summarize_traces(center_traces, center_finals, policy_version)
+        summary["center"] = {"evaluations": center_summary["evaluations"],
+                             "outputs": center_summary["outputs"],
+                             "unused_outputs": center_summary["unused_outputs"]}
         with open(os.path.join(gendir, "trace_summary.json"), "w") as f:
             json.dump(summary, f, indent=1)
 
