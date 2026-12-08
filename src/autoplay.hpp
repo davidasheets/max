@@ -22,6 +22,7 @@
 #define AUTOPLAY_HPP
 
 #include <cstdint>
+#include <vector>
 
 /* Autoplay: a development switch for computer-only test games (see tools/aitest and docs/plans/8b-results.md).
  *
@@ -90,6 +91,13 @@ void Autoplay_RecordDamage(uint16_t attacker_team, uint16_t target_team, int32_t
  * they died (item 121 follow-up).
  */
 class UnitInfo;
+
+/* A computer team's commander policy ran (item 170): one line with "commander": 1, the turn ("cmd_turn"), the team, the
+ * policy version, its inputs and its outputs, for the analysis of training runs (docs/plans/commander-metrics.md).
+ */
+void Autoplay_RecordCommander(uint16_t team, int32_t turn, int32_t version, const std::vector<float>& inputs,
+                              const std::vector<float>& outputs);
+
 void Autoplay_RecordKill(uint16_t attacker_team, const UnitInfo* target, const UnitInfo* attacker = nullptr,
                          bool attacker_was_seen = false);
 

@@ -590,16 +590,24 @@ int32_t AiEconomy_Get(int32_t team, int32_t value) {
     const int32_t clamped = std::clamp(value, 0, AI_ECONOMY_COUNT - 1);
     const int32_t base = AiEconomy_GetConfig(team).values[clamped];
 
-    if (AiCommander_IsActive(team)) {
+    /* a version 1 commander policy sets the values itself, without the phases (Apex, Sovereign) */
+    if (AiCommander_IsActive(team) && !AiCommander_IsRelative(team)) {
         return AiCommander_GetEconomyOverride(team, clamped, base);
     }
 
+    int32_t phased = base;
+
     if (team >= PLAYER_TEAM_RED && team < PLAYER_TEAM_ALIEN && AiEconomy_PhaseConfigs[team].has_value()) {
-        return AiEconomy_ApplyPhaseOverride(clamped, base, GameManager_TurnCounter, ini_setting_victory_type,
-                                            *AiEconomy_PhaseConfigs[team]);
+        phased = AiEconomy_ApplyPhaseOverride(clamped, base, GameManager_TurnCounter, ini_setting_victory_type,
+                                              *AiEconomy_PhaseConfigs[team]);
     }
 
-    return base;
+    /* a version 2 policy adjusts the team's value of the current phase */
+    if (AiCommander_IsActive(team)) {
+        return AiCommander_GetEconomyOverride(team, clamped, phased);
+    }
+
+    return phased;
 }
 
 void AiEconomy_SetTeamConfigs(const AiEconomyTeamConfigs& configs) {

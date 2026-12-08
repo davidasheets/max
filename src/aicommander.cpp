@@ -24,14 +24,18 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <vector>
 
+#include "access.hpp"
 #include "aicommander_weights.hpp"
 #include "aieconomy.hpp"
 #include "aiplayer.hpp"
 #include "airesearch.hpp"
+#include "autoplay.hpp"
 #include "complex.hpp"
 #include "game_manager.hpp"
 #include "resource_manager.hpp"
+#include "settings.hpp"
 #include "units_manager.hpp"
 #include "world.hpp"
 
@@ -40,9 +44,40 @@ namespace {
 struct AiCommanderTeamState {
     std::optional<AiCommanderPolicy> policy;
     AiCommanderDirectives directives{};
+    /* version 2 policies */
+    AiCommanderAdjustments adjustments{};
     int32_t last_eval_turn{-999};
     float cached_water_frac{-1.0f};
+
+    /* the last evaluation, for the changes over an interval (version 2) */
+    bool has_previous{false};
+    int32_t previous_assets{0};
+    int32_t previous_combat_value{0};
+    int64_t previous_kills_value{0};
+    int64_t previous_losses_value{0};
+    int64_t previous_damage_taken{0};
+    int64_t previous_builders_lost{0};
+    int64_t previous_mines_lost{0};
+    std::array<float, AiCommander_OutputSize> previous_outputs{};
 };
+
+/* combat counters of every team for the version 2 inputs, kept in every game (not only in test games) and not saved:
+ * after a load they start from 0, so the first interval after a load sees no change
+ */
+struct AiCommanderCombat {
+    int64_t kills_value{0};
+    int64_t losses_value{0};
+    int64_t damage_taken{0};
+    int64_t builders_lost{0};
+    int64_t mines_lost{0};
+};
+
+std::array<AiCommanderCombat, PLAYER_TEAM_MAX> AiCommander_Combat;
+
+static_assert(AiCommander_BuildSpeedByNeed == AI_BUILD_SPEED_BY_NEED);
+static_assert(AiCommander_BuildSpeedPreferX4 == AI_BUILD_SPEED_PREFER_X4);
+static_assert(AiCommander_BuildSpeedMilitaryX4 == AI_BUILD_SPEED_MILITARY_X4);
+static_assert(AiCommander_BuildSpeedBySpareMining == AI_BUILD_SPEED_BY_SPARE_MINING);
 
 std::array<AiCommanderTeamState, PLAYER_TEAM_MAX> AiCommander_Teams;
 
@@ -69,7 +104,94 @@ float SampleWaterFraction() {
     return total > 0 ? static_cast<float>(water) / static_cast<float>(total) : 0.0f;
 }
 
-std::array<float, AiCommander_InputSize> EncodeFeatures(uint16_t team, AiCommanderTeamState& st) {
+/* what the version 2 inputs need beyond the version 1 ones, gathered in the same walk of the units */
+struct AiCommanderExtra {
+    int32_t asset_value{0};
+    int32_t combat_value{0};
+    int32_t mined_raw{0};
+    int32_t mined_fuel{0};
+    int32_t mined_gold{0};
+    int32_t factories{0};
+    int32_t factories_idle{0};
+    int32_t enemy_combat_value{0};
+    float nearest_enemy_building{-1.0f};
+    float nearest_enemy_combat{-1.0f};
+    /* the enemy units and buildings seen whose value is better than the team's own for the same type */
+    int32_t better_range{0}, better_armor{0}, better_attack{0}, better_scan{0};
+    int32_t armed_seen{0}, seen{0};
+    /* the squares of the team's buildings (not ground cover or connectors) */
+    std::vector<Point> own_buildings;
+};
+
+/* an enemy unit or building in the team's list of spotted units */
+void AddEnemySeen(uint16_t team, UnitInfo& unit, AiCommanderExtra& extra) {
+    if (unit.team == team || unit.team >= PLAYER_TEAM_MAX) {
+        return;
+    }
+
+    const ResourceID type = unit.GetUnitType();
+    const SmartPointer<UnitValues> own = UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[team], type);
+    UnitValues* const theirs = unit.GetBaseValues();
+
+    if (!theirs) {
+        return;
+    }
+
+    const bool armed = theirs->GetAttribute(ATTRIB_ATTACK) > 0;
+
+    ++extra.seen;
+
+    if (own) {
+        if (theirs->GetAttribute(ATTRIB_ARMOR) > own->GetAttribute(ATTRIB_ARMOR)) {
+            ++extra.better_armor;
+        }
+
+        if (theirs->GetAttribute(ATTRIB_SCAN) > own->GetAttribute(ATTRIB_SCAN)) {
+            ++extra.better_scan;
+        }
+
+        if (armed) {
+            if (theirs->GetAttribute(ATTRIB_RANGE) > own->GetAttribute(ATTRIB_RANGE)) {
+                ++extra.better_range;
+            }
+
+            if (theirs->GetAttribute(ATTRIB_ATTACK) > own->GetAttribute(ATTRIB_ATTACK)) {
+                ++extra.better_attack;
+            }
+        }
+    }
+
+    if (armed) {
+        ++extra.armed_seen;
+        extra.enemy_combat_value += theirs->GetAttribute(ATTRIB_TURNS);
+    }
+
+    const bool is_building = (unit.flags & STATIONARY) && !(unit.flags & (GROUND_COVER | CONNECTOR_UNIT));
+
+    if (is_building || (armed && !(unit.flags & STATIONARY))) {
+        float nearest = -1.0f;
+
+        for (const Point& site : extra.own_buildings) {
+            const float distance =
+                static_cast<float>(Access_GetApproximateDistance(unit.grid_x - site.x, unit.grid_y - site.y) / 2);
+
+            if (nearest < 0.0f || distance < nearest) {
+                nearest = distance;
+            }
+        }
+
+        if (nearest >= 0.0f) {
+            float& target = is_building ? extra.nearest_enemy_building : extra.nearest_enemy_combat;
+
+            if (target < 0.0f || nearest < target) {
+                target = nearest;
+            }
+        }
+    }
+}
+
+std::array<float, AiCommander_InputSize> EncodeFeatures(uint16_t team, AiCommanderTeamState& st,
+                                                        AiCommanderExtra* extra = nullptr) {
     std::array<float, AiCommander_InputSize> f{};
 
     const int32_t turn = GameManager_TurnCounter;
@@ -112,6 +234,10 @@ std::array<float, AiCommander_InputSize> EncodeFeatures(uint16_t team, AiCommand
             ++mines;
         } else if (type == LIGHTPLT || type == LANDPLT || type == AIRPLT || type == SHIPYARD || type == TRAINHAL) {
             ++factories;
+
+            if (extra && u->GetOrder() != ORDER_BUILD) {
+                ++extra->factories_idle;
+            }
         } else if (type == GREENHSE) {
             ++ecospheres;
         } else if (type == RESEARCH) {
@@ -122,6 +248,16 @@ std::array<float, AiCommander_InputSize> EncodeFeatures(uint16_t team, AiCommand
         }
         if (u->GetOrder() == ORDER_POWER_OFF && type != POWERSTN && type != POWGEN) {
             ++power_short;
+        }
+
+        if (extra && !(u->flags & (GROUND_COVER | CONNECTOR_UNIT))) {
+            extra->own_buildings.emplace_back(u->grid_x, u->grid_y);
+        }
+
+        if (extra && type == MININGST && u->GetOrder() != ORDER_POWER_OFF && u->GetOrder() != ORDER_DISABLE) {
+            extra->mined_raw += u->raw_mining;
+            extra->mined_fuel += u->fuel_mining;
+            extra->mined_gold += u->gold_mining;
         }
     }
 
@@ -175,6 +311,10 @@ std::array<float, AiCommander_InputSize> EncodeFeatures(uint16_t team, AiCommand
         UnitInfo* u = s.GetUnit();
         if (!u || u->hits <= 0) {
             return;
+        }
+
+        if (extra) {
+            AddEnemySeen(team, *u, *extra);
         }
         const ResourceID t = u->GetUnitType();
         if (t == COMMANDO || t == SUBMARNE) {
@@ -232,6 +372,120 @@ std::array<float, AiCommander_InputSize> EncodeFeatures(uint16_t team, AiCommand
     f[30] = sp_stealth > 0 ? 1.0f : 0.0f;
     f[31] = std::min(2.0f, static_cast<float>(damaged_units) / 5.0f);
 
+    if (extra) {
+        extra->asset_value = asset_value;
+        extra->combat_value = combat_value;
+        extra->factories = factories;
+    }
+
+    return f;
+}
+
+/* change over the interval against the level, -2..2 */
+float Change(int64_t now, int64_t before, float floor) {
+    return std::clamp(static_cast<float>(now - before) / std::max(floor, static_cast<float>(before)), -2.0f, 2.0f);
+}
+
+/* The version 2 inputs, see AiCommander2_InputSize: 0-31 as version 1, then
+ * 32 assets and 33 combat value change over the interval; 34 kills value, 35 losses value, 36 damage taken, 37 builders
+ * lost, 38 mines lost in the interval; 39-41 material, fuel and gold mined per turn; 42 the combat value of the enemies
+ * seen against the team's; 43 distance from the team's buildings to the nearest enemy building seen and 44 to the
+ * nearest enemy combat unit seen (map widths, 1 when none); 45 share of factories not building; 46-48 own research
+ * levels (attack + shots, range + scan, armor + hits); 49 resource settings; 50-53 share and 54-57 number of the enemy
+ * units and buildings seen with better range, armor, attack and scan than the team's own of the same type (range and
+ * attack of armed ones only); 58-73 the outputs of the last evaluation. Counts and amounts are on a log scale
+ * (kCounts).
+ */
+std::vector<float> EncodeFeaturesV2(uint16_t team, AiCommanderTeamState& st) {
+    AiCommanderExtra extra;
+    const auto base = EncodeFeatures(team, st, &extra);
+    std::vector<float> f(base.begin(), base.end());
+    const AiCommanderCombat& combat = AiCommander_Combat[team];
+    const float map_width = static_cast<float>(std::max<int32_t>(1, ResourceManager_MapSize.x));
+
+    if (!st.has_previous) {
+        st.previous_assets = extra.asset_value;
+        st.previous_combat_value = extra.combat_value;
+        st.previous_kills_value = combat.kills_value;
+        st.previous_losses_value = combat.losses_value;
+        st.previous_damage_taken = combat.damage_taken;
+        st.previous_builders_lost = combat.builders_lost;
+        st.previous_mines_lost = combat.mines_lost;
+        st.has_previous = true;
+    }
+
+    f.push_back(Change(extra.asset_value, st.previous_assets, 50.0f));
+    f.push_back(Change(extra.combat_value, st.previous_combat_value, 20.0f));
+    f.push_back(static_cast<float>(combat.kills_value - st.previous_kills_value) / 100.0f);
+    f.push_back(static_cast<float>(combat.losses_value - st.previous_losses_value) / 100.0f);
+    f.push_back(static_cast<float>(combat.damage_taken - st.previous_damage_taken) / 100.0f);
+    f.push_back(static_cast<float>(combat.builders_lost - st.previous_builders_lost) / 3.0f);
+    f.push_back(static_cast<float>(combat.mines_lost - st.previous_mines_lost) / 2.0f);
+
+    f.push_back(static_cast<float>(extra.mined_raw) / 30.0f);
+    f.push_back(static_cast<float>(extra.mined_fuel) / 30.0f);
+    f.push_back(static_cast<float>(extra.mined_gold) / 15.0f);
+
+    f.push_back(extra.armed_seen > 0 ? std::min(2.0f, static_cast<float>(extra.enemy_combat_value) /
+                                                          static_cast<float>(std::max(10, extra.combat_value)))
+                                     : 0.0f);
+    f.push_back(extra.nearest_enemy_building < 0.0f ? 1.0f : extra.nearest_enemy_building / map_width);
+    f.push_back(extra.nearest_enemy_combat < 0.0f ? 1.0f : extra.nearest_enemy_combat / map_width);
+    f.push_back(extra.factories > 0 ? static_cast<float>(extra.factories_idle) / static_cast<float>(extra.factories)
+                                    : 0.0f);
+
+    const auto& topics = UnitsManager_TeamInfo[team].research_topics;
+
+    f.push_back(
+        static_cast<float>(topics[RESEARCH_TOPIC_ATTACK].research_level + topics[RESEARCH_TOPIC_SHOTS].research_level) /
+        10.0f);
+    f.push_back(
+        static_cast<float>(topics[RESEARCH_TOPIC_RANGE].research_level + topics[RESEARCH_TOPIC_SCAN].research_level) /
+        10.0f);
+    f.push_back(
+        static_cast<float>(topics[RESEARCH_TOPIC_ARMOR].research_level + topics[RESEARCH_TOPIC_HITS].research_level) /
+        10.0f);
+
+    const auto settings = ResourceManager_GetSettings();
+    const int32_t resources = settings->GetNumericValue("raw_resource") + settings->GetNumericValue("fuel_resource") +
+                              settings->GetNumericValue("gold_resource");
+
+    f.push_back(static_cast<float>(resources) / 3.0f - 1.0f);
+
+    const float armed = static_cast<float>(std::max(1, extra.armed_seen));
+    const float seen = static_cast<float>(std::max(1, extra.seen));
+
+    f.push_back(static_cast<float>(extra.better_range) / armed);
+    f.push_back(static_cast<float>(extra.better_armor) / seen);
+    f.push_back(static_cast<float>(extra.better_attack) / armed);
+    f.push_back(static_cast<float>(extra.better_scan) / seen);
+    f.push_back(static_cast<float>(extra.better_range) / 10.0f);
+    f.push_back(static_cast<float>(extra.better_armor) / 10.0f);
+    f.push_back(static_cast<float>(extra.better_attack) / 10.0f);
+    f.push_back(static_cast<float>(extra.better_scan) / 10.0f);
+
+    /* the counts of version 1 were scaled for small games: late in a large game they reach 5-20 and sit at the clamp
+     * of 2, so version 2 takes them on a log scale (0 -> 0, 1 -> 0.33, 7 -> 1, 63 -> 2)
+     */
+    static constexpr size_t kCounts[] = {8,  9,  10, 12, 13, 14, 15, 17, 18, 19, 20, 21, 26,
+                                         31, 34, 35, 36, 37, 38, 39, 40, 41, 54, 55, 56, 57};
+
+    for (const size_t index : kCounts) {
+        f[index] = std::log2(1.0f + std::max(0.0f, f[index])) / 3.0f;
+    }
+
+    for (const float output : st.previous_outputs) {
+        f.push_back(output);
+    }
+
+    st.previous_assets = extra.asset_value;
+    st.previous_combat_value = extra.combat_value;
+    st.previous_kills_value = combat.kills_value;
+    st.previous_losses_value = combat.losses_value;
+    st.previous_damage_taken = combat.damage_taken;
+    st.previous_builders_lost = combat.builders_lost;
+    st.previous_mines_lost = combat.mines_lost;
+
     return f;
 }
 
@@ -239,19 +493,44 @@ std::array<float, AiCommander_InputSize> EncodeFeatures(uint16_t team, AiCommand
 
 void AiCommander_SetTeamPolicy(int32_t team, const std::optional<AiCommanderPolicy>& policy) {
     if (team >= PLAYER_TEAM_RED && team < PLAYER_TEAM_ALIEN) {
+        AiCommander_Teams[team] = AiCommanderTeamState{};
         AiCommander_Teams[team].policy = policy;
-        AiCommander_Teams[team].directives = AiCommanderDirectives{};
-        AiCommander_Teams[team].last_eval_turn = -999;
-        AiCommander_Teams[team].cached_water_frac = -1.0f;
     }
 }
 
 void AiCommander_ClearAll() {
     for (auto& st : AiCommander_Teams) {
-        st.policy.reset();
-        st.directives = AiCommanderDirectives{};
-        st.last_eval_turn = -999;
-        st.cached_water_frac = -1.0f;
+        st = AiCommanderTeamState{};
+    }
+
+    AiCommander_Combat.fill(AiCommanderCombat{});
+}
+
+void AiCommander_RecordDamage(const UnitInfo* target, int32_t damage) {
+    if (target && target->team < PLAYER_TEAM_MAX && damage > 0) {
+        AiCommander_Combat[target->team].damage_taken += damage;
+    }
+}
+
+void AiCommander_RecordKill(uint16_t attacker_team, const UnitInfo* target) {
+    if (!target || target->team >= PLAYER_TEAM_MAX || attacker_team >= PLAYER_TEAM_MAX ||
+        attacker_team == target->team || !(target->flags & SELECTABLE) ||
+        (target->flags & (GROUND_COVER | EXPLODING | MISSILE_UNIT))) {
+        return;
+    }
+
+    const int64_t value = target->GetNormalRateBuildCost();
+
+    AiCommander_Combat[attacker_team].kills_value += value;
+    AiCommander_Combat[target->team].losses_value += value;
+
+    const ResourceID type = target->GetUnitType();
+
+    if (type == MININGST) {
+        ++AiCommander_Combat[target->team].mines_lost;
+
+    } else if (type == CONSTRCT || type == ENGINEER || type == SURVEYOR) {
+        ++AiCommander_Combat[target->team].builders_lost;
     }
 }
 
@@ -272,15 +551,109 @@ void AiCommander_BeginTurn(uint16_t team) {
         return;
     }
 
-    const auto features = EncodeFeatures(team, st);
-    const auto out = AiCommander_Forward(*st.policy, features);
-    st.directives = AiCommander_DecodeDirectives(out, ini_setting_victory_type == VICTORY_TYPE_ELIMINATION);
+    const bool is_elimination = ini_setting_victory_type == VICTORY_TYPE_ELIMINATION;
+
+    if (st.policy->version == 2) {
+        const auto features = EncodeFeaturesV2(team, st);
+        const auto out = AiCommander_ForwardAny(*st.policy, features);
+
+        st.adjustments = AiCommander_DecodeAdjustments(out, is_elimination);
+        st.previous_outputs = out;
+
+        Autoplay_RecordCommander(team, turn, st.policy->version, features, {out.begin(), out.end()});
+
+    } else {
+        const auto features = EncodeFeatures(team, st);
+        const auto out = AiCommander_Forward(*st.policy, features);
+
+        st.directives = AiCommander_DecodeDirectives(out, is_elimination);
+
+        Autoplay_RecordCommander(team, turn, st.policy->version, {features.begin(), features.end()},
+                                 {out.begin(), out.end()});
+    }
+
     st.last_eval_turn = turn;
 }
+
+bool AiCommander_IsRelative(int32_t team) {
+    return AiCommander_IsActive(team) && AiCommander_Teams[team].policy->version == 2;
+}
+
+namespace {
+
+/* the team's value moved by a version 2 adjustment, within the limits of the value */
+int32_t AdjustEconomy(int32_t value_id, int32_t base_value, int32_t delta) {
+    const auto& info = AiEconomy_GetValueInfo(value_id);
+
+    return std::clamp(base_value + delta, info.minimum, info.maximum);
+}
+
+int32_t KeepOr(int32_t choice, int32_t base_value) { return choice >= 0 ? choice : base_value; }
+
+int32_t EconomyAdjusted(const AiCommanderAdjustments& a, int32_t value_id, int32_t base_value) {
+    switch (value_id) {
+        case AI_ECONOMY_MINES_PER_FACTORY:
+            return AdjustEconomy(value_id, base_value, a.mines_per_factory_delta);
+        case AI_ECONOMY_FACTORY_SPARE:
+            return AdjustEconomy(value_id, base_value, a.factory_spare_delta);
+        case AI_ECONOMY_BUILD_SPEED:
+            return KeepOr(a.build_speed, base_value);
+        case AI_ECONOMY_ATTACK_MARGIN:
+            return AdjustEconomy(value_id, base_value, a.attack_margin_delta);
+        case AI_ECONOMY_DEFENSE_DEPTH:
+            return AdjustEconomy(value_id, base_value, a.defense_depth_delta);
+        case AI_ECONOMY_MINE_COVER:
+            return KeepOr(a.mine_cover, base_value);
+        case AI_ECONOMY_POINTS_CHASE:
+        case AI_ECONOMY_ECOSPHERES_EARLY:
+        case AI_ECONOMY_ECOSPHERE_COVER:
+            return KeepOr(a.ecospheres, base_value);
+        case AI_ECONOMY_MATERIAL_PRIORITY:
+            return KeepOr(a.material_priority, base_value);
+        default:
+            return base_value;
+    }
+}
+
+int32_t ResearchAdjusted(const AiCommanderAdjustments& a, int32_t topic_id, int32_t base_value) {
+    int32_t percent = 100;
+
+    switch (topic_id) {
+        case RESEARCH_TOPIC_ATTACK:
+        case RESEARCH_TOPIC_SHOTS:
+            percent = a.research_offense;
+            break;
+        case RESEARCH_TOPIC_RANGE:
+        case RESEARCH_TOPIC_SCAN:
+            percent = a.research_range_scan;
+            break;
+        case RESEARCH_TOPIC_ARMOR:
+        case RESEARCH_TOPIC_HITS:
+        case RESEARCH_TOPIC_COST:
+            percent = a.research_defense_cost;
+            break;
+        default:
+            return base_value;
+    }
+
+    if (percent == 100) {
+        return base_value;
+    }
+
+    const auto& info = AiResearch_GetValueInfo(topic_id);
+
+    return std::clamp((base_value * percent) / 100, info.minimum, info.maximum);
+}
+
+}  // namespace
 
 int32_t AiCommander_GetEconomyOverride(int32_t team, int32_t value_id, int32_t base_value) {
     if (!AiCommander_IsActive(team)) {
         return base_value;
+    }
+
+    if (AiCommander_IsRelative(team)) {
+        return EconomyAdjusted(AiCommander_Teams[team].adjustments, value_id, base_value);
     }
 
     const auto& d = AiCommander_Teams[team].directives;
@@ -304,6 +677,10 @@ int32_t AiCommander_GetResearchOverride(int32_t team, int32_t topic_id, int32_t 
         return base_value;
     }
 
+    if (AiCommander_IsRelative(team)) {
+        return ResearchAdjusted(AiCommander_Teams[team].adjustments, topic_id, base_value);
+    }
+
     const auto& d = AiCommander_Teams[team].directives;
     switch (topic_id) {
         case RESEARCH_TOPIC_ATTACK:
@@ -322,30 +699,43 @@ int32_t AiCommander_GetUnitWeightPercent(int32_t team, ResourceID unit_type) {
         return 100;
     }
 
+    const bool relative = AiCommander_IsRelative(team);
     const auto& d = AiCommander_Teams[team].directives;
+    const auto& a = AiCommander_Teams[team].adjustments;
+    const int32_t land_heavy = relative ? a.bias_land_heavy : d.bias_land_heavy;
+    const int32_t land_light = relative ? a.bias_land_light : d.bias_land_light;
+    const int32_t air = relative ? a.bias_air : d.bias_air;
+    const int32_t counter = relative ? a.bias_counter : d.bias_counter;
+    const int32_t sea = relative ? a.bias_sea : d.bias_sea;
+
     switch (unit_type) {
         case TANK:
         case ARTILLRY:
         case ROCKTLCH:
         case MISSLLCH:
         case ALNTANK:
-        case ALNASGUN: return d.bias_land_heavy;
+        case ALNASGUN:
+            return land_heavy;
 
         case SCOUT:
-        case FASTBOAT: return d.bias_land_light;
+        case FASTBOAT:
+            return land_light;
 
         case BOMBER:
-        case ALNPLANE: return d.bias_air;
+        case ALNPLANE:
+            return air;
 
         case FIGHTER:
         case SP_FLAK:
         case INFANTRY:
-        case SCANNER: return d.bias_counter;
+        case SCANNER:
+            return counter;
 
         case CORVETTE:
         case BATTLSHP:
         case SUBMARNE:
-        case MSSLBOAT: return d.bias_sea;
+        case MSSLBOAT:
+            return sea;
 
         default: return 100;
     }
@@ -454,13 +844,13 @@ void AiCommander_ApplyStrategyProfile(int32_t team, int32_t strategy, bool updat
     if (strategy == AI_STRATEGY_APEX) {
         AiCommanderPolicy policy{};
         policy.interval = AiCommander_ApexInterval;
-        policy.params = AiCommander_ApexParams;
+        policy.params.assign(AiCommander_ApexParams.begin(), AiCommander_ApexParams.end());
         AiCommander_SetTeamPolicy(team, policy);
 
     } else if (strategy == AI_STRATEGY_SOVEREIGN) {
         AiCommanderPolicy policy{};
         policy.interval = AiCommander_SovereignInterval;
-        policy.params = AiCommander_SovereignParams;
+        policy.params.assign(AiCommander_SovereignParams.begin(), AiCommander_SovereignParams.end());
         AiCommander_SetTeamPolicy(team, policy);
 
     } else {

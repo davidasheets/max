@@ -27,6 +27,7 @@
 
 #include "access.hpp"
 #include "ai.hpp"
+#include "aicommander.hpp"
 #include "aidifficulty.hpp"
 #include "ailog.hpp"
 #include "aitargeting.hpp"
@@ -1857,6 +1858,7 @@ void UnitInfo::AttackUnit(UnitInfo* enemy, int32_t attack_potential, int32_t dir
         /* the damage in material, for computer players that hold a grudge */
         if (enemy->team != team) {
             Autoplay_RecordDamage(enemy->team, team, attack_damage);
+            AiCommander_RecordDamage(this, attack_damage);
 
             /* the "under attack" marks of the minimap (item 114) */
             GameManager_RecordAttackMarkers(this, enemy, hits == 0);
@@ -1866,6 +1868,7 @@ void UnitInfo::AttackUnit(UnitInfo* enemy, int32_t attack_potential, int32_t dir
 
             if (hits == 0) {
                 Autoplay_RecordKill(enemy->team, this, enemy, attacker_was_seen);
+                AiCommander_RecordKill(enemy->team, this);
 
                 /* the attacks of a unit that the human teams saw being destroyed are forgotten (item 165) */
                 AutoHistory_Destroyed(this);

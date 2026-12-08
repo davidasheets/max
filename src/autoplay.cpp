@@ -577,7 +577,7 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
 
         AiCommanderPolicy pol;
         std::string err;
-        if (!AiCommander_LoadParams(flat, cobj.value("interval", 5), pol, err)) {
+        if (!AiCommander_LoadParams(flat, cobj.value("interval", 5), pol, err, cobj.value("version", 1))) {
             Autoplay_Fail("invalid commander policy: " + err);
         }
 
@@ -1904,6 +1904,39 @@ static void Autoplay_CountKill(uint16_t attacker_team, const UnitInfo* target, c
         default: {
         } break;
     }
+}
+
+void Autoplay_RecordCommander(uint16_t team, int32_t turn, int32_t version, const std::vector<float>& inputs,
+                              const std::vector<float>& outputs) {
+    if (!Autoplay_IsOn() || !Autoplay_Output) {
+        return;
+    }
+
+    const auto rounded = [](const std::vector<float>& values) {
+        std::vector<double> result;
+
+        result.reserve(values.size());
+
+        for (const float value : values) {
+            result.push_back(std::round(static_cast<double>(value) * 10000.0) / 10000.0);
+        }
+
+        return result;
+    };
+
+    nlohmann::json line;
+
+    /* "cmd_turn", not "turn": the tools read the lines with a "turn" as the metrics lines */
+    line["commander"] = 1;
+    line["cmd_turn"] = turn;
+    line["team"] = team;
+    line["version"] = version;
+    line["inputs"] = rounded(inputs);
+    line["outputs"] = rounded(outputs);
+
+    const std::string text = line.dump() + "\n";
+
+    fwrite(text.data(), 1, text.size(), Autoplay_Output);
 }
 
 void Autoplay_RecordKill(uint16_t attacker_team, const UnitInfo* target, const UnitInfo* attacker,

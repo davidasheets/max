@@ -37,6 +37,14 @@ void AiCommander_SetTeamPolicy(int32_t team, const std::optional<AiCommanderPoli
 void AiCommander_ClearAll();
 [[nodiscard]] bool AiCommander_IsActive(int32_t team);
 
+/* the team's policy is of version 2: its outputs adjust the team's own values (after its phases) */
+[[nodiscard]] bool AiCommander_IsRelative(int32_t team);
+
+/* combat counters for the version 2 inputs, called where an attack takes hit points (UnitInfo::AttackUnit) */
+class UnitInfo;
+void AiCommander_RecordDamage(const UnitInfo* target, int32_t damage);
+void AiCommander_RecordKill(uint16_t attacker_team, const UnitInfo* target);
+
 /* Called at the start of a computer team's turn (AiPlayer::BeginTurn). */
 void AiCommander_BeginTurn(uint16_t team);
 
