@@ -70,6 +70,14 @@ constexpr int32_t CONSTRUCTORBLOCKS_SQUARES{4};
 [[nodiscard]] UnitInfo* ConstructorBlocks_GetWaitingBuilder(int32_t grid_x, int32_t grid_y,
                                                             uint16_t team = PLAYER_TEAM_MAX);
 
+/* Item 195: the units whose parent is a road, bridge or water platform, the only ones that can wait in a block, are
+ * kept in a short list, so the look-ups of ConstructorBlocks_GetWaitingBuilder (on every square of a path search or
+ * zone check) end at once while no constructor waits. Called by UnitInfo whenever a unit's parent or type is set
+ * (NoteUnit) and when a unit is deleted (ForgetUnit).
+ */
+void ConstructorBlocks_NoteUnit(UnitInfo* unit);
+void ConstructorBlocks_ForgetUnit(UnitInfo* unit);
+
 /* The waiting constructor can leave its block onto the square: one of the four squares of the block or a square next
  * to it, that the constructor can stand on (its own square counts as free).
  */

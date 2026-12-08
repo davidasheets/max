@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <nlohmann/json.hpp>
 #include <set>
+#include <vector>
 
 #include "access.hpp"
 #include "builder.hpp"
@@ -72,7 +73,53 @@ bool ConstructorBlocks_IsWaitingInBlock(const UnitInfo* builder) {
            ConstructorBlocks_IsBlockUnitType(block->GetUnitType());
 }
 
+static std::vector<UnitInfo*>& ConstructorBlocks_BlockChildren() {
+    // left allocated: units are deleted after the static objects at the end of the program
+    static auto* const children = new std::vector<UnitInfo*>;
+
+    return *children;
+}
+
+void ConstructorBlocks_NoteUnit(UnitInfo* unit) {
+    auto& children = ConstructorBlocks_BlockChildren();
+    const UnitInfo* const parent = unit->GetParent();
+    const bool listed = parent && ConstructorBlocks_IsBlockUnitType(parent->GetUnitType());
+    const auto it = std::find(children.begin(), children.end(), unit);
+
+    if (listed && it == children.end()) {
+        children.push_back(unit);
+
+    } else if (!listed && it != children.end()) {
+        *it = children.back();
+        children.pop_back();
+    }
+}
+
+void ConstructorBlocks_ForgetUnit(UnitInfo* unit) {
+    auto& children = ConstructorBlocks_BlockChildren();
+
+    if (const auto it = std::find(children.begin(), children.end(), unit); it != children.end()) {
+        *it = children.back();
+        children.pop_back();
+    }
+}
+
+static bool ConstructorBlocks_IsAnyWaiting() {
+    for (const UnitInfo* const unit : ConstructorBlocks_BlockChildren()) {
+        if (ConstructorBlocks_IsWaitingInBlock(unit)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 UnitInfo* ConstructorBlocks_GetWaitingBuilder(int32_t grid_x, int32_t grid_y, uint16_t team) {
+    // a waiting constructor has a block as its parent, so it is in the list
+    if (!ConstructorBlocks_IsAnyWaiting()) {
+        return nullptr;
+    }
+
     if (grid_x < 0 || grid_y < 0 || grid_x >= ResourceManager_MapSize.x || grid_y >= ResourceManager_MapSize.y) {
         return nullptr;
     }

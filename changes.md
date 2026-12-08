@@ -713,6 +713,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     churn (`ForEachRaw`), `AccessMap` uses direct indexing and inline ground-cover updates, and threat-map circle
     updates are vectorized with reused scratch buffers: about 15-18% faster on long/large AI games with identical
     results (#86).
+  - the checks for a constructor waiting in its 2x2 block and for a unit held by an infiltrator look at short lists of
+    the units that can be in that state instead of the map squares or all units, and a transport gathers the clients
+    of the other transports once per search: late-game computer turns about twice as fast, with identical results
+    (#195, plan in docs/plans/ai-performance.md, #199).
 - **Fast computer turns:** see section 3.
 
 | Measured | Original | This version |

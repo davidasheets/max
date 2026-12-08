@@ -2018,7 +2018,52 @@ static bool UnitsManager_IsStealthActionInProgress(UnitInfo* unit) {
              (prior_order == ORDER_AWAIT_STEAL_UNIT || prior_order == ORDER_AWAIT_DISABLE_UNIT)));
 }
 
+static std::vector<UnitInfo*>& UnitsManager_Infiltrators() {
+    // left allocated: units are deleted after the static objects at the end of the program
+    static auto* const infiltrators = new std::vector<UnitInfo*>;
+
+    return *infiltrators;
+}
+
+void UnitsManager_NoteInfiltrator(UnitInfo* unit) {
+    auto& infiltrators = UnitsManager_Infiltrators();
+    const bool listed = unit->GetUnitType() == COMMANDO && unit->GetParent();
+    const auto it = std::find(infiltrators.begin(), infiltrators.end(), unit);
+
+    if (listed && it == infiltrators.end()) {
+        infiltrators.push_back(unit);
+
+    } else if (!listed && it != infiltrators.end()) {
+        *it = infiltrators.back();
+        infiltrators.pop_back();
+    }
+}
+
+void UnitsManager_ForgetInfiltrator(UnitInfo* unit) {
+    auto& infiltrators = UnitsManager_Infiltrators();
+
+    if (const auto it = std::find(infiltrators.begin(), infiltrators.end(), unit); it != infiltrators.end()) {
+        *it = infiltrators.back();
+        infiltrators.pop_back();
+    }
+}
+
 static bool UnitsManager_IsEngagedByInfiltrator(UnitInfo* unit) {
+    // item 195: an infiltrator that holds the unit has it as its parent, so it is in the short list; only then the
+    // mobile units are searched (the list can hold copies and units outside the game)
+    bool may_hold = false;
+
+    for (UnitInfo* const infiltrator : UnitsManager_Infiltrators()) {
+        if (infiltrator->GetParent() == unit && UnitsManager_IsStealthActionInProgress(infiltrator)) {
+            may_hold = true;
+            break;
+        }
+    }
+
+    if (!may_hold) {
+        return false;
+    }
+
     // the infiltrator holds its target from the order to the resolution; derived from the infiltrator's own order
     // and parent, so the hold cannot leak, survives saving and ends with the sequence or the infiltrator
     for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();

@@ -95,6 +95,12 @@ Point UnitsManager_GetTargetPosition(UnitInfo* attacker, UnitInfo* target);
 Point UnitsManager_GetAttackPosition(UnitInfo* unit1, UnitInfo* unit2);
 bool UnitsManager_IsValidStealthTarget(UnitInfo* unit, UnitInfo* target, int32_t order);
 bool UnitsManager_IsEngaged(UnitInfo* unit);
+
+/* Item 195: infiltrators (COMMANDO) with a parent, the only units that can hold another unit, are kept in a short list
+ * for UnitsManager_IsEngaged. Called by UnitInfo whenever a unit's parent or type is set and when it is deleted.
+ */
+void UnitsManager_NoteInfiltrator(UnitInfo* unit);
+void UnitsManager_ForgetInfiltrator(UnitInfo* unit);
 void UnitsManager_EndAttack(UnitInfo* unit);
 SmartPointer<UnitInfo> UnitsManager_SpawnUnit(ResourceID unit_type, uint16_t team, int32_t grid_x, int32_t grid_y,
                                               UnitInfo* parent);

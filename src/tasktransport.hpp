@@ -22,6 +22,8 @@
 #ifndef TASKTRANSPORT_HPP
 #define TASKTRANSPORT_HPP
 
+#include <unordered_set>
+
 #include "taskmove.hpp"
 #include "taskobtainunits.hpp"
 #include "transportermap.hpp"
@@ -68,6 +70,9 @@ public:
     ResourceID GetTransporterType() const;
     bool WillTransportNewClient(TaskMove* task);
     bool CanServeTransporter(UnitInfo* transporter) const;
+
+    /* adds the moves of the clients of this transport to \p claimed (item 195) */
+    void AddClaimedMoves(std::unordered_set<const TaskMove*>& claimed) const;
     bool IsClient(TaskMove* move);
     bool HasActiveTransporter() const;
     void AddClient(TaskMove* move);

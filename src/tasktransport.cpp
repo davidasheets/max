@@ -22,6 +22,7 @@
 #include "tasktransport.hpp"
 
 #include <format>
+#include <unordered_set>
 #include <vector>
 
 #include "access.hpp"
@@ -125,23 +126,33 @@ void TaskTransport::AddClients(SmartList<TaskMove>* list) {
     }
 }
 
-static bool TaskTransport_IsClaimedByOther(TaskMove* move, const TaskTransport* self) {
-    bool claimed = false;
+/* The moves that another transport of the team with a live transporter already serves. Item 195: gathered once per
+ * search of new clients instead of a walk of all tasks for every unit looked at; nothing in that search changes the
+ * clients or transporters of the other transports.
+ */
+static std::unordered_set<const TaskMove*> TaskTransport_GetClaimedByOthers(const TaskTransport* self) {
+    std::unordered_set<const TaskMove*> claimed;
     const uint16_t team = self->GetTeam();
 
     TaskManager.GetTaskList().ForEachRaw([&](Task& task) {
-        if (claimed || task.GetTeam() != team || task.GetType() != TaskType_TaskTransport) {
+        if (task.GetTeam() != team || task.GetType() != TaskType_TaskTransport) {
             return;
         }
 
         TaskTransport* const other = dynamic_cast<TaskTransport*>(&task);
 
-        if (other && other != self && other->HasActiveTransporter() && other->IsClient(move)) {
-            claimed = true;
+        if (other && other != self && other->HasActiveTransporter()) {
+            other->AddClaimedMoves(claimed);
         }
     });
 
     return claimed;
+}
+
+void TaskTransport::AddClaimedMoves(std::unordered_set<const TaskMove*>& claimed) const {
+    for (auto it = move_tasks.Begin(), it_end = move_tasks.End(); it != it_end; ++it) {
+        claimed.insert(it->Get());
+    }
 }
 
 bool TaskTransport::HasActiveTransporter() const { return unit_transporter && unit_transporter->hits > 0; }
@@ -322,6 +333,17 @@ bool TaskTransport::ChooseNewTask() {
             }
 
             if (TransportMatch_HasCapacity(max_storage, loaded_count, static_cast<int32_t>(move_tasks.GetCount()))) {
+                std::unordered_set<const TaskMove*> claimed_by_others;
+                bool claimed_by_others_ready = false;
+                const auto is_claimed_by_other = [&](const TaskMove* move) {
+                    if (!claimed_by_others_ready) {
+                        claimed_by_others = TaskTransport_GetClaimedByOthers(this);
+                        claimed_by_others_ready = true;
+                    }
+
+                    return claimed_by_others.contains(move);
+                };
+
                 for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
                      it != it_end; ++it) {
                     if ((*it).team == m_team && ((*it).flags & MOBILE_LAND_UNIT) && (*it).GetUnitType() != SURVEYOR &&
@@ -332,7 +354,7 @@ bool TaskTransport::ChooseNewTask() {
 
                             if (TransportMatch_CanPickupNow(t_type, (*it).speed,
                                                             move->GetTransporterType() != INVALID_ID) &&
-                                !IsClient(move) && !TaskTransport_IsClaimedByOther(move, this) &&
+                                !IsClient(move) && !is_claimed_by_other(move) &&
                                 !Access_GetActiveLoader(it->Get(), &*unit_transporter)) {
                                 const int32_t sq_dist = Access_GetSquaredDistance(it->Get(), position);
                                 const int32_t score = TransportMatch_Score(false, sq_dist, loaded_count, max_storage);

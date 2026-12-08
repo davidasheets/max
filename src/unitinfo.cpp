@@ -71,6 +71,14 @@ const uint8_t UnitInfo::ExpResearchTopics[] = {RESEARCH_TOPIC_ATTACK, RESEARCH_T
 static void UnitInfo_BuildList_FileLoad(SmartObjectArray<ResourceID>* build_list, SmartFileReader& file);
 static void UnitInfo_BuildList_FileSave(SmartObjectArray<ResourceID>* build_list, SmartFileWriter& file);
 
+/* item 195: the short lists of units whose parent matters (constructors in blocks, infiltrators) follow every change of
+ * a unit's parent or type
+ */
+static void UnitInfo_NoteParent(UnitInfo* unit) {
+    ConstructorBlocks_NoteUnit(unit);
+    UnitsManager_NoteInfiltrator(unit);
+}
+
 void UnitInfo_BuildList_FileLoad(SmartObjectArray<ResourceID>* build_list, SmartFileReader& file) {
     ResourceID unit_type;
 
@@ -495,9 +503,16 @@ UnitInfo::UnitInfo(const UnitInfo& other)
       ai_state_bits(other.ai_state_bits) {
     memcpy(visible_to_team, other.visible_to_team, sizeof(visible_to_team));
     memcpy(spotted_by_team, other.spotted_by_team, sizeof(spotted_by_team));
+
+    UnitInfo_NoteParent(this);
 }
 
-UnitInfo::~UnitInfo() { delete[] name; }
+UnitInfo::~UnitInfo() {
+    ConstructorBlocks_ForgetUnit(this);
+    UnitsManager_ForgetInfiltrator(this);
+
+    delete[] name;
+}
 
 FileObject* UnitInfo::Allocate() noexcept { return new (std::nothrow) UnitInfo(); }
 
@@ -5447,7 +5462,11 @@ void UnitInfo::ChangeTeam(uint16_t target_team) {
 
 [[nodiscard]] UnitInfo* UnitInfo::GetParent() const noexcept { return parent_unit.Get(); }
 
-void UnitInfo::SetParent(UnitInfo* const parent) noexcept { parent_unit = parent; }
+void UnitInfo::SetParent(UnitInfo* const parent) noexcept {
+    parent_unit = parent;
+
+    UnitInfo_NoteParent(this);
+}
 
 [[nodiscard]] Unit::SfxType UnitInfo::GetSfxType() const noexcept { return sound; }
 
@@ -5465,6 +5484,8 @@ void UnitInfo::SetUnitType(const ResourceID unit_type) noexcept {
     SDL_assert(unit_type < UNIT_END);
 
     this->unit_type = unit_type;
+
+    UnitInfo_NoteParent(this);
 }
 
 UnitOrderType UnitInfo::SetOrder(const UnitOrderType order) noexcept {
