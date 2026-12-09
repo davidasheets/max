@@ -115,9 +115,29 @@ def var(values):
     return sum((v - m) ** 2 for v in values) / (len(values) - 1) if len(values) > 1 else 0.0
 
 
+def team_values(record):
+    values = {"economy_" + k: v for k, v in record.get("economy", {}).items()}
+    values.update({"research_" + k: v for k, v in record.get("research", {}).items()})
+    values["strategy"] = record.get("strategy")
+    return values
+
+
 def load_teams(results_dir, version):
-    """one row per team of every finished game: its values and its relative result"""
+    """one row per team of every finished game: its values and its relative result (a run folder, or its extract
+    results/extracts/NAME.jsonl.gz written by extract_runs.py)"""
     rows = []
+    if results_dir.endswith(".jsonl.gz"):
+        import extract_runs
+        for _, _, config, _, final in extract_runs.iter_games(results_dir):
+            final = {t: r for t, r in final.items() if r.get("ai_version") == version and "asset_value" in r}
+            if not final or set(final) - set(config):
+                continue
+            assets = mean([r["asset_value"] for r in final.values()]) or 1
+            points = mean([r.get("team_points", 0) for r in final.values()])
+            for team, record in final.items():
+                rows.append({"values": team_values(config[team]), "rel": record["asset_value"] / assets,
+                             "points": record.get("team_points", 0) - points})
+        return rows
     for path in sorted(glob.glob(os.path.join(results_dir, "*.jsonl"))):
         if path.endswith("failures.jsonl"):
             continue
@@ -158,8 +178,13 @@ def run_line(results_dir, rows, defaults):
     """a table row about one run: its settings and the share of values the teams really had changed"""
     settings = {}
     try:
-        with open(os.path.join(results_dir, "random_ai_spec.json")) as f:
-            settings = json.load(f).get("random_ai", {})
+        if results_dir.endswith(".jsonl.gz"):
+            import extract_runs
+            text = extract_runs.run_info(results_dir).get("files", {}).get("random_ai_spec.json", "{}")
+            settings = json.loads(text).get("random_ai", {})
+        else:
+            with open(os.path.join(results_dir, "random_ai_spec.json")) as f:
+                settings = json.load(f).get("random_ai", {})
     except (OSError, ValueError):
         pass
     changed = total = 0
@@ -170,7 +195,7 @@ def run_line(results_dir, rows, defaults):
                 total += 1
                 changed += value != defaults[key]
     return "| %s | %s | %s | %d | %s |" % (
-        os.path.basename(os.path.normpath(results_dir)), settings.get("seed", "?"),
+        os.path.basename(os.path.normpath(results_dir)).replace(".jsonl.gz", ""), settings.get("seed", "?"),
         "%.0f%%" % (100 * float(settings["share"])) if "share" in settings else "?", len(rows) // 4,
         "%.1f%%" % (100.0 * changed / total) if total else "")
 
@@ -250,8 +275,13 @@ def main():
     args = parser.parse_args()
     dirs = list(args.results_dirs)
     if args.all:
-        dirs += sorted(d for d in glob.glob(os.path.join(HERE, "results", "random_*")) +
-                       glob.glob(os.path.join(HERE, "results", "p7_a_random_ai")) if os.path.isdir(d))
+        found = {os.path.basename(d): d for d in glob.glob(os.path.join(HERE, "results", "random_*")) +
+                 glob.glob(os.path.join(HERE, "results", "p7_a_random_ai")) if os.path.isdir(d)}
+        # runs that were deleted after extract_runs.py are read from their extracts
+        for path in glob.glob(os.path.join(HERE, "results", "extracts", "random_*.jsonl.gz")) + \
+                glob.glob(os.path.join(HERE, "results", "extracts", "p7_a_random_ai.jsonl.gz")):
+            found.setdefault(os.path.basename(path)[:-len(".jsonl.gz")], path)
+        dirs += [found[name] for name in sorted(found)]
     if not dirs:
         sys.exit(__doc__)
     if len(dirs) == 1:

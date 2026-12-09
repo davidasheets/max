@@ -42,6 +42,14 @@ tools/aitest/aitest.sh report example
   `tools/aitest/results/NAME/report.md` and `report.csv`.
 - To have Claude analyse a run, say which `results/NAME` folder.
 
+### Extracts of old runs
+
+A finished run folder takes 1-1.2 MB a game. `extract_runs.py RUN_DIR [...] --verify 20` writes
+`results/extracts/NAME.jsonl.gz` with what the reports and the searches read (the config lines, the metrics lines at turns
+25, 50, 75, 100, 150, 200, 250 and 300, the final lines, the game settings and the small files of the folder, about 1% of
+the size), checks 20 games of each run against the originals, and the folder can then be deleted. `evolve.py`
+(`from_random_runs`) and `random_ai.py` read a deleted random run from its extract.
+
 ### One game
 
 To play a single game of an experiment again, for example one that timed out, give the spec and the game's id (the

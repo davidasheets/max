@@ -815,9 +815,17 @@ def import_random_runs(space, config, fit, where):
     """(weights, description) of the best teams of earlier random AI runs"""
     top = int(config.get("top", 20))
     dirs = config.get("dirs", "all")
+    # a run folder that was deleted after extract_runs.py is read from its extract (results/extracts/NAME.jsonl.gz)
+    extracts_dir = os.path.join(RESULTS, "extracts")
     if dirs == "all":
-        dirs = sorted(d for d in glob.glob(os.path.join(RESULTS, "random_*")) + glob.glob(os.path.join(RESULTS, "p7_a_random_ai"))
-                      if os.path.isdir(d))
+        names = {os.path.basename(d) for d in glob.glob(os.path.join(RESULTS, "random_*")) +
+                 glob.glob(os.path.join(RESULTS, "p7_a_random_ai")) if os.path.isdir(d)}
+        names |= {os.path.basename(p)[:-len(".jsonl.gz")] for p in glob.glob(os.path.join(extracts_dir, "random_*.jsonl.gz")) +
+                  glob.glob(os.path.join(extracts_dir, "p7_a_random_ai.jsonl.gz"))}
+        dirs = []
+        for name in sorted(names):
+            folder = os.path.join(RESULTS, name)
+            dirs.append(folder if os.path.isdir(folder) else os.path.join(extracts_dir, name + ".jsonl.gz"))
     else:
         found = []
         for d in ([dirs] if isinstance(dirs, str) else list(dirs)):
@@ -827,14 +835,26 @@ def import_random_runs(space, config, fit, where):
                     found.append(path)
                     break
             else:
-                die("%s: the random run folder %r does not exist" % (where, d))
+                extract = os.path.join(extracts_dir, os.path.basename(os.path.normpath(d)) + ".jsonl.gz")
+                if os.path.isfile(extract):
+                    found.append(extract)
+                else:
+                    die("%s: the random run folder %r does not exist (nor its extract)" % (where, d))
         dirs = found
     teams, games, versions = [], 0, {}
-    for folder in dirs:
+
+    def games_of(folder):
+        if folder.endswith(".jsonl.gz"):
+            import extract_runs
+            for _, _, config, _, final in extract_runs.iter_games(folder):
+                yield config, final
+            return
         for path in sorted(glob.glob(os.path.join(folder, "*.jsonl"))):
-            if path.endswith("failures.jsonl"):
-                continue
-            records, final = read_metrics(path)
+            if not path.endswith("failures.jsonl"):
+                yield read_metrics(path)
+
+    for folder in dirs:
+        for records, final in games_of(folder):
             if len(final) < 2 or any(t not in records for t in final):
                 continue
             games += 1
@@ -846,7 +866,7 @@ def import_random_runs(space, config, fit, where):
                 economy = {k: v for k, v in record.get("economy", {}).items() if "ai_economy_" + k in space.by_key}
                 research = {k: v for k, v in record.get("research", {}).items() if "ai_research_" + k in space.by_key}
                 weights = space.weights(economy, research, record.get("strategy"), where)
-                teams.append((value, weights, version, os.path.basename(folder)))
+                teams.append((value, weights, version, os.path.basename(folder).replace(".jsonl.gz", "")))
     teams.sort(key=lambda t: -t[0])
     picked, seen = [], set()
     for value, weights, version, folder in teams:
