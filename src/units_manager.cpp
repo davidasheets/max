@@ -446,7 +446,8 @@ static void UnitsManager_Popup_OnClick_SentryOff(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
     GameManager_UpdateDrawBounds();
 
-    SentryFire_SentryButtonClick(unit);
+    /* Off takes the unit off sentry whatever mode it was in: only the mode is cleared here */
+    (void)SentryFire_SentryButtonClick(unit);
     unit->path = nullptr;
     unit->disabled_reaction_fire = false;
 

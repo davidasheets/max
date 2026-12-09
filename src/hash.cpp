@@ -297,8 +297,8 @@ SmartList<UnitInfo>* MapHash::operator[](const Point& key) {
     const SmartList<MapHashObject>& list = entry[(key.y ^ (key.x << x_shift)) % hash_size];
 
     // item 195: one of the most called functions of the game, walked without reference counts
-    MapHashObject* const object =
-        list.FindRaw([&key](const MapHashObject& object) { return key.x == object.GetX() && key.y == object.GetY(); });
+    MapHashObject* const object = list.FindRaw(
+        [&key](const MapHashObject& candidate) { return key.x == candidate.GetX() && key.y == candidate.GetY(); });
 
     return object ? &object->GetList() : nullptr;
 }
