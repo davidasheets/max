@@ -24,6 +24,7 @@
 
 #include <map>
 #include <set>
+#include <vector>
 
 #include "taskabstractsearch.hpp"
 
@@ -37,6 +38,15 @@ class TaskExplore : public TaskAbstractSearch {
     std::map<uint32_t, Point> watch_posts;
     /* the units whose move to a post failed this turn, they explore instead */
     std::set<uint32_t> watch_blocked;
+    /* the units that tried a risky path to their post this turn (risky_path) */
+    std::set<uint32_t> watch_risky;
+    /* posts units could not reach, by unit type, with the turn (airescout.hpp AIRESCOUT_UNREACHABLE_*) */
+    struct UnreachablePost {
+        ResourceID unit_type;
+        Point post;
+        int32_t turn;
+    };
+    std::vector<UnreachablePost> watch_unreachable;
 
     /* sends the unit to a watch post, false if it has none (airescout.hpp) */
     bool Watch(UnitInfo& unit);
@@ -51,6 +61,7 @@ public:
     ~TaskExplore();
 
     bool IsUnitUsable(UnitInfo& unit);
+    [[nodiscard]] int32_t GetDesiredUnitCount() const override;
     std::string WriteStatusLog() const;
     uint8_t GetType() const;
     bool Execute(UnitInfo& unit);

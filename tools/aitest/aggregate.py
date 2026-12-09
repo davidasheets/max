@@ -57,12 +57,12 @@ FIELDS = ["asset_value", "capacity", "mines", "factories", "units_built", "build
           "enemy_known_mobile", "enemy_visible", "enemy_stale", "enemy_areas", "records_forgotten", "records_disproved",
           "damage_from_unseen", "hits_from_unseen", "scouts", "awacs", "watchers",
           "watch_searches", "watch_no_base", "watch_all_covered", "watch_no_post_unsafe", "watch_no_post_access",
-          "watch_found", "watch_moves", "watch_blocked", "watch_retreats", "watch_stayed", "watch_left_post"]
+          "watch_found", "watch_moves", "watch_blocked", "watch_retreats", "watch_stayed", "watch_left_post", "watch_risky", "watch_skipped_unreachable", "watch_cancelled"]
 # the arrays of the metrics lines, written as one field per entry
 ARRAYS = {"turrets_destroyed_by": ["turrets_by_artillery", "turrets_by_missile", "turrets_by_air", "turrets_by_direct"],
           "watch_counts": ["watch_searches", "watch_no_base", "watch_all_covered", "watch_no_post_unsafe",
                            "watch_no_post_access", "watch_found", "watch_moves", "watch_blocked", "watch_retreats",
-                           "watch_stayed", "watch_left_post"],
+                           "watch_stayed", "watch_left_post", "watch_risky", "watch_skipped_unreachable", "watch_cancelled"],
           "attacks": ["attacks_started", "attacks_reached", "attacks_won", "attacks_merged", "attacks_dropped"]}
 COMBAT = ["kills", "kills_value", "losses_value", "damage_dealt", "territory", "mines_lost", "builders_lost",
           "builders_lost_far", "builders_lost_seen", "builders_lost_to_turrets"]

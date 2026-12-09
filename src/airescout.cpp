@@ -41,9 +41,12 @@ struct AiRescoutTeam {
     /* the turns autoplay set for the team (key "rescout"), -1 for the setting; Ai_Init keeps them, like the styles */
     int32_t configured{-1};
     /* watching enemy bases (step 4), and the value autoplay set ("watch"), -1 for the setting */
-    bool watch{false};
-    int32_t watch_configured{-1};
+    AiRescoutWatchConfig watch;
+    bool watch_configured{false};
+    AiRescoutWatchConfig watch_config;
     int32_t watchers{0};
+    /* the known bases at the last post search */
+    int32_t bases{0};
     std::array<int32_t, AIRESCOUT_WATCH_COUNT> counts{};
     /* the turn each square was last seen in (column major), 0 = not seen since the game started or was loaded */
     std::vector<uint16_t> last_seen;
@@ -55,12 +58,19 @@ std::array<AiRescoutTeam, PLAYER_TEAM_MAX> AiRescout_Teams;
 
 void AiRescout_Init() {
     const int32_t turns = std::max(0, ResourceManager_GetSettings()->GetNumericValue("ai_rescout_turns", 0));
-    const bool watch = ResourceManager_GetSettings()->GetNumericValue("ai_watch_bases", 0) > 0;
+    AiRescoutWatchConfig watch;
+    const int32_t per_base = ResourceManager_GetSettings()->GetNumericValue("ai_watch_bases", 0);
+
+    watch.on = per_base > 0;
+    watch.per_base = std::max(1, per_base);
+    watch.spacing = std::max(0, ResourceManager_GetSettings()->GetNumericValue("ai_watch_spacing", 0));
+    watch.risky_path = ResourceManager_GetSettings()->GetNumericValue("ai_watch_risky_path", 0) > 0;
 
     for (auto& team : AiRescout_Teams) {
         team.turns = team.configured >= 0 ? team.configured : turns;
-        team.watch = team.watch_configured >= 0 ? team.watch_configured > 0 : watch;
+        team.watch = team.watch_configured ? team.watch_config : watch;
         team.watchers = 0;
+        team.bases = 0;
         team.counts.fill(0);
         team.last_seen.clear();
     }
@@ -69,7 +79,7 @@ void AiRescout_Init() {
 void AiRescout_ClearConfigured() {
     for (auto& team : AiRescout_Teams) {
         team.configured = -1;
-        team.watch_configured = -1;
+        team.watch_configured = false;
     }
 }
 
@@ -121,11 +131,26 @@ bool AiRescout_IsStale(uint16_t team, Point square) {
     return static_cast<int32_t>(GameManager_TurnCounter) - last_seen[index] >= AiRescout_Teams[team].turns;
 }
 
-void AiRescout_SetWatch(uint16_t team, bool watch) {
+void AiRescout_SetWatch(uint16_t team, const AiRescoutWatchConfig& config) {
     if (team < PLAYER_TEAM_MAX) {
-        AiRescout_Teams[team].watch_configured = watch ? 1 : 0;
-        AiRescout_Teams[team].watch = watch;
+        AiRescout_Teams[team].watch_configured = true;
+        AiRescout_Teams[team].watch_config = config;
+        AiRescout_Teams[team].watch = config;
     }
+}
+
+AiRescoutWatchConfig AiRescout_GetWatchConfig(uint16_t team) {
+    return team < PLAYER_TEAM_MAX ? AiRescout_Teams[team].watch : AiRescoutWatchConfig{};
+}
+
+int32_t AiRescout_GetWatchUnitsWanted(uint16_t team) {
+    if (!AiRescout_IsWatching(team)) {
+        return 1;
+    }
+
+    const AiRescoutTeam& entry = AiRescout_Teams[team];
+
+    return std::min(AIRESCOUT_WATCH_UNITS_MAX, 1 + entry.watch.per_base * entry.bases);
 }
 
 void AiRescout_Count(uint16_t team, AiRescoutWatchCount counter) {
@@ -138,7 +163,7 @@ int32_t AiRescout_GetCount(uint16_t team, AiRescoutWatchCount counter) {
     return team < PLAYER_TEAM_MAX && counter < AIRESCOUT_WATCH_COUNT ? AiRescout_Teams[team].counts[counter] : 0;
 }
 
-bool AiRescout_IsWatching(uint16_t team) { return team < PLAYER_TEAM_MAX && AiRescout_Teams[team].watch; }
+bool AiRescout_IsWatching(uint16_t team) { return team < PLAYER_TEAM_MAX && AiRescout_Teams[team].watch.on; }
 
 void AiRescout_SetWatcherCount(uint16_t team, int32_t count) {
     if (team < PLAYER_TEAM_MAX) {
@@ -207,7 +232,8 @@ std::vector<std::vector<Point>> AiRescout_FindBases(uint16_t team) {
 
 }  // namespace
 
-bool AiRescout_FindWatchPost(UnitInfo& unit, const std::vector<AiRescoutWatcher>& watchers, Point& post) {
+bool AiRescout_FindWatchPost(UnitInfo& unit, const std::vector<AiRescoutWatcher>& watchers,
+                             const std::vector<Point>& unreachable, Point& post) {
     const uint16_t team = unit.team;
 
     if (!AiRescout_IsWatching(team)) {
@@ -224,6 +250,7 @@ bool AiRescout_FindWatchPost(UnitInfo& unit, const std::vector<AiRescoutWatcher>
     int32_t best_score = 0;
     int32_t uncovered_bases = 0;
     int32_t rejected_unsafe = 0;
+    int32_t rejected_unreachable = 0;
 
     auto is_safe = [&](int32_t x, int32_t y) {
         if (!damage_map) {
@@ -245,17 +272,36 @@ bool AiRescout_FindWatchPost(UnitInfo& unit, const std::vector<AiRescoutWatcher>
     };
 
     const auto bases = AiRescout_FindBases(team);
+    const AiRescoutWatchConfig& config = AiRescout_Teams[team].watch;
+
+    AiRescout_Teams[team].bases = static_cast<int32_t>(bases.size());
 
     for (const auto& base : bases) {
-        /* a base another watcher covers already */
-        const bool is_covered = std::any_of(watchers.begin(), watchers.end(), [&](const AiRescoutWatcher& watcher) {
-            return std::any_of(base.begin(), base.end(), [&](const Point& building) {
-                return Access_GetSquaredDistance(watcher.post, building) <= watcher.scan * watcher.scan;
-            });
-        });
+        /* the watchers of the base: the other watchers that see one of its buildings */
+        std::vector<const AiRescoutWatcher*> base_watchers;
 
-        if (is_covered) {
+        for (const auto& watcher : watchers) {
+            if (std::any_of(base.begin(), base.end(), [&](const Point& building) {
+                    return Access_GetSquaredDistance(watcher.post, building) <= watcher.scan * watcher.scan;
+                })) {
+                base_watchers.push_back(&watcher);
+            }
+        }
+
+        if (static_cast<int32_t>(base_watchers.size()) >= config.per_base) {
             continue;
+        }
+
+        /* the buildings no watcher of the base sees yet */
+        std::vector<bool> is_seen(base.size(), false);
+
+        for (size_t i = 0; i < base.size(); ++i) {
+            for (const auto* watcher : base_watchers) {
+                if (Access_GetSquaredDistance(watcher->post, base[i]) <= watcher->scan * watcher->scan) {
+                    is_seen[i] = true;
+                    break;
+                }
+            }
         }
 
         ++uncovered_bases;
@@ -281,10 +327,15 @@ bool AiRescout_FindWatchPost(UnitInfo& unit, const std::vector<AiRescoutWatcher>
             for (int32_t y = min_y; y <= max_y; ++y) {
                 const Point site(x, y);
                 int32_t covered = 0;
+                int32_t newly_covered = 0;
 
-                for (const Point& building : base) {
-                    if (Access_GetSquaredDistance(site, building) <= scan_squared) {
+                for (size_t i = 0; i < base.size(); ++i) {
+                    if (Access_GetSquaredDistance(site, base[i]) <= scan_squared) {
                         ++covered;
+
+                        if (!is_seen[i]) {
+                            ++newly_covered;
+                        }
                     }
                 }
 
@@ -292,9 +343,18 @@ bool AiRescout_FindWatchPost(UnitInfo& unit, const std::vector<AiRescoutWatcher>
                     continue;
                 }
 
-                /* more buildings in sight first, then the nearer post */
+                /* the base's other watchers keep their distance */
+                if (config.spacing > 0 && std::any_of(base_watchers.begin(), base_watchers.end(), [&](const auto* w) {
+                        return std::max(std::abs(x - w->post.x), std::abs(y - w->post.y)) < config.spacing;
+                    })) {
+                    continue;
+                }
+
+                /* buildings the base's watchers do not see yet count twice, then more buildings in sight, then the
+                 * nearer post (with no other watcher of the base: the buildings in sight, then the nearer post)
+                 */
                 const int32_t distance = std::max(std::abs(x - position.x), std::abs(y - position.y));
-                const int32_t score = covered * 8 - distance;
+                const int32_t score = (covered + newly_covered) * 4 - distance;
 
                 if (found && score <= best_score) {
                     continue;
@@ -302,6 +362,13 @@ bool AiRescout_FindWatchPost(UnitInfo& unit, const std::vector<AiRescoutWatcher>
 
                 if (!is_safe(x, y)) {
                     ++rejected_unsafe;
+                    continue;
+                }
+
+                if (std::any_of(unreachable.begin(), unreachable.end(), [&](const Point& site) {
+                        return std::max(std::abs(x - site.x), std::abs(y - site.y)) <= AIRESCOUT_UNREACHABLE_RADIUS;
+                    })) {
+                    ++rejected_unreachable;
                     continue;
                 }
 
@@ -318,6 +385,10 @@ bool AiRescout_FindWatchPost(UnitInfo& unit, const std::vector<AiRescoutWatcher>
     }
 
     AiRescout_Count(team, AIRESCOUT_WATCH_SEARCHES);
+
+    if (rejected_unreachable > 0) {
+        AiRescout_Count(team, AIRESCOUT_WATCH_SKIPPED_UNREACHABLE);
+    }
 
     if (found) {
         AiRescout_Count(team, AIRESCOUT_WATCH_FOUND);

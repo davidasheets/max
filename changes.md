@@ -754,9 +754,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   scouts to the squares they have not seen for N turns (autoplay key `rescout`, setting `ai_rescout_turns`, 0 = off as
   before); to be measured with `specs/plan232/p232_rescout.json` before it is used in games.
 - **Watching enemy bases test switch (#232):** computer players whose explore task parks its scouts and AWACs at posts
-  out of reach of all known enemy fire, from which they keep the known enemy bases in sight, one watcher per base;
-  units with no base to watch explore as before (autoplay key `watch`, setting `ai_watch_bases`, off by default); to be
-  measured with `specs/plan232/p232_watch.json`.
+  out of reach of all known enemy fire, from which they keep the known enemy bases in sight, a set number of watchers
+  per base spread around it, posts a unit could not reach passed over for a while, optionally a riskier path when the
+  safe one is blocked; units with no base to watch explore as before (autoplay key `watch`, settings `ai_watch_bases`,
+  `ai_watch_spacing`, `ai_watch_risky_path`, off by default); to be measured with `specs/plan232/p232_watch2.json`.
 - **Vision metrics (#232):** test games record per team and turn how much of the map it has seen (ever and in the last
   10 turns), how many of the existing enemy buildings and units a computer player's records hold, its stale records,
   the records it dropped, the damage taken from attackers it did not see, and its scouts and AWACs; `aggregate.py`

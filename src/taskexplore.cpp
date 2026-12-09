@@ -27,6 +27,7 @@
 #include "aiplayer.hpp"
 #include "airescout.hpp"
 #include "builder.hpp"
+#include "game_manager.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "task_manager.hpp"
@@ -72,7 +73,8 @@ bool TaskExplore::IsUnitUsable(UnitInfo& unit) {
                   ResourceManager_GetUnit(unit.GetUnitType()).GetPluralName().data());
 
         if (unit.GetUnitType() == SCOUT || unit.GetUnitType() == FASTBOAT) {
-            result = unit_count < 3;
+            /* step 4: while watching, as many scouts as the task wants */
+            result = unit_count < std::max(3, AiRescout_GetWatchUnitsWanted(m_team));
 
         } else {
             result = unit_count == 0;
@@ -84,6 +86,9 @@ bool TaskExplore::IsUnitUsable(UnitInfo& unit) {
 
     return result;
 }
+
+/* step 4: one explorer and the watchers of the known bases; one unit as in the original game otherwise */
+int32_t TaskExplore::GetDesiredUnitCount() const { return AiRescout_GetWatchUnitsWanted(m_team); }
 
 std::string TaskExplore::WriteStatusLog() const { return "Explore map."; }
 
@@ -158,7 +163,15 @@ bool TaskExplore::Watch(UnitInfo& unit) {
 
     Point post;
 
-    if (!AiRescout_FindWatchPost(unit, watchers, post)) {
+    std::vector<Point> unreachable;
+
+    for (const auto& entry : watch_unreachable) {
+        if (entry.unit_type == unit.GetUnitType()) {
+            unreachable.push_back(entry.post);
+        }
+    }
+
+    if (!AiRescout_FindWatchPost(unit, watchers, unreachable, post)) {
         if (was_at_post) {
             AiRescout_Count(m_team, AIRESCOUT_WATCH_LEFT_POST);
         }
@@ -198,7 +211,32 @@ void TaskExplore::WatchMoveFinishedCallback(Task* task, UnitInfo* unit, char res
     TaskExplore* explore_task = dynamic_cast<TaskExplore*>(task);
 
     if (explore_task && unit && (result == TASKMOVE_RESULT_BLOCKED || result == TASKMOVE_RESULT_CANCELLED)) {
-        AiRescout_Count(explore_task->GetTeam(), AIRESCOUT_WATCH_BLOCKED);
+        AiRescout_Count(explore_task->GetTeam(), result == TASKMOVE_RESULT_BLOCKED ? AIRESCOUT_WATCH_BLOCKED
+                                                                                   : AIRESCOUT_WATCH_CANCELLED);
+
+        /* risky_path: once a turn, the same post again on a path that only avoids reaction fire */
+        const auto post = explore_task->watch_posts.find(unit->GetId());
+
+        if (result == TASKMOVE_RESULT_BLOCKED && post != explore_task->watch_posts.end() &&
+            AiRescout_GetWatchConfig(explore_task->GetTeam()).risky_path &&
+            !explore_task->watch_risky.contains(unit->GetId())) {
+            explore_task->watch_risky.insert(unit->GetId());
+
+            AiRescout_Count(explore_task->GetTeam(), AIRESCOUT_WATCH_RISKY);
+
+            SmartPointer<Task> move_task = new (std::nothrow) TaskMove(
+                unit, explore_task, 0, CAUTION_LEVEL_AVOID_REACTION_FIRE, post->second, &WatchMoveFinishedCallback);
+
+            TaskManager.AppendTask(*move_task);
+
+            return;
+        }
+        /* no path: the post is passed over for units of this type for a while */
+        if (result == TASKMOVE_RESULT_BLOCKED && post != explore_task->watch_posts.end()) {
+            explore_task->watch_unreachable.push_back(
+                {unit->GetUnitType(), post->second, static_cast<int32_t>(GameManager_TurnCounter)});
+        }
+
         explore_task->watch_posts.erase(unit->GetId());
         explore_task->watch_blocked.insert(unit->GetId());
     }
@@ -207,6 +245,7 @@ void TaskExplore::WatchMoveFinishedCallback(Task* task, UnitInfo* unit, char res
 void TaskExplore::RemoveUnit(UnitInfo& unit) {
     watch_posts.erase(unit.GetId());
     watch_blocked.erase(unit.GetId());
+    watch_risky.erase(unit.GetId());
 
     TaskAbstractSearch::RemoveUnit(unit);
 }
@@ -232,6 +271,11 @@ void TaskExplore::BeginTurn() {
 
         AiRescout_SetWatcherCount(m_team, count);
         watch_blocked.clear();
+        watch_risky.clear();
+
+        std::erase_if(watch_unreachable, [](const UnreachablePost& entry) {
+            return static_cast<int32_t>(GameManager_TurnCounter) - entry.turn >= AIRESCOUT_UNREACHABLE_TURNS;
+        });
         InitRequests();
     }
 

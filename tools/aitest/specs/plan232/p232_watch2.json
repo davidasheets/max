@@ -1,0 +1,67 @@
+{
+  "name": "p232_watch2",
+  "_note": "Item 232 step 4, second round: more watchers per base spread around it (per_base, spacing), and a riskier path when the safe one to the post is blocked (risky_path); the explore task now asks for one explorer and per_base units per known base. Each arm against 3 Balanced in 150-turn points games; see the Vision and Watching tables.",
+  "turns": 150,
+  "maps": [
+    "GREEN_3",
+    "DESERT_6",
+    "SNOW_2",
+    "CRATER_3"
+  ],
+  "seeds": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_limit": 250
+  },
+  "arms": {
+    "Balanced": {
+      "economy": "Balanced"
+    },
+    "Watch x1": {
+      "economy": "Balanced",
+      "watch": true
+    },
+    "Watch x1 risky": {
+      "economy": "Balanced",
+      "watch": {
+        "risky_path": true
+      }
+    },
+    "Watch x2 s8": {
+      "economy": "Balanced",
+      "watch": {
+        "per_base": 2,
+        "spacing": 8
+      }
+    },
+    "Watch x2 s8 risky": {
+      "economy": "Balanced",
+      "watch": {
+        "per_base": 2,
+        "spacing": 8,
+        "risky_path": true
+      }
+    },
+    "Watch x3 s8 risky": {
+      "economy": "Balanced",
+      "watch": {
+        "per_base": 3,
+        "spacing": 8,
+        "risky_path": true
+      }
+    }
+  }
+}

@@ -123,8 +123,8 @@ struct AutoplayTeam {
     std::optional<AiStyleConfig> style;
     /* the rescout turns of the team ("rescout", item 232), -1 for the setting ai_rescout_turns */
     int32_t rescout{-1};
-    /* watching enemy bases ("watch", item 232 step 4), -1 for the setting ai_watch_bases */
-    int32_t watch{-1};
+    /* watching enemy bases ("watch", item 232 step 4), none for the settings ai_watch_* */
+    std::optional<AiRescoutWatchConfig> watch;
     int32_t clan{TEAM_CLAN_RANDOM};
     int32_t strategy{0};
     /* the level and cheating level of the team ("opponent" and "cheating" of the entry), AI_DIFFICULTY_GAME for those
@@ -726,14 +726,50 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
 
     /* item 232 step 4: watching enemy bases with the explore task's scouts and AWACs */
     if (entry.contains("watch")) {
-        if (!entry["watch"].is_boolean()) {
-            Autoplay_Fail("watch must be true or false");
+        const json& value = entry["watch"];
+        AiRescoutWatchConfig watch;
+
+        if (value.is_boolean()) {
+            watch.on = value.get<bool>();
+
+        } else if (value.is_object()) {
+            watch.on = true;
+
+            for (const auto& [key, item] : value.items()) {
+                if (key == "per_base" && item.is_number_integer() && item.get<int32_t>() >= 1) {
+                    watch.per_base = item.get<int32_t>();
+
+                } else if (key == "spacing" && item.is_number_integer() && item.get<int32_t>() >= 0) {
+                    watch.spacing = item.get<int32_t>();
+
+                } else if (key == "risky_path" && item.is_boolean()) {
+                    watch.risky_path = item.get<bool>();
+
+                } else {
+                    Autoplay_Fail("watch: per_base must be 1 or more, spacing 0 or more, risky_path true or false");
+                }
+            }
+
+        } else {
+            Autoplay_Fail("watch must be true, false or an object with per_base, spacing and risky_path");
         }
 
-        team.watch = entry["watch"].get<bool>() ? 1 : 0;
+        team.watch = watch;
 
-        if (team.watch) {
+        if (watch.on) {
             team.label += "+watch";
+
+            if (watch.per_base != 1) {
+                team.label += "x" + std::to_string(watch.per_base);
+            }
+
+            if (watch.spacing > 0) {
+                team.label += "/s" + std::to_string(watch.spacing);
+            }
+
+            if (watch.risky_path) {
+                team.label += "/risky";
+            }
         }
     }
 
@@ -1225,8 +1261,8 @@ void Autoplay_ApplySettings() {
                 AiRescout_SetTurns(team, config.teams[team].rescout);
             }
 
-            if (config.teams[team].watch >= 0) {
-                AiRescout_SetWatch(team, config.teams[team].watch > 0);
+            if (config.teams[team].watch.has_value()) {
+                AiRescout_SetWatch(team, *config.teams[team].watch);
             }
         }
     }
@@ -1741,8 +1777,11 @@ void Autoplay_WriteConfigLines() {
             line["rescout"] = entry.rescout;
         }
 
-        if (entry.watch >= 0) {
-            line["watch"] = entry.watch > 0;
+        if (entry.watch.has_value()) {
+            line["watch"] = {{"on", entry.watch->on},
+                             {"per_base", entry.watch->per_base},
+                             {"spacing", entry.watch->spacing},
+                             {"risky_path", entry.watch->risky_path}};
         }
 
         if (entry.style.has_value()) {
@@ -2849,8 +2888,8 @@ void Autoplay_AfterLoad() {
             AiRescout_SetTurns(team, entry.rescout);
         }
 
-        if (entry.watch >= 0) {
-            AiRescout_SetWatch(team, entry.watch > 0);
+        if (entry.watch.has_value()) {
+            AiRescout_SetWatch(team, *entry.watch);
         }
 
         if (entry.strategy > 0) {

@@ -344,13 +344,18 @@ Each arm is the entry of one team:
   to the squares it has not seen for that many turns, asking for a scout again every turn it has none (0 = the
   original explore task, also the setting `ai_rescout_turns` for teams without the key). `specs/plan232/p232_rescout.json`
   plays 10 and 20 turns against Balanced; the Vision table of the report shows what the teams know of their enemies.
-- **`watch`:** true or false (item 232 step 4): the team's explore task parks its scouts and AWACs at posts out of
-  reach of the known enemy fire from which they keep the known enemy bases in sight (one watcher per base), and keeps
-  asking for scouts; units with no base to watch explore as before (also the setting `ai_watch_bases`).
-  `specs/plan232/p232_watch.json` plays Watch and Watch + Rescout 10 against Balanced; the Vision table counts the
-  watchers at their posts, and the table "Watching enemy bases" sums the team's `watch_counts`: post searches (no
-  known base, every base covered, no post because the squares were in enemy reach or not accessible, a post found)
-  and what the watchers did (moves to a post, moves blocked, retreats, orders at the post, posts left).
+- **`watch`:** true, false or `{"per_base": N, "spacing": S, "risky_path": true}` (item 232 step 4): the team's explore
+  task parks its scouts and AWACs at posts out of reach of the known enemy fire from which they keep the known enemy
+  bases in sight, N watchers per base (default 1), each further one of a base placed for the buildings the others do
+  not see and at least S squares from them; with `risky_path` a move whose safe path is blocked is tried again on a path
+  that only avoids reaction fire. A post a unit type could not reach is passed over for 10 turns. The task asks for one
+  explorer and N units per known base (at most 8); units with no base to watch explore as before (also the settings
+  `ai_watch_bases` = N, `ai_watch_spacing`, `ai_watch_risky_path`).
+  `specs/plan232/p232_watch2.json` plays 1, 2 and 3 watchers per base, spaced and with risky paths, against Balanced;
+  the Vision table counts the watchers at their posts, and the table "Watching enemy bases" sums the team's
+  `watch_counts`: post searches (no known base, every base covered, no post because the squares were in enemy reach or
+  not accessible, a post found) and what the watchers did (moves to a post, moves blocked, retreats, orders at the post,
+  posts left, risky retries, searches that passed over unreachable posts, moves cancelled).
 - **`style`:** a scripted opponent that plays like a typical human style, to measure the AI against something other
   than copies of itself: `turtle`, `rush`, `air` or `naval`, or `{"name": "turtle", "hold_until": 60, "raid": true}`.
   The style sets a strategy and economy values (the entry's own `strategy`, `economy` and other keys go over them) and
