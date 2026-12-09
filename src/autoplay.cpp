@@ -19,7 +19,6 @@
  * SOFTWARE.
  */
 #include "autoplay.hpp"
-#include "autoplayvision.hpp"
 
 #include <SDL3/SDL.h>
 
@@ -47,9 +46,11 @@
 #include "aieconomy.hpp"
 #include "ailoadout.hpp"
 #include "aiplayer.hpp"
+#include "airescout.hpp"
 #include "airesearch.hpp"
 #include "aistyle.hpp"
 #include "aitargeting.hpp"
+#include "autoplayvision.hpp"
 #include "autounits.hpp"
 #include "cargo.hpp"
 #include "complex.hpp"
@@ -120,6 +121,8 @@ struct AutoplayTeam {
     int32_t profile{0};
     /* the scripted opponent style of the team ("style", item 215) */
     std::optional<AiStyleConfig> style;
+    /* the rescout turns of the team ("rescout", item 232), -1 for the setting ai_rescout_turns */
+    int32_t rescout{-1};
     int32_t clan{TEAM_CLAN_RANDOM};
     int32_t strategy{0};
     /* the level and cheating level of the team ("opponent" and "cheating" of the entry), AI_DIFFICULTY_GAME for those
@@ -709,6 +712,16 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
         team.label += "+phases";
     }
 
+    /* item 232: re-scouting, the turns after which a square counts as not seen for the explore task */
+    if (entry.contains("rescout")) {
+        if (!entry["rescout"].is_number_integer() || entry["rescout"].get<int32_t>() < 0) {
+            Autoplay_Fail("rescout must be a number of turns, 0 or more");
+        }
+
+        team.rescout = entry["rescout"].get<int32_t>();
+        team.label += "+rescout=" + std::to_string(team.rescout);
+    }
+
     /* optional Stage 3b (#170) hierarchical macro-commander policy (inline object or JSON file path) */
     /* false or null drops the Commander policy of a profile */
     if (entry.contains("commander") && (entry["commander"].is_null() || entry["commander"] == false)) {
@@ -1128,6 +1141,7 @@ void Autoplay_ApplySettings() {
     AiEconomy_ClearAllPhaseConfigs();
     AiCommander_ClearAll();
     AiStyle_ClearAll();
+    AiRescout_ClearConfigured();
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
         const bool is_used = team < static_cast<int32_t>(config.teams.size());
@@ -1191,6 +1205,10 @@ void Autoplay_ApplySettings() {
             }
 
             AiStyle_SetTeam(team, config.teams[team].style);
+
+            if (config.teams[team].rescout >= 0) {
+                AiRescout_SetTurns(team, config.teams[team].rescout);
+            }
         }
     }
 
@@ -1698,6 +1716,10 @@ void Autoplay_WriteConfigLines() {
 
         if (entry.profile != 0) {
             line["profile"] = entry.profile;
+        }
+
+        if (entry.rescout >= 0) {
+            line["rescout"] = entry.rescout;
         }
 
         if (entry.style.has_value()) {
@@ -2756,6 +2778,7 @@ void Autoplay_AfterLoad() {
     AiEconomy_ClearAllPhaseConfigs();
     AiCommander_ClearAll();
     AiStyle_ClearAll();
+    AiRescout_ClearConfigured();
 
     for (uint16_t team = PLAYER_TEAM_RED; team < team_count; ++team) {
         CTInfo& info = UnitsManager_TeamInfo[team];
@@ -2798,6 +2821,10 @@ void Autoplay_AfterLoad() {
         }
 
         AiStyle_SetTeam(team, entry.style);
+
+        if (entry.rescout >= 0) {
+            AiRescout_SetTurns(team, entry.rescout);
+        }
 
         if (entry.strategy > 0) {
             settings->SetNumericValue(menu_team_computer_strategy_setting[team], entry.strategy);

@@ -25,6 +25,7 @@
 #include "aidifficulty.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
+#include "airescout.hpp"
 #include "builder.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
@@ -36,6 +37,10 @@
 
 TaskExplore::TaskExplore(uint16_t team_, Point point_)
     : TaskAbstractSearch(team_, nullptr, TASK_PRIORITY_EXPLORE, point_) {
+    InitRequests();
+}
+
+void TaskExplore::InitRequests() {
     memset(obtain_requests, 0, sizeof(obtain_requests));
 
     obtain_requests[SCOUT] = 1;
@@ -89,6 +94,9 @@ bool TaskExplore::Execute(UnitInfo& unit) {
     if (unit.IsReadyForOrders(this) && unit.speed) {
         AILOG(log, "Explore: Move Finished");
 
+        /* item 232: what the team sees now counts as seen before the next destination is picked */
+        AiRescout_Update(m_team);
+
         FindDestination(unit, unit.GetBaseValues()->GetAttribute(ATTRIB_SCAN));
 
         result = true;
@@ -100,7 +108,26 @@ bool TaskExplore::Execute(UnitInfo& unit) {
     return result;
 }
 
+/* item 232: once it re-scouts, the task asks for its scouts again every turn, the squares it visits go stale */
+void TaskExplore::BeginTurn() {
+    if (rescouting && AiRescout_GetTurns(m_team) > 0) {
+        AiRescout_Update(m_team);
+        InitRequests();
+    }
+
+    TaskAbstractSearch::BeginTurn();
+}
+
 void TaskExplore::OnUnitReleased(UnitInfo& unit) {
+    /* item 232: nothing is left to explore, the unit stays and re-scouts from the next turn on */
+    if (!rescouting && AiRescout_GetTurns(m_team) > 0) {
+        AILOG(log, "Explore: nothing left to explore, re-scouting from now on.");
+
+        rescouting = true;
+
+        return;
+    }
+
     obtain_requests[unit.GetUnitType()] = false;
 
     TaskManager.ClearUnitTasksAndRemindAvailable(&unit);
@@ -117,6 +144,11 @@ bool TaskExplore::IsVisited(UnitInfo& unit, Point point) {
 
     } else if (world->GetSurfaceType(point.x, point.y) != SURFACE_TYPE_LAND) {
         return true;
+    }
+
+    /* item 232: while re-scouting a square is visited when the team saw it in the last rescout turns */
+    if (rescouting && AiRescout_GetTurns(m_team) > 0) {
+        return !AiRescout_IsStale(m_team, point);
     }
 
     return info_map && (info_map[point.x][point.y] & INFO_MAP_EXPLORED);

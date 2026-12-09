@@ -26,6 +26,13 @@
 
 class TaskExplore : public TaskAbstractSearch {
     bool obtain_requests[UNIT_END];
+    /* item 232: the original search found nothing left to explore, the task now sends its scouts to the squares not
+     * seen for the rescout turns (airescout.hpp)
+     */
+    bool rescouting{false};
+
+    /* the unit types the task asks for (the original game's choice by the team's level and buildable types) */
+    void InitRequests();
 
 public:
     TaskExplore(uint16_t team, Point point);
@@ -35,6 +42,7 @@ public:
     std::string WriteStatusLog() const;
     uint8_t GetType() const;
     bool Execute(UnitInfo& unit);
+    void BeginTurn();
     void OnUnitReleased(UnitInfo& unit);
     bool IsVisited(UnitInfo& unit, Point point);
     void ObtainUnit();

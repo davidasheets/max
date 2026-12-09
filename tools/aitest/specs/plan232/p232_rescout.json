@@ -1,0 +1,16 @@
+{
+  "name": "p232_rescout",
+  "_note": "Item 232 step 3: computer players that send their scouts back to squares not seen for 10 or 20 turns (\"rescout\"), each against 3 Balanced in 150-turn points games; the Vision table of the report shows what the team knows of its enemies.",
+  "turns": 150,
+  "maps": ["GREEN_3", "DESERT_6", "SNOW_2", "CRATER_3"],
+  "seeds": [1, 2, 3, 4],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {"opponent": "expert", "start_gold": 150, "raw_resource": 1, "fuel_resource": 1, "gold_resource": 1,
+           "alien_derelicts": 0, "play_mode": "simultaneous", "victory_limit": 250},
+  "arms": {
+    "Balanced": {"economy": "Balanced"},
+    "Rescout 10": {"economy": "Balanced", "rescout": 10},
+    "Rescout 20": {"economy": "Balanced", "rescout": 20}
+  }
+}

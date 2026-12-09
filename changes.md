@@ -750,6 +750,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 
 ## 14. Testing and developer tools
 
+- **Re-scouting test switch (#232):** computer players whose explore task has explored everything can keep sending their
+  scouts to the squares they have not seen for N turns (autoplay key `rescout`, setting `ai_rescout_turns`, 0 = off as
+  before); to be measured with `specs/plan232/p232_rescout.json` before it is used in games.
 - **Vision metrics (#232):** test games record per team and turn how much of the map it has seen (ever and in the last
   10 turns), how many of the existing enemy buildings and units a computer player's records hold, its stale records,
   the records it dropped, the damage taken from attackers it did not see, and its scouts and AWACs; `aggregate.py`

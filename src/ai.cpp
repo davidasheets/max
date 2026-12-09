@@ -32,6 +32,7 @@
 #include "aieconomy.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
+#include "airescout.hpp"
 #include "airesearch.hpp"
 #include "aistealth.hpp"
 #include "aitargeting.hpp"
@@ -522,6 +523,7 @@ void Ai_Init() {
     FactoryRally_Clear();
     SentryFire_Clear();
     BehaviorDefaults_Init();
+    AiRescout_Init();
     AutoTransfer_Clear();
     ConstructorSeries_Clear();
     AutoRoadBridge_Clear();

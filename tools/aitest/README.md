@@ -340,6 +340,10 @@ Each arm is the entry of one team:
   `"phases": false` and `"commander": false` drop the profile's phases or Commander (for example Apex without its
   Commander: `{"profile": "apex", "commander": false}`). The label starts with `Profile Apex`; the `config` line has
   `profile` (the strategy number).
+- **`rescout`:** turns (item 232): the team's explore task first explores as before and then keeps sending its scouts
+  to the squares it has not seen for that many turns, asking for a scout again every turn it has none (0 = the
+  original explore task, also the setting `ai_rescout_turns` for teams without the key). `specs/plan232/p232_rescout.json`
+  plays 10 and 20 turns against Balanced; the Vision table of the report shows what the teams know of their enemies.
 - **`style`:** a scripted opponent that plays like a typical human style, to measure the AI against something other
   than copies of itself: `turtle`, `rush`, `air` or `naval`, or `{"name": "turtle", "hold_until": 60, "raid": true}`.
   The style sets a strategy and economy values (the entry's own `strategy`, `economy` and other keys go over them) and

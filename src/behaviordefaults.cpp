@@ -120,7 +120,7 @@ bool BehaviorDefaults_HasBuildingModes(BehaviorKind kind) {
 }
 
 bool BehaviorDefaults_IsModeAvailable(BehaviorKind kind, BehaviorMode mode) {
-    BehaviorMode modes[BEHAVIOR_MODE_COUNT];
+    BehaviorMode modes[BEHAVIOR_MODE_COUNT]{};
     const int32_t count = BehaviorDefaults_GetModes(kind, modes);
 
     for (int32_t index = 0; index < count; ++index) {
