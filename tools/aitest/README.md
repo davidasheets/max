@@ -344,6 +344,11 @@ Each arm is the entry of one team:
   to the squares it has not seen for that many turns, asking for a scout again every turn it has none (0 = the
   original explore task, also the setting `ai_rescout_turns` for teams without the key). `specs/plan232/p232_rescout.json`
   plays 10 and 20 turns against Balanced; the Vision table of the report shows what the teams know of their enemies.
+- **`watch`:** true or false (item 232 step 4): the team's explore task parks its scouts and AWACs at posts out of
+  reach of the known enemy fire from which they keep the known enemy bases in sight (one watcher per base), and keeps
+  asking for scouts; units with no base to watch explore as before (also the setting `ai_watch_bases`).
+  `specs/plan232/p232_watch.json` plays Watch and Watch + Rescout 10 against Balanced; the Vision table counts the
+  watchers at their posts.
 - **`style`:** a scripted opponent that plays like a typical human style, to measure the AI against something other
   than copies of itself: `turtle`, `rush`, `air` or `naval`, or `{"name": "turtle", "hold_until": 60, "raid": true}`.
   The style sets a strategy and economy values (the entry's own `strategy`, `economy` and other keys go over them) and

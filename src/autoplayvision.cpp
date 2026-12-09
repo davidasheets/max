@@ -27,6 +27,7 @@
 #include <vector>
 
 #include "aiplayer.hpp"
+#include "airescout.hpp"
 #include "autoplay.hpp"
 #include "heatmap.hpp"
 #include "resource_manager.hpp"
@@ -188,6 +189,7 @@ void AutoplayVision_AddMetrics(uint16_t team, int32_t turn, nlohmann::json& line
     line["enemy_true_mobile"] = true_mobile;
     line["scouts"] = scouts;
     line["awacs"] = awacs;
+    line["watchers"] = AiRescout_GetWatcherCount(team);
     line["records_forgotten"] = entry.records_forgotten;
     line["records_disproved"] = entry.records_disproved;
     line["records_explained"] = entry.records_explained;

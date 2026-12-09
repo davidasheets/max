@@ -191,6 +191,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"safe_save", {1, "OPTIONS"}},
     {"ai_targeting", {0, "OPTIONS"}},
     {"ai_rescout_turns", {0, "OPTIONS"}},
+    {"ai_watch_bases", {0, "OPTIONS"}},
     {"ai_targeting_lead", {10, "AI_TARGETING"}},
     {"ai_targeting_lead_threshold", {2, "AI_TARGETING"}},
     {"ai_targeting_proximity", {100, "AI_TARGETING"}},

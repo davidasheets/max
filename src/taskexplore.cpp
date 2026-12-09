@@ -30,6 +30,7 @@
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "task_manager.hpp"
+#include "taskmove.hpp"
 #include "taskobtainunits.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
@@ -97,7 +98,9 @@ bool TaskExplore::Execute(UnitInfo& unit) {
         /* item 232: what the team sees now counts as seen before the next destination is picked */
         AiRescout_Update(m_team);
 
-        FindDestination(unit, unit.GetBaseValues()->GetAttribute(ATTRIB_SCAN));
+        if (!Watch(unit)) {
+            FindDestination(unit, unit.GetBaseValues()->GetAttribute(ATTRIB_SCAN));
+        }
 
         result = true;
 
@@ -108,10 +111,97 @@ bool TaskExplore::Execute(UnitInfo& unit) {
     return result;
 }
 
+/* item 232 step 4: a post out of known enemy reach from which the unit sees a base no other watcher covers */
+bool TaskExplore::Watch(UnitInfo& unit) {
+    const uint32_t id = unit.GetId();
+
+    if (!AiRescout_IsWatching(m_team) || watch_blocked.contains(id)) {
+        watch_posts.erase(id);
+
+        return false;
+    }
+
+    if (Task_RetreatFromDanger(this, &unit, CAUTION_LEVEL_AVOID_ALL_DAMAGE)) {
+        AILOG(log, "Explore: watcher retreats from danger.");
+
+        watch_posts.erase(id);
+
+        return true;
+    }
+
+    std::vector<AiRescoutWatcher> watchers;
+
+    for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
+        const auto post = watch_posts.find((*it).GetId());
+
+        if ((*it).GetId() != id && post != watch_posts.end()) {
+            watchers.push_back({post->second, (*it).GetBaseValues()->GetAttribute(ATTRIB_SCAN)});
+        }
+    }
+
+    Point post;
+
+    if (!AiRescout_FindWatchPost(unit, watchers, post)) {
+        watch_posts.erase(id);
+
+        return false;
+    }
+
+    watch_posts[id] = post;
+
+    if (unit.grid_x == post.x && unit.grid_y == post.y) {
+        AILOG(log, "Explore: watching from [{},{}].", post.x + 1, post.y + 1);
+
+        return true;
+    }
+
+    AILOG(log, "Explore: moving to watch post [{},{}].", post.x + 1, post.y + 1);
+
+    SmartPointer<Task> move_task = new (std::nothrow)
+        TaskMove(&unit, this, 0, CAUTION_LEVEL_AVOID_ALL_DAMAGE, post, &WatchMoveFinishedCallback);
+
+    TaskManager.AppendTask(*move_task);
+
+    return true;
+}
+
+void TaskExplore::WatchMoveFinishedCallback(Task* task, UnitInfo* unit, char result) {
+    TaskExplore* explore_task = dynamic_cast<TaskExplore*>(task);
+
+    if (explore_task && unit && (result == TASKMOVE_RESULT_BLOCKED || result == TASKMOVE_RESULT_CANCELLED)) {
+        explore_task->watch_posts.erase(unit->GetId());
+        explore_task->watch_blocked.insert(unit->GetId());
+    }
+}
+
+void TaskExplore::RemoveUnit(UnitInfo& unit) {
+    watch_posts.erase(unit.GetId());
+    watch_blocked.erase(unit.GetId());
+
+    TaskAbstractSearch::RemoveUnit(unit);
+}
+
 /* item 232: once it re-scouts, the task asks for its scouts again every turn, the squares it visits go stale */
 void TaskExplore::BeginTurn() {
     if (rescouting && AiRescout_GetTurns(m_team) > 0) {
         AiRescout_Update(m_team);
+        InitRequests();
+    }
+
+    /* step 4: a blocked watcher tries again, the task keeps asking for its scouts */
+    if (AiRescout_IsWatching(m_team)) {
+        int32_t count = 0;
+
+        for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
+            const auto post = watch_posts.find((*it).GetId());
+
+            if (post != watch_posts.end() && (*it).grid_x == post->second.x && (*it).grid_y == post->second.y) {
+                ++count;
+            }
+        }
+
+        AiRescout_SetWatcherCount(m_team, count);
+        watch_blocked.clear();
         InitRequests();
     }
 
@@ -125,6 +215,11 @@ void TaskExplore::OnUnitReleased(UnitInfo& unit) {
 
         rescouting = true;
 
+        return;
+    }
+
+    /* step 4: the unit stays to watch the bases found later */
+    if (AiRescout_IsWatching(m_team)) {
         return;
     }
 

@@ -23,8 +23,11 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <vector>
 
+#include "access.hpp"
+#include "aiplayer.hpp"
 #include "game_manager.hpp"
 #include "heatmap.hpp"
 #include "resource_manager.hpp"
@@ -37,6 +40,10 @@ struct AiRescoutTeam {
     int32_t turns{0};
     /* the turns autoplay set for the team (key "rescout"), -1 for the setting; Ai_Init keeps them, like the styles */
     int32_t configured{-1};
+    /* watching enemy bases (step 4), and the value autoplay set ("watch"), -1 for the setting */
+    bool watch{false};
+    int32_t watch_configured{-1};
+    int32_t watchers{0};
     /* the turn each square was last seen in (column major), 0 = not seen since the game started or was loaded */
     std::vector<uint16_t> last_seen;
 };
@@ -47,9 +54,12 @@ std::array<AiRescoutTeam, PLAYER_TEAM_MAX> AiRescout_Teams;
 
 void AiRescout_Init() {
     const int32_t turns = std::max(0, ResourceManager_GetSettings()->GetNumericValue("ai_rescout_turns", 0));
+    const bool watch = ResourceManager_GetSettings()->GetNumericValue("ai_watch_bases", 0) > 0;
 
     for (auto& team : AiRescout_Teams) {
         team.turns = team.configured >= 0 ? team.configured : turns;
+        team.watch = team.watch_configured >= 0 ? team.watch_configured > 0 : watch;
+        team.watchers = 0;
         team.last_seen.clear();
     }
 }
@@ -57,6 +67,7 @@ void AiRescout_Init() {
 void AiRescout_ClearConfigured() {
     for (auto& team : AiRescout_Teams) {
         team.configured = -1;
+        team.watch_configured = -1;
     }
 }
 
@@ -106,4 +117,186 @@ bool AiRescout_IsStale(uint16_t team, Point square) {
     }
 
     return static_cast<int32_t>(GameManager_TurnCounter) - last_seen[index] >= AiRescout_Teams[team].turns;
+}
+
+void AiRescout_SetWatch(uint16_t team, bool watch) {
+    if (team < PLAYER_TEAM_MAX) {
+        AiRescout_Teams[team].watch_configured = watch ? 1 : 0;
+        AiRescout_Teams[team].watch = watch;
+    }
+}
+
+bool AiRescout_IsWatching(uint16_t team) { return team < PLAYER_TEAM_MAX && AiRescout_Teams[team].watch; }
+
+void AiRescout_SetWatcherCount(uint16_t team, int32_t count) {
+    if (team < PLAYER_TEAM_MAX) {
+        AiRescout_Teams[team].watchers = count;
+    }
+}
+
+int32_t AiRescout_GetWatcherCount(uint16_t team) { return team < PLAYER_TEAM_MAX ? AiRescout_Teams[team].watchers : 0; }
+
+namespace {
+
+/* the known enemy buildings of the team (its records, not ground cover), grouped into bases */
+std::vector<std::vector<Point>> AiRescout_FindBases(uint16_t team) {
+    std::vector<Point> buildings;
+
+    AiPlayer_Teams[team].GetSpottedUnits().ForEachRaw([&](SpottedUnit& record) {
+        const UnitInfo* const unit = record.GetUnit();
+
+        if (!record.IsArea() && unit && !(unit->flags & (MOBILE_LAND_UNIT | MOBILE_SEA_UNIT | MOBILE_AIR_UNIT)) &&
+            !(unit->flags & GROUND_COVER)) {
+            buildings.push_back(record.GetLastPosition());
+        }
+    });
+
+    /* union find over the buildings closer than the gap */
+    std::vector<size_t> parent(buildings.size());
+
+    for (size_t i = 0; i < parent.size(); ++i) {
+        parent[i] = i;
+    }
+
+    auto find = [&](size_t i) {
+        while (parent[i] != i) {
+            parent[i] = parent[parent[i]];
+            i = parent[i];
+        }
+
+        return i;
+    };
+
+    for (size_t i = 0; i < buildings.size(); ++i) {
+        for (size_t j = i + 1; j < buildings.size(); ++j) {
+            if (std::max(std::abs(buildings[i].x - buildings[j].x), std::abs(buildings[i].y - buildings[j].y)) <=
+                AIRESCOUT_BASE_GAP) {
+                parent[find(i)] = find(j);
+            }
+        }
+    }
+
+    std::vector<std::vector<Point>> bases;
+    std::vector<int32_t> base_of(buildings.size(), -1);
+
+    for (size_t i = 0; i < buildings.size(); ++i) {
+        const size_t root = find(i);
+
+        if (base_of[root] < 0) {
+            base_of[root] = static_cast<int32_t>(bases.size());
+            bases.emplace_back();
+        }
+
+        bases[base_of[root]].push_back(buildings[i]);
+    }
+
+    return bases;
+}
+
+}  // namespace
+
+bool AiRescout_FindWatchPost(UnitInfo& unit, const std::vector<AiRescoutWatcher>& watchers, Point& post) {
+    const uint16_t team = unit.team;
+
+    if (!AiRescout_IsWatching(team)) {
+        return false;
+    }
+
+    const int32_t scan = unit.GetBaseValues()->GetAttribute(ATTRIB_SCAN);
+    const int32_t scan_squared = scan * scan;
+    int16_t** const damage_map = AiPlayer_Teams[team].GetDamagePotentialMap(&unit, CAUTION_LEVEL_AVOID_ALL_DAMAGE);
+    const int32_t width = ResourceManager_MapSize.x;
+    const int32_t height = ResourceManager_MapSize.y;
+    const Point position(unit.grid_x, unit.grid_y);
+    bool found = false;
+    int32_t best_score = 0;
+
+    auto is_safe = [&](int32_t x, int32_t y) {
+        if (!damage_map) {
+            return true;
+        }
+
+        for (int32_t dx = -1; dx <= 1; ++dx) {
+            for (int32_t dy = -1; dy <= 1; ++dy) {
+                const int32_t nx = x + dx;
+                const int32_t ny = y + dy;
+
+                if (nx >= 0 && ny >= 0 && nx < width && ny < height && damage_map[nx][ny] > 0) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    };
+
+    for (const auto& base : AiRescout_FindBases(team)) {
+        /* a base another watcher covers already */
+        const bool is_covered = std::any_of(watchers.begin(), watchers.end(), [&](const AiRescoutWatcher& watcher) {
+            return std::any_of(base.begin(), base.end(), [&](const Point& building) {
+                return Access_GetSquaredDistance(watcher.post, building) <= watcher.scan * watcher.scan;
+            });
+        });
+
+        if (is_covered) {
+            continue;
+        }
+
+        int32_t min_x = width;
+        int32_t min_y = height;
+        int32_t max_x = 0;
+        int32_t max_y = 0;
+
+        for (const Point& building : base) {
+            min_x = std::min(min_x, static_cast<int32_t>(building.x));
+            min_y = std::min(min_y, static_cast<int32_t>(building.y));
+            max_x = std::max(max_x, static_cast<int32_t>(building.x));
+            max_y = std::max(max_y, static_cast<int32_t>(building.y));
+        }
+
+        min_x = std::max(0, min_x - scan);
+        min_y = std::max(0, min_y - scan);
+        max_x = std::min(width - 1, max_x + scan);
+        max_y = std::min(height - 1, max_y + scan);
+
+        for (int32_t x = min_x; x <= max_x; ++x) {
+            for (int32_t y = min_y; y <= max_y; ++y) {
+                const Point site(x, y);
+                int32_t covered = 0;
+
+                for (const Point& building : base) {
+                    if (Access_GetSquaredDistance(site, building) <= scan_squared) {
+                        ++covered;
+                    }
+                }
+
+                if (covered == 0) {
+                    continue;
+                }
+
+                /* more buildings in sight first, then the nearer post */
+                const int32_t distance = std::max(std::abs(x - position.x), std::abs(y - position.y));
+                const int32_t score = covered * 8 - distance;
+
+                if (found && score <= best_score) {
+                    continue;
+                }
+
+                if (!is_safe(x, y)) {
+                    continue;
+                }
+
+                if ((x != position.x || y != position.y) &&
+                    !Access_IsAccessible(unit.GetUnitType(), team, x, y, AccessModifier_EnemySameClassBlocks)) {
+                    continue;
+                }
+
+                found = true;
+                best_score = score;
+                post = site;
+            }
+        }
+    }
+
+    return found;
 }

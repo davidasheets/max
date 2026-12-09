@@ -55,7 +55,7 @@ FIELDS = ["asset_value", "capacity", "mines", "factories", "units_built", "build
           "attacks_merged", "attacks_dropped", "attack_turns", "attack_idle_turns",
           "map_seen_pct", "map_seen_recent_pct", "enemy_true_buildings", "enemy_true_mobile", "enemy_known_buildings",
           "enemy_known_mobile", "enemy_visible", "enemy_stale", "enemy_areas", "records_forgotten", "records_disproved",
-          "damage_from_unseen", "hits_from_unseen", "scouts", "awacs"]
+          "damage_from_unseen", "hits_from_unseen", "scouts", "awacs", "watchers"]
 # the arrays of the metrics lines, written as one field per entry
 ARRAYS = {"turrets_destroyed_by": ["turrets_by_artillery", "turrets_by_missile", "turrets_by_air", "turrets_by_direct"],
           "attacks": ["attacks_started", "attacks_reached", "attacks_won", "attacks_merged", "attacks_dropped"]}
@@ -124,8 +124,8 @@ def vision_table(stats, labels, out, group):
         return
     out.append("\n### Vision (item 232; known = share of the existing enemy units the records hold)\n")
     out.append("| %s | checkpoint | map seen | seen last 10 turns | known buildings | known mobile | stale records | "
-               "damage from unseen |" % group)
-    out.append("|---|---|---|---|---|---|---|---|")
+               "damage from unseen | watchers |" % group)
+    out.append("|---|---|---|---|---|---|---|---|---|")
 
     def mean(label, field, cp):
         values = stats[label].get((field, cp), [])
@@ -141,11 +141,11 @@ def vision_table(stats, labels, out, group):
         for cp in CHECKPOINTS:
             if not stats[label].get(("map_seen_pct", cp)):
                 continue
-            out.append("| %s | %s | %.0f%% | %.0f%% | %s | %s | %.1f | %.0f |" % (
+            out.append("| %s | %s | %.0f%% | %.0f%% | %s | %s | %.1f | %.0f | %.1f |" % (
                 label, cp, mean(label, "map_seen_pct", cp), mean(label, "map_seen_recent_pct", cp),
                 share(label, "enemy_known_buildings", "enemy_true_buildings", cp),
                 share(label, "enemy_known_mobile", "enemy_true_mobile", cp), mean(label, "enemy_stale", cp),
-                mean(label, "damage_from_unseen", cp)))
+                mean(label, "damage_from_unseen", cp), mean(label, "watchers", cp)))
 
 def paired_table(games, label_base, labels_checked, out, cps):
     """paired difference to the base label in the same (world, seed, slot) cell"""

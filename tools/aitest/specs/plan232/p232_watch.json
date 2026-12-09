@@ -1,0 +1,43 @@
+{
+  "name": "p232_watch",
+  "_note": "Item 232 step 4: computer players whose explore task parks its scouts and AWACs at posts out of known enemy fire that keep known enemy bases in sight (\"watch\"), alone and with re-scouting, each against 3 Balanced in 150-turn points games; the Vision table shows what the team knows and how many watchers are at their posts.",
+  "turns": 150,
+  "maps": [
+    "GREEN_3",
+    "DESERT_6",
+    "SNOW_2",
+    "CRATER_3"
+  ],
+  "seeds": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_limit": 250
+  },
+  "arms": {
+    "Balanced": {
+      "economy": "Balanced"
+    },
+    "Watch": {
+      "economy": "Balanced",
+      "watch": true
+    },
+    "Watch + Rescout 10": {
+      "economy": "Balanced",
+      "watch": true,
+      "rescout": 10
+    }
+  }
+}

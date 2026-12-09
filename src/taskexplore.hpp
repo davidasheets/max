@@ -22,6 +22,9 @@
 #ifndef TASKEXPLORE_HPP
 #define TASKEXPLORE_HPP
 
+#include <map>
+#include <set>
+
 #include "taskabstractsearch.hpp"
 
 class TaskExplore : public TaskAbstractSearch {
@@ -30,6 +33,15 @@ class TaskExplore : public TaskAbstractSearch {
      * seen for the rescout turns (airescout.hpp)
      */
     bool rescouting{false};
+    /* item 232 step 4: the watch posts of the task's units by unit id */
+    std::map<uint32_t, Point> watch_posts;
+    /* the units whose move to a post failed this turn, they explore instead */
+    std::set<uint32_t> watch_blocked;
+
+    /* sends the unit to a watch post, false if it has none (airescout.hpp) */
+    bool Watch(UnitInfo& unit);
+
+    static void WatchMoveFinishedCallback(Task* task, UnitInfo* unit, char result);
 
     /* the unit types the task asks for (the original game's choice by the team's level and buildable types) */
     void InitRequests();
@@ -44,6 +56,7 @@ public:
     bool Execute(UnitInfo& unit);
     void BeginTurn();
     void OnUnitReleased(UnitInfo& unit);
+    void RemoveUnit(UnitInfo& unit);
     bool IsVisited(UnitInfo& unit, Point point);
     void ObtainUnit();
 };

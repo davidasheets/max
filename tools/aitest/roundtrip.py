@@ -38,7 +38,9 @@ NOT_SAVED = {"kills", "kills_value", "losses_value", "damage_dealt", "first_atta
              "attack_turns", "attack_idle_turns", "switch_uses", "label", "wall_ms", "turn_ms",
              # item 232: the vision metrics start over after a load (nothing seen, no records dropped)
              "map_seen_pct", "map_seen_recent_pct", "records_forgotten", "records_disproved", "records_explained",
-             "damage_from_unseen", "hits_from_unseen"}
+             "damage_from_unseen", "hits_from_unseen",
+             # step 4: the watch posts are the explore task's, which a loaded game builds again
+             "watchers"}
 
 
 def load_game(args):

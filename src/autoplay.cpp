@@ -123,6 +123,8 @@ struct AutoplayTeam {
     std::optional<AiStyleConfig> style;
     /* the rescout turns of the team ("rescout", item 232), -1 for the setting ai_rescout_turns */
     int32_t rescout{-1};
+    /* watching enemy bases ("watch", item 232 step 4), -1 for the setting ai_watch_bases */
+    int32_t watch{-1};
     int32_t clan{TEAM_CLAN_RANDOM};
     int32_t strategy{0};
     /* the level and cheating level of the team ("opponent" and "cheating" of the entry), AI_DIFFICULTY_GAME for those
@@ -722,6 +724,19 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
         team.label += "+rescout=" + std::to_string(team.rescout);
     }
 
+    /* item 232 step 4: watching enemy bases with the explore task's scouts and AWACs */
+    if (entry.contains("watch")) {
+        if (!entry["watch"].is_boolean()) {
+            Autoplay_Fail("watch must be true or false");
+        }
+
+        team.watch = entry["watch"].get<bool>() ? 1 : 0;
+
+        if (team.watch) {
+            team.label += "+watch";
+        }
+    }
+
     /* optional Stage 3b (#170) hierarchical macro-commander policy (inline object or JSON file path) */
     /* false or null drops the Commander policy of a profile */
     if (entry.contains("commander") && (entry["commander"].is_null() || entry["commander"] == false)) {
@@ -1208,6 +1223,10 @@ void Autoplay_ApplySettings() {
 
             if (config.teams[team].rescout >= 0) {
                 AiRescout_SetTurns(team, config.teams[team].rescout);
+            }
+
+            if (config.teams[team].watch >= 0) {
+                AiRescout_SetWatch(team, config.teams[team].watch > 0);
             }
         }
     }
@@ -1720,6 +1739,10 @@ void Autoplay_WriteConfigLines() {
 
         if (entry.rescout >= 0) {
             line["rescout"] = entry.rescout;
+        }
+
+        if (entry.watch >= 0) {
+            line["watch"] = entry.watch > 0;
         }
 
         if (entry.style.has_value()) {
@@ -2824,6 +2847,10 @@ void Autoplay_AfterLoad() {
 
         if (entry.rescout >= 0) {
             AiRescout_SetTurns(team, entry.rescout);
+        }
+
+        if (entry.watch >= 0) {
+            AiRescout_SetWatch(team, entry.watch > 0);
         }
 
         if (entry.strategy > 0) {
