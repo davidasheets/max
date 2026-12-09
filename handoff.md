@@ -1,4 +1,4 @@
-# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-09 11:17
+# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-09 14:00
 
 For a new Claude session picking up David's work. Read this first, then `docs/plans/ROADMAP.md` (the master list of
 items, done and open) and `changes.md` (every change of the fork against the original game, by topic).
@@ -138,10 +138,10 @@ Method (docs/plans/ai-performance.md, item 195/199/233):
   - Step 3 (done, switch off by default): re-scouting (`src/airescout.cpp`, autoplay key `rescout`, setting
     `ai_rescout_turns`). p232_rescout: no gain (23.4% / 25.0% wins against 3 Balanced, paired +0.01 ± 0.04), vision
     barely moved.
-  - **Step 4 (four rounds tested, no gain, see section 5):** watching enemy bases.
+  - **Step 4 (four rounds tested, no gain, see section 5):** watching enemy bases. **232 closed for now.**
 - **233 speed:** see section 3.
 
-## 5. Item 232 step 4, watching enemy bases (status 2026-12-09 11:17: four rounds, no gain; awaiting David's decision)
+## 5. Item 232 step 4, watching enemy bases (closed 2026-12-09 for now, David: four rounds, no gain)
 
 David's idea (2026-12-09): instead of periodic re-scouting, park scouts/AWACs near enemy bases, outside attack range,
 to keep the edges of the bases in sight; more watchers spread around a base; mobile radars (SCANNER) could do the same
@@ -183,12 +183,13 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
   task got no more units (factories do not build them); watchers still 0.1-0.2 on average; known buildings 25-28%
   against 28%; wins 26.6%, points -0.01 to +0.09. No gain in four rounds.
 
-### Decision pending (David)
-- Suggested: stop item 232 here (switches stay in, off) and move to Set P, item 218 (enemy army model).
-- Alternative: find why factories do not build the scouts the explore task requests (priority of its
-  TaskObtainUnits/TaskCreateUnit, the light vehicle plant busy), then rerun p232_keep.
+### Closed for now (David, 2026-12-09)
+- Item 232 is closed; the switches stay in the code, off by default. Something like it may come back after the other
+  AI investigations (218 enemy army model, why factories do not build the units tasks request).
+- Open lead for later: the explore task's requests are not built (priority of its TaskObtainUnits/TaskCreateUnit,
+  the light vehicle plant busy); p232_keep is the test to rerun.
 
-## 6. Open items after that (ROADMAP "Planned work sets")
+## 6. Open items (ROADMAP "Planned work sets"); next in the planned order: 193, then Set P
 
 - **233 leftovers:** tell klei about the path search cost, or limit searches through danger.
 - **Set P:** 218 enemy army model per team (on top of klei's threat model) -> 219 counter-building -> 220 mid-game
