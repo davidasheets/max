@@ -3148,6 +3148,12 @@ void UnitInfo::InitStealthStatus() {
 }
 
 void UnitInfo::SpotByTeam(uint16_t team) {
+    /* the alien team (PLAYER_TEAM_MAX - 1) is the last that can spot a unit */
+    if (team >= PLAYER_TEAM_MAX) {
+        SDL_assert(false);
+        return;
+    }
+
     if (this->team != team && orders != ORDER_IDLE && !visible_to_team[team]) {
         SetVisibleToTeam(team, true);
         spotted_by_team[team] = true;

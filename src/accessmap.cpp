@@ -274,8 +274,8 @@ static const std::vector<UnitInfo*>& AccessMap_GetKnownGroundCover(uint16_t team
             });
 
             if (fresh != cache.units) {
-                SDL_Log("AccessMap: the known ground cover of team %i is out of date (%zu cached, %zu now).", team,
-                        cache.units.size(), fresh.size());
+                SDL_Log("AccessMap: the known ground cover of team %i is out of date (%i cached, %i now).", team,
+                        static_cast<int>(cache.units.size()), static_cast<int>(fresh.size()));
                 SDL_assert_release(false);
             }
         }
