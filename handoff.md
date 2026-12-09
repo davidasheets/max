@@ -1,4 +1,4 @@
-# Handoff: M.A.X. Port fork (max-updates), 2026-12-09
+# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-09 11:17
 
 For a new Claude session picking up David's work. Read this first, then `docs/plans/ROADMAP.md` (the master list of
 items, done and open) and `changes.md` (every change of the fork against the original game, by topic).
@@ -50,6 +50,8 @@ Connected folders on the device bridge: `D:\Games\max-dev`, `D:\Games\GoG\MAX`, 
 - **Menus:** when an item would crowd a menu, consider another menu or a split, looking across all menus.
 - **Do not auto-generate example .sd7 files.**
 - Write plain, short answers; tables for results.
+- Keep this file (handoff.md) up to date with status and changes in every commit that changes them; a copy is in
+  the Project as `claude/handoff.md`.
 
 ## 3. Building and testing
 
@@ -136,40 +138,55 @@ Method (docs/plans/ai-performance.md, item 195/199/233):
   - Step 3 (done, switch off by default): re-scouting (`src/airescout.cpp`, autoplay key `rescout`, setting
     `ai_rescout_turns`). p232_rescout: no gain (23.4% / 25.0% wins against 3 Balanced, paired +0.01 ± 0.04), vision
     barely moved.
-  - **Step 4 (in progress, see section 5):** watching enemy bases.
+  - **Step 4 (four rounds tested, no gain, see section 5):** watching enemy bases.
 - **233 speed:** see section 3.
 
-## 5. In progress: item 232 step 4, watching enemy bases
+## 5. Item 232 step 4, watching enemy bases (status 2026-12-09 11:17: four rounds, no gain; awaiting David's decision)
 
 David's idea (2026-12-09): instead of periodic re-scouting, park scouts/AWACs near enemy bases, outside attack range,
-to keep the edges of the bases in sight. He also noted mobile radars (SCANNER) could do the same but need defensive
-support.
+to keep the edges of the bases in sight; more watchers spread around a base; mobile radars (SCANNER) could do the same
+but need defensive support (not built yet: `TaskEscort_AppendEscorts` already gives SCANNERs a TANK and SP_FLAK escort).
 
-Committed on max-updates after 098b7e5b (built, 254 unit tests pass; with the switch off a p232_rescout game played
-identical to the 098b7e5b binary, 608 rows; one smoke game with watch on, GREEN_3 seed 1, ran clean: 1 watcher at its
-post at turn 75, then 0 at the checkpoints, 20 of 221 enemy buildings known at turn 150: the posts may be too rare or
-too easily lost, look at this first):
-- `src/airescout.cpp/.hpp`: `AiRescout_SetWatch/IsWatching`, `AiRescout_FindWatchPost(unit, watchers, post)`:
-  known enemy buildings (the team's records, not ground cover) grouped into bases (within `AIRESCOUT_BASE_GAP` = 10
-  squares); for each base no other watcher covers, the post with the most buildings in scan range, then the nearest;
-  the post and its 8 neighbours must have 0 on the unit's damage potential map (caution avoid all damage) and be
-  accessible. Watcher count for metrics.
-- `src/taskexplore.cpp/.hpp`: `Watch(unit)` before `FindDestination`: retreat from danger, pick a post, TaskMove there
-  (avoid all damage); a blocked move makes the unit explore for the rest of the turn; with watching on the task keeps
-  its units and keeps asking for scouts. Posts by unit id, cleared in `RemoveUnit`.
-- Setting `ai_watch_bases` (0 = off), autoplay key `"watch": true` (label `+watch`), metric `watchers` (aggregate.py
-  Vision table column; roundtrip NOT_SAVED).
-- Off by default: play must stay identical with it off (check against 098b7e5b on a few games) and AI_VERSION stays.
+All committed on max-updates (last commit 6a4229b7). Everything is off by default, play with it off is identical
+(checked after every change on a p232_rescout game, 608 rows), AI_VERSION stays 28.
 
-Next steps:
-1. Done: build, ctest, identical play with the switch off.
-2. Watch a game (screen harness or log) to see the posts are sensible: out of turret range, covering base edges.
-3. Spec `tools/aitest/specs/plan232/p232_watch.json`: Balanced, Watch, Watch + Rescout 10, versus_first, 4 maps x 4
-   seeds, 150 turns; compare wins, relative points and the Vision table (known buildings/units, damage from unseen,
-   watchers).
-4. Then mobile radars (SCANNER, larger scan): `TaskEscort_AppendEscorts` already gives SCANNERs a TANK and SP_FLAK
-   escort when built through TaskCreateUnit; a scanner watcher could reuse that, posts further out thanks to its scan.
-5. If watching helps: offer it in the AI settings menu and ask David about AI_VERSION before making it default.
+### Code
+- `src/airescout.cpp/.hpp`: `AiRescoutWatchConfig {on, per_base, spacing, risky_path, keep, single_requests}`,
+  `AiRescout_SetWatch/IsWatching/GetWatchConfig`, `AiRescout_GetWatchUnitsWanted` (1 + per_base x known bases, at most
+  8), `AiRescout_FindWatchPost(unit, watchers, unreachable, post)`: known enemy buildings (records, not ground cover)
+  grouped into bases (`AIRESCOUT_BASE_GAP` 10); a base is full when per_base watchers see one of its buildings; posts
+  score (buildings in scan + buildings the base's other watchers do not see) x 4 - distance, at least `spacing` from
+  the base's watchers, 0 on the damage potential map (avoid all damage) on the post and its 8 neighbours, accessible,
+  not within 3 squares of a post the unit type could not reach in the last 10 turns. Counters `watch_counts` and
+  `explore_counts`.
+- `src/taskexplore.cpp/.hpp`: `Watch(unit)` before `FindDestination` (retreat, pick a post, TaskMove avoid all damage;
+  `risky_path`: one retry per turn avoiding only reaction fire; blocked posts remembered per unit type);
+  `GetDesiredUnitCount`, `IsUnitUsable` (more scouts while watching), `IsUnitTransferable` (`keep`), `ObtainUnit`
+  (`single_requests`: one unit per request), counters for requests, units added, taken, released.
+- Settings `ai_watch_bases` (N per base, 0 off), `ai_watch_spacing`, `ai_watch_risky_path`, `ai_watch_keep`,
+  `ai_watch_single_requests`; autoplay key `"watch": true` or `{"per_base", "spacing", "risky_path", "keep",
+  "single_requests"}`.
+- Metrics (`src/autoplayvision.cpp`): `watchers`, `watch_counts`, `explore_counts`, `scout_losses`, `scout_tasks`
+  (which tasks hold the scouts and AWACs); aggregate.py tables "Vision", "Scouts and AWACs", "Watching enemy bases".
+  Specs `specs/plan232/p232_watch.json`, `p232_watch2.json`, `p232_scouts.json`, `p232_keep.json`.
+
+### Results (each arm against 3 Balanced, 4 maps x 4 seeds x 4 positions, 150 turns; 25% wins = even)
+- p232_watch (1 watcher per base): 25.0% wins, no gain; watchers at their post about 10 of 150 turns.
+- Counters: two thirds of moves to a post were blocked, mostly no path at all (submarines/commandos sent to another
+  water body or land region): fixed by passing over unreachable posts.
+- p232_watch2 (1-3 per base, spacing 8, risky): 25.0-28.1% wins, points +0.04 to +0.12 ± 0.18, known buildings
+  unchanged; teams had 1.4-1.6 scouts and none in about 60 of 150 turns.
+- p232_scouts: attack tasks hold 83% of Balanced teams' scouts/AWACs (56-62% for watching teams); the explore task
+  lost 15-16 of about 24 units a game to other tasks; it asked only about 2 times a game (its one request holds every
+  unit type and completes only when all have come).
+- p232_keep: keep halved the units taken (8.4 against 15.0), single_requests raised requests to 11-12 a game but the
+  task got no more units (factories do not build them); watchers still 0.1-0.2 on average; known buildings 25-28%
+  against 28%; wins 26.6%, points -0.01 to +0.09. No gain in four rounds.
+
+### Decision pending (David)
+- Suggested: stop item 232 here (switches stay in, off) and move to Set P, item 218 (enemy army model).
+- Alternative: find why factories do not build the scouts the explore task requests (priority of its
+  TaskObtainUnits/TaskCreateUnit, the light vehicle plant busy), then rerun p232_keep.
 
 ## 6. Open items after that (ROADMAP "Planned work sets")
 
