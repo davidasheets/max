@@ -1921,7 +1921,14 @@ void UnitInfo::AttackUnit(UnitInfo* enemy, int32_t attack_potential, int32_t dir
 
         CheckIfDestroyed();
 
-        if (hits == 0 || (orders != ORDER_EXPLODE && state != ORDER_STATE_DESTROY)) {
+        /* the hit effect is an order that goes back to the unit's order when it is done; a constructor stepping into
+         * or out of its 2x2 site keeps the build as the order to go back to after the stepping, the effect overwrote it
+         * and the constructor stopped half way in AWAIT, its map entry left on the square it came from (a lost unit in
+         * the map hash that computer players attacked without end, styles_crater_3_s2_turtle_p1): a constructor that
+         * survives the hit while stepping gets no effect order
+         */
+        if (hits == 0 ||
+            (orders != ORDER_EXPLODE && state != ORDER_STATE_DESTROY && orders != ORDER_AWAIT_TAPE_POSITIONING)) {
             UnitsManager_SetNewOrderInt(this, ORDER_EXPLODE, ORDER_STATE_INIT);
         }
 
