@@ -2,7 +2,7 @@
 """Extract of finished test runs: the records that the reports and the searches read, in one compressed file per run,
 so that the run folder (1-1.2 MB a game, mostly a metrics line per team and turn, and the game log) can be deleted.
 
-usage: extract_runs.py RUN_DIR [RUN_DIR ...] [--out-dir DIR] [--checkpoints 25,50,...] [--verify N]
+usage: extract_runs.py RUN_DIR [RUN_DIR ...] [--out-dir DIR] [--checkpoints 25,50,...] [--verify N] [--max-seconds S]
 
 For each run folder it writes DIR/NAME.jsonl.gz (DIR is results/extracts by default) with, per game:
   {"game": ID, "settings": {...}}      the game's settings (ID.json), when present
@@ -10,6 +10,9 @@ For each run folder it writes DIR/NAME.jsonl.gz (DIR is results/extracts by defa
   {"game": ID, ...metrics record}      the metrics lines at the checkpoint turns (default 25, 50, 75, 100, 150, 200,
                                        250, 300) and the final lines
 and once per run {"run": NAME, "files": {name: text}} with the small files of the folder (the spec, reports).
+
+The games are written in parts of 1000 (DIR/NAME.partNNN.gz) that are joined into the extract when all are there, so
+with --max-seconds S a long extraction stops after about S seconds and the next call goes on from the parts it has.
 
 --verify N re-reads N games of every run (spread over the run) from the original files and checks that their config,
 checkpoint and final records equal those of the extract; the exit status is 1 when one differs. A run whose extract
@@ -63,7 +66,12 @@ def read_game(path, checkpoints):
     return settings, records
 
 
-def extract(run_dir, out_dir, checkpoints, force):
+PART = 1000
+
+
+def extract(run_dir, out_dir, checkpoints, force, deadline=None):
+    """(extract path, games); the path is None when the time ran out before every part was written"""
+    import time
     name = os.path.basename(os.path.normpath(run_dir))
     out = os.path.join(out_dir, name + ".jsonl.gz")
     games = game_files(run_dir)
@@ -71,6 +79,11 @@ def extract(run_dir, out_dir, checkpoints, force):
         print("%s: extract exists, skipped" % name, flush=True)
         return out, len(games)
     os.makedirs(out_dir, exist_ok=True)
+    parts = [os.path.join(out_dir, "%s.part%03d.gz" % (name, k)) for k in range((len(games) + PART - 1) // PART)]
+    if force:
+        for part in parts:
+            if os.path.isfile(part):
+                os.remove(part)
     small = {}
     for path in sorted(glob.glob(os.path.join(run_dir, "*"))):
         base = os.path.basename(path)
@@ -78,19 +91,34 @@ def extract(run_dir, out_dir, checkpoints, force):
                                      base == "failures.jsonl") and os.path.getsize(path) < 4 * 1024 * 1024:
             with open(path, encoding="utf-8", errors="replace") as f:
                 small[base] = f.read()
+    for k, part in enumerate(parts):
+        if os.path.isfile(part):
+            continue
+        if deadline is not None and time.time() > deadline:
+            print("%s: %d of %d parts written, run again to go on" % (name, k, len(parts)), flush=True)
+            return None, len(games)
+        tmp = part + ".tmp"
+        with gzip.open(tmp, "wt", encoding="utf-8") as f:
+            for path in games[k * PART:(k + 1) * PART]:
+                gid = os.path.basename(path)[:-len(".jsonl")]
+                settings, records = read_game(path, checkpoints)
+                if settings is not None:
+                    f.write(json.dumps({"game": gid, "settings": settings}) + "\n")
+                for record in records:
+                    f.write(json.dumps(dict(record, game=gid)) + "\n")
+        os.replace(tmp, part)
+        print("%s: %d of %d games" % (name, min(len(games), (k + 1) * PART), len(games)), flush=True)
+    # a gzip file may hold several members one after the other: the header and the parts are joined as they are
     tmp = out + ".tmp"
-    with gzip.open(tmp, "wt", encoding="utf-8") as f:
-        f.write(json.dumps({"run": name, "checkpoints": checkpoints, "games": len(games), "files": small}) + "\n")
-        for i, path in enumerate(games):
-            gid = os.path.basename(path)[:-len(".jsonl")]
-            settings, records = read_game(path, checkpoints)
-            if settings is not None:
-                f.write(json.dumps({"game": gid, "settings": settings}) + "\n")
-            for record in records:
-                f.write(json.dumps(dict(record, game=gid)) + "\n")
-            if (i + 1) % 500 == 0:
-                print("%s: %d of %d games" % (name, i + 1, len(games)), flush=True)
+    with open(tmp, "wb") as f:
+        f.write(gzip.compress((json.dumps({"run": name, "checkpoints": checkpoints, "games": len(games),
+                                           "files": small}) + "\n").encode("utf-8")))
+        for part in parts:
+            with open(part, "rb") as g:
+                f.write(g.read())
     os.replace(tmp, out)
+    for part in parts:
+        os.remove(part)
     print("%s: %d games -> %s (%.1f MB)" % (name, len(games), out, os.path.getsize(out) / 1e6), flush=True)
     return out, len(games)
 
@@ -159,14 +187,19 @@ def main():
     parser.add_argument("--checkpoints", default=",".join(str(c) for c in CHECKPOINTS))
     parser.add_argument("--verify", type=int, default=0, help="games per run to check against the originals")
     parser.add_argument("--force", action="store_true")
+    parser.add_argument("--max-seconds", type=float, default=0, help="stop after about this long, go on next time")
     args = parser.parse_args()
     checkpoints = [int(c) for c in args.checkpoints.split(",") if c]
+    import time
+    deadline = time.time() + args.max_seconds if args.max_seconds > 0 else None
     ok = True
     for run_dir in args.runs:
         if not os.path.isdir(run_dir):
             print("%s: not a folder, skipped" % run_dir)
             continue
-        out, _ = extract(run_dir, args.out_dir, checkpoints, args.force)
+        out, _ = extract(run_dir, args.out_dir, checkpoints, args.force, deadline)
+        if out is None:
+            return 2
         if args.verify:
             ok = verify(run_dir, out, args.verify, checkpoints) and ok
     return 0 if ok else 1
