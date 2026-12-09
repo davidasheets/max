@@ -38,11 +38,23 @@ if ! cmake --build "$BUILD" --target max-port -j "$(nproc)"; then
     exit 2
 fi
 
-# the games read the assets of this version (language, help, PATCHES.RES) from the run root: keep them current
+# the games read the assets of this version (language, help, PATCHES.RES) from the run root: keep them current. Since
+# the klei1984/max merge (item 231) the build makes them from src/assets (game_data target); assets/ is the place of
+# the older versions.
 mkdir -p "$AITEST_RUN_ROOT/max-port"
 for FILE in language.json help.json maxint.json PATCHES.RES; do
-    if [ -f "assets/$FILE" ] && ! cmp -s "assets/$FILE" "$AITEST_RUN_ROOT/max-port/$FILE"; then
-        cp "assets/$FILE" "$AITEST_RUN_ROOT/max-port/$FILE"
+    SOURCE=""
+    if [ -f "$BUILD/$FILE" ]; then
+        SOURCE="$BUILD/$FILE"
+    elif [ -f "assets/$FILE" ]; then
+        SOURCE="assets/$FILE"
+    fi
+    if [ -z "$SOURCE" ]; then
+        echo "aitest: $FILE is neither in $BUILD nor in assets/" >&2
+        exit 2
+    fi
+    if ! cmp -s "$SOURCE" "$AITEST_RUN_ROOT/max-port/$FILE"; then
+        cp "$SOURCE" "$AITEST_RUN_ROOT/max-port/$FILE"
     fi
 done
 
