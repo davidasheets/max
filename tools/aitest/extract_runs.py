@@ -16,7 +16,8 @@ with --max-seconds S a long extraction stops after about S seconds and the next 
 
 --verify N re-reads N games of every run (spread over the run) from the original files and checks that their config,
 checkpoint and final records equal those of the extract; the exit status is 1 when one differs. A run whose extract
-exists and is newer than every game file is skipped (use --force to write it again).
+exists and is newer than every game file is skipped (use --force to write it again). With --delete-verified a run folder
+whose extract passed --verify is deleted.
 
 iter_games(path) gives (game id, settings, {team: config}, [rows], {team: final}) of an extract, for the readers
 (evolve.py, random_ai.py).
@@ -188,6 +189,8 @@ def main():
     parser.add_argument("--verify", type=int, default=0, help="games per run to check against the originals")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--max-seconds", type=float, default=0, help="stop after about this long, go on next time")
+    parser.add_argument("--delete-verified", action="store_true",
+                        help="delete a run folder once its extract passed --verify")
     args = parser.parse_args()
     checkpoints = [int(c) for c in args.checkpoints.split(",") if c]
     import time
@@ -201,7 +204,12 @@ def main():
         if out is None:
             return 2
         if args.verify:
-            ok = verify(run_dir, out, args.verify, checkpoints) and ok
+            same = verify(run_dir, out, args.verify, checkpoints)
+            ok = same and ok
+            if same and args.delete_verified:
+                import shutil
+                shutil.rmtree(run_dir)
+                print("%s: deleted, its extract is %s" % (run_dir, out), flush=True)
     return 0 if ok else 1
 
 
