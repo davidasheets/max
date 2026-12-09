@@ -151,8 +151,8 @@ raise, only on David's go-ahead).
 | P. AI adapts to the opponent | 218 -> 219 -> 220, 221 (with 194a) | one enemy army model (218) feeds counter-building (219), mid-game strategy changes (220) and research/upgrade choices (221, merged with 194a) | planned, after O and 193 |
 | Q. AI breaks defenses | 222 (with 194b) -> 223 -> 224 | siege task for turret lines (222, absorbs 194b scanner/repair support), attacks judged on local force (223), repair before units die (224); measured against the turtle opponent of 215 with the metrics of 217 | planned, after P (uses 218) |
 | R. AI out-builds | 225, 226, 227 | economy bottleneck rules from the effect metrics (225), builder safety from the builder-loss metrics (226, item 121 follow-up), holding rich ground (227) | planned, after Q; 226 waits for a few hundred games with the builder-loss metrics |
-| S. Player defaults and 2x2 resupply (2026-12-08) | 230, 229 | 230 a player bug in 2x2 series resupply (bug report 022), 229 the Behavior panel for the default mode of new units; player-only, no AI change, safe while AI tests run | 230 done 2026-12-08; 229 after the klei merge (231) |
-| T. Merge klei master (2026-12-08) | 231 | his AI work (threat model, spotted-unit records, reserves, repair shops) overlaps Sets P and Q, so it goes in before them; measured before and after with the Set O tools | planned: after the Set O baselines and 230, before 193 |
+| S. Player defaults and 2x2 resupply (2026-12-08) | 230, 229 | 230 a player bug in 2x2 series resupply (bug report 022), 229 the Behavior panel for the default mode of new units; player-only, no AI change, safe while AI tests run | done (230 2026-12-08, 229 2026-12-09, 226250a7) |
+| T. Merge klei master (2026-12-08) | 231 | his AI work (threat model, spotted-unit records, reserves, repair shops) overlaps Sets P and Q, so it goes in before them; measured before and after with the Set O tools | done 2026-12-09 (9193ae04, merged into max-updates; AI version 28) |
 
 | # | Item | Size | Route | Batch |
 |---|---|---|---|---|
