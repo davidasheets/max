@@ -464,13 +464,14 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
 
         switch (style_type) {
             case AI_STYLE_TURTLE: {
-                strategy = AI_STRATEGY_FORTRESS;
-                economy = AiEconomy_GetPresetConfig(AI_ECONOMY_PRESET_FORTRESS);
-                economy.values[AI_ECONOMY_DEFENSE_DEPTH] = 3;
-                economy.values[AI_ECONOMY_DEFENSE_ORDERS] = 3;
+                /* a normal economy behind a deeper turret wall: the Fortress preset and strategy put so much into
+                 * turrets that the team lost its mines and builders and was eliminated in 41% of the styles_land games
+                 */
+                strategy = AI_STRATEGY_DEFENSIVE;
+                economy.values[AI_ECONOMY_DEFENSE_DEPTH] = 2;
+                economy.values[AI_ECONOMY_DEFENSE_ORDERS] = 2;
                 economy.values[AI_ECONOMY_ARTILLERY] = 1;
                 economy.values[AI_ECONOMY_MINE_COVER] = 1;
-                economy.values[AI_ECONOMY_EARLY_DEFENSE] = 30;
             } break;
 
             case AI_STYLE_RUSH: {

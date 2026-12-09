@@ -37,9 +37,11 @@ class UnitInfo;
  */
 enum AiStyleType : int32_t {
     AI_STYLE_NONE,
-    /* turret wall with artillery behind it, mines covered, no attack far from the base before hold_until */
+    /* a normal economy behind a turret wall with artillery, mines covered, no attack far from the base before
+     * hold_until
+     */
     AI_STYLE_TURTLE,
-    /* tanks early at the fastest build speed, raiding mines and builders */
+    /* tanks early at the fastest build speed (raiding mines and builders is an option) */
     AI_STYLE_RUSH,
     /* mostly bombers and fighters */
     AI_STYLE_AIR,
@@ -52,7 +54,9 @@ struct AiStyleConfig {
     int32_t style{AI_STYLE_NONE};
     /* no attack on targets out of reach of the team's buildings before this turn, 0 for none */
     int32_t hold_until{0};
-    /* enemy mining stations, eco-spheres and builders are attacked wherever they are seen, as priority targets */
+    /* enemy mining stations, eco-spheres and builders are attack targets wherever they are seen (not only near the
+     * team's units); they are not raised to priority targets, which made the attacks switch targets all the time
+     */
     bool raid{false};
 };
 

@@ -52,7 +52,10 @@ AiStyleConfig AiStyle_GetDefaultConfig(int32_t style) {
 
     config.style = style;
     config.hold_until = (style == AI_STYLE_TURTLE) ? 100 : 0;
-    config.raid = (style == AI_STYLE_RUSH);
+    /* raiding is an option ("raid": true): as the default it made the Rush start 245-350 attacks a game, 6-7% of them
+     * reaching their zone, against 66 and 21% without it, and it did not raise the losses of the other teams
+     */
+    config.raid = false;
 
     return config;
 }

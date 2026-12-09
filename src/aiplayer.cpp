@@ -217,8 +217,7 @@ void AiPlayer::DetermineAttack(SpottedUnit* spotted_unit, uint16_t task_priority
         }
 
         if (task_priority > TASK_PRIORITY_ATTACK_MOBILE &&
-            (AiAttack_IsPriorityTarget(spotted_unit->GetUnit(), player_team) ||
-             AiStyle_IsRaidTarget(player_team, spotted_unit->GetUnit()))) {
+            AiAttack_IsPriorityTarget(spotted_unit->GetUnit(), player_team)) {
             task_priority = TASK_PRIORITY_ATTACK_PRIORITY_TARGET;
         }
 

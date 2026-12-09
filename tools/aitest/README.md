@@ -339,8 +339,8 @@ Each arm is the entry of one team:
 
   | Style | Strategy | Settings | Posture |
   |---|---|---|---|
-  | `turtle` | fortress | Fortress preset, defense depth 3, 3 turret orders, artillery turrets, mine cover, turrets first until turn 30; artillery and missile units weighted x3 | no attacks on targets out of reach of its buildings before `hold_until` (100) |
-  | `rush` | tank horde | Balanced, build speed Early rush; scouts and tanks x3, artillery and missiles x0.5 | `raid`: enemy mining stations, eco-spheres, constructors, engineers and surveyors are attacked wherever they are seen, as priority targets |
+  | `turtle` | defensive | Balanced, defense depth 2, 2 turret orders, artillery turrets, mine cover; artillery and missile units weighted x3 | no attacks on targets out of reach of its buildings before `hold_until` (100) |
+  | `rush` | tank horde (kept on any map) | Balanced, build speed Early rush; scouts and tanks x3, artillery and missiles x0.5 | with `"raid": true`, enemy constructors, engineers and surveyors are attack targets wherever they are seen (off by default: the attacks kept switching targets) |
   | `air` | air | Balanced; an air plant right after the heavy plant; bombers and fighters x5, land attackers x0.25 | plays air on every map (the map check would rule it out where no continents are close) |
   | `naval` | sea | Balanced; a shipyard right after the heavy plant; ships x5, land attackers x0.25 | needs a map with water: where the map rules sea out, the team plays another strategy (the log says so); sea is possible on CRATER_1, _3, _6, DESERT_1, _2, _4, _6, GREEN_5, SNOW_5 |
 
