@@ -1,4 +1,4 @@
-# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-09 18:43
+# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-09 18:48
 
 For a new Claude session picking up David's work. Read this first, then `docs/plans/ROADMAP.md` (the master list of
 items, done and open) and `changes.md` (every change of the fork against the original game, by topic).
@@ -210,6 +210,10 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - **237 (Set V, bug)** random map generation screen: the seed field's right arrow opens the text box instead of
   adding 1; arrows should step the seed, only a click in the middle opens text input, plus a new-random-seed button
   to the left of the field.
+- **238 (Set W)** remove the rule `bulldozer_pile_fix` and keep the fix always on (a bug fix, not a preference).
+- **239 (Set W)** the rule `target_clearing_bulldozers` (hit a clearing bulldozer on any square of its pile) should
+  cover every unit on a 2x2 site (constructors building 2x2 buildings too); new wording; changes AI play, so ask
+  David about AI_VERSION.
 - **193** context-aware "Auto" AI and map-adaptive loadouts; **126** test plan 6 (difficulty ladder, crash sweep, save
   and load round trips).
 - The "Evolved" preset from the evolution results (section 3) is still to be confirmed and added.
