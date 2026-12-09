@@ -721,6 +721,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   - the task manager keeps the moves, transports, build orders and attacks in lists of their own for the searches of
     other tasks, the map look-ups walk their lists without reference counts, and a destroyed unit is passed to the
     tasks only when one of them follows it: late-game computer turns about 3.6 times as fast as before #195.
+  - since the klei1984/max merge the threat model's damage views keep their changes per block of 16 rows of a
+    column and are not rebuilt when nothing changed, and their columns are summed term by term: about 11% faster on a
+    250-turn 144x144 game, with identical results (#233).
 - **Fast computer turns:** see section 3.
 
 | Measured | Original | This version |

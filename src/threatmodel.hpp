@@ -54,7 +54,7 @@ public:
     int16_t** GetView(int32_t risk_level, int32_t armor, int32_t caution_level, const int8_t* const* mine_map);
     int32_t GetViewDamage(Point site, int32_t risk_level, int32_t armor, int32_t caution_level) const;
     bool IsSeen(Point site, int32_t risk_level) const;
-    void ChangeMineBelief(int32_t grid_x);
+    void ChangeMineBelief(int32_t grid_x, int32_t grid_y);
 
     /* The risk level of a unit type or a unit, the kind of unit a view or a point query is for.
      */
@@ -108,6 +108,7 @@ private:
     static constexpr int32_t CLASS_BUCKET_COUNT = static_cast<int32_t>(GROUP_COUNT) * BUCKET_LIMIT;
     static constexpr int32_t DISABLED_RADIUS = 4;
     static constexpr size_t VIEW_LIMIT = 64;
+    static constexpr int32_t ROW_BLOCK = 16;
 
     struct Bucket {
         int32_t attack{0};
@@ -229,6 +230,8 @@ private:
 
     int32_t width{0};
     int32_t height{0};
+    /* item 233: the changes of the view inputs are kept per block of ROW_BLOCK rows of a column */
+    int32_t row_blocks{0};
     bool is_built{false};
     uint32_t built_epoch{0};
     int32_t built_turn{0};
@@ -251,6 +254,7 @@ private:
     /* The change sequence of the last change of each column, per input of the views.
      */
     uint32_t change_sequence{0};
+    bool is_sequence_open{false};
     std::array<std::vector<uint32_t>, CLASS_COUNT> fire_changes;
     std::vector<uint32_t> support_changes;
     std::array<std::vector<uint32_t>, DETECTION_COUNT> detection_changes;
@@ -259,6 +263,9 @@ private:
 
     std::vector<std::unique_ptr<View>> views;
     uint32_t view_order{0};
+
+    /* item 233: the sums of the fire groups along one column while a view is refreshed */
+    std::array<std::vector<int32_t>, GROUP_COUNT> column_sums;
 
     void Allocate();
     void Reconcile(const SmartList<SpottedUnit>& records);
@@ -273,6 +280,7 @@ private:
     void StampDisabled(const DisabledKey& key, int32_t weight);
     void AddSightDisc(std::vector<int16_t>& plane, Point center, int32_t radius, int32_t weight);
     void MarkColumns(std::vector<uint32_t>& changes, int32_t first_x, int32_t last_x);
+    void MarkArea(std::vector<uint32_t>& changes, int32_t first_x, int32_t last_x, int32_t first_y, int32_t last_y);
     std::vector<int16_t>& GetSightPlane(int32_t team, int32_t horizon);
     std::vector<int16_t>& GetDetectionPlane(int32_t detection, int32_t horizon);
     bool IsSightChanged() const;
@@ -294,8 +302,11 @@ private:
                           int32_t grid_x, int32_t grid_y, const int8_t* const* mine_map) const;
     View* FindView(int32_t risk_level, int32_t armor, int32_t caution_level) const;
     View* AddView(int32_t risk_level, int32_t armor, int32_t caution_level);
-    uint32_t GetColumnChange(const View& view, int32_t grid_x) const;
+    uint32_t GetBlockChange(const View& view, int32_t grid_x, int32_t block) const;
     void RefreshView(View& view, const int8_t* const* mine_map);
+    void RefreshColumn(const ClassTerms& terms, View& view, int32_t grid_x, int32_t first_y, int32_t last_y,
+                       const int8_t* const* mine_map);
+    static void AddTerms(const GroupTerms& group, int32_t base, int32_t count, int32_t* sums);
 #if !defined(NDEBUG)
     void CheckView(const View& view, const int8_t* const* mine_map) const;
 #endif

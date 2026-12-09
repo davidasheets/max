@@ -113,6 +113,7 @@ void ThreatModel::Allocate() {
 
     width = ResourceManager_MapSize.x;
     height = ResourceManager_MapSize.y;
+    row_blocks = (height + ROW_BLOCK - 1) / ROW_BLOCK;
 
     water_cells.assign(width * height, 0);
 
@@ -137,16 +138,16 @@ void ThreatModel::Allocate() {
     disabled_plane.assign(width * height, 0);
 
     for (auto& changes : fire_changes) {
-        changes.assign(width, 0);
+        changes.assign(width * row_blocks, 0);
     }
 
     for (auto& changes : detection_changes) {
-        changes.assign(width, 0);
+        changes.assign(width * row_blocks, 0);
     }
 
-    support_changes.assign(width, 0);
-    disabled_changes.assign(width, 0);
-    belief_changes.assign(width, 0);
+    support_changes.assign(width * row_blocks, 0);
+    disabled_changes.assign(width * row_blocks, 0);
+    belief_changes.assign(width * row_blocks, 0);
 }
 
 bool ThreatModel::IsBuilt() const { return is_built; }
@@ -218,7 +219,9 @@ void ThreatModel::Update(const SmartList<SpottedUnit>& records, uint32_t epoch,
         Allocate();
     }
 
-    ++change_sequence;
+    /* the first change this update marks gets a new change sequence number (item 233: an update that changes nothing
+     * leaves the views as they are) */
+    is_sequence_open = false;
 
     if (!is_support_built || support_tick != ThreatModel_Tick) {
         ReconcileSupport(ground_forces, air_force);
@@ -408,7 +411,7 @@ void ThreatModel::StampSupport(const SupportKey& key, int32_t weight) {
             }
         }
 
-        MarkColumns(support_changes, first_x, last_x);
+        MarkArea(support_changes, first_x, last_x, key.position.y - key.radius, key.position.y + key.radius);
     }
 }
 
@@ -448,18 +451,44 @@ ThreatModel::DisabledKey ThreatModel::MakeDisabledKey(const SpottedUnit& record)
 void ThreatModel::StampDisabled(const DisabledKey& key, int32_t weight) {
     if (key.is_disabled) {
         AddSightDisc(disabled_plane, key.position, DISABLED_RADIUS, weight);
-        MarkColumns(disabled_changes, key.position.x - DISABLED_RADIUS, key.position.x + DISABLED_RADIUS);
+        MarkArea(disabled_changes, key.position.x - DISABLED_RADIUS, key.position.x + DISABLED_RADIUS,
+                 key.position.y - DISABLED_RADIUS, key.position.y + DISABLED_RADIUS);
     }
 }
 
 /* The columns of a view input that changed in this update.
  */
 void ThreatModel::MarkColumns(std::vector<uint32_t>& changes, int32_t first_x, int32_t last_x) {
+    MarkArea(changes, first_x, last_x, 0, height - 1);
+}
+
+/* Marks the row blocks of the columns that hold the cells of the rectangle as changed in this update. */
+void ThreatModel::MarkArea(std::vector<uint32_t>& changes, int32_t first_x, int32_t last_x, int32_t first_y,
+                           int32_t last_y) {
     first_x = std::max(first_x, 0);
     last_x = std::min(last_x, width - 1);
+    first_y = std::max(first_y, 0);
+    last_y = std::min(last_y, height - 1);
+
+    if (first_y > last_y || first_x > last_x) {
+        return;
+    }
+
+    if (!is_sequence_open) {
+        ++change_sequence;
+
+        is_sequence_open = true;
+    }
+
+    const int32_t first_block = first_y / ROW_BLOCK;
+    const int32_t last_block = last_y / ROW_BLOCK;
 
     for (int32_t grid_x = first_x; grid_x <= last_x; ++grid_x) {
-        changes[grid_x] = change_sequence;
+        uint32_t* const column = &changes[grid_x * row_blocks];
+
+        for (int32_t block = first_block; block <= last_block; ++block) {
+            column[block] = change_sequence;
+        }
     }
 }
 
@@ -511,13 +540,15 @@ void ThreatModel::StampSight(const SightKey& key, int32_t weight) {
         }
 
         if (key.is_stealth_land_detector) {
-            MarkColumns(detection_changes[DETECTION_STEALTH_LAND], key.position.x - key.next_turn_scan,
-                        key.position.x + key.next_turn_scan);
+            MarkArea(detection_changes[DETECTION_STEALTH_LAND], key.position.x - key.next_turn_scan,
+                     key.position.x + key.next_turn_scan, key.position.y - key.next_turn_scan,
+                     key.position.y + key.next_turn_scan);
         }
 
         if (key.is_stealth_sea_detector) {
-            MarkColumns(detection_changes[DETECTION_STEALTH_SEA], key.position.x - key.next_turn_scan,
-                        key.position.x + key.next_turn_scan);
+            MarkArea(detection_changes[DETECTION_STEALTH_SEA], key.position.x - key.next_turn_scan,
+                     key.position.x + key.next_turn_scan, key.position.y - key.next_turn_scan,
+                     key.position.y + key.next_turn_scan);
         }
 
         bounds.first_x = std::min(bounds.first_x, key.position.x - key.next_turn_scan);
@@ -681,8 +712,8 @@ void ThreatModel::StampMine(Source& source) {
     }
 }
 
-// the source's reaction fire, next turn's direct fire and next turn's fire after an approach, for each class it can hit;
-// fire at aircraft is not clipped, as their threat maps keep every known threat
+// the source's reaction fire, next turn's direct fire and next turn's fire after an approach, for each class it can
+// hit; fire at aircraft is not clipped, as their threat maps keep every known threat
 void ThreatModel::Stamp(Source& source) {
     const SourceKey& key = source.key;
     const bool is_water_only = key.unit_type == SUBMARNE || key.unit_type == CORVETTE;
@@ -743,7 +774,8 @@ void ThreatModel::Unstamp(Source& source) {
             column[grid_y] -= run.weight;
         }
 
-        fire_changes[run.bucket / CLASS_BUCKET_COUNT][run.grid_x] = change_sequence;
+        MarkArea(fire_changes[run.bucket / CLASS_BUCKET_COUNT], run.grid_x, run.grid_x, run.grid_y_first,
+                 run.grid_y_last);
 
         if (--bucket.users == 0) {
             bucket.attack = 0;
@@ -805,7 +837,7 @@ void ThreatModel::AddRun(Source& source, uint16_t bucket, int32_t grid_x, int32_
         column[grid_y] += weight;
     }
 
-    fire_changes[bucket / CLASS_BUCKET_COUNT][grid_x] = change_sequence;
+    MarkArea(fire_changes[bucket / CLASS_BUCKET_COUNT], grid_x, grid_x, grid_y_first, grid_y_last);
 
     ++buckets[bucket].users;
 
@@ -957,8 +989,8 @@ int32_t ThreatModel::GetCellDamage(const ClassTerms& terms, int32_t risk_level, 
 
     if (caution_level > CAUTION_LEVEL_AVOID_REACTION_FIRE && IsDetected(gate, HORIZON_NEXT_TURN, index)) {
         result += SumTerms(terms.groups[GROUP_DIRECT], index);
-        result += std::max(0, SumTerms(terms.groups[GROUP_APPROACH_GROUND], index) -
-                                  support_planes[SUPPORT_GROUND][index]);
+        result +=
+            std::max(0, SumTerms(terms.groups[GROUP_APPROACH_GROUND], index) - support_planes[SUPPORT_GROUND][index]);
         result += std::max(0, SumTerms(terms.groups[GROUP_APPROACH_AIR], index) - support_planes[SUPPORT_AIR][index]);
     }
 
@@ -1057,8 +1089,8 @@ int32_t ThreatModel::GetViewDamage(Point site, int32_t risk_level, int32_t armor
     return result;
 }
 
-/* Whether an enemy is thought to see a unit of the risk level on the site now: a stealthy unit where an enemy is thought
- * to detect it, any other unit where the sight of an enemy team is thought to reach.
+/* Whether an enemy is thought to see a unit of the risk level on the site now: a stealthy unit where an enemy is
+ * thought to detect it, any other unit where the sight of an enemy team is thought to reach.
  */
 bool ThreatModel::IsSeen(Point site, int32_t risk_level) const {
     bool result = false;
@@ -1084,11 +1116,12 @@ bool ThreatModel::IsSeen(Point site, int32_t risk_level) const {
 
 /* A suspected mine of the column changed, so the views that read the mine belief compute the column again.
  */
-void ThreatModel::ChangeMineBelief(int32_t grid_x) {
-    if (grid_x >= 0 && grid_x < width) {
-        ++change_sequence;
+void ThreatModel::ChangeMineBelief(int32_t grid_x, int32_t grid_y) {
+    if (grid_x >= 0 && grid_x < width && grid_y >= 0 && grid_y < height) {
+        /* outside of an update: a number of its own, after the views built since the last one */
+        is_sequence_open = false;
 
-        belief_changes[grid_x] = change_sequence;
+        MarkArea(belief_changes, grid_x, grid_x, grid_y, grid_y);
     }
 }
 
@@ -1139,47 +1172,68 @@ ThreatModel::View* ThreatModel::AddView(int32_t risk_level, int32_t armor, int32
     return result;
 }
 
-/* The last change of the column among the inputs the view reads.
+/* The last change of the row block of the column among the inputs the view reads.
  */
-uint32_t ThreatModel::GetColumnChange(const View& view, int32_t grid_x) const {
-    uint32_t result = fire_changes[GetTargetClass(view.risk_level)][grid_x];
+uint32_t ThreatModel::GetBlockChange(const View& view, int32_t grid_x, int32_t block) const {
+    const int32_t index = grid_x * row_blocks + block;
+    uint32_t result = fire_changes[GetTargetClass(view.risk_level)][index];
 
     if (view.caution_level > CAUTION_LEVEL_AVOID_REACTION_FIRE) {
-        result = std::max(result, support_changes[grid_x]);
+        result = std::max(result, support_changes[index]);
     }
 
     switch (view.risk_level) {
         case 4: {
-            result = std::max(result, detection_changes[DETECTION_STEALTH_LAND][grid_x]);
-            result = std::max(result, disabled_changes[grid_x]);
+            result = std::max(result, detection_changes[DETECTION_STEALTH_LAND][index]);
+            result = std::max(result, disabled_changes[index]);
         } break;
 
         case 5: {
-            result = std::max(result, detection_changes[DETECTION_STEALTH_LAND][grid_x]);
+            result = std::max(result, detection_changes[DETECTION_STEALTH_LAND][index]);
         } break;
 
         case 6:
         case 7: {
-            result = std::max(result, detection_changes[DETECTION_STEALTH_SEA][grid_x]);
+            result = std::max(result, detection_changes[DETECTION_STEALTH_SEA][index]);
         } break;
     }
 
     if (IsMineBeliefRead(view.risk_level)) {
-        result = std::max(result, belief_changes[grid_x]);
+        result = std::max(result, belief_changes[index]);
     }
 
     return result;
 }
 
-/* Computes the columns that changed since the view's last use, or every column of a new view.
+/* Computes the row blocks of the columns that changed since the view's last use, or every cell of a new view; the
+ * changed blocks of a column that follow each other are computed together.
  */
 void ThreatModel::RefreshView(View& view, const int8_t* const* mine_map) {
     ClassTerms terms;
     bool has_terms = false;
 
+    /* no input changed since the view was built: every change mark is at most change_sequence */
+    if (view.is_complete && view.built_sequence == change_sequence) {
+        is_sequence_open = false;
+
+        return;
+    }
+
     for (int32_t grid_x = 0; grid_x < width; ++grid_x) {
-        if (!view.is_complete || GetColumnChange(view, grid_x) > view.built_sequence) {
-            int16_t* const column = view.columns[grid_x];
+        int32_t block = 0;
+
+        while (block < row_blocks) {
+            if (view.is_complete && GetBlockChange(view, grid_x, block) <= view.built_sequence) {
+                ++block;
+                continue;
+            }
+
+            const int32_t first_block = block;
+
+            while (block < row_blocks &&
+                   (!view.is_complete || GetBlockChange(view, grid_x, block) > view.built_sequence)) {
+                ++block;
+            }
 
             if (!has_terms) {
                 MakeTerms(terms, GetTargetClass(view.risk_level), view.armor);
@@ -1187,15 +1241,81 @@ void ThreatModel::RefreshView(View& view, const int8_t* const* mine_map) {
                 has_terms = true;
             }
 
-            for (int32_t grid_y = 0; grid_y < height; ++grid_y) {
-                column[grid_y] = static_cast<int16_t>(
-                    GetCellDamage(terms, view.risk_level, view.armor, view.caution_level, grid_x, grid_y, mine_map));
-            }
+            RefreshColumn(terms, view, grid_x, first_block * ROW_BLOCK, std::min(block * ROW_BLOCK, height) - 1,
+                          mine_map);
         }
     }
 
     view.is_complete = true;
     view.built_sequence = change_sequence;
+
+    /* a change marked after this build needs a number above the view's */
+    is_sequence_open = false;
+}
+
+/* Adds the shots of the group times their damage to the sums of the cells \p base to \p base + \p count - 1, term by
+ * term: the sums of SumTerms() in an order that the compiler can vectorize.
+ */
+#if defined(__GNUC__) && !defined(__clang__)
+/* the release builds use -O2, whose cost model leaves this loop of unknown length unvectorized */
+__attribute__((optimize("tree-vectorize", "vect-cost-model=dynamic")))
+#endif
+void ThreatModel::AddTerms(const GroupTerms& group, int32_t base, int32_t count, int32_t* __restrict sums) {
+    for (int32_t term = 0; term < group.count; ++term) {
+        const int16_t* __restrict const shots = group.terms[term].shots + base;
+        const int32_t damage = group.terms[term].damage;
+
+        for (int32_t grid_y = 0; grid_y < count; ++grid_y) {
+            sums[grid_y] += shots[grid_y] * damage;
+        }
+    }
+}
+
+/* One column of the view: GetCellDamage() for each of its cells, with the sums of the fire groups taken along the
+ * column first (item 233, the same values).
+ */
+void ThreatModel::RefreshColumn(const ClassTerms& terms, View& view, int32_t grid_x, int32_t first_y, int32_t last_y,
+                                const int8_t* const* mine_map) {
+    const int32_t base = grid_x * height + first_y;
+    const int32_t count = last_y - first_y + 1;
+    const bool reads_reaction = view.caution_level >= CAUTION_LEVEL_AVOID_REACTION_FIRE;
+    const bool reads_next_turn = view.caution_level > CAUTION_LEVEL_AVOID_REACTION_FIRE;
+    const bool reads_mines = mine_map && IsMineBeliefRead(view.risk_level);
+    int16_t* const column = view.columns[grid_x];
+
+    for (int32_t group = 0; group < GROUP_COUNT; ++group) {
+        std::vector<int32_t>& sums = column_sums[group];
+        const bool is_read = group == GROUP_MINE || (group == GROUP_REACTION ? reads_reaction : reads_next_turn);
+
+        if (is_read) {
+            sums.assign(count, 0);
+
+            AddTerms(terms.groups[group], base, count, sums.data());
+        }
+    }
+
+    for (int32_t row = 0; row < count; ++row) {
+        const int32_t grid_y = first_y + row;
+        const int32_t index = base + row;
+        const int32_t gate = GetGate(view.risk_level, index);
+        int32_t result = column_sums[GROUP_MINE][row];
+
+        if (reads_reaction && IsDetected(gate, HORIZON_NOW, index)) {
+            result += column_sums[GROUP_REACTION][row];
+        }
+
+        if (reads_next_turn && IsDetected(gate, HORIZON_NEXT_TURN, index)) {
+            result += column_sums[GROUP_DIRECT][row];
+            result += std::max(0, column_sums[GROUP_APPROACH_GROUND][row] - support_planes[SUPPORT_GROUND][index]);
+            result += std::max(0, column_sums[GROUP_APPROACH_AIR][row] - support_planes[SUPPORT_AIR][index]);
+        }
+
+        if (reads_mines && mine_map[grid_x][grid_y] > 0) {
+            result += std::max(1, mine_map[grid_x][grid_y] - view.armor);
+        }
+
+        column[grid_y] = static_cast<int16_t>(std::min(result, static_cast<int32_t>(INT16_MAX)));
+    }
 }
 
 #if !defined(NDEBUG)

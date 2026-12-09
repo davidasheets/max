@@ -3448,7 +3448,7 @@ void AiPlayer::SetMineMapEntry(int32_t grid_x, int32_t grid_y, int8_t value) {
     int8_t& entry = mine_map[grid_x][grid_y];
 
     if (entry != value && (entry > 0 || value > 0)) {
-        threat_model.ChangeMineBelief(grid_x);
+        threat_model.ChangeMineBelief(grid_x, grid_y);
     }
 
     entry = value;
