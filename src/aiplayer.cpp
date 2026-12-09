@@ -35,6 +35,7 @@
 #include "aistyle.hpp"
 #include "attack_census.hpp"
 #include "autoplay.hpp"
+#include "autoplayvision.hpp"
 #include "builder.hpp"
 #include "circumferencewalker.hpp"
 #include "complex.hpp"
@@ -3878,6 +3879,10 @@ void AiPlayer::ForgetSpottedUnits() {
                       ResourceManager_GetUnit(spotted_unit->GetUnitType()).GetSingularName().data(),
                       spotted_unit->GetUnitId(), spotted_unit->GetUnitTeam(), spotted_unit->GetLastPositionX() + 1,
                       spotted_unit->GetLastPositionY() + 1, spotted_unit->GetLastSeenTurn());
+
+                AutoplayVision_RecordDrop(player_team, is_explained ? AUTOPLAY_VISION_EXPLAINED
+                                                       : is_mobile  ? AUTOPLAY_VISION_FORGOTTEN
+                                                                    : AUTOPLAY_VISION_DISPROVED);
 
                 if (task) {
                     task->EventTargetLost(*spotted_unit);

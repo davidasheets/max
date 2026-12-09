@@ -19,6 +19,7 @@
  * SOFTWARE.
  */
 #include "autoplay.hpp"
+#include "autoplayvision.hpp"
 
 #include <SDL3/SDL.h>
 
@@ -266,6 +267,8 @@ std::array<AutoplayCombat, PLAYER_TEAM_MAX> Autoplay_Combat{};
 void Autoplay_ResetCombat() {
     Autoplay_Combat.fill(AutoplayCombat{});
     Autoplay_AttackTurn = -1;
+
+    AutoplayVision_Reset();
 }
 
 [[noreturn]] void Autoplay_Exit(int32_t code) {
@@ -1584,6 +1587,9 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     line["attacks_held_gather"] = Ai_GetAttackHeldGatherCount(team);
     line["builders"] = builders;
     line["gun_cover2_pct"] = targets.empty() ? 0 : (covered * 100) / static_cast<int64_t>(targets.size());
+
+    /* item 232: map vision and the computer player's knowledge of its enemies */
+    AutoplayVision_AddMetrics(team, turn, line);
     {
         const AutoplayTeam& entry = Autoplay_Config.teams[team];
         json uses = json::object();
@@ -2962,6 +2968,9 @@ void Autoplay_TurnStart(int32_t turn) {
     }
 
     const bool is_over = turn > Autoplay_Config.stop_turn;
+
+    AutoplayVision_TurnStart(turn);
+
     const int32_t teams_alive = Autoplay_WriteMetrics(turn, is_over);
 
     if (Autoplay_Config.human_team >= 0) {

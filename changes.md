@@ -733,6 +733,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 
 ## 14. Testing and developer tools
 
+- **Vision metrics (#232):** test games record per team and turn how much of the map it has seen (ever and in the last
+  10 turns), how many of the existing enemy buildings and units a computer player's records hold, its stale records,
+  the records it dropped, the damage taken from attackers it did not see, and its scouts and AWACs; `aggregate.py`
+  reports them in a Vision table. They read the game and do not change it.
 - **Autoplay (#66):** computer-only games without a screen, with metrics per team and turn (`MAX_AUTOPLAY`). Games are
   repeatable. Each tick has the same think budget, counted in checks; a building site search uses up a share of it as
   it uses up the time of a tick in a normal game.

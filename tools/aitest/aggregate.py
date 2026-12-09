@@ -18,6 +18,10 @@ won (targets gone), merged into another attack and were dropped, the attack turn
 dealt (a front that stands still), enemy turrets destroyed by artillery / missile / air / direct fire, other enemy
 buildings destroyed and the mean damage dealt to buildings.
 
+Vision (item 232): per label and checkpoint the share of the map seen (ever and in the last 10 turns), the share of the
+enemy buildings and mobile units that the team's records hold, the stale records, and the damage taken from unseen
+attackers (sum to the checkpoint). Result files of builds before item 232 lack these keys and are left out.
+
 Growth tables (batch SG-T): per label the mean and spread of mines, mined_raw, capacity, factories, units_combat,
 turrets and the relative asset value at each checkpoint (--checkpoints, "final" is always added). With --base LABEL the
 paired difference to the team of that label in the same (map, seed, team slot) cell is given for every other label
@@ -48,7 +52,10 @@ FIELDS = ["asset_value", "capacity", "mines", "factories", "units_built", "build
           "builders_lost_to_air", "builders_lost_constructors", "builders_lost_distance_sum",
           "turrets_destroyed", "turrets_by_artillery", "turrets_by_missile", "turrets_by_air", "turrets_by_direct",
           "buildings_destroyed", "building_damage", "attacks_started", "attacks_reached", "attacks_won",
-          "attacks_merged", "attacks_dropped", "attack_turns", "attack_idle_turns"]
+          "attacks_merged", "attacks_dropped", "attack_turns", "attack_idle_turns",
+          "map_seen_pct", "map_seen_recent_pct", "enemy_true_buildings", "enemy_true_mobile", "enemy_known_buildings",
+          "enemy_known_mobile", "enemy_visible", "enemy_stale", "enemy_areas", "records_forgotten", "records_disproved",
+          "damage_from_unseen", "hits_from_unseen", "scouts", "awacs"]
 # the arrays of the metrics lines, written as one field per entry
 ARRAYS = {"turrets_destroyed_by": ["turrets_by_artillery", "turrets_by_missile", "turrets_by_air", "turrets_by_direct"],
           "attacks": ["attacks_started", "attacks_reached", "attacks_won", "attacks_merged", "attacks_dropped"]}
@@ -109,6 +116,36 @@ def checkpoint_rows(rows):
             result[cp] = by_turn[cp]
     return result
 
+
+
+def vision_table(stats, labels, out, group):
+    """item 232: how much of the map a team sees and how many of its enemies its records hold"""
+    if not any(stats[label].get(("map_seen_pct", "final")) for label in labels):
+        return
+    out.append("\n### Vision (item 232; known = share of the existing enemy units the records hold)\n")
+    out.append("| %s | checkpoint | map seen | seen last 10 turns | known buildings | known mobile | stale records | "
+               "damage from unseen |" % group)
+    out.append("|---|---|---|---|---|---|---|---|")
+
+    def mean(label, field, cp):
+        values = stats[label].get((field, cp), [])
+        return statistics.mean(values) if values else 0.0
+
+    def share(label, known, true, cp):
+        t = sum(stats[label].get((true, cp), []))
+        return "%.0f%%" % (100.0 * sum(stats[label].get((known, cp), [])) / t) if t else "-"
+
+    for label in labels:
+        if not stats[label].get(("map_seen_pct", "final")):
+            continue
+        for cp in CHECKPOINTS:
+            if not stats[label].get(("map_seen_pct", cp)):
+                continue
+            out.append("| %s | %s | %.0f%% | %.0f%% | %s | %s | %.1f | %.0f |" % (
+                label, cp, mean(label, "map_seen_pct", cp), mean(label, "map_seen_recent_pct", cp),
+                share(label, "enemy_known_buildings", "enemy_true_buildings", cp),
+                share(label, "enemy_known_mobile", "enemy_true_mobile", cp), mean(label, "enemy_stale", cp),
+                mean(label, "damage_from_unseen", cp)))
 
 def paired_table(games, label_base, labels_checked, out, cps):
     """paired difference to the base label in the same (world, seed, slot) cell"""
@@ -321,6 +358,7 @@ def main():
             share(total["attack_idle_turns"], total["attack_turns"]), total["turrets_destroyed"],
             total["turrets_by_artillery"], total["turrets_by_missile"], total["turrets_by_air"],
             total["turrets_by_direct"], total["buildings_destroyed"], total["building_damage"] / n if n else 0))
+    vision_table(stats, labels, out, args.group)
     if args.base:
         paired_table(games, args.base, labels, out, [cp for cp in CHECKPOINTS if cp != "final"] + ["final"])
     out.append("\n### Survival and rank at the end\n")

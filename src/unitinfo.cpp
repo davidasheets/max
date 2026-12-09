@@ -33,6 +33,7 @@
 #include "aitargeting.hpp"
 #include "autohistory.hpp"
 #include "autoplay.hpp"
+#include "autoplayvision.hpp"
 #include "builder.hpp"
 #include "buildmenu.hpp"
 #include "cargo.hpp"
@@ -1869,6 +1870,10 @@ void UnitInfo::AttackUnit(UnitInfo* enemy, int32_t attack_potential, int32_t dir
 
         if (attack_damage > hits) {
             attack_damage = hits;
+        }
+
+        if (!attacker_was_seen && enemy->team != team) {
+            AutoplayVision_RecordUnseenDamage(team, attack_damage);
         }
 
         hits = std::max<uint16_t>(0, hits - attack_damage);

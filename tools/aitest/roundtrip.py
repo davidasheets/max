@@ -35,7 +35,10 @@ NOT_SAVED = {"kills", "kills_value", "losses_value", "damage_dealt", "first_atta
              "builders_lost_distance_sum", "offer_limit_units", "round_limit_turns", "attacks_held_margin", "attacks_held_gather",
              "units_built_class", "build_rates", "factory_turns", "factory_idle_turns", "commander_use",
              "turrets_destroyed", "turrets_destroyed_by", "buildings_destroyed", "building_damage", "attacks",
-             "attack_turns", "attack_idle_turns", "switch_uses", "label", "wall_ms", "turn_ms"}
+             "attack_turns", "attack_idle_turns", "switch_uses", "label", "wall_ms", "turn_ms",
+             # item 232: the vision metrics start over after a load (nothing seen, no records dropped)
+             "map_seen_pct", "map_seen_recent_pct", "records_forgotten", "records_disproved", "records_explained",
+             "damage_from_unseen", "hits_from_unseen"}
 
 
 def load_game(args):
