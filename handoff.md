@@ -1,4 +1,4 @@
-# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-09 14:00
+# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-09 14:05
 
 For a new Claude session picking up David's work. Read this first, then `docs/plans/ROADMAP.md` (the master list of
 items, done and open) and `changes.md` (every change of the fork against the original game, by topic).
@@ -196,6 +196,8 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
   strategy re-evaluation -> 221 research/upgrades answering the enemy (with 194a).
 - **Set Q:** 222 siege task for turret lines (with 194b), 223 attacks judged on local force, 224 repair before death.
 - **Set R:** 225 economy bottleneck rules, 226 builder safety, 227 hold rich ground.
+- **234 (Set U)** Behavior panel: Shift + picking a mode applies it to all existing units of that kind, with an
+  "APPLY TO ALL" cursor while Shift is held (player-only, no AI change).
 - **193** context-aware "Auto" AI and map-adaptive loadouts; **126** test plan 6 (difficulty ladder, crash sweep, save
   and load round trips).
 - The "Evolved" preset from the evolution results (section 3) is still to be confirmed and added.
