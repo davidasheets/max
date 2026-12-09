@@ -317,7 +317,16 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 
 ## 6. Panels, buttons, reports and warnings
 
-- **Top bar:** Move and Tasks buttons in the End Turn style, left of End Turn.
+- **Top bar:** Watch, Fast, Move, Tasks and Behavior buttons in the End Turn style, left of End Turn; their captions are
+  in the small capitals font, so that the five fit between the left panel and End Turn.
+- **Behavior button (#229):** opens a panel with a line per unit type that has modes: repair unit (Wait, Repair, Upgrade,
+  Both), bulldozer, supply truck, surveyor, scout, AWAC and escort (Wait, Auto), and gun, anti aircraft, missile and
+  artillery turrets (Wait, Sentry units, Sentry buildings, Sentry both; anti aircraft only Wait and Sentry units). A
+  click on a line shows the modes of the type; the one picked is the mode in which the units of the type that the
+  player's factories and builders make from then on start (captured units do not). Without a choice units start as
+  before (turrets on sentry against units, the others waiting). The rules that switch a mode off still win. The
+  defaults are kept per player in the save, and the last ones picked start the next new game. Controls switch
+  `behavior_button`; not in network games.
 - **Messages tab (#113):** a row of four switches hides kinds of messages (the choice is kept); two quick clicks on a
   message with a place close the screen and centre the map on its unit or point.
 - **Economy tab (#13):** per-turn economy history, kept in saves, with charts for each total row. In debug view it cycles
@@ -676,6 +685,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Safe saving:** saves are written to a temporary file that replaces the old save only when the write is complete.
   Write errors are reported, and a checksum ends every save. The autosave backups only move up after a good autosave.
 - **Safe loading:** damaged or cut saves are marked DAMAGED and refused, they do not crash the game.
+- **Saves from before the klei1984/max merge (#231):** klei1984/max changed the layout of V71 saves without a new format
+  number (spotted unit records with a snapshot, the halt square of ground and air paths, the enemy halt switch per
+  team). The fork's own V71, V72 and V73 saves have the earlier layout, so the new layout is read only from V74 saves
+  on; before this fix the merged game refused every older save as damaged.
 - **Settings and loadouts:** both are written the same safe way. An unreadable `settings.json` is kept as
   `settings.json.broken`.
 - **Control groups**, **factory rally points**, the **research default topic**, the **Points and Turns buttons** and the
@@ -809,7 +822,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   teams (`eliminate_units`, `eliminate_turns`) and set a timeout per game.
 - **Test commands (#46):** debug builds take commands such as `[HELP]`, `[POS]`, `[GOTO x y]`, `[SELECT id]`, `[LOG]`,
   `[DEBRIS n]`, `[UNIT TYPE team]`, `[CARGO n]`, `[HITS n]`, `[RULES]`, `[RULE NAME 0/1]`, `[ENDTURN]`, `[CENTER id]`,
-  `[FILLCOMPLEX]`, `[BUGREPORT]` and `[RESEARCH]` (opens the Research Topics screen, #196). `[AUTOHIS]` (#165) is in all builds, see Attack history.
+  `[FILLCOMPLEX]`, `[BUGREPORT]`, `[RESEARCH]` (opens the Research Topics screen, #196) and `[MAKE TYPE]` (a unit at the
+  mouse that counts as made by a factory, for the Behavior defaults, #229). `[AUTOHIS]` (#165) is in all builds, see Attack history.
 - **Test saves (#47):** a library of test saves, plus a GUI test harness under Xvfb.
 - **Path searcher fuzz test:** `tools/pathfuzz`.
 - **Plans and results:** in `docs/plans` (ROADMAP, DEV-NOTES, plans and test results).

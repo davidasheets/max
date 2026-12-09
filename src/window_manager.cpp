@@ -116,12 +116,17 @@ static WindowInfo windows[WINDOW_COUNT] = {
     /* the drop-down button left of End Turn, as high as End Turn (72x21 at (390,2)-(461,22)); the four buttons of the
      * top bar share the room between the left panel and End Turn (items 200 and 201)
      */
-    WINDOW_ITEM(WINDOW_RECT(337, 2, 385, 22), WINDOW_WIDTH, 0, nullptr, WINDOW_CHECKLIST_BUTTON),
+    /* five buttons share the room between the left panel and End Turn (182 to 385, 3 pixels apart): Watch, Fast, Move,
+     * Tasks and Behavior (item 229), the last one wider for its caption
+     */
+    WINDOW_ITEM(WINDOW_RECT(296, 2, 331, 22), WINDOW_WIDTH, 0, nullptr, WINDOW_CHECKLIST_BUTTON),
     /* the Move Units button left of the checklist button */
-    WINDOW_ITEM(WINDOW_RECT(284, 2, 332, 22), WINDOW_WIDTH, 0, nullptr, WINDOW_MOVE_UNITS_BUTTON),
+    WINDOW_ITEM(WINDOW_RECT(258, 2, 293, 22), WINDOW_WIDTH, 0, nullptr, WINDOW_MOVE_UNITS_BUTTON),
     /* the Watch and Fast buttons left of Move Units */
-    WINDOW_ITEM(WINDOW_RECT(182, 2, 229, 22), WINDOW_WIDTH, 0, nullptr, WINDOW_WATCH_AI_BUTTON),
-    WINDOW_ITEM(WINDOW_RECT(233, 2, 280, 22), WINDOW_WIDTH, 0, nullptr, WINDOW_FAST_AI_BUTTON)};
+    WINDOW_ITEM(WINDOW_RECT(182, 2, 217, 22), WINDOW_WIDTH, 0, nullptr, WINDOW_WATCH_AI_BUTTON),
+    WINDOW_ITEM(WINDOW_RECT(220, 2, 255, 22), WINDOW_WIDTH, 0, nullptr, WINDOW_FAST_AI_BUTTON),
+    /* the Behavior button right of Tasks, left of End Turn (item 229) */
+    WINDOW_ITEM(WINDOW_RECT(334, 2, 385, 22), WINDOW_WIDTH, 0, nullptr, WINDOW_BEHAVIOR_BUTTON)};
 
 void WindowManager_ResizeSimpleImage(ResourceID id, double scale) {
     uint8_t* resource = ResourceManager_LoadResource(id);
@@ -422,6 +427,7 @@ void WindowManager_ScaleWindows() {
         WindowManager_ScaleWindow(WINDOW_MOVE_UNITS_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_WATCH_AI_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_FAST_AI_BUTTON, scale);
+        WindowManager_ScaleWindow(WINDOW_BEHAVIOR_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_CENTER_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_PRE_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_DONE_BUTTON, scale);

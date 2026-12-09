@@ -33,6 +33,7 @@
 #include "autohistory.hpp"
 #include "autotransfer.hpp"
 #include "autounits.hpp"
+#include "behaviordefaults.hpp"
 #include "buildingsets.hpp"
 #include "constructorblocks.hpp"
 #include "constructorseries.hpp"
@@ -881,6 +882,14 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
             SentryFire_Clear();
         }
 
+        /* item 229: the default modes of new units; older saves start from the last defaults chosen */
+        if (extensions.contains("behavior_defaults")) {
+            BehaviorDefaults_LoadState(extensions["behavior_defaults"].dump());
+
+        } else {
+            BehaviorDefaults_Init();
+        }
+
         SaveLoad_LoadDisplayButtons(extensions.contains("display_buttons") ? &extensions["display_buttons"] : nullptr);
 
     } catch (const std::exception& e) {
@@ -1349,6 +1358,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["report_menu"] = nlohmann::json::parse(ReportMenu_SaveState());
             extensions["message_turns"] = nlohmann::json::parse(MessageManager_SaveTurns());
             extensions["sentry_buildings"] = nlohmann::json::parse(SentryFire_SaveState());
+            extensions["behavior_defaults"] = nlohmann::json::parse(BehaviorDefaults_SaveState());
             extensions["display_buttons"] =
                 nlohmann::json::parse(DisplayMemory_SaveState(GameManager_GetDisplayState()));
             /* units in the middle of an action continue after a load, see SaveLoad_LoadUnitStates() */

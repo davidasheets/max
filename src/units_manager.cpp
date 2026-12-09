@@ -35,6 +35,7 @@
 #include "autoplay.hpp"
 #include "autotransfer.hpp"
 #include "autounits.hpp"
+#include "behaviordefaults.hpp"
 #include "builder.hpp"
 #include "builderpickup.hpp"
 #include "buildmenu.hpp"
@@ -3550,6 +3551,9 @@ void UnitsManager_PerformAutoScout(UnitInfo* unit) {
 }
 
 void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
+    /* item 229: a new unit of a human player waits for orders for the first time: its default mode */
+    BehaviorDefaults_ApplyIfPending(unit);
+
     if (unit->GetUnitType() != ROAD && unit->GetUnitType() != WTRPLTFM) {
         switch (unit->GetOrderState()) {
             case ORDER_STATE_EXECUTING_ORDER: {
@@ -4046,6 +4050,9 @@ void UnitsManager_ProcessOrderClear(UnitInfo* unit) {
 }
 
 void UnitsManager_ProcessOrderSentry(UnitInfo* unit) {
+    /* item 229: a new turret starts on sentry (UnitsManager_DeployUnit), its default mode is applied here */
+    BehaviorDefaults_ApplyIfPending(unit);
+
     if ((unit->flags & ANIMATED) && UnitsManager_TickEffects) {
         if (unit->GetImageIndex() + 1 <= unit->image_index_max) {
             unit->DrawSpriteFrame(unit->GetImageIndex() + 1);

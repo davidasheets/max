@@ -15936,6 +15936,62 @@
 			"it-IT": "Durante la scelta della fine di un percorso per un ingegnere, Maiusc + clic aggiunge la linea e la successiva inizia alla sua fine; il clic senza Maiusc sceglie l'ultima fine. L'ingegnere costruisce le linee una dopo l'altra. Non nelle partite in rete.",
 			"es-ES": "Al elegir el final de un camino para un ingeniero, Mayús + clic añade la línea y la siguiente empieza en su final; el clic sin Mayús elige el último final. El ingeniero construye las líneas una tras otra. No en partidas en red.",
 			"ru-RU": "При выборе конца пути для инженера Shift + щелчок добавляет линию, и следующая начинается с её конца; щелчок без Shift выбирает последний конец. Инженер строит линии одну за другой. Не в сетевой игре."
+		},
+		"df3c": {
+			"en-US": "Behavior",
+			"fr-FR": "Conduite",
+			"de-DE": "Verhalten",
+			"it-IT": "Condotta",
+			"es-ES": "Conducta",
+			"ru-RU": "Режимы"
+		},
+		"df3d": {
+			"en-US": "Behavior button",
+			"fr-FR": "Bouton Conduite",
+			"de-DE": "Verhalten-Knopf",
+			"it-IT": "Pulsante Condotta",
+			"es-ES": "Botón Conducta",
+			"ru-RU": "Кнопка «Режимы»"
+		},
+		"df3e": {
+			"en-US": "Yes: a Behavior button right of Tasks sets the mode that new units of each type start in (Auto, sentry), for each player.",
+			"fr-FR": "Oui : un bouton Conduite à droite de Tâches choisit le mode de départ des nouvelles unités de chaque type (Auto, sentinelle), pour chaque joueur.",
+			"de-DE": "Ja: Ein Verhalten-Knopf rechts von Aufgaben legt fest, in welchem Modus neue Einheiten jedes Typs starten (Auto, Wache), für jeden Spieler.",
+			"it-IT": "Sì: un pulsante Condotta a destra di Compiti sceglie la modalità iniziale delle nuove unità di ogni tipo (Auto, sentinella), per ogni giocatore.",
+			"es-ES": "Sí: un botón Conducta a la derecha de Tareas elige el modo en que empiezan las nuevas unidades de cada tipo (Auto, centinela), para cada jugador.",
+			"ru-RU": "Да: кнопка «Режимы» справа от «Задач» задаёт режим, в котором начинают новые юниты каждого типа (Авто, дозор), для каждого игрока."
+		},
+		"df3f": {
+			"en-US": "Wait",
+			"fr-FR": "Attendre",
+			"de-DE": "Warten",
+			"it-IT": "Attendi",
+			"es-ES": "Esperar",
+			"ru-RU": "Ждать"
+		},
+		"df40": {
+			"en-US": "Sentry units",
+			"fr-FR": "Sentinelle unités",
+			"de-DE": "Wache Einheiten",
+			"it-IT": "Sentinella unità",
+			"es-ES": "Centinela unidades",
+			"ru-RU": "Дозор: юниты"
+		},
+		"df41": {
+			"en-US": "Sentry buildings",
+			"fr-FR": "Sentinelle bâtiments",
+			"de-DE": "Wache Gebäude",
+			"it-IT": "Sentinella edifici",
+			"es-ES": "Centinela edificios",
+			"ru-RU": "Дозор: здания"
+		},
+		"df42": {
+			"en-US": "Sentry both",
+			"fr-FR": "Sentinelle les deux",
+			"de-DE": "Wache beide",
+			"it-IT": "Sentinella entrambi",
+			"es-ES": "Centinela ambos",
+			"ru-RU": "Дозор: всё"
 		}
 	}
 }

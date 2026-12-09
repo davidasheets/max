@@ -32,6 +32,7 @@
 #include <vector>
 
 #include "access.hpp"
+#include "behaviordefaults.hpp"
 #include "bugreport.hpp"
 #include "cargo.hpp"
 #include "complex.hpp"
@@ -158,7 +159,7 @@ void DebugCommands_Help() {
     DebugCommands_Message(
         "Test commands: [POS (x y)] [GOTO x y] [SELECT id] [LOG] [DEBRIS n] [DEBRISL n] [UNIT TYPE team] [CARGO n] "
         "[HITS n] [RULE name 0/1] [RULES] [ENDTURN] [SURVEY x y r] [MARKS] [FILLCOMPLEX] [CENTER id] [BUGREPORT] "
-        "[RESEARCH]");
+        "[RESEARCH] [MAKE TYPE]");
 }
 
 void DebugCommands_Pos(const Point* given = nullptr) {
@@ -282,7 +283,7 @@ void DebugCommands_Center(int32_t id) {
          ++it) {
         UnitInfo* unit = it->Get();
 
-        if (unit->GetId() == id) {
+        if (unit->GetId() == static_cast<uint32_t>(id)) {
             GameManager_UpdateMainMapView(MAP_VIEW_CENTER, unit->grid_x, unit->grid_y);
             GameManager_UpdateDrawBounds();
             DebugCommands_Message(std::format("Centered on {} at {},{} (shown as {},{}).", DebugCommands_UnitName(unit),
@@ -401,7 +402,7 @@ void DebugCommands_Debris(ResourceID type, int32_t amount) {
                                       rubble->storage, square.x, square.y, square.x + 1, square.y + 1));
 }
 
-void DebugCommands_Unit(const std::string& name, int32_t team) {
+void DebugCommands_Unit(const std::string& name, int32_t team, bool made = false) {
     if (!DebugCommands_IsMouseOnMap()) {
         DebugCommands_Message("The mouse is not on the map.");
 
@@ -426,6 +427,25 @@ void DebugCommands_Unit(const std::string& name, int32_t team) {
 
     GameManager_DeployUnit(static_cast<uint16_t>(team), type, square.x, square.y);
     GameManager_UpdateDrawBounds();
+
+    /* [MAKE TYPE]: the unit counts as made by a factory or a builder, it gets the team's default mode of its type
+     * (item 229) when it first waits for orders
+     */
+    if (made) {
+        UnitInfo* newest = nullptr;
+
+        for (SmartList<UnitInfo>* list :
+             {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits, &UnitsManager_StationaryUnits}) {
+            for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+                if ((*it).team == team && (*it).GetUnitType() == type && (*it).grid_x == square.x &&
+                    (*it).grid_y == square.y && (!newest || (*it).GetId() > newest->GetId())) {
+                    newest = it->Get();
+                }
+            }
+        }
+
+        BehaviorDefaults_MarkNew(newest);
+    }
 
     DebugCommands_Message(std::format("{} for team {} at {},{} (shown as {},{}).", name, team, square.x, square.y,
                                       square.x + 1, square.y + 1));
@@ -508,8 +528,9 @@ bool DebugCommands_Process(const std::string& text) {
 
     const std::string& command = tokens[0];
     static const std::vector<std::string> commands = {
-        "HELP", "POS",   "GOTO",    "SELECT", "LOG",   "DEBRIS",      "DEBRISL", "UNIT",      "CARGO",    "HITS",
-        "RULE", "RULES", "ENDTURN", "SURVEY", "MARKS", "FILLCOMPLEX", "CENTER",  "BUGREPORT", "RESEARCH", "SERIES"};
+        "HELP",  "POS",         "GOTO",   "SELECT",    "LOG",      "DEBRIS",  "DEBRISL",
+        "UNIT",  "CARGO",       "HITS",   "RULE",      "RULES",    "ENDTURN", "SURVEY",
+        "MARKS", "FILLCOMPLEX", "CENTER", "BUGREPORT", "RESEARCH", "SERIES",  "MAKE"};
 
     if (std::find(commands.begin(), commands.end(), command) == commands.end()) {
         /* the cheat codes and anything else */
@@ -565,6 +586,9 @@ bool DebugCommands_Process(const std::string& text) {
         }
 
         DebugCommands_Unit(tokens[1], team);
+
+    } else if (command == "MAKE" && tokens.size() > 1) {
+        DebugCommands_Unit(tokens[1], GameManager_PlayerTeam, true);
 
     } else if (command == "CARGO" && has_a) {
         DebugCommands_Cargo(a);

@@ -34,6 +34,7 @@
 #include "autohistory.hpp"
 #include "autoplay.hpp"
 #include "autoplayvision.hpp"
+#include "behaviordefaults.hpp"
 #include "builder.hpp"
 #include "buildmenu.hpp"
 #include "cargo.hpp"
@@ -3934,6 +3935,9 @@ void UnitInfo::SpawnNewUnit() {
             factory_unit = UnitsManager_DeployUnit(GetConstructedUnitType(), team, GetComplex(), position_x, position_y,
                                                    0, false, true);
 
+            /* item 229: the new unit starts in the player's default mode of its type once it is out */
+            BehaviorDefaults_MarkNew(factory_unit.Get());
+
             factory_unit->SetParent(this);
             factory_unit->SetOrder(ORDER_IDLE);
             factory_unit->SetOrderState(ORDER_STATE_STORE);
@@ -4004,6 +4008,9 @@ void UnitInfo::SpawnNewUnit() {
                 auto_rb ? AutoRoadBridge_GetTypeForSquare(site.x, site.y) : GetConstructedUnitType();
 
             utility_unit = UnitsManager_DeployUnit(first_type, team, nullptr, site.x, site.y, 0, false, true);
+
+            /* item 229: the new building starts in the player's default mode of its type once it is up */
+            BehaviorDefaults_MarkNew(utility_unit.Get());
 
             /* a block of roads or platforms (items 152, 153, 186/187) is four units, one on each square of the site */
             if (is_block) {

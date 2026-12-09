@@ -38,6 +38,7 @@
 #include "autohistory.hpp"
 #include "autotransfer.hpp"
 #include "autounits.hpp"
+#include "behaviordefaults.hpp"
 #include "buildmenu.hpp"
 #include "buildingsets.hpp"
 #include "waypoints.hpp"
@@ -520,6 +521,7 @@ void Ai_Init() {
     ControlGroups_Clear();
     FactoryRally_Clear();
     SentryFire_Clear();
+    BehaviorDefaults_Init();
     AutoTransfer_Clear();
     ConstructorSeries_Clear();
     AutoRoadBridge_Clear();

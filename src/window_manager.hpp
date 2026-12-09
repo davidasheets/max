@@ -98,6 +98,8 @@ enum {
     /* the Watch and Fast buttons of the computer turns left of Move Units (items 200 and 201) */
     WINDOW_WATCH_AI_BUTTON,
     WINDOW_FAST_AI_BUTTON,
+    /* the Behavior button right of Tasks (item 229) */
+    WINDOW_BEHAVIOR_BUTTON,
     WINDOW_COUNT
 };
 

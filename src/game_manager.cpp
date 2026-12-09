@@ -40,6 +40,7 @@
 #include "autohistory.hpp"
 #include "autoplay.hpp"
 #include "autounits.hpp"
+#include "behaviordefaults.hpp"
 #include "bugreport.hpp"
 #include "builderpickup.hpp"
 #include "buildingsets.hpp"
@@ -157,6 +158,8 @@
 /* the Watch and Fast buttons of the computer turns left of Move Units, see the AI turn buttons section */
 #define MENU_GUI_ITEM_WATCH_AI_BUTTON 29
 #define MENU_GUI_ITEM_FAST_AI_BUTTON 30
+/* the Behavior button right of Tasks (item 229), see the behavior section */
+#define MENU_GUI_ITEM_BEHAVIOR_BUTTON 31
 
 #define MENU_DISPLAY_CONTROL_COORDINATES 0
 #define MENU_DISPLAY_CONTROL_UNIT_DESCRIPTION 1
@@ -356,6 +359,7 @@ static struct MenuGuiItem GameManager_MenuItems[] = {
     MENU_GUI_ITEM_DEF(WINDOW_MOVE_UNITS_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
     MENU_GUI_ITEM_DEF(WINDOW_WATCH_AI_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
     MENU_GUI_ITEM_DEF(WINDOW_FAST_AI_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
+    MENU_GUI_ITEM_DEF(WINDOW_BEHAVIOR_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
 };
 
 static Point GameManager_MenuItemLabelOffsets[] = {
@@ -508,6 +512,19 @@ static bool CycleFilter_IsMouseOverPanel(int32_t x, int32_t y);
 static void CycleFilter_SelectRow(int32_t row);
 static constexpr int32_t CycleFilter_KeyRow{0x2200};
 static void GameManager_MenuClickChecklistButton();
+/* item 229: the Behavior button and panel, see the behavior section; the key values of its lines and modes */
+static constexpr int32_t Behavior_KeyRow{0x2300};
+static constexpr int32_t Behavior_KeyMode{0x2340};
+static void Behavior_ClosePanel();
+static bool Behavior_IsPanelOpen();
+static bool Behavior_IsMouseOverPanel(int32_t x, int32_t y);
+static void Behavior_SelectKind(int32_t kind);
+static void Behavior_SelectMode(int32_t index);
+static void Behavior_UpdateButton();
+static void Behavior_CreateButton(int32_t index);
+static void Behavior_Toggle();
+static void Behavior_RedrawPanel();
+static bool Behavior_IsOn();
 static void MoveUnits_CreateButton(int32_t index);
 static void MoveUnits_UpdateButton();
 static void AiButtons_CreateButton(int32_t index);
@@ -4513,6 +4530,7 @@ void GameManager_ResetRenderState() {
     GameManager_DeinitPopupButtons(false);
     Checklist_ClosePanel();
     CycleFilter_ClosePanel();
+    Behavior_ClosePanel();
     GameManager_ManagePlayerAction();
     MessageManager_ClearMessageBox();
 }
@@ -6048,6 +6066,9 @@ void GameManager_MenuClickPreferencesButton() {
 
     /* and the Watch and Fast buttons (items 200 and 201) */
     AiButtons_UpdateButtons();
+
+    /* and the Behavior button (item 229) */
+    Behavior_UpdateButton();
 
     GameManager_EnableMainMenu(&*GameManager_SelectedUnit);
 }
@@ -8367,6 +8388,7 @@ void GameManager_DisableMainMenu() {
     /* a dialog or menu opens: the Tasks panel closes */
     Checklist_ClosePanel();
     CycleFilter_ClosePanel();
+    Behavior_ClosePanel();
 
     if (GameManager_IsMainMenuEnabled) {
         GameManager_MenuDeleteFlic();
@@ -8575,6 +8597,18 @@ void GameManager_ProcessKey() {
         key = -1;
     }
 
+    /* the lines and the modes of the Behavior panel (item 229) */
+    if (key >= Behavior_KeyRow && key < Behavior_KeyRow + BEHAVIOR_KIND_COUNT) {
+        Behavior_SelectKind(key - Behavior_KeyRow);
+
+        key = -1;
+
+    } else if (key >= Behavior_KeyMode && key < Behavior_KeyMode + BEHAVIOR_MODE_COUNT) {
+        Behavior_SelectMode(key - Behavior_KeyMode);
+
+        key = -1;
+    }
+
     /* item 174: multi-select cycle filter popup rows */
     if (key >= CycleFilter_KeyRow && key < CycleFilter_KeyRow + CYCLE_CATEGORY_COUNT) {
         CycleFilter_SelectRow(key - CycleFilter_KeyRow);
@@ -8680,6 +8714,8 @@ void GameManager_ProcessKey() {
 
             } else if (Checklist_IsPanelOpen()) {
                 Checklist_ClosePanel();
+            } else if (Behavior_IsPanelOpen()) {
+                Behavior_ClosePanel();
             } else if (CycleFilter_IsPanelOpen()) {
                 CycleFilter_ClosePanel();
                 CycleFilter_ClosePanel();
@@ -8938,6 +8974,10 @@ void GameManager_ProcessKey() {
 
         case 1000 + WINDOW_CHECKLIST_BUTTON: {
             GameManager_MenuClickChecklistButton();
+        } break;
+
+        case 1000 + WINDOW_BEHAVIOR_BUTTON: {
+            Behavior_Toggle();
         } break;
 
         case 1000 + WINDOW_MOVE_UNITS_BUTTON: {
@@ -9894,7 +9934,8 @@ void GameManager_ProcessInput() {
 
     /* the open checklist panel: its lines are buttons, the cursor is the hand and the map under them gets no click */
     const bool is_over_checklist = Checklist_IsMouseOverPanel(GameManager_MouseX, GameManager_MouseY) ||
-                                   CycleFilter_IsMouseOverPanel(GameManager_MouseX, GameManager_MouseY);
+                                   CycleFilter_IsMouseOverPanel(GameManager_MouseX, GameManager_MouseY) ||
+                                   Behavior_IsMouseOverPanel(GameManager_MouseX, GameManager_MouseY);
 
     if (is_over_checklist) {
         window_index = WINDOW_MAIN_WINDOW;
@@ -12484,7 +12525,8 @@ static Button* GameManager_CreateTopBarButton(WindowInfo* window, const char* ca
 
     const auto font = Text_GetFont();
 
-    Text_SetFont(GNW_TEXT_FONT_5);
+    /* the small capitals: five captions share the room between the left panel and End Turn (item 229) */
+    Text_SetFont(GNW_TEXT_FONT_2);
     button->SetCaption(caption, 0, 0, FontColor(0xA0, 0xA2, 0xE6), FontColor(0xA0, 0xA2, 0xE6));
     Text_SetFont(font);
 
@@ -12799,8 +12841,9 @@ static void Checklist_OpenPanel() {
  * is: it is called when the main menu is enabled again.
  */
 void GameManager_RedrawTopBarButtons() {
-    for (const int32_t index : {MENU_GUI_ITEM_MOVE_UNITS_BUTTON, MENU_GUI_ITEM_CHECKLIST_BUTTON,
-                                MENU_GUI_ITEM_WATCH_AI_BUTTON, MENU_GUI_ITEM_FAST_AI_BUTTON}) {
+    for (const int32_t index :
+         {MENU_GUI_ITEM_MOVE_UNITS_BUTTON, MENU_GUI_ITEM_CHECKLIST_BUTTON, MENU_GUI_ITEM_WATCH_AI_BUTTON,
+          MENU_GUI_ITEM_FAST_AI_BUTTON, MENU_GUI_ITEM_BEHAVIOR_BUTTON}) {
         if (GameManager_MenuItems[index].button != nullptr) {
             WindowInfo* const window = WindowManager_GetWindow(GameManager_MenuItems[index].wid);
             Rect bounds = window->window;
@@ -12814,6 +12857,8 @@ void GameManager_RedrawTopBarButtons() {
 
         win_draw_rect(map->id, &GameManager_CycleFilterPanel.bounds);
     }
+
+    Behavior_RedrawPanel();
 
     if (GameManager_ChecklistPanel.open) {
         WindowInfo* const map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
@@ -12838,6 +12883,9 @@ void Checklist_Toggle() {
         CycleFilter_ClosePanel();
 
     } else {
+        /* the Behavior panel drops down at the same place */
+        Behavior_ClosePanel();
+
         ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
         Checklist_OpenPanel();
     }
@@ -12931,6 +12979,369 @@ static void Checklist_UpdateButton() {
                     1};
 
             GameManager_ChecklistButtonBackground->Write(screen);
+            win_draw_rect(screen->id, &bounds);
+        }
+    }
+}
+
+/* ---- item 229: the Behavior button and panel ----
+ *
+ * A button of the top bar right of Tasks opens a panel under it with a line per unit type that has modes (the type's
+ * name left, its default mode right, see behaviordefaults.hpp); a click on a line opens a second column right of the
+ * panel (left of it where there is no room) with the modes of the type, the default marked as pressed; a click on a
+ * mode makes it the default of the player's team for new units of the type. The panel is made like the Tasks panel:
+ * lines drawn from the pictures of End Turn, as buttons whose clicks come back as key values (GameManager_ProcessKey).
+ */
+struct BehaviorPanel {
+    bool open{false};
+    Button* buttons[BEHAVIOR_KIND_COUNT]{};
+    Rect bounds{};
+    /* the type whose modes show, -1 for none */
+    int32_t kind{-1};
+    Button* mode_buttons[BEHAVIOR_MODE_COUNT]{};
+    BehaviorMode modes[BEHAVIOR_MODE_COUNT]{};
+    int32_t mode_count{0};
+    Rect mode_bounds{};
+};
+
+static struct BehaviorPanel GameManager_BehaviorPanel;
+/* the top bar as it is behind the Behavior button, to put back when it is switched off */
+static std::unique_ptr<Image> GameManager_BehaviorButtonBackground;
+
+static bool Behavior_IsOn() {
+    return BehaviorDefaults_IsAvailable() && ResourceManager_GetSettings()->GetNumericValue("behavior_button", 1) != 0;
+}
+
+/* a line of the panel: \p left at the left, \p right at the right (may be empty), in the style of the Tasks lines */
+static void Behavior_DrawRowImage(std::vector<uint8_t>& image, int32_t width, int32_t height, bool down,
+                                  const char* left, const char* right) {
+    const FontColor color(0xA0, 0xA2, 0xE6);
+    const int32_t text_y = (height - Text_GetHeight()) / 2;
+    WindowInfo window{};
+
+    GameManager_DrawTopBarImage(image, width, height, down);
+
+    window.buffer = image.data();
+    window.width = width;
+
+    Text_TextLine(&window, left, Checklist_TextMargin, text_y, width, false, color);
+
+    if (right && right[0]) {
+        const int32_t right_width = Text_GetWidth(right);
+
+        Text_TextLine(&window, right, width - Checklist_TextMargin - right_width, text_y, right_width + 2, false,
+                      color);
+    }
+}
+
+static Button* Behavior_MakeRowButton(int32_t ulx, int32_t uly, int32_t width, int32_t height, bool pressed,
+                                      const char* left, const char* right, int32_t key) {
+    WindowInfo* const map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    std::vector<uint8_t> image;
+    Button* const button = new (std::nothrow) Button(ulx, uly, width, height);
+
+    if (button == nullptr) {
+        return nullptr;
+    }
+
+    Behavior_DrawRowImage(image, width, height, pressed, left, right);
+    button->CopyUp(image.data());
+    Behavior_DrawRowImage(image, width, height, true, left, right);
+    button->CopyDown(image.data());
+
+    button->SetFlags(0x20);
+    button->SetRValue(key);
+    button->SetPValue(GNW_INPUT_PRESS + key);
+    button->RegisterButton(map->id);
+    button->Enable();
+
+    return button;
+}
+
+static void Behavior_DeleteModeButtons() {
+    BehaviorPanel& panel = GameManager_BehaviorPanel;
+
+    for (auto& button : panel.mode_buttons) {
+        delete button;
+        button = nullptr;
+    }
+
+    panel.mode_count = 0;
+    panel.mode_bounds = {};
+}
+
+/* creates the lines of the panel and, with a type picked, its column of modes */
+static void Behavior_BuildButtons() {
+    BehaviorPanel& panel = GameManager_BehaviorPanel;
+    WindowInfo* const map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const int32_t row_height = Checklist_GetRowHeight();
+    const int32_t width = panel.bounds.lrx - panel.bounds.ulx + 1;
+    const auto font = Text_GetFont();
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    for (int32_t kind = 0; kind < BEHAVIOR_KIND_COUNT; ++kind) {
+        delete panel.buttons[kind];
+
+        panel.buttons[kind] =
+            Behavior_MakeRowButton(panel.bounds.ulx, panel.bounds.uly + kind * row_height, width, row_height,
+                                   kind == panel.kind, BehaviorDefaults_GetKindName(static_cast<BehaviorKind>(kind)),
+                                   BehaviorDefaults_GetModeName(BehaviorDefaults_GetMode(
+                                       GameManager_PlayerTeam, static_cast<BehaviorKind>(kind))),
+                                   Behavior_KeyRow + kind);
+    }
+
+    Behavior_DeleteModeButtons();
+
+    if (panel.kind >= 0) {
+        const BehaviorKind kind = static_cast<BehaviorKind>(panel.kind);
+        const BehaviorMode current = BehaviorDefaults_GetMode(GameManager_PlayerTeam, kind);
+        int32_t mode_width = 0;
+
+        panel.mode_count = BehaviorDefaults_GetModes(kind, panel.modes);
+
+        for (int32_t index = 0; index < panel.mode_count; ++index) {
+            mode_width = std::max(mode_width, Text_GetWidth(BehaviorDefaults_GetModeName(panel.modes[index])));
+        }
+
+        mode_width += 2 * Checklist_TextMargin;
+
+        int32_t ulx = panel.bounds.lrx + 3;
+        int32_t uly = panel.bounds.uly + panel.kind * row_height;
+
+        /* no room right of the panel: left of it */
+        if (ulx + mode_width - 1 > map->window.lrx) {
+            ulx = panel.bounds.ulx - 3 - mode_width;
+        }
+
+        if (uly + panel.mode_count * row_height - 1 > map->window.lry) {
+            uly = map->window.lry - panel.mode_count * row_height + 1;
+        }
+
+        for (int32_t index = 0; index < panel.mode_count; ++index) {
+            panel.mode_buttons[index] = Behavior_MakeRowButton(
+                ulx, uly + index * row_height, mode_width, row_height, panel.modes[index] == current,
+                BehaviorDefaults_GetModeName(panel.modes[index]), "", Behavior_KeyMode + index);
+        }
+
+        panel.mode_bounds = {ulx, uly, ulx + mode_width - 1, uly + panel.mode_count * row_height - 1};
+    }
+
+    Text_SetFont(font);
+
+    win_draw_rect(map->id, &panel.bounds);
+
+    if (panel.mode_count > 0) {
+        win_draw_rect(map->id, &panel.mode_bounds);
+    }
+}
+
+/* closes the panel; the map under it is drawn again */
+static void Behavior_ClosePanel() {
+    BehaviorPanel& panel = GameManager_BehaviorPanel;
+
+    if (!panel.open) {
+        return;
+    }
+
+    panel.open = false;
+    panel.kind = -1;
+
+    for (auto& button : panel.buttons) {
+        delete button;
+        button = nullptr;
+    }
+
+    Behavior_DeleteModeButtons();
+
+    if (GameManager_DisplayControlsInitialized) {
+        GameManager_UpdateDrawBounds();
+    }
+}
+
+/* opens the panel under the Behavior button, its right edge at the button's when there is no room to the right */
+static void Behavior_OpenPanel() {
+    BehaviorPanel& panel = GameManager_BehaviorPanel;
+    WindowInfo* const map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    WindowInfo* const end_turn = WindowManager_GetWindow(WINDOW_ENDTURN_BUTTON);
+    WindowInfo* const behavior_button = WindowManager_GetWindow(WINDOW_BEHAVIOR_BUTTON);
+    const int32_t row_height = Checklist_GetRowHeight();
+    const auto font = Text_GetFont();
+    int32_t name_width = 0;
+    int32_t mode_width = 0;
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    for (int32_t kind = 0; kind < BEHAVIOR_KIND_COUNT; ++kind) {
+        name_width = std::max(name_width, Text_GetWidth(BehaviorDefaults_GetKindName(static_cast<BehaviorKind>(kind))));
+    }
+
+    for (int32_t mode = 0; mode < BEHAVIOR_MODE_COUNT; ++mode) {
+        mode_width = std::max(mode_width, Text_GetWidth(BehaviorDefaults_GetModeName(static_cast<BehaviorMode>(mode))));
+    }
+
+    Text_SetFont(font);
+
+    const int32_t width = Checklist_TextMargin + name_width + 12 + mode_width + Checklist_TextMargin;
+    const int32_t height = BEHAVIOR_KIND_COUNT * row_height;
+    int32_t ulx = behavior_button->window.ulx;
+    int32_t uly = end_turn->window.lry + 2;
+
+    if (ulx + width - 1 > map->window.lrx) {
+        ulx = map->window.lrx - width + 1;
+    }
+
+    ulx = std::max(ulx, static_cast<int32_t>(map->window.ulx));
+
+    if (uly + height > map->window.lry) {
+        uly = map->window.lry - height;
+    }
+
+    panel.bounds = {ulx, uly, ulx + width - 1, uly + height - 1};
+    panel.open = true;
+    panel.kind = -1;
+
+    Behavior_BuildButtons();
+}
+
+static void Behavior_Toggle() {
+    if (GameManager_BehaviorPanel.open) {
+        Behavior_ClosePanel();
+
+    } else {
+        /* the Tasks panel drops down at the same place */
+        Checklist_ClosePanel();
+        CycleFilter_ClosePanel();
+
+        ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
+        Behavior_OpenPanel();
+    }
+}
+
+/* the click on a line of the panel: the modes of its type show (a second click hides them) */
+static void Behavior_SelectKind(int32_t kind) {
+    BehaviorPanel& panel = GameManager_BehaviorPanel;
+
+    if (!panel.open || kind < 0 || kind >= BEHAVIOR_KIND_COUNT) {
+        return;
+    }
+
+    ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
+
+    if (panel.mode_count > 0) {
+        /* the column of modes of the type picked before is drawn over by the map */
+        GameManager_UpdateDrawBounds();
+    }
+
+    panel.kind = panel.kind == kind ? -1 : kind;
+
+    Behavior_BuildButtons();
+}
+
+/* the click on a mode: the default of the type for the player's team */
+static void Behavior_SelectMode(int32_t index) {
+    BehaviorPanel& panel = GameManager_BehaviorPanel;
+
+    if (!panel.open || panel.kind < 0 || index < 0 || index >= panel.mode_count) {
+        return;
+    }
+
+    ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
+
+    BehaviorDefaults_SetMode(GameManager_PlayerTeam, static_cast<BehaviorKind>(panel.kind), panel.modes[index]);
+
+    GameManager_UpdateDrawBounds();
+
+    panel.kind = -1;
+
+    Behavior_BuildButtons();
+}
+
+static bool Behavior_IsPanelOpen() { return GameManager_BehaviorPanel.open; }
+
+static bool Behavior_IsMouseOverPanel(int32_t x, int32_t y) {
+    const BehaviorPanel& panel = GameManager_BehaviorPanel;
+    const auto inside = [x, y](const Rect& bounds) {
+        return x >= bounds.ulx && x <= bounds.lrx && y >= bounds.uly && y <= bounds.lry;
+    };
+
+    return panel.open && (inside(panel.bounds) || (panel.mode_count > 0 && inside(panel.mode_bounds)));
+}
+
+static void Behavior_RedrawPanel() {
+    const BehaviorPanel& panel = GameManager_BehaviorPanel;
+
+    if (panel.open) {
+        WindowInfo* const map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+        Rect bounds = panel.bounds;
+
+        win_draw_rect(map->id, &bounds);
+
+        if (panel.mode_count > 0) {
+            bounds = panel.mode_bounds;
+
+            win_draw_rect(map->id, &bounds);
+        }
+    }
+}
+
+static void Behavior_CreateButton(int32_t index) {
+    MenuGuiItem& item = GameManager_MenuItems[index];
+    WindowInfo* const window = WindowManager_GetWindow(item.wid);
+    WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
+    const int32_t width = window->window.lrx - window->window.ulx + 1;
+    const int32_t height = window->window.lry - window->window.uly + 1;
+
+    /* taken once per game screen, see Checklist_CreateButton */
+    if (!GameManager_BehaviorButtonBackground) {
+        GameManager_BehaviorButtonBackground =
+            std::make_unique<Image>(window->window.ulx, window->window.uly, width, height);
+        GameManager_BehaviorButtonBackground->Copy(screen);
+    }
+
+    delete item.button;
+
+    item.button = GameManager_CreateTopBarButton(window, _(df3c));
+
+    if (item.button == nullptr) {
+        return;
+    }
+
+    item.button->SetRValue(1000 + item.wid);
+    item.button->SetPValue(GNW_INPUT_PRESS + item.wid);
+    item.button->RegisterButton(window->id);
+
+    if (!GameManager_IsMainMenuEnabled && GameManager_DisplayControlsInitialized) {
+        item.button->Disable();
+    }
+}
+
+/* Creates or removes the Behavior button when the setting changed; a removed button closes the panel. */
+static void Behavior_UpdateButton() {
+    if (!GameManager_DisplayControlsInitialized) {
+        return;
+    }
+
+    MenuGuiItem& item = GameManager_MenuItems[MENU_GUI_ITEM_BEHAVIOR_BUTTON];
+
+    if (Behavior_IsOn() && item.button == nullptr) {
+        Behavior_CreateButton(MENU_GUI_ITEM_BEHAVIOR_BUTTON);
+
+    } else if (!Behavior_IsOn() && item.button != nullptr) {
+        Behavior_ClosePanel();
+
+        WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
+
+        delete item.button;
+        item.button = nullptr;
+
+        if (GameManager_BehaviorButtonBackground) {
+            Rect bounds = {
+                GameManager_BehaviorButtonBackground->GetULX(), GameManager_BehaviorButtonBackground->GetULY(),
+                GameManager_BehaviorButtonBackground->GetULX() + GameManager_BehaviorButtonBackground->GetWidth() - 1,
+                GameManager_BehaviorButtonBackground->GetULY() + GameManager_BehaviorButtonBackground->GetHeight() - 1};
+
+            GameManager_BehaviorButtonBackground->Write(screen);
             win_draw_rect(screen->id, &bounds);
         }
     }
@@ -13153,7 +13564,7 @@ static void AiButtons_CreateButton(int32_t index) {
     {
         const auto font = Text_GetFont();
 
-        Text_SetFont(GNW_TEXT_FONT_5);
+        Text_SetFont(GNW_TEXT_FONT_2);
         item.button->SetCaption(is_watch ? _(df29) : _(df2a), 0, 0, FontColor(0xA0, 0xA2, 0xE6),
                                 FontColor(COLOR_GREEN, COLOR_GREEN, COLOR_BLACK));
         Text_SetFont(font);
@@ -13325,6 +13736,14 @@ void GameManager_MenuInitButtons(bool mode) {
         if (i == MENU_GUI_ITEM_MOVE_UNITS_BUTTON) {
             if (mode && MoveUnits_IsOn()) {
                 MoveUnits_CreateButton(i);
+            }
+
+            continue;
+        }
+
+        if (i == MENU_GUI_ITEM_BEHAVIOR_BUTTON) {
+            if (mode && Behavior_IsOn()) {
+                Behavior_CreateButton(i);
             }
 
             continue;
@@ -13642,8 +14061,10 @@ void GameManager_MenuDeinitDisplayControls() {
         Gamemanager_TurnOverviewPage = 0;
         Checklist_ClosePanel();
         CycleFilter_ClosePanel();
+        Behavior_ClosePanel();
         GameManager_ChecklistButtonBackground.reset();
         GameManager_MoveUnitsButtonBackground.reset();
+        GameManager_BehaviorButtonBackground.reset();
         GameManager_AiButtonBackgrounds[0].reset();
         GameManager_AiButtonBackgrounds[1].reset();
 

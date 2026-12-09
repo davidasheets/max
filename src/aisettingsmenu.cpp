@@ -2138,6 +2138,7 @@ std::vector<SettingsPage> ControlsModel_MakePages() {
           SettingsRow_Switch("end_turn_checklist", 1, SETTINGS_TEXT(de14), SETTINGS_TEXT(dda1)),
           SettingsRow_Switch("move_units_button", 1, SETTINGS_TEXT(dddd), SETTINGS_TEXT(ddde)),
           SettingsRow_Switch("ai_turn_buttons", 1, SETTINGS_TEXT(df33), SETTINGS_TEXT(df34)),
+          SettingsRow_Switch("behavior_button", 1, SETTINGS_TEXT(df3d), SETTINGS_TEXT(df3e)),
           SettingsRow_Switch("wheel_scrolls_lists", 1, SETTINGS_TEXT(de40), SETTINGS_TEXT(de41)),
           SettingsRow_Switch("random_map_button", 1, SETTINGS_TEXT(de7e), SETTINGS_TEXT(de7f)),
           SettingsRow_Switch("map_editor_button", 1, SETTINGS_TEXT(de80), SETTINGS_TEXT(de81)),

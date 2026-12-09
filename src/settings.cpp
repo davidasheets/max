@@ -271,6 +271,8 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"end_turn_checklist", {1, "PREFERENCES"}},
     {"end_turn_confirm", {0, "PREFERENCES"}},
     {"move_units_button", {1, "PREFERENCES"}},
+    {"behavior_button", {1, "PREFERENCES"}},
+    {"behavior_defaults", {std::string("{}"), "PREFERENCES"}},
     {"follow_button", {1, "PREFERENCES"}},
     {"follow_line", {1, "PREFERENCES"}},
     {"factory_rally", {1, "PREFERENCES"}},
