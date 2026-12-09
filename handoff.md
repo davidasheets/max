@@ -1,4 +1,4 @@
-# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-09 14:05
+# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-09 14:08
 
 For a new Claude session picking up David's work. Read this first, then `docs/plans/ROADMAP.md` (the master list of
 items, done and open) and `changes.md` (every change of the fork against the original game, by topic).
@@ -198,6 +198,9 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - **Set R:** 225 economy bottleneck rules, 226 builder safety, 227 hold rich ground.
 - **234 (Set U)** Behavior panel: Shift + picking a mode applies it to all existing units of that kind, with an
   "APPLY TO ALL" cursor while Shift is held (player-only, no AI change).
+- **235 (Set U, bug)** a unit finished but still waiting in its factory ignores a Behavior default changed before it is
+  placed (stays waiting instead of e.g. auto survey); likely `BehaviorDefaults_ApplyIfPending` runs while it is still
+  inside and uses up the pending mark with the old mode.
 - **193** context-aware "Auto" AI and map-adaptive loadouts; **126** test plan 6 (difficulty ladder, crash sweep, save
   and load round trips).
 - The "Evolved" preset from the evolution results (section 3) is still to be confirmed and added.
