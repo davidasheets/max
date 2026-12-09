@@ -1,4 +1,4 @@
-# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-09 14:17
+# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-09 18:43
 
 For a new Claude session picking up David's work. Read this first, then `docs/plans/ROADMAP.md` (the master list of
 items, done and open) and `changes.md` (every change of the fork against the original game, by topic).
@@ -207,6 +207,9 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
   Update (report 030, turn 158): in 028 it was really on Sentry units; set to Sentry both again and kept selected
   through the turn, it still fired at no seen building in range (status shows "Sentry (buildings)", 2/2 shots
   unused); `D:\Games\max-port-dev\bugreports\030`.
+- **237 (Set V, bug)** random map generation screen: the seed field's right arrow opens the text box instead of
+  adding 1; arrows should step the seed, only a click in the middle opens text input, plus a new-random-seed button
+  to the left of the field.
 - **193** context-aware "Auto" AI and map-adaptive loadouts; **126** test plan 6 (difficulty ladder, crash sweep, save
   and load round trips).
 - The "Evolved" preset from the evolution results (section 3) is still to be confirmed and added.
