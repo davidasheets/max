@@ -723,7 +723,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     tasks only when one of them follows it: late-game computer turns about 3.6 times as fast as before #195.
   - since the klei1984/max merge the threat model's damage views keep their changes per block of 16 rows of a
     column and are not rebuilt when nothing changed, and their columns are summed term by term: about 11% faster on a
-    250-turn 144x144 game, with identical results (#233).
+    250-turn 144x144 game, with identical results (#233); the walk-across-danger mask of a path search is applied in one
+    sweep over the map: about 15% faster in all (#233).
 - **Fast computer turns:** see section 3.
 
 | Measured | Original | This version |

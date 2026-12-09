@@ -216,6 +216,9 @@ public:
     void MarkMineMapPoint(Point site);
     int8_t GetMineMapEntry(Point site);
 
+    /* The mine belief as columns, nullptr without one (item 233: AccessMap::ApplyPassMask reads it in one sweep). */
+    const int8_t* const* GetMineMap() const;
+
     /* Whether a walk may pass the site without stopping on it: fire hits a unit where its move ends, a mine as it
      * enters the site.
      */

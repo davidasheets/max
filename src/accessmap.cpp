@@ -298,11 +298,28 @@ static const std::vector<UnitInfo*>& AccessMap_GetKnownGroundCover(uint16_t team
     return cache.units;
 }
 
+/* AiPlayer::IsPassable() for every cell, in one sweep (item 233): a cell is closed where the damage reaches the unit's
+ * hits and a mine is suspected; without a mine belief every cell stays open.
+ */
 void AccessMap::ApplyPassMask(UnitInfo* unit, const int16_t* const* damage_potential_map, int32_t unit_hits) {
-    for (int32_t i = 0; i < m_size.x; ++i) {
-        for (int32_t j = 0; j < m_size.y; ++j) {
-            if (!AiPlayer_Teams[unit->team].IsPassable(damage_potential_map, unit_hits, Point(i, j))) {
-                (*this)(i, j) = 0;
+    const int8_t* const* const mine_map = AiPlayer_Teams[unit->team].GetMineMap();
+
+    if (!mine_map) {
+        return;
+    }
+
+    uint8_t* const dst = m_data.data();
+    const int32_t sx = m_size.x;
+    const int32_t sy = m_size.y;
+
+    for (int32_t i = 0; i < sx; ++i) {
+        const int16_t* const damage = damage_potential_map[i];
+        const int8_t* const mines = mine_map[i];
+        uint8_t* const col = dst + static_cast<size_t>(i) * sy;
+
+        for (int32_t j = 0; j < sy; ++j) {
+            if (damage[j] >= unit_hits && mines[j] > 0) {
+                col[j] = 0;
             }
         }
     }

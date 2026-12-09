@@ -3454,6 +3454,8 @@ void AiPlayer::SetMineMapEntry(int32_t grid_x, int32_t grid_y, int8_t value) {
     entry = value;
 }
 
+const int8_t* const* AiPlayer::GetMineMap() const { return mine_map; }
+
 int8_t AiPlayer::GetMineMapEntry(Point site) {
     int8_t result;
 
