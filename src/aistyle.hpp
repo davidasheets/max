@@ -66,7 +66,7 @@ void AiStyle_SetTeam(int32_t team, const std::optional<AiStyleConfig>& config);
 void AiStyle_ClearAll();
 [[nodiscard]] int32_t AiStyle_GetStyle(int32_t team);
 
-/* the style keeps \p strategy even where the map would rule it out (Air: aircraft reach every map) */
+/* the style keeps \p strategy even where the map would rule it out (Air: aircraft reach every map; Rush: tank horde) */
 [[nodiscard]] bool AiStyle_IsForcedStrategy(int32_t team, int32_t strategy);
 /* the percent the style puts on the weight of \p unit_type where the AI picks among units, 100 for no change */
 [[nodiscard]] int32_t AiStyle_GetUnitWeightPercent(int32_t team, ResourceID unit_type);

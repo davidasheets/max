@@ -74,7 +74,11 @@ int32_t AiStyle_GetStyle(int32_t team) {
 }
 
 bool AiStyle_IsForcedStrategy(int32_t team, int32_t strategy) {
-    return AiStyle_GetStyle(team) == AI_STYLE_AIR && strategy == AI_STRATEGY_AIR;
+    /* the map check gives tank horde only to an Average or better player on one large continent: a Rush keeps it on
+     * any map (its tanks still cannot cross water)
+     */
+    return (AiStyle_GetStyle(team) == AI_STYLE_AIR && strategy == AI_STRATEGY_AIR) ||
+           (AiStyle_GetStyle(team) == AI_STYLE_RUSH && strategy == AI_STRATEGY_TANK_HORDE);
 }
 
 int32_t AiStyle_GetUnitWeightPercent(int32_t team, ResourceID unit_type) {
