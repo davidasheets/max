@@ -52,6 +52,7 @@ void GameManager_GuiSwitchTeam(uint16_t team);
 /* the display buttons and the zoom as they are now, for the save file (item 132) */
 [[nodiscard]] DisplayMemoryState GameManager_GetDisplayState();
 bool GameManager_LoadGame(int32_t save_slot, Color* palette_buffer);
+uint16_t GameManager_GetUnitsChecksum();
 void GameManager_NotifyEvent(UnitInfo* unit, int32_t event);
 
 /* records that \p target was hit by \p attacker for the "under attack" marks of the minimap of its team, \p destroyed

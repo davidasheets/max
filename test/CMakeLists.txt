@@ -88,11 +88,13 @@ add_executable(
     aicommander.cpp
     ../src/aicommander_core.cpp
     ../src/net_packet.cpp
-    ../src/resourcetable.cpp
+    ${CMAKE_BINARY_DIR}/generated/resourcetable.cpp
+    utf8.cpp
+    ../src/utf8.cpp
 )
 
 if(NOT BUILD_SHARED_LIBS)
-	target_link_options(max_tests PRIVATE -static -static-libgcc -static-libstdc++)
+	target_link_options(max_tests PRIVATE ${MAX_STATIC_LINK_OPTIONS})
 	target_link_libraries(max_tests PRIVATE ${${PROJECT_NAME}_deps})
 else()
 	target_link_libraries(max_tests PRIVATE ${${PROJECT_NAME}_deps})
@@ -100,6 +102,7 @@ endif()
 
 target_include_directories(max_tests PRIVATE
 	${CMAKE_CURRENT_SOURCE_DIR}/src
+	${CMAKE_BINARY_DIR}/generated
 	${GAME_INCLUDES}
 )
 

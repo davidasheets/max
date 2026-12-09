@@ -34,10 +34,12 @@ class TaskTransport : public Task {
     SmartList<TaskMove> move_tasks;
     SmartPointer<TaskMove> task_move;
     SmartPointer<TaskObtainUnits> task_obtain_units;
+    Point waypoint;
 
     void AddClients(SmartList<TaskMove>* list);
     bool ChooseNewTask();
     void RemoveClient(TaskMove* move);
+    void EndTransporterMoves();
 
     static void MoveFinishedCallback1(Task* task, UnitInfo* unit, char result);
     static void MoveFinishedCallback2(Task* task, UnitInfo* unit, char result);
@@ -76,6 +78,7 @@ public:
     bool IsClient(TaskMove* move);
     bool HasActiveTransporter() const;
     void AddClient(TaskMove* move);
+    void WithdrawClient(TaskMove* move);
 };
 
 bool TaskTransport_Search(UnitInfo* transporter, UnitInfo* client, TransporterMap* map);

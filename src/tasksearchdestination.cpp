@@ -28,6 +28,7 @@
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "surveycoordination.hpp"
+#include "game_manager.hpp"
 #include "task_manager.hpp"
 #include "taskmove.hpp"
 #include "ticktimer.hpp"
@@ -55,9 +56,33 @@ TaskSearchDestination::TaskSearchDestination(Task* task, UnitInfo* unit_, int32_
 
     has_fallback = false;
     fallback_radius = 0;
+    transporter_map_turn = 0;
+    transporter_map_unit_id = UnitInfo::NO_ID;
+    transporter_map_position = Point(-1, -1);
+    transporter_map_doomed = false;
 }
 
 TaskSearchDestination::~TaskSearchDestination() {}
+
+/* building the map is the costly part of a search step, and every radius and every resumed search took a new one */
+TransporterMap& TaskSearchDestination::GetTransporterMap() {
+    const Point position(unit->grid_x, unit->grid_y);
+
+    if (!transporter_map || transporter_map_turn != GameManager_TurnCounter ||
+        transporter_map_unit_id != unit->GetId() || transporter_map_position != position ||
+        transporter_map_doomed != is_doomed) {
+        transporter_map = std::make_unique<TransporterMap>(
+            &*unit, 1, is_doomed ? CAUTION_LEVEL_NONE : CAUTION_LEVEL_AVOID_ALL_DAMAGE,
+            ResourceManager_GetUnit(unit->GetUnitType()).GetLandType() & SURFACE_TYPE_WATER ? INVALID_ID : AIRTRANS);
+
+        transporter_map_turn = GameManager_TurnCounter;
+        transporter_map_unit_id = unit->GetId();
+        transporter_map_position = position;
+        transporter_map_doomed = is_doomed;
+    }
+
+    return *transporter_map;
+}
 
 std::string TaskSearchDestination::WriteStatusLog() const {
     return std::format("Find search square (radius {})", radius);
@@ -213,9 +238,7 @@ bool TaskSearchDestination::Search() {
     const bool is_coordinating = IsCoordinating();
     rect_init(&bounds, 0, 0, ResourceManager_MapSize.x, ResourceManager_MapSize.y);
 
-    TransporterMap map(
-        &*unit, 1, is_doomed ? CAUTION_LEVEL_NONE : CAUTION_LEVEL_AVOID_ALL_DAMAGE,
-        ResourceManager_GetUnit(unit->GetUnitType()).GetLandType() & SURFACE_TYPE_WATER ? INVALID_ID : AIRTRANS);
+    TransporterMap& map = GetTransporterMap();
 
     if (!is_doomed) {
         damage_potential_map = AiPlayer_Teams[m_team].GetDamagePotentialMap(&*unit, CAUTION_LEVEL_AVOID_ALL_DAMAGE);

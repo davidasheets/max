@@ -22,7 +22,11 @@
 #ifndef TASKSEARCHDESTINATION_HPP
 #define TASKSEARCHDESTINATION_HPP
 
+#include <memory>
+
 #include "taskabstractsearch.hpp"
+
+class TransporterMap;
 
 class TaskSearchDestination : public Task {
     SmartPointer<UnitInfo> unit;
@@ -51,6 +55,14 @@ class TaskSearchDestination : public Task {
     Point fallback_site;
     int16_t fallback_radius;
 
+    // the cells the unit can reach, kept while the turn, the unit and its cell stay the same
+    std::unique_ptr<TransporterMap> transporter_map;
+    int32_t transporter_map_turn;
+    uint32_t transporter_map_unit_id;
+    Point transporter_map_position;
+    bool transporter_map_doomed;
+
+    TransporterMap& GetTransporterMap();
     void FinishSearch();
     void SearchNextCircle();
     bool Search();

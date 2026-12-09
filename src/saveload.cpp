@@ -265,6 +265,17 @@ bool SaveLoad_GetSaveFileInfoV70(SmartFileReader& file, struct SaveFileInfo& sav
 }
 
 /* The part of a V71/V72 save file that every team has, in the order of the file. */
+/* Enemy halt: one value in the options of V72 and V73 saves (and of V71 saves of builds before the klei1984/max merge),
+ * one per team in the team records of V71 saves of klei1984/max since 2026-12 and of V74 saves
+ */
+static bool SaveLoad_HasEnemyHaltOption(SmartFileFormat format) {
+    return format == SmartFileFormat::V72 || format == SmartFileFormat::V73;
+}
+
+static bool SaveLoad_HasTeamEnemyHalt(SmartFileFormat format) {
+    return format == SmartFileFormat::V71 || format >= SmartFileFormat::V74;
+}
+
 static void SaveLoad_ReadTeamInfo(SmartFileReader& file, CTInfo* team_info, uint32_t* selected_unit_id) {
     const int32_t file_unit_count = FileTeams_GetUnitCount(file.GetFormat());
 
@@ -299,6 +310,10 @@ static void SaveLoad_ReadTeamInfo(SmartFileReader& file, CTInfo* team_info, uint
     std::fill(std::begin(team_info->casualties), std::end(team_info->casualties), 0u);
     file.Read(team_info->casualties, static_cast<size_t>(file_unit_count) * sizeof(uint32_t));
     file.Read(team_info->stats_gold_spent_on_upgrades);
+
+    if (SaveLoad_HasTeamEnemyHalt(file.GetFormat())) {
+        file.Read(team_info->enemy_halt);
+    }
 }
 
 /* The turn of a V71/V72 save, read from the file without loading it: the header has been read up to the random seed
@@ -316,7 +331,7 @@ static int32_t SaveLoad_ReadTurn(SmartFileReader& file, const std::string& world
 
     int32_t preferences[7];
 
-    file.Read(preferences);
+    file.Read(preferences, (SaveLoad_HasEnemyHaltOption(file.GetFormat()) ? 7 : 6) * sizeof(int32_t));
 
     const int32_t world_index = CustomMaps_FindWorldByKey(world);
 
@@ -381,7 +396,8 @@ bool SaveLoad_GetSaveFileInfoV71(SmartFileReader& file, struct SaveFileInfo& sav
 
         if (version != static_cast<uint32_t>(SmartFileFormat::V71) &&
             version != static_cast<uint32_t>(SmartFileFormat::V72) &&
-            version != static_cast<uint32_t>(SmartFileFormat::V73)) {
+            version != static_cast<uint32_t>(SmartFileFormat::V73) &&
+            version != static_cast<uint32_t>(SmartFileFormat::V74)) {
             throw std::runtime_error(std::format("Invalid version: {}", version));
         }
 
@@ -465,7 +481,8 @@ bool SaveLoad_GetSaveFileInfo(const std::filesystem::path& filepath, struct Save
 
             case SmartFileFormat::V71:
             case SmartFileFormat::V72:
-            case SmartFileFormat::V73: {
+            case SmartFileFormat::V73:
+            case SmartFileFormat::V74: {
                 result = SaveLoad_GetSaveFileInfoV71(file, save_file_info, load_options);
 
                 /* the slot stays visible with a mark, loading it shows why it is refused */
@@ -513,7 +530,8 @@ bool SaveLoad_WasLastLoadDamaged() { return SaveLoad_LastLoadDamaged; }
 
         case static_cast<uint32_t>(SmartFileFormat::V71):
         case static_cast<uint32_t>(SmartFileFormat::V72):
-        case static_cast<uint32_t>(SmartFileFormat::V73): {
+        case static_cast<uint32_t>(SmartFileFormat::V73):
+        case static_cast<uint32_t>(SmartFileFormat::V74): {
             result = true;
         } break;
 
@@ -525,7 +543,7 @@ bool SaveLoad_WasLastLoadDamaged() { return SaveLoad_LastLoadDamaged; }
     return result;
 }
 
-static SmartFileFormat SaveLoad_GetSaveFormat() { return SmartFileFormat::V73; }
+static SmartFileFormat SaveLoad_GetSaveFormat() { return SmartFileFormat::V74; }
 
 /* An optional block at the end of save files for data the original file format has no room for: a magic number, a
  * version and a JSON text. Files without it come from older versions of the game.
@@ -647,7 +665,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         BuildingSets_ClearActive();
         Waypoints_ClearAll();
         ResearchBalance_Clear();
-    ReportMenu_ClearState();
+        ReportMenu_ClearState();
         SaveLoad_LoadDisplayButtons(nullptr);
 
         return false;
@@ -815,9 +833,9 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
 
         } else {
             ConstructorSeries_Clear();
-        AutoRoadBridge_Clear();
-        BuildingSets_ClearActive();
-        Waypoints_ClearAll();
+            AutoRoadBridge_Clear();
+            BuildingSets_ClearActive();
+            Waypoints_ClearAll();
         }
 
         if (extensions.contains("auto_road_bridge")) {
@@ -900,7 +918,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         BuildingSets_ClearActive();
         Waypoints_ClearAll();
         ResearchBalance_Clear();
-    ReportMenu_ClearState();
+        ReportMenu_ClearState();
         SaveLoad_LoadDisplayButtons(nullptr);
     }
 
@@ -1108,7 +1126,6 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             int32_t fast_movement = settings->GetNumericValue("fast_movement");
             int32_t follow_unit = settings->GetNumericValue("follow_unit");
             int32_t auto_select = settings->GetNumericValue("auto_select");
-            int32_t enemy_halt = settings->GetNumericValue("enemy_halt");
 
             file.Write(world);
             file.Write(timer);
@@ -1128,7 +1145,6 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             file.Write(fast_movement);
             file.Write(follow_unit);
             file.Write(auto_select);
-            file.Write(enemy_halt);
         }
 
         // surface map (pass table)
@@ -1203,6 +1219,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
                 file.Write(team_info->stats_units_built);
                 file.Write(team_info->casualties);
                 file.Write(team_info->stats_gold_spent_on_upgrades);
+                file.Write(team_info->enemy_halt);
             }
         }
 
@@ -1278,14 +1295,10 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
         }
 
         // unit hash-map
-        {
-            Hash_UnitHash.FileSave(file);
-        }
+        { Hash_UnitHash.FileSave(file); }
 
         // map hash-map
-        {
-            Hash_MapHash.FileSave(file);
-        }
+        { Hash_MapHash.FileSave(file); }
 
         // heat maps
         {
@@ -1301,14 +1314,10 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
         }
 
         // message logs
-        {
-            MessageManager_SaveMessageLogs(file);
-        }
+        { MessageManager_SaveMessageLogs(file); }
 
         // computer ai
-        {
-            Ai_FileSave(file);
-        }
+        { Ai_FileSave(file); }
 
         // M.A.X. Port extensions, older versions of the game stop reading before them
         {
@@ -1588,7 +1597,10 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
         settings->SetNumericValue("fast_movement", fast_movement);
         settings->SetNumericValue("follow_unit", follow_unit);
         settings->SetNumericValue("auto_select", auto_select);
-        settings->SetNumericValue("enemy_halt", enemy_halt);
+
+        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+            UnitsManager_TeamInfo[team].enemy_halt = enemy_halt != 0;
+        }
     }
 
     SaveLoad_ClearNewTeams(file);
@@ -1769,7 +1781,8 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
 
     SDL_assert(version == static_cast<uint32_t>(SmartFileFormat::V71) ||
                version == static_cast<uint32_t>(SmartFileFormat::V72) ||
-               version == static_cast<uint32_t>(SmartFileFormat::V73));
+               version == static_cast<uint32_t>(SmartFileFormat::V73) ||
+               version == static_cast<uint32_t>(SmartFileFormat::V74));
 
     const SmartFileFormat format = file.GetFormat();
     const int32_t file_team_count = FileTeams_GetCount(format);
@@ -1857,7 +1870,6 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
         int32_t fast_movement{0};
         int32_t follow_unit{0};
         int32_t auto_select{0};
-        int32_t enemy_halt{0};
 
         file.Read(effects);
         file.Read(click_scroll);
@@ -1865,7 +1877,6 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
         file.Read(fast_movement);
         file.Read(follow_unit);
         file.Read(auto_select);
-        file.Read(enemy_halt);
 
         settings->SetNumericValue("effects", effects);
         settings->SetNumericValue("click_scroll", click_scroll);
@@ -1873,7 +1884,16 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
         settings->SetNumericValue("fast_movement", fast_movement);
         settings->SetNumericValue("follow_unit", follow_unit);
         settings->SetNumericValue("auto_select", auto_select);
-        settings->SetNumericValue("enemy_halt", enemy_halt);
+
+        if (SaveLoad_HasEnemyHaltOption(format)) {
+            int32_t enemy_halt{0};
+
+            file.Read(enemy_halt);
+
+            for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+                UnitsManager_TeamInfo[team].enemy_halt = enemy_halt != 0;
+            }
+        }
     }
 
     if (mission_category == MISSION_CATEGORY_TRAINING || mission_category == MISSION_CATEGORY_CAMPAIGN ||
@@ -2327,7 +2347,8 @@ bool SaveLoad_Load(const std::filesystem::path& filepath, const MissionCategory 
 
             case SmartFileFormat::V71:
             case SmartFileFormat::V72:
-            case SmartFileFormat::V73: {
+            case SmartFileFormat::V73:
+            case SmartFileFormat::V74: {
                 if (file.GetChecksum() == SmartFileChecksum::BAD) {
                     /* refused before anything of the running game is touched */
                     SDL_Log("SaveLoad: the checksum of %s does not match, it is not loaded.",

@@ -40,7 +40,11 @@ enum class SmartFileFormat : uint16_t {
     V72 = 72,
     /* V72 with Small Mining Station (SMLMINE, 94 unit types in per-team unit arrays) */
     V73 = 73,
-    LATEST = 73,
+    /* V73 with the Enemy halt switch of each team in its team record instead of one value in the options (merge of
+     * klei1984/max 2026-12, which made that change in V71)
+     */
+    V74 = 74,
+    LATEST = 74,
     UNSUPPORTED = 0xFFFF,
 };
 

@@ -346,7 +346,7 @@ bool BuildingSets_IsSiteAccessible(UnitInfo* unit, ResourceID type, int32_t x, i
     bool ok = false;
 
     if (large) {
-        ok = UnitsManager_IsAccessible(unit->team, type, x, y);
+        ok = UnitsManager_IsBlockAccessible(unit->team, type, x, y);
     } else if (x >= 0 && y >= 0 && x < ResourceManager_MapSize.x && y < ResourceManager_MapSize.y &&
                Access_GetModifiedSurfaceType(x, y) != SURFACE_TYPE_AIR) {
         ok = Access_IsAccessible(type, unit->team, x, y, AccessModifier_SameClassBlocks);

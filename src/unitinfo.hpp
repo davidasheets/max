@@ -271,6 +271,7 @@ public:
     void SetBaseValues(UnitValues* unit_values);
     UnitValues* GetBaseValues() const;
     bool IsDetectedByTeam(uint16_t team) const;
+    bool IsBuildSiteVisibleToTeam(uint16_t team) const;
     Complex* GetComplex() const { return complex.Get(); }
     /// The buildings and connectors this building is connected to (the neighbours in its complex).
     void GetConnectedBuildings(std::vector<UnitInfo*>& buildings);
@@ -311,6 +312,7 @@ public:
     void FollowUnit();
     void InitStealthStatus();
     void Draw(uint16_t team);
+    bool IsStealthy();
     void DrawStealth(uint16_t team);
     void StopMovement();
     void SpotByTeam(uint16_t team);
@@ -547,6 +549,7 @@ public:
     int16_t turret_image_index;
     Point shadow_offset;
     uint32_t ai_state_bits;
+    bool emergency_stop_queued;
 };
 
 /* Item 195: changes whenever a ground cover unit (road, bridge, platform, slab, tape, mine) is seen or spotted by the
@@ -554,5 +557,10 @@ public:
  * cover the team knows of is still the same.
  */
 [[nodiscard]] uint32_t UnitInfo_GetCoverSightEpoch(uint16_t team);
+/* How far a unit with these values reaches with its shots in a turn.
+ */
+int32_t UnitInfo_GetAttackRange(UnitValues* values);
+int32_t UnitInfo_GetNormalRateBuildCost(ResourceID unit_type, uint32_t flags, UnitValues* values);
+bool UnitInfo_IsStealthy(ResourceID unit_type, Point position);
 
 #endif /* UNITINFO_HPP */

@@ -612,6 +612,14 @@ void TaskManager::ClearUnitTasksAndRemindAvailable(UnitInfo* unit, bool priority
 }
 
 static constexpr uint32_t TASK_OFFERS_PER_TURN = 200;
+/* Whether the factory holds the unit it finished, which leaves before the factory builds again.
+ */
+static bool TaskManager_IsHoldingFinishedUnit(UnitInfo* factory) {
+    const UnitInfo* const unit = factory->GetParent();
+
+    return unit && unit->GetParent() == factory && unit->GetOrder() == ORDER_IDLE &&
+           unit->GetOrderState() == ORDER_STATE_STORE;
+}
 
 void TaskManager::FindTaskForUnit(UnitInfo* unit) {
     if (UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_COMPUTER) {
@@ -686,6 +694,28 @@ void TaskManager::FindTaskForUnit(UnitInfo* unit) {
                             }
                         }
                     }
+                }
+
+                if (TaskManager_IsHoldingFinishedUnit(unit)) {
+                    if (unit->GetOrder() == ORDER_HALT_BUILDING_2) {
+                        UnitsManager_SetNewOrder(unit, ORDER_BUILD, ORDER_STATE_UNIT_READY);
+                    }
+
+                    if (!unit->GetParent()->GetTask() && unit->GetOrderState() == ORDER_STATE_UNIT_READY) {
+                        Task* const manager = AiPlayer_Teams[unit->team].FindManager(Point(unit->grid_x, unit->grid_y));
+
+                        if (manager) {
+                            AILOG(log, "Task manager: release the finished {} through a new create unit task.",
+                                  ResourceManager_GetUnit(unit->GetParent()->GetUnitType()).GetSingularName().data());
+
+                            SmartPointer<TaskCreateUnit> create_unit_task(new (std::nothrow)
+                                                                              TaskCreateUnit(unit, manager));
+
+                            AppendTask(*create_unit_task);
+                        }
+                    }
+
+                    return;
                 }
 
                 {
@@ -837,7 +867,9 @@ void TaskManager::RemoveDestroyedUnit(UnitInfo* unit) {
      * team would change nothing
      */
     const bool is_affecting = typed_tasks[TaskType_TaskKillUnit].FindRaw([unit](Task& task) {
-        return dynamic_cast<TaskKillUnit&>(task).GetUnitSpotted() == unit;
+        const SpottedUnit* const target = dynamic_cast<TaskKillUnit&>(task).GetSpottedUnit();
+
+        return target && target->GetUnit() == unit;
     }) || typed_tasks[TaskType_TaskFrontalAttack].FindRaw([unit](Task& task) {
         return dynamic_cast<TaskFrontalAttack&>(task).IsAffectedByDestruction(*unit);
     }) || typed_tasks[TaskType_TaskManageBuildings].FindRaw([unit](Task& task) {

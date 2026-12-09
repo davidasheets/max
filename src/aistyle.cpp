@@ -131,13 +131,12 @@ bool AiStyle_IsAttackHeld(int32_t team) {
     return GameManager_TurnCounter < AiStyle_Teams[team]->hold_until;
 }
 
-bool AiStyle_IsRaidTarget(int32_t team, UnitInfo* target) {
-    if (team < 0 || team >= PLAYER_TEAM_MAX || !AiStyle_Teams[team].has_value() || !AiStyle_Teams[team]->raid ||
-        !target) {
+bool AiStyle_IsRaidTarget(int32_t team, ResourceID target_type) {
+    if (team < 0 || team >= PLAYER_TEAM_MAX || !AiStyle_Teams[team].has_value() || !AiStyle_Teams[team]->raid) {
         return false;
     }
 
-    switch (target->GetUnitType()) {
+    switch (target_type) {
         case MININGST:
         case GREENHSE:
         case CONSTRCT:

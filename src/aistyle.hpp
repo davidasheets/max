@@ -81,6 +81,6 @@ void AiStyle_ClearAll();
 /* the team does not start attacks on targets out of reach of its buildings this turn */
 [[nodiscard]] bool AiStyle_IsAttackHeld(int32_t team);
 /* the team raids: \p target is a mining station, eco-sphere or builder it attacks wherever it sees it */
-[[nodiscard]] bool AiStyle_IsRaidTarget(int32_t team, UnitInfo* target);
+[[nodiscard]] bool AiStyle_IsRaidTarget(int32_t team, ResourceID target_type);
 
 #endif /* AISTYLE_HPP */

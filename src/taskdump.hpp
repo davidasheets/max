@@ -22,7 +22,7 @@
 #ifndef TASKDUMP_HPP
 #define TASKDUMP_HPP
 
-#include "pathrequest.hpp"
+#include "accessmap.hpp"
 #include "task_manager.hpp"
 #include "tasktransport.hpp"
 
@@ -32,20 +32,9 @@
 class TaskDump : public Task {
     SmartPointer<TaskMove> task_move;
     SmartPointer<UnitInfo> transporter_unit;
-    int16_t steps_limit;
-    int16_t direction;
-    int16_t steps_counter;
-    Point destination;
-    bool keep_searching;
-    /* destinations tried without a path; the search gives up after TaskDump_MaxFailedPaths of them (the original
-     * spiralled over the whole map, a path request per square, when the transporter could reach none)
-     */
-    int32_t failed_paths;
 
-    static void TaskDump_PathResultCallback(Task* task, PathRequest* request, Point destination, GroundPath* path,
-                                            uint8_t result);
-    static void TaskDump_PathCancelCallback(Task* task, PathRequest* request);
-
+    void FillReachableCells(AccessMap& map);
+    bool IsReachable(const AccessMap& map, Point site) const;
     void Search();
     void RemoveTask();
 
@@ -56,6 +45,7 @@ public:
     std::string WriteStatusLog() const;
     uint8_t GetType() const;
     void Init();
+    void BeginTurn();
     void RemoveSelf();
     void RemoveUnit(UnitInfo& unit);
 };

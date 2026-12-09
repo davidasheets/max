@@ -113,12 +113,14 @@
 #include "window_manager.hpp"
 #include "world.hpp"
 
-#define MENU_GUI_ITEM_DEF(id, gfx, label, button, state, sfx) {(id), (gfx), (label), (button), (state), (sfx)}
+#define MENU_GUI_ITEM_DEF(id, gfx, label, button, state, sfx) \
+    { (id), (gfx), (label), (button), (state), (sfx) }
 
 #define MENU_DISPLAY_CONTROL_DEF(wid, rid, u1, button, u2, u3, image) \
-    {(wid), (rid), (u1), (button), (u2), (u3), (image)}
+    { (wid), (rid), (u1), (button), (u2), (u3), (image) }
 
-#define COLOR_CYCLE_DATA(arg1, arg2, arg3, arg4, arg5) {(arg1), (arg2), (arg3), (arg4), (arg5)}
+#define COLOR_CYCLE_DATA(arg1, arg2, arg3, arg4, arg5) \
+    { (arg1), (arg2), (arg3), (arg4), (arg5) }
 
 #define MENU_GUI_ITEM_FILES_BUTTON 0
 #define MENU_GUI_ITEM_PREFS_BUTTON 1
@@ -283,6 +285,9 @@ bool GameManager_RenderFlag1;
 bool GameManager_RenderMinimapDisplay;
 bool GameManager_RenderFlag2;
 
+/* the running game wrote the auto-save, the file a desync restart loads */
+static bool GameManager_AutoSaveWritten;
+
 Button* Gamemanager_FlicButton;
 
 uint8_t GameManager_CheaterTeam;
@@ -418,6 +423,7 @@ static bool GameManager_IsValidDisableTarget(UnitInfo* unit1, UnitInfo* unit2);
 static int32_t GameManager_GetMilitaryCursor(UnitInfo* unit, int32_t grid_x, int32_t grid_y);
 static void GameManager_UnitSelectOther(UnitInfo* unit1, UnitInfo* unit2, int32_t grid_x, int32_t grid_y);
 static void GameManager_UnitSelect(UnitInfo* unit);
+static void GameManager_SelectCellUnit(UnitInfo* selected, int32_t grid_x, int32_t grid_y);
 static void GameManager_ClickUnit(UnitInfo* unit1, UnitInfo* unit2, int32_t grid_x, int32_t grid_y);
 static bool GameManager_UpdateSelection(UnitInfo* unit1, UnitInfo* unit2, int32_t grid_x, int32_t grid_y);
 static void GameManager_SetGridOffset(int32_t grid_x_offset, int32_t grid_y_offset);
@@ -463,6 +469,8 @@ static DisplayMemoryState GameManager_LastDisplayState;
 static bool GameManager_IsDisplayMemoryArmed;
 static bool GameManager_IsDisplayMemoryDirty;
 static uint64_t GameManager_DisplayMemoryChanged;
+static int32_t GameManager_GetMapViewStartLimit(int32_t map_pixels, int32_t window_pixels, int32_t view_pixels);
+static int32_t GameManager_GetMapViewEnd(int32_t start, int32_t map_pixels, int32_t window_pixels, int32_t view_pixels);
 static bool GameManager_ScrollMainMapView(int32_t& offset_x, int32_t& offset_y);
 static bool GameManager_CenterMainMapView(int32_t ulx, int32_t uly);
 static void GameManager_UpdateZoomSlider();
@@ -583,6 +591,7 @@ static bool GameManager_IsTickDue();
 static bool GameManager_IsTickRenderDue();
 #if !defined(NDEBUG)
 static void GameManager_ToggleTimerMode();
+static void GameManager_CheckTurnTimeout();
 #endif /* !defined(NDEBUG) */
 static void GameManager_MenuCreateFlic(ResourceID unit_type, int32_t ulx, int32_t uly);
 static void GameManager_DrawFlic(Rect* bounds);
@@ -884,6 +893,8 @@ void GameManager_GameLoop(int32_t game_state) {
     }
 
     AILOG(log, "Main game loop start.");
+
+    GameManager_AutoSaveWritten = false;
 
     GameManager_GameSetup(game_state);
 
@@ -1674,10 +1685,8 @@ void GameManager_RenderAutoAreaIndicator() {
     WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
     const int32_t color = GameManager_GetOverlayColor(OVERLAY_COLOR_AUTO_AREA);
 
-    const int32_t map_ulx{((x0 * GFX_MAP_TILE_SIZE) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor -
-                          Gfx_MapWindowUlx};
-    const int32_t map_uly{((y0 * GFX_MAP_TILE_SIZE) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor -
-                          Gfx_MapWindowUly};
+    const int32_t map_ulx{((x0 * GFX_MAP_TILE_SIZE) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor - Gfx_MapWindowUlx};
+    const int32_t map_uly{((y0 * GFX_MAP_TILE_SIZE) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor - Gfx_MapWindowUly};
     const int32_t map_lrx{(((x1 + 1) * GFX_MAP_TILE_SIZE) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor -
                           Gfx_MapWindowUlx};
     const int32_t map_lry{(((y1 + 1) * GFX_MAP_TILE_SIZE) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor -
@@ -2608,8 +2617,7 @@ void GameManager_DrawTurnOverview() {
         }
 
         y = window->window.uly +
-            Text_GetHeight() *
-                (2 + Gamemanager_InfoExtraLines + (Gamemanager_InfoExperience.GetLength() > 0 ? 1 : 0)) +
+            Text_GetHeight() * (2 + Gamemanager_InfoExtraLines + (Gamemanager_InfoExperience.GetLength() > 0 ? 1 : 0)) +
             1;
     }
 
@@ -2665,8 +2673,8 @@ void GameManager_DrawTurnOverview() {
     snprintf(text, sizeof(text), _(ddbf), summary.rank, summary.team_count);
     print_row(text, COLOR_ROMAN_SILVER);
 
-    if (Gamemanager_TurnOverviewPage == 0 &&
-        ini_setting_victory_type == VICTORY_TYPE_DURATION && ini_setting_victory_limit > GameManager_TurnCounter) {
+    if (Gamemanager_TurnOverviewPage == 0 && ini_setting_victory_type == VICTORY_TYPE_DURATION &&
+        ini_setting_victory_limit > GameManager_TurnCounter) {
         y += row_height;
         snprintf(text, sizeof(text), _(ddc0), ini_setting_victory_limit - GameManager_TurnCounter);
         print_row(text, COLOR_ROMAN_SILVER);
@@ -3169,15 +3177,36 @@ void GameManager_SelectNextUnit(int32_t seek_direction) {
     }
 }
 
+/* the start pixel that puts the map's last pixel on the window's last screen pixel */
+int32_t GameManager_GetMapViewStartLimit(int32_t map_pixels, int32_t window_pixels, int32_t view_pixels) {
+    int32_t limit = std::max(0, map_pixels - view_pixels);
+
+    while (Gfx_ScaleInt32(map_pixels - 1) - Gfx_ScaleInt32(limit) >= window_pixels) {
+        ++limit;
+    }
+
+    return limit;
+}
+
+/* the last map pixel from start that is drawn inside the window */
+int32_t GameManager_GetMapViewEnd(int32_t start, int32_t map_pixels, int32_t window_pixels, int32_t view_pixels) {
+    int32_t end = std::min(start + view_pixels, map_pixels) - 1;
+
+    while (Gfx_ScaleInt32(end) - Gfx_ScaleInt32(start) >= window_pixels) {
+        --end;
+    }
+
+    return end;
+}
+
 bool GameManager_UpdateMapDrawBounds(int32_t ulx, int32_t uly) {
-    int32_t width;
-    int32_t height;
+    const int32_t map_width = ResourceManager_MapSize.x * GFX_MAP_TILE_SIZE;
+    const int32_t map_height = ResourceManager_MapSize.y * GFX_MAP_TILE_SIZE;
     int32_t width_pixels;
     int32_t height_pixels;
+    int32_t lrx;
+    int32_t lry;
     bool result;
-
-    width = GameManager_MapWindowDrawBounds.lrx - GameManager_MapWindowDrawBounds.ulx + 1;
-    height = GameManager_MapWindowDrawBounds.lry - GameManager_MapWindowDrawBounds.uly + 1;
 
     width_pixels = (WindowManager_MapWidth * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR;
     height_pixels = (WindowManager_MapHeight * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR;
@@ -3198,28 +3227,21 @@ bool GameManager_UpdateMapDrawBounds(int32_t ulx, int32_t uly) {
         ++height_pixels;
     }
 
-    if (ulx + width_pixels >= ResourceManager_MapSize.x * GFX_MAP_TILE_SIZE) {
-        ulx = ResourceManager_MapSize.x * GFX_MAP_TILE_SIZE - width_pixels;
-    }
+    ulx = std::min(ulx, GameManager_GetMapViewStartLimit(map_width, WindowManager_MapWidth, width_pixels));
+    uly = std::min(uly, GameManager_GetMapViewStartLimit(map_height, WindowManager_MapHeight, height_pixels));
 
-    if (uly + height_pixels >= ResourceManager_MapSize.y * GFX_MAP_TILE_SIZE) {
-        uly = ResourceManager_MapSize.y * GFX_MAP_TILE_SIZE - height_pixels;
-    }
+    lrx = GameManager_GetMapViewEnd(ulx, map_width, WindowManager_MapWidth, width_pixels);
+    lry = GameManager_GetMapViewEnd(uly, map_height, WindowManager_MapHeight, height_pixels);
 
     if (ulx == GameManager_MapWindowDrawBounds.ulx && uly == GameManager_MapWindowDrawBounds.uly &&
-        width_pixels == width && height_pixels == height) {
+        lrx == GameManager_MapWindowDrawBounds.lrx && lry == GameManager_MapWindowDrawBounds.lry) {
         result = false;
 
     } else {
         GameManager_MapWindowDrawBounds.ulx = ulx;
         GameManager_MapWindowDrawBounds.uly = uly;
-        GameManager_MapWindowDrawBounds.lrx = ulx + width_pixels - 1;
-        GameManager_MapWindowDrawBounds.lry = uly + height_pixels - 1;
-
-        GameManager_MapWindowDrawBounds.ulx = std::max(0, GameManager_MapWindowDrawBounds.ulx);
-        GameManager_MapWindowDrawBounds.uly = std::max(0, GameManager_MapWindowDrawBounds.uly);
-        GameManager_MapWindowDrawBounds.lrx = std::max(0, GameManager_MapWindowDrawBounds.lrx);
-        GameManager_MapWindowDrawBounds.lry = std::max(0, GameManager_MapWindowDrawBounds.lry);
+        GameManager_MapWindowDrawBounds.lrx = lrx;
+        GameManager_MapWindowDrawBounds.lry = lry;
 
         Gfx_MapWindowUlx = (GameManager_MapWindowDrawBounds.ulx * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
         Gfx_MapWindowUly = (GameManager_MapWindowDrawBounds.uly * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
@@ -3574,8 +3596,9 @@ void GameManager_GameSetup(int32_t game_state) {
     Access_UpdateVisibilityStatus(GameManager_AllVisible, game_state == GAME_STATE_6_GAME_SETUP);
 
     ResourceManager_GetSoundManager().PlayMusic(
-        static_cast<ResourceID>(
-            CustomMaps_GetWorldType(ResourceManager_GetSettings()->GetNumericValue("world")) + SNOW_MSC), true);
+        static_cast<ResourceID>(CustomMaps_GetWorldType(ResourceManager_GetSettings()->GetNumericValue("world")) +
+                                SNOW_MSC),
+        true);
 
     GameManager_MenuAnimateDisplayControls();
     GameManager_MenuInitDisplayControls();
@@ -4008,29 +4031,33 @@ uint16_t GameManager_GetUnitListChecksum(SmartList<UnitInfo>* units, uint16_t te
     return crc_checksum;
 }
 
+uint16_t GameManager_GetUnitsChecksum() {
+    uint16_t crc_checksum = 0xFFFF;
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+        crc_checksum = GameManager_GetUnitListChecksum(&UnitsManager_GroundCoverUnits, team, crc_checksum);
+    }
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+        crc_checksum = GameManager_GetUnitListChecksum(&UnitsManager_MobileLandSeaUnits, team, crc_checksum);
+    }
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+        crc_checksum = GameManager_GetUnitListChecksum(&UnitsManager_StationaryUnits, team, crc_checksum);
+    }
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+        crc_checksum = GameManager_GetUnitListChecksum(&UnitsManager_MobileAirUnits, team, crc_checksum);
+    }
+
+    return crc_checksum;
+}
+
 bool GameManager_CheckDesync() {
     bool result;
 
     if (Remote_IsNetworkGame) {
-        uint16_t crc_checksum;
-
-        crc_checksum = 0xFFFF;
-
-        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
-            crc_checksum = GameManager_GetUnitListChecksum(&UnitsManager_GroundCoverUnits, team, crc_checksum);
-        }
-
-        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
-            crc_checksum = GameManager_GetUnitListChecksum(&UnitsManager_MobileLandSeaUnits, team, crc_checksum);
-        }
-
-        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
-            crc_checksum = GameManager_GetUnitListChecksum(&UnitsManager_StationaryUnits, team, crc_checksum);
-        }
-
-        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
-            crc_checksum = GameManager_GetUnitListChecksum(&UnitsManager_MobileAirUnits, team, crc_checksum);
-        }
+        uint16_t crc_checksum = GameManager_GetUnitsChecksum();
 
         /* every player plays by the same rules: a computer with other values shows up here as a desync instead of
          * playing a different game
@@ -4051,8 +4078,20 @@ bool GameManager_CheckDesync() {
             }
 
             SDL_Log("Desync: the rules of this computer:%s", rule_values.c_str());
-            if (DesyncMenu_Menu()) {
-                if (!GameManager_LoadGame(10, GameManager_MenuFadeOut())) {
+
+            if (!GameManager_AutoSaveWritten) {
+                /* without an auto-save of its own the game has nothing to restart from */
+                GameManager_GameState = GAME_STATE_3_MAIN_MENU;
+
+                MessageManager_DrawMessage(_(df36), MESSAGE_BOX_INFO, MESSAGE_BOX_MODAL);
+
+            } else if (DesyncMenu_Menu()) {
+                const auto mission = ResourceManager_GetMissionManager()->GetMission();
+                const auto save_file_category = SaveLoad_GetSaveFileCategory(mission->GetCategory());
+
+                /* the restart loads the auto-save, not the file the game was started or loaded from */
+                if (!mission->SetMission(SaveLoad_GetFilePath(save_file_category, 10)) ||
+                    !GameManager_LoadGame(10, GameManager_MenuFadeOut())) {
                     GameManager_GameState = GAME_STATE_3_MAIN_MENU;
 
                     MessageManager_DrawMessage(_(df36), MESSAGE_BOX_INFO, MESSAGE_BOX_MODAL);
@@ -4101,6 +4140,8 @@ void GameManager_SaveAtTurnStart(uint16_t team, int32_t game_state, bool enable_
         snprintf(log_message, sizeof(log_message), _(263f), GameManager_TurnCounter);
 
         SaveLoadMenu_Save(file_name.c_str(), log_message, false, true, game_state != GAME_STATE_10_LOAD_GAME);
+
+        GameManager_AutoSaveWritten = true;
     }
 
     /* the start of a human player's turn (or of a turn of simultaneous moves) is a stable moment for a save that
@@ -4966,6 +5007,11 @@ bool GameManager_InitGame() {
     for (int32_t i = PLAYER_TEAM_RED; i < PLAYER_TEAM_MAX - 1; ++i) {
         UnitsManager_TeamInfo[i].team_type =
             ResourceManager_GetSettings()->GetNumericValue(menu_team_player_setting[i]);
+
+        if (UnitsManager_TeamInfo[i].team_type != TEAM_TYPE_REMOTE) {
+            UnitsManager_TeamInfo[i].enemy_halt = ResourceManager_GetSettings()->GetNumericValue("enemy_halt") != 0;
+        }
+
         ResourceManager_InitHeatMaps(i);
     }
 
@@ -5328,8 +5374,9 @@ bool GameManager_LoadGame(int32_t save_slot, Color* palette_buffer) {
     }
 
     ResourceManager_GetSoundManager().PlayMusic(
-        static_cast<ResourceID>(
-            CustomMaps_GetWorldType(ResourceManager_GetSettings()->GetNumericValue("world")) + SNOW_MSC), true);
+        static_cast<ResourceID>(CustomMaps_GetWorldType(ResourceManager_GetSettings()->GetNumericValue("world")) +
+                                SNOW_MSC),
+        true);
 
     GameManager_MenuAnimateDisplayControls();
     GameManager_MenuInitDisplayControls();
@@ -5579,7 +5626,6 @@ bool GameManager_InitPopupButtons(UnitInfo* unit) {
         unit->popup->init(unit, &GameManager_PopupButtons);
 
         if (GameManager_BuildPopupButtonsWindow(unit)) {
-
             result = true;
 
         } else {
@@ -5953,10 +5999,23 @@ void GameManager_MenuClickPreferencesButton() {
 
     GameManager_DisableMainMenu();
 
+    ResourceManager_GetSettings()->SetNumericValue("enemy_halt",
+                                                   UnitsManager_TeamInfo[GameManager_PlayerTeam].enemy_halt);
+
     menu_preferences_window(GameManager_PlayerTeam);
 
     /* the switch remember_display_buttons may have been changed (item 132) */
     GameManager_ArmDisplayMemory();
+
+    const bool enemy_halt = ResourceManager_GetSettings()->GetNumericValue("enemy_halt") != 0;
+
+    if (UnitsManager_TeamInfo[GameManager_PlayerTeam].enemy_halt != enemy_halt) {
+        UnitsManager_TeamInfo[GameManager_PlayerTeam].enemy_halt = enemy_halt;
+
+        if (Remote_IsNetworkGame) {
+            Remote_SendNetPacket_09(GameManager_PlayerTeam);
+        }
+    }
 
     GameManager_RealTime = ResourceManager_GetSettings()->GetNumericValue("real_time");
     GameManager_FastMovement = ResourceManager_GetSettings()->GetNumericValue("fast_movement");
@@ -6240,9 +6299,8 @@ static void GameManager_DrawLandingSiteMarkers(const std::vector<std::pair<uint1
         const int32_t site_uly = std::clamp(to_screen_y(site.y), 0, window_height - 1);
         const int32_t site_size = std::max(2, to_screen_x(site.x + 1) - to_screen_x(site.x));
 
-        buf_fill(&window->buffer[site_uly * window->width + site_ulx],
-                 std::min(site_size, window_width - site_ulx), std::min(site_size, window_height - site_uly),
-                 window->width, color);
+        buf_fill(&window->buffer[site_uly * window->width + site_ulx], std::min(site_size, window_width - site_ulx),
+                 std::min(site_size, window_height - site_uly), window->width, color);
     }
 
     win_draw_rect(window->id, &window->window);
@@ -6528,7 +6586,8 @@ static Point GameManager_SnapSite(int32_t grid_x, int32_t grid_y, bool is_right_
 }
 
 uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
-    UnitInfo* team_unit = Access_GetTeamUnit(grid_x, grid_y, GameManager_PlayerTeam, SELECTABLE);
+    UnitInfo* team_unit =
+        Access_GetCellTeamUnit(GameManager_SelectedUnit.Get(), grid_x, grid_y, GameManager_PlayerTeam);
     UnitInfo* unit_under_cursor = team_unit;
 
     if (!unit_under_cursor) {
@@ -8011,6 +8070,10 @@ bool GameManager_SyncTurnTimer() {
             GameManager_TurnTimerValue -= seconds_elapsed;
 
             if (GameManager_TurnTimerValue <= 0) {
+#if !defined(NDEBUG)
+                GameManager_CheckTurnTimeout();
+#endif /* !defined(NDEBUG) */
+
                 GameManager_UpdateTurnTimer(false, 0);
                 GameManager_RequestMenuExit = true;
             }
@@ -8103,6 +8166,29 @@ void GameManager_ToggleTimerMode() {
         MessageManager_DrawMessage(GameManager_TimerMode ? "Timer mode now ON." : "Timer mode now OFF.",
                                    MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
     }
+}
+
+/* without the timer mode a turn of computers alone ends within seconds unless a unit or a task keeps them busy, so a
+ * debug run stops at the first turn that runs out of time
+ */
+void GameManager_CheckTurnTimeout() {
+    if (GameManager_TimerMode || Remote_IsNetworkGame ||
+        (GameManager_GameState != GAME_STATE_8_IN_GAME && GameManager_GameState != GAME_STATE_9_END_TURN)) {
+        return;
+    }
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
+        if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_PLAYER ||
+            UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_REMOTE) {
+            return;
+        }
+    }
+
+    Ai_LogTurnTimeout();
+
+    const bool is_turn_of_computers_out_of_time = true;
+
+    SDL_assert(!is_turn_of_computers_out_of_time);
 }
 #endif /* !defined(NDEBUG) */
 
@@ -8596,7 +8682,7 @@ void GameManager_ProcessKey() {
                 Checklist_ClosePanel();
             } else if (CycleFilter_IsPanelOpen()) {
                 CycleFilter_ClosePanel();
-    CycleFilter_ClosePanel();
+                CycleFilter_ClosePanel();
 
             } else if (MessageManager_MessageBox_IsActive) {
                 MessageManager_ClearMessageBox();
@@ -9521,13 +9607,7 @@ void GameManager_UnitSelectOther(UnitInfo* unit1, UnitInfo* unit2, int32_t grid_
         GameManager_MenuUnitSelect(unit2);
 
     } else {
-        unit2 = Access_GetSelectableUnit(unit1, grid_x, grid_y);
-
-        if (unit2 && unit2->IsVisibleToTeam(GameManager_PlayerTeam)) {
-            GameManager_DeinitPopupButtons(false);
-            GameManager_UpdateDrawBounds();
-            GameManager_MenuUnitSelect(unit2);
-        }
+        GameManager_SelectCellUnit(unit1, grid_x, grid_y);
     }
 }
 
@@ -9556,12 +9636,18 @@ void GameManager_UnitSelect(UnitInfo* unit) {
     }
 }
 
-void GameManager_ClickUnit(UnitInfo* unit1, UnitInfo* unit2, int32_t grid_x, int32_t grid_y) {
-    if (unit1 != unit2) {
-        unit2->ClearUnitList();
-        GameManager_UnitSelect(unit2);
+/* Selects the unit of the cell that a click selects after the selected unit.
+ */
+void GameManager_SelectCellUnit(UnitInfo* selected, int32_t grid_x, int32_t grid_y) {
+    UnitInfo* unit = Access_GetCellSelection(selected, grid_x, grid_y, GameManager_PlayerTeam);
 
-    } else {
+    if (unit && unit != selected) {
+        GameManager_UnitSelect(unit);
+    }
+}
+
+void GameManager_ClickUnit(UnitInfo* unit1, UnitInfo* unit2, int32_t grid_x, int32_t grid_y) {
+    if (unit1 == unit2) {
         unit1->ClearUnitList();
         GameManager_DrawUnitStatusMessage(unit1);
 
@@ -9573,13 +9659,17 @@ void GameManager_ClickUnit(UnitInfo* unit1, UnitInfo* unit2, int32_t grid_x, int
                    GameManager_InitPopupButtons(unit1)) {
             return;
         }
+    }
 
-        unit2 = Access_GetSelectableUnit(unit1, grid_x, grid_y);
+    unit2 = Access_GetCellSelection(unit1, grid_x, grid_y, GameManager_PlayerTeam);
 
-        if (unit1 != unit2 && unit2 && unit2->IsVisibleToTeam(unit1->team)) {
+    if (unit2 && unit2 != unit1) {
+        /* another team's group is not the player's to break up */
+        if (unit2->team == GameManager_PlayerTeam) {
             unit2->ClearUnitList();
-            GameManager_UnitSelect(unit2);
         }
+
+        GameManager_UnitSelect(unit2);
     }
 }
 
@@ -9630,14 +9720,11 @@ bool GameManager_UpdateSelection(UnitInfo* unit1, UnitInfo* unit2, int32_t grid_
             result = true;
         }
 
-    } else if (unit1 != unit2) {
-        GameManager_UnitSelect(unit2);
-
-        result = false;
-
     } else {
+        GameManager_SelectCellUnit(unit1, grid_x, grid_y);
+
         result = false;
-    };
+    }
 
     return result;
 }
@@ -10131,8 +10218,8 @@ void GameManager_ProcessInput() {
 
                         } else {
                             UnitInfo* unit =
-                                Access_GetTeamUnit(GameManager_MousePosition.x, GameManager_MousePosition.y,
-                                                   GameManager_PlayerTeam, SELECTABLE);
+                                Access_GetCellTeamUnit(GameManager_SelectedUnit.Get(), GameManager_MousePosition.x,
+                                                       GameManager_MousePosition.y, GameManager_PlayerTeam);
 
                             if (QuickBuild_MenuActive) {
                                 QuickBuild_ProcessClick(unit, GameManager_MousePosition, GameManager_MouseButtons,
@@ -10191,8 +10278,7 @@ void GameManager_ProcessInput() {
                                     Follow_PickClick(&*GameManager_SelectedUnit, GameManager_MousePosition.x,
                                                      GameManager_MousePosition.y);
 
-                                } else if (GameManager_SelectedUnit != nullptr &&
-                                           GameManager_SelectedUnit->area_mode) {
+                                } else if (GameManager_SelectedUnit != nullptr && GameManager_SelectedUnit->area_mode) {
                                     /* item 54: the clicks are corners of the work area being picked */
                                     AutoUnits_AreaClick(&*GameManager_SelectedUnit, GameManager_MousePosition.x,
                                                         GameManager_MousePosition.y);
@@ -10375,25 +10461,23 @@ void GameManager_ProcessInput() {
                                                 GameManager_SelectedUnit->targeting_mode = false;
                                             }
 
-                                            if (unit) {
-                                                GameManager_UnitSelect(unit);
+                                            UnitInfo* cell_unit = Access_GetCellSelection(
+                                                GameManager_SelectedUnit.Get(), GameManager_MousePosition.x,
+                                                GameManager_MousePosition.y, GameManager_PlayerTeam);
 
-                                            } else if ((GameManager_SelectedUnit != nullptr &&
-                                                        GameManager_SelectedUnit == unit2) ||
-                                                       unit2) {
-                                                if (GameManager_DisplayButtonLock) {
-                                                    if (GameManager_LockedUnits.Remove(*unit2)) {
-                                                        GameManager_UpdateDrawBounds();
+                                            if (cell_unit && cell_unit->team == GameManager_PlayerTeam) {
+                                                GameManager_UnitSelect(cell_unit);
 
-                                                    } else {
-                                                        GameManager_LockedUnits.PushBack(*unit2);
-                                                    }
+                                            } else if (unit2 && GameManager_DisplayButtonLock) {
+                                                if (GameManager_LockedUnits.Remove(*unit2)) {
+                                                    GameManager_UpdateDrawBounds();
 
-                                                } else if (GameManager_SelectedUnit != unit2) {
-                                                    GameManager_UnitSelectOther(&*GameManager_SelectedUnit, unit2,
-                                                                                GameManager_MousePosition.x,
-                                                                                GameManager_MousePosition.y);
+                                                } else {
+                                                    GameManager_LockedUnits.PushBack(*unit2);
                                                 }
+
+                                            } else if (cell_unit && GameManager_SelectedUnit != cell_unit) {
+                                                GameManager_UnitSelect(cell_unit);
                                             }
                                         } break;
 
@@ -12039,8 +12123,7 @@ static void CycleFilter_DrawRowImage(std::vector<uint8_t>& image, int32_t width,
 
     const int32_t count_width = Text_GetWidth(count.c_str());
 
-    Text_TextLine(&window, count.c_str(), width - 8 - count_width, text_y, count_width + 2, false,
-                  color);
+    Text_TextLine(&window, count.c_str(), width - 8 - count_width, text_y, count_width + 2, false, color);
 }
 
 static void CycleFilter_BuildButtons() {
@@ -12272,9 +12355,7 @@ static struct ChecklistPanel GameManager_ChecklistPanel;
 /* the panel of buttons as it is behind the checklist button, to put back when it is switched off */
 static std::unique_ptr<Image> GameManager_ChecklistButtonBackground;
 
-static bool Checklist_IsOn() {
-    return ResourceManager_GetSettings()->GetNumericValue("end_turn_checklist", 1) != 0;
-}
+static bool Checklist_IsOn() { return ResourceManager_GetSettings()->GetNumericValue("end_turn_checklist", 1) != 0; }
 
 /* the count of the line, and the next unit of the line after \p selected in the order of the unit ids */
 static int32_t Checklist_GetCount(int32_t row) {
@@ -12754,7 +12835,7 @@ void Checklist_Toggle() {
 
     if (GameManager_ChecklistPanel.open) {
         Checklist_ClosePanel();
-    CycleFilter_ClosePanel();
+        CycleFilter_ClosePanel();
 
     } else {
         ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
@@ -12835,7 +12916,7 @@ static void Checklist_UpdateButton() {
 
     } else if (!Checklist_IsOn() && item.button != nullptr) {
         Checklist_ClosePanel();
-    CycleFilter_ClosePanel();
+        CycleFilter_ClosePanel();
 
         WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
 
@@ -12846,7 +12927,8 @@ static void Checklist_UpdateButton() {
             Rect bounds = {
                 GameManager_ChecklistButtonBackground->GetULX(), GameManager_ChecklistButtonBackground->GetULY(),
                 GameManager_ChecklistButtonBackground->GetULX() + GameManager_ChecklistButtonBackground->GetWidth() - 1,
-                GameManager_ChecklistButtonBackground->GetULY() + GameManager_ChecklistButtonBackground->GetHeight() - 1};
+                GameManager_ChecklistButtonBackground->GetULY() + GameManager_ChecklistButtonBackground->GetHeight() -
+                    1};
 
             GameManager_ChecklistButtonBackground->Write(screen);
             win_draw_rect(screen->id, &bounds);
@@ -13559,7 +13641,7 @@ void GameManager_MenuDeinitDisplayControls() {
         Gamemanager_TurnOverviewShowing = false;
         Gamemanager_TurnOverviewPage = 0;
         Checklist_ClosePanel();
-    CycleFilter_ClosePanel();
+        CycleFilter_ClosePanel();
         GameManager_ChecklistButtonBackground.reset();
         GameManager_MoveUnitsButtonBackground.reset();
         GameManager_AiButtonBackgrounds[0].reset();

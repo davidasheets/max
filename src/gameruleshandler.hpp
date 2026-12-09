@@ -36,7 +36,6 @@ struct LoadoutResult {
 };
 
 class GameRulesHandler {
-    std::string m_game_rules_script;
     void* m_interpreter{nullptr};
 
     /// Results of max_get_builder_type per (team, unit type). Only used with the default game rules: the default

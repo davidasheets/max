@@ -218,7 +218,8 @@ int32_t SaveLoadMenu_SelectSaveFile(const SaveFileInfo& save_file_info, const in
         } break;
         case static_cast<uint32_t>(SmartFileFormat::V71):
         case static_cast<uint32_t>(SmartFileFormat::V72):
-        case static_cast<uint32_t>(SmartFileFormat::V73): {
+        case static_cast<uint32_t>(SmartFileFormat::V73):
+        case static_cast<uint32_t>(SmartFileFormat::V74): {
             /// \todo language
             auto mission = std::make_shared<Mission>();
 
@@ -735,7 +736,8 @@ void SaveLoadMenu_Save(const char* file_name, const char* save_name, bool play_v
     const bool deterministic = SaveQueue_IsOn();
 
     if (Remote_IsNetworkGame) {
-        rng_seed = Remote_RngSeed;
+        /* the network lobby compares this value between the peers' copies, so it carries the units' checksum too */
+        rng_seed = Remote_RngSeed + GameManager_GetUnitsChecksum();
 
     } else if (deterministic) {
         /* the seed follows from the game: a game that goes on after the save and a load of the save draw the same

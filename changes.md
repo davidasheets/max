@@ -464,13 +464,13 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
 - **Pick-ups:** waiting builders are picked up by transports.
 - **Attack requests:** the attack reserve keeps at most max(4, 2 x factories) open requests; in the original a factory
   that could not start its unit made tens of thousands of tasks in one turn and hung long games.
-- **Threat maps:** a threat map cache large enough for 8 computer players.
 - **Builder requests:** a unit order that is dropped also drops its request for a factory, and an order that is put
   back asks again only when its earlier request is gone. In the original a damaged unit asking for a repair unit in
   every tick piled up hundreds of thousands of open requests, and every tick of the game slowed to a crawl.
-- **Unloading:** a transport that finds no square to unload its passenger gives up after 24 tries and waits for its
-  next turn. The original spiralled over the whole map with one path search per square, again and again in the same
-  turn, which could stall a game for many minutes.
+- **Unloading:** a transport that finds no square to unload its passenger waits for its next turn. The original
+  spiralled over the whole map with one path search per square, again and again in the same turn, which could stall a
+  game for many minutes. Since the second `klei1984/max` merge the search marks the reachable squares once (upstream);
+  the wait for the next turn after a failed search stays.
 - **Transport matching (#95):** sea and personnel transports are only handed to transport tasks whose clients they can
   reach, check unit compatibility and total capacity (loaded + queued), claim opportunistic pickups so two transports do
   not race for the same unit, prefer delivering loaded passengers over equal-distance detours, and do not abort an
@@ -697,12 +697,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Computer turns:** much faster, with the same results (#66, #72):
   - task removal searches the task list from its end;
   - the attack request explosion is capped;
-  - the threat map cache is larger;
-  - each team's view of the enemy is cached;
   - the getters the game calls for every unit on every tick (type, order, state, visibility, complex, a task's team)
     are inline, the reaction check finds a queued unit without walking its list, and the enemy sighting event no longer
     walks every task (no task handles it): about 7% faster (#111);
-  - builder types and small Lua scripts are cached;
+  - builder types are cached;
   - settings lookups allocate nothing;
   - idle units skip their animation step.
   - unit data is looked up by type without a text search;
@@ -710,9 +708,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   - a path search checks that the destination can be reached only until it is found;
   - inert units are fast-pathed in `UnitsManager_ProcessUnitOrders` (with the `effects` setting read once per tick),
     headless autoplay skips visual redraw/animation work, hot read-only `SmartList` traversals avoid reference-count
-    churn (`ForEachRaw`), `AccessMap` uses direct indexing and inline ground-cover updates, and threat-map circle
-    updates are vectorized with reused scratch buffers: about 15-18% faster on long/large AI games with identical
-    results (#86).
+    churn (`ForEachRaw`), and `AccessMap` uses direct indexing and inline ground-cover updates: about 15-18% faster on
+    long/large AI games with identical results (#86).
   - the checks for a constructor waiting in its 2x2 block and for a unit held by an infiltrator look at short lists of
     the units that can be in that state instead of the map squares or all units, and a transport gathers the clients
     of the other transports once per search: late-game computer turns about twice as fast, with identical results
@@ -835,6 +832,30 @@ Merged 84 upstream commits from `klei1984/max` (`master` through `711b3deb`, def
     `version_info.hpp.in` to avoid full rebuilds on git commit (`e8d217ca`).
   - Upstream defect fixes: 129, 158, 206, 250, 269, 274–292, 294–296, 300–306 and associated regression fixes.
 
+Merged 114 more upstream commits (`master` through `e64bd96e`) on branch `klei-merge` (`AI_VERSION` raised from `27` to
+`28`, save format `V74`):
+
+- **Computers play from their records (spotted units):** attacks, target choice, escorts and defense planning use what
+  the team saw of an enemy unit instead of live unit data; records keep units that died or moved out of sight until
+  they are forgotten or disproved, and the area an unseen attacker fired from counts as a threat (`2c338050`,
+  `78780eef`, `6e06ae6e`, `20c0ec90`, `3e3ac0a5`, `1a45e55b`, `f4860216`, `86f5fd9c`).
+- **Threat model instead of threat maps** (`4bea85ed`, `fd976016`, `698c1187`, `dcfa739e`, `0f4381da`): computers
+  estimate where enemies see and walk across danger when every stop is safe (`a1073bfa`, `1fa99fcd`, `b0aa2c03`).
+- **Bases and reserves:** base circles per map block (`bd1bde07`), defense reserves planned by areas of influence
+  (`4f09b263`), idle attack reserves gathered at rally points and committed to finish weakened teams (`af0a68c6`,
+  `3e999406`), repair shops placed toward the enemy and spaced apart (`447b3eda`, `b05beaee`, `53fcf873`), escorts only
+  for attacks and fighter escorts only where needed (`9a29fdb9`, `6672c3dd`, `372e6b5e`, `99b8eb08`).
+- **Halt on enemy sight** is a setting of each team, simulated locally (`fdec1213`, `6a861067`, `fb4baa70`); the
+  setting moved from the options into the team records of the save (`V74`, older saves load).
+- **Rules:** a unit fires at the attack position of its target and nowhere else (the computer's splash-radius aiming
+  of the original is gone); building sites are checked whole before an order (`02d961f1`, `0c5c52d9`).
+- **Asset pipeline:** the resource table is generated from `src/assets/resources.json`, fonts are built with
+  FontForge (a new build dependency), and language, help and unit scripts moved to `src/assets/scripts` (`7df7132d`).
+  SteamOS and macOS build configurations; the MinGW32 build was removed.
+- **Dependencies:** SDL3 3.4.20, FreeType 2.15.0, miniaudio 0.11.26, json-schema-validator 2.4.1, utf8proc 2.12.0, Lua
+  5.4.9, libbacktrace `0b9b49c`.
+- Upstream defect fixes: 14, 33, 34, 42, 53, 61, 145, 170, 293, 307-342 and regression fixes (#78, #79).
+
 ---
 
 ## 16. Implemented and later removed during merges
@@ -868,6 +889,22 @@ changes from `klei1984/max`:
     helper `UnitsManager_RenumberDuplicateIds` was updated to allocate 32-bit ids).
 - **Legacy `UnitsManager_ClearPins` helper:**
   - **Superseded** by upstream's `UnitsManager_PinAttackTargets` / `UnitsManager_EndAttack` live-attack tracking.
+
+Removed in the second merge (`klei-merge`, upstream `e64bd96e`):
+
+- **Defense reserves follow attackers (`TASK_PRIORITY_FOLLOW_DEFENSE`):** defense reserve units followed the attackers of
+  escalated attacks near the team's buildings. **Superseded** by upstream's defense reserves by areas of influence,
+  which send their units home (`4f09b263`). The stealth watch of the reserves stays, as a goal of the new planning.
+- **Release of surplus defense reserve units (`DefenseManager::ReleaseSurplus`):** **removed** with the old reserve
+  bookkeeping it used.
+- **Threat map cache for 8 computer players, cached view of the enemy per team, vectorized threat map updates (#66,
+  #72, #86):** **superseded** by upstream's threat model (`0f4381da`). Late-game speed is to be measured again.
+- **Compiled small Lua scripts (`Scripter` chunk cache):** **removed**; upstream calls the script functions directly
+  (`Scripter::CallFunction`).
+- **Transport unload search with 24 path tries:** **superseded** by upstream's search over the reachable squares; the
+  wait for the next turn after a failed search stays (`TaskDump_HasFailedThisTurn`).
+- **AI splash-radius aiming:** the original computer aimed area weapons at a square next to a target out of range;
+  **removed** with upstream's rule that a unit fires only at the attack position of its target.
 
 ---
 

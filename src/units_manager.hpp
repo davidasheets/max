@@ -93,8 +93,10 @@ Point UnitsManager_GetTargetPosition(UnitInfo* attacker, UnitInfo* target);
 
 /* The square of \p target that \p unit aims at: the square of a building nearest to the unit, the square of a unit. */
 Point UnitsManager_GetAttackPosition(UnitInfo* unit1, UnitInfo* unit2);
+int32_t UnitsManager_GetStealthChancePercentage(UnitInfo* unit1, uint16_t team, ResourceID unit_type, int32_t order);
 bool UnitsManager_IsValidStealthTarget(UnitInfo* unit, UnitInfo* target, int32_t order);
 bool UnitsManager_IsEngaged(UnitInfo* unit);
+bool UnitsManager_IsLoweringUnit(UnitInfo* unit);
 
 /* Item 195: infiltrators (COMMANDO) with a parent, the only units that can hold another unit, are kept in a short list
  * for UnitsManager_IsEngaged. Called by UnitInfo whenever a unit's parent or type is set and when it is deleted.
@@ -124,6 +126,7 @@ void UnitsManager_SetInitialMining(UnitInfo* unit, int32_t grid_x, int32_t grid_
 }
 void UnitsManager_StartBuild(UnitInfo* unit);
 bool UnitsManager_IsUnitUnderWater(UnitInfo* unit);
+bool UnitsManager_IsUnitUnderWater(ResourceID unit_type, Point position);
 void UnitsManager_UpdateConnectors(UnitInfo* unit);
 void UnitsManager_RecountBuiltStatistics();
 void UnitsManager_DestroyUnit(UnitInfo* unit, bool count_casualty = false);
@@ -142,7 +145,19 @@ void UnitsManager_AddToDelayedReactionList(UnitInfo* unit);
 void UnitsManager_ScaleUnit(UnitInfo* unit, const UnitOrderStateType state);
 void UnitsManager_RemoveUnitFromUnitLists(UnitInfo* unit);
 int32_t UnitsManager_GetAttackDamage(UnitInfo* attacker, UnitInfo* target, int32_t attack_potential);
-bool UnitsManager_IsAccessible(uint16_t team, ResourceID unit_type, int32_t grid_x, int32_t grid_y);
+int32_t UnitsManager_GetAttackDamage(UnitInfo* attacker, ResourceID target_type, UnitValues* target_values,
+                                     int32_t attack_potential);
+bool UnitsManager_IsWithinAttackRange(UnitInfo* unit, UnitInfo* target);
+int32_t UnitsManager_GetReactionDamage(UnitInfo* reactor, UnitInfo* target);
+bool UnitsManager_IsAccessible(uint16_t team, ResourceID unit_type, int32_t grid_x, int32_t grid_y, uint32_t flags);
+/* the 2x2 block with the upper left square \p grid_x, \p grid_y is free for \p unit_type (same class blocks), whatever
+ * the size of the type: the check of the 2x2 road, bridge and platform blocks of constructors and of building series
+ * (the accessibility check of max-updates before the klei1984/max merge, which judged every type as 2x2)
+ */
+bool UnitsManager_IsBlockAccessible(uint16_t team, ResourceID unit_type, int32_t grid_x, int32_t grid_y);
+bool UnitsManager_IsAircraftReadyToLeave(const UnitInfo* unit);
+bool UnitsManager_IsBuildSiteAccessible(UnitInfo* builder, ResourceID unit_type, int32_t grid_x, int32_t grid_y,
+                                        uint32_t flags);
 bool UnitsManager_IssueBuildOrder(UnitInfo* unit, int16_t* grid_x, int16_t* grid_y, ResourceID unit_type);
 bool UnitsManager_LoadUnit(UnitInfo* unit);
 

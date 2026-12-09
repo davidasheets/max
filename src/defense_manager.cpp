@@ -34,10 +34,7 @@
 #include "unit.hpp"
 #include "units_manager.hpp"
 
-DefenseManager::DefenseManager() {
-    asset_value_goal = 1;
-    asset_value = 0;
-}
+DefenseManager::DefenseManager() {}
 
 DefenseManager::~DefenseManager() {}
 
@@ -49,52 +46,23 @@ void DefenseManager::ClearUnitsList() {
     units.Clear();
 }
 
-bool DefenseManager::IsUnitUsable(UnitInfo* unit) {
-    bool result;
+bool DefenseManager::HasRule(ResourceID unit_type) const { return weight_table.GetWeight(unit_type) != 0; }
 
-    if (weight_table.GetWeight(unit->GetUnitType())) {
-        if (asset_value < asset_value_goal || unit->speed == 0) {
-            result = true;
+void DefenseManager::AddUnit(UnitInfo* unit) {
+    auto unit_type{unit->GetUnitType()};
+    auto position = unit_types->Find(&unit_type);
 
-        } else {
-            result = false;
-        }
-
-    } else {
-        result = false;
+    if (position != -1) {
+        unit_types.Remove(position);
     }
 
-    return result;
-}
-
-bool DefenseManager::AddUnit(UnitInfo* unit) {
-    bool result;
-
-    if (IsUnitUsable(unit)) {
-        auto unit_type{unit->GetUnitType()};
-        auto position = unit_types->Find(&unit_type);
-        if (position != -1) {
-            unit_types.Remove(position);
-        }
-
-        units.PushBack(*unit);
-
-        asset_value += unit->GetNormalRateBuildCost();
-
-        result = true;
-
-    } else {
-        result = false;
-    }
-
-    return result;
+    units.PushBack(*unit);
 }
 
 bool DefenseManager::RemoveUnit(UnitInfo* unit) {
     bool result;
 
     if (units.Find(*unit) != units.End()) {
-        asset_value -= unit->GetNormalRateBuildCost();
         units.Remove(*unit);
 
         result = true;
@@ -104,6 +72,22 @@ bool DefenseManager::RemoveUnit(UnitInfo* unit) {
     }
 
     return result;
+}
+
+SmartList<UnitInfo>& DefenseManager::GetUnits() { return units; }
+
+/* The turrets of a complex are counted against its threats, so only mobile members make up the value.
+ */
+int32_t DefenseManager::GetMobileValue() {
+    int32_t value = 0;
+
+    for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
+        if (!((*it).flags & STATIONARY)) {
+            value += (*it).GetNormalRateBuildCost();
+        }
+    }
+
+    return value;
 }
 
 void DefenseManager::AddRule(uint16_t team, ResourceID unit_type, int32_t weight) {
@@ -149,7 +133,7 @@ void DefenseManager::EvaluateNeeds(uint16_t team, int32_t* unit_counts) {
     }
 }
 
-int32_t DefenseManager::PlanDefenses(int32_t asset_value_goal_, TaskObtainUnits* task, int32_t* unit_counts) {
+int32_t DefenseManager::PlanDefenses(int32_t asset_value_goal, TaskObtainUnits* task, int32_t* unit_counts) {
     int32_t ordered = 0;
     TeamUnits* team_units = UnitsManager_TeamInfo[task->GetTeam()].team_units;
     int32_t build_costs = 0;
@@ -157,7 +141,7 @@ int32_t DefenseManager::PlanDefenses(int32_t asset_value_goal_, TaskObtainUnits*
     WeightTable table(weight_table);
 
     if (table.GetCount()) {
-        asset_value_goal = asset_value_goal_;
+        const int32_t asset_value = GetMobileValue();
 
         for (uint32_t i = 0; i < unit_types.GetCount(); ++i) {
             build_costs += Ai_GetNormalRateBuildCost(*unit_types[i], task->GetTeam());
@@ -213,14 +197,4 @@ int32_t DefenseManager::PlanDefenses(int32_t asset_value_goal_, TaskObtainUnits*
     }
 
     return ordered;
-}
-
-void DefenseManager::ReleaseSurplus() {
-    while (asset_value > asset_value_goal && units.GetCount() > 0) {
-        SmartPointer<UnitInfo> unit(&units.Back());
-
-        RemoveUnit(&*unit);
-
-        TaskManager.ClearUnitTasksAndRemindAvailable(&*unit);
-    }
 }

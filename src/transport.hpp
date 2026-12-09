@@ -107,6 +107,8 @@ public:
     virtual bool Disconnect() = 0;
 
     virtual bool TransmitPacket(NetPacket&& packet) = 0;
+
+    /* A packet without data reports that the last connection to its address is lost. */
     virtual bool ReceivePacket(NetPacket& packet) = 0;
 
     /* The next version notice of a computer that connected, false when there is none. A notice is queued for every

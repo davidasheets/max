@@ -135,16 +135,13 @@ enum : uint16_t {
     TASK_PRIORITY_BUILDING_POWER = 0x0B00,        // power station/generator construction
     // defense turret construction during the early defense turns (AI economy value), between power and habitat
     TASK_PRIORITY_BUILDING_DEFENSE_EARLY = 0x0B80,
-    TASK_PRIORITY_BUILDING_HABITAT = 0x0C00,      // habitat construction
-    TASK_PRIORITY_BUILDING_RADAR = 0x0D00,        // radar construction
-    TASK_PRIORITY_BUILDING_MEDIUM = 0x0E00,       // replacement mining station
-    TASK_PRIORITY_ESCORT = 0x0F00,                // unit escort and protection
-    TASK_PRIORITY_ATTACK_MOBILE = 0x1000,         // attack escalated against mobile threats; also the fallback tier
-                                                  // of a parentless TaskMove
-    // 0x1100 plays two roles; both names denote the same tier
-    TASK_PRIORITY_REPAIR = 0x1100,          // tier: unit repair, reload and upgrade
-    TASK_PRIORITY_FOLLOW_DEFENSE = 0x1100,  // threshold: defense reserve units follow attackers this urgent, the
-                                            // attacks escalated against mobile threats near the team's buildings
+    TASK_PRIORITY_BUILDING_HABITAT = 0x0C00,  // habitat construction
+    TASK_PRIORITY_BUILDING_RADAR = 0x0D00,    // radar construction
+    TASK_PRIORITY_BUILDING_MEDIUM = 0x0E00,   // replacement mining station
+    TASK_PRIORITY_ESCORT = 0x0F00,            // unit escort and protection
+    TASK_PRIORITY_ATTACK_MOBILE = 0x1000,     // attack escalated against mobile threats; also the fallback tier
+                                              // of a parentless TaskMove
+    TASK_PRIORITY_REPAIR = 0x1100,            // unit repair, reload and upgrade
 
     TASK_PRIORITY_BUILDING_DEFENSE = 0x1200,  // defense turret construction
     // eco-sphere (GREENHSE) construction with the AI economy value Eco-spheres early, between defense and heavy plant
@@ -184,13 +181,19 @@ enum : uint16_t {
 };
 
 class UnitInfo;
+class TaskAttack;
+class SpottedUnit;
 
 std::string_view Task_GetName(Task* task);
+Task* Task_GetRoot(Task* task);
+TaskAttack* Task_GetAttack(UnitInfo* unit);
+int32_t Task_GetWaitingCautionLevel(UnitInfo* unit, int32_t caution_level);
 void Task_RemindMoveFinished(UnitInfo* unit, bool priority = false);
 bool Task_IsReadyToTakeOrders(UnitInfo* unit);
 void Task_RemoveMovementTasks(UnitInfo* unit);
 bool Task_ShouldReserveShot(UnitInfo* unit, Point site);
 bool Task_IsUnitDoomedToDestruction(UnitInfo* unit, int32_t caution_level);
+bool Task_IsRetreating(UnitInfo* unit);
 bool Task_RetreatIfNecessary(Task* task, UnitInfo* unit, int32_t caution_level);
 bool Task_RetreatFromDanger(Task* task, UnitInfo* unit, int32_t caution_level);
 /* The square is next to the unit, which counts a busy 2x2 builder as all four of its squares (Access_IsNextToUnit()).
@@ -198,6 +201,7 @@ bool Task_RetreatFromDanger(Task* task, UnitInfo* unit, int32_t caution_level);
 bool Task_IsAdjacent(UnitInfo* unit, int16_t grid_x, int16_t grid_y);
 /* The two units are next to each other, every square of both counts (item 148). */
 bool Task_IsAdjacent(UnitInfo* unit1, UnitInfo* unit2);
+bool Task_IsAdjacent(const SpottedUnit& target, int16_t grid_x, int16_t grid_y);
 bool Task_IsRepairDue(UnitInfo* unit, bool is_lead_unit);
 bool Task_IsRecruitable(UnitInfo* unit, uint16_t team, uint16_t task_priority);
 /* \p team >= 0 is the team that asks; autoplay can switch the end of game estimate off for it */
@@ -265,6 +269,12 @@ public:
      *                 If false, adds it to the back.
      */
     void RemindTurnEnd(bool priority = false);
+
+    /**
+     * \brief Schedules this task to be processed in the next round of reminders, once units have moved and attacks
+     * have resolved.
+     */
+    void RemindTurnEndDeferred();
 
     /**
      * \brief Schedules this task to be processed at the start of the next turn.
@@ -597,6 +607,9 @@ public:
      * \param status true if the zone was successfully cleared, false otherwise.
      */
     virtual void EventZoneCleared(Zone* zone, bool status);
+
+    // the team dropped the record of an enemy unit that it forgot or found gone
+    virtual void EventTargetLost(SpottedUnit& target);
 };
 
 #endif /* TASKS_HPP */

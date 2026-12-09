@@ -103,13 +103,11 @@ bool TaskScavenge::Execute(UnitInfo& unit) {
                 UnitInfo* rubble = Access_GetRemovableRubble(m_team, (*it).grid_x, (*it).grid_y);
 
                 if (rubble) {
-                    Point position(rubble->grid_x, rubble->grid_y);
-
                     distance = Access_GetSquaredDistance(&unit, rubble);
 
                     if ((!target || distance < minimum_distance) &&
                         Access_GetRemovableRubble(m_team, rubble->grid_x, rubble->grid_y) == rubble &&
-                        !Ai_IsDangerousLocation(&unit, position, CAUTION_LEVEL_AVOID_ALL_DAMAGE)) {
+                        TaskRemoveRubble::IsClearable(unit, *rubble)) {
                         target = rubble;
                         minimum_distance = distance;
                     }

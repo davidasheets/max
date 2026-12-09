@@ -274,7 +274,7 @@ bool ConstructorSeries_AreSitesFree(UnitInfo* unit, ResourceID unit_type, const 
 
     for (const auto& site : sites) {
         if (!(auto_rb ? AutoRoadBridge_IsSiteAccessible(unit->team, site.x, site.y)
-                      : UnitsManager_IsAccessible(unit->team, unit_type, site.x, site.y))) {
+                      : UnitsManager_IsBlockAccessible(unit->team, unit_type, site.x, site.y))) {
             result = false;
             break;
         }

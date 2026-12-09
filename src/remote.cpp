@@ -48,7 +48,6 @@
 #include "ticktimer.hpp"
 #include "transport.hpp"
 #include "unit.hpp"
-#include "unitevents.hpp"
 #include "units_manager.hpp"
 #include "version.hpp"
 #include "waitmenu.hpp"
@@ -154,6 +153,9 @@ static void Remote_UpdateEntityId(NetAddress& address, uint16_t entity_id);
 static void Remote_NotifyTimeout(bool main_menu_state);
 static void Remote_ClearNotifyTimeout(bool main_menu_state);
 
+static void Remote_LeaveLobby(uint16_t entity_id);
+static void Remote_LosePeer(NetAddress& address);
+
 static void Remote_WriteGameSettings(NetPacket& packet, const std::shared_ptr<Mission> mission);
 static void Remote_ReadGameSettings(NetPacket& packet);
 
@@ -227,7 +229,6 @@ static void Remote_ReceiveNetPacket_46(NetPacket& packet);
 static void Remote_ReceiveNetPacket_47(NetPacket& packet);
 static void Remote_ReceiveNetPacket_48(NetPacket& packet);
 static void Remote_ReceiveNetPacket_49(NetPacket& packet);
-static void Remote_ReceiveNetPacket_50(NetPacket& packet);
 static void Remote_ReceiveNetPacket_51(NetPacket& packet);
 static void Remote_ReceiveNetPacket_52(NetPacket& packet);
 
@@ -811,13 +812,17 @@ enum : uint8_t {
     REMOTE_RECEIVE_OK,
     REMOTE_RECEIVE_MALFORMED,
     REMOTE_RECEIVE_EMPTY,
+    REMOTE_RECEIVE_PEER_LOST,
 };
 
 static uint8_t Remote_ReceivePacket(NetPacket& packet) {
     uint8_t result;
 
     if (Remote_Transport->ReceivePacket(packet)) {
-        if (packet.GetDataSize() < 3) {
+        if (packet.GetDataSize() == 0) {
+            result = REMOTE_RECEIVE_PEER_LOST;
+
+        } else if (packet.GetDataSize() < 3) {
             AILOG(log, "Remote: Dropped malformed packet (size: {}).\n", packet.GetDataSize());
 
             result = REMOTE_RECEIVE_MALFORMED;
@@ -1221,6 +1226,11 @@ void Remote_ProcessNetPackets() {
             continue;
         }
 
+        if (receive_status == REMOTE_RECEIVE_PEER_LOST) {
+            Remote_LosePeer(packet.GetAddress(REMOTE_RECEIVED_ADDRESS));
+            continue;
+        }
+
         {
             packet >> packet_type;
 
@@ -1387,10 +1397,6 @@ void Remote_ProcessNetPackets() {
 
                 case REMOTE_PACKET_49: {
                     Remote_ReceiveNetPacket_49(packet);
-                } break;
-
-                case REMOTE_PACKET_50: {
-                    Remote_ReceiveNetPacket_50(packet);
                 } break;
 
                 case REMOTE_PACKET_51: {
@@ -2212,6 +2218,7 @@ void Remote_SendNetPacket_09(int32_t team) {
     packet << UnitsManager_TeamInfo[team].team_units->GetGold();
     packet << UnitsManager_TeamInfo[team].stats_gold_spent_on_upgrades;
     packet << UnitsManager_TeamInfo[team].research_topics;
+    packet << UnitsManager_TeamInfo[team].enemy_halt;
 
     const auto team_name = ResourceManager_GetSettings()->GetStringValue(menu_team_name_setting[team]);
 
@@ -2240,6 +2247,7 @@ void Remote_ReceiveNetPacket_09(NetPacket& packet) {
 
     packet >> UnitsManager_TeamInfo[entity_id].stats_gold_spent_on_upgrades;
     packet >> UnitsManager_TeamInfo[entity_id].research_topics;
+    packet >> UnitsManager_TeamInfo[entity_id].enemy_halt;
     packet >> team_name;
 
     ResourceManager_GetSettings()->SetStringValue(menu_team_name_setting[entity_id], team_name.GetCStr());
@@ -2379,6 +2387,7 @@ void Remote_SendNetPacket_12(int32_t team) {
     packet << UnitsManager_TeamInfo[team].stats_gold_spent_on_upgrades;
     packet << supplies->starting_position;
     packet << supplies->proximity_alert_ack;
+    packet << UnitsManager_TeamInfo[team].enemy_halt;
 
     for (uint32_t i = 0; i < unit_count; ++i) {
         packet << *supplies->units[i];
@@ -2410,6 +2419,7 @@ void Remote_ReceiveNetPacket_12(NetPacket& packet) {
     packet >> UnitsManager_TeamInfo[entity_id].stats_gold_spent_on_upgrades;
     packet >> supplies->starting_position;
     packet >> supplies->proximity_alert_ack;
+    packet >> UnitsManager_TeamInfo[entity_id].enemy_halt;
 
     for (uint32_t i = 0; i < unit_count; ++i) {
         ResourceID unit_type;
@@ -3235,7 +3245,8 @@ void Remote_SendNetPacket_31(int32_t node) {
     packet << static_cast<uint8_t>(REMOTE_PACKET_31);
     packet << static_cast<uint16_t>(node);
 
-    if (Remote_NetworkMenu->is_host_mode) {
+    /* the browsing clients hear only of the host closing the game */
+    if (Remote_NetworkMenu->is_host_mode && node == Remote_NetworkMenu->player_node) {
         for (uint32_t i = 0; i < Remote_Clients.GetCount(); ++i) {
             packet.AddAddress(Remote_Clients[i]->address);
         }
@@ -3252,13 +3263,34 @@ void Remote_ReceiveNetPacket_31(NetPacket& packet) {
 
         packet >> entity_id;
 
-        if (Remote_NetworkMenu->host_node == entity_id) {
-            Remote_NetworkMenu->host_node = 0;
-            Remote_NetworkMenu->client_state = 0;
-            Remote_NetworkMenu->player_team = -1;
-        }
+        Remote_LeaveLobby(entity_id);
+    }
+}
 
-        Remote_NetworkMenu->LeaveGame(entity_id);
+void Remote_LeaveLobby(uint16_t entity_id) {
+    if (Remote_NetworkMenu->host_node == entity_id) {
+        Remote_NetworkMenu->host_node = 0;
+        Remote_NetworkMenu->client_state = 0;
+        Remote_NetworkMenu->player_team = -1;
+    }
+
+    Remote_NetworkMenu->LeaveGame(entity_id);
+}
+
+/* the host owns the lobby: it removes a lost peer and tells the others, a client acts only on losing the host */
+void Remote_LosePeer(NetAddress& address) {
+    if (Remote_GameState == 1 && Remote_NetworkMenu) {
+        const NetNode* const node = Remote_Nodes.Find(address);
+
+        if (node && (Remote_NetworkMenu->is_host_mode || node->entity_id == Remote_NetworkMenu->host_node)) {
+            const uint16_t entity_id = node->entity_id;
+
+            Remote_LeaveLobby(entity_id);
+
+            if (Remote_NetworkMenu->is_host_mode) {
+                Remote_SendNetPacket_31(entity_id);
+            }
+        }
     }
 }
 
@@ -3828,32 +3860,6 @@ void Remote_ReceiveNetPacket_49(NetPacket& packet) {
     packet >> entity_id;
 
     Remote_P49_Signal = true;
-}
-
-void Remote_SendNetPacket_50(UnitInfo* unit) {
-    NetPacket packet;
-
-    packet << static_cast<uint8_t>(REMOTE_PACKET_50);
-    packet << unit->GetId();
-
-    Remote_TransmitPacket(packet, REMOTE_MULTICAST);
-}
-
-void Remote_ReceiveNetPacket_50(NetPacket& packet) {
-    uint32_t entity_id;
-
-    packet >> entity_id;
-
-    UnitInfo* unit = Hash_UnitHash[entity_id];
-
-    if (unit) {
-        UnitEventEmergencyStop* unit_event = new (std::nothrow) UnitEventEmergencyStop(unit);
-
-        UnitEvent_UnitEvents.PushBack(*unit_event);
-
-    } else {
-        Remote_NetErrorUnknownUnit(entity_id);
-    }
 }
 
 void Remote_ReceiveNetPacket_51(NetPacket& packet) {

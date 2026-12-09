@@ -92,7 +92,7 @@ bool PathChain_StartLine(Chain& chain, UnitInfo* unit) {
      */
     Hash_MapHash.Remove(unit);
 
-    const bool is_free = UnitsManager_IsAccessible(unit->team, chain.unit_type, unit->grid_x, unit->grid_y);
+    const bool is_free = UnitsManager_IsBlockAccessible(unit->team, chain.unit_type, unit->grid_x, unit->grid_y);
 
     Hash_MapHash.Add(unit);
 

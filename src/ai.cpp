@@ -86,6 +86,8 @@ static AiReactionStateType Ai_AiReactionState = AI_REACTION_STATE_IDLE;
 
 /* Set while a landing site is chosen without the distance rule, see Ai_SetupStrategy(). */
 static bool Ai_DistantStartRelaxed = false;
+// the last event that kept the computers from ending their turns, for the log of a turn that runs out of time
+static const char* Ai_LastPendingEvent = "none";
 
 static bool Ai_IsValidStartingPosition(Rect* bounds);
 static bool Ai_IsSafeStartingPosition(int32_t grid_x, int32_t grid_y, uint16_t team);
@@ -476,6 +478,8 @@ void Ai_SetTasksPendingFlag(const char* event, int32_t team) {
      * done ran its whole end of turn again in each pause of the other teams' moves (up to 40 rounds a turn, see
      * AiPlayer::CheckEndTurn), which took a large part of the late turns of simultaneous games.
      */
+    Ai_LastPendingEvent = event;
+
     if (team >= PLAYER_TEAM_RED && team < PLAYER_TEAM_MAX - 1) {
         if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER) {
             AiPlayer_Teams[team].ChangeTasksPendingFlag(true);
@@ -668,6 +672,16 @@ void Ai_ClearTasksPendingFlags() {
     }
 }
 
+void Ai_LogTurnTimeout() {
+    AILOG(log, "Turn timer ran out, last pending event: {}.", Ai_LastPendingEvent);
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
+        if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER) {
+            AiPlayer_Teams[team].LogEndTurnState();
+        }
+    }
+}
+
 int32_t Ai_DetermineCautionLevel(UnitInfo* unit) {
     int32_t result;
 
@@ -744,6 +758,13 @@ void Ai_UnitSpotted(UnitInfo* unit, uint16_t team) {
     }
 
     TaskManager.AddSpottedUnit(unit);
+}
+
+// a unit was hit by an attacker its team does not see
+void Ai_AttackerUnseen(UnitInfo* attacker, UnitInfo* target) {
+    if (UnitsManager_TeamInfo[target->team].team_type == TEAM_TYPE_COMPUTER && (attacker->flags & SELECTABLE)) {
+        AiPlayer_Teams[target->team].AttackerUnseen(attacker, Point(target->grid_x, target->grid_y));
+    }
 }
 
 void Ai_UnitHidden(UnitInfo* unit, uint16_t team) {
