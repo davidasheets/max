@@ -35,6 +35,7 @@
 #include "bugreport.hpp"
 #include "cargo.hpp"
 #include "complex.hpp"
+#include "constructorseries.hpp"
 #include "enums.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
@@ -155,19 +156,19 @@ const std::vector<DebugCommands_Rule>& DebugCommands_Rules() {
 
 void DebugCommands_Help() {
     DebugCommands_Message(
-        "Test commands: [POS] [GOTO x y] [SELECT id] [LOG] [DEBRIS n] [DEBRISL n] [UNIT TYPE team] [CARGO n] "
+        "Test commands: [POS (x y)] [GOTO x y] [SELECT id] [LOG] [DEBRIS n] [DEBRISL n] [UNIT TYPE team] [CARGO n] "
         "[HITS n] [RULE name 0/1] [RULES] [ENDTURN] [SURVEY x y r] [MARKS] [FILLCOMPLEX] [CENTER id] [BUGREPORT] "
         "[RESEARCH]");
 }
 
-void DebugCommands_Pos() {
-    if (!DebugCommands_IsMouseOnMap()) {
+void DebugCommands_Pos(const Point* given = nullptr) {
+    if (!given && !DebugCommands_IsMouseOnMap()) {
         DebugCommands_Message("The mouse is not on the map.");
 
         return;
     }
 
-    const Point square = GameManager_MousePosition;
+    const Point square = given ? *given : GameManager_MousePosition;
     std::string text = std::format("Square {},{} (shown as {},{}):", square.x, square.y, square.x + 1, square.y + 1);
     const auto units = Hash_MapHash[square];
 
@@ -321,6 +322,32 @@ void DebugCommands_Select(int32_t id) {
 
     DebugCommands_Message(std::format("{} at {},{} (shown as {},{}).", DebugCommands_UnitName(unit), unit->grid_x,
                                       unit->grid_y, unit->grid_x + 1, unit->grid_y + 1));
+}
+
+/* [SERIES dx dy n]: the selected constructor, waiting in the 2x2 block it finished, goes on with a series of n more
+ * blocks of the same kind, each 2 squares further by (dx, dy), as if the block had been the first of a series
+ * (item 230 test).
+ */
+void DebugCommands_Series(int32_t dx, int32_t dy, int32_t count) {
+    UnitInfo* unit = GameManager_SelectedUnit.Get();
+
+    if (!unit || unit->GetUnitType() != CONSTRCT || !unit->GetParent()) {
+        DebugCommands_Message("Select a constructor that waits in the block it built.");
+
+        return;
+    }
+
+    const UnitInfo* const block = unit->GetParent();
+    std::vector<SeriesSite> sites;
+
+    for (int32_t i = 0; i <= count; ++i) {
+        sites.push_back({block->grid_x + 2 * dx * i, block->grid_y + 2 * dy * i});
+    }
+
+    ConstructorSeries_Begin(unit, block->GetUnitType(), unit->GetBuildRate(), sites);
+
+    DebugCommands_Message(
+        std::format("Series of {} from {},{} by {},{}.", count, block->grid_x, block->grid_y, dx, dy));
 }
 
 void DebugCommands_Log() {
@@ -481,8 +508,8 @@ bool DebugCommands_Process(const std::string& text) {
 
     const std::string& command = tokens[0];
     static const std::vector<std::string> commands = {
-        "HELP", "POS",   "GOTO",    "SELECT", "LOG",   "DEBRIS",      "DEBRISL", "UNIT",      "CARGO",   "HITS",
-        "RULE", "RULES", "ENDTURN", "SURVEY", "MARKS", "FILLCOMPLEX", "CENTER",  "BUGREPORT", "RESEARCH"};
+        "HELP", "POS",   "GOTO",    "SELECT", "LOG",   "DEBRIS",      "DEBRISL", "UNIT",      "CARGO",    "HITS",
+        "RULE", "RULES", "ENDTURN", "SURVEY", "MARKS", "FILLCOMPLEX", "CENTER",  "BUGREPORT", "RESEARCH", "SERIES"};
 
     if (std::find(commands.begin(), commands.end(), command) == commands.end()) {
         /* the cheat codes and anything else */
@@ -506,7 +533,15 @@ bool DebugCommands_Process(const std::string& text) {
         DebugCommands_Help();
 
     } else if (command == "POS") {
-        DebugCommands_Pos();
+        /* [POS x y] names the square instead of the mouse (game coordinates minus 1, as the map hash has them) */
+        if (has_a && has_b) {
+            const Point square(a, b);
+
+            DebugCommands_Pos(&square);
+
+        } else {
+            DebugCommands_Pos();
+        }
 
     } else if (command == "GOTO" && has_a && has_b) {
         DebugCommands_Goto(a, b);
@@ -536,6 +571,9 @@ bool DebugCommands_Process(const std::string& text) {
 
     } else if (command == "HITS" && has_a) {
         DebugCommands_Hits(a);
+
+    } else if (command == "SERIES" && has_a && has_b) {
+        DebugCommands_Series(a, b, has_c ? c : 1);
 
     } else if (command == "CENTER" && has_a) {
         DebugCommands_Center(a);

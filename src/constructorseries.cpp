@@ -47,6 +47,8 @@ struct Series {
     size_t current;
     /* the constructor has been sent onto the next site and has not arrived */
     bool is_leaving;
+    /* the series waits for a unit to move off the next site or the square out of the block (logged once) */
+    bool is_waiting_logged{false};
 };
 
 std::vector<Series> ConstructorSeries_List;
@@ -72,6 +74,38 @@ bool ConstructorSeries_IsFinished(const UnitInfo* unit) {
            ConstructorBlocks_IsWaitingInBlock(unit);
 }
 
+/* a mobile unit other than the constructor stands on one of the squares: it can move away, the series waits for it */
+bool ConstructorSeries_IsUnitInTheWay(const UnitInfo* unit, int32_t ulx, int32_t uly, int32_t size) {
+    for (int32_t y = uly; y < uly + size; ++y) {
+        for (int32_t x = ulx; x < ulx + size; ++x) {
+            const auto units = Hash_MapHash[Point(x, y)];
+
+            if (units) {
+                for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
+                    if (it->Get() != unit && ((*it).flags & (MOBILE_LAND_UNIT | MOBILE_SEA_UNIT)) && (*it).hits > 0 &&
+                        (*it).GetOrder() != ORDER_IDLE) {
+                        return true;
+                    }
+                }
+            }
+        }
+    }
+
+    return false;
+}
+
+/* the series waits for the unit in the way (item 230): true, with one log line */
+bool ConstructorSeries_Wait(Series& series, const UnitInfo* unit, int32_t x, int32_t y) {
+    if (!series.is_waiting_logged) {
+        series.is_waiting_logged = true;
+
+        SDL_Log("Constructor series: a unit stands at %i,%i in the way of unit %i, the series waits for it.", x, y,
+                unit->GetId());
+    }
+
+    return true;
+}
+
 /* returns true when the series goes on */
 bool ConstructorSeries_Step(Series& series, UnitInfo* unit) {
     if (series.is_leaving) {
@@ -93,7 +127,12 @@ bool ConstructorSeries_Step(Series& series, UnitInfo* unit) {
         std::vector<SeriesSite> next{site};
 
         if (!ConstructorSeries_AreSitesFree(unit, series.unit_type, next)) {
-            SDL_Log("Constructor series: the next site of unit %i is blocked, the series ends.", unit->GetId());
+            if (ConstructorSeries_IsUnitInTheWay(unit, site.x, site.y, 2)) {
+                return ConstructorSeries_Wait(series, unit, site.x, site.y);
+            }
+
+            SDL_Log("Constructor series: the next site %i,%i of unit %i is blocked, the series ends.", site.x, site.y,
+                    unit->GetId());
 
             return false;
         }
@@ -105,7 +144,12 @@ bool ConstructorSeries_Step(Series& series, UnitInfo* unit) {
         const int32_t cost = AutoTransfer_GetItemCost(unit, series.unit_type);
 
         if (unit->storage < cost) {
-            if (AutoTransfer_Request(unit, cost) == AUTO_TRANSFER_PENDING) {
+            /* from any complex next to the 2x2 site or reaching into it through connectors, not only next to the
+             * square the constructor stands on (item 230, bug report 022)
+             */
+            const Footprint area{site.x, site.y, 2};
+
+            if (AutoTransfer_Request(unit, cost, &area) == AUTO_TRANSFER_PENDING) {
                 unit->GetBuildList().Clear();
 
                 return true;
@@ -143,15 +187,31 @@ bool ConstructorSeries_Step(Series& series, UnitInfo* unit) {
     const SeriesSite& next = series.sites[series.current + 1];
     const SeriesSite exit = BuilderSeries_GetExit(built, next, unit->grid_x, unit->grid_y);
 
-    if (!Access_IsAccessible(unit->GetUnitType(), unit->team, exit.x, exit.y, AccessModifier_SameClassBlocks) ||
-        !ConstructorSeries_AreSitesFree(unit, series.unit_type, {next})) {
-        SDL_Log("Constructor series: the next site of unit %i is blocked, the series ends.", unit->GetId());
+    if (!Access_IsAccessible(unit->GetUnitType(), unit->team, exit.x, exit.y, AccessModifier_SameClassBlocks)) {
+        if (ConstructorSeries_IsUnitInTheWay(unit, exit.x, exit.y, 1)) {
+            return ConstructorSeries_Wait(series, unit, exit.x, exit.y);
+        }
+
+        SDL_Log("Constructor series: unit %i cannot step out to %i,%i toward its next site, the series ends.",
+                unit->GetId(), exit.x, exit.y);
+
+        return false;
+    }
+
+    if (!ConstructorSeries_AreSitesFree(unit, series.unit_type, {next})) {
+        if (ConstructorSeries_IsUnitInTheWay(unit, next.x, next.y, 2)) {
+            return ConstructorSeries_Wait(series, unit, next.x, next.y);
+        }
+
+        SDL_Log("Constructor series: the next site %i,%i of unit %i is blocked, the series ends.", next.x, next.y,
+                unit->GetId());
 
         return false;
     }
 
     ++series.current;
     series.is_leaving = true;
+    series.is_waiting_logged = false;
 
     unit->move_to_grid_x = exit.x;
     unit->move_to_grid_y = exit.y;

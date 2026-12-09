@@ -61,7 +61,7 @@ int32_t AutoTransfer_GetItemCost(UnitInfo* builder, ResourceID unit_type) {
     return builder->GetTurnsToBuild(unit_type, builder->GetBuildRate(), &turns, INT16_MAX);
 }
 
-AutoTransferResult AutoTransfer_Request(UnitInfo* builder, int32_t cost) {
+AutoTransferResult AutoTransfer_Request(UnitInfo* builder, int32_t cost, const Footprint* site) {
     if (!AutoTransfer_IsEnabledFor(builder)) {
         return AUTO_TRANSFER_NONE;
     }
@@ -75,7 +75,7 @@ AutoTransferResult AutoTransfer_Request(UnitInfo* builder, int32_t cost) {
     }
 
     int32_t available;
-    UnitInfo* const storage = GameManager_GetFillEmptyStorage(builder, true, available);
+    UnitInfo* const storage = GameManager_GetFillEmptyStorage(builder, true, available, site);
 
     if (!storage) {
         return AUTO_TRANSFER_NONE;

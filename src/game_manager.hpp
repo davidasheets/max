@@ -27,6 +27,7 @@
 #include "button.hpp"
 #include "displaymemory.hpp"
 #include "flicsmgr.hpp"
+#include "footprint.hpp"
 #include "smartstring.hpp"
 #include "unitinfo.hpp"
 
@@ -104,7 +105,11 @@ void GameManager_SetSeriesMode(int32_t mode);
 /* the storage building of the complex next to \p unit to fill it from (or empty it into) and how much the unit can take
  * (or give) there, nullptr when no complex is next to the unit
  */
-UnitInfo* GameManager_GetFillEmptyStorage(UnitInfo* unit, bool fill, int32_t& amount);
+/* the storage of a complex next to \p unit for the Fill / Empty keys and the auto transfer of builders; with \p area, a
+ * complex next to that area (or reaching into it through connectors) counts too: the 2x2 site a constructor is about
+ * to build on while it stands on one square of it (item 230)
+ */
+UnitInfo* GameManager_GetFillEmptyStorage(UnitInfo* unit, bool fill, int32_t& amount, const Footprint* area = nullptr);
 /* the transfer of the X-fer dialog: \p unit gives \p cargo_transferred to its parent (takes it when negative) */
 void GameManager_StartTransfer(UnitInfo* unit, int32_t cargo_transferred);
 bool GameManager_IsQuickKeyAvailable(int32_t key);

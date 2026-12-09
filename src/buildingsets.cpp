@@ -536,7 +536,10 @@ bool BuildingSets_Step(ActiveJob& job, UnitInfo* unit) {
         const int32_t cost = AutoTransfer_GetItemCost(unit, item.unit_type);
 
         if (unit->storage < cost && AutoTransfer_IsEnabledFor(unit)) {
-            if (AutoTransfer_Request(unit, cost) == AUTO_TRANSFER_PENDING) {
+            /* from any complex next to the site, not only next to the square the constructor stands on (item 230) */
+            const Footprint site{item.x, item.y, ConstructorBlocks_IsLargeSite(unit, item.unit_type) ? 2 : 1};
+
+            if (AutoTransfer_Request(unit, cost, &site) == AUTO_TRANSFER_PENDING) {
                 return true;
             }
         }

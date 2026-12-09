@@ -25,6 +25,7 @@
 #include <cstdint>
 #include <string>
 
+#include "footprint.hpp"
 #include "resourcetable.hpp"
 
 class UnitInfo;
@@ -63,8 +64,10 @@ enum AutoTransferResult : uint8_t {
     AUTO_TRANSFER_PENDING
 };
 
-/* Takes the material the builder lacks for an item that costs \p cost, from the complex next to it. */
-[[nodiscard]] AutoTransferResult AutoTransfer_Request(UnitInfo* builder, int32_t cost);
+/* Takes the material the builder lacks for an item that costs \p cost, from the complex next to it, or next to
+ * \p site: the 2x2 site a constructor is about to build on while it stands on one square of it (item 230).
+ */
+[[nodiscard]] AutoTransferResult AutoTransfer_Request(UnitInfo* builder, int32_t cost, const Footprint* site = nullptr);
 
 void AutoTransfer_Clear();
 [[nodiscard]] std::string AutoTransfer_SaveState();

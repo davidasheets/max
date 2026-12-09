@@ -134,6 +134,9 @@ The container starts empty. Everything needed is on David's PC (the session is l
   (names as their settings, e.g. AUTO_BULLDOZERS; lookup is case-insensitive, the input comes in upper case, settings
   keys of the Preferences dialog like mark_lost_production work too). Not in network games. Use these instead of
   temporary code.
+  Item 230 additions: `[POS x y]` the units on a grid square (0-based, as the map hash and the logs have them);
+  `[SERIES dx dy n]` the selected constructor, waiting in the 2x2 block it finished, goes on with a series of n more
+  blocks of that kind, 2 squares apart in the direction dx, dy (e.g. `[SERIES 0 1 3]` downward).
   Item 48 additions: `[ENDTURN]` ends the player's turn immediately (menu-click equivalent); `[SURVEY x y r]` raw/
   fuel/gold totals in a radius; `[MARKS]` the selected unit's complex store/capacity, net production and flags;
   `[FILLCOMPLEX]` fills every store of the selected unit's complex (fills X marks / FULL badges deterministically);

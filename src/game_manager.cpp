@@ -542,7 +542,6 @@ static void GameManager_ReloadUnit(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_RepairUnit(UnitInfo* unit1, UnitInfo* unit2);
 static void GameManager_TransferCargo(UnitInfo* unit1, UnitInfo* unit2);
 void GameManager_StartTransfer(UnitInfo* unit, int32_t cargo_transferred);
-UnitInfo* GameManager_GetFillEmptyStorage(UnitInfo* unit, bool fill, int32_t& amount);
 static bool GameManager_IsPopupMenuAvailable();
 static bool GameManager_IsFillEmptyUnit(UnitInfo* unit);
 static bool GameManager_ProcessFillEmptyKey(int32_t key);
@@ -7471,7 +7470,7 @@ bool GameManager_IsFillEmptyUnit(UnitInfo* unit) {
 
 /* finds the storage building to transfer with: it belongs to the complex next to the unit that has the most cargo
  * (fill) or the most free capacity (empty), amount is how much the unit can take or give there */
-UnitInfo* GameManager_GetFillEmptyStorage(UnitInfo* unit, bool fill, int32_t& amount) {
+UnitInfo* GameManager_GetFillEmptyStorage(UnitInfo* unit, bool fill, int32_t& amount, const Footprint* area) {
     const auto cargo_type = ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType();
     std::vector<Complex*> complexes;
     UnitInfo* result = nullptr;
@@ -7485,7 +7484,8 @@ UnitInfo* GameManager_GetFillEmptyStorage(UnitInfo* unit, bool fill, int32_t& am
 
         /* a factory at work is part of its complex too, the transfer goes through the storage */
         if (complex && (*it).team == unit->team && (*it).GetOrder() != ORDER_CLEAR &&
-            Access_IsNextToUnit(it->Get(), unit) &&
+            (Access_IsNextToUnit(it->Get(), unit) ||
+             (area && Footprint_AreNext(Access_GetUnitFootprint(it->Get()), *area))) &&
             std::find(complexes.begin(), complexes.end(), complex) == complexes.end()) {
             UnitInfo* storage = nullptr;
             Cargo materials;
