@@ -66,6 +66,8 @@ void AiRescout_Init() {
     watch.per_base = std::max(1, per_base);
     watch.spacing = std::max(0, ResourceManager_GetSettings()->GetNumericValue("ai_watch_spacing", 0));
     watch.risky_path = ResourceManager_GetSettings()->GetNumericValue("ai_watch_risky_path", 0) > 0;
+    watch.keep = ResourceManager_GetSettings()->GetNumericValue("ai_watch_keep", 0) > 0;
+    watch.single_requests = ResourceManager_GetSettings()->GetNumericValue("ai_watch_single_requests", 0) > 0;
 
     for (auto& team : AiRescout_Teams) {
         team.turns = team.configured >= 0 ? team.configured : turns;

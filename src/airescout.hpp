@@ -67,9 +67,9 @@ void AiRescout_Update(uint16_t team);
  * While watching the task asks for one explorer and per_base units for each known base (at most
  * AIRESCOUT_WATCH_UNITS_MAX) instead of one.
  *
- * On per team: the autoplay key "watch" of an entry (true or {"per_base", "spacing", "risky_path"}), otherwise the
- * settings "ai_watch_bases" (0 = off, N = N watchers per base), "ai_watch_spacing" and "ai_watch_risky_path". Off is the
- * explore task of the original game.
+ * On per team: the autoplay key "watch" of an entry (true or {"per_base", "spacing", "risky_path", "keep",
+ * "single_requests"}), otherwise the settings "ai_watch_bases" (0 = off, N = N watchers per base), "ai_watch_spacing",
+ * "ai_watch_risky_path", "ai_watch_keep" and "ai_watch_single_requests". Off is the explore task of the original game.
  */
 
 constexpr int32_t AIRESCOUT_BASE_GAP = 10;
@@ -92,6 +92,12 @@ struct AiRescoutWatchConfig {
     int32_t per_base{1};
     int32_t spacing{0};
     bool risky_path{false};
+    /* watchers with a post stay with the explore task (other tasks, attacks above all, cannot take them) */
+    bool keep{false};
+    /* the explore task asks for one unit at a time (a scout, an AWAC once it has a scout and no AWAC) instead of all its
+     * types in one request, which is only complete when every type has come
+     */
+    bool single_requests{false};
 };
 
 struct AiRescoutWatcher {

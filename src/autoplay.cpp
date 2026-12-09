@@ -745,8 +745,15 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
                 } else if (key == "risky_path" && item.is_boolean()) {
                     watch.risky_path = item.get<bool>();
 
+                } else if (key == "keep" && item.is_boolean()) {
+                    watch.keep = item.get<bool>();
+
+                } else if (key == "single_requests" && item.is_boolean()) {
+                    watch.single_requests = item.get<bool>();
+
                 } else {
-                    Autoplay_Fail("watch: per_base must be 1 or more, spacing 0 or more, risky_path true or false");
+                    Autoplay_Fail("watch: per_base must be 1 or more, spacing 0 or more, risky_path, keep and "
+                                  "single_requests true or false");
                 }
             }
 
@@ -769,6 +776,14 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
 
             if (watch.risky_path) {
                 team.label += "/risky";
+            }
+
+            if (watch.keep) {
+                team.label += "/keep";
+            }
+
+            if (watch.single_requests) {
+                team.label += "/single";
             }
         }
     }
@@ -1781,7 +1796,9 @@ void Autoplay_WriteConfigLines() {
             line["watch"] = {{"on", entry.watch->on},
                              {"per_base", entry.watch->per_base},
                              {"spacing", entry.watch->spacing},
-                             {"risky_path", entry.watch->risky_path}};
+                             {"risky_path", entry.watch->risky_path},
+                             {"keep", entry.watch->keep},
+                             {"single_requests", entry.watch->single_requests}};
         }
 
         if (entry.style.has_value()) {

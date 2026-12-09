@@ -1,0 +1,62 @@
+{
+  "name": "p232_keep",
+  "_note": "Item 232 step 4: keeping the scouts. Watch x2 s8 risky as in p232_scouts, with keep (watchers with a post stay with the explore task, attacks cannot take them) and with keep and single_requests (the explore task asks for one unit at a time instead of all its types in one request), each against 3 Balanced in 150-turn points games; see the tables Scouts and AWACs, Vision and Watching enemy bases.",
+  "turns": 150,
+  "maps": [
+    "GREEN_3",
+    "DESERT_6",
+    "SNOW_2",
+    "CRATER_3"
+  ],
+  "seeds": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_limit": 250
+  },
+  "arms": {
+    "Balanced": {
+      "economy": "Balanced"
+    },
+    "Watch x2 s8 risky keep": {
+      "economy": "Balanced",
+      "watch": {
+        "per_base": 2,
+        "spacing": 8,
+        "risky_path": true,
+        "keep": true
+      }
+    },
+    "Watch x2 s8 risky keep single": {
+      "economy": "Balanced",
+      "watch": {
+        "per_base": 2,
+        "spacing": 8,
+        "risky_path": true,
+        "keep": true,
+        "single_requests": true
+      }
+    },
+    "Watch x2 s8 risky single": {
+      "economy": "Balanced",
+      "watch": {
+        "per_base": 2,
+        "spacing": 8,
+        "risky_path": true,
+        "single_requests": true
+      }
+    }
+  }
+}

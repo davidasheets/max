@@ -87,6 +87,15 @@ bool TaskExplore::IsUnitUsable(UnitInfo& unit) {
     return result;
 }
 
+/* step 4, keep: a watcher with a post stays */
+bool TaskExplore::IsUnitTransferable(UnitInfo& unit) {
+    if (AiRescout_IsWatching(m_team) && AiRescout_GetWatchConfig(m_team).keep && watch_posts.contains(unit.GetId())) {
+        return false;
+    }
+
+    return Task::IsUnitTransferable(unit);
+}
+
 /* step 4: one explorer and the watchers of the known bases; one unit as in the original game otherwise */
 int32_t TaskExplore::GetDesiredUnitCount() const { return AiRescout_GetWatchUnitsWanted(m_team); }
 
@@ -340,6 +349,29 @@ bool TaskExplore::IsVisited(UnitInfo& unit, Point point) {
 
 void TaskExplore::ObtainUnit() {
     AiRescout_CountExplore(m_team, AIRESCOUT_EXPLORE_REQUESTS);
+
+    /* step 4, single_requests: one unit at a time, a scout, or an AWAC once the task has a scout and no AWAC */
+    if (AiRescout_IsWatching(m_team) && AiRescout_GetWatchConfig(m_team).single_requests) {
+        int32_t scouts = 0;
+        int32_t awacs = 0;
+
+        for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
+            if ((*it).GetUnitType() == SCOUT) {
+                ++scouts;
+
+            } else if ((*it).GetUnitType() == AWAC) {
+                ++awacs;
+            }
+        }
+
+        SmartPointer<TaskObtainUnits> single_task = new (std::nothrow) TaskObtainUnits(this, point);
+
+        single_task->AddUnit(obtain_requests[AWAC] && scouts > 0 && awacs == 0 ? AWAC : SCOUT);
+
+        TaskManager.AppendTask(*single_task);
+
+        return;
+    }
 
     SmartPointer<TaskObtainUnits> obtain_units_task = new (std::nothrow) TaskObtainUnits(this, point);
 

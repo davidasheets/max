@@ -63,6 +63,7 @@ public:
     ~TaskExplore();
 
     bool IsUnitUsable(UnitInfo& unit);
+    bool IsUnitTransferable(UnitInfo& unit);
     [[nodiscard]] int32_t GetDesiredUnitCount() const override;
     std::string WriteStatusLog() const;
     uint8_t GetType() const;
