@@ -265,16 +265,12 @@ bool SaveLoad_GetSaveFileInfoV70(SmartFileReader& file, struct SaveFileInfo& sav
 }
 
 /* The part of a V71/V72 save file that every team has, in the order of the file. */
-/* Enemy halt: one value in the options of V72 and V73 saves (and of V71 saves of builds before the klei1984/max merge),
- * one per team in the team records of V71 saves of klei1984/max since 2026-12 and of V74 saves
+/* Enemy halt: one value in the options of V71, V72 and V73 saves, one per team in the team records of V74 saves (see
+ * SmartFile_HasMergeLayout)
  */
-static bool SaveLoad_HasEnemyHaltOption(SmartFileFormat format) {
-    return format == SmartFileFormat::V72 || format == SmartFileFormat::V73;
-}
+static bool SaveLoad_HasEnemyHaltOption(SmartFileFormat format) { return !SmartFile_HasMergeLayout(format); }
 
-static bool SaveLoad_HasTeamEnemyHalt(SmartFileFormat format) {
-    return format == SmartFileFormat::V71 || format >= SmartFileFormat::V74;
-}
+static bool SaveLoad_HasTeamEnemyHalt(SmartFileFormat format) { return SmartFile_HasMergeLayout(format); }
 
 static void SaveLoad_ReadTeamInfo(SmartFileReader& file, CTInfo* team_info, uint32_t* selected_unit_id) {
     const int32_t file_unit_count = FileTeams_GetUnitCount(file.GetFormat());

@@ -48,6 +48,14 @@ enum class SmartFileFormat : uint16_t {
     UNSUPPORTED = 0xFFFF,
 };
 
+/* The layouts of the klei1984/max merge (2026-12): spotted unit records with their snapshot (SpottedUnit::FileLoad),
+ * ground and air paths with their halt square (GroundPath::FileLoad, AirPath::FileLoad) and the enemy halt switch in
+ * the team records. klei1984/max gave them the format number V71 without a new number; in this fork V71, V72 and V73
+ * saves were written before the merge with the earlier layouts, so only V74 and later have them (a V71 save of a
+ * klei1984/max build since 2026-12 is read as one of the earlier layout and is not loaded).
+ */
+[[nodiscard]] constexpr bool SmartFile_HasMergeLayout(SmartFileFormat format) { return format >= SmartFileFormat::V74; }
+
 /* Marks the checksum trailer at the end of a save file: the bytes "MXCK" followed by the CRC-32 (uint32) of every
  * byte before the marker. Readers that do not know the trailer stop reading before it.
  */

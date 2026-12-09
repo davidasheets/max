@@ -87,8 +87,9 @@ SpottedUnit::SpottedUnit(SmartFileReader& file) { FileLoad(file); }
 
 SpottedUnit::~SpottedUnit() {}
 
-// a V70 save holds no snapshot, so the record counts as seen at the load turn, as the unit is now if the team sees it
-// and at full strength otherwise; a record whose unit died out of sight has no unit, only its type, team and id
+// a save before V74 holds no snapshot (SmartFile_HasMergeLayout), so the record counts as seen at the load turn, as the
+// unit is now if the team sees it and at full strength otherwise; a record whose unit died out of sight has no unit,
+// only its type, team and id
 void SpottedUnit::FileLoad(SmartFileReader& file) {
     static_assert(sizeof(SpottedUnit::visible_to_team) == sizeof(uint8_t));
 
@@ -97,7 +98,7 @@ void SpottedUnit::FileLoad(SmartFileReader& file) {
     file.Read(visible_to_team);
     file.Read(last_position);
 
-    if (file.GetFormat() == SmartFileFormat::V70) {
+    if (!SmartFile_HasMergeLayout(file.GetFormat())) {
         last_seen_turn = GameManager_TurnCounter;
 
         if (unit->IsVisibleToTeam(team)) {

@@ -79,7 +79,8 @@ void AirPath::FileLoad(SmartFileReader& file) noexcept {
     file.Read(m_delta_x);
     file.Read(m_delta_y);
 
-    if (file.GetFormat() != SmartFileFormat::V70) {
+    /* the halt square came with the klei1984/max merge, see SmartFile_HasMergeLayout */
+    if (SmartFile_HasMergeLayout(file.GetFormat())) {
         file.Read(m_halt_x);
         file.Read(m_halt_y);
     }

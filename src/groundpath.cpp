@@ -62,8 +62,12 @@ void GroundPath::FileLoad(SmartFileReader& file) noexcept {
 
     } else {
         file.Read(m_step_index);
-        file.Read(m_halt_x);
-        file.Read(m_halt_y);
+
+        /* the halt square came with the klei1984/max merge, see SmartFile_HasMergeLayout */
+        if (SmartFile_HasMergeLayout(file.GetFormat())) {
+            file.Read(m_halt_x);
+            file.Read(m_halt_y);
+        }
     }
 
     count = file.ReadObjectCount();
