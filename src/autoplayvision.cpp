@@ -30,6 +30,7 @@
 #include "airescout.hpp"
 #include "autoplay.hpp"
 #include "heatmap.hpp"
+#include "task.hpp"
 #include "resource_manager.hpp"
 #include "units_manager.hpp"
 
@@ -59,6 +60,49 @@ int32_t AutoplayVision_Height{0};
 
 bool AutoplayVision_IsAlive(const UnitInfo& unit) {
     return unit.hits > 0 && unit.GetOrderState() != ORDER_STATE_DESTROY && (unit.flags & SELECTABLE);
+}
+
+/* the task kind of a scout or AWAC: 0 explore, 1 attack, 2 repair or home, 3 escort, 4 other, 5 none */
+int32_t AutoplayVision_ScoutTask(UnitInfo& unit) {
+    int32_t kind = 5;
+
+    unit.GetTasks().ForEachRaw([&](Task& task) {
+        int32_t task_kind;
+
+        switch (task.GetType()) {
+            case TaskType_TaskExplore:
+                task_kind = 0;
+                break;
+
+            case TaskType_TaskAttack:
+            case TaskType_TaskAttackReserve:
+            case TaskType_TaskSupportAttack:
+            case TaskType_TaskKillUnit:
+            case TaskType_TaskFrontalAttack:
+            case TaskType_TaskWaitToAttack:
+                task_kind = 1;
+                break;
+
+            case TaskType_TaskRepair:
+            case TaskType_TaskRetreat:
+            case TaskType_TaskReload:
+            case TaskType_TaskMoveHome:
+                task_kind = 2;
+                break;
+
+            case TaskType_TaskEscort:
+                task_kind = 3;
+                break;
+
+            default:
+                task_kind = 4;
+                break;
+        }
+
+        kind = std::min(kind, task_kind);
+    });
+
+    return kind;
 }
 
 void AutoplayVision_FitMap() {
@@ -160,6 +204,8 @@ void AutoplayVision_AddMetrics(uint16_t team, int32_t turn, nlohmann::json& line
     int32_t true_mobile{0};
     int32_t scouts{0};
     int32_t awacs{0};
+    /* the tasks of the team's scouts and AWACs: explore, attack, repair or home, escort, other, none */
+    std::array<int32_t, 6> scout_tasks{};
 
     for (SmartList<UnitInfo>* list :
          {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits, &UnitsManager_StationaryUnits}) {
@@ -176,6 +222,10 @@ void AutoplayVision_AddMetrics(uint16_t team, int32_t turn, nlohmann::json& line
                     ++awacs;
                 }
 
+                if (unit.GetUnitType() == SCOUT || unit.GetUnitType() == AWAC) {
+                    ++scout_tasks[AutoplayVision_ScoutTask(unit)];
+                }
+
             } else if (unit.flags & AutoplayVision_MobileFlags) {
                 ++true_mobile;
 
@@ -189,6 +239,18 @@ void AutoplayVision_AddMetrics(uint16_t team, int32_t turn, nlohmann::json& line
     line["enemy_true_mobile"] = true_mobile;
     line["scouts"] = scouts;
     line["awacs"] = awacs;
+    line["scout_tasks"] = scout_tasks;
+    line["scout_losses"] = UnitsManager_TeamInfo[team].casualties[SCOUT] + UnitsManager_TeamInfo[team].casualties[AWAC];
+
+    {
+        nlohmann::json counts = nlohmann::json::array();
+
+        for (int32_t i = 0; i < AIRESCOUT_EXPLORE_COUNT; ++i) {
+            counts.push_back(AiRescout_GetExploreCount(team, static_cast<AiRescoutExploreCount>(i)));
+        }
+
+        line["explore_counts"] = counts;
+    }
     line["watchers"] = AiRescout_GetWatcherCount(team);
 
     if (AiRescout_IsWatching(team)) {

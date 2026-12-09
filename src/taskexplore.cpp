@@ -243,6 +243,11 @@ void TaskExplore::WatchMoveFinishedCallback(Task* task, UnitInfo* unit, char res
 }
 
 void TaskExplore::RemoveUnit(UnitInfo& unit) {
+    /* a unit another task takes while it is alive (not one this task releases, not one destroyed) */
+    if (!is_releasing && unit.hits > 0 && unit.GetOrder() != ORDER_EXPLODE) {
+        AiRescout_CountExplore(m_team, AIRESCOUT_EXPLORE_TAKEN);
+    }
+
     watch_posts.erase(unit.GetId());
     watch_blocked.erase(unit.GetId());
     watch_risky.erase(unit.GetId());
@@ -299,7 +304,17 @@ void TaskExplore::OnUnitReleased(UnitInfo& unit) {
 
     obtain_requests[unit.GetUnitType()] = false;
 
+    AiRescout_CountExplore(m_team, AIRESCOUT_EXPLORE_RELEASED);
+
+    is_releasing = true;
     TaskManager.ClearUnitTasksAndRemindAvailable(&unit);
+    is_releasing = false;
+}
+
+void TaskExplore::AddUnit(UnitInfo& unit) {
+    AiRescout_CountExplore(m_team, AIRESCOUT_EXPLORE_ADDED);
+
+    TaskAbstractSearch::AddUnit(unit);
 }
 
 bool TaskExplore::IsVisited(UnitInfo& unit, Point point) {
@@ -324,6 +339,8 @@ bool TaskExplore::IsVisited(UnitInfo& unit, Point point) {
 }
 
 void TaskExplore::ObtainUnit() {
+    AiRescout_CountExplore(m_team, AIRESCOUT_EXPLORE_REQUESTS);
+
     SmartPointer<TaskObtainUnits> obtain_units_task = new (std::nothrow) TaskObtainUnits(this, point);
 
     if (obtain_requests[SCOUT]) {

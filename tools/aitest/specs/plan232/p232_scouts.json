@@ -1,0 +1,46 @@
+{
+  "name": "p232_scouts",
+  "_note": "Item 232 step 4: where the scouts and AWACs go. Watch x1 and Watch x2 s8 risky against 3 Balanced, 150-turn points games; the report table \"Scouts and AWACs\" shows what the explore task asked for, got, lost to other tasks and released, the scout and AWAC losses, and which tasks hold the scouts and AWACs at turns 50, 100 and the end (the Balanced teams of the same games are the comparison).",
+  "turns": 150,
+  "maps": [
+    "GREEN_3",
+    "DESERT_6",
+    "SNOW_2",
+    "CRATER_3"
+  ],
+  "seeds": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_limit": 250
+  },
+  "arms": {
+    "Balanced": {
+      "economy": "Balanced"
+    },
+    "Watch x1": {
+      "economy": "Balanced",
+      "watch": true
+    },
+    "Watch x2 s8 risky": {
+      "economy": "Balanced",
+      "watch": {
+        "per_base": 2,
+        "spacing": 8,
+        "risky_path": true
+      }
+    }
+  }
+}

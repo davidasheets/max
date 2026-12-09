@@ -126,6 +126,20 @@ enum AiRescoutWatchCount {
     AIRESCOUT_WATCH_COUNT
 };
 
+/* counters of the explore task of every computer team for the vision metrics ("explore_counts", in this order):
+ * requests for units (TaskObtainUnits), units added, units taken by other tasks while alive, units released
+ */
+enum AiRescoutExploreCount {
+    AIRESCOUT_EXPLORE_REQUESTS,
+    AIRESCOUT_EXPLORE_ADDED,
+    AIRESCOUT_EXPLORE_TAKEN,
+    AIRESCOUT_EXPLORE_RELEASED,
+    AIRESCOUT_EXPLORE_COUNT
+};
+
+void AiRescout_CountExplore(uint16_t team, AiRescoutExploreCount counter);
+[[nodiscard]] int32_t AiRescout_GetExploreCount(uint16_t team, AiRescoutExploreCount counter);
+
 void AiRescout_Count(uint16_t team, AiRescoutWatchCount counter);
 [[nodiscard]] int32_t AiRescout_GetCount(uint16_t team, AiRescoutWatchCount counter);
 

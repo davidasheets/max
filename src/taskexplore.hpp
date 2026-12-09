@@ -34,6 +34,8 @@ class TaskExplore : public TaskAbstractSearch {
      * seen for the rescout turns (airescout.hpp)
      */
     bool rescouting{false};
+    /* the task releases a unit itself (not counted as taken) */
+    bool is_releasing{false};
     /* item 232 step 4: the watch posts of the task's units by unit id */
     std::map<uint32_t, Point> watch_posts;
     /* the units whose move to a post failed this turn, they explore instead */
@@ -68,6 +70,7 @@ public:
     void BeginTurn();
     void OnUnitReleased(UnitInfo& unit);
     void RemoveUnit(UnitInfo& unit);
+    void AddUnit(UnitInfo& unit);
     bool IsVisited(UnitInfo& unit, Point point);
     void ObtainUnit();
 };

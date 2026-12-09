@@ -57,12 +57,16 @@ FIELDS = ["asset_value", "capacity", "mines", "factories", "units_built", "build
           "enemy_known_mobile", "enemy_visible", "enemy_stale", "enemy_areas", "records_forgotten", "records_disproved",
           "damage_from_unseen", "hits_from_unseen", "scouts", "awacs", "watchers",
           "watch_searches", "watch_no_base", "watch_all_covered", "watch_no_post_unsafe", "watch_no_post_access",
-          "watch_found", "watch_moves", "watch_blocked", "watch_retreats", "watch_stayed", "watch_left_post", "watch_risky", "watch_skipped_unreachable", "watch_cancelled"]
+          "watch_found", "watch_moves", "watch_blocked", "watch_retreats", "watch_stayed", "watch_left_post", "watch_risky", "watch_skipped_unreachable", "watch_cancelled",
+          "scout_losses", "scouts_explore", "scouts_attack", "scouts_repair", "scouts_escort", "scouts_other", "scouts_none",
+          "explore_requests", "explore_added", "explore_taken", "explore_released"]
 # the arrays of the metrics lines, written as one field per entry
 ARRAYS = {"turrets_destroyed_by": ["turrets_by_artillery", "turrets_by_missile", "turrets_by_air", "turrets_by_direct"],
           "watch_counts": ["watch_searches", "watch_no_base", "watch_all_covered", "watch_no_post_unsafe",
                            "watch_no_post_access", "watch_found", "watch_moves", "watch_blocked", "watch_retreats",
                            "watch_stayed", "watch_left_post", "watch_risky", "watch_skipped_unreachable", "watch_cancelled"],
+          "scout_tasks": ["scouts_explore", "scouts_attack", "scouts_repair", "scouts_escort", "scouts_other", "scouts_none"],
+          "explore_counts": ["explore_requests", "explore_added", "explore_taken", "explore_released"],
           "attacks": ["attacks_started", "attacks_reached", "attacks_won", "attacks_merged", "attacks_dropped"]}
 COMBAT = ["kills", "kills_value", "losses_value", "damage_dealt", "territory", "mines_lost", "builders_lost",
           "builders_lost_far", "builders_lost_seen", "builders_lost_to_turrets"]
@@ -151,6 +155,25 @@ def vision_table(stats, labels, out, group):
                 share(label, "enemy_known_buildings", "enemy_true_buildings", cp),
                 share(label, "enemy_known_mobile", "enemy_true_mobile", cp), mean(label, "enemy_stale", cp),
                 mean(label, "damage_from_unseen", cp), mean(label, "watchers", cp)))
+
+    # step 4: where the scouts and AWACs went (means per team-game)
+    out.append("\n### Scouts and AWACs (item 232; explore task counts and losses at the end, task shares at the checkpoints)\n")
+    out.append("| %s | requests | added | taken | released | lost | checkpoint | scouts+AWACs | explore | attack | "
+               "repair/home | escort | other | none |" % group)
+    out.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    kinds = ["scouts_explore", "scouts_attack", "scouts_repair", "scouts_escort", "scouts_other", "scouts_none"]
+    for label in labels:
+        if not stats[label].get(("explore_requests", "final")) and not stats[label].get(("scouts_explore", "final")):
+            continue
+        for cp in [c for c in CHECKPOINTS if c in (50, 100, "final")]:
+            if not stats[label].get(("scouts", cp)):
+                continue
+            total = sum(mean(label, k, cp) for k in kinds)
+            out.append("| %s | %.1f | %.1f | %.1f | %.1f | %.1f | %s | %.1f | %s |" % (
+                label, mean(label, "explore_requests", "final"), mean(label, "explore_added", "final"),
+                mean(label, "explore_taken", "final"), mean(label, "explore_released", "final"),
+                mean(label, "scout_losses", "final"), cp, total,
+                " | ".join(("%.0f%%" % (100.0 * mean(label, k, cp) / total)) if total else "-" for k in kinds)))
 
     # step 4: what the watchers did (sums at the end over the team-games of the label)
     watching = [label for label in labels if stats[label].get(("watch_searches", "final"))]

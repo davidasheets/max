@@ -48,6 +48,7 @@ struct AiRescoutTeam {
     /* the known bases at the last post search */
     int32_t bases{0};
     std::array<int32_t, AIRESCOUT_WATCH_COUNT> counts{};
+    std::array<int32_t, AIRESCOUT_EXPLORE_COUNT> explore_counts{};
     /* the turn each square was last seen in (column major), 0 = not seen since the game started or was loaded */
     std::vector<uint16_t> last_seen;
 };
@@ -72,6 +73,7 @@ void AiRescout_Init() {
         team.watchers = 0;
         team.bases = 0;
         team.counts.fill(0);
+        team.explore_counts.fill(0);
         team.last_seen.clear();
     }
 }
@@ -151,6 +153,17 @@ int32_t AiRescout_GetWatchUnitsWanted(uint16_t team) {
     const AiRescoutTeam& entry = AiRescout_Teams[team];
 
     return std::min(AIRESCOUT_WATCH_UNITS_MAX, 1 + entry.watch.per_base * entry.bases);
+}
+
+void AiRescout_CountExplore(uint16_t team, AiRescoutExploreCount counter) {
+    if (team < PLAYER_TEAM_MAX && counter < AIRESCOUT_EXPLORE_COUNT) {
+        ++AiRescout_Teams[team].explore_counts[counter];
+    }
+}
+
+int32_t AiRescout_GetExploreCount(uint16_t team, AiRescoutExploreCount counter) {
+    return team < PLAYER_TEAM_MAX && counter < AIRESCOUT_EXPLORE_COUNT ? AiRescout_Teams[team].explore_counts[counter]
+                                                                      : 0;
 }
 
 void AiRescout_Count(uint16_t team, AiRescoutWatchCount counter) {

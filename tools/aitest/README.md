@@ -355,7 +355,10 @@ Each arm is the entry of one team:
   the Vision table counts the watchers at their posts, and the table "Watching enemy bases" sums the team's
   `watch_counts`: post searches (no known base, every base covered, no post because the squares were in enemy reach or
   not accessible, a post found) and what the watchers did (moves to a post, moves blocked, retreats, orders at the post,
-  posts left, risky retries, searches that passed over unreachable posts, moves cancelled).
+  posts left, risky retries, searches that passed over unreachable posts, moves cancelled). For every computer team the
+  table "Scouts and AWACs" shows what the explore task asked for, got, lost to other tasks while alive and released
+  (`explore_counts`), the scouts and AWACs lost (`scout_losses`) and which tasks hold them (`scout_tasks`: explore,
+  attack, repair or home, escort, other, none); `specs/plan232/p232_scouts.json` measures them.
 - **`style`:** a scripted opponent that plays like a typical human style, to measure the AI against something other
   than copies of itself: `turtle`, `rush`, `air` or `naval`, or `{"name": "turtle", "hold_until": 60, "raid": true}`.
   The style sets a strategy and economy values (the entry's own `strategy`, `economy` and other keys go over them) and
