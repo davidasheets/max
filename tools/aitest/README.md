@@ -348,7 +348,9 @@ Each arm is the entry of one team:
   reach of the known enemy fire from which they keep the known enemy bases in sight (one watcher per base), and keeps
   asking for scouts; units with no base to watch explore as before (also the setting `ai_watch_bases`).
   `specs/plan232/p232_watch.json` plays Watch and Watch + Rescout 10 against Balanced; the Vision table counts the
-  watchers at their posts.
+  watchers at their posts, and the table "Watching enemy bases" sums the team's `watch_counts`: post searches (no
+  known base, every base covered, no post because the squares were in enemy reach or not accessible, a post found)
+  and what the watchers did (moves to a post, moves blocked, retreats, orders at the post, posts left).
 - **`style`:** a scripted opponent that plays like a typical human style, to measure the AI against something other
   than copies of itself: `turtle`, `rush`, `air` or `naval`, or `{"name": "turtle", "hold_until": 60, "raid": true}`.
   The style sets a strategy and economy values (the entry's own `strategy`, `economy` and other keys go over them) and

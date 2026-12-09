@@ -75,6 +75,30 @@ struct AiRescoutWatcher {
     int32_t scan;
 };
 
+/* counters of the watching for the vision metrics ("watch_counts", in this order), from the start of the game */
+enum AiRescoutWatchCount {
+    /* post searches: none needed (no known base), every base covered, no post (squares rejected for enemy reach,
+     * squares rejected only for access), a post found */
+    AIRESCOUT_WATCH_SEARCHES,
+    AIRESCOUT_WATCH_NO_BASE,
+    AIRESCOUT_WATCH_ALL_COVERED,
+    AIRESCOUT_WATCH_NO_POST_UNSAFE,
+    AIRESCOUT_WATCH_NO_POST_ACCESS,
+    AIRESCOUT_WATCH_FOUND,
+    /* what the watchers did: moves to a post, moves blocked or cancelled, retreats from danger, orders at the post
+     * (stayed), a watcher at its post sent to another post or back to exploring
+     */
+    AIRESCOUT_WATCH_MOVES,
+    AIRESCOUT_WATCH_BLOCKED,
+    AIRESCOUT_WATCH_RETREATS,
+    AIRESCOUT_WATCH_STAYED,
+    AIRESCOUT_WATCH_LEFT_POST,
+    AIRESCOUT_WATCH_COUNT
+};
+
+void AiRescout_Count(uint16_t team, AiRescoutWatchCount counter);
+[[nodiscard]] int32_t AiRescout_GetCount(uint16_t team, AiRescoutWatchCount counter);
+
 void AiRescout_SetWatch(uint16_t team, bool watch);
 [[nodiscard]] bool AiRescout_IsWatching(uint16_t team);
 

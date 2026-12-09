@@ -40,7 +40,7 @@ NOT_SAVED = {"kills", "kills_value", "losses_value", "damage_dealt", "first_atta
              "map_seen_pct", "map_seen_recent_pct", "records_forgotten", "records_disproved", "records_explained",
              "damage_from_unseen", "hits_from_unseen",
              # step 4: the watch posts are the explore task's, which a loaded game builds again
-             "watchers"}
+             "watchers", "watch_counts"}
 
 
 def load_game(args):

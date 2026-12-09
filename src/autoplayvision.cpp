@@ -190,6 +190,16 @@ void AutoplayVision_AddMetrics(uint16_t team, int32_t turn, nlohmann::json& line
     line["scouts"] = scouts;
     line["awacs"] = awacs;
     line["watchers"] = AiRescout_GetWatcherCount(team);
+
+    if (AiRescout_IsWatching(team)) {
+        nlohmann::json counts = nlohmann::json::array();
+
+        for (int32_t i = 0; i < AIRESCOUT_WATCH_COUNT; ++i) {
+            counts.push_back(AiRescout_GetCount(team, static_cast<AiRescoutWatchCount>(i)));
+        }
+
+        line["watch_counts"] = counts;
+    }
     line["records_forgotten"] = entry.records_forgotten;
     line["records_disproved"] = entry.records_disproved;
     line["records_explained"] = entry.records_explained;

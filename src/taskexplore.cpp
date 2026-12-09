@@ -115,7 +115,18 @@ bool TaskExplore::Execute(UnitInfo& unit) {
 bool TaskExplore::Watch(UnitInfo& unit) {
     const uint32_t id = unit.GetId();
 
-    if (!AiRescout_IsWatching(m_team) || watch_blocked.contains(id)) {
+    if (!AiRescout_IsWatching(m_team)) {
+        watch_posts.erase(id);
+
+        return false;
+    }
+
+    /* the unit was at its post when these orders came */
+    const auto previous = watch_posts.find(id);
+    const bool was_at_post =
+        previous != watch_posts.end() && unit.grid_x == previous->second.x && unit.grid_y == previous->second.y;
+
+    if (watch_blocked.contains(id)) {
         watch_posts.erase(id);
 
         return false;
@@ -123,6 +134,12 @@ bool TaskExplore::Watch(UnitInfo& unit) {
 
     if (Task_RetreatFromDanger(this, &unit, CAUTION_LEVEL_AVOID_ALL_DAMAGE)) {
         AILOG(log, "Explore: watcher retreats from danger.");
+
+        AiRescout_Count(m_team, AIRESCOUT_WATCH_RETREATS);
+
+        if (was_at_post) {
+            AiRescout_Count(m_team, AIRESCOUT_WATCH_LEFT_POST);
+        }
 
         watch_posts.erase(id);
 
@@ -142,6 +159,10 @@ bool TaskExplore::Watch(UnitInfo& unit) {
     Point post;
 
     if (!AiRescout_FindWatchPost(unit, watchers, post)) {
+        if (was_at_post) {
+            AiRescout_Count(m_team, AIRESCOUT_WATCH_LEFT_POST);
+        }
+
         watch_posts.erase(id);
 
         return false;
@@ -152,8 +173,16 @@ bool TaskExplore::Watch(UnitInfo& unit) {
     if (unit.grid_x == post.x && unit.grid_y == post.y) {
         AILOG(log, "Explore: watching from [{},{}].", post.x + 1, post.y + 1);
 
+        AiRescout_Count(m_team, AIRESCOUT_WATCH_STAYED);
+
         return true;
     }
+
+    if (was_at_post) {
+        AiRescout_Count(m_team, AIRESCOUT_WATCH_LEFT_POST);
+    }
+
+    AiRescout_Count(m_team, AIRESCOUT_WATCH_MOVES);
 
     AILOG(log, "Explore: moving to watch post [{},{}].", post.x + 1, post.y + 1);
 
@@ -169,6 +198,7 @@ void TaskExplore::WatchMoveFinishedCallback(Task* task, UnitInfo* unit, char res
     TaskExplore* explore_task = dynamic_cast<TaskExplore*>(task);
 
     if (explore_task && unit && (result == TASKMOVE_RESULT_BLOCKED || result == TASKMOVE_RESULT_CANCELLED)) {
+        AiRescout_Count(explore_task->GetTeam(), AIRESCOUT_WATCH_BLOCKED);
         explore_task->watch_posts.erase(unit->GetId());
         explore_task->watch_blocked.insert(unit->GetId());
     }

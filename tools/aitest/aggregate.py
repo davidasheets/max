@@ -55,9 +55,14 @@ FIELDS = ["asset_value", "capacity", "mines", "factories", "units_built", "build
           "attacks_merged", "attacks_dropped", "attack_turns", "attack_idle_turns",
           "map_seen_pct", "map_seen_recent_pct", "enemy_true_buildings", "enemy_true_mobile", "enemy_known_buildings",
           "enemy_known_mobile", "enemy_visible", "enemy_stale", "enemy_areas", "records_forgotten", "records_disproved",
-          "damage_from_unseen", "hits_from_unseen", "scouts", "awacs", "watchers"]
+          "damage_from_unseen", "hits_from_unseen", "scouts", "awacs", "watchers",
+          "watch_searches", "watch_no_base", "watch_all_covered", "watch_no_post_unsafe", "watch_no_post_access",
+          "watch_found", "watch_moves", "watch_blocked", "watch_retreats", "watch_stayed", "watch_left_post"]
 # the arrays of the metrics lines, written as one field per entry
 ARRAYS = {"turrets_destroyed_by": ["turrets_by_artillery", "turrets_by_missile", "turrets_by_air", "turrets_by_direct"],
+          "watch_counts": ["watch_searches", "watch_no_base", "watch_all_covered", "watch_no_post_unsafe",
+                           "watch_no_post_access", "watch_found", "watch_moves", "watch_blocked", "watch_retreats",
+                           "watch_stayed", "watch_left_post"],
           "attacks": ["attacks_started", "attacks_reached", "attacks_won", "attacks_merged", "attacks_dropped"]}
 COMBAT = ["kills", "kills_value", "losses_value", "damage_dealt", "territory", "mines_lost", "builders_lost",
           "builders_lost_far", "builders_lost_seen", "builders_lost_to_turrets"]
@@ -146,6 +151,16 @@ def vision_table(stats, labels, out, group):
                 share(label, "enemy_known_buildings", "enemy_true_buildings", cp),
                 share(label, "enemy_known_mobile", "enemy_true_mobile", cp), mean(label, "enemy_stale", cp),
                 mean(label, "damage_from_unseen", cp), mean(label, "watchers", cp)))
+
+    # step 4: what the watchers did (sums at the end over the team-games of the label)
+    watching = [label for label in labels if stats[label].get(("watch_searches", "final"))]
+    if watching:
+        names = ARRAYS["watch_counts"]
+        out.append("\n### Watching enemy bases (item 232; sums at the end over the team-games)\n")
+        out.append("| %s | " % group + " | ".join(n[len("watch_"):].replace("_", " ") for n in names) + " |")
+        out.append("|---|" + "---|" * len(names))
+        for label in watching:
+            out.append("| %s | " % label + " | ".join("%d" % sum(stats[label].get((n, "final"), [])) for n in names) + " |")
 
 def paired_table(games, label_base, labels_checked, out, cps):
     """paired difference to the base label in the same (world, seed, slot) cell"""

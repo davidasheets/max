@@ -44,6 +44,7 @@ struct AiRescoutTeam {
     bool watch{false};
     int32_t watch_configured{-1};
     int32_t watchers{0};
+    std::array<int32_t, AIRESCOUT_WATCH_COUNT> counts{};
     /* the turn each square was last seen in (column major), 0 = not seen since the game started or was loaded */
     std::vector<uint16_t> last_seen;
 };
@@ -60,6 +61,7 @@ void AiRescout_Init() {
         team.turns = team.configured >= 0 ? team.configured : turns;
         team.watch = team.watch_configured >= 0 ? team.watch_configured > 0 : watch;
         team.watchers = 0;
+        team.counts.fill(0);
         team.last_seen.clear();
     }
 }
@@ -124,6 +126,16 @@ void AiRescout_SetWatch(uint16_t team, bool watch) {
         AiRescout_Teams[team].watch_configured = watch ? 1 : 0;
         AiRescout_Teams[team].watch = watch;
     }
+}
+
+void AiRescout_Count(uint16_t team, AiRescoutWatchCount counter) {
+    if (team < PLAYER_TEAM_MAX && counter < AIRESCOUT_WATCH_COUNT) {
+        ++AiRescout_Teams[team].counts[counter];
+    }
+}
+
+int32_t AiRescout_GetCount(uint16_t team, AiRescoutWatchCount counter) {
+    return team < PLAYER_TEAM_MAX && counter < AIRESCOUT_WATCH_COUNT ? AiRescout_Teams[team].counts[counter] : 0;
 }
 
 bool AiRescout_IsWatching(uint16_t team) { return team < PLAYER_TEAM_MAX && AiRescout_Teams[team].watch; }
@@ -210,6 +222,8 @@ bool AiRescout_FindWatchPost(UnitInfo& unit, const std::vector<AiRescoutWatcher>
     const Point position(unit.grid_x, unit.grid_y);
     bool found = false;
     int32_t best_score = 0;
+    int32_t uncovered_bases = 0;
+    int32_t rejected_unsafe = 0;
 
     auto is_safe = [&](int32_t x, int32_t y) {
         if (!damage_map) {
@@ -230,7 +244,9 @@ bool AiRescout_FindWatchPost(UnitInfo& unit, const std::vector<AiRescoutWatcher>
         return true;
     };
 
-    for (const auto& base : AiRescout_FindBases(team)) {
+    const auto bases = AiRescout_FindBases(team);
+
+    for (const auto& base : bases) {
         /* a base another watcher covers already */
         const bool is_covered = std::any_of(watchers.begin(), watchers.end(), [&](const AiRescoutWatcher& watcher) {
             return std::any_of(base.begin(), base.end(), [&](const Point& building) {
@@ -241,6 +257,8 @@ bool AiRescout_FindWatchPost(UnitInfo& unit, const std::vector<AiRescoutWatcher>
         if (is_covered) {
             continue;
         }
+
+        ++uncovered_bases;
 
         int32_t min_x = width;
         int32_t min_y = height;
@@ -283,6 +301,7 @@ bool AiRescout_FindWatchPost(UnitInfo& unit, const std::vector<AiRescoutWatcher>
                 }
 
                 if (!is_safe(x, y)) {
+                    ++rejected_unsafe;
                     continue;
                 }
 
@@ -296,6 +315,24 @@ bool AiRescout_FindWatchPost(UnitInfo& unit, const std::vector<AiRescoutWatcher>
                 post = site;
             }
         }
+    }
+
+    AiRescout_Count(team, AIRESCOUT_WATCH_SEARCHES);
+
+    if (found) {
+        AiRescout_Count(team, AIRESCOUT_WATCH_FOUND);
+
+    } else if (bases.empty()) {
+        AiRescout_Count(team, AIRESCOUT_WATCH_NO_BASE);
+
+    } else if (uncovered_bases == 0) {
+        AiRescout_Count(team, AIRESCOUT_WATCH_ALL_COVERED);
+
+    } else if (rejected_unsafe > 0) {
+        AiRescout_Count(team, AIRESCOUT_WATCH_NO_POST_UNSAFE);
+
+    } else {
+        AiRescout_Count(team, AIRESCOUT_WATCH_NO_POST_ACCESS);
     }
 
     return found;
