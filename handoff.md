@@ -1,4 +1,4 @@
-# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-09 19:28
+# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-09 21:57
 
 For a new Claude session picking up David's work. Read this first, then `docs/plans/ROADMAP.md` (the master list of
 items, done and open) and `changes.md` (every change of the fork against the original game, by topic).
@@ -220,6 +220,10 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
   it was given (building, x1/x2 ...), Shift adds more line portions as in chained Path builds (item 205).
 - **242 (Set X, bug)** chained line builds with Shift have no way to end the set: a second click on the last end
   square removes that segment (as for waypoints, 240), a right click ends the set and starts the builder.
+- **243 (Set Y)** build hotkeys: a "Hotkey" button on the constructor/engineer build screens assigns a key to the
+  building with its line/square and x1/x2/x4 choices (keys the game uses are refused, an earlier building hotkey is
+  moved); pressing it with a unit that can build it opens placement as if chosen in the build menu; roads, bridges
+  and Road/Bridge hotkeys work for both engineers and constructors.
 - **193** context-aware "Auto" AI and map-adaptive loadouts; **126** test plan 6 (difficulty ladder, crash sweep, save
   and load round trips).
 - The "Evolved" preset from the evolution results (section 3) is still to be confirmed and added.
