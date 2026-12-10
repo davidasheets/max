@@ -1,4 +1,4 @@
-# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-09 19:20
+# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-09 19:28
 
 For a new Claude session picking up David's work. Read this first, then `docs/plans/ROADMAP.md` (the master list of
 items, done and open) and `changes.md` (every change of the fork against the original game, by topic).
@@ -218,6 +218,8 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
   already in the series removes it.
 - **241 (Set X)** a builder working on a series gets a "Cont" entry in its unit menu: a new line with the same options
   it was given (building, x1/x2 ...), Shift adds more line portions as in chained Path builds (item 205).
+- **242 (Set X, bug)** chained line builds with Shift have no way to end the set: a second click on the last end
+  square removes that segment (as for waypoints, 240), a right click ends the set and starts the builder.
 - **193** context-aware "Auto" AI and map-adaptive loadouts; **126** test plan 6 (difficulty ladder, crash sweep, save
   and load round trips).
 - The "Evolved" preset from the evolution results (section 3) is still to be confirmed and added.
