@@ -1,4 +1,4 @@
-# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-09 21:57
+# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-12
 
 For a new Claude session picking up David's work. Read this first, then `docs/plans/ROADMAP.md` (the master list of
 items, done and open) and `changes.md` (every change of the fork against the original game, by topic).
@@ -189,41 +189,78 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - Open lead for later: the explore task's requests are not built (priority of its TaskObtainUnits/TaskCreateUnit,
   the light vehicle plant busy); p232_keep is the test to rerun.
 
-## 6. Open items (ROADMAP "Planned work sets"); next in the planned order: 193, then Set P
+## 6. Open items (ROADMAP "Planned work sets"); next in the planned AI order: 193, then Set P; player-only Sets U-V, X-AE safe anytime
 
 - **233 leftovers:** tell klei about the path search cost, or limit searches through danger.
+- **193 (Set H):** context-aware "Auto" AI and map-adaptive Turn-0 loadouts/landing sites.
 - **Set P:** 218 enemy army model per team (on top of klei's threat model) -> 219 counter-building -> 220 mid-game
   strategy re-evaluation -> 221 research/upgrades answering the enemy (with 194a).
-- **Set Q:** 222 siege task for turret lines (with 194b), 223 attacks judged on local force, 224 repair before death.
-- **Set R:** 225 economy bottleneck rules, 226 builder safety, 227 hold rich ground.
-- **234 (Set U)** Behavior panel: Shift + picking a mode applies it to all existing units of that kind, with an
-  "APPLY TO ALL" cursor while Shift is held (player-only, no AI change).
-- **235 (Set U, bug)** a unit finished but still waiting in its factory ignores a Behavior default changed before it is
-  placed (stays waiting instead of e.g. auto survey); likely `BehaviorDefaults_ApplyIfPending` runs while it is still
-  inside and uses up the pending mark with the old mode.
-- **236 (Set U, bug report 028)** the player's missile turret at 45,129 (id 9976, turn 156, turn based) on sentry
-  against units and buildings fires at none of the enemy buildings in range at the end of the turn; report in
-  `D:\Games\max-port-dev\bugreports\028` (game.dta, load as save10.dta).
-  Update (report 030, turn 158): in 028 it was really on Sentry units; set to Sentry both again and kept selected
-  through the turn, it still fired at no seen building in range (status shows "Sentry (buildings)", 2/2 shots
-  unused); `D:\Games\max-port-dev\bugreports\030`.
-- **237 (Set V, bug)** random map generation screen: the seed field's right arrow opens the text box instead of
-  adding 1; arrows should step the seed, only a click in the middle opens text input, plus a new-random-seed button
-  to the left of the field.
-- **238 (Set W)** remove the rule `bulldozer_pile_fix` and keep the fix always on (a bug fix, not a preference).
-- **239 (Set W)** the rule `target_clearing_bulldozers` (hit a clearing bulldozer on any square of its pile) should
-  cover every unit on a 2x2 site (constructors building 2x2 buildings too); new wording; changes AI play, so ask
-  David about AI_VERSION.
-- **240 (Set X)** while building a series of move-to commands (Shift waypoints, item 176), a second click on a point
-  already in the series removes it.
-- **241 (Set X)** a builder working on a series gets a "Cont" entry in its unit menu: a new line with the same options
-  it was given (building, x1/x2 ...), Shift adds more line portions as in chained Path builds (item 205).
-- **242 (Set X, bug)** chained line builds with Shift have no way to end the set: a second click on the last end
-  square removes that segment (as for waypoints, 240), a right click ends the set and starts the builder.
-- **243 (Set Y)** build hotkeys: a "Hotkey" button on the constructor/engineer build screens assigns a key to the
-  building with its line/square and x1/x2/x4 choices (keys the game uses are refused, an earlier building hotkey is
-  moved); pressing it with a unit that can build it opens placement as if chosen in the build menu; roads, bridges
-  and Road/Bridge hotkeys work for both engineers and constructors.
-- **193** context-aware "Auto" AI and map-adaptive loadouts; **126** test plan 6 (difficulty ladder, crash sweep, save
-  and load round trips).
-- The "Evolved" preset from the evolution results (section 3) is still to be confirmed and added.
+- **Set Q:** 269 (bug 038: AI launcher at 088,117 not finishing off player mine at 075,123), 222 siege task for turret
+  lines (with 194b), 223 + 270 attacks judged on local force and scaled as a fraction of enemy military/defense size,
+  224 repair before death.
+- **Set R:** 271 (AI mine-expansion & mineral growth upgrade from bug 044 — 130+ player mines vs 29 Builder / 12-14
+  Apex/Sovereign — and `save1..save10.dta`), 225 economy bottleneck rules, 226 builder safety, 227 hold rich ground,
+  plus confirming/adding the "Evolved" preset.
+- **126 (Set H):** test plan 6 (difficulty ladder, styles, 1,000-game crash sweep, 40 save/load round trips, helpers).
+- **Set U (Behavior panel, sentry & Watch fixes, player-only):**
+  - **234** Shift + mode on Behavior panel applies to all existing units of that kind, with "APPLY TO ALL" cursor.
+  - **235 (bug)** unit finished but still waiting in its factory misses a Behavior default changed before placement.
+  - **236 (bug reports 028/030)** missile turret at 45,129 on Sentry both fires at no seen enemy building at turn end.
+  - **255 (bug report 042)** turret finishing an attack resets to its turret type's current Behavior panel default
+    (`Wait`, `Sentry units`, `Sentry buildings`, `Sentry both`) rather than plain sentry.
+  - **259** when `Watch` is on and End Turn is clicked, pan/center on the player's own end-of-turn attacks too.
+- **Set V (Menu & setup screen polish, player-only):**
+  - **237 (bug)** random map seed arrows step ±1, middle-only text input, plus a new-random-seed button.
+  - **266** Allocation screen: smaller font on `Max Material` button, wider `"Maintain Max Material"` checkbox label,
+    and updated `Max Material` help text.
+  - **267 (bug)** Save/Load menu: unconfirmed filename edits/deletions revert when clicking another slot without saving.
+  - **268** remove leftover AI cheating displays/selectors from Custom Game Menu, AI Difficulty sub-menu, and Choose
+    Player computer AI screen.
+- **Set W (2x2 site rules):**
+  - **238** remove rule `bulldozer_pile_fix` and keep the fix always on (no AI change).
+  - **239** extend `target_clearing_bulldozers` to every unit on a 2x2 site (constructors building 2x2 buildings too);
+    changes AI play, ask David before raising `AI_VERSION`.
+- **Set X (Waypoints and series controls, player-only):**
+  - **240** second click on an existing Shift-waypoint removes it.
+  - **241** `"Cont"` popup entry on a builder working on a series starts a continuation line with the same options +
+    Shift chaining.
+  - **242 (bug)** chained line builds: second click on last endpoint removes segment, right click ends set and starts.
+  - **245** show remaining planned series boxes whenever a series-building builder is selected.
+- **Set Y (Build hotkeys, player-only):**
+  - **243** `"Hotkey"` button on constructor/engineer build screens binding `(building, line/square, x1/x2/x4)`, shared
+    across 1x1/2x2 roads, bridges, and `Road/Bridge`, listed/clearable on the Keys page.
+- **Set Z (Series obstacle/shoreline skipping & Road/Bridge fix, player-only):**
+  - **244** skip existing matching terrain items and land squares on water-platform lines/squares/partial 2x2 steps
+    (fill valid squares as 1x1; invalid only if all squares are land); preference toggle to skip vs wait on mobile units
+    in the way + secondary toggle to auto-move own non-building mobile units (incl. auto-helpers between jobs and
+    idle/sentry units) 1-2 squares clear of the line/sequence.
+  - **247 (bug report 045)** `Road/Bridge` water square turns into "building road on water" on the next turn (`072,106`).
+- **Set AA (2x2 builder site, exit & trapped-warning bugs, player-only):**
+  - **246 (bug report 034)** clicking `044,112`, `045,111`, `045,112` selects the road instead of the waiting
+    constructor inside its finished 2x2 block.
+  - **248 (bug reports 046/047)** Air Units Plant built at `099,101-100,102` renders shifted at `099,100-100,101` while
+    old squares still select the moved-off constructor.
+  - **249 (bug report 041)** finished-but-unexited builder (`006,128`) missed by trapped-builder warning (`007,130`).
+  - **250 (bug report 048)** false trapped-builder warning at `121,125-122,126` for `121,127-122,128` (3 exits open).
+- **Set AB (Unit targeting, transfer, countdown & SMLMINE fixes):**
+  - **251 (bug report 037)** status/message turns (`7`) vs map countdown (`6`) mismatch at `014,059`.
+  - **252 (bug report 036)** Small Mining Station (`SMLMINE`) at `069,103` renders like a road/slab.
+  - **253 (bug report 032)** busy builder (`011,080`) cannot initiate `X-fer` to adjacent builder (`011,079`) with
+    `supply_busy_builders` on.
+  - **254 (bug report 039)** missile launcher (`022,063`) blocked from targeting enemy AA (`025,040`) beneath a plane.
+- **Set AC (Auto-unit job switching, stuck supply & surveyor spiral, player-only):**
+  - **256 (bug report 031)** auto bulldozer (`056,090`) distant-debris pick + closest-target check & general claim/job
+    switching across auto helpers (bulldozer, repair, upgrade, supply, survey, scout).
+  - **257 (bug report 049)** multiple stuck auto supply trucks (`097,134`, `097,135`, `107,126`, `106,125`).
+  - **258 (bug report 040)** surveyor coordination lane gaps (`055,042`, `059,042`, `060,042`) & tight base spiral.
+- **Set AD (Cycle categories, ignored units & sentry badges, player-only):**
+  - **260** `U`/`B`/`S` sentry status map badge with Displays toggle and color picker.
+  - **261** 5 new portrait cycle categories: (a) waiting in factories (+ `Remaining tasks`), (b) in buildings,
+    (c) loaded transports, (d) enemies that attacked last turn, (e) own units attacked/destroyed last turn.
+  - **262** `"Ignored"` (`i`) toggle (hotkey, `"i"` button above cycle buttons, optional `"i"` badge, excluded from
+    cycling & `Remaining tasks`, plus `"Ignored units"` filter category to un-ignore).
+- **Set AE (Reports, message filters & lead-change alerts, player-only):**
+  - **263 (bug report 033)** `Messages` -> `Score` checkbox display artifact over Red/Green text.
+  - **264** narrow `Combat` message filter to attacks/kills/losses and add `"Radar"` checkbox for radar sightings.
+  - **265** switchable #1 lead-change messages for actual total eco-spheres and score (AI overtakes player & player
+    takes #1 lead).
