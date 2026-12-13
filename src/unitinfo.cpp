@@ -51,6 +51,7 @@
 #include "message_manager.hpp"
 #include "mouseevent.hpp"
 #include "order_log.hpp"
+#include "pathchain.hpp"
 #include "paths_manager.hpp"
 #include "randomizer.hpp"
 #include "registerarray.hpp"
@@ -2035,7 +2036,7 @@ void UnitInfo::ClearBuildListAndPath() {
     build_list.Clear();
     build_time = 0;
 
-    if (!ConstructorSeries_IsActive(this)) {
+    if (!ConstructorSeries_IsActive(this) && !PathChain_IsActive(this)) {
         AutoRoadBridge_SetActive(this, false);
     }
 }
@@ -2200,9 +2201,17 @@ void UnitInfo::Move() {
                 path->UpdateUnitAngle(this);
             }
 
-            if (orders == ORDER_BUILD && build_list.GetCount() > 0 &&
-                Access_IsAccessible(*build_list[0], team, grid_x, grid_y, AccessModifier_EnemySameClassBlocks)) {
-                Build();
+            if (orders == ORDER_BUILD && build_list.GetCount() > 0) {
+                if (AutoRoadBridge_IsActive(this)) {
+                    *build_list[0] = AutoRoadBridge_GetTypeForSquare(grid_x, grid_y);
+                }
+
+                if (Access_IsAccessible(*build_list[0], team, grid_x, grid_y, AccessModifier_EnemySameClassBlocks)) {
+                    Build();
+
+                } else {
+                    state = ORDER_STATE_IN_PROGRESS;
+                }
 
             } else {
                 state = ORDER_STATE_IN_PROGRESS;

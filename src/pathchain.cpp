@@ -29,6 +29,7 @@
 
 #include "access.hpp"
 #include "autotransfer.hpp"
+#include "constructorblocks.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
 #include "paths.hpp"
@@ -92,7 +93,13 @@ bool PathChain_StartLine(Chain& chain, UnitInfo* unit) {
      */
     Hash_MapHash.Remove(unit);
 
-    const bool is_free = UnitsManager_IsBlockAccessible(unit->team, chain.unit_type, unit->grid_x, unit->grid_y);
+    if (AutoRoadBridge_IsActive(unit)) {
+        chain.unit_type = AutoRoadBridge_GetTypeForSquare(unit->grid_x, unit->grid_y);
+    }
+
+    const bool is_free = AutoRoadBridge_IsActive(unit)
+                             ? AutoRoadBridge_IsSquareAccessible(unit->team, unit->grid_x, unit->grid_y)
+                             : UnitsManager_IsBlockAccessible(unit->team, chain.unit_type, unit->grid_x, unit->grid_y);
 
     Hash_MapHash.Add(unit);
 

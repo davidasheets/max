@@ -50,6 +50,7 @@
 #include "menu.hpp"
 #include "message_manager.hpp"
 #include "order_log.hpp"
+#include "paths.hpp"
 #include "paths_manager.hpp"
 #include "production_manager.hpp"
 #include "quickbuild.hpp"
@@ -3831,7 +3832,42 @@ bool UnitsManager_IsBuildSiteAccessible(UnitInfo* builder, ResourceID unit_type,
 
     Hash_MapHash.Remove(builder);
 
-    result = UnitsManager_IsAccessible(builder->team, unit_type, grid_x, grid_y, flags);
+    if (AutoRoadBridge_IsActive(builder)) {
+        if (ConstructorBlocks_IsLargeSite(builder, unit_type)) {
+            result = grid_x >= 0 && grid_y >= 0 && grid_x <= ResourceManager_MapSize.x - 2 &&
+                     grid_y <= ResourceManager_MapSize.y - 2;
+
+            for (int32_t x = grid_x; result && x < grid_x + 2; ++x) {
+                for (int32_t y = grid_y; result && y < grid_y + 2; ++y) {
+                    if (Access_GetModifiedSurfaceType(x, y) == SURFACE_TYPE_AIR ||
+                        !Access_IsAccessible(AutoRoadBridge_GetTypeForSquare(x, y), builder->team, x, y, flags)) {
+                        result = false;
+                    }
+                }
+            }
+
+        } else {
+            result = Access_GetModifiedSurfaceType(grid_x, grid_y) != SURFACE_TYPE_AIR &&
+                     UnitsManager_IsAccessible(builder->team, AutoRoadBridge_GetTypeForSquare(grid_x, grid_y), grid_x,
+                                               grid_y, flags);
+        }
+
+    } else if (ConstructorBlocks_IsBlock(builder, unit_type)) {
+        result = grid_x >= 0 && grid_y >= 0 && grid_x <= ResourceManager_MapSize.x - 2 &&
+                 grid_y <= ResourceManager_MapSize.y - 2;
+
+        for (int32_t x = grid_x; result && x < grid_x + 2; ++x) {
+            for (int32_t y = grid_y; result && y < grid_y + 2; ++y) {
+                if (Access_GetModifiedSurfaceType(x, y) == SURFACE_TYPE_AIR ||
+                    !Access_IsAccessible(unit_type, builder->team, x, y, flags)) {
+                    result = false;
+                }
+            }
+        }
+
+    } else {
+        result = UnitsManager_IsAccessible(builder->team, unit_type, grid_x, grid_y, flags);
+    }
 
     Hash_MapHash.Add(builder);
 
@@ -3844,6 +3880,10 @@ void UnitsManager_ProcessOrderBuild(UnitInfo* unit) {
             Ai_SetTasksPendingFlag("Build start", unit->team);
 
             SDL_assert(unit->GetBuildList().GetCount() > 0);
+
+            if (!(unit->flags & STATIONARY) && AutoRoadBridge_IsActive(unit) && unit->GetUnitType() == ENGINEER) {
+                *unit->GetBuildList()[0] = AutoRoadBridge_GetTypeForSquare(unit->move_to_grid_x, unit->move_to_grid_y);
+            }
 
             if ((unit->flags & STATIONARY) ||
                 UnitsManager_IsBuildSiteAccessible(unit, *unit->GetBuildList()[0], unit->move_to_grid_x,
@@ -4995,11 +5035,38 @@ void UnitsManager_BuildClearing(UnitInfo* unit, bool mode) {
 
 void UnitsManager_BuildNext(UnitInfo* unit) {
     ResourceID unit_type = *unit->GetBuildList()[0];
+    const bool has_more_steps =
+        unit->path != nullptr && (unit->path->GetEndX() != unit->grid_x || unit->path->GetEndY() != unit->grid_y);
 
-    /* item 186: in Road/Bridge auto-terrain mode, resolve the next tile's type before checking cost/turns */
-    if (AutoRoadBridge_IsActive(unit)) {
-        unit_type = AutoRoadBridge_GetTypeForSquare(unit->grid_x, unit->grid_y);
-        *unit->GetBuildList()[0] = unit_type;
+    /* item 186 / 247: in Road/Bridge auto-terrain mode, resolve the next path square's type (not the square just built,
+     * where a finished bridge turns the modified surface into land) before checking cost/turns or stepping onto water
+     */
+    if (AutoRoadBridge_IsActive(unit) && has_more_steps) {
+        int32_t next_x = unit->grid_x;
+        int32_t next_y = unit->grid_y;
+
+        if (GroundPath* const ground_path = dynamic_cast<GroundPath*>(unit->path.Get())) {
+            SmartObjectArray<PathStep> steps = ground_path->GetSteps();
+
+            for (uint32_t idx = ground_path->GetStepIndex(); idx < steps.GetCount(); ++idx) {
+                if (steps[idx]->x != 0 || steps[idx]->y != 0) {
+                    const int32_t angle = Paths_GetAngle(steps[idx]->x, steps[idx]->y);
+
+                    next_x += DIRECTION_OFFSETS[angle].x;
+                    next_y += DIRECTION_OFFSETS[angle].y;
+                    break;
+                }
+            }
+
+        } else {
+            next_x += (unit->path->GetEndX() > unit->grid_x) - (unit->path->GetEndX() < unit->grid_x);
+            next_y += (unit->path->GetEndY() > unit->grid_y) - (unit->path->GetEndY() < unit->grid_y);
+        }
+
+        if (next_x >= 0 && next_y >= 0 && next_x < ResourceManager_MapSize.x && next_y < ResourceManager_MapSize.y) {
+            unit_type = AutoRoadBridge_GetTypeForSquare(next_x, next_y);
+            *unit->GetBuildList()[0] = unit_type;
+        }
     }
 
     int32_t turns_to_build = BuildMenu_GetTurnsToBuild(unit_type, unit->team, unit->GetUnitType());
@@ -5015,8 +5082,7 @@ void UnitsManager_BuildNext(UnitInfo* unit) {
         return;
     }
 
-    if (unit->storage >= turns_to_build * Cargo_GetRawConsumptionRate(unit->GetUnitType(), 1) &&
-        (unit->path->GetEndX() != unit->grid_x || unit->path->GetEndY() != unit->grid_y)) {
+    if (unit->storage >= turns_to_build * Cargo_GetRawConsumptionRate(unit->GetUnitType(), 1) && has_more_steps) {
         bool remove_road = unit_type != CNCT_4W && unit_type != ROAD && unit_type != BRIDGE && unit_type != WTRPLTFM;
         bool remove_connectors =
             unit_type != CNCT_4W && unit_type != ROAD && unit_type != BRIDGE && unit_type != WTRPLTFM;

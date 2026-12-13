@@ -221,12 +221,11 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - **Set Y (Build hotkeys, player-only):**
   - **243** `"Hotkey"` button on constructor/engineer build screens binding `(building, line/square, x1/x2/x4)`, shared
     across 1x1/2x2 roads, bridges, and `Road/Bridge`, listed/clearable on the Keys page.
-- **Set Z (Series obstacle/shoreline skipping & Road/Bridge fix, player-only):**
+- **Set Z (Series obstacle/shoreline skipping & Road/Bridge fix, player-only; bug 247 done 2026-12-13):**
   - **244** skip existing matching terrain items and land squares on water-platform lines/squares/partial 2x2 steps
     (fill valid squares as 1x1; invalid only if all squares are land); preference toggle to skip vs wait on mobile units
     in the way + secondary toggle to auto-move own non-building mobile units (incl. auto-helpers between jobs and
     idle/sentry units) 1-2 squares clear of the line/sequence.
-  - **247 (bug report 045)** `Road/Bridge` water square turns into "building road on water" on the next turn (`072,106`).
 - **Set AA (2x2 builder site, exit & trapped-warning bugs, player-only):**
   - **246 (bug report 034)** clicking `044,112`, `045,111`, `045,112` selects the road instead of the waiting
     constructor inside its finished 2x2 block.
