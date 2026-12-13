@@ -342,6 +342,10 @@ void TaskAttack::BeginTurn() {
         } else {
             access_flags = MOBILE_AIR_UNIT | MOBILE_SEA_UNIT;
         }
+
+        if (secondary_targets.GetCount() == 0 && primary_targets.GetCount() == 0) {
+            return;
+        }
     }
 
     AssessEnemyUnits();
@@ -715,6 +719,9 @@ bool TaskAttack::MoveCombatUnit(Task* task, UnitInfo* unit) {
 
     if (Task_RetreatFromDanger(task, unit, caution_level)) {
         result = true;
+
+    } else if (secondary_targets.GetCount() == 0) {
+        result = false;
 
     } else {
         /* Attack gathering: a unit that is already in assault range holds until the share of units is near the leader,

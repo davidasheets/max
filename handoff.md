@@ -191,6 +191,9 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 
 ## 6. Open items (ROADMAP "Planned work sets"); next in the planned AI order: 193, then Set P; player-only Sets U-V, X-AE safe anytime
 
+- **272 (done 2026-12-13, bug reports 051/052/053):** post-load crash at `0x10` in `SpottedUnit::GetLastPosition` from
+  `TaskKillUnit::FindClosestCombatUnit` when `TransporterMap::Search` -> `AiPlayer::UpdateThreatModel` ran `BeginTurn` ->
+  `UpdatePriorityTasks` -> `RemoveSelf` mid-search; guarded `TaskKillUnit` and `TaskAttack` against nested cancellation.
 - **233 leftovers:** tell klei about the path search cost, or limit searches through danger.
 - **193 (Set H):** context-aware "Auto" AI and map-adaptive Turn-0 loadouts/landing sites.
 - **Set P:** 218 enemy army model per team (on top of klei's threat model) -> 219 counter-building -> 220 mid-game

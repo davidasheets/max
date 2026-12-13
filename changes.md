@@ -678,6 +678,16 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   another slot without clicking Save wrote the unconfirmed text onto the deselected slot's button image (and drew it in
   the active edit highlight colour before leaving edit mode). `SaveLoadMenu_EventLoadSlotClick` (`src/saveloadmenu.cpp`)
   now reverts `TextEdit` back to the slot's saved `save_name` and exits edit mode before refreshing the slot images.
+- **Null-dereference crash in `TaskKillUnit::FindClosestCombatUnit` when a post-load threat query triggers `AiPlayer::BeginTurn`
+  (#272, bug reports 051/052/053):** after loading a save, `AiPlayer::need_init` is true for every computer team while
+  `attack_tasks` already has empty slots; if an enemy unit/building is spotted before that computer team's own turn (e.g. a
+  player constructor stepping out of a finished Mining Station), `DetermineAttack` creates a `TaskAttack` and child
+  `TaskKillUnit` whose `RemindTurnStart` runs on the next tick. Inside `TaskKillUnit::FindClosestCombatUnit`
+  (`src/taskkillunit.cpp`), the first `TransporterMap::Search` initializes an `AccessMap` that queries
+  `AiPlayer::UpdateThreatModel` -> `if (need_init) BeginTurn()` -> `UpdatePriorityTasks`, which can evict and call
+  `RemoveSelf` on the active `TaskAttack` / `TaskKillUnit` (clearing `spotted_unit = nullptr`) right before the next line
+  dereferenced `spotted_unit->GetLastPosition()` (`0x10`). `TaskKillUnit` and `TaskAttack` now bail out cleanly whenever a
+  nested threat/path query cancels the task.
 - **Aborted factory raw-material bookkeeping (upstream issue #80, item 185):** `Cargo_GetNetProduction` (`src/cargo.cpp`)
   no longer counts raw consumption for factories in `ORDER_BUILD` / `ORDER_STATE_BUILD_ABORT`; `UnitInfo::CancelBuilding`
   (`src/unitinfo.cpp`) skips the double-counted refund when cancelling `ORDER_STATE_BUILD_ABORT`; `GameManager_SpawnNewUnits`

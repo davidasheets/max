@@ -95,11 +95,12 @@ void TaskKillUnit::MoveFinishedCallback(Task* task, UnitInfo* unit, char result)
 }
 
 void TaskKillUnit::FindVaildTypes() {
-    TaskAttack* attack_task = dynamic_cast<TaskAttack*>(&*m_parent);
+    TaskAttack* attack_task = dynamic_cast<TaskAttack*>(m_parent.Get());
     uint32_t unit_flags = 0;
-    uint32_t unit_flags2 = attack_task->GetAccessFlags();
 
-    if (spotted_unit) {
+    if (spotted_unit && attack_task) {
+        uint32_t unit_flags2 = attack_task->GetAccessFlags();
+
         AILOG(log, "Kill unit: Find Valid Types");
 
         weight_table = AiPlayer_Teams[m_team].GetExtendedWeightTable(*spotted_unit, 0x01);
@@ -368,12 +369,28 @@ bool TaskKillUnit::GetNewUnits() {
 
 UnitInfo* TaskKillUnit::FindClosestCombatUnit(SmartList<UnitInfo>* units_, UnitInfo* unit, int32_t* distance,
                                               TransporterMap* map) {
+    if (!spotted_unit) {
+        return nullptr;
+    }
+
     uint16_t task_priority = GetPriority();
 
     for (auto it = units_->Begin(), it_end = units_->End(); it != it_end; ++it) {
+        if (!spotted_unit) {
+            return nullptr;
+        }
+
         if ((*it).ammo > 0 && Task_IsRecruitable(it->Get(), m_team, task_priority)) {
             if (IsUnitSuitable(*it)) {
                 if (!map || map->Search(Point((*it).grid_x, (*it).grid_y))) {
+                    /* bug report 053: initializing TransporterMap queries AiPlayer::UpdateThreatModel, which calls
+                     * AiPlayer::BeginTurn when need_init is still true after a load and can cancel this TaskAttack /
+                     * TaskKillUnit (RemoveSelf clears spotted_unit) before GetLastPosition is read
+                     */
+                    if (!spotted_unit) {
+                        return nullptr;
+                    }
+
                     int32_t distance_ = Access_GetSquaredDistance(it->Get(), spotted_unit->GetLastPosition());
 
                     if (!unit || *distance > distance_) {
@@ -400,8 +417,11 @@ bool TaskKillUnit::GiveOrdersToUnit(UnitInfo* unit) {
             if (SabotageTarget(unit)) {
                 result = true;
 
-            } else {
+            } else if (spotted_unit && m_parent) {
                 result = dynamic_cast<TaskAttack*>(&*m_parent)->MoveCombatUnit(this, unit);
+
+            } else {
+                result = false;
             }
 
         } else {
@@ -491,7 +511,7 @@ bool TaskKillUnit::SabotageTarget(UnitInfo* unit) {
 }
 
 void TaskKillUnit::ClearSiteToSabotage(UnitInfo* unit) {
-    if (!zone) {
+    if (!zone && spotted_unit) {
         const Point position = spotted_unit->GetLastPosition();
         Rect bounds;
         Point site;
@@ -721,7 +741,10 @@ void TaskKillUnit::BeginTurn() {
         }
 
         GetNewUnits();
-        MoveUnits();
+
+        if (spotted_unit) {
+            MoveUnits();
+        }
     }
 }
 
@@ -885,7 +908,11 @@ void TaskKillUnit::EventZoneCleared(Zone* zone_, bool status) {
 
 int32_t TaskKillUnit::GetTotalProjectedDamage() {
     int32_t result = 0;
-    TaskAttack* attack_task = dynamic_cast<TaskAttack*>(&*m_parent);
+    TaskAttack* attack_task = dynamic_cast<TaskAttack*>(m_parent.Get());
+
+    if (!spotted_unit || !attack_task) {
+        return 0;
+    }
 
     for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
         if (attack_task->IsDestinationReached(it->Get())) {
