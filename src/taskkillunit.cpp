@@ -186,6 +186,13 @@ bool TaskKillUnit::GetNewUnits() {
             }
         }
 
+        /* bug report 051: giving units back or taking them can end this task (RemoveSelf clears the target), and the
+         * target is read below; a task that was ended asks for nothing more
+         */
+        if (!spotted_unit) {
+            return false;
+        }
+
         if (hits > GetProjectedDamage() && GameManager_TurnCounter >= recruit_turn && IsAttackShareLeft()) {
             if (seek_target) {
                 SmartPointer<UnitInfo> unit1;
@@ -230,6 +237,12 @@ bool TaskKillUnit::GetNewUnits() {
                         unit1->RemoveTasks();
                         AddUnit(*unit1);
 
+                        if (!spotted_unit) {
+                            delete map;
+
+                            return false;
+                        }
+
                         if (TickTimer_HaveTimeToThink()) {
                             if (!unit2 && m_parent) {
                                 unit2 = dynamic_cast<TaskAttack*>(&*m_parent)->DetermineLeader();
@@ -254,6 +267,10 @@ bool TaskKillUnit::GetNewUnits() {
                 delete map;
 
                 seek_target = false;
+
+                if (!spotted_unit) {
+                    return false;
+                }
             }
 
             if (hits > GetProjectedDamage() && IsAttackShareLeft()) {
