@@ -2684,11 +2684,18 @@ void UnitsManager_ReturnTurretToSentry(UnitInfo* unit) {
     }
 
     const bool was_shooting = unit->sentry_fire;
+    const bool had_building_mode = unit->sentry_buildings;
 
     unit->path = nullptr;
     unit->sentry_fire = false;
 
-    UnitsManager_SetNewOrder(unit, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
+    if (was_shooting) {
+        /* end-of-turn sentry fire preserves the unit's own sentry mode across its shots */
+        unit->sentry_buildings = had_building_mode;
+        UnitsManager_SetNewOrder(unit, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
+    } else if (!BehaviorDefaults_ApplyTurretDefault(unit)) {
+        UnitsManager_SetNewOrder(unit, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
+    }
 
     if (GameManager_SelectedUnit == unit) {
         GameManager_UpdateInfoDisplay(unit);
@@ -4500,7 +4507,7 @@ void UnitsManager_ProcessUnitOrders(SmartList<UnitInfo>* units) {
             const bool needs_visual = effects && ((flags & (SPINNING_TURRET | HOVERING | MOBILE_SEA_UNIT)) ||
                                                   unit->GetUnitType() == SEAMINE || unit == selected);
 
-            if (!needs_visual) {
+            if (!needs_visual && !BehaviorDefaults_IsPending(unit)) {
                 if (order == ORDER_SENTRY && !(effects && (flags & ANIMATED))) {
                     return true;
                 }

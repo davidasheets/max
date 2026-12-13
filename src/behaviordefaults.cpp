@@ -259,18 +259,37 @@ void BehaviorDefaults_SetMode(uint16_t team, BehaviorKind kind, BehaviorMode mod
 void BehaviorDefaults_MarkNew(UnitInfo* unit) {
     BehaviorKind kind;
 
+    /* item 235: mark every newly built player unit of a supported kind even when its current default is the usual mode,
+     * so changing the Behavior panel default while the unit still waits in its factory (or while its builder has not
+     * left a finished turret yet) applies the updated default once the unit enters service on the map.
+     */
     if (!unit || !BehaviorDefaults_IsAvailable() || unit->team >= PLAYER_TEAM_MAX ||
         UnitsManager_TeamInfo[unit->team].team_type != TEAM_TYPE_PLAYER ||
-        !BehaviorDefaults_FindKind(unit->GetUnitType(), &kind) ||
-        BehaviorDefaults_Modes[unit->team][kind] == BehaviorDefaults_GetUsualMode(kind)) {
+        !BehaviorDefaults_FindKind(unit->GetUnitType(), &kind)) {
         return;
     }
 
     BehaviorDefaults_Pending.insert(unit->GetId());
 }
 
+void BehaviorDefaults_Unmark(const UnitInfo* unit) {
+    if (!BehaviorDefaults_Pending.empty() && unit) {
+        BehaviorDefaults_Pending.erase(unit->GetId());
+    }
+}
+
+bool BehaviorDefaults_IsPending(const UnitInfo* unit) {
+    return !BehaviorDefaults_Pending.empty() && unit &&
+           BehaviorDefaults_Pending.find(unit->GetId()) != BehaviorDefaults_Pending.end();
+}
+
 void BehaviorDefaults_ApplyIfPending(UnitInfo* unit) {
     if (BehaviorDefaults_Pending.empty() || !unit) {
+        return;
+    }
+
+    if ((unit->GetOrder() != ORDER_AWAIT && unit->GetOrder() != ORDER_SENTRY) ||
+        unit->GetOrderState() != ORDER_STATE_EXECUTING_ORDER) {
         return;
     }
 
@@ -351,20 +370,61 @@ void BehaviorDefaults_ApplyIfPending(UnitInfo* unit) {
         } break;
 
         case BEHAVIOR_MODE_SENTRY_UNITS: {
-            SentryFire_SetMode(unit, SENTRY_MODE_UNITS);
+            SentryFire_SetMode(unit, SENTRY_MODE_UNITS, false);
         } break;
 
         case BEHAVIOR_MODE_SENTRY_BUILDINGS: {
-            SentryFire_SetMode(unit, SENTRY_MODE_BUILDINGS);
+            SentryFire_SetMode(unit, SENTRY_MODE_BUILDINGS, false);
         } break;
 
         case BEHAVIOR_MODE_SENTRY_BOTH: {
-            SentryFire_SetMode(unit, SENTRY_MODE_BOTH);
+            SentryFire_SetMode(unit, SENTRY_MODE_BOTH, false);
         } break;
 
         default: {
         } break;
     }
+}
+
+bool BehaviorDefaults_ApplyTurretDefault(UnitInfo* unit) {
+    BehaviorKind kind;
+
+    if (!unit || !BehaviorDefaults_IsAvailable() || unit->hits <= 0 || unit->team >= PLAYER_TEAM_MAX ||
+        UnitsManager_TeamInfo[unit->team].team_type != TEAM_TYPE_PLAYER ||
+        !BehaviorDefaults_FindKind(unit->GetUnitType(), &kind) || !BehaviorDefaults_IsTurret(kind)) {
+        return false;
+    }
+
+    BehaviorMode mode = BehaviorDefaults_Modes[unit->team][kind];
+
+    if (!BehaviorDefaults_IsModeAvailable(kind, mode)) {
+        mode = BEHAVIOR_MODE_SENTRY_UNITS;
+    }
+
+    switch (mode) {
+        case BEHAVIOR_MODE_WAIT: {
+            (void)SentryFire_SentryButtonClick(unit);
+            unit->path = nullptr;
+            unit->disabled_reaction_fire = false;
+
+            UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+        } break;
+
+        case BEHAVIOR_MODE_SENTRY_BUILDINGS: {
+            SentryFire_SetMode(unit, SENTRY_MODE_BUILDINGS, false);
+        } break;
+
+        case BEHAVIOR_MODE_SENTRY_BOTH: {
+            SentryFire_SetMode(unit, SENTRY_MODE_BOTH, false);
+        } break;
+
+        case BEHAVIOR_MODE_SENTRY_UNITS:
+        default: {
+            SentryFire_SetMode(unit, SENTRY_MODE_UNITS, false);
+        } break;
+    }
+
+    return true;
 }
 
 void BehaviorDefaults_Init() {

@@ -4403,7 +4403,8 @@ static bool GameManager_IsComputerActionInView(bool slow_in_view, bool slow_in_s
     bool found_in_view = false;
     UnitInfo* scan_focus = nullptr;
 
-    for (SmartList<UnitInfo>* units : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
+    for (SmartList<UnitInfo>* units :
+         {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits, &UnitsManager_StationaryUnits}) {
         for (auto it = units->Begin(), it_end = units->End(); it != it_end && !found_in_view; ++it) {
             if (!is_acting(*it)) {
                 continue;
@@ -4476,12 +4477,117 @@ static bool GameManager_IsFastComputerTurnPhase() {
     return true;
 }
 
+/* item 259: while Watch ("watch_ai") is on after the player clicks End Turn, pan the map to show the player's own
+ * units and turrets attacking enemies (end-of-turn sentry shots, queued attack moves, and reaction fire) and keep
+ * normal frame pacing while those shots and projectiles play out.
+ */
+static bool GameManager_WatchPlayerEndTurnAttack() {
+    constexpr uint32_t HOLD_MS = 200;
+    static uint64_t active_at = 0;
+    static bool active = false;
+
+    if (Remote_IsNetworkGame || GameManager_DemoMode || Autoplay_IsOn() || !AiButtons_IsWatchOn() ||
+        !UnitsManager_TeamInfo[GameManager_PlayerTeam].finished_turn) {
+        active = false;
+
+        return false;
+    }
+
+    UnitInfo* firing = nullptr;
+    UnitInfo* moving = nullptr;
+
+    for (SmartList<UnitInfo>* units :
+         {&UnitsManager_StationaryUnits, &UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
+        for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
+            UnitInfo& unit = *it;
+
+            if (unit.hits <= 0 || unit.team != GameManager_PlayerTeam) {
+                continue;
+            }
+
+            const UnitOrderType order = unit.GetOrder();
+            const UnitOrderStateType state = unit.GetOrderState();
+
+            if (order == ORDER_FIRE && state != ORDER_STATE_ATTACK_PENDING) {
+                firing = &unit;
+                break;
+            }
+
+            if (!moving && order == ORDER_MOVE_TO_ATTACK &&
+                (state == ORDER_STATE_IN_PROGRESS || state == ORDER_STATE_IN_TRANSITION)) {
+                moving = &unit;
+            }
+        }
+
+        if (firing) {
+            break;
+        }
+    }
+
+    bool projectile_in_flight = false;
+
+    if (!firing) {
+        for (auto it = UnitsManager_ParticleUnits.Begin(), it_end = UnitsManager_ParticleUnits.End(); it != it_end;
+             ++it) {
+            if ((*it).team == GameManager_PlayerTeam &&
+                (((*it).flags & MISSILE_UNIT) || (*it).GetOrder() == ORDER_EXPLODE)) {
+                projectile_in_flight = true;
+                break;
+            }
+        }
+    }
+
+    const bool found = firing != nullptr || projectile_in_flight || moving != nullptr;
+
+    if (!GameManager_IsMinimapHeld()) {
+        const auto in_view = [](int32_t gx, int32_t gy) {
+            return gx >= GameManager_MapView.ulx && gx <= GameManager_MapView.lrx && gy >= GameManager_MapView.uly &&
+                   gy <= GameManager_MapView.lry;
+        };
+
+        if (firing != nullptr) {
+            const int32_t sx = firing->grid_x;
+            const int32_t sy = firing->grid_y;
+            const int32_t tx = firing->fire_on_grid_x;
+            const int32_t ty = firing->fire_on_grid_y;
+            const int32_t view_w = std::max(1, GameManager_MapView.lrx - GameManager_MapView.ulx + 1);
+            const int32_t view_h = std::max(1, GameManager_MapView.lry - GameManager_MapView.uly + 1);
+            const bool both_fit = std::abs(sx - tx) + 2 <= view_w && std::abs(sy - ty) + 2 <= view_h;
+
+            if (both_fit) {
+                if (!in_view(sx, sy) || !in_view(tx, ty)) {
+                    GameManager_UpdateMainMapView(MAP_VIEW_CENTER, (sx + tx) / 2, (sy + ty) / 2, true);
+                    GameManager_RenderEnable = true;
+                }
+            } else if (!in_view(tx, ty)) {
+                GameManager_UpdateMainMapView(MAP_VIEW_CENTER, tx, ty, true);
+                GameManager_RenderEnable = true;
+            }
+        } else if (!projectile_in_flight && moving != nullptr && !GameManager_IsInsideMapView(moving)) {
+            GameManager_UpdateMainMapView(MAP_VIEW_CENTER, moving->grid_x, moving->grid_y, true);
+            GameManager_RenderEnable = true;
+        }
+    }
+
+    if (found) {
+        active_at = timer_get();
+    }
+
+    active = found || (active && timer_elapsed_time(active_at) < HOLD_MS);
+
+    return active;
+}
+
 /* A fast computer turn: the ticks do not wait for the frame time. With "slow_ai_in_view" (item 139) they do again
  * while a computer unit moves or fires where the player can see it, so that the player watches that move at the speed
  * of the game; the turn runs fast again as soon as no such unit is left.
  */
 static bool GameManager_IsFastComputerTurn() {
     if (!GameManager_IsFastComputerTurnPhase()) {
+        return false;
+    }
+
+    if (GameManager_WatchPlayerEndTurnAttack()) {
         return false;
     }
 
@@ -4507,6 +4613,8 @@ void GameManager_ProgressTurn() {
     if (Autoplay_IsOn()) {
         Autoplay_ProcessHumanTeam();
     }
+
+    (void)GameManager_WatchPlayerEndTurnAttack();
 
     if (!GameManager_IsFastComputerTurn() || GameManager_IsFastTurnFrameDue()) {
         do {
@@ -11250,7 +11358,7 @@ SmartString GameManager_GetUnitStatusMessage(UnitInfo* unit) {
 
         if (unit->GetOrder() == ORDER_SENTRY && unit->team == GameManager_PlayerTeam &&
             SentryFire_IsBuildingMode(unit)) {
-            message = _(deb0);
+            message = SentryFire_IsBuildingsOnly(unit) ? _(deb0) : _(df43);
         }
 
         if ((unit->GetOrder() == ORDER_AWAIT || unit->GetOrder() == ORDER_MOVE) &&

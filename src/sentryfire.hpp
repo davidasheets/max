@@ -115,7 +115,7 @@ enum SentryFireMode : int32_t {
 };
 
 [[nodiscard]] SentryFireMode SentryFire_GetMode(const UnitInfo* unit);
-void SentryFire_SetMode(UnitInfo* unit, SentryFireMode mode);
+void SentryFire_SetMode(UnitInfo* unit, SentryFireMode mode, bool auto_select = true);
 [[nodiscard]] bool SentryFire_IsBuildingsOnly(const UnitInfo* unit);
 
 /* the units in the BLD ATK mode, as a list of their ids, for the save file (extension "sentry_buildings") */

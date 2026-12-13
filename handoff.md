@@ -202,13 +202,8 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
   Apex/Sovereign — and `save1..save10.dta`), 225 economy bottleneck rules, 226 builder safety, 227 hold rich ground,
   plus confirming/adding the "Evolved" preset.
 - **126 (Set H):** test plan 6 (difficulty ladder, styles, 1,000-game crash sweep, 40 save/load round trips, helpers).
-- **Set U (Behavior panel, sentry & Watch fixes, player-only):**
+- **Set U (Behavior panel, sentry & Watch fixes, player-only; bugs 235, 236, 255, 259 done 2026-12-12):**
   - **234** Shift + mode on Behavior panel applies to all existing units of that kind, with "APPLY TO ALL" cursor.
-  - **235 (bug)** unit finished but still waiting in its factory misses a Behavior default changed before placement.
-  - **236 (bug reports 028/030)** missile turret at 45,129 on Sentry both fires at no seen enemy building at turn end.
-  - **255 (bug report 042)** turret finishing an attack resets to its turret type's current Behavior panel default
-    (`Wait`, `Sentry units`, `Sentry buildings`, `Sentry both`) rather than plain sentry.
-  - **259** when `Watch` is on and End Turn is clicked, pan/center on the player's own end-of-turn attacks too.
 - **Set V (Menu & setup screen polish, player-only):**
   - **237 (bug)** random map seed arrows step ±1, middle-only text input, plus a new-random-seed button.
   - **266** Allocation screen: smaller font on `Max Material` button, wider `"Maintain Max Material"` checkbox label,
@@ -238,8 +233,8 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - **Set AA (2x2 builder site, exit & trapped-warning bugs, player-only):**
   - **246 (bug report 034)** clicking `044,112`, `045,111`, `045,112` selects the road instead of the waiting
     constructor inside its finished 2x2 block.
-  - **248 (bug reports 046/047)** Air Units Plant built at `099,101-100,102` renders shifted at `099,100-100,101` while
-    old squares still select the moved-off constructor.
+  - **248 (bug reports 046/047/050)** Air Units Plant built at `099,101-100,102` renders shifted at `099,100-100,101`
+    while old squares still select the moved-off constructor (`050` is a second instance at `098,096` on turn 135).
   - **249 (bug report 041)** finished-but-unexited builder (`006,128`) missed by trapped-builder warning (`007,130`).
   - **250 (bug report 048)** false trapped-builder warning at `121,125-122,126` for `121,127-122,128` (3 exits open).
 - **Set AB (Unit targeting, transfer, countdown & SMLMINE fixes):**

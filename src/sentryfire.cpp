@@ -30,6 +30,7 @@
 #include <vector>
 
 #include "access.hpp"
+#include "behaviordefaults.hpp"
 #include "game_manager.hpp"
 #include "remote.hpp"
 #include "repairupgrade.hpp"
@@ -170,7 +171,8 @@ std::vector<SentryFire_Entry> SentryFire_GetEntries(UnitInfo* shooter, bool buil
         int32_t distance_squared;
 
         if (!SentryFire_IsEnemy(shooter, target) || !Access_IsValidAttackTarget(shooter, target) ||
-            !SentryFire_IsInRange(shooter, target, position, distance_squared)) {
+            !SentryFire_IsInRange(shooter, target, position, distance_squared) ||
+            Access_GetAttackTarget(shooter, position.x, position.y) != target) {
             return;
         }
 
@@ -233,10 +235,16 @@ void SentryFire_Shoot(UnitInfo* shooter) {
         /* only what a click on the target would attack */
         if (Access_GetAttackTarget(shooter, entry.position.x, entry.position.y) == entry.unit) {
             const bool building_mode = shooter->sentry_buildings;
+            const bool buildings_only = SentryFire_BuildingsOnly.find(shooter->GetId()) != SentryFire_BuildingsOnly.end();
 
             GameManager_OrderAttack(shooter, entry.position.x, entry.position.y);
 
             shooter->sentry_buildings = building_mode;
+            if (buildings_only) {
+                SentryFire_BuildingsOnly.insert(shooter->GetId());
+            } else {
+                SentryFire_BuildingsOnly.erase(shooter->GetId());
+            }
             shooter->attack_from_sentry = true;
             shooter->sentry_fire = true;
 
@@ -287,7 +295,9 @@ void SentryFire_StopAttack(UnitInfo* unit) {
     UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_CLEAR_PATH);
 
     if (to_sentry) {
-        UnitsManager_SetNewOrder(unit, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
+        if (!BehaviorDefaults_ApplyTurretDefault(unit)) {
+            UnitsManager_SetNewOrder(unit, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
+        }
     }
 
     GameManager_UpdateInfoDisplay(unit);
@@ -330,6 +340,7 @@ bool SentryFire_SentryButtonClick(UnitInfo* unit) {
     const bool was_building_mode = SentryFire_IsBuildingMode(unit);
 
     unit->sentry_buildings = false;
+    SentryFire_BuildingsOnly.erase(unit->GetId());
 
     return was_building_mode;
 }
@@ -340,6 +351,7 @@ void SentryFire_BuildingButtonClick(UnitInfo* unit) {
 
     if (SentryFire_IsBuildingMode(unit)) {
         unit->sentry_buildings = false;
+        SentryFire_BuildingsOnly.erase(unit->GetId());
 
         UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
 
@@ -375,6 +387,7 @@ void SentryFire_OrderGiven(UnitInfo* unit, bool attacks) {
     const bool from_sentry = attacks && SentryFire_IsAttackFromSentry(unit);
 
     unit->sentry_buildings = false;
+    SentryFire_BuildingsOnly.erase(unit->GetId());
     unit->sentry_fire = false;
     unit->attack_from_sentry = from_sentry;
 }
@@ -453,6 +466,17 @@ bool SentryFire_IsPending(const UnitInfo& unit) {
     }
 
     const uint64_t now = SDL_GetTicks();
+
+    /* item 236: while another unit's shot, missile flight, or reaction is in progress, this unit is only waiting its
+     * turn in the queue rather than stalled; refresh its timestamp so long missile volleys never time out later turrets.
+     */
+    if (UnitsManager_ParticleUnits.GetCount() > 0 || UnitsManager_PendingAttacks.GetCount() > 0 ||
+        UnitsManager_CombatEffectsActive || UnitsManager_OrdersPending || UnitsManager_DelayedReactionsPending) {
+        SentryFire_PendingSince[unit.GetId()] = now;
+
+        return true;
+    }
+
     const uint64_t since = SentryFire_PendingSince.try_emplace(unit.GetId(), now).first->second;
 
     if (now - since > SentryFire_PendingLimit) {
@@ -564,7 +588,7 @@ SentryFireMode SentryFire_GetMode(const UnitInfo* unit) {
     return SentryFire_IsBuildingsOnly(unit) ? SENTRY_MODE_BUILDINGS : SENTRY_MODE_BOTH;
 }
 
-void SentryFire_SetMode(UnitInfo* unit, SentryFireMode mode) {
+void SentryFire_SetMode(UnitInfo* unit, SentryFireMode mode, bool auto_select) {
     if (!unit) {
         return;
     }
@@ -589,9 +613,11 @@ void SentryFire_SetMode(UnitInfo* unit, SentryFireMode mode) {
         SentryFire_BuildingsOnly.erase(unit->GetId());
     }
 
-    GameManager_UpdateInfoDisplay(unit);
+    if (GameManager_SelectedUnit == unit) {
+        GameManager_UpdateInfoDisplay(unit);
+    }
 
-    if (!was_sentry) {
+    if (!was_sentry && auto_select) {
         GameManager_AutoSelectNext(unit);
     }
 }

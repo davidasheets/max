@@ -89,8 +89,17 @@ void BehaviorDefaults_SetMode(uint16_t team, BehaviorKind kind, BehaviorMode mod
 /* a factory or a builder made \p unit: it gets the default of its type when it first waits for orders */
 void BehaviorDefaults_MarkNew(UnitInfo* unit);
 
+/* \p unit changed team before it entered service: captured units do not get a pending default */
+void BehaviorDefaults_Unmark(const UnitInfo* unit);
+
+/* \p unit is still marked to receive its default mode when it first waits on the map */
+[[nodiscard]] bool BehaviorDefaults_IsPending(const UnitInfo* unit);
+
 /* \p unit waits for orders: a marked unit gets the default of its type now */
 void BehaviorDefaults_ApplyIfPending(UnitInfo* unit);
+
+/* item 255: a player turret whose attack is over resets to its turret type's current Behavior panel default */
+[[nodiscard]] bool BehaviorDefaults_ApplyTurretDefault(UnitInfo* unit);
 
 /* a new game: every team starts from the last defaults chosen, no unit waits */
 void BehaviorDefaults_Init();

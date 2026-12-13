@@ -15992,6 +15992,14 @@
 			"it-IT": "Sentinella entrambi",
 			"es-ES": "Centinela ambos",
 			"ru-RU": "Дозор: всё"
+		},
+		"df43": {
+			"en-US": "Sentry (both)",
+			"fr-FR": "Faction (les deux)",
+			"de-DE": "Wache (beide)",
+			"it-IT": "Guardia (entrambi)",
+			"es-ES": "Guardia (ambos)",
+			"ru-RU": "Страж (всё)"
 		}
 	}
 }

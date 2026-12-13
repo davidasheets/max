@@ -5484,6 +5484,7 @@ void UnitInfo::ChangeTeam(uint16_t target_team) {
 
     if (target_team != old_team) {
         ResourceManager_GetPathsManager().RemoveRequest(this);
+        BehaviorDefaults_Unmark(this);
     }
 
     UnitsManager_DelayedAttackTargets[team].Remove(*this);
