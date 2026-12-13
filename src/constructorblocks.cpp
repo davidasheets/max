@@ -83,7 +83,11 @@ static std::vector<UnitInfo*>& ConstructorBlocks_BlockChildren() {
 void ConstructorBlocks_NoteUnit(UnitInfo* unit) {
     auto& children = ConstructorBlocks_BlockChildren();
     const UnitInfo* const parent = unit->GetParent();
-    const bool listed = parent && ConstructorBlocks_IsBlockUnitType(parent->GetUnitType());
+    /* On FileLoad, MobileLandSeaUnits load before a mutually linked ground-cover parent finishes reading its own
+     * unit_type, so list any constructor that has a parent; ConstructorBlocks_IsWaitingInBlock checks the parent's
+     * block type when queried.
+     */
+    const bool listed = unit->GetUnitType() == CONSTRCT && parent != nullptr;
     const auto it = std::find(children.begin(), children.end(), unit);
 
     if (listed && it == children.end()) {

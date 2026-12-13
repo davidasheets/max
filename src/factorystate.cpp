@@ -40,10 +40,10 @@ bool FactoryState_IsIdle(ResourceID unit_type, int32_t hits, UnitOrderType order
         case ORDER_HALT_BUILDING_2:
             return true;
 
-        case ORDER_IDLE:
-            return order_state == ORDER_STATE_BUILDING_READY;
-
         default:
+            /* ORDER_IDLE / ORDER_STATE_BUILDING_READY is a newly finished factory whose constructor has not stepped
+             * off the construction site yet (item 248, bug reports 046/047/050), not an active idle factory
+             */
             return false;
     }
 }

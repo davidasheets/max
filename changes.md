@@ -297,8 +297,8 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 - **Message turns** (#206): a first column on the Messages tab gives the turn of each message (kept in saves).
 
 ### Warnings
-- **Trapped builders** (#17, #40): warns before a building traps a builder. It also covers builders working next to the
-  site and engineers building on their own square.
+- **Trapped builders** (#17, #40): warns before a building traps a builder. It also covers builders working or waiting to
+  leave next to the site and engineers building on their own square.
 - **Debris overflow** (#33): warns before a bulldozer collects more than it can carry.
 - **End turn confirm** (#50): asks before ending a turn with unfinished tasks.
 - **Crash report prompt** (#160): after a crash, the next start asks once at the main menu whether to make a bug report

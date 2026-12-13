@@ -6879,7 +6879,7 @@ uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
         return GameManager_GetBuilderUnitCursor(&*GameManager_SelectedUnit, grid_x, grid_y, team_unit);
     }
 
-    if (GameManager_SelectedUnit->GetOrder() == ORDER_IDLE) {
+    if (GameManager_SelectedUnit->GetOrder() == ORDER_IDLE && !(GameManager_SelectedUnit->flags & STATIONARY)) {
         return GameManager_GetAirUnitCursor(&*GameManager_SelectedUnit, grid_x, grid_y, team_unit);
     }
 
@@ -7130,7 +7130,19 @@ bool GameManager_IsBuilderTrapped(UnitInfo* unit, int32_t grid_x, int32_t grid_y
  */
 static Point GameManager_GetBuilderSiteOrigin(UnitInfo* builder, int32_t size) {
     if (size > 1) {
-        if (UnitInfo* building = Access_GetTeamBuilding(builder->team, builder->grid_x, builder->grid_y)) {
+        if (UnitInfo* const parent = builder->GetParent(); parent && (parent->flags & BUILDING)) {
+            return Point(parent->grid_x, parent->grid_y);
+        }
+
+        for (auto it = UnitsManager_GroundCoverUnits.Begin(), it_end = UnitsManager_GroundCoverUnits.End();
+             it != it_end; ++it) {
+            if ((*it).GetUnitType() == LRGTAPE && (*it).GetParent() == builder) {
+                return Point((*it).grid_x, (*it).grid_y);
+            }
+        }
+
+        if (UnitInfo* const building = Access_GetTeamBuilding(builder->team, builder->grid_x, builder->grid_y);
+            building && (building->flags & BUILDING)) {
             return Point(building->grid_x, building->grid_y);
         }
 
@@ -7155,27 +7167,40 @@ UnitInfo* GameManager_FindBuilderTrappedBy(UnitInfo* unit, int32_t grid_x, int32
         UnitInfo* builder = it->Get();
 
         if (builder == unit || builder->team != unit->team ||
-            (builder->GetUnitType() != CONSTRCT && builder->GetUnitType() != ENGINEER) ||
-            builder->GetOrder() != ORDER_BUILD ||
-            (builder->GetOrderState() != ORDER_STATE_BUILD_IN_PROGRESS &&
-             builder->GetOrderState() != ORDER_STATE_UNIT_READY)) {
+            (builder->GetUnitType() != CONSTRCT && builder->GetUnitType() != ENGINEER)) {
             continue;
         }
 
-        /* A builder whose building is finished (it waits to be moved off) has an empty build list, the building it
-         * stands on tells the type.
+        const bool is_building_or_ready =
+            builder->GetOrder() == ORDER_BUILD && (builder->GetOrderState() == ORDER_STATE_BUILD_IN_PROGRESS ||
+                                                   builder->GetOrderState() == ORDER_STATE_UNIT_READY);
+        const bool is_entering_tape =
+            builder->GetOrder() == ORDER_AWAIT_TAPE_POSITIONING && builder->GetBuildList()->GetCount() > 0;
+
+        if ((!is_building_or_ready && !is_entering_tape) || ConstructorBlocks_IsWaitingInBlock(builder)) {
+            continue;
+        }
+
+        /* A builder whose building is finished (it waits to be moved off) has an empty build list; its parent is the
+         * ORDER_IDLE / ORDER_STATE_BUILDING_READY building it finished (which Access_GetTeamBuilding skips, item 249).
          */
         ResourceID built_type = INVALID_ID;
 
         if (builder->GetBuildList()->GetCount() > 0) {
             built_type = builder->GetConstructedUnitType();
 
-        } else if (UnitInfo* building = Access_GetTeamBuilding(builder->team, builder->grid_x, builder->grid_y)) {
+        } else if (UnitInfo* const parent = builder->GetParent();
+                   parent && (parent->flags & STATIONARY) &&
+                   !ConstructorBlocks_IsBlockUnitType(parent->GetUnitType())) {
+            built_type = parent->GetUnitType();
+
+        } else if (UnitInfo* const building = Access_GetTeamBuilding(builder->team, builder->grid_x, builder->grid_y);
+                   building && !(building->flags & (GROUND_COVER | CONNECTOR_UNIT))) {
             built_type = building->GetUnitType();
         }
 
-        /* ground covers leave the square of the builder free */
-        if (built_type == INVALID_ID ||
+        /* ground covers and 2x2 road/bridge/platform blocks leave the builder free to drive across them */
+        if (built_type == INVALID_ID || ConstructorBlocks_IsBlock(builder, built_type) ||
             (ResourceManager_GetUnit(built_type).GetFlags() & (GROUND_COVER | CONNECTOR_UNIT))) {
             continue;
         }
@@ -9489,6 +9514,10 @@ int32_t GameManager_GetBuilderUnitCursor(UnitInfo* unit1, int32_t grid_x, int32_
 }
 
 int32_t GameManager_GetAirUnitCursor(UnitInfo* unit1, int32_t grid_x, int32_t grid_y, UnitInfo* unit2) {
+    if (unit1->flags & STATIONARY) {
+        return unit2 ? CURSOR_FRIEND : CURSOR_UNIT_NO_GO;
+    }
+
     UnitInfo* parent;
     int32_t result;
 
@@ -10942,6 +10971,15 @@ void GameManager_MarkRangeIndicatorsDirty(UnitInfo* unit) {
 }
 
 void GameManager_MenuUnitSelect(UnitInfo* unit) {
+    if (unit && (unit->flags & STATIONARY) && unit->GetOrder() == ORDER_IDLE &&
+        unit->GetOrderState() == ORDER_STATE_BUILDING_READY) {
+        if (UnitInfo* const builder = unit->GetParent();
+            builder && builder->team == unit->team && builder->GetOrder() == ORDER_BUILD &&
+            builder->GetOrderState() == ORDER_STATE_UNIT_READY) {
+            unit = builder;
+        }
+    }
+
     if (GameManager_DisplayControlsInitialized) {
         if (GameManager_SelectedUnit != nullptr && GameManager_SelectedUnit != unit) {
             GameManager_MarkRangeIndicatorsDirty(&*GameManager_SelectedUnit);

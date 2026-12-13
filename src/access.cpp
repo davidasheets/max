@@ -1359,6 +1359,21 @@ static std::vector<UnitInfo*> Access_GetCellSelectionUnits(int32_t grid_x, int32
         }
     }
 
+    /* item 246 (bug report 034): a constructor waiting in the middle of its finished 2x2 road, bridge, or platform
+     * block stands in Hash_MapHash only on its anchor square, so include it on all four squares of the block and mark
+     * the cell occupied so the block's cover tile is not selected instead
+     */
+    if (UnitInfo* const waiting_builder = ConstructorBlocks_GetWaitingBuilder(grid_x, grid_y);
+        waiting_builder && Access_IsCellSelectionCandidate(*waiting_builder, team)) {
+        std::vector<UnitInfo*>& group = waiting_builder->team == team ? own_units : other_units;
+
+        if (std::find(group.begin(), group.end(), waiting_builder) == group.end()) {
+            group.push_back(waiting_builder);
+        }
+
+        is_occupied = true;
+    }
+
     std::vector<UnitInfo*> candidates(own_units);
 
     candidates.insert(candidates.end(), other_units.begin(), other_units.end());

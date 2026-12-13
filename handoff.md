@@ -229,13 +229,7 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
     (fill valid squares as 1x1; invalid only if all squares are land); preference toggle to skip vs wait on mobile units
     in the way + secondary toggle to auto-move own non-building mobile units (incl. auto-helpers between jobs and
     idle/sentry units) 1-2 squares clear of the line/sequence.
-- **Set AA (2x2 builder site, exit & trapped-warning bugs, player-only):**
-  - **246 (bug report 034)** clicking `044,112`, `045,111`, `045,112` selects the road instead of the waiting
-    constructor inside its finished 2x2 block.
-  - **248 (bug reports 046/047/050)** Air Units Plant built at `099,101-100,102` renders shifted at `099,100-100,101`
-    while old squares still select the moved-off constructor (`050` is a second instance at `098,096` on turn 135).
-  - **249 (bug report 041)** finished-but-unexited builder (`006,128`) missed by trapped-builder warning (`007,130`).
-  - **250 (bug report 048)** false trapped-builder warning at `121,125-122,126` for `121,127-122,128` (3 exits open).
+- **Set AA (2x2 builder site, exit & trapped-warning bugs, player-only; all 4 bugs 246, 248, 249, 250 done 2026-12-13).**
 - **Set AB (Unit targeting, transfer, countdown & SMLMINE fixes):**
   - **251 (bug report 037)** status/message turns (`7`) vs map countdown (`6`) mismatch at `014,059`.
   - **252 (bug report 036)** Small Mining Station (`SMLMINE`) at `069,103` renders like a road/slab.
