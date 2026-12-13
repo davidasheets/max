@@ -204,11 +204,9 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - **126 (Set H):** test plan 6 (difficulty ladder, styles, 1,000-game crash sweep, 40 save/load round trips, helpers).
 - **Set U (Behavior panel, sentry & Watch fixes, player-only; bugs 235, 236, 255, 259 done 2026-12-12):**
   - **234** Shift + mode on Behavior panel applies to all existing units of that kind, with "APPLY TO ALL" cursor.
-- **Set V (Menu & setup screen polish, player-only):**
-  - **237 (bug)** random map seed arrows step ±1, middle-only text input, plus a new-random-seed button.
+- **Set V (Menu & setup screen polish, player-only; bugs 237, 267 done 2026-12-12):**
   - **266** Allocation screen: smaller font on `Max Material` button, wider `"Maintain Max Material"` checkbox label,
     and updated `Max Material` help text.
-  - **267 (bug)** Save/Load menu: unconfirmed filename edits/deletions revert when clicking another slot without saving.
   - **268** remove leftover AI cheating displays/selectors from Custom Game Menu, AI Difficulty sub-menu, and Choose
     Player computer AI screen.
 - **Set W (2x2 site rules):**

@@ -41,7 +41,8 @@ Contents:
   - The files are checked before they are listed.
 - **Random map generator (#38):** a Generate button on the Custom Maps screen opens the Random Map screen.
   - Tile set, 10 option rows and a live preview.
-  - New Map (or Space) gives a new seed.
+  - New Map (or Space) or the random-seed die button beside the Seed field gives a new seed; the Seed field arrows step
+    the seed by 1, and clicking the seed number types a value (#237).
   - Done saves `NAME.WRL` and `NAME.json` and starts the game on the map.
 - **Map editor:** opened with Edit / Open on the Random Map screen, or with Edit on the Custom Maps screen.
   - Zoomable view and minimap.
@@ -673,6 +674,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   `ZoneWalker` now clamps `range >= 0` and all coordinates to `[0, MapSize - 1]`, and `EvaluateNeedForRadar` clamps the
   radius to `>= 0`. Also guarded `GameManager_LogGameStart` (`src/game_manager.cpp`) and `OrderLog_GameStart`
   (`src/order_log.cpp`) against `INVALID_ID` (`nullptr` `%s` dereference) on custom/random `.WRL` maps.
+- **Unconfirmed filename edits on the Save/Load screen (#267):** editing or deleting a save slot's title and then clicking
+  another slot without clicking Save wrote the unconfirmed text onto the deselected slot's button image (and drew it in
+  the active edit highlight colour before leaving edit mode). `SaveLoadMenu_EventLoadSlotClick` (`src/saveloadmenu.cpp`)
+  now reverts `TextEdit` back to the slot's saved `save_name` and exits edit mode before refreshing the slot images.
 - **Aborted factory raw-material bookkeeping (upstream issue #80, item 185):** `Cargo_GetNetProduction` (`src/cargo.cpp`)
   no longer counts raw consumption for factories in `ORDER_BUILD` / `ORDER_STATE_BUILD_ABORT`; `UnitInfo::CancelBuilding`
   (`src/unitinfo.cpp`) skips the double-counted refund when cancelling `ORDER_STATE_BUILD_ABORT`; `GameManager_SpawnNewUnits`

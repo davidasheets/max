@@ -67,6 +67,9 @@ static constexpr int32_t RandomMapMenu_RowTop{50};
 static constexpr int32_t RandomMapMenu_RowHeight{26};
 static constexpr int32_t RandomMapMenu_LabelX{192};
 static constexpr int32_t RandomMapMenu_LabelWidth{72};
+static constexpr int32_t RandomMapMenu_SeedLabelWidth{51};
+static constexpr int32_t RandomMapMenu_RandomSeedX{246};
+static constexpr int32_t RandomMapMenu_RandomSeedSize{18};
 static constexpr int32_t RandomMapMenu_DecreaseX{266};
 static constexpr int32_t RandomMapMenu_ValueX{282};
 static constexpr int32_t RandomMapMenu_ValueWidth{82};
@@ -99,6 +102,8 @@ enum : int32_t {
     RANDOM_MAP_BUTTON_NAME,
     RANDOM_MAP_BUTTON_EDIT,
     RANDOM_MAP_BUTTON_OPEN,
+    RANDOM_MAP_BUTTON_RANDOM_SEED,
+    RANDOM_MAP_BUTTON_SEED_VALUE,
     RANDOM_MAP_BUTTON_ROW_0,
     RANDOM_MAP_BUTTON_DECREASE_0 = RANDOM_MAP_BUTTON_ROW_0 + RANDOM_MAP_ROW_COUNT,
     RANDOM_MAP_BUTTON_INCREASE_0 = RANDOM_MAP_BUTTON_DECREASE_0 + RANDOM_MAP_ROW_COUNT,
@@ -319,13 +324,26 @@ RandomMapMenu::RandomMapMenu(const RandomMap::Library& library, RandomMapState& 
         const int32_t uly = RowUly(row);
         const int32_t height = RandomMapMenu_RowHeight - 6;
 
-        CreateButton(RANDOM_MAP_BUTTON_ROW_0 + row, INVALID_ID, RandomMapMenu_LabelX - 4, uly,
-                     RandomMapMenu_DecreaseX - RandomMapMenu_LabelX + 4, height, nullptr, PSELM0);
-        CreateButton(RANDOM_MAP_BUTTON_DECREASE_0 + row, INVALID_ID, RandomMapMenu_DecreaseX, uly,
-                     RandomMapMenu_ArrowWidth, height, nullptr, PSELM0);
-        CreateButton(RANDOM_MAP_BUTTON_INCREASE_0 + row, INVALID_ID, RandomMapMenu_ValueX, uly,
-                     RandomMapMenu_IncreaseX + RandomMapMenu_ArrowWidth - RandomMapMenu_ValueX, height, nullptr,
-                     PSELM0);
+        if (row == RANDOM_MAP_ROW_SEED) {
+            CreateButton(RANDOM_MAP_BUTTON_ROW_0 + row, INVALID_ID, RandomMapMenu_LabelX - 4, uly,
+                         RandomMapMenu_RandomSeedX - RandomMapMenu_LabelX + 2, height, nullptr, PSELM0);
+            CreateButton(RANDOM_MAP_BUTTON_RANDOM_SEED, INVALID_ID, RandomMapMenu_RandomSeedX, uly + 1,
+                         RandomMapMenu_RandomSeedSize, RandomMapMenu_RandomSeedSize, nullptr, PDONE0);
+            CreateButton(RANDOM_MAP_BUTTON_DECREASE_0 + row, INVALID_ID, RandomMapMenu_DecreaseX, uly,
+                         RandomMapMenu_ArrowWidth, height, nullptr, PSELM0);
+            CreateButton(RANDOM_MAP_BUTTON_SEED_VALUE, INVALID_ID, RandomMapMenu_ValueX, uly,
+                         RandomMapMenu_ValueWidth, height, nullptr, PSELM0);
+            CreateButton(RANDOM_MAP_BUTTON_INCREASE_0 + row, INVALID_ID, RandomMapMenu_IncreaseX, uly,
+                         RandomMapMenu_ArrowWidth, height, nullptr, PSELM0);
+        } else {
+            CreateButton(RANDOM_MAP_BUTTON_ROW_0 + row, INVALID_ID, RandomMapMenu_LabelX - 4, uly,
+                         RandomMapMenu_DecreaseX - RandomMapMenu_LabelX + 4, height, nullptr, PSELM0);
+            CreateButton(RANDOM_MAP_BUTTON_DECREASE_0 + row, INVALID_ID, RandomMapMenu_DecreaseX, uly,
+                         RandomMapMenu_ArrowWidth, height, nullptr, PSELM0);
+            CreateButton(RANDOM_MAP_BUTTON_INCREASE_0 + row, INVALID_ID, RandomMapMenu_ValueX, uly,
+                         RandomMapMenu_IncreaseX + RandomMapMenu_ArrowWidth - RandomMapMenu_ValueX, height, nullptr,
+                         PSELM0);
+        }
     }
 
     Text_SetFont(GNW_TEXT_FONT_5);
@@ -612,10 +630,27 @@ void RandomMapMenu::DrawOptions() {
                      ScaleY(uly + height + 1), COLOR_RED);
         }
 
-        const std::string label = CustomMapMenu_FitText(labels[row], RandomMapMenu_LabelWidth);
+        const int32_t label_width =
+            row == RANDOM_MAP_ROW_SEED ? RandomMapMenu_SeedLabelWidth : RandomMapMenu_LabelWidth;
+        const std::string label = CustomMapMenu_FitText(labels[row], label_width);
 
         Text_TextBox(m_window->buffer, m_window->width, label.c_str(), ScaleX(RandomMapMenu_LabelX), ScaleY(uly),
-                     RandomMapMenu_LabelWidth, height, color, false, true);
+                     label_width, height, color, false, true);
+
+        if (row == RANDOM_MAP_ROW_SEED) {
+            const int32_t bx = RandomMapMenu_RandomSeedX;
+            const int32_t by = uly + 1;
+            const int32_t bs = RandomMapMenu_RandomSeedSize;
+
+            draw_box(m_window->buffer, m_window->width, ScaleX(bx), ScaleY(by), ScaleX(bx + bs - 1),
+                     ScaleY(by + bs - 1), enabled ? RandomMapMenu_FrameColor : RandomMapMenu_DisabledColor);
+
+            static constexpr int32_t pips[5][2] = {{4, 4}, {12, 4}, {8, 8}, {4, 12}, {12, 12}};
+
+            for (const auto& pip : pips) {
+                buf_fill(BufferAt(bx + pip[0], by + pip[1]), 2, 2, m_window->width, color);
+            }
+        }
 
         if (row == RANDOM_MAP_ROW_SEED && m_editing_seed) {
             continue;
@@ -1348,6 +1383,35 @@ bool RandomMapMenu::Run(int32_t& world) {
                 ChangeTileSet(1);
             } break;
 
+            case 1000 + RANDOM_MAP_BUTTON_RANDOM_SEED: {
+                m_row = RANDOM_MAP_ROW_SEED;
+
+                if (!FromOptions()) {
+                    if (!ConfirmDiscard()) {
+                        break;
+                    }
+
+                    BackToOptions();
+                }
+
+                NewSeed();
+                Changed(true);
+            } break;
+
+            case 1000 + RANDOM_MAP_BUTTON_SEED_VALUE: {
+                m_row = RANDOM_MAP_ROW_SEED;
+
+                if (!FromOptions()) {
+                    if (!ConfirmDiscard()) {
+                        break;
+                    }
+
+                    BackToOptions();
+                }
+
+                StartSeedEdit();
+            } break;
+
             case 1000 + RANDOM_MAP_BUTTON_NAME: {
                 StartNameEdit();
             } break;
@@ -1373,14 +1437,7 @@ bool RandomMapMenu::Run(int32_t& world) {
                     ChangeRow(key - (1000 + RANDOM_MAP_BUTTON_DECREASE_0), -1);
 
                 } else if (key >= 1000 + RANDOM_MAP_BUTTON_INCREASE_0 && key < 1000 + RANDOM_MAP_BUTTON_COUNT) {
-                    const int32_t row = key - (1000 + RANDOM_MAP_BUTTON_INCREASE_0);
-
-                    if (row == RANDOM_MAP_ROW_SEED && FromOptions()) {
-                        StartSeedEdit();
-
-                    } else {
-                        ChangeRow(row, 1);
-                    }
+                    ChangeRow(key - (1000 + RANDOM_MAP_BUTTON_INCREASE_0), 1);
                 }
             } break;
         }

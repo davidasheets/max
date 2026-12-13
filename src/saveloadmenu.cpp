@@ -386,8 +386,12 @@ void SaveLoadMenu_EventLoadSlotClick(SaveSlot* slots, int32_t* save_slot_index, 
     ResourceManager_GetSoundManager().PlaySfx(KCARG0);
 
     if (*save_slot_index >= 0) {
-        slots[*save_slot_index].SetImageUpForTextEdit();
+        if (*save_slot_index != key) {
+            slots[*save_slot_index].text_edit->SetEditedText(slots[*save_slot_index].save_name);
+        }
         slots[*save_slot_index].LeaveTextEditField();
+        slots[*save_slot_index].SetImageDownForTextEdit();
+        slots[*save_slot_index].SetImageUpForTextEdit();
     }
 
     *save_slot_index = key;
