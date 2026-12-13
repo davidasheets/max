@@ -227,6 +227,7 @@ static std::vector<Point> GameManager_PathChainEnds;
 
 /* item 205b: the sites of the lines of a chained constructor series the player has picked with Shift so far */
 static std::vector<SeriesSite> GameManager_SeriesChainSites;
+static std::vector<size_t> GameManager_SeriesChainCounts;
 
 /* item 205b: lines of a constructor series can be chained like the Path of an engineer (switch "chained_paths") */
 static bool GameManager_IsSeriesChainAvailable(const UnitInfo* unit) {
@@ -556,7 +557,7 @@ static bool GameManager_IsValidStartingPosition(int32_t grid_x, int32_t grid_y);
 static int32_t GameManager_GetSiteParity();
 static bool GameManager_IsPickableStartingPosition(int32_t grid_x, int32_t grid_y);
 static uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y);
-static void GameManager_PathBuild(UnitInfo* unit);
+static void GameManager_PathBuild(UnitInfo* unit, bool finish_chain = false);
 static bool GameManager_IsSquareBuild(UnitInfo* unit);
 static bool GameManager_IsSquareBuildAccessible(UnitInfo* unit, int32_t grid_x, int32_t grid_y);
 static bool GameManager_IsBuilderTrapped(UnitInfo* unit, int32_t grid_x, int32_t grid_y, ResourceID unit_type,
@@ -7250,6 +7251,7 @@ void GameManager_SetSeriesMode(int32_t mode) {
     GameManager_SeriesSites.clear();
     GameManager_SeriesSitesFree = false;
     GameManager_SeriesChainSites.clear();
+    GameManager_SeriesChainCounts.clear();
 }
 
 /* The site selection of \p unit is for a series of buildings of a constructor (item 150). */
@@ -7350,11 +7352,71 @@ bool GameManager_IsSquareBuildAccessible(UnitInfo* unit, int32_t grid_x, int32_t
     return result;
 }
 
-void GameManager_PathBuild(UnitInfo* unit) {
+/* item 242: clicking again on the end square of the last chained segment removes that segment instead of aborting */
+static bool GameManager_PopLastChainSegment(UnitInfo* unit, int32_t grid_x, int32_t grid_y) {
+    if (!unit || unit->GetOrderState() != ORDER_STATE_SELECT_SITE || GameManager_TempTape == nullptr) {
+        return false;
+    }
+
+    if (!GameManager_PathChainEnds.empty() && unit->GetUnitType() == ENGINEER && !GameManager_IsSquareBuild(unit) &&
+        !GameManager_IsSeriesBuild(unit) && grid_x == GameManager_PathChainEnds.back().x &&
+        grid_y == GameManager_PathChainEnds.back().y) {
+        GameManager_PathChainEnds.pop_back();
+
+        const Point origin =
+            GameManager_PathChainEnds.empty() ? Point(unit->grid_x, unit->grid_y) : GameManager_PathChainEnds.back();
+
+        UnitsManager_MoveUnit(&*GameManager_TempTape, origin.x, origin.y);
+        ResourceManager_GetSoundManager().PlaySfx(KCARG0);
+        GameManager_UpdateDrawBounds();
+
+        return true;
+    }
+
+    if (!GameManager_SeriesChainSites.empty() && GameManager_IsSeriesBuild(unit) && GameManager_SeriesMode == 1 &&
+        BuilderSeries_Covers({GameManager_SeriesChainSites.back()}, grid_x, grid_y)) {
+        const size_t count = GameManager_SeriesChainCounts.empty()
+                                 ? 1
+                                 : std::min(GameManager_SeriesChainCounts.back(), GameManager_SeriesChainSites.size());
+
+        if (!GameManager_SeriesChainCounts.empty()) {
+            GameManager_SeriesChainCounts.pop_back();
+        }
+
+        GameManager_SeriesChainSites.resize(GameManager_SeriesChainSites.size() - count);
+
+        if (!GameManager_SeriesChainSites.empty()) {
+            UnitsManager_MoveUnit(&*GameManager_TempTape, GameManager_SeriesChainSites.back().x,
+                                  GameManager_SeriesChainSites.back().y);
+        } else {
+            const std::vector<SeriesSite> first =
+                BuilderSeries_GetLine(unit->grid_x, unit->grid_y, unit->grid_x, unit->grid_y);
+
+            if (!first.empty()) {
+                UnitsManager_MoveUnit(&*GameManager_TempTape, first[0].x, first[0].y);
+            }
+        }
+
+        ResourceManager_GetSoundManager().PlaySfx(KCARG0);
+        GameManager_UpdateDrawBounds();
+
+        return true;
+    }
+
+    return false;
+}
+
+void GameManager_PathBuild(UnitInfo* unit, bool finish_chain) {
     SDL_assert(GameManager_TempTape != nullptr);
 
+    if (!finish_chain &&
+        GameManager_PopLastChainSegment(unit, GameManager_MousePosition.x, GameManager_MousePosition.y)) {
+        return;
+    }
+
     /* Item 205: Shift + click adds the line to the chain and the next line starts at its end; the click without Shift
-     * picks the last end, and the engineer builds the first line now, the others after it.
+     * picks the last end, and the engineer builds the first line now, the others after it. Item 242: a right click
+     * ends the set with the lines marked so far (finish_chain).
      */
     std::vector<Point> chain_ends;
 
@@ -7362,22 +7424,30 @@ void GameManager_PathBuild(UnitInfo* unit) {
      * one after the other, each site shares a side with the one before
      */
     if (GameManager_IsSeriesBuild(unit) && GameManager_SeriesMode == 1 && GameManager_IsSeriesChainAvailable(unit) &&
-        GameManager_SeriesSitesFree) {
-        if ((SDL_GetModState() & SDL_KMOD_SHIFT) != 0) {
+        (finish_chain ? !GameManager_SeriesChainSites.empty() : GameManager_SeriesSitesFree)) {
+        if (finish_chain) {
+            GameManager_SeriesSites = GameManager_SeriesChainSites;
+            GameManager_SeriesChainSites.clear();
+            GameManager_SeriesChainCounts.clear();
+
+            UnitsManager_MoveUnit(&*GameManager_TempTape, GameManager_SeriesSites[0].x, GameManager_SeriesSites[0].y);
+
+        } else if ((SDL_GetModState() & SDL_KMOD_SHIFT) != 0) {
+            GameManager_SeriesChainCounts.push_back(GameManager_SeriesSites.size());
             GameManager_SeriesChainSites.insert(GameManager_SeriesChainSites.end(), GameManager_SeriesSites.begin(),
                                                 GameManager_SeriesSites.end());
             ResourceManager_GetSoundManager().PlaySfx(KCARG0);
             GameManager_UpdateDrawBounds();
 
             return;
-        }
 
-        if (!GameManager_SeriesChainSites.empty()) {
+        } else if (!GameManager_SeriesChainSites.empty()) {
             std::vector<SeriesSite> all = GameManager_SeriesChainSites;
 
             all.insert(all.end(), GameManager_SeriesSites.begin(), GameManager_SeriesSites.end());
             GameManager_SeriesSites = all;
             GameManager_SeriesChainSites.clear();
+            GameManager_SeriesChainCounts.clear();
 
             /* the first site is built now */
             UnitsManager_MoveUnit(&*GameManager_TempTape, all[0].x, all[0].y);
@@ -7389,7 +7459,13 @@ void GameManager_PathBuild(UnitInfo* unit) {
         const Point origin =
             GameManager_PathChainEnds.empty() ? Point(unit->grid_x, unit->grid_y) : GameManager_PathChainEnds.back();
 
-        if ((SDL_GetModState() & SDL_KMOD_SHIFT) != 0) {
+        if (finish_chain && !GameManager_PathChainEnds.empty()) {
+            chain_ends = GameManager_PathChainEnds;
+            GameManager_PathChainEnds.clear();
+
+            UnitsManager_MoveUnit(&*GameManager_TempTape, chain_ends[0].x, chain_ends[0].y);
+
+        } else if ((SDL_GetModState() & SDL_KMOD_SHIFT) != 0) {
             if (end != origin) {
                 GameManager_PathChainEnds.push_back(end);
                 ResourceManager_GetSoundManager().PlaySfx(KCARG0);
@@ -7397,9 +7473,8 @@ void GameManager_PathBuild(UnitInfo* unit) {
             }
 
             return;
-        }
 
-        if (!GameManager_PathChainEnds.empty()) {
+        } else if (!GameManager_PathChainEnds.empty()) {
             chain_ends = GameManager_PathChainEnds;
 
             if (end != origin) {
@@ -8341,6 +8416,7 @@ bool GameManager_ProcessTick(bool render_screen) {
         (GameManager_SelectedUnit == nullptr || GameManager_SelectedUnit->GetOrderState() != ORDER_STATE_SELECT_SITE ||
          GameManager_TempTape == nullptr)) {
         GameManager_SeriesChainSites.clear();
+        GameManager_SeriesChainCounts.clear();
         GameManager_UpdateDrawBounds();
     }
 
@@ -10380,40 +10456,51 @@ void GameManager_ProcessInput() {
                                                         GameManager_MousePosition.y, SELECTABLE);
 
                                 if (GameManager_MouseButtons & MOUSE_RELEASE_RIGHT) {
-                                    if (GameManager_SelectedUnit != nullptr) {
-                                        Follow_CancelPick(&*GameManager_SelectedUnit, true);
-                                        FactoryRally_CancelPick(&*GameManager_SelectedUnit, true);
-                                    }
-
-                                    GameManager_ManagePlayerAction();
-
+                                    /* item 242: a right click while picking chained lines ends the set with the lines
+                                     * marked so far and starts the builder
+                                     */
                                     if (GameManager_SelectedUnit != nullptr &&
-                                        (GameManager_SelectedUnit == unit || GameManager_SelectedUnit == unit2)) {
-                                        UnitStats_Menu(&*GameManager_SelectedUnit);
+                                        GameManager_SelectedUnit->GetOrderState() == ORDER_STATE_SELECT_SITE &&
+                                        GameManager_TempTape != nullptr &&
+                                        (!GameManager_PathChainEnds.empty() || !GameManager_SeriesChainSites.empty())) {
+                                        GameManager_PathBuild(&*GameManager_SelectedUnit, true);
 
-                                    } else if (unit && (!(unit->flags & GROUND_COVER) || !unit2)) {
-                                        GameManager_UnitSelect(unit);
-
-                                    } else if (unit2) {
-                                        if (GameManager_DisplayButtonLock) {
-                                            if (GameManager_LockedUnits.Remove(*unit2)) {
-                                                GameManager_UpdateDrawBounds();
-                                            }
-
-                                            GameManager_LockedUnits.PushBack(*unit2);
+                                    } else {
+                                        if (GameManager_SelectedUnit != nullptr) {
+                                            Follow_CancelPick(&*GameManager_SelectedUnit, true);
+                                            FactoryRally_CancelPick(&*GameManager_SelectedUnit, true);
                                         }
 
-                                        GameManager_UnitSelectOther(&*GameManager_SelectedUnit, unit2,
-                                                                    GameManager_MousePosition.x,
-                                                                    GameManager_MousePosition.y);
+                                        GameManager_ManagePlayerAction();
 
-                                    } else if (GameManager_SelectedUnit != nullptr) {
-                                        GameManager_SelectedUnit->targeting_mode = 0;
-                                        GameManager_SelectedUnit->enter_mode = 0;
-                                        GameManager_SelectedUnit->area_mode = false;
-                                        GameManager_SelectedUnit->cursor = CURSOR_HIDDEN;
+                                        if (GameManager_SelectedUnit != nullptr &&
+                                            (GameManager_SelectedUnit == unit || GameManager_SelectedUnit == unit2)) {
+                                            UnitStats_Menu(&*GameManager_SelectedUnit);
 
-                                        GameManager_UpdateInfoDisplay(&*GameManager_SelectedUnit);
+                                        } else if (unit && (!(unit->flags & GROUND_COVER) || !unit2)) {
+                                            GameManager_UnitSelect(unit);
+
+                                        } else if (unit2) {
+                                            if (GameManager_DisplayButtonLock) {
+                                                if (GameManager_LockedUnits.Remove(*unit2)) {
+                                                    GameManager_UpdateDrawBounds();
+                                                }
+
+                                                GameManager_LockedUnits.PushBack(*unit2);
+                                            }
+
+                                            GameManager_UnitSelectOther(&*GameManager_SelectedUnit, unit2,
+                                                                        GameManager_MousePosition.x,
+                                                                        GameManager_MousePosition.y);
+
+                                        } else if (GameManager_SelectedUnit != nullptr) {
+                                            GameManager_SelectedUnit->targeting_mode = 0;
+                                            GameManager_SelectedUnit->enter_mode = 0;
+                                            GameManager_SelectedUnit->area_mode = false;
+                                            GameManager_SelectedUnit->cursor = CURSOR_HIDDEN;
+
+                                            GameManager_UpdateInfoDisplay(&*GameManager_SelectedUnit);
+                                        }
                                     }
 
                                 } else if (FactoryRally_IsPicking(GameManager_SelectedUnit.Get())) {
@@ -10587,6 +10674,13 @@ void GameManager_ProcessInput() {
                                         } break;
 
                                         case CURSOR_UNIT_NO_GO: {
+                                            if (GameManager_SelectedUnit != nullptr &&
+                                                GameManager_PopLastChainSegment(&*GameManager_SelectedUnit,
+                                                                                GameManager_MousePosition.x,
+                                                                                GameManager_MousePosition.y)) {
+                                                break;
+                                            }
+
                                             /* item 188: a click next to the builder while it picks the squares of
                                              * a Square or a series is a miss, not the end of the picking
                                              */

@@ -213,11 +213,10 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
   - **238** remove rule `bulldozer_pile_fix` and keep the fix always on (no AI change).
   - **239** extend `target_clearing_bulldozers` to every unit on a 2x2 site (constructors building 2x2 buildings too);
     changes AI play, ask David before raising `AI_VERSION`.
-- **Set X (Waypoints and series controls, player-only):**
+- **Set X (Waypoints and series controls, player-only; bug 242 done 2026-12-12):**
   - **240** second click on an existing Shift-waypoint removes it.
   - **241** `"Cont"` popup entry on a builder working on a series starts a continuation line with the same options +
     Shift chaining.
-  - **242 (bug)** chained line builds: second click on last endpoint removes segment, right click ends set and starts.
   - **245** show remaining planned series boxes whenever a series-building builder is selected.
 - **Set Y (Build hotkeys, player-only):**
   - **243** `"Hotkey"` button on constructor/engineer build screens binding `(building, line/square, x1/x2/x4)`, shared
