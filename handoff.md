@@ -1,4 +1,4 @@
-# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-12
+# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-14
 
 For a new Claude session picking up David's work. Read this first, then `docs/plans/ROADMAP.md` (the master list of
 items, done and open) and `changes.md` (every change of the fork against the original game, by topic).
@@ -230,7 +230,8 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
     in the way + secondary toggle to auto-move own non-building mobile units (incl. auto-helpers between jobs and
     idle/sentry units) 1-2 squares clear of the line/sequence.
 - **Set AA (2x2 builder site, exit & trapped-warning bugs, player-only; all 4 bugs 246, 248, 249, 250 done 2026-12-13).**
-- **Set AB (Unit targeting, transfer, countdown & SMLMINE fixes, player-only; all 4 bugs 251, 252, 253, 254 done 2026-12-13).**
+- **Set AB (Unit targeting, transfer, countdown & SMLMINE fixes, player-only; all 4 bugs 251, 252, 253, 254 done 2026-12-13,
+  committed 2026-12-14 as 69afe2c2; `UnitInfo::GetBuildList` and `GetTurnsToBuild` are const so the 251 countdown needs no const_cast).**
 - **Set AC (Auto-unit job switching, stuck supply & surveyor spiral, player-only):**
   - **256 (bug report 031)** auto bulldozer (`056,090`) distant-debris pick + closest-target check & general claim/job
     switching across auto helpers (bulldozer, repair, upgrade, supply, survey, scout).
