@@ -189,7 +189,7 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - Open lead for later: the explore task's requests are not built (priority of its TaskObtainUnits/TaskCreateUnit,
   the light vehicle plant busy); p232_keep is the test to rerun.
 
-## 6. Open items (ROADMAP "Planned work sets"); next in the planned AI order: 193, then Set P; player-only Sets U-V, Y-AF safe anytime
+## 6. Open items (ROADMAP "Planned work sets"); next in the planned AI order: 193, then Set P; player-only Sets U-V, Y-AG safe anytime; AI sets AH, P, Q, R need AI_VERSION raises
 
 - **272 (done 2026-12-13, bug reports 051/052/053):** post-load crash at `0x10` in `SpottedUnit::GetLastPosition` from
   `TaskKillUnit::FindClosestCombatUnit` when `TransporterMap::Search` -> `AiPlayer::UpdateThreatModel` ran `BeginTurn` ->
@@ -198,12 +198,13 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - **193 (Set H):** context-aware "Auto" AI and map-adaptive Turn-0 loadouts/landing sites.
 - **Set P:** 218 enemy army model per team (on top of klei's threat model) -> 219 counter-building -> 220 mid-game
   strategy re-evaluation -> 221 research/upgrades answering the enemy (with 194a).
-- **Set Q:** 269 (bug 038: AI launcher at 088,117 not finishing off player mine at 075,123), 222 siege task for turret
-  lines (with 194b), 223 + 270 attacks judged on local force and scaled as a fraction of enemy military/defense size,
-  224 repair before death.
-  Also **276** (bug report 054, not a bug: the AI gathers units but lets long-range turrets creep until its base is in
-  range; answer such turrets) and **277** (bug report 058: AI scouts at 033,097 / 035,098 oscillating between two
-  squares within a turn); both change AI play.
+- **Set AH (AI bug fixes, one AI_VERSION raise, can go before Set P):** 269 (bug 038: AI launcher at 088,117 not
+  finishing off player mine at 075,123), 277 (bug report 058: AI scouts at 033,097 / 035,098 oscillating between two
+  squares within a turn).
+- **Set Q (AI attack and targeting code, one AI_VERSION raise):** 276 (bug report 054, not a bug: the AI gathers units
+  but lets long-range turrets creep until its base is in range; answer such turrets), 222 siege task for turret lines
+  (with 194b), 223 + 270 attacks judged on local force and scaled as a fraction of enemy military/defense size, 224
+  repair before death, 239 (from Set W) hitting units anywhere on a 2x2 site, constructors too.
 - **Set R:** 271 (AI mine-expansion & mineral growth upgrade from bug 044 — 130+ player mines vs 29 Builder / 12-14
   Apex/Sovereign — and `save1..save10.dta`), 225 economy bottleneck rules, 226 builder safety, 227 hold rich ground,
   plus confirming/adding the "Evolved" preset.
@@ -211,18 +212,13 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - **Set U (Behavior panel, sentry & Watch fixes, player-only; bugs 235, 236, 255, 259 done 2026-12-12):**
   - **234** Shift + mode on Behavior panel applies to all existing units of that kind, with "APPLY TO ALL" cursor.
   - **273** a click outside the Behavior panel closes it.
-  - **275 (bug report 055)** player turrets on auto: target order (threats to the player, units, turrets, mines,
-    factories, power/production, other buildings, connectors last; one connector first if it cuts off a large part of
-    the enemy complex); turrets at 121,051 / 122,052 hit connectors instead of active mining stations.
 - **Set V (Menu & setup screen polish, player-only; bugs 237, 267 done 2026-12-12):**
   - **266** Allocation screen: smaller font on `Max Material` button, wider `"Maintain Max Material"` checkbox label,
     and updated `Max Material` help text.
   - **268** remove leftover AI cheating displays/selectors from Custom Game Menu, AI Difficulty sub-menu, and Choose
     Player computer AI screen.
-- **Set W (2x2 site rules):**
-  - **238 done 2026-12-14:** rule `bulldozer_pile_fix` removed, the pile fix is plain code (computer-only games identical).
-  - **239** extend `target_clearing_bulldozers` to every unit on a 2x2 site (constructors building 2x2 buildings too);
-    changes AI play, ask David before raising `AI_VERSION`.
+- **Set W (2x2 site rules): done** (238 2026-12-14: rule `bulldozer_pile_fix` removed, the pile fix is plain code;
+  239 moved to Set Q).
 - **Set X (Waypoints and series controls, player-only): done** (242 2026-12-12; 240, 241, 245 2026-12-14):
   - **240** Shift + click on a queued waypoint takes it out (`Waypoints_Toggle`), for every unit's waypoint series.
   - **241** `Cont` popup button (key N) on an engineer on a line/square/chain or a constructor with a series:
@@ -247,8 +243,7 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
     switching across auto helpers (bulldozer, repair, upgrade, supply, survey, scout).
   - **257 (bug report 049)** multiple stuck auto supply trucks (`097,134`, `097,135`, `107,126`, `106,125`).
   - **258 (bug report 040)** surveyor coordination lane gaps (`055,042`, `059,042`, `060,042`) & tight base spiral.
-- **Set AD (Cycle categories, ignored units & sentry badges, player-only):**
-  - **260** `U`/`B`/`S` sentry status map badge with Displays toggle and color picker.
+- **Set AD (Cycle categories & ignored units, player-only):**
   - **261** 5 new portrait cycle categories: (a) waiting in factories (+ `Remaining tasks`), (b) in buildings,
     (c) loaded transports, (d) enemies that attacked last turn, (e) own units attacked/destroyed last turn.
   - **262** `"Ignored"` (`i`) toggle (hotkey, `"i"` button above cycle buttons, optional `"i"` badge, excluded from
@@ -261,3 +256,8 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - **Set AF (Bug report tools, player-only):**
   - **278** a viewer for saved bug reports (show captured info and screenshot, load the game, select and delete).
   - **279** better bug reports: pause, mark units/buildings and points of interest, type a description before saving.
+- **Set AG (Player turret targeting & sentry badges, player-only; sentryfire.cpp + drawmap):**
+  - **275 (bug report 055)** player turrets on auto: target order (threats to the player, units, turrets, mines,
+    factories, power/production, other buildings, connectors last; one connector first if it cuts off a large part of
+    the enemy complex); turrets at 121,051 / 122,052 hit connectors instead of active mining stations.
+  - **260** `U`/`B`/`S` sentry status map badge with Displays toggle and color picker.
