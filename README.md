@@ -725,6 +725,16 @@ build menu of a constructor a **Road/Bridge (2x2)** entry. It builds a road on e
 water square, so one Path or Square of an engineer, or one block or series of a constructor, can run from land across
 water and back. The choice is kept in the save ("auto_road_bridge" in its extension block).
 
+### Lines over existing roads and shores
+
+A line, square or chain of an engineer, and a block or series of a constructor, of roads, bridges, Road/Bridge, water
+platforms or connectors is no longer refused when the builder stands on, or the line runs over, squares that already
+have your own item of that kind (a road or bridge counts for roads, bridges and Road/Bridge): those squares are skipped.
+Water platforms also skip land squares. A constructor's 2x2 step that is partly covered (or partly land) builds only the
+squares still needed; its upper left square, if skipped, must hold your own road, bridge or platform. A pick in which
+no square needs building is refused. Buildings and units in the way still block the line, as before. Computer players
+are not affected.
+
 ### Building sets
 
 A building set is a group of buildings you build often in the same layout (for example a gun turret, a missile turret,

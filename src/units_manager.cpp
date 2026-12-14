@@ -3850,17 +3850,8 @@ bool UnitsManager_IsBuildSiteAccessible(UnitInfo* builder, ResourceID unit_type,
 
     if (AutoRoadBridge_IsActive(builder)) {
         if (ConstructorBlocks_IsLargeSite(builder, unit_type)) {
-            result = grid_x >= 0 && grid_y >= 0 && grid_x <= ResourceManager_MapSize.x - 2 &&
-                     grid_y <= ResourceManager_MapSize.y - 2;
-
-            for (int32_t x = grid_x; result && x < grid_x + 2; ++x) {
-                for (int32_t y = grid_y; result && y < grid_y + 2; ++y) {
-                    if (Access_GetModifiedSurfaceType(x, y) == SURFACE_TYPE_AIR ||
-                        !Access_IsAccessible(AutoRoadBridge_GetTypeForSquare(x, y), builder->team, x, y, flags)) {
-                        result = false;
-                    }
-                }
-            }
+            /* item 244: squares that already have a road or bridge are left as they are */
+            result = ConstructorBlocks_IsSiteBuildable(builder->team, unit_type, true, grid_x, grid_y, flags);
 
         } else {
             result = Access_GetModifiedSurfaceType(grid_x, grid_y) != SURFACE_TYPE_AIR &&
@@ -3869,17 +3860,8 @@ bool UnitsManager_IsBuildSiteAccessible(UnitInfo* builder, ResourceID unit_type,
         }
 
     } else if (ConstructorBlocks_IsBlock(builder, unit_type)) {
-        result = grid_x >= 0 && grid_y >= 0 && grid_x <= ResourceManager_MapSize.x - 2 &&
-                 grid_y <= ResourceManager_MapSize.y - 2;
-
-        for (int32_t x = grid_x; result && x < grid_x + 2; ++x) {
-            for (int32_t y = grid_y; result && y < grid_y + 2; ++y) {
-                if (Access_GetModifiedSurfaceType(x, y) == SURFACE_TYPE_AIR ||
-                    !Access_IsAccessible(unit_type, builder->team, x, y, flags)) {
-                    result = false;
-                }
-            }
-        }
+        /* item 244: squares that already have the item (or are land under a water platform) are left as they are */
+        result = ConstructorBlocks_IsSiteBuildable(builder->team, unit_type, false, grid_x, grid_y, flags);
 
     } else {
         result = UnitsManager_IsAccessible(builder->team, unit_type, grid_x, grid_y, flags);
@@ -3905,6 +3887,20 @@ void UnitsManager_ProcessOrderBuild(UnitInfo* unit) {
                 UnitsManager_IsBuildSiteAccessible(unit, *unit->GetBuildList()[0], unit->move_to_grid_x,
                                                    unit->move_to_grid_y, AccessModifier_SameClassBlocks)) {
                 unit->StartBuilding();
+
+            } else if (unit->GetUnitType() == ENGINEER && unit->path != nullptr &&
+                       (unit->path->GetEndX() != unit->grid_x || unit->path->GetEndY() != unit->grid_y) &&
+                       TerrainSkip_IsSkippable(unit->team, *unit->GetBuildList()[0], AutoRoadBridge_IsActive(unit),
+                                               unit->move_to_grid_x, unit->move_to_grid_y)) {
+                /* item 244: the first square of a line or square already has the item (or is land under a water
+                 * platform): the engineer goes on to the next square, as it does on the way
+                 */
+                SDL_Log("UnitsManager: %s %i skips %i,%i, it needs no %s.",
+                        ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(), unit->GetId(),
+                        unit->move_to_grid_x, unit->move_to_grid_y,
+                        ResourceManager_GetUnit(*unit->GetBuildList()[0]).GetSingularName().data());
+
+                unit->SetOrderState(ORDER_STATE_IN_PROGRESS);
 
             } else {
                 AILOG(log, "{} at [{},{}] cannot start {} at [{},{}]: site blocked.",

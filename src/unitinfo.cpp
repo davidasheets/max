@@ -4026,7 +4026,17 @@ void UnitInfo::SpawnNewUnit() {
             const ResourceID first_type =
                 auto_rb ? AutoRoadBridge_GetTypeForSquare(site.x, site.y) : GetConstructedUnitType();
 
-            utility_unit = UnitsManager_DeployUnit(first_type, team, nullptr, site.x, site.y, 0, false, true);
+            /* item 244: a square of a block that already has the item (or is land under a water platform) is left
+             * as it is; the upper left one then has the team's own road, bridge or platform, which the block is known by
+             */
+            UnitInfo* const existing_first =
+                is_block && TerrainSkip_IsSkippable(team, first_type, auto_rb, site.x, site.y)
+                    ? ConstructorBlocks_GetOwnBlockUnit(team, site.x, site.y)
+                    : nullptr;
+
+            utility_unit = existing_first ? existing_first
+                                          : UnitsManager_DeployUnit(first_type, team, nullptr, site.x, site.y, 0,
+                                                                    false, true);
 
             /* item 229: the new building starts in the player's default mode of its type once it is up */
             BehaviorDefaults_MarkNew(utility_unit.Get());
@@ -4039,6 +4049,11 @@ void UnitInfo::SpawnNewUnit() {
                             const ResourceID sq_type =
                                 auto_rb ? AutoRoadBridge_GetTypeForSquare(site.x + offset_x, site.y + offset_y)
                                         : GetConstructedUnitType();
+
+                            if (TerrainSkip_IsSkippable(team, sq_type, auto_rb, site.x + offset_x,
+                                                        site.y + offset_y)) {
+                                continue;
+                            }
 
                             block_units.push_back(UnitsManager_DeployUnit(sq_type, team, nullptr, site.x + offset_x,
                                                                           site.y + offset_y, 0, false, true));

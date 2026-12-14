@@ -267,6 +267,85 @@ bool AutoRoadBridge_IsSquareAccessible(uint16_t team, int32_t grid_x, int32_t gr
            Access_IsAccessible(BRIDGE, team, grid_x, grid_y, AccessModifier_SameClassBlocks);
 }
 
+bool TerrainSkip_IsLineType(ResourceID unit_type) {
+    return unit_type == ROAD || unit_type == BRIDGE || unit_type == WTRPLTFM || unit_type == CNCT_4W;
+}
+
+bool TerrainSkip_IsSkippable(uint16_t team, ResourceID unit_type, bool auto_rb, int32_t grid_x, int32_t grid_y) {
+    if ((!auto_rb && !TerrainSkip_IsLineType(unit_type)) || team >= PLAYER_TEAM_MAX ||
+        UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_PLAYER || grid_x < 0 || grid_y < 0 ||
+        grid_x >= ResourceManager_MapSize.x || grid_y >= ResourceManager_MapSize.y) {
+        return false;
+    }
+
+    const bool is_road_or_bridge = auto_rb || unit_type == ROAD || unit_type == BRIDGE;
+
+    if (const auto units = Hash_MapHash[Point(grid_x, grid_y)]) {
+        for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
+            const ResourceID type = (*it).GetUnitType();
+
+            if ((*it).team == team && (*it).hits > 0 &&
+                (is_road_or_bridge ? (type == ROAD || type == BRIDGE) : type == unit_type)) {
+                return true;
+            }
+        }
+    }
+
+    /* a water platform is not built on land (a bridge makes the square land too) */
+    return !auto_rb && unit_type == WTRPLTFM &&
+           !(Access_GetModifiedSurfaceType(grid_x, grid_y) & ResourceManager_GetUnit(WTRPLTFM).GetLandType());
+}
+
+UnitInfo* ConstructorBlocks_GetOwnBlockUnit(uint16_t team, int32_t grid_x, int32_t grid_y) {
+    if (grid_x < 0 || grid_y < 0 || grid_x >= ResourceManager_MapSize.x || grid_y >= ResourceManager_MapSize.y) {
+        return nullptr;
+    }
+
+    if (const auto units = Hash_MapHash[Point(grid_x, grid_y)]) {
+        for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
+            if ((*it).team == team && (*it).hits > 0 && ConstructorBlocks_IsBlockUnitType((*it).GetUnitType())) {
+                return it->Get();
+            }
+        }
+    }
+
+    return nullptr;
+}
+
+bool ConstructorBlocks_IsSiteBuildable(uint16_t team, ResourceID unit_type, bool auto_rb, int32_t grid_x,
+                                       int32_t grid_y, uint32_t flags) {
+    if (grid_x < 0 || grid_y < 0 || grid_x > ResourceManager_MapSize.x - 2 || grid_y > ResourceManager_MapSize.y - 2) {
+        return false;
+    }
+
+    int32_t buildable = 0;
+
+    for (int32_t y = grid_y; y < grid_y + 2; ++y) {
+        for (int32_t x = grid_x; x < grid_x + 2; ++x) {
+            if (Access_GetModifiedSurfaceType(x, y) == SURFACE_TYPE_AIR) {
+                return false;
+            }
+
+            const ResourceID type = auto_rb ? AutoRoadBridge_GetTypeForSquare(x, y) : unit_type;
+            const bool is_free = auto_rb ? AutoRoadBridge_IsSquareAccessible(team, x, y)
+                                         : Access_IsAccessible(type, team, x, y, flags);
+
+            if (is_free) {
+                ++buildable;
+
+            } else if (!TerrainSkip_IsSkippable(team, type, auto_rb, x, y)) {
+                return false;
+
+            } else if (x == grid_x && y == grid_y && !ConstructorBlocks_GetOwnBlockUnit(team, x, y)) {
+                /* the block is known by its upper left square: it needs a unit there */
+                return false;
+            }
+        }
+    }
+
+    return buildable > 0;
+}
+
 bool AutoRoadBridge_IsSiteAccessible(uint16_t team, int32_t grid_x, int32_t grid_y) {
     if (grid_x < 0 || grid_y < 0 || grid_x > ResourceManager_MapSize.x - 2 || grid_y > ResourceManager_MapSize.y - 2) {
         return false;

@@ -7429,16 +7429,76 @@ bool GameManager_IsSquareBuildAccessible(UnitInfo* unit, int32_t grid_x, int32_t
     Hash_MapHash.Remove(unit);
 
     const bool auto_rb = AutoRoadBridge_IsActive(unit);
+    int32_t buildable = 0;
 
     for (int32_t y = grid_y; y <= grid_y + 1 && result; ++y) {
         for (int32_t x = grid_x; x <= grid_x + 1 && result; ++x) {
             if (x < 0 || y < 0 || x >= ResourceManager_MapSize.x || y >= ResourceManager_MapSize.y ||
-                Access_GetModifiedSurfaceType(x, y) == SURFACE_TYPE_AIR ||
-                !(auto_rb ? AutoRoadBridge_IsSquareAccessible(unit->team, x, y)
-                          : Access_IsAccessible(unit_type, unit->team, x, y, AccessModifier_SameClassBlocks))) {
+                Access_GetModifiedSurfaceType(x, y) == SURFACE_TYPE_AIR) {
+                result = false;
+
+            } else if (auto_rb ? AutoRoadBridge_IsSquareAccessible(unit->team, x, y)
+                               : Access_IsAccessible(unit_type, unit->team, x, y, AccessModifier_SameClassBlocks)) {
+                ++buildable;
+
+            } else if (!TerrainSkip_IsSkippable(unit->team, unit_type, auto_rb, x, y)) {
+                /* item 244: a square that already has the item (or is land under a water platform) is skipped */
                 result = false;
             }
         }
+    }
+
+    result = result && buildable > 0;
+
+    Hash_MapHash.Add(&*GameManager_TempTape);
+    Hash_MapHash.Add(unit);
+
+    return result;
+}
+
+/* Item 244: a line of roads, bridges, water platforms or connectors of an engineer, from \p origin to \p end (without
+ * \p origin when it is the end of the line before), has a square to build on: the squares that already have the item,
+ * or are land under a water platform, are skipped, a line of only such squares is nothing to build. Other items are not
+ * judged here (the original game).
+ */
+static bool GameManager_IsPathLineBuildable(UnitInfo* unit, Point origin, Point end, bool skip_origin) {
+    const ResourceID unit_type = unit->GetConstructedUnitType();
+    const bool auto_rb = AutoRoadBridge_IsActive(unit);
+
+    if (!auto_rb && !TerrainSkip_IsLineType(unit_type)) {
+        return true;
+    }
+
+    const int32_t dx = (end.x > origin.x) - (end.x < origin.x);
+    const int32_t dy = (end.y > origin.y) - (end.y < origin.y);
+    Point square = origin;
+    bool result = false;
+
+    if (skip_origin) {
+        if (origin == end) {
+            return false;
+        }
+
+        square.x += dx;
+        square.y += dy;
+    }
+
+    Hash_MapHash.Remove(&*GameManager_TempTape);
+    Hash_MapHash.Remove(unit);
+
+    while (!result) {
+        result = square.x >= 0 && square.y >= 0 && square.x < ResourceManager_MapSize.x &&
+                 square.y < ResourceManager_MapSize.y &&
+                 (auto_rb ? AutoRoadBridge_IsSquareAccessible(unit->team, square.x, square.y)
+                          : Access_IsAccessible(unit_type, unit->team, square.x, square.y,
+                                                AccessModifier_SameClassBlocks));
+
+        if (square == end) {
+            break;
+        }
+
+        square.x += dx;
+        square.y += dy;
     }
 
     Hash_MapHash.Add(&*GameManager_TempTape);
@@ -9554,7 +9614,10 @@ int32_t GameManager_GetBuilderUnitCursor(UnitInfo* unit1, int32_t grid_x, int32_
 
         } else if (UnitsManager_MoveUnitAndParent(&*GameManager_TempTape, target_grid_x, target_grid_y)) {
             if (unit1->GetUnitType() == ENGINEER) {
-                if (grid_x == unit_grid_x || grid_y == unit_grid_y) {
+                if ((grid_x == unit_grid_x || grid_y == unit_grid_y) &&
+                    GameManager_IsPathLineBuildable(unit1, Point(unit_grid_x, unit_grid_y),
+                                                    Point(target_grid_x, target_grid_y),
+                                                    !GameManager_PathChainEnds.empty())) {
                     UnitsManager_MoveUnit(&*GameManager_TempTape, target_grid_x, target_grid_y);
 
                     result = CURSOR_MAP2;

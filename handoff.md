@@ -230,11 +230,14 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
   - **243** `"Hotkey"` button on constructor/engineer build screens binding `(building, line/square, x1/x2/x4)`, shared
     across 1x1/2x2 roads, bridges, and `Road/Bridge`, listed/clearable on the Keys page.
   - **274** Road/Bridge build-menu picture: half road (upper left) / half bridge (lower right), diagonal split.
-- **Set Z (Series obstacle/shoreline skipping & Road/Bridge fix, player-only; bug 247 done 2026-12-13):**
-  - **244** skip existing matching terrain items and land squares on water-platform lines/squares/partial 2x2 steps
-    (fill valid squares as 1x1; invalid only if all squares are land); preference toggle to skip vs wait on mobile units
-    in the way + secondary toggle to auto-move own non-building mobile units (incl. auto-helpers between jobs and
-    idle/sentry units) 1-2 squares clear of the line/sequence.
+- **Set Z (Series obstacle/shoreline skipping & Road/Bridge fix, player-only): done** (247 2026-12-13, 244 parts 1-2
+  2026-12-14). 244: `TerrainSkip_*` and `ConstructorBlocks_IsSiteBuildable` in constructorblocks.cpp; lines, squares,
+  chains, blocks and series of roads/bridges/Road-Bridge/platforms/connectors skip squares with the team's own item
+  (road and bridge count for each other) and, for platforms, land; partly covered 2x2 steps build only what is needed
+  (block deploy in unitinfo.cpp); a pick with nothing to build is refused. Always on (a fix of refused orders, no
+  switch). Identity game identical; not yet tried in a game.
+- **Set AI (Units in the way of lines, player-only):** 244b (part 3 of 244): skip vs wait preference for squares taken
+  by units, and a second preference that moves own idle units 1-2 squares aside.
 - **Set AA (2x2 builder site, exit & trapped-warning bugs, player-only; all 4 bugs 246, 248, 249, 250 done 2026-12-13).**
 - **Set AB (Unit targeting, transfer, countdown & SMLMINE fixes, player-only; all 4 bugs 251, 252, 253, 254 done 2026-12-13,
   committed 2026-12-14 as 69afe2c2; `UnitInfo::GetBuildList` and `GetTurnsToBuild` are const so the 251 countdown needs no const_cast).**

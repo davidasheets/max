@@ -97,9 +97,14 @@ bool PathChain_StartLine(Chain& chain, UnitInfo* unit) {
         chain.unit_type = AutoRoadBridge_GetTypeForSquare(unit->grid_x, unit->grid_y);
     }
 
-    const bool is_free = AutoRoadBridge_IsActive(unit)
-                             ? AutoRoadBridge_IsSquareAccessible(unit->team, unit->grid_x, unit->grid_y)
-                             : UnitsManager_IsBlockAccessible(unit->team, chain.unit_type, unit->grid_x, unit->grid_y);
+    /* item 244: a first square that already has the item is skipped when the line starts */
+    const bool is_free =
+        (AutoRoadBridge_IsActive(unit)
+             ? AutoRoadBridge_IsSquareAccessible(unit->team, unit->grid_x, unit->grid_y)
+             : UnitsManager_IsBlockAccessible(unit->team, chain.unit_type, unit->grid_x, unit->grid_y)) ||
+        ((unit->grid_x != end.x || unit->grid_y != end.y) &&
+         TerrainSkip_IsSkippable(unit->team, chain.unit_type, AutoRoadBridge_IsActive(unit), unit->grid_x,
+                                 unit->grid_y));
 
     Hash_MapHash.Add(unit);
 

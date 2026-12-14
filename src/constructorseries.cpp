@@ -295,9 +295,13 @@ bool ConstructorSeries_AreSitesFree(UnitInfo* unit, ResourceID unit_type, const 
 
     Hash_MapHash.Remove(unit);
 
+    /* item 244: a block of roads, bridges or platforms leaves the squares that need none */
+    const bool is_block = auto_rb || ConstructorBlocks_IsBlock(unit, unit_type);
+
     for (const auto& site : sites) {
-        if (!(auto_rb ? AutoRoadBridge_IsSiteAccessible(unit->team, site.x, site.y)
-                      : UnitsManager_IsBlockAccessible(unit->team, unit_type, site.x, site.y))) {
+        if (is_block ? !ConstructorBlocks_IsSiteBuildable(unit->team, unit_type, auto_rb, site.x, site.y,
+                                                          AccessModifier_SameClassBlocks)
+                     : !UnitsManager_IsBlockAccessible(unit->team, unit_type, site.x, site.y)) {
             result = false;
             break;
         }

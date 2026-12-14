@@ -89,6 +89,29 @@ void ConstructorBlocks_ForgetUnit(UnitInfo* unit);
  */
 [[nodiscard]] bool AutoRoadBridge_IsAvailable(const UnitInfo* builder);
 void AutoRoadBridge_SetActive(const UnitInfo* builder, bool active);
+
+/* Item 244: lines, squares and series of roads, bridges, water platforms and connectors skip the squares that need no
+ * building (players' builders only).
+ */
+
+/* the unit type is one of the items built along lines and squares: road, bridge, water platform, connector */
+[[nodiscard]] bool TerrainSkip_IsLineType(ResourceID unit_type);
+
+/* The square needs no \p unit_type (\p auto_rb: the Road/Bridge of item 186): the team has the same item on it (for
+ * roads and bridges either of the two), or a water platform would go on land. Always false for other unit types.
+ */
+[[nodiscard]] bool TerrainSkip_IsSkippable(uint16_t team, ResourceID unit_type, bool auto_rb, int32_t grid_x,
+                                           int32_t grid_y);
+
+/* The 2x2 site of a constructor block at (\p grid_x, \p grid_y) can be built: every square can take the item or needs
+ * none, at least one can take it, and the upper left square, the one the block is known by, takes it or has the team's
+ * own road, bridge or platform. \p auto_rb picks road or bridge per square.
+ */
+[[nodiscard]] bool ConstructorBlocks_IsSiteBuildable(uint16_t team, ResourceID unit_type, bool auto_rb, int32_t grid_x,
+                                                     int32_t grid_y, uint32_t flags);
+
+/* the team's own road, bridge or water platform on the square, nullptr if none */
+[[nodiscard]] UnitInfo* ConstructorBlocks_GetOwnBlockUnit(uint16_t team, int32_t grid_x, int32_t grid_y);
 [[nodiscard]] bool AutoRoadBridge_IsActive(const UnitInfo* builder);
 void AutoRoadBridge_Clear();
 [[nodiscard]] ResourceID AutoRoadBridge_GetTypeForSquare(int32_t grid_x, int32_t grid_y);
