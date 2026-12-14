@@ -6888,9 +6888,13 @@ uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
 
         enemy = Access_GetEnemyUnit(GameManager_PlayerTeam, grid_x, grid_y, SELECTABLE);
 
+        if (enemy && !Access_IsValidAttackTarget(GameManager_SelectedUnit.Get(), enemy, Point(grid_x, grid_y))) {
+            enemy = Access_GetAttackTarget(GameManager_SelectedUnit.Get(), grid_x, grid_y);
+        }
+
         if (enemy && enemy->GetUnitType() != CNCT_4W &&
             (!(enemy->flags & GROUND_COVER) || enemy->GetUnitType() == LANDMINE || enemy->GetUnitType() == SEAMINE) &&
-            Access_IsValidAttackTarget(GameManager_SelectedUnit.Get(), enemy)) {
+            Access_IsValidAttackTarget(GameManager_SelectedUnit.Get(), enemy, Point(grid_x, grid_y))) {
             uint8_t result;
 
             result = GameManager_GetMilitaryCursor(enemy, grid_x, grid_y);
@@ -6922,7 +6926,11 @@ uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
             unit_under_cursor = team_unit;
 
             if (!unit_under_cursor) {
-                unit_under_cursor = Access_GetEnemyUnit(GameManager_PlayerTeam, grid_x, grid_y, SELECTABLE);
+                unit_under_cursor = Access_GetAttackTarget(&*GameManager_SelectedUnit, grid_x, grid_y);
+
+                if (!unit_under_cursor) {
+                    unit_under_cursor = Access_GetEnemyUnit(GameManager_PlayerTeam, grid_x, grid_y, SELECTABLE);
+                }
             }
 
             Cursor_DrawAttackPowerCursor(&*GameManager_SelectedUnit, unit_under_cursor, CURSOR_ENEMY);
@@ -7692,7 +7700,8 @@ void GameManager_TransferCargo(UnitInfo* unit1, UnitInfo* unit2) {
         if (unit1->IsTransferringBuilder()) {
             /* a builder at work keeps its build order, the other unit carries out the transfer */
             if (unit2->IsTransferringBuilder() || unit2->GetOrder() == ORDER_BUILD ||
-                unit2->GetOrder() == ORDER_CLEAR || unit2->GetOrder() == ORDER_MOVE) {
+                unit2->GetOrder() == ORDER_CLEAR ||
+                (!(unit2->flags & STATIONARY) && unit2->GetOrderState() != ORDER_STATE_EXECUTING_ORDER)) {
                 ResourceManager_GetSoundManager().PlaySfx(NCANC0);
 
             } else {
@@ -9339,7 +9348,8 @@ int32_t GameManager_GetBuilderUnitCursor(UnitInfo* unit1, int32_t grid_x, int32_
 
         if (target && target != unit1 && target->hits > 0 && GameManager_IsValidTransferTarget(target, unit1) &&
             target->GetOrder() != ORDER_CLEAR && target->GetOrder() != ORDER_DISABLE &&
-            !(target->GetOrder() == ORDER_BUILD && !target->IsTransferringBuilder()) &&
+            target->GetOrder() != ORDER_BUILD && !target->IsTransferringBuilder() &&
+            ((target->flags & STATIONARY) || target->GetOrderState() == ORDER_STATE_EXECUTING_ORDER) &&
             (ResourceManager_GetUnit(target->GetUnitType()).GetCargoType() ==
                  ResourceManager_GetUnit(unit1->GetUnitType()).GetCargoType() ||
              ((target->flags & STATIONARY) &&

@@ -243,8 +243,8 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 - **Upgradeable buildings, Upgradeable units** [colour]: upgrade arrows on what can be upgraded to the researched values.
 - **Idle constructors, Idle engineers, Idle surveyors** [colour each]: stripes on idle builders.
 - **Grid lines**: Off, Even or Odd emphasised lines, dotted.
-- **Build countdown** (#171): the turns left on a building under construction, as a small number in the lower right of
-  its site. On by default.
+- **Build countdown** (#171): the turns left on a building under construction (accounting for build-rate step-down when
+  cargo runs low), as a small number in the lower right of its site. On by default.
 - **Clear survey numbers** (#134): the survey display shows the amount of a square as a large number on a dark disc with
   a ring, in the colour of the cargo (material tan, fuel green, gold yellow), where squares are at least 32 pixels wide.
 
@@ -688,6 +688,12 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   `RemoveSelf` on the active `TaskAttack` / `TaskKillUnit` (clearing `spotted_unit = nullptr`) right before the next line
   dereferenced `spotted_unit->GetLastPosition()` (`0x10`). `TaskKillUnit` and `TaskAttack` now bail out cleanly whenever a
   nested threat/path query cancels the task.
+- **Ground/sea attackers blocked from targeting an enemy unit beneath an enemy aircraft (#254, bug report 039):**
+  `GameManager_GetWindowCursor` (`src/game_manager.cpp`) checked only `Access_GetEnemyUnit(..., SELECTABLE)`, which returns
+  the topmost selectable enemy unit on the square (the hovering aircraft), and skipped the attack cursor whenever that top
+  unit was not a valid target for the selected attacker (and in `targeting_mode` drew the damage preview against the
+  aircraft instead of the attackable unit underneath). It now falls back to `Access_GetAttackTarget` so attackable
+  ground/sea units or buildings beneath an enemy aircraft get the normal attack cursor and damage preview.
 - **Aborted factory raw-material bookkeeping (upstream issue #80, item 185):** `Cargo_GetNetProduction` (`src/cargo.cpp`)
   no longer counts raw consumption for factories in `ORDER_BUILD` / `ORDER_STATE_BUILD_ABORT`; `UnitInfo::CancelBuilding`
   (`src/unitinfo.cpp`) skips the double-counted refund when cancelling `ORDER_STATE_BUILD_ABORT`; `GameManager_SpawnNewUnits`

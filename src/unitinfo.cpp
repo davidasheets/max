@@ -372,7 +372,9 @@ UnitInfo::UnitInfo(ResourceID unit_type, uint16_t team, uint32_t id, uint8_t ang
     connector_image_base = unit.GetFrameInfo().connector_image_base;
 
     if (UnitsManager_IsMiningStation(unit_type)) {
-        image_base = (UnitsManager_TeamInfo[team].team_clan - 1) * sizeof(uint16_t);
+        const int32_t clan = std::clamp<int32_t>(UnitsManager_TeamInfo[team].team_clan, 1, 8);
+
+        image_base = (clan - 1) * sizeof(uint16_t);
     }
 
     image_index = image_base + angle;
@@ -568,8 +570,8 @@ size_t UnitInfo_GetRleRowLength(const uint8_t* row, int32_t mode) {
  * Station frames shrunk 2:1 (128->64 px), and frames 16..19 are the four 1x1 connector stubs of POWGEN.
  */
 std::unique_ptr<uint8_t[]> UnitInfo_BuildSmallMineMultiImage(ResourceID mine_res, ResourceID conn_res, int32_t mode) {
-    std::unique_ptr<uint8_t[]> raw_mine(ResourceManager_ReadResource(mine_res));
-    std::unique_ptr<uint8_t[]> raw_conn(ResourceManager_ReadResource(conn_res));
+    std::unique_ptr<uint8_t[]> raw_mine(ResourceManager_ReadRawResource(mine_res));
+    std::unique_ptr<uint8_t[]> raw_conn(ResourceManager_ReadRawResource(conn_res));
 
     if (!raw_mine || !raw_conn) {
         return nullptr;
@@ -2884,6 +2886,14 @@ void UnitInfo::FileLoad(SmartFileReader& file) noexcept {
 
     Init();
 
+    if (total_images == 0) {
+        const Unit& unit = ResourceManager_GetUnit(unit_type);
+
+        if (unit.GetSpriteData()) {
+            total_images = reinterpret_cast<struct ImageMultiHeader*>(unit.GetSpriteData())->image_count;
+        }
+    }
+
     UpdateUnitDrawZones();
 }
 
@@ -3754,7 +3764,7 @@ bool UnitInfo::AttemptSideStep(int32_t grid_x, int32_t grid_y, int32_t angle) {
 }
 
 int32_t UnitInfo::GetTurnsToBuild(ResourceID unit_type, int32_t build_speed_multiplier, int32_t* turns_to_build,
-                                  int32_t available_storage) {
+                                  int32_t available_storage) const {
     int32_t result;
     int32_t turns;
     int32_t local_storage;
@@ -4264,7 +4274,7 @@ int32_t UnitInfo_GetNormalRateBuildCost(ResourceID unit_type, uint32_t flags, Un
 
 int32_t UnitInfo::GetUpgradeCost() const { return GetNormalRateBuildCost() / 4; }
 
-SmartObjectArray<ResourceID> UnitInfo::GetBuildList() { return build_list; }
+SmartObjectArray<ResourceID> UnitInfo::GetBuildList() const { return build_list; }
 
 void UnitInfo::RemoveTask(Task* task, bool mode) {
     SmartPointer<Task> unit_task(GetTask());

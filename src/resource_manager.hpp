@@ -115,6 +115,7 @@ void ResourceManager_InitResources();
 void ResourceManager_ExitGame(int32_t error_code);
 void ResourceManager_Exit();
 uint8_t* ResourceManager_ReadResource(ResourceID id);
+uint8_t* ResourceManager_ReadRawResource(ResourceID id);
 [[nodiscard]] std::string ResourceManager_ReadEncodedResource(const ResourceID id);
 uint8_t* ResourceManager_LoadResource(ResourceID id);
 uint32_t ResourceManager_GetResourceSize(ResourceID id);

@@ -380,8 +380,8 @@ bool AiRescout_FindWatchPost(UnitInfo& unit, const std::vector<AiRescoutWatcher>
                     continue;
                 }
 
-                if (std::any_of(unreachable.begin(), unreachable.end(), [&](const Point& site) {
-                        return std::max(std::abs(x - site.x), std::abs(y - site.y)) <= AIRESCOUT_UNREACHABLE_RADIUS;
+                if (std::any_of(unreachable.begin(), unreachable.end(), [&](const Point& blocked) {
+                        return std::max(std::abs(x - blocked.x), std::abs(y - blocked.y)) <= AIRESCOUT_UNREACHABLE_RADIUS;
                     })) {
                     ++rejected_unreachable;
                     continue;

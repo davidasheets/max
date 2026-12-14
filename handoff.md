@@ -230,12 +230,7 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
     in the way + secondary toggle to auto-move own non-building mobile units (incl. auto-helpers between jobs and
     idle/sentry units) 1-2 squares clear of the line/sequence.
 - **Set AA (2x2 builder site, exit & trapped-warning bugs, player-only; all 4 bugs 246, 248, 249, 250 done 2026-12-13).**
-- **Set AB (Unit targeting, transfer, countdown & SMLMINE fixes):**
-  - **251 (bug report 037)** status/message turns (`7`) vs map countdown (`6`) mismatch at `014,059`.
-  - **252 (bug report 036)** Small Mining Station (`SMLMINE`) at `069,103` renders like a road/slab.
-  - **253 (bug report 032)** busy builder (`011,080`) cannot initiate `X-fer` to adjacent builder (`011,079`) with
-    `supply_busy_builders` on.
-  - **254 (bug report 039)** missile launcher (`022,063`) blocked from targeting enemy AA (`025,040`) beneath a plane.
+- **Set AB (Unit targeting, transfer, countdown & SMLMINE fixes, player-only; all 4 bugs 251, 252, 253, 254 done 2026-12-13).**
 - **Set AC (Auto-unit job switching, stuck supply & surveyor spiral, player-only):**
   - **256 (bug report 031)** auto bulldozer (`056,090`) distant-debris pick + closest-target check & general claim/job
     switching across auto helpers (bulldozer, repair, upgrade, supply, survey, scout).

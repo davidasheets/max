@@ -334,7 +334,7 @@ public:
     void UpdateProduction();
     int32_t GetNormalRateBuildCost() const;
     int32_t GetUpgradeCost() const;
-    SmartObjectArray<ResourceID> GetBuildList();
+    SmartObjectArray<ResourceID> GetBuildList() const;
     ResourceID GetConstructedUnitType() const;
     void CancelBuilding();
     bool HasUpgradeableAttributes() const;
@@ -398,7 +398,7 @@ public:
     bool AttemptSideStep(int32_t grid_x, int32_t grid_y, int32_t angle);
     /* \p available_storage is the material to count with instead of the builder's own cargo (-1: its cargo) */
     int32_t GetTurnsToBuild(ResourceID unit_type, int32_t build_speed_multiplier, int32_t* turns_to_build,
-                            int32_t available_storage = -1);
+                            int32_t available_storage = -1) const;
     /* a constructor or engineer working on a building, or waiting in the finished one, can trade material */
     [[nodiscard]] bool IsTransferringBuilder() const;
     /* the material a builder needs to finish the item it is building at its build rate, it cannot be taken out */

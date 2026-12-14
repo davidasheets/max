@@ -716,10 +716,10 @@ int32_t ResourceManager_InitResManager() {
     return result;
 }
 
-uint8_t* ResourceManager_ReadResource(ResourceID id) {
+uint8_t* ResourceManager_ReadRawResource(ResourceID id) {
     uint8_t* resource_buffer;
 
-    if (id < MEM_END || id >= RESOURCE_E) {
+    if (id == INVALID_ID || id >= RESOURCE_E) {
         resource_buffer = nullptr;
 
     } else {
@@ -751,6 +751,14 @@ uint8_t* ResourceManager_ReadResource(ResourceID id) {
     }
 
     return resource_buffer;
+}
+
+uint8_t* ResourceManager_ReadResource(ResourceID id) {
+    if (id < MEM_END || id >= RESOURCE_E) {
+        return nullptr;
+    }
+
+    return ResourceManager_ReadRawResource(id);
 }
 
 std::string ResourceManager_ReadEncodedResource(const ResourceID id) {

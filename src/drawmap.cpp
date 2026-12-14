@@ -1122,6 +1122,17 @@ static int32_t DrawMap_GetBuildCountdownTurns(const UnitInfo* unit) {
 
     const int32_t rate = std::max<int32_t>(1, builder->GetBuildRate());
 
+    /* the turns the status line shows: the build rate steps down when the builder's material runs low (#251) */
+    const SmartObjectArray<ResourceID> build_list = builder->GetBuildList();
+
+    if (build_list.GetCount() > 0) {
+        int32_t turns_to_build = 0;
+
+        (void)builder->GetTurnsToBuild(*build_list[0], rate, &turns_to_build);
+
+        return turns_to_build;
+    }
+
     return (builder->build_time + rate - 1) / rate;
 }
 
