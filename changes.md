@@ -157,6 +157,7 @@ Each one can be switched off in Controls.
 |---|---|
 | Fill / Empty (keys Q / E) (#26) | Builders and supply trucks fill from or empty into the complex they stand next to. Factories that are building are included. |
 | Repeat build (key C) (#37) | Starts the last building or unit of that builder type at the same speed, including Path and Square. |
+| Build hotkeys (#243) | A Hotkey button in the build menu of engineers and constructors sets a key (a free letter or Alt + letter) for a building with Done, Path or Square and a speed; the key starts that build with the builder selected. Roads, bridges, water platforms and Road/Bridge keys work for both builders. Kept for all games, shown in the Key list, switched off or cleared on the Keys dialog. |
 | Square build (#7) | An engineer's Square button builds the item on a 2x2 square including its own square. It goes round the side that leaves the engineer a way out. With the mouse on the engineer's own square the first free one of the four squares is used, and a click on a blocked choice next to the engineer does not end the picking (#188). |
 | Max Material (#27) | A button on the mining allocation screen gives the best fuel/material/gold split over all mines (free capacity to fuel last), with a Keep check box. Changing a mine's allocation by hand clears Keep (#181). |
 | Connector transfer (#24) | Transfer from connectors and other buildings without cargo. |
@@ -180,7 +181,7 @@ Each one can be switched off in Controls.
 | Mouse wheel in menus (#87) | The wheel scrolls the list under the pointer like its up and down arrows: reports, build menus (unit list and factory queue), upgrades, the start-of-game Purchase menu (both lists), depot/dock/hangar/barracks, Loadout and Autosaves lists, help and text dialogs, Save and Load. In settings dialogs with pages it turns the page (down next, up previous). Over a slider (transfer, mining allocation, purchase cargo amount) one notch is one step, up for more. Controls switch "Wheel scrolls lists"; off is the original, where the wheel does nothing in menus. |
 | Unit popup sub-menus (#173) | Buttons with several modes open a sub-menu in the popup: Auto of a surveyor (Normal, Area, Off), Auto of a repair unit (Repair, Upgrade, Both, Area, Off; Upgrade and Both with "Repair units upgrade") and Sentry (Units, Buildings, Both, Off, with "Building attack button"). They replace the separate Auto upg and BLD ATK buttons. The Auto button of the bulldozer, the supply truck and the scouts opens the same Normal / Area / Off sub-menu (#205), which took the place of Shift + Auto. |
 | Shift waypoints (#176, #240) | Shift + click on the map adds a move destination after the last one; Shift + click on a destination already in the series takes it out again. The unit drives the legs one after the other and the chained path is drawn while it is selected. Kept in saves. Switch "Shift movement waypoints" (Controls, Moves, on by default). |
-| Road/Bridge (#186) | A "Road/Bridge" entry in the build menu of engineers, and "Road/Bridge (2x2)" for constructors (with Constructor roads and Constructor bridges), builds a road on each land square and a bridge on each water square, so one Path, chained Path, Square or series crosses land and water. |
+| Road/Bridge (#186) | A "Road/Bridge" entry in the build menu of engineers, and "Road/Bridge (2x2)" for constructors (with Constructor roads and Constructor bridges), builds a road on each land square and a bridge on each water square, so one Path, chained Path, Square or series crosses land and water. Its picture and icon are half road, half bridge (#274). |
 | Skip existing items (#244) | A line, square, chain, block or series of roads, bridges, Road/Bridge, water platforms or connectors skips the squares that already have the team's own item of that kind (roads and bridges count for each other) instead of refusing the order; water platforms also skip land squares, and a partly covered 2x2 step of a constructor builds only the squares still needed. A pick with nothing to build is refused. Player teams only. |
 | Building sets (#191) | The Record building set key (F10) records your buildings as you select them, in order, and a second press asks for a name; sets are kept for all games (`building_sets.json`). A Sets button right of the arrows in a builder's build menu switches the list to the sets: Done, Path or Square builds the set with its first building on the builder's square and the others at their recorded places, skipping blocked ones. Jobs under way are kept in saves. |
 | Transports pick up builders (#18) | See Rules. |
@@ -329,8 +330,10 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
   click on a line shows the modes of the type; the one picked is the mode in which the units of the type that the
   player's factories and builders make from then on start (captured units do not). Without a choice units start as
   before (turrets on sentry against units, the others waiting). The rules that switch a mode off still win. The
-  defaults are kept per player in the save, and the last ones picked start the next new game. Controls switch
-  `behavior_button`; not in network games.
+  defaults are kept per player in the save, and the last ones picked start the next new game. Shift + click on a mode
+  also gives it to every unit of the type the player has on the map (not those in factories, depots or transports),
+  and a message says how many changed; while Shift is held over the modes the cursor reads APPLY TO ALL (#234). A click
+  outside the panel closes it, as Esc does (#273). Controls switch `behavior_button`; not in network games.
 - **Messages tab (#113):** a row of four switches hides kinds of messages (the choice is kept); two quick clicks on a
   message with a place close the screen and centre the map on its unit or point.
 - **Economy tab (#13):** per-turn economy history, kept in saves, with charts for each total row. In debug view it cycles
@@ -363,7 +366,8 @@ All keys are on the Keys dialog:
 
 - **Actions page:** Fill (Q), Empty (E), Repeat build (C). These are letters that must not clash with map keys or popup
   letters. Store group (Ctrl) and Select group (Alt) are held with a digit 1 to 9 for the control groups. Key list (F9) opens the
-  list of all keys (#162). Record building set (F10) records a building set (#191).
+  list of all keys (#162). Record building set (F10) records a building set (#191). Build hotkeys switches the build
+  hotkeys (#243) and Clear build hotkeys takes them all away.
 - **Displays page:** the held keys for own and enemy ground, air and scan ranges (Shift, Ctrl, Alt by default), the
   Survey toggle (Tab) and the Bug report key (F12). Any key the map does not use can be chosen.
 

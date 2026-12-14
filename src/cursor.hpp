@@ -61,7 +61,9 @@ enum : uint8_t {
     CURSOR_STEAL,
     CURSOR_DISABLE,
     CURSOR_PATH,
-    CURSOR_HELP
+    CURSOR_HELP,
+    /* item 234: the hand with "APPLY TO ALL" under it, made from the hand when first shown */
+    CURSOR_APPLY_ALL
 };
 
 /**

@@ -37,6 +37,7 @@
 #include "mouseevent.hpp"
 #include "mousewheel.hpp"
 #include "remote.hpp"
+#include "buildhotkeys.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "text.hpp"
@@ -360,6 +361,16 @@ std::vector<KeyListEntry> KeyListMenu_GetEntries() {
     entries.push_back(KeyList_Fixed(_(de5a), KeyList_GetGroupKey(HOTKEY_GROUP_STORE).c_str()));
     entries.push_back(KeyList_Fixed(_(de5b), KeyList_GetGroupKey(HOTKEY_GROUP_SELECT).c_str()));
     entries.push_back(KeyList_Fixed(_(dee2), _(dee3)));
+
+    /* item 243: the build hotkeys set in the build menus */
+    if (BuildHotkeys_IsOn() && !BuildHotkeys_Get().empty()) {
+        entries.push_back(KeyList_Header(_(e24f)));
+
+        for (const BuildHotkey& hotkey : BuildHotkeys_Get()) {
+            entries.push_back({false, BuildHotkeys_GetUnitName(hotkey),
+                               BuildHotkeys_GetKeyName(hotkey.key) + " (" + BuildHotkeys_GetHowName(hotkey) + ")"});
+        }
+    }
 
     entries.push_back(KeyList_Header(_(de05)));
 

@@ -26,6 +26,13 @@
 
 bool BuildMenu_Menu(UnitInfo* unit);
 bool BuildMenu_RepeatLastBuild(UnitInfo* unit);
+
+struct BuildHotkey;
+
+/* item 243: starts the build of a build hotkey (buildhotkeys.hpp) as the build menu would; false (with a message when
+ * the unit cannot build it) when nothing was started
+ */
+bool BuildMenu_StartHotkeyBuild(UnitInfo* unit, const BuildHotkey& hotkey);
 /* \p builder_type is the unit that builds it: a constructor builds a block of four roads or platforms in four times the
  * turns of the engineer's road or platform (constructorblocks.hpp)
  */

@@ -22,12 +22,14 @@
 #include "buildmenu.hpp"
 
 #include <algorithm>
+#include <array>
 #include <vector>
 
 #include "abstractmenu.hpp"
 #include "aidifficulty.hpp"
 #include "autotransfer.hpp"
 #include "builder.hpp"
+#include "buildhotkeys.hpp"
 #include "buildingsets.hpp"
 #include "cargo.hpp"
 #include "constructorblocks.hpp"
@@ -65,6 +67,7 @@ public:
     ~BuildUnitTypeSelector();
 
     void Draw();
+    void DrawRoadBridgeIcon();
     /* item 187: the blocks of a constructor are "Road (2x2)", "Bridge (2x2)" and "Water Platform (2x2)" */
     [[nodiscard]] std::string GetItemName(ResourceID unit_type) const override;
     /* item 186/187/191: virtual "Road/Bridge" / "Road/Bridge (2x2)" entry and custom building set names */
@@ -210,6 +213,22 @@ protected:
     bool sets_mode{false};
     std::vector<BuildingSet> saved_sets;
 
+    /* item 243: the Hotkey button; down, the next Done, Path or Square picks the build a key is set for, then the
+     * next key press is that key
+     */
+    Button* button_hotkey{nullptr};
+    bool hotkey_armed{false};
+    bool hotkey_capture{false};
+    BuildHotkey hotkey_pending;
+    /* what the picture shows instead of the description, for the type hotkey_info_type */
+    std::string hotkey_info;
+    ResourceID hotkey_info_type{INVALID_ID};
+
+    void SetHotkeyArmed(bool armed);
+    void BeginHotkeyCapture(ResourceID unit_type, bool road_bridge, int32_t build_mode);
+    bool ProcessHotkeyCapture(int32_t key);
+    [[nodiscard]] std::string GetHotkeyText(ResourceID unit_type);
+
     Button* build_rate_x1;
     Button* build_rate_x2;
     Button* build_rate_x4;
@@ -223,6 +242,7 @@ protected:
 
     int32_t GetCost(ResourceID unit_type, int32_t rate);
     void DrawExactTransfer(ResourceID unit_type);
+    bool DrawRoadBridgePortrait(WindowInfo* local_window);
     void ExactTransfer(int32_t index);
 
     Image* stats_background;
@@ -335,6 +355,52 @@ std::string BuildUnitTypeSelector::GetItemNameAt(uint32_t index) const {
     return GetItemName(*unit_types[index]);
 }
 
+/* Item 274: the icon of the Road/Bridge entry is half road, half bridge, split by the diagonal from the upper right to
+ * the lower left corner: the road above it (as drawn by the list), the bridge below it
+ */
+void BuildUnitTypeSelector::DrawRoadBridgeIcon() {
+    if (!custom_names.empty() || road_bridge_index < page_min_index ||
+        road_bridge_index >= page_min_index + max_item_count || !image) {
+        return;
+    }
+
+    constexpr int32_t size = 32;
+    const int32_t row_y = static_cast<int32_t>(road_bridge_index - page_min_index) * size;
+    std::array<uint8_t, size * size> bridge{};
+
+    if (row_y + size > image->height || size > image->width) {
+        return;
+    }
+
+    /* the bridge's icon on the list's own background */
+    for (int32_t y = 0; y < size; ++y) {
+        for (int32_t x = 0; x < size; ++x) {
+            bridge[x + y * size] = (&image->transparent_color)[x + (row_y + y) * image->width];
+        }
+    }
+
+    ReportStats_DrawListItemIcon(bridge.data(), size, BRIDGE, GameManager_PlayerTeam, 16, 16);
+
+    for (int32_t y = 0; y < size; ++y) {
+        for (int32_t x = size - 1 - y; x < size; ++x) {
+            window_info.buffer[x + (row_y + y) * window_info.width] = bridge[x + y * size];
+        }
+    }
+
+    /* the frame of the picked entry is drawn again over the bridge half */
+    if (page_max_index == road_bridge_index) {
+        const uint32_t flags = ResourceManager_GetUnit(ROAD).GetFlags();
+
+        GameManager_DrawUnitSelector(window_info.buffer, window_info.width, 0, row_y, 0, row_y, 32, row_y + 32,
+                                     flags & BUILDING ? 0x40000 : 0x20000, flags & BUILDING);
+    }
+
+    Rect bounds{window_info.window.ulx, window_info.window.uly + row_y, window_info.window.ulx + size,
+                window_info.window.uly + row_y + size};
+
+    win_draw_rect(window_info.id, &bounds);
+}
+
 void BuildUnitTypeSelector::Draw() {
     struct ImageSimpleHeader* local_image;
     int32_t consumption_rate;
@@ -345,6 +411,8 @@ void BuildUnitTypeSelector::Draw() {
     local_image = reinterpret_cast<struct ImageSimpleHeader*>(sprite);
 
     UnitTypeSelector::Draw();
+
+    DrawRoadBridgeIcon();
 
     buf_to_buf(&local_image->transparent_color, local_image->width, local_image->height, local_image->width,
                &window_info.buffer[115], window_info.width);
@@ -443,6 +511,7 @@ AbstractBuildMenu::AbstractBuildMenu(ResourceID resource_id, UnitInfo* unit)
 }
 
 AbstractBuildMenu::~AbstractBuildMenu() {
+    delete button_hotkey;
     delete selector;
     delete button_up_arrow;
     delete button_down_arrow;
@@ -494,11 +563,24 @@ bool AbstractBuildMenu::ProcessKey(int32_t key) {
 
     result = true;
 
+    if (hotkey_capture && key > 0 && ProcessHotkeyCapture(key)) {
+        return true;
+    }
+
     if (key > 0 && key < GNW_INPUT_PRESS) {
         event_release = false;
     }
 
     switch (key) {
+        case 1140:
+        case 1141: {
+            /* the latching button gives 1140 when it goes down, 1141 when it comes up */
+            if (button_hotkey) {
+                button_hotkey->PlaySound();
+                SetHotkeyArmed(key == 1140);
+            }
+        } break;
+
         case GNW_KB_KEY_LALT_P: {
             PauseMenu_Menu();
         } break;
@@ -740,6 +822,14 @@ void AbstractBuildMenu::InitControls() {
         button_sets->SetRValue(1109);
         button_sets->SetFlags(0x01);
         button_sets->SetSfx(NDONE0);
+    }
+
+    if (button_hotkey) {
+        button_hotkey->SetPValue(1140);
+        button_hotkey->SetRValue(1141);
+        button_hotkey->SetFlags(0x01);
+        button_hotkey->SetSfx(NDONE0);
+        button_hotkey->RegisterButton(window.id);
     }
 
     button_description->RegisterButton(window.id);
@@ -992,6 +1082,178 @@ void AbstractBuildMenu::SetDefaultBuildRate(int32_t rate) {
     }
 }
 
+/* Item 274: the picture of the Road/Bridge entry: the road's picture above the diagonal from the upper right to the
+ * lower left corner, the bridge's below it. False when a picture is missing (the usual picture is drawn then).
+ */
+bool AbstractBuildMenu::DrawRoadBridgePortrait(WindowInfo* local_window) {
+    constexpr int32_t width = 300;
+    constexpr int32_t height = 240;
+    std::vector<uint8_t> bridge(static_cast<size_t>(width) * height);
+
+    if (!WindowManager_LoadBigImage(ResourceManager_GetUnit(BRIDGE).GetPortrait(), local_window, window.width, false,
+                                    false, -1, -1, false)) {
+        return false;
+    }
+
+    for (int32_t y = 0; y < height; ++y) {
+        for (int32_t x = 0; x < width; ++x) {
+            bridge[x + y * width] = local_window->buffer[x + y * window.width];
+        }
+    }
+
+    if (!WindowManager_LoadBigImage(ResourceManager_GetUnit(ROAD).GetPortrait(), local_window, window.width, false,
+                                    false, -1, -1, false)) {
+        return false;
+    }
+
+    for (int32_t y = 0; y < height; ++y) {
+        /* x / width + y / height >= 1: the lower right half */
+        for (int32_t x = (width * (height - y) + height - 1) / height; x < width; ++x) {
+            local_window->buffer[x + y * window.width] = bridge[x + y * width];
+        }
+    }
+
+    win_draw(window.id);
+
+    return true;
+}
+
+/* item 243: the Hotkey button is pressed (armed) or released */
+void AbstractBuildMenu::SetHotkeyArmed(bool armed) {
+    hotkey_armed = armed;
+    hotkey_capture = false;
+    hotkey_info.clear();
+
+    if (button_hotkey) {
+        button_hotkey->SetRestState(armed);
+    }
+
+    Draw(shown_unit_type);
+}
+
+/* item 243: Done, Path or Square was clicked with the Hotkey button down: the next key is the key of that build */
+void AbstractBuildMenu::BeginHotkeyCapture(ResourceID unit_type, bool road_bridge, int32_t build_mode) {
+    char text[300];
+
+    hotkey_pending = {};
+    hotkey_pending.unit_type = road_bridge ? ROAD : unit_type;
+    hotkey_pending.road_bridge = road_bridge;
+    hotkey_pending.build_mode = build_mode;
+    hotkey_pending.build_rate = build_rate;
+    hotkey_capture = true;
+
+    SDL_snprintf(text, sizeof(text), _(e249), BuildHotkeys_GetBuildName(hotkey_pending).c_str());
+
+    hotkey_info = text;
+    hotkey_info_type = unit_type;
+
+    Draw(shown_unit_type);
+}
+
+/* item 243: a key while the key of a build is waited for: a letter or Alt + letter sets it (or is refused and the wait
+ * goes on), Del or Backspace takes the build's keys away, Esc ends; a click is handled as usual
+ */
+bool AbstractBuildMenu::ProcessHotkeyCapture(int32_t key) {
+    if (key >= 1000) {
+        return false;
+    }
+
+    char text[300];
+
+    if (key == GNW_KB_KEY_ESCAPE) {
+        SetHotkeyArmed(false);
+
+        return true;
+    }
+
+    if (key == GNW_KB_KEY_DELETE || key == GNW_KB_KEY_BACKSPACE) {
+        const int32_t count = BuildHotkeys_Remove(hotkey_pending.unit_type, hotkey_pending.road_bridge,
+                                                  hotkey_pending.build_mode, hotkey_pending.build_rate);
+        const ResourceID info_type = hotkey_info_type;
+
+        SDL_snprintf(text, sizeof(text), count > 0 ? _(e24d) : _(e24e),
+                     BuildHotkeys_GetBuildName(hotkey_pending).c_str());
+
+        SetHotkeyArmed(false);
+
+        hotkey_info = text;
+        hotkey_info_type = info_type;
+
+        Draw(shown_unit_type);
+
+        return true;
+    }
+
+    const int32_t hotkey = BuildHotkeys_NormalizeKey(key);
+
+    if (hotkey == 0) {
+        /* the release of Done (Return) and other keys: still waiting */
+        return key < 1000;
+    }
+
+    const std::string reason = BuildHotkeys_CheckKey(hotkey);
+
+    if (!reason.empty()) {
+        SDL_snprintf(text, sizeof(text), _(e249), BuildHotkeys_GetBuildName(hotkey_pending).c_str());
+
+        hotkey_info = reason + " " + text;
+
+        Draw(shown_unit_type);
+
+        return true;
+    }
+
+    hotkey_pending.key = hotkey;
+
+    BuildHotkeys_Assign(hotkey_pending);
+
+    SDL_snprintf(text, sizeof(text), _(e24a), BuildHotkeys_GetKeyName(hotkey).c_str(),
+                 BuildHotkeys_GetBuildName(hotkey_pending).c_str());
+
+    const ResourceID info_type = hotkey_info_type;
+
+    SetHotkeyArmed(false);
+
+    hotkey_info = text;
+    hotkey_info_type = info_type;
+
+    ResourceManager_GetSoundManager().PlaySfx(KCARG0);
+
+    Draw(shown_unit_type);
+
+    return true;
+}
+
+/* item 243: the text over the picture for the Hotkey button, empty for the usual picture */
+std::string AbstractBuildMenu::GetHotkeyText(ResourceID unit_type) {
+    if (!hotkey_info.empty()) {
+        if (hotkey_capture || unit_type == hotkey_info_type) {
+            return hotkey_info;
+        }
+
+        hotkey_info.clear();
+    }
+
+    if (!hotkey_armed) {
+        return {};
+    }
+
+    std::string text = _(e248);
+    const bool road_bridge = selector && selector->IsRoadBridgeSelected();
+    const std::string keys = BuildHotkeys_DescribeKeysOf(road_bridge ? ROAD : unit_type, road_bridge);
+
+    if (!keys.empty()) {
+        char line[300];
+
+        SDL_snprintf(line, sizeof(line), _(e24c), keys.c_str());
+
+        text += " ";
+        text += line;
+    }
+
+    return text;
+}
+
 void AbstractBuildMenu::Draw(ResourceID unit_type) {
     WindowInfo local_window;
     int32_t turns;
@@ -1017,7 +1279,11 @@ void AbstractBuildMenu::Draw(ResourceID unit_type) {
 
     local_window.buffer = &window.buffer[11 + window.width * 13];
 
-    if (!WindowManager_LoadBigImage(base_unit.GetPortrait(), &local_window, window.width, false, true, -1, -1, false)) {
+    if (selector && selector->IsRoadBridgeSelected() && DrawRoadBridgePortrait(&local_window)) {
+        /* item 274: half road, half bridge */
+
+    } else if (!WindowManager_LoadBigImage(base_unit.GetPortrait(), &local_window, window.width, false, true, -1, -1,
+                                           false)) {
         buf_fill(local_window.buffer, 300, 240, window.width, COLOR_BLACK);
         flicsmgr_construct(base_unit.GetFlicsAnimation(), &local_window, window.width, 16, 17, false, false);
     }
@@ -1029,7 +1295,13 @@ void AbstractBuildMenu::Draw(ResourceID unit_type) {
                         *UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[unit->team], unit_type),
                         stats_background->GetWidth(), I_RAW, I_RAWE);
 
-    if (button_description_rest_state) {
+    if (const std::string hotkey_text = GetHotkeyText(unit_type); !hotkey_text.empty()) {
+        Text_SetFont(GNW_TEXT_FONT_5);
+
+        Text_TextBox(window.buffer, window.width, hotkey_text.c_str(), 16, 17, 290, 230, GNW_TEXT_OUTLINE | 0xA2,
+                     false, false);
+
+    } else if (button_description_rest_state) {
         Text_SetFont(GNW_TEXT_FONT_5);
 
         Text_TextBox(window.buffer, window.width, base_unit.GetDescription().data(), 16, 17, 290, 230,
@@ -1373,6 +1645,13 @@ MobileBuildMenu::MobileBuildMenu(UnitInfo* unit) : AbstractBuildMenu(CONBUILD, u
         button_auto_transfer->SetCaption(_(debd));
     }
 
+    if ((unit->GetUnitType() == ENGINEER || unit->GetUnitType() == CONSTRCT) && BuildHotkeys_IsOn() &&
+        UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER) {
+        /* item 243: right of the Auto transfer button, above the Turns and Cost titles */
+        button_hotkey = new (std::nothrow) Button(BLDPTH_U, BLDPTH_D, 379, 306);
+        button_hotkey->SetCaption(_(e247));
+    }
+
     if (unit->GetUnitType() == ENGINEER || unit->GetUnitType() == CONSTRCT) {
         /* item 191: "Sets" button to the right of the up/down arrows toggling between normal buildings and saved sets */
         button_sets = new (std::nothrow) Button(BLDPTH_U, BLDPTH_D, 515, 439);
@@ -1573,6 +1852,39 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
     return result;
 }
 
+bool BuildMenu_StartHotkeyBuild(UnitInfo* unit, const BuildHotkey& hotkey) {
+    BuildMode build_mode = static_cast<BuildMode>(std::clamp(hotkey.build_mode, 0, 2));
+    bool is_buildable = false;
+
+    if (hotkey.road_bridge) {
+        is_buildable = AutoRoadBridge_IsAvailable(unit);
+
+    } else if (Builder_IsBuildable(unit->team, hotkey.unit_type)) {
+        for (const auto buildable_unit : BuildMenu_GetBuildableUnits(unit)) {
+            is_buildable = is_buildable || buildable_unit == hotkey.unit_type;
+        }
+    }
+
+    if (!is_buildable) {
+        char text[200];
+
+        SDL_snprintf(text, sizeof(text), _(e250), ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(),
+                     BuildHotkeys_GetBuildName(hotkey).c_str());
+
+        MessageManager_DrawMessage(text, MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+
+        return false;
+    }
+
+    /* a key set on an engineer for a Path or Square: a constructor without series builds one block */
+    if (unit->GetUnitType() == CONSTRCT && build_mode != BUILD_MODE_NORMAL && !ConstructorSeries_IsAvailable(unit)) {
+        build_mode = BUILD_MODE_NORMAL;
+    }
+
+    return BuildMenu_StartBuild(unit, hotkey.road_bridge ? ROAD : hotkey.unit_type,
+                                static_cast<uint16_t>(hotkey.build_rate), build_mode, hotkey.road_bridge);
+}
+
 bool BuildMenu_RepeatLastBuild(UnitInfo* unit) {
     const auto& last_build = BuildMenu_LastBuilds[unit->team][BuildMenu_GetBuilderKind(unit)];
     bool result = false;
@@ -1597,6 +1909,22 @@ bool BuildMenu_RepeatLastBuild(UnitInfo* unit) {
 }
 
 void MobileBuildMenu::Build() {
+    if (hotkey_armed) {
+        /* item 243: the click picks the build of a key instead of building */
+        const int32_t build_mode = event_click_square_build ? BUILD_MODE_SQUARE
+                                   : event_click_path_build ? BUILD_MODE_PATH
+                                                            : BUILD_MODE_NORMAL;
+
+        event_click_path_build = false;
+        event_click_square_build = false;
+
+        if (!sets_mode && Builder_IsBuildable(unit->team, selector->GetLast())) {
+            BeginHotkeyCapture(selector->GetLast(), selector->IsRoadBridgeSelected(), build_mode);
+        }
+
+        return;
+    }
+
     if (sets_mode) {
         const int64_t idx = selector->GetPageMaxIndex();
 

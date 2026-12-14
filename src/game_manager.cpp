@@ -48,6 +48,7 @@
 #include "cargomenu.hpp"
 #include "chatmenu.hpp"
 #include "colorpalette.hpp"
+#include "buildhotkeys.hpp"
 #include "constructorblocks.hpp"
 #include "constructorseries.hpp"
 #include "controlgroups.hpp"
@@ -520,6 +521,9 @@ static constexpr int32_t Behavior_KeyMode{0x2340};
 static void Behavior_ClosePanel();
 static bool Behavior_IsPanelOpen();
 static bool Behavior_IsMouseOverPanel(int32_t x, int32_t y);
+static bool Behavior_IsMouseOverModes(int32_t x, int32_t y);
+static bool Behavior_IsMouseOverButton(int32_t x, int32_t y);
+static bool Behavior_IsJustOpened();
 static void Behavior_SelectKind(int32_t kind);
 static void Behavior_SelectMode(int32_t index);
 static void Behavior_UpdateButton();
@@ -573,6 +577,7 @@ static bool GameManager_IsPopupMenuAvailable();
 static bool GameManager_IsFillEmptyUnit(UnitInfo* unit);
 static bool GameManager_ProcessFillEmptyKey(int32_t key);
 static bool GameManager_ProcessRepeatBuildKey(int32_t key);
+static bool GameManager_ProcessBuildHotkey(int32_t key);
 static bool GameManager_IsCycleAllowed();
 static bool GameManager_ProcessGroupKey(int32_t key);
 static void GameManager_StealUnit(UnitInfo* unit1, UnitInfo* unit2);
@@ -9441,7 +9446,7 @@ void GameManager_ProcessKey() {
 
         default: {
             if (!GameManager_ProcessFillEmptyKey(key) && !GameManager_ProcessRepeatBuildKey(key) &&
-                !GameManager_ProcessPopupMenuInput(key) && key >= GNW_INPUT_PRESS &&
+                !GameManager_ProcessBuildHotkey(key) && !GameManager_ProcessPopupMenuInput(key) && key >= GNW_INPUT_PRESS &&
                 !GameManager_SiteSelectReleaseEvent) {
                 if (GameManager_GameState == GAME_STATE_7_SITE_SELECT) {
                     if (key == GNW_KB_KEY_SHIFT_DIVIDE && GameManager_LandingSequence.button_1) {
@@ -10130,17 +10135,47 @@ void GameManager_SetGridOffset(int32_t grid_x_offset, int32_t grid_y_offset) {
     }
 }
 
+/* the selected unit may start a build by a key (Repeat last build, item 243's build hotkeys) */
+static bool GameManager_CanStartBuildByKey(UnitInfo* unit) {
+    return unit && unit->team == GameManager_PlayerTeam &&
+           UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER && GameManager_IsMainMenuEnabled &&
+           (unit->GetUnitType() == CONSTRCT || unit->GetUnitType() == ENGINEER) &&
+           (GameManager_GameState != GAME_STATE_9_END_TURN || GameManager_PlayMode == PLAY_MODE_SIMULTANEOUS_MOVES) &&
+           (GameManager_PlayMode != PLAY_MODE_TURN_BASED || GameManager_ActiveTurnTeam == GameManager_PlayerTeam) &&
+           GameManager_GameState != GAME_STATE_7_SITE_SELECT && !QuickBuild_MenuActive &&
+           ((unit->GetOrder() == ORDER_AWAIT && unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER) ||
+            unit->GetOrder() == ORDER_SENTRY);
+}
+
+/* item 243: a build hotkey with an engineer or constructor selected starts its build; true when the key is one */
+static bool GameManager_ProcessBuildHotkey(int32_t key) {
+    if (!BuildHotkeys_IsOn()) {
+        return false;
+    }
+
+    const int32_t hotkey = BuildHotkeys_NormalizeKey(key);
+    const BuildHotkey* const build = hotkey ? BuildHotkeys_Find(hotkey) : nullptr;
+    UnitInfo* const unit = GameManager_SelectedUnit.Get();
+
+    if (!build || !GameManager_CanStartBuildByKey(unit)) {
+        return false;
+    }
+
+    const BuildHotkey copy = *build;
+
+    GameManager_DeinitPopupButtons(true);
+
+    if (BuildMenu_StartHotkeyBuild(unit, copy)) {
+        GameManager_AutoSelectNext(unit);
+    }
+
+    return true;
+}
+
 void GameManager_RepeatLastBuild() {
     UnitInfo* unit = GameManager_SelectedUnit.Get();
 
-    if (unit && unit->team == GameManager_PlayerTeam &&
-        UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER && GameManager_IsMainMenuEnabled &&
-        (unit->GetUnitType() == CONSTRCT || unit->GetUnitType() == ENGINEER) &&
-        (GameManager_GameState != GAME_STATE_9_END_TURN || GameManager_PlayMode == PLAY_MODE_SIMULTANEOUS_MOVES) &&
-        (GameManager_PlayMode != PLAY_MODE_TURN_BASED || GameManager_ActiveTurnTeam == GameManager_PlayerTeam) &&
-        GameManager_GameState != GAME_STATE_7_SITE_SELECT && !QuickBuild_MenuActive &&
-        ((unit->GetOrder() == ORDER_AWAIT && unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER) ||
-         unit->GetOrder() == ORDER_SENTRY)) {
+    if (GameManager_CanStartBuildByKey(unit)) {
         GameManager_DeinitPopupButtons(true);
 
         if (BuildMenu_RepeatLastBuild(unit)) {
@@ -10295,6 +10330,26 @@ void GameManager_ProcessInput() {
     }
 
     window_cursor = is_over_checklist ? static_cast<uint8_t>(CURSOR_HAND) : Cursor_GetDefaultWindowCursor(window_index);
+
+    /* item 234: Shift over the modes of the Behavior panel gives the mode to the units the player has */
+    if (Behavior_IsMouseOverModes(GameManager_MouseX, GameManager_MouseY) &&
+        (SDL_GetModState() & SDL_KMOD_SHIFT) != 0) {
+        window_cursor = CURSOR_APPLY_ALL;
+    }
+
+    /* item 273: a click outside the open Behavior panel (and its button) closes it, as Esc does; the click does
+     * nothing else on the map
+     */
+    if ((GameManager_MouseButtons & (MOUSE_PRESS_LEFT | MOUSE_PRESS_RIGHT)) && Behavior_IsPanelOpen() &&
+        !Behavior_IsMouseOverPanel(GameManager_MouseX, GameManager_MouseY) &&
+        !Behavior_IsMouseOverButton(GameManager_MouseX, GameManager_MouseY) &&
+        !Behavior_IsJustOpened()) {
+        Behavior_ClosePanel();
+
+        if (window_index == WINDOW_MAIN_MAP) {
+            GameManager_MouseButtons = 0;
+        }
+    }
 
     if (window_index == WINDOW_MAIN_MAP) {
         int32_t grid_x;
@@ -13399,6 +13454,8 @@ struct BehaviorPanel {
     BehaviorMode modes[BEHAVIOR_MODE_COUNT]{};
     int32_t mode_count{0};
     Rect mode_bounds{};
+    /* item 273: when it opened (the press that opened it does not close it) */
+    uint64_t open_time{0};
 };
 
 static struct BehaviorPanel GameManager_BehaviorPanel;
@@ -13597,6 +13654,7 @@ static void Behavior_OpenPanel() {
     panel.bounds = {ulx, uly, ulx + width - 1, uly + height - 1};
     panel.open = true;
     panel.kind = -1;
+    panel.open_time = timer_get();
 
     Behavior_BuildButtons();
 }
@@ -13645,7 +13703,24 @@ static void Behavior_SelectMode(int32_t index) {
 
     ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
 
-    BehaviorDefaults_SetMode(GameManager_PlayerTeam, static_cast<BehaviorKind>(panel.kind), panel.modes[index]);
+    const BehaviorKind kind = static_cast<BehaviorKind>(panel.kind);
+
+    BehaviorDefaults_SetMode(GameManager_PlayerTeam, kind, panel.modes[index]);
+
+    /* item 234: with Shift the units of the kind the player has now get the mode too */
+    if ((SDL_GetModState() & SDL_KMOD_SHIFT) != 0) {
+        const int32_t count = BehaviorDefaults_ApplyToAll(GameManager_PlayerTeam, kind);
+        char text[200];
+
+        SDL_snprintf(text, sizeof(text), _(e246), BehaviorDefaults_GetKindName(kind), count,
+                     BehaviorDefaults_GetModeName(panel.modes[index]));
+
+        MessageManager_DrawMessage(text, MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+
+        if (GameManager_SelectedUnit) {
+            GameManager_UpdateInfoDisplay(&*GameManager_SelectedUnit);
+        }
+    }
 
     GameManager_UpdateDrawBounds();
 
@@ -13663,6 +13738,27 @@ static bool Behavior_IsMouseOverPanel(int32_t x, int32_t y) {
     };
 
     return panel.open && (inside(panel.bounds) || (panel.mode_count > 0 && inside(panel.mode_bounds)));
+}
+
+/* item 234: the mouse is over the column of modes */
+static bool Behavior_IsMouseOverModes(int32_t x, int32_t y) {
+    const BehaviorPanel& panel = GameManager_BehaviorPanel;
+
+    return panel.open && panel.mode_count > 0 && x >= panel.mode_bounds.ulx && x <= panel.mode_bounds.lrx &&
+           y >= panel.mode_bounds.uly && y <= panel.mode_bounds.lry;
+}
+
+/* item 273: the panel opened in the last quarter second, by the press still going on (the button reacts a little
+ * outside its window)
+ */
+static bool Behavior_IsJustOpened() { return timer_elapsed_time(GameManager_BehaviorPanel.open_time) < 250; }
+
+/* item 273: the mouse is over the Behavior button of the top bar */
+static bool Behavior_IsMouseOverButton(int32_t x, int32_t y) {
+    WindowInfo* const button = WindowManager_GetWindow(WINDOW_BEHAVIOR_BUTTON);
+
+    return button && x >= button->window.ulx && x <= button->window.lrx && y >= button->window.uly &&
+           y <= button->window.lry;
 }
 
 static void Behavior_RedrawPanel() {

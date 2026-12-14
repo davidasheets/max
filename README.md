@@ -723,7 +723,8 @@ save ("constructor_series" in its extension block).
 The build menu of an engineer has a **Road/Bridge** entry, and with Constructor roads and Constructor bridges on, the
 build menu of a constructor a **Road/Bridge (2x2)** entry. It builds a road on each land square and a bridge on each
 water square, so one Path or Square of an engineer, or one block or series of a constructor, can run from land across
-water and back. The choice is kept in the save ("auto_road_bridge" in its extension block).
+water and back. The choice is kept in the save ("auto_road_bridge" in its extension block). Its picture and icon in the
+build menu are half road (upper left) and half bridge (lower right).
 
 ### Lines over existing roads and shores
 
@@ -1214,6 +1215,8 @@ The Keys... button opens every key that can be changed, on two pages.
 | Actions | Record building set | `hotkey_building_set` | F10 | starts and ends the recording of a building set, see Building sets |
 | Actions | Watch computer turns | `hotkey_watch_ai` | F11 | switches Watch computer turns, as the Watch button does |
 | Actions | Fast computer turns | `hotkey_fast_ai` | Insert | switches Fast computer turns, as the Fast button does |
+| Actions | Build hotkeys | `build_hotkeys_on` | On | the Hotkey button of the build menus and the keys set with it, see Build hotkeys |
+| Actions | Clear build hotkeys | `build_hotkeys_clear` | Off | On, the dialog closed with Done: all build hotkeys are taken away |
 | Displays | Own Ground Ranges [color] | `hotkey_own_ground_range` | Shift | see Range circles for all units; the rows marked [color] have a color button for their circles |
 | Displays | Own Air Ranges [color] | `hotkey_own_air_range` | Shift | |
 | Displays | Own Scan Ranges [color] | `hotkey_own_scan_range` | none | |
@@ -1511,6 +1514,20 @@ built with that kind of builder, at the same build speed (x1, x2 or x4), as if i
 Done was clicked. The game remembers the last choice for each kind of builder separately, until the game is closed.
 Buildings go to site selection as usual, small units are built in place, and the usual warning appears when there is not
 enough material. If nothing was built yet, or the type cannot be built any more, a message says so.
+
+### Build hotkeys
+
+The build menu of an engineer or a constructor has a **Hotkey** button (above the Turns and Cost titles). Press it, pick
+a building and its speed (Build x1, x2 or x4), then click Done, Path or Square: nothing is built, the picture asks for
+the key instead. Press a letter or Alt with a letter; letters the game uses (F, G, the first letters of the unit menu
+buttons, the Fill, Empty and Repeat build keys) and Alt with F, L, P, S, Z, X, T or D are refused and the menu says so.
+Del takes the key of that build away, Esc ends. One key builds one choice (building, Done/Path/Square and speed); a key
+set again is moved to the new choice. Later, with an engineer or constructor selected and waiting for orders, the key
+starts that build as if it had been chosen in the menu: the site is placed as usual. Roads, bridges, water platforms and
+Road/Bridge are the same buildings for both builders, so a key set on one works on the other (a Path or Square of a
+constructor without series builds one block). The keys are kept for all games (`build_hotkeys` in settings.json) and the
+Key list shows them. On the Keys dialog, **Build hotkeys** switches them off and **Clear build hotkeys** (On, then Done)
+takes them all away.
 
 ### Control groups
 

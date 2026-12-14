@@ -30,11 +30,17 @@ extern "C" {
 #include "timer.h"
 }
 
+#include <algorithm>
+#include <vector>
+
 #include "enums.hpp"
 #include "resource_manager.hpp"
+#include "text.hpp"
 #include "units_manager.hpp"
 
-#define CURSOR_CURSOR_COUNT 30
+/* the cursors loaded from the game's resources; the ones after them are drawn by the port */
+#define CURSOR_RESOURCE_COUNT 30
+#define CURSOR_CURSOR_COUNT 31
 
 struct Cursor_Descriptor {
     int16_t width;
@@ -54,7 +60,7 @@ struct HardwareCursor {
     bool is_animated;
 };
 
-static ResourceID Cursor_ResourceLut[CURSOR_CURSOR_COUNT] = {
+static ResourceID Cursor_ResourceLut[CURSOR_RESOURCE_COUNT] = {
     HIDDNPTR, HANDPTR,  ARROW_N,  ARROW_NE, ARROW_E,  ARROW_SE, ARROW_S,  ARROW_SW, ARROW_W,  ARROW_NW,
     MAP_PTR,  MINI_PTR, FRND_FIX, FRND_XFR, FRND_FUE, PTR_RLD,  FRND_LOD, FRND_PTR, ENMY_PTR, PTR_FTRG,
     UNIT_GO,  UNIT_NGO, WAY_PTR,  GROUPPTR, ACTVTPTR, MAP_PTR,  STEALPTR, DISBLPTR, PTR_PATH, PTR_HELP};
@@ -81,7 +87,11 @@ static bool Cursor_IsVisible = false;
 static bool Cursor_NeedsRegeneration = true;
 static bool Cursor_CacheInitialized = false;
 
+/* the pixels of CURSOR_APPLY_ALL */
+static std::vector<uint8_t> Cursor_ApplyAllPixels;
+
 static void Cursor_AnimationTick(void);
+static void Cursor_RegenerateHardwareCursor(uint8_t cursor_index);
 
 static SDL_Surface* Cursor_CreateScaledSurface(uint8_t* indexed_data, int32_t width, int32_t height, int32_t full,
                                                uint8_t transparent_index, float scale) {
@@ -246,7 +256,9 @@ void Cursor_Init() {
     // Load cursor resource data into descriptors (no hardware cursor creation yet)
     for (int32_t cursor_index = 0; cursor_index < CURSOR_CURSOR_COUNT; ++cursor_index) {
         struct ImageSimpleHeader* const sprite =
-            reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(Cursor_ResourceLut[cursor_index]));
+            cursor_index < CURSOR_RESOURCE_COUNT ? reinterpret_cast<struct ImageSimpleHeader*>(
+                                                       ResourceManager_LoadResource(Cursor_ResourceLut[cursor_index]))
+                                                 : nullptr;
 
         if (sprite) {
             Cursor_Descriptor* cursor = &Cursor_CursorDescriptorLut[cursor_index];
@@ -395,6 +407,86 @@ void Cursor_UpdateScale() {
     }
 }
 
+/* item 234: the hand cursor with "APPLY TO ALL" in a black box under it, made when first wanted (the fonts and the
+ * language are loaded by then); its hot spot is the hand's
+ */
+static void Cursor_BuildApplyAllCursor() {
+    const Cursor_Descriptor& hand = Cursor_CursorDescriptorLut[CURSOR_HAND];
+    Cursor_Descriptor& cursor = Cursor_CursorDescriptorLut[CURSOR_APPLY_ALL];
+
+    if (cursor.data || !hand.data) {
+        return;
+    }
+
+    const char* const text = _(e245);
+    const auto font = Text_GetFont();
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    const int32_t text_width = Text_GetWidth(text);
+    const int32_t text_height = Text_GetHeight();
+    const int32_t box_width = text_width + 4;
+    const int32_t box_height = text_height + 3;
+    const int32_t width = std::max(static_cast<int32_t>(hand.width), box_width);
+    const int32_t height = hand.height + 1 + box_height;
+    const uint8_t transparent = hand.data[0];
+    const int32_t box_y = hand.height + 1;
+    WindowInfo window{};
+
+    Cursor_ApplyAllPixels.assign(static_cast<size_t>(width) * height, transparent);
+
+    for (int32_t y = 0; y < hand.height; ++y) {
+        for (int32_t x = 0; x < hand.width; ++x) {
+            Cursor_ApplyAllPixels[x + y * width] = hand.data[x + y * hand.width];
+        }
+    }
+
+    /* black is the cursors' transparent color: the box takes the darkest other color of the fixed part of the
+     * palette (the world's colors in between change with the map and cycle)
+     */
+    uint8_t box_color = COLOR_BLACK;
+    const uint8_t* const palette = Color_GetSystemPalette();
+
+    if (palette) {
+        int32_t darkest = 3 * 256;
+
+        for (int32_t index = 1; index < PALETTE_SIZE; ++index) {
+            const int32_t sum = palette[index * PALETTE_STRIDE] + palette[index * PALETTE_STRIDE + 1] +
+                                palette[index * PALETTE_STRIDE + 2];
+
+            if ((index < 64 || index >= 160) && index != transparent && sum < darkest) {
+                darkest = sum;
+                box_color = static_cast<uint8_t>(index);
+            }
+        }
+    }
+
+    for (int32_t y = box_y; y < box_y + box_height; ++y) {
+        for (int32_t x = 0; x < box_width; ++x) {
+            Cursor_ApplyAllPixels[x + y * width] = box_color;
+        }
+    }
+
+    window.buffer = Cursor_ApplyAllPixels.data();
+    window.width = width;
+
+    Text_TextLine(&window, text, 2, box_y + 2, text_width + 2, false);
+
+    Text_SetFont(font);
+
+    /* the first pixel tells the transparent color */
+    Cursor_ApplyAllPixels[0] = transparent;
+
+    cursor.data = Cursor_ApplyAllPixels.data();
+    cursor.width = static_cast<int16_t>(width);
+    cursor.height = static_cast<int16_t>(height);
+    cursor.ulx = hand.ulx;
+    cursor.uly = hand.uly;
+    cursor.frame_count = 1;
+
+    Cursor_RegenerateHardwareCursor(CURSOR_APPLY_ALL);
+}
+
 uint8_t Cursor_GetCursor() { return Cursor_ActiveCursorIndex; }
 
 /* Windows added after the table (the cycle, checklist and Move Units buttons) and the screen outside every window (the
@@ -413,6 +505,10 @@ void Cursor_SetCursor(uint8_t cursor_index) {
     // Ensure hardware cursor cache is initialized before use
     if (!Cursor_CacheInitialized || Cursor_NeedsRegeneration) {
         Cursor_UpdateScale();
+    }
+
+    if (cursor_index == CURSOR_APPLY_ALL && !Cursor_CursorDescriptorLut[CURSOR_APPLY_ALL].data) {
+        Cursor_BuildApplyAllCursor();
     }
 
     if (cursor_index != Cursor_ActiveCursorIndex) {

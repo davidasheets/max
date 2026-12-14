@@ -86,6 +86,12 @@ int32_t BehaviorDefaults_GetModes(BehaviorKind kind, BehaviorMode* modes);
 /* sets the default of \p kind for \p team and keeps the defaults of the team as the last chosen (settings.json) */
 void BehaviorDefaults_SetMode(uint16_t team, BehaviorKind kind, BehaviorMode mode);
 
+/* item 234: gives the default of \p kind for \p team to every unit of the kind the team has on the map now (Shift on
+ * the Behavior panel); units in a factory, a depot or a transport, or still waiting for their default, are left alone
+ * (they get the default when they come out). Returns the number of units changed.
+ */
+int32_t BehaviorDefaults_ApplyToAll(uint16_t team, BehaviorKind kind);
+
 /* a factory or a builder made \p unit: it gets the default of its type when it first waits for orders */
 void BehaviorDefaults_MarkNew(UnitInfo* unit);
 

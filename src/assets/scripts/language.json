@@ -16001,6 +16001,126 @@
 			"es-ES": "No se añadieron líneas a la serie.",
 			"ru-RU": "Линии в серию не добавлены."
 		},
+		"e245": {
+			"en-US": "APPLY TO ALL",
+			"fr-FR": "APPLIQUER À TOUS",
+			"de-DE": "AUF ALLE ANWENDEN",
+			"it-IT": "APPLICA A TUTTI",
+			"es-ES": "APLICAR A TODOS",
+			"ru-RU": "ПРИМЕНИТЬ КО ВСЕМ"
+		},
+		"e247": {
+			"en-US": "Hotkey",
+			"fr-FR": "Raccourci",
+			"de-DE": "Taste",
+			"it-IT": "Tasto",
+			"es-ES": "Atajo",
+			"ru-RU": "Клавиша"
+		},
+		"e248": {
+			"en-US": "Hotkey: click Done, Path or Square to pick how a key builds the chosen building, at the chosen speed. Esc ends.",
+			"fr-FR": "Raccourci : cliquez sur Fini, Axe ou Carré pour choisir comment une touche construit le bâtiment choisi, à la vitesse choisie. Échap termine.",
+			"de-DE": "Taste: Klicken Sie auf Fertig, Pfad oder Quadrat, um festzulegen, wie eine Taste das gewählte Gebäude mit der gewählten Geschwindigkeit baut. Esc beendet.",
+			"it-IT": "Tasto: fai clic su Fatto, Percorso o Quadrato per scegliere come un tasto costruisce l'edificio scelto, alla velocità scelta. Esc termina.",
+			"es-ES": "Atajo: pulse Fin, Camino o Cuadrado para elegir cómo una tecla construye el edificio elegido, a la velocidad elegida. Esc termina.",
+			"ru-RU": "Клавиша: нажмите «Все.», «Путь» или «Квадрат», чтобы выбрать, как клавиша строит выбранное здание с выбранной скоростью. Esc — выход."
+		},
+		"e249": {
+			"en-US": "Press the key for %s: a letter or Alt + letter. Del takes its key away, Esc cancels.",
+			"fr-FR": "Appuyez sur la touche pour %s : une lettre ou Alt + lettre. Suppr retire sa touche, Échap annule.",
+			"de-DE": "Drücken Sie die Taste für %s: ein Buchstabe oder Alt + Buchstabe. Entf entfernt ihre Taste, Esc bricht ab.",
+			"it-IT": "Premi il tasto per %s: una lettera o Alt + lettera. Canc toglie il suo tasto, Esc annulla.",
+			"es-ES": "Pulse la tecla para %s: una letra o Alt + letra. Supr quita su tecla, Esc cancela.",
+			"ru-RU": "Нажмите клавишу для %s: букву или Alt + букву. Del убирает её клавишу, Esc — отмена."
+		},
+		"e24a": {
+			"en-US": "%s now builds %s.",
+			"fr-FR": "%s construit maintenant %s.",
+			"de-DE": "%s baut jetzt %s.",
+			"it-IT": "%s ora costruisce %s.",
+			"es-ES": "%s ahora construye %s.",
+			"ru-RU": "%s теперь строит: %s."
+		},
+		"e24b": {
+			"en-US": "%s is used by the game.",
+			"fr-FR": "%s est utilisée par le jeu.",
+			"de-DE": "%s wird vom Spiel benutzt.",
+			"it-IT": "%s è usato dal gioco.",
+			"es-ES": "%s la usa el juego.",
+			"ru-RU": "%s занята игрой."
+		},
+		"e24c": {
+			"en-US": "Keys of this building: %s.",
+			"fr-FR": "Touches de ce bâtiment : %s.",
+			"de-DE": "Tasten dieses Gebäudes: %s.",
+			"it-IT": "Tasti di questo edificio: %s.",
+			"es-ES": "Teclas de este edificio: %s.",
+			"ru-RU": "Клавиши этого здания: %s."
+		},
+		"e24d": {
+			"en-US": "The key of %s is taken away.",
+			"fr-FR": "La touche de %s est retirée.",
+			"de-DE": "Die Taste von %s ist entfernt.",
+			"it-IT": "Il tasto di %s è stato tolto.",
+			"es-ES": "Se quitó la tecla de %s.",
+			"ru-RU": "Клавиша для %s убрана."
+		},
+		"e24e": {
+			"en-US": "%s has no key.",
+			"fr-FR": "%s n'a pas de touche.",
+			"de-DE": "%s hat keine Taste.",
+			"it-IT": "%s non ha un tasto.",
+			"es-ES": "%s no tiene tecla.",
+			"ru-RU": "У %s нет клавиши."
+		},
+		"e24f": {
+			"en-US": "Build hotkeys",
+			"fr-FR": "Raccourcis de construction",
+			"de-DE": "Bau-Tasten",
+			"it-IT": "Tasti di costruzione",
+			"es-ES": "Atajos de construcción",
+			"ru-RU": "Клавиши строительства"
+		},
+		"e250": {
+			"en-US": "%s cannot build %s.",
+			"fr-FR": "%s ne peut pas construire %s.",
+			"de-DE": "%s kann %s nicht bauen.",
+			"it-IT": "%s non può costruire %s.",
+			"es-ES": "%s no puede construir %s.",
+			"ru-RU": "%s не может строить: %s."
+		},
+		"e251": {
+			"en-US": "Keys set with the Hotkey button of the build menu start a build of the selected engineer or constructor, as if chosen in its menu. The key list (F9) shows them.",
+			"fr-FR": "Les touches réglées avec le bouton Raccourci du menu de construction lancent une construction de l'ingénieur ou du constructeur sélectionné, comme choisie dans son menu. La liste des touches (F9) les montre.",
+			"de-DE": "Mit der Taste-Schaltfläche des Baumenüs gesetzte Tasten starten einen Bau des gewählten Ingenieurs oder Konstrukteurs, als wäre er in seinem Menü gewählt. Die Tastenliste (F9) zeigt sie.",
+			"it-IT": "I tasti impostati con il pulsante Tasto del menu di costruzione avviano una costruzione dell'ingegnere o del costruttore selezionato, come scelta nel suo menu. L'elenco dei tasti (F9) li mostra.",
+			"es-ES": "Las teclas fijadas con el botón Atajo del menú de construcción inician una construcción del ingeniero o constructor seleccionado, como elegida en su menú. La lista de teclas (F9) las muestra.",
+			"ru-RU": "Клавиши, заданные кнопкой «Клавиша» меню строительства, начинают стройку выбранного инженера или конструктора, как при выборе в его меню. Список клавиш (F9) показывает их."
+		},
+		"e252": {
+			"en-US": "Clear build hotkeys",
+			"fr-FR": "Effacer les raccourcis de construction",
+			"de-DE": "Bau-Tasten löschen",
+			"it-IT": "Cancella i tasti di costruzione",
+			"es-ES": "Borrar atajos de construcción",
+			"ru-RU": "Очистить клавиши строительства"
+		},
+		"e253": {
+			"en-US": "On: all build hotkeys are taken away when the dialog is closed with Done.",
+			"fr-FR": "Activé : tous les raccourcis de construction sont retirés quand la boîte est fermée avec Fini.",
+			"de-DE": "Ein: Alle Bau-Tasten werden entfernt, wenn der Dialog mit Fertig geschlossen wird.",
+			"it-IT": "Attivo: tutti i tasti di costruzione sono tolti quando la finestra si chiude con Fatto.",
+			"es-ES": "Activado: todos los atajos de construcción se quitan al cerrar el diálogo con Fin.",
+			"ru-RU": "Вкл.: все клавиши строительства убираются при закрытии окна кнопкой «Все.»."
+		},
+		"e246": {
+			"en-US": "%s: %i units set to %s.",
+			"fr-FR": "%s : %i unités mises sur %s.",
+			"de-DE": "%s: %i Einheiten auf %s gesetzt.",
+			"it-IT": "%s: %i unità impostate su %s.",
+			"es-ES": "%s: %i unidades puestas en %s.",
+			"ru-RU": "%s: %i ед. переведено в режим %s."
+		},
 		"df42": {
 			"en-US": "Sentry both",
 			"fr-FR": "Sentinelle les deux",

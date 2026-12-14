@@ -26,6 +26,7 @@
 #include <array>
 #include <nlohmann/json.hpp>
 #include <set>
+#include <vector>
 
 #include "remote.hpp"
 #include "repairupgrade.hpp"
@@ -384,6 +385,135 @@ void BehaviorDefaults_ApplyIfPending(UnitInfo* unit) {
         default: {
         } break;
     }
+}
+
+/* item 234: puts an existing unit into \p mode, switching off what it did before (an Auto mode, sentry) */
+static bool BehaviorDefaults_ApplyModeToUnit(UnitInfo* unit, BehaviorKind kind, BehaviorMode mode) {
+    if (BehaviorDefaults_IsTurret(kind)) {
+        switch (mode) {
+            case BEHAVIOR_MODE_WAIT: {
+                if (unit->GetOrder() != ORDER_SENTRY) {
+                    return false;
+                }
+
+                (void)SentryFire_SentryButtonClick(unit);
+                unit->disabled_reaction_fire = false;
+
+                UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+            } break;
+
+            case BEHAVIOR_MODE_SENTRY_UNITS:
+            case BEHAVIOR_MODE_SENTRY_BUILDINGS:
+            case BEHAVIOR_MODE_SENTRY_BOTH: {
+                const SentryFireMode sentry_mode = mode == BEHAVIOR_MODE_SENTRY_BUILDINGS ? SENTRY_MODE_BUILDINGS
+                                                   : mode == BEHAVIOR_MODE_SENTRY_BOTH    ? SENTRY_MODE_BOTH
+                                                                                          : SENTRY_MODE_UNITS;
+
+                if (unit->GetOrder() == ORDER_SENTRY && SentryFire_GetMode(unit) == sentry_mode) {
+                    return false;
+                }
+
+                SentryFire_SetMode(unit, sentry_mode, false);
+            } break;
+
+            default: {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    const bool want_auto = mode == BEHAVIOR_MODE_AUTO;
+    const bool want_repair = mode == BEHAVIOR_MODE_REPAIR || mode == BEHAVIOR_MODE_REPAIR_UPGRADE;
+    const bool want_upgrade = mode == BEHAVIOR_MODE_UPGRADE || mode == BEHAVIOR_MODE_REPAIR_UPGRADE;
+    bool changed = false;
+
+    const auto set = [&changed, unit](bool is_on, bool want, void (*function)(UnitInfo*, bool)) {
+        if (is_on != want) {
+            function(unit, want);
+            changed = true;
+        }
+    };
+
+    switch (kind) {
+        case BEHAVIOR_REPAIR: {
+            /* off first, so that the task of the mode left is gone before the new one starts */
+            if (!want_repair) {
+                set(unit->auto_repair, false, UnitsManager_SetAutoRepair);
+            }
+
+            if (!want_upgrade) {
+                set(unit->auto_upgrade, false, UnitsManager_SetAutoUpgrade);
+            }
+
+            if (want_repair) {
+                set(unit->auto_repair, true, UnitsManager_SetAutoRepair);
+            }
+
+            if (want_upgrade) {
+                set(unit->auto_upgrade, true, UnitsManager_SetAutoUpgrade);
+            }
+        } break;
+
+        case BEHAVIOR_BULLDOZER: {
+            set(unit->auto_bulldozer, want_auto, UnitsManager_SetAutoBulldozer);
+        } break;
+
+        case BEHAVIOR_SUPPLY: {
+            set(unit->auto_supply, want_auto, UnitsManager_SetAutoSupply);
+        } break;
+
+        case BEHAVIOR_SURVEYOR: {
+            set(unit->auto_survey, want_auto, UnitsManager_SetAutoSurvey);
+        } break;
+
+        default: {
+            set(unit->auto_scout, want_auto, UnitsManager_SetAutoScout);
+        } break;
+    }
+
+    return changed;
+}
+
+int32_t BehaviorDefaults_ApplyToAll(uint16_t team, BehaviorKind kind) {
+    if (!BehaviorDefaults_IsAvailable() || team >= PLAYER_TEAM_MAX || kind < 0 || kind >= BEHAVIOR_KIND_COUNT ||
+        UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_PLAYER) {
+        return 0;
+    }
+
+    const ResourceID unit_type = BehaviorDefaults_Kinds[kind].unit_type;
+    const BehaviorMode mode = BehaviorDefaults_Modes[team][kind];
+
+    if (!BehaviorDefaults_IsModeAvailable(kind, mode)) {
+        return 0;
+    }
+
+    SmartList<UnitInfo>* const lists[] = {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits,
+                                          &UnitsManager_StationaryUnits};
+    std::vector<SmartPointer<UnitInfo>> units;
+    int32_t count = 0;
+
+    for (SmartList<UnitInfo>* const list : lists) {
+        for (auto it = list->Begin(), end = list->End(); it != end; ++it) {
+            UnitInfo* const unit = it->Get();
+
+            if (unit->team == team && unit->GetUnitType() == unit_type && unit->hits > 0 &&
+                unit->GetOrder() != ORDER_IDLE && unit->GetOrder() != ORDER_DISABLE &&
+                unit->GetOrder() != ORDER_EXPLODE && !BehaviorDefaults_IsPending(unit)) {
+                units.emplace_back(unit);
+            }
+        }
+    }
+
+    /* the modes start and remove tasks, which may change the lists: the units are taken first */
+    for (const SmartPointer<UnitInfo>& unit : units) {
+        if (BehaviorDefaults_ApplyModeToUnit(&*unit, kind, mode)) {
+            ++count;
+        }
+    }
+
+    return count;
 }
 
 bool BehaviorDefaults_ApplyTurretDefault(UnitInfo* unit) {

@@ -55,6 +55,14 @@ Connected folders on the device bridge: `D:\Games\max-dev`, `D:\Games\GoG\MAX`, 
 
 ## 3. Building and testing
 
+### Screen harness (cloud, for trying UI)
+
+- `/home/claude/run`: `tomenu.sh` (start the debug build to the main menu), `game.sh` (new custom game, landed),
+  `shot.sh NAME x,y ... key:K` (clicks in 640x480 game coordinates, screenshot to NAME.png). Copy the four generated
+  assets of the debug build into `/home/claude/run/max-port/` first. The X screenshot has no mouse cursor.
+- In the new game: Tasks (312,13) -> Idle builders row (400,55) selects the constructor, again the engineer; the
+  popup Build button or key b opens the build menu.
+
 ### Builds (WSL / Linux)
 
 - Presets: `build/linux-x64-debug` (ctest, 254 unit tests), `build/linux-x64-relwithdebinfo` (-O2, for profiling),
@@ -209,9 +217,10 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
   Apex/Sovereign — and `save1..save10.dta`), 225 economy bottleneck rules, 226 builder safety, 227 hold rich ground,
   plus confirming/adding the "Evolved" preset.
 - **126 (Set H):** test plan 6 (difficulty ladder, styles, 1,000-game crash sweep, 40 save/load round trips, helpers).
-- **Set U (Behavior panel, sentry & Watch fixes, player-only; bugs 235, 236, 255, 259 done 2026-12-12):**
-  - **234** Shift + mode on Behavior panel applies to all existing units of that kind, with "APPLY TO ALL" cursor.
-  - **273** a click outside the Behavior panel closes it.
+- **Set U (Behavior panel, sentry & Watch fixes, player-only): done** (235, 236, 255, 259 2026-12-12; 234, 273
+  2026-12-14). 234: Shift + click on a mode calls `BehaviorDefaults_ApplyToAll` (units on the map only), new cursor
+  `CURSOR_APPLY_ALL` in cursor.cpp (index 30, drawn from the hand at first use). 273: a press outside the panel and its
+  button closes it (ignored for 250 ms after opening). Both tried in a game in the cloud screen harness.
 - **Set V (Menu & setup screen polish, player-only; bugs 237, 267 done 2026-12-12):**
   - **266** Allocation screen: smaller font on `Max Material` button, wider `"Maintain Max Material"` checkbox label,
     and updated `Max Material` help text.
@@ -226,10 +235,12 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
     appends with `PathChain_Append` / `ConstructorSeries_Append`. Built and unit-tested; not yet tried in a game.
   - **245** the selected series builder's remaining squares/sites/building-set buildings in dashed green
     (`GameManager_AddSelectedBuildSites`, `BuildingSets_GetRemainingSites`).
-- **Set Y (Build hotkeys, player-only):**
-  - **243** `"Hotkey"` button on constructor/engineer build screens binding `(building, line/square, x1/x2/x4)`, shared
-    across 1x1/2x2 roads, bridges, and `Road/Bridge`, listed/clearable on the Keys page.
-  - **274** Road/Bridge build-menu picture: half road (upper left) / half bridge (lower right), diagonal split.
+- **Set Y (Build hotkeys, player-only): done 2026-12-14.**
+  - **243** src/buildhotkeys.cpp: Hotkey button in the build menu of engineers/constructors, then Done/Path/Square,
+    then a free letter or Alt + letter; the key starts that build (`BuildMenu_StartHotkeyBuild`). Kept in settings
+    (`build_hotkeys`), listed in the Key list (F9); the Keys dialog has a switch and a "Clear build hotkeys" switch
+    instead of a row per key (its rows have fixed labels). Tried in a game.
+  - **274** Road/Bridge picture and list icon are half road / half bridge (buildmenu.cpp). Tried in a game.
 - **Set Z (Series obstacle/shoreline skipping & Road/Bridge fix, player-only): done** (247 2026-12-13, 244 parts 1-2
   2026-12-14). 244: `TerrainSkip_*` and `ConstructorBlocks_IsSiteBuildable` in constructorblocks.cpp; lines, squares,
   chains, blocks and series of roads/bridges/Road-Bridge/platforms/connectors skip squares with the team's own item
