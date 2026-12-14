@@ -91,6 +91,7 @@
 #include "saveloadmenu.hpp"
 #include "savequeue.hpp"
 #include "sentryfire.hpp"
+#include "seriescont.hpp"
 #include "settings.hpp"
 #include "sound_manager.hpp"
 #include "survey.hpp"
@@ -1965,6 +1966,23 @@ static void GameManager_RenderPathChain() {
     }
 }
 
+/* item 241: the lines picked for a builder's series (two frames) and the line the mouse is on (one frame), in green */
+static void GameManager_RenderSeriesCont() {
+    for (const SeriesContFrame& frame : SeriesCont_GetFrames()) {
+        for (int32_t inset = 2; inset <= (frame.is_picked ? 3 : 2); ++inset) {
+            const int32_t ulx = frame.x * GFX_MAP_TILE_SIZE + inset;
+            const int32_t uly = frame.y * GFX_MAP_TILE_SIZE + inset;
+            const int32_t lrx = (frame.x + frame.size) * GFX_MAP_TILE_SIZE - inset;
+            const int32_t lry = (frame.y + frame.size) * GFX_MAP_TILE_SIZE - inset;
+
+            GameManager_RenderMapLine(ulx, uly, lrx, uly, COLOR_GREEN);
+            GameManager_RenderMapLine(lrx, uly, lrx, lry, COLOR_GREEN);
+            GameManager_RenderMapLine(lrx, lry, ulx, lry, COLOR_GREEN);
+            GameManager_RenderMapLine(ulx, lry, ulx, uly, COLOR_GREEN);
+        }
+    }
+}
+
 /* item 150: a frame round every site of the series that the mouse picks, in green, or in red (the color of the no-go
  * cursor) when the series cannot be built: a site is blocked or the mouse is beside the line
  */
@@ -2010,9 +2028,11 @@ struct GameManager_OtherBuildSite {
     int32_t x;
     int32_t y;
     int32_t size;
+    /* item 245: a site of the selected builder's own series, drawn in green */
+    bool is_selected{false};
 
     [[nodiscard]] bool operator==(const GameManager_OtherBuildSite& other) const {
-        return x == other.x && y == other.y && size == other.size;
+        return x == other.x && y == other.y && size == other.size && is_selected == other.is_selected;
     }
 };
 
@@ -2055,8 +2075,43 @@ static void GameManager_GetPathBuildSquares(const UnitInfo* unit, std::vector<Ga
     }
 }
 
+/* item 245: the sites the selected builder of the player still has to build in its series (the squares of its Path or
+ * Square line, the sites of a constructor's series, the buildings of a building set), while it is not choosing sites
+ */
+static void GameManager_AddSelectedBuildSites() {
+    const UnitInfo* const unit = GameManager_SelectedUnit.Get();
+
+    if (unit == nullptr || unit->team != GameManager_PlayerTeam || unit->hits <= 0 ||
+        (unit->GetUnitType() != ENGINEER && unit->GetUnitType() != CONSTRCT) ||
+        unit->GetOrderState() == ORDER_STATE_SELECT_SITE) {
+        return;
+    }
+
+    const size_t first = GameManager_OtherBuildSites.size();
+
+    if (unit->GetOrder() == ORDER_BUILD && unit->path != nullptr) {
+        GameManager_GetPathBuildSquares(unit, &GameManager_OtherBuildSites);
+    }
+
+    if (unit->GetUnitType() == CONSTRCT) {
+        for (const auto& site : ConstructorSeries_GetRemainingSites(unit)) {
+            GameManager_OtherBuildSites.push_back({site.x, site.y, 2});
+        }
+    }
+
+    for (const auto& site : BuildingSets_GetRemainingSites(unit)) {
+        GameManager_OtherBuildSites.push_back({site.x, site.y, site.size});
+    }
+
+    for (size_t i = first; i < GameManager_OtherBuildSites.size(); ++i) {
+        GameManager_OtherBuildSites[i].is_selected = true;
+    }
+}
+
 static void GameManager_UpdateOtherBuildSites() {
     GameManager_OtherBuildSites.clear();
+
+    GameManager_AddSelectedBuildSites();
 
     if (!GameManager_IsOtherBuildLinesShown()) {
         return;
@@ -2108,7 +2163,8 @@ void GameManager_RenderOtherBuildLines() {
 
         GameManager_RenderDashedFrame(site.x * GFX_MAP_TILE_SIZE + inset, site.y * GFX_MAP_TILE_SIZE + inset,
                                       (site.x + site.size) * GFX_MAP_TILE_SIZE - inset,
-                                      (site.y + site.size) * GFX_MAP_TILE_SIZE - inset, COLOR_YELLOW);
+                                      (site.y + site.size) * GFX_MAP_TILE_SIZE - inset,
+                                      site.is_selected ? COLOR_GREEN : COLOR_YELLOW);
     }
 }
 
@@ -2825,6 +2881,7 @@ void GameManager_RenderMap() {
             GameManager_RenderWaypoints();
             GameManager_RenderSeriesPreview();
             GameManager_RenderPathChain();
+            GameManager_RenderSeriesCont();
             GameManager_RenderOtherBuildLines();
             GameManager_RenderAttackHistory();
 
@@ -6812,6 +6869,11 @@ uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
         return FactoryRally_GetPickCursor(&*GameManager_SelectedUnit, grid_x, grid_y);
     }
 
+    /* item 241: the player picks more lines for the series of the selected builder */
+    if (SeriesCont_IsPicking(GameManager_SelectedUnit.Get())) {
+        return SeriesCont_GetPickCursor(&*GameManager_SelectedUnit, grid_x, grid_y);
+    }
+
     /* item 42: the player picks the unit to follow, only an own mobile unit is a choice */
     if (GameManager_SelectedUnit != nullptr && GameManager_SelectedUnit->follow_pick) {
         return Follow_GetPickCursor(&*GameManager_SelectedUnit, grid_x, grid_y);
@@ -8914,6 +8976,10 @@ void GameManager_ProcessKey() {
                 /* the picking of the rally point of a factory ends (item 118) */
                 FactoryRally_CancelPick(&*GameManager_SelectedUnit, true);
 
+            } else if (SeriesCont_IsPicking(GameManager_SelectedUnit.Get())) {
+                /* the picking of more lines for a builder's series ends (item 241) */
+                SeriesCont_CancelPick(&*GameManager_SelectedUnit, true);
+
             } else if (GameManager_SelectedUnit != nullptr &&
                        (GameManager_SelectedUnit->follow_pick || GameManager_SelectedUnit->area_mode)) {
                 /* the picking of the unit to follow (item 42) or of the work area (item 54) ends */
@@ -9879,6 +9945,7 @@ void GameManager_UnitSelect(UnitInfo* unit) {
     if (GameManager_SelectedUnit != nullptr && GameManager_SelectedUnit != unit) {
         Follow_CancelPick(&*GameManager_SelectedUnit, false);
         FactoryRally_CancelPick(&*GameManager_SelectedUnit, false);
+        SeriesCont_CancelPick(&*GameManager_SelectedUnit, false);
     }
 
     GameManager_DeinitPopupButtons(false);
@@ -10435,9 +10502,12 @@ void GameManager_ProcessInput() {
                             if (GameManager_SelectedUnit->GetOrderState() != ORDER_STATE_UNIT_READY) {
                                 if (cursor == CURSOR_WAY && Waypoints_IsOn() &&
                                     GameManager_SelectedUnit->GetOrder() == ORDER_MOVE) {
-                                    Waypoints_Add(&*GameManager_SelectedUnit,
-                                                  Point(minimap_position.x, minimap_position.y));
-                                    ResourceManager_GetSoundManager().PlaySfx(KCARG0);
+                                    /* item 240: a second click on a waypoint takes it out of the series */
+                                    ResourceManager_GetSoundManager().PlaySfx(
+                                        Waypoints_Toggle(&*GameManager_SelectedUnit,
+                                                         Point(minimap_position.x, minimap_position.y))
+                                            ? KCARG0
+                                            : NCANC0);
                                     GameManager_UpdateDrawBounds();
                                 } else {
                                     Waypoints_Clear(&*GameManager_SelectedUnit);
@@ -10504,6 +10574,10 @@ void GameManager_ProcessInput() {
                                         (!GameManager_PathChainEnds.empty() || !GameManager_SeriesChainSites.empty())) {
                                         GameManager_PathBuild(&*GameManager_SelectedUnit, true);
 
+                                    } else if (SeriesCont_IsPicking(GameManager_SelectedUnit.Get())) {
+                                        /* item 241: the lines picked so far follow the builder's series */
+                                        SeriesCont_Finish(&*GameManager_SelectedUnit);
+
                                     } else {
                                         if (GameManager_SelectedUnit != nullptr) {
                                             Follow_CancelPick(&*GameManager_SelectedUnit, true);
@@ -10546,6 +10620,12 @@ void GameManager_ProcessInput() {
                                     /* item 118: the click sets the rally point of the selected factory */
                                     FactoryRally_PickClick(&*GameManager_SelectedUnit, GameManager_MousePosition.x,
                                                            GameManager_MousePosition.y);
+
+                                } else if (SeriesCont_IsPicking(GameManager_SelectedUnit.Get())) {
+                                    /* item 241: the click picks the end of the next line of the builder's series */
+                                    SeriesCont_PickClick(&*GameManager_SelectedUnit, GameManager_MousePosition.x,
+                                                         GameManager_MousePosition.y,
+                                                         (SDL_GetModState() & SDL_KMOD_SHIFT) != 0);
 
                                 } else if (GameManager_SelectedUnit != nullptr &&
                                            GameManager_SelectedUnit->follow_pick) {
@@ -10693,11 +10773,15 @@ void GameManager_ProcessInput() {
 
                                                 } else if (Cursor_GetCursor() == CURSOR_WAY && Waypoints_IsOn() &&
                                                            GameManager_SelectedUnit->GetOrder() == ORDER_MOVE) {
-                                                    /* item 176: append sequential waypoint onto active/queued move */
-                                                    Waypoints_Add(&*GameManager_SelectedUnit,
-                                                                  Point(GameManager_MousePosition.x,
-                                                                        GameManager_MousePosition.y));
-                                                    ResourceManager_GetSoundManager().PlaySfx(KCARG0);
+                                                    /* item 176: append sequential waypoint onto active/queued move;
+                                                     * item 240: a second click on a waypoint takes it out again
+                                                     */
+                                                    ResourceManager_GetSoundManager().PlaySfx(
+                                                        Waypoints_Toggle(&*GameManager_SelectedUnit,
+                                                                         Point(GameManager_MousePosition.x,
+                                                                               GameManager_MousePosition.y))
+                                                            ? KCARG0
+                                                            : NCANC0);
                                                     GameManager_UpdateDrawBounds();
 
                                                 } else {

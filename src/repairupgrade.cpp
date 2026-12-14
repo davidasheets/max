@@ -37,7 +37,6 @@ using json = nlohmann::json;
 
 static bool RepairUpgrade_On;
 static bool BuilderSupply_On;
-static bool BulldozerFix_On;
 static bool ClearingTarget_On;
 static bool LineBuilders_On;
 static bool TransportBuilders_On;
@@ -65,7 +64,6 @@ static bool RepairUpgrade_HasState;
 /* the defaults of the rules, as in settings.cpp: a save from before a rule existed takes its default */
 static constexpr bool RepairUpgrade_DefaultOn{false};
 static constexpr bool BuilderSupply_DefaultOn{true};
-static constexpr bool BulldozerFix_DefaultOn{true};
 static constexpr bool ClearingTarget_DefaultOn{true};
 static constexpr bool LineBuilders_DefaultOn{true};
 static constexpr bool TransportBuilders_DefaultOn{true};
@@ -94,7 +92,6 @@ void RepairUpgrade_InitOff() {
     RepairUpgrade_HasState = false;
     RepairUpgrade_On = false;
     BuilderSupply_On = false;
-    BulldozerFix_On = false;
     ClearingTarget_On = false;
     LineBuilders_On = false;
     TransportBuilders_On = false;
@@ -129,7 +126,6 @@ void RepairUpgrade_InitDefaults() {
         RepairUpgrade_HasState = true;
         RepairUpgrade_On = RepairUpgrade_DefaultOn;
         BuilderSupply_On = BuilderSupply_DefaultOn;
-        BulldozerFix_On = BulldozerFix_DefaultOn;
         ClearingTarget_On = ClearingTarget_DefaultOn;
         LineBuilders_On = LineBuilders_DefaultOn;
         TransportBuilders_On = TransportBuilders_DefaultOn;
@@ -159,7 +155,6 @@ void RepairUpgrade_Init() {
     if (Rules_AreFromSettings()) {
         RepairUpgrade_On = ResourceManager_GetSettings()->GetNumericValue("repair_upgrades") != 0;
         BuilderSupply_On = ResourceManager_GetSettings()->GetNumericValue("supply_busy_builders") != 0;
-        BulldozerFix_On = ResourceManager_GetSettings()->GetNumericValue("bulldozer_pile_fix") != 0;
         ClearingTarget_On = ResourceManager_GetSettings()->GetNumericValue("target_clearing_bulldozers") != 0;
         LineBuilders_On = ResourceManager_GetSettings()->GetNumericValue("line_builders_wait") != 0;
         TransportBuilders_On = ResourceManager_GetSettings()->GetNumericValue("transport_builders") != 0;
@@ -209,7 +204,6 @@ bool Rules_GetStoredSwitch(const char* key) {
 
     static const Switch switches[] = {{"repair_upgrades", &RepairUpgrade_On},
                                       {"supply_busy_builders", &BuilderSupply_On},
-                                      {"bulldozer_pile_fix", &BulldozerFix_On},
                                       {"target_clearing_bulldozers", &ClearingTarget_On},
                                       {"line_builders_wait", &LineBuilders_On},
                                       {"transport_builders", &TransportBuilders_On},
@@ -271,8 +265,6 @@ static bool Rules_IsOn(bool stored) { return stored && !OriginalGame_On; }
 bool RepairUpgrade_IsOn() { return Rules_IsOn(RepairUpgrade_On); }
 
 bool BuilderSupply_IsOn() { return Rules_IsOn(BuilderSupply_On); }
-
-bool BulldozerFix_IsOn() { return Rules_IsOn(BulldozerFix_On); }
 
 bool ClearingTarget_IsOn() { return Rules_IsOn(ClearingTarget_On); }
 
@@ -337,8 +329,6 @@ void RepairUpgrade_SetOn(bool on) { RepairUpgrade_On = on; }
 
 void BuilderSupply_SetOn(bool on) { BuilderSupply_On = on; }
 
-void BulldozerFix_SetOn(bool on) { BulldozerFix_On = on; }
-
 void ClearingTarget_SetOn(bool on) { ClearingTarget_On = on; }
 
 void LineBuilders_SetOn(bool on) { LineBuilders_On = on; }
@@ -401,7 +391,6 @@ std::string RepairUpgrade_SaveState() {
 
     data["on"] = RepairUpgrade_On ? 1 : 0;
     data["supply_busy_builders"] = BuilderSupply_On ? 1 : 0;
-    data["bulldozer_pile_fix"] = BulldozerFix_On ? 1 : 0;
     data["target_clearing_bulldozers"] = ClearingTarget_On ? 1 : 0;
     data["line_builders_wait"] = LineBuilders_On ? 1 : 0;
     data["transport_builders"] = TransportBuilders_On ? 1 : 0;
@@ -441,7 +430,6 @@ bool RepairUpgrade_LoadState(const std::string& text) {
 
             RepairUpgrade_On = read("on", RepairUpgrade_DefaultOn);
             BuilderSupply_On = read("supply_busy_builders", BuilderSupply_DefaultOn);
-            BulldozerFix_On = read("bulldozer_pile_fix", BulldozerFix_DefaultOn);
             ClearingTarget_On = read("target_clearing_bulldozers", ClearingTarget_DefaultOn);
             LineBuilders_On = read("line_builders_wait", LineBuilders_DefaultOn);
             TransportBuilders_On = read("transport_builders", TransportBuilders_DefaultOn);

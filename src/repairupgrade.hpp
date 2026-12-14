@@ -54,7 +54,6 @@ void RepairUpgrade_InitDefaults();
 
 void RepairUpgrade_SetOn(bool on);
 void BuilderSupply_SetOn(bool on);
-void BulldozerFix_SetOn(bool on);
 void ClearingTarget_SetOn(bool on);
 void LineBuilders_SetOn(bool on);
 void TransportBuilders_SetOn(bool on);
@@ -122,13 +121,6 @@ bool RepairUpgrade_LoadState(const std::string& text);
  * The functions of the rule above set it up and keep it in the same save file entry.
  */
 [[nodiscard]] bool BuilderSupply_IsOn();
-
-/* Game rule: a bulldozer clearing large debris collects the 2x2 squares of that pile ("bulldozer_pile_fix" in
- * OPTIONS). The original game takes the 2x2 squares from the bulldozer's square to the right and down, which also
- * sweeps up small debris next to the pile when the bulldozer stands on one of its other squares. Kept like the rules
- * above.
- */
-[[nodiscard]] bool BulldozerFix_IsOn();
 
 /* Game rule: a bulldozer clearing large debris can be attacked on every square of the pile, as a constructor building
  * a large building ("target_clearing_bulldozers" in OPTIONS), see UnitsManager_GetTargetPosition(). The original game

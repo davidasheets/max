@@ -120,7 +120,6 @@ void GameConfigMenu::Init() {
     ini_eliminate_humans = settings->GetNumericValue("eliminate_humans");
     ini_repair_upgrades = settings->GetNumericValue("repair_upgrades");
     ini_supply_busy_builders = settings->GetNumericValue("supply_busy_builders");
-    ini_bulldozer_pile_fix = settings->GetNumericValue("bulldozer_pile_fix");
     ini_target_clearing_bulldozers = settings->GetNumericValue("target_clearing_bulldozers");
     ini_line_builders_wait = settings->GetNumericValue("line_builders_wait");
     ini_transport_builders = settings->GetNumericValue("transport_builders");
@@ -939,7 +938,6 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("eliminate_humans", ini_eliminate_humans);
     settings->SetNumericValue("repair_upgrades", ini_repair_upgrades);
     settings->SetNumericValue("supply_busy_builders", ini_supply_busy_builders);
-    settings->SetNumericValue("bulldozer_pile_fix", ini_bulldozer_pile_fix);
     settings->SetNumericValue("target_clearing_bulldozers", ini_target_clearing_bulldozers);
     settings->SetNumericValue("line_builders_wait", ini_line_builders_wait);
     settings->SetNumericValue("transport_builders", ini_transport_builders);

@@ -23,6 +23,7 @@
 #define CONSTRUCTORSERIES_HPP
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -62,6 +63,12 @@ void ConstructorSeries_Begin(UnitInfo* unit, ResourceID unit_type, int32_t build
  * the unit has no series.
  */
 [[nodiscard]] std::vector<SeriesSite> ConstructorSeries_GetRemainingSites(const UnitInfo* unit);
+
+/* item 241: the last site of the unit's series, none when it has no series */
+[[nodiscard]] std::optional<SeriesSite> ConstructorSeries_GetLastSite(const UnitInfo* unit);
+
+/* item 241: the \p sites (a chained line, BuilderSeries_GetChainLine) follow the unit's series */
+void ConstructorSeries_Append(const UnitInfo* unit, const std::vector<SeriesSite>& sites);
 
 /* the series of the unit ends (an order of the player, the unit is lost, ...) */
 void ConstructorSeries_End(const UnitInfo* unit);

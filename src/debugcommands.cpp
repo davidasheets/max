@@ -113,7 +113,6 @@ const std::vector<DebugCommands_Rule>& DebugCommands_Rules() {
     static const std::vector<DebugCommands_Rule> rules = {
         {"REPAIR_UPGRADES", RepairUpgrade_SetOn, RepairUpgrade_IsOn},
         {"SUPPLY_BUSY_BUILDERS", BuilderSupply_SetOn, BuilderSupply_IsOn},
-        {"BULLDOZER_PILE_FIX", BulldozerFix_SetOn, BulldozerFix_IsOn},
         {"TARGET_CLEARING_BULLDOZERS", ClearingTarget_SetOn, ClearingTarget_IsOn},
         {"LINE_BUILDERS_WAIT", LineBuilders_SetOn, LineBuilders_IsOn},
         {"TRANSPORT_BUILDERS", TransportBuilders_SetOn, TransportBuilders_IsOn},

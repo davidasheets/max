@@ -1824,8 +1824,6 @@ class RulesModel : public SettingsPagesModel {
                 {SETTINGS_TEXT(dea5),
                  {SettingsRow_Switch("supply_busy_builders", 1, SETTINGS_TEXT(d7cb), SETTINGS_TEXT(d7cc), -1, nullptr,
                                      GROUP_RULES),
-                  SettingsRow_Switch("bulldozer_pile_fix", 1, SETTINGS_TEXT(d7cd), SETTINGS_TEXT(d7ce), -1, nullptr,
-                                     GROUP_RULES),
                   SettingsRow_Switch("target_clearing_bulldozers", 1, SETTINGS_TEXT(de30), SETTINGS_TEXT(de31), -1,
                                      nullptr, GROUP_RULES),
                   SettingsRow_Switch("line_builders_wait", 1, SETTINGS_TEXT(de32), SETTINGS_TEXT(de33), -1, nullptr,
@@ -2008,7 +2006,6 @@ public:
         if (!rules_locked) {
             RepairUpgrade_SetOn(GetSetting("repair_upgrades") != 0);
             BuilderSupply_SetOn(GetSetting("supply_busy_builders") != 0);
-            BulldozerFix_SetOn(GetSetting("bulldozer_pile_fix") != 0);
             ClearingTarget_SetOn(GetSetting("target_clearing_bulldozers") != 0);
             LineBuilders_SetOn(GetSetting("line_builders_wait") != 0);
             TransportBuilders_SetOn(GetSetting("transport_builders") != 0);

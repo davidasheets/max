@@ -1249,22 +1249,6 @@
 			"es-ES": "Sí: la materia prima puede ir a un constructor que trabaja y venir de él, que se queda con lo que necesita para terminar.",
 			"ru-RU": "Да: сырье может поступать к строителю во время работы и забираться у него, он оставляет себе нужное для завершения."
 		},
-		"d7cd": {
-			"en-US": "Bulldozer pile fix",
-			"fr-FR": "Correction bulldozer",
-			"de-DE": "Bulldozer-Korrektur",
-			"it-IT": "Correzione bulldozer",
-			"es-ES": "Arreglo excavadora",
-			"ru-RU": "Исправ. бульдозера"
-		},
-		"d7ce": {
-			"en-US": "Yes: clearing large debris collects that pile only. No: as in the original, small debris next to it too.",
-			"fr-FR": "Oui : dégager de gros débris ne ramasse que ce tas. Non : comme dans l'original, les petits débris voisins aussi.",
-			"de-DE": "Ja: Das Räumen großer Trümmer sammelt nur diesen Haufen. Nein: wie im Original auch kleine Trümmer daneben.",
-			"it-IT": "Sì: sgomberare grandi detriti raccoglie solo quel mucchio. No: come nell'originale, anche i piccoli detriti accanto.",
-			"es-ES": "Sí: despejar escombros grandes recoge solo ese montón. No: como en el original, también los escombros pequeños de al lado.",
-			"ru-RU": "Да: расчистка крупных обломков собирает только эту кучу. Нет: как в оригинале, еще и мелкие обломки рядом."
-		},
 		"de30": {
 			"en-US": "Hit clearing bulldozers",
 			"fr-FR": "Attaquer bulldozers déblayant",
@@ -15984,6 +15968,38 @@
 			"it-IT": "Sentinella edifici",
 			"es-ES": "Centinela edificios",
 			"ru-RU": "Дозор: здания"
+		},
+		"e241": {
+			"en-US": "Cont",
+			"fr-FR": "Cont",
+			"de-DE": "Weiter",
+			"it-IT": "Cont",
+			"es-ES": "Cont",
+			"ru-RU": "Прод."
+		},
+		"e242": {
+			"en-US": "Pick the end of the next line. Shift keeps it and picks more, a right click ends.",
+			"fr-FR": "Choisissez la fin de la ligne suivante. Maj la garde et en choisit d'autres, un clic droit termine.",
+			"de-DE": "Ende der nächsten Linie wählen. Umschalt behält sie und wählt weitere, ein Rechtsklick beendet.",
+			"it-IT": "Scegli la fine della linea successiva. Maiusc la tiene e ne sceglie altre, un clic destro termina.",
+			"es-ES": "Elige el final de la siguiente línea. Mayús la conserva y elige más, un clic derecho termina.",
+			"ru-RU": "Выберите конец следующей линии. Shift сохраняет её и выбирает ещё, правый щелчок завершает."
+		},
+		"e243": {
+			"en-US": "%i more lines added to the series.",
+			"fr-FR": "%i lignes de plus ajoutées à la série.",
+			"de-DE": "%i weitere Linien zur Serie hinzugefügt.",
+			"it-IT": "%i linee in più aggiunte alla serie.",
+			"es-ES": "%i líneas más añadidas a la serie.",
+			"ru-RU": "В серию добавлено линий: %i."
+		},
+		"e244": {
+			"en-US": "No lines added to the series.",
+			"fr-FR": "Aucune ligne ajoutée à la série.",
+			"de-DE": "Keine Linien zur Serie hinzugefügt.",
+			"it-IT": "Nessuna linea aggiunta alla serie.",
+			"es-ES": "No se añadieron líneas a la serie.",
+			"ru-RU": "Линии в серию не добавлены."
 		},
 		"df42": {
 			"en-US": "Sentry both",

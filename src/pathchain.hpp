@@ -22,6 +22,7 @@
 #ifndef PATHCHAIN_HPP
 #define PATHCHAIN_HPP
 
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -52,6 +53,16 @@ void PathChain_End(const UnitInfo* unit);
 
 /* the first square of the line from the end \p from to \p to: one step from \p from towards \p to */
 [[nodiscard]] Point PathChain_GetLineStart(Point from, Point to);
+
+/* item 241: the end of the last line the engineer has to build (its chain's last end, or the end of the line it builds
+ * now when it has no chain); none when it builds no line
+ */
+[[nodiscard]] std::optional<Point> PathChain_GetLastEnd(const UnitInfo* unit);
+
+/* item 241: the lines that end at \p ends follow the engineer's work: added to its chain, or a chain is started with
+ * the line it builds now as its first line (its building type and build rate)
+ */
+void PathChain_Append(UnitInfo* unit, const std::vector<Point>& ends);
 
 void PathChain_Tick();
 

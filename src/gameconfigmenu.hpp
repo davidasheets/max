@@ -226,7 +226,6 @@ public:
     uint8_t ini_eliminate_humans;
     uint8_t ini_repair_upgrades;
     uint8_t ini_supply_busy_builders;
-    uint8_t ini_bulldozer_pile_fix;
     uint8_t ini_target_clearing_bulldozers;
     uint8_t ini_line_builders_wait;
     uint8_t ini_transport_builders;

@@ -783,6 +783,27 @@ bool BuildingSets_IsActive(const UnitInfo* unit) {
                        [unit](const ActiveJob& job) { return job.unit_id == unit->GetId(); });
 }
 
+std::vector<BuildingSetSite> BuildingSets_GetRemainingSites(const UnitInfo* unit) {
+    std::vector<BuildingSetSite> sites;
+
+    if (!unit) {
+        return sites;
+    }
+
+    for (const ActiveJob& job : BuildingSets_Jobs) {
+        if (job.unit_id == unit->GetId()) {
+            for (size_t i = job.index; i < job.queue.size(); ++i) {
+                const PlannedBuild& item = job.queue[i];
+                const int32_t size = (ResourceManager_GetUnit(item.unit_type).GetFlags() & BUILDING) ? 2 : 1;
+
+                sites.push_back({item.x, item.y, size});
+            }
+        }
+    }
+
+    return sites;
+}
+
 void BuildingSets_Tick() {
     if (GameManager_GameState == GAME_STATE_9_END_TURN) {
         return;

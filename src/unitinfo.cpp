@@ -3863,11 +3863,11 @@ static void UnitInfo_ForEachDebris(int32_t grid_x, int32_t grid_y, ResourceID ru
     }
 }
 
-/* The square the 2x2 squares of a large debris pile are counted from: the bulldozer's square in the original game, the
- * pile's own square with the rule of repairupgrade.hpp.
+/* The square the 2x2 squares of a large debris pile are counted from: the pile's own square (#238; the original game
+ * counted from the bulldozer's square, which also swept up small debris next to the pile).
  */
 static Point UnitInfo_GetDebrisOrigin(Point bulldozer_square, const UnitInfo* rubble) {
-    if (rubble && BulldozerFix_IsOn()) {
+    if (rubble) {
         return Point(rubble->grid_x, rubble->grid_y);
     }
 

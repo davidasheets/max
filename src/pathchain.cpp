@@ -253,6 +253,47 @@ void PathChain_Begin(UnitInfo* unit, ResourceID unit_type, int32_t build_rate, P
     }
 }
 
+std::optional<Point> PathChain_GetLastEnd(const UnitInfo* unit) {
+    if (!unit) {
+        return std::nullopt;
+    }
+
+    for (const Chain& chain : PathChain_List) {
+        if (chain.unit_id == unit->GetId() && !chain.ends.empty()) {
+            return chain.ends.back();
+        }
+    }
+
+    if (unit->GetOrder() == ORDER_BUILD && unit->path != nullptr) {
+        return Point(unit->move_to_grid_x, unit->move_to_grid_y);
+    }
+
+    return std::nullopt;
+}
+
+void PathChain_Append(UnitInfo* unit, const std::vector<Point>& ends) {
+    if (!unit || ends.empty()) {
+        return;
+    }
+
+    for (Chain& chain : PathChain_List) {
+        if (chain.unit_id == unit->GetId()) {
+            chain.ends.insert(chain.ends.end(), ends.begin(), ends.end());
+
+            SDL_Log("Path chain: unit %i continues with %i more lines.", unit->GetId(),
+                    static_cast<int32_t>(ends.size()));
+
+            return;
+        }
+    }
+
+    const std::optional<Point> end = PathChain_GetLastEnd(unit);
+
+    if (end && unit->GetBuildList().GetCount() > 0) {
+        PathChain_Begin(unit, *unit->GetBuildList()[0], unit->GetBuildRate(), *end, ends);
+    }
+}
+
 bool PathChain_IsActive(const UnitInfo* unit) {
     return std::any_of(PathChain_List.begin(), PathChain_List.end(),
                        [unit](const Chain& chain) { return chain.unit_id == unit->GetId(); });

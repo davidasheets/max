@@ -243,6 +243,29 @@ bool ConstructorSeries_IsActive(const UnitInfo* unit) {
                        [unit](const Series& series) { return series.unit_id == unit->GetId(); });
 }
 
+std::optional<SeriesSite> ConstructorSeries_GetLastSite(const UnitInfo* unit) {
+    for (const Series& series : ConstructorSeries_List) {
+        if (series.unit_id == unit->GetId() && !series.sites.empty()) {
+            return series.sites.back();
+        }
+    }
+
+    return std::nullopt;
+}
+
+void ConstructorSeries_Append(const UnitInfo* unit, const std::vector<SeriesSite>& sites) {
+    for (Series& series : ConstructorSeries_List) {
+        if (series.unit_id == unit->GetId()) {
+            series.sites.insert(series.sites.end(), sites.begin(), sites.end());
+
+            SDL_Log("Constructor series: unit %i continues with %i more sites.", unit->GetId(),
+                    static_cast<int32_t>(sites.size()));
+
+            return;
+        }
+    }
+}
+
 std::vector<SeriesSite> ConstructorSeries_GetRemainingSites(const UnitInfo* unit) {
     for (const Series& series : ConstructorSeries_List) {
         if (series.unit_id == unit->GetId()) {

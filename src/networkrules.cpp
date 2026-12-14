@@ -32,7 +32,6 @@ const std::vector<NetworkRuleField>& NetworkRules_GetFields() {
                                                          {"eliminate_humans", 0, 1},
                                                          {"repair_upgrades", 0, 1},
                                                          {"supply_busy_builders", 0, 1},
-                                                         {"bulldozer_pile_fix", 0, 1},
                                                          {"target_clearing_bulldozers", 0, 1},
                                                          {"line_builders_wait", 0, 1},
                                                          {"transport_builders", 0, 1},

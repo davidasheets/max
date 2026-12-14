@@ -21,6 +21,7 @@
 
 #include "waypoints.hpp"
 
+#include <algorithm>
 #include <map>
 #include <nlohmann/json.hpp>
 
@@ -67,6 +68,33 @@ void Waypoints_Add(const UnitInfo* unit, Point destination) {
     }
 
     queue.push_back(destination);
+}
+
+bool Waypoints_Toggle(const UnitInfo* unit, Point destination) {
+    if (!unit) {
+        return false;
+    }
+
+    const auto it = Waypoints_Queues.find(static_cast<uint16_t>(unit->GetId()));
+
+    if (it != Waypoints_Queues.end()) {
+        auto& queue = it->second;
+        const auto point = std::find(queue.begin(), queue.end(), destination);
+
+        if (point != queue.end()) {
+            queue.erase(point);
+
+            if (queue.empty()) {
+                Waypoints_Queues.erase(it);
+            }
+
+            return false;
+        }
+    }
+
+    Waypoints_Add(unit, destination);
+
+    return true;
 }
 
 void Waypoints_Clear(const UnitInfo* unit) {

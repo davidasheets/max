@@ -68,6 +68,17 @@ bool BuildingSets_Begin(UnitInfo* unit, const BuildingSet& set, int32_t build_ra
 void BuildingSets_End(const UnitInfo* unit);
 [[nodiscard]] bool BuildingSets_IsActive(const UnitInfo* unit);
 
+/* item 245: the buildings the unit's building set still has to start (upper left square, 1 or 2 squares wide), not the
+ * one it builds now; empty when the unit has no set under way
+ */
+struct BuildingSetSite {
+    int32_t x;
+    int32_t y;
+    int32_t size;
+};
+
+[[nodiscard]] std::vector<BuildingSetSite> BuildingSets_GetRemainingSites(const UnitInfo* unit);
+
 /* Advances active building-set jobs each game tick. */
 void BuildingSets_Tick();
 

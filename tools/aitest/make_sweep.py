@@ -20,7 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 
 PLANETS = ["%s_%d" % (kind, n) for kind in ("SNOW", "CRATER", "GREEN", "DESERT") for n in range(1, 7)]
 PRESETS = ["Balanced", "Expansion", "Industry", "Turtle", "Large Map", "Fortress", "Early Economy"]
-RULES = ["repair_upgrades", "supply_busy_builders", "bulldozer_pile_fix", "target_clearing_bulldozers",
+RULES = ["repair_upgrades", "supply_busy_builders", "target_clearing_bulldozers",
          "line_builders_wait", "transport_builders", "factory_keeps_progress", "mining_spare_capacity"]
 
 

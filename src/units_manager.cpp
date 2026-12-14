@@ -62,6 +62,7 @@
 #include "researchmenu.hpp"
 #include "resource_manager.hpp"
 #include "sentryfire.hpp"
+#include "seriescont.hpp"
 #include "settings.hpp"
 #include "smartlist.hpp"
 #include "sound_manager.hpp"
@@ -166,6 +167,7 @@ static void UnitsManager_Popup_OnClick_AutoSupply(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_AutoScout(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_PerformFollow(UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_Follow(ButtonID bid, UnitInfo* unit);
+static void UnitsManager_Popup_OnClick_SeriesCont(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_StopAttack(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_BuildingSentry(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_Rally(ButtonID bid, UnitInfo* unit);
@@ -860,6 +862,20 @@ void UnitsManager_Popup_InitCommons(UnitInfo* unit, struct PopupButtons* buttons
         UnitsManager_RegisterButton(buttons, unit->follow_target_id != Follow_NoTarget || unit->follow_pick, _(dde7),
                                     'F', &UnitsManager_Popup_OnClick_Follow);
     }
+
+    /* item 241: Cont continues the series of a builder at work with more lines, pressed while they are picked; N is
+     * free in the builders' popups, the button is mostly for the mouse
+     */
+    if (buttons->popup_count < UNITINFO_MAX_POPUP_BUTTON_COUNT && SeriesCont_IsButtonAvailable(unit)) {
+        UnitsManager_RegisterButton(buttons, SeriesCont_IsPicking(unit), _(e241), 'N',
+                                    &UnitsManager_Popup_OnClick_SeriesCont);
+    }
+}
+
+void UnitsManager_Popup_OnClick_SeriesCont(ButtonID bid, UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+
+    SeriesCont_PopupClick(unit);
 }
 
 void UnitsManager_Popup_OnClick_Follow(ButtonID bid, UnitInfo* unit) {

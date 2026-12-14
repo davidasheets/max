@@ -421,10 +421,9 @@ the rule off resets them.
 
 In the original game a bulldozer clearing large (2x2) debris collects the 2x2 squares that start at its own square
 and go right and down. When it stands on another square of the pile than the upper left one, that also sweeps up small
-debris lying next to the pile. With "Bulldozer pile fix" set to Yes in the Rules dialog (`bulldozer_pile_fix` in
-`OPTIONS`, 1 by default for new games) it collects the squares of the pile only. The overflow warning and the clearing
-line of the unit info window show what will actually be collected. Kept in the save files; campaign and
-scenario games use the original rule, older custom saves start with the default.
+debris lying next to the pile. In this port it collects the squares of the pile only, in every game (#238; it was the
+rule "Bulldozer pile fix" before). The overflow warning and the clearing line of the unit info window show what will
+actually be collected.
 
 ### Hit clearing bulldozers
 
@@ -1038,7 +1037,6 @@ with the game.
 | Units and buildings | Factories keep progress | `factory_keeps_progress` (game, 1) | see Factories keep progress |
 | Units and buildings | Use spare mining | `mining_spare_capacity` (game, 1) | see Use spare mining |
 | Builders | Supply busy builders | `supply_busy_builders` (game, 1) | see Material for builders at work |
-| Builders | Bulldozer pile fix | `bulldozer_pile_fix` (game, 1) | see Bulldozer pile fix |
 | Builders | Hit clearing bulldozers | `target_clearing_bulldozers` (game, 1) | see Hit clearing bulldozers |
 | Builders | Line builders wait | `line_builders_wait` (game, 1) | see Line builders wait |
 | Builders | Pick up builders | `transport_builders` (game, 1) | see Pick up builders |
@@ -1787,6 +1785,18 @@ adds the sites of the line, and the next line starts with the site next to the l
 green. The click without Shift picks the last line, and the constructor builds all the sites of all the lines one after
 the other as one series (kept in saves like any series).
 
+### Cont: more lines for a builder at work
+
+An engineer building a line or a square (or a chain of lines) and a constructor building a series have the button Cont in
+their menu (#241, key N). It picks more lines that follow the builder's work, with the building and the build rate of
+its series: the first line starts at the end of the last line the engineer has to build (for a constructor, next to the
+last site of its series), along x or y towards the mouse. The line the mouse picks is framed in green, a picked line twice;
+the no-go cursor shows where no line can be picked (for a constructor, a site of the line is blocked). Shift + click keeps
+the line and the next one starts at its end; a click without Shift, or a right click, adds the lines picked so far to the
+builder's work and ends the picking. A click again on the end of the last picked line takes it out. Esc, Cont again or
+selecting another unit cancels. The builder goes on with its work meanwhile, and builds the new lines after its own. It
+needs the switch of Chained Path builds (engineers) or of Constructor series (constructors); not in network games.
+
 ### Move units button
 
 The Move units button (`move_units_button`, on by default, not in network games) adds a button labelled Move, made like the End Turn button too, left of the
@@ -1929,6 +1939,10 @@ reached yet, one dashed yellow frame for each square; for a constructor with a s
 site that it has not started. They are drawn only while you pick, are a dimmer variant of the yellow dashed tape (no black
 frame), and go with the pick. The switch `show_other_build_lines` (Displays, Status marks, on by default) turns them off.
 
+When you select a builder that works on a series, what it still has to build is drawn in dashed green frames, at any time
+and whatever that switch (#245): the squares of the line or square of an engineer, the sites of a constructor series still
+to come and the buildings of a building set it has not started.
+
 ### Key list
 
 A scrolling list of every key of the game with its current key, in the groups Map, Game, Units and Displays: the fixed keys
@@ -1943,8 +1957,8 @@ it; Done, Enter or Esc close it. The keys are read from the settings each time i
 ### Shift waypoints
 
 With Shift movement waypoints (`shift_waypoints`, Controls, Moves, on by default), Shift + click on the map gives the
-selected unit one more move destination after the ones it has. The unit drives the legs one after the other, and while
-it is selected the chained path is drawn. The waypoints are kept in the save ("waypoints" in its extension block); any
+selected unit one more move destination after the ones it has; Shift + click on one of its destinations takes it out
+again (#240). The unit drives the legs one after the other, and while it is selected the chained path is drawn. The waypoints are kept in the save ("waypoints" in its extension block); any
 other order ends them.
 
 ### Fast computer turns
