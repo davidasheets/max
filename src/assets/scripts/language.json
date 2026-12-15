@@ -16401,6 +16401,214 @@
 			"es-ES": "Sus unidades que solo esperan en la línea (inactivas, en centinela, unidades automáticas entre trabajos) se apartan 1 o 2 casillas, fuera del resto de la línea, y el constructor las espera. Los constructores trabajando, las excavadoras despejando y las unidades enemigas nunca se mueven.",
 			"ru-RU": "Ваши юниты, которые просто ждут на линии (без дела, в дозоре, автоюниты между заданиями), отходят на 1–2 клетки, в сторону от остальной линии, и строитель их ждёт. Работающие строители, расчищающие бульдозеры и вражеские юниты никогда не сдвигаются."
 		},
+		"e278": {
+			"en-US": "Bug Reports",
+			"fr-FR": "Rapports de bogue",
+			"de-DE": "Fehlerberichte",
+			"it-IT": "Segnalazioni di errore",
+			"es-ES": "Informes de error",
+			"ru-RU": "Отчёты об ошибках"
+		},
+		"e279": {
+			"en-US": "Reports",
+			"fr-FR": "Rapports",
+			"de-DE": "Berichte",
+			"it-IT": "Rapporti",
+			"es-ES": "Informes",
+			"ru-RU": "Отчёты"
+		},
+		"e27a": {
+			"en-US": "Delete",
+			"fr-FR": "Supprimer",
+			"de-DE": "Löschen",
+			"it-IT": "Elimina",
+			"es-ES": "Borrar",
+			"ru-RU": "Удалить"
+		},
+		"e27b": {
+			"en-US": "Mark",
+			"fr-FR": "Marquer",
+			"de-DE": "Markieren",
+			"it-IT": "Segna",
+			"es-ES": "Marcar",
+			"ru-RU": "Отметить"
+		},
+		"e27c": {
+			"en-US": "Screen",
+			"fr-FR": "Écran",
+			"de-DE": "Bild",
+			"it-IT": "Schermo",
+			"es-ES": "Pantalla",
+			"ru-RU": "Экран"
+		},
+		"e27d": {
+			"en-US": "Marked",
+			"fr-FR": "Marqués",
+			"de-DE": "Markiert",
+			"it-IT": "Segnati",
+			"es-ES": "Marcados",
+			"ru-RU": "Метки"
+		},
+		"e27e": {
+			"en-US": "Info",
+			"fr-FR": "Infos",
+			"de-DE": "Info",
+			"it-IT": "Info",
+			"es-ES": "Info",
+			"ru-RU": "Инфо"
+		},
+		"e27f": {
+			"en-US": "Log",
+			"fr-FR": "Journal",
+			"de-DE": "Log",
+			"it-IT": "Log",
+			"es-ES": "Registro",
+			"ru-RU": "Журнал"
+		},
+		"e280": {
+			"en-US": "Settings",
+			"fr-FR": "Réglages",
+			"de-DE": "Einstell.",
+			"it-IT": "Opzioni",
+			"es-ES": "Ajustes",
+			"ru-RU": "Настр."
+		},
+		"e281": {
+			"en-US": "Folder",
+			"fr-FR": "Dossier",
+			"de-DE": "Ordner",
+			"it-IT": "Cartella",
+			"es-ES": "Carpeta",
+			"ru-RU": "Папка"
+		},
+		"e282": {
+			"en-US": "No bug reports yet. On the map, the Bug report key (F12 unless changed in the Keys dialog) makes one.",
+			"fr-FR": "Aucun rapport de bogue pour l'instant. Sur la carte, la touche Rapport de bogue (F12 sauf si elle a été changée dans la fenêtre Touches) en crée un.",
+			"de-DE": "Noch keine Fehlerberichte. Auf der Karte erstellt die Fehlerbericht-Taste (F12, falls nicht im Tasten-Dialog geändert) einen.",
+			"it-IT": "Nessuna segnalazione per ora. Sulla mappa il tasto Segnalazione errore (F12 se non è stato cambiato nella finestra Tasti) ne crea una.",
+			"es-ES": "Aún no hay informes de error. En el mapa, la tecla Informe de error (F12 salvo que se cambie en el diálogo Teclas) crea uno.",
+			"ru-RU": "Отчётов об ошибках пока нет. На карте клавиша отчёта об ошибке (F12, если не изменена в окне клавиш) создаёт отчёт."
+		},
+		"e283": {
+			"en-US": "This report has no picture.",
+			"fr-FR": "Ce rapport n'a pas d'image.",
+			"de-DE": "Dieser Bericht hat kein Bild.",
+			"it-IT": "Questa segnalazione non ha un'immagine.",
+			"es-ES": "Este informe no tiene imagen.",
+			"ru-RU": "В этом отчёте нет изображения."
+		},
+		"e284": {
+			"en-US": "Bug report %s will be deleted with all its files. Delete it?",
+			"fr-FR": "Le rapport de bogue %s sera supprimé avec tous ses fichiers. Le supprimer ?",
+			"de-DE": "Fehlerbericht %s wird mit allen seinen Dateien gelöscht. Löschen?",
+			"it-IT": "La segnalazione %s verrà eliminata con tutti i suoi file. Eliminarla?",
+			"es-ES": "El informe de error %s se borrará con todos sus archivos. ¿Borrarlo?",
+			"ru-RU": "Отчёт об ошибке %s будет удалён со всеми файлами. Удалить?"
+		},
+		"e286": {
+			"en-US": "%d marked bug reports will be deleted with all their files. Delete them?",
+			"fr-FR": "%d rapports de bogue marqués seront supprimés avec tous leurs fichiers. Les supprimer ?",
+			"de-DE": "%d markierte Fehlerberichte werden mit allen ihren Dateien gelöscht. Löschen?",
+			"it-IT": "%d segnalazioni segnate verranno eliminate con tutti i loro file. Eliminarle?",
+			"es-ES": "Se borrarán %d informes de error marcados con todos sus archivos. ¿Borrarlos?",
+			"ru-RU": "Отмеченные отчёты (%d) будут удалены со всеми файлами. Удалить?"
+		},
+		"e287": {
+			"en-US": "This report has no game file to load.",
+			"fr-FR": "Ce rapport n'a pas de fichier de partie à charger.",
+			"de-DE": "Dieser Bericht hat keine Spieldatei zum Laden.",
+			"it-IT": "Questa segnalazione non ha un file di partita da caricare.",
+			"es-ES": "Este informe no tiene archivo de partida para cargar.",
+			"ru-RU": "В этом отчёте нет файла игры для загрузки."
+		},
+		"e288": {
+			"en-US": "%d marked",
+			"fr-FR": "%d marqués",
+			"de-DE": "%d markiert",
+			"it-IT": "%d segnati",
+			"es-ES": "%d marcados",
+			"ru-RU": "отмечено: %d"
+		},
+		"e289": {
+			"en-US": "turn %d",
+			"fr-FR": "tour %d",
+			"de-DE": "Runde %d",
+			"it-IT": "turno %d",
+			"es-ES": "turno %d",
+			"ru-RU": "ход %d"
+		},
+		"e28a": {
+			"en-US": "(from a crash)",
+			"fr-FR": "(après un plantage)",
+			"de-DE": "(nach einem Absturz)",
+			"it-IT": "(da un crash)",
+			"es-ES": "(tras un fallo)",
+			"ru-RU": "(после сбоя)"
+		},
+		"e28b": {
+			"en-US": "Marked: %d units, %d squares. Game file: %s",
+			"fr-FR": "Marqués : %d unités, %d cases. Partie : %s",
+			"de-DE": "Markiert: %d Einheiten, %d Felder. Spiel: %s",
+			"it-IT": "Segnati: %d unità, %d caselle. Partita: %s",
+			"es-ES": "Marcados: %d unidades, %d casillas. Partida: %s",
+			"ru-RU": "Отмечено: юнитов %d, клеток %d. Игра: %s"
+		},
+		"e28c": {
+			"en-US": "The folder could not be opened:\n%s",
+			"fr-FR": "Le dossier n'a pas pu être ouvert :\n%s",
+			"de-DE": "Der Ordner konnte nicht geöffnet werden:\n%s",
+			"it-IT": "Impossibile aprire la cartella:\n%s",
+			"es-ES": "No se pudo abrir la carpeta:\n%s",
+			"ru-RU": "Не удалось открыть папку:\n%s"
+		},
+		"e28d": {
+			"en-US": "The game file of this report cannot be loaded: it is damaged or of a version this game cannot read.",
+			"fr-FR": "Le fichier de partie de ce rapport ne peut pas être chargé : il est endommagé ou d'une version que ce jeu ne lit pas.",
+			"de-DE": "Die Spieldatei dieses Berichts kann nicht geladen werden: Sie ist beschädigt oder von einer Version, die dieses Spiel nicht lesen kann.",
+			"it-IT": "Il file di partita di questa segnalazione non può essere caricato: è danneggiato o di una versione che questo gioco non legge.",
+			"es-ES": "El archivo de partida de este informe no se puede cargar: está dañado o es de una versión que este juego no puede leer.",
+			"ru-RU": "Файл игры этого отчёта нельзя загрузить: он повреждён или его версию эта игра не читает."
+		},
+		"e28e": {
+			"en-US": "Bug report %s: the game stands still. Click units or squares on the map to mark them for the report, click again to take a mark off; Shift + click marks the square under a unit. Enter goes on to the description, Esc cancels the report.",
+			"fr-FR": "Rapport de bogue %s : le jeu est arrêté. Cliquez sur des unités ou des cases de la carte pour les marquer pour le rapport, cliquez à nouveau pour enlever une marque ; Maj + clic marque la case sous une unité. Entrée passe à la description, Échap annule le rapport.",
+			"de-DE": "Fehlerbericht %s: Das Spiel steht still. Klicken Sie Einheiten oder Felder auf der Karte an, um sie für den Bericht zu markieren, ein weiterer Klick nimmt die Markierung weg; Umschalt + Klick markiert das Feld unter einer Einheit. Eingabe führt zur Beschreibung, Esc bricht den Bericht ab.",
+			"it-IT": "Segnalazione %s: il gioco è fermo. Clicca su unità o caselle della mappa per segnarle per la segnalazione, clicca di nuovo per togliere un segno; Maiusc + clic segna la casella sotto un'unità. Invio passa alla descrizione, Esc annulla la segnalazione.",
+			"es-ES": "Informe de error %s: el juego está detenido. Haga clic en unidades o casillas del mapa para marcarlas para el informe, otro clic quita la marca; Mayús + clic marca la casilla bajo una unidad. Intro pasa a la descripción, Esc cancela el informe.",
+			"ru-RU": "Отчёт об ошибке %s: игра стоит. Щёлкайте по юнитам или клеткам карты, чтобы отметить их для отчёта, повторный щелчок снимает метку; Shift + щелчок отмечает клетку под юнитом. Enter — к описанию, Esc отменяет отчёт."
+		},
+		"e28f": {
+			"en-US": "Describe what went wrong (it may stay empty). Enter goes to the next line, OK saves the report.",
+			"fr-FR": "Décrivez ce qui ne va pas (peut rester vide). Entrée passe à la ligne suivante, OK enregistre le rapport.",
+			"de-DE": "Beschreiben Sie, was schiefging (darf leer bleiben). Eingabe geht zur nächsten Zeile, OK speichert den Bericht.",
+			"it-IT": "Descrivi cosa è andato storto (può restare vuoto). Invio passa alla riga successiva, OK salva la segnalazione.",
+			"es-ES": "Describa qué salió mal (puede quedar vacío). Intro pasa a la línea siguiente, Aceptar guarda el informe.",
+			"ru-RU": "Опишите, что пошло не так (можно оставить пустым). Enter — следующая строка, OK сохраняет отчёт."
+		},
+		"e290": {
+			"en-US": "The bug report was cancelled.",
+			"fr-FR": "Le rapport de bogue a été annulé.",
+			"de-DE": "Der Fehlerbericht wurde abgebrochen.",
+			"it-IT": "La segnalazione è stata annullata.",
+			"es-ES": "El informe de error se canceló.",
+			"ru-RU": "Отчёт об ошибке отменён."
+		},
+		"e291": {
+			"en-US": "Mark and describe bug reports",
+			"fr-FR": "Marquer et décrire les rapports",
+			"de-DE": "Fehlerberichte markieren und beschreiben",
+			"it-IT": "Segna e descrivi le segnalazioni",
+			"es-ES": "Marcar y describir informes",
+			"ru-RU": "Отметки и описание в отчётах"
+		},
+		"e292": {
+			"en-US": "The Bug report key stops the game until the report is saved: click units and squares on the map to mark them, then type a description. Both go into info.txt, the map with the marks into marks.bmp. Off, the key saves the report at once. Not in network games.",
+			"fr-FR": "La touche Rapport de bogue arrête le jeu jusqu'à l'enregistrement du rapport : cliquez sur des unités et des cases de la carte pour les marquer, puis tapez une description. Les deux vont dans info.txt, la carte avec les marques dans marks.bmp. Désactivé, la touche enregistre le rapport aussitôt. Pas en partie réseau.",
+			"de-DE": "Die Fehlerbericht-Taste hält das Spiel an, bis der Bericht gespeichert ist: Klicken Sie Einheiten und Felder auf der Karte an, um sie zu markieren, und tippen Sie dann eine Beschreibung. Beides kommt in info.txt, die Karte mit den Markierungen in marks.bmp. Aus speichert die Taste den Bericht sofort. Nicht in Netzwerkspielen.",
+			"it-IT": "Il tasto Segnalazione errore ferma il gioco finché la segnalazione non è salvata: clicca su unità e caselle della mappa per segnarle, poi scrivi una descrizione. Entrambe finiscono in info.txt, la mappa con i segni in marks.bmp. Disattivato, il tasto salva subito la segnalazione. Non nelle partite in rete.",
+			"es-ES": "La tecla Informe de error detiene el juego hasta guardar el informe: haga clic en unidades y casillas del mapa para marcarlas y luego escriba una descripción. Ambas van a info.txt, el mapa con las marcas a marks.bmp. Desactivado, la tecla guarda el informe al momento. No en partidas en red.",
+			"ru-RU": "Клавиша отчёта об ошибке останавливает игру, пока отчёт не сохранён: щёлкайте по юнитам и клеткам карты, чтобы отметить их, затем введите описание. Всё это попадает в info.txt, карта с метками — в marks.bmp. Если выключено, клавиша сразу сохраняет отчёт. Не в сетевых играх."
+		},
 		"e246": {
 			"en-US": "%s: %i units set to %s.",
 			"fr-FR": "%s : %i unités mises sur %s.",

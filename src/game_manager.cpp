@@ -8948,7 +8948,7 @@ void GameManager_ProcessKey() {
         const bool is_bug_report_key_active = Hotkeys_IsActive(HOTKEY_BUG_REPORT);
 
         if (is_bug_report_key_active && !was_bug_report_key_active && BugReport_IsAvailable()) {
-            BugReport_Create();
+            BugReport_Create(true);
         }
 
         was_bug_report_key_active = is_bug_report_key_active;

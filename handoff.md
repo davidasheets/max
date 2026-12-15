@@ -198,7 +198,7 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - Open lead for later: the explore task's requests are not built (priority of its TaskObtainUnits/TaskCreateUnit,
   the light vehicle plant busy); p232_keep is the test to rerun.
 
-## 6. Open items (ROADMAP "Planned work sets"); next in the planned AI order: 193, then Set P; player-only Sets V, AC, AE, AF safe anytime; AI sets AH, P, Q, R need AI_VERSION raises
+## 6. Open items (ROADMAP "Planned work sets"); next in the planned AI order: 193, then Set P; player-only Sets V, AC, AE safe anytime; AI sets AH, P, Q, R need AI_VERSION raises
 
 - **272 (done 2026-12-13, bug reports 051/052/053):** post-load crash at `0x10` in `SpottedUnit::GetLastPosition` from
   `TaskKillUnit::FindClosestCombatUnit` when `TransporterMap::Search` -> `AiPlayer::UpdateThreatModel` ran `BeginTurn` ->
@@ -276,9 +276,14 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
   - **264** narrow `Combat` message filter to attacks/kills/losses and add `"Radar"` checkbox for radar sightings.
   - **265** switchable #1 lead-change messages for actual total eco-spheres and score (AI overtakes player & player
     takes #1 lead).
-- **Set AF (Bug report tools, player-only):**
-  - **278** a viewer for saved bug reports (show captured info and screenshot, load the game, select and delete).
-  - **279** better bug reports: pause, mark units/buildings and points of interest, type a description before saving.
+- **Set AF (Bug report tools, player-only): done 2026-12-14.**
+  - **278** bugreportmenu.cpp, opened by the Reports button (key 1027) of the Load screen, which takes its slots and
+    buttons down meanwhile (`SaveSlot::Deinit` may now run twice). List, Screen/Marked/Info/Log/Settings views,
+    Folder (`SDL_OpenURL`), Mark/Delete, Load (like an autosave backup, `SaveLoadMenu_SelectSaveFile`). Pure parts in
+    bugreportfolder.cpp with unit tests; report numbers are now the highest + 1. Tried in a game, Folder not tried.
+  - **279** bugreport.cpp `BugReportMarking` (modal loop on the map, marks drawn on a copy of the map window,
+    `marks.bmp`) and `BugReportDescriptionDialog` (5 wrapping lines); info.txt "Units of interest:", "Points of
+    interest:", "Description:" last. Setting `bug_report_marking` (1). Not in network games. Tried in a game.
 - **Set AG (Player turret targeting & sentry badges, player-only): done 2026-12-14.**
   - **275 (bug report 055)** sentrytargets.cpp classes THREAT, SPLIT, UNIT, ARMED, MINING, FACTORY, POWER, OTHER,
     CONNECTOR for units and buildings in one list (sentryfire.cpp `GetEntries`); SPLIT = a connector cutting off at

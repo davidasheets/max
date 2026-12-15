@@ -360,7 +360,15 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
   - the logs and the settings;
   - an `info.txt`.
 
-  It also works during computer turns.
+  It also works during computer turns. With Mark and describe bug reports (#279, Displays, Warnings, on by default; not
+  in network games) the key first stops the game: clicks on the map mark units (yellow frame) and squares (red cross,
+  Shift + click for the square under a unit), Enter goes on to a dialog for a description of up to five lines, Esc or
+  Cancel drops the report. The marked units and squares (with ids, hits and orders, and what stands on the squares) and
+  the description go into `info.txt`, the map with the marks into `marks.bmp`. New reports take the number after the
+  highest one, so the numbers of deleted reports are not used again.
+- **Bug report viewer (#278):** the Reports button of the Load screen (main menu and Files menu) lists the reports,
+  newest first, with their screenshot, the marked map, `info.txt`, the end of the log and the settings; reports can be
+  marked and deleted, their folder opened in the file manager, and the game of a report loaded.
 
 ---
 

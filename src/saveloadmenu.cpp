@@ -31,6 +31,7 @@
 #include "access.hpp"
 #include "ai.hpp"
 #include "autosavemenu.hpp"
+#include "bugreportmenu.hpp"
 #include "button.hpp"
 #include "flicsmgr.hpp"
 #include "game_manager.hpp"
@@ -55,11 +56,12 @@
 
 #define SAVESLOT_MENU_TITLE_COUNT 8
 
-/* arrows, Load, Help, Return or Cancel, Quit, Save and Autosaves */
-static constexpr int32_t SaveLoadMenu_ButtonCount{8};
+/* arrows, Load, Help, Return or Cancel, Quit, Save, Autosaves and Reports */
+static constexpr int32_t SaveLoadMenu_ButtonCount{9};
 
-/* the Autosaves button sits in the row above the slots, left of the title */
+/* the Autosaves button sits in the row above the slots, left of the title, the Reports button (item 278) right of it */
 static constexpr int32_t SaveLoadMenu_AutosavesButtonUlx{120};
+static constexpr int32_t SaveLoadMenu_ReportsButtonUlx{420};
 static constexpr int32_t SaveLoadMenu_TopButtonsUly{6};
 
 class SaveSlot {
@@ -369,6 +371,11 @@ void SaveLoadMenu_Init(const MissionCategory mission_category, SaveSlot* slots, 
         buttons[7] = SaveLoadMenu_CreateButton(
             window->id, SBLNK_UP, SBLNK_DN, WindowManager_ScaleUlx(window, SaveLoadMenu_AutosavesButtonUlx),
             WindowManager_ScaleUly(window, SaveLoadMenu_TopButtonsUly), _(d782), 1026);
+
+        /* the bug reports of the game folder, whose games can be loaded too */
+        buttons[8] = SaveLoadMenu_CreateButton(
+            window->id, SBLNK_UP, SBLNK_DN, WindowManager_ScaleUlx(window, SaveLoadMenu_ReportsButtonUlx),
+            WindowManager_ScaleUly(window, SaveLoadMenu_TopButtonsUly), _(e279), 1027);
     }
 
     win_draw(window->id);
@@ -656,6 +663,42 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
                     }
                 } break;
 
+                case 1027: {
+                    ResourceManager_GetSoundManager().PlaySfx(KCARG0);
+
+                    if (buttons[8]) {
+                        struct SaveFileInfo save_file_info;
+
+                        /* the viewer takes the whole screen: the buttons and slots of this one go meanwhile */
+                        for (int32_t i = 0; i < SaveLoadMenu_ButtonCount; ++i) {
+                            delete buttons[i];
+                            buttons[i] = nullptr;
+                        }
+
+                        for (int32_t i = 0; i < slot_count; ++i) {
+                            slots[i].Deinit();
+                        }
+
+                        if (flc) {
+                            flicsmgr_delete(flc);
+                            SDL_free(flc);
+                            flc = nullptr;
+                        }
+
+                        if (BugReportMenu_Menu(save_file_info)) {
+                            result = SaveLoadMenu_SelectSaveFile(save_file_info, SaveLoadMenu_AutosaveSlot);
+                            exit_loop = true;
+
+                        } else {
+                            SaveLoadMenu_Init(mission_category, slots, slot_count, buttons, &flc, is_saving_allowed,
+                                              SaveLoadMenu_FirstSaveSlotOnPage, true);
+                            save_slot_index = -1;
+                        }
+
+                        MouseWheel_Reset();
+                    }
+                } break;
+
                 case 1024: {
                     ResourceManager_GetSoundManager().PlaySfx(FQUIT);
                     GameManager_GameState = GAME_STATE_3_MAIN_MENU;
@@ -816,6 +859,11 @@ SaveSlot::SaveSlot() {
 SaveSlot::~SaveSlot() { Deinit(); }
 
 void SaveSlot::Deinit() {
+    /* a slot taken down already (the Reports button takes the slots down before the viewer) */
+    if (bid == -1 && !text_edit && !image_up && !image_down) {
+        return;
+    }
+
     WindowInfo window;
     Image* image = new (std::nothrow) Image(ulx, uly, width, height);
 
@@ -833,6 +881,11 @@ void SaveSlot::Deinit() {
     delete image;
     delete[] image_up;
     delete[] image_down;
+
+    bid = -1;
+    text_edit = nullptr;
+    image_up = nullptr;
+    image_down = nullptr;
 }
 
 void SaveSlot::InitTextEdit(WinID wid) {

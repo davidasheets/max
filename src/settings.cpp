@@ -316,6 +316,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"warn_trapped_builder", {1, "PREFERENCES"}},
     {"warn_debris_overflow", {1, "PREFERENCES"}},
     {"crash_report_prompt", {1, "PREFERENCES"}},
+    {"bug_report_marking", {1, "PREFERENCES"}},
     {"last_seen_crash", {std::string(""), "PREFERENCES"}},
     {"grid_emphasis", {0, "PREFERENCES"}},
     {"site_info", {1, "PREFERENCES"}},

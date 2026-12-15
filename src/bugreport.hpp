@@ -30,8 +30,12 @@
  * where the folder is, or what went wrong.
  */
 
-/* the key of the action HOTKEY_BUG_REPORT was pressed, or the test command: only while the game is on the map */
-void BugReport_Create();
+/* the key of the action HOTKEY_BUG_REPORT was pressed (\p interactive), or the test command: only while the game is on
+ * the map. With \p interactive and the setting bug_report_marking on (not in network games) the game stands still
+ * while the player marks units and squares of interest and types a description (item 279); marks.bmp then holds the
+ * map with the marks, info.txt the marked units and squares and the description.
+ */
+void BugReport_Create(bool interactive = false);
 
 /* whether a bug report can be made now: a game on the map, also during the turns of the computer players (no save
  * then)

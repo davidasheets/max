@@ -2115,7 +2115,8 @@ std::vector<SettingsPage> DisplaysModel_MakePages() {
          {SettingsRow_Switch("warn_trapped_builder", 1, SETTINGS_TEXT(d772), SETTINGS_TEXT(d863)),
           SettingsRow_Switch("warn_debris_overflow", 1, SETTINGS_TEXT(d773), SETTINGS_TEXT(d864)),
           SettingsRow_Switch("end_turn_confirm", 0, SETTINGS_TEXT(dda2), SETTINGS_TEXT(dda3)),
-          SettingsRow_Switch("crash_report_prompt", 1, SETTINGS_TEXT(df09), SETTINGS_TEXT(df0a))}}};
+          SettingsRow_Switch("crash_report_prompt", 1, SETTINGS_TEXT(df09), SETTINGS_TEXT(df0a)),
+          SettingsRow_Switch("bug_report_marking", 1, SETTINGS_TEXT(e291), SETTINGS_TEXT(e292))}}};
 }
 
 /* The dialog of the quick actions and the buttons: they only give a faster way to do something the game allows. */

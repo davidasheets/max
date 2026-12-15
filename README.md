@@ -1161,6 +1161,7 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Warnings | Debris Overflow | `warn_debris_overflow` (1) | see Warnings |
 | Warnings | End turn confirm | `end_turn_confirm` (0) | End Turn asks how many things are unfinished and whether to end the turn anyway, see End turn checklist |
 | Warnings | Crash report prompt | `crash_report_prompt` (1) | after a crash, the next start asks once whether to make a bug report, see Bug reports |
+| Warnings | Mark and describe bug reports | `bug_report_marking` (1) | the Bug report key stops the game for marks on units and squares and a description before the report is saved, see Bug reports |
 
 ### Controls dialog
 
@@ -1491,26 +1492,52 @@ One key press collects what is needed to reproduce a bug. The key is F12 by defa
 page of the Keys dialog, `hotkey_bug_report`, None switches it off); it acts once for every press, not while it is held,
 and works during a game on the map, also while the computer players play (then without `game.dta`: press it again in
 your turn for a save).
+With Mark and describe bug reports (`bug_report_marking`, Displays, Warnings, on by default; not in network games) the
+key first stops the game, and a yellow note at the top of the map says what to do: a click on a unit marks it (yellow
+frame, a 2x2 building as a whole), a click on an empty square marks the square (red cross), Shift + click marks the
+square under a unit, and a click again takes a mark off. Enter goes on to a dialog for a description (five lines that
+wrap as you type, Enter to the next line, it may stay empty); OK saves the report, Esc or Cancel in either step drops it.
+With the switch off the key saves the report at once, as before.
+
 The game creates a new numbered folder `bugreports/001`, `002` and so on in the game folder (the folder of
-`settings.json`) and a message box tells where it is:
+`settings.json`), always the number after the highest one, and a message box tells where it is:
 
 | File | What it holds |
 |---|---|
 | `screen.bmp` | the screen as you see it, taken before the message box appears |
+| `marks.bmp` | the map with the marked units and squares, when there are marks |
 | `game.dta` | the game, saved the way the Files menu saves it, also while units are busy (not in network games) |
 | `stdout.txt`, `ai_log.txt`, `ai_log.prev.txt` | copies of the logs, when they exist |
 | `settings.json` | a copy of the settings |
-| `info.txt` | game version, date and time, turn, map, play mode, the teams (human or computer, difficulty), the selected unit, the mouse position on the map in grid squares, and the line "Describe what went wrong here:" |
+| `info.txt` | game version, date and time, turn, map, play mode, the teams (human or computer, difficulty), the selected unit, the mouse position on the map in grid squares, the marked units ("Units of interest": type, name, id, team, square, hits, order) and squares ("Points of interest", with what stands there), and at the end the line "Description:" with the description |
 
-To load the saved game on the same or another computer, copy `game.dta` into the save folder (the game folder) as `save10.dta`
-(or another free slot; `info.txt` names the file name for the kind of game, such as `.hot` for hot seat games) and load it
-from the Load menu. A game on a custom map needs that map in its `maps` folder. To send a bug report, write what went
-wrong at the end of `info.txt` and send the whole folder (zipped), or at least `screen.bmp`, `game.dta` and `info.txt`.
-Debug builds also have the test command `[BUGREPORT]`.
+The Reports button of the Load screen (from the main menu or the Files menu) opens the bug report viewer, see Bug
+report viewer. To load the saved game on another computer, copy `game.dta` into the save folder (the game folder) as
+`save10.dta` (or another free slot; `info.txt` names the file name for the kind of game, such as `.hot` for hot seat
+games) and load it from the Load menu. A game on a custom map needs that map in its `maps` folder. To send a bug report, write what went
+wrong at the end of `info.txt` (after "Description:") and send the whole folder (zipped), or at least `screen.bmp`,
+`game.dta` and `info.txt`. Debug builds also have the test command `[BUGREPORT]`, which saves a report at once.
 
 After a crash, the next start of the game asks once at the main menu whether to make a bug report from the saved crash
 files; Yes makes a numbered folder like the key does, with the crash file and the logs, and shows where it is. The
 question can be switched off (Crash report prompt, `crash_report_prompt`, Displays, Warnings, on by default).
+
+### Bug report viewer
+
+The Reports button at the top right of the Load screen (main menu Load Game, and the Files menu in a game; not in
+network games) opens a screen with the bug reports of the game folder (#278). The list on the left shows each report's
+number, turn ("crash" for a report made from a crash) and date, the newest first; a click selects a report, the arrow
+keys, Page Up and Page Down move through the list, the mouse wheel scrolls it. The view on the right shows what the
+selected report holds, chosen with the row under it: Screen (`screen.bmp`), Marked (`marks.bmp`), Info (`info.txt`),
+Log (the end of `stdout.txt`) and Settings (`settings.json`); in a text the mouse wheel scrolls and a click on the upper
+or lower half turns a page. Folder opens the report's folder in the file manager of the system. Under the row a summary
+gives the number, turn, date and map, how many units and squares were marked, whether there is a game file, and the
+first line of the description.
+
+A click on the small box of a row (or Mark, or Space) marks the report; Delete deletes the marked reports, or the
+selected one when none is marked, with all their files, after a question. Load (or Enter) loads the game saved with the
+selected report, as the game was when the report was made; Cancel (or Esc) goes back to the Load screen. Help explains
+the parts of the screen.
 
 ### Repeat the last build
 

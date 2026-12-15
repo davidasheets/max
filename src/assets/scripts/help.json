@@ -3119,6 +3119,17 @@
 				"text": {
 					"en-US": "Lists the autosave and the backups of earlier autosaves, newest first, with the turn and the date of each. Select one and press Load to play from it. The backups cannot be saved over."
 				}
+			},
+			"REPORTS_BUTTON": {
+				"coordinates": {
+					"ux": 420,
+					"uy": 6,
+					"lx": 520,
+					"ly": 36
+				},
+				"text": {
+					"en-US": "Opens the bug reports of the game folder: their pictures, info.txt, log and settings. Reports can be marked and deleted, and the game saved with a report can be loaded from there."
+				}
 			}
 		},
 		"SAVELOAD_SETUP": {
@@ -3755,6 +3766,17 @@
 				},
 				"text": {
 					"en-US": "Lists the autosave and the backups of earlier autosaves, newest first, with the turn and the date of each. Select one and press Load to play from it. The backups cannot be saved over."
+				}
+			},
+			"REPORTS_BUTTON": {
+				"coordinates": {
+					"ux": 420,
+					"uy": 6,
+					"lx": 520,
+					"ly": 36
+				},
+				"text": {
+					"en-US": "Opens the bug reports of the game folder: their pictures, info.txt, log and settings. Reports can be marked and deleted, and the game saved with a report can be loaded from there."
 				}
 			}
 		},
@@ -12091,6 +12113,118 @@
 					"it-IT": "",
 					"es-ES": "",
 					"ru-RU": ""
+				}
+			}
+		},
+		"BUG_REPORTS_SETUP": {
+			"TITLE": {
+				"coordinates": {
+					"ux": 230,
+					"uy": 6,
+					"lx": 410,
+					"ly": 26
+				},
+				"text": {
+					"en-US": "This is the bug report viewer. It lists the folders bugreports/001, 002 and so on of the game folder, the newest first."
+				}
+			},
+			"LIST": {
+				"coordinates": {
+					"ux": 14,
+					"uy": 42,
+					"lx": 212,
+					"ly": 412
+				},
+				"text": {
+					"en-US": "The bug reports: number, turn (or crash) and date. A click selects a report, a click on its box (or the Mark button, or Space) marks it for Delete. The arrow keys, Page Up and Page Down move through the list, the mouse wheel scrolls it."
+				}
+			},
+			"VIEW": {
+				"coordinates": {
+					"ux": 222,
+					"uy": 42,
+					"lx": 627,
+					"ly": 348
+				},
+				"text": {
+					"en-US": "What the selected report holds: the screen at the time of the report, the map with the marked units and squares, info.txt, the end of the log or the settings. In a text, the mouse wheel scrolls, a click on the upper or lower half turns a page."
+				}
+			},
+			"TABS": {
+				"coordinates": {
+					"ux": 222,
+					"uy": 356,
+					"lx": 627,
+					"ly": 371
+				},
+				"text": {
+					"en-US": "Screen, Marked, Info, Log and Settings choose what the view shows; Folder opens the report folder in the file manager of the system, for the other files."
+				}
+			},
+			"SUMMARY": {
+				"coordinates": {
+					"ux": 222,
+					"uy": 378,
+					"lx": 627,
+					"ly": 412
+				},
+				"text": {
+					"en-US": "The number, turn, date and map of the report, how many units and squares were marked, whether it has a game file, and the first line of its description."
+				}
+			},
+			"ARROWS": {
+				"coordinates": {
+					"ux": 33,
+					"uy": 438,
+					"lx": 92,
+					"ly": 462
+				},
+				"text": {
+					"en-US": "Select the report above or below."
+				}
+			},
+			"DELETE": {
+				"coordinates": {
+					"ux": 132,
+					"uy": 438,
+					"lx": 232,
+					"ly": 462
+				},
+				"text": {
+					"en-US": "Deletes the marked reports, or the selected one when none is marked, with all their files, after a question."
+				}
+			},
+			"MARK": {
+				"coordinates": {
+					"ux": 243,
+					"uy": 438,
+					"lx": 343,
+					"ly": 462
+				},
+				"text": {
+					"en-US": "Marks the selected report for Delete, or takes the mark off."
+				}
+			},
+			"CANCEL": {
+				"coordinates": {
+					"ux": 354,
+					"uy": 438,
+					"lx": 454,
+					"ly": 462
+				},
+				"text": {
+					"en-US": "Back to the Load screen."
+				}
+			},
+			"LOAD": {
+				"coordinates": {
+					"ux": 514,
+					"uy": 438,
+					"lx": 614,
+					"ly": 462
+				},
+				"text": {
+					"en-US": "Loads the game saved with the selected report (game.dta), as the game was when the report was made."
 				}
 			}
 		}
