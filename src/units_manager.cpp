@@ -2151,6 +2151,15 @@ uint32_t UnitsManager_MoveUnitAndParent(UnitInfo* unit, int32_t grid_x, int32_t 
                      ? AutoRoadBridge_IsSiteAccessible(unit->team, grid_x, grid_y)
                      : UnitsManager_IsAccessible(unit->team, unit_type, grid_x, grid_y, AccessModifier_SameClassBlocks);
 
+        /* bug report 061: the 2x2 site of a player's block of roads, bridges or platforms may be covered in part by
+         * the team's own items, which the block leaves as they are (item 244)
+         */
+        if (!result && parent != nullptr && ConstructorBlocks_IsBlock(&*parent, unit_type) &&
+            UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER) {
+            result = ConstructorBlocks_IsSiteBuildable(unit->team, unit_type, auto_rb, grid_x, grid_y,
+                                                       AccessModifier_SameClassBlocks);
+        }
+
     } else {
         if (Access_GetModifiedSurfaceType(grid_x, grid_y) == SURFACE_TYPE_AIR) {
             result = 0;
@@ -6426,8 +6435,38 @@ bool UnitsManager_IssueBuildOrder(UnitInfo* unit, int16_t* grid_x, int16_t* grid
                 return auto_rb ? AutoRoadBridge_IsSiteAccessible(team, sx, sy)
                                : UnitsManager_IsBlockAccessible(team, unit_type, sx, sy);
             };
+            const int16_t start_x = *grid_x;
+            const int16_t start_y = *grid_y;
+
             result = site_ok(*grid_x, *grid_y) || site_ok(*grid_x, --*grid_y) || site_ok(--*grid_x, *grid_y) ||
                      site_ok(*grid_x, ++*grid_y);
+
+            /* bug reports 061/062: a block of roads, bridges or platforms of a player's constructor may also start on
+             * a site that the team's own items cover in part, the block builds only the squares that need it
+             */
+            if (!result && ConstructorBlocks_IsBlock(unit, unit_type) &&
+                UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_PLAYER) {
+                const Point sites[] = {{start_x, start_y},
+                                       {start_x, start_y - 1},
+                                       {start_x - 1, start_y - 1},
+                                       {start_x - 1, start_y}};
+
+                for (const Point& site : sites) {
+                    if (ConstructorBlocks_IsSiteBuildable(team, unit_type, auto_rb, site.x, site.y,
+                                                          AccessModifier_SameClassBlocks)) {
+                        *grid_x = static_cast<int16_t>(site.x);
+                        *grid_y = static_cast<int16_t>(site.y);
+                        result = true;
+
+                        break;
+                    }
+                }
+
+                if (!result) {
+                    *grid_x = start_x;
+                    *grid_y = start_y;
+                }
+            }
 
         } else {
             result = auto_rb

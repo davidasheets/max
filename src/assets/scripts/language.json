@@ -16665,6 +16665,38 @@
 			"es-ES": "El mensaje de inicio de turno dice cuándo un jugador del ordenador le adelanta en ecoesferas activas o en puntos, y cuándo usted adelanta a todos los jugadores del ordenador, con los totales de la pestaña Puntuación de los Informes.",
 			"ru-RU": "Сообщение о начале хода говорит, когда компьютерный игрок обгоняет вас по работающим экосферам или очкам и когда вы обгоняете всех компьютерных игроков, по итогам вкладки «Счёт» в отчётах."
 		},
+		"e29a": {
+			"en-US": "The %s was still moving and has stopped. Give the build order again.",
+			"fr-FR": "Le %s était encore en mouvement et s'est arrêté. Donnez à nouveau l'ordre de construction.",
+			"de-DE": "Der %s war noch unterwegs und hat angehalten. Geben Sie den Bauauftrag erneut.",
+			"it-IT": "Il %s era ancora in movimento e si è fermato. Ripeti l'ordine di costruzione.",
+			"es-ES": "El %s aún se movía y se ha detenido. Vuelva a dar la orden de construcción.",
+			"ru-RU": "%s ещё двигался и остановлен. Отдайте приказ на постройку ещё раз."
+		},
+		"e29b": {
+			"en-US": "%d of %d: %s",
+			"fr-FR": "%d sur %d : %s",
+			"de-DE": "%d von %d: %s",
+			"it-IT": "%d di %d: %s",
+			"es-ES": "%d de %d: %s",
+			"ru-RU": "%d из %d: %s"
+		},
+		"e29c": {
+			"en-US": "Quick self moves",
+			"fr-FR": "Mouvements rapides",
+			"de-DE": "Schnelle eigene Züge",
+			"it-IT": "Mosse proprie rapide",
+			"es-ES": "Movimientos propios rápidos",
+			"ru-RU": "Быстрые свои ходы"
+		},
+		"e29d": {
+			"en-US": "With Fast on, the attacks and moves that your units still make after End Turn (sentry fire, queued moves, auto units) run as fast as the computer turns; with Watch on they are no longer slowed down to be watched.",
+			"fr-FR": "Avec Rapide activé, les attaques et mouvements que vos unités font encore après Fin du tour (tir en sentinelle, mouvements en file, unités auto) vont aussi vite que les tours de l'ordinateur ; avec Observer activé ils ne sont plus ralentis.",
+			"de-DE": "Mit Schnell laufen die Angriffe und Züge, die Ihre Einheiten nach Runde beenden noch machen (Wachfeuer, eingereihte Züge, Auto-Einheiten), so schnell wie die Computerrunden; mit Zuschauen werden sie nicht mehr verlangsamt.",
+			"it-IT": "Con Veloce attivo, gli attacchi e le mosse che le tue unità fanno ancora dopo Fine turno (fuoco di sentinella, mosse in coda, unità automatiche) vanno veloci come i turni del computer; con Guarda non vengono più rallentati.",
+			"es-ES": "Con Rápido activado, los ataques y movimientos que sus unidades aún hacen tras Fin de turno (fuego de centinela, movimientos en cola, unidades automáticas) van tan rápido como los turnos del ordenador; con Observar ya no se ralentizan.",
+			"ru-RU": "При включённом «Быстро» атаки и ходы, которые ваши юниты делают после конца хода (огонь часовых, очередь ходов, авто-юниты), идут так же быстро, как ходы компьютера; с «Смотреть» они больше не замедляются."
+		},
 		"e246": {
 			"en-US": "%s: %i units set to %s.",
 			"fr-FR": "%s : %i unités mises sur %s.",

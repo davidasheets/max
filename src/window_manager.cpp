@@ -128,7 +128,9 @@ static WindowInfo windows[WINDOW_COUNT] = {
     /* the Behavior button right of Tasks, left of End Turn (item 229) */
     WINDOW_ITEM(WINDOW_RECT(334, 2, 385, 22), WINDOW_WIDTH, 0, nullptr, WINDOW_BEHAVIOR_BUTTON),
     /* the "i" button above the category button, as wide as it, 2 pixels above it (item 262) */
-    WINDOW_ITEM(WINDOW_RECT(146, 48, 163, 63), WINDOW_WIDTH, 0, nullptr, WINDOW_CYCLE_IGNORE_BUTTON)};
+    WINDOW_ITEM(WINDOW_RECT(146, 48, 163, 63), WINDOW_WIDTH, 0, nullptr, WINDOW_CYCLE_IGNORE_BUTTON),
+    /* the number of units and squares of the cycle categories, above the "i" button */
+    WINDOW_ITEM(WINDOW_RECT(146, 31, 163, 45), WINDOW_WIDTH, 0, nullptr, WINDOW_CYCLE_COUNT_BOX)};
 
 void WindowManager_ResizeSimpleImage(ResourceID id, double scale) {
     uint8_t* resource = ResourceManager_LoadResource(id);
@@ -431,6 +433,7 @@ void WindowManager_ScaleWindows() {
         WindowManager_ScaleWindow(WINDOW_FAST_AI_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_BEHAVIOR_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_CYCLE_IGNORE_BUTTON, scale);
+        WindowManager_ScaleWindow(WINDOW_CYCLE_COUNT_BOX, scale);
         WindowManager_ScaleWindow(WINDOW_CENTER_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_PRE_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_DONE_BUTTON, scale);

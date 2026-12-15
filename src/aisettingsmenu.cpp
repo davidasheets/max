@@ -2109,6 +2109,8 @@ std::vector<SettingsPage> ControlsModel_MakePages() {
           SettingsRow_Switch("key_reference", 1, SETTINGS_TEXT(dec8), SETTINGS_TEXT(dec9))}},
         {SETTINGS_TEXT(de1e),
          {SettingsRow_Switch("fast_computer_turns", 1, SETTINGS_TEXT(ddfa), SETTINGS_TEXT(ddfb)),
+          SettingsRow_Switch("fast_own_end_turn", 0, SETTINGS_TEXT(e29c), SETTINGS_TEXT(e29d), -1,
+                             "fast_computer_turns"),
           SettingsRow_Switch("watch_ai", 1, SETTINGS_TEXT(df35), SETTINGS_TEXT(df37), -1, "fast_computer_turns"),
           SettingsRow_Switch("slow_ai_in_view", 1, SETTINGS_TEXT(dee4), SETTINGS_TEXT(dee5), -1, "fast_computer_turns"),
           SettingsRow_Switch("slow_ai_in_scan", 0, SETTINGS_TEXT(df05), SETTINGS_TEXT(df06), -1, "fast_computer_turns"),

@@ -296,6 +296,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"show_other_build_lines", {1, "PREFERENCES"}},
     {"key_reference", {1, "PREFERENCES"}},
     {"fast_computer_turns", {1, "PREFERENCES"}},
+    {"fast_own_end_turn", {0, "PREFERENCES"}},
     {"slow_ai_in_view", {1, "PREFERENCES"}},
     {"slow_ai_in_scan", {0, "PREFERENCES"}},
     {"watch_ai", {1, "PREFERENCES"}},

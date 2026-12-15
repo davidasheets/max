@@ -37,6 +37,7 @@
 #include "hash.hpp"
 #include "cursor.hpp"
 #include "game_manager.hpp"
+#include "gfx.hpp"
 #include "grbuf.h"
 #include "helpmenu.hpp"
 #include "menu.hpp"
@@ -1771,6 +1772,24 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
 
     grid_x = unit->grid_x;
     grid_y = unit->grid_y;
+
+    /* bug report 062: a builder that is still on its way (the build menu or a key while it moves) is stopped first;
+     * a build that took over in the middle of a step left the builder between two squares, in the map hash on both,
+     * and with the move order and no path once the site pick was cancelled
+     */
+    if (!(unit->flags & STATIONARY) &&
+        (unit->GetOrder() == ORDER_MOVE || unit->in_transit || unit->x % GFX_MAP_TILE_SIZE != GFX_MAP_TILE_SIZE / 2 ||
+         unit->y % GFX_MAP_TILE_SIZE != GFX_MAP_TILE_SIZE / 2)) {
+        SmartString string;
+
+        UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_CLEAR_PATH);
+
+        string.Sprintf(200, _(e29a), ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data());
+
+        MessageManager_DrawMessage(string.GetCStr(), MESSAGE_BOX_NOTICE, MESSAGE_BOX_MODELESS);
+
+        return false;
+    }
 
     AutoRoadBridge_SetActive(unit, auto_road_bridge);
 

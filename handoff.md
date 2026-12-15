@@ -284,6 +284,14 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
   - **279** bugreport.cpp `BugReportMarking` (modal loop on the map, marks drawn on a copy of the map window,
     `marks.bmp`) and `BugReportDescriptionDialog` (5 wrapping lines); info.txt "Units of interest:", "Points of
     interest:", "Description:" last. Setting `bug_report_marking` (1). Not in network games. Tried in a game.
+- **2026-12-15 (items 280-283, player-only, done):** 280 bug reports 061/062: a constructor block may go on a
+  partly covered site (`UnitsManager_IssueBuildOrder`, `UnitsManager_MoveUnitAndParent`); a build started on a
+  moving builder stops it first (`BuildMenu_StartBuild`, the ghost of 062 was the builder in the map hash on two
+  squares after a build took over mid-step). 281: cycle steps say "x of y: kind" (`CycleTarget` category/index/count)
+  and a count box sits above the "i" button (`WINDOW_CYCLE_COUNT_BOX`). 282: the cycle goes on after a "Destroyed here"
+  square. 283: Quick self moves (`fast_own_end_turn`, `GameManager_IsQuickOwnEndTurn`). Also aiattack.cpp makes
+  `AiPlayer_TerrainDistanceField` if a computer unit reacts before the first computer turn (a test unit placed on turn 1
+  crashed the game); identity game identical.
 - **Set AG (Player turret targeting & sentry badges, player-only): done 2026-12-14.**
   - **275 (bug report 055)** sentrytargets.cpp classes THREAT, SPLIT, UNIT, ARMED, MINING, FACTORY, POWER, OTHER,
     CONNECTOR for units and buildings in one list (sentryfire.cpp `GetEntries`); SPLIT = a connector cutting off at

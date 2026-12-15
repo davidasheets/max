@@ -68,6 +68,11 @@ struct CycleTarget {
     int32_t grid_y{0};
     /* the order of the steps: the unit id, or the id of the unit that was on the square */
     uint32_t id{0};
+    /* the category of the mask that the step belongs to (the first one when it is in two) */
+    int32_t category{-1};
+    /* the place of the step among all the steps of the mask, from 1, and their number */
+    int32_t index{0};
+    int32_t count{0};
 };
 
 /* the buttons are on (setting "cycle_buttons") */
@@ -87,8 +92,8 @@ void CycleButtons_ToggleCategoryInMask(int32_t category);
                                                     int32_t direction);
 
 /* item 261: the step after (direction > 0) or before the current one among the targets of the categories of the mask:
- * the current one is the selected unit, or the square the last step went to while the selection stayed the same.
- * False if the categories have nothing.
+ * the current one is the square the last step went to while the selection stayed the same, else the selected unit.
+ * False if the categories have nothing. The target has its category and its place among the steps.
  */
 [[nodiscard]] bool CycleButtons_FindTargetInMask(uint32_t mask, uint16_t team, UnitInfo* selected, int32_t direction,
                                                  CycleTarget* target);

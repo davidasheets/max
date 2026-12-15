@@ -1174,6 +1174,7 @@ start or the end of the turn, and Queued moves).
 | Panel buttons | Even/odd site button | `start_site_parity_button` (1) | the button under Cancel of the landing site screen that limits the sites to even or odd ones (the choice is `start_site_parity`, 0 to 2), see Landing site |
 | Panel buttons | Key list | `key_reference` (1) | the Key list button of More Preferences and the key that opens the list of all keys in a game (`hotkey_key_list`, Keys dialog), see Key list |
 | Moves | Fast computer turns | `fast_computer_turns` (1) | the computer players' turns do not wait for the clock once every human player has ended the turn, see Fast computer turns (not in network games) |
+| Moves | Quick self moves | `fast_own_end_turn` (0) | with Fast on, the attacks and moves of your units after End Turn run fast too, see Fast computer turns |
 | Moves | Watch computer turns | `watch_ai` (1) | switches Slow AI in your view and Slow & center in scan on and off together, as the Watch button and its key do, see Fast computer turns |
 | Moves | Slow AI in your view | `slow_ai_in_view` (1) | while Fast computer turns run, a computer unit that moves or fires where you can see it on your screen makes the game run at the normal speed again, see Fast computer turns (dimmed unless Fast computer turns is on) |
 | Moves | Slow & center in scan | `slow_ai_in_scan` (0) | while Fast computer turns run, an enemy unit that moves or fires inside your scan range slows the turn down and the map is centred on it, see Fast computer turns |
@@ -1605,7 +1606,11 @@ the save. The E and A kinds start empty after a load.
 
 A click on the letter button opens a list of all kinds beside the unit picture: a click on a line chooses that kind,
 Shift + click adds a kind to the chosen ones or takes it out, and the arrows then step through the units of all chosen
-kinds together. The chosen lines are drawn pressed with black text. A click with the right mouse button on the letter button chooses the previous kind (W, B, S, D, M, O,
+kinds together. The chosen lines are drawn pressed with black text. Every step says where it is and why the unit is in
+the list, as "3 of 20: Idle builders" (the number changes as units join or leave the chosen kinds; a square adds "Destroyed
+here" or "Enemy last seen here" with its place), and a small box above the i button shows how many units and squares
+the chosen kinds have now (#281). A step to a square leaves the selection as it was; the next step goes on from that
+square (#282). A click with the right mouse button on the letter button chooses the previous kind (W, B, S, D, M, O,
 N, F, R, H, T, E, A, I). A message names the kind and says how many units it has now. The choice is kept in the `cycle_category` and
 `cycle_category_mask` settings of the `PREFERENCES` section. The buttons work for the human player whose turn it is, in every
 kind of game. They can be turned off in Controls (Panel buttons, `cycle_buttons`, 1 = on, 0 = off).
@@ -2057,6 +2062,10 @@ are still handled once per frame (24 times a second), so the game stays responsi
 timer work), but the units of the computer players move faster on the screen. The turn of a human player is never
 affected, and neither are network games, where the steps are synchronised. Switched off, the computer turns run at the
 old speed.
+
+With Quick self moves (`fast_own_end_turn`, off by default, Controls, Moves; dimmed while Fast computer turns is off,
+#283) the end of your own turn runs fast too: the attacks and moves your units still make after End Turn (sentry fire,
+queued moves, auto units). With Watch on they are no longer slowed down to be watched; the map still follows them.
 
 With Slow AI in your view (`slow_ai_in_view`, on by default, Controls, Moves; dimmed while Fast computer turns is off)
 the turn waits for the frame time again, as with the switch off, while a unit of a computer player that your team can

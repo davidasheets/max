@@ -605,6 +605,7 @@ static void GameManager_MenuDeinitDisplayControls();
 static void GameManager_SpawnNewUnits(uint16_t team, SmartList<UnitInfo>* units, uint32_t* counts);
 static char* GameManager_PrependMessageChunk(const char* chunk, char* message);
 static void GameManager_ReportNewUnitsMessage(uint32_t* counts, const std::string& lead_text);
+static void GameManager_TickCycleCount();
 static void GameManager_DrawProximityZones();
 static int32_t GameManager_UpdateProximityState(uint16_t team);
 static UnitInfo* GameManager_GetFirstRelevantUnit(uint16_t team);
@@ -4562,6 +4563,20 @@ static bool GameManager_IsComputerActionInView(bool slow_in_view, bool slow_in_s
  * player has their own turn (the human team has not finished its turn until the End Turn button or the turn timer ends
  * it), in network games (the ticks are synchronised there), in a demo, or outside of the turns (landing, loading).
  */
+/* Quick own end-turn moves: with Fast on and the switch "fast_own_end_turn", the end of a human player's turn (the
+ * attacks and moves the player's units still make after End Turn) runs fast too, see GameManager_IsFastComputerTurn.
+ */
+static bool GameManager_IsQuickOwnEndTurn() {
+    if (GameManager_PlayMode != PLAY_MODE_TURN_BASED ||
+        !ResourceManager_GetSettings()->GetNumericValue("fast_own_end_turn", 0)) {
+        return false;
+    }
+
+    const auto& team = UnitsManager_TeamInfo[GameManager_ActiveTurnTeam];
+
+    return team.team_type == TEAM_TYPE_PLAYER && team.finished_turn;
+}
+
 static bool GameManager_IsFastComputerTurnPhase() {
     if (Remote_IsNetworkGame || GameManager_DemoMode || Autoplay_IsOn() ||
         !ResourceManager_GetSettings()->GetNumericValue("fast_computer_turns", 1)) {
@@ -4574,7 +4589,8 @@ static bool GameManager_IsFastComputerTurnPhase() {
     }
 
     if (GameManager_PlayMode == PLAY_MODE_TURN_BASED) {
-        return UnitsManager_TeamInfo[GameManager_ActiveTurnTeam].team_type == TEAM_TYPE_COMPUTER;
+        return UnitsManager_TeamInfo[GameManager_ActiveTurnTeam].team_type == TEAM_TYPE_COMPUTER ||
+               GameManager_IsQuickOwnEndTurn();
     }
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
@@ -4696,7 +4712,10 @@ static bool GameManager_IsFastComputerTurn() {
         return false;
     }
 
-    if (GameManager_WatchPlayerEndTurnAttack()) {
+    /* the player's own end-turn attacks play at normal speed for Watch, unless they are asked to be quick */
+    if (GameManager_WatchPlayerEndTurnAttack() && !GameManager_IsQuickOwnEndTurn() &&
+        !(GameManager_PlayMode != PLAY_MODE_TURN_BASED &&
+          ResourceManager_GetSettings()->GetNumericValue("fast_own_end_turn", 0))) {
         return false;
     }
 
@@ -8656,6 +8675,8 @@ bool GameManager_ProcessTick(bool render_screen) {
     ConstructorSeries_Tick();
     PathChain_Tick();
     LineUnits_Tick();
+
+    GameManager_TickCycleCount();
     BuildingSets_Tick();
 
     /* the picked lines of a chain are dropped when the player stops picking (items 205, 205b) */
@@ -12475,11 +12496,85 @@ void GameManager_CreateCycleButton(int32_t index) {
     }
 }
 
+/* The number of steps of the cycle categories in a small box above the "i" button: redrawn when it changes, the
+ * panel given back when the cycle buttons are off.
+ */
+static std::unique_ptr<Image> GameManager_CycleCountBackground;
+static int32_t GameManager_CycleCountShown{-1};
+static uint64_t GameManager_CycleCountTimestamp{0};
+
+static void GameManager_DrawCycleCount(bool force) {
+    if (!GameManager_DisplayControlsInitialized) {
+        return;
+    }
+
+    WindowInfo* const window = WindowManager_GetWindow(WINDOW_CYCLE_COUNT_BOX);
+    WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
+    const int32_t width = window->window.lrx - window->window.ulx + 1;
+    const int32_t height = window->window.lry - window->window.uly + 1;
+    auto& background = GameManager_CycleCountBackground;
+
+    if (!background || background->GetULX() != window->window.ulx || background->GetULY() != window->window.uly ||
+        background->GetWidth() != width || background->GetHeight() != height) {
+        if (GameManager_CycleCountShown >= 0 && background) {
+            background->Write(screen);
+        }
+
+        background = std::make_unique<Image>(window->window.ulx, window->window.uly, width, height);
+        background->Copy(screen);
+        GameManager_CycleCountShown = -1;
+    }
+
+    if (!CycleButtons_IsOn() || GameManager_PlayerTeam >= PLAYER_TEAM_MAX ||
+        UnitsManager_TeamInfo[GameManager_PlayerTeam].team_type != TEAM_TYPE_PLAYER) {
+        if (GameManager_CycleCountShown >= 0) {
+            background->Write(screen);
+            win_draw_rect(screen->id, &window->window);
+            GameManager_CycleCountShown = -1;
+        }
+
+        return;
+    }
+
+    const int32_t count = CycleButtons_CountInMask(CycleButtons_GetCategoryMask(), GameManager_PlayerTeam);
+
+    if (count == GameManager_CycleCountShown && !force) {
+        return;
+    }
+
+    GameManager_CycleCountShown = count;
+
+    uint8_t* const buffer = &screen->buffer[window->window.uly * screen->width + window->window.ulx];
+    const std::string text = count > 999 ? "999+" : std::to_string(count);
+
+    buf_fill(buffer, width, height, screen->width, COLOR_BLACK);
+    draw_box(screen->buffer, screen->width, window->window.ulx, window->window.uly, window->window.lrx,
+             window->window.lry, 0x5E);
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+    Text_TextBox(screen->buffer, screen->width, text.c_str(), window->window.ulx, window->window.uly, width, height,
+                 count > 0 ? COLOR_YELLOW : COLOR_GREEN, true, true);
+
+    win_draw_rect(screen->id, &window->window);
+}
+
+/* the count follows the units: looked at twice a second */
+static void GameManager_TickCycleCount() {
+    if (timer_elapsed_time(GameManager_CycleCountTimestamp) < 500) {
+        return;
+    }
+
+    GameManager_CycleCountTimestamp = timer_get();
+    GameManager_DrawCycleCount(false);
+}
+
 /* Creates or removes the cycle buttons when the setting changed. A removed button gives the panel back as it was. */
 void GameManager_UpdateCycleButtons() {
     if (!GameManager_DisplayControlsInitialized) {
         return;
     }
+
+    GameManager_DrawCycleCount(true);
 
     const bool is_on = CycleButtons_IsOn();
 
@@ -12959,20 +13054,27 @@ void GameManager_MenuClickCycleUnit(int32_t direction) {
     GameManager_UpdateDrawBounds();
     GameManager_UpdateMainMapView(MAP_VIEW_CENTER, target.grid_x, target.grid_y);
 
+    /* "3 of 20: Idle builders", the place of the step and the category it is in */
+    char place[120];
+
+    SDL_snprintf(place, sizeof(place), _(e29b), target.index, target.count,
+                 target.category >= 0 ? CycleButtons_GetName(target.category) : "");
+
     if (target.unit) {
         GameManager_MenuUnitSelect(target.unit);
 
+        MessageManager_DrawMessage(place, MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+
     } else {
         /* item 261: an enemy out of sight (its square when it fired) or a unit that was destroyed there */
-        const bool is_attacker = (mask & (1u << CYCLE_CATEGORY_ATTACKERS)) != 0 &&
-                                 std::any_of(CombatCycle_GetAttackers(GameManager_PlayerTeam).begin(),
-                                             CombatCycle_GetAttackers(GameManager_PlayerTeam).end(),
-                                             [&target](const CombatCycleEntry& entry) { return entry.id == target.id; });
-        const auto text = std::format("{} {:03}-{:03}", is_attacker ? _(e268) : _(e269), target.grid_x + 1,
+        const bool is_attacker = target.category == CYCLE_CATEGORY_ATTACKERS;
+        const auto text = std::format("{}\n{} {:03}-{:03}", place, is_attacker ? _(e268) : _(e269), target.grid_x + 1,
                                       target.grid_y + 1);
 
         MessageManager_DrawMessage(text.c_str(), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
     }
+
+    GameManager_DrawCycleCount(false);
 }
 
 /* The end of turn checklist (item 50), see the plan: a small drop-down button left of the End Turn button that opens

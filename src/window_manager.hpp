@@ -102,6 +102,8 @@ enum {
     WINDOW_BEHAVIOR_BUTTON,
     /* the "i" button above the cycle buttons that marks the selected unit as ignored (item 262) */
     WINDOW_CYCLE_IGNORE_BUTTON,
+    /* the number of steps of the cycle categories, above the "i" button */
+    WINDOW_CYCLE_COUNT_BOX,
     WINDOW_COUNT
 };
 

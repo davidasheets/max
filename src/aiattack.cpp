@@ -638,6 +638,14 @@ SpottedUnit* AiAttack_SelectTargetToAttack(UnitInfo* unit, int32_t range, int32_
                                            bool mode) {
     SpottedUnit* spotted_unit = nullptr;
     UnitValues* base_values = unit->GetBaseValues();
+
+    /* the field is made at the first computer turn: a computer unit that reacts before it (one placed by a test command
+     * on turn 1) found none (the same field as the one the turn would make, it is filled in as it is asked)
+     */
+    if (!AiPlayer_TerrainDistanceField) {
+        AiPlayer_TerrainDistanceField = std::make_unique<TerrainDistanceField>(ResourceManager_MapSize);
+    }
+
     int32_t minimum_score = 0;
     uint16_t unit_team = unit->team;
     int16_t** damage_potential_map = nullptr;

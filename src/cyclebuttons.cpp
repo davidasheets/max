@@ -481,15 +481,33 @@ static std::vector<CycleTarget> CycleButtons_GetTargetsInMask(uint32_t mask, uin
         target.grid_y = unit->grid_y;
         target.id = unit->GetId();
 
+        for (int32_t category = 0; category < CYCLE_CATEGORY_COUNT && target.category < 0; ++category) {
+            if ((mask & (1u << category)) && CycleButtons_IsInCategory(unit, category, team)) {
+                target.category = category;
+            }
+        }
+
         targets.push_back(target);
     }
 
     if (mask & (1u << CYCLE_CATEGORY_ATTACKERS)) {
+        const size_t first = targets.size();
+
         CycleButtons_AddCombatTargets(true, team, targets);
+
+        for (size_t i = first; i < targets.size(); ++i) {
+            targets[i].category = CYCLE_CATEGORY_ATTACKERS;
+        }
     }
 
     if (mask & (1u << CYCLE_CATEGORY_HIT)) {
+        const size_t first = targets.size();
+
         CycleButtons_AddCombatTargets(false, team, targets);
+
+        for (size_t i = first; i < targets.size(); ++i) {
+            targets[i].category = CYCLE_CATEGORY_HIT;
+        }
     }
 
     std::stable_sort(targets.begin(), targets.end(),
@@ -526,13 +544,10 @@ bool CycleButtons_FindTargetInMask(uint32_t mask, uint16_t team, UnitInfo* selec
     const int32_t count = static_cast<int32_t>(targets.size());
     int32_t index = -1;
 
-    for (int32_t i = 0; i < count && index < 0; ++i) {
-        if (selected && targets[i].unit == selected) {
-            index = i;
-        }
-    }
-
-    if (index < 0 && CycleButtons_HasLastSquare && CycleButtons_LastSquareSelection == selected) {
+    /* a step to a square (a destroyed unit, an enemy out of sight) leaves the selection as it was: the next step goes
+     * on from that square, not from the selected unit, which may be a step before it
+     */
+    if (CycleButtons_HasLastSquare && CycleButtons_LastSquareSelection == selected) {
         for (int32_t i = 0; i < count && index < 0; ++i) {
             if (!targets[i].unit && targets[i].id == CycleButtons_LastSquare.id &&
                 targets[i].grid_x == CycleButtons_LastSquare.grid_x &&
@@ -542,12 +557,17 @@ bool CycleButtons_FindTargetInMask(uint32_t mask, uint16_t team, UnitInfo* selec
         }
     }
 
-    if (index < 0) {
-        *target = direction < 0 ? targets.back() : targets.front();
-
-    } else {
-        *target = targets[(index + (direction < 0 ? count - 1 : 1)) % count];
+    for (int32_t i = 0; i < count && index < 0; ++i) {
+        if (selected && targets[i].unit == selected) {
+            index = i;
+        }
     }
+
+    const int32_t next = index < 0 ? (direction < 0 ? count - 1 : 0) : (index + (direction < 0 ? count - 1 : 1)) % count;
+
+    *target = targets[next];
+    target->index = next + 1;
+    target->count = count;
 
     CycleButtons_HasLastSquare = target->unit == nullptr;
     CycleButtons_LastSquare = *target;
