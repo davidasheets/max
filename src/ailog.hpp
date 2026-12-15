@@ -41,6 +41,7 @@
 #include <regex>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "resource_manager.hpp"
 
@@ -52,6 +53,10 @@ class AiLog {
     static int32_t AiLog_EntryCount;
     static int32_t AiLog_EntryLimit;
     static std::optional<std::regex> AiLog_Filter;
+    /* item 290: only entries whose text contains this (case-insensitive) are written, empty for all */
+    static std::string AiLog_TextFilter;
+    /* item 284: the unit whose entries are kept in memory for [WHY id] on this thread, -1 for none */
+    static thread_local int32_t AiLog_CaptureUnit;
 
     std::chrono::steady_clock::time_point m_time_stamp;
     const char* m_file;
@@ -62,10 +67,22 @@ class AiLog {
     void WriteLog(std::string_view message);
     void NoLockLog(std::string_view message);
     [[nodiscard]] bool ShouldFilter() const noexcept;
+    /* writes the entry if the log is on and it passes the filters, and keeps it for the captured unit */
+    void Emit(const std::string& message);
+    [[nodiscard]] bool IsWanted() const noexcept {
+        return (AiLog_Enabled.load(std::memory_order_relaxed) && !m_is_filtered) || AiLog_CaptureUnit >= 0;
+    }
 
     friend void AiLog_Open();
     friend void AiLog_Close();
     friend bool AiLog_IsEnabled() noexcept;
+    friend void AiLog_SetEntryLimit(int32_t limit);
+    friend int32_t AiLog_GetEntryLimit();
+    friend void AiLog_SetTextFilter(const std::string& text);
+    friend std::string AiLog_GetTextFilter();
+    friend std::vector<std::string> AiLog_GetCaptured(uint16_t unit_id);
+    friend void AiLog_ClearCaptured();
+    friend class AiLogCapture;
 
 public:
     template <typename... Args>
@@ -78,9 +95,8 @@ public:
 
         ResourceManager_MutexLock lock(AiLog_Mutex);
 
-        if (AiLog_Enabled.load(std::memory_order_relaxed) && !m_is_filtered) {
-            auto message = std::format(fmt, std::forward<Args>(args)...);
-            WriteLog(message);
+        if (IsWanted()) {
+            Emit(std::format(fmt, std::forward<Args>(args)...));
         }
 
         ++AiLog_SectionCount;
@@ -94,15 +110,38 @@ public:
 
         ResourceManager_MutexLock lock(AiLog_Mutex);
 
-        if (AiLog_Enabled.load(std::memory_order_relaxed) && !m_is_filtered) {
-            auto message = std::format(fmt, std::forward<Args>(args)...);
-            WriteLog(message);
+        if (IsWanted()) {
+            Emit(std::format(fmt, std::forward<Args>(args)...));
         }
     }
 };
 
+/* Item 284: while one lives, the log entries made on this thread are also kept in memory for the unit (the last 40
+ * per unit), whether the log file is on or not; [WHY id] shows them. The auto unit tasks open one in Execute.
+ */
+class AiLogCapture {
+    int32_t m_previous;
+
+public:
+    explicit AiLogCapture(uint16_t unit_id);
+    ~AiLogCapture();
+    AiLogCapture(const AiLogCapture&) = delete;
+    AiLogCapture& operator=(const AiLogCapture&) = delete;
+};
+
+/* the entries kept for the unit, oldest first, each with the turn (and the tick of the order log when it is on) */
+[[nodiscard]] std::vector<std::string> AiLog_GetCaptured(uint16_t unit_id);
+void AiLog_ClearCaptured();
+
+/* item 290: run-time control of [AILOG] */
+void AiLog_SetEntryLimit(int32_t limit);
+[[nodiscard]] int32_t AiLog_GetEntryLimit();
+void AiLog_SetTextFilter(const std::string& text);
+[[nodiscard]] std::string AiLog_GetTextFilter();
+
 #define AILOG(log, ...) AiLog log(__FILE__, __func__, __VA_ARGS__)
 #define AILOG_LOG(log, ...) (log).Log(__VA_ARGS__)
+#define AILOG_CAPTURE(unit_id) AiLogCapture ailog_capture_scope(unit_id)
 
 void AiLog_Open();
 void AiLog_Close();
@@ -112,6 +151,7 @@ void AiLog_Close();
 
 #define AILOG(log, ...)
 #define AILOG_LOG(log, ...)
+#define AILOG_CAPTURE(unit_id)
 
 #endif /* !defined(NDEBUG) */
 

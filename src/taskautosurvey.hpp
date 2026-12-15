@@ -22,9 +22,34 @@
 #ifndef TASKAUTOSURVEY_HPP
 #define TASKAUTOSURVEY_HPP
 
+#include <string>
+#include <vector>
+
 #include "task.hpp"
 
 class TransporterMap;
+
+/* Item 293, [LANES]: the last lane plan of an auto surveyor (not saved). */
+struct AutoSurvey_PlanRecord {
+    uint16_t unit_id{0};
+    uint16_t team{0};
+    int32_t turn{-1};
+    Point base;
+    /* the frontier ring, -1 if no new square near the base was seen, and the ring limit the lane was found with, -1
+     * for none
+     */
+    int32_t frontier{-1};
+    int32_t ring{-1};
+    bool has_lane{false};
+    Point lane_start;
+    Point lane_end;
+    int32_t new_squares{0};
+    int32_t gap_squares{0};
+    int32_t approach{0};
+};
+
+[[nodiscard]] std::vector<AutoSurvey_PlanRecord> AutoSurvey_GetPlanRecords();
+void AutoSurvey_ClearPlanRecords();
 
 class TaskAutoSurvey : public Task {
     Point central_site;
@@ -64,6 +89,9 @@ class TaskAutoSurvey : public Task {
     bool ExecuteLane(TransporterMap& map);
 
 public:
+    /* item 284, [WHY id]: the state of the task and the jobs it may consider, with the reasons */
+    void DebugDescribe(std::vector<std::string>& lines);
+
     TaskAutoSurvey(UnitInfo* unit);
     ~TaskAutoSurvey();
 

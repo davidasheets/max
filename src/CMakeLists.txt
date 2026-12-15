@@ -258,6 +258,8 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/savequeue.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/unitaudit.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/unitstate.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/unitdump.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/debuginspect.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/surveycoordination.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/surveylanes.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/autosavemenu.cpp

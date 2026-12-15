@@ -79,6 +79,9 @@ void AutoHistory_ForEachAvoidedColumn(UnitInfo* unit, const std::function<void(i
 /* the history of a team */
 [[nodiscard]] const AttackHistory& AutoHistory_Get(uint16_t team);
 
+/* an entry of a known attacker of \p attacker_type applies to \p unit: the attacker can fire at the unit's type */
+[[nodiscard]] bool AutoHistory_EntryAppliesTo(const UnitInfo* unit, int32_t attacker_type);
+
 /* no team has a history (a new game, a load without the block, the rule is switched off) */
 void AutoHistory_Clear();
 

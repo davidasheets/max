@@ -37,6 +37,7 @@
 #include "cargo.hpp"
 #include "complex.hpp"
 #include "constructorseries.hpp"
+#include "debuginspect.hpp"
 #include "enums.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
@@ -156,9 +157,11 @@ const std::vector<DebugCommands_Rule>& DebugCommands_Rules() {
 
 void DebugCommands_Help() {
     DebugCommands_Message(
-        "Test commands: [POS (x y)] [GOTO x y] [SELECT id] [LOG (id)] [DEBRIS n] [DEBRISL n] [UNIT TYPE team] "
-        "[MAKE TYPE] [CARGO n] [HITS n] [AMMO id n] [RULE name 0/1] [RULES] [ENDTURN] [SURVEY x y r] [MARKS] "
-        "[FILLCOMPLEX] [CENTER id] [SERIES dx dy n] [BUGREPORT] [RESEARCH] [AUTOSURVEY]; [AUTOHIS] in all builds");
+        "Test commands: [POS (x y)] [GOTO x y] [SELECT id] [LOG (id)] [WHY (id)] [TARGETS (id)] [PATH id x y] "
+        "[DANGER (x y (id))] [CLAIMS (ON/OFF)] [LANES (ON/OFF)] [TRACE id/OFF] [OSC] [DUMP] [AILOG ...] "
+        "[DEBRIS n] [DEBRISL n] [UNIT TYPE team] [MAKE TYPE] [CARGO n] [HITS n] [AMMO id n] [SPEED id n] [KILL id] "
+        "[REVEAL] [SAVE n] [RULE name 0/1] [RULES] [ENDTURN (n)] [SURVEY x y r] [MARKS] [FILLCOMPLEX] [CENTER id] "
+        "[SERIES dx dy n] [BUGREPORT] [RESEARCH] [AUTOSURVEY]; [AUTOHIS] in all builds");
 }
 
 void DebugCommands_Pos(const Point* given = nullptr) {
@@ -541,7 +544,9 @@ bool DebugCommands_Process(const std::string& text) {
     static const std::vector<std::string> commands = {
         "HELP",   "POS",       "GOTO",     "SELECT", "LOG",     "DEBRIS",    "DEBRISL", "UNIT",
         "CARGO",  "HITS",      "RULE",     "RULES",  "ENDTURN", "SURVEY",    "MARKS",   "FILLCOMPLEX",
-        "CENTER", "BUGREPORT", "RESEARCH", "SERIES", "MAKE",    "AUTOSURVEY", "AMMO"};
+        "CENTER", "BUGREPORT", "RESEARCH", "SERIES", "MAKE",    "AUTOSURVEY", "AMMO",
+        "WHY",    "TARGETS",   "PATH",     "DANGER", "CLAIMS",  "LANES",      "TRACE",   "OSC",
+        "DUMP",   "AILOG",     "SPEED",    "KILL",   "REVEAL",  "SAVE"};
 
     if (std::find(commands.begin(), commands.end(), command) == commands.end()) {
         /* the cheat codes and anything else */
@@ -653,9 +658,12 @@ bool DebugCommands_Process(const std::string& text) {
             return true;
         }
 
+        /* [ENDTURN n]: the next n-1 turns of the player end on their own as well (item 292) */
+        DebugInspect_SetPendingEndTurns(has_a ? a - 1 : 0);
+
         GameManager_DebugEndTurn();
 
-        DebugCommands_Message("Turn ended.");
+        DebugCommands_Message(has_a && a > 1 ? std::format("Turn ended, {} more to end.", a - 1) : "Turn ended.");
 
     } else if (command == "BUGREPORT") {
         if (BugReport_IsAvailable()) {
@@ -690,7 +698,7 @@ bool DebugCommands_Process(const std::string& text) {
     } else if (command == "RULE" && tokens.size() > 2 && has_b) {
         DebugCommands_Rule(tokens[1], b);
 
-    } else {
+    } else if (!DebugInspect_Process(tokens)) {
         DebugCommands_Help();
     }
 

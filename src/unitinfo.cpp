@@ -41,6 +41,7 @@
 #include "constructorblocks.hpp"
 #include "constructorseries.hpp"
 #include "cursor.hpp"
+#include "debuginspect.hpp"
 #include "drawmap.hpp"
 #include "fileteams.hpp"
 #include "game_manager.hpp"
@@ -2165,8 +2166,17 @@ void UnitInfo::Move() {
         OffsetDrawZones(distance_x, distance_y);
 
         if (is_cell_changed) {
+#if !defined(NDEBUG)
+            const Point previous_square(grid_x, grid_y);
+#endif /* !defined(NDEBUG) */
+
             grid_x = x / GFX_MAP_TILE_SIZE;
             grid_y = y / GFX_MAP_TILE_SIZE;
+
+#if !defined(NDEBUG)
+            /* items 287: [TRACE] and [OSC] */
+            DebugInspect_OnUnitSquare(this, previous_square);
+#endif /* !defined(NDEBUG) */
 
             if (path) {
                 GroundPath* ground_path = dynamic_cast<GroundPath*>(&*path);

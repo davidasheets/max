@@ -68,6 +68,9 @@ class TaskAutoBulldozer : public Task {
     bool Deliver();
 
 public:
+    /* item 284, [WHY id]: the state of the task and the jobs it may consider, with the reasons */
+    void DebugDescribe(std::vector<std::string>& lines);
+
     explicit TaskAutoBulldozer(UnitInfo* unit);
     ~TaskAutoBulldozer();
 

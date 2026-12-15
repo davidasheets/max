@@ -141,7 +141,7 @@ The container starts empty. Everything needed is on David's PC (the session is l
   | `[CARGO n]` / `[HITS n]` | cargo / hits of the selected unit | 46 |
   | `[AMMO id n]` | ammunition of any unit of any team | 269 |
   | `[RULES]` / `[RULE NAME 0/1]` | lists the rules / sets a rule or settings key | 46, 50 |
-  | `[ENDTURN]` | ends the player's turn | 48 |
+  | `[ENDTURN]` / `[ENDTURN n]` | ends the player's turn; with n, also the next n-1 turns, each 1.5 s after the player's turn starts (no sleeps needed in harness loops) | 48, 292 |
   | `[SURVEY x y r]` | raw/fuel/gold totals in a radius | 48 |
   | `[MARKS]` | store, capacity, net production and flags of the selected unit's complex | 48 |
   | `[FILLCOMPLEX]` | fills every store of the selected unit's complex | 48 |
@@ -150,6 +150,23 @@ The container starts empty. Everything needed is on David's PC (the session is l
   | `[RESEARCH]` | opens the Research Topics screen | 196 |
   | `[BUGREPORT]` | saves a bug report at once | 278 |
   | `[AUTOSURVEY]` | puts the selected surveyor on Auto survey | 258 |
+  | `[WHY]` / `[WHY id]` | why a unit idles or does what it does: for a player auto unit its job, waits (turn, end-of-turn mover, idle delay, no movement), moves this turn, jobs passed over this turn, claim, and every job it may consider with the reason it is taken or passed over (claimed by N, out of reach, enemy fire, attack history, does not fit, outside its area); for other units the task chain; then the unit's last 12 AI log entries (kept in memory for auto units even with the log off) | 284 |
+  | `[CLAIMS]` / `[CLAIMS ON/OFF]` | all auto claims (bulldozer, supply, repair, scout areas, surveyor lanes) with owner, target and steps; ON draws the player's claims on the map (yellow lines to the job, blue scout areas, green lanes) | 285 |
+  | `[DANGER]` / `[DANGER x y]` / `[DANGER x y id]` | the square under the mouse or x,y (1-based): enemy units with it in range (attack, range, ammo, seen, can hit the unit), attack-history entries covering it, each computer team's damage potential there; with a unit (id, or the selected player unit) also how the unit judges it | 286 |
+  | `[TRACE id]` / `[TRACE OFF]` / `[TRACE]` | every square a unit of any team reaches, with order, state and task, into stdout.txt and the AI log; the path on the map in red | 287 |
+  | `[OSC]` / `[OSC CLEAR]` | units that came back to a square they had left in the same turn (this and the last turn), per unit with the count and the last way round; every unit is watched, no trace needed | 287 |
+  | `[TARGETS]` / `[TARGETS id]` | an armed unit's view of targets: computer units as `AiAttack_SelectTargetToAttack` / `AiAttack_CanAttack` see the spotted units (firing square, distance² against range², valid, can attack, the pick); player units the enemies they see near their range | 288 |
+  | `[PATH id x y]` | to x,y (1-based): the square can be entered, reachable as the auto units search (ignoring danger and keeping out of it), the cheapest way past units and over terrain only (steps, cost in quarters, turns), units blocking the terrain way, squares in known enemy fire | 289 |
+  | `[AILOG]` / `[AILOG ON/OFF]` / `[AILOG LIMIT n]` / `[AILOG UNIT id]` / `[AILOG FIND text]` / `[AILOG ALL]` | the AI log at run time: status, on/off, entry limit (0 keeps everything in one file), only entries whose text contains the unit's display name or the text, all entries again | 290 |
+  | `[DUMP]` | writes `units.csv` (one row per unit: id, type, team, square, order, state, task chain, hits, ammo, shots, speed, cargo, auto modes, claim, enemy, parent, name) to the preferences folder; every bug report has one too | 291 |
+  | `[KILL id]` | any unit of any team self-destructs | 292 |
+  | `[SPEED id n]` | movement points of any unit | 292 |
+  | `[REVEAL]` | toggles seeing the whole map (the [MAXSPY] switch) | 292 |
+  | `[SAVE n]` | saves to slot n at once (or once that is safe) | 292 |
+  | `[LANES]` / `[LANES ON/OFF]` | each auto surveyor's last lane plan: base, frontier ring, ring limit, lane, new squares, gaps; ON draws the player's lanes (green) and ring limits (blue) | 293 |
+
+  Messages: every line goes to stdout.txt as "Test command: ..."; the message box shows the first lines that fit (its
+  buffer holds 800 bytes) and says how many more are in stdout.txt.
   | `[AUTOHIS]` | (all builds) toggles the attack-history display | 165 |
 
 - Test commands (debug builds only, item 46, src/debugcommands.cpp): typed on the map like the cheat codes. With the

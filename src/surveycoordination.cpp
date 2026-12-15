@@ -23,12 +23,14 @@
 
 #include <SDL3/SDL.h>
 
+#include <format>
 #include <algorithm>
 #include <map>
 #include <nlohmann/json.hpp>
 #include <vector>
 
 #include "aieconomy.hpp"
+#include "autounits.hpp"
 #include "enums.hpp"
 #include "repairupgrade.hpp"
 #include "resource_manager.hpp"
@@ -124,6 +126,21 @@ void SurveyCoordination_Release(UnitInfo* unit) {
 }
 
 void SurveyCoordination_Clear() { SurveyCoordination_Claims.clear(); }
+
+void SurveyCoordination_ListClaims(std::vector<AutoClaimInfo>& claims) {
+    for (const auto& [owner_id, survey_claim] : SurveyCoordination_Claims) {
+        AutoClaimInfo claim;
+
+        claim.unit_id = static_cast<uint16_t>(owner_id);
+        claim.team = survey_claim.team;
+        claim.kind = "survey";
+        claim.square = survey_claim.site;
+        claim.is_lane = survey_claim.is_lane;
+        claim.lane_start = survey_claim.lane_start;
+
+        claims.push_back(claim);
+    }
+}
 
 bool SurveyCoordination_IsOn(uint16_t team) {
     if (team >= PLAYER_TEAM_MAX) {

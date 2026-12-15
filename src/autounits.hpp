@@ -24,6 +24,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include "point.hpp"
 #include "resourcetable.hpp"
@@ -162,6 +163,55 @@ void AutoUnits_AreaClear();
  * is reachable (item 177).
  */
 [[nodiscard]] bool AutoUnits_IsBuilderPlannedSquare(const UnitInfo* unit2, Point square);
+
+/* A claim of an auto unit, for the debug commands [CLAIMS], [WHY] and [DUMP] (items 284, 285, 291). */
+struct AutoClaimInfo {
+    uint16_t unit_id{0};
+    uint16_t team{0};
+    /* "bulldozer", "supply", "repair", "scout" or "survey" */
+    const char* kind{""};
+    /* the debris, builder or unit the claim is on, 0 for scouts and surveyors */
+    uint16_t target_id{0};
+    /* the square of the target, the scout's area centre or the surveyor's destination (end of its lane) */
+    Point square;
+    /* a surveyor lane from lane_start to square */
+    bool is_lane{false};
+    Point lane_start;
+    /* the radius of a scout's area */
+    int32_t radius{0};
+};
+
+/* the claims of each kind as they are now, without dropping stale ones; AutoUnits_ListClaims gathers all of them */
+void AutoBulldozer_ListClaims(std::vector<AutoClaimInfo>& claims);
+void AutoSupply_ListClaims(std::vector<AutoClaimInfo>& claims);
+void AutoRepair_ListClaims(std::vector<AutoClaimInfo>& claims);
+void AutoScout_ListClaims(std::vector<AutoClaimInfo>& claims);
+void SurveyCoordination_ListClaims(std::vector<AutoClaimInfo>& claims);
+[[nodiscard]] std::vector<AutoClaimInfo> AutoUnits_ListClaims();
+/* the claim of the unit as one line of text, empty if it has none */
+[[nodiscard]] std::string AutoUnits_DescribeClaim(uint16_t unit_id);
+/* Item 284, [WHY id]: the state of an auto unit's task as lines of text (target, idle wait, end of turn mover, moves
+ * of this turn, unreachable jobs), and one line per job it may consider with the reason it is taken or passed over.
+ */
+struct AutoUnits_TaskState {
+    const UnitInfo* target{nullptr};
+    Point stand_square;
+    int32_t idle_turn{-1};
+    uint64_t idle_tick{0};
+    Point last_move_from;
+    Point last_move_to;
+    int32_t last_move_turn{-1};
+    const std::vector<uint16_t>* unreachable{nullptr};
+};
+void AutoUnits_DescribeTaskState(UnitInfo* unit, const AutoUnits_TaskState& state, std::vector<std::string>& lines);
+/* "taken" or the reason a job at \p square for \p unit is passed over, checked in the order the tasks check them;
+ * \p fits is false when the job does not suit the unit (no material needed, no room, ...) with \p why_not saying why
+ */
+[[nodiscard]] std::string AutoUnits_DescribeJob(UnitInfo* unit, const UnitInfo* job, Point square, bool fits,
+                                                const char* why_not, bool unreachable, const UnitInfo* claimer);
+
+/* a nearer unit took over the job of the unit and it has not looked again yet (item 256) */
+[[nodiscard]] bool AutoUnits_HasLostClaim(uint16_t unit_id);
 
 /* The distance of two squares in steps, diagonal steps count one and a half (item 256). */
 [[nodiscard]] int32_t AutoUnits_GetStepDistance(Point a, Point b);

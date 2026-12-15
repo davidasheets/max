@@ -31,6 +31,7 @@
 #include "aidifficulty.hpp"
 #include "aieconomy.hpp"
 #include "ailog.hpp"
+#include "debuginspect.hpp"
 #include "aiplayer.hpp"
 #include "airescout.hpp"
 #include "airesearch.hpp"
@@ -508,6 +509,11 @@ void Ai_BeginTurn(uint16_t team) {
 }
 
 void Ai_Init() {
+#if !defined(NDEBUG)
+    /* the traces, records and overlays of the debug commands of Set AJ belong to the game played before */
+    DebugInspect_Clear();
+#endif /* !defined(NDEBUG) */
+
     AiTargeting_Init();
     AiEconomy_Init();
     AiResearch_Init();

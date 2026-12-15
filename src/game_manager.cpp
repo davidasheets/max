@@ -60,6 +60,7 @@
 #include "custommaps.hpp"
 #include "cyclebuttons.hpp"
 #include "debugcommands.hpp"
+#include "debuginspect.hpp"
 #include "displaymemory.hpp"
 #include "drawmap.hpp"
 #include "economyreport.hpp"
@@ -2333,10 +2334,100 @@ static void GameManager_RenderAttackHistory() {
     }
 }
 
+#if !defined(NDEBUG)
+/* items 285, 287, 293: the map drawing of [CLAIMS ON], [LANES ON] and [TRACE], lines between square centres and square
+ * outlines; the tiles under it are rendered again when the shapes change
+ */
+static GameManager_OverlayBounds GameManager_DebugOverlayBounds;
+
+static size_t GameManager_HashDebugShapes(const std::vector<DebugOverlay_Shape>& shapes) {
+    size_t hash = shapes.size();
+
+    for (const auto& shape : shapes) {
+        hash = hash * 1000003u ^ static_cast<size_t>((shape.from.x << 24) ^ (shape.from.y << 16) ^ (shape.to.x << 8) ^
+                                                     shape.to.y ^ (shape.color << 4) ^ shape.outline);
+    }
+
+    return hash;
+}
+
+static bool GameManager_GetDebugOverlayBounds(const std::vector<DebugOverlay_Shape>& shapes, Rect* bounds) {
+    if (shapes.empty()) {
+        return false;
+    }
+
+    int32_t x0 = INT32_MAX;
+    int32_t y0 = INT32_MAX;
+    int32_t x1 = -1;
+    int32_t y1 = -1;
+
+    for (const auto& shape : shapes) {
+        x0 = std::min<int32_t>({x0, shape.from.x, shape.to.x});
+        y0 = std::min<int32_t>({y0, shape.from.y, shape.to.y});
+        x1 = std::max<int32_t>({x1, shape.from.x, shape.to.x});
+        y1 = std::max<int32_t>({y1, shape.from.y, shape.to.y});
+    }
+
+    rect_init(bounds, x0 * GFX_MAP_TILE_SIZE, y0 * GFX_MAP_TILE_SIZE, (x1 + 1) * GFX_MAP_TILE_SIZE + 1,
+              (y1 + 1) * GFX_MAP_TILE_SIZE + 1);
+
+    return true;
+}
+
+static void GameManager_UpdateDebugOverlayZone() {
+    static size_t last_hash = 0;
+    const auto shapes = DebugOverlay_GetShapes();
+    Rect bounds{0, 0, 0, 0};
+    const bool is_valid = GameManager_GetDebugOverlayBounds(shapes, &bounds);
+    const size_t hash = GameManager_HashDebugShapes(shapes);
+
+    if (is_valid && GameManager_DebugOverlayBounds.valid && hash != last_hash) {
+        GameManager_AddDrawBounds(&bounds);
+        GameManager_AddDrawBounds(&GameManager_DebugOverlayBounds.bounds);
+    }
+
+    last_hash = hash;
+
+    GameManager_UpdateOverlayBounds(&GameManager_DebugOverlayBounds, is_valid, bounds);
+}
+
+static void GameManager_RenderDebugOverlay() {
+    const int32_t step = std::max(1, (Gfx_MapScalingFactor + GFX_SCALE_DENOMINATOR - 1) / GFX_SCALE_DENOMINATOR);
+
+    for (const auto& shape : DebugOverlay_GetShapes()) {
+        if (shape.outline) {
+            const int32_t left = std::min(shape.from.x, shape.to.x) * GFX_MAP_TILE_SIZE + step;
+            const int32_t top = std::min(shape.from.y, shape.to.y) * GFX_MAP_TILE_SIZE + step;
+            const int32_t right = (std::max(shape.from.x, shape.to.x) + 1) * GFX_MAP_TILE_SIZE - step;
+            const int32_t bottom = (std::max(shape.from.y, shape.to.y) + 1) * GFX_MAP_TILE_SIZE - step;
+
+            GameManager_RenderMapLine(left, top, right, top, shape.color);
+            GameManager_RenderMapLine(left, bottom, right, bottom, shape.color);
+            GameManager_RenderMapLine(left, top, left, bottom, shape.color);
+            GameManager_RenderMapLine(right, top, right, bottom, shape.color);
+
+        } else {
+            const int32_t half = GFX_MAP_TILE_SIZE / 2;
+
+            for (int32_t line = 0; line < 2; ++line) {
+                GameManager_RenderMapLine(shape.from.x * GFX_MAP_TILE_SIZE + half + line * step,
+                                          shape.from.y * GFX_MAP_TILE_SIZE + half,
+                                          shape.to.x * GFX_MAP_TILE_SIZE + half + line * step,
+                                          shape.to.y * GFX_MAP_TILE_SIZE + half, shape.color);
+            }
+        }
+    }
+}
+#endif /* !defined(NDEBUG) */
+
 /* The dirty zones of the overlays of the selected unit, before the map tiles are rendered (items 137, 158, 159). */
 static void GameManager_UpdateOverlayZones() {
     Rect bounds{0, 0, 0, 0};
     bool is_valid = GameManager_GetAutoAreaBounds(&bounds);
+
+#if !defined(NDEBUG)
+    GameManager_UpdateDebugOverlayZone();
+#endif /* !defined(NDEBUG) */
 
     GameManager_UpdateOverlayBounds(&GameManager_AutoAreaBounds, is_valid, bounds);
 
@@ -2936,6 +3027,10 @@ void GameManager_RenderMap() {
             GameManager_RenderSeriesCont();
             GameManager_RenderOtherBuildLines();
             GameManager_RenderAttackHistory();
+
+#if !defined(NDEBUG)
+            GameManager_RenderDebugOverlay();
+#endif /* !defined(NDEBUG) */
 
             if (is_message_box_active) {
                 MessageManager_DrawMessageBox();
@@ -10373,6 +10468,11 @@ void GameManager_ProcessInput() {
     uint8_t window_cursor;
 
     GameManager_ProcessKey();
+
+#if !defined(NDEBUG)
+    /* [ENDTURN n] (item 292) */
+    DebugInspect_Tick();
+#endif /* !defined(NDEBUG) */
 
     if (GameManager_ArrowKeyFlags) {
         Point position_change(0, 0);

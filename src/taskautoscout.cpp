@@ -22,6 +22,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <format>
 #include <algorithm>
 #include <map>
 #include <nlohmann/json.hpp>
@@ -177,6 +178,20 @@ void AutoScout_UpdateAllSeen() {
     }
 }
 
+void AutoScout_ListClaims(std::vector<AutoClaimInfo>& claims) {
+    for (const auto& [owner_id, scout_claim] : AutoScout_Claims) {
+        AutoClaimInfo claim;
+
+        claim.unit_id = owner_id;
+        claim.team = scout_claim.team;
+        claim.kind = "scout";
+        claim.square = scout_claim.claim.center;
+        claim.radius = scout_claim.claim.radius;
+
+        claims.push_back(claim);
+    }
+}
+
 void AutoScout_Clear() {
     AutoScout_Maps.clear();
     AutoScout_Claims.clear();
@@ -255,6 +270,28 @@ TaskAutoScout::TaskAutoScout(UnitInfo* unit_)
 TaskAutoScout::~TaskAutoScout() {}
 
 std::string TaskAutoScout::WriteStatusLog() const { return "Auto Scout"; }
+
+void TaskAutoScout::DebugDescribe(std::vector<std::string>& lines) {
+    AutoUnits_TaskState state;
+
+    state.idle_turn = idle_turn;
+    state.idle_tick = idle_tick;
+    state.last_move_from = last_move_from;
+    state.last_move_to = last_move_to;
+    state.last_move_turn = last_move_turn;
+
+    AutoUnits_DescribeTaskState(&*unit, state, lines);
+
+    /* the job line of a scout is its area, the claim line says it */
+    if (!lines.empty() && lines.front() == "job: none") {
+        lines.erase(lines.begin());
+    }
+
+    for (const ScoutClaim& claim : AutoScout_GetOtherClaims(&*unit)) {
+        lines.push_back(std::format("  other scout area [{},{}] radius {}", claim.center.x + 1, claim.center.y + 1,
+                                    claim.radius));
+    }
+}
 
 uint8_t TaskAutoScout::GetType() const { return TaskType_TaskAutoScout; }
 
@@ -355,6 +392,9 @@ bool TaskAutoScout::PickDestination() {
 }
 
 bool TaskAutoScout::Execute(UnitInfo& unit_) {
+    /* item 284: the log entries of this unit's decisions are kept for [WHY id] */
+    AILOG_CAPTURE(unit_.GetId());
+
     if (unit.Get() != &unit_ || !unit->IsReadyForOrders(this) || !GameManager_IsActiveTurn(m_team)) {
         return false;
     }

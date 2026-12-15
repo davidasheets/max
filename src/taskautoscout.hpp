@@ -23,6 +23,7 @@
 #define TASKAUTOSCOUT_HPP
 
 #include <string>
+#include <vector>
 
 #include "scoutmap.hpp"
 #include "task.hpp"
@@ -61,6 +62,9 @@ class TaskAutoScout : public Task {
     bool PickDestination();
 
 public:
+    /* item 284, [WHY id]: the state of the task and the jobs it may consider, with the reasons */
+    void DebugDescribe(std::vector<std::string>& lines);
+
     explicit TaskAutoScout(UnitInfo* unit);
     ~TaskAutoScout() override;
 

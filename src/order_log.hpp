@@ -26,9 +26,14 @@
  * system anomalies into order_log.txt in the preferences folder. Release builds compile every hook to nothing.
  */
 
+#include <cstdint>
+
+/* order and order state names as the header of order_log.txt lists them, in all builds */
+const char* OrderLog_GetOrderName(uint32_t order) noexcept;
+const char* OrderLog_GetStateName(uint32_t state) noexcept;
+
 #if !defined(NDEBUG)
 
-#include <cstdint>
 
 class UnitInfo;
 
@@ -41,9 +46,6 @@ void OrderLog_NoteBuildOrder(const UnitInfo* unit) noexcept;
 /* the tick in progress, its records in order_log.txt carry the same number, safe on any thread */
 uint32_t OrderLog_GetTick() noexcept;
 
-/* order and order state names as the header of order_log.txt lists them */
-const char* OrderLog_GetOrderName(uint32_t order) noexcept;
-const char* OrderLog_GetStateName(uint32_t state) noexcept;
 
 class OrderLogTick {
 public:

@@ -22,6 +22,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <format>
 #include <algorithm>
 #include <cstring>
 #include <map>
@@ -177,6 +178,30 @@ void AutoSupply_UpdateTask(UnitInfo* unit) {
     }
 }
 
+void AutoSupply_ListClaims(std::vector<AutoClaimInfo>& claims) {
+    for (const auto& [owner_id, target_id] : AutoSupply_Claims) {
+        AutoClaimInfo claim;
+
+        claim.unit_id = owner_id;
+        claim.kind = "supply";
+        claim.target_id = target_id;
+
+        for (auto* list : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits, &UnitsManager_StationaryUnits}) {
+            for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+                if ((*it).GetId() == owner_id) {
+                    claim.team = (*it).team;
+                }
+
+                if ((*it).GetId() == target_id) {
+                    claim.square = Point((*it).grid_x, (*it).grid_y);
+                }
+            }
+        }
+
+        claims.push_back(claim);
+    }
+}
+
 void AutoSupply_Clear() {
     AutoSupply_Claims.clear();
     AutoSupply_ClaimPositions.clear();
@@ -252,6 +277,64 @@ TaskAutoSupply::TaskAutoSupply(UnitInfo* unit_)
 TaskAutoSupply::~TaskAutoSupply() {}
 
 std::string TaskAutoSupply::WriteStatusLog() const { return "Auto Supply"; }
+
+void TaskAutoSupply::DebugDescribe(std::vector<std::string>& lines) {
+    AutoUnits_TaskState state;
+
+    state.target = target.Get();
+    state.stand_square = stand_square;
+    state.idle_turn = idle_turn;
+    state.idle_tick = idle_tick;
+    state.last_move_from = last_move_from;
+    state.last_move_to = last_move_to;
+    state.last_move_turn = last_move_turn;
+    state.unreachable = unreachable_turn == GameManager_TurnCounter ? &unreachable : nullptr;
+
+    AutoUnits_DescribeTaskState(&*unit, state, lines);
+
+    lines.push_back(std::format("cargo {}/{}", unit->storage, unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE)));
+
+    struct Job {
+        UnitInfo* unit2;
+        int32_t distance;
+    };
+
+    std::vector<Job> jobs;
+
+    for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+         it != it_end; ++it) {
+        UnitInfo* const unit2 = it->Get();
+
+        if (unit2->team == m_team && (unit2->GetUnitType() == CONSTRCT || unit2->GetUnitType() == ENGINEER)) {
+            jobs.push_back({unit2, Access_GetApproximateDistance(unit2, &*unit)});
+        }
+    }
+
+    std::sort(jobs.begin(), jobs.end(), [](const Job& a, const Job& b) { return a.distance < b.distance; });
+
+    int32_t supplied = 0;
+
+    for (const Job& job : jobs) {
+        UnitInfo* const unit2 = job.unit2;
+        const bool fits = AutoSupply_IsSupplyTarget(unit2);
+
+        /* builders whose material lasts are counted, the nearest few listed */
+        if (!fits && ++supplied > 3) {
+            continue;
+        }
+
+        lines.push_back(std::format("  {} {} at [{},{}], distance {}: {}", ResourceManager_ResourceIdList[unit2->GetUnitType()],
+                                    unit2->GetId(), unit2->grid_x + 1, unit2->grid_y + 1, job.distance,
+                                    AutoUnits_DescribeJob(&*unit, unit2, Point(unit2->grid_x, unit2->grid_y), fits,
+                                                          "its material lasts, nothing to deliver",
+                                                          fits && IsUnreachable(unit2),
+                                                          fits ? AutoSupply_GetClaimer(unit2, &*unit) : nullptr)));
+    }
+
+    if (supplied > 3) {
+        lines.push_back(std::format("  ... and {} more builders whose material lasts", supplied - 3));
+    }
+}
 
 uint8_t TaskAutoSupply::GetType() const { return TaskType_TaskAutoSupply; }
 
@@ -509,6 +592,9 @@ bool TaskAutoSupply::Refill() {
 }
 
 bool TaskAutoSupply::Execute(UnitInfo& unit_) {
+    /* item 284: the log entries of this unit's decisions are kept for [WHY id] */
+    AILOG_CAPTURE(unit_.GetId());
+
     if (unit.Get() != &unit_ || !unit->IsReadyForOrders(this) || !GameManager_IsActiveTurn(m_team)) {
         return false;
     }

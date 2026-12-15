@@ -25,9 +25,14 @@
 
 #include <SDL3/SDL.h>
 
+#include <algorithm>
+#include <cctype>
 #include <cstdarg>
+#include <deque>
+#include <map>
 #include <mutex>
 
+#include "game_manager.hpp"
 #include "logwriter.hpp"
 #include "order_log.hpp"
 #include "settings.hpp"
@@ -38,6 +43,18 @@ int32_t AiLog::AiLog_SectionCount = 0;
 int32_t AiLog::AiLog_EntryCount = 0;
 int32_t AiLog::AiLog_EntryLimit = 0;
 std::optional<std::regex> AiLog::AiLog_Filter;
+std::string AiLog::AiLog_TextFilter;
+thread_local int32_t AiLog::AiLog_CaptureUnit = -1;
+
+/* item 284: the entries kept per unit for [WHY id], guarded by AiLog_Mutex */
+static std::map<uint16_t, std::deque<std::string>> AiLog_Captured;
+static constexpr size_t AiLog_CaptureLimit = 40;
+
+static std::string AiLog_Lower(std::string text) {
+    std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return std::tolower(c); });
+
+    return text;
+}
 
 static uint32_t AiLog_Tick;
 static LogWriter AiLog_Writer;
@@ -98,6 +115,71 @@ void AiLog::WriteLog(std::string_view message) {
 }
 
 void AiLog::NoLockLog(std::string_view message) { WriteLog(message); }
+
+void AiLog::Emit(const std::string& message) {
+    if (AiLog_Enabled.load(std::memory_order_relaxed) && !m_is_filtered &&
+        (AiLog_TextFilter.empty() || AiLog_Lower(message).find(AiLog_TextFilter) != std::string::npos)) {
+        WriteLog(message);
+    }
+
+    if (AiLog_CaptureUnit >= 0) {
+        auto& entries = AiLog_Captured[static_cast<uint16_t>(AiLog_CaptureUnit)];
+
+        const uint32_t tick = OrderLog_GetTick();
+
+        entries.push_back(tick ? std::format("turn {} tick {}: {}", GameManager_TurnCounter, tick, message)
+                               : std::format("turn {}: {}", GameManager_TurnCounter, message));
+
+        while (entries.size() > AiLog_CaptureLimit) {
+            entries.pop_front();
+        }
+    }
+}
+
+AiLogCapture::AiLogCapture(uint16_t unit_id) : m_previous(AiLog::AiLog_CaptureUnit) {
+    AiLog::AiLog_CaptureUnit = unit_id;
+}
+
+AiLogCapture::~AiLogCapture() { AiLog::AiLog_CaptureUnit = m_previous; }
+
+std::vector<std::string> AiLog_GetCaptured(uint16_t unit_id) {
+    AiLog::AiLog_InitMutex();
+
+    ResourceManager_MutexLock lock(AiLog::AiLog_Mutex);
+
+    const auto it = AiLog_Captured.find(unit_id);
+
+    return it == AiLog_Captured.end() ? std::vector<std::string>{}
+                                      : std::vector<std::string>(it->second.begin(), it->second.end());
+}
+
+void AiLog_ClearCaptured() {
+    AiLog::AiLog_InitMutex();
+
+    ResourceManager_MutexLock lock(AiLog::AiLog_Mutex);
+
+    AiLog_Captured.clear();
+}
+
+void AiLog_SetEntryLimit(int32_t limit) {
+    AiLog::AiLog_InitMutex();
+
+    ResourceManager_MutexLock lock(AiLog::AiLog_Mutex);
+
+    AiLog::AiLog_EntryLimit = std::max(limit, 0);
+}
+
+int32_t AiLog_GetEntryLimit() { return AiLog::AiLog_EntryLimit; }
+
+void AiLog_SetTextFilter(const std::string& text) {
+    AiLog::AiLog_InitMutex();
+
+    ResourceManager_MutexLock lock(AiLog::AiLog_Mutex);
+
+    AiLog::AiLog_TextFilter = AiLog_Lower(text);
+}
+
+std::string AiLog_GetTextFilter() { return AiLog::AiLog_TextFilter; }
 
 AiLog::~AiLog() {
     AiLog_InitMutex();

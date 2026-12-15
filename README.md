@@ -1514,6 +1514,7 @@ The game creates a new numbered folder `bugreports/001`, `002` and so on in the 
 | `game.dta` | the game, saved the way the Files menu saves it, also while units are busy (not in network games) |
 | `stdout.txt`, `ai_log.txt`, `ai_log.prev.txt` | copies of the logs, when they exist |
 | `settings.json` | a copy of the settings |
+| `units.csv` | every unit on the map, one row each: id, type, team, square, order and state, task, hits, ammunition, shots, speed, cargo, auto modes, claim of an auto unit, target, builder or transport, name (#291); opens in a spreadsheet |
 | `info.txt` | game version, date and time, turn, map, play mode, the teams (human or computer, difficulty), the selected unit, the mouse position on the map in grid squares, the marked units ("Units of interest": type, name, id, team, square, hits, order) and squares ("Points of interest", with what stands there), and at the end the line "Description:" with the description |
 
 The Reports button of the Load screen (from the main menu or the Files menu) opens the bug report viewer, see Bug

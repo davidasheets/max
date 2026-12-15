@@ -26,6 +26,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <format>
 #include <map>
 #include <memory>
 #include <set>
@@ -42,6 +43,7 @@
 #include "enemyrange.hpp"
 #include "game_manager.hpp"
 #include "message_manager.hpp"
+#include "order_log.hpp"
 #include "paths_manager.hpp"
 #include "remote.hpp"
 #include "repairupgrade.hpp"
@@ -224,6 +226,8 @@ void AutoUnits_RunEndTurnPass(uint16_t team) {
 }
 
 bool AutoUnits_ResumeMove(UnitInfo* unit) {
+    AILOG_CAPTURE(unit->GetId());
+
     if (!AutoUnits_IsAuto(unit) || AutoUnits_MovesAtEndOfTurn(unit) || unit->hits == 0 || unit->speed <= 0 ||
         unit->path == nullptr || unit->GetUnitList() ||
         UnitsManager_TeamInfo[unit->team].team_type != TEAM_TYPE_PLAYER ||
@@ -272,6 +276,8 @@ static UnitInfo* AutoUnits_GetMoveTarget(const UnitInfo* unit, Point* claimed_po
 }
 
 bool AutoUnits_CheckMoveDanger(UnitInfo* unit) {
+    AILOG_CAPTURE(unit->GetId());
+
     if (unit->GetOrder() != ORDER_MOVE || unit->hits <= 0) {
         return false;
     }
@@ -433,6 +439,147 @@ void AutoUnits_ClaimTakenOver(UnitInfo* owner) {
 bool AutoUnits_TakeLostClaim(const UnitInfo* unit) { return AutoUnits_LostClaims.erase(unit->GetId()) != 0; }
 
 void AutoUnits_ClearLostClaims() { AutoUnits_LostClaims.clear(); }
+
+bool AutoUnits_HasLostClaim(uint16_t unit_id) { return AutoUnits_LostClaims.contains(unit_id); }
+
+void AutoUnits_DescribeTaskState(UnitInfo* unit, const AutoUnits_TaskState& state, std::vector<std::string>& lines) {
+    if (state.target) {
+        lines.push_back(std::format("job: {} {} at [{},{}], standing square [{},{}]",
+                                    ResourceManager_ResourceIdList[state.target->GetUnitType()], state.target->GetId(),
+                                    state.target->grid_x + 1, state.target->grid_y + 1, state.stand_square.x + 1,
+                                    state.stand_square.y + 1));
+
+    } else {
+        lines.push_back("job: none");
+    }
+
+    if (!GameManager_IsActiveTurn(unit->team)) {
+        lines.push_back("waits: not its team's turn");
+    }
+
+    if (!AutoUnits_MayPickJob(unit)) {
+        lines.push_back("waits: moves at the end of the turn (auto move time End of turn)");
+    }
+
+    if (state.idle_turn == GameManager_TurnCounter) {
+        const uint64_t now = SDL_GetTicks();
+
+        lines.push_back(state.idle_tick > now
+                            ? std::format("idle: found nothing, looks again in {} ms", state.idle_tick - now)
+                            : std::string("idle: found nothing this turn, looks again when ready"));
+    }
+
+    if (unit->speed == 0) {
+        lines.push_back("waits: no movement points left");
+    }
+
+    if (unit->GetOrder() != ORDER_AWAIT || unit->GetOrderState() != ORDER_STATE_EXECUTING_ORDER) {
+        lines.push_back(std::format("busy: order {} state {}", OrderLog_GetOrderName(unit->GetOrder()),
+                                    OrderLog_GetStateName(unit->GetOrderState())));
+    }
+
+    if (state.last_move_turn == GameManager_TurnCounter) {
+        lines.push_back(std::format("last move this turn: [{},{}] to [{},{}]", state.last_move_from.x + 1,
+                                    state.last_move_from.y + 1, state.last_move_to.x + 1, state.last_move_to.y + 1));
+    }
+
+    if (state.unreachable && !state.unreachable->empty()) {
+        std::string ids;
+
+        for (const uint16_t id : *state.unreachable) {
+            ids += (ids.empty() ? "" : " ") + std::to_string(id);
+        }
+
+        lines.push_back("passed over this turn (out of reach or in fire): " + ids);
+    }
+
+    const std::string claim = AutoUnits_DescribeClaim(unit->GetId());
+
+    if (!claim.empty()) {
+        lines.push_back("claim: " + claim);
+    }
+
+    if (AutoUnits_AvoidsDanger(unit)) {
+        lines.push_back(std::format("avoids danger, caution level {}", AutoUnits_GetCautionLevel(unit->team)));
+    }
+}
+
+std::string AutoUnits_DescribeJob(UnitInfo* unit, const UnitInfo* job, Point square, bool fits, const char* why_not,
+                                  bool unreachable, const UnitInfo* claimer) {
+    if (!fits) {
+        return why_not;
+    }
+
+    if (unreachable) {
+        return "passed over this turn (out of reach or in fire)";
+    }
+
+    if (!AutoUnits_InArea(unit, square.x, square.y)) {
+        return "outside its work area";
+    }
+
+    if (claimer && !AutoUnits_MayTakeOver(unit, claimer, square)) {
+        return std::format("claimed by {} {} at [{},{}] (not clearly nearer, or it is at work)",
+                           ResourceManager_ResourceIdList[claimer->GetUnitType()], claimer->GetId(),
+                           claimer->grid_x + 1, claimer->grid_y + 1);
+    }
+
+    if (AutoUnits_IsSquareDangerous(unit, square)) {
+        return EnemyRange_IsSquareThreatened(unit, square) ? "enemy fire reaches it"
+                                                           : "in an attack-history area ([DANGER] tells more)";
+    }
+
+    return claimer ? std::format("can be taken over from {} (clearly nearer)", claimer->GetId())
+                   : std::string("can be taken");
+}
+
+std::vector<AutoClaimInfo> AutoUnits_ListClaims() {
+    std::vector<AutoClaimInfo> claims;
+
+    AutoBulldozer_ListClaims(claims);
+    AutoSupply_ListClaims(claims);
+    AutoRepair_ListClaims(claims);
+    AutoScout_ListClaims(claims);
+    SurveyCoordination_ListClaims(claims);
+
+    return claims;
+}
+
+std::string AutoUnits_DescribeClaim(uint16_t unit_id) {
+    std::string text;
+
+    for (const AutoClaimInfo& claim : AutoUnits_ListClaims()) {
+        if (claim.unit_id != unit_id) {
+            continue;
+        }
+
+        if (!text.empty()) {
+            text += "; ";
+        }
+
+        if (claim.is_lane) {
+            text += std::format("{} lane [{},{}]-[{},{}]", claim.kind, claim.lane_start.x + 1, claim.lane_start.y + 1,
+                                claim.square.x + 1, claim.square.y + 1);
+
+        } else if (claim.radius > 0) {
+            text += std::format("{} area [{},{}] radius {}", claim.kind, claim.square.x + 1, claim.square.y + 1,
+                                claim.radius);
+
+        } else if (claim.target_id) {
+            text += std::format("{} unit {} at [{},{}]", claim.kind, claim.target_id, claim.square.x + 1,
+                                claim.square.y + 1);
+
+        } else {
+            text += std::format("{} [{},{}]", claim.kind, claim.square.x + 1, claim.square.y + 1);
+        }
+    }
+
+    if (AutoUnits_HasLostClaim(unit_id)) {
+        text += text.empty() ? "lost to a nearer unit" : "; lost to a nearer unit";
+    }
+
+    return text;
+}
 
 bool AutoUnits_AbandonJobInDanger(UnitInfo* unit) {
     /* The only job that stays in progress over several steps and turns is the clearing of debris: repairing, upgrading,

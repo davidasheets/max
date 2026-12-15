@@ -187,6 +187,10 @@ void AutoHistory_LogEntries(uint16_t team) {
 
 }  // namespace
 
+bool AutoHistory_EntryAppliesTo(const UnitInfo* unit, int32_t attacker_type) {
+    return AutoHistory_AppliesTo(unit, attacker_type);
+}
+
 bool AutoHistory_IsOn() { return AutoUnits_IsAvoidDangerOn() && Rules_GetValue("auto_units_attack_history", 0) != 0; }
 
 int32_t AutoHistory_GetTurns() {

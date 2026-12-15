@@ -371,6 +371,8 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
   - a screenshot;
   - the saved game;
   - the logs and the settings;
+  - `units.csv`, every unit on the map with its order, task, hits, ammunition, cargo, auto modes, claim and target
+    (#291);
   - an `info.txt`.
 
   It also works during computer turns. With Mark bug reports (#279, Displays, Warnings, on by default; not
@@ -900,7 +902,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   `[SELECT id]`, `[LOG]` / `[LOG id]` (any unit of any team, with range, ammunition, shots and target, #269),
   `[DEBRIS n]`, `[DEBRISL n]`, `[UNIT TYPE team]`, `[MAKE TYPE]` (a unit that counts as made by a factory, #229),
   `[CARGO n]`, `[HITS n]`, `[AMMO id n]` (#269), `[RULES]`, `[RULE NAME 0/1]`, `[ENDTURN]`, `[SURVEY x y r]`, `[MARKS]`,
-  `[FILLCOMPLEX]`, `[CENTER id]`, `[SERIES dx dy n]` (#230), `[BUGREPORT]`, `[RESEARCH]` (#196) and `[AUTOSURVEY]` (#258).
+  `[FILLCOMPLEX]`, `[CENTER id]`, `[SERIES dx dy n]` (#230), `[BUGREPORT]`, `[RESEARCH]` (#196), `[AUTOSURVEY]` (#258),
+  and (#284-293) `[WHY id]`, `[CLAIMS (ON/OFF)]`, `[DANGER (x y (id))]`, `[TRACE id/OFF]`, `[OSC]`, `[TARGETS id]`,
+  `[PATH id x y]`, `[AILOG ON/OFF/LIMIT n/UNIT id/FIND text/ALL]`, `[DUMP]`, `[KILL id]`, `[SPEED id n]`, `[REVEAL]`,
+  `[SAVE n]`, `[LANES (ON/OFF)]` and `[ENDTURN n]`.
   `[AUTOHIS]` (#165) is in all builds, see Attack history. What each does: the reference table in
   `docs/plans/DEV-NOTES.md`.
 - **Test saves (#47):** a library of test saves, plus a GUI test harness under Xvfb.

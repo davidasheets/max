@@ -22,6 +22,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <format>
 #include <algorithm>
 #include <map>
 #include <memory>
@@ -126,6 +127,28 @@ void AutoBulldozer_Abandon(UnitInfo* unit) {
     AutoBulldozer_Release(unit);
 }
 
+void AutoBulldozer_ListClaims(std::vector<AutoClaimInfo>& claims) {
+    for (const auto& [owner_id, rubble_id] : AutoBulldozer_Claims) {
+        const UnitInfo* const owner = AutoBulldozer_FindBulldozer(owner_id);
+        AutoClaimInfo claim;
+
+        claim.unit_id = owner_id;
+        claim.team = owner ? owner->team : 0;
+        claim.kind = "bulldozer";
+        claim.target_id = rubble_id;
+
+        for (auto it = UnitsManager_GroundCoverUnits.Begin(), it_end = UnitsManager_GroundCoverUnits.End();
+             it != it_end; ++it) {
+            if ((*it).GetId() == rubble_id) {
+                claim.square = Point((*it).grid_x, (*it).grid_y);
+                break;
+            }
+        }
+
+        claims.push_back(claim);
+    }
+}
+
 void AutoBulldozer_Clear() {
     AutoBulldozer_Claims.clear();
     AutoUnits_ClearLostClaims();
@@ -191,6 +214,79 @@ TaskAutoBulldozer::TaskAutoBulldozer(UnitInfo* unit_)
 TaskAutoBulldozer::~TaskAutoBulldozer() {}
 
 std::string TaskAutoBulldozer::WriteStatusLog() const { return "Auto Bulldozer"; }
+
+void TaskAutoBulldozer::DebugDescribe(std::vector<std::string>& lines) {
+    AutoUnits_TaskState state;
+    const int32_t capacity = unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE);
+
+    state.target = target.Get();
+    state.stand_square = stand_square;
+    state.idle_turn = idle_turn;
+    state.idle_tick = idle_tick;
+    state.last_move_from = last_move_from;
+    state.last_move_to = last_move_to;
+    state.last_move_turn = last_move_turn;
+    state.unreachable = unreachable_turn == GameManager_TurnCounter ? &unreachable : nullptr;
+
+    AutoUnits_DescribeTaskState(&*unit, state, lines);
+
+    lines.push_back(std::format("cargo {}/{}{}", unit->storage, capacity,
+                                unit->storage >= capacity ? ", full: delivers to the nearest complex" : ""));
+
+    struct Job {
+        UnitInfo* rubble;
+        int32_t distance;
+    };
+
+    std::vector<Job> jobs;
+
+    for (auto it = UnitsManager_GroundCoverUnits.Begin(), it_end = UnitsManager_GroundCoverUnits.End(); it != it_end;
+         ++it) {
+        UnitInfo* const rubble = it->Get();
+
+        if (AutoBulldozer_IsRubble(rubble) && rubble->storage > 0) {
+            jobs.push_back({rubble, Access_GetSquaredDistance(&*unit, Point(rubble->grid_x, rubble->grid_y))});
+        }
+    }
+
+    std::sort(jobs.begin(), jobs.end(), [](const Job& a, const Job& b) { return a.distance < b.distance; });
+
+    if (jobs.size() > 15) {
+        jobs.resize(15);
+    }
+
+    for (const Job& job : jobs) {
+        UnitInfo* const rubble = job.rubble;
+        const Point square(rubble->grid_x, rubble->grid_y);
+        const int32_t material = unit->GetDebrisMaterialAt(rubble, square);
+        const char* why_not = "";
+        bool fits = true;
+
+        if (!rubble->IsVisibleToTeam(m_team)) {
+            fits = false;
+            why_not = "not seen by the team";
+
+        } else if (Access_GetRemovableRubble(m_team, square.x, square.y) != rubble) {
+            fits = false;
+            why_not = "not removable from its square (covered)";
+
+        } else if (unit->storage > 0 && unit->storage + material > capacity) {
+            fits = false;
+            why_not = "does not fit in the cargo";
+        }
+
+        lines.push_back(std::format("  {} {} at [{},{}], material {}, squared distance {}: {}",
+                                    ResourceManager_ResourceIdList[rubble->GetUnitType()], rubble->GetId(), square.x + 1,
+                                    square.y + 1, material, job.distance,
+                                    AutoUnits_DescribeJob(&*unit, rubble, square, fits, why_not,
+                                                          fits && IsUnreachable(rubble),
+                                                          fits ? AutoBulldozer_GetClaimer(rubble, &*unit) : nullptr)));
+    }
+
+    if (jobs.empty()) {
+        lines.push_back("  no debris on the map");
+    }
+}
 
 uint8_t TaskAutoBulldozer::GetType() const { return TaskType_TaskAutoBulldozer; }
 
@@ -525,6 +621,9 @@ bool TaskAutoBulldozer::Deliver() {
 }
 
 bool TaskAutoBulldozer::Execute(UnitInfo& unit_) {
+    /* item 284: the log entries of this unit's decisions are kept for [WHY id] */
+    AILOG_CAPTURE(unit_.GetId());
+
     if (unit.Get() != &unit_ || !unit->IsReadyForOrders(this) || !GameManager_IsActiveTurn(m_team)) {
         return false;
     }

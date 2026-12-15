@@ -22,6 +22,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <format>
 #include <algorithm>
 #include <cstring>
 #include <map>
@@ -196,6 +197,30 @@ void AutoRepair_UpdateTask(UnitInfo* unit) {
     }
 }
 
+void AutoRepair_ListClaims(std::vector<AutoClaimInfo>& claims) {
+    for (const auto& [owner_id, target_id] : AutoRepair_Claims) {
+        AutoClaimInfo claim;
+
+        claim.unit_id = owner_id;
+        claim.kind = "repair";
+        claim.target_id = target_id;
+
+        for (auto* list : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits, &UnitsManager_StationaryUnits}) {
+            for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+                if ((*it).GetId() == owner_id) {
+                    claim.team = (*it).team;
+                }
+
+                if ((*it).GetId() == target_id) {
+                    claim.square = Point((*it).grid_x, (*it).grid_y);
+                }
+            }
+        }
+
+        claims.push_back(claim);
+    }
+}
+
 void AutoRepair_Clear() {
     AutoRepair_Claims.clear();
     AutoRepair_ClaimPositions.clear();
@@ -288,6 +313,65 @@ TaskAutoRepair::TaskAutoRepair(UnitInfo* unit_)
       idle_tick(0) {}
 
 TaskAutoRepair::~TaskAutoRepair() {}
+
+void TaskAutoRepair::DebugDescribe(std::vector<std::string>& lines) {
+    AutoUnits_TaskState state;
+
+    state.target = target.Get();
+    state.stand_square = stand_square;
+    state.idle_turn = idle_turn;
+    state.idle_tick = idle_tick;
+    state.last_move_from = last_move_from;
+    state.last_move_to = last_move_to;
+    state.last_move_turn = last_move_turn;
+    state.unreachable = unreachable_turn == GameManager_TurnCounter ? &unreachable : nullptr;
+
+    AutoUnits_DescribeTaskState(&*unit, state, lines);
+
+    lines.push_back(std::format("repair {} upgrade {} (rule {}), cargo {}/{}", unit->auto_repair, unit->auto_upgrade,
+                                RepairUpgrade_IsOn(), unit->storage,
+                                unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE)));
+
+    struct Job {
+        UnitInfo* unit2;
+        int32_t distance;
+    };
+
+    std::vector<Job> jobs;
+
+    for (auto* list : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_StationaryUnits, &UnitsManager_MobileAirUnits}) {
+        for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+            UnitInfo* const unit2 = it->Get();
+
+            if (unit2 != &*unit && unit2->team == m_team &&
+                ((unit->auto_repair && AutoRepair_IsRepairTarget(unit2)) ||
+                 (unit->auto_upgrade && RepairUpgrade_IsOn() && AutoRepair_IsUpgradeTarget(unit2)))) {
+                jobs.push_back({unit2, Access_GetApproximateDistance(unit2, &*unit)});
+            }
+        }
+    }
+
+    std::sort(jobs.begin(), jobs.end(), [](const Job& a, const Job& b) { return a.distance < b.distance; });
+
+    if (jobs.empty()) {
+        lines.push_back("  no damaged or outdated unit of its team");
+    }
+
+    if (jobs.size() > 15) {
+        lines.push_back(std::format("  the nearest 15 of {}:", jobs.size()));
+        jobs.resize(15);
+    }
+
+    for (const Job& job : jobs) {
+        UnitInfo* const unit2 = job.unit2;
+
+        lines.push_back(std::format("  {} {} at [{},{}], distance {}, {}: {}", ResourceManager_ResourceIdList[unit2->GetUnitType()],
+                                    unit2->GetId(), unit2->grid_x + 1, unit2->grid_y + 1, job.distance,
+                                    unit->auto_repair && AutoRepair_IsRepairTarget(unit2) ? "repair" : "upgrade",
+                                    AutoUnits_DescribeJob(&*unit, unit2, Point(unit2->grid_x, unit2->grid_y), true, "",
+                                                          IsUnreachable(unit2), AutoRepair_GetClaimer(unit2, &*unit))));
+    }
+}
 
 std::string TaskAutoRepair::WriteStatusLog() const { return "Auto Repair"; }
 
@@ -615,6 +699,9 @@ bool TaskAutoRepair::Refill() {
 }
 
 bool TaskAutoRepair::Execute(UnitInfo& unit_) {
+    /* item 284: the log entries of this unit's decisions are kept for [WHY id] */
+    AILOG_CAPTURE(unit_.GetId());
+
     if (unit.Get() != &unit_ || !unit->IsReadyForOrders(this) || !GameManager_IsActiveTurn(m_team)) {
         return false;
     }

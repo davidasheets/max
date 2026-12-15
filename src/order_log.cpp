@@ -21,6 +21,109 @@
 
 #include "order_log.hpp"
 
+/* the order and state names, in all builds: the unit table of bug reports (item 291) uses them too */
+
+#include <iterator>
+
+#include "enums.hpp"
+
+static const char* const OrderLog_OrderNames[] = {
+    "AWAIT",
+    "TRANSFORM",
+    "MOVE",
+    "FIRE",
+    "BUILD",
+    "ACTIVATE",
+    "NEW_ALLOCATE",
+    "POWER_ON",
+    "POWER_OFF",
+    "EXPLODE",
+    "UNLOAD",
+    "CLEAR",
+    "SENTRY",
+    "LAND",
+    "TAKE_OFF",
+    "LOAD",
+    "IDLE",
+    "REPAIR",
+    "ORDER_17",
+    "RELOAD",
+    "TRANSFER",
+    "HALT_BUILDING",
+    "AWAIT_SCALING",
+    "AWAIT_TAPE_POSITIONING",
+    "AWAIT_STEAL_UNIT",
+    "AWAIT_DISABLE_UNIT",
+    "DISABLE",
+    "MOVE_TO_UNIT",
+    "UPGRADE",
+    "LAY_MINE",
+    "MOVE_TO_ATTACK",
+    "HALT_BUILDING_2",
+};
+
+static_assert(std::size(OrderLog_OrderNames) == ORDER_COUNT_MAX);
+
+static const char* const OrderLog_StateNames[] = {
+    "INIT",
+    "EXECUTING_ORDER",
+    "READY_TO_EXECUTE_ORDER",
+    "STORE",
+    "PREPARE_STORE",
+    "IN_PROGRESS",
+    "IN_TRANSITION",
+    "ISSUING_PATH",
+    "READY_TO_FIRE",
+    "FIRE_IN_PROGRESS",
+    "STATE_10",
+    "BUILD_IN_PROGRESS",
+    "PATH_REQUEST_CANCEL",
+    "BUILD_CANCEL",
+    "DESTROY",
+    "LOADING_IN_PROGRESS",
+    "FINISH_LOADING",
+    "UNLOADING_IN_PROGRESS",
+    "FINISH_UNLOADING",
+    "FINISH_LANDING",
+    "FINISH_TAKE_OFF",
+    "STATE_21",
+    "PROGRESS_TRANSFORMING",
+    "FINISH_TRANSFORMING",
+    "CLEAR_PATH",
+    "SELECT_SITE",
+    "BUILD_CLEARING",
+    "EXPLODE",
+    "MOVE_INIT",
+    "MOVE_GETTING_PATH",
+    "BUILDING_READY",
+    "UNIT_READY",
+    "EXPAND",
+    "SHRINK",
+    "TAPE_POSITIONING_INIT",
+    "TAPE_POSITIONING_ENTER",
+    "TAPE_POSITIONING_DEINIT",
+    "TAPE_POSITIONING_LEAVE",
+    "ELEVATE",
+    "LOWER",
+    "ATTACK_PENDING",
+    "ATTACK_BEGINNING",
+    "NEW_ORDER",
+    "INACTIVE",
+    "PLACING_MINES",
+    "REMOVING_MINES",
+    "BUILD_ABORT",
+};
+
+static_assert(std::size(OrderLog_StateNames) == ORDER_STATE_BUILD_ABORT + 1);
+
+const char* OrderLog_GetOrderName(uint32_t order) noexcept {
+    return order < std::size(OrderLog_OrderNames) ? OrderLog_OrderNames[order] : "?";
+}
+
+const char* OrderLog_GetStateName(uint32_t state) noexcept {
+    return state < std::size(OrderLog_StateNames) ? OrderLog_StateNames[state] : "?";
+}
+
 #if !defined(NDEBUG)
 
 #include <SDL3/SDL.h>
@@ -148,94 +251,6 @@ static const char* const OrderLog_AnomalyHelp[] = {
 static_assert(std::size(OrderLog_AnomalyNames) == ORDER_LOG_BUILD_IN_STEP + 1);
 static_assert(std::size(OrderLog_AnomalyHelp) == ORDER_LOG_BUILD_IN_STEP + 1);
 
-static const char* const OrderLog_OrderNames[] = {
-    "AWAIT",
-    "TRANSFORM",
-    "MOVE",
-    "FIRE",
-    "BUILD",
-    "ACTIVATE",
-    "NEW_ALLOCATE",
-    "POWER_ON",
-    "POWER_OFF",
-    "EXPLODE",
-    "UNLOAD",
-    "CLEAR",
-    "SENTRY",
-    "LAND",
-    "TAKE_OFF",
-    "LOAD",
-    "IDLE",
-    "REPAIR",
-    "ORDER_17",
-    "RELOAD",
-    "TRANSFER",
-    "HALT_BUILDING",
-    "AWAIT_SCALING",
-    "AWAIT_TAPE_POSITIONING",
-    "AWAIT_STEAL_UNIT",
-    "AWAIT_DISABLE_UNIT",
-    "DISABLE",
-    "MOVE_TO_UNIT",
-    "UPGRADE",
-    "LAY_MINE",
-    "MOVE_TO_ATTACK",
-    "HALT_BUILDING_2",
-};
-
-static_assert(std::size(OrderLog_OrderNames) == ORDER_COUNT_MAX);
-
-static const char* const OrderLog_StateNames[] = {
-    "INIT",
-    "EXECUTING_ORDER",
-    "READY_TO_EXECUTE_ORDER",
-    "STORE",
-    "PREPARE_STORE",
-    "IN_PROGRESS",
-    "IN_TRANSITION",
-    "ISSUING_PATH",
-    "READY_TO_FIRE",
-    "FIRE_IN_PROGRESS",
-    "STATE_10",
-    "BUILD_IN_PROGRESS",
-    "PATH_REQUEST_CANCEL",
-    "BUILD_CANCEL",
-    "DESTROY",
-    "LOADING_IN_PROGRESS",
-    "FINISH_LOADING",
-    "UNLOADING_IN_PROGRESS",
-    "FINISH_UNLOADING",
-    "FINISH_LANDING",
-    "FINISH_TAKE_OFF",
-    "STATE_21",
-    "PROGRESS_TRANSFORMING",
-    "FINISH_TRANSFORMING",
-    "CLEAR_PATH",
-    "SELECT_SITE",
-    "BUILD_CLEARING",
-    "EXPLODE",
-    "MOVE_INIT",
-    "MOVE_GETTING_PATH",
-    "BUILDING_READY",
-    "UNIT_READY",
-    "EXPAND",
-    "SHRINK",
-    "TAPE_POSITIONING_INIT",
-    "TAPE_POSITIONING_ENTER",
-    "TAPE_POSITIONING_DEINIT",
-    "TAPE_POSITIONING_LEAVE",
-    "ELEVATE",
-    "LOWER",
-    "ATTACK_PENDING",
-    "ATTACK_BEGINNING",
-    "NEW_ORDER",
-    "INACTIVE",
-    "PLACING_MINES",
-    "REMOVING_MINES",
-    "BUILD_ABORT",
-};
-
-static_assert(std::size(OrderLog_StateNames) == ORDER_STATE_BUILD_ABORT + 1);
 
 struct OrderLogStep {
     uint32_t tick;
@@ -987,14 +1002,6 @@ OrderLogTick::~OrderLogTick() noexcept {
 }
 
 uint32_t OrderLog_GetTick() noexcept { return OrderLog_TickInProgress.load(std::memory_order_relaxed); }
-
-const char* OrderLog_GetOrderName(uint32_t order) noexcept {
-    return order < std::size(OrderLog_OrderNames) ? OrderLog_OrderNames[order] : "?";
-}
-
-const char* OrderLog_GetStateName(uint32_t state) noexcept {
-    return state < std::size(OrderLog_StateNames) ? OrderLog_StateNames[state] : "?";
-}
 
 OrderLogIssuer::OrderLogIssuer(const void* issuer) noexcept {
     if (OrderLog_IssuerDepth++ == 0) {

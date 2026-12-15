@@ -23,6 +23,7 @@
 
 #include <chrono>
 #include <format>
+#include <map>
 #include <optional>
 
 #include "access.hpp"
@@ -37,6 +38,9 @@
 #include "transportermap.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
+
+/* item 293: the last lane plan of each auto surveyor, by unit id */
+static std::map<uint16_t, AutoSurvey_PlanRecord> AutoSurvey_PlanRecords;
 
 TaskAutoSurvey::TaskAutoSurvey(UnitInfo* unit_) : Task(unit_->team, nullptr, TASK_PRIORITY_AUTO_SURVEY) {
     unit = unit_;
@@ -255,6 +259,26 @@ bool TaskAutoSurvey::ExecuteLane(TransporterMap& map) {
 
     has_previous_lane = false;
 
+    {
+        AutoSurvey_PlanRecord& record = AutoSurvey_PlanRecords[unit->GetId()];
+
+        record.unit_id = unit->GetId();
+        record.team = m_team;
+        record.turn = GameManager_TurnCounter;
+        record.base = base_center;
+        record.frontier = frontier;
+        record.ring = options.max_base_distance;
+        record.has_lane = lane.has_value();
+
+        if (lane) {
+            record.lane_start = Point(lane->start.x + origin.x, lane->start.y + origin.y);
+            record.lane_end = Point(lane->end.x + origin.x, lane->end.y + origin.y);
+            record.new_squares = lane->new_squares;
+            record.gap_squares = lane->gap_squares;
+            record.approach = lane->approach;
+        }
+    }
+
     if (!lane) {
         AILOG(log, "Auto survey: no lane to drive near [{},{}].", here.x + 1, here.y + 1);
 
@@ -282,12 +306,65 @@ bool TaskAutoSurvey::ExecuteLane(TransporterMap& map) {
 
 std::string TaskAutoSurvey::WriteStatusLog() const { return std::format("Auto Survey (radius {})", radius); }
 
+std::vector<AutoSurvey_PlanRecord> AutoSurvey_GetPlanRecords() {
+    std::vector<AutoSurvey_PlanRecord> records;
+
+    for (const auto& [id, record] : AutoSurvey_PlanRecords) {
+        records.push_back(record);
+    }
+
+    return records;
+}
+
+void AutoSurvey_ClearPlanRecords() { AutoSurvey_PlanRecords.clear(); }
+
+void TaskAutoSurvey::DebugDescribe(std::vector<std::string>& lines) {
+    lines.push_back(std::format("radius {}, lane active {}, driving {}, lane [{},{}]-[{},{}]", radius, lane_active,
+                                lane_driving, lane_start.x + 1, lane_start.y + 1, lane_end.x + 1, lane_end.y + 1));
+
+    if (!GameManager_IsActiveTurn(m_team)) {
+        lines.push_back("waits: not its team's turn");
+    }
+
+    if (!AutoUnits_MayPickJob(&*unit)) {
+        lines.push_back("waits: moves at the end of the turn (auto move time End of turn)");
+    }
+
+    if (unit->speed == 0) {
+        lines.push_back("waits: no movement points left");
+    }
+
+    const auto it = AutoSurvey_PlanRecords.find(unit->GetId());
+
+    if (it != AutoSurvey_PlanRecords.end()) {
+        const AutoSurvey_PlanRecord& record = it->second;
+
+        lines.push_back(std::format("last plan turn {}: base [{},{}], frontier ring {}, ring limit {}", record.turn,
+                                    record.base.x + 1, record.base.y + 1, record.frontier, record.ring));
+        lines.push_back(record.has_lane
+                            ? std::format("  lane [{},{}]-[{},{}], {} new squares, {} left beside it, {} to its start",
+                                          record.lane_start.x + 1, record.lane_start.y + 1, record.lane_end.x + 1,
+                                          record.lane_end.y + 1, record.new_squares, record.gap_squares,
+                                          record.approach)
+                            : std::string("  no lane found"));
+    }
+
+    const std::string claim = AutoUnits_DescribeClaim(unit->GetId());
+
+    if (!claim.empty()) {
+        lines.push_back("claim: " + claim);
+    }
+}
+
 uint8_t TaskAutoSurvey::GetType() const { return TaskType_TaskAutoSurvey; }
 
 void TaskAutoSurvey::Init() { unit->AddTask(this); }
 
 bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
     bool result;
+
+    /* item 284: the log entries of this unit's decisions are kept for [WHY id] */
+    AILOG_CAPTURE(unit_.GetId());
 
     if (unit == unit_ && unit->IsReadyForOrders(this) && GameManager_IsActiveTurn(m_team) && unit->speed > 0) {
         /* a surveyor in enemy fire gets out of it first and looks for a destination from where it stops */

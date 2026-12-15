@@ -65,6 +65,7 @@
 #include "text.h"
 #include "text.hpp"
 #include "textedit.hpp"
+#include "unitdump.hpp"
 #include "unitinfo.hpp"
 #include "units_manager.hpp"
 #include "version.hpp"
@@ -842,6 +843,11 @@ void BugReport_Create(bool interactive) {
      */
     for (const char* name : {"stdout.txt", "ai_log.txt", "ai_log.prev.txt", "settings.json"}) {
         BugReport_CopyLog(folder, name, notes);
+    }
+
+    /* item 291: every unit on the map, to read the report without loading its save */
+    if (!UnitDump_Write(folder / "units.csv")) {
+        notes += "units.csv was not written.\n";
     }
 
     {
