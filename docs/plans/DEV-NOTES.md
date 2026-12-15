@@ -123,6 +123,35 @@ The container starts empty. Everything needed is on David's PC (the session is l
   David's save 4 (item 40), slot 3 a save from before auto bulldozers. Add every bug save David gives to the kit.
   End Turn button at (425,12); Files (40,12); Preferences (120,12) -> More... (532,423) -> Rules... (345,350).
   Escape with nothing selected opens "OK to exit game?" (Cancel at 367,329) - a click that lands on OK quits.
+- **Test command reference (complete list; keep it complete):** every command typed on the map in a debug build
+  (`src/debugcommands.cpp`, list `commands` and `DebugCommands_Help`), plus `[AUTOHIS]` (all builds). A new command goes
+  into this table, the `[HELP]` text and the Test commands line of changes.md in the same commit. Notes per item follow
+  below.
+
+  | command | what it does | item |
+  |---|---|---|
+  | `[HELP]` | lists the commands | 46 |
+  | `[POS]` / `[POS x y]` | the grid square under the mouse, or square x,y (0-based, as the map hash and logs have it), and the units on it | 46, 230 |
+  | `[GOTO x y]` | centres the view on x,y (1-based, as the game shows) | 46 |
+  | `[SELECT id]` | centres on a unit and selects it if it is the player's | 46 |
+  | `[LOG]` / `[LOG id]` | state of the selected unit, or of any unit of any team; armed units also get range, ammunition, shots and target | 46, 269 |
+  | `[DEBRIS n]` / `[DEBRISL n]` | small / large debris worth n under the mouse | 46 |
+  | `[UNIT TYPE]` / `[UNIT TYPE team]` | a unit by resource name (SPLYTRCK, CONSTRCT, ...) under the mouse, the player's team by default | 46 |
+  | `[MAKE TYPE]` | like `[UNIT]`, but the unit counts as made by a factory (Behavior defaults) | 229 |
+  | `[CARGO n]` / `[HITS n]` | cargo / hits of the selected unit | 46 |
+  | `[AMMO id n]` | ammunition of any unit of any team | 269 |
+  | `[RULES]` / `[RULE NAME 0/1]` | lists the rules / sets a rule or settings key | 46, 50 |
+  | `[ENDTURN]` | ends the player's turn | 48 |
+  | `[SURVEY x y r]` | raw/fuel/gold totals in a radius | 48 |
+  | `[MARKS]` | store, capacity, net production and flags of the selected unit's complex | 48 |
+  | `[FILLCOMPLEX]` | fills every store of the selected unit's complex | 48 |
+  | `[CENTER id]` | centres the view on a stationary unit | 48 |
+  | `[SERIES dx dy n]` | the selected constructor in its finished 2x2 block goes on with n more blocks | 230 |
+  | `[RESEARCH]` | opens the Research Topics screen | 196 |
+  | `[BUGREPORT]` | saves a bug report at once | 278 |
+  | `[AUTOSURVEY]` | puts the selected surveyor on Auto survey | 258 |
+  | `[AUTOHIS]` | (all builds) toggles the attack-history display | 165 |
+
 - Test commands (debug builds only, item 46, src/debugcommands.cpp): typed on the map like the cheat codes. With the
   harness: `./cmd.sh "[DEBRIS 20]" 300,240` (moves the mouse to game coordinates 300,240 first, types, screenshots
   `cmd.png`, prints the result line from stdout.txt). Commands: `[HELP]`; `[POS]` grid square under the mouse (0- and

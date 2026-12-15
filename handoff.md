@@ -49,6 +49,8 @@ Connected folders on the device bridge: `D:\Games\max-dev`, `D:\Games\GoG\MAX`, 
   destructive steps rather than running them.
 - **Menus:** when an item would crowd a menu, consider another menu or a split, looking across all menus.
 - **Do not auto-generate example .sd7 files.**
+- **Debug/test commands:** every new one goes into the reference table in `docs/plans/DEV-NOTES.md`, the `[HELP]`
+  text (`DebugCommands_Help`) and the Test commands line of changes.md, in the same commit.
 - Write plain, short answers; tables for results.
 - Keep this file (handoff.md) up to date with status and changes in every commit that changes them; a copy is in
   the Project as `claude/handoff.md`.

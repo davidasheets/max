@@ -156,9 +156,9 @@ const std::vector<DebugCommands_Rule>& DebugCommands_Rules() {
 
 void DebugCommands_Help() {
     DebugCommands_Message(
-        "Test commands: [POS (x y)] [GOTO x y] [SELECT id] [LOG] [DEBRIS n] [DEBRISL n] [UNIT TYPE team] [CARGO n] "
-        "[HITS n] [RULE name 0/1] [RULES] [ENDTURN] [SURVEY x y r] [MARKS] [FILLCOMPLEX] [CENTER id] [BUGREPORT] "
-        "[RESEARCH] [MAKE TYPE] [AUTOSURVEY] [AMMO id n]");
+        "Test commands: [POS (x y)] [GOTO x y] [SELECT id] [LOG (id)] [DEBRIS n] [DEBRISL n] [UNIT TYPE team] "
+        "[MAKE TYPE] [CARGO n] [HITS n] [AMMO id n] [RULE name 0/1] [RULES] [ENDTURN] [SURVEY x y r] [MARKS] "
+        "[FILLCOMPLEX] [CENTER id] [SERIES dx dy n] [BUGREPORT] [RESEARCH] [AUTOSURVEY]; [AUTOHIS] in all builds");
 }
 
 void DebugCommands_Pos(const Point* given = nullptr) {

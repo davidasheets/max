@@ -896,11 +896,13 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   maps played until one team is left), each run with one command. A spec refuses a turn limit that is not above the
   turns played (the computer players stop building at the limit); specs can switch on the rule Eliminate nearly dead
   teams (`eliminate_units`, `eliminate_turns`) and set a timeout per game.
-- **Test commands (#46):** debug builds take commands such as `[HELP]`, `[POS]`, `[GOTO x y]`, `[SELECT id]`, `[LOG]`,
-  `[DEBRIS n]`, `[UNIT TYPE team]`, `[CARGO n]`, `[HITS n]`, `[RULES]`, `[RULE NAME 0/1]`, `[ENDTURN]`, `[CENTER id]`,
-  `[FILLCOMPLEX]`, `[BUGREPORT]`, `[RESEARCH]` (opens the Research Topics screen, #196) and `[MAKE TYPE]` (a unit at the
-  mouse that counts as made by a factory, for the Behavior defaults, #229), `[AUTOSURVEY]` (the selected surveyor goes on Auto
-  survey, #258), `[LOG id]` (any unit of any team, with range, ammunition, shots and target) and `[AMMO id n]` (#269). `[AUTOHIS]` (#165) is in all builds, see Attack history.
+- **Test commands (#46):** debug builds take commands typed on the map: `[HELP]`, `[POS]` / `[POS x y]`, `[GOTO x y]`,
+  `[SELECT id]`, `[LOG]` / `[LOG id]` (any unit of any team, with range, ammunition, shots and target, #269),
+  `[DEBRIS n]`, `[DEBRISL n]`, `[UNIT TYPE team]`, `[MAKE TYPE]` (a unit that counts as made by a factory, #229),
+  `[CARGO n]`, `[HITS n]`, `[AMMO id n]` (#269), `[RULES]`, `[RULE NAME 0/1]`, `[ENDTURN]`, `[SURVEY x y r]`, `[MARKS]`,
+  `[FILLCOMPLEX]`, `[CENTER id]`, `[SERIES dx dy n]` (#230), `[BUGREPORT]`, `[RESEARCH]` (#196) and `[AUTOSURVEY]` (#258).
+  `[AUTOHIS]` (#165) is in all builds, see Attack history. What each does: the reference table in
+  `docs/plans/DEV-NOTES.md`.
 - **Test saves (#47):** a library of test saves, plus a GUI test harness under Xvfb.
 - **Path searcher fuzz test:** `tools/pathfuzz`.
 - **Plans and results:** in `docs/plans` (ROADMAP, DEV-NOTES, plans and test results).
