@@ -42,7 +42,32 @@ enum CycleCategory : int32_t {
     CYCLE_CATEGORY_OFF_NON_GENERATORS,
     /* factories (item 119) that have nothing to build, added last for the same reason */
     CYCLE_CATEGORY_IDLE_FACTORIES,
+    /* item 261: factories with a finished unit that waits to leave */
+    CYCLE_CATEGORY_WAITING_IN_FACTORIES,
+    /* item 261: depots, hangars, docks and barracks that hold units */
+    CYCLE_CATEGORY_STORED_UNITS,
+    /* item 261: transports that carry units */
+    CYCLE_CATEGORY_LOADED_TRANSPORTS,
+    /* item 261: enemies that attacked the player since the start of the turn before (combatcycle.hpp); one that is out
+     * of sight is its square when it fired
+     */
+    CYCLE_CATEGORY_ATTACKERS,
+    /* item 261: the player's units and buildings hit since the start of the turn before; a destroyed one is the square
+     * where it was destroyed
+     */
+    CYCLE_CATEGORY_HIT,
+    /* item 262: the units the player marked as ignored, which no other category has */
+    CYCLE_CATEGORY_IGNORED,
     CYCLE_CATEGORY_COUNT
+};
+
+/* item 261: what a cycle step goes to: a unit (selected and centered on), or a square without a unit (centered on) */
+struct CycleTarget {
+    UnitInfo* unit{nullptr};
+    int32_t grid_x{0};
+    int32_t grid_y{0};
+    /* the order of the steps: the unit id, or the id of the unit that was on the square */
+    uint32_t id{0};
 };
 
 /* the buttons are on (setting "cycle_buttons") */
@@ -60,6 +85,13 @@ void CycleButtons_ToggleCategoryInMask(int32_t category);
 [[nodiscard]] int32_t CycleButtons_CountInMask(uint32_t mask, uint16_t team);
 [[nodiscard]] UnitInfo* CycleButtons_FindUnitInMask(uint32_t mask, uint16_t team, UnitInfo* selected,
                                                     int32_t direction);
+
+/* item 261: the step after (direction > 0) or before the current one among the targets of the categories of the mask:
+ * the current one is the selected unit, or the square the last step went to while the selection stayed the same.
+ * False if the categories have nothing.
+ */
+[[nodiscard]] bool CycleButtons_FindTargetInMask(uint32_t mask, uint16_t team, UnitInfo* selected, int32_t direction,
+                                                 CycleTarget* target);
 
 /* the category after (direction > 0) or before the one given, wrapping around */
 [[nodiscard]] int32_t CycleButtons_GetNeighbourCategory(int32_t category, int32_t direction);

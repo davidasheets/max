@@ -38,12 +38,23 @@ class UnitInfo;
  * the other way round).
  *
  * The keys are a letter the game does not use (not F, G, the first letters of the unit menus' buttons or the quick
- * action keys of the Keys dialog) or Alt with a letter the map does not use. They are kept for all games in the setting
+ * action keys of the Keys dialog), Alt with a letter the map does not use, or a number key alone or with Shift, Alt or
+ * Ctrl (it is then no unit menu button and no control group key while it is set). They are kept for all games in the setting
  * "build_hotkeys"; the setting "build_hotkeys_on" switches them off, "build_hotkeys_clear" (Keys dialog) clears them.
  */
 
+/* item 243: a number key (with Shift, Alt or Ctrl) as a build hotkey: BUILD_HOTKEY_DIGIT_BASE + modifier * 16 + digit */
+constexpr int32_t BUILD_HOTKEY_DIGIT_BASE = 0x10000;
+
+enum : int32_t {
+    BUILD_HOTKEY_MODIFIER_NONE,
+    BUILD_HOTKEY_MODIFIER_SHIFT,
+    BUILD_HOTKEY_MODIFIER_ALT,
+    BUILD_HOTKEY_MODIFIER_CTRL,
+};
+
 struct BuildHotkey {
-    /* the key as get_input() gives it: an upper-case letter, or GNW_KB_KEY_LALT_A ... for Alt with a letter */
+    /* an upper-case letter, GNW_KB_KEY_LALT_A ... for Alt with a letter, or BUILD_HOTKEY_DIGIT_BASE + ... */
     int32_t key{0};
     ResourceID unit_type{INVALID_ID};
     /* the Road/Bridge entry (item 186); unit_type is ROAD then */
@@ -59,8 +70,13 @@ struct BuildHotkey {
 
 [[nodiscard]] const std::vector<BuildHotkey>& BuildHotkeys_Get();
 
-/* the key of a key press for a build hotkey (letters upper case), 0 when it cannot be one */
+/* the key of a key press for a build hotkey (letters upper case, number keys with the modifier held), 0 when it cannot
+ * be one
+ */
 [[nodiscard]] int32_t BuildHotkeys_NormalizeKey(int32_t key);
+
+/* a number key: it builds instead of pressing a unit menu button or storing and recalling a control group */
+[[nodiscard]] bool BuildHotkeys_IsDigitKey(int32_t key);
 
 /* why \p key (normalized) cannot be a build hotkey, empty when it can */
 [[nodiscard]] std::string BuildHotkeys_CheckKey(int32_t key);

@@ -34,6 +34,7 @@
 #include "autotransfer.hpp"
 #include "autounits.hpp"
 #include "behaviordefaults.hpp"
+#include "ignoredunits.hpp"
 #include "buildingsets.hpp"
 #include "constructorblocks.hpp"
 #include "constructorseries.hpp"
@@ -655,6 +656,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         ControlGroups_Clear();
         FactoryRally_Clear();
         SentryFire_Clear();
+        IgnoredUnits_Clear();
         AutoTransfer_Clear();
         ConstructorSeries_Clear();
         PathChain_Clear();
@@ -883,6 +885,14 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         }
 
         /* item 229: the default modes of new units; older saves start from the last defaults chosen */
+        /* item 262: the units marked as ignored */
+        if (extensions.contains("ignored_units")) {
+            IgnoredUnits_LoadState(extensions["ignored_units"].dump());
+
+        } else {
+            IgnoredUnits_Clear();
+        }
+
         if (extensions.contains("behavior_defaults")) {
             BehaviorDefaults_LoadState(extensions["behavior_defaults"].dump());
 
@@ -916,6 +926,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         ControlGroups_Clear();
         FactoryRally_Clear();
         SentryFire_Clear();
+        IgnoredUnits_Clear();
         AutoTransfer_Clear();
         ConstructorSeries_Clear();
         PathChain_Clear();
@@ -1359,6 +1370,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["message_turns"] = nlohmann::json::parse(MessageManager_SaveTurns());
             extensions["sentry_buildings"] = nlohmann::json::parse(SentryFire_SaveState());
             extensions["behavior_defaults"] = nlohmann::json::parse(BehaviorDefaults_SaveState());
+            extensions["ignored_units"] = nlohmann::json::parse(IgnoredUnits_SaveState());
             extensions["display_buttons"] =
                 nlohmann::json::parse(DisplayMemory_SaveState(GameManager_GetDisplayState()));
             /* units in the middle of an action continue after a load, see SaveLoad_LoadUnitStates() */

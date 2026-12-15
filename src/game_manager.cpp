@@ -37,6 +37,8 @@
 #include "ai.hpp"
 #include "ailog.hpp"
 #include "attackmarkers.hpp"
+#include "combatcycle.hpp"
+#include "ignoredunits.hpp"
 #include "autohistory.hpp"
 #include "autoplay.hpp"
 #include "autounits.hpp"
@@ -162,6 +164,8 @@
 #define MENU_GUI_ITEM_FAST_AI_BUTTON 30
 /* the Behavior button right of Tasks (item 229), see the behavior section */
 #define MENU_GUI_ITEM_BEHAVIOR_BUTTON 31
+/* the "i" button above the cycle buttons (item 262), a cycle button of its own kind */
+#define MENU_GUI_ITEM_CYCLE_IGNORE_BUTTON 32
 
 #define MENU_DISPLAY_CONTROL_COORDINATES 0
 #define MENU_DISPLAY_CONTROL_UNIT_DESCRIPTION 1
@@ -363,12 +367,13 @@ static struct MenuGuiItem GameManager_MenuItems[] = {
     MENU_GUI_ITEM_DEF(WINDOW_WATCH_AI_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
     MENU_GUI_ITEM_DEF(WINDOW_FAST_AI_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
     MENU_GUI_ITEM_DEF(WINDOW_BEHAVIOR_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
+    MENU_GUI_ITEM_DEF(WINDOW_CYCLE_IGNORE_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
 };
 
 static Point GameManager_MenuItemLabelOffsets[] = {
     {0, 2}, {0, 2}, {0, 0}, {0, 0}, {0, 0}, {-10, 2}, {0, 3}, {10, 2}, {0, 0}, {0, 3}, {0, 3},
     {2, 2}, {2, 2}, {2, 4}, {2, 2}, {2, 2}, {2, 4},   {2, 2}, {2, 2},  {2, 4}, {0, 0}, {0, 0},
-    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},   {0, 0}, {0, 0},  {0, 0},
+    {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0}, {0, 0},   {0, 0}, {0, 0},  {0, 0}, {0, 0}, {0, 0},
 };
 
 static struct MenuDisplayControl GameManager_MenuDisplayControls[] = {
@@ -502,6 +507,7 @@ static void Checklist_Toggle();
 static void Checklist_ClosePanel();
 static void Checklist_CreateButton(int32_t index);
 static void Checklist_UpdateButton();
+static void Checklist_RefreshCounts();
 static bool Checklist_IsPanelOpen();
 static bool Checklist_IsMouseOverPanel(int32_t x, int32_t y);
 static void Checklist_UpdateDisplay(bool force);
@@ -1930,9 +1936,13 @@ static void GameManager_RenderPathChain() {
     }
 
     std::vector<std::pair<Point, Point>> lines;
+    UnitInfo* const unit = GameManager_SelectedUnit.Get();
+    /* the line the mouse is drawing now (the tape is at its end): its squares are framed as well */
+    const bool is_picking = GameManager_TempTape != nullptr && unit->GetOrderState() == ORDER_STATE_SELECT_SITE &&
+                            !GameManager_IsSquareBuild(unit);
 
-    if (!GameManager_PathChainEnds.empty()) {
-        Point from(GameManager_SelectedUnit->grid_x, GameManager_SelectedUnit->grid_y);
+    if (!GameManager_PathChainEnds.empty() || is_picking) {
+        Point from(unit->grid_x, unit->grid_y);
 
         for (size_t i = 0; i < GameManager_PathChainEnds.size(); ++i) {
             const Point start = i == 0 ? from : PathChain_GetLineStart(from, GameManager_PathChainEnds[i]);
@@ -1941,9 +1951,28 @@ static void GameManager_RenderPathChain() {
             from = GameManager_PathChainEnds[i];
         }
 
+        if (is_picking) {
+            const Point end(GameManager_TempTape->grid_x, GameManager_TempTape->grid_y);
+
+            if ((end.x == from.x || end.y == from.y) && end != from) {
+                lines.emplace_back(GameManager_PathChainEnds.empty() ? from : PathChain_GetLineStart(from, end), end);
+
+            } else if (GameManager_PathChainEnds.empty() && end == from) {
+                lines.emplace_back(from, from);
+            }
+        }
+
     } else {
         lines = PathChain_GetRemainingLines(GameManager_SelectedUnit.Get());
     }
+
+    if (lines.empty()) {
+        return;
+    }
+
+    /* an engineer between jobs has no build list */
+    const ResourceID unit_type = unit->GetBuildList().GetCount() > 0 ? unit->GetConstructedUnitType() : INVALID_ID;
+    const bool auto_rb = AutoRoadBridge_IsActive(unit);
 
     for (const auto& [start, end] : lines) {
         const int32_t dx = (end.x > start.x) - (end.x < start.x);
@@ -1951,6 +1980,18 @@ static void GameManager_RenderPathChain() {
         Point square = start;
 
         while (true) {
+            /* item 244: a square that has the item already is passed over, it gets no frame */
+            if (TerrainSkip_IsSkippable(unit->team, unit_type, auto_rb, square.x, square.y)) {
+                if (square == end) {
+                    break;
+                }
+
+                square.x += dx;
+                square.y += dy;
+
+                continue;
+            }
+
             const int32_t ulx = square.x * GFX_MAP_TILE_SIZE + 2;
             const int32_t uly = square.y * GFX_MAP_TILE_SIZE + 2;
             const int32_t lrx = (square.x + 1) * GFX_MAP_TILE_SIZE - 2;
@@ -2441,6 +2482,9 @@ static bool GameManager_AttackMarkersOn() {
 }
 
 void GameManager_RecordAttackMarkers(UnitInfo* target, UnitInfo* attacker, bool destroyed) {
+    /* the cycle categories of who attacked and what was hit (item 261) */
+    CombatCycle_Record(target, attacker, destroyed);
+
     if (target->team < ATTACK_MARKER_TEAM_COUNT && GameManager_AttackMarkersOn()) {
         auto& list = AttackMarkers_Teams[target->team];
 
@@ -7383,7 +7427,10 @@ static int32_t GameManager_GetSeriesCursor(UnitInfo* unit, int32_t grid_x, int32
 
         GameManager_SeriesSites = chained;
         GameManager_SeriesSitesFree =
-            is_on_line && is_free && std::none_of(chained.begin(), chained.end(), [](const SeriesSite& site) {
+            is_on_line && is_free &&
+            (ConstructorSeries_HasWork(unit, unit_type, chained) ||
+             ConstructorSeries_HasWork(unit, unit_type, GameManager_SeriesChainSites)) &&
+            std::none_of(chained.begin(), chained.end(), [](const SeriesSite& site) {
                 return std::find(GameManager_SeriesChainSites.begin(), GameManager_SeriesChainSites.end(), site) !=
                        GameManager_SeriesChainSites.end();
             });
@@ -7408,7 +7455,8 @@ static int32_t GameManager_GetSeriesCursor(UnitInfo* unit, int32_t grid_x, int32
     Hash_MapHash.Add(&*GameManager_TempTape);
 
     GameManager_SeriesSites = sites;
-    GameManager_SeriesSitesFree = is_free && is_on_sites;
+    /* item 244: sites that need nothing are passed over, but not all of them */
+    GameManager_SeriesSitesFree = is_free && is_on_sites && ConstructorSeries_HasWork(unit, unit_type, sites);
 
     return GameManager_SeriesSitesFree ? CURSOR_MAP2 : CURSOR_UNIT_NO_GO;
 }
@@ -8032,6 +8080,39 @@ bool GameManager_ProcessRepeatBuildKey(int32_t key) {
     if (key > 0 && key < 256 && ResourceManager_GetSettings()->GetNumericValue("quick_repeat_build") &&
         GameManager_IsQuickKey(key, "key_repeat_build")) {
         GameManager_RepeatLastBuild();
+
+        return true;
+    }
+
+    return false;
+}
+
+/* item 262: marks the selected unit or building of the player as ignored, or takes the mark away */
+static void GameManager_ToggleIgnoreSelected() {
+    UnitInfo* const unit = GameManager_SelectedUnit.Get();
+
+    if (!unit || unit->team != GameManager_PlayerTeam || (unit->flags & GROUND_COVER)) {
+        MessageManager_DrawMessage(_(e26e), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+
+        return;
+    }
+
+    const bool ignored = IgnoredUnits_Toggle(unit);
+    char name[100];
+    char text[200];
+
+    unit->GetDisplayName(name, sizeof(name));
+    SDL_snprintf(text, sizeof(text), ignored ? _(e266) : _(e267), name);
+
+    MessageManager_DrawMessage(text, MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+
+    Checklist_RefreshCounts();
+    GameManager_UpdateDrawBounds();
+}
+
+static bool GameManager_ProcessIgnoreKey(int32_t key) {
+    if (key > 0 && key < 256 && GameManager_IsQuickKey(key, "key_ignore")) {
+        GameManager_ToggleIgnoreSelected();
 
         return true;
     }
@@ -8961,6 +9042,17 @@ void GameManager_ProcessKey() {
         key = -1;
     }
 
+    /* item 243: a number key set as a build hotkey builds, it is no control group key or unit menu button then */
+    if (key > 0 && BuildHotkeys_IsOn()) {
+        const int32_t hotkey = BuildHotkeys_NormalizeKey(key);
+
+        if (BuildHotkeys_IsDigitKey(hotkey) && BuildHotkeys_Find(hotkey)) {
+            (void)GameManager_ProcessBuildHotkey(key);
+
+            key = -1;
+        }
+    }
+
     /* control groups (item 75): Ctrl + digit and Alt + digit never reach the popup menu buttons */
     if (key >= 0 && GameManager_ProcessGroupKey(key)) {
         key = -1;
@@ -9321,6 +9413,10 @@ void GameManager_ProcessKey() {
             GameManager_MenuClickCycleUnit(1);
         } break;
 
+        case 1000 + WINDOW_CYCLE_IGNORE_BUTTON: {
+            GameManager_ToggleIgnoreSelected();
+        } break;
+
         case 1000 + WINDOW_CHECKLIST_BUTTON: {
             GameManager_MenuClickChecklistButton();
         } break;
@@ -9446,7 +9542,7 @@ void GameManager_ProcessKey() {
 
         default: {
             if (!GameManager_ProcessFillEmptyKey(key) && !GameManager_ProcessRepeatBuildKey(key) &&
-                !GameManager_ProcessBuildHotkey(key) && !GameManager_ProcessPopupMenuInput(key) && key >= GNW_INPUT_PRESS &&
+                !GameManager_ProcessIgnoreKey(key) && !GameManager_ProcessBuildHotkey(key) && !GameManager_ProcessPopupMenuInput(key) && key >= GNW_INPUT_PRESS &&
                 !GameManager_SiteSelectReleaseEvent) {
                 if (GameManager_GameState == GAME_STATE_7_SITE_SELECT) {
                     if (key == GNW_KB_KEY_SHIFT_DIVIDE && GameManager_LandingSequence.button_1) {
@@ -9617,13 +9713,25 @@ int32_t GameManager_GetBuilderUnitCursor(UnitInfo* unit1, int32_t grid_x, int32_
                 result = CURSOR_UNIT_NO_GO;
             }
 
-        } else if (UnitsManager_MoveUnitAndParent(&*GameManager_TempTape, target_grid_x, target_grid_y)) {
+        } else if (UnitsManager_MoveUnitAndParent(&*GameManager_TempTape, target_grid_x, target_grid_y) ||
+                   (unit1->GetUnitType() == ENGINEER &&
+                    TerrainSkip_IsSkippable(unit1->team, unit1->GetConstructedUnitType(),
+                                            AutoRoadBridge_IsActive(unit1), target_grid_x, target_grid_y))) {
+            /* item 244: a line may end on a square that has the item already */
             if (unit1->GetUnitType() == ENGINEER) {
                 if ((grid_x == unit_grid_x || grid_y == unit_grid_y) &&
                     GameManager_IsPathLineBuildable(unit1, Point(unit_grid_x, unit_grid_y),
                                                     Point(target_grid_x, target_grid_y),
                                                     !GameManager_PathChainEnds.empty())) {
+                    const bool moved = GameManager_TempTape->grid_x != target_grid_x ||
+                                       GameManager_TempTape->grid_y != target_grid_y;
+
                     UnitsManager_MoveUnit(&*GameManager_TempTape, target_grid_x, target_grid_y);
+
+                    /* item 244: the frames of the squares of the line follow the tape */
+                    if (moved) {
+                        GameManager_UpdateDrawBounds();
+                    }
 
                     result = CURSOR_MAP2;
 
@@ -12026,7 +12134,17 @@ void GameManager_UpdateInfoDisplay(UnitInfo* unit) {
 /* The unit cycle buttons (items 41 and 49), see cyclebuttons.hpp. Their pictures are drawn here in the colors of the
  * panel buttons: the size of the button is the size of its window, so they follow the scaling of the screen.
  */
-static std::unique_ptr<Image> GameManager_CycleBackgrounds[3];
+static std::unique_ptr<Image> GameManager_CycleBackgrounds[4];
+
+/* the kind of a cycle button: 0 the category, 1 previous, 2 next, 3 the "i" button of item 262 */
+static int32_t GameManager_GetCycleKind(int32_t index) {
+    return index == MENU_GUI_ITEM_CYCLE_IGNORE_BUTTON ? 3 : index - MENU_GUI_ITEM_CYCLE_CATEGORY_BUTTON;
+}
+
+static bool GameManager_IsCycleButtonItem(int32_t index) {
+    return (index >= MENU_GUI_ITEM_CYCLE_CATEGORY_BUTTON && index <= MENU_GUI_ITEM_CYCLE_NEXT_BUTTON) ||
+           index == MENU_GUI_ITEM_CYCLE_IGNORE_BUTTON;
+}
 
 /* where the glyph of a cycle button goes and the colors it is drawn in, found in the Play button picture */
 struct CycleButtonLook {
@@ -12143,7 +12261,28 @@ static void GameManager_DrawCycleButtonImage(std::vector<uint8_t>& image, int32_
         }
     }
 
-    if (kind != 0) {
+    if (kind == 3) {
+        /* item 262: a small "i", a dot over a stem, two pixels wide */
+        const int32_t inside_width = look.inside.lrx - look.inside.ulx;
+        const int32_t inside_height = look.inside.lry - look.inside.uly;
+        const int32_t stem_height = std::max(3, inside_height * 5 / 10);
+        const int32_t glyph_height = stem_height + 4;
+        const int32_t left = look.inside.ulx + (inside_width - 2) / 2;
+        const int32_t top = look.inside.uly + std::max(0, (inside_height - glyph_height) / 2);
+
+        for (int32_t row = 0; row < glyph_height; ++row) {
+            if (row == 2 || row == 3 || top + row >= height) {
+                continue;
+            }
+
+            for (int32_t x = left; x < left + 2 && x < width; ++x) {
+                image[static_cast<size_t>(top + row) * width + x] =
+                    (row == 0 || row == 4) ? look.light_color : look.glyph_color;
+            }
+        }
+    }
+
+    if (kind == 1 || kind == 2) {
         /* a triangle pointing up (previous) or down (next), centered in the inside of the bevel */
         const int32_t inside_width = look.inside.lrx - look.inside.ulx;
         const int32_t inside_height = look.inside.lry - look.inside.uly;
@@ -12295,7 +12434,7 @@ void GameManager_CreateCycleButton(int32_t index) {
     WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
     const int32_t width = window->window.lrx - window->window.ulx + 1;
     const int32_t height = window->window.lry - window->window.uly + 1;
-    const int32_t kind = index - MENU_GUI_ITEM_CYCLE_CATEGORY_BUTTON;
+    const int32_t kind = GameManager_GetCycleKind(index);
     auto& background = GameManager_CycleBackgrounds[kind];
 
     /* the panel as it is without the button, to put back when the buttons are switched off */
@@ -12334,14 +12473,15 @@ void GameManager_UpdateCycleButtons() {
 
     const bool is_on = CycleButtons_IsOn();
 
-    for (int32_t index = MENU_GUI_ITEM_CYCLE_CATEGORY_BUTTON; index <= MENU_GUI_ITEM_CYCLE_NEXT_BUTTON; ++index) {
+    for (const int32_t index : {MENU_GUI_ITEM_CYCLE_CATEGORY_BUTTON, MENU_GUI_ITEM_CYCLE_PREVIOUS_BUTTON,
+                                MENU_GUI_ITEM_CYCLE_NEXT_BUTTON, MENU_GUI_ITEM_CYCLE_IGNORE_BUTTON}) {
         MenuGuiItem& item = GameManager_MenuItems[index];
 
         if (is_on && item.button == nullptr) {
             GameManager_CreateCycleButton(index);
 
         } else if (!is_on && item.button != nullptr) {
-            const auto& background = GameManager_CycleBackgrounds[index - MENU_GUI_ITEM_CYCLE_CATEGORY_BUTTON];
+            const auto& background = GameManager_CycleBackgrounds[GameManager_GetCycleKind(index)];
             WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
 
             delete item.button;
@@ -12794,10 +12934,10 @@ void GameManager_MenuClickCycleUnit(int32_t direction) {
     ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
 
     const uint32_t mask = CycleButtons_GetCategoryMask();
-    UnitInfo* const unit =
-        CycleButtons_FindUnitInMask(mask, GameManager_PlayerTeam, GameManager_SelectedUnit.Get(), direction);
+    CycleTarget target;
 
-    if (unit == nullptr) {
+    if (!CycleButtons_FindTargetInMask(mask, GameManager_PlayerTeam, GameManager_SelectedUnit.Get(), direction,
+                                       &target)) {
         const int32_t category = CycleButtons_GetCategory();
         const bool is_single = (mask & (mask - 1u)) == 0;
         MessageManager_DrawMessage(is_single ? CycleButtons_GetEmptyMessage(category) : _(df1a), MESSAGE_BOX_INFO,
@@ -12807,8 +12947,22 @@ void GameManager_MenuClickCycleUnit(int32_t direction) {
 
     GameManager_ManagePlayerAction();
     GameManager_UpdateDrawBounds();
-    GameManager_UpdateMainMapView(MAP_VIEW_CENTER, unit->grid_x, unit->grid_y);
-    GameManager_MenuUnitSelect(unit);
+    GameManager_UpdateMainMapView(MAP_VIEW_CENTER, target.grid_x, target.grid_y);
+
+    if (target.unit) {
+        GameManager_MenuUnitSelect(target.unit);
+
+    } else {
+        /* item 261: an enemy out of sight (its square when it fired) or a unit that was destroyed there */
+        const bool is_attacker = (mask & (1u << CYCLE_CATEGORY_ATTACKERS)) != 0 &&
+                                 std::any_of(CombatCycle_GetAttackers(GameManager_PlayerTeam).begin(),
+                                             CombatCycle_GetAttackers(GameManager_PlayerTeam).end(),
+                                             [&target](const CombatCycleEntry& entry) { return entry.id == target.id; });
+        const auto text = std::format("{} {:03}-{:03}", is_attacker ? _(e268) : _(e269), target.grid_x + 1,
+                                      target.grid_y + 1);
+
+        MessageManager_DrawMessage(text.c_str(), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+    }
 }
 
 /* The end of turn checklist (item 50), see the plan: a small drop-down button left of the End Turn button that opens
@@ -12820,13 +12974,14 @@ void GameManager_MenuClickCycleUnit(int32_t direction) {
 /* the lines of the checklist: the categories of the cycle buttons plus the mines that lose production (item 48), in
  * the order of the plan
  */
-static constexpr int32_t Checklist_RowCount{9};
+static constexpr int32_t Checklist_RowCount{10};
 /* the line that is not a cycle button category */
 static constexpr int32_t Checklist_RowWastedProduction{-1};
 static constexpr int32_t Checklist_RowKinds[Checklist_RowCount] = {
-    CYCLE_CATEGORY_WAITING_BUILDERS, CYCLE_CATEGORY_IDLE_BUILDERS, CYCLE_CATEGORY_IDLE_SURVEYORS,
-    CYCLE_CATEGORY_IDLE_FACTORIES,   CYCLE_CATEGORY_SWITCHED_OFF,  CYCLE_CATEGORY_OFF_NON_GENERATORS,
-    CYCLE_CATEGORY_MOVES_LEFT,       CYCLE_CATEGORY_DAMAGED,       Checklist_RowWastedProduction};
+    CYCLE_CATEGORY_WAITING_BUILDERS,   CYCLE_CATEGORY_WAITING_IN_FACTORIES, CYCLE_CATEGORY_IDLE_BUILDERS,
+    CYCLE_CATEGORY_IDLE_SURVEYORS,     CYCLE_CATEGORY_IDLE_FACTORIES,       CYCLE_CATEGORY_SWITCHED_OFF,
+    CYCLE_CATEGORY_OFF_NON_GENERATORS, CYCLE_CATEGORY_MOVES_LEFT,           CYCLE_CATEGORY_DAMAGED,
+    Checklist_RowWastedProduction};
 
 struct ChecklistPanel {
     bool open{false};
@@ -13400,6 +13555,13 @@ static void Checklist_CreateButton(int32_t index) {
 
     if (!GameManager_IsMainMenuEnabled && GameManager_DisplayControlsInitialized) {
         item.button->Disable();
+    }
+}
+
+/* the counts of the open Tasks panel are drawn again (item 262: a unit was ignored) */
+static void Checklist_RefreshCounts() {
+    if (GameManager_ChecklistPanel.open) {
+        Checklist_BuildButtons();
     }
 }
 
@@ -14250,7 +14412,7 @@ void GameManager_MenuInitButtons(bool mode) {
             continue;
         }
 
-        if (i >= MENU_GUI_ITEM_CYCLE_CATEGORY_BUTTON) {
+        if (GameManager_IsCycleButtonItem(i)) {
             if (CycleButtons_IsOn()) {
                 GameManager_CreateCycleButton(i);
             }
@@ -14691,6 +14853,8 @@ void GameManager_ProgressBuildState(uint16_t team) {
     if (team < ATTACK_MARKER_TEAM_COUNT) {
         AttackMarkers_Teams[team].StartTurn();
     }
+
+    CombatCycle_StartTurn(team);
 
     /* the attack history of the auto units of a human team: old attacks go (item 165) */
     AutoHistory_StartTurn(team);

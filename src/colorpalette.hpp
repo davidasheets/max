@@ -62,6 +62,7 @@ enum OverlayColorIndex : int32_t {
     OVERLAY_COLOR_RANGE_ENEMY_GROUND,
     OVERLAY_COLOR_RANGE_ENEMY_AIR,
     OVERLAY_COLOR_RANGE_ENEMY_SCAN,
+    OVERLAY_COLOR_IGNORED_BADGE,
     OVERLAY_COLOR_COUNT
 };
 
@@ -95,6 +96,7 @@ inline constexpr std::array<OverlayColor, OVERLAY_COLOR_COUNT> ColorPalette_Over
     {"color_range_enemy_ground", 43},
     {"color_range_enemy_air", 45},
     {"color_range_enemy_scan", 51},
+    {"color_ignored_badge", COLOR_YELLOW}, /* the i on ignored units (item 262) */
 }};
 
 /* The colors on offer, 32 bright and distinct palette indices: pure and warm colors first, then greens, blues and

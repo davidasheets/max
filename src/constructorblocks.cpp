@@ -291,9 +291,9 @@ bool TerrainSkip_IsSkippable(uint16_t team, ResourceID unit_type, bool auto_rb, 
         }
     }
 
-    /* a water platform is not built on land (a bridge makes the square land too) */
-    return !auto_rb && unit_type == WTRPLTFM &&
-           !(Access_GetModifiedSurfaceType(grid_x, grid_y) & ResourceManager_GetUnit(WTRPLTFM).GetLandType());
+    /* a water platform or a bridge is not built on land (bug report 059: a Square of bridges on the shore) */
+    return !auto_rb && (unit_type == WTRPLTFM || unit_type == BRIDGE) &&
+           !(Access_GetModifiedSurfaceType(grid_x, grid_y) & ResourceManager_GetUnit(unit_type).GetLandType());
 }
 
 UnitInfo* ConstructorBlocks_GetOwnBlockUnit(uint16_t team, int32_t grid_x, int32_t grid_y) {
@@ -312,10 +312,11 @@ UnitInfo* ConstructorBlocks_GetOwnBlockUnit(uint16_t team, int32_t grid_x, int32
     return nullptr;
 }
 
-bool ConstructorBlocks_IsSiteBuildable(uint16_t team, ResourceID unit_type, bool auto_rb, int32_t grid_x,
-                                       int32_t grid_y, uint32_t flags) {
+/* the squares of a 2x2 site: -1 when one cannot be built on and has no skip, else the number of squares to build on */
+static int32_t ConstructorBlocks_CountBuildable(uint16_t team, ResourceID unit_type, bool auto_rb, int32_t grid_x,
+                                                int32_t grid_y, uint32_t flags, bool check_corner) {
     if (grid_x < 0 || grid_y < 0 || grid_x > ResourceManager_MapSize.x - 2 || grid_y > ResourceManager_MapSize.y - 2) {
-        return false;
+        return -1;
     }
 
     int32_t buildable = 0;
@@ -323,7 +324,7 @@ bool ConstructorBlocks_IsSiteBuildable(uint16_t team, ResourceID unit_type, bool
     for (int32_t y = grid_y; y < grid_y + 2; ++y) {
         for (int32_t x = grid_x; x < grid_x + 2; ++x) {
             if (Access_GetModifiedSurfaceType(x, y) == SURFACE_TYPE_AIR) {
-                return false;
+                return -1;
             }
 
             const ResourceID type = auto_rb ? AutoRoadBridge_GetTypeForSquare(x, y) : unit_type;
@@ -334,16 +335,26 @@ bool ConstructorBlocks_IsSiteBuildable(uint16_t team, ResourceID unit_type, bool
                 ++buildable;
 
             } else if (!TerrainSkip_IsSkippable(team, type, auto_rb, x, y)) {
-                return false;
+                return -1;
 
-            } else if (x == grid_x && y == grid_y && !ConstructorBlocks_GetOwnBlockUnit(team, x, y)) {
+            } else if (check_corner && x == grid_x && y == grid_y && !ConstructorBlocks_GetOwnBlockUnit(team, x, y)) {
                 /* the block is known by its upper left square: it needs a unit there */
-                return false;
+                return -1;
             }
         }
     }
 
-    return buildable > 0;
+    return buildable;
+}
+
+bool ConstructorBlocks_IsSiteCovered(uint16_t team, ResourceID unit_type, bool auto_rb, int32_t grid_x,
+                                     int32_t grid_y, uint32_t flags) {
+    return ConstructorBlocks_CountBuildable(team, unit_type, auto_rb, grid_x, grid_y, flags, false) == 0;
+}
+
+bool ConstructorBlocks_IsSiteBuildable(uint16_t team, ResourceID unit_type, bool auto_rb, int32_t grid_x,
+                                       int32_t grid_y, uint32_t flags) {
+    return ConstructorBlocks_CountBuildable(team, unit_type, auto_rb, grid_x, grid_y, flags, true) > 0;
 }
 
 bool AutoRoadBridge_IsSiteAccessible(uint16_t team, int32_t grid_x, int32_t grid_y) {

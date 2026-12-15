@@ -106,6 +106,75 @@ bool ConstructorSeries_Wait(Series& series, const UnitInfo* unit, int32_t x, int
     return true;
 }
 
+/* item 244: a 2x2 site of a block that has the item on every square (bug report 060): the series passes over it */
+bool ConstructorSeries_IsSiteCovered(UnitInfo* unit, ResourceID unit_type, const SeriesSite& site) {
+    const bool auto_rb = AutoRoadBridge_IsActive(unit);
+
+    if (!auto_rb && !ConstructorBlocks_IsBlock(unit, unit_type)) {
+        return false;
+    }
+
+    Hash_MapHash.Remove(unit);
+
+    const bool result = ConstructorBlocks_IsSiteCovered(unit->team, unit_type, auto_rb, site.x, site.y,
+                                                        AccessModifier_SameClassBlocks);
+
+    Hash_MapHash.Add(unit);
+
+    return result;
+}
+
+/* item 244: the constructor stands on a site that needs nothing: it goes on to a square of the next site */
+bool ConstructorSeries_PassOver(Series& series, UnitInfo* unit) {
+    if (series.current + 1 >= series.sites.size()) {
+        SDL_Log("Constructor series: the last site of unit %i needs nothing, the series ends.", unit->GetId());
+
+        return false;
+    }
+
+    const SeriesSite& next = series.sites[series.current + 1];
+    int32_t best_distance = INT32_MAX;
+    Point best(-1, -1);
+
+    for (int32_t y = next.y; y < next.y + 2; ++y) {
+        for (int32_t x = next.x; x < next.x + 2; ++x) {
+            const int32_t distance = std::abs(x - unit->grid_x) + std::abs(y - unit->grid_y);
+
+            if (distance < best_distance &&
+                Access_IsAccessible(unit->GetUnitType(), unit->team, x, y, AccessModifier_SameClassBlocks)) {
+                best_distance = distance;
+                best = Point(x, y);
+            }
+        }
+    }
+
+    if (best.x < 0) {
+        if (ConstructorSeries_IsUnitInTheWay(unit, next.x, next.y, 2)) {
+            return ConstructorSeries_Wait(series, unit, next.x, next.y);
+        }
+
+        SDL_Log("Constructor series: unit %i cannot reach its next site %i,%i, the series ends.", unit->GetId(),
+                next.x, next.y);
+
+        return false;
+    }
+
+    SDL_Log("Constructor series: unit %i passes over the site %i,%i, it needs nothing.", unit->GetId(),
+            series.sites[series.current].x, series.sites[series.current].y);
+
+    ++series.current;
+    series.is_leaving = true;
+    series.is_waiting_logged = false;
+
+    unit->move_to_grid_x = best.x;
+    unit->move_to_grid_y = best.y;
+    unit->path = nullptr;
+
+    UnitsManager_SetNewOrder(unit, ORDER_MOVE, ORDER_STATE_INIT);
+
+    return true;
+}
+
 /* returns true when the series goes on */
 bool ConstructorSeries_Step(Series& series, UnitInfo* unit) {
     if (series.is_leaving) {
@@ -122,6 +191,10 @@ bool ConstructorSeries_Step(Series& series, UnitInfo* unit) {
             SDL_Log("Constructor series: unit %i did not arrive on its next site, the series ends.", unit->GetId());
 
             return false;
+        }
+
+        if (ConstructorSeries_IsSiteCovered(unit, series.unit_type, site)) {
+            return ConstructorSeries_PassOver(series, unit);
         }
 
         std::vector<SeriesSite> next{site};
@@ -299,8 +372,11 @@ bool ConstructorSeries_AreSitesFree(UnitInfo* unit, ResourceID unit_type, const 
     const bool is_block = auto_rb || ConstructorBlocks_IsBlock(unit, unit_type);
 
     for (const auto& site : sites) {
+        /* a site that needs nothing is passed over (bug report 060) */
         if (is_block ? !ConstructorBlocks_IsSiteBuildable(unit->team, unit_type, auto_rb, site.x, site.y,
-                                                          AccessModifier_SameClassBlocks)
+                                                          AccessModifier_SameClassBlocks) &&
+                           !ConstructorBlocks_IsSiteCovered(unit->team, unit_type, auto_rb, site.x, site.y,
+                                                            AccessModifier_SameClassBlocks)
                      : !UnitsManager_IsBlockAccessible(unit->team, unit_type, site.x, site.y)) {
             result = false;
             break;
@@ -316,6 +392,26 @@ bool ConstructorSeries_AreSitesFree(UnitInfo* unit, ResourceID unit_type, const 
     Hash_MapHash.Add(unit);
 
     return result;
+}
+
+bool ConstructorSeries_HasWork(UnitInfo* unit, ResourceID unit_type, const std::vector<SeriesSite>& sites) {
+    return std::any_of(sites.begin(), sites.end(), [unit, unit_type](const SeriesSite& site) {
+        return !ConstructorSeries_IsSiteCovered(unit, unit_type, site);
+    });
+}
+
+bool ConstructorSeries_PassOverCurrent(UnitInfo* unit) {
+    for (Series& series : ConstructorSeries_List) {
+        if (series.unit_id == unit->GetId() && !series.is_leaving && series.current < series.sites.size() &&
+            ConstructorSeries_IsSiteCovered(unit, series.unit_type, series.sites[series.current])) {
+            /* the leaving step of the next tick finds it on the site and goes on */
+            series.is_leaving = true;
+
+            return true;
+        }
+    }
+
+    return false;
 }
 
 void ConstructorSeries_Tick() {

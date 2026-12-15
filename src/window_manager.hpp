@@ -100,6 +100,8 @@ enum {
     WINDOW_FAST_AI_BUTTON,
     /* the Behavior button right of Tasks (item 229) */
     WINDOW_BEHAVIOR_BUTTON,
+    /* the "i" button above the cycle buttons that marks the selected unit as ignored (item 262) */
+    WINDOW_CYCLE_IGNORE_BUTTON,
     WINDOW_COUNT
 };
 

@@ -98,7 +98,8 @@ void AutoRoadBridge_SetActive(const UnitInfo* builder, bool active);
 [[nodiscard]] bool TerrainSkip_IsLineType(ResourceID unit_type);
 
 /* The square needs no \p unit_type (\p auto_rb: the Road/Bridge of item 186): the team has the same item on it (for
- * roads and bridges either of the two), or a water platform would go on land. Always false for other unit types.
+ * roads and bridges either of the two), or a water platform or a bridge would go on land. Always false for other
+ * unit types.
  */
 [[nodiscard]] bool TerrainSkip_IsSkippable(uint16_t team, ResourceID unit_type, bool auto_rb, int32_t grid_x,
                                            int32_t grid_y);
@@ -109,6 +110,12 @@ void AutoRoadBridge_SetActive(const UnitInfo* builder, bool active);
  */
 [[nodiscard]] bool ConstructorBlocks_IsSiteBuildable(uint16_t team, ResourceID unit_type, bool auto_rb, int32_t grid_x,
                                                      int32_t grid_y, uint32_t flags);
+
+/* Item 244: the 2x2 site needs nothing: every square has the item already (or is land under a platform or bridge).
+ * A series passes over such a site.
+ */
+[[nodiscard]] bool ConstructorBlocks_IsSiteCovered(uint16_t team, ResourceID unit_type, bool auto_rb, int32_t grid_x,
+                                                   int32_t grid_y, uint32_t flags);
 
 /* the team's own road, bridge or water platform on the square, nullptr if none */
 [[nodiscard]] UnitInfo* ConstructorBlocks_GetOwnBlockUnit(uint16_t team, int32_t grid_x, int32_t grid_y);

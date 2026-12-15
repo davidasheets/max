@@ -16026,12 +16026,12 @@
 			"ru-RU": "Клавиша: нажмите «Все.», «Путь» или «Квадрат», чтобы выбрать, как клавиша строит выбранное здание с выбранной скоростью. Esc — выход."
 		},
 		"e249": {
-			"en-US": "Press the key for %s: a letter or Alt + letter. Del takes its key away, Esc cancels.",
-			"fr-FR": "Appuyez sur la touche pour %s : une lettre ou Alt + lettre. Suppr retire sa touche, Échap annule.",
-			"de-DE": "Drücken Sie die Taste für %s: ein Buchstabe oder Alt + Buchstabe. Entf entfernt ihre Taste, Esc bricht ab.",
-			"it-IT": "Premi il tasto per %s: una lettera o Alt + lettera. Canc toglie il suo tasto, Esc annulla.",
-			"es-ES": "Pulse la tecla para %s: una letra o Alt + letra. Supr quita su tecla, Esc cancela.",
-			"ru-RU": "Нажмите клавишу для %s: букву или Alt + букву. Del убирает её клавишу, Esc — отмена."
+			"en-US": "Press the key for %s: a letter, Alt + letter or a number key (alone or with Shift, Alt or Ctrl). Del takes its key away, Esc cancels.",
+			"fr-FR": "Appuyez sur la touche pour %s : une lettre, Alt + lettre ou une touche numérique (seule ou avec Maj, Alt ou Ctrl). Suppr retire sa touche, Échap annule.",
+			"de-DE": "Drücken Sie die Taste für %s: ein Buchstabe, Alt + Buchstabe oder eine Zifferntaste (allein oder mit Umschalt, Alt oder Strg). Entf entfernt ihre Taste, Esc bricht ab.",
+			"it-IT": "Premi il tasto per %s: una lettera, Alt + lettera o un tasto numerico (da solo o con Maiusc, Alt o Ctrl). Canc toglie il suo tasto, Esc annulla.",
+			"es-ES": "Pulse la tecla para %s: una letra, Alt + letra o una tecla numérica (sola o con Mayús, Alt o Ctrl). Supr quita su tecla, Esc cancela.",
+			"ru-RU": "Нажмите клавишу для %s: букву, Alt + букву или цифру (одну или с Shift, Alt или Ctrl). Del убирает её клавишу, Esc — отмена."
 		},
 		"e24a": {
 			"en-US": "%s now builds %s.",
@@ -16112,6 +16112,222 @@
 			"it-IT": "Attivo: tutti i tasti di costruzione sono tolti quando la finestra si chiude con Fatto.",
 			"es-ES": "Activado: todos los atajos de construcción se quitan al cerrar el diálogo con Fin.",
 			"ru-RU": "Вкл.: все клавиши строительства убираются при закрытии окна кнопкой «Все.»."
+		},
+		"e254": {
+			"en-US": "Units waiting in factories",
+			"fr-FR": "Unités en attente dans les usines",
+			"de-DE": "Einheiten wartend in Fabriken",
+			"it-IT": "Unità in attesa nelle fabbriche",
+			"es-ES": "Unidades esperando en fábricas",
+			"ru-RU": "Юниты, ждущие в заводах"
+		},
+		"e255": {
+			"en-US": "Units stored in buildings",
+			"fr-FR": "Unités stockées dans des bâtiments",
+			"de-DE": "Einheiten in Gebäuden",
+			"it-IT": "Unità custodite in edifici",
+			"es-ES": "Unidades guardadas en edificios",
+			"ru-RU": "Юниты в зданиях"
+		},
+		"e256": {
+			"en-US": "Loaded transports",
+			"fr-FR": "Transports chargés",
+			"de-DE": "Beladene Transporter",
+			"it-IT": "Trasporti carichi",
+			"es-ES": "Transportes cargados",
+			"ru-RU": "Загруженные транспорты"
+		},
+		"e257": {
+			"en-US": "Attacked us last turn",
+			"fr-FR": "Nous ont attaqués au dernier tour",
+			"de-DE": "Griffen uns letzte Runde an",
+			"it-IT": "Ci hanno attaccati l'ultimo turno",
+			"es-ES": "Nos atacaron el último turno",
+			"ru-RU": "Атаковали нас в прошлый ход"
+		},
+		"e258": {
+			"en-US": "Hit last turn",
+			"fr-FR": "Touchés au dernier tour",
+			"de-DE": "Letzte Runde getroffen",
+			"it-IT": "Colpiti l'ultimo turno",
+			"es-ES": "Alcanzados el último turno",
+			"ru-RU": "Поражены в прошлый ход"
+		},
+		"e259": {
+			"en-US": "Ignored units",
+			"fr-FR": "Unités ignorées",
+			"de-DE": "Ignorierte Einheiten",
+			"it-IT": "Unità ignorate",
+			"es-ES": "Unidades ignoradas",
+			"ru-RU": "Игнорируемые юниты"
+		},
+		"e25a": {
+			"en-US": "R",
+			"fr-FR": "R",
+			"de-DE": "R",
+			"it-IT": "R",
+			"es-ES": "R",
+			"ru-RU": "R"
+		},
+		"e25b": {
+			"en-US": "H",
+			"fr-FR": "H",
+			"de-DE": "H",
+			"it-IT": "H",
+			"es-ES": "H",
+			"ru-RU": "H"
+		},
+		"e25c": {
+			"en-US": "T",
+			"fr-FR": "T",
+			"de-DE": "T",
+			"it-IT": "T",
+			"es-ES": "T",
+			"ru-RU": "T"
+		},
+		"e25d": {
+			"en-US": "E",
+			"fr-FR": "E",
+			"de-DE": "E",
+			"it-IT": "E",
+			"es-ES": "E",
+			"ru-RU": "E"
+		},
+		"e25e": {
+			"en-US": "A",
+			"fr-FR": "A",
+			"de-DE": "A",
+			"it-IT": "A",
+			"es-ES": "A",
+			"ru-RU": "A"
+		},
+		"e25f": {
+			"en-US": "I",
+			"fr-FR": "I",
+			"de-DE": "I",
+			"it-IT": "I",
+			"es-ES": "I",
+			"ru-RU": "I"
+		},
+		"e260": {
+			"en-US": "No finished units are waiting in factories.",
+			"fr-FR": "Aucune unité terminée n'attend dans les usines.",
+			"de-DE": "Keine fertigen Einheiten warten in Fabriken.",
+			"it-IT": "Nessuna unità finita attende nelle fabbriche.",
+			"es-ES": "Ninguna unidad terminada espera en las fábricas.",
+			"ru-RU": "В заводах нет ждущих готовых юнитов."
+		},
+		"e261": {
+			"en-US": "No buildings hold units.",
+			"fr-FR": "Aucun bâtiment ne contient d'unités.",
+			"de-DE": "Keine Gebäude enthalten Einheiten.",
+			"it-IT": "Nessun edificio contiene unità.",
+			"es-ES": "Ningún edificio guarda unidades.",
+			"ru-RU": "Нет зданий с юнитами."
+		},
+		"e262": {
+			"en-US": "No transports carry units.",
+			"fr-FR": "Aucun transport ne porte d'unités.",
+			"de-DE": "Keine Transporter tragen Einheiten.",
+			"it-IT": "Nessun trasporto porta unità.",
+			"es-ES": "Ningún transporte lleva unidades.",
+			"ru-RU": "Нет транспортов с юнитами."
+		},
+		"e263": {
+			"en-US": "No seen enemies attacked us last turn.",
+			"fr-FR": "Aucun ennemi vu ne nous a attaqués au dernier tour.",
+			"de-DE": "Keine gesehenen Feinde griffen uns letzte Runde an.",
+			"it-IT": "Nessun nemico visto ci ha attaccati l'ultimo turno.",
+			"es-ES": "Ningún enemigo visto nos atacó el último turno.",
+			"ru-RU": "Ни один замеченный враг не атаковал нас в прошлый ход."
+		},
+		"e264": {
+			"en-US": "None of our units were hit last turn.",
+			"fr-FR": "Aucune de nos unités n'a été touchée au dernier tour.",
+			"de-DE": "Keine unserer Einheiten wurde letzte Runde getroffen.",
+			"it-IT": "Nessuna nostra unità è stata colpita l'ultimo turno.",
+			"es-ES": "Ninguna de nuestras unidades fue alcanzada el último turno.",
+			"ru-RU": "Наши юниты не поражены в прошлый ход."
+		},
+		"e265": {
+			"en-US": "No units are ignored.",
+			"fr-FR": "Aucune unité n'est ignorée.",
+			"de-DE": "Keine Einheiten werden ignoriert.",
+			"it-IT": "Nessuna unità è ignorata.",
+			"es-ES": "No hay unidades ignoradas.",
+			"ru-RU": "Нет игнорируемых юнитов."
+		},
+		"e266": {
+			"en-US": "%s is ignored now.",
+			"fr-FR": "%s est maintenant ignoré.",
+			"de-DE": "%s wird jetzt ignoriert.",
+			"it-IT": "%s ora è ignorato.",
+			"es-ES": "%s ahora se ignora.",
+			"ru-RU": "%s теперь игнорируется."
+		},
+		"e267": {
+			"en-US": "%s is no longer ignored.",
+			"fr-FR": "%s n'est plus ignoré.",
+			"de-DE": "%s wird nicht mehr ignoriert.",
+			"it-IT": "%s non è più ignorato.",
+			"es-ES": "%s ya no se ignora.",
+			"ru-RU": "%s больше не игнорируется."
+		},
+		"e268": {
+			"en-US": "Enemy last seen here:",
+			"fr-FR": "Ennemi vu ici pour la dernière fois :",
+			"de-DE": "Feind zuletzt hier gesehen:",
+			"it-IT": "Nemico visto qui l'ultima volta:",
+			"es-ES": "Enemigo visto aquí por última vez:",
+			"ru-RU": "Враг последний раз замечен здесь:"
+		},
+		"e269": {
+			"en-US": "Destroyed here:",
+			"fr-FR": "Détruit ici :",
+			"de-DE": "Hier zerstört:",
+			"it-IT": "Distrutto qui:",
+			"es-ES": "Destruido aquí:",
+			"ru-RU": "Уничтожен здесь:"
+		},
+		"e26a": {
+			"en-US": "Ignore unit",
+			"fr-FR": "Ignorer l'unité",
+			"de-DE": "Einheit ignorieren",
+			"it-IT": "Ignora unità",
+			"es-ES": "Ignorar unidad",
+			"ru-RU": "Игнорировать юнит"
+		},
+		"e26b": {
+			"en-US": "Marks the selected unit or building as ignored, or takes the mark away (as the i button above the cycle buttons): the cycle buttons, the Tasks list and the end of turn prompt pass it over.",
+			"fr-FR": "Marque l'unité ou le bâtiment sélectionné comme ignoré, ou retire la marque (comme le bouton i au-dessus des boutons de cycle) : les boutons de cycle, la liste des tâches et la confirmation de fin de tour l'ignorent.",
+			"de-DE": "Markiert die gewählte Einheit oder das Gebäude als ignoriert oder nimmt die Markierung weg (wie die i-Schaltfläche über den Zyklus-Schaltflächen): Zyklus-Schaltflächen, Aufgabenliste und Rundenende-Abfrage übergehen sie.",
+			"it-IT": "Segna l'unità o l'edificio selezionato come ignorato, o toglie il segno (come il pulsante i sopra i pulsanti di ciclo): i pulsanti di ciclo, l'elenco dei compiti e la conferma di fine turno lo saltano.",
+			"es-ES": "Marca la unidad o edificio seleccionado como ignorado, o quita la marca (como el botón i sobre los botones de ciclo): los botones de ciclo, la lista de tareas y la confirmación de fin de turno lo saltan.",
+			"ru-RU": "Помечает выбранный юнит или здание как игнорируемое или снимает метку (как кнопка i над кнопками цикла): кнопки цикла, список задач и подтверждение конца хода его пропускают."
+		},
+		"e26c": {
+			"en-US": "Ignored badge",
+			"fr-FR": "Badge ignoré",
+			"de-DE": "Ignoriert-Abzeichen",
+			"it-IT": "Distintivo ignorato",
+			"es-ES": "Insignia de ignorado",
+			"ru-RU": "Значок игнорирования"
+		},
+		"e26d": {
+			"en-US": "A small i at the bottom left of units and buildings marked as ignored.",
+			"fr-FR": "Un petit i en bas à gauche des unités et bâtiments marqués comme ignorés.",
+			"de-DE": "Ein kleines i unten links an ignorierten Einheiten und Gebäuden.",
+			"it-IT": "Una piccola i in basso a sinistra di unità ed edifici ignorati.",
+			"es-ES": "Una pequeña i abajo a la izquierda de unidades y edificios ignorados.",
+			"ru-RU": "Маленькая i внизу слева у игнорируемых юнитов и зданий."
+		},
+		"e26e": {
+			"en-US": "Select one of your units or buildings first.",
+			"fr-FR": "Sélectionnez d'abord une de vos unités ou un de vos bâtiments.",
+			"de-DE": "Wählen Sie zuerst eine Ihrer Einheiten oder Gebäude.",
+			"it-IT": "Seleziona prima una tua unità o edificio.",
+			"es-ES": "Primero seleccione una de sus unidades o edificios.",
+			"ru-RU": "Сначала выберите свой юнит или здание."
 		},
 		"e246": {
 			"en-US": "%s: %i units set to %s.",

@@ -731,7 +731,10 @@ build menu are half road (upper left) and half bridge (lower right).
 A line, square or chain of an engineer, and a block or series of a constructor, of roads, bridges, Road/Bridge, water
 platforms or connectors is no longer refused when the builder stands on, or the line runs over, squares that already
 have your own item of that kind (a road or bridge counts for roads, bridges and Road/Bridge): those squares are skipped.
-Water platforms also skip land squares. A constructor's 2x2 step that is partly covered (or partly land) builds only the
+Water platforms and bridges also skip land squares, so a Square of bridges can reach onto the shore. A Path or Square
+may start where the builder stands on the item (an engineer on a road, a constructor on a 2x2 road) and may end on one;
+a constructor's series passes over 2x2 sites that need nothing. While a line is drawn, its squares that will be built
+are framed in green. A constructor's 2x2 step that is partly covered (or partly land) builds only the
 squares still needed; its upper left square, if skipped, must hold your own road, bridge or platform. A pick in which
 no square needs building is refused. Buildings and units in the way still block the line, as before. Computer players
 are not affected.
@@ -1519,7 +1522,9 @@ enough material. If nothing was built yet, or the type cannot be built any more,
 
 The build menu of an engineer or a constructor has a **Hotkey** button (above the Turns and Cost titles). Press it, pick
 a building and its speed (Build x1, x2 or x4), then click Done, Path or Square: nothing is built, the picture asks for
-the key instead. Press a letter or Alt with a letter; letters the game uses (F, G, the first letters of the unit menu
+the key instead. Press a letter, Alt with a letter, or a number key alone or with Shift, Alt or Ctrl (Ctrl works with 1
+to 7, the keys the game gets); a number key set this way builds instead of pressing a unit menu button or storing and
+recalling a control group; letters the game uses (F, G, the first letters of the unit menu
 buttons, the Fill, Empty and Repeat build keys) and Alt with F, L, P, S, Z, X, T or D are refused and the menu says so.
 Del takes the key of that build away, Esc ends. One key builds one choice (building, Done/Path/Square and speed); a key
 set again is moved to the new choice. Later, with an engineer or constructor selected and waiting for orders, the key
@@ -1567,11 +1572,23 @@ a letter:
 | O | buildings that are switched off (including a research center, eco-sphere or stopped factory that waits for Start) |
 | N | buildings that are switched off and are not power generators or power stations (generators are often off on purpose) |
 | F | idle factories: shipyards, light and heavy vehicle plants, air plants and training halls that are not building, are not holding a finished unit and are neither switched off nor disabled (a factory that was stopped counts, and so does a new one that the builder has not left yet) |
+| R | factories holding a finished unit that waits to leave |
+| H | depots, hangars, docks and barracks that hold units |
+| T | transports that carry units |
+| E | enemies that attacked you since the start of your last turn, as far as you saw them when they fired: one in sight is selected, one out of sight is its square when it fired (the map is centered there and a message gives the square) |
+| A | your units and buildings hit since the start of your last turn; one that was destroyed is the square where it was destroyed |
+| I | units and buildings you marked as ignored |
+
+**Ignored units:** the small **i** button above the letter button (or the Ignore unit key, I by default, on the Keys
+dialog) marks the selected unit or building as ignored, and takes the mark away again. An ignored unit is in no kind but
+I, so the arrows, the Tasks list and the End Turn prompt pass it over; wasted production of an ignored mining station is
+not counted either. A small i badge (Displays, `ignored_badge`, with a color) marks it on the map. The marks are kept in
+the save. The E and A kinds start empty after a load.
 
 A click on the letter button opens a list of all kinds beside the unit picture: a click on a line chooses that kind,
 Shift + click adds a kind to the chosen ones or takes it out, and the arrows then step through the units of all chosen
 kinds together. The chosen lines are drawn pressed with black text. A click with the right mouse button on the letter button chooses the previous kind (W, B, S, D, M, O,
-N, F). A message names the kind and says how many units it has now. The choice is kept in the `cycle_category` and
+N, F, R, H, T, E, A, I). A message names the kind and says how many units it has now. The choice is kept in the `cycle_category` and
 `cycle_category_mask` settings of the `PREFERENCES` section. The buttons work for the human player whose turn it is, in every
 kind of game. They can be turned off in Controls (Panel buttons, `cycle_buttons`, 1 = on, 0 = off).
 
@@ -1779,7 +1796,7 @@ row (`color_auto_badge`, white by default). The switch is in the Displays dialog
 
 The End turn checklist (`end_turn_checklist`, the Tasks button row of Controls, on by default) adds a Tasks button left of End Turn, made like the End Turn button (the same picture, the caption in the same font), with the Move button left of it. Clicking it
 opens a drop-down panel under the button with one line per kind of unfinished thing, each with a count: builders
-waiting to leave, idle builders, idle surveyors, idle factories (the F kind of the cycle buttons), buildings switched off, non-generators switched off (the switched off
+waiting to leave, units waiting in factories, idle builders, idle surveyors, idle factories (the F kind of the cycle buttons), buildings switched off, non-generators switched off (the switched off
 buildings other than power generators and power stations, which are often off on purpose), units with moves left,
 damaged units and wasted production (mining stations that lose cargo this turn, see Wasted production markers). Each line is made like the Tasks button (the End Turn pictures, the caption in the same font and colour) with the name on
 the left and the count on the right; the lines touch and the panel is as wide as its longest line. A click on a line

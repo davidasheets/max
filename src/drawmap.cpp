@@ -39,6 +39,7 @@
 #include "game_manager.hpp"
 #include "gfx.hpp"
 #include "hash.hpp"
+#include "ignoredunits.hpp"
 #include "researchmenu.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
@@ -140,6 +141,9 @@ static std::map<uint32_t, int32_t> DrawMap_BuildCountdownStates;
 static int32_t DrawMap_ColorStorageBuildings{3};
 static int32_t DrawMap_ColorStorageUnits{241};
 static int32_t DrawMap_ColorAutoBadge{44};
+/* item 262: the "i" badge of the ignored units */
+static bool DrawMap_IgnoredBadge{true};
+static int32_t DrawMap_ColorIgnoredBadge{COLOR_YELLOW};
 
 /* The "mark_in_selected_enemy_range" and "mark_in_enemy_range" preferences: units of the player that the selected enemy
  * unit, or any known enemy, can fire at blink (stripes in the first half of the pulse, nothing in the second half). The
@@ -782,6 +786,7 @@ static bool DrawMap_HasFullStorageMark(UnitInfo* unit) {
  */
 bool DrawMap_IsUnitLosingCargo(UnitInfo* unit) {
     return unit->team == GameManager_PlayerTeam && UnitsManager_IsMiningStation(unit->GetUnitType()) &&
+           !IgnoredUnits_IsIgnored(unit) &&
            (DrawMap_IsCargoOverflowing(unit, Unit::CARGO_TYPE_RAW) || DrawMap_IsCargoOverflowing(unit, Unit::CARGO_TYPE_FUEL) ||
             DrawMap_IsCargoOverflowing(unit, Unit::CARGO_TYPE_GOLD));
 }
@@ -1171,6 +1176,11 @@ static bool DrawMap_HasAutoBadge(UnitInfo* unit) {
            (unit->flags & (MOBILE_LAND_UNIT | MOBILE_SEA_UNIT | MOBILE_AIR_UNIT)) && AutoUnits_IsAuto(unit);
 }
 
+static bool DrawMap_HasIgnoredBadge(UnitInfo* unit) {
+    return DrawMap_IgnoredBadge && unit->team == GameManager_PlayerTeam && unit->hits > 0 &&
+           IgnoredUnits_IsIgnored(unit);
+}
+
 static uint32_t DrawMap_GetStorageMarkState(UnitInfo* unit, DrawMap_ComplexCargo* cache) {
     uint32_t state = 0;
     const DrawMap_StorageBars bars = DrawMap_GetStorageBars(unit, cache);
@@ -1187,6 +1197,10 @@ static uint32_t DrawMap_GetStorageMarkState(UnitInfo* unit, DrawMap_ComplexCargo
         state |= 0x40000000u;
     }
 
+    if (DrawMap_HasIgnoredBadge(unit) && DrawMap_GetStatusMarkTileSize() >= DrawMap_StatusMarkMinTileSize) {
+        state |= 0x20000000u;
+    }
+
     return state;
 }
 
@@ -1194,7 +1208,8 @@ static uint32_t DrawMap_GetStorageMarkState(UnitInfo* unit, DrawMap_ComplexCargo
  * are redrawn; a unit that lost its bar or badge is redrawn as well, so that its picture erases them.
  */
 static void DrawMap_UpdateStorageMarks(bool switched) {
-    const bool wanted = DrawMap_StorageBarBuildings || DrawMap_StorageBarUnits || DrawMap_AutoBadge;
+    const bool wanted =
+        DrawMap_StorageBarBuildings || DrawMap_StorageBarUnits || DrawMap_AutoBadge || DrawMap_IgnoredBadge;
 
     if (!wanted && DrawMap_StorageMarkStates.empty()) {
         return;
@@ -1289,7 +1304,10 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const int32_t color_storage_buildings = read_color("color_storage_buildings");
     const int32_t color_storage_units = read_color("color_storage_units");
     const int32_t color_auto_badge = read_color("color_auto_badge");
-    const bool storage_switched =
+    const bool ignored_badge = ResourceManager_GetSettings()->GetNumericValue("ignored_badge", 1) != 0;
+    const int32_t color_ignored_badge = read_color("color_ignored_badge");
+    const bool storage_switched = ignored_badge != DrawMap_IgnoredBadge ||
+                                  color_ignored_badge != DrawMap_ColorIgnoredBadge ||
         storage_bar_buildings != DrawMap_StorageBarBuildings || storage_bar_units != DrawMap_StorageBarUnits ||
         storage_bar_cargo_colors != DrawMap_StorageBarCargoColors || storage_bar_mining != DrawMap_StorageBarMining ||
         auto_badge != DrawMap_AutoBadge || color_storage_buildings != DrawMap_ColorStorageBuildings ||
@@ -1357,6 +1375,8 @@ void DrawMap_UpdateOffBuildingMarkers() {
     DrawMap_ColorStorageBuildings = color_storage_buildings;
     DrawMap_ColorStorageUnits = color_storage_units;
     DrawMap_ColorAutoBadge = color_auto_badge;
+    DrawMap_IgnoredBadge = ignored_badge;
+    DrawMap_ColorIgnoredBadge = color_ignored_badge;
 
     DrawMap_UpdateStorageMarks(storage_switched);
     DrawMap_UpdateBuildCountdowns(countdown_switched);
@@ -2307,8 +2327,13 @@ static void DrawMap_RenderStorageBars(UnitInfoGroup* group, UnitInfo* unit) {
 /* The auto badge of item 60: a small "A" as a bitmap glyph with a black outline at the bottom left of the picture,
  * right of the storage bars.
  */
-static void DrawMap_RenderAutoBadge(UnitInfoGroup* group, UnitInfo* unit) {
-    static constexpr uint8_t glyph[7] = {0x04, 0x0A, 0x11, 0x11, 0x1F, 0x11, 0x11};
+static constexpr uint8_t DrawMap_AutoBadgeGlyph[7] = {0x04, 0x0A, 0x11, 0x11, 0x1F, 0x11, 0x11};
+/* item 262: the "i" of the ignored badge */
+static constexpr uint8_t DrawMap_IgnoredBadgeGlyph[7] = {0x04, 0x00, 0x0C, 0x04, 0x04, 0x04, 0x0E};
+
+/* \p slot: 0 at the place of the auto badge, 1 right of it */
+static void DrawMap_RenderBadge(UnitInfoGroup* group, UnitInfo* unit, const uint8_t (&glyph)[7], int32_t slot,
+                                int32_t color) {
     constexpr int32_t glyph_width = 5;
     constexpr int32_t glyph_height = 7;
 
@@ -2329,7 +2354,7 @@ static void DrawMap_RenderAutoBadge(UnitInfoGroup* group, UnitInfo* unit) {
     const int32_t scale = std::max(1, tile_size / 32);
     const int32_t width = glyph_width * scale;
     const int32_t height = glyph_height * scale;
-    const int32_t ulx = unit_ulx + DrawMap_StatusMarkMargin + DrawMap_GetLeftInset(unit);
+    const int32_t ulx = unit_ulx + DrawMap_StatusMarkMargin + DrawMap_GetLeftInset(unit) + slot * (width + 3);
     const int32_t uly = unit_uly + unit_size - DrawMap_StatusMarkMargin - height;
 
     const auto is_mark = [&](int32_t x, int32_t y) {
@@ -2353,7 +2378,7 @@ static void DrawMap_RenderAutoBadge(UnitInfoGroup* group, UnitInfo* unit) {
             const int32_t mark_y = y - uly;
 
             if (is_mark(mark_x, mark_y)) {
-                line[x] = static_cast<uint8_t>(DrawMap_ColorAutoBadge);
+                line[x] = static_cast<uint8_t>(color);
 
             } else if (is_mark(mark_x - 1, mark_y) || is_mark(mark_x + 1, mark_y) || is_mark(mark_x, mark_y - 1) ||
                        is_mark(mark_x, mark_y + 1) || is_mark(mark_x - 1, mark_y - 1) ||
@@ -2500,8 +2525,14 @@ void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
         DrawMap_RenderStorageBars(group, unit);
     }
 
-    if (DrawMap_AutoBadge && DrawMap_HasAutoBadge(unit)) {
-        DrawMap_RenderAutoBadge(group, unit);
+    const bool has_auto_badge = DrawMap_AutoBadge && DrawMap_HasAutoBadge(unit);
+
+    if (has_auto_badge) {
+        DrawMap_RenderBadge(group, unit, DrawMap_AutoBadgeGlyph, 0, DrawMap_ColorAutoBadge);
+    }
+
+    if (DrawMap_HasIgnoredBadge(unit)) {
+        DrawMap_RenderBadge(group, unit, DrawMap_IgnoredBadgeGlyph, has_auto_badge ? 1 : 0, DrawMap_ColorIgnoredBadge);
     }
 
     if (const int32_t countdown = DrawMap_GetBuildCountdownTurns(unit); countdown > 0) {

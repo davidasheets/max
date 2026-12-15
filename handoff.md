@@ -60,8 +60,9 @@ Connected folders on the device bridge: `D:\Games\max-dev`, `D:\Games\GoG\MAX`, 
 - `/home/claude/run`: `tomenu.sh` (start the debug build to the main menu), `game.sh` (new custom game, landed),
   `shot.sh NAME x,y ... key:K` (clicks in 640x480 game coordinates, screenshot to NAME.png). Copy the four generated
   assets of the debug build into `/home/claude/run/max-port/` first. The X screenshot has no mouse cursor.
-- In the new game: Tasks (312,13) -> Idle builders row (400,55) selects the constructor, again the engineer; the
-  popup Build button or key b opens the build menu.
+- In the new game: Tasks (312,13) -> Idle builders row (400,76 since the row "Units waiting in factories") selects the
+  constructor, again the engineer; key b opens the build menu. The run home's settings.json has auto transfer,
+  constructor roads/bridges/platforms and constructor series on (for series tests).
 
 ### Builds (WSL / Linux)
 
@@ -257,11 +258,14 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
     switching across auto helpers (bulldozer, repair, upgrade, supply, survey, scout).
   - **257 (bug report 049)** multiple stuck auto supply trucks (`097,134`, `097,135`, `107,126`, `106,125`).
   - **258 (bug report 040)** surveyor coordination lane gaps (`055,042`, `059,042`, `060,042`) & tight base spiral.
-- **Set AD (Cycle categories & ignored units, player-only):**
-  - **261** 5 new portrait cycle categories: (a) waiting in factories (+ `Remaining tasks`), (b) in buildings,
-    (c) loaded transports, (d) enemies that attacked last turn, (e) own units attacked/destroyed last turn.
-  - **262** `"Ignored"` (`i`) toggle (hotkey, `"i"` button above cycle buttons, optional `"i"` badge, excluded from
-    cycling & `Remaining tasks`, plus `"Ignored units"` filter category to un-ignore).
+- **Set AD (Cycle categories & ignored units, player-only): done 2026-12-14.** 261: cycle kinds R, H, T, E, A
+  (cyclebuttons.cpp, combatcycle.cpp; E/A steps can go to a square, `CycleTarget`), Tasks row "Units waiting in
+  factories". 262: ignoredunits.cpp (saved), "i" button above the cycle buttons (window `WINDOW_CYCLE_IGNORE_BUTTON`),
+  key `key_ignore` (I), badge `ignored_badge`. Tried in a game except E/A (no combat in the harness game).
+- **244 follow-up bugs (2026-12-14, fixed):** engineer Path starting on a road, Square of bridges onto land (bug 059),
+  constructor series over a 2x2 road (bug 060, the series passes over covered sites), frames of the line being drawn.
+- **243 follow-up (2026-12-14, done):** number keys (alone, Shift, Alt, Ctrl) as build hotkeys; a set one is taken
+  before the control groups and the unit menu buttons.
 - **Set AE (Reports, message filters & lead-change alerts, player-only):**
   - **263 (bug report 033)** `Messages` -> `Score` checkbox display artifact over Red/Green text.
   - **264** narrow `Combat` message filter to attacks/kills/losses and add `"Radar"` checkbox for radar sightings.

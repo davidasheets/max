@@ -27,6 +27,7 @@
 #include <string>
 
 #include "attackmarkers.hpp"
+#include "combatcycle.hpp"
 #include "color.h"
 #include "dialogmenu.hpp"
 #include "fileteams.hpp"
@@ -301,6 +302,7 @@ void MessageManager_SaveMessageLogs(SmartFileWriter& file) {
 void MessageManager_ClearMessageLogs() {
     /* a new game and a load start without the "under attack" marks of the minimap (item 114) */
     AttackMarkers_ClearAll();
+    CombatCycle_Clear();
 
     for (int32_t i = 0; i < PLAYER_TEAM_MAX - 1; ++i) {
         MessageManager_TeamMessageLog[i].Clear();

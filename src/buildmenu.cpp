@@ -34,6 +34,7 @@
 #include "cargo.hpp"
 #include "constructorblocks.hpp"
 #include "constructorseries.hpp"
+#include "hash.hpp"
 #include "cursor.hpp"
 #include "game_manager.hpp"
 #include "grbuf.h"
@@ -1712,6 +1713,52 @@ static struct {
 
 static int32_t BuildMenu_GetBuilderKind(UnitInfo* unit) { return unit->GetUnitType() == ENGINEER ? 1 : 0; }
 
+/* Item 244: a Path or Square that starts where the builder stands on the item already (an engineer on a road, a
+ * constructor on a 2x2 road): the builder's square (or a 2x2 site with it) is taken as the start, it is passed over
+ */
+static bool BuildMenu_CanStartOnCovered(UnitInfo* unit, ResourceID unit_type, bool auto_road_bridge,
+                                        BuildMode build_mode, int16_t* grid_x, int16_t* grid_y) {
+    if (build_mode == BUILD_MODE_NORMAL || (unit->flags & STATIONARY)) {
+        return false;
+    }
+
+    const int16_t x = unit->grid_x;
+    const int16_t y = unit->grid_y;
+    bool result = false;
+
+    if (ConstructorBlocks_IsLargeSite(unit, unit_type)) {
+        if (!ConstructorSeries_IsAvailable(unit) ||
+            (!auto_road_bridge && !ConstructorBlocks_IsBlock(unit, unit_type))) {
+            return false;
+        }
+
+        const Point sites[] = {{x, y}, {x, y - 1}, {x - 1, y - 1}, {x - 1, y}};
+
+        Hash_MapHash.Remove(unit);
+
+        for (const Point& site : sites) {
+            if (!result && ConstructorBlocks_IsSiteCovered(unit->team, unit_type, auto_road_bridge, site.x, site.y,
+                                                           AccessModifier_SameClassBlocks)) {
+                *grid_x = static_cast<int16_t>(site.x);
+                *grid_y = static_cast<int16_t>(site.y);
+                result = true;
+            }
+        }
+
+        Hash_MapHash.Add(unit);
+
+    } else if (auto_road_bridge || TerrainSkip_IsLineType(unit_type)) {
+        result = TerrainSkip_IsSkippable(unit->team, unit_type, auto_road_bridge, x, y);
+
+        if (result) {
+            *grid_x = x;
+            *grid_y = y;
+        }
+    }
+
+    return result;
+}
+
 static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t build_rate, BuildMode build_mode,
                                  bool auto_road_bridge = false) {
     const auto mission_category = ResourceManager_GetMissionManager()->GetMission()->GetCategory();
@@ -1731,7 +1778,8 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
         unit_type = unit->GetUnitType() == ENGINEER ? AutoRoadBridge_GetTypeForSquare(grid_x, grid_y) : ROAD;
     }
 
-    if (UnitsManager_IssueBuildOrder(unit, &grid_x, &grid_y, unit_type)) {
+    if (UnitsManager_IssueBuildOrder(unit, &grid_x, &grid_y, unit_type) ||
+        BuildMenu_CanStartOnCovered(unit, unit_type, auto_road_bridge, build_mode, &grid_x, &grid_y)) {
         int32_t turns_to_build;
         int32_t max_build_rate;
 

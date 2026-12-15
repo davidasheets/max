@@ -78,6 +78,14 @@ void ConstructorSeries_End(const UnitInfo* unit);
                                                   const std::vector<SeriesSite>& sites);
 
 /* the work of the series, every tick of the game */
+/* item 244: the sites have one that needs building (a series of only covered sites is nothing to do) */
+[[nodiscard]] bool ConstructorSeries_HasWork(UnitInfo* unit, ResourceID unit_type, const std::vector<SeriesSite>& sites);
+
+/* item 244: the build of the current site of the unit's series could not start because the site needs nothing: the
+ * series goes on to the next site; false if the unit has no series or the site needs building
+ */
+bool ConstructorSeries_PassOverCurrent(UnitInfo* unit);
+
 void ConstructorSeries_Tick();
 
 void ConstructorSeries_Clear();

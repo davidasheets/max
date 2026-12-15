@@ -74,6 +74,15 @@ char BuildHotkeys_GetAltLetter(int32_t key) {
 
 bool BuildHotkeys_IsValidRate(int32_t rate) { return rate == 1 || rate == 2 || rate == 4; }
 
+/* a key kept in the setting: a letter, Alt + letter or a number key with its modifier */
+bool BuildHotkeys_IsStoredKey(int32_t key) {
+    if (key >= BUILD_HOTKEY_DIGIT_BASE && key < BUILD_HOTKEY_DIGIT_BASE + 64) {
+        return (key - BUILD_HOTKEY_DIGIT_BASE) % 16 < 10;
+    }
+
+    return (key >= 'A' && key <= 'Z') || BuildHotkeys_GetAltLetter(key) != '\0';
+}
+
 void BuildHotkeys_Write() {
     nlohmann::json list = nlohmann::json::array();
 
@@ -134,7 +143,7 @@ void BuildHotkeys_Read() {
         hotkey.build_rate = item.value("rate", 1);
 
         if (hotkey.unit_type == INVALID_ID || !BuildHotkeys_IsValidRate(hotkey.build_rate) ||
-            BuildHotkeys_NormalizeKey(hotkey.key) != hotkey.key ||
+            !BuildHotkeys_IsStoredKey(hotkey.key) ||
             std::any_of(BuildHotkeys_List.begin(), BuildHotkeys_List.end(),
                         [&hotkey](const BuildHotkey& other) { return other.key == hotkey.key; })) {
             continue;
@@ -154,7 +163,52 @@ const std::vector<BuildHotkey>& BuildHotkeys_Get() {
     return BuildHotkeys_List;
 }
 
+/* the digit of a key press with a number key, -1 if it is none: the digit itself, Ctrl + 1 to 7 have codes of their
+ * own and Shift + digit delivers the shifted character (US layout, as the control groups read it)
+ */
+static int32_t BuildHotkeys_GetDigit(int32_t key, bool is_shift) {
+    if (key >= '0' && key <= '9') {
+        return key - '0';
+    }
+
+    if (key >= GNW_KB_KEY_CTRL_1 && key <= GNW_KB_KEY_CTRL_7) {
+        return key - GNW_KB_KEY_CTRL_1 + 1;
+    }
+
+    if (is_shift) {
+        constexpr char shifted[] = ")!@#$%^&*(";
+
+        for (int32_t digit = 0; digit < 10; ++digit) {
+            if (key == shifted[digit]) {
+                return digit;
+            }
+        }
+    }
+
+    return -1;
+}
+
 int32_t BuildHotkeys_NormalizeKey(int32_t key) {
+    const bool is_shift = input_is_shift_pressed_at_input();
+    const int32_t digit = BuildHotkeys_GetDigit(key, is_shift);
+
+    if (digit >= 0) {
+        /* item 243: the number keys alone or with Shift, Alt or Ctrl */
+        int32_t modifier = BUILD_HOTKEY_MODIFIER_NONE;
+
+        if ((key >= GNW_KB_KEY_CTRL_1 && key <= GNW_KB_KEY_CTRL_7) || input_is_ctrl_pressed_at_input()) {
+            modifier = BUILD_HOTKEY_MODIFIER_CTRL;
+
+        } else if (input_is_alt_pressed_at_input()) {
+            modifier = BUILD_HOTKEY_MODIFIER_ALT;
+
+        } else if (is_shift) {
+            modifier = BUILD_HOTKEY_MODIFIER_SHIFT;
+        }
+
+        return BUILD_HOTKEY_DIGIT_BASE + modifier * 16 + digit;
+    }
+
     if (key >= 'a' && key <= 'z') {
         return key - 'a' + 'A';
     }
@@ -166,8 +220,16 @@ int32_t BuildHotkeys_NormalizeKey(int32_t key) {
     return BuildHotkeys_GetAltLetter(key) != '\0' ? key : 0;
 }
 
+bool BuildHotkeys_IsDigitKey(int32_t key) { return key >= BUILD_HOTKEY_DIGIT_BASE && key < BUILD_HOTKEY_DIGIT_BASE + 64; }
+
 std::string BuildHotkeys_CheckKey(int32_t key) {
     char text[160];
+
+    /* the number keys are taken from the unit menu buttons and the control groups while they build */
+    if (BuildHotkeys_IsDigitKey(key)) {
+        return {};
+    }
+
 
     SDL_snprintf(text, sizeof(text), _(e24b), BuildHotkeys_GetKeyName(key).c_str());
 
@@ -179,7 +241,8 @@ std::string BuildHotkeys_CheckKey(int32_t key) {
         };
 
         if (!GameManager_IsQuickKeyAvailable(key) || is_quick_key("key_fill", "quick_fill_empty") ||
-            is_quick_key("key_empty", "quick_fill_empty") || is_quick_key("key_repeat_build", "quick_repeat_build")) {
+            is_quick_key("key_empty", "quick_fill_empty") || is_quick_key("key_repeat_build", "quick_repeat_build") ||
+            is_quick_key("key_ignore", "key_ignore")) {
             return text;
         }
 
@@ -237,6 +300,13 @@ const BuildHotkey* BuildHotkeys_Find(int32_t key) {
 }
 
 std::string BuildHotkeys_GetKeyName(int32_t key) {
+    if (BuildHotkeys_IsDigitKey(key)) {
+        const int32_t offset = key - BUILD_HOTKEY_DIGIT_BASE;
+        const char* const modifiers[] = {"", "Shift+", "Alt+", "Ctrl+"};
+
+        return std::string(modifiers[std::clamp(offset / 16, 0, 3)]) + static_cast<char>('0' + offset % 16);
+    }
+
     if (key >= 'A' && key <= 'Z') {
         return std::string(1, static_cast<char>(key));
     }

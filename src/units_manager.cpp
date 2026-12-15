@@ -40,6 +40,7 @@
 #include "builderpickup.hpp"
 #include "buildmenu.hpp"
 #include "constructorblocks.hpp"
+#include "constructorseries.hpp"
 #include "cursor.hpp"
 #include "drawmap.hpp"
 #include "enums.hpp"
@@ -3901,6 +3902,13 @@ void UnitsManager_ProcessOrderBuild(UnitInfo* unit) {
                         ResourceManager_GetUnit(*unit->GetBuildList()[0]).GetSingularName().data());
 
                 unit->SetOrderState(ORDER_STATE_IN_PROGRESS);
+
+            } else if (unit->GetUnitType() == CONSTRCT && ConstructorSeries_PassOverCurrent(unit)) {
+                /* item 244: the site of a constructor's series needs nothing (bug report 060), the series goes on */
+                unit->GetBuildList().Clear();
+                unit->path = nullptr;
+
+                UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
 
             } else {
                 AILOG(log, "{} at [{},{}] cannot start {} at [{},{}]: site blocked.",

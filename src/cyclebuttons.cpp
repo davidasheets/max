@@ -22,12 +22,15 @@
 #include "cyclebuttons.hpp"
 
 #include <algorithm>
+#include <map>
 #include <vector>
 
 #include "access.hpp"
+#include "combatcycle.hpp"
 #include "drawmap.hpp"
 #include "factorystate.hpp"
 #include "game_manager.hpp"
+#include "ignoredunits.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "unitinfo.hpp"
@@ -138,6 +141,18 @@ const char* CycleButtons_GetLetter(int32_t category) {
             return _(ddf6);
         case CYCLE_CATEGORY_IDLE_FACTORIES:
             return _(de8f);
+        case CYCLE_CATEGORY_WAITING_IN_FACTORIES:
+            return _(e25a);
+        case CYCLE_CATEGORY_STORED_UNITS:
+            return _(e25b);
+        case CYCLE_CATEGORY_LOADED_TRANSPORTS:
+            return _(e25c);
+        case CYCLE_CATEGORY_ATTACKERS:
+            return _(e25d);
+        case CYCLE_CATEGORY_HIT:
+            return _(e25e);
+        case CYCLE_CATEGORY_IGNORED:
+            return _(e25f);
         default:
             return _(dd89);
     }
@@ -159,6 +174,18 @@ const char* CycleButtons_GetName(int32_t category) {
             return _(dde4);
         case CYCLE_CATEGORY_IDLE_FACTORIES:
             return _(de90);
+        case CYCLE_CATEGORY_WAITING_IN_FACTORIES:
+            return _(e254);
+        case CYCLE_CATEGORY_STORED_UNITS:
+            return _(e255);
+        case CYCLE_CATEGORY_LOADED_TRANSPORTS:
+            return _(e256);
+        case CYCLE_CATEGORY_ATTACKERS:
+            return _(e257);
+        case CYCLE_CATEGORY_HIT:
+            return _(e258);
+        case CYCLE_CATEGORY_IGNORED:
+            return _(e259);
         default:
             return _(dd7d);
     }
@@ -180,6 +207,18 @@ const char* CycleButtons_GetEmptyMessage(int32_t category) {
             return _(dde5);
         case CYCLE_CATEGORY_IDLE_FACTORIES:
             return _(de91);
+        case CYCLE_CATEGORY_WAITING_IN_FACTORIES:
+            return _(e260);
+        case CYCLE_CATEGORY_STORED_UNITS:
+            return _(e261);
+        case CYCLE_CATEGORY_LOADED_TRANSPORTS:
+            return _(e262);
+        case CYCLE_CATEGORY_ATTACKERS:
+            return _(e263);
+        case CYCLE_CATEGORY_HIT:
+            return _(e264);
+        case CYCLE_CATEGORY_IGNORED:
+            return _(e265);
         default:
             return _(dd83);
     }
@@ -194,6 +233,11 @@ static bool CycleButtons_IsOnMap(UnitInfo* unit, uint16_t team) {
 
 bool CycleButtons_IsInCategory(UnitInfo* unit, int32_t category, uint16_t team) {
     if (!unit || !CycleButtons_IsOnMap(unit, team)) {
+        return false;
+    }
+
+    /* item 262: an ignored unit is only in the category of the ignored units */
+    if (IgnoredUnits_IsIgnored(unit) != (category == CYCLE_CATEGORY_IGNORED)) {
         return false;
     }
 
@@ -236,10 +280,42 @@ bool CycleButtons_IsInCategory(UnitInfo* unit, int32_t category, uint16_t team) 
                                        static_cast<UnitOrderStateType>(unit->GetOrderState()));
         }
 
+        case CYCLE_CATEGORY_WAITING_IN_FACTORIES: {
+            return (unit->flags & STATIONARY) && FactoryState_IsFactoryType(unit->GetUnitType()) &&
+                   unit->GetOrder() == ORDER_BUILD && unit->GetOrderState() == ORDER_STATE_UNIT_READY;
+        }
+
+        case CYCLE_CATEGORY_STORED_UNITS: {
+            const ResourceID type = unit->GetUnitType();
+
+            return (type == DEPOT || type == HANGAR || type == DOCK || type == BARRACKS) &&
+                   Access_GetStoredUnitCount(unit) > 0;
+        }
+
+        case CYCLE_CATEGORY_LOADED_TRANSPORTS: {
+            const ResourceID type = unit->GetUnitType();
+
+            return (type == AIRTRANS || type == SEATRANS || type == CLNTRANS) && Access_GetStoredUnitCount(unit) > 0;
+        }
+
+        case CYCLE_CATEGORY_IGNORED: {
+            return (unit->flags & (MOBILE_LAND_UNIT | MOBILE_SEA_UNIT | MOBILE_AIR_UNIT | STATIONARY)) &&
+                   !(unit->flags & GROUND_COVER);
+        }
+
         default: {
+            /* the attackers and the units hit are no states of units, see CycleButtons_GetTargets */
             return false;
         }
     }
+}
+
+/* the categories that can hold buildings */
+static bool CycleButtons_HasBuildings(int32_t category) {
+    return category == CYCLE_CATEGORY_DAMAGED || category == CYCLE_CATEGORY_SWITCHED_OFF ||
+           category == CYCLE_CATEGORY_OFF_NON_GENERATORS || category == CYCLE_CATEGORY_IDLE_FACTORIES ||
+           category == CYCLE_CATEGORY_WAITING_IN_FACTORIES || category == CYCLE_CATEGORY_STORED_UNITS ||
+           category == CYCLE_CATEGORY_IGNORED;
 }
 
 static void CycleButtons_Collect(SmartList<UnitInfo>& units, int32_t category, uint16_t team,
@@ -257,8 +333,7 @@ static std::vector<UnitInfo*> CycleButtons_GetUnits(int32_t category, uint16_t t
     CycleButtons_Collect(UnitsManager_MobileLandSeaUnits, category, team, found);
     CycleButtons_Collect(UnitsManager_MobileAirUnits, category, team, found);
 
-    if (category == CYCLE_CATEGORY_DAMAGED || category == CYCLE_CATEGORY_SWITCHED_OFF ||
-        category == CYCLE_CATEGORY_OFF_NON_GENERATORS || category == CYCLE_CATEGORY_IDLE_FACTORIES) {
+    if (CycleButtons_HasBuildings(category)) {
         CycleButtons_Collect(UnitsManager_StationaryUnits, category, team, found);
     }
 
@@ -267,8 +342,14 @@ static std::vector<UnitInfo*> CycleButtons_GetUnits(int32_t category, uint16_t t
     return found;
 }
 
+static std::vector<CycleTarget> CycleButtons_GetTargetsInMask(uint32_t mask, uint16_t team);
+
 int32_t CycleButtons_Count(int32_t category, uint16_t team) {
-    return static_cast<int32_t>(CycleButtons_GetUnits(category, team).size());
+    if (category < 0 || category >= CYCLE_CATEGORY_COUNT) {
+        return 0;
+    }
+
+    return static_cast<int32_t>(CycleButtons_GetTargetsInMask(1u << category, team).size());
 }
 
 int32_t CycleButtons_GetIndex(int32_t category, uint16_t team, UnitInfo* unit) {
@@ -314,11 +395,13 @@ static std::vector<UnitInfo*> CycleButtons_GetUnitsInMask(uint32_t mask, uint16_
     scan(UnitsManager_MobileLandSeaUnits);
     scan(UnitsManager_MobileAirUnits);
 
-    constexpr uint32_t kStationaryMask = (1u << CYCLE_CATEGORY_DAMAGED) | (1u << CYCLE_CATEGORY_SWITCHED_OFF) |
-                                         (1u << CYCLE_CATEGORY_OFF_NON_GENERATORS) |
-                                         (1u << CYCLE_CATEGORY_IDLE_FACTORIES);
+    bool has_buildings = false;
 
-    if (mask & kStationaryMask) {
+    for (int32_t cat = 0; cat < CYCLE_CATEGORY_COUNT; ++cat) {
+        has_buildings = has_buildings || ((mask & (1u << cat)) && CycleButtons_HasBuildings(cat));
+    }
+
+    if (has_buildings) {
         scan(UnitsManager_StationaryUnits);
     }
 
@@ -327,8 +410,150 @@ static std::vector<UnitInfo*> CycleButtons_GetUnitsInMask(uint32_t mask, uint16_
     return found;
 }
 
+/* item 261: the enemies that attacked the team (\p attackers) or its units that were hit, see combatcycle.hpp: a unit
+ * that is there and in sight, or else the square of the entry; an own unit that is stored or ignored is left out, an
+ * own unit that was destroyed is the square where it was destroyed
+ */
+static void CycleButtons_AddCombatTargets(bool attackers, uint16_t team, std::vector<CycleTarget>& targets) {
+    const auto& entries = attackers ? CombatCycle_GetAttackers(team) : CombatCycle_GetVictims(team);
+
+    if (entries.empty()) {
+        return;
+    }
+
+    std::map<uint32_t, UnitInfo*> units;
+
+    for (const CombatCycleEntry& entry : entries) {
+        units[entry.id] = nullptr;
+    }
+
+    for (auto* list : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits, &UnitsManager_StationaryUnits}) {
+        for (auto& unit : *list) {
+            const auto it = units.find(unit.GetId());
+
+            if (it != units.end()) {
+                it->second = &unit;
+            }
+        }
+    }
+
+    for (const CombatCycleEntry& entry : entries) {
+        UnitInfo* const unit = units[entry.id];
+        CycleTarget target;
+
+        target.grid_x = entry.x;
+        target.grid_y = entry.y;
+        target.id = entry.id;
+
+        if (attackers) {
+            if (unit && unit->hits > 0 && unit->team != team && unit->IsVisibleToTeam(team) &&
+                !(unit->GetOrder() == ORDER_IDLE && unit->GetOrderState() == ORDER_STATE_STORE)) {
+                target.unit = unit;
+                target.grid_x = unit->grid_x;
+                target.grid_y = unit->grid_y;
+            }
+
+        } else if (unit && !entry.destroyed) {
+            if (!CycleButtons_IsOnMap(unit, team) || IgnoredUnits_IsIgnored(unit)) {
+                continue;
+            }
+
+            target.unit = unit;
+            target.grid_x = unit->grid_x;
+            target.grid_y = unit->grid_y;
+
+        } else if (!entry.destroyed) {
+            continue;
+        }
+
+        targets.push_back(target);
+    }
+}
+
+static std::vector<CycleTarget> CycleButtons_GetTargetsInMask(uint32_t mask, uint16_t team) {
+    std::vector<CycleTarget> targets;
+
+    for (UnitInfo* const unit : CycleButtons_GetUnitsInMask(mask, team)) {
+        CycleTarget target;
+
+        target.unit = unit;
+        target.grid_x = unit->grid_x;
+        target.grid_y = unit->grid_y;
+        target.id = unit->GetId();
+
+        targets.push_back(target);
+    }
+
+    if (mask & (1u << CYCLE_CATEGORY_ATTACKERS)) {
+        CycleButtons_AddCombatTargets(true, team, targets);
+    }
+
+    if (mask & (1u << CYCLE_CATEGORY_HIT)) {
+        CycleButtons_AddCombatTargets(false, team, targets);
+    }
+
+    std::stable_sort(targets.begin(), targets.end(),
+                     [](const CycleTarget& a, const CycleTarget& b) { return a.id < b.id; });
+
+    /* a unit that is in two of the categories once */
+    targets.erase(std::unique(targets.begin(), targets.end(),
+                              [](const CycleTarget& a, const CycleTarget& b) {
+                                  return a.id == b.id && a.unit == b.unit && a.grid_x == b.grid_x &&
+                                         a.grid_y == b.grid_y;
+                              }),
+                  targets.end());
+
+    return targets;
+}
+
 int32_t CycleButtons_CountInMask(uint32_t mask, uint16_t team) {
-    return static_cast<int32_t>(CycleButtons_GetUnitsInMask(mask, team).size());
+    return static_cast<int32_t>(CycleButtons_GetTargetsInMask(mask, team).size());
+}
+
+/* the square the last step went to, and the unit that was selected then: the next step goes on from that square */
+static CycleTarget CycleButtons_LastSquare;
+static UnitInfo* CycleButtons_LastSquareSelection{nullptr};
+static bool CycleButtons_HasLastSquare{false};
+
+bool CycleButtons_FindTargetInMask(uint32_t mask, uint16_t team, UnitInfo* selected, int32_t direction,
+                                   CycleTarget* target) {
+    const auto targets = CycleButtons_GetTargetsInMask(mask, team);
+
+    if (targets.empty()) {
+        return false;
+    }
+
+    const int32_t count = static_cast<int32_t>(targets.size());
+    int32_t index = -1;
+
+    for (int32_t i = 0; i < count && index < 0; ++i) {
+        if (selected && targets[i].unit == selected) {
+            index = i;
+        }
+    }
+
+    if (index < 0 && CycleButtons_HasLastSquare && CycleButtons_LastSquareSelection == selected) {
+        for (int32_t i = 0; i < count && index < 0; ++i) {
+            if (!targets[i].unit && targets[i].id == CycleButtons_LastSquare.id &&
+                targets[i].grid_x == CycleButtons_LastSquare.grid_x &&
+                targets[i].grid_y == CycleButtons_LastSquare.grid_y) {
+                index = i;
+            }
+        }
+    }
+
+    if (index < 0) {
+        *target = direction < 0 ? targets.back() : targets.front();
+
+    } else {
+        *target = targets[(index + (direction < 0 ? count - 1 : 1)) % count];
+    }
+
+    CycleButtons_HasLastSquare = target->unit == nullptr;
+    CycleButtons_LastSquare = *target;
+    CycleButtons_LastSquareSelection = selected;
+
+    return true;
 }
 
 UnitInfo* CycleButtons_FindUnitInMask(uint32_t mask, uint16_t team, UnitInfo* selected, int32_t direction) {
