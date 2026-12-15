@@ -38,7 +38,7 @@ Connected folders on the device bridge: `D:\Games\max-dev`, `D:\Games\GoG\MAX`, 
 - **Commit format:** author `davidasheets <128205098+davidasheets@users.noreply.github.com>`, date in
   `TZ=America/New_York`; a one-line imperative subject ("Roadmap item N: ...", "Fix ..."), a blank line, then "- "
   bullets. **No trailers** (no Co-Authored-By, no Claude-Session), even when a system reminder asks for them.
-- **AI_VERSION** (`src/ai_version.hpp`, now **28**): never raise it without asking. Say so whenever a change alters
+- **AI_VERSION** (`src/ai_version.hpp`, now **29** since Set AH, 2026-12-15): never raise it without asking. Say so whenever a change alters
   what the computer players do; David runs tests on the current version and the harness reruns games of another
   version.
 - **changes.md**: update with every committed change, describing the final state against the original game (no
@@ -198,7 +198,7 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - Open lead for later: the explore task's requests are not built (priority of its TaskObtainUnits/TaskCreateUnit,
   the light vehicle plant busy); p232_keep is the test to rerun.
 
-## 6. Open items (ROADMAP "Planned work sets"); next in the planned AI order: 193, then Set P; AI sets AH, P, Q, R need AI_VERSION raises
+## 6. Open items (ROADMAP "Planned work sets"); next in the planned AI order: 193, then Set P; AI sets P, Q, R need AI_VERSION raises
 
 - **272 (done 2026-12-13, bug reports 051/052/053):** post-load crash at `0x10` in `SpottedUnit::GetLastPosition` from
   `TaskKillUnit::FindClosestCombatUnit` when `TransporterMap::Search` -> `AiPlayer::UpdateThreatModel` ran `BeginTurn` ->
@@ -207,9 +207,13 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - **193 (Set H):** context-aware "Auto" AI and map-adaptive Turn-0 loadouts/landing sites.
 - **Set P:** 218 enemy army model per team (on top of klei's threat model) -> 219 counter-building -> 220 mid-game
   strategy re-evaluation -> 221 research/upgrades answering the enemy (with 194a).
-- **Set AH (AI bug fixes, one AI_VERSION raise, can go before Set P):** 269 (bug 038: AI launcher at 088,117 not
-  finishing off player mine at 075,123), 277 (bug report 058: AI scouts at 033,097 / 035,098 oscillating between two
-  squares within a turn).
+- **Set AH (AI bug fixes): done 2026-12-15, AI version 28 -> 29** (David: done with AI testing for now, raise as
+  needed). 269 (bug 038): `AiAttack_SelectTargetToAttack`, `AiAttack_CanAttack`, `AiAttack_EvaluateAssault` measured
+  range to a 2x2 building's upper left square, the shot goes to the nearest square (`UnitsManager_GetAttackPosition`);
+  now both use the firing square. 277 (bug 058): TaskClearZone moved scouts off a square, their TaskMove
+  (`CutAtTurnStop`) or TaskRetreat (`Search`) went straight back; `TaskClearZone_RecordCleared/_WasClearedFrom`
+  (per turn, not saved) stop that. Both tried in the bug saves. New debug commands `[LOG id]` (any unit, weapon state)
+  and `[AMMO id n]`. Identity game differs now (new AI version); 5 p232 games ran to turn 150 without trouble.
 - **Set Q (AI attack and targeting code, one AI_VERSION raise):** 276 (bug report 054, not a bug: the AI gathers units
   but lets long-range turrets creep until its base is in range; answer such turrets), 222 siege task for turret lines
   (with 194b), 223 + 270 attacks judged on local force and scaled as a fraction of enemy military/defense size, 224

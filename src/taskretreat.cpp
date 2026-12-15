@@ -25,6 +25,7 @@
 #include "aiplayer.hpp"
 #include "resource_manager.hpp"
 #include "task_manager.hpp"
+#include "taskclearzone.hpp"
 #include "taskmove.hpp"
 #include "ticktimer.hpp"
 #include "transportermap.hpp"
@@ -161,7 +162,9 @@ void TaskRetreat::Search() {
             if (Access_IsInsideBounds(&bounds, &position)) {
                 found_valid_position = 1;
 
-                if (damage_potential_map[position.x][position.y] < unit_hits) {
+                /* item 277: not back onto a square a clear zone task moved the unit off this turn */
+                if (damage_potential_map[position.x][position.y] < unit_hits &&
+                    !TaskClearZone_WasClearedFrom(&*unit_to_retreat, position)) {
                     const bool is_seen = AiPlayer_Teams[m_team].IsInEnemySight(&*unit_to_retreat, position);
 
                     if ((!is_seen || !has_seen_site) &&

@@ -500,9 +500,13 @@ bool AiAttack_CanAttack(UnitInfo* attacker, const SpottedUnit& target) {
         }
     }
 
-    /* a clearing bulldozer can be hit on the nearest square of its pile (rule target_clearing_bulldozers) */
+    /* the square the attacker would fire at, as AiAttack_ProcessAttack checks it: the nearest square of a 2x2
+     * building (item 269: a launcher in range of the near squares of a mining station but not of its upper left square
+     * was never asked to fire), of the pile of a clearing bulldozer (rule target_clearing_bulldozers) or of the site of
+     * a constructor
+     */
     const Point target_position =
-        target.IsVisible() ? UnitsManager_GetTargetPosition(attacker, target.GetVisibleUnit()) : position;
+        target.IsVisible() ? UnitsManager_GetAttackPosition(attacker, target.GetVisibleUnit()) : position;
 
     return AiAttack_IsValidAttackTarget(attacker, target) &&
            Access_IsWithinAttackRange(attacker, target_position.x, target_position.y,
@@ -634,6 +638,17 @@ static int32_t AiAttack_TakeAttackTargetCooldown(const SpottedUnit& target) {
     return result;
 }
 
+/* the squared distance from \p unit to the square it would fire at: the nearest square of a seen 2x2 building, the
+ * pile of a clearing bulldozer or the site of a constructor, as AiAttack_ProcessAttack measures it (item 269); the last
+ * known square of a target out of sight
+ */
+static int32_t AiAttack_GetTargetDistance(UnitInfo* unit, const SpottedUnit& target) {
+    const Point position = target.IsVisible() ? UnitsManager_GetAttackPosition(unit, target.GetVisibleUnit())
+                                              : target.GetLastPosition();
+
+    return Access_GetSquaredDistance(unit, position);
+}
+
 SpottedUnit* AiAttack_SelectTargetToAttack(UnitInfo* unit, int32_t range, int32_t scan, int32_t caution_level,
                                            bool mode) {
     SpottedUnit* spotted_unit = nullptr;
@@ -670,7 +685,7 @@ SpottedUnit* AiAttack_SelectTargetToAttack(UnitInfo* unit, int32_t range, int32_
 
         if (AiAttack_IsAttackable(*it)) {
             unit_position = (*it).GetLastPosition();
-            distance = Access_GetSquaredDistance(unit, unit_position);
+            distance = AiAttack_GetTargetDistance(unit, *it);
 
             if (distance <= range) {
                 if ((*it).IsVisible() || distance <= scan) {
@@ -961,7 +976,7 @@ bool AiAttack_EvaluateAssault(UnitInfo* unit, Task* task,
 
                 if (spotted_unit) {
                     const ResourceID target_type = spotted_unit->GetUnitType();
-                    int32_t distance = Access_GetSquaredDistance(unit, spotted_unit->GetLastPosition());
+                    int32_t distance = AiAttack_GetTargetDistance(unit, *spotted_unit);
 
                     if (!spotted_unit->IsVisible()) {
                         unit_range = std::min(unit_range, unit_values->GetAttribute(ATTRIB_SCAN));

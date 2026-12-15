@@ -80,4 +80,12 @@ public:
     void RemoveZone(Zone* zone);
 };
 
+/* Item 277: the squares a clear zone task moved a unit off in this turn. The unit's own move does not stop on such a
+ * square again in the same turn (it came back, was moved off again, and so on until its movement points ran out).
+ * Not saved: a load forgets them, as the turn starts over for the task manager.
+ */
+void TaskClearZone_RecordCleared(const UnitInfo* unit, Point square);
+[[nodiscard]] bool TaskClearZone_WasClearedFrom(const UnitInfo* unit, Point square);
+void TaskClearZone_ClearRecords();
+
 #endif /* TASKCLEARZONE_HPP */

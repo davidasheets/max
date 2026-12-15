@@ -643,6 +643,18 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   that had none *(after v0.7.2; also fixed upstream: defect 290)* made the path search read outside the map (it now finds no path).
 
 ### New upstream bug fixes (post-`klei-bug-fixes.patch`, not yet sent)
+- **Computer turret holding fire on a 2x2 building in range (#269, `AiAttack_SelectTargetToAttack`,
+  `AiAttack_CanAttack`, `AiAttack_EvaluateAssault`, `src/aiattack.cpp`):** the computer's choice of targets measured the
+  range to the upper left square of a 2x2 building, while the shot itself (`AiAttack_ProcessAttack`,
+  `UnitsManager_IsWithinAttackRange`) goes to its nearest square. A missile launcher that reached the near squares of a
+  mining station but not its upper left one never picked it as a target and held fire. The choice now measures to the
+  square the unit fires at (`UnitsManager_GetAttackPosition`), the same rule as the shot. (AI version 29)
+- **Computer units moving back and forth between two squares in a turn (#277, `TaskClearZone`, `TaskMove`,
+  `TaskRetreat`):** a unit the clear zone task moved off a square for another unit went straight back to it, with the
+  stop of its own move cut short by danger (`TaskMove::CutAtTurnStop`) or as the nearest safe square of a retreat
+  (`TaskRetreat::Search`), was moved off again, and so on until its movement points ran out (seen with scouts). The
+  clear zone task records the squares it moved each unit off in the turn (`TaskClearZone_RecordCleared`, not saved),
+  and the move and the retreat do not stop on them again that turn. (AI version 29)
 - **Heap overflow when loading a game after a game on a larger map (`AiPlayer::Init`, access violation):**
   `AiPlayer::FileLoad` (`src/aiplayer.cpp`) allocates the computer player's `info_map` and `mine_map` with the width of
   the loaded map but did not set `dimension_x`, the count by which `AiPlayer::Init` and the destructor free them, so it
@@ -887,8 +899,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Test commands (#46):** debug builds take commands such as `[HELP]`, `[POS]`, `[GOTO x y]`, `[SELECT id]`, `[LOG]`,
   `[DEBRIS n]`, `[UNIT TYPE team]`, `[CARGO n]`, `[HITS n]`, `[RULES]`, `[RULE NAME 0/1]`, `[ENDTURN]`, `[CENTER id]`,
   `[FILLCOMPLEX]`, `[BUGREPORT]`, `[RESEARCH]` (opens the Research Topics screen, #196) and `[MAKE TYPE]` (a unit at the
-  mouse that counts as made by a factory, for the Behavior defaults, #229) and `[AUTOSURVEY]` (the selected surveyor goes on Auto
-  survey, #258). `[AUTOHIS]` (#165) is in all builds, see Attack history.
+  mouse that counts as made by a factory, for the Behavior defaults, #229), `[AUTOSURVEY]` (the selected surveyor goes on Auto
+  survey, #258), `[LOG id]` (any unit of any team, with range, ammunition, shots and target) and `[AMMO id n]` (#269). `[AUTOHIS]` (#165) is in all builds, see Attack history.
 - **Test saves (#47):** a library of test saves, plus a GUI test harness under Xvfb.
 - **Path searcher fuzz test:** `tools/pathfuzz`.
 - **Plans and results:** in `docs/plans` (ROADMAP, DEV-NOTES, plans and test results).

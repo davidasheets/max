@@ -21,6 +21,8 @@
 
 #include "taskclearzone.hpp"
 
+#include <algorithm>
+#include <map>
 #include <unordered_set>
 
 #include "access.hpp"
@@ -35,6 +37,43 @@
 #include "ticktimer.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
+
+namespace {
+
+/* the squares units were moved off in the turn TaskClearZone_ClearedTurn, by unit id (item 277) */
+std::map<uint16_t, std::vector<Point>> TaskClearZone_Cleared;
+int32_t TaskClearZone_ClearedTurn{-1};
+
+}  // namespace
+
+void TaskClearZone_RecordCleared(const UnitInfo* unit, Point square) {
+    if (TaskClearZone_ClearedTurn != GameManager_TurnCounter) {
+        TaskClearZone_Cleared.clear();
+        TaskClearZone_ClearedTurn = GameManager_TurnCounter;
+    }
+
+    std::vector<Point>& squares = TaskClearZone_Cleared[unit->GetId()];
+
+    if (std::find(squares.begin(), squares.end(), square) == squares.end()) {
+        squares.push_back(square);
+    }
+}
+
+bool TaskClearZone_WasClearedFrom(const UnitInfo* unit, Point square) {
+    if (TaskClearZone_ClearedTurn != GameManager_TurnCounter) {
+        return false;
+    }
+
+    const auto it = TaskClearZone_Cleared.find(unit->GetId());
+
+    return it != TaskClearZone_Cleared.end() &&
+           std::find(it->second.begin(), it->second.end(), square) != it->second.end();
+}
+
+void TaskClearZone_ClearRecords() {
+    TaskClearZone_Cleared.clear();
+    TaskClearZone_ClearedTurn = -1;
+}
 
 void TaskClearZone::PathFindResultCallback(Task* task, PathRequest* request, Point point, GroundPath* path,
                                            uint8_t result) {
@@ -465,6 +504,8 @@ void TaskClearZone::EvaluateSite(ZoneSquare* zone_square, Point site) {
                                        unit_hits)) {
                 } else {
                     moving_unit = zone_square->unit;
+
+                    TaskClearZone_RecordCleared(&*moving_unit, Point(moving_unit->grid_x, moving_unit->grid_y));
 
                     moving_unit->move_to_grid_x = site.x;
                     moving_unit->move_to_grid_y = site.y;

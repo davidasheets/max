@@ -158,7 +158,7 @@ void DebugCommands_Help() {
     DebugCommands_Message(
         "Test commands: [POS (x y)] [GOTO x y] [SELECT id] [LOG] [DEBRIS n] [DEBRISL n] [UNIT TYPE team] [CARGO n] "
         "[HITS n] [RULE name 0/1] [RULES] [ENDTURN] [SURVEY x y r] [MARKS] [FILLCOMPLEX] [CENTER id] [BUGREPORT] "
-        "[RESEARCH] [MAKE TYPE] [AUTOSURVEY]");
+        "[RESEARCH] [MAKE TYPE] [AUTOSURVEY] [AMMO id n]");
 }
 
 void DebugCommands_Pos(const Point* given = nullptr) {
@@ -350,11 +350,12 @@ void DebugCommands_Series(int32_t dx, int32_t dy, int32_t count) {
         std::format("Series of {} from {},{} by {},{}.", count, block->grid_x, block->grid_y, dx, dy));
 }
 
-void DebugCommands_Log() {
-    UnitInfo* unit = GameManager_SelectedUnit.Get();
+/* [LOG] the selected unit, [LOG id] any unit of any team (with its weapon state) */
+void DebugCommands_Log(int32_t id = -1) {
+    UnitInfo* unit = id >= 0 ? DebugCommands_FindUnit(static_cast<uint16_t>(id)) : GameManager_SelectedUnit.Get();
 
     if (!unit) {
-        DebugCommands_Message("No unit is selected.");
+        DebugCommands_Message(id >= 0 ? std::format("No unit with id {}.", id) : std::string("No unit is selected."));
 
         return;
     }
@@ -370,6 +371,17 @@ void DebugCommands_Log() {
         unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE), unit->speed, unit->GetBuildRate(),
         task ? task->WriteStatusLog() : std::string("none"), unit->auto_survey, unit->auto_bulldozer, unit->auto_repair,
         unit->auto_upgrade, unit->auto_supply, unit->auto_scout, area_text, UnitState_Describe(*unit));
+
+    if (unit->GetBaseValues()->GetAttribute(ATTRIB_ATTACK) > 0) {
+        const UnitInfo* const enemy = unit->GetEnemy();
+
+        SDL_Log("Test command: %s weapon | range %d | ammo %d/%d | shots %d/%d | enemy %s", DebugCommands_UnitName(unit).c_str(),
+                unit->GetBaseValues()->GetAttribute(ATTRIB_RANGE), unit->ammo,
+                unit->GetBaseValues()->GetAttribute(ATTRIB_AMMO), unit->shots,
+                unit->GetBaseValues()->GetAttribute(ATTRIB_ROUNDS),
+                enemy ? std::format("{} at {},{}", DebugCommands_UnitName(enemy), enemy->grid_x + 1, enemy->grid_y + 1).c_str()
+                      : "none");
+    }
 
     /* the full line goes to stdout.txt, the message box shows the beginning */
     DebugCommands_Message(text);
@@ -529,7 +541,7 @@ bool DebugCommands_Process(const std::string& text) {
     static const std::vector<std::string> commands = {
         "HELP",   "POS",       "GOTO",     "SELECT", "LOG",     "DEBRIS",    "DEBRISL", "UNIT",
         "CARGO",  "HITS",      "RULE",     "RULES",  "ENDTURN", "SURVEY",    "MARKS",   "FILLCOMPLEX",
-        "CENTER", "BUGREPORT", "RESEARCH", "SERIES", "MAKE",    "AUTOSURVEY"};
+        "CENTER", "BUGREPORT", "RESEARCH", "SERIES", "MAKE",    "AUTOSURVEY", "AMMO"};
 
     if (std::find(commands.begin(), commands.end(), command) == commands.end()) {
         /* the cheat codes and anything else */
@@ -570,7 +582,7 @@ bool DebugCommands_Process(const std::string& text) {
         DebugCommands_Select(a);
 
     } else if (command == "LOG") {
-        DebugCommands_Log();
+        DebugCommands_Log(has_a ? a : -1);
 
     } else if (command == "DEBRIS" || command == "DEBRISL") {
         DebugCommands_Debris(command == "DEBRIS" ? SMLRUBLE : LRGRUBLE, has_a ? a : 10);
@@ -585,6 +597,18 @@ bool DebugCommands_Process(const std::string& text) {
         }
 
         DebugCommands_Unit(tokens[1], team);
+
+    } else if (command == "AMMO" && has_a && has_b) {
+        /* the ammunition of any unit of any team (item 269 tests) */
+        UnitInfo* const unit = DebugCommands_FindUnit(static_cast<uint16_t>(a));
+
+        if (unit) {
+            unit->ammo = static_cast<uint8_t>(std::clamp(b, 0, unit->GetBaseValues()->GetAttribute(ATTRIB_AMMO)));
+            DebugCommands_Message(std::format("{} ammo {}.", DebugCommands_UnitName(unit), unit->ammo));
+
+        } else {
+            DebugCommands_Message(std::format("No unit with id {}.", a));
+        }
 
     } else if (command == "AUTOSURVEY") {
         /* the selected surveyor of the player surveys on its own (item 258 tests) */

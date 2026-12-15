@@ -37,6 +37,7 @@
 #include "order_log.hpp"
 #include "resource_manager.hpp"
 #include "task_manager.hpp"
+#include "taskclearzone.hpp"
 #include "taskfindpath.hpp"
 #include "taskmanagebuildings.hpp"
 #include "tasktransport.hpp"
@@ -1613,7 +1614,21 @@ GroundPath* TaskMove::CutAtTurnStop(GroundPath* path) {
         }
 
         if (is_dangerous) {
-            const uint32_t stop = FindTurnStop(position, cells, damage_potential_map, unit_hits);
+            uint32_t stop = FindTurnStop(position, cells, damage_potential_map, unit_hits);
+
+            /* item 277: not back onto a square a clear zone task moved the unit off this turn, an earlier safe square
+             * of the path or the square it stands on will do
+             */
+            while (stop > 0 && TaskClearZone_WasClearedFrom(&*passenger, cells[stop - 1])) {
+                AILOG(log, "[{},{}] was cleared for another unit this turn.", cells[stop - 1].x + 1,
+                      cells[stop - 1].y + 1);
+
+                --stop;
+
+                while (stop > 0 && damage_potential_map[cells[stop - 1].x][cells[stop - 1].y] >= unit_hits) {
+                    --stop;
+                }
+            }
 
             if (stop == 0) {
                 AILOG(log, "Wait at [{},{}] for a full turn, [{},{}] is too dangerous.", position.x + 1,
