@@ -31,26 +31,30 @@
 /* What a turret or unit on sentry shoots at when the human player ends the turn (items 145 and 146, see
  * sentryfire.hpp). Pure functions of the values, the game state is read by the callers.
  *
- * The targets have a class, a lower class is shot first: the enemy units in range, then the buildings in the order of
- * the player's priority list. Within a class the target the shots left can destroy comes first, then the most damaged
- * one, then the nearest, then the one with the lowest id (so that the choice never depends on the order of the list).
+ * The targets have a class, a lower class is shot first (item 275, bug report 055): whatever can fire at the player's
+ * units or buildings, the one connector whose loss cuts a large part of a complex off, the other enemy units, turrets,
+ * mines, factories, power and other production plants, other buildings, and connectors last. Within a class the
+ * target the shots left can destroy comes first, then the most damaged one, then the nearest, then the one with the
+ * lowest id (so that the choice never depends on the order of the list).
  */
 enum SentryTargetClass : uint8_t {
-    /* an enemy unit (mobile) */
-    SENTRY_TARGET_UNIT = 0,
-    /* an armed building that has a unit or building of the player in its range */
-    SENTRY_TARGET_THREAT = 1,
-    /* any other armed building */
-    SENTRY_TARGET_ARMED = 2,
-    /* a factory (land, light vehicle, ship, air, training hall), and a connector that splits a complex in two */
-    SENTRY_TARGET_FACTORY = 3,
+    /* an armed enemy unit or building that has a unit or building of the player in its range */
+    SENTRY_TARGET_THREAT = 0,
+    /* a connector whose loss cuts a large part of its complex off (one per team and turn, see sentryfire.cpp) */
+    SENTRY_TARGET_SPLIT = 1,
+    /* any other enemy unit (mobile) */
+    SENTRY_TARGET_UNIT = 2,
+    /* any other armed building (turrets) */
+    SENTRY_TARGET_ARMED = 3,
     SENTRY_TARGET_MINING = 4,
-    /* generators and power stations */
-    SENTRY_TARGET_POWER = 5,
+    /* a factory (land, light vehicle, ship, air, training hall) */
+    SENTRY_TARGET_FACTORY = 5,
+    /* generators, power stations and the gold refinery */
+    SENTRY_TARGET_POWER = 6,
     /* storage, habitats, research, eco-spheres, ... */
-    SENTRY_TARGET_OTHER = 6,
-    /* a connector that holds nothing together */
-    SENTRY_TARGET_CONNECTOR = 7
+    SENTRY_TARGET_OTHER = 7,
+    /* a connector that holds nothing large together */
+    SENTRY_TARGET_CONNECTOR = 8
 };
 
 struct SentryCandidate {
@@ -65,10 +69,14 @@ struct SentryCandidate {
 };
 
 /* The class of an enemy building. \p armed: it has a weapon; \p threatens: it has a unit or building of the player in
- * range; \p splits_complex: for a connector, taking it out cuts its complex in two.
+ * range; \p splits_complex: for a connector, taking it out cuts a large part of its complex off (see
+ * SentryTargets_IsLargeSplit) and no other connector of the kind was picked this turn.
  */
 [[nodiscard]] SentryTargetClass SentryTargets_GetBuildingClass(ResourceID type, bool armed, bool threatens,
                                                                bool splits_complex);
+
+/* The class of an enemy unit: a threat when it is armed and has a unit or building of the player in range. */
+[[nodiscard]] SentryTargetClass SentryTargets_GetUnitClass(bool armed, bool threatens);
 
 /* true when \p first is shot before \p second */
 [[nodiscard]] bool SentryTargets_IsBefore(const SentryCandidate& first, const SentryCandidate& second);
@@ -81,5 +89,14 @@ struct SentryCandidate {
  * the complex; a node with fewer than two neighbours splits nothing.
  */
 [[nodiscard]] bool SentryTargets_SplitsGraph(const std::vector<std::vector<size_t>>& neighbours, size_t node);
+
+/* Item 275: the weight (\p weights, the buildings that are not connectors count 1) of the nodes that taking out \p node
+ * cuts off the largest remaining piece of the graph.
+ */
+[[nodiscard]] int32_t SentryTargets_GetCutOffWeight(const std::vector<std::vector<size_t>>& neighbours,
+                                                    const std::vector<int32_t>& weights, size_t node);
+
+/* Item 275: a cut off weight is a large part of the complex: at least 3 buildings and at least a fifth of them */
+[[nodiscard]] bool SentryTargets_IsLargeSplit(int32_t cut_off_weight, int32_t total_weight);
 
 #endif /* SENTRYTARGETS_HPP */

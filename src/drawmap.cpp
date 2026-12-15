@@ -42,6 +42,7 @@
 #include "ignoredunits.hpp"
 #include "researchmenu.hpp"
 #include "resource_manager.hpp"
+#include "sentryfire.hpp"
 #include "settings.hpp"
 #include "survey.hpp"
 #include "text.hpp"
@@ -144,6 +145,9 @@ static int32_t DrawMap_ColorAutoBadge{44};
 /* item 262: the "i" badge of the ignored units */
 static bool DrawMap_IgnoredBadge{true};
 static int32_t DrawMap_ColorIgnoredBadge{COLOR_YELLOW};
+/* item 260: the U, B or S badge of the units and turrets of the player on sentry */
+static bool DrawMap_SentryBadge{true};
+static int32_t DrawMap_ColorSentryBadge{COLOR_GREEN};
 
 /* The "mark_in_selected_enemy_range" and "mark_in_enemy_range" preferences: units of the player that the selected enemy
  * unit, or any known enemy, can fire at blink (stripes in the first half of the pulse, nothing in the second half). The
@@ -923,7 +927,7 @@ struct DrawMap_StorageBars {
 /* the unit states of the last scan that decide how the bars and the badge look: bit 31 bars, bit 30 badge, ten bits of
  * fill in pixels for each of the three bars
  */
-static std::map<uint16_t, uint32_t> DrawMap_StorageMarkStates;
+static std::map<uint16_t, uint64_t> DrawMap_StorageMarkStates;
 static uint64_t DrawMap_StorageMarkScanTime;
 
 static int32_t DrawMap_GetStatusMarkTileSize() {
@@ -1181,15 +1185,21 @@ static bool DrawMap_HasIgnoredBadge(UnitInfo* unit) {
            IgnoredUnits_IsIgnored(unit);
 }
 
-static uint32_t DrawMap_GetStorageMarkState(UnitInfo* unit, DrawMap_ComplexCargo* cache) {
-    uint32_t state = 0;
+static bool DrawMap_HasSentryBadge(UnitInfo* unit) {
+    return DrawMap_SentryBadge && unit->team == GameManager_PlayerTeam && unit->hits > 0 &&
+           unit->GetOrder() == ORDER_SENTRY && unit->GetBaseValues()->GetAttribute(ATTRIB_ATTACK) > 0 &&
+           !(unit->flags & GROUND_COVER);
+}
+
+static uint64_t DrawMap_GetStorageMarkState(UnitInfo* unit, DrawMap_ComplexCargo* cache) {
+    uint64_t state = 0;
     const DrawMap_StorageBars bars = DrawMap_GetStorageBars(unit, cache);
 
     if (bars.count > 0) {
         state |= 0x80000000u;
 
         for (int32_t i = 0; i < bars.count; ++i) {
-            state |= static_cast<uint32_t>(std::min(bars.fill[i], 1023)) << (10 * i);
+            state |= static_cast<uint64_t>(std::min(bars.fill[i], 1023)) << (10 * i);
         }
     }
 
@@ -1198,7 +1208,14 @@ static uint32_t DrawMap_GetStorageMarkState(UnitInfo* unit, DrawMap_ComplexCargo
     }
 
     if (DrawMap_HasIgnoredBadge(unit) && DrawMap_GetStatusMarkTileSize() >= DrawMap_StatusMarkMinTileSize) {
-        state |= 0x20000000u;
+        state |= uint64_t{1} << 32;
+    }
+
+    /* the sentry badge and its letter (bits 33 to 35) */
+    if (DrawMap_HasSentryBadge(unit) && DrawMap_GetStatusMarkTileSize() >= DrawMap_StatusMarkMinTileSize) {
+        const SentryFireMode mode = SentryFire_GetMode(unit);
+
+        state |= uint64_t{mode == SENTRY_MODE_BUILDINGS ? 2u : mode == SENTRY_MODE_BOTH ? 4u : 1u} << 33;
     }
 
     return state;
@@ -1209,7 +1226,8 @@ static uint32_t DrawMap_GetStorageMarkState(UnitInfo* unit, DrawMap_ComplexCargo
  */
 static void DrawMap_UpdateStorageMarks(bool switched) {
     const bool wanted =
-        DrawMap_StorageBarBuildings || DrawMap_StorageBarUnits || DrawMap_AutoBadge || DrawMap_IgnoredBadge;
+        DrawMap_StorageBarBuildings || DrawMap_StorageBarUnits || DrawMap_AutoBadge || DrawMap_IgnoredBadge ||
+        DrawMap_SentryBadge;
 
     if (!wanted && DrawMap_StorageMarkStates.empty()) {
         return;
@@ -1223,7 +1241,7 @@ static void DrawMap_UpdateStorageMarks(bool switched) {
 
     DrawMap_StorageMarkScanTime = time;
 
-    std::map<uint16_t, uint32_t> states;
+    std::map<uint16_t, uint64_t> states;
     DrawMap_ComplexCargo cache;
 
     for (auto* list : {&UnitsManager_StationaryUnits, &UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
@@ -1234,9 +1252,9 @@ static void DrawMap_UpdateStorageMarks(bool switched) {
                 continue;
             }
 
-            const uint32_t state = wanted ? DrawMap_GetStorageMarkState(unit, &cache) : 0;
+            const uint64_t state = wanted ? DrawMap_GetStorageMarkState(unit, &cache) : 0;
             const auto old = DrawMap_StorageMarkStates.find(unit->GetId());
-            const uint32_t old_state = old == DrawMap_StorageMarkStates.end() ? 0 : old->second;
+            const uint64_t old_state = old == DrawMap_StorageMarkStates.end() ? 0 : old->second;
 
             if (state) {
                 states[unit->GetId()] = state;
@@ -1306,7 +1324,10 @@ void DrawMap_UpdateOffBuildingMarkers() {
     const int32_t color_auto_badge = read_color("color_auto_badge");
     const bool ignored_badge = ResourceManager_GetSettings()->GetNumericValue("ignored_badge", 1) != 0;
     const int32_t color_ignored_badge = read_color("color_ignored_badge");
-    const bool storage_switched = ignored_badge != DrawMap_IgnoredBadge ||
+    const bool sentry_badge = ResourceManager_GetSettings()->GetNumericValue("sentry_badge", 1) != 0;
+    const int32_t color_sentry_badge = read_color("color_sentry_badge");
+    const bool storage_switched = ignored_badge != DrawMap_IgnoredBadge || sentry_badge != DrawMap_SentryBadge ||
+                                  color_sentry_badge != DrawMap_ColorSentryBadge ||
                                   color_ignored_badge != DrawMap_ColorIgnoredBadge ||
         storage_bar_buildings != DrawMap_StorageBarBuildings || storage_bar_units != DrawMap_StorageBarUnits ||
         storage_bar_cargo_colors != DrawMap_StorageBarCargoColors || storage_bar_mining != DrawMap_StorageBarMining ||
@@ -1376,6 +1397,8 @@ void DrawMap_UpdateOffBuildingMarkers() {
     DrawMap_ColorStorageUnits = color_storage_units;
     DrawMap_ColorAutoBadge = color_auto_badge;
     DrawMap_IgnoredBadge = ignored_badge;
+    DrawMap_SentryBadge = sentry_badge;
+    DrawMap_ColorSentryBadge = color_sentry_badge;
     DrawMap_ColorIgnoredBadge = color_ignored_badge;
 
     DrawMap_UpdateStorageMarks(storage_switched);
@@ -2330,6 +2353,10 @@ static void DrawMap_RenderStorageBars(UnitInfoGroup* group, UnitInfo* unit) {
 static constexpr uint8_t DrawMap_AutoBadgeGlyph[7] = {0x04, 0x0A, 0x11, 0x11, 0x1F, 0x11, 0x11};
 /* item 262: the "i" of the ignored badge */
 static constexpr uint8_t DrawMap_IgnoredBadgeGlyph[7] = {0x04, 0x00, 0x0C, 0x04, 0x04, 0x04, 0x0E};
+/* item 260: U, B and S of the sentry badge (sentry on units, on buildings, on both) */
+static constexpr uint8_t DrawMap_SentryUnitsGlyph[7] = {0x11, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E};
+static constexpr uint8_t DrawMap_SentryBuildingsGlyph[7] = {0x1E, 0x11, 0x11, 0x1E, 0x11, 0x11, 0x1E};
+static constexpr uint8_t DrawMap_SentryBothGlyph[7] = {0x0F, 0x10, 0x10, 0x0E, 0x01, 0x01, 0x1E};
 
 /* \p slot: 0 at the place of the auto badge, 1 right of it */
 static void DrawMap_RenderBadge(UnitInfoGroup* group, UnitInfo* unit, const uint8_t (&glyph)[7], int32_t slot,
@@ -2531,8 +2558,21 @@ void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
         DrawMap_RenderBadge(group, unit, DrawMap_AutoBadgeGlyph, 0, DrawMap_ColorAutoBadge);
     }
 
-    if (DrawMap_HasIgnoredBadge(unit)) {
+    const bool has_ignored_badge = DrawMap_HasIgnoredBadge(unit);
+
+    if (has_ignored_badge) {
         DrawMap_RenderBadge(group, unit, DrawMap_IgnoredBadgeGlyph, has_auto_badge ? 1 : 0, DrawMap_ColorIgnoredBadge);
+    }
+
+    if (DrawMap_HasSentryBadge(unit)) {
+        const SentryFireMode sentry_mode = SentryFire_GetMode(unit);
+        const int32_t slot = (has_auto_badge ? 1 : 0) + (has_ignored_badge ? 1 : 0);
+
+        DrawMap_RenderBadge(group, unit,
+                            sentry_mode == SENTRY_MODE_BUILDINGS ? DrawMap_SentryBuildingsGlyph
+                            : sentry_mode == SENTRY_MODE_BOTH    ? DrawMap_SentryBothGlyph
+                                                                 : DrawMap_SentryUnitsGlyph,
+                            slot, DrawMap_ColorSentryBadge);
     }
 
     if (const int32_t countdown = DrawMap_GetBuildCountdownTurns(unit); countdown > 0) {

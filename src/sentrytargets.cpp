@@ -21,6 +21,8 @@
 
 #include "sentrytargets.hpp"
 
+#include <algorithm>
+
 #include "factorystate.hpp"
 
 SentryTargetClass SentryTargets_GetBuildingClass(ResourceID type, bool armed, bool threatens, bool splits_complex) {
@@ -29,7 +31,7 @@ SentryTargetClass SentryTargets_GetBuildingClass(ResourceID type, bool armed, bo
     }
 
     if (type == CNCT_4W) {
-        return splits_complex ? SENTRY_TARGET_FACTORY : SENTRY_TARGET_CONNECTOR;
+        return splits_complex ? SENTRY_TARGET_SPLIT : SENTRY_TARGET_CONNECTOR;
     }
 
     if (FactoryState_IsFactoryType(type)) {
@@ -40,11 +42,15 @@ SentryTargetClass SentryTargets_GetBuildingClass(ResourceID type, bool armed, bo
         return SENTRY_TARGET_MINING;
     }
 
-    if (type == POWERSTN || type == POWGEN) {
+    if (type == POWERSTN || type == POWGEN || type == COMMTWR) {
         return SENTRY_TARGET_POWER;
     }
 
     return SENTRY_TARGET_OTHER;
+}
+
+SentryTargetClass SentryTargets_GetUnitClass(bool armed, bool threatens) {
+    return armed && threatens ? SENTRY_TARGET_THREAT : SENTRY_TARGET_UNIT;
 }
 
 /* the share of its hits a target has left, in thousandths: a lower value is a more damaged target */
@@ -122,4 +128,57 @@ bool SentryTargets_SplitsGraph(const std::vector<std::vector<size_t>>& neighbour
     }
 
     return false;
+}
+
+int32_t SentryTargets_GetCutOffWeight(const std::vector<std::vector<size_t>>& neighbours,
+                                      const std::vector<int32_t>& weights, size_t node) {
+    if (node >= neighbours.size() || weights.size() != neighbours.size()) {
+        return 0;
+    }
+
+    /* the pieces without the node, by flood fill; all of them but the heaviest are cut off */
+    std::vector<int32_t> piece(neighbours.size(), -1);
+    std::vector<int32_t> piece_weights;
+    int32_t total = 0;
+
+    piece[node] = -2;
+
+    for (size_t start = 0; start < neighbours.size(); ++start) {
+        if (piece[start] != -1) {
+            continue;
+        }
+
+        const int32_t id = static_cast<int32_t>(piece_weights.size());
+        std::vector<size_t> open{start};
+        int32_t weight = 0;
+
+        piece[start] = id;
+
+        while (!open.empty()) {
+            const size_t current = open.back();
+
+            open.pop_back();
+            weight += weights[current];
+
+            for (const size_t next : neighbours[current]) {
+                if (next < piece.size() && piece[next] == -1) {
+                    piece[next] = id;
+                    open.push_back(next);
+                }
+            }
+        }
+
+        piece_weights.push_back(weight);
+        total += weight;
+    }
+
+    if (piece_weights.size() < 2) {
+        return 0;
+    }
+
+    return total - *std::max_element(piece_weights.begin(), piece_weights.end());
+}
+
+bool SentryTargets_IsLargeSplit(int32_t cut_off_weight, int32_t total_weight) {
+    return cut_off_weight >= 3 && cut_off_weight * 5 >= total_weight;
 }

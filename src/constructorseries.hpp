@@ -75,7 +75,7 @@ void ConstructorSeries_End(const UnitInfo* unit);
 
 /* all four squares of the sites can be built on by \p unit_type, the constructor's own square counts as free */
 [[nodiscard]] bool ConstructorSeries_AreSitesFree(UnitInfo* unit, ResourceID unit_type,
-                                                  const std::vector<SeriesSite>& sites);
+                                                  const std::vector<SeriesSite>& sites, bool ignore_units = false);
 
 /* the work of the series, every tick of the game */
 /* item 244: the sites have one that needs building (a series of only covered sites is nothing to do) */

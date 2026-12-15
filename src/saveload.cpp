@@ -35,6 +35,7 @@
 #include "autounits.hpp"
 #include "behaviordefaults.hpp"
 #include "ignoredunits.hpp"
+#include "lineunits.hpp"
 #include "buildingsets.hpp"
 #include "constructorblocks.hpp"
 #include "constructorseries.hpp"
@@ -660,6 +661,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         AutoTransfer_Clear();
         ConstructorSeries_Clear();
         PathChain_Clear();
+        LineUnits_Clear();
         AutoRoadBridge_Clear();
         BuildingSets_ClearActive();
         Waypoints_ClearAll();
@@ -930,6 +932,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         AutoTransfer_Clear();
         ConstructorSeries_Clear();
         PathChain_Clear();
+        LineUnits_Clear();
         AutoRoadBridge_Clear();
         BuildingSets_ClearActive();
         Waypoints_ClearAll();

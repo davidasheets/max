@@ -16329,6 +16329,78 @@
 			"es-ES": "Primero seleccione una de sus unidades o edificios.",
 			"ru-RU": "Сначала выберите свой юнит или здание."
 		},
+		"e26f": {
+			"en-US": "Sentry badge",
+			"fr-FR": "Badge de sentinelle",
+			"de-DE": "Wache-Abzeichen",
+			"it-IT": "Distintivo sentinella",
+			"es-ES": "Insignia de centinela",
+			"ru-RU": "Значок дозора"
+		},
+		"e270": {
+			"en-US": "A small letter at the bottom left of your units and turrets on sentry: U on units, B on buildings, S on both.",
+			"fr-FR": "Une petite lettre en bas à gauche de vos unités et tourelles en sentinelle : U sur les unités, B sur les bâtiments, S sur les deux.",
+			"de-DE": "Ein kleiner Buchstabe unten links an Ihren Einheiten und Geschütztürmen auf Wache: U auf Einheiten, B auf Gebäude, S auf beides.",
+			"it-IT": "Una piccola lettera in basso a sinistra delle tue unità e torrette in sentinella: U sulle unità, B sugli edifici, S su entrambi.",
+			"es-ES": "Una pequeña letra abajo a la izquierda de sus unidades y torretas en centinela: U sobre unidades, B sobre edificios, S sobre ambos.",
+			"ru-RU": "Маленькая буква внизу слева у ваших юнитов и турелей в дозоре: U по юнитам, B по зданиям, S по обоим."
+		},
+		"e271": {
+			"en-US": "Builder lines",
+			"fr-FR": "Lignes des bâtisseurs",
+			"de-DE": "Bau-Linien",
+			"it-IT": "Linee dei costruttori",
+			"es-ES": "Líneas de constructores",
+			"ru-RU": "Линии строителей"
+		},
+		"e272": {
+			"en-US": "Units in the way",
+			"fr-FR": "Unités sur le chemin",
+			"de-DE": "Einheiten im Weg",
+			"it-IT": "Unità sul percorso",
+			"es-ES": "Unidades en el camino",
+			"ru-RU": "Юниты на пути"
+		},
+		"e273": {
+			"en-US": "What an engineer or constructor does at a square or site of its line or series that a unit stands on: Skip goes on with the rest of the line, Wait waits until the unit has left.",
+			"fr-FR": "Ce que fait un ingénieur ou un constructeur à une case ou un site de sa ligne ou série où se trouve une unité : Sauter continue avec le reste de la ligne, Attendre attend que l'unité soit partie.",
+			"de-DE": "Was ein Ingenieur oder Konstrukteur an einem Feld oder Bauplatz seiner Linie oder Serie tut, auf dem eine Einheit steht: Überspringen macht mit dem Rest der Linie weiter, Warten wartet, bis die Einheit weg ist.",
+			"it-IT": "Cosa fa un ingegnere o un costruttore a una casella o un sito della sua linea o serie su cui c'è un'unità: Salta continua con il resto della linea, Aspetta attende che l'unità se ne vada.",
+			"es-ES": "Qué hace un ingeniero o constructor en una casilla o sitio de su línea o serie donde hay una unidad: Saltar sigue con el resto de la línea, Esperar espera a que la unidad se vaya.",
+			"ru-RU": "Что делает инженер или конструктор у клетки или участка своей линии или серии, где стоит юнит: Пропустить продолжает остаток линии, Ждать ждёт, пока юнит уйдёт."
+		},
+		"e274": {
+			"en-US": "Skip",
+			"fr-FR": "Sauter",
+			"de-DE": "Überspringen",
+			"it-IT": "Salta",
+			"es-ES": "Saltar",
+			"ru-RU": "Пропустить"
+		},
+		"e275": {
+			"en-US": "Wait",
+			"fr-FR": "Attendre",
+			"de-DE": "Warten",
+			"it-IT": "Aspetta",
+			"es-ES": "Esperar",
+			"ru-RU": "Ждать"
+		},
+		"e276": {
+			"en-US": "Move own units aside",
+			"fr-FR": "Écarter ses unités",
+			"de-DE": "Eigene Einheiten wegbewegen",
+			"it-IT": "Sposta le proprie unità",
+			"es-ES": "Apartar unidades propias",
+			"ru-RU": "Отводить свои юниты"
+		},
+		"e277": {
+			"en-US": "Your units that are only waiting on the line (idle, on sentry, auto units between jobs) step 1 or 2 squares aside, clear of the rest of the line, and the builder waits for them. Builders at work, bulldozers clearing and enemy units are never moved.",
+			"fr-FR": "Vos unités qui attendent seulement sur la ligne (inactives, en sentinelle, unités auto entre deux tâches) s'écartent de 1 ou 2 cases, hors du reste de la ligne, et le bâtisseur les attend. Les bâtisseurs au travail, les bulldozers qui déblaient et les unités ennemies ne sont jamais déplacés.",
+			"de-DE": "Ihre Einheiten, die auf der Linie nur warten (untätig, auf Wache, Auto-Einheiten zwischen Aufträgen), treten 1 oder 2 Felder zur Seite, weg vom Rest der Linie, und der Bauende wartet auf sie. Arbeitende Bauende, räumende Bulldozer und feindliche Einheiten werden nie bewegt.",
+			"it-IT": "Le tue unità che aspettano soltanto sulla linea (inattive, in sentinella, unità automatiche tra un lavoro e l'altro) si spostano di 1 o 2 caselle, fuori dal resto della linea, e il costruttore le aspetta. Costruttori al lavoro, bulldozer che sgombrano e unità nemiche non vengono mai spostati.",
+			"es-ES": "Sus unidades que solo esperan en la línea (inactivas, en centinela, unidades automáticas entre trabajos) se apartan 1 o 2 casillas, fuera del resto de la línea, y el constructor las espera. Los constructores trabajando, las excavadoras despejando y las unidades enemigas nunca se mueven.",
+			"ru-RU": "Ваши юниты, которые просто ждут на линии (без дела, в дозоре, автоюниты между заданиями), отходят на 1–2 клетки, в сторону от остальной линии, и строитель их ждёт. Работающие строители, расчищающие бульдозеры и вражеские юниты никогда не сдвигаются."
+		},
 		"e246": {
 			"en-US": "%s: %i units set to %s.",
 			"fr-FR": "%s : %i unités mises sur %s.",

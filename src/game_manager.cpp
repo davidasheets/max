@@ -39,6 +39,7 @@
 #include "attackmarkers.hpp"
 #include "combatcycle.hpp"
 #include "ignoredunits.hpp"
+#include "lineunits.hpp"
 #include "autohistory.hpp"
 #include "autoplay.hpp"
 #include "autounits.hpp"
@@ -7422,7 +7423,7 @@ static int32_t GameManager_GetSeriesCursor(UnitInfo* unit, int32_t grid_x, int32
 
         /* the tape does not block the sites, as for the first line */
         Hash_MapHash.Remove(&*GameManager_TempTape);
-        const bool is_free = ConstructorSeries_AreSitesFree(unit, unit_type, chained);
+        const bool is_free = ConstructorSeries_AreSitesFree(unit, unit_type, chained, true);
         Hash_MapHash.Add(&*GameManager_TempTape);
 
         GameManager_SeriesSites = chained;
@@ -7451,7 +7452,7 @@ static int32_t GameManager_GetSeriesCursor(UnitInfo* unit, int32_t grid_x, int32
     UnitsManager_MoveUnit(&*GameManager_TempTape, sites[0].x, sites[0].y);
 
     Hash_MapHash.Remove(&*GameManager_TempTape);
-    const bool is_free = ConstructorSeries_AreSitesFree(unit, unit_type, sites);
+    const bool is_free = ConstructorSeries_AreSitesFree(unit, unit_type, sites, true);
     Hash_MapHash.Add(&*GameManager_TempTape);
 
     GameManager_SeriesSites = sites;
@@ -8651,6 +8652,7 @@ bool GameManager_ProcessTick(bool render_screen) {
     FactoryRally_Tick();
     ConstructorSeries_Tick();
     PathChain_Tick();
+    LineUnits_Tick();
     BuildingSets_Tick();
 
     /* the picked lines of a chain are dropped when the player stops picking (items 205, 205b) */
@@ -9715,8 +9717,13 @@ int32_t GameManager_GetBuilderUnitCursor(UnitInfo* unit1, int32_t grid_x, int32_
 
         } else if (UnitsManager_MoveUnitAndParent(&*GameManager_TempTape, target_grid_x, target_grid_y) ||
                    (unit1->GetUnitType() == ENGINEER &&
-                    TerrainSkip_IsSkippable(unit1->team, unit1->GetConstructedUnitType(),
-                                            AutoRoadBridge_IsActive(unit1), target_grid_x, target_grid_y))) {
+                    (TerrainSkip_IsSkippable(unit1->team, unit1->GetConstructedUnitType(),
+                                             AutoRoadBridge_IsActive(unit1), target_grid_x, target_grid_y) ||
+                     /* item 244b: a unit on the end of a line does not keep it from being picked */
+                     LineUnits_IgnoringUnits({Point(target_grid_x, target_grid_y)}, [target_grid_x, target_grid_y]() {
+                         return UnitsManager_MoveUnitAndParent(&*GameManager_TempTape, target_grid_x,
+                                                               target_grid_y) != 0;
+                     })))) {
             /* item 244: a line may end on a square that has the item already */
             if (unit1->GetUnitType() == ENGINEER) {
                 if ((grid_x == unit_grid_x || grid_y == unit_grid_y) &&

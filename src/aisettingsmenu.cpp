@@ -1375,6 +1375,8 @@ const char* SettingsText(uint32_t key) { return ResourceManager_GetLanguageEntry
 /* the names of the grid lines emphasis and of the cargo the bars of mining stations show */
 constexpr uint32_t SettingsNames_Grid[] = {SETTINGS_TEXT(d76f), SETTINGS_TEXT(d770), SETTINGS_TEXT(d771)};
 constexpr uint32_t SettingsNames_MoveTime[] = {SETTINGS_TEXT(de1f), SETTINGS_TEXT(de20)};
+/* item 244b: what a builder does at a square of its line that a unit stands on */
+constexpr uint32_t SettingsNames_LineUnits[] = {SETTINGS_TEXT(e274), SETTINGS_TEXT(e275)};
 constexpr uint32_t SettingsNames_Mining[] = {SETTINGS_TEXT(ddcf), SETTINGS_TEXT(ddd0), SETTINGS_TEXT(ddd1),
                                              SETTINGS_TEXT(ddd2)};
 
@@ -2079,6 +2081,7 @@ std::vector<SettingsPage> DisplaysModel_MakePages() {
                              OVERLAY_COLOR_HIDDEN_IN_RANGE),
           SettingsRow_Switch("auto_badge", 1, SETTINGS_TEXT(ddcd), SETTINGS_TEXT(ddce), OVERLAY_COLOR_AUTO_BADGE),
           SettingsRow_Switch("ignored_badge", 1, SETTINGS_TEXT(e26c), SETTINGS_TEXT(e26d), OVERLAY_COLOR_IGNORED_BADGE),
+          SettingsRow_Switch("sentry_badge", 1, SETTINGS_TEXT(e26f), SETTINGS_TEXT(e270), OVERLAY_COLOR_SENTRY_BADGE),
           SettingsRow_Switch("auto_area_draw", 1, SETTINGS_TEXT(ddb0), SETTINGS_TEXT(ddb1), OVERLAY_COLOR_AUTO_AREA),
           SettingsRow_Switch("follow_line", 1, SETTINGS_TEXT(de12), SETTINGS_TEXT(de13), OVERLAY_COLOR_FOLLOW_LINE),
           SettingsRow_Switch("rally_line", 1, SETTINGS_TEXT(de89), SETTINGS_TEXT(de8a), OVERLAY_COLOR_RALLY_POINT),
@@ -2127,10 +2130,15 @@ std::vector<SettingsPage> ControlsModel_MakePages() {
           SettingsRow_Switch("start_new_buildings", 1, SETTINGS_TEXT(d8a8), SETTINGS_TEXT(d8a9)),
           SettingsRow_Switch("build_rate_checkboxes", 1, SETTINGS_TEXT(dd8c), SETTINGS_TEXT(dd8d)),
           SettingsRow_Switch("build_exact_transfer", 1, SETTINGS_TEXT(df27), SETTINGS_TEXT(df28)),
-          SettingsRow_Switch("chained_paths", 1, SETTINGS_TEXT(df3a), SETTINGS_TEXT(df3b)),
           SettingsRow_Switch("follow_button", 1, SETTINGS_TEXT(ddf2), SETTINGS_TEXT(ddf3)),
-          SettingsRow_Switch("factory_rally", 1, SETTINGS_TEXT(de87), SETTINGS_TEXT(de88)),
-          SettingsRow_Switch("constructor_series", 1, SETTINGS_TEXT(debb), SETTINGS_TEXT(debc))}},
+          SettingsRow_Switch("factory_rally", 1, SETTINGS_TEXT(de87), SETTINGS_TEXT(de88))}},
+        /* the lines and series of the builders, split off Unit actions (item 244b) */
+        {SETTINGS_TEXT(e271),
+         {SettingsRow_Switch("chained_paths", 1, SETTINGS_TEXT(df3a), SETTINGS_TEXT(df3b)),
+          SettingsRow_Switch("constructor_series", 1, SETTINGS_TEXT(debb), SETTINGS_TEXT(debc)),
+          SettingsRow_Choice("line_units_in_way", 0, SETTINGS_TEXT(e272), SETTINGS_TEXT(e273), SettingsNames_LineUnits,
+                             2),
+          SettingsRow_Switch("line_move_own_units", 1, SETTINGS_TEXT(e276), SETTINGS_TEXT(e277))}},
         {SETTINGS_TEXT(de04),
          {SettingsRow_Switch("cycle_buttons", 1, SETTINGS_TEXT(dd8a), SETTINGS_TEXT(dd8b)),
           SettingsRow_Switch("end_turn_checklist", 1, SETTINGS_TEXT(de14), SETTINGS_TEXT(dda1)),

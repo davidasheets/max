@@ -32,6 +32,7 @@
 #include "constructorblocks.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
+#include "lineunits.hpp"
 #include "paths.hpp"
 #include "remote.hpp"
 #include "resource_manager.hpp"
@@ -173,6 +174,11 @@ bool PathChain_Step(Chain& chain, UnitInfo* unit) {
         }
 
         return PathChain_StartLine(chain, unit);
+    }
+
+    /* item 244b: the line waits for a unit in the way, or goes round it */
+    if (LineUnits_IsPending(unit)) {
+        return true;
     }
 
     if (!PathChain_IsLineDone(unit)) {

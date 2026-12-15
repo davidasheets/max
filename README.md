@@ -702,7 +702,7 @@ With Small mining station (`small_mining_station` on the Rules Construction page
 
 ### Constructor series
 
-With Constructor series (`constructor_series`, Controls, Unit actions; on by default, but it needs the rule Auto transfer
+With Constructor series (`constructor_series`, Controls, Builder lines; on by default, but it needs the rule Auto transfer
 to be on, so not in network games) the build menu of a constructor has the **Path** and **Square** buttons of the engineer
 for buildings and, with the rules above, road and platform blocks. After Path, the map shows the sites of the line, 2x2
 each, double frames that are green where the constructor can build and red where it cannot: the line runs from the
@@ -1134,6 +1134,7 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Status marks | Mark all in range [color] | `mark_in_enemy_range` (0) | your units that any enemy you can see can fire at get the mark (the color of the row above) |
 | Status marks | Mark hidden in range [color] | `mark_hidden_in_enemy_range` (0) | your units in range of an enemy that has not spotted them get the mark in its own color |
 | Status marks | Auto badge [color] | `auto_badge` (1) | a small A on your units that are on auto, see Auto badge |
+| Status marks | Sentry badge [color] | `sentry_badge` (1) | a small U, B or S on your units and turrets on sentry, see Sentry badge |
 | Status marks | Draw auto area [color] | `auto_area_draw` (1) | the rectangle of the work area of the selected auto unit, yellow unless another color is picked (`color_auto_area`), see Auto unit areas |
 | Status marks | Follow line [color] | `follow_line` (1) | the thin line from the selected follower to the unit it follows, yellow unless another color is picked (`color_follow_line`), see Follow (not in network games) |
 | Status marks | Rally point line [color] | `rally_line` (1) | the thin line and the small square that show the rally point of the selected factory, green unless another color is picked (`color_rally_point`), see Factory rally points |
@@ -1175,12 +1176,14 @@ start or the end of the turn, and Queued moves).
 | Unit actions | Max Material button | `max_material_button` (1) | the Max Material button of the allocation screen of mining stations |
 | Unit actions | Connector transfer | `connector_transfer` (1) | transfer from connectors and other buildings without cargo |
 | Unit actions | Start new buildings | `start_new_buildings` (1) | new eco-spheres, research centers and gold refineries start working as soon as they are built, as if Start was pressed (the production check switches them off when the complex cannot run them); off they wait for Start as in the original game |
-| Unit actions | Chained Path builds | `chained_paths` (1) | Shift + click while picking the end of an engineer's Path or the line of a constructor series adds the line and starts the next at its end, see Chained Path builds |
 | Unit actions | Exact cost transfer | `build_exact_transfer` (1) | the T boxes beside the costs in the build menu of engineers and constructors that take or give back material so the builder holds exactly the cost, see Exact cost transfer |
 | Unit actions | Default build speed | `build_rate_checkboxes` (1) | the checkboxes beside Build x1, x2 and x4 in the build menus, and the default speeds they set (`default_build_rate_builder`, `default_build_rate_factory`), see Default build speed |
 | Unit actions | Follow button | `follow_button` (1) | a Follow button in the popup menu of mobile units, see Follow (not in network games) |
 | Unit actions | Factory rally point | `factory_rally` (1) | a Rally button in the popup menu of your factories, and finished units that leave the factory by themselves and go to its rally point, see Factory rally points |
-| Unit actions | Constructor series | `constructor_series` (1) | Path and Square buttons in the build menu of a constructor, for a line or a 4x4 block of buildings, see Constructor series (needs Auto transfer, so not in network games) |
+| Builder lines | Chained Path builds | `chained_paths` (1) | Shift + click while picking the end of an engineer's Path or the line of a constructor series adds the line and starts the next at its end, see Chained Path builds |
+| Builder lines | Constructor series | `constructor_series` (1) | Path and Square buttons in the build menu of a constructor, for a line or a 4x4 block of buildings, see Constructor series (needs Auto transfer, so not in network games) |
+| Builder lines | Units in the way | `line_units_in_way` (0 Skip) | what an engineer on a line or a constructor series does at a square or site where a unit stands: Skip leaves it out, Wait waits for the unit to go, see Units in the way of lines |
+| Builder lines | Move own units aside | `line_move_own_units` (1) | your own waiting or sentry units in the way step 1-2 squares aside, clear of the rest of the line, see Units in the way of lines |
 | Panel buttons | Unit cycle buttons | `cycle_buttons` (1) | the three buttons next to the unit picture that select the units of a kind one after the other, see Unit cycle buttons |
 | Panel buttons | Tasks button | `end_turn_checklist` (1) | the drop-down button left of End Turn that lists what is unfinished, see End turn checklist |
 | Panel buttons | Move units button | `move_units_button` (1) | the Move button that makes units with a move to finish move now, see Move units button |
@@ -1767,10 +1770,13 @@ Turrets target buildings (`turrets_target_buildings`) and Units target buildings
 by default, make your units on sentry fire at enemy buildings. Sentry normally reacts only to enemy units; with these
 rules, when you end the turn each of your turrets (first rule) or land and sea units (second rule) on sentry that has
 shots and ammo left fires them, at an enemy unit in range first, otherwise at an enemy building in range that you can
-see. Buildings are taken in this order: armed buildings that can hit your units or buildings (and so are a threat),
-other armed buildings, factories, mining stations, power, other buildings, connectors and platforms last; a building
-that the shots can destroy goes before one they cannot, then the most damaged one, the nearest, the lowest id. A
-connector or a platform that holds an enemy complex together (its removal splits the complex) counts as a factory.
+see. Units and buildings in range are taken in one order (#275): first whatever can fire at your units or buildings
+(units and armed buildings alike), then a connector or platform whose loss cuts a large part of an enemy complex off
+(at least 3 of its buildings and a fifth of them; one such connector a turn for all your units together), then other
+enemy units, other armed buildings, mining stations, factories, power (generators, stations and communication towers),
+other buildings, connectors and platforms last. Within a class a target that the shots can destroy goes before one they
+cannot, then the most damaged one, the nearest, the lowest id. A unit on sentry for buildings only (Building attack
+button) still leaves units out.
 Units that stand where they are: only targets in range from the unit's square count, nothing moves. Units shoot in the
 order of their ids, a unit that destroyed its target goes on with the next one (at most 8 targets a turn), and the unit
 is back on sentry at the end. Air units, mines, commandos and anti-aircraft turrets do not take part. Computer players
@@ -1791,6 +1797,14 @@ supply) get a small letter A with a black outline at the bottom left of their pi
 when the unit has one, so that you can tell at a glance which units look after themselves. The letter is a bitmap that
 grows with the zoom, it is left out where a square is smaller than 16 pixels. The color is Auto Badge, set by the color button of its
 row (`color_auto_badge`, white by default). The switch is in the Displays dialog (Status marks).
+
+### Sentry badge
+
+With Sentry badge (`sentry_badge`, on by default, Displays, Status marks) your units and turrets on sentry that can
+fire get a small letter at the bottom left of their picture, next to the Auto and ignored badges (#260): U when they
+fire at units only (the plain sentry), B for buildings only and S for both (Building attack button). The color is
+Sentry Badge (`color_sentry_badge`, green by default). Like the Auto badge it is left out where a square is smaller
+than 16 pixels.
 
 ### End turn checklist
 
@@ -1820,7 +1834,7 @@ line is done it steps out of the last building onto the first square of the next
 material from a complex next to it first when Auto transfer is on. While the engineer is selected its lines still to
 come are framed in green. Any order you give the engineer ends the chain, so does a blocked square or too little
 material (the engineer then stops as at the end of a line). Chains are kept in saves (extension `path_chains`). The switch
-`chained_paths` (Controls, Unit actions, on by default) turns it off; not in network games. Square builds are not
+`chained_paths` (Controls, Builder lines, on by default) turns it off; not in network games. Square builds are not
 chained.
 
 The line of a constructor series (Path of a constructor, see Constructor series) is chained the same way: Shift + click
@@ -1828,6 +1842,18 @@ adds the sites of the line, and the next line starts with the site next to the l
 (also round a corner), in the rows or columns of that site. Its sites are framed as usual, the lines picked before in
 green. The click without Shift picks the last line, and the constructor builds all the sites of all the lines one after
 the other as one series (kept in saves like any series).
+
+### Units in the way of lines
+
+A unit standing on a square of an engineer's line (Path) or on a site of a constructor series does not keep you from
+picking it (#244b), and the builder deals with it when it gets there. With Move own units aside (`line_move_own_units`,
+Controls, Builder lines, on by default) your own mobile units in the way that wait for orders or are on sentry step 1-2
+squares aside, onto a square that is not on the rest of the line or series, and the builder goes on once they have gone;
+builders, units with other orders and enemy units are never moved. When no unit can be moved, Units in the way
+(`line_units_in_way`, Skip by default) decides: Skip leaves that square or site out and goes on with the next one
+(the line or series still ends on its last square), Wait waits until the unit goes. Square builds of an engineer are not
+covered: a unit on one of their squares still refuses the pick. A constructor that could not step onto its next site is
+sent there once more before its series ends. Not in network games, player teams only.
 
 ### Cont: more lines for a builder at work
 

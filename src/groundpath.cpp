@@ -24,6 +24,7 @@
 #include "access.hpp"
 #include "ailog.hpp"
 #include "game_manager.hpp"
+#include "lineunits.hpp"
 #include "gfx.hpp"
 #include "net_packet.hpp"
 #include "paths.hpp"
@@ -427,6 +428,9 @@ bool GroundPath::Execute(UnitInfo* unit) {
                 AILOG(log, "Abandon wait for movement from [{},{}] to [{},{}].",
                       unit->grid_x + 1, unit->grid_y + 1, target_grid_x + 1, target_grid_y + 1);
 
+                /* item 244b: an engineer's line goes on when the unit has left, or round it */
+                (void)LineUnits_OnEngineerBlocked(unit, Point(target_grid_x, target_grid_y));
+
                 unit->BlockedOnPathRequest();
             }
 
@@ -437,6 +441,11 @@ bool GroundPath::Execute(UnitInfo* unit) {
                 UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_ELIMINATED ||
                 (GameManager_GameState == GAME_STATE_9_END_TURN && GameManager_TurnTimerValue == 0) ||
                 unit->RegisterMovementWait(64u)) {
+                /* item 244b: an engineer's line goes on when the unit has left, or round it */
+                if (unit->GetOrder() == ORDER_BUILD) {
+                    (void)LineUnits_OnEngineerBlocked(unit, Point(target_grid_x, target_grid_y));
+                }
+
                 unit->BlockedOnPathRequest();
 
             } else if (UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_REMOTE ||

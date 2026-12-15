@@ -41,6 +41,7 @@
 #include "autounits.hpp"
 #include "behaviordefaults.hpp"
 #include "ignoredunits.hpp"
+#include "lineunits.hpp"
 #include "buildmenu.hpp"
 #include "buildingsets.hpp"
 #include "waypoints.hpp"
@@ -528,6 +529,7 @@ void Ai_Init() {
     AiRescout_Init();
     AutoTransfer_Clear();
     ConstructorSeries_Clear();
+    LineUnits_Clear();
     AutoRoadBridge_Clear();
     BuildingSets_ClearActive();
     Waypoints_ClearAll();

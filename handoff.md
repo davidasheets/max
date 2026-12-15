@@ -198,7 +198,7 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - Open lead for later: the explore task's requests are not built (priority of its TaskObtainUnits/TaskCreateUnit,
   the light vehicle plant busy); p232_keep is the test to rerun.
 
-## 6. Open items (ROADMAP "Planned work sets"); next in the planned AI order: 193, then Set P; player-only Sets U-V, Y-AG safe anytime; AI sets AH, P, Q, R need AI_VERSION raises
+## 6. Open items (ROADMAP "Planned work sets"); next in the planned AI order: 193, then Set P; player-only Sets V, AC, AE, AF safe anytime; AI sets AH, P, Q, R need AI_VERSION raises
 
 - **272 (done 2026-12-13, bug reports 051/052/053):** post-load crash at `0x10` in `SpottedUnit::GetLastPosition` from
   `TaskKillUnit::FindClosestCombatUnit` when `TransporterMap::Search` -> `AiPlayer::UpdateThreatModel` ran `BeginTurn` ->
@@ -248,8 +248,13 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
   (road and bridge count for each other) and, for platforms, land; partly covered 2x2 steps build only what is needed
   (block deploy in unitinfo.cpp); a pick with nothing to build is refused. Always on (a fix of refused orders, no
   switch). Identity game identical; not yet tried in a game.
-- **Set AI (Units in the way of lines, player-only):** 244b (part 3 of 244): skip vs wait preference for squares taken
-  by units, and a second preference that moves own idle units 1-2 squares aside.
+- **Set AI (Units in the way of lines, player-only): done 2026-12-14.** 244b: lineunits.cpp/.hpp. An engineer on a
+  line blocked by a unit (`LineUnits_OnEngineerBlocked` from groundpath.cpp) moves own waiting/sentry units aside, else
+  skips the square (Skip, default) or waits (Wait); `LineUnits_Tick` restarts the line. Constructor series:
+  `ConstructorSeries_InTheWay`, plus one retry move onto a site it did not reach. Picks ignore units
+  (`LineUnits_IgnoringUnits`); engineer Square builds not covered. Settings page Controls > Builder lines
+  (`line_units_in_way`, `line_move_own_units`, with chained_paths and constructor_series moved there). Not in network
+  games. Tried in a game: move aside, and skip with move aside off.
 - **Set AA (2x2 builder site, exit & trapped-warning bugs, player-only; all 4 bugs 246, 248, 249, 250 done 2026-12-13).**
 - **Set AB (Unit targeting, transfer, countdown & SMLMINE fixes, player-only; all 4 bugs 251, 252, 253, 254 done 2026-12-13,
   committed 2026-12-14 as 69afe2c2; `UnitInfo::GetBuildList` and `GetTurnsToBuild` are const so the 251 countdown needs no const_cast).**
@@ -274,8 +279,9 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - **Set AF (Bug report tools, player-only):**
   - **278** a viewer for saved bug reports (show captured info and screenshot, load the game, select and delete).
   - **279** better bug reports: pause, mark units/buildings and points of interest, type a description before saving.
-- **Set AG (Player turret targeting & sentry badges, player-only; sentryfire.cpp + drawmap):**
-  - **275 (bug report 055)** player turrets on auto: target order (threats to the player, units, turrets, mines,
-    factories, power/production, other buildings, connectors last; one connector first if it cuts off a large part of
-    the enemy complex); turrets at 121,051 / 122,052 hit connectors instead of active mining stations.
-  - **260** `U`/`B`/`S` sentry status map badge with Displays toggle and color picker.
+- **Set AG (Player turret targeting & sentry badges, player-only): done 2026-12-14.**
+  - **275 (bug report 055)** sentrytargets.cpp classes THREAT, SPLIT, UNIT, ARMED, MINING, FACTORY, POWER, OTHER,
+    CONNECTOR for units and buildings in one list (sentryfire.cpp `GetEntries`); SPLIT = a connector cutting off at
+    least 3 buildings and a fifth of the complex, one a turn per team. Unit tests; not tried against bug report 055.
+  - **260** drawmap.cpp `DrawMap_HasSentryBadge`: U/B/S badge (`sentry_badge`, `color_sentry_badge` green); mark
+    state is now 64-bit (ignored bit 32, sentry bits 33-35). Not looked at on screen.

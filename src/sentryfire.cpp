@@ -93,7 +93,7 @@ bool SentryFire_IsInRange(UnitInfo* shooter, UnitInfo* target, Point& position, 
     return distance_squared <= range * range && Access_IsWithinAttackRange(shooter, position.x, position.y, range);
 }
 
-/* the enemy building has a unit or building of the shooter's team in its range */
+/* the enemy unit or building has a unit or building of the shooter's team in its range */
 bool SentryFire_Threatens(UnitInfo* building, uint16_t team) {
     const int32_t range = building->GetBaseValues()->GetAttribute(ATTRIB_RANGE);
 
@@ -114,7 +114,9 @@ bool SentryFire_Threatens(UnitInfo* building, uint16_t team) {
     return false;
 }
 
-/* taking the connector out of the complex of the enemy leaves its neighbours in more than one piece */
+/* item 275: taking the connector out of the complex of the enemy cuts a large part of its buildings off (see
+ * SentryTargets_IsLargeSplit)
+ */
 bool SentryFire_SplitsComplex(UnitInfo* connector) {
     Complex* const complex = connector->GetComplex();
 
@@ -132,6 +134,8 @@ bool SentryFire_SplitsComplex(UnitInfo* connector) {
     }
 
     std::vector<std::vector<size_t>> neighbours(nodes.size());
+    std::vector<int32_t> weights(nodes.size(), 0);
+    int32_t total_weight = 0;
     size_t connector_index = nodes.size();
 
     for (size_t index = 0; index < nodes.size(); ++index) {
@@ -139,6 +143,12 @@ bool SentryFire_SplitsComplex(UnitInfo* connector) {
 
         if (nodes[index] == connector) {
             connector_index = index;
+        }
+
+        /* the buildings count, the connectors only hold them together */
+        if (nodes[index]->GetUnitType() != CNCT_4W) {
+            weights[index] = 1;
+            ++total_weight;
         }
 
         nodes[index]->GetConnectedBuildings(connected);
@@ -152,7 +162,26 @@ bool SentryFire_SplitsComplex(UnitInfo* connector) {
         }
     }
 
-    return connector_index < nodes.size() && SentryTargets_SplitsGraph(neighbours, connector_index);
+    return connector_index < nodes.size() && SentryTargets_SplitsGraph(neighbours, connector_index) &&
+           SentryTargets_IsLargeSplit(SentryTargets_GetCutOffWeight(neighbours, weights, connector_index),
+                                      total_weight);
+}
+
+/* item 275: the connector of the shooters' team that cuts a complex apart, one per team and turn: once one is shot at,
+ * the other such connectors are connectors like all others until the next turn
+ */
+struct SentryFire_SplitPick {
+    int32_t turn{-1};
+    uint32_t id{0};
+};
+
+std::unordered_map<uint16_t, SentryFire_SplitPick> SentryFire_SplitPicks;
+
+bool SentryFire_IsSplitAllowed(uint16_t team, uint32_t id) {
+    const auto pick = SentryFire_SplitPicks.find(team);
+
+    return pick == SentryFire_SplitPicks.end() || pick->second.turn != GameManager_TurnCounter ||
+           pick->second.id == id;
 }
 
 struct SentryFire_Entry {
@@ -176,10 +205,16 @@ std::vector<SentryFire_Entry> SentryFire_GetEntries(UnitInfo* shooter, bool buil
             return;
         }
 
-        if (target_class != SENTRY_TARGET_UNIT) {
-            const bool armed = target->GetBaseValues()->GetAttribute(ATTRIB_ATTACK) > 0;
-            const bool threatens = armed && SentryFire_Threatens(target, shooter->team);
-            const bool splits = target->GetUnitType() == CNCT_4W && SentryFire_SplitsComplex(target);
+        const bool armed = target->GetBaseValues()->GetAttribute(ATTRIB_ATTACK) > 0;
+        const bool threatens = armed && SentryFire_Threatens(target, shooter->team);
+
+        if (target_class == SENTRY_TARGET_UNIT) {
+            target_class = SentryTargets_GetUnitClass(armed, threatens);
+
+        } else {
+            const bool splits = target->GetUnitType() == CNCT_4W &&
+                                SentryFire_IsSplitAllowed(shooter->team, target->GetId()) &&
+                                SentryFire_SplitsComplex(target);
 
             target_class = SentryTargets_GetBuildingClass(target->GetUnitType(), armed, threatens, splits);
         }
@@ -200,9 +235,8 @@ std::vector<SentryFire_Entry> SentryFire_GetEntries(UnitInfo* shooter, bool buil
         }
     }
 
-    const bool has_unit = !entries.empty();
-
-    if (buildings && !has_unit) {
+    /* item 275: the buildings take part with the units, a threatening building comes before the other units */
+    if (buildings) {
         for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
              ++it) {
             add(it->Get(), SENTRY_TARGET_OTHER);
@@ -236,6 +270,10 @@ void SentryFire_Shoot(UnitInfo* shooter) {
         if (Access_GetAttackTarget(shooter, entry.position.x, entry.position.y) == entry.unit) {
             const bool building_mode = shooter->sentry_buildings;
             const bool buildings_only = SentryFire_BuildingsOnly.find(shooter->GetId()) != SentryFire_BuildingsOnly.end();
+
+            if (entry.candidate.target_class == SENTRY_TARGET_SPLIT) {
+                SentryFire_SplitPicks[shooter->team] = {GameManager_TurnCounter, entry.unit->GetId()};
+            }
 
             GameManager_OrderAttack(shooter, entry.position.x, entry.position.y);
 

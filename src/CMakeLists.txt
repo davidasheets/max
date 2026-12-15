@@ -120,6 +120,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/buildhotkeys.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/ignoredunits.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/combatcycle.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/lineunits.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/sentryfire.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/sentrytargets.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/autohistory.cpp

@@ -142,7 +142,7 @@ std::vector<SeriesContFrame> SeriesCont_GetLine(UnitInfo* unit, int32_t grid_x, 
             const std::vector<SeriesSite> line = BuilderSeries_GetChainLine(*origin, grid_x, grid_y);
 
             if (!line.empty() && unit->GetBuildList().GetCount() > 0 &&
-                ConstructorSeries_AreSitesFree(unit, *unit->GetBuildList()[0], line)) {
+                ConstructorSeries_AreSitesFree(unit, *unit->GetBuildList()[0], line, true)) {
                 for (const SeriesSite& site : line) {
                     frames.push_back({site.x, site.y, 2, false});
                 }

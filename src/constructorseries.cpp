@@ -29,6 +29,7 @@
 #include "constructorblocks.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
+#include "lineunits.hpp"
 #include "repairupgrade.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
@@ -49,6 +50,11 @@ struct Series {
     bool is_leaving;
     /* the series waits for a unit to move off the next site or the square out of the block (logged once) */
     bool is_waiting_logged{false};
+    /* item 244b: the own units in the way were sent aside (once per site), some of them went */
+    bool moved_aside{false};
+    bool units_sent_aside{false};
+    /* item 244b: the constructor was sent onto a site it did not step onto (once per site) */
+    bool move_tried{false};
 };
 
 std::vector<Series> ConstructorSeries_List;
@@ -165,6 +171,8 @@ bool ConstructorSeries_PassOver(Series& series, UnitInfo* unit) {
     ++series.current;
     series.is_leaving = true;
     series.is_waiting_logged = false;
+    series.moved_aside = false;
+    series.units_sent_aside = false;
 
     unit->move_to_grid_x = best.x;
     unit->move_to_grid_y = best.y;
@@ -173,6 +181,46 @@ bool ConstructorSeries_PassOver(Series& series, UnitInfo* unit) {
     UnitsManager_SetNewOrder(unit, ORDER_MOVE, ORDER_STATE_INIT);
 
     return true;
+}
+
+/* item 244b: units stand on the 2x2 square at (x, y) in the way of the series: the player's waiting units are sent
+ * aside once (the series waits for them), otherwise the series waits, or with \p can_skip and the preference to skip,
+ * goes on without the site (true: the series goes on)
+ */
+bool ConstructorSeries_InTheWay(Series& series, UnitInfo* unit, int32_t x, int32_t y, int32_t size, bool can_skip,
+                                bool* skipped) {
+    *skipped = false;
+
+    if (!series.moved_aside && LineUnits_IsMoveOwnOn()) {
+        std::vector<Point> squares;
+        std::vector<Point> keep_clear;
+
+        series.moved_aside = true;
+
+        for (int32_t sy = y; sy < y + size; ++sy) {
+            for (int32_t sx = x; sx < x + size; ++sx) {
+                squares.emplace_back(sx, sy);
+            }
+        }
+
+        for (size_t index = series.current; index < series.sites.size(); ++index) {
+            for (int32_t sy = series.sites[index].y; sy < series.sites[index].y + 2; ++sy) {
+                for (int32_t sx = series.sites[index].x; sx < series.sites[index].x + 2; ++sx) {
+                    keep_clear.emplace_back(sx, sy);
+                }
+            }
+        }
+
+        series.units_sent_aside = LineUnits_MoveOwnUnitsAside(unit, squares, keep_clear) > 0;
+    }
+
+    if (can_skip && LineUnits_IsSkipMode() && !series.units_sent_aside) {
+        *skipped = true;
+
+        return true;
+    }
+
+    return ConstructorSeries_Wait(series, unit, x, y);
 }
 
 /* returns true when the series goes on */
@@ -188,10 +236,32 @@ bool ConstructorSeries_Step(Series& series, UnitInfo* unit) {
 
         /* it stands on the next site: material, then the building */
         if (unit->grid_x < site.x || unit->grid_x > site.x + 1 || unit->grid_y < site.y || unit->grid_y > site.y + 1) {
+            /* item 244b: after a site that was left out it is sent onto the next one, once */
+            if (!series.move_tried) {
+                series.move_tried = true;
+
+                for (int32_t y = site.y; y < site.y + 2; ++y) {
+                    for (int32_t x = site.x; x < site.x + 2; ++x) {
+                        if (Access_IsAccessible(unit->GetUnitType(), unit->team, x, y,
+                                                AccessModifier_SameClassBlocks)) {
+                            unit->move_to_grid_x = x;
+                            unit->move_to_grid_y = y;
+                            unit->path = nullptr;
+
+                            UnitsManager_SetNewOrder(unit, ORDER_MOVE, ORDER_STATE_INIT);
+
+                            return true;
+                        }
+                    }
+                }
+            }
+
             SDL_Log("Constructor series: unit %i did not arrive on its next site, the series ends.", unit->GetId());
 
             return false;
         }
+
+        series.move_tried = false;
 
         if (ConstructorSeries_IsSiteCovered(unit, series.unit_type, site)) {
             return ConstructorSeries_PassOver(series, unit);
@@ -201,7 +271,17 @@ bool ConstructorSeries_Step(Series& series, UnitInfo* unit) {
 
         if (!ConstructorSeries_AreSitesFree(unit, series.unit_type, next)) {
             if (ConstructorSeries_IsUnitInTheWay(unit, site.x, site.y, 2)) {
-                return ConstructorSeries_Wait(series, unit, site.x, site.y);
+                bool skipped;
+                const bool goes_on = ConstructorSeries_InTheWay(series, unit, site.x, site.y, 2, true, &skipped);
+
+                if (skipped) {
+                    SDL_Log("Constructor series: unit %i leaves out the site %i,%i, a unit stands on it.",
+                            unit->GetId(), site.x, site.y);
+
+                    return ConstructorSeries_PassOver(series, unit);
+                }
+
+                return goes_on;
             }
 
             SDL_Log("Constructor series: the next site %i,%i of unit %i is blocked, the series ends.", site.x, site.y,
@@ -262,7 +342,9 @@ bool ConstructorSeries_Step(Series& series, UnitInfo* unit) {
 
     if (!Access_IsAccessible(unit->GetUnitType(), unit->team, exit.x, exit.y, AccessModifier_SameClassBlocks)) {
         if (ConstructorSeries_IsUnitInTheWay(unit, exit.x, exit.y, 1)) {
-            return ConstructorSeries_Wait(series, unit, exit.x, exit.y);
+            bool skipped;
+
+            return ConstructorSeries_InTheWay(series, unit, exit.x, exit.y, 1, false, &skipped);
         }
 
         SDL_Log("Constructor series: unit %i cannot step out to %i,%i toward its next site, the series ends.",
@@ -273,7 +355,20 @@ bool ConstructorSeries_Step(Series& series, UnitInfo* unit) {
 
     if (!ConstructorSeries_AreSitesFree(unit, series.unit_type, {next})) {
         if (ConstructorSeries_IsUnitInTheWay(unit, next.x, next.y, 2)) {
-            return ConstructorSeries_Wait(series, unit, next.x, next.y);
+            bool skipped;
+            const bool goes_on = ConstructorSeries_InTheWay(series, unit, next.x, next.y, 2, true, &skipped);
+
+            if (skipped) {
+                /* item 244b: the site is left out, the next tick goes on with the one after it */
+                SDL_Log("Constructor series: unit %i leaves out the site %i,%i, a unit stands on it.", unit->GetId(),
+                        next.x, next.y);
+
+                series.sites.erase(series.sites.begin() + static_cast<std::ptrdiff_t>(series.current + 1));
+                series.moved_aside = false;
+                series.units_sent_aside = false;
+            }
+
+            return goes_on;
         }
 
         SDL_Log("Constructor series: the next site %i,%i of unit %i is blocked, the series ends.", next.x, next.y,
@@ -285,6 +380,8 @@ bool ConstructorSeries_Step(Series& series, UnitInfo* unit) {
     ++series.current;
     series.is_leaving = true;
     series.is_waiting_logged = false;
+    series.moved_aside = false;
+    series.units_sent_aside = false;
 
     unit->move_to_grid_x = exit.x;
     unit->move_to_grid_y = exit.y;
@@ -362,7 +459,24 @@ void ConstructorSeries_End(const UnitInfo* unit) {
     AutoRoadBridge_SetActive(unit, false);
 }
 
-bool ConstructorSeries_AreSitesFree(UnitInfo* unit, ResourceID unit_type, const std::vector<SeriesSite>& sites) {
+bool ConstructorSeries_AreSitesFree(UnitInfo* unit, ResourceID unit_type, const std::vector<SeriesSite>& sites,
+                                    bool ignore_units) {
+    /* item 244b: units on the sites do not keep the player from picking them */
+    if (ignore_units) {
+        std::vector<Point> squares;
+
+        for (const auto& site : sites) {
+            for (int32_t y = site.y; y < site.y + 2; ++y) {
+                for (int32_t x = site.x; x < site.x + 2; ++x) {
+                    squares.emplace_back(x, y);
+                }
+            }
+        }
+
+        return LineUnits_IgnoringUnits(
+            squares, [unit, unit_type, &sites]() { return ConstructorSeries_AreSitesFree(unit, unit_type, sites); });
+    }
+
     bool result = true;
     const bool auto_rb = AutoRoadBridge_IsActive(unit);
 
