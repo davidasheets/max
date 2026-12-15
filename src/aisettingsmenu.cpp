@@ -2059,6 +2059,7 @@ std::vector<SettingsPage> DisplaysModel_MakePages() {
           SettingsRow_Switch("turn_overview", 0, SETTINGS_TEXT(ddb4), SETTINGS_TEXT(ddb5)),
           SettingsRow_Switch("economy_report", 1, SETTINGS_TEXT(d846), SETTINGS_TEXT(d847)),
           SettingsRow_Switch("message_filter", 1, SETTINGS_TEXT(de75), SETTINGS_TEXT(de76)),
+          SettingsRow_Switch("lead_change_messages", 1, SETTINGS_TEXT(e298), SETTINGS_TEXT(e299)),
           SettingsRow_Switch("message_turn_column", 1, SETTINGS_TEXT(df38), SETTINGS_TEXT(df39)),
           SettingsRow_Switch("research_details", 1, SETTINGS_TEXT(de93), SETTINGS_TEXT(de94)),
           SettingsRow_Switch("research_default_topic", 1, SETTINGS_TEXT(dec0), SETTINGS_TEXT(dec1)),

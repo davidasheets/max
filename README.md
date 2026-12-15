@@ -1127,6 +1127,7 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Panels, reports | Upgrade cost hints | `upgrade_cost_hints` (1) | the cost shown over Upgrade and Upgrade All in the popup menu |
 | Panels, reports | Turn overview | `turn_overview` (0) | a summary of the last turn in the corner window, see Turn overview |
 | Panels, reports | Economy report | `economy_report` (1) | the Economy tab of the Reports screen (the numbers are still recorded), see Economy report |
+| Panels, reports | Lead change messages | `lead_change_messages` (1) | a line in the Begin turn message when a computer player pulls ahead of you in eco-spheres or points, or you get ahead of all of them, see Lead change messages |
 | Panels, reports | Message log filter | `message_filter` (1) | a switch for each kind of message on the Messages tab of the Reports screen and a double click that centers the map, see Message log filter (the kinds shown are kept in `message_filter_mask`) |
 | Panels, reports | Message turns | `message_turn_column` (1) | a first column with the turn of each message on the Messages tab of the Reports screen, see Message turns |
 | Panels, reports | Research details | `research_details` (1) | the turns still needed for the next level and the turns spent so far under each topic of the Research Topics screen, see Research details
@@ -1138,7 +1139,7 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Warnings | Debris Overflow | `warn_debris_overflow` (1) | see Warnings |
 | Warnings | End turn confirm | `end_turn_confirm` (0) | End Turn asks how many things are unfinished and whether to end the turn anyway, see End turn checklist |
 | Warnings | Crash report prompt | `crash_report_prompt` (1) | after a crash, the next start asks once whether to make a bug report, see Bug reports |
-| Warnings | Mark and describe bug reports | `bug_report_marking` (1) | the Bug report key stops the game for marks on units and squares and a description before the report is saved, see Bug reports |
+| Warnings | Mark bug reports | `bug_report_marking` (1) | the Bug report key stops the game for marks on units and squares and a description before the report is saved, see Bug reports |
 
 ### Controls dialog
 
@@ -1365,18 +1366,28 @@ messages of saves made before it have none.
 
 ### Message log filter
 
-The Messages tab of the Reports screen lists the last 50 messages of your team. With Message log filter on in the Displays dialog (`message_filter`, on by default, Panels, reports) a row of four switches above the list hides the kinds of message that are switched off; the switches are the same as those of the unit lists, a click turns a kind on or off and the list is built again (the selected message stays selected while its kind is shown). The kinds are told apart by what the message is about:
+The Messages tab of the Reports screen lists the last 50 messages of your team. With Message log filter on in the Displays dialog (`message_filter`, on by default, Panels, reports) a row of five switches above the list (Combat, Radar, Production, Chat, Other) hides the kinds of message that are switched off; the switches are the same as those of the unit lists, a click turns a kind on or off and the list is built again (the selected message stays selected while its kind is shown). The kinds are told apart by what the message is about:
 
 | Kind | Messages |
 | --- | --- |
-| Combat | a unit under attack, destroyed, captured or disabled, an enemy in radar range, "... at [12,34] reacting to enemy ... at [20,8].", an enemy unit that you destroyed, and the attempts to capture or disable your units |
+| Combat | a unit under attack, destroyed, captured or disabled, "... at [12,34] reacting to enemy ... at [20,8].", an enemy unit that you destroyed, and the attempts to capture or disable your units |
+| Radar | an enemy unit that comes into radar or scan range ("Enemy ... in radar range", #264) |
 | Production | the build time estimates of a builder and "Number of turns to clear site", and "Factories in complex n re-started" |
 | Chat | the chat texts of the other players and your own |
 | Other | everything else that has a place, like a transport that is full |
 
-The kind is not in the saved game: a message that is loaded from a save is told apart by what the entry holds. Chat and factory messages keep their kind, an enemy unit or a unit that is gone makes a Combat message, and the other messages with a place (the build time estimates of a builder, an own unit that is under attack) are Other until the game is played on. The kinds that are shown are kept in `message_filter_mask` (a bit for each kind: Combat 1, Production 2, Chat 4, Other 8; 15 shows all) and are the same in every game.
+The kind is not in the saved game: a message that is loaded from a save is told apart by what the entry holds. Chat and factory messages keep their kind, an enemy unit that is still there makes a Radar message, a unit that is gone a Combat message, and the other messages with a place (the build time estimates of a builder, an own unit that is under attack) are Other until the game is played on. The kinds that are shown are kept in `message_filter_mask` (a bit for each kind: Combat 1, Production 2, Chat 4, Other 8, Radar 16; 31 shows all) and are the same in every game; a mask written before the Radar switch (`message_filter_kinds` 4) shows radar messages when it shows combat ones.
 
 Two quick clicks on a message that has a place (the unit it is about, or a point) close the Reports screen and center the map on the unit if it is alive and you can see it, else on the point; a message without a place does nothing more than the click always did. A single click selects a message, a second, slower click on the selected message (or Done with a message selected) closes the screen and selects its unit as before. With the switch off the Messages tab is the one of the original game.
+
+### Lead change messages
+
+With Lead change messages (`lead_change_messages`, Displays, Panels, reports, on by default; #265) the "Begin turn"
+message of your turn adds a line when the lead passes between you and the computer players, counted as the Score tab of
+the Reports screen counts it: working eco-spheres, and points. "Green Team takes the lead in eco-spheres: 11 against
+your 10." when the best computer player pulls ahead of you, "You take the lead in score: 120 against 115 (Green Team)."
+when you get ahead of every computer player. A tie is not a change of lead, and the computer players are compared with
+you only, not with each other. The first turn of a game, and the first after a load, only takes note of who leads.
 
 ### Under attack marks
 
@@ -1469,7 +1480,7 @@ One key press collects what is needed to reproduce a bug. The key is F12 by defa
 page of the Keys dialog, `hotkey_bug_report`, None switches it off); it acts once for every press, not while it is held,
 and works during a game on the map, also while the computer players play (then without `game.dta`: press it again in
 your turn for a save).
-With Mark and describe bug reports (`bug_report_marking`, Displays, Warnings, on by default; not in network games) the
+With Mark bug reports (`bug_report_marking`, Displays, Warnings, on by default; not in network games) the
 key first stops the game, and a yellow note at the top of the map says what to do: a click on a unit marks it (yellow
 frame, a 2x2 building as a whole), a click on an empty square marks the square (red cross), Shift + click marks the
 square under a unit, and a click again takes a mark off. Enter goes on to a dialog for a description (five lines that

@@ -300,8 +300,12 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
   machine, also in hot seat games; not in test games with computer players only.
 - **Start site info** (#130): the map size and the distances to the edges on the landing site screen.
 - **Reports screen** (#182, #192): opens on the tab you used last, and keeps the unit filter check boxes, in the save.
-- **Message log filter** (#113): the Messages tab has a switch for each kind of message (Combat, Production, Chat, Other)
-  and a double click on a message centres the map on it.
+- **Message log filter** (#113, #264): the Messages tab has a switch for each kind of message (Combat, Radar, Production,
+  Chat, Other; Radar holds the enemies spotted, Combat the attacks, kills and losses) and a double click on a message
+  centres the map on it. Going straight from Messages to Score no longer leaves bits of the switches over the team
+  lines (bug report 033, #263).
+- **Lead change messages** (#265, on by default): the Begin turn message says when a computer player pulls ahead of you
+  in working eco-spheres or points, or when you get ahead of all of them.
 - **Message turns** (#206): a first column on the Messages tab gives the turn of each message (kept in saves).
 
 ### Warnings
@@ -360,7 +364,7 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
   - the logs and the settings;
   - an `info.txt`.
 
-  It also works during computer turns. With Mark and describe bug reports (#279, Displays, Warnings, on by default; not
+  It also works during computer turns. With Mark bug reports (#279, Displays, Warnings, on by default; not
   in network games) the key first stops the game: clicks on the map mark units (yellow frame) and squares (red cross,
   Shift + click for the square under a unit), Enter goes on to a dialog for a description of up to five lines, Esc or
   Cancel drops the report. The marked units and squares (with ids, hits and orders, and what stands on the squares) and

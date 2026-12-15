@@ -24,7 +24,11 @@
 MessageKind MessageKinds_Derive(bool chat_icon, bool complex_icon, bool is_alert, bool unit_is_hostile,
                                 bool unit_is_destroyed) {
     if (is_alert) {
-        return (unit_is_hostile || unit_is_destroyed) ? MESSAGE_KIND_COMBAT : MESSAGE_KIND_OTHER;
+        if (unit_is_destroyed) {
+            return MESSAGE_KIND_COMBAT;
+        }
+
+        return unit_is_hostile ? MESSAGE_KIND_RADAR : MESSAGE_KIND_OTHER;
     }
 
     if (chat_icon) {
@@ -38,8 +42,22 @@ MessageKind MessageKinds_Derive(bool chat_icon, bool complex_icon, bool is_alert
     return MESSAGE_KIND_OTHER;
 }
 
-uint32_t MessageKinds_Sanitize(int64_t setting_value) {
-    return setting_value < 0 ? MESSAGE_KIND_MASK_ALL : static_cast<uint32_t>(setting_value & MESSAGE_KIND_MASK_ALL);
+uint32_t MessageKinds_Sanitize(int64_t setting_value, int64_t kinds_known) {
+    if (setting_value < 0) {
+        return MESSAGE_KIND_MASK_ALL;
+    }
+
+    uint32_t mask = static_cast<uint32_t>(setting_value & MESSAGE_KIND_MASK_ALL);
+
+    if (kinds_known <= MESSAGE_KIND_RADAR) {
+        mask &= ~(1u << MESSAGE_KIND_RADAR);
+
+        if (mask & (1u << MESSAGE_KIND_COMBAT)) {
+            mask |= 1u << MESSAGE_KIND_RADAR;
+        }
+    }
+
+    return mask;
 }
 
 bool MessageKinds_IsShown(uint32_t mask, MessageKind kind) {

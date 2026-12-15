@@ -30,10 +30,11 @@
  */
 
 enum MessageKind : uint8_t {
-    MESSAGE_KIND_COMBAT, /* under attack, destroyed, captured, disabled, enemy spotted, units reacting to an enemy */
+    MESSAGE_KIND_COMBAT, /* under attack, destroyed, captured, disabled, units reacting to an enemy */
     MESSAGE_KIND_PRODUCTION, /* build orders and estimates, finished clearing, factories re-started */
     MESSAGE_KIND_CHAT,       /* chat texts of the players */
     MESSAGE_KIND_OTHER,      /* everything else */
+    MESSAGE_KIND_RADAR,      /* enemy units spotted, that come into radar or scan range (item 264) */
     MESSAGE_KIND_COUNT,
     MESSAGE_KIND_DERIVE = MESSAGE_KIND_COUNT /* not a kind: let the entry derive it from what it holds */
 };
@@ -41,16 +42,24 @@ enum MessageKind : uint8_t {
 /* every kind shown, the default of the filter */
 inline constexpr uint32_t MESSAGE_KIND_MASK_ALL = (1u << MESSAGE_KIND_COUNT) - 1;
 
+/* the order of the switches on the Messages tab */
+inline constexpr MessageKind MESSAGE_KIND_DISPLAY_ORDER[MESSAGE_KIND_COUNT] = {
+    MESSAGE_KIND_COMBAT, MESSAGE_KIND_RADAR, MESSAGE_KIND_PRODUCTION, MESSAGE_KIND_CHAT, MESSAGE_KIND_OTHER};
+
 /* The kind of an entry from what it holds, which is all there is for an entry loaded from a save (the kind a message
  * had when it was written is only kept in memory). A chat text has the chat icon, the production messages without a
- * position the complex icon. An alert (an entry with a unit and a position) of an enemy unit or of a unit that is gone
- * is combat; the other alerts are told apart only while the game runs, here they are other.
+ * position the complex icon. An alert (an entry with a unit and a position) of an enemy unit that is still there is
+ * radar (the enemy was spotted), of a unit that is gone combat; the other alerts are told apart only while the game
+ * runs, here they are other.
  */
 [[nodiscard]] MessageKind MessageKinds_Derive(bool chat_icon, bool complex_icon, bool is_alert, bool unit_is_hostile,
                                               bool unit_is_destroyed);
 
-/* the mask as kept in the setting, bits that name no kind removed */
-[[nodiscard]] uint32_t MessageKinds_Sanitize(int64_t setting_value);
+/* The mask as kept in the setting, bits that name no kind removed. \p kinds_known is the number of kinds when the
+ * setting was written: a mask from before the Radar kind (4 kinds) shows radar messages when it shows combat ones,
+ * which held them then.
+ */
+[[nodiscard]] uint32_t MessageKinds_Sanitize(int64_t setting_value, int64_t kinds_known = MESSAGE_KIND_COUNT);
 
 [[nodiscard]] bool MessageKinds_IsShown(uint32_t mask, MessageKind kind);
 

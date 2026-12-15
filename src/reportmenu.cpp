@@ -422,9 +422,12 @@ ReportMenu::ReportMenu() : Window(REP_FRME, GameManager_GetDialogWindowCenterMod
     row_counts[3] = row_counts[2];
 
     message_filter_enabled = ResourceManager_GetSettings()->GetNumericValue("message_filter", 1) != 0;
-    message_kind_mask = message_filter_enabled ? MessageKinds_Sanitize(ResourceManager_GetSettings()->GetNumericValue(
-                                                     "message_filter_mask", MESSAGE_KIND_MASK_ALL))
-                                               : MESSAGE_KIND_MASK_ALL;
+    message_kind_mask = message_filter_enabled
+                            ? MessageKinds_Sanitize(
+                                  ResourceManager_GetSettings()->GetNumericValue("message_filter_mask",
+                                                                                 MESSAGE_KIND_MASK_ALL),
+                                  ResourceManager_GetSettings()->GetNumericValue("message_filter_kinds", 4))
+                            : MESSAGE_KIND_MASK_ALL;
     message_bar_height = message_filter_enabled ? 2 * Text_GetHeight() : 0;
     message_click_entry = nullptr;
     message_click_time = 0;
@@ -2106,12 +2109,19 @@ void ReportMenu::SelectMessage(Point point) {
     }
 }
 
-/* the place of the switch of a kind in the row above the lines, in the coordinates of the window */
+/* the label of the switch of a kind, by the number of the kind */
+static const char* ReportMenu_GetMessageKindLabel(int32_t kind) {
+    const char* const labels[MESSAGE_KIND_COUNT] = {_(de77), _(de78), _(de79), _(de7a), _(e293)};
+
+    return kind >= 0 && kind < MESSAGE_KIND_COUNT ? labels[kind] : "";
+}
+
+/* the place of the switch of a kind in the row above the lines, in the coordinates of the window: the switches in the
+ * order of MESSAGE_KIND_DISPLAY_ORDER, spread over the width of the report (item 264)
+ */
 bool ReportMenu::GetMessageFilterRect(int32_t kind, Rect* bounds) {
-    const ResourceID icon = (message_kind_mask & (1u << kind)) ? CHECKED : UNCHKED;
     const struct ImageSimpleHeader* sprite =
-        reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(icon));
-    const char* const labels[MESSAGE_KIND_COUNT] = {_(de77), _(de78), _(de79), _(de7a)};
+        reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(UNCHKED));
 
     if (!sprite) {
         return false;
@@ -2119,19 +2129,34 @@ bool ReportMenu::GetMessageFilterRect(int32_t kind, Rect* bounds) {
 
     Text_SetFont(GNW_TEXT_FONT_5);
 
-    const int32_t x = report_screen_image->GetULX() + 8 + kind * 110;
+    int32_t widths[MESSAGE_KIND_COUNT];
+    int32_t total = 0;
+
+    for (int32_t slot = 0; slot < MESSAGE_KIND_COUNT; ++slot) {
+        widths[slot] = sprite->width + 5 + Text_GetWidth(ReportMenu_GetMessageKindLabel(MESSAGE_KIND_DISPLAY_ORDER[slot]));
+        total += widths[slot];
+    }
+
+    const int32_t room = report_screen_image->GetWidth() - 16;
+    const int32_t gap = std::max(6, (room - total) / (MESSAGE_KIND_COUNT - 1));
+    int32_t x = report_screen_image->GetULX() + 8;
     const int32_t y = report_screen_image->GetULY() + 4;
 
-    rect_init(bounds, x, y, x + sprite->width + 5 + Text_GetWidth(labels[kind]),
-              y + std::max<int32_t>(sprite->height, 14));
+    for (int32_t slot = 0; slot < MESSAGE_KIND_COUNT; ++slot) {
+        if (MESSAGE_KIND_DISPLAY_ORDER[slot] == kind) {
+            rect_init(bounds, x, y, x + widths[slot], y + std::max<int32_t>(sprite->height, 14));
 
-    return true;
+            return true;
+        }
+
+        x += widths[slot] + gap;
+    }
+
+    return false;
 }
 
 /* the labels of the switches, the switches are buttons of their own, and the line under them */
 void ReportMenu::DrawMessageFilter(WindowInfo* window) {
-    const char* const labels[MESSAGE_KIND_COUNT] = {_(de77), _(de78), _(de79), _(de7a)};
-
     Text_SetFont(GNW_TEXT_FONT_5);
 
     for (int32_t kind = 0; kind < MESSAGE_KIND_COUNT; ++kind) {
@@ -2142,7 +2167,8 @@ void ReportMenu::DrawMessageFilter(WindowInfo* window) {
                 reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(UNCHKED));
 
             Text_Blit(&window->buffer[(bounds.ulx + sprite->width + 5) + (bounds.uly + 2) * window->width],
-                      labels[kind], bounds.lrx - bounds.ulx - sprite->width - 5, window->width, 0xA2);
+                      ReportMenu_GetMessageKindLabel(kind), bounds.lrx - bounds.ulx - sprite->width - 5, window->width,
+                      0xA2);
         }
     }
 
@@ -2164,6 +2190,7 @@ void ReportMenu::SetMessageKind(ButtonID bid, bool shown) {
             }
 
             ResourceManager_GetSettings()->SetNumericValue("message_filter_mask", message_kind_mask);
+            ResourceManager_GetSettings()->SetNumericValue("message_filter_kinds", MESSAGE_KIND_COUNT);
 
             InitMessages();
             Draw(true);
@@ -2235,6 +2262,19 @@ void ReportMenu::Draw(bool draw_to_screen) {
     FillWindowInfo(&window);
 
     report_screen_image->Write(&window);
+
+    /* bug report 033: a switch that goes from shown to hidden paints its hidden image (the empty report) once, which
+     * has to happen before the report of the new tab is drawn, not over it
+     */
+    if (!message_filter_enabled || radio_button_index != REPORT_TYPE_MESSAGES) {
+        for (auto* kind_button : button_message_kinds) {
+            if (kind_button && kind_button->IsEnabled()) {
+                kind_button->Disable(false);
+            }
+        }
+
+        report_screen_image->Write(&window);
+    }
 
     switch (radio_button_index) {
         case REPORT_TYPE_UNITS: {

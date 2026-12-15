@@ -16594,12 +16594,12 @@
 			"ru-RU": "Отчёт об ошибке отменён."
 		},
 		"e291": {
-			"en-US": "Mark and describe bug reports",
-			"fr-FR": "Marquer et décrire les rapports",
-			"de-DE": "Fehlerberichte markieren und beschreiben",
-			"it-IT": "Segna e descrivi le segnalazioni",
-			"es-ES": "Marcar y describir informes",
-			"ru-RU": "Отметки и описание в отчётах"
+			"en-US": "Mark bug reports",
+			"fr-FR": "Marquer les rapports",
+			"de-DE": "Berichte markieren",
+			"it-IT": "Segna segnalazioni",
+			"es-ES": "Marcar informes",
+			"ru-RU": "Метки в отчётах"
 		},
 		"e292": {
 			"en-US": "The Bug report key stops the game until the report is saved: click units and squares on the map to mark them, then type a description. Both go into info.txt, the map with the marks into marks.bmp. Off, the key saves the report at once. Not in network games.",
@@ -16608,6 +16608,62 @@
 			"it-IT": "Il tasto Segnalazione errore ferma il gioco finché la segnalazione non è salvata: clicca su unità e caselle della mappa per segnarle, poi scrivi una descrizione. Entrambe finiscono in info.txt, la mappa con i segni in marks.bmp. Disattivato, il tasto salva subito la segnalazione. Non nelle partite in rete.",
 			"es-ES": "La tecla Informe de error detiene el juego hasta guardar el informe: haga clic en unidades y casillas del mapa para marcarlas y luego escriba una descripción. Ambas van a info.txt, el mapa con las marcas a marks.bmp. Desactivado, la tecla guarda el informe al momento. No en partidas en red.",
 			"ru-RU": "Клавиша отчёта об ошибке останавливает игру, пока отчёт не сохранён: щёлкайте по юнитам и клеткам карты, чтобы отметить их, затем введите описание. Всё это попадает в info.txt, карта с метками — в marks.bmp. Если выключено, клавиша сразу сохраняет отчёт. Не в сетевых играх."
+		},
+		"e293": {
+			"en-US": "Radar",
+			"fr-FR": "Radar",
+			"de-DE": "Radar",
+			"it-IT": "Radar",
+			"es-ES": "Radar",
+			"ru-RU": "Радар"
+		},
+		"e294": {
+			"en-US": "%s takes the lead in eco-spheres: %i against your %i.",
+			"fr-FR": "%s prend la tête en écosphères : %i contre vos %i.",
+			"de-DE": "%s übernimmt die Führung bei Öko-Sphären: %i gegen Ihre %i.",
+			"it-IT": "%s passa in testa per eco-sfere: %i contro le tue %i.",
+			"es-ES": "%s toma la delantera en ecoesferas: %i contra sus %i.",
+			"ru-RU": "%s выходит вперёд по экосферам: %i против ваших %i."
+		},
+		"e295": {
+			"en-US": "%s takes the lead in score: %i against your %i.",
+			"fr-FR": "%s prend la tête au score : %i contre vos %i.",
+			"de-DE": "%s übernimmt die Führung bei den Punkten: %i gegen Ihre %i.",
+			"it-IT": "%s passa in testa nel punteggio: %i contro i tuoi %i.",
+			"es-ES": "%s toma la delantera en puntos: %i contra sus %i.",
+			"ru-RU": "%s выходит вперёд по очкам: %i против ваших %i."
+		},
+		"e296": {
+			"en-US": "You take the lead in eco-spheres: %i against %i (%s).",
+			"fr-FR": "Vous prenez la tête en écosphères : %i contre %i (%s).",
+			"de-DE": "Sie übernehmen die Führung bei Öko-Sphären: %i gegen %i (%s).",
+			"it-IT": "Passi in testa per eco-sfere: %i contro %i (%s).",
+			"es-ES": "Toma la delantera en ecoesferas: %i contra %i (%s).",
+			"ru-RU": "Вы выходите вперёд по экосферам: %i против %i (%s)."
+		},
+		"e297": {
+			"en-US": "You take the lead in score: %i against %i (%s).",
+			"fr-FR": "Vous prenez la tête au score : %i contre %i (%s).",
+			"de-DE": "Sie übernehmen die Führung bei den Punkten: %i gegen %i (%s).",
+			"it-IT": "Passi in testa nel punteggio: %i contro %i (%s).",
+			"es-ES": "Toma la delantera en puntos: %i contra %i (%s).",
+			"ru-RU": "Вы выходите вперёд по очкам: %i против %i (%s)."
+		},
+		"e298": {
+			"en-US": "Lead change messages",
+			"fr-FR": "Messages de changement de tête",
+			"de-DE": "Meldungen zum Führungswechsel",
+			"it-IT": "Messaggi di cambio di testa",
+			"es-ES": "Mensajes de cambio de líder",
+			"ru-RU": "Сообщения о смене лидера"
+		},
+		"e299": {
+			"en-US": "The Begin turn message says when a computer player pulls ahead of you in working eco-spheres or in points, and when you get ahead of every computer player, with the totals of the Score tab of the Reports.",
+			"fr-FR": "Le message de début de tour indique quand un joueur ordinateur vous dépasse en écosphères actives ou en points, et quand vous passez devant tous les joueurs ordinateur, avec les totaux de l'onglet Score des Rapports.",
+			"de-DE": "Die Rundenbeginn-Meldung sagt, wann ein Computerspieler Sie bei arbeitenden Öko-Sphären oder Punkten überholt und wann Sie vor allen Computerspielern liegen, mit den Summen der Punkte-Seite der Berichte.",
+			"it-IT": "Il messaggio di inizio turno dice quando un giocatore del computer ti supera in eco-sfere attive o in punti, e quando tu superi tutti i giocatori del computer, con i totali della scheda Punteggio dei Rapporti.",
+			"es-ES": "El mensaje de inicio de turno dice cuándo un jugador del ordenador le adelanta en ecoesferas activas o en puntos, y cuándo usted adelanta a todos los jugadores del ordenador, con los totales de la pestaña Puntuación de los Informes.",
+			"ru-RU": "Сообщение о начале хода говорит, когда компьютерный игрок обгоняет вас по работающим экосферам или очкам и когда вы обгоняете всех компьютерных игроков, по итогам вкладки «Счёт» в отчётах."
 		},
 		"e246": {
 			"en-US": "%s: %i units set to %s.",

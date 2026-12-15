@@ -29,8 +29,9 @@ TEST(MessageKinds, DeriveFromWhatAnEntryHolds) {
     EXPECT_EQ(MessageKinds_Derive(false, true, false, false, false), MESSAGE_KIND_PRODUCTION);
     EXPECT_EQ(MessageKinds_Derive(false, false, false, false, false), MESSAGE_KIND_OTHER);
 
-    /* an alert of an enemy unit or of a unit that is gone is combat, any other alert is other */
-    EXPECT_EQ(MessageKinds_Derive(false, false, true, true, false), MESSAGE_KIND_COMBAT);
+    /* an alert of an enemy unit is radar (spotted), of a unit that is gone combat, any other alert is other */
+    EXPECT_EQ(MessageKinds_Derive(false, false, true, true, false), MESSAGE_KIND_RADAR);
+    EXPECT_EQ(MessageKinds_Derive(false, false, true, true, true), MESSAGE_KIND_COMBAT);
     EXPECT_EQ(MessageKinds_Derive(false, false, true, false, true), MESSAGE_KIND_COMBAT);
     EXPECT_EQ(MessageKinds_Derive(false, false, true, false, false), MESSAGE_KIND_OTHER);
 }
@@ -38,7 +39,7 @@ TEST(MessageKinds, DeriveFromWhatAnEntryHolds) {
 TEST(MessageKinds, MaskBits) {
     uint32_t mask = MESSAGE_KIND_MASK_ALL;
 
-    EXPECT_EQ(mask, 0xFu);
+    EXPECT_EQ(mask, 0x1Fu);
 
     for (int32_t kind = 0; kind < MESSAGE_KIND_COUNT; ++kind) {
         EXPECT_TRUE(MessageKinds_IsShown(mask, static_cast<MessageKind>(kind)));
@@ -55,9 +56,19 @@ TEST(MessageKinds, MaskBits) {
 }
 
 TEST(MessageKinds, SanitizeTheSetting) {
-    EXPECT_EQ(MessageKinds_Sanitize(15), MESSAGE_KIND_MASK_ALL);
+    EXPECT_EQ(MessageKinds_Sanitize(31), MESSAGE_KIND_MASK_ALL);
     EXPECT_EQ(MessageKinds_Sanitize(5), 5u);
     EXPECT_EQ(MessageKinds_Sanitize(0), 0u);
     EXPECT_EQ(MessageKinds_Sanitize(0xFF), MESSAGE_KIND_MASK_ALL);
     EXPECT_EQ(MessageKinds_Sanitize(-1), MESSAGE_KIND_MASK_ALL);
+}
+
+TEST(MessageKinds, SanitizeAMaskFromBeforeRadar) {
+    /* the 4 kinds of before: radar goes with combat, which held the spotted enemies */
+    EXPECT_EQ(MessageKinds_Sanitize(15, 4), MESSAGE_KIND_MASK_ALL);
+    EXPECT_EQ(MessageKinds_Sanitize(14, 4), 14u);
+    EXPECT_EQ(MessageKinds_Sanitize(1, 4), 1u | (1u << MESSAGE_KIND_RADAR));
+    /* a written mask of 5 kinds is taken as it is */
+    EXPECT_EQ(MessageKinds_Sanitize(1, 5), 1u);
+    EXPECT_EQ(MessageKinds_Sanitize(16, 5), 16u);
 }

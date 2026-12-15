@@ -48,6 +48,7 @@ add_executable(
     ../src/randommap.cpp
     bugreportfolder.cpp
     ../src/bugreportfolder.cpp
+    leadalerts.cpp
     scoutmap.cpp
     ../src/scoutmap.cpp
     automovetime.cpp

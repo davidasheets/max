@@ -198,7 +198,7 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - Open lead for later: the explore task's requests are not built (priority of its TaskObtainUnits/TaskCreateUnit,
   the light vehicle plant busy); p232_keep is the test to rerun.
 
-## 6. Open items (ROADMAP "Planned work sets"); next in the planned AI order: 193, then Set P; player-only Sets AC, AE safe anytime; AI sets AH, P, Q, R need AI_VERSION raises
+## 6. Open items (ROADMAP "Planned work sets"); next in the planned AI order: 193, then Set P; player-only Set AC safe anytime; AI sets AH, P, Q, R need AI_VERSION raises
 
 - **272 (done 2026-12-13, bug reports 051/052/053):** post-load crash at `0x10` in `SpottedUnit::GetLastPosition` from
   `TaskKillUnit::FindClosestCombatUnit` when `TransporterMap::Search` -> `AiPlayer::UpdateThreatModel` ran `BeginTurn` ->
@@ -270,11 +270,12 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
   constructor series over a 2x2 road (bug 060, the series passes over covered sites), frames of the line being drawn.
 - **243 follow-up (2026-12-14, done):** number keys (alone, Shift, Alt, Ctrl) as build hotkeys; a set one is taken
   before the control groups and the unit menu buttons.
-- **Set AE (Reports, message filters & lead-change alerts, player-only):**
-  - **263 (bug report 033)** `Messages` -> `Score` checkbox display artifact over Red/Green text.
-  - **264** narrow `Combat` message filter to attacks/kills/losses and add `"Radar"` checkbox for radar sightings.
-  - **265** switchable #1 lead-change messages for actual total eco-spheres and score (AI overtakes player & player
-    takes #1 lead).
+- **Set AE (Reports, message filters & lead-change alerts, player-only): done 2026-12-14.** 263: reportmenu.cpp
+  `Draw` hides the filter switches before drawing another tab. 264: `MESSAGE_KIND_RADAR` (bit 16, display order in
+  `MESSAGE_KIND_DISPLAY_ORDER`), enemy spotted (NotifyEvent 0) is Radar; `message_filter_kinds` marks masks written
+  with 5 kinds. 265: leadalerts.cpp, lines in the Begin turn message (`GameManager_ReportNewUnitsMessage`), setting
+  `lead_change_messages`; state not saved (first turn after a load only takes note). Tried in a game.
+  Also renamed the Set AF setting label to "Mark bug reports" (the long one was cut off).
 - **Set AF (Bug report tools, player-only): done 2026-12-14.**
   - **278** bugreportmenu.cpp, opened by the Reports button (key 1027) of the Load screen, which takes its slots and
     buttons down meanwhile (`SaveSlot::Deinit` may now run twice). List, Screen/Marked/Info/Log/Settings views,

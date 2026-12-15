@@ -35,6 +35,7 @@
 #include "autounits.hpp"
 #include "behaviordefaults.hpp"
 #include "ignoredunits.hpp"
+#include "leadalerts.hpp"
 #include "lineunits.hpp"
 #include "buildingsets.hpp"
 #include "constructorblocks.hpp"
@@ -652,6 +653,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         AutoHistory_Clear();
         Follow_Clear();
         TurnSummary_Clear();
+        LeadAlerts_Clear();
         MaxMaterial_Clear();
         ResearchMenu_ClearRespreadPending();
         ControlGroups_Clear();
@@ -795,6 +797,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
 
         } else {
             TurnSummary_Clear();
+            LeadAlerts_Clear();
         }
 
         if (extensions.contains("max_material")) {
@@ -923,6 +926,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         AutoHistory_Clear();
         Follow_Clear();
         TurnSummary_Clear();
+        LeadAlerts_Clear();
         MaxMaterial_Clear();
         ResearchMenu_ClearRespreadPending();
         ControlGroups_Clear();

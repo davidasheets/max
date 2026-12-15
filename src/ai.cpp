@@ -41,6 +41,7 @@
 #include "autounits.hpp"
 #include "behaviordefaults.hpp"
 #include "ignoredunits.hpp"
+#include "leadalerts.hpp"
 #include "lineunits.hpp"
 #include "buildmenu.hpp"
 #include "buildingsets.hpp"
@@ -537,6 +538,7 @@ void Ai_Init() {
     ReportMenu_ClearState();
     /* the turn overview of an earlier game in this session must not show in a new one (item 57) */
     TurnSummary_Clear();
+    LeadAlerts_Clear();
 
     TaskManager.Clear();
 

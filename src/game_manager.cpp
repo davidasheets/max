@@ -39,6 +39,7 @@
 #include "attackmarkers.hpp"
 #include "combatcycle.hpp"
 #include "ignoredunits.hpp"
+#include "leadalerts.hpp"
 #include "lineunits.hpp"
 #include "autohistory.hpp"
 #include "autoplay.hpp"
@@ -603,7 +604,7 @@ static void GameManager_DrawUnitStatusMessage(UnitInfo* unit);
 static void GameManager_MenuDeinitDisplayControls();
 static void GameManager_SpawnNewUnits(uint16_t team, SmartList<UnitInfo>* units, uint32_t* counts);
 static char* GameManager_PrependMessageChunk(const char* chunk, char* message);
-static void GameManager_ReportNewUnitsMessage(uint32_t* counts);
+static void GameManager_ReportNewUnitsMessage(uint32_t* counts, const std::string& lead_text);
 static void GameManager_DrawProximityZones();
 static int32_t GameManager_UpdateProximityState(uint16_t team);
 static UnitInfo* GameManager_GetFirstRelevantUnit(uint16_t team);
@@ -5710,7 +5711,9 @@ void GameManager_NotifyEvent(UnitInfo* unit, int32_t event) {
         Text_AppendUtf8(text, _(c719), sizeof(text));
     }
 
-    MessageManager_DrawMessage(text, MESSAGE_BOX_NOTICE, unit, GameManager_SpottedEnemyPosition, MESSAGE_KIND_COMBAT);
+    /* item 264: an enemy that comes into sight is radar, the rest of these events combat */
+    MessageManager_DrawMessage(text, MESSAGE_BOX_NOTICE, unit, GameManager_SpottedEnemyPosition,
+                               event == 0 ? MESSAGE_KIND_RADAR : MESSAGE_KIND_COMBAT);
 
     if (resource_id1 != INVALID_ID) {
         ResourceManager_GetSoundManager().PlayVoice(resource_id1, resource_id2);
@@ -14773,7 +14776,7 @@ char* GameManager_PrependMessageChunk(const char* chunk, char* message) {
     return message;
 }
 
-void GameManager_ReportNewUnitsMessage(uint32_t* counts) {
+void GameManager_ReportNewUnitsMessage(uint32_t* counts, const std::string& lead_text) {
     const char* const GameManager_EventStrings_NewSingular[] = {_(c64e), _(8d3e), _(9df3)};
     const char* const GameManager_EventStrings_NewPlural[] = {_(5e9c), _(6fe5), _(2488)};
     uint32_t unit_count = 0;
@@ -14850,6 +14853,24 @@ void GameManager_ReportNewUnitsMessage(uint32_t* counts) {
 
     GameManager_PrependMessageChunk(chunk, message);
 
+    /* the lead in eco-spheres or score changed hands (item 265) */
+    if (!lead_text.empty()) {
+        const size_t length = strlen(message);
+
+        if (length > 0 && message[length - 1] != '\n') {
+            Text_AppendUtf8(message, "\n", sizeof(message));
+        }
+
+        Text_AppendUtf8(message, lead_text.c_str(), sizeof(message));
+
+        /* no empty line at the end of the box */
+        const size_t end = strlen(message);
+
+        if (end > 0 && message[end - 1] == '\n') {
+            message[end - 1] = '\0';
+        }
+    }
+
     MessageManager_DrawMessage(message, MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS, false, true);
 }
 
@@ -14876,7 +14897,7 @@ void GameManager_ProgressBuildState(uint16_t team) {
     GameManager_SpawnNewUnits(team, &UnitsManager_MobileAirUnits, unit_counters);
 
     if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_PLAYER || GameManager_PlayerTeam == team) {
-        GameManager_ReportNewUnitsMessage(unit_counters);
+        GameManager_ReportNewUnitsMessage(unit_counters, LeadAlerts_CheckTurnStart(team));
     }
 
     const auto& complexes = UnitsManager_TeamInfo[team].team_units->GetComplexes();
