@@ -486,7 +486,10 @@ damaged own unit it can reach, a building, a land or sea unit, or an aircraft th
 the unit it heads for is claimed, so several repair units on Auto do not pick the same one. With "Repair units upgrade"
 on it also drives to the nearest own unit that can be upgraded and upgrades it from its cargo, for the same price as
 the Upgrade button. When its cargo is empty, or the next job needs more material than it holds, it drives to the
-nearest complex that has raw material, takes what it needs and goes on. With nothing to do, or no complex it can
+nearest complex that has raw material, takes what it needs and goes on. It also tops up first when a nearer job waits
+for material and the complex is nearer than the next job it can still pay, or its cargo is below a quarter (#294): an
+upgrade costs a quarter of the unit's build cost, rounded down, so an Infantry upgrade costs nothing, and without this
+rule a repair unit with 1 material drove from one free upgrade to the next while the jobs around it waited. With nothing to do, or no complex it can
 reach, it waits where it is, stays on Auto and tries again every turn. The unit info window shows "Auto repairing",
 "Auto upgrading" or "Auto repair+upgrade".
 

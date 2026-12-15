@@ -118,6 +118,12 @@ bool AutoUnits_AbandonJobInDanger(UnitInfo* unit);
  */
 bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, ResourceID access_type, const char* label);
 
+/* The approximate distance (Access_GetApproximateDistance) from \p unit to the nearest building of a complex of its team
+ * that has material to give, as AutoUnits_RefillFromComplex looks for them; -1 if there is none (item 284 follow-up:
+ * auto repair units top up before driving past jobs their cargo cannot pay).
+ */
+[[nodiscard]] int32_t AutoUnits_GetRefillDistance(UnitInfo* unit);
+
 /* ---- item 54: work areas of auto units ---- */
 
 /* the auto work of the unit is restricted to a rectangle */

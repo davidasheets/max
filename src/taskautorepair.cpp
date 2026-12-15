@@ -568,6 +568,13 @@ bool TaskAutoRepair::PickJob(bool& material_needed) {
 
     std::unique_ptr<TransporterMap> map;
 
+    /* refill earlier (David 2026-12-15): a nearer job waits for material and either a complex is nearer than the job
+     * the cargo can still pay or the cargo is below a quarter, so the unit tops up first instead of driving on with a
+     * few materials (an infantry upgrade costs nothing, and such cheap jobs kept units with 1 material away from the
+     * jobs around them); not when a refill failed this turn
+     */
+    int32_t refill_distance = -2;
+
     for (const auto& candidate : candidates) {
         UnitInfo* const unit2 = candidate.unit2;
 
@@ -602,6 +609,22 @@ bool TaskAutoRepair::PickJob(bool& material_needed) {
             material_needed = true;
 
             continue;
+        }
+
+        if (material_needed && blocked_turn != GameManager_TurnCounter) {
+            if (refill_distance == -2) {
+                refill_distance = AutoUnits_GetRefillDistance(&*unit);
+            }
+
+            const bool low_cargo = unit->storage * 4 < unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE);
+
+            if (refill_distance >= 0 && (low_cargo || refill_distance < candidate.distance)) {
+                AILOG(log, "Auto repair: a nearer job waits for material, refill before driving to {} at [{},{}].",
+                      ResourceManager_GetUnit(unit2->GetUnitType()).GetSingularName().data(), unit2->grid_x + 1,
+                      unit2->grid_y + 1);
+
+                return false;
+            }
         }
 
         /* a builder at work on a 2x2 site counts as all four squares (item 148) */

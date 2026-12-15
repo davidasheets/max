@@ -228,8 +228,9 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
   `[DUMP]`, `[ENDTURN n]`, `[KILL id]`, `[SPEED id n]`, `[REVEAL]`, `[SAVE n]`, `[LANES (ON)]`. Code in
   debuginspect.cpp/.hpp (debug builds), unitdump.cpp (all builds: bug reports now include `units.csv`), overlay drawing
   in game_manager.cpp, per-unit AI log capture in ailog.cpp. Use them instead of temporary SDL_Log code. `[OSC]` on
-  save 049 showed the player's auto repair units 8145/10155/10317 going back over squares within a turn (not looked
-  into yet).
+  save 049 showed the player's auto repair units 8145/10155/10317 going back over squares within a turn: trips between
+  consecutive jobs, not a bug. Item 294 (done): auto repair refills earlier (a repair unit with 1 material chased free
+  Infantry upgrades, cost = build cost / 4 rounded down = 0, while nearer jobs waited for material).
 - **126 (Set H):** test plan 6 (difficulty ladder, styles, 1,000-game crash sweep, 40 save/load round trips, helpers).
 - **Set U (Behavior panel, sentry & Watch fixes, player-only): done** (235, 236, 255, 259 2026-12-12; 234, 273
   2026-12-14). 234: Shift + click on a mode calls `BehaviorDefaults_ApplyToAll` (units on the map only), new cursor

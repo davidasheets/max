@@ -211,7 +211,8 @@ All are for human players, through an Auto button in the unit's popup menu, and 
   start, so a nearer job wins. This ends supply trucks sitting idle next to a builder that a far truck with no movement
   left had claimed (#257).
 - **Auto repair (#52):** repair units repair the nearest damaged unit. With "Repair units upgrade" on, the Auto sub-menu
-  chooses Repair, Upgrade or Both (#173). They refill at the nearest complex.
+  chooses Repair, Upgrade or Both (#173). They refill at the nearest complex, also before driving past nearer jobs
+  their cargo cannot pay when the complex is nearer or the cargo is below a quarter (#294).
 - **Auto supply (#53):** supply trucks deliver material to builders whose material will not last the item they build.
   An idle truck at half cargo or less fills up at the nearest complex (#257).
 - **Unreachable and busy targets (#177):** auto repair, upgrade and supply units skip a unit they cannot reach and serve

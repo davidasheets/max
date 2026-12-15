@@ -673,6 +673,32 @@ bool AutoUnits_LeaveDanger(UnitInfo* unit) {
     return true;
 }
 
+/* a building of a complex of the unit's team that can give it material */
+static bool AutoUnits_IsRefillBuilding(UnitInfo* building, const UnitInfo* unit) {
+    const Complex* const complex = building->GetComplex();
+
+    return complex && building->team == unit->team && building->hits > 0 && building->GetOrder() != ORDER_CLEAR &&
+           building->GetOrder() != ORDER_DISABLE && complex->material > 0 &&
+           ResourceManager_GetUnit(building->GetUnitType()).GetCargoType() == Unit::CargoType::CARGO_TYPE_RAW;
+}
+
+int32_t AutoUnits_GetRefillDistance(UnitInfo* unit) {
+    int32_t best = -1;
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        if (AutoUnits_IsRefillBuilding(it->Get(), unit)) {
+            const int32_t distance = Access_GetApproximateDistance(it->Get(), unit);
+
+            if (best < 0 || distance < best) {
+                best = distance;
+            }
+        }
+    }
+
+    return best;
+}
+
 bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, ResourceID access_type, const char* label) {
     if (blocked_turn == GameManager_TurnCounter) {
         return false;
@@ -690,10 +716,7 @@ bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, Resource
         UnitInfo* const building = it->Get();
         Complex* const complex = building->GetComplex();
 
-        if (!complex || building->team != unit->team || building->hits <= 0 ||
-            building->GetOrder() == ORDER_CLEAR || building->GetOrder() == ORDER_DISABLE ||
-            complex->material <= 0 ||
-            ResourceManager_GetUnit(building->GetUnitType()).GetCargoType() != Unit::CargoType::CARGO_TYPE_RAW) {
+        if (!AutoUnits_IsRefillBuilding(building, unit)) {
             continue;
         }
 
