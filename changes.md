@@ -543,6 +543,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 > **Upstream handoff status:** The fixes in **Crashes and hangs** and **Game logic** below (excluding items already fixed upstream) were packaged and sent to klei in `klei-bug-fixes.patch` (based on `klei1984/max` `711b3deb`). Any new bug fixes that also apply to upstream `klei1984/max` are recorded separately under **New upstream bug fixes (post-`klei-bug-fixes.patch`)** below.
 
 ### Crashes and hangs
+- Handing a human team to the computer (in the Preferences, or an autoplay run of a save) no longer crashes when one of
+  its builders reports a finished building that is not there any more; the computer leaves that builder alone.
 - *(also fixed upstream: defect 279)* The path search could loop until memory ran out (`std::bad_alloc`); the destination square is not expanded.
 - A builder whose construction site is gone ends its build (logged) instead of crashing (the `SpawnNewUnit` assertion).
 - A computer player ending its turn while the Files menu is open does not crash.
@@ -868,6 +870,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     relative assets, wins, victory points and point leads, the main economy and combat counts, the difference to the
     base arm with standard errors, and how often the computer players' safety nets acted (counted per team in the
     results as `offer_limit_units` and `round_limit_turns`).
+  - Test switches for item 271 (autoplay only, off by default): `expand_mines`, `survey_per_mines`, `mines_first`,
+    `land_mines`, `expand_queue`, `expand_low` (docs/plans/set-r-economy.md); metric `constructors_idle`. Test plan 9
+    (`tools/aitest/specs/plan9`, 1 344 games) measures them.
   - `tools/aitest/strategy_by_map.py RESULTS...` (#193): how each strategy did on continent, mixed and island maps, by
     the strategy each team actually played (from the game logs), per game variant. Test plan 8
     (`tools/aitest/specs/plan8`) feeds it: every strategy against three Auto teams on all 24 maps, standard, rich and

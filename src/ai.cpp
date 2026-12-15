@@ -74,6 +74,7 @@
 #include "taskautosupply.hpp"
 #include "taskautosurvey.hpp"
 #include "taskclearzone.hpp"
+#include "taskmanagebuildings.hpp"
 #include "taskfollow.hpp"
 #include "turnsummary.hpp"
 #include "unit.hpp"
@@ -526,6 +527,7 @@ void Ai_Init() {
     AutoRepair_Clear();
     AutoSupply_Clear();
     TaskClearZone_ClearRecords();
+    TaskManageBuildings_ClearMineSiteRecords();
     AutoScout_Clear();
     AutoUnits_AreaClear();
     AutoHistory_Clear();

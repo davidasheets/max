@@ -76,6 +76,18 @@ enum AutoplaySwitch : int32_t {
     /* Stage 1 (#167): map-aware smart strategy selection & threat-weighted counter-building */
     AUTOPLAY_SWITCH_SMART_STRATEGY,
     AUTOPLAY_SWITCH_COUNTER_BUILD,
+    /* item 271: waiting mines planned beyond the needs while builders are free (0 off) */
+    AUTOPLAY_SWITCH_EXPAND_MINES,
+    /* item 271: one more surveyor per this many mines, and one more while mine sites are short (0 off) */
+    AUTOPLAY_SWITCH_SURVEY_PER_MINES,
+    /* item 271: mines below the minimum go before the other building jobs (0 off) */
+    AUTOPLAY_SWITCH_MINES_FIRST,
+    /* item 271: mine sites on water rank after land sites (0 off) */
+    AUTOPLAY_SWITCH_LAND_MINES,
+    /* item 271: mines beyond the needs wait for a builder instead of being dropped when every builder has jobs */
+    AUTOPLAY_SWITCH_EXPAND_QUEUE,
+    /* item 271: mines beyond the needs at the frontier mining tier instead of the tier of other mines */
+    AUTOPLAY_SWITCH_EXPAND_LOW,
     AUTOPLAY_SWITCH_COUNT
 };
 

@@ -29,6 +29,7 @@
 #include "resource_manager.hpp"
 #include "surveycoordination.hpp"
 #include "task_manager.hpp"
+#include "taskmanagebuildings.hpp"
 #include "taskmove.hpp"
 #include "taskobtainunits.hpp"
 #include "units_manager.hpp"
@@ -247,7 +248,30 @@ void TaskSurvey::RemoveUnit(UnitInfo& unit) {
     TaskAbstractSearch::RemoveUnit(unit);
 }
 
-int32_t TaskSurvey::GetDesiredUnitCount() const { return AiEconomy_Get(m_team, AI_ECONOMY_SURVEYORS); }
+int32_t TaskSurvey::GetDesiredUnitCount() const {
+    int32_t count = AiEconomy_Get(m_team, AI_ECONOMY_SURVEYORS);
+    const int32_t per_mines = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_SURVEY_PER_MINES, 0);
+
+    /* item 271: the surveyors grow with the mines, one more while no site for a mine is known */
+    if (per_mines > 0) {
+        int32_t mines = 0;
+
+        for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+             ++it) {
+            if ((*it).team == m_team && (*it).GetUnitType() == MININGST) {
+                ++mines;
+            }
+        }
+
+        count = std::max(count, 1 + mines / per_mines);
+
+        if (TaskManageBuildings_IsShortOfMineSites(m_team)) {
+            ++count;
+        }
+    }
+
+    return count;
+}
 
 void TaskSurvey::ObtainUnit() {
     SmartPointer<TaskObtainUnits> obtain_units_task = new (std::nothrow) TaskObtainUnits(this, point);

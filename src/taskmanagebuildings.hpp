@@ -38,6 +38,8 @@ class TaskManageBuildings : public Task {
     const char* mining_status{"not checked yet"};
     /* a mine for the minimum mines: any site with enough resources, not only those of the material that is short */
     bool mining_for_minimum{false};
+    /* a mine planned to grow the economy beyond the needs (item 271): the wider site rules of a mine for the minimum */
+    bool mining_for_expansion{false};
     /* the assistant for artillery turrets was added (the value Artillery is on and the turret can be built) */
     bool has_artillery_assistant{false};
 
@@ -161,5 +163,9 @@ public:
 
     bool ReconnectBuildings();
 };
+
+/* true while the team found no site for a mine it wanted in the last 5 turns (item 271) */
+bool TaskManageBuildings_IsShortOfMineSites(uint16_t team);
+void TaskManageBuildings_ClearMineSiteRecords();
 
 #endif /* TASKMANAGEBUILDINGS_HPP */

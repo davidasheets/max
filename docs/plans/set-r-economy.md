@@ -1,0 +1,80 @@
+# Set R (items 271, 225): why the computer players stop growing (2026-12-15, AI version 30)
+
+## David's game against three Builder computer players (saves 11-17, map RANDOM_GREEN_7458)
+
+Read by loading each save in autoplay for 2 turns (team counts from the jsonl, unit counts from a state dump).
+
+| turn | team | mines | constructors | engineers | surveyors | factories | research centers | power stations | habitats | map seen |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 70 | David | 25 | 9 | 18 | 4 | 3 | 0 | 7 | 0 | 18% |
+| 70 | AI (3 teams) | 8-11 | 5-8 | 8-11 | 1-2 | 3-6 | 0-1 | 2-3 | 1 | 13-17% |
+| 123 | David | 83 | 17 | 27 | 2 | 10 | 14 | 41 | 10 | 46% |
+| 123 | AI | 18-30 | 10-16 | 16-23 | 1-2 | 8-11 | 4-7 | 6-8 | 1-3 | 20% |
+| 155 | David | 128 | 29 | 41 | 16 | 26 | 84 | 56 | 45 | 63% |
+| 155 | AI | 18-42 | 12-22 | 13-21 | 1-2 | 9-17 | 5-16 | 4-13 | 2-6 | 17-22% |
+
+How David plays: economy first. Few factories until turn 100 and many builders (27 at turn 70 against 16-17); about one
+mine a turn from turn 70; surveyors kept going (16 at turn 155); the material goes into research centers, power and
+habitats, and gold into upgrades (10 500 gold of upgrades by turn 155 against 1 900-2 800). The computer teams build
+armies early (14-28 scouts, rocket and missile launchers) and lose many units (casualties 205-261 by turn 155 against
+David's 24).
+
+The AI economy log (`AI economy: team N turn T`) of the three teams at the saved turns: 33 of 50 lines "other building
+jobs first", 10 "production covers the needs", 5 "mine planned for the minimum", 2 "no known site". From save 12
+played on by the computer for all four teams (8 games to turn 155): "production covers the needs" 946, "mine planned
+for the minimum" 471, "other building jobs first" 160, "no known site" 60.
+
+## Why the AI stops
+
+1. **A mine only for a need.** `TaskManageBuildings::PlanMiningJob` plans a mine when the buildings use more than the
+   mines give (or the team is below its minimum). Nothing plans mines to grow. In new 4-team games (Auto teams, 150
+   start gold) the teams have 5 mines at turn 200.
+2. **Mines on water wait.** Of the planned mines that wait (9-11 at a time in a save 12 run), about half wait for water
+   platforms ("waiting for platform"), for tens of turns; mine sites are ranked by resources only.
+3. **Few constructors.** 5-7 constructors at turn 200 in new games; with "every constructor has enough jobs" a mine is
+   not planned at all.
+4. **Few surveyors, small known area** (1-2 surveyors, 20% of the map seen at turn 155).
+
+## Tests (test switches, autoplay only, off by default)
+
+New switches: `expand_mines` N (mines beyond the needs, up to N waiting), `survey_per_mines` N (one more surveyor per N
+mines, one more while mine sites are short), `mines_first` (mines below the minimum before other building jobs),
+`land_mines` (water sites rank after land sites), `expand_queue` (expansion mines wait for a builder instead of being
+dropped), `expand_low` (expansion mines at the frontier tier, after the factories). New metric `constructors_idle`.
+
+New games, one test team against three Auto (Balanced) teams, 8 maps (GREEN_3, DESERT_6, SNOW_2, CRATER_3, GREEN_1,
+DESERT_4, SNOW_6, CRATER_4), 200 turns; relative assets (team / mean of its game) and points share (1.00 = even):
+
+| arm | games | rel. assets | points share | wins (25% even) | mines | factories | stored raw |
+|---|---|---|---|---|---|---|---|
+| Auto (the base teams of these runs) | all | 0.98-1.03 | 0.98-1.16 | 23-30% | 5.1-5.4 | 9.2-9.8 | 46-65 |
+| Land | 64 | 1.06 ± 0.08 | 1.05 | 27% | 5.9 | 10.2 | 71 |
+| Land + factory spare 6 | 28 | 1.02 ± 0.13 | 0.96 | 25% | 5.2 | 10.1 | 62 |
+| Land + builders 2 | 32 | 1.04 ± 0.12 | 1.07 | 31% | 5.3 | 9.7 | 63 |
+| Expand 5, survey 5, mines first, land | 64 | 1.07 ± 0.10 | **0.62** | 9% | 16.3 | 8.7 | 195 |
+| same + build speed By surplus | 64 | 1.03 ± 0.08 | 0.55 | 9% | 16.8 | 8.8 | 250 |
+| same + factory spare 6 | 32 | 0.92 ± 0.14 | 0.57 | 12% | 13.6 | 7.4 | 102 |
+| Expand 3, survey 6, land + factory spare 6 | 31 | 1.04 ± 0.15 | 0.69 | 16% | 13.0 | 9.3 | 99 |
+| Expand 3, survey 6, land + builders 2 or 3 | 32 | 1.03 ± 0.15 | 0.63 | 12% | 13.0 | 9.2 | 87 |
+
+From save 12 / 13 (all four teams played by the computer, to turn 155, 8 games): mines of the three Builder teams 27.6
+(base) to 38.2 (expand 5 etc.), assets 6 400 against 6 150: no gain.
+
+**Result: more mines alone cost points.** Expansion triples the mines, but with 5-7 constructors the time goes into mines
+instead of eco-spheres (3.8 against 4.9 at turn 200) and factories, and the material piles up (stored raw 4x). The
+points share falls to about 0.6, wins to about 10%. The `builders` economy value did not add constructors in these
+games (same result with 2 and 3). Land sites first is neutral to slightly positive (not significant at 64 games).
+
+## Next (open)
+
+- More constructors first, then more mines: the AI needs builders the way David has them (27 at turn 70). Find why
+  `ai_economy_builders` adds none here (TaskObtainUnits requests for constructors, heavy plant priority).
+- Spend the surplus (item 225): research centers and habitats like David, factories at x2/x4, before mines grow.
+- Eco-spheres stay protected: expansion only while no eco-sphere job waits for a constructor.
+- Test plan 9 (`tools/aitest/specs/plan9`, 1 344 games, 250 turns, all 24 maps) on David's PC measures the switches at
+  scale; `python3 tools/aitest/plan_report.py tools/aitest/specs/plan9`.
+
+## Bug found
+
+Loading save 10 with David's team handed to the computer crashed (`TaskCreate` read the building of a builder that
+reported its building ready but had none). `AiPlayer::BeginTurn` now leaves such a builder alone.

@@ -150,7 +150,7 @@ struct AutoplayTeam {
 const std::array<const char*, AUTOPLAY_SWITCH_COUNT> Autoplay_SwitchNames{
     "no_end_estimate", "reserve",    "constructor_cap",   "idle_ok",     "storage_cap",
     "survey_ring",     "mine_reach", "factory_per_mines", "heavy_plant", "builder_stock",
-    "smart_strategy",  "counter_build"};
+    "smart_strategy",  "counter_build", "expand_mines", "survey_per_mines", "mines_first", "land_mines", "expand_queue", "expand_low"};
 
 struct AutoplayConfig {
     std::string world{"GREEN_3"};
@@ -1320,6 +1320,7 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     int64_t constructors{0};
     int64_t engineers{0};
     int64_t builders_idle{0};
+    int64_t constructors_idle{0};
     int64_t ecospheres{0};
     int64_t ecospheres_off{0};
     int64_t power_short{0};
@@ -1432,6 +1433,10 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
 
             if ((type == CONSTRCT || type == ENGINEER) && (!unit->GetTask() || unit->GetOrder() == ORDER_AWAIT)) {
                 ++builders_idle;
+
+                if (type == CONSTRCT) {
+                    ++constructors_idle;
+                }
             }
 
             /* units on any Auto mode (helpers of a human player), and those that wait for orders without a task */
@@ -1704,6 +1709,7 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     line["constructors"] = constructors;
     line["engineers"] = engineers;
     line["builders_idle"] = builders_idle;
+    line["constructors_idle"] = constructors_idle;
     line["ecospheres"] = ecospheres;
     line["turns_left"] = Task_EstimateTurnsTillMissionEnd();
     line["power_short"] = power_short;

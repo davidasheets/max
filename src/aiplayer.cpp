@@ -2232,7 +2232,11 @@ void AiPlayer::BeginTurn() {
 
             for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
                  it != it_end; ++it) {
-                if ((*it).team == player_team && (*it).GetOrder() == ORDER_BUILD) {
+                /* a builder that reports its building ready but has none (a human player's builder taken over by the
+                 * computer, save of 2026-12-15) would crash the building task: it is left alone
+                 */
+                if ((*it).team == player_team && (*it).GetOrder() == ORDER_BUILD &&
+                    ((*it).GetOrderState() != ORDER_STATE_UNIT_READY || (*it).GetParent())) {
                     AddBuilding(it->Get());
                 }
             }

@@ -11,7 +11,7 @@ items, done and open) and `changes.md` (every change of the fork against the ori
 | Upstream | klei1984/max, merged into max-updates on 2026-12-09 (item 231) |
 | Plans, results write-ups | `docs/plans/` (ROADMAP.md, ai-*.md, batch-*.md), copies of the main ones in the claude.ai Project "MAX game editing" (`claude/*.md`) |
 | Test harness | `tools/aitest/` (README.md describes every script and spec key) |
-| Test specs | `tools/aitest/specs/` (plan1-8, plan228, plan232, evolve, styles*.json) |
+| Test specs | `tools/aitest/specs/` (plan1-9, plan228, plan232, evolve, styles*.json) |
 | Results | `tools/aitest/results/NAME/` on David's PC (report.md, report.csv, one .jsonl per game) |
 | Bundles from Claude | `D:\Games\max-dev\bundles\` (older way of delivering commits) |
 | Dev saves | `D:\Games\max-port-dev` |
@@ -237,7 +237,15 @@ runs it and Claude analyses the results later (read them through the device brid
   but lets long-range turrets creep until its base is in range; answer such turrets), 222 siege task for turret lines
   (with 194b), 223 + 270 attacks judged on local force and scaled as a fraction of enemy military/defense size, 224
   repair before death, 239 (from Set W) hitting units anywhere on a 2x2 site, constructors too.
-- **Set R (next AI set):** 271 (AI mine-expansion & mineral growth upgrade from bug 044 — 130+ player mines vs 29
+- **Set R, 271 investigated 2026-12-15 (docs/plans/set-r-economy.md):** David's saves 11-17 (`D:\Games\max-port-dev`,
+  map `maps\RANDOM_GREEN_7458.WRL`, copy it into the run root's `maps\` and the root's `max-port\maps\` for autoplay
+  loads) read with autoplay `load` + `dump_turn`/`dump_file`. The AI plans mines only for needs, waits on water sites,
+  has 5-7 constructors at turn 200 in new games. Test switches `expand_mines`, `survey_per_mines`, `mines_first`,
+  `land_mines`, `expand_queue`, `expand_low` (off, AI version unchanged, results identical): expansion triples mines
+  but costs points (share 0.6). Next: 225 (constructors first, spend surplus on research/habitats/x2-x4, eco-spheres
+  ahead of extra mines). Test plan 9 for David's PC. Crash fix: `AiPlayer::BeginTurn` skips a builder in UNIT_READY
+  without a parent (save10, human team taken over).
+- **Set R (rest):** 271 (AI mine-expansion & mineral growth upgrade from bug 044 — 130+ player mines vs 29
   Builder / 12-14 Apex/Sovereign — and `save1..save10.dta`), 225 economy bottleneck rules, plus confirming/adding the
   "Evolved" preset. **Set AK:** 226 builder safety, 227 hold rich ground (moved out of R).
 - **Set AJ (Debug and test commands, no AI change): done 2026-12-15**, items 284-293, all in the DEV-NOTES table:

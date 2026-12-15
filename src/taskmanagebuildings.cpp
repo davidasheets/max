@@ -21,6 +21,9 @@
 
 #include "taskmanagebuildings.hpp"
 
+#include <array>
+#include <string_view>
+
 #include "access.hpp"
 #include "accessmap.hpp"
 #include "ai.hpp"
@@ -92,6 +95,16 @@ static constexpr int32_t TaskManageBuildings_ShopSpacing{6};
 static constexpr int32_t TaskManageBuildings_ShopBaseMargin{3};
 
 static bool TaskManageBuildings_IsSiteValuable(Point site, uint16_t team);
+
+/* the turn a team last found no site for a mine it wanted, for the surveyors (item 271) */
+static std::array<int32_t, PLAYER_TEAM_MAX> TaskManageBuildings_NoMineSiteTurn{-100, -100, -100, -100, -100,
+                                                                               -100, -100, -100, -100};
+
+bool TaskManageBuildings_IsShortOfMineSites(uint16_t team) {
+    return team < PLAYER_TEAM_MAX && GameManager_TurnCounter - TaskManageBuildings_NoMineSiteTurn[team] <= 5;
+}
+
+void TaskManageBuildings_ClearMineSiteRecords() { TaskManageBuildings_NoMineSiteTurn.fill(-100); }
 static bool TaskManageBuildings_IsUnitAvailable(uint16_t team, SmartList<UnitInfo>* units, ResourceID unit_type);
 static bool TaskManageBuildings_IsRepairShop(ResourceID unit_type);
 static Rect TaskManageBuildings_GetShopRing(const Rect& bounds);
@@ -239,7 +252,9 @@ void TaskManageBuildings::MarkMiningAreas(uint16_t** construction_map) {
             (*it).GetBounds(&bounds);
 
             /* a mine for the minimum may also go a little farther out */
-            const int32_t reach = mining_for_minimum ? Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_MINE_REACH, 14) : 10;
+            const int32_t reach = (mining_for_minimum || mining_for_expansion)
+                                      ? Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_MINE_REACH, 14)
+                                      : 10;
 
             FillMap(construction_map, bounds.ulx - reach, bounds.uly - reach, bounds.lrx + reach, bounds.lry + reach,
                     AREA_BLOCKED);
@@ -259,7 +274,8 @@ void TaskManageBuildings::MarkMiningAreas(uint16_t** construction_map) {
                 /* A mine for the minimum also takes squares with less: human players build mines on squares of 2 to 4
                  * as well (they add storage and a little of everything), the best sites still come first.
                  */
-                if ((cargo & hash_team_id) && (cargo & 0x1F) >= (mining_for_minimum ? 2 : 8)) {
+                if ((cargo & hash_team_id) &&
+                    (cargo & 0x1F) >= ((mining_for_minimum || mining_for_expansion) ? 2 : 8)) {
                     FillMap(construction_map, x - 1, y - 1, x + 1, y + 1, AREA_RESERVED);
 
                 } else {
@@ -909,6 +925,20 @@ int32_t TaskManageBuildings::EvaluateSiteValue(uint16_t** construction_map, Poin
             cargo_total += (cargo_demand.gold + gold) * 100;
         }
 
+        /* test switch land_mines (item 271): a site on water waits for water platforms, often for many turns; land
+         * sites first
+         */
+        if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_LAND_MINES, 0) != 0) {
+            for (int32_t dx = 0; dx < 2; ++dx) {
+                for (int32_t dy = 0; dy < 2; ++dy) {
+                    if (site.x + dx < ResourceManager_MapSize.x && site.y + dy < ResourceManager_MapSize.y &&
+                        Access_GetSurfaceType(site.x + dx, site.y + dy) == SURFACE_TYPE_WATER) {
+                        cargo_total -= 30;
+                    }
+                }
+            }
+        }
+
     } else {
         const int32_t front_base = TaskManageBuildings_IsRepairShop(unit_type) ? FindFrontBase(site) : -1;
         int32_t marker;
@@ -950,9 +980,9 @@ bool TaskManageBuildings::IsFavorableMiningSite(Point site) {
 
     Survey_GetTotalResourcesInArea(site.x, site.y, 1, &raw, &gold, &fuel, false, m_team);
 
-    if (raw + gold + fuel >= (mining_for_minimum ? 3 : 10)) {
+    if (raw + gold + fuel >= ((mining_for_minimum || mining_for_expansion) ? 3 : 10)) {
         /* the gold the computer always holds back for a communication tower would allow only gold sites */
-        if (mining_for_minimum) {
+        if (mining_for_minimum || mining_for_expansion) {
             result = true;
 
         } else if (cargo_demand.raw < 0 || cargo_demand.gold < 0 || cargo_demand.fuel < 0) {
@@ -1877,7 +1907,14 @@ bool TaskManageBuildings::PlanMiningJob() {
         mine_count < AiEconomy_GetMinimumMines(m_team) ||
         TaskManager_GetWaitingMineCount(m_team) < Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_RESERVE, 0);
 
-    if (!is_short && !is_below_minimum) {
+    /* item 271: like a human player, keep building mines while a builder is free and a site is known, a few waiting
+     * mines at a time (test switch expand_mines: how many)
+     */
+    const int32_t expansion_queue = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_EXPAND_MINES, 0);
+    const bool is_expansion = !is_short && !is_below_minimum && expansion_queue > 0 &&
+                              GetMineCount(true) - GetMineCount(false) < expansion_queue;
+
+    if (!is_short && !is_below_minimum && !is_expansion) {
         mining_status = "production covers the needs";
 
         return false;
@@ -1905,25 +1942,40 @@ bool TaskManageBuildings::PlanMiningJob() {
         task_priority = TASK_PRIORITY_BUILDING_LOW;
     }
 
+    /* a mine beyond the needs comes after the factories and the other buildings (frontier mining tier) */
+    if (is_expansion && Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_EXPAND_LOW, 0) != 0) {
+        task_priority = TASK_PRIORITY_FRONTIER;
+    }
+
     mining_for_minimum = is_below_minimum;
+    mining_for_expansion = is_expansion;
 
     const bool is_planned = CreateBuilding(MININGST, this, task_priority);
 
     mining_for_minimum = false;
+    mining_for_expansion = false;
 
     if (is_planned) {
-        mining_status = is_below_minimum ? "mine planned for the minimum" : "mine planned for the needs";
+        mining_status = is_below_minimum ? "mine planned for the minimum"
+                                         : (is_expansion ? "mine planned to expand" : "mine planned for the needs");
 
         return true;
     }
 
     mining_status = *create_failure ? create_failure : "no mine planned";
 
+    if (std::string_view(mining_status) == "no known site" && m_team < PLAYER_TEAM_MAX) {
+        TaskManageBuildings_NoMineSiteTurn[m_team] = GameManager_TurnCounter;
+    }
+
     return false;
 }
 
 bool TaskManageBuildings::CheckNeeds() {
-    const bool economy_first = AiEconomy_Get(m_team, AI_ECONOMY_FIRST) != 0;
+    /* test switch mines_first (item 271): mines below the minimum go before the other building jobs */
+    const bool economy_first = AiEconomy_Get(m_team, AI_ECONOMY_FIRST) != 0 ||
+                               (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_MINES_FIRST, 0) != 0 &&
+                                GetMineCount(true) < AiEconomy_GetMinimumMines(m_team));
 
     AILOG(log, "Task Manage Buildings: Check Needs.");
 
@@ -2262,7 +2314,8 @@ bool TaskManageBuildings::EvaluateNeedForRadar(AccessMap& access_map, TaskCreate
             Point position((*it).grid_x, (*it).grid_y);
 
             if (!IsSiteWithinRadarRange(position, (*it).GetBaseValues()->GetAttribute(ATTRIB_RANGE), task)) {
-                ZoneWalker walker(position, std::max<int32_t>(0, unit_scan - (*it).GetBaseValues()->GetAttribute(ATTRIB_RANGE)));
+                ZoneWalker walker(position,
+                                  std::max<int32_t>(0, unit_scan - (*it).GetBaseValues()->GetAttribute(ATTRIB_RANGE)));
 
                 is_radar_needed = true;
 
@@ -3112,7 +3165,9 @@ bool TaskManageBuildings::CreateBuilding(ResourceID unit_type, Task* task, uint1
 
             /* with builders kept per mine, a mine for the minimum waits for a builder instead of being dropped */
             const bool is_queued_mine =
-                unit_type == MININGST && mining_for_minimum && AiEconomy_Get(m_team, AI_ECONOMY_BUILDERS) > 0;
+                unit_type == MININGST &&
+                ((mining_for_minimum && AiEconomy_Get(m_team, AI_ECONOMY_BUILDERS) > 0) ||
+                 (mining_for_expansion && Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_EXPAND_QUEUE, 0) != 0));
 
             /* hypothesis switch (autoplay only): the heavy plant for constructors skips the jobs-per-builder test */
             const bool is_plant_first = unit_type == LANDPLT &&

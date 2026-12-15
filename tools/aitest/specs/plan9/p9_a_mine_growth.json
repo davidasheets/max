@@ -1,0 +1,105 @@
+{
+  "name": "p9_a_mine_growth",
+  "turns": 250,
+  "maps": [
+    "CRATER_1",
+    "CRATER_2",
+    "CRATER_3",
+    "CRATER_4",
+    "CRATER_5",
+    "CRATER_6",
+    "DESERT_1",
+    "DESERT_2",
+    "DESERT_3",
+    "DESERT_4",
+    "DESERT_5",
+    "DESERT_6",
+    "GREEN_1",
+    "GREEN_2",
+    "GREEN_3",
+    "GREEN_4",
+    "GREEN_5",
+    "GREEN_6",
+    "SNOW_1",
+    "SNOW_2",
+    "SNOW_3",
+    "SNOW_4",
+    "SNOW_5",
+    "SNOW_6"
+  ],
+  "seeds": [
+    21,
+    22
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 400
+  },
+  "arms": {
+    "Auto": {
+      "economy": "Balanced"
+    },
+    "Land": {
+      "economy": "Balanced",
+      "switches": {
+        "land_mines": 1
+      }
+    },
+    "Survey": {
+      "economy": "Balanced",
+      "switches": {
+        "survey_per_mines": 5
+      }
+    },
+    "MinesFirst": {
+      "economy": "Balanced",
+      "switches": {
+        "mines_first": 1
+      }
+    },
+    "Expand": {
+      "economy": "Balanced",
+      "switches": {
+        "expand_mines": 3,
+        "survey_per_mines": 6,
+        "land_mines": 1
+      }
+    },
+    "ExpandLow": {
+      "economy": "Balanced",
+      "switches": {
+        "expand_mines": 3,
+        "survey_per_mines": 6,
+        "land_mines": 1,
+        "expand_low": 1
+      }
+    },
+    "ExpandQueue": {
+      "economy": "Balanced",
+      "switches": {
+        "expand_mines": 3,
+        "survey_per_mines": 6,
+        "land_mines": 1,
+        "expand_queue": 1
+      }
+    },
+    "ExpandAll": {
+      "economy": "Balanced",
+      "switches": {
+        "expand_mines": 5,
+        "survey_per_mines": 5,
+        "mines_first": 1,
+        "land_mines": 1
+      }
+    }
+  }
+}
