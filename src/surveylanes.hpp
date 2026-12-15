@@ -85,6 +85,10 @@ struct SurveyLane {
     int32_t new_squares{0};
     /* squares from the surveyor to the start (the larger of the two distances) */
     int32_t approach{0};
+    /* new squares that the lane leaves in strips of 1 or 2 squares between its band and squares that are not new
+     * (surveyed, claimed, forbidden or off the map): a later lane would have to come back for them (item 258)
+     */
+    int32_t gap_squares{0};
 };
 
 struct SurveyLaneOptions {
@@ -99,7 +103,20 @@ struct SurveyLaneOptions {
     /* item 175: when set, prefer lanes closer to the player's base so surveyors spiral outward from it */
     bool use_base_anchor{false};
     Point base_anchor{0, 0};
+    /* item 258: with the base anchor, the lanes stay within this many squares of it (the larger of the two distances),
+     * so that the surveyors work round the base ring after ring; -1 for no limit
+     */
+    int32_t max_base_distance{-1};
+    /* item 258: a lane that leaves strips of 1 or 2 new squares beside its band counts these squares twice against
+     * its new squares, so that the lanes lie close to the surveyed area and to each other without gaps
+     */
+    bool avoid_gaps{false};
 };
+
+/* item 258: the ring of the frontier, the least distance (the larger of the two) from \p anchor of a square that is new
+ * and next to a passable square, that is a square a lane can reveal; -1 when there is none
+ */
+[[nodiscard]] int32_t SurveyLanes_GetFrontier(const SurveyLaneMap& map, Point anchor);
 
 /* The best lane for a surveyor on \p from: the one with the most new squares per square driven (the way to its start
  * and the lane itself, and 4 squares for the turn into the lane), then the nearer start, then more new squares, then

@@ -163,4 +163,27 @@ void AutoUnits_AreaClear();
  */
 [[nodiscard]] bool AutoUnits_IsBuilderPlannedSquare(const UnitInfo* unit2, Point square);
 
+/* The distance of two squares in steps, diagonal steps count one and a half (item 256). */
+[[nodiscard]] int32_t AutoUnits_GetStepDistance(Point a, Point b);
+
+/* Claim switching of the auto bulldozers, repair units and supply trucks (item 256): \p unit may take the job at
+ * \p target that \p owner has claimed, because \p owner is not at work on it yet and \p unit is clearly nearer to
+ * it. The pure test is AutoUnits_IsClearlyNearer.
+ */
+[[nodiscard]] bool AutoUnits_MayTakeOver(const UnitInfo* unit, const UnitInfo* owner, Point target);
+
+/* \p own_distance is so much shorter than \p owner_distance that the job changes hands (item 256) */
+[[nodiscard]] constexpr bool AutoUnits_IsClearlyNearer(int32_t own_distance, int32_t owner_distance) {
+    return own_distance + (owner_distance / 4 > 2 ? owner_distance / 4 : 2) < owner_distance;
+}
+
+/* \p owner lost its claim to a nearer unit (item 256): a move of it to the job stops, its task picks again */
+void AutoUnits_ClaimTakenOver(UnitInfo* owner);
+
+/* the claim of \p unit was taken over since it last looked; the mark is cleared */
+bool AutoUnits_TakeLostClaim(const UnitInfo* unit);
+
+/* forgets the marks of claims taken over (a load, a new game) */
+void AutoUnits_ClearLostClaims();
+
 #endif /* AUTOUNITS_HPP */

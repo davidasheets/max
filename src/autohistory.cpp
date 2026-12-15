@@ -128,11 +128,31 @@ void AutoHistory_Revalidate(uint16_t team) {
             return false;
         });
 
-    AutoHistory_Counts[team].forgotten_early += static_cast<int32_t>(dropped);
+    /* a known attacker that is seen now where it cannot fire at its old square any more has moved away: its area is
+     * forgotten, the live enemy fire keeps the units out of its reach where it is now (item 256)
+     */
+    const size_t moved = history.DropMovedAttackers([&](const AttackHistoryEntry& entry) {
+        for (UnitInfo* const enemy : enemies) {
+            if (enemy->GetId() == entry.attacker_id) {
+                return enemy->IsVisibleToTeam(team) &&
+                       !Access_IsWithinAttackRange(enemy, entry.key_x, entry.key_y,
+                                                   enemy->GetBaseValues()->GetAttribute(ATTRIB_RANGE));
+            }
+        }
+
+        return false;
+    });
+
+    AutoHistory_Counts[team].forgotten_early += static_cast<int32_t>(dropped + moved);
 
     if (dropped) {
         SDL_Log("Attack history of team %d: %d area(s) seen again with no enemy, %d left.", static_cast<int>(team),
                 static_cast<int>(dropped), static_cast<int>(history.GetEntries().size()));
+    }
+
+    if (moved) {
+        SDL_Log("Attack history of team %d: %d area(s) of attackers seen elsewhere forgotten, %d left.",
+                static_cast<int>(team), static_cast<int>(moved), static_cast<int>(history.GetEntries().size()));
     }
 
     AutoHistory_Check& check = AutoHistory_Checks[team];

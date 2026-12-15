@@ -158,7 +158,7 @@ void DebugCommands_Help() {
     DebugCommands_Message(
         "Test commands: [POS (x y)] [GOTO x y] [SELECT id] [LOG] [DEBRIS n] [DEBRISL n] [UNIT TYPE team] [CARGO n] "
         "[HITS n] [RULE name 0/1] [RULES] [ENDTURN] [SURVEY x y r] [MARKS] [FILLCOMPLEX] [CENTER id] [BUGREPORT] "
-        "[RESEARCH] [MAKE TYPE]");
+        "[RESEARCH] [MAKE TYPE] [AUTOSURVEY]");
 }
 
 void DebugCommands_Pos(const Point* given = nullptr) {
@@ -527,9 +527,9 @@ bool DebugCommands_Process(const std::string& text) {
 
     const std::string& command = tokens[0];
     static const std::vector<std::string> commands = {
-        "HELP",  "POS",         "GOTO",   "SELECT",    "LOG",      "DEBRIS",  "DEBRISL",
-        "UNIT",  "CARGO",       "HITS",   "RULE",      "RULES",    "ENDTURN", "SURVEY",
-        "MARKS", "FILLCOMPLEX", "CENTER", "BUGREPORT", "RESEARCH", "SERIES",  "MAKE"};
+        "HELP",   "POS",       "GOTO",     "SELECT", "LOG",     "DEBRIS",    "DEBRISL", "UNIT",
+        "CARGO",  "HITS",      "RULE",     "RULES",  "ENDTURN", "SURVEY",    "MARKS",   "FILLCOMPLEX",
+        "CENTER", "BUGREPORT", "RESEARCH", "SERIES", "MAKE",    "AUTOSURVEY"};
 
     if (std::find(commands.begin(), commands.end(), command) == commands.end()) {
         /* the cheat codes and anything else */
@@ -585,6 +585,18 @@ bool DebugCommands_Process(const std::string& text) {
         }
 
         DebugCommands_Unit(tokens[1], team);
+
+    } else if (command == "AUTOSURVEY") {
+        /* the selected surveyor of the player surveys on its own (item 258 tests) */
+        UnitInfo* const unit = GameManager_SelectedUnit.Get();
+
+        if (unit && unit->team == GameManager_PlayerTeam && unit->GetUnitType() == SURVEYOR) {
+            UnitsManager_SetAutoSurvey(unit, true);
+            DebugCommands_Message("Auto survey on.");
+
+        } else {
+            DebugCommands_Message("[AUTOSURVEY]: select a surveyor of the player first.");
+        }
 
     } else if (command == "MAKE" && tokens.size() > 1) {
         DebugCommands_Unit(tokens[1], GameManager_PlayerTeam, true);

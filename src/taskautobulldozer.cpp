@@ -59,29 +59,37 @@ UnitInfo* AutoBulldozer_FindBulldozer(uint16_t id) {
     return nullptr;
 }
 
-/* \p rubble is the debris of another auto bulldozer of the team of \p unit that is alive and still heads for it,
- * claims of bulldozers that are gone or have stopped are dropped on the way
+/* the other auto bulldozer of the team of \p unit that is alive, still heads for \p rubble and has claimed it, nullptr
+ * if there is none; claims of bulldozers that are gone or have stopped are dropped on the way
  */
-bool AutoBulldozer_IsClaimedByOther(const UnitInfo* rubble, const UnitInfo* unit) {
+UnitInfo* AutoBulldozer_GetClaimer(const UnitInfo* rubble, const UnitInfo* unit) {
     for (auto it = AutoBulldozer_Claims.begin(); it != AutoBulldozer_Claims.end();) {
-        const UnitInfo* const owner = AutoBulldozer_FindBulldozer(it->first);
+        UnitInfo* const owner = AutoBulldozer_FindBulldozer(it->first);
 
         if (!owner || owner->hits <= 0 || !owner->auto_bulldozer || owner->team != unit->team) {
             it = AutoBulldozer_Claims.erase(it);
 
         } else {
             if (it->second == rubble->GetId() && owner != unit) {
-                return true;
+                return owner;
             }
 
             ++it;
         }
     }
 
-    return false;
+    return nullptr;
 }
 
+/* \p unit claims \p rubble; a bulldozer that had claimed it before loses it to the nearer one (item 256) */
 void AutoBulldozer_Claim(const UnitInfo* unit, const UnitInfo* rubble) {
+    UnitInfo* const owner = AutoBulldozer_GetClaimer(rubble, unit);
+
+    if (owner) {
+        AutoBulldozer_Claims.erase(owner->GetId());
+        AutoUnits_ClaimTakenOver(owner);
+    }
+
     AutoBulldozer_Claims[unit->GetId()] = rubble->GetId();
 }
 
@@ -118,7 +126,10 @@ void AutoBulldozer_Abandon(UnitInfo* unit) {
     AutoBulldozer_Release(unit);
 }
 
-void AutoBulldozer_Clear() { AutoBulldozer_Claims.clear(); }
+void AutoBulldozer_Clear() {
+    AutoBulldozer_Claims.clear();
+    AutoUnits_ClearLostClaims();
+}
 
 std::string AutoBulldozer_SaveState() {
     json ids = json::array();
@@ -294,9 +305,12 @@ bool TaskAutoBulldozer::PickTarget() {
         UnitInfo* const rubble = it->Get();
 
         if (!AutoBulldozer_IsRubble(rubble) || rubble->storage <= 0 || !rubble->IsVisibleToTeam(m_team) ||
-            IsUnreachable(rubble) || AutoBulldozer_IsClaimedByOther(rubble, &*unit)) {
+            IsUnreachable(rubble)) {
             continue;
         }
+
+        /* debris another bulldozer has claimed is taken over when this one is clearly nearer (item 256) */
+        UnitInfo* const owner = AutoBulldozer_GetClaimer(rubble, &*unit);
 
         const int32_t size = rubble->GetUnitType() == LRGRUBLE ? 2 : 1;
         bool found = false;
@@ -332,7 +346,7 @@ bool TaskAutoBulldozer::PickTarget() {
             }
         }
 
-        if (found) {
+        if (found && AutoUnits_MayTakeOver(&*unit, owner, best.stand)) {
             candidates.push_back(best);
         }
     }
@@ -525,6 +539,12 @@ bool TaskAutoBulldozer::Execute(UnitInfo& unit_) {
     /* on its way, or between two steps of the clearing or the transfer */
     if (unit->GetOrder() != ORDER_AWAIT || unit->GetOrderState() != ORDER_STATE_EXECUTING_ORDER) {
         return false;
+    }
+
+    /* a nearer bulldozer took over the debris it drove to (item 256): it decides again at once */
+    if (AutoUnits_TakeLostClaim(&*unit)) {
+        target = nullptr;
+        idle_turn = -1;
     }
 
     /* in the fire of a known enemy: out of it first, then the job goes on */

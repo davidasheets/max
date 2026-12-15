@@ -317,6 +317,34 @@ TEST(AttackHistory, TypeFilter) {
     EXPECT_FALSE(AttackHistory_SharesTargets(0x4, 0x3));
 }
 
+TEST(AttackHistory, DropMovedAttackersKeepsUnknownAndStillNearEntries) {
+    AttackHistory history;
+
+    history.Record(Known(10, 10, 3, 1, 1));
+    history.Record(Known(30, 30, 3, 2, 1));
+    history.Record(Unknown(50, 50, 1));
+
+    const uint32_t version = history.GetVersion();
+
+    /* attacker 1 is seen far away, attacker 2 still where it reaches its square; the unknown entry is never asked */
+    const size_t dropped = history.DropMovedAttackers([](const AttackHistoryEntry& entry) {
+        EXPECT_TRUE(entry.known);
+
+        return entry.attacker_id == 1;
+    });
+
+    EXPECT_EQ(dropped, 1u);
+    ASSERT_EQ(history.GetEntries().size(), 2u);
+    EXPECT_EQ(history.GetEntries()[0].attacker_id, 2);
+    EXPECT_FALSE(history.GetEntries()[1].known);
+    EXPECT_NE(history.GetVersion(), version);
+
+    const uint32_t version2 = history.GetVersion();
+
+    EXPECT_EQ(history.DropMovedAttackers([](const AttackHistoryEntry&) { return false; }), 0u);
+    EXPECT_EQ(history.GetVersion(), version2);
+}
+
 TEST(AttackHistory, ManyEntriesAreCheapToWalk) {
     AttackHistory history;
 

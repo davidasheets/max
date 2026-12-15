@@ -64,12 +64,12 @@ UnitInfo* AutoSupply_FindSupplyUnit(uint16_t id) {
     return nullptr;
 }
 
-/* \p builder is claimed by another auto supply truck of the team of \p unit that is alive and still works,
- * claims of trucks that are gone or have stopped are dropped on the way
+/* the other auto supply truck of the team of \p unit that is alive, still works and has claimed \p builder, nullptr if
+ * there is none; claims of trucks that are gone or have stopped are dropped on the way
  */
-bool AutoSupply_IsClaimedByOther(const UnitInfo* builder, const UnitInfo* unit) {
+UnitInfo* AutoSupply_GetClaimer(const UnitInfo* builder, const UnitInfo* unit) {
     for (auto it = AutoSupply_Claims.begin(); it != AutoSupply_Claims.end();) {
-        const UnitInfo* const owner = AutoSupply_FindSupplyUnit(it->first);
+        UnitInfo* const owner = AutoSupply_FindSupplyUnit(it->first);
 
         if (!owner || owner->hits <= 0 || !owner->auto_supply || owner->team != unit->team) {
             AutoSupply_ClaimPositions.erase(it->first);
@@ -77,17 +77,26 @@ bool AutoSupply_IsClaimedByOther(const UnitInfo* builder, const UnitInfo* unit) 
 
         } else {
             if (it->second == builder->GetId() && owner != unit) {
-                return true;
+                return owner;
             }
 
             ++it;
         }
     }
 
-    return false;
+    return nullptr;
 }
 
+/* \p unit claims \p builder; a truck that had claimed it before loses it to the nearer one (item 256) */
 void AutoSupply_Claim(const UnitInfo* unit, const UnitInfo* builder) {
+    UnitInfo* const owner = AutoSupply_GetClaimer(builder, unit);
+
+    if (owner) {
+        AutoSupply_Claims.erase(owner->GetId());
+        AutoSupply_ClaimPositions.erase(owner->GetId());
+        AutoUnits_ClaimTakenOver(owner);
+    }
+
     AutoSupply_Claims[unit->GetId()] = builder->GetId();
     AutoSupply_ClaimPositions[unit->GetId()] = Point(builder->grid_x, builder->grid_y);
 }
@@ -171,6 +180,7 @@ void AutoSupply_UpdateTask(UnitInfo* unit) {
 void AutoSupply_Clear() {
     AutoSupply_Claims.clear();
     AutoSupply_ClaimPositions.clear();
+    AutoUnits_ClearLostClaims();
 }
 
 std::string AutoSupply_SaveState() {
@@ -355,9 +365,10 @@ bool TaskAutoSupply::PickJob(bool& material_needed) {
          it != it_end; ++it) {
         UnitInfo* const unit2 = it->Get();
 
+        /* a builder another truck has claimed is taken over when this truck is clearly nearer (item 256) */
         if (unit2->team != m_team || !AutoSupply_IsSupplyTarget(unit2) || IsUnreachable(unit2) ||
             !AutoUnits_InArea(&*unit, unit2->grid_x, unit2->grid_y) ||
-            AutoSupply_IsClaimedByOther(unit2, &*unit)) {
+            !AutoUnits_MayTakeOver(&*unit, AutoSupply_GetClaimer(unit2, &*unit), Point(unit2->grid_x, unit2->grid_y))) {
             continue;
         }
 
@@ -513,6 +524,12 @@ bool TaskAutoSupply::Execute(UnitInfo& unit_) {
         return false;
     }
 
+    /* a nearer truck took over the builder it drove to (item 256): it decides again at once */
+    if (AutoUnits_TakeLostClaim(&*unit)) {
+        target = nullptr;
+        idle_turn = -1;
+    }
+
     /* in the fire of a known enemy: out of it first, then the job goes on */
     if (AutoUnits_LeaveDanger(&*unit)) {
         ReleaseTarget();
@@ -575,8 +592,10 @@ bool TaskAutoSupply::Execute(UnitInfo& unit_) {
         return true;
     }
 
-    /* no job could be ordered: the cargo may be empty, the complex has more */
-    if (material_needed && Refill()) {
+    /* no job could be ordered: the cargo may be empty, the complex has more; a truck with nothing to do and half of
+     * its cargo or less fills up meanwhile, so that it is ready for the next builder (item 257)
+     */
+    if ((material_needed || unit->storage * 2 <= unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE)) && Refill()) {
         idle_turn = -1;
 
         return true;

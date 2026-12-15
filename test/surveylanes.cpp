@@ -209,6 +209,64 @@ TEST(SurveyLanes, ClaimedBandsAreKeptFree) {
     EXPECT_EQ(lane->end.y, 7);
 }
 
+TEST(SurveyLanes, AvoidingGapsPutsTheLaneNextToTheSurveyedArea) {
+    SurveyLaneMap map = MakeField(26, 14);
+
+    /* rows 0 to 2 are surveyed; the surveyor stands on row 5, whose band (rows 4 to 6) would leave row 3 */
+    Survey(map, 0, 0, 25, 2);
+
+    SurveyLaneOptions options;
+
+    options.avoid_gaps = true;
+
+    const auto lane = SurveyLanes_Plan(map, Point(24, 5), options);
+
+    ASSERT_TRUE(lane.has_value());
+    EXPECT_EQ(lane->start.y, 4);
+    EXPECT_EQ(lane->end.y, 4);
+    EXPECT_EQ(lane->gap_squares, 0);
+
+    /* without the option the lane on the row of the surveyor wins and leaves the strip */
+    const auto plain = SurveyLanes_Plan(map, Point(24, 5));
+
+    ASSERT_TRUE(plain.has_value());
+    EXPECT_EQ(plain->start.y, 5);
+}
+
+TEST(SurveyLanes, TheRingLimitKeepsTheLanesRoundTheBase) {
+    SurveyLaneMap map = MakeField(41, 41);
+    const Point anchor(20, 20);
+
+    /* the base and 6 squares round it are surveyed: the frontier is the ring 7 squares out */
+    Survey(map, 14, 14, 26, 26);
+
+    EXPECT_EQ(SurveyLanes_GetFrontier(map, anchor), 7);
+
+    SurveyLaneOptions options;
+
+    options.use_base_anchor = true;
+    options.base_anchor = anchor;
+    options.avoid_gaps = true;
+    options.max_base_distance = 8;
+
+    /* the surveyor stands far out to the north, the open field there does not draw it away */
+    const auto lane = SurveyLanes_Plan(map, Point(20, 2), options);
+
+    ASSERT_TRUE(lane.has_value());
+
+    for (const Point& square : SurveyLanes_GetLaneSquares(lane->start, lane->end)) {
+        EXPECT_LE(std::max(std::abs(square.x - anchor.x), std::abs(square.y - anchor.y)), 8)
+            << square.x << "," << square.y;
+    }
+
+    /* it runs along the ring next to the surveyed square */
+    EXPECT_EQ(lane->gap_squares, 0);
+
+    Survey(map, 0, 0, 40, 40);
+
+    EXPECT_EQ(SurveyLanes_GetFrontier(map, anchor), -1);
+}
+
 TEST(SurveyLanes, TwoSurveyorsDoNotPlanTheSameLane) {
     SurveyLaneMap map = MakeField(24, 16);
     const auto first = SurveyLanes_Plan(map, Point(1, 1));

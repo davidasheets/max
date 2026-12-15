@@ -201,11 +201,19 @@ All are for human players, through an Auto button in the unit's popup menu, and 
   3-wide band has the most unsurveyed squares, then the lane 3 squares aside, back the way they came. They keep to work
   areas and out of enemy fire and, with coordination on, out of each other's lanes (a lane is claimed as a whole).
   Lanes near the base come first and are short while the base is small, and get longer as it grows, so surveyors
-  spiral outward from the base (#175).
+  spiral outward from the base (#175). The lanes stay on the ring of the nearest unsurveyed squares round the base,
+  widening a band at a time when it has nothing left for the surveyor, and a lane that would leave a 1 or 2 square strip
+  unsurveyed beside it counts against itself, so there are no gaps between lanes (#258).
 - **Auto bulldozers (#39):** clear the nearest debris that fits and deliver to the nearest complex.
+- **Job switching (#256):** an auto bulldozer, repair unit or supply truck takes over a job another one of its kind has
+  claimed when it is clearly nearer (by a quarter of the other's way, at least 2 squares) and the other is not at work
+  on it yet; the other stops and picks again. Their moves left from an earlier turn are planned again at the turn's
+  start, so a nearer job wins. This ends supply trucks sitting idle next to a builder that a far truck with no movement
+  left had claimed (#257).
 - **Auto repair (#52):** repair units repair the nearest damaged unit. With "Repair units upgrade" on, the Auto sub-menu
   chooses Repair, Upgrade or Both (#173). They refill at the nearest complex.
 - **Auto supply (#53):** supply trucks deliver material to builders whose material will not last the item they build.
+  An idle truck at half cargo or less fills up at the nearest complex (#257).
 - **Unreachable and busy targets (#177):** auto repair, upgrade and supply units skip a unit they cannot reach and serve
   another one, reach a builder or bulldozer on a 2x2 site from any of its four squares, and do not park on the next
   square of a builder's line, square or series when another square next to it is free. See also "Service busy
@@ -222,7 +230,8 @@ All are for human players, through an Auto button in the unit's popup menu, and 
   could see it, else the 5 x 5 squares round the unit that was hit (also for mines). Auto units pick no target in an
   area and their routes go round the areas, except the areas they stand in; a seen attacker's entry applies only to
   units it can fire at. An entry goes early when its key square was out of view and is in view again with no enemy that
-  can fire there, or when you saw the attacker destroyed. Auto units do not run from an old area, only from real fire.
+  can fire there, when you saw the attacker destroyed, or when you see the attacker elsewhere, out of range of its old
+  square (#256). Auto units do not run from an old area, only from real fire.
   The history is kept in saves; computer players keep none. Typing `[AUTOHIS]` on the map (all builds) outlines the
   areas of your team in the colour of the row's colour button.
 - **Move at start or end of turn (#78):** one option each for scouts, surveyors, repair units, supply trucks and
@@ -878,7 +887,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Test commands (#46):** debug builds take commands such as `[HELP]`, `[POS]`, `[GOTO x y]`, `[SELECT id]`, `[LOG]`,
   `[DEBRIS n]`, `[UNIT TYPE team]`, `[CARGO n]`, `[HITS n]`, `[RULES]`, `[RULE NAME 0/1]`, `[ENDTURN]`, `[CENTER id]`,
   `[FILLCOMPLEX]`, `[BUGREPORT]`, `[RESEARCH]` (opens the Research Topics screen, #196) and `[MAKE TYPE]` (a unit at the
-  mouse that counts as made by a factory, for the Behavior defaults, #229). `[AUTOHIS]` (#165) is in all builds, see Attack history.
+  mouse that counts as made by a factory, for the Behavior defaults, #229) and `[AUTOSURVEY]` (the selected surveyor goes on Auto
+  survey, #258). `[AUTOHIS]` (#165) is in all builds, see Attack history.
 - **Test saves (#47):** a library of test saves, plus a GUI test harness under Xvfb.
 - **Path searcher fuzz test:** `tools/pathfuzz`.
 - **Plans and results:** in `docs/plans` (ROADMAP, DEV-NOTES, plans and test results).

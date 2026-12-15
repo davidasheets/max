@@ -65,18 +65,51 @@ struct Candidate {
     int32_t direction{0};
 };
 
+int32_t SurveyLanes_BaseDistance(Point square, Point anchor) {
+    return std::max(std::abs(square.x - anchor.x), std::abs(square.y - anchor.y));
+}
+
+/* the square is within the ring the options allow (item 258) */
+bool SurveyLanes_InRing(Point square, const SurveyLaneOptions& options) {
+    return !options.use_base_anchor || options.max_base_distance < 0 ||
+           SurveyLanes_BaseDistance(square, options.base_anchor) <= options.max_base_distance;
+}
+
+/* the new squares that a straight lane square \p position leaves beside the band in a strip of 1 or 2 squares in the
+ * direction \p side (item 258)
+ */
+int32_t SurveyLanes_GapAt(const SurveyLaneMap& map, Point position, Point side) {
+    const Point first(position.x + 2 * side.x, position.y + 2 * side.y);
+    const Point second(position.x + 3 * side.x, position.y + 3 * side.y);
+    const Point third(position.x + 4 * side.x, position.y + 4 * side.y);
+
+    if (!map.IsNew(first.x, first.y)) {
+        return 0;
+    }
+
+    if (!map.IsNew(second.x, second.y)) {
+        return 1;
+    }
+
+    return map.IsNew(third.x, third.y) ? 0 : 2;
+}
+
 /* the lane that starts on \p start and runs in the direction of \p step as far as the squares allow; \p stamps marks
  * the squares of the band that are counted already (a square is counted once per lane)
  */
-bool SurveyLanes_Walk(const SurveyLaneMap& map, Point start, Point step, int32_t max_length,
+bool SurveyLanes_Walk(const SurveyLaneMap& map, Point start, Point step, const SurveyLaneOptions& options,
                       std::vector<uint32_t>& stamps, uint32_t stamp, SurveyLane& lane) {
+    const int32_t max_length = options.max_length;
+    const bool straight = (step.x != 0) != (step.y != 0);
     int32_t length = 0;
     int32_t new_squares = 0;
+    int32_t gap_squares = 0;
     int32_t best_length = 0;
     int32_t best_new = 0;
+    int32_t best_gaps = 0;
     Point position = start;
 
-    while (length < max_length && map.IsDrivable(position.x, position.y)) {
+    while (length < max_length && map.IsDrivable(position.x, position.y) && SurveyLanes_InRing(position, options)) {
         int32_t gained = 0;
 
         for (int32_t y = position.y - 1; y <= position.y + 1; ++y) {
@@ -95,10 +128,16 @@ bool SurveyLanes_Walk(const SurveyLaneMap& map, Point start, Point step, int32_t
         ++length;
         new_squares += gained;
 
+        if (options.avoid_gaps && straight) {
+            gap_squares += SurveyLanes_GapAt(map, position, Point(-step.y, step.x)) +
+                           SurveyLanes_GapAt(map, position, Point(step.y, -step.x));
+        }
+
         /* the lane ends on the last square that revealed something */
         if (gained > 0) {
             best_length = length;
             best_new = new_squares;
+            best_gaps = gap_squares;
         }
 
         position += step;
@@ -113,11 +152,52 @@ bool SurveyLanes_Walk(const SurveyLaneMap& map, Point start, Point step, int32_t
     lane.end = Point(start.x + step.x * (best_length - 1), start.y + step.y * (best_length - 1));
     lane.length = best_length;
     lane.new_squares = best_new;
+    lane.gap_squares = best_gaps;
 
     return true;
 }
 
+/* the new squares of the lane that count for its score: the gaps it leaves count against it (item 258) */
+int32_t SurveyLanes_GetValue(const SurveyLane& lane) { return std::max(1, lane.new_squares - 2 * lane.gap_squares); }
+
+/* the base distance of the middle of the lane */
+int32_t SurveyLanes_MiddleBaseDistance(const SurveyLane& lane, Point anchor) {
+    return SurveyLanes_BaseDistance(Point((lane.start.x + lane.end.x) / 2, (lane.start.y + lane.end.y) / 2), anchor);
+}
+
 }  // namespace
+
+int32_t SurveyLanes_GetFrontier(const SurveyLaneMap& map, Point anchor) {
+    int32_t frontier = -1;
+
+    for (int32_t y = 0; y < map.GetHeight(); ++y) {
+        for (int32_t x = 0; x < map.GetWidth(); ++x) {
+            if (!map.IsNew(x, y)) {
+                continue;
+            }
+
+            const int32_t distance = SurveyLanes_BaseDistance(Point(x, y), anchor);
+
+            if (frontier >= 0 && distance >= frontier) {
+                continue;
+            }
+
+            bool reachable = false;
+
+            for (int32_t dy = -1; dy <= 1 && !reachable; ++dy) {
+                for (int32_t dx = -1; dx <= 1 && !reachable; ++dx) {
+                    reachable = map.IsDrivable(x + dx, y + dy);
+                }
+            }
+
+            if (reachable) {
+                frontier = distance;
+            }
+        }
+    }
+
+    return frontier;
+}
 
 std::optional<SurveyLane> SurveyLanes_Plan(const SurveyLaneMap& map, Point from, const SurveyLaneOptions& options) {
     const int32_t directions = options.diagonals ? 8 : 4;
@@ -132,7 +212,7 @@ std::optional<SurveyLane> SurveyLanes_Plan(const SurveyLaneMap& map, Point from,
 
     for (int32_t y = y_min; y <= y_max; ++y) {
         for (int32_t x = x_min; x <= x_max; ++x) {
-            if (!map.IsDrivable(x, y)) {
+            if (!map.IsDrivable(x, y) || !SurveyLanes_InRing(Point(x, y), options)) {
                 continue;
             }
 
@@ -156,7 +236,7 @@ std::optional<SurveyLane> SurveyLanes_Plan(const SurveyLaneMap& map, Point from,
 
                 ++stamp;
 
-                if (!SurveyLanes_Walk(map, Point(x, y), SurveyLanes_Steps[direction], options.max_length, stamps, stamp,
+                if (!SurveyLanes_Walk(map, Point(x, y), SurveyLanes_Steps[direction], options, stamps, stamp,
                                       candidate.lane) ||
                     candidate.lane.length < options.min_length ||
                     candidate.lane.new_squares < options.min_new_squares) {
@@ -169,15 +249,16 @@ std::optional<SurveyLane> SurveyLanes_Plan(const SurveyLaneMap& map, Point from,
                 int32_t base_penalty = 0;
 
                 if (options.use_base_anchor) {
-                    const int32_t mid_x = (candidate.lane.start.x + candidate.lane.end.x) / 2;
-                    const int32_t mid_y = (candidate.lane.start.y + candidate.lane.end.y) / 2;
-                    const int32_t base_dist =
-                        std::max(std::abs(mid_x - options.base_anchor.x), std::abs(mid_y - options.base_anchor.y));
+                    const int32_t base_dist = SurveyLanes_MiddleBaseDistance(candidate.lane, options.base_anchor);
 
-                    base_penalty = base_dist / 2;
+                    /* item 258: the ring limit keeps the lanes near the base, the penalty only orders them */
+                    base_penalty = options.max_base_distance >= 0 ? base_dist : base_dist / 2;
                 }
 
-                candidate.score = candidate.lane.new_squares * SurveyLanes_Scale /
+                const int32_t value =
+                    options.avoid_gaps ? SurveyLanes_GetValue(candidate.lane) : candidate.lane.new_squares;
+
+                candidate.score = value * SurveyLanes_Scale /
                                   (approach + candidate.lane.length + SurveyLanes_TurnCost + base_penalty);
 
                 /* better score, then the nearer start, then more new squares; the scan order breaks the rest */
@@ -216,7 +297,7 @@ std::optional<SurveyLane> SurveyLanes_PlanNext(const SurveyLaneMap& map, Point f
 
             ++stamp;
 
-            if (SurveyLanes_Walk(map, start, Point(-step.x, -step.y), options.max_length, stamps, stamp, lane) &&
+            if (SurveyLanes_Walk(map, start, Point(-step.x, -step.y), options, stamps, stamp, lane) &&
                 lane.length >= options.min_length && lane.new_squares >= options.min_new_squares &&
                 lane.new_squares >= 2 * lane.length) {
                 lane.approach = std::max(std::abs(start.x - from.x), std::abs(start.y - from.y));
@@ -224,12 +305,8 @@ std::optional<SurveyLane> SurveyLanes_PlanNext(const SurveyLaneMap& map, Point f
                 bool prefer = !best;
 
                 if (!prefer && options.use_base_anchor) {
-                    const int32_t cur_dist =
-                        std::max(std::abs((lane.start.x + lane.end.x) / 2 - options.base_anchor.x),
-                                 std::abs((lane.start.y + lane.end.y) / 2 - options.base_anchor.y));
-                    const int32_t best_dist =
-                        std::max(std::abs((best->start.x + best->end.x) / 2 - options.base_anchor.x),
-                                 std::abs((best->start.y + best->end.y) / 2 - options.base_anchor.y));
+                    const int32_t cur_dist = SurveyLanes_MiddleBaseDistance(lane, options.base_anchor);
+                    const int32_t best_dist = SurveyLanes_MiddleBaseDistance(*best, options.base_anchor);
 
                     prefer = (cur_dist != best_dist) ? (cur_dist < best_dist) : (lane.new_squares > best->new_squares);
 

@@ -219,20 +219,38 @@ bool TaskAutoSurvey::ExecuteLane(TransporterMap& map) {
     options.use_base_anchor = true;
     options.base_anchor = Point(base_center.x - origin.x, base_center.y - origin.y);
 
+    /* item 258: no strips left between the lanes, and the lanes go round the base ring after ring: the centre of a lane
+     * lies at most one square beyond the nearest new square from the base, its band covers that ring; when the
+     * surveyor finds nothing to drive there (out of reach, claimed by the other surveyors), it looks one band (3
+     * squares) further out, and so on, and at last anywhere in the window
+     */
+    options.avoid_gaps = true;
+
+    const int32_t frontier = SurveyLanes_GetFrontier(lane_map, options.base_anchor);
+    constexpr int32_t ring_steps = 4;
+
     std::optional<SurveyLane> lane;
 
-    if (has_previous_lane) {
-        SurveyLane previous;
+    for (int32_t attempt = 0; attempt <= ring_steps && !lane; ++attempt) {
+        if (frontier < 0 && attempt > 0) {
+            break;
+        }
 
-        previous.start = Point(previous_start.x - origin.x, previous_start.y - origin.y);
-        previous.end = Point(previous_end.x - origin.x, previous_end.y - origin.y);
-        previous.step = Point(std::clamp<int32_t>(previous.end.x - previous.start.x, -1, 1),
-                              std::clamp<int32_t>(previous.end.y - previous.start.y, -1, 1));
+        options.max_base_distance = (frontier >= 0 && attempt < ring_steps) ? frontier + 1 + 3 * attempt : -1;
 
-        lane = SurveyLanes_PlanNext(lane_map, local_here, previous, options);
+        if (has_previous_lane) {
+            SurveyLane previous;
 
-    } else {
-        lane = SurveyLanes_Plan(lane_map, local_here, options);
+            previous.start = Point(previous_start.x - origin.x, previous_start.y - origin.y);
+            previous.end = Point(previous_end.x - origin.x, previous_end.y - origin.y);
+            previous.step = Point(std::clamp<int32_t>(previous.end.x - previous.start.x, -1, 1),
+                                  std::clamp<int32_t>(previous.end.y - previous.start.y, -1, 1));
+
+            lane = SurveyLanes_PlanNext(lane_map, local_here, previous, options);
+
+        } else {
+            lane = SurveyLanes_Plan(lane_map, local_here, options);
+        }
     }
 
     has_previous_lane = false;
@@ -250,8 +268,11 @@ bool TaskAutoSurvey::ExecuteLane(TransporterMap& map) {
 
     SurveyCoordination_ClaimLane(&*unit, lane_start, lane_end);
 
-    AILOG(log, "Auto survey: lane [{},{}] to [{},{}], {} new squares, {} to its start, planned in {:.2f} ms.",
-          lane_start.x + 1, lane_start.y + 1, lane_end.x + 1, lane_end.y + 1, lane->new_squares, lane->approach,
+    AILOG(log,
+          "Auto survey: lane [{},{}] to [{},{}], {} new squares, {} left beside it, {} to its start, base [{},{}], "
+          "ring {}, planned in {:.2f} ms.",
+          lane_start.x + 1, lane_start.y + 1, lane_end.x + 1, lane_end.y + 1, lane->new_squares, lane->gap_squares,
+          lane->approach, base_center.x + 1, base_center.y + 1, options.max_base_distance,
           std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - planning_start).count());
 
     OrderMoveTo(lane_driving ? lane_end : lane_start);

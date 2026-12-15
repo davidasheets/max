@@ -212,6 +212,25 @@ public:
         return false;
     }
 
+    /* The entries of known attackers that \p moved_away(entry) says are seen now where they cannot fire at the key
+     * square any more go: the enemy fire of the attacker where it is now covers the units instead (item 256). Returns
+     * how many went.
+     */
+    template <typename MovedAway>
+    size_t DropMovedAttackers(MovedAway moved_away) {
+        const size_t count = entries.size();
+
+        entries.erase(std::remove_if(entries.begin(), entries.end(),
+                                     [&](const AttackHistoryEntry& entry) { return entry.known && moved_away(entry); }),
+                      entries.end());
+
+        if (entries.size() != count) {
+            ++version;
+        }
+
+        return count - entries.size();
+    }
+
     void Clear() {
         if (!entries.empty()) {
             entries.clear();

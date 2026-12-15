@@ -66,12 +66,12 @@ UnitInfo* AutoRepair_FindRepairUnit(uint16_t id) {
     return nullptr;
 }
 
-/* \p target is claimed by another auto repair unit of the team of \p unit that is alive and still works,
- * claims of repair units that are gone or have stopped are dropped on the way
+/* the other auto repair unit of the team of \p unit that is alive, still works and has claimed \p target, nullptr if
+ * there is none; claims of repair units that are gone or have stopped are dropped on the way
  */
-bool AutoRepair_IsClaimedByOther(const UnitInfo* target, const UnitInfo* unit) {
+UnitInfo* AutoRepair_GetClaimer(const UnitInfo* target, const UnitInfo* unit) {
     for (auto it = AutoRepair_Claims.begin(); it != AutoRepair_Claims.end();) {
-        const UnitInfo* const owner = AutoRepair_FindRepairUnit(it->first);
+        UnitInfo* const owner = AutoRepair_FindRepairUnit(it->first);
 
         if (!owner || owner->hits <= 0 || (!owner->auto_repair && !owner->auto_upgrade) ||
             owner->team != unit->team) {
@@ -80,17 +80,26 @@ bool AutoRepair_IsClaimedByOther(const UnitInfo* target, const UnitInfo* unit) {
 
         } else {
             if (it->second == target->GetId() && owner != unit) {
-                return true;
+                return owner;
             }
 
             ++it;
         }
     }
 
-    return false;
+    return nullptr;
 }
 
+/* \p unit claims \p target; a repair unit that had claimed it before loses it to the nearer one (item 256) */
 void AutoRepair_Claim(const UnitInfo* unit, const UnitInfo* target) {
+    UnitInfo* const owner = AutoRepair_GetClaimer(target, unit);
+
+    if (owner) {
+        AutoRepair_Claims.erase(owner->GetId());
+        AutoRepair_ClaimPositions.erase(owner->GetId());
+        AutoUnits_ClaimTakenOver(owner);
+    }
+
     AutoRepair_Claims[unit->GetId()] = target->GetId();
     AutoRepair_ClaimPositions[unit->GetId()] = Point(target->grid_x, target->grid_y);
 }
@@ -190,6 +199,7 @@ void AutoRepair_UpdateTask(UnitInfo* unit) {
 void AutoRepair_Clear() {
     AutoRepair_Claims.clear();
     AutoRepair_ClaimPositions.clear();
+    AutoUnits_ClearLostClaims();
 }
 
 std::string AutoRepair_SaveState() {
@@ -416,7 +426,8 @@ bool TaskAutoRepair::PickJob(bool& material_needed) {
 
                 if (unit2 == &*unit || unit2->team != m_team || !AutoRepair_IsRepairTarget(unit2) ||
                     IsUnreachable(unit2) || !AutoUnits_InArea(&*unit, unit2->grid_x, unit2->grid_y) ||
-                    AutoRepair_IsClaimedByOther(unit2, &*unit)) {
+                    !AutoUnits_MayTakeOver(&*unit, AutoRepair_GetClaimer(unit2, &*unit),
+                                           Point(unit2->grid_x, unit2->grid_y))) {
                     continue;
                 }
 
@@ -436,7 +447,8 @@ bool TaskAutoRepair::PickJob(bool& material_needed) {
 
             if (unit2 == &*unit || unit2->team != m_team || !AutoRepair_IsUpgradeTarget(unit2) ||
                 IsUnreachable(unit2) || !AutoUnits_InArea(&*unit, unit2->grid_x, unit2->grid_y) ||
-                AutoRepair_IsClaimedByOther(unit2, &*unit)) {
+                !AutoUnits_MayTakeOver(&*unit, AutoRepair_GetClaimer(unit2, &*unit),
+                                       Point(unit2->grid_x, unit2->grid_y))) {
                 continue;
             }
 
@@ -617,6 +629,12 @@ bool TaskAutoRepair::Execute(UnitInfo& unit_) {
     /* on its way, or between two steps of the repair, the upgrade or the transfer */
     if (unit->GetOrder() != ORDER_AWAIT || unit->GetOrderState() != ORDER_STATE_EXECUTING_ORDER) {
         return false;
+    }
+
+    /* a nearer repair unit took over the unit it drove to (item 256): it decides again at once */
+    if (AutoUnits_TakeLostClaim(&*unit)) {
+        target = nullptr;
+        idle_turn = -1;
     }
 
     /* in the fire of a known enemy: out of it first, then the job goes on */

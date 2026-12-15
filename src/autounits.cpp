@@ -28,6 +28,7 @@
 #include <cstdlib>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -71,6 +72,9 @@ struct AutoUnits_Escape {
 
 /* the last escape attempt of each unit, so that a failed move is not ordered again and again */
 std::map<uint16_t, AutoUnits_Escape> AutoUnits_Escapes;
+
+/* the units whose claim another unit took over and that have not seen it yet (item 256) */
+std::set<uint16_t> AutoUnits_LostClaims;
 
 /* the end of turn pass is running: the tasks of units that move at the end of the turn may act */
 bool AutoUnits_EndTurnPassActive{false};
@@ -235,6 +239,22 @@ bool AutoUnits_ResumeMove(UnitInfo* unit) {
         return false;
     }
 
+    /* a bulldozer, repair unit or supply truck picks its job again rather than going on with a move of an earlier turn:
+     * a nearer job may have come up meanwhile (item 256); the job it drove to is still its own and is picked again when
+     * it is still the nearest
+     */
+    if (unit->auto_bulldozer || unit->auto_supply || unit->auto_repair || unit->auto_upgrade) {
+        AILOG(log, "Auto unit at [{},{}]: the move of an earlier turn is planned again.", unit->grid_x + 1,
+              unit->grid_y + 1);
+
+        ResourceManager_GetPathsManager().RemoveRequest(unit);
+        unit->path = nullptr;
+
+        UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+
+        return false;
+    }
+
     return UnitsManager_ResumePath(unit);
 }
 
@@ -254,6 +274,26 @@ static UnitInfo* AutoUnits_GetMoveTarget(const UnitInfo* unit, Point* claimed_po
 bool AutoUnits_CheckMoveDanger(UnitInfo* unit) {
     if (unit->GetOrder() != ORDER_MOVE || unit->hits <= 0) {
         return false;
+    }
+
+    /* a nearer unit took over the job the unit drives to (item 256): it stops and picks again */
+    if (AutoUnits_LostClaims.contains(unit->GetId())) {
+        const auto state = unit->GetOrderState();
+
+        if (state == ORDER_STATE_EXECUTING_ORDER || state == ORDER_STATE_INIT || state == ORDER_STATE_MOVE_INIT ||
+            state == ORDER_STATE_NEW_ORDER || state == ORDER_STATE_MOVE_GETTING_PATH) {
+            AutoUnits_LostClaims.erase(unit->GetId());
+
+            AILOG(log, "Auto unit at [{},{}]: the move is cancelled, a nearer unit took over its job.",
+                  unit->grid_x + 1, unit->grid_y + 1);
+
+            ResourceManager_GetPathsManager().RemoveRequest(unit);
+            unit->path = nullptr;
+
+            UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+
+            return true;
+        }
     }
 
     Point claimed_position;
@@ -339,6 +379,60 @@ bool AutoUnits_CheckMoveDanger(UnitInfo* unit) {
 
     return true;
 }
+
+int32_t AutoUnits_GetStepDistance(Point a, Point b) {
+    const int32_t dx = std::abs(a.x - b.x);
+    const int32_t dy = std::abs(a.y - b.y);
+
+    return std::max(dx, dy) + std::min(dx, dy) / 2;
+}
+
+/* the margin is a quarter of the owner's way, at least 2 squares: no job changes hands for a step or two */
+static_assert(AutoUnits_IsClearlyNearer(4, 49));
+static_assert(!AutoUnits_IsClearlyNearer(3, 5));
+static_assert(AutoUnits_IsClearlyNearer(2, 5));
+static_assert(!AutoUnits_IsClearlyNearer(30, 40));
+static_assert(AutoUnits_IsClearlyNearer(29, 40));
+
+bool AutoUnits_MayTakeOver(const UnitInfo* unit, const UnitInfo* owner, Point target) {
+    if (!owner || owner == unit) {
+        return true;
+    }
+
+    /* the owner is at work on the job (clearing, transferring, repairing) or stands at it already */
+    if (owner->GetOrder() != ORDER_AWAIT && owner->GetOrder() != ORDER_MOVE) {
+        return false;
+    }
+
+    const int32_t owner_distance = AutoUnits_GetStepDistance(Point(owner->grid_x, owner->grid_y), target);
+
+    if (owner_distance <= 1) {
+        return false;
+    }
+
+    return AutoUnits_IsClearlyNearer(AutoUnits_GetStepDistance(Point(unit->grid_x, unit->grid_y), target),
+                                     owner_distance);
+}
+
+void AutoUnits_ClaimTakenOver(UnitInfo* owner) {
+    if (!owner) {
+        return;
+    }
+
+    AutoUnits_LostClaims.insert(owner->GetId());
+
+    AILOG(log, "Auto unit at [{},{}]: a nearer unit takes over its job.", owner->grid_x + 1, owner->grid_y + 1);
+
+    /* on its way: it stops at the next square, then its task picks again */
+    if (owner->GetOrder() == ORDER_MOVE &&
+        (owner->GetOrderState() == ORDER_STATE_IN_PROGRESS || owner->GetOrderState() == ORDER_STATE_IN_TRANSITION)) {
+        owner->StopMovement();
+    }
+}
+
+bool AutoUnits_TakeLostClaim(const UnitInfo* unit) { return AutoUnits_LostClaims.erase(unit->GetId()) != 0; }
+
+void AutoUnits_ClearLostClaims() { AutoUnits_LostClaims.clear(); }
 
 bool AutoUnits_AbandonJobInDanger(UnitInfo* unit) {
     /* The only job that stays in progress over several steps and turns is the clearing of debris: repairing, upgrading,

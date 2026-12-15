@@ -1,4 +1,4 @@
-# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-14
+# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-15
 
 For a new Claude session picking up David's work. Read this first, then `docs/plans/ROADMAP.md` (the master list of
 items, done and open) and `changes.md` (every change of the fork against the original game, by topic).
@@ -66,7 +66,7 @@ Connected folders on the device bridge: `D:\Games\max-dev`, `D:\Games\GoG\MAX`, 
 
 ### Builds (WSL / Linux)
 
-- Presets: `build/linux-x64-debug` (ctest, 254 unit tests), `build/linux-x64-relwithdebinfo` (-O2, for profiling),
+- Presets: `build/linux-x64-debug` (ctest, 271 tests), `build/linux-x64-relwithdebinfo` (-O2, for profiling),
   `build/linux-x64-release` (-O3, what all test runs use).
 - `cmake --build build/linux-x64-release`; `ctest --test-dir build/linux-x64-debug`.
 - Since the klei merge the assets are generated at build time: `PATCHES.RES`, `help.json`, `language.json`,
@@ -198,7 +198,7 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - Open lead for later: the explore task's requests are not built (priority of its TaskObtainUnits/TaskCreateUnit,
   the light vehicle plant busy); p232_keep is the test to rerun.
 
-## 6. Open items (ROADMAP "Planned work sets"); next in the planned AI order: 193, then Set P; player-only Set AC safe anytime; AI sets AH, P, Q, R need AI_VERSION raises
+## 6. Open items (ROADMAP "Planned work sets"); next in the planned AI order: 193, then Set P; AI sets AH, P, Q, R need AI_VERSION raises
 
 - **272 (done 2026-12-13, bug reports 051/052/053):** post-load crash at `0x10` in `SpottedUnit::GetLastPosition` from
   `TaskKillUnit::FindClosestCombatUnit` when `TransporterMap::Search` -> `AiPlayer::UpdateThreatModel` ran `BeginTurn` ->
@@ -257,11 +257,20 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - **Set AA (2x2 builder site, exit & trapped-warning bugs, player-only; all 4 bugs 246, 248, 249, 250 done 2026-12-13).**
 - **Set AB (Unit targeting, transfer, countdown & SMLMINE fixes, player-only; all 4 bugs 251, 252, 253, 254 done 2026-12-13,
   committed 2026-12-14 as 69afe2c2; `UnitInfo::GetBuildList` and `GetTurnsToBuild` are const so the 251 countdown needs no const_cast).**
-- **Set AC (Auto-unit job switching, stuck supply & surveyor spiral, player-only):**
-  - **256 (bug report 031)** auto bulldozer (`056,090`) distant-debris pick + closest-target check & general claim/job
-    switching across auto helpers (bulldozer, repair, upgrade, supply, survey, scout).
-  - **257 (bug report 049)** multiple stuck auto supply trucks (`097,134`, `097,135`, `107,126`, `106,125`).
-  - **258 (bug report 040)** surveyor coordination lane gaps (`055,042`, `059,042`, `060,042`) & tight base spiral.
+- **Set AC (Auto-unit job switching, stuck supply & surveyor spiral, player-only): done 2026-12-15.**
+  - **256 (bug report 031)** the near debris lay in attack-history areas (#165) of two enemy scouts that had moved on:
+    `AutoHistory_Revalidate` drops a known attacker's entry when it is seen out of range of its old square
+    (`AttackHistory::DropMovedAttackers`). Claim switching for bulldozers, repair/upgrade units and supply trucks:
+    `AutoUnits_MayTakeOver` / `AutoUnits_IsClearlyNearer` (a quarter of the owner's way, at least 2 squares), the owner
+    is stopped (`AutoUnits_ClaimTakenOver`, lost-claim set checked in `AutoUnits_CheckMoveDanger` and the tasks'
+    Execute). `AutoUnits_ResumeMove` re-plans these units' moves left from an earlier turn. Scouts and surveyors keep
+    their area/lane claims (no switching). Tried in save 031: the bulldozer went to `60,88`.
+  - **257 (bug report 049)** a far truck with no movement left held the claim on the Constructor at `121,131` while a
+    truck 3 squares away sat idle; fixed by the switching. Idle trucks at half cargo or less refill. Tried in save 049.
+  - **258 (bug report 040)** surveylanes.cpp `avoid_gaps` (1-2 square strips beside a band count twice against a lane)
+    and `max_base_distance` (ring = `SurveyLanes_GetFrontier` + 1, widened by 3 up to four times, then free);
+    taskautosurvey.cpp logs ring and gaps. Debug command `[AUTOSURVEY]`. Tried in a new game with 4 auto surveyors: a
+    solid block round the base, no gap rows. Save 040 had no auto surveyor left to watch.
 - **Set AD (Cycle categories & ignored units, player-only): done 2026-12-14.** 261: cycle kinds R, H, T, E, A
   (cyclebuttons.cpp, combatcycle.cpp; E/A steps can go to a square, `CycleTarget`), Tasks row "Units waiting in
   factories". 262: ignoredunits.cpp (saved), "i" button above the cycle buttons (window `WINDOW_CYCLE_IGNORE_BUTTON`),

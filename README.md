@@ -460,6 +460,14 @@ nearest complex that has room for raw material, transfers the material and looks
 has room, or none it can reach, it waits where it is, stays on Auto and tries again every turn. Several bulldozers on
 Auto of a team do not go for the same debris, each one claims the debris it heads for.
 
+**Job switching (#256).** Auto bulldozers, repair units and supply trucks pass claimed jobs to whoever is clearly nearer:
+a unit looking for work may take a job (debris, a unit to repair or upgrade, a builder to supply) that another unit of
+the same kind has claimed, when that unit is not at work on it yet and the new one is nearer by at least a quarter of the
+other's way (and at least 2 squares). The unit that lost the job stops at its next square and looks for another one.
+A move of one of these units that was left over from an earlier turn is not simply continued: at the start of the turn
+the unit chooses its job again, so a nearer job that came up meanwhile wins (the old job is chosen again when it is still
+the nearest).
+
 Any order you give the bulldozer (move, Sentry, Remove, Transfer) turns Auto off. The state is kept in the save files; the
 rule is the host's choice in network games (the bulldozer's orders reach the other players like those of a click) and
 computer players do not use it. Unlike the other rules it only helps the player, so it
@@ -507,8 +515,9 @@ whenever it has nothing to spare): the truck drives to it, fills its free cargo 
 the next builder that needs material. Builders being supplied are claimed, so several trucks on Auto of a team do not
 go for the same one. When the truck's own cargo is empty, or a delivery needs more than it holds, it drives to the
 nearest complex that has raw material, takes what it needs and goes back to work. With nothing to do, or no complex
-or builder it can reach, it waits where it is, stays on Auto and tries again every turn. The unit info window shows
-"Auto supplying".
+or builder it can reach, it waits where it is, stays on Auto and tries again every turn; a truck with nothing to do and
+half of its cargo or less fills up at the nearest complex meanwhile, so that it is ready for the next builder (#257).
+The unit info window shows "Auto supplying".
 
 Any order you give the truck (move, Transfer, Sentry) turns Auto off. The state is kept in the save files; the rule
 is the host's choice in network games and computer players do not use it. Like the other auto rules it only helps the
@@ -569,6 +578,13 @@ ordinary moves. The test command `[RULE SURVEYOR_COVERAGE 1]` switches it in a r
 
 Lanes near the base come first: the planner measures from the middle of your buildings, and while the base is small
 the lanes are kept short; they get longer as the base grows, so the surveyors work outward from the base in a spiral.
+The spiral is kept tight (#258): the nearest unsurveyed square the surveyors can reach, counted from the middle of the
+base (the larger of the two distances), marks the ring they work on, and a lane only uses squares at most one square
+beyond it, so its band covers that ring. When the ring has no lane left for a surveyor (out of reach, or claimed by the
+other surveyors) it looks one band (3 squares) further out, up to four times, and then anywhere near it. A lane that
+would leave a strip of 1 or 2 unsurveyed squares between its band and surveyed or claimed ground counts these squares
+twice against it, so the lanes lie close to the surveyed area and to each other, without gaps. The test command
+`[AUTOSURVEY]` (debug builds) puts the selected surveyor on Auto survey.
 
 ### Queued moves
 
@@ -1684,7 +1700,9 @@ player (it is not saved in the rules of the game and changes only your own auto 
   square in its range. This holds for both kinds of entry: the unit that was hit still stands on its square, and an
   attacker that stepped back into the fog while its old square stays in view has not gone away. The entries of an
   attacker that you saw being destroyed go at once. An attacker that is still in view and in range of the key square keeps its entry (the real enemy fire
-  covers your units while you see it, and the entry is still there when it slips into the fog). The checks run every
+  covers your units while you see it, and the entry is still there when it slips into the fog). An attacker that you see
+  somewhere else, out of range of the square it fired from, has moved on: its entry goes at once, and the real fire of it
+  where it is now keeps your units away instead (#256). The checks run every
   tick when what your team sees changed, and at least every quarter of a second, and at the start of your turn.
 - **What auto units do.** They do not pick a target (survey square, debris, a unit to repair or supply, a scouting
   square) in the area of an entry, a building on any of its four squares, and the route of every move goes round the
