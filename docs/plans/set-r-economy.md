@@ -85,7 +85,8 @@ mines it asks for none. New rules (test switches, now on by default):
 | **shipped: builders 10 + land + stock factories 50** | 16 other maps, seed 7 | 62 | 1.03 ± 0.11 | 1.04 | 27% | 9.3 |
 | same + factory spare 6 | 16 other maps, seed 7 | 64 | 0.98 ± 0.11 | 1.04 | 28% | 9.3 |
 
-Builder growth is a small, steady gain (all builder arms without expansion: 27-34% wins, points 1.04-1.13, about 250
+Builder growth is a small, steady gain (the builder arms with land sites and without expansion: 27-34% wins, points
+1.04-1.13, about 220
 games); mine expansion still costs points even with more builders, so it stays off. The factory spare economy value
 was left as it is (Balanced 0).
 
