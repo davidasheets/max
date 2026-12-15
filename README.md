@@ -961,7 +961,15 @@ The evolved strategies Vanguard, Apex and Sovereign come from the AI evolution a
 Mine cover, Artillery turrets, Give up repairs, Attack margin 150, Attack gathering 100), research weights (Attack 225,
 Scan 275, Cost 25) and economy phases (early until turn 35, mid until turn 75). Apex and Sovereign also steer
 economy, research and production every few turns with a built-in trained commander network. Evolved Auto picks one of
-the three when the game starts. Like Fortress, they are never picked at random.
+the three (or Builder) when the game starts.
+
+A computer player left on Auto (from level Average up) picks its strategy by the kind of map: the share of all land in
+the largest land mass makes the map a continent map (65% or more), an island map (45% or less) or a mixed map, and the
+team picks at random among the strategies that did best on that kind of map in the AI tests: on continent maps Combined
+arms, Fast attack, Missiles, Vanguard, Sovereign or Apex, on island maps Vanguard, Combined arms, Air, Apex or Fortress,
+on mixed maps a blend of both. A strategy that another computer player already plays is a third as likely. The game
+log names the map kind ("Auto, map kind continent"). Clueless and Apprentice computer players keep the original choice
+by map scores. A strategy you choose for a team is always played as before, unless the map rules it out.
 
 ### Autosaves
 

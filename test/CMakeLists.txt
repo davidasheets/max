@@ -80,6 +80,8 @@ add_executable(
     ../src/builderseries.cpp
     surveylanes.cpp
     ../src/surveylanes.cpp
+    aiautostrategy.cpp
+    ../src/aiautostrategy.cpp
     networkrules.cpp
     ../src/networkrules.cpp
     aidifficulty.cpp

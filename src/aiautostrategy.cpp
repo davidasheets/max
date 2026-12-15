@@ -1,0 +1,182 @@
+/* Copyright (c) 2026 M.A.X. Port Team
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+
+#include "aiautostrategy.hpp"
+
+#include "enums.hpp"
+
+AiMapShape AiAutoStrategy_MeasureMap(const std::vector<bool>& passable, int32_t width, int32_t height) {
+    AiMapShape shape;
+
+    if (width <= 0 || height <= 0 || passable.size() < static_cast<size_t>(width * height)) {
+        return shape;
+    }
+
+    std::vector<bool> seen(static_cast<size_t>(width * height), false);
+    std::vector<int32_t> queue;
+
+    for (int32_t start = 0; start < width * height; ++start) {
+        if (seen[start] || !passable[start]) {
+            continue;
+        }
+
+        int32_t size = 0;
+
+        queue.clear();
+        queue.push_back(start);
+        seen[start] = true;
+
+        while (!queue.empty()) {
+            const int32_t index = queue.back();
+            const int32_t x = index % width;
+            const int32_t y = index / width;
+
+            queue.pop_back();
+            ++size;
+
+            for (int32_t dy = -1; dy <= 1; ++dy) {
+                for (int32_t dx = -1; dx <= 1; ++dx) {
+                    const int32_t nx = x + dx;
+                    const int32_t ny = y + dy;
+
+                    if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                        const int32_t next = nx + ny * width;
+
+                        if (!seen[next] && passable[next]) {
+                            seen[next] = true;
+                            queue.push_back(next);
+                        }
+                    }
+                }
+            }
+        }
+
+        shape.land_squares += size;
+
+        if (size > shape.largest_region) {
+            shape.largest_region = size;
+        }
+
+        if (size >= 200) {
+            ++shape.regions;
+        }
+    }
+
+    return shape;
+}
+
+AiMapKind AiAutoStrategy_GetMapKind(const AiMapShape& shape) {
+    if (shape.land_squares <= 0) {
+        return AI_MAP_KIND_ISLANDS;
+    }
+
+    /* largest / land >= 0.65 and <= 0.45, in whole numbers */
+    if (shape.largest_region * 100 >= shape.land_squares * 65) {
+        return AI_MAP_KIND_CONTINENT;
+    }
+
+    if (shape.largest_region * 100 <= shape.land_squares * 45) {
+        return AI_MAP_KIND_ISLANDS;
+    }
+
+    return AI_MAP_KIND_MIXED;
+}
+
+const char* AiAutoStrategy_GetMapKindName(AiMapKind kind) {
+    switch (kind) {
+        case AI_MAP_KIND_CONTINENT:
+            return "continent";
+        case AI_MAP_KIND_MIXED:
+            return "mixed";
+        default:
+            return "islands";
+    }
+}
+
+uint16_t AiAutoStrategy_GetWeight(AiMapKind kind, int32_t strategy, bool map_allows) {
+    if (!map_allows || strategy <= AI_STRATEGY_RANDOM || strategy >= AI_STRATEGY_MAX ||
+        strategy == AI_STRATEGY_EVOLVED_RANDOM) {
+        return 0;
+    }
+
+    /* points share + asset share of 4-team games at 150 turns, 2.0 is an average team (ai-auto-strategy-193.md):
+     * continent: combined arms 2.49, fast attack 2.43, missiles 2.34, vanguard 2.24, sovereign 2.22, apex 2.13;
+     * islands: vanguard 2.71, combined arms 2.31, air 2.16, apex 2.15, fortress 2.13;
+     * mixed (few maps): the average of both
+     */
+    switch (kind) {
+        case AI_MAP_KIND_CONTINENT: {
+            switch (strategy) {
+                case AI_STRATEGY_COMBINED_ARMS:
+                    return 10;
+                case AI_STRATEGY_FAST_ATTACK:
+                    return 9;
+                case AI_STRATEGY_MISSILES:
+                    return 8;
+                case AI_STRATEGY_VANGUARD:
+                case AI_STRATEGY_SOVEREIGN:
+                    return 6;
+                case AI_STRATEGY_APEX:
+                    return 5;
+                default:
+                    break;
+            }
+        } break;
+
+        case AI_MAP_KIND_MIXED: {
+            switch (strategy) {
+                case AI_STRATEGY_COMBINED_ARMS:
+                    return 8;
+                case AI_STRATEGY_VANGUARD:
+                    return 7;
+                case AI_STRATEGY_APEX:
+                    return 6;
+                case AI_STRATEGY_FAST_ATTACK:
+                    return 5;
+                case AI_STRATEGY_SOVEREIGN:
+                case AI_STRATEGY_MISSILES:
+                    return 4;
+                default:
+                    break;
+            }
+        } break;
+
+        case AI_MAP_KIND_ISLANDS: {
+            switch (strategy) {
+                case AI_STRATEGY_VANGUARD:
+                    return 10;
+                case AI_STRATEGY_COMBINED_ARMS:
+                    return 6;
+                case AI_STRATEGY_AIR:
+                case AI_STRATEGY_APEX:
+                    return 5;
+                case AI_STRATEGY_FORTRESS:
+                    return 4;
+                default:
+                    break;
+            }
+        } break;
+    }
+
+    /* the other strategies did clearly worse on that kind of map (a player can still choose them) */
+    return 0;
+}

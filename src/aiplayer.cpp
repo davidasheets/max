@@ -27,6 +27,7 @@
 #include "access.hpp"
 #include "ai.hpp"
 #include "aiattack.hpp"
+#include "aiautostrategy.hpp"
 #include "aicommander.hpp"
 #include "aidifficulty.hpp"
 #include "ailoadout.hpp"
@@ -4181,7 +4182,41 @@ bool AiPlayer::SelectStrategy() {
         AiCommander_ApplyStrategyProfile(player_team, strategy, true);
     }
 
-    if (strategy == AI_STRATEGY_RANDOM && Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_SMART_STRATEGY, 0) != 0) {
+    /* "smart_strategy" test switch: 0 the map-kind weights of item 193, 1 the earlier fixed rule, 2 the original map
+     * scores
+     */
+    const int32_t smart_strategy = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_SMART_STRATEGY, 0);
+    bool map_kind_weights = false;
+
+    if (strategy == AI_STRATEGY_RANDOM && smart_strategy == 0 && opponent_class >= OPPONENT_TYPE_AVERAGE) {
+        std::vector<bool> passable(static_cast<size_t>(ResourceManager_MapSize.x * ResourceManager_MapSize.y), false);
+
+        for (site.x = 0; site.x < ResourceManager_MapSize.x; ++site.x) {
+            for (site.y = 0; site.y < ResourceManager_MapSize.y; ++site.y) {
+                const int32_t surface = Access_GetSurfaceType(site.x, site.y);
+
+                passable[site.x + site.y * ResourceManager_MapSize.x] =
+                    (surface == SURFACE_TYPE_LAND || surface == SURFACE_TYPE_COAST);
+            }
+        }
+
+        const AiMapShape shape =
+            AiAutoStrategy_MeasureMap(passable, ResourceManager_MapSize.x, ResourceManager_MapSize.y);
+        const AiMapKind map_kind = AiAutoStrategy_GetMapKind(shape);
+
+        for (int32_t i = 0; i < AI_STRATEGY_MAX; ++i) {
+            strategy_scores[i] = AiAutoStrategy_GetWeight(map_kind, i, strategy_scores[i] > 0 ||
+                                                                           i == AI_STRATEGY_FORTRESS ||
+                                                                           AiCommander_IsEvolvedStrategy(i));
+        }
+
+        map_kind_weights = true;
+
+        SDL_Log("AI: team %i Auto, map kind %s (largest land %i of %i squares, %i regions).", player_team,
+                AiAutoStrategy_GetMapKindName(map_kind), shape.largest_region, shape.land_squares, shape.regions);
+    }
+
+    if (strategy == AI_STRATEGY_RANDOM && smart_strategy == 1) {
         if (isolated_continents > 0 && isolated_continents == static_cast<int32_t>(continents.GetCount())) {
             strategy = strategy_scores[AI_STRATEGY_AIR] > 0 ? AI_STRATEGY_AIR : AI_STRATEGY_SEA;
 
@@ -4216,7 +4251,12 @@ bool AiPlayer::SelectStrategy() {
             for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
                 if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER && team != player_team &&
                     AiPlayer_Teams[team].GetStrategy() != AI_STRATEGY_RANDOM) {
-                    strategy_scores[AiPlayer_Teams[team].GetStrategy()] = 0;
+                    /* with the map-kind weights a strategy another computer team plays is only less likely: the
+                     * strong ones are few, and other teams taking them would leave the weak ones
+                     */
+                    uint16_t& score = strategy_scores[AiPlayer_Teams[team].GetStrategy()];
+
+                    score = map_kind_weights ? score / 3 : 0;
                 }
             }
         }
@@ -4265,6 +4305,15 @@ bool AiPlayer::SelectStrategy() {
             }
         }
 
+        /* the other computer teams took every strong strategy many times over: pick among them anyway */
+        if (total_score == 0 && map_kind_weights) {
+            std::copy(std::begin(map_strategy_scores), std::end(map_strategy_scores), strategy_scores);
+
+            for (int32_t i = 0; i < AI_STRATEGY_MAX; ++i) {
+                total_score += strategy_scores[i];
+            }
+        }
+
         if (total_score > 0) {
             total_score = Randomizer_Generate(total_score) + 1;
 
@@ -4276,6 +4325,11 @@ bool AiPlayer::SelectStrategy() {
             } while (total_score > 0);
 
             strategy = index;
+        }
+
+        /* Auto picked an evolved strategy (item 193): it plays with that strategy's settings */
+        if (AiCommander_IsEvolvedStrategy(strategy)) {
+            AiCommander_ApplyStrategyProfile(player_team, strategy, true);
         }
     }
 

@@ -1,0 +1,75 @@
+{
+  "name": "p8_b_auto_vs_legacy",
+  "turns": 150,
+  "maps": [
+    "CRATER_1",
+    "CRATER_2",
+    "CRATER_3",
+    "CRATER_4",
+    "CRATER_5",
+    "CRATER_6",
+    "DESERT_1",
+    "DESERT_2",
+    "DESERT_3",
+    "DESERT_4",
+    "DESERT_5",
+    "DESERT_6",
+    "GREEN_1",
+    "GREEN_2",
+    "GREEN_3",
+    "GREEN_4",
+    "GREEN_5",
+    "GREEN_6",
+    "SNOW_1",
+    "SNOW_2",
+    "SNOW_3",
+    "SNOW_4",
+    "SNOW_5",
+    "SNOW_6"
+  ],
+  "seeds": [
+    11,
+    12,
+    13,
+    14
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 250
+  },
+  "variants": {
+    "standard": {},
+    "rich": {
+      "raw_resource": 2,
+      "fuel_resource": 2,
+      "gold_resource": 2,
+      "start_gold": 250
+    },
+    "poor": {
+      "raw_resource": 0,
+      "fuel_resource": 0,
+      "gold_resource": 0,
+      "start_gold": 100
+    }
+  },
+  "arms": {
+    "Legacy": {
+      "economy": "Balanced",
+      "switches": {
+        "smart_strategy": 2
+      }
+    },
+    "Auto": {
+      "economy": "Balanced"
+    }
+  }
+}

@@ -457,7 +457,14 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
 - **AI research weights (#29):** a weight per research topic, with presets Balanced, Firepower, Long range, Armoured,
   Mobile and Cheap units. These steer the research topic and gold upgrades.
 - **AI strategy:** the strategy dialog on the AI screen, and per team on the choose-player screen.
-  - The new Fortress strategy is never picked at random.
+  - **Auto picks by map kind (#193):** a computer team on Auto (level Average and up) measures the map at the start:
+    the share of all land in the largest land mass makes it a continent map (65% or more), an island map (45% or
+    less) or a mixed map. It then picks among the strategies that did best on that kind of map in a 336-game test:
+    continent maps Combined arms, Fast attack, Missiles, Vanguard, Sovereign, Apex; island maps Vanguard, Combined
+    arms, Air, Apex, Fortress; mixed maps a blend. A strategy another computer team already plays is a third as likely.
+    Against three teams on the old Auto choice it took 37% of wins (even 25%) and 1.23x the points (test seeds 3 and
+    4, all 24 maps, docs/plans/ai-auto-strategy-193.md). Clueless and Apprentice teams keep the old choice. (AI version 30)
+  - The new Fortress strategy is picked by Auto only on island maps.
   - Evolved strategies Vanguard, Apex and Sovereign: they play like Defensive (turrets, clan, start units, build
     orders) with the evolved AI economy values (Surplus fuel, Stockpile 10, Mine cover, Artillery turrets, Give up
     repairs, Attack margin 150, Attack gathering 100), research weights (Attack 225, Scan 275, Cost 25) and economy
@@ -467,7 +474,8 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
     constructors with cargo, engineers, then upgrades for radar scan, gun and missile turrets and builder speed, and
     more engineers with the gold left), with its own AI economy values, research weights (Shots 125, Range 250),
     phases (early until turn 35, mid until 60) and counter-building.
-  - Evolved Auto picks one of Vanguard, Apex, Sovereign and Builder. None of them is picked at random.
+  - Evolved Auto picks one of Vanguard, Apex, Sovereign and Builder. Auto picks Vanguard, Apex and Sovereign by map
+    kind (#193) and plays them with their settings; Builder only by choice.
 - **AI difficulty (#163):** the AI Difficulty dialog on the AI screen changes the difficulty level of the game, or of one
   computer team (or sets it back to Game), in a game being played.
   - Everything the level decides (what a computer team builds, upgrades, attacks and risks, its build speed, upgrade cost
@@ -478,7 +486,8 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   - Outside a game (More Preferences from the main menu, AI on the Options Menu) the dialog sets the `opponent` level
     that the next game starts with.
 - **Per-team AI phases, switches and MLP commander (#167, #170):** autoplay and AI config support per-team Early/Mid/Late
-  economy phase overrides (`phases`), map-aware strategy selection (`smart_strategy`), threat-weighted counter-unit
+  economy phase overrides (`phases`), the Auto strategy choice (`smart_strategy`: 0 by map kind as in a game, #193;
+  1 the fixed rule combined arms, or air/sea when all land is islands; 2 the original map scores), threat-weighted counter-unit
   production (`counter_build`), and an optional pure-C++ `32 -> 24 -> 16` tanh MLP macro-commander (`AiCommander`)
   evaluating spotted game state every N turns.
 - **Computer loadouts:** see section 1.
@@ -859,6 +868,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     relative assets, wins, victory points and point leads, the main economy and combat counts, the difference to the
     base arm with standard errors, and how often the computer players' safety nets acted (counted per team in the
     results as `offer_limit_units` and `round_limit_turns`).
+  - `tools/aitest/strategy_by_map.py RESULTS...` (#193): how each strategy did on continent, mixed and island maps, by
+    the strategy each team actually played (from the game logs), per game variant. Test plan 8
+    (`tools/aitest/specs/plan8`) feeds it: every strategy against three Auto teams on all 24 maps, standard, rich and
+    poor (p8_a, 8 064 games), and Auto against the original choice (p8_b, 1 152 games).
   - While games run, a progress report every minute shows each game's turn and how long that turn has taken, and
     marks a turn that runs 5 minutes or more as possibly stuck (`AITEST_PROGRESS`, `AITEST_STUCK`; 0 = off).
   - Every game record carries an AI version (`src/ai_version.hpp`, raised whenever the computer players play

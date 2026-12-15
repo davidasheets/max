@@ -1,0 +1,85 @@
+# Item 193: Auto picks its strategy by map kind (2026-12-15, AI version 30)
+
+## What changed
+
+A computer team on Auto (level Average and up) used to pick its strategy at random, weighted by map scores of the
+original game (continent counts: Tank horde on one-continent maps, Defensive, Scout horde, Espionage and Missiles by the
+number of continents, Air and Sea by close and isolated continents...). These weights favour the strategies that do
+worst in the tests (Defensive, Tank horde, Scout horde, Espionage), and they never pick the evolved strategies.
+
+Now (src/aiautostrategy.cpp, `AiPlayer::SelectStrategy`):
+- The map is measured once: land and coast squares, 8-connected regions. The share of all land in the largest region
+  gives the map kind: **continent** (65% or more), **islands** (45% or less), **mixed** (in between).
+- The random choice uses weights per map kind, only for the strategies that did best on that kind (table below); a
+  strategy the map rules out (no original map score) keeps weight 0; Fortress and the evolved strategies are allowed.
+- A strategy another computer team already plays keeps a third of its weight (it was set to 0 before; with only five or
+  six strong strategies, zeroing pushed later teams to the weak ones).
+- When Auto picks Vanguard, Apex or Sovereign the team gets that strategy's economy, research, phases and commander, as
+  if the player had chosen it.
+- Clueless and Apprentice keep the original choice. The test switch `smart_strategy` picks the rule in autoplay: 0 map
+  kind (the game), 1 the fixed rule of item 167 (combined arms, or air/sea when all land is islands), 2 the original
+  map scores.
+
+| map kind | weights |
+|---|---|
+| continent | Combined arms 10, Fast attack 9, Missiles 8, Vanguard 6, Sovereign 6, Apex 5 |
+| mixed | Combined arms 8, Vanguard 7, Apex 6, Fast attack 5, Sovereign 4, Missiles 4 |
+| islands | Vanguard 10, Combined arms 6, Air 5, Apex 5, Fortress 4 |
+
+The 24 original maps (all 112x112): continent CRATER_1, CRATER_4, CRATER_5, CRATER_6, DESERT_3, DESERT_6, GREEN_1,
+GREEN_3, GREEN_6, SNOW_1, SNOW_4, SNOW_6; mixed DESERT_1, DESERT_4; islands CRATER_2, CRATER_3, DESERT_2, DESERT_5,
+GREEN_2, GREEN_4, GREEN_5, SNOW_2, SNOW_3, SNOW_5.
+
+## Test 1: every strategy on every map (AI version 29, 336 games)
+
+4-team games, 150 turns, expert, 150 start gold, medium resources, all 24 maps, seeds 1 and 2; each game has four
+different strategies (each strategy twice per map and seed). Only teams that played the strategy they were given
+count (a strategy the map rules out was replaced). Points share / asset share (team / mean of its game, 1.00 even) /
+wins (most points; even 25%):
+
+| strategy | all | continent | mixed (2 maps) | islands |
+|---|---|---|---|---|
+| Vanguard | 1.39/1.03/43% n96 | 1.24/1.00/35% | 1.00/1.00/25% | 1.64/1.07/55% |
+| Combined arms | 1.23/1.18/27% n96 | 1.29/1.20/33% | 1.20/1.31/25% | 1.18/1.13/20% |
+| Fast attack | 1.05/1.15/29% n94 | 1.23/1.20/38% | 1.08/1.10/38% | 0.83/1.10/16% |
+| Apex | 1.31/0.84/45% n96 | 1.29/0.84/38% | 1.39/0.76/38% | 1.31/0.84/55% |
+| Sovereign | 1.04/1.05/30% n96 | 1.12/1.10/35% | 0.78/0.95/25% | 0.99/1.01/25% |
+| Missiles | 1.03/1.05/21% n96 | 1.25/1.09/27% | 0.68/1.04/25% | 0.84/1.01/12% |
+| Air | 1.06/0.93/33% n45 | 0.87/1.01/33% | 1.07/0.73/43% | 1.22/0.94/30% |
+| Fortress | 1.11/0.84/38% n96 | 1.05/0.78/33% | 0.91/0.98/12% | 1.23/0.90/48% |
+| Espionage | 0.88/1.03/18% n96 | 0.85/1.04/17% | 0.76/0.84/12% | 0.95/1.06/20% |
+| Defensive | 0.94/0.94/25% n96 | 0.87/0.97/23% | 1.00/0.98/25% | 1.01/0.89/28% |
+| Tank horde | 0.67/1.14/14% n28 | 0.67/1.14/14% | - | - |
+| Sea | 0.94/0.82/15% n26 | 1.70/1.18/43% n7 | 0.58/0.73/0% | 0.69/0.66/8% |
+| Builder | 0.60/1.00/12% n96 | 0.44/0.84/10% | 0.96/1.05/12% | 0.71/1.18/15% |
+| Scout horde | 0.48/0.90/7% n68 | 0.59/1.00/5% | 1.20/1.02/38% | 0.29/0.83/2% |
+
+Teams that fell back to the original Auto choice in the same games: points 0.83, assets 1.00 (continent 0.74/0.93,
+islands 0.91/1.07). The weights follow points share + asset share per map kind. The mixed column has only 2 maps and 8
+games per strategy: its weights are a blend of the other two.
+
+## Test 2: new Auto against the original Auto (AI version 30, 192 games)
+
+versus_first: one new-Auto team against three teams on the original choice (`smart_strategy` 2), all 24 maps, seeds 3
+and 4 (not used for the weights), every slot. Points share / asset share / wins of the new-Auto team:
+
+| version | all | continent | mixed | islands |
+|---|---|---|---|---|
+| v1 (other weights 1, taken strategies 0) | 1.21±0.08 / 1.02±0.04 / 35% | 1.12 / 1.03 / 31% | 1.34 / 1.12 / 44% | 1.29 / 0.99 / 38% |
+| **v2 (shipped: weak strategies 0, taken a third)** | **1.23±0.08 / 1.00±0.05 / 37%** | 1.22 / 1.03 / 37% | 1.20 / 1.07 / 38% | 1.26 / 0.94 / 36% |
+
+In v1 the three original-Auto teams often held Combined arms, Missiles and Fast attack, so the new team got Espionage or
+Scout horde on continents (19 of 96). v2 picks only the listed strategies. What v2 played: continent Missiles 27, Fast
+attack 24, Vanguard 21, Combined arms 12, Sovereign 6, Apex 5; islands Vanguard 29, Combined arms 26, Fortress 14, Air
+6, Apex 5. Vanguard picked by Auto: points 1.69, assets 1.19, wins 54% (n54).
+
+Points gain is clear (+23%, about 3 standard errors; wins 37% against 25%); assets are even. On island maps assets are
+a little low (0.94): Fortress (14 picks) trades assets for points.
+
+## Not done here (item 295)
+
+The item asked for more inputs (resource richness, start gold, victory type, team count, clan), loadouts and landing
+sites adapted to the map. The loadouts follow the picked strategy already (each strategy has its own Turn-0 shopping);
+the rest needs many more games than the cloud runs: test plan 8 (tools/aitest/specs/plan8) on David's PC, read with
+tools/aitest/strategy_by_map.py, then item 295 re-tunes the weights (after Sets P, Q, R, which change how strong each
+strategy is) and adds richness and gold where they change the best choice.

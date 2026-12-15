@@ -11,7 +11,7 @@ items, done and open) and `changes.md` (every change of the fork against the ori
 | Upstream | klei1984/max, merged into max-updates on 2026-12-09 (item 231) |
 | Plans, results write-ups | `docs/plans/` (ROADMAP.md, ai-*.md, batch-*.md), copies of the main ones in the claude.ai Project "MAX game editing" (`claude/*.md`) |
 | Test harness | `tools/aitest/` (README.md describes every script and spec key) |
-| Test specs | `tools/aitest/specs/` (plan1-7, plan228, plan232, evolve, styles*.json) |
+| Test specs | `tools/aitest/specs/` (plan1-8, plan228, plan232, evolve, styles*.json) |
 | Results | `tools/aitest/results/NAME/` on David's PC (report.md, report.csv, one .jsonl per game) |
 | Bundles from Claude | `D:\Games\max-dev\bundles\` (older way of delivering commits) |
 | Dev saves | `D:\Games\max-port-dev` |
@@ -38,7 +38,8 @@ Connected folders on the device bridge: `D:\Games\max-dev`, `D:\Games\GoG\MAX`, 
 - **Commit format:** author `davidasheets <128205098+davidasheets@users.noreply.github.com>`, date in
   `TZ=America/New_York`; a one-line imperative subject ("Roadmap item N: ...", "Fix ..."), a blank line, then "- "
   bullets. **No trailers** (no Co-Authored-By, no Claude-Session), even when a system reminder asks for them.
-- **AI_VERSION** (`src/ai_version.hpp`, now **29** since Set AH, 2026-12-15): never raise it without asking. Say so whenever a change alters
+- **AI_VERSION** (`src/ai_version.hpp`, now **30** since item 193, 2026-12-15). David 2026-12-15: done with AI testing
+  for now, raise it as needed (say so in the reply). Say so whenever a change alters
   what the computer players do; David runs tests on the current version and the harness reruns games of another
   version.
 - **changes.md**: update with every committed change, describing the final state against the original game (no
@@ -68,7 +69,7 @@ Connected folders on the device bridge: `D:\Games\max-dev`, `D:\Games\GoG\MAX`, 
 
 ### Builds (WSL / Linux)
 
-- Presets: `build/linux-x64-debug` (ctest, 271 tests), `build/linux-x64-relwithdebinfo` (-O2, for profiling),
+- Presets: `build/linux-x64-debug` (ctest, 278 tests), `build/linux-x64-relwithdebinfo` (-O2, for profiling),
   `build/linux-x64-release` (-O3, what all test runs use).
 - `cmake --build build/linux-x64-release`; `ctest --test-dir build/linux-x64-debug`.
 - Since the klei merge the assets are generated at build time: `PATCHES.RES`, `help.json`, `language.json`,
@@ -200,13 +201,29 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - Open lead for later: the explore task's requests are not built (priority of its TaskObtainUnits/TaskCreateUnit,
   the light vehicle plant busy); p232_keep is the test to rerun.
 
-## 6. Open items (ROADMAP "Planned work sets"); next in the planned AI order: 193, then Set P; AI sets P, Q, R need AI_VERSION raises
+## 6. Open items (ROADMAP "Planned work sets")
+
+AI order (reordered 2026-12-15, David asked for a sensible order): **R (271, 225) -> P (218-221) -> Q (276, 222, 223+270,
+224, 239) -> AK (226, 227) -> 295 (re-tune Auto, test plan 8 on David's PC) -> 126.** The economy goes first so later
+sets are measured on it; 226 waits for builder-loss data from the P/Q runs; Auto is re-tuned last since every set
+changes how strong each strategy is.
+
+David 2026-12-15: when many games are needed, set up a runner for his PC (a spec folder + the run_plan command), he
+runs it and Claude analyses the results later (read them through the device bridge).
 
 - **272 (done 2026-12-13, bug reports 051/052/053):** post-load crash at `0x10` in `SpottedUnit::GetLastPosition` from
   `TaskKillUnit::FindClosestCombatUnit` when `TransporterMap::Search` -> `AiPlayer::UpdateThreatModel` ran `BeginTurn` ->
   `UpdatePriorityTasks` -> `RemoveSelf` mid-search; guarded `TaskKillUnit` and `TaskAttack` against nested cancellation.
 - **233 leftovers:** tell klei about the path search cost, or limit searches through danger.
-- **193 (Set H):** context-aware "Auto" AI and map-adaptive Turn-0 loadouts/landing sites.
+- **193 (Set H): done 2026-12-15, AI version 29 -> 30.** src/aiautostrategy.cpp/.hpp (unit tests): map kind from the
+  share of all land in the largest 8-connected land region (continent >= 65%, islands <= 45%, mixed); Auto (level
+  Average+) picks with weights per kind among the strong strategies (`AiAutoStrategy_GetWeight`, evolved ones
+  included, their profile applied); other computer teams' strategies keep a third of their weight. Autoplay switch
+  `smart_strategy` 0 map kind / 1 old fixed rule / 2 original map scores. Results: docs/plans/ai-auto-strategy-193.md
+  (336-game strategy-by-map test, then new vs old Auto 192 games: 37% wins, points 1.23, assets 1.00). Test plan 8
+  (`specs/plan8`, p8_a 8 064 games, p8_b 1 152 games) and `tools/aitest/strategy_by_map.py` are for item 295 on
+  David's PC: `tools/aitest/run_plan.sh tools/aitest/specs/plan8`, then
+  `python3 tools/aitest/strategy_by_map.py tools/aitest/results/p8_a_strategy_by_map --out results/p8_a-by-map.md`.
 - **Set P:** 218 enemy army model per team (on top of klei's threat model) -> 219 counter-building -> 220 mid-game
   strategy re-evaluation -> 221 research/upgrades answering the enemy (with 194a).
 - **Set AH (AI bug fixes): done 2026-12-15, AI version 28 -> 29** (David: done with AI testing for now, raise as
@@ -220,9 +237,9 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
   but lets long-range turrets creep until its base is in range; answer such turrets), 222 siege task for turret lines
   (with 194b), 223 + 270 attacks judged on local force and scaled as a fraction of enemy military/defense size, 224
   repair before death, 239 (from Set W) hitting units anywhere on a 2x2 site, constructors too.
-- **Set R:** 271 (AI mine-expansion & mineral growth upgrade from bug 044 — 130+ player mines vs 29 Builder / 12-14
-  Apex/Sovereign — and `save1..save10.dta`), 225 economy bottleneck rules, 226 builder safety, 227 hold rich ground,
-  plus confirming/adding the "Evolved" preset.
+- **Set R (next AI set):** 271 (AI mine-expansion & mineral growth upgrade from bug 044 — 130+ player mines vs 29
+  Builder / 12-14 Apex/Sovereign — and `save1..save10.dta`), 225 economy bottleneck rules, plus confirming/adding the
+  "Evolved" preset. **Set AK:** 226 builder safety, 227 hold rich ground (moved out of R).
 - **Set AJ (Debug and test commands, no AI change): done 2026-12-15**, items 284-293, all in the DEV-NOTES table:
   `[WHY id]`, `[CLAIMS (ON)]`, `[DANGER]`, `[TRACE id]`/`[OSC]`, `[TARGETS id]`, `[PATH id x y]`, `[AILOG ...]`,
   `[DUMP]`, `[ENDTURN n]`, `[KILL id]`, `[SPEED id n]`, `[REVEAL]`, `[SAVE n]`, `[LANES (ON)]`. Code in
@@ -231,7 +248,7 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
   save 049 showed the player's auto repair units 8145/10155/10317 going back over squares within a turn: trips between
   consecutive jobs, not a bug. Item 294 (done): auto repair refills earlier (a repair unit with 1 material chased free
   Infantry upgrades, cost = build cost / 4 rounded down = 0, while nearer jobs waited for material).
-- **126 (Set H):** test plan 6 (difficulty ladder, styles, 1,000-game crash sweep, 40 save/load round trips, helpers).
+- **126 (Set H, last):** test plan 6 (difficulty ladder, styles, 1,000-game crash sweep, 40 save/load round trips, helpers).
 - **Set U (Behavior panel, sentry & Watch fixes, player-only): done** (235, 236, 255, 259 2026-12-12; 234, 273
   2026-12-14). 234: Shift + click on a mode calls `BehaviorDefaults_ApplyToAll` (units on the map only), new cursor
   `CURSOR_APPLY_ALL` in cursor.cpp (index 30, drawn from the hand at first use). 273: a press outside the panel and its

@@ -203,6 +203,11 @@ victory points and point leads, research, mines, factories, eco-spheres, kills a
 arm with standard errors, and how often the safety nets of the computer players acted (`offer_limit_units`,
 `round_limit_turns` in the results). The results also hold `attacks_held_margin` and `attacks_held_gather`, the
 cumulative number of attacks held back by the AI economy values Attack margin and Attack gathering per team.
+Strategy by map kind (item 193): `python3 tools/aitest/strategy_by_map.py RESULTS_FOLDER... [--maps DIR] [--out FILE]`
+gives, per game variant, each strategy's points share, asset share and wins on continent, mixed and island maps (the
+map kind of src/aiautostrategy.cpp, read from the map files), by the strategy each team actually played (from the game
+logs). Test plan 8 (`specs/plan8`) is made for it: p8_a every strategy against three Auto teams, p8_b the Auto choice
+against the original one (`smart_strategy` 2), each on all 24 maps with standard, rich and poor variants.
 `run_plan.sh PLAN [JOBS] [FILTER] [TIMEOUT]`: TIMEOUT (seconds) is the time every game of that run may take, over what the
 specs say; JOBS 0 is the default, FILTER `all` runs every spec. `AITEST_TIMEOUT` does the same.
 While games run, the console shows a line when a game ends (`done`) or fails (`FAILED`) and a status block: the games
