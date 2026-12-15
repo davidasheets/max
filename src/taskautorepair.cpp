@@ -364,12 +364,20 @@ void TaskAutoRepair::DebugDescribe(std::vector<std::string>& lines) {
 
     for (const Job& job : jobs) {
         UnitInfo* const unit2 = job.unit2;
+        const bool repair = unit->auto_repair && AutoRepair_IsRepairTarget(unit2);
+        const int32_t cost = repair ? 1 : unit2->GetUpgradeCost();
+        const bool fits = unit->storage >= cost;
+        const std::string why_not =
+            std::format("the cargo {} is below the {} cost {} (waits for a refill)", unit->storage,
+                        repair ? "repair" : "upgrade", cost);
 
-        lines.push_back(std::format("  {} {} at [{},{}], distance {}, {}: {}", ResourceManager_ResourceIdList[unit2->GetUnitType()],
-                                    unit2->GetId(), unit2->grid_x + 1, unit2->grid_y + 1, job.distance,
-                                    unit->auto_repair && AutoRepair_IsRepairTarget(unit2) ? "repair" : "upgrade",
-                                    AutoUnits_DescribeJob(&*unit, unit2, Point(unit2->grid_x, unit2->grid_y), true, "",
-                                                          IsUnreachable(unit2), AutoRepair_GetClaimer(unit2, &*unit))));
+        lines.push_back(std::format("  {} {} at [{},{}], distance {}, {} (cost {}{}): {}",
+                                    ResourceManager_ResourceIdList[unit2->GetUnitType()], unit2->GetId(),
+                                    unit2->grid_x + 1, unit2->grid_y + 1, job.distance, repair ? "repair" : "upgrade",
+                                    cost, repair ? " or more" : "",
+                                    AutoUnits_DescribeJob(&*unit, unit2, Point(unit2->grid_x, unit2->grid_y), fits,
+                                                          why_not.c_str(), fits && IsUnreachable(unit2),
+                                                          fits ? AutoRepair_GetClaimer(unit2, &*unit) : nullptr)));
     }
 }
 
