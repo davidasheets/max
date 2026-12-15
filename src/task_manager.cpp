@@ -117,8 +117,44 @@ bool TaskManager_IsRawReservedForMines(uint16_t team, ResourceID unit_type) {
     return stored_raw < 24;
 }
 
+/* constructors of a team and those its factories are making */
+static int32_t TaskManager_CountConstructors(uint16_t team) {
+    int32_t constructors{0};
+
+    for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End(); it != it_end;
+         ++it) {
+        if ((*it).team == team && (*it).GetUnitType() == CONSTRCT) {
+            ++constructors;
+        }
+    }
+
+    for (auto it = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).Begin(),
+              it_end = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).End();
+         it != it_end; ++it) {
+        if ((*it).GetTeam() == team && (*it).GetType() == TaskType_TaskCreateUnit &&
+            dynamic_cast<TaskCreate*>(it->Get())->GetUnitType() == CONSTRCT) {
+            ++constructors;
+        }
+    }
+
+    return constructors;
+}
+
 static bool TaskManager_IsBuilderShort(ResourceID unit_type, uint16_t team) {
     const int32_t mines_per_builder = AiEconomy_Get(team, AI_ECONOMY_BUILDERS);
+
+    /* item 225: a team of level Average and up keeps 3 constructors and one more every 10 turns (test switch
+     * builder_turns, 0 is the earlier rule), like a human player who grows the economy with builders; the jobs that
+     * wait for one order several at once
+     */
+    const int32_t builder_turns = AiDifficulty_GetLevel(team) >= OPPONENT_TYPE_AVERAGE
+                                      ? Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_BUILDER_TURNS, 10)
+                                      : 0;
+
+    if (unit_type == CONSTRCT && builder_turns > 0 &&
+        TaskManager_CountConstructors(team) < 3 + std::max(0, GameManager_TurnCounter) / builder_turns) {
+        return true;
+    }
 
     if ((unit_type != CONSTRCT && unit_type != ENGINEER) || mines_per_builder <= 0) {
         return false;

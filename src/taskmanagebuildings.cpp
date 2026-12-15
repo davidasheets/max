@@ -925,10 +925,10 @@ int32_t TaskManageBuildings::EvaluateSiteValue(uint16_t** construction_map, Poin
             cargo_total += (cargo_demand.gold + gold) * 100;
         }
 
-        /* test switch land_mines (item 271): a site on water waits for water platforms, often for many turns; land
-         * sites first
+        /* item 271: a site on water waits for water platforms, often for many turns; land sites first (test switch
+         * land_mines, 0 is the earlier rule)
          */
-        if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_LAND_MINES, 0) != 0) {
+        if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_LAND_MINES, 1) != 0) {
             for (int32_t dx = 0; dx < 2; ++dx) {
                 for (int32_t dy = 0; dy < 2; ++dy) {
                     if (site.x + dx < ResourceManager_MapSize.x && site.y + dy < ResourceManager_MapSize.y &&
@@ -1539,6 +1539,23 @@ bool TaskManageBuildings::PlanNextBuildJob() {
             if (const int32_t mines_per_factory = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_FACTORY_PER_MINES, 0);
                 mines_per_factory > 0) {
                 total_unit_count += GetMineCount(false) / mines_per_factory;
+            }
+
+            /* item 225: stored material beyond 100 that waits unused asks for one more factory per 50 (test switch
+             * stock_factories, 0 is the earlier rule)
+             */
+            if (const int32_t stock_per_factory = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_STOCK_FACTORIES, 50);
+                stock_per_factory > 0) {
+                int32_t stored_raw{0};
+
+                for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
+                    if (ResourceManager_GetUnit((*it).GetUnitType()).GetCargoType() ==
+                        Unit::CargoType::CARGO_TYPE_RAW) {
+                        stored_raw += (*it).storage;
+                    }
+                }
+
+                total_unit_count += std::max(0, stored_raw - 100) / stock_per_factory;
             }
 
             switch (AiPlayer_Teams[m_team].GetStrategy()) {

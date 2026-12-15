@@ -1,4 +1,4 @@
-# Set R (items 271, 225): why the computer players stop growing (2026-12-15, AI version 30)
+# Set R (items 271, 225): why the computer players stop growing (2026-12-15, AI version 30 -> 31)
 
 ## David's game against three Builder computer players (saves 11-17, map RANDOM_GREEN_7458)
 
@@ -65,14 +65,36 @@ instead of eco-spheres (3.8 against 4.9 at turn 200) and factories, and the mate
 points share falls to about 0.6, wins to about 10%. The `builders` economy value did not add constructors in these
 games (same result with 2 and 3). Land sites first is neutral to slightly positive (not significant at 64 games).
 
+## Item 225: builders first (2026-12-15, AI version 31)
+
+The mine-growth rules failed for lack of constructors, and `ai_economy_builders` keeps builders per mine, so with 5
+mines it asks for none. New rules (test switches, now on by default):
+- `builder_turns` 10: a team of level Average and up keeps 3 constructors and one more every 10 turns; jobs that wait
+  for a constructor order several at once (`TaskManager_IsBuilderShort`).
+- `stock_factories` 50: stored material beyond 100 asks for one more factory of the main type per 50.
+- `land_mines` 1: land mine sites before water sites.
+
+| arm (one team against three Auto teams, 200 turns) | maps, seeds | games | rel. assets | points share | wins | constructors |
+|---|---|---|---|---|---|---|
+| builders every 12 turns | 8 maps, seed 5 | 32 | 0.97 ± 0.12 | 0.97 | 28% | 8.9 |
+| builders 12 + land + factory spare 6 | 8 maps, seeds 5-6 | 61 | 1.04 ± 0.09 | 1.07 | 28% | 9.5 |
+| builders 8 + land + factory spare 6 | 8 maps, seed 5 | 32 | 1.01 ± 0.13 | 1.13 | 34% | 10.2 |
+| builders 12 + land + factory spare 6 + stock factories 50 | 8 maps, seed 5 | 32 | 1.02 ± 0.12 | 1.10 | 34% | 9.7 |
+| builders 12 + expansion (frontier tier) + factory spare | 8 maps, seed 5 | 32 | 0.94 ± 0.13 | 0.87 | 28% | 8.4 |
+| builders 12 + expansion (mine tier) | 8 maps, seed 5 | 32 | 1.04 ± 0.14 | 0.68 | 19% | 9.1 |
+| **shipped: builders 10 + land + stock factories 50** | 16 other maps, seed 7 | 62 | 1.03 ± 0.11 | 1.04 | 27% | 9.3 |
+| same + factory spare 6 | 16 other maps, seed 7 | 64 | 0.98 ± 0.11 | 1.04 | 28% | 9.3 |
+
+Builder growth is a small, steady gain (all builder arms without expansion: 27-34% wins, points 1.04-1.13, about 250
+games); mine expansion still costs points even with more builders, so it stays off. The factory spare economy value
+was left as it is (Balanced 0).
+
 ## Next (open)
 
-- More constructors first, then more mines: the AI needs builders the way David has them (27 at turn 70). Find why
-  `ai_economy_builders` adds none here (TaskObtainUnits requests for constructors, heavy plant priority).
-- Spend the surplus (item 225): research centers and habitats like David, factories at x2/x4, before mines grow.
-- Eco-spheres stay protected: expansion only while no eco-sphere job waits for a constructor.
-- Test plan 9 (`tools/aitest/specs/plan9`, 1 344 games, 250 turns, all 24 maps) on David's PC measures the switches at
-  scale; `python3 tools/aitest/plan_report.py tools/aitest/specs/plan9`.
+- Mine expansion only once eco-spheres and factories are covered (a later item); the switches stay for that.
+- Spend the surplus like David: research centers and habitats (not tried yet).
+- Test plan 9 (`tools/aitest/specs/plan9`, 1 344 games, 250 turns, all 24 maps) on David's PC measures the mine
+  switches at scale against the new defaults; `python3 tools/aitest/plan_report.py tools/aitest/specs/plan9`.
 
 ## Bug found
 

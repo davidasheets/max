@@ -38,7 +38,7 @@ Connected folders on the device bridge: `D:\Games\max-dev`, `D:\Games\GoG\MAX`, 
 - **Commit format:** author `davidasheets <128205098+davidasheets@users.noreply.github.com>`, date in
   `TZ=America/New_York`; a one-line imperative subject ("Roadmap item N: ...", "Fix ..."), a blank line, then "- "
   bullets. **No trailers** (no Co-Authored-By, no Claude-Session), even when a system reminder asks for them.
-- **AI_VERSION** (`src/ai_version.hpp`, now **30** since item 193, 2026-12-15). David 2026-12-15: done with AI testing
+- **AI_VERSION** (`src/ai_version.hpp`, now **31** since Set R, 2026-12-15). David 2026-12-15: done with AI testing
   for now, raise it as needed (say so in the reply). Say so whenever a change alters
   what the computer players do; David runs tests on the current version and the harness reruns games of another
   version.
@@ -245,9 +245,10 @@ runs it and Claude analyses the results later (read them through the device brid
   but costs points (share 0.6). Next: 225 (constructors first, spend surplus on research/habitats/x2-x4, eco-spheres
   ahead of extra mines). Test plan 9 for David's PC. Crash fix: `AiPlayer::BeginTurn` skips a builder in UNIT_READY
   without a parent (save10, human team taken over).
-- **Set R (rest):** 271 (AI mine-expansion & mineral growth upgrade from bug 044 — 130+ player mines vs 29
-  Builder / 12-14 Apex/Sovereign — and `save1..save10.dta`), 225 economy bottleneck rules, plus confirming/adding the
-  "Evolved" preset. **Set AK:** 226 builder safety, 227 hold rich ground (moved out of R).
+- **Set R done 2026-12-15, AI version 30 -> 31 (225):** `TaskManager_IsBuilderShort` keeps 3 constructors + 1 per 10 turns
+  (level Average+, switch `builder_turns`), `stock_factories` 50 in `PlanNextBuildJob`, `land_mines` 1 in
+  `EvaluateSiteValue`; switch value 0 gives the old rule. Mine expansion stays off. **Set AK:** 226 builder safety, 227
+  hold rich ground (moved out of R). Next AI set: P.
 - **Set AJ (Debug and test commands, no AI change): done 2026-12-15**, items 284-293, all in the DEV-NOTES table:
   `[WHY id]`, `[CLAIMS (ON)]`, `[DANGER]`, `[TRACE id]`/`[OSC]`, `[TARGETS id]`, `[PATH id x y]`, `[AILOG ...]`,
   `[DUMP]`, `[ENDTURN n]`, `[KILL id]`, `[SPEED id n]`, `[REVEAL]`, `[SAVE n]`, `[LANES (ON)]`. Code in

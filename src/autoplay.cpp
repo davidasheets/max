@@ -150,7 +150,7 @@ struct AutoplayTeam {
 const std::array<const char*, AUTOPLAY_SWITCH_COUNT> Autoplay_SwitchNames{
     "no_end_estimate", "reserve",    "constructor_cap",   "idle_ok",     "storage_cap",
     "survey_ring",     "mine_reach", "factory_per_mines", "heavy_plant", "builder_stock",
-    "smart_strategy",  "counter_build", "expand_mines", "survey_per_mines", "mines_first", "land_mines", "expand_queue", "expand_low"};
+    "smart_strategy",  "counter_build", "expand_mines", "survey_per_mines", "mines_first", "land_mines", "expand_queue", "expand_low", "builder_turns", "stock_factories"};
 
 struct AutoplayConfig {
     std::string world{"GREEN_3"};

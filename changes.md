@@ -505,6 +505,12 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   A team waiting for its first factory still gets the plant it needs for builders.
 - **Early economy:** with Material priority on, the computers use Max Material and keep the last 24 material for
   planned mines.
+- **Growing the economy (#225, #271, AI version 31):** computer players of level Average and up keep 3 constructors and
+  one more every 10 turns (they had 5-7 at turn 200, a human player has many more); stored material beyond 100 that
+  waits unused asks for one more factory per 50; mine sites on land come before sites that need water platforms (those
+  waited for tens of turns). Against three teams without it: 27-34% wins (even 25%), points share 1.04-1.13 (about 250
+  test games, docs/plans/set-r-economy.md). Building mines beyond the needs was tested and left off: with the same
+  builders it cost eco-spheres and points.
 
 **Units and fighting**
 - **No cheating, no peeking, no single target team (upstream `klei1984/max`):** computer players no longer cheat, no
@@ -870,8 +876,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     relative assets, wins, victory points and point leads, the main economy and combat counts, the difference to the
     base arm with standard errors, and how often the computer players' safety nets acted (counted per team in the
     results as `offer_limit_units` and `round_limit_turns`).
-  - Test switches for item 271 (autoplay only, off by default): `expand_mines`, `survey_per_mines`, `mines_first`,
-    `land_mines`, `expand_queue`, `expand_low` (docs/plans/set-r-economy.md); metric `constructors_idle`. Test plan 9
+  - Test switches for items 271 and 225 (autoplay only): `expand_mines`, `survey_per_mines`, `mines_first`,
+    `expand_queue`, `expand_low` (off by default), and `land_mines` (1), `builder_turns` (10), `stock_factories` (50),
+    on by default, 0 gives the earlier rule (docs/plans/set-r-economy.md); metric `constructors_idle`. Test plan 9
     (`tools/aitest/specs/plan9`, 1 344 games) measures them.
   - `tools/aitest/strategy_by_map.py RESULTS...` (#193): how each strategy did on continent, mixed and island maps, by
     the strategy each team actually played (from the game logs), per game variant. Test plan 8

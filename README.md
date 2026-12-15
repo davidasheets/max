@@ -250,6 +250,10 @@ versions use the defaults. Once a turn each computer player writes a line starti
 with its mines, factories, surveyors, mining capacity, the balance of production against needs (negative is short)
 and why it did or did not plan a mine.
 
+Whatever the values, computer players of level Average and up keep at least 3 constructors and one more for every 10
+turns of the game, add a factory of their main type for every 50 material stored beyond 100 that they leave unused, and
+put mines on land before sites that need water platforms.
+
 In `settings.json` the rows are the settings `ai_economy_` plus `surplus_raw`, `surplus_fuel` and `surplus_gold` (the
 surpluses), `stockpile` (Stockpile weight), `factory_divisor`, `factory_turns` (Factory every), `first` (Economy first),
 `min_mines`, `mine_turns` (Mine every), `max_mines`, `surveyors`, `survey_coordination`, `defense_depth`,

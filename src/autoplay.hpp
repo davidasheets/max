@@ -82,12 +82,16 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_SURVEY_PER_MINES,
     /* item 271: mines below the minimum go before the other building jobs (0 off) */
     AUTOPLAY_SWITCH_MINES_FIRST,
-    /* item 271: mine sites on water rank after land sites (0 off) */
+    /* item 271: mine sites on water rank after land sites (1, the default; 0 the earlier rule) */
     AUTOPLAY_SWITCH_LAND_MINES,
     /* item 271: mines beyond the needs wait for a builder instead of being dropped when every builder has jobs */
     AUTOPLAY_SWITCH_EXPAND_QUEUE,
     /* item 271: mines beyond the needs at the frontier mining tier instead of the tier of other mines */
     AUTOPLAY_SWITCH_EXPAND_LOW,
+    /* item 225: 3 constructors and one more every this many turns (10, the default; 0 the earlier rule) */
+    AUTOPLAY_SWITCH_BUILDER_TURNS,
+    /* item 225: one more factory per this much stored material beyond 100 (50, the default; 0 the earlier rule) */
+    AUTOPLAY_SWITCH_STOCK_FACTORIES,
     AUTOPLAY_SWITCH_COUNT
 };
 
