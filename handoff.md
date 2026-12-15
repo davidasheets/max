@@ -223,6 +223,10 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - **Set R:** 271 (AI mine-expansion & mineral growth upgrade from bug 044 — 130+ player mines vs 29 Builder / 12-14
   Apex/Sovereign — and `save1..save10.dta`), 225 economy bottleneck rules, 226 builder safety, 227 hold rich ground,
   plus confirming/adding the "Evolved" preset.
+- **Set AJ (Debug and test commands, debug builds, no AI change): planned 2026-12-15**, items 284-293: `[WHY id]`,
+  `[CLAIMS]`, `[DANGER]`, `[TRACE id]`/`[OSC]`, `[TARGETS id]`, `[PATH id x y]`, `[AILOG ...]`, `[DUMP]` (units.csv,
+  also in bug reports), test-run helpers (`[ENDTURN n]`, `[KILL id]`, `[SPEED id n]`, `[REVEAL]`, `[SAVE n]`),
+  `[LANES]`. Suggested order 291, 290, 284, 286, 285, 287, 288, 289, 292, 293.
 - **126 (Set H):** test plan 6 (difficulty ladder, styles, 1,000-game crash sweep, 40 save/load round trips, helpers).
 - **Set U (Behavior panel, sentry & Watch fixes, player-only): done** (235, 236, 255, 259 2026-12-12; 234, 273
   2026-12-14). 234: Shift + click on a mode calls `BehaviorDefaults_ApplyToAll` (units on the map only), new cursor
