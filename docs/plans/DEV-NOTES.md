@@ -1,7 +1,8 @@
 # Developer notes for continuing work (cloud Cowork sessions)
 
-These notes are for an Opus session that coordinates the remaining roadmap (`docs/plans/ROADMAP.md`) and hands well
-scoped work to Sonnet subagents. They capture how the previous session worked and what went wrong.
+How to work on this repository from a cloud session: conventions, setup, build, editing rules, the test harness and
+delivery. Read with `handoff.md` (current state) and `docs/plans/ROADMAP.md` (open items). Older notes are in
+`docs/history/dev-notes-history.md`.
 
 ## People and conventions
 - The user is David. He plays the dev build on Windows (`D:\Games\max-port-dev`, portable install, saves and
@@ -9,9 +10,11 @@ scoped work to Sonnet subagents. They capture how the previous session worked an
   `D:\Games\max-dev` (moved there from `D:\Games\max-port 0.7.0\code` on 2026-11-13). Since 2026-12-02 the work
   branch is `max-updates` (klei1984/max master merged in, 64b8eb6); `feature/custom-maps` and the old
   `feature/eight-teams` are history. David also commits on `max-updates` himself (items 167-191 and the merge).
-- Since 2026-12-05 sessions commit directly in David's clone through device_bash (`$HOME/mnt/max-dev`, delete
-  permission needed for git's lock files, ask once per session with device_request_delete_permission). No bundles.
-  Check `git status` and `git log -5` first: David may have committed since the last session.
+- Work is committed in the cloud clone (`/home/claude/src/max`) and delivered as a bundle that is merged in David's
+  clone through device_bash (`$HOME/mnt/max-dev`, `git fetch bundles/NAME.bundle max-updates && git merge --ff-only
+  FETCH_HEAD`). git there needs delete permission for its lock files: ask once per session with
+  device_request_delete_permission BEFORE the first git command (without it git leaves .lock files that must be
+  cleaned up). Check `git status` and `git log -5` there first: David may have committed since the last session.
 - NEVER rewrite history (no amend of commits he has seen, no rebase, no reset of `max-updates`).
 - Do not discuss pushing.
 - A stop hook complains about uncommitted changes after every turn. The only intended uncommitted change is the local
@@ -44,17 +47,16 @@ scoped work to Sonnet subagents. They capture how the previous session worked an
   `tools/aitest/run.py` plays results of another version again (the analysis scripts leave them out). Raise it in
   every commit that changes what the computer players do in a test game (AI code, AI settings defaults, game rules the
   AI plays by, the autoplay setup); not for speed-only changes that keep the metrics identical.
-  David 2026-12-05: do NOT raise it without his go-ahead (he runs tests with the current version). When a commit
-  would need a raise, leave the value, say so in the report, and keep reminding him in later reports until he says
-  to raise it. Raised to 26 on 2026-12-07 with his go-ahead (covers ec5178e6, c5491f90, 22d5bf7a, the Builder
-  strategy aca98679/9941bf61, item 185, item 212 349c4761 and set K 15854fd0); nothing pending since.
-- Item numbers (1-191 so far) are shared vocabulary with David; keep using them. Open items and plans:
-  `docs/plans/ROADMAP.md`, `docs/plans/items-40-43.md` (a copy is in the claude.ai project as claude/items-40-43-plan.md).
+  David 2026-12-15: raise it as needed and say so in the report (it is 31 since Set R). Before, he wanted to be asked.
+  A change that should not alter play (switches off, speed work) is checked for identical results instead.
+- Item numbers (1-295 so far, the next is 296) are shared vocabulary with David; keep using them. Open items:
+  `docs/plans/ROADMAP.md`; done ones: `docs/history/roadmap-history.md`.
 
 ## Bootstrapping a new cloud container
 The container starts empty. Everything needed is on David's PC (the session is linked to it; folders
 `D:\Games\max-dev` and `D:\Games\GoG\MAX` are normally connected; `D:\Games\max-port-dev` may need
-`device_request_folder_access`). There is no shell on David's PC: only list/stage/commit of files.
+`device_request_folder_access`). device_bash gives a shell in a Linux VM with the connected folders mounted under
+`$HOME/mnt/` (git works there, the game does not run there).
 1. Stage the dev kit and a bundle of `max-updates` (make one in the clone with device_bash:
    `git bundle create bundles/max-port-<commit>.bundle max-updates`) and `D:\Games\max-dev\devkit\max-devkit.tar.gz`.
 2. Stage the original game data from `D:\Games\GoG\MAX`: `MAX.RES`, `COLOR.PAL` and all 24 `*.WRL`. They land in
@@ -77,7 +79,8 @@ The container starts empty. Everything needed is on David's PC (the session is l
 - `cmake --build build/linux-x64-debug -j16 2>&1 | grep -E "error|warning"`; known pre-existing warnings:
   `-Wformat-overflow` in game_manager.cpp (2), sometimes `-Wformat-truncation` in reportstats.cpp, and
   `-Wsign-compare` in taskabstractsearch.cpp:105 and resource_allocator.cpp:207 when they recompile. Nothing new.
-- `build/linux-x64-debug/test/max_tests` -> all tests pass (239 after item 170).
+- `build/linux-x64-debug/test/max_tests` or `ctest --test-dir build/linux-x64-debug` -> all tests pass (278 on
+  2026-12-15).
 - Memory checks (item 103): `build/asan` is a RelWithDebInfo build with `-fsanitize=address,undefined` (CMAKE_C/CXX
   flags and linker flags; a full build takes about 20 minutes on 2 cores). Run autoplay games with
   `ASAN_OPTIONS=detect_leaks=0:halt_on_error=0 UBSAN_OPTIONS=print_stacktrace=1 AITEST_KEEP_HOMES=1` and
@@ -99,9 +102,9 @@ The container starts empty. Everything needed is on David's PC (the session is l
   `/home/claude/versions.cmake.local` back afterwards or configure will try to download (403).
 
 ## Editing rules (important)
-- About 300 source files are CRLF in the repo. Edit them only with the helper `/home/claude/crlfedit.py`:
-  `from crlfedit import edit; edit(path, [(old, new)])` - patterns use `\n`, each `old` must match once, line endings
-  are preserved. The Edit tool / sed corrupt them or produce whole-file diffs.
+- About 300 source files are CRLF in the repo. Edit them only with a newline-preserving helper (`/home/claude/crlfedit.py`
+  or `/home/claude/ed.py`: `edit(path, [(old, new)])` - patterns use `\n`, each `old` must match once, line endings
+  are preserved). The Edit tool / sed corrupt them or produce whole-file diffs.
 - `git clang-format` has converted CRLF files to LF before; after it, check `git ls-files --eol <file>` or
   `git show :<file> | file -` and fix.
 - New source files: add to `src/CMakeLists.txt`. The repo's `* text=auto` stores new files as LF in the index; that is
@@ -164,66 +167,17 @@ The container starts empty. Everything needed is on David's PC (the session is l
   | `[REVEAL]` | toggles seeing the whole map (the [MAXSPY] switch) | 292 |
   | `[SAVE n]` | saves to slot n at once (or once that is safe) | 292 |
   | `[LANES]` / `[LANES ON/OFF]` | each auto surveyor's last lane plan: base, frontier ring, ring limit, lane, new squares, gaps; ON draws the player's lanes (green) and ring limits (blue) | 293 |
+  | `[AUTOHIS]` | (all builds) toggles the attack-history display | 165 |
 
   Messages: every line goes to stdout.txt as "Test command: ..."; the message box shows the first lines that fit (its
   buffer holds 800 bytes) and says how many more are in stdout.txt.
-  | `[AUTOHIS]` | (all builds) toggles the attack-history display | 165 |
 
-- Test commands (debug builds only, item 46, src/debugcommands.cpp): typed on the map like the cheat codes. With the
-  harness: `./cmd.sh "[DEBRIS 20]" 300,240` (moves the mouse to game coordinates 300,240 first, types, screenshots
-  `cmd.png`, prints the result line from stdout.txt). Commands: `[HELP]`; `[POS]` grid square under the mouse (0- and
-  1-based) and the units on it; `[GOTO x y]` centers the view (x, y as the game shows them, 1-based); `[SELECT id]`
-  centers on a unit and selects it if it is the player's; `[LOG]` the selected unit's state (also in stdout.txt);
-  `[DEBRIS n]` / `[DEBRISL n]` small / large debris worth n under the mouse; `[UNIT TYPE]` / `[UNIT TYPE team]` a
-  unit by its resource name (SPLYTRCK, BULLDOZR, CONSTRCT, TANK, ...; team = index, the player's by default) under the
-  mouse; `[CARGO n]` / `[HITS n]` for the selected unit; `[RULES]` lists the game rules, `[RULE NAME 0|1]` sets one
-  (names as their settings, e.g. AUTO_BULLDOZERS; lookup is case-insensitive, the input comes in upper case, settings
-  keys of the Preferences dialog like mark_lost_production work too). Not in network games. Use these instead of
-  temporary code.
-  Item 230 additions: `[POS x y]` the units on a grid square (0-based, as the map hash and the logs have them);
-  `[SERIES dx dy n]` the selected constructor, waiting in the 2x2 block it finished, goes on with a series of n more
-  blocks of that kind, 2 squares apart in the direction dx, dy (e.g. `[SERIES 0 1 3]` downward).
-  Item 48 additions: `[ENDTURN]` ends the player's turn immediately (menu-click equivalent); `[SURVEY x y r]` raw/
-  fuel/gold totals in a radius; `[MARKS]` the selected unit's complex store/capacity, net production and flags;
-  `[FILLCOMPLEX]` fills every store of the selected unit's complex (fills X marks / FULL badges deterministically);
-  `[CENTER id]` centers the view on a stationary unit by id (no side effects, use before screenshots). Note: the map
-  redraws its markers only when a zone re-renders - after scrolling or view centering re-run `[FILLCOMPLEX]` (or any
-  access update) to refresh them at the new scroll.
-  Item 196: `[RESEARCH]` opens the Research Topics screen of the player (any research center of the team). Harness notes
-  (2026-12-08): copy assets/language.json into run/max-port/ after adding strings; SDL_Log lines reach
-  home/max-port/stdout.txt only when the game exits (buffered); a Path is picked by clicking inside the tape, Shift must
-  be down at that click (xdotool keydown shift, mousedown/mouseup).
-  Item 50 additions: `[RULE end_turn_checklist 0|1]` / `[RULE end_turn_confirm 0|1]` set the new settings keys; note
-  that only the Preferences flow (Actions dialog Done) creates/removes the checklist button and applies the confirm
-  switch live, `[RULE]` changes take effect at the next load or Preferences visit.
-  Item 52 additions: `[RULE auto_repair 0|1]` switches the new Auto repair rule (same group as `auto_bulldozers`); a
-  spawned repair unit (mouse over an empty map square, `[UNIT REPAIR]`) gets its Auto flag via popup key 6 (key 0 for
-  Auto upg when `repair_upgrades` is on), `[LOG]` shows the flags and the task; the ai_log (`log_file_debug` 1 in
-  settings.json, in the `settings.DEBUG` section) shows the task's picks ("Auto repair: drive to / repair / upgrade
-  ..."). Note the AI log itself slows turn ends to tens of seconds - turn off for turn-end timing tests.
-  Item 53 additions: `[RULE auto_supply 0|1]` switches the new Auto supply rule; `[UNIT SPLYTRCK]` spawns a supply
-  truck, its Auto flag comes via popup key 6, `[LOG]` shows the flag and the task. To test a delivery: spawn a
-  constructor next to it, `[CARGO n]` a small amount on the builder, key 1 (Build) opens the Construction Menu, click
-  the item row, Done, then click inside the tape - the tape sits at the builder's own square, the mouse does not move
-  it. A builder is supplied when it has nothing to spare over its build reserve, so any builder at work gets topped
-  up eventually. The speed rows in the menu only offer what the builder's cargo can pay for.
-  Item 54 additions: `xdotool key shift+6` (or `key shift+1` on a surveyor) starts the work area picking of the
-  selected auto unit, two map clicks store the corners; the popup key handlers read the shift state, not the text
-  event - `input.cpp` now delivers the shifted digit codes (`GNW_KB_KEY_SHIFT_n`) on the key down and skips the
-  redundant text input events (they arrive unreliably and sometimes out of order for Shift + digit). The `[LOG]`
-  output shows `area [x,y to x,y]` (1-based) or `area none`. `[RULE]`-style debug for the drawing switch is not
-  needed: set `auto_area_draw` in the OPTIONS section of settings.json and reload. With an area that holds nothing
-  to survey the auto survey task gives up immediately (`auto_survey` false again) - that is the filter working, not
-  a broken toggle.
-  Item 57 additions: the overview needs TWO ended turns before it shows (the first record only stores the baseline);
-  set `turn_overview` in the OPTIONS section of settings.json (or click the Actions page 2 row, value box of the
-  last row) and reload. The game auto-selects a unit whenever nothing is selected (the panel picks a default), so
-  the overview owns the corner while it is on: `GameManager_MenuCreateFlic` and the status rows of
-  `GameManager_UpdateInfoDisplay` are guarded, the status panel below the corner keeps working. `win_print` into
-  WINDOW_CORNER_FLIC needs SCREEN coordinates (all WindowManager windows share one screen-sized GNW window; local
-  x,y garble the text). Dialog row coordinates: the value boxes sit at screen y 102/122/.../242 (15px tall) - a
-  click at the label's height misses. The etwait turn-end waits: one kit-7 end turn takes ~80-90s, a bare sleep 50
-  ends before the AI is done and the second [ENDTURN] is swallowed silently.
+- Running a command with the harness: `./cmd.sh "[DEBRIS 20]" 300,240` moves the mouse to game coordinates 300,240,
+  types the command, screenshots `cmd.png` and prints the result line from stdout.txt. Use the commands instead of
+  temporary logging code. Copy assets/language.json into run/max-port/ after adding strings; SDL_Log lines reach
+  stdout.txt only when the game exits (buffered); the AI log (`log_file_debug` 1 in the DEBUG section) slows turn ends.
+  Older per-item notes (items 46-230: how to test auto repair, supply, work areas, the turn overview...) are in
+  `docs/history/dev-notes-history.md`.
 - Screen offset: the SDL window is 800x600 with the game's 640x480 logical screen at +80,+60; game coordinates in the
   window table are logical, so clicking a button at logical (x,y) means `xdotool mousemove (x+80) (y+60)`. Manual
   clicks without the offset land at (x-80, y-60) - the game then sees the cursor at the wrong place (often clipped to
@@ -245,25 +199,13 @@ The container starts empty. Everything needed is on David's PC (the session is l
   A save on a random map needs that map from `D:\Games\max-port-dev\maps` in `/home/claude/run/home/max-port/maps`.
 
 ## Delivering work to David
-1. Commit on `max-updates` in `$HOME/mnt/max-dev` (format above), one commit per item or tight group of items, with
-   `changes.md` / README / ROADMAP updates in the same commit.
+1. Commit on `max-updates` in the cloud clone (format above), one commit per item or tight group of items, with
+   `changes.md` / README / ROADMAP / handoff updates in the same commit; bundle it and merge it in David's clone (see
+   People and conventions), then update the Project copy of handoff.md.
 2. Never commit `cmake/versions.cmake` local edits, build folders, bundles or the untracked files in the clone's root.
 3. Report the commit hashes from `git log`, never guessed ones.
 4. Tell David to run `cmake --install` after building when language.json/help.json/settings changed (install merges
    new settings into his settings.json: MAX_INSTALL_SETTINGS=MERGE).
-
-## Handing work to Sonnet (what worked)
-- Batches of 2-4 items that touch the same code; one cold-start read per area. Sonnet runs cost ~90k-230k tokens.
-- Spec template: repo path/branch; "implement, build, report; do NOT commit/push/run the game; do not touch
-  cmake/versions.cmake"; the editing rules above (crlfedit, JSON, README binary, clang-format CRLF check); build and
-  test commands with the allowed warnings; the next free language key; then per item: exact files/functions/line hints,
-  the behaviour, edge cases, settings keys and defaults, UI placement constraints, help.json/README updates; finally
-  "report concisely + `git diff --cached --stat`, leave changes staged".
-- Always review the staged diff, rebuild, and check the UI in the harness yourself. Sonnet's typical misses: text that
-  does not fit (wrong font height or field width), layouts it could not see, LF conversion by clang-format.
-- Map editor work happens on a copy (stage `D:\Games\max-dev\mapeditor`, `git init` it locally for diffs,
-  commit changed files back with device_commit_files using expectedMtimeMs). Tkinter is not available in the cloud;
-  run its pytest suite with `MAX_DIR=/home/claude/run/data`.
 
 ## Codebase pointers learned
 - Corner unit display: `GameManager_UpdateInfoDisplay` (game_manager.cpp) builds `status`, `building_name`,

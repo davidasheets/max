@@ -1022,8 +1022,8 @@ check box Original game (see Original game). Every setting of this port is in ex
 - **Controls** has the buttons and quick actions that only give a faster way to do something the game already allows.
 - **Keys** has every key that can be changed.
 - **AI** is the AI screen with the AI Economy, AI Targeting, AI Research, AI Strategy and AI Difficulty dialogs; the
-  strategies need a game being played with computer players, the difficulty outside a game has the level and cheating
-  of all computers. AI... is greyed out in network games, Rules... shows the host's rules there.
+  strategies need a game being played with computer players, the difficulty outside a game has the level of all
+  computers. AI... is greyed out in network games, Rules... shows the host's rules there.
 
 Pointing at a button describes it at the bottom. Done closes the page; the dialogs keep their own changes. The Rules
 dialog can also be opened from the Options Menu of a custom game.

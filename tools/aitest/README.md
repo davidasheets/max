@@ -282,7 +282,7 @@ Copy `specs/example.json` and change it:
 | Key | Values |
 |---|---|
 | `opponent` | `clueless`, `apprentice`, `average`, `expert`, `master`, `god`: the level of the game (what every team without an `opponent` of its own plays at) |
-| `cheating` | `by_level`, `none`, `tolerable`, `shameless`, `insufferable` (or 0 to 4, `by_level` is 4): the cheating of all teams without a `cheating` of their own. `by_level` is the cheating of the original game (the cheats of insufferable that the team's level allows); the others do not depend on the level. Without it the game uses the setting `computer_cheating` of the game's `settings.json` (by level in the test homes) |
+| `cheating` | read and ignored: computer cheating was removed in the klei1984/max merge (2026-12-02); old specs still load |
 | `start_gold` | The start credits. |
 | `raw_resource`, `fuel_resource`, `gold_resource` | 0 poor, 1 medium, 2 rich |
 | `alien_derelicts` | 0 off |
@@ -389,17 +389,16 @@ Each arm is the entry of one team:
   5, or `game` for the level of the game, the default). A team with a level of its own gets what the level decides
   for its own units: the mining bonus of a Master (x1.25) and God (x1.5) computer player, build times and upgrade
   costs, and what its AI does. In a game that loads a save the entry is applied after the load.
-- **`cheating`:** the cheating of this team only: `by_level`, `none`, `tolerable`, `shameless`, `insufferable` (or 0 to
-  4, or `game`, the default). By level cheats like the original game for the team's level; the others do not depend
-  on the level (an Average on `shameless` has the threat map and the mine knowledge).
-  Both appear in the team's `config` line as `level` and `cheating_level` (the values the team plays with, 4 is by
-  level), the cheats that are on as `cheats` (`threat_map`, `one_target`, `target_by_buildings`, `known_mines`) and
+- **`cheating`:** read and ignored (computer cheating was removed in the klei1984/max merge). The team's `config`
+  line shows `level` and
   `mining_factor` (what its mines produce, in quarters: 4, Master 5, God 6). Arms that set them can be compared like any other arm, e.g. one God team against three Expert
   teams: `"arms": {"Expert": {}, "God": {"opponent": "god"}}`.
 - **`clan`:** 0-7. Leave it out for a random clan; clans give units different values, so fix it when comparing
   economies.
-- **`switches`:** experiment switches of `src/autoplay.hpp`: `no_end_estimate`, `reserve`, `constructor_cap`,
-  `idle_ok`, `storage_cap`, `survey_ring`, `mine_reach`, `factory_per_mines`, `heavy_plant`, `builder_stock`.
+- **`switches`:** experiment switches of `src/autoplay.hpp` (the comments there give each default): `no_end_estimate`,
+  `reserve`, `constructor_cap`, `idle_ok`, `storage_cap`, `survey_ring`, `mine_reach`, `factory_per_mines`,
+  `heavy_plant`, `builder_stock`, `smart_strategy`, `counter_build`, `expand_mines`, `survey_per_mines`, `mines_first`,
+  `land_mines`, `expand_queue`, `expand_low`, `builder_turns`, `stock_factories`.
 - **`loadout`:** start units, in the format of the loadout files.
 - **`human`:** makes the team a human player that nobody plays (at most one per game, and it needs a `loadout`), to
   play the helpers that only a human team uses in a test game: auto survey, auto bulldozers, auto repair and auto
