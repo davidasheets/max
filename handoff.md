@@ -198,7 +198,7 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
 - Open lead for later: the explore task's requests are not built (priority of its TaskObtainUnits/TaskCreateUnit,
   the light vehicle plant busy); p232_keep is the test to rerun.
 
-## 6. Open items (ROADMAP "Planned work sets"); next in the planned AI order: 193, then Set P; player-only Sets V, AC, AE safe anytime; AI sets AH, P, Q, R need AI_VERSION raises
+## 6. Open items (ROADMAP "Planned work sets"); next in the planned AI order: 193, then Set P; player-only Sets AC, AE safe anytime; AI sets AH, P, Q, R need AI_VERSION raises
 
 - **272 (done 2026-12-13, bug reports 051/052/053):** post-load crash at `0x10` in `SpottedUnit::GetLastPosition` from
   `TaskKillUnit::FindClosestCombatUnit` when `TransporterMap::Search` -> `AiPlayer::UpdateThreatModel` ran `BeginTurn` ->
@@ -222,11 +222,10 @@ All committed on max-updates (last commit 6a4229b7). Everything is off by defaul
   2026-12-14). 234: Shift + click on a mode calls `BehaviorDefaults_ApplyToAll` (units on the map only), new cursor
   `CURSOR_APPLY_ALL` in cursor.cpp (index 30, drawn from the hand at first use). 273: a press outside the panel and its
   button closes it (ignored for 250 ms after opening). Both tried in a game in the cloud screen harness.
-- **Set V (Menu & setup screen polish, player-only; bugs 237, 267 done 2026-12-12):**
-  - **266** Allocation screen: smaller font on `Max Material` button, wider `"Maintain Max Material"` checkbox label,
-    and updated `Max Material` help text.
-  - **268** remove leftover AI cheating displays/selectors from Custom Game Menu, AI Difficulty sub-menu, and Choose
-    Player computer AI screen.
+- **Set V (Menu & setup screen polish, player-only): done** (237, 267 2026-12-12; 266, 268 2026-12-14). 266:
+  Max Material caption in font 2, check box label "Maintain Max Material", new help texts. 268: the Cheating controls
+  of the Options Menu (gameconfigmenu.cpp), Choose Player (chooseplayermenu.cpp) and AI Difficulty
+  (aisettingsmenu.cpp) are gone; the `aidifficulty*` cheating functions and save fields are left as no-ops.
 - **Set W (2x2 site rules): done** (238 2026-12-14: rule `bulldozer_pile_fix` removed, the pile fix is plain code;
   239 moved to Set Q).
 - **Set X (Waypoints and series controls, player-only): done** (242 2026-12-12; 240, 241, 245 2026-12-14):

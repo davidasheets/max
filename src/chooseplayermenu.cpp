@@ -46,11 +46,10 @@
 static constexpr int32_t ChoosePlayerMenu_StrategyPrevious{2000};
 static constexpr int32_t ChoosePlayerMenu_StrategyNext{2010};
 
-/* r_values of the level and cheating buttons of the first team, the p_values are GNW_INPUT_PRESS higher */
+/* r_values of the level buttons of the first team, the p_values are GNW_INPUT_PRESS higher */
 static constexpr int32_t ChoosePlayerMenu_LevelStep{2020};
-static constexpr int32_t ChoosePlayerMenu_CheatingStep{2030};
 
-/* the size of a level or cheating selector: a caption above a field, left of the team number */
+/* the size of the level selector: a caption above a field, left of the team number */
 static constexpr int32_t ChoosePlayerMenu_DifficultyUlx{8};
 static constexpr int32_t ChoosePlayerMenu_DifficultyWidth{74};
 static constexpr int32_t ChoosePlayerMenu_DifficultyCaptionHeight{12};
@@ -287,16 +286,13 @@ void ChoosePlayerMenu::DeinitStrategyButtons() {
         delete level_buttons[i];
         level_buttons[i] = nullptr;
 
-        delete cheating_buttons[i];
-        cheating_buttons[i] = nullptr;
-
         delete[] difficulty_backgrounds[i];
         difficulty_backgrounds[i] = nullptr;
     }
 }
 
-/* One selector of a computer team: a caption and a dark field with the value, the field is the button. \p part is 0 for
- * the level and 1 for the cheating level.
+/* The level selector of a computer team: a caption and a dark field with the value, the field is the button. \p part
+ * is the row of the selector (0, the only one since cheating went with the klei1984 merge, item 268).
  */
 void ChoosePlayerMenu::DrawDifficultyField(int32_t row, int32_t part, const char* caption, const char* text) {
     const Rect bounds = GetDifficultyBounds(row);
@@ -325,8 +321,8 @@ void ChoosePlayerMenu::DrawDifficultyField(int32_t row, int32_t part, const char
     Text_TextBox(window, text, ulx, field_uly + 1, width, ChoosePlayerMenu_DifficultyFieldHeight - 2, true, true,
                  Fonts_BrightBrownColor);
 
-    Button*& button = part == 0 ? level_buttons[row] : cheating_buttons[row];
-    const int32_t r_value = (part == 0 ? ChoosePlayerMenu_LevelStep : ChoosePlayerMenu_CheatingStep) + row;
+    Button*& button = level_buttons[row];
+    const int32_t r_value = ChoosePlayerMenu_LevelStep + row;
 
     button = new (std::nothrow) Button(ulx, field_uly, width, ChoosePlayerMenu_DifficultyFieldHeight);
     button->SetRValue(r_value);
@@ -351,9 +347,6 @@ void ChoosePlayerMenu::DrawDifficultyLabels() {
         delete level_buttons[i];
         level_buttons[i] = nullptr;
 
-        delete cheating_buttons[i];
-        cheating_buttons[i] = nullptr;
-
         buf_to_buf(difficulty_backgrounds[i], width, height, width, &window->buffer[uly * window->width + ulx],
                    window->width);
 
@@ -364,29 +357,20 @@ void ChoosePlayerMenu::DrawDifficultyLabels() {
         const int32_t team = GetRowTeam(i);
 
         DrawDifficultyField(i, 0, _(deed), AiDifficulty_GetLevelName(AiDifficulty_GetSettingsLevel(team)));
-        DrawDifficultyField(i, 1, _(deee), AiDifficulty_GetCheatingName(AiDifficulty_GetSettingsCheating(team)));
     }
 }
 
-/* \p part: 0 steps the level, 1 the cheating; "Game" and every value in a circle */
-void ChoosePlayerMenu::StepDifficulty(int32_t row, int32_t part) {
+/* steps the level: "Game" and every level in a circle */
+void ChoosePlayerMenu::StepDifficulty(int32_t row) {
     if (!IsComputerDifficultySelectable(row)) {
         return;
     }
 
     const int32_t team = GetRowTeam(row);
+    const int32_t count = AI_DIFFICULTY_LEVEL_COUNT + 1;
 
-    if (part == 0) {
-        const int32_t count = AI_DIFFICULTY_LEVEL_COUNT + 1;
-
-        AiDifficulty_SetSettingsLevel(
-            team, AiDifficulty_FromChoice((AiDifficulty_ToChoice(AiDifficulty_GetSettingsLevel(team)) + 1) % count));
-
-    } else {
-        /* Game, By level, None, Tolerable, Shameless, Insufferable */
-        AiDifficulty_SetSettingsCheating(team,
-                                         AiDifficulty_StepCheating(AiDifficulty_GetSettingsCheating(team), 1, true));
-    }
+    AiDifficulty_SetSettingsLevel(
+        team, AiDifficulty_FromChoice((AiDifficulty_ToChoice(AiDifficulty_GetSettingsLevel(team)) + 1) % count));
 
     DrawDifficultyLabels();
     win_draw(window->id);
@@ -538,22 +522,20 @@ bool ChoosePlayerMenu::ProcessStrategyKey(int32_t key) {
     }
 
     for (int32_t i = 0; i < CHOOSE_PLAYER_MENU_TEAM_COUNT; ++i) {
-        for (const auto& [r_value, part, button] :
-             {std::tuple{ChoosePlayerMenu_LevelStep + i, 0, level_buttons[i]},
-              std::tuple{ChoosePlayerMenu_CheatingStep + i, 1, cheating_buttons[i]}}) {
-            if (key == GNW_INPUT_PRESS + r_value) {
-                if (button) {
-                    button->PlaySound();
-                }
+        const int32_t r_value = ChoosePlayerMenu_LevelStep + i;
 
-                return true;
+        if (key == GNW_INPUT_PRESS + r_value) {
+            if (level_buttons[i]) {
+                level_buttons[i]->PlaySound();
             }
 
-            if (key == r_value) {
-                StepDifficulty(i, part);
+            return true;
+        }
 
-                return true;
-            }
+        if (key == r_value) {
+            StepDifficulty(i);
+
+            return true;
         }
     }
 

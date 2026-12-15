@@ -221,7 +221,7 @@
 					"ly": 400
 				},
 				"text": {
-					"en-US": "The Level and Cheating fields left of a computer player's number: a click steps through Game and the levels (Level) or Game, By level and the cheating levels (Cheating). Game uses the level of the Options Menu or the cheating of the game; By level cheats like the original game for the player's level. Not shown in network games, where every computer player uses the game's values.",
+					"en-US": "The Level field left of a computer player's number: a click steps through Game and the levels. Game uses the level of the Options Menu. Not shown in network games, where every computer player uses the game's level.",
 					"fr-FR": "Les champs Niveau et Triche à gauche du numéro d'un joueur ordinateur : un clic parcourt Partie et les niveaux (Niveau) ou Partie, Selon le niveau et les degrés de triche (Triche). Partie utilise le niveau du menu Options ou la triche de la partie ; Selon le niveau triche comme le jeu d'origine pour le niveau du joueur. Absents des parties en réseau, où chaque joueur ordinateur utilise les valeurs de la partie.",
 					"de-DE": "Die Felder Stufe und Schummeln links von der Nummer eines Computerspielers: Ein Klick schaltet durch Spiel und die Stufen (Stufe) oder Spiel, Nach Stufe und die Schummelstufen (Schummeln) weiter. Spiel nimmt die Stufe aus dem Optionsmenü oder das Schummeln des Spiels; Nach Stufe schummelt wie das Originalspiel für die Stufe des Spielers. In Netzwerkspielen nicht sichtbar, dort gelten für alle Computerspieler die Werte des Spiels.",
 					"it-IT": "I campi Livello e Imbrogli a sinistra del numero di un giocatore computer: un clic scorre Partita e i livelli (Livello) oppure Partita, Per livello e i gradi di imbroglio (Imbrogli). Partita usa il livello del menu Opzioni o gli imbrogli della partita; Per livello imbroglia come il gioco originale per il livello del giocatore. Non compaiono nelle partite in rete, dove ogni giocatore computer usa i valori della partita.",
@@ -4875,7 +4875,7 @@
 					"ly": 471
 				},
 				"text": {
-					"en-US": "Sets the allocation to maximum Raw Materials first, then maximum Gold with the remaining capacity, and Fuel with whatever is left."
+					"en-US": "Sets fuel to whatever is required, then sets material to the maximum available, then sets gold to the maximum remaining, and then fills out fuel with whatever production is left."
 				}
 			},
 			"QUESTION": {
@@ -4892,6 +4892,17 @@
 					"it-IT": "",
 					"es-ES": "",
 					"ru-RU": ""
+				}
+			},
+			"MAINTAIN_MAX_MATERIAL": {
+				"coordinates": {
+					"ux": 180,
+					"uy": 440,
+					"lx": 350,
+					"ly": 468
+				},
+				"text": {
+					"en-US": "Keeps the complex on Max Material: the allocation is done again whenever the fuel the complex needs changes or its mines change. Changing the allocation of a mine by hand clears the check box."
 				}
 			}
 		},
@@ -6609,7 +6620,7 @@
 					"ly": 270
 				},
 				"text": {
-					"en-US": "Opens the computer player settings: AI Economy, AI Targeting, AI Research and, in a game against computer players, AI Strategy (in a game against computer players) and AI Difficulty (the level and cheating of all computer players, in a game also of each one). In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
+					"en-US": "Opens the computer player settings: AI Economy, AI Targeting, AI Research and, in a game against computer players, AI Strategy (in a game against computer players) and AI Difficulty (the level of all computer players, in a game also of each one). In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
 				}
 			},
 			"ORIGINAL_GAME": {
@@ -6699,7 +6710,7 @@
 					"ly": 270
 				},
 				"text": {
-					"en-US": "Opens the computer player settings: AI Economy, AI Targeting, AI Research and, in a game against computer players, AI Strategy (in a game against computer players) and AI Difficulty (the level and cheating of all computer players, in a game also of each one). In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
+					"en-US": "Opens the computer player settings: AI Economy, AI Targeting, AI Research and, in a game against computer players, AI Strategy (in a game against computer players) and AI Difficulty (the level of all computer players, in a game also of each one). In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
 				}
 			},
 			"ORIGINAL_GAME": {
@@ -7546,7 +7557,7 @@
 					"ly": 400
 				},
 				"text": {
-					"en-US": "The Level and Cheating fields left of a computer player's number: a click steps through Game and the levels (Level) or Game, By level and the cheating levels (Cheating). Game uses the level of the Options Menu or the cheating of the game; By level cheats like the original game for the player's level. Not shown in network games, where every computer player uses the game's values.",
+					"en-US": "The Level field left of a computer player's number: a click steps through Game and the levels. Game uses the level of the Options Menu. Not shown in network games, where every computer player uses the game's level.",
 					"fr-FR": "Les champs Niveau et Triche à gauche du numéro d'un joueur ordinateur : un clic parcourt Partie et les niveaux (Niveau) ou Partie, Selon le niveau et les degrés de triche (Triche). Partie utilise le niveau du menu Options ou la triche de la partie ; Selon le niveau triche comme le jeu d'origine pour le niveau du joueur. Absents des parties en réseau, où chaque joueur ordinateur utilise les valeurs de la partie.",
 					"de-DE": "Die Felder Stufe und Schummeln links von der Nummer eines Computerspielers: Ein Klick schaltet durch Spiel und die Stufen (Stufe) oder Spiel, Nach Stufe und die Schummelstufen (Schummeln) weiter. Spiel nimmt die Stufe aus dem Optionsmenü oder das Schummeln des Spiels; Nach Stufe schummelt wie das Originalspiel für die Stufe des Spielers. In Netzwerkspielen nicht sichtbar, dort gelten für alle Computerspieler die Werte des Spiels.",
 					"it-IT": "I campi Livello e Imbrogli a sinistra del numero di un giocatore computer: un clic scorre Partita e i livelli (Livello) oppure Partita, Per livello e i gradi di imbroglio (Imbrogli). Partita usa il livello del menu Opzioni o gli imbrogli della partita; Per livello imbroglia come il gioco originale per il livello del giocatore. Non compaiono nelle partite in rete, dove ogni giocatore computer usa i valori della partita.",
@@ -8005,17 +8016,6 @@
 					"ru-RU": "Эта Панель позволяет Вам выбрать силу вашего компьютерного оппонента. При нажатии каждого уровня на экране отобразится информация о способностях вашего компьютера ."
 				}
 			},
-			"CHEATING": {
-				"coordinates": {
-					"ux": 20,
-					"uy": 438,
-					"lx": 131,
-					"ly": 472
-				},
-				"text": {
-					"en-US": "Cheating sets how much all computer players cheat. By level (the default) is the cheating of the original game, which depends on the level: an Expert knows enemy mines and greenhouses and keeps one target, a Master or God also sees all enemy defenses. The other choices do not depend on the level: None, Tolerable (sees enemy mines and greenhouses), Shameless (also enemy defenses and the target choice by buildings) or Insufferable (also keeps one target). A click steps to the next one. It is the cheating of every computer player that is set to Game on the Choose Player screen. In a network game every computer uses the host's value."
-				}
-			},
 			"TURN_TIMERS": {
 				"coordinates": {
 					"ux": 217,
@@ -8051,7 +8051,7 @@
 					"ly": 472
 				},
 				"text": {
-					"en-US": "The AI button opens the computer player settings: AI Economy (how eagerly the computer players build mines and factories and how many surveyors they keep), AI Targeting (how they pick whom to fight: Classic keeps the original rules, Balanced and Free-for-all treat human and computer players alike and score every opponent with the AI weights), AI Research (which research topics and gold upgrades they prefer) and AI Strategy (the strategy of each computer player), which is only available in a game being played, and AI Difficulty (the level and cheating of all computer players, which is also the Computer Opponent and Cheating choice of this screen; in a game being played also those of each computer player). Each dialog has a Computer row at the top that picks all computer players or a single one, which can have values of its own; new games choose those on the Choose Player screen. Games keep these values in their save files. Cancel on this screen undoes the changes made here."
+					"en-US": "The AI button opens the computer player settings: AI Economy (how eagerly the computer players build mines and factories and how many surveyors they keep), AI Targeting (how they pick whom to fight: Classic keeps the original rules, Balanced and Free-for-all treat human and computer players alike and score every opponent with the AI weights), AI Research (which research topics and gold upgrades they prefer) and AI Strategy (the strategy of each computer player), which is only available in a game being played, and AI Difficulty (the level of all computer players, which is also the Computer Opponent choice of this screen; in a game being played also that of each computer player). Each dialog has a Computer row at the top that picks all computer players or a single one, which can have values of its own; new games choose those on the Choose Player screen. Games keep these values in their save files. Cancel on this screen undoes the changes made here."
 				}
 			},
 			"RULES_BUTTON": {

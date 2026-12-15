@@ -1940,10 +1940,6 @@ int32_t menu_options_menu_loop(int32_t game_mode) {
             continue;
         }
 
-        if (game_config_menu.ProcessCheating(game_config_menu.key)) {
-            continue;
-        }
-
         for (int32_t i = 0; i < GAME_CONFIG_MENU_ITEM_COUNT; ++i) {
             if (game_config_menu.buttons[i]) {
                 if (game_config_menu.key == game_config_menu.menu_item[i].event_code) {

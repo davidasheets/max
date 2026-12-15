@@ -96,7 +96,7 @@ class ChoosePlayerMenu {
     void DrawDifficultyField(int32_t row, int32_t part, const char* caption, const char* text);
     void DrawDifficultyLabels();
     void StepStrategy(int32_t row, int32_t step);
-    void StepDifficulty(int32_t row, int32_t part);
+    void StepDifficulty(int32_t row);
     void InitPageButton();
     void InitLoadoutButton();
     void DrawPageNumerals();
@@ -117,11 +117,10 @@ class ChoosePlayerMenu {
     Button* strategy_name_buttons[CHOOSE_PLAYER_MENU_TEAM_COUNT]{};
     uint8_t* strategy_backgrounds[CHOOSE_PLAYER_MENU_TEAM_COUNT]{};
 
-    /* "Level" and "Cheating" selectors left of the team numbers of computer teams: a field that shows the value and
+    /* "Level" selectors left of the team numbers of computer teams: a field that shows the value and
      * steps to the next one when clicked ("Game" and every level)
      */
     Button* level_buttons[CHOOSE_PLAYER_MENU_TEAM_COUNT]{};
-    Button* cheating_buttons[CHOOSE_PLAYER_MENU_TEAM_COUNT]{};
     uint8_t* difficulty_backgrounds[CHOOSE_PLAYER_MENU_TEAM_COUNT]{};
 
 public:

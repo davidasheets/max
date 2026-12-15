@@ -686,39 +686,35 @@ public:
     }
 };
 
-/* The level and the cheating of the computer players of the running game: the row "Computer" chooses all computer
- * players (the level and cheating of the game) or one team, which can have values of its own or follow the game. The
- * new values are in force from the next computer turn and saved with the game. Campaign and network games keep the
- * values they started with.
+/* The level of the computer players of the running game: the row "Computer" chooses all computer players (the level of
+ * the game) or one team, which can have a level of its own or follow the game. The new values are in force from the
+ * next computer turn and saved with the game. Campaign and network games keep the values they started with.
  *
  * Outside a game (More Preferences from the main menu, AI on the Options Menu) there are no computer players: the
- * dialog has only the two rows of all computers, which are the settings "opponent" and "computer_cheating" the next
- * game starts with (the Options Menu shows the same level and its Cheating choice the same cheating).
+ * dialog has only the row of all computers, which is the setting "opponent" the next game starts with. The cheating
+ * level went with the klei1984 merge (item 268).
  */
 class AiDifficultyModel : public AiSettingsModel {
-    enum : int32_t { ROW_TEAM, ROW_LEVEL, ROW_CHEATING, ROW_COUNT };
+    /* the row of the cheating level went with the klei1984 merge (item 268) */
+    enum : int32_t { ROW_TEAM, ROW_LEVEL, ROW_COUNT };
 
     std::vector<int32_t> teams;
     size_t team_index{0};
     int32_t game_level;
-    int32_t game_cheating;
     std::array<int32_t, PLAYER_TEAM_ALIEN> levels;
-    std::array<int32_t, PLAYER_TEAM_ALIEN> cheatings;
     const int32_t original_game_level;
-    const int32_t original_game_cheating;
     const std::array<int32_t, PLAYER_TEAM_ALIEN> original_levels;
-    const std::array<int32_t, PLAYER_TEAM_ALIEN> original_cheatings;
     const bool in_game;
     const bool locked;
     /* the rows of the dialog start at ROW_LEVEL outside a game, there is no row to choose a computer player */
     const int32_t row_offset;
     mutable std::string text;
 
-    [[nodiscard]] static std::array<int32_t, PLAYER_TEAM_ALIEN> GetTeamValues(bool cheating) {
+    [[nodiscard]] static std::array<int32_t, PLAYER_TEAM_ALIEN> GetTeamLevels() {
         std::array<int32_t, PLAYER_TEAM_ALIEN> values;
 
         for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
-            values[team] = cheating ? AiDifficulty_GetTeamCheating(team) : AiDifficulty_GetTeamLevel(team);
+            values[team] = AiDifficulty_GetTeamLevel(team);
         }
 
         return values;
@@ -730,13 +726,9 @@ class AiDifficultyModel : public AiSettingsModel {
 public:
     explicit AiDifficultyModel(bool in_game)
         : game_level(AiDifficulty_GetGameLevel()),
-          game_cheating(in_game ? AiDifficulty_GetGameCheating() : AiDifficulty_GetSettingsGameCheating()),
-          levels(GetTeamValues(false)),
-          cheatings(GetTeamValues(true)),
+          levels(GetTeamLevels()),
           original_game_level(game_level),
-          original_game_cheating(game_cheating),
           original_levels(levels),
-          original_cheatings(cheatings),
           in_game(in_game),
           locked(in_game && !Ai_IsCustomGameSetup()),
           row_offset(in_game ? 0 : 1) {
@@ -761,14 +753,6 @@ public:
             AiDifficulty_SetGameLevel(game_level);
         }
 
-        if (game_cheating != original_game_cheating) {
-            if (in_game) {
-                AiDifficulty_SetGameCheating(game_cheating);
-
-            } else {
-                AiDifficulty_SetSettingsGameCheating(game_cheating);
-            }
-        }
 
         if (!in_game) {
             return;
@@ -777,10 +761,6 @@ public:
         for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
             if (levels[team] != original_levels[team]) {
                 AiDifficulty_SetTeamLevel(team, levels[team]);
-            }
-
-            if (cheatings[team] != original_cheatings[team]) {
-                AiDifficulty_SetTeamCheating(team, cheatings[team]);
             }
         }
     }
@@ -791,7 +771,7 @@ public:
     [[nodiscard]] const char* GetLabel(int32_t row) const override {
         row += row_offset;
 
-        return row == ROW_TEAM ? _(d74f) : row == ROW_LEVEL ? _(deed) : _(deee);
+        return row == ROW_TEAM ? _(d74f) : _(deed);
     }
 
     [[nodiscard]] std::string GetText(int32_t row) const override {
@@ -804,22 +784,18 @@ public:
                                         : std::string(_(d750));
         }
 
-        const bool is_level = row == ROW_LEVEL;
-
         if (IsAll()) {
-            return is_level ? AiDifficulty_GetLevelName(game_level) : AiDifficulty_GetCheatingName(game_cheating);
+            return AiDifficulty_GetLevelName(game_level);
         }
 
-        const int32_t value = is_level ? levels[team] : cheatings[team];
+        const int32_t value = levels[team];
 
         if (value != AI_DIFFICULTY_GAME) {
-            return is_level ? AiDifficulty_GetLevelName(value) : AiDifficulty_GetCheatingName(value);
+            return AiDifficulty_GetLevelName(value);
         }
 
         /* the value of the game that the team follows */
-        return std::format(
-            "{} ({})", _(dee8),
-            is_level ? AiDifficulty_GetLevelName(game_level) : AiDifficulty_GetCheatingName(game_cheating));
+        return std::format("{} ({})", _(dee8), AiDifficulty_GetLevelName(game_level));
     }
 
     [[nodiscard]] const char* GetDescription(int32_t row) const override {
@@ -833,11 +809,7 @@ public:
             return _(def5);
         }
 
-        if (row == ROW_LEVEL) {
-            return IsAll() ? _(def1) : _(def2);
-        }
-
-        return IsAll() ? _(def3) : _(def4);
+        return IsAll() ? _(def1) : _(def2);
     }
 
     [[nodiscard]] int32_t GetValue(int32_t row) const override {
@@ -848,11 +820,11 @@ public:
         }
 
         if (IsAll()) {
-            return row == ROW_LEVEL ? game_level : game_cheating;
+            return game_level;
         }
 
-        /* the level of a team as a choice (0 is Game), its cheating as it is (AI_DIFFICULTY_GAME is -1) */
-        return row == ROW_LEVEL ? AiDifficulty_ToChoice(levels[GetTeam()]) : cheatings[GetTeam()];
+        /* the level of a team as a choice (0 is Game) */
+        return AiDifficulty_ToChoice(levels[GetTeam()]);
     }
 
     void SetValue(int32_t row, int32_t value) override {
@@ -862,19 +834,10 @@ public:
             team_index = static_cast<size_t>(std::clamp(value, 0, static_cast<int32_t>(teams.size()) - 1));
 
         } else if (IsAll()) {
-            if (row == ROW_LEVEL) {
-                game_level = std::clamp(value, 0, AI_DIFFICULTY_LEVEL_COUNT - 1);
-
-            } else {
-                game_cheating = std::clamp(value, 0, AI_DIFFICULTY_CHEATING_COUNT - 1);
-            }
-
-        } else if (row == ROW_LEVEL) {
-            levels[GetTeam()] = AiDifficulty_FromChoice(std::clamp(value, 0, AI_DIFFICULTY_LEVEL_COUNT));
+            game_level = std::clamp(value, 0, AI_DIFFICULTY_LEVEL_COUNT - 1);
 
         } else {
-            cheatings[GetTeam()] = std::clamp(value, static_cast<int32_t>(AI_DIFFICULTY_GAME),
-                                              static_cast<int32_t>(AI_DIFFICULTY_CHEATING_BY_LEVEL));
+            levels[GetTeam()] = AiDifficulty_FromChoice(std::clamp(value, 0, AI_DIFFICULTY_LEVEL_COUNT));
         }
     }
 
@@ -901,13 +864,6 @@ public:
             return;
         }
 
-        /* the cheating goes By level, None ... Insufferable (a team's has Game first) */
-        if (row == ROW_CHEATING) {
-            SetValue(row - row_offset, AiDifficulty_StepCheating(GetValue(row - row_offset), direction, !IsAll()));
-
-            return;
-        }
-
         /* the game's value has no "Game" choice, a team's has it first */
         const int32_t count = AI_DIFFICULTY_LEVEL_COUNT + (IsAll() ? 0 : 1);
 
@@ -917,9 +873,7 @@ public:
     /* back to the values the dialog was opened with */
     void RestoreDefaults(bool in_game) override {
         game_level = original_game_level;
-        game_cheating = original_game_cheating;
         levels = original_levels;
-        cheatings = original_cheatings;
     }
 };
 

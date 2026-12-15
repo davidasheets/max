@@ -858,7 +858,7 @@ human player, "Player 5" to "Player 8" for teams 5 to 8), `<color>_team_player` 
 teams 5 to 8), `<color>_team_clan` (the clan of a human player, 0 random), `<color>_team_computer_clan` (the clan of a
 computer player, 0 lets the AI choose), `<color>_team_computer_strategy` (0 lets the AI choose, then the strategies in
 the order of the Choose Player screen: defensive, missiles, air, sea, scout horde, tank horde, fast attack, combined
-arms, espionage, fortress, evolved auto, vanguard, apex, sovereign), `<color>_team_computer_level` and `<color>_team_computer_cheating` (see Level and cheating of
+arms, espionage, fortress, evolved auto, vanguard, apex, sovereign), `<color>_team_computer_level` (see Level of
 each computer player) and `<color>_team_computer_loadout` (see Loadouts). The settings `yellow_team_strategy`,
 `orange_team_strategy`, `purple_team_strategy` and `indigo_team_strategy` in the `DEBUG` section, like the ones of the
 first four teams, hold a strategy name (`random` by default, or `defensive`, `missiles`, `air`, `sea`, `scout horde`,
@@ -888,57 +888,34 @@ players with and without the files stay in step.
 
 > **Note (`max-updates` merge):** Upstream `klei1984/max` (`b49c5055`) removed all computer cheating settings and
 > behaviors (*"Computers shall not cheat"*). `computer_cheating` was removed from `settings.json`, and any legacy
-> cheating controls or save/autoplay fields are retained as no-ops for compatibility (see
+> save and autoplay fields are retained as no-ops for compatibility, while the cheating controls themselves are gone (#268; see
 > [changes.md](changes.md#16-implemented-and-later-removed-during-merges)). Per-team difficulty **level** (`Clueless` to
 > `God`) remains active.
 
 A game has one computer level (Clueless, Apprentice, Average, Expert, Master, God: the Computer Opponent box of the
-Options Menu, kept in the save) and one cheating choice (By level, None, Tolerable, Shameless, Insufferable). Each
-computer player can have a level and a cheating choice of its own instead; "Game" means the level or cheating of the
-game, which is the default, so games that choose nothing play exactly as before. Everything that depends on the difficulty follows the
-team that it is about: what a computer player builds, upgrades and attacks, what its units risk, how fast its factories
-build and what its upgrades cost, and how much its mines produce (Master x1.25, God x1.5). The cheats are those of
-the original game: Tolerable shows the computer player where enemy mining stations and greenhouses are, Shameless picks
-its target by points (Classic targeting) and counts enemy buildings out of sight in its attack threat maps, and
-Insufferable makes it attack its chosen target only. **By level**, the default, is the cheating of the original game: the
-cheats of Insufferable that the level of the computer player allows (an Average has none of the level dependent ones,
-an Expert knows the mines and greenhouses and keeps one target, a Master or God also counts the buildings out of sight).
-None, Tolerable, Shameless and Insufferable do not depend on the level: an Average on Shameless has the threat map and
-the mine knowledge, an Expert on None has no cheat at all.
+Options Menu, kept in the save). Each computer player can have a level of its own instead; "Game" means the level of the
+game, which is the default, so games that choose nothing play exactly as before. Everything that depends on the
+difficulty follows the team that it is about: what a computer player builds, upgrades and attacks, what its units risk,
+how fast its factories build and what its upgrades cost, and how much its mines produce (Master x1.25, God x1.5). The
+cheating choices that this fork once had went with the merge, and so did their controls on the Options Menu, the Choose
+Player screen and the AI Difficulty dialog (#268).
 
-- **Options Menu** (custom and hot seat games): the Cheating choice at the bottom left, next to the Computer Opponent
-  level, sets the cheating of the game for all computers: a click steps through By level, None, Tolerable, Shameless and
-  Insufferable. By level (the default) follows the level of each computer; the others do not depend on it. It is the
-  setting `computer_cheating` (`SETUP` section, 0 None ... 3 Insufferable, 4 By level, the default) at the start of the
-  game, and the cheating of every computer player that is set to Game below. The old setting `cheating_computer` is not
-  read any more (a stored 3 would otherwise have become Insufferable on every level); `settings.json` drops it. Cancel puts back the level and the cheating that the screen was opened with.
-- **Choose Player screen** (custom and hot seat games, also teams 5 to 8): every computer player has a Level and a Cheating
-  field left of its team number. A click steps through Game and the levels (the cheating: Game, By level, None ... Insufferable). The names that do
-  not fit the field are written in the small font. The choices are kept in the `TEAMS` section of `settings.json` as
-  `<color>_team_computer_level` (0 Game, 1 Clueless ... 6 God) and `<color>_team_computer_cheating` (0 Game, 1 None ...
-  4 Insufferable, 5 By level; the numbers of the earlier choices are unchanged).
+- **Choose Player screen** (custom and hot seat games, also teams 5 to 8): every computer player has a Level field left
+  of its team number. A click steps through Game and the levels. The names that do not fit the field are written in the
+  small font. The choices are kept in the `TEAMS` section of `settings.json` as `<color>_team_computer_level` (0 Game,
+  1 Clueless ... 6 God).
 - **Outside a game** the AI Difficulty button of the AI screen (More Preferences from the main menu, AI... on the
-  Options Menu) has the Level and Cheating of all computers only: the settings `opponent` and `computer_cheating` that
-  the next game starts with, the same as the Computer Opponent and Cheating choices of the Options Menu.
+  Options Menu) has the Level of all computers only: the setting `opponent` that the next game starts with, the same as
+  the Computer Opponent choice of the Options Menu.
 - **In a running game** the AI Difficulty button of the AI screen (More Preferences, AI...) lists "All computers" (the
-  level and cheating level of the game) and every computer player; Level and Cheating change the game's value for all
-  computers, or those of one team, which can go back to Game. Done applies the changes from the next computer turn,
-  Revert goes back to the values the dialog was opened with. Campaign, scenario and network games keep their values: the
-  rows are shown dimmed.
-- **Save files** keep the values in the `ai_difficulty` block of the save file extensions: the cheating of the game (and
-  `"cheating_mode": 2`, which says that the cheating levels are independent of the level) and the level and cheating of
-  every team that has its own. A block without that marker was saved when the cheating levels depended on the level: its
-  stored 3 (Insufferable, the default and the only value of the original game) loads as By level, the other values keep
-  their number. A save of an older version has no block: all teams then have the level of the game and the cheating of
-  the settings at the time of the load (By level unless changed), and the next save keeps it, so a game does not change
-  when `computer_cheating` is changed later. The difficulty list of the save file header also
-  holds the level of each team now; older versions of the game ignore it.
-- **Network games** use the level and cheating level of the game for every computer player (the game state must be the
-  same on every computer), so the fields are not shown on the Choose Player screen and the rows of the dialog are locked.
-  Computer players of a loaded network game are played on every computer, so the cheating of the host's setting
-  `computer_cheating` (0 to 4) is one of the rules in the game settings that the host sends (the clients use it for that game and
-  get their own value back afterwards), and a computer with another value shows up in the desync check. A save that has
-  the cheating level of its game uses that one.
+  level of the game) and every computer player; Level changes the game's value for all computers, or that of one team,
+  which can go back to Game. Done applies the changes from the next computer turn, Revert goes back to the values the
+  dialog was opened with. Campaign, scenario and network games keep their values: the rows are shown dimmed.
+- **Save files** keep the level of the game and of every team that has its own in the `ai_difficulty` block of the save
+  file extensions; the cheating values that earlier versions stored there are read and ignored. The difficulty list of
+  the save file header also holds the level of each team; older versions of the game ignore it.
+- **Network games** use the level of the game for every computer player (the game state must be the same on every
+  computer), so the fields are not shown on the Choose Player screen and the rows of the dialog are locked.
 
 ### AI strategies in a running game
 
@@ -2167,12 +2144,12 @@ mining stations has a Max Material button that sets the mining of all mines of t
 the complex uses each turn (its power generators and other buildings; all the fuel the mines can reach when that is
 less), then as much material as the mines can give without less fuel, then as much gold as they can give without less
 fuel or material, and last more fuel with whatever capacity is still free. Fuel comes from the mines where it costs the least material, so a mine rich in both keeps mining
-material when another mine can give the fuel. The Keep check box next to the button (not in network games) keeps the
+material when another mine can give the fuel. The Maintain Max Material check box next to the button (not in network games) keeps the
 complex on Max Material: the allocation is done again whenever the fuel the complex needs changes (a power generator or
 station is built, switched on or off, or lost) or its mines change (a new mine, a mine switched on or off). The setting
-is kept per complex in the save file; when complexes are joined or split, the resulting complex can lose it (tick Keep
-again). Changing the
-allocation of a mine by hand clears Keep (tick it again to go back to Max Material). When End Turn finds a complex short
-and switches its power plants or changes its mining, a complex on Keep is allocated again in the same step and adjusted
+is kept per complex in the save file; when complexes are joined or split, the resulting complex can lose it (tick Maintain Max
+Material again). Changing the
+allocation of a mine by hand clears Maintain Max Material (tick it again to go back to Max Material). When End Turn finds a complex short
+and switches its power plants or changes its mining, a complex on Maintain Max Material is allocated again in the same step and adjusted
 until it settles, with one "Adjustments made" message for all of it (before, the next End Turn adjusted the mining a
 second time with another message).

@@ -159,7 +159,7 @@ Each one can be switched off in Controls.
 | Repeat build (key C) (#37) | Starts the last building or unit of that builder type at the same speed, including Path and Square. |
 | Build hotkeys (#243) | A Hotkey button in the build menu of engineers and constructors sets a key (a free letter, Alt + letter, or a number key alone or with Shift, Alt or Ctrl, which then no longer works as a unit menu button or control group key) for a building with Done, Path or Square and a speed; the key starts that build with the builder selected. Roads, bridges, water platforms and Road/Bridge keys work for both builders. Kept for all games, shown in the Key list, switched off or cleared on the Keys dialog. |
 | Square build (#7) | An engineer's Square button builds the item on a 2x2 square including its own square. It goes round the side that leaves the engineer a way out. With the mouse on the engineer's own square the first free one of the four squares is used, and a click on a blocked choice next to the engineer does not end the picking (#188). |
-| Max Material (#27) | A button on the mining allocation screen gives the best fuel/material/gold split over all mines (free capacity to fuel last), with a Keep check box. Changing a mine's allocation by hand clears Keep (#181). |
+| Max Material (#27) | A button on the mining allocation screen gives the best fuel/material/gold split over all mines (free capacity to fuel last), with a Maintain Max Material check box (#266). Changing a mine's allocation by hand clears it (#181). |
 | Connector transfer (#24) | Transfer from connectors and other buildings without cargo. |
 | Start new buildings | Eco-spheres, research centres and gold refineries start working as soon as they are built. |
 | Default build speed (#44, #58) | Check boxes beside Build x1/x2/x4, one default for builders and one for factories. Every unit pick goes back to the checked speed. |
@@ -943,6 +943,8 @@ changes from `klei1984/max`:
     behaviors. Computers shall not cheat."*). `"computer_cheating"` was removed from `assets/settings.json` and
     `src/settings.cpp`, and all AI cheat branches were removed from `aiplayer.cpp` and `aiattack.cpp`. Legacy constants
     and save/autoplay parsers remain as no-ops so older saves, unit tests, and autoplay specs continue to load.
+  - The leftover controls (the Cheating choice of the Options Menu, the Cheating field of each computer player on the
+    Choose Player screen and the Cheating row of the AI Difficulty dialog) were taken out in #268.
 - **AI target-team selection and targeting modes (`ai_targeting`, #32):**
   - Previously implemented Classic, Balanced, and Free-for-all targeting modes, weighted target-team scoring (lead,
     proximity, retaliation, crowding, human bias, lock turns, switch margin), and rush-target switching in

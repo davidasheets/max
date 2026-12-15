@@ -226,7 +226,7 @@ AllocMenu::AllocMenu(UnitInfo* unit) : Window(ALLOCFRM, GameManager_GetDialogWin
         button_keep->SetRestState(MaxMaterial_IsKept(&*complex));
 
         Text_SetFont(GNW_TEXT_FONT_5);
-        Text_TextBox(window.buffer, window.width, _(d8a7), AllocMenu_KeepUlx + 25, AllocMenu_KeepUly - 2, 120, 24,
+        Text_TextBox(window.buffer, window.width, _(d8a7), AllocMenu_KeepUlx + 25, AllocMenu_KeepUly - 4, 148, 28,
                      COLOR_GREEN, false, true);
     }
 
@@ -242,7 +242,8 @@ void AllocMenu::InitButton(int32_t index) {
 
     control = &allocation_menu_controls[index];
 
-    Text_SetFont(GNW_TEXT_FONT_1);
+    /* item 266: the Max Material caption fits its button in the smaller font */
+    Text_SetFont(index == ALLOCATION_MENU_MAX_MATERIAL_BUTTON ? GNW_TEXT_FONT_2 : GNW_TEXT_FONT_1);
 
     if (control->image_id == INVALID_ID) {
         buttons[index] = new (std::nothrow)
