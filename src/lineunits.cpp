@@ -252,7 +252,12 @@ bool LineUnits_IgnoringUnits(const std::vector<Point>& squares, const std::funct
 
     const bool result = check();
 
+    /* the check may take a unit out of the map and put it back itself (a constructor's series checks its sites
+     * without the constructor): such a unit is in the map again now and would have two entries (bug reports
+     * 063/064, a ghost constructor that could not start its series)
+     */
     for (auto& unit : units) {
+        Hash_MapHash.Remove(&*unit);
         Hash_MapHash.Add(&*unit);
     }
 

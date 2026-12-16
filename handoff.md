@@ -142,7 +142,7 @@ David 2026-12-15: when many games are needed, set up a runner for his PC (a spec
 runs it and Claude analyses the results later (read them through the device bridge). Waiting on his PC: test plan 8
 (Auto strategy by map kind, item 295) and test plan 9 (mine-growth switches).
 
-Recent (2026-12-15): Set R (225 builder growth, stock factories, land mine sites; AI version 31), item 193 (Auto by map
+Recent (2026-12-15): item 296 (bug reports 063/064, ghost constructor from a series pick, `LineUnits_IgnoringUnits`), Set R (225 builder growth, stock factories, land mine sites; AI version 31), item 193 (Auto by map
 kind; AI version 30), Set AH, Set AJ debug commands, item 294. Finished work of earlier days: `docs/history/handoff-history.md`
 and `docs/history/roadmap-history.md`.
 

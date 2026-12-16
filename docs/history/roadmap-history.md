@@ -56,6 +56,7 @@ Routing legend:
 
 | # | Item | Size | Route | Batch |
 |---|---|---|---|---|
+| 296 (done 2026-12-15: lineunits.cpp `LineUnits_IgnoringUnits` takes each unit out of the map and puts it back once after the check: `ConstructorSeries_AreSitesFree` also took the constructor out and put it back itself, so every mouse move over a series tape added one more map entry for the constructor; the picked series did not start and the constructor stayed as a ghost on its square; tried in the harness on bug report 064, the 2-site Power Station series starts and the map has one entry) | Bug reports 063/064: a constructor asked to build a series of 2 power stations does not start and leaves a ghost | S | Opus | bug |
 | 8b (closed: superseded by 53k-game preset benchmarks in docs/plans/8b-results.md & plan3-4-results.md, evolved Builder strategy, and 170 Commander presets) | Tune the AI economy preset values with test runs | M | Opus + test harness | data: docs/plans/ai-test-plan-1.md (David runs it) |
 | 70 (closed 2026-12-08 by item 121: mines are rarely lost, 0.20 a team by turn 100) | AI defends mines: raids on mines and builders get a response (nearby combat units, a turret order); gated on item 121 raid-loss audit first | M | Opus investigates, then Sonnet | Set H step 5 (conditional on 121) |
 | 71 (closed: folded into 193) | AI economy preset "Auto": chosen from map size, resources and team count, mapping decided from aitest results | S-M | Opus + aitest | data: docs/plans/ai-test-plan-1.md (David runs it) |
