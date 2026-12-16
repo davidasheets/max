@@ -1,0 +1,130 @@
+{
+  "name": "p10_a_use_material",
+  "turns": 250,
+  "maps": [
+    "CRATER_1",
+    "CRATER_2",
+    "CRATER_3",
+    "CRATER_4",
+    "CRATER_5",
+    "CRATER_6",
+    "DESERT_1",
+    "DESERT_2",
+    "DESERT_3",
+    "DESERT_4",
+    "DESERT_5",
+    "DESERT_6",
+    "GREEN_1",
+    "GREEN_2",
+    "GREEN_3",
+    "GREEN_4",
+    "GREEN_5",
+    "GREEN_6",
+    "SNOW_1",
+    "SNOW_2",
+    "SNOW_3",
+    "SNOW_4",
+    "SNOW_5",
+    "SNOW_6"
+  ],
+  "seeds": [
+    23,
+    24
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 400
+  },
+  "arms": {
+    "Auto": {
+      "economy": "Balanced"
+    },
+    "Fast": {
+      "economy": "Balanced",
+      "switches": {
+        "fast_build": 1
+      }
+    },
+    "FastSink": {
+      "economy": "Balanced",
+      "switches": {
+        "fast_build": 1,
+        "surplus_turns": 5
+      }
+    },
+    "Full": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_material_priority": 1,
+        "ai_economy_radar_cover": 1,
+        "ai_economy_ecospheres_early": 1
+      },
+      "switches": {
+        "fast_build": 1,
+        "surplus_turns": 5,
+        "expand_mines": 3,
+        "survey_per_mines": 6,
+        "builder_turns": 6
+      }
+    },
+    "NoFast": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_material_priority": 1,
+        "ai_economy_radar_cover": 1,
+        "ai_economy_ecospheres_early": 1
+      },
+      "switches": {
+        "surplus_turns": 5,
+        "expand_mines": 3,
+        "survey_per_mines": 6,
+        "builder_turns": 6
+      }
+    },
+    "NoSink": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_material_priority": 1,
+        "ai_economy_radar_cover": 1,
+        "ai_economy_ecospheres_early": 1
+      },
+      "switches": {
+        "fast_build": 1,
+        "expand_mines": 3,
+        "survey_per_mines": 6,
+        "builder_turns": 6
+      }
+    },
+    "NoExpand": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_material_priority": 1,
+        "ai_economy_radar_cover": 1,
+        "ai_economy_ecospheres_early": 1
+      },
+      "switches": {
+        "fast_build": 1,
+        "surplus_turns": 5,
+        "builder_turns": 6
+      }
+    },
+    "NoExtras": {
+      "economy": "Balanced",
+      "switches": {
+        "fast_build": 1,
+        "surplus_turns": 5,
+        "expand_mines": 3,
+        "survey_per_mines": 6
+      }
+    }
+  }
+}

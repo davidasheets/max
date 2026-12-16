@@ -28,6 +28,7 @@
 #include "ai.hpp"
 #include "aieconomy.hpp"
 #include "ailog.hpp"
+#include "autoplay.hpp"
 #include "buildmenu.hpp"
 #include "cargo.hpp"
 #include "complex.hpp"
@@ -251,6 +252,27 @@ Decision ChooseBySpareMining(UnitInfo* builder, ResourceID unit_type) {
     return ChooseByNeed(builder, unit_type);
 }
 
+/* item 298 (test switch fast_build): every item at the fastest affordable speed, the way a human player builds, unless
+ * the team must reserve material. Affordable here keeps 50 raw in the complex of a factory (not a quarter of its room,
+ * which holds back a large complex). x4 costs three times the material of x1 and x2 twice, so it is the first use of
+ * material that would pile up.
+ */
+Decision ChooseFast(UnitInfo* builder, ResourceID unit_type) {
+    if (TaskManager_NeedToReserveRawMaterials(builder->team)) {
+        return ChooseByNeed(builder, unit_type);
+    }
+
+    if (IsAffordable(builder, unit_type, 4, 50)) {
+        return {4, "fast build"};
+    }
+
+    if (IsAffordable(builder, unit_type, 2, 50)) {
+        return {2, "fast build, x4 not affordable"};
+    }
+
+    return {1, "fast build, x2 not affordable"};
+}
+
 Decision ChooseEarlyRush(UnitInfo* builder, ResourceID unit_type) {
     if (GameManager_TurnCounter < AiBuildSpeed_RushTurns &&
         (IsEconomyItem(unit_type) || (!IsBuilderType(builder->GetUnitType()) && IsBuilderType(unit_type)))) {
@@ -274,7 +296,11 @@ int32_t AiBuildSpeed_Choose(UnitInfo* builder, ResourceID unit_type, int32_t ori
     const int32_t mode = AiEconomy_GetBuildSpeedMode(builder->team);
     Decision decision{original_rate, "original rule"};
 
-    switch (mode) {
+    switch (Autoplay_GetSwitch(builder->team, AUTOPLAY_SWITCH_FAST_BUILD, 0) > 0 ? -1 : mode) {
+        case -1:
+            decision = ChooseFast(builder, unit_type);
+            break;
+
         case AI_BUILD_SPEED_X1_ONLY:
             decision = {1, "x1 only"};
             break;
@@ -308,7 +334,7 @@ int32_t AiBuildSpeed_Choose(UnitInfo* builder, ResourceID unit_type, int32_t ori
             break;
     }
 
-    if (mode != AI_BUILD_SPEED_ORIGINAL) {
+    if (mode != AI_BUILD_SPEED_ORIGINAL || Autoplay_GetSwitch(builder->team, AUTOPLAY_SWITCH_FAST_BUILD, 0) > 0) {
         decision.rate = std::max(1, std::min(decision.rate, GetMaxRate(builder, unit_type)));
     }
 

@@ -118,13 +118,14 @@ bool TaskManager_IsRawReservedForMines(uint16_t team, ResourceID unit_type) {
 }
 
 /* constructors of a team and those its factories are making */
-static int32_t TaskManager_CountConstructors(uint16_t team) {
-    int32_t constructors{0};
+/* the units of \p unit_type of the team and its orders for them */
+static int32_t TaskManager_CountUnitsAndOrders(uint16_t team, ResourceID unit_type) {
+    int32_t count{0};
 
     for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End(); it != it_end;
          ++it) {
-        if ((*it).team == team && (*it).GetUnitType() == CONSTRCT) {
-            ++constructors;
+        if ((*it).team == team && (*it).GetUnitType() == unit_type) {
+            ++count;
         }
     }
 
@@ -132,13 +133,15 @@ static int32_t TaskManager_CountConstructors(uint16_t team) {
               it_end = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).End();
          it != it_end; ++it) {
         if ((*it).GetTeam() == team && (*it).GetType() == TaskType_TaskCreateUnit &&
-            dynamic_cast<TaskCreate*>(it->Get())->GetUnitType() == CONSTRCT) {
-            ++constructors;
+            dynamic_cast<TaskCreate*>(it->Get())->GetUnitType() == unit_type) {
+            ++count;
         }
     }
 
-    return constructors;
+    return count;
 }
+
+static int32_t TaskManager_CountConstructors(uint16_t team) { return TaskManager_CountUnitsAndOrders(team, CONSTRCT); }
 
 static bool TaskManager_IsBuilderShort(ResourceID unit_type, uint16_t team) {
     const int32_t mines_per_builder = AiEconomy_Get(team, AI_ECONOMY_BUILDERS);
@@ -154,6 +157,27 @@ static bool TaskManager_IsBuilderShort(ResourceID unit_type, uint16_t team) {
     if (unit_type == CONSTRCT && builder_turns > 0 &&
         TaskManager_CountConstructors(team) < 3 + std::max(0, GameManager_TurnCounter) / builder_turns) {
         return true;
+    }
+
+    /* item 298 (test switch surplus_turns): while material would pile up within that many turns, jobs that wait for a
+     * constructor or an engineer order several at once, up to 6 of the type plus one per 2 mines
+     */
+    if ((unit_type == CONSTRCT || unit_type == ENGINEER) && AiDifficulty_GetLevel(team) >= OPPONENT_TYPE_AVERAGE) {
+        if (const int32_t surplus_turns = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_SURPLUS_TURNS, 0);
+            surplus_turns > 0 && AiEconomy_GetComingRaw(team, surplus_turns) > 150) {
+            int32_t mines{0};
+
+            for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
+                 it != it_end; ++it) {
+                if ((*it).team == team && (*it).GetUnitType() == MININGST) {
+                    ++mines;
+                }
+            }
+
+            if (TaskManager_CountUnitsAndOrders(team, unit_type) < 6 + mines / 2) {
+                return true;
+            }
+        }
     }
 
     if ((unit_type != CONSTRCT && unit_type != ENGINEER) || mines_per_builder <= 0) {

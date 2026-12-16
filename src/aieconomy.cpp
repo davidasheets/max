@@ -34,6 +34,7 @@
 #include "aicommander.hpp"
 #include "aiplayer.hpp"
 #include "aiteams.hpp"
+#include "complex.hpp"
 #include "economyreport.hpp"
 #include "game_manager.hpp"
 #include "resource_manager.hpp"
@@ -775,6 +776,27 @@ int32_t AiEconomy_GetSpareRaw(int32_t team) {
     const EconomyStats stats = EconomyReport_GetTeamStats(static_cast<uint16_t>(team));
 
     return std::max(0, stats[ECONOMY_RAW_MAX_MINED] - stats[ECONOMY_RAW_USED]);
+}
+
+int32_t AiEconomy_GetComingRaw(int32_t team, int32_t turns) {
+    if (team < PLAYER_TEAM_RED || team >= PLAYER_TEAM_ALIEN) {
+        return 0;
+    }
+
+    int32_t stored{0};
+
+    for (Complex* const complex : EconomyReport_GetComplexes(static_cast<uint16_t>(team))) {
+        Cargo materials;
+        Cargo capacity;
+
+        complex->GetCargoInfo(materials, capacity);
+
+        stored += materials.raw;
+    }
+
+    const EconomyStats stats = EconomyReport_GetTeamStats(static_cast<uint16_t>(team));
+
+    return stored + turns * (stats[ECONOMY_RAW_MAX_MINED] - stats[ECONOMY_RAW_USED]);
 }
 
 int32_t AiEconomy_GetFactorySpareBonus(int32_t team) {

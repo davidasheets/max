@@ -879,7 +879,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   - Test switches for items 271 and 225 (autoplay only): `expand_mines`, `survey_per_mines`, `mines_first`,
     `expand_queue`, `expand_low` (off by default), and `land_mines` (1), `builder_turns` (10), `stock_factories` (50),
     on by default, 0 gives the earlier rule (docs/plans/set-r-economy.md); metric `constructors_idle`. Test plan 9
-    (`tools/aitest/specs/plan9`, 1 344 games) measures them.
+    (`tools/aitest/specs/plan9`, 1 344 games) measures them. Item 298: `fast_build` (every builder and factory at its
+    fastest affordable speed unless material is short) and `surplus_turns` N (material that would pile up within N
+    turns at full mining asks for factories and lets waiting jobs order several constructors and engineers), off by
+    default; test plan 10 (`tools/aitest/specs/plan10`, 1 344 games) measures them with the mine-growth switches.
   - `tools/aitest/strategy_by_map.py RESULTS...` (#193): how each strategy did on continent, mixed and island maps, by
     the strategy each team actually played (from the game logs), per game variant. Test plan 8
     (`tools/aitest/specs/plan8`) feeds it: every strategy against three Auto teams on all 24 maps, standard, rich and

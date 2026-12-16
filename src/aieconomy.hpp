@@ -246,6 +246,12 @@ void AiEconomy_InitDefaults();
  */
 [[nodiscard]] int32_t AiEconomy_GetSpareRaw(int32_t team);
 
+/* item 298: the raw material team \p team will have stored in \p turns turns if every mine worked at full capacity and
+ * the buildings used what they use now: the stored raw of its complexes plus \p turns times (full mining - use). May be
+ * negative.
+ */
+[[nodiscard]] int32_t AiEconomy_GetComingRaw(int32_t team, int32_t turns);
+
 /* The factories of the main type that Factory spare adds for the spare raw mining of \p team (0 when Off). */
 [[nodiscard]] int32_t AiEconomy_GetFactorySpareBonus(int32_t team);
 

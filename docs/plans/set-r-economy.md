@@ -117,6 +117,45 @@ Result: mine expansion still costs points on continents (0.65-0.77) even with th
 adds a few percent of assets but no points. More surveyors and mines-first do nothing measurable. The mine-growth line
 is closed: the switches stay off (kept for later tests), nothing changes in the game.
 
+## Item 298: use material instead of storing it, all together (2026-12-16, test plan 10)
+
+David: the tests changed one thing at a time; try everything together. Material should never pile up: build at x4 unless
+material is really short, and when material will pile up within a few turns, build more factories, engineers and
+constructors.
+
+What the AI did before (AI version 32): test games use build speed Original (x2 with over 100 stored at Average and up,
+never x4); new custom games use By strategy, which is By need for most Auto picks (x1 for most items, x2 for mines and
+power, x4 only for mines and power while mining is short), Military x4 for Missiles/Air/Sea/Tank horde. x2 costs twice
+the material of x1, x4 three times. Power is already planned at the need (a power generator as soon as use exceeds
+generation, counting buildings about to finish), so nothing new there.
+
+New test switches (autoplay only, off by default, results identical with them off, checked on 2 games):
+- `fast_build` 1: every builder and factory at x4 when the item can be paid keeping 50 raw in the complex, else x2,
+  else x1; By need only while the team must reserve material.
+- `surplus_turns` N: "coming raw" = stored raw + N x (full mining capacity - use). Coming raw beyond 100 asks for one
+  factory per 50 (with `stock_factories`), and above 150 jobs that wait for a constructor or an engineer order several
+  at once, up to 6 of each plus one per 2 mines (units and orders counted).
+
+Test plan 10 (`tools/aitest/specs/plan10`, 1 344 games, all 24 maps, seeds 23-24, 250 turns, one arm against three
+Auto teams). "Full" = `fast_build`, `surplus_turns` 5, `expand_mines` 3, `survey_per_mines` 6, `builder_turns` 6, and
+the economy values material priority, radar cover, eco-spheres early. The other arms leave one part out:
+
+| arm | what |
+|---|---|
+| Fast | `fast_build` alone |
+| FastSink | `fast_build` + `surplus_turns` 5 |
+| Full | everything |
+| NoFast | Full without `fast_build` |
+| NoSink | Full without `surplus_turns` |
+| NoExpand | Full without mine expansion and extra surveyors |
+| NoExtras | Full without material priority, radar cover, eco-spheres early and builder_turns 6 |
+
+Smoke test (one map, 150 turns, one game per arm, so only a check that the rules act): alone, x4 hardly happens: the
+base teams keep about 50 raw, so nothing is left for x4. With expansion the team has 23-37 mines; the first version kept
+a quarter of a large complex as reserve and stored 400 raw, with the fixed 50 reserve it stores about 90 and builds x4
+about 90 times by turn 150. A first version ordered builders against units only and reached 48-63 engineers; counting
+orders keeps them at 21-25.
+
 ## Bug found
 
 Loading save 10 with David's team handed to the computer crashed (`TaskCreate` read the building of a builder that

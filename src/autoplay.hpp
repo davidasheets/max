@@ -92,6 +92,10 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_BUILDER_TURNS,
     /* item 225: one more factory per this much stored material beyond 100 (50, the default; 0 the earlier rule) */
     AUTOPLAY_SWITCH_STOCK_FACTORIES,
+    /* item 298: every builder and factory at its fastest affordable speed (x4) unless material is short (0 off) */
+    AUTOPLAY_SWITCH_FAST_BUILD,
+    /* item 298: material that will pile up within this many turns asks for factories and builders (0 off) */
+    AUTOPLAY_SWITCH_SURPLUS_TURNS,
     AUTOPLAY_SWITCH_COUNT
 };
 
