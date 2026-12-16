@@ -1812,8 +1812,9 @@ class RulesModel : public SettingsPagesModel {
                                      GROUP_RULES),
                   SettingsRow_Switch("building_attack_button", 0, SETTINGS_TEXT(dead), SETTINGS_TEXT(deae), -1,
                                      "turrets_target_buildings", GROUP_RULES),
-                  SettingsRow_Switch("auto_sentry_turrets", 0, SETTINGS_TEXT(dea2), SETTINGS_TEXT(dea3), -1, nullptr,
-                                     GROUP_RULES)}},
+                  /* a preference, not a rule the game stores: no group, so the dialog shows and writes the setting
+                   * also during a game (bug: with GROUP_RULES it showed the stored rules, which lack it, so "No") */
+                  SettingsRow_Switch("auto_sentry_turrets", 0, SETTINGS_TEXT(dea2), SETTINGS_TEXT(dea3))}},
                 {SETTINGS_TEXT(de00),
                  {SettingsRow_Switch("auto_bulldozers", 1, SETTINGS_TEXT(dd75), SETTINGS_TEXT(dd76), -1, nullptr,
                                      GROUP_AUTO_BULLDOZERS),
