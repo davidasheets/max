@@ -315,6 +315,31 @@ repeats it and takes it apart. No code change; AI version 32.
 
 If SinkExtras holds (with plan 11, 384 games), the parts that carry it become the defaults (AI version raise).
 
+### Test plan 13 results (David's PC, 2026-12-16, AI version 32)
+
+192 games per arm, points share / asset share / wins (standard error about 0.07); extract `Claude outputs/p13.jsonl`.
+
+| arm | all | continent | islands | upgrade gold | eco-spheres |
+|---|---|---|---|---|---|
+| EcoEarly | 1.01 / 0.97 / 26% | 1.05 / 1.01 / 28% | 0.93 / 0.91 / 22% | 956 | 7.6 |
+| Builders6 | 0.98 / 1.01 / 25% | 0.95 / 0.97 / 24% | 1.00 / 1.05 / 25% | 1 029 | 7.9 |
+| Sink | 0.95 / 1.00 / 24% | 0.93 / 0.97 / 23% | 0.98 / 1.02 / 26% | 992 | 7.7 |
+| EcoValues | 0.86 / 0.84 / 20% | 0.82 / 0.80 / 20% | 0.91 / 0.89 / 22% | 879 | 7.2 |
+| SinkExtras | 0.86 / 0.83 / 22% | 0.76 / 0.75 / 20% | 0.97 / 0.92 / 29% | 841 | 7.7 |
+| NoSink | 0.85 / 0.83 / 22% | 0.77 / 0.75 / 19% | 0.90 / 0.90 / 26% | 868 | 7.3 |
+| NoBuilders | 0.85 / 0.83 / 22% | 0.80 / 0.76 / 22% | 0.91 / 0.91 / 26% | 862 | 7.3 |
+| (base Auto teams) | | | | 1 017 | 8.0 |
+
+- SinkExtras does not hold: 0.86 here against 1.05 in plan 11; over both plans about 0.95.
+- Every arm with material priority and radar cover loses about 0.14 points and 0.16 assets, and has less upgrade gold
+  (840-880 against 1 017): material-first mine sites give up gold sites, radar cover spends on radars. Eco-spheres
+  early alone is even (1.01).
+- The surplus rule (0.95) and a constructor every 6 turns (0.98) alone do not beat the current defaults.
+
+Result: no change to the defaults; the economy test line (plans 9-13) is closed. Against the Auto AI the current
+economy rules are as good as any variant tried. The gap to David is gold (a tenth of his upgrades) and losses, which
+belong to Sets P and Q.
+
 ## Bug found
 
 Loading save 10 with David's team handed to the computer crashed (`TaskCreate` read the building of a builder that
