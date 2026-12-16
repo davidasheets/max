@@ -94,8 +94,28 @@ was left as it is (Balanced 0).
 
 - Mine expansion only once eco-spheres and factories are covered (a later item); the switches stay for that.
 - Spend the surplus like David: research centers and habitats (not tried yet).
-- Test plan 9 (`tools/aitest/specs/plan9`, 1 344 games, 250 turns, all 24 maps) on David's PC measures the mine
-  switches at scale against the new defaults; `python3 tools/aitest/plan_report.py tools/aitest/specs/plan9`.
+- Test plan 9 done (results below): mine growth stays off.
+
+## Test plan 9 results (David's PC, 2026-12-16, AI version 31)
+
+1 344 games: one team with a switch set against three Auto teams (the AI version 31 defaults: builder growth, land
+sites first, stock factories), all 24 maps, seeds 21-22, 250 turns. Points share / asset share / wins (even 25%):
+
+| arm | all (192 games) | continent | islands | mines | stored raw |
+|---|---|---|---|---|---|
+| Survey (`survey_per_mines` 5) | 1.02 ± 0.07 / 1.03 ± 0.06 / 24% | 1.02 / 1.03 / 21% | 1.01 / 1.01 / 28% | 6.9 | 45 |
+| Land (`land_mines` 1, now the default) | 1.00 / 1.00 / 25% | identical to the base teams | | 6.8 | 47 |
+| MinesFirst (`mines_first` 1) | 1.00 / 1.00 / 25% | identical: never triggered | | 6.8 | 47 |
+| ExpandLow (expansion at the frontier tier) | 1.00 ± 0.07 / 1.01 ± 0.06 / 24% | 1.02 / 1.03 / 25% | 1.00 / 1.01 / 26% | 8.5 | 52 |
+| Expand (3 waiting, survey 6, land) | 0.88 ± 0.07 / 1.04 ± 0.07 / 22% | 0.76 / 0.99 / 12% | 0.99 / 1.08 / 31% | 12.8 | 87 |
+| ExpandQueue | 0.88 ± 0.07 / 1.05 ± 0.07 / 22% | 0.77 / 1.00 / 12% | 0.97 / 1.09 / 31% | 13.0 | 85 |
+| ExpandAll (5 waiting, survey 5, mines first, land) | 0.73 ± 0.06 / 1.01 ± 0.06 / 16% | 0.65 / 0.93 / 15% | 0.86 / 1.12 / 19% | 16.4 | 125 |
+
+(base teams: 6.7 mines, 13.2 factories, 7.4 eco-spheres, 11.5 constructors, 46 stored raw)
+
+Result: mine expansion still costs points on continents (0.65-0.77) even with the builder growth of 225; on islands it
+adds a few percent of assets but no points. More surveyors and mines-first do nothing measurable. The mine-growth line
+is closed: the switches stay off (kept for later tests), nothing changes in the game.
 
 ## Bug found
 
