@@ -283,6 +283,38 @@ teams), kept apart from plan 11 (already running):
 | VisionRadars | Vision + radar cover 1 (more radars) |
 | FullVision | `early_units` 100 + Vision + radar cover + surplus gold 15 |
 
+### Test plan 12 results (David's PC, 2026-12-16, AI version 32)
+
+768 games, 192 per arm. Points share / asset share / wins; extract `Claude outputs/p12.jsonl`.
+
+| arm | all | continent | islands |
+|---|---|---|---|
+| Towers | 0.92 / 0.90 / 22% | 0.90 / 0.88 / 20% | 0.95 / 0.94 / 25% |
+| Vision | 0.89 / 0.90 / 22% | 0.84 / 0.87 / 21% | 0.94 / 0.93 / 24% |
+| VisionRadars | 0.86 / 0.89 / 19% | 0.79 / 0.84 / 19% | 0.94 / 0.96 / 20% |
+| FullVision | 0.85 / 0.82 / 19% | 0.76 / 0.74 / 15% | 0.94 / 0.90 / 22% |
+
+Result: radar scan and more radars do not save the tower upgrades (Towers again 0.92, as in plan 11). The tower line is
+closed; `tower_upgrades`, `early_units` stay off.
+
+## Test plan 13: confirm SinkExtras and its parts (2026-12-16)
+
+SinkExtras led plan 11 (1.05 points share, 29% wins) and its parts helped in plan 10, each within the noise. Plan 13
+(`tools/aitest/specs/plan13`, 1 344 games, all 24 maps, new seeds 29-30, 250 turns, one arm against three Auto teams)
+repeats it and takes it apart. No code change; AI version 32.
+
+| arm | what |
+|---|---|
+| SinkExtras | `surplus_turns` 5, `builder_turns` 6, material priority, radar cover, eco-spheres early |
+| Sink | `surplus_turns` 5 alone |
+| Builders6 | `builder_turns` 6 alone (default 10) |
+| EcoValues | material priority, radar cover, eco-spheres early |
+| EcoEarly | eco-spheres early alone |
+| NoSink | SinkExtras without `surplus_turns` |
+| NoBuilders | SinkExtras without `builder_turns` 6 |
+
+If SinkExtras holds (with plan 11, 384 games), the parts that carry it become the defaults (AI version raise).
+
 ## Bug found
 
 Loading save 10 with David's team handed to the computer crashed (`TaskCreate` read the building of a builder that
