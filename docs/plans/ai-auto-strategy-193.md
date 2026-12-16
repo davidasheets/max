@@ -83,3 +83,45 @@ sites adapted to the map. The loadouts follow the picked strategy already (each 
 the rest needs many more games than the cloud runs: test plan 8 (tools/aitest/specs/plan8) on David's PC, read with
 tools/aitest/strategy_by_map.py, then item 295 re-tunes the weights (after Sets P, Q, R, which change how strong each
 strategy is) and adds richness and gold where they change the best choice.
+
+## Test plan 8 results (David's PC, 2026-12-15)
+
+p8_a (8 064 games, AI version 30: every strategy against three Auto teams, 24 maps, seeds 11-12, standard / rich /
+poor resources) and p8_b (1 152 games, AI version 31: one Auto team against three on the original choice). Read with
+`tools/aitest/strategy_by_map.py`, through a compact extract of the final rows (`Claude outputs/p8a.jsonl`,
+`p8b.jsonl` on David's PC). Points share / asset share / wins (most points, then assets; even 25%).
+
+**p8_b, Auto against the original choice:**
+
+| resources | all | continent | mixed | islands |
+|---|---|---|---|---|
+| standard | 1.25 / 0.98 / 40% | 1.09 / 0.95 / 31% | 1.39 / 1.02 / 38% | 1.42 / 1.00 / 51% |
+| rich | 1.15 / 0.96 / 36% | 1.06 / 0.92 / 32% | 1.29 / 1.09 / 34% | 1.24 / 0.99 / 41% |
+| poor | 1.05 / 0.93 / 32% | 0.96 / 0.94 / 25% | 1.00 / 1.01 / 28% | 1.17 / 0.91 / 40% |
+
+Auto wins more everywhere but on poor continents, at a few percent of assets.
+
+**p8_a, each strategy against three Auto teams** (only teams that played the strategy they were given; 96 games per
+strategy on continents, 80 on islands, 16 on the 2 mixed maps):
+
+| strategy | continent std | rich | poor | islands std | rich | poor |
+|---|---|---|---|---|---|---|
+| Vanguard | 1.17/0.96/34% | 1.01/0.87/34% | 1.10/0.95/33% | 0.95/1.04/20% | 1.08/1.03/30% | 1.08/1.06/24% |
+| Apex | 1.13/0.80/39% | 1.05/0.72/36% | 1.13/0.94/34% | 1.03/0.92/28% | 1.13/0.93/34% | 1.10/0.99/25% |
+| Combined arms | 1.08/1.13/20% | 1.03/1.07/19% | 0.77/1.05/19% | 0.69/1.12/8% | 0.73/1.00/6% | 0.65/1.08/10% |
+| Missiles | 0.96/1.13/18% | **1.27/1.32/26%** | 0.84/1.08/22% | 0.70/1.13/8% | 0.89/1.16/11% | 0.79/1.11/15% |
+| Fast attack | 0.94/1.09/27% | 1.09/1.26/21% | **1.26/0.98/35%** | 0.64/1.01/5% | 0.66/0.97/9% | 0.97/1.08/21% |
+| Fortress | 0.92/0.65/27% | 0.75/0.65/23% | 0.81/0.45/21% | 1.12/0.96/41% | 1.04/1.08/28% | **1.45/0.87/48%** |
+| Sovereign | 0.90/0.91/25% | 0.88/0.93/27% | 0.52/0.93/8% | 0.75/0.99/11% | 0.92/1.02/21% | 0.60/1.04/10% |
+| Air | 0.78/0.80/23% | 1.03/0.98/29% | 1.00/0.96/29% | 0.78/1.04/18% | 0.98/1.03/26% | 0.99/1.11/21% |
+| Espionage | 0.70/0.90/16% | 0.74/0.75/17% | 0.84/0.96/23% | 0.71/1.11/5% | 0.76/1.01/15% | 1.14/1.17/29% |
+| Defensive | 0.88/0.99/23% | 0.76/0.99/20% | 0.53/0.90/12% | 0.72/1.02/10% | 0.59/0.96/11% | 0.60/1.02/14% |
+| Tank horde | 0.74/1.13/22% | 0.34/0.93/9% | 0.61/0.93/18% | - | - | - |
+| Sea, Scout horde, Builder | below 0.75 points nearly everywhere | | | | | |
+
+Findings for item 295 (AI version 30 strategies; Set R since made every team keep more builders):
+- Sovereign is below an average Auto team everywhere: drop it from Auto.
+- Combined arms is good on continents (standard, rich) but poor on islands (0.65-0.73 points): drop it there.
+- Resources change the best choice: Missiles on rich continents, Fast attack on poor continents, Fortress on poor
+  islands. A richness input to the weights (the `raw_resource` setting) is worth adding.
+- Apex and Vanguard are steady everywhere; Fortress only on islands (its assets are low on continents).
