@@ -1822,7 +1822,8 @@ The rule works in network games too, the stop is sent like the order that starte
 
 Turrets target buildings (`turrets_target_buildings`) and Units target buildings (`units_target_buildings`), both off
 by default, make your units on sentry fire at enemy buildings. Sentry normally reacts only to enemy units; with these
-rules, when you end the turn each of your turrets (first rule) or land and sea units (second rule) on sentry that has
+rules, when you end the turn each of your turrets (first rule) or land and sea units and ground attack planes (second
+rule, planes since #300) on sentry that has
 shots and ammo left fires them, at an enemy unit in range first, otherwise at an enemy building in range that you can
 see. Units and buildings in range are taken in one order (#275): first whatever can fire at your units or buildings
 (units and armed buildings alike), then a connector or platform whose loss cuts a large part of an enemy complex off

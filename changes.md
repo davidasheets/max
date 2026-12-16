@@ -119,7 +119,7 @@ All rules are kept in saves. A rule missing from an older save loads with its de
 | Use spare mining | `mining_spare_capacity` | On | A complex short of a resource uses its mines' free capacity first. The original often cut material mining by mistake. |
 | Turrets can abort attack | `turrets_abort_attack` | Off | An attacking turret has a Stop button; it goes back on sentry if the attack began there (#144). Works in network games. |
 | Turrets target buildings | `turrets_target_buildings` | Off | At the end of the turn a turret on sentry fires its remaining shots at targets in range in this order (#145, #275): what can fire at your units or buildings, one connector a turn that cuts a large part of an enemy complex off, other units, armed buildings, mining stations, factories, power, other buildings, connectors last. Not in network games. |
-| Units target buildings | `units_target_buildings` | Off | The same for land and sea units on sentry, with the same code (#146). Not in network games. |
+| Units target buildings | `units_target_buildings` | Off | The same for land and sea units on sentry, with the same code (#146), and for ground attack planes (#300; they have the Sentry sub-menu Units / Buildings / Both too). Not in network games. |
 | Building attack button | `building_attack_button` | Off | The Sentry button of a unit or turret that can fire at buildings opens a sub-menu Units / Buildings / Both / Off: on Buildings only buildings are fired at (status "Sentry (buildings)"), on Both units first and then buildings (status "Sentry (both)") (#147, #173, #236). Needs #145 or #146. |
 | Auto bulldozers / Auto repair / Auto supply / Auto scouting | `auto_bulldozers`, `auto_repair`, `auto_supply`, `auto_scouting` | On | Allow the auto units of section 4. |
 | Surveyor coverage (#151) | `surveyor_coverage` | Off | Auto surveyors drive long straight lanes through unsurveyed ground, one lane 3 squares next to the other (lawn mower), instead of the nearest unsurveyed square. Works in network games too. |
@@ -344,7 +344,8 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
   in the small capitals font, so that the five fit between the left panel and End Turn.
 - **Behavior button (#229):** opens a panel with a line per unit type that has modes: repair unit (Wait, Repair, Upgrade,
   Both), bulldozer, supply truck, surveyor, scout, AWAC and escort (Wait, Auto), and gun, anti aircraft, missile and
-  artillery turrets (Wait, Sentry units, Sentry buildings, Sentry both; anti aircraft only Wait and Sentry units). A
+  artillery turrets (Wait, Sentry units, Sentry buildings, Sentry both; anti aircraft only Wait and Sentry units), and
+  ground attack planes (#300: Wait, Sentry units, Sentry buildings, Sentry both; they start waiting as before). A
   click on a line shows the modes of the type; the one picked is the mode in which the units of the type that the
   player's factories and builders make from then on start (captured units do not). Without a choice units start as
   before (turrets on sentry against units, the others waiting). The rules that switch a mode off still win. The

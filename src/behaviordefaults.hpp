@@ -53,6 +53,7 @@ enum BehaviorKind : int32_t {
     BEHAVIOR_ANTI_AIR,
     BEHAVIOR_MISSILE_TURRET,
     BEHAVIOR_ARTILLERY_TURRET,
+    BEHAVIOR_ATTACK_PLANE, /* item 300: ground attack planes, sentry modes like the turrets, waiting by default */
     BEHAVIOR_KIND_COUNT
 };
 

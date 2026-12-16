@@ -343,11 +343,13 @@ void SentryFire_StopAttack(UnitInfo* unit) {
 
 bool SentryFire_CanAttackBuildings(const UnitInfo* unit) {
     if (unit->hits <= 0 || unit->GetBaseValues()->GetAttribute(ATTRIB_ATTACK) <= 0 ||
-        unit->GetBaseValues()->GetAttribute(ATTRIB_AMMO) <= 0 || (unit->flags & MOBILE_AIR_UNIT)) {
+        unit->GetBaseValues()->GetAttribute(ATTRIB_AMMO) <= 0) {
         return false;
     }
 
-    if (!(unit->flags & (STATIONARY | MOBILE_LAND_UNIT | MOBILE_SEA_UNIT)) || (unit->flags & GROUND_COVER)) {
+    /* item 300: aircraft that can hit the ground (ground attack planes) take part like the mobile land units */
+    if (!(unit->flags & (STATIONARY | MOBILE_LAND_UNIT | MOBILE_SEA_UNIT | MOBILE_AIR_UNIT)) ||
+        (unit->flags & GROUND_COVER)) {
         return false;
     }
 
@@ -443,7 +445,8 @@ void SentryFire_RunEndTurnPass(uint16_t team) {
     /* the order of the units is the order of their ids, the result never depends on the lists */
     std::vector<SmartPointer<UnitInfo>> shooters;
 
-    for (auto* units : {&UnitsManager_StationaryUnits, &UnitsManager_MobileLandSeaUnits}) {
+    for (auto* units :
+         {&UnitsManager_StationaryUnits, &UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
         for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
             if ((*it).team == team && SentryFire_IsShooter(it->Get())) {
                 shooters.emplace_back(it->Get());
@@ -531,7 +534,8 @@ bool SentryFire_IsPending(const UnitInfo& unit) {
 std::string SentryFire_SaveState() {
     json ids = json::array();
 
-    for (auto* units : {&UnitsManager_StationaryUnits, &UnitsManager_MobileLandSeaUnits}) {
+    for (auto* units :
+         {&UnitsManager_StationaryUnits, &UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
         for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
             if ((*it).sentry_buildings && (*it).hits > 0 && (*it).GetOrder() == ORDER_SENTRY) {
                 ids.push_back((*it).GetId());
@@ -585,7 +589,8 @@ bool SentryFire_LoadState(const std::string& text) {
 
             const auto id = static_cast<uint16_t>(entry.get<int32_t>());
 
-            for (auto* units : {&UnitsManager_StationaryUnits, &UnitsManager_MobileLandSeaUnits}) {
+            for (auto* units :
+                 {&UnitsManager_StationaryUnits, &UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
                 for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
                     if ((*it).GetId() == id && (*it).hits > 0) {
                         (*it).sentry_buildings = true;

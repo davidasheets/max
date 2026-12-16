@@ -55,6 +55,7 @@ constexpr std::array<BehaviorKindInfo, BEHAVIOR_KIND_COUNT> BehaviorDefaults_Kin
     {ANTIAIR, "anti_air"},
     {ANTIMSSL, "missile_turret"},
     {ARTYTRRT, "artillery_turret"},
+    {BOMBER, "attack_plane"},
 }};
 
 /* the setting with the last defaults chosen, for new games */
@@ -68,6 +69,11 @@ std::set<uint32_t> BehaviorDefaults_Pending;
 bool BehaviorDefaults_IsTurret(BehaviorKind kind) {
     return kind == BEHAVIOR_GUN_TURRET || kind == BEHAVIOR_ANTI_AIR || kind == BEHAVIOR_MISSILE_TURRET ||
            kind == BEHAVIOR_ARTILLERY_TURRET;
+}
+
+/* item 300: the kinds with the sentry modes: the turrets and the ground attack planes */
+bool BehaviorDefaults_HasSentryModes(BehaviorKind kind) {
+    return BehaviorDefaults_IsTurret(kind) || kind == BEHAVIOR_ATTACK_PLANE;
 }
 
 /* the mode a new unit of the kind has without the panel: turrets start on sentry against units
@@ -114,10 +120,13 @@ bool BehaviorDefaults_IsAutoOn(BehaviorKind kind) {
     }
 }
 
-/* the turrets of the kind can be put on sentry against buildings (rules 145 and 147; not anti aircraft turrets) */
+/* the units of the kind can be put on sentry against buildings (rules 145 or 146, and 147; not anti aircraft
+ * turrets); the ground attack planes go with the mobile units (146)
+ */
 bool BehaviorDefaults_HasBuildingModes(BehaviorKind kind) {
-    return kind != BEHAVIOR_ANTI_AIR && BuildingAttackButton_IsOn() && TurretsTargetBuildings_IsOn() &&
-           SentryFire_IsAvailable();
+    const bool rule = kind == BEHAVIOR_ATTACK_PLANE ? UnitsTargetBuildings_IsOn() : TurretsTargetBuildings_IsOn();
+
+    return kind != BEHAVIOR_ANTI_AIR && BuildingAttackButton_IsOn() && rule && SentryFire_IsAvailable();
 }
 
 bool BehaviorDefaults_IsModeAvailable(BehaviorKind kind, BehaviorMode mode) {
@@ -211,7 +220,7 @@ int32_t BehaviorDefaults_GetModes(BehaviorKind kind, BehaviorMode* modes) {
 
     modes[count++] = BEHAVIOR_MODE_WAIT;
 
-    if (BehaviorDefaults_IsTurret(kind)) {
+    if (BehaviorDefaults_HasSentryModes(kind)) {
         modes[count++] = BEHAVIOR_MODE_SENTRY_UNITS;
 
         if (BehaviorDefaults_HasBuildingModes(kind)) {
@@ -389,7 +398,7 @@ void BehaviorDefaults_ApplyIfPending(UnitInfo* unit) {
 
 /* item 234: puts an existing unit into \p mode, switching off what it did before (an Auto mode, sentry) */
 static bool BehaviorDefaults_ApplyModeToUnit(UnitInfo* unit, BehaviorKind kind, BehaviorMode mode) {
-    if (BehaviorDefaults_IsTurret(kind)) {
+    if (BehaviorDefaults_HasSentryModes(kind)) {
         switch (mode) {
             case BEHAVIOR_MODE_WAIT: {
                 if (unit->GetOrder() != ORDER_SENTRY) {
