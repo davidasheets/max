@@ -140,10 +140,9 @@ Auto, test plan 8 on David's PC) -> 126.** Each AI set raises AI_VERSION.
 
 David 2026-12-15: when many games are needed, set up a runner for his PC (a spec folder + the run_plan command), he
 runs it and Claude analyses the results later (read them through the device bridge). Test plan 8 done (results in ai-auto-strategy-193.md, extracts in `Claude outputs/p8a.jsonl` and `p8b.jsonl`);
-test plan 9 done 2026-12-16 (mine-growth switches: no gain, expansion costs points; set-r-economy.md). **Waiting on his
-PC: test plan 10 (item 298, `tools/aitest/run_plan.sh tools/aitest/specs/plan10`)**, everything together: x4 builds
-(`fast_build`), factories and builders for coming surplus (`surplus_turns`), mine expansion, surveyors, constructors,
-material priority, radar cover, eco-spheres early; read with `plan_report.py` and the `ext.py` extraction.
+test plan 9 done 2026-12-16 (mine-growth switches: no gain, expansion costs points; set-r-economy.md). Test plan 10
+done 2026-12-16 (item 298, everything together: x4 `fast_build`, `surplus_turns`, expansion, extras): no arm beats
+Auto, x4 costs most; switches stay off (set-r-economy.md). Nothing waiting on his PC.
 
 Recent (2026-12-15): Auto re-tune from test plan 8 (AI version 32), items 296/297 (bug reports 063/064, ghost constructor from a series pick; checks now leave units out with `MapHashIgnore` instead of taking them off the map), Set R (225 builder growth, stock factories, land mine sites; AI version 31), item 193 (Auto by map
 kind; AI version 30), Set AH, Set AJ debug commands, item 294. Finished work of earlier days: `docs/history/handoff-history.md`

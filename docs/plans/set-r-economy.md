@@ -156,6 +156,36 @@ a quarter of a large complex as reserve and stored 400 raw, with the fixed 50 re
 about 90 times by turn 150. A first version ordered builders against units only and reached 48-63 engineers; counting
 orders keeps them at 21-25.
 
+### Test plan 10 results (David's PC, 2026-12-16, AI version 32)
+
+Points share / asset share / wins (even 1.00 / 1.00 / 25%), 192 games per arm (continent 96, mixed 16, islands 80);
+the standard error of an arm's mean is about 0.07. Extract: `Claude outputs/p10a.jsonl`.
+
+| arm | all | continent | islands | mines | stored raw | eco-spheres | constructors | engineers | x4 / x2 of builds |
+|---|---|---|---|---|---|---|---|---|---|
+| FastSink | 0.96 / 0.98 / 22% | 0.99 / 1.01 / 24% | 0.95 / 0.96 / 19% | 6.6 | 37 | 6.6 | 11.1 | 12.3 | 3% / 7% |
+| NoFast | 0.93 / 1.03 / 24% | 0.90 / 0.99 / 28% | 0.94 / 1.07 / 18% | 12.7 | 86 | 7.7 | 14.1 | 15.4 | 0% / 17% |
+| NoExpand | 0.93 / 0.88 / 23% | 0.93 / 0.86 / 24% | 0.91 / 0.86 / 22% | 5.9 | 34 | 6.9 | 10.8 | 11.1 | 4% / 7% |
+| Fast | 0.88 / 0.92 / 22% | 0.85 / 0.92 / 23% | 0.93 / 0.94 / 21% | 6.4 | 41 | 6.9 | 10.0 | 11.4 | 4% / 7% |
+| Full | 0.86 / 0.96 / 21% | 0.83 / 0.92 / 19% | 0.90 / 0.99 / 24% | 12.0 | 63 | 7.4 | 12.5 | 14.4 | 11% / 9% |
+| NoSink | 0.81 / 0.95 / 21% | 0.75 / 0.86 / 21% | 0.85 / 1.00 / 21% | 12.2 | 65 | 6.9 | 11.7 | 14.5 | 11% / 9% |
+| NoExtras | 0.77 / 0.97 / 16% | 0.69 / 0.90 / 15% | 0.85 / 1.03 / 15% | 12.3 | 70 | 6.4 | 11.0 | 14.7 | 11% / 10% |
+| (base Auto teams) | | | | 6.8 | 44 | 7.2 | 11.1 | 12.3 | 0% / 8% |
+
+What each part did (the arm with it against the arm without it):
+- x4 (`fast_build`) costs: Fast 0.88 / 0.92 alone, Full 0.07 points and 0.07 assets below NoFast. x4 pays three times
+  the material for the same unit; the AI is short of material, so it ends with fewer units and buildings.
+- The surplus rule helps a little: FastSink +0.08 points / +0.06 assets over Fast, Full +0.05 / +0.01 over NoSink.
+- The extras (eco-spheres early, material priority, radar cover, a constructor every 6 turns) help: Full +0.09 points
+  over NoExtras.
+- Mine expansion again trades points for assets: Full -0.07 points / +0.08 assets against NoExpand.
+- No arm beats the Auto teams on points; with everything the team still stores 63 raw (base 44).
+
+Result: all together does not beat the Auto AI either; x4 is the worst part for the AI. Everything stays off, AI version
+unchanged. Not tested: the surplus rule and the extras without x4 and without expansion (the two parts with a plus).
+David's edge in his saves is also in losses (24 units lost by turn 155 against 205-261 for the computer teams), which is
+the attack and repair work of Sets P and Q rather than the economy.
+
 ## Bug found
 
 Loading save 10 with David's team handed to the computer crashed (`TaskCreate` read the building of a builder that
