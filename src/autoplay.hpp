@@ -98,7 +98,7 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_SURPLUS_TURNS,
     /* item 299: until this turn combat units are capped at 4 plus one per 8 buildings, base defense excepted (0 off) */
     AUTOPLAY_SWITCH_EARLY_UNITS,
-    /* item 299: gold buys range and attack of the team's towers first (0 off) */
+    /* item 299: gold buys range and attack of the team's towers first, 2 also radar scan (0 off) */
     AUTOPLAY_SWITCH_TOWER_UPGRADES,
     AUTOPLAY_SWITCH_COUNT
 };

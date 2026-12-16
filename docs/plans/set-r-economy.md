@@ -236,6 +236,24 @@ Auto teams):
 | SinkExtras | `surplus_turns` 5, `builder_turns` 6, material priority, radar cover, eco-spheres early (the two parts of plan 10 with a plus, without x4 and expansion) |
 | FullPlus | Full + SinkExtras |
 
+### Test plan 12: vision (2026-12-16)
+
+David: range does not help if the towers can't see the target. In his saves the towers keep scan 4 on every team; the
+radars see for them. Turn 157: David 27 radars, scan 35 (missile turrets range 26, AA 20); AI 10-12 radars, scan 22-24.
+
+`tower_upgrades` 2 adds radar scan (team with a radar) to the first upgrades; 1 is unchanged. In a smoke game (150
+turns) the Towers arm had missile range 19 with radar scan 18; Vision and VisionRadars reached scan 26-28.
+
+Test plan 12 (`tools/aitest/specs/plan12`, 768 games, all 24 maps, seeds 27-28, 250 turns, one arm against three Auto
+teams), kept apart from plan 11 (already running):
+
+| arm | what |
+|---|---|
+| Towers | `tower_upgrades` 1 (as plan 11, on these seeds) |
+| Vision | `tower_upgrades` 2 |
+| VisionRadars | Vision + radar cover 1 (more radars) |
+| FullVision | `early_units` 100 + Vision + radar cover + surplus gold 15 |
+
 ## Bug found
 
 Loading save 10 with David's team handed to the computer crashed (`TaskCreate` read the building of a builder that

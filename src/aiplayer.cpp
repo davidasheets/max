@@ -4651,9 +4651,21 @@ void AiPlayer::ChooseUpgrade(SmartObjectArray<BuildOrder> build_orders1, SmartOb
     build_order.unit_type = INVALID_ID;
 
     /* item 299 (test switch tower_upgrades): range and attack of the towers the team has 2 or more of come first; the
-     * gold is kept for them until it is enough
+     * gold is kept for them until it is enough. Value 2 adds the scan of the radars (with one radar or more), so the
+     * towers see as far as they shoot.
      */
-    if (Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_TOWER_UPGRADES, 0) > 0) {
+    if (const int32_t tower_upgrades = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_TOWER_UPGRADES, 0);
+        tower_upgrades > 0) {
+        if (tower_upgrades >= 2) {
+            for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
+                 it != it_end; ++it) {
+                if ((*it).team == player_team && (*it).GetUnitType() == RADAR) {
+                    ConsiderUpgrade(BuildOrder(RESEARCH_TOPIC_SCAN, RADAR), 1, best_weight);
+                    break;
+                }
+            }
+        }
+
         for (const ResourceID tower : {ANTIMSSL, GUNTURRT, ANTIAIR, ARTYTRRT}) {
             int32_t count{0};
 
