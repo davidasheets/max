@@ -250,6 +250,64 @@ static bool TaskManager_IsTypedTask(uint8_t type) {
            type == TaskType_TaskKillUnit || type == TaskType_TaskFrontalAttack || type == TaskType_TaskManageBuildings;
 }
 
+static bool TaskManager_IsCombatType(ResourceID unit_type) {
+    const auto& unit = ResourceManager_GetUnit(unit_type);
+
+    return !(unit.GetFlags() & STATIONARY) && unit_type != CONSTRCT && unit_type != ENGINEER &&
+           UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[PLAYER_TEAM_RED], unit_type)
+                   ->GetAttribute(ATTRIB_ATTACK) > 0;
+}
+
+bool TaskManager_IsCombatUnitCapped(ResourceID unit_type, uint16_t team, Task* requester) {
+    const int32_t until_turn = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_EARLY_UNITS, 0);
+
+    if (until_turn <= 0 || GameManager_TurnCounter >= until_turn || !TaskManager_IsCombatType(unit_type)) {
+        return false;
+    }
+
+    if (requester) {
+        const uint8_t root_type = Task_GetRoot(requester)->GetType();
+
+        if (root_type == TaskType_TaskDefenseReserve || root_type == TaskType_TaskDefenseAssistant) {
+            return false;
+        }
+    }
+
+    int32_t buildings{0};
+    int32_t combat_units{0};
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        if ((*it).team == team) {
+            const ResourceID type = (*it).GetUnitType();
+
+            if (type != ROAD && type != CNCT_4W && type != BRIDGE && type != WTRPLTFM && type != LRGSLAB &&
+                type != SMLSLAB && type != LANDPAD && type != LANDMINE && type != SEAMINE) {
+                ++buildings;
+            }
+        }
+    }
+
+    for (SmartList<UnitInfo>* list : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
+        for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+            if ((*it).team == team && TaskManager_IsCombatType((*it).GetUnitType())) {
+                ++combat_units;
+            }
+        }
+    }
+
+    for (auto it = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).Begin(),
+              it_end = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).End();
+         it != it_end; ++it) {
+        if ((*it).GetTeam() == team && (*it).GetType() == TaskType_TaskCreateUnit &&
+            TaskManager_IsCombatType(dynamic_cast<TaskCreate*>(it->Get())->GetUnitType())) {
+            ++combat_units;
+        }
+    }
+
+    return combat_units >= 4 + buildings / 8;
+}
+
 bool TaskManager::IsUnitNeeded(ResourceID unit_type, uint16_t team, uint16_t task_priority) {
     bool result;
 
@@ -470,6 +528,10 @@ void TaskManager::CreateBuilding(ResourceID unit_type, uint16_t team, Point site
 }
 
 void TaskManager::CreateUnit(ResourceID unit_type, uint16_t team, Point site, Task* task) {
+    if (TaskManager_IsCombatUnitCapped(unit_type, team, task)) {
+        return;
+    }
+
     if (IsUnitNeeded(unit_type, team, task->GetPriority())) {
         SmartPointer<TaskCreateUnit> create_unit_task(new (std::nothrow) TaskCreateUnit(unit_type, task, site));
 

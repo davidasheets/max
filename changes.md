@@ -883,6 +883,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     fastest affordable speed unless material is short) and `surplus_turns` N (material that would pile up within N
     turns at full mining asks for factories and lets waiting jobs order several constructors and engineers), off by
     default; test plan 10 (`tools/aitest/specs/plan10`, 1 344 games) measures them with the mine-growth switches.
+    Item 299: `early_units` N (until turn N a team orders no combat unit while it has 4 plus one per 8 buildings,
+    orders for base defense excepted) and `tower_upgrades` (gold buys range and attack of the towers the team has 2
+    or more of first), off by default; test plan 11 (`tools/aitest/specs/plan11`, 1 344 games) measures them.
   - `tools/aitest/strategy_by_map.py RESULTS...` (#193): how each strategy did on continent, mixed and island maps, by
     the strategy each team actually played (from the game logs), per game variant. Test plan 8
     (`tools/aitest/specs/plan8`) feeds it: every strategy against three Auto teams on all 24 maps, standard, rich and

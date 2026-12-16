@@ -292,4 +292,9 @@ public:
 
 extern class TaskManager TaskManager;
 
+/* item 299 (test switch early_units): whether an order of a combat unit of \p team is held back because the team has
+ * enough combat units for its size this early in the game; orders for the defense of the base are never held back
+ */
+[[nodiscard]] bool TaskManager_IsCombatUnitCapped(ResourceID unit_type, uint16_t team, Task* requester);
+
 #endif /* TASK_MANAGER_HPP */

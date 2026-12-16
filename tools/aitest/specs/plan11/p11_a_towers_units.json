@@ -1,0 +1,116 @@
+{
+  "name": "p11_a_towers_units",
+  "turns": 250,
+  "maps": [
+    "CRATER_1",
+    "CRATER_2",
+    "CRATER_3",
+    "CRATER_4",
+    "CRATER_5",
+    "CRATER_6",
+    "DESERT_1",
+    "DESERT_2",
+    "DESERT_3",
+    "DESERT_4",
+    "DESERT_5",
+    "DESERT_6",
+    "GREEN_1",
+    "GREEN_2",
+    "GREEN_3",
+    "GREEN_4",
+    "GREEN_5",
+    "GREEN_6",
+    "SNOW_1",
+    "SNOW_2",
+    "SNOW_3",
+    "SNOW_4",
+    "SNOW_5",
+    "SNOW_6"
+  ],
+  "seeds": [
+    25,
+    26
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 400
+  },
+  "arms": {
+    "Auto": {
+      "economy": "Balanced"
+    },
+    "Units": {
+      "economy": "Balanced",
+      "switches": {
+        "early_units": 100
+      }
+    },
+    "Towers": {
+      "economy": "Balanced",
+      "switches": {
+        "tower_upgrades": 1
+      }
+    },
+    "Gold": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_surplus_gold": 15
+      }
+    },
+    "TowersGold": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_surplus_gold": 15
+      },
+      "switches": {
+        "tower_upgrades": 1
+      }
+    },
+    "Full": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_surplus_gold": 15
+      },
+      "switches": {
+        "early_units": 100,
+        "tower_upgrades": 1
+      }
+    },
+    "SinkExtras": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_material_priority": 1,
+        "ai_economy_radar_cover": 1,
+        "ai_economy_ecospheres_early": 1
+      },
+      "switches": {
+        "surplus_turns": 5,
+        "builder_turns": 6
+      }
+    },
+    "FullPlus": {
+      "economy": {
+        "preset": "Balanced",
+        "ai_economy_surplus_gold": 15,
+        "ai_economy_material_priority": 1,
+        "ai_economy_radar_cover": 1,
+        "ai_economy_ecospheres_early": 1
+      },
+      "switches": {
+        "early_units": 100,
+        "tower_upgrades": 1,
+        "surplus_turns": 5,
+        "builder_turns": 6
+      }
+    }
+  }
+}

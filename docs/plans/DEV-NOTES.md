@@ -49,7 +49,7 @@ delivery. Read with `handoff.md` (current state) and `docs/plans/ROADMAP.md` (op
   AI plays by, the autoplay setup); not for speed-only changes that keep the metrics identical.
   David 2026-12-15: raise it as needed and say so in the report (it is 31 since Set R). Before, he wanted to be asked.
   A change that should not alter play (switches off, speed work) is checked for identical results instead.
-- Item numbers (1-298 so far, the next is 299) are shared vocabulary with David; keep using them. Open items:
+- Item numbers (1-299 so far, the next is 300) are shared vocabulary with David; keep using them. Open items:
   `docs/plans/ROADMAP.md`; done ones: `docs/history/roadmap-history.md`.
 
 ## Bootstrapping a new cloud container

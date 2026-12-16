@@ -4650,6 +4650,31 @@ void AiPlayer::ChooseUpgrade(SmartObjectArray<BuildOrder> build_orders1, SmartOb
     upgrade_cost = INT16_MAX;
     build_order.unit_type = INVALID_ID;
 
+    /* item 299 (test switch tower_upgrades): range and attack of the towers the team has 2 or more of come first; the
+     * gold is kept for them until it is enough
+     */
+    if (Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_TOWER_UPGRADES, 0) > 0) {
+        for (const ResourceID tower : {ANTIMSSL, GUNTURRT, ANTIAIR, ARTYTRRT}) {
+            int32_t count{0};
+
+            for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
+                 it != it_end && count < 2; ++it) {
+                if ((*it).team == player_team && (*it).GetUnitType() == tower) {
+                    ++count;
+                }
+            }
+
+            if (count >= 2) {
+                ConsiderUpgrade(BuildOrder(RESEARCH_TOPIC_RANGE, tower), 1, best_weight);
+                ConsiderUpgrade(BuildOrder(RESEARCH_TOPIC_ATTACK, tower), 1, best_weight);
+            }
+        }
+
+        if (build_order.unit_type != INVALID_ID) {
+            return;
+        }
+    }
+
     for (uint32_t i = 0; i < build_orders1.GetCount(); ++i) {
         ConsiderUpgrade(*build_orders1[i], 1, best_weight);
         ConsiderFavoredUpgrades(*build_orders1[i], 1, best_weight);

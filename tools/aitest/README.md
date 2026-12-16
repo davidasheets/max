@@ -398,7 +398,7 @@ Each arm is the entry of one team:
 - **`switches`:** experiment switches of `src/autoplay.hpp` (the comments there give each default): `no_end_estimate`,
   `reserve`, `constructor_cap`, `idle_ok`, `storage_cap`, `survey_ring`, `mine_reach`, `factory_per_mines`,
   `heavy_plant`, `builder_stock`, `smart_strategy`, `counter_build`, `expand_mines`, `survey_per_mines`, `mines_first`,
-  `land_mines`, `expand_queue`, `expand_low`, `builder_turns`, `stock_factories`, `fast_build`, `surplus_turns`.
+  `land_mines`, `expand_queue`, `expand_low`, `builder_turns`, `stock_factories`, `fast_build`, `surplus_turns`, `early_units`, `tower_upgrades`.
 - **`loadout`:** start units, in the format of the loadout files.
 - **`human`:** makes the team a human player that nobody plays (at most one per game, and it needs a `loadout`), to
   play the helpers that only a human team uses in a test game: auto survey, auto bulldozers, auto repair and auto

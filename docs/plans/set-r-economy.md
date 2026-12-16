@@ -186,6 +186,56 @@ unchanged. Not tested: the surplus rule and the extras without x4 and without ex
 David's edge in his saves is also in losses (24 units lost by turn 155 against 205-261 for the computer teams), which is
 the attack and repair work of Sets P and Q rather than the economy.
 
+## Item 299: towers and units in David's saves, fewer early units (2026-12-16, test plan 11)
+
+David: he builds layered tower cover and few military units; maybe the AI should spend less on units and more on
+towers. Saves 12-18 (turns 70-157, team 0 David, teams 1-3 Builder computer players; save 10 is the same turn as
+save 18), read with autoplay `load` + `player_load` + `dump_turn`. Cover = towers whose range reaches a square of the
+building (ground: gun, artillery, missile turrets; air: anti-air), buildings without roads, connectors, slabs and
+platforms:
+
+| turn | team | buildings | ground towers | AA | ground cover 3+ | air cover 3+ | range missile / AA / gun |
+|---|---|---|---|---|---|---|---|
+| 70 | David | 71 | 16 | 8 | 74% | 21% | 13 / 11 / 7 |
+| 70 | AI | 41-49 | 12-20 | 7-15 | 95-100% | 73-88% | 13 / 8 / 7 |
+| 123 | David | 233 | 44 | 26 | 84% | 66% | 20 / 15 / 9 |
+| 123 | AI | 90-110 | 24-30 | 22 | 84-92% | 80-88% | 14-17 / 11-12 / 8-9 |
+| 157 | David | 461 | 77 | 41 | 98% | 93% | 27 / 20 / 12 |
+| 157 | AI | 85-171 | 24-40 | 16-32 | 82-98% | 75-94% | 17-20 / 13-14 / 9-10 |
+
+| turn | team | units built (all) | lost (built - alive, start units not counted) | buildings built | military alive |
+|---|---|---|---|---|---|
+| 102 | David | 59 | 1 | 106 | 16 (11 infantry, 4 bombers) |
+| 102 | AI | 80-103 | 26-31 | 38-44 | 14-34 (scouts, mobile AA) |
+| 157 | David | 229 | 17 | 398 | 76 (30 bombers, 23 infantry, 11 boats) |
+| 157 | AI | 214-265 | 81-113 | 79-114 | 77-120 (scouts, mobile AA) |
+
+Upgrade gold by turn 157: David 10 500, AI 1 900-2 900 (gold mined about 200 a turn against 33-59; the AI holds no
+gold). So the AI does not lack tower cover (4-7 towers per 10 buildings against David's 2.6); it lacks tower range
+(gold), and it spends early material on units it loses.
+
+New test switches (autoplay only, off by default, results identical with them off, checked on 2 games):
+- `early_units` N: until turn N a team orders no combat unit (mobile, with attack, not a builder) while it has 4 plus
+  one per 8 buildings (units and orders counted); orders whose root task is base defense (defense reserve or
+  assistant) are never held back. `TaskManager_IsCombatUnitCapped`, in `TaskManager::CreateUnit` and
+  `TaskObtainUnits::RequestUnits`. In a smoke game the team kept 12-14 combat units at turn 100 (cap 13).
+- `tower_upgrades` 1: `AiPlayer::ChooseUpgrade` first considers range and attack of the towers the team has 2 or
+  more of; the gold is kept for them until it is enough.
+- Gold: the economy value surplus gold (15) asks for gold production beyond the needs.
+
+Test plan 11 (`tools/aitest/specs/plan11`, 1 344 games, all 24 maps, seeds 25-26, 250 turns, one arm against three
+Auto teams):
+
+| arm | what |
+|---|---|
+| Units | `early_units` 100 |
+| Towers | `tower_upgrades` |
+| Gold | surplus gold 15 |
+| TowersGold | towers + gold |
+| Full | units + towers + gold |
+| SinkExtras | `surplus_turns` 5, `builder_turns` 6, material priority, radar cover, eco-spheres early (the two parts of plan 10 with a plus, without x4 and expansion) |
+| FullPlus | Full + SinkExtras |
+
 ## Bug found
 
 Loading save 10 with David's team handed to the computer crashed (`TaskCreate` read the building of a builder that

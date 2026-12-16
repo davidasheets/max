@@ -390,6 +390,10 @@ void TaskObtainUnits::RequestUnits(ResourceID unit_type, uint16_t team, int32_t 
         }
 
         for (int64_t i = 0; i < buildable_count; ++i) {
+            if (TaskManager_IsCombatUnitCapped(unit_type, task_team, this)) {
+                break;
+            }
+
             SmartPointer<TaskCreateUnit> create_unit_task(new (std::nothrow) TaskCreateUnit(unit_type, this, site));
 
             TaskManager.AppendTask(*create_unit_task);
