@@ -144,7 +144,7 @@ test plan 9 done 2026-12-16 (mine-growth switches: no gain, expansion costs poin
 done 2026-12-16 (item 298, everything together: x4 `fast_build`, `surplus_turns`, expansion, extras): no arm beats
 Auto, x4 costs most; switches stay off (set-r-economy.md). **Waiting on his PC: test plan 11 (item 299,
 `tools/aitest/run_plan.sh tools/aitest/specs/plan11`)**: fewer early combat units (`early_units`), tower range first
-(`tower_upgrades`), surplus gold, and the plan 10 parts with a plus; then **test plan 12** (`tools/aitest/specs/plan12`,
+(`tower_upgrades`), surplus gold, and the plan 10 parts with a plus; plan 11 done 2026-12-16 (towers and unit cap lose, SinkExtras 1.05 points share; set-r-economy.md); then **test plan 12** (`tools/aitest/specs/plan12`,
 vision: `tower_upgrades` 2 adds radar scan; David: don't change a plan once it runs, add a new one); extract with
 `$HOME/an/ext10.py` (device_bash).
 

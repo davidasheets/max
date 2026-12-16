@@ -236,6 +236,35 @@ Auto teams):
 | SinkExtras | `surplus_turns` 5, `builder_turns` 6, material priority, radar cover, eco-spheres early (the two parts of plan 10 with a plus, without x4 and expansion) |
 | FullPlus | Full + SinkExtras |
 
+### Test plan 11 results (David's PC, 2026-12-16, AI version 32)
+
+Points share / asset share / wins (even 1.00 / 1.00 / 25%), 192 games per arm (continent 96, mixed 16, islands 80),
+standard error about 0.07. Extract: `Claude outputs/p11b.jsonl`. Combat units counts towers too.
+
+| arm | all | continent | islands | combat units t250 | upgrade gold | gold mined / turn | casualties | eco-spheres | kills value |
+|---|---|---|---|---|---|---|---|---|---|
+| SinkExtras | 1.05 / 0.98 / 29% | 1.05 / 0.94 / 31% | 1.05 / 1.02 / 26% | 118 | 1 040 | 11.5 | 178 | 8.9 | 2 366 |
+| Gold | 0.98 / 1.00 / 23% | 0.98 / 1.01 / 22% | 1.00 / 1.01 / 25% | 113 | 1 290 | 13.7 | 180 | 8.7 | 2 564 |
+| Units | 0.95 / 0.96 / 21% | 0.90 / 0.93 / 21% | 0.98 / 0.96 / 21% | 111 | 1 192 | 12.1 | 171 | 8.1 | 2 424 |
+| Towers | 0.92 / 0.93 / 19% | 0.93 / 0.91 / 21% | 0.91 / 0.94 / 16% | 112 | 1 130 | 12.0 | 184 | 8.4 | 2 077 |
+| FullPlus | 0.87 / 0.83 / 21% | 0.84 / 0.79 / 19% | 0.91 / 0.88 / 22% | 107 | 1 187 | 12.1 | 169 | 8.6 | 1 798 |
+| TowersGold | 0.85 / 0.89 / 18% | 0.85 / 0.87 / 18% | 0.87 / 0.93 / 16% | 107 | 1 220 | 12.4 | 187 | 7.7 | 2 009 |
+| Full | 0.85 / 0.89 / 18% | 0.77 / 0.87 / 15% | 0.92 / 0.90 / 21% | 108 | 1 253 | 12.8 | 170 | 7.9 | 1 918 |
+| (base Auto teams) | | | | 118 | 1 261 | 13.4 | 177 | 9.0 | 2 688 |
+
+- Tower upgrades first cost: kills value falls from 2 688 to about 2 000 (the gold no longer upgrades the units that
+  fight), points 0.92 alone, 0.85 with gold.
+- Surplus gold 15 does not raise gold mining (13.7 against 13.4 a turn): the teams have few gold sites; the AI's
+  upgrade gold (about 1 250 by turn 250) is a tenth of David's (10 500 by turn 157).
+- The unit cap lowers casualties only a little (171 against 177) and costs points (0.95), most on continents (0.90).
+- SinkExtras (`surplus_turns` 5, `builder_turns` 6, material priority, radar cover, eco-spheres early) is the only arm
+  ahead: 1.05 points share and 29% wins, the same sign as its parts in plan 10 (+0.05 to +0.09), but within one
+  standard error on its own.
+
+Result: the tower and unit-cap ideas do not help against the Auto AI; their switches stay off. SinkExtras is the
+candidate default; it needs a confirmation run on new seeds (and its parts apart) before shipping. Plan 12 (vision) only
+adds radar scan to the tower upgrades that lost here.
+
 ### Test plan 12: vision (2026-12-16)
 
 David: range does not help if the towers can't see the target. In his saves the towers keep scan 4 on every team; the
