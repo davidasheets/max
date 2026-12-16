@@ -332,7 +332,8 @@ If SinkExtras holds (with plan 11, 384 games), the parts that carry it become th
 
 - SinkExtras does not hold: 0.86 here against 1.05 in plan 11; over both plans about 0.95.
 - Every arm with material priority and radar cover loses about 0.14 points and 0.16 assets, and has less upgrade gold
-  (840-880 against 1 017): material-first mine sites give up gold sites, radar cover spends on radars. Eco-spheres
+  (840-880 against 1 017); probably material-first mine sites give up gold sites and radar cover spends on radars
+  (not tested apart). Eco-spheres
   early alone is even (1.01).
 - The surplus rule (0.95) and a constructor every 6 turns (0.98) alone do not beat the current defaults.
 
