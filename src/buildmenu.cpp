@@ -22,6 +22,7 @@
 #include "buildmenu.hpp"
 
 #include <algorithm>
+#include <cstdlib>
 #include <array>
 #include <vector>
 
@@ -1773,11 +1774,13 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
 
     /* bug report 062: a builder that is still on its way (the build menu or a key while it moves) is stopped first;
      * a build that took over in the middle of a step left the builder between two squares, in the map hash on both,
-     * and with the move order and no path once the site pick was cancelled
+     * and with the move order and no path once the site pick was cancelled. Bug report 067: a unit on water bobs a pixel
+     * off the centre of its square (UnitInfo::ShakeWater), so only a builder more than 2 pixels off counts as moving.
      */
     if (!(unit->flags & STATIONARY) &&
-        (unit->GetOrder() == ORDER_MOVE || unit->in_transit || unit->x % GFX_MAP_TILE_SIZE != GFX_MAP_TILE_SIZE / 2 ||
-         unit->y % GFX_MAP_TILE_SIZE != GFX_MAP_TILE_SIZE / 2)) {
+        (unit->GetOrder() == ORDER_MOVE || unit->in_transit ||
+         std::abs(unit->x % GFX_MAP_TILE_SIZE - GFX_MAP_TILE_SIZE / 2) > 2 ||
+         std::abs(unit->y % GFX_MAP_TILE_SIZE - GFX_MAP_TILE_SIZE / 2) > 2)) {
         SmartString string;
 
         UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_CLEAR_PATH);
