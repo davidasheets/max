@@ -460,8 +460,8 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   - **Auto picks by map kind (#193):** a computer team on Auto (level Average and up) measures the map at the start:
     the share of all land in the largest land mass makes it a continent map (65% or more), an island map (45% or
     less) or a mixed map. It then picks among the strategies that did best on that kind of map in a 336-game test:
-    continent maps Combined arms, Fast attack, Missiles, Vanguard, Sovereign, Apex; island maps Vanguard, Combined
-    arms, Air, Apex, Fortress; mixed maps a blend. A strategy another computer team already plays is a third as likely.
+    continent maps Combined arms, Fast attack, Missiles, Vanguard, Apex; island maps Vanguard, Air, Apex, Fortress;
+    mixed maps a blend (Sovereign and, on islands, Combined arms were dropped after test plan 8, AI version 32). A strategy another computer team already plays is a third as likely.
     Against three teams on the old Auto choice it took 37% of wins (even 25%) and 1.23x the points (test seeds 3 and
     4, all 24 maps, docs/plans/ai-auto-strategy-193.md). Clueless and Apprentice teams keep the old choice. (AI version 30)
   - The new Fortress strategy is picked by Auto only on island maps.
@@ -474,8 +474,8 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
     constructors with cargo, engineers, then upgrades for radar scan, gun and missile turrets and builder speed, and
     more engineers with the gold left), with its own AI economy values, research weights (Shots 125, Range 250),
     phases (early until turn 35, mid until 60) and counter-building.
-  - Evolved Auto picks one of Vanguard, Apex, Sovereign and Builder. Auto picks Vanguard, Apex and Sovereign by map
-    kind (#193) and plays them with their settings; Builder only by choice.
+  - Evolved Auto picks one of Vanguard, Apex, Sovereign and Builder. Auto picks Vanguard and Apex by map
+    kind (#193) and plays them with their settings; Sovereign and Builder only by choice.
 - **AI difficulty (#163):** the AI Difficulty dialog on the AI screen changes the difficulty level of the game, or of one
   computer team (or sets it back to Game), in a game being played.
   - Everything the level decides (what a computer team builds, upgrades, attacks and risks, its build speed, upgrade cost

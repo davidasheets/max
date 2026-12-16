@@ -111,6 +111,14 @@ TEST(AiAutoStrategy, RuledOutStrategiesHaveNoWeight) {
         EXPECT_EQ(AiAutoStrategy_GetWeight(static_cast<AiMapKind>(kind), AI_STRATEGY_BUILDER, true), 0);
     }
 
+    /* test plan 8: no Sovereign, no combined arms on islands */
+    for (int32_t kind = AI_MAP_KIND_CONTINENT; kind <= AI_MAP_KIND_ISLANDS; ++kind) {
+        EXPECT_EQ(AiAutoStrategy_GetWeight(static_cast<AiMapKind>(kind), AI_STRATEGY_SOVEREIGN, true), 0);
+    }
+
+    EXPECT_EQ(AiAutoStrategy_GetWeight(AI_MAP_KIND_ISLANDS, AI_STRATEGY_COMBINED_ARMS, true), 0);
+    EXPECT_GT(AiAutoStrategy_GetWeight(AI_MAP_KIND_CONTINENT, AI_STRATEGY_COMBINED_ARMS, true), 0);
+
     /* fortress only where it did well */
     EXPECT_EQ(AiAutoStrategy_GetWeight(AI_MAP_KIND_CONTINENT, AI_STRATEGY_FORTRESS, true), 0);
     EXPECT_GT(AiAutoStrategy_GetWeight(AI_MAP_KIND_ISLANDS, AI_STRATEGY_FORTRESS, true), 0);

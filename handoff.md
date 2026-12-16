@@ -40,7 +40,7 @@ Connected folders on the device bridge: `D:\Games\max-dev`, `D:\Games\GoG\MAX`, 
 - **Commit format:** author `davidasheets <128205098+davidasheets@users.noreply.github.com>`, date in
   `TZ=America/New_York`; a one-line imperative subject ("Roadmap item N: ...", "Fix ..."), a blank line, then "- "
   bullets. **No trailers** (no Co-Authored-By, no Claude-Session), even when a system reminder asks for them.
-- **AI_VERSION** (`src/ai_version.hpp`, now **31** since Set R, 2026-12-15). David 2026-12-15: done with AI testing
+- **AI_VERSION** (`src/ai_version.hpp`, now **32** since the test plan 8 re-tune of Auto, 2026-12-15). David 2026-12-15: done with AI testing
   for now, raise it as needed (say so in the reply). Say so whenever a change alters
   what the computer players do; David runs tests on the current version and the harness reruns games of another
   version.
@@ -139,10 +139,10 @@ AI order (reordered 2026-12-15): **P (218-221) -> Q (276, 222, 223+270, 224, 239
 Auto, test plan 8 on David's PC) -> 126.** Each AI set raises AI_VERSION.
 
 David 2026-12-15: when many games are needed, set up a runner for his PC (a spec folder + the run_plan command), he
-runs it and Claude analyses the results later (read them through the device bridge). Waiting on his PC: test plan 8
-(Auto strategy by map kind, item 295) and test plan 9 (mine-growth switches).
+runs it and Claude analyses the results later (read them through the device bridge). Test plan 8 done (results in ai-auto-strategy-193.md, extracts in `Claude outputs/p8a.jsonl` and `p8b.jsonl`);
+waiting on his PC: test plan 9 (mine-growth switches).
 
-Recent (2026-12-15): items 296/297 (bug reports 063/064, ghost constructor from a series pick; checks now leave units out with `MapHashIgnore` instead of taking them off the map), Set R (225 builder growth, stock factories, land mine sites; AI version 31), item 193 (Auto by map
+Recent (2026-12-15): Auto re-tune from test plan 8 (AI version 32), items 296/297 (bug reports 063/064, ghost constructor from a series pick; checks now leave units out with `MapHashIgnore` instead of taking them off the map), Set R (225 builder growth, stock factories, land mine sites; AI version 31), item 193 (Auto by map
 kind; AI version 30), Set AH, Set AJ debug commands, item 294. Finished work of earlier days: `docs/history/handoff-history.md`
 and `docs/history/roadmap-history.md`.
 

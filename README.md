@@ -970,7 +970,7 @@ the three (or Builder) when the game starts.
 A computer player left on Auto (from level Average up) picks its strategy by the kind of map: the share of all land in
 the largest land mass makes the map a continent map (65% or more), an island map (45% or less) or a mixed map, and the
 team picks at random among the strategies that did best on that kind of map in the AI tests: on continent maps Combined
-arms, Fast attack, Missiles, Vanguard, Sovereign or Apex, on island maps Vanguard, Combined arms, Air, Apex or Fortress,
+arms, Fast attack, Missiles, Vanguard or Apex, on island maps Vanguard, Air, Apex or Fortress,
 on mixed maps a blend of both. A strategy that another computer player already plays is a third as likely. The game
 log names the map kind ("Auto, map kind continent"). Clueless and Apprentice computer players keep the original choice
 by map scores. A strategy you choose for a team is always played as before, unless the map rules it out.

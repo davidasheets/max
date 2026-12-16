@@ -22,9 +22,12 @@ Now (src/aiautostrategy.cpp, `AiPlayer::SelectStrategy`):
 
 | map kind | weights |
 |---|---|
-| continent | Combined arms 10, Fast attack 9, Missiles 8, Vanguard 6, Sovereign 6, Apex 5 |
-| mixed | Combined arms 8, Vanguard 7, Apex 6, Fast attack 5, Sovereign 4, Missiles 4 |
-| islands | Vanguard 10, Combined arms 6, Air 5, Apex 5, Fortress 4 |
+| continent | Combined arms 10, Fast attack 9, Missiles 8, Vanguard 6, Apex 5 |
+| mixed | Combined arms 8, Vanguard 7, Apex 6, Fast attack 5, Missiles 4 |
+| islands | Vanguard 10, Air 5, Apex 5, Fortress 4 |
+
+AI version 32 (after test plan 8): Sovereign (6 on continents, 4 on mixed maps) and Combined arms on islands (6) were
+dropped.
 
 The 24 original maps (all 112x112): continent CRATER_1, CRATER_4, CRATER_5, CRATER_6, DESERT_3, DESERT_6, GREEN_1,
 GREEN_3, GREEN_6, SNOW_1, SNOW_4, SNOW_6; mixed DESERT_1, DESERT_4; islands CRATER_2, CRATER_3, DESERT_2, DESERT_5,
@@ -120,8 +123,9 @@ strategy on continents, 80 on islands, 16 on the 2 mixed maps):
 | Sea, Scout horde, Builder | below 0.75 points nearly everywhere | | | | | |
 
 Findings for item 295 (AI version 30 strategies; Set R since made every team keep more builders):
-- Sovereign is below an average Auto team everywhere: drop it from Auto.
-- Combined arms is good on continents (standard, rich) but poor on islands (0.65-0.73 points): drop it there.
+- Sovereign is below an average Auto team everywhere: dropped from Auto (AI version 32).
+- Combined arms is good on continents (standard, rich) but poor on islands (0.65-0.73 points): dropped there (AI
+  version 32).
 - Resources change the best choice: Missiles on rich continents, Fast attack on poor continents, Fortress on poor
   islands. A richness input to the weights (the `raw_resource` setting) is worth adding.
 - Apex and Vanguard are steady everywhere; Fortress only on islands (its assets are low on continents).

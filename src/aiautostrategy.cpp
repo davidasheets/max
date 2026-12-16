@@ -122,6 +122,8 @@ uint16_t AiAutoStrategy_GetWeight(AiMapKind kind, int32_t strategy, bool map_all
      * continent: combined arms 2.49, fast attack 2.43, missiles 2.34, vanguard 2.24, sovereign 2.22, apex 2.13;
      * islands: vanguard 2.71, combined arms 2.31, air 2.16, apex 2.15, fortress 2.13;
      * mixed (few maps): the average of both
+     * test plan 8 (AI version 32): Sovereign dropped (below an average Auto team on every kind of map and resource
+     * setting), combined arms dropped on islands (0.65-0.73 points share)
      */
     switch (kind) {
         case AI_MAP_KIND_CONTINENT: {
@@ -133,7 +135,6 @@ uint16_t AiAutoStrategy_GetWeight(AiMapKind kind, int32_t strategy, bool map_all
                 case AI_STRATEGY_MISSILES:
                     return 8;
                 case AI_STRATEGY_VANGUARD:
-                case AI_STRATEGY_SOVEREIGN:
                     return 6;
                 case AI_STRATEGY_APEX:
                     return 5;
@@ -152,7 +153,6 @@ uint16_t AiAutoStrategy_GetWeight(AiMapKind kind, int32_t strategy, bool map_all
                     return 6;
                 case AI_STRATEGY_FAST_ATTACK:
                     return 5;
-                case AI_STRATEGY_SOVEREIGN:
                 case AI_STRATEGY_MISSILES:
                     return 4;
                 default:
@@ -164,8 +164,6 @@ uint16_t AiAutoStrategy_GetWeight(AiMapKind kind, int32_t strategy, bool map_all
             switch (strategy) {
                 case AI_STRATEGY_VANGUARD:
                     return 10;
-                case AI_STRATEGY_COMBINED_ARMS:
-                    return 6;
                 case AI_STRATEGY_AIR:
                 case AI_STRATEGY_APEX:
                     return 5;
