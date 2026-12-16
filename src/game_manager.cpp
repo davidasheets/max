@@ -7483,15 +7483,12 @@ bool GameManager_ConfirmTrappedBuilders(UnitInfo* unit, int32_t grid_x, int32_t 
      * it is chosen and must not count as already blocking the builder's way out there.
      */
     ResourceID trapped_type = INVALID_ID;
+    UnitInfo* trapped;
 
-    if (GameManager_TempTape) {
-        Hash_MapHash.Remove(&*GameManager_TempTape);
-    }
+    {
+        const MapHashIgnore ignore{GameManager_TempTape ? &*GameManager_TempTape : nullptr};
 
-    UnitInfo* trapped = GameManager_FindBuilderTrappedBy(unit, grid_x, grid_y, unit_type, &trapped_type);
-
-    if (GameManager_TempTape) {
-        Hash_MapHash.Add(&*GameManager_TempTape);
+        trapped = GameManager_FindBuilderTrappedBy(unit, grid_x, grid_y, unit_type, &trapped_type);
     }
 
     if (trapped) {
@@ -7539,9 +7536,13 @@ static int32_t GameManager_GetSeriesCursor(UnitInfo* unit, int32_t grid_x, int32
         }
 
         /* the tape does not block the sites, as for the first line */
-        Hash_MapHash.Remove(&*GameManager_TempTape);
-        const bool is_free = ConstructorSeries_AreSitesFree(unit, unit_type, chained, true);
-        Hash_MapHash.Add(&*GameManager_TempTape);
+        bool is_free;
+
+        {
+            const MapHashIgnore ignore{&*GameManager_TempTape};
+
+            is_free = ConstructorSeries_AreSitesFree(unit, unit_type, chained, true);
+        }
 
         GameManager_SeriesSites = chained;
         GameManager_SeriesSitesFree =
@@ -7568,9 +7569,13 @@ static int32_t GameManager_GetSeriesCursor(UnitInfo* unit, int32_t grid_x, int32
 
     UnitsManager_MoveUnit(&*GameManager_TempTape, sites[0].x, sites[0].y);
 
-    Hash_MapHash.Remove(&*GameManager_TempTape);
-    const bool is_free = ConstructorSeries_AreSitesFree(unit, unit_type, sites, true);
-    Hash_MapHash.Add(&*GameManager_TempTape);
+    bool is_free;
+
+    {
+        const MapHashIgnore ignore{&*GameManager_TempTape};
+
+        is_free = ConstructorSeries_AreSitesFree(unit, unit_type, sites, true);
+    }
 
     GameManager_SeriesSites = sites;
     /* item 244: sites that need nothing are passed over, but not all of them */
@@ -7595,9 +7600,7 @@ bool GameManager_IsSquareBuild(UnitInfo* unit) {
 bool GameManager_IsSquareBuildAccessible(UnitInfo* unit, int32_t grid_x, int32_t grid_y) {
     const ResourceID unit_type = unit->GetConstructedUnitType();
     bool result = true;
-
-    Hash_MapHash.Remove(&*GameManager_TempTape);
-    Hash_MapHash.Remove(unit);
+    const MapHashIgnore ignore{&*GameManager_TempTape, unit};
 
     const bool auto_rb = AutoRoadBridge_IsActive(unit);
     int32_t buildable = 0;
@@ -7619,12 +7622,7 @@ bool GameManager_IsSquareBuildAccessible(UnitInfo* unit, int32_t grid_x, int32_t
         }
     }
 
-    result = result && buildable > 0;
-
-    Hash_MapHash.Add(&*GameManager_TempTape);
-    Hash_MapHash.Add(unit);
-
-    return result;
+    return result && buildable > 0;
 }
 
 /* Item 244: a line of roads, bridges, water platforms or connectors of an engineer, from \p origin to \p end (without
@@ -7654,8 +7652,7 @@ static bool GameManager_IsPathLineBuildable(UnitInfo* unit, Point origin, Point 
         square.y += dy;
     }
 
-    Hash_MapHash.Remove(&*GameManager_TempTape);
-    Hash_MapHash.Remove(unit);
+    const MapHashIgnore ignore{&*GameManager_TempTape, unit};
 
     while (!result) {
         result = square.x >= 0 && square.y >= 0 && square.x < ResourceManager_MapSize.x &&
@@ -7671,9 +7668,6 @@ static bool GameManager_IsPathLineBuildable(UnitInfo* unit, Point origin, Point 
         square.x += dx;
         square.y += dy;
     }
-
-    Hash_MapHash.Add(&*GameManager_TempTape);
-    Hash_MapHash.Add(unit);
 
     return result;
 }

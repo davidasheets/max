@@ -22,6 +22,8 @@
 #ifndef HASH_HPP
 #define HASH_HPP
 
+#include <deque>
+#include <functional>
 #include <vector>
 
 #include "unitinfo.hpp"
@@ -62,6 +64,30 @@ public:
     void FileSave(SmartFileWriter& file);
 
     SmartList<UnitInfo>* operator[](const Point& key);
+};
+
+/* Item 297: while a MapHashIgnore lives, MapHash::operator[] leaves out the units it matches, so a site or path check
+ * can see the map as if they were not there without taking them out of the map and putting them back (which broke the
+ * map when two such steps were nested, bug reports 063/064). The map itself is never changed; lookups made inside the
+ * scope get lists of their own, kept until the last scope ends. Scopes nest: a unit is left out when any of them
+ * matches it. Only for checks: code inside the scope that adds or removes units works on the map as usual.
+ */
+class MapHashIgnore {
+public:
+    using Predicate = std::function<bool(const UnitInfo&)>;
+
+    explicit MapHashIgnore(Predicate predicate);
+    /* leaves out these units (null pointers are allowed and ignored) */
+    MapHashIgnore(std::initializer_list<const UnitInfo*> units);
+    ~MapHashIgnore();
+
+    MapHashIgnore(const MapHashIgnore&) = delete;
+    MapHashIgnore& operator=(const MapHashIgnore&) = delete;
+
+    /* true while any scope is active */
+    [[nodiscard]] static bool IsActive();
+    /* true when an active scope leaves out \p unit */
+    [[nodiscard]] static bool IsIgnored(const UnitInfo& unit);
 };
 
 class UnitHash {

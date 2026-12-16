@@ -92,22 +92,23 @@ bool PathChain_StartLine(Chain& chain, UnitInfo* unit) {
 
     /* the engineer stands on the square it builds on first: it is left out of the check, as in the constructor series
      */
-    Hash_MapHash.Remove(unit);
+    bool is_free;
 
-    if (AutoRoadBridge_IsActive(unit)) {
-        chain.unit_type = AutoRoadBridge_GetTypeForSquare(unit->grid_x, unit->grid_y);
+    {
+        const MapHashIgnore ignore{unit};
+
+        if (AutoRoadBridge_IsActive(unit)) {
+            chain.unit_type = AutoRoadBridge_GetTypeForSquare(unit->grid_x, unit->grid_y);
+        }
+
+        /* item 244: a first square that already has the item is skipped when the line starts */
+        is_free = (AutoRoadBridge_IsActive(unit)
+                       ? AutoRoadBridge_IsSquareAccessible(unit->team, unit->grid_x, unit->grid_y)
+                       : UnitsManager_IsBlockAccessible(unit->team, chain.unit_type, unit->grid_x, unit->grid_y)) ||
+                  ((unit->grid_x != end.x || unit->grid_y != end.y) &&
+                   TerrainSkip_IsSkippable(unit->team, chain.unit_type, AutoRoadBridge_IsActive(unit), unit->grid_x,
+                                           unit->grid_y));
     }
-
-    /* item 244: a first square that already has the item is skipped when the line starts */
-    const bool is_free =
-        (AutoRoadBridge_IsActive(unit)
-             ? AutoRoadBridge_IsSquareAccessible(unit->team, unit->grid_x, unit->grid_y)
-             : UnitsManager_IsBlockAccessible(unit->team, chain.unit_type, unit->grid_x, unit->grid_y)) ||
-        ((unit->grid_x != end.x || unit->grid_y != end.y) &&
-         TerrainSkip_IsSkippable(unit->team, chain.unit_type, AutoRoadBridge_IsActive(unit), unit->grid_x,
-                                 unit->grid_y));
-
-    Hash_MapHash.Add(unit);
 
     if (!is_free) {
         SDL_Log(

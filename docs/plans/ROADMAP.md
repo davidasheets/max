@@ -6,7 +6,7 @@ new set as they come in.
 
 Done items, finished sets, the in-game verification log, old per-item plans and the map editor notes are in
 `docs/history/roadmap-history.md`; read it only to look up something specific (an item number, a commit, why a choice
-was made). New items take the next free number (297).
+was made). New items take the next free number (298).
 
 Read `docs/plans/DEV-NOTES.md` first for the environment, editing rules, test harness and delivery steps, and
 `handoff.md` for the current state.

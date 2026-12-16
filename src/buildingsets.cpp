@@ -341,7 +341,7 @@ bool BuildingSets_IsFinishedBuilding(const UnitInfo* unit) {
 bool BuildingSets_IsSiteAccessible(UnitInfo* unit, ResourceID type, int32_t x, int32_t y) {
     const bool large = ConstructorBlocks_IsLargeSite(unit, type);
 
-    Hash_MapHash.Remove(unit);
+    const MapHashIgnore ignore{unit};
 
     bool ok = false;
 
@@ -351,8 +351,6 @@ bool BuildingSets_IsSiteAccessible(UnitInfo* unit, ResourceID type, int32_t x, i
                Access_GetModifiedSurfaceType(x, y) != SURFACE_TYPE_AIR) {
         ok = Access_IsAccessible(type, unit->team, x, y, AccessModifier_SameClassBlocks);
     }
-
-    Hash_MapHash.Add(unit);
 
     return ok;
 }

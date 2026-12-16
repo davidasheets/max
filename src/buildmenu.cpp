@@ -1735,7 +1735,7 @@ static bool BuildMenu_CanStartOnCovered(UnitInfo* unit, ResourceID unit_type, bo
 
         const Point sites[] = {{x, y}, {x, y - 1}, {x - 1, y - 1}, {x - 1, y}};
 
-        Hash_MapHash.Remove(unit);
+        const MapHashIgnore ignore{unit};
 
         for (const Point& site : sites) {
             if (!result && ConstructorBlocks_IsSiteCovered(unit->team, unit_type, auto_road_bridge, site.x, site.y,
@@ -1745,8 +1745,6 @@ static bool BuildMenu_CanStartOnCovered(UnitInfo* unit, ResourceID unit_type, bo
                 result = true;
             }
         }
-
-        Hash_MapHash.Add(unit);
 
     } else if (auto_road_bridge || TerrainSkip_IsLineType(unit_type)) {
         result = TerrainSkip_IsSkippable(unit->team, unit_type, auto_road_bridge, x, y);

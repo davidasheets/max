@@ -236,32 +236,15 @@ bool LineUnits_IgnoringUnits(const std::vector<Point>& squares, const std::funct
         return check();
     }
 
-    std::vector<SmartPointer<UnitInfo>> units;
-
-    for (const Point& square : squares) {
-        for (auto& unit : LineUnits_GetUnits(square.x, square.y)) {
-            if (std::find(units.begin(), units.end(), unit) == units.end()) {
-                units.push_back(unit);
-            }
-        }
-    }
-
-    for (auto& unit : units) {
-        Hash_MapHash.Remove(&*unit);
-    }
-
-    const bool result = check();
-
-    /* the check may take a unit out of the map and put it back itself (a constructor's series checks its sites
-     * without the constructor): such a unit is in the map again now and would have two entries (bug reports
-     * 063/064, a ghost constructor that could not start its series)
+    /* the map is not changed: its lookups leave the units out while the check runs (item 297; taking them out and
+     * putting them back made a ghost constructor when the check did the same, bug reports 063/064)
      */
-    for (auto& unit : units) {
-        Hash_MapHash.Remove(&*unit);
-        Hash_MapHash.Add(&*unit);
-    }
+    const MapHashIgnore ignore([&squares](const UnitInfo& unit) {
+        return LineUnits_IsGroundUnit(unit) &&
+               std::find(squares.begin(), squares.end(), Point(unit.grid_x, unit.grid_y)) != squares.end();
+    });
 
-    return result;
+    return check();
 }
 
 int32_t LineUnits_MoveOwnUnitsAside(const UnitInfo* builder, const std::vector<Point>& squares,

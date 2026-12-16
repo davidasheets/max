@@ -3855,8 +3855,7 @@ void UnitsManager_ProcessOrderFire(UnitInfo* unit) {
 bool UnitsManager_IsBuildSiteAccessible(UnitInfo* builder, ResourceID unit_type, int32_t grid_x, int32_t grid_y,
                                         uint32_t flags) {
     bool result;
-
-    Hash_MapHash.Remove(builder);
+    const MapHashIgnore ignore{builder};
 
     if (AutoRoadBridge_IsActive(builder)) {
         if (ConstructorBlocks_IsLargeSite(builder, unit_type)) {
@@ -3876,8 +3875,6 @@ bool UnitsManager_IsBuildSiteAccessible(UnitInfo* builder, ResourceID unit_type,
     } else {
         result = UnitsManager_IsAccessible(builder->team, unit_type, grid_x, grid_y, flags);
     }
-
-    Hash_MapHash.Add(builder);
 
     return result;
 }

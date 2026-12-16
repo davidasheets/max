@@ -188,14 +188,9 @@ bool ConstructorBlocks_CanLeaveTo(UnitInfo* builder, int32_t grid_x, int32_t gri
         return false;
     }
 
-    Hash_MapHash.Remove(builder);
+    const MapHashIgnore ignore{builder};
 
-    const bool result =
-        Access_IsAccessible(builder->GetUnitType(), builder->team, grid_x, grid_y, AccessModifier_SameClassBlocks);
-
-    Hash_MapHash.Add(builder);
-
-    return result;
+    return Access_IsAccessible(builder->GetUnitType(), builder->team, grid_x, grid_y, AccessModifier_SameClassBlocks);
 }
 
 namespace {

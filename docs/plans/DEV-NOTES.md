@@ -49,7 +49,7 @@ delivery. Read with `handoff.md` (current state) and `docs/plans/ROADMAP.md` (op
   AI plays by, the autoplay setup); not for speed-only changes that keep the metrics identical.
   David 2026-12-15: raise it as needed and say so in the report (it is 31 since Set R). Before, he wanted to be asked.
   A change that should not alter play (switches off, speed work) is checked for identical results instead.
-- Item numbers (1-296 so far, the next is 297) are shared vocabulary with David; keep using them. Open items:
+- Item numbers (1-297 so far, the next is 298) are shared vocabulary with David; keep using them. Open items:
   `docs/plans/ROADMAP.md`; done ones: `docs/history/roadmap-history.md`.
 
 ## Bootstrapping a new cloud container
@@ -114,6 +114,9 @@ The container starts empty. Everything needed is on David's PC (the session is l
   dd95 exists). Always check a new key with `grep -c '"d7xx"' assets/language.json` (must be 0) before using it; duplicates are silently
   overwritten by the JSON loader.
 - README.md has mixed line endings: edit in binary mode.
+- To judge a site or square as if some units were not there, use a `MapHashIgnore` scope (hash.hpp: a unit list or a
+  predicate); never take units out of `Hash_MapHash` and put them back around a check (nested steps doubled entries,
+  bug reports 063/064). The original game's own Remove/Add steps are left as they are.
 - help.json hot-spots for PREFSPIC-framed dialogs are about window coordinates + (202, 30).
 
 ## Testing in the game (Xvfb harness in /home/claude/run)

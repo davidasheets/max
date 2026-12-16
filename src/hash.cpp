@@ -21,7 +21,13 @@
 
 #include "hash.hpp"
 
+#include <algorithm>
+
 #include "resource_manager.hpp"
+
+/* the predicates of the active MapHashIgnore scopes and the lists handed out while they are active (item 297) */
+static std::vector<MapHashIgnore::Predicate> MapHash_IgnorePredicates;
+static std::deque<SmartList<UnitInfo>> MapHash_IgnoreViews;
 
 #define HASH_UNIT_HASH_SIZE 8192
 #define HASH_MAP_HASH_SIZE_MIN 512
@@ -300,7 +306,64 @@ SmartList<UnitInfo>* MapHash::operator[](const Point& key) {
     MapHashObject* const object = list.FindRaw(
         [&key](const MapHashObject& candidate) { return key.x == candidate.GetX() && key.y == candidate.GetY(); });
 
-    return object ? &object->GetList() : nullptr;
+    SmartList<UnitInfo>* const units = object ? &object->GetList() : nullptr;
+
+    if (units && !MapHash_IgnorePredicates.empty()) {
+        /* a list of its own for every lookup: a caller may still walk an earlier one (a deque keeps them in place) */
+        SmartList<UnitInfo>& view = MapHash_IgnoreViews.emplace_back();
+
+        for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
+            if (!MapHashIgnore::IsIgnored(*it)) {
+                view.PushBack(*it);
+            }
+        }
+
+        if (!view.GetCount()) {
+            MapHash_IgnoreViews.pop_back();
+
+            return nullptr;
+        }
+
+        return &view;
+    }
+
+    return units;
+}
+
+MapHashIgnore::MapHashIgnore(Predicate predicate) { MapHash_IgnorePredicates.push_back(std::move(predicate)); }
+
+MapHashIgnore::MapHashIgnore(std::initializer_list<const UnitInfo*> units) {
+    std::vector<const UnitInfo*> list;
+
+    for (const UnitInfo* unit : units) {
+        if (unit) {
+            list.push_back(unit);
+        }
+    }
+
+    MapHash_IgnorePredicates.push_back([list](const UnitInfo& unit) {
+        return std::find(list.begin(), list.end(), &unit) != list.end();
+    });
+}
+
+MapHashIgnore::~MapHashIgnore() {
+    MapHash_IgnorePredicates.pop_back();
+
+    if (MapHash_IgnorePredicates.empty()) {
+        MapHash_IgnoreViews.clear();
+    }
+}
+
+bool MapHashIgnore::IsActive() { return !MapHash_IgnorePredicates.empty(); }
+
+bool MapHashIgnore::IsIgnored(const UnitInfo& unit) {
+    for (const auto& predicate : MapHash_IgnorePredicates) {
+        if (predicate(unit)) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 UnitHash::UnitHash(uint16_t hash_size)

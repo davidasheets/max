@@ -120,14 +120,10 @@ bool ConstructorSeries_IsSiteCovered(UnitInfo* unit, ResourceID unit_type, const
         return false;
     }
 
-    Hash_MapHash.Remove(unit);
+    const MapHashIgnore ignore{unit};
 
-    const bool result = ConstructorBlocks_IsSiteCovered(unit->team, unit_type, auto_rb, site.x, site.y,
-                                                        AccessModifier_SameClassBlocks);
-
-    Hash_MapHash.Add(unit);
-
-    return result;
+    return ConstructorBlocks_IsSiteCovered(unit->team, unit_type, auto_rb, site.x, site.y,
+                                           AccessModifier_SameClassBlocks);
 }
 
 /* item 244: the constructor stands on a site that needs nothing: it goes on to a square of the next site */
@@ -479,8 +475,7 @@ bool ConstructorSeries_AreSitesFree(UnitInfo* unit, ResourceID unit_type, const 
 
     bool result = true;
     const bool auto_rb = AutoRoadBridge_IsActive(unit);
-
-    Hash_MapHash.Remove(unit);
+    const MapHashIgnore ignore{unit};
 
     /* item 244: a block of roads, bridges or platforms leaves the squares that need none */
     const bool is_block = auto_rb || ConstructorBlocks_IsBlock(unit, unit_type);
@@ -502,8 +497,6 @@ bool ConstructorSeries_AreSitesFree(UnitInfo* unit, ResourceID unit_type, const 
             break;
         }
     }
-
-    Hash_MapHash.Add(unit);
 
     return result;
 }
