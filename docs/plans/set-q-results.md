@@ -60,6 +60,8 @@ A review of the Set P and Q code found these, fixed before Plan 16 was started a
   The cause of the `TaskMove` null-passenger crash was not found; the guards stay.
 - **`adaptive_strategy`:** goes through `AiPlayer::SetStrategy` (it skipped the greenhouse and minefield rolls), only
   for teams on Auto and not for evolved strategies, and runs on turns divisible by N.
+- **Follow-ups (`AI_VERSION` 35):** the group minimum for attacking together is 144 material (it was 48, a build-turn
+  figure); an enemy team the model has not seen counts as 0 instead of falling back to the strongest team.
 - **Save and load:** the model held mobile units 25 turns past the team's own spotted-unit memory, and the time of the
   last strategy check was not saved; the model is now exactly the saved spotted units, so a loaded game plays on the
   same.

@@ -565,11 +565,12 @@ AiLocalDefense AiEnemyModel::EvaluateLocalDefense(int32_t x, int32_t y, int32_t 
 }
 
 int32_t AiEnemyModel::GetEnemyMilitaryAndDefenseCost(uint16_t enemy_team) const {
-    if (const AiEnemyTeamSummary* summary = GetEnemy(enemy_team)) {
-        return static_cast<int32_t>(std::lround(summary->total_combat_material));
+    if (enemy_team != PLAYER_TEAM_MAX) {
+        const AiEnemyTeamSummary* summary = GetEnemy(enemy_team);
+        return summary ? static_cast<int32_t>(std::lround(summary->total_combat_material)) : 0;
     }
 
-    /* no team given (or none seen of it): an attack goes against one team, so the strongest one known */
+    /* no specific team given (PLAYER_TEAM_MAX): an attack goes against one team, so the strongest one known */
     float strongest = 0.0f;
 
     for (const auto& [team, summary] : per_enemy) {

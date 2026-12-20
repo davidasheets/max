@@ -625,7 +625,7 @@ static bool AiAttack_HasCoordinatedSuperiority(UnitInfo* unit) {
     TaskAttack* const attack_task = kill_task ? dynamic_cast<TaskAttack*>(kill_task->GetParent()) : nullptr;
 
     return attack_task && attack_task->IsExecutionPhase() && attack_task->HasActualLocalSuperiority() &&
-           attack_task->GetUnitValue() >= 48;
+           attack_task->GetUnitValue() >= 144;
 }
 
 // the cooldown of a target, which counts down by two each time it is read; it is kept on the target's unit, so a

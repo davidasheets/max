@@ -1,10 +1,10 @@
 # M.A.X. Port feature roadmap (branch max-updates)
 
-Status 2026-12-20: every item up to 294 is done or closed except the AI items below. AI version 34 (2026-12-20: Set P/Q review fixes, see `docs/plans/set-q-results.md`; 33 was item 239, which extends `target_clearing_bulldozers` to all 2x2 workers via `Access_GetUnitFootprint`; 32 was Auto after test plan 8). Set P Plan 14 finished (`docs/plans/set-p-results.md`, switches stay off, P v2 fixes added). Set Q Plan 15 finished (`docs/plans/set-q-results.md`: `siege_turrets` and `early_repair` within the noise of Auto, `local_force` bugs and a `TaskMove` null-passenger crash fixed; review fixes in version 34). Test Plan 16 ready again on version 34 (`tools/aitest/specs/plan16`, 1 216 games: `SiegeRepair`, `SetQv2`, `SetPv2`, `SetPQ`). Next after Plan 16: promote winners, AK, 295 and 126 (test plan 6) last. Player-only bugs and UI requests get a new set as they come in.
+Status 2026-12-20: every item up to 294 is done or closed except the AI items below. AI version 35 (2026-12-20: Set P/Q review fixes and follow-ups, see `docs/plans/set-q-results.md`; 33 was item 239, which extends `target_clearing_bulldozers` to all 2x2 workers via `Access_GetUnitFootprint`; 32 was Auto after test plan 8). Set P Plan 14 finished (`docs/plans/set-p-results.md`, switches stay off, P v2 fixes added). Set Q Plan 15 finished (`docs/plans/set-q-results.md`: `siege_turrets` and `early_repair` within the noise of Auto, `local_force` bugs and a `TaskMove` null-passenger crash fixed; review fixes in version 34). Test Plan 16 ready again on version 35 (`tools/aitest/specs/plan16`, 1 216 games: `SiegeRepair`, `SetQv2`, `SetPv2`, `SetPQ`). Next after Plan 16: promote winners, AK, 295 and 126 (test plan 6) last. Player-only bugs and UI requests get a new set as they come in.
 
 Done items, finished sets, the in-game verification log, old per-item plans and the map editor notes are in
 `docs/history/roadmap-history.md`; read it only to look up something specific (an item number, a commit, why a choice
-was made). New items take the next free number (301).
+was made). New items take the next free number (307).
 
 Read `docs/plans/DEV-NOTES.md` first for the environment, editing rules, test harness and delivery steps, and
 `handoff.md` for the current state.
@@ -20,20 +20,27 @@ another page or splitting the page; when splitting, look across all menus for th
 
 ## Open work sets
 
-AI order (David 2026-12-15 asked for a sensible order): **P -> Q -> AK -> 295 -> 126.** Each changes what the computer
+AI order (David 2026-12-15 asked for a sensible order): **P -> Q -> AL -> AK -> 295 -> 126** (AL added 2026-12-20). Each changes what the computer
 players do and raises `AI_VERSION` (David 2026-12-15: raise it as needed).
 
 | Set | Items | Why together | Status |
 |---|---|---|---|
 | H. AI roadmap sequence (rest) | 126 | the full regression sweep (test plan 6, David runs it) after all AI sets; 170, 199, 195, 193, 121 done, 70 closed, 194 split into 221 and 222 | last |
 | P. AI adapts to the opponent | 218 -> 219 -> 220, 221 (with 194a) | one enemy army model (218) feeds counter-building (219), mid-game strategy changes (220) and research/upgrade choices (221, merged with 194a) | Plan 14 done (`docs/plans/set-p-results.md`, none beat Auto, switches stay off); P v2 fixes folded into `AiEnemyModel`, `AiPlayer` and `TaskDefenseReserve` to re-test after Set Q |
-| Q. AI breaks defenses | 276, 222 (with 194b) -> 223 (with 270) -> 224, 239 | answer enemy long-range turrets that bring the base into range (276, bug report 054), siege task for turret lines (222, absorbs 194b scanner/repair support), attacks judged on local force and scaled as a fraction of enemy military/defense size (223, 270), repair before units die (224), and hitting units on large sites for every 2x2 worker (239, from Set W): all in the AI attack and targeting code (aiattack, taskattack, access/units_manager target positions); one AI_VERSION raise; measured against the turtle opponent of 215 with the metrics of 217 (regrouped 2026-12-14) | item 239 active (since `AI_VERSION` 33); Plan 15 done (`docs/plans/set-q-results.md`: `siege_turrets` & `early_repair` within the noise, `local_force` bugs & `TaskMove` crash fixed); review fixes in version 34; Test Plan 16 ready (`tools/aitest/specs/plan16`, 1 216 games) |
+| Q. AI breaks defenses | 276, 222 (with 194b) -> 223 (with 270) -> 224, 239 | answer enemy long-range turrets that bring the base into range (276, bug report 054), siege task for turret lines (222, absorbs 194b scanner/repair support), attacks judged on local force and scaled as a fraction of enemy military/defense size (223, 270), repair before units die (224), and hitting units on large sites for every 2x2 worker (239, from Set W): all in the AI attack and targeting code (aiattack, taskattack, access/units_manager target positions); one AI_VERSION raise; measured against the turtle opponent of 215 with the metrics of 217 (regrouped 2026-12-14) | item 239 active (since `AI_VERSION` 33); Plan 15 done (`docs/plans/set-q-results.md`: `siege_turrets` & `early_repair` within the noise, `local_force` bugs & `TaskMove` crash fixed); review fixes in versions 34-35; Test Plan 16 ready (`tools/aitest/specs/plan16`, 1 216 games) |
+| AL. One exchange value (2026-12-20, from the Set P/Q review) | 301 -> 302, 303, 304 -> 305, 306 | one tested force-against-force function (301, Lanchester exchange with range and domain rules, enemy mix and intel confidence from the model) replaces the separate guesses of 219, 221/194a, 223/270, 222/276, 220 and 224; plan in `docs/plans/set-al-exchange-value.md` | planned, after Plan 16 is read, before AK |
 | AK. AI holds ground (2026-12-15, from Set R) | 226, 227 | builder safety from the builder-loss metrics (226, item 121 follow-up) and holding rich ground (227): both about where builders and mines are safe; 226 needs a few hundred games with the builder-loss metrics, which the P and Q test runs produce | planned, AI step 5 (after Q) |
 
 ## Open items
 
 | # | Item | Size | Route | Batch |
 |---|---|---|---|---|
+| 301 | Exchange value core (`src/aiexchange`, unit tests): E(A, B) from damage per turn, hits, material, domains and range; enemy mix, defense near a square and intel confidence from `AiEnemyModel` | M | Opus | Set AL step 1 |
+| 302 | Counter-building and upgrades/research on the exchange value, scaled by intel confidence (`adaptive_counter`, `adaptive_upgrades` = 2) | M | Opus | Set AL |
+| 303 | Local force and attack size on the exchange value, recon before unscouted targets (`local_force` = 2) | M | Opus | Set AL |
+| 304 | Siege firing squares outside turret reach, hold and order outranging units, ranked answers to base-threatening turrets (`siege_turrets` = 2) | M-L | Opus | Set AL |
+| 305 | Strategy: blend by counter multipliers or switch by scores fitted from Plan 8; keep the better | S-M | Opus | Set AL |
+| 306 | Repair by trip value: reachable repair site, distance, danger; sites cached per turn (`early_repair` = 2) | S | Opus | Set AL |
 | 126 (set up: docs/plans/ai-test-plan-6.md, specs/plan6; `sweep` and `roundtrip` spec keys, roundtrip_plan.py) | AI test plan 6: difficulty ladder, the strategies + Commander presets, turn based against simultaneous, 8 teams on large maps, a 1,000-game release crash sweep, 40 save and load round trips, the helpers team on more seeds | M | Opus; David runs it at end of Set H | Set H step 7 |
 | 194 (2026-12-08: (a) goes with 221 in Set P, (b) is part of 222 in Set Q) | Breakpoint-aware Gold upgrades & combined-arms siege support: (a) replace marginal linear Gold-upgrade spending with discrete breakpoint awareness on primary combat units (`Shots 1 -> 2` for 2x DPS, `Range > enemy turret range` for unpunished siege, `Speed` thresholds, `Armor >= common enemy Attack`), while holding a small Gold reserve on poor/medium maps; (b) attach mobile `Scanner` + `Repair` support to major `TaskAttack` siege groups so assault stacks spot and out-range enemy static defenses instead of trading blind into turret lines | M | Opus | Set H step 6 (David 2026-12-05) |
 | 218 | Enemy army model per AI team and enemy: units seen, by class (land heavy, light, air, sea, artillery, gun/AA/missile turrets, stealth), weighted by cost, remembered after they leave sight and fading with time; known turret positions and ranges kept as a defense map; only what the team has seen (no cheating). The shared input of 219-222 | M | Opus | Set P step 1 |
