@@ -1,0 +1,35 @@
+{
+  "name": "p14_e_vs_naval",
+  "turns": 200,
+  "maps": ["CRATER_3", "DESERT_2", "GREEN_5", "SNOW_5"],
+  "seeds": [1, 2, 3, 4],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 300
+  },
+  "arms": {
+    "Naval": {
+      "style": "naval"
+    },
+    "Auto": {
+      "economy": "Balanced"
+    },
+    "SetP": {
+      "economy": "Balanced",
+      "switches": {
+        "adaptive_counter": 1,
+        "adaptive_strategy": 25,
+        "adaptive_upgrades": 1
+      }
+    }
+  }
+}

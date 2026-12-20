@@ -1,4 +1,4 @@
-# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-19
+# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-20
 
 For a new Claude session picking up David's work. Read this first, then `docs/plans/ROADMAP.md` (the open items) and
 `docs/plans/DEV-NOTES.md` (how to work here); `changes.md` describes every change of the fork against the original game
@@ -150,13 +150,12 @@ economy test line (plans 9-13) closed. Nothing waiting on his PC. David: don't c
 one. Extract results with
 `$HOME/an/ext11.py DIR PATTERN OUT` (device_bash).
 
-Recent (2026-12-15/19): Cycling to a factory holding a finished unit (R and Tasks list) now enters unit-exit mode directly while advancing cleanly on subsequent cycle steps; Auto re-tune from test plan 8 (AI version 32), items 296/297 (bug reports 063/064, ghost constructor from a series pick; checks now leave units out with `MapHashIgnore` instead of taking them off the map), Set R (225 builder growth, stock factories, land mine sites; AI version 31), item 193 (Auto by map
+Recent (2026-12-15/20): Set P (items 218-221, 194a) implemented behind off-by-default test switches (`adaptive_counter`, `adaptive_strategy`, `adaptive_upgrades`; `AI_VERSION` stays 32) with pure-logic `AiEnemyModel` unit tests and Test Plan 14 (`tools/aitest/specs/plan14`, 1 024 games); cycling to a factory holding a finished unit (R and Tasks list) now enters unit-exit mode directly while advancing cleanly on subsequent cycle steps; Auto re-tune from test plan 8 (AI version 32), items 296/297 (bug reports 063/064, ghost constructor from a series pick; checks now leave units out with `MapHashIgnore` instead of taking them off the map), Set R (225 builder growth, stock factories, land mine sites; AI version 31), item 193 (Auto by map
 kind; AI version 30), Set AH, Set AJ debug commands, item 294. Finished work of earlier days: `docs/history/handoff-history.md`
 and `docs/history/roadmap-history.md`.
 
 - **233 leftovers:** tell klei about the path search cost, or limit searches through danger.
-- **Set P:** 218 enemy army model per team (on top of klei's threat model) -> 219 counter-building -> 220 mid-game
-  strategy re-evaluation -> 221 research/upgrades answering the enemy (with 194a).
+- **Set P (implemented behind test switches, 2026-12-20):** `src/aienemymodel.{hpp,cpp}` (`AiEnemyModel`: 218 seen enemy army + turret defense map with decay/pruning, 219 damage-efficiency counter-building, 220 mid-game strategy re-evaluation with hysteresis, 221+194a enemy-answering research weights + breakpoint-aware Gold upgrades + poor/medium-map Gold reserve). Switches `adaptive_counter`, `adaptive_strategy`, `adaptive_upgrades` are all `0` (off) so baseline `Auto` and `AI_VERSION` (32) stay unchanged until Test Plan 14 runs on David's PC: `tools\aitest\run_plan.bat tools/aitest/specs/plan14` (1 024 games: ablations vs Auto + Turtle, Rush, Air, Naval).
 - **Set Q (AI attack and targeting code, one AI_VERSION raise):** 276 (bug report 054, not a bug: the AI gathers units
   but lets long-range turrets creep until its base is in range; answer such turrets), 222 siege task for turret lines
   (with 194b), 223 + 270 attacks judged on local force and scaled as a fraction of enemy military/defense size, 224

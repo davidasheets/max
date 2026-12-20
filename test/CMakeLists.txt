@@ -82,6 +82,8 @@ add_executable(
     ../src/surveylanes.cpp
     aiautostrategy.cpp
     ../src/aiautostrategy.cpp
+    aienemymodel.cpp
+    ../src/aienemymodel.cpp
     networkrules.cpp
     ../src/networkrules.cpp
     aidifficulty.cpp

@@ -887,7 +887,12 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     Item 299: `early_units` N (until turn N a team orders no combat unit while it has 4 plus one per 8 buildings,
     orders for base defense excepted) and `tower_upgrades` (gold buys range and attack of the towers the team has 2
     or more of first; 2 also radar scan), off by default; test plans 11 and 12 (`tools/aitest/specs/plan11`, 1 344
-    games; `plan12`, 768 games) measure them.
+    games; `plan12`, 768 games) measure them. Set P (items 218-221, 194a): `adaptive_counter` (damage-efficiency
+    counter-building from `AiEnemyModel`, seeding missing counters and capping pure AA against zero-air enemies),
+    `adaptive_strategy` N (mid-game strategy re-evaluation every N turns with hysteresis and map-kind awareness), and
+    `adaptive_upgrades` (enemy-answering research weights, breakpoint-aware Gold upgrades including fielded unit types,
+    and poor/medium-map Gold reserve), all off by default; test plan 14 (`tools/aitest/specs/plan14`, 1 024 games:
+    ablations vs Auto plus Turtle, Rush, Air and Naval) measures them.
   - `tools/aitest/strategy_by_map.py RESULTS...` (#193): how each strategy did on continent, mixed and island maps, by
     the strategy each team actually played (from the game logs), per game variant. Test plan 8
     (`tools/aitest/specs/plan8`) feeds it: every strategy against three Auto teams on all 24 maps, standard, rich and

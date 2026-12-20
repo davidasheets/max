@@ -389,16 +389,73 @@ static int32_t AiPlayer_GetOriginalResearchTopic(uint16_t team) {
  * never). The products are compared instead of the quotients, so that with the original weights (100, cost 0) the
  * choice is that of the original AI. Without any weight the original choice is kept.
  */
+static AiUnitCombatStats AiPlayer_FillCombatStats(ResourceID unit_type, UnitValues* values, bool is_stationary) {
+    AiUnitCombatStats stats;
+    stats.unit_type = unit_type;
+    stats.is_stationary = is_stationary;
+
+    if (values) {
+        stats.attack = static_cast<int16_t>(values->GetAttribute(ATTRIB_ATTACK));
+        stats.shots = static_cast<int16_t>(values->GetAttribute(ATTRIB_ROUNDS));
+        stats.range = static_cast<int16_t>(values->GetAttribute(ATTRIB_RANGE));
+        stats.armor = static_cast<int16_t>(values->GetAttribute(ATTRIB_ARMOR));
+        stats.hits = static_cast<int16_t>(std::max<int32_t>(1, values->GetAttribute(ATTRIB_HITS)));
+        stats.speed = static_cast<int16_t>(values->GetAttribute(ATTRIB_SPEED));
+        stats.scan = static_cast<int16_t>(values->GetAttribute(ATTRIB_SCAN));
+        stats.cost = static_cast<int16_t>(std::max<int32_t>(1, values->GetAttribute(ATTRIB_TURNS)));
+    }
+
+    return stats;
+}
+
 static int32_t AiPlayer_GetWeightedResearchTopic(uint16_t team) {
     int32_t best_research_topic = -1;
     int64_t best_turns = 0;
     int64_t best_weight = 0;
 
+    const bool adaptive_upgrades = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_ADAPTIVE_UPGRADES, 0) != 0;
+    const AiEnemyModel* enemy_model = nullptr;
+    int32_t own_max_siege_range = 0;
+    int32_t own_avg_attack = 0;
+    int32_t own_avg_armor = 0;
+
+    if (adaptive_upgrades) {
+        enemy_model = &AiPlayer_Teams[team].GetEnemyModel();
+        TeamUnits* const team_units = UnitsManager_TeamInfo[team].team_units;
+        int32_t attack_sum = 0;
+        int32_t armor_sum = 0;
+        int32_t count = 0;
+
+        for (const ResourceID type : {TANK, ARTILLRY, MISSLLCH, BOMBER, FIGHTER}) {
+            SmartPointer<UnitValues> vals = team_units->GetCurrentUnitValues(type);
+            if (!vals) {
+                continue;
+            }
+            if (type == ARTILLRY || type == MISSLLCH || type == BOMBER) {
+                own_max_siege_range = std::max(own_max_siege_range, static_cast<int32_t>(vals->GetAttribute(ATTRIB_RANGE)));
+            }
+            attack_sum += vals->GetAttribute(ATTRIB_ATTACK);
+            armor_sum += vals->GetAttribute(ATTRIB_ARMOR);
+            ++count;
+        }
+
+        if (count > 0) {
+            own_avg_attack = attack_sum / count;
+            own_avg_armor = armor_sum / count;
+        }
+    }
+
     for (int32_t research_topic = RESEARCH_TOPIC_ATTACK; research_topic < RESEARCH_TOPIC_COUNT; ++research_topic) {
-        const int64_t weight = AiResearch_Get(team, research_topic);
+        int64_t weight = AiResearch_Get(team, research_topic);
 
         if (weight <= 0) {
             continue;
+        }
+
+        if (enemy_model) {
+            const int32_t pct = enemy_model->GetResearchWeightPercent(
+                research_topic, own_max_siege_range, own_avg_attack, own_avg_armor, GameManager_TurnCounter);
+            weight = std::max<int64_t>(1, (weight * pct) / 100);
         }
 
         const int64_t turns = AiPlayer_GetResearchTurns(team, research_topic);
@@ -710,8 +767,10 @@ WeightTable AiPlayer::GetWeightTable(ResourceID unit_type) {
                 table += weight_table_commando;
             }
 
-            const bool counter_build = (strategy == AI_STRATEGY_BUILDER && !Autoplay_IsOn()) ||
-                                       (Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_COUNTER_BUILD, 0) != 0);
+            const bool adaptive_counter = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_ADAPTIVE_COUNTER, 0) != 0;
+            const bool counter_build =
+                !adaptive_counter && ((strategy == AI_STRATEGY_BUILDER && !Autoplay_IsOn()) ||
+                                      (Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_COUNTER_BUILD, 0) != 0));
 
             for (auto it = spotted_units.Begin(), it_end = spotted_units.End(); it != it_end; ++it) {
                 const ResourceID spotted_type = (*it).GetUnitType();
@@ -2106,6 +2165,12 @@ void AiPlayer::BeginTurn() {
 
         ForgetSpottedUnits();
 
+        if (const int32_t adapt_period = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_ADAPTIVE_STRATEGY, 0);
+            adapt_period > 0 && !need_init && GameManager_TurnCounter >= adapt_period &&
+            (GameManager_TurnCounter - last_strategy_eval_turn) >= adapt_period) {
+            ReevaluateStrategy();
+        }
+
         if (GameManager_PlayMode == PLAY_MODE_TURN_BASED) {
             char message[80];
 
@@ -2397,8 +2462,14 @@ void AiPlayer::BeginTurn() {
         ChooseUpgrade(strategic_orders, generic_orders);
 
         int32_t team_gold = UnitsManager_TeamInfo[player_team].team_units->GetGold();
+        const bool adaptive_upgrades = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_ADAPTIVE_UPGRADES, 0) != 0;
+        const int32_t gold_reserve =
+            adaptive_upgrades
+                ? AiEnemyModel_GetGoldReserve(ResourceManager_GetSettings()->GetNumericValue("gold_resource"))
+                : 0;
 
-        while (build_order.unit_type != INVALID_ID && upgrade_cost <= team_gold) {
+        while (build_order.unit_type != INVALID_ID && upgrade_cost <= team_gold &&
+               (!adaptive_upgrades || best_upgrade_breakpoint >= 180 || team_gold - upgrade_cost >= gold_reserve)) {
             team_gold -= upgrade_cost;
             UnitsManager_TeamInfo[player_team].team_units->SetGold(team_gold);
             UnitsManager_TeamInfo[player_team].stats_gold_spent_on_upgrades += upgrade_cost;
@@ -2848,6 +2919,12 @@ void AiPlayer::Init(uint16_t team) {
 
     spotted_units.Clear();
     threat_model.Reset();
+    enemy_model.Reset();
+    enemy_model_epoch = 0;
+    enemy_model_turn = -1;
+    last_strategy_eval_turn = 0;
+    cached_map_shape_valid = false;
+    best_upgrade_breakpoint = 100;
     ChangeRecords();
     own_bases.clear();
     enemy_bases.clear();
@@ -3426,6 +3503,47 @@ WeightTable AiPlayer::GetFilteredWeightTable(ResourceID unit_type, uint16_t flag
         }
     }
 
+    if (unit_type == INVALID_ID && Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_ADAPTIVE_COUNTER, 0) != 0) {
+        SyncEnemyModel();
+        if (enemy_model.GetAllEnemies().total_combat_cost >= 12.0f) {
+            EnsureMapShapeCached();
+
+            for (const ResourceID seed_type : enemy_model.GetSeedCounterUnits(cached_map_has_water)) {
+                const uint32_t seed_flags = ResourceManager_GetUnit(seed_type).GetFlags();
+                if ((flags & 0x01) && (seed_flags & STATIONARY)) {
+                    continue;
+                }
+                if ((flags & 0x02) && (seed_flags & REGENERATING_UNIT)) {
+                    continue;
+                }
+                if (table.GetWeight(seed_type) == 0) {
+                    table.Add(seed_type, 4);
+                }
+            }
+
+            TeamUnits* const team_units = UnitsManager_TeamInfo[player_team].team_units;
+            std::vector<AiUnitCombatStats> candidates;
+            std::vector<uint32_t> indices;
+            candidates.reserve(table.GetCount());
+            indices.reserve(table.GetCount());
+
+            for (uint32_t i = 0; i < table.GetCount(); ++i) {
+                if (table[i].unit_type != INVALID_ID && table[i].weight > 0) {
+                    SmartPointer<UnitValues> vals = team_units->GetCurrentUnitValues(table[i].unit_type);
+                    const bool is_stat = (ResourceManager_GetUnit(table[i].unit_type).GetFlags() & STATIONARY) != 0;
+                    candidates.push_back(AiPlayer_FillCombatStats(table[i].unit_type, vals.Get(), is_stat));
+                    indices.push_back(i);
+                }
+            }
+
+            const std::vector<int32_t> mults = enemy_model.ComputeCounterMultipliers(candidates);
+            for (size_t k = 0; k < indices.size(); ++k) {
+                UnitWeight& entry = table[indices[k]];
+                entry.weight = std::max<int16_t>(1, static_cast<int16_t>((entry.weight * mults[k]) / 100));
+            }
+        }
+    }
+
     return table;
 }
 
@@ -3679,6 +3797,9 @@ void AiPlayer::RemoveUnit(UnitInfo* unit) {
                     (*it).DropUnit();
 
                 } else {
+                    if ((*it).IsVisible()) {
+                        enemy_model.RemoveSeenDestroyed(unit->GetId());
+                    }
                     spotted_units.Remove(*it);
                 }
             }
@@ -4551,6 +4672,12 @@ void AiPlayer::FileLoad(SmartFileReader& file) {
     }
 
     threat_model.Reset();
+    enemy_model.Reset();
+    enemy_model_epoch = 0;
+    enemy_model_turn = -1;
+    last_strategy_eval_turn = 0;
+    cached_map_shape_valid = false;
+    best_upgrade_breakpoint = 100;
     ChangeRecords();
 
     SDL_assert(info_map == nullptr);
@@ -4611,11 +4738,121 @@ static bool AiPlayer_CanUpgradeAttribute(uint16_t team, ResourceID unit_type, in
  * 100 is the original game, 0 is never) is lower than that of the best one so far times \p factor; the products are
  * compared, so with the original weights the choice is that of the original AI, which compared the plain costs.
  */
+void AiPlayer::SyncEnemyModel() {
+    if (enemy_model_epoch == records_epoch && enemy_model_turn == GameManager_TurnCounter) {
+        return;
+    }
+
+    std::vector<AiEnemyObservation> obs_list;
+    TeamUnits* const team_units = UnitsManager_TeamInfo[player_team].team_units;
+
+    for (auto it = spotted_units.Begin(), it_end = spotted_units.End(); it != it_end; ++it) {
+        const uint16_t team = (*it).GetUnitTeam();
+        const uint32_t uflags = (*it).GetUnitFlags();
+        const ResourceID type = (*it).GetUnitType();
+
+        if (!IsEnemyTeam(team) || (uflags & GROUND_COVER) || type == LANDMINE || type == SEAMINE) {
+            continue;
+        }
+
+        UnitValues* const vals = (*it).GetValues();
+        if (!vals) {
+            continue;
+        }
+
+        AiEnemyObservation obs;
+        obs.unit_id = (*it).GetUnitId();
+        obs.enemy_team = team;
+        obs.stats = AiPlayer_FillCombatStats(type, vals, (uflags & STATIONARY) != 0);
+        obs.x = (*it).GetLastPositionX();
+        obs.y = (*it).GetLastPositionY();
+        obs.last_seen_turn = (*it).GetLastSeenTurn();
+        obs.visible = (*it).IsVisible();
+
+        SmartPointer<UnitValues> own_vals = team_units->GetCurrentUnitValues(type);
+        if (own_vals) {
+            obs.own_reference = AiPlayer_FillCombatStats(type, own_vals.Get(), (uflags & STATIONARY) != 0);
+            obs.has_own_reference = true;
+        }
+
+        obs_list.push_back(obs);
+    }
+
+    enemy_model.SyncFromSpotted(obs_list, GameManager_TurnCounter);
+    enemy_model_epoch = records_epoch;
+    enemy_model_turn = GameManager_TurnCounter;
+}
+
+const AiEnemyModel& AiPlayer::GetEnemyModel() {
+    SyncEnemyModel();
+    return enemy_model;
+}
+
+void AiPlayer::EnsureMapShapeCached() {
+    if (cached_map_shape_valid) {
+        return;
+    }
+
+    const int32_t w = ResourceManager_MapSize.x;
+    const int32_t h = ResourceManager_MapSize.y;
+    std::vector<bool> passable(static_cast<size_t>(w * h), false);
+    int32_t water_squares = 0;
+
+    for (int32_t x = 0; x < w; ++x) {
+        for (int32_t y = 0; y < h; ++y) {
+            const int32_t surface = Access_GetSurfaceType(x, y);
+            const bool is_land = (surface == SURFACE_TYPE_LAND || surface == SURFACE_TYPE_COAST);
+            passable[static_cast<size_t>(x + y * w)] = is_land;
+            if (surface == SURFACE_TYPE_WATER) {
+                ++water_squares;
+            }
+        }
+    }
+
+    const AiMapShape shape = AiAutoStrategy_MeasureMap(passable, w, h);
+    cached_map_kind = AiAutoStrategy_GetMapKind(shape);
+    cached_map_has_water = water_squares >= std::max<int32_t>(50, (w * h) / 20);
+    cached_map_shape_valid = true;
+}
+
+void AiPlayer::ReevaluateStrategy() {
+    if (AiStyle_GetStyle(player_team) != AI_STYLE_NONE || AiDifficulty_GetLevel(player_team) < OPPONENT_TYPE_AVERAGE) {
+        return;
+    }
+
+    last_strategy_eval_turn = GameManager_TurnCounter;
+    EnsureMapShapeCached();
+    SyncEnemyModel();
+
+    const int32_t recommended = enemy_model.RecommendStrategy(strategy, cached_map_kind, cached_map_has_water);
+    if (recommended != strategy) {
+        const int32_t prev = strategy;
+        strategy = static_cast<uint8_t>(recommended);
+        InitWeightTables();
+        UpdateWeightTables();
+        SDL_Log("AI adapt: team %i switches strategy %i -> %i at turn %i.", player_team + 1, prev, strategy,
+                GameManager_TurnCounter);
+    }
+}
+
 void AiPlayer::ConsiderUpgrade(const BuildOrder& order, int32_t factor, int32_t& best_weight) {
-    const int64_t weight = AiResearch_Get(player_team, order.primary_attribute);
+    int64_t weight = AiResearch_Get(player_team, order.primary_attribute);
 
     if (weight <= 0 || !AiPlayer_CanUpgradeAttribute(player_team, order.unit_type, order.primary_attribute)) {
         return;
+    }
+
+    int32_t bp_pct = 100;
+
+    if (Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_ADAPTIVE_UPGRADES, 0) != 0) {
+        SyncEnemyModel();
+        SmartPointer<UnitValues> vals =
+            UnitsManager_TeamInfo[player_team].team_units->GetCurrentUnitValues(order.unit_type);
+        const bool is_stat = (ResourceManager_GetUnit(order.unit_type).GetFlags() & STATIONARY) != 0;
+        const AiUnitCombatStats stats = AiPlayer_FillCombatStats(order.unit_type, vals.Get(), is_stat);
+        const int32_t step = TeamUnits_UpgradeOffsetFactor(player_team, order.unit_type, order.primary_attribute);
+        bp_pct = enemy_model.GetUpgradeBreakpointPercent(stats, order.primary_attribute, step);
+        weight = std::max<int64_t>(1, (weight * bp_pct) / 100);
     }
 
     const int64_t new_upgrade_cost = TeamUnits_GetUpgradeCost(player_team, order.unit_type, order.primary_attribute);
@@ -4624,6 +4861,7 @@ void AiPlayer::ConsiderUpgrade(const BuildOrder& order, int32_t factor, int32_t&
         build_order = order;
         upgrade_cost = static_cast<int32_t>(new_upgrade_cost);
         best_weight = static_cast<int32_t>(weight);
+        best_upgrade_breakpoint = bp_pct;
     }
 }
 
@@ -4649,6 +4887,7 @@ void AiPlayer::ChooseUpgrade(SmartObjectArray<BuildOrder> build_orders1, SmartOb
 
     upgrade_cost = INT16_MAX;
     build_order.unit_type = INVALID_ID;
+    best_upgrade_breakpoint = 100;
 
     /* item 299 (test switch tower_upgrades): range and attack of the towers the team has 2 or more of come first; the
      * gold is kept for them until it is enough. Value 2 adds the scan of the radars (with one radar or more), so the
@@ -4706,6 +4945,50 @@ void AiPlayer::ChooseUpgrade(SmartObjectArray<BuildOrder> build_orders1, SmartOb
         if (build_order.unit_type != previous_type || build_order.primary_attribute != previous_attribute ||
             upgrade_cost != previous_cost) {
             factor = 1;
+        }
+    }
+
+    if (Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_ADAPTIVE_UPGRADES, 0) != 0) {
+        int32_t counts[UNIT_END]{};
+
+        for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
+             it != it_end; ++it) {
+            if ((*it).team == player_team) {
+                ++counts[(*it).GetUnitType()];
+            }
+        }
+        for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+             it != it_end; ++it) {
+            if ((*it).team == player_team) {
+                ++counts[(*it).GetUnitType()];
+            }
+        }
+        for (auto it = UnitsManager_MobileAirUnits.Begin(), it_end = UnitsManager_MobileAirUnits.End(); it != it_end;
+             ++it) {
+            if ((*it).team == player_team) {
+                ++counts[(*it).GetUnitType()];
+            }
+        }
+
+        TeamUnits* const team_units = UnitsManager_TeamInfo[player_team].team_units;
+        static constexpr ResourceID kTracked[] = {TANK,     ARTILLRY, MISSLLCH, ROCKTLCH, FIGHTER, BOMBER,
+                                                  SP_FLAK,  CORVETTE, BATTLSHP, MSSLBOAT, SUBMARNE, GUNTURRT,
+                                                  ANTIMSSL, ANTIAIR,  ARTYTRRT, RADAR,    SCANNER};
+
+        for (const ResourceID type : kTracked) {
+            if (counts[type] < 2) {
+                continue;
+            }
+            SmartPointer<UnitValues> vals = team_units->GetCurrentUnitValues(type);
+            if (!vals) {
+                continue;
+            }
+            for (const int32_t topic : {RESEARCH_TOPIC_ATTACK, RESEARCH_TOPIC_SHOTS, RESEARCH_TOPIC_RANGE,
+                                        RESEARCH_TOPIC_ARMOR, RESEARCH_TOPIC_SPEED, RESEARCH_TOPIC_SCAN}) {
+                if (vals->GetAttribute(topic) > 0) {
+                    ConsiderUpgrade(BuildOrder(static_cast<uint8_t>(topic), type), 1, best_weight);
+                }
+            }
         }
     }
 }

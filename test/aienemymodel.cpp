@@ -1,0 +1,270 @@
+/* Copyright (c) 2026 M.A.X. Port Team
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+#include "aienemymodel.hpp"
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+
+namespace {
+
+AiUnitCombatStats MakeStats(ResourceID type, int16_t attack, int16_t shots, int16_t range, int16_t armor, int16_t hits,
+                            int16_t speed, int16_t scan, int16_t cost, bool stationary = false) {
+    AiUnitCombatStats s;
+    s.unit_type = type;
+    s.attack = attack;
+    s.shots = shots;
+    s.range = range;
+    s.armor = armor;
+    s.hits = hits;
+    s.speed = speed;
+    s.scan = scan;
+    s.cost = cost;
+    s.is_stationary = stationary;
+    return s;
+}
+
+AiEnemyObservation MakeObs(uint32_t id, uint16_t team, const AiUnitCombatStats& stats, int16_t x, int16_t y,
+                           int32_t turn, bool visible = true) {
+    AiEnemyObservation obs;
+    obs.unit_id = id;
+    obs.enemy_team = team;
+    obs.stats = stats;
+    obs.x = x;
+    obs.y = y;
+    obs.last_seen_turn = turn;
+    obs.visible = visible;
+    return obs;
+}
+
+AiUnitCombatStats TankStats() { return MakeStats(TANK, 16, 1, 4, 12, 24, 6, 4, 12); }
+AiUnitCombatStats ScoutStats() { return MakeStats(SCOUT, 6, 1, 4, 4, 12, 12, 9, 9); }
+AiUnitCombatStats ArtilleryStats() { return MakeStats(ARTILLRY, 17, 1, 6, 4, 24, 6, 4, 12); }
+AiUnitCombatStats MissllchStats() { return MakeStats(MISSLLCH, 18, 1, 10, 4, 16, 6, 4, 18); }
+AiUnitCombatStats BomberStats() { return MakeStats(BOMBER, 20, 1, 3, 6, 20, 12, 6, 24); }
+AiUnitCombatStats FighterStats() { return MakeStats(FIGHTER, 14, 1, 4, 4, 16, 14, 6, 18); }
+AiUnitCombatStats SpFlakStats() { return MakeStats(SP_FLAK, 14, 2, 6, 6, 16, 6, 6, 15); }
+AiUnitCombatStats CorvetteStats() { return MakeStats(CORVETTE, 14, 1, 4, 8, 28, 8, 6, 16); }
+AiUnitCombatStats SubmarineStats() { return MakeStats(SUBMARNE, 16, 1, 4, 6, 24, 6, 4, 18); }
+AiUnitCombatStats CommandoStats() { return MakeStats(COMMANDO, 8, 1, 3, 2, 8, 6, 4, 12); }
+AiUnitCombatStats InfantryStats() { return MakeStats(INFANTRY, 6, 1, 3, 2, 8, 4, 5, 9); }
+AiUnitCombatStats GunTurretStats() { return MakeStats(GUNTURRT, 14, 1, 4, 12, 28, 0, 4, 12, true); }
+AiUnitCombatStats AntiMsslStats() { return MakeStats(ANTIMSSL, 22, 1, 9, 10, 32, 0, 4, 18, true); }
+AiUnitCombatStats AntiAirStats() { return MakeStats(ANTIAIR, 16, 2, 6, 8, 24, 0, 4, 12, true); }
+
+}  // namespace
+
+TEST(AiEnemyModelTest, ClassifiesAllUnitClasses) {
+    EXPECT_EQ(AiEnemyModel_ClassifyUnit(TANK), AI_ENEMY_CLASS_LAND_HEAVY);
+    EXPECT_EQ(AiEnemyModel_ClassifyUnit(SCOUT), AI_ENEMY_CLASS_LAND_LIGHT);
+    EXPECT_EQ(AiEnemyModel_ClassifyUnit(INFANTRY), AI_ENEMY_CLASS_LAND_LIGHT);
+    EXPECT_EQ(AiEnemyModel_ClassifyUnit(ARTILLRY), AI_ENEMY_CLASS_ARTILLERY);
+    EXPECT_EQ(AiEnemyModel_ClassifyUnit(MISSLLCH), AI_ENEMY_CLASS_ARTILLERY);
+    EXPECT_EQ(AiEnemyModel_ClassifyUnit(BOMBER), AI_ENEMY_CLASS_AIR);
+    EXPECT_EQ(AiEnemyModel_ClassifyUnit(FIGHTER), AI_ENEMY_CLASS_AIR);
+    EXPECT_EQ(AiEnemyModel_ClassifyUnit(BATTLSHP), AI_ENEMY_CLASS_SEA);
+    EXPECT_EQ(AiEnemyModel_ClassifyUnit(CORVETTE), AI_ENEMY_CLASS_SEA);
+    EXPECT_EQ(AiEnemyModel_ClassifyUnit(GUNTURRT), AI_ENEMY_CLASS_TURRET_GUN);
+    EXPECT_EQ(AiEnemyModel_ClassifyUnit(ARTYTRRT), AI_ENEMY_CLASS_TURRET_GUN);
+    EXPECT_EQ(AiEnemyModel_ClassifyUnit(ANTIAIR), AI_ENEMY_CLASS_TURRET_AA);
+    EXPECT_EQ(AiEnemyModel_ClassifyUnit(SP_FLAK), AI_ENEMY_CLASS_TURRET_AA);
+    EXPECT_EQ(AiEnemyModel_ClassifyUnit(ANTIMSSL), AI_ENEMY_CLASS_TURRET_MISSILE);
+    EXPECT_EQ(AiEnemyModel_ClassifyUnit(COMMANDO), AI_ENEMY_CLASS_STEALTH);
+    EXPECT_EQ(AiEnemyModel_ClassifyUnit(SUBMARNE), AI_ENEMY_CLASS_STEALTH);
+    EXPECT_EQ(AiEnemyModel_ClassifyUnit(MININGST), AI_ENEMY_CLASS_ECONOMY);
+}
+
+TEST(AiEnemyModelTest, TracksDecayPruningTurretsAndSeenDestroyed) {
+    AiEnemyModel model;
+    std::vector<AiEnemyObservation> spotted;
+    spotted.push_back(MakeObs(1, 1, TankStats(), 10, 10, 5, true));
+    spotted.push_back(MakeObs(2, 1, GunTurretStats(), 20, 20, 5, true));
+    spotted.push_back(MakeObs(3, 2, AntiAirStats(), 22, 20, 5, true));
+
+    model.SyncFromSpotted(spotted, 5);
+    EXPECT_EQ(model.GetObservationCount(), 3u);
+    EXPECT_FLOAT_EQ(model.GetAllEnemies().total_combat_cost, 36.0f);
+    EXPECT_EQ(model.GetKnownTurrets().size(), 2u);
+    EXPECT_EQ(model.CountTurretsNear(21, 20, 3, false), 2);
+    EXPECT_EQ(model.CountTurretsNear(21, 20, 3, true), 1);
+    EXPECT_TRUE(model.IsCoveredByKnownTurret(23, 20, false));
+    EXPECT_TRUE(model.IsCoveredByKnownTurret(27, 20, true));
+    EXPECT_FALSE(model.IsCoveredByKnownTurret(27, 20, false));
+    EXPECT_EQ(model.GetAllEnemies().max_turret_range, 4);
+
+    // Per-enemy summaries stay separate
+    ASSERT_NE(model.GetEnemy(1), nullptr);
+    ASSERT_NE(model.GetEnemy(2), nullptr);
+    EXPECT_FLOAT_EQ(model.GetEnemy(1)->total_combat_cost, 24.0f);
+    EXPECT_FLOAT_EQ(model.GetEnemy(2)->total_combat_cost, 12.0f);
+
+    // Mobile unit leaves sight and decays; stationary turret kept while in spotted list
+    std::vector<AiEnemyObservation> later_spotted{spotted[1]};
+    model.SyncFromSpotted(later_spotted, 15);
+    EXPECT_EQ(model.GetObservationCount(), 2u);  // AA turret dropped when absent from spotted, tank retained
+    EXPECT_LT(model.GetEnemy(1)->class_cost[AI_ENEMY_CLASS_LAND_HEAVY], 12.0f);
+    EXPECT_GT(model.GetEnemy(1)->class_cost[AI_ENEMY_CLASS_LAND_HEAVY], 0.0f);
+
+    // Pruned past 25 turns hidden
+    model.SyncFromSpotted(later_spotted, 31);
+    EXPECT_EQ(model.GetObservationCount(), 1u);
+
+    // Seen destroyed removes immediately
+    model.RemoveSeenDestroyed(2);
+    EXPECT_EQ(model.GetObservationCount(), 0u);
+    EXPECT_TRUE(model.GetKnownTurrets().empty());
+}
+
+TEST(AiEnemyModelTest, TracksStatDeficitShares) {
+    AiEnemyModel model;
+    AiEnemyObservation obs = MakeObs(1, 1, TankStats(), 10, 10, 5, true);
+    obs.stats.range = 6;
+    obs.stats.attack = 20;
+    obs.stats.armor = 14;
+    obs.stats.scan = 6;
+    obs.own_reference = TankStats();
+    obs.has_own_reference = true;
+
+    model.SyncFromSpotted({obs}, 5);
+    const auto& s = model.GetAllEnemies();
+    EXPECT_FLOAT_EQ(s.better_range_share, 1.0f);
+    EXPECT_FLOAT_EQ(s.better_attack_share, 1.0f);
+    EXPECT_FLOAT_EQ(s.better_armor_share, 1.0f);
+    EXPECT_FLOAT_EQ(s.better_scan_share, 1.0f);
+}
+
+TEST(AiEnemyModelTest, CounterMultipliersFavorAirDefenseVsAirAndCapVsGround) {
+    AiEnemyModel air_enemy;
+    air_enemy.SyncFromSpotted({MakeObs(1, 1, BomberStats(), 10, 10, 10), MakeObs(2, 1, FighterStats(), 12, 10, 10)},
+                              10);
+
+    const std::vector<AiUnitCombatStats> candidates = {TankStats(), FighterStats(), SpFlakStats()};
+    const auto air_mults = air_enemy.ComputeCounterMultipliers(candidates);
+    ASSERT_EQ(air_mults.size(), 3u);
+    EXPECT_GT(air_mults[1], air_mults[0]);
+    EXPECT_GT(air_mults[2], air_mults[0]);
+
+    const auto air_seeds = air_enemy.GetSeedCounterUnits(true);
+    EXPECT_NE(std::find(air_seeds.begin(), air_seeds.end(), FIGHTER), air_seeds.end());
+    EXPECT_NE(std::find(air_seeds.begin(), air_seeds.end(), SP_FLAK), air_seeds.end());
+
+    // Zero-air enemy caps pure AA at 40%
+    AiEnemyModel ground_enemy;
+    ground_enemy.SyncFromSpotted({MakeObs(1, 1, TankStats(), 10, 10, 10), MakeObs(2, 1, TankStats(), 11, 10, 10)}, 10);
+    const auto ground_mults = ground_enemy.ComputeCounterMultipliers(candidates);
+    EXPECT_EQ(ground_mults[1], 40);
+    EXPECT_EQ(ground_mults[2], 40);
+}
+
+TEST(AiEnemyModelTest, CounterMultipliersHandleTurretsAaAndStealth) {
+    AiEnemyModel turtle;
+    turtle.SyncFromSpotted({MakeObs(1, 1, GunTurretStats(), 10, 10, 10), MakeObs(2, 1, AntiMsslStats(), 11, 10, 10)},
+                           10);
+    const std::vector<AiUnitCombatStats> candidates = {ScoutStats(), MissllchStats(), BomberStats(), ArtilleryStats()};
+    const auto mults_no_aa = turtle.ComputeCounterMultipliers(candidates);
+    EXPECT_GT(mults_no_aa[1], mults_no_aa[0]);  // MISSLLCH outscores SCOUT vs turrets
+    EXPECT_GT(mults_no_aa[2], mults_no_aa[0]);  // BOMBER shines without AA
+
+    // Adding heavy AA suppresses BOMBER
+    turtle.SyncFromSpotted({MakeObs(1, 1, GunTurretStats(), 10, 10, 10), MakeObs(2, 1, AntiMsslStats(), 11, 10, 10),
+                            MakeObs(3, 1, AntiAirStats(), 12, 10, 10), MakeObs(4, 1, AntiAirStats(), 13, 10, 10)},
+                           10);
+    const auto mults_with_aa = turtle.ComputeCounterMultipliers(candidates);
+    EXPECT_LT(mults_with_aa[2], mults_no_aa[2]);
+
+    // Stealth seeds
+    AiEnemyModel stealth;
+    stealth.SyncFromSpotted({MakeObs(1, 1, SubmarineStats(), 5, 5, 10), MakeObs(2, 1, CommandoStats(), 8, 8, 10)}, 10);
+    const auto seeds = stealth.GetSeedCounterUnits(true);
+    EXPECT_NE(std::find(seeds.begin(), seeds.end(), CORVETTE), seeds.end());
+    EXPECT_NE(std::find(seeds.begin(), seeds.end(), INFANTRY), seeds.end());
+}
+
+TEST(AiEnemyModelTest, RecommendStrategyRespectsMapEnemyAndHysteresis) {
+    // Low intel -> no switch
+    AiEnemyModel small;
+    small.SyncFromSpotted({MakeObs(1, 1, TankStats(), 10, 10, 5)}, 5);
+    EXPECT_EQ(small.RecommendStrategy(AI_STRATEGY_COMBINED_ARMS, AI_MAP_KIND_CONTINENT, true),
+              AI_STRATEGY_COMBINED_ARMS);
+
+    // Ground/turrets with no AA -> recommends AIR
+    AiEnemyModel no_aa;
+    no_aa.SyncFromSpotted({MakeObs(1, 1, GunTurretStats(), 10, 10, 20), MakeObs(2, 1, AntiMsslStats(), 11, 10, 20),
+                           MakeObs(3, 1, TankStats(), 12, 10, 20)},
+                          20);
+    EXPECT_EQ(no_aa.RecommendStrategy(AI_STRATEGY_DEFENSIVE, AI_MAP_KIND_ISLANDS, true), AI_STRATEGY_AIR);
+
+    // Heavy AA + turrets -> avoids AIR, picks MISSILES
+    AiEnemyModel aa_turtle;
+    aa_turtle.SyncFromSpotted(
+        {MakeObs(1, 1, GunTurretStats(), 10, 10, 25), MakeObs(2, 1, AntiMsslStats(), 11, 10, 25),
+         MakeObs(3, 1, AntiAirStats(), 12, 10, 25), MakeObs(4, 1, AntiAirStats(), 13, 10, 25),
+         MakeObs(5, 1, AntiMsslStats(), 14, 10, 25)},
+        25);
+    EXPECT_EQ(aa_turtle.RecommendStrategy(AI_STRATEGY_AIR, AI_MAP_KIND_CONTINENT, false), AI_STRATEGY_MISSILES);
+
+    // Sea map with naval enemy -> picks SEA; landlocked map -> never SEA
+    AiEnemyModel naval;
+    naval.SyncFromSpotted({MakeObs(1, 1, MakeStats(BATTLSHP, 20, 1, 8, 14, 40, 6, 6, 24), 5, 5, 25),
+                           MakeObs(2, 1, CorvetteStats(), 6, 5, 25)},
+                          25);
+    EXPECT_EQ(naval.RecommendStrategy(AI_STRATEGY_COMBINED_ARMS, AI_MAP_KIND_ISLANDS, true), AI_STRATEGY_SEA);
+    EXPECT_NE(naval.RecommendStrategy(AI_STRATEGY_COMBINED_ARMS, AI_MAP_KIND_CONTINENT, false), AI_STRATEGY_SEA);
+}
+
+TEST(AiEnemyModelTest, ResearchAndUpgradeBreakpointsAndGoldReserve) {
+    AiEnemyModel model;
+    AiEnemyObservation turret = MakeObs(1, 1, AntiMsslStats(), 10, 10, 30);
+    turret.own_reference = MakeStats(ANTIMSSL, 18, 1, 7, 10, 32, 0, 4, 18, true);
+    turret.has_own_reference = true;
+    AiEnemyObservation commando = MakeObs(2, 1, CommandoStats(), 12, 10, 30);
+    model.SyncFromSpotted({turret, commando}, 30);
+
+    // Research weights respond to deficits & stealth
+    EXPECT_GE(model.GetResearchWeightPercent(RESEARCH_TOPIC_RANGE, 8, 14, 8, 30), 200);
+    EXPECT_GE(model.GetResearchWeightPercent(RESEARCH_TOPIC_SCAN, 8, 14, 8, 30), 165);
+    EXPECT_GE(model.GetResearchWeightPercent(RESEARCH_TOPIC_ATTACK, 8, 9, 8, 30), 185);
+    EXPECT_GE(model.GetResearchWeightPercent(RESEARCH_TOPIC_ARMOR, 8, 14, 8, 30), 185);
+    EXPECT_EQ(model.GetResearchWeightPercent(RESEARCH_TOPIC_SHOTS, 8, 14, 8, 30), 150);
+
+    // Shots 1 -> 2 gets 260%
+    EXPECT_EQ(model.GetUpgradeBreakpointPercent(TankStats(), RESEARCH_TOPIC_SHOTS, 1), 260);
+    // Range crossing max_turret_range (9 -> 10) gets 250%
+    AiUnitCombatStats missl = MissllchStats();
+    missl.range = 9;
+    EXPECT_EQ(model.GetUpgradeBreakpointPercent(missl, RESEARCH_TOPIC_RANGE, 1), 250);
+    // Armor crossing common_enemy_attack (22) - 1 gets 210%; >= 22 drops to 50%
+    AiUnitCombatStats high_armor = TankStats();
+    high_armor.armor = 16;
+    EXPECT_EQ(model.GetUpgradeBreakpointPercent(high_armor, RESEARCH_TOPIC_ARMOR, 2), 210);
+    EXPECT_EQ(model.GetUpgradeBreakpointPercent(MakeStats(TANK, 16, 1, 4, 24, 24, 6, 4, 12), RESEARCH_TOPIC_ARMOR, 2),
+              50);
+    // Speed crossing 6 gets 150%
+    AiUnitCombatStats slow = TankStats();
+    slow.speed = 5;
+    EXPECT_EQ(model.GetUpgradeBreakpointPercent(slow, RESEARCH_TOPIC_SPEED, 1), 150);
+
+    // Gold reserve by resource richness
+    EXPECT_EQ(AiEnemyModel_GetGoldReserve(0), 25);
+    EXPECT_EQ(AiEnemyModel_GetGoldReserve(1), 15);
+    EXPECT_EQ(AiEnemyModel_GetGoldReserve(2), 0);
+}

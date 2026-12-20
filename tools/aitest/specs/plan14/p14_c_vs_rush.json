@@ -1,0 +1,35 @@
+{
+  "name": "p14_c_vs_rush",
+  "turns": 200,
+  "maps": ["GREEN_3", "DESERT_3", "SNOW_2", "CRATER_4"],
+  "seeds": [1, 2, 3, 4],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 300
+  },
+  "arms": {
+    "Rush": {
+      "style": "rush"
+    },
+    "Auto": {
+      "economy": "Balanced"
+    },
+    "SetP": {
+      "economy": "Balanced",
+      "switches": {
+        "adaptive_counter": 1,
+        "adaptive_strategy": 25,
+        "adaptive_upgrades": 1
+      }
+    }
+  }
+}

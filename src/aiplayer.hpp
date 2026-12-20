@@ -24,6 +24,7 @@
 
 #include <vector>
 
+#include "aienemymodel.hpp"
 #include "base_circles.hpp"
 #include "spottedunit.hpp"
 #include "taskattackreserve.hpp"
@@ -82,6 +83,14 @@ class AiPlayer {
     SmartList<SpottedUnit> spotted_units;
     uint32_t records_epoch{0};
     ThreatModel threat_model;
+    AiEnemyModel enemy_model;
+    uint32_t enemy_model_epoch{0};
+    int32_t enemy_model_turn{-1};
+    int32_t last_strategy_eval_turn{0};
+    bool cached_map_shape_valid{false};
+    AiMapKind cached_map_kind{AI_MAP_KIND_CONTINENT};
+    bool cached_map_has_water{false};
+    int32_t best_upgrade_breakpoint{100};
 
     std::vector<BaseCircle> own_bases;
     std::vector<BaseCircle> enemy_bases;
@@ -243,6 +252,10 @@ public:
     void FileLoad(SmartFileReader& file);
     void ConsiderUpgrade(const BuildOrder& order, int32_t factor, int32_t& best_weight);
     void ConsiderFavoredUpgrades(const BuildOrder& order, int32_t factor, int32_t& best_weight);
+    void SyncEnemyModel();
+    void EnsureMapShapeCached();
+    void ReevaluateStrategy();
+    const AiEnemyModel& GetEnemyModel();
     void ChooseUpgrade(SmartObjectArray<BuildOrder> build_orders1, SmartObjectArray<BuildOrder> build_orders2);
 };
 
