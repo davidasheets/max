@@ -6198,49 +6198,29 @@ static bool UnitsManager_GetLargeSiteFootprint(UnitInfo* unit, Footprint* out_fo
 
 Point UnitsManager_GetAttackPosition(UnitInfo* unit1, UnitInfo* unit2) {
     Footprint large_fp;
+    Point corner;
+    bool is_large;
 
     if (UnitsManager_GetLargeSiteFootprint(unit2, &large_fp)) {
-        Point position(large_fp.ulx, large_fp.uly);
+        corner = Point(large_fp.ulx, large_fp.uly);
+        is_large = true;
 
-        if (unit1->grid_x > position.x) {
-            ++position.x;
-        }
+    } else {
+        if (unit2->GetUnitType() == CONSTRCT && unit2->GetOrder() == ORDER_BUILD) {
+            auto utility_unit = Access_GetConstructionUtility(unit2->team, unit2->grid_x, unit2->grid_y);
 
-        if (unit1->grid_y > position.y) {
-            ++position.y;
-        }
-
-        if (unit1->GetUnitType() == SUBMARNE || unit1->GetUnitType() == CORVETTE) {
-            int32_t direction = 4;
-
-            while (direction >= 0) {
-                int32_t surface_type = Access_GetSurfaceType(position.x, position.y);
-
-                if (surface_type == SURFACE_TYPE_WATER || surface_type == SURFACE_TYPE_COAST) {
-                    break;
-                }
-
-                position.x = large_fp.ulx + (direction & 0x01);
-                position.y = large_fp.uly + ((direction & 0x02) ? 1 : 0);
-
-                --direction;
+            if (utility_unit) {
+                unit2 = utility_unit;
             }
         }
 
-        return position;
+        corner = Point(unit2->grid_x, unit2->grid_y);
+        is_large = (unit2->flags & BUILDING) != 0;
     }
 
-    if (unit2->GetUnitType() == CONSTRCT && unit2->GetOrder() == ORDER_BUILD) {
-        auto utility_unit = Access_GetConstructionUtility(unit2->team, unit2->grid_x, unit2->grid_y);
+    Point position(corner);
 
-        if (utility_unit) {
-            unit2 = utility_unit;
-        }
-    }
-
-    Point position(unit2->grid_x, unit2->grid_y);
-
-    if (unit2->flags & BUILDING) {
+    if (is_large) {
         if (unit1->grid_x > position.x) {
             ++position.x;
         }
@@ -6259,8 +6239,8 @@ Point UnitsManager_GetAttackPosition(UnitInfo* unit1, UnitInfo* unit2) {
                     break;
                 }
 
-                position.x = unit2->grid_x + (direction & 0x01);
-                position.y = unit2->grid_y + ((direction & 0x02) ? 1 : 0);
+                position.x = corner.x + (direction & 0x01);
+                position.y = corner.y + ((direction & 0x02) ? 1 : 0);
 
                 --direction;
             }

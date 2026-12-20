@@ -24,8 +24,9 @@ Test Plan 15 (`tools/aitest/specs/plan15/`, `1,023 / 1,024` games finished at `A
 
 ## Findings
 
-1. **`siege_turrets=1` (items 276, 222+194b): positive.** Beat `Auto` in both `p15_a_vs_auto` (`1.017`, K/L `1.033`, `+8.5%` turrets destroyed) and `p15_b_vs_turtle` (`1.237`, K/L `1.073`, `10.03` vs `9.55` turrets destroyed, `100%` survival).
-2. **`early_repair=1` (item 224): positive.** Highest K/L (`1.042`), highest final assets (`3237`), highest win% (`27%`), highest pts lead (`27%`), `-5.3%` lower losses (`1342` vs `1417`), `+9%` turrets destroyed in `p15_a_vs_auto`, and `0` safety-net triggers.
+1. **`siege_turrets=1` (items 276, 222+194b): no measurable difference** (+0.023 ± 0.081 against `Auto`, far inside
+   the noise; the leads below are hints, not results). Ahead of `Auto` in both `p15_a_vs_auto` (`1.017`, K/L `1.033`, `+8.5%` turrets destroyed) and `p15_b_vs_turtle` (`1.237`, K/L `1.073`, `10.03` vs `9.55` turrets destroyed, `100%` survival).
+2. **`early_repair=1` (item 224): no measurable difference** (+0.020 ± 0.083 against `Auto`). Highest K/L (`1.042`), highest final assets (`3237`), highest win% (`27%`), highest pts lead (`27%`), `-5.3%` lower losses (`1342` vs `1417`), `+9%` turrets destroyed in `p15_a_vs_auto`, and `0` safety-net triggers.
 3. **`local_force=1` (items 223+270): two bugs dragged `SetQ` down.**
    - `AiAttack_HasCoordinatedSuperiority` reused `HasLocalForceSuperiority()`, which returned `true` after the 6-turn gather timeout — letting weak waived attacks bypass `AiAttack_IsAttackProfitable` and trade poorly into turrets (`K/L` `0.935` vs `Auto`, `0.985` vs `Turtle`).
    - Shrinking `task_limit` in `AiPlayer::UpdatePriorityTasks` while holding attacks up to 6 turns doubled `attacks_held_gather` (`6.0 -> 11.8` vs Turtle, `3.7 -> 8.5` vs Rush) and cut total attacks launched by ~30%.
@@ -41,3 +42,24 @@ Test Plan 15 (`tools/aitest/specs/plan15/`, `1,023 / 1,024` games finished at `A
 ## Test Plan 16 (`tools/aitest/specs/plan16/`, 1,216 games)
 
 Confirms `SiegeRepair` (`siege_turrets=1, early_repair=1`), tests fixed `SetQv2`, re-tests `SetPv2`, and tests `SetPQ` combined across `Auto` (512), `Turtle` (256), `Air` (256), and `Rush` (192). All switches stay off by default pending Plan 16 results.
+
+## Review fixes (2026-12-20, `AI_VERSION` 33 -> 34, before Plan 16 ran again)
+
+A review of the Set P and Q code found these, fixed before Plan 16 was started again (its first run was stopped):
+
+- **Cost units:** the enemy model counted cost in build turns, the AI's own force (`TaskAttack::GetUnitValue`,
+  `AiPlayer::GetMilitaryValue`) in material (3 a turn for factory units, 2 for buildings, 1 for infantry). The
+  local-force checks compared the two, so an attack "outweighed" a defense at about 40% of its value, and the scaled
+  attack share (`ComputeScaledAttackShare`) almost never rose above its 600 floor (item 270 did nearly nothing). The
+  model now gives the defense (`AiLocalDefense::material_cost`) and the enemy force (`total_combat_material`) in
+  material; without a team the share scales with the strongest enemy team, not all of them together.
+- **Unknown defense:** `HasActualLocalSuperiority` counted a target with no known defense as outweighed, which let
+  groups skip the per-unit profit check against unscouted targets; it is false there now.
+- **`early_repair`:** the extra repair pass in `TaskAttack::BeginTurn` repeated what `TaskAttack::Execute`,
+  `TaskKillUnit::Execute` and `TaskSupportAttack` already do with the earlier threshold of `Task_IsRepairDue`; removed.
+  The cause of the `TaskMove` null-passenger crash was not found; the guards stay.
+- **`adaptive_strategy`:** goes through `AiPlayer::SetStrategy` (it skipped the greenhouse and minefield rolls), only
+  for teams on Auto and not for evolved strategies, and runs on turns divisible by N.
+- **Save and load:** the model held mobile units 25 turns past the team's own spotted-unit memory, and the time of the
+  last strategy check was not saved; the model is now exactly the saved spotted units, so a loaded game plays on the
+  same.

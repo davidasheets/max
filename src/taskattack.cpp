@@ -354,6 +354,9 @@ bool TaskAttack::IsSiegeAttack() {
     return cluster.turret_count >= 2;
 }
 
+/* local_force (items 223, 270): the group outweighs the known defense around its target by a quarter, both in material.
+ * Without any known defense there is nothing to outweigh: the units judge their targets one by one as usual.
+ */
 bool TaskAttack::HasActualLocalSuperiority() {
     if (!kill_unit_task || !kill_unit_task->GetSpottedUnit()) {
         return false;
@@ -361,11 +364,11 @@ bool TaskAttack::HasActualLocalSuperiority() {
 
     const Point pos = kill_unit_task->GetSpottedUnit()->GetLastPosition();
     const AiLocalDefense local_def = AiPlayer_Teams[m_team].GetEnemyModel().EvaluateLocalDefense(pos.x, pos.y, 10);
-    if (local_def.total_cost <= 0) {
-        return true;
+    if (local_def.material_cost <= 0) {
+        return false;
     }
 
-    return GetUnitValue() * 100 >= local_def.total_cost * 125;
+    return GetUnitValue() * 100 >= local_def.material_cost * 125;
 }
 
 bool TaskAttack::HasLocalForceSuperiority() {
@@ -383,7 +386,7 @@ bool TaskAttack::HasLocalForceSuperiority() {
         return true;
     }
 
-    return GetUnitValue() * 100 >= local_def.total_cost * 125;
+    return GetUnitValue() * 100 >= local_def.material_cost * 125;
 }
 
 void TaskAttack::BeginTurn() {
@@ -409,24 +412,6 @@ void TaskAttack::BeginTurn() {
     attack_zone_reached = false;
 
     if (secondary_targets.GetCount()) {
-        if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_EARLY_REPAIR, 0) != 0) {
-            std::vector<SmartPointer<UnitInfo>> to_repair;
-            for (auto it = secondary_targets.Begin(), it_end = secondary_targets.End(); it != it_end; ++it) {
-                for (auto it2 = (*it).GetUnits().Begin(), it2_end = (*it).GetUnits().End(); it2 != it2_end; ++it2) {
-                    UnitInfo* const u = it2->Get();
-                    if (u->speed > 0 && u->IsReadyForOrders(this) &&
-                        Task_IsRepairDue(u, leader == u || recon_unit == u)) {
-                        to_repair.emplace_back(u);
-                    }
-                }
-            }
-            for (auto& u : to_repair) {
-                u->RemoveTasks();
-                SmartPointer<Task> repair_task(new (std::nothrow) TaskRepair(u.Get()));
-                TaskManager.AppendTask(*repair_task);
-            }
-        }
-
         ChooseFirstTarget();
         UpdateReconUnit();
         EvaluateAttackReadiness();

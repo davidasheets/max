@@ -23,7 +23,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <unordered_set>
 
 namespace {
 
@@ -58,6 +57,19 @@ bool IsReconOrStealthCounterUnit(ResourceID unit_type) {
 
 bool IsCombatClass(AiEnemyClass cls) { return cls != AI_ENEMY_CLASS_ECONOMY; }
 
+/* material per build turn at normal speed, as UnitInfo_GetNormalRateBuildCost() counts it: a constructor uses 2 a turn,
+ * a training hall 1 and the factories 3; the attack census and the military value of the AI count units this way
+ */
+int32_t MaterialPerTurn(ResourceID unit_type, bool is_stationary) {
+    if (is_stationary) {
+        return 2;
+    }
+    if (unit_type == COMMANDO || unit_type == INFANTRY) {
+        return 1;
+    }
+    return 3;
+}
+
 struct SummaryAccum {
     AiEnemyTeamSummary summary{};
     float armed_cost{0.0f};
@@ -85,6 +97,8 @@ struct SummaryAccum {
         }
 
         summary.total_combat_cost += weight;
+        summary.total_combat_material +=
+            weight * static_cast<float>(MaterialPerTurn(obs.stats.unit_type, obs.stats.is_stationary));
         armor_weight_sum += weight;
         armor_sum += weight * static_cast<float>(obs.stats.armor);
 
@@ -303,32 +317,14 @@ void AiEnemyModel::RemoveSeenDestroyed(uint32_t unit_id) {
 }
 
 void AiEnemyModel::SyncFromSpotted(const std::vector<AiEnemyObservation>& spotted, int32_t current_turn) {
-    std::unordered_set<uint32_t> present_ids;
-    present_ids.reserve(spotted.size());
+    /* the model holds exactly the spotted units of the team: they are saved, and the team's own memory rules
+     * (AiPlayer::ForgetSpottedUnits) drop them, so a saved and loaded game sees the same model; units out of sight
+     * still fade by their last seen turn (ComputeDecay)
+     */
+    observations.clear();
 
     for (const AiEnemyObservation& obs : spotted) {
-        present_ids.insert(obs.unit_id);
         observations[obs.unit_id] = obs;
-    }
-
-    for (auto it = observations.begin(); it != observations.end();) {
-        if (present_ids.contains(it->first)) {
-            ++it;
-            continue;
-        }
-
-        if (it->second.stats.is_stationary) {
-            it = observations.erase(it);
-            continue;
-        }
-
-        it->second.visible = false;
-        if (current_turn - it->second.last_seen_turn > kMaxMemoryTurns) {
-            it = observations.erase(it);
-            continue;
-        }
-
-        ++it;
     }
 
     last_synced_turn = current_turn;
@@ -524,6 +520,7 @@ AiLocalDefense AiEnemyModel::EvaluateLocalDefense(int32_t x, int32_t y, int32_t 
         }
 
         def.turret_cost += cost;
+        def.material_cost += cost * MaterialPerTurn(t.unit_type, true);
         def.combat_power += static_cast<int32_t>(t.attack) * std::max<int32_t>(1, t.shots);
         ++def.turret_count;
         if (t.unit_type == ANTIAIR) {
@@ -557,6 +554,8 @@ AiLocalDefense AiEnemyModel::EvaluateLocalDefense(int32_t x, int32_t y, int32_t 
         const float power =
             static_cast<float>(obs.stats.attack) * static_cast<float>(std::max<int16_t>(1, obs.stats.shots));
         def.mobile_cost += static_cast<int32_t>(std::lround(cost * decay));
+        def.material_cost += static_cast<int32_t>(
+            std::lround(cost * decay * static_cast<float>(MaterialPerTurn(obs.stats.unit_type, false))));
         def.combat_power += static_cast<int32_t>(std::lround(power * decay));
         ++def.mobile_count;
     }
@@ -567,9 +566,17 @@ AiLocalDefense AiEnemyModel::EvaluateLocalDefense(int32_t x, int32_t y, int32_t 
 
 int32_t AiEnemyModel::GetEnemyMilitaryAndDefenseCost(uint16_t enemy_team) const {
     if (const AiEnemyTeamSummary* summary = GetEnemy(enemy_team)) {
-        return static_cast<int32_t>(std::lround(summary->total_combat_cost));
+        return static_cast<int32_t>(std::lround(summary->total_combat_material));
     }
-    return static_cast<int32_t>(std::lround(all_enemies.total_combat_cost));
+
+    /* no team given (or none seen of it): an attack goes against one team, so the strongest one known */
+    float strongest = 0.0f;
+
+    for (const auto& [team, summary] : per_enemy) {
+        strongest = std::max(strongest, summary.total_combat_material);
+    }
+
+    return static_cast<int32_t>(std::lround(strongest));
 }
 
 int32_t AiEnemyModel::ComputeScaledAttackShare(int32_t own_military_value, uint16_t enemy_team,

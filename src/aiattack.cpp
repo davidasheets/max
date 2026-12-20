@@ -614,8 +614,8 @@ static bool AiAttack_IsAttackable(const SpottedUnit& target) {
     return result;
 }
 
-// the cooldown of a target, which counts down by two each time it is read; it is kept on the target's unit, so a
-// record whose unit died out of sight has none
+// local_force (items 223, 270): the unit's attack group, past gathering, outweighs the known defense around its target
+// (TaskAttack::HasActualLocalSuperiority), so the unit attacks even where it would not alone
 static bool AiAttack_HasCoordinatedSuperiority(UnitInfo* unit) {
     if (!unit || Autoplay_GetSwitch(unit->team, AUTOPLAY_SWITCH_LOCAL_FORCE, 0) == 0) {
         return false;
@@ -628,6 +628,8 @@ static bool AiAttack_HasCoordinatedSuperiority(UnitInfo* unit) {
            attack_task->GetUnitValue() >= 48;
 }
 
+// the cooldown of a target, which counts down by two each time it is read; it is kept on the target's unit, so a
+// record whose unit died out of sight has none
 static int32_t AiAttack_TakeAttackTargetCooldown(const SpottedUnit& target) {
     UnitInfo* const unit = target.GetUnit();
     int32_t result = 0;

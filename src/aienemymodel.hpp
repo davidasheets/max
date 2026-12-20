@@ -117,7 +117,9 @@ struct AiTurretCluster {
 };
 
 struct AiLocalDefense {
+    /* in build turns; material_cost is total_cost in material, to compare with TaskAttack::GetUnitValue() */
     int32_t total_cost{0};
+    int32_t material_cost{0};
     int32_t turret_cost{0};
     int32_t mobile_cost{0};
     int32_t combat_power{0};
@@ -130,7 +132,11 @@ struct AiLocalDefense {
 
 struct AiEnemyTeamSummary {
     std::array<float, AI_ENEMY_CLASS_COUNT> class_cost{};
+    /* cost is counted in build turns; total_combat_material is the same total in material, the unit of the AI's own
+     * military value and attack values (TaskAttack::GetUnitValue(), AiPlayer::GetMilitaryValue())
+     */
     float total_combat_cost{0.0f};
+    float total_combat_material{0.0f};
     float stealth_land_cost{0.0f};
     float stealth_sea_cost{0.0f};
     float better_range_share{0.0f};
@@ -164,8 +170,6 @@ struct AiEnemyTeamSummary {
 [[nodiscard]] int32_t AiEnemyModel_GetGoldReserve(int32_t gold_resource_setting);
 
 class AiEnemyModel {
-    static constexpr int32_t kMaxMemoryTurns = 25;
-
     std::map<uint32_t, AiEnemyObservation> observations;
     std::vector<AiKnownTurret> turrets;
     std::map<uint16_t, AiEnemyTeamSummary> per_enemy;
@@ -195,7 +199,9 @@ public:
     [[nodiscard]] std::vector<uint32_t> FindBaseThreateningTurrets(
         const std::vector<AiGridPoint>& friendly_buildings, int32_t buffer_squares) const;
     [[nodiscard]] AiLocalDefense EvaluateLocalDefense(int32_t x, int32_t y, int32_t radius) const;
+    /* in material; for a team without a summary (PLAYER_TEAM_MAX) the strongest enemy team */
     [[nodiscard]] int32_t GetEnemyMilitaryAndDefenseCost(uint16_t enemy_team) const;
+    /* all three values in material: own military value, the result and \p local_defense_cost (material_cost) */
     [[nodiscard]] int32_t ComputeScaledAttackShare(int32_t own_military_value, uint16_t enemy_team,
                                                    int32_t local_defense_cost) const;
     [[nodiscard]] int32_t GetAirDefenseBoostPercent() const;

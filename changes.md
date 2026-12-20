@@ -887,22 +887,25 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     Item 299: `early_units` N (until turn N a team orders no combat unit while it has 4 plus one per 8 buildings,
     orders for base defense excepted) and `tower_upgrades` (gold buys range and attack of the towers the team has 2
     or more of first; 2 also radar scan), off by default; test plans 11 and 12 (`tools/aitest/specs/plan11`, 1 344
-    games; `plan12`, 768 games) measure them. Set P (items 218-221, 194a): `adaptive_counter` (damage-efficiency
-    counter-building from `AiEnemyModel`, seeding missing counters and capping pure AA against zero-air enemies),
-    `adaptive_strategy` N (mid-game strategy re-evaluation every N turns with hysteresis and map-kind awareness), and
-    `adaptive_upgrades` (enemy-answering research weights, breakpoint-aware Gold upgrades including fielded unit types,
-    and poor/medium-map Gold reserve), all off by default; test plan 14 (`tools/aitest/specs/plan14`, 1 024 games:
-    ablations vs Auto plus Turtle, Rush, Air and Naval) measured them (`docs/plans/set-p-results.md`: none beat Auto,
-    switches remain off; Set P v2 fixes incorporated into `AiEnemyModel`, `AiPlayer` and `TaskDefenseReserve` for
-    re-testing after Set Q). Set Q (items 276, 222+194b, 223+270, 224): `siege_turrets` (answer base-threatening
-    turrets, cluster-aware target ordering choosing AA first for air groups, stand-off siege weights, `SCANNER` +
-    `TaskSupportAttack` support), `local_force` (local defense evaluation, scaled attack force share, coordinated
-    superiority gating and flank approach offset), and `early_repair` (withdraw damaged mobile units at 45%/55% HP when
-    a repair facility or mobile repair unit exists), all off by default; test plan 15 (`tools/aitest/specs/plan15`,
-    1 024 games: ablations vs Auto plus Turtle, Air and Rush) measured them (`docs/plans/set-q-results.md`:
-    `siege_turrets` and `early_repair` both beat Auto; `local_force` bugs and a `TaskMove` null-passenger crash were
-    fixed). Test plan 16 (`tools/aitest/specs/plan16`, 1 216 games: `SiegeRepair`, `SetQv2`, `SetPv2`, `SetPQ` vs
-    Auto, Turtle, Air and Rush) confirms them before raising defaults.
+    games; `plan12`, 768 games) measure them. Set P (items 218-221, 194a) rests on an enemy army model of each
+    computer team (`AiEnemyModel`: the enemy units it has spotted by class, weighted by cost, fading while out of
+    sight, and the known turrets with their reach). Its switches: `adaptive_counter` (damage-efficiency
+    counter-building, seeding missing counters, capping pure AA against enemies without aircraft, more AA turrets
+    against heavy air), `adaptive_strategy` N (every N turns a team on Auto picks its military strategy again from the
+    model and the map, with hysteresis; strategies the player chose and the evolved ones stay), and
+    `adaptive_upgrades` (research weights that answer the enemy, breakpoint-aware gold upgrades including the unit
+    types a team fields 3 or more of, a small gold reserve on poor maps), all off by default; test plan 14
+    (`tools/aitest/specs/plan14`, 1 024 games, `docs/plans/set-p-results.md`) found none ahead of Auto. Set Q (items
+    276, 222+194b, 223+270, 224): `siege_turrets` (strike enemy turrets whose reach covers the team's buildings,
+    target turret clusters from outside their reach, AA turrets first for groups with aircraft, long-range units and
+    scanners for such attacks), `local_force` (an attack draws a force scaled to the strongest enemy and the known
+    defense at its target, both in material; it waits up to 3 turns to outweigh a fortified target by a quarter, and
+    once it does, its units attack together where they would not alone; units approach from two sides), and
+    `early_repair` (damaged units go for repair at 45%, valuable ones and leaders at 55% of their hits, when the team
+    has a depot, hangar, dock, barracks or repair unit for them), all off by default; test plan 15
+    (`tools/aitest/specs/plan15`, 1 024 games, `docs/plans/set-q-results.md`) found no arm measurably ahead of Auto.
+    Test plan 16 (`tools/aitest/specs/plan16`, 1 216 games: `SiegeRepair`, `SetQv2`, `SetPv2`, `SetPQ` against Auto,
+    Turtle, Air and Rush) measures them before any becomes a default.
   - `tools/aitest/strategy_by_map.py RESULTS...` (#193): how each strategy did on continent, mixed and island maps, by
     the strategy each team actually played (from the game logs), per game variant. Test plan 8
     (`tools/aitest/specs/plan8`) feeds it: every strategy against three Auto teams on all 24 maps, standard, rich and

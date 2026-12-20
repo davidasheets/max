@@ -86,7 +86,6 @@ class AiPlayer {
     AiEnemyModel enemy_model;
     uint32_t enemy_model_epoch{0};
     int32_t enemy_model_turn{-1};
-    int32_t last_strategy_eval_turn{0};
     bool cached_map_shape_valid{false};
     AiMapKind cached_map_kind{AI_MAP_KIND_CONTINENT};
     bool cached_map_has_water{false};

@@ -391,9 +391,8 @@ static int32_t AiPlayer_GetOriginalResearchTopic(uint16_t team) {
     return best_research_topic;
 }
 
-/* The topic with the fewest rated turns divided by its research weight (AI research, 100 is the original game, 0 is
- * never). The products are compared instead of the quotients, so that with the original weights (100, cost 0) the
- * choice is that of the original AI. Without any weight the original choice is kept.
+/* Set P: the combat values of a unit type for the enemy model; cost is in build turns (the model converts it to
+ * material where it compares with the AI's own values)
  */
 static AiUnitCombatStats AiPlayer_FillCombatStats(ResourceID unit_type, UnitValues* values, bool is_stationary) {
     AiUnitCombatStats stats;
@@ -414,6 +413,10 @@ static AiUnitCombatStats AiPlayer_FillCombatStats(ResourceID unit_type, UnitValu
     return stats;
 }
 
+/* The topic with the fewest rated turns divided by its research weight (AI research, 100 is the original game, 0 is
+ * never). The products are compared instead of the quotients, so that with the original weights (100, cost 0) the
+ * choice is that of the original AI. Without any weight the original choice is kept.
+ */
 static int32_t AiPlayer_GetWeightedResearchTopic(uint16_t team) {
     int32_t best_research_topic = -1;
     int64_t best_turns = 0;
@@ -2171,9 +2174,10 @@ void AiPlayer::BeginTurn() {
 
         ForgetSpottedUnits();
 
+        /* every adapt_period turns by the turn number, so a loaded game keeps the same turns */
         if (const int32_t adapt_period = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_ADAPTIVE_STRATEGY, 0);
             adapt_period > 0 && !need_init && GameManager_TurnCounter >= adapt_period &&
-            (GameManager_TurnCounter - last_strategy_eval_turn) >= adapt_period) {
+            GameManager_TurnCounter % adapt_period == 0) {
             ReevaluateStrategy();
         }
 
@@ -2949,7 +2953,6 @@ void AiPlayer::Init(uint16_t team) {
     enemy_model.Reset();
     enemy_model_epoch = 0;
     enemy_model_turn = -1;
-    last_strategy_eval_turn = 0;
     cached_map_shape_valid = false;
     best_upgrade_breakpoint = 100;
     ChangeRecords();
@@ -4702,7 +4705,6 @@ void AiPlayer::FileLoad(SmartFileReader& file) {
     enemy_model.Reset();
     enemy_model_epoch = 0;
     enemy_model_turn = -1;
-    last_strategy_eval_turn = 0;
     cached_map_shape_valid = false;
     best_upgrade_breakpoint = 100;
     ChangeRecords();
@@ -4761,9 +4763,8 @@ static bool AiPlayer_CanUpgradeAttribute(uint16_t team, ResourceID unit_type, in
     return true;
 }
 
-/* Considers the upgrade of one build order. An upgrade wins when its cost divided by its research weight (AI research,
- * 100 is the original game, 0 is never) is lower than that of the best one so far times \p factor; the products are
- * compared, so with the original weights the choice is that of the original AI, which compared the plain costs.
+/* Set P (item 218): rebuilds the enemy model from the team's spotted units, once a turn and after every change of the
+ * records
  */
 void AiPlayer::SyncEnemyModel() {
     if (enemy_model_epoch == records_epoch && enemy_model_turn == GameManager_TurnCounter) {
@@ -4842,26 +4843,32 @@ void AiPlayer::EnsureMapShapeCached() {
     cached_map_shape_valid = true;
 }
 
+/* Set P (item 220, test switch adaptive_strategy): picks the military strategy again from the enemy model and the map.
+ * Only a team on Auto: a strategy the player chose stays, and so does an evolved one (its profile goes with it).
+ */
 void AiPlayer::ReevaluateStrategy() {
-    if (AiStyle_GetStyle(player_team) != AI_STYLE_NONE || AiDifficulty_GetLevel(player_team) < OPPONENT_TYPE_AVERAGE) {
+    if (AiStyle_GetStyle(player_team) != AI_STYLE_NONE || AiDifficulty_GetLevel(player_team) < OPPONENT_TYPE_AVERAGE ||
+        Ai_GetChosenStrategy(player_team) != AI_STRATEGY_RANDOM || AiCommander_IsEvolvedStrategy(strategy)) {
         return;
     }
 
-    last_strategy_eval_turn = GameManager_TurnCounter;
     EnsureMapShapeCached();
     SyncEnemyModel();
 
     const int32_t recommended = enemy_model.RecommendStrategy(strategy, cached_map_kind, cached_map_has_water);
+
     if (recommended != strategy) {
-        const int32_t prev = strategy;
-        strategy = static_cast<uint8_t>(recommended);
-        InitWeightTables();
-        UpdateWeightTables();
-        SDL_Log("AI adapt: team %i switches strategy %i -> %i at turn %i.", player_team + 1, prev, strategy,
+        SDL_Log("AI adapt: team %i switches strategy %i -> %i at turn %i.", player_team + 1, strategy, recommended,
                 GameManager_TurnCounter);
+
+        SetStrategy(recommended);
     }
 }
 
+/* Considers the upgrade of one build order. An upgrade wins when its cost divided by its research weight (AI research,
+ * 100 is the original game, 0 is never) is lower than that of the best one so far times \p factor; the products are
+ * compared, so with the original weights the choice is that of the original AI, which compared the plain costs.
+ */
 void AiPlayer::ConsiderUpgrade(const BuildOrder& order, int32_t factor, int32_t& best_weight) {
     int64_t weight = AiResearch_Get(player_team, order.primary_attribute);
 

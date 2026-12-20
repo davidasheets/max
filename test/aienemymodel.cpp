@@ -117,14 +117,20 @@ TEST(AiEnemyModelTest, TracksDecayPruningTurretsAndSeenDestroyed) {
     EXPECT_FLOAT_EQ(model.GetEnemy(1)->total_combat_cost, 24.0f);
     EXPECT_FLOAT_EQ(model.GetEnemy(2)->total_combat_cost, 12.0f);
 
-    // Mobile unit leaves sight and decays; stationary turret kept while in spotted list
-    std::vector<AiEnemyObservation> later_spotted{spotted[1]};
+    // Material: mobile units 3 a build turn, stationary 2
+    EXPECT_FLOAT_EQ(model.GetAllEnemies().total_combat_material, 12.0f * 3 + 12.0f * 2 + 12.0f * 2);
+    EXPECT_EQ(model.GetEnemyMilitaryAndDefenseCost(1), 12 * 3 + 12 * 2);
+    EXPECT_EQ(model.GetEnemyMilitaryAndDefenseCost(PLAYER_TEAM_MAX), 12 * 3 + 12 * 2);  // the strongest team
+
+    // Mobile unit out of sight but still spotted (remembered by the team) decays
+    std::vector<AiEnemyObservation> later_spotted{MakeObs(1, 1, TankStats(), 10, 10, 5, false), spotted[1]};
     model.SyncFromSpotted(later_spotted, 15);
-    EXPECT_EQ(model.GetObservationCount(), 2u);  // AA turret dropped when absent from spotted, tank retained
+    EXPECT_EQ(model.GetObservationCount(), 2u);  // AA turret dropped when absent from spotted
     EXPECT_LT(model.GetEnemy(1)->class_cost[AI_ENEMY_CLASS_LAND_HEAVY], 12.0f);
     EXPECT_GT(model.GetEnemy(1)->class_cost[AI_ENEMY_CLASS_LAND_HEAVY], 0.0f);
 
-    // Pruned past 25 turns hidden
+    // Forgotten by the team (gone from the spotted list): gone from the model
+    later_spotted.erase(later_spotted.begin());
     model.SyncFromSpotted(later_spotted, 31);
     EXPECT_EQ(model.GetObservationCount(), 1u);
 
@@ -343,9 +349,10 @@ TEST(AiEnemyModelTest, EvaluateLocalDefenseAndScaledAttackShare) {
     EXPECT_EQ(def.turret_cost, 12 + 18);
     EXPECT_EQ(def.mobile_cost, 12 + 12);
     EXPECT_EQ(def.total_cost, 54);
+    EXPECT_EQ(def.material_cost, (12 + 18) * 2 + (12 + 12) * 3);
     EXPECT_EQ(def.max_ground_range, 9);
 
-    EXPECT_EQ(model.GetEnemyMilitaryAndDefenseCost(1), 12 + 18 + 12 + 12);
+    EXPECT_EQ(model.GetEnemyMilitaryAndDefenseCost(1), (12 + 18) * 2 + (12 + 12) * 3);
     // Floor is 600; large local defense scales above 600 when own_military_value allows
     EXPECT_EQ(model.ComputeScaledAttackShare(1000, 1, 50), 600);
     EXPECT_EQ(model.ComputeScaledAttackShare(2000, 1, 600), 900);

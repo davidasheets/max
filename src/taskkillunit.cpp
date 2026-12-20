@@ -640,7 +640,7 @@ bool TaskKillUnit::IsAttackShareLeft() {
         const int32_t share =
             std::max(AiPlayer_Teams[m_team].GetAttackValueShare(),
                      model.ComputeScaledAttackShare(AiPlayer_Teams[m_team].GetMilitaryValue(),
-                                                    spotted_unit->GetUnitTeam(), local_def.total_cost));
+                                                    spotted_unit->GetUnitTeam(), local_def.material_cost));
         return attack->GetUnitValue() < share;
     }
 

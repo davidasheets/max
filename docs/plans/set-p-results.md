@@ -46,3 +46,6 @@ Verdict: keep all three Set P switches off by default. `AiEnemyModel` (item 218)
 - **`AiPlayer::ChooseUpgrade`:** raised tracked-unit extra scan threshold from `count >= 2` to `count >= 3`.
 
 Plan to re-test Set P v2 after Set Q's Test Plan 15 results are reviewed.
+
+Review fixes of 2026-12-20 (`AI_VERSION` 34) that also touch Set P (model memory, `adaptive_strategy` only for Auto
+teams through `SetStrategy`, costs in material): `docs/plans/set-q-results.md`, "Review fixes".
