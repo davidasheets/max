@@ -24,6 +24,7 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <cmath>
 #include <vector>
 
 #include "access.hpp"
@@ -609,9 +610,16 @@ void TaskDefenseReserve::UpdateThreats() {
         }
     }
 
-    const int32_t air_boost = (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_ADAPTIVE_COUNTER, 0) != 0)
-                                  ? AiPlayer_Teams[m_team].GetEnemyModel().GetAirDefenseBoostPercent()
-                                  : 100;
+    const int32_t counter_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_ADAPTIVE_COUNTER, 0);
+    int32_t air_boost = 100;
+    if (counter_mode == 1) {
+        air_boost = AiPlayer_Teams[m_team].GetEnemyModel().GetAirDefenseBoostPercent();
+    } else if (counter_mode >= 2) {
+        const AiEnemyModel& model = AiPlayer_Teams[m_team].GetEnemyModel();
+        const float air_share = model.GetAllEnemies().ClassShare(AI_ENEMY_CLASS_AIR);
+        const float conf = model.GetIntelConfidence(PLAYER_TEAM_MAX);
+        air_boost = std::clamp(100 + static_cast<int32_t>(std::lround(air_share * conf * 250.0f)), 100, 220);
+    }
     for (auto& defense_area : areas) {
         if (air_boost != 100) {
             defense_area.threat_air = (defense_area.threat_air * air_boost) / 100;

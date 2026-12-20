@@ -194,3 +194,55 @@ TEST(AiExchangeTest, EmptyForcesProduceFiniteDefinedValues) {
     EXPECT_FLOAT_EQ(AiExchange_MarginalValue(tanks, {}, TankStats(), true, params), 0.0f);
     EXPECT_FLOAT_EQ(AiExchange_UpgradeValue({}, tanks, TANK, RESEARCH_TOPIC_ATTACK, 1, 10), 0.0f);
 }
+
+TEST(AiExchangeTest, CounterMultipliersShrinkWithConfidenceAndLeaveUnarmedNeutral) {
+    const std::vector<AiForceEntry> own{{TankStats(), 4.0f}, {FighterStats(), 1.0f}};
+    const std::vector<AiForceEntry> air_enemy{{BomberStats(), 6.0f}, {FighterStats(), 4.0f}};
+    const AiUnitCombatStats scanner = MakeStats(SCANNER, 0, 0, 0, 4, 16, 8, 9, 10);
+    const std::vector<AiUnitCombatStats> cands{FighterStats(), TankStats(), scanner};
+
+    const std::vector<int32_t> full_c = AiExchange_ComputeCounterMultipliers(own, air_enemy, cands, 1.0f);
+    const std::vector<int32_t> half_c = AiExchange_ComputeCounterMultipliers(own, air_enemy, cands, 0.5f);
+    const std::vector<int32_t> zero_c = AiExchange_ComputeCounterMultipliers(own, air_enemy, cands, 0.0f);
+
+    ASSERT_EQ(full_c.size(), 3u);
+    EXPECT_EQ(full_c[2], 100);
+    EXPECT_EQ(half_c[2], 100);
+    EXPECT_EQ(zero_c[0], 100);
+    EXPECT_EQ(zero_c[1], 100);
+    EXPECT_GT(full_c[0], full_c[1]);
+    EXPECT_LT(std::abs(half_c[0] - 100), std::abs(full_c[0] - 100));
+    EXPECT_GE(full_c[1], 70);
+    EXPECT_LE(full_c[0], 175);
+}
+
+TEST(AiExchangeTest, UpgradeMultipliersProtectUnmodeledTopicsAndRankBreakpoints) {
+    const std::vector<AiForceEntry> own{{TankStats(), 6.0f}, {MakeStats(RADAR, 0, 0, 0, 6, 30, 0, 14, 12, true), 2.0f}};
+    const std::vector<AiForceEntry> enemy{{TankStats(), 6.0f}};
+
+    const std::vector<AiUpgradeCandidate> cands{
+        {TANK, RESEARCH_TOPIC_SHOTS, 1, 10},
+        {TANK, RESEARCH_TOPIC_ATTACK, 1, 10},
+        {TANK, RESEARCH_TOPIC_SPEED, 1, 10},
+        {RADAR, RESEARCH_TOPIC_SCAN, 1, 10},
+        {BOMBER, RESEARCH_TOPIC_ATTACK, 1, 10},  // unfielded
+    };
+
+    const std::vector<int32_t> mults = AiExchange_ComputeUpgradeMultipliers(own, enemy, cands, 1.0f);
+    ASSERT_EQ(mults.size(), 5u);
+    EXPECT_GT(mults[0], mults[1]);  // shots > attack
+    EXPECT_EQ(mults[2], 100);       // speed unmodeled
+    EXPECT_EQ(mults[3], 100);       // radar scan >= range
+    EXPECT_EQ(mults[4], 100);       // unfielded unit type
+}
+
+TEST(AiExchangeTest, ResearchMultipliersLeaveSpeedAndCostNeutral) {
+    const std::vector<AiForceEntry> own{{TankStats(), 5.0f}, {ArtilleryStats(), 4.0f}};
+    const std::vector<AiForceEntry> enemy{{GunTurretStats(), 6.0f}};
+
+    const auto mults = AiExchange_ComputeResearchMultipliers(own, enemy, 1.0f);
+    EXPECT_EQ(mults[RESEARCH_TOPIC_SPEED], 100);
+    EXPECT_EQ(mults[RESEARCH_TOPIC_COST], 100);
+    EXPECT_GE(mults[RESEARCH_TOPIC_SHOTS], 100);
+    EXPECT_LE(mults[RESEARCH_TOPIC_SHOTS], 175);
+}

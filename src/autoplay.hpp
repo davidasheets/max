@@ -100,11 +100,11 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_EARLY_UNITS,
     /* item 299: gold buys range and attack of the team's towers first, 2 also radar scan (0 off) */
     AUTOPLAY_SWITCH_TOWER_UPGRADES,
-    /* Set P (items 218-219): damage-efficiency counter-building from AiEnemyModel (0 off) */
+    /* Set P (items 218-219) / AL (item 302): counter-building (1 = Set P damage-efficiency, 2 = exchange value) */
     AUTOPLAY_SWITCH_ADAPTIVE_COUNTER,
     /* Set P (item 220): mid-game strategy re-evaluation every N turns from AiEnemyModel (0 off) */
     AUTOPLAY_SWITCH_ADAPTIVE_STRATEGY,
-    /* Set P (items 221, 194a): enemy-answering research weights and breakpoint-aware upgrades (0 off) */
+    /* Set P (items 221, 194a) / AL (item 302): research & upgrades (1 = Set P breakpoints, 2 = exchange value) */
     AUTOPLAY_SWITCH_ADAPTIVE_UPGRADES,
     /* Set Q (items 276, 222, 194b): answer base-threatening turrets and coordinate siege attacks (0 off) */
     AUTOPLAY_SWITCH_SIEGE_TURRETS,

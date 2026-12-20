@@ -93,6 +93,8 @@ class AiPlayer {
     AiMapKind cached_map_kind{AI_MAP_KIND_CONTINENT};
     bool cached_map_has_water{false};
     int32_t best_upgrade_breakpoint{100};
+    std::map<uint32_t, int32_t> upgrade_exchange_mults;
+    bool upgrade_exchange_active{false};
 
     std::vector<BaseCircle> own_bases;
     std::vector<BaseCircle> enemy_bases;

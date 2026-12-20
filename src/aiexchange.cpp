@@ -361,3 +361,193 @@ float AiExchange_UpgradeValue(const std::vector<AiForceEntry>& a, const std::vec
     const float e_after = AiExchange_Value(a_up, b_scaled, a_has_spotter, params);
     return (e_after - e_before) / static_cast<float>(gold_cost);
 }
+
+namespace {
+
+int32_t ShrinkMultiplier(float ratio, float confidence) {
+    const int32_t raw = std::clamp(static_cast<int32_t>(std::lround(100.0f * ratio)), 70, 175);
+    const float c = std::clamp(confidence, 0.0f, 1.0f);
+    return static_cast<int32_t>(std::lround(100.0f + c * static_cast<float>(raw - 100)));
+}
+
+bool HasScanLimitedEntry(const std::vector<AiForceEntry>& force, ResourceID unit_type) {
+    for (const AiForceEntry& entry : force) {
+        if (entry.stats.unit_type == unit_type && entry.count > 0.0f && entry.stats.scan < entry.stats.range) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool HasFieldedEntry(const std::vector<AiForceEntry>& force, ResourceID unit_type) {
+    for (const AiForceEntry& entry : force) {
+        if (entry.stats.unit_type == unit_type && entry.count > 0.0f) {
+            return true;
+        }
+    }
+    return false;
+}
+
+}  // namespace
+
+std::vector<int32_t> AiExchange_ComputeCounterMultipliers(const std::vector<AiForceEntry>& own,
+                                                          const std::vector<AiForceEntry>& enemy_mix,
+                                                          const std::vector<AiUnitCombatStats>& candidates,
+                                                          float confidence, bool a_has_spotter,
+                                                          const AiExchangeParams& params) {
+    std::vector<int32_t> mults(candidates.size(), 100);
+    if (candidates.empty() || enemy_mix.empty() || confidence <= 0.0f) {
+        return mults;
+    }
+
+    std::vector<float> scores(candidates.size(), 0.0f);
+    std::vector<bool> is_armed(candidates.size(), false);
+    float sum = 0.0f;
+    int32_t armed_count = 0;
+
+    for (size_t k = 0; k < candidates.size(); ++k) {
+        if (candidates[k].attack <= 0 || candidates[k].shots <= 0) {
+            continue;
+        }
+        is_armed[k] = true;
+        scores[k] = std::max(0.0f, AiExchange_MarginalValue(own, enemy_mix, candidates[k], a_has_spotter, params));
+        sum += scores[k];
+        ++armed_count;
+    }
+
+    if (armed_count == 0) {
+        return mults;
+    }
+    const float mean = sum / static_cast<float>(armed_count);
+    if (mean <= 1e-6f) {
+        return mults;
+    }
+
+    for (size_t k = 0; k < candidates.size(); ++k) {
+        if (is_armed[k]) {
+            mults[k] = ShrinkMultiplier(scores[k] / mean, confidence);
+        }
+    }
+
+    return mults;
+}
+
+std::vector<int32_t> AiExchange_ComputeUpgradeMultipliers(const std::vector<AiForceEntry>& own_all,
+                                                          const std::vector<AiForceEntry>& enemy_mix,
+                                                          const std::vector<AiUpgradeCandidate>& candidates,
+                                                          float confidence, const AiExchangeParams& params) {
+    std::vector<int32_t> mults(candidates.size(), 100);
+    if (candidates.empty() || own_all.empty() || enemy_mix.empty() || confidence <= 0.0f) {
+        return mults;
+    }
+
+    std::vector<float> scores(candidates.size(), 0.0f);
+    std::vector<bool> modeled(candidates.size(), false);
+    float sum = 0.0f;
+    int32_t modeled_count = 0;
+
+    for (size_t k = 0; k < candidates.size(); ++k) {
+        const AiUpgradeCandidate& cand = candidates[k];
+        if (!IsModeledUpgradeTopic(cand.research_topic) || !HasFieldedEntry(own_all, cand.unit_type)) {
+            continue;
+        }
+        if (cand.research_topic == RESEARCH_TOPIC_SCAN && !HasScanLimitedEntry(own_all, cand.unit_type)) {
+            continue;
+        }
+        modeled[k] = true;
+        const bool has_spotter = (cand.research_topic != RESEARCH_TOPIC_SCAN);
+        scores[k] = std::max(0.0f, AiExchange_UpgradeValue(own_all, enemy_mix, cand.unit_type, cand.research_topic,
+                                                           cand.step, cand.gold_cost, has_spotter, params));
+        sum += scores[k];
+        ++modeled_count;
+    }
+
+    if (modeled_count == 0) {
+        return mults;
+    }
+    const float mean = sum / static_cast<float>(modeled_count);
+    if (mean <= 1e-7f) {
+        return mults;
+    }
+
+    for (size_t k = 0; k < candidates.size(); ++k) {
+        if (modeled[k]) {
+            mults[k] = ShrinkMultiplier(scores[k] / mean, confidence);
+        }
+    }
+
+    return mults;
+}
+
+std::array<int32_t, RESEARCH_TOPIC_COUNT> AiExchange_ComputeResearchMultipliers(
+    const std::vector<AiForceEntry>& own_all, const std::vector<AiForceEntry>& enemy_mix, float confidence,
+    const AiExchangeParams& params) {
+    std::array<int32_t, RESEARCH_TOPIC_COUNT> mults{};
+    mults.fill(100);
+
+    if (own_all.empty() || enemy_mix.empty() || confidence <= 0.0f) {
+        return mults;
+    }
+
+    std::map<ResourceID, float> type_counts;
+    for (const AiForceEntry& entry : own_all) {
+        if (entry.count > 0.0f) {
+            type_counts[entry.stats.unit_type] += entry.count;
+        }
+    }
+
+    std::vector<ResourceID> eligible_types;
+    for (const auto& [type, cnt] : type_counts) {
+        if (cnt >= 3.0f) {
+            eligible_types.push_back(type);
+        }
+    }
+    if (eligible_types.empty()) {
+        return mults;
+    }
+
+    static constexpr int32_t kTopics[] = {RESEARCH_TOPIC_ATTACK, RESEARCH_TOPIC_SHOTS, RESEARCH_TOPIC_RANGE,
+                                          RESEARCH_TOPIC_ARMOR,  RESEARCH_TOPIC_HITS,  RESEARCH_TOPIC_SCAN};
+    std::array<float, RESEARCH_TOPIC_COUNT> scores{};
+    std::array<bool, RESEARCH_TOPIC_COUNT> modeled{};
+    float sum = 0.0f;
+    int32_t modeled_count = 0;
+
+    for (const int32_t topic : kTopics) {
+        float topic_score = 0.0f;
+        bool any_type = false;
+        const bool has_spotter = (topic != RESEARCH_TOPIC_SCAN);
+
+        for (const ResourceID type : eligible_types) {
+            if (topic == RESEARCH_TOPIC_SCAN && !HasScanLimitedEntry(own_all, type)) {
+                continue;
+            }
+            any_type = true;
+            topic_score +=
+                std::max(0.0f, AiExchange_UpgradeValue(own_all, enemy_mix, type, topic, 1, 1, has_spotter, params));
+        }
+
+        if (any_type) {
+            modeled[topic] = true;
+            scores[topic] = topic_score;
+            sum += topic_score;
+            ++modeled_count;
+        }
+    }
+
+    if (modeled_count == 0) {
+        return mults;
+    }
+    const float mean = sum / static_cast<float>(modeled_count);
+    if (mean <= 1e-7f) {
+        return mults;
+    }
+
+    for (const int32_t topic : kTopics) {
+        if (modeled[topic]) {
+            mults[topic] = ShrinkMultiplier(scores[topic] / mean, confidence);
+        }
+    }
+
+    return mults;
+}
