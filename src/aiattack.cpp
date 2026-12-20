@@ -30,6 +30,7 @@
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "aitargeting.hpp"
+#include "autoplay.hpp"
 #include "game_manager.hpp"
 #include "randomizer.hpp"
 #include "resource_manager.hpp"
@@ -615,6 +616,18 @@ static bool AiAttack_IsAttackable(const SpottedUnit& target) {
 
 // the cooldown of a target, which counts down by two each time it is read; it is kept on the target's unit, so a
 // record whose unit died out of sight has none
+static bool AiAttack_HasCoordinatedSuperiority(UnitInfo* unit) {
+    if (!unit || Autoplay_GetSwitch(unit->team, AUTOPLAY_SWITCH_LOCAL_FORCE, 0) == 0) {
+        return false;
+    }
+
+    TaskKillUnit* const kill_task = dynamic_cast<TaskKillUnit*>(unit->GetTask());
+    TaskAttack* const attack_task = kill_task ? dynamic_cast<TaskAttack*>(kill_task->GetParent()) : nullptr;
+
+    return attack_task && attack_task->IsExecutionPhase() && attack_task->HasLocalForceSuperiority() &&
+           attack_task->GetUnitValue() >= 36;
+}
+
 static int32_t AiAttack_TakeAttackTargetCooldown(const SpottedUnit& target) {
     UnitInfo* const unit = target.GetUnit();
     int32_t result = 0;
@@ -886,6 +899,7 @@ bool AiAttack_EvaluateAttack(UnitInfo* unit, bool mode) {
 
                                         if (!AiAttack_IsAttackProfitable(unit, *spotted_unit, damage_potential,
                                                                          CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE, false) &&
+                                            !AiAttack_HasCoordinatedSuperiority(unit) &&
                                             !AiAttack_DecideDesperationAttack(unit, *spotted_unit)) {
                                             if (Task_RetreatIfNecessary(nullptr, unit,
                                                                         Ai_DetermineCautionLevel(unit))) {
@@ -1091,6 +1105,7 @@ bool AiAttack_EvaluateAssault(UnitInfo* unit, Task* task,
                                 if ((spotted_unit->GetValues()->GetAttribute(ATTRIB_TURNS) <
                                          unit_values->GetAttribute(ATTRIB_TURNS) ||
                                      attack_potential < spotted_unit->GetHits()) &&
+                                    !AiAttack_HasCoordinatedSuperiority(unit) &&
                                     !AiAttack_DecideDesperationAttack(unit, *spotted_unit) &&
                                     !AiAttack_IsAttackProfitable(unit, *spotted_unit, projected_damage, caution_level,
                                                                  false)) {

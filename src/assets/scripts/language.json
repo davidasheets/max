@@ -1250,7 +1250,7 @@
 			"ru-RU": "Да: сырье может поступать к строителю во время работы и забираться у него, он оставляет себе нужное для завершения."
 		},
 		"de30": {
-			"en-US": "Hit clearing bulldozers",
+			"en-US": "Hit units on large sites",
 			"fr-FR": "Attaquer bulldozers déblayant",
 			"de-DE": "Räumende Bulldozer treffen",
 			"it-IT": "Colpire bulldozer sgombero",
@@ -1258,7 +1258,7 @@
 			"ru-RU": "Бить расчищающих"
 		},
 		"de31": {
-			"en-US": "Yes: a bulldozer clearing large debris can be attacked on any square of the pile, as a constructor building a large building. No: as in the original, on the corner square of the pile only.",
+			"en-US": "Yes: units working on a 2x2 site (a bulldozer clearing large debris or a constructor on a large building) can be attacked on any square of the site. No: as in the original, only a constructor building a large building, not clearing bulldozers or waiting constructors.",
 			"fr-FR": "Oui : un bulldozer qui déblaie de gros débris peut être attaqué sur n'importe quelle case du tas, comme un constructeur qui bâtit un grand bâtiment. Non : comme dans l'original, sur la case d'angle du tas seulement.",
 			"de-DE": "Ja: Ein Bulldozer, der große Trümmer räumt, kann auf jedem Feld des Haufens angegriffen werden, wie ein Konstrukteur, der ein großes Gebäude baut. Nein: wie im Original nur auf dem Eckfeld des Haufens.",
 			"it-IT": "Sì: un bulldozer che sgombera grandi detriti può essere attaccato su qualsiasi casella del cumulo, come un costruttore che edifica un grande edificio. No: come nell'originale, solo sulla casella d'angolo del cumulo.",

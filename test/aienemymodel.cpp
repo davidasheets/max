@@ -167,12 +167,12 @@ TEST(AiEnemyModelTest, CounterMultipliersFavorAirDefenseVsAirAndCapVsGround) {
     EXPECT_NE(std::find(air_seeds.begin(), air_seeds.end(), FIGHTER), air_seeds.end());
     EXPECT_NE(std::find(air_seeds.begin(), air_seeds.end(), SP_FLAK), air_seeds.end());
 
-    // Zero-air enemy caps pure AA at 40%
+    // Zero-air enemy caps pure AA at 60%
     AiEnemyModel ground_enemy;
     ground_enemy.SyncFromSpotted({MakeObs(1, 1, TankStats(), 10, 10, 10), MakeObs(2, 1, TankStats(), 11, 10, 10)}, 10);
     const auto ground_mults = ground_enemy.ComputeCounterMultipliers(candidates);
-    EXPECT_EQ(ground_mults[1], 40);
-    EXPECT_EQ(ground_mults[2], 40);
+    EXPECT_EQ(ground_mults[1], 60);
+    EXPECT_EQ(ground_mults[2], 60);
 }
 
 TEST(AiEnemyModelTest, CounterMultipliersHandleTurretsAaAndStealth) {
@@ -206,7 +206,7 @@ TEST(AiEnemyModelTest, RecommendStrategyRespectsMapEnemyAndHysteresis) {
     EXPECT_EQ(small.RecommendStrategy(AI_STRATEGY_COMBINED_ARMS, AI_MAP_KIND_CONTINENT, true),
               AI_STRATEGY_COMBINED_ARMS);
 
-    // Ground/turrets with no AA -> recommends AIR
+    // Ground/turrets with no AA (>= 36 cost) -> recommends AIR
     AiEnemyModel no_aa;
     no_aa.SyncFromSpotted({MakeObs(1, 1, GunTurretStats(), 10, 10, 20), MakeObs(2, 1, AntiMsslStats(), 11, 10, 20),
                            MakeObs(3, 1, TankStats(), 12, 10, 20)},
@@ -221,6 +221,23 @@ TEST(AiEnemyModelTest, RecommendStrategyRespectsMapEnemyAndHysteresis) {
          MakeObs(5, 1, AntiMsslStats(), 14, 10, 25)},
         25);
     EXPECT_EQ(aa_turtle.RecommendStrategy(AI_STRATEGY_AIR, AI_MAP_KIND_CONTINENT, false), AI_STRATEGY_MISSILES);
+
+    // Fortress / Vanguard on ISLANDS do NOT blindly switch to SEA without a heavy naval enemy
+    AiEnemyModel land_on_island;
+    land_on_island.SyncFromSpotted(
+        {MakeObs(1, 1, TankStats(), 10, 10, 25), MakeObs(2, 1, TankStats(), 11, 10, 25),
+         MakeObs(3, 1, TankStats(), 12, 10, 25), MakeObs(4, 1, TankStats(), 13, 10, 25)},
+        25);
+    EXPECT_NE(land_on_island.RecommendStrategy(AI_STRATEGY_FORTRESS, AI_MAP_KIND_ISLANDS, true), AI_STRATEGY_SEA);
+    EXPECT_NE(land_on_island.RecommendStrategy(AI_STRATEGY_VANGUARD, AI_MAP_KIND_ISLANDS, true), AI_STRATEGY_SEA);
+
+    // Heavy Air does NOT trigger a switch into FAST_ATTACK
+    AiEnemyModel air_swarm;
+    air_swarm.SyncFromSpotted(
+        {MakeObs(1, 1, BomberStats(), 10, 10, 25), MakeObs(2, 1, FighterStats(), 11, 10, 25),
+         MakeObs(3, 1, GunTurretStats(), 12, 10, 25)},
+        25);
+    EXPECT_NE(air_swarm.RecommendStrategy(AI_STRATEGY_MISSILES, AI_MAP_KIND_CONTINENT, false), AI_STRATEGY_FAST_ATTACK);
 
     // Sea map with naval enemy -> picks SEA; landlocked map -> never SEA
     AiEnemyModel naval;
@@ -239,12 +256,21 @@ TEST(AiEnemyModelTest, ResearchAndUpgradeBreakpointsAndGoldReserve) {
     AiEnemyObservation commando = MakeObs(2, 1, CommandoStats(), 12, 10, 30);
     model.SyncFromSpotted({turret, commando}, 30);
 
-    // Research weights respond to deficits & stealth
-    EXPECT_GE(model.GetResearchWeightPercent(RESEARCH_TOPIC_RANGE, 8, 14, 8, 30), 200);
-    EXPECT_GE(model.GetResearchWeightPercent(RESEARCH_TOPIC_SCAN, 8, 14, 8, 30), 165);
-    EXPECT_GE(model.GetResearchWeightPercent(RESEARCH_TOPIC_ATTACK, 8, 9, 8, 30), 185);
-    EXPECT_GE(model.GetResearchWeightPercent(RESEARCH_TOPIC_ARMOR, 8, 14, 8, 30), 185);
-    EXPECT_EQ(model.GetResearchWeightPercent(RESEARCH_TOPIC_SHOTS, 8, 14, 8, 30), 150);
+    // Research weights respond to deficits & stealth with bounded multipliers (<= 170)
+    EXPECT_EQ(model.GetResearchWeightPercent(RESEARCH_TOPIC_RANGE, 8, 14, 8, 30), 165);
+    EXPECT_EQ(model.GetResearchWeightPercent(RESEARCH_TOPIC_SCAN, 8, 14, 8, 30), 155);
+    EXPECT_EQ(model.GetResearchWeightPercent(RESEARCH_TOPIC_ATTACK, 8, 9, 8, 30), 165);
+    EXPECT_EQ(model.GetResearchWeightPercent(RESEARCH_TOPIC_ARMOR, 8, 14, 8, 30), 160);  // better_attack_share = 1.0 (clamped)
+    EXPECT_EQ(model.GetResearchWeightPercent(RESEARCH_TOPIC_SHOTS, 8, 14, 8, 30), 100);
+    EXPECT_EQ(model.GetResearchWeightPercent(RESEARCH_TOPIC_SHOTS, 8, 14, 8, 45), 125);
+
+    // ARMOR does NOT lock high when enemy has no attack advantage over own reference
+    AiEnemyModel equal_attack;
+    AiEnemyObservation eq_tank = MakeObs(10, 1, TankStats(), 10, 10, 30);
+    eq_tank.own_reference = TankStats();
+    eq_tank.has_own_reference = true;
+    equal_attack.SyncFromSpotted({eq_tank}, 30);
+    EXPECT_EQ(equal_attack.GetResearchWeightPercent(RESEARCH_TOPIC_ARMOR, 8, 14, 4, 30), 100);
 
     // Shots 1 -> 2 gets 260%
     EXPECT_EQ(model.GetUpgradeBreakpointPercent(TankStats(), RESEARCH_TOPIC_SHOTS, 1), 260);
@@ -263,8 +289,79 @@ TEST(AiEnemyModelTest, ResearchAndUpgradeBreakpointsAndGoldReserve) {
     slow.speed = 5;
     EXPECT_EQ(model.GetUpgradeBreakpointPercent(slow, RESEARCH_TOPIC_SPEED, 1), 150);
 
-    // Gold reserve by resource richness
-    EXPECT_EQ(AiEnemyModel_GetGoldReserve(0), 25);
-    EXPECT_EQ(AiEnemyModel_GetGoldReserve(1), 15);
+    // Gold reserve by resource richness (Plan 14 fix: only hold a small reserve on poor maps)
+    EXPECT_EQ(AiEnemyModel_GetGoldReserve(0), 10);
+    EXPECT_EQ(AiEnemyModel_GetGoldReserve(1), 0);
     EXPECT_EQ(AiEnemyModel_GetGoldReserve(2), 0);
+}
+
+TEST(AiEnemyModelTest, AnalyzeTurretClusterFindsAaAndOuterTurret) {
+    AiEnemyModel model;
+    model.SyncFromSpotted(
+        {MakeObs(1, 1, GunTurretStats(), 20, 20, 10), MakeObs(2, 1, AntiMsslStats(), 24, 20, 10),
+         MakeObs(3, 1, AntiAirStats(), 22, 22, 10), MakeObs(4, 1, GunTurretStats(), 60, 60, 10)},
+        10);
+
+    const AiTurretCluster c = model.AnalyzeTurretCluster(22, 20, 8, 10, 20);
+    EXPECT_EQ(c.turret_count, 3);
+    EXPECT_EQ(c.aa_turret_count, 1);
+    EXPECT_EQ(c.ground_turret_count, 2);
+    EXPECT_EQ(c.max_ground_range, 9);
+    EXPECT_EQ(c.max_air_range, 6);
+    EXPECT_EQ(c.total_cost, 12 + 18 + 12);
+    EXPECT_EQ(c.nearest_outer_turret_id, 1u);
+    EXPECT_EQ(c.nearest_aa_turret_id, 3u);
+    EXPECT_EQ(c.center_x, 22);
+    EXPECT_EQ(c.center_y, 20);
+}
+
+TEST(AiEnemyModelTest, FindBaseThreateningTurretsDetectsCreepingRangeWithBuffer) {
+    AiEnemyModel model;
+    model.SyncFromSpotted(
+        {MakeObs(1, 1, AntiMsslStats(), 20, 10, 10),  // range 9 -> reaches x=10 with buffer 2 (dist 10 <= 11)
+         MakeObs(2, 1, AntiAirStats(), 12, 10, 10),   // AA only -> ignored
+         MakeObs(3, 1, GunTurretStats(), 30, 30, 10)},  // far away -> ignored
+        10);
+
+    const std::vector<AiGridPoint> buildings = {{10, 10}};
+    const auto threats = model.FindBaseThreateningTurrets(buildings, 2);
+    ASSERT_EQ(threats.size(), 1u);
+    EXPECT_EQ(threats[0], 1u);
+}
+
+TEST(AiEnemyModelTest, EvaluateLocalDefenseAndScaledAttackShare) {
+    AiEnemyModel model;
+    model.SyncFromSpotted(
+        {MakeObs(1, 1, GunTurretStats(), 20, 20, 10), MakeObs(2, 1, AntiMsslStats(), 32, 20, 10),  // outside r=10, covers (23,20) by range 9
+         MakeObs(3, 1, TankStats(), 22, 21, 10), MakeObs(4, 1, TankStats(), 80, 80, 10),
+         MakeObs(5, 2, TankStats(), 25, 20, 10)},
+        10);
+
+    const AiLocalDefense def = model.EvaluateLocalDefense(23, 20, 10);
+    EXPECT_EQ(def.turret_count, 2);
+    EXPECT_EQ(def.mobile_count, 2);
+    EXPECT_EQ(def.turret_cost, 12 + 18);
+    EXPECT_EQ(def.mobile_cost, 12 + 12);
+    EXPECT_EQ(def.total_cost, 54);
+    EXPECT_EQ(def.max_ground_range, 9);
+
+    EXPECT_EQ(model.GetEnemyMilitaryAndDefenseCost(1), 12 + 18 + 12 + 12);
+    // Floor is 600; large local defense scales above 600 when own_military_value allows
+    EXPECT_EQ(model.ComputeScaledAttackShare(1000, 1, 50), 600);
+    EXPECT_EQ(model.ComputeScaledAttackShare(2000, 1, 600), 900);
+    // Clamped to 65% ceiling of own military value
+    EXPECT_EQ(model.ComputeScaledAttackShare(1000, 1, 1000), 650);
+}
+
+TEST(AiEnemyModelTest, AirDefenseBoostPercentRespondsToHeavyAir) {
+    AiEnemyModel ground;
+    ground.SyncFromSpotted({MakeObs(1, 1, TankStats(), 10, 10, 10), MakeObs(2, 1, TankStats(), 11, 10, 10)}, 10);
+    EXPECT_EQ(ground.GetAirDefenseBoostPercent(), 100);
+
+    AiEnemyModel air_heavy;
+    air_heavy.SyncFromSpotted({MakeObs(1, 1, BomberStats(), 10, 10, 10), MakeObs(2, 1, FighterStats(), 11, 10, 10),
+                               MakeObs(3, 1, TankStats(), 12, 10, 10)},
+                              10);
+    EXPECT_GT(air_heavy.GetAirDefenseBoostPercent(), 150);
+    EXPECT_LE(air_heavy.GetAirDefenseBoostPercent(), 200);
 }

@@ -269,10 +269,7 @@ uint32_t AiEnemyModel_UnitDomain(ResourceID unit_type, bool is_stationary) {
 
 int32_t AiEnemyModel_GetGoldReserve(int32_t gold_resource_setting) {
     if (gold_resource_setting <= 0) {
-        return 25;
-    }
-    if (gold_resource_setting == 1) {
-        return 15;
+        return 10;
     }
     return 0;
 }
@@ -416,10 +413,188 @@ bool AiEnemyModel::IsCoveredByKnownTurret(int32_t x, int32_t y, bool is_air) con
     return false;
 }
 
+AiTurretCluster AiEnemyModel::AnalyzeTurretCluster(int32_t target_x, int32_t target_y, int32_t radius,
+                                                   int32_t approach_x, int32_t approach_y) const {
+    AiTurretCluster cluster;
+    const int32_t r2 = radius * radius;
+    int64_t sum_x = 0;
+    int64_t sum_y = 0;
+    int64_t best_aa_d2 = INT64_MAX;
+    int64_t best_outer_d2 = INT64_MAX;
+
+    for (const AiKnownTurret& t : turrets) {
+        const int64_t dx = static_cast<int64_t>(t.x) - target_x;
+        const int64_t dy = static_cast<int64_t>(t.y) - target_y;
+        const int64_t d2 = dx * dx + dy * dy;
+        const int64_t tr = static_cast<int64_t>(std::max<int16_t>(0, t.range));
+        if (d2 > r2 && d2 > tr * tr) {
+            continue;
+        }
+
+        int32_t cost = 14;
+        if (const auto it = observations.find(t.unit_id); it != observations.end()) {
+            cost = std::max<int32_t>(1, it->second.stats.cost);
+        }
+
+        ++cluster.turret_count;
+        cluster.total_cost += cost;
+        sum_x += t.x;
+        sum_y += t.y;
+
+        if (t.hits_ground) {
+            ++cluster.ground_turret_count;
+            cluster.max_ground_range = std::max<int32_t>(cluster.max_ground_range, t.range);
+        }
+        if (t.hits_air) {
+            cluster.max_air_range = std::max<int32_t>(cluster.max_air_range, t.range);
+        }
+
+        const int64_t adx = static_cast<int64_t>(t.x) - approach_x;
+        const int64_t ady = static_cast<int64_t>(t.y) - approach_y;
+        const int64_t ad2 = adx * adx + ady * ady;
+
+        if (t.unit_type == ANTIAIR) {
+            ++cluster.aa_turret_count;
+            if (ad2 < best_aa_d2) {
+                best_aa_d2 = ad2;
+                cluster.nearest_aa_turret_id = t.unit_id;
+            }
+        }
+        if (ad2 < best_outer_d2) {
+            best_outer_d2 = ad2;
+            cluster.nearest_outer_turret_id = t.unit_id;
+        }
+    }
+
+    if (cluster.turret_count > 0) {
+        cluster.center_x = static_cast<int16_t>(sum_x / cluster.turret_count);
+        cluster.center_y = static_cast<int16_t>(sum_y / cluster.turret_count);
+    } else {
+        cluster.center_x = static_cast<int16_t>(target_x);
+        cluster.center_y = static_cast<int16_t>(target_y);
+    }
+
+    return cluster;
+}
+
+std::vector<uint32_t> AiEnemyModel::FindBaseThreateningTurrets(
+    const std::vector<AiGridPoint>& friendly_buildings, int32_t buffer_squares) const {
+    std::vector<uint32_t> threatening;
+    if (friendly_buildings.empty()) {
+        return threatening;
+    }
+
+    const int32_t buffer = std::max(0, buffer_squares);
+    for (const AiKnownTurret& t : turrets) {
+        if (!t.hits_ground || t.range <= 0) {
+            continue;
+        }
+
+        const int64_t reach = static_cast<int64_t>(t.range) + buffer;
+        const int64_t reach2 = reach * reach;
+        for (const AiGridPoint& b : friendly_buildings) {
+            const int64_t dx = static_cast<int64_t>(t.x) - b.x;
+            const int64_t dy = static_cast<int64_t>(t.y) - b.y;
+            if (dx * dx + dy * dy <= reach2) {
+                threatening.push_back(t.unit_id);
+                break;
+            }
+        }
+    }
+
+    return threatening;
+}
+
+AiLocalDefense AiEnemyModel::EvaluateLocalDefense(int32_t x, int32_t y, int32_t radius) const {
+    AiLocalDefense def;
+    const int64_t r2 = static_cast<int64_t>(std::max(0, radius)) * std::max(0, radius);
+
+    for (const AiKnownTurret& t : turrets) {
+        const int64_t dx = static_cast<int64_t>(t.x) - x;
+        const int64_t dy = static_cast<int64_t>(t.y) - y;
+        const int64_t d2 = dx * dx + dy * dy;
+        const int64_t tr = static_cast<int64_t>(std::max<int16_t>(0, t.range));
+        if (d2 > r2 && d2 > tr * tr) {
+            continue;
+        }
+
+        int32_t cost = 14;
+        if (const auto it = observations.find(t.unit_id); it != observations.end()) {
+            cost = std::max<int32_t>(1, it->second.stats.cost);
+        }
+
+        def.turret_cost += cost;
+        def.combat_power += static_cast<int32_t>(t.attack) * std::max<int32_t>(1, t.shots);
+        ++def.turret_count;
+        if (t.unit_type == ANTIAIR) {
+            ++def.aa_turret_count;
+        }
+        if (t.hits_ground) {
+            def.max_ground_range = std::max<int32_t>(def.max_ground_range, t.range);
+        }
+        if (t.hits_air) {
+            def.max_air_range = std::max<int32_t>(def.max_air_range, t.range);
+        }
+    }
+
+    for (const auto& [unit_id, obs] : observations) {
+        if (obs.stats.is_stationary || obs.stats.attack <= 0) {
+            continue;
+        }
+
+        const int64_t dx = static_cast<int64_t>(obs.x) - x;
+        const int64_t dy = static_cast<int64_t>(obs.y) - y;
+        if (dx * dx + dy * dy > r2) {
+            continue;
+        }
+
+        const float decay = ComputeDecay(obs, last_synced_turn);
+        if (decay <= 0.1f) {
+            continue;
+        }
+
+        const float cost = static_cast<float>(std::max<int16_t>(1, obs.stats.cost));
+        const float power =
+            static_cast<float>(obs.stats.attack) * static_cast<float>(std::max<int16_t>(1, obs.stats.shots));
+        def.mobile_cost += static_cast<int32_t>(std::lround(cost * decay));
+        def.combat_power += static_cast<int32_t>(std::lround(power * decay));
+        ++def.mobile_count;
+    }
+
+    def.total_cost = def.turret_cost + def.mobile_cost;
+    return def;
+}
+
+int32_t AiEnemyModel::GetEnemyMilitaryAndDefenseCost(uint16_t enemy_team) const {
+    if (const AiEnemyTeamSummary* summary = GetEnemy(enemy_team)) {
+        return static_cast<int32_t>(std::lround(summary->total_combat_cost));
+    }
+    return static_cast<int32_t>(std::lround(all_enemies.total_combat_cost));
+}
+
+int32_t AiEnemyModel::ComputeScaledAttackShare(int32_t own_military_value, uint16_t enemy_team,
+                                               int32_t local_defense_cost) const {
+    const int32_t enemy_cost = GetEnemyMilitaryAndDefenseCost(enemy_team);
+    const int32_t desired = std::max(local_defense_cost * 3 / 2, (enemy_cost * 40) / 100);
+    const int32_t ceiling = std::max(600, (own_military_value * 65) / 100);
+    return std::clamp(desired, 600, ceiling);
+}
+
+int32_t AiEnemyModel::GetAirDefenseBoostPercent() const {
+    if (all_enemies.total_combat_cost < 20.0f) {
+        return 100;
+    }
+    const float air_share = all_enemies.ClassShare(AI_ENEMY_CLASS_AIR);
+    if (air_share < 0.20f) {
+        return 100;
+    }
+    return std::clamp(100 + static_cast<int32_t>(std::lround((air_share - 0.15f) * 200.0f)), 110, 200);
+}
+
 std::vector<int32_t> AiEnemyModel::ComputeCounterMultipliers(const std::vector<AiUnitCombatStats>& candidates) const {
     std::vector<int32_t> multipliers(candidates.size(), 100);
 
-    if (candidates.empty() || all_enemies.total_combat_cost < 12.0f) {
+    if (candidates.empty() || all_enemies.total_combat_cost < 24.0f) {
         return multipliers;
     }
 
@@ -438,7 +613,7 @@ std::vector<int32_t> AiEnemyModel::ComputeCounterMultipliers(const std::vector<A
         }
 
         if (IsPureAntiAirType(c.unit_type) && air_share < 0.05f) {
-            multipliers[i] = 40;
+            multipliers[i] = 60;
             capped_low[i] = true;
             continue;
         }
@@ -557,11 +732,11 @@ std::vector<int32_t> AiEnemyModel::ComputeCounterMultipliers(const std::vector<A
             continue;
         }
         if (scores[i] <= 0.0f) {
-            multipliers[i] = 40;
+            multipliers[i] = 60;
             continue;
         }
         const int32_t pct = static_cast<int32_t>(std::lround((scores[i] / mean) * 100.0f));
-        multipliers[i] = std::clamp(pct, 40, 250);
+        multipliers[i] = std::clamp(pct, 70, 175);
     }
 
     return multipliers;
@@ -570,26 +745,22 @@ std::vector<int32_t> AiEnemyModel::ComputeCounterMultipliers(const std::vector<A
 std::vector<ResourceID> AiEnemyModel::GetSeedCounterUnits(bool allow_sea) const {
     std::vector<ResourceID> seeds;
 
-    if (all_enemies.total_combat_cost < 12.0f) {
+    if (all_enemies.total_combat_cost < 24.0f) {
         return seeds;
     }
 
     const float air_share = all_enemies.ClassShare(AI_ENEMY_CLASS_AIR);
-    const float aa_share = all_enemies.ClassShare(AI_ENEMY_CLASS_TURRET_AA);
     const float ground_turret_share = all_enemies.GroundTurretShare();
     const float stealth_sea_share = all_enemies.stealth_sea_cost / all_enemies.total_combat_cost;
     const float stealth_land_share = all_enemies.stealth_land_cost / all_enemies.total_combat_cost;
 
-    if (air_share >= 0.12f) {
+    if (air_share >= 0.25f) {
         seeds.push_back(FIGHTER);
         seeds.push_back(SP_FLAK);
     }
-    if (ground_turret_share >= 0.18f) {
+    if (ground_turret_share >= 0.35f) {
         seeds.push_back(ARTILLRY);
         seeds.push_back(MISSLLCH);
-    }
-    if (aa_share < 0.05f && all_enemies.total_combat_cost >= 25.0f) {
-        seeds.push_back(BOMBER);
     }
     if (allow_sea && stealth_sea_share >= 0.08f) {
         seeds.push_back(CORVETTE);
@@ -602,7 +773,7 @@ std::vector<ResourceID> AiEnemyModel::GetSeedCounterUnits(bool allow_sea) const 
 }
 
 int32_t AiEnemyModel::RecommendStrategy(int32_t current_strategy, AiMapKind map_kind, bool has_water) const {
-    if (all_enemies.total_combat_cost < 20.0f) {
+    if (all_enemies.total_combat_cost < 36.0f) {
         return current_strategy;
     }
 
@@ -616,6 +787,7 @@ int32_t AiEnemyModel::RecommendStrategy(int32_t current_strategy, AiMapKind map_
     static constexpr int32_t kCandidates[] = {
         AI_STRATEGY_COMBINED_ARMS, AI_STRATEGY_MISSILES, AI_STRATEGY_FAST_ATTACK,
         AI_STRATEGY_AIR,           AI_STRATEGY_SEA,      AI_STRATEGY_DEFENSIVE,
+        AI_STRATEGY_FORTRESS,
     };
 
     auto score_strategy = [&](int32_t strat) -> int32_t {
@@ -644,9 +816,6 @@ int32_t AiEnemyModel::RecommendStrategy(int32_t current_strategy, AiMapKind map_
                 if (ground_turret_share >= 0.15f) {
                     score += 25;
                 }
-                if (air_share >= 0.20f) {
-                    score += 25;
-                }
             } break;
 
             case AI_STRATEGY_AIR: {
@@ -664,17 +833,37 @@ int32_t AiEnemyModel::RecommendStrategy(int32_t current_strategy, AiMapKind map_
                     return -1000;
                 }
                 score = (map_kind == AI_MAP_KIND_CONTINENT) ? -40 : 20;
-                if (sea_share >= 0.25f || map_kind == AI_MAP_KIND_ISLANDS) {
+                if (map_kind == AI_MAP_KIND_ISLANDS) {
+                    score += 15;
+                }
+                if (sea_share >= 0.30f) {
                     score += 45;
                 }
             } break;
 
             case AI_STRATEGY_DEFENSIVE: {
                 score = 15;
-                if (air_share >= 0.35f) {
-                    score += 30;
+                if (air_share >= 0.30f) {
+                    score += 40;
                 }
             } break;
+
+            case AI_STRATEGY_FORTRESS: {
+                score = 35;
+                if (air_share >= 0.30f) {
+                    score += 30;
+                }
+                if (ground_turret_share >= 0.25f) {
+                    score += 15;
+                }
+            } break;
+
+            case AI_STRATEGY_VANGUARD:
+            case AI_STRATEGY_APEX:
+                return 45;
+
+            case AI_STRATEGY_SOVEREIGN:
+                return 30;
 
             default:
                 return 35;
@@ -698,7 +887,7 @@ int32_t AiEnemyModel::RecommendStrategy(int32_t current_strategy, AiMapKind map_
         }
     }
 
-    if (best_strategy != current_strategy && best_score >= current_score + 25) {
+    if (best_strategy != current_strategy && best_score >= current_score + 30) {
         return best_strategy;
     }
 
@@ -709,7 +898,7 @@ int32_t AiEnemyModel::GetResearchWeightPercent(int32_t research_topic, int32_t o
                                                int32_t own_avg_attack, int32_t own_avg_armor,
                                                int32_t current_turn) const {
     if (all_enemies.total_combat_cost < 10.0f) {
-        return (research_topic == RESEARCH_TOPIC_SHOTS && current_turn >= 35) ? 125 : 100;
+        return (research_topic == RESEARCH_TOPIC_SHOTS && current_turn >= 45) ? 125 : 100;
     }
 
     const float stealth_share =
@@ -719,45 +908,45 @@ int32_t AiEnemyModel::GetResearchWeightPercent(int32_t research_topic, int32_t o
     switch (research_topic) {
         case RESEARCH_TOPIC_RANGE: {
             if (all_enemies.better_range_share > 0.15f) {
-                pct = std::max(pct, 100 + static_cast<int32_t>(std::lround(all_enemies.better_range_share * 140.0f)));
+                pct = std::max(pct, 100 + static_cast<int32_t>(std::lround(all_enemies.better_range_share * 100.0f)));
             }
             if (all_enemies.max_turret_range > 0 && own_max_siege_range <= all_enemies.max_turret_range) {
-                pct = std::max(pct, 200);
+                pct = std::max(pct, 165);
             }
+            pct = std::min(pct, 165);
         } break;
 
         case RESEARCH_TOPIC_ATTACK: {
             if (all_enemies.better_armor_share > 0.15f) {
-                pct = std::max(pct, 100 + static_cast<int32_t>(std::lround(all_enemies.better_armor_share * 120.0f)));
+                pct = std::max(pct, 100 + static_cast<int32_t>(std::lround(all_enemies.better_armor_share * 90.0f)));
             }
             if (all_enemies.common_enemy_armor > 0.0f &&
                 static_cast<float>(own_avg_attack) <= all_enemies.common_enemy_armor + 3.0f) {
-                pct = std::max(pct, 185);
+                pct = std::max(pct, 165);
             }
+            pct = std::min(pct, 165);
         } break;
 
         case RESEARCH_TOPIC_ARMOR: {
-            if (all_enemies.better_attack_share > 0.15f) {
-                pct = std::max(pct, 100 + static_cast<int32_t>(std::lround(all_enemies.better_attack_share * 120.0f)));
+            if (all_enemies.better_attack_share > 0.20f) {
+                pct = std::max(pct, 100 + static_cast<int32_t>(std::lround(all_enemies.better_attack_share * 90.0f)));
             }
-            if (all_enemies.common_enemy_attack > 0.0f &&
-                static_cast<float>(own_avg_armor + 2) < all_enemies.common_enemy_attack) {
-                pct = std::max(pct, 185);
-            }
+            pct = std::min(pct, 160);
         } break;
 
         case RESEARCH_TOPIC_SCAN: {
             if (all_enemies.better_scan_share > 0.20f) {
-                pct = std::max(pct, 100 + static_cast<int32_t>(std::lround(all_enemies.better_scan_share * 100.0f)));
+                pct = std::max(pct, 100 + static_cast<int32_t>(std::lround(all_enemies.better_scan_share * 80.0f)));
             }
             if (stealth_share > 0.10f) {
-                pct = std::max(pct, 165);
+                pct = std::max(pct, 155);
             }
+            pct = std::min(pct, 155);
         } break;
 
         case RESEARCH_TOPIC_SHOTS: {
-            if (current_turn >= 30) {
-                pct = 150;
+            if (current_turn >= 45) {
+                pct = 125;
             }
         } break;
 
@@ -766,7 +955,7 @@ int32_t AiEnemyModel::GetResearchWeightPercent(int32_t research_topic, int32_t o
             break;
     }
 
-    return std::clamp(pct, 75, 225);
+    return std::clamp(pct, 80, 170);
 }
 
 int32_t AiEnemyModel::GetUpgradeBreakpointPercent(const AiUnitCombatStats& unit, int32_t research_topic,

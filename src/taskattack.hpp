@@ -80,6 +80,7 @@ class TaskAttack : public Task {
     int32_t GetAttackMargin() const;
     bool IsUnitInAssaultRange(UnitInfo* unit);
     bool IsGatherShareReached();
+    bool IsSiegeAttack();
 
     void ReleaseThisTurn(UnitInfo* unit);
     bool EvaluateLandAttack();
@@ -148,6 +149,7 @@ public:
     bool IsDestinationReached(UnitInfo* unit);
     uint32_t GetAccessFlags() const;
     bool IsExecutionPhase();
+    bool HasLocalForceSuperiority();
 
     /* Sums the build cost of the units in the attack's kill tasks.
      */

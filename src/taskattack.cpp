@@ -330,6 +330,48 @@ void TaskAttack::Init() {
     RemindTurnStart(true);
 }
 
+static bool TaskAttack_IsTurretUnit(ResourceID unit_type) {
+    return unit_type == GUNTURRT || unit_type == ANTIMSSL || unit_type == ARTYTRRT || unit_type == ANTIAIR;
+}
+
+bool TaskAttack::IsSiegeAttack() {
+    if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_SIEGE_TURRETS, 0) == 0) {
+        return false;
+    }
+
+    SpottedUnit* const target = kill_unit_task ? kill_unit_task->GetSpottedUnit() : nullptr;
+    if (!target) {
+        return false;
+    }
+
+    if (TaskAttack_IsTurretUnit(target->GetUnitType())) {
+        return true;
+    }
+
+    const Point pos = target->GetLastPosition();
+    const AiTurretCluster cluster =
+        AiPlayer_Teams[m_team].GetEnemyModel().AnalyzeTurretCluster(pos.x, pos.y, 8, pos.x, pos.y);
+    return cluster.turret_count >= 2;
+}
+
+bool TaskAttack::HasLocalForceSuperiority() {
+    if (!kill_unit_task || !kill_unit_task->GetSpottedUnit()) {
+        return true;
+    }
+
+    if (gather_waived || (gather_start_turn >= 0 && GameManager_TurnCounter - gather_start_turn >= 6)) {
+        return true;
+    }
+
+    const Point pos = kill_unit_task->GetSpottedUnit()->GetLastPosition();
+    const AiLocalDefense local_def = AiPlayer_Teams[m_team].GetEnemyModel().EvaluateLocalDefense(pos.x, pos.y, 10);
+    if (local_def.total_cost <= 0) {
+        return true;
+    }
+
+    return GetUnitValue() * 100 >= local_def.total_cost * 125;
+}
+
 void TaskAttack::BeginTurn() {
     if (PruneDeadTargets()) {
         return;
@@ -353,11 +395,30 @@ void TaskAttack::BeginTurn() {
     attack_zone_reached = false;
 
     if (secondary_targets.GetCount()) {
+        if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_EARLY_REPAIR, 0) != 0) {
+            std::vector<SmartPointer<UnitInfo>> to_repair;
+            for (auto it = secondary_targets.Begin(), it_end = secondary_targets.End(); it != it_end; ++it) {
+                for (auto it2 = (*it).GetUnits().Begin(), it2_end = (*it).GetUnits().End(); it2 != it2_end; ++it2) {
+                    UnitInfo* const u = it2->Get();
+                    if (u->speed > 0 && u->IsReadyForOrders(this) &&
+                        Task_IsRepairDue(u, leader == u || recon_unit == u)) {
+                        to_repair.emplace_back(u);
+                    }
+                }
+            }
+            for (auto& u : to_repair) {
+                u->RemoveTasks();
+                SmartPointer<Task> repair_task(new (std::nothrow) TaskRepair(u.Get()));
+                TaskManager.AppendTask(*repair_task);
+            }
+        }
+
         ChooseFirstTarget();
         UpdateReconUnit();
         EvaluateAttackReadiness();
 
-        if (!support_attack_task && secondary_targets.GetCount() > 5) {
+        if (!support_attack_task &&
+            (secondary_targets.GetCount() > 5 || (IsSiegeAttack() && secondary_targets.GetCount() >= 2))) {
             support_attack_task = new (std::nothrow) TaskSupportAttack(this);
 
             TaskManager.AppendTask(*support_attack_task);
@@ -1318,6 +1379,17 @@ void TaskAttack::GetSafeDistances(int32_t* safe_distance_air, int32_t* safe_dist
             *safe_distance_air -= safe_distane;
             *safe_distance_ground -= safe_distane;
         }
+
+        if (IsSiegeAttack()) {
+            const AiTurretCluster cluster = AiPlayer_Teams[m_team].GetEnemyModel().AnalyzeTurretCluster(
+                target_position.x, target_position.y, 8, target_position.x, target_position.y);
+            if (cluster.max_air_range > 0) {
+                *safe_distance_air = std::max(*safe_distance_air, cluster.max_air_range + 1);
+            }
+            if (cluster.max_ground_range > 0) {
+                *safe_distance_ground = std::max(*safe_distance_ground, cluster.max_ground_range + 1);
+            }
+        }
     }
 }
 
@@ -1352,8 +1424,14 @@ void TaskAttack::UpdateReconUnit() {
             }
 
         } else if (access_flags & MOBILE_LAND_UNIT) {
-            if (!FindReconUnit(SCOUT, safe_ground_distance) && !FindReconUnit(SCANNER, safe_ground_distance) &&
-                !FindReconUnit(AWAC, safe_air_distance) && !RequestReconUnit(SCOUT, safe_ground_distance)) {
+            if (IsSiegeAttack()) {
+                if (!FindReconUnit(SCANNER, safe_ground_distance) && !FindReconUnit(SCOUT, safe_ground_distance) &&
+                    !FindReconUnit(AWAC, safe_air_distance) && !RequestReconUnit(SCANNER, safe_ground_distance)) {
+                    RequestReconUnit(SCOUT, safe_ground_distance);
+                    RequestReconUnit(AWAC, safe_air_distance);
+                }
+            } else if (!FindReconUnit(SCOUT, safe_ground_distance) && !FindReconUnit(SCANNER, safe_ground_distance) &&
+                       !FindReconUnit(AWAC, safe_air_distance) && !RequestReconUnit(SCOUT, safe_ground_distance)) {
                 RequestReconUnit(SCANNER, safe_ground_distance);
                 RequestReconUnit(AWAC, safe_air_distance);
             }
@@ -1371,6 +1449,47 @@ void TaskAttack::ChooseFirstTarget() {
 
     if (secondary_targets.GetCount() > 0) {
         kill_unit_task = secondary_targets[0];
+
+        if (IsSiegeAttack() && secondary_targets.GetCount() > 1 && kill_unit_task && kill_unit_task->GetSpottedUnit()) {
+            const Point approach_pos = leader ? Point(leader->grid_x, leader->grid_y) : DeterminePosition();
+            const Point primary_pos =
+                (primary_targets.GetCount() > 0 && primary_targets[0].GetSpottedUnit())
+                    ? primary_targets[0].GetSpottedUnit()->GetLastPosition()
+                    : kill_unit_task->GetSpottedUnit()->GetLastPosition();
+            const AiTurretCluster cluster = AiPlayer_Teams[m_team].GetEnemyModel().AnalyzeTurretCluster(
+                primary_pos.x, primary_pos.y, 8, approach_pos.x, approach_pos.y);
+
+            bool has_air_units = false;
+            for (auto it = secondary_targets.Begin(), it_end = secondary_targets.End(); it != it_end && !has_air_units;
+                 ++it) {
+                for (auto it2 = (*it).GetUnits().Begin(), it2_end = (*it).GetUnits().End(); it2 != it2_end; ++it2) {
+                    if ((*it2).flags & MOBILE_AIR_UNIT) {
+                        has_air_units = true;
+                        break;
+                    }
+                }
+            }
+
+            const uint32_t preferred_id = (has_air_units && cluster.nearest_aa_turret_id != 0)
+                                              ? cluster.nearest_aa_turret_id
+                                              : (cluster.nearest_outer_turret_id != 0 ? cluster.nearest_outer_turret_id
+                                                                                      : cluster.nearest_aa_turret_id);
+            if (preferred_id != 0) {
+                for (auto it = secondary_targets.Begin(), it_end = secondary_targets.End(); it != it_end; ++it) {
+                    SmartPointer<TaskKillUnit> cand(it->Get());
+                    if (cand->GetSpottedUnit() && cand->GetSpottedUnit()->GetUnitId() == preferred_id &&
+                        !cand->IsPutBackThisTurn()) {
+                        if (cand.Get() != kill_unit_task.Get()) {
+                            secondary_targets.Remove(*cand);
+                            secondary_targets.PushFront(*cand);
+                            kill_unit_task = secondary_targets[0];
+                            attack_zone_reached = false;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
 
         if (attack_zone_reached && leader && !kill_unit_task->IsPutBackThisTurn()) {
             if (leader->speed == leader->GetBaseValues()->GetAttribute(ATTRIB_SPEED)) {
@@ -1801,33 +1920,42 @@ bool TaskAttack::IsUnitInAssaultRange(UnitInfo* unit) {
  */
 bool TaskAttack::IsGatherShareReached() {
     const int32_t share = AiEconomy_Get(m_team, AI_ECONOMY_ATTACK_GATHER);
+    const bool local_force = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_LOCAL_FORCE, 0) != 0;
 
-    if (share <= 0 || gather_waived || op_state < ATTACK_STATE_GATHER_FORCES || !DetermineLeader()) {
+    if ((share <= 0 && !local_force) || gather_waived || op_state < ATTACK_STATE_GATHER_FORCES || !DetermineLeader()) {
         return true;
     }
 
+    bool share_ok = share <= 0;
     int32_t total = 0;
     int32_t near_leader = 0;
 
-    for (auto it = secondary_targets.Begin(), it_end = secondary_targets.End(); it != it_end; ++it) {
-        for (auto it2 = (*it).GetUnits().Begin(), it2_end = (*it).GetUnits().End(); it2 != it2_end; ++it2) {
-            if ((*it2).flags & (MOBILE_LAND_UNIT | MOBILE_SEA_UNIT | MOBILE_AIR_UNIT)) {
-                ++total;
+    if (!share_ok) {
+        for (auto it = secondary_targets.Begin(), it_end = secondary_targets.End(); it != it_end; ++it) {
+            for (auto it2 = (*it).GetUnits().Begin(), it2_end = (*it).GetUnits().End(); it2 != it2_end; ++it2) {
+                if ((*it2).flags & (MOBILE_LAND_UNIT | MOBILE_SEA_UNIT | MOBILE_AIR_UNIT)) {
+                    ++total;
 
-                if (it2->Get() == &*leader || Access_GetApproximateDistance(it2->Get(), &*leader) / 2 <= 8) {
-                    ++near_leader;
+                    if (it2->Get() == &*leader || Access_GetApproximateDistance(it2->Get(), &*leader) / 2 <= 8) {
+                        ++near_leader;
+                    }
                 }
             }
         }
+
+        share_ok = near_leader * 100 >= total * share;
     }
 
-    if (near_leader * 100 >= total * share) {
+    const bool force_ok = !local_force || HasLocalForceSuperiority();
+
+    if (share_ok && force_ok) {
         return true;
     }
 
-    if (GameManager_TurnCounter - gather_start_turn >= 5) {
-        AILOG(log, "Attack gathering: only {} of {} units near the leader after 5 turns, going on without it.",
-              near_leader, total);
+    const int32_t timeout = local_force ? 6 : 5;
+    if (GameManager_TurnCounter - gather_start_turn >= timeout) {
+        AILOG(log, "Attack gathering: only {} of {} units near the leader after {} turns, going on without it.",
+              near_leader, total, timeout);
 
         gather_waived = true;
 
@@ -2075,6 +2203,10 @@ void TaskAttack::FindNewSiteForUnit(UnitInfo* unit) {
     Point site(unit->grid_x, unit->grid_y);
     Point best_site(site);
     int32_t unit_angle = UnitsManager_GetTargetAngle(destination.x - site.x, destination.y - site.y);
+    if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_LOCAL_FORCE, 0) != 0 && secondary_targets.GetCount() >= 2 &&
+        (unit->GetId() & 1)) {
+        unit_angle = (unit_angle + 1) & 0x7;
+    }
     int32_t distance;
     int32_t minimum_distance = 50 * Access_GetApproximateDistance(destination, best_site);
     int32_t direction1;

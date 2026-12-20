@@ -122,11 +122,11 @@ bool RepairUpgrade_LoadState(const std::string& text);
  */
 [[nodiscard]] bool BuilderSupply_IsOn();
 
-/* Game rule: a bulldozer clearing large debris can be attacked on every square of the pile, as a constructor building
- * a large building ("target_clearing_bulldozers" in OPTIONS), see UnitsManager_GetTargetPosition(). The original game
- * takes the corner square of the pile as the position of the bulldozer, which is not the nearest square to the
- * attacker for most of them, so the range check often failed although the cursor showed an attack. Kept like the rules
- * above.
+/* Game rule: units working on a 2x2 site (a bulldozer clearing large debris, or a constructor building or waiting in a
+ * large building or block) can be attacked on every square of the site ("target_clearing_bulldozers" in OPTIONS), see
+ * UnitsManager_GetTargetPosition() and Access_GetUnitFootprint(). The original game takes the corner square for
+ * clearing bulldozers and waiting constructors, which is not the nearest square to the attacker for most of them, so
+ * the range check often failed although the cursor showed an attack. Kept like the rules above.
  */
 [[nodiscard]] bool ClearingTarget_IsOn();
 

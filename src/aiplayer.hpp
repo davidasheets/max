@@ -139,7 +139,6 @@ class AiPlayer {
     bool IsSpottedUnitDisproved(SpottedUnit& spotted_unit) const;
     void ForgetSpottedUnits();
     void UpdateBaseCircles();
-    int32_t GetMilitaryValue() const;
     void DetermineTargetLocation(Point position);
     bool IsKeyFacility(ResourceID unit_type);
     void DetermineResearchProjects();
@@ -256,6 +255,7 @@ public:
     void EnsureMapShapeCached();
     void ReevaluateStrategy();
     const AiEnemyModel& GetEnemyModel();
+    int32_t GetMilitaryValue() const;
     void ChooseUpgrade(SmartObjectArray<BuildOrder> build_orders1, SmartObjectArray<BuildOrder> build_orders2);
 };
 

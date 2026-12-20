@@ -35,6 +35,7 @@
 #include "settings.hpp"
 #include "task_manager.hpp"
 #include "taskattack.hpp"
+#include "taskrepair.hpp"
 #include "taskretreat.hpp"
 #include "unit.hpp"
 #include "unitinfo.hpp"
@@ -363,6 +364,48 @@ bool Task_IsAdjacent(const SpottedUnit& target, int16_t grid_x, int16_t grid_y) 
 
 bool Task_IsRepairDue(UnitInfo* unit, bool is_lead_unit) {
     const int32_t base_hits = unit->GetBaseValues()->GetAttribute(ATTRIB_HITS);
+
+    if (Autoplay_GetSwitch(unit->team, AUTOPLAY_SWITCH_EARLY_REPAIR, 0) != 0 && !(unit->flags & STATIONARY) &&
+        !(unit->flags & REGENERATING_UNIT) && !TaskRepair_IsGivenUp(unit)) {
+        ResourceID shop_type = INVALID_ID;
+        bool check_mobile_repair = false;
+
+        if (unit->GetUnitType() == COMMANDO || unit->GetUnitType() == INFANTRY) {
+            shop_type = BARRACKS;
+        } else if (unit->flags & MOBILE_LAND_UNIT) {
+            shop_type = DEPOT;
+            check_mobile_repair = true;
+        } else if (unit->flags & MOBILE_AIR_UNIT) {
+            shop_type = HANGAR;
+        } else if (unit->flags & MOBILE_SEA_UNIT) {
+            shop_type = DOCK;
+        }
+
+        bool has_repair = false;
+        if (shop_type != INVALID_ID) {
+            for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
+                 it != it_end; ++it) {
+                if ((*it).team == unit->team && (*it).GetUnitType() == shop_type) {
+                    has_repair = true;
+                    break;
+                }
+            }
+        }
+        if (!has_repair && check_mobile_repair) {
+            for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+                 it != it_end; ++it) {
+                if ((*it).team == unit->team && (*it).GetUnitType() == REPAIR) {
+                    has_repair = true;
+                    break;
+                }
+            }
+        }
+
+        if (has_repair) {
+            const bool high_value = is_lead_unit || unit->GetBaseValues()->GetAttribute(ATTRIB_TURNS) >= 18;
+            return unit->hits * 100 < base_hits * (high_value ? 55 : 45);
+        }
+    }
 
     return unit->hits < base_hits / 4 || (is_lead_unit && unit->hits < base_hits / 2);
 }

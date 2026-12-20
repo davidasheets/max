@@ -27,6 +27,7 @@
 #include "aiattack.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
+#include "autoplay.hpp"
 #include "game_manager.hpp"
 #include "task_manager.hpp"
 #include "taskattack.hpp"
@@ -160,6 +161,46 @@ void TaskKillUnit::FindVaildTypes() {
                     } else {
                         weight_table[i].weight = 0;
                     }
+                }
+            }
+        }
+
+        if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_SIEGE_TURRETS, 0) != 0) {
+            const ResourceID target_type = spotted_unit->GetUnitType();
+            const bool is_turret = target_type == GUNTURRT || target_type == ANTIMSSL || target_type == ARTYTRRT ||
+                                  target_type == ANTIAIR;
+            if (is_turret) {
+                const Point tpos = spotted_unit->GetLastPosition();
+                const AiTurretCluster cluster =
+                    AiPlayer_Teams[m_team].GetEnemyModel().AnalyzeTurretCluster(tpos.x, tpos.y, 8, tpos.x, tpos.y);
+                const int32_t target_range = spotted_unit->GetValues()->GetAttribute(ATTRIB_RANGE);
+                TeamUnits* const team_units = UnitsManager_TeamInfo[m_team].team_units;
+
+                for (uint32_t i = 0; i < weight_table.GetCount(); ++i) {
+                    if (weight_table[i].weight == 0) {
+                        continue;
+                    }
+                    const ResourceID utype = weight_table[i].unit_type;
+                    int32_t w = weight_table[i].weight;
+                    SmartPointer<UnitValues> uvals = team_units->GetCurrentUnitValues(utype);
+                    const int32_t urange = uvals ? uvals->GetAttribute(ATTRIB_RANGE) : 0;
+
+                    if (urange > target_range) {
+                        w = (w * 5) / 2;
+                    } else if (utype == ARTILLRY || utype == MISSLLCH || utype == ROCKTLCH || utype == BATTLSHP ||
+                               utype == MSSLBOAT) {
+                        w = (w * 3) / 2;
+                    }
+
+                    if (utype == BOMBER) {
+                        if (cluster.aa_turret_count > 0 && target_type != ANTIAIR) {
+                            w = std::max<int32_t>(1, w / 4);
+                        } else if (cluster.aa_turret_count == 0) {
+                            w = (w * 8) / 5;
+                        }
+                    }
+
+                    weight_table[i].weight = static_cast<uint16_t>(std::clamp<int32_t>(w, 1, UINT16_MAX));
                 }
             }
         }
@@ -588,8 +629,23 @@ bool TaskKillUnit::AddFinisher(UnitInfo& unit) {
 bool TaskKillUnit::IsAttackShareLeft() {
     TaskAttack* attack = dynamic_cast<TaskAttack*>(m_parent.Get());
 
+    if (!attack) {
+        return true;
+    }
+
+    if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_LOCAL_FORCE, 0) != 0 && spotted_unit) {
+        const Point pos = spotted_unit->GetLastPosition();
+        const AiEnemyModel& model = AiPlayer_Teams[m_team].GetEnemyModel();
+        const AiLocalDefense local_def = model.EvaluateLocalDefense(pos.x, pos.y, 10);
+        const int32_t share =
+            std::max(AiPlayer_Teams[m_team].GetAttackValueShare(),
+                     model.ComputeScaledAttackShare(AiPlayer_Teams[m_team].GetMilitaryValue(),
+                                                    spotted_unit->GetUnitTeam(), local_def.total_cost));
+        return attack->GetUnitValue() < share;
+    }
+
     // an attack draws units up to its share of the team's military value
-    return !attack || attack->GetUnitValue() < AiPlayer_Teams[m_team].GetAttackValueShare();
+    return attack->GetUnitValue() < AiPlayer_Teams[m_team].GetAttackValueShare();
 }
 
 void TaskKillUnit::UpdateDemand() {

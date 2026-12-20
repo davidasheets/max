@@ -98,6 +98,36 @@ struct AiKnownTurret {
     bool hits_ground{false};
 };
 
+struct AiGridPoint {
+    int16_t x{0};
+    int16_t y{0};
+};
+
+struct AiTurretCluster {
+    int16_t center_x{0};
+    int16_t center_y{0};
+    int32_t turret_count{0};
+    int32_t aa_turret_count{0};
+    int32_t ground_turret_count{0};
+    int32_t max_ground_range{0};
+    int32_t max_air_range{0};
+    int32_t total_cost{0};
+    uint32_t nearest_aa_turret_id{0};
+    uint32_t nearest_outer_turret_id{0};
+};
+
+struct AiLocalDefense {
+    int32_t total_cost{0};
+    int32_t turret_cost{0};
+    int32_t mobile_cost{0};
+    int32_t combat_power{0};
+    int32_t turret_count{0};
+    int32_t aa_turret_count{0};
+    int32_t mobile_count{0};
+    int32_t max_ground_range{0};
+    int32_t max_air_range{0};
+};
+
 struct AiEnemyTeamSummary {
     std::array<float, AI_ENEMY_CLASS_COUNT> class_cost{};
     float total_combat_cost{0.0f};
@@ -159,7 +189,18 @@ public:
     [[nodiscard]] int32_t CountTurretsNear(int32_t x, int32_t y, int32_t radius, bool ground_only) const;
     [[nodiscard]] bool IsCoveredByKnownTurret(int32_t x, int32_t y, bool is_air) const;
 
-    /* Item 219: percentage multipliers per candidate (clamped to [40, 250]; 100 when total_combat_cost < 12). */
+    /* Set Q (items 222, 223, 270, 276): turret clusters, base-threatening turrets, local defense, scaled attack share. */
+    [[nodiscard]] AiTurretCluster AnalyzeTurretCluster(int32_t target_x, int32_t target_y, int32_t radius,
+                                                       int32_t approach_x, int32_t approach_y) const;
+    [[nodiscard]] std::vector<uint32_t> FindBaseThreateningTurrets(
+        const std::vector<AiGridPoint>& friendly_buildings, int32_t buffer_squares) const;
+    [[nodiscard]] AiLocalDefense EvaluateLocalDefense(int32_t x, int32_t y, int32_t radius) const;
+    [[nodiscard]] int32_t GetEnemyMilitaryAndDefenseCost(uint16_t enemy_team) const;
+    [[nodiscard]] int32_t ComputeScaledAttackShare(int32_t own_military_value, uint16_t enemy_team,
+                                                   int32_t local_defense_cost) const;
+    [[nodiscard]] int32_t GetAirDefenseBoostPercent() const;
+
+    /* Item 219: percentage multipliers per candidate (clamped to [70, 175]; 100 when total_combat_cost < 24). */
     [[nodiscard]] std::vector<int32_t> ComputeCounterMultipliers(
         const std::vector<AiUnitCombatStats>& candidates) const;
     [[nodiscard]] std::vector<ResourceID> GetSeedCounterUnits(bool allow_sea) const;
@@ -167,7 +208,7 @@ public:
     /* Item 220: mid-game strategy recommendation with hysteresis. */
     [[nodiscard]] int32_t RecommendStrategy(int32_t current_strategy, AiMapKind map_kind, bool has_water) const;
 
-    /* Items 221 + 194a: research weight multipliers ([75, 225]) and breakpoint upgrade multipliers ([50, 260]). */
+    /* Items 221 + 194a: research weight multipliers ([80, 170]) and breakpoint upgrade multipliers ([50, 260]). */
     [[nodiscard]] int32_t GetResearchWeightPercent(int32_t research_topic, int32_t own_max_siege_range,
                                                    int32_t own_avg_attack, int32_t own_avg_armor,
                                                    int32_t current_turn) const;

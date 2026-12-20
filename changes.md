@@ -106,7 +106,7 @@ All rules are kept in saves. A rule missing from an older save loads with its de
 | Eliminate at units / For turns / Human players too | `eliminate_units`, `eliminate_turns`, `eliminate_humans` | Off, 2, No | Removes nearly dead teams (#11). |
 | Repair units upgrade | `repair_upgrades` | Off | Repair units upgrade adjacent land and sea units to the researched values; the AI uses it too (#34). |
 | Supply busy builders | `supply_busy_builders` | On | Transfer to and from a builder at work, keeping the material its current item needs (#4). |
-| Hit clearing bulldozers | `target_clearing_bulldozers` | On | A bulldozer clearing large debris can be attacked on any square of the pile; range checks use the square nearest to the attacker. |
+| Hit units on large sites | `target_clearing_bulldozers` | On | Units working on a 2x2 site (a bulldozer clearing large debris, or a constructor building or waiting in a large building or block) can be attacked on any square of the site; range checks use the square nearest to the attacker (#239). |
 | Line builders wait | `line_builders_wait` | On | An engineer building a line (Path build) waits for an engineer building a line in front of it to move on, instead of stopping its line. |
 | Pick up builders | `transport_builders` | On | Air and sea transports pick up a builder waiting in its finished building (#18). |
 | Auto transfer | `auto_transfer` | Off | Engineers and constructors that run short of material for the next item of a Path or Square build or a constructor series take it from the storage next to them (#149). The transfer comes after the turn's mining, so a complex that is short before the material comes in does not stop the line (#184). Not in network games. |
@@ -892,7 +892,14 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     `adaptive_strategy` N (mid-game strategy re-evaluation every N turns with hysteresis and map-kind awareness), and
     `adaptive_upgrades` (enemy-answering research weights, breakpoint-aware Gold upgrades including fielded unit types,
     and poor/medium-map Gold reserve), all off by default; test plan 14 (`tools/aitest/specs/plan14`, 1 024 games:
-    ablations vs Auto plus Turtle, Rush, Air and Naval) measures them.
+    ablations vs Auto plus Turtle, Rush, Air and Naval) measured them (`docs/plans/set-p-results.md`: none beat Auto,
+    switches remain off; Set P v2 fixes incorporated into `AiEnemyModel`, `AiPlayer` and `TaskDefenseReserve` for
+    re-testing after Set Q). Set Q (items 276, 222+194b, 223+270, 224): `siege_turrets` (answer base-threatening
+    turrets, cluster-aware target ordering choosing AA first for air groups, stand-off siege weights, `SCANNER` +
+    `TaskSupportAttack` support), `local_force` (local defense evaluation, scaled attack force share, coordinated
+    superiority gating and flank approach offset), and `early_repair` (withdraw damaged mobile units at 45%/55% HP when
+    a repair facility or mobile repair unit exists), all off by default; test plan 15 (`tools/aitest/specs/plan15`,
+    1 024 games: ablations vs Auto plus Turtle, Air and Rush) measures them.
   - `tools/aitest/strategy_by_map.py RESULTS...` (#193): how each strategy did on continent, mixed and island maps, by
     the strategy each team actually played (from the game logs), per game variant. Test plan 8
     (`tools/aitest/specs/plan8`) feeds it: every strategy against three Auto teams on all 24 maps, standard, rich and

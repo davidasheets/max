@@ -33,6 +33,7 @@
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "aistealth.hpp"
+#include "autoplay.hpp"
 #include "builder.hpp"
 #include "resource_manager.hpp"
 #include "task_manager.hpp"
@@ -608,7 +609,13 @@ void TaskDefenseReserve::UpdateThreats() {
         }
     }
 
+    const int32_t air_boost = (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_ADAPTIVE_COUNTER, 0) != 0)
+                                  ? AiPlayer_Teams[m_team].GetEnemyModel().GetAirDefenseBoostPercent()
+                                  : 100;
     for (auto& defense_area : areas) {
+        if (air_boost != 100) {
+            defense_area.threat_air = (defense_area.threat_air * air_boost) / 100;
+        }
         PlanNeeds(defense_area);
     }
 }

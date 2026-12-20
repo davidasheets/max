@@ -429,17 +429,18 @@ debris lying next to the pile. In this port it collects the squares of the pile 
 rule "Bulldozer pile fix" before). The overflow warning and the clearing line of the unit info window show what will
 actually be collected.
 
-### Hit clearing bulldozers
+### Hit units on large sites
 
-A bulldozer clearing large (2x2) debris moves into the middle of the pile and is drawn there, but the game still takes
-the corner square of the pile as its position. Units can attack it on any of the four squares (the attack cursor shows
-on all of them), but the range was checked from the corner square only: a unit that could reach the square nearest to
-it was told it could, and then did not fire. With "Hit clearing bulldozers" set to Yes in the Rules dialog
-(`target_clearing_bulldozers` in `OPTIONS`, 1 by default for new games) a bulldozer clearing large debris is aimed at
-on the square of the pile nearest to the attacker, as a constructor building a large building is, for the orders of
-the player, the reaction fire of units and the computer players. Small debris needs nothing. With the rule off only the
-corner square counts, as in the original. Kept in the save files; campaign and scenario games use the
-original rule, older custom saves start with the default.
+A bulldozer clearing large (2x2) debris or a constructor working on or waiting in a large (2x2) building or block is drawn
+over four squares, while the game still takes one corner square as its grid position. Units can attack it on any of the
+four squares (the attack cursor shows on all of them), but the range was checked from the corner square only: a unit that
+could reach the square nearest to it was told it could, and then did not fire. With "Hit units on large sites" set to Yes
+in the Rules dialog (`target_clearing_bulldozers` in `OPTIONS`, 1 by default for new games; setting key kept for save
+compatibility) every unit with a 2x2 footprint from `Access_GetUnitFootprint` (clearing bulldozers and constructors
+building or waiting on a 2x2 site or block) is aimed at on the square of its 2x2 footprint nearest to the attacker, for
+the orders of the player, the reaction fire of units and the computer players. Small (1x1) sites need nothing. With the
+rule off only a constructor actively building a large building uses its utility tape, as in the original. Kept in the
+save files; campaign and scenario games use the original rule, older custom saves start with the default.
 
 ### Line builders wait
 
@@ -1059,7 +1060,7 @@ with the game.
 | Units and buildings | Factories keep progress | `factory_keeps_progress` (game, 1) | see Factories keep progress |
 | Units and buildings | Use spare mining | `mining_spare_capacity` (game, 1) | see Use spare mining |
 | Builders | Supply busy builders | `supply_busy_builders` (game, 1) | see Material for builders at work |
-| Builders | Hit clearing bulldozers | `target_clearing_bulldozers` (game, 1) | see Hit clearing bulldozers |
+| Builders | Hit units on large sites | `target_clearing_bulldozers` (game, 1) | see Hit units on large sites |
 | Builders | Line builders wait | `line_builders_wait` (game, 1) | see Line builders wait |
 | Builders | Pick up builders | `transport_builders` (game, 1) | see Pick up builders |
 | Construction | Auto transfer | `auto_transfer` (game, 0) | engineers and constructors that run short of material take it from a storage next to them, see Auto transfer (not in network games) |

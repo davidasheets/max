@@ -152,7 +152,8 @@ const std::array<const char*, AUTOPLAY_SWITCH_COUNT> Autoplay_SwitchNames{
     "survey_ring",     "mine_reach", "factory_per_mines", "heavy_plant", "builder_stock",
     "smart_strategy",  "counter_build", "expand_mines", "survey_per_mines", "mines_first", "land_mines", "expand_queue", "expand_low", "builder_turns", "stock_factories",
     "fast_build",      "surplus_turns",    "early_units",     "tower_upgrades",
-    "adaptive_counter", "adaptive_strategy", "adaptive_upgrades"};
+    "adaptive_counter", "adaptive_strategy", "adaptive_upgrades",
+    "siege_turrets", "local_force", "early_repair"};
 
 struct AutoplayConfig {
     std::string world{"GREEN_3"};

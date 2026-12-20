@@ -276,11 +276,20 @@ int32_t AiPlayer::GetMilitaryValue() const {
 
 void AiPlayer::UpdatePriorityTasks() {
     const int32_t military_value = GetMilitaryValue();
-    const int32_t task_limit =
-        std::clamp((military_value + AttackValue - 1) / AttackValue, AttackTaskLimitMin, AttackTaskLimitMax);
+    int32_t task_limit;
 
-    // an attack may draw twice its even share, as the slots are rarely all taken
-    attack_value_share = std::max(AttackValue, (2 * military_value) / task_limit);
+    if (Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_LOCAL_FORCE, 0) != 0) {
+        SyncEnemyModel();
+        const int32_t scaled_share = enemy_model.ComputeScaledAttackShare(military_value, PLAYER_TEAM_MAX, 0);
+        task_limit = std::clamp((military_value + scaled_share - 1) / scaled_share, 2, AttackTaskLimitMax);
+        attack_value_share = std::max(scaled_share, (2 * military_value) / task_limit);
+    } else {
+        task_limit =
+            std::clamp((military_value + AttackValue - 1) / AttackValue, AttackTaskLimitMin, AttackTaskLimitMax);
+
+        // an attack may draw twice its even share, as the slots are rarely all taken
+        attack_value_share = std::max(AttackValue, (2 * military_value) / task_limit);
+    }
 
     AILOG(log, "Attack limit {} for military value {}, share {}.", task_limit, military_value, attack_value_share);
 
@@ -2392,12 +2401,33 @@ void AiPlayer::BeginTurn() {
 
         UpdateBaseCircles();
 
+        std::vector<uint32_t> threatening_turrets;
+        if (Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_SIEGE_TURRETS, 0) != 0) {
+            std::vector<AiGridPoint> buildings;
+            for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
+                 it != it_end; ++it) {
+                const ResourceID btype = (*it).GetUnitType();
+                if ((*it).team == player_team && !((*it).flags & GROUND_COVER) && btype != LANDMINE &&
+                    btype != SEAMINE) {
+                    buildings.push_back({static_cast<int16_t>((*it).grid_x), static_cast<int16_t>((*it).grid_y)});
+                }
+            }
+            if (!buildings.empty()) {
+                SyncEnemyModel();
+                threatening_turrets = enemy_model.FindBaseThreateningTurrets(buildings, 2);
+            }
+        }
+
         for (auto it = spotted_units.Begin(), it_end = spotted_units.End(); it != it_end; ++it) {
             if (!(*it).GetTask()) {
                 const ResourceID target_type = (*it).GetUnitType();
                 const uint16_t target_team = (*it).GetUnitTeam();
+                const bool is_base_threat_turret =
+                    !threatening_turrets.empty() &&
+                    std::find(threatening_turrets.begin(), threatening_turrets.end(), (*it).GetUnitId()) !=
+                        threatening_turrets.end();
 
-                if (AiAttack_IsWithinReach(*it, player_team)) {
+                if (AiAttack_IsWithinReach(*it, player_team) || is_base_threat_turret) {
                     DetermineAttack(it->Get(), TASK_PRIORITY_ATTACK_MOBILE);
 
                 } else if (IsEnemyTeam(target_team) || target_team == PLAYER_TEAM_ALIEN) {
@@ -4976,7 +5006,7 @@ void AiPlayer::ChooseUpgrade(SmartObjectArray<BuildOrder> build_orders1, SmartOb
                                                   ANTIMSSL, ANTIAIR,  ARTYTRRT, RADAR,    SCANNER};
 
         for (const ResourceID type : kTracked) {
-            if (counts[type] < 2) {
+            if (counts[type] < 3) {
                 continue;
             }
             SmartPointer<UnitValues> vals = team_units->GetCurrentUnitValues(type);

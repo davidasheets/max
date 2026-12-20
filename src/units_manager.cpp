@@ -6179,23 +6179,61 @@ bool UnitsManager_IsAttackScheduled() {
     return false;
 }
 
-static bool UnitsManager_IsClearingLargeDebris(UnitInfo* unit) {
-    return ClearingTarget_IsOn() && unit->GetUnitType() == BULLDOZR && unit->GetOrder() == ORDER_CLEAR;
+static bool UnitsManager_GetLargeSiteFootprint(UnitInfo* unit, Footprint* out_footprint) {
+    if (!ClearingTarget_IsOn() || (unit->flags & BUILDING)) {
+        return false;
+    }
+
+    const Footprint fp = Access_GetUnitFootprint(unit);
+
+    if (fp.size == 2) {
+        if (out_footprint) {
+            *out_footprint = fp;
+        }
+        return true;
+    }
+
+    return false;
 }
 
 Point UnitsManager_GetAttackPosition(UnitInfo* unit1, UnitInfo* unit2) {
+    Footprint large_fp;
+
+    if (UnitsManager_GetLargeSiteFootprint(unit2, &large_fp)) {
+        Point position(large_fp.ulx, large_fp.uly);
+
+        if (unit1->grid_x > position.x) {
+            ++position.x;
+        }
+
+        if (unit1->grid_y > position.y) {
+            ++position.y;
+        }
+
+        if (unit1->GetUnitType() == SUBMARNE || unit1->GetUnitType() == CORVETTE) {
+            int32_t direction = 4;
+
+            while (direction >= 0) {
+                int32_t surface_type = Access_GetSurfaceType(position.x, position.y);
+
+                if (surface_type == SURFACE_TYPE_WATER || surface_type == SURFACE_TYPE_COAST) {
+                    break;
+                }
+
+                position.x = large_fp.ulx + (direction & 0x01);
+                position.y = large_fp.uly + ((direction & 0x02) ? 1 : 0);
+
+                --direction;
+            }
+        }
+
+        return position;
+    }
+
     if (unit2->GetUnitType() == CONSTRCT && unit2->GetOrder() == ORDER_BUILD) {
         auto utility_unit = Access_GetConstructionUtility(unit2->team, unit2->grid_x, unit2->grid_y);
 
         if (utility_unit) {
-            unit2 = utility_unit;
-        }
-
-    } else if (UnitsManager_IsClearingLargeDebris(unit2)) {
-        /* the tape of a large pile only, a small one has the bulldozer on its one square */
-        auto utility_unit = Access_GetConstructionUtility(unit2->team, unit2->grid_x, unit2->grid_y);
-
-        if (utility_unit && (utility_unit->GetUnitType() == LRGTAPE || utility_unit->GetUnitType() == LRGCONES)) {
             unit2 = utility_unit;
         }
     }
@@ -6233,7 +6271,9 @@ Point UnitsManager_GetAttackPosition(UnitInfo* unit1, UnitInfo* unit2) {
 }
 
 Point UnitsManager_GetTargetPosition(UnitInfo* attacker, UnitInfo* target) {
-    if (UnitsManager_IsClearingLargeDebris(target)) {
+    Footprint large_fp;
+
+    if (UnitsManager_GetLargeSiteFootprint(target, &large_fp)) {
         return UnitsManager_GetAttackPosition(attacker, target);
     }
 
