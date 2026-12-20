@@ -146,6 +146,11 @@ All constants live in one struct `AiExchangeParams` with defaults, so tests and 
   fortified targets only) and the waiver of the per-unit profit check use the same E.
 - Unscouted target (no entry of the defense seen within the last `kStaleTurns`, start 8): the attack asks for recon
   (`RequestReconUnit`) and holds at most 2 turns; with no recon it goes on as Auto does (no waiver).
+- The fixed group minimum of `AiAttack_HasCoordinatedSuperiority` (144 material since version 35) goes. It only keeps
+  single units from passing a 125% material test against a tiny or half-seen defense, and a fixed value is too much
+  early (2-3 tanks) and nothing late. In its place: the exchange threshold (a lone unit cannot reach E >= 1.2 against a
+  real defense: the square law), at least 3 armed units for "together", and a margin that grows with stale intel
+  (`kCommitExchange` x (1 + 0.5 x (1 - c)), c the confidence of the defense near the target; no waiver below c 0.3).
 - Attack size (270): the share is the material that brings E against the target's defense to `kCommitExchange`, found
   by scaling the own force (E grows with the square of the share), clamped as today to [600, 65% of the military
   value]. Against the strongest enemy when there is no target.
