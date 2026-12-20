@@ -656,6 +656,10 @@ void TaskMove::PathResultCallback(Task* task, PathRequest* path_request, Point d
                                   uint8_t result) {
     SmartPointer<TaskMove> move(dynamic_cast<TaskMove*>(task));
 
+    if (!move || !move->passenger) {
+        return;
+    }
+
     if (path) {
         move->transporter_unit_type = path_request->GetTransporter()->GetUnitType();
         move->path_result = result;
@@ -680,6 +684,10 @@ void TaskMove::FullPathResultCallback(Task* task, PathRequest* path_request, Poi
     AILOG(log, "Move full path result.");
 
     SmartPointer<TaskMove> move(dynamic_cast<TaskMove*>(task));
+
+    if (!move || !move->passenger) {
+        return;
+    }
 
     if (path) {
         if (path_request->IsStopCellsOnly() && result == 0 && !path_request->GetTransporter()) {
@@ -748,6 +756,10 @@ void TaskMove::DirectPathResultCallback(Task* task, PathRequest* path_request, P
 
     AILOG(log, "Direct path result.");
 
+    if (!move || !move->passenger) {
+        return;
+    }
+
     if (move == dynamic_cast<TaskMove*>(move->passenger->GetTask())) {
         if (path && !move->IsDetourSafe(path_request, destination, path)) {
             AILOG_LOG(log, "Search the detour again around every dangerous cell.");
@@ -786,6 +798,10 @@ void TaskMove::BlockedPathResultCallback(Task* task, PathRequest* path_request, 
     SmartPointer<TaskMove> move = dynamic_cast<TaskMove*>(task);
 
     AILOG(log, "Blocked path result.");
+
+    if (!move || !move->passenger) {
+        return;
+    }
 
     if (move == dynamic_cast<TaskMove*>(move->passenger->GetTask())) {
         if (path && !move->IsDetourSafe(path_request, destination, path)) {
@@ -865,6 +881,10 @@ void TaskMove::ActualPathResultCallback(Task* task, PathRequest* path_request, P
     AdjustRequest* request = dynamic_cast<AdjustRequest*>(path_request);
 
     AILOG(log, "Actual path result.");
+
+    if (!move || !move->passenger) {
+        return;
+    }
 
     if (move == dynamic_cast<TaskMove*>(move->passenger->GetTask())) {
         if (path) {
@@ -1774,6 +1794,10 @@ bool TaskMove::IsStopCellSearch() const {
 }
 
 void TaskMove::RequestFullPath(int32_t caution, bool stop_cells_only) {
+    if (!passenger) {
+        return;
+    }
+
     PathRequest* request =
         new (std::nothrow) TaskPathRequest(&*passenger, AccessModifier_EnemySameClassBlocks, destination_waypoint);
 

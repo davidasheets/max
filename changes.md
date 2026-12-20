@@ -899,7 +899,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     `TaskSupportAttack` support), `local_force` (local defense evaluation, scaled attack force share, coordinated
     superiority gating and flank approach offset), and `early_repair` (withdraw damaged mobile units at 45%/55% HP when
     a repair facility or mobile repair unit exists), all off by default; test plan 15 (`tools/aitest/specs/plan15`,
-    1 024 games: ablations vs Auto plus Turtle, Air and Rush) measures them.
+    1 024 games: ablations vs Auto plus Turtle, Air and Rush) measured them (`docs/plans/set-q-results.md`:
+    `siege_turrets` and `early_repair` both beat Auto; `local_force` bugs and a `TaskMove` null-passenger crash were
+    fixed). Test plan 16 (`tools/aitest/specs/plan16`, 1 216 games: `SiegeRepair`, `SetQv2`, `SetPv2`, `SetPQ` vs
+    Auto, Turtle, Air and Rush) confirms them before raising defaults.
   - `tools/aitest/strategy_by_map.py RESULTS...` (#193): how each strategy did on continent, mixed and island maps, by
     the strategy each team actually played (from the game logs), per game variant. Test plan 8
     (`tools/aitest/specs/plan8`) feeds it: every strategy against three Auto teams on all 24 maps, standard, rich and

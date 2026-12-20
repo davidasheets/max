@@ -624,8 +624,8 @@ static bool AiAttack_HasCoordinatedSuperiority(UnitInfo* unit) {
     TaskKillUnit* const kill_task = dynamic_cast<TaskKillUnit*>(unit->GetTask());
     TaskAttack* const attack_task = kill_task ? dynamic_cast<TaskAttack*>(kill_task->GetParent()) : nullptr;
 
-    return attack_task && attack_task->IsExecutionPhase() && attack_task->HasLocalForceSuperiority() &&
-           attack_task->GetUnitValue() >= 36;
+    return attack_task && attack_task->IsExecutionPhase() && attack_task->HasActualLocalSuperiority() &&
+           attack_task->GetUnitValue() >= 48;
 }
 
 static int32_t AiAttack_TakeAttackTargetCooldown(const SpottedUnit& target) {

@@ -354,18 +354,32 @@ bool TaskAttack::IsSiegeAttack() {
     return cluster.turret_count >= 2;
 }
 
-bool TaskAttack::HasLocalForceSuperiority() {
+bool TaskAttack::HasActualLocalSuperiority() {
     if (!kill_unit_task || !kill_unit_task->GetSpottedUnit()) {
-        return true;
-    }
-
-    if (gather_waived || (gather_start_turn >= 0 && GameManager_TurnCounter - gather_start_turn >= 6)) {
-        return true;
+        return false;
     }
 
     const Point pos = kill_unit_task->GetSpottedUnit()->GetLastPosition();
     const AiLocalDefense local_def = AiPlayer_Teams[m_team].GetEnemyModel().EvaluateLocalDefense(pos.x, pos.y, 10);
     if (local_def.total_cost <= 0) {
+        return true;
+    }
+
+    return GetUnitValue() * 100 >= local_def.total_cost * 125;
+}
+
+bool TaskAttack::HasLocalForceSuperiority() {
+    if (!kill_unit_task || !kill_unit_task->GetSpottedUnit()) {
+        return true;
+    }
+
+    if (gather_waived || (gather_start_turn >= 0 && GameManager_TurnCounter - gather_start_turn >= 3)) {
+        return true;
+    }
+
+    const Point pos = kill_unit_task->GetSpottedUnit()->GetLastPosition();
+    const AiLocalDefense local_def = AiPlayer_Teams[m_team].GetEnemyModel().EvaluateLocalDefense(pos.x, pos.y, 10);
+    if (local_def.turret_count < 2) {
         return true;
     }
 
@@ -1952,7 +1966,7 @@ bool TaskAttack::IsGatherShareReached() {
         return true;
     }
 
-    const int32_t timeout = local_force ? 6 : 5;
+    const int32_t timeout = 5;
     if (GameManager_TurnCounter - gather_start_turn >= timeout) {
         AILOG(log, "Attack gathering: only {} of {} units near the leader after {} turns, going on without it.",
               near_leader, total, timeout);

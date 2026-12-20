@@ -276,19 +276,16 @@ int32_t AiPlayer::GetMilitaryValue() const {
 
 void AiPlayer::UpdatePriorityTasks() {
     const int32_t military_value = GetMilitaryValue();
-    int32_t task_limit;
+    const int32_t task_limit =
+        std::clamp((military_value + AttackValue - 1) / AttackValue, AttackTaskLimitMin, AttackTaskLimitMax);
+
+    // an attack may draw twice its even share, as the slots are rarely all taken
+    attack_value_share = std::max(AttackValue, (2 * military_value) / task_limit);
 
     if (Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_LOCAL_FORCE, 0) != 0) {
         SyncEnemyModel();
-        const int32_t scaled_share = enemy_model.ComputeScaledAttackShare(military_value, PLAYER_TEAM_MAX, 0);
-        task_limit = std::clamp((military_value + scaled_share - 1) / scaled_share, 2, AttackTaskLimitMax);
-        attack_value_share = std::max(scaled_share, (2 * military_value) / task_limit);
-    } else {
-        task_limit =
-            std::clamp((military_value + AttackValue - 1) / AttackValue, AttackTaskLimitMin, AttackTaskLimitMax);
-
-        // an attack may draw twice its even share, as the slots are rarely all taken
-        attack_value_share = std::max(AttackValue, (2 * military_value) / task_limit);
+        attack_value_share =
+            std::max(attack_value_share, enemy_model.ComputeScaledAttackShare(military_value, PLAYER_TEAM_MAX, 0));
     }
 
     AILOG(log, "Attack limit {} for military value {}, share {}.", task_limit, military_value, attack_value_share);

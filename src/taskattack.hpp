@@ -150,6 +150,7 @@ public:
     uint32_t GetAccessFlags() const;
     bool IsExecutionPhase();
     bool HasLocalForceSuperiority();
+    bool HasActualLocalSuperiority();
 
     /* Sums the build cost of the units in the attack's kill tasks.
      */
