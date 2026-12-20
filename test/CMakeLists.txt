@@ -84,6 +84,8 @@ add_executable(
     ../src/aiautostrategy.cpp
     aienemymodel.cpp
     ../src/aienemymodel.cpp
+    aiexchange.cpp
+    ../src/aiexchange.cpp
     networkrules.cpp
     ../src/networkrules.cpp
     aidifficulty.cpp

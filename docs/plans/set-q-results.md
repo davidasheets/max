@@ -65,3 +65,38 @@ A review of the Set P and Q code found these, fixed before Plan 16 was started a
 - **Save and load:** the model held mobile units 25 turns past the team's own spotted-unit memory, and the time of the
   last strategy check was not saved; the model is now exactly the saved spotted units, so a loaded game plays on the
   same.
+
+## Test Plan 16 Results (2026-12-20, `AI_VERSION` = 35)
+
+All `1,216 / 1,216` games finished cleanly (`0` failed, `0` crashes, `0` offer-limit units, `11` round-limit turns total).
+
+| Experiment | Games | Arm | rel end ± SE | vs base ± SE | paired vs Auto ± SE | Win % | Pts lead | K/L | Turrets killed | Held gather |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `p16_a_vs_auto` | 512 | `SiegeRepair` | 1.019 ± 0.060 | +0.025 ± 0.080 | — | 24% | 21% | 1.041 | 4.2 | 6.3 |
+| | | `Auto` (base) | 1.002 ± 0.018 | — | — | 25% | 26% | 1.004 | — | — |
+| | | `SetQv2` | 1.000 ± 0.060 | -0.000 ± 0.080 | — | 24% | 27% | 1.011 | 4.3 | 11.9 |
+| | | `SetPQ` | 0.989 ± 0.060 | -0.014 ± 0.080 | — | 28% | 22% | 1.003 | 4.2 | 6.4 |
+| | | `SetPv2` | 0.965 ± 0.060 | -0.046 ± 0.080 | — | 22% | 23% | 0.909 | 3.5 | 6.6 |
+| `p16_b_vs_turtle` | 256 | `SetQv2` | 1.264 ± 0.078 | +0.352 ± 0.104 | +0.041 ± 0.035 (z=+1.18) | 38% | 48% | 1.079 | 9.8 | 17.0 |
+| | | `SetPQ` | 1.244 ± 0.081 | +0.325 ± 0.108 | +0.021 ± 0.036 (z=+0.58) | 30% | 44% | 1.122 | 9.4 | 6.9 |
+| | | `SiegeRepair` | 1.236 ± 0.079 | +0.314 ± 0.105 | +0.013 ± 0.031 (z=+0.41) | 33% | 47% | 1.127 | 9.6 | 6.5 |
+| | | `Auto` | 1.223 ± 0.084 | +0.297 ± 0.111 | — | 33% | 42% | 1.062 | 9.5 | 6.0 |
+| | | `Turtle` (base) | 0.919 ± 0.019 | — | — | 22% | 18% | — | — | — |
+| `p16_c_vs_air` | 256 | `Air` (base) | 1.076 ± 0.038 | — | — | 29% | 29% | — | — | — |
+| | | `SiegeRepair` | 0.800 ± 0.100 | -0.266 ± 0.134 | +0.002 ± 0.056 (z=+0.04) | 12% | 12% | 0.776 | 1.5 | 4.3 |
+| | | `Auto` | 0.798 ± 0.095 | -0.269 ± 0.127 | — | 12% | 14% | 0.792 | 1.6 | 4.8 |
+| | | `SetPQ` | 0.764 ± 0.100 | -0.314 ± 0.134 | -0.034 ± 0.062 (z=-0.54) | 12% | 16% | 0.761 | 1.7 | 4.3 |
+| | | `SetPv2` | 0.725 ± 0.090 | -0.366 ± 0.120 | -0.073 ± 0.039 (z=-1.86) | 14% | 11% | 0.715 | 1.3 | 5.3 |
+| `p16_d_vs_rush` | 192 | `Auto` | 1.342 ± 0.144 | +0.457 ± 0.192 | — | 48% | 61% | 1.120 | 8.9 | 3.7 |
+| | | `SiegeRepair` | 1.285 ± 0.133 | +0.380 ± 0.177 | -0.058 ± 0.037 (z=-1.54) | 52% | 58% | 1.090 | 6.9 | 3.9 |
+| | | `SetQv2` | 1.283 ± 0.137 | +0.377 ± 0.182 | -0.060 ± 0.041 (z=-1.46) | 52% | 53% | 1.084 | 7.4 | 10.8 |
+| | | `Rush` (base) | 0.899 ± 0.032 | — | — | 16% | 14% | — | — | — |
+
+### Conclusions & Set AL Baseline
+
+- **Stability:** `0` crashes and `0` offer-limit units across all 1,216 games (the `TaskMove` null-passenger guards held across Rush).
+- **`LocalForce` v2:** fixed the Plan 15 drag against `Auto` (`0.965 -> 1.000`, K/L `0.935 -> 1.011`) and led vs `Turtle` (`+0.041 ± 0.035`), but held attacks nearly 3x as often against `Rush` (`10.8` vs `3.7`, `-0.060 ± 0.041`).
+- **`SiegeRepair`:** consistent modest positive vs `Auto` (`+0.025 ± 0.080`, K/L `1.041`) and `Turtle` (`+0.013 ± 0.031`, K/L `1.127`), flat vs `Air` (`+0.002 ± 0.056`), and behind vs `Rush` (`-0.058 ± 0.037`).
+- **`SetPv2`:** regressed vs both `Auto` (`-0.046 ± 0.080`, K/L `0.909`) and `Air` (`-0.073 ± 0.039`, `8.1` vs `9.6` AA turrets, `4.3%` mobile intel).
+- **Intel telemetry (`p16_a_vs_auto`):** `enemy_known_mobile` averaged `2.5/46.2` (`5.3%`) at t50, `9.0/89.1` (`10.1%`) at t100, `11.9/144.1` (`8.3%`) at t150, `16.4/212.5` (`7.7%`) at t200 (`enemy_known_buildings`: `8.5`, `63.5`, `108.2`, `137.9`).
+- **Baseline decision for Set AL:** **stock `Auto` (all P/Q switches = `0`) remains the default baseline.** `SiegeRepair` (`= 1`) and `SetQv2` (`= 1`) stay available as switch-`1` comparison arms in Plans 17–18; `SetPv2` (`= 1`) is retired as a default candidate. Set AL items 302–306 build behind switch value `= 2`.

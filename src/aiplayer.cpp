@@ -2953,6 +2953,9 @@ void AiPlayer::Init(uint16_t team) {
     enemy_model.Reset();
     enemy_model_epoch = 0;
     enemy_model_turn = -1;
+    own_force_mobile.clear();
+    own_force_all.clear();
+    own_force_turn = -1;
     cached_map_shape_valid = false;
     best_upgrade_breakpoint = 100;
     ChangeRecords();
@@ -4705,6 +4708,9 @@ void AiPlayer::FileLoad(SmartFileReader& file) {
     enemy_model.Reset();
     enemy_model_epoch = 0;
     enemy_model_turn = -1;
+    own_force_mobile.clear();
+    own_force_all.clear();
+    own_force_turn = -1;
     cached_map_shape_valid = false;
     best_upgrade_breakpoint = 100;
     ChangeRecords();
@@ -4814,6 +4820,45 @@ void AiPlayer::SyncEnemyModel() {
 const AiEnemyModel& AiPlayer::GetEnemyModel() {
     SyncEnemyModel();
     return enemy_model;
+}
+
+const std::vector<AiForceEntry>& AiPlayer::GetOwnForce(bool include_stationary) {
+    if (own_force_turn != GameManager_TurnCounter) {
+        own_force_mobile.clear();
+        own_force_all.clear();
+
+        auto collect = [this](SmartList<UnitInfo>& list, bool is_stationary) {
+            for (auto it = list.Begin(), it_end = list.End(); it != it_end; ++it) {
+                if ((*it).team != player_team || (*it).hits <= 0) {
+                    continue;
+                }
+
+                const ResourceID type = (*it).GetUnitType();
+                if (is_stationary && (((*it).flags & GROUND_COVER) || type == LANDMINE || type == SEAMINE)) {
+                    continue;
+                }
+
+                UnitValues* const vals = (*it).GetBaseValues();
+                if (!vals || vals->GetAttribute(ATTRIB_ATTACK) <= 0 || vals->GetAttribute(ATTRIB_ROUNDS) <= 0) {
+                    continue;
+                }
+
+                const AiUnitCombatStats stats = AiPlayer_FillCombatStats(type, vals, is_stationary);
+                if (!is_stationary) {
+                    AiEnemyModel_MergeForceEntry(own_force_mobile, stats, 1.0f);
+                }
+                AiEnemyModel_MergeForceEntry(own_force_all, stats, 1.0f);
+            }
+        };
+
+        collect(UnitsManager_MobileLandSeaUnits, false);
+        collect(UnitsManager_MobileAirUnits, false);
+        collect(UnitsManager_StationaryUnits, true);
+
+        own_force_turn = GameManager_TurnCounter;
+    }
+
+    return include_stationary ? own_force_all : own_force_mobile;
 }
 
 void AiPlayer::EnsureMapShapeCached() {

@@ -86,6 +86,9 @@ class AiPlayer {
     AiEnemyModel enemy_model;
     uint32_t enemy_model_epoch{0};
     int32_t enemy_model_turn{-1};
+    std::vector<AiForceEntry> own_force_mobile;
+    std::vector<AiForceEntry> own_force_all;
+    int32_t own_force_turn{-1};
     bool cached_map_shape_valid{false};
     AiMapKind cached_map_kind{AI_MAP_KIND_CONTINENT};
     bool cached_map_has_water{false};
@@ -254,6 +257,7 @@ public:
     void EnsureMapShapeCached();
     void ReevaluateStrategy();
     const AiEnemyModel& GetEnemyModel();
+    const std::vector<AiForceEntry>& GetOwnForce(bool include_stationary = false);
     int32_t GetMilitaryValue() const;
     void ChooseUpgrade(SmartObjectArray<BuildOrder> build_orders1, SmartObjectArray<BuildOrder> build_orders2);
 };

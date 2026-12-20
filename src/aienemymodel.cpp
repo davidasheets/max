@@ -281,6 +281,28 @@ uint32_t AiEnemyModel_UnitDomain(ResourceID unit_type, bool is_stationary) {
     return AI_DOMAIN_GROUND;
 }
 
+int32_t AiEnemyModel_MaterialCost(const AiUnitCombatStats& stats) {
+    return std::max<int32_t>(1, stats.cost) * MaterialPerTurn(stats.unit_type, stats.is_stationary);
+}
+
+void AiEnemyModel_MergeForceEntry(std::vector<AiForceEntry>& entries, const AiUnitCombatStats& stats, float count) {
+    if (count <= 0.0f) {
+        return;
+    }
+
+    for (AiForceEntry& entry : entries) {
+        const AiUnitCombatStats& s = entry.stats;
+        if (s.unit_type == stats.unit_type && s.attack == stats.attack && s.shots == stats.shots &&
+            s.range == stats.range && s.armor == stats.armor && s.hits == stats.hits && s.speed == stats.speed &&
+            s.scan == stats.scan && s.cost == stats.cost && s.is_stationary == stats.is_stationary) {
+            entry.count += count;
+            return;
+        }
+    }
+
+    entries.push_back(AiForceEntry{stats, count});
+}
+
 int32_t AiEnemyModel_GetGoldReserve(int32_t gold_resource_setting) {
     if (gold_resource_setting <= 0) {
         return 10;
@@ -562,6 +584,155 @@ AiLocalDefense AiEnemyModel::EvaluateLocalDefense(int32_t x, int32_t y, int32_t 
 
     def.total_cost = def.turret_cost + def.mobile_cost;
     return def;
+}
+
+std::vector<AiForceEntry> AiEnemyModel::GetEnemyMix(uint16_t enemy_team) const {
+    std::vector<AiForceEntry> mix;
+
+    for (const auto& [unit_id, obs] : observations) {
+        if (enemy_team != PLAYER_TEAM_MAX && obs.enemy_team != enemy_team) {
+            continue;
+        }
+        if (!IsCombatClass(AiEnemyModel_ClassifyUnit(obs.stats.unit_type)) || obs.stats.attack <= 0 ||
+            obs.stats.shots <= 0) {
+            continue;
+        }
+
+        const float decay = ComputeDecay(obs, last_synced_turn);
+        if (decay <= 0.05f) {
+            continue;
+        }
+
+        AiEnemyModel_MergeForceEntry(mix, obs.stats, decay);
+    }
+
+    return mix;
+}
+
+std::vector<AiForceEntry> AiEnemyModel::GetDefenseNear(int32_t x, int32_t y, int32_t radius) const {
+    std::vector<AiForceEntry> defense;
+    const int64_t r2 = static_cast<int64_t>(std::max(0, radius)) * std::max(0, radius);
+
+    for (const AiKnownTurret& t : turrets) {
+        const int64_t dx = static_cast<int64_t>(t.x) - x;
+        const int64_t dy = static_cast<int64_t>(t.y) - y;
+        const int64_t d2 = dx * dx + dy * dy;
+        const int64_t tr = static_cast<int64_t>(std::max<int16_t>(0, t.range));
+        if (d2 > r2 && d2 > tr * tr) {
+            continue;
+        }
+
+        if (const auto it = observations.find(t.unit_id); it != observations.end()) {
+            if (it->second.stats.attack > 0 && it->second.stats.shots > 0) {
+                AiEnemyModel_MergeForceEntry(defense, it->second.stats, 1.0f);
+            }
+        } else {
+            AiUnitCombatStats stats;
+            stats.unit_type = t.unit_type;
+            stats.attack = t.attack;
+            stats.shots = std::max<int16_t>(1, t.shots);
+            stats.range = t.range;
+            stats.armor = t.armor;
+            stats.hits = std::max<int16_t>(1, t.hits);
+            stats.cost = 14;
+            stats.is_stationary = true;
+            AiEnemyModel_MergeForceEntry(defense, stats, 1.0f);
+        }
+    }
+
+    for (const auto& [unit_id, obs] : observations) {
+        if (obs.stats.is_stationary || obs.stats.attack <= 0 || obs.stats.shots <= 0) {
+            continue;
+        }
+
+        const int64_t dx = static_cast<int64_t>(obs.x) - x;
+        const int64_t dy = static_cast<int64_t>(obs.y) - y;
+        if (dx * dx + dy * dy > r2) {
+            continue;
+        }
+
+        const float decay = ComputeDecay(obs, last_synced_turn);
+        if (decay <= 0.1f) {
+            continue;
+        }
+
+        AiEnemyModel_MergeForceEntry(defense, obs.stats, decay);
+    }
+
+    return defense;
+}
+
+float AiEnemyModel::GetIntelConfidence(uint16_t enemy_team) const {
+    float known_material = 0.0f;
+    float mobile_decay_sum = 0.0f;
+    int32_t mobile_count = 0;
+    float stat_recency_sum = 0.0f;
+    int32_t stat_count = 0;
+
+    for (const auto& [unit_id, obs] : observations) {
+        if (enemy_team != PLAYER_TEAM_MAX && obs.enemy_team != enemy_team) {
+            continue;
+        }
+        if (!IsCombatClass(AiEnemyModel_ClassifyUnit(obs.stats.unit_type))) {
+            continue;
+        }
+
+        const float decay = ComputeDecay(obs, last_synced_turn);
+        const float mat = static_cast<float>(AiEnemyModel_MaterialCost(obs.stats));
+        known_material += mat * decay;
+
+        if (!obs.stats.is_stationary) {
+            mobile_decay_sum += decay;
+            ++mobile_count;
+        } else {
+            const int32_t age = obs.visible ? 0 : std::max(0, last_synced_turn - obs.last_seen_turn);
+            stat_recency_sum += 1.0f / (1.0f + 0.12f * static_cast<float>(age));
+            ++stat_count;
+        }
+    }
+
+    if (known_material <= 0.0f) {
+        return 0.0f;
+    }
+
+    const float ref_material = std::clamp(8.0f * static_cast<float>(std::max(1, last_synced_turn)), 200.0f, 1200.0f);
+    const float coverage = std::min(1.0f, known_material / ref_material);
+    const float freshness = (mobile_count > 0) ? (mobile_decay_sum / static_cast<float>(mobile_count))
+                                               : (stat_count > 0 ? stat_recency_sum / static_cast<float>(stat_count)
+                                                                 : 0.0f);
+
+    return std::clamp(coverage * freshness, 0.0f, 1.0f);
+}
+
+float AiEnemyModel::GetLocalIntelConfidence(int32_t x, int32_t y, int32_t radius) const {
+    const int64_t r2 = static_cast<int64_t>(std::max(0, radius)) * std::max(0, radius);
+    float weighted_recency = 0.0f;
+    float weight_sum = 0.0f;
+
+    for (const auto& [unit_id, obs] : observations) {
+        const int64_t dx = static_cast<int64_t>(obs.x) - x;
+        const int64_t dy = static_cast<int64_t>(obs.y) - y;
+        const int64_t d2 = dx * dx + dy * dy;
+        const bool in_radius = d2 <= r2;
+        bool covers_point = false;
+
+        if (!in_radius && obs.stats.is_stationary && obs.stats.attack > 0 && IsTurretType(obs.stats.unit_type)) {
+            const int64_t tr = static_cast<int64_t>(std::max<int16_t>(0, obs.stats.range));
+            covers_point = d2 <= tr * tr;
+        }
+
+        if (!in_radius && !covers_point) {
+            continue;
+        }
+
+        const int32_t age = obs.visible ? 0 : std::max(0, last_synced_turn - obs.last_seen_turn);
+        const float recency = 1.0f / (1.0f + 0.15f * static_cast<float>(age));
+        const float weight = static_cast<float>(AiEnemyModel_MaterialCost(obs.stats));
+        weighted_recency += weight * recency;
+        weight_sum += weight;
+    }
+
+    return weight_sum > 0.0f ? std::clamp(weighted_recency / weight_sum, 0.0f, 1.0f) : 0.0f;
 }
 
 int32_t AiEnemyModel::GetEnemyMilitaryAndDefenseCost(uint16_t enemy_team) const {

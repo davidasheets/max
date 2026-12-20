@@ -71,6 +71,11 @@ struct AiUnitCombatStats {
     bool is_stationary{false};
 };
 
+struct AiForceEntry {
+    AiUnitCombatStats stats{};
+    float count{0.0f};
+};
+
 struct AiEnemyObservation {
     uint32_t unit_id{0};
     uint16_t enemy_team{0};
@@ -167,6 +172,8 @@ struct AiEnemyTeamSummary {
 [[nodiscard]] AiEnemyClass AiEnemyModel_ClassifyUnit(ResourceID unit_type);
 [[nodiscard]] uint32_t AiEnemyModel_ValidTargetDomain(ResourceID unit_type);
 [[nodiscard]] uint32_t AiEnemyModel_UnitDomain(ResourceID unit_type, bool is_stationary);
+[[nodiscard]] int32_t AiEnemyModel_MaterialCost(const AiUnitCombatStats& stats);
+void AiEnemyModel_MergeForceEntry(std::vector<AiForceEntry>& entries, const AiUnitCombatStats& stats, float count);
 [[nodiscard]] int32_t AiEnemyModel_GetGoldReserve(int32_t gold_resource_setting);
 
 class AiEnemyModel {
@@ -199,6 +206,11 @@ public:
     [[nodiscard]] std::vector<uint32_t> FindBaseThreateningTurrets(
         const std::vector<AiGridPoint>& friendly_buildings, int32_t buffer_squares) const;
     [[nodiscard]] AiLocalDefense EvaluateLocalDefense(int32_t x, int32_t y, int32_t radius) const;
+    /* Set AL (item 301): aggregated forces and intel confidence for the exchange value. */
+    [[nodiscard]] std::vector<AiForceEntry> GetEnemyMix(uint16_t enemy_team = PLAYER_TEAM_MAX) const;
+    [[nodiscard]] std::vector<AiForceEntry> GetDefenseNear(int32_t x, int32_t y, int32_t radius) const;
+    [[nodiscard]] float GetIntelConfidence(uint16_t enemy_team = PLAYER_TEAM_MAX) const;
+    [[nodiscard]] float GetLocalIntelConfidence(int32_t x, int32_t y, int32_t radius) const;
     /* in material; for a team without a summary (PLAYER_TEAM_MAX) the strongest enemy team */
     [[nodiscard]] int32_t GetEnemyMilitaryAndDefenseCost(uint16_t enemy_team) const;
     /* all three values in material: own military value, the result and \p local_defense_cost (material_cost) */

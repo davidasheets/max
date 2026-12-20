@@ -372,3 +372,83 @@ TEST(AiEnemyModelTest, AirDefenseBoostPercentRespondsToHeavyAir) {
     EXPECT_GT(air_heavy.GetAirDefenseBoostPercent(), 150);
     EXPECT_LE(air_heavy.GetAirDefenseBoostPercent(), 200);
 }
+
+TEST(AiEnemyModelTest, MaterialCostMatchesFactoryRates) {
+    EXPECT_EQ(AiEnemyModel_MaterialCost(TankStats()), 12 * 3);
+    EXPECT_EQ(AiEnemyModel_MaterialCost(GunTurretStats()), 12 * 2);
+    EXPECT_EQ(AiEnemyModel_MaterialCost(InfantryStats()), 9 * 1);
+    EXPECT_EQ(AiEnemyModel_MaterialCost(CommandoStats()), 12 * 1);
+}
+
+TEST(AiEnemyModelTest, EnemyMixGroupsAndAppliesDecay) {
+    AiEnemyModel model;
+    model.SyncFromSpotted({MakeObs(1, 1, TankStats(), 10, 10, 20, true), MakeObs(2, 1, TankStats(), 11, 10, 10, false),
+                           MakeObs(3, 2, BomberStats(), 30, 30, 20, true),
+                           MakeObs(4, 1, MakeStats(MININGST, 0, 0, 0, 8, 40, 0, 3, 20, true), 5, 5, 20, true)},
+                          20);
+
+    const std::vector<AiForceEntry> team1 = model.GetEnemyMix(1);
+    ASSERT_EQ(team1.size(), 1u);
+    EXPECT_EQ(team1[0].stats.unit_type, TANK);
+    // Visible tank (1.0) + 10-turn-old tank (1 / (1 + 1.2))
+    EXPECT_GT(team1[0].count, 1.4f);
+    EXPECT_LT(team1[0].count, 1.5f);
+
+    const std::vector<AiForceEntry> all = model.GetEnemyMix(PLAYER_TEAM_MAX);
+    EXPECT_EQ(all.size(), 2u);
+}
+
+TEST(AiEnemyModelTest, DefenseNearCollectsCoveringTurretsAndNearbyMobiles) {
+    AiEnemyModel model;
+    model.SyncFromSpotted({MakeObs(1, 1, AntiMsslStats(), 10, 20, 20, true),  // range 9 reaches (18, 20)
+                           MakeObs(2, 1, GunTurretStats(), 50, 50, 20, true), // out of range
+                           MakeObs(3, 1, TankStats(), 21, 20, 20, true),      // within radius 5 of (18, 20)
+                           MakeObs(4, 1, TankStats(), 40, 40, 20, true)},     // outside radius 5
+                          20);
+
+    const std::vector<AiForceEntry> def = model.GetDefenseNear(18, 20, 5);
+    ASSERT_EQ(def.size(), 2u);
+    float turrets = 0.0f;
+    float tanks = 0.0f;
+    for (const AiForceEntry& e : def) {
+        if (e.stats.unit_type == ANTIMSSL) {
+            turrets += e.count;
+        } else if (e.stats.unit_type == TANK) {
+            tanks += e.count;
+        }
+    }
+    EXPECT_FLOAT_EQ(turrets, 1.0f);
+    EXPECT_FLOAT_EQ(tanks, 1.0f);
+}
+
+TEST(AiEnemyModelTest, IntelConfidenceTracksCoverageAndLocalRecency) {
+    AiEnemyModel model;
+    EXPECT_FLOAT_EQ(model.GetIntelConfidence(1), 0.0f);
+    EXPECT_FLOAT_EQ(model.GetLocalIntelConfidence(20, 20, 10), 0.0f);
+
+    // At turn 20, ref_material = 200 (floor); 1 visible tank (36) + 1 stale turret (24) gives coverage 0.30
+    model.SyncFromSpotted({MakeObs(1, 1, TankStats(), 20, 20, 20, true),
+                           MakeObs(2, 1, GunTurretStats(), 60, 60, 5, false)},
+                          20);
+
+    const float global_c = model.GetIntelConfidence(1);
+    EXPECT_GT(global_c, 0.15f);
+    EXPECT_LT(global_c, 0.35f);
+
+    // Live unit at (20, 20) gives full local confidence regardless of low map-wide coverage
+    EXPECT_FLOAT_EQ(model.GetLocalIntelConfidence(20, 20, 5), 1.0f);
+    // Turret-only cluster last seen 15 turns ago drops sharply even though turrets do not decay
+    const float stale_turret_c = model.GetLocalIntelConfidence(60, 60, 5);
+    EXPECT_GT(stale_turret_c, 0.0f);
+    EXPECT_LT(stale_turret_c, 0.4f);
+    // Unscouted empty area
+    EXPECT_FLOAT_EQ(model.GetLocalIntelConfidence(90, 90, 5), 0.0f);
+
+    // At turn 100, ref_material = 800; a realistic mid-game visible force lifts confidence above 0.5
+    std::vector<AiEnemyObservation> mid_obs;
+    for (uint32_t i = 1; i <= 15; ++i) {
+        mid_obs.push_back(MakeObs(i, 1, TankStats(), static_cast<int16_t>(i), 20, 100, true));
+    }
+    model.SyncFromSpotted(mid_obs, 100);
+    EXPECT_GT(model.GetIntelConfidence(1), 0.5f);
+}
