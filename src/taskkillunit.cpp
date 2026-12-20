@@ -25,6 +25,7 @@
 
 #include "access.hpp"
 #include "aiattack.hpp"
+#include "aiexchange.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "autoplay.hpp"
@@ -633,7 +634,8 @@ bool TaskKillUnit::IsAttackShareLeft() {
         return true;
     }
 
-    if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_LOCAL_FORCE, 0) != 0 && spotted_unit) {
+    const int32_t local_force_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_LOCAL_FORCE, 0);
+    if (local_force_mode == 1 && spotted_unit) {
         const Point pos = spotted_unit->GetLastPosition();
         const AiEnemyModel& model = AiPlayer_Teams[m_team].GetEnemyModel();
         const AiLocalDefense local_def = model.EvaluateLocalDefense(pos.x, pos.y, 10);
@@ -642,6 +644,14 @@ bool TaskKillUnit::IsAttackShareLeft() {
                      model.ComputeScaledAttackShare(AiPlayer_Teams[m_team].GetMilitaryValue(),
                                                     spotted_unit->GetUnitTeam(), local_def.material_cost));
         return attack->GetUnitValue() < share;
+    } else if (local_force_mode >= 2 && spotted_unit) {
+        const Point pos = spotted_unit->GetLastPosition();
+        AiPlayer& ai = AiPlayer_Teams[m_team];
+        const AiEnemyModel& model = ai.GetEnemyModel();
+        const int32_t ceiling = std::max(600, (ai.GetMilitaryValue() * 65) / 100);
+        const int32_t scaled = AiExchange_ComputeScaledShare(
+            ai.GetOwnForce(false), model.GetDefenseNear(pos.x, pos.y, 10), 1.2f, 600, ceiling, true);
+        return attack->GetUnitValue() < std::max(ai.GetAttackValueShare(), scaled);
     }
 
     // an attack draws units up to its share of the team's military value

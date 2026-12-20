@@ -108,7 +108,7 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_ADAPTIVE_UPGRADES,
     /* Set Q (items 276, 222, 194b): answer base-threatening turrets and coordinate siege attacks (0 off) */
     AUTOPLAY_SWITCH_SIEGE_TURRETS,
-    /* Set Q (items 223, 270): judge attacks on local force and scale attack share by enemy force (0 off) */
+    /* Set Q (items 223, 270) / AL (item 303): local force (1 = material 125%, 2 = exchange value & recon hold) */
     AUTOPLAY_SWITCH_LOCAL_FORCE,
     /* Set Q (item 224): withdraw damaged mobile units for repair before death (0 off) */
     AUTOPLAY_SWITCH_EARLY_REPAIR,

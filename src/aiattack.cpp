@@ -617,15 +617,22 @@ static bool AiAttack_IsAttackable(const SpottedUnit& target) {
 // local_force (items 223, 270): the unit's attack group, past gathering, outweighs the known defense around its target
 // (TaskAttack::HasActualLocalSuperiority), so the unit attacks even where it would not alone
 static bool AiAttack_HasCoordinatedSuperiority(UnitInfo* unit) {
-    if (!unit || Autoplay_GetSwitch(unit->team, AUTOPLAY_SWITCH_LOCAL_FORCE, 0) == 0) {
+    if (!unit) {
+        return false;
+    }
+    const int32_t mode = Autoplay_GetSwitch(unit->team, AUTOPLAY_SWITCH_LOCAL_FORCE, 0);
+    if (mode == 0) {
         return false;
     }
 
     TaskKillUnit* const kill_task = dynamic_cast<TaskKillUnit*>(unit->GetTask());
     TaskAttack* const attack_task = kill_task ? dynamic_cast<TaskAttack*>(kill_task->GetParent()) : nullptr;
+    if (!attack_task || !attack_task->IsExecutionPhase() || !attack_task->HasActualLocalSuperiority()) {
+        return false;
+    }
 
-    return attack_task && attack_task->IsExecutionPhase() && attack_task->HasActualLocalSuperiority() &&
-           attack_task->GetUnitValue() >= 144;
+    // Mode 1 keeps the fixed 144-material floor; mode 2 relies on armed_count >= 3, local confidence and exchange E.
+    return mode >= 2 || attack_task->GetUnitValue() >= 144;
 }
 
 // the cooldown of a target, which counts down by two each time it is read; it is kept on the target's unit, so a

@@ -28,6 +28,8 @@
 #include "taskkillunit.hpp"
 #include "tasksupportattack.hpp"
 
+struct AiForceEntry;
+
 enum {
     ATTACK_STATE_INIT = 0x0,
     ATTACK_STATE_WAIT = 0x1,
@@ -66,6 +68,7 @@ class TaskAttack : public Task {
     bool gather_held{false};
     bool gather_waived{false};
     int32_t gather_start_turn{-1};
+    int32_t recon_hold_start_turn{-1};
     // the defenders' fire on the current target, summed once per turn and target
     const SpottedUnit* fire_target{nullptr};
     int32_t fire_turn{-1};
@@ -151,6 +154,7 @@ public:
     bool IsExecutionPhase();
     bool HasLocalForceSuperiority();
     bool HasActualLocalSuperiority();
+    std::vector<AiForceEntry> GetGroupForce(int32_t* armed_count = nullptr, bool* has_spotter = nullptr);
 
     /* Sums the build cost of the units in the attack's kill tasks.
      */

@@ -401,7 +401,7 @@ Each arm is the entry of one team:
   `land_mines`, `expand_queue`, `expand_low`, `builder_turns`, `stock_factories`, `fast_build`, `surplus_turns`,
   `early_units`, `tower_upgrades`, `adaptive_counter` (1 Set P, 2 Set AL exchange value), `adaptive_strategy` (N: pick
   the strategy again every N turns), `adaptive_upgrades` (1 Set P, 2 Set AL exchange value), `siege_turrets`,
-  `local_force`, `early_repair`.
+  `local_force` (1 Set Q material 125%, 2 Set AL exchange value & recon hold), `early_repair`.
 - **`loadout`:** start units, in the format of the loadout files.
 - **`human`:** makes the team a human player that nobody plays (at most one per game, and it needs a `loadout`), to
   play the helpers that only a human team uses in a test game: auto survey, auto bulldozers, auto repair and auto

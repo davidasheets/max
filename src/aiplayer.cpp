@@ -283,10 +283,30 @@ void AiPlayer::UpdatePriorityTasks() {
     // an attack may draw twice its even share, as the slots are rarely all taken
     attack_value_share = std::max(AttackValue, (2 * military_value) / task_limit);
 
-    if (Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_LOCAL_FORCE, 0) != 0) {
+    const int32_t local_force_mode = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_LOCAL_FORCE, 0);
+    if (local_force_mode == 1) {
         SyncEnemyModel();
         attack_value_share =
             std::max(attack_value_share, enemy_model.ComputeScaledAttackShare(military_value, PLAYER_TEAM_MAX, 0));
+    } else if (local_force_mode >= 2) {
+        SyncEnemyModel();
+        uint16_t strongest_team = PLAYER_TEAM_MAX;
+        float strongest_mat = 0.0f;
+        for (uint16_t t = 0; t < PLAYER_TEAM_MAX; ++t) {
+            if (!IsEnemyTeam(t)) {
+                continue;
+            }
+            if (const AiEnemyTeamSummary* s = enemy_model.GetEnemy(t); s && s->total_combat_material > strongest_mat) {
+                strongest_mat = s->total_combat_material;
+                strongest_team = t;
+            }
+        }
+        if (strongest_team != PLAYER_TEAM_MAX) {
+            const int32_t ceiling = std::max(600, (military_value * 65) / 100);
+            const int32_t scaled = AiExchange_ComputeScaledShare(
+                GetOwnForce(false), enemy_model.GetEnemyMix(strongest_team), 1.2f, 600, ceiling, true);
+            attack_value_share = std::max(attack_value_share, scaled);
+        }
     }
 
     AILOG(log, "Attack limit {} for military value {}, share {}.", task_limit, military_value, attack_value_share);
@@ -412,6 +432,13 @@ static AiUnitCombatStats AiPlayer_FillCombatStats(ResourceID unit_type, UnitValu
     }
 
     return stats;
+}
+
+AiUnitCombatStats AiPlayer_FillUnitCombatStats(UnitInfo* unit) {
+    if (!unit) {
+        return AiUnitCombatStats{};
+    }
+    return AiPlayer_FillCombatStats(unit->GetUnitType(), unit->GetBaseValues(), (unit->flags & STATIONARY) != 0);
 }
 
 /* The topic with the fewest rated turns divided by its research weight (AI research, 100 is the original game, 0 is

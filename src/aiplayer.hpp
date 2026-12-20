@@ -264,6 +264,8 @@ public:
     void ChooseUpgrade(SmartObjectArray<BuildOrder> build_orders1, SmartObjectArray<BuildOrder> build_orders2);
 };
 
+[[nodiscard]] AiUnitCombatStats AiPlayer_FillUnitCombatStats(UnitInfo* unit);
+
 void AiPlayer_UpgradeStationaryUnit(UnitInfo* unit);
 int32_t AiPlayer_CalculateProjectedDamage(UnitInfo* friendly_unit, const SpottedUnit& target, int32_t caution_level);
 int32_t AiPlayer_GetProjectedDamage(UnitInfo* friendly_unit, const SpottedUnit& target, int32_t caution_level);

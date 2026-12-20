@@ -551,3 +551,53 @@ std::array<int32_t, RESEARCH_TOPIC_COUNT> AiExchange_ComputeResearchMultipliers(
 
     return mults;
 }
+
+float AiExchange_RequiredCommitExchange(float base_commit, float local_confidence) {
+    const float c = std::clamp(local_confidence, 0.0f, 1.0f);
+    return base_commit * (1.0f + 0.5f * (1.0f - c));
+}
+
+int32_t AiExchange_ComputeScaledShare(const std::vector<AiForceEntry>& own_force,
+                                      const std::vector<AiForceEntry>& defense, float target_exchange,
+                                      int32_t min_share, int32_t max_share, bool a_has_spotter,
+                                      const AiExchangeParams& params) {
+    if (max_share <= min_share || own_force.empty() || defense.empty()) {
+        return min_share;
+    }
+
+    const float own_mat = TotalMaterial(own_force);
+    if (own_mat <= 0.0f) {
+        return min_share;
+    }
+
+    const float lo_scale = static_cast<float>(min_share) / own_mat;
+    const float hi_scale = static_cast<float>(max_share) / own_mat;
+
+    const float e_hi = AiExchange_Value(ScaleForce(own_force, hi_scale), defense, a_has_spotter, params);
+    if (e_hi <= 1e-6f) {
+        // Own force cannot hit this defense's domain; avoid uselessly pinning share to max_share.
+        return min_share;
+    }
+    if (e_hi < target_exchange) {
+        return max_share;
+    }
+
+    const float e_lo = AiExchange_Value(ScaleForce(own_force, lo_scale), defense, a_has_spotter, params);
+    if (e_lo >= target_exchange) {
+        return min_share;
+    }
+
+    float lo = lo_scale;
+    float hi = hi_scale;
+    for (int32_t iter = 0; iter < 10; ++iter) {
+        const float mid = 0.5f * (lo + hi);
+        const float e_mid = AiExchange_Value(ScaleForce(own_force, mid), defense, a_has_spotter, params);
+        if (e_mid >= target_exchange) {
+            hi = mid;
+        } else {
+            lo = mid;
+        }
+    }
+
+    return std::clamp(static_cast<int32_t>(std::lround(hi * own_mat)), min_share, max_share);
+}

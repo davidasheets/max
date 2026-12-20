@@ -906,10 +906,13 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     (`tools/aitest/specs/plan15`, 1 024 games, `docs/plans/set-q-results.md`) found no arm measurably ahead of Auto.
     Test plan 16 (`tools/aitest/specs/plan16`, 1 216 games: `SiegeRepair`, `SetQv2`, `SetPv2`, `SetPQ` against Auto,
     Turtle, Air and Rush) finished cleanly (`0` crashes) and left stock Auto as the default baseline (`docs/plans/set-q-results.md`).
-    Set AL (item 301-302): a pure discrete multi-round attrition exchange evaluator (`src/aiexchange.{hpp,cpp}`) with
+    Set AL (items 301-303): a pure discrete multi-round attrition exchange evaluator (`src/aiexchange.{hpp,cpp}`) with
     calibrated intel confidence (`kIntelReference`) drives `adaptive_counter=2` (marginal-value build weights,
-    confidence-gated top-3 seeding, air-share AA turret boost) and `adaptive_upgrades=2` (combat-only upgrade and
-    research multipliers, unmodeled topics kept at 100%, no gold reserve); all off by default.
+    confidence-gated top-3 seeding, air-share AA turret boost), `adaptive_upgrades=2` (combat-only upgrade and
+    research multipliers, unmodeled topics kept at 100%, no gold reserve), and `local_force=2` (exchange-value local
+    superiority with >= 3 armed units and local-confidence margin, stale-target recon hold using `FindReconUnit` up to
+    2 turns, bisection-scaled attack share); all off by default. Test plan 17 (`tools/aitest/specs/plan17`, 1 216
+    games) measures them against Auto, Turtle, Air and Rush.
   - `tools/aitest/strategy_by_map.py RESULTS...` (#193): how each strategy did on continent, mixed and island maps, by
     the strategy each team actually played (from the game logs), per game variant. Test plan 8
     (`tools/aitest/specs/plan8`) feeds it: every strategy against three Auto teams on all 24 maps, standard, rich and

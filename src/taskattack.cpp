@@ -29,6 +29,7 @@
 #include "aiattack.hpp"
 #include "aidifficulty.hpp"
 #include "aieconomy.hpp"
+#include "aiexchange.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "attack_census.hpp"
@@ -354,16 +355,35 @@ bool TaskAttack::IsSiegeAttack() {
     return cluster.turret_count >= 2;
 }
 
-/* local_force (items 223, 270): the group outweighs the known defense around its target by a quarter, both in material.
- * Without any known defense there is nothing to outweigh: the units judge their targets one by one as usual.
+/* local_force (items 223, 270, 303): the group outweighs the known defense around its target.
+ * Mode 1 compares material with a fixed 125% margin; mode 2 uses discrete attrition exchange E >= 1.2 scaled by local
+ * intel confidence (requiring >= 3 armed units and local confidence >= 0.3).
  */
 bool TaskAttack::HasActualLocalSuperiority() {
     if (!kill_unit_task || !kill_unit_task->GetSpottedUnit()) {
         return false;
     }
 
+    const int32_t mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_LOCAL_FORCE, 0);
     const Point pos = kill_unit_task->GetSpottedUnit()->GetLastPosition();
-    const AiLocalDefense local_def = AiPlayer_Teams[m_team].GetEnemyModel().EvaluateLocalDefense(pos.x, pos.y, 10);
+    const AiEnemyModel& model = AiPlayer_Teams[m_team].GetEnemyModel();
+
+    if (mode >= 2) {
+        const std::vector<AiForceEntry> defense = model.GetDefenseNear(pos.x, pos.y, 10);
+        const float local_c = model.GetLocalIntelConfidence(pos.x, pos.y, 10);
+        if (defense.empty() || local_c < 0.3f) {
+            return false;
+        }
+        int32_t armed_count = 0;
+        bool has_spotter = false;
+        const std::vector<AiForceEntry> group = GetGroupForce(&armed_count, &has_spotter);
+        if (armed_count < 3) {
+            return false;
+        }
+        return AiExchange_Value(group, defense, has_spotter) >= AiExchange_RequiredCommitExchange(1.2f, local_c);
+    }
+
+    const AiLocalDefense local_def = model.EvaluateLocalDefense(pos.x, pos.y, 10);
     if (local_def.material_cost <= 0) {
         return false;
     }
@@ -380,8 +400,45 @@ bool TaskAttack::HasLocalForceSuperiority() {
         return true;
     }
 
-    const Point pos = kill_unit_task->GetSpottedUnit()->GetLastPosition();
-    const AiLocalDefense local_def = AiPlayer_Teams[m_team].GetEnemyModel().EvaluateLocalDefense(pos.x, pos.y, 10);
+    const int32_t mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_LOCAL_FORCE, 0);
+    SpottedUnit* const target = kill_unit_task->GetSpottedUnit();
+    const Point pos = target->GetLastPosition();
+    const AiEnemyModel& model = AiPlayer_Teams[m_team].GetEnemyModel();
+
+    if (mode >= 2) {
+        const float local_c = model.GetLocalIntelConfidence(pos.x, pos.y, 10);
+        const bool is_stale =
+            !target->IsVisible() && (GameManager_TurnCounter - target->GetLastSeenTurn() > 8) && local_c < 0.45f;
+        if (is_stale) {
+            if (!recon_unit) {
+                (void)(FindReconUnit(AWAC, 1) || FindReconUnit(SCANNER, 1) || FindReconUnit(SCOUT, 1));
+            }
+            if (recon_unit && (recon_hold_start_turn < 0 || GameManager_TurnCounter - recon_hold_start_turn < 2)) {
+                if (recon_hold_start_turn < 0) {
+                    recon_hold_start_turn = GameManager_TurnCounter;
+                }
+                return false;
+            }
+        }
+
+        const AiLocalDefense local_def = model.EvaluateLocalDefense(pos.x, pos.y, 10);
+        if (local_def.turret_count < 2) {
+            return true;
+        }
+
+        const std::vector<AiForceEntry> defense = model.GetDefenseNear(pos.x, pos.y, 10);
+        if (defense.empty()) {
+            return true;
+        }
+
+        int32_t armed_count = 0;
+        bool has_spotter = false;
+        const std::vector<AiForceEntry> group = GetGroupForce(&armed_count, &has_spotter);
+        return AiExchange_Value(group, defense, has_spotter) >=
+               AiExchange_RequiredCommitExchange(1.2f, std::max(0.3f, local_c));
+    }
+
+    const AiLocalDefense local_def = model.EvaluateLocalDefense(pos.x, pos.y, 10);
     if (local_def.turret_count < 2) {
         return true;
     }
@@ -1445,6 +1502,7 @@ void TaskAttack::UpdateReconUnit() {
 
 void TaskAttack::ChooseFirstTarget() {
     AILOG(log, "Task Attack: Deciding which target to attack first.");
+    TaskKillUnit* const prev_kill = kill_unit_task.Get();
 
     if (secondary_targets.GetCount() > 0) {
         kill_unit_task = secondary_targets[0];
@@ -1503,6 +1561,10 @@ void TaskAttack::ChooseFirstTarget() {
                 }
             }
         }
+    }
+
+    if (kill_unit_task.Get() != prev_kill) {
+        recon_hold_start_turn = -1;
     }
 
     if (kill_unit_task && kill_unit_task->GetSpottedUnit()) {
@@ -2202,7 +2264,7 @@ void TaskAttack::FindNewSiteForUnit(UnitInfo* unit) {
     Point site(unit->grid_x, unit->grid_y);
     Point best_site(site);
     int32_t unit_angle = UnitsManager_GetTargetAngle(destination.x - site.x, destination.y - site.y);
-    if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_LOCAL_FORCE, 0) != 0 && secondary_targets.GetCount() >= 2 &&
+    if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_LOCAL_FORCE, 0) == 1 && secondary_targets.GetCount() >= 2 &&
         (unit->GetId() & 1)) {
         unit_angle = (unit_angle + 1) & 0x7;
     }
@@ -2674,6 +2736,47 @@ int32_t TaskAttack::GetUnitValue() {
     }
 
     return result;
+}
+
+std::vector<AiForceEntry> TaskAttack::GetGroupForce(int32_t* armed_count, bool* has_spotter) {
+    std::vector<AiForceEntry> group;
+    std::vector<UnitInfo*> escorts;
+    int32_t armed = 0;
+    bool spotter = (recon_unit != nullptr);
+
+    auto add_unit = [&group, &armed, &spotter](UnitInfo* u) {
+        if (!u || u->hits <= 0) {
+            return;
+        }
+        const ResourceID utype = u->GetUnitType();
+        if (utype == SCANNER || utype == AWAC || utype == SCOUT) {
+            spotter = true;
+        }
+        const AiUnitCombatStats stats = AiPlayer_FillUnitCombatStats(u);
+        if (stats.attack > 0 && stats.shots > 0) {
+            AiEnemyModel_MergeForceEntry(group, stats, 1.0f);
+            ++armed;
+        }
+    };
+
+    for (auto it = secondary_targets.Begin(), it_end = secondary_targets.End(); it != it_end; ++it) {
+        for (auto it2 = (*it).GetUnits().Begin(), it2_end = (*it).GetUnits().End(); it2 != it2_end; ++it2) {
+            add_unit(it2->Get());
+        }
+        (*it).GetEscorts(escorts);
+    }
+
+    for (UnitInfo* escort : escorts) {
+        add_unit(escort);
+    }
+
+    if (armed_count) {
+        *armed_count = armed;
+    }
+    if (has_spotter) {
+        *has_spotter = spotter;
+    }
+    return group;
 }
 
 int32_t TaskAttack::GetDefendersFire() {

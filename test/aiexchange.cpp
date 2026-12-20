@@ -246,3 +246,28 @@ TEST(AiExchangeTest, ResearchMultipliersLeaveSpeedAndCostNeutral) {
     EXPECT_GE(mults[RESEARCH_TOPIC_SHOTS], 100);
     EXPECT_LE(mults[RESEARCH_TOPIC_SHOTS], 175);
 }
+
+TEST(AiExchangeTest, RequiredCommitExchangeGrowsWithStaleIntel) {
+    EXPECT_FLOAT_EQ(AiExchange_RequiredCommitExchange(1.2f, 1.0f), 1.2f);
+    EXPECT_FLOAT_EQ(AiExchange_RequiredCommitExchange(1.2f, 0.5f), 1.5f);
+    EXPECT_FLOAT_EQ(AiExchange_RequiredCommitExchange(1.2f, 0.0f), 1.8f);
+}
+
+TEST(AiExchangeTest, ScaledShareBisectsAndGuardsDomainMismatch) {
+    const std::vector<AiForceEntry> own_tanks{{TankStats(), 30.0f}};  // 1080 mat
+    const std::vector<AiForceEntry> def_turrets{{GunTurretStats(), 10.0f}};  // 240 mat
+
+    const int32_t share = AiExchange_ComputeScaledShare(own_tanks, def_turrets, 1.2f, 600, 1200);
+    EXPECT_GE(share, 600);
+    EXPECT_LE(share, 1200);
+
+    // Stronger defense requests a larger share than weaker defense
+    const std::vector<AiForceEntry> big_def{{GunTurretStats(), 25.0f}};
+    const int32_t big_share = AiExchange_ComputeScaledShare(own_tanks, big_def, 1.2f, 600, 2000);
+    EXPECT_GT(big_share, share);
+
+    // Domain mismatch (tanks vs bombers only) returns min_share instead of max_share
+    const std::vector<AiForceEntry> air_only{{BomberStats(), 5.0f}};
+    EXPECT_EQ(AiExchange_ComputeScaledShare(own_tanks, air_only, 1.2f, 600, 2000), 600);
+    EXPECT_EQ(AiExchange_ComputeScaledShare({}, def_turrets, 1.2f, 600, 2000), 600);
+}

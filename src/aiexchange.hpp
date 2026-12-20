@@ -89,4 +89,15 @@ struct AiUpgradeCandidate {
     const std::vector<AiForceEntry>& own_all, const std::vector<AiForceEntry>& enemy_mix, float confidence,
     const AiExchangeParams& params = {});
 
+/* Set AL (item 303): required exchange margin that grows as local intel goes stale. */
+[[nodiscard]] float AiExchange_RequiredCommitExchange(float base_commit, float local_confidence);
+
+/* Set AL (item 303): attack material share that brings E(scaled own force, defense) to \p target_exchange,
+ * solved by bisection and clamped to [\p min_share, \p max_share]. Returns \p min_share on empty or domain-mismatch.
+ */
+[[nodiscard]] int32_t AiExchange_ComputeScaledShare(const std::vector<AiForceEntry>& own_force,
+                                                    const std::vector<AiForceEntry>& defense, float target_exchange,
+                                                    int32_t min_share, int32_t max_share, bool a_has_spotter = true,
+                                                    const AiExchangeParams& params = {});
+
 #endif /* AIEXCHANGE_HPP */
