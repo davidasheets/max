@@ -352,7 +352,23 @@ int32_t CycleButtons_Count(int32_t category, uint16_t team) {
     return static_cast<int32_t>(CycleButtons_GetTargetsInMask(1u << category, team).size());
 }
 
+/* When a factory with a finished unit is placed in exit mode, GameManager_SelectedUnit is the stored unit inside the
+ * factory (ORDER_IDLE / ORDER_STATE_STORE, parent = factory) rather than the factory itself; map it back to its
+ * container building so the next cycle step and the checklist index advance from that building.
+ */
+static UnitInfo* CycleButtons_ResolveSelectedUnit(UnitInfo* unit) {
+    if (unit && unit->GetOrder() == ORDER_IDLE && unit->GetOrderState() == ORDER_STATE_STORE) {
+        if (UnitInfo* const parent = unit->GetParent(); parent && parent->team == unit->team) {
+            return parent;
+        }
+    }
+
+    return unit;
+}
+
 int32_t CycleButtons_GetIndex(int32_t category, uint16_t team, UnitInfo* unit) {
+    unit = CycleButtons_ResolveSelectedUnit(unit);
+
     const auto found = CycleButtons_GetUnits(category, team);
     const auto position = std::find(found.begin(), found.end(), unit);
 
@@ -360,6 +376,8 @@ int32_t CycleButtons_GetIndex(int32_t category, uint16_t team, UnitInfo* unit) {
 }
 
 UnitInfo* CycleButtons_FindUnit(int32_t category, uint16_t team, UnitInfo* selected, int32_t direction) {
+    selected = CycleButtons_ResolveSelectedUnit(selected);
+
     const auto found = CycleButtons_GetUnits(category, team);
 
     if (found.empty()) {
@@ -557,8 +575,10 @@ bool CycleButtons_FindTargetInMask(uint32_t mask, uint16_t team, UnitInfo* selec
         }
     }
 
+    UnitInfo* const current = CycleButtons_ResolveSelectedUnit(selected);
+
     for (int32_t i = 0; i < count && index < 0; ++i) {
-        if (selected && targets[i].unit == selected) {
+        if (current && targets[i].unit == current) {
             index = i;
         }
     }
@@ -577,6 +597,8 @@ bool CycleButtons_FindTargetInMask(uint32_t mask, uint16_t team, UnitInfo* selec
 }
 
 UnitInfo* CycleButtons_FindUnitInMask(uint32_t mask, uint16_t team, UnitInfo* selected, int32_t direction) {
+    selected = CycleButtons_ResolveSelectedUnit(selected);
+
     const auto found = CycleButtons_GetUnitsInMask(mask, team);
 
     if (found.empty()) {

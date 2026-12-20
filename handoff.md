@@ -1,4 +1,4 @@
-# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-16
+# Handoff: M.A.X. Port fork (max-updates), updated 2026-12-19
 
 For a new Claude session picking up David's work. Read this first, then `docs/plans/ROADMAP.md` (the open items) and
 `docs/plans/DEV-NOTES.md` (how to work here); `changes.md` describes every change of the fork against the original game
@@ -150,7 +150,7 @@ economy test line (plans 9-13) closed. Nothing waiting on his PC. David: don't c
 one. Extract results with
 `$HOME/an/ext11.py DIR PATTERN OUT` (device_bash).
 
-Recent (2026-12-15): Auto re-tune from test plan 8 (AI version 32), items 296/297 (bug reports 063/064, ghost constructor from a series pick; checks now leave units out with `MapHashIgnore` instead of taking them off the map), Set R (225 builder growth, stock factories, land mine sites; AI version 31), item 193 (Auto by map
+Recent (2026-12-15/19): Cycling to a factory holding a finished unit (R and Tasks list) now enters unit-exit mode directly while advancing cleanly on subsequent cycle steps; Auto re-tune from test plan 8 (AI version 32), items 296/297 (bug reports 063/064, ghost constructor from a series pick; checks now leave units out with `MapHashIgnore` instead of taking them off the map), Set R (225 builder growth, stock factories, land mine sites; AI version 31), item 193 (Auto by map
 kind; AI version 30), Set AH, Set AJ debug commands, item 294. Finished work of earlier days: `docs/history/handoff-history.md`
 and `docs/history/roadmap-history.md`.
 

@@ -66,6 +66,7 @@
 #include "economyreport.hpp"
 #include "elimination.hpp"
 #include "factoryrally.hpp"
+#include "factorystate.hpp"
 #include "flicsmgr.hpp"
 #include "gfx.hpp"
 #include "groundpath.hpp"
@@ -13125,6 +13126,35 @@ void GameManager_MenuClickCycleCategory(int32_t direction) {
     MessageManager_DrawMessage(text.c_str(), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
 }
 
+/* Selecting a factory holding a finished unit via the cycle buttons or the Tasks list enters placement mode directly
+ * (selecting the stored unit inside the factory so its exit squares blink, as clicking the factory on the map does).
+ */
+static UnitInfo* GameManager_GetCycleSelectionUnit(UnitInfo* unit, bool* is_blocked_factory_unit = nullptr) {
+    if (is_blocked_factory_unit) {
+        *is_blocked_factory_unit = false;
+    }
+
+    if (unit && unit->team == GameManager_PlayerTeam && (unit->flags & STATIONARY) &&
+        FactoryState_IsFactoryType(unit->GetUnitType()) && unit->GetOrder() == ORDER_BUILD &&
+        unit->GetOrderState() == ORDER_STATE_UNIT_READY) {
+        if (UnitInfo* const built = unit->GetParent();
+            built && built->team == unit->team && built->GetOrder() == ORDER_IDLE &&
+            built->GetOrderState() == ORDER_STATE_STORE) {
+            if (is_blocked_factory_unit) {
+                int16_t grid_x = unit->grid_x;
+                int16_t grid_y = unit->grid_y;
+
+                *is_blocked_factory_unit =
+                    !Access_FindReachableSpot(built->GetUnitType(), built, &grid_x, &grid_y, 1, 1, 0);
+            }
+
+            return built;
+        }
+    }
+
+    return unit;
+}
+
 void GameManager_MenuClickCycleUnit(int32_t direction) {
     if (!GameManager_IsCycleAllowed()) {
         return;
@@ -13145,6 +13175,7 @@ void GameManager_MenuClickCycleUnit(int32_t direction) {
     }
 
     GameManager_ManagePlayerAction();
+    GameManager_DeinitPopupButtons(false);
     GameManager_UpdateDrawBounds();
     GameManager_UpdateMainMapView(MAP_VIEW_CENTER, target.grid_x, target.grid_y);
 
@@ -13155,9 +13186,17 @@ void GameManager_MenuClickCycleUnit(int32_t direction) {
                  target.category >= 0 ? CycleButtons_GetName(target.category) : "");
 
     if (target.unit) {
-        GameManager_MenuUnitSelect(target.unit);
+        bool is_blocked_factory_unit = false;
 
-        MessageManager_DrawMessage(place, MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+        GameManager_MenuUnitSelect(GameManager_GetCycleSelectionUnit(target.unit, &is_blocked_factory_unit));
+
+        if (is_blocked_factory_unit) {
+            const auto text = std::format("{}\n{}", place, _(c710));
+
+            MessageManager_DrawMessage(text.c_str(), MESSAGE_BOX_NOTICE, MESSAGE_BOX_MODELESS);
+        } else {
+            MessageManager_DrawMessage(place, MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+        }
 
     } else {
         /* item 261: an enemy out of sight (its square when it fired) or a unit that was destroyed there */
@@ -13562,10 +13601,17 @@ static void Checklist_SelectRow(int32_t row) {
         MessageManager_DrawMessage(Checklist_GetEmptyMessage(row), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
 
     } else {
+        bool is_blocked_factory_unit = false;
+
         GameManager_ManagePlayerAction();
+        GameManager_DeinitPopupButtons(false);
         GameManager_UpdateDrawBounds();
         GameManager_UpdateMainMapView(MAP_VIEW_CENTER, unit->grid_x, unit->grid_y);
-        GameManager_MenuUnitSelect(unit);
+        GameManager_MenuUnitSelect(GameManager_GetCycleSelectionUnit(unit, &is_blocked_factory_unit));
+
+        if (is_blocked_factory_unit) {
+            MessageManager_DrawMessage(_(c710), MESSAGE_BOX_NOTICE, MESSAGE_BOX_MODELESS);
+        }
     }
 
     Checklist_BuildButtons();

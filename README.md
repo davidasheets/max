@@ -1623,7 +1623,7 @@ a letter:
 | O | buildings that are switched off (including a research center, eco-sphere or stopped factory that waits for Start) |
 | N | buildings that are switched off and are not power generators or power stations (generators are often off on purpose) |
 | F | idle factories: shipyards, light and heavy vehicle plants, air plants and training halls that are not building, are not holding a finished unit and are neither switched off nor disabled (a factory that was stopped counts, and so does a new one that the builder has not left yet) |
-| R | factories holding a finished unit that waits to leave |
+| R | factories holding a finished unit that waits to leave (ready to click an open square around the factory) |
 | H | depots, hangars, docks and barracks that hold units |
 | T | transports that carry units |
 | E | enemies that attacked you since the start of your last turn, as far as you saw them when they fired: one in sight is selected, one out of sight is its square when it fired (the map is centered there and a message gives the square) |
