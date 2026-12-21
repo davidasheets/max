@@ -648,10 +648,12 @@ bool TaskKillUnit::IsAttackShareLeft() {
         const Point pos = spotted_unit->GetLastPosition();
         AiPlayer& ai = AiPlayer_Teams[m_team];
         const AiEnemyModel& model = ai.GetEnemyModel();
-        const int32_t ceiling = std::max(600, (ai.GetMilitaryValue() * 65) / 100);
-        const int32_t scaled = AiExchange_ComputeScaledShare(
-            ai.GetOwnForce(false), model.GetDefenseNear(pos.x, pos.y, 10), 1.2f, 600, ceiling, true);
-        return attack->GetUnitValue() < std::max(ai.GetAttackValueShare(), scaled);
+        if (model.EvaluateLocalDefense(pos.x, pos.y, 10).turret_count >= 2) {
+            const int32_t ceiling = std::max(600, (ai.GetMilitaryValue() * 65) / 100);
+            const int32_t scaled = AiExchange_ComputeScaledShare(
+                ai.GetOwnForce(false), model.GetDefenseNear(pos.x, pos.y, 10), 1.2f, 600, ceiling, true);
+            return attack->GetUnitValue() < std::max(ai.GetAttackValueShare(), scaled);
+        }
     }
 
     // an attack draws units up to its share of the team's military value

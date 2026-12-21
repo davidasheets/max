@@ -406,6 +406,11 @@ bool TaskAttack::HasLocalForceSuperiority() {
     const AiEnemyModel& model = AiPlayer_Teams[m_team].GetEnemyModel();
 
     if (mode >= 2) {
+        const AiLocalDefense local_def = model.EvaluateLocalDefense(pos.x, pos.y, 10);
+        if (local_def.turret_count < 2) {
+            return true;
+        }
+
         const float local_c = model.GetLocalIntelConfidence(pos.x, pos.y, 10);
         const bool is_stale =
             !target->IsVisible() && (GameManager_TurnCounter - target->GetLastSeenTurn() > 8) && local_c < 0.45f;
@@ -419,11 +424,6 @@ bool TaskAttack::HasLocalForceSuperiority() {
                 }
                 return false;
             }
-        }
-
-        const AiLocalDefense local_def = model.EvaluateLocalDefense(pos.x, pos.y, 10);
-        if (local_def.turret_count < 2) {
-            return true;
         }
 
         const std::vector<AiForceEntry> defense = model.GetDefenseNear(pos.x, pos.y, 10);

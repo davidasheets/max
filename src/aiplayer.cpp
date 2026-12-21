@@ -288,25 +288,6 @@ void AiPlayer::UpdatePriorityTasks() {
         SyncEnemyModel();
         attack_value_share =
             std::max(attack_value_share, enemy_model.ComputeScaledAttackShare(military_value, PLAYER_TEAM_MAX, 0));
-    } else if (local_force_mode >= 2) {
-        SyncEnemyModel();
-        uint16_t strongest_team = PLAYER_TEAM_MAX;
-        float strongest_mat = 0.0f;
-        for (uint16_t t = 0; t < PLAYER_TEAM_MAX; ++t) {
-            if (!IsEnemyTeam(t)) {
-                continue;
-            }
-            if (const AiEnemyTeamSummary* s = enemy_model.GetEnemy(t); s && s->total_combat_material > strongest_mat) {
-                strongest_mat = s->total_combat_material;
-                strongest_team = t;
-            }
-        }
-        if (strongest_team != PLAYER_TEAM_MAX) {
-            const int32_t ceiling = std::max(600, (military_value * 65) / 100);
-            const int32_t scaled = AiExchange_ComputeScaledShare(
-                GetOwnForce(false), enemy_model.GetEnemyMix(strongest_team), 1.2f, 600, ceiling, true);
-            attack_value_share = std::max(attack_value_share, scaled);
-        }
     }
 
     AILOG(log, "Attack limit {} for military value {}, share {}.", task_limit, military_value, attack_value_share);
