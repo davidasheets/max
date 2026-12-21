@@ -27,6 +27,7 @@
 #include "access.hpp"
 #include "accessmap.hpp"
 #include "ai.hpp"
+#include "aichokepoint.hpp"
 #include "aidifficulty.hpp"
 #include "aieconomy.hpp"
 #include "ailog.hpp"
@@ -280,6 +281,36 @@ void TaskManageBuildings::MarkMiningAreas(uint16_t** construction_map) {
 
                 } else {
                     construction_map[x][y] = AREA_FREE;
+                }
+            }
+        }
+    }
+    if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 0) != 0) {
+        const int32_t rich_reach = 22;
+        const int32_t map_w = ResourceManager_MapSize.x;
+        const int32_t map_h = ResourceManager_MapSize.y;
+
+        for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
+            if ((*it).GetUnitType() != WTRPLTFM && (*it).GetUnitType() != BRIDGE) {
+                Rect bounds;
+
+                (*it).GetBounds(&bounds);
+
+                const int32_t ulx = std::max(0, bounds.ulx - rich_reach);
+                const int32_t uly = std::max(0, bounds.uly - rich_reach);
+                const int32_t lrx = std::min(map_w, bounds.lrx + rich_reach);
+                const int32_t lry = std::min(map_h, bounds.lry + rich_reach);
+
+                for (int32_t x = ulx; x < lrx; ++x) {
+                    for (int32_t y = uly; y < lry; ++y) {
+                        if (construction_map[x][y] == AREA_FREE) {
+                            const uint32_t cargo = ResourceManager_CargoMap[map_w * y + x];
+
+                            if ((cargo & hash_team_id) && (cargo & 0x1F) >= 10) {
+                                FillMap(construction_map, x - 1, y - 1, x + 1, y + 1, AREA_RESERVED);
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -928,7 +959,17 @@ int32_t TaskManageBuildings::EvaluateSiteValue(uint16_t** construction_map, Poin
         /* item 271: a site on water waits for water platforms, often for many turns; land sites first (test switch
          * land_mines, 0 is the earlier rule)
          */
-        if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_LAND_MINES, 1) != 0) {
+        bool is_land = true;
+        for (int32_t dx = 0; dx < 2; ++dx) {
+            for (int32_t dy = 0; dy < 2; ++dy) {
+                if (site.x + dx < ResourceManager_MapSize.x && site.y + dy < ResourceManager_MapSize.y &&
+                    Access_GetSurfaceType(site.x + dx, site.y + dy) == SURFACE_TYPE_WATER) {
+                    is_land = false;
+                }
+            }
+        }
+
+        if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_LAND_MINES, 1) != 0 && !is_land) {
             for (int32_t dx = 0; dx < 2; ++dx) {
                 for (int32_t dy = 0; dy < 2; ++dy) {
                     if (site.x + dx < ResourceManager_MapSize.x && site.y + dy < ResourceManager_MapSize.y &&
@@ -937,6 +978,10 @@ int32_t TaskManageBuildings::EvaluateSiteValue(uint16_t** construction_map, Poin
                     }
                 }
             }
+        }
+
+        if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 0) != 0) {
+            cargo_total += AiChokepoint_RichSiteBonus(raw, fuel, gold, is_land);
         }
 
     } else {
@@ -979,6 +1024,21 @@ bool TaskManageBuildings::IsFavorableMiningSite(Point site) {
     bool result;
 
     Survey_GetTotalResourcesInArea(site.x, site.y, 1, &raw, &gold, &fuel, false, m_team);
+
+    if (mining_for_rich_ground) {
+        bool is_land = true;
+
+        for (int32_t dx = 0; dx < 2; ++dx) {
+            for (int32_t dy = 0; dy < 2; ++dy) {
+                if (site.x + dx >= ResourceManager_MapSize.x || site.y + dy >= ResourceManager_MapSize.y ||
+                    Access_GetSurfaceType(site.x + dx, site.y + dy) == SURFACE_TYPE_WATER) {
+                    is_land = false;
+                }
+            }
+        }
+
+        return AiChokepoint_IsRichClaimSite(raw, fuel, gold, is_land);
+    }
 
     if (raw + gold + fuel >= ((mining_for_minimum || mining_for_expansion) ? 3 : 10)) {
         /* the gold the computer always holds back for a communication tower would allow only gold sites */
@@ -1892,8 +1952,17 @@ void TaskManageBuildings::MakeConnectors(int32_t ulx, int32_t uly, int32_t lrx, 
         lry = ResourceManager_MapSize.y - 1;
     }
 
+    int16_t** damage_map = nullptr;
+    if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_BUILDER_SAFETY, 0) >= 1) {
+        damage_map = AiPlayer_Teams[m_team].GetDamagePotentialMap(ENGINEER, CAUTION_LEVEL_AVOID_ALL_DAMAGE);
+    }
+
     for (site.x = ulx; site.x < lrx; ++site.x) {
         for (site.y = uly; site.y < lry; ++site.y) {
+            if (damage_map && damage_map[site.x][site.y] > 0) {
+                continue;
+            }
+
             SmartPointer<TaskCreateBuilding> create_building_task(
                 new (std::nothrow) TaskCreateBuilding(task, TASK_PRIORITY_BUILDING_CONNECTOR, CNCT_4W, site, this));
 
@@ -1940,8 +2009,12 @@ bool TaskManageBuildings::PlanMiningJob() {
     const int32_t expansion_queue = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_EXPAND_MINES, 0);
     const bool is_expansion = !is_short && !is_below_minimum && expansion_queue > 0 &&
                               GetMineCount(true) - GetMineCount(false) < expansion_queue;
+    const bool is_rich_claim = !is_short && !is_below_minimum && !is_expansion &&
+                               Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 0) != 0 &&
+                               GetUnitCount(LIGHTPLT, 0) > 0 && GetUnitCount(LANDPLT, 0) > 0 &&
+                               GetMineCount(true) == GetMineCount(false);
 
-    if (!is_short && !is_below_minimum && !is_expansion) {
+    if (!is_short && !is_below_minimum && !is_expansion && !is_rich_claim) {
         mining_status = "production covers the needs";
 
         return false;
@@ -1972,19 +2045,25 @@ bool TaskManageBuildings::PlanMiningJob() {
     /* a mine beyond the needs comes after the factories and the other buildings (frontier mining tier) */
     if (is_expansion && Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_EXPAND_LOW, 0) != 0) {
         task_priority = TASK_PRIORITY_FRONTIER;
+    } else if (is_rich_claim) {
+        task_priority = TASK_PRIORITY_BUILDING_LOW;
     }
 
     mining_for_minimum = is_below_minimum;
     mining_for_expansion = is_expansion;
+    mining_for_rich_ground = is_rich_claim;
 
     const bool is_planned = CreateBuilding(MININGST, this, task_priority);
 
     mining_for_minimum = false;
     mining_for_expansion = false;
+    mining_for_rich_ground = false;
 
     if (is_planned) {
         mining_status = is_below_minimum ? "mine planned for the minimum"
-                                         : (is_expansion ? "mine planned to expand" : "mine planned for the needs");
+                                         : (is_expansion ? "mine planned to expand"
+                                                         : (is_rich_claim ? "mine planned for rich ground"
+                                                                          : "mine planned for the needs"));
 
         return true;
     }
@@ -2150,7 +2229,19 @@ void TaskManageBuildings::MarkDefenseSites(uint16_t** construction_map, AccessMa
 
     /* eco-sphere cover: the same for eco-spheres and every turret type the team builds */
     const bool is_ecosphere_cover = AiEconomy_Get(m_team, AI_ECONOMY_ECOSPHERE_COVER) != 0;
-    const bool is_any_cover = is_mine_cover || is_ecosphere_cover;
+    const bool is_hold_rich = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 0) != 0;
+    const bool is_rich_mine_turret =
+        is_hold_rich &&
+        (unit_type == GUNTURRT || unit_type == ANTIMSSL ||
+         (unit_type == ANTIAIR &&
+          AiPlayer_Teams[m_team].GetEnemyModel().GetAllEnemies().ClassShare(AI_ENEMY_CLASS_AIR) >= 0.15f));
+    const bool is_any_cover = is_mine_cover || is_ecosphere_cover || is_rich_mine_turret;
+    const Point target_location = AiPlayer_Teams[m_team].GetTargetLocation();
+    const int32_t map_w = ResourceManager_MapSize.x;
+    const int32_t map_h = ResourceManager_MapSize.y;
+    const auto is_land_passable = [](int32_t x, int32_t y) {
+        return Access_GetModifiedSurfaceType(x, y) == SURFACE_TYPE_LAND;
+    };
 
     AILOG(log, "Mark defense sites.");
 
@@ -2172,7 +2263,7 @@ void TaskManageBuildings::MarkDefenseSites(uint16_t** construction_map, AccessMa
 
             accessmap_value = ((*it).GetUnitType() == RADAR) ? value + 1 : value;
 
-            if ((is_mine_cover && (*it).GetUnitType() == MININGST) ||
+            if (((is_mine_cover || is_rich_mine_turret) && (*it).GetUnitType() == MININGST) ||
                 (is_ecosphere_cover && (*it).GetUnitType() == GREENHSE)) {
                 accessmap_value = value + 1;
             }
@@ -2184,6 +2275,33 @@ void TaskManageBuildings::MarkDefenseSites(uint16_t** construction_map, AccessMa
                      */
                     access_map(site.x, site.y) =
                         is_any_cover ? std::max<int32_t>(access_map(site.x, site.y), accessmap_value) : accessmap_value;
+                }
+            }
+
+            if (is_rich_mine_turret && (*it).GetUnitType() == MININGST) {
+                const int32_t anchor_x = (*it).grid_x;
+                const int32_t anchor_y = (*it).grid_y;
+                const int32_t scan_ulx = std::max(1, anchor_x - 7);
+                const int32_t scan_uly = std::max(1, anchor_y - 7);
+                const int32_t scan_lrx = std::min(map_w - 1, anchor_x + 8);
+                const int32_t scan_lry = std::min(map_h - 1, anchor_y + 8);
+
+                for (int32_t cx = scan_ulx; cx < scan_lrx; ++cx) {
+                    for (int32_t cy = scan_uly; cy < scan_lry; ++cy) {
+                        const int32_t cheb = std::max(std::abs(cx - anchor_x), std::abs(cy - anchor_y));
+                        if (cheb < 3) {
+                            continue;
+                        }
+
+                        if (construction_map[cx][cy] == AREA_FREE && is_land_passable(cx, cy) &&
+                            AiChokepoint_IsForwardFacing(cx, cy, anchor_x, anchor_y, target_location.x,
+                                                         target_location.y) &&
+                            AiChokepoint_ScoreCell(cx, cy, target_location.x, target_location.y, map_w, map_h,
+                                                   is_land_passable) >= 2) {
+                            construction_map[cx][cy] = 0x00;
+                            access_map(cx, cy) = std::max<int32_t>(access_map(cx, cy), value + 1);
+                        }
+                    }
                 }
             }
         }
@@ -3558,19 +3676,40 @@ bool TaskManageBuildings::FindDefenseSite(ResourceID unit_type, TaskCreateBuildi
             ClearDefenseSites(access_map, ANTIMSSL, task, task_priority);
         }
 
+        const bool is_chokepoint_turret =
+            Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 0) != 0 &&
+            (unit_type == GUNTURRT || unit_type == ANTIMSSL || unit_type == ARTYTRRT);
+        const int32_t map_w = ResourceManager_MapSize.x;
+        const int32_t map_h = ResourceManager_MapSize.y;
+        const auto is_land_passable = [](int32_t x, int32_t y) {
+            return Access_GetModifiedSurfaceType(x, y) == SURFACE_TYPE_LAND;
+        };
+
         for (location.x = 1; location.x < ResourceManager_MapSize.x - 1; ++location.x) {
             for (location.y = 1; location.y < ResourceManager_MapSize.y - 1; ++location.y) {
                 access_map_value = access_map(location.x, location.y);
 
-                if (access_map_value >= best_access_map_value && construction_map[location.x][location.y] < AREA_FREE) {
-                    distance = Access_GetApproximateDistance(location, target_location);
+                if (access_map_value >= 1 && construction_map[location.x][location.y] < AREA_FREE) {
+                    int32_t effective_value = access_map_value;
 
-                    if (!is_site_found || access_map_value > best_access_map_value || distance < minimum_distance) {
-                        if (IsSafeSite(construction_map, location, unit_type)) {
-                            is_site_found = true;
-                            site = location;
-                            minimum_distance = distance;
-                            best_access_map_value = access_map_value;
+                    if (is_chokepoint_turret &&
+                        AiChokepoint_IsForwardFacing(location.x, location.y, building_site.x, building_site.y,
+                                                     target_location.x, target_location.y) &&
+                        AiChokepoint_ScoreCell(location.x, location.y, target_location.x, target_location.y, map_w,
+                                               map_h, is_land_passable) >= 2) {
+                        ++effective_value;
+                    }
+
+                    if (effective_value >= best_access_map_value) {
+                        distance = Access_GetApproximateDistance(location, target_location);
+
+                        if (!is_site_found || effective_value > best_access_map_value || distance < minimum_distance) {
+                            if (IsSafeSite(construction_map, location, unit_type)) {
+                                is_site_found = true;
+                                site = location;
+                                minimum_distance = distance;
+                                best_access_map_value = effective_value;
+                            }
                         }
                     }
                 }

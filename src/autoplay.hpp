@@ -112,6 +112,10 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_LOCAL_FORCE,
     /* Set Q (item 224) / AL (item 306): repair (1 = 45%/55%, 2 = trip-value with threat & cached sites) */
     AUTOPLAY_SWITCH_EARLY_REPAIR,
+    /* Set AK (item 226): builder safety (1 = site/path/retreat avoidance, 2 = + far-builder escort) */
+    AUTOPLAY_SWITCH_BUILDER_SAFETY,
+    /* Set AK (item 227): claim rich surveyed deposits early and fortify mines/chokepoints (0 off, 1 on) */
+    AUTOPLAY_SWITCH_HOLD_RICH_GROUND,
     AUTOPLAY_SWITCH_COUNT
 };
 

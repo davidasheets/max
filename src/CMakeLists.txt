@@ -265,6 +265,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/aiautostrategy.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aienemymodel.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aiexchange.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/aichokepoint.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/autosavemenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aitargeting.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/hotkeys.cpp

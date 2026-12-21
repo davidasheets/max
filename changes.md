@@ -921,6 +921,12 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     floor). Test plan 17 (`tools/aitest/specs/plan17`, 1 216 games) and test plan 18 (`tools/aitest/specs/plan18`,
     1 216 games: `ALSiege`, `ALRepair`, `ALStrategy`, `ALCombo` against Auto, Turtle, Air and Rush) finished cleanly with
     no arm clearing 2 SE (`docs/plans/set-al-results.md`); all switches remain off by default.
+    Set AK (items 226-227, off by default): `builder_safety` (`1` = site relocation/wait in known fire, road-build and
+    connector-fire skipping, immediate retreat for blocked/waiting/surveying builders and damaged or fragile builds;
+    `2` = also attach ready `SP_FLAK`/`TANK` escorts for far builds via `TaskEscort_AppendBuilderEscort`), and
+    `hold_rich_ground` (`1` = wider rich-deposit claiming, rich land deposit bonus, priority mine cover and forward
+    chokepoint turret scoring using `src/aichokepoint.{hpp,cpp}`). Test plan 19 (`tools/aitest/specs/plan19`, 1 280
+    games) measures `AKSafe`, `AKSafeEscort`, `AKRich` and `AKBoth` against Auto, Turtle, Air and Rush.
   - `tools/aitest/strategy_by_map.py RESULTS...` (#193): how each strategy did on continent, mixed and island maps, by
     the strategy each team actually played (from the game logs), per game variant. Test plan 8
     (`tools/aitest/specs/plan8`) feeds it: every strategy against three Auto teams on all 24 maps, standard, rich and

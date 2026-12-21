@@ -40,6 +40,8 @@ class TaskManageBuildings : public Task {
     bool mining_for_minimum{false};
     /* a mine planned to grow the economy beyond the needs (item 271): the wider site rules of a mine for the minimum */
     bool mining_for_expansion{false};
+    /* Set AK (item 227): a mine planned proactively to claim a rich surveyed land deposit */
+    bool mining_for_rich_ground{false};
     /* the assistant for artillery turrets was added (the value Artillery is on and the turret can be built) */
     bool has_artillery_assistant{false};
 

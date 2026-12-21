@@ -59,6 +59,11 @@ bool TaskSurvey::Execute(UnitInfo& unit) {
 
     if (unit.IsReadyForOrders(this)) {
         if (unit.speed) {
+            if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_BUILDER_SAFETY, 0) >= 1 &&
+                Task_RetreatIfNecessary(this, &unit, CAUTION_LEVEL_AVOID_ALL_DAMAGE)) {
+                return true;
+            }
+
             bool location_found = false;
             Point best_site;
             Point site;

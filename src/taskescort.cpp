@@ -57,6 +57,10 @@ static bool TaskEscort_IsAirForceRecorded(uint16_t team) {
     return false;
 }
 
+static bool TaskEscort_IsBuilderUnit(const UnitInfo* unit) {
+    return unit && (unit->GetUnitType() == CONSTRCT || unit->GetUnitType() == ENGINEER);
+}
+
 bool TaskEscort::IssueOrders(UnitInfo* unit) {
     bool result;
 
@@ -65,7 +69,10 @@ bool TaskEscort::IssueOrders(UnitInfo* unit) {
         return false;
     }
 
-    if (Task_IsReadyToTakeOrders(&*target) || target->GetOrder() == ORDER_MOVE_TO_ATTACK) {
+    const bool is_builder_active =
+        TaskEscort_IsBuilderUnit(&*target) && (target->GetOrder() == ORDER_BUILD || target->GetOrder() == ORDER_MOVE);
+
+    if (Task_IsReadyToTakeOrders(&*target) || target->GetOrder() == ORDER_MOVE_TO_ATTACK || is_builder_active) {
         Point target_location(target->grid_x, target->grid_y);
         Point unit_location(unit->grid_x, unit->grid_y);
         Point position;
@@ -201,6 +208,10 @@ bool TaskEscort::IsNeeded() {
         return false;
     }
 
+    if (TaskEscort_IsBuilderUnit(&*target)) {
+        return target->GetTask() != nullptr;
+    }
+
     if (Task_GetAttack(&*target)) {
         attack_turn = GameManager_TurnCounter;
     }
@@ -270,6 +281,10 @@ void TaskEscort::ManageEscort(bool is_release_allowed) {
             } else {
                 if (!is_escort_requested && IsNeeded()) {
                     if (TaskEscort_IsAntiAir(unit_type) && !TaskEscort_IsAirForceRecorded(m_team)) {
+                        return;
+                    }
+
+                    if (TaskEscort_IsBuilderUnit(&*target) && Task_GetReadyUnitsCount(m_team, unit_type) <= 0) {
                         return;
                     }
 
@@ -405,6 +420,33 @@ void TaskEscort_AppendEscorts(UnitInfo* unit) {
 
             TaskManager.AppendTask(*escort);
         }
+    }
+}
+
+void TaskEscort_AppendBuilderEscort(UnitInfo* builder) {
+    if (!TaskEscort_IsBuilderUnit(builder)) {
+        return;
+    }
+
+    for (auto it = builder->delayed_tasks.Begin(), it_end = builder->delayed_tasks.End(); it != it_end; ++it) {
+        if ((*it).GetType() == TaskType_TaskEscort) {
+            return;
+        }
+    }
+
+    const uint16_t team = builder->team;
+    ResourceID escort_type = INVALID_ID;
+
+    if (TaskEscort_IsAirForceRecorded(team) && Task_GetReadyUnitsCount(team, SP_FLAK) > 0) {
+        escort_type = SP_FLAK;
+    } else if (Task_GetReadyUnitsCount(team, TANK) > 0) {
+        escort_type = TANK;
+    }
+
+    if (escort_type != INVALID_ID) {
+        SmartPointer<Task> escort(new (std::nothrow) TaskEscort(builder, escort_type));
+
+        TaskManager.AppendTask(*escort);
     }
 }
 
