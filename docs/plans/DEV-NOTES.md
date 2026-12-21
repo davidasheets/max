@@ -50,7 +50,9 @@ delivery. Read with `handoff.md` (current state) and `docs/plans/ROADMAP.md` (op
   David 2026-12-15: raise it as needed and say so in the report (it is 31 since Set R). Before, he wanted to be asked.
   A change that should not alter play (switches off, speed work) is checked for identical results instead.
 - **AI test resource mix (David 2026-12-21):** all future AI test plans run half the games at Standard
-  (`raw_resource`/`fuel_resource`/`gold_resource`: `1`) and half at Rich (`2`), e.g. via `variants`.
+  (`raw_resource`/`fuel_resource`/`gold_resource`: `1`) and half at Rich (`2`), AND half at Normal starting credits
+  (`start_gold`: `150`) and half at "Too Much!" (`250`), balanced across 4 `variants` (`std_150`, `std_250`,
+  `rich_150`, `rich_250`).
 - **Commit as we go (David 2026-12-21):** commit verified changes directly while working (history can be reverted if
   needed).
 - Item numbers (1-300 so far, the next is 301) are shared vocabulary with David; keep using them. Open items:
