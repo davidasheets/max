@@ -4,6 +4,7 @@ failed (in failures.jsonl and still without a result) and the games not played y
 
 usage: plan_status.py PLAN_FOLDER [FILTER]
 """
+import glob
 import json
 import os
 import subprocess
@@ -12,17 +13,55 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-import run  # noqa: E402  (result_version, read_ai_version)
+import run  # noqa: E402  (result_version, read_ai_version, game_work_turns)
 
 
-def game_ids(spec_path):
-    """the game ids of a spec, from the experiment file make_experiment.py writes (made again here, it is cheap)"""
+def game_configs(spec_path):
+    """the game configs of a spec, from the experiment file make_experiment.py writes (made again here, it is cheap)"""
     name = os.path.splitext(os.path.basename(spec_path))[0]
     out = os.path.join(HERE, "experiments", name + ".json")
     subprocess.run([sys.executable, os.path.join(HERE, "make_experiment.py"), spec_path, "--out", out],
                    check=True, stdout=subprocess.DEVNULL)
     with open(out) as f:
-        return name, [game["id"] for game in json.load(f)]
+        return name, json.load(f)
+
+
+def game_ids(spec_path):
+    """the game ids of a spec, from the experiment file make_experiment.py writes"""
+    name, configs = game_configs(spec_path)
+    return name, [game["id"] for game in configs]
+
+
+def remaining_turns_after(plan, pattern, current_name):
+    """total unplayed weighted game turns across all matching specs strictly after current_name"""
+    version = run.read_ai_version()
+    total_turns = 0.0
+    seen_current = False
+    for spec in sorted(os.listdir(plan)):
+        if not spec.endswith(".json"):
+            continue
+        spec_name = os.path.splitext(spec)[0]
+        if pattern not in spec_name:
+            continue
+        if not seen_current:
+            if spec_name == current_name:
+                seen_current = True
+            continue
+        spec_path = os.path.join(plan, spec)
+        with open(spec_path) as f:
+            spec_data = json.load(f)
+        if "roundtrip" in spec_data:
+            total = int(spec_data["roundtrip"].get("games", 0))
+            done = sum(1 for _ in glob.glob(os.path.join(HERE, "results", spec_name, "*", "result.json")))
+            total_turns += max(0, total - done) * 2.0 * run.game_work_turns(
+                spec_data.get("turns", 100), spec_data.get("teams", 4))
+            continue
+        name, configs = game_configs(spec_path)
+        results = os.path.join(HERE, "results", name)
+        for cfg in configs:
+            if run.result_version(os.path.join(results, cfg["id"] + ".jsonl")) != version:
+                total_turns += run.game_work_turns(cfg.get("turns", 100), len(cfg.get("teams") or []) or 4)
+    return total_turns
 
 
 def failed_ids(results_dir, version):
@@ -62,6 +101,9 @@ def failure_kind(reason):
 
 
 def main():
+    if len(sys.argv) >= 5 and sys.argv[1] == "--after-turns":
+        print("%.1f" % remaining_turns_after(sys.argv[2], sys.argv[3], sys.argv[4]))
+        return
     plan = sys.argv[1]
     pattern = sys.argv[2] if len(sys.argv) > 2 else ""
     version = run.read_ai_version()

@@ -45,15 +45,19 @@ def format_eta(seconds):
     return "%s left, done ~%s" % (format_duration(seconds), format_finish(seconds))
 
 
-def after_seconds(run_total):
-    """the time a parent script (train_commander.py, evolve.py) expects after this run, from its environment:
-    AITEST_AFTER_SECONDS (known seconds) plus AITEST_AFTER_RUNS runs as long as this one (run_total seconds); None when
-    neither is set"""
+def after_seconds(run_total, sec_per_turn=None, jobs=1):
+    """the time a parent script (train_commander.py, evolve.py, run_plan.sh) expects after this run, from its
+    environment: AITEST_AFTER_SECONDS (known seconds) plus AITEST_AFTER_RUNS runs as long as this one (run_total
+    seconds) plus AITEST_AFTER_TURNS weighted game turns at sec_per_turn across jobs; None when none is set"""
     known = env_float("AITEST_AFTER_SECONDS", -1.0)
     runs = env_float("AITEST_AFTER_RUNS", -1.0)
-    if known < 0 and runs < 0:
+    turns = env_float("AITEST_AFTER_TURNS", -1.0)
+    if known < 0 and runs < 0 and turns < 0:
         return None
-    return max(0.0, known) + max(0.0, runs) * max(0.0, run_total or 0.0)
+    total = max(0.0, known) + max(0.0, runs) * max(0.0, run_total or 0.0)
+    if turns >= 0 and sec_per_turn is not None:
+        total += max(0.0, turns) * sec_per_turn / max(1, jobs)
+    return total
 
 
 def cursor_up(lines):

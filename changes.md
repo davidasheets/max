@@ -918,15 +918,18 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     enemy turret reach); off by default. Item 305 switches `adaptive_strategy` N to Plan 8-fitted scores by map kind,
     resource richness, owned factories and confidence. Item 306 adds `early_repair=2` (trip-value repair balancing
     threat and a missing-HP floor against round-trip downtime using cached repair sites, keeping the 25%/50% hard
-    floor). Test plan 18 (`tools/aitest/specs/plan18`, 1 216 games) measures `ALSiege`, `ALRepair`, `ALStrategy` and
-    `ALCombo` against Auto, Turtle, Air and Rush. Test plan 17 (`tools/aitest/specs/plan17`, 1 216
-    games) measures them against Auto, Turtle, Air and Rush.
+    floor). Test plan 17 (`tools/aitest/specs/plan17`, 1 216 games) and test plan 18 (`tools/aitest/specs/plan18`,
+    1 216 games: `ALSiege`, `ALRepair`, `ALStrategy`, `ALCombo` against Auto, Turtle, Air and Rush) finished cleanly with
+    no arm clearing 2 SE (`docs/plans/set-al-results.md`); all switches remain off by default.
   - `tools/aitest/strategy_by_map.py RESULTS...` (#193): how each strategy did on continent, mixed and island maps, by
     the strategy each team actually played (from the game logs), per game variant. Test plan 8
     (`tools/aitest/specs/plan8`) feeds it: every strategy against three Auto teams on all 24 maps, standard, rich and
     poor (p8_a, 8 064 games), and Auto against the original choice (p8_b, 1 152 games).
   - While games run, a progress report every minute shows each game's turn and how long that turn has taken, and
-    marks a turn that runs 5 minutes or more as possibly stuck (`AITEST_PROGRESS`, `AITEST_STUCK`; 0 = off).
+    marks a turn that runs 5 minutes or more as possibly stuck (`AITEST_PROGRESS`, `AITEST_STUCK`; 0 = off). Each `done`
+    line (not `FAILED` lines) and the status block show remaining time and finish time for the current run, and under
+    `run_plan.sh` also for `all runs` remaining in the plan (`AITEST_AFTER_TURNS`, `AITEST_AFTER_LABEL`,
+    `AITEST_RATE_FILE` carrying the measured turn rate between specs).
   - Every game record carries an AI version (`src/ai_version.hpp`, raised whenever the computer players play
     differently in a test game). Results of another version are played again by themselves, and the reports leave
     them out. The games work in a folder on the Linux disk (`~/.cache/max-aitest`) and copy their result when they end.

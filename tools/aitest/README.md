@@ -220,11 +220,15 @@ writes to a terminal), `AITEST_TTY=0` switches it off. Every line, and the block
 a plain log for `tail -f`: `status.log` of the training (the folder above `gen_NNN`, with `state.json`) for
 `train_commander.py` and `evolve.py`, `DIR/status.log` for other runs, or the file `AITEST_STATUS_LOG` names
 (`tools/aitest/status.py`). Each `done` line gives the turns the game played (`230 of 230 turns`) and, like the second
-line of the block, the time left and the finish time of the run, estimated from the seconds per game turn of the games
-that finished; under `train_commander.py` and `evolve.py` also of the whole training or search (the mean time of the
-last 5 generations or rounds times those left; before the first one finished, that many runs as long as this one; a
-search with `until_stable` counts up to its cap). They print the same estimate after each generation or round. A parent
-script passes it with `AITEST_AFTER_SECONDS` or `AITEST_AFTER_RUNS` and `AITEST_AFTER_LABEL`. The timeout of a
+line of the block, the time left and the finish time of the run, estimated from the seconds per weighted game turn of
+the games that finished (not added to `FAILED` lines). Under `run_plan.sh` it also shows the estimate for `all runs`
+remaining in the plan (`AITEST_AFTER_TURNS` weighted turns across later specs, skipping games already finished at the
+current AI version, and `AITEST_AFTER_LABEL="all runs"`), carrying the measured turn rate between specs via
+`AITEST_RATE_FILE` so later specs show an estimate before their first game ends. Under `train_commander.py` and
+`evolve.py` it also shows the whole training or search (the mean time of the last 5 generations or rounds times those
+left; before the first one finished, that many runs as long as this one; a search with `until_stable` counts up to its
+cap). They print the same estimate after each generation or round. A parent script passes it with
+`AITEST_AFTER_SECONDS`, `AITEST_AFTER_RUNS`, or `AITEST_AFTER_TURNS`, and `AITEST_AFTER_LABEL`. The timeout of a
 game is 3 x turns x `AITEST_SEC_PER_TURN` x teams / 4 seconds (default 1: 450 s for 4 teams and 900 s for 8 teams of
 150 turns).
 

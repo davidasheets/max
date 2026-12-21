@@ -26,6 +26,8 @@ fi
 TIMEOUT=${4:-0}
 DONE="$HERE/results/$(basename "$PLAN")-done.txt"
 mkdir -p "$HERE/results"
+RATE_FILE=$(mktemp "${TMPDIR:-/tmp}/max-aitest-rate.XXXXXX")
+trap 'rm -f "$RATE_FILE"' EXIT
 
 for SPEC in $(ls "$PLAN"/*.json | sort); do
     NAME=$(basename "$SPEC" .json)
@@ -41,6 +43,14 @@ for SPEC in $(ls "$PLAN"/*.json | sort); do
             python3 "$HERE/roundtrip_plan.py" "$SPEC" "$JOBS" || STATUS=$?
         fi
     else
+        AFTER_TURNS=$(python3 "$HERE/plan_status.py" --after-turns "$PLAN" "$FILTER" "$NAME" 2>/dev/null || echo "")
+        if [ -n "$AFTER_TURNS" ]; then
+            export AITEST_AFTER_TURNS="$AFTER_TURNS"
+            export AITEST_AFTER_LABEL="all runs"
+        else
+            unset AITEST_AFTER_TURNS AITEST_AFTER_LABEL
+        fi
+        export AITEST_RATE_FILE="$RATE_FILE"
         "$HERE/aitest.sh" run "$SPEC" "$JOBS" "$TIMEOUT" || STATUS=$?
     fi
     if [ "$STATUS" -eq 130 ]; then

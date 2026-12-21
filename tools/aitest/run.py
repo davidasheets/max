@@ -364,27 +364,58 @@ def running_games(running):
     return games
 
 
-class Estimate:
-    """the time left of a run from the games that finished: seconds per game turn (finished games' seconds over their
-    turns), so games of different lengths count right; a parent script's time after the run (status.after_seconds)"""
+def game_work_turns(turns, teams):
+    """weighted turns for a game, matching the timeout scaling for 4+ team games"""
+    return max(1, turns) * max(teams or 4, 4) / 4.0
 
-    def __init__(self, jobs):
+
+class Estimate:
+    """the time left of a run from the games that finished: seconds per weighted game turn (finished games' seconds
+    over their weighted turns), so games of different lengths and team counts count right; a parent script's time after
+    the run (status.after_seconds); an optional rate_file carries the measured rate across consecutive runs"""
+
+    def __init__(self, jobs, rate_file=None):
         self.jobs = max(1, jobs)
         self.seconds = 0.0
-        self.turns = 0
+        self.turns = 0.0
         self.started = time.time()
+        self.rate_file = rate_file
+        self.prior_rate = None
+        if rate_file:
+            try:
+                with open(rate_file) as f:
+                    data = json.load(f)
+                val = float(data.get("sec_per_turn", 0.0))
+                if val > 0:
+                    self.prior_rate = val
+            except (OSError, ValueError, TypeError, AttributeError):
+                pass
 
-    def add(self, seconds, turns):
+    def rate(self):
+        return (self.seconds / self.turns) if self.turns else self.prior_rate
+
+    def save_rate(self):
+        if not self.rate_file or self.turns <= 0:
+            return
+        try:
+            with open(self.rate_file, "w") as f:
+                json.dump({"sec_per_turn": self.seconds / self.turns}, f)
+        except OSError:
+            pass
+
+    def add(self, seconds, turns, teams=4):
         self.seconds += seconds
-        self.turns += max(1, turns)
+        self.turns += game_work_turns(turns, teams)
 
     def left(self, todo, running):
-        """seconds until the run ends, or None before the first game finished"""
-        if not self.turns:
+        """seconds until the run ends, or None before the first game finished (and no prior rate)"""
+        rate = self.rate()
+        if rate is None:
             return None
-        rate = self.seconds / self.turns
-        running_left = [max(0.0, g["turns"] * rate - (time.time() - g["start"])) for g in running]
-        work = sum(c.get("turns", 100) * rate for c in todo) + sum(running_left)
+        running_left = [max(0.0, game_work_turns(g["turns"], g["teams"]) * rate - (time.time() - g["start"]))
+                        for g in running]
+        work = sum(game_work_turns(c.get("turns", 100), len(c.get("teams") or []) or 4) * rate for c in todo) + sum(
+            running_left)
         if not todo:
             return max(running_left) if running_left else 0.0
         return max(work / self.jobs, max(running_left) if running_left else 0.0)
@@ -394,7 +425,7 @@ class Estimate:
         if left is None:
             return "estimate after the first game"
         line = "this run: " + format_eta(left)
-        after = after_seconds(time.time() - self.started + left)
+        after = after_seconds(time.time() - self.started + left, sec_per_turn=self.rate(), jobs=self.jobs)
         if after is not None:
             line += "; %s: %s" % (os.environ.get("AITEST_AFTER_LABEL") or "all", format_eta(left + after))
         return line
@@ -404,7 +435,7 @@ def run_games(args, todo, running, out_dir, homes_dir, version, counts, status):
     failures = 0
     done = 0
     expected = len(todo)
-    estimate = Estimate(args.jobs)
+    estimate = Estimate(args.jobs, rate_file=os.environ.get("AITEST_RATE_FILE"))
     while todo or running:
         if running:
             status.tick(lambda: running_games(running), expected, counts["done"] - counts["failed"], counts["failed"],
@@ -483,7 +514,8 @@ def run_games(args, todo, running, out_dir, homes_dir, version, counts, status):
                         pass
                     status.line("FAILED %s: %s" % (game["id"], reason))
                     continue
-                estimate.add(elapsed, game["turns"])
+                estimate.add(elapsed, game["turns"], game["teams"])
+                estimate.save_rate()
                 turn = final_turn(result)
                 # the final records carry the turn after the last one played
                 played = ("%d of %d turns" % (max(0, turn - 1), game["turns"])) if turn is not None else "%d turns" % game["turns"]
