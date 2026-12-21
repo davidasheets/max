@@ -27,6 +27,7 @@
 #include "access.hpp"
 #include "ai.hpp"
 #include "aidifficulty.hpp"
+#include "aiexchange.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "autoplay.hpp"
@@ -364,8 +365,9 @@ bool Task_IsAdjacent(const SpottedUnit& target, int16_t grid_x, int16_t grid_y) 
 
 bool Task_IsRepairDue(UnitInfo* unit, bool is_lead_unit) {
     const int32_t base_hits = unit->GetBaseValues()->GetAttribute(ATTRIB_HITS);
+    const int32_t repair_mode = Autoplay_GetSwitch(unit->team, AUTOPLAY_SWITCH_EARLY_REPAIR, 0);
 
-    if (Autoplay_GetSwitch(unit->team, AUTOPLAY_SWITCH_EARLY_REPAIR, 0) != 0 && !(unit->flags & STATIONARY) &&
+    if (repair_mode == 1 && !(unit->flags & STATIONARY) &&
         !(unit->flags & REGENERATING_UNIT) && !TaskRepair_IsGivenUp(unit)) {
         ResourceID shop_type = INVALID_ID;
         bool check_mobile_repair = false;
@@ -405,6 +407,13 @@ bool Task_IsRepairDue(UnitInfo* unit, bool is_lead_unit) {
             const bool high_value = is_lead_unit || unit->GetBaseValues()->GetAttribute(ATTRIB_TURNS) >= 18;
             return unit->hits * 100 < base_hits * (high_value ? 55 : 45);
         }
+    } else if (repair_mode >= 2 && !(unit->flags & STATIONARY) && !(unit->flags & REGENERATING_UNIT) &&
+               !TaskRepair_IsGivenUp(unit)) {
+        const int32_t trip_turns = AiPlayer_Teams[unit->team].GetNearestRepairTripTurns(unit);
+        const int32_t dmg_pot = AiPlayer_Teams[unit->team].GetCachedDamagePotential(
+            unit, Point(unit->grid_x, unit->grid_y), CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE);
+        return AiExchange_ShouldRepairByTripValue(unit->hits, base_hits, unit->GetNormalRateBuildCost(), dmg_pot,
+                                                  trip_turns, is_lead_unit, trip_turns >= 0);
     }
 
     return unit->hits < base_hits / 4 || (is_lead_unit && unit->hits < base_hits / 2);

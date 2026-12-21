@@ -100,4 +100,9 @@ struct AiUpgradeCandidate {
                                                     int32_t min_share, int32_t max_share, bool a_has_spotter = true,
                                                     const AiExchangeParams& params = {});
 
+/* Set AL (item 306): trip-value repair decision balancing danger and missing-HP floor against round-trip downtime. */
+[[nodiscard]] bool AiExchange_ShouldRepairByTripValue(int32_t hits, int32_t base_hits, int32_t unit_material,
+                                                      int32_t damage_potential, int32_t trip_turns, bool is_lead_unit,
+                                                      bool has_reachable_site);
+
 #endif /* AIEXCHANGE_HPP */

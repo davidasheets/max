@@ -1,0 +1,50 @@
+{
+  "name": "p18_a_vs_auto",
+  "turns": 200,
+  "maps": ["GREEN_3", "DESERT_3", "SNOW_2", "CRATER_4", "GREEN_1", "DESERT_1", "SNOW_1", "CRATER_1"],
+  "seeds": [1, 2, 3, 4],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 300
+  },
+  "arms": {
+    "Auto": {
+      "economy": "Balanced"
+    },
+    "ALSiege": {
+      "economy": "Balanced",
+      "switches": {
+        "siege_turrets": 2
+      }
+    },
+    "ALRepair": {
+      "economy": "Balanced",
+      "switches": {
+        "early_repair": 2
+      }
+    },
+    "ALStrategy": {
+      "economy": "Balanced",
+      "switches": {
+        "adaptive_strategy": 25
+      }
+    },
+    "ALCombo": {
+      "economy": "Balanced",
+      "switches": {
+        "siege_turrets": 2,
+        "early_repair": 2,
+        "local_force": 2
+      }
+    }
+  }
+}

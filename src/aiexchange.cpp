@@ -601,3 +601,32 @@ int32_t AiExchange_ComputeScaledShare(const std::vector<AiForceEntry>& own_force
 
     return std::clamp(static_cast<int32_t>(std::lround(hi * own_mat)), min_share, max_share);
 }
+
+bool AiExchange_ShouldRepairByTripValue(int32_t hits, int32_t base_hits, int32_t unit_material,
+                                        int32_t damage_potential, int32_t trip_turns, bool is_lead_unit,
+                                        bool has_reachable_site) {
+    if (base_hits <= 0) {
+        return false;
+    }
+
+    // Hard floor: critically damaged units always seek repair even on a safe square.
+    if (hits < base_hits / 4 || (is_lead_unit && hits < base_hits / 2)) {
+        return true;
+    }
+
+    if (!has_reachable_site || hits >= base_hits || hits * 4 >= base_hits * 3) {
+        return false;
+    }
+
+    const float missing_frac = 1.0f - static_cast<float>(hits) / static_cast<float>(base_hits);
+    const float threat_p = (hits > 0) ? std::min(1.0f, static_cast<float>(std::max(0, damage_potential)) /
+                                                           static_cast<float>(hits))
+                                      : 1.0f;
+    const float p_die = std::max(threat_p, missing_frac * (is_lead_unit ? 0.55f : 0.40f));
+    const float bias = is_lead_unit ? 0.35f : 0.25f;
+    const float round_trip_turns = static_cast<float>(std::max(1, trip_turns * 2 + 1));
+    const float mat = static_cast<float>(std::max(1, unit_material));
+    const float trip_cost = round_trip_turns * 0.015f * mat;
+
+    return (mat * p_die * bias) > trip_cost;
+}

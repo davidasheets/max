@@ -89,6 +89,13 @@ class AiPlayer {
     std::vector<AiForceEntry> own_force_mobile;
     std::vector<AiForceEntry> own_force_all;
     int32_t own_force_turn{-1};
+    struct AiRepairSite {
+        int16_t x{0};
+        int16_t y{0};
+        ResourceID type{INVALID_ID};
+    };
+    std::vector<AiRepairSite> repair_sites;
+    int32_t repair_sites_turn{-1};
     bool cached_map_shape_valid{false};
     AiMapKind cached_map_kind{AI_MAP_KIND_CONTINENT};
     bool cached_map_has_water{false};
@@ -260,6 +267,7 @@ public:
     void ReevaluateStrategy();
     const AiEnemyModel& GetEnemyModel();
     const std::vector<AiForceEntry>& GetOwnForce(bool include_stationary = false);
+    int32_t GetNearestRepairTripTurns(UnitInfo* unit);
     int32_t GetMilitaryValue() const;
     void ChooseUpgrade(SmartObjectArray<BuildOrder> build_orders1, SmartObjectArray<BuildOrder> build_orders2);
 };

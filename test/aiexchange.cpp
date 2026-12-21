@@ -271,3 +271,19 @@ TEST(AiExchangeTest, ScaledShareBisectsAndGuardsDomainMismatch) {
     EXPECT_EQ(AiExchange_ComputeScaledShare(own_tanks, air_only, 1.2f, 600, 2000), 600);
     EXPECT_EQ(AiExchange_ComputeScaledShare({}, def_turrets, 1.2f, 600, 2000), 600);
 }
+
+TEST(AiExchangeTest, RepairByTripValueBalancesThreatDistanceAndHardFloor) {
+    // Hard floor: 20% HP on a completely safe square still repairs
+    EXPECT_TRUE(AiExchange_ShouldRepairByTripValue(5, 24, 36, 0, 10, false, true));
+
+    // 50% HP on safe square: repairs when depot is 1 turn away, stays fighting when 5 turns away
+    EXPECT_TRUE(AiExchange_ShouldRepairByTripValue(12, 24, 36, 0, 1, false, true));
+    EXPECT_FALSE(AiExchange_ShouldRepairByTripValue(12, 24, 36, 0, 5, false, true));
+
+    // 50% HP under lethal threat repairs even 5 turns away
+    EXPECT_TRUE(AiExchange_ShouldRepairByTripValue(12, 24, 36, 20, 5, false, true));
+
+    // No reachable site falls back to 25% / 50% rule
+    EXPECT_FALSE(AiExchange_ShouldRepairByTripValue(10, 24, 36, 20, -1, false, false));
+    EXPECT_TRUE(AiExchange_ShouldRepairByTripValue(5, 24, 36, 0, -1, false, false));
+}

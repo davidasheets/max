@@ -3122,6 +3122,8 @@ void AiPlayer::Init(uint16_t team) {
     own_force_mobile.clear();
     own_force_all.clear();
     own_force_turn = -1;
+    repair_sites.clear();
+    repair_sites_turn = -1;
     cached_map_shape_valid = false;
     best_upgrade_breakpoint = 100;
     ChangeRecords();
@@ -4958,6 +4960,8 @@ void AiPlayer::FileLoad(SmartFileReader& file) {
     own_force_mobile.clear();
     own_force_all.clear();
     own_force_turn = -1;
+    repair_sites.clear();
+    repair_sites_turn = -1;
     cached_map_shape_valid = false;
     best_upgrade_breakpoint = 100;
     ChangeRecords();
@@ -5106,6 +5110,91 @@ const std::vector<AiForceEntry>& AiPlayer::GetOwnForce(bool include_stationary) 
     }
 
     return include_stationary ? own_force_all : own_force_mobile;
+}
+
+int32_t AiPlayer::GetNearestRepairTripTurns(UnitInfo* unit) {
+    if (!unit) {
+        return -1;
+    }
+
+    if (repair_sites_turn != GameManager_TurnCounter) {
+        repair_sites.clear();
+        for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+             ++it) {
+            if ((*it).team != player_team || (*it).hits <= 0) {
+                continue;
+            }
+            const ResourceID t = (*it).GetUnitType();
+            if (t == DEPOT || t == HANGAR || t == DOCK || t == BARRACKS) {
+                repair_sites.push_back(
+                    AiRepairSite{static_cast<int16_t>((*it).grid_x), static_cast<int16_t>((*it).grid_y), t});
+            }
+        }
+        for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+             it != it_end; ++it) {
+            if ((*it).team == player_team && (*it).hits > 0 && (*it).GetUnitType() == REPAIR) {
+                repair_sites.push_back(
+                    AiRepairSite{static_cast<int16_t>((*it).grid_x), static_cast<int16_t>((*it).grid_y), REPAIR});
+            }
+        }
+        repair_sites_turn = GameManager_TurnCounter;
+    }
+
+    ResourceID shop_type = INVALID_ID;
+    bool check_mobile_repair = false;
+    bool is_air = false;
+    if (unit->GetUnitType() == COMMANDO || unit->GetUnitType() == INFANTRY) {
+        shop_type = BARRACKS;
+    } else if (unit->flags & MOBILE_LAND_UNIT) {
+        shop_type = DEPOT;
+        check_mobile_repair = true;
+    } else if (unit->flags & MOBILE_AIR_UNIT) {
+        shop_type = HANGAR;
+        is_air = true;
+    } else if (unit->flags & MOBILE_SEA_UNIT) {
+        shop_type = DOCK;
+    }
+
+    if (shop_type == INVALID_ID) {
+        return -1;
+    }
+
+    const int32_t speed = std::max<int32_t>(1, unit->GetBaseValues()->GetAttribute(ATTRIB_SPEED));
+    int32_t best_dist = INT32_MAX;
+
+    for (const AiRepairSite& site : repair_sites) {
+        if (site.type != shop_type && !(check_mobile_repair && site.type == REPAIR)) {
+            continue;
+        }
+        if (!is_air && site.type != DOCK &&
+            !Access_IsAccessible(unit->GetUnitType(), player_team, site.x, site.y, AccessModifier_NoModifiers)) {
+            // Check neighboring squares (buildings/depots may sit on an occupied tile).
+            bool any_adj = false;
+            for (int32_t dy = -1; dy <= 1 && !any_adj; ++dy) {
+                for (int32_t dx = -1; dx <= 1 && !any_adj; ++dx) {
+                    const int32_t nx = site.x + dx;
+                    const int32_t ny = site.y + dy;
+                    if (nx >= 0 && ny >= 0 && nx < ResourceManager_MapSize.x && ny < ResourceManager_MapSize.y &&
+                        Access_IsAccessible(unit->GetUnitType(), player_team, nx, ny, AccessModifier_NoModifiers)) {
+                        any_adj = true;
+                    }
+                }
+            }
+            if (!any_adj) {
+                continue;
+            }
+        }
+        const int32_t dist = std::max(std::abs(site.x - unit->grid_x), std::abs(site.y - unit->grid_y));
+        if (dist < best_dist) {
+            best_dist = dist;
+        }
+    }
+
+    if (best_dist == INT32_MAX) {
+        return -1;
+    }
+
+    return std::max(1, (best_dist + speed - 1) / speed);
 }
 
 void AiPlayer::EnsureMapShapeCached() {

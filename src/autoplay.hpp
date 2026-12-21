@@ -110,7 +110,7 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_SIEGE_TURRETS,
     /* Set Q (items 223, 270) / AL (item 303): local force (1 = material 125%, 2 = exchange value & recon hold) */
     AUTOPLAY_SWITCH_LOCAL_FORCE,
-    /* Set Q (item 224): withdraw damaged mobile units for repair before death (0 off) */
+    /* Set Q (item 224) / AL (item 306): repair (1 = 45%/55%, 2 = trip-value with threat & cached sites) */
     AUTOPLAY_SWITCH_EARLY_REPAIR,
     AUTOPLAY_SWITCH_COUNT
 };

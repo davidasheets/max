@@ -916,7 +916,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     squares via `AiAttack_ChooseSiteForAttacker`, holding non-outranging units and siege attacks without outranging
     units when a siege factory exists, ranked base-threatening turret strikes and counter-turret placement outside
     enemy turret reach); off by default. Item 305 switches `adaptive_strategy` N to Plan 8-fitted scores by map kind,
-    resource richness, owned factories and confidence. Test plan 17 (`tools/aitest/specs/plan17`, 1 216
+    resource richness, owned factories and confidence. Item 306 adds `early_repair=2` (trip-value repair balancing
+    threat and a missing-HP floor against round-trip downtime using cached repair sites, keeping the 25%/50% hard
+    floor). Test plan 18 (`tools/aitest/specs/plan18`, 1 216 games) measures `ALSiege`, `ALRepair`, `ALStrategy` and
+    `ALCombo` against Auto, Turtle, Air and Rush. Test plan 17 (`tools/aitest/specs/plan17`, 1 216
     games) measures them against Auto, Turtle, Air and Rush.
   - `tools/aitest/strategy_by_map.py RESULTS...` (#193): how each strategy did on continent, mixed and island maps, by
     the strategy each team actually played (from the game logs), per game variant. Test plan 8
