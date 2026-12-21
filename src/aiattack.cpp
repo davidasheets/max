@@ -228,9 +228,11 @@ bool AiAttack_ChooseSiteToSabotage(UnitInfo* unit1, const SpottedUnit& target, P
 }
 
 bool AiAttack_ChooseSiteForAttacker(UnitInfo* unit, Point target, Point* site, int32_t* projected_damage,
-                                    int32_t caution_level, int32_t range, bool mode) {
+                                    int32_t caution_level, int32_t range, bool mode, bool avoid_known_turrets) {
     ZoneWalker walker(target, range);
     auto info_map = AiPlayer_Teams[unit->team].GetInfoMap();
+    const bool is_air = (unit->flags & MOBILE_AIR_UNIT) != 0;
+    const AiEnemyModel* enemy_model = avoid_known_turrets ? &AiPlayer_Teams[unit->team].GetEnemyModel() : nullptr;
     int16_t** damage_potential_map;
     bool result = false;
     int32_t distance1 = range;
@@ -261,7 +263,8 @@ bool AiAttack_ChooseSiteForAttacker(UnitInfo* unit, Point target, Point* site, i
 
     damage = 0;
 
-    if (distance3 <= range * range && distance3 <= distance1) {
+    if (distance3 <= range * range && distance3 <= distance1 &&
+        (!enemy_model || !enemy_model->IsCoveredByKnownTurret(unit->grid_x, unit->grid_y, is_air))) {
         site->x = unit->grid_x;
         site->y = unit->grid_y;
         distance2 = 0;
@@ -298,7 +301,9 @@ bool AiAttack_ChooseSiteForAttacker(UnitInfo* unit, Point target, Point* site, i
                 if (is_better) {
                     is_better = false;
 
-                    if (!info_map || !(info_map[walker.GetGridX()][walker.GetGridY()] & INFO_MAP_CLEAR_OUT_ZONE)) {
+                    if ((!info_map || !(info_map[walker.GetGridX()][walker.GetGridY()] & INFO_MAP_CLEAR_OUT_ZONE)) &&
+                        (!enemy_model ||
+                         !enemy_model->IsCoveredByKnownTurret(walker.GetGridX(), walker.GetGridY(), is_air))) {
                         if (Access_IsAccessible(unit->GetUnitType(), unit->team, walker.GetGridX(), walker.GetGridY(),
                                                 AccessModifier_SameClassBlocks)) {
                             is_better = !mode || transporter_map.Search(*walker.GetCurrentLocation());

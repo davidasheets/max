@@ -452,3 +452,24 @@ TEST(AiEnemyModelTest, IntelConfidenceTracksCoverageAndLocalRecency) {
     model.SyncFromSpotted(mid_obs, 100);
     EXPECT_GT(model.GetIntelConfidence(1), 0.5f);
 }
+
+TEST(AiEnemyModelTest, RankBaseThreateningTurretsOrdersByThreatenedMaterial) {
+    AiEnemyModel model;
+    model.SyncFromSpotted({MakeObs(1, 1, AntiMsslStats(), 20, 20, 10, true),   // range 9
+                           MakeObs(2, 1, AntiMsslStats(), 60, 60, 10, true),   // range 9
+                           MakeObs(3, 1, AntiMsslStats(), 100, 100, 10, true)},// far away
+                          10);
+
+    const std::vector<AiBuildingFootprint> buildings{
+        {22, 20, 40},   // near turret 1
+        {62, 60, 100},  // near turret 2
+        {63, 60, 80},   // near turret 2
+    };
+
+    const std::vector<AiBaseThreatTurret> ranked = model.RankBaseThreateningTurrets(buildings, 2);
+    ASSERT_EQ(ranked.size(), 2u);
+    EXPECT_EQ(ranked[0].unit_id, 2u);
+    EXPECT_EQ(ranked[0].threatened_material, 180);
+    EXPECT_EQ(ranked[1].unit_id, 1u);
+    EXPECT_EQ(ranked[1].threatened_material, 40);
+}

@@ -523,6 +523,46 @@ std::vector<uint32_t> AiEnemyModel::FindBaseThreateningTurrets(
     return threatening;
 }
 
+std::vector<AiBaseThreatTurret> AiEnemyModel::RankBaseThreateningTurrets(
+    const std::vector<AiBuildingFootprint>& friendly_buildings, int32_t buffer_squares) const {
+    std::vector<AiBaseThreatTurret> ranked;
+    if (friendly_buildings.empty()) {
+        return ranked;
+    }
+
+    const int32_t buffer = std::max(0, buffer_squares);
+    for (const AiKnownTurret& t : turrets) {
+        if (!t.hits_ground || t.range <= 0) {
+            continue;
+        }
+
+        const int64_t reach = static_cast<int64_t>(t.range) + buffer;
+        const int64_t reach2 = reach * reach;
+        int32_t threatened_material = 0;
+
+        for (const AiBuildingFootprint& b : friendly_buildings) {
+            const int64_t dx = static_cast<int64_t>(t.x) - b.x;
+            const int64_t dy = static_cast<int64_t>(t.y) - b.y;
+            if (dx * dx + dy * dy <= reach2) {
+                threatened_material += std::max(0, b.material_cost);
+            }
+        }
+
+        if (threatened_material > 0) {
+            ranked.push_back(AiBaseThreatTurret{t.unit_id, threatened_material, t.x, t.y, t.range, t.unit_type});
+        }
+    }
+
+    std::sort(ranked.begin(), ranked.end(), [](const AiBaseThreatTurret& a, const AiBaseThreatTurret& b) {
+        if (a.threatened_material != b.threatened_material) {
+            return a.threatened_material > b.threatened_material;
+        }
+        return a.unit_id < b.unit_id;
+    });
+
+    return ranked;
+}
+
 AiLocalDefense AiEnemyModel::EvaluateLocalDefense(int32_t x, int32_t y, int32_t radius) const {
     AiLocalDefense def;
     const int64_t r2 = static_cast<int64_t>(std::max(0, radius)) * std::max(0, radius);

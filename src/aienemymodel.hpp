@@ -108,6 +108,21 @@ struct AiGridPoint {
     int16_t y{0};
 };
 
+struct AiBuildingFootprint {
+    int16_t x{0};
+    int16_t y{0};
+    int32_t material_cost{0};
+};
+
+struct AiBaseThreatTurret {
+    uint32_t unit_id{0};
+    int32_t threatened_material{0};
+    int16_t x{0};
+    int16_t y{0};
+    int16_t range{0};
+    ResourceID unit_type{INVALID_ID};
+};
+
 struct AiTurretCluster {
     int16_t center_x{0};
     int16_t center_y{0};
@@ -205,6 +220,9 @@ public:
                                                        int32_t approach_x, int32_t approach_y) const;
     [[nodiscard]] std::vector<uint32_t> FindBaseThreateningTurrets(
         const std::vector<AiGridPoint>& friendly_buildings, int32_t buffer_squares) const;
+    /* Set AL (item 304): base-threatening turrets ranked descending by total own-building material in reach. */
+    [[nodiscard]] std::vector<AiBaseThreatTurret> RankBaseThreateningTurrets(
+        const std::vector<AiBuildingFootprint>& friendly_buildings, int32_t buffer_squares) const;
     [[nodiscard]] AiLocalDefense EvaluateLocalDefense(int32_t x, int32_t y, int32_t radius) const;
     /* Set AL (item 301): aggregated forces and intel confidence for the exchange value. */
     [[nodiscard]] std::vector<AiForceEntry> GetEnemyMix(uint16_t enemy_team = PLAYER_TEAM_MAX) const;

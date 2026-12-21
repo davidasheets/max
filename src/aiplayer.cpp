@@ -2420,8 +2420,11 @@ void AiPlayer::BeginTurn() {
 
         UpdateBaseCircles();
 
+        const int32_t siege_mode = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_SIEGE_TURRETS, 0);
         std::vector<uint32_t> threatening_turrets;
-        if (Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_SIEGE_TURRETS, 0) != 0) {
+        std::vector<AiBaseThreatTurret> ranked_turrets;
+
+        if (siege_mode == 1) {
             std::vector<AiGridPoint> buildings;
             for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
                  it != it_end; ++it) {
@@ -2434,6 +2437,150 @@ void AiPlayer::BeginTurn() {
             if (!buildings.empty()) {
                 SyncEnemyModel();
                 threatening_turrets = enemy_model.FindBaseThreateningTurrets(buildings, 2);
+            }
+        } else if (siege_mode >= 2) {
+            std::vector<AiBuildingFootprint> buildings;
+            bool has_constructor = false;
+            for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
+                 it != it_end; ++it) {
+                const ResourceID btype = (*it).GetUnitType();
+                if ((*it).team == player_team && !((*it).flags & GROUND_COVER) && btype != LANDMINE &&
+                    btype != SEAMINE) {
+                    buildings.push_back({static_cast<int16_t>((*it).grid_x), static_cast<int16_t>((*it).grid_y),
+                                         (*it).GetNormalRateBuildCost()});
+                }
+            }
+            for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+                 it != it_end; ++it) {
+                if ((*it).team == player_team && (*it).GetUnitType() == CONSTRCT && (*it).hits > 0) {
+                    has_constructor = true;
+                    break;
+                }
+            }
+            if (!buildings.empty()) {
+                SyncEnemyModel();
+                ranked_turrets = enemy_model.RankBaseThreateningTurrets(buildings, 2);
+
+                // Attack base-threatening turrets in descending order of threatened own-building material.
+                for (const AiBaseThreatTurret& rt : ranked_turrets) {
+                    for (auto it = spotted_units.Begin(), it_end = spotted_units.End(); it != it_end; ++it) {
+                        if ((*it).GetUnitId() == rt.unit_id && !(*it).GetTask()) {
+                            DetermineAttack(it->Get(), TASK_PRIORITY_ATTACK_MOBILE);
+                            break;
+                        }
+                    }
+                }
+
+                // Offer a counter-turret (ANTIMSSL / ARTYTRRT) outside the top threat's reach when exchange favors it.
+                if (has_constructor && !ranked_turrets.empty()) {
+                    const AiBaseThreatTurret& top = ranked_turrets[0];
+                    const ResourceID counter_type = Builder_IsBuildable(player_team, ANTIMSSL)
+                                                        ? ANTIMSSL
+                                                        : (Builder_IsBuildable(player_team, ARTYTRRT) ? ARTYTRRT
+                                                                                                      : INVALID_ID);
+                    if (counter_type != INVALID_ID) {
+                        TeamUnits* const team_units = UnitsManager_TeamInfo[player_team].team_units;
+                        SmartPointer<UnitValues> own_vals = team_units->GetCurrentUnitValues(counter_type);
+                        const int32_t own_range = own_vals ? own_vals->GetAttribute(ATTRIB_RANGE) : 0;
+
+                        if (own_vals && own_range > top.range) {
+                            const AiUnitCombatStats own_stats =
+                                AiPlayer_FillCombatStats(counter_type, own_vals.Get(), true);
+                            AiUnitCombatStats enemy_stats;
+                            bool have_enemy_stats = false;
+                            for (auto it = spotted_units.Begin(), it_end = spotted_units.End(); it != it_end; ++it) {
+                                if ((*it).GetUnitId() == top.unit_id && (*it).GetValues()) {
+                                    enemy_stats = AiPlayer_FillCombatStats(top.unit_type, (*it).GetValues(), true);
+                                    have_enemy_stats = true;
+                                    break;
+                                }
+                            }
+
+                            if (have_enemy_stats &&
+                                AiExchange_Value({{own_stats, 1.0f}}, {{enemy_stats, 1.0f}}) >= 1.2f) {
+                                const int64_t own_r2 = static_cast<int64_t>(own_range) * own_range;
+                                bool already_covered = false;
+
+                                for (auto it = UnitsManager_StationaryUnits.Begin(),
+                                          it_end = UnitsManager_StationaryUnits.End();
+                                     it != it_end; ++it) {
+                                    const ResourceID utype = (*it).GetUnitType();
+                                    if ((*it).team == player_team && (utype == ANTIMSSL || utype == ARTYTRRT)) {
+                                        const int64_t dx = static_cast<int64_t>((*it).grid_x) - top.x;
+                                        const int64_t dy = static_cast<int64_t>((*it).grid_y) - top.y;
+                                        if (dx * dx + dy * dy <= own_r2) {
+                                            already_covered = true;
+                                            break;
+                                        }
+                                    }
+                                }
+
+                                if (!already_covered) {
+                                    for (auto it = TaskManager.GetTaskList().Begin(),
+                                              it_end = TaskManager.GetTaskList().End();
+                                         it != it_end; ++it) {
+                                        if ((*it).GetTeam() == player_team &&
+                                            (*it).GetType() == TaskType_TaskCreateBuilding) {
+                                            TaskCreateBuilding* const cbt =
+                                                dynamic_cast<TaskCreateBuilding*>(it->Get());
+                                            if (cbt &&
+                                                (cbt->GetUnitType() == ANTIMSSL || cbt->GetUnitType() == ARTYTRRT)) {
+                                                const Point cp = cbt->DeterminePosition();
+                                                const int64_t dx = static_cast<int64_t>(cp.x) - top.x;
+                                                const int64_t dy = static_cast<int64_t>(cp.y) - top.y;
+                                                if (dx * dx + dy * dy <= own_r2) {
+                                                    already_covered = true;
+                                                    break;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if (!already_covered) {
+                                    const int64_t enemy_r2 = static_cast<int64_t>(top.range) * top.range;
+                                    const Point base_pos = position;
+                                    Point best_site(-1, -1);
+                                    int64_t best_base_d2 = INT64_MAX;
+                                    ZoneWalker walker(Point(top.x, top.y), own_range);
+
+                                    do {
+                                        const int32_t sx = walker.GetGridX();
+                                        const int32_t sy = walker.GetGridY();
+                                        const int64_t edx = static_cast<int64_t>(sx) - top.x;
+                                        const int64_t edy = static_cast<int64_t>(sy) - top.y;
+                                        const int64_t ed2 = edx * edx + edy * edy;
+                                        if (ed2 <= enemy_r2 || ed2 > own_r2) {
+                                            continue;
+                                        }
+                                        if (enemy_model.IsCoveredByKnownTurret(sx, sy, false)) {
+                                            continue;
+                                        }
+                                        if (!Access_IsAccessible(counter_type, player_team, sx, sy,
+                                                                 AccessModifier_SameClassBlocks)) {
+                                            continue;
+                                        }
+                                        const int64_t bdx = static_cast<int64_t>(sx) - base_pos.x;
+                                        const int64_t bdy = static_cast<int64_t>(sy) - base_pos.y;
+                                        const int64_t bd2 = bdx * bdx + bdy * bdy;
+                                        if (bd2 < best_base_d2) {
+                                            best_base_d2 = bd2;
+                                            best_site = Point(sx, sy);
+                                        }
+                                    } while (walker.FindNext());
+
+                                    if (best_site.x >= 0) {
+                                        if (TaskManageBuildings* const mgr =
+                                                dynamic_cast<TaskManageBuildings*>(FindManager(best_site))) {
+                                            mgr->AddCreateOrder(new (std::nothrow) TaskCreateBuilding(
+                                                mgr, TASK_PRIORITY_BUILDING_DEFENSE, counter_type, best_site, mgr));
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 

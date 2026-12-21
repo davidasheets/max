@@ -106,7 +106,7 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_ADAPTIVE_STRATEGY,
     /* Set P (items 221, 194a) / AL (item 302): research & upgrades (1 = Set P breakpoints, 2 = exchange value) */
     AUTOPLAY_SWITCH_ADAPTIVE_UPGRADES,
-    /* Set Q (items 276, 222, 194b): answer base-threatening turrets and coordinate siege attacks (0 off) */
+    /* Set Q (items 276, 222, 194b) / AL (item 304): siege (1 = Set Q, 2 = firing squares & ranked counter-turret) */
     AUTOPLAY_SWITCH_SIEGE_TURRETS,
     /* Set Q (items 223, 270) / AL (item 303): local force (1 = material 125%, 2 = exchange value & recon hold) */
     AUTOPLAY_SWITCH_LOCAL_FORCE,

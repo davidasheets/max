@@ -32,7 +32,8 @@ bool AiAttack_DecideDesperationAttack(UnitInfo* attacker, const SpottedUnit& tar
 bool AiAttack_ChooseSiteToSabotage(UnitInfo* unit, const SpottedUnit& target, Point* site, int32_t* projected_damage,
                                    int32_t caution_level);
 bool AiAttack_ChooseSiteForAttacker(UnitInfo* unit, Point target, Point* site, int32_t* projected_damage,
-                                    int32_t caution_level, int32_t range, bool mode = false);
+                                    int32_t caution_level, int32_t range, bool mode = false,
+                                    bool avoid_known_turrets = false);
 int32_t AiAttack_GetReach(UnitInfo* unit);
 int32_t AiAttack_GetReach(UnitValues* values);
 bool AiAttack_IsWithinReach(const SpottedUnit& target, uint16_t team);

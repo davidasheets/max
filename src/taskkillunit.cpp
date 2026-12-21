@@ -166,7 +166,8 @@ void TaskKillUnit::FindVaildTypes() {
             }
         }
 
-        if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_SIEGE_TURRETS, 0) != 0) {
+        const int32_t siege_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_SIEGE_TURRETS, 0);
+        if (siege_mode != 0) {
             const ResourceID target_type = spotted_unit->GetUnitType();
             const bool is_turret = target_type == GUNTURRT || target_type == ANTIMSSL || target_type == ARTYTRRT ||
                                   target_type == ANTIAIR;
@@ -187,7 +188,7 @@ void TaskKillUnit::FindVaildTypes() {
                     const int32_t urange = uvals ? uvals->GetAttribute(ATTRIB_RANGE) : 0;
 
                     if (urange > target_range) {
-                        w = (w * 5) / 2;
+                        w = (siege_mode >= 2) ? (w * 3) : ((w * 5) / 2);
                     } else if (utype == ARTILLRY || utype == MISSLLCH || utype == ROCKTLCH || utype == BATTLSHP ||
                                utype == MSSLBOAT) {
                         w = (w * 3) / 2;
@@ -195,13 +196,14 @@ void TaskKillUnit::FindVaildTypes() {
 
                     if (utype == BOMBER) {
                         if (cluster.aa_turret_count > 0 && target_type != ANTIAIR) {
-                            w = std::max<int32_t>(1, w / 4);
+                            w = (siege_mode >= 2) ? 0 : std::max<int32_t>(1, w / 4);
                         } else if (cluster.aa_turret_count == 0) {
-                            w = (w * 8) / 5;
+                            w = (siege_mode >= 2) ? (w * 2) : ((w * 8) / 5);
                         }
                     }
 
-                    weight_table[i].weight = static_cast<uint16_t>(std::clamp<int32_t>(w, 1, UINT16_MAX));
+                    weight_table[i].weight =
+                        static_cast<uint16_t>(std::clamp<int32_t>(w, (w == 0) ? 0 : 1, UINT16_MAX));
                 }
             }
         }

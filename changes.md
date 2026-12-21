@@ -911,7 +911,11 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     confidence-gated top-3 seeding, air-share AA turret boost), `adaptive_upgrades=2` (combat-only upgrade and
     research multipliers, unmodeled topics kept at 100%, no gold reserve), and `local_force=2` (exchange-value local
     superiority with >= 3 armed units and local-confidence margin, stale-target recon hold using `FindReconUnit` up to
-    2 turns, bisection-scaled attack share); all off by default. Test plan 17 (`tools/aitest/specs/plan17`, 1 216
+    2 turns, bisection-scaled attack share); all off by default. Plan 17 (`docs/plans/set-al-results.md`) dropped 302
+    and restricted `local_force=2` holds to fortified targets. Item 304 adds `siege_turrets=2` (safe standoff firing
+    squares via `AiAttack_ChooseSiteForAttacker`, holding non-outranging units and siege attacks without outranging
+    units when a siege factory exists, ranked base-threatening turret strikes and counter-turret placement outside
+    enemy turret reach); off by default. Test plan 17 (`tools/aitest/specs/plan17`, 1 216
     games) measures them against Auto, Turtle, Air and Rush.
   - `tools/aitest/strategy_by_map.py RESULTS...` (#193): how each strategy did on continent, mixed and island maps, by
     the strategy each team actually played (from the game logs), per game variant. Test plan 8

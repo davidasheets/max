@@ -860,12 +860,46 @@ bool TaskAttack::MoveCombatUnit(Task* task, UnitInfo* unit) {
             if (kill_unit_task && kill_unit_task->GetSpottedUnit()) {
                 Point site;
                 Point position = kill_unit_task->DeterminePosition();
-                int32_t unit_range = unit->GetBaseValues()->GetAttribute(ATTRIB_RANGE) +
-                                     unit->GetBaseValues()->GetAttribute(ATTRIB_SPEED);
+                const int32_t siege_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_SIEGE_TURRETS, 0);
+                const int32_t base_range = unit->GetBaseValues()->GetAttribute(ATTRIB_RANGE);
+                int32_t unit_range = base_range + unit->GetBaseValues()->GetAttribute(ATTRIB_SPEED);
                 int32_t projected_damage;
 
+                if (siege_mode >= 2 && IsSiegeAttack()) {
+                    const AiTurretCluster cluster = AiPlayer_Teams[m_team].GetEnemyModel().AnalyzeTurretCluster(
+                        position.x, position.y, 8, position.x, position.y);
+                    const bool is_air = (unit->flags & MOBILE_AIR_UNIT) != 0;
+                    const int32_t threat_range = is_air ? cluster.max_air_range : cluster.max_ground_range;
+
+                    if (threat_range > 0 && base_range <= threat_range && !HasActualLocalSuperiority()) {
+                        unit->attack_site = Point(unit->grid_x, unit->grid_y);
+                        return false;
+                    }
+
+                    if (threat_range > 0 && base_range > threat_range) {
+                        if (AiAttack_ChooseSiteForAttacker(unit, position, &site, &projected_damage,
+                                                           CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE, base_range, false,
+                                                           true)) {
+                            unit->attack_site = site;
+                            if (unit->grid_x == unit->attack_site.x && unit->grid_y == unit->attack_site.y) {
+                                return false;
+                            }
+                            if (projected_damage < unit->hits) {
+                                SmartPointer<TaskMove> move_task(
+                                    new (std::nothrow) TaskMove(unit, task, 0, CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE,
+                                                                site, &TaskTransport_MoveFinishedCallback));
+                                TaskManager.AppendTask(*move_task);
+                                return true;
+                            }
+                        }
+                        // No safe standoff firing square outside known turret reach: hold instead of diving in.
+                        unit->attack_site = Point(unit->grid_x, unit->grid_y);
+                        return false;
+                    }
+                }
+
                 if (Access_GetSquaredDistance(unit, position) <= unit_range * unit_range) {
-                    unit_range = unit->GetBaseValues()->GetAttribute(ATTRIB_RANGE);
+                    unit_range = base_range;
                 }
 
                 if (AiAttack_ChooseSiteForAttacker(unit, position, &site, &projected_damage,
@@ -1436,7 +1470,7 @@ void TaskAttack::GetSafeDistances(int32_t* safe_distance_air, int32_t* safe_dist
             *safe_distance_ground -= safe_distane;
         }
 
-        if (IsSiegeAttack()) {
+        if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_SIEGE_TURRETS, 0) == 1 && IsSiegeAttack()) {
             const AiTurretCluster cluster = AiPlayer_Teams[m_team].GetEnemyModel().AnalyzeTurretCluster(
                 target_position.x, target_position.y, 8, target_position.x, target_position.y);
             if (cluster.max_air_range > 0) {
@@ -1982,8 +2016,10 @@ bool TaskAttack::IsUnitInAssaultRange(UnitInfo* unit) {
 bool TaskAttack::IsGatherShareReached() {
     const int32_t share = AiEconomy_Get(m_team, AI_ECONOMY_ATTACK_GATHER);
     const bool local_force = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_LOCAL_FORCE, 0) != 0;
+    const bool siege_v2 = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_SIEGE_TURRETS, 0) >= 2 && IsSiegeAttack();
 
-    if ((share <= 0 && !local_force) || gather_waived || op_state < ATTACK_STATE_GATHER_FORCES || !DetermineLeader()) {
+    if ((share <= 0 && !local_force && !siege_v2) || gather_waived || op_state < ATTACK_STATE_GATHER_FORCES ||
+        !DetermineLeader()) {
         return true;
     }
 
@@ -2007,7 +2043,62 @@ bool TaskAttack::IsGatherShareReached() {
         share_ok = near_leader * 100 >= total * share;
     }
 
-    const bool force_ok = !local_force || HasLocalForceSuperiority();
+    bool force_ok = !local_force || HasLocalForceSuperiority();
+
+    if (force_ok && siege_v2 && kill_unit_task && kill_unit_task->GetSpottedUnit()) {
+        const Point pos = kill_unit_task->GetSpottedUnit()->GetLastPosition();
+        const AiEnemyModel& model = AiPlayer_Teams[m_team].GetEnemyModel();
+        const AiTurretCluster cluster = model.AnalyzeTurretCluster(pos.x, pos.y, 8, pos.x, pos.y);
+        int32_t armed_count = 0;
+        bool has_spotter = false;
+        const std::vector<AiForceEntry> group = GetGroupForce(&armed_count, &has_spotter);
+        bool has_outranger = false;
+
+        for (const AiForceEntry& e : group) {
+            const bool is_air = (ResourceManager_GetUnit(e.stats.unit_type).GetFlags() & MOBILE_AIR_UNIT) != 0;
+            const int32_t threat_r = is_air ? cluster.max_air_range : cluster.max_ground_range;
+            if (e.stats.range > threat_r) {
+                has_outranger = true;
+                break;
+            }
+        }
+
+        if (!has_outranger) {
+            const std::vector<AiForceEntry> defense = model.GetDefenseNear(pos.x, pos.y, 10);
+            AiExchangeParams no_standoff;
+            no_standoff.stand_off_leak = 1.0f;
+            const bool wins_head_on =
+                defense.empty() || AiExchange_Value(group, defense, has_spotter, no_standoff) >= 1.0f;
+
+            if (!wins_head_on) {
+                // Only hold when the team owns a factory able to build an outranging siege unit (avoids deadlock).
+                bool has_siege_factory = false;
+                TeamUnits* const team_units = UnitsManager_TeamInfo[m_team].team_units;
+                SmartPointer<UnitValues> arty_vals = team_units->GetCurrentUnitValues(ARTILLRY);
+                SmartPointer<UnitValues> mssl_vals = team_units->GetCurrentUnitValues(MISSLLCH);
+                const bool land_can_outrange =
+                    (arty_vals && arty_vals->GetAttribute(ATTRIB_RANGE) > cluster.max_ground_range) ||
+                    (mssl_vals && mssl_vals->GetAttribute(ATTRIB_RANGE) > cluster.max_ground_range);
+
+                for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
+                     it != it_end; ++it) {
+                    if ((*it).team != m_team) {
+                        continue;
+                    }
+                    const ResourceID utype = (*it).GetUnitType();
+                    if ((utype == LANDPLT && land_can_outrange) ||
+                        (utype == AIRPLT && cluster.aa_turret_count == 0)) {
+                        has_siege_factory = true;
+                        break;
+                    }
+                }
+
+                if (has_siege_factory) {
+                    force_ok = false;
+                }
+            }
+        }
+    }
 
     if (share_ok && force_ok) {
         return true;
