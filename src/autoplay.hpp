@@ -73,7 +73,7 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_HEAVY_PLANT,
     /* percent of the material in the constructors and engineers that counts against the need for mines (100) */
     AUTOPLAY_SWITCH_BUILDER_STOCK,
-    /* Stage 1 (#167): map-aware smart strategy selection & threat-weighted counter-building */
+    /* Stage 1 (#167) / item 193 / item 295: 0 map-kind weights, 1 fixed rule, 2 original scores, 3 richness+gold+victory weights */
     AUTOPLAY_SWITCH_SMART_STRATEGY,
     AUTOPLAY_SWITCH_COUNTER_BUILD,
     /* item 271: waiting mines planned beyond the needs while builders are free (0 off) */
@@ -114,7 +114,7 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_EARLY_REPAIR,
     /* Set AK (item 226): builder safety (1 = site/path/retreat avoidance, 2 = + far-builder escort) */
     AUTOPLAY_SWITCH_BUILDER_SAFETY,
-    /* Set AK (item 227): 0 off, 1 refined rich claiming + mine/chokepoint turrets, 2 rich claiming only, 3 turrets only */
+    /* Set AK (item 227): 1 (default) refined rich claiming + mine/chokepoint turrets, 0 off, 2 mines only, 3 turrets only */
     AUTOPLAY_SWITCH_HOLD_RICH_GROUND,
     AUTOPLAY_SWITCH_COUNT
 };

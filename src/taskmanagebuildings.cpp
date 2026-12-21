@@ -285,7 +285,7 @@ void TaskManageBuildings::MarkMiningAreas(uint16_t** construction_map) {
             }
         }
     }
-    const int32_t hold_rich_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 0);
+    const int32_t hold_rich_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 1);
     if (hold_rich_mode == 1 || hold_rich_mode == 2) {
         const int32_t rich_reach = 22;
         const int32_t map_w = ResourceManager_MapSize.x;
@@ -990,7 +990,7 @@ int32_t TaskManageBuildings::EvaluateSiteValue(uint16_t** construction_map, Poin
             }
         }
 
-        const int32_t hold_rich_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 0);
+        const int32_t hold_rich_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 1);
         if (hold_rich_mode == 1 || hold_rich_mode == 2) {
             cargo_total += AiChokepoint_RichSiteBonus(raw, fuel, gold, is_land);
         }
@@ -2020,7 +2020,7 @@ bool TaskManageBuildings::PlanMiningJob() {
     const int32_t expansion_queue = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_EXPAND_MINES, 0);
     const bool is_expansion = !is_short && !is_below_minimum && expansion_queue > 0 &&
                               GetMineCount(true) - GetMineCount(false) < expansion_queue;
-    const int32_t hold_rich_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 0);
+    const int32_t hold_rich_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 1);
     const bool rich_mines_on = (hold_rich_mode == 1 || hold_rich_mode == 2);
     bool is_rich_claim = false;
     if (!is_short && !is_below_minimum && !is_expansion && rich_mines_on && GameManager_TurnCounter >= 45 &&
@@ -2254,7 +2254,7 @@ void TaskManageBuildings::MarkDefenseSites(uint16_t** construction_map, AccessMa
 
     /* eco-sphere cover: the same for eco-spheres and every turret type the team builds */
     const bool is_ecosphere_cover = AiEconomy_Get(m_team, AI_ECONOMY_ECOSPHERE_COVER) != 0;
-    const int32_t hold_rich_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 0);
+    const int32_t hold_rich_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 1);
     const bool is_hold_rich = (hold_rich_mode == 1 || hold_rich_mode == 3);
     const bool is_rich_mine_turret =
         is_hold_rich &&
@@ -3702,7 +3702,7 @@ bool TaskManageBuildings::FindDefenseSite(ResourceID unit_type, TaskCreateBuildi
             ClearDefenseSites(access_map, ANTIMSSL, task, task_priority);
         }
 
-        const int32_t hold_rich_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 0);
+        const int32_t hold_rich_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 1);
         const bool is_chokepoint_turret =
             (hold_rich_mode == 1 || hold_rich_mode == 3) && GameManager_TurnCounter >= 30 &&
             (unit_type == GUNTURRT || unit_type == ANTIMSSL || unit_type == ARTYTRRT);

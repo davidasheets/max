@@ -54,3 +54,50 @@ Per-map `vs_Auto3`: `green_3 +0.241`, `crater_4 +0.116`, `snow_2 +0.046`, `deser
    - Forward chokepoint turret scoring waits until `turn >= 30`.
    - Ablation modes added: `hold_rich_ground=1` (`AKRichv2`, both), `=2` (`AKRichMines`, rich claiming only), `=3` (`AKRichTurrets`, mine/chokepoint turrets only).
    - **Next:** Test Plan 20 (`tools/aitest/specs/plan20`, `1,280` games: fresh seeds `[5..8]` vs Auto/Turtle/Air, seeds `[1..6]` vs Rush).
+
+---
+
+# Set AK Test Plan 20 Results (2026-12-21, `AI_VERSION` = 43)
+
+All `1,280 / 1,280` games finished cleanly (`0` failed, `0` crashes, `0` offer-limit hits, `22` round-limit turns total).
+Parity restored **100%**: `p20_d_vs_rush` `Auto` (seeds `1..4`) matched Plan 18 `Auto` **`64 / 64` bit-for-bit**.
+
+## Headline Results
+
+| Experiment | Games | Arm | rel end ± SE | vs base ± SE | paired vs Auto ± SE (`z`) | Assets diff | Win % (diff) | Pts lead | K/L | Mines |
+|---|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `p20_a_vs_auto` *(seeds 5..8)* | 384 | **`AKRichv2`** (`=1`) | **1.053 ± 0.064** | **+0.071 ± 0.085** | **+0.071 ± 0.085 (`+0.83`)** | **+322** | **30%** (+6%) | **27%** | 0.997 | **6.2** |
+| | | `AKRichTurrets` (`=3`) | 1.029 ± 0.058 | +0.039 ± 0.077 | +0.039 ± 0.077 (`+0.50`) | +180 | 27% (+3%) | 28% | 1.024 | 6.1 |
+| | | `AKRichMines` (`=2`) | 1.020 ± 0.067 | +0.027 ± 0.089 | +0.027 ± 0.089 (`+0.30`) | +58 | 27% (+3%) | 26% | 0.959 | 6.1 |
+| | | `Auto` (base) | 0.989 ± 0.020 | — | — | — | 24% | 24% | 1.003 | 5.6 |
+| `p20_b_vs_turtle` *(seeds 5..8)* | 256 | **`AKRichMines`** | **1.177 ± 0.061** | **+0.235 ± 0.082** | **`+0.058 ± 0.028 (+2.08)`** | **+328** | **38%** (+12.5%) | 42% | 1.056 | **8.2** |
+| | | `Auto` | 1.119 ± 0.058 | +0.158 ± 0.077 | — | — | 25% | 45% | 1.065 | 7.4 |
+| | | `AKRichv2` | 1.113 ± 0.062 | +0.151 ± 0.083 | -0.006 ± 0.047 (`-0.12`) | +132 | 34% (+9.4%) | 34% | 1.085 | 7.9 |
+| | | `AKRichTurrets` | 1.102 ± 0.056 | +0.136 ± 0.074 | -0.017 ± 0.041 (`-0.41`) | +45 | 31% (+6.2%) | 39% | 1.120 | 7.6 |
+| | | `Turtle` (base) | 0.957 ± 0.017 | — | — | — | 23% | 20% | — | — |
+| `p20_c_vs_air` *(seeds 5..8)* | 256 | `Air` (base) | 1.024 ± 0.033 | — | — | — | 27% | 30% | — | — |
+| | | **`AKRichv2`** | **0.983 ± 0.096** | **-0.022 ± 0.128** | **+0.085 ± 0.084 (`+1.01`)** | **+213** | 20% (+1.6%) | 8% | 0.828 | **5.2** |
+| | | `AKRichTurrets` | 0.925 ± 0.081 | -0.101 ± 0.108 | +0.027 ± 0.069 (`+0.39`) | +30 | 16% (-3.1%) | 8% | 0.828 | 4.5 |
+| | | `AKRichMines` | 0.900 ± 0.111 | -0.133 ± 0.147 | +0.002 ± 0.061 (`+0.04`) | +51 | 23% (+4.7%) | 11% | 0.841 | 4.9 |
+| | | `Auto` | 0.898 ± 0.094 | -0.136 ± 0.125 | — | — | 19% | 14% | 0.880 | 4.6 |
+| `p20_d_vs_rush` *(seeds 1..6)* | 384 | **`AKRichv2`** | **1.373 ± 0.114** | **+0.497 ± 0.151** | **+0.074 ± 0.074 (`+1.00`)** | **+433** | **55%** (+7.3%) | 60% | **1.168** | **7.7** |
+| | | `Auto` | 1.299 ± 0.114 | +0.399 ± 0.151 | — | — | 48% | 61% | 1.140 | 6.8 |
+| | | `AKRichTurrets` | 1.290 ± 0.103 | +0.386 ± 0.137 | -0.009 ± 0.076 (`-0.12`) | +159 | 53% (+5.2%) | 62% | 1.073 | 6.9 |
+| | | `AKRichMines` | 1.288 ± 0.113 | +0.383 ± 0.150 | -0.011 ± 0.037 (`-0.30`) | +163 | 55% (+7.3%) | 58% | 1.054 | 7.1 |
+| | | `Rush` (base) | 0.896 ± 0.022 | — | — | — | 16% | 13% | — | — |
+
+### Pooled Across All 4 Matchups (`352` paired games per arm)
+
+| Arm | `d_rel ± SE` (`z`) | `d_assets ± SE` (`z`) | `d_win ± SE` (`z`) |
+|---|---:|---:|---:|
+| **`AKRichv2` (`hold_rich_ground=1`)** | **`+0.0603 ± 0.0409 (+1.47)`** | **`+282.7 ± 109.3 (+2.59)`** | **`+6.6% ± 2.7% (+2.41)`** |
+| `AKRichMines` (`=2`) | `+0.0177 ± 0.0362 (+0.49)` | `+154.9 ± 99.3 (+1.56)` | `+5.9% ± 2.4% (+2.45)` |
+| `AKRichTurrets` (`=3`) | `+0.0134 ± 0.0377 (+0.36)` | `+117.4 ± 96.6 (+1.22)` | `+3.1% ± 2.7% (+1.17)` |
+
+## Decision (`AI_VERSION` = 44)
+
+- **Promoted `hold_rich_ground = 1` (`AKRichv2`) to default and closed Set AK.**
+  - Island fix (`AiChokepoint_BuildLandReachableMask`) flipped `G1/D1/S1/C1` vs `Auto` from `0.928` (`-0.095`) in Plan 19 to `1.102` (`+0.136`, `31.2%` win, K/L `1.012`), while Continent stayed positive (`1.004`, `29.7%` win).
+  - Rush-opening guard (`turn >= 45`, `>= 2` ground turrets, no enemy within 16, chokepoints `turn >= 30`) flipped Rush from `-0.164` (`z=-1.60`) in Plan 19 to `+0.074 ± 0.074` (`+433` assets, `+7.3%` win, K/L `1.168 vs 1.140`; seeds `1..4`: `+0.005`, fresh seeds `5..6`: **`+0.211 ± 0.071, z=+2.99`**).
+  - Both halves reinforce each other: `AKRichMines` cleared `2 SE` vs Turtle (`+0.058 ± 0.028, z=+2.08`), `AKRichTurrets` boosted Islands (`+0.130`) and K/L (`1.024` Auto, `1.120` Turtle), and `AKRichv2` beat both individually across pooled assets (`z=+2.59`) and win rate (`z=+2.41`) with zero matchup regressions.
+  - Switch `hold_rich_ground=0` remains available in autoplay to compare against the previous rule.

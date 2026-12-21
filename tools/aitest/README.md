@@ -401,15 +401,16 @@ Each arm is the entry of one team:
   economies.
 - **`switches`:** experiment switches of `src/autoplay.hpp` (the comments there give each default): `no_end_estimate`,
   `reserve`, `constructor_cap`, `idle_ok`, `storage_cap`, `survey_ring`, `mine_reach`, `factory_per_mines`,
-  `heavy_plant`, `builder_stock`, `smart_strategy`, `counter_build`, `expand_mines`, `survey_per_mines`, `mines_first`,
+  `heavy_plant`, `builder_stock`, `smart_strategy` (0 map-kind weights, 1 fixed rule, 2 original scores, 3 item 295
+  richness/start-gold/victory weights), `counter_build`, `expand_mines`, `survey_per_mines`, `mines_first`,
   `land_mines`, `expand_queue`, `expand_low`, `builder_turns`, `stock_factories`, `fast_build`, `surplus_turns`,
   `early_units`, `tower_upgrades`, `adaptive_counter` (1 Set P, 2 Set AL exchange value), `adaptive_strategy` (N: pick
   the strategy again every N turns, Plan 8-fitted in Set AL item 305), `adaptive_upgrades` (1 Set P, 2 Set AL exchange
   value), `siege_turrets` (1 Set Q, 2 Set AL firing squares & ranked counter-turrets), `local_force` (1 Set Q material
   125%, 2 Set AL exchange value & recon hold), `early_repair` (1 Set Q 45%/55%, 2 Set AL trip value),
   `builder_safety` (Set AK item 226, dropped after Plan 19: 1 site/path/retreat avoidance, 2 + far-builder escorts),
-  `hold_rich_ground` (Set AK item 227: 1 land-reachable rich claiming + mine/chokepoint turrets, 2 rich claiming only,
-  3 turrets only).
+  `hold_rich_ground` (Set AK item 227: default `1` land-reachable rich claiming + mine/chokepoint turrets, `0` off,
+  `2` rich claiming only, `3` turrets only).
 - **`loadout`:** start units, in the format of the loadout files.
 - **`human`:** makes the team a human player that nobody plays (at most one per game, and it needs a `loadout`), to
   play the helpers that only a human team uses in a test game: auto survey, auto bulldozers, auto repair and auto

@@ -22,6 +22,8 @@
 
 #include "aiautostrategy.hpp"
 
+#include <algorithm>
+
 #include "enums.hpp"
 
 AiMapShape AiAutoStrategy_MeasureMap(const std::vector<bool>& passable, int32_t width, int32_t height) {
@@ -177,4 +179,111 @@ uint16_t AiAutoStrategy_GetWeight(AiMapKind kind, int32_t strategy, bool map_all
 
     /* the other strategies did clearly worse on that kind of map (a player can still choose them) */
     return 0;
+}
+
+static int32_t AiAutoStrategy_ContinentWeight(int32_t raw, int32_t strategy) {
+    switch (raw) {
+        case 0: /* poor */
+            switch (strategy) {
+                case AI_STRATEGY_FAST_ATTACK: return 13;
+                case AI_STRATEGY_VANGUARD: return 10;
+                case AI_STRATEGY_APEX: return 10;
+                case AI_STRATEGY_AIR: return 7;
+                case AI_STRATEGY_MISSILES: return 5;
+                case AI_STRATEGY_COMBINED_ARMS: return 3;
+                default: return 0;
+            }
+        case 1: /* standard */
+            switch (strategy) {
+                case AI_STRATEGY_COMBINED_ARMS: return 10;
+                case AI_STRATEGY_VANGUARD: return 9;
+                case AI_STRATEGY_MISSILES: return 8;
+                case AI_STRATEGY_FAST_ATTACK: return 7;
+                case AI_STRATEGY_APEX: return 6;
+                default: return 0;
+            }
+        default: /* rich */
+            switch (strategy) {
+                case AI_STRATEGY_MISSILES: return 14;
+                case AI_STRATEGY_FAST_ATTACK: return 11;
+                case AI_STRATEGY_COMBINED_ARMS: return 7;
+                case AI_STRATEGY_AIR: return 6;
+                case AI_STRATEGY_VANGUARD: return 5;
+                case AI_STRATEGY_APEX: return 4;
+                default: return 0;
+            }
+    }
+}
+
+static int32_t AiAutoStrategy_IslandsWeight(int32_t raw, int32_t strategy) {
+    switch (raw) {
+        case 0: /* poor */
+            switch (strategy) {
+                case AI_STRATEGY_FORTRESS: return 14;
+                case AI_STRATEGY_VANGUARD: return 9;
+                case AI_STRATEGY_APEX: return 9;
+                case AI_STRATEGY_AIR: return 7;
+                default: return 0;
+            }
+        case 1: /* standard */
+            switch (strategy) {
+                case AI_STRATEGY_FORTRESS: return 10;
+                case AI_STRATEGY_VANGUARD: return 9;
+                case AI_STRATEGY_APEX: return 9;
+                case AI_STRATEGY_AIR: return 6;
+                default: return 0;
+            }
+        default: /* rich */
+            switch (strategy) {
+                case AI_STRATEGY_VANGUARD: return 11;
+                case AI_STRATEGY_APEX: return 11;
+                case AI_STRATEGY_FORTRESS: return 10;
+                case AI_STRATEGY_AIR: return 8;
+                case AI_STRATEGY_MISSILES: return 5;
+                default: return 0;
+            }
+    }
+}
+
+uint16_t AiAutoStrategy_GetWeightForGame(AiMapKind kind, int32_t strategy, bool map_allows,
+                                         const AiAutoStrategyContext& ctx) {
+    if (!map_allows || strategy <= AI_STRATEGY_RANDOM || strategy >= AI_STRATEGY_MAX ||
+        strategy == AI_STRATEGY_EVOLVED_RANDOM) {
+        return 0;
+    }
+
+    const int32_t raw = std::clamp(ctx.raw_resource, 0, 2);
+    int32_t w = 0;
+
+    switch (kind) {
+        case AI_MAP_KIND_CONTINENT:
+            w = AiAutoStrategy_ContinentWeight(raw, strategy);
+            break;
+        case AI_MAP_KIND_ISLANDS:
+            w = AiAutoStrategy_IslandsWeight(raw, strategy);
+            break;
+        case AI_MAP_KIND_MIXED:
+            w = (AiAutoStrategy_ContinentWeight(raw, strategy) + AiAutoStrategy_IslandsWeight(raw, strategy)) / 2;
+            break;
+    }
+
+    if (w == 0) {
+        return 0;
+    }
+
+    if (ctx.start_gold >= 225 &&
+        (strategy == AI_STRATEGY_MISSILES || strategy == AI_STRATEGY_AIR || strategy == AI_STRATEGY_COMBINED_ARMS)) {
+        w += 2;
+    }
+
+    if (ctx.victory_type == VICTORY_TYPE_ELIMINATION) {
+        if (strategy == AI_STRATEGY_FORTRESS || strategy == AI_STRATEGY_APEX) {
+            w = std::max(1, w / 2);
+        } else if (strategy == AI_STRATEGY_COMBINED_ARMS || strategy == AI_STRATEGY_MISSILES ||
+                   strategy == AI_STRATEGY_FAST_ATTACK) {
+            w += 3;
+        }
+    }
+
+    return static_cast<uint16_t>(w);
 }

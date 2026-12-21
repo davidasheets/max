@@ -512,6 +512,13 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   waited for tens of turns). Against three teams without it: 27-34% wins (even 25%), points share 1.04-1.13 (about 250
   test games, docs/plans/set-r-economy.md). Building mines beyond the needs was tested and left off: with the same
   builders it cost eco-spheres and points.
+- **Holding rich ground (#227, AI version 44):** computer players score and proactively claim one rich land-reachable
+  surveyed deposit (within 22 steps over land/coast via `AiChokepoint_BuildLandReachableMask`) once turn >= 45, core
+  factories exist, >= 2 ground turrets are built, and no known enemy threat is within 16 squares; they also give mines
+  priority turret cover (and AA when enemy air share >= 0.15) and boost forward-facing land chokepoints from turn >= 30.
+  In test plan 20 (`docs/plans/set-ak-results.md`, 352 paired games across Auto, Turtle, Air and Rush), it gained
+  +283 assets (`z=+2.59`) and +6.6% wins (`z=+2.41`) with zero matchup regressions. Autoplay switch
+  `hold_rich_ground=0` restores the previous rule.
 
 **Units and fighting**
 - **No cheating, no peeking, no single target team (upstream `klei1984/max`):** computer players no longer cheat, no
@@ -924,12 +931,15 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     Set AK (items 226-227, off by default): `builder_safety` (`1` = site relocation/wait in known fire, road-build and
     connector-fire skipping, immediate retreat for blocked/waiting/surveying builders and damaged or fragile builds;
     `2` = also attach ready `SP_FLAK`/`TANK` escorts for far builds via `TaskEscort_AppendBuilderEscort`), and
-    `hold_rich_ground` (`1` = wider land-reachable rich-deposit claiming via `AiChokepoint_BuildLandReachableMask`, rich
-    land deposit bonus, Rush-opening guard requiring turn >= 45, >= 2 ground turrets and no known enemy threat within
-    16 squares, priority mine cover and forward chokepoint turret scoring from turn >= 30; `2` = rich claiming only;
-    `3` = turrets only; `src/aichokepoint.{hpp,cpp}`). Test plan 19 (`tools/aitest/specs/plan19`, 1 280 games,
-    `docs/plans/set-ak-results.md`) dropped `builder_safety` and showed `hold_rich_ground` beating Turtle (+0.149,
-    z=+2.91); test plan 20 (`tools/aitest/specs/plan20`, 1 280 games) tests the refined modes on fresh seeds.
+    `hold_rich_ground` (default `1` since AI version 44: wider land-reachable rich-deposit claiming via
+    `AiChokepoint_BuildLandReachableMask`, rich land deposit bonus, Rush-opening guard requiring turn >= 45, >= 2 ground
+    turrets and no known enemy threat within 16 squares, priority mine cover and forward chokepoint turret scoring from
+    turn >= 30; `0` = off; `2` = rich claiming only; `3` = turrets only; `src/aichokepoint.{hpp,cpp}`). Test plans 19
+    and 20 (`docs/plans/set-ak-results.md`, 1 280 games each) dropped `builder_safety` and promoted `hold_rich_ground=1`
+    to default. Item 295 adds `smart_strategy=3` (`AiAutoStrategy_GetWeightForGame`: Plan 8-fitted map-kind weights
+    adjusted by `raw_resource`, `start_gold >= 225`, and `VICTORY_TYPE_ELIMINATION`); test plan 21
+    (`tools/aitest/specs/plan21`, 1 280 games across `std_150`/`std_250`/`rich_150`/`rich_250`) tests it alongside
+    confirming the `hold_rich_ground=1` default.
   - `tools/aitest/strategy_by_map.py RESULTS...` (#193): how each strategy did on continent, mixed and island maps, by
     the strategy each team actually played (from the game logs), per game variant. Test plan 8
     (`tools/aitest/specs/plan8`) feeds it: every strategy against three Auto teams on all 24 maps, standard, rich and

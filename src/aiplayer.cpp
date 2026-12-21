@@ -4595,7 +4595,8 @@ bool AiPlayer::SelectStrategy() {
     const int32_t smart_strategy = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_SMART_STRATEGY, 0);
     bool map_kind_weights = false;
 
-    if (strategy == AI_STRATEGY_RANDOM && smart_strategy == 0 && opponent_class >= OPPONENT_TYPE_AVERAGE) {
+    if (strategy == AI_STRATEGY_RANDOM && (smart_strategy == 0 || smart_strategy == 3) &&
+        opponent_class >= OPPONENT_TYPE_AVERAGE) {
         std::vector<bool> passable(static_cast<size_t>(ResourceManager_MapSize.x * ResourceManager_MapSize.y), false);
 
         for (site.x = 0; site.x < ResourceManager_MapSize.x; ++site.x) {
@@ -4611,16 +4612,35 @@ bool AiPlayer::SelectStrategy() {
             AiAutoStrategy_MeasureMap(passable, ResourceManager_MapSize.x, ResourceManager_MapSize.y);
         const AiMapKind map_kind = AiAutoStrategy_GetMapKind(shape);
 
-        for (int32_t i = 0; i < AI_STRATEGY_MAX; ++i) {
-            strategy_scores[i] = AiAutoStrategy_GetWeight(map_kind, i, strategy_scores[i] > 0 ||
-                                                                           i == AI_STRATEGY_FORTRESS ||
-                                                                           AiCommander_IsEvolvedStrategy(i));
+        if (smart_strategy == 3) {
+            AiAutoStrategyContext ctx;
+            ctx.raw_resource = ResourceManager_GetSettings()->GetNumericValue("raw_resource");
+            ctx.start_gold = ResourceManager_GetSettings()->GetNumericValue("start_gold");
+            ctx.victory_type = ini_setting_victory_type;
+
+            for (int32_t i = 0; i < AI_STRATEGY_MAX; ++i) {
+                strategy_scores[i] = AiAutoStrategy_GetWeightForGame(
+                    map_kind, i, strategy_scores[i] > 0 || i == AI_STRATEGY_FORTRESS || AiCommander_IsEvolvedStrategy(i),
+                    ctx);
+            }
+
+            map_kind_weights = true;
+
+            SDL_Log("AI: team %i Auto (295, raw %i, gold %i), map kind %s (largest land %i of %i squares, %i regions).",
+                    player_team, ctx.raw_resource, ctx.start_gold, AiAutoStrategy_GetMapKindName(map_kind),
+                    shape.largest_region, shape.land_squares, shape.regions);
+        } else {
+            for (int32_t i = 0; i < AI_STRATEGY_MAX; ++i) {
+                strategy_scores[i] = AiAutoStrategy_GetWeight(map_kind, i, strategy_scores[i] > 0 ||
+                                                                               i == AI_STRATEGY_FORTRESS ||
+                                                                               AiCommander_IsEvolvedStrategy(i));
+            }
+
+            map_kind_weights = true;
+
+            SDL_Log("AI: team %i Auto, map kind %s (largest land %i of %i squares, %i regions).", player_team,
+                    AiAutoStrategy_GetMapKindName(map_kind), shape.largest_region, shape.land_squares, shape.regions);
         }
-
-        map_kind_weights = true;
-
-        SDL_Log("AI: team %i Auto, map kind %s (largest land %i of %i squares, %i regions).", player_team,
-                AiAutoStrategy_GetMapKindName(map_kind), shape.largest_region, shape.land_squares, shape.regions);
     }
 
     if (strategy == AI_STRATEGY_RANDOM && smart_strategy == 1) {

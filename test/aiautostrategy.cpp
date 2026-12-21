@@ -123,3 +123,50 @@ TEST(AiAutoStrategy, RuledOutStrategiesHaveNoWeight) {
     EXPECT_EQ(AiAutoStrategy_GetWeight(AI_MAP_KIND_CONTINENT, AI_STRATEGY_FORTRESS, true), 0);
     EXPECT_GT(AiAutoStrategy_GetWeight(AI_MAP_KIND_ISLANDS, AI_STRATEGY_FORTRESS, true), 0);
 }
+
+TEST(AiAutoStrategy, RichnessShiftsContinentFavorites) {
+    const AiAutoStrategyContext poor{0, 150, VICTORY_TYPE_DURATION};
+    const AiAutoStrategyContext std_ctx{1, 150, VICTORY_TYPE_DURATION};
+    const AiAutoStrategyContext rich{2, 150, VICTORY_TYPE_DURATION};
+
+    EXPECT_GT(AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_CONTINENT, AI_STRATEGY_MISSILES, true, rich),
+              AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_CONTINENT, AI_STRATEGY_COMBINED_ARMS, true, rich));
+    EXPECT_GT(AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_CONTINENT, AI_STRATEGY_FAST_ATTACK, true, poor),
+              AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_CONTINENT, AI_STRATEGY_COMBINED_ARMS, true, poor));
+    EXPECT_GE(AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_CONTINENT, AI_STRATEGY_COMBINED_ARMS, true, std_ctx),
+              AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_CONTINENT, AI_STRATEGY_MISSILES, true, std_ctx));
+}
+
+TEST(AiAutoStrategy, RichnessShiftsIslandFavorites) {
+    const AiAutoStrategyContext poor{0, 150, VICTORY_TYPE_DURATION};
+    const AiAutoStrategyContext std_ctx{1, 150, VICTORY_TYPE_DURATION};
+    const AiAutoStrategyContext rich{2, 150, VICTORY_TYPE_DURATION};
+
+    EXPECT_GT(AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_ISLANDS, AI_STRATEGY_FORTRESS, true, poor),
+              AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_ISLANDS, AI_STRATEGY_VANGUARD, true, poor));
+    EXPECT_GT(AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_ISLANDS, AI_STRATEGY_MISSILES, true, rich), 0);
+
+    for (const AiAutoStrategyContext& ctx : {poor, std_ctx, rich}) {
+        EXPECT_EQ(AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_ISLANDS, AI_STRATEGY_COMBINED_ARMS, true, ctx), 0);
+        EXPECT_EQ(AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_ISLANDS, AI_STRATEGY_SOVEREIGN, true, ctx), 0);
+    }
+}
+
+TEST(AiAutoStrategy, HighStartGoldAndEliminationAdjustWeights) {
+    const AiAutoStrategyContext normal{1, 150, VICTORY_TYPE_DURATION};
+    const AiAutoStrategyContext high_gold{1, 250, VICTORY_TYPE_DURATION};
+    const AiAutoStrategyContext elim{1, 150, VICTORY_TYPE_ELIMINATION};
+
+    EXPECT_EQ(AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_CONTINENT, AI_STRATEGY_MISSILES, true, high_gold),
+              AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_CONTINENT, AI_STRATEGY_MISSILES, true, normal) + 2);
+    EXPECT_EQ(AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_CONTINENT, AI_STRATEGY_COMBINED_ARMS, true, high_gold),
+              AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_CONTINENT, AI_STRATEGY_COMBINED_ARMS, true, normal) + 2);
+    EXPECT_EQ(AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_ISLANDS, AI_STRATEGY_COMBINED_ARMS, true, high_gold), 0);
+
+    EXPECT_LT(AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_ISLANDS, AI_STRATEGY_FORTRESS, true, elim),
+              AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_ISLANDS, AI_STRATEGY_FORTRESS, true, normal));
+    EXPECT_LT(AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_CONTINENT, AI_STRATEGY_APEX, true, elim),
+              AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_CONTINENT, AI_STRATEGY_APEX, true, normal));
+    EXPECT_GT(AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_CONTINENT, AI_STRATEGY_COMBINED_ARMS, true, elim),
+              AiAutoStrategy_GetWeightForGame(AI_MAP_KIND_CONTINENT, AI_STRATEGY_COMBINED_ARMS, true, normal));
+}

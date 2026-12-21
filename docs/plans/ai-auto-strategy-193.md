@@ -129,3 +129,25 @@ Findings for item 295 (AI version 30 strategies; Set R since made every team kee
 - Resources change the best choice: Missiles on rich continents, Fast attack on poor continents, Fortress on poor
   islands. A richness input to the weights (the `raw_resource` setting) is worth adding.
 - Apex and Vanguard are steady everywhere; Fortress only on islands (its assets are low on continents).
+
+## Item 295 (2026-12-21, AI version 44, `smart_strategy = 3`)
+
+Implemented `AiAutoStrategy_GetWeightForGame(kind, strategy, map_allows, ctx)` in `src/aiautostrategy.{hpp,cpp}` behind
+autoplay switch `smart_strategy = 3` (leaving `smart_strategy = 0` untouched until Test Plan 21 validates it across
+Standard/Rich resources and Normal/`250` starting credits):
+
+- **Continent weights by `raw_resource` (0 poor / 1 standard / 2 rich):**
+  - Poor (`0`): Fast attack `13`, Vanguard `10`, Apex `10`, Air `7`, Missiles `5`, Combined arms `3`
+  - Standard (`1`): Combined arms `10`, Vanguard `9`, Missiles `8`, Fast attack `7`, Apex `6`
+  - Rich (`2`): Missiles `14`, Fast attack `11`, Combined arms `7`, Air `6`, Vanguard `5`, Apex `4`
+- **Islands weights by `raw_resource`:**
+  - Poor (`0`): Fortress `14`, Vanguard `9`, Apex `9`, Air `7`
+  - Standard (`1`): Fortress `10`, Vanguard `9`, Apex `9`, Air `6`
+  - Rich (`2`): Vanguard `11`, Apex `11`, Fortress `10`, Air `8`, Missiles `5`
+- **Mixed:** average of continent and islands weights (`0` for ruled-out strategies).
+- **Starting credits (`start_gold >= 225`, i.e. "Too Much!" `250`):** `+2` to Missiles, Air, and Combined arms (where already allowed).
+- **Elimination victory (`VICTORY_TYPE_ELIMINATION`):** halves Fortress and Apex (min `1`), adds `+3` to Combined arms, Missiles, and Fast attack (where already allowed).
+
+Test Plan 21 (`tools/aitest/specs/plan21`, `1,280` games) tests `Auto295` (`smart_strategy=3`) and confirms the
+promoted `hold_rich_ground=1` default (`OldAuto` has `hold_rich_ground=0`) across 4 variants: `std_150`, `std_250`,
+`rich_150`, `rich_250`.

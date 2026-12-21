@@ -58,4 +58,16 @@ const char* AiAutoStrategy_GetMapKindName(AiMapKind kind);
  */
 uint16_t AiAutoStrategy_GetWeight(AiMapKind kind, int32_t strategy, bool map_allows);
 
+struct AiAutoStrategyContext {
+    int32_t raw_resource{1};  /* 0 poor, 1 standard, 2 rich */
+    int32_t start_gold{150};  /* 150 normal, 250 too much */
+    int32_t victory_type{0};  /* VICTORY_TYPE_DURATION / SCORE / ELIMINATION */
+};
+
+/* Item 295: map-kind weights refined by resource richness (from Plan 8, docs/plans/ai-auto-strategy-193.md),
+ * starting credits, and victory type.
+ */
+uint16_t AiAutoStrategy_GetWeightForGame(AiMapKind kind, int32_t strategy, bool map_allows,
+                                         const AiAutoStrategyContext& ctx);
+
 #endif /* AIAUTOSTRATEGY_HPP */
