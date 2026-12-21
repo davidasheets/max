@@ -1113,6 +1113,142 @@ int32_t AiEnemyModel::RecommendStrategy(int32_t current_strategy, AiMapKind map_
     return current_strategy;
 }
 
+int32_t AiEnemyModel::RecommendStrategyFitted(int32_t current_strategy, AiMapKind map_kind, int32_t raw_resource,
+                                              bool has_water, uint32_t owned_factory_mask, float confidence) const {
+    const float c = std::clamp(confidence, 0.0f, 1.0f);
+    if (c < 0.25f) {
+        return current_strategy;
+    }
+
+    const int32_t res = std::clamp(raw_resource, 0, 2);  // 0 poor, 1 standard, 2 rich
+    const float air_share = all_enemies.ClassShare(AI_ENEMY_CLASS_AIR);
+    const float aa_share = all_enemies.ClassShare(AI_ENEMY_CLASS_TURRET_AA);
+    const float ground_turret_share = all_enemies.GroundTurretShare();
+    const float heavy_share = all_enemies.ClassShare(AI_ENEMY_CLASS_LAND_HEAVY);
+    const float light_share = all_enemies.ClassShare(AI_ENEMY_CLASS_LAND_LIGHT);
+
+    static constexpr int32_t kCandidates[] = {
+        AI_STRATEGY_COMBINED_ARMS, AI_STRATEGY_MISSILES, AI_STRATEGY_FAST_ATTACK,
+        AI_STRATEGY_AIR,           AI_STRATEGY_SEA,      AI_STRATEGY_DEFENSIVE,
+        AI_STRATEGY_FORTRESS,
+    };
+
+    auto base_continent = [res](int32_t strat) -> int32_t {
+        static constexpr int32_t kComb[3] = {42, 60, 55};
+        static constexpr int32_t kMssl[3] = {48, 56, 75};
+        static constexpr int32_t kFast[3] = {68, 54, 64};
+        static constexpr int32_t kAir[3] = {48, 36, 50};
+        static constexpr int32_t kFort[3] = {20, 28, 22};
+        static constexpr int32_t kDef[3] = {25, 40, 35};
+        switch (strat) {
+            case AI_STRATEGY_COMBINED_ARMS: return kComb[res];
+            case AI_STRATEGY_MISSILES: return kMssl[res];
+            case AI_STRATEGY_FAST_ATTACK: return kFast[res];
+            case AI_STRATEGY_AIR: return kAir[res];
+            case AI_STRATEGY_FORTRESS: return kFort[res];
+            case AI_STRATEGY_DEFENSIVE: return kDef[res];
+            case AI_STRATEGY_SEA: return -100;
+            default: return 40;
+        }
+    };
+
+    auto base_islands = [res, has_water](int32_t strat) -> int32_t {
+        static constexpr int32_t kComb[3] = {34, 38, 40};
+        static constexpr int32_t kMssl[3] = {46, 42, 52};
+        static constexpr int32_t kFast[3] = {48, 32, 34};
+        static constexpr int32_t kAir[3] = {55, 48, 52};
+        static constexpr int32_t kFort[3] = {72, 60, 58};
+        static constexpr int32_t kDef[3] = {30, 36, 32};
+        switch (strat) {
+            case AI_STRATEGY_COMBINED_ARMS: return kComb[res];
+            case AI_STRATEGY_MISSILES: return kMssl[res];
+            case AI_STRATEGY_FAST_ATTACK: return kFast[res];
+            case AI_STRATEGY_AIR: return kAir[res];
+            case AI_STRATEGY_FORTRESS: return kFort[res];
+            case AI_STRATEGY_DEFENSIVE: return kDef[res];
+            case AI_STRATEGY_SEA: return has_water ? 36 : -100;
+            default: return 40;
+        }
+    };
+
+    auto score_strategy = [&](int32_t strat, bool apply_factory_penalty) -> int32_t {
+        int32_t score = 0;
+        if (map_kind == AI_MAP_KIND_CONTINENT) {
+            score = base_continent(strat);
+        } else if (map_kind == AI_MAP_KIND_ISLANDS) {
+            score = base_islands(strat);
+        } else {
+            score = (base_continent(strat) + base_islands(strat)) / 2;
+        }
+
+        if (strat == AI_STRATEGY_SEA && !has_water) {
+            return -1000;
+        }
+
+        if (ground_turret_share >= 0.25f || all_enemies.known_turret_count >= 5) {
+            if (strat == AI_STRATEGY_MISSILES) {
+                score += static_cast<int32_t>(std::lround(18.0f * c));
+            } else if (strat == AI_STRATEGY_AIR) {
+                score += (aa_share < 0.12f) ? static_cast<int32_t>(std::lround(12.0f * c))
+                                            : -static_cast<int32_t>(std::lround(15.0f * c));
+            }
+        }
+
+        if (air_share >= 0.30f) {
+            if (strat == AI_STRATEGY_MISSILES) {
+                score += static_cast<int32_t>(std::lround(10.0f * c));
+            } else if (strat == AI_STRATEGY_COMBINED_ARMS || strat == AI_STRATEGY_AIR) {
+                score += static_cast<int32_t>(std::lround(8.0f * c));
+            } else if (strat == AI_STRATEGY_FAST_ATTACK) {
+                score -= static_cast<int32_t>(std::lround(10.0f * c));
+            }
+        }
+
+        if (aa_share < 0.08f && (ground_turret_share + heavy_share + light_share) > 0.30f && strat == AI_STRATEGY_AIR) {
+            score += static_cast<int32_t>(std::lround(14.0f * c));
+        }
+
+        if (aa_share >= 0.22f && strat == AI_STRATEGY_AIR) {
+            score -= static_cast<int32_t>(std::lround(25.0f * c));
+        }
+
+        if (apply_factory_penalty) {
+            if (strat == AI_STRATEGY_AIR && (owned_factory_mask & AI_FACTORY_AIR) == 0) {
+                score -= 18;
+            } else if (strat == AI_STRATEGY_SEA && (owned_factory_mask & AI_FACTORY_SEA) == 0) {
+                score -= 22;
+            } else if ((strat == AI_STRATEGY_COMBINED_ARMS || strat == AI_STRATEGY_MISSILES ||
+                        strat == AI_STRATEGY_FAST_ATTACK) &&
+                       (owned_factory_mask & AI_FACTORY_LAND) == 0) {
+                score -= 15;
+            }
+        }
+
+        return score;
+    };
+
+    const int32_t current_score = score_strategy(current_strategy, false);
+    int32_t best_strategy = current_strategy;
+    int32_t best_score = current_score;
+
+    for (const int32_t strat : kCandidates) {
+        if (strat == current_strategy || (strat == AI_STRATEGY_SEA && !has_water)) {
+            continue;
+        }
+        const int32_t s = score_strategy(strat, true);
+        if (s > best_score) {
+            best_score = s;
+            best_strategy = strat;
+        }
+    }
+
+    if (best_strategy != current_strategy && best_score >= current_score + 18) {
+        return best_strategy;
+    }
+
+    return current_strategy;
+}
+
 int32_t AiEnemyModel::GetResearchWeightPercent(int32_t research_topic, int32_t own_max_siege_range,
                                                int32_t own_avg_attack, int32_t own_avg_armor,
                                                int32_t current_turn) const {

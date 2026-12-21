@@ -473,3 +473,36 @@ TEST(AiEnemyModelTest, RankBaseThreateningTurretsOrdersByThreatenedMaterial) {
     EXPECT_EQ(ranked[1].unit_id, 1u);
     EXPECT_EQ(ranked[1].threatened_material, 40);
 }
+
+TEST(AiEnemyModelTest, RecommendStrategyFittedRespectsPlan8ResourcesFactoriesAndConfidence) {
+    AiEnemyModel model;
+    model.SyncFromSpotted({MakeObs(1, 1, TankStats(), 10, 10, 10, true),
+                           MakeObs(2, 1, GunTurretStats(), 12, 10, 10, true),
+                           MakeObs(3, 1, GunTurretStats(), 14, 10, 10, true)},
+                          10);
+
+    // Low confidence holds current strategy
+    EXPECT_EQ(model.RecommendStrategyFitted(AI_STRATEGY_COMBINED_ARMS, AI_MAP_KIND_CONTINENT, 2, true,
+                                              AI_FACTORY_LAND, 0.1f),
+              AI_STRATEGY_COMBINED_ARMS);
+
+    // Rich continent favors Missiles (Plan 8: 75 vs 55)
+    EXPECT_EQ(model.RecommendStrategyFitted(AI_STRATEGY_COMBINED_ARMS, AI_MAP_KIND_CONTINENT, 2, true,
+                                              AI_FACTORY_LAND, 0.9f),
+              AI_STRATEGY_MISSILES);
+
+    // Poor continent favors Fast Attack (Plan 8: 68 vs 42)
+    EXPECT_EQ(model.RecommendStrategyFitted(AI_STRATEGY_COMBINED_ARMS, AI_MAP_KIND_CONTINENT, 0, true,
+                                              AI_FACTORY_LAND, 0.9f),
+              AI_STRATEGY_FAST_ATTACK);
+
+    // Never picks Fortress on continent even when currently on weaker Defensive
+    EXPECT_NE(model.RecommendStrategyFitted(AI_STRATEGY_DEFENSIVE, AI_MAP_KIND_CONTINENT, 2, true,
+                                              AI_FACTORY_LAND, 0.9f),
+              AI_STRATEGY_FORTRESS);
+
+    // Missing Air factory blocks premature Air switch on islands vs ground-only enemy
+    EXPECT_NE(model.RecommendStrategyFitted(AI_STRATEGY_COMBINED_ARMS, AI_MAP_KIND_ISLANDS, 1, true,
+                                              AI_FACTORY_LAND, 0.9f),
+              AI_STRATEGY_AIR);
+}

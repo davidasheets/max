@@ -102,7 +102,7 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_TOWER_UPGRADES,
     /* Set P (items 218-219) / AL (item 302): counter-building (1 = Set P damage-efficiency, 2 = exchange value) */
     AUTOPLAY_SWITCH_ADAPTIVE_COUNTER,
-    /* Set P (item 220): mid-game strategy re-evaluation every N turns from AiEnemyModel (0 off) */
+    /* Set P (item 220) / AL (item 305): Plan 8-fitted mid-game strategy switch every N turns (0 off) */
     AUTOPLAY_SWITCH_ADAPTIVE_STRATEGY,
     /* Set P (items 221, 194a) / AL (item 302): research & upgrades (1 = Set P breakpoints, 2 = exchange value) */
     AUTOPLAY_SWITCH_ADAPTIVE_UPGRADES,

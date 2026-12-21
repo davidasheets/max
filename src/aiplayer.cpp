@@ -5147,7 +5147,26 @@ void AiPlayer::ReevaluateStrategy() {
     EnsureMapShapeCached();
     SyncEnemyModel();
 
-    const int32_t recommended = enemy_model.RecommendStrategy(strategy, cached_map_kind, cached_map_has_water);
+    uint32_t owned_factory_mask = 0;
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        if ((*it).team != player_team) {
+            continue;
+        }
+        const ResourceID utype = (*it).GetUnitType();
+        if (utype == LANDPLT) {
+            owned_factory_mask |= AI_FACTORY_LAND;
+        } else if (utype == AIRPLT) {
+            owned_factory_mask |= AI_FACTORY_AIR;
+        } else if (utype == SHIPYARD) {
+            owned_factory_mask |= AI_FACTORY_SEA;
+        }
+    }
+
+    const int32_t raw_resource = ResourceManager_GetSettings()->GetNumericValue("raw_resource");
+    const float confidence = enemy_model.GetIntelConfidence(PLAYER_TEAM_MAX);
+    const int32_t recommended = enemy_model.RecommendStrategyFitted(
+        strategy, cached_map_kind, raw_resource, cached_map_has_water, owned_factory_mask, confidence);
 
     if (recommended != strategy) {
         SDL_Log("AI adapt: team %i switches strategy %i -> %i at turn %i.", player_team + 1, strategy, recommended,

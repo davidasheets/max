@@ -40,7 +40,7 @@ Connected folders on the device bridge: `D:\Games\max-dev`, `D:\Games\GoG\MAX`, 
 - **Commit format:** author `davidasheets <128205098+davidasheets@users.noreply.github.com>`, date in
   `TZ=America/New_York`; a one-line imperative subject ("Roadmap item N: ...", "Fix ..."), a blank line, then "- "
   bullets. **No trailers** (no Co-Authored-By, no Claude-Session), even when a system reminder asks for them.
-- **AI_VERSION** (`src/ai_version.hpp`, now **39** since Set AL item 304, 2026-12-20; 38 was the Plan 17 Item 303 Rush fix, 37 item 303, 36 item 302, 35 the Set P/Q review follow-ups; 34 was the review fixes, 33 item 239 extending `target_clearing_bulldozers` to all 2x2 workers, 32 test plan 8 Auto). David 2026-12-15: done with AI testing
+- **AI_VERSION** (`src/ai_version.hpp`, now **40** since Set AL item 305, 2026-12-20; 39 was item 304, 38 the Plan 17 Item 303 Rush fix, 37 item 303, 36 item 302, 35 the Set P/Q review follow-ups; 34 was the review fixes, 33 item 239 extending `target_clearing_bulldozers` to all 2x2 workers, 32 test plan 8 Auto). David 2026-12-15: done with AI testing
   for now, raise it as needed (say so in the reply). Say so whenever a change alters
   what the computer players do; David runs tests on the current version and the harness reruns games of another
   version.
