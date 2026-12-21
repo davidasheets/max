@@ -884,6 +884,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     relative assets, wins, victory points and point leads, the main economy and combat counts, the difference to the
     base arm with standard errors, and how often the computer players' safety nets acted (counted per team in the
     results as `offer_limit_units` and `round_limit_turns`).
+    Arms are also compared in pairs with Auto (same game, or same map, seed and slot), with the number of games an arm
+    left unchanged and splits by opponent, map kind, resources and starting gold; standard errors are clustered by map
+    and seed. A game variant may have its own seeds.
   - Test switches for items 271 and 225 (autoplay only): `expand_mines`, `survey_per_mines`, `mines_first`,
     `expand_queue`, `expand_low` (off by default), and `land_mines` (1), `builder_turns` (10), `stock_factories` (50),
     on by default, 0 gives the earlier rule (docs/plans/set-r-economy.md); metric `constructors_idle`. Test plan 9
@@ -898,12 +901,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     computer team (`AiEnemyModel`: the enemy units it has spotted by class, weighted by cost, fading while out of
     sight, and the known turrets with their reach). Its switches: `adaptive_counter` (damage-efficiency
     counter-building, seeding missing counters, capping pure AA against enemies without aircraft, more AA turrets
-    against heavy air), `adaptive_strategy` N (every N turns a team on Auto picks its military strategy again from the
-    model and the map, with hysteresis; strategies the player chose and the evolved ones stay), and
-    `adaptive_upgrades` (research weights that answer the enemy, breakpoint-aware gold upgrades including the unit
-    types a team fields 3 or more of, a small gold reserve on poor maps), all off by default; test plan 14
-    (`tools/aitest/specs/plan14`, 1 024 games, `docs/plans/set-p-results.md`) found none ahead of Auto. Set Q (items
-    276, 222+194b, 223+270, 224): `siege_turrets` (strike enemy turrets whose reach covers the team's buildings,
+    against heavy air) and `adaptive_upgrades` (research weights that answer the enemy, breakpoint-aware gold upgrades
+    including the unit types a team fields 3 or more of, a small gold reserve on poor maps), all off by default; test
+    plan 14 (`tools/aitest/specs/plan14`, 1 024 games, `docs/plans/set-p-results.md`) found none ahead of Auto. Set Q
+    (items 276, 222+194b, 223+270, 224): `siege_turrets` (strike enemy turrets whose reach covers the team's buildings,
     target turret clusters from outside their reach, AA turrets first for groups with aircraft, long-range units and
     scanners for such attacks), `local_force` (an attack draws a force scaled to the strongest enemy and the known
     defense at its target, both in material; it waits up to 3 turns to outweigh a fortified target by a quarter, and
@@ -912,34 +913,28 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     has a depot, hangar, dock, barracks or repair unit for them), all off by default; test plan 15
     (`tools/aitest/specs/plan15`, 1 024 games, `docs/plans/set-q-results.md`) found no arm measurably ahead of Auto.
     Test plan 16 (`tools/aitest/specs/plan16`, 1 216 games: `SiegeRepair`, `SetQv2`, `SetPv2`, `SetPQ` against Auto,
-    Turtle, Air and Rush) finished cleanly (`0` crashes) and left stock Auto as the default baseline (`docs/plans/set-q-results.md`).
-    Set AL (items 301-303): a pure discrete multi-round attrition exchange evaluator (`src/aiexchange.{hpp,cpp}`) with
-    calibrated intel confidence (`kIntelReference`) drives `adaptive_counter=2` (marginal-value build weights,
-    confidence-gated top-3 seeding, air-share AA turret boost), `adaptive_upgrades=2` (combat-only upgrade and
-    research multipliers, unmodeled topics kept at 100%, no gold reserve), and `local_force=2` (exchange-value local
-    superiority with >= 3 armed units and local-confidence margin, stale-target recon hold using `FindReconUnit` up to
-    2 turns, bisection-scaled attack share); all off by default. Plan 17 (`docs/plans/set-al-results.md`) dropped 302
-    and restricted `local_force=2` holds to fortified targets. Item 304 adds `siege_turrets=2` (safe standoff firing
-    squares via `AiAttack_ChooseSiteForAttacker`, holding non-outranging units and siege attacks without outranging
-    units when a siege factory exists, ranked base-threatening turret strikes and counter-turret placement outside
-    enemy turret reach); off by default. Item 305 switches `adaptive_strategy` N to Plan 8-fitted scores by map kind,
-    resource richness, owned factories and confidence. Item 306 adds `early_repair=2` (trip-value repair balancing
-    threat and a missing-HP floor against round-trip downtime using cached repair sites, keeping the 25%/50% hard
-    floor). Test plan 17 (`tools/aitest/specs/plan17`, 1 216 games) and test plan 18 (`tools/aitest/specs/plan18`,
-    1 216 games: `ALSiege`, `ALRepair`, `ALStrategy`, `ALCombo` against Auto, Turtle, Air and Rush) finished cleanly with
-    no arm clearing 2 SE (`docs/plans/set-al-results.md`); all switches remain off by default.
-    Set AK (items 226-227, off by default): `builder_safety` (`1` = site relocation/wait in known fire, road-build and
-    connector-fire skipping, immediate retreat for blocked/waiting/surveying builders and damaged or fragile builds;
-    `2` = also attach ready `SP_FLAK`/`TANK` escorts for far builds via `TaskEscort_AppendBuilderEscort`), and
-    `hold_rich_ground` (default `1` since AI version 44: wider land-reachable rich-deposit claiming via
-    `AiChokepoint_BuildLandReachableMask`, rich land deposit bonus, Rush-opening guard requiring turn >= 45, >= 2 ground
-    turrets and no known enemy threat within 16 squares, priority mine cover and forward chokepoint turret scoring from
-    turn >= 30; `0` = off; `2` = rich claiming only; `3` = turrets only; `src/aichokepoint.{hpp,cpp}`). Test plans 19
-    and 20 (`docs/plans/set-ak-results.md`, 1 280 games each) dropped `builder_safety` and promoted `hold_rich_ground=1`
-    to default. Item 295 adds `smart_strategy=3` (`AiAutoStrategy_GetWeightForGame`: Plan 8-fitted map-kind weights
-    adjusted by `raw_resource`, `start_gold >= 225`, and `VICTORY_TYPE_ELIMINATION`); test plan 21
-    (`tools/aitest/specs/plan21`, 1 280 games across `std_150`/`std_250`/`rich_150`/`rich_250`) tests it alongside
-    confirming the `hold_rich_ground=1` default.
+    Turtle, Air and Rush) finished cleanly (`0` crashes) and left stock Auto as the default baseline
+    (`docs/plans/set-q-results.md`). Set AL (items 301-303): a pure discrete multi-round attrition exchange evaluator
+    (`src/aiexchange.{hpp,cpp}`) with local intel confidence drives `local_force=2` (exchange-value local superiority
+    with >= 3 armed units and local-confidence margin, stale-target recon hold using `FindReconUnit` up to 2 turns,
+    bisection-scaled attack share); off by default. After plan 17 (`docs/plans/set-al-results.md`) `local_force=2` holds
+    only before fortified targets. Item 304 adds `siege_turrets=2` (safe standoff firing squares via
+    `AiAttack_ChooseSiteForAttacker`, holding non-outranging units and siege attacks without outranging units when a
+    siege factory exists, ranked base-threatening turret strikes and counter-turret placement outside enemy turret
+    reach); off by default. Item 306 adds `early_repair=2` (trip-value repair balancing threat and a missing-HP floor
+    against round-trip downtime using cached repair sites, keeping the 25%/50% hard floor). Test plan 17
+    (`tools/aitest/specs/plan17`, 1 216 games) and test plan 18 (`tools/aitest/specs/plan18`, 1 216 games: `ALSiege`,
+    `ALRepair`, `ALCombo` against Auto, Turtle, Air and Rush) finished cleanly with no arm clearing 2 SE
+    (`docs/plans/set-al-results.md`); all switches remain off by default. Set AK (item 227): `hold_rich_ground` (default
+    `1`: wider land-reachable rich-deposit claiming via `AiChokepoint_BuildLandReachableMask`, rich land deposit bonus,
+    Rush-opening guard requiring turn >= 45, >= 2 ground turrets and no known enemy threat within 16 squares of the
+    base, priority mine cover and forward chokepoint turret scoring from turn >= 30; `0` = off; `2` = rich claiming
+    only; `3` = turrets only; `4` = as `1` with the enemy check at the mine site instead of the base;
+    `src/aichokepoint.{hpp,cpp}`). Test plans 19 to 21 (`docs/plans/set-ak-results.md`, 1 280 games each) confirmed the
+    default. Item 295: `smart_strategy=3` (`AiAutoStrategy_GetWeightForGame`: Plan 8-fitted map-kind weights adjusted by
+    `raw_resource`, `start_gold >= 225`, and `VICTORY_TYPE_ELIMINATION`), off by default since test plan 21 found no
+    gain. Test plan 22 (`tools/aitest/specs/plan22`, 4 416 games: poor, standard and rich resources, start gold 150 and
+    250, against Auto, Turtle, Air and Rush) measures `hold_rich_ground` 0 and 4 and `early_repair=2`.
   - `tools/aitest/strategy_by_map.py RESULTS...` (#193): how each strategy did on continent, mixed and island maps, by
     the strategy each team actually played (from the game logs), per game variant. Test plan 8
     (`tools/aitest/specs/plan8`) feeds it: every strategy against three Auto teams on all 24 maps, standard, rich and

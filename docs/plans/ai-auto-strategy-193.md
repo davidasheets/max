@@ -151,3 +151,21 @@ Standard/Rich resources and Normal/`250` starting credits):
 Test Plan 21 (`tools/aitest/specs/plan21`, `1,280` games) tests `Auto295` (`smart_strategy=3`) and confirms the
 promoted `hold_rich_ground=1` default (`OldAuto` has `hold_rich_ground=0`) across 4 variants: `std_150`, `std_250`,
 `rich_150`, `rich_250`.
+
+### Test Plan 21 result (2026-12-21): item 295 closed, the switch stays off
+
+`Auto295` (`smart_strategy=3`) minus Auto, errors clustered by map and seed:
+
+| Against | Games | rel | SE | z |
+|---|---:|---:|---:|---:|
+| Auto | 256 | +0.032 | 0.033 | +1.0 |
+| Turtle | 128 | -0.017 | 0.028 | -0.6 |
+| Air | 128 | -0.021 | 0.025 | -0.8 |
+| Rush | 128 | +0.014 | 0.088 | +0.2 |
+| together | 640 | +0.008 | 0.022 | +0.4 |
+
+Victory points are lower (`-19.5 ± 10.3`). 264 of the 384 games against the styles ended exactly as with Auto: the new
+weights rarely change the strategy that is drawn. On rich resources it is `+0.045 ± 0.035`, on standard
+`-0.029 ± 0.012`. The strategy scores of Plan 8 that the weights rest on also repeat only moderately (correlation 0.49
+between its two seeds). `smart_strategy` stays 0; value 3 stays in the code as a test switch. Poor resources and the
+elimination weights were not tested.

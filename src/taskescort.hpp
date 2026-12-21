@@ -60,7 +60,6 @@ public:
 };
 
 void TaskEscort_AppendEscorts(UnitInfo* unit);
-void TaskEscort_AppendBuilderEscort(UnitInfo* builder);
 void TaskEscort_GetEscorts(UnitInfo* unit, std::vector<UnitInfo*>& escorts);
 
 #endif /* TASKESCORT_HPP */

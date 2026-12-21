@@ -240,6 +240,30 @@ void TaskManageBuildings::DeleteMap(uint16_t** construction_map) {
     delete[] construction_map;
 }
 
+/* The parts of "hold rich ground" (item 227, test switch hold_rich_ground): 1 (the default) mines and turrets, 2 the
+ * mines only, 3 the turrets only, 4 as 1 with the enemy check at the site of the mine instead of the base, 0 off.
+ */
+static bool TaskManageBuildings_IsRichMinesOn(uint16_t team) {
+    const int32_t mode = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 1);
+
+    return mode == 1 || mode == 2 || mode == 4;
+}
+
+static bool TaskManageBuildings_IsRichTurretsOn(uint16_t team) {
+    const int32_t mode = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 1);
+
+    return mode == 1 || mode == 3 || mode == 4;
+}
+
+static bool TaskManageBuildings_IsRichSiteChecked(uint16_t team) {
+    return Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 1) == 4;
+}
+
+/* no turret or armed unit of an enemy that the team knows of within 16 squares, nor a turret that reaches the place */
+static bool TaskManageBuildings_IsFreeOfEnemies(uint16_t team, Point site) {
+    return AiPlayer_Teams[team].GetEnemyModel().EvaluateLocalDefense(site.x, site.y, 16).material_cost == 0;
+}
+
 void TaskManageBuildings::MarkMiningAreas(uint16_t** construction_map) {
     uint32_t hash_team_id = UnitsManager_TeamInfo[m_team].team_units->hash_team_id;
     bool mining_station_found = false;
@@ -285,8 +309,7 @@ void TaskManageBuildings::MarkMiningAreas(uint16_t** construction_map) {
             }
         }
     }
-    const int32_t hold_rich_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 1);
-    if (hold_rich_mode == 1 || hold_rich_mode == 2) {
+    if (TaskManageBuildings_IsRichMinesOn(m_team)) {
         const int32_t rich_reach = 22;
         const int32_t map_w = ResourceManager_MapSize.x;
         const int32_t map_h = ResourceManager_MapSize.y;
@@ -990,8 +1013,7 @@ int32_t TaskManageBuildings::EvaluateSiteValue(uint16_t** construction_map, Poin
             }
         }
 
-        const int32_t hold_rich_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 1);
-        if (hold_rich_mode == 1 || hold_rich_mode == 2) {
+        if (TaskManageBuildings_IsRichMinesOn(m_team)) {
             cargo_total += AiChokepoint_RichSiteBonus(raw, fuel, gold, is_land);
         }
 
@@ -1048,7 +1070,8 @@ bool TaskManageBuildings::IsFavorableMiningSite(Point site) {
             }
         }
 
-        return AiChokepoint_IsRichClaimSite(raw, fuel, gold, is_land);
+        return AiChokepoint_IsRichClaimSite(raw, fuel, gold, is_land) &&
+               (!TaskManageBuildings_IsRichSiteChecked(m_team) || TaskManageBuildings_IsFreeOfEnemies(m_team, site));
     }
 
     if (raw + gold + fuel >= ((mining_for_minimum || mining_for_expansion) ? 3 : 10)) {
@@ -1963,17 +1986,8 @@ void TaskManageBuildings::MakeConnectors(int32_t ulx, int32_t uly, int32_t lrx, 
         lry = ResourceManager_MapSize.y - 1;
     }
 
-    int16_t** damage_map = nullptr;
-    if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_BUILDER_SAFETY, 0) >= 1) {
-        damage_map = AiPlayer_Teams[m_team].GetDamagePotentialMap(ENGINEER, CAUTION_LEVEL_AVOID_ALL_DAMAGE);
-    }
-
     for (site.x = ulx; site.x < lrx; ++site.x) {
         for (site.y = uly; site.y < lry; ++site.y) {
-            if (damage_map && damage_map[site.x][site.y] > 0) {
-                continue;
-            }
-
             SmartPointer<TaskCreateBuilding> create_building_task(
                 new (std::nothrow) TaskCreateBuilding(task, TASK_PRIORITY_BUILDING_CONNECTOR, CNCT_4W, site, this));
 
@@ -2020,11 +2034,10 @@ bool TaskManageBuildings::PlanMiningJob() {
     const int32_t expansion_queue = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_EXPAND_MINES, 0);
     const bool is_expansion = !is_short && !is_below_minimum && expansion_queue > 0 &&
                               GetMineCount(true) - GetMineCount(false) < expansion_queue;
-    const int32_t hold_rich_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 1);
-    const bool rich_mines_on = (hold_rich_mode == 1 || hold_rich_mode == 2);
     bool is_rich_claim = false;
-    if (!is_short && !is_below_minimum && !is_expansion && rich_mines_on && GameManager_TurnCounter >= 45 &&
-        GetUnitCount(LIGHTPLT, 0) > 0 && GetUnitCount(LANDPLT, 0) > 0 && GetMineCount(true) == GetMineCount(false)) {
+    if (!is_short && !is_below_minimum && !is_expansion && TaskManageBuildings_IsRichMinesOn(m_team) &&
+        GameManager_TurnCounter >= 45 && GetUnitCount(LIGHTPLT, 0) > 0 && GetUnitCount(LANDPLT, 0) > 0 &&
+        GetMineCount(true) == GetMineCount(false)) {
         int32_t ground_turrets = 0;
         for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
             const ResourceID utype = (*it).GetUnitType();
@@ -2032,11 +2045,10 @@ bool TaskManageBuildings::PlanMiningJob() {
                 ++ground_turrets;
             }
         }
-        if (ground_turrets >= 2 &&
-            AiPlayer_Teams[m_team].GetEnemyModel().EvaluateLocalDefense(building_site.x, building_site.y, 16).material_cost ==
-                0) {
-            is_rich_claim = true;
-        }
+        /* mode 4 looks for enemies around each site instead (IsFavorableMiningSite) */
+        is_rich_claim = ground_turrets >= 2 &&
+                        (TaskManageBuildings_IsRichSiteChecked(m_team) ||
+                         TaskManageBuildings_IsFreeOfEnemies(m_team, building_site));
     }
 
     if (!is_short && !is_below_minimum && !is_expansion && !is_rich_claim) {
@@ -2254,8 +2266,7 @@ void TaskManageBuildings::MarkDefenseSites(uint16_t** construction_map, AccessMa
 
     /* eco-sphere cover: the same for eco-spheres and every turret type the team builds */
     const bool is_ecosphere_cover = AiEconomy_Get(m_team, AI_ECONOMY_ECOSPHERE_COVER) != 0;
-    const int32_t hold_rich_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 1);
-    const bool is_hold_rich = (hold_rich_mode == 1 || hold_rich_mode == 3);
+    const bool is_hold_rich = TaskManageBuildings_IsRichTurretsOn(m_team);
     const bool is_rich_mine_turret =
         is_hold_rich &&
         (unit_type == GUNTURRT || unit_type == ANTIMSSL ||
@@ -3702,9 +3713,8 @@ bool TaskManageBuildings::FindDefenseSite(ResourceID unit_type, TaskCreateBuildi
             ClearDefenseSites(access_map, ANTIMSSL, task, task_priority);
         }
 
-        const int32_t hold_rich_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 1);
         const bool is_chokepoint_turret =
-            (hold_rich_mode == 1 || hold_rich_mode == 3) && GameManager_TurnCounter >= 30 &&
+            TaskManageBuildings_IsRichTurretsOn(m_team) && GameManager_TurnCounter >= 30 &&
             (unit_type == GUNTURRT || unit_type == ANTIMSSL || unit_type == ARTYTRRT);
         const int32_t map_w = ResourceManager_MapSize.x;
         const int32_t map_h = ResourceManager_MapSize.y;

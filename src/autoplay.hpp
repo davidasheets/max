@@ -100,11 +100,9 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_EARLY_UNITS,
     /* item 299: gold buys range and attack of the team's towers first, 2 also radar scan (0 off) */
     AUTOPLAY_SWITCH_TOWER_UPGRADES,
-    /* Set P (items 218-219) / AL (item 302): counter-building (1 = Set P damage-efficiency, 2 = exchange value) */
+    /* Set P (items 218-219): counter-building (1 = damage-efficiency) */
     AUTOPLAY_SWITCH_ADAPTIVE_COUNTER,
-    /* Set P (item 220) / AL (item 305): Plan 8-fitted mid-game strategy switch every N turns (0 off) */
-    AUTOPLAY_SWITCH_ADAPTIVE_STRATEGY,
-    /* Set P (items 221, 194a) / AL (item 302): research & upgrades (1 = Set P breakpoints, 2 = exchange value) */
+    /* Set P (items 221, 194a): research & upgrades (1 = breakpoints) */
     AUTOPLAY_SWITCH_ADAPTIVE_UPGRADES,
     /* Set Q (items 276, 222, 194b) / AL (item 304): siege (1 = Set Q, 2 = firing squares & ranked counter-turret) */
     AUTOPLAY_SWITCH_SIEGE_TURRETS,
@@ -112,9 +110,9 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_LOCAL_FORCE,
     /* Set Q (item 224) / AL (item 306): repair (1 = 45%/55%, 2 = trip-value with threat & cached sites) */
     AUTOPLAY_SWITCH_EARLY_REPAIR,
-    /* Set AK (item 226): builder safety (1 = site/path/retreat avoidance, 2 = + far-builder escort) */
-    AUTOPLAY_SWITCH_BUILDER_SAFETY,
-    /* Set AK (item 227): 1 (default) refined rich claiming + mine/chokepoint turrets, 0 off, 2 mines only, 3 turrets only */
+    /* Set AK (item 227): 1 (default) rich claiming + mine/chokepoint turrets, 0 off, 2 mines only, 3 turrets only,
+     * 4 as 1 with the enemy check at the mine site instead of the base
+     */
     AUTOPLAY_SWITCH_HOLD_RICH_GROUND,
     AUTOPLAY_SWITCH_COUNT
 };

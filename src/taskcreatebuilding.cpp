@@ -22,7 +22,6 @@
 #include "taskcreatebuilding.hpp"
 
 #include <format>
-#include <limits>
 
 #include "access.hpp"
 #include "accessmap.hpp"
@@ -43,7 +42,6 @@
 #include "settings.hpp"
 #include "task_manager.hpp"
 #include "taskactivate.hpp"
-#include "taskescort.hpp"
 #include "taskgetmaterials.hpp"
 #include "taskmanagebuildings.hpp"
 #include "taskmove.hpp"
@@ -155,28 +153,8 @@ void TaskCreateBuilding::AbandonSite() {
     }
 }
 
-static bool TaskCreateBuilding_IsFarFromBase(uint16_t team, Point site, const UnitInfo* ignore_building) {
-    int32_t nearest = std::numeric_limits<int32_t>::max();
-
-    UnitsManager_StationaryUnits.ForEachRaw([team, site, ignore_building, &nearest](UnitInfo& unit) {
-        if (unit.team == team && unit.hits > 0 && unit.GetId() != UnitInfo::NO_ID &&
-            !(unit.flags & (GROUND_COVER | CONNECTOR_UNIT)) && unit.GetUnitType() != MININGST &&
-            &unit != ignore_building) {
-            nearest = std::min(nearest, Access_GetApproximateDistance(unit.grid_x - site.x, unit.grid_y - site.y));
-        }
-    });
-
-    const int32_t distance = nearest == std::numeric_limits<int32_t>::max() ? 99 : std::min(nearest / 2, 99);
-    return distance > 10;
-}
-
 bool TaskCreateBuilding::BuildRoad() {
     bool result;
-
-    if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_BUILDER_SAFETY, 0) >= 1 &&
-        Ai_IsDangerousLocation(&*builder, Point(builder->grid_x, builder->grid_y), CAUTION_LEVEL_AVOID_ALL_DAMAGE)) {
-        return false;
-    }
 
     if (builder->GetUnitType() == ENGINEER && Task_IsReadyToTakeOrders(&*builder) && builder->speed == 0 &&
         (builder->grid_x != site.x || builder->grid_y != site.y)) {
@@ -789,12 +767,6 @@ void TaskCreateBuilding::EndTurn() {
             } break;
 
             case CREATE_BUILDING_STATE_SITE_BLOCKED: {
-                if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_BUILDER_SAFETY, 0) >= 1 &&
-                    builder->IsReadyForOrders(this) &&
-                    Task_RetreatIfNecessary(this, &*builder, CAUTION_LEVEL_AVOID_ALL_DAMAGE)) {
-                    return;
-                }
-
                 if (IsProcessingNeeded() && move_blocked_turn != GameManager_TurnCounter) {
                     AILOG(log, "Task Create {} at [{},{}]: site blocked",
                           ResourceManager_GetUnit(unit_type).GetSingularName().data(), site.x + 1, site.y + 1);
@@ -802,16 +774,6 @@ void TaskCreateBuilding::EndTurn() {
                     SetProcessingNeeded(false);
 
                     FindBuildSite();
-                }
-            } break;
-
-            case CREATE_BUILDING_STATE_WAITING_FOR_SITE: {
-                if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_BUILDER_SAFETY, 0) >= 1) {
-                    if (builder->IsReadyForOrders(this)) {
-                        (void)Task_RetreatIfNecessary(this, &*builder, CAUTION_LEVEL_AVOID_ALL_DAMAGE);
-                    }
-                } else {
-                    Execute(*builder);
                 }
             } break;
 
@@ -823,14 +785,6 @@ void TaskCreateBuilding::EndTurn() {
 
             case CREATE_BUILDING_STATE_BUILDING: {
                 if (builder->GetTask() == this) {
-                    const int32_t safety = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_BUILDER_SAFETY, 0);
-                    const bool is_fragile_or_damaged =
-                        unit_type == CNCT_4W || unit_type == WTRPLTFM || unit_type == BRIDGE ||
-                        builder->hits < builder->GetBaseValues()->GetAttribute(ATTRIB_HITS);
-                    const int32_t abandon_caution = (safety >= 1 && is_fragile_or_damaged)
-                                                        ? CAUTION_LEVEL_AVOID_ALL_DAMAGE
-                                                        : CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE;
-
                     if (builder->GetOrder() == ORDER_AWAIT) {
                         op_state = CREATE_BUILDING_STATE_MOVING_TO_SITE;
 
@@ -841,7 +795,7 @@ void TaskCreateBuilding::EndTurn() {
 
                     } else if (builder->GetOrder() == ORDER_BUILD &&
                                builder->GetOrderState() == ORDER_STATE_BUILD_IN_PROGRESS &&
-                               Ai_IsDangerousLocation(&*builder, site, abandon_caution)) {
+                               Ai_IsDangerousLocation(&*builder, site, CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE)) {
                         AbandonSite();
                     }
                 }
@@ -913,12 +867,7 @@ bool TaskCreateBuilding::Execute(UnitInfo& unit) {
     AILOG(log, "Task Create Building: Move Finished.");
 
     if (builder == unit && unit.IsReadyForOrders(this)) {
-        const int32_t builder_safety = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_BUILDER_SAFETY, 0);
-        const bool retreated = (builder_safety >= 1)
-                                   ? Task_RetreatIfNecessary(this, &unit, CAUTION_LEVEL_AVOID_ALL_DAMAGE)
-                                   : Task_RetreatFromDanger(this, &unit, CAUTION_LEVEL_AVOID_ALL_DAMAGE);
-
-        if (retreated) {
+        if (Task_RetreatFromDanger(this, &unit, CAUTION_LEVEL_AVOID_ALL_DAMAGE)) {
             result = true;
 
         } else {
@@ -928,18 +877,7 @@ bool TaskCreateBuilding::Execute(UnitInfo& unit) {
                         result = true;
 
                     } else if (CheckMaterials()) {
-                        if (builder_safety >= 1 &&
-                            Ai_IsDangerousLocation(&*builder, site, CAUTION_LEVEL_AVOID_ALL_DAMAGE)) {
-                            if (manager && !HasCommittedToSite() && unit_type != CNCT_4W && unit_type != WTRPLTFM &&
-                                unit_type != BRIDGE) {
-                                FindBuildSite();
-                            } else {
-                                op_state = CREATE_BUILDING_STATE_WAITING_FOR_SITE;
-                            }
-
-                            result = true;
-
-                        } else if (builder->grid_x == site.x && builder->grid_y == site.y) {
+                        if (builder->grid_x == site.x && builder->grid_y == site.y) {
                             if (TaskCreateBuilding_DetermineMapSurfaceRequirements(unit_type, site)) {
                                 if (ResourceManager_GetUnit(unit_type).GetFlags() & BUILDING) {
                                     ClearSite();
@@ -984,12 +922,6 @@ bool TaskCreateBuilding::Execute(UnitInfo& unit) {
 
                             if (line_distance.x * line_distance.x + line_distance.y * line_distance.y >
                                 minimum_distance) {
-                                if (builder_safety >= 2 &&
-                                    (unit_type == MININGST || (ResourceManager_GetUnit(unit_type).GetFlags() & BUILDING)) &&
-                                    TaskCreateBuilding_IsFarFromBase(m_team, site, &*building)) {
-                                    TaskEscort_AppendBuilderEscort(&*builder);
-                                }
-
                                 SmartPointer<TaskMove> move_task(new (std::nothrow) TaskMove(
                                     &*builder, this, minimum_distance, CAUTION_LEVEL_AVOID_ALL_DAMAGE, site,
                                     &MoveFinishedCallback));
@@ -1319,11 +1251,6 @@ void TaskCreateBuilding::MoveFinishedCallback(Task* task, UnitInfo* unit, char r
         }
 
         search_task->tasks.Clear();
-
-        if (Autoplay_GetSwitch(search_task->m_team, AUTOPLAY_SWITCH_BUILDER_SAFETY, 0) >= 1 && unit &&
-            unit->hits > 0) {
-            (void)Task_RetreatIfNecessary(search_task, unit, CAUTION_LEVEL_AVOID_ALL_DAMAGE);
-        }
     }
 }
 

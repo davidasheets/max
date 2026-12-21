@@ -49,7 +49,9 @@ with the variant's game settings over those of "game" ("rules" is an object of g
 "original_game", "repair_upgrades", see src/settings.cpp; a rule is a setting of the whole game, so rules can only be
 compared between games, not between teams of one game). The variant's name goes in the game id and after the arm name
 in the tag ("Balanced_original"). plan_report.py compares each variant with the first one, game by game (same map, seed
-and slot order).
+and slot order). A variant may have its own "seeds" (instead of those of the spec): the same number of games then covers
+more seeds, which helps when the arms are compared within each variant; the variants themselves cannot be compared game
+by game then.
 
 Crash sweep: "sweep": {"games": 1000, "seed": 1} makes that many short games with random settings (make_sweep.py)
 instead of arms, maps and seeds; "timeout" in the spec's top level or "game" caps each game.
@@ -172,8 +174,11 @@ def main():
 
     games = []
     for variant in variants:
+        settings = variants[variant]
+        if not isinstance(settings, dict):
+            sys.exit("variant %s must be an object of game settings" % variant)
         for world in maps:
-            for seed in seeds:
+            for seed in settings.get("seeds", seeds):
                 if layout == "rotate":
                     rotations = len(arm_names) if len(arm_names) <= teams else teams
                     for r in range(max(rotations, 1)):
@@ -195,11 +200,9 @@ def main():
         g = {"id": gid, "seed": seed, "turns": turns, "teams": slots}
         g.update(base_game)
         settings = variants[variant]
-        if not isinstance(settings, dict):
-            sys.exit("variant %s must be an object of game settings" % variant)
         rules = dict(base_game.get("rules", {}))
         rules.update(settings.get("rules", {}))
-        g.update({k: v for k, v in settings.items() if k != "rules"})
+        g.update({k: v for k, v in settings.items() if k not in ("rules", "seeds")})
         if rules:
             g["rules"] = rules
         if load:

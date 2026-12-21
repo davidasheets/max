@@ -58,9 +58,6 @@ enum AiTargetDomain : uint32_t {
     AI_DOMAIN_STATIONARY = 1u << 3
 };
 
-static constexpr uint32_t AI_FACTORY_LAND = 1u << 0;
-static constexpr uint32_t AI_FACTORY_AIR = 1u << 1;
-static constexpr uint32_t AI_FACTORY_SEA = 1u << 2;
 
 struct AiUnitCombatStats {
     ResourceID unit_type{INVALID_ID};
@@ -229,9 +226,7 @@ public:
         const std::vector<AiBuildingFootprint>& friendly_buildings, int32_t buffer_squares) const;
     [[nodiscard]] AiLocalDefense EvaluateLocalDefense(int32_t x, int32_t y, int32_t radius) const;
     /* Set AL (item 301): aggregated forces and intel confidence for the exchange value. */
-    [[nodiscard]] std::vector<AiForceEntry> GetEnemyMix(uint16_t enemy_team = PLAYER_TEAM_MAX) const;
     [[nodiscard]] std::vector<AiForceEntry> GetDefenseNear(int32_t x, int32_t y, int32_t radius) const;
-    [[nodiscard]] float GetIntelConfidence(uint16_t enemy_team = PLAYER_TEAM_MAX) const;
     [[nodiscard]] float GetLocalIntelConfidence(int32_t x, int32_t y, int32_t radius) const;
     /* in material; for a team without a summary (PLAYER_TEAM_MAX) the strongest enemy team */
     [[nodiscard]] int32_t GetEnemyMilitaryAndDefenseCost(uint16_t enemy_team) const;
@@ -244,12 +239,6 @@ public:
     [[nodiscard]] std::vector<int32_t> ComputeCounterMultipliers(
         const std::vector<AiUnitCombatStats>& candidates) const;
     [[nodiscard]] std::vector<ResourceID> GetSeedCounterUnits(bool allow_sea) const;
-
-    /* Item 220: mid-game strategy recommendation with hysteresis. */
-    [[nodiscard]] int32_t RecommendStrategy(int32_t current_strategy, AiMapKind map_kind, bool has_water) const;
-    /* Set AL (item 305): Plan 8-fitted strategy scores with resource richness, factory ownership and confidence. */
-    [[nodiscard]] int32_t RecommendStrategyFitted(int32_t current_strategy, AiMapKind map_kind, int32_t raw_resource,
-                                                  bool has_water, uint32_t owned_factory_mask, float confidence) const;
 
     /* Items 221 + 194a: research weight multipliers ([80, 170]) and breakpoint upgrade multipliers ([50, 260]). */
     [[nodiscard]] int32_t GetResearchWeightPercent(int32_t research_topic, int32_t own_max_siege_range,

@@ -22,15 +22,14 @@
 #ifndef AIEXCHANGE_HPP
 #define AIEXCHANGE_HPP
 
-#include <array>
 #include <cstdint>
 #include <vector>
 
 #include "aienemymodel.hpp"
 
 /* Set AL (item 301): pure force-against-force exchange evaluator using simultaneous discrete multi-round attrition.
- * Shared input for counter-building (302), upgrades/research (302), local force (303), siege (304) and turret
- * responses (304). Depends only on plain value structs and standard headers so unit tests run standalone.
+ * Shared input for local force (303), siege and turret responses (304). Depends only on plain value structs and
+ * standard headers so unit tests run standalone.
  */
 
 struct AiExchangeParams {
@@ -47,47 +46,6 @@ struct AiExchangeParams {
  */
 [[nodiscard]] float AiExchange_Value(const std::vector<AiForceEntry>& a, const std::vector<AiForceEntry>& b,
                                      bool a_has_spotter = true, const AiExchangeParams& params = {});
-
-/* Change in E per material when one unit of \p candidate joins A (with B material-matched to A). */
-[[nodiscard]] float AiExchange_MarginalValue(const std::vector<AiForceEntry>& a, const std::vector<AiForceEntry>& b,
-                                             const AiUnitCombatStats& candidate, bool a_has_spotter = true,
-                                             const AiExchangeParams& params = {});
-
-struct AiUpgradeCandidate {
-    ResourceID unit_type{INVALID_ID};
-    int32_t research_topic{0};
-    int32_t step{0};
-    int32_t gold_cost{0};
-};
-
-/* Change in E per gold when every unit of \p type in A gets \p step more of \p research_topic
- * (with B material-matched to A). Unmodeled topics return 0.
- */
-[[nodiscard]] float AiExchange_UpgradeValue(const std::vector<AiForceEntry>& a, const std::vector<AiForceEntry>& b,
-                                            ResourceID type, int32_t research_topic, int32_t step, int32_t gold_cost,
-                                            bool a_has_spotter = true, const AiExchangeParams& params = {});
-
-/* Set AL (item 302): counter-building multipliers clamped to [70, 175] and shrunk toward 100 by \p confidence.
- * Unarmed candidates (attack <= 0 or shots <= 0) always stay at 100.
- */
-[[nodiscard]] std::vector<int32_t> AiExchange_ComputeCounterMultipliers(
-    const std::vector<AiForceEntry>& own, const std::vector<AiForceEntry>& enemy_mix,
-    const std::vector<AiUnitCombatStats>& candidates, float confidence, bool a_has_spotter = true,
-    const AiExchangeParams& params = {});
-
-/* Set AL (item 302): upgrade multipliers clamped to [70, 175] and shrunk toward 100 by \p confidence.
- * Unmodeled topics (SPEED, COST, SCAN when scan >= range) and unfielded unit types stay at 100.
- */
-[[nodiscard]] std::vector<int32_t> AiExchange_ComputeUpgradeMultipliers(
-    const std::vector<AiForceEntry>& own_all, const std::vector<AiForceEntry>& enemy_mix,
-    const std::vector<AiUpgradeCandidate>& candidates, float confidence, const AiExchangeParams& params = {});
-
-/* Set AL (item 302): per-topic research multipliers clamped to [70, 175] and shrunk toward 100 by \p confidence,
- * summed over fielded unit types with count >= 3. SPEED and COST always stay at 100.
- */
-[[nodiscard]] std::array<int32_t, RESEARCH_TOPIC_COUNT> AiExchange_ComputeResearchMultipliers(
-    const std::vector<AiForceEntry>& own_all, const std::vector<AiForceEntry>& enemy_mix, float confidence,
-    const AiExchangeParams& params = {});
 
 /* Set AL (item 303): required exchange margin that grows as local intel goes stale. */
 [[nodiscard]] float AiExchange_RequiredCommitExchange(float base_commit, float local_confidence);

@@ -205,55 +205,6 @@ TEST(AiEnemyModelTest, CounterMultipliersHandleTurretsAaAndStealth) {
     EXPECT_NE(std::find(seeds.begin(), seeds.end(), INFANTRY), seeds.end());
 }
 
-TEST(AiEnemyModelTest, RecommendStrategyRespectsMapEnemyAndHysteresis) {
-    // Low intel -> no switch
-    AiEnemyModel small;
-    small.SyncFromSpotted({MakeObs(1, 1, TankStats(), 10, 10, 5)}, 5);
-    EXPECT_EQ(small.RecommendStrategy(AI_STRATEGY_COMBINED_ARMS, AI_MAP_KIND_CONTINENT, true),
-              AI_STRATEGY_COMBINED_ARMS);
-
-    // Ground/turrets with no AA (>= 36 cost) -> recommends AIR
-    AiEnemyModel no_aa;
-    no_aa.SyncFromSpotted({MakeObs(1, 1, GunTurretStats(), 10, 10, 20), MakeObs(2, 1, AntiMsslStats(), 11, 10, 20),
-                           MakeObs(3, 1, TankStats(), 12, 10, 20)},
-                          20);
-    EXPECT_EQ(no_aa.RecommendStrategy(AI_STRATEGY_DEFENSIVE, AI_MAP_KIND_ISLANDS, true), AI_STRATEGY_AIR);
-
-    // Heavy AA + turrets -> avoids AIR, picks MISSILES
-    AiEnemyModel aa_turtle;
-    aa_turtle.SyncFromSpotted(
-        {MakeObs(1, 1, GunTurretStats(), 10, 10, 25), MakeObs(2, 1, AntiMsslStats(), 11, 10, 25),
-         MakeObs(3, 1, AntiAirStats(), 12, 10, 25), MakeObs(4, 1, AntiAirStats(), 13, 10, 25),
-         MakeObs(5, 1, AntiMsslStats(), 14, 10, 25)},
-        25);
-    EXPECT_EQ(aa_turtle.RecommendStrategy(AI_STRATEGY_AIR, AI_MAP_KIND_CONTINENT, false), AI_STRATEGY_MISSILES);
-
-    // Fortress / Vanguard on ISLANDS do NOT blindly switch to SEA without a heavy naval enemy
-    AiEnemyModel land_on_island;
-    land_on_island.SyncFromSpotted(
-        {MakeObs(1, 1, TankStats(), 10, 10, 25), MakeObs(2, 1, TankStats(), 11, 10, 25),
-         MakeObs(3, 1, TankStats(), 12, 10, 25), MakeObs(4, 1, TankStats(), 13, 10, 25)},
-        25);
-    EXPECT_NE(land_on_island.RecommendStrategy(AI_STRATEGY_FORTRESS, AI_MAP_KIND_ISLANDS, true), AI_STRATEGY_SEA);
-    EXPECT_NE(land_on_island.RecommendStrategy(AI_STRATEGY_VANGUARD, AI_MAP_KIND_ISLANDS, true), AI_STRATEGY_SEA);
-
-    // Heavy Air does NOT trigger a switch into FAST_ATTACK
-    AiEnemyModel air_swarm;
-    air_swarm.SyncFromSpotted(
-        {MakeObs(1, 1, BomberStats(), 10, 10, 25), MakeObs(2, 1, FighterStats(), 11, 10, 25),
-         MakeObs(3, 1, GunTurretStats(), 12, 10, 25)},
-        25);
-    EXPECT_NE(air_swarm.RecommendStrategy(AI_STRATEGY_MISSILES, AI_MAP_KIND_CONTINENT, false), AI_STRATEGY_FAST_ATTACK);
-
-    // Sea map with naval enemy -> picks SEA; landlocked map -> never SEA
-    AiEnemyModel naval;
-    naval.SyncFromSpotted({MakeObs(1, 1, MakeStats(BATTLSHP, 20, 1, 8, 14, 40, 6, 6, 24), 5, 5, 25),
-                           MakeObs(2, 1, CorvetteStats(), 6, 5, 25)},
-                          25);
-    EXPECT_EQ(naval.RecommendStrategy(AI_STRATEGY_COMBINED_ARMS, AI_MAP_KIND_ISLANDS, true), AI_STRATEGY_SEA);
-    EXPECT_NE(naval.RecommendStrategy(AI_STRATEGY_COMBINED_ARMS, AI_MAP_KIND_CONTINENT, false), AI_STRATEGY_SEA);
-}
-
 TEST(AiEnemyModelTest, ResearchAndUpgradeBreakpointsAndGoldReserve) {
     AiEnemyModel model;
     AiEnemyObservation turret = MakeObs(1, 1, AntiMsslStats(), 10, 10, 30);
@@ -380,24 +331,6 @@ TEST(AiEnemyModelTest, MaterialCostMatchesFactoryRates) {
     EXPECT_EQ(AiEnemyModel_MaterialCost(CommandoStats()), 12 * 1);
 }
 
-TEST(AiEnemyModelTest, EnemyMixGroupsAndAppliesDecay) {
-    AiEnemyModel model;
-    model.SyncFromSpotted({MakeObs(1, 1, TankStats(), 10, 10, 20, true), MakeObs(2, 1, TankStats(), 11, 10, 10, false),
-                           MakeObs(3, 2, BomberStats(), 30, 30, 20, true),
-                           MakeObs(4, 1, MakeStats(MININGST, 0, 0, 0, 8, 40, 0, 3, 20, true), 5, 5, 20, true)},
-                          20);
-
-    const std::vector<AiForceEntry> team1 = model.GetEnemyMix(1);
-    ASSERT_EQ(team1.size(), 1u);
-    EXPECT_EQ(team1[0].stats.unit_type, TANK);
-    // Visible tank (1.0) + 10-turn-old tank (1 / (1 + 1.2))
-    EXPECT_GT(team1[0].count, 1.4f);
-    EXPECT_LT(team1[0].count, 1.5f);
-
-    const std::vector<AiForceEntry> all = model.GetEnemyMix(PLAYER_TEAM_MAX);
-    EXPECT_EQ(all.size(), 2u);
-}
-
 TEST(AiEnemyModelTest, DefenseNearCollectsCoveringTurretsAndNearbyMobiles) {
     AiEnemyModel model;
     model.SyncFromSpotted({MakeObs(1, 1, AntiMsslStats(), 10, 20, 20, true),  // range 9 reaches (18, 20)
@@ -421,21 +354,15 @@ TEST(AiEnemyModelTest, DefenseNearCollectsCoveringTurretsAndNearbyMobiles) {
     EXPECT_FLOAT_EQ(tanks, 1.0f);
 }
 
-TEST(AiEnemyModelTest, IntelConfidenceTracksCoverageAndLocalRecency) {
+TEST(AiEnemyModelTest, LocalIntelConfidenceTracksRecency) {
     AiEnemyModel model;
-    EXPECT_FLOAT_EQ(model.GetIntelConfidence(1), 0.0f);
     EXPECT_FLOAT_EQ(model.GetLocalIntelConfidence(20, 20, 10), 0.0f);
 
-    // At turn 20, ref_material = 200 (floor); 1 visible tank (36) + 1 stale turret (24) gives coverage 0.30
     model.SyncFromSpotted({MakeObs(1, 1, TankStats(), 20, 20, 20, true),
                            MakeObs(2, 1, GunTurretStats(), 60, 60, 5, false)},
                           20);
 
-    const float global_c = model.GetIntelConfidence(1);
-    EXPECT_GT(global_c, 0.15f);
-    EXPECT_LT(global_c, 0.35f);
-
-    // Live unit at (20, 20) gives full local confidence regardless of low map-wide coverage
+    // Live unit at (20, 20) gives full local confidence
     EXPECT_FLOAT_EQ(model.GetLocalIntelConfidence(20, 20, 5), 1.0f);
     // Turret-only cluster last seen 15 turns ago drops sharply even though turrets do not decay
     const float stale_turret_c = model.GetLocalIntelConfidence(60, 60, 5);
@@ -443,14 +370,6 @@ TEST(AiEnemyModelTest, IntelConfidenceTracksCoverageAndLocalRecency) {
     EXPECT_LT(stale_turret_c, 0.4f);
     // Unscouted empty area
     EXPECT_FLOAT_EQ(model.GetLocalIntelConfidence(90, 90, 5), 0.0f);
-
-    // At turn 100, ref_material = 800; a realistic mid-game visible force lifts confidence above 0.5
-    std::vector<AiEnemyObservation> mid_obs;
-    for (uint32_t i = 1; i <= 15; ++i) {
-        mid_obs.push_back(MakeObs(i, 1, TankStats(), static_cast<int16_t>(i), 20, 100, true));
-    }
-    model.SyncFromSpotted(mid_obs, 100);
-    EXPECT_GT(model.GetIntelConfidence(1), 0.5f);
 }
 
 TEST(AiEnemyModelTest, RankBaseThreateningTurretsOrdersByThreatenedMaterial) {
@@ -474,35 +393,3 @@ TEST(AiEnemyModelTest, RankBaseThreateningTurretsOrdersByThreatenedMaterial) {
     EXPECT_EQ(ranked[1].threatened_material, 40);
 }
 
-TEST(AiEnemyModelTest, RecommendStrategyFittedRespectsPlan8ResourcesFactoriesAndConfidence) {
-    AiEnemyModel model;
-    model.SyncFromSpotted({MakeObs(1, 1, TankStats(), 10, 10, 10, true),
-                           MakeObs(2, 1, GunTurretStats(), 12, 10, 10, true),
-                           MakeObs(3, 1, GunTurretStats(), 14, 10, 10, true)},
-                          10);
-
-    // Low confidence holds current strategy
-    EXPECT_EQ(model.RecommendStrategyFitted(AI_STRATEGY_COMBINED_ARMS, AI_MAP_KIND_CONTINENT, 2, true,
-                                              AI_FACTORY_LAND, 0.1f),
-              AI_STRATEGY_COMBINED_ARMS);
-
-    // Rich continent favors Missiles (Plan 8: 75 vs 55)
-    EXPECT_EQ(model.RecommendStrategyFitted(AI_STRATEGY_COMBINED_ARMS, AI_MAP_KIND_CONTINENT, 2, true,
-                                              AI_FACTORY_LAND, 0.9f),
-              AI_STRATEGY_MISSILES);
-
-    // Poor continent favors Fast Attack (Plan 8: 68 vs 42)
-    EXPECT_EQ(model.RecommendStrategyFitted(AI_STRATEGY_COMBINED_ARMS, AI_MAP_KIND_CONTINENT, 0, true,
-                                              AI_FACTORY_LAND, 0.9f),
-              AI_STRATEGY_FAST_ATTACK);
-
-    // Never picks Fortress on continent even when currently on weaker Defensive
-    EXPECT_NE(model.RecommendStrategyFitted(AI_STRATEGY_DEFENSIVE, AI_MAP_KIND_CONTINENT, 2, true,
-                                              AI_FACTORY_LAND, 0.9f),
-              AI_STRATEGY_FORTRESS);
-
-    // Missing Air factory blocks premature Air switch on islands vs ground-only enemy
-    EXPECT_NE(model.RecommendStrategyFitted(AI_STRATEGY_COMBINED_ARMS, AI_MAP_KIND_ISLANDS, 1, true,
-                                              AI_FACTORY_LAND, 0.9f),
-              AI_STRATEGY_AIR);
-}

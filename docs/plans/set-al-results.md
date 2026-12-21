@@ -82,3 +82,22 @@ Bit-for-bit parity confirmed against Plans 16–17: `Auto` `64/64` in Turtle, Ai
 4. **`ALCombo` (`siege_turrets=2, early_repair=2, local_force=2`) improved on Plan 17 vs Rush but still lagged `Auto`.**
    - Cut Plan 17's Rush regression from `-0.115 ± 0.038 (z=-3.03)` to `-0.077 ± 0.056 (z=-1.37)` (`52%` vs `48%` win), but still held `12.2` attacks per game vs `Auto`'s `3.8` and destroyed fewer turrets (`7.4` vs `9.0`).
 5. **Verdict:** No arm clears Set AL's `2 SE` promotion rule. All Set AL switches remain `0`; stock `Auto` stays the default.
+
+---
+
+# Note 2026-12-21: errors clustered by map and seed, plans 16-18 pooled
+
+The slots of one map and seed are not independent, so the errors above are not exact. Clustered, against Auto (rel):
+
+| Arm | rel | z |
+|---|---:|---:|
+| `ALCounter` (`adaptive_counter=2`, `adaptive_upgrades=2`) | -0.050 | -2.4 |
+| `SetPv2` (`adaptive_counter=1`, `adaptive_strategy=25`, `adaptive_upgrades=1`) | -0.055 | -2.5 |
+| `ALBoth` (`ALCounter` + `local_force=2`) | -0.065 | -3.6 |
+| `ALLocalForce` | -0.017 (Rush -0.115, z -2.6) | |
+| `ALStrategy` (`adaptive_strategy`) | 0.000 | |
+| `ALSiege`, `ALCombo`, `SiegeRepair`, `SetQv2`, `SetPQ` | -0.010 to +0.011 | |
+| `ALRepair` (`early_repair=2`) | +0.012, win +4.2% (z +1.9) | +0.5 |
+
+`adaptive_counter=2`, `adaptive_upgrades=2` and `adaptive_strategy` are removed from the code in AI version 45.
+`early_repair=2` is the one candidate left and runs in Test Plan 22 (`set-ak-results.md`).

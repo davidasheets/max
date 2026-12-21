@@ -7,8 +7,16 @@ usage: plan_report.py PLAN_FOLDER [FILTER] [--out FILE]   (default: results/<pla
 Only results of the current AI version (src/ai_version.hpp) count. Measures:
 - rel: a team's asset value divided by the mean of its game (1.00 = average), at the checkpoints and at the end;
 - win: share of games in which the team has the highest asset value; pts lead: the most victory points;
-- versus_first experiments: "vs base" is the arm's final rel minus that of the base teams in the same games, with its
-  standard error (paired by game); rotate experiments compare every arm with the mean (1.00);
+- versus_first experiments: "vs base" is the arm's final rel minus that of the base teams in the same games; rotate
+  experiments compare every arm with the mean (1.00);
+- SE: standard error clustered by map and seed (the slots and variants of one map and seed are not independent games);
+- "Paired with <arm>" (versus_first): what an arm does better than the reference, Auto when it is one of the arms (else
+  the first arm that is not the base). With the reference as the base: the arm's team minus the mean of the reference
+  teams of the same game. Against another base (Turtle, Rush ...): the arm's game minus the reference's game with the
+  same map, seed, slot and variant; "same" counts the pairs that ended exactly alike (the arm changed nothing there);
+- z = difference / SE. About 1 in 20 values passes 2 by chance alone, so a single split that passes it proves little;
+- "Where it helps": the paired rel per opponent, map kind (the kind the game itself measures, from the logs), resources
+  and starting gold; "z to rest" tests that group against the other groups of its line;
 - offer lim / round lim: the safety nets of the computer players per team and game (units offered to the tasks more
   than 200 times in a turn; turns ended by the 40-round end-of-turn limit);
 - experiments with "variants" (game settings such as the rules, which hold for the whole game): "assets" is the mean
@@ -48,8 +56,36 @@ def mean(values):
     return st.mean(values) if values else float("nan")
 
 
-def se(values):
-    return st.pstdev(values) / math.sqrt(len(values)) if len(values) > 1 else float("nan")
+def clustered(items):
+    """mean and standard error of (cluster, value) pairs, the values of one cluster (map and seed) taken as dependent"""
+    n = len(items)
+    if not n:
+        return float("nan"), float("nan")
+    m = mean([v for _, v in items])
+    sums = defaultdict(float)
+    for cluster, value in items:
+        sums[cluster] += value - m
+    k = len(sums)
+    return m, (math.sqrt(sum(s * s for s in sums.values()) * k / (k - 1)) / n if k > 1 else float("nan"))
+
+
+def z_to_rest(group, rest):
+    """z of the difference of two groups of (cluster, value) pairs that may share clusters"""
+    if not group or not rest:
+        return float("nan")
+    mg, mr = mean([v for _, v in group]), mean([v for _, v in rest])
+    sums = defaultdict(float)
+    for cluster, value in group:
+        sums[cluster] += (value - mg) / len(group)
+    for cluster, value in rest:
+        sums[cluster] -= (value - mr) / len(rest)
+    k = len(sums)
+    error = math.sqrt(sum(s * s for s in sums.values()) * k / (k - 1)) if k > 1 else 0
+    return (mg - mr) / error if error else float("nan")
+
+
+def z_text(m, error):
+    return "%+.1f" % (m / error) if error == error and error > 0 else ""
 
 
 def fmt(value, form):
@@ -71,7 +107,8 @@ def load(results_dir, version, checkpoints):
                         record = json.loads(line)
                         arms[record["team"]] = arm_of(record.get("label", "?"))
                         continue
-                    if '"turn"' not in line:
+                    turn = re.search(r'"turn": ?(\d+)', line)
+                    if not turn or ('"final"' not in line and int(turn.group(1)) - 1 not in checkpoints):
                         continue
                     record = json.loads(line)
                     if record.get("ai_version") != version or "asset_value" not in record:
@@ -83,8 +120,141 @@ def load(results_dir, version, checkpoints):
         except (OSError, ValueError, KeyError):
             continue
         if at.get("final") and arms:
-            games.append({"teams": arms, "at": at, "id": os.path.basename(path)[:-len(".jsonl")]})
+            game = {"teams": arms, "at": at, "id": os.path.basename(path)[:-len(".jsonl")]}
+            game.update(read_settings(path[:-len(".jsonl")]))
+            game["cluster"] = (game["world"], game["seed"]) if game["world"] else game["id"]
+            games.append(game)
+    kinds = {g["world"]: g["kind"] for g in games if g["kind"]}
+    for game in games:  # teams with a fixed strategy do not log the kind: take it from another game on the map
+        game["kind"] = game["kind"] or kinds.get(game["world"])
     return games
+
+
+def read_settings(stem):
+    """the map, seed, resources and gold of a game (its .json) and the map kind that the game measured (its .log)"""
+    out = {"world": None, "seed": None, "resources": None, "gold": None, "kind": None}
+    try:
+        with open(stem + ".json") as f:
+            config = json.load(f)
+        out["world"], out["seed"], out["gold"] = config.get("world"), config.get("seed"), config.get("start_gold")
+        levels = {config.get(k) for k in ("raw_resource", "fuel_resource", "gold_resource")}
+        out["resources"] = {0: "poor", 1: "standard", 2: "rich"}.get(levels.pop()) if len(levels) == 1 else "mixed"
+    except (OSError, ValueError):
+        pass
+    try:
+        with open(stem + ".log", errors="replace") as f:
+            for line in f:
+                match = re.search(r"map kind (\w+)", line)
+                if match:
+                    out["kind"] = match.group(1)
+                    break
+    except OSError:
+        pass
+    return out
+
+
+def split_tag(tag, spec):
+    """(arm, variant) of a tag of make_experiment.py"""
+    for variant in spec.get("variants") or {}:
+        suffix = "_" + variant.replace(" ", "_")
+        if tag.endswith(suffix):
+            return tag[:-len(suffix)], variant
+    return tag, None
+
+
+MEASURES = [("rel", "rel", "%+.3f", "%.3f"), ("assets", "assets", "%+.0f", "%.0f"), ("win", "win %", "%+.1f", "%.1f"),
+            ("lead", "pts lead %", "%+.1f", "%.1f"), ("points", "points", "%+.1f", "%.1f")]
+
+
+def measure(final, team):
+    total = mean([r["asset_value"] for r in final.values()]) or 1
+    points = lambda t: final[t].get("team_points", 0)
+    return {"rel": final[team]["asset_value"] / total, "assets": final[team]["asset_value"],
+            "win": 100.0 * (team == max(final, key=lambda t: final[t]["asset_value"])),
+            "lead": 100.0 * (team == max(final, key=points)), "points": points(team)}
+
+
+def reference_arm(spec):
+    arms = [a.replace(" ", "_") for a in spec.get("arms", {})]
+    if spec.get("layout") != "versus_first" or len(arms) < 2:
+        return None
+    return "Auto" if "Auto" in arms else arms[1] if len(arms) > 2 else arms[0]
+
+
+def paired_rows(spec, games):
+    """one row per arm game: its differences to the reference arm (see the text at the top of the file)"""
+    reference = reference_arm(spec)
+    if not reference:
+        return []
+    base = next(iter(spec["arms"])).replace(" ", "_")
+    rows, played = [], {}
+    for game in games:
+        final = game["at"]["final"]
+        tags = {t: split_tag(game["teams"].get(t, "?"), spec) for t in final}
+        special = [t for t in tags if tags[t][0] != base]
+        if len(special) != 1:
+            continue
+        team = special[0]
+        arm, variant = tags[team]
+        row = {"arm": arm, "opponent": base, "cluster": game["cluster"], "kind": game["kind"],
+               "resources": game["resources"], "gold": game["gold"], "same": None}
+        own = measure(final, team)
+        if base == reference:
+            others = [measure(final, t) for t in tags if t != team]
+            rows.append(dict(row, delta={k: own[k] - mean([o[k] for o in others]) for k in own}))
+        else:
+            played[arm, game["cluster"], variant, team] = (row, own, final)
+    ignored = same_result.IGNORED | {"label", "switch_uses"}  # these name the arm, not what happened
+    strip = lambda final: {t: {k: v for k, v in r.items() if k not in ignored} for t, r in final.items()}
+    for (arm, cluster, variant, team), (row, own, final) in played.items():
+        twin = played.get((reference, cluster, variant, team))
+        if arm != reference and twin:
+            rows.append(dict(row, same=strip(final) == strip(twin[2]), delta={k: own[k] - twin[1][k] for k in own}))
+    return rows
+
+
+def report_paired(rows, reference, out):
+    arms = list(dict.fromkeys(r["arm"] for r in rows))
+    out.append("Paired with %s (difference, SE, z):\n" % reference)
+    head = ["arm", "games", "maps x seeds", "same"]
+    for _, title, _, _ in MEASURES:
+        head += [title, "SE", "z"]
+    out.append("| " + " | ".join(head) + " |")
+    out.append("|" + "---|" * len(head))
+    for arm in arms:
+        mine = [r for r in rows if r["arm"] == arm]
+        pairs = [r["same"] for r in mine if r["same"] is not None]
+        line = [arm, str(len(mine)), str(len({r["cluster"] for r in mine})),
+                "%d of %d" % (sum(pairs), len(pairs)) if pairs else ""]
+        for key, _, form, error_form in MEASURES:
+            m, error = clustered([(r["cluster"], r["delta"][key]) for r in mine])
+            line += [form % m, fmt(error, error_form), z_text(m, error)]
+        out.append("| " + " | ".join(line) + " |")
+    out.append("")
+
+    lines = []
+    for arm in arms:
+        mine = [r for r in rows if r["arm"] == arm]
+        for key in ("opponent", "kind", "resources", "gold"):
+            title = "map kind" if key == "kind" else key
+            groups = {r[key] for r in mine if r[key] is not None}
+            if len(groups) < 2:
+                continue
+            order = ["poor", "standard", "rich", "continent", "mixed", "islands"]
+            for group in sorted(groups, key=lambda g: (order.index(g) if g in order else -1, g)):
+                inside = [(r["cluster"], r["delta"]["rel"]) for r in mine if r[key] == group]
+                rest = [(r["cluster"], r["delta"]["rel"]) for r in mine if r[key] != group]
+                m, error = clustered(inside)
+                win, win_error = clustered([(r["cluster"], r["delta"]["win"]) for r in mine if r[key] == group])
+                lines.append("| %s | %s | %s | %d | %+.3f | %s | %s | %s | %+.1f | %s |" % (
+                    arm, title, group, len(inside), m, fmt(error, "%.3f"), z_text(m, error),
+                    fmt(z_to_rest(inside, rest), "%+.1f"), win, fmt(win_error, "%.1f")))
+    if lines:
+        out.append("Where it helps:\n")
+        out.append("| arm | variable | group | games | rel | SE | z | z to rest | win % | SE |")
+        out.append("|" + "---|" * 10)
+        out += lines
+        out.append("")
 
 
 def report_experiment(name, spec, games, out):
@@ -93,7 +263,10 @@ def report_experiment(name, spec, games, out):
     checkpoints = [t for t in range(step, turns, step)]
     base = next(iter(spec.get("arms", {})), None) if spec.get("layout") == "versus_first" else None
 
+    if base:
+        base = base.replace(" ", "_")
     rel = defaultdict(lambda: defaultdict(list))
+    clusters = defaultdict(list)
     wins = defaultdict(list)
     point_leads = defaultdict(list)
     counts = defaultdict(lambda: defaultdict(list))
@@ -110,25 +283,27 @@ def report_experiment(name, spec, games, out):
         total = mean([r["asset_value"] for r in final.values()]) or 1
         for team, record in final.items():
             arm = game["teams"].get(team, "?")
+            clusters[arm].append(game["cluster"])
             wins[arm].append(1 if team == richest else 0)
             point_leads[arm].append(1 if team == most_points else 0)
             for field, _, _ in COUNTS:
                 counts[arm][field].append(record.get(field, 0))
         if base:
             arms_here = {game["teams"].get(t, "?") for t in final}
-            others = [a for a in arms_here if a != base]
-            base_rel = [final[t]["asset_value"] / total for t in final if game["teams"].get(t) == base]
+            is_base = lambda a: split_tag(a, spec)[0] == base
+            others = [a for a in arms_here if not is_base(a)]
+            base_rel = [final[t]["asset_value"] / total for t in final if is_base(game["teams"].get(t, "?"))]
             for arm in others:
                 arm_rel = [final[t]["asset_value"] / total for t in final if game["teams"].get(t) == arm]
                 if arm_rel and base_rel:
-                    vs_base[arm].append(mean(arm_rel) - mean(base_rel))
+                    vs_base[arm].append((game["cluster"], mean(arm_rel) - mean(base_rel)))
 
     out.append("## %s\n" % name)
     out.append("%d games, %d turns, layout %s%s.\n" % (len(games), turns, spec.get("layout", "rotate"),
                                                        ", base " + base if base else ""))
     if not games:
         out.append("No results of this AI version yet.\n")
-        return
+        return []
 
     head = ["arm", "teams"] + ["rel t%d" % c for c in checkpoints] + ["rel end", "SE"]
     head += ["vs base", "SE"] if base else []
@@ -139,9 +314,11 @@ def report_experiment(name, spec, games, out):
     for arm in order:
         row = [arm, str(len(rel[arm]["final"]))]
         row += ["%.2f" % mean(rel[arm][c]) if rel[arm][c] else "" for c in checkpoints]
-        row += ["**%.3f**" % mean(rel[arm]["final"]), fmt(se(rel[arm]["final"]), "%.3f")]
+        m, error = clustered(list(zip(clusters[arm], rel[arm]["final"])))
+        row += ["**%.3f**" % m, fmt(error, "%.3f")]
         if base:
-            row += (["%+.3f" % mean(vs_base[arm]), fmt(se(vs_base[arm]), "%.3f")] if vs_base[arm] else ["", ""])
+            difference, error = clustered(vs_base[arm])
+            row += ["%+.3f" % difference, fmt(error, "%.3f")] if vs_base[arm] else ["", ""]
         row += ["%.0f%%" % (100 * mean(wins[arm])), "%.0f%%" % (100 * mean(point_leads[arm]))]
         row += [("%%.%df" % digits) % mean(counts[arm][field]) for field, _, digits in COUNTS]
         out.append("| " + " | ".join(row) + " |")
@@ -149,9 +326,14 @@ def report_experiment(name, spec, games, out):
     nets = sum(sum(counts[a]["offer_limit_units"]) for a in counts), sum(sum(counts[a]["round_limit_turns"]) for a in counts)
     out.append("Safety nets in these games: %d units offered too often, %d turns ended by the round limit.\n" % nets)
 
+    rows = paired_rows(spec, games)
+    if rows:
+        report_paired(rows, reference_arm(spec), out)
+
     variants = list(spec.get("variants") or {})
-    if len(variants) > 1:
+    if len(variants) > 1 and not any("seeds" in v for v in spec["variants"].values()):
         report_variants(spec, variants, games, out)
+    return rows
 
 
 def report_variants(spec, variants, games, out):
@@ -177,16 +359,17 @@ def report_variants(spec, variants, games, out):
             if not twin:
                 continue
             (va, vp), (ba, bp) = totals(game), totals(twin)
-            d_assets.append(va - ba)
-            d_points.append(vp - bp)
+            d_assets.append((game["cluster"], va - ba))
+            d_points.append((game["cluster"], vp - bp))
             b_assets.append(ba)
             b_points.append(bp)
         if not d_assets:
             out.append("| %s | 0 | | | | | | |" % variant)
             continue
+        (assets, assets_error), (points, points_error) = clustered(d_assets), clustered(d_points)
         out.append("| %s | %d | %+.0f | %s | %+.1f | %s | %.0f | %.1f |" % (
-            variant, len(d_assets), mean(d_assets), fmt(se(d_assets), "%.0f"), mean(d_points),
-            fmt(se(d_points), "%.1f"), mean(b_assets), mean(b_points)))
+            variant, len(d_assets), assets, fmt(assets_error, "%.0f"), points, fmt(points_error, "%.1f"),
+            mean(b_assets), mean(b_points)))
     out.append("")
 
 
@@ -195,13 +378,15 @@ def main():
     parser.add_argument("plan")
     parser.add_argument("filter", nargs="?", default="")
     parser.add_argument("--out", default=None)
+    parser.add_argument("--ai-version", type=int, default=None, help="results of this version (default: the current)")
     args = parser.parse_args()
 
     pattern = "" if args.filter == "all" else args.filter
-    version = run.read_ai_version()
+    version = args.ai_version or run.read_ai_version()
     plan_name = os.path.basename(os.path.normpath(args.plan))
     out = ["# %s report (AI version %d)\n" % (plan_name, version), __doc__.split("\n\n", 2)[2].strip(), ""]
 
+    paired = []  # (reference, rows) per versus_first experiment
     for spec_file in sorted(os.listdir(args.plan)):
         if not spec_file.endswith(".json") or pattern not in spec_file:
             continue
@@ -242,11 +427,17 @@ def main():
         turns = int(spec.get("turns", 100))
         step = 50 if turns <= 200 else 100
         games = load(os.path.join(HERE, "results", name), version, set(range(step, turns, step)))
-        report_experiment(name, spec, games, out)
+        rows = report_experiment(name, spec, games, out)
+        if rows:
+            paired.append((reference_arm(spec), rows))
         if int(spec.get("repeat", 1)) > 1:
             same, differ, lines = same_result.compare(os.path.join(HERE, "results", name))
             out.append("Same game, same result: %d copies the same, %d differ.\n" % (same, differ))
             out += ["    " + line for line in lines if line.startswith("DIFFERS")][:20] + [""]
+
+    if len(paired) > 1 and len({reference for reference, _ in paired}) == 1:
+        out.append("## All experiments together\n")
+        report_paired([row for _, rows in paired for row in rows], paired[0][0], out)
 
     path = args.out or os.path.join(HERE, "results", plan_name + "-report.md")
     with open(path, "w") as f:

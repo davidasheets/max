@@ -232,6 +232,13 @@ cap). They print the same estimate after each generation or round. A parent scri
 game is 3 x turns x `AITEST_SEC_PER_TURN` x teams / 4 seconds (default 1: 450 s for 4 teams and 900 s for 8 teams of
 150 turns).
 
+For `versus_first` plans the summary has a table "Paired with Auto": what each arm does better than Auto, against Auto
+teams in the same game, or against a style in the game with the same map, seed and slot. "Where it helps" splits that by
+opponent, map kind (as the game measured it, from the logs), resources and starting gold, and "All experiments together"
+pools the plan. Standard errors are clustered by map and seed: the four slots and the variants of one map and seed are
+not independent, so more seeds say more than more variants. About 1 in 20 values passes z = 2 by chance alone, so trust
+a single split only when it is large or comes back on new seeds. `--ai-version N` reads the results of an older version.
+
 ### How long it takes
 
 Measured in the 2-core cloud container (1 game at a time):
@@ -274,7 +281,7 @@ Copy `specs/example.json` and change it:
 | `seeds` | One set of games per seed. A seed fixes the resources and the start sites, and a game with the same seed and arms plays exactly the same every time. |
 | `teams` | Teams per game, 2 to 8. |
 | `layout` | `rotate` (default): every game has all arms, rotated through the team slots so that each arm starts from every slot. Use it to compare arms against each other. `versus_first`: the first arm is the base; every other arm plays one game per slot with base teams in all other slots. Use it to test one change against the base. |
-| `variants` | Game settings that hold for the whole game, e.g. the rules: `{"today": {}, "original": {"rules": {"original_game": 1}}}` plays every game once per variant, with the variant's settings over those of `game`. The variant's name goes into the game id and after the arm name in the tag (`Balanced_original`). The plan report compares each variant with the first, game by game (same map, seed and slot order). |
+| `variants` | Game settings that hold for the whole game, e.g. the rules: `{"today": {}, "original": {"rules": {"original_game": 1}}}` plays every game once per variant, with the variant's settings over those of `game`. The variant's name goes into the game id and after the arm name in the tag (`Balanced_original`). The plan report compares each variant with the first, game by game (same map, seed and slot order). A variant may have its own `seeds` instead of those of the spec: more seeds for the same number of games, for comparing arms within each variant (the variants are then not compared game by game). |
 | `repeat` | Plays every game this many times (ids ending in `_rep2`, `_rep3` ...). `same_result.py RESULTS_DIR` compares the copies turn by turn and names the first value that differs; the plan report counts only the first copy and says how many copies differ. |
 | `sweep` | Instead of maps, seeds and arms: `{"games": N, "seed": S}` makes N games with random settings as `make_sweep.py` does (ids `NAME_0000` ...); `timeout` next to it caps the seconds of every game. |
 | `random_ai` | Instead of arms: `{"games": 1000, "seed": 71, "share": 0.3, "research": true}` makes games whose teams start from Balanced and draw each AI economy value (and research weight) with the chance `share` at a level other than its default (`random_ai.py`). The maps and seeds cycle through `maps` and `seeds`. The map seed of every game is drawn too. The plan report lists the levels that did better than the default, and `results/NAME/random-ai-report.md` every value and level. `run_random_ai.sh [SHARE] [SEED] [JOBS] [GAMES]` (`run_random_ai.bat`) plays a new run with a new seed each time in its own folder `results/random_s<SHARE>_<SEED>/`, and `random_ai.py --all` sums up all runs (`results/random-ai-all.md`). |
@@ -404,13 +411,14 @@ Each arm is the entry of one team:
   `heavy_plant`, `builder_stock`, `smart_strategy` (0 map-kind weights, 1 fixed rule, 2 original scores, 3 item 295
   richness/start-gold/victory weights), `counter_build`, `expand_mines`, `survey_per_mines`, `mines_first`,
   `land_mines`, `expand_queue`, `expand_low`, `builder_turns`, `stock_factories`, `fast_build`, `surplus_turns`,
-  `early_units`, `tower_upgrades`, `adaptive_counter` (1 Set P, 2 Set AL exchange value), `adaptive_strategy` (N: pick
-  the strategy again every N turns, Plan 8-fitted in Set AL item 305), `adaptive_upgrades` (1 Set P, 2 Set AL exchange
-  value), `siege_turrets` (1 Set Q, 2 Set AL firing squares & ranked counter-turrets), `local_force` (1 Set Q material
+  `early_units`, `tower_upgrades`, `adaptive_counter` (1 Set P), `adaptive_upgrades` (1 Set P),
+  `siege_turrets` (1 Set Q, 2 Set AL firing squares & ranked counter-turrets), `local_force` (1 Set Q material
   125%, 2 Set AL exchange value & recon hold), `early_repair` (1 Set Q 45%/55%, 2 Set AL trip value),
-  `builder_safety` (Set AK item 226, dropped after Plan 19: 1 site/path/retreat avoidance, 2 + far-builder escorts),
   `hold_rich_ground` (Set AK item 227: default `1` land-reachable rich claiming + mine/chokepoint turrets, `0` off,
-  `2` rich claiming only, `3` turrets only).
+  `2` rich claiming only, `3` turrets only, `4` as `1` with the enemy check at the mine site instead of the base).
+  Removed in AI version 45, as the test plans found no use for them: `adaptive_strategy`, `builder_safety` and the
+  value 2 of `adaptive_counter` and `adaptive_upgrades`. The specs of plans 14, 16, 18 and 19 that name the first two
+  stop with "unknown switch"; in plan 17 the value 2 now does nothing. Play them again with a build of their time.
 - **`loadout`:** start units, in the format of the loadout files.
 - **`human`:** makes the team a human player that nobody plays (at most one per game, and it needs a `loadout`), to
   play the helpers that only a human team uses in a test game: auto survey, auto bulldozers, auto repair and auto

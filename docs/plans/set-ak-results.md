@@ -101,3 +101,60 @@ Parity restored **100%**: `p20_d_vs_rush` `Auto` (seeds `1..4`) matched Plan 18 
   - Rush-opening guard (`turn >= 45`, `>= 2` ground turrets, no enemy within 16, chokepoints `turn >= 30`) flipped Rush from `-0.164` (`z=-1.60`) in Plan 19 to `+0.074 ± 0.074` (`+433` assets, `+7.3%` win, K/L `1.168 vs 1.140`; seeds `1..4`: `+0.005`, fresh seeds `5..6`: **`+0.211 ± 0.071, z=+2.99`**).
   - Both halves reinforce each other: `AKRichMines` cleared `2 SE` vs Turtle (`+0.058 ± 0.028, z=+2.08`), `AKRichTurrets` boosted Islands (`+0.130`) and K/L (`1.024` Auto, `1.120` Turtle), and `AKRichv2` beat both individually across pooled assets (`z=+2.59`) and win rate (`z=+2.41`) with zero matchup regressions.
   - Switch `hold_rich_ground=0` remains available in autoplay to compare against the previous rule.
+
+> **Corrections (2026-12-21).** The errors above treat the four slots of one map and seed as independent games; clustered
+> by map and seed the pooled `AKRichv2` is `+0.060 ± 0.033` (`z=+1.8`), assets `+283` (`z=+3.3`), win `+6.6%` (`z=+2.7`),
+> victory points `-8.4` (`z=-0.8`). The "island fix" is not what the data shows: of `G1/D1/S1/C1` only DESERT_1 is not a
+> continent by the game's own map kind (it is mixed), and none is an island map. By map kind, Plan 19 -> Plan 20 vs `Auto`:
+> continent `-0.016 -> +0.061`, mixed (DESERT_1) `+0.031 -> +0.150`, islands (SNOW_2) `+0.046 -> +0.049`; SNOW_1 (`+0.37`), a
+> continent, drives the change. "Zero matchup regressions" holds within the errors only (Turtle `-0.006`).
+
+---
+
+# Set AK Test Plan 21 Results (2026-12-21, `AI_VERSION` = 44)
+
+All `1,280 / 1,280` games finished (16 turns ended by the round limit, 3 units offered too often). `OldAuto` =
+`hold_rich_ground=0` against three stock Auto teams, 256 games, 8 maps x 2 seeds, errors clustered by map and seed
+(`plan_report.py`, "Paired with Auto"):
+
+| Measure | OldAuto minus Auto | SE | z |
+|---|---:|---:|---:|
+| rel assets | -0.130 | 0.026 | -5.0 |
+| assets | -518 | 91 | -5.7 |
+| win % | -7.8 | 2.3 | -3.3 |
+| victory points | -29.6 | 12.6 | -2.3 |
+
+| Group | rel | SE | z |
+|---|---:|---:|---:|
+| continent / islands | -0.160 / -0.101 | 0.046 / 0.023 | -3.5 / -4.5 |
+| standard / rich resources | -0.078 / -0.182 | 0.032 / 0.044 | -2.5 / -4.1 |
+| start gold 150 / 250 | -0.106 / -0.154 | 0.050 / 0.027 | -2.1 / -5.6 |
+
+**`hold_rich_ground=1` stays the default:** it is ahead in every group tested. The differences between the groups are
+not significant (`z` at most 1.8). Not tested: poor resources, mixed maps, and Turtle, Air and Rush on rich ground or
+with 250 gold. The other arm, `Auto295`, is in `ai-auto-strategy-193.md`.
+
+# AI version 45 and Test Plan 22
+
+- `builder_safety` (226) is removed from the code.
+- The enemy check before a rich claim looks within 16 squares of the base (`building_site`), while the mine can be 22 or
+  more squares away. `hold_rich_ground=4` is mode 1 with the check at each mine site: a mine near enemies is not
+  claimed, and enemies near the base no longer stop a claim on a quiet side. The default stays 1 until Plan 22 is read;
+  stock Auto plays as in version 44 (24 games of Plan 21 played again, all the same).
+- **Test Plan 22** (`tools/aitest/specs/plan22`, 4,416 games, about 6 hours by the pace of Plan 21): `tools\aitest\run_plan.bat tools/aitest/specs/plan22`
+
+| Part | Choice |
+|---|---|
+| Arms | `Auto` (reference), `OldAuto` (`hold_rich_ground=0`), `Site` (`=4`), `Repair` (`early_repair=2`), `New` (`Site` + `Repair`) |
+| Opponents | Auto 1,536 games; Turtle, Air, Rush 960 each |
+| Settings | poor, standard, rich x start gold 150, 250; each with its own seeds (21-32 vs Auto, 33-38 vs the styles) |
+| Maps | none of plans 19-21 but DESERT_1: continent GREEN_1 SNOW_4 CRATER_1, mixed DESERT_1 DESERT_4, islands GREEN_4 SNOW_3 CRATER_3 |
+
+Rules set before the run, read from "All experiments together" (rel):
+
+1. `Site` becomes the default when it is not worse than Auto (`z` above -1) overall and has no opponent, map kind or
+   resource group below `z` -2: it is a safety fix, so no gain is asked of it.
+2. `Repair` becomes the default when it is ahead with `z` of 2 or more overall and no such group is below `z` -2.
+3. If both pass, `New` must also not be behind Auto; otherwise only the better one is taken.
+4. `hold_rich_ground` stays on unless `OldAuto` is ahead of Auto with `z` of 2 or more; when that is so only in one
+   resource group (poor is the one to watch), it is switched off for that group after a check on new seeds.

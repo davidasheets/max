@@ -31,7 +31,6 @@
 #include "aiattack.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
-#include "autoplay.hpp"
 #include "builder.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
@@ -289,14 +288,7 @@ bool TaskMove::Execute(UnitInfo& unit) {
                             const int32_t waypoint = FindWaypoint();
 
                             if (waypoint == TASKMOVE_WAYPOINT_WAIT) {
-                                if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_BUILDER_SAFETY, 0) >= 1 &&
-                                    (passenger->GetUnitType() == CONSTRCT || passenger->GetUnitType() == ENGINEER ||
-                                     passenger->GetUnitType() == SURVEYOR) &&
-                                    Task_RetreatIfNecessary(this, &*passenger, CAUTION_LEVEL_AVOID_ALL_DAMAGE)) {
-                                    result = true;
-                                } else {
-                                    result = false;
-                                }
+                                result = false;
 
                             } else if (waypoint == TASKMOVE_WAYPOINT_FOUND) {
                                 if (passenger->flags & MOBILE_AIR_UNIT) {

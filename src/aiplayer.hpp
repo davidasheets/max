@@ -100,8 +100,6 @@ class AiPlayer {
     AiMapKind cached_map_kind{AI_MAP_KIND_CONTINENT};
     bool cached_map_has_water{false};
     int32_t best_upgrade_breakpoint{100};
-    std::map<uint32_t, int32_t> upgrade_exchange_mults;
-    bool upgrade_exchange_active{false};
 
     std::vector<BaseCircle> own_bases;
     std::vector<BaseCircle> enemy_bases;
@@ -264,7 +262,6 @@ public:
     void ConsiderFavoredUpgrades(const BuildOrder& order, int32_t factor, int32_t& best_weight);
     void SyncEnemyModel();
     void EnsureMapShapeCached();
-    void ReevaluateStrategy();
     const AiEnemyModel& GetEnemyModel();
     const std::vector<AiForceEntry>& GetOwnForce(bool include_stationary = false);
     int32_t GetNearestRepairTripTurns(UnitInfo* unit);

@@ -1,0 +1,34 @@
+{
+  "name": "p22_d_vs_rush",
+  "turns": 200,
+  "maps": ["GREEN_1", "SNOW_4", "CRATER_1", "DESERT_1", "DESERT_4", "GREEN_4", "SNOW_3", "CRATER_3"],
+  "teams": 4,
+  "layout": "versus_first",
+  "variants": {
+    "poor_150": {"raw_resource": 0, "fuel_resource": 0, "gold_resource": 0, "start_gold": 150, "seeds": [33]},
+    "poor_250": {"raw_resource": 0, "fuel_resource": 0, "gold_resource": 0, "start_gold": 250, "seeds": [34]},
+    "std_150": {"raw_resource": 1, "fuel_resource": 1, "gold_resource": 1, "start_gold": 150, "seeds": [35]},
+    "std_250": {"raw_resource": 1, "fuel_resource": 1, "gold_resource": 1, "start_gold": 250, "seeds": [36]},
+    "rich_150": {"raw_resource": 2, "fuel_resource": 2, "gold_resource": 2, "start_gold": 150, "seeds": [37]},
+    "rich_250": {"raw_resource": 2, "fuel_resource": 2, "gold_resource": 2, "start_gold": 250, "seeds": [38]}
+  },
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 300
+  },
+  "arms": {
+    "Rush": {"style": "rush"},
+    "Auto": {"economy": "Balanced"},
+    "OldAuto": {"economy": "Balanced", "switches": {"hold_rich_ground": 0}},
+    "Site": {"economy": "Balanced", "switches": {"hold_rich_ground": 4}},
+    "Repair": {"economy": "Balanced", "switches": {"early_repair": 2}},
+    "New": {"economy": "Balanced", "switches": {"hold_rich_ground": 4, "early_repair": 2}}
+  }
+}
