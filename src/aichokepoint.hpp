@@ -24,6 +24,8 @@
 
 #include <cstdint>
 #include <functional>
+#include <utility>
+#include <vector>
 
 /* Scores how strongly (x, y) forms a two-sided land chokepoint perpendicular to the direction toward
  * (target_x, target_y). Returns 0 for open ground, single-sided coasts, impassable/out-of-bounds cells,
@@ -40,5 +42,11 @@ int32_t AiChokepoint_RichSiteBonus(int32_t raw, int32_t fuel, int32_t gold, bool
 
 /* True when a surveyed deposit is rich enough to claim proactively on land. */
 bool AiChokepoint_IsRichClaimSite(int32_t raw, int32_t fuel, int32_t gold, bool is_land);
+
+/* 8-directional BFS from \p seeds up to \p max_steps through cells where \p is_walkable is true.
+ * Seeds are always marked reachable and expand into walkable neighbours even if occupied by a building. */
+std::vector<uint8_t> AiChokepoint_BuildLandReachableMask(
+    int32_t map_w, int32_t map_h, const std::vector<std::pair<int32_t, int32_t>>& seeds, int32_t max_steps,
+    const std::function<bool(int32_t, int32_t)>& is_walkable);
 
 #endif /* AICHOKEPOINT_HPP */

@@ -1,0 +1,42 @@
+{
+  "name": "p20_a_vs_auto",
+  "turns": 200,
+  "maps": ["GREEN_3", "DESERT_3", "SNOW_2", "CRATER_4", "GREEN_1", "DESERT_1", "SNOW_1", "CRATER_1"],
+  "seeds": [5, 6, 7, 8],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 300
+  },
+  "arms": {
+    "Auto": {
+      "economy": "Balanced"
+    },
+    "AKRichv2": {
+      "economy": "Balanced",
+      "switches": {
+        "hold_rich_ground": 1
+      }
+    },
+    "AKRichMines": {
+      "economy": "Balanced",
+      "switches": {
+        "hold_rich_ground": 2
+      }
+    },
+    "AKRichTurrets": {
+      "economy": "Balanced",
+      "switches": {
+        "hold_rich_ground": 3
+      }
+    }
+  }
+}

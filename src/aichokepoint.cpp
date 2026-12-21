@@ -23,6 +23,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <queue>
 
 int32_t AiChokepoint_ScoreCell(int32_t x, int32_t y, int32_t target_x, int32_t target_y, int32_t map_w, int32_t map_h,
                                const std::function<bool(int32_t, int32_t)>& is_passable) {
@@ -97,4 +98,61 @@ int32_t AiChokepoint_RichSiteBonus(int32_t raw, int32_t fuel, int32_t gold, bool
 
 bool AiChokepoint_IsRichClaimSite(int32_t raw, int32_t fuel, int32_t gold, bool is_land) {
     return is_land && (raw >= 12 || (raw + fuel + gold) >= 24);
+}
+
+std::vector<uint8_t> AiChokepoint_BuildLandReachableMask(
+    int32_t map_w, int32_t map_h, const std::vector<std::pair<int32_t, int32_t>>& seeds, int32_t max_steps,
+    const std::function<bool(int32_t, int32_t)>& is_walkable) {
+    if (map_w <= 0 || map_h <= 0) {
+        return {};
+    }
+
+    std::vector<uint8_t> mask(static_cast<size_t>(map_w) * static_cast<size_t>(map_h), 0);
+    struct Node {
+        int32_t x;
+        int32_t y;
+        int32_t steps;
+    };
+    std::queue<Node> q;
+
+    for (const auto& seed : seeds) {
+        const int32_t sx = seed.first;
+        const int32_t sy = seed.second;
+        if (sx < 0 || sy < 0 || sx >= map_w || sy >= map_h) {
+            continue;
+        }
+        const size_t idx = static_cast<size_t>(sy) * static_cast<size_t>(map_w) + static_cast<size_t>(sx);
+        if (!mask[idx]) {
+            mask[idx] = 1;
+            q.push({sx, sy, 0});
+        }
+    }
+
+    while (!q.empty()) {
+        const Node cur = q.front();
+        q.pop();
+        if (cur.steps >= max_steps) {
+            continue;
+        }
+        for (int32_t dx = -1; dx <= 1; ++dx) {
+            for (int32_t dy = -1; dy <= 1; ++dy) {
+                if (dx == 0 && dy == 0) {
+                    continue;
+                }
+                const int32_t nx = cur.x + dx;
+                const int32_t ny = cur.y + dy;
+                if (nx < 0 || ny < 0 || nx >= map_w || ny >= map_h) {
+                    continue;
+                }
+                const size_t nidx = static_cast<size_t>(ny) * static_cast<size_t>(map_w) + static_cast<size_t>(nx);
+                if (mask[nidx] || !is_walkable(nx, ny)) {
+                    continue;
+                }
+                mask[nidx] = 1;
+                q.push({nx, ny, cur.steps + 1});
+            }
+        }
+    }
+
+    return mask;
 }

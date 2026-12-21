@@ -924,9 +924,12 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     Set AK (items 226-227, off by default): `builder_safety` (`1` = site relocation/wait in known fire, road-build and
     connector-fire skipping, immediate retreat for blocked/waiting/surveying builders and damaged or fragile builds;
     `2` = also attach ready `SP_FLAK`/`TANK` escorts for far builds via `TaskEscort_AppendBuilderEscort`), and
-    `hold_rich_ground` (`1` = wider rich-deposit claiming, rich land deposit bonus, priority mine cover and forward
-    chokepoint turret scoring using `src/aichokepoint.{hpp,cpp}`). Test plan 19 (`tools/aitest/specs/plan19`, 1 280
-    games) measures `AKSafe`, `AKSafeEscort`, `AKRich` and `AKBoth` against Auto, Turtle, Air and Rush.
+    `hold_rich_ground` (`1` = wider land-reachable rich-deposit claiming via `AiChokepoint_BuildLandReachableMask`, rich
+    land deposit bonus, Rush-opening guard requiring turn >= 45, >= 2 ground turrets and no known enemy threat within
+    16 squares, priority mine cover and forward chokepoint turret scoring from turn >= 30; `2` = rich claiming only;
+    `3` = turrets only; `src/aichokepoint.{hpp,cpp}`). Test plan 19 (`tools/aitest/specs/plan19`, 1 280 games,
+    `docs/plans/set-ak-results.md`) dropped `builder_safety` and showed `hold_rich_ground` beating Turtle (+0.149,
+    z=+2.91); test plan 20 (`tools/aitest/specs/plan20`, 1 280 games) tests the refined modes on fresh seeds.
   - `tools/aitest/strategy_by_map.py RESULTS...` (#193): how each strategy did on continent, mixed and island maps, by
     the strategy each team actually played (from the game logs), per game variant. Test plan 8
     (`tools/aitest/specs/plan8`) feeds it: every strategy against three Auto teams on all 24 maps, standard, rich and

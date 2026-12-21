@@ -114,7 +114,7 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_EARLY_REPAIR,
     /* Set AK (item 226): builder safety (1 = site/path/retreat avoidance, 2 = + far-builder escort) */
     AUTOPLAY_SWITCH_BUILDER_SAFETY,
-    /* Set AK (item 227): claim rich surveyed deposits early and fortify mines/chokepoints (0 off, 1 on) */
+    /* Set AK (item 227): 0 off, 1 refined rich claiming + mine/chokepoint turrets, 2 rich claiming only, 3 turrets only */
     AUTOPLAY_SWITCH_HOLD_RICH_GROUND,
     AUTOPLAY_SWITCH_COUNT
 };

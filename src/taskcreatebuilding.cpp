@@ -806,9 +806,12 @@ void TaskCreateBuilding::EndTurn() {
             } break;
 
             case CREATE_BUILDING_STATE_WAITING_FOR_SITE: {
-                if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_BUILDER_SAFETY, 0) >= 1 &&
-                    builder->IsReadyForOrders(this)) {
-                    (void)Task_RetreatIfNecessary(this, &*builder, CAUTION_LEVEL_AVOID_ALL_DAMAGE);
+                if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_BUILDER_SAFETY, 0) >= 1) {
+                    if (builder->IsReadyForOrders(this)) {
+                        (void)Task_RetreatIfNecessary(this, &*builder, CAUTION_LEVEL_AVOID_ALL_DAMAGE);
+                    }
+                } else {
+                    Execute(*builder);
                 }
             } break;
 

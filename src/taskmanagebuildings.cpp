@@ -285,10 +285,12 @@ void TaskManageBuildings::MarkMiningAreas(uint16_t** construction_map) {
             }
         }
     }
-    if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 0) != 0) {
+    const int32_t hold_rich_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 0);
+    if (hold_rich_mode == 1 || hold_rich_mode == 2) {
         const int32_t rich_reach = 22;
         const int32_t map_w = ResourceManager_MapSize.x;
         const int32_t map_h = ResourceManager_MapSize.y;
+        std::vector<std::pair<int32_t, int32_t>> seeds;
 
         for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
             if ((*it).GetUnitType() != WTRPLTFM && (*it).GetUnitType() != BRIDGE) {
@@ -296,20 +298,28 @@ void TaskManageBuildings::MarkMiningAreas(uint16_t** construction_map) {
 
                 (*it).GetBounds(&bounds);
 
-                const int32_t ulx = std::max(0, bounds.ulx - rich_reach);
-                const int32_t uly = std::max(0, bounds.uly - rich_reach);
-                const int32_t lrx = std::min(map_w, bounds.lrx + rich_reach);
-                const int32_t lry = std::min(map_h, bounds.lry + rich_reach);
+                for (int32_t x = bounds.ulx; x < bounds.lrx; ++x) {
+                    for (int32_t y = bounds.uly; y < bounds.lry; ++y) {
+                        seeds.emplace_back(x, y);
+                    }
+                }
+            }
+        }
 
-                for (int32_t x = ulx; x < lrx; ++x) {
-                    for (int32_t y = uly; y < lry; ++y) {
-                        if (construction_map[x][y] == AREA_FREE) {
-                            const uint32_t cargo = ResourceManager_CargoMap[map_w * y + x];
+        const auto is_land_or_coast = [](int32_t x, int32_t y) {
+            const int32_t s = Access_GetModifiedSurfaceType(x, y);
+            return s == SURFACE_TYPE_LAND || s == SURFACE_TYPE_COAST;
+        };
+        const std::vector<uint8_t> land_reachable =
+            AiChokepoint_BuildLandReachableMask(map_w, map_h, seeds, rich_reach, is_land_or_coast);
 
-                            if ((cargo & hash_team_id) && (cargo & 0x1F) >= 10) {
-                                FillMap(construction_map, x - 1, y - 1, x + 1, y + 1, AREA_RESERVED);
-                            }
-                        }
+        for (int32_t x = 0; x < map_w; ++x) {
+            for (int32_t y = 0; y < map_h; ++y) {
+                if (construction_map[x][y] == AREA_FREE && land_reachable[static_cast<size_t>(y) * map_w + x] != 0) {
+                    const uint32_t cargo = ResourceManager_CargoMap[map_w * y + x];
+
+                    if ((cargo & hash_team_id) && (cargo & 0x1F) >= 10) {
+                        FillMap(construction_map, x - 1, y - 1, x + 1, y + 1, AREA_RESERVED);
                     }
                 }
             }
@@ -980,7 +990,8 @@ int32_t TaskManageBuildings::EvaluateSiteValue(uint16_t** construction_map, Poin
             }
         }
 
-        if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 0) != 0) {
+        const int32_t hold_rich_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 0);
+        if (hold_rich_mode == 1 || hold_rich_mode == 2) {
             cargo_total += AiChokepoint_RichSiteBonus(raw, fuel, gold, is_land);
         }
 
@@ -2009,10 +2020,24 @@ bool TaskManageBuildings::PlanMiningJob() {
     const int32_t expansion_queue = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_EXPAND_MINES, 0);
     const bool is_expansion = !is_short && !is_below_minimum && expansion_queue > 0 &&
                               GetMineCount(true) - GetMineCount(false) < expansion_queue;
-    const bool is_rich_claim = !is_short && !is_below_minimum && !is_expansion &&
-                               Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 0) != 0 &&
-                               GetUnitCount(LIGHTPLT, 0) > 0 && GetUnitCount(LANDPLT, 0) > 0 &&
-                               GetMineCount(true) == GetMineCount(false);
+    const int32_t hold_rich_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 0);
+    const bool rich_mines_on = (hold_rich_mode == 1 || hold_rich_mode == 2);
+    bool is_rich_claim = false;
+    if (!is_short && !is_below_minimum && !is_expansion && rich_mines_on && GameManager_TurnCounter >= 45 &&
+        GetUnitCount(LIGHTPLT, 0) > 0 && GetUnitCount(LANDPLT, 0) > 0 && GetMineCount(true) == GetMineCount(false)) {
+        int32_t ground_turrets = 0;
+        for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
+            const ResourceID utype = (*it).GetUnitType();
+            if (utype == GUNTURRT || utype == ANTIMSSL || utype == ARTYTRRT) {
+                ++ground_turrets;
+            }
+        }
+        if (ground_turrets >= 2 &&
+            AiPlayer_Teams[m_team].GetEnemyModel().EvaluateLocalDefense(building_site.x, building_site.y, 16).material_cost ==
+                0) {
+            is_rich_claim = true;
+        }
+    }
 
     if (!is_short && !is_below_minimum && !is_expansion && !is_rich_claim) {
         mining_status = "production covers the needs";
@@ -2229,7 +2254,8 @@ void TaskManageBuildings::MarkDefenseSites(uint16_t** construction_map, AccessMa
 
     /* eco-sphere cover: the same for eco-spheres and every turret type the team builds */
     const bool is_ecosphere_cover = AiEconomy_Get(m_team, AI_ECONOMY_ECOSPHERE_COVER) != 0;
-    const bool is_hold_rich = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 0) != 0;
+    const int32_t hold_rich_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 0);
+    const bool is_hold_rich = (hold_rich_mode == 1 || hold_rich_mode == 3);
     const bool is_rich_mine_turret =
         is_hold_rich &&
         (unit_type == GUNTURRT || unit_type == ANTIMSSL ||
@@ -2278,7 +2304,7 @@ void TaskManageBuildings::MarkDefenseSites(uint16_t** construction_map, AccessMa
                 }
             }
 
-            if (is_rich_mine_turret && (*it).GetUnitType() == MININGST) {
+            if (is_rich_mine_turret && (*it).GetUnitType() == MININGST && GameManager_TurnCounter >= 30) {
                 const int32_t anchor_x = (*it).grid_x;
                 const int32_t anchor_y = (*it).grid_y;
                 const int32_t scan_ulx = std::max(1, anchor_x - 7);
@@ -3676,8 +3702,9 @@ bool TaskManageBuildings::FindDefenseSite(ResourceID unit_type, TaskCreateBuildi
             ClearDefenseSites(access_map, ANTIMSSL, task, task_priority);
         }
 
+        const int32_t hold_rich_mode = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 0);
         const bool is_chokepoint_turret =
-            Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 0) != 0 &&
+            (hold_rich_mode == 1 || hold_rich_mode == 3) && GameManager_TurnCounter >= 30 &&
             (unit_type == GUNTURRT || unit_type == ANTIMSSL || unit_type == ARTYTRRT);
         const int32_t map_w = ResourceManager_MapSize.x;
         const int32_t map_h = ResourceManager_MapSize.y;

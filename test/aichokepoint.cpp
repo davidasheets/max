@@ -79,3 +79,33 @@ TEST(AiChokepointTest, RichSiteBonusAndClaimThreshold) {
     EXPECT_EQ(AiChokepoint_RichSiteBonus(8, 6, 4, true), 0);
     EXPECT_EQ(AiChokepoint_RichSiteBonus(16, 10, 6, false), 0);
 }
+
+TEST(AiChokepointTest, LandReachableStopsAtWaterChannel) {
+    constexpr int32_t kW = 12;
+    constexpr int32_t kH = 6;
+    // Water channel at x == 5 separates island A (x < 5) from island B (x > 5)
+    auto island_walkable = [](int32_t x, int32_t) { return x != 5; };
+    const auto mask_no_bridge = AiChokepoint_BuildLandReachableMask(kW, kH, {{2, 2}}, 20, island_walkable);
+    EXPECT_EQ(mask_no_bridge[2 * kW + 2], 1);
+    EXPECT_EQ(mask_no_bridge[3 * kW + 4], 1);
+    EXPECT_EQ(mask_no_bridge[2 * kW + 6], 0);
+    EXPECT_EQ(mask_no_bridge[2 * kW + 10], 0);
+
+    // 1-tile bridge at (5, 2) connects island B
+    auto bridge_walkable = [](int32_t x, int32_t y) { return x != 5 || y == 2; };
+    const auto mask_bridge = AiChokepoint_BuildLandReachableMask(kW, kH, {{2, 2}}, 20, bridge_walkable);
+    EXPECT_EQ(mask_bridge[2 * kW + 5], 1);
+    EXPECT_EQ(mask_bridge[2 * kW + 6], 1);
+    EXPECT_EQ(mask_bridge[4 * kW + 10], 1);
+}
+
+TEST(AiChokepointTest, LandReachableRespectsStepLimit) {
+    constexpr int32_t kW = 20;
+    constexpr int32_t kH = 20;
+    auto all_walkable = [](int32_t, int32_t) { return true; };
+    const auto mask = AiChokepoint_BuildLandReachableMask(kW, kH, {{10, 10}}, 3, all_walkable);
+    EXPECT_EQ(mask[10 * kW + 13], 1);
+    EXPECT_EQ(mask[13 * kW + 13], 1);  // diagonal 3 steps
+    EXPECT_EQ(mask[10 * kW + 14], 0);
+    EXPECT_EQ(mask[14 * kW + 10], 0);
+}
