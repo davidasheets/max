@@ -49,6 +49,10 @@ delivery. Read with `handoff.md` (current state) and `docs/plans/ROADMAP.md` (op
   AI plays by, the autoplay setup); not for speed-only changes that keep the metrics identical.
   David 2026-12-15: raise it as needed and say so in the report (it is 31 since Set R). Before, he wanted to be asked.
   A change that should not alter play (switches off, speed work) is checked for identical results instead.
+- **AI test resource mix (David 2026-12-21):** all future AI test plans run half the games at Standard
+  (`raw_resource`/`fuel_resource`/`gold_resource`: `1`) and half at Rich (`2`), e.g. via `variants`.
+- **Commit as we go (David 2026-12-21):** commit verified changes directly while working (history can be reverted if
+  needed).
 - Item numbers (1-300 so far, the next is 301) are shared vocabulary with David; keep using them. Open items:
   `docs/plans/ROADMAP.md`; done ones: `docs/history/roadmap-history.md`.
 

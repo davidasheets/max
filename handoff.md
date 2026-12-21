@@ -55,6 +55,11 @@ Connected folders on the device bridge: `D:\Games\max-dev`, `D:\Games\GoG\MAX`, 
 - **Debug/test commands:** every new one goes into the reference table in `docs/plans/DEV-NOTES.md`, the `[HELP]`
   text (`DebugCommands_Help`) and the Test commands line of changes.md, in the same commit.
 - Write plain, short answers; tables for results.
+- **AI test resource mix (David 2026-12-21):** all future test plans run half the games at Standard
+  (`raw/fuel/gold_resource: 1`) and half at Rich (`2`), e.g. via
+  `"variants": {"standard": {}, "rich": {"raw_resource": 2, "fuel_resource": 2, "gold_resource": 2}}`.
+- **Commit as we go (David 2026-12-21):** commit verified changes directly while working (history can be reverted if
+  something breaks or doesn't work out).
 - Keep this file (handoff.md) up to date with status and changes in every commit that changes them; a copy is in
   the Project as `claude/handoff.md`.
 
