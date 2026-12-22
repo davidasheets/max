@@ -948,7 +948,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     (`tools/aitest/specs/plan24`, 480 games) played them from saved games: none did more damage to the defended base, so
     all stay off. `siege_army` also expands with heavy vehicle plants, which build those units.
   - 1 against 1 test games: `tools/aitest/make_duel.py` makes a save with two equal bases in opposite corners out of a
-    normal save (game key `duel`, `src/autoplayduel.{hpp,cpp}`), test plan 25 (`tools/aitest/specs/plan25`) plays them.
+    normal save (game key `duel`, `src/autoplayduel.{hpp,cpp}`), test plan 25 (`tools/aitest/specs/plan25`, 280
+    games) played them: no option did clearly more damage, only a team of the air style did.
   - Test specs with `saves` play several saved games with every arm, against a team that stands still or is played, and
     `saves_report.py` compares the arms by the damage done to that team. In a game that loads a save, `human` keeps the
     human player of the save, whom nobody plays. The metrics lines have new counters: `fortress`, `turrets_lost`,

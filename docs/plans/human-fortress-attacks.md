@@ -264,7 +264,7 @@ Too few games to decide anything, they only chose the arms of Plan 25. z against
   almost nothing in 12 turns. With the buildings known it has an attack under way in every turn, without any option.
 - B does nothing here: it only strikes towers that creep forward. E with 10 turns of patience changed nothing in 40 turns.
 
-## Test Plan 25 (ready)
+## Test Plan 25
 
 `tools\aitest\run_plan.bat tools/aitest/specs/plan25`: 280 games of 70 turns, the five duels, 4 seeds, `still` and
 `played` (the other side is a plain Builder). Arms: `Off`, `A_raid`, `D_army` (fixed), `E_risk3`, `AD`, and the `Air` and
@@ -280,3 +280,39 @@ Rules, set before the run. The table "all saves and modes" decides (40 pairs per
 4. If `Air` passes rule 1 and no option does, the next step is more bombers for the Builder against a fortress, not more
    courage.
 5. Single saves and modes are read for the reasons, they decide nothing.
+
+### Results (played and read 2026-12-22: 280 games, none failed)
+
+**No option passes. The air style does, so rule 4 applies: more bombers, not more courage.** All five saves and both modes
+together, 40 pairs per arm against `Off` (damage 867, K/L 0.85):
+
+| Arm | Damage | K/L | Towers destroyed (`Off` 3.0) | Assets | By the rules |
+|---|---|---:|---:|---:|---|
+| A `raid_exposed` | +9.6% (z +1.96) | 0.88 | 3.9 | 99% | no gain: below 15% and z 2.4 |
+| D `siege_army` | -9.6% (z -1.95) | 1.01 | 2.0 | 107% | no gain; misses the limit for dropping it (z -2) by a hair |
+| E `risk_budget=3` | +7.7% (z +1.6) | 0.88 | 3.4 | 99% | no gain |
+| AD | -8.8% (z -2.4) | 1.02 | 1.9 | 107% | dropped (rule 2) |
+| **Air style** | **+40.7% (z +2.9)** | 0.95 | **9.2** | 97% | **passes** |
+| Vanguard | +1.4% (z +0.2) | 0.87 | 2.5 | 97% | no gain |
+
+The games of d111 ended after 57 to 66 turns, in every arm: a side reached the points limit of the save. Compared at the last turn
+both games of a pair played, the outcome is the same (Air +39%, z +2.9; D -10%, z -1.9).
+
+**Why Air wins, and where it does not:**
+
+- Bombers take the towers. In the still games Air built 59 bombers instead of 17, and 15.9 of its 16.4 destroyed towers
+  fell to aircraft. For `Off` it is 3.2 of 5.5 too: the few bombers do most of that work already.
+- **Only against a base that does not react.** Still +88% damage (1415 against 754); played +4% (1025 against 981), with
+  37% more losses. The plain Builder on the other side raised its anti-air turrets from 16 to 41 in the 70 turns.
+- **Only in the two big green saves** (g102 +550, g123 +1166; the other three between -22 and +54). With the saves
+  instead of save and seed as the unit, z is +1.5. The gain needs a large economy: 76 and 142 bombers there, 17 to 31 in the others.
+- The air style also differs from the Builder in its economy settings and lacks `counter_build`, so not all of the
+  difference has to come from the bombers.
+
+**The options:** the raids of A still do not fire (2.1 a game, 0.0 shots), so its small gain does not come from raids; 15
+of its 40 games ended with the same damage and losses as `Off`. D now builds its siege army (120 instead of 15 tanks and launchers in the still games) and loses a quarter fewer
+units, but does less damage: it plays safer, not bolder.
+
+**Next:** an option for the Builder that builds air plants and bombers against a fortress while the known anti-air is
+thin for its size, and goes back to the normal mix when the anti-air grows. Test it on the duels first (still and played), then
+from the normal saves with four teams. A, D and E stay off as they are.
