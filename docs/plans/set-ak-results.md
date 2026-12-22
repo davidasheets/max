@@ -222,3 +222,26 @@ rel or alive.
    by chance. When it is ahead again it is switched on for that case only (for example Builder, or elimination games).
 4. If `BuilderRepair` is behind, `early_repair` stays off for Builder, also when it becomes the default for the others.
 5. The plan is small: 64 games per arm and part on 16 map and seed pairs (part e 128 on 32). It finds large effects, not small ones.
+
+## Results of Test Plan 23 (played 2026-12-22, 1,280 games, none failed)
+
+Parts a to d, difference to Auto, 256 games per arm (`z` in brackets):
+
+| Arm | rel | alive % | assets | win % | Rule | Outcome |
+|---|---|---|---|---|---|---|
+| `Site` | +0.019 (+1.4) | -0.4 (-0.3) | +172 (+1.6) | -3.1 (-2.0) | 1 | **becomes the default**: passed Plan 22, not behind here overall or against one opponent |
+| `Repair` | +0.011 (+0.5) | -0.8 (-0.5) | +39 (+0.3) | -2.3 (-1.1) | 3 | **dropped**: failed Plan 22, not ahead anywhere |
+| `New` | -0.002 (-0.1) | +0.0 (+0.0) | -18 (-0.1) | -0.8 (-0.4) | 3 | **dropped**, the same |
+
+- **Part e:** `BuilderRepair` against `Builder` (128 games each): rel -0.049 (-1.7), alive -1.6 (-0.8). Not ahead, so
+  `early_repair` is not rescued for Builder either. It stays off everywhere.
+- **`Site` and wins:** the rules do not count wins. A win is the highest asset value at turn 250. 14 of 256 games changed
+  hands, 11 of them away from `Site`; its mean rank is 0.047 worse (`z` +1.9) while its assets are higher. 6 of the 14
+  are in part b. Plan 22 had -0.4 (`z` -1.2). With this many measures one `z` of -2.0 is expected by chance now and
+  then, but it is the number to watch in the next plan.
+- **The presets against Auto** (one Auto team against three preset teams; not a question of the plan, and the errors are
+  not clustered by map and seed): Auto is ahead of Vanguard by 0.35 +/- 0.12 rel and of Apex by 0.59 +/- 0.15. Against Builder it is
+  about even: +0.20 +/- 0.11 with own clans, -0.08 +/- 0.15 with the fixed clan, and one Builder team against three Auto
+  teams is at -0.09 +/- 0.13. Builder won 30% of those games, not the 60% of Plan 228 (other clans, start units and
+  `counter_build`).
+- **Not switched yet:** `hold_rich_ground=4` as the default raises the AI version to 46 and waits for David's word.
