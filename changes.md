@@ -934,7 +934,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     default. Item 295: `smart_strategy=3` (`AiAutoStrategy_GetWeightForGame`: Plan 8-fitted map-kind weights adjusted by
     `raw_resource`, `start_gold >= 225`, and `VICTORY_TYPE_ELIMINATION`), off by default since test plan 21 found no
     gain. Test plan 22 (`tools/aitest/specs/plan22`, 4 416 games: poor, standard and rich resources, start gold 150 and
-    250, against Auto, Turtle, Air and Rush) measures `hold_rich_ground` 0 and 4 and `early_repair=2`.
+    250, against Auto, Turtle, Air and Rush) measures `hold_rich_ground` 0 and 4 and `early_repair=2`. Test plan 23
+    (`tools/aitest/specs/plan23`, 1 024 games) plays the candidates against full Builder, Vanguard and Apex teams in
+    elimination games on the 144x144 maps.
   - `tools/aitest/strategy_by_map.py RESULTS...` (#193): how each strategy did on continent, mixed and island maps, by
     the strategy each team actually played (from the game logs), per game variant. Test plan 8
     (`tools/aitest/specs/plan8`) feeds it: every strategy against three Auto teams on all 24 maps, standard, rich and

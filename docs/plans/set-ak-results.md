@@ -158,3 +158,38 @@ Rules set before the run, read from "All experiments together" (rel):
 3. If both pass, `New` must also not be behind Auto; otherwise only the better one is taken.
 4. `hold_rich_ground` stays on unless `OldAuto` is ahead of Auto with `z` of 2 or more; when that is so only in one
    resource group (poor is the one to watch), it is switched off for that group after a check on new seeds.
+
+# Test Plan 23: the presets, large elimination games
+
+Plan 22 has no elimination games and no Builder team (Auto never picks Builder; Vanguard and Apex are there only when
+Auto picks them). Builder won 60% of its games in Plan 228: 144x144 maps, rich, 250 gold, elimination. Plan 23 plays the
+Plan 22 candidates in those games against the full presets (`profile`: own economy, research, phases and Commander).
+
+**Test Plan 23** (`tools/aitest/specs/plan23`, 1,024 games of 250 turns, AI version 45, run after Plan 22 is read):
+`tools\aitest\run_plan.bat tools/aitest/specs/plan23`
+
+| Part | Choice |
+|---|---|
+| Arms | `Auto` (reference), `Site` (`hold_rich_ground=4`), `Repair` (`early_repair=2`), `New` (both); one arm team against three preset teams |
+| `p23_a_vs_builder` | Builder; every team has its own clan and start units, as in the game (seeds 41, 42) |
+| `p23_b_vs_builder_ef` | Builder; every team has Axis Inc. and the Engineers Full start, as in Plan 228 (seeds 43, 44) |
+| `p23_c_vs_vanguard` | Vanguard; own clan and start units (seeds 45, 46) |
+| `p23_d_vs_apex` | Apex; own clan and start units (seeds 47, 48) |
+| Maps | the eight `ELIM144_*` maps, rich, 250 gold, elimination |
+
+With Axis Inc. Auto cannot pick Vanguard, Apex or Fast attack (they are not strategies of that clan), so only
+`p23_b` has the fixed clan.
+
+Before the run: take the arms that failed Plan 22 out of the four specs (`Auto` stays; `New` only if both others
+passed). Each arm costs 256 games. Time for all four arms: about 8 hours by the pace of Plan 228, up to 16 by four test
+games played beside Plan 22 (454 to 806 s each); with one candidate left, half of that. Change no default between the two plans: that raises the AI version, and `Auto` would
+no longer be the same reference.
+
+Rules set before the run, read from "All experiments together":
+
+1. Plan 22 decides whether an arm is good enough; Plan 23 can only stop it. A good result here does not rescue an arm
+   that failed Plan 22.
+2. An arm that passed becomes the default unless it is behind Auto with `z` of -2 or less in rel or in alive, over the
+   whole plan or against one opponent.
+3. An arm stopped only here may still become the default for games that are not elimination.
+4. The plan is small: 64 games per arm and opponent on 16 map and seed pairs. It finds large losses, not small ones.

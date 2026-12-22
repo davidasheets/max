@@ -14,6 +14,7 @@ Only results of the current AI version (src/ai_version.hpp) count. Measures:
   the first arm that is not the base). With the reference as the base: the arm's team minus the mean of the reference
   teams of the same game. Against another base (Turtle, Rush ...): the arm's game minus the reference's game with the
   same map, seed, slot and variant; "same" counts the pairs that ended exactly alike (the arm changed nothing there);
+- alive: share of games in which the team is not eliminated at the end;
 - z = difference / SE. About 1 in 20 values passes 2 by chance alone, so a single split that passes it proves little;
 - "Where it helps": the paired rel per opponent, map kind (the kind the game itself measures, from the logs), resources
   and starting gold; "z to rest" tests that group against the other groups of its line;
@@ -163,7 +164,8 @@ def split_tag(tag, spec):
 
 
 MEASURES = [("rel", "rel", "%+.3f", "%.3f"), ("assets", "assets", "%+.0f", "%.0f"), ("win", "win %", "%+.1f", "%.1f"),
-            ("lead", "pts lead %", "%+.1f", "%.1f"), ("points", "points", "%+.1f", "%.1f")]
+            ("lead", "pts lead %", "%+.1f", "%.1f"), ("points", "points", "%+.1f", "%.1f"),
+            ("alive", "alive %", "%+.1f", "%.1f")]
 
 
 def measure(final, team):
@@ -171,7 +173,8 @@ def measure(final, team):
     points = lambda t: final[t].get("team_points", 0)
     return {"rel": final[team]["asset_value"] / total, "assets": final[team]["asset_value"],
             "win": 100.0 * (team == max(final, key=lambda t: final[t]["asset_value"])),
-            "lead": 100.0 * (team == max(final, key=points)), "points": points(team)}
+            "lead": 100.0 * (team == max(final, key=points)), "points": points(team),
+            "alive": 100.0 * (not final[team].get("eliminated", 0))}
 
 
 def reference_arm(spec):

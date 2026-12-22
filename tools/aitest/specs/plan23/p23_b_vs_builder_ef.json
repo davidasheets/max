@@ -1,0 +1,30 @@
+{
+  "name": "p23_b_vs_builder_ef",
+  "_note": "as p23_a, every team with Axis Inc. and the Engineers Full start: the setup in which Builder won 60% in Plan 228",
+  "turns": 250,
+  "maps": ["ELIM144_GREEN_1.WRL", "ELIM144_GREEN_2.WRL", "ELIM144_DESERT_1.WRL", "ELIM144_DESERT_2.WRL",
+           "ELIM144_CRATER_1.WRL", "ELIM144_CRATER_2.WRL", "ELIM144_SNOW_1.WRL", "ELIM144_SNOW_2.WRL"],
+  "seeds": [43, 44],
+  "teams": 4,
+  "layout": "versus_first",
+  "team_defaults": {"clan": 8, "loadout": "tools/aitest/loadouts/Engineers_Full.json"},
+  "game": {
+    "opponent": "expert",
+    "start_gold": 250,
+    "raw_resource": 2,
+    "fuel_resource": 2,
+    "gold_resource": 2,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "elimination",
+    "victory_limit": 400,
+    "timeout": 3600
+  },
+  "arms": {
+    "BuilderEF": {"profile": "builder"},
+    "Auto": {"economy": "Balanced"},
+    "Site": {"economy": "Balanced", "switches": {"hold_rich_ground": 4}},
+    "Repair": {"economy": "Balanced", "switches": {"early_repair": 2}},
+    "New": {"economy": "Balanced", "switches": {"hold_rich_ground": 4, "early_repair": 2}}
+  }
+}

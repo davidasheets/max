@@ -237,7 +237,8 @@ teams in the same game, or against a style in the game with the same map, seed a
 opponent, map kind (as the game measured it, from the logs), resources and starting gold, and "All experiments together"
 pools the plan. Standard errors are clustered by map and seed: the four slots and the variants of one map and seed are
 not independent, so more seeds say more than more variants. About 1 in 20 values passes z = 2 by chance alone, so trust
-a single split only when it is large or comes back on new seeds. `--ai-version N` reads the results of an older version.
+a single split only when it is large or comes back on new seeds. "alive" is the share of games in which the team is not
+eliminated at the end. `--ai-version N` reads the results of an older version.
 
 ### How long it takes
 

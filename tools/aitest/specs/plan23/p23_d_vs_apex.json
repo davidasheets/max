@@ -1,0 +1,29 @@
+{
+  "name": "p23_d_vs_apex",
+  "_note": "Plan 22 candidates against three full Apex teams, own clan and start units",
+  "turns": 250,
+  "maps": ["ELIM144_GREEN_1.WRL", "ELIM144_GREEN_2.WRL", "ELIM144_DESERT_1.WRL", "ELIM144_DESERT_2.WRL",
+           "ELIM144_CRATER_1.WRL", "ELIM144_CRATER_2.WRL", "ELIM144_SNOW_1.WRL", "ELIM144_SNOW_2.WRL"],
+  "seeds": [47, 48],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 250,
+    "raw_resource": 2,
+    "fuel_resource": 2,
+    "gold_resource": 2,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "elimination",
+    "victory_limit": 400,
+    "timeout": 3600
+  },
+  "arms": {
+    "Apex": {"profile": "apex"},
+    "Auto": {"economy": "Balanced"},
+    "Site": {"economy": "Balanced", "switches": {"hold_rich_ground": 4}},
+    "Repair": {"economy": "Balanced", "switches": {"early_repair": 2}},
+    "New": {"economy": "Balanced", "switches": {"hold_rich_ground": 4, "early_repair": 2}}
+  }
+}
