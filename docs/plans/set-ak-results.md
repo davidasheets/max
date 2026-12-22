@@ -165,31 +165,39 @@ Plan 22 has no elimination games and no Builder team (Auto never picks Builder; 
 Auto picks them). Builder won 60% of its games in Plan 228: 144x144 maps, rich, 250 gold, elimination. Plan 23 plays the
 Plan 22 candidates in those games against the full presets (`profile`: own economy, research, phases and Commander).
 
-**Test Plan 23** (`tools/aitest/specs/plan23`, 1,024 games of 250 turns, AI version 45, run after Plan 22 is read):
+**Test Plan 23** (`tools/aitest/specs/plan23`, 1,280 games of 250 turns, AI version 45, run after Plan 22):
 `tools\aitest\run_plan.bat tools/aitest/specs/plan23`
 
 | Part | Choice |
 |---|---|
-| Arms | `Auto` (reference), `Site` (`hold_rich_ground=4`), `Repair` (`early_repair=2`), `New` (both); one arm team against three preset teams |
+| Arms | `Auto` (reference), `Site` (`hold_rich_ground=4`), `Repair` (`early_repair=2`), `New` (both); one arm team against three preset teams (a to d) |
 | `p23_a_vs_builder` | Builder; every team has its own clan and start units, as in the game (seeds 41, 42) |
 | `p23_b_vs_builder_ef` | Builder; every team has Axis Inc. and the Engineers Full start, as in Plan 228 (seeds 43, 44) |
 | `p23_c_vs_vanguard` | Vanguard; own clan and start units (seeds 45, 46) |
 | `p23_d_vs_apex` | Apex; own clan and start units (seeds 47, 48) |
+| `p23_e_builder_vs_auto` | the other way round: one Builder team without (`Builder`) and with `early_repair=2` (`BuilderRepair`) against three Auto teams; own clan and start units (seeds 49 to 52, 128 games per arm) |
 | Maps | the eight `ELIM144_*` maps, rich, 250 gold, elimination |
 
 With Axis Inc. Auto cannot pick Vanguard, Apex or Fast attack (they are not strategies of that clan), so only
 `p23_b` has the fixed clan.
 
-Before the run: take the arms that failed Plan 22 out of the four specs (`Auto` stays; `New` only if both others
-passed). Each arm costs 256 games. Time for all four arms: about 8 hours by the pace of Plan 228, up to 16 by four test
-games played beside Plan 22 (454 to 806 s each); with one candidate left, half of that. Change no default between the two plans: that raises the AI version, and `Auto` would
-no longer be the same reference.
+`hold_rich_ground=4` is not in part e: it changed nothing in nine pairs of Builder games before the plan (five maps at
+150 turns, four of them again at 250 turns, the same assets for every team). Builder seldom meets the conditions of a
+rich claim (two ground turrets, a heavy vehicle factory, no mine waiting).
 
-Rules set before the run, read from "All experiments together":
+All arms are played whatever Plan 22 says, so the plan can start as soon as Plan 22 has finished. Each arm of parts
+a to d is 64 games. Time: about 10 hours by the pace of Plan 228, up to 20 by four test games played beside Plan 22 (454 to 806 s
+each). Change no default before both plans are played: that raises the AI version, and `Auto` would no longer be the same
+reference.
 
-1. Plan 22 decides whether an arm is good enough; Plan 23 can only stop it. A good result here does not rescue an arm
-   that failed Plan 22.
-2. An arm that passed becomes the default unless it is behind Auto with `z` of -2 or less in rel or in alive, over the
-   whole plan or against one opponent.
-3. An arm stopped only here may still become the default for games that are not elimination.
-4. The plan is small: 64 games per arm and opponent on 16 map and seed pairs. It finds large losses, not small ones.
+Rules set before the run. Parts a to d (does it help Auto) are read from "All experiments together", part e (does it
+help Builder) from its own table, "Paired with Builder". "Ahead" and "behind" are `z` of 2 or more and -2 or less in
+rel or alive.
+
+1. An arm that passed Plan 22 and is not behind here, over parts a to d or against one opponent, becomes the default.
+2. An arm that passed Plan 22 but is behind here becomes the default only for games that are not elimination.
+3. An arm that failed Plan 22 but is ahead here, over parts a to d, against one opponent or in part e, is not dropped: it
+   is played again on new seeds, only in the setup where it won. With many arms, opponents and measures a few pass `z` 2
+   by chance. When it is ahead again it is switched on for that case only (for example Builder, or elimination games).
+4. If `BuilderRepair` is behind, `early_repair` stays off for Builder, also when it becomes the default for the others.
+5. The plan is small: 64 games per arm and part on 16 map and seed pairs (part e 128 on 32). It finds large effects, not small ones.

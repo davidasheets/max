@@ -1,0 +1,28 @@
+{
+  "name": "p23_e_builder_vs_auto",
+  "_note": "Does early_repair=2 help Builder itself (hold_rich_ground=4 never changed a Builder game): one full Builder team against three Auto teams, own clan and start units",
+  "turns": 250,
+  "maps": ["ELIM144_GREEN_1.WRL", "ELIM144_GREEN_2.WRL", "ELIM144_DESERT_1.WRL", "ELIM144_DESERT_2.WRL",
+           "ELIM144_CRATER_1.WRL", "ELIM144_CRATER_2.WRL", "ELIM144_SNOW_1.WRL", "ELIM144_SNOW_2.WRL"],
+  "seeds": [49, 50, 51, 52],
+  "teams": 4,
+  "layout": "versus_first",
+  "game": {
+    "opponent": "expert",
+    "start_gold": 250,
+    "raw_resource": 2,
+    "fuel_resource": 2,
+    "gold_resource": 2,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "elimination",
+    "victory_limit": 400,
+    "timeout": 3600
+  },
+  "reference": "Builder",
+  "arms": {
+    "Auto": {"economy": "Balanced"},
+    "Builder": {"profile": "builder"},
+    "BuilderRepair": {"profile": "builder", "switches": {"early_repair": 2}}
+  }
+}

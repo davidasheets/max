@@ -42,7 +42,8 @@ Layouts:
   slots than arms), and each map and seed is played once per rotation, so every arm starts from every slot. Best for
   comparing arms against each other in the same games (paired comparison).
 - "versus_first": the first arm is the base; every other arm plays one game per map, seed and slot against base teams
-  in all other slots. Best for "is this change better than the base" questions.
+  in all other slots. Best for "is this change better than the base" questions. "reference": the arm plan_report.py
+  compares the others with (default: Auto if it is an arm).
 
 Game variants: "variants": {"today": {}, "original": {"rules": {"original_game": 1}}} plays every game once per variant,
 with the variant's game settings over those of "game" ("rules" is an object of game settings of the rules, e.g.

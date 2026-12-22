@@ -10,8 +10,8 @@ Only results of the current AI version (src/ai_version.hpp) count. Measures:
 - versus_first experiments: "vs base" is the arm's final rel minus that of the base teams in the same games; rotate
   experiments compare every arm with the mean (1.00);
 - SE: standard error clustered by map and seed (the slots and variants of one map and seed are not independent games);
-- "Paired with <arm>" (versus_first): what an arm does better than the reference, Auto when it is one of the arms (else
-  the first arm that is not the base). With the reference as the base: the arm's team minus the mean of the reference
+- "Paired with <arm>" (versus_first): what an arm does better than the reference: "reference" of the spec, else Auto when
+  it is one of the arms, else the first arm that is not the base. With the reference as the base: the arm's team minus the mean of the reference
   teams of the same game. Against another base (Turtle, Rush ...): the arm's game minus the reference's game with the
   same map, seed, slot and variant; "same" counts the pairs that ended exactly alike (the arm changed nothing there);
 - alive: share of games in which the team is not eliminated at the end;
@@ -181,6 +181,8 @@ def reference_arm(spec):
     arms = [a.replace(" ", "_") for a in spec.get("arms", {})]
     if spec.get("layout") != "versus_first" or len(arms) < 2:
         return None
+    if spec.get("reference"):
+        return spec["reference"].replace(" ", "_")
     return "Auto" if "Auto" in arms else arms[1] if len(arms) > 2 else arms[0]
 
 
@@ -438,9 +440,11 @@ def main():
             out.append("Same game, same result: %d copies the same, %d differ.\n" % (same, differ))
             out += ["    " + line for line in lines if line.startswith("DIFFERS")][:20] + [""]
 
-    if len(paired) > 1 and len({reference for reference, _ in paired}) == 1:
-        out.append("## All experiments together\n")
-        report_paired([row for _, rows in paired for row in rows], paired[0][0], out)
+    for reference in dict.fromkeys(name for name, _ in paired):  # arms are pooled only over the same reference
+        same_reference = [rows for name, rows in paired if name == reference]
+        if len(same_reference) > 1:
+            out.append("## All experiments together\n")
+            report_paired([row for rows in same_reference for row in rows], reference, out)
 
     path = args.out or os.path.join(HERE, "results", plan_name + "-report.md")
     with open(path, "w") as f:
