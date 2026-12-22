@@ -440,8 +440,12 @@ bool AiFortress_TakeRisk(uint16_t team, int32_t value) {
     return true;
 }
 
+bool AiFortress_IsSiegeArmy(uint16_t team) {
+    return Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_SIEGE_ARMY, 0) != 0 && AiFortress_Teams[team].is_fortress;
+}
+
 int32_t AiFortress_GetUnitWeight(uint16_t team, ResourceID unit_type) {
-    if (Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_SIEGE_ARMY, 0) == 0 || !AiFortress_Teams[team].is_fortress) {
+    if (!AiFortress_IsSiegeArmy(team)) {
         return 100;
     }
 

@@ -50,6 +50,7 @@
 #include "airesearch.hpp"
 #include "aistyle.hpp"
 #include "aitargeting.hpp"
+#include "autoplayduel.hpp"
 #include "autoplayvision.hpp"
 #include "autounits.hpp"
 #include "cargo.hpp"
@@ -210,6 +211,12 @@ struct AutoplayConfig {
     int32_t dump_turn{0};
     std::string dump_file;
     bool player_load{false};
+    /* a loaded game becomes a game of 1 against 1, see AutoplayDuel_Build(): the team whose base both get, the team
+     * that gets it turned, and the team whose army both get; duel_from -1: no
+     */
+    int32_t duel_from{-1};
+    int32_t duel_to{-1};
+    int32_t duel_army{-1};
 };
 
 AutoplayConfig Autoplay_Config;
@@ -994,6 +1001,19 @@ void Autoplay_LoadConfig(const std::string& path) {
     config.dump_file = data.value("dump_file", std::string());
     config.player_load = data.value("player_load", false);
     config.stop_turn = config.turns;
+
+    if (data.contains("duel")) {
+        const json& duel = data["duel"];
+
+        if (!duel.is_object() || config.load.empty()) {
+            Autoplay_Fail("duel must be an object, in a game that loads a save");
+        }
+
+        config.duel_from = duel.value("from", 0);
+        config.duel_to = duel.value("to", 1);
+        config.duel_army = duel.value("army", -1);
+    }
+
     config.early_stop_lead = data.value("early_stop_lead", config.early_stop_lead);
     config.early_stop_turns = std::max(1, data.value("early_stop_turns", config.early_stop_turns));
     config.eliminate_units = std::max(0, data.value("eliminate_units", config.eliminate_units));
@@ -2853,6 +2873,11 @@ void Autoplay_AfterLoad() {
     /* the save brings its own timer, end turn time and display settings */
     Autoplay_ApplyViewSettings();
 
+    if (config.duel_from >= 0 && !AutoplayDuel_Build(static_cast<uint16_t>(config.duel_from),
+                                                     static_cast<uint16_t>(config.duel_to), config.duel_army)) {
+        Autoplay_Fail("duel: a team is missing in the save " + config.load);
+    }
+
     /* the teams of the save: up to the last one that plays, the config entries are for the teams in the order of the
      * save (red first), the other teams are played with what the save says
      */
@@ -3064,7 +3089,11 @@ void Autoplay_AtTurnStartSave(bool is_loaded) {
 
     done_turn = turn;
 
-    if (!is_loaded && turn == Autoplay_Config.save_turn && !Autoplay_Config.save_file.empty()) {
+    /* a duel can be saved right after it was made (save_turn -1) */
+    const bool is_save_due =
+        is_loaded ? Autoplay_Config.duel_from >= 0 && Autoplay_Config.save_turn < 0 : turn == Autoplay_Config.save_turn;
+
+    if (is_save_due && !Autoplay_Config.save_file.empty()) {
         /* a deterministic save (safe_save): the game goes on with the random numbers a load of it starts with */
         ResourceManager_GetSettings()->SetNumericValue("safe_save", 1);
         SaveLoadMenu_Save(Autoplay_Config.save_file.c_str(), "Round trip", false, false, true);

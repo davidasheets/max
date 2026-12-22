@@ -51,6 +51,7 @@
 #include "taskhabitatassistant.hpp"
 #include "taskpowerassistant.hpp"
 #include "taskradarassistant.hpp"
+#include "taskraid.hpp"
 #include "taskremoverubble.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
@@ -1673,7 +1674,12 @@ bool TaskManageBuildings::PlanNextBuildJob() {
                 case AI_STRATEGY_APEX:
                 case AI_STRATEGY_SOVEREIGN:
                 case AI_STRATEGY_BUILDER: {
-                    if (CreateBuildings(total_unit_count, LIGHTPLT, TASK_PRIORITY_BUILDING_EXPANSION)) {
+                    /* the siege units against a fortress come from heavy vehicle plants (test switch siege_army): with
+                     * light ones only, the factories stood idle when the scouts were capped
+                     */
+                    const ResourceID factory_type = AiFortress_IsSiegeArmy(m_team) ? LANDPLT : LIGHTPLT;
+
+                    if (CreateBuildings(total_unit_count, factory_type, TASK_PRIORITY_BUILDING_EXPANSION)) {
                         return true;
                     }
                 } break;

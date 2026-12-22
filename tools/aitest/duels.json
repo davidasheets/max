@@ -1,0 +1,16 @@
+{
+  "_note": "David's base against itself, in opposite corners (make_duel.py). army: the computer player who stood in that corner",
+  "saves_dir": "D:/Games/max-port-dev",
+  "duels": [
+    {"name": "g70", "file": "save12.dta", "from": 0, "to": 1, "army": 2,
+     "map_files": ["maps/RANDOM_GREEN_7458.WRL", "maps/RANDOM_GREEN_7458.json"]},
+    {"name": "g102", "file": "save13.dta", "from": 0, "to": 1, "army": 2,
+     "map_files": ["maps/RANDOM_GREEN_7458.WRL", "maps/RANDOM_GREEN_7458.json"]},
+    {"name": "g123", "file": "save14.dta", "from": 0, "to": 1, "army": 2,
+     "map_files": ["maps/RANDOM_GREEN_7458.WRL", "maps/RANDOM_GREEN_7458.json"]},
+    {"name": "d80", "file": "save4.dta", "from": 0, "to": 1, "army": 2,
+     "map_files": ["maps/RANDOM_DESERT_87095.WRL", "maps/RANDOM_DESERT_87095.json"]},
+    {"name": "d111", "file": "save5.dta", "from": 0, "to": 1, "army": 2,
+     "map_files": ["maps/RANDOM_DESERT_87095.WRL", "maps/RANDOM_DESERT_87095.json"]}
+  ]
+}

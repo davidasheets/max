@@ -99,6 +99,8 @@ void AiFortress_BeginTurn(uint16_t team);
 /* D: percent on the weight of a unit type, 100 without a fortress */
 [[nodiscard]] int32_t AiFortress_GetUnitWeight(uint16_t team, ResourceID unit_type);
 /* D: the team has enough units of the type for now */
+/* the team builds an army against a fortress (test switch siege_army) */
+[[nodiscard]] bool AiFortress_IsSiegeArmy(uint16_t team);
 [[nodiscard]] bool AiFortress_IsUnitCapped(uint16_t team, ResourceID unit_type);
 /* D: percent on the research weight of a topic, 100 without a fortress */
 [[nodiscard]] int32_t AiFortress_GetResearchWeight(uint16_t team, int32_t research_topic);

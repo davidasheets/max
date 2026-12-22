@@ -115,6 +115,9 @@ def report(spec, name, version, clustered, z_text, fmt):
     for mode in modes:
         rows = [[arm] + row(arm, None, mode) for arm in [reference] + arms if pairs(arm, None, mode)]
         out += ["### %s: %s\n" % (name, mode)] + table(["arm"], rows)
+    if len(modes) > 1:
+        out += ["### %s: all saves and modes\n" % name] + table(["arm"], [
+            [arm] + row(arm) for arm in [reference] + arms if pairs(arm)])
     out += ["### By save\n"] + table(["arm", "save"], [
         [arm, save] + row(arm, save) for arm in arms for save in saves if pairs(arm, save)])
     out += ["### What the options did (per game)\n", "| arm | " + " | ".join(EVENTS) + " |",

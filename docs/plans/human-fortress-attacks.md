@@ -216,3 +216,67 @@ one. (The metrics count these four types as one, so a shift from tanks to launch
 3. B, C and E rest until 1 shows an army that can win an exchange.
 4. Then a new plan from b2-b4 with more turns (30 to 50 are short for a new army), with the damage to David's team over
    all saves as the one main measure.
+
+## 1 against 1 games ("duels", 2026-12-22)
+
+David's idea: two players only, each with a base like his, in opposite corners. No other computer player is there to
+draw the attacks, which took nearly all raids of Plan 24.
+
+`tools/aitest/make_duel.py` makes the saves from his (list in `duels.json`; the game key `duel`, `src/autoplayduel.cpp`).
+His base stays, all other teams go, and the opposite corner gets his base turned by 180 degrees: buildings, units, cargo,
+upgrades, research, credits and the resources in the ground. Both sides also get the army of the computer player who
+stood in that corner, and both know the buildings of the other base. Where his paving meets water on the other side a
+water platform carries it. The saves are private and stay in `localtest/duels`.
+
+| Save | Map | Turn | From | Placed on the other side | Left out | Army of both sides together |
+|---|---|---:|---|---:|---:|---:|
+| g70 | RANDOM_GREEN_7458 | 70 | save12 | 481 | 9 | 14 |
+| g102 | RANDOM_GREEN_7458 | 102 | save13 | 1013 | 16 | 64 |
+| g123 | RANDOM_GREEN_7458 | 123 | save14 | 1425 | 26 | 112 |
+| d80 | RANDOM_DESERT_87095 | 80 | save4 | 361 | 6 | 40 |
+| d111 | RANDOM_DESERT_87095 | 111 | save5 | 686 | 10 | 54 |
+
+### D fixed
+
+Missile launchers, artillery and tanks come from heavy vehicle plants only. The Builder strategy expands with light
+vehicle plants (g123 after 40 turns: 36 light, 2 heavy), and those had nothing to build once the scouts were capped. With
+`siege_army` it now expands with heavy plants while it faces a fortress (`AiFortress_IsSiegeArmy`). In the same game: 24
+heavy plants, 77 instead of 15 tanks, artillery, rocket and missile launchers, factories idle 17% instead of 26% of
+their turns. Without the switch nothing changes.
+
+### Trial (70 turns, the other side stands still, saves g70, g102, d80, d111)
+
+Too few games to decide anything, they only chose the arms of Plan 25. z against `Off` with the same save and seed.
+
+| Arm | Pairs | Damage | K/L | Towers destroyed | Buildings lost by the target |
+|---|---:|---:|---:|---:|---:|
+| Off (Builder) | 12 | 708 | 0.93 | 4.2 | 45 |
+| A `raid_exposed` | 12 | 869 (z +1.3) | 0.96 | 6.2 | 54 |
+| D `siege_army`, fixed | 12 | 630 (z -1.4) | 1.32 | 2.8 | 41 |
+| Air style | 12 | 946 (z +1.6) | 1.22 | 10.0 | 62 |
+| Vanguard | 12 | 737 (z +0.4) | 1.14 | 3.3 | 43 |
+| `attack_margin` 0 / 200, `attack_gather` 0 | 6 each | 854 / 759 / 709 (z up to +1.0) | 0.93 to 0.99 | 4.3 to 5.7 | 49 to 55 |
+| E `risk_budget=3` | 4 | 770 (z +0.9) | 1.05 | 4.5 | 51 |
+| Apex | 4 | 686 (z -0.9) | 0.98 | 4.0 | 38 |
+| Rush style | 4 | 466 (z -5.5) | 1.30 | 0.5 | 29 |
+
+- **Knowing where the base is matters most.** In the first duels neither side had seen the other: the computer player did
+  almost nothing in 12 turns. With the buildings known it has an attack under way in every turn, without any option.
+- B does nothing here: it only strikes towers that creep forward. E with 10 turns of patience changed nothing in 40 turns.
+
+## Test Plan 25 (ready)
+
+`tools\aitest\run_plan.bat tools/aitest/specs/plan25`: 280 games of 70 turns, the five duels, 4 seeds, `still` and
+`played` (the other side is a plain Builder). Arms: `Off`, `A_raid`, `D_army` (fixed), `E_risk3`, `AD`, and the `Air` and
+`Vanguard` players for comparison.
+
+Rules, set before the run. The table "all saves and modes" decides (40 pairs per arm):
+
+1. An option **helps** when its damage is at least 15% above `Off` with z of +2.4 or more (six arms are compared), its K/L
+   is at most 10% below `Off` and its assets are at least 95% of `Off`. It then goes to a confirming plan from the normal
+   saves with four teams; it does not become a default from duels alone.
+2. Damage below `Off` with z of -2 or less: the option is dropped.
+3. `AD` counts only when it does more damage than both A and D.
+4. If `Air` passes rule 1 and no option does, the next step is more bombers for the Builder against a fortress, not more
+   courage.
+5. Single saves and modes are read for the reasons, they decide nothing.

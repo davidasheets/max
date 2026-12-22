@@ -49,6 +49,9 @@ void Elimination_InitOff();
 /// A game saved before the rule existed: the rule takes its default (off) and a custom game can change it.
 void Elimination_InitDefaults();
 
+/* Removes every unit of a team at once, without explosions; the team type stays. */
+void Elimination_DestroyTeam(uint16_t team);
+
 /* Called once at the end of every game turn. */
 void Elimination_EndTurn();
 

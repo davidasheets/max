@@ -162,7 +162,7 @@ static void Elimination_CountUnits(SmartList<UnitInfo>& list, uint16_t team, int
  * unit killed in combat gets: explosions are animated by orders that are processed turn after turn, and the end of the
  * game turn would have to wait for them.
  */
-static void Elimination_DestroyTeam(uint16_t team) {
+void Elimination_DestroyTeam(uint16_t team) {
     std::vector<SmartPointer<UnitInfo>> doomed;
 
     SmartList<UnitInfo>* const lists[] = {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits,

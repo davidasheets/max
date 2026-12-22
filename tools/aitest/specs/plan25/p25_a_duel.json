@@ -1,0 +1,113 @@
+{
+  "name": "p25_a_duel",
+  "_note": "1 against 1: David's base from five saves against the same base in the opposite corner (make_duel.py, duels.json), both with the same army and knowing where the other base is. Which options push the computer player into the other base, with the fixed option D (docs/plans/human-fortress-attacks.md)",
+  "saves_dir": "D:/Games/max-dev/localtest/duels",
+  "map_files": [
+    "RANDOM_GREEN_7458.WRL",
+    "RANDOM_GREEN_7458.json",
+    "RANDOM_DESERT_87095.WRL",
+    "RANDOM_DESERT_87095.json"
+  ],
+  "saves": [
+    {
+      "name": "g70",
+      "file": "duel_g70.dta",
+      "turns": 70
+    },
+    {
+      "name": "g102",
+      "file": "duel_g102.dta",
+      "turns": 70
+    },
+    {
+      "name": "g123",
+      "file": "duel_g123.dta",
+      "turns": 70
+    },
+    {
+      "name": "d80",
+      "file": "duel_d80.dta",
+      "turns": 70
+    },
+    {
+      "name": "d111",
+      "file": "duel_d111.dta",
+      "turns": 70
+    }
+  ],
+  "seeds": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "teams": 2,
+  "target": 0,
+  "modes": {
+    "still": {
+      "human": {
+        "auto": [],
+        "areas": false,
+        "follow": false,
+        "wear": false
+      }
+    },
+    "played": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1
+      }
+    }
+  },
+  "game": {
+    "player_load": false,
+    "timeout": 3600
+  },
+  "reference": "Off",
+  "arms": {
+    "Off": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1
+      }
+    },
+    "A_raid": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "raid_exposed": 1
+      }
+    },
+    "D_army": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "siege_army": 1
+      }
+    },
+    "E_risk3": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "risk_budget": 3
+      }
+    },
+    "AD": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "raid_exposed": 1,
+        "siege_army": 1
+      }
+    },
+    "Air": {
+      "style": "air"
+    },
+    "Vanguard": {
+      "profile": "vanguard",
+      "switches": {
+        "counter_build": 1
+      }
+    }
+  }
+}

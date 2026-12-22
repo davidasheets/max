@@ -290,6 +290,7 @@ Copy `specs/example.json` and change it:
 | `roundtrip` | `{"games": N, "save_turn": T}`: the plan plays N of the experiment's games as save and load round trips (`roundtrip_plan.py`) instead of playing them once. |
 | `saves` | Several save files: `[{"name": "b2", "file": "save12.dta", "turns": 40}, ...]` plays every arm from every save, seed and mode; all computer teams of a save play the arm. With it: `saves_dir` (the folder of the files, or the environment variable `AITEST_SAVES`), `map_files` (the save's map when it is not one of the original planets; copied to every game), `target` (the team the arms play against, 0 = red) and `modes` (`{"still": {"human": {"auto": []}}, "played": {}}`: nobody or a computer player plays the target). `saves_report.py SPEC` compares the arms by the damage done to the target; `plan_report.py` includes it. Example: `specs/plan24`. |
 | `load` | A save file (`.dta`) to start from instead of a new map. Its human teams become computer players, the arms apply to the teams of the save in order, and `maps` and the world settings are ignored. |
+| `duel` | With `load`: `{"from": 0, "to": 1, "army": 2}` makes a game of 1 against 1 out of the save. Team `from` keeps its base, team `to` gets the same base turned by 180 degrees in the opposite corner, the other teams are removed, and both get the army of the team `army` (leave it out for none). With `save_turn` -1 the result is saved at once to `save_file`; `make_duel.py` does this for the list in `duels.json`. |
 
 ### Keys inside `game`
 

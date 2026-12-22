@@ -243,6 +243,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/aistealth.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/autoplay.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/airescout.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/autoplayduel.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/autoplayvision.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/behaviordefaults.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/airesearch.cpp
