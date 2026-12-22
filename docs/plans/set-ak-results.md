@@ -159,6 +159,24 @@ Rules set before the run, read from "All experiments together" (rel):
 4. `hold_rich_ground` stays on unless `OldAuto` is ahead of Auto with `z` of 2 or more; when that is so only in one
    resource group (poor is the one to watch), it is switched off for that group after a check on new seeds.
 
+## Results of Test Plan 22 (played 2026-12-21 to 22, 4,416 games, none failed)
+
+Difference to Auto over all four opponents, 960 games per arm (`z` in brackets):
+
+| Arm | rel | assets | win % | Rule | Outcome |
+|---|---|---|---|---|---|
+| `Site` | +0.002 (+0.8) | +0 (+0.1) | -0.4 (-1.2) | 1 | **passes**: not worse, lowest group `z` -0.8 (mixed maps) |
+| `Repair` | -0.000 (-0.0) | -9 (-0.4) | -0.8 (-0.9) | 2 | **fails**: needed `z` 2; best group is poor, +0.020 (+1.8) |
+| `New` | +0.001 (+0.1) | -10 (-0.4) | -0.3 (-0.4) | 3 | does not apply, `Repair` failed |
+| `OldAuto` | -0.030 (-1.6) | -181 (-4.0) | -4.5 (-3.3) | 4 | `hold_rich_ground` **stays on**, also on poor maps (-0.034, -1.2) |
+
+- `Site` seldom changes a game: 502 of the 576 games against Turtle, Air and Rush ended the same as with Auto.
+- The gain of `hold_rich_ground` in rel is smaller than in Plan 21 (0.130 there), on other maps and with other
+  opponents. Assets and wins still show it clearly.
+- Against Auto, `Repair` and `New` survive a little less often (-1.5 and -1.4 points, both `z` -2.0).
+- **Nothing is switched yet.** The default changes only after Plan 23, by its rules 1 to 3: `Site` as a candidate that
+  passed, `Repair` and `New` as arms that failed and could still be rescued.
+
 # Test Plan 23: the presets, large elimination games
 
 Plan 22 has no elimination games and no Builder team (Auto never picks Builder; Vanguard and Apex are there only when
