@@ -30,6 +30,7 @@
 #include "aidifficulty.hpp"
 #include "aieconomy.hpp"
 #include "aiexchange.hpp"
+#include "aifortress.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "attack_census.hpp"
@@ -40,6 +41,7 @@
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "task_manager.hpp"
+#include "taskraid.hpp"
 #include "taskrepair.hpp"
 #include "tasktransport.hpp"
 #include "unit.hpp"
@@ -910,9 +912,13 @@ bool TaskAttack::MoveCombatUnit(Task* task, UnitInfo* unit) {
                         return false;
                     }
 
-                    if (projected_damage < unit->hits) {
+                    if (projected_damage < unit->hits * GetFireShare(unit)) {
                         SmartPointer<TaskMove> move_task(
-                            new (std::nothrow) TaskMove(unit, task, 0, CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE, site,
+                            new (std::nothrow) TaskMove(unit, task, 0,
+                                                        projected_damage < unit->hits
+                                                            ? CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE
+                                                            : CAUTION_LEVEL_NONE,
+                                                        site,
                                                         &TaskTransport_MoveFinishedCallback));
 
                         TaskManager.AppendTask(*move_task);
@@ -1534,12 +1540,240 @@ void TaskAttack::UpdateReconUnit() {
     }
 }
 
+/* The group decides as one (test switch group_decision, or risk_budget while the team takes risks) */
+bool TaskAttack::IsGroupDeciding() const {
+    return Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_GROUP_DECISION, 0) != 0 || AiFortress_IsRiskActive(m_team);
+}
+
+/* the armed units of the attack with ammunition within \p distance of the site */
+std::vector<AiForceEntry> TaskAttack::GetForceNear(Point site, int32_t distance, int32_t* armed_count) {
+    std::vector<AiForceEntry> result;
+
+    *armed_count = 0;
+
+    for (auto it = secondary_targets.Begin(), it_end = secondary_targets.End(); it != it_end; ++it) {
+        for (auto it2 = (*it).GetUnits().Begin(), it2_end = (*it).GetUnits().End(); it2 != it2_end; ++it2) {
+            if ((*it2).hits > 0 && (*it2).ammo > 0 &&
+                Access_GetSquaredDistance(it2->Get(), site) <= distance * distance) {
+                const AiUnitCombatStats stats = AiPlayer_FillUnitCombatStats(it2->Get());
+
+                if (stats.attack > 0 && stats.shots > 0) {
+                    AiEnemyModel_MergeForceEntry(result, stats, 1.0f);
+                    ++*armed_count;
+                }
+            }
+        }
+    }
+
+    return result;
+}
+
+/* the exchange of the force against the known defense around the target, and what the group asks for */
+float TaskAttack::GetTargetExchange(const std::vector<AiForceEntry>& force, const SpottedUnit& target, float* required,
+                                    bool is_risk, bool is_going) const {
+    static constexpr int32_t defense_distance{8};
+    const AiEnemyModel& model = AiPlayer_Teams[m_team].GetEnemyModel();
+    const Point position = target.GetLastPosition();
+
+    *required = AiFortress_GetRequiredExchange(
+        model.GetLocalIntelConfidence(position.x, position.y, defense_distance), is_risk, is_going);
+
+    return AiExchange_Value(force, model.GetDefenseNear(position.x, position.y, defense_distance));
+}
+
+/* Goes in or waits, once a turn and target. The group are the units within 12 squares of the leader; it goes in when
+ * it is at least 3 armed units, half of those the attack has, and the exchange is good enough. A group that went in
+ * goes on until the exchange is clearly worse.
+ */
+void TaskAttack::DecideGroup() {
+    static constexpr int32_t group_distance{12};
+
+    SpottedUnit* const target = kill_unit_task ? kill_unit_task->GetSpottedUnit() : nullptr;
+
+    if (!target || !leader || !IsGroupDeciding()) {
+        is_decision_go = false;
+        is_committed = false;
+        decision_turn = -1;
+
+        return;
+    }
+
+    if (decision_turn == GameManager_TurnCounter && decision_target == target->GetUnitId()) {
+        return;
+    }
+
+    const bool is_going = is_committed && decision_target == target->GetUnitId();
+    const bool is_risk = AiFortress_IsRiskActive(m_team);
+    int32_t armed_near = 0;
+    int32_t armed_all = 0;
+    float required = 0.0f;
+
+    decision_turn = GameManager_TurnCounter;
+    decision_target = target->GetUnitId();
+    is_decision_go = false;
+
+    const std::vector<AiForceEntry> force =
+        GetForceNear(Point(leader->grid_x, leader->grid_y), group_distance, &armed_near);
+
+    (void)GetForceNear(Point(leader->grid_x, leader->grid_y), ResourceManager_MapSize.x + ResourceManager_MapSize.y,
+                       &armed_all);
+
+    if (armed_near >= 3) {
+        const float exchange = GetTargetExchange(force, *target, &required, false, is_going);
+
+        if (exchange >= required) {
+            /* without the switch of the group decision only the risks of the budget are taken here */
+            is_decision_go = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_GROUP_DECISION, 0) != 0 || is_risk;
+
+        } else if (is_risk) {
+            (void)GetTargetExchange(force, *target, &required, true, is_going);
+
+            if (exchange >= required) {
+                if (risk_turn != GameManager_TurnCounter) {
+                    risk_turn = GameManager_TurnCounter;
+                    is_risk_taken = AiFortress_TakeRisk(m_team, GetUnitValue());
+                }
+
+                is_decision_go = is_risk_taken;
+            }
+        }
+
+        AILOG(log, "Group decision of {} units: exchange {:.2f}, needed {:.2f}, {}.", armed_near, exchange, required,
+              is_decision_go ? "go" : "wait");
+
+        Autoplay_RecordFortress(m_team, is_decision_go ? AUTOPLAY_FORTRESS_GROUP_GO : AUTOPLAY_FORTRESS_GROUP_WAIT);
+    }
+
+    is_committed = is_decision_go && armed_near * 2 >= armed_all;
+}
+
+bool TaskAttack::IsUnitCommitted(UnitInfo* unit) {
+    static constexpr int32_t group_distance{12};
+
+    if (!IsGroupDeciding()) {
+        return false;
+    }
+
+    DecideGroup();
+
+    return is_committed && leader && unit->ammo > 0 &&
+           unit->hits * 3 >= unit->GetBaseValues()->GetAttribute(ATTRIB_HITS) &&
+           Access_GetSquaredDistance(unit, Point(leader->grid_x, leader->grid_y)) <= group_distance * group_distance;
+}
+
+/* The damage of a square counts the fire of every enemy on one unit: the units of a group that goes in share it. 1 for
+ * a unit on its own.
+ */
+int32_t TaskAttack::GetFireShare(UnitInfo* unit) {
+    static constexpr int32_t share_distance{8};
+    static constexpr int32_t share_max{8};
+    int32_t result = 1;
+
+    if (IsUnitCommitted(unit)) {
+        (void)GetForceNear(Point(unit->grid_x, unit->grid_y), share_distance, &result);
+    }
+
+    return std::clamp(result, 1, share_max);
+}
+
+/* With the group decision a leader that found no safe square nearer to the target, but does not reach it from where it
+ * is, stands in front of the defense: that is no reached attack zone.
+ */
+bool TaskAttack::IsLeaderStuck(UnitInfo* unit) {
+    if (!IsGroupDeciding() || !kill_unit_task || !kill_unit_task->GetSpottedUnit()) {
+        return false;
+    }
+
+    const int32_t reach = 1 + std::max(unit->GetBaseValues()->GetAttribute(ATTRIB_RANGE),
+                                       unit->GetBaseValues()->GetAttribute(ATTRIB_SCAN));
+
+    return Access_GetSquaredDistance(unit, kill_unit_task->GetSpottedUnit()->GetLastPosition()) > reach * reach;
+}
+
+/* The group keeps its target for the turn. At the first choice of a turn it keeps the last target while the exchange
+ * there is good, else it takes the one with the best exchange among its targets. Returns false when the switch is off:
+ * the target is chosen as before.
+ */
+bool TaskAttack::ChooseGroupTarget(TaskKillUnit* previous) {
+    if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_GROUP_DECISION, 0) == 0) {
+        return false;
+    }
+
+    SmartPointer<TaskKillUnit> best;
+
+    for (auto it = secondary_targets.Begin(), it_end = secondary_targets.End(); it != it_end; ++it) {
+        if (it->Get() == previous && (*it).GetSpottedUnit()) {
+            best = previous;
+        }
+    }
+
+    if ((!best || target_turn != GameManager_TurnCounter) && leader) {
+        int32_t armed_count = 0;
+        const std::vector<AiForceEntry> force = GetForceNear(Point(leader->grid_x, leader->grid_y), 12, &armed_count);
+        float best_rating = 0.0f;
+        float required = 1.0f;
+
+        target_turn = GameManager_TurnCounter;
+
+        if (armed_count >= 3) {
+            if (best) {
+                best_rating = GetTargetExchange(force, *best->GetSpottedUnit(), &required, false, is_committed);
+                best_rating /= required;
+            }
+
+            if (best_rating < 1.0f) {
+                for (auto it = secondary_targets.Begin(), it_end = secondary_targets.End(); it != it_end; ++it) {
+                    if (it->Get() == previous || !(*it).GetSpottedUnit()) {
+                        continue;
+                    }
+
+                    float rating = GetTargetExchange(force, *(*it).GetSpottedUnit(), &required, false, false);
+
+                    rating /= required;
+
+                    /* a change of the target has to be worth the way */
+                    if (!best || rating > best_rating * 1.25f) {
+                        best = it->Get();
+                        best_rating = rating;
+                    }
+                }
+            }
+        }
+    }
+
+    if (!best) {
+        best = secondary_targets[0];
+    }
+
+    if (secondary_targets[0].GetId() != best->GetId()) {
+        secondary_targets.Remove(*best);
+        secondary_targets.PushFront(*best);
+    }
+
+    kill_unit_task = best;
+
+    if (best.Get() != previous) {
+        recon_hold_start_turn = -1;
+        attack_zone_reached = false;
+
+        if (previous) {
+            Autoplay_RecordFortress(m_team, AUTOPLAY_FORTRESS_TARGET_CHANGE);
+        }
+    }
+
+    return true;
+}
+
 void TaskAttack::ChooseFirstTarget() {
     AILOG(log, "Task Attack: Deciding which target to attack first.");
     TaskKillUnit* const prev_kill = kill_unit_task.Get();
 
     if (secondary_targets.GetCount() > 0) {
         kill_unit_task = secondary_targets[0];
+
+        if (ChooseGroupTarget(prev_kill)) {
+            return;
+        }
 
         if (IsSiegeAttack() && secondary_targets.GetCount() > 1 && kill_unit_task && kill_unit_task->GetSpottedUnit()) {
             const Point approach_pos = leader ? Point(leader->grid_x, leader->grid_y) : DeterminePosition();
@@ -1599,6 +1833,10 @@ void TaskAttack::ChooseFirstTarget() {
 
     if (kill_unit_task.Get() != prev_kill) {
         recon_hold_start_turn = -1;
+
+        if (prev_kill) {
+            Autoplay_RecordFortress(m_team, AUTOPLAY_FORTRESS_TARGET_CHANGE);
+        }
     }
 
     if (kill_unit_task && kill_unit_task->GetSpottedUnit()) {
@@ -1719,9 +1957,9 @@ bool TaskAttack::MoveUnit(Task* task, UnitInfo* unit, Point site, int32_t cautio
 
                     minimum_distance = Access_GetApproximateDistance(target_position, site) / 2;
 
-                    unit_hits = unit->hits;
+                    unit_hits = unit->hits * GetFireShare(unit);
 
-                    if (caution_level == CAUTION_LEVEL_AVOID_ALL_DAMAGE) {
+                    if (caution_level == CAUTION_LEVEL_AVOID_ALL_DAMAGE && !IsUnitCommitted(unit)) {
                         unit_hits = 1;
                     }
 
@@ -1770,7 +2008,10 @@ bool TaskAttack::MoveUnit(Task* task, UnitInfo* unit, Point site, int32_t cautio
 
                             } else {
                                 attack_zone_reached = true;
-                                RecordReach();
+
+                                if (!IsLeaderStuck(unit)) {
+                                    RecordReach();
+                                }
 
                                 EvaluateAttackReadiness();
                                 ChooseFirstTarget();
@@ -1782,6 +2023,11 @@ bool TaskAttack::MoveUnit(Task* task, UnitInfo* unit, Point site, int32_t cautio
                     } else {
                         if (unit->ammo > 0) {
                             caution_level = CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE;
+                        }
+
+                        if (IsUnitCommitted(unit) &&
+                            damage_potential_map[target_position.x][target_position.y] >= unit->hits) {
+                            caution_level = CAUTION_LEVEL_NONE;
                         }
 
                         if (op_state < ATTACK_STATE_NORMAL_SEARCH && leader == unit) {
@@ -1875,7 +2121,10 @@ Point TaskAttack::FindClosestDirectRoute(UnitInfo* unit, int32_t caution_level) 
         }
     }
 
-    map.GetMap().ApplyCautionLevel(unit, caution_level);
+    const bool is_committed_unit = IsUnitCommitted(unit);
+
+    /* a group that goes in moves up to its own range, where its units share the fire */
+    map.GetMap().ApplyCautionLevel(unit, is_committed_unit ? CAUTION_LEVEL_NONE : caution_level);
 
     SmartPointer<Continent> continent(new (std::nothrow) Continent(map.GetMap(), 0x03, best_site, 0));
 
@@ -1885,7 +2134,13 @@ Point TaskAttack::FindClosestDirectRoute(UnitInfo* unit, int32_t caution_level) 
 
     minimum_distance = Access_GetApproximateDistance(best_site, target_position) / 2;
 
-    for (int32_t i = 1; i < minimum_distance; ++i) {
+    const int32_t first_distance =
+        is_committed_unit ? std::max<int32_t>(1, std::min(unit->GetBaseValues()->GetAttribute(ATTRIB_RANGE),
+                                                          unit->GetBaseValues()->GetAttribute(ATTRIB_SCAN)) -
+                                                     1)
+                          : 1;
+
+    for (int32_t i = first_distance; i < minimum_distance; ++i) {
         site.x = target_position.x - i;
         site.y = target_position.y + i;
 
@@ -1950,7 +2205,10 @@ bool TaskAttack::MoveReconUnit(int32_t caution_level) {
 
             if (leader->grid_x == site.x && leader->grid_y == site.y) {
                 attack_zone_reached = true;
-                RecordReach();
+
+                if (!IsLeaderStuck(&*leader)) {
+                    RecordReach();
+                }
 
                 EvaluateAttackReadiness();
                 ChooseFirstTarget();
@@ -1969,6 +2227,10 @@ bool TaskAttack::MoveReconUnit(int32_t caution_level) {
                 }
 
                 leader->attack_site = site;
+
+                if (IsUnitCommitted(&*leader)) {
+                    caution_level = CAUTION_LEVEL_NONE;
+                }
 
                 SmartPointer<TaskMove> move_task(new (std::nothrow) TaskMove(&*leader, this, 0, caution_level, site,
                                                                              &TaskTransport_MoveFinishedCallback));

@@ -13,7 +13,7 @@ up something specific.
 | Upstream | klei1984/max, merged into max-updates on 2026-12-09 (item 231) |
 | Plans, results write-ups | `docs/plans/` (ROADMAP.md, DEV-NOTES.md, ai-*.md, set-r-economy.md, batch-*.md); history in `docs/history/`; copies of the main ones in the claude.ai Project "MAX game editing" (`claude/*.md`) |
 | Test harness | `tools/aitest/` (README.md describes every script and spec key) |
-| Test specs | `tools/aitest/specs/` (plan1-23, plan228, plan232, evolve, styles*.json) |
+| Test specs | `tools/aitest/specs/` (plan1-24, plan228, plan232, evolve, styles*.json) |
 | Results | `tools/aitest/results/NAME/` on David's PC (report.md, report.csv, one .jsonl per game) |
 | Bundles from Claude | `D:\Games\max-dev\bundles\` (how commits are delivered: bundle, fetch, fast-forward merge) |
 | Dev saves | `D:\Games\max-port-dev` |
@@ -156,7 +156,7 @@ economy test line (plans 9-13) closed. Nothing waiting on his PC. David: don't c
 one. Extract results with
 `$HOME/an/ext11.py DIR PATTERN OUT` (device_bash).
 
-Attacks on a defended human base (David's saves b1-b8, 2026-12-21): analysis, two failed prototypes and proposed approaches A-E in `docs/plans/human-fortress-attacks.md`; no AI code changed, waiting for David's choice.
+Attacks on a defended human base (David's saves b1-b8, 2026-12-21): analysis, two failed prototypes and the approaches A-E in `docs/plans/human-fortress-attacks.md`. 2026-12-22: all five built as test switches, off by default (`raid_exposed`, `strike_creep`, `group_decision`, `siege_army`, `risk_budget`; AI version stays 45). **Waiting on David's PC: Test Plan 24** (`tools\aitest\run_plan.bat tools/aitest/specs/plan24`, 480 games from his saves b1-b8, after Plans 22 and 23; decision rules in the same file; `plan_report.py` reads it through `saves_report.py`). A and B seldom get a shot in trial games: look at their counters first.
 
 Newest (2026-12-21): Test Plan 21 read (`docs/plans/set-ak-results.md`, `ai-auto-strategy-193.md`): `hold_rich_ground=1` confirmed (off costs `0.130 ± 0.026` rel, z -5.0), item 295 closed with `smart_strategy=3` off (`+0.008 ± 0.022`). **Waiting on David's PC: Test Plan 22** (`tools\aitest\run_plan.bat tools/aitest/specs/plan22`, 4,416 games, about 6 h; arms `OldAuto`, `Site` = `hold_rich_ground=4`, `Repair` = `early_repair=2`, `New` = both; poor/standard/rich x gold 150/250 x Auto/Turtle/Air/Rush; decision rules in `set-ak-results.md`). Then **Test Plan 23** (`tools\aitest\run_plan.bat tools/aitest/specs/plan23`, 1,280 games: the same arms against full Builder, Vanguard and Apex teams, and `early_repair=2` on a Builder team against Auto, on the 144x144 elimination maps; can start when Plan 22 has finished, change no default before both are played). Read them with `plan_report.py` ("Paired with Auto", "Where it helps", "All experiments together"; errors clustered by map and seed). Specs of plans 14, 16, 18, 19 name removed switches and no longer run.
 

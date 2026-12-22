@@ -785,6 +785,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   number (spotted unit records with a snapshot, the halt square of ground and air paths, the enemy halt switch per
   team). The fork's own V71, V72 and V73 saves have the earlier layout, so the new layout is read only from V74 saves
   on; before this fix the merged game refused every older save as damaged.
+- **Builders at work when a computer player takes over a team:** a constructor that was just told to build a large
+  building kept its own square as the site, which at the edge of the map wrote outside the map's memory (crash).
 - **Settings and loadouts:** both are written the same safe way. An unreadable `settings.json` is kept as
   `settings.json.broken`.
 - **Control groups**, **factory rally points**, the **research default topic**, the **Points and Turns buttons** and the
@@ -937,6 +939,16 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     250, against Auto, Turtle, Air and Rush) measures `hold_rich_ground` 0 and 4 and `early_repair=2`. Test plan 23
     (`tools/aitest/specs/plan23`, 1 280 games) plays the candidates against full Builder, Vanguard and Apex teams, and
     `early_repair=2` on a Builder team against Auto, in elimination games on the 144x144 maps.
+    Against a player behind many towers (`docs/plans/human-fortress-attacks.md`, all off by default, `src/aifortress.{hpp,cpp}`,
+    `src/taskraid.{hpp,cpp}`): `raid_exposed` (small groups raid buildings no tower covers), `strike_creep` (towers that creep
+    toward the base are struck at once, units hold their base in an even fight), `group_decision` (an attack group goes in
+    or waits as one, by the exchange value), `siege_army` (long range units and range research instead of scouts and mobile
+    AA) and `risk_budget` (after N turns without a gain part of the army accepts a worse exchange). Test plan 24
+    (`tools/aitest/specs/plan24`, 480 games) plays them from saved games.
+  - Test specs with `saves` play several saved games with every arm, against a team that stands still or is played, and
+    `saves_report.py` compares the arms by the damage done to that team. In a game that loads a save, `human` keeps the
+    human player of the save, whom nobody plays. The metrics lines have new counters: `fortress`, `turrets_lost`,
+    `buildings_lost`, `kills_value_by_team`.
   - `tools/aitest/strategy_by_map.py RESULTS...` (#193): how each strategy did on continent, mixed and island maps, by
     the strategy each team actually played (from the game logs), per game variant. Test plan 8
     (`tools/aitest/specs/plan8`) feeds it: every strategy against three Auto teams on all 24 maps, standard, rich and

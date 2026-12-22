@@ -65,6 +65,7 @@
 #include "taskmineassistant.hpp"
 #include "taskmove.hpp"
 #include "taskplacemines.hpp"
+#include "taskraid.hpp"
 #include "taskscavenge.hpp"
 #include "tasksurvey.hpp"
 #include "taskupdateterrain.hpp"
@@ -475,6 +476,8 @@ static int32_t AiPlayer_GetWeightedResearchTopic(uint16_t team) {
                 research_topic, own_max_siege_range, own_avg_attack, own_avg_armor, GameManager_TurnCounter);
             weight = std::max<int64_t>(1, (weight * pct) / 100);
         }
+
+        weight = std::max<int64_t>(1, (weight * AiFortress_GetResearchWeight(team, research_topic)) / 100);
 
         const int64_t turns = AiPlayer_GetResearchTurns(team, research_topic);
 
@@ -2568,6 +2571,8 @@ void AiPlayer::BeginTurn() {
             }
         }
 
+        AiFortress_BeginTurn(player_team);
+
         for (auto it = spotted_units.Begin(), it_end = spotted_units.End(); it != it_end; ++it) {
             if (!(*it).GetTask()) {
                 const ResourceID target_type = (*it).GetUnitType();
@@ -3101,6 +3106,7 @@ void AiPlayer::Init(uint16_t team) {
     spotted_units.Clear();
     threat_model.Reset();
     enemy_model.Reset();
+    AiFortress_Reset(team);
     enemy_model_epoch = 0;
     enemy_model_turn = -1;
     own_force_mobile.clear();
@@ -3684,6 +3690,18 @@ WeightTable AiPlayer::GetFilteredWeightTable(ResourceID unit_type, uint16_t flag
             if (table[i].unit_type != INVALID_ID && table[i].weight > 0) {
                 const int32_t pct = AiStyle_GetUnitWeightPercent(player_team, table[i].unit_type);
                 table[i].weight = std::max<int16_t>(1, static_cast<int16_t>((table[i].weight * pct) / 100));
+            }
+        }
+    }
+
+    /* against a fortress (test switch siege_army) */
+    for (uint32_t i = 0; i < table.GetCount(); ++i) {
+        if (table[i].unit_type != INVALID_ID && table[i].weight > 0) {
+            const int32_t pct = AiFortress_GetUnitWeight(player_team, table[i].unit_type);
+
+            /* times 4, so that a quarter of the smallest weight is left */
+            if (AiFortress_GetUnitWeight(player_team, MISSLLCH) != 100) {
+                table[i].weight = static_cast<int16_t>(std::clamp((table[i].weight * pct) / 25, 1, INT16_MAX));
             }
         }
     }
@@ -4845,6 +4863,8 @@ void AiPlayer::FileLoad(SmartFileReader& file) {
 
     file.Read(player_team);
     file.Read(strategy);
+
+    AiFortress_Reset(player_team);
 
     if (!Autoplay_IsOn()) {
         AiCommander_ApplyStrategyProfile(player_team, strategy, false);

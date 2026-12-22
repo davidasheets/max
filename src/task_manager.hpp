@@ -64,7 +64,7 @@ class TaskManager {
     /* item 195: the tasks of the types that other tasks search for (moves, transports, unit and building orders), each
      * type in the order of `tasks`; the other types have no list
      */
-    SmartList<Task> typed_tasks[TaskType_TaskAutoScout + 1];
+    SmartList<Task> typed_tasks[TaskType_TaskRaid + 1];
     SmartList<TaskObtainUnits> unit_requests;
     SmartList<Reminder> normal_reminders;
     SmartList<Reminder> priority_reminders;

@@ -91,7 +91,10 @@ enum : uint8_t {
     TaskType_TaskFollow = 51,
 
     /* item 76: the Auto button of scouts, AWACs and fast boats of human players */
-    TaskType_TaskAutoScout = 52
+    TaskType_TaskAutoScout = 52,
+
+    /* a raid on an exposed building or a strike on a creeping tower */
+    TaskType_TaskRaid = 53
 };
 
 // Task Urgency Scale (the original binary calls this field the task "flags").
@@ -139,6 +142,7 @@ enum : uint16_t {
     TASK_PRIORITY_BUILDING_RADAR = 0x0D00,    // radar construction
     TASK_PRIORITY_BUILDING_MEDIUM = 0x0E00,   // replacement mining station
     TASK_PRIORITY_ESCORT = 0x0F00,            // unit escort and protection
+    TASK_PRIORITY_STRIKE = 0x0F80,            // strike on a tower that creeps toward the base (test switch)
     TASK_PRIORITY_ATTACK_MOBILE = 0x1000,     // attack escalated against mobile threats; also the fallback tier
                                               // of a parentless TaskMove
     TASK_PRIORITY_REPAIR = 0x1100,            // unit repair, reload and upgrade
@@ -155,6 +159,7 @@ enum : uint16_t {
     TASK_PRIORITY_BUILDING_REPAIR_SHOP = 0x1400,    // repair shop (DEPOT, HANGAR, DOCK) construction
     TASK_PRIORITY_BUILDING_UPGRADES = 0x1500,       // research facility construction
     TASK_PRIORITY_BUILDING_GREENHOUSE = 0x1600,     // greenhouse construction
+    TASK_PRIORITY_RAID = 0x1680,                    // raid on an exposed building (test switch)
     TASK_PRIORITY_ATTACK_PRIORITY_TARGET = 0x1700,  // attack escalated against GREENHSE/MININGST of a leading enemy
     TASK_PRIORITY_BUILDING_EXPANSION = 0x1800,      // strategy-driven factory expansion
 

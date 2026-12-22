@@ -142,6 +142,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/taskassistmove.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/taskattack.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/taskattackreserve.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/taskraid.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/taskclearzone.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/taskconnectionassistant.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/taskcreate.cpp
@@ -265,6 +266,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/aiautostrategy.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aienemymodel.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aiexchange.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/aifortress.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aichokepoint.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/autosavemenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aitargeting.cpp

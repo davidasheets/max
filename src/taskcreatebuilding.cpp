@@ -71,6 +71,7 @@ static bool TaskCreateBuilding_IsMorePowerNeeded(uint16_t team);
 static bool TaskCreateBuilding_IsMoreLifeNeeded(uint16_t team);
 static bool TaskCreateBuilding_IsMoreFuelReservesNeeded(uint16_t team);
 static int32_t TaskCreateBuilding_DetermineMapSurfaceRequirements(ResourceID unit_type, Point site);
+static Point TaskCreateBuilding_GetSite(UnitInfo* builder);
 
 TaskCreateBuilding::TaskCreateBuilding(Task* task, uint16_t priority_, ResourceID unit_type_, Point site_,
                                        TaskManageBuildings* manager_)
@@ -90,7 +91,7 @@ TaskCreateBuilding::TaskCreateBuilding(Task* task, uint16_t priority_, ResourceI
 }
 
 TaskCreateBuilding::TaskCreateBuilding(UnitInfo* unit_, TaskManageBuildings* manager_)
-    : TaskCreate(manager_, unit_), site(unit_->grid_x, unit_->grid_y) {
+    : TaskCreate(manager_, unit_), site(TaskCreateBuilding_GetSite(unit_)) {
     if (unit_->GetOrderState() == ORDER_STATE_UNIT_READY) {
         op_state = CREATE_BUILDING_STATE_MOVING_OFF_SITE;
 
@@ -107,6 +108,26 @@ TaskCreateBuilding::TaskCreateBuilding(UnitInfo* unit_, TaskManageBuildings* man
 }
 
 TaskCreateBuilding::~TaskCreateBuilding() {}
+
+/* The site of a builder that is at work already. One that was just told to build a large building still stands on any
+ * of its four squares and holds the site as its destination (a game saved at that moment and loaded for a computer
+ * player): its own square as the site put the building over the edge of the map.
+ */
+Point TaskCreateBuilding_GetSite(UnitInfo* builder) {
+    Point result(builder->grid_x, builder->grid_y);
+
+    if (builder->GetOrder() == ORDER_BUILD && builder->GetOrderState() != ORDER_STATE_UNIT_READY &&
+        !(builder->flags & BUILDING) &&
+        (ResourceManager_GetUnit(builder->GetConstructedUnitType()).GetFlags() & BUILDING)) {
+        const Point site(builder->move_to_grid_x, builder->move_to_grid_y);
+
+        if (result.x >= site.x && result.x <= site.x + 1 && result.y >= site.y && result.y <= site.y + 1) {
+            result = site;
+        }
+    }
+
+    return result;
+}
 
 int32_t TaskCreateBuilding::EstimateBuildTime() {
     int32_t result;

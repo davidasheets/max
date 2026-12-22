@@ -89,7 +89,7 @@ enemies or creep towers forward, so none of the tests could show this problem.
 
 A and B help before about turn 145. After that only D, or an earlier start, can matter.
 
-## Test
+## Test (as proposed; what was built is below)
 
 - Each approach behind its own switch, off by default.
 - A new opponent style "Creeper": Turtle that researches range and attack and builds towers toward the nearest enemy.
@@ -99,3 +99,61 @@ A and B help before about turn 145. After that only D, or an earlier start, can 
 - The usual Auto, Rush, Air and Turtle games to show nothing else gets worse.
 
 The logging build and the prototypes are in `~/agg` in WSL (`src`, `build`, `runs`).
+
+## What was built (2026-12-22)
+
+All five are test switches, off by default (`src/aifortress.{hpp,cpp}`: the rules, unit tested; `src/taskraid.{hpp,cpp}`:
+raids, strikes and the state of a team; the group decision in `src/taskattack.cpp`). With all of them off the games are
+the same turn by turn as before, so the AI version stays 45. They exist only in autoplay games, not in the game's menus.
+
+| Switch | What it does |
+|---|---|
+| A `raid_exposed=1` | 3 to 6 units (and a scout when the target is out of sight) attack a mine, power station, plant or builder that at most one known tower covers from where they fire. They gather 14 squares outside their range, go in together, and leave when hurt. At most three raids at once, 20 turns each |
+| B `strike_creep=1` | A tower or builder near the own buildings that at most two other towers cover is attacked by up to 14 units at half the usual exchange. Units within 6 squares of an own building hold their ground when the exchange there is at least 0.9 |
+| C `group_decision=1` | The group decides once a turn by the exchange value: go in together (units share the feared fire, up to 8), or wait. It keeps its target while the exchange is good and changes it at most once a turn. A leader that is stuck has not arrived |
+| D `siege_army=1` | Against an enemy with 8 or more towers that cover 60% of its buildings: scouts and mobile AA are capped and weigh a quarter, missile launchers and artillery weigh four times, bombers up to three times, range research three times |
+| E `risk_budget=N` | After N turns in which the team destroyed less than 5% of its army's value, up to 40% of the army accepts an exchange of 0.7 for 1.2 |
+
+Seen in short trial games (8 to 18 turns, one or two per setup: too few to judge the value):
+
+- **A seldom hits.** In the last trial (b3-b6, two seeds, 18 turns) 18 raids fired one shot, on a mine of another computer
+  player. Before the units gathered first, they arrived one by one and were shot down one by one.
+- **B seldom starts:** one strike in the last two trials of B alone (b4 and b6, 12 turns), and it fired no shot. Most creeping
+  towers are covered from afar, and the feared damage is then many times what the group can take.
+- **C does what it should:** 5 target changes in place of 65 in 12 turns of b4, 4 in place of 149 in b6. It did not do more
+  damage there.
+- **D and E** need longer games than the trials: E changed nothing in 12 turns.
+- The raids go to whoever is weakest, often another computer player; the report therefore also shows the damage to all
+  enemies.
+
+The trials also found a crash that was there before: a game saved just after a constructor was told to build a large
+building, loaded for a computer player, took the constructor's own square as the site. At the edge of the map (b5) that
+wrote outside the map's memory. Fixed (`TaskCreateBuilding_GetSite`).
+
+## Test Plan 24
+
+`tools\aitest\run_plan.bat tools/aitest/specs/plan24` (480 games, AI version 45, after Plans 22 and 23; separate from both). It reads
+the saves from `D:\Games\max-port-dev` (`saves_dir` in the specs, or `AITEST_SAVES`) and never writes to them.
+
+| Part | Saves (turns played) | Games |
+|---|---|---:|
+| `p24_a_middle` | b2 (50), b3 (40), b4 (40): the base grows, many buildings are exposed | 192 |
+| `p24_b_late` | b5, b6, b7, b8 (30 each): almost everything is under towers, some creep forward | 256 |
+| `p24_c_start` | b1 (120): from the first turn, does an option hurt a normal game | 32 |
+
+- **Arms:** `Off` (reference), `A_raid`, `B_strike`, `C_group`, `D_army`, `E_risk` (10 turns), `ABC`, `All`. All three
+  computer teams play the arm, with the full Builder settings as in David's game (`counter_build=1`, as the game does for
+  Builder outside autoplay).
+- **David's team:** `still` (nobody plays it, its towers fire) and `played` (the scripted Turtle); b1 only `played`.
+- **Seeds:** four per save. All seeds of a save start from the same position, so the plan says what helps against this
+  base, not against every human.
+
+Rules set before the run, read from the tables by mode and by save (`z` against `Off`):
+
+1. An option **helps** when the damage to David's team or the towers and buildings it loses are up with `z` of 2 or more, K/L is not
+   more than 5% lower, and the computer teams' assets are not more than 3% lower.
+2. It is **dropped** when K/L falls by more than 5% without a gain in damage of `z` 2 or more.
+3. An option that did nothing (its counters under "What the options did" are near 0) is neither: it needs work first.
+4. `ABC` and `All` only count when they beat their best single option.
+5. An option that helps still has to pass the usual games against Auto, Turtle, Air and Rush before it becomes a default:
+   that is a plan of its own.

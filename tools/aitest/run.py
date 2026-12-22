@@ -188,6 +188,10 @@ def start_game(config, out_dir, binary, homes_dir):
     with open(os.path.join(home, "max-port", "settings.json"), "w") as f:
         json.dump({"$schema": "http://json-schema.org/draft-07/schema#",
                    "settings": {"SETUP": {"game_data": os.path.join(RUN_ROOT, "data")}}}, f)
+    # the map of a saved game that is not one of the original planets
+    for path in config.get("map_files", []):
+        os.makedirs(os.path.join(home, "max-port", "maps"), exist_ok=True)
+        shutil.copy(path, os.path.join(home, "max-port", "maps"))
     game_config = dict(config)
     game_config["output"] = os.path.join(home, "out.jsonl")
     config_path = os.path.join(out_dir, gid + ".json")

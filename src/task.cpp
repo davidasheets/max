@@ -36,6 +36,7 @@
 #include "settings.hpp"
 #include "task_manager.hpp"
 #include "taskattack.hpp"
+#include "taskraid.hpp"
 #include "taskrepair.hpp"
 #include "taskretreat.hpp"
 #include "unit.hpp"
@@ -98,9 +99,10 @@ static const std::string Task_TaskNames[] = {"Activate",
                                              "AutoRepair",
                                              "AutoSupply",
                                              "Follow",
-                                             "AutoScout"};
+                                             "AutoScout",
+                                             "Raid"};
 
-static_assert(std::size(Task_TaskNames) == TaskType_TaskAutoScout + 1, "every task type needs a name");
+static_assert(std::size(Task_TaskNames) == TaskType_TaskRaid + 1, "every task type needs a name");
 
 static SmartList<UnitInfo>* Task_GetUnitList(ResourceID unit_type);
 
@@ -608,6 +610,9 @@ bool Task_RetreatIfNecessary(Task* task, UnitInfo* unit, int32_t caution_level) 
                 Task_IsUnitDoomedToDestruction(unit, caution_level)) {
                 unit->ChangeAiStateBits(UnitInfo::AI_STATE_NO_RETREAT, true);
 
+                result = false;
+
+            } else if (AiFortress_HoldsPosition(unit)) {
                 result = false;
 
             } else {

@@ -288,6 +288,7 @@ Copy `specs/example.json` and change it:
 | `sweep` | Instead of maps, seeds and arms: `{"games": N, "seed": S}` makes N games with random settings as `make_sweep.py` does (ids `NAME_0000` ...); `timeout` next to it caps the seconds of every game. |
 | `random_ai` | Instead of arms: `{"games": 1000, "seed": 71, "share": 0.3, "research": true}` makes games whose teams start from Balanced and draw each AI economy value (and research weight) with the chance `share` at a level other than its default (`random_ai.py`). The maps and seeds cycle through `maps` and `seeds`. The map seed of every game is drawn too. The plan report lists the levels that did better than the default, and `results/NAME/random-ai-report.md` every value and level. `run_random_ai.sh [SHARE] [SEED] [JOBS] [GAMES]` (`run_random_ai.bat`) plays a new run with a new seed each time in its own folder `results/random_s<SHARE>_<SEED>/`, and `random_ai.py --all` sums up all runs (`results/random-ai-all.md`). |
 | `roundtrip` | `{"games": N, "save_turn": T}`: the plan plays N of the experiment's games as save and load round trips (`roundtrip_plan.py`) instead of playing them once. |
+| `saves` | Several save files: `[{"name": "b2", "file": "save12.dta", "turns": 40}, ...]` plays every arm from every save, seed and mode; all computer teams of a save play the arm. With it: `saves_dir` (the folder of the files, or the environment variable `AITEST_SAVES`), `map_files` (the save's map when it is not one of the original planets; copied to every game), `target` (the team the arms play against, 0 = red) and `modes` (`{"still": {"human": {"auto": []}}, "played": {}}`: nobody or a computer player plays the target). `saves_report.py SPEC` compares the arms by the damage done to the target; `plan_report.py` includes it. Example: `specs/plan24`. |
 | `load` | A save file (`.dta`) to start from instead of a new map. Its human teams become computer players, the arms apply to the teams of the save in order, and `maps` and the world settings are ignored. |
 
 ### Keys inside `game`
@@ -418,11 +419,14 @@ Each arm is the entry of one team:
   125%, 2 Set AL exchange value & recon hold), `early_repair` (1 Set Q 45%/55%, 2 Set AL trip value),
   `hold_rich_ground` (Set AK item 227: default `1` land-reachable rich claiming + mine/chokepoint turrets, `0` off,
   `2` rich claiming only, `3` turrets only, `4` as `1` with the enemy check at the mine site instead of the base).
+  Against a player behind many towers (`docs/plans/human-fortress-attacks.md`, all `0` = off): `raid_exposed` (1),
+  `strike_creep` (1), `group_decision` (1), `siege_army` (1), `risk_budget` (turns without a gain, e.g. 10).
   Removed in AI version 45, as the test plans found no use for them: `adaptive_strategy`, `builder_safety` and the
   value 2 of `adaptive_counter` and `adaptive_upgrades`. The specs of plans 14, 16, 18 and 19 that name the first two
   stop with "unknown switch"; in plan 17 the value 2 now does nothing. Play them again with a build of their time.
 - **`loadout`:** start units, in the format of the loadout files.
-- **`human`:** makes the team a human player that nobody plays (at most one per game, and it needs a `loadout`), to
+- **`human`:** makes the team a human player that nobody plays (at most one per game; it needs a `loadout`, except in
+  a game that loads a save, where the team has to be the human player of the save), to
   play the helpers that only a human team uses in a test game: auto survey, auto bulldozers, auto repair and auto
   upgrade, auto supply, auto scouting, work areas, Follow, the moves of auto units at the start and end of the turn and
   the checks for enemy fire. The team lands and buys its loadout like a computer player and becomes the human player

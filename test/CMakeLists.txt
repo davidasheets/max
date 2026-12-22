@@ -86,6 +86,8 @@ add_executable(
     ../src/aienemymodel.cpp
     aiexchange.cpp
     ../src/aiexchange.cpp
+    aifortress.cpp
+    ../src/aifortress.cpp
     aichokepoint.cpp
     ../src/aichokepoint.cpp
     networkrules.cpp

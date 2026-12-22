@@ -41,6 +41,7 @@ sys.path.insert(0, HERE)
 import run  # noqa: E402  (read_ai_version)
 import random_ai  # noqa: E402
 import same_result  # noqa: E402
+import saves_report  # noqa: E402
 
 COUNTS = [("asset_value", "assets", 0), ("team_points", "points", 0), ("research_levels", "research", 1), ("mines", "mines", 1),
           ("factories", "factories", 1), ("ecospheres", "eco-spheres", 1), ("kills_value", "kills value", 0),
@@ -407,6 +408,10 @@ def main():
                 out.append("Details: results/%s/roundtrip-report.md\n" % name)
             else:
                 out.append("Not played yet.\n")
+            continue
+        if "saves" in spec:
+            # saved games: how the arms do against one team of the save
+            out += saves_report.report(spec, name, version, clustered, z_text, fmt)
             continue
         if "random_ai" in spec:
             # random AI values per team: compared value by value (random_ai.py)

@@ -625,6 +625,12 @@ static bool AiAttack_HasCoordinatedSuperiority(UnitInfo* unit) {
     if (!unit) {
         return false;
     }
+
+    /* the group of the unit decided to go in together (test switches group_decision, risk_budget) */
+    if (TaskAttack* const attack = AiAttack_GetAttackTask(unit); attack && attack->IsUnitCommitted(unit)) {
+        return true;
+    }
+
     const int32_t mode = Autoplay_GetSwitch(unit->team, AUTOPLAY_SWITCH_LOCAL_FORCE, 0);
     if (mode == 0) {
         return false;

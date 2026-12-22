@@ -1,0 +1,97 @@
+{
+  "name": "p24_c_start",
+  "_note": "The same from b1 (turn 1), nothing is built yet: do the options hurt a normal game",
+  "saves_dir": "D:/Games/max-port-dev",
+  "map_files": [
+    "maps/RANDOM_GREEN_7458.WRL",
+    "maps/RANDOM_GREEN_7458.json"
+  ],
+  "saves": [
+    {
+      "name": "b1",
+      "file": "save11.dta",
+      "turns": 120
+    }
+  ],
+  "seeds": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "teams": 4,
+  "target": 0,
+  "modes": {
+    "played": {
+      "style": "turtle"
+    }
+  },
+  "game": {
+    "player_load": false,
+    "timeout": 3600
+  },
+  "reference": "Off",
+  "arms": {
+    "Off": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1
+      }
+    },
+    "A_raid": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "raid_exposed": 1
+      }
+    },
+    "B_strike": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "strike_creep": 1
+      }
+    },
+    "C_group": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "group_decision": 1
+      }
+    },
+    "D_army": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "siege_army": 1
+      }
+    },
+    "E_risk": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "risk_budget": 10
+      }
+    },
+    "ABC": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "raid_exposed": 1,
+        "strike_creep": 1,
+        "group_decision": 1
+      }
+    },
+    "All": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "raid_exposed": 1,
+        "strike_creep": 1,
+        "group_decision": 1,
+        "siege_army": 1,
+        "risk_budget": 10
+      }
+    }
+  }
+}

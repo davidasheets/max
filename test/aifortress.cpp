@@ -1,0 +1,86 @@
+/* Copyright (c) 2026 M.A.X. Port Team
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+#include "aifortress.hpp"
+
+#include <gtest/gtest.h>
+
+TEST(AiFortressTest, CoverMapCountsTowersAndFindsTheGap) {
+    AiCoverMap map;
+
+    map.Reset(40, 30);
+    map.AddTower(10, 10, 5);
+    map.AddTower(12, 10, 5);
+
+    EXPECT_EQ(map.GetCover(11, 10), 2);
+    EXPECT_EQ(map.GetCover(5, 10), 1);
+    EXPECT_EQ(map.GetCover(10, 16), 0);
+    EXPECT_EQ(map.GetCover(-1, 0), 255);
+    EXPECT_EQ(map.GetCover(40, 0), 255);
+
+    /* every square within 3 is under both towers, one at 4 only under the first, one at 6 under none */
+    EXPECT_EQ(map.GetLeastCover(10, 10, 3), 2);
+    EXPECT_EQ(map.GetLeastCover(10, 10, 4), 1);
+    EXPECT_EQ(map.GetLeastCover(10, 10, 6), 0);
+}
+
+TEST(AiFortressTest, RaidsPreferValuableNearUncoveredTargets) {
+    EXPECT_EQ(AiFortress_GetRaidWorth(GUNTURRT), 0);
+    EXPECT_EQ(AiFortress_GetRaidWorth(CNCT_4W), 0);
+    EXPECT_EQ(AiFortress_GetRaidWorth(TANK), 0);
+    EXPECT_GT(AiFortress_GetRaidWorth(MININGST), AiFortress_GetRaidWorth(RADAR));
+
+    EXPECT_GT(AiFortress_GetRaidScore(100, 10, 0), AiFortress_GetRaidScore(100, 20, 0));
+    EXPECT_GT(AiFortress_GetRaidScore(80, 10, 0), AiFortress_GetRaidScore(100, 10, 1));
+    EXPECT_LT(AiFortress_GetRaidScore(0, 0, 0), AiFortress_GetRaidScore(40, 200, 3));
+}
+
+TEST(AiFortressTest, FortressNeedsTowersAndCover) {
+    EXPECT_TRUE(AiFortress_IsFortress(20, 100, 80));
+    EXPECT_FALSE(AiFortress_IsFortress(7, 100, 100));
+    EXPECT_FALSE(AiFortress_IsFortress(20, 100, 59));
+    EXPECT_FALSE(AiFortress_IsFortress(20, 0, 0));
+}
+
+TEST(AiFortressTest, ArmyAgainstAFortressOutrangesIt) {
+    EXPECT_GT(AiFortress_GetUnitWeightPercent(MISSLLCH, true), 100);
+    EXPECT_LT(AiFortress_GetUnitWeightPercent(SCOUT, true), 100);
+    EXPECT_GT(AiFortress_GetUnitWeightPercent(BOMBER, false), AiFortress_GetUnitWeightPercent(BOMBER, true));
+
+    EXPECT_FALSE(AiFortress_IsTypeCapped(3, 0));
+    EXPECT_TRUE(AiFortress_IsTypeCapped(4, 9));
+    EXPECT_FALSE(AiFortress_IsTypeCapped(4, 10));
+
+    EXPECT_GT(AiFortress_GetResearchPercent(RESEARCH_TOPIC_RANGE, 14, 17), 100);
+    EXPECT_EQ(AiFortress_GetResearchPercent(RESEARCH_TOPIC_RANGE, 19, 17), 100);
+    EXPECT_EQ(AiFortress_GetResearchPercent(RESEARCH_TOPIC_SPEED, 14, 17), 100);
+}
+
+TEST(AiFortressTest, RiskNeedsPatienceAndAnArmy) {
+    EXPECT_FALSE(AiFortress_IsRiskDue(0, 100, 5000));
+    EXPECT_FALSE(AiFortress_IsRiskDue(15, 14, 5000));
+    EXPECT_FALSE(AiFortress_IsRiskDue(15, 15, 599));
+    EXPECT_TRUE(AiFortress_IsRiskDue(15, 15, 600));
+
+    EXPECT_LT(AiFortress_GetRequiredExchange(1.0f, true, false), AiFortress_GetRequiredExchange(1.0f, false, false));
+    EXPECT_LT(AiFortress_GetRequiredExchange(1.0f, false, true), AiFortress_GetRequiredExchange(1.0f, false, false));
+    EXPECT_GE(AiFortress_GetRequiredExchange(0.4f, false, false), AiFortress_GetRequiredExchange(1.0f, false, false));
+}

@@ -40,6 +40,7 @@
 #include "taskfrontalattack.hpp"
 #include "taskkillunit.hpp"
 #include "taskmanagebuildings.hpp"
+#include "taskraid.hpp"
 #include "taskreload.hpp"
 #include "taskrepair.hpp"
 #include "tasktransport.hpp"
@@ -259,6 +260,10 @@ static bool TaskManager_IsCombatType(ResourceID unit_type) {
 }
 
 bool TaskManager_IsCombatUnitCapped(ResourceID unit_type, uint16_t team, Task* requester) {
+    if (AiFortress_IsUnitCapped(team, unit_type)) {
+        return true;
+    }
+
     const int32_t until_turn = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_EARLY_UNITS, 0);
 
     if (until_turn <= 0 || GameManager_TurnCounter >= until_turn || !TaskManager_IsCombatType(unit_type)) {

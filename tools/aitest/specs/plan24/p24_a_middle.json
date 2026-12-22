@@ -1,0 +1,115 @@
+{
+  "name": "p24_a_middle",
+  "_note": "The options A to E (docs/plans/human-fortress-attacks.md) from David's saves b2-b4 (turns 70, 102, 123): his base is growing and many buildings are exposed",
+  "saves_dir": "D:/Games/max-port-dev",
+  "map_files": [
+    "maps/RANDOM_GREEN_7458.WRL",
+    "maps/RANDOM_GREEN_7458.json"
+  ],
+  "saves": [
+    {
+      "name": "b2",
+      "file": "save12.dta",
+      "turns": 50
+    },
+    {
+      "name": "b3",
+      "file": "save13.dta",
+      "turns": 40
+    },
+    {
+      "name": "b4",
+      "file": "save14.dta",
+      "turns": 40
+    }
+  ],
+  "seeds": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "teams": 4,
+  "target": 0,
+  "modes": {
+    "still": {
+      "human": {
+        "auto": [],
+        "areas": false,
+        "follow": false,
+        "wear": false
+      }
+    },
+    "played": {
+      "style": "turtle"
+    }
+  },
+  "game": {
+    "player_load": false,
+    "timeout": 3600
+  },
+  "reference": "Off",
+  "arms": {
+    "Off": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1
+      }
+    },
+    "A_raid": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "raid_exposed": 1
+      }
+    },
+    "B_strike": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "strike_creep": 1
+      }
+    },
+    "C_group": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "group_decision": 1
+      }
+    },
+    "D_army": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "siege_army": 1
+      }
+    },
+    "E_risk": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "risk_budget": 10
+      }
+    },
+    "ABC": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "raid_exposed": 1,
+        "strike_creep": 1,
+        "group_decision": 1
+      }
+    },
+    "All": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "raid_exposed": 1,
+        "strike_creep": 1,
+        "group_decision": 1,
+        "siege_army": 1,
+        "risk_budget": 10
+      }
+    }
+  }
+}

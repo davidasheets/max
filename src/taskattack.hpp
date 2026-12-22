@@ -73,12 +73,32 @@ class TaskAttack : public Task {
     const SpottedUnit* fire_target{nullptr};
     int32_t fire_turn{-1};
     int32_t defenders_fire{0};
+    /* the decision of the group (test switches group_decision and risk_budget), made once a turn and target: whether it
+     * goes in, and whether enough of it is together to do so
+     */
+    int32_t decision_turn{-1};
+    uint32_t decision_target{UINT32_MAX};
+    bool is_decision_go{false};
+    bool is_committed{false};
+    bool is_risk_taken{false};
+    int32_t risk_turn{-1};
+    /* the turn the group last changed its target by the decision: at most once a turn */
+    int32_t target_turn{-1};
     /* the test metrics of attacks (item 217): the zone reach and the ending are counted once */
     bool reach_recorded{false};
     bool end_recorded{false};
 
     void RecordReach();
     void RecordEnd(int32_t event);
+
+    [[nodiscard]] bool IsGroupDeciding() const;
+    [[nodiscard]] std::vector<AiForceEntry> GetForceNear(Point site, int32_t distance, int32_t* armed_count);
+    [[nodiscard]] float GetTargetExchange(const std::vector<AiForceEntry>& force, const SpottedUnit& target,
+                                          float* required, bool is_risk, bool is_going) const;
+    void DecideGroup();
+    bool ChooseGroupTarget(TaskKillUnit* previous);
+    [[nodiscard]] int32_t GetFireShare(UnitInfo* unit);
+    [[nodiscard]] bool IsLeaderStuck(UnitInfo* unit);
 
     int32_t GetAttackMargin() const;
     bool IsUnitInAssaultRange(UnitInfo* unit);
@@ -153,6 +173,8 @@ public:
     uint32_t GetAccessFlags() const;
     bool IsExecutionPhase();
     bool HasLocalForceSuperiority();
+    /* the group decided to go in and the unit is with it: it does not turn back on its own */
+    [[nodiscard]] bool IsUnitCommitted(UnitInfo* unit);
     bool HasActualLocalSuperiority();
     std::vector<AiForceEntry> GetGroupForce(int32_t* armed_count = nullptr, bool* has_spotter = nullptr);
 

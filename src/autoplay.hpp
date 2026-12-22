@@ -114,6 +114,20 @@ enum AutoplaySwitch : int32_t {
      * 4 as 1 with the enemy check at the mine site instead of the base
      */
     AUTOPLAY_SWITCH_HOLD_RICH_GROUND,
+    /* Attacks on a player behind many towers, docs/plans/human-fortress-attacks.md (all 0 off, see taskraid.hpp).
+     * A: 1 = small groups raid buildings no known tower covers from where they fire
+     */
+    AUTOPLAY_SWITCH_RAID_EXPOSED,
+    /* B: 1 = towers creeping toward the base, and their builders, are struck at once; units hold their base in an even
+     * fight
+     */
+    AUTOPLAY_SWITCH_STRIKE_CREEP,
+    /* C: 1 = an attack group decides once a turn by the exchange value to go in together, wait or change its target */
+    AUTOPLAY_SWITCH_GROUP_DECISION,
+    /* D: 1 = against a fortress units that outrange towers and range research, fewer scouts and mobile anti-air */
+    AUTOPLAY_SWITCH_SIEGE_ARMY,
+    /* E: the turns without a gain after which up to 40% of the army accepts a worse exchange (0.7 for 1.2) */
+    AUTOPLAY_SWITCH_RISK_BUDGET,
     AUTOPLAY_SWITCH_COUNT
 };
 
@@ -141,6 +155,31 @@ enum AutoplayAttackEvent : int32_t {
     AUTOPLAY_ATTACK_EVENT_COUNT
 };
 void Autoplay_RecordAttack(uint16_t team, int32_t event);
+
+/* What the options A to E against a fortress did (the list "fortress" of the metrics lines, in this order) */
+enum AutoplayFortressEvent : int32_t {
+    AUTOPLAY_FORTRESS_RAIDS,
+    AUTOPLAY_FORTRESS_RAID_SHOT,
+    AUTOPLAY_FORTRESS_RAID_WON,
+    AUTOPLAY_FORTRESS_STRIKES,
+    AUTOPLAY_FORTRESS_STRIKE_SHOT,
+    AUTOPLAY_FORTRESS_STRIKE_WON,
+    /* a unit did not retreat because its group went in or it defends its base */
+    AUTOPLAY_FORTRESS_HELD,
+    /* the decisions of attack groups, one a turn and target */
+    AUTOPLAY_FORTRESS_GROUP_GO,
+    AUTOPLAY_FORTRESS_GROUP_WAIT,
+    /* the turns the team took risks, and those it knew of a fortress */
+    AUTOPLAY_FORTRESS_RISK_TURN,
+    AUTOPLAY_FORTRESS_ENEMY_TURN,
+    /* an attack changed the target it works on (counted without the options too) */
+    AUTOPLAY_FORTRESS_TARGET_CHANGE,
+    AUTOPLAY_FORTRESS_EVENT_COUNT
+};
+void Autoplay_RecordFortress(uint16_t team, int32_t event);
+
+/* the value of the enemy units and buildings the team destroyed since the start or the load of the game */
+[[nodiscard]] int64_t Autoplay_GetKillsValue(uint16_t team);
 
 /* The target was destroyed by the team: counts a kill and the losses of the target's team, with its build cost, for the
  * target and the units inside it when it is a transport or hangar. \p attacker (if known) is the unit that fired and

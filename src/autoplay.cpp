@@ -154,7 +154,8 @@ const std::array<const char*, AUTOPLAY_SWITCH_COUNT> Autoplay_SwitchNames{
     "fast_build",      "surplus_turns",    "early_units",     "tower_upgrades",
     "adaptive_counter", "adaptive_upgrades",
     "siege_turrets", "local_force", "early_repair",
-    "hold_rich_ground"};
+    "hold_rich_ground",
+    "raid_exposed", "strike_creep", "group_decision", "siege_army", "risk_budget"};
 
 struct AutoplayConfig {
     std::string world{"GREEN_3"};
@@ -264,6 +265,12 @@ struct AutoplayCombat {
     std::array<int64_t, AUTOPLAY_ATTACK_EVENT_COUNT> attacks{};
     int64_t attack_turns{0};
     int64_t attack_idle_turns{0};
+    /* what the options against a fortress did, by AutoplayFortressEvent */
+    std::array<int64_t, AUTOPLAY_FORTRESS_EVENT_COUNT> fortress{};
+    /* own turrets and other buildings destroyed by enemies, and the value destroyed of each enemy team */
+    int64_t turrets_lost{0};
+    int64_t buildings_lost{0};
+    std::array<int64_t, PLAYER_TEAM_MAX> kills_value_by_team{};
     /* the damage dealt when the attack turns were last counted */
     int64_t damage_at_turn{0};
 };
@@ -915,10 +922,6 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
             }
         }
 
-        if (team.loadout.is_null()) {
-            Autoplay_Fail("a human team needs a loadout (its start units)");
-        }
-
         team.label += "+human";
     }
 
@@ -1074,8 +1077,8 @@ void Autoplay_LoadConfig(const std::string& path) {
                           " and " + std::to_string(team + 1) + " have a human entry)");
         }
 
-        if (!config.load.empty()) {
-            Autoplay_Fail("a human team cannot be used in a game that loads a save");
+        if (config.load.empty() && config.teams[team].loadout.is_null()) {
+            Autoplay_Fail("a human team needs a loadout (its start units)");
         }
 
         config.human_team = static_cast<int32_t>(team);
@@ -1647,6 +1650,10 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     line["buildings_destroyed"] = Autoplay_Combat[team].buildings_destroyed;
     line["building_damage"] = Autoplay_Combat[team].building_damage;
     line["attacks"] = Autoplay_Combat[team].attacks;
+    line["fortress"] = Autoplay_Combat[team].fortress;
+    line["turrets_lost"] = Autoplay_Combat[team].turrets_lost;
+    line["buildings_lost"] = Autoplay_Combat[team].buildings_lost;
+    line["kills_value_by_team"] = Autoplay_Combat[team].kills_value_by_team;
     line["attack_turns"] = Autoplay_Combat[team].attack_turns;
     line["attack_idle_turns"] = Autoplay_Combat[team].attack_idle_turns;
 
@@ -2224,6 +2231,16 @@ void Autoplay_RecordAttack(uint16_t team, int32_t event) {
     }
 }
 
+void Autoplay_RecordFortress(uint16_t team, int32_t event) {
+    if (Autoplay_IsOn() && team < PLAYER_TEAM_MAX && event >= 0 && event < AUTOPLAY_FORTRESS_EVENT_COUNT) {
+        ++Autoplay_Combat[team].fortress[event];
+    }
+}
+
+int64_t Autoplay_GetKillsValue(uint16_t team) {
+    return team < PLAYER_TEAM_MAX ? Autoplay_Combat[team].kills_value : 0;
+}
+
 /* a builder farther than this from the nearest building of its team counts as lost far from the base */
 static constexpr int32_t AUTOPLAY_BUILDER_FAR_SQUARES{10};
 
@@ -2288,6 +2305,12 @@ static void Autoplay_CountKill(uint16_t attacker_team, const UnitInfo* target, c
     ++Autoplay_Combat[attacker_team].kills;
     Autoplay_Combat[attacker_team].kills_value += value;
     Autoplay_Combat[target->team].losses_value += value;
+    Autoplay_Combat[attacker_team].kills_value_by_team[target->team] += value;
+
+    if (Autoplay_IsBuilding(target)) {
+        ++(Autoplay_IsTurret(target->GetUnitType()) ? Autoplay_Combat[target->team].turrets_lost
+                                                    : Autoplay_Combat[target->team].buildings_lost);
+    }
 
     /* sieges (item 217): turrets by what destroyed them (the units inside a destroyed building have no attacker) */
     if (attacker && Autoplay_IsBuilding(target)) {
@@ -2871,6 +2894,21 @@ void Autoplay_AfterLoad() {
 
     for (uint16_t team = PLAYER_TEAM_RED; team < team_count; ++team) {
         CTInfo& info = UnitsManager_TeamInfo[team];
+
+        /* the human player of the save stays one that nobody plays, only the helpers the entry names work for it */
+        if (config.human_team == team) {
+            if (info.team_type != TEAM_TYPE_PLAYER) {
+                Autoplay_Fail("team " + std::to_string(team + 1) + " is no human player in the save " + config.load);
+            }
+
+            Autoplay_HumanState.started = true;
+            GameManager_PlayerTeam = team;
+            settings->SetNumericValue(menu_team_player_setting[team], TEAM_TYPE_PLAYER);
+
+            SDL_Log("Autoplay: team %i stays the human player, nobody plays it.", static_cast<int>(team) + 1);
+
+            continue;
+        }
 
         /* the players of the save are computer players now: nothing else is needed for the team, like in a game where
          * the team was switched in the Preferences (the AI of every team was set up when the game was loaded)

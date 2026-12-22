@@ -68,6 +68,13 @@ same_result.py compares the copies turn by turn, and plan_report.py counts only 
 
 With "load": "<save file>" in the spec, the games start from that saved game instead of a new map ("maps" and the world
 settings are then ignored); the arms apply to the teams of the save in order.
+
+Several saves: "saves": [{"name": "b2", "file": "save12.dta", "turns": 40}, ...] plays every arm from every save, for
+every seed and mode: all computer teams of the save play the arm. "saves_dir" is the folder of the files (or the
+environment variable AITEST_SAVES; a Windows path is fine in WSL), "map_files" are the files of the save's map when it
+is not one of the original planets (in that folder, or a full path). "target" is the team the arms play against (the
+team number less one, default 0), and "modes" names what plays it: {"still": {"human": {"auto": []}}, "played": {}}; an
+entry with "human" keeps the human player of the save, whom nobody plays. saves_report.py compares the arms.
 """
 import argparse
 import json
@@ -89,6 +96,39 @@ def resolve_loadout(value, spec_dir):
             with open(path) as f:
                 return json.load(f)
     sys.exit("loadout file not found: %s" % value)
+
+
+def local_path(path):
+    """a Windows path as WSL sees it"""
+    if os.name == "posix" and len(path) > 2 and path[1] == ":":
+        return "/mnt/" + path[0].lower() + path[2:].replace("\\", "/")
+    return path
+
+
+def saved_games(spec, name):
+    """the games of a spec with "saves" (see the text at the top of the file)"""
+    folder = local_path(os.environ.get("AITEST_SAVES") or spec.get("saves_dir", "."))
+    find = lambda file: os.path.join(folder, local_path(file))
+    target = int(spec.get("target", 0))
+    teams = int(spec.get("teams", 4))
+    map_files = [find(file) for file in spec.get("map_files", [])]
+    missing = [p for p in map_files + [find(s["file"]) for s in spec["saves"]] if not os.path.isfile(p)]
+    if missing:
+        sys.exit("%s: missing %s (set \"saves_dir\" in the spec or AITEST_SAVES)" % (name, ", ".join(missing)))
+    out = []
+    for save in spec["saves"]:
+        for seed in spec.get("seeds", [1]):
+            for mode, entry in (spec.get("modes") or {"played": {}}).items():
+                for arm, settings in spec["arms"].items():
+                    slots = [dict(entry, tag=mode) if i == target else dict(settings, tag=arm.replace(" ", "_"))
+                             for i in range(teams)]
+                    game = {"id": "_".join([name, save["name"], "s%s" % seed, mode, arm]).replace(" ", "").lower(),
+                            "seed": seed, "turns": int(save.get("turns", spec.get("turns", 30))), "teams": slots,
+                            "load": find(save["file"]), "map_files": map_files,
+                            "save_key": {"save": save["name"], "mode": mode, "seed": seed, "arm": arm}}
+                    game.update(spec.get("game", {}))
+                    out.append(game)
+    return out
 
 
 def main():
@@ -122,6 +162,14 @@ def main():
             os.makedirs(results, exist_ok=True)
             with open(os.path.join(results, "random_ai_spec.json"), "w") as f:
                 json.dump(spec, f, indent=2)
+        path = args.out or os.path.join(HERE, "experiments", name + ".json")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w") as f:
+            json.dump(games, f, indent=1)
+        print("%s: %d games -> %s" % (name, len(games), path))
+        return
+    if "saves" in spec:
+        games = saved_games(spec, name)
         path = args.out or os.path.join(HERE, "experiments", name + ".json")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w") as f:
