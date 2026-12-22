@@ -181,8 +181,11 @@ Plan 22 candidates in those games against the full presets (`profile`: own econo
 With Axis Inc. Auto cannot pick Vanguard, Apex or Fast attack (they are not strategies of that clan), so only
 `p23_b` has the fixed clan.
 
-`hold_rich_ground=4` is not in part e: it changed nothing in nine pairs of Builder games before the plan (five maps at
-150 turns, four of them again at 250 turns, the same assets for every team). Builder seldom meets the conditions of a
+Builder teams play with the switch `counter_build=1`: the game counts armed enemy units twice for a Builder team, but
+not in autoplay (Plan 228 played Builder without it).
+
+`hold_rich_ground=4` is not in part e: it changed nothing in eleven pairs of Builder games before the plan (five maps at
+150 turns, four of them again at 250 turns, two with `counter_build=1`; the same assets for every team). Builder seldom meets the conditions of a
 rich claim (two ground turrets, a heavy vehicle factory, no mine waiting).
 
 All arms are played whatever Plan 22 says, so the plan can start as soon as Plan 22 has finished. Each arm of parts

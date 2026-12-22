@@ -474,7 +474,7 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   - Builder strategy (from the elim144 evolution runs): starts like the Engineers Full loadout (scout, surveyor, two
     constructors with cargo, engineers, then upgrades for radar scan, gun and missile turrets and builder speed, and
     more engineers with the gold left), with its own AI economy values, research weights (Shots 125, Range 250),
-    phases (early until turn 35, mid until 60) and counter-building.
+    phases (early until turn 35, mid until 60) and counter-building. `docs/ai-presets.md` compares the four presets.
   - Evolved Auto picks one of Vanguard, Apex, Sovereign and Builder. Auto picks Vanguard and Apex by map
     kind (#193) and plays them with their settings; Sovereign and Builder only by choice.
 - **AI difficulty (#163):** the AI Difficulty dialog on the AI screen changes the difficulty level of the game, or of one

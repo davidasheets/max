@@ -20,7 +20,7 @@
     "timeout": 3600
   },
   "arms": {
-    "Builder": {"profile": "builder"},
+    "Builder": {"profile": "builder", "switches": {"counter_build": 1}},
     "Auto": {"economy": "Balanced"},
     "Site": {"economy": "Balanced", "switches": {"hold_rich_ground": 4}},
     "Repair": {"economy": "Balanced", "switches": {"early_repair": 2}},

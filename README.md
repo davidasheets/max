@@ -954,9 +954,8 @@ afterwards keeps it.
 
 The Fortress strategy builds like a human fortress player: mines first and without pause, two turrets of each type
 (gun, anti aircraft, missile) around every building, many engineers, and no factory before 4 mines. It starts with 2
-surveyors, 3 constructors, a scanner and engineers, and no tanks. Fortress is never picked at random: a computer player
-plays it only when you choose it, in the Choose Player screen or in the AI Strategy dialog of a running game, so games
-that do not choose it play exactly as before. Choosing it also sets the Fortress preset of the AI economy and the
+surveyors, 3 constructors, a scanner and engineers, and no tanks. A computer player on Auto
+picks it only on island maps. Choosing it also sets the Fortress preset of the AI economy and the
 Armoured preset of the AI research as the values of that team (in the AI Strategy dialog the values of the running
 game, in the Choose Player screen the values new games start with). Choosing another strategy afterwards leaves those values
 alone, and the AI Economy and AI Research dialogs can change them.
@@ -966,7 +965,7 @@ The evolved strategies Vanguard, Apex and Sovereign come from the AI evolution a
 Mine cover, Artillery turrets, Give up repairs, Attack margin 150, Attack gathering 100), research weights (Attack 225,
 Scan 275, Cost 25) and economy phases (early until turn 35, mid until turn 75). Apex and Sovereign also steer
 economy, research and production every few turns with a built-in trained commander network. Evolved Auto picks one of
-the three (or Builder) when the game starts.
+the three (or Builder) when the game starts. `docs/ai-presets.md` compares the four in detail.
 
 A computer player left on Auto (from level Average up) picks its strategy by the kind of map: the share of all land in
 the largest land mass makes the map a continent map (65% or more), an island map (45% or less) or a mixed map, and the

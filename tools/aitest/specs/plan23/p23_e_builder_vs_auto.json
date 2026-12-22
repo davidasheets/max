@@ -22,7 +22,7 @@
   "reference": "Builder",
   "arms": {
     "Auto": {"economy": "Balanced"},
-    "Builder": {"profile": "builder"},
-    "BuilderRepair": {"profile": "builder", "switches": {"early_repair": 2}}
+    "Builder": {"profile": "builder", "switches": {"counter_build": 1}},
+    "BuilderRepair": {"profile": "builder", "switches": {"counter_build": 1, "early_repair": 2}}
   }
 }
