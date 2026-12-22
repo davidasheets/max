@@ -244,4 +244,6 @@ Parts a to d, difference to Auto, 256 games per arm (`z` in brackets):
   about even: +0.20 +/- 0.11 with own clans, -0.08 +/- 0.15 with the fixed clan, and one Builder team against three Auto
   teams is at -0.09 +/- 0.13. Builder won 30% of those games, not the 60% of Plan 228 (other clans, start units and
   `counter_build`).
-- **Not switched yet:** `hold_rich_ground=4` as the default raises the AI version to 46 and waits for David's word.
+- **Switched on David's word (2026-12-22):** `hold_rich_ground=4` is the default, AI version 46. It now holds for every
+  computer team; in the plans only the arm team had it. Checked in four positions of Plan 23, 90 turns: with the rivals
+  set to `hold_rich_ground=1` the games are the same as the stored `Site` games, with all teams at 1 as the `Auto` games.

@@ -104,7 +104,7 @@ The logging build and the prototypes are in `~/agg` in WSL (`src`, `build`, `run
 
 All five are test switches, off by default (`src/aifortress.{hpp,cpp}`: the rules, unit tested; `src/taskraid.{hpp,cpp}`:
 raids, strikes and the state of a team; the group decision in `src/taskattack.cpp`). With all of them off the games are
-the same turn by turn as before, so the AI version stays 45. They exist only in autoplay games, not in the game's menus.
+the same turn by turn as before, so they did not raise the AI version (45 then). They exist only in autoplay games, not in the game's menus.
 
 | Switch | What it does |
 |---|---|
@@ -132,7 +132,7 @@ wrote outside the map's memory. Fixed (`TaskCreateBuilding_GetSite`).
 
 ## Test Plan 24
 
-`tools\aitest\run_plan.bat tools/aitest/specs/plan24` (480 games, AI version 45, after Plans 22 and 23; separate from both). It reads
+`tools\aitest\run_plan.bat tools/aitest/specs/plan24` (480 games, AI version 46, after Plans 22 and 23; separate from both). It reads
 the saves from `D:\Games\max-port-dev` (`saves_dir` in the specs, or `AITEST_SAVES`) and never writes to them.
 
 | Part | Saves (turns played) | Games |

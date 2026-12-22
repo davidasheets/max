@@ -417,8 +417,8 @@ Each arm is the entry of one team:
   `early_units`, `tower_upgrades`, `adaptive_counter` (1 Set P), `adaptive_upgrades` (1 Set P),
   `siege_turrets` (1 Set Q, 2 Set AL firing squares & ranked counter-turrets), `local_force` (1 Set Q material
   125%, 2 Set AL exchange value & recon hold), `early_repair` (1 Set Q 45%/55%, 2 Set AL trip value),
-  `hold_rich_ground` (Set AK item 227: default `1` land-reachable rich claiming + mine/chokepoint turrets, `0` off,
-  `2` rich claiming only, `3` turrets only, `4` as `1` with the enemy check at the mine site instead of the base).
+  `hold_rich_ground` (Set AK item 227: default `4` land-reachable rich claiming with the enemy check at the mine site +
+  mine/chokepoint turrets, `1` the same with the check at the base, `0` off, `2` rich claiming only, `3` turrets only).
   Against a player behind many towers (`docs/plans/human-fortress-attacks.md`, all `0` = off): `raid_exposed` (1),
   `strike_creep` (1), `group_decision` (1), `siege_army` (1), `risk_budget` (turns without a gain, e.g. 10).
   Removed in AI version 45, as the test plans found no use for them: `adaptive_strategy`, `builder_safety` and the

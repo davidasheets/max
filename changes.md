@@ -512,13 +512,14 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   waited for tens of turns). Against three teams without it: 27-34% wins (even 25%), points share 1.04-1.13 (about 250
   test games, docs/plans/set-r-economy.md). Building mines beyond the needs was tested and left off: with the same
   builders it cost eco-spheres and points.
-- **Holding rich ground (#227, AI version 44):** computer players score and proactively claim one rich land-reachable
+- **Holding rich ground (#227, AI version 44, the check at the mine site since 46):** computer players score and proactively claim one rich land-reachable
   surveyed deposit (within 22 steps over land/coast via `AiChokepoint_BuildLandReachableMask`) once turn >= 45, core
-  factories exist, >= 2 ground turrets are built, and no known enemy threat is within 16 squares; they also give mines
+  factories exist, >= 2 ground turrets are built, and no known enemy threat is within 16 squares of the deposit (before
+  AI version 46: of the base, although the mine can be 22 or more squares away); they also give mines
   priority turret cover (and AA when enemy air share >= 0.15) and boost forward-facing land chokepoints from turn >= 30.
   In test plan 20 (`docs/plans/set-ak-results.md`, 352 paired games across Auto, Turtle, Air and Rush), it gained
-  +283 assets (`z=+2.59`) and +6.6% wins (`z=+2.41`) with zero matchup regressions. Autoplay switch
-  `hold_rich_ground=0` restores the previous rule.
+  +283 assets (`z=+2.59`) and +6.6% wins (`z=+2.41`) with zero matchup regressions. The check at the
+  site was not behind in test plans 22 and 23. Autoplay switch `hold_rich_ground=0` turns it off, `1` checks at the base.
 
 **Units and fighting**
 - **No cheating, no peeking, no single target team (upstream `klei1984/max`):** computer players no longer cheat, no
@@ -927,18 +928,18 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     against round-trip downtime using cached repair sites, keeping the 25%/50% hard floor). Test plan 17
     (`tools/aitest/specs/plan17`, 1 216 games) and test plan 18 (`tools/aitest/specs/plan18`, 1 216 games: `ALSiege`,
     `ALRepair`, `ALCombo` against Auto, Turtle, Air and Rush) finished cleanly with no arm clearing 2 SE
-    (`docs/plans/set-al-results.md`); all switches remain off by default. Set AK (item 227): `hold_rich_ground` (default
-    `1`: wider land-reachable rich-deposit claiming via `AiChokepoint_BuildLandReachableMask`, rich land deposit bonus,
+    (`docs/plans/set-al-results.md`); all switches remain off by default. Set AK (item 227): `hold_rich_ground` (`1`: wider land-reachable rich-deposit claiming via `AiChokepoint_BuildLandReachableMask`, rich land deposit bonus,
     Rush-opening guard requiring turn >= 45, >= 2 ground turrets and no known enemy threat within 16 squares of the
     base, priority mine cover and forward chokepoint turret scoring from turn >= 30; `0` = off; `2` = rich claiming
-    only; `3` = turrets only; `4` = as `1` with the enemy check at the mine site instead of the base;
-    `src/aichokepoint.{hpp,cpp}`). Test plans 19 to 21 (`docs/plans/set-ak-results.md`, 1 280 games each) confirmed the
-    default. Item 295: `smart_strategy=3` (`AiAutoStrategy_GetWeightForGame`: Plan 8-fitted map-kind weights adjusted by
+    only; `3` = turrets only; `4`, the default since AI version 46 = as `1` with the enemy check at the mine site;
+    `src/aichokepoint.{hpp,cpp}`). Test plans 19 to 21 (`docs/plans/set-ak-results.md`, 1 280 games each) confirmed
+    `1` against `0`. Item 295: `smart_strategy=3` (`AiAutoStrategy_GetWeightForGame`: Plan 8-fitted map-kind weights adjusted by
     `raw_resource`, `start_gold >= 225`, and `VICTORY_TYPE_ELIMINATION`), off by default since test plan 21 found no
     gain. Test plan 22 (`tools/aitest/specs/plan22`, 4 416 games: poor, standard and rich resources, start gold 150 and
-    250, against Auto, Turtle, Air and Rush) measures `hold_rich_ground` 0 and 4 and `early_repair=2`. Test plan 23
-    (`tools/aitest/specs/plan23`, 1 280 games) plays the candidates against full Builder, Vanguard and Apex teams, and
+    250, against Auto, Turtle, Air and Rush) measured `hold_rich_ground` 0 and 4 and `early_repair=2`. Test plan 23
+    (`tools/aitest/specs/plan23`, 1 280 games) played the candidates against full Builder, Vanguard and Apex teams, and
     `early_repair=2` on a Builder team against Auto, in elimination games on the 144x144 maps.
+    `hold_rich_ground=4` passed both and is the default, `early_repair` found no use and stays off.
     Against a player behind many towers (`docs/plans/human-fortress-attacks.md`, all off by default, `src/aifortress.{hpp,cpp}`,
     `src/taskraid.{hpp,cpp}`): `raid_exposed` (small groups raid buildings no tower covers), `strike_creep` (towers that creep
     toward the base are struck at once, units hold their base in an even fight), `group_decision` (an attack group goes in

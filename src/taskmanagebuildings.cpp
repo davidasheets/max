@@ -240,23 +240,28 @@ void TaskManageBuildings::DeleteMap(uint16_t** construction_map) {
     delete[] construction_map;
 }
 
-/* The parts of "hold rich ground" (item 227, test switch hold_rich_ground): 1 (the default) mines and turrets, 2 the
- * mines only, 3 the turrets only, 4 as 1 with the enemy check at the site of the mine instead of the base, 0 off.
+/* The parts of "hold rich ground" (item 227, test switch hold_rich_ground): 4 (the default) mines and turrets with the
+ * enemy check at the site of the mine, 1 the same with the check at the base, 2 the mines only, 3 the turrets only,
+ * 0 off.
  */
+static int32_t TaskManageBuildings_GetRichGroundMode(uint16_t team) {
+    return Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 4);
+}
+
 static bool TaskManageBuildings_IsRichMinesOn(uint16_t team) {
-    const int32_t mode = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 1);
+    const int32_t mode = TaskManageBuildings_GetRichGroundMode(team);
 
     return mode == 1 || mode == 2 || mode == 4;
 }
 
 static bool TaskManageBuildings_IsRichTurretsOn(uint16_t team) {
-    const int32_t mode = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 1);
+    const int32_t mode = TaskManageBuildings_GetRichGroundMode(team);
 
     return mode == 1 || mode == 3 || mode == 4;
 }
 
 static bool TaskManageBuildings_IsRichSiteChecked(uint16_t team) {
-    return Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_HOLD_RICH_GROUND, 1) == 4;
+    return TaskManageBuildings_GetRichGroundMode(team) == 4;
 }
 
 /* no turret or armed unit of an enemy that the team knows of within 16 squares, nor a turret that reaches the place */
