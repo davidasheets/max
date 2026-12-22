@@ -945,7 +945,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     toward the base are struck at once, units hold their base in an even fight), `group_decision` (an attack group goes in
     or waits as one, by the exchange value), `siege_army` (long range units and range research instead of scouts and mobile
     AA) and `risk_budget` (after N turns without a gain part of the army accepts a worse exchange). Test plan 24
-    (`tools/aitest/specs/plan24`, 480 games) plays them from saved games.
+    (`tools/aitest/specs/plan24`, 480 games) played them from saved games: none did more damage to the defended base, so
+    all stay off.
   - Test specs with `saves` play several saved games with every arm, against a team that stands still or is played, and
     `saves_report.py` compares the arms by the damage done to that team. In a game that loads a save, `human` keeps the
     human player of the save, whom nobody plays. The metrics lines have new counters: `fortress`, `turrets_lost`,

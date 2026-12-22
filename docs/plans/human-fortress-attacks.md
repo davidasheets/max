@@ -157,3 +157,62 @@ Rules set before the run, read from the tables by mode and by save (`z` against 
 4. `ABC` and `All` only count when they beat their best single option.
 5. An option that helps still has to pass the usual games against Auto, Turtle, Air and Rush before it becomes a default:
    that is a plan of its own.
+
+### Results (played and read 2026-12-22: 480 games, none failed)
+
+**No option helps, and none becomes a default. All stay off.** All saves and both modes together, each option against `Off` in 60
+pairs of games (this pooling was not in the rules, it is used to weigh the single passes below):
+
+| Option | Damage to David's team | Towers and buildings lost by that team | K/L (`Off` 0.33) | Assets of the computer teams |
+|---|---|---|---|---|
+| A `raid_exposed` | +14 (z +0.8) | +0.2 (z +0.5) | 0.33 | -0.5% |
+| B `strike_creep` | +13 (z +0.6) | -0.4 (z -0.4) | 0.32 | -0.6% |
+| C `group_decision` | +3 (z +0.1) | 0.0 (z 0.0) | 0.33 | -0.2% |
+| D `siege_army` | +11 (z +0.6) | -0.4 (z -0.6) | 0.34 | **-3.3%** (z -6.0) |
+| E `risk_budget` | +4 (z +0.5) | -0.1 (z -0.3) | 0.33 | +0.2% |
+| ABC | -10 (z -0.4) | -0.7 (z -0.8) | 0.31 | -0.4% |
+| All | -30 (z -1.5) | -0.6 (z -0.9) | 0.31 | **-4.3%** (z -7.4) |
+
+By the letter of rule 1 a few single cells pass: 2 of the 25 by mode (B in `p24_b_late` played, damage +129, z +2.2; C in
+`p24_b_late` still, towers +0.6, z +2.2) and 5 of the 40 by save (A on b3 and b8, C on b3 and b8, E on b3). They are not
+taken as a gain: each cell has three chances to pass, no option passes in the same way in the other mode or on most
+saves, B fired almost no shot in its games, and the same options fail rule 2 in other cells (C has K/L 16% lower in both
+modes of `p24_a_middle`).
+
+| Option | By the rules | Why |
+|---|---|---|
+| A | needs work (rule 3) | 2.0 to 4.2 raids a game, but 0.2 shots or fewer |
+| B | needs work (rule 3) | 0.2 to 0.8 strikes a game, no shots; units did hold their ground, without a gain |
+| C | dropped (rule 2) | it works as built (0.1 target changes per attack for about 2) but does no more damage |
+| D | no gain, fails on assets | see below |
+| E | no gain | 7 to 8 risk turns a game on b2-b8, none on b1; 29 of 60 games ended with the same measures as `Off` |
+| ABC, All | no gain (rule 4) | not better than their best option |
+
+**Why the raids do not land.** Replays with a trace (b2-b6 and b8 still, two seeds, 30 turns, 12 games with A): 43 raids,
+one of them hit.
+
+| End of the raid | Raids |
+|---|---:|
+| Target out of sight again, mostly constructors, engineers and surveyors on the move | 17 |
+| No unit with ammunition left in the group (shot down, or sent home hurt) | 13 |
+| Stuck or out of time, mostly because the last step was too dangerous | 9 |
+| Hit | 1 |
+| Still running at the end | 3 |
+
+- **39 of the 40 raids that ended went to another computer player**, one to David. The weakest target on the map is a neighbour.
+- Most targets that were looked at (367 of 508) had no unit at all with a safe place to fire from.
+- Strikes: of 260 looks at a creeping tower, 168 had too bad an exchange and 73 fewer than two free units near.
+
+**Why the army of D is no better.** The cap works (scouts and fast boats built per team 45 -> 5 in `p24_b_late`), but nothing
+takes their place: tanks, artillery, rocket and missile launchers together stay at 13, and the factories stand idle twice as long (108 -> 237 factory turns,
+b2-b4 41 -> 101) while more raw material lies unused (301 -> 593). So the plan did not test a siege army, only a smaller
+one. (The metrics count these four types as one, so a shift from tanks to launchers within the 13 would not show.)
+
+**Next, in this order:**
+
+1. **D first:** find out why the freed factories do not build missile launchers and artillery, and fix that. Without units
+   that outrange the towers there is nothing for A, B or C to lead.
+2. **A:** only targets that stand still, and check the danger of the way before the start, not at the last step.
+3. B, C and E rest until 1 shows an army that can win an exchange.
+4. Then a new plan from b2-b4 with more turns (30 to 50 are short for a new army), with the damage to David's team over
+   all saves as the one main measure.
