@@ -676,6 +676,12 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   unit on its way to a target carries tasks of the whole attack, which rank below every target task, so two target tasks
   of one attack could take the same unit (seen with an infiltrator) from each other for the rest of the turn. A target
   task now takes the same unit at most 3 times in a turn. (AI version 48)
+- **Disabled units no longer fire back (`UnitsManager_CheckDelayedReactions`, `src/units_manager.cpp`):** a unit that an
+  infiltrator disabled while it waited to react to an attack got the order to fire all the same, which ended the disable
+  at once and left the unit without vision until it moved (failed check in `HeatMap::Remove`). (AI version 49)
+- **Units destroyed twice (`UnitsManager_ProgressExplosion`, `src/units_manager.cpp`):** a sea mine hit twice at once got
+  two explosions and each destroyed it, so the loss counted twice and other units of the team lost a little vision (the
+  same failed check). The second explosion only shows now. (AI version 49)
 - **Disabled buildings that worked on (`GameManager_SpawnNewUnits`, `src/game_manager.cpp`, `AiPlayer::BeginTurn`,
   `src/aiplayer.cpp`):** a factory disabled by an infiltrator kept building, and its next finished unit ended the
   disable early; now it goes on with the unit when the disable is over. Computer players switched their disabled mining
@@ -965,7 +971,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     Less waste (`docs/plans/ai-waste.md`, all off by default): `army_plants` (some heavy instead of only light vehicle
     plants, and a cap on scouts), `mine_platforms` (water platforms of planned mines before connectors) and
     `gold_refineries` (gold refineries as urgent as stores while gold piles up). Test plan 26
-    (`tools/aitest/specs/plan26`, 1 024 games) plays them.
+    (`tools/aitest/specs/plan26`, 1 024 games): `gold_refineries=8` makes Builder teams clearly stronger and Auto teams no weaker, the other two found
+    no use.
   - 1 against 1 test games: `tools/aitest/make_duel.py` makes a save with two equal bases in opposite corners out of a
     normal save (game key `duel`, `src/autoplayduel.{hpp,cpp}`), test plan 25 (`tools/aitest/specs/plan25`, 280
     games) played them: no option did clearly more damage, only a team of the air style did.

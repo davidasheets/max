@@ -68,3 +68,25 @@ errors clustered by map and seed).
 3. When `Both` passes and is not better than its better half, only that half is switched on.
 4. An arm ahead nowhere stays off. With eight comparisons one may pass by chance, so an arm that passes with a `z` below
    2.5 is played again on new seeds first.
+
+## Results (played and read 2026-12-23)
+
+1,024 games, none failed. Each arm against the plain teams of its own games, with standard errors, `z` in brackets:
+
+| Arm | Builder: rel | Builder: alive % | Builder: assets | Auto: rel | Auto: alive % |
+|---|---|---|---|---|---|
+| Gold | +0.116 +- 0.027 (**4.3**) | +6.8 +- 2.0 (**3.4**) | +1,081 (4.6) | +0.008 (1.1) | -0.5 (-1.0) |
+| Both | +0.126 +- 0.028 (**4.5**) | +0.3 +- 2.1 (0.1) | +1,571 (6.4) | -0.009 (-0.8) | 0.0 (0.0) |
+| Plants | +0.031 +- 0.026 (1.2) | +1.3 +- 2.2 (0.6) | +640 (3.1) | -0.009 (-0.7) | +0.5 (0.6) |
+| Platforms | -0.016 +- 0.020 (-0.8) | -1.6 +- 2.0 (-0.8) | -221 (-1.1) | -0.053 (-0.8) | -1.0 (-0.4) |
+
+- **`gold_refineries=8` passes rule 1**, well above the 2.5 of rule 4. It helps with standard (+0.093) and rich resources
+  (+0.140), with 150 and 250 start gold, and on all eight maps (mean rel 1.02 to 1.20). At turn 100 the team holds 169
+  gold against 268 and has spent 220 on upgrades against 100; at the end 7,133 against 5,848, with 55 mines against 48.
+- Auto hardly has eight mines by turn 200 (7 on average), so the switch does next to nothing there, good or bad.
+- **`Both` is not better than Gold** (same maps, seeds and seats: rel +0.007 +- 0.024, assets +586 +- 202, alive -7.8 +- 3.4
+  points), so rule 3 keeps `army_plants` off. It does what it should (20 scouts against 107 at the end, 8 heavy plants
+  against 2), raises the assets of Builder and its share of games won (+9.4 +- 3.1 points), but neither rel nor alive.
+  Auto teams on continents lose a little with it (rel -0.036, z -2.3).
+- `mine_platforms` helps nowhere and stays off.
+- Played against plain Builder and Auto teams only. The other presets were not tested with the switch.

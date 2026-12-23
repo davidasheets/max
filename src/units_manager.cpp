@@ -5342,7 +5342,11 @@ void UnitsManager_ProgressExplosion(UnitInfo* unit) {
 
             unit->SetParent(nullptr);
 
-            if (parent && parent->hits == 0) {
+            /* a unit hit twice at once (a sea mine) got two explosions: the second one must not destroy it again, that
+             * counted the casualty twice and took vision away that other units gave (failed check in HeatMap::Remove)
+             */
+            if (parent && parent->hits == 0 &&
+                (parent->GetId() == UnitInfo::NO_ID || Hash_UnitHash[parent->GetId()] == parent.Get())) {
                 UnitsManager_BuildClearing(&*parent, true);
             }
         }
@@ -6291,6 +6295,14 @@ bool UnitsManager_CheckDelayedReactions(uint16_t team) {
          * team, ...): nothing to fire at any more
          */
         if (UnitsManager_Units[team] && !UnitsManager_Units[team]->GetEnemy()) {
+            UnitsManager_Units[team] = nullptr;
+        }
+
+        /* an infiltrator disabled the unit while it waited to react: a disabled unit does not fire, and the order to do
+         * so ended the disable without giving the unit its vision back (failed check in HeatMap::Remove)
+         */
+        if (UnitsManager_Units[team] && UnitsManager_Units[team]->GetOrder() == ORDER_DISABLE) {
+            UnitsManager_Units[team]->SetEnemy(nullptr);
             UnitsManager_Units[team] = nullptr;
         }
 
