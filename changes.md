@@ -672,6 +672,17 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   that had none *(after v0.7.2; also fixed upstream: defect 290)* made the path search read outside the map (it now finds no path).
 
 ### New upstream bug fixes (post-`klei-bug-fixes.patch`, not yet sent)
+- **Disabled buildings that worked on (`GameManager_SpawnNewUnits`, `src/game_manager.cpp`, `AiPlayer::BeginTurn`,
+  `src/aiplayer.cpp`):** a factory disabled by an infiltrator kept building, and its next finished unit ended the
+  disable early; now it goes on with the unit when the disable is over. Computer players switched their disabled mining
+  stations, eco-spheres, research centers and communication towers on again at the start of the turn; now they wait for
+  the end of the disable. In both cases the scan area of the building was not put back on the map, and its next removal
+  failed the check in `HeatMap::Remove`. (AI version 47)
+- **A builder let out by the wrong building (`TaskActivate::Activate`, `src/taskactivate.cpp`,
+  `UnitsManager_ActivateUnit`, `src/units_manager.cpp`):** a computer player's builder that stepped off its finished
+  building into a sea transport was let out by the building. It jumped back beside the building and the transport went
+  on counting it, so it had one place less for the rest of the game (failed check in `GroundPath::Execute`). Now the
+  transport lets it out, and no container lets out a unit that is inside another one. (AI version 47)
 - **Computer turret holding fire on a 2x2 building in range (#269, `AiAttack_SelectTargetToAttack`,
   `AiAttack_CanAttack`, `AiAttack_EvaluateAssault`, `src/aiattack.cpp`):** the computer's choice of targets measured the
   range to the upper left square of a 2x2 building, while the shot itself (`AiAttack_ProcessAttack`,

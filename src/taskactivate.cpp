@@ -72,6 +72,11 @@ void TaskActivate::Activate() {
                 if (unit_to_activate->GetTask() == this) {
                     if (unit_to_activate->GetOrder() == ORDER_IDLE || unit_to_activate->GetOrder() == ORDER_BUILD ||
                         unit_to_activate->GetOrder() == ORDER_AWAIT) {
+                        /* a builder that left its finished building into a transport is let out by the transport */
+                        if (unit_to_activate->GetOrder() == ORDER_IDLE && unit_to_activate->GetParent()) {
+                            unit_parent = unit_to_activate->GetParent();
+                        }
+
                         if (unit_parent != nullptr) {
                             if (unit_to_activate->GetOrder() == ORDER_AWAIT) {
                                 Rect bounds;

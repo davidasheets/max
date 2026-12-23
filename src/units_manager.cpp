@@ -178,6 +178,7 @@ static bool UnitsManager_InitUnitMove(UnitInfo* unit);
 static void UnitsManager_Store(UnitInfo* unit);
 static void UnitsManager_BuildClearing(UnitInfo* unit, bool mode);
 static void UnitsManager_BuildNext(UnitInfo* unit);
+static bool UnitsManager_IsStoredElsewhere(const UnitInfo* unit, const UnitInfo* container);
 static void UnitsManager_ActivateUnit(UnitInfo* unit);
 static void UnitsManager_StartExplosion(UnitInfo* unit);
 static void UnitsManager_ProgressExplosion(UnitInfo* unit);
@@ -5126,10 +5127,22 @@ bool UnitsManager_IsAircraftReadyToLeave(const UnitInfo* unit) {
     return (unit->flags & MOBILE_AIR_UNIT) && unit->speed > 0;
 }
 
+/* only the container that holds the unit may let it out, it counts the units inside */
+bool UnitsManager_IsStoredElsewhere(const UnitInfo* unit, const UnitInfo* container) {
+    return unit->GetOrder() == ORDER_IDLE && unit->GetParent() && unit->GetParent() != container;
+}
+
 void UnitsManager_ActivateUnit(UnitInfo* unit) {
     SmartPointer<UnitInfo> client(unit->GetParent());
 
     SDL_assert(client.Get());
+
+    if (UnitsManager_IsStoredElsewhere(client.Get(), unit)) {
+        unit->SetParent(nullptr);
+        unit->RestoreOrders();
+
+        return;
+    }
 
     // the square was open when it was chosen, another unit may have taken it since
     if (UnitsManager_IsAircraftReadyToLeave(client.Get()) ||

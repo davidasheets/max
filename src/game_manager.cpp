@@ -14992,8 +14992,9 @@ void GameManager_MenuDeinitDisplayControls() {
 
 void GameManager_SpawnNewUnits(uint16_t team, SmartList<UnitInfo>* units, uint32_t* counts) {
     for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
+        /* a factory an infiltrator disabled does not build on, its next unit used to end the disable */
         if ((*it).team == team && (*it).build_time && (*it).GetOrder() != ORDER_HALT_BUILDING &&
-            (*it).GetOrder() != ORDER_HALT_BUILDING_2 &&
+            (*it).GetOrder() != ORDER_HALT_BUILDING_2 && (*it).GetOrder() != ORDER_DISABLE &&
             !((*it).GetOrder() == ORDER_BUILD && (*it).GetOrderState() == ORDER_STATE_BUILD_ABORT)) {
             if ((*it).build_time <= (*it).GetBuildRate()) {
                 (*it).build_time = 0;

@@ -2171,6 +2171,11 @@ bool AiPlayer::IsEnemyTeam(const uint8_t team) const {
            (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_ELIMINATED);
 }
 
+/* a building that is off can be started, but one an infiltrator disabled stays disabled until its turns are over */
+static bool AiPlayer_CanPowerOn(const UnitInfo* unit) {
+    return unit->GetOrder() != ORDER_POWER_ON && unit->GetOrder() != ORDER_IDLE && unit->GetOrder() != ORDER_DISABLE;
+}
+
 void AiPlayer::BeginTurn() {
     if (UnitsManager_TeamInfo[player_team].team_type == TEAM_TYPE_COMPUTER) {
         AiCommander_BeginTurn(player_team);
@@ -2614,8 +2619,7 @@ void AiPlayer::BeginTurn() {
 
         for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
              ++it) {
-            if ((*it).team == player_team && (*it).GetUnitType() == MININGST && (*it).GetOrder() != ORDER_POWER_ON &&
-                (*it).GetOrder() != ORDER_IDLE) {
+            if ((*it).team == player_team && (*it).GetUnitType() == MININGST && AiPlayer_CanPowerOn(it->Get())) {
                 mines_to_start.emplace_back(it->Get());
             }
         }
@@ -2635,7 +2639,7 @@ void AiPlayer::BeginTurn() {
                 if ((*it).team == player_team &&
                     ((*it).GetUnitType() == COMMTWR || (*it).GetUnitType() == GREENHSE ||
                      (*it).GetUnitType() == RESEARCH) &&
-                    (*it).GetOrder() != ORDER_POWER_ON && (*it).GetOrder() != ORDER_IDLE) {
+                    AiPlayer_CanPowerOn(it->Get())) {
                     UnitsManager_SetNewOrder(it->Get(), ORDER_POWER_ON, ORDER_STATE_INIT);
                 }
             }
