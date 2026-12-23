@@ -90,3 +90,6 @@ errors clustered by map and seed).
   Auto teams on continents lose a little with it (rel -0.036, z -2.3).
 - `mine_platforms` helps nowhere and stays off.
 - Played against plain Builder and Auto teams only. The other presets were not tested with the switch.
+
+David made `gold_refineries=8` the default for all computer players on 2026-12-23 (AI version 50). `0` switches it off in a
+test game. Specs that measure it against plain teams must now give those teams `gold_refineries=0`.

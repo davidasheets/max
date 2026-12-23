@@ -682,6 +682,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Units destroyed twice (`UnitsManager_ProgressExplosion`, `src/units_manager.cpp`):** a sea mine hit twice at once got
   two explosions and each destroyed it, so the loss counted twice and other units of the team lost a little vision (the
   same failed check). The second explosion only shows now. (AI version 49)
+- **Computer players spend their gold sooner (`TaskManageBuildings::PlanRefineries`, `src/taskmanagebuildings.cpp`):**
+  gold refineries, which turn mined gold into upgrades, waited behind all factories while more gold stores were built.
+  From eight mines on, the refineries that the mined and stored gold can feed are as urgent as stores. (AI version 50)
 - **Disabled buildings that worked on (`GameManager_SpawnNewUnits`, `src/game_manager.cpp`, `AiPlayer::BeginTurn`,
   `src/aiplayer.cpp`):** a factory disabled by an infiltrator kept building, and its next finished unit ended the
   disable early; now it goes on with the unit when the disable is over. Computer players switched their disabled mining
@@ -968,11 +971,11 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     AA) and `risk_budget` (after N turns without a gain part of the army accepts a worse exchange). Test plan 24
     (`tools/aitest/specs/plan24`, 480 games) played them from saved games: none did more damage to the defended base, so
     all stay off. `siege_army` also expands with heavy vehicle plants, which build those units.
-    Less waste (`docs/plans/ai-waste.md`, all off by default): `army_plants` (some heavy instead of only light vehicle
+    Less waste (`docs/plans/ai-waste.md`): `army_plants` (some heavy instead of only light vehicle
     plants, and a cap on scouts), `mine_platforms` (water platforms of planned mines before connectors) and
     `gold_refineries` (gold refineries as urgent as stores while gold piles up). Test plan 26
-    (`tools/aitest/specs/plan26`, 1 024 games): `gold_refineries=8` makes Builder teams clearly stronger and Auto teams no weaker, the other two found
-    no use.
+    (`tools/aitest/specs/plan26`, 1 024 games): `gold_refineries=8` made Builder teams clearly stronger and Auto teams no weaker and is the
+    default since AI version 50, the other two found no use and stay off.
   - 1 against 1 test games: `tools/aitest/make_duel.py` makes a save with two equal bases in opposite corners out of a
     normal save (game key `duel`, `src/autoplayduel.{hpp,cpp}`), test plan 25 (`tools/aitest/specs/plan25`, 280
     games) played them: no option did clearly more damage, only a team of the air style did.

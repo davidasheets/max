@@ -266,6 +266,13 @@ static bool TaskManageBuildings_IsRichSiteChecked(uint16_t team) {
     return TaskManageBuildings_GetRichGroundMode(team) == 4;
 }
 
+/* the number of mines from which gold refineries come at the priority of stores, 0 = never (test switch
+ * gold_refineries); on since test plan 26 (docs/plans/ai-waste.md)
+ */
+static int32_t TaskManageBuildings_GetRefineryMines(uint16_t team) {
+    return Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_GOLD_REFINERIES, 8);
+}
+
 /* no turret or armed unit of an enemy that the team knows of within 16 squares, nor a turret that reaches the place */
 static bool TaskManageBuildings_IsFreeOfEnemies(uint16_t team, Point site) {
     return AiPlayer_Teams[team].GetEnemyModel().EvaluateLocalDefense(site.x, site.y, 16).material_cost == 0;
@@ -1984,7 +1991,7 @@ void TaskManageBuildings::UpdateMiningNeeds() {
         AILOG_LOG(log, "{} desired gold", -cargo_demand.gold);
     }
 
-    if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_GOLD_REFINERIES, 0) != 0) {
+    if (TaskManageBuildings_GetRefineryMines(m_team) != 0) {
         PlanRefineries();
     }
 
@@ -2002,7 +2009,7 @@ bool TaskManageBuildings::PlanRefineries() {
     int32_t stored_gold = 0;
     int32_t refineries = 0;
 
-    if (GetMineCount(false) < Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_GOLD_REFINERIES, 0)) {
+    if (GetMineCount(false) < TaskManageBuildings_GetRefineryMines(m_team)) {
         return false;
     }
 
@@ -3311,7 +3318,7 @@ void TaskManageBuildings::EndTurn() {
 
     if (gold_mining_max > 0 && (cargo.gold >= (capacity.gold * 3) / 4) && capacity.gold < storage_limit &&
         Builder_IsBuildable(m_team, GOLDSM) &&
-        !(capacity.gold > 0 && Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_GOLD_REFINERIES, 0) != 0 &&
+        !(capacity.gold > 0 && TaskManageBuildings_GetRefineryMines(m_team) != 0 &&
           PlanRefineries())) {
         CreateBuilding(GOLDSM, this, TASK_PRIORITY_BUILDING_DUMP);
     }
