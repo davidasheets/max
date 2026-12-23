@@ -512,6 +512,9 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   waited for tens of turns). Against three teams without it: 27-34% wins (even 25%), points share 1.04-1.13 (about 250
   test games, docs/plans/set-r-economy.md). Building mines beyond the needs was tested and left off: with the same
   builders it cost eco-spheres and points.
+- **Computer players spend their gold sooner (`TaskManageBuildings::PlanRefineries`, `src/taskmanagebuildings.cpp`):**
+  gold refineries, which turn mined gold into upgrades, waited behind all factories while more gold stores were built.
+  From eight mines on, the refineries that the mined and stored gold can feed are as urgent as stores. (AI version 50)
 - **Holding rich ground (#227, AI version 44, the check at the mine site since 46):** computer players score and proactively claim one rich land-reachable
   surveyed deposit (within 22 steps over land/coast via `AiChokepoint_BuildLandReachableMask`) once turn >= 45, core
   factories exist, >= 2 ground turrets are built, and no known enemy threat is within 16 squares of the deposit (before
@@ -682,9 +685,6 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Units destroyed twice (`UnitsManager_ProgressExplosion`, `src/units_manager.cpp`):** a sea mine hit twice at once got
   two explosions and each destroyed it, so the loss counted twice and other units of the team lost a little vision (the
   same failed check). The second explosion only shows now. (AI version 49)
-- **Computer players spend their gold sooner (`TaskManageBuildings::PlanRefineries`, `src/taskmanagebuildings.cpp`):**
-  gold refineries, which turn mined gold into upgrades, waited behind all factories while more gold stores were built.
-  From eight mines on, the refineries that the mined and stored gold can feed are as urgent as stores. (AI version 50)
 - **Builders lost in air transports (`TaskGetResource::EndTurn`, `src/taskgetresource.cpp`):** a computer player's builder
   that was to give material to another one, and that an air transport picked up at that moment, did the transfer from
   inside. That replaced the transport as its parent, so nobody let it out again and one place in the transport stayed
