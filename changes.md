@@ -685,6 +685,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Computer players spend their gold sooner (`TaskManageBuildings::PlanRefineries`, `src/taskmanagebuildings.cpp`):**
   gold refineries, which turn mined gold into upgrades, waited behind all factories while more gold stores were built.
   From eight mines on, the refineries that the mined and stored gold can feed are as urgent as stores. (AI version 50)
+- **Builders lost in air transports (`TaskGetResource::EndTurn`, `src/taskgetresource.cpp`):** a computer player's builder
+  that was to give material to another one, and that an air transport picked up at that moment, did the transfer from
+  inside. That replaced the transport as its parent, so nobody let it out again and one place in the transport stayed
+  taken. The other builder now looks for another source. (AI version 51)
 - **Disabled buildings that worked on (`GameManager_SpawnNewUnits`, `src/game_manager.cpp`, `AiPlayer::BeginTurn`,
   `src/aiplayer.cpp`):** a factory disabled by an infiltrator kept building, and its next finished unit ended the
   disable early; now it goes on with the unit when the disable is over. Computer players switched their disabled mining

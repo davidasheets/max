@@ -130,6 +130,13 @@ void TaskGetResource::EndTurn() {
             ChooseSource();
         }
 
+        /* a transport picked the source up on its way: the transfer would replace the transport as its parent, so that
+         * nobody lets it out again and the transport counts a unit it does not hold; another source is chosen next time
+         */
+        if (source && !(source->flags & STATIONARY) && source->GetOrder() == ORDER_IDLE) {
+            ReleaseSource();
+        }
+
         if (source && source->GetTask() == this) {
             if (Task_IsAdjacent(&*supplier, &*requestor)) {
                 if (GameManager_PlayMode != PLAY_MODE_UNKNOWN) {
