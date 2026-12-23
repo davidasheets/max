@@ -156,7 +156,8 @@ const std::array<const char*, AUTOPLAY_SWITCH_COUNT> Autoplay_SwitchNames{
     "adaptive_counter", "adaptive_upgrades",
     "siege_turrets", "local_force", "early_repair",
     "hold_rich_ground",
-    "raid_exposed", "strike_creep", "group_decision", "siege_army", "risk_budget"};
+    "raid_exposed", "strike_creep", "group_decision", "siege_army", "risk_budget",
+    "army_plants", "mine_platforms", "gold_refineries"};
 
 struct AutoplayConfig {
     std::string world{"GREEN_3"};

@@ -962,6 +962,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     AA) and `risk_budget` (after N turns without a gain part of the army accepts a worse exchange). Test plan 24
     (`tools/aitest/specs/plan24`, 480 games) played them from saved games: none did more damage to the defended base, so
     all stay off. `siege_army` also expands with heavy vehicle plants, which build those units.
+    Less waste (`docs/plans/ai-waste.md`, all off by default): `army_plants` (some heavy instead of only light vehicle
+    plants, and a cap on scouts), `mine_platforms` (water platforms of planned mines before connectors) and
+    `gold_refineries` (gold refineries as urgent as stores while gold piles up). Test plan 26
+    (`tools/aitest/specs/plan26`, 1 024 games) plays them.
   - 1 against 1 test games: `tools/aitest/make_duel.py` makes a save with two equal bases in opposite corners out of a
     normal save (game key `duel`, `src/autoplayduel.{hpp,cpp}`), test plan 25 (`tools/aitest/specs/plan25`, 280
     games) played them: no option did clearly more damage, only a team of the air style did.

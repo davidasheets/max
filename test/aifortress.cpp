@@ -74,6 +74,27 @@ TEST(AiFortressTest, ArmyAgainstAFortressOutrangesIt) {
     EXPECT_EQ(AiFortress_GetResearchPercent(RESEARCH_TOPIC_SPEED, 14, 17), 100);
 }
 
+TEST(AiWasteTest, ScoutsGrowWithTheArmy) {
+    EXPECT_FALSE(AiWaste_IsScoutCapped(5, 0));
+    EXPECT_TRUE(AiWaste_IsScoutCapped(6, 0));
+    EXPECT_FALSE(AiWaste_IsScoutCapped(11, 60));
+    EXPECT_TRUE(AiWaste_IsScoutCapped(12, 60));
+}
+
+TEST(AiWasteTest, EveryOtherLatePlantIsHeavy) {
+    EXPECT_EQ(AiWaste_GetHeavyPlants(0), 0);
+    EXPECT_EQ(AiWaste_GetHeavyPlants(3), 0);
+    EXPECT_EQ(AiWaste_GetHeavyPlants(4), 1);
+    EXPECT_EQ(AiWaste_GetHeavyPlants(9), 3);
+}
+
+TEST(AiWasteTest, RefineriesUseUpMinedAndStoredGold) {
+    EXPECT_EQ(AiWaste_GetRefineriesWanted(20, 250, 5, 2), 6);
+    EXPECT_EQ(AiWaste_GetRefineriesWanted(20, 10, 5, 2), 2);
+    EXPECT_EQ(AiWaste_GetRefineriesWanted(0, 60, 5, 2), 2);
+    EXPECT_EQ(AiWaste_GetRefineriesWanted(20, 250, 0, 1), 1);
+}
+
 TEST(AiFortressTest, RiskNeedsPatienceAndAnArmy) {
     EXPECT_FALSE(AiFortress_IsRiskDue(0, 100, 5000));
     EXPECT_FALSE(AiFortress_IsRiskDue(15, 14, 5000));

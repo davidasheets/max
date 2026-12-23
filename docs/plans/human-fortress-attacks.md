@@ -316,3 +316,6 @@ units, but does less damage: it plays safer, not bolder.
 **Next:** an option for the Builder that builds air plants and bombers against a fortress while the known anti-air is
 thin for its size, and goes back to the normal mix when the anti-air grows. Test it on the duels first (still and played), then
 from the normal saves with four teams. A, D and E stay off as they are.
+
+**Dropped 2026-12-23 (David):** the bomber option is not built, it helps only in this narrow case. The next ideas are about
+what every computer player wastes in every game: `docs/plans/ai-waste.md`.

@@ -128,6 +128,17 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_SIEGE_ARMY,
     /* E: the turns without a gain after which up to 40% of the army accepts a worse exchange (0.7 for 1.2) */
     AUTOPLAY_SWITCH_RISK_BUDGET,
+    /* Where the material goes (docs/plans/ai-waste.md, all 0 off). Teams that expand with light vehicle plants:
+     * 1 = from the fourth on every other one is a heavy one, and no more scouts for the army than
+     * AiWaste_IsScoutCapped() allows, 2 = the plants only
+     */
+    AUTOPLAY_SWITCH_ARMY_PLANTS,
+    /* 1 = engineers build the water platforms of planned mines before connectors */
+    AUTOPLAY_SWITCH_MINE_PLATFORMS,
+    /* gold refineries for the mined and stored gold come at the priority of stores, and before more gold stores, once the
+     * team has this many mines
+     */
+    AUTOPLAY_SWITCH_GOLD_REFINERIES,
     AUTOPLAY_SWITCH_COUNT
 };
 

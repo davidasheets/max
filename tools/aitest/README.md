@@ -422,6 +422,10 @@ Each arm is the entry of one team:
   mine/chokepoint turrets, `1` the same with the check at the base, `0` off, `2` rich claiming only, `3` turrets only).
   Against a player behind many towers (`docs/plans/human-fortress-attacks.md`, all `0` = off): `raid_exposed` (1),
   `strike_creep` (1), `group_decision` (1), `siege_army` (1), `risk_budget` (turns without a gain, e.g. 10).
+  Less waste (`docs/plans/ai-waste.md`, all `0` = off): `army_plants` (1 = teams that expand with light vehicle plants
+  make every other one from the fourth on a heavy one and cap their scouts, 2 = the plants only), `mine_platforms`
+  (1 = the water platforms of planned mines come before connectors), `gold_refineries` (the number of mines from which
+  gold refineries for the mined and stored gold come at the priority of stores, e.g. 8).
   Removed in AI version 45, as the test plans found no use for them: `adaptive_strategy`, `builder_safety` and the
   value 2 of `adaptive_counter` and `adaptive_upgrades`. The specs of plans 14, 16, 18 and 19 that name the first two
   stop with "unknown switch"; in plan 17 the value 2 now does nothing. Play them again with a build of their time.

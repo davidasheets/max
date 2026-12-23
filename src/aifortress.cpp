@@ -151,6 +151,21 @@ bool AiFortress_IsTypeCapped(int32_t type_count, int32_t other_combat_units) {
     return type_count >= 4 + std::max(0, other_combat_units) / 10;
 }
 
+bool AiWaste_IsScoutCapped(int32_t scouts, int32_t other_combat_units) {
+    return scouts >= 6 + std::max(0, other_combat_units) / 10;
+}
+
+int32_t AiWaste_GetHeavyPlants(int32_t plants) { return std::max(0, plants - 2) / 2; }
+
+int32_t AiWaste_GetRefineriesWanted(int32_t mined_gold, int32_t stored_gold, int32_t refinery_rate,
+                                    int32_t refineries) {
+    if (stored_gold < 30 || refinery_rate <= 0) {
+        return refineries;
+    }
+
+    return std::max(refineries, (mined_gold + stored_gold / 20) / refinery_rate);
+}
+
 int32_t AiFortress_GetResearchPercent(int32_t research_topic, int32_t siege_range, int32_t tower_range) {
     if (research_topic == RESEARCH_TOPIC_RANGE) {
         return siege_range < tower_range + 2 ? 300 : 100;

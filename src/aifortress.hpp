@@ -67,6 +67,22 @@ public:
 /* D: no more scouts or mobile anti-air than 4 plus one per 10 other combat units */
 [[nodiscard]] bool AiFortress_IsTypeCapped(int32_t type_count, int32_t other_combat_units);
 
+/* army_plants: how many of \p plants light vehicle plants are heavy ones instead: none of the first three, which make the
+ * engineers and surveyors, then every other one
+ */
+[[nodiscard]] int32_t AiWaste_GetHeavyPlants(int32_t plants);
+
+/* army_plants: no more scouts than 6 plus one per 10 other combat units; scouts an attack asks for as spotters are not
+ * held back
+ */
+[[nodiscard]] bool AiWaste_IsScoutCapped(int32_t scouts, int32_t other_combat_units);
+
+/* gold_refineries: the refineries that use up the gold mined per turn and the stored gold within 20 turns; at least 30
+ * gold has to be stored, as gold that is used up needs no further refinery
+ */
+[[nodiscard]] int32_t AiWaste_GetRefineriesWanted(int32_t mined_gold, int32_t stored_gold, int32_t refinery_rate,
+                                                  int32_t refineries);
+
 /* D: percent on the research weight of a topic: range first until the siege units outrange the towers by 2 */
 [[nodiscard]] int32_t AiFortress_GetResearchPercent(int32_t research_topic, int32_t siege_range, int32_t tower_range);
 

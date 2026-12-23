@@ -112,6 +112,7 @@ class TaskManageBuildings : public Task {
     bool PlanNextBuildJob();
     static void UpdateCargoDemand(int16_t* limit, int16_t* material, int32_t max_mining);
     void UpdateMiningNeeds();
+    bool PlanRefineries();
     void MakeConnectors(int32_t ulx, int32_t uly, int32_t lrx, int32_t lry, Task* task);
     int32_t GetMineCount(bool planned);
     bool PlanMiningJob();

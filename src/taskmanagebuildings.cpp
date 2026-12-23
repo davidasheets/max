@@ -30,6 +30,7 @@
 #include "aichokepoint.hpp"
 #include "aidifficulty.hpp"
 #include "aieconomy.hpp"
+#include "aifortress.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "aistyle.hpp"
@@ -1679,6 +1680,18 @@ bool TaskManageBuildings::PlanNextBuildJob() {
                      */
                     const ResourceID factory_type = AiFortress_IsSiegeArmy(m_team) ? LANDPLT : LIGHTPLT;
 
+                    /* many light vehicle plants mostly make scouts to stay busy: some are heavy ones, on top of the
+                     * one that every team has (test switch army_plants)
+                     */
+                    if (const int32_t heavy_plants = AiWaste_GetHeavyPlants(total_unit_count);
+                        heavy_plants > 0 && Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_ARMY_PLANTS, 0) != 0) {
+                        if (CreateBuildings(heavy_plants + 1, LANDPLT, TASK_PRIORITY_BUILDING_EXPANSION)) {
+                            return true;
+                        }
+
+                        total_unit_count -= heavy_plants;
+                    }
+
                     if (CreateBuildings(total_unit_count, factory_type, TASK_PRIORITY_BUILDING_EXPANSION)) {
                         return true;
                     }
@@ -1971,9 +1984,70 @@ void TaskManageBuildings::UpdateMiningNeeds() {
         AILOG_LOG(log, "{} desired gold", -cargo_demand.gold);
     }
 
+    if (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_GOLD_REFINERIES, 0) != 0) {
+        PlanRefineries();
+    }
+
     if (Cargo_GetGoldConsumptionRate(COMMTWR) <= cargo_gold) {
         CreateBuilding(COMMTWR, this, TASK_PRIORITY_BUILDING_UPGRADES);
     }
+}
+
+/* The refineries that the mined and the stored gold can feed are as urgent as stores (test switch gold_refineries): the
+ * orders waited for a constructor behind all factories while the gold stores filled up. Orders that wait are raised, one
+ * is made when there is none. True while such a refinery is planned or being built.
+ */
+bool TaskManageBuildings::PlanRefineries() {
+    int32_t mined_gold = 0;
+    int32_t stored_gold = 0;
+    int32_t refineries = 0;
+
+    if (GetMineCount(false) < Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_GOLD_REFINERIES, 0)) {
+        return false;
+    }
+
+    if (!Builder_IsBuildable(m_team, COMMTWR)) {
+        return false;
+    }
+
+    for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
+        if ((*it).GetUnitType() == MININGST) {
+            mined_gold += (*it).gold_mining;
+
+        } else if ((*it).GetUnitType() == COMMTWR) {
+            ++refineries;
+
+        } else if (ResourceManager_GetUnit((*it).GetUnitType()).GetCargoType() == Unit::CargoType::CARGO_TYPE_GOLD) {
+            stored_gold += (*it).storage;
+        }
+    }
+
+    int32_t missing = AiWaste_GetRefineriesWanted(mined_gold, stored_gold, Cargo_GetGoldConsumptionRate(COMMTWR),
+                                                  refineries) -
+                      refineries;
+
+    if (missing <= 0) {
+        return false;
+    }
+
+    bool is_planned = false;
+
+    for (auto it = tasks.Begin(), it_end = tasks.End(); it != it_end && missing > 0; ++it) {
+        if ((*it).GetUnitType() == COMMTWR) {
+            if (!(*it).IsActivelyBuilding() && (*it).ComparePriority(TASK_PRIORITY_BUILDING_DUMP) > 0) {
+                (*it).SetPriority(TASK_PRIORITY_BUILDING_DUMP);
+            }
+
+            is_planned = true;
+            --missing;
+        }
+    }
+
+    if (is_planned) {
+        return true;
+    }
+
+    return CreateBuilding(COMMTWR, this, TASK_PRIORITY_BUILDING_DUMP);
 }
 
 void TaskManageBuildings::MakeConnectors(int32_t ulx, int32_t uly, int32_t lrx, int32_t lry, Task* task) {
@@ -3236,7 +3310,9 @@ void TaskManageBuildings::EndTurn() {
     }
 
     if (gold_mining_max > 0 && (cargo.gold >= (capacity.gold * 3) / 4) && capacity.gold < storage_limit &&
-        Builder_IsBuildable(m_team, GOLDSM)) {
+        Builder_IsBuildable(m_team, GOLDSM) &&
+        !(capacity.gold > 0 && Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_GOLD_REFINERIES, 0) != 0 &&
+          PlanRefineries())) {
         CreateBuilding(GOLDSM, this, TASK_PRIORITY_BUILDING_DUMP);
     }
 

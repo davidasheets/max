@@ -31,6 +31,7 @@
 #include "aicommander.hpp"
 #include "aidifficulty.hpp"
 #include "aiexchange.hpp"
+#include "aifortress.hpp"
 #include "ailoadout.hpp"
 #include "ailog.hpp"
 #include "airesearch.hpp"
@@ -3658,6 +3659,39 @@ void AiPlayer::WithdrawZone(Zone* zone) {
     }
 }
 
+/* the scouts of the team and those ordered against its other armed units */
+bool AiPlayer::IsScoutCapped() const {
+    int32_t scouts = 0;
+    int32_t others = 0;
+
+    for (SmartList<UnitInfo>* list : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
+        for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+            if ((*it).team == player_team && (*it).hits > 0) {
+                if ((*it).GetUnitType() == SCOUT) {
+                    ++scouts;
+
+                } else if ((*it).GetBaseValues()->GetAttribute(ATTRIB_ATTACK) > 0) {
+                    ++others;
+                }
+            }
+        }
+    }
+
+    for (auto it = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).Begin(),
+              it_end = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).End();
+         it != it_end; ++it) {
+        if ((*it).GetTeam() == player_team) {
+            const TaskCreate* const task = dynamic_cast<TaskCreate*>(it->Get());
+
+            if (task && task->GetUnitType() == SCOUT) {
+                ++scouts;
+            }
+        }
+    }
+
+    return AiWaste_IsScoutCapped(scouts, others);
+}
+
 WeightTable AiPlayer::GetFilteredWeightTable(ResourceID unit_type, uint16_t flags) {
     WeightTable table(GetWeightTable(unit_type));
 
@@ -3694,6 +3728,15 @@ WeightTable AiPlayer::GetFilteredWeightTable(ResourceID unit_type, uint16_t flag
             if (table[i].unit_type != INVALID_ID && table[i].weight > 0) {
                 const int32_t pct = AiStyle_GetUnitWeightPercent(player_team, table[i].unit_type);
                 table[i].weight = std::max<int16_t>(1, static_cast<int16_t>((table[i].weight * pct) / 100));
+            }
+        }
+    }
+
+    /* enough scouts for the size of the army (test switch army_plants): the plants roll another type */
+    if (Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_ARMY_PLANTS, 0) == 1 && IsScoutCapped()) {
+        for (uint32_t i = 0; i < table.GetCount(); ++i) {
+            if (table[i].unit_type == SCOUT) {
+                table[i].weight = 0;
             }
         }
     }

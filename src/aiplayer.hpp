@@ -228,6 +228,7 @@ public:
     void ClearZone(Zone* zone);
     void WithdrawZone(Zone* zone);
     WeightTable GetFilteredWeightTable(ResourceID unit_type, uint16_t flags);
+    bool IsScoutCapped() const;
     void SetInfoMapPoint(Point site);
     void UpdateMineMap(Point site);
     void MarkMineMapPoint(Point site);

@@ -1,0 +1,97 @@
+{
+  "name": "p26_b_auto_vs_auto",
+  "_note": "Less waste: one Auto team with a switch against three plain Auto teams, normal maps",
+  "turns": 200,
+  "maps": [
+    "GREEN_1",
+    "SNOW_4",
+    "CRATER_1",
+    "DESERT_1",
+    "DESERT_4",
+    "GREEN_4",
+    "SNOW_3",
+    "CRATER_3"
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "variants": {
+    "std_150": {
+      "raw_resource": 1,
+      "fuel_resource": 1,
+      "gold_resource": 1,
+      "start_gold": 150,
+      "seeds": [
+        65
+      ]
+    },
+    "std_250": {
+      "raw_resource": 1,
+      "fuel_resource": 1,
+      "gold_resource": 1,
+      "start_gold": 250,
+      "seeds": [
+        66
+      ]
+    },
+    "rich_150": {
+      "raw_resource": 2,
+      "fuel_resource": 2,
+      "gold_resource": 2,
+      "start_gold": 150,
+      "seeds": [
+        67
+      ]
+    },
+    "rich_250": {
+      "raw_resource": 2,
+      "fuel_resource": 2,
+      "gold_resource": 2,
+      "start_gold": 250,
+      "seeds": [
+        68
+      ]
+    }
+  },
+  "game": {
+    "opponent": "expert",
+    "start_gold": 150,
+    "raw_resource": 1,
+    "fuel_resource": 1,
+    "gold_resource": 1,
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "duration",
+    "victory_limit": 300
+  },
+  "reference": "Auto",
+  "arms": {
+    "Auto": {
+      "economy": "Balanced"
+    },
+    "Plants": {
+      "economy": "Balanced",
+      "switches": {
+        "army_plants": 1
+      }
+    },
+    "Platforms": {
+      "economy": "Balanced",
+      "switches": {
+        "mine_platforms": 1
+      }
+    },
+    "Gold": {
+      "economy": "Balanced",
+      "switches": {
+        "gold_refineries": 8
+      }
+    },
+    "Both": {
+      "economy": "Balanced",
+      "switches": {
+        "army_plants": 1,
+        "gold_refineries": 8
+      }
+    }
+  }
+}

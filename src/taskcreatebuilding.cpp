@@ -21,6 +21,7 @@
 
 #include "taskcreatebuilding.hpp"
 
+#include <algorithm>
 #include <format>
 
 #include "access.hpp"
@@ -1171,13 +1172,23 @@ bool TaskCreateBuilding::RequestWaterPlatform() {
 
         BuildBoardwalks();
 
+        /* connectors rank above the platforms, and engineers were busy with them while mines waited (test switch
+         * mine_platforms)
+         */
+        uint16_t platform_priority = GetPriority() - TASK_PRIORITY_OFFSET_HALF_TIER;
+
+        if (unit_type == MININGST && Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_MINE_PLATFORMS, 0) != 0) {
+            platform_priority = std::min<uint16_t>(
+                platform_priority, TASK_PRIORITY_BUILDING_CONNECTOR - TASK_PRIORITY_OFFSET_HALF_TIER);
+        }
+
         for (position.x = bounds.ulx; position.x < bounds.lrx; ++position.x) {
             for (position.y = bounds.uly; position.y < bounds.lry; ++position.y) {
                 if (TaskCreateBuilding_DetermineMapSurfaceRequirements(WTRPLTFM, position) == 1) {
                     needs_water_platforms = true;
 
                     SmartPointer<TaskCreateBuilding> create_building_task(new (std::nothrow) TaskCreateBuilding(
-                        this, GetPriority() - TASK_PRIORITY_OFFSET_HALF_TIER, WTRPLTFM, position, nullptr));
+                        this, platform_priority, WTRPLTFM, position, nullptr));
 
                     tasks.PushBack(*create_building_task);
                     TaskManager.AppendTask(*create_building_task);
