@@ -672,6 +672,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   that had none *(after v0.7.2; also fixed upstream: defect 290)* made the path search read outside the map (it now finds no path).
 
 ### New upstream bug fixes (post-`klei-bug-fixes.patch`, not yet sent)
+- **Two targets of an attack taking a unit from each other without end (`TaskKillUnit`, `src/taskkillunit.cpp`):** a
+  unit on its way to a target carries tasks of the whole attack, which rank below every target task, so two target tasks
+  of one attack could take the same unit (seen with an infiltrator) from each other for the rest of the turn. A target
+  task now takes the same unit at most 3 times in a turn. (AI version 48)
 - **Disabled buildings that worked on (`GameManager_SpawnNewUnits`, `src/game_manager.cpp`, `AiPlayer::BeginTurn`,
   `src/aiplayer.cpp`):** a factory disabled by an infiltrator kept building, and its next finished unit ended the
   disable early; now it goes on with the unit when the disable is over. Computer players switched their disabled mining

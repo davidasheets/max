@@ -21,6 +21,7 @@
 
 #include "taskkillunit.hpp"
 
+#include <algorithm>
 #include <format>
 
 #include "access.hpp"
@@ -58,6 +59,11 @@ TaskKillUnit::TaskKillUnit(TaskAttack* task_attack, SpottedUnit* spotted_unit_, 
 }
 
 TaskKillUnit::~TaskKillUnit() {}
+
+/* how often a kill task takes the same unit in a turn: a unit on its way has tasks of the attack on top, which rank
+ * below the kill tasks, so two of these took a unit from each other for the rest of the turn
+ */
+static constexpr int32_t TaskKillUnit_TakesPerTurn{3};
 
 void TaskKillUnit::HoldRecruitsThisTurn() { recruit_turn = GameManager_TurnCounter + 1; }
 
@@ -685,8 +691,28 @@ void TaskKillUnit::UpdateDemand() {
     hits = std::min<int32_t>((wanted * 5) / 4, INT16_MAX);
 }
 
+void TaskKillUnit::CountTake(UnitInfo& unit) {
+    if (taken_turn != GameManager_TurnCounter) {
+        taken_units.clear();
+        taken_turn = GameManager_TurnCounter;
+    }
+
+    taken_units.emplace_back(&unit);
+}
+
+bool TaskKillUnit::IsTakenTooOften(const UnitInfo& unit) const {
+    return taken_turn == GameManager_TurnCounter &&
+           std::count_if(taken_units.begin(), taken_units.end(),
+                         [&unit](const SmartPointer<UnitInfo>& taken) { return taken.Get() == &unit; }) >=
+               TaskKillUnit_TakesPerTurn;
+}
+
 bool TaskKillUnit::IsUnitSuitable(UnitInfo& unit) {
     bool result;
+
+    if (IsTakenTooOften(unit)) {
+        return false;
+    }
 
     /* a unit the attack gave back this turn because it cannot attack the target from anywhere it can reach was taken
      * again at once by this kill task, given back, and so on for the rest of the turn
@@ -772,6 +798,8 @@ void TaskKillUnit::AddUnit(UnitInfo& unit) {
         AILOG_LOG(log, "unit already added.");
 
     } else if (spotted_unit) {
+        CountTake(unit);
+
         unit_damages.push_back({unit, GetProjectedDamage(&unit, *spotted_unit)});
 
         unit.AddTask(this);

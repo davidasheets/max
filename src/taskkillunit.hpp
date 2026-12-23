@@ -52,6 +52,8 @@ class TaskKillUnit : public Task {
     // the turn from which the task recruits, a target added within reach of an attack keeps to the units on site
     int32_t recruit_turn{0};
     int32_t put_back_turn{0};
+    std::vector<SmartPointer<UnitInfo>> taken_units;
+    int32_t taken_turn{-1};
 
     static void MoveFinishedCallback(Task* task, UnitInfo* unit, char result);
 
@@ -59,6 +61,8 @@ class TaskKillUnit : public Task {
     void UpdateDemand();
     bool IsUnitSuitable(UnitInfo& unit);
     bool IsAttackShareLeft();
+    void CountTake(UnitInfo& unit);
+    bool IsTakenTooOften(const UnitInfo& unit) const;
     bool GetNewUnits();
     UnitInfo* FindClosestCombatUnit(SmartList<UnitInfo>* units, UnitInfo* unit, int32_t* distance, TransporterMap* map);
     bool GiveOrdersToUnit(UnitInfo* unit);
