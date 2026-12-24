@@ -36,7 +36,6 @@
 #include "airescout.hpp"
 #include "airesearch.hpp"
 #include "aistealth.hpp"
-#include "aitargeting.hpp"
 #include "autohistory.hpp"
 #include "autotransfer.hpp"
 #include "autounits.hpp"
@@ -515,7 +514,6 @@ void Ai_Init() {
     DebugInspect_Clear();
 #endif /* !defined(NDEBUG) */
 
-    AiTargeting_Init();
     AiEconomy_Init();
     AiResearch_Init();
     AiDifficulty_Init();

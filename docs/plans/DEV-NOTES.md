@@ -199,7 +199,7 @@ The container starts empty. Everything needed is on David's PC (the session is l
   + 180` (y: `... - Gfx_MapWindowUly + 18`); easier: `[GOTO]` then `[POS]` with the mouse on a spot.
 - Other scripts: `eight.sh` (new 8-team custom game), `game.sh`, `more.sh` (end N turns), `pick.sh` (site selection).
 - Copy `assets/language.json` and `assets/help.json` to `/home/claude/run/max-port/` after changing them.
-- Game log: `/home/claude/run/home/max-port/stdout.txt` (SDL_Log output, "AI economy:", "AI targeting:" lines).
+- Game log: `/home/claude/run/home/max-port/stdout.txt` (SDL_Log output, "AI economy:" lines).
 - Settings for the harness: `/home/claude/run/home/max-port/settings.json` (`{"settings":{SECTION:{...}}}`).
 - `[MAXSPY]` typed on the map (key:bracketleft m a x s p y bracketright Return) shows all units; `all_visible` in the
   DEBUG section of settings.json removes fog. Assertion dialogs block the game; click Ignore (~327,329).
@@ -227,7 +227,7 @@ The container starts empty. Everything needed is on David's PC (the session is l
 - Popup buttons: `UnitsManager_RegisterButton(buttons, state, caption, position_digit, handler)`; the first letter
   of each caption is also a keyboard shortcut (X = x-fer, B = Build, E = enter). Map keys in use include F, G, C
   (repeat build), Q/E (fill/empty for capable units).
-- AI settings: aieconomy.*, aitargeting.*, aiteams.hpp (per team sets AI_TEAM_n), aisettingsmenu.cpp (generic dialog;
+- AI settings: aieconomy.*, airesearch.*, aiteams.hpp (per team sets AI_TEAM_n), aisettingsmenu.cpp (generic dialog;
   layouts Small/Large/LongLabel). AI strategy change mid-game: `AiPlayer::SetStrategy`.
 - Save/load screen: saveloadmenu.cpp (9 buttons incl. AI and Autosaves), autosavemenu.cpp.
 - Transfer: `GameManager_TransferCargo`, `GameManager_StartTransfer`, `GameManager_GetTransferSource`,

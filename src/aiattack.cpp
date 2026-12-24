@@ -29,7 +29,6 @@
 #include "aidifficulty.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
-#include "aitargeting.hpp"
 #include "autoplay.hpp"
 #include "game_manager.hpp"
 #include "randomizer.hpp"

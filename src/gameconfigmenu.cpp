@@ -63,10 +63,10 @@ static constexpr Rect GameConfigMenu_EliminationLabel{472, 267, 622, 283};
 /* The Rules and AI buttons in the free space left of Cancel (custom and hot seat games), both buttons are 109 wide and
  * Cancel starts at 354. The host of a new network game has the Rules button: those are the rules of all players.
  */
-static constexpr int32_t GameConfigMenu_AiTargetingValue{GameConfigMenu_DistantOpponentsValue + 10};
+static constexpr int32_t GameConfigMenu_RulesAndAiValue{GameConfigMenu_DistantOpponentsValue + 10};
 static constexpr Point GameConfigMenu_RulesButton{133, 438};
 static constexpr Point GameConfigMenu_AiButton{243, 438};
-static constexpr int32_t GameConfigMenu_AiTargetingControls{2};
+static constexpr int32_t GameConfigMenu_RulesAndAiControls{2};
 
 static void DrawCaption(WindowInfo* window, MenuTitleItem* menu_item, FontColor color = Fonts_BrightYellowColor,
                         bool horizontal_align = false) {
@@ -134,7 +134,6 @@ void GameConfigMenu::Init() {
     ini_original_game = settings->GetNumericValue("original_game");
     ini_repair_lost_units = settings->GetNumericValue("repair_lost_units");
     ini_safe_save = settings->GetNumericValue("safe_save");
-    ini_ai_targeting = AiTargeting_GetSettingsTeamConfigs();
     ini_ai_economy = AiEconomy_GetSettingsTeamConfigs();
     ini_ai_research = AiResearch_GetSettingsTeamConfigs();
 
@@ -169,7 +168,7 @@ void GameConfigMenu::Init() {
     }
 
     InitDistantOpponentsControl();
-    InitAiTargetingControl();
+    InitRulesAndAiButtons();
 
     Text_SetFont(GNW_TEXT_FONT_5);
 
@@ -620,7 +619,7 @@ bool GameConfigMenu::ProcessDistantOpponentsSlider(int32_t input) {
     return false;
 }
 
-void GameConfigMenu::InitAiTargetingControl() {
+void GameConfigMenu::InitRulesAndAiButtons() {
     /* a network game that is loaded has the rules of its save, there are no computer players in a network game */
     if (game_mode != GAME_CONFIG_MENU_GAME_MODE_1 && game_mode != GAME_CONFIG_MENU_GAME_MODE_3) {
         return;
@@ -642,36 +641,36 @@ void GameConfigMenu::InitAiTargetingControl() {
 
     Button* const controls[] = {rules_button, ai_button};
 
-    for (int32_t i = 0; i < GameConfigMenu_AiTargetingControls; ++i) {
+    for (int32_t i = 0; i < GameConfigMenu_RulesAndAiControls; ++i) {
         if (!controls[i]) {
             continue;
         }
 
         controls[i]->SetFlags(0);
-        controls[i]->SetRValue(GameConfigMenu_AiTargetingValue + i);
-        controls[i]->SetPValue(GNW_INPUT_PRESS + GameConfigMenu_AiTargetingValue + i);
+        controls[i]->SetRValue(GameConfigMenu_RulesAndAiValue + i);
+        controls[i]->SetPValue(GNW_INPUT_PRESS + GameConfigMenu_RulesAndAiValue + i);
         controls[i]->SetSfx(KCARG0);
         controls[i]->RegisterButton(window->id);
         controls[i]->Enable();
     }
 }
 
-bool GameConfigMenu::ProcessAiTargeting(int32_t input) {
+bool GameConfigMenu::ProcessRulesAndAiButtons(int32_t input) {
     if (!rules_button) {
         return false;
     }
 
-    if (input >= GNW_INPUT_PRESS + GameConfigMenu_AiTargetingValue &&
-        input < GNW_INPUT_PRESS + GameConfigMenu_AiTargetingValue + GameConfigMenu_AiTargetingControls) {
+    if (input >= GNW_INPUT_PRESS + GameConfigMenu_RulesAndAiValue &&
+        input < GNW_INPUT_PRESS + GameConfigMenu_RulesAndAiValue + GameConfigMenu_RulesAndAiControls) {
         return true;
     }
 
-    if (input < GameConfigMenu_AiTargetingValue ||
-        input >= GameConfigMenu_AiTargetingValue + GameConfigMenu_AiTargetingControls) {
+    if (input < GameConfigMenu_RulesAndAiValue ||
+        input >= GameConfigMenu_RulesAndAiValue + GameConfigMenu_RulesAndAiControls) {
         return false;
     }
 
-    if (input == GameConfigMenu_AiTargetingValue) {
+    if (input == GameConfigMenu_RulesAndAiValue) {
         rules_button->PlaySound();
 
         /* the rules of the game, nearly dead teams are eliminated; the values go to the new game */
@@ -680,7 +679,7 @@ bool GameConfigMenu::ProcessAiTargeting(int32_t input) {
     } else {
         ai_button->PlaySound();
 
-        /* economy, targeting, research and the level of all computer players of the new game, the
+        /* economy, research and the level of all computer players of the new game, the
          * strategies are those of a game being played
          */
         AiPreferencesMenu_Menu(false);
@@ -885,7 +884,6 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("original_game", ini_original_game);
     settings->SetNumericValue("repair_lost_units", ini_repair_lost_units);
     settings->SetNumericValue("safe_save", ini_safe_save);
-    AiTargeting_SetSettingsTeamConfigs(ini_ai_targeting);
     AiEconomy_SetSettingsTeamConfigs(ini_ai_economy);
     AiResearch_SetSettingsTeamConfigs(ini_ai_research);
 

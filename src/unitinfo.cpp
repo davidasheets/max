@@ -30,7 +30,6 @@
 #include "aicommander.hpp"
 #include "aidifficulty.hpp"
 #include "ailog.hpp"
-#include "aitargeting.hpp"
 #include "autohistory.hpp"
 #include "autoplay.hpp"
 #include "autoplayvision.hpp"
@@ -1901,10 +1900,6 @@ void UnitInfo::AttackUnit(UnitInfo* enemy, int32_t attack_potential, int32_t dir
                 /* the attacks of a unit that the human teams saw being destroyed are forgotten (item 165) */
                 AutoHistory_Destroyed(this);
             }
-
-            const int32_t base_hits = std::max<int32_t>(1, GetBaseValues()->GetAttribute(ATTRIB_HITS));
-
-            AiTargeting_RecordDamage(team, enemy->team, (attack_damage * GetNormalRateBuildCost()) / base_hits);
         }
 
         if (hits > 0) {

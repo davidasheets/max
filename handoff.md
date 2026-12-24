@@ -94,7 +94,7 @@ Connected folders on the device bridge: `D:\Games\max-dev`, `D:\Games\GoG\MAX`, 
 - Run a spec: `tools\aitest\aitest.bat run tools/aitest/specs/plan232/p232_rescout.json` (Windows) or
   `tools/aitest/aitest.sh run SPEC` (WSL). Report: `aitest.bat report NAME`. Interrupted runs resume; games of another
   AI version are replayed.
-- Spec arms: profiles, styles, economy/research/targeting values, and per-team keys such as `"rescout": N`,
+- Spec arms: profiles, styles, economy/research values, and per-team keys such as `"rescout": N`,
   `"watch": true`, `"commander": false`. `versus_first` puts one arm against three Balanced teams (25% wins = even).
 - Reading results: `aggregate.py` (win shares, relative assets/points, paired differences in the same
   world/seed/slot, the Vision table), `plan_report.py`, `same_result.py` (identical-result check),

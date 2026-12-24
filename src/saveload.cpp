@@ -29,7 +29,6 @@
 #include "aidifficulty.hpp"
 #include "aieconomy.hpp"
 #include "airesearch.hpp"
-#include "aitargeting.hpp"
 #include "autohistory.hpp"
 #include "autotransfer.hpp"
 #include "autounits.hpp"
@@ -631,8 +630,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
      */
     if (file.GetRemaining() == 0 || !file.Read(magic) || magic != SaveLoad_ExtensionsMagic || !file.Read(version) ||
         !file.Read(text)) {
-        /* saved before AI targeting existed, the computer players keep the original rules */
-        AiTargeting_InitClassic();
+        /* saved before the AI settings existed, the computer players keep the original rules */
         AiEconomy_InitDefaults();
         AiResearch_InitDefaults();
         AiDifficulty_InitDefaults();
@@ -681,13 +679,6 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
 
         states_kept = extensions.contains("unit_states") && extensions["unit_states"].is_number_integer() &&
                       extensions["unit_states"].get<int32_t>() >= 1;
-
-        if (extensions.contains("ai_targeting")) {
-            (void)AiTargeting_LoadState(extensions["ai_targeting"].dump());
-
-        } else {
-            AiTargeting_InitClassic();
-        }
 
         if (extensions.contains("ai_economy")) {
             (void)AiEconomy_LoadState(extensions["ai_economy"].dump());
@@ -910,7 +901,6 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
     } catch (const std::exception& e) {
         SDL_Log("Save file extensions are damaged (%s).", e.what());
 
-        AiTargeting_InitClassic();
         AiEconomy_InitDefaults();
         AiResearch_InitDefaults();
         AiDifficulty_InitDefaults();
@@ -959,7 +949,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
     if (file.Open(filepath.string())) {
         bool error{false};
 
-        // save file format version, games with the teams 5 to 8 need V72, the others stay readable as V71
+        // save file format version
         {
             uint32_t version = static_cast<uint32_t>(SaveLoad_GetSaveFormat());
 
@@ -1346,7 +1336,6 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
         {
             nlohmann::json extensions;
 
-            extensions["ai_targeting"] = nlohmann::json::parse(AiTargeting_SaveState());
             extensions["ai_economy"] = nlohmann::json::parse(AiEconomy_SaveState());
             extensions["ai_research"] = nlohmann::json::parse(AiResearch_SaveState());
             extensions["ai_difficulty"] = nlohmann::json::parse(AiDifficulty_SaveState());

@@ -146,77 +146,6 @@ public:
     virtual void RestoreDefaultColors() {}
 };
 
-/* The rows of the AI targeting values, row 0 is the mode. */
-struct AiTargetingRows {
-    using Config = AiTargetingConfig;
-    using TeamConfigs = AiTargetingTeamConfigs;
-
-    static constexpr int32_t RowCount{AI_WEIGHT_COUNT + 1};
-    static constexpr int32_t PresetCount{0};
-
-    /* one page of rows */
-    static constexpr int32_t PageCount{1};
-    static constexpr int32_t PageRowCount{RowCount};
-    static int32_t GetPageRows(int32_t page) { return RowCount; }
-    static int32_t GetPageValue(int32_t page, int32_t row) { return row; }
-    static const char* GetPageName(int32_t page) { return ""; }
-
-    static const char* GetTitle() { return _(d700); }
-    static const char* GetLabel(int32_t row) { return row == 0 ? _(d714) : AiTargeting_GetWeightName(row - 1); }
-
-    static std::string GetText(const Config& config, int32_t row) {
-        return row == 0 ? std::string(AiTargeting_GetModeName(config.mode))
-                        : std::format("{}", config.weights[row - 1]);
-    }
-
-    static const char* GetDescription(const Config& config, int32_t row) {
-        if (row == 0) {
-            return config.mode == AI_TARGETING_BALANCED       ? _(d715)
-                   : config.mode == AI_TARGETING_FREE_FOR_ALL ? _(d716)
-                                                              : _(d718);
-        }
-
-        return AiTargeting_GetWeightDescription(row - 1);
-    }
-
-    static int32_t GetValue(const Config& config, int32_t row) {
-        return row == 0 ? config.mode : config.weights[row - 1];
-    }
-
-    static void SetValue(Config& config, int32_t row, int32_t value) {
-        if (row == 0) {
-            config.mode = std::clamp(value, 0, AI_TARGETING_MODE_COUNT - 1);
-
-        } else {
-            const auto& info = AiTargeting_GetWeightInfo(row - 1);
-
-            config.weights[row - 1] = std::clamp(value, info.minimum, info.maximum);
-        }
-    }
-
-    static bool IsChoice(int32_t row) { return row == 0; }
-
-    /* the weights do nothing in classic games */
-    static bool IsActive(const Config& config, int32_t row) { return row == 0 || config.mode != AI_TARGETING_CLASSIC; }
-
-    static void Step(Config& config, int32_t row, int32_t direction) {
-        if (row == 0) {
-            config.mode = (config.mode + direction + AI_TARGETING_MODE_COUNT) % AI_TARGETING_MODE_COUNT;
-
-        } else {
-            SetValue(config, row, config.weights[row - 1] + direction * AiTargeting_GetWeightInfo(row - 1).step);
-        }
-    }
-
-    static void RestoreDefaults(Config& config, bool in_game) {
-        const int32_t mode = config.mode;
-
-        /* the mode stays, the weights go back to the settings (in a game) or to the built-in values */
-        config = in_game ? AiTargeting_GetSettingsConfig(AI_TEAMS_ALL) : AiTargeting_GetDefaultConfig();
-        config.mode = mode;
-    }
-};
-
 /* The rows of the AI economy values. */
 struct AiEconomyRows {
     using Config = AiEconomyConfig;
@@ -3314,13 +3243,13 @@ bool AiSettingsMenu::Run() {
  * button for them outside a game or without computer players.
  */
 class AiPreferencesMenu : public Window {
-    static constexpr int32_t ButtonCount{5};
+    static constexpr int32_t ButtonCount{4};
     static constexpr int32_t ButtonWidth{100};
     static constexpr int32_t ButtonHeight{30};
-    static constexpr int32_t ButtonsUly{34};
-    static constexpr int32_t ButtonsStep{38};
+    static constexpr int32_t ButtonsUly{45};
+    static constexpr int32_t ButtonsStep{46};
     /* the dialogs of the settings are the left column, those of the computer players of a game the right one */
-    static constexpr int32_t ButtonsPerColumn{3};
+    static constexpr int32_t ButtonsPerColumn{2};
     static constexpr int32_t Left{20};
     static constexpr int32_t Right{285};
     static constexpr int32_t InfoUly{160};
@@ -3329,10 +3258,9 @@ class AiPreferencesMenu : public Window {
 
     enum : int32_t {
         KEY_ECONOMY = 1000,
-        KEY_TARGETING = 1001,
-        KEY_RESEARCH = 1002,
-        KEY_STRATEGY = 1003,
-        KEY_DIFFICULTY = 1004,
+        KEY_RESEARCH = 1001,
+        KEY_STRATEGY = 1002,
+        KEY_DIFFICULTY = 1003,
     };
 
     WindowInfo window;
@@ -3372,11 +3300,11 @@ AiPreferencesMenu::AiPreferencesMenu(bool in_game)
     Text_SetFont(GNW_TEXT_FONT_5);
     Text_TextBox(window.buffer, window.width, _(d77f), Left, 10, Right - Left, 18, COLOR_GREEN, true);
 
-    const char* const captions[ButtonCount] = {_(d857), _(d858), _(d885), _(d859), _(deef)};
+    const char* const captions[ButtonCount] = {_(d857), _(d885), _(d859), _(deef)};
 
     for (int32_t i = 0; i < ButtonCount; ++i) {
         buttons[i] = CreateButton(SBLNK_UP, SBLNK_DN, GetButtonBounds(i).ulx, GetButtonBounds(i).uly, captions[i],
-                                  KEY_ECONOMY + i, KCARG0, i >= 3);
+                                  KEY_ECONOMY + i, KCARG0, i >= 2);
     }
 
     /* keep the background of the description, it changes with the button under the mouse */
@@ -3393,11 +3321,11 @@ AiPreferencesMenu::AiPreferencesMenu(bool in_game)
                                _(da62), GNW_KB_KEY_RETURN, NDONE0, false);
 
     if (!strategy_available) {
-        buttons[3]->Disable(false);
+        buttons[2]->Disable(false);
     }
 
     if (!difficulty_available) {
-        buttons[4]->Disable(false);
+        buttons[3]->Disable(false);
     }
 
     DrawInfo(_(d763));
@@ -3448,14 +3376,10 @@ const char* AiPreferencesMenu::GetDescription(int32_t index) const {
     }
 
     if (index == 1) {
-        return _(d86c);
-    }
-
-    if (index == 2) {
         return _(d886);
     }
 
-    if (index == 4) {
+    if (index == 3) {
         return !difficulty_available ? _(d86f) : in_game ? _(def0) : _(def8);
     }
 
@@ -3539,10 +3463,6 @@ void AiPreferencesMenu::Run() {
                 AiEconomyMenu_Edit(in_game);
             } break;
 
-            case KEY_TARGETING: {
-                AiTargetingMenu_Edit(in_game);
-            } break;
-
             case KEY_RESEARCH: {
                 AiResearchMenu_Edit(in_game);
             } break;
@@ -3600,10 +3520,6 @@ static bool AiSettingsMenu_Run(typename Rows::TeamConfigs& configs, bool in_game
     }
 
     return result;
-}
-
-bool AiTargetingMenu_Menu(AiTargetingTeamConfigs& configs, bool in_game) {
-    return AiSettingsMenu_Run<AiTargetingRows>(configs, in_game);
 }
 
 bool AiEconomyMenu_Menu(AiEconomyTeamConfigs& configs, bool in_game) {
@@ -3733,19 +3649,6 @@ void EliminationMenu_Edit(bool in_game) {
     RulesModel model(in_game);
 
     SettingsPagesMenu_Edit(model);
-}
-
-void AiTargetingMenu_Edit(bool in_game) {
-    AiTargetingTeamConfigs configs = in_game ? AiTargeting_GetTeamConfigs() : AiTargeting_GetSettingsTeamConfigs();
-
-    if (AiTargetingMenu_Menu(configs, in_game)) {
-        if (in_game) {
-            AiTargeting_SetTeamConfigs(configs);
-
-        } else {
-            AiTargeting_SetSettingsTeamConfigs(configs);
-        }
-    }
 }
 
 void AiEconomyMenu_Edit(bool in_game) {

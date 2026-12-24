@@ -44,7 +44,7 @@ constexpr int32_t AI_TEAMS_ALL{-1};
     return AiTeams_IsTeam(team) ? std::format("team{}_{}", team + 1, key) : key;
 }
 
-/* the switch that tells whether \p team uses its own set of \p kind ("ai_targeting", "ai_economy" or "ai_research") */
+/* the switch that tells whether \p team uses its own set of \p kind ("ai_economy" or "ai_research") */
 [[nodiscard]] inline std::string AiTeams_GetCustomKey(int32_t team, const std::string& kind) {
     return std::format("team{}_{}_custom", team + 1, kind);
 }

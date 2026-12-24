@@ -10377,190 +10377,6 @@
 			"es-ES": "Espionaje",
 			"ru-RU": "Шпионаж"
 		},
-		"d700": {
-			"en-US": "AI targeting",
-			"fr-FR": "Ciblage IA",
-			"de-DE": "KI-Zielwahl",
-			"it-IT": "Bersagli IA",
-			"es-ES": "Objetivos IA",
-			"ru-RU": "Цели ИИ"
-		},
-		"d701": {
-			"en-US": "Classic",
-			"fr-FR": "Classique",
-			"de-DE": "Klassisch",
-			"it-IT": "Classico",
-			"es-ES": "Clásico",
-			"ru-RU": "Классика"
-		},
-		"d702": {
-			"en-US": "Balanced",
-			"fr-FR": "Équilibré",
-			"de-DE": "Ausgewogen",
-			"it-IT": "Bilanciato",
-			"es-ES": "Equilibrado",
-			"ru-RU": "Баланс"
-		},
-		"d703": {
-			"en-US": "Free-for-all",
-			"fr-FR": "Chacun pour soi",
-			"de-DE": "Alle gegen alle",
-			"it-IT": "Tutti vs tutti",
-			"es-ES": "Todos vs todos",
-			"ru-RU": "Все против всех"
-		},
-		"d704": {
-			"en-US": "Lead %",
-			"fr-FR": "Avance %",
-			"de-DE": "Vorsp. %",
-			"it-IT": "Vant. %",
-			"es-ES": "Vent. %",
-			"ru-RU": "Отрыв %"
-		},
-		"d705": {
-			"en-US": "Proximity",
-			"fr-FR": "Proximité",
-			"de-DE": "Nähe",
-			"it-IT": "Prossimità",
-			"es-ES": "Proximidad",
-			"ru-RU": "Близость"
-		},
-		"d706": {
-			"en-US": "Retaliation",
-			"fr-FR": "Représailles",
-			"de-DE": "Vergeltung",
-			"it-IT": "Ritorsione",
-			"es-ES": "Represalia",
-			"ru-RU": "Месть"
-		},
-		"d707": {
-			"en-US": "Memory %",
-			"fr-FR": "Mémoire %",
-			"de-DE": "Erinnerung %",
-			"it-IT": "Memoria %",
-			"es-ES": "Memoria %",
-			"ru-RU": "Память %"
-		},
-		"d708": {
-			"en-US": "Crowding",
-			"fr-FR": "Affluence",
-			"de-DE": "Gedränge",
-			"it-IT": "Affollam.",
-			"es-ES": "Multitud",
-			"ru-RU": "Скученн."
-		},
-		"d709": {
-			"en-US": "Human bias",
-			"fr-FR": "Biais humain",
-			"de-DE": "Spielerbonus",
-			"it-IT": "Pref. umani",
-			"es-ES": "Sesgo humano",
-			"ru-RU": "Уклон к людям"
-		},
-		"d70a": {
-			"en-US": "Lock turns",
-			"fr-FR": "Blocage tours",
-			"de-DE": "Sperrrunden",
-			"it-IT": "Turni blocco",
-			"es-ES": "Turnos fijos",
-			"ru-RU": "Блок. ходов"
-		},
-		"d70b": {
-			"en-US": "Switch margin",
-			"fr-FR": "Marge de bascule",
-			"de-DE": "Wechselschwelle",
-			"it-IT": "Margine cambio",
-			"es-ES": "Margen cambio",
-			"ru-RU": "Порог смены"
-		},
-		"d70c": {
-			"en-US": "Score per percent of the goal (victory points, or the top score) a team is ahead. Behind counts negative.",
-			"fr-FR": "Score par pour cent d'avance d'une équipe sur l'objectif (points de victoire ou meilleur score). Un retard compte en négatif.",
-			"de-DE": "Punkte je Prozent des Ziels (Siegpunkte oder Höchstpunktzahl), das ein Team vorne liegt. Rückstand zählt negativ.",
-			"it-IT": "Punteggio per ogni percentuale dell'obiettivo (punti vittoria o punteggio massimo) di cui una squadra è in vantaggio. Lo svantaggio conta come negativo.",
-			"es-ES": "Puntuación por cada porcentaje del objetivo (puntos de victoria o la puntuación máxima) que un equipo lleva de ventaja. La desventaja cuenta como negativa.",
-			"ru-RU": "Очки за каждый процент цели (очки победы или лучший счет), на который клан впереди. Отставание считается отрицательным."
-		},
-		"d70d": {
-			"en-US": "Score for the nearest known enemy.",
-			"fr-FR": "Score pour l'ennemi connu le plus proche.",
-			"de-DE": "Wertung für den nächsten bekannten Feind.",
-			"it-IT": "Punteggio per il nemico noto più vicino.",
-			"es-ES": "Puntuación para el enemigo conocido más cercano.",
-			"ru-RU": "Очки за ближайшего известного врага."
-		},
-		"d70e": {
-			"en-US": "Score per 10 material of damage a team did to it.",
-			"fr-FR": "Score par tranche de 10 de matériaux de dégâts qu'une équipe lui a infligés.",
-			"de-DE": "Punkte je 10 Material Schaden, den ein Team ihm zugefügt hat.",
-			"it-IT": "Punteggio per ogni 10 di materiale di danno inflitto da una squadra.",
-			"es-ES": "Puntuación por cada 10 de material de daño que le ha causado un equipo.",
-			"ru-RU": "Очки за каждые 10 материала урона, нанесенного ему кланом."
-		},
-		"d70f": {
-			"en-US": "Percent of that damage still remembered each turn.",
-			"fr-FR": "Pourcentage de ces dégâts encore mémorisé à chaque tour.",
-			"de-DE": "Prozentsatz dieses Schadens, der in jeder Runde noch erinnert wird.",
-			"it-IT": "Percentuale di quel danno ancora ricordata a ogni turno.",
-			"es-ES": "Porcentaje de ese daño que aún se recuerda cada turno.",
-			"ru-RU": "Процент этого урона, который помнится каждый ход."
-		},
-		"d710": {
-			"en-US": "Penalty per other computer on the same target.",
-			"fr-FR": "Pénalité par autre ordinateur sur la même cible.",
-			"de-DE": "Abzug je weiterem Computer auf demselben Ziel.",
-			"it-IT": "Penalità per ogni altro computer sullo stesso bersaglio.",
-			"es-ES": "Penalización por cada otro ordenador sobre el mismo objetivo.",
-			"ru-RU": "Штраф за каждый другой компьютер на той же цели."
-		},
-		"d711": {
-			"en-US": "Extra score for human players, negative spares them.",
-			"fr-FR": "Score supplémentaire pour les joueurs humains; une valeur négative les épargne.",
-			"de-DE": "Zusatzwertung für menschliche Spieler, negativ verschont sie.",
-			"it-IT": "Punteggio extra per i giocatori umani, se negativo li risparmia.",
-			"es-ES": "Puntuación extra para los jugadores humanos; si es negativa, los respeta.",
-			"ru-RU": "Доп. очки за игроков-людей, отрицательные значения щадят их."
-		},
-		"d712": {
-			"en-US": "Turns a new target is kept before switching.",
-			"fr-FR": "Tours pendant lesquels une nouvelle cible est gardée avant de changer.",
-			"de-DE": "Runden, die ein neues Ziel beibehalten wird, bevor gewechselt wird.",
-			"it-IT": "Turni per cui un nuovo bersaglio viene mantenuto prima di cambiarlo.",
-			"es-ES": "Turnos que se mantiene un nuevo objetivo antes de cambiarlo.",
-			"ru-RU": "Ходы, в течение которых новая цель сохраняется до смены."
-		},
-		"d713": {
-			"en-US": "Extra score that keeps the current target.",
-			"fr-FR": "Score supplémentaire qui fait garder la cible actuelle.",
-			"de-DE": "Zusatzwertung, die das aktuelle Ziel beibehält.",
-			"it-IT": "Punteggio extra che mantiene il bersaglio attuale.",
-			"es-ES": "Puntuación extra que mantiene el objetivo actual.",
-			"ru-RU": "Доп. очки, удерживающие текущую цель."
-		},
-		"d714": {
-			"en-US": "Mode",
-			"fr-FR": "Mode",
-			"de-DE": "Modus",
-			"it-IT": "Modo",
-			"es-ES": "Modo",
-			"ru-RU": "Режим"
-		},
-		"d715": {
-			"en-US": "Scored targets. Fights its target, attackers and hunters.",
-			"fr-FR": "Cibles notées. Combat sa cible, ses attaquants et ses chasseurs.",
-			"de-DE": "Gewertete Ziele. Bekämpft sein Ziel, Angreifer und Jäger.",
-			"it-IT": "Bersagli valutati. Combatte il proprio bersaglio, chi lo attacca e chi gli dà la caccia.",
-			"es-ES": "Objetivos puntuados. Combate a su objetivo, a sus atacantes y a sus cazadores.",
-			"ru-RU": "Цели по очкам. Воюет со своей целью, нападающими и охотниками."
-		},
-		"d716": {
-			"en-US": "Scored targets. Fights anybody it meets.",
-			"fr-FR": "Cibles notées. Combat quiconque il rencontre.",
-			"de-DE": "Gewertete Ziele. Bekämpft jeden, dem er begegnet.",
-			"it-IT": "Bersagli valutati. Combatte chiunque incontri.",
-			"es-ES": "Objetivos puntuados. Combate a cualquiera que encuentre.",
-			"ru-RU": "Цели по очкам. Воюет со всеми, кого встретит."
-		},
 		"d717": {
 			"en-US": "Defaults",
 			"fr-FR": "Défauts",
@@ -10568,14 +10384,6 @@
 			"it-IT": "Predefin.",
 			"es-ES": "Predet.",
 			"ru-RU": "По умолч."
-		},
-		"d718": {
-			"en-US": "Original game: computers gang up on humans.",
-			"fr-FR": "Jeu original: les ordinateurs s'allient contre les humains.",
-			"de-DE": "Originalspiel: Computer verbünden sich gegen die Spieler.",
-			"it-IT": "Gioco originale: i computer si coalizzano contro gli umani.",
-			"es-ES": "Juego original: los ordenadores se alían contra los humanos.",
-			"ru-RU": "Оригинальная игра: компьютеры объединяются против людей."
 		},
 		"d720": {
 			"en-US": "Yellow Team",
@@ -12401,38 +12209,6 @@
 			"es-ES": "Este clan recibe unidades gratuitas distintas de las del equipo guardado (Axis Inc. recibe más constructores e ingenieros), por lo que los %i créditos de carga puestos en ellas no se gastan.",
 			"ru-RU": "Этот клан получает другие бесплатные объекты, чем при сохранении набора (Axis Inc. получает больше конструкторов и инженеров), поэтому %i ресурсов груза, вложенного в них, не тратятся."
 		},
-		"d799": {
-			"en-US": "Lead threshold %",
-			"fr-FR": "Seuil d'avance %",
-			"de-DE": "Vorsprung-Schwelle %",
-			"it-IT": "Soglia vantaggio %",
-			"es-ES": "Umbral ventaja %",
-			"ru-RU": "Порог лидера %"
-		},
-		"d79a": {
-			"en-US": "Leads smaller than this percent of the goal count 0.",
-			"fr-FR": "Les avances inférieures à ce pourcentage de l'objectif comptent pour 0.",
-			"de-DE": "Vorsprünge unter diesem Prozentsatz des Ziels zählen als 0.",
-			"it-IT": "I vantaggi inferiori a questa percentuale dell'obiettivo contano 0.",
-			"es-ES": "Las ventajas menores que este porcentaje del objetivo cuentan 0.",
-			"ru-RU": "Отрыв меньше этого процента цели считается нулевым."
-		},
-		"d79b": {
-			"en-US": "Rush turns",
-			"fr-FR": "Tours d'assaut",
-			"de-DE": "Sturm-Runden",
-			"it-IT": "Turni d'assalto",
-			"es-ES": "Turnos de asalto",
-			"ru-RU": "Ходы натиска"
-		},
-		"d79c": {
-			"en-US": "A team that wins by points within this many turns is attacked at all costs. 0 is off. Score games only.",
-			"fr-FR": "Une équipe qui gagne aux points dans ce nombre de tours est attaquée à tout prix. 0 : désactivé. Parties à score uniquement.",
-			"de-DE": "Ein Team, das innerhalb dieser Rundenzahl nach Punkten gewinnt, wird um jeden Preis angegriffen. 0 ist aus. Nur Punktespiele.",
-			"it-IT": "Una squadra che vince ai punti entro questo numero di turni viene attaccata a ogni costo. 0 è disattivato. Solo partite a punteggio.",
-			"es-ES": "Un equipo que gana por puntos dentro de este número de turnos es atacado a toda costa. 0 es desactivado. Solo partidas por puntuación.",
-			"ru-RU": "Команда, которая выигрывает по очкам в течение этого числа ходов, подвергается атаке любой ценой. 0 - выкл. Только игры на счет."
-		},
 		"d79d": {
 			"en-US": "%s team was eliminated: too few units for %i turns.",
 			"fr-FR": "L'équipe %s a été éliminée : trop peu d'unités pendant %i tours.",
@@ -12833,14 +12609,6 @@
 			"es-ES": "Economía IA",
 			"ru-RU": "Экономика ИИ"
 		},
-		"d858": {
-			"en-US": "AI Targeting",
-			"fr-FR": "Ciblage IA",
-			"de-DE": "KI-Zielwahl",
-			"it-IT": "Bersagli IA",
-			"es-ES": "Objetivos IA",
-			"ru-RU": "Цели ИИ"
-		},
 		"d859": {
 			"en-US": "AI Strategy",
 			"fr-FR": "Stratégie IA",
@@ -12968,14 +12736,6 @@
 			"it-IT": "Apre l'economia IA: come i giocatori computer costruiscono miniere e fabbriche.",
 			"es-ES": "Abre la economía IA: cómo construyen minas y fábricas los jugadores ordenador.",
 			"ru-RU": "Открывает экономику ИИ: как компьютерные игроки строят шахты и фабрики."
-		},
-		"d86c": {
-			"en-US": "Opens the AI targeting: how the computer players pick whom to fight.",
-			"fr-FR": "Ouvre le ciblage IA : comment les joueurs ordinateur choisissent qui combattre.",
-			"de-DE": "Öffnet die KI-Zielwahl: wie Computerspieler wählen, wen sie bekämpfen.",
-			"it-IT": "Apre i bersagli IA: come i giocatori computer scelgono chi combattere.",
-			"es-ES": "Abre los objetivos IA: cómo eligen los jugadores ordenador a quién combatir.",
-			"ru-RU": "Открывает цели ИИ: как компьютерные игроки выбирают, с кем воевать."
 		},
 		"d86d": {
 			"en-US": "Opens the AI strategy of each computer player in this game.",
@@ -15338,12 +15098,12 @@
 			"ru-RU": "Сложность ИИ"
 		},
 		"def0": {
-			"en-US": "Opens the level and cheating of each computer player in this game.",
-			"fr-FR": "Ouvre le niveau et la triche de chaque joueur ordinateur de cette partie.",
-			"de-DE": "Öffnet Stufe und Schummeln jedes Computerspielers dieses Spiels.",
-			"it-IT": "Apre il livello e gli imbrogli di ogni giocatore computer di questa partita.",
-			"es-ES": "Abre el nivel y las trampas de cada jugador del ordenador en esta partida.",
-			"ru-RU": "Открывает уровень и читы каждого компьютерного игрока в этой игре."
+			"en-US": "Opens the level of each computer player in this game.",
+			"fr-FR": "Ouvre le niveau de chaque joueur ordinateur de cette partie.",
+			"de-DE": "Öffnet die Stufe jedes Computerspielers dieses Spiels.",
+			"it-IT": "Apre il livello di ogni giocatore computer di questa partita.",
+			"es-ES": "Abre el nivel de cada jugador del ordenador en esta partida.",
+			"ru-RU": "Открывает уровень каждого компьютерного игрока в этой игре."
 		},
 		"def1": {
 			"en-US": "The level of the game. Every computer player without a level of its own plays at it.",
@@ -15386,20 +15146,20 @@
 			"ru-RU": "Уровни нельзя менять в кампаниях и сетевых играх."
 		},
 		"def7": {
-			"en-US": "A single computer player. Its level and cheating replace those of the game unless they are Game.",
-			"fr-FR": "Un seul joueur ordinateur. Son niveau et sa triche remplacent ceux de la partie, sauf s'ils sont sur Partie.",
-			"de-DE": "Ein einzelner Computerspieler. Seine Stufe und sein Schummeln ersetzen die des Spiels, außer bei Spiel.",
-			"it-IT": "Un singolo giocatore computer. Il suo livello e i suoi imbrogli sostituiscono quelli della partita, tranne se sono su Partita.",
-			"es-ES": "Un solo jugador del ordenador. Su nivel y sus trampas sustituyen a los de la partida, salvo que estén en Partida.",
-			"ru-RU": "Один компьютерный игрок. Его уровень и читы заменяют игровые, если не выбрано «Игра»."
+			"en-US": "A single computer player. Its level replaces that of the game unless it is Game.",
+			"fr-FR": "Un seul joueur ordinateur. Son niveau remplace celui de la partie, sauf s'il est sur Partie.",
+			"de-DE": "Ein einzelner Computerspieler. Seine Stufe ersetzt die des Spiels, außer bei Spiel.",
+			"it-IT": "Un singolo giocatore computer. Il suo livello sostituisce quello della partita, tranne se è su Partita.",
+			"es-ES": "Un solo jugador del ordenador. Su nivel sustituye al de la partida, salvo que esté en Partida.",
+			"ru-RU": "Один компьютерный игрок. Его уровень заменяет игровой, если не выбрано «Игра»."
 		},
 		"def8": {
-			"en-US": "Opens the level and cheating of all computer players, which the next game starts with. Each computer player can have its own on the Choose Player screen.",
-			"fr-FR": "Ouvre le niveau et la triche de tous les joueurs ordinateur, avec lesquels la prochaine partie commence. Chaque joueur ordinateur peut avoir les siens sur l'écran Choix des joueurs.",
-			"de-DE": "Öffnet Stufe und Schummeln aller Computerspieler, mit denen das nächste Spiel beginnt. Jeder Computerspieler kann auf dem Bildschirm Spielerwahl eigene Werte haben.",
-			"it-IT": "Apre il livello e gli imbrogli di tutti i giocatori computer, con cui inizia la prossima partita. Ogni giocatore computer può averne di propri nella schermata di scelta dei giocatori.",
-			"es-ES": "Abre el nivel y las trampas de todos los jugadores del ordenador, con los que empieza la próxima partida. Cada jugador del ordenador puede tener los suyos en la pantalla de elegir jugadores.",
-			"ru-RU": "Открывает уровень и читы всех компьютерных игроков, с которыми начнётся следующая игра. У каждого компьютерного игрока могут быть свои на экране выбора игроков."
+			"en-US": "Opens the level all computer players start the next game with.",
+			"fr-FR": "Ouvre le niveau des joueurs ordinateur pour la prochaine partie.",
+			"de-DE": "Öffnet die Stufe aller Computerspieler für das nächste Spiel.",
+			"it-IT": "Apre il livello dei giocatori computer per la prossima partita.",
+			"es-ES": "Abre el nivel de los jugadores del ordenador para la próxima partida.",
+			"ru-RU": "Открывает уровень компьютерных игроков для следующей игры."
 		},
 		"def9": {
 			"en-US": "By level",

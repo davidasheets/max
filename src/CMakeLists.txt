@@ -270,7 +270,6 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/aifortress.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aichokepoint.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/autosavemenu.cpp
-	${CMAKE_CURRENT_SOURCE_DIR}/aitargeting.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/hotkeys.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bugreport.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bugreportfolder.cpp

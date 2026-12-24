@@ -451,7 +451,7 @@ Each arm is the entry of one team:
   `loadouts/helpers.json` is a loadout for it (3 surveyors, 2 bulldozers, 2 repair units, 2 supply trucks, 2 scouts, an
   AWAC, 2 tanks and the free constructor and engineer; 178 of the 250 credits), `specs/helpers.json` and
   `specs/helpers_turn_based.json` play it against 3 computer players on four planets, with the computer players
-  attacking it (`war`) and, with `ai_targeting` Balanced and the human bias at -1000, leaving it alone (`peace`). The
+  attacking it (`war`; the `peace` variant set `ai_targeting`, which was removed, and is the same now). The
   log (`stdout.txt` of the game) has a line per helper and turn (`Autoplay helper: turn, unit, position, Auto modes,
   hit points, order, task`) to find units that stand idle while there is work.
 

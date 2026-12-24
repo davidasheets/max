@@ -1119,8 +1119,10 @@ changes from `klei1984/max`:
     proximity, retaliation, crowding, human bias, lock turns, switch margin), and rush-target switching in
     `src/aitargeting.cpp` and `AiPlayer::GetTargetTeam()` / `DetermineTargetTeam()`.
   - **Retired** in the `max-updates` merge when adopting upstream `0309be0c` (*"Removed AI target team concept."*).
-    Computer players now treat every enemy team as a valid target (`AiTargeting_GetTargetTeams` always enables all
-    teams).
+    Computer players now treat every enemy team as a valid target.
+  - The leftovers without effect were taken out in 2026-12: the AI Targeting dialog, `src/aitargeting.cpp`, the
+    `ai_targeting*` settings and their block in the save files. Old settings, saves and autoplay files that still have
+    the values load, the values are ignored.
 - **Cheat-gated live-position attack threat maps (`is_for_attacking` parameter) and known-mine peeking:**
   - Previously supported `AI_CHEAT_THREAT_MAP` and `AI_CHEAT_KNOWN_MINES` in `AiPlayer::GetThreatMap` /
     `GetDamagePotential` / `Ai_IsDangerousLocation` (4-argument overloads).

@@ -24,7 +24,6 @@
 
 #include "aieconomy.hpp"
 #include "airesearch.hpp"
-#include "aitargeting.hpp"
 
 /* Modal dialogs that edit the computer player settings, of all computer players and of single teams.
  *
@@ -32,14 +31,12 @@
  * game, the built-in values on the setup screens. In a game the dialogs offer the teams of the computer players, on the
  * setup screens every team. They return true if the player accepted the changes, \p configs then holds them.
  */
-bool AiTargetingMenu_Menu(AiTargetingTeamConfigs& configs, bool in_game);
 bool AiEconomyMenu_Menu(AiEconomyTeamConfigs& configs, bool in_game);
 bool AiResearchMenu_Menu(AiResearchTeamConfigs& configs, bool in_game);
 
 /* Opens the dialog from a preferences screen: during a game it edits the game being played, otherwise the settings
  * new games start with.
  */
-void AiTargetingMenu_Edit(bool in_game);
 void AiEconomyMenu_Edit(bool in_game);
 void AiResearchMenu_Edit(bool in_game);
 
@@ -62,7 +59,7 @@ void AiDifficultyMenu_Edit(bool in_game);
 void AiLoadoutMenu_Edit();
 
 /* The AI button of the preferences and of the Options Menu: a small screen with a button for each of the dialogs above
- * (economy, targeting, research) and the strategies, which need a game being played with computer players.
+ * (economy, research) and the strategies, which need a game being played with computer players.
  */
 void AiPreferencesMenu_Menu(bool in_game);
 

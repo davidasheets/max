@@ -49,7 +49,6 @@
 #include "airescout.hpp"
 #include "airesearch.hpp"
 #include "aistyle.hpp"
-#include "aitargeting.hpp"
 #include "autoplayduel.hpp"
 #include "autoplayvision.hpp"
 #include "autounits.hpp"
@@ -112,8 +111,6 @@ struct AutoplayTeam {
     AiEconomyConfig economy;
     /* the AI research weights of the team (the "research" object of the entry), the defaults when not set */
     AiResearchConfig research;
-    /* optional per-team AI targeting mode & weights (the "targeting" object of the entry) */
-    AiTargetingConfig targeting;
     /* optional per-team Early / Mid / Late game-phase economy overrides (the "phases" object of the entry) */
     std::optional<AiEconomyPhaseConfig> phases;
     /* optional Stage 3b (#170) hierarchical macro-commander MLP policy (the "commander" field of the entry) */
@@ -143,8 +140,6 @@ struct AutoplayTeam {
     bool economy_set{false};
     /* the entry sets research weights */
     bool research_set{false};
-    /* the entry sets targeting config */
-    bool targeting_set{false};
 };
 
 /* the names of the switches in the game file, in the order of AutoplaySwitch */
@@ -616,77 +611,6 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
         }
 
         team.research = AiResearch_Clamp(team.research);
-    }
-
-    /* per-team AI targeting config ("targeting": {"mode": ..., "weights": {...}} or flat weight keys) */
-    if (entry.contains("targeting")) {
-        const json& tgt = entry["targeting"];
-
-        if (!tgt.is_object()) {
-            Autoplay_Fail("targeting must be an object");
-        }
-
-        team.targeting = AiTargeting_GetDefaultConfig();
-        team.targeting_set = true;
-
-        auto apply_targeting_weights = [&](const json& obj) {
-            for (const auto& [key, value] : obj.items()) {
-                if (key == "mode" || key == "weights") {
-                    continue;
-                }
-
-                int32_t idx = -1;
-                for (int32_t i = 0; i < AI_WEIGHT_COUNT; ++i) {
-                    const char* k = AiTargeting_GetWeightInfo(i).key;
-                    const std::string full(k);
-                    const std::string short_k = full.starts_with("ai_targeting_") ? full.substr(13) : full;
-                    if (SDL_strcasecmp(key.c_str(), full.c_str()) == 0 ||
-                        SDL_strcasecmp(key.c_str(), short_k.c_str()) == 0) {
-                        idx = i;
-                        break;
-                    }
-                }
-
-                if (idx < 0) {
-                    Autoplay_Fail("unknown targeting weight " + key);
-                }
-
-                if (!value.is_number_integer()) {
-                    Autoplay_Fail("targeting weight " + key + " needs an integer");
-                }
-
-                team.targeting.weights[idx] = value.get<int32_t>();
-            }
-        };
-
-        if (tgt.contains("mode")) {
-            if (tgt["mode"].is_number_integer()) {
-                team.targeting.mode = tgt["mode"].get<int32_t>();
-            } else if (tgt["mode"].is_string()) {
-                const std::string m = tgt["mode"].get<std::string>();
-                if (SDL_strcasecmp(m.c_str(), "classic") == 0) {
-                    team.targeting.mode = AI_TARGETING_CLASSIC;
-                } else if (SDL_strcasecmp(m.c_str(), "balanced") == 0) {
-                    team.targeting.mode = AI_TARGETING_BALANCED;
-                } else if (SDL_strcasecmp(m.c_str(), "free_for_all") == 0 ||
-                           SDL_strcasecmp(m.c_str(), "free-for-all") == 0 ||
-                           SDL_strcasecmp(m.c_str(), "ffa") == 0) {
-                    team.targeting.mode = AI_TARGETING_FREE_FOR_ALL;
-                } else {
-                    Autoplay_Fail("unknown targeting mode " + m);
-                }
-            } else {
-                Autoplay_Fail("targeting mode must be a string or integer");
-            }
-        }
-
-        apply_targeting_weights(tgt);
-        if (tgt.contains("weights") && tgt["weights"].is_object()) {
-            apply_targeting_weights(tgt["weights"]);
-        }
-
-        team.targeting = AiTargeting_Clamp(team.targeting);
-        team.label += "+targeting";
     }
 
     /* optional per-team Early / Mid / Late game-phase economy overrides */
@@ -1205,6 +1129,11 @@ void Autoplay_ApplySettings() {
     }
 
     for (const auto& [key, value] : config.rules) {
+        /* the AI targeting values had no effect any more and were removed, older game files still set them */
+        if (key.starts_with("ai_targeting")) {
+            continue;
+        }
+
         /* a key the settings do not have would be ignored silently: the test would not test what it says */
         constexpr int32_t missing{std::numeric_limits<int32_t>::min()};
 
@@ -1231,7 +1160,6 @@ void Autoplay_ApplySettings() {
 
     research.all = AiResearch_GetPresetConfig(AI_RESEARCH_PRESET_BALANCED);
 
-    AiTargetingTeamConfigs targeting = AiTargeting_GetSettingsTeamConfigs();
     AiEconomy_ClearAllPhaseConfigs();
     AiCommander_ClearAll();
     AiStyle_ClearAll();
@@ -1286,10 +1214,6 @@ void Autoplay_ApplySettings() {
                 research.teams[team] = config.teams[team].research;
             }
 
-            if (config.teams[team].targeting_set) {
-                targeting.teams[team] = config.teams[team].targeting;
-            }
-
             if (config.teams[team].phases.has_value()) {
                 AiEconomy_SetTeamPhaseConfig(team, config.teams[team].phases);
             }
@@ -1312,7 +1236,6 @@ void Autoplay_ApplySettings() {
 
     AiEconomy_SetSettingsTeamConfigs(economy);
     AiResearch_SetSettingsTeamConfigs(research);
-    AiTargeting_SetSettingsTeamConfigs(targeting);
 }
 
 /* the counts of a team, all of them integers */
@@ -2912,7 +2835,6 @@ void Autoplay_AfterLoad() {
 
     AiEconomyTeamConfigs economy = AiEconomy_GetTeamConfigs();
     AiResearchTeamConfigs research = AiResearch_GetTeamConfigs();
-    AiTargetingTeamConfigs targeting = AiTargeting_GetTeamConfigs();
     AiEconomy_ClearAllPhaseConfigs();
     AiCommander_ClearAll();
     AiStyle_ClearAll();
@@ -2961,10 +2883,6 @@ void Autoplay_AfterLoad() {
             research.teams[team] = entry.research;
         }
 
-        if (entry.targeting_set) {
-            targeting.teams[team] = entry.targeting;
-        }
-
         if (entry.phases.has_value()) {
             AiEconomy_SetTeamPhaseConfig(team, entry.phases);
         }
@@ -3000,7 +2918,6 @@ void Autoplay_AfterLoad() {
 
     AiEconomy_SetTeamConfigs(economy);
     AiResearch_SetTeamConfigs(research);
-    AiTargeting_SetTeamConfigs(targeting);
 
     /* the rules of the save */
     config.victory_type = ini_setting_victory_type;

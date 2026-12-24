@@ -17,7 +17,7 @@ from [More Preferences](#more-preferences).
 - **[Map markers and displays](#map-markers-and-displays)**: [Displays dialog](#displays-dialog), [Range circles for all units](#range-circles-for-all-units), [Mark buildings that are off and debris](#mark-buildings-that-are-off-and-debris), [Mark upgradable buildings and units, and idle builders](#mark-upgradable-buildings-and-units-and-idle-builders), [Units in enemy range blink](#units-in-enemy-range-blink), [Under attack marks](#under-attack-marks), [Wasted production markers](#wasted-production-markers), [Storage bars](#storage-bars), [Auto badge](#auto-badge), [Sentry badge](#sentry-badge), [Build countdown](#build-countdown), [Grid line emphasis](#grid-line-emphasis), [Overlay colors](#overlay-colors), [Clear survey numbers](#clear-survey-numbers), [Survey toggle key](#survey-toggle-key), [Remember display buttons](#remember-display-buttons)
 - **[Reports and warnings](#reports-and-warnings)**: [Turn overview](#turn-overview), [Economy report](#economy-report), [Message turns](#message-turns), [Message log filter](#message-log-filter), [Lead change messages](#lead-change-messages), [Warnings](#warnings), [End turn checklist](#end-turn-checklist), [Research details](#research-details), [Default research topic](#default-research-topic), [Points and Turns buttons](#points-and-turns-buttons)
 - **[Settings and keys](#settings-and-keys)**: [More Preferences](#more-preferences), [Controls dialog](#controls-dialog), [Keys dialog](#keys-dialog), [Key list](#key-list), [Mouse wheel in menus](#mouse-wheel-in-menus)
-- **[Computer players](#computer-players)**: [How computer players use the land and their gold](#how-computer-players-use-the-land-and-their-gold), [AI targeting](#ai-targeting), [AI economy](#ai-economy), [AI research](#ai-research), [AI settings for each computer player](#ai-settings-for-each-computer-player), [Level of each computer player (per-team AI difficulty)](#level-of-each-computer-player-per-team-ai-difficulty), [AI strategies in a running game](#ai-strategies-in-a-running-game)
+- **[Computer players](#computer-players)**: [How computer players use the land and their gold](#how-computer-players-use-the-land-and-their-gold), [AI screen](#ai-screen), [AI economy](#ai-economy), [AI research](#ai-research), [AI settings for each computer player](#ai-settings-for-each-computer-player), [Level of each computer player (per-team AI difficulty)](#level-of-each-computer-player-per-team-ai-difficulty), [AI strategies in a running game](#ai-strategies-in-a-running-game)
 - **[Saving and bug reports](#saving-and-bug-reports)**: [Autosaves](#autosaves), [Safe saving](#safe-saving), [Safe AI turn save](#safe-ai-turn-save), [Remove lost units](#remove-lost-units), [Bug reports](#bug-reports), [Bug report viewer](#bug-report-viewer)
 
 ## Maps and starting a game
@@ -105,8 +105,9 @@ The palette of the original game has colour ramps for red, green and blue only, 
 palette entries that are the same on every planet. The game-over screen and the reports switch to narrower columns when
 more than 4 teams play.
 
-Games with teams 5 to 8 are saved in a new save file format (V72) that older versions of the game cannot load. Games
-with teams 1 to 4 only are still saved in the previous format (V71), and saved games of older versions load as before.
+Games are saved in this version's own save file format (V74), which the original M.A.X. Port cannot load. Saves of
+earlier builds of this version (V71 to V73) load as before, and so do V70 saves and V71 saves of M.A.X. Port from before
+its save layout changed in December 2026. Newer V71 saves of M.A.X. Port cannot be loaded.
 Network games have up to 8 players: the network lobby has a Teams 5-8 button below Scenarios that shows the jars of
 the teams 5 to 8 (with their numbers in the style of 1 to 4), and the chat window has a 5-8 button that shows the
 teams 5 to 8 (gray buttons, the names in the team colors); the teams chosen on both pages get the message. All
@@ -1617,7 +1618,7 @@ check box Original game (see Original game). Every setting of this port is in ex
   panel texts, reports and warnings, with the colors of the marks. It never changes play.
 - **Controls** has the buttons and quick actions that only give a faster way to do something the game already allows.
 - **Keys** has every key that can be changed.
-- **AI** is the AI screen with the AI Economy, AI Targeting, AI Research, AI Strategy and AI Difficulty dialogs; the
+- **AI** is the AI screen with the AI Economy, AI Research, AI Strategy and AI Difficulty dialogs; the
   strategies need a game being played with computer players, the difficulty outside a game has the level of all
   computers. AI... is greyed out in network games, Rules... shows the host's rules there.
 
@@ -1762,16 +1763,13 @@ These need no setting and are on in every game:
 
 All changes to their behavior are in [changes.md](../changes.md#10-ai-behaviour-changes).
 
-### AI targeting
+### AI screen
 
 The AI... button of More Preferences, and of the Options Menu of custom and hot seat games, opens the AI screen with the
-dialogs described in this chapter.
+dialogs described in this chapter: AI Economy, AI Research, AI Strategy and AI Difficulty.
 
-Computer players treat every enemy team as a possible target, human or computer. The AI Targeting button of the AI
-screen still opens its dialog (Mode and the scores of the targets, `ai_targeting` and the `AI_TARGETING` section of
-`settings.json`), but klei1984's version removed the choice of a target team and the values have no effect on the
-game any more. They are only kept so that older saves and settings still load; what was removed is described in
-[changes.md](../changes.md#16-implemented-and-later-removed-during-merges).
+Computer players treat every enemy team as a possible target, human or computer. The former AI Targeting dialog had no
+effect any more and was removed; its old values in `settings.json` and in saves are ignored.
 
 ### AI economy
 
@@ -1970,15 +1968,14 @@ defaults each gold upgrade is logged as `AI research: team N upgrades topic X of
 
 ### AI settings for each computer player
 
-The AI dialogs (targeting, economy and research) start with a Computer row. "All computers" shows the values every computer player uses, and the arrows
+The AI dialogs (economy and research) start with a Computer row. "All computers" shows the values every computer player uses, and the arrows
 step through single computer players (in a game only those playing, on the setup screens all eight teams). A computer
 player without values of its own shows those of all computers dimmed; changing any of them gives it a copy of its
 own, and Defaults on its page gives it back the values of all computers. A computer player can so play with its own
 economy and research weights.
 
 In `settings.json` the values of single teams live in the sections `AI_TEAM_1` to `AI_TEAM_8`, under the names of
-the shared settings with a `team<number>_` prefix, and `team<number>_ai_targeting_custom`,
-`team<number>_ai_economy_custom` and `team<number>_ai_research_custom` switch them on. Save files keep them next to the values of all computers, which
+the shared settings with a `team<number>_` prefix, and `team<number>_ai_economy_custom` and `team<number>_ai_research_custom` switch them on. Save files keep them next to the values of all computers, which
 older versions of the game still read.
 
 ### Level of each computer player (per-team AI difficulty)

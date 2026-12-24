@@ -1936,7 +1936,7 @@ int32_t menu_options_menu_loop(int32_t game_mode) {
             continue;
         }
 
-        if (game_config_menu.ProcessAiTargeting(game_config_menu.key)) {
+        if (game_config_menu.ProcessRulesAndAiButtons(game_config_menu.key)) {
             continue;
         }
 

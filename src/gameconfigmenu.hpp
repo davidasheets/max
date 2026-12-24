@@ -24,7 +24,6 @@
 
 #include "aieconomy.hpp"
 #include "airesearch.hpp"
-#include "aitargeting.hpp"
 #include "button.hpp"
 #include "menu.hpp"
 #include "textedit.hpp"
@@ -178,7 +177,7 @@ class GameConfigMenu {
     void FinishDistantOpponentsEdit(bool accept);
     void UpdateDistantOpponentsFromEdit();
     [[nodiscard]] Rect GetDistantOpponentsSliderBounds() const;
-    void InitAiTargetingControl();
+    void InitRulesAndAiButtons();
 
 public:
     WindowInfo* window;
@@ -244,7 +243,6 @@ public:
     uint8_t ini_original_game;
     uint8_t ini_repair_lost_units;
     uint8_t ini_safe_save;
-    AiTargetingTeamConfigs ini_ai_targeting;
     AiEconomyTeamConfigs ini_ai_economy;
     AiResearchTeamConfigs ini_ai_research;
     Button* rules_button;
@@ -254,7 +252,7 @@ public:
     void Deinit();
     [[nodiscard]] bool ProcessDistantOpponentsSlider(int32_t input);
     [[nodiscard]] bool ProcessDistantOpponentsEdit(int32_t input);
-    [[nodiscard]] bool ProcessAiTargeting(int32_t input);
+    [[nodiscard]] bool ProcessRulesAndAiButtons(int32_t input);
     void EventComputerOpponent();
     void EventTurnTimer();
     void EventEndturn();

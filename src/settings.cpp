@@ -188,23 +188,12 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"turn_overview", {0, "OPTIONS"}},
     {"repair_lost_units", {1, "OPTIONS"}},
     {"safe_save", {1, "OPTIONS"}},
-    {"ai_targeting", {0, "OPTIONS"}},
     {"ai_rescout_turns", {0, "OPTIONS"}},
     {"ai_watch_bases", {0, "OPTIONS"}},
     {"ai_watch_spacing", {0, "OPTIONS"}},
     {"ai_watch_risky_path", {0, "OPTIONS"}},
     {"ai_watch_keep", {0, "OPTIONS"}},
     {"ai_watch_single_requests", {0, "OPTIONS"}},
-    {"ai_targeting_lead", {10, "AI_TARGETING"}},
-    {"ai_targeting_lead_threshold", {2, "AI_TARGETING"}},
-    {"ai_targeting_proximity", {100, "AI_TARGETING"}},
-    {"ai_targeting_retaliation", {10, "AI_TARGETING"}},
-    {"ai_targeting_memory", {75, "AI_TARGETING"}},
-    {"ai_targeting_crowding", {60, "AI_TARGETING"}},
-    {"ai_targeting_human_bias", {0, "AI_TARGETING"}},
-    {"ai_targeting_lock_turns", {6, "AI_TARGETING"}},
-    {"ai_targeting_switch_margin", {25, "AI_TARGETING"}},
-    {"ai_targeting_rush_turns", {0, "AI_TARGETING"}},
     {"ai_economy_surplus_raw", {0, "AI_ECONOMY"}},
     {"ai_economy_surplus_fuel", {0, "AI_ECONOMY"}},
     {"ai_economy_surplus_gold", {0, "AI_ECONOMY"}},
@@ -477,22 +466,14 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"host_port", {31554, "NETWORK_SETTINGS"}},
 };
 
-/* The fixed settings, and for each team that a computer player may play the switches and copies of the AI targeting,
- * AI economy and AI research settings that give it values of its own (see aiteams.hpp).
+/* The fixed settings, and for each team that a computer player may play the switches and copies of the AI economy
+ * and AI research settings that give it values of its own (see aiteams.hpp).
  */
 static std::vector<std::pair<std::string, Settings::SettingDefinition>> Settings_GetDefinitions() {
     auto definitions = setting_defaults;
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
         const std::string section = AiTeams_GetSection(team);
-
-        definitions.push_back({AiTeams_GetCustomKey(team, "ai_targeting"), {0, section}});
-
-        for (const auto& [key, definition] : setting_defaults) {
-            if (key == "ai_targeting" || definition.section == "AI_TARGETING") {
-                definitions.push_back({AiTeams_GetSettingKey(team, key), {definition.default_value, section}});
-            }
-        }
 
         definitions.push_back({AiTeams_GetCustomKey(team, "ai_economy"), {0, section}});
 

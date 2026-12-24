@@ -16,6 +16,9 @@ M.A.X. Port requires the original game data. The port only provides a modernized
 M.A.X. COPYRIGHT (C) 1996 INTERPLAY PRODUCTIONS.  ALL RIGHTS RESERVED.
 INTERPLAY PRODUCTIONS IS THE EXCLUSIVE LICENSEE AND DISTRIBUTOR.
 
+[![Discord](https://img.shields.io/discord/1085572457466974248?label=discord&logo=discord&logoColor=ffffff)](https://discord.gg/TCn8DpeBaY)
+Questions and ideas about this version are welcome on the M.A.X. Port Discord.
+
 ### What this version adds
 
 - **Bigger games:** up to 8 teams, custom and random maps, and a map editor.

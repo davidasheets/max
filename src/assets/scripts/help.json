@@ -5897,7 +5897,7 @@
 					"ly": 439
 				},
 				"text": {
-					"en-US": "Opens More Preferences: the map markings, the keys of the range circles and the survey toggle, and the AI targeting and AI economy dialogs."
+					"en-US": "Opens More Preferences: the map markings, the keys of the range circles and the survey toggle, and the dialogs of the computer players."
 				}
 			},
 			"MUSIC_VOLUME": {
@@ -6323,7 +6323,7 @@
 					"ly": 439
 				},
 				"text": {
-					"en-US": "Opens More Preferences: the map markings, the keys of the range circles and the survey toggle, and the AI targeting and AI economy dialogs."
+					"en-US": "Opens More Preferences: the map markings, the keys of the range circles and the survey toggle, and the dialogs of the computer players."
 				}
 			},
 			"MEMORY_MODE": {
@@ -6620,7 +6620,7 @@
 					"ly": 270
 				},
 				"text": {
-					"en-US": "Opens the computer player settings: AI Economy, AI Targeting, AI Research and, in a game against computer players, AI Strategy (in a game against computer players) and AI Difficulty (the level of all computer players, in a game also of each one). In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
+					"en-US": "Opens the computer player settings: AI Economy, AI Research and, in a game against computer players, AI Strategy (in a game against computer players) and AI Difficulty (the level of all computer players, in a game also of each one). In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
 				}
 			},
 			"ORIGINAL_GAME": {
@@ -6710,7 +6710,7 @@
 					"ly": 270
 				},
 				"text": {
-					"en-US": "Opens the computer player settings: AI Economy, AI Targeting, AI Research and, in a game against computer players, AI Strategy (in a game against computer players) and AI Difficulty (the level of all computer players, in a game also of each one). In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
+					"en-US": "Opens the computer player settings: AI Economy, AI Research and, in a game against computer players, AI Strategy (in a game against computer players) and AI Difficulty (the level of all computer players, in a game also of each one). In a game they change the game being played, from the main menu the values new games start with. Greyed out in network games."
 				}
 			},
 			"ORIGINAL_GAME": {
@@ -8051,7 +8051,7 @@
 					"ly": 472
 				},
 				"text": {
-					"en-US": "The AI button opens the computer player settings: AI Economy (how eagerly the computer players build mines and factories and how many surveyors they keep), AI Targeting (how they pick whom to fight: Classic keeps the original rules, Balanced and Free-for-all treat human and computer players alike and score every opponent with the AI weights), AI Research (which research topics and gold upgrades they prefer) and AI Strategy (the strategy of each computer player), which is only available in a game being played, and AI Difficulty (the level of all computer players, which is also the Computer Opponent choice of this screen; in a game being played also that of each computer player). Each dialog has a Computer row at the top that picks all computer players or a single one, which can have values of its own; new games choose those on the Choose Player screen. Games keep these values in their save files. Cancel on this screen undoes the changes made here."
+					"en-US": "The AI button opens the computer player settings: AI Economy (how eagerly the computer players build mines and factories and how many surveyors they keep), AI Research (which research topics and gold upgrades they prefer) and AI Strategy (the strategy of each computer player), which is only available in a game being played, and AI Difficulty (the level of all computer players, which is also the Computer Opponent choice of this screen; in a game being played also that of each computer player). Each dialog has a Computer row at the top that picks all computer players or a single one, which can have values of its own; new games choose those on the Choose Player screen. Games keep these values in their save files. Cancel on this screen undoes the changes made here."
 				}
 			},
 			"RULES_BUTTON": {
