@@ -23,6 +23,9 @@
 
 #include <algorithm>
 #include <iterator>
+#include <map>
+#include <utility>
+#include <vector>
 
 #include "access.hpp"
 #include "ai.hpp"
@@ -2677,6 +2680,11 @@ void AiPlayer::BeginTurn() {
         RegisterIdleUnits();
         DetermineResearchProjects();
 
+        if (const int32_t least_squares = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_REFIT_TOWERS, 0);
+            least_squares > 0 && AiDifficulty_GetLevel(player_team) >= OPPONENT_TYPE_AVERAGE) {
+            AiPlayer_RefitTowers(player_team, least_squares);
+        }
+
         for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
              ++it) {
             if ((*it).team == player_team) {
@@ -2684,7 +2692,7 @@ void AiPlayer::BeginTurn() {
                     if ((*it).GetUnitType() == RADAR || (*it).GetUnitType() == GUNTURRT ||
                         (*it).GetUnitType() == ARTYTRRT || (*it).GetUnitType() == ANTIMSSL ||
                         (*it).GetUnitType() == ANTIAIR) {
-                        if (ShouldUpgradeUnit(it->Get())) {
+                        if ((*it).GetOrder() != ORDER_UPGRADE && ShouldUpgradeUnit(it->Get())) {
                             AiPlayer_UpgradeStationaryUnit(it->Get());
                         }
                     }
@@ -5376,6 +5384,53 @@ void AiPlayer::ChooseUpgrade(SmartObjectArray<BuildOrder> build_orders1, SmartOb
                     ConsiderUpgrade(BuildOrder(static_cast<uint8_t>(topic), type), 1, best_weight);
                 }
             }
+        }
+    }
+}
+
+/* Upgrades the towers whose range is least_squares or more behind the range the team has reached (test switch
+ * refit_towers), those furthest behind first. A tower does it itself, as when a player clicks its Upgrade button, so
+ * neither a free store nor well filled stores are needed; some material stays in the base for its builders.
+ */
+void AiPlayer_RefitTowers(uint16_t team, int32_t least_squares) {
+    constexpr int32_t reserve = 50;
+    std::vector<std::pair<int32_t, UnitInfo*>> towers;
+    std::map<Complex*, int32_t> stocks;
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        const ResourceID type = (*it).GetUnitType();
+
+        if ((*it).team == team && (*it).GetComplex() &&
+            (type == GUNTURRT || type == ANTIMSSL || type == ANTIAIR || type == ARTYTRRT) &&
+            Task_IsReadyToTakeOrders(it->Get())) {
+            const int32_t squares = UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[team], type)
+                                        ->GetAttribute(ATTRIB_RANGE) -
+                                    (*it).GetBaseValues()->GetAttribute(ATTRIB_RANGE);
+
+            if (squares >= least_squares) {
+                towers.emplace_back(squares, it->Get());
+            }
+        }
+    }
+
+    std::stable_sort(towers.begin(), towers.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+
+    for (const auto& [squares, tower] : towers) {
+        const auto [stock, is_new] = stocks.try_emplace(tower->GetComplex(), 0);
+
+        if (is_new) {
+            Cargo materials;
+            Cargo capacity;
+
+            tower->GetComplex()->GetCargoInfo(materials, capacity);
+            stock->second = materials.raw;
+        }
+
+        if (const int32_t cost = tower->GetUpgradeCost(); stock->second - cost >= reserve) {
+            stock->second -= cost;
+            tower->SetParent(tower);
+            UnitsManager_SetNewOrder(tower, ORDER_UPGRADE, ORDER_STATE_INIT);
         }
     }
 }

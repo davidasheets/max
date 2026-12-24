@@ -429,6 +429,8 @@ Each arm is the entry of one team:
   make every other one from the fourth on a heavy one and cap their scouts, 2 = the plants only), `mine_platforms`
   (1 = the water platforms of planned mines come before connectors), `gold_refineries` (the number of mines from which
   gold refineries for the mined and stored gold come at the priority of stores, default `8`).
+  Range (`docs/plans/ai-range.md`): `refit_towers` (standing towers this many squares or more behind the team's range are
+  upgraded as soon as their base has the material, `0` = off).
   Removed in AI version 45, as the test plans found no use for them: `adaptive_strategy`, `builder_safety` and the
   value 2 of `adaptive_counter` and `adaptive_upgrades`. The specs of plans 14, 16, 18 and 19 that name the first two
   stop with "unknown switch"; in plan 17 the value 2 now does nothing. Play them again with a build of their time.
@@ -468,6 +470,9 @@ The metrics are one JSON line per team at the start of every turn and a final li
 - material, fuel and gold mined and stored;
 - factories by type, units built, combat units and turrets;
 - research, score, casualties and builders (idle and busy);
+- the longest ranges on the ground (`range_siege`, `range_ship`, `range_tower`) and in the air (`range_bomber`,
+  `range_aa_tower`, `range_aa_mobile`, `range_fighter`), and the towers whose range is behind their team's
+  (`towers_behind`, `towers_behind_squares`, `towers_behind_alone`, `towers_behind_low`);
 - whether the team was eliminated;
 - combat, cumulative per team from the start of the game: `kills` (enemy units and buildings destroyed; a unit inside a
   destroyed transport counts for the team that destroyed the transport), `kills_value` (their build cost, the same

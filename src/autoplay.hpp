@@ -140,6 +140,10 @@ enum AutoplaySwitch : int32_t {
      * team has this many mines (normally 8, 0 = off)
      */
     AUTOPLAY_SWITCH_GOLD_REFINERIES,
+    /* towers whose range is this many squares or more behind the team's current range are upgraded as soon as their base
+     * has the material, not only from stores that are 3/4 full (docs/plans/ai-range.md; 0 = off)
+     */
+    AUTOPLAY_SWITCH_REFIT_TOWERS,
     AUTOPLAY_SWITCH_COUNT
 };
 

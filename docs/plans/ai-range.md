@@ -1,0 +1,119 @@
+# Being outranged: tower refits, the range race and the Creeper (2026-12-24)
+
+David: the main thing the computer players still cannot deal with is being outranged, on the ground and in the air. His idea:
+gold mining, refining and range upgrades come first once a player finds that it is being outranged.
+
+## What the games show
+
+Builder against Builder (AI version 52), 8 games to turn 200 on four 144x144 maps, half standard resources with 150 start gold
+and half rich with 250. Mean per team that was still alive:
+
+| Turn | 100 | 150 | 200 |
+|---|---:|---:|---:|
+| Longest range, ground towers | 13.7 | 18.1 | 22.8 |
+| Longest range, land units that can hit a tower | 7.5 | 11.9 | 16.4 |
+| Longest range against aircraft: towers | 10.6 | 13.6 | 17.8 |
+| ... land units and ships | 6.9 | 9.8 | 12.5 |
+| ... fighters | 4.5 | 5.9 | 8.0 |
+| Longest range, bombers | 2.6 | 4.0 | 6.0 |
+| Towers behind the range their team has reached | 10 | 37 | 82 |
+
+(Unit rows count 0 for a team without such a unit.)
+
+- **Ground attack:** every team's longest land range is below the longest enemy tower, by 7 to 8 squares.
+- **Air attack:** every team's bombers are below the longest enemy anti-air, by 12 squares at turn 200. A bomber starts with range
+  4: reaching 19 costs about 160,000 gold without range research and about 44,000 at research level 6. Bombers can only pay
+  where the anti-air is thin, not by outranging it.
+- **Air defense:** no team was outranged by an enemy bomber, the longest anti-air is about 11 squares ahead. In David's saves
+  g102, g123 and d111 his bombers have range 4 too.
+- **Towers stay out of date.** Upgrades change only new units. A computer player upgrades a standing tower only while the
+  stores of its base are at least 3/4 full, one tower per store and turn. Of the 82 towers behind at turn 200, 51 waited
+  for fuller stores and 22 stand alone, without a store, and cannot be upgraded at all.
+
+## The measures
+
+Every metrics line has them: `range_siege` (land units that can hit a tower), `range_ship`, `range_tower` (towers against ground
+units), `range_bomber`, `range_aa_tower`, `range_aa_mobile`, `range_fighter`, `towers_behind`, `towers_behind_squares`,
+`towers_behind_alone` (no store in reach) and `towers_behind_low` (stores less than 3/4 full). Two gaps, never mixed:
+
+- ground: own `range_siege` against the enemies' `range_tower`;
+- air: the longest of own `range_aa_tower`, `range_aa_mobile` and `range_fighter` against the enemies' `range_bomber`, and the
+  same the other way round for own bombers.
+
+## 1. Tower refits (built, test switch, off)
+
+`refit_towers=N`: a tower N or more squares behind is upgraded as soon as its base has the material, those furthest behind
+first. The base keeps 50 material. It costs a quarter of the tower's price (about 6 for a missile turret). The old rule goes on
+for the other values and for radars.
+
+The same 8 games with all four teams on the switch, turn 200, and three of the duels (g102, g123, d111; 2 seeds, still and
+played, 12 games per arm, about 70 turns):
+
+| | Off | `refit_towers=1` | `refit_towers=2` |
+|---|---:|---:|---:|
+| Towers behind | 82 | 25 | 51 |
+| Squares behind, all towers together | 347 | 76 | 105 |
+| Stored material | 620 | 637 | 580 |
+| Mines | 57.5 | 57.1 | 55.4 |
+| Duels: towers behind at the end | 135 | 23 | 86 |
+| Duels: damage done by the computer player | 1,966 | 2,161 | 2,372 |
+| Duels: its own losses | 1,283 | 1,323 | 1,243 |
+
+The switch does its work and costs nothing visible. With 1, almost only towers without a store stay behind. The damage in the
+duels differs far more from game to game (500 to 8,700) than between the arms: it proves nothing.
+
+### Test Plan 29
+
+`tools/aitest/run_plan.sh tools/aitest/specs/plan29`
+
+512 games, AI version 52, 250 turns, elimination, the eight 144x144 maps, a quarter each of standard and rich resources with 150
+and 250 start gold, new seeds. One Builder with the switch against three plain ones, 256 games per arm: `Refit1`, `Refit2`.
+
+Rules set before the run, read from "Paired with Builder":
+
+1. An arm passes with a `z` of 2.2 or more in rel (two arms are compared) and a `z` above -2 in alive.
+2. When both pass, the one with the higher rel goes on. It then plays against Auto, Vanguard and Apex before it becomes a default.
+3. When none passes but one has a `z` above -1 in rel, it stays available as a part of the range race and the Creeper, which
+   are tested with and without it.
+4. A `z` of -2 or less closes the arm.
+
+## 2. The range race (planned)
+
+Starts on the longest range *seen*, one tower or aircraft is enough. Ground and air have their own trigger and their own answer:
+
+| | Starts when | Gold goes to | Ends when |
+|---|---|---|---|
+| Ground | a known enemy tower reaches as far as the own longest land range | missile launcher range, then missile turret range | 2 squares ahead |
+| Air | a known enemy bomber comes within 2 squares of the own longest anti-air tower | anti-air turret range, then mobile anti-air, then fighters | 4 squares ahead |
+
+- During a ground race new mines go to gold first, refineries follow, and all research centers work on range; more research
+  centers are a separate arm.
+- When both run at once, the one with the larger gap gets the gold.
+- No range for own bombers. They choose targets outside the known anti-air, or wait.
+- The trigger has to compare with what the team *has standing*, not with what new units would have: that needs the refits.
+
+## 3. The Creeper (planned): a full computer player
+
+A strategy of its own beside Vanguard, Apex, Sovereign and Builder, for players to choose, not only a test opponent. It starts as
+Builder: the same start units, clan choice, economy and `surplus_turns`, `gold_refineries` and `hold_rich_ground`. What differs:
+
+| | Builder | Creeper |
+|---|---|---|
+| Material | factories and army without end | fewer factories; about half of the surplus goes into towers |
+| Towers | around its own base | also a chain toward the nearest enemy: each new missile turret stands inside the cover of two older ones, with a radar, gun and anti-air turrets, and a store connected to the base so that it can be refitted |
+| Refits | old rule | `refit_towers` |
+| Gold | towers first, many values | missile turret range, then attack, then anti-air range; the range race when outranged |
+| Research | range 250, shots 125 | range as the main topic, then attack; more research centers |
+| Army | general | small: escorts for the constructors, scanners, launchers; attacks only under the cover of its towers |
+| Air | general | fighters and anti-air at the head of the chain, few bombers |
+
+Steps, each played before the next:
+
+1. The strategy itself (last in `AiStrategyType`, so that saves keep their numbers; menu, scripts, test profile `creeper`) with
+   the economy, research and gold of the table. It must hold its own against Builder.
+2. The tower chain: where the next group stands, who builds it, when it stops (losses, no material, enemy destroyed).
+3. The range race, ground and air.
+4. A plan against Builder, Auto, Vanguard and Apex. The Creeper is also the opponent that shows whether the others learned to
+   answer being outranged, which no test opponent did so far.
+
+It is not picked by Auto or Evolved Auto until it has passed.

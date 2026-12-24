@@ -1,0 +1,90 @@
+{
+  "name": "p29_a_vs_builder",
+  "_note": "Tower refits (docs/plans/ai-range.md): one Builder that upgrades its outranged towers at once against three plain Builders",
+  "turns": 250,
+  "maps": [
+    "ELIM144_GREEN_1.WRL",
+    "ELIM144_GREEN_2.WRL",
+    "ELIM144_DESERT_1.WRL",
+    "ELIM144_DESERT_2.WRL",
+    "ELIM144_CRATER_1.WRL",
+    "ELIM144_CRATER_2.WRL",
+    "ELIM144_SNOW_1.WRL",
+    "ELIM144_SNOW_2.WRL"
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "variants": {
+    "std_150": {
+      "raw_resource": 1,
+      "fuel_resource": 1,
+      "gold_resource": 1,
+      "start_gold": 150,
+      "seeds": [
+        1001,
+        1002
+      ]
+    },
+    "std_250": {
+      "raw_resource": 1,
+      "fuel_resource": 1,
+      "gold_resource": 1,
+      "start_gold": 250,
+      "seeds": [
+        1003,
+        1004
+      ]
+    },
+    "rich_150": {
+      "raw_resource": 2,
+      "fuel_resource": 2,
+      "gold_resource": 2,
+      "start_gold": 150,
+      "seeds": [
+        1005,
+        1006
+      ]
+    },
+    "rich_250": {
+      "raw_resource": 2,
+      "fuel_resource": 2,
+      "gold_resource": 2,
+      "start_gold": 250,
+      "seeds": [
+        1007,
+        1008
+      ]
+    }
+  },
+  "game": {
+    "opponent": "expert",
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "elimination",
+    "victory_limit": 400,
+    "timeout": 3600
+  },
+  "reference": "Builder",
+  "arms": {
+    "Builder": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1
+      }
+    },
+    "Refit1": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "refit_towers": 1
+      }
+    },
+    "Refit2": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "refit_towers": 2
+      }
+    }
+  }
+}

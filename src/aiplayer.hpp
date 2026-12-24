@@ -273,6 +273,7 @@ public:
 [[nodiscard]] AiUnitCombatStats AiPlayer_FillUnitCombatStats(UnitInfo* unit);
 
 void AiPlayer_UpgradeStationaryUnit(UnitInfo* unit);
+void AiPlayer_RefitTowers(uint16_t team, int32_t least_squares);
 int32_t AiPlayer_CalculateProjectedDamage(UnitInfo* friendly_unit, const SpottedUnit& target, int32_t caution_level);
 int32_t AiPlayer_GetProjectedDamage(UnitInfo* friendly_unit, const SpottedUnit& target, int32_t caution_level);
 

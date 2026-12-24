@@ -152,7 +152,7 @@ const std::array<const char*, AUTOPLAY_SWITCH_COUNT> Autoplay_SwitchNames{
     "siege_turrets", "local_force", "early_repair",
     "hold_rich_ground",
     "raid_exposed", "strike_creep", "group_decision", "siege_army", "risk_budget",
-    "army_plants", "mine_platforms", "gold_refineries"};
+    "army_plants", "mine_platforms", "gold_refineries", "refit_towers"};
 
 struct AutoplayConfig {
     std::string world{"GREEN_3"};
@@ -1238,6 +1238,90 @@ void Autoplay_ApplySettings() {
     AiResearch_SetSettingsTeamConfigs(research);
 }
 
+/* The longest ranges of a team on the ground and in the air, and the towers whose own range is behind the range the team
+ * has reached for their type (docs/plans/ai-range.md)
+ */
+struct AutoplayRanges {
+    /* land units, ships and towers that can hit a tower, a ship or a tank */
+    int32_t siege{0};
+    int32_t ship{0};
+    int32_t tower{0};
+    int32_t bomber{0};
+    /* what can hit a bomber: towers, land units and ships, fighters */
+    int32_t aa_tower{0};
+    int32_t aa_mobile{0};
+    int32_t fighter{0};
+    int64_t towers_behind{0};
+    int64_t towers_behind_squares{0};
+    /* of these: not connected to a base with a store, or connected to one whose stores are less than 3/4 full */
+    int64_t towers_behind_alone{0};
+    int64_t towers_behind_low{0};
+};
+
+void Autoplay_AddRange(UnitInfo* unit, AutoplayRanges& ranges) {
+    const ResourceID type = unit->GetUnitType();
+    UnitValues* const values = unit->GetBaseValues();
+    const int32_t range = values->GetAttribute(ATTRIB_RANGE);
+
+    if (values->GetAttribute(ATTRIB_ATTACK) <= 0 || type == LANDMINE || type == SEAMINE || type == COMMANDO) {
+        return;
+    }
+
+    const auto raise = [range](int32_t& longest) { longest = std::max(longest, range); };
+    const bool hits_air = Access_IsValidAttackTargetType(type, BOMBER);
+
+    if (unit->flags & MOBILE_AIR_UNIT) {
+        if (hits_air) {
+            raise(ranges.fighter);
+        }
+
+        if (Access_IsValidAttackTargetType(type, GUNTURRT)) {
+            raise(ranges.bomber);
+        }
+
+    } else if (unit->flags & STATIONARY) {
+        if (hits_air) {
+            raise(ranges.aa_tower);
+        }
+
+        if (Access_IsValidAttackTargetType(type, TANK)) {
+            raise(ranges.tower);
+        }
+
+        const int32_t behind =
+            UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[unit->team], type)->GetAttribute(ATTRIB_RANGE) -
+            range;
+
+        if (behind > 0) {
+            Cargo materials;
+            Cargo capacity;
+
+            ++ranges.towers_behind;
+            ranges.towers_behind_squares += behind;
+
+            if (unit->GetComplex()) {
+                unit->GetComplex()->GetCargoInfo(materials, capacity);
+            }
+
+            if (capacity.raw <= 0) {
+                ++ranges.towers_behind_alone;
+
+            } else if (materials.raw < (capacity.raw * 3) / 4) {
+                ++ranges.towers_behind_low;
+            }
+        }
+
+    } else {
+        if (hits_air) {
+            raise(ranges.aa_mobile);
+        }
+
+        if (Access_IsValidAttackTargetType(type, GUNTURRT)) {
+            raise((unit->flags & MOBILE_SEA_UNIT) ? ranges.ship : ranges.siege);
+        }
+    }
+}
+
 /* the counts of a team, all of them integers */
 json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     const CTInfo& info = UnitsManager_TeamInfo[team];
@@ -1285,6 +1369,7 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     /* centers in half squares and the range of the gun turrets, the centers of the other buildings */
     std::vector<std::pair<Point, int32_t>> guns;
     std::vector<Point> targets;
+    AutoplayRanges ranges;
 
     for (SmartList<UnitInfo>* list :
          {&UnitsManager_MobileLandSeaUnits, &UnitsManager_StationaryUnits, &UnitsManager_MobileAirUnits}) {
@@ -1304,6 +1389,7 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
 
             ++units_alive;
             asset_value += unit->GetNormalRateBuildCost();
+            Autoplay_AddRange(unit, ranges);
 
             if (unit->flags & BUILDING) {
                 ++buildings;
@@ -1629,6 +1715,17 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     line["turrets_missile"] = turrets_missile;
     line["turrets_artillery"] = turrets_artillery;
     line["radars"] = radars;
+    line["range_siege"] = ranges.siege;
+    line["range_ship"] = ranges.ship;
+    line["range_tower"] = ranges.tower;
+    line["range_bomber"] = ranges.bomber;
+    line["range_aa_tower"] = ranges.aa_tower;
+    line["range_aa_mobile"] = ranges.aa_mobile;
+    line["range_fighter"] = ranges.fighter;
+    line["towers_behind"] = ranges.towers_behind;
+    line["towers_behind_squares"] = ranges.towers_behind_squares;
+    line["towers_behind_alone"] = ranges.towers_behind_alone;
+    line["towers_behind_low"] = ranges.towers_behind_low;
     line["offer_limit_units"] = Ai_GetOfferLimitCount(team);
     line["round_limit_turns"] = Ai_GetRoundLimitCount(team);
     line["attacks_held_margin"] = Ai_GetAttackHeldMarginCount(team);

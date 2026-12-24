@@ -989,6 +989,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     `gold_refineries` (gold refineries as urgent as stores while gold piles up). Test plan 26
     (`tools/aitest/specs/plan26`, 1 024 games): `gold_refineries=8` made Builder teams clearly stronger and Auto teams no weaker and is the
     default since AI version 50, the other two found no use and stay off.
+    Being outranged (`docs/plans/ai-range.md`): `refit_towers` N upgrades standing towers N or more squares behind the
+    team's range as soon as their base has the material, not only from stores that are 3/4 full (off by default, test
+    plan 29 in `tools/aitest/specs/plan29`); the metrics have the longest ranges on the ground and in the air
+    (`range_siege`, `range_tower`, `range_bomber`, `range_aa_tower` ...) and the towers left behind (`towers_behind`).
   - 1 against 1 test games: `tools/aitest/make_duel.py` makes a save with two equal bases in opposite corners out of a
     normal save (game key `duel`, `src/autoplayduel.{hpp,cpp}`), test plan 25 (`tools/aitest/specs/plan25`, 280
     games) played them: no option did clearly more damage, only a team of the air style did.
