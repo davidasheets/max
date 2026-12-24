@@ -40,6 +40,7 @@ sys.path.insert(0, HERE)
 
 import run  # noqa: E402  (read_ai_version)
 import random_ai  # noqa: E402
+import screening  # noqa: E402
 import same_result  # noqa: E402
 import saves_report  # noqa: E402
 
@@ -392,6 +393,7 @@ def main():
     plan_name = os.path.basename(os.path.normpath(args.plan))
     out = ["# %s report (AI version %d)\n" % (plan_name, version), __doc__.split("\n\n", 2)[2].strip(), ""]
 
+    screened = []  # the results folders of the screening experiments
     paired = []  # (reference, rows) per versus_first experiment
     for spec_file in sorted(os.listdir(args.plan)):
         if not spec_file.endswith(".json") or pattern not in spec_file:
@@ -412,6 +414,9 @@ def main():
         if "saves" in spec:
             # saved games: how the arms do against one team of the save
             out += saves_report.report(spec, name, version, clustered, z_text, fmt)
+            continue
+        if "settings" in spec.get("random_ai", {}):
+            screened.append(os.path.join(HERE, "results", name))  # the halves are read together, below
             continue
         if "random_ai" in spec:
             # random AI values per team: compared value by value (random_ai.py)
@@ -450,6 +455,9 @@ def main():
         if len(same_reference) > 1:
             out.append("## All experiments together\n")
             report_paired([row for rows in same_reference for row in rows], reference, out)
+
+    if screened:
+        out += screening.report(screened, version, "Screening of settings")
 
     path = args.out or os.path.join(HERE, "results", plan_name + "-report.md")
     with open(path, "w") as f:

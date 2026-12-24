@@ -58,7 +58,8 @@ Crash sweep: "sweep": {"games": 1000, "seed": 1} makes that many short games wit
 instead of arms, maps and seeds; "timeout" in the spec's top level or "game" caps each game.
 
 Random AI search: "random_ai": {"games": 1000, "seed": 71, "share": 0.3, "research": true} instead of arms makes games
-whose teams draw random AI economy values and research weights (random_ai.py, which also writes the report).
+whose teams draw random AI economy values and research weights (random_ai.py, which also writes the report). With
+"settings" in it, the teams are a base team with random mixes of these settings, every mix from every seat (screening.py).
 
 Save and load round trip: a spec with "roundtrip": {"games": 40, "save_turn": 50} is played by roundtrip_plan.py
 (run_plan.sh calls it): the first games of the experiment are each played twice, saved and loaded, see roundtrip.py.
@@ -154,9 +155,14 @@ def main():
                 for game in games:
                     game["timeout"] = min(int(timeout), game["timeout"])
         else:
-            import random_ai
+            if "settings" in spec["random_ai"]:
+                import screening
 
-            games = random_ai.generate(spec, name)
+                games = screening.generate(spec, name)
+            else:
+                import random_ai
+
+                games = random_ai.generate(spec, name)
             # the run's settings beside its results, for the report (share asked for, seed)
             results = os.path.join(HERE, "results", name)
             os.makedirs(results, exist_ok=True)

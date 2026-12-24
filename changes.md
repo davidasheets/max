@@ -1012,7 +1012,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   - Random AI searches (`"random_ai"` in a spec, `tools/aitest/random_ai.py`): every team draws random AI economy
     values and research weights, and the report compares each level of each value with its default over all games;
     `run_random_ai` plays new runs (the share of changed values set on the command line) in their own folders, and
-    one report sums up all runs.
+    one report sums up all runs. With a list of `settings` (`tools/aitest/screening.py`) the teams are random mixes
+    of these settings and switches on a base team such as Builder, every mix plays from every seat, and the report gives
+    the effect of each level with the others held fixed. Test plan 27 (`tools/aitest/specs/plan27`) screens 26 settings of
+    Builder this way.
   - Genetic search of AI weights (`tools/aitest/evolve.py`, `run_evolve.sh` / `run_evolve.bat`, specs
     `specs/evolve/default.json` and `specs/evolve/v2_gauntlet_max.json`): rounds of computer-only games using paired CRN
     mirror evaluation, variance-normalized fitness (win rate, victory points, final assets, and combat ratio), L0

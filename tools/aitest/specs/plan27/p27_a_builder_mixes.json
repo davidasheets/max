@@ -1,0 +1,80 @@
+{
+  "name": "p27_a_builder_mixes",
+  "_note": "Screening of 26 settings of Builder (docs/plans/ai-screening.md), half a: every team is a Builder with a random mix, every mix plays from every seat; read together with the other half",
+  "turns": 250,
+  "maps": ["ELIM144_GREEN_1.WRL", "ELIM144_DESERT_1.WRL", "ELIM144_CRATER_1.WRL", "ELIM144_SNOW_1.WRL"],
+  "teams": 4,
+  "game": {
+    "opponent": "expert",
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "elimination",
+    "victory_limit": 400,
+    "timeout": 3600
+  },
+  "random_ai": {
+    "setups": 128,
+    "seed": 2701,
+    "share": 0.4,
+    "base": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1
+      }
+    },
+    "variants": {
+      "std_150": {
+        "raw_resource": 1,
+        "fuel_resource": 1,
+        "gold_resource": 1,
+        "start_gold": 150
+      },
+      "std_250": {
+        "raw_resource": 1,
+        "fuel_resource": 1,
+        "gold_resource": 1,
+        "start_gold": 250
+      },
+      "rich_150": {
+        "raw_resource": 2,
+        "fuel_resource": 2,
+        "gold_resource": 2,
+        "start_gold": 150
+      },
+      "rich_250": {
+        "raw_resource": 2,
+        "fuel_resource": 2,
+        "gold_resource": 2,
+        "start_gold": 250
+      }
+    },
+    "settings": {
+      "switches.army_plants": [0, 1],
+      "switches.mine_platforms": [0, 1],
+      "switches.gold_refineries": [8, 5],
+      "switches.builder_turns": [10, 6, 15],
+      "switches.stock_factories": [50, 25, 100],
+      "switches.survey_per_mines": [0, 5],
+      "switches.expand_mines": [0, 3],
+      "switches.surplus_turns": [0, 10],
+      "switches.early_repair": [0, 2],
+      "switches.siege_turrets": [0, 2],
+      "switches.local_force": [0, 2],
+      "switches.adaptive_counter": [0, 1],
+      "switches.adaptive_upgrades": [0, 1],
+      "economy.mines_per_factory": [2, 3],
+      "economy.factory_spare": [6, 0, 10],
+      "economy.build_speed": [1, 3, 8],
+      "economy.min_mines": [1, 6],
+      "economy.material_priority": [1, 0],
+      "economy.radar_cover": [1, 0],
+      "economy.mine_cover": [0, 1],
+      "economy.defense_orders": [1, 2],
+      "economy.attack_margin": [125, 0, 150],
+      "economy.attack_gather": [0, 75],
+      "research.range": [250, 175],
+      "research.attack": [100, 175],
+      "phases": ["profile", false]
+    }
+  }
+}
