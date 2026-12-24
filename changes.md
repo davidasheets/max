@@ -1015,7 +1015,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     one report sums up all runs. With a list of `settings` (`tools/aitest/screening.py`) the teams are random mixes
     of these settings and switches on a base team such as Builder, every mix plays from every seat, and the report gives
     the effect of each level with the others held fixed. Test plan 27 (`tools/aitest/specs/plan27`) screens 26 settings of
-    Builder this way.
+    Builder this way; test plan 28 (`tools/aitest/specs/plan28`) plays the one that helped, `surplus_turns` = 10, and an
+    unchanged build speed in turns 36 to 60 against today's Builder, Auto, Vanguard and Apex.
   - Genetic search of AI weights (`tools/aitest/evolve.py`, `run_evolve.sh` / `run_evolve.bat`, specs
     `specs/evolve/default.json` and `specs/evolve/v2_gauntlet_max.json`): rounds of computer-only games using paired CRN
     mirror evaluation, variance-normalized fitness (win rate, victory points, final assets, and combat ratio), L0

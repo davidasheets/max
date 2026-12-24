@@ -1,4 +1,4 @@
-# Screening of Builder's settings (Test Plan 27)
+# Screening of Builder's settings (Test Plans 27 and 28)
 
 The settings added since the search that made the Builder preset (`elim144_rich`, AI version 25) were each tested alone,
 mostly against Auto teams, and Builder's own values were tuned before they existed. This plan tests 26 settings of Builder at
@@ -72,3 +72,67 @@ Rules set before the run:
 
 The other settings are changed in every game, so an effect is that of a level among mixes, not on today's Builder exactly; rule
 2 covers that. All opponents are Builders too: a setting that only helps against other kinds of play does not show here.
+
+## Results of Test Plan 27 (played and read 2026-12-24)
+
+1,024 games, none failed, all 256 setups complete, every team had the settings it was meant to have. It took about 3.5
+hours. The typical error on rel was 0.020, not the 0.011 expected, so an effect below about 0.06 could be missed.
+
+The levels that count (rule 1), `z` in brackets:
+
+| Setting | Builder now | Tried | rel | Half a, b: z | won % | Outcome |
+|---|---|---|---|---|---|---|
+| `surplus_turns` | 0 | 10 | +0.076 +- 0.020 (+3.8) | +2.4, +2.6 | +5.7 (+4.0) | **better** |
+| research `attack` | 100 | 175 | -0.064 +- 0.021 (-3.1) | -1.8, -2.5 | +1.4 (+1.0) | worse |
+| `material_priority` | 1 | 0 | -0.103 +- 0.019 (-5.3) | -3.5, -3.1 | -4.3 (-2.9) | worse |
+| `build_speed` | Original | By spare mining (8) | -0.149 +- 0.024 (-6.1) | -4.9, -3.7 | -8.9 (-4.8) | worse |
+| `min_mines` | 1 | 6 | -0.151 +- 0.020 (-7.4) | -5.5, -4.8 | -5.8 (-3.9) | worse |
+| `expand_mines` | 0 | 3 | -0.169 +- 0.020 (-8.5) | -6.3, -6.0 | -4.8 (-3.2) | worse |
+| `build_speed` | Original | By need (3) | -0.513 +- 0.024 (-21.8) | -14.0, -16.5 | -29.7 (-20.3) | worse |
+
+- Builder already has the better value of every setting in the table but `surplus_turns`.
+- `surplus_turns` = 10 is ahead on all eight maps (+0.06 to +0.11) and in three of the four start settings; with rich
+  resources and 250 gold it does nothing (-0.005). In Plan 13 a value of 5 did nothing for Auto (assets 1.00, AI version 32).
+- Close, but not counted: `builder_turns` = 6 (+0.053, z +2.3; 15 is behind, -0.051, z -2.3) and `phases` off (+0.039,
+  z +2.0, nearly all of it from half b).
+- One pair reaches rule 3, `expand_mines` = 3 with `min_mines` = 6 (-0.176, z -4.2). It is worse still than the two apart, so
+  it needs no test.
+- Only one level is better, so there are no combinations to search (rule 2) and the confirmation comes next.
+- By need is by far the worst level, and the phases of Builder play it in turns 36 to 60. That may be why it does a little
+  better without the phases. The plan switched the phases only as a whole, so this is a guess: Plan 28 tests it.
+
+## Test Plan 28: the confirmation
+
+`tools/aitest/run_plan.sh tools/aitest/specs/plan28`
+
+1,664 games, AI version 51, 250 turns, elimination, the eight 144x144 maps, a quarter each of standard and rich resources with
+150 and 250 start gold, new seeds (801 to 820). About 6 hours at the speed of Plan 27.
+
+| Part | Games | Setup |
+|---|---|---|
+| `p28_a_vs_builder` | 512 | one team with a change against three of today's Builders, 256 games per arm |
+| `p28_b_others_auto` | 384 | Builder, plain and with each change, against three Auto teams, 128 games per arm |
+| `p28_c_others_vanguard` | 384 | the same against three Vanguard teams |
+| `p28_d_others_apex` | 384 | the same against three Apex teams |
+
+| Arm | Change to Builder |
+|---|---|
+| `BSurplus` | `surplus_turns` = 10 |
+| `BSpeed` | Original build speed in turns 36 to 60 too, instead of By need; the other phase values stay |
+
+Rules set before the run. All are read from the "Paired with Builder" tables, errors clustered by map and seed; "others" is
+parts b to d together.
+
+1. `BSurplus` becomes Builder's default when it is ahead in part a with a `z` of 2 or more in rel, and not behind elsewhere:
+   `z` above -2 in rel and in alive in part a and over the others, and above -3 in rel against each of the three.
+2. `BSpeed` needs a `z` of 3 or more in part a, as it did not come out of the rules of Plan 27, and the same as `BSurplus` for the
+   rest.
+3. When both pass, the two together are tested before both are switched on. Until then only the one with the higher `z` in
+   part a is.
+4. An arm that fails stays off, and its setting is closed.
+
+The plan report has a table per part and one over all four parts. The one over the others alone:
+`python3 tools/aitest/plan_report.py tools/aitest/specs/plan28 others --out tools/aitest/results/plan28-others.md`
+
+Tried before the plan: ten games of 120 turns with other seeds, none failed. A Builder with its phase values written out, as
+`BSpeed` has them but with By need, played exactly like the built-in Builder; `BSpeed` first differed at turn 49.

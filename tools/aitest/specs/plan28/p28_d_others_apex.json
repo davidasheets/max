@@ -1,0 +1,101 @@
+{
+  "name": "p28_d_others_apex",
+  "_note": "Confirmation of Plan 27 (docs/plans/ai-screening.md): Builder, plain and with each change, against three Apex teams",
+  "turns": 250,
+  "maps": [
+    "ELIM144_GREEN_1.WRL",
+    "ELIM144_GREEN_2.WRL",
+    "ELIM144_DESERT_1.WRL",
+    "ELIM144_DESERT_2.WRL",
+    "ELIM144_CRATER_1.WRL",
+    "ELIM144_CRATER_2.WRL",
+    "ELIM144_SNOW_1.WRL",
+    "ELIM144_SNOW_2.WRL"
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "variants": {
+    "std_150": {
+      "raw_resource": 1,
+      "fuel_resource": 1,
+      "gold_resource": 1,
+      "start_gold": 150,
+      "seeds": [
+        817
+      ]
+    },
+    "std_250": {
+      "raw_resource": 1,
+      "fuel_resource": 1,
+      "gold_resource": 1,
+      "start_gold": 250,
+      "seeds": [
+        818
+      ]
+    },
+    "rich_150": {
+      "raw_resource": 2,
+      "fuel_resource": 2,
+      "gold_resource": 2,
+      "start_gold": 150,
+      "seeds": [
+        819
+      ]
+    },
+    "rich_250": {
+      "raw_resource": 2,
+      "fuel_resource": 2,
+      "gold_resource": 2,
+      "start_gold": 250,
+      "seeds": [
+        820
+      ]
+    }
+  },
+  "game": {
+    "opponent": "expert",
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "elimination",
+    "victory_limit": 400,
+    "timeout": 3600
+  },
+  "reference": "Builder",
+  "arms": {
+    "Apex": {
+      "profile": "apex"
+    },
+    "Builder": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1
+      }
+    },
+    "BSurplus": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "surplus_turns": 10
+      }
+    },
+    "BSpeed": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1
+      },
+      "phases": {
+        "early_until": 35,
+        "mid_until": 60,
+        "early": {
+          "ai_economy_factory_spare": 0
+        },
+        "mid": {
+          "ai_economy_ecospheres_early": 0
+        },
+        "late": {
+          "ai_economy_mines_per_factory": 3
+        }
+      }
+    }
+  }
+}
