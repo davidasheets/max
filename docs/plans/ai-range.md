@@ -128,6 +128,41 @@ Rules for the Creeper, for every tower of the chain:
 5. **No view, no advance.** When nobody can look (scouts lost, no material), the chain stops; the towers around the base go on
    by the usual rules.
 
+### Tower blocks (David, 2026-12-24)
+
+The usual building block of the chain is a group of four in 2 x 2 squares, where each covers what the others cannot:
+
+| Tower | Turns to build | Its part |
+|---|---:|---|
+| Radar | 9 | sees for the other three, which only scan 4 squares themselves; has no weapon |
+| Missile turret | 12 | the long reach against ground units, ships and towers |
+| Anti-air turret | 6 | keeps bombers off |
+| Gun turret | 4 | cheap and the best armored (12 against 6 to 8), for what comes close |
+
+A block costs 31 turns of building, about 62 material at the normal speed. It is a preference, not a condition:
+
+- **Where:** the groups of the chain; as a second choice exposed mines and the edge of the base. Inside the base the usual
+  single towers stay.
+- **Order:** radar first (the vision rule), then the gun turret when enemy ground units are near or the anti-air turret when enemy
+  aircraft were seen, then the missile turret, then the one that is left. The four squares are reserved together, so that no other
+  building takes one.
+- **When not all four:** no free 2 x 2 site, too little material, or a radar already covers the place: then the parts that are
+  missing there are built singly. Without any known enemy aircraft the anti-air turret may wait, its square stays reserved.
+- **A standing tower counts:** a lone tower is completed to a block before a new block starts, where the squares next to it are
+  free.
+- **Losses:** a destroyed part is replaced first, as long as the rest of the block stands and the site passes the vision rule.
+- **Refits:** a connector on one side leads to a store or the base, otherwise the block can never be upgraded (22 towers a team
+  stand alone like that today). One free side stays open for builders and repair units.
+
+Today the code cannot build such a block on purpose: every tower looks for its own site, and `FindSiteForRadar` rules out all
+squares next to a standing or started building, so a radar never joins the other three. The block needs its own site search.
+
+Risk: a rocket launcher (range 7, blast radius 2, the only unit with a blast radius) hits the whole block at once. Missile and gun
+turret have to keep it out of range; against an enemy with many rocket launchers the towers are spread instead. The test compares blocks with the same towers spread
+2 to 3 squares apart: towers lost and enemy value destroyed per material spent, and how many blocks were completed.
+
+### Measures
+
 Measured in every test, and part of the rules of its plan: tower sites started out of view (has to be 0), builders and unfinished
 towers lost to an enemy that was not known when the work began, and the turns the chain waited for vision (so that the
 rule does not simply stop it). Unit tests cover the rule itself, a traced game shows the order radar, then tower.
@@ -136,7 +171,7 @@ Steps, each played before the next:
 
 1. The strategy itself (last in `AiStrategyType`, so that saves keep their numbers; menu, scripts, test profile `creeper`) with
    the economy, research and gold of the table. It must hold its own against Builder.
-2. Vision first (the rules above) with its measures, then the tower chain: where the next group stands, who builds it, when it stops (losses, no material, enemy destroyed).
+2. Vision first (the rules above) with its measures, then the tower chain out of blocks: where the next block stands, who builds it, when it stops (losses, no material, enemy destroyed).
 3. The range race, ground and air.
 4. A plan against Builder, Auto, Vanguard and Apex. The Creeper is also the opponent that shows whether the others learned to
    answer being outranged, which no test opponent did so far.
