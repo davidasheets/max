@@ -82,7 +82,10 @@ Connected folders on the device bridge: `D:\Games\max-dev`, `D:\Games\GoG\MAX`, 
 
 - Presets: `build/linux-x64-debug` (ctest, 278 tests), `build/linux-x64-relwithdebinfo` (-O2, for profiling),
   `build/linux-x64-release` (-O3, what all test runs use).
-- `cmake --build build/linux-x64-release`; `ctest --test-dir build/linux-x64-debug`.
+- `tools/linux-build.sh debug|relwithdebinfo|release`; `ctest --test-dir build/linux-x64-debug`. In WSL the build folders
+  are links to `~/build/max-TYPE` on the Linux disk, and the script configures them with the real path (a full release
+  build: 81 s, 208 s through the link, 360 s on `D:`). Do not run `cmake --preset linux-x64-...` by hand there: it sets
+  the slow path again, until the next run of the script. The test runner uses the script too.
 - Since the klei merge the assets are generated at build time: `PATCHES.RES`, `help.json`, `language.json`,
   `maxint.json` land in the build folder; Lua scripts are compiled into PATCHES.RES, so an old PATCHES.RES crashes the
   game (exit code -11). `tools/aitest/run_local.sh` copies the four files from `$BUILD` (assets/ as fallback).
