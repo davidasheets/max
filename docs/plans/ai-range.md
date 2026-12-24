@@ -227,6 +227,11 @@ Turns (material) with a full load:
 | Anti-air turret | 6 (12) | 3 (24) | 2 (32) |
 | Gun turret | 4 (8) | 2 (16) | 1 (24) |
 
+These are the prices without cost research or a clan bonus. With a load of 40 an engineer can use x4 for anything of 8 turns or
+less (8 turns: x2 in 4 turns, x4 in 3); above that the build menu does not offer it. The radar comes
+down to 8 turns with the first level of cost research, the missile turret with the fifth: x4 then builds it in 3 turns instead of 4. The crew has to work with the current prices, not with
+this table.
+
 The whole block, without the ways and trips for material:
 
 | Engineers | All at x1 (62 material) | All at x2 (114 material) | New load on the way at x2 |
