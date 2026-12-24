@@ -107,11 +107,36 @@ Builder: the same start units, clan choice, economy and `surplus_turns`, `gold_r
 | Army | general | small: escorts for the constructors, scanners, launchers; attacks only under the cover of its towers |
 | Air | general | fighters and anti-air at the head of the chain, few bombers |
 
+### Vision before towers (David, 2026-12-24)
+
+The computer player must not start a tower in danger that it cannot see. Today nothing prevents that:
+
+- The danger map that keeps building sites out of enemy fire (`GetDamagePotentialMap`) holds only the enemies the team knows. A
+  square nobody has looked at counts as safe.
+- A radar is asked for only once a tower stands or is being built (`EvaluateNeedForRadar`), so vision follows the towers.
+
+Rules for the Creeper, for every tower of the chain:
+
+1. **See first.** The site, the builder's way to it and the ground around it, as far as the longest enemy tower range known, have to
+   be in view now or seen within the last few turns. Otherwise no tower and no builder goes there; a scout, scanner or
+   AWAC gets the order to look, or the next radar is built.
+2. **Radar leads.** The radar of a new group is built before its first tower, from ground that is already in view. When the scan
+   of a radar is shorter than the enemy's tower range, a mobile scanner or an AWAC fills the gap.
+3. **Check again** when the builder arrives and every turn while it builds: with a new danger in reach, or the view lost, it
+   leaves and the site is given up for some turns.
+4. **Scan keeps up with range.** Radar scan is upgraded together with missile turret range, so towers see what they can hit.
+5. **No view, no advance.** When nobody can look (scouts lost, no material), the chain stops; the towers around the base go on
+   by the usual rules.
+
+Measured in every test, and part of the rules of its plan: tower sites started out of view (has to be 0), builders and unfinished
+towers lost to an enemy that was not known when the work began, and the turns the chain waited for vision (so that the
+rule does not simply stop it). Unit tests cover the rule itself, a traced game shows the order radar, then tower.
+
 Steps, each played before the next:
 
 1. The strategy itself (last in `AiStrategyType`, so that saves keep their numbers; menu, scripts, test profile `creeper`) with
    the economy, research and gold of the table. It must hold its own against Builder.
-2. The tower chain: where the next group stands, who builds it, when it stops (losses, no material, enemy destroyed).
+2. Vision first (the rules above) with its measures, then the tower chain: where the next group stands, who builds it, when it stops (losses, no material, enemy destroyed).
 3. The range race, ground and air.
 4. A plan against Builder, Auto, Vanguard and Apex. The Creeper is also the opponent that shows whether the others learned to
    answer being outranged, which no test opponent did so far.
