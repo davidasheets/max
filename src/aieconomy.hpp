@@ -252,6 +252,12 @@ void AiEconomy_InitDefaults();
  */
 [[nodiscard]] int32_t AiEconomy_GetComingRaw(int32_t team, int32_t turns);
 
+/* item 308: the number of turns ahead in which raw material that would pile up already asks for factories and builders:
+ * 10 for the Builder strategy (test plans 27 and 28), 0 (off) for the others; the test switch surplus_turns goes over
+ * it.
+ */
+[[nodiscard]] int32_t AiEconomy_GetSurplusTurns(int32_t team);
+
 /* The factories of the main type that Factory spare adds for the spare raw mining of \p team (0 when Off). */
 [[nodiscard]] int32_t AiEconomy_GetFactorySpareBonus(int32_t team);
 

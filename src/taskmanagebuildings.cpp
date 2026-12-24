@@ -1665,11 +1665,10 @@ bool TaskManageBuildings::PlanNextBuildJob() {
 
                 int32_t surplus = std::max(0, stored_raw - 100);
 
-                /* item 298 (test switch surplus_turns): the material that will pile up within that many turns at full
-                 * mining asks for the factories already, so it is used before it is stored
+                /* item 298 (AiEconomy_GetSurplusTurns(), Builder only): the material that will pile up within that many
+                 * turns at full mining asks for the factories already, so it is used before it is stored
                  */
-                if (const int32_t surplus_turns = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_SURPLUS_TURNS, 0);
-                    surplus_turns > 0) {
+                if (const int32_t surplus_turns = AiEconomy_GetSurplusTurns(m_team); surplus_turns > 0) {
                     surplus = std::max(surplus, AiEconomy_GetComingRaw(m_team, surplus_turns) - 100);
                 }
 

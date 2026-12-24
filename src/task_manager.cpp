@@ -160,11 +160,12 @@ static bool TaskManager_IsBuilderShort(ResourceID unit_type, uint16_t team) {
         return true;
     }
 
-    /* item 298 (test switch surplus_turns): while material would pile up within that many turns, jobs that wait for a
-     * constructor or an engineer order several at once, up to 6 of the type plus one per 2 mines
+    /* item 298 (AiEconomy_GetSurplusTurns(), Builder only): while material would pile up within that many
+     * turns, jobs that wait for a constructor or an engineer order several at once, up to 6 of the type plus one per 2
+     * mines
      */
     if ((unit_type == CONSTRCT || unit_type == ENGINEER) && AiDifficulty_GetLevel(team) >= OPPONENT_TYPE_AVERAGE) {
-        if (const int32_t surplus_turns = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_SURPLUS_TURNS, 0);
+        if (const int32_t surplus_turns = AiEconomy_GetSurplusTurns(team);
             surplus_turns > 0 && AiEconomy_GetComingRaw(team, surplus_turns) > 150) {
             int32_t mines{0};
 

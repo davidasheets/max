@@ -38,6 +38,7 @@ tools/aitest/aitest.sh report example
 - While a game runs, its working folder (settings, log, metrics) is on the Linux disk, in `~/.cache/max-aitest/NAME`
   (`AITEST_HOMES` sets another folder); the result is copied to `results/NAME` when the game ends. A game that fails
   leaves its partial metrics and logs in `results/NAME/crashes`, not as a result.
+- Test games never open the sound device (`Autoplay_IsOn()` in `src/sound_manager.cpp`), so they need no sound settings.
 - Each game's metrics go to `tools/aitest/results/NAME/<game id>.jsonl`, and the summary to
   `tools/aitest/results/NAME/report.md` and `report.csv`.
 - To have Claude analyse a run, say which `results/NAME` folder.
@@ -415,7 +416,8 @@ Each arm is the entry of one team:
   `reserve`, `constructor_cap`, `idle_ok`, `storage_cap`, `survey_ring`, `mine_reach`, `factory_per_mines`,
   `heavy_plant`, `builder_stock`, `smart_strategy` (0 map-kind weights, 1 fixed rule, 2 original scores, 3 item 295
   richness/start-gold/victory weights), `counter_build`, `expand_mines`, `survey_per_mines`, `mines_first`,
-  `land_mines`, `expand_queue`, `expand_low`, `builder_turns`, `stock_factories`, `fast_build`, `surplus_turns`,
+  `land_mines`, `expand_queue`, `expand_low`, `builder_turns`, `stock_factories`, `fast_build`,
+  `surplus_turns` (default 10 for the Builder strategy, 0 for the others),
   `early_units`, `tower_upgrades`, `adaptive_counter` (1 Set P), `adaptive_upgrades` (1 Set P),
   `siege_turrets` (1 Set Q, 2 Set AL firing squares & ranked counter-turrets), `local_force` (1 Set Q material
   125%, 2 Set AL exchange value & recon hold), `early_repair` (1 Set Q 45%/55%, 2 Set AL trip value),

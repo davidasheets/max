@@ -136,3 +136,29 @@ The plan report has a table per part and one over all four parts. The one over t
 
 Tried before the plan: ten games of 120 turns with other seeds, none failed. A Builder with its phase values written out, as
 `BSpeed` has them but with By need, played exactly like the built-in Builder; `BSpeed` first differed at turn 49.
+
+## Results of Test Plan 28 (played and read 2026-12-24)
+
+1,662 of 1,664 games finished in 4 h 50 min. Two `BSpeed` games of part d crashed before their first turn (see below).
+Compared with today's Builder, `z` in brackets:
+
+| Read from | `BSurplus` rel | alive % | `BSpeed` rel | alive % |
+|---|---|---|---|---|
+| Part a, against Builder | +0.111 +- 0.026 (+4.3) | -0.7 (-0.4) | +0.039 +- 0.024 (+1.6) | +1.7 (+1.3) |
+| Parts b to d together | +0.042 +- 0.026 (+1.6) | -0.3 (-0.2) | +0.012 +- 0.020 (+0.6) | +0.3 (+0.3) |
+| Against Auto | +0.060 (+1.1) | | +0.022 (+0.8) | |
+| Against Vanguard | +0.040 (+1.0) | | 0.000 (0.0) | |
+| Against Apex | +0.026 (+0.6) | | +0.014 (+0.3) | |
+| Outcome | **passes, the default since AI version 52** | | fails, closed | |
+
+- `BSurplus` wins 4.7 points more of the games against other Builders (z +2.0). Against the other three it is only shown to
+  be no worse.
+- `BSpeed` failed on part a, which is complete, so the two missing games do not matter. By need stays in turns 36 to 60.
+- The change is for the Builder strategy only. The test switch `surplus_turns` still goes over it, 0 is the earlier Builder.
+- Checked with 14 games of this plan played again to the end: the new default plays exactly like the old Builder with
+  `surplus_turns` = 10, and with 0 exactly like the old Builder.
+
+The two crashes had nothing to do with the computer players. The sound server of WSL hung, the start of the sound failed after
+minutes of waiting, and the game used its list of sound effects without having one. The game now plays on without sound, and
+test games no longer open the sound device. Both games play to the end now. The wait for the sound server had also held up
+the start of many games of Plans 27 and 28, by up to 136 s.

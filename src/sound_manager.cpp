@@ -25,6 +25,7 @@
 #include <iostream>
 #include <new>
 
+#include "autoplay.hpp"
 #include "enums.hpp"
 #include "game_manager.hpp"
 #include "gfx.hpp"
@@ -157,6 +158,13 @@ static void SoundManager_BackgroundProcess(void) noexcept { ResourceManager_GetS
 
 SoundManager::SoundManager() noexcept {
     SDL_zero(m_music_playlist);
+
+    /* a test game has nothing to hear: it does not open the sound device, whose server may keep the game waiting for
+     * minutes when many games start at once (miniaudio does not know SDL_AUDIODRIVER)
+     */
+    if (Autoplay_IsOn()) {
+        return;
+    }
 
     ma_engine_config engineConfig = ma_engine_config_init();
 
@@ -496,6 +504,11 @@ void SoundManager::PlaySfx(UnitInfo* const unit, const Unit::SfxType sound, cons
 }
 
 void SoundManager::UpdateSfxPosition() noexcept {
+    /* without a sound device there are no sound groups */
+    if (!m_is_audio_enabled) {
+        return;
+    }
+
     const int32_t grid_center_x = (GameManager_MapView.ulx + GameManager_MapView.lrx) / 2;
     const int32_t grid_center_y = (GameManager_MapView.uly + GameManager_MapView.lry) / 2;
 
@@ -541,6 +554,10 @@ void SoundManager::UpdateSfxPosition(UnitInfo* const unit) noexcept {
 }
 
 void SoundManager::HaltSfxPlayback(const bool disable) noexcept {
+    if (!m_is_audio_enabled) {
+        return;
+    }
+
     if (disable) {
         for (auto it = m_sfx_group->GetSamples()->Begin(), it_end = m_sfx_group->GetSamples()->End(); it != it_end;
              ++it) {
@@ -677,6 +694,10 @@ void SoundManager::FreeAllSamples() noexcept {
 }
 
 void SoundManager::SetVolume(const int32_t type, const float volume) noexcept {
+    if (!m_is_audio_enabled) {
+        return;
+    }
+
     if (type == AUDIO_TYPE_MUSIC) {
         ma_sound_group_set_volume(m_music_group->GetGroup(), volume);
 

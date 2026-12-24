@@ -96,6 +96,12 @@ training run: Apex is the last one (generation 40), Sovereign an earlier one (ge
 there is no written rule for what it chooses. One setting, Eco-sphere cover, may explain much of the gain of Apex; that
 was never tested (`docs/plans/commander-review.md`, item 6).
 
+## Material that piles up (Builder)
+
+Builder looks 10 turns ahead. When its mines at full capacity would pile up more raw material than its buildings use, it
+already plans more factories and orders more constructors and engineers, instead of waiting until the material is stored. The
+other presets only react to stored material. (Since AI version 52, `docs/plans/ai-screening.md`.)
+
 ## Counter-building (Builder)
 
 Builder counts every armed enemy unit it has seen twice when it decides what to build, so its army answers the enemy's

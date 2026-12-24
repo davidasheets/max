@@ -34,6 +34,7 @@
 #include "aicommander.hpp"
 #include "aiplayer.hpp"
 #include "aiteams.hpp"
+#include "autoplay.hpp"
 #include "complex.hpp"
 #include "economyreport.hpp"
 #include "game_manager.hpp"
@@ -797,6 +798,15 @@ int32_t AiEconomy_GetComingRaw(int32_t team, int32_t turns) {
     const EconomyStats stats = EconomyReport_GetTeamStats(static_cast<uint16_t>(team));
 
     return stored + turns * (stats[ECONOMY_RAW_MAX_MINED] - stats[ECONOMY_RAW_USED]);
+}
+
+int32_t AiEconomy_GetSurplusTurns(int32_t team) {
+    if (team < PLAYER_TEAM_RED || team >= PLAYER_TEAM_ALIEN) {
+        return 0;
+    }
+
+    return Autoplay_GetSwitch(static_cast<uint16_t>(team), AUTOPLAY_SWITCH_SURPLUS_TURNS,
+                              AiPlayer_Teams[team].GetStrategy() == AI_STRATEGY_BUILDER ? 10 : 0);
 }
 
 int32_t AiEconomy_GetFactorySpareBonus(int32_t team) {

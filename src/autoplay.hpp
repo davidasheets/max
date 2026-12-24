@@ -94,7 +94,8 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_STOCK_FACTORIES,
     /* item 298: every builder and factory at its fastest affordable speed (x4) unless material is short (0 off) */
     AUTOPLAY_SWITCH_FAST_BUILD,
-    /* item 298: material that will pile up within this many turns asks for factories and builders (0 off) */
+    /* item 298: material that will pile up within this many turns asks for factories and builders (0 off; default 10
+     * for the Builder strategy, 0 for the others) */
     AUTOPLAY_SWITCH_SURPLUS_TURNS,
     /* item 299: until this turn combat units are capped at 4 plus one per 8 buildings, base defense excepted (0 off) */
     AUTOPLAY_SWITCH_EARLY_UNITS,

@@ -515,6 +515,8 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
 - **Computer players spend their gold sooner (`TaskManageBuildings::PlanRefineries`, `src/taskmanagebuildings.cpp`):**
   gold refineries, which turn mined gold into upgrades, waited behind all factories while more gold stores were built.
   From eight mines on, the refineries that the mined and stored gold can feed are as urgent as stores. (AI version 50)
+- **Material that piles up (Builder strategy):** raw material that would pile up within 10 turns at full mining already asks
+  for factories, constructors and engineers. The other strategies wait until it is stored. (AI version 52)
 - **Holding rich ground (#227, AI version 44, the check at the mine site since 46):** computer players score and proactively claim one rich land-reachable
   surveyed deposit (within 22 steps over land/coast via `AiChokepoint_BuildLandReachableMask`) once turn >= 45, core
   factories exist, >= 2 ground turrets are built, and no known enemy threat is within 16 squares of the deposit (before
@@ -675,6 +677,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   that had none *(after v0.7.2; also fixed upstream: defect 290)* made the path search read outside the map (it now finds no path).
 
 ### New upstream bug fixes (post-`klei-bug-fixes.patch`, not yet sent)
+- **Crash at the start of a game without sound (`SoundManager`, `src/sound_manager.cpp`):** when the sound device could
+  not be started, the first move of the map view used the list of sound effects, which does not exist then. The volume
+  sliders and the sound effects switch of the Preferences had the same fault. The game now plays on without sound.
 - **Two targets of an attack taking a unit from each other without end (`TaskKillUnit`, `src/taskkillunit.cpp`):** a
   unit on its way to a target carries tasks of the whole attack, which rank below every target task, so two target tasks
   of one attack could take the same unit (seen with an infiltrator) from each other for the rest of the turn. A target
@@ -928,7 +933,7 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     (`tools/aitest/specs/plan9`, 1 344 games) measures them. Item 298: `fast_build` (every builder and factory at its
     fastest affordable speed unless material is short) and `surplus_turns` N (material that would pile up within N
     turns at full mining asks for factories and lets waiting jobs order several constructors and engineers), off by
-    default; test plan 10 (`tools/aitest/specs/plan10`, 1 344 games) measures them with the mine-growth switches.
+    default (`surplus_turns` is 10 for the Builder strategy since AI version 52); test plan 10 (`tools/aitest/specs/plan10`, 1 344 games) measures them with the mine-growth switches.
     Item 299: `early_units` N (until turn N a team orders no combat unit while it has 4 plus one per 8 buildings,
     orders for base defense excepted) and `tower_upgrades` (gold buys range and attack of the towers the team has 2
     or more of first; 2 also radar scan), off by default; test plans 11 and 12 (`tools/aitest/specs/plan11`, 1 344
@@ -1015,8 +1020,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     one report sums up all runs. With a list of `settings` (`tools/aitest/screening.py`) the teams are random mixes
     of these settings and switches on a base team such as Builder, every mix plays from every seat, and the report gives
     the effect of each level with the others held fixed. Test plan 27 (`tools/aitest/specs/plan27`) screens 26 settings of
-    Builder this way; test plan 28 (`tools/aitest/specs/plan28`) plays the one that helped, `surplus_turns` = 10, and an
-    unchanged build speed in turns 36 to 60 against today's Builder, Auto, Vanguard and Apex.
+    Builder this way; test plan 28 (`tools/aitest/specs/plan28`) played the one that helped, `surplus_turns` = 10, and an
+    unchanged build speed in turns 36 to 60 against Builder, Auto, Vanguard and Apex: the first passed and is Builder's
+    default since AI version 52, the second failed.
+  - Test games never open the sound device: a slow or hung sound server (WSL) held up their start by up to minutes.
   - Genetic search of AI weights (`tools/aitest/evolve.py`, `run_evolve.sh` / `run_evolve.bat`, specs
     `specs/evolve/default.json` and `specs/evolve/v2_gauntlet_max.json`): rounds of computer-only games using paired CRN
     mirror evaluation, variance-normalized fitness (win rate, victory points, final assets, and combat ratio), L0

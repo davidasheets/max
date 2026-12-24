@@ -202,7 +202,6 @@ def start_game(config, out_dir, binary, homes_dir):
         "MAX_AUTOPLAY": os.path.abspath(config_path),
         "XDG_DATA_DIRS": RUN_ROOT,
         "XDG_DATA_HOME": home,
-        "SDL_AUDIODRIVER": "dummy",
         "SDL_VIDEODRIVER": os.environ.get("AITEST_VIDEODRIVER", "offscreen"),
         "ASAN_OPTIONS": "detect_leaks=0",
     })
