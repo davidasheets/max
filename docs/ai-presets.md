@@ -63,7 +63,7 @@ Only the values that differ from Balanced. Some change at fixed turns: the phase
 
 In elimination games there are no victory points to win, so the eco-sphere values stay off for all four.
 
-The values are explained in the README under AI economy.
+The values are explained in [the manual](MANUAL.md#ai-economy).
 
 ## Research and gold upgrades
 

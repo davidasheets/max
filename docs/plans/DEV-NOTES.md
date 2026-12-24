@@ -119,7 +119,8 @@ The container starts empty. Everything needed is on David's PC (the session is l
   as `_(d7xx)`; the build generates the macros. The d7xx range is full (d799-d7ce taken, d7d0 and d7e0 onward exist); item 38 used **dd00-dd36** (next: dd37,
   dd95 exists). Always check a new key with `grep -c '"d7xx"' assets/language.json` (must be 0) before using it; duplicates are silently
   overwritten by the JSON loader.
-- README.md has mixed line endings: edit in binary mode.
+- README.md is the short front page; every option and feature is described in docs/MANUAL.md (a feature section under
+  its topic, a row in the dialog table, a line in the contents). Plain bug fixes only go into changes.md.
 - To judge a site or square as if some units were not there, use a `MapHashIgnore` scope (hash.hpp: a unit list or a
   predicate); never take units out of `Hash_MapHash` and put them back around a check (nested steps doubled entries,
   bug reports 063/064). The original game's own Remove/Add steps are left as they are.
@@ -209,7 +210,7 @@ The container starts empty. Everything needed is on David's PC (the session is l
 
 ## Delivering work to David
 1. Commit on `max-updates` in the cloud clone (format above), one commit per item or tight group of items, with
-   `changes.md` / README / ROADMAP / handoff updates in the same commit; bundle it and merge it in David's clone (see
+   `changes.md` / docs/MANUAL.md / ROADMAP / handoff updates in the same commit; bundle it and merge it in David's clone (see
    People and conventions), then update the Project copy of handoff.md.
 2. Never commit `cmake/versions.cmake` local edits, build folders, bundles or the untracked files in the clone's root.
 3. Report the commit hashes from `git log`, never guessed ones.
@@ -222,7 +223,7 @@ The container starts empty. Everything needed is on David's PC (the session is l
 - Map overlays: drawmap.cpp `DrawMap_UpdateOffBuildingMarkers` (per-frame settings read, 100 ms pulse, dirty bounds),
   `DrawMap_GetMarkColor`, `DrawMap_RenderMarker`, `DrawMap_RenderUpgradeArrow`, `DrawMap_RenderRubbleMaterial`.
 - More Preferences page (morepreferencesmenu.cpp) is FULL down to the buttons at y 383; new settings either go to
-  settings.json only (documented in README) or need a third page / layout change.
+  settings.json only (documented in docs/MANUAL.md) or need a third page / layout change.
 - Popup buttons: `UnitsManager_RegisterButton(buttons, state, caption, position_digit, handler)`; the first letter
   of each caption is also a keyboard shortcut (X = x-fer, B = Build, E = enter). Map keys in use include F, G, C
   (repeat build), Q/E (fill/empty for capable units).

@@ -13,6 +13,8 @@ up something specific.
 | Upstream | klei1984/max, merged into max-updates on 2026-12-09 (item 231) |
 | Plans, results write-ups | `docs/plans/` (ROADMAP.md, DEV-NOTES.md, ai-*.md, set-r-economy.md, batch-*.md); history in `docs/history/`; copies of the main ones in the claude.ai Project "MAX game editing" (`claude/*.md`) |
 | Test harness | `tools/aitest/` (README.md describes every script and spec key) |
+| Player documentation | `README.md` (short front page), `docs/MANUAL.md` (every feature and setting), `docs/WHATS-NEW.md` (tour) |
+| Remotes | `origin` = David's fork davidasheets/max, `klei` = klei1984/max (fetch only); `master` = copy of klei's master |
 | Test specs | `tools/aitest/specs/` (plan1-26, plan228, plan232, evolve, styles*.json) |
 | Results | `tools/aitest/results/NAME/` on David's PC (report.md, report.csv, one .jsonl per game) |
 | Bundles from Claude | `D:\Games\max-dev\bundles\` (how commits are delivered: bundle, fetch, fast-forward merge) |

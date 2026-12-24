@@ -2,7 +2,7 @@
 
 How this version differs from the original game as found in M.A.X. Port v0.7.2 (klei1984): the current state of every
 addition and fix, not a history of how they were made. Item numbers (#) are those of `docs/plans/ROADMAP.md`. Details of
-every option are in `README.md`.
+every option are in `docs/MANUAL.md`.
 
 **Conventions kept throughout:**
 - Every new piece of interface can be switched off.

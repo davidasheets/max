@@ -2,7 +2,7 @@
 
 A short tour for players, screen by screen. Everything new can be switched off, and one check box,
 **Original game** in More Preferences, turns every new rule off at once. The full list with every detail is in
-`changes.md`; the settings are in `README.md`.
+[changes.md](../changes.md); the settings are in the [manual](MANUAL.md).
 
 ## Before the game
 
@@ -15,8 +15,7 @@ A short tour for players, screen by screen. Everything new can be switched off, 
 - **Computer opponents.** Choose each computer's clan, strategy and difficulty level (Clueless to God), keep them away
   from your landing site (Computer opponent distance), or place them yourself (Pick computer sites). In a running game
   AI Difficulty (More Preferences, AI...) changes the level of all computers or of one; before a game it sets the level
-  of all. *(Computer cheating and single-team targeting were removed in the upstream `klei1984/max` merge: computers no
-  longer cheat or peek at unseen units.)*
+  of all. Computer players do not cheat or see units out of their sight.
 - **Loadouts.** Save and load your Purchase Menu shopping as a loadout, and give each computer player a loadout of its
   own (Loadouts on the Custom Game Menu).
 - **Ending the game.** "Elimination only" plays until one team is left; nearly dead teams can be removed automatically
@@ -34,8 +33,9 @@ A short tour for players, screen by screen. Everything new can be switched off, 
   build a line or a 4x4 block of buildings one after the other (Path and Square) and, with their own rules, roads,
   bridges and platforms in 2x2 blocks (Rules, Construction page). A builder at work on a 2x2 site can now be reached from any of its
   four squares.
-- **Turrets back on sentry** (Controls, off by default): a turret that you ordered to attack goes back on sentry when
-  the attack is over.
+- **Behavior panel.** Behavior in the top bar sets the mode new units of each type start in: Wait, Auto, Repair or Sentry.
+- **Turrets back on sentry** (Rules > Combat, off by default): a turret that you ordered to attack goes back to the mode
+  of its type in the Behavior panel when the attack is over.
 - **Turret and sentry rules** (Rules > Combat, all off by default): a Stop button ends a turret's attack; turrets and
   land and sea units on sentry fire at enemy buildings in range at the end of your turn, the most dangerous first (not
   in network games); a BLD ATK button next to Sentry picks which units do it.
@@ -84,19 +84,19 @@ An Auto button in the unit's menu (rules on the Rules dialog, Automation and Aut
 
 ## Rules (More Preferences > Rules)
 
-Small fixes of the original rules, each a switch (on unless noted): builders at work can trade material, a bulldozer
-clears only the pile it stands on, clearing bulldozers can be hit on any square of the pile, engineers building lines
+Small changes of the original rules, each a switch (on unless noted): builders at work can trade material, units at work
+on a 2x2 site can be hit on any square of it, engineers building lines
 wait for the one in front, transports pick up a builder waiting in its finished building, factories keep the unit in
 progress, a complex uses its mines' spare capacity, and repair units can upgrade units next to them (off by default).
 In network games everyone plays by the host's rules.
 
 ## Computer players
 
-- They plan their economy better (mines first, fuel, upgrades), attack the leader when someone is about to win, and many
+- They plan their economy better (mines first, fuel, upgrades, rich ground, gold), and many
   loops that wasted their turns or stalled the game are gone; their turns are much faster.
   Fast computer turns slow down to the normal speed while a computer unit you can see moves on your screen (Slow AI in
   your view, Controls > Moves).
-- The AI screen (More Preferences > AI) sets how they pick targets, run their economy (presets such as Expansion,
+- The AI screen (More Preferences > AI) sets how they run their economy (presets such as Expansion,
   Industry, Turtle, Fortress) and research, for all computers or each one.
 
 ## Saving and safety
