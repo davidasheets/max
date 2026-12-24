@@ -77,6 +77,55 @@ Rules set before the run, read from "Paired with Builder":
    are tested with and without it.
 4. A `z` of -2 or less closes the arm.
 
+### Results of Test Plan 29 (played and read 2026-12-24)
+
+512 of 512 games finished in 2 h 12 min. Compared with the plain Builders of the same game, `z` in brackets:
+
+| | `Refit1` | `Refit2` |
+|---|---:|---:|
+| rel | +0.069 +- 0.014 (+5.1) | +0.075 +- 0.017 (+4.5) |
+| alive % | +1.6 (+1.2) | +3.9 (+3.5) |
+| richest team, % | +0.5 (+0.3) | +0.5 (+0.3) |
+| Outcome | passes | **passes, goes on** (rule 2) |
+
+Means at the end of the game, all teams, eliminated ones as 0:
+
+| | Builder | `Refit1` | `Refit2` |
+|---|---:|---:|---:|
+| Towers behind | 89 | 22 | 57 |
+| Squares behind, all towers together | 428 | 75 | 106 |
+| Turrets lost | 14.3 | 9.5 | 10.4 |
+| Turrets destroyed | 12.1 | 16.9 | 15.9 |
+| Buildings lost | 66 | 45 | 49 |
+| Mines lost | 7.0 | 4.7 | 5.2 |
+| Mines | 50.8 | 55.5 | 55.1 |
+| Value of kills / of losses | 4,870 / 5,042 | 5,217 / 4,614 | 5,178 / 4,751 |
+
+- **Why it helps:** towers that keep up lose less, so the base behind them keeps its mines and grows. At turn 100 the teams are still
+  equal in value; losses are smaller from turn 150 on.
+- The asset value is counted in build turns, so an upgraded tower is not worth more in it. The gain is real buildings and units.
+- It helps alike with standard and rich resources, with 150 and 250 gold, and on all eight maps.
+- **1 or 2 squares makes no difference** (rel +0.004 +- 0.011 in the same games). 2 goes on because the rule said so before the run.
+- **It does not turn a game around.** The changed team is the richest in a quarter of the games, no more than any
+  other seat: the start position probably decides that.
+- It is not an answer to being outranged in attack: the longest land range only goes from 14.3 to 15.3,
+  still behind the enemy towers.
+
+### Test Plan 30: the confirmation
+
+`tools/aitest/run_plan.sh tools/aitest/specs/plan30`
+
+768 games, AI version 52, 250 turns, elimination, the eight 144x144 maps, a quarter each of standard and rich resources with 150
+and 250 start gold, new seeds (1009 to 1020). Builder, plain and with `refit_towers=2`, against three teams of Auto (part a),
+Vanguard (b) and Apex (c), 128 games per arm and part.
+
+Rules set before the run, read from "Paired with Builder", as for Plan 28:
+
+1. `refit_towers=2` becomes Builder's default (with a new AI version) when `z` is above -2 in rel and in alive over the three parts
+   together, and above -3 in rel against each of the three.
+2. Otherwise it stays a test switch, and the Creeper is tested with and without it.
+3. Whether other strategies get it too is a question for a later plan: these games only test Builder.
+
 ## 2. The range race (planned)
 
 Starts on the longest range *seen*, one tower or aircraft is enough. Ground and air have their own trigger and their own answer:
