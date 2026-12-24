@@ -105,9 +105,21 @@ The palette of the original game has colour ramps for red, green and blue only, 
 palette entries that are the same on every planet. The game-over screen and the reports switch to narrower columns when
 more than 4 teams play.
 
-Games are saved in this version's own save file format (V74), which the original M.A.X. Port cannot load. Saves of
-earlier builds of this version (V71 to V73) load as before, and so do V70 saves and V71 saves of M.A.X. Port from before
-its save layout changed in December 2026. Newer V71 saves of M.A.X. Port cannot be loaded.
+Save files have a format number. The numbers of this version are those of M.A.X. Port plus 1000 (now 1071), so the files
+of the two can never be mistaken for each other. M.A.X. Port cannot load the saves of this version. This version loads:
+
+| Saved by | Number | Loads |
+|---|---|---|
+| M.A.X. Port, releases up to v0.7.2, and the original game | V70 | yes |
+| M.A.X. Port, development builds | V71 | those with its layout of 16 November 2026 or later |
+| M.A.X. Port, later numbers | V72 and up | not until its changes are merged into this version |
+| This version, builds from 2 December 2026 on | V71 to V74, 1071 | yes (V71 to V74 only for a limited time) |
+| This version, builds before 2 December 2026 | V71, V72 | no |
+
+A save that cannot be read is shown as NOT SUPPORTED on the Load screen, its slot is not free. Loading it shows a
+message and leaves the running game alone. To take over a game from M.A.X. Port, copy its save file into the folder of
+this version.
+
 Network games have up to 8 players: the network lobby has a Teams 5-8 button below Scenarios that shows the jars of
 the teams 5 to 8 (with their numbers in the style of 1 to 4), and the chat window has a 5-8 button that shows the
 teams 5 to 8 (gray buttons, the names in the team colors); the teams chosen on both pages get the message. All

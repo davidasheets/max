@@ -571,7 +571,7 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   left a complex unable to run anything for the rest of the game.
 - Units waiting in the attack queue are put back into it after a load, and stuck fire orders are dropped, so the end of
   a turn is not blocked forever.
-- A finished factory unit stranded in its factory is brought out before the factory builds again (the assertion
+- *(also fixed upstream: defect 337)* A finished factory unit stranded in its factory is brought out before the factory builds again (the assertion
   `unit->storage > 0`).
 - Three ways a computer turn could never end, found in random AI test games: an infiltrator destroyed while it
   disabled or captured a unit was told to wait afterwards, which stopped its explosion half way, and the end of the turn
@@ -584,16 +584,16 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   power or material at the moment one of its mines exploded, it picked that mine again and again, and the turn never
   ended.
 - A building that finishes growing next to a building that is blowing up joins a complex without crashing.
-- A constructor stepping into its construction site when a building of another team, finished on an overlapping square
+- *(also fixed upstream: defect 312)* A constructor stepping into its construction site when a building of another team, finished on an overlapping square
   it could not see, removes the site gives up the build instead of crashing.
-- A computer bulldozer sent to scavenge rubble where a large pile lies over a small one could be handed the job and
+- *(also fixed upstream: defects 315, 316, 320)* A computer bulldozer sent to scavenge rubble where a large pile lies over a small one could be handed the job and
   give it back many thousand times a turn (the pile it checked for danger was not the one it was sent to clear), and
   late turns of that computer player took a minute each. It now picks only piles it can clear.
 - *(also fixed upstream: defect 269)* The list of computer units waiting to react to an enemy took the same unit again each time an enemy came in range
   and kept units that could not react, growing to tens of thousands of entries in long games; it was walked on every
   tick, which made late turns of long games several times slower. A unit is in it once, destroyed units leave it.
 - An attack whose target is already gone does not crash when a scout or other spotter is offered to it.
-- A damaged unit whose repair unit cannot reach it, or a unit out of ammunition whose supply truck or cargo ship cannot
+- *(also fixed upstream: defect 325)* A damaged unit whose repair unit cannot reach it, or a unit out of ammunition whose supply truck or cargo ship cannot
   reach it, no longer asks for that same unit again and again for the rest of the turn (a computer turn could take
   over a minute, or never end); it tries again the next turn.
 - A unit waiting to fire back whose target was lost in the same moment no longer crashes the game.
@@ -614,13 +614,13 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   instead of getting a new activation job thousands of times a turn (about 2% faster computer turns).
 - *(also fixed upstream: defect 250 update)* A destroyed bridge is taken out of every unit list. A bridge that was raised for a ship could be listed twice, and
   the copy left behind kept the end of the turn waiting for ever.
-- *(partially fixed upstream: defects 158, 275, 286)* A scout or fast boat that an attack gives back because it cannot reach the target is not taken back by the same
+- *(partially fixed upstream: defects 158, 275, 286, 330)* A scout or fast boat that an attack gives back because it cannot reach the target is not taken back by the same
   attack in that turn (the computer could spend a minute taking it and giving it back). The same holds for a unit the
   attack gives back because it cannot attack the target (an infiltrator against a scout, a submarine against a gun
   turret on land), which its kill task took again at once; an attack swaps its spotter for a nearer one at most once a
   turn (two attacks swapped their spotters back and forth); and a unit sent out of the way of a building site that
   finds no path to a square is not sent to that square again in the same turn.
-- A computer unit that cannot find a site for a frontal attack on a target no longer starts a new frontal attack on
+- *(also fixed upstream: defects 323, 334)* A computer unit that cannot find a site for a frontal attack on a target no longer starts a new frontal attack on
   that target over and over for the rest of the turn (computer turns of more than a minute); a team starts at most three
   frontal attacks on one target per turn.
 - *(after v0.7.2)* A building that sinks when the water platform under it is destroyed gives back its connections
@@ -810,10 +810,14 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Safe saving:** saves are written to a temporary file that replaces the old save only when the write is complete.
   Write errors are reported, and a checksum ends every save. The autosave backups only move up after a good autosave.
 - **Safe loading:** damaged or cut saves are marked DAMAGED and refused, they do not crash the game.
-- **Saves from before the klei1984/max merge (#231):** klei1984/max changed the layout of V71 saves without a new format
-  number (spotted unit records with a snapshot, the halt square of ground and air paths, the enemy halt switch per
-  team). The fork's own V71, V72 and V73 saves have the earlier layout, so the new layout is read only from V74 saves
-  on; before this fix the merged game refused every older save as damaged.
+- **Own save numbers:** saves have the format number of klei1984/max plus 1000 (`1071`), so a number of this version and
+  one of klei1984/max never mean different layouts. The number is followed by a revision of this version's own part and
+  the sizes of the team and unit tables. A game with teams 1 to 4 and without Small Mining Stations has the layout of
+  klei1984/max's V71 after these numbers, others have larger tables; the data only this version has is a block at the end
+  of the file. Saves of klei1984/max load from V70 and from V71 with its layout of 2026-11-16 or later. This version's
+  earlier saves (V71 to V74, told apart from klei1984/max's by the block at the end) load from 2026-12-02 on.
+- **Saves of other versions:** a save that cannot be read has the text NOT SUPPORTED on the Load screen, where it looked
+  like a free slot before, and is refused with a message before the running game is touched.
 - **Builders at work when a computer player takes over a team:** a constructor that was just told to build a large
   building kept its own square as the site, which at the edge of the map wrote outside the map's memory (crash).
 - **Settings and loadouts:** both are written the same safe way. An unreadable `settings.json` is kept as

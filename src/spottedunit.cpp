@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <cstdlib>
 
+#include "fileteams.hpp"
 #include "game_manager.hpp"
 #include "resource_manager.hpp"
 
@@ -87,7 +88,7 @@ SpottedUnit::SpottedUnit(SmartFileReader& file) { FileLoad(file); }
 
 SpottedUnit::~SpottedUnit() {}
 
-// a save before V74 holds no snapshot (SmartFile_HasMergeLayout), so the record counts as seen at the load turn, as the
+// an older save holds no snapshot (SmartFile_HasMergeLayout), so the record counts as seen at the load turn, as the
 // unit is now if the team sees it and at full strength otherwise; a record whose unit died out of sight has no unit,
 // only its type, team and id
 void SpottedUnit::FileLoad(SmartFileReader& file) {
@@ -123,6 +124,7 @@ void SpottedUnit::FileLoad(SmartFileReader& file) {
         observed_values = dynamic_cast<UnitValues*>(file.ReadObject());
         file.Read(unit_type);
         file.Read(unit_team);
+        unit_team = FileTeams_FromFile(unit_team, file.GetFormat());
         file.Read(unit_id);
     }
 }
@@ -145,7 +147,7 @@ void SpottedUnit::FileSave(SmartFileWriter& file) {
     file.Write(observed_disabled_turns);
     file.WriteObject(&*observed_values);
     file.Write(type);
-    file.Write(owner);
+    file.Write(FileTeams_ToFile(owner, file.GetFormat()));
     file.Write(id);
 }
 

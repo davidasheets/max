@@ -32,36 +32,80 @@
 #include "smartarray.hpp"
 #include "smartlist.hpp"
 
+/* The first number of a save file.
+ *
+ * 70, 71 and up belong to klei1984/max. Saves of this version start with SmartFile_OwnNumberBase + the number of the
+ * klei1984/max layout they are built on, so the two can never be mistaken for each other: 1071 is the V71 layout of
+ * klei1984/max followed by the extensions block (see SaveLoad_ExtensionsMagic). When a merge brings a new number, raise
+ * SmartFile_KleiNumber with it.
+ *
+ * Three more numbers follow in a save of this version: SmartFile_OwnRevision, to be raised whenever the layout changes
+ * while the number of klei1984/max stays, and the sizes of the tables per team and per unit type. Games of the teams 1
+ * to 4 without Small Mining Stations have the sizes of klei1984/max, all others the sizes of this version.
+ */
+constexpr uint16_t SmartFile_KleiNumber{71};
+constexpr uint16_t SmartFile_OwnNumberBase{1000};
+constexpr uint16_t SmartFile_OwnNumber{SmartFile_OwnNumberBase + SmartFile_KleiNumber};
+constexpr uint32_t SmartFile_OwnRevision{1};
+/* teams with the aliens, unit types */
+constexpr uint32_t SmartFile_KleiTableSizes[2]{5, 93};
+constexpr uint32_t SmartFile_OwnTableSizes[2]{9, 94};
+
+/* The layout of a save file as SmartFileReader::Open() finds it. The values are not the numbers in the file. */
 enum class SmartFileFormat : uint16_t {
     UNSPECIFIED = 0,
+    /* the original game and the released versions of klei1984/max */
     V70 = 70,
-    V71 = 71,
-    /* V71 with 8 teams: per-team arrays of PLAYER_TEAM_MAX entries, aliens as team 8, 32 bit cargo map */
-    V72 = 72,
-    /* V72 with Small Mining Station (SMLMINE, 94 unit types in per-team unit arrays) */
-    V73 = 73,
-    /* V73 with the Enemy halt switch of each team in its team record instead of one value in the options (merge of
-     * klei1984/max 2026-12, which made that change in V71)
+    /* klei1984/max with the layout of the last merge. Its development versions changed the layout more than once without
+     * a new number, the earlier ones are refused (see SaveLoad_GetSaveFileInfo)
      */
-    V74 = 74,
-    LATEST = 74,
+    V71 = 71,
+
+    /* TO BE DELETED in the future, with everything that names them: saves of this version from before the number 1071.
+     * Files with the numbers 71 to 74 that have the extensions block, files of klei1984/max never have it.
+     */
+    OLD_V71 = 171,
+    /* 8 teams: per-team arrays of PLAYER_TEAM_MAX entries, aliens as team 8, 32 bit cargo map */
+    OLD_V72 = 172,
+    /* Small Mining Station (SMLMINE, 94 unit types in per-team unit arrays) */
+    OLD_V73 = 173,
+    /* the layout of the klei1984/max merge of 2026-12 */
+    OLD_V74 = 174,
+
+    /* SmartFile_OwnNumber with SmartFile_KleiTableSizes */
+    OWN = 1000,
+    /* SmartFile_OwnNumber with SmartFile_OwnTableSizes */
+    OWN_LARGE = 1001,
+
     UNSUPPORTED = 0xFFFF,
 };
 
-/* The layouts of the klei1984/max merge (2026-12): spotted unit records with their snapshot (SpottedUnit::FileLoad),
- * ground and air paths with their halt square (GroundPath::FileLoad, AirPath::FileLoad) and the enemy halt switch in
- * the team records. klei1984/max gave them the format number V71 without a new number; in this fork V71, V72 and V73
- * saves were written before the merge with the earlier layouts, so only V74 and later have them (a V71 save of a
- * klei1984/max build since 2026-12 is read as one of the earlier layout and is not loaded).
+[[nodiscard]] constexpr bool SmartFile_IsOwn(SmartFileFormat format) {
+    return format == SmartFileFormat::OWN || format == SmartFileFormat::OWN_LARGE;
+}
+
+/* TO BE DELETED with OLD_V71 to OLD_V74: saves from before the klei1984/max merge of 2026-12. It brought the snapshots
+ * of the spotted unit records, the halt square of ground and air paths and the enemy halt switch of each team.
  */
-[[nodiscard]] constexpr bool SmartFile_HasMergeLayout(SmartFileFormat format) { return format >= SmartFileFormat::V74; }
+[[nodiscard]] constexpr bool SmartFile_IsBeforeMerge(SmartFileFormat format) {
+    return format == SmartFileFormat::OLD_V71 || format == SmartFileFormat::OLD_V72 ||
+           format == SmartFileFormat::OLD_V73;
+}
+
+[[nodiscard]] constexpr bool SmartFile_HasMergeLayout(SmartFileFormat format) {
+    return format != SmartFileFormat::V70 && !SmartFile_IsBeforeMerge(format);
+}
+
+/* The extensions block at the end of the saves of this version: the bytes "MXPE", a version and a JSON text. */
+constexpr uint32_t SmartFile_ExtensionsMagic{0x4550584DuL};
+constexpr uint32_t SmartFile_ExtensionsVersion{1};
 
 /* Marks the checksum trailer at the end of a save file: the bytes "MXCK" followed by the CRC-32 (uint32) of every
  * byte before the marker. Readers that do not know the trailer stop reading before it.
  */
 constexpr uint32_t SmartFile_ChecksumMagic{0x4B43584DuL};
 
-/* What SmartFileReader::Open() found at the end of a V71/V72 file: no trailer (older versions, or the trailer is cut
+/* What SmartFileReader::Open() found at the end of a save file: no trailer (older versions, or the trailer is cut
  * off), a trailer that matches the content, or one that does not.
  */
 enum class SmartFileChecksum : uint8_t { NONE, OK, BAD };
@@ -76,7 +120,8 @@ class SmartFileReader {
     void CheckTrailer() noexcept;
     void LoadObject(FileObject& object) noexcept;
     [[nodiscard]] uint32_t ReadIndex() noexcept;
-    void SetFormat(const uint16_t format) noexcept;
+    [[nodiscard]] SmartFileFormat FindFormat() noexcept;
+    [[nodiscard]] bool HasExtensionsBlock() noexcept;
 
 protected:
     FILE* file{nullptr};
@@ -97,6 +142,8 @@ public:
     [[nodiscard]] uint32_t ReadObjectCount() noexcept;
     [[nodiscard]] FileObject* ReadObject() noexcept;
     [[nodiscard]] SmartFileFormat GetFormat() noexcept;
+    /// Reads the numbers at the start of a save that is not V70, GetFormat() tells what they mean.
+    void ReadHeader() noexcept;
     /// \return true once any read went past the data, failed, or met an invalid object reference (sticky). Failed
     /// reads fill their buffer with zeros.
     [[nodiscard]] bool HasFailed() const noexcept;
@@ -148,7 +195,10 @@ public:
     void WriteObjectCount(const uint32_t count) noexcept;
     void WriteObject(FileObject* object) noexcept;
     [[nodiscard]] SmartFileFormat GetFormat() noexcept;
-    [[nodiscard]] bool SetFormat(const uint16_t format) noexcept;
+    /// Chooses the layout of the save: OWN or OWN_LARGE.
+    void SetFormat(const SmartFileFormat format) noexcept;
+    /// Writes the numbers at the start of the save for the chosen layout.
+    bool WriteHeader() noexcept;
     /// \return true if opening or any write failed (sticky).
     [[nodiscard]] bool HasFailed() const noexcept;
     /// \return The CRC-32 of every byte written so far, not counting a checksum trailer.

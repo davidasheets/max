@@ -36,6 +36,7 @@ struct SaveFileInfo {
     std::string save_name;
     std::string file_name;
     std::string team_names[PLAYER_TEAM_MAX];
+    /// the SmartFileFormat of the file
     uint32_t version;
     uint32_t save_file_category;
     uint32_t team_type[PLAYER_TEAM_MAX];
@@ -43,6 +44,8 @@ struct SaveFileInfo {
     uint32_t random_seed;
     /// the checksum does not match or the header is cut, loading it is refused
     bool damaged{false};
+    /// there is a file, but this version cannot read it (a newer klei1984/max, another layout)
+    bool unsupported{false};
     /// the turn the game was saved in, -1 when unknown (older formats, the map is missing)
     int32_t turn{-1};
 };

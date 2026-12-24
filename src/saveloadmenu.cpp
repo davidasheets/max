@@ -219,9 +219,12 @@ int32_t SaveLoadMenu_SelectSaveFile(const SaveFileInfo& save_file_info, const in
             }
         } break;
         case static_cast<uint32_t>(SmartFileFormat::V71):
-        case static_cast<uint32_t>(SmartFileFormat::V72):
-        case static_cast<uint32_t>(SmartFileFormat::V73):
-        case static_cast<uint32_t>(SmartFileFormat::V74): {
+        case static_cast<uint32_t>(SmartFileFormat::OLD_V71):
+        case static_cast<uint32_t>(SmartFileFormat::OLD_V72):
+        case static_cast<uint32_t>(SmartFileFormat::OLD_V73):
+        case static_cast<uint32_t>(SmartFileFormat::OLD_V74):
+        case static_cast<uint32_t>(SmartFileFormat::OWN):
+        case static_cast<uint32_t>(SmartFileFormat::OWN_LARGE): {
             /// \todo language
             auto mission = std::make_shared<Mission>();
 
@@ -280,6 +283,14 @@ void SaveLoadMenu_Init(const MissionCategory mission_category, SaveSlot* slots, 
             SDL_utf8strlcpy(slots[i].details, SaveLoadMenu_GetSaveDetails(save_file_info).c_str(),
                             sizeof(slots[i].details));
             slots[i].save_file_type = save_file_info.save_file_category;
+
+        } else if (save_file_info.unsupported) {
+            /* the slot is not free: the file could be a game of another version of the port */
+            slots[i].in_use = true;
+            SDL_utf8strlcpy(slots[i].file_name, save_file_info.file_name.c_str(), sizeof(slots[i].file_name));
+            SDL_utf8strlcpy(slots[i].save_name, _(b1e7), sizeof(slots[i].save_name));
+            slots[i].details[0] = '\0';
+            slots[i].save_file_type = mission_category;
 
         } else {
             std::string file_name;
@@ -631,13 +642,17 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
                         const int32_t save_slot = SaveLoadMenu_FirstSaveSlotOnPage + save_slot_index;
                         const auto save_file_category = SaveLoad_GetSaveFileCategory(mission_category);
 
-                        if (SaveLoad_GetSaveFileInfo(save_file_category, save_slot, save_file_info)) {
-                            if (save_file_info.damaged) {
+                        const bool readable =
+                            SaveLoad_GetSaveFileInfo(save_file_category, save_slot, save_file_info);
+
+                        if (readable || save_file_info.unsupported) {
+                            if (save_file_info.damaged || save_file_info.unsupported) {
                                 /* the menu stays open, another slot can be chosen */
                                 const int32_t game_state = GameManager_GameState;
 
                                 GameManager_GameState = GAME_STATE_10_LOAD_GAME;
-                                MessageManager_DrawMessage(_(d897), MESSAGE_BOX_WARNING, MESSAGE_BOX_MODAL, true);
+                                MessageManager_DrawMessage(save_file_info.unsupported ? _(b1e8) : _(d897),
+                                                           MESSAGE_BOX_WARNING, MESSAGE_BOX_MODAL, true);
                                 GameManager_GameState = game_state;
 
                                 break;

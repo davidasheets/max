@@ -31,19 +31,25 @@
 
 /* Team numbers and per-team arrays in save files.
  *
- * Formats V70 and V71 know 4 teams and store the aliens as team 4, in arrays of 5 entries. V72 and V73 store the 8
- * teams and the aliens (team 8) in arrays of PLAYER_TEAM_MAX entries. Formats before V73 store UNIT_LEGACY_END (93)
- * unit entries per team; V73 stores UNIT_END (including SMLMINE).
+ * The files of klei1984/max and the small layout of this version (SmartFileFormat::OWN) know 4 teams and store the
+ * aliens as team 4, in arrays of 5 entries, with UNIT_LEGACY_END (93) unit entries per team. The large layout has the 8
+ * teams and the aliens (team 8) in arrays of PLAYER_TEAM_MAX entries and UNIT_END unit entries (including SMLMINE).
  */
 
 constexpr int32_t UNIT_LEGACY_END = 93;
 static_assert(SMLMINE == UNIT_LEGACY_END, "SMLMINE must sit right at the end of the legacy 93 unit types.");
+static_assert(SmartFile_KleiTableSizes[0] == PLAYER_TEAM_LEGACY_MAX && SmartFile_KleiTableSizes[1] == UNIT_LEGACY_END);
+static_assert(SmartFile_OwnTableSizes[0] == PLAYER_TEAM_MAX && SmartFile_OwnTableSizes[1] == UNIT_END,
+              "The large save layout changed: raise SmartFile_OwnRevision and give the older sizes a layout.");
 
-[[nodiscard]] inline bool FileTeams_IsLegacy(SmartFileFormat format) { return format < SmartFileFormat::V72; }
+[[nodiscard]] inline bool FileTeams_IsLegacy(SmartFileFormat format) {
+    return format == SmartFileFormat::V70 || format == SmartFileFormat::V71 || format == SmartFileFormat::OLD_V71 ||
+           format == SmartFileFormat::OWN;
+}
 
 /* the number of unit entries in per-team unit arrays in files of this format */
 [[nodiscard]] inline int32_t FileTeams_GetUnitCount(SmartFileFormat format) {
-    return format < SmartFileFormat::V73 ? UNIT_LEGACY_END : UNIT_END;
+    return FileTeams_IsLegacy(format) || format == SmartFileFormat::OLD_V72 ? UNIT_LEGACY_END : UNIT_END;
 }
 
 /* the number of entries of per-team arrays in files of this format */

@@ -250,12 +250,12 @@ static std::string SmartFileTest_Bytes(const T& value) {
     return std::string(reinterpret_cast<const char*>(&value), sizeof(value));
 }
 
-/* A small save-like file: the V72 version, a text, a count and two values, then the checksum trailer. */
+/* A small save-like file: the header of this version, a text, a count and two values, then the checksum trailer. */
 static void SmartFileTest_WriteSample(const std::string& path) {
     SmartFileWriter writer;
 
     ASSERT_TRUE(writer.Open(path));
-    ASSERT_TRUE(writer.Write(static_cast<uint32_t>(SmartFileFormat::V72)));
+    ASSERT_TRUE(writer.WriteHeader());
     ASSERT_TRUE(writer.Write(std::string("sample save")));
     writer.WriteObjectCount(2);
     ASSERT_TRUE(writer.Write(uint32_t{0xA5A5A5A5}));
@@ -266,17 +266,17 @@ static void SmartFileTest_WriteSample(const std::string& path) {
 
 /* Reads the sample in order, \return true if every value came back. */
 static bool SmartFileTest_ReadSample(SmartFileReader& reader) {
-    uint32_t version{0};
     std::string text;
     uint32_t a{0};
     uint32_t b{0};
 
-    const bool read_ok = reader.Read(version) && reader.Read(text);
+    reader.ReadHeader();
+
+    const bool read_ok = reader.Read(text);
     const uint32_t count = reader.ReadObjectCount();
     const bool values_ok = reader.Read(a) && reader.Read(b);
 
-    return read_ok && values_ok && version == static_cast<uint32_t>(SmartFileFormat::V72) && text == "sample save" &&
-           count == 2 && a == 0xA5A5A5A5 && b == 0x5A5A5A5A;
+    return read_ok && values_ok && text == "sample save" && count == 2 && a == 0xA5A5A5A5 && b == 0x5A5A5A5A;
 }
 
 TEST_F(SmartFileTest, ChecksumMatches) {
@@ -284,7 +284,7 @@ TEST_F(SmartFileTest, ChecksumMatches) {
 
     SmartFileReader reader;
     ASSERT_TRUE(reader.Open(file_path));
-    EXPECT_EQ(reader.GetFormat(), SmartFileFormat::V72);
+    EXPECT_EQ(reader.GetFormat(), SmartFileFormat::OWN_LARGE);
     EXPECT_EQ(reader.GetChecksum(), SmartFileChecksum::OK);
     EXPECT_TRUE(SmartFileTest_ReadSample(reader));
     EXPECT_FALSE(reader.HasFailed());
@@ -319,7 +319,7 @@ TEST_F(SmartFileTest, ChecksumDetectsAnyChangedByte) {
     }
 }
 
-TEST_F(SmartFileTest, FileWithoutTrailerStillReads) {
+TEST_F(SmartFileTest, OwnFileWithoutTrailerIsDamaged) {
     SmartFileTest_WriteSample(file_path);
 
     const std::string content = SmartFileTest_ReadAll(file_path);
@@ -328,7 +328,7 @@ TEST_F(SmartFileTest, FileWithoutTrailerStillReads) {
 
     SmartFileReader reader;
     ASSERT_TRUE(reader.Open(file_path));
-    EXPECT_EQ(reader.GetChecksum(), SmartFileChecksum::NONE);
+    EXPECT_EQ(reader.GetChecksum(), SmartFileChecksum::BAD);
     EXPECT_TRUE(SmartFileTest_ReadSample(reader));
     EXPECT_FALSE(reader.HasFailed());
     EXPECT_EQ(reader.GetRemaining(), 0u);
@@ -351,7 +351,7 @@ TEST_F(SmartFileTest, CutFileIsDetectedAtEveryLength) {
 }
 
 TEST_F(SmartFileTest, HugeLengthsAreRefusedWithoutAllocation) {
-    const uint32_t version = static_cast<uint32_t>(SmartFileFormat::V72);
+    const uint32_t version = uint32_t{SmartFile_OwnNumber};
 
     SmartFileTest_WriteAll(file_path, SmartFileTest_Bytes(version) + SmartFileTest_Bytes(uint32_t{0xFFFFFFF0}) + "abc");
 
@@ -391,7 +391,7 @@ TEST_F(SmartFileTest, HugeLengthsAreRefusedWithoutAllocation) {
 }
 
 TEST_F(SmartFileTest, InvalidObjectReferencesGiveNull) {
-    const std::string version = SmartFileTest_Bytes(static_cast<uint32_t>(SmartFileFormat::V72));
+    const std::string version = SmartFileTest_Bytes(uint32_t{SmartFile_OwnNumber});
     const std::string padding(64, '\0');
 
     /* new object with a type index past the registered classes */
@@ -438,7 +438,7 @@ TEST_F(SmartFileTest, InvalidObjectReferencesGiveNull) {
 }
 
 TEST_F(SmartFileTest, FailedReadsGiveZero) {
-    SmartFileTest_WriteAll(file_path, SmartFileTest_Bytes(static_cast<uint32_t>(SmartFileFormat::V72)) + "x");
+    SmartFileTest_WriteAll(file_path, SmartFileTest_Bytes(uint32_t{SmartFile_OwnNumber}) + "x");
 
     SmartFileReader reader;
     uint32_t version;
@@ -456,7 +456,7 @@ TEST_F(SmartFileTest, FailedReadsGiveZero) {
     EXPECT_EQ(byte, 0u);
 }
 
-TEST_F(SmartFileTest, FormatV73AndLegacyUnitCounts) {
+TEST_F(SmartFileTest, TableSizesOfTheFormats) {
     EXPECT_EQ(SMLMINE, UNIT_LEGACY_END);
     EXPECT_EQ(UNIT_END, UNIT_LEGACY_END + 1);
     EXPECT_STREQ(ResourceManager_ResourceIdList[SMLMINE], "SMLMINE");
@@ -464,36 +464,111 @@ TEST_F(SmartFileTest, FormatV73AndLegacyUnitCounts) {
     EXPECT_STREQ(ResourceManager_ResourceIdList[SC_L0001], "SC_L0001");
     EXPECT_STREQ(ResourceManager_ResourceIdList[SC_SCHEE], "SC_SCHEE");
 
-    EXPECT_EQ(FileTeams_GetUnitCount(SmartFileFormat::V70), 93);
-    EXPECT_EQ(FileTeams_GetUnitCount(SmartFileFormat::V71), 93);
-    EXPECT_EQ(FileTeams_GetUnitCount(SmartFileFormat::V72), 93);
-    EXPECT_EQ(FileTeams_GetUnitCount(SmartFileFormat::V73), 94);
-    EXPECT_FALSE(FileTeams_IsLegacy(SmartFileFormat::V73));
-
-    {
-        SmartFileWriter writer;
-        ASSERT_TRUE(writer.Open(file_path));
-        ASSERT_TRUE(writer.SetFormat(static_cast<uint16_t>(SmartFileFormat::V73)));
-        uint32_t version = static_cast<uint32_t>(SmartFileFormat::V73);
-        uint32_t payload = 0x17200172u;
-        ASSERT_TRUE(writer.Write(version));
-        ASSERT_TRUE(writer.Write(payload));
-        ASSERT_TRUE(writer.WriteChecksumTrailer());
-        ASSERT_TRUE(writer.Close());
+    for (const auto format : {SmartFileFormat::V70, SmartFileFormat::V71, SmartFileFormat::OLD_V71,
+                              SmartFileFormat::OWN}) {
+        EXPECT_TRUE(FileTeams_IsLegacy(format));
+        EXPECT_EQ(FileTeams_GetUnitCount(format), 93);
     }
 
-    {
-        SmartFileReader reader;
-        ASSERT_TRUE(reader.Open(file_path));
-        EXPECT_EQ(reader.GetFormat(), SmartFileFormat::V73);
-        EXPECT_EQ(reader.GetChecksum(), SmartFileChecksum::OK);
+    for (const auto format : {SmartFileFormat::OLD_V72, SmartFileFormat::OLD_V73, SmartFileFormat::OLD_V74,
+                              SmartFileFormat::OWN_LARGE}) {
+        EXPECT_FALSE(FileTeams_IsLegacy(format));
+        EXPECT_EQ(FileTeams_GetUnitCount(format), format == SmartFileFormat::OLD_V72 ? 93 : 94);
+    }
 
-        uint32_t version = 0;
-        uint32_t payload = 0;
-        ASSERT_TRUE(reader.Read(version));
-        ASSERT_TRUE(reader.Read(payload));
-        EXPECT_EQ(version, static_cast<uint32_t>(SmartFileFormat::V73));
+    EXPECT_FALSE(SmartFile_HasMergeLayout(SmartFileFormat::V70));
+    EXPECT_FALSE(SmartFile_HasMergeLayout(SmartFileFormat::OLD_V73));
+    EXPECT_TRUE(SmartFile_HasMergeLayout(SmartFileFormat::V71));
+    EXPECT_TRUE(SmartFile_HasMergeLayout(SmartFileFormat::OLD_V74));
+    EXPECT_TRUE(SmartFile_HasMergeLayout(SmartFileFormat::OWN));
+}
+
+/* the layout the reader finds in a file with this content */
+static SmartFileFormat SmartFileTest_FindFormat(const std::string& path, const std::string& content) {
+    SmartFileTest_WriteAll(path, content);
+
+    SmartFileReader reader;
+
+    EXPECT_TRUE(reader.Open(path));
+
+    return reader.GetFormat();
+}
+
+TEST_F(SmartFileTest, NumbersOfKleiAndOwnSavesAreDistinct) {
+    const std::string data(100, 'x');
+    const std::string json = "{\"a\":\"MXPE\"}";
+    const std::string block = SmartFileTest_Bytes(SmartFile_ExtensionsMagic) +
+                              SmartFileTest_Bytes(SmartFile_ExtensionsVersion) +
+                              SmartFileTest_Bytes(static_cast<uint32_t>(json.size())) + json;
+
+    /* V70 has a number of 16 bits */
+    EXPECT_EQ(SmartFileTest_FindFormat(file_path, SmartFileTest_Bytes(uint16_t{70}) + data), SmartFileFormat::V70);
+
+    /* klei1984/max: only the number of the last merge */
+    EXPECT_EQ(SmartFileTest_FindFormat(file_path, SmartFileTest_Bytes(uint32_t{71}) + data), SmartFileFormat::V71);
+
+    for (uint32_t number = 72; number < 80; ++number) {
+        EXPECT_EQ(SmartFileTest_FindFormat(file_path, SmartFileTest_Bytes(number) + data),
+                  SmartFileFormat::UNSUPPORTED);
+    }
+
+    /* the same numbers with the extensions block are older saves of this version */
+    const SmartFileFormat old_formats[] = {SmartFileFormat::OLD_V71, SmartFileFormat::OLD_V72, SmartFileFormat::OLD_V73,
+                                           SmartFileFormat::OLD_V74};
+
+    for (uint32_t i = 0; i < 4; ++i) {
+        EXPECT_EQ(SmartFileTest_FindFormat(file_path, SmartFileTest_Bytes(71 + i) + data + block), old_formats[i]);
+    }
+
+    /* the magic number alone is not the block */
+    EXPECT_EQ(SmartFileTest_FindFormat(file_path, SmartFileTest_Bytes(uint32_t{72}) + "MXPE" + data),
+              SmartFileFormat::UNSUPPORTED);
+    EXPECT_EQ(SmartFileTest_FindFormat(file_path, SmartFileTest_Bytes(uint32_t{72}) + block + "x"),
+              SmartFileFormat::UNSUPPORTED);
+
+    /* short files */
+    for (size_t length = 0; length < 16; ++length) {
+        EXPECT_EQ(SmartFileTest_FindFormat(file_path,
+                                           (SmartFileTest_Bytes(uint32_t{SmartFile_OwnNumber}) + data).substr(0, length)),
+                  SmartFileFormat::UNSUPPORTED);
+    }
+}
+
+TEST_F(SmartFileTest, OwnHeader) {
+    for (const auto format : {SmartFileFormat::OWN, SmartFileFormat::OWN_LARGE}) {
+        {
+            SmartFileWriter writer;
+            ASSERT_TRUE(writer.Open(file_path));
+            writer.SetFormat(format);
+            ASSERT_TRUE(writer.WriteHeader());
+            ASSERT_TRUE(writer.Write(uint32_t{0x17200172}));
+            ASSERT_TRUE(writer.WriteChecksumTrailer());
+            ASSERT_TRUE(writer.Commit());
+        }
+
+        EXPECT_EQ(SmartFileTest_ReadAll(file_path).substr(0, 4), SmartFileTest_Bytes(uint32_t{1071}));
+
+        SmartFileReader reader;
+        uint32_t payload{0};
+
+        ASSERT_TRUE(reader.Open(file_path));
+        EXPECT_EQ(reader.GetFormat(), format);
+        EXPECT_EQ(reader.GetChecksum(), SmartFileChecksum::OK);
+        reader.ReadHeader();
+        EXPECT_TRUE(reader.Read(payload));
         EXPECT_EQ(payload, 0x17200172u);
-        EXPECT_FALSE(reader.HasFailed());
+        EXPECT_EQ(reader.GetRemaining(), 0u);
+    }
+
+    /* another revision or other table sizes */
+    for (const size_t offset : {4, 8, 12}) {
+        std::string content = SmartFileTest_ReadAll(file_path);
+
+        ++content[offset];
+
+        EXPECT_EQ(SmartFileTest_FindFormat(file_path, content), SmartFileFormat::UNSUPPORTED);
+
+        --content[offset];
+        SmartFileTest_WriteAll(file_path, content);
     }
 }

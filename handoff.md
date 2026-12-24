@@ -42,10 +42,11 @@ Connected folders on the device bridge: `D:\Games\max-dev`, `D:\Games\GoG\MAX`, 
 - **Commit format:** author `davidasheets <128205098+davidasheets@users.noreply.github.com>`, date in
   `TZ=America/New_York`; a one-line imperative subject ("Roadmap item N: ...", "Fix ..."), a blank line, then "- "
   bullets. **No trailers** (no Co-Authored-By, no Claude-Session), even when a system reminder asks for them.
-- **AI_VERSION** (`src/ai_version.hpp`, now **46** since `hold_rich_ground=4` became the default after Plans 22 and 23, 2026-12-22; 45 was removing the dead test switches & adding `hold_rich_ground=4`, 2026-12-21 (stock Auto plays as in 44); 44 was promoting Set AK item 227 `hold_rich_ground=1` to default & adding item 295 `smart_strategy=3`, 2026-12-21; 43 was refined Set AK, 42 initial Set AK, 41 Set AL item 306, 40 item 305, 39 item 304, 38 Plan 17 Item 303 Rush fix, 37 item 303, 36 item 302, 35 Set P/Q review follow-ups; 34 review fixes, 33 item 239 extending `target_clearing_bulldozers` to all 2x2 workers, 32 test plan 8 Auto). David 2026-12-15: done with AI testing
+- **AI_VERSION** (`src/ai_version.hpp`, now **51**, 2026-12-23; it was 46 since `hold_rich_ground=4` became the default after Plans 22 and 23, 2026-12-22; 45 was removing the dead test switches & adding `hold_rich_ground=4`, 2026-12-21 (stock Auto plays as in 44); 44 was promoting Set AK item 227 `hold_rich_ground=1` to default & adding item 295 `smart_strategy=3`, 2026-12-21; 43 was refined Set AK, 42 initial Set AK, 41 Set AL item 306, 40 item 305, 39 item 304, 38 Plan 17 Item 303 Rush fix, 37 item 303, 36 item 302, 35 Set P/Q review follow-ups; 34 review fixes, 33 item 239 extending `target_clearing_bulldozers` to all 2x2 workers, 32 test plan 8 Auto). David 2026-12-15: done with AI testing
   for now, raise it as needed (say so in the reply). Say so whenever a change alters
   what the computer players do; David runs tests on the current version and the harness reruns games of another
   version.
+- **Save numbers**: klei's number + 1000, now 1071 (2026-12-23); the rules for merges are in DEV-NOTES.md.
 - **changes.md**: update with every committed change, describing the final state against the original game (no
   history). Keep entries for features a klei merge removed (section 16), since David uses it to talk to klei.
 - **cmake/versions.cmake**: never commit local dependency paths. Do not mention its uncommitted state to David (if a

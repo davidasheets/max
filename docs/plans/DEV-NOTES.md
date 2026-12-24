@@ -55,6 +55,15 @@ delivery. Read with `handoff.md` (current state) and `docs/plans/ROADMAP.md` (op
   `rich_150`, `rich_250`).
 - **Commit as we go (David 2026-12-21):** commit verified changes directly while working (history can be reverted if
   needed).
+- **Save numbers (David 2026-12-23):** our saves are klei's number + 1000 (`src/smartfile.hpp`, now 1071). Rules:
+  - At a klei merge that raises his save number: raise `SmartFile_KleiNumber` (ours follows). His saves with the number
+    before stop loading, and so do ours unless a layout is kept for them; that is fine with David.
+  - When our own layout changes and the number does not (new fields outside the `MXPE` block, `PLAYER_TEAM_MAX`,
+    `UNIT_END`): raise `SmartFile_OwnRevision`. New optional data goes into the `MXPE` JSON block and needs neither.
+  - klei can change his layout without a new number (he did in November 2026): compare his `FileSave` functions at
+    every merge. `SaveLoad_ReadTurn` refuses V71 and V72 files of another layout.
+  - `OLD_V71` to `OLD_V74` (our numbers until 2026-12-23) are to be deleted in the future.
+  - Players' saves of klei's releases (V70) must keep loading.
 - Item numbers (1-300 so far, the next is 301) are shared vocabulary with David; keep using them. Open items:
   `docs/plans/ROADMAP.md`; done ones: `docs/history/roadmap-history.md`.
 

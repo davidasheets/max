@@ -3945,6 +3945,22 @@
 			"es-ES": "Fortaleza",
 			"ru-RU": "Крепость"
 		},
+		"b1e7": {
+			"en-US": "NOT SUPPORTED",
+			"fr-FR": "NON PRIS EN CHARGE",
+			"de-DE": "NICHT UNTERSTÜTZT",
+			"it-IT": "NON SUPPORTATO",
+			"es-ES": "NO COMPATIBLE",
+			"ru-RU": "НЕ ПОДДЕРЖИВАЕТСЯ"
+		},
+		"b1e8": {
+			"en-US": "This game was saved by a version of M.A.X. Port whose save files this version cannot read, an older or a newer one.",
+			"fr-FR": "Cette partie a été sauvegardée par une version de M.A.X. Port dont cette version ne peut pas lire les fichiers, plus ancienne ou plus récente.",
+			"de-DE": "Dieses Spiel wurde mit einer Version von M.A.X. Port gespeichert, deren Dateien diese Version nicht lesen kann, einer älteren oder einer neueren.",
+			"it-IT": "Questa partita è stata salvata da una versione di M.A.X. Port di cui questa versione non può leggere i file, più vecchia o più recente.",
+			"es-ES": "Esta partida se guardó con una versión de M.A.X. Port cuyos archivos esta versión no puede leer, una más antigua o más reciente.",
+			"ru-RU": "Эта игра сохранена версией M.A.X. Port, файлы которой эта версия не может прочитать, более старой или более новой."
+		},
 		"d897": {
 			"en-US": "This save file is damaged or incomplete and cannot be loaded.",
 			"fr-FR": "Ce fichier de sauvegarde est endommagé ou incomplet et ne peut pas être chargé.",

@@ -39,32 +39,86 @@ SmartFileReader::SmartFileReader(const std::string& path) noexcept
 
 SmartFileReader::~SmartFileReader() noexcept { Close(); }
 
-void SmartFileReader::SetFormat(const uint16_t format) noexcept {
-    switch (format) {
-        case static_cast<uint16_t>(SmartFileFormat::V70): {
-            m_format = static_cast<uint16_t>(SmartFileFormat::V70);
-        } break;
+/* TO BE DELETED with OLD_V71 to OLD_V74: tells the saves of this version with the numbers 71 to 74 from those of
+ * klei1984/max. The block is the last thing in the file: its magic number, its version and a text up to the end.
+ */
+bool SmartFileReader::HasExtensionsBlock() noexcept {
+    constexpr uint64_t block_header{3 * sizeof(uint32_t)};
 
-        case static_cast<uint16_t>(SmartFileFormat::V71): {
-            m_format = static_cast<uint16_t>(SmartFileFormat::V71);
-        } break;
-
-        case static_cast<uint16_t>(SmartFileFormat::V72): {
-            m_format = static_cast<uint16_t>(SmartFileFormat::V72);
-        } break;
-
-        case static_cast<uint16_t>(SmartFileFormat::V73): {
-            m_format = static_cast<uint16_t>(SmartFileFormat::V73);
-        } break;
-
-        case static_cast<uint16_t>(SmartFileFormat::V74): {
-            m_format = static_cast<uint16_t>(SmartFileFormat::V74);
-        } break;
-
-        default: {
-            m_format = static_cast<uint16_t>(SmartFileFormat::UNSUPPORTED);
-        } break;
+    if (m_data_end < block_header) {
+        return false;
     }
+
+    std::vector<uint8_t> content(m_data_end);
+
+    if (fseek(file, 0, SEEK_SET) != 0 || fread(content.data(), content.size(), 1, file) != 1) {
+        return false;
+    }
+
+    for (uint64_t offset = m_data_end - block_header + 1; offset-- > 0;) {
+        uint32_t block[3];
+
+        memcpy(block, &content[offset], sizeof(block));
+
+        if (block[0] == SmartFile_ExtensionsMagic && block[1] == SmartFile_ExtensionsVersion &&
+            offset + block_header + block[2] == m_data_end) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+SmartFileFormat SmartFileReader::FindFormat() noexcept {
+    uint16_t number;
+
+    fseek(file, 0, SEEK_SET);
+
+    if (fread(&number, sizeof(number), 1, file) != 1) {
+        return SmartFileFormat::UNSUPPORTED;
+    }
+
+    if (number == static_cast<uint16_t>(SmartFileFormat::V70)) {
+        return SmartFileFormat::V70;
+    }
+
+    if (number == SmartFile_OwnNumber) {
+        uint32_t header[4];
+
+        CheckTrailer();
+
+        /* a file that is cut never ends with a matching checksum */
+        if (m_checksum == SmartFileChecksum::NONE) {
+            m_checksum = SmartFileChecksum::BAD;
+        }
+
+        if (fseek(file, 0, SEEK_SET) != 0 || fread(header, sizeof(header), 1, file) != 1 ||
+            header[0] != SmartFile_OwnNumber || header[1] != SmartFile_OwnRevision) {
+            return SmartFileFormat::UNSUPPORTED;
+        }
+
+        if (memcmp(&header[2], SmartFile_KleiTableSizes, sizeof(SmartFile_KleiTableSizes)) == 0) {
+            return SmartFileFormat::OWN;
+        }
+
+        if (memcmp(&header[2], SmartFile_OwnTableSizes, sizeof(SmartFile_OwnTableSizes)) == 0) {
+            return SmartFileFormat::OWN_LARGE;
+        }
+
+        return SmartFileFormat::UNSUPPORTED;
+    }
+
+    if (number >= 71 && number <= 74) {
+        CheckTrailer();
+
+        if (HasExtensionsBlock()) {
+            constexpr uint16_t offset = static_cast<uint16_t>(SmartFileFormat::OLD_V71) - 71;
+
+            return static_cast<SmartFileFormat>(number + offset);
+        }
+    }
+
+    return number == SmartFile_KleiNumber ? SmartFileFormat::V71 : SmartFileFormat::UNSUPPORTED;
 }
 
 bool SmartFileReader::Open(const std::string& path) noexcept {
@@ -78,21 +132,13 @@ bool SmartFileReader::Open(const std::string& path) noexcept {
     file = fopen(path.c_str(), "rb");
 
     if (file) {
-        uint16_t format;
-
-        if (fread(&format, sizeof(format), 1, file) != 1) {
-            format = static_cast<uint16_t>(SmartFileFormat::UNSPECIFIED);
-        }
-
-        SetFormat(format);
-
         if (fseek(file, 0, SEEK_END) == 0) {
             const long size = ftell(file);
 
             m_data_end = size > 0 ? static_cast<uint64_t>(size) : 0;
         }
 
-        CheckTrailer();
+        m_format = static_cast<uint16_t>(FindFormat());
 
         fseek(file, 0, SEEK_SET);
     }
@@ -100,17 +146,13 @@ bool SmartFileReader::Open(const std::string& path) noexcept {
     return file != nullptr;
 }
 
-/* Saves of the V71 and V72 formats written by this version end with "MXCK" and the CRC-32 of everything before it. The
+/* The saves of this version end with "MXCK" and the CRC-32 of everything before it. The
  * trailer is not part of the data: m_data_end stops before it, whether it matches or not.
  */
 void SmartFileReader::CheckTrailer() noexcept {
     constexpr uint64_t trailer_size{2 * sizeof(uint32_t)};
 
-    if ((m_format != static_cast<uint16_t>(SmartFileFormat::V71) &&
-         m_format != static_cast<uint16_t>(SmartFileFormat::V72) &&
-         m_format != static_cast<uint16_t>(SmartFileFormat::V73) &&
-         m_format != static_cast<uint16_t>(SmartFileFormat::V74)) ||
-        m_data_end < trailer_size) {
+    if (m_data_end < trailer_size) {
         return;
     }
 
@@ -286,10 +328,10 @@ void SmartFileReader::LoadObject(FileObject& object) noexcept {
 }
 
 SmartFileWriter::SmartFileWriter() noexcept
-    : m_format(static_cast<uint16_t>(SmartFileFormat::LATEST)), m_crc(Crc32_Init()){};
+    : m_format(static_cast<uint16_t>(SmartFileFormat::OWN_LARGE)), m_crc(Crc32_Init()){};
 
 SmartFileWriter::SmartFileWriter(const std::string& path) noexcept
-    : m_format(static_cast<uint16_t>(SmartFileFormat::LATEST)), m_crc(Crc32_Init()) {
+    : m_format(static_cast<uint16_t>(SmartFileFormat::OWN_LARGE)), m_crc(Crc32_Init()) {
     Open(path);
 }
 
@@ -533,34 +575,22 @@ SmartFileFormat SmartFileReader::GetFormat() noexcept { return static_cast<Smart
 
 SmartFileFormat SmartFileWriter::GetFormat() noexcept { return static_cast<SmartFileFormat>(m_format); }
 
-[[nodiscard]] bool SmartFileWriter::SetFormat(const uint16_t format) noexcept {
-    bool result = true;
+void SmartFileReader::ReadHeader() noexcept {
+    uint32_t header[4];
 
-    switch (format) {
-        case static_cast<uint16_t>(SmartFileFormat::V70): {
-            m_format = static_cast<uint16_t>(SmartFileFormat::V70);
-        } break;
+    Read(header, (SmartFile_IsOwn(GetFormat()) ? 4 : 1) * sizeof(uint32_t));
+}
 
-        case static_cast<uint16_t>(SmartFileFormat::V71): {
-            m_format = static_cast<uint16_t>(SmartFileFormat::V71);
-        } break;
+void SmartFileWriter::SetFormat(const SmartFileFormat format) noexcept {
+    SDL_assert(SmartFile_IsOwn(format));
 
-        case static_cast<uint16_t>(SmartFileFormat::V72): {
-            m_format = static_cast<uint16_t>(SmartFileFormat::V72);
-        } break;
+    m_format = static_cast<uint16_t>(format);
+}
 
-        case static_cast<uint16_t>(SmartFileFormat::V73): {
-            m_format = static_cast<uint16_t>(SmartFileFormat::V73);
-        } break;
+bool SmartFileWriter::WriteHeader() noexcept {
+    const auto& table_sizes =
+        GetFormat() == SmartFileFormat::OWN ? SmartFile_KleiTableSizes : SmartFile_OwnTableSizes;
+    const uint32_t header[4]{SmartFile_OwnNumber, SmartFile_OwnRevision, table_sizes[0], table_sizes[1]};
 
-        case static_cast<uint16_t>(SmartFileFormat::V74): {
-            m_format = static_cast<uint16_t>(SmartFileFormat::V74);
-        } break;
-
-        default: {
-            result = false;
-        } break;
-    }
-
-    return result;
+    return Write(header, sizeof(header));
 }

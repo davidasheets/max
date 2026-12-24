@@ -267,13 +267,19 @@ bool SaveLoad_GetSaveFileInfoV70(SmartFileReader& file, struct SaveFileInfo& sav
     return result;
 }
 
-/* The part of a V71/V72 save file that every team has, in the order of the file. */
-/* Enemy halt: one value in the options of V71, V72 and V73 saves, one per team in the team records of V74 saves (see
- * SmartFile_HasMergeLayout)
+/* Enemy halt: one value in the options of the saves from before the merge of 2026-12, one per team in the team records
+ * of all others (see SmartFile_HasMergeLayout)
  */
 static bool SaveLoad_HasEnemyHaltOption(SmartFileFormat format) { return !SmartFile_HasMergeLayout(format); }
 
 static bool SaveLoad_HasTeamEnemyHalt(SmartFileFormat format) { return SmartFile_HasMergeLayout(format); }
+
+/* Numbers that files of earlier development versions have with another layout: klei1984/max before 2026-11-16 (V71) and
+ * this version before 2026-12-02 (V71 and V72, 16 bit unit ids). SaveLoad_ReadTurn tells them apart.
+ */
+static bool SaveLoad_HasSeveralLayouts(SmartFileFormat format) {
+    return format == SmartFileFormat::V71 || format == SmartFileFormat::OLD_V71 || format == SmartFileFormat::OLD_V72;
+}
 
 static void SaveLoad_ReadTeamInfo(SmartFileReader& file, CTInfo* team_info, uint32_t* selected_unit_id) {
     const int32_t file_unit_count = FileTeams_GetUnitCount(file.GetFormat());
@@ -315,11 +321,14 @@ static void SaveLoad_ReadTeamInfo(SmartFileReader& file, CTInfo* team_info, uint
     }
 }
 
-/* The turn of a V71/V72 save, read from the file without loading it: the header has been read up to the random seed
+/* The turn of a save that is not V70, read from the file without loading it: the header has been read up to the random seed
  * (and the game options when \p options_read). The map data in between is skipped, its size follows from the world.
+ * \p team_types are those of the header, the team records repeat them: \p layout_fits is false when they differ, as in
+ * the files of another layout (see SaveLoad_HasSeveralLayouts).
  * \return The turn, or -1 when it cannot be found (the map of the save is missing, the file is damaged).
  */
-static int32_t SaveLoad_ReadTurn(SmartFileReader& file, const std::string& world, const bool options_read) {
+static int32_t SaveLoad_ReadTurn(SmartFileReader& file, const std::string& world, const bool options_read,
+                                 const uint32_t (&team_types)[PLAYER_TEAM_MAX], bool& layout_fits) {
     if (!options_read) {
         uint32_t timers[3];
         int32_t options[12];
@@ -362,6 +371,18 @@ static int32_t SaveLoad_ReadTurn(SmartFileReader& file, const std::string& world
         uint32_t selected_unit_id;
 
         SaveLoad_ReadTeamInfo(file, &team_info, &selected_unit_id);
+
+        if (team_info.team_type != team_types[FileTeams_FromFile(static_cast<uint16_t>(file_team), file.GetFormat())]) {
+            layout_fits = false;
+        }
+
+        /* the records of this version before 2026-12-02 have the same size, but the counters are 2 bytes further on: 1,
+         * the start value, reads as 65536
+         */
+        if (std::any_of(std::begin(team_info.unit_counters), std::end(team_info.unit_counters),
+                        [](const uint32_t counter) { return counter > UINT16_MAX; })) {
+            layout_fits = false;
+        }
     }
 
     uint32_t unit_id_counter;
@@ -380,7 +401,6 @@ static int32_t SaveLoad_ReadTurn(SmartFileReader& file, const std::string& world
 bool SaveLoad_GetSaveFileInfoV71(SmartFileReader& file, struct SaveFileInfo& save_file_info, const bool load_options) {
     bool result;
 
-    uint32_t version;
     uint32_t save_file_category;
     std::vector<uint8_t> binary_script;
     std::string save_name;
@@ -391,14 +411,7 @@ bool SaveLoad_GetSaveFileInfoV71(SmartFileReader& file, struct SaveFileInfo& sav
     uint32_t random_seed;
 
     try {
-        file.Read(version);
-
-        if (version != static_cast<uint32_t>(SmartFileFormat::V71) &&
-            version != static_cast<uint32_t>(SmartFileFormat::V72) &&
-            version != static_cast<uint32_t>(SmartFileFormat::V73) &&
-            version != static_cast<uint32_t>(SmartFileFormat::V74)) {
-            throw std::runtime_error(std::format("Invalid version: {}", version));
-        }
+        file.ReadHeader();
 
         file.Read(save_file_category);
 
@@ -433,9 +446,17 @@ bool SaveLoad_GetSaveFileInfoV71(SmartFileReader& file, struct SaveFileInfo& sav
 
         /* the header decides whether the file looks damaged, the turn further in is a bonus */
         save_file_info.damaged = file.HasFailed();
-        save_file_info.turn = save_file_info.damaged ? -1 : SaveLoad_ReadTurn(file, world, load_options);
 
-        save_file_info.version = version;
+        bool layout_fits{true};
+
+        save_file_info.turn =
+            save_file_info.damaged ? -1 : SaveLoad_ReadTurn(file, world, load_options, team_type, layout_fits);
+
+        if (!layout_fits && SaveLoad_HasSeveralLayouts(file.GetFormat())) {
+            throw std::runtime_error("the layout of an earlier development version");
+        }
+
+        save_file_info.version = static_cast<uint32_t>(file.GetFormat());
         save_file_info.script = binary_script;
         save_file_info.save_file_category = save_file_category;
         save_file_info.save_name = save_name;
@@ -479,9 +500,12 @@ bool SaveLoad_GetSaveFileInfo(const std::filesystem::path& filepath, struct Save
             } break;
 
             case SmartFileFormat::V71:
-            case SmartFileFormat::V72:
-            case SmartFileFormat::V73:
-            case SmartFileFormat::V74: {
+            case SmartFileFormat::OLD_V71:
+            case SmartFileFormat::OLD_V72:
+            case SmartFileFormat::OLD_V73:
+            case SmartFileFormat::OLD_V74:
+            case SmartFileFormat::OWN:
+            case SmartFileFormat::OWN_LARGE: {
                 result = SaveLoad_GetSaveFileInfoV71(file, save_file_info, load_options);
 
                 /* the slot stays visible with a mark, loading it shows why it is refused */
@@ -497,6 +521,9 @@ bool SaveLoad_GetSaveFileInfo(const std::filesystem::path& filepath, struct Save
         }
 
         file.Close();
+
+        /* the save menu shows the file, its slot is not free */
+        save_file_info.unsupported = !result;
 
         save_file_info.file_name = filepath.filename().string();
         save_file_info.file_path = filepath;
@@ -520,35 +547,46 @@ bool SaveLoad_IsFileDamaged(const std::filesystem::path& filepath) {
 bool SaveLoad_WasLastLoadDamaged() { return SaveLoad_LastLoadDamaged; }
 
 [[nodiscard]] bool SaveLoad_IsSaveFileFormatSupported(const uint32_t format_version) {
-    bool result;
-
-    switch (format_version) {
-        case static_cast<uint32_t>(SmartFileFormat::V70): {
-            result = true;
-        } break;
-
-        case static_cast<uint32_t>(SmartFileFormat::V71):
-        case static_cast<uint32_t>(SmartFileFormat::V72):
-        case static_cast<uint32_t>(SmartFileFormat::V73):
-        case static_cast<uint32_t>(SmartFileFormat::V74): {
-            result = true;
-        } break;
-
-        default: {
-            result = false;
-        } break;
-    }
-
-    return result;
+    return format_version != static_cast<uint32_t>(SmartFileFormat::UNSPECIFIED) &&
+           format_version != static_cast<uint32_t>(SmartFileFormat::UNSUPPORTED);
 }
 
-static SmartFileFormat SaveLoad_GetSaveFormat() { return SmartFileFormat::V74; }
+/* Games that klei1984/max could play have its layout, those with the teams 5 to 8 or Small Mining Stations the large one
+ * (see SmartFile_OwnNumber).
+ */
+static SmartFileFormat SaveLoad_GetSaveFormat() {
+    if (ResourceManager_GetSettings()->GetNumericValue("small_mining_station")) {
+        return SmartFileFormat::OWN_LARGE;
+    }
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+        const CTInfo& team_info = UnitsManager_TeamInfo[team];
+
+        if (team >= PLAYER_TEAM_LEGACY_COUNT && team != PLAYER_TEAM_ALIEN && team_info.team_type != TEAM_TYPE_NONE) {
+            return SmartFileFormat::OWN_LARGE;
+        }
+
+        /* the rule can be off by now */
+        if (team_info.unit_counters[SMLMINE] > 1 || team_info.casualties[SMLMINE] > 0) {
+            return SmartFileFormat::OWN_LARGE;
+        }
+    }
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        if ((*it).GetUnitType() == SMLMINE) {
+            return SmartFileFormat::OWN_LARGE;
+        }
+    }
+
+    return SmartFileFormat::OWN;
+}
 
 /* An optional block at the end of save files for data the original file format has no room for: a magic number, a
  * version and a JSON text. Files without it come from older versions of the game.
  */
-static constexpr uint32_t SaveLoad_ExtensionsMagic{0x4550584DuL}; /* "MXPE" */
-static constexpr uint32_t SaveLoad_ExtensionsVersion{1};
+static constexpr uint32_t SaveLoad_ExtensionsMagic{SmartFile_ExtensionsMagic};
+static constexpr uint32_t SaveLoad_ExtensionsVersion{SmartFile_ExtensionsVersion};
 
 /* A cut or damaged save is refused at the next stage boundary, before the game uses what was read so far. */
 static bool SaveLoad_IsDamaged(SmartFileReader& file, const char* const stage) {
@@ -951,12 +989,8 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
 
         // save file format version
         {
-            uint32_t version = static_cast<uint32_t>(SaveLoad_GetSaveFormat());
-
-            SDL_assert(version >= static_cast<uint32_t>(SmartFileFormat::V70));
-
-            error |= !file.SetFormat(static_cast<uint16_t>(version));
-            error |= !file.Write(version);
+            file.SetFormat(SaveLoad_GetSaveFormat());
+            error |= !file.WriteHeader();
         }
 
         const SmartFileFormat format = file.GetFormat();
@@ -1190,6 +1224,8 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
 
         // team info
         {
+            const int32_t file_unit_count = FileTeams_GetUnitCount(format);
+
             for (int32_t file_team = 0; file_team < file_team_count; ++file_team) {
                 const uint16_t team = FileTeams_FromFile(static_cast<uint16_t>(file_team), format);
 
@@ -1201,7 +1237,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
                 file.Write(team_info->team_clan);
                 file.Write(team_info->research_topics);
                 file.Write(team_info->team_points);
-                file.Write(team_info->unit_counters);
+                file.Write(team_info->unit_counters, static_cast<size_t>(file_unit_count) * sizeof(uint32_t));
                 file.Write(team_info->screen_locations);
                 file.Write(team_info->score_graph, sizeof(team_info->score_graph));
 
@@ -1230,7 +1266,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
                 file.Write(team_info->stats_mines_built);
                 file.Write(team_info->stats_buildings_built);
                 file.Write(team_info->stats_units_built);
-                file.Write(team_info->casualties);
+                file.Write(team_info->casualties, static_cast<size_t>(file_unit_count) * sizeof(uint32_t));
                 file.Write(team_info->stats_gold_spent_on_upgrades);
                 file.Write(team_info->enemy_halt);
             }
@@ -1388,7 +1424,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
     return result;
 }
 
-/* The cargo map has 16 bits per cell in legacy files and 32 bits in V72 files. */
+/* The cargo map has 16 bits per cell in files with 4 teams and 32 bits in files with 8 teams. */
 static void SaveLoad_ReadCargoMap(SmartFileReader& file, uint32_t map_cell_count) {
     if (FileTeams_IsLegacy(file.GetFormat())) {
         std::vector<uint16_t> cargo_map(map_cell_count);
@@ -1777,7 +1813,6 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
     const auto settings = ResourceManager_GetSettings();
     bool result;
     bool save_load_flag;
-    uint32_t version;
     uint32_t save_file_category;
     std::vector<uint8_t> binary_script;
     std::string save_name;
@@ -1791,12 +1826,7 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
     uint32_t endturn_time;
     uint32_t game_play_mode;
 
-    file.Read(version);
-
-    SDL_assert(version == static_cast<uint32_t>(SmartFileFormat::V71) ||
-               version == static_cast<uint32_t>(SmartFileFormat::V72) ||
-               version == static_cast<uint32_t>(SmartFileFormat::V73) ||
-               version == static_cast<uint32_t>(SmartFileFormat::V74));
+    file.ReadHeader();
 
     const SmartFileFormat format = file.GetFormat();
     const int32_t file_team_count = FileTeams_GetCount(format);
@@ -2354,15 +2384,29 @@ bool SaveLoad_Load(const std::filesystem::path& filepath, const MissionCategory 
     SaveLoad_LastLoadDamaged = false;
 
     if (file.Open(filepath.string())) {
-        switch (file.GetFormat()) {
+        SmartFileFormat format = file.GetFormat();
+
+        /* the numbers V71 and V72 do not tell the layout, a wrong one is refused before anything is touched */
+        if (SaveLoad_HasSeveralLayouts(format)) {
+            SaveFileInfo save_file_info;
+
+            if (!SaveLoad_GetSaveFileInfo(filepath, save_file_info)) {
+                format = SmartFileFormat::UNSUPPORTED;
+            }
+        }
+
+        switch (format) {
             case SmartFileFormat::V70: {
                 result = SaveLoad_LoadFormatV70(file, mission_category, is_remote_game, ini_load_mode);
             } break;
 
             case SmartFileFormat::V71:
-            case SmartFileFormat::V72:
-            case SmartFileFormat::V73:
-            case SmartFileFormat::V74: {
+            case SmartFileFormat::OLD_V71:
+            case SmartFileFormat::OLD_V72:
+            case SmartFileFormat::OLD_V73:
+            case SmartFileFormat::OLD_V74:
+            case SmartFileFormat::OWN:
+            case SmartFileFormat::OWN_LARGE: {
                 if (file.GetChecksum() == SmartFileChecksum::BAD) {
                     /* refused before anything of the running game is touched */
                     SDL_Log("SaveLoad: the checksum of %s does not match, it is not loaded.",

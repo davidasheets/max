@@ -94,7 +94,7 @@ void TeamUnits::FileLoad(SmartFileReader& file) {
         current_values[unit_id] = dynamic_cast<UnitValues*>(file.ReadObject());
     }
 
-    /* older saves (before V73) do not carry SMLMINE: fill missing unit types with their default attributes */
+    /* files without Small Mining Stations do not carry SMLMINE: fill missing unit types with their default attributes */
     for (int32_t unit_id = file_unit_count; unit_id < UNIT_END; ++unit_id) {
         UnitAttributes attribs{};
         SmartPointer<UnitValues> defaults = new (std::nothrow) UnitValues();
@@ -138,13 +138,15 @@ void TeamUnits::FileLoad(SmartFileReader& file) {
 }
 
 void TeamUnits::FileSave(SmartFileWriter& file) {
+    const int32_t file_unit_count = FileTeams_GetUnitCount(file.GetFormat());
+
     file.Write(gold);
 
-    for (int32_t unit_id = 0; unit_id < UNIT_END; ++unit_id) {
+    for (int32_t unit_id = 0; unit_id < file_unit_count; ++unit_id) {
         file.WriteObject(&*(base_values[unit_id]));
     }
 
-    for (int32_t unit_id = 0; unit_id < UNIT_END; ++unit_id) {
+    for (int32_t unit_id = 0; unit_id < file_unit_count; ++unit_id) {
         file.WriteObject(&*(current_values[unit_id]));
     }
 
