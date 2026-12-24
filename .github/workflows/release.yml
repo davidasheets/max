@@ -1,0 +1,100 @@
+# Builds the packages of a release of this version of M.A.X. Port and puts them on a draft release.
+#
+# A tag starts it: v<klei's version it is based on>-ds<number>, e.g. v0.7.2-ds1. The draft is only visible to the owner of the
+# repository until it is published on the Releases page. "Run workflow" on the Actions page builds the same packages as a
+# test, without a release (see docs/RELEASING.md).
+name: Release
+
+on:
+   workflow_dispatch:
+   push:
+      tags:
+      - 'v[0-9]*-ds[0-9]*'
+
+permissions:
+   contents: write
+
+jobs:
+   Packages:
+      uses: ./.github/workflows/build.yml
+      with:
+         build_type: Release
+         release: true
+
+   Publish:
+      name: Draft release
+      runs-on: ubuntu-latest
+      needs: Packages
+
+      env:
+         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+         GH_REPO: ${{ github.repository }}
+
+      steps:
+      -  name: Checkout
+         uses: actions/checkout@v7
+         with:
+            fetch-depth: 0
+
+      -  name: Download packages
+         uses: actions/download-artifact@v8
+         with:
+            path: artifacts
+
+      -  name: Collect the files of the release
+         run: |
+            set -euo pipefail
+            if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+               VERSION="${GITHUB_REF_NAME#v}"
+            else
+               VERSION="test-${GITHUB_SHA:0:8}"
+            fi
+            echo "VERSION=${VERSION}" >> "${GITHUB_ENV}"
+            mkdir -p upload
+
+            # publish <end of the name> <file>: exactly one file has to match
+            publish() {
+               if [ "$#" -ne 2 ] || [ ! -f "$2" ]; then
+                  echo "::error::not exactly one package for $1: ${*:2}"
+                  exit 1
+               fi
+               cp -- "$2" "upload/max-port-${VERSION}-$1"
+            }
+
+            publish Windows_x86_64.exe           artifacts/Windows-x64/Windows-x64/*-win64.exe
+            publish Windows_x86_64.7z            artifacts/Windows-x64/Windows-x64/*-win64.7z
+            publish Windows_x86_64-symbols.7z    artifacts/Windows-x64/Windows-x64/*-win64-symbols.7z
+            publish Linux_x86_64.deb             artifacts/Linux-deb-x64/Linux-x64/max-port_*_amd64.deb
+            publish Linux_x86_64.flatpak         artifacts/Linux-flatpak-x64/Linux-x64/max-port.flatpak
+            publish SteamOS_x86_64.tar.gz        artifacts/Linux-steamos-x64/SteamOS-x64/max-port-*-SteamOS-x86_64.tar.gz
+            publish Source.tar.gz                artifacts/Linux-x64/Linux-x64/*-Source.tar.gz
+
+            (cd upload && sha256sum -- *) > SHA256SUMS.txt
+            mv SHA256SUMS.txt "upload/max-port-${VERSION}-SHA256SUMS.txt"
+            ls -l upload
+
+      -  name: Keep the packages of a test run
+         if: github.ref_type != 'tag'
+         uses: actions/upload-artifact@v7
+         with:
+            name: Release-test
+            path: upload
+            retention-days: 7
+
+      -  name: Create the draft release
+         if: github.ref_type == 'tag'
+         run: |
+            set -euo pipefail
+            sed -e "s|@TAG@|${GITHUB_REF_NAME}|g" -e "s|@VERSION@|${VERSION}|g" .github/release-notes.md > notes.md
+
+            if gh release view "${GITHUB_REF_NAME}" > /dev/null 2>&1; then
+               if [ "$(gh release view "${GITHUB_REF_NAME}" --json isDraft --jq .isDraft)" != "true" ]; then
+                  echo "::error::${GITHUB_REF_NAME} is published already, its files stay as they are."
+                  exit 1
+               fi
+            else
+               gh release create "${GITHUB_REF_NAME}" --draft --verify-tag --notes-file notes.md \
+                  --title "M.A.X. Port ${GITHUB_REF_NAME} (davidasheets)"
+            fi
+
+            gh release upload "${GITHUB_REF_NAME}" upload/* --clobber

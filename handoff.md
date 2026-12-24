@@ -15,7 +15,8 @@ up something specific.
 | Test harness | `tools/aitest/` (README.md describes every script and spec key) |
 | Player documentation | `README.md` (short front page), `docs/MANUAL.md` (every feature and setting), `docs/WHATS-NEW.md` (tour) |
 | Remotes | `origin` = David's fork davidasheets/max, `klei` = klei1984/max (fetch only); `master` = copy of klei's master |
-| Test specs | `tools/aitest/specs/` (plan1-26, plan228, plan232, evolve, styles*.json) |
+| Releases | `docs/RELEASING.md`: a tag `v0.7.2-ds1` makes a draft release with all packages (`.github/workflows/release.yml`); a daily check opens an issue when klei has a release that is not merged |
+| Test specs | `tools/aitest/specs/` (plan1-27, plan228, plan232, evolve, styles*.json) |
 | Results | `tools/aitest/results/NAME/` on David's PC (report.md, report.csv, one .jsonl per game) |
 | Bundles from Claude | `D:\Games\max-dev\bundles\` (how commits are delivered: bundle, fetch, fast-forward merge) |
 | Dev saves | `D:\Games\max-port-dev` |

@@ -14,8 +14,8 @@ if(MAKENSIS_EXECUTABLE)
 		set (CPACK_NSIS_INSTALL_ROOT "$PROGRAMFILES64")
 	endif()
 
-	set(CPACK_NSIS_DISPLAY_NAME "M.A.X. Port")
-	set(CPACK_NSIS_PACKAGE_NAME "M.A.X. Port")
+	set(CPACK_NSIS_DISPLAY_NAME "M.A.X. Port (davidasheets)")
+	set(CPACK_NSIS_PACKAGE_NAME "M.A.X. Port (davidasheets)")
 
 	if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
 		set(CPACK_NSIS_BRANDING_TEXT " ")
@@ -29,12 +29,12 @@ if(MAKENSIS_EXECUTABLE)
 	set(CPACK_NSIS_FINISH_TITLE_3LINES TRUE)
 	set(CPACK_NSIS_MUI_ICON "${CMAKE_SOURCE_DIR}/src/assets/max.ico")
 	set(CPACK_NSIS_CREATE_ICONS_EXTRA "${CPACK_NSIS_CREATE_ICONS_EXTRA}
-		CreateShortCut '$SMPROGRAMS\\\\$STARTMENU_FOLDER\\\\M.A.X. Port.lnk' '$INSTDIR\\\\max-port.exe'
-		CreateShortCut '$DESKTOP\\\\M.A.X. Port.lnk' '$INSTDIR\\\\max-port.exe'
+		CreateShortCut '$SMPROGRAMS\\\\$STARTMENU_FOLDER\\\\M.A.X. Port (davidasheets).lnk' '$INSTDIR\\\\max-port.exe'
+		CreateShortCut '$DESKTOP\\\\M.A.X. Port (davidasheets).lnk' '$INSTDIR\\\\max-port.exe'
 	")
 	set(CPACK_NSIS_DELETE_ICONS_EXTRA "${CPACK_NSIS_DELETE_ICONS_EXTRA}
-		Delete '$SMPROGRAMS\\\\$MUI_TEMP\\\\M.A.X. Port.lnk'
-		Delete '$DESKTOP\\\\M.A.X. Port.lnk'
+		Delete '$SMPROGRAMS\\\\$MUI_TEMP\\\\M.A.X. Port (davidasheets).lnk'
+		Delete '$DESKTOP\\\\M.A.X. Port (davidasheets).lnk'
 	")
 	set(CPACK_NSIS_MUI_FINISHPAGE_RUN "max-port.exe")
 endif()

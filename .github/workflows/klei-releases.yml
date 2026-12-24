@@ -1,0 +1,42 @@
+# Opens an issue when klei1984/max has a release that is not merged here yet. Merging and testing it stays manual.
+name: klei releases
+
+on:
+   workflow_dispatch:
+   schedule:
+   -  cron: '17 9 * * *'
+
+permissions:
+   contents: read
+   issues: write
+
+jobs:
+   Check:
+      name: Look for a new release
+      runs-on: ubuntu-latest
+      if: github.repository == 'davidasheets/max'
+
+      env:
+         GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+         GH_REPO: ${{ github.repository }}
+
+      steps:
+      -  name: Compare with this version
+         run: |
+            set -euo pipefail
+            TAG="$(gh api repos/klei1984/max/releases/latest --jq .tag_name)"
+            BEHIND="$(gh api "repos/klei1984/max/compare/${TAG}...davidasheets:max-updates?per_page=1" --jq .behind_by)"
+            TITLE="klei released ${TAG}"
+            echo "${TAG}: ${BEHIND} commits not merged"
+
+            if [ "${BEHIND}" -eq 0 ]; then
+               exit 0
+            fi
+
+            KNOWN="$(gh issue list --state all --limit 500 --json title --jq '.[].title')"
+            if grep -Fxq -- "${TITLE}" <<< "${KNOWN}"; then
+               echo "there is an issue already"
+               exit 0
+            fi
+
+            gh issue create --title "${TITLE}" --body "[${TAG}](https://github.com/klei1984/max/releases/tag/${TAG}) has ${BEHIND} commits that are not in \`max-updates\` yet. To do: merge, test, release (docs/RELEASING.md)."

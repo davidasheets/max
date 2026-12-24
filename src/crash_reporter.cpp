@@ -339,7 +339,7 @@ void CrashReporter_WriteHeader(int fd, const char* reason, int signal_number) {
                         "M.A.X. Port crashed.\n"
                         "\n"
                         "Please attach this whole file to a bug report at\n"
-                        "https://github.com/klei1984/max/issues\n"
+                        "https://github.com/davidasheets/max/issues\n"
                         "================================================================\n\n");
 
     CrashReporter_Write(fd, "Reason          : ");

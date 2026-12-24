@@ -5,7 +5,7 @@ find_package(Git)
 
 if(Git_FOUND)
 	execute_process(
-		COMMAND ${GIT_EXECUTABLE} describe --always --tags --match "v[0-9]*"
+		COMMAND ${GIT_EXECUTABLE} describe --always --tags --match "v[0-9]*" --exclude "v*-ds*"
 		WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
 		RESULT_VARIABLE GIT_RESULT
 		OUTPUT_VARIABLE GIT_OUTPUT
@@ -72,6 +72,26 @@ if(Git_FOUND)
 				endif()
 			endif()
 		endif()
+	endif()
+
+	# a release of this version of M.A.X. Port: the tag names the version of klei1984/max it is based on and its own number,
+	# which takes the place of the revision, so that network games warn when the other computer runs another build
+	execute_process(
+		COMMAND ${GIT_EXECUTABLE} describe --tags --exact-match --match "v[0-9]*-ds[0-9]*"
+		WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+		OUTPUT_VARIABLE GIT_RELEASE
+		ERROR_QUIET
+		OUTPUT_STRIP_TRAILING_WHITESPACE
+	)
+
+	# format: <release tag>-ds<number> example: v0.7.2-ds1
+	if(GIT_RELEASE MATCHES "^v([0-9]+)\\.([0-9]+)\\.([0-9]+)-(ds[0-9]+)$")
+		set(GAME_VERSION_MAJOR ${CMAKE_MATCH_1})
+		set(GAME_VERSION_MINOR ${CMAKE_MATCH_2})
+		set(GAME_VERSION_PATCH ${CMAKE_MATCH_3})
+		set(GAME_VERSION_BUILD "")
+		set(GAME_VERSION_REVISION ${CMAKE_MATCH_4})
+		set(GAME_VERSION_SOURCE "git")
 	endif()
 
 	# The version info is evaluated at configure time.

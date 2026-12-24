@@ -44,7 +44,8 @@ The Original game check box in More Preferences turns all the new rules off at o
 ### How to play M.A.X. Port
 
 The [Installation Guideline](https://klei1984.github.io/max/install/) on klei1984's home page explains how to set up the
-game with the original game data. Its downloads are his version; this one has to be built from source.
+game with the original game data. Its downloads are his version. The ones of this version are on its
+[releases page](https://github.com/davidasheets/max/releases); while there are none, build it from source.
 
 ### How to build this version
 

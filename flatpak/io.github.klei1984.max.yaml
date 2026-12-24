@@ -1,5 +1,5 @@
 ---
-app-id: io.github.klei1984.max
+app-id: io.github.davidasheets.max
 runtime: org.freedesktop.Platform
 runtime-version: '24.08'
 sdk: org.freedesktop.Sdk
@@ -41,7 +41,7 @@ modules:
     - -DCMAKE_TOOLCHAIN_FILE=../cmake/toolchain-linux-x86_64.cmake
     - -DBUILD_SHARED_LIBS=ON
     - -DMAXPORT_FLATPAK_BUILD=TRUE
-    - -DFLATPAK_ID=io.github.klei1984.max
+    - -DFLATPAK_ID=io.github.davidasheets.max
   sources:
   - type: dir
     path: ..
