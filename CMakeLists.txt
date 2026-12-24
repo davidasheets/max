@@ -383,7 +383,7 @@ endif()
 
 if(MINGW)
 	# names of its own, so that the installer does not remove or replace an installed klei1984/max
-	set(CPACK_PACKAGE_INSTALL_DIRECTORY "M.A.X. Port (davidasheets)")
+	set(CPACK_PACKAGE_INSTALL_DIRECTORY "M.A.X. Port Updates")
 	set(CPACK_PACKAGE_INSTALL_REGISTRY_KEY "max-port-davidasheets")
 	set(GAME_INSTALL_PATH ".")
 	set(CPACK_GENERATOR "7Z")

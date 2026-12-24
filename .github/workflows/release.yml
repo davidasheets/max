@@ -94,7 +94,7 @@ jobs:
                fi
             else
                gh release create "${GITHUB_REF_NAME}" --draft --verify-tag --notes-file notes.md \
-                  --title "M.A.X. Port ${GITHUB_REF_NAME} (davidasheets)"
+                  --title "M.A.X. Port Updates ${GITHUB_REF_NAME}"
             fi
 
             gh release upload "${GITHUB_REF_NAME}" upload/* --clobber

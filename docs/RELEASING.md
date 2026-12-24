@@ -32,7 +32,7 @@ When a build fails there is no draft. Fix it, commit, push, then move the tag: `
 | Package | Next to klei's version | Settings and saves |
 |---|---|---|
 | Windows 7z | yes, any folder | in its own folder |
-| Windows installer | yes, `M.A.X. Port (davidasheets)` | shared with klei's installed version |
+| Windows installer | yes, `M.A.X. Port Updates` | shared with klei's installed version |
 | deb | no, takes its place | shared |
 | Flatpak | yes, `io.github.davidasheets.max` | shared |
 | SteamOS | yes, any folder | shared |

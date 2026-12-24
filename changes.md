@@ -1057,8 +1057,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 
 - **Releases:** a tag such as `v0.7.2-ds1` makes GitHub build, test and pack the Windows, Debian, Flatpak and SteamOS versions
   and put them on a draft release (`.github/workflows/release.yml`, `docs/RELEASING.md`). Such a build shows as
-  `v0.7.2 Revision ds1`. The Windows installer and the Flatpak have names of their own, so they install next to
-  klei1984/max. A daily check opens an issue when klei1984/max has a release that is not merged.
+  `v0.7.2 Revision ds1`. The Windows installer (`M.A.X. Port Updates`) and the Flatpak have names of their own, so they
+  install next to klei1984/max. A daily check opens an issue when klei1984/max has a release that is not merged.
 - **Crash files** ask to report the crash to this repository, not to klei1984/max.
 
 ---
