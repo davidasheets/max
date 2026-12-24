@@ -169,7 +169,8 @@ Rules for the Creeper, for every tower of the chain:
 1. **See first.** The site, the builder's way to it and the ground around it, as far as the longest enemy tower range known, have to
    be in view now or seen within the last few turns. Otherwise no tower and no builder goes there; a scout, scanner or
    AWAC gets the order to look, or the next radar is built.
-2. **Radar leads.** The radar of a new group is built before its first tower, from ground that is already in view. When the scan
+2. **Radar leads.** The radar of a new group is built before its first tower, from ground that is already in view. Only when an
+   older radar or a scanner already sees all the ground of rule 1 may it start together with the towers. When the scan
    of a radar is shorter than the enemy's tower range, a mobile scanner or an AWAC fills the gap.
 3. **Check again** when the builder arrives and every turn while it builds: with a new danger in reach, or the view lost, it
    leaves and the site is given up for some turns.
@@ -192,7 +193,7 @@ A block costs 31 turns of building, about 62 material at the normal speed. It is
 
 - **Where:** the groups of the chain; as a second choice exposed mines and the edge of the base. Inside the base the usual
   single towers stay.
-- **Order:** radar first (the vision rule), then the gun turret when enemy ground units are near or the anti-air turret when enemy
+- **Order with one engineer** (a crew starts them together, see below): radar first (the vision rule), then the gun turret when enemy ground units are near or the anti-air turret when enemy
   aircraft were seen, then the missile turret, then the one that is left. The four squares are reserved together, so that no other
   building takes one.
 - **When not all four:** no free 2 x 2 site, too little material, or a radar already covers the place: then the parts that are
@@ -210,6 +211,75 @@ Risk: a rocket launcher (range 7, blast radius 2, the only unit with a blast rad
 turret have to keep it out of range; against an enemy with many rocket launchers the towers are spread instead. The test compares blocks with the same towers spread
 2 to 3 squares apart: towers lost and enemy value destroyed per material spent, and how many blocks were completed.
 
+### Building a block fast: a crew of engineers (David, 2026-12-24)
+
+David: a faster build speed for the blocks, and 2 to 4 engineers that build one together, so that its towers defend each other as
+soon as possible. Nothing of this is built yet.
+
+**What the rules allow.** One building has one builder, so the missile turret sets the time. x2 costs twice the material of x1, x4
+three times. An engineer carries 40 and pays from its own load, which limits the speed; constructors cannot build towers.
+Turns (material) with a full load:
+
+| Tower | x1 | x2 | x4 |
+|---|---:|---:|---:|
+| Radar | 9 (18) | 5 (34) | no faster, the load is too small |
+| Missile turret | 12 (24) | 8 (40) | no faster |
+| Anti-air turret | 6 (12) | 3 (24) | 2 (32) |
+| Gun turret | 4 (8) | 2 (16) | 1 (24) |
+
+The whole block, without the ways and trips for material:
+
+| Engineers | All at x1 (62 material) | All at x2 (114 material) | New load on the way at x2 |
+|---:|---:|---:|---|
+| 1 | 31 turns | 18 turns | yes, two |
+| 2 | 16 | 10 | yes, one |
+| 3 | 12 | **8** | **no: missile 40, radar 34, gun and anti-air 40** |
+| 4 | 12 | 8 | no |
+
+So three engineers at x2 are the target. A fourth does not finish the block earlier, it only brings the anti-air turret from turn
+5 to turn 3; it comes along when it has nothing else to do. Two are the least. With three: gun after 2 turns, radar and anti-air
+after 5, missile after 8.
+
+**Speed.** x2 everywhere is not the answer: x4 everywhere (`fast_build`) lost in Test Plan 10. A block pays the extra 52 material
+only where time counts:
+
+- at the front, within reach of known enemies: x2, the gun turret at x4 when an enemy is near;
+- anywhere else, or when the material is reserved for mines: x1;
+- a block starts only when the stores hold its price and the usual reserve. Builder teams of Plan 29 had about 200 material stored at turn 100
+  and 270 at turn 150: one block at a time.
+
+**Is there a crew?** In a sample of 16 games of Plan 29 a team had about 12 engineers at turn 100, 4 of them idle, and 27 with 10 idle at
+turn 200. A crew of three is there from about turn 100 on, before that it competes with the economy.
+
+**What is in the way today**
+
+1. Every tower asks for its own engineer (`TaskCreateBuilding::RequestBuilder`), which starts as soon as it arrives.
+2. `CheckMaterials` only makes sure of the price at x1. An engineer that comes with just that much builds at x1, whatever speed
+   is chosen. It only gets a full load from stores that hold 80 or are full.
+3. A tower whose engineer is still loading looks for a new site (`FindBuildSite`), which would pull the block apart.
+4. In danger every engineer leaves on its own (`AbandonSite`), and the work done so far is lost.
+
+**How to build it:** one task for the block (`TaskBuildBlock`), the parent of the four building tasks:
+
+1. **Reserve** the four squares, with a free square next to each for the engineer to leave by, and fix the sites.
+2. **Gather:** ask for three engineers near each other, at least two; load each with the price of its part at the chosen speed.
+3. **Go together,** along ground in view, with an escort at the front. Nobody enters before all are near. After about 5 turns of
+   waiting the block starts with two, or is given up.
+4. **Check** the vision and danger rules once for the whole block, then start the missile turret, the radar and the gun turret
+   in the same turn. The engineer of the gun turret goes on with the anti-air turret (that one first when only aircraft
+   threaten).
+5. **Decide together** in danger: towers with one turn left are finished, the other engineers leave, and the block waits.
+6. **Go on together** to the next block, by way of the nearest store. A small store in the chain shortens the trip and is needed
+   for upgrades anyway.
+
+The risk is the crew: engineers have few hit points and no weapon, and a rocket launcher can hit all of them at once. A lost crew costs three
+engineers, their loads and the block. So the crew only goes where the vision rule is met, and never into the known range of an
+enemy.
+
+**Test**, one change at a time: blocks with one engineer at x1, a crew at x1, a crew at x2. Measured are the turns from the first
+start to the last tower, towers and engineers lost while building, material per finished block, and blocks given up.
+First the crew at x1: it shortens 31 turns to 12 for no extra material. x2 saves 4 more for 52 material.
+
 ### Measures
 
 Measured in every test, and part of the rules of its plan: tower sites started out of view (has to be 0), builders and unfinished
@@ -220,7 +290,7 @@ Steps, each played before the next:
 
 1. The strategy itself (last in `AiStrategyType`, so that saves keep their numbers; menu, scripts, test profile `creeper`) with
    the economy, research and gold of the table. It must hold its own against Builder.
-2. Vision first (the rules above) with its measures, then the tower chain out of blocks: where the next block stands, who builds it, when it stops (losses, no material, enemy destroyed).
+2. Vision first (the rules above) with its measures, then the tower chain out of blocks, built by a crew: where the next block stands, who builds it, when it stops (losses, no material, enemy destroyed).
 3. The range race, ground and air.
 4. A plan against Builder, Auto, Vanguard and Apex. The Creeper is also the opponent that shows whether the others learned to
    answer being outranged, which no test opponent did so far.
