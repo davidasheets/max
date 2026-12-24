@@ -1060,6 +1060,7 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   `v0.7.2 Revision ds1`. The Windows installer (`M.A.X. Port Updates`) and the Flatpak have names of their own, so they
   install next to klei1984/max. A daily check opens an issue when klei1984/max has a release that is not merged.
 - **Crash files** ask to report the crash to this repository, not to klei1984/max.
+- **Shell scripts** keep their line endings when the repository is cloned on Windows, so the test scripts run in WSL.
 
 ---
 

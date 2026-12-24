@@ -2,3 +2,4 @@
 *.ini text eol=crlf
 *.RES binary
 *.bat text eol=crlf
+*.sh text eol=lf
