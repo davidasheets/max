@@ -162,20 +162,66 @@ Starts on the longest range *seen*, one tower or aircraft is enough. Ground and 
 - No range for own bombers. They choose targets outside the known anti-air, or wait.
 - The trigger has to compare with what the team *has standing*, not with what new units would have: that needs the refits.
 
-## 3. The Creeper (planned): a full computer player
+## 3. The Creeper: a full computer player
 
-A strategy of its own beside Vanguard, Apex, Sovereign and Builder, for players to choose, not only a test opponent. It starts as
-Builder: the same start units, clan choice, economy and `surplus_turns`, `gold_refineries` and `hold_rich_ground`. What differs:
+A strategy of its own beside Vanguard, Apex, Sovereign and Builder, for players to choose, not only a test opponent. Not picked by
+Auto or Evolved Auto until it has passed.
 
-| | Builder | Creeper |
-|---|---|---|
-| Material | factories and army without end | fewer factories; about half of the surplus goes into towers |
-| Towers | around its own base | also a chain toward the nearest enemy: each new missile turret stands inside the cover of two older ones, with a radar, gun and anti-air turrets, and a store connected to the base so that it can be refitted |
-| Refits | old rule | `refit_towers` |
-| Gold | towers first, many values | missile turret range, then attack, then anti-air range; the range race when outranged |
-| Research | range 250, shots 125 | range as the main topic, then attack; more research centers |
-| Army | general | small: escorts for the constructors, scanners, launchers; attacks only under the cover of its towers |
-| Air | general | fighters and anti-air at the head of the chain, few bombers |
+### The first version (built 2026-12-24, AI version 56)
+
+Around its base it plays exactly like Builder: start units, clan, mines, refineries, refits, gold and research. New is the
+push: a chain of towers toward the nearest enemy mine it knows (else the nearest building). Units that move are no targets: in
+the first trial games every scout that passed by turned the chain around. The target stays until it is destroyed, or until the
+chain has found no site toward it for 10 turns.
+
+Two decisions of David's made it what it is. A first draft put more towers inside cover that was already there and left the push
+for later: that only costs material, so the push came first. And every tower of the chain has to be connected to the base, or it
+never gets the upgrades that are researched and bought.
+
+| Rule | How it works |
+|---|---|
+| Where | the free 2 x 2 ground whose missile turret is closest to the enemy (over land), one square inside the edge of the cover of a connected missile turret, at least 3 squares closer than all others, out of reach of every known enemy |
+| Connection | the line of connectors is searched together with the site; a site no line can reach is not taken. The line starts at the connected end, with at most three connectors on order. No new step while a missile turret of the chain is cut off, unless no line can reach it |
+| View | at least 80% of the ground within the longest known enemy tower range (at least the own missile turret's) was in view in the last 10 turns. Checked when the site is chosen, every turn until the work begins, and when the builder arrives (then of the last 8 turns). An engineer waits while an enemy passes; after 5 turns in danger or out of view the order is taken back. Without view a scout, scanner or AWAC is sent |
+| Block | missile turret and radar are ordered together, then the gun turret, then the anti-air turret once enemy aircraft were seen. Missing parts are ordered again |
+| Material | a step begins when the material stored and the spare mining of the next 10 turns pay for it with 50 left. Its price is taken out of the surplus that Builder turns into extra factories |
+| Engineers | the nearest free one, before the other buildings, but only a third of the team's engineers (at least two) at a time. Before that turrets waited up to 20 turns: the request waited for a closer engineer that was still building, which then went to a connector or store of the base |
+| Upgrades | the rule of Builder (`refit_towers=2`), for radars too, by their scan |
+
+Left for later: a crew of engineers per block and faster building, the range race, chains across water (without a way over land
+it plays like Builder), a second line of connectors.
+
+The calculations are in `src/towerchain.cpp` (unit tests in `test/towerchain.cpp`), the orders in `src/tasktowerchain.cpp`. Test
+switch `tower_chain`: 2 whole blocks (default), 1 missile turret and radar only, 0 no chain. The sections below are the
+thoughts that led to it; where they differ, this table counts.
+
+### Test Plan 31: the first Creeper
+
+`tools/aitest/run_plan.sh tools/aitest/specs/plan31`
+
+512 games, AI version 56, 200 turns, elimination, the eight 144x144 maps, a quarter each of standard and rich resources with 150
+and 250 start gold, new seeds (1021 to 1028). One Creeper against three Builders, on every seat. Two arms on the same maps and
+seeds (David): `CreeperBlock` builds whole blocks, `CreeperPair` only missile turret and radar. The Builder teams that
+the reference needs come from the same games.
+
+Rules set before the run:
+
+1. An arm **holds its own** when `z` against Builder is above -2 in rel and in alive ("Paired with Builder"). If neither does, the
+   chain costs more than it brings and is changed before anything is added to it.
+2. An arm **works as designed** when no tower was started out of view (`chain_blind` is 0). Steps begun while a turret is cut off
+   (`chain_steps_cut_off`) are only allowed where no line can reach that turret; more than 5% of the steps mean that the
+   connection rule needs work.
+3. Of two arms that pass, the one that is better in rel goes on when `z` between them is above 2 or below -2. Otherwise the one
+   whose chain destroys more per material (`chain_kills_value` against the price of its towers and connectors) goes on.
+4. Also read: how far the chain gets (`chain_turrets`, `chain_distance`), what holds it up (`chain_status`), turrets cut off at the
+   end, builders lost.
+
+Read the games with and without a chain apart: a team whose base has no way over land to an enemy plays exactly like
+Builder, and counts for neither arm.
+
+Trial games before the plan (seeds 9001 to 9003, not part of it): up to 9 connected missile turrets by turn 200, a step takes 13 to 18
+turns, 12 of them for the missile turret. With `tower_chain=0` 12 of 12 games were identical to Builder's, and
+24 reference games of the other strategies are identical to version 55.
 
 ### Vision before towers (David, 2026-12-24)
 
@@ -311,14 +357,3 @@ First the crew at x1: it shortens 31 turns to 12 for no extra material. x2 saves
 Measured in every test, and part of the rules of its plan: tower sites started out of view (has to be 0), builders and unfinished
 towers lost to an enemy that was not known when the work began, and the turns the chain waited for vision (so that the
 rule does not simply stop it). Unit tests cover the rule itself, a traced game shows the order radar, then tower.
-
-Steps, each played before the next:
-
-1. The strategy itself (last in `AiStrategyType`, so that saves keep their numbers; menu, scripts, test profile `creeper`) with
-   the economy, research and gold of the table. It must hold its own against Builder.
-2. Vision first (the rules above) with its measures, then the tower chain out of blocks, built by a crew: where the next block stands, who builds it, when it stops (losses, no material, enemy destroyed).
-3. The range race, ground and air.
-4. A plan against Builder, Auto, Vanguard and Apex. The Creeper is also the opponent that shows whether the others learned to
-   answer being outranged, which no test opponent did so far.
-
-It is not picked by Auto or Evolved Auto until it has passed.

@@ -54,6 +54,7 @@
 #include "taskradarassistant.hpp"
 #include "taskraid.hpp"
 #include "taskremoverubble.hpp"
+#include "tasktowerchain.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
 #include "world.hpp"
@@ -110,6 +111,7 @@ bool TaskManageBuildings_IsShortOfMineSites(uint16_t team) {
 void TaskManageBuildings_ClearMineSiteRecords() { TaskManageBuildings_NoMineSiteTurn.fill(-100); }
 static bool TaskManageBuildings_IsUnitAvailable(uint16_t team, SmartList<UnitInfo>* units, ResourceID unit_type);
 static bool TaskManageBuildings_IsRepairShop(ResourceID unit_type);
+static bool TaskManageBuildings_IsChainOrder(TaskCreateBuilding& task);
 static Rect TaskManageBuildings_GetShopRing(const Rect& bounds);
 static void TaskManageBuildings_MarkCells(std::vector<uint8_t>& cells, const Rect& bounds);
 static int32_t TaskManageBuildings_GetEdgeDistance(Point site, const BaseCircle& base);
@@ -132,6 +134,12 @@ bool TaskManageBuildings_IsSiteValuable(Point site, uint16_t team) {
     }
 
     return result;
+}
+
+bool TaskManageBuildings_IsChainOrder(TaskCreateBuilding& task) {
+    Task* const parent = task.GetParent();
+
+    return parent && parent->GetType() == TaskType_TaskTowerChain;
 }
 
 bool TaskManageBuildings_IsUnitAvailable(uint16_t team, SmartList<UnitInfo>* units, ResourceID unit_type) {
@@ -1672,6 +1680,9 @@ bool TaskManageBuildings::PlanNextBuildJob() {
                     surplus = std::max(surplus, AiEconomy_GetComingRaw(m_team, surplus_turns) - 100);
                 }
 
+                /* the next step of a tower chain is paid before extra factories */
+                surplus = std::max(0, surplus - TaskTowerChain_GetReservedRaw(m_team));
+
                 total_unit_count += surplus / stock_per_factory;
             }
 
@@ -1680,7 +1691,8 @@ bool TaskManageBuildings::PlanNextBuildJob() {
                 case AI_STRATEGY_VANGUARD:
                 case AI_STRATEGY_APEX:
                 case AI_STRATEGY_SOVEREIGN:
-                case AI_STRATEGY_BUILDER: {
+                case AI_STRATEGY_BUILDER:
+                case AI_STRATEGY_CREEPER: {
                     /* the siege units against a fortress come from heavy vehicle plants (test switch siege_army): with
                      * light ones only, the factories stood idle when the scouts were capped
                      */
@@ -2371,10 +2383,14 @@ void TaskManageBuildings::MarkDefenseSites(uint16_t** construction_map, AccessMa
         return Access_GetModifiedSurfaceType(x, y) == SURFACE_TYPE_LAND;
     };
 
+    /* the chain orders the towers next to its radars itself */
+    const bool is_chain = TaskTowerChain_GetMode(m_team) != TOWERCHAIN_MODE_OFF;
+
     AILOG(log, "Mark defense sites.");
 
     for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
-        if (((*it).flags & BUILDING) || (*it).GetUnitType() == RADAR) {
+        if (((*it).flags & BUILDING) ||
+            ((*it).GetUnitType() == RADAR && !(is_chain && TaskTowerChain_IsChainTower(*it)))) {
             Rect bounds;
             Point site;
             int32_t accessmap_value;
@@ -2437,7 +2453,8 @@ void TaskManageBuildings::MarkDefenseSites(uint16_t** construction_map, AccessMa
 
     for (auto it = tasks.Begin(), it_end = tasks.End(); it != it_end; ++it) {
         if ((it->Get()) != task && (*it).IsActivelyBuilding()) {
-            if ((ResourceManager_GetUnit((*it).GetUnitType()).GetFlags() & BUILDING) || (*it).GetUnitType() == RADAR) {
+            if ((ResourceManager_GetUnit((*it).GetUnitType()).GetFlags() & BUILDING) ||
+                ((*it).GetUnitType() == RADAR && !TaskManageBuildings_IsChainOrder(*it))) {
                 Rect bounds;
                 Point site;
                 int32_t accessmap_value;
@@ -2581,9 +2598,11 @@ bool TaskManageBuildings::EvaluateNeedForRadar(AccessMap& access_map, TaskCreate
         UnitsManager_TeamInfo[m_team].team_units->GetCurrentUnitValues(RADAR)->GetAttribute(ATTRIB_SCAN);
     bool is_radar_needed = false;
     bool result;
+    /* the chain orders its own radars */
+    const bool is_chain = TaskTowerChain_GetMode(m_team) != TOWERCHAIN_MODE_OFF;
 
     for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
-        if ((*it).GetBaseValues()->GetAttribute(ATTRIB_ATTACK) > 0) {
+        if ((*it).GetBaseValues()->GetAttribute(ATTRIB_ATTACK) > 0 && !(is_chain && TaskTowerChain_IsChainTower(*it))) {
             Point position((*it).grid_x, (*it).grid_y);
 
             if (!IsSiteWithinRadarRange(position, (*it).GetBaseValues()->GetAttribute(ATTRIB_RANGE), task)) {
@@ -2604,7 +2623,7 @@ bool TaskManageBuildings::EvaluateNeedForRadar(AccessMap& access_map, TaskCreate
     }
 
     for (auto it = tasks.Begin(), it_end = tasks.End(); it != it_end; ++it) {
-        if ((*it).IsActivelyBuilding()) {
+        if ((*it).IsActivelyBuilding() && !TaskManageBuildings_IsChainOrder(*it)) {
             Point position((*it).DeterminePosition());
             SmartPointer<UnitValues> unit_values(
                 UnitsManager_TeamInfo[m_team].team_units->GetCurrentUnitValues((*it).GetUnitType()));
@@ -3154,6 +3173,19 @@ void TaskManageBuildings::AddArtilleryAssistant() {
     }
 }
 
+/* The Creeper pushes a chain of towers toward its enemies, also when the strategy is chosen in a running game; the chain
+ * rests while the team plays another one.
+ */
+void TaskManageBuildings::AddTowerChain() {
+    if (!has_tower_chain && TaskTowerChain_GetMode(m_team) != TOWERCHAIN_MODE_OFF) {
+        SmartPointer<TaskTowerChain> task(new (std::nothrow) TaskTowerChain(this));
+
+        has_tower_chain = true;
+
+        TaskManager.AppendTask(*task);
+    }
+}
+
 void TaskManageBuildings::Init() {
     /* a fortress builds all three kinds of turrets at every difficulty, the others only gun turrets below Average */
     const bool is_fortress = AiPlayer_Teams[m_team].GetStrategy() == AI_STRATEGY_FORTRESS;
@@ -3208,6 +3240,8 @@ void TaskManageBuildings::Init() {
 
         TaskManager.AppendTask(*task);
     }
+
+    AddTowerChain();
 }
 
 void TaskManageBuildings::BeginTurn() {
@@ -3215,6 +3249,7 @@ void TaskManageBuildings::BeginTurn() {
 
     MouseEvent::ProcessInput();
     AddArtilleryAssistant();
+    AddTowerChain();
     CheckNeeds();
 
     if (!IsScheduledForTurnEnd()) {
@@ -3879,7 +3914,13 @@ bool TaskManageBuildings::ChangeSite(TaskCreateBuilding* task, Point& site) {
 
     AILOG(log, "Change site for {}", ResourceManager_GetUnit(unit_type).GetSingularName().data());
 
-    if (unit_type == RADAR) {
+    if (TaskManageBuildings_IsChainOrder(*task)) {
+        /* the site is part of the chain, which gives it up itself when nothing comes of it */
+        site = task->DeterminePosition();
+
+        is_site_found = true;
+
+    } else if (unit_type == RADAR) {
         is_site_found = FindSiteForRadar(task, site);
 
     } else if (unit_type == GUNTURRT || unit_type == ANTIMSSL || unit_type == ARTYTRRT || unit_type == ANTIAIR) {

@@ -95,6 +95,8 @@ const char* ChoosePlayerMenu_GetStrategyName(int32_t strategy) {
             return "Sovereign";
         case AI_STRATEGY_BUILDER:
             return "Builder";
+        case AI_STRATEGY_CREEPER:
+            return "Creeper";
         default:
             return _(d7f4);
     }

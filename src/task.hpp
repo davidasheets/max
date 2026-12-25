@@ -94,7 +94,10 @@ enum : uint8_t {
     TaskType_TaskAutoScout = 52,
 
     /* a raid on an exposed building or a strike on a creeping tower */
-    TaskType_TaskRaid = 53
+    TaskType_TaskRaid = 53,
+
+    /* the chain of towers the Creeper pushes toward its enemies */
+    TaskType_TaskTowerChain = 54
 };
 
 // Task Urgency Scale (the original binary calls this field the task "flags").

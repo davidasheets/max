@@ -90,6 +90,8 @@ add_executable(
     ../src/aifortress.cpp
     aichokepoint.cpp
     ../src/aichokepoint.cpp
+    towerchain.cpp
+    ../src/towerchain.cpp
     networkrules.cpp
     ../src/networkrules.cpp
     aidifficulty.cpp

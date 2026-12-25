@@ -111,6 +111,11 @@ UnitInfo* TaskObtainUnits::FindUnit(ResourceID unit_type, bool mode) {
     int32_t best_speed{0};
     UnitInfo* selected_unit{nullptr};
     bool is_unit_available{false};
+    /* the towers of a chain take the nearest free engineer: waiting for one that builds close by took up to 20 turns, as
+     * another building got it when it was done
+     */
+    const Task* const owner = m_parent ? m_parent->GetParent() : nullptr;
+    const bool is_chain = owner && owner->GetType() == TaskType_TaskTowerChain;
 
     if (ResourceManager_GetUnit(unit_type).GetFlags() & STATIONARY) {
         list = &UnitsManager_StationaryUnits;
@@ -128,6 +133,10 @@ UnitInfo* TaskObtainUnits::FindUnit(ResourceID unit_type, bool mode) {
         if ((*unit).GetUnitType() == unit_type) {
             if ((*unit).GetOrder() == ORDER_BUILD &&
                 ((*unit).flags & (MOBILE_AIR_UNIT | MOBILE_SEA_UNIT | MOBILE_LAND_UNIT))) {
+                if (is_chain) {
+                    continue;
+                }
+
                 speed = (*unit).build_time * (*unit).GetBaseValues()->GetAttribute(ATTRIB_SPEED) +
                         Access_GetApproximateDistance(point.x - (*unit).grid_x, point.y - (*unit).grid_y);
 

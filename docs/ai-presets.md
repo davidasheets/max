@@ -16,6 +16,9 @@ Missiles, Air ...) set only the way of playing and keep the economy and research
 Vanguard, Apex and Sovereign are one family: the same start, clan, economy and research values. Only the Commander
 differs. Builder is a different design. **Evolved Auto** picks one of the four at random when the game starts.
 
+**Creeper** (since AI version 56, being tested) is Builder with a chain of connected towers toward the nearest known enemy mine
+(`docs/plans/ai-range.md`). Everything below about Builder holds for it too.
+
 ## What all four share
 
 - They play like Defensive: more value on gun, missile and anti-aircraft turrets, dense minefields, more eco-spheres.

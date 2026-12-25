@@ -475,6 +475,10 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
     constructors with cargo, engineers, then upgrades for radar scan, gun and missile turrets and builder speed, and
     more engineers with the gold left), with its own AI economy values, research weights (Shots 125, Range 250),
     phases (early until turn 35, mid until 60) and counter-building. `docs/ai-presets.md` compares the four presets.
+  - **Creeper** (#311, first version): Builder that also pushes a chain of towers toward the nearest enemy mine it knows. Each
+    missile turret stands just inside the reach of an older one, gets a radar, a gun turret and (once enemy aircraft were
+    seen) an anti-air turret beside it, and is connected to the base, so that it can be upgraded. No tower starts where
+    the ground around it is out of view or a known enemy reaches it. Auto and Evolved Auto do not pick it.
   - Evolved Auto picks one of Vanguard, Apex, Sovereign and Builder. Auto picks Vanguard and Apex by map
     kind (#193) and plays them with their settings; Sovereign and Builder only by choice.
 - **AI difficulty (#163):** the AI Difficulty dialog on the AI screen changes the difficulty level of the game, or of one
@@ -1001,7 +1005,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     team's range as soon as their base has the material, not only from stores that are 3/4 full (2 for
     the Builder strategy since AI version 53, off for the others; test plan 29 in `tools/aitest/specs/plan29`, 512 games,
     made Builder teams clearly stronger, test plan 30 in `tools/aitest/specs/plan30`, 768 games, found them stronger against
-    Auto and no weaker against Vanguard and Apex); the metrics have the longest ranges on the ground and in the air
+    Auto and no weaker against Vanguard and Apex); `tower_chain` sets the chain of the Creeper (2 whole blocks, 1 missile
+    turret and radar, 0 none; test plan 31 in `tools/aitest/specs/plan31`, 512 games); the metrics have the longest ranges on the ground and in the air
     (`range_siege`, `range_tower`, `range_bomber`, `range_aa_tower` ...) and the towers left behind (`towers_behind`).
   - 1 against 1 test games: `tools/aitest/make_duel.py` makes a save with two equal bases in opposite corners out of a
     normal save (game key `duel`, `src/autoplayduel.{hpp,cpp}`), test plan 25 (`tools/aitest/specs/plan25`, 280

@@ -30,6 +30,8 @@
 class AccessMap;
 
 class TaskManageBuildings : public Task {
+    friend class TaskTowerChain;
+
     Point building_site;
     SmartList<UnitInfo> units;
     SmartList<TaskCreateBuilding> tasks;
@@ -44,8 +46,11 @@ class TaskManageBuildings : public Task {
     bool mining_for_rich_ground{false};
     /* the assistant for artillery turrets was added (the value Artillery is on and the turret can be built) */
     bool has_artillery_assistant{false};
+    /* the tower chain was added (the strategy is the Creeper) */
+    bool has_tower_chain{false};
 
     void AddArtilleryAssistant();
+    void AddTowerChain();
     bool IsFactoryNeededForMines(ResourceID unit_type);
     bool IsSurveyedSite(Point site, ResourceID unit_type);
     static bool IsSurveyFirstType(ResourceID unit_type);

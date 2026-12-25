@@ -363,9 +363,9 @@ Each arm is the entry of one team:
   (the `ai_research_` prefix may be left out). 100 is the original preference (cost 0), more favors the topic and 0
   never picks it. The values are written into the team's `config` line as `research`.
 - **`strategy`:** 0 random, 1 defensive, 2 missiles, 3 air, 4 sea, 5 scout horde, 6 tank horde, 7 fast attack,
-  8 combined arms, 9 espionage, 10 fortress, 11 evolved auto, 12 vanguard, 13 apex, 14 sovereign, 15 builder. A
+  8 combined arms, 9 espionage, 10 fortress, 11 evolved auto, 12 vanguard, 13 apex, 14 sovereign, 15 builder, 16 creeper. A
   strategy number alone plays without the settings of the shipped strategies; use `profile` for those.
-- **`profile`:** `vanguard`, `apex`, `sovereign` or `builder`: the shipped strategy as the game plays it, with its
+- **`profile`:** `vanguard`, `apex`, `sovereign`, `builder` or `creeper`: the shipped strategy as the game plays it, with its
   strategy number, economy and research values, game phases and (Apex, Sovereign) its Commander policy. The other keys
   of the entry go over the profile: an `economy` object without `preset` and `research` change single values,
   `"phases": false` and `"commander": false` drop the profile's phases or Commander (for example Apex without its
@@ -439,7 +439,9 @@ Each arm is the entry of one team:
   (1 = the water platforms of planned mines come before connectors), `gold_refineries` (the number of mines from which
   gold refineries for the mined and stored gold come at the priority of stores, default `8`).
   Range (`docs/plans/ai-range.md`): `refit_towers` (standing towers this many squares or more behind the team's range are
-  upgraded as soon as their base has the material, `0` = off; default `2` for Builder, `0` for the others).
+  upgraded as soon as their base has the material, `0` = off; default `2` for Builder and Creeper, `0` for the
+  others), `tower_chain` (Creeper only: `2` = whole tower blocks, the default, `1` = only missile turret and radar, `0` =
+  no chain, which plays exactly like Builder).
   Removed in AI version 45, as the test plans found no use for them: `adaptive_strategy`, `builder_safety` and the
   value 2 of `adaptive_counter` and `adaptive_upgrades`. The specs of plans 14, 16, 18 and 19 that name the first two
   stop with "unknown switch"; in plan 17 the value 2 now does nothing. Play them again with a build of their time.
@@ -482,6 +484,11 @@ The metrics are one JSON line per team at the start of every turn and a final li
 - the longest ranges on the ground (`range_siege`, `range_ship`, `range_tower`) and in the air (`range_bomber`,
   `range_aa_tower`, `range_aa_mobile`, `range_fighter`), and the towers whose range is behind their team's
   (`towers_behind`, `towers_behind_squares`, `towers_behind_alone`, `towers_behind_low`);
+- the tower chain of the Creeper: `chain_status` (the turns so far by what the chain did: no target, turret on its way,
+  connecting, filling a block, short of material, no site, no view, no route, new step), `chain_turrets` and
+  `chain_cut_off` (its missile turrets, and those without a connection), `chain_distance` (squares from the foremost one
+  to the target, -1 = none), `chain_built`, `chain_connectors`, `chain_lost` (given up after the work began),
+  `chain_taken_back` (orders ended because the view was lost or an enemy came near) and `chain_scouts`;
 - whether the team was eliminated;
 - combat, cumulative per team from the start of the game: `kills` (enemy units and buildings destroyed; a unit inside a
   destroyed transport counts for the team that destroyed the transport), `kills_value` (their build cost, the same

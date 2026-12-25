@@ -47,6 +47,7 @@
 #include "taskmanagebuildings.hpp"
 #include "taskmove.hpp"
 #include "taskremovemines.hpp"
+#include "tasktowerchain.hpp"
 #include "ticktimer.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
@@ -251,7 +252,13 @@ void TaskCreateBuilding::BeginBuilding() {
             UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[m_team], unit_type)->GetAttribute(ATTRIB_TURNS)) {
             if (Access_IsAccessible(unit_type, m_team, site.x, site.y, AccessModifier_EnemySameClassBlocks)) {
                 if (IsWantedByParent()) {
-                    if (builder->GetTask() == this) {
+                    if (unit_type != CNCT_4W && m_parent && m_parent->GetType() == TaskType_TaskTowerChain &&
+                        !TaskTowerChain_IsSiteClear(m_team, site)) {
+                        AILOG_LOG(log, "The surroundings of the site are not in view.");
+
+                        op_state = CREATE_BUILDING_STATE_WAITING_FOR_SITE;
+
+                    } else if (builder->GetTask() == this) {
                         if (!RequestWaterPlatform()) {
                             if (!RequestMineRemoval()) {
                                 if (!RequestRubbleRemoval()) {

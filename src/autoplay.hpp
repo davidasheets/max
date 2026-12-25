@@ -144,6 +144,10 @@ enum AutoplaySwitch : int32_t {
      * has the material, not only from stores that are 3/4 full (docs/plans/ai-range.md; 0 = off)
      */
     AUTOPLAY_SWITCH_REFIT_TOWERS,
+    /* the tower chain of the Creeper (TowerChainMode): 2 = whole blocks (default), 1 = missile turret and radar only,
+     * 0 = none, the team plays as Builder
+     */
+    AUTOPLAY_SWITCH_TOWER_CHAIN,
     AUTOPLAY_SWITCH_COUNT
 };
 

@@ -72,6 +72,8 @@ struct AiCommanderUse {
 
 /* Built-in evolved/trained AI strategy profiles (Vanguard, Apex, Sovereign, and Evolved Auto). */
 [[nodiscard]] bool AiCommander_IsEvolvedStrategy(int32_t strategy);
+/* Builder and the Creeper, which plays as Builder and pushes a chain of towers toward the enemy (towerchain.hpp) */
+[[nodiscard]] bool AiCommander_IsBuilderStrategy(int32_t strategy);
 void AiCommander_ApplyStrategyProfile(int32_t team, int32_t strategy, bool update_team_configs = true);
 void AiCommander_ApplyStrategySettings(int32_t team, int32_t strategy);
 

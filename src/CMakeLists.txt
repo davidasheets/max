@@ -269,6 +269,8 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/aiexchange.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aifortress.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aichokepoint.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/towerchain.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/tasktowerchain.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/autosavemenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/hotkeys.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bugreport.cpp

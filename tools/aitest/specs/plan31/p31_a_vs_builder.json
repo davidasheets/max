@@ -1,0 +1,90 @@
+{
+  "name": "p31_a_vs_builder",
+  "_note": "The first Creeper (docs/plans/ai-range.md, item 311): one Creeper with whole tower blocks or with missile turret and radar only against three Builders, same maps and seeds",
+  "turns": 200,
+  "maps": [
+    "ELIM144_GREEN_1.WRL",
+    "ELIM144_GREEN_2.WRL",
+    "ELIM144_DESERT_1.WRL",
+    "ELIM144_DESERT_2.WRL",
+    "ELIM144_CRATER_1.WRL",
+    "ELIM144_CRATER_2.WRL",
+    "ELIM144_SNOW_1.WRL",
+    "ELIM144_SNOW_2.WRL"
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "variants": {
+    "std_150": {
+      "raw_resource": 1,
+      "fuel_resource": 1,
+      "gold_resource": 1,
+      "start_gold": 150,
+      "seeds": [
+        1021,
+        1022
+      ]
+    },
+    "std_250": {
+      "raw_resource": 1,
+      "fuel_resource": 1,
+      "gold_resource": 1,
+      "start_gold": 250,
+      "seeds": [
+        1023,
+        1024
+      ]
+    },
+    "rich_150": {
+      "raw_resource": 2,
+      "fuel_resource": 2,
+      "gold_resource": 2,
+      "start_gold": 150,
+      "seeds": [
+        1025,
+        1026
+      ]
+    },
+    "rich_250": {
+      "raw_resource": 2,
+      "fuel_resource": 2,
+      "gold_resource": 2,
+      "start_gold": 250,
+      "seeds": [
+        1027,
+        1028
+      ]
+    }
+  },
+  "game": {
+    "opponent": "expert",
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "elimination",
+    "victory_limit": 400,
+    "timeout": 3600
+  },
+  "reference": "Builder",
+  "arms": {
+    "Builder": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1
+      }
+    },
+    "CreeperBlock": {
+      "profile": "creeper",
+      "switches": {
+        "counter_build": 1,
+        "tower_chain": 2
+      }
+    },
+    "CreeperPair": {
+      "profile": "creeper",
+      "switches": {
+        "counter_build": 1,
+        "tower_chain": 1
+      }
+    }
+  }
+}

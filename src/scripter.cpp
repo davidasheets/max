@@ -1917,6 +1917,7 @@ void* CreateContext(const ScriptType type) {
                             {"APEX", AI_STRATEGY_APEX},
                             {"SOVEREIGN", AI_STRATEGY_SOVEREIGN},
                             {"BUILDER", AI_STRATEGY_BUILDER},
+                            {"CREEPER", AI_STRATEGY_CREEPER},
                         });
             }
 

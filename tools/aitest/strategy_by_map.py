@@ -28,7 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 
 NAMES = ["Auto", "Defensive", "Missiles", "Air", "Sea", "ScoutHorde", "TankHorde", "FastAttack", "CombinedArms",
-         "Espionage", "Fortress", "EvolvedAuto", "Vanguard", "Apex", "Sovereign", "Builder"]
+         "Espionage", "Fortress", "EvolvedAuto", "Vanguard", "Apex", "Sovereign", "Builder", "Creeper"]
 
 
 def ai_version():

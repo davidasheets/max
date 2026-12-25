@@ -2021,8 +2021,8 @@ Computer players do not cheat: they do not see units that are out of their sight
 In games against computer players the AI Strategy button of the AI screen (More Preferences, AI..., not in network
 games) lists every computer
 player with its team colour, its clan and its AI strategy; the arrows (or a click on the strategy) pick another one of
-the 15 strategies (Defensive, Missiles, Air, Sea, Scout horde, Tank horde, Fast attack, Combined arms, Espionage,
-Fortress, Evolved Auto, Vanguard, Apex, Sovereign and Builder), Revert goes back to the strategies the dialog was opened with and Done applies the changes. The
+the 16 strategies (Defensive, Missiles, Air, Sea, Scout horde, Tank horde, Fast attack, Combined arms, Espionage,
+Fortress, Evolved Auto, Vanguard, Apex, Sovereign, Builder and Creeper), Revert goes back to the strategies the dialog was opened with and Done applies the changes. The
 clan of a team cannot change in a game. A new strategy applies at once: the computer player keeps its units and plans,
 but from then on builds, upgrades and lays mines for the new strategy (its weights for the units to build, the
 greenhouse ratio and the minefield density are drawn again). The strategy is part of the save file, so a game saved
@@ -2042,6 +2042,12 @@ Mine cover, Artillery turrets, Give up repairs, Attack margin 150, Attack gather
 Scan 275, Cost 25) and economy phases (early until turn 35, mid until turn 75). Apex and Sovereign also steer
 economy, research and production every few turns with a built-in trained commander network. Evolved Auto picks one of
 the three (or Builder) when the game starts. [ai-presets.md](ai-presets.md) compares the four in detail.
+
+The Creeper builds up like Builder and then pushes a chain of towers toward the nearest enemy mine it knows (without one, the nearest enemy building). Each new missile
+turret stands just inside the reach of an older one, gets a radar, a gun turret and (once enemy aircraft were seen) an
+anti-air turret beside it, and is connected to the base with connectors, so that it can be upgraded. The chain only goes
+where the ground is in view and out of reach of known enemies, and stops when the material is short. It needs a way
+over land; without one the Creeper plays like Builder. Auto and Evolved Auto do not pick it.
 
 A computer player left on Auto (from level Average up) picks its strategy by the kind of map: the share of all land in
 the largest land mass makes the map a continent map (65% or more), an island map (45% or less) or a mixed map, and the

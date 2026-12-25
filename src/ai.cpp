@@ -75,6 +75,7 @@
 #include "taskclearzone.hpp"
 #include "taskmanagebuildings.hpp"
 #include "taskfollow.hpp"
+#include "tasktowerchain.hpp"
 #include "turnsummary.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
@@ -526,6 +527,7 @@ void Ai_Init() {
     AutoSupply_Clear();
     TaskClearZone_ClearRecords();
     TaskManageBuildings_ClearMineSiteRecords();
+    TaskTowerChain_Clear();
     AutoScout_Clear();
     AutoUnits_AreaClear();
     AutoHistory_Clear();

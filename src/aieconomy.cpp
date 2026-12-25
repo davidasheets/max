@@ -704,6 +704,7 @@ int32_t AiEconomy_GetBuildSpeedMode(int32_t team) {
         case AI_STRATEGY_APEX:
         case AI_STRATEGY_SOVEREIGN:
         case AI_STRATEGY_BUILDER:
+        case AI_STRATEGY_CREEPER:
         case AI_STRATEGY_COMBINED_ARMS:
         case AI_STRATEGY_ESPIONAGE:
             return AI_BUILD_SPEED_BY_NEED;
@@ -806,7 +807,7 @@ int32_t AiEconomy_GetSurplusTurns(int32_t team) {
     }
 
     return Autoplay_GetSwitch(static_cast<uint16_t>(team), AUTOPLAY_SWITCH_SURPLUS_TURNS,
-                              AiPlayer_Teams[team].GetStrategy() == AI_STRATEGY_BUILDER ? 10 : 0);
+                              AiCommander_IsBuilderStrategy(AiPlayer_Teams[team].GetStrategy()) ? 10 : 0);
 }
 
 int32_t AiEconomy_GetFactorySpareBonus(int32_t team) {

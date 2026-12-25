@@ -72,6 +72,7 @@
 #include "taskraid.hpp"
 #include "taskscavenge.hpp"
 #include "tasksurvey.hpp"
+#include "tasktowerchain.hpp"
 #include "taskupdateterrain.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
@@ -119,7 +120,8 @@ void AiPlayer::UpdateWeightTables() {
         case AI_STRATEGY_VANGUARD:
         case AI_STRATEGY_APEX:
         case AI_STRATEGY_SOVEREIGN:
-        case AI_STRATEGY_BUILDER: {
+        case AI_STRATEGY_BUILDER:
+        case AI_STRATEGY_CREEPER: {
             RebuildWeightTables(GUNTURRT, 3);
             RebuildWeightTables(ANTIMSSL, 3);
             RebuildWeightTables(ANTIAIR, 3);
@@ -794,7 +796,7 @@ WeightTable AiPlayer::GetWeightTable(ResourceID unit_type) {
 
             const bool adaptive_counter = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_ADAPTIVE_COUNTER, 0) == 1;
             const bool counter_build =
-                !adaptive_counter && ((strategy == AI_STRATEGY_BUILDER && !Autoplay_IsOn()) ||
+                !adaptive_counter && ((AiCommander_IsBuilderStrategy(strategy) && !Autoplay_IsOn()) ||
                                       (Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_COUNTER_BUILD, 0) != 0));
 
             for (auto it = spotted_units.Begin(), it_end = spotted_units.End(); it != it_end; ++it) {
@@ -921,7 +923,8 @@ int32_t AiPlayer::SelectTeamClan() {
         case AI_STRATEGY_VANGUARD:
         case AI_STRATEGY_APEX:
         case AI_STRATEGY_SOVEREIGN:
-        case AI_STRATEGY_BUILDER: {
+        case AI_STRATEGY_BUILDER:
+        case AI_STRATEGY_CREEPER: {
             if (Randomizer_Generate(7)) {
                 team_clan = TEAM_CLAN_7_KNIGHTS;
 
@@ -1011,6 +1014,7 @@ void AiPlayer::RollGreenhouseRatio() {
         case AI_STRATEGY_APEX:
         case AI_STRATEGY_SOVEREIGN:
         case AI_STRATEGY_BUILDER:
+        case AI_STRATEGY_CREEPER:
         case AI_STRATEGY_AIR:
         case AI_STRATEGY_SEA: {
             greenhouse_ratio = Randomizer_Generate(6) + 7;
@@ -1052,7 +1056,8 @@ void AiPlayer::RollMinefieldDensity() {
             case AI_STRATEGY_VANGUARD:
             case AI_STRATEGY_APEX:
             case AI_STRATEGY_SOVEREIGN:
-            case AI_STRATEGY_BUILDER: {
+            case AI_STRATEGY_BUILDER:
+            case AI_STRATEGY_CREEPER: {
                 minefield_density = (Randomizer_Generate(7) + Randomizer_Generate(7)) * 12;
             } break;
 
@@ -1178,7 +1183,8 @@ void AiPlayer::RollTeamMissionSupplies(int32_t clan) {
             }
         } break;
 
-        case AI_STRATEGY_BUILDER: {
+        case AI_STRATEGY_BUILDER:
+        case AI_STRATEGY_CREEPER: {
             /* Modeled after the Engineers Full opening: surveyor + scout, builder-heavy core with cargo,
              * upgrades for radar scan, gun/missile turrets, and builder speed, then more builders with any spare gold.
              */
@@ -1613,7 +1619,8 @@ SmartObjectArray<BuildOrder> AiPlayer::ChooseStrategicBuildOrders(bool mode) {
 
     if (!build_orders->GetCount()) {
         switch (strategy) {
-            case AI_STRATEGY_BUILDER: {
+            case AI_STRATEGY_BUILDER:
+            case AI_STRATEGY_CREEPER: {
                 AddBuildOrder(&build_orders, player_team, RADAR, ATTRIB_SCAN);
                 AddBuildOrder(&build_orders, player_team, ANTIMSSL, ATTRIB_RANGE);
                 AddBuildOrder(&build_orders, player_team, ANTIMSSL, ATTRIB_ATTACK);
@@ -2682,7 +2689,8 @@ void AiPlayer::BeginTurn() {
 
         /* item 309: on for Builder since test plan 30 (docs/plans/ai-range.md) */
         if (const int32_t least_squares =
-                Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_REFIT_TOWERS, strategy == AI_STRATEGY_BUILDER ? 2 : 0);
+                Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_REFIT_TOWERS,
+                                   AiCommander_IsBuilderStrategy(strategy) ? 2 : 0);
             least_squares > 0 && AiDifficulty_GetLevel(player_team) >= OPPONENT_TYPE_AVERAGE) {
             AiPlayer_RefitTowers(player_team, least_squares);
         }
@@ -4512,7 +4520,8 @@ bool AiPlayer::SelectStrategy() {
         const char* strategy_strings[AI_STRATEGY_MAX] = {"random",        "defensive",   "missiles",   "air",
                                                          "sea",           "scout horde", "tank horde", "fast attack",
                                                          "combined arms", "espionage",   "fortress",   "evolved auto",
-                                                         "vanguard",      "apex",        "sovereign"};
+                                                         "vanguard",      "apex",        "sovereign",  "builder",
+                                                         "creeper"};
 
         SDL_utf8strlcpy(strategy_string,
                         ResourceManager_GetSettings()->GetStringValue(menu_team_strategy_setting[player_team]).c_str(),
@@ -5398,17 +5407,21 @@ void AiPlayer_RefitTowers(uint16_t team, int32_t least_squares) {
     constexpr int32_t reserve = 50;
     std::vector<std::pair<int32_t, UnitInfo*>> towers;
     std::map<Complex*, int32_t> stocks;
+    /* the towers of a chain have to see as far as they shoot */
+    const bool has_radars = TaskTowerChain_GetMode(team) != TOWERCHAIN_MODE_OFF;
 
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
         const ResourceID type = (*it).GetUnitType();
 
         if ((*it).team == team && (*it).GetComplex() &&
-            (type == GUNTURRT || type == ANTIMSSL || type == ANTIAIR || type == ARTYTRRT) &&
+            (type == GUNTURRT || type == ANTIMSSL || type == ANTIAIR || type == ARTYTRRT ||
+             (has_radars && type == RADAR)) &&
             Task_IsReadyToTakeOrders(it->Get())) {
-            const int32_t squares = UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[team], type)
-                                        ->GetAttribute(ATTRIB_RANGE) -
-                                    (*it).GetBaseValues()->GetAttribute(ATTRIB_RANGE);
+            const int32_t attribute = type == RADAR ? ATTRIB_SCAN : ATTRIB_RANGE;
+            const int32_t squares =
+                UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[team], type)->GetAttribute(attribute) -
+                (*it).GetBaseValues()->GetAttribute(attribute);
 
             if (squares >= least_squares) {
                 towers.emplace_back(squares, it->Get());

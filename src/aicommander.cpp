@@ -875,7 +875,11 @@ AiEconomyPhaseConfig BuildBuilderPhaseConfig() {
 
 bool AiCommander_IsEvolvedStrategy(int32_t strategy) {
     return strategy == AI_STRATEGY_VANGUARD || strategy == AI_STRATEGY_APEX || strategy == AI_STRATEGY_SOVEREIGN ||
-           strategy == AI_STRATEGY_BUILDER;
+           AiCommander_IsBuilderStrategy(strategy);
+}
+
+bool AiCommander_IsBuilderStrategy(int32_t strategy) {
+    return strategy == AI_STRATEGY_BUILDER || strategy == AI_STRATEGY_CREEPER;
 }
 
 void AiCommander_ApplyStrategyProfile(int32_t team, int32_t strategy, bool update_team_configs) {
@@ -913,7 +917,7 @@ bool AiCommander_GetStrategyProfile(int32_t strategy, AiStrategyProfile& profile
         return false;
     }
 
-    const bool is_builder = (strategy == AI_STRATEGY_BUILDER);
+    const bool is_builder = AiCommander_IsBuilderStrategy(strategy);
 
     profile.economy = is_builder ? BuildBuilderEconomyConfig() : BuildEvolvedEconomyConfig();
     profile.research = is_builder ? BuildBuilderResearchConfig() : BuildEvolvedResearchConfig();
@@ -941,7 +945,7 @@ void AiCommander_ApplyStrategySettings(int32_t team, int32_t strategy) {
         return;
     }
 
-    if (strategy == AI_STRATEGY_BUILDER) {
+    if (AiCommander_IsBuilderStrategy(strategy)) {
         AiEconomy_SetSettingsConfig(BuildBuilderEconomyConfig(), team);
         AiResearch_SetSettingsConfig(BuildBuilderResearchConfig(), team);
 

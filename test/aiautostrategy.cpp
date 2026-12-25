@@ -109,6 +109,7 @@ TEST(AiAutoStrategy, RuledOutStrategiesHaveNoWeight) {
         EXPECT_EQ(AiAutoStrategy_GetWeight(static_cast<AiMapKind>(kind), AI_STRATEGY_RANDOM, true), 0);
         EXPECT_EQ(AiAutoStrategy_GetWeight(static_cast<AiMapKind>(kind), AI_STRATEGY_EVOLVED_RANDOM, true), 0);
         EXPECT_EQ(AiAutoStrategy_GetWeight(static_cast<AiMapKind>(kind), AI_STRATEGY_BUILDER, true), 0);
+        EXPECT_EQ(AiAutoStrategy_GetWeight(static_cast<AiMapKind>(kind), AI_STRATEGY_CREEPER, true), 0);
     }
 
     /* test plan 8: no Sovereign, no combined arms on islands */

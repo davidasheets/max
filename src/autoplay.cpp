@@ -73,6 +73,7 @@
 #include "taskattack.hpp"
 #include "taskautoscout.hpp"
 #include "taskfollow.hpp"
+#include "tasktowerchain.hpp"
 #include "teamunits.hpp"
 #include "unitinfo.hpp"
 #include "units_manager.hpp"
@@ -152,7 +153,7 @@ const std::array<const char*, AUTOPLAY_SWITCH_COUNT> Autoplay_SwitchNames{
     "siege_turrets", "local_force", "early_repair",
     "hold_rich_ground",
     "raid_exposed", "strike_creep", "group_decision", "siege_army", "risk_budget",
-    "army_plants", "mine_platforms", "gold_refineries", "refit_towers"};
+    "army_plants", "mine_platforms", "gold_refineries", "refit_towers", "tower_chain"};
 
 struct AutoplayConfig {
     std::string world{"GREEN_3"};
@@ -233,6 +234,9 @@ std::array<int64_t, PLAYER_TEAM_MAX> Autoplay_SafetyEndTurns{};
 struct AutoplayCombat {
     int64_t kills{0};
     int64_t kills_value{0};
+    /* the part of kills_value by towers, and by those of a tower chain (Creeper) */
+    int64_t tower_kills_value{0};
+    int64_t chain_kills_value{0};
     int64_t losses_value{0};
     int64_t damage_dealt{0};
     int32_t first_attack_turn{0};
@@ -409,7 +413,7 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
      */
     if (entry.contains("profile")) {
         if (!entry["profile"].is_string()) {
-            Autoplay_Fail("profile must be apex, sovereign, vanguard or builder");
+            Autoplay_Fail("profile must be apex, sovereign, vanguard, builder or creeper");
         }
 
         struct ProfileName {
@@ -417,10 +421,11 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
             const char* label;
             int32_t strategy;
         };
-        static constexpr std::array<ProfileName, 4> profiles{{{"vanguard", "Vanguard", AI_STRATEGY_VANGUARD},
+        static constexpr std::array<ProfileName, 5> profiles{{{"vanguard", "Vanguard", AI_STRATEGY_VANGUARD},
                                                               {"apex", "Apex", AI_STRATEGY_APEX},
                                                               {"sovereign", "Sovereign", AI_STRATEGY_SOVEREIGN},
-                                                              {"builder", "Builder", AI_STRATEGY_BUILDER}}};
+                                                              {"builder", "Builder", AI_STRATEGY_BUILDER},
+                                                              {"creeper", "Creeper", AI_STRATEGY_CREEPER}}};
         const std::string name = entry["profile"].get<std::string>();
         AiStrategyProfile profile;
 
@@ -432,7 +437,7 @@ AutoplayTeam Autoplay_ParseTeam(const json& entry) {
         }
 
         if (team.profile == 0 || !AiCommander_GetStrategyProfile(team.profile, profile)) {
-            Autoplay_Fail("unknown profile " + name + " (apex, sovereign, vanguard or builder)");
+            Autoplay_Fail("unknown profile " + name + " (apex, sovereign, vanguard, builder or creeper)");
         }
 
         if (entry.contains("strategy") && team.strategy != team.profile) {
@@ -1726,6 +1731,24 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     line["towers_behind_squares"] = ranges.towers_behind_squares;
     line["towers_behind_alone"] = ranges.towers_behind_alone;
     line["towers_behind_low"] = ranges.towers_behind_low;
+    {
+        const TowerChainStats& chain = TaskTowerChain_GetStats(team);
+
+        line["chain_status"] = chain.turns;
+        line["chain_turrets"] = chain.turrets;
+        line["chain_cut_off"] = chain.cut_off;
+        line["chain_distance"] = chain.distance;
+        line["chain_built"] = chain.towers_built;
+        line["chain_connectors"] = chain.connectors_built;
+        line["chain_lost"] = chain.lost;
+        line["chain_taken_back"] = chain.taken_back;
+        line["chain_scouts"] = chain.scouts_sent;
+        line["chain_blind"] = chain.blind_starts;
+        line["chain_steps_cut_off"] = chain.steps_cut_off;
+        line["chain_kills_value"] = Autoplay_Combat[team].chain_kills_value;
+        line["tower_kills_value"] = Autoplay_Combat[team].tower_kills_value;
+    }
+
     line["offer_limit_units"] = Ai_GetOfferLimitCount(team);
     line["round_limit_turns"] = Ai_GetRoundLimitCount(team);
     line["attacks_held_margin"] = Ai_GetAttackHeldMarginCount(team);
@@ -2347,6 +2370,14 @@ static void Autoplay_CountKill(uint16_t attacker_team, const UnitInfo* target, c
     Autoplay_Combat[attacker_team].kills_value += value;
     Autoplay_Combat[target->team].losses_value += value;
     Autoplay_Combat[attacker_team].kills_value_by_team[target->team] += value;
+
+    if (attacker && Autoplay_IsTurret(attacker->GetUnitType())) {
+        Autoplay_Combat[attacker_team].tower_kills_value += value;
+
+        if (TaskTowerChain_GetMode(attacker_team) != TOWERCHAIN_MODE_OFF && TaskTowerChain_IsChainTower(*attacker)) {
+            Autoplay_Combat[attacker_team].chain_kills_value += value;
+        }
+    }
 
     if (Autoplay_IsBuilding(target)) {
         ++(Autoplay_IsTurret(target->GetUnitType()) ? Autoplay_Combat[target->team].turrets_lost
