@@ -1006,7 +1006,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     the Builder strategy since AI version 53, off for the others; test plan 29 in `tools/aitest/specs/plan29`, 512 games,
     made Builder teams clearly stronger, test plan 30 in `tools/aitest/specs/plan30`, 768 games, found them stronger against
     Auto and no weaker against Vanguard and Apex); `tower_chain` sets the chain of the Creeper (2 whole blocks, 1 missile
-    turret and radar, 0 none; test plan 31 in `tools/aitest/specs/plan31`, 512 games); the metrics have the longest ranges on the ground and in the air
+    turret and radar, 0 none; test plan 31 in `tools/aitest/specs/plan31`, 512 games). Builder's opening
+    (`docs/plans/ai-opening.md`, `src/openingrules.{hpp,cpp}`, `src/aiopening.{hpp,cpp}`): `opening` adds up seven rules for more
+    mines sooner, near the base, with turrets first after an alarm (127 all, 0 none, off by default; test plan 32 in
+    `tools/aitest/specs/plan32`, 1 280 games). The metrics have the longest ranges on the ground and in the air
     (`range_siege`, `range_tower`, `range_bomber`, `range_aa_tower` ...) and the towers left behind (`towers_behind`).
   - 1 against 1 test games: `tools/aitest/make_duel.py` makes a save with two equal bases in opposite corners out of a
     normal save (game key `duel`, `src/autoplayduel.{hpp,cpp}`), test plan 25 (`tools/aitest/specs/plan25`, 280

@@ -92,6 +92,8 @@ add_executable(
     ../src/aichokepoint.cpp
     towerchain.cpp
     ../src/towerchain.cpp
+    openingrules.cpp
+    ../src/openingrules.cpp
     networkrules.cpp
     ../src/networkrules.cpp
     aidifficulty.cpp

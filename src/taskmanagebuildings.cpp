@@ -32,6 +32,7 @@
 #include "aieconomy.hpp"
 #include "aifortress.hpp"
 #include "ailog.hpp"
+#include "aiopening.hpp"
 #include "aiplayer.hpp"
 #include "aistyle.hpp"
 #include "autoplay.hpp"
@@ -982,6 +983,25 @@ void TaskManageBuildings::LimitBlockSize(uint16_t** construction_map, int32_t un
     delete[] block_map;
 }
 
+/* the constructors are kept for the first mines (\p mode as in GetMineCount()) */
+bool TaskManageBuildings::IsMinesFirst(bool mode) {
+    const int32_t rules = AiOpening_GetRules(m_team);
+
+    return (rules & OPENING_MINES_FIRST) &&
+           Opening_IsMinesFirst(rules, GameManager_TurnCounter, GetMineCount(mode), AiOpening_NeedsCover(m_team));
+}
+
+/* the squares, along both axes, to the nearest own building; 0 without any */
+int32_t TaskManageBuildings::GetDistanceToBase(Point site) {
+    int32_t nearest{INT32_MAX};
+
+    units.ForEachRaw([&nearest, site](const UnitInfo& unit) {
+        nearest = std::min(nearest, std::abs(unit.grid_x - site.x) + std::abs(unit.grid_y - site.y));
+    });
+
+    return nearest == INT32_MAX ? 0 : nearest;
+}
+
 int32_t TaskManageBuildings::EvaluateSiteValue(uint16_t** construction_map, Point site, ResourceID unit_type) {
     int32_t cargo_total;
 
@@ -1037,6 +1057,10 @@ int32_t TaskManageBuildings::EvaluateSiteValue(uint16_t** construction_map, Poin
 
         if (TaskManageBuildings_IsRichMinesOn(m_team)) {
             cargo_total += AiChokepoint_RichSiteBonus(raw, fuel, gold, is_land);
+        }
+
+        if (const int32_t rules = AiOpening_GetRules(m_team); rules & OPENING_CLOSE_SITES) {
+            cargo_total -= Opening_GetSitePenalty(rules, GetDistanceToBase(site));
         }
 
     } else {
@@ -1096,7 +1120,11 @@ bool TaskManageBuildings::IsFavorableMiningSite(Point site) {
                (!TaskManageBuildings_IsRichSiteChecked(m_team) || TaskManageBuildings_IsFreeOfEnemies(m_team, site));
     }
 
-    if (raw + gold + fuel >= ((mining_for_minimum || mining_for_expansion) ? 3 : 10)) {
+    const int32_t least_yield = (mining_for_minimum || mining_for_expansion)
+                                    ? Opening_GetLeastYield(AiOpening_GetRules(m_team), GameManager_TurnCounter)
+                                    : 10;
+
+    if (raw + gold + fuel >= least_yield) {
         /* the gold the computer always holds back for a communication tower would allow only gold sites */
         if (mining_for_minimum || mining_for_expansion) {
             result = true;
@@ -2127,8 +2155,10 @@ bool TaskManageBuildings::PlanMiningJob() {
     const int32_t mine_count = GetMineCount(true);
     const int32_t maximum_mines = AiEconomy_Get(m_team, AI_ECONOMY_MAX_MINES);
     const bool is_short = cargo_demand.raw < 0 || cargo_demand.fuel < 0 || cargo_demand.gold < 0;
+    const int32_t mine_goal =
+        Opening_GetMineGoal(AiOpening_GetRules(m_team), GameManager_TurnCounter, AiOpening_NeedsCover(m_team));
     const bool is_below_minimum =
-        mine_count < AiEconomy_GetMinimumMines(m_team) ||
+        mine_count < AiEconomy_GetMinimumMines(m_team) || mine_count < mine_goal || IsMinesFirst(true) ||
         TaskManager_GetWaitingMineCount(m_team) < Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_RESERVE, 0);
 
     /* item 271: like a human player, keep building mines while a builder is free and a site is known, a few waiting
@@ -2185,7 +2215,7 @@ bool TaskManageBuildings::PlanMiningJob() {
     /* a mine beyond the needs comes after the factories and the other buildings (frontier mining tier) */
     if (is_expansion && Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_EXPAND_LOW, 0) != 0) {
         task_priority = TASK_PRIORITY_FRONTIER;
-    } else if (is_rich_claim) {
+    } else if (is_rich_claim || IsMinesFirst(false)) {
         task_priority = TASK_PRIORITY_BUILDING_LOW;
     }
 
@@ -2219,7 +2249,7 @@ bool TaskManageBuildings::PlanMiningJob() {
 
 bool TaskManageBuildings::CheckNeeds() {
     /* test switch mines_first (item 271): mines below the minimum go before the other building jobs */
-    const bool economy_first = AiEconomy_Get(m_team, AI_ECONOMY_FIRST) != 0 ||
+    const bool economy_first = AiEconomy_Get(m_team, AI_ECONOMY_FIRST) != 0 || IsMinesFirst(true) ||
                                (Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_MINES_FIRST, 0) != 0 &&
                                 GetMineCount(true) < AiEconomy_GetMinimumMines(m_team));
 
@@ -3430,6 +3460,18 @@ bool TaskManageBuildings::CreateBuilding(ResourceID unit_type, Task* task, uint1
         AILOG_LOG(log, "Not before {} mines.", first_factory);
 
         create_failure = "too few mines for a factory";
+
+        if (unit_type == LANDPLT) {
+            heavy_plant_status = create_failure;
+        }
+
+        return false;
+    }
+
+    if (IsMinesFirst(false) && Opening_IsDelayed(unit_type, GetUnitCount(LIGHTPLT, 0))) {
+        AILOG_LOG(log, "Constructors are kept for mines.");
+
+        create_failure = "constructors are kept for mines";
 
         if (unit_type == LANDPLT) {
             heavy_plant_status = create_failure;

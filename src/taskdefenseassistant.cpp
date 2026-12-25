@@ -22,6 +22,7 @@
 #include "taskdefenseassistant.hpp"
 
 #include "aieconomy.hpp"
+#include "aiopening.hpp"
 #include "game_manager.hpp"
 #include "task_manager.hpp"
 #include "unit.hpp"
@@ -52,8 +53,11 @@ void TaskDefenseAssistant::BeginTurn() {
         /* the original game wants one turret of the type near every building and orders one per turn */
         const int32_t depth = AiEconomy_Get(m_team, AI_ECONOMY_DEFENSE_DEPTH);
         const int32_t orders = AiEconomy_Get(m_team, AI_ECONOMY_DEFENSE_ORDERS);
-        /* early defense: until the turn the turrets are ordered before the jobs between power and defense */
-        const uint16_t priority = GameManager_TurnCounter < AiEconomy_Get(m_team, AI_ECONOMY_EARLY_DEFENSE)
+        /* early defense: until the turn the turrets are ordered before the jobs between power and defense; turrets the
+         * team needs now (the opening) come before everything
+         */
+        const uint16_t priority = AiOpening_IsUrgent(m_team, unit_type) ? TASK_PRIORITY_BUILDING_COVER
+                                  : GameManager_TurnCounter < AiEconomy_Get(m_team, AI_ECONOMY_EARLY_DEFENSE)
                                       ? TASK_PRIORITY_BUILDING_DEFENSE_EARLY
                                       : TASK_PRIORITY_BUILDING_DEFENSE;
 

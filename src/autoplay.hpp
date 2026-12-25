@@ -148,6 +148,8 @@ enum AutoplaySwitch : int32_t {
      * 0 = none, the team plays as Builder
      */
     AUTOPLAY_SWITCH_TOWER_CHAIN,
+    /* the rules of Builder's opening (docs/plans/ai-opening.md), a sum of OpeningRule: 127 = all, 0 = none (default) */
+    AUTOPLAY_SWITCH_OPENING,
     AUTOPLAY_SWITCH_COUNT
 };
 

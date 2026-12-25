@@ -28,6 +28,7 @@
 #include "ai.hpp"
 #include "aieconomy.hpp"
 #include "ailog.hpp"
+#include "aiopening.hpp"
 #include "autoplay.hpp"
 #include "buildmenu.hpp"
 #include "cargo.hpp"
@@ -290,7 +291,26 @@ Decision ChooseMilitary(UnitInfo* builder, ResourceID unit_type, int32_t origina
     return {original_rate, "original rule"};
 }
 
+/* the cover of the opening: as fast as the material allows, a factory keeps 15 raw */
+Decision ChooseUrgent(UnitInfo* builder, ResourceID unit_type) {
+    const int32_t rate = IsAffordable(builder, unit_type, 4, 15) ? 4 : IsAffordable(builder, unit_type, 2, 15) ? 2 : 1;
+
+    return {rate, "cover first"};
+}
+
 }  // namespace
+
+int32_t AiBuildSpeed_GetLoad(UnitInfo* builder, ResourceID unit_type, int32_t demand) {
+    if (!AiOpening_IsUrgent(builder->team, unit_type)) {
+        return demand;
+    }
+
+    /* x4 costs three times the material of x1 */
+    const int32_t room = builder->GetBaseValues()->GetAttribute(ATTRIB_STORAGE);
+    const int32_t spare = AiEconomy_GetComingRaw(builder->team, 0) - 10 + builder->storage;
+
+    return std::max(demand, std::min({demand * 3, room, spare}));
+}
 
 int32_t AiBuildSpeed_Choose(UnitInfo* builder, ResourceID unit_type, int32_t original_rate) {
     const int32_t mode = AiEconomy_GetBuildSpeedMode(builder->team);
@@ -332,6 +352,10 @@ int32_t AiBuildSpeed_Choose(UnitInfo* builder, ResourceID unit_type, int32_t ori
         default:
             /* Original keeps the speed of the old rules, whatever the builder can do */
             break;
+    }
+
+    if (AiOpening_IsUrgent(builder->team, unit_type)) {
+        decision = ChooseUrgent(builder, unit_type);
     }
 
     if (mode != AI_BUILD_SPEED_ORIGINAL || Autoplay_GetSwitch(builder->team, AUTOPLAY_SWITCH_FAST_BUILD, 0) > 0) {

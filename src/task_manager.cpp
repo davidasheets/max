@@ -26,6 +26,7 @@
 #include "aidifficulty.hpp"
 #include "aieconomy.hpp"
 #include "ailog.hpp"
+#include "aiopening.hpp"
 #include "aiplayer.hpp"
 #include "autoplay.hpp"
 #include "builder.hpp"
@@ -139,6 +140,13 @@ static int32_t TaskManager_CountUnitsAndOrders(uint16_t team, ResourceID unit_ty
     return count;
 }
 
+static int32_t TaskManager_GetJobScore(const UnitInfo& unit, TaskObtainUnits& request) {
+    const Point site = request.GetPoint();
+
+    return Opening_GetJobScore(request.GetPriority(),
+                               Access_GetApproximateDistance(site, Point(unit.grid_x, unit.grid_y)) / 2);
+}
+
 static int32_t TaskManager_CountConstructors(uint16_t team) { return TaskManager_CountUnitsAndOrders(team, CONSTRCT); }
 
 static bool TaskManager_IsBuilderShort(ResourceID unit_type, uint16_t team) {
@@ -148,9 +156,11 @@ static bool TaskManager_IsBuilderShort(ResourceID unit_type, uint16_t team) {
      * builder_turns, 0 is the earlier rule), like a human player who grows the economy with builders; the jobs that
      * wait for one order several at once
      */
-    const int32_t builder_turns = AiDifficulty_GetLevel(team) >= OPPONENT_TYPE_AVERAGE
-                                      ? Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_BUILDER_TURNS, 10)
-                                      : 0;
+    const int32_t normal_turns = AiDifficulty_GetLevel(team) >= OPPONENT_TYPE_AVERAGE
+                                     ? Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_BUILDER_TURNS, 10)
+                                     : 0;
+    const int32_t builder_turns =
+        Opening_GetBuilderTurns(AiOpening_GetRules(team), normal_turns, AiOpening_NeedsCover(team));
 
     if (unit_type == CONSTRCT && builder_turns > 0 &&
         TaskManager_CountConstructors(team) < 3 + std::max(0, GameManager_TurnCounter) / builder_turns) {
@@ -923,15 +933,26 @@ void TaskManager::FindTaskForUnit(UnitInfo* unit) {
                     }
                 }
 
-                unit_requests.ForEachRaw([unit, &obtain_units_task, &task_priority](TaskObtainUnits& request) {
+                /* with the rule of the opening the way to the job counts too, else only the priority */
+                const bool is_near_first = (unit->GetUnitType() == CONSTRCT || unit->GetUnitType() == ENGINEER) &&
+                                           (AiOpening_GetRules(unit->team) & OPENING_NEAR_JOBS);
+                int32_t best_score{INT32_MAX};
+
+                unit_requests.ForEachRaw([unit, &obtain_units_task, &task_priority, is_near_first,
+                                          &best_score](TaskObtainUnits& request) {
                     if (request.GetTeam() == unit->team) {
+                        const int32_t score = is_near_first ? TaskManager_GetJobScore(*unit, request) : 0;
+                        const bool is_better =
+                            is_near_first ? score < best_score : request.ComparePriority(task_priority) < 0;
+
                         /* a request whose parent no longer needs units takes none, it drops itself at its turn end */
-                        if ((!obtain_units_task || request.ComparePriority(task_priority) < 0) &&
+                        if ((!obtain_units_task || is_better) &&
                             request.CountInstancesOfUnitType(unit->GetUnitType()) && request.IsNeeded() &&
                             !(request.GetParent() && request.GetParent()->GetType() == TaskType_TaskTransport &&
                               !dynamic_cast<TaskTransport*>(request.GetParent())->CanServeTransporter(unit))) {
                             obtain_units_task = request;
                             task_priority = obtain_units_task->GetPriority();
+                            best_score = score;
                         }
                     }
                 });

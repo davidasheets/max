@@ -45,6 +45,7 @@
 #include "aidifficulty.hpp"
 #include "aieconomy.hpp"
 #include "ailoadout.hpp"
+#include "aiopening.hpp"
 #include "aiplayer.hpp"
 #include "airescout.hpp"
 #include "airesearch.hpp"
@@ -153,7 +154,7 @@ const std::array<const char*, AUTOPLAY_SWITCH_COUNT> Autoplay_SwitchNames{
     "siege_turrets", "local_force", "early_repair",
     "hold_rich_ground",
     "raid_exposed", "strike_creep", "group_decision", "siege_army", "risk_budget",
-    "army_plants", "mine_platforms", "gold_refineries", "refit_towers", "tower_chain"};
+    "army_plants", "mine_platforms", "gold_refineries", "refit_towers", "tower_chain", "opening"};
 
 struct AutoplayConfig {
     std::string world{"GREEN_3"};
@@ -1747,6 +1748,10 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
         line["chain_steps_cut_off"] = chain.steps_cut_off;
         line["chain_kills_value"] = Autoplay_Combat[team].chain_kills_value;
         line["tower_kills_value"] = Autoplay_Combat[team].tower_kills_value;
+    }
+
+    if (AiOpening_GetRules(team) & OPENING_COVER_FIRST) {
+        line["cover_turns"] = AiOpening_GetCoverTurns(team);
     }
 
     line["offer_limit_units"] = Ai_GetOfferLimitCount(team);

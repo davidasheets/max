@@ -103,6 +103,8 @@ class TaskManageBuildings : public Task {
     void ClearBlocks(uint16_t** construction_map, struct Block** block_map, Rect bounds, int32_t area_marker,
                      int32_t unit_size);
     void LimitBlockSize(uint16_t** construction_map, int32_t unit_size);
+    [[nodiscard]] bool IsMinesFirst(bool mode);
+    [[nodiscard]] int32_t GetDistanceToBase(Point site);
     int32_t EvaluateSiteValue(uint16_t** construction_map, Point site, ResourceID unit_type);
     bool IsFavorableMiningSite(Point site);
     bool IsViableMiningSite(uint16_t** construction_map, int32_t ulx, int32_t uly, int32_t lrx, int32_t lry,

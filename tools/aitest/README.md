@@ -442,6 +442,9 @@ Each arm is the entry of one team:
   upgraded as soon as their base has the material, `0` = off; default `2` for Builder and Creeper, `0` for the
   others), `tower_chain` (Creeper only: `2` = whole tower blocks, the default, `1` = only missile turret and radar, `0` =
   no chain, which plays exactly like Builder).
+  Opening (`docs/plans/ai-opening.md`): `opening` adds up rules, `127` = all, `0` = none (default): 1 near jobs first, 2 mines
+  first, 4 turrets first after an alarm, 8 good mines and a pace for them, 16 close mine sites, 32 more constructors, 64 full loads at
+  the start (Builder and Creeper only). Teams with rule 4 have `cover_turns` in their metrics lines.
   Removed in AI version 45, as the test plans found no use for them: `adaptive_strategy`, `builder_safety` and the
   value 2 of `adaptive_counter` and `adaptive_upgrades`. The specs of plans 14, 16, 18 and 19 that name the first two
   stop with "unknown switch"; in plan 17 the value 2 now does nothing. Play them again with a build of their time.

@@ -28,6 +28,7 @@
 #include "ai.hpp"
 #include "aidifficulty.hpp"
 #include "aieconomy.hpp"
+#include "aiopening.hpp"
 #include "airesearch.hpp"
 #include "autohistory.hpp"
 #include "autotransfer.hpp"
@@ -687,6 +688,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         AutoScout_Clear();
         AutoUnits_AreaClear();
         AutoHistory_Clear();
+        AiOpening_Clear();
         Follow_Clear();
         TurnSummary_Clear();
         LeadAlerts_Clear();
@@ -812,6 +814,13 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
 
         } else {
             AutoHistory_Clear();
+        }
+
+        if (extensions.contains("ai_opening")) {
+            (void)AiOpening_LoadState(extensions["ai_opening"].dump());
+
+        } else {
+            AiOpening_Clear();
         }
 
         if (extensions.contains("follow")) {
@@ -952,6 +961,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         AutoScout_Clear();
         AutoUnits_AreaClear();
         AutoHistory_Clear();
+        AiOpening_Clear();
         Follow_Clear();
         TurnSummary_Clear();
         LeadAlerts_Clear();
@@ -1375,6 +1385,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["ai_economy"] = nlohmann::json::parse(AiEconomy_SaveState());
             extensions["ai_research"] = nlohmann::json::parse(AiResearch_SaveState());
             extensions["ai_difficulty"] = nlohmann::json::parse(AiDifficulty_SaveState());
+            extensions["ai_opening"] = nlohmann::json::parse(AiOpening_SaveState());
             extensions["elimination"] = nlohmann::json::parse(Elimination_SaveState());
             extensions["repair_upgrades"] = nlohmann::json::parse(RepairUpgrade_SaveState());
             extensions["in_transit"] = nlohmann::json::parse(MapHashRepair_SaveInTransit());

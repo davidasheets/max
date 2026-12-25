@@ -1,0 +1,54 @@
+/* Copyright (c) 2026 M.A.X. Port Team
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+#ifndef AIOPENING_HPP
+#define AIOPENING_HPP
+
+#include <cstdint>
+#include <string>
+
+#include "openingrules.hpp"
+
+/* The rules of openingrules.hpp for the teams of the running game. What a team remembers (the last enemies near its
+ * base) is part of the save file.
+ */
+
+/* the rules the team follows, a sum of OpeningRule (test switch opening, OPENING_NONE when it is not set) */
+[[nodiscard]] int32_t AiOpening_GetRules(uint16_t team);
+
+/* The team needs turrets before anything else (Opening_NeedsCover()). Looked up once per turn, always false without
+ * the rule.
+ */
+[[nodiscard]] bool AiOpening_NeedsCover(uint16_t team);
+
+/* a gun or missile turret the team needs now, built as fast as the material allows */
+[[nodiscard]] bool AiOpening_IsUrgent(uint16_t team, ResourceID unit_type);
+
+/* the turns so far in which the team needed turrets first */
+[[nodiscard]] int32_t AiOpening_GetCoverTurns(uint16_t team);
+
+void AiOpening_Reset(uint16_t team);
+void AiOpening_Clear();
+
+[[nodiscard]] std::string AiOpening_SaveState();
+bool AiOpening_LoadState(const std::string& text);
+
+#endif /* AIOPENING_HPP */

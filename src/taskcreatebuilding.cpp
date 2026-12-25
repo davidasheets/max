@@ -1255,7 +1255,8 @@ bool TaskCreateBuilding::CheckMaterials() {
                 op_state = CREATE_BUILDING_STATE_GETTING_MATERIALS;
 
                 SmartPointer<TaskGetMaterials> get_materials_task(
-                    new (std::nothrow) TaskGetMaterials(this, &*builder, resource_demand));
+                    new (std::nothrow) TaskGetMaterials(
+                        this, &*builder, AiBuildSpeed_GetLoad(&*builder, unit_type, resource_demand)));
 
                 TaskManager.AppendTask(*get_materials_task);
 

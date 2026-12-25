@@ -37,6 +37,7 @@
 #include "aifortress.hpp"
 #include "ailoadout.hpp"
 #include "ailog.hpp"
+#include "aiopening.hpp"
 #include "airesearch.hpp"
 #include "aistyle.hpp"
 #include "attack_census.hpp"
@@ -1188,23 +1189,27 @@ void AiPlayer::RollTeamMissionSupplies(int32_t clan) {
             /* Modeled after the Engineers Full opening: surveyor + scout, builder-heavy core with cargo,
              * upgrades for radar scan, gun/missile turrets, and builder speed, then more builders with any spare gold.
              */
+            const int32_t opening_rules = AiOpening_GetRules(player_team);
+            const int32_t constructor_load = Opening_GetStartLoad(opening_rules, CONSTRCT);
+            const int32_t engineer_load = Opening_GetStartLoad(opening_rules, ENGINEER);
+
             AddUnitToTeamMissionSupplies(SCOUT, 0);
             AddUnitToTeamMissionSupplies(SURVEYOR, 0);
 
             if (clan != TEAM_CLAN_AXIS_INC) {
-                AddUnitToTeamMissionSupplies(CONSTRCT, 40);
-                AddUnitToTeamMissionSupplies(CONSTRCT, 40);
+                AddUnitToTeamMissionSupplies(CONSTRCT, constructor_load);
+                AddUnitToTeamMissionSupplies(CONSTRCT, constructor_load);
             }
 
             for (int32_t i = 0; i < 4; ++i) {
-                if (!AddUnitToTeamMissionSupplies(ENGINEER, 25)) {
+                if (!AddUnitToTeamMissionSupplies(ENGINEER, engineer_load)) {
                     break;
                 }
             }
 
             ChooseInitialUpgrades((mission_supplies->team_gold * 3) / 4);
 
-            while (AddUnitToTeamMissionSupplies(ENGINEER, 25)) {
+            while (AddUnitToTeamMissionSupplies(ENGINEER, engineer_load)) {
             }
 
             while (AddUnitToTeamMissionSupplies(ENGINEER, 8)) {
@@ -3130,6 +3135,7 @@ void AiPlayer::Init(uint16_t team) {
     threat_model.Reset();
     enemy_model.Reset();
     AiFortress_Reset(team);
+    AiOpening_Reset(team);
     enemy_model_epoch = 0;
     enemy_model_turn = -1;
     own_force_mobile.clear();
