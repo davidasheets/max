@@ -82,7 +82,12 @@ class TaskAutoSurvey : public Task {
     Point previous_start;
     Point previous_end;
 
+    /* the turn and the square of the last move ordered */
+    int32_t last_move_turn{-1};
+    Point last_move_from;
+
     void ResetSearchState();
+    void SetOut();
     void OrderMove();
     void OrderMoveTo(Point site);
     void ReleaseLane();

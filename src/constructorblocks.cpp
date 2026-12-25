@@ -175,6 +175,28 @@ UnitInfo* ConstructorBlocks_GetWaitingBuilder(int32_t grid_x, int32_t grid_y, ui
     return nullptr;
 }
 
+std::vector<Point> ConstructorBlocks_GetClosedSquares(const UnitInfo* unit) {
+    std::vector<Point> squares;
+
+    for (UnitInfo* const builder : ConstructorBlocks_BlockChildren()) {
+        if (builder == unit || !ConstructorBlocks_IsWaitingInBlock(builder) || !builder->IsVisibleToTeam(unit->team)) {
+            continue;
+        }
+
+        const UnitInfo* const block = builder->GetParent();
+
+        for (int32_t x = block->grid_x; x <= block->grid_x + 1; ++x) {
+            for (int32_t y = block->grid_y; y <= block->grid_y + 1; ++y) {
+                if (ConstructorBlocks_GetWaitingBuilder(x, y) == builder) {
+                    squares.emplace_back(x, y);
+                }
+            }
+        }
+    }
+
+    return squares;
+}
+
 bool ConstructorBlocks_CanLeaveTo(UnitInfo* builder, int32_t grid_x, int32_t grid_y) {
     if (!ConstructorBlocks_IsWaitingInBlock(builder)) {
         return false;

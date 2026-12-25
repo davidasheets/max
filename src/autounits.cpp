@@ -695,7 +695,8 @@ int32_t AutoUnits_GetRefillDistance(UnitInfo* unit) {
     return best;
 }
 
-bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, ResourceID access_type, const char* label) {
+bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, ResourceID access_type, const char* label,
+                                 const std::function<bool(Point)>& order_move) {
     if (blocked_turn == GameManager_TurnCounter) {
         return false;
     }
@@ -827,15 +828,14 @@ bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, Resource
                 AILOG(log, "{}: the complex at [{},{}] is skipped, enemy fire reaches it.", label,
                       best_building->grid_x + 1, best_building->grid_y + 1);
 
-            } else if (unit->speed > 0) {
-                unit->move_to_grid_x = best.x;
-                unit->move_to_grid_y = best.y;
-
-                UnitsManager_SetNewOrder(unit, ORDER_MOVE, ORDER_STATE_INIT);
-
+            } else if (unit->speed > 0 && order_move(best)) {
                 AILOG(log, "{}: drive to the complex for material.", label);
 
                 return true;
+
+            } else if (unit->speed > 0) {
+                AILOG(log, "{}: the way to the complex at [{},{}] is blocked.", label, best_building->grid_x + 1,
+                      best_building->grid_y + 1);
             }
         }
     }

@@ -313,6 +313,12 @@ different ways with the same build, depending on the load of the PC. Three cause
 All of them (and the check of the attack history) now read `TickTimer_GetGameTime()`: real time in a normal game, in autoplay the
 ticks played at 24 per second. **New waits that decide something in the game must use it, never `SDL_GetTicks()`.**
 
+AI version 55 adds two that a search of the whole code for clock calls found: the 15 seconds a unit on sentry may keep a
+turn from ending (`SentryFire_IsPending`), and the 10 ms a rule or victory script may run (`src/scripter.cpp`; a test game has no
+limit there). What still reads the real clock is the screen, sound, menus, mouse, network, log texts, measured run times,
+the pace of a normal game (tick length, thinking time, turn timer: autoplay counts ticks or checks there) and random
+seeds (autoplay sets its own).
+
 Checked: the 280 duels of Test Plan 25 finish and none reaches the limit of a wait; two duels and four helper games are the same alone
 and seven times each with 42 games at once; results of games with a human team are not comparable with those before
 version 54.

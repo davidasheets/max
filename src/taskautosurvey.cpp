@@ -81,6 +81,13 @@ void TaskAutoSurvey::ResetSearchState() {
     penalty_decided = false;
 }
 
+void TaskAutoSurvey::SetOut() {
+    last_move_turn = GameManager_TurnCounter;
+    last_move_from = Point(unit->grid_x, unit->grid_y);
+
+    UnitsManager_SetNewOrder(&*unit, ORDER_MOVE, ORDER_STATE_INIT);
+}
+
 /* orders the move to the destination found and claims it for the coordination of surveyors */
 void TaskAutoSurvey::OrderMove() {
     if (SurveyCoordination_IsOn(m_team) && (best_penalty > 0 || penalty_decided)) {
@@ -107,7 +114,7 @@ void TaskAutoSurvey::OrderMove() {
     radius = 0;
     ResetSearchState();
 
-    UnitsManager_SetNewOrder(&*unit, ORDER_MOVE, ORDER_STATE_INIT);
+    SetOut();
 }
 
 /* orders the move to a square of a lane: the squares were checked for enemy fire when the lane was planned */
@@ -115,7 +122,7 @@ void TaskAutoSurvey::OrderMoveTo(Point site) {
     unit->move_to_grid_x = site.x;
     unit->move_to_grid_y = site.y;
 
-    UnitsManager_SetNewOrder(&*unit, ORDER_MOVE, ORDER_STATE_INIT);
+    SetOut();
 }
 
 void TaskAutoSurvey::ReleaseLane() {
@@ -380,6 +387,14 @@ bool TaskAutoSurvey::Execute(UnitInfo& unit_) {
 
         /* the unit moves at the end of the turn (item 78): it stays where it is until the player ends the turn */
         if (!AutoUnits_MayPickJob(&*unit)) {
+            return false;
+        }
+
+        /* the team has ended its turn and the move from this square led nowhere: the end of the turn would wait for ever
+         * for a surveyor that sets out again and again (item 314), it goes on next turn
+         */
+        if (UnitsManager_TeamInfo[m_team].finished_turn && last_move_turn == GameManager_TurnCounter &&
+            last_move_from == Point(unit->grid_x, unit->grid_y)) {
             return false;
         }
 

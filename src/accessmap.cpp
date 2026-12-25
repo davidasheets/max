@@ -30,6 +30,7 @@
 #include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "autohistory.hpp"
+#include "constructorblocks.hpp"
 #include "enums.hpp"
 #include "resource_manager.hpp"
 #include "unitinfo.hpp"
@@ -492,6 +493,11 @@ void AccessMap::Init(UnitInfo* unit, uint8_t flags, int32_t caution_level, bool 
         ProcessMobileUnits(&UnitsManager_MobileLandSeaUnits, unit, flags);
         ProcessMobileUnits(&UnitsManager_MobileAirUnits, unit, flags);
         ProcessStationaryUnits(unit);
+
+        /* units may not enter a finished block that its constructor still waits in, a way through it leads nowhere */
+        for (const Point& square : ConstructorBlocks_GetClosedSquares(unit)) {
+            m_data[static_cast<size_t>(square.x) * m_size.y + square.y] = 0;
+        }
     }
 
     if (caution_level > 0) {

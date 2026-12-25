@@ -23,6 +23,7 @@
 #define AUTOUNITS_HPP
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -119,9 +120,12 @@ bool AutoUnits_AbandonJobInDanger(UnitInfo* unit);
  * reach, as the player's fill button does: the unit drives there or transfers right away. The complex search of
  * \p blocked_turn is skipped for the turn it was set in, so an unreachable supply is looked for again next turn.
  * \p access_type is the unit class the reachable squares are searched for, \p label names the unit in the ai log.
+ * \p order_move orders the drive and returns false for a move that led nowhere before (item 314: without that check a
+ * unit whose way was blocked got the same drive again and again and the turn never ended).
  * True if a transfer or a drive to a complex was ordered.
  */
-bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, ResourceID access_type, const char* label);
+bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, ResourceID access_type, const char* label,
+                                 const std::function<bool(Point)>& order_move);
 
 /* The approximate distance (Access_GetApproximateDistance) from \p unit to the nearest building of a complex of its team
  * that has material to give, as AutoUnits_RefillFromComplex looks for them; -1 if there is none (item 284 follow-up:

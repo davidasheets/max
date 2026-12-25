@@ -575,6 +575,10 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   a turn is not blocked forever.
 - *(also fixed upstream: defect 337)* A finished factory unit stranded in its factory is brought out before the factory builds again (the assertion
   `unit->storage > 0`).
+- A turn could never end when an own constructor waited in the finished 2x2 road, bridge or platform block on the way of
+  a repair unit or supply truck on auto that drove to a complex for material: the way was planned through the block, which
+  no unit may enter, and the unit set out again and again. Ways now go round such a block for all units, and the drive for
+  material and auto surveyors no longer repeat a move that led nowhere after the turn has ended (#314).
 - The game stood still for 10 seconds when an infiltrator disabled a builder that was still on its finished 2x2 site, or
   that another infiltrator had just disabled: it waited for the builder to stop, which it never did (#313).
 - Three ways a computer turn could never end, found in random AI test games: an infiltrator destroyed while it

@@ -37,6 +37,7 @@
 #include "resource_manager.hpp"
 #include "sentrytargets.hpp"
 #include "settings.hpp"
+#include "ticktimer.hpp"
 #include "unitinfo.hpp"
 #include "units_manager.hpp"
 
@@ -506,7 +507,7 @@ bool SentryFire_IsPending(const UnitInfo& unit) {
         return false;
     }
 
-    const uint64_t now = SDL_GetTicks();
+    const uint64_t now = TickTimer_GetGameTime();
 
     /* item 236: while another unit's shot, missile flight, or reaction is in progress, this unit is only waiting its
      * turn in the queue rather than stalled; refresh its timestamp so long missile volleys never time out later turrets.

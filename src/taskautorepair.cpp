@@ -727,7 +727,8 @@ bool TaskAutoRepair::PickJob(bool& material_needed) {
 
 /* takes raw material from the nearest complex of the team that has some, as the player's fill button does */
 bool TaskAutoRepair::Refill() {
-    return AutoUnits_RefillFromComplex(&*unit, blocked_turn, REPAIR, "Auto repair");
+    return AutoUnits_RefillFromComplex(&*unit, blocked_turn, REPAIR, "Auto repair",
+                                       [this](Point destination) { return OrderMove(destination); });
 }
 
 bool TaskAutoRepair::Execute(UnitInfo& unit_) {

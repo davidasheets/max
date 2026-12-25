@@ -27,6 +27,7 @@
 
 #include "lua.hpp"
 #include "resource_manager.hpp"
+#include "ticktimer.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
 
@@ -1175,7 +1176,7 @@ static bool CallLoadedFunction(Context* const context, const ScriptParameters& a
 
     ScriptArgsToLuaValues(context->m_lua, args);
 
-    context->m_timestamp = SDL_GetTicks();
+    context->m_timestamp = TickTimer_GetGameTime();
 
     if (lua_pcall(context->m_lua, args.size(), results.size(), 0) != LUA_OK) {
         if (error) {
@@ -1278,7 +1279,8 @@ bool CallFunction(void* const handle, const char* const name, const ScriptParame
 
 static void TimoutHook(lua_State* lua, lua_Debug* ar) {
     Context* const context = *static_cast<Context**>(lua_getextraspace(lua));
-    const auto timestamp = SDL_GetTicks();
+    /* a test game has no time limit: a script cut off by a busy PC would change the game */
+    const auto timestamp = TickTimer_GetGameTime();
 
     SDL_assert(context and context->m_lua == lua);
 

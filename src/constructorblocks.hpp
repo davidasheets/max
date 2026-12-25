@@ -24,8 +24,10 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include "enums.hpp"
+#include "point.hpp"
 #include "resourcetable.hpp"
 
 class UnitInfo;
@@ -69,6 +71,11 @@ constexpr int32_t CONSTRUCTORBLOCKS_SQUARES{4};
  */
 [[nodiscard]] UnitInfo* ConstructorBlocks_GetWaitingBuilder(int32_t grid_x, int32_t grid_y,
                                                             uint16_t team = PLAYER_TEAM_MAX);
+
+/* The squares of the blocks that a constructor waits in, as far as \p unit knows them: closed to all but the waiting
+ * constructor itself (item 314: the route planner has to close the same squares as Access_IsAccessible).
+ */
+[[nodiscard]] std::vector<Point> ConstructorBlocks_GetClosedSquares(const UnitInfo* unit);
 
 /* Item 195: the units whose parent is a road, bridge or water platform, the only ones that can wait in a block, are
  * kept in a short list, so the look-ups of ConstructorBlocks_GetWaitingBuilder (on every square of a path search or
