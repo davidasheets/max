@@ -124,7 +124,7 @@ the end of the plan report also counts part e and `Careful`, so parts a to d wit
 | Rich, 250 gold | +0.238 (+4.9) |
 
 1. **Rule 1 is met:** the opening becomes Builder's default.
-2. **Rule 2 is met:** against scout hordes more teams survive than before, not fewer.
+2. **Rule 2 is met:** against scout hordes more teams survive than before, not fewer. (Weaker than it looks, see the correction below.)
 3. Rule 3 is not needed, `Careful` passes too but gains less.
 4. **Rule 4 is met:** it helps with all four kinds of resources and gold.
 
@@ -138,6 +138,11 @@ Against Auto, Vanguard and Apex (384 games, same seat with and without the openi
 
 At the end it has 42 % more constructors and loses 26 % fewer mines. Against scout hordes cover came first in 37 of the 120 turns,
 elsewhere in 12 to 18 of 200. Builders lost are the same as before.
+
+**Correction (2026-12-25):** part e was not only scout hordes. The game allows that strategy on three of the eight maps
+(ELIM144_GREEN_1, GREEN_2 and DESERT_1); on the other five the opponents fell back to Auto. With the real scout hordes alone (48 pairs) the
+opening has rel +0.130 (`z` +1.0) and alive +8.3 % (`z` +1.0): no sign of harm, so rule 2 still holds, but no proof of a gain either. Parts a to
+d are not touched, the default stays. Part c of Test Plan 35 (`docs/plans/ai-range.md`) repeats the test on the three maps.
 
 Creeper starts from Builder's base, so it gets the opening too. In 64 pairs of short test games it was stronger with it (rel +0.174,
 z 2.7).

@@ -1,0 +1,67 @@
+{
+  "name": "p35_b_auto_islands",
+  "_note": "The same on the original island and mixed maps",
+  "turns": 200,
+  "maps": [
+    "CRATER_2",
+    "CRATER_3",
+    "DESERT_2",
+    "DESERT_5",
+    "GREEN_2",
+    "GREEN_4",
+    "GREEN_5",
+    "SNOW_2",
+    "SNOW_3",
+    "SNOW_5",
+    "DESERT_1",
+    "DESERT_4"
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "variants": {
+    "std_150": {
+      "raw_resource": 1,
+      "fuel_resource": 1,
+      "gold_resource": 1,
+      "start_gold": 150,
+      "seeds": [
+        1077
+      ]
+    },
+    "rich_250": {
+      "raw_resource": 2,
+      "fuel_resource": 2,
+      "gold_resource": 2,
+      "start_gold": 250,
+      "seeds": [
+        1078
+      ]
+    }
+  },
+  "game": {
+    "opponent": "expert",
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "elimination",
+    "victory_limit": 400,
+    "timeout": 3600
+  },
+  "reference": "Without",
+  "arms": {
+    "Before": {
+      "economy": "Balanced",
+      "switches": {
+        "smart_strategy": 4
+      }
+    },
+    "Without": {
+      "economy": "Balanced",
+      "switches": {
+        "smart_strategy": 4
+      }
+    },
+    "WithCreeper": {
+      "economy": "Balanced"
+    }
+  }
+}

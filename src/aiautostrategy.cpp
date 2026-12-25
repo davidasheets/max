@@ -181,6 +181,27 @@ uint16_t AiAutoStrategy_GetWeight(AiMapKind kind, int32_t strategy, bool map_all
     return 0;
 }
 
+uint16_t AiAutoStrategy_GetCreeperWeight(AiMapKind kind, int32_t map_squares, int32_t victory_type) {
+    /* one Creeper against three Auto teams, assets with 1.00 as an average team (docs/plans/ai-range.md): elimination
+     * on continents of 144x144 1.39, of 112x112 0.91 with fewer survivors, on islands 1.28, on mixed maps 1.20; in
+     * games for points only 0.42 of an even share of the points
+     */
+    static constexpr int32_t LARGE_MAP{128 * 128};
+
+    if (victory_type != VICTORY_TYPE_ELIMINATION) {
+        return 0;
+    }
+
+    switch (kind) {
+        case AI_MAP_KIND_CONTINENT:
+            return map_squares >= LARGE_MAP ? 15 : 0;
+        case AI_MAP_KIND_MIXED:
+            return 12;
+        default:
+            return 10;
+    }
+}
+
 static int32_t AiAutoStrategy_ContinentWeight(int32_t raw, int32_t strategy) {
     switch (raw) {
         case 0: /* poor */

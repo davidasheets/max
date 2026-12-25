@@ -385,6 +385,49 @@ Where the gain comes from:
 reported back and released the scout just picked (`TaskTowerChain::SendScout()`). Its jobs now end before the chain keeps it. 24 other
 Creeper games of the plan and 20 reference games stay identical, so the AI version stays 57.
 
+### The Creeper in Auto and Evolved Auto (2026-12-25, AI version 58, item 320)
+
+All plans so far played elimination games on large continents (144x144). Before Auto got the Creeper, 288 trial games of 150 turns
+tried the rest: one Creeper against three Autos, on the original 112x112 maps, half standard with 150 gold, half rich with 250.
+1.00 is an average team, `z` against 1.00:
+
+| Games | Number | rel | Creeper alive | Autos alive |
+|---|---:|---:|---:|---:|
+| Elimination, continents 144x144 (Test Plan 34, 200 turns) | 128 | 1.39 | 81 % | |
+| Elimination, continents 112x112 | 96 | 0.91 (-1.2) | 77 % | 89 % |
+| Elimination, islands | 80 | 1.28 (+5.5) | 96 % | 96 % |
+| Elimination, mixed maps (only two) | 16 | 1.20 (+3.3) | 88 % | 88 % |
+| For points, continents 112x112 | 96 | 0.99 (-0.1) | 75 % | 91 % |
+
+In the games for points it had only 0.42 of an even share of the points and won 11 % of them (even: 25 %).
+
+So **Auto picks it only in elimination games, and on continents only when the map has at least 128x128 squares**
+(`AiAutoStrategy_GetCreeperWeight()`): weight 15 on large continents, 12 on mixed maps, 10 on islands. That is about two teams in seven
+while no other team plays it, a third of that once one does. **Evolved Auto** picks one of five now, in every kind of game, as it
+always did with Builder. The test switch `smart_strategy=4` is Auto without the Creeper: with it 17 of 20 reference games play as in version
+57, the other three have teams that fell back to Auto without the switch.
+
+In 128 trial games Auto took the Creeper in 6 of 32 seats on large continents, in 11 of 16 on islands (four maps, one seed), and never on
+small continents or in games for points.
+
+### Test Plan 35: Auto with the Creeper
+
+`tools/aitest/run_plan.sh tools/aitest/specs/plan35`
+
+896 games, AI version 58, elimination, new seeds (1069 to 1086):
+
+| Part | Games | Turns | Question |
+|---|---:|---:|---|
+| a | 512 | 200 | Auto with the Creeper and without, same seat against three Autos without, large continents |
+| b | 192 | 200 | the same on the original island and mixed maps |
+| c | 192 | 120 | Builder with and without its opening against three real scout hordes (see the correction in `docs/plans/ai-opening.md`) |
+
+Rules, set beforehand, read from the paired tables of each part:
+
+1. Auto **keeps the Creeper** on a kind of map (a: large continents, b: islands and mixed) when `z` is above -2 in rel and in alive there.
+   Otherwise its weight there goes to 0. The gain itself will be hard to see: only about one Auto in five plays the Creeper.
+2. The opening **stays Builder's default** when `z` in alive is above -2 in part c. Otherwise the cover rule is worked on first.
+
 ### Vision before towers (David, 2026-12-24)
 
 The computer player must not start a tower in danger that it cannot see. Today nothing prevents that:

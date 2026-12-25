@@ -367,6 +367,8 @@ Each arm is the entry of one team:
 - **`strategy`:** 0 random, 1 defensive, 2 missiles, 3 air, 4 sea, 5 scout horde, 6 tank horde, 7 fast attack,
   8 combined arms, 9 espionage, 10 fortress, 11 evolved auto, 12 vanguard, 13 apex, 14 sovereign, 15 builder, 16 creeper. A
   strategy number alone plays without the settings of the shipped strategies; use `profile` for those.
+  A strategy the map does not allow falls back to Auto (the log says "cannot play strategy"): scout horde goes only on
+  GREEN_1, GREEN_2 and DESERT_1 of the ELIM144 maps.
 - **`profile`:** `vanguard`, `apex`, `sovereign`, `builder` or `creeper`: the shipped strategy as the game plays it, with its
   strategy number, economy and research values, game phases and (Apex, Sovereign) its Commander policy. The other keys
   of the entry go over the profile: an `economy` object without `preset` and `research` change single values,
@@ -426,7 +428,7 @@ Each arm is the entry of one team:
 - **`switches`:** experiment switches of `src/autoplay.hpp` (the comments there give each default): `no_end_estimate`,
   `reserve`, `constructor_cap`, `idle_ok`, `storage_cap`, `survey_ring`, `mine_reach`, `factory_per_mines`,
   `heavy_plant`, `builder_stock`, `smart_strategy` (0 map-kind weights, 1 fixed rule, 2 original scores, 3 item 295
-  richness/start-gold/victory weights), `counter_build`, `expand_mines`, `survey_per_mines`, `mines_first`,
+  richness/start-gold/victory weights, 4 as 0 without the Creeper), `counter_build`, `expand_mines`, `survey_per_mines`, `mines_first`,
   `land_mines`, `expand_queue`, `expand_low`, `builder_turns`, `stock_factories`, `fast_build`,
   `surplus_turns` (default 10 for the Builder strategy, 0 for the others),
   `early_units`, `tower_upgrades`, `adaptive_counter` (1 Set P), `adaptive_upgrades` (1 Set P),

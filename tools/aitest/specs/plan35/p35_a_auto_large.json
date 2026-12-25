@@ -1,0 +1,85 @@
+{
+  "name": "p35_a_auto_large",
+  "_note": "Auto that may pick the Creeper (item 320) and Auto that may not, in the same seat against three Autos that may not, large continents",
+  "turns": 200,
+  "maps": [
+    "ELIM144_GREEN_1.WRL",
+    "ELIM144_GREEN_2.WRL",
+    "ELIM144_DESERT_1.WRL",
+    "ELIM144_DESERT_2.WRL",
+    "ELIM144_CRATER_1.WRL",
+    "ELIM144_CRATER_2.WRL",
+    "ELIM144_SNOW_1.WRL",
+    "ELIM144_SNOW_2.WRL"
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "variants": {
+    "std_150": {
+      "raw_resource": 1,
+      "fuel_resource": 1,
+      "gold_resource": 1,
+      "start_gold": 150,
+      "seeds": [
+        1069,
+        1070
+      ]
+    },
+    "std_250": {
+      "raw_resource": 1,
+      "fuel_resource": 1,
+      "gold_resource": 1,
+      "start_gold": 250,
+      "seeds": [
+        1071,
+        1072
+      ]
+    },
+    "rich_150": {
+      "raw_resource": 2,
+      "fuel_resource": 2,
+      "gold_resource": 2,
+      "start_gold": 150,
+      "seeds": [
+        1073,
+        1074
+      ]
+    },
+    "rich_250": {
+      "raw_resource": 2,
+      "fuel_resource": 2,
+      "gold_resource": 2,
+      "start_gold": 250,
+      "seeds": [
+        1075,
+        1076
+      ]
+    }
+  },
+  "game": {
+    "opponent": "expert",
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "elimination",
+    "victory_limit": 400,
+    "timeout": 3600
+  },
+  "reference": "Without",
+  "arms": {
+    "Before": {
+      "economy": "Balanced",
+      "switches": {
+        "smart_strategy": 4
+      }
+    },
+    "Without": {
+      "economy": "Balanced",
+      "switches": {
+        "smart_strategy": 4
+      }
+    },
+    "WithCreeper": {
+      "economy": "Balanced"
+    }
+  }
+}

@@ -58,6 +58,11 @@ const char* AiAutoStrategy_GetMapKindName(AiMapKind kind);
  */
 uint16_t AiAutoStrategy_GetWeight(AiMapKind kind, int32_t strategy, bool map_allows);
 
+/* the weight of the Creeper (item 320), about two teams in seven while no other team plays it: only in elimination
+ * games, and on a continent only when the map has at least 128x128 squares; map_squares is width x height
+ */
+uint16_t AiAutoStrategy_GetCreeperWeight(AiMapKind kind, int32_t map_squares, int32_t victory_type);
+
 struct AiAutoStrategyContext {
     int32_t raw_resource{1};  /* 0 poor, 1 standard, 2 rich */
     int32_t start_gold{150};  /* 150 normal, 250 too much */

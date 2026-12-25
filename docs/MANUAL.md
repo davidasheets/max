@@ -2042,20 +2042,21 @@ The evolved strategies Vanguard, Apex and Sovereign come from the AI evolution a
 Mine cover, Artillery turrets, Give up repairs, Attack margin 150, Attack gathering 100), research weights (Attack 225,
 Scan 275, Cost 25) and economy phases (early until turn 35, mid until turn 75). Apex and Sovereign also steer
 economy, research and production every few turns with a built-in trained commander network. Evolved Auto picks one of
-the three (or Builder) when the game starts. [ai-presets.md](ai-presets.md) compares the four in detail.
+the three, Builder or Creeper when the game starts. [ai-presets.md](ai-presets.md) compares the four in detail.
 
 The Creeper builds up like Builder and then pushes a chain of towers toward the nearest enemy mine it knows (without one, the nearest enemy building). Each new missile
 turret stands just inside the reach of an older one, gets a radar, a gun turret and (once enemy aircraft were seen) an
 anti-air turret beside it, and is connected to the base with connectors, so that it can be upgraded. Up to four engineers
 build these towers at the same time, at up to x4, so that they soon cover each other. The chain only goes
 where the ground is in view and out of reach of known enemies, and stops when the material is short. It needs a way
-over land; without one the Creeper plays like Builder. Auto and Evolved Auto do not pick it.
+over land; without one the Creeper plays like Builder. It is good at elimination and bad at games for points.
 
 A computer player left on Auto (from level Average up) picks its strategy by the kind of map: the share of all land in
 the largest land mass makes the map a continent map (65% or more), an island map (45% or less) or a mixed map, and the
 team picks at random among the strategies that did best on that kind of map in the AI tests: on continent maps Combined
 arms, Fast attack, Missiles, Vanguard or Apex, on island maps Vanguard, Air, Apex or Fortress,
-on mixed maps a blend of both. A strategy that another computer player already plays is a third as likely. The game
+on mixed maps a blend of both. In games with Elimination as the victory condition the Creeper is one of them too, except on
+continent maps under 128 x 128 squares. A strategy that another computer player already plays is a third as likely. The game
 log names the map kind ("Auto, map kind continent"). Clueless and Apprentice computer players keep the original choice
 by map scores. A strategy you choose for a team is always played as before, unless the map rules it out.
 

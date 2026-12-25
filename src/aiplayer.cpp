@@ -84,6 +84,14 @@
 AiPlayer AiPlayer_Teams[PLAYER_TEAM_MAX - 1];
 std::unique_ptr<TerrainDistanceField> AiPlayer_TerrainDistanceField;
 
+/* the strategy that a team on "Evolved Auto" plays */
+static int32_t AiPlayer_PickEvolvedStrategy() {
+    static constexpr uint8_t kEvolved[] = {AI_STRATEGY_VANGUARD, AI_STRATEGY_APEX, AI_STRATEGY_SOVEREIGN,
+                                           AI_STRATEGY_BUILDER, AI_STRATEGY_CREEPER};
+
+    return kEvolved[Randomizer_Generate(static_cast<int32_t>(std::size(kEvolved)))];
+}
+
 void AiPlayer::AddBuilding(UnitInfo* unit) { FindManager(Point(unit->grid_x, unit->grid_y))->AddUnit(*unit); }
 
 void AiPlayer::RebuildWeightTable(WeightTable& table, ResourceID unit_type, int32_t factor) {
@@ -2064,9 +2072,7 @@ void AiPlayer::SetStrategy(int32_t new_strategy) {
     new_strategy = std::clamp(new_strategy, static_cast<int32_t>(AI_STRATEGY_RANDOM), AI_STRATEGY_MAX - 1);
 
     if (new_strategy == AI_STRATEGY_EVOLVED_RANDOM) {
-        static constexpr uint8_t kEvolved[] = {AI_STRATEGY_VANGUARD, AI_STRATEGY_APEX, AI_STRATEGY_SOVEREIGN,
-                                               AI_STRATEGY_BUILDER};
-        new_strategy = kEvolved[Randomizer_Generate(static_cast<int32_t>(std::size(kEvolved)))];
+        new_strategy = AiPlayer_PickEvolvedStrategy();
     }
 
     if (new_strategy == strategy || (new_strategy == AI_STRATEGY_RANDOM && !need_init)) {
@@ -4574,12 +4580,8 @@ bool AiPlayer::SelectStrategy() {
     }
 
     if (strategy == AI_STRATEGY_EVOLVED_RANDOM) {
-        static constexpr uint8_t kEvolved[] = {AI_STRATEGY_VANGUARD, AI_STRATEGY_APEX, AI_STRATEGY_SOVEREIGN,
-                                               AI_STRATEGY_BUILDER};
-        static constexpr const char* kEvolvedNames[] = {"Vanguard", "Apex", "Sovereign", "Builder"};
-        const uint32_t pick = Randomizer_Generate(static_cast<int32_t>(std::size(kEvolved)));
-        strategy = kEvolved[pick];
-        SDL_Log("AI: team %i Evolved Auto chose %s.", player_team, kEvolvedNames[pick]);
+        strategy = AiPlayer_PickEvolvedStrategy();
+        SDL_Log("AI: team %i Evolved Auto chose strategy %i.", player_team, strategy);
     }
 
     /* every strategy: an evolved one sets its profile, any other clears the policy and phases a team of an earlier game
@@ -4590,12 +4592,12 @@ bool AiPlayer::SelectStrategy() {
     }
 
     /* "smart_strategy" test switch: 0 the map-kind weights of item 193, 1 the earlier fixed rule, 2 the original map
-     * scores
+     * scores, 3 the weights of item 295, 4 as 0 without the Creeper (item 320)
      */
     const int32_t smart_strategy = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_SMART_STRATEGY, 0);
     bool map_kind_weights = false;
 
-    if (strategy == AI_STRATEGY_RANDOM && (smart_strategy == 0 || smart_strategy == 3) &&
+    if (strategy == AI_STRATEGY_RANDOM && (smart_strategy == 0 || smart_strategy >= 3) &&
         opponent_class >= OPPONENT_TYPE_AVERAGE) {
         std::vector<bool> passable(static_cast<size_t>(ResourceManager_MapSize.x * ResourceManager_MapSize.y), false);
 
@@ -4634,6 +4636,11 @@ bool AiPlayer::SelectStrategy() {
                 strategy_scores[i] = AiAutoStrategy_GetWeight(map_kind, i, strategy_scores[i] > 0 ||
                                                                                i == AI_STRATEGY_FORTRESS ||
                                                                                AiCommander_IsEvolvedStrategy(i));
+            }
+
+            if (smart_strategy != 4) {
+                strategy_scores[AI_STRATEGY_CREEPER] = AiAutoStrategy_GetCreeperWeight(
+                    map_kind, ResourceManager_MapSize.x * ResourceManager_MapSize.y, ini_setting_victory_type);
             }
 
             map_kind_weights = true;

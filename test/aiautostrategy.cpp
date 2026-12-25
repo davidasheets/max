@@ -125,6 +125,22 @@ TEST(AiAutoStrategy, RuledOutStrategiesHaveNoWeight) {
     EXPECT_GT(AiAutoStrategy_GetWeight(AI_MAP_KIND_ISLANDS, AI_STRATEGY_FORTRESS, true), 0);
 }
 
+TEST(AiAutoStrategy, CreeperOnlyInEliminationAndNotOnSmallContinents) {
+    constexpr int32_t small_map{112 * 112};
+    constexpr int32_t large_map{144 * 144};
+
+    for (const AiMapKind kind : {AI_MAP_KIND_CONTINENT, AI_MAP_KIND_MIXED, AI_MAP_KIND_ISLANDS}) {
+        EXPECT_EQ(AiAutoStrategy_GetCreeperWeight(kind, large_map, VICTORY_TYPE_DURATION), 0);
+        EXPECT_EQ(AiAutoStrategy_GetCreeperWeight(kind, large_map, VICTORY_TYPE_SCORE), 0);
+        EXPECT_GT(AiAutoStrategy_GetCreeperWeight(kind, large_map, VICTORY_TYPE_ELIMINATION), 0);
+    }
+
+    EXPECT_EQ(AiAutoStrategy_GetCreeperWeight(AI_MAP_KIND_CONTINENT, small_map, VICTORY_TYPE_ELIMINATION), 0);
+    EXPECT_GT(AiAutoStrategy_GetCreeperWeight(AI_MAP_KIND_CONTINENT, 128 * 128, VICTORY_TYPE_ELIMINATION), 0);
+    EXPECT_GT(AiAutoStrategy_GetCreeperWeight(AI_MAP_KIND_MIXED, small_map, VICTORY_TYPE_ELIMINATION), 0);
+    EXPECT_GT(AiAutoStrategy_GetCreeperWeight(AI_MAP_KIND_ISLANDS, small_map, VICTORY_TYPE_ELIMINATION), 0);
+}
+
 TEST(AiAutoStrategy, RichnessShiftsContinentFavorites) {
     const AiAutoStrategyContext poor{0, 150, VICTORY_TYPE_DURATION};
     const AiAutoStrategyContext std_ctx{1, 150, VICTORY_TYPE_DURATION};

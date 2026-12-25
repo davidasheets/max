@@ -478,9 +478,10 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   - **Creeper** (#311, first version): Builder that also pushes a chain of towers toward the nearest enemy mine it knows. Each
     missile turret stands just inside the reach of an older one, gets a radar, a gun turret and (once enemy aircraft were
     seen) an anti-air turret beside it, and is connected to the base, so that it can be upgraded. No tower starts where
-    the ground around it is out of view or a known enemy reaches it. Auto and Evolved Auto do not pick it.
-  - Evolved Auto picks one of Vanguard, Apex, Sovereign and Builder. Auto picks Vanguard and Apex by map
-    kind (#193) and plays them with their settings; Sovereign and Builder only by choice.
+    the ground around it is out of view or a known enemy reaches it.
+  - Evolved Auto picks one of Vanguard, Apex, Sovereign, Builder and Creeper. Auto picks Vanguard and Apex by map
+    kind (#193) and plays them with their settings, and since AI version 58 the Creeper in elimination games, but not on
+    continents under 128x128 (#320); Sovereign and Builder only by choice.
 - **AI difficulty (#163):** the AI Difficulty dialog on the AI screen changes the difficulty level of the game, or of one
   computer team (or sets it back to Game), in a game being played.
   - Everything the level decides (what a computer team builds, upgrades, attacks and risks, its build speed, upgrade cost
