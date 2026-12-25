@@ -64,6 +64,7 @@
 #include "task_manager.hpp"
 #include "teamvoices.hpp"
 #include "text.hpp"
+#include "ticktimer.hpp"
 #include "unit.hpp"
 #include "unitinfogroup.hpp"
 #include "units_manager.hpp"
@@ -3893,13 +3894,16 @@ int32_t UnitInfo::GetDebrisMaterialAt(UnitInfo* rubble, Point stand_square) cons
     return material;
 }
 
+/* how long to wait for a unit that may never get ready, in milliseconds of TickTimer_GetGameTime() */
+static constexpr uint64_t UnitInfo_WaitLimit{10000};
+
 void UnitInfo::SpawnNewUnit() {
     if (unit_type == BULLDOZR) {
         /* the bulldozer finishes its step first; a step that never ends must not hold up the turn for ever */
-        const uint64_t wait_start = SDL_GetTicks();
+        const uint64_t wait_start = TickTimer_GetGameTime();
 
         while (state == ORDER_STATE_IN_TRANSITION) {
-            if (SDL_GetTicks() - wait_start > 10000) {
+            if (TickTimer_GetGameTime() - wait_start >= UnitInfo_WaitLimit) {
                 SDL_Log("UnitInfo: %s did not finish its step, the clearing ends anyway.",
                         UnitState_Describe(*this).c_str());
 
@@ -5021,10 +5025,21 @@ void UnitInfo::BusyWaitOrder() {
 
     tasks_enabled = false;
 
-    const uint64_t wait_start = SDL_GetTicks();
+    const uint64_t wait_start = TickTimer_GetGameTime();
 
+    /* a builder that was about to leave its finished site is back on it with the build order and waits there, and another
+     * infiltrator may have disabled the unit meanwhile: neither gets to ORDER_AWAIT, the game stood still for the whole
+     * limit
+     */
     while (orders != ORDER_AWAIT && hits > 0 && orders != ORDER_EXPLODE && state != ORDER_STATE_DESTROY &&
-           orders != ORDER_IDLE && SDL_GetTicks() - wait_start < 10000) {
+           orders != ORDER_IDLE && orders != ORDER_DISABLE &&
+           (orders != ORDER_BUILD || state != ORDER_STATE_UNIT_READY)) {
+        if (TickTimer_GetGameTime() - wait_start >= UnitInfo_WaitLimit) {
+            SDL_Log("UnitInfo: %s did not stop in time, it is disabled anyway.", UnitState_Describe(*this).c_str());
+
+            break;
+        }
+
         GameManager_ProcessTick(false);
         MouseEvent::ProcessInput();
     }

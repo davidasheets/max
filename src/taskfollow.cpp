@@ -44,6 +44,7 @@
 #include "taskautorepair.hpp"
 #include "taskautoscout.hpp"
 #include "taskautosupply.hpp"
+#include "ticktimer.hpp"
 #include "transportermap.hpp"
 #include "unit.hpp"
 #include "unitinfo.hpp"
@@ -460,7 +461,7 @@ void TaskFollow::SetIdle() {
 
     idle_leader = target ? Follow_GetLeaderSquare(target) : Point(-1, -1);
     idle_turn = GameManager_TurnCounter;
-    idle_tick = SDL_GetTicks() + Follow_IdleDelay;
+    idle_tick = TickTimer_GetGameTime() + Follow_IdleDelay;
 }
 
 bool TaskFollow::OrderMove(Point destination, Point leader) {
@@ -548,7 +549,7 @@ bool TaskFollow::Execute(UnitInfo& unit_) {
         return false;
     }
 
-    if (!is_move_cut_short && idle_turn == GameManager_TurnCounter && SDL_GetTicks() < idle_tick &&
+    if (!is_move_cut_short && idle_turn == GameManager_TurnCounter && TickTimer_GetGameTime() < idle_tick &&
         leader_square == idle_leader) {
         return false;
     }

@@ -32,6 +32,7 @@
 #include "game_manager.hpp"
 #include "repairupgrade.hpp"
 #include "task_manager.hpp"
+#include "ticktimer.hpp"
 #include "transportermap.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
@@ -314,7 +315,7 @@ void TaskAutoScout::Stop() {
 
 void TaskAutoScout::SetIdle() {
     idle_turn = GameManager_TurnCounter;
-    idle_tick = SDL_GetTicks() + AutoScout_IdleDelay;
+    idle_tick = TickTimer_GetGameTime() + AutoScout_IdleDelay;
 }
 
 bool TaskAutoScout::OrderMove(Point destination) {
@@ -428,7 +429,7 @@ bool TaskAutoScout::Execute(UnitInfo& unit_) {
         return false;
     }
 
-    if (idle_turn == GameManager_TurnCounter && SDL_GetTicks() < idle_tick) {
+    if (idle_turn == GameManager_TurnCounter && TickTimer_GetGameTime() < idle_tick) {
         return false;
     }
 

@@ -575,6 +575,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   a turn is not blocked forever.
 - *(also fixed upstream: defect 337)* A finished factory unit stranded in its factory is brought out before the factory builds again (the assertion
   `unit->storage > 0`).
+- The game stood still for 10 seconds when an infiltrator disabled a builder that was still on its finished 2x2 site, or
+  that another infiltrator had just disabled: it waited for the builder to stop, which it never did (#313).
 - Three ways a computer turn could never end, found in random AI test games: an infiltrator destroyed while it
   disabled or captured a unit was told to wait afterwards, which stopped its explosion half way, and the end of the turn
   waited for it for ever; a bulldozer stopped by an infiltrator in the middle of clearing got its clearing order back

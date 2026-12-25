@@ -20,13 +20,13 @@
  */
 #include "enemyrange.hpp"
 
-#include <SDL3/SDL.h>
-
+#include <cstdint>
 #include <set>
 #include <vector>
 
 #include "access.hpp"
 #include "game_manager.hpp"
+#include "ticktimer.hpp"
 #include "units_manager.hpp"
 
 namespace {
@@ -96,7 +96,7 @@ void EnemyRange_ForEachUnit(Function function) {
 void EnemyRange_Refresh(uint16_t team) {
     UnitInfo* const selected = GameManager_SelectedUnit.Get();
     const uint16_t selected_id = selected ? selected->GetId() : 0xFFFF;
-    const uint64_t time = SDL_GetTicks();
+    const uint64_t time = TickTimer_GetGameTime();
 
     if (EnemyRange_State.valid && EnemyRange_State.team == team && EnemyRange_State.turn == GameManager_TurnCounter &&
         EnemyRange_State.selected_id == selected_id && time - EnemyRange_State.time < EnemyRange_CacheTime) {

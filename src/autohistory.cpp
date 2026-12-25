@@ -38,6 +38,7 @@
 #include "repairupgrade.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
+#include "ticktimer.hpp"
 #include "unitinfo.hpp"
 #include "units_manager.hpp"
 
@@ -159,7 +160,7 @@ void AutoHistory_Revalidate(uint16_t team) {
 
     check.done = true;
     check.change_counter = heat_map->GetChangeCounter();
-    check.time = SDL_GetTicks();
+    check.time = TickTimer_GetGameTime();
 }
 
 bool AutoHistory_AppliesTo(const UnitInfo* unit, int32_t attacker_type) {
@@ -317,7 +318,7 @@ void AutoHistory_Tick() {
         const AutoHistory_Check& check = AutoHistory_Checks[team];
 
         if (!check.done || check.change_counter != heat_map->GetChangeCounter() ||
-            SDL_GetTicks() - check.time >= AutoHistory_CheckTime) {
+            TickTimer_GetGameTime() - check.time >= AutoHistory_CheckTime) {
             AutoHistory_Revalidate(team);
         }
     }

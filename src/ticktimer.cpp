@@ -21,6 +21,8 @@
 
 #include "ticktimer.hpp"
 
+#include <SDL3/SDL.h>
+
 #include <algorithm>
 #include <cstring>
 
@@ -42,6 +44,8 @@ static uint64_t TickTimer_TimeBenchmarkValues[TICKTIMER_BENCHMARK_ARRAY_SIZE];
  * way, whatever the speed of the machine.
  */
 static uint32_t TickTimer_AutoplayChecks;
+static uint64_t TickTimer_Ticks;
+static constexpr uint64_t TickTimer_TicksPerSecond{24};
 static constexpr uint32_t TickTimer_AutoplayChecksPerTick{2000};
 
 bool TickTimer_HaveTimeToThink() noexcept {
@@ -134,4 +138,9 @@ uint64_t TickTimer_GetLastTimeStamp() noexcept { return TickTimer_LastTimeStamp;
 void TickTimer_SetLastTimeStamp(const uint64_t time_stamp) noexcept {
     TickTimer_LastTimeStamp = time_stamp;
     TickTimer_AutoplayChecks = 0;
+    ++TickTimer_Ticks;
+}
+
+uint64_t TickTimer_GetGameTime() noexcept {
+    return Autoplay_IsOn() ? TickTimer_Ticks * 1000 / TickTimer_TicksPerSecond : SDL_GetTicks();
 }

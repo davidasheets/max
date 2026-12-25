@@ -301,10 +301,21 @@ Checked with the build before: 24 games of 80 to 250 turns (four strategies, 4 a
 with helpers) all identical, save and load round trips and two duels identical, a debug build game with its assertions, a run with
 `MAX_VERIFY_CACHES=1`, and an AddressSanitizer run without a finding.
 
-**A test game that depends on the clock (item 313).** The duel `p25_a_duel_g123_s3_still_off` ends in three different ways, with the
-old build too: 7, 7 and 2 of 16 runs at once. `UnitInfo::BusyWaitOrder()` gives a unit up after 10 *real* seconds, so
-the result depends on the load of the PC, and each such wait costs the game 10 seconds. The wait in
-`UnitInfo::SpawnNewUnit()` has the same rule. Both should count ticks in test games.
+**Test games that depended on the clock (item 313, done, AI version 54).** The duel `p25_a_duel_g123_s3_still_off` ended in three
+different ways with the same build, depending on the load of the PC. Three causes:
+
+- `UnitInfo::BusyWaitOrder()` waits for a builder that an infiltrator disables to stop, at most 10 real seconds. A builder still on
+  its finished 2x2 site, or one that another infiltrator had disabled meanwhile, never "stops", so every such wait ran to
+  the limit. In a normal game the game stood still for 10 seconds. It now ends at once in both cases.
+- The helpers of human teams (auto repair, supply, bulldozer, scout, follow) look for work again after 500 real ms.
+- The cache of the squares in enemy fire, by which the helpers steer, is renewed after 250 real ms.
+
+All of them (and the check of the attack history) now read `TickTimer_GetGameTime()`: real time in a normal game, in autoplay the
+ticks played at 24 per second. **New waits that decide something in the game must use it, never `SDL_GetTicks()`.**
+
+Checked: the 280 duels of Test Plan 25 finish and none reaches the limit of a wait; two duels and four helper games are the same alone
+and seven times each with 42 games at once; results of games with a human team are not comparable with those before
+version 54.
 
 ### Tried and not worth it
 

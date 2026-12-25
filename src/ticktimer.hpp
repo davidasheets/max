@@ -35,5 +35,10 @@ void TickTimer_UpdateTimeLimit() noexcept;
 [[nodiscard]] uint64_t TickTimer_GetElapsedTime() noexcept;
 [[nodiscard]] uint64_t TickTimer_GetLastTimeStamp() noexcept;
 void TickTimer_SetLastTimeStamp(const uint64_t time_stamp) noexcept;
+/* The clock in milliseconds for waits that decide something in the game (item 313). Autoplay does not run by the clock:
+ * there it is the time a normal game takes for the ticks played so far (24 per second), so that a test game ends the same
+ * way whatever the speed of the machine.
+ */
+[[nodiscard]] uint64_t TickTimer_GetGameTime() noexcept;
 
 #endif /* TICKTIMER_HPP */

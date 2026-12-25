@@ -35,6 +35,7 @@
 #include "game_manager.hpp"
 #include "repairupgrade.hpp"
 #include "task_manager.hpp"
+#include "ticktimer.hpp"
 #include "transportermap.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
@@ -339,7 +340,7 @@ void TaskAutoBulldozer::Stop() {
 
 void TaskAutoBulldozer::SetIdle() {
     idle_turn = GameManager_TurnCounter;
-    idle_tick = SDL_GetTicks() + AutoBulldozer_IdleDelay;
+    idle_tick = TickTimer_GetGameTime() + AutoBulldozer_IdleDelay;
 }
 
 bool TaskAutoBulldozer::OrderMove(Point destination) {
@@ -654,7 +655,7 @@ bool TaskAutoBulldozer::Execute(UnitInfo& unit_) {
         return true;
     }
 
-    if (idle_turn == GameManager_TurnCounter && SDL_GetTicks() < idle_tick) {
+    if (idle_turn == GameManager_TurnCounter && TickTimer_GetGameTime() < idle_tick) {
         return false;
     }
 

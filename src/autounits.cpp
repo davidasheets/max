@@ -55,6 +55,7 @@
 #include "taskautorepair.hpp"
 #include "taskautoscout.hpp"
 #include "taskautosupply.hpp"
+#include "ticktimer.hpp"
 #include "transportermap.hpp"
 #include "unit.hpp"
 #include "unitinfo.hpp"
@@ -457,7 +458,7 @@ void AutoUnits_DescribeTaskState(UnitInfo* unit, const AutoUnits_TaskState& stat
     }
 
     if (state.idle_turn == GameManager_TurnCounter) {
-        const uint64_t now = SDL_GetTicks();
+        const uint64_t now = TickTimer_GetGameTime();
 
         lines.push_back(state.idle_tick > now
                             ? std::format("idle: found nothing, looks again in {} ms", state.idle_tick - now)
