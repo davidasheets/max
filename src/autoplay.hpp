@@ -165,6 +165,8 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_TOWER_CREW,
     /* the fastest speed of that crew (1, 2 or 4), as far as the load of an engineer pays for it; 0 = the usual rules */
     AUTOPLAY_SWITCH_TOWER_SPEED,
+    /* the race for victory points, a sum of PointsRaceRule (pointsrace.hpp), 0 = none (default) */
+    AUTOPLAY_SWITCH_POINTS_RACE,
     AUTOPLAY_SWITCH_COUNT
 };
 

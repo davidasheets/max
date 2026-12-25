@@ -38,6 +38,7 @@
 #include "complex.hpp"
 #include "economyreport.hpp"
 #include "game_manager.hpp"
+#include "pointsrace.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "units_manager.hpp"
@@ -825,6 +826,75 @@ struct AiEconomyPointsChase {
 };
 
 static std::array<AiEconomyPointsChase, PLAYER_TEAM_MAX> AiEconomy_PointsChases;
+
+struct AiEconomyPointsRace {
+    int32_t turn{-1};
+    int32_t need{0};
+    int32_t turns_behind{0};
+};
+
+static std::array<AiEconomyPointsRace, PLAYER_TEAM_MAX> AiEconomy_PointsRaces;
+
+int32_t AiEconomy_GetPointsRaceRules(int32_t team) {
+    if (team < PLAYER_TEAM_RED || team >= PLAYER_TEAM_ALIEN || ini_setting_victory_type == VICTORY_TYPE_ELIMINATION) {
+        return POINTSRACE_NONE;
+    }
+
+    return Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_POINTS_RACE, POINTSRACE_NONE);
+}
+
+int32_t AiEconomy_GetNeededSpheres(int32_t team) {
+    if (!(AiEconomy_GetPointsRaceRules(team) & POINTSRACE_KEEP_PACE)) {
+        return 0;
+    }
+
+    AiEconomyPointsRace& race = AiEconomy_PointsRaces[team];
+
+    if (race.turn == GameManager_TurnCounter) {
+        return race.need;
+    }
+
+    if (GameManager_TurnCounter < race.turn) {
+        /* a new game or an earlier save was loaded */
+        race.turns_behind = 0;
+    }
+
+    race.turn = GameManager_TurnCounter;
+
+    std::array<PointsRaceTeam, PLAYER_TEAM_MAX> teams{};
+    std::vector<PointsRaceTeam> rivals;
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        if ((*it).GetUnitType() == GREENHSE && (*it).GetOrder() == ORDER_POWER_ON) {
+            ++teams[(*it).team].spheres;
+        }
+    }
+
+    for (int32_t other = PLAYER_TEAM_RED; other < PLAYER_TEAM_ALIEN; ++other) {
+        const uint8_t type = UnitsManager_TeamInfo[other].team_type;
+
+        teams[other].points = UnitsManager_TeamInfo[other].team_points;
+
+        if (other != team && type != TEAM_TYPE_NONE && type != TEAM_TYPE_ELIMINATED) {
+            rivals.push_back(teams[other]);
+        }
+    }
+
+    const int32_t turns_left = PointsRace_GetTurnsLeft(ini_setting_victory_type == VICTORY_TYPE_SCORE,
+                                                       ini_setting_victory_limit, GameManager_TurnCounter,
+                                                       teams[team], rivals);
+
+    race.need = PointsRace_GetNeed(teams[team], rivals, turns_left,
+                                   (AiEconomy_GetPointsRaceRules(team) & POINTSRACE_GROWTH) != 0);
+    race.turns_behind += race.need > 0 ? 1 : 0;
+
+    return race.need;
+}
+
+int32_t AiEconomy_GetPointsRaceTurns(int32_t team) {
+    return team >= PLAYER_TEAM_RED && team < PLAYER_TEAM_ALIEN ? AiEconomy_PointsRaces[team].turns_behind : 0;
+}
 
 bool AiEconomy_IsPointsChase(int32_t team) {
     if (team < PLAYER_TEAM_RED || team >= PLAYER_TEAM_ALIEN) {

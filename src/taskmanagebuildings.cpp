@@ -41,6 +41,7 @@
 #include "game_manager.hpp"
 #include "missionmanager.hpp"
 #include "mouseevent.hpp"
+#include "pointsrace.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "sitemarker.hpp"
@@ -1560,6 +1561,16 @@ int32_t TaskManageBuildings::GetHighestGreenHouseCount(uint16_t team_) {
     return highest_greenhouse_count;
 }
 
+int32_t TaskManageBuildings::CountWaitingJobs(ResourceID unit_type) {
+    int32_t result{0};
+
+    for (auto it = tasks.Begin(), it_end = tasks.End(); it != it_end; ++it) {
+        result += (*it).GetUnitType() == unit_type && !(*it).IsActivelyBuilding() ? 1 : 0;
+    }
+
+    return result;
+}
+
 bool TaskManageBuildings::CreateBuildings(int32_t building_demand, ResourceID unit_type, uint16_t task_priority) {
     if (Builder_IsBuildable(m_team, unit_type)) {
         building_demand -= GetUnitCount(unit_type, task_priority);
@@ -1614,7 +1625,10 @@ bool TaskManageBuildings::PlanNextBuildJob() {
                  * at least 10, the stronger of that and its own values
                  */
                 const bool is_chase = AiEconomy_IsPointsChase(m_team);
-                const bool is_early = is_chase || AiEconomy_Get(m_team, AI_ECONOMY_ECOSPHERES_EARLY) != 0;
+                /* the race for victory points: the eco-spheres that the leader's points ask for */
+                const int32_t needed_spheres = AiEconomy_GetNeededSpheres(m_team);
+                const bool is_early =
+                    is_chase || needed_spheres > 0 || AiEconomy_Get(m_team, AI_ECONOMY_ECOSPHERES_EARLY) != 0;
                 const int32_t ecosphere_share = is_chase
                                                     ? std::max(10, AiEconomy_Get(m_team, AI_ECONOMY_ECOSPHERE_RATIO))
                                                     : AiEconomy_Get(m_team, AI_ECONOMY_ECOSPHERE_RATIO);
@@ -1640,6 +1654,19 @@ bool TaskManageBuildings::PlanNextBuildJob() {
                 if (eco_spheres && !GetUnitCount(GREENHSE, greenhouse_priority) &&
                     CreateBuilding(GREENHSE, this, greenhouse_priority)) {
                     return true;
+                }
+
+                if (needed_spheres > 0) {
+                    if ((AiEconomy_GetPointsRaceRules(m_team) & POINTSRACE_FIRST) &&
+                        GetUnitCount(GREENHSE, greenhouse_priority) < needed_spheres &&
+                        CountWaitingJobs(GREENHSE) < POINTSRACE_QUEUE &&
+                        CreateBuilding(GREENHSE, this, TASK_PRIORITY_BUILDING_GREENHOUSE_RACE)) {
+                        return true;
+                    }
+
+                    if (CreateBuildings(needed_spheres, GREENHSE, greenhouse_priority)) {
+                        return true;
+                    }
                 }
 
                 if (!GetUnitCount(RESEARCH, TASK_PRIORITY_BUILDING_UPGRADES) &&
@@ -3526,7 +3553,10 @@ bool TaskManageBuildings::CreateBuilding(ResourceID unit_type, Task* task, uint1
                                         Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_HEAVY_PLANT, 0) != 0 &&
                                         IsFactoryNeededForMines(unit_type);
 
-            if (builder_count * 2 + 1 > unit_count || is_queued_mine || is_plant_first) {
+            /* the race for victory points: the mines that wait for a constructor do not keep these eco-spheres out */
+            const bool is_race = unit_type == GREENHSE && task_priority == TASK_PRIORITY_BUILDING_GREENHOUSE_RACE;
+
+            if (builder_count * 2 + 1 > unit_count || is_queued_mine || is_plant_first || is_race) {
                 bool is_site_found;
 
                 if (unit_type == RADAR) {

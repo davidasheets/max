@@ -94,6 +94,8 @@ add_executable(
     ../src/towerchain.cpp
     openingrules.cpp
     ../src/openingrules.cpp
+    pointsrace.cpp
+    ../src/pointsrace.cpp
     turnrecord.cpp
     ../src/turnrecord.cpp
     gamerecordfolder.cpp

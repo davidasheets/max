@@ -35,6 +35,7 @@
 #include "complex.hpp"
 #include "economyreport.hpp"
 #include "game_manager.hpp"
+#include "pointsrace.hpp"
 #include "resource_manager.hpp"
 #include "tasktowerchain.hpp"
 #include "unitinfo.hpp"
@@ -299,18 +300,26 @@ Decision ChooseUrgent(UnitInfo* builder, ResourceID unit_type) {
     return {rate, "cover first"};
 }
 
+/* an eco-sphere of a team that is behind in the race for points (POINTSRACE_FAST) */
+bool IsRaceBuild(uint16_t team, ResourceID unit_type) {
+    return unit_type == GREENHSE && (AiEconomy_GetPointsRaceRules(team) & POINTSRACE_FAST) &&
+           AiEconomy_GetNeededSpheres(team) > 0 && !TaskManager_NeedToReserveRawMaterials(team);
+}
+
 }  // namespace
 
 int32_t AiBuildSpeed_GetLoad(UnitInfo* builder, ResourceID unit_type, int32_t demand) {
-    if (!AiOpening_IsUrgent(builder->team, unit_type)) {
+    const bool is_urgent = AiOpening_IsUrgent(builder->team, unit_type);
+
+    if (!is_urgent && !IsRaceBuild(builder->team, unit_type)) {
         return demand;
     }
 
-    /* x4 costs three times the material of x1 */
+    /* x4 costs three times the material of x1, x2 twice */
     const int32_t room = builder->GetBaseValues()->GetAttribute(ATTRIB_STORAGE);
     const int32_t spare = AiEconomy_GetComingRaw(builder->team, 0) - 10 + builder->storage;
 
-    return std::max(demand, std::min({demand * 3, room, spare}));
+    return std::max(demand, std::min({demand * (is_urgent ? 3 : 2), room, spare}));
 }
 
 int32_t AiBuildSpeed_Choose(UnitInfo* builder, ResourceID unit_type, int32_t original_rate) {
@@ -357,6 +366,10 @@ int32_t AiBuildSpeed_Choose(UnitInfo* builder, ResourceID unit_type, int32_t ori
 
     if (AiOpening_IsUrgent(builder->team, unit_type)) {
         decision = ChooseUrgent(builder, unit_type);
+    }
+
+    if (IsRaceBuild(builder->team, unit_type)) {
+        decision = {IsAffordable(builder, unit_type, 2) ? 2 : 1, "behind in the race for points"};
     }
 
     if (const int32_t rate = TaskTowerChain_GetBuildRate(*builder); rate > 0) {

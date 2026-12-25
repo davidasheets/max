@@ -267,6 +267,19 @@ void AiEconomy_InitDefaults();
  */
 [[nodiscard]] bool AiEconomy_IsPointsChase(int32_t team);
 
+/* The rules (PointsRaceRule) that team \p team follows in the race for victory points, none with the elimination
+ * victory.
+ */
+[[nodiscard]] int32_t AiEconomy_GetPointsRaceRules(int32_t team);
+
+/* The eco-spheres the team needs to end the game with the most points (PointsRace_GetNeed()), 0 while it is ahead or
+ * without the rule. Looked up once per turn from points and eco-spheres, which the Reports screen shows to every team.
+ */
+[[nodiscard]] int32_t AiEconomy_GetNeededSpheres(int32_t team);
+
+/* the turns of this game so far in which the team was behind in the race */
+[[nodiscard]] int32_t AiEconomy_GetPointsRaceTurns(int32_t team);
+
 /* Game state for save files, a JSON text. */
 [[nodiscard]] std::string AiEconomy_SaveState();
 [[nodiscard]] bool AiEconomy_LoadState(const std::string& text);

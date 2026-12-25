@@ -144,6 +144,8 @@ enum : uint16_t {
     TASK_PRIORITY_BUILDING_DEFENSE_EARLY = 0x0B80,
     TASK_PRIORITY_BUILDING_HABITAT = 0x0C00,  // habitat construction
     TASK_PRIORITY_BUILDING_RADAR = 0x0D00,    // radar construction
+    // eco-sphere (GREENHSE) of a team that is behind in the race for victory points (test switch points_race)
+    TASK_PRIORITY_BUILDING_GREENHOUSE_RACE = 0x0DC0,
     TASK_PRIORITY_BUILDING_MEDIUM = 0x0E00,   // replacement mining station
     TASK_PRIORITY_ESCORT = 0x0F00,            // unit escort and protection
     TASK_PRIORITY_STRIKE = 0x0F80,            // strike on a tower that creeps toward the base (test switch)

@@ -276,6 +276,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/aichokepoint.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/towerchain.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/openingrules.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/pointsrace.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aiopening.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/tasktowerchain.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/autosavemenu.cpp

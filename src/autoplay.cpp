@@ -156,7 +156,7 @@ const std::array<const char*, AUTOPLAY_SWITCH_COUNT> Autoplay_SwitchNames{
     "hold_rich_ground",
     "raid_exposed", "strike_creep", "group_decision", "siege_army", "risk_budget",
     "army_plants", "mine_platforms", "gold_refineries", "refit_towers", "tower_chain", "opening",
-    "tower_crew", "tower_speed"};
+    "tower_crew", "tower_speed", "points_race"};
 
 struct AutoplayConfig {
     std::string world{"GREEN_3"};
@@ -1808,6 +1808,7 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     line["builders_idle"] = builders_idle;
     line["constructors_idle"] = constructors_idle;
     line["ecospheres"] = ecospheres;
+    line["points_race_turns"] = AiEconomy_GetPointsRaceTurns(team);
     line["turns_left"] = Task_EstimateTurnsTillMissionEnd();
     line["power_short"] = power_short;
     line["ecospheres_off"] = ecospheres_off;

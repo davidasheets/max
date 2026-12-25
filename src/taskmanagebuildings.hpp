@@ -115,6 +115,8 @@ class TaskManageBuildings : public Task {
     int32_t GetUnitCount(ResourceID unit_type, uint16_t task_priority);
     bool IsSupremeTeam(uint16_t team);
     int32_t GetHighestGreenHouseCount(uint16_t team);
+    /* the planned buildings of a type whose construction has not begun */
+    int32_t CountWaitingJobs(ResourceID unit_type);
     bool CreateBuildings(int32_t building_demand, ResourceID unit_type, uint16_t task_priority);
     bool PlanNextBuildJob();
     static void UpdateCargoDemand(int16_t* limit, int16_t* material, int32_t max_mining);
