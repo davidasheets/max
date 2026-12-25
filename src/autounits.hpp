@@ -28,6 +28,7 @@
 
 #include "point.hpp"
 #include "resourcetable.hpp"
+#include "unitinfo.hpp"
 
 class UnitInfo;
 class TransporterMap;
@@ -37,7 +38,11 @@ class TransporterMap;
  */
 
 /* the unit is on auto survey or auto bulldozer; new kinds of auto units are added here */
-[[nodiscard]] bool AutoUnits_IsAuto(const UnitInfo* unit);
+[[nodiscard]] inline bool AutoUnits_IsAuto(const UnitInfo* unit) {
+    /* asked for every resting unit in every tick: one test of all marks instead of up to six jumps */
+    return (unit->auto_survey | unit->auto_bulldozer | unit->auto_repair | unit->auto_upgrade | unit->auto_supply |
+            unit->auto_scout) != 0;
+}
 
 /* the preference "auto_units_avoid_danger" is on */
 [[nodiscard]] bool AutoUnits_IsAvoidDangerOn();

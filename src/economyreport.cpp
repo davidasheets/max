@@ -242,13 +242,39 @@ std::vector<Complex*> EconomyReport_GetComplexes(uint16_t team) {
 
     auto& complexes = UnitsManager_TeamInfo[team].team_units->GetComplexes();
 
-    for (auto it = complexes.Begin(), it_end = complexes.End(); it != it_end; ++it) {
-        const int32_t count = EconomyReport_GetBuildingCount(team, it->Get());
+    complexes.ForEachRaw([&counted](Complex& complex) { counted.emplace_back(0, &complex); });
 
-        if (count > 0) {
-            counted.emplace_back(count, it->Get());
-        }
+    if (counted.empty()) {
+        return result;
     }
+
+    /* all complexes are counted in one walk (as EconomyReport_GetBuildingCount() counts one); neighbours in the unit
+     * list mostly belong to the same complex
+     */
+    size_t last{0};
+
+    UnitsManager_StationaryUnits.ForEachRaw([&counted, &last, team](UnitInfo& unit) {
+        if (unit.team != team || !(unit.flags & BUILDING) || !EconomyReport_IsActive(&unit)) {
+            return;
+        }
+
+        const Complex* const complex = unit.GetComplex();
+
+        if (counted[last].second != complex) {
+            const auto it = std::find_if(counted.begin(), counted.end(),
+                                         [complex](const auto& entry) { return entry.second == complex; });
+
+            if (it == counted.end()) {
+                return;
+            }
+
+            last = it - counted.begin();
+        }
+
+        ++counted[last].first;
+    });
+
+    std::erase_if(counted, [](const auto& entry) { return entry.first <= 0; });
 
     /* most buildings first, the list order of equal complexes stays */
     std::stable_sort(counted.begin(), counted.end(), [](const auto& a, const auto& b) { return a.first > b.first; });

@@ -285,6 +285,22 @@ public:
         return nullptr;
     }
 
+    /* true when \p pred is true for an object, the walk ends there; \p pred may change the list only in the call that
+     * returns true
+     */
+    template <typename Pred>
+    [[nodiscard]] inline bool AnyRaw(Pred&& pred) const {
+        const ListNode<T>* const sentinel = list_node.Get();
+
+        for (ListNode<T>* node = sentinel->next.Get(); node != sentinel; node = node->next.Get()) {
+            if (pred(*node->Get())) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     [[nodiscard]] inline Iterator Find(T& object) const noexcept {
         /* walks the raw node pointers: an iterator step copies a smart pointer (two reference count updates per node),
          * which made searching long lists (the task list of the computer players) one of the costliest things in a turn
@@ -354,6 +370,11 @@ public:
             Erase(it);
         }
     }
+
+    /* removes the element of an iterator that was kept since the element was inserted; the element must still be in
+     * this list
+     */
+    inline void RemoveAt(const Iterator& position) noexcept { Erase(position); }
 
     inline void Clear() noexcept {
         while (Begin() != End()) {

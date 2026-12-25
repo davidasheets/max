@@ -2110,13 +2110,9 @@ UnitInfo* Access_GetConstructionUtility(uint16_t team, int32_t grid_x, int32_t g
 
 UnitInfo* Access_GetActiveLoader(const UnitInfo* passenger, const UnitInfo* except) {
     /* Only air transports ever hold ORDER_LOAD. */
-    for (auto& unit : UnitsManager_MobileAirUnits) {
-        if (&unit != except && unit.GetOrder() == ORDER_LOAD && unit.GetParent() == passenger) {
-            return &unit;
-        }
-    }
-
-    return nullptr;
+    return UnitsManager_MobileAirUnits.FindRaw([passenger, except](const UnitInfo& unit) {
+        return unit.GetOrder() == ORDER_LOAD && &unit != except && unit.GetParent() == passenger;
+    });
 }
 
 UnitInfo* Access_GetTeamUnit(int32_t grid_x, int32_t grid_y, uint16_t team, uint32_t flags) {

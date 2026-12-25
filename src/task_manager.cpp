@@ -123,21 +123,18 @@ bool TaskManager_IsRawReservedForMines(uint16_t team, ResourceID unit_type) {
 static int32_t TaskManager_CountUnitsAndOrders(uint16_t team, ResourceID unit_type) {
     int32_t count{0};
 
-    for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End(); it != it_end;
-         ++it) {
-        if ((*it).team == team && (*it).GetUnitType() == unit_type) {
+    UnitsManager_MobileLandSeaUnits.ForEachRaw([&count, team, unit_type](const UnitInfo& unit) {
+        if (unit.team == team && unit.GetUnitType() == unit_type) {
             ++count;
         }
-    }
+    });
 
-    for (auto it = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).Begin(),
-              it_end = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).End();
-         it != it_end; ++it) {
-        if ((*it).GetTeam() == team && (*it).GetType() == TaskType_TaskCreateUnit &&
-            dynamic_cast<TaskCreate*>(it->Get())->GetUnitType() == unit_type) {
+    TaskManager.GetTasksOfType(TaskType_TaskCreateUnit).ForEachRaw([&count, team, unit_type](Task& task) {
+        if (task.GetTeam() == team && task.GetType() == TaskType_TaskCreateUnit &&
+            dynamic_cast<TaskCreate*>(&task)->GetUnitType() == unit_type) {
             ++count;
         }
-    }
+    });
 
     return count;
 }
@@ -165,18 +162,18 @@ static bool TaskManager_IsBuilderShort(ResourceID unit_type, uint16_t team) {
      * mines
      */
     if ((unit_type == CONSTRCT || unit_type == ENGINEER) && AiDifficulty_GetLevel(team) >= OPPONENT_TYPE_AVERAGE) {
-        if (const int32_t surplus_turns = AiEconomy_GetSurplusTurns(team);
-            surplus_turns > 0 && AiEconomy_GetComingRaw(team, surplus_turns) > 150) {
+        if (const int32_t surplus_turns = AiEconomy_GetSurplusTurns(team); surplus_turns > 0) {
             int32_t mines{0};
 
-            for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
-                 it != it_end; ++it) {
-                if ((*it).team == team && (*it).GetUnitType() == MININGST) {
+            UnitsManager_StationaryUnits.ForEachRaw([&mines, team](const UnitInfo& unit) {
+                if (unit.team == team && unit.GetUnitType() == MININGST) {
                     ++mines;
                 }
-            }
+            });
 
-            if (TaskManager_CountUnitsAndOrders(team, unit_type) < 6 + mines / 2) {
+            /* the coming material is asked last, it takes the longest to find out */
+            if (TaskManager_CountUnitsAndOrders(team, unit_type) < 6 + mines / 2 &&
+                AiEconomy_GetComingRaw(team, surplus_turns) > 150) {
                 return true;
             }
         }
@@ -550,8 +547,16 @@ void TaskManager::AppendTask(Task& task) {
 
     tasks.PushBack(task);
 
+    /* a task is appended once, RemoveTask() knows one place of it */
+    SDL_assert(!task_places.contains(&task));
+
+    TaskPlace& place = task_places[&task];
+
+    place.in_tasks = --tasks.End();
+
     if (TaskManager_IsTypedTask(task.GetType())) {
         typed_tasks[task.GetType()].PushBack(task);
+        place.in_typed_tasks = --typed_tasks[task.GetType()].End();
     }
 
     if (task.HasReactions()) {
@@ -691,11 +696,11 @@ void TaskManager::EndTurn(uint16_t team) {
 void TaskManager::MarkTasksForProcessing(uint16_t team) {
     AILOG(log, "Task Manager: request task processing.");
 
-    for (auto it = tasks.Begin(), it_end = tasks.End(); it != it_end; ++it) {
-        if ((*it).GetTeam() == team) {
-            (*it).SetProcessingNeeded(true);
+    tasks.ForEachRaw([team](Task& task) {
+        if (task.GetTeam() == team) {
+            task.SetProcessingNeeded(true);
         }
-    }
+    });
 }
 
 void TaskManager::Clear() {
@@ -703,6 +708,7 @@ void TaskManager::Clear() {
         (*it).RemoveSelf();
     }
 
+    task_places.clear();
     tasks.Clear();
     reaction_tasks.Clear();
 
@@ -903,25 +909,32 @@ void TaskManager::FindTaskForUnit(UnitInfo* unit) {
                 }
 
                 if (unit->flags & (MOBILE_AIR_UNIT | MOBILE_SEA_UNIT | MOBILE_LAND_UNIT)) {
-                    for (auto it = tasks.Begin(), it_end = tasks.End(); it != it_end; ++it) {
-                        if ((*it).GetTeam() == unit->team && (*it).ExchangeOperator(*unit)) {
-                            return;
-                        }
+                    /* an exchange changes the task list, and only an exchange ends the walk */
+                    if (tasks.AnyRaw([unit](Task& task) {
+                            if (task.GetTeam() != unit->team) {
+                                return false;
+                            }
+
+                            const SmartPointer<Task> backup(task);  // the exchange may end the task
+
+                            return task.ExchangeOperator(*unit);
+                        })) {
+                        return;
                     }
                 }
 
-                for (auto it = unit_requests.Begin(), it_end = unit_requests.End(); it != it_end; ++it) {
-                    if ((*it).GetTeam() == unit->team) {
+                unit_requests.ForEachRaw([unit, &obtain_units_task, &task_priority](TaskObtainUnits& request) {
+                    if (request.GetTeam() == unit->team) {
                         /* a request whose parent no longer needs units takes none, it drops itself at its turn end */
-                        if ((!obtain_units_task || (*it).ComparePriority(task_priority) < 0) &&
-                            (*it).CountInstancesOfUnitType(unit->GetUnitType()) && (*it).IsNeeded() &&
-                            !((*it).GetParent() && (*it).GetParent()->GetType() == TaskType_TaskTransport &&
-                              !dynamic_cast<TaskTransport*>((*it).GetParent())->CanServeTransporter(unit))) {
-                            obtain_units_task = *it;
+                        if ((!obtain_units_task || request.ComparePriority(task_priority) < 0) &&
+                            request.CountInstancesOfUnitType(unit->GetUnitType()) && request.IsNeeded() &&
+                            !(request.GetParent() && request.GetParent()->GetType() == TaskType_TaskTransport &&
+                              !dynamic_cast<TaskTransport*>(request.GetParent())->CanServeTransporter(unit))) {
+                            obtain_units_task = request;
                             task_priority = obtain_units_task->GetPriority();
                         }
                     }
-                }
+                });
 
                 if (obtain_units_task) {
                     obtain_units_task->AddUnit(*unit);
@@ -941,24 +954,23 @@ void TaskManager::FindTaskForUnit(UnitInfo* unit) {
                 }
 
                 SmartPointer<Task> best_task;
-                int32_t distance;
                 int32_t minimum_distance{INT32_MAX};
 
-                for (auto it = tasks.Begin(), it_end = tasks.End(); it != it_end; ++it) {
-                    if ((*it).GetTeam() == unit->team && (*it).IsUnitUsable(*unit)) {
+                tasks.ForEachRaw([unit, &best_task, &minimum_distance](Task& task) {
+                    if (task.GetTeam() == unit->team && task.IsUnitUsable(*unit)) {
                         Rect bounds;
 
-                        (*it).GetBounds(&bounds);
+                        task.GetBounds(&bounds);
 
-                        distance = (unit->grid_x - bounds.ulx) * (unit->grid_x - bounds.ulx) +
-                                   (unit->grid_y - bounds.uly) * (unit->grid_y - bounds.uly);
+                        const int32_t distance = (unit->grid_x - bounds.ulx) * (unit->grid_x - bounds.ulx) +
+                                                 (unit->grid_y - bounds.uly) * (unit->grid_y - bounds.uly);
 
                         if (!best_task || distance < minimum_distance) {
-                            best_task = *it;
+                            best_task = task;
                             minimum_distance = distance;
                         }
                     }
-                }
+                });
 
                 if (best_task) {
                     best_task->AddUnit(*unit);
@@ -978,14 +990,19 @@ void TaskManager::RemoveTask(Task& task) {
 
     AILOG(log, "Task Manager: remove task '{}'.", Task_GetName(&task));
 
-    /* the task list holds every task of every team; tasks that end soon after they were added (activations, moves)
-     * are near its end
-     */
-    tasks.RemoveFromEnd(task);
-    reaction_tasks.RemoveFromEnd(task);
+    /* the task list holds every task of every team, so the place of a task in it is remembered, not searched */
+    if (const auto it = task_places.find(&task); it != task_places.end()) {
+        tasks.RemoveAt(it->second.in_tasks);
 
-    if (TaskManager_IsTypedTask(task.GetType())) {
-        typed_tasks[task.GetType()].RemoveFromEnd(task);
+        if (TaskManager_IsTypedTask(task.GetType())) {
+            typed_tasks[task.GetType()].RemoveAt(it->second.in_typed_tasks);
+        }
+
+        task_places.erase(it);
+    }
+
+    if (task.HasReactions()) {
+        reaction_tasks.RemoveFromEnd(task);
     }
 }
 

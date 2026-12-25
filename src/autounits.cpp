@@ -155,11 +155,6 @@ void AutoUnits_ActNow(UnitInfo* unit) {
 
 }  // namespace
 
-bool AutoUnits_IsAuto(const UnitInfo* unit) {
-    return unit->auto_survey || unit->auto_bulldozer || unit->auto_repair || unit->auto_upgrade || unit->auto_supply ||
-           unit->auto_scout;
-}
-
 bool AutoUnits_IsAvoidDangerOn() { return Rules_GetValue("auto_units_avoid_danger", 1) != 0; }
 
 bool AutoUnits_IsAbandonOn() { return Rules_GetValue("auto_units_abandon_action", 1) != 0; }

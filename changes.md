@@ -844,7 +844,7 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 ## 13. Speed
 
 - **Computer turns:** much faster, with the same results (#66, #72):
-  - task removal searches the task list from its end;
+  - the task list knows the place of each task, so removing one searches nothing (#312);
   - the attack request explosion is capped;
   - the getters the game calls for every unit on every tick (type, order, state, visibility, complex, a task's team)
     are inline, the reaction check finds a queued unit without walking its list, and the enemy sighting event no longer
@@ -867,6 +867,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     seen or lost from sight, the order check of every unit on every tick reads the units from a cache of each list,
     and the computer players' zone clearing checks its squares with a set: late-game computer turns about three
     times as fast as before #195, with identical results.
+  - seven more walks over all tasks, buildings or aircraft are shorter or need no reference counts: about 2% less time in
+    late games, with identical results (#312).
   - the task manager keeps the moves, transports, build orders and attacks in lists of their own for the searches of
     other tasks, the map look-ups walk their lists without reference counts, and a destroyed unit is passed to the
     tasks only when one of them follows it: late-game computer turns about 3.6 times as fast as before #195.

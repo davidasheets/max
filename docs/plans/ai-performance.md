@@ -241,7 +241,7 @@ auto and follow settings (about 50 places), a larger and riskier change than the
 
 ## 7. Shorter test runs: review of 2026-12-24 (item 312)
 
-Measured beside Test Plan 30 with the release build of AI version 52. **Built 2026-12-24: 1, 2 and one pool per plan (3).** Games of 250 turns on
+Measured beside Test Plan 30 with the release build of AI version 52. **Built 2026-12-24: 1, 2, one pool per plan (3) and the code fixes 5 to 11.** Games of 250 turns on
 elim144 maps, 18 at once on 20 cores; a game is one busy thread, so the runs are limited by the processor.
 
 ### Where the time goes
@@ -286,7 +286,25 @@ The share is the time of the function in the sampled game, the most a change can
 | 10 | `TaskManager::FindTaskForUnit` | 1.6% | walks every task three times with reference counts |
 | 11 | `AutoUnits_IsAuto` | 1.4% | six flags read per resting unit and tick: test computer teams first or keep one combined flag |
 
-Together at most 14%; about half of it is a fair expectation.
+Together at most 14%.
+
+**Built, result: 1.9% less processor time in late games** (ten Plan 30 games of 250 turns, each one faster, 0.5 to 3.1%; short games
+no clear difference). That is much less than the shares promised: most of the work remains, only its reference counts and
+searches went away.
+
+- 5: the raw walk with the order checked first; a count of loading aircraft was not needed.
+- 6, 7, 8, 10, 11: as planned. The task list remembers the place of each task (`TaskManager::task_places`).
+- 9: **the skip does not work**: some unit had the mark at every one of 20,000 checks in a late game (some carry it
+  for good). Only the walk was made cheaper.
+
+Checked with the build before: 24 games of 80 to 250 turns (four strategies, 4 and 8 teams, turn based and simultaneous, human teams
+with helpers) all identical, save and load round trips and two duels identical, a debug build game with its assertions, a run with
+`MAX_VERIFY_CACHES=1`, and an AddressSanitizer run without a finding.
+
+**A test game that depends on the clock (item 313).** The duel `p25_a_duel_g123_s3_still_off` ends in three different ways, with the
+old build too: 7, 7 and 2 of 16 runs at once. `UnitInfo::BusyWaitOrder()` gives a unit up after 10 *real* seconds, so
+the result depends on the load of the PC, and each such wait costs the game 10 seconds. The wait in
+`UnitInfo::SpawnNewUnit()` has the same rule. Both should count ticks in test games.
 
 ### Tried and not worth it
 

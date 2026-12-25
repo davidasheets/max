@@ -65,6 +65,12 @@ class TaskManager {
      * type in the order of `tasks`; the other types have no list
      */
     SmartList<Task> typed_tasks[TaskType_TaskRaid + 1];
+    /* where each task stands in `tasks` and in its list of `typed_tasks`, so that RemoveTask() does not search them */
+    struct TaskPlace {
+        SmartList<Task>::Iterator in_tasks;
+        SmartList<Task>::Iterator in_typed_tasks;
+    };
+    std::unordered_map<const Task*, TaskPlace> task_places;
     SmartList<TaskObtainUnits> unit_requests;
     SmartList<Reminder> normal_reminders;
     SmartList<Reminder> priority_reminders;

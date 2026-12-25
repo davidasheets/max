@@ -4688,11 +4688,11 @@ void UnitsManager_AddToDelayedReactionList(UnitInfo* unit) {
 }
 
 void UnitsManager_ClearDelayedReaction(SmartList<UnitInfo>* units) {
-    for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
-        if ((*it).delayed_reaction && (*it).hits > 0) {
-            (*it).delayed_reaction = 0;
+    units->ForEachRaw([](UnitInfo& unit) {
+        if (unit.delayed_reaction && unit.hits > 0) {
+            unit.delayed_reaction = 0;
         }
-    }
+    });
 }
 
 void UnitsManager_ClearDelayedReactions() {
