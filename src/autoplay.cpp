@@ -154,7 +154,8 @@ const std::array<const char*, AUTOPLAY_SWITCH_COUNT> Autoplay_SwitchNames{
     "siege_turrets", "local_force", "early_repair",
     "hold_rich_ground",
     "raid_exposed", "strike_creep", "group_decision", "siege_army", "risk_budget",
-    "army_plants", "mine_platforms", "gold_refineries", "refit_towers", "tower_chain", "opening"};
+    "army_plants", "mine_platforms", "gold_refineries", "refit_towers", "tower_chain", "opening",
+    "tower_crew", "tower_speed"};
 
 struct AutoplayConfig {
     std::string world{"GREEN_3"};
@@ -1747,6 +1748,11 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
         line["chain_blind"] = chain.blind_starts;
         line["chain_steps_cut_off"] = chain.steps_cut_off;
         line["chain_kills_value"] = Autoplay_Combat[team].chain_kills_value;
+        line["chain_steps_done"] = chain.steps_done;
+        line["chain_step_turns"] = chain.step_turns;
+        line["chain_blocks"] = chain.blocks;
+        line["chain_block_turns"] = chain.block_turns;
+        line["chain_crew_lost"] = chain.crew_lost;
         line["tower_kills_value"] = Autoplay_Combat[team].tower_kills_value;
     }
 
@@ -2334,6 +2340,8 @@ static void Autoplay_CountBuilderLoss(const UnitInfo* target, const UnitInfo* at
     const int32_t distance = nearest == std::numeric_limits<int32_t>::max() ? 99 : std::min(nearest / 2, 99);
 
     combat.builders_lost_distance_sum += distance;
+
+    TaskTowerChain_CountBuilderLoss(*target);
 
     if (distance > AUTOPLAY_BUILDER_FAR_SQUARES) {
         ++combat.builders_lost_far;

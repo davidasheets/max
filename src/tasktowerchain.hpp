@@ -83,6 +83,14 @@ struct TowerChainStats {
     int32_t blind_starts{0};
     /* steps begun while a missile turret was cut off, only allowed when no line can reach that one */
     int32_t steps_cut_off{0};
+    /* the steps whose missile turret was finished, and the turns they took from the order on */
+    int32_t steps_done{0};
+    int32_t step_turns{0};
+    /* the blocks that were finished, and the turns from the start of their first tower to the end of the last one */
+    int32_t blocks{0};
+    int32_t block_turns{0};
+    /* engineers destroyed on their way to a tower of the chain or at work on it */
+    int32_t crew_lost{0};
 };
 
 class TaskTowerChain : public Task {
@@ -98,6 +106,14 @@ class TaskTowerChain : public Task {
         int32_t unclear_turns;
     };
 
+    /* a block on its way, for the counts: a start_turn of 0 for one no tower of which has begun */
+    struct Block {
+        Point site;
+        int32_t planned_turn;
+        int32_t start_turn;
+        bool has_turret;
+    };
+
     struct Avoided {
         Point site;
         int32_t until;
@@ -110,6 +126,7 @@ class TaskTowerChain : public Task {
 
     SmartPointer<TaskManageBuildings> manager;
     std::vector<Order> orders;
+    std::vector<Block> blocks;
     std::vector<Avoided> avoided;
     SmartPointer<UnitInfo> scout;
     int32_t scout_turn;
@@ -126,12 +143,15 @@ class TaskTowerChain : public Task {
     [[nodiscard]] bool FindTarget(const TowerChainGrid& grid, const std::vector<TowerChainCover>& covers);
     void ReviewOrders(const TowerChainGrid& grid, const TowerChainRules& rules);
     [[nodiscard]] Point FindBlock(const TowerChainGrid& grid, Point turret, std::vector<Part>& missing);
-    [[nodiscard]] bool HasTurret(Point block) const;
+    [[nodiscard]] bool HasTower(ResourceID unit_type, Point block) const;
+    void ReviewBlocks();
+    [[nodiscard]] int32_t GetOrderLimit() const;
     [[nodiscard]] int32_t GetFreeOrders() const;
     void AddNeighbor(const TowerChainGrid& grid, ResourceID unit_type, Point turret, Point block);
     void AddOrder(ResourceID unit_type, Point site, Point block);
     void AddConnectors(const std::vector<Point>& route, Point block);
     [[nodiscard]] bool HasOrder(ResourceID unit_type) const;
+    void AddNeighbors(const TowerChainGrid& grid, Point turret, Point block);
     [[nodiscard]] int32_t GetStepPrice(int32_t connectors) const;
     void SendScout(Point site);
     void ReleaseScout();
@@ -154,6 +174,22 @@ public:
 
 /* the towers of a block the team builds, TOWERCHAIN_MODE_OFF for every strategy but the Creeper */
 [[nodiscard]] int32_t TaskTowerChain_GetMode(uint16_t team);
+
+/* The engineers that build a block together, each with a tower of its own: 0 when every tower waits for the next free
+ * engineer instead.
+ */
+[[nodiscard]] int32_t TaskTowerChain_GetCrewSize(uint16_t team);
+
+/* the speed at which \p builder builds a tower of the chain, 0 for the usual rules (and for all other work) */
+[[nodiscard]] int32_t TaskTowerChain_GetBuildRate(const UnitInfo& builder);
+
+/* The material \p builder takes along: what a tower of the chain costs at the speed of the crew, and \p demand, the
+ * price at x1, for all other work, when material is short or when the next store is a long way off.
+ */
+[[nodiscard]] int32_t TaskTowerChain_GetLoad(UnitInfo& builder, ResourceID unit_type, int32_t demand);
+
+/* an engineer that is destroyed, for the counts */
+void TaskTowerChain_CountBuilderLoss(const UnitInfo& builder);
 
 /* The chain looks after this tower and its surroundings, not the defense of the base: one it ordered, or (these are not
  * known after a game was loaded) one far from every building.

@@ -1,0 +1,103 @@
+{
+  "name": "p33_a_vs_builder",
+  "_note": "The engineer crew of the Creeper (docs/plans/ai-range.md, item 317): one Creeper whose towers get their engineers one by one, or a crew of three at x2, or of four at up to x4, against three Builders, same maps and seeds",
+  "turns": 200,
+  "maps": [
+    "ELIM144_GREEN_1.WRL",
+    "ELIM144_GREEN_2.WRL",
+    "ELIM144_DESERT_1.WRL",
+    "ELIM144_DESERT_2.WRL",
+    "ELIM144_CRATER_1.WRL",
+    "ELIM144_CRATER_2.WRL",
+    "ELIM144_SNOW_1.WRL",
+    "ELIM144_SNOW_2.WRL"
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "variants": {
+    "std_150": {
+      "raw_resource": 1,
+      "fuel_resource": 1,
+      "gold_resource": 1,
+      "start_gold": 150,
+      "seeds": [
+        1049,
+        1050
+      ]
+    },
+    "std_250": {
+      "raw_resource": 1,
+      "fuel_resource": 1,
+      "gold_resource": 1,
+      "start_gold": 250,
+      "seeds": [
+        1051,
+        1052
+      ]
+    },
+    "rich_150": {
+      "raw_resource": 2,
+      "fuel_resource": 2,
+      "gold_resource": 2,
+      "start_gold": 150,
+      "seeds": [
+        1053,
+        1054
+      ]
+    },
+    "rich_250": {
+      "raw_resource": 2,
+      "fuel_resource": 2,
+      "gold_resource": 2,
+      "start_gold": 250,
+      "seeds": [
+        1055,
+        1056
+      ]
+    }
+  },
+  "game": {
+    "opponent": "expert",
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "elimination",
+    "victory_limit": 400,
+    "timeout": 3600
+  },
+  "reference": "Builder",
+  "arms": {
+    "Builder": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1
+      }
+    },
+    "OneByOne": {
+      "profile": "creeper",
+      "switches": {
+        "counter_build": 1,
+        "tower_chain": 2,
+        "tower_crew": 0,
+        "tower_speed": 0
+      }
+    },
+    "Crew3x2": {
+      "profile": "creeper",
+      "switches": {
+        "counter_build": 1,
+        "tower_chain": 2,
+        "tower_crew": 3,
+        "tower_speed": 2
+      }
+    },
+    "Crew4x4": {
+      "profile": "creeper",
+      "switches": {
+        "counter_build": 1,
+        "tower_chain": 2,
+        "tower_crew": 4,
+        "tower_speed": 4
+      }
+    }
+  }
+}

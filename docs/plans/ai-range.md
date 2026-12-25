@@ -223,6 +223,89 @@ Trial games before the plan (seeds 9001 to 9003, not part of it): up to 9 connec
 turns, 12 of them for the missile turret. With `tower_chain=0` 12 of 12 games were identical to Builder's, and
 24 reference games of the other strategies are identical to version 55.
 
+### Results of Test Plan 31 (played and read 2026-12-25)
+
+512 of 512 games finished. Compared with the Builders of the same game, `z` in brackets:
+
+| | `CreeperBlock` | `CreeperPair` |
+|---|---:|---:|
+| rel | -0.000 +- 0.026 (0.0) | -0.034 +- 0.020 (-1.7) |
+| alive % | +1.7 (+1.0) | -0.7 (-0.5) |
+| richest team, % | -4.2 (-2.0) | -2.1 (-1.1) |
+| Value of kills | +10 % (+5.4) | +4 % (+1.6) |
+| Territory | +14 % (+5.7) | +11 % (+4.7) |
+| Damage from unseen enemies | -25 % (-9.4) | -27 % (-10.4) |
+| Combat units at the end | -9 % (-3.3) | -12 % (-5.2) |
+
+1. **Both arms hold their own** (rule 1), but neither is stronger than Builder.
+2. **Both work as designed** (rule 2): no tower was started out of view, and 1.6 % and 3.6 % of the steps began while a turret was
+   cut off (limit 5 %).
+3. **Whole blocks go on** (rule 3): `z` between the arms is only +1.4, so the value destroyed per material decides. A chain of blocks
+   destroyed 487 for about 330 material, one of pairs 342 for about 270 (estimated from the counts and the prices at x1).
+
+What holds the chain back is its pace: 1.4 missile turrets stand at turn 100, 2.5 at turn 150 and 3.2 at the end. In half
+of all turns it waits for the missile turret that is on its way, and by the counts only about every second step ends with one. 17
+teams with blocks and 19 with pairs built no tower of a chain at all, too few to read them apart.
+
+### The crew (built 2026-12-25, AI version 57, item 317)
+
+Smaller than the plan below: no task for the block, the chain orders all its towers at once and each engineer goes for its own.
+
+| | One by one (`tower_crew=0`) | Crew (default) |
+|---|---|---|
+| Orders | missile turret, radar, connectors, gun turret while engineers are free; the anti-air turret at the end | missile turret, radar, gun turret and (once enemy aircraft are known) anti-air turret at once, then the connectors |
+| Engineers at a time | a third of the team's, at least 2 | the same, and a whole crew as soon as that is no more than half of them |
+| Speed | the usual rules, nearly always x1 | `tower_speed`, as far as the load of the engineer pays for it |
+| Load | the price at x1 | the price at the speed of the crew, if the stores have it, material is not reserved, and an engineer that could begin has to go no more than 20 squares out of its way (every connected tower of the chain is a store) |
+
+`tower_crew` is the size (3 or 4, 0 = one by one), `tower_speed` the fastest speed (1, 2 or 4). The default is 4 engineers at up to x4. The
+missile turret takes 8 turns at x2 and at x4, as its load does not pay for more; x4 only helps the gun turret (1 turn), the anti-air
+turret (2 turns) and, after the first cost research, the radar (3 turns).
+
+Trials before the plan, against three Builders, 200 turns, the same games for every line of a table. `z` compares with "one by one":
+
+| 64 games each, with Builder's opening | rel (z) | Blocks | Turns per block | Value the chain destroyed | Engineers lost |
+|---|---:|---:|---:|---:|---:|
+| One by one | | 2.8 | 15.0 | 694 | 1.0 |
+| 3 at x2 | +0.036 (0.8) | 4.3 | 10.2 | 945 | 0.9 |
+| 4 at x2 | +0.022 (0.6) | 4.5 | 10.2 | 927 | 0.9 |
+| 4 at up to x4 | +0.038 (1.0) | 4.4 | 10.3 | 1000 | 0.8 |
+
+The second table counted blocks more loosely (also a turret with no free squares beside it), so compare its lines only with each other:
+
+| 32 games each, without the opening | rel (z) | Blocks | Turns per block | Value the chain destroyed | Engineers lost |
+|---|---:|---:|---:|---:|---:|
+| One by one | | 2.6 | 18.3 | 427 | 0.8 |
+| 3 at x1 | -0.004 (-0.1) | 2.8 | 16.5 | 437 | 0.6 |
+| 3 at x2 | +0.012 (0.3) | 3.3 | 12.3 | 525 | 0.6 |
+| 4 at x2 | -0.001 (0.0) | 3.2 | 11.3 | 577 | 1.1 |
+| 4 at up to x4 | 0.000 (0.0) | 3.6 | 10.8 | 567 | 0.7 |
+| 3 at x2, waiting for each other | -0.033 (-0.9) | 3.0 | 11.1 | 469 | 1.1 |
+| 4 at up to x4, waiting | -0.061 (-1.4) | 2.8 | 10.1 | 550 | 0.8 |
+
+- With the opening every crew finishes 55 to 60 % more blocks than one engineer after the other (`z` 5.7 to 6.7).
+- A crew needs speed: at x1 it builds hardly more blocks than one engineer after the other.
+- Waiting until all are at the site does not pay, so it was left out.
+- x2 and x4 are close. Whether the additional blocks make the team stronger is open, the trials are too small for that.
+- About 3 of 8 steps still end because the site gets into the reach of a known enemy, with and without a crew. That is the next thing
+  to look at.
+
+### Test Plan 33: the crew
+
+`tools/aitest/run_plan.sh tools/aitest/specs/plan33`
+
+768 games, AI version 57, 200 turns, elimination, the eight 144x144 maps, a quarter each of standard and rich resources with 150 and
+250 gold. One Creeper against three Builders, the same maps and seeds for the three arms: `OneByOne` (`tower_crew=0`), `Crew3x2` and
+`Crew4x4`. All teams play Builder's opening. Rules, set beforehand:
+
+1. A crew **is kept** when it is not weaker than `OneByOne` (rel `z` above -1) and finishes clearly more blocks (`chain_blocks`, `z` 2 or
+   more). When neither crew does, the Creeper goes back to `tower_crew=0`.
+2. When both are kept, the one with the better rel becomes the default if `z` between them is 2 or more, otherwise the one whose chain
+   destroys more value per material.
+3. An arm **works as designed** when `chain_blind` is 0 and no more than 5 % of its steps began while a turret was cut off.
+4. The Creeper **is stronger than Builder** when rel has a `z` of 2 or more and `alive` is not clearly lower (`z` above -2). Only then it
+   plays against Auto, Vanguard and Apex, and joins Auto and Evolved Auto after that.
+
 ### Vision before towers (David, 2026-12-24)
 
 The computer player must not start a tower in danger that it cannot see. Today nothing prevents that:
@@ -281,7 +364,7 @@ turret have to keep it out of range; against an enemy with many rocket launchers
 ### Building a block fast: a crew of engineers (David, 2026-12-24)
 
 David: a faster build speed for the blocks, and 2 to 4 engineers that build one together, so that its towers defend each other as
-soon as possible. Nothing of this is built yet.
+soon as possible. This was the plan; what was built of it is in "The crew" above.
 
 **What the rules allow.** One building has one builder, so the missile turret sets the time. x2 costs twice the material of x1, x4
 three times. An engineer carries 40 and pays from its own load, which limits the speed; constructors cannot build towers.

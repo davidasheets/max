@@ -2,12 +2,13 @@
 
 David, 2026-12-24: he always starts with more builders, builds mines quickly, pays for defense with them and builds more mines;
 the computer should do the same. The night of 2026-12-25 tried about 40 ways to get there in short test games
-(`docs/plans/ideas-2026-12-25.md`, section 2). Seven small rules were left. They are one test switch, `opening`, off by
-default: **no computer player changes until Test Plan 32 has passed, and the AI version stays 56.**
+(`docs/plans/ideas-2026-12-25.md`, section 2). Seven small rules were left. They are one test switch, `opening`. Test Plan 32
+passed on 2026-12-25 (results at the end): **all seven rules are the default of Builder and Creeper since AI version 57**, the other
+strategies play without them.
 
 ## The rules
 
-The switch adds up the rules a team follows. 127 is all of them, 0 (default) none.
+The switch adds up the rules a team follows. 127 is all of them (default for Builder and Creeper), 0 none (default for the others).
 
 | Value | Rule | What it does |
 |---:|---|---|
@@ -100,3 +101,43 @@ the end of the plan report also counts part e and `Careful`, so parts a to d wit
    depend on it instead of becoming the default everywhere.
 5. Also read: mines and assets at turns 50, 100 and 200, `cover_turns`, builders lost.
 6. Creeper starts from Builder's base. Whether it gets the opening too is decided after this plan and Test Plan 31.
+
+## Results of Test Plan 32 (played and read 2026-12-25)
+
+1280 of 1280 games finished in one hour. Builder with `opening=127` compared with the plain Builder, `z` in brackets:
+
+| Part | rel | alive % |
+|---|---:|---:|
+| a, against Builder | +0.166 +- 0.043 (+3.8) | -0.8 (-0.3) |
+| b, against Auto | +0.169 +- 0.052 (+3.2) | +5.5 (+2.2) |
+| c, against Vanguard | +0.255 +- 0.043 (+6.0) | 0.0 (0.0) |
+| d, against Apex | +0.246 +- 0.042 (+5.9) | +1.6 (+1.0) |
+| **a to d together, 512 games** | **+0.209 +- 0.023 (+9.2)** | **+1.6 (+1.4)** |
+| e, against scout hordes | +0.177 +- 0.060 (+3.0) | +8.6 (+2.4) |
+| `Careful` in part a | +0.135 +- 0.042 (+3.2) | +1.8 (+0.9) |
+
+| Parts a to d | rel |
+|---|---:|
+| Standard, 150 gold | +0.170 (+3.8) |
+| Standard, 250 gold | +0.238 (+6.0) |
+| Rich, 150 gold | +0.190 (+3.9) |
+| Rich, 250 gold | +0.238 (+4.9) |
+
+1. **Rule 1 is met:** the opening becomes Builder's default.
+2. **Rule 2 is met:** against scout hordes more teams survive than before, not fewer.
+3. Rule 3 is not needed, `Careful` passes too but gains less.
+4. **Rule 4 is met:** it helps with all four kinds of resources and gold.
+
+Against Auto, Vanguard and Apex (384 games, same seat with and without the opening):
+
+| | Turn 50 | Turn 100 | End |
+|---|---:|---:|---:|
+| Assets | +14 % | +16 % | +25 % |
+| Mines | +51 % (5.7 / 3.8) | +15 % | +26 % |
+| Combat units | +27 % | +50 % | +29 % |
+
+At the end it has 42 % more constructors and loses 26 % fewer mines. Against scout hordes cover came first in 37 of the 120 turns,
+elsewhere in 12 to 18 of 200. Builders lost are the same as before.
+
+Creeper starts from Builder's base, so it gets the opening too. In 64 pairs of short test games it was stronger with it (rel +0.174,
+z 2.7).

@@ -23,6 +23,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+
 namespace {
 
 constexpr TowerChainRules Rules{8, 80, 3 * TOWERCHAIN_STEP};
@@ -171,6 +173,45 @@ TEST(TowerChain, StopsAtTheReachOfAKnownEnemy) {
     }
 
     EXPECT_EQ(setup.Find(), TOWERCHAIN_SEARCH_NO_SITE);
+}
+
+/* the table of docs/plans/ai-range.md: an engineer with a load of 40 */
+TEST(TowerChain, PriceOfATowerBySpeed) {
+    const auto expect = [](int32_t turns, int32_t rate, int32_t expected_turns, int32_t expected_raw) {
+        const TowerChainPrice price = TowerChain_GetPrice(turns, rate, 40);
+
+        EXPECT_EQ(price.turns, expected_turns) << turns << " turns at x" << rate;
+        EXPECT_EQ(price.raw, expected_raw) << turns << " turns at x" << rate;
+    };
+
+    /* missile turret and radar: the load is too small for x4 */
+    expect(12, 1, 12, 24);
+    expect(12, 2, 8, 40);
+    expect(12, 4, 8, 40);
+    expect(9, 1, 9, 18);
+    expect(9, 2, 5, 34);
+    expect(9, 4, 5, 34);
+    /* a cheaper radar */
+    expect(8, 4, 3, 40);
+    /* anti-air and gun turret */
+    expect(6, 2, 3, 24);
+    expect(6, 4, 2, 32);
+    expect(4, 2, 2, 16);
+    expect(4, 4, 1, 24);
+}
+
+TEST(TowerChain, PriceStaysWithinTheLoad) {
+    for (int32_t turns = 1; turns <= 20; ++turns) {
+        for (int32_t load = 0; load <= 60; ++load) {
+            for (const int32_t rate : {2, 4}) {
+                const TowerChainPrice price = TowerChain_GetPrice(turns, rate, load);
+
+                EXPECT_LE(price.raw, std::max(load, 2 * turns));
+                EXPECT_GE(price.turns, (turns + rate - 1) / rate);
+                EXPECT_LE(price.turns, turns);
+            }
+        }
+    }
 }
 
 TEST(TowerChain, NoSiteWithoutAWayOverLand) {

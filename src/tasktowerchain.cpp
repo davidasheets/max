@@ -25,6 +25,7 @@
 #include <map>
 
 #include "access.hpp"
+#include "ai.hpp"
 #include "aicommander.hpp"
 #include "aidifficulty.hpp"
 #include "aieconomy.hpp"
@@ -40,6 +41,7 @@
 #include "heatmap.hpp"
 #include "resource_manager.hpp"
 #include "task_manager.hpp"
+#include "taskcreatebuilding.hpp"
 #include "taskmove.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
@@ -63,8 +65,15 @@ static constexpr int32_t TaskTowerChain_MaterialTurns{10};
 static constexpr int32_t TaskTowerChain_ScoutTurns{8};
 /* an order whose site is in danger or out of view this many turns in a row is taken back */
 static constexpr int32_t TaskTowerChain_UnclearTurns{5};
+/* the way round by a store, in squares, that an engineer of the crew takes for a load that lets it build faster */
+static constexpr int32_t TaskTowerChain_Detour{20};
+/* material that stays in the stores when an engineer loads more than the price at x1 */
+static constexpr int32_t TaskTowerChain_LoadReserve{10};
 /* the turns without a site after which the chain turns to another target */
 static constexpr int32_t TaskTowerChain_StoppedTurns{10};
+/* the engineers that build a block together and their fastest speed, see TaskTowerChain_GetCrewSize() */
+static constexpr int32_t TaskTowerChain_CrewSize{4};
+static constexpr int32_t TaskTowerChain_CrewSpeed{4};
 
 namespace {
 
@@ -76,6 +85,8 @@ struct TeamState {
     /* the squares of the towers the chain ordered */
     std::vector<Point> sites;
     TowerChainStats stats;
+    /* the shortest view radius an engineer began a tower with since the last turn */
+    int32_t start_radius{INT32_MAX};
 };
 
 std::array<TeamState, PLAYER_TEAM_MAX> TaskTowerChain_Teams;
@@ -172,6 +183,58 @@ void TaskTowerChain_MarkKnowledge(uint16_t team, TowerChainGrid& grid, int32_t s
     return BuildMenu_GetTurnsToBuild(unit_type, team) * Cargo_GetRawConsumptionRate(ENGINEER, 1);
 }
 
+/* the order for a tower of the chain that \p builder works on, nullptr for all other work */
+[[nodiscard]] TaskCreateBuilding* TaskTowerChain_GetTowerOrder(const UnitInfo& builder) {
+    Task* const task = builder.GetTask();
+
+    if (!task || task->GetType() != TaskType_TaskCreateBuilding || !task->GetParent() ||
+        task->GetParent()->GetType() != TaskType_TaskTowerChain) {
+        return nullptr;
+    }
+
+    TaskCreateBuilding* const order = dynamic_cast<TaskCreateBuilding*>(task);
+
+    return order && order->GetUnitType() != CNCT_4W ? order : nullptr;
+}
+
+/* The squares \p builder drives more when it goes to \p site by the nearest building with \p raw in its stores. Every
+ * connected tower of the chain is one.
+ */
+[[nodiscard]] int32_t TaskTowerChain_GetDetour(UnitInfo& builder, Point site, int32_t raw) {
+    std::map<Complex*, bool> has_raw;
+    int32_t shortest{INT32_MAX};
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        Complex* const complex = (*it).team == builder.team && (*it).hits > 0 ? (*it).GetComplex() : nullptr;
+
+        if (!complex) {
+            continue;
+        }
+
+        const auto [entry, is_new] = has_raw.try_emplace(complex, false);
+
+        if (is_new) {
+            Cargo materials;
+            Cargo capacity;
+
+            complex->GetCargoInfo(materials, capacity);
+            entry->second = materials.raw >= raw;
+        }
+
+        if (entry->second) {
+            shortest = std::min(
+                shortest, Access_GetApproximateDistance(&*it, &builder) +
+                              Access_GetApproximateDistance((*it).grid_x - site.x, (*it).grid_y - site.y));
+        }
+    }
+
+    /* these distances count two for a square */
+    return shortest == INT32_MAX
+               ? shortest
+               : (shortest - Access_GetApproximateDistance(builder.grid_x - site.x, builder.grid_y - site.y)) / 2;
+}
+
 }  // namespace
 
 int32_t TaskTowerChain_GetMode(uint16_t team) {
@@ -181,6 +244,48 @@ int32_t TaskTowerChain_GetMode(uint16_t team) {
     }
 
     return Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_TOWER_CHAIN, TOWERCHAIN_MODE_BLOCK);
+}
+
+int32_t TaskTowerChain_GetCrewSize(uint16_t team) {
+    return TaskTowerChain_GetMode(team) != TOWERCHAIN_MODE_OFF
+               ? Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_TOWER_CREW, TaskTowerChain_CrewSize)
+               : 0;
+}
+
+int32_t TaskTowerChain_GetBuildRate(const UnitInfo& builder) {
+    return TaskTowerChain_GetCrewSize(builder.team) > 0 && TaskTowerChain_GetTowerOrder(builder)
+               ? Autoplay_GetSwitch(builder.team, AUTOPLAY_SWITCH_TOWER_SPEED, TaskTowerChain_CrewSpeed)
+               : 0;
+}
+
+int32_t TaskTowerChain_GetLoad(UnitInfo& builder, ResourceID unit_type, int32_t demand) {
+    const int32_t rate = TaskTowerChain_GetBuildRate(builder);
+
+    if (rate <= 1 || TaskManager_NeedToReserveRawMaterials(builder.team)) {
+        return demand;
+    }
+
+    const int32_t room = builder.GetBaseValues()->GetAttribute(ATTRIB_STORAGE);
+    const int32_t load = TowerChain_GetPrice(BuildMenu_GetTurnsToBuild(unit_type, builder.team), rate, room).raw;
+    const int32_t missing = load - builder.storage;
+
+    if (load <= demand || missing <= 0 ||
+        AiEconomy_GetComingRaw(builder.team, 0) < missing + TaskTowerChain_LoadReserve) {
+        return demand;
+    }
+
+    /* an engineer that could begin does not go back a long way for more */
+    return builder.storage >= demand &&
+                   TaskTowerChain_GetDetour(builder, TaskTowerChain_GetTowerOrder(builder)->DeterminePosition(),
+                                            missing) > TaskTowerChain_Detour
+               ? demand
+               : load;
+}
+
+void TaskTowerChain_CountBuilderLoss(const UnitInfo& builder) {
+    if (TaskTowerChain_GetMode(builder.team) != TOWERCHAIN_MODE_OFF && TaskTowerChain_GetTowerOrder(builder)) {
+        ++TaskTowerChain_Teams[builder.team].stats.crew_lost;
+    }
 }
 
 bool TaskTowerChain_IsChainTower(const UnitInfo& unit) {
@@ -199,7 +304,12 @@ bool TaskTowerChain_IsSiteClear(uint16_t team, Point site) {
     const bool result =
         !grid.Has(site.x, site.y, TOWERCHAIN_DANGER) && TowerChain_IsInView(grid, site, TaskTowerChain_GetRules(team));
 
-    if (!result) {
+    if (result) {
+        TeamState& state = TaskTowerChain_Teams[team];
+
+        state.start_radius = std::min(state.start_radius, TaskTowerChain_GetRules(team).sight_radius);
+
+    } else {
         ++TaskTowerChain_Teams[team].stats.taken_back;
     }
 
@@ -395,11 +505,13 @@ void TaskTowerChain::ReviewOrders(const TowerChainGrid& grid, const TowerChainRu
     TowerChainStats& stats = TaskTowerChain_Teams[m_team].stats;
     std::vector<SmartPointer<TaskCreateBuilding>> dropped;
     /* a building that has begun did so with what was known last turn: an enemy tower that was discovered since, with a
-     * longer range, does not count
+     * longer range, does not count, nor does one that was forgotten for a while
      */
     TowerChainRules start_rules = rules;
 
-    start_rules.sight_radius = std::min(rules.sight_radius, last_sight_radius);
+    start_rules.sight_radius =
+        std::min({rules.sight_radius, last_sight_radius, TaskTowerChain_Teams[m_team].start_radius});
+    TaskTowerChain_Teams[m_team].start_radius = INT32_MAX;
     last_sight_radius = rules.sight_radius;
 
     std::erase_if(avoided, [](const Avoided& entry) { return entry.until <= GameManager_TurnCounter; });
@@ -448,7 +560,7 @@ void TaskTowerChain::ReviewOrders(const TowerChainGrid& grid, const TowerChainRu
         };
 
         if (order.task && order.unit_type != ANTIMSSL && !order.task->IsActivelyBuilding() &&
-            std::none_of(orders.begin(), orders.end(), is_turret) && !HasTurret(order.block) &&
+            std::none_of(orders.begin(), orders.end(), is_turret) && !HasTower(ANTIMSSL, order.block) &&
             std::none_of(dropped.begin(), dropped.end(),
                          [&order](const auto& task) { return task.Get() == order.task.Get(); })) {
             dropped.push_back(order.task);
@@ -465,15 +577,58 @@ void TaskTowerChain::ReviewOrders(const TowerChainGrid& grid, const TowerChainRu
     }
 }
 
-/* a missile turret stands in the 2 x 2 block */
-bool TaskTowerChain::HasTurret(Point block) const {
+/* a tower of the type stands in the 2 x 2 block */
+bool TaskTowerChain::HasTower(ResourceID unit_type, Point block) const {
     for (int32_t i = 0; i < 4; ++i) {
-        if (TaskTowerChain_GetTower(m_team, ANTIMSSL, block.x + i % 2, block.y + i / 2)) {
+        if (TaskTowerChain_GetTower(m_team, unit_type, block.x + i % 2, block.y + i / 2)) {
             return true;
         }
     }
 
     return false;
+}
+
+/* counts the steps and the blocks that were finished, and the turns they took */
+void TaskTowerChain::ReviewBlocks() {
+    TowerChainStats& stats = TaskTowerChain_Teams[m_team].stats;
+
+    std::erase_if(blocks, [this, &stats](Block& block) {
+        bool has_orders{false};
+        bool has_tower_orders{false};
+
+        for (const Order& order : orders) {
+            if (order.block == block.site) {
+                has_orders = true;
+
+                if (order.unit_type != CNCT_4W) {
+                    has_tower_orders = true;
+
+                    if (block.start_turn == 0 && order.was_building) {
+                        block.start_turn = GameManager_TurnCounter;
+                    }
+                }
+            }
+        }
+
+        const bool has_turret = HasTower(ANTIMSSL, block.site);
+
+        if (has_turret && !block.has_turret) {
+            block.has_turret = true;
+            ++stats.steps_done;
+            stats.step_turns += GameManager_TurnCounter - block.planned_turn;
+        }
+
+        if (has_turret && !has_tower_orders && block.start_turn > 0 && HasTower(RADAR, block.site) &&
+            (TaskTowerChain_GetMode(m_team) != TOWERCHAIN_MODE_BLOCK || HasTower(GUNTURRT, block.site))) {
+            ++stats.blocks;
+            stats.block_turns += GameManager_TurnCounter - block.start_turn;
+
+            return true;
+        }
+
+        /* a turret that stands still gets the rest of its block */
+        return !has_turret && !has_orders;
+    });
 }
 
 /* The 2 x 2 block around a missile turret: of the four possible ones the one with the most of its towers standing, and
@@ -563,6 +718,13 @@ void TaskTowerChain::AddOrder(ResourceID unit_type, Point site, Point block) {
         return;
     }
 
+    if (const int32_t crew = TaskTowerChain_GetCrewSize(m_team);
+        crew > 0 && unit_type != CNCT_4W && std::count_if(orders.begin(), orders.end(), [](const Order& order) {
+            return order.unit_type != CNCT_4W;
+        }) >= crew) {
+        return;
+    }
+
     SmartPointer<TaskCreateBuilding> task(
         new (std::nothrow) TaskCreateBuilding(this, TASK_PRIORITY_BUILDING_CONNECTOR - TASK_PRIORITY_OFFSET_HALF_TIER,
                                               unit_type, site, &*manager));
@@ -575,22 +737,44 @@ void TaskTowerChain::AddOrder(ResourceID unit_type, Point site, Point block) {
     manager->AddCreateOrder(&*task);
 }
 
-/* the engineers the chain may still ask for: a third of the team's, at least two, work on it at a time */
-int32_t TaskTowerChain::GetFreeOrders() const {
+/* The engineers that may work on the chain at a time: a third of the team's, at least two, and a whole crew once that
+ * is no more than half of them
+ */
+int32_t TaskTowerChain::GetOrderLimit() const {
     int32_t engineers{0};
 
     UnitsManager_MobileLandSeaUnits.ForEachRaw([this, &engineers](const UnitInfo& unit) {
         engineers += unit.team == m_team && unit.GetUnitType() == ENGINEER ? 1 : 0;
     });
 
-    return std::max(2, engineers / 3) - static_cast<int32_t>(orders.size());
+    const int32_t crew = TaskTowerChain_GetCrewSize(m_team);
+
+    return std::max({2, engineers / 3, engineers >= 2 * crew ? crew : 0});
 }
 
-/* the towers next to a missile turret that is on its way: radar at once, gun turret when there are engineers left */
+/* the engineers the chain may still ask for */
+int32_t TaskTowerChain::GetFreeOrders() const { return GetOrderLimit() - static_cast<int32_t>(orders.size()); }
+
+/* The other towers of a block whose missile turret is on its way, as far as there are engineers for them: the radar,
+ * the gun turret, and the anti-air turret once enemy aircraft are known
+ */
+void TaskTowerChain::AddNeighbors(const TowerChainGrid& grid, Point turret, Point block) {
+    AddNeighbor(grid, RADAR, turret, block);
+
+    if (TaskTowerChain_GetMode(m_team) == TOWERCHAIN_MODE_BLOCK) {
+        AddNeighbor(grid, GUNTURRT, turret, block);
+
+        if (AiPlayer_Teams[m_team].GetEnemyModel().GetAllEnemies().ClassShare(AI_ENEMY_CLASS_AIR) > 0.0f) {
+            AddNeighbor(grid, ANTIAIR, turret, block);
+        }
+    }
+}
+
+/* one tower next to a missile turret that is on its way */
 void TaskTowerChain::AddNeighbor(const TowerChainGrid& grid, ResourceID unit_type, Point turret, Point block) {
     /* the squares of FindBlock() for a turret that stands there */
-    const Point site = unit_type == RADAR ? Point(2 * block.x + 1 - turret.x, turret.y)
-                                          : Point(turret.x, 2 * block.y + 1 - turret.y);
+    const Point site(unit_type == GUNTURRT ? turret.x : 2 * block.x + 1 - turret.x,
+                     unit_type == RADAR ? turret.y : 2 * block.y + 1 - turret.y);
 
     if (std::none_of(orders.begin(), orders.end(), [&site](const Order& order) { return order.site == site; }) &&
         grid.IsBuildSite(site.x, site.y)) {
@@ -620,11 +804,18 @@ bool TaskTowerChain::HasOrder(ResourceID unit_type) const {
 }
 
 int32_t TaskTowerChain::GetStepPrice(int32_t connectors) const {
-    int32_t price = TaskTowerChain_GetPrice(m_team, ANTIMSSL) + TaskTowerChain_GetPrice(m_team, RADAR) +
-                    connectors * TaskTowerChain_GetPrice(m_team, CNCT_4W);
+    const int32_t rate = TaskTowerChain_GetCrewSize(m_team) > 0
+                             ? Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_TOWER_SPEED, TaskTowerChain_CrewSpeed)
+                             : 1;
+    const int32_t room =
+        UnitsManager_TeamInfo[m_team].team_units->GetBaseUnitValues(ENGINEER)->GetAttribute(ATTRIB_STORAGE);
+    const auto get_price = [this, rate, room](ResourceID unit_type) {
+        return TowerChain_GetPrice(BuildMenu_GetTurnsToBuild(unit_type, m_team), rate, room).raw;
+    };
+    int32_t price = get_price(ANTIMSSL) + get_price(RADAR) + connectors * TaskTowerChain_GetPrice(m_team, CNCT_4W);
 
     if (TaskTowerChain_GetMode(m_team) == TOWERCHAIN_MODE_BLOCK) {
-        price += TaskTowerChain_GetPrice(m_team, GUNTURRT) + TaskTowerChain_GetPrice(m_team, ANTIAIR);
+        price += get_price(GUNTURRT) + get_price(ANTIAIR);
     }
 
     return price;
@@ -707,6 +898,7 @@ void TaskTowerChain::Plan() {
         const TowerChainGrid grid = CreateGrid();
 
         ReviewOrders(grid, rules);
+        ReviewBlocks();
     }
 
     /* the orders that ended give their squares back */
@@ -717,6 +909,7 @@ void TaskTowerChain::Plan() {
     bool is_linking{false};
     bool is_filling{false};
     bool is_building = HasOrder(ANTIMSSL);
+    const int32_t crew = TaskTowerChain_GetCrewSize(m_team);
 
     stats.turrets = 0;
     stats.cut_off = 0;
@@ -790,7 +983,10 @@ void TaskTowerChain::Plan() {
                 AddConnectors(route, order.block);
             }
 
-            if (TaskTowerChain_GetMode(m_team) == TOWERCHAIN_MODE_BLOCK) {
+            if (crew > 0) {
+                AddNeighbors(grid, order.site, order.block);
+
+            } else if (TaskTowerChain_GetMode(m_team) == TOWERCHAIN_MODE_BLOCK) {
                 AddNeighbor(grid, GUNTURRT, order.site, order.block);
             }
         }
@@ -819,7 +1015,7 @@ void TaskTowerChain::Plan() {
         } else if (is_linking) {
             status = TOWERCHAIN_STATUS_LINKING;
 
-        } else if (is_filling || GetFreeOrders() < 2) {
+        } else if (is_filling || GetFreeOrders() < std::max(2, std::min(crew, GetOrderLimit()))) {
             status = TOWERCHAIN_STATUS_FILLING;
 
         } else {
@@ -861,12 +1057,22 @@ void TaskTowerChain::Plan() {
                           site.block.x + 1, site.block.y + 1, site.turret.x + 1, site.turret.y + 1, site.route.size(),
                           target.x + 1, target.y + 1);
 
-                    AddOrder(ANTIMSSL, site.turret, site.block);
-                    AddNeighbor(grid, RADAR, site.turret, site.block);
-                    AddConnectors(site.route, site.block);
+                    blocks.push_back({site.block, GameManager_TurnCounter, 0, false});
 
-                    if (TaskTowerChain_GetMode(m_team) == TOWERCHAIN_MODE_BLOCK) {
-                        AddNeighbor(grid, GUNTURRT, site.turret, site.block);
+                    AddOrder(ANTIMSSL, site.turret, site.block);
+
+                    if (crew > 0) {
+                        /* a crew builds the whole block at once, the connectors get the engineers that are left */
+                        AddNeighbors(grid, site.turret, site.block);
+                        AddConnectors(site.route, site.block);
+
+                    } else {
+                        AddNeighbor(grid, RADAR, site.turret, site.block);
+                        AddConnectors(site.route, site.block);
+
+                        if (TaskTowerChain_GetMode(m_team) == TOWERCHAIN_MODE_BLOCK) {
+                            AddNeighbor(grid, GUNTURRT, site.turret, site.block);
+                        }
                     }
                 } break;
             }

@@ -17,7 +17,10 @@ Vanguard, Apex and Sovereign are one family: the same start, clan, economy and r
 differs. Builder is a different design. **Evolved Auto** picks one of the four at random when the game starts.
 
 **Creeper** (since AI version 56, being tested) is Builder with a chain of connected towers toward the nearest known enemy mine
-(`docs/plans/ai-range.md`). Everything below about Builder holds for it too.
+(`docs/plans/ai-range.md`), whose towers up to four engineers build together. Everything below about Builder holds for it too.
+
+Since AI version 57 Builder and Creeper have an opening of their own (`docs/plans/ai-opening.md`): more mines sooner and close to the
+base, and turrets first as soon as enemies come near.
 
 ## What all four share
 

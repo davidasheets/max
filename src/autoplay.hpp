@@ -148,8 +148,16 @@ enum AutoplaySwitch : int32_t {
      * 0 = none, the team plays as Builder
      */
     AUTOPLAY_SWITCH_TOWER_CHAIN,
-    /* the rules of Builder's opening (docs/plans/ai-opening.md), a sum of OpeningRule: 127 = all, 0 = none (default) */
+    /* the rules of Builder's opening (docs/plans/ai-opening.md), a sum of OpeningRule: 127 = all (default for
+     * Builder and Creeper), 0 = none (default for the others)
+     */
     AUTOPLAY_SWITCH_OPENING,
+    /* the engineers of the Creeper that build a block of the tower chain together (3 or 4), 0 = every tower gets its
+     * engineer when one is free
+     */
+    AUTOPLAY_SWITCH_TOWER_CREW,
+    /* the fastest speed of that crew (1, 2 or 4), as far as the load of an engineer pays for it; 0 = the usual rules */
+    AUTOPLAY_SWITCH_TOWER_SPEED,
     AUTOPLAY_SWITCH_COUNT
 };
 

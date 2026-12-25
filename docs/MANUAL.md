@@ -2045,7 +2045,8 @@ the three (or Builder) when the game starts. [ai-presets.md](ai-presets.md) comp
 
 The Creeper builds up like Builder and then pushes a chain of towers toward the nearest enemy mine it knows (without one, the nearest enemy building). Each new missile
 turret stands just inside the reach of an older one, gets a radar, a gun turret and (once enemy aircraft were seen) an
-anti-air turret beside it, and is connected to the base with connectors, so that it can be upgraded. The chain only goes
+anti-air turret beside it, and is connected to the base with connectors, so that it can be upgraded. Up to four engineers
+build these towers at the same time, at up to x4, so that they soon cover each other. The chain only goes
 where the ground is in view and out of reach of known enemies, and stops when the material is short. It needs a way
 over land; without one the Creeper plays like Builder. Auto and Evolved Auto do not pick it.
 

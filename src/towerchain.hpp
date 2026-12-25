@@ -115,6 +115,18 @@ enum TowerChainSearch : int32_t {
     TOWERCHAIN_SEARCH_NO_ROUTE,
 };
 
+/* what a tower costs an engineer, in turns and material */
+struct TowerChainPrice {
+    int32_t turns;
+    int32_t raw;
+};
+
+/* The price of a tower of \p turns (at x1) for an engineer that builds at \p rate (1, 2 or 4) as far as its \p load
+ * pays for it, by the rules of the build menu: two turns become one at x2 for 4 more material, and two of those one at
+ * x4 for 8 more.
+ */
+[[nodiscard]] TowerChainPrice TowerChain_GetPrice(int32_t turns, int32_t rate, int32_t load);
+
 /* The way over land from every square to the nearest of \p targets, TOWERCHAIN_FAR where there is none. Ground within
  * enemy reach counts four times, so that the chain prefers a way around.
  */

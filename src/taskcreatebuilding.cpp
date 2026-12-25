@@ -1248,6 +1248,11 @@ bool TaskCreateBuilding::CheckMaterials() {
                                    Cargo_GetRawConsumptionRate(builder->GetUnitType(), 1);
             }
 
+            /* the crew of a tower chain also loads what lets it build faster, but does not turn back for that later */
+            if (op_state == CREATE_BUILDING_STATE_GETTING_MATERIALS) {
+                resource_demand = TaskTowerChain_GetLoad(*builder, unit_type, resource_demand);
+            }
+
             if (builder->storage >= resource_demand) {
                 result = true;
 

@@ -31,7 +31,9 @@
  * base) is part of the save file.
  */
 
-/* the rules the team follows, a sum of OpeningRule (test switch opening, OPENING_NONE when it is not set) */
+/* the rules the team follows, a sum of OpeningRule (test switch opening; by default all of them for Builder and Creeper,
+ * none for the others)
+ */
 [[nodiscard]] int32_t AiOpening_GetRules(uint16_t team);
 
 /* The team needs turrets before anything else (Opening_NeedsCover()). Looked up once per turn, always false without

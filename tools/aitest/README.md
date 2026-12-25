@@ -441,8 +441,11 @@ Each arm is the entry of one team:
   Range (`docs/plans/ai-range.md`): `refit_towers` (standing towers this many squares or more behind the team's range are
   upgraded as soon as their base has the material, `0` = off; default `2` for Builder and Creeper, `0` for the
   others), `tower_chain` (Creeper only: `2` = whole tower blocks, the default, `1` = only missile turret and radar, `0` =
-  no chain, which plays exactly like Builder).
-  Opening (`docs/plans/ai-opening.md`): `opening` adds up rules, `127` = all, `0` = none (default): 1 near jobs first, 2 mines
+  no chain, which plays exactly like Builder), `tower_crew` (Creeper only: the engineers that build a block together, `3` or
+  `4`, the default; `0` = every tower waits for the next free engineer) and `tower_speed` (the fastest speed of that crew, `1`,
+  `2` or `4`, the default; `0` = the usual rules).
+  Opening (`docs/plans/ai-opening.md`): `opening` adds up rules, `127` = all (default for Builder and Creeper), `0` = none
+  (default for the others): 1 near jobs first, 2 mines
   first, 4 turrets first after an alarm, 8 good mines and a pace for them, 16 close mine sites, 32 more constructors, 64 full loads at
   the start (Builder and Creeper only). Teams with rule 4 have `cover_turns` in their metrics lines.
   Removed in AI version 45, as the test plans found no use for them: `adaptive_strategy`, `builder_safety` and the
@@ -491,7 +494,10 @@ The metrics are one JSON line per team at the start of every turn and a final li
   connecting, filling a block, short of material, no site, no view, no route, new step), `chain_turrets` and
   `chain_cut_off` (its missile turrets, and those without a connection), `chain_distance` (squares from the foremost one
   to the target, -1 = none), `chain_built`, `chain_connectors`, `chain_lost` (given up after the work began),
-  `chain_taken_back` (orders ended because the view was lost or an enemy came near) and `chain_scouts`;
+  `chain_taken_back` (orders ended because the view was lost or an enemy came near), `chain_scouts`, `chain_steps_done` and
+  `chain_step_turns` (missile turrets finished, and the turns from their order on), `chain_blocks` and `chain_block_turns` (blocks
+  finished, and the turns from the start of their first tower on) and `chain_crew_lost` (engineers destroyed on the way to a
+  tower of the chain or at work on it);
 - whether the team was eliminated;
 - combat, cumulative per team from the start of the game: `kills` (enemy units and buildings destroyed; a unit inside a
   destroyed transport counts for the team that destroyed the transport), `kills_value` (their build cost, the same

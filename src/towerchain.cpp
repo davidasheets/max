@@ -44,6 +44,26 @@ struct Candidate {
 
 }  // namespace
 
+TowerChainPrice TowerChain_GetPrice(int32_t turns, int32_t rate, int32_t load) {
+    TowerChainPrice result{turns, 2 * turns};
+
+    if (rate >= 2) {
+        const int32_t x2_turns = std::clamp((load - result.raw) / 4, 0, turns / 2);
+
+        result.turns -= x2_turns;
+        result.raw += 4 * x2_turns;
+
+        if (rate >= 4) {
+            const int32_t x4_turns = std::clamp((load - result.raw) / 8, 0, x2_turns / 2);
+
+            result.turns -= x4_turns;
+            result.raw += 8 * x4_turns;
+        }
+    }
+
+    return result;
+}
+
 std::vector<int32_t> TowerChain_GetDistances(const TowerChainGrid& grid, const std::vector<Point>& targets) {
     std::vector<int32_t> distances(grid.cells.size(), TOWERCHAIN_FAR);
     using Entry = std::pair<int32_t, size_t>;

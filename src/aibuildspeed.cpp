@@ -36,6 +36,7 @@
 #include "economyreport.hpp"
 #include "game_manager.hpp"
 #include "resource_manager.hpp"
+#include "tasktowerchain.hpp"
 #include "unitinfo.hpp"
 #include "units_manager.hpp"
 
@@ -356,6 +357,10 @@ int32_t AiBuildSpeed_Choose(UnitInfo* builder, ResourceID unit_type, int32_t ori
 
     if (AiOpening_IsUrgent(builder->team, unit_type)) {
         decision = ChooseUrgent(builder, unit_type);
+    }
+
+    if (const int32_t rate = TaskTowerChain_GetBuildRate(*builder); rate > 0) {
+        decision = {std::max(1, std::min(rate, GetMaxRate(builder, unit_type))), "tower crew"};
     }
 
     if (mode != AI_BUILD_SPEED_ORIGINAL || Autoplay_GetSwitch(builder->team, AUTOPLAY_SWITCH_FAST_BUILD, 0) > 0) {

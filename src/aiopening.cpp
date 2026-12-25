@@ -25,6 +25,7 @@
 #include <cstdlib>
 #include <nlohmann/json.hpp>
 
+#include "aicommander.hpp"
 #include "aiplayer.hpp"
 #include "autoplay.hpp"
 #include "game_manager.hpp"
@@ -91,7 +92,12 @@ void Update(uint16_t team, OpeningState& state) {
 
 }  // namespace
 
-int32_t AiOpening_GetRules(uint16_t team) { return Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_OPENING, OPENING_NONE); }
+int32_t AiOpening_GetRules(uint16_t team) {
+    const bool is_builder =
+        team < PLAYER_TEAM_ALIEN && AiCommander_IsBuilderStrategy(AiPlayer_Teams[team].GetStrategy());
+
+    return Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_OPENING, is_builder ? OPENING_ALL : OPENING_NONE);
+}
 
 bool AiOpening_NeedsCover(uint16_t team) {
     if (team >= PLAYER_TEAM_ALIEN || !(AiOpening_GetRules(team) & OPENING_COVER_FIRST)) {
