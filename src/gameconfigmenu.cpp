@@ -134,6 +134,7 @@ void GameConfigMenu::Init() {
     ini_original_game = settings->GetNumericValue("original_game");
     ini_repair_lost_units = settings->GetNumericValue("repair_lost_units");
     ini_safe_save = settings->GetNumericValue("safe_save");
+    ini_game_record = settings->GetNumericValue("game_record");
     ini_ai_economy = AiEconomy_GetSettingsTeamConfigs();
     ini_ai_research = AiResearch_GetSettingsTeamConfigs();
 
@@ -884,6 +885,7 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("original_game", ini_original_game);
     settings->SetNumericValue("repair_lost_units", ini_repair_lost_units);
     settings->SetNumericValue("safe_save", ini_safe_save);
+    settings->SetNumericValue("game_record", ini_game_record);
     AiEconomy_SetSettingsTeamConfigs(ini_ai_economy);
     AiResearch_SetSettingsTeamConfigs(ini_ai_research);
 

@@ -37,6 +37,7 @@
 #include "dialogmenu.hpp"
 #include "game_manager.hpp"
 #include "gameconfigmenu.hpp"
+#include "gamerecord.hpp"
 #include "gamesetupmenu.hpp"
 #include "gfx.hpp"
 #include "missionmanager.hpp"
@@ -486,6 +487,11 @@ void menu_wrap_up_game(const WinLoss_Status& status, const int32_t turn_counter,
 
     } else {
         is_winner = status.team_status[GameManager_PlayerTeam] == VICTORY_STATE_WON;
+    }
+
+    /* mode is false when only a human player is out and the others play on */
+    if (mode || Remote_IsNetworkGame) {
+        GameRecord_GameOver(is_winner, status.team_rank);
     }
 
     ResourceManager_GetSoundManager().PlayVoice(V_START, V_END, -1);

@@ -16496,6 +16496,190 @@
 			"it-IT": "Guardia (entrambi)",
 			"es-ES": "Guardia (ambos)",
 			"ru-RU": "Страж (всё)"
+		},
+		"df44": {
+			"en-US": "Record the game",
+			"fr-FR": "Enregistrer la partie",
+			"de-DE": "Spiel aufzeichnen",
+			"it-IT": "Registra la partita",
+			"es-ES": "Registrar la partida",
+			"ru-RU": "Запись игры"
+		},
+		"df45": {
+			"en-US": "Yes: what every team does in each turn, and a save every 10 turns, go to files in the folder game_records, to look at after the game. It can be switched for each game: a new game takes this choice, and a saved game keeps its own.",
+			"fr-FR": "Oui : ce que chaque équipe fait à chaque tour, et une sauvegarde tous les 10 tours, vont dans des fichiers du dossier game_records, à consulter après la partie. Réglable pour chaque partie : une nouvelle partie prend ce choix et une partie sauvegardée garde le sien.",
+			"de-DE": "Ja: Was jedes Team in jeder Runde tut und alle 10 Runden ein Spielstand kommen in Dateien im Ordner game_records, zum Ansehen nach dem Spiel. Für jedes Spiel einzeln schaltbar: Ein neues Spiel übernimmt diese Wahl, ein Spielstand behält seine eigene.",
+			"it-IT": "Sì: ciò che ogni squadra fa in ogni turno, e un salvataggio ogni 10 turni, vanno in file della cartella game_records, da guardare dopo la partita. Si può cambiare per ogni partita: una nuova partita prende questa scelta, una partita salvata mantiene la sua.",
+			"es-ES": "Sí: lo que cada equipo hace en cada turno, y una partida guardada cada 10 turnos, van a archivos de la carpeta game_records, para verlo tras la partida. Se puede cambiar en cada partida: una partida nueva toma esta opción y una guardada conserva la suya.",
+			"ru-RU": "Да: всё, что каждая команда делает за ход, и сохранение каждые 10 ходов пишутся в файлы в папке game_records, чтобы посмотреть после игры. Включается для каждой игры отдельно: новая игра берет этот выбор, а сохраненная хранит свой."
+		},
+		"df46": {
+			"en-US": "Game Records",
+			"fr-FR": "Parties enregistrées",
+			"de-DE": "Spielaufzeichnungen",
+			"it-IT": "Partite registrate",
+			"es-ES": "Partidas grabadas",
+			"ru-RU": "Записи игр"
+		},
+		"df47": {
+			"en-US": "Records",
+			"fr-FR": "Parties",
+			"de-DE": "Aufzeichn.",
+			"it-IT": "Registraz.",
+			"es-ES": "Registros",
+			"ru-RU": "Записи"
+		},
+		"df48": {
+			"en-US": "No game records yet. Every game makes one while Record the game is on (Rules, page Safety).",
+			"fr-FR": "Aucune partie enregistrée pour l'instant. Chaque partie en crée une tant que Enregistrer la partie est activé (Règles, page Sécurité).",
+			"de-DE": "Noch keine Aufzeichnungen. Jedes Spiel erstellt eine, solange Spiel aufzeichnen an ist (Regeln, Seite Sicherheit).",
+			"it-IT": "Nessuna partita registrata per ora. Ogni partita ne crea una se Registra la partita è attivo (Regole, pagina Sicurezza).",
+			"es-ES": "Aún no hay partidas grabadas. Cada partida crea una si Registrar la partida está activado (Reglas, página Seguridad).",
+			"ru-RU": "Записей игр пока нет. Каждая игра создаёт запись, если включена «Запись игры» (Правила, страница безопасности)."
+		},
+		"df49": {
+			"en-US": "The game record %s will be deleted. Delete it?",
+			"fr-FR": "La partie enregistrée %s sera supprimée. La supprimer ?",
+			"de-DE": "Die Aufzeichnung %s wird gelöscht. Löschen?",
+			"it-IT": "La registrazione %s verrà eliminata. Eliminarla?",
+			"es-ES": "La grabación %s se borrará. ¿Borrarla?",
+			"ru-RU": "Запись игры %s будет удалена. Удалить?"
+		},
+		"df4a": {
+			"en-US": "%d marked game records will be deleted. Delete them?",
+			"fr-FR": "%d parties enregistrées marquées seront supprimées. Les supprimer ?",
+			"de-DE": "%d markierte Aufzeichnungen werden gelöscht. Löschen?",
+			"it-IT": "%d registrazioni segnate verranno eliminate. Eliminarle?",
+			"es-ES": "Se borrarán %d grabaciones marcadas. ¿Borrarlas?",
+			"ru-RU": "Отмеченные записи (%d) будут удалены. Удалить?"
+		},
+		"df4b": {
+			"en-US": "Player",
+			"fr-FR": "Joueur",
+			"de-DE": "Spieler",
+			"it-IT": "Giocatore",
+			"es-ES": "Jugador",
+			"ru-RU": "Игрок"
+		},
+		"df4c": {
+			"en-US": "Destroyed",
+			"fr-FR": "Détruits",
+			"de-DE": "Zerstört",
+			"it-IT": "Distrutti",
+			"es-ES": "Destr.",
+			"ru-RU": "Уничт."
+		},
+		"df4d": {
+			"en-US": "Turns %d to %d",
+			"fr-FR": "Tours %d à %d",
+			"de-DE": "Runden %d bis %d",
+			"it-IT": "Turni da %d a %d",
+			"es-ES": "Turnos %d a %d",
+			"ru-RU": "Ходы с %d по %d"
+		},
+		"df4e": {
+			"en-US": "You won",
+			"fr-FR": "Vous avez gagné",
+			"de-DE": "Gewonnen",
+			"it-IT": "Hai vinto",
+			"es-ES": "Has ganado",
+			"ru-RU": "Вы победили"
+		},
+		"df4f": {
+			"en-US": "You lost",
+			"fr-FR": "Vous avez perdu",
+			"de-DE": "Verloren",
+			"it-IT": "Hai perso",
+			"es-ES": "Has perdido",
+			"ru-RU": "Вы проиграли"
+		},
+		"df50": {
+			"en-US": "Not finished",
+			"fr-FR": "Non terminée",
+			"de-DE": "Nicht beendet",
+			"it-IT": "Non finita",
+			"es-ES": "Sin terminar",
+			"ru-RU": "Не окончена"
+		},
+		"df51": {
+			"en-US": "The map is not installed.",
+			"fr-FR": "La carte n'est pas installée.",
+			"de-DE": "Die Karte ist nicht installiert.",
+			"it-IT": "La mappa non è installata.",
+			"es-ES": "El mapa no está instalado.",
+			"ru-RU": "Карта не установлена."
+		},
+		"df52": {
+			"en-US": "The other teams are hidden until the game is over.",
+			"fr-FR": "Les autres équipes sont masquées jusqu'à la fin de la partie.",
+			"de-DE": "Die anderen Teams sind bis zum Ende des Spiels verborgen.",
+			"it-IT": "Le altre squadre sono nascoste fino alla fine della partita.",
+			"es-ES": "Los demás equipos están ocultos hasta el final de la partida.",
+			"ru-RU": "Другие команды скрыты до конца игры."
+		},
+		"df53": {
+			"en-US": "This record cannot be read.",
+			"fr-FR": "Cet enregistrement est illisible.",
+			"de-DE": "Diese Aufzeichnung ist nicht lesbar.",
+			"it-IT": "Questa registrazione non è leggibile.",
+			"es-ES": "Esta grabación no se puede leer.",
+			"ru-RU": "Эту запись нельзя прочитать."
+		},
+		"df54": {
+			"en-US": "%d KB",
+			"fr-FR": "%d Ko",
+			"de-DE": "%d KB",
+			"it-IT": "%d KB",
+			"es-ES": "%d KB",
+			"ru-RU": "%d КБ"
+		},
+		"df55": {
+			"en-US": "Lost",
+			"fr-FR": "Perdu",
+			"de-DE": "Verl.",
+			"it-IT": "Persi",
+			"es-ES": "Perd.",
+			"ru-RU": "Потер."
+		},
+		"df56": {
+			"en-US": "Finished",
+			"fr-FR": "Terminée",
+			"de-DE": "Beendet",
+			"it-IT": "Finita",
+			"es-ES": "Terminada",
+			"ru-RU": "Окончена"
+		},
+		"df57": {
+			"en-US": "Units",
+			"fr-FR": "Unités",
+			"de-DE": "Einh.",
+			"it-IT": "Unità",
+			"es-ES": "Unid.",
+			"ru-RU": "Юниты"
+		},
+		"df58": {
+			"en-US": "Buildings",
+			"fr-FR": "Bâtim.",
+			"de-DE": "Gebäude",
+			"it-IT": "Edifici",
+			"es-ES": "Edificios",
+			"ru-RU": "Здания"
+		},
+		"df59": {
+			"en-US": "Show all teams",
+			"fr-FR": "Afficher toutes les équipes",
+			"de-DE": "Alle Teams zeigen",
+			"it-IT": "Mostra tutte le squadre",
+			"es-ES": "Ver todos los equipos",
+			"ru-RU": "Показать все команды"
+		},
+		"df5a": {
+			"en-US": "A network game records only your own team.",
+			"fr-FR": "Une partie en réseau n'enregistre que votre équipe.",
+			"de-DE": "Ein Netzwerkspiel zeichnet nur Ihr eigenes Team auf.",
+			"it-IT": "Una partita in rete registra solo la tua squadra.",
+			"es-ES": "Una partida en red solo registra tu equipo.",
+			"ru-RU": "Сетевая игра записывает только вашу команду."
 		}
 	}
 }

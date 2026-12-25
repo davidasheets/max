@@ -94,6 +94,12 @@ add_executable(
     ../src/towerchain.cpp
     openingrules.cpp
     ../src/openingrules.cpp
+    turnrecord.cpp
+    ../src/turnrecord.cpp
+    gamerecordfolder.cpp
+    ../src/gamerecordfolder.cpp
+    gzip.cpp
+    ../src/gzip.cpp
     networkrules.cpp
     ../src/networkrules.cpp
     aidifficulty.cpp

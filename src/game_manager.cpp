@@ -68,6 +68,7 @@
 #include "factoryrally.hpp"
 #include "factorystate.hpp"
 #include "flicsmgr.hpp"
+#include "gamerecord.hpp"
 #include "gfx.hpp"
 #include "groundpath.hpp"
 #include "hash.hpp"
@@ -3870,7 +3871,7 @@ void GameManager_GameSetup(int32_t game_state) {
     GameManager_LogGameStart();
 }
 
-/* Marks a new or loaded game in the AI log and starts its order log game.
+/* Marks a new or loaded game in the AI log and starts its order log game and its game record.
  */
 void GameManager_LogGameStart() {
 #if !defined(NDEBUG)
@@ -3883,9 +3884,17 @@ void GameManager_LogGameStart() {
 #endif /* !defined(NDEBUG) */
 
     ORDER_LOG_GAME_START();
+
+    /* not the demo of the main menu, it plays by itself */
+    if (!GameManager_DemoMode) {
+        GameRecord_GameStart();
+    }
 }
 
 void GameManager_GameLoopCleanup() {
+    /* the last state of the game, while its units are there (item 318) */
+    GameRecord_GameEnd();
+
     /* the debug display of the attack history is off in the next game (item 165) */
     AutoHistory_ClearDisplay();
 
@@ -3984,6 +3993,8 @@ void GameManager_UpdateScoreGraph() {
 
     /* the turn overview compares the totals of this turn against the turn before (item 57) */
     TurnSummary_RecordTurn(GameManager_TurnCounter);
+
+    GameRecord_EndTurn(GameManager_TurnCounter);
 
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
         memmove(&UnitsManager_TeamInfo[team].score_graph[0], &UnitsManager_TeamInfo[team].score_graph[1],
@@ -4366,6 +4377,9 @@ void GameManager_SaveAtTurnStart(uint16_t team, int32_t game_state, bool enable_
 
         GameManager_AutoSaveWritten = true;
     }
+
+    /* after the autosave, both start the game that goes on from them with the same random numbers */
+    GameRecord_TurnStart(game_state == GAME_STATE_10_LOAD_GAME);
 
     /* the start of a human player's turn (or of a turn of simultaneous moves) is a stable moment for a save that
      * waited, the computer players are done
@@ -5632,6 +5646,7 @@ bool GameManager_LoadGame(int32_t save_slot, Color* palette_buffer) {
         GameManager_GameState = GAME_STATE_10_LOAD_GAME;
 
         ORDER_LOG_GAME_END();
+        GameRecord_GameEnd();
 
         UnitsManager_GroundCoverUnits.Clear();
         UnitsManager_MobileLandSeaUnits.Clear();
@@ -8820,6 +8835,7 @@ bool GameManager_ProcessTick(bool render_screen) {
 
         TickTimer_SetLastTimeStamp(time_stamp);
         TickTimer_RequestTimeLimitUpdate();
+        GameRecord_Tick();
 
         if (GameManager_GameState != GAME_STATE_11_TURN_ACTIVE) {
             UnitsManager_ProcessOrders();

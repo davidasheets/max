@@ -302,6 +302,7 @@ with the game.
 | Safety | Remove lost units | `repair_lost_units` (1) | see Remove lost units |
 | Safety | Safe AI turn save | `safe_save` (1) | see Safe AI turn save |
 | Safety | Autosave backups | `autosave_backups` (6, 1 to 50) | how many older autosaves are kept as `save10.bak`, `save10.ba1`, ..., see Autosaves |
+| Safety | Record the game | `game_record` (game, 1) | what every team does in each turn, and a save every 10 turns, go to files, see Game records (also in network games, where it holds only your own team; Original game leaves it as it is) |
 
 ### Original game
 
@@ -2143,6 +2144,58 @@ units" set to Yes in the Rules dialog (`repair_lost_units` in `OPTIONS`, 1 by de
 entries of units that are no longer in the game and entries on squares where a unit is not. This setting applies to
 every game you load (it is not kept in the save file) and not to network games; each removal is written to the log
 as `Map hash: removed ...`.
+
+### Game records
+
+With Record the game (Rules dialog, Safety page, `game_record`, on by default) the game writes down what every team
+does, turn by turn: what each builder and factory builds and at which speed, where the units go and what they carry,
+stores and income, the research centers' topics, the upgrades paid for, who hit and destroyed whom, and what each team
+saw: the area it scans, the enemies it sees or lost sight of, and whether it saw who fired at it. Also in the record:
+the way of every unit, the order of all moves, shots and jobs, ammo, rubble, the deposits of the map and what each team
+surveyed, and the turns left for research. The records are made to look at a finished game and to compare your choices
+with those of the computer players. Recording does not change how the game plays.
+
+Every game has a file of its own, `game_records/DATE_TIME.maxrec` in the game folder (the folder of `settings.json`),
+which grows by a few KB each turn: about 1.5 megabytes for 160 turns with four teams. Next to it
+`DATE_TIME.maxsaves` keeps a packed save of the first and of every 10th turn, about 1.6 megabytes for 160 turns, so a
+game can be played on from there (`docs/game-record.md`). Delete the files whenever you
+like, on the Game Records screen or in the file manager; a game whose record is gone begins a new one. Save files do not
+grow, they only hold the name of the record.
+
+The switch belongs to the game, so each game can be recorded or not:
+
+- Rules... before a game (main menu, Options Menu) sets what new games start with.
+- Rules... in the Preferences of a running game switches the game you are playing. Switched on in the middle of a game,
+  the record starts with the state of that turn; switched off, the turns until you switch it on again are missing.
+- A save keeps the switch of its game. A game saved before this existed takes the setting.
+
+A game that is loaded goes on in the same file. If you load an earlier turn, the turns you gave up stay in the file, and
+the reader leaves them out. The files hold what all teams do, also what you could not see in the game, so look at the
+record of a running game only if you want to know. In a network game only your own team is recorded, without
+the deposits of the map and without saves.
+
+The Records button at the top right of the Load screen (main menu Load Game, and the Files menu in a game; not in network
+games) opens the Game Records screen. The list on the left shows date and time each game began, its last turn and its
+map, the newest first; a click selects a record, the arrow keys, Page Up and Page Down move through the list, the mouse
+wheel scrolls it. On the right are:
+
+- the map with the units and buildings at the end of the record, in the colors of their teams;
+- map size, the turns in the record, whether you won, lost or left the game, the game version and the size of the record
+  with its saves;
+- each team with its clan, units, buildings, the enemy units and buildings it destroyed, and its own that were lost. A
+  computer player goes by its strategy. Roads, connectors and mines do not count.
+
+Show all teams at the bottom right of the map (a click, or the A key) shows or hides the other teams. It is on for a
+game that is over and off for one that is not, so a look at the list gives nothing away: the numbers of hidden teams are
+"-" and the map has only your own units (none when several human players share the computer). Each time you select a
+record it starts that way again. The record of a network game has only your own team, so there is nothing to show.
+
+A click on the small box of a row (or Mark, or Space) marks the record; Delete deletes the marked records with their
+saves, or the selected one when none is marked, after a question. Folder opens the folder of the records, Return (or
+Esc) goes back to the Load screen. Help explains the parts of the screen.
+
+`tools/gamerecord/gamerecord.py` (Python 3) shows a record turn by turn, see `docs/game-record.md`. It shows all teams,
+also of a game that is not over.
 
 ### Bug reports
 

@@ -44,6 +44,7 @@
 #include "drawmap.hpp"
 #include "fileteams.hpp"
 #include "game_manager.hpp"
+#include "gamerecord.hpp"
 #include "gfx.hpp"
 #include "hash.hpp"
 #include "kill_log.hpp"
@@ -872,6 +873,7 @@ void UnitInfo::SetVisibleToTeam(uint16_t team, bool visible) {
     // the computer players remember where the unit left their sight
     if (was_visible && !visible && team != this->team) {
         Ai_UnitHidden(this, team);
+        GameRecord_UnitHidden(this, team);
     }
 }
 void UnitInfo::SetEnemy(UnitInfo* enemy) { enemy_unit = enemy; }
@@ -1680,6 +1682,7 @@ void UnitInfo::RemoveInTransitUnitFromMapHash() {
 
 void UnitInfo::BuildOrder(bool keep_turns) {
     ORDER_LOG_BUILD_ORDER(this);
+    GameRecord_AddJob(this);
 
     if (!keep_turns && orders != ORDER_HALT_BUILDING && orders != ORDER_HALT_BUILDING_2) {
         build_time = BuildMenu_GetTurnsToBuild(GetConstructedUnitType(), team, unit_type);
@@ -1893,6 +1896,8 @@ void UnitInfo::AttackUnit(UnitInfo* enemy, int32_t attack_potential, int32_t dir
 
             /* where the auto units of a human team keep away from for a while (item 165) */
             AutoHistory_Record(this, enemy);
+
+            GameRecord_AddHit(this, enemy, attack_damage, attacker_was_seen);
 
             if (hits == 0) {
                 Autoplay_RecordKill(enemy->team, this, enemy, attacker_was_seen);
@@ -2162,12 +2167,12 @@ void UnitInfo::Move() {
         OffsetDrawZones(distance_x, distance_y);
 
         if (is_cell_changed) {
-#if !defined(NDEBUG)
             const Point previous_square(grid_x, grid_y);
-#endif /* !defined(NDEBUG) */
 
             grid_x = x / GFX_MAP_TILE_SIZE;
             grid_y = y / GFX_MAP_TILE_SIZE;
+
+            GameRecord_AddStep(this, previous_square.x, previous_square.y);
 
 #if !defined(NDEBUG)
             /* items 287: [TRACE] and [OSC] */
@@ -3973,6 +3978,7 @@ void UnitInfo::SpawnNewUnit() {
 
             ++UnitsManager_TeamInfo[team].stats_units_built;
             Autoplay_RecordUnitBuilt(team, factory_unit->GetUnitType());
+            GameRecord_AddFinished(factory_unit.Get());
 
             build_list.Remove(0);
 
@@ -4635,6 +4641,8 @@ void UnitInfo::StepMoveUnit(Point position) {
                     grid_x = position.x;
                     grid_y = position.y;
 
+                    GameRecord_AddStep(this, unit_copy->grid_x, unit_copy->grid_y);
+
                     Hash_MapHash.Add(this);
 
                     Redraw();
@@ -5122,6 +5130,8 @@ void UnitInfo::PositionInTape() {
 
             grid_x = x / GFX_MAP_TILE_SIZE;
             grid_y = y / GFX_MAP_TILE_SIZE;
+
+            GameRecord_AddStep(this, copy->grid_x, copy->grid_y);
 
             Hash_MapHash.Add(this);
 
@@ -5680,8 +5690,14 @@ void UnitInfo::CheckIfDestroyed() {
 }
 
 void UnitInfo::UpdateGridPosition(int32_t new_grid_x, int32_t new_grid_y) {
+    const Point previous_square(grid_x, grid_y);
+
     grid_x = new_grid_x;
     grid_y = new_grid_y;
+
+    if (grid_x != previous_square.x || grid_y != previous_square.y) {
+        GameRecord_AddStep(this, previous_square.x, previous_square.y);
+    }
 
     int32_t pixel_x = new_grid_x * 64 + 32;
     int32_t pixel_y = new_grid_y * 64 + 32;

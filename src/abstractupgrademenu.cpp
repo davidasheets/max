@@ -29,6 +29,7 @@
 #include "drawmap.hpp"
 #include "flicsmgr.hpp"
 #include "game_manager.hpp"
+#include "gamerecord.hpp"
 #include "mousewheel.hpp"
 #include "remote.hpp"
 #include "reportstats.hpp"
@@ -521,6 +522,11 @@ void AbstractUpgradeMenu::CommitUpgradeChanges() {
                 *UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[team], static_cast<ResourceID>(i))) {
             unitvalues_actual[i]->UpdateVersion();
             unitvalues_actual[i]->MarkAsNotInUse();
+
+            GameRecord_AddUpgrade(
+                team, i,
+                *UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[team], static_cast<ResourceID>(i)),
+                *unitvalues_actual[i]);
 
             UnitsManager_TeamInfo[team].team_units->SetCurrentUnitValues(i, *unitvalues_actual[i]);
 

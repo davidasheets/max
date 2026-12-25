@@ -837,6 +837,17 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   building kept its own square as the site, which at the edge of the map wrote outside the map's memory (crash).
 - **Settings and loadouts:** both are written the same safe way. An unreadable `settings.json` is kept as
   `settings.json.broken`.
+- **Game records (#318):** a file per game with what every team built, bought, researched, moved, lost and saw in each
+  turn (`game_records` in the game folder, about 1.5 megabytes for 160 turns with four teams), with ways, shots and jobs
+  in their order, ammo, rubble, deposits, surveys and research, to compare the player's choices with the computer
+  players'. Record the game on the Safety page of the Rules dialog switches it for each game (`game_record`, on by
+  default); a save keeps the switch, and a loaded game goes on in its file. A network game records only the own team.
+  Recording does not change the game. `tools/gamerecord/gamerecord.py` reads the files (`docs/game-record.md`); test
+  games make one with `"record": true`. A packed save of every 10th turn is kept with the record (`.maxsaves`, about 1.6
+  megabytes for 160 turns), to play on from there or to let the computer players do it (`gamerecord.py saves`). The Game
+  Records screen (Records button of the Load screen, `src/gamerecordmenu.cpp`) lists the records with the map, the
+  result and the numbers of each team, and deletes them; Show all teams shows or hides the other teams, on when the game
+  is over and off until then.
 - **Control groups**, **factory rally points**, the **research default topic**, the **Points and Turns buttons** and the
   **display buttons and zoom** (#132) are kept in the save file.
 - **Clean turn starts:**

@@ -655,14 +655,16 @@ void CustomMaps_SelectWorld(int32_t world) {
 }
 
 void CustomMaps_DrawMinimapData(int32_t width, int32_t height, const uint8_t* minimap, const uint8_t* palette,
-                                uint8_t* buffer, int32_t pitch, int32_t slot_width, int32_t slot_height) {
+                                uint8_t* buffer, int32_t pitch, int32_t slot_width, int32_t slot_height,
+                                bool use_animated_colors) {
     uint8_t color_map[PALETTE_SIZE];
 
     WindowManager_ColorPalette = Color_GetColorPalette();
 
     for (int32_t i = 0; i < PALETTE_SIZE; ++i) {
         color_map[i] = Color_MapColor(WindowManager_ColorPalette, palette[i * PALETTE_STRIDE] / 4,
-                                      palette[i * PALETTE_STRIDE + 1] / 4, palette[i * PALETTE_STRIDE + 2] / 4, true);
+                                      palette[i * PALETTE_STRIDE + 1] / 4, palette[i * PALETTE_STRIDE + 2] / 4,
+                                      use_animated_colors);
     }
 
     /* keep the aspect ratio of the map */
@@ -695,7 +697,7 @@ void CustomMaps_DrawMinimapData(int32_t width, int32_t height, const uint8_t* mi
 }
 
 bool CustomMaps_DrawMinimap(const std::filesystem::path& path, uint8_t* buffer, int32_t pitch, int32_t slot_width,
-                            int32_t slot_height) {
+                            int32_t slot_height, bool use_animated_colors) {
     FILE* fp = fopen(path.string().c_str(), "rb");
 
     if (!fp) {
@@ -717,7 +719,8 @@ bool CustomMaps_DrawMinimap(const std::filesystem::path& path, uint8_t* buffer, 
                  fread(palette, sizeof(uint8_t), sizeof(palette), fp) == sizeof(palette);
 
         if (result) {
-            CustomMaps_DrawMinimapData(width, height, minimap.get(), palette, buffer, pitch, slot_width, slot_height);
+            CustomMaps_DrawMinimapData(width, height, minimap.get(), palette, buffer, pitch, slot_width, slot_height,
+                                       use_animated_colors);
         }
     }
 

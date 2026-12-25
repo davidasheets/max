@@ -52,6 +52,7 @@
 #include "economyreport.hpp"
 #include "elimination.hpp"
 #include "factoryrally.hpp"
+#include "gamerecord.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
 #include "menu.hpp"
@@ -520,6 +521,7 @@ void Ai_Init() {
     AiDifficulty_Init();
     Elimination_Init();
     RepairUpgrade_Init();
+    GameRecord_Init();
     EconomyReport_ClearHistory();
     SurveyCoordination_Clear();
     AutoBulldozer_Clear();

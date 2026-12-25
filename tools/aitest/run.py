@@ -226,6 +226,9 @@ def start_game(config, out_dir, binary, homes_dir):
         shutil.copy(path, os.path.join(home, "max-port", "maps"))
     game_config = dict(config)
     game_config["output"] = os.path.join(home, "out.jsonl")
+    if config.get("record"):
+        # the record of every turn, see tools/gamerecord
+        game_config["record"] = os.path.join(home, "record.maxrec")
     config_path = os.path.join(out_dir, gid + ".json")
     with open(config_path, "w") as f:
         json.dump(game_config, f, indent=1)
@@ -523,6 +526,10 @@ def store_game(game, reason, elapsed, version):
         entry.update({"console": last_lines(console), "stdout": last_lines(stdout)})
     else:
         turn = final_turn(game["out"])
+        for ending in (".maxrec", ".maxsaves"):
+            record = os.path.join(game["home"], "record" + ending)
+            if os.path.exists(record):
+                copy_result(record, os.path.join(out_dir, game["id"] + ending))
         error = copy_result(game["out"], os.path.join(out_dir, game["id"] + ".jsonl"))
         if error is not None:
             # the game is played again by the next run; its home is kept for a look

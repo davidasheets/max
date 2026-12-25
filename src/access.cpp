@@ -32,6 +32,7 @@
 #include "constructorblocks.hpp"
 #include "drawmap.hpp"
 #include "game_manager.hpp"
+#include "gamerecord.hpp"
 #include "hash.hpp"
 #include "heatmap.hpp"
 #include "maxmaterial.hpp"
@@ -637,6 +638,7 @@ void Access_OnCellHidden(const UnitInfo* unit, int32_t grid_x, int32_t grid_y) {
     const int32_t map_offset = ResourceManager_MapSize.x * grid_y + grid_x;
 
     Ai_UpdateMineMap(Point(grid_x, grid_y), team);
+    GameRecord_CellHidden(team, grid_x, grid_y);
 
     if (team == GameManager_PlayerTeam) {
         ResourceManager_MinimapFov[map_offset] =

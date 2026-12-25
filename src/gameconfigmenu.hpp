@@ -243,6 +243,7 @@ public:
     uint8_t ini_original_game;
     uint8_t ini_repair_lost_units;
     uint8_t ini_safe_save;
+    uint8_t ini_game_record;
     AiEconomyTeamConfigs ini_ai_economy;
     AiResearchTeamConfigs ini_ai_research;
     Button* rules_button;

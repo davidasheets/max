@@ -50,6 +50,7 @@
 #include "cursor.hpp"
 #include "elimination.hpp"
 #include "enums.hpp"
+#include "gamerecord.hpp"
 #include "game_manager.hpp"
 #include "gameruleshandler.hpp"
 #include "grbuf.h"
@@ -1674,6 +1675,7 @@ class RulesModel : public SettingsPagesModel {
     static constexpr int32_t GROUP_AUTO_SUPPLY{5};
     static constexpr int32_t GROUP_AUTO_SCOUTING{6};
     static constexpr int32_t GROUP_SURVEYOR_COVERAGE{7};
+    static constexpr int32_t GROUP_GAME_RECORD{8};
 
     bool in_game;
     /* "Original game" is on (in the game being played, or in the settings for the dialog of a new game): every row is
@@ -1773,7 +1775,10 @@ class RulesModel : public SettingsPagesModel {
                  {SettingsRow_Switch("repair_lost_units", 1, SETTINGS_TEXT(d84a), SETTINGS_TEXT(d84b)),
                   SettingsRow_Switch("safe_save", 1, SETTINGS_TEXT(d84e), SETTINGS_TEXT(d84f)),
                   SettingsRow_Number("autosave_backups", 6, SETTINGS_TEXT(de84), SETTINGS_TEXT(de85), 1,
-                                     SaveLoadMenu_AutosaveBackupsMax)}}};
+                                     SaveLoadMenu_AutosaveBackupsMax),
+                  /* belongs to the game, but no rule: every game can switch it, a network game too (item 318) */
+                  SettingsRow_Switch("game_record", 1, SETTINGS_TEXT(df44), SETTINGS_TEXT(df45), -1, nullptr,
+                                     GROUP_GAME_RECORD)}}};
     }
 
 protected:
@@ -1796,16 +1801,21 @@ protected:
             return Elimination_GetHumans() ? 1 : 0;
         }
 
+        if (key == "game_record") {
+            return GameRecord_IsOn() ? 1 : 0;
+        }
+
         /* what the game has stored, also while "Original game" is on and the rules are off */
         return Rules_GetStoredSwitch(row.setting) ? 1 : 0;
     }
 
-    /* the Safety rows (repair of lost units, safe save, the number of autosave backups) protect against bugs and
-     * lost saves and are not rules of the game: "Original game" leaves them as they are */
+    /* the Safety rows (repair of lost units, safe save, the number of autosave backups, the game record) protect
+     * against bugs and lost saves and are not rules of the game: "Original game" leaves them as they are */
     [[nodiscard]] static bool IsSafetyRow(const SettingsRow& row) {
         const std::string_view key = row.setting ? row.setting : "";
 
-        return key == "repair_lost_units" || key == "safe_save" || key == "autosave_backups";
+        return key == "repair_lost_units" || key == "safe_save" || key == "autosave_backups" ||
+               key == "game_record";
     }
 
     /* the building attack button needs one of the two rules that shoot at buildings: the row is dimmed while both are
@@ -1927,6 +1937,8 @@ public:
 
         /* available in every game, a network game too (it only changes where the player's surveyors go) */
         SurveyorCoverage_SetOn(GetSetting("surveyor_coverage") != 0);
+
+        GameRecord_SetOn(GetSetting("game_record") != 0);
     }
 };
 

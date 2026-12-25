@@ -62,6 +62,10 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
  * to start from a save file.
  */
 int32_t SaveLoadMenu_SelectSaveFile(const SaveFileInfo& save_file_info, const int32_t save_slot);
+/* Writes the game to a file of its own at \p path without a word to the player and without touching the game or its
+ * random numbers.
+ */
+[[nodiscard]] bool SaveLoadMenu_SaveCopy(const std::filesystem::path& path, const char* save_name);
 /* \p reseed false keeps the random generator as it is, for the autosave right after a game was loaded */
 void SaveLoadMenu_Save(const char* file_name, const char* save_name, bool play_voice, bool backup = false,
                        bool reseed = true);

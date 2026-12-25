@@ -46,6 +46,7 @@
 #include "enums.hpp"
 #include "factoryrally.hpp"
 #include "game_manager.hpp"
+#include "gamerecord.hpp"
 #include "gfx.hpp"
 #include "hash.hpp"
 #include "menu.hpp"
@@ -5567,6 +5568,8 @@ void UnitsManager_BuildingReady(UnitInfo* unit) {
     }
 
     if (is_found) {
+        GameRecord_AddFinished(unit);
+
         if (unit->GetUnitType() != CNCT_4W) {
             bool remove_road = unit->GetUnitType() != ROAD;
 

@@ -188,6 +188,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"turn_overview", {0, "OPTIONS"}},
     {"repair_lost_units", {1, "OPTIONS"}},
     {"safe_save", {1, "OPTIONS"}},
+    {"game_record", {1, "OPTIONS"}},
     {"ai_rescout_turns", {0, "OPTIONS"}},
     {"ai_watch_bases", {0, "OPTIONS"}},
     {"ai_watch_spacing", {0, "OPTIONS"}},

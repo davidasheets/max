@@ -48,6 +48,7 @@
 #include "factoryrally.hpp"
 #include "fileteams.hpp"
 #include "game_manager.hpp"
+#include "gamerecord.hpp"
 #include "hash.hpp"
 #include "heatmap.hpp"
 #include "maphashrepair.hpp"
@@ -943,6 +944,14 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
             BehaviorDefaults_Init();
         }
 
+        /* item 318; a game saved before the record existed takes the setting, Ai_Init() did that */
+        if (extensions.contains("game_record")) {
+            (void)GameRecord_LoadState(extensions["game_record"].dump());
+
+        } else {
+            GameRecord_Init();
+        }
+
         SaveLoad_LoadDisplayButtons(extensions.contains("display_buttons") ? &extensions["display_buttons"] : nullptr);
 
     } catch (const std::exception& e) {
@@ -1414,6 +1423,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["sentry_buildings"] = nlohmann::json::parse(SentryFire_SaveState());
             extensions["behavior_defaults"] = nlohmann::json::parse(BehaviorDefaults_SaveState());
             extensions["ignored_units"] = nlohmann::json::parse(IgnoredUnits_SaveState());
+            extensions["game_record"] = nlohmann::json::parse(GameRecord_SaveState());
             extensions["display_buttons"] =
                 nlohmann::json::parse(DisplayMemory_SaveState(GameManager_GetDisplayState()));
             /* units in the middle of an action continue after a load, see SaveLoad_LoadUnitStates() */

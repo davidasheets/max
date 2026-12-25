@@ -315,6 +315,8 @@ there, so spend part of the saved time on more seeds. Specs that have been playe
 | `play_mode` | `simultaneous` or `turn_based` |
 | `victory_limit` | 100 keeps the computer players' end-of-game planning constant. Leave it at 100 unless that is what you test. |
 | `rules` | Settings of the game rules, `{"setting": value}` (the keys of the Rules dialog in `src/settings.cpp`, e.g. `original_game`, `repair_upgrades`, `mining_spare_capacity`); an unknown key stops the game with an error. |
+| `record` | `true`: the game is recorded turn by turn, the runner puts the record next to the result as `ID.maxrec` (about 1.3 MB per game); `tools/gamerecord/gamerecord.py` reads it, see `docs/game-record.md`. It does not change the game. |
+| `record_saves` | `true` with `record`: the saves of the record (the first and every 10th turn) are kept too, as `ID.maxsaves` (about 1.4 MB per game) |
 | `early_stop_lead`, `early_stop_turns` | End a game early once the leading team has `early_stop_lead` times the asset value of the next team for `early_stop_turns` turns in a row; 0 (the default) never stops early. |
 
 ### Arms

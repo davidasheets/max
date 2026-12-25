@@ -24,6 +24,7 @@
 #include "access.hpp"
 #include "ailog.hpp"
 #include "game_manager.hpp"
+#include "gamerecord.hpp"
 #include "gfx.hpp"
 #include "hash.hpp"
 #include "paths.hpp"
@@ -248,6 +249,10 @@ bool AirPath::Execute(UnitInfo* unit) {
             unit->OffsetDrawZones(offset_x, offset_y);
             unit->grid_x = unit->x >> 6;
             unit->grid_y = unit->y >> 6;
+
+            if (grid_x || grid_y) {
+                GameRecord_AddStep(unit, unit->grid_x - grid_x, unit->grid_y - grid_y);
+            }
 
             --m_length;
 

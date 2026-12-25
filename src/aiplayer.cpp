@@ -50,6 +50,7 @@
 #include "drawmap.hpp"
 #include "fileteams.hpp"
 #include "game_manager.hpp"
+#include "gamerecord.hpp"
 #include "menu.hpp"
 #include "message_manager.hpp"
 #include "randomizer.hpp"
@@ -2011,6 +2012,11 @@ void AiPlayer::UpgradeUnitType() {
             SDL_Log("AI research: team %i upgrades topic %i of unit type %i for %i gold.", player_team + 1,
                     build_order.primary_attribute, build_order.unit_type, upgrade_cost);
         }
+
+        GameRecord_AddUpgrade(
+            player_team, build_order.unit_type,
+            *UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[player_team], build_order.unit_type),
+            *unit_values);
 
         UnitsManager_TeamInfo[player_team].team_units->SetCurrentUnitValues(build_order.unit_type, *unit_values);
 

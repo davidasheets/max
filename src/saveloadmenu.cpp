@@ -35,6 +35,7 @@
 #include "button.hpp"
 #include "flicsmgr.hpp"
 #include "game_manager.hpp"
+#include "gamerecordmenu.hpp"
 #include "hash.hpp"
 #include "helpmenu.hpp"
 #include "menu.hpp"
@@ -56,10 +57,13 @@
 
 #define SAVESLOT_MENU_TITLE_COUNT 8
 
-/* arrows, Load, Help, Return or Cancel, Quit, Save, Autosaves and Reports */
-static constexpr int32_t SaveLoadMenu_ButtonCount{9};
+/* arrows, Load, Help, Return or Cancel, Quit, Save, Autosaves, Reports and Records */
+static constexpr int32_t SaveLoadMenu_ButtonCount{10};
 
-/* the Autosaves button sits in the row above the slots, left of the title, the Reports button (item 278) right of it */
+/* the row above the slots: the Records button (item 318) and the Autosaves button left of the title, the Reports button
+ * (item 278) right of it
+ */
+static constexpr int32_t SaveLoadMenu_RecordsButtonUlx{525};
 static constexpr int32_t SaveLoadMenu_AutosavesButtonUlx{120};
 static constexpr int32_t SaveLoadMenu_ReportsButtonUlx{420};
 static constexpr int32_t SaveLoadMenu_TopButtonsUly{6};
@@ -387,6 +391,11 @@ void SaveLoadMenu_Init(const MissionCategory mission_category, SaveSlot* slots, 
         buttons[8] = SaveLoadMenu_CreateButton(
             window->id, SBLNK_UP, SBLNK_DN, WindowManager_ScaleUlx(window, SaveLoadMenu_ReportsButtonUlx),
             WindowManager_ScaleUly(window, SaveLoadMenu_TopButtonsUly), _(e279), 1027);
+
+        /* the game records, to look at and delete */
+        buttons[9] = SaveLoadMenu_CreateButton(
+            window->id, SBLNK_UP, SBLNK_DN, WindowManager_ScaleUlx(window, SaveLoadMenu_RecordsButtonUlx),
+            WindowManager_ScaleUly(window, SaveLoadMenu_TopButtonsUly), _(df47), 1028);
     }
 
     win_draw(window->id);
@@ -678,13 +687,14 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
                     }
                 } break;
 
-                case 1027: {
+                case 1027:
+                case 1028: {
                     ResourceManager_GetSoundManager().PlaySfx(KCARG0);
 
                     if (buttons[8]) {
                         struct SaveFileInfo save_file_info;
 
-                        /* the viewer takes the whole screen: the buttons and slots of this one go meanwhile */
+                        /* the viewers take the whole screen: the buttons and slots of this one go meanwhile */
                         for (int32_t i = 0; i < SaveLoadMenu_ButtonCount; ++i) {
                             delete buttons[i];
                             buttons[i] = nullptr;
@@ -700,7 +710,16 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
                             flc = nullptr;
                         }
 
-                        if (BugReportMenu_Menu(save_file_info)) {
+                        bool is_loading = false;
+
+                        if (key == 1028) {
+                            GameRecordMenu_Menu();
+
+                        } else {
+                            is_loading = BugReportMenu_Menu(save_file_info);
+                        }
+
+                        if (is_loading) {
                             result = SaveLoadMenu_SelectSaveFile(save_file_info, SaveLoadMenu_AutosaveSlot);
                             exit_loop = true;
 
@@ -778,6 +797,22 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
 static bool SaveLoadMenu_StageBackup(const std::filesystem::path& save_path);
 static void SaveLoadMenu_CommitBackup(const std::filesystem::path& save_path);
 static void SaveLoadMenu_DiscardBackup(const std::filesystem::path& save_path);
+
+bool SaveLoadMenu_SaveCopy(const std::filesystem::path& path, const char* save_name) {
+    char team_types[PLAYER_TEAM_MAX - 1];
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
+        team_types[team] = UnitsManager_TeamInfo[team].team_type;
+    }
+
+    const bool result = SaveLoad_Save(path, save_name, Remote_RngSeed);
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
+        UnitsManager_TeamInfo[team].team_type = team_types[team];
+    }
+
+    return result;
+}
 
 void SaveLoadMenu_Save(const char* file_name, const char* save_name, bool play_voice, bool backup, bool reseed) {
     SmartString filename{file_name};
@@ -874,7 +909,7 @@ SaveSlot::SaveSlot() {
 SaveSlot::~SaveSlot() { Deinit(); }
 
 void SaveSlot::Deinit() {
-    /* a slot taken down already (the Reports button takes the slots down before the viewer) */
+    /* a slot taken down already (the Reports and Records buttons take the slots down) */
     if (bid == -1 && !text_edit && !image_up && !image_down) {
         return;
     }

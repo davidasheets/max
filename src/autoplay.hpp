@@ -23,6 +23,7 @@
 
 #include <cstdint>
 #include <vector>
+#include <string>
 
 #include "resourcetable.hpp"
 
@@ -54,6 +55,12 @@ class UnitInfo;
  * the random numbers and sets the last turn. Does nothing when the game is not a loaded autoplay game.
  */
 void Autoplay_AfterLoad();
+
+/* the file the game record goes to ("record" of the game file), empty when the game is not recorded */
+[[nodiscard]] const std::string& Autoplay_GetRecordPath();
+
+/* whether the record keeps saves ("record_saves" of the game file), they are large for hundreds of games */
+[[nodiscard]] bool Autoplay_HasRecordSaves();
 
 /* the random seed of the game */
 [[nodiscard]] uint32_t Autoplay_GetSeed();

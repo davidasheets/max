@@ -109,13 +109,15 @@ struct WrlHeader {
 [[nodiscard]] bool CustomMaps_ReadWrlHeader(FILE* fp, WrlHeader& header, std::string* error = nullptr);
 
 /* Draws the minimap of a WRL file, scaled to fit and centred in a \p slot_width x \p slot_height area of \p buffer,
- * converted to the active system palette. Returns false if the file cannot be read.
+ * converted to the active system palette. Returns false if the file cannot be read. A screen that opens over a running
+ * game passes false for \p use_animated_colors: the game goes on changing those colors (the water).
  */
 [[nodiscard]] bool CustomMaps_DrawMinimap(const std::filesystem::path& path, uint8_t* buffer, int32_t pitch,
-                                          int32_t slot_width, int32_t slot_height);
+                                          int32_t slot_width, int32_t slot_height, bool use_animated_colors = true);
 
 /* Same for a minimap in memory: \p minimap holds a palette index per cell, \p palette 256 RGB triplets (8 bit). */
 void CustomMaps_DrawMinimapData(int32_t width, int32_t height, const uint8_t* minimap, const uint8_t* palette,
-                                uint8_t* buffer, int32_t pitch, int32_t slot_width, int32_t slot_height);
+                                uint8_t* buffer, int32_t pitch, int32_t slot_width, int32_t slot_height,
+                                bool use_animated_colors = true);
 
 #endif /* CUSTOMMAPS_HPP */

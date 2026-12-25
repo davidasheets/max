@@ -59,6 +59,7 @@
 #include "economyreport.hpp"
 #include "enums.hpp"
 #include "game_manager.hpp"
+#include "gamerecord.hpp"
 #include "loadout.hpp"
 #include "menu.hpp"
 #include "missionmanager.hpp"
@@ -210,6 +211,10 @@ struct AutoplayConfig {
     int32_t dump_turn{0};
     std::string dump_file;
     bool player_load{false};
+    /* the file of the game record (gamerecord.hpp), empty for none */
+    std::string record;
+    /* the record keeps saves of the game too, for test games of the record itself */
+    bool record_saves;
     /* a loaded game becomes a game of 1 against 1, see AutoplayDuel_Build(): the team whose base both get, the team
      * that gets it turned, and the team whose army both get; duel_from -1: no
      */
@@ -297,6 +302,10 @@ void Autoplay_ResetCombat() {
 }
 
 [[noreturn]] void Autoplay_Exit(int32_t code) {
+    if (code == 0) {
+        GameRecord_GameEnd();
+    }
+
     if (Autoplay_Output) {
         fclose(Autoplay_Output);
         Autoplay_Output = nullptr;
@@ -932,6 +941,8 @@ void Autoplay_LoadConfig(const std::string& path) {
     config.dump_turn = data.value("dump_turn", 0);
     config.dump_file = data.value("dump_file", std::string());
     config.player_load = data.value("player_load", false);
+    config.record = data.value("record", std::string());
+    config.record_saves = data.value("record_saves", false);
     config.stop_turn = config.turns;
 
     if (data.contains("duel")) {
@@ -2242,6 +2253,10 @@ void Autoplay_Census(const char* path) {
 
     std::ofstream(path) << census.dump(1) << "\n";
 }
+
+const std::string& Autoplay_GetRecordPath() { return Autoplay_Config.record; }
+
+bool Autoplay_HasRecordSaves() { return Autoplay_Config.record_saves; }
 
 bool Autoplay_IsOn() {
     static const bool is_on = [] {
