@@ -1019,7 +1019,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     Auto and no weaker against Vanguard and Apex); `tower_chain` sets the chain of the Creeper (2 whole blocks, 1 missile
     turret and radar, 0 none; test plan 31 in `tools/aitest/specs/plan31`, 512 games, found it as strong as Builder, not
     stronger); `tower_crew` and `tower_speed` set how many engineers build a block together and how fast (4 at up to x4 since AI
-    version 57, `tower_crew=0` as before; test plan 33 in `tools/aitest/specs/plan33`, 768 games). Builder's opening
+    version 57, `tower_crew=0` as before; it passed test plan 33 with 768 games, test plan 34 is in
+    `tools/aitest/specs/plan34`). Builder's opening
     (`docs/plans/ai-opening.md`, `src/openingrules.{hpp,cpp}`, `src/aiopening.{hpp,cpp}`): `opening` adds up seven rules for more
     mines sooner, near the base, with turrets first after an alarm (127 all, 0 none; test plan 32 in
     `tools/aitest/specs/plan32`, 1 280 games, made Builder teams clearly stronger against Builder, Auto, Vanguard, Apex and

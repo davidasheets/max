@@ -306,6 +306,53 @@ The second table counted blocks more loosely (also a turret with no free squares
 4. The Creeper **is stronger than Builder** when rel has a `z` of 2 or more and `alive` is not clearly lower (`z` above -2). Only then it
    plays against Auto, Vanguard and Apex, and joins Auto and Evolved Auto after that.
 
+### Results of Test Plan 33 (played and read 2026-12-25)
+
+768 of 768 games finished. Compared with the Builders of the same game, `z` in brackets:
+
+| | `OneByOne` | `Crew3x2` | `Crew4x4` |
+|---|---:|---:|---:|
+| rel | +0.054 (+2.8) | +0.040 (+1.6) | **+0.086 (+3.1)** |
+| alive % | +0.8 (+0.6) | +2.3 (+1.5) | +1.7 (+1.0) |
+| richest team, % | 0.0 (0.0) | -4.2 (-1.7) | -0.5 (-0.2) |
+
+The arms among themselves, the same games (256 each):
+
+| | `OneByOne` | `Crew3x2` | `Crew4x4` | 3 at x2 against one by one, z | 4 at x4 against one by one, z | 4 at x4 against 3 at x2, z |
+|---|---:|---:|---:|---:|---:|---:|
+| rel | 1.041 | 1.030 | 1.064 | -0.7 | +1.6 | +2.2 |
+| Blocks | 3.1 | 4.7 | 4.7 | +13.1 | +14.5 | +0.7 |
+| Missile turrets of the chain at the end | 3.4 | 4.1 | 4.4 | +5.5 | +8.4 | +2.0 |
+| Value the chain destroyed | 647 | 891 | 936 | +6.5 | +7.1 | +1.1 |
+| Value of all kills | 3138 | 3442 | 3403 | +5.3 | +4.8 | -0.6 |
+| Value of all losses | 2902 | 2909 | 2797 | +0.2 | -2.0 | -2.2 |
+| Engineers of the chain lost | 0.8 | 0.8 | 0.8 | 0.0 | +0.1 | +0.1 |
+
+1. **Both crews are kept** (rule 1): neither is weaker, and both finish half as many blocks again.
+2. **4 engineers at up to x4 stay the default** (rule 2): `z` between the crews is +2.2. No code changes, the AI version stays 57.
+3. **All arms work as designed** (rule 3): no tower was started out of view, and about 2 % of the steps began while a turret was cut off
+   (limit 5 %).
+4. **The Creeper is stronger than Builder** (rule 4): rel +0.086, `z` 3.1, and it survives no less often. So it plays Test Plan 34.
+
+How sure that is: the crew alone is not proven to make the team stronger (`z` +1.6 against one by one), it is the Creeper as a whole that
+beats Builder. It gains with standard and rich resources and with 150 and 250 gold alike (`z` 2.1 to 2.4), but does not end as the
+richest team more often.
+
+### Test Plan 34: the Creeper against the other strategies
+
+`tools/aitest/run_plan.sh tools/aitest/specs/plan34`
+
+768 games, AI version 57, 200 turns, elimination, the eight 144x144 maps, a quarter each of standard and rich resources with 150 and
+250 gold, new seeds (1057 to 1068). The Creeper with its defaults and Builder, each in the same seat against three teams of Auto (part a),
+Vanguard (b) and Apex (c), 128 games per arm and part. Rules, set beforehand and read from "Paired with Builder":
+
+1. The Creeper **joins Auto and Evolved Auto** (with a new AI version) when `z` is above -2 in rel and in alive over the three parts
+   together, and above -3 in rel against each of the three.
+2. It is **stronger than Builder in general** when rel has a `z` of 2 or more over the three parts together. Otherwise it is one more
+   strategy of about the same strength, and Auto picks it no more often than Builder.
+3. It **works as designed** when `chain_blind` is 0 and no more than 5 % of its steps began while a turret was cut off.
+4. When it fails rule 1 against one strategy only, it stays out of Auto, and the games against that strategy are looked at first.
+
 ### Vision before towers (David, 2026-12-24)
 
 The computer player must not start a tower in danger that it cannot see. Today nothing prevents that:
