@@ -17,11 +17,14 @@ SPEC=${1:-$HERE/specs/evolve/default.json}
 GENERATIONS=${2:-0}
 JOBS=${3:-0}
 EXTRA=("${@:4}")
-export AITEST_RUN_ROOT=${AITEST_RUN_ROOT:-$REPO/localtest/run}
 
 cd "$REPO"
 # build the release game (and check the test folder), as run_plan.sh does for the round trips
 AITEST_BUILD_ONLY=1 "$HERE/run_local.sh" "$SPEC"
+if [ -z "${AITEST_RUN_ROOT:-}" ] && [[ "$REPO" == /mnt/* ]]; then
+    source "$HERE/run_root.sh"
+fi
+export AITEST_RUN_ROOT=${AITEST_RUN_ROOT:-$REPO/localtest/run}
 
 ARGS=(--binary "$REPO/build/linux-x64-release/max-port")
 if [ "$GENERATIONS" != "0" ] && [ -n "$GENERATIONS" ]; then

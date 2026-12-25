@@ -211,6 +211,11 @@ logs). Test plan 8 (`specs/plan8`) is made for it: p8_a every strategy against t
 against the original one (`smart_strategy` 2), each on all 24 maps with standard, rich and poor variants.
 `run_plan.sh PLAN [JOBS] [FILTER] [TIMEOUT]`: TIMEOUT (seconds) is the time every game of that run may take, over what the
 specs say; JOBS 0 is the default, FILTER `all` runs every spec. `AITEST_TIMEOUT` does the same.
+The specs of a plan are played as one pool: the next spec starts while the last games of the one before still run, and each
+report is written when the last game of its spec ends (`results/<plan>-done.txt`, `results/<plan>-status.log`). Round trip
+specs are played after the pool, one by one.
+From `/mnt/...` the runs first copy `localtest/run` to the Linux disk (`~/.cache/max-aitest-run`, changed files only) and the games read
+it from there, which starts a game in about 1 instead of 5 seconds; `AITEST_RUN_ROOT` sets a folder of your own.
 While games run, the console shows a line when a game ends (`done`) or fails (`FAILED`) and a status block: the games
 expected, done, running, failed and waiting, then each running game with its turn, the seconds it has spent in that
 turn and in all, slowest first; a turn running 300 s or more is marked `STUCK?` (`AITEST_STUCK`, `--stuck`). In a
@@ -222,10 +227,7 @@ a plain log for `tail -f`: `status.log` of the training (the folder above `gen_N
 `train_commander.py` and `evolve.py`, `DIR/status.log` for other runs, or the file `AITEST_STATUS_LOG` names
 (`tools/aitest/status.py`). Each `done` line gives the turns the game played (`230 of 230 turns`) and, like the second
 line of the block, the time left and the finish time of the run, estimated from the seconds per weighted game turn of
-the games that finished (not added to `FAILED` lines). Under `run_plan.sh` it also shows the estimate for `all runs`
-remaining in the plan (`AITEST_AFTER_TURNS` weighted turns across later specs, skipping games already finished at the
-current AI version, and `AITEST_AFTER_LABEL="all runs"`), carrying the measured turn rate between specs via
-`AITEST_RATE_FILE` so later specs show an estimate before their first game ends. Under `train_commander.py` and
+the games that finished (not added to `FAILED` lines). Under `run_plan.sh` that is the whole pool. Under `train_commander.py` and
 `evolve.py` it also shows the whole training or search (the mean time of the last 5 generations or rounds times those
 left; before the first one finished, that many runs as long as this one; a search with `until_stable` counts up to its
 cap). They print the same estimate after each generation or round. A parent script passes it with
@@ -274,12 +276,19 @@ Copy `specs/example.json` and change it:
 }
 ```
 
+### How many turns
+
+**New test plans play at most 200 turns** (David, 2026-12-24), unless there is a real need for 250; the write-up of the plan
+then names it (for example a change that only pays off after turn 200). In Plans 28 to 30 the games read at turn 200 found
+every clear result of turn 250 in about a third of the time (`docs/plans/ai-performance.md`, section 7); differences are smaller
+there, so spend part of the saved time on more seeds. Specs that have been played keep their turns.
+
 ### Top-level keys
 
 | Key | Meaning |
 |---|---|
 | `name` | The name of the experiment and of its results folder. |
-| `turns` | Turns per game. With `load`, the turns played after the saved turn. |
+| `turns` | Turns per game. With `load`, the turns played after the saved turn. New test plans use at most 200 (see "How many turns"). |
 | `maps` | Planet names (`GREEN_3`, `DESERT_6`, `SNOW_2` ...) or custom map files (`LARGE_GREEN.WRL`, from `localtest/run/data/maps`). |
 | `seeds` | One set of games per seed. A seed fixes the resources and the start sites, and a game with the same seed and arms plays exactly the same every time. |
 | `teams` | Teams per game, 2 to 8. |
@@ -430,7 +439,7 @@ Each arm is the entry of one team:
   (1 = the water platforms of planned mines come before connectors), `gold_refineries` (the number of mines from which
   gold refineries for the mined and stored gold come at the priority of stores, default `8`).
   Range (`docs/plans/ai-range.md`): `refit_towers` (standing towers this many squares or more behind the team's range are
-  upgraded as soon as their base has the material, `0` = off).
+  upgraded as soon as their base has the material, `0` = off; default `2` for Builder, `0` for the others).
   Removed in AI version 45, as the test plans found no use for them: `adaptive_strategy`, `builder_safety` and the
   value 2 of `adaptive_counter` and `adaptive_upgrades`. The specs of plans 14, 16, 18 and 19 that name the first two
   stop with "unknown switch"; in plan 17 the value 2 now does nothing. Play them again with a build of their time.

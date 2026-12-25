@@ -241,7 +241,7 @@ auto and follow settings (about 50 places), a larger and riskier change than the
 
 ## 7. Shorter test runs: review of 2026-12-24 (item 312)
 
-Measured beside Test Plan 30 with the release build of AI version 52. Nothing here is built yet. Games of 250 turns on
+Measured beside Test Plan 30 with the release build of AI version 52. **Built 2026-12-24: 1, 2 and one pool per plan (3).** Games of 250 turns on
 elim144 maps, 18 at once on 20 cores; a game is one busy thread, so the runs are limited by the processor.
 
 ### Where the time goes
@@ -263,13 +263,14 @@ allocator (jemalloc, mimalloc) gains nothing.
 |---|---|---|---|
 | 1 | Run root on the Linux disk (`AITEST_RUN_ROOT`, about 60 MB) instead of `/mnt/d` | 1-3% | measured: a one-turn game takes 1.2 s instead of 4.4-5.4 s |
 | 2 | `run.py`: react at once to a finished game, copy results in a thread of their own | 0.6-1.4% | simulated from the game times |
-| 3 | One pool for all specs of a plan, longest games first | 0-5%, most for plans of short parts | simulated |
+| 3 | One pool for all specs of a plan | 0.6-3.4%, most for plans of short parts | simulated; playing the longest games first by an estimate gains nothing reliable and was left out |
 | 4 | 19 games at once instead of 18 | up to 5% | simulated with a perfect 19th core, not tried; less room for other work on the PC |
 
-2 to 4 together, simulated: Plan 28 8%, Plan 29 6%, the first part of Plan 30 11%.
+`count_game_processes()` looks for processes named `max-port`, but the games run as `max-port.<pid>`: it always found 0, so
+the guard against two runs at once did nothing. Put right with 2: a second run waits for the first.
 
-`count_game_processes()` looks for processes named `max-port`, but the games run as `max-port.<pid>`: it always finds 0, so
-the guard against two runs at once does nothing. Put right with 2.
+Checked with 40 games of Plan 30 in three specs, stopped after 100 s and started again: all equal to Plan 30's own results;
+timeouts, crashes and failed games are reported and played again as before.
 
 ### Code (identical games required, section 4)
 
@@ -307,5 +308,6 @@ base, 4 of them clear (|z| > 2) at the end:
 | 225 | 53-63% | 4 of 4 | 0 | 0 | 0.98 |
 
 Games of 200 turns would take about a third of the time, or give about three times the games. The differences are smaller at
-turn 200 (Refit2 against Builder +0.048 instead of +0.075), elimination was not compared, and 12 comparisons are few. So:
-200 turns for screening several ideas, 250 for a confirmation and for anything that pays off late.
+turn 200 (Refit2 against Builder +0.048 instead of +0.075), elimination was not compared, and 12 comparisons are few.
+**Decided (David, 2026-12-24): new plans play at most 200 turns unless there is a real need for 250**
+(`tools/aitest/README.md`, "How many turns").

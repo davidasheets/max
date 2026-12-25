@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Runs the computer-only test games of an experiment (see docs/plans/8b-results.md).
 
-usage: run.py EXPERIMENT.json [--out DIR] [--binary PATH] [--jobs 2] [--sec-per-turn S] [--only ID,ID]
+usage: run.py EXPERIMENT.json [EXPERIMENT.json ...] [--out DIR] [--binary PATH] [--jobs 2] [--sec-per-turn S]
+              [--only ID,ID]
+
+Several experiments (the parts of a test plan) are played as one pool, in their order: the first games of the next one
+start while the last ones of the one before still run. Each keeps its own results folder.
 
 EXPERIMENT.json is a JSON list of game configs, the autoplay files of the game (world, seed, turns, teams, ...) plus an
 "id" that names the game. The config goes to DIR/ID.json. Each game runs in a home folder on the Linux disk
@@ -27,6 +31,7 @@ import signal
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 from status import Status, after_seconds, env_float, format_eta
 
@@ -131,9 +136,10 @@ def last_lines(path, count=15):
 
 
 def count_game_processes():
-    """number of running game processes on the machine (any run.py instance)"""
+    """number of running game processes on the machine (any run.py instance); a run plays a copy of the binary that is
+    named max-port.PID"""
     try:
-        out = subprocess.run(["pgrep", "-c", "-x", "max-port"], capture_output=True, text=True).stdout.strip()
+        out = subprocess.run(["pgrep", "-c", "^max-port"], capture_output=True, text=True).stdout.strip()
         return int(out or 0)
     except (OSError, ValueError):
         return 0
@@ -171,6 +177,14 @@ def kill_left_over(out_dir):
         pass
 
 
+def remove_pid_files(experiments):
+    for experiment in experiments:
+        try:
+            os.remove(pid_file(experiment.out_dir))
+        except OSError:
+            pass
+
+
 def stop_running(running):
     for game in running:
         try:
@@ -178,6 +192,24 @@ def stop_running(running):
             game["proc"].wait()
         except (OSError, ProcessLookupError):
             pass
+
+
+class Experiment:
+    """one experiment of a run: its results folder, the homes of its games and how many of them are left"""
+
+    def __init__(self, path, out):
+        with open(path) as f:
+            self.configs = json.load(f)
+        self.name = os.path.splitext(os.path.basename(path))[0]
+        self.out_dir = os.path.abspath(out or os.path.join(HERE, "results", self.name))
+        # the games write many small files: their homes are on the Linux disk, not in the repository (slow /mnt/d in WSL)
+        homes_base = os.environ.get("AITEST_HOMES") or os.path.join(os.path.expanduser("~"), ".cache", "max-aitest")
+        self.homes_dir = os.path.join(homes_base, self.name)
+        self.left = 0
+        self.done = 0
+        self.failed = 0
+        os.makedirs(self.out_dir, exist_ok=True)
+        os.makedirs(self.homes_dir, exist_ok=True)
 
 
 def start_game(config, out_dir, binary, homes_dir):
@@ -215,8 +247,10 @@ def start_game(config, out_dir, binary, homes_dir):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("experiment")
-    parser.add_argument("--out", default=None)
+    parser.add_argument("experiment", nargs="+")
+    parser.add_argument("--out", default=None, help="the results folder (one experiment only)")
+    parser.add_argument("--name", default="", help="the name of a run of several experiments, e.g. the plan")
+    parser.add_argument("--done-file", default="", help="a line goes to this file when an experiment is finished")
     parser.add_argument("--binary", default=DEFAULT_BINARY)
     parser.add_argument("--jobs", type=int, default=2)
     parser.add_argument("--sec-per-turn", type=float, default=1.0,
@@ -237,43 +271,47 @@ def main():
     parser.add_argument("--only", default="")
     parser.add_argument("--force", action="store_true",
                         help="play the games again even when they have finished (with --only: just those games)")
-    args = parser.parse_args()
+    args = parser.parse_intermixed_args()
     args.binary = os.path.abspath(args.binary)
 
-    with open(args.experiment) as f:
-        configs = json.load(f)
-    name = os.path.splitext(os.path.basename(args.experiment))[0]
-    out_dir = os.path.abspath(args.out or os.path.join(HERE, "results", name))
-    os.makedirs(out_dir, exist_ok=True)
-    # the games write many small files: their homes are on the Linux disk, not in the repository (slow /mnt/d in WSL)
-    homes_base = os.environ.get("AITEST_HOMES") or os.path.join(os.path.expanduser("~"), ".cache", "max-aitest")
-    homes_dir = os.path.join(homes_base, name)
-    os.makedirs(homes_dir, exist_ok=True)
+    if args.out and len(args.experiment) > 1:
+        parser.error("--out goes with one experiment only")
+
+    experiments = [Experiment(path, args.out) for path in args.experiment]
+    name = experiments[0].name if len(experiments) == 1 else args.name or "%d experiments" % len(experiments)
     version = read_ai_version()
     only = set(filter(None, args.only.split(",")))
     # item 211: the status block in a terminal and the status log (tail -f) of the run
-    status = Status(name, status_log_path(out_dir), progress=args.progress, refresh=args.refresh, stuck=args.stuck)
+    log_path = status_log_path(experiments[0].out_dir) if len(experiments) == 1 or os.environ.get(
+        "AITEST_STATUS_LOG") else os.path.join(os.path.dirname(experiments[0].out_dir), name + "-status.log")
+    status = Status(name, log_path, progress=args.progress, refresh=args.refresh, stuck=args.stuck)
 
-    kill_left_over(out_dir)
-
-    todo = []
-    old_version = 0
-    for config in configs:
-        if only and config["id"] not in only:
-            continue
-        state = result_version(os.path.join(out_dir, config["id"] + ".jsonl"))
-        if args.force or state != version:
-            todo.append(config)
-            if state is not None and state != version:
-                old_version += 1
-    unknown = only - {c["id"] for c in configs}
+    unknown = only - {c["id"] for e in experiments for c in e.configs}
     if unknown:
         print("unknown game id: %s (the ids are the file names in results/%s without .jsonl, or the \"id\" entries of "
               "the experiment file)" % (", ".join(sorted(unknown)), name), flush=True)
         return 2
-    status.line("%s: %d games, %d to run (AI version %d)" % (name, len(configs), len(todo), version))
-    if old_version:
-        status.line("%s: %d of them are played again because their result has an old AI version" % (name, old_version))
+
+    todo = []
+    for experiment in experiments:
+        kill_left_over(experiment.out_dir)
+        old_version = 0
+        for config in experiment.configs:
+            if only and config["id"] not in only:
+                continue
+            state = result_version(os.path.join(experiment.out_dir, config["id"] + ".jsonl"))
+            if args.force or state != version:
+                todo.append((experiment, config))
+                experiment.left += 1
+                if state is not None and state != version:
+                    old_version += 1
+        status.line("%s: %d games, %d to run (AI version %d)" % (experiment.name, len(experiment.configs), experiment.left,
+                                                                  version))
+        if old_version:
+            status.line("%s: %d of them are played again because their result has an old AI version" % (experiment.name,
+                                                                                                       old_version))
+        if not experiment.left:
+            experiment_finished(args, experiment)
 
     running = []
     # games of this run that finished and that failed, kept up to date by run_games (also when the run is stopped)
@@ -291,18 +329,15 @@ def main():
     # (which raises Errno 61 ENODATA on WSL2 DrvFs /mnt/d during a relink).
     staged_binary = None
     if todo and os.path.isfile(args.binary):
-        staged_binary = os.path.join(homes_dir, "%s.%d" % (os.path.basename(args.binary), os.getpid()))
+        staged_binary = os.path.join(experiments[0].homes_dir, "%s.%d" % (os.path.basename(args.binary), os.getpid()))
         shutil.copy2(args.binary, staged_binary)
         args.binary = staged_binary
 
     try:
-        run_games(args, todo, running, out_dir, homes_dir, version, counts, status)
+        run_games(args, todo, running, version, counts, status)
     except KeyboardInterrupt:
         stop_running(running)
-        try:
-            os.remove(pid_file(out_dir))
-        except OSError:
-            pass
+        remove_pid_files(experiments)
         status.line("%s stopped: %d games finished, %d failed, %d stopped while running; the failed and stopped games "
                     "are played again by the next run" % (name, counts["done"] - counts["failed"], counts["failed"],
                                                            len(running)))
@@ -314,10 +349,7 @@ def main():
                 os.remove(staged_binary)
             except OSError:
                 pass
-    try:
-        os.remove(pid_file(out_dir))
-    except OSError:
-        pass
+    remove_pid_files(experiments)
     failures = counts["failed"]
     status.line("%s finished: %d games finished, %d failed%s" % (
         name, counts["done"] - failures, failures, " (see failures.jsonl; the next run plays them again)" if failures else ""))
@@ -417,7 +449,7 @@ class Estimate:
             return None
         running_left = [max(0.0, game_work_turns(g["turns"], g["teams"]) * rate - (time.time() - g["start"]))
                         for g in running]
-        work = sum(game_work_turns(c.get("turns", 100), len(c.get("teams") or []) or 4) * rate for c in todo) + sum(
+        work = sum(game_work_turns(c.get("turns", 100), len(c.get("teams") or []) or 4) * rate for _, c in todo) + sum(
             running_left)
         if not todo:
             return max(running_left) if running_left else 0.0
@@ -434,100 +466,157 @@ class Estimate:
         return line
 
 
-def run_games(args, todo, running, out_dir, homes_dir, version, counts, status):
-    failures = 0
-    done = 0
-    expected = len(todo)
-    estimate = Estimate(args.jobs, rate_file=os.environ.get("AITEST_RATE_FILE"))
-    while todo or running:
-        if running:
-            status.tick(lambda: running_games(running), expected, counts["done"] - counts["failed"], counts["failed"],
-                        len(todo), eta_fn=lambda: estimate.text(todo, running))
-        # games of other run.py instances (or left over) count too: a game grows to 2-5 GB, three at once were killed
-        # by the memory limit (OOM) of the machine
-        while todo and len(running) < args.jobs and count_game_processes() < args.jobs:
-            config = todo.pop(0)
-            running.append(start_game(config, out_dir, args.binary, homes_dir))
-            write_pids(out_dir, running)
-        time.sleep(2)
-        for game in list(running):
-            code = game["proc"].poll()
-            elapsed = time.time() - game["start"]
-            # 3 x turns x sec-per-turn x teams / 4: with the default 1 s, 450 s for 4 teams and 900 s for 8 teams of
-            # 150 turns (plan 1 on David's PC: 4-team games at most 2 min, 8-team games at most 5 min)
-            timeout = args.timeout or game["timeout"] or max(args.min_timeout,
-                                             3.0 * game["turns"] * args.sec_per_turn * max(game["teams"], 4) / 4.0)
-            reason = None
-            if code is None and elapsed > timeout:
-                os.killpg(game["proc"].pid, signal.SIGKILL)
-                game["proc"].wait()
-                reason = "timeout after %d s" % elapsed
-            elif code is not None:
-                if code != 0:
-                    reason = "exit code %s" % code
-                else:
-                    found = result_version(game["out"])
-                    if found is None:
-                        reason = "no final record"
-                    elif found != version:
-                        reason = "the game has AI version %d, src/ai_version.hpp has %d (old binary?)" % (found, version)
-            else:
-                continue
-            running.remove(game)
-            write_pids(out_dir, running)
-            game["log"].close()
-            done += 1
-            counts["done"] = done
-            # keep the game log (the "AI economy:" lines are the input of stalls.py), failed games too
-            stdout = os.path.join(game["home"], "max-port", "stdout.txt")
+def experiment_finished(args, experiment):
+    """the line of an experiment whose last game ended in the file of --done-file"""
+    if not args.done_file:
+        return
+    now = time.strftime("%Y-%m-%d %H:%M")
+    if experiment.failed:
+        line = "%s finished with failed games %s, see results/%s/failures.jsonl; the next run plays them again" % (
+            experiment.name, now, experiment.name)
+    else:
+        line = "%s finished %s" % (experiment.name, now)
+    try:
+        with open(args.done_file, "a") as f:
+            f.write(line + "\n")
+    except OSError as error:
+        print("aitest: cannot write %s: %s" % (args.done_file, error), file=sys.stderr, flush=True)
+
+
+def game_failure(game, code, elapsed, version):
+    """why a game that ended (or was stopped after its time, code None) failed, or None"""
+    if code is None:
+        return "timeout after %d s" % elapsed
+    if code != 0:
+        return "exit code %s" % code
+    found = result_version(game["out"])
+    if found is None:
+        return "no final record"
+    if found != version:
+        return "the game has AI version %d, src/ai_version.hpp has %d (old binary?)" % (found, version)
+    return None
+
+
+def store_game(game, reason, elapsed, version):
+    """copies the results of a game that ended into the results folder; runs in a thread of its own, the next game does
+    not wait for the slow Windows drive. Returns (failure reason or None, turn of the final records)"""
+    out_dir = game["experiment"].out_dir
+    game["log"].close()
+    # keep the game log (the "AI economy:" lines are the input of stalls.py), failed games too
+    stdout = os.path.join(game["home"], "max-port", "stdout.txt")
+    try:
+        shutil.copyfile(stdout, os.path.join(out_dir, game["id"] + ".log"))
+    except OSError:
+        pass
+    entry = {"id": game["id"], "seconds": int(elapsed), "ai_version": version}
+    turn = None
+    if reason:
+        console = os.path.join(game["home"], "console.txt")
+        crash_dir = os.path.join(out_dir, "crashes")
+        os.makedirs(crash_dir, exist_ok=True)
+        # the partial metrics stay out of ID.jsonl, so that they are never taken for a result
+        for src, suffix in ((console, ".console.txt"), (stdout, ".stdout.txt"), (game["out"], ".partial.jsonl")):
             try:
-                shutil.copyfile(stdout, os.path.join(out_dir, game["id"] + ".log"))
+                shutil.copyfile(src, os.path.join(crash_dir, game["id"] + suffix))
             except OSError:
                 pass
+        entry.update({"console": last_lines(console), "stdout": last_lines(stdout)})
+    else:
+        turn = final_turn(game["out"])
+        error = copy_result(game["out"], os.path.join(out_dir, game["id"] + ".jsonl"))
+        if error is not None:
+            # the game is played again by the next run; its home is kept for a look
+            reason = "could not write the result: %s" % error
+        elif not os.environ.get("AITEST_KEEP_HOMES"):
+            shutil.rmtree(game["home"], ignore_errors=True)
+    if reason:
+        entry["reason"] = reason
+        try:
+            with open(os.path.join(out_dir, "failures.jsonl"), "a") as f:
+                f.write(json.dumps(entry) + "\n")
+        except OSError:
+            pass
+    return reason, turn
+
+
+def run_games(args, todo, running, version, counts, status):
+    expected = len(todo)
+    estimate = Estimate(args.jobs, rate_file=os.environ.get("AITEST_RATE_FILE"))
+    storing = []
+    next_count = 0.0
+    is_blocked = False
+
+    def report_stored(wait=False):
+        """counts and reports the games whose results are stored"""
+        for item in list(storing):
+            game, elapsed, future = item
+            if not wait and not future.done():
+                continue
+            storing.remove(item)
+            try:
+                reason, turn = future.result()
+            except Exception as error:  # a game must never be lost silently, whatever went wrong with its files
+                reason, turn = "could not store the result: %s" % error, None
+            experiment = game["experiment"]
+            counts["done"] += 1
+            experiment.done += 1
+            experiment.left -= 1
             if reason:
-                failures += 1
-                counts["failed"] = failures
-                console = os.path.join(game["home"], "console.txt")
-                crash_dir = os.path.join(out_dir, "crashes")
-                os.makedirs(crash_dir, exist_ok=True)
-                # the partial metrics stay out of ID.jsonl, so that they are never taken for a result
-                for src, suffix in ((console, ".console.txt"), (stdout, ".stdout.txt"), (game["out"], ".partial.jsonl")):
-                    try:
-                        shutil.copyfile(src, os.path.join(crash_dir, game["id"] + suffix))
-                    except OSError:
-                        pass
-                entry = {"id": game["id"], "reason": reason, "seconds": int(elapsed), "ai_version": version,
-                         "console": last_lines(console), "stdout": last_lines(stdout)}
-                with open(os.path.join(out_dir, "failures.jsonl"), "a") as f:
-                    f.write(json.dumps(entry) + "\n")
+                counts["failed"] += 1
+                experiment.failed += 1
                 status.line("FAILED %s: %s" % (game["id"], reason))
             else:
-                result = os.path.join(out_dir, game["id"] + ".jsonl")
-                error = copy_result(game["out"], result)
-                if error is not None:
-                    # the game is played again by the next run; its home is kept for a look
-                    failures += 1
-                    counts["failed"] = failures
-                    reason = "could not write the result: %s" % error
-                    try:
-                        with open(os.path.join(out_dir, "failures.jsonl"), "a") as f:
-                            f.write(json.dumps({"id": game["id"], "reason": reason, "seconds": int(elapsed),
-                                                "ai_version": version}) + "\n")
-                    except OSError:
-                        pass
-                    status.line("FAILED %s: %s" % (game["id"], reason))
-                    continue
                 estimate.add(elapsed, game["turns"], game["teams"])
                 estimate.save_rate()
-                turn = final_turn(result)
                 # the final records carry the turn after the last one played
-                played = ("%d of %d turns" % (max(0, turn - 1), game["turns"])) if turn is not None else "%d turns" % game["turns"]
-                status.line("done %s in %d s, %s (%d/%d), %s" % (game["id"], elapsed, played, done,
-                                                                done + len(todo) + len(running),
+                played = ("%d of %d turns" % (max(0, turn - 1), game["turns"])) if turn is not None else (
+                    "%d turns" % game["turns"])
+                status.line("done %s in %d s, %s (%d/%d), %s" % (game["id"], elapsed, played, counts["done"], expected,
                                                                 estimate.text(todo, running)))
-                if not os.environ.get("AITEST_KEEP_HOMES"):
-                    shutil.rmtree(game["home"], ignore_errors=True)
-    return failures, done
+            if not experiment.left:
+                experiment_finished(args, experiment)
+
+    with ThreadPoolExecutor(2) as store:
+        try:
+            while todo or running or storing:
+                if running:
+                    status.tick(lambda: running_games(running), expected, counts["done"] - counts["failed"],
+                                counts["failed"], len(todo), eta_fn=lambda: estimate.text(todo, running))
+                for game in list(running):
+                    code = game["proc"].poll()
+                    elapsed = time.time() - game["start"]
+                    # 3 x turns x sec-per-turn x teams / 4: with the default 1 s, 450 s for 4 teams and 900 s for 8 teams of
+                    # 150 turns (plan 1 on David's PC: 4-team games at most 2 min, 8-team games at most 5 min)
+                    timeout = args.timeout or game["timeout"] or max(
+                        args.min_timeout, 3.0 * game["turns"] * args.sec_per_turn * max(game["teams"], 4) / 4.0)
+                    if code is None:
+                        if elapsed <= timeout:
+                            continue
+                        os.killpg(game["proc"].pid, signal.SIGKILL)
+                        game["proc"].wait()
+                    reason = game_failure(game, code, elapsed, version)
+                    running.remove(game)
+                    write_pids(game["experiment"].out_dir, [g for g in running if g["experiment"] is game["experiment"]])
+                    storing.append((game, elapsed, store.submit(store_game, game, reason, elapsed, version)))
+                # games of other run.py instances (or left over) count too: a game can grow to 2-5 GB, three at once were
+                # killed by the memory limit (OOM) of the machine
+                while todo and len(running) < args.jobs and time.time() >= next_count:
+                    if count_game_processes() >= args.jobs:
+                        next_count = time.time() + 2.0
+                        if not running and not is_blocked:
+                            is_blocked = True
+                            status.line("waiting: %d or more games of another run are playing (pgrep -a ^max-port)" % args.jobs)
+                        break
+                    experiment, config = todo.pop(0)
+                    running.append(dict(start_game(config, experiment.out_dir, args.binary, experiment.homes_dir),
+                                        experiment=experiment))
+                    write_pids(experiment.out_dir, [g for g in running if g["experiment"] is experiment])
+                report_stored()
+                time.sleep(0.1)
+        except KeyboardInterrupt:
+            # the games that ended before the stop keep their results
+            report_stored(wait=True)
+            raise
 
 
 if __name__ == "__main__":
