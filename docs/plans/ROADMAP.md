@@ -4,7 +4,7 @@ Status 2026-12-21: every item up to 294 is done or closed except the AI items be
 
 Done items, finished sets, the in-game verification log, old per-item plans and the map editor notes are in
 `docs/history/roadmap-history.md`; read it only to look up something specific (an item number, a commit, why a choice
-was made). New items take the next free number (312).
+was made). New items take the next free number (313).
 
 Read `docs/plans/DEV-NOTES.md` first for the environment, editing rules, test harness and delivery steps, and
 `handoff.md` for the current state.
@@ -46,6 +46,7 @@ players do and raises `AI_VERSION` (David 2026-12-15: raise it as needed).
 | 309 (switch built and Test Plan 29 passed 2026-12-24, rel +0.075 with `refit_towers=2`; the confirmation, Test Plan 30, is ready for David's PC; `docs/plans/ai-range.md`) | Standing towers get the range the team has reached: `refit_towers`, and separate measures of ground and air range | S | Opus; David runs the plan | 308 |
 | 310 | The range race: gold, refineries and research into range once the player is outranged, with separate triggers for ground and air (`docs/plans/ai-range.md`) | M | Opus; David runs the plan | 309 |
 | 311 | The Creeper: a full computer player that starts from Builder and leans toward towers and range (`docs/plans/ai-range.md`) | L | Opus; David runs the plan | 309 |
+| 312 | Shorter test runs: the test runner and seven small walks in the code, identical games (`docs/plans/ai-performance.md` section 7) | S | Opus; after Test Plan 30 | none |
 | 126 (set up: docs/plans/ai-test-plan-6.md, specs/plan6; `sweep` and `roundtrip` spec keys, roundtrip_plan.py) | AI test plan 6: difficulty ladder, the strategies + Commander presets, turn based against simultaneous, 8 teams on large maps, a 1,000-game release crash sweep, 40 save and load round trips, the helpers team on more seeds | M | Opus; David runs it at end of Set H | Set H step 7 |
 | 194 (2026-12-08: (a) goes with 221 in Set P, (b) is part of 222 in Set Q) | Breakpoint-aware Gold upgrades & combined-arms siege support: (a) replace marginal linear Gold-upgrade spending with discrete breakpoint awareness on primary combat units (`Shots 1 -> 2` for 2x DPS, `Range > enemy turret range` for unpunished siege, `Speed` thresholds, `Armor >= common enemy Attack`), while holding a small Gold reserve on poor/medium maps; (b) attach mobile `Scanner` + `Repair` support to major `TaskAttack` siege groups so assault stacks spot and out-range enemy static defenses instead of trading blind into turret lines | M | Opus | Set H step 6 (David 2026-12-05) |
 | 218 | Enemy army model per AI team and enemy: units seen, by class (land heavy, light, air, sea, artillery, gun/AA/missile turrets, stealth), weighted by cost, remembered after they leave sight and fading with time; known turret positions and ranges kept as a defense map; only what the team has seen (no cheating). The shared input of 219-222 | M | Opus | Set P step 1 |

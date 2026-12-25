@@ -238,3 +238,74 @@ auto and follow settings (about 50 places), a larger and riskier change than the
 3. Sample again; apply 3 and 4 if they are still at the top, each checked the same way. Done (step 2), 3.1x in all.
 4. Run 12+ games of a normal spec before and after and compare them with `same_result.py`'s rule.
 5. Record the gains in the roadmap; `AI_VERSION` stays 26 when every game is identical.
+
+## 7. Shorter test runs: review of 2026-12-24 (item 312)
+
+Measured beside Test Plan 30 with the release build of AI version 52. Nothing here is built yet. Games of 250 turns on
+elim144 maps, 18 at once on 20 cores; a game is one busy thread, so the runs are limited by the processor.
+
+### Where the time goes
+
+| turns | share of a game's time (Plans 29 and 30) |
+|---|---|
+| 0-149 | 7-14% |
+| 150-199 | 20-24% |
+| 200-250 | 61-73% |
+
+One sampled late game (`p29_a_vs_builder_elim144_green_1wrl_s1005_rich_150_refit2_p0`, 32 800 samples up to turn 245) has
+no single hot spot. The largest functions: `AccessMap::Init` 8%, `MapHash::operator[]` 5% (nearly all for `TaskClearZone`,
+12% in all), `UnitsManager_ProcessUnitOrders` 5%, `MAXFloodFill::Fill` 3%. Memory allocation is negligible, so another
+allocator (jemalloc, mimalloc) gains nothing.
+
+### Test setup (no change to the game)
+
+| # | change | gain | basis |
+|---|---|---|---|
+| 1 | Run root on the Linux disk (`AITEST_RUN_ROOT`, about 60 MB) instead of `/mnt/d` | 1-3% | measured: a one-turn game takes 1.2 s instead of 4.4-5.4 s |
+| 2 | `run.py`: react at once to a finished game, copy results in a thread of their own | 0.6-1.4% | simulated from the game times |
+| 3 | One pool for all specs of a plan, longest games first | 0-5%, most for plans of short parts | simulated |
+| 4 | 19 games at once instead of 18 | up to 5% | simulated with a perfect 19th core, not tried; less room for other work on the PC |
+
+2 to 4 together, simulated: Plan 28 8%, Plan 29 6%, the first part of Plan 30 11%.
+
+`count_game_processes()` looks for processes named `max-port`, but the games run as `max-port.<pid>`: it always finds 0, so
+the guard against two runs at once does nothing. Put right with 2.
+
+### Code (identical games required, section 4)
+
+The share is the time of the function in the sampled game, the most a change can gain.
+
+| # | function | share | idea |
+|---|---|---|---|
+| 5 | `Access_GetActiveLoader` | 2.9% | walks every aircraft for each ready check; most of the time none has `ORDER_LOAD`: keep a count |
+| 6 | `EconomyReport_GetComplexes` in `TaskManager_IsBuilderShort` | 2.3% | walks all buildings once per base only to sort bases by size: count in one walk, and check the number of builders first |
+| 7 | `TaskManager::RemoveTask` | 2.3% | searches the task lists for the task: keep its place |
+| 8 | `TaskManager::MarkTasksForProcessing` (in `AiPlayer::CheckEndTurn`) | up to 2.0% | walks every task of every team with reference counts: `ForEachRaw` |
+| 9 | `UnitsManager_ClearDelayedReactions` | 1.7% | walks every unit; `delayed_reaction` is set in two places (and copied or loaded): skip while none is set |
+| 10 | `TaskManager::FindTaskForUnit` | 1.6% | walks every task three times with reference counts |
+| 11 | `AutoUnits_IsAuto` | 1.4% | six flags read per resting unit and tick: test computer teams first or keep one combined flag |
+
+Together at most 14%; about half of it is a fair expectation.
+
+### Tried and not worth it
+
+- **Profile-guided optimisation**: 1.5-3.3% less processor time (4 pairs, 2 maps not used for the training, identical
+  games). It needs training games and two full builds for every change of the source. (Autoplay ends with `std::_Exit`, which
+  writes no profile: `__gcov_dump()` has to be called first.)
+- **`SDL_VIDEODRIVER=dummy`**: less than 0.1 s per game.
+
+### Shorter games: a choice of test design, not a speedup
+
+Plans 28 to 30 (Plan 30 without part c), relative asset value with the same games read at an earlier turn, 12 comparisons of an arm with its
+base, 4 of them clear (|z| > 2) at the end:
+
+| read at turn | time spent | clear results found | wrong sign | clear only early | correlation of z with the end |
+|---|---|---|---|---|---|
+| 150 | 8-14% | 2 of 4 | 0 | 1 | 0.67 |
+| 175 | 15-24% | 3 of 4 | 0 | 1 | 0.83 |
+| 200 | 29-39% | 4 of 4 | 0 | 1 | 0.94 |
+| 225 | 53-63% | 4 of 4 | 0 | 0 | 0.98 |
+
+Games of 200 turns would take about a third of the time, or give about three times the games. The differences are smaller at
+turn 200 (Refit2 against Builder +0.048 instead of +0.075), elimination was not compared, and 12 comparisons are few. So:
+200 turns for screening several ideas, 250 for a confirmation and for anything that pays off late.
