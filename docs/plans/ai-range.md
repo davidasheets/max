@@ -126,6 +126,27 @@ Rules set before the run, read from "Paired with Builder", as for Plan 28:
 2. Otherwise it stays a test switch, and the Creeper is tested with and without it.
 3. Whether other strategies get it too is a question for a later plan: these games only test Builder.
 
+### Results of Test Plan 30 (played and read 2026-12-24)
+
+768 of 768 games finished. Builder with `refit_towers=2` compared with the plain Builder in the same seat, `z` in brackets:
+
+| | rel | alive % |
+|---|---:|---:|
+| Three parts together | +0.023 +- 0.014 (+1.7) | +1.0 (+1.4) |
+| against Auto | +0.096 (+3.9) | 0.0 |
+| against Vanguard | -0.009 (-0.4) | +2.3 (+1.8) |
+| against Apex | -0.019 (-0.9) | +0.8 (+0.6) |
+
+**It passes rule 1** (nothing near -2) **and is Builder's default since AI version 53.**
+
+- The gain is clear only against Auto. Against Vanguard and Apex it is neither better nor worse: Builder already has 1.7 times the
+  mean value there, and 65 of the 384 pairs played exactly the same.
+- With 250 start gold it helps (z +2.1), with 150 nothing shows (z +0.2). Standard and rich resources are alike (z +1.2 each).
+- Towers behind 100 -> 59, squares behind 500 -> 110, turrets lost 9.4 -> 6.9 (z -4.8). Missile turrets 33.0 -> 30.6, gun turrets
+  46.4 -> 48.9.
+- The longest tower range hardly moves (19.5 -> 20.1): the switch brings old towers up to the range the team has, it wins no
+  range. That is the job of the range race.
+
 ## 2. The range race (planned)
 
 Starts on the longest range *seen*, one tower or aircraft is enough. Ground and air have their own trigger and their own answer:

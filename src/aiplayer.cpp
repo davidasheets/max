@@ -2680,7 +2680,9 @@ void AiPlayer::BeginTurn() {
         RegisterIdleUnits();
         DetermineResearchProjects();
 
-        if (const int32_t least_squares = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_REFIT_TOWERS, 0);
+        /* item 309: on for Builder since test plan 30 (docs/plans/ai-range.md) */
+        if (const int32_t least_squares =
+                Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_REFIT_TOWERS, strategy == AI_STRATEGY_BUILDER ? 2 : 0);
             least_squares > 0 && AiDifficulty_GetLevel(player_team) >= OPPONENT_TYPE_AVERAGE) {
             AiPlayer_RefitTowers(player_team, least_squares);
         }
