@@ -2049,7 +2049,9 @@ turret stands just inside the reach of an older one, gets a radar, a gun turret 
 anti-air turret beside it, and is connected to the base with connectors, so that it can be upgraded. Up to four engineers
 build these towers at the same time, at up to x4, so that they soon cover each other. The chain only goes
 where the ground is in view and out of reach of known enemies, and stops when the material is short. It needs a way
-over land; without one the Creeper plays like Builder. It is good at elimination and bad at games for points.
+over land; without one the Creeper plays like Builder. It is at its best in elimination games.
+In games decided by points (turn limit or score) Builder and Creeper count the points of all teams, and when another team
+is heading for more, they build more eco-spheres before other things.
 
 A computer player left on Auto (from level Average up) picks its strategy by the kind of map: the share of all land in
 the largest land mass makes the map a continent map (65% or more), an island map (45% or less) or a mixed map, and the

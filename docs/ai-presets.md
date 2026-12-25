@@ -24,6 +24,9 @@ not on maps under 128x128 that are one continent.
 Since AI version 57 Builder and Creeper have an opening of their own (`docs/plans/ai-opening.md`): more mines sooner and close to the
 base, and turrets first as soon as enemies come near.
 
+Since AI version 59 both also race for points (`docs/plans/ai-points-race.md`): in games with a turn limit or a score limit they
+build the eco-spheres they need as soon as a rival is heading for more points.
+
 ## What all four share
 
 - They play like Defensive: more value on gun, missile and anti-aircraft turrets, dense minefields, more eco-spheres.

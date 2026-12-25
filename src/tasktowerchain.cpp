@@ -39,7 +39,6 @@
 #include "complex.hpp"
 #include "game_manager.hpp"
 #include "heatmap.hpp"
-#include "pointsrace.hpp"
 #include "resource_manager.hpp"
 #include "task_manager.hpp"
 #include "taskcreatebuilding.hpp"
@@ -1022,11 +1021,6 @@ void TaskTowerChain::Plan() {
 
         } else if (is_filling || GetFreeOrders() < std::max(2, std::min(crew, GetOrderLimit()))) {
             status = TOWERCHAIN_STATUS_FILLING;
-
-        } else if ((AiEconomy_GetPointsRaceRules(m_team) & POINTSRACE_CHAIN_WAITS) &&
-                   AiEconomy_GetNeededSpheres(m_team) > 0) {
-            /* behind in victory points: the material goes into eco-spheres first */
-            status = TOWERCHAIN_STATUS_NO_MATERIAL;
 
         } else {
             TowerChainSite site;

@@ -448,8 +448,8 @@ Each arm is the entry of one team:
   no chain, which plays exactly like Builder), `tower_crew` (Creeper only: the engineers that build a block together, `3` or
   `4`, the default; `0` = every tower waits for the next free engineer) and `tower_speed` (the fastest speed of that crew, `1`,
   `2` or `4`, the default; `0` = the usual rules).
-  Games for points (`docs/plans/ai-points-race.md`): `points_race` adds up rules for a team that is behind, `0` = none, the default:
-  1 build the eco-spheres it needs, 2 the tower chain waits, 4 at up to x2, 8 before the waiting mines, 16 expect rivals to grow. `25` is best.
+  Games for points (`docs/plans/ai-points-race.md`): `points_race` `1` = a team that is heading for fewer points than a rival builds the
+  eco-spheres it needs before the waiting mines (default for Builder and Creeper since AI version 59), `0` = no (default for the others).
   The metric `points_race_turns` counts the turns behind.
   Opening (`docs/plans/ai-opening.md`): `opening` adds up rules, `127` = all (default for Builder and Creeper), `0` = none
   (default for the others): 1 near jobs first, 2 mines

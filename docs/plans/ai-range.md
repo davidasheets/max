@@ -428,6 +428,27 @@ Rules, set beforehand, read from the paired tables of each part:
    Otherwise its weight there goes to 0. The gain itself will be hard to see: only about one Auto in five plays the Creeper.
 2. The opening **stays Builder's default** when `z` in alive is above -2 in part c. Otherwise the cover rule is worked on first.
 
+### Results of Test Plan 35 (played and read 2026-12-25)
+
+896 of 896 games finished, none failed. Same seat with and without, `z` in brackets, the four seats of a map and seed count as one:
+
+| Part | Pairs | rel | alive | Has the most assets |
+|---|---:|---:|---:|---:|
+| a, large continents | 256 | +0.050 +- 0.053 (+0.9) | -2.3 % (-0.9) | 25 % to 32 % (+2.6) |
+| b, islands and mixed | 96 | +0.165 +- 0.061 (+2.7) | -2.1 % (-0.6) | 25 % to 39 % (+2.8) |
+| b, islands only | 80 | +0.228 +- 0.048 (+4.7) | +1.3 % (+0.4) | +16 % (+3.1) |
+| b, mixed only (two maps) | 16 | -0.147 +- 0.238 (-0.6) | -18.8 % (-1.6) | 0 |
+| c, opening against scout hordes | 96 | +0.178 +- 0.094 (+1.9) | +4.2 % (+0.8) | +8 % (+1.4) |
+
+1. **Rule 1 is met on both kinds of map: Auto keeps the Creeper.** On islands Auto is clearly stronger with it, on large continents no weaker.
+2. **Rule 2 is met: the opening stays Builder's default.** All 288 opponents were scout hordes this time.
+
+- Auto took the Creeper in 90 of 256 seats on large continents (35 %) and in 35 of 96 in part b (36 %). That is more than the two in seven that were
+  planned, because the other teams play none and share their own strategies out, which makes those less likely.
+- By strategy on large continents (rel, both arms): Missiles 1.27, Creeper 1.25, Combined arms 1.03, Fast attack 0.96, Vanguard 0.86, **Apex 0.65**
+  (alive 69 %). Apex is a candidate for a lower weight there.
+- To watch: the mixed maps (16 pairs only), and rich resources with 150 gold in part c (alive -21 %, `z` -2.7, while the other three settings gain).
+
 ### Vision before towers (David, 2026-12-24)
 
 The computer player must not start a tower in danger that it cannot see. Today nothing prevents that:

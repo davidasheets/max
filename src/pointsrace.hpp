@@ -26,24 +26,9 @@
 #include <vector>
 
 /* The race for victory points: every working eco-sphere gives its team one point per turn. The rules are free of the
- * rest of the game, so they can be tested alone; aieconomy.cpp fills them in for the computer players.
+ * rest of the game, so they can be tested alone; aieconomy.cpp fills them in for the computer players. A team that is
+ * heading for fewer points than a rival builds the eco-spheres it needs to pass it before its other growth.
  */
-
-/* what a team does about it, a sum of these */
-enum PointsRaceRule : int32_t {
-    POINTSRACE_NONE = 0,
-    /* build the eco-spheres that the points of the leader ask for, before the other growth */
-    POINTSRACE_KEEP_PACE = 1,
-    /* no new step of the tower chain while the team is behind */
-    POINTSRACE_CHAIN_WAITS = 2,
-    /* build the eco-spheres at up to x2 while the team is behind */
-    POINTSRACE_FAST = 4,
-    /* up to two of the eco-spheres go before the mines that wait for a constructor */
-    POINTSRACE_FIRST = 8,
-    /* expect the rivals to go on adding eco-spheres as fast as so far */
-    POINTSRACE_GROWTH = 16,
-    POINTSRACE_ALL = 31
-};
 
 struct PointsRaceTeam {
     int32_t points;
@@ -54,7 +39,7 @@ struct PointsRaceTeam {
 /* the turns until a new eco-sphere gives its first point: the way of the constructor and the construction */
 inline constexpr int32_t POINTSRACE_BUILD_TURNS = 10;
 
-/* how many eco-spheres may go before the waiting mines at a time (POINTSRACE_FIRST) */
+/* how many of these eco-spheres may go before the mines that wait for a constructor at a time */
 inline constexpr int32_t POINTSRACE_QUEUE = 2;
 
 /* The turns that are left. \p limit is the last turn of the game, or with \p is_score the points that win it; the
@@ -69,9 +54,10 @@ inline constexpr int32_t POINTSRACE_QUEUE = 2;
 [[nodiscard]] int64_t PointsRace_GetFinalPoints(const PointsRaceTeam& team, int32_t turns_left, bool is_growing);
 
 /* The number of eco-spheres \p own needs to have more points than every rival at the end when the rivals keep the
- * eco-spheres they have (or with \p is_growing add more), 0 when it is ahead already with the ones it has or when a new one would come too late.
+ * eco-spheres they have and go on adding more as fast as so far, 0 when it is ahead already with the ones it has or
+ * when a new one would come too late.
  */
 [[nodiscard]] int32_t PointsRace_GetNeed(const PointsRaceTeam& own, const std::vector<PointsRaceTeam>& rivals,
-                                         int32_t turns_left, bool is_growing = false);
+                                         int32_t turns_left);
 
 #endif /* POINTSRACE_HPP */

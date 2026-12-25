@@ -835,16 +835,19 @@ struct AiEconomyPointsRace {
 
 static std::array<AiEconomyPointsRace, PLAYER_TEAM_MAX> AiEconomy_PointsRaces;
 
-int32_t AiEconomy_GetPointsRaceRules(int32_t team) {
+void AiEconomy_ClearPointsRace() { AiEconomy_PointsRaces.fill({}); }
+
+bool AiEconomy_IsPointsRace(int32_t team) {
     if (team < PLAYER_TEAM_RED || team >= PLAYER_TEAM_ALIEN || ini_setting_victory_type == VICTORY_TYPE_ELIMINATION) {
-        return POINTSRACE_NONE;
+        return false;
     }
 
-    return Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_POINTS_RACE, POINTSRACE_NONE);
+    return Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_POINTS_RACE,
+                              AiCommander_IsBuilderStrategy(AiPlayer_Teams[team].GetStrategy()) ? 1 : 0) != 0;
 }
 
 int32_t AiEconomy_GetNeededSpheres(int32_t team) {
-    if (!(AiEconomy_GetPointsRaceRules(team) & POINTSRACE_KEEP_PACE)) {
+    if (!AiEconomy_IsPointsRace(team)) {
         return 0;
     }
 
@@ -852,11 +855,6 @@ int32_t AiEconomy_GetNeededSpheres(int32_t team) {
 
     if (race.turn == GameManager_TurnCounter) {
         return race.need;
-    }
-
-    if (GameManager_TurnCounter < race.turn) {
-        /* a new game or an earlier save was loaded */
-        race.turns_behind = 0;
     }
 
     race.turn = GameManager_TurnCounter;
@@ -885,8 +883,7 @@ int32_t AiEconomy_GetNeededSpheres(int32_t team) {
                                                        ini_setting_victory_limit, GameManager_TurnCounter,
                                                        teams[team], rivals);
 
-    race.need = PointsRace_GetNeed(teams[team], rivals, turns_left,
-                                   (AiEconomy_GetPointsRaceRules(team) & POINTSRACE_GROWTH) != 0);
+    race.need = PointsRace_GetNeed(teams[team], rivals, turns_left);
     race.turns_behind += race.need > 0 ? 1 : 0;
 
     return race.need;

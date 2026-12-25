@@ -267,10 +267,13 @@ void AiEconomy_InitDefaults();
  */
 [[nodiscard]] bool AiEconomy_IsPointsChase(int32_t team);
 
-/* The rules (PointsRaceRule) that team \p team follows in the race for victory points, none with the elimination
- * victory.
+/* Team \p team takes part in the race for victory points (pointsrace.hpp): Builder and Creeper (the test switch
+ * points_race goes over it), never with the elimination victory.
  */
-[[nodiscard]] int32_t AiEconomy_GetPointsRaceRules(int32_t team);
+[[nodiscard]] bool AiEconomy_IsPointsRace(int32_t team);
+
+/* forgets what was looked up for the race: a game begins or is loaded */
+void AiEconomy_ClearPointsRace();
 
 /* The eco-spheres the team needs to end the game with the most points (PointsRace_GetNeed()), 0 while it is ahead or
  * without the rule. Looked up once per turn from points and eco-spheres, which the Reports screen shows to every team.

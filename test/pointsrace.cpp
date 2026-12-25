@@ -29,21 +29,25 @@ TEST(PointsRace, NobodyHasPointsSoNothingIsNeeded) {
 }
 
 TEST(PointsRace, ATeamThatEndsAheadNeedsNothing) {
-    EXPECT_EQ(PointsRace_GetNeed({50, 5}, {{40, 5}, {90, 1}}, 100), 0);
+    EXPECT_EQ(PointsRace_GetNeed({50, 5}, {{40, 1}, {90, 1}}, 100), 0);
     /* behind in points now, but with more eco-spheres it passes the leader in time */
-    EXPECT_EQ(PointsRace_GetNeed({50, 5}, {{100, 4}}, 60), 0);
+    EXPECT_EQ(PointsRace_GetNeed({50, 8}, {{100, 4}}, 60), 0);
 }
 
-TEST(PointsRace, TheNeedGrowsWithTheGapAndWithLessTime) {
-    /* the first eco-sphere of a rival asks for one more than it has */
-    EXPECT_EQ(PointsRace_GetNeed({0, 0}, {{1, 1}}, 100), 2);
+TEST(PointsRace, TheNeedGrowsWithTheGap) {
+    /* the first eco-sphere of a rival, more are expected: 101 + 500 points in 90 turns */
+    EXPECT_EQ(PointsRace_GetNeed({0, 0}, {{1, 1}}, 100), 7);
 
-    const int32_t early = PointsRace_GetNeed({0, 2}, {{60, 4}}, 110);
-    const int32_t late = PointsRace_GetNeed({0, 2}, {{60, 4}}, 40);
+    /* 60 + 440 + 605 points against 220, in 100 turns */
+    const int32_t need = PointsRace_GetNeed({0, 2}, {{60, 4}}, 110);
 
-    EXPECT_EQ(early, 5);
-    EXPECT_GT(late, early);
-    EXPECT_GT(PointsRace_GetNeed({0, 2}, {{260, 4}}, 110), early);
+    EXPECT_EQ(need, 11);
+    /* a stronger leader, a weaker leader, more points of its own */
+    EXPECT_GT(PointsRace_GetNeed({0, 2}, {{120, 6}}, 110), need);
+    EXPECT_LT(PointsRace_GetNeed({0, 2}, {{60, 2}}, 110), need);
+    EXPECT_LT(PointsRace_GetNeed({300, 2}, {{60, 4}}, 110), need);
+    /* the strongest rival counts */
+    EXPECT_EQ(PointsRace_GetNeed({0, 2}, {{10, 1}, {60, 4}, {0, 0}}, 110), need);
 }
 
 TEST(PointsRace, TheNeededNumberIsEnoughWhenItWorksInTime) {
@@ -72,9 +76,8 @@ TEST(PointsRace, ARivalThatKeepsAddingEcoSpheresAsksForMore) {
     /* a team that has lost its eco-spheres does not grow */
     EXPECT_EQ(PointsRace_GetFinalPoints({80, 0}, 100, true), 80);
 
-    for (const int32_t turns : {20, 60, 150}) {
-        EXPECT_GE(PointsRace_GetNeed({10, 1}, {{60, 3}}, turns, true), PointsRace_GetNeed({10, 1}, {{60, 3}}, turns));
-    }
+    /* without the growth, 5 would do */
+    EXPECT_EQ(PointsRace_GetNeed({10, 1}, {{60, 3}}, 100), 1 + (360 + 384 - 110) / 90 + 1);
 }
 
 TEST(PointsRace, TurnsLeft) {

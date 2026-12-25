@@ -1657,8 +1657,7 @@ bool TaskManageBuildings::PlanNextBuildJob() {
                 }
 
                 if (needed_spheres > 0) {
-                    if ((AiEconomy_GetPointsRaceRules(m_team) & POINTSRACE_FIRST) &&
-                        GetUnitCount(GREENHSE, greenhouse_priority) < needed_spheres &&
+                    if (GetUnitCount(GREENHSE, greenhouse_priority) < needed_spheres &&
                         CountWaitingJobs(GREENHSE) < POINTSRACE_QUEUE &&
                         CreateBuilding(GREENHSE, this, TASK_PRIORITY_BUILDING_GREENHOUSE_RACE)) {
                         return true;

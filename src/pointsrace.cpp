@@ -60,8 +60,7 @@ int64_t PointsRace_GetFinalPoints(const PointsRaceTeam& team, int32_t turns_left
     return result;
 }
 
-int32_t PointsRace_GetNeed(const PointsRaceTeam& own, const std::vector<PointsRaceTeam>& rivals, int32_t turns_left,
-                           bool is_growing) {
+int32_t PointsRace_GetNeed(const PointsRaceTeam& own, const std::vector<PointsRaceTeam>& rivals, int32_t turns_left) {
     const int32_t turns = turns_left - POINTSRACE_BUILD_TURNS;
 
     if (turns <= 0) {
@@ -72,7 +71,7 @@ int32_t PointsRace_GetNeed(const PointsRaceTeam& own, const std::vector<PointsRa
 
     for (const PointsRaceTeam& rival : rivals) {
         if (rival.spheres > 0 || rival.points > 0) {
-            goal = std::max(goal, PointsRace_GetFinalPoints(rival, turns_left, is_growing));
+            goal = std::max(goal, PointsRace_GetFinalPoints(rival, turns_left, true));
         }
     }
 

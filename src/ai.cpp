@@ -517,6 +517,7 @@ void Ai_Init() {
 #endif /* !defined(NDEBUG) */
 
     AiEconomy_Init();
+    AiEconomy_ClearPointsRace();
     AiResearch_Init();
     AiDifficulty_Init();
     Elimination_Init();

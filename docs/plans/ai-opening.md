@@ -142,7 +142,7 @@ elsewhere in 12 to 18 of 200. Builders lost are the same as before.
 **Correction (2026-12-25):** part e was not only scout hordes. The game allows that strategy on three of the eight maps
 (ELIM144_GREEN_1, GREEN_2 and DESERT_1); on the other five the opponents fell back to Auto. With the real scout hordes alone (48 pairs) the
 opening has rel +0.130 (`z` +1.0) and alive +8.3 % (`z` +1.0): no sign of harm, so rule 2 still holds, but no proof of a gain either. Parts a to
-d are not touched, the default stays. Part c of Test Plan 35 (`docs/plans/ai-range.md`) repeats the test on the three maps.
+d are not touched, the default stays. Part c of Test Plan 35 (`docs/plans/ai-range.md`) repeated the test on the three maps: 96 pairs, rel +0.178 (`z` +1.9), alive +4.2 % (`z` +0.8). No harm, a gain is likely but not proven.
 
 Creeper starts from Builder's base, so it gets the opening too. In 64 pairs of short test games it was stronger with it (rel +0.174,
 z 2.7).

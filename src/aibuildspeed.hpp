@@ -37,8 +37,7 @@ class UnitInfo;
 [[nodiscard]] int32_t AiBuildSpeed_Choose(UnitInfo* builder, ResourceID unit_type, int32_t original_rate);
 
 /* The material a mobile builder fetches for an item that costs \p demand at x1: more when it is urgent
- * (AiOpening_IsUrgent()) or an eco-sphere for the race for points (POINTSRACE_FAST) and the stores can spare it, so
- * that the builder can go faster.
+ * (AiOpening_IsUrgent()) and the stores can spare it, so that the builder can go faster.
  */
 [[nodiscard]] int32_t AiBuildSpeed_GetLoad(UnitInfo* builder, ResourceID unit_type, int32_t demand);
 

@@ -1,7 +1,7 @@
 # The Creeper in games decided by points (item 321)
 
 David 2026-12-25: let the Creeper turn to eco-spheres in a points or turns game when opponents get ahead of it in points.
-Built as the test switch `points_race`, off by default. A working eco-sphere gives its team one point per turn, so an early one
+**The default of the Creeper and Builder since AI version 59** (test switch `points_race`, 1 or 0). A working eco-sphere gives its team one point per turn, so an early one
 counts most.
 
 ## Why the Creeper falls behind
@@ -68,8 +68,22 @@ without it, in every batch.
 - In 100-turn games nearly all of the gain is on islands. On continents the Creeper stays weak: the first eco-sphere comes too late for so short a
   game, whatever the priority.
 
+## Builder (2026-12-25)
+
+One Builder against three Autos, same settings as above, new seeds, 20 maps in 200 turns and 12 in 100 turns:
+
+| Builder | 200 turns (80 games): points | Change | Assets | Wins | Alive | 100 turns (48 games): points | Change | Wins |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| today | 0.72 | | 1.21 | 12% | 85% | 0.35 | | 10% |
+| **`points_race` 25** | 1.10 | +0.38 (7.9) | 1.08 | 38% | 81% (-1.8) | 0.71 | +0.36 (4.1) | 23% |
+| 29 (25 and x2) | 1.14 | +0.42 (7.2) | 1.09 | 38% | 84% (-1.0) | 0.76 | +0.41 (4.3) | 25% |
+
+- It works at least as well as for the Creeper, on every kind of map. The assets drop by about 11% in 200-turn games (z -3.7), not in 100 turns.
+- In short games on continents it brings next to nothing here too (+0.09, z 1.1, no more wins).
+- x2 against plain: +0.044 points (z 1.8), wins +1% (z 0.4). Still not proven.
+
 ## Next
 
-1. `points_race` = 25 becomes the Creeper's default (new AI version), rules 2 and 4 are removed. Waits for David's yes.
-2. Try it on Builder, which has the same base and the same queue.
-3. Then ask again whether Auto may pick the Creeper in long games for points (1.07 of an average team's points, 42% wins against three Autos).
+1. Done 2026-12-25 (David): the sum 25 (rules 1, 8 and 16) is one rule now, `points_race` = 1, and the default of the Creeper and Builder in AI
+   version 59. Rules 2 (the chain waits) and 4 (x2) are removed. 20 games with both programs, the old one with `points_race` = 25: identical.
+2. Then ask again whether Auto may pick the Creeper in long games for points (1.07 of an average team's points, 42% wins against three Autos).
