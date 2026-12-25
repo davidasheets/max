@@ -353,6 +353,38 @@ Vanguard (b) and Apex (c), 128 games per arm and part. Rules, set beforehand and
 3. It **works as designed** when `chain_blind` is 0 and no more than 5 % of its steps began while a turret was cut off.
 4. When it fails rule 1 against one strategy only, it stays out of Auto, and the games against that strategy are looked at first.
 
+### Results of Test Plan 34 (played and read 2026-12-25)
+
+768 of 768 games finished; one crashed at first and was played after the fix (item 319, see below). The Creeper compared with Builder in
+the same seat, `z` in brackets:
+
+| | rel | alive % | richest team, % | Value of kills |
+|---|---:|---:|---:|---:|
+| Three parts together | **+0.096 +- 0.029 (+3.3)** | +0.8 (+0.6) | +1.6 (+0.7) | +19 % (+6.6) |
+| against Auto | -0.008 (-0.1) | 0.0 (0.0) | -2.3 (-0.6) | +7 % (+1.2) |
+| against Vanguard | +0.166 (+4.2) | +2.3 (+1.4) | +2.3 (+0.6) | +23 % (+6.1) |
+| against Apex | +0.130 (+3.4) | 0.0 (0.0) | +4.7 (+1.5) | +23 % (+5.1) |
+
+1. **The Creeper passes and may join Auto and Evolved Auto** (rule 1): nothing is near the limits.
+2. **It is stronger than Builder in general** (rule 2): `z` +3.3 over the three parts together.
+3. **It works as designed** (rule 3): no tower was started out of view, 2.2 % of the steps began while a turret was cut off.
+
+Where the gain comes from:
+
+- **The enemies are smaller, not the Creeper bigger.** Its own assets are those of Builder (-16, `z` -0.1), each of its enemies has 9 %
+  less (`z` -7.9), and more of them are out at the end (0.35 instead of 0.26 per game, `z` +3.2).
+- Its towers destroy 58 % more (`z` +12.0), it holds 21 % more territory (`z` +9.5) and takes 23 % less damage from enemies it does
+  not see (`z` -7.6). It pays with 5 % fewer combat units (`z` -2.3) and a little less research (`z` -2.4).
+- **Against Auto it gains nothing.** The chain has no target in half of the turns there (96 of 200, against 50 and 59) and finishes 4.0
+  blocks instead of 6. The Creeper also has 12 % fewer factories (`z` -2.4) and 11 % fewer combat units (`z` -2.1) than Builder in these games.
+- Standard and rich resources (`z` +2.0, +2.7) and 150 and 250 gold (`z` +2.7, +2.0) are alike. By map it gains on desert and snow (`z` +2.8,
+  +3.1), not clearly on crater (+1.3) and not on green (-0.1); too few games to build on.
+- 36 of the 384 Creepers never built a tower of the chain, 48 never finished a block.
+
+**The crash (item 319):** a scout that the chain sent out once more still had the job of its last trip for the same chain. Ending that job
+reported back and released the scout just picked (`TaskTowerChain::SendScout()`). Its jobs now end before the chain keeps it. 24 other
+Creeper games of the plan and 20 reference games stay identical, so the AI version stays 57.
+
 ### Vision before towers (David, 2026-12-24)
 
 The computer player must not start a tower in danger that it cannot see. Today nothing prevents that:

@@ -863,10 +863,14 @@ void TaskTowerChain::SendScout(Point site) {
 
         ++TaskTowerChain_Teams[m_team].stats.scouts_sent;
 
-        scout = best;
+        SmartPointer<UnitInfo> unit(best);
+
+        /* first of all: the end of an older trip of the same unit for this chain would release the scout again */
+        unit->RemoveTasks();
+
+        scout = unit;
         scout_turn = GameManager_TurnCounter;
 
-        scout->RemoveTasks();
         scout->AddTask(this);
 
         SmartPointer<TaskMove> move_task(new (std::nothrow) TaskMove(&*scout, this, std::max(1, scan / 4),
