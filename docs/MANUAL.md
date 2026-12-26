@@ -10,7 +10,7 @@ from [More Preferences](#more-preferences).
 ## Contents
 
 - **[Maps and starting a game](#maps-and-starting-a-game)**: [Custom maps](#custom-maps), [Random maps](#random-maps), [Editing maps](#editing-maps), [Up to 8 teams](#up-to-8-teams), [Landing site](#landing-site), [Landing sites of computer players](#landing-sites-of-computer-players), [Loadouts](#loadouts), [Elimination victory](#elimination-victory), [Eliminating nearly dead teams](#eliminating-nearly-dead-teams)
-- **[Rules](#rules)**: [Rules dialog](#rules-dialog), [Original game](#original-game), [Rules in network games](#rules-in-network-games), [Hit units on large sites](#hit-units-on-large-sites), [Line builders wait](#line-builders-wait), [Pick up builders](#pick-up-builders), [Factories keep progress](#factories-keep-progress), [Use spare mining](#use-spare-mining), [Repair units upgrade units](#repair-units-upgrade-units)
+- **[Rules](#rules)**: [Rules dialog](#rules-dialog), [Original game](#original-game), [Rules in network games](#rules-in-network-games), [Hit units on large sites](#hit-units-on-large-sites), [Line builders wait](#line-builders-wait), [Pick up builders](#pick-up-builders), [Factories keep progress](#factories-keep-progress), [Use spare mining](#use-spare-mining), [Repair units upgrade units](#repair-units-upgrade-units), [Favorite unit of a computer player](#favorite-unit-of-a-computer-player)
 - **[Building and supply](#building-and-supply)**: [Repeat the last build](#repeat-the-last-build), [Clone a building](#clone-a-building), [Build hotkeys](#build-hotkeys), [Default build speed](#default-build-speed), [Price of speed](#price-of-speed), [Exact cost transfer](#exact-cost-transfer), [Square build for engineers](#square-build-for-engineers), [Chained Path builds](#chained-path-builds), [Constructor series](#constructor-series), [Cont: more lines for a builder at work](#cont-more-lines-for-a-builder-at-work), [Units in the way of lines](#units-in-the-way-of-lines), [Lines over existing roads and shores](#lines-over-existing-roads-and-shores), [Other builders' lines](#other-builders-lines), [Building sets](#building-sets), [Road/Bridge](#roadbridge), [Constructor roads, platforms and bridges](#constructor-roads-platforms-and-bridges), [Small mining station](#small-mining-station), [Fill and Empty](#fill-and-empty), [Fill on arrival](#fill-on-arrival), [Auto transfer](#auto-transfer), [Material for builders at work](#material-for-builders-at-work), [Transfer from connectors, upgrade costs and Max Material](#transfer-from-connectors-upgrade-costs-and-max-material), [Factory rally points](#factory-rally-points)
 - **[Units that work by themselves](#units-that-work-by-themselves)**: [Auto bulldozers](#auto-bulldozers), [Auto repair units](#auto-repair-units), [Auto supply trucks](#auto-supply-trucks), [Auto scouts](#auto-scouts), [Surveyor coverage](#surveyor-coverage), [Auto unit areas](#auto-unit-areas), [Auto units move at the start or the end of the turn](#auto-units-move-at-the-start-or-the-end-of-the-turn), [Auto units and enemy fire](#auto-units-and-enemy-fire)
 - **[Commanding units](#commanding-units)**: [Behavior panel](#behavior-panel), [Control groups](#control-groups), [Unit cycle buttons](#unit-cycle-buttons), [Follow](#follow), [Shift waypoints](#shift-waypoints), [Queued moves](#queued-moves), [Move units button](#move-units-button), [Turrets back on sentry](#turrets-back-on-sentry), [Stop button for turrets](#stop-button-for-turrets), [Sentry fire at buildings](#sentry-fire-at-buildings), [Fast computer turns](#fast-computer-turns)
@@ -259,7 +259,7 @@ the rule off resets them.
 
 ### Rules dialog
 
-The Rules... button opens the rules, on eight pages. In a game the dialog edits the game being played (the rows marked
+The Rules... button opens the rules, on nine pages. In a game the dialog edits the game being played (the rows marked
 "game" below, which new games take from the settings); from the main menu or the Options Menu it edits the settings new
 games start with. A rule that the game cannot have (a campaign, scenario or training game, a game saved before the rule
 existed, and every rule in a running network game) is dimmed and cannot be changed. The Auto safety rows, the Coordinated surveyors row of the Automation page and the Safety rows are preferences, not saved
@@ -295,6 +295,11 @@ with the game.
 | Automation | Auto scouting | `auto_scouting` (game, 1) | see Auto scouts |
 | Automation | Coordinated surveyors | `auto_survey_coordination` (1) | your auto surveyors claim their targets and spread out, see Coordinated surveyors (computer players use their AI economy value) |
 | Automation | Surveyor coverage | `surveyor_coverage` (game, 0) | your auto surveyors drive long straight lanes through unsurveyed ground, one lane next to the other, see Surveyor coverage (works in network games too) |
+| Favorite Units | Enable Favorite | `ai_favorite` (game, 0) | a computer player can have an attack unit it prefers, see Favorite unit of a computer player (not in network games) |
+| Favorite Units | Chance (%) | `ai_favorite_chance` (game, 50, 1 to 100) | how likely a computer player has one (needs Enable Favorite) |
+| Favorite Units | Gold share (%) | `ai_favorite_gold` (game, 60, 1 to 100) | how much of its upgrade gold may go into the favorite (needs Enable Favorite) |
+| Favorite Units | Based on strategy | `ai_favorite_by_strategy` (game, 0) | the strategy of a computer player names its favorite (needs Enable Favorite) |
+| Favorite Units | Tank, Missile Launcher, Assault Gun, Ground Attack Plane, Scout | `ai_favorite_tank`, `ai_favorite_launcher`, `ai_favorite_assault_gun`, `ai_favorite_bomber`, `ai_favorite_scout` (game, 1) | which units can be the favorite (needs Enable Favorite) |
 | Auto safety | Auto units avoid fire | `auto_units_avoid_danger` (1) | auto survey and auto bulldozers keep out of the fire of known enemies, see Auto units and enemy fire |
 | Auto safety | Auto abandon action | `auto_units_abandon_action` (1) | an auto bulldozer in the middle of clearing debris stops and leaves when a known enemy can fire at it (needs Auto units avoid fire) |
 | Auto safety | Auto units attack history | `auto_units_attack_history` (0) | your team remembers where its units were attacked and auto units keep out of those places for a while, see Auto units attack history (needs Auto units avoid fire) |
@@ -309,7 +314,7 @@ with the game.
 The check box **Original game** in More Preferences (`original_game` in `OPTIONS`, 0 by default; it is saved with a
 game like the rules, a save without it loads with it off, and in a network game it is the host's choice, shown greyed out) switches every rule
 of the Rules dialog off at once: all the switches (Repair units upgrade to Use spare mining, the four Combat rows, the four Auto rows and
-Auto units avoid fire, Auto abandon action, Auto units attack history, Coordinated surveyors and Surveyor coverage) read as off and Eliminate at units reads as off (0), so the game plays
+Auto units avoid fire, Auto abandon action, Auto units attack history, Coordinated surveyors, Surveyor coverage and Enable Favorite) read as off and Eliminate at units reads as off (0), so the game plays
 as the original game. The Safety rows (Remove lost units, Safe AI turn save, Autosave backups) guard against bugs and stay as you set
 them. Your choices in the Rules dialog are not changed. While the box is checked the dialog still opens, but every
 other row is dimmed with the value you chose and cannot be changed, and
@@ -400,6 +405,27 @@ upgrade from their complex, aircraft and units inside depots, hangars and docks 
 nearby repair units for their upgrades too, and fetch material for them when the cargo is short. Like the other rules
 it is kept in the save files and is off in campaign and scenario games; older custom saves start with the
 default (off).
+
+### Favorite unit of a computer player
+
+With "Enable Favorite" set to Yes in the Rules dialog, page Favorite Units (`ai_favorite` in `OPTIONS`, 0 by default),
+each computer player rolls at the start of the game whether it has a favorite attack unit (Chance (%), 50 by default) and
+which one. Up to a set part of its upgrade gold (Gold share (%), 60 by default) goes into that unit, its research prefers
+what helps the unit most, and it builds more of them, until they are half of its army. The rest of its play stays that of its strategy.
+
+With "Based on strategy" set to Yes the strategy of the computer player names the unit instead of the roll: Air and Sea
+the Ground Attack Plane, Missiles the Missile Launcher, Tank horde the Tank, Scout horde and Fast attack the Scout. The
+other strategies (Defensive, Combined arms, Espionage, Fortress, Vanguard, Apex, Sovereign, Builder and Creeper) prefer
+no unit and roll as usual, and so does one whose unit cannot be picked. The chance counts here as well. When the
+strategy of a computer player with a favorite changes during a game, its favorite changes with it.
+
+The five rows at the end of the page say which units can be picked: Tank, Missile Launcher, Assault Gun, Ground Attack Plane
+and Scout. Tanks and missile launchers are picked more often than the others. On maps of islands only the Ground Attack
+Plane can be one; if it is off there, no computer player has a favorite.
+
+The rule is kept in the save files and can be changed in a running custom game: a computer player that has not rolled
+yet does so at its next turn, and one whose unit you turn off picks another one. It is off in campaign, scenario and
+network games and in older saves. The game does not tell you which unit a computer player prefers.
 
 ## Building and supply
 

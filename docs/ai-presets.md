@@ -30,6 +30,9 @@ build the eco-spheres they need as soon as a rival is heading for more points.
 Since AI version 61 Builder, and since 62 the Creeper, has the range race (`docs/plans/ai-range.md`): while it knows an enemy weapon that reaches about as far as
 its own, half of the upgrade gold and all research go into the range of missile launchers, missile turrets and anti-air turrets.
 
+With the rule Enable Favorite on (Rules dialog, off by default) a computer player of any strategy can also have one attack unit that gets
+most of its gold and research and that it builds more often (`docs/plans/ai-favorite.md`).
+
 ## What all four share
 
 - They play like Defensive: more value on gun, missile and anti-aircraft turrets, dense minefields, more eco-spheres.

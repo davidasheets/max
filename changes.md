@@ -124,13 +124,14 @@ All rules are kept in saves. A rule missing from an older save loads with its de
 | Auto bulldozers / Auto repair / Auto supply / Auto scouting | `auto_bulldozers`, `auto_repair`, `auto_supply`, `auto_scouting` | On | Allow the auto units of section 4. |
 | Surveyor coverage (#151) | `surveyor_coverage` | Off | Auto surveyors drive long straight lanes through unsurveyed ground, one lane 3 squares next to the other (lawn mower), instead of the nearest unsurveyed square. Works in network games too. |
 | Service busy builders | `auto_repair_busy_builders` | Off | Auto repair and upgrade units also go to builders that are still building and wait for them; off, they skip busy builders and service other units (#177). |
+| Enable Favorite / Chance (%) / Gold share (%) / Based on strategy / five units | `ai_favorite`, `ai_favorite_chance`, `ai_favorite_gold`, `ai_favorite_by_strategy`, `ai_favorite_tank`, `_launcher`, `_assault_gun`, `_bomber`, `_scout` | Off, 50, 60, No, all Yes | Each computer player rolls whether it has a favorite attack unit and which of the allowed ones: up to the set share of its upgrade gold and most of its research go into it, and it builds more of them. The strategy can name the unit instead of the roll (Air the plane, Fast attack the scout ...) (#367, `docs/plans/ai-favorite.md`). Not in network games. |
 | Auto units avoid fire | `auto_units_avoid_danger` | On | Auto units keep out of known enemy fire (#51). |
 | Auto abandon action | `auto_units_abandon_action` | On | An auto unit in the middle of a job in enemy fire gives it up and leaves (#67). |
 | Auto units attack history / Attack history turns | `auto_units_attack_history`, `auto_units_attack_history_turns` | Off, 10 (2 to 100) | Your team remembers where its units were attacked and auto units keep out of those areas for that many turns (#165). Needs Auto units avoid fire. |
 | Remove lost units | `repair_lost_units` | On | Loading repairs map entries of units that no longer exist, left by older versions (#36). |
 | Safe AI turn save | `safe_save` | On | A save asked for during computer turns, or while units move, waits for a calm moment. Saves are deterministic (#2). |
 
-The Rules dialog has eight pages: Victory, Units and buildings, Builders, Construction, Combat, Automation, Auto safety, Safety. It is reachable from More
+The Rules dialog has nine pages: Victory, Units and buildings, Builders, Construction, Combat, Automation, Favorite Units, Auto safety, Safety. It is reachable from More
 Preferences and from the custom game options. In a running game it edits that game.
 
 **Rules in network games (#102):** the rules, `original_game` included, are sent to all players of a network game with
@@ -1054,7 +1055,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     `tools/aitest/specs/plan37`, 768 games, made Builder teams stronger with half of the upgrade gold, not clearly with all of it; test plan 38, 512 games, made
     the Creeper stronger). `battery` lets small groups of missile launchers with a scout take towers from squares no known
     tower covers, `launchers` sets how many missile launchers a team wants (both off; test plan 39 in
-    `tools/aitest/specs/plan39`). The metrics have the longest ranges on the ground and in the air
+    `tools/aitest/specs/plan39`), `favorite` gives a team a favorite attack unit over the rule (#367; test plan 40 in
+    `tools/aitest/specs/plan40`). The metrics have the longest ranges on the ground and in the air
     (`range_siege`, `range_tower`, `range_bomber`, `range_aa_tower` ...) and the towers left behind (`towers_behind`).
   - 1 against 1 test games: `tools/aitest/make_duel.py` makes a save with two equal bases in opposite corners out of a
     normal save (game key `duel`, `src/autoplayduel.{hpp,cpp}`), test plan 25 (`tools/aitest/specs/plan25`, 280

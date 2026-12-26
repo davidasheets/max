@@ -457,6 +457,9 @@ Each arm is the entry of one team:
   tower after another from squares no known tower covers. `launchers` (the number of missile launchers a team wants once it
   knows an enemy tower, `0` = the usual choice): half of what the plants choose until then; it needs heavy vehicle plants
   (`army_plants=2`).
+  `favorite` (item 367, `docs/plans/ai-favorite.md`) gives the team a favorite attack unit, whatever the rule `ai_favorite` says: `1` tank,
+  `2` missile launcher, `3` assault gun, `4` ground attack plane, `5` scout, `6` one of them by the roll, `0` none. The metrics lines of
+  such a team have `favorite`, `favorite_gold` and `favorite_units`.
   Games for points (`docs/plans/ai-points-race.md`): `points_race` `1` = a team that is heading for fewer points than a rival builds the
   eco-spheres it needs before the waiting mines (default for Builder and Creeper since AI version 59), `0` = no (default for the others).
   What Auto picks (`docs/plans/ai-auto-strategy-193.md`, item 363): `auto_picks` adds up `1` Apex only rarely in elimination games on large

@@ -40,6 +40,7 @@
 #include "aieconomy.hpp"
 #include "ailoadout.hpp"
 #include "aiplayer.hpp"
+#include "aifavorite.hpp"
 #include "airesearch.hpp"
 #include "aiteams.hpp"
 #include "button.hpp"
@@ -1677,6 +1678,7 @@ class RulesModel : public SettingsPagesModel {
     static constexpr int32_t GROUP_AUTO_SCOUTING{6};
     static constexpr int32_t GROUP_SURVEYOR_COVERAGE{7};
     static constexpr int32_t GROUP_GAME_RECORD{8};
+    static constexpr int32_t GROUP_AI_FAVORITE{9};
 
     bool in_game;
     /* "Original game" is on (in the game being played, or in the settings for the dialog of a new game): every row is
@@ -1689,6 +1691,7 @@ class RulesModel : public SettingsPagesModel {
     bool auto_repair_locked;
     bool auto_supply_locked;
     bool auto_scouting_locked;
+    bool ai_favorite_locked;
 
     static std::vector<SettingsPage> MakePages() {
         return {{SETTINGS_TEXT(ddfe),
@@ -1761,6 +1764,26 @@ class RulesModel : public SettingsPagesModel {
                   SettingsRow_Switch("auto_survey_coordination", 1, SETTINGS_TEXT(d7c6), SETTINGS_TEXT(de7d)),
                   SettingsRow_Switch("surveyor_coverage", 0, SETTINGS_TEXT(dee6), SETTINGS_TEXT(dee7), -1, nullptr,
                                      GROUP_SURVEYOR_COVERAGE)}},
+                /* the favorite unit of the computer players (item 367) */
+                {SETTINGS_TEXT(df90),
+                 {SettingsRow_Switch("ai_favorite", 0, SETTINGS_TEXT(df91), SETTINGS_TEXT(df92), -1, nullptr,
+                                     GROUP_AI_FAVORITE),
+                  SettingsRow_Number("ai_favorite_chance", 50, SETTINGS_TEXT(df93), SETTINGS_TEXT(df94), 1, 100,
+                                     "ai_favorite", GROUP_AI_FAVORITE),
+                  SettingsRow_Number("ai_favorite_gold", 60, SETTINGS_TEXT(df96), SETTINGS_TEXT(df97), 1, 100,
+                                     "ai_favorite", GROUP_AI_FAVORITE),
+                  SettingsRow_Switch("ai_favorite_by_strategy", 0, SETTINGS_TEXT(df98), SETTINGS_TEXT(df99), -1,
+                                     "ai_favorite", GROUP_AI_FAVORITE),
+                  SettingsRow_Switch("ai_favorite_tank", 1, SETTINGS_TEXT(c0b2), SETTINGS_TEXT(df95), -1,
+                                     "ai_favorite", GROUP_AI_FAVORITE),
+                  SettingsRow_Switch("ai_favorite_launcher", 1, SETTINGS_TEXT(f5c8), SETTINGS_TEXT(df95), -1,
+                                     "ai_favorite", GROUP_AI_FAVORITE),
+                  SettingsRow_Switch("ai_favorite_assault_gun", 1, SETTINGS_TEXT(baf1), SETTINGS_TEXT(df95), -1,
+                                     "ai_favorite", GROUP_AI_FAVORITE),
+                  SettingsRow_Switch("ai_favorite_bomber", 1, SETTINGS_TEXT(62eb), SETTINGS_TEXT(df95), -1,
+                                     "ai_favorite", GROUP_AI_FAVORITE),
+                  SettingsRow_Switch("ai_favorite_scout", 1, SETTINGS_TEXT(8a1d), SETTINGS_TEXT(df95), -1,
+                                     "ai_favorite", GROUP_AI_FAVORITE)}},
                 /* what auto units do about enemy fire: the Automation page has the auto modes, with the four rows of
                  * the safety it held nine rows (item 165)
                  */
@@ -1804,6 +1827,10 @@ protected:
 
         if (key == "game_record") {
             return GameRecord_IsOn() ? 1 : 0;
+        }
+
+        if (row.group == GROUP_AI_FAVORITE) {
+            return AiFavorite_GetStoredValue(row.setting);
         }
 
         /* what the game has stored, also while "Original game" is on and the rules are off */
@@ -1855,6 +1882,8 @@ protected:
                 return auto_supply_locked;
             case GROUP_AUTO_SCOUTING:
                 return auto_scouting_locked;
+            case GROUP_AI_FAVORITE:
+                return ai_favorite_locked;
             default:
                 return false;
         }
@@ -1871,7 +1900,8 @@ public:
           auto_bulldozers_locked(in_game && !AutoBulldozers_IsAvailable()),
           auto_repair_locked(in_game && !AutoRepair_IsAvailable()),
           auto_supply_locked(in_game && !AutoSupply_IsAvailable()),
-          auto_scouting_locked(in_game && !AutoScouting_IsAvailable()) {
+          auto_scouting_locked(in_game && !AutoScouting_IsAvailable()),
+          ai_favorite_locked(in_game && !AiFavorite_IsAvailable()) {
         Load();
     }
 
@@ -1934,6 +1964,19 @@ public:
 
         if (!auto_scouting_locked) {
             AutoScouting_SetOn(GetSetting("auto_scouting") != 0);
+        }
+
+        if (!ai_favorite_locked) {
+            int32_t units = 0;
+
+            for (int32_t i = 0; i < FAVORITE_UNIT_COUNT; ++i) {
+                if (GetSetting(AiFavorite_GetSettingName(i)) != 0) {
+                    units |= 1 << i;
+                }
+            }
+
+            AiFavorite_SetRules(GetSetting("ai_favorite") != 0, GetSetting("ai_favorite_chance"),
+                                GetSetting("ai_favorite_gold"), GetSetting("ai_favorite_by_strategy") != 0, units);
         }
 
         /* available in every game, a network game too (it only changes where the player's surveyors go) */

@@ -30,6 +30,7 @@
 #include "aichokepoint.hpp"
 #include "aidifficulty.hpp"
 #include "aieconomy.hpp"
+#include "aifavorite.hpp"
 #include "aifortress.hpp"
 #include "ailog.hpp"
 #include "aiopening.hpp"
@@ -1586,6 +1587,39 @@ bool TaskManageBuildings::CreateBuildings(int32_t building_demand, ResourceID un
     return false;
 }
 
+/* the kind of factory that builds the favorite unit of the team, INVALID_ID when the team has none or when its strategy
+ * builds most of its factories of that kind anyway
+ */
+ResourceID TaskManageBuildings::GetFavoritePlant() const {
+    const ResourceID favorite = AiFavorite_Get(m_team);
+
+    if (favorite == INVALID_ID) {
+        return INVALID_ID;
+    }
+
+    const ResourceID plant = Builder_GetBuilderType(m_team, favorite);
+    ResourceID usual_plant;
+
+    switch (AiPlayer_Teams[m_team].GetStrategy()) {
+        case AI_STRATEGY_FORTRESS:
+        case AI_STRATEGY_TANK_HORDE:
+        case AI_STRATEGY_FAST_ATTACK:
+        case AI_STRATEGY_COMBINED_ARMS: {
+            usual_plant = LANDPLT;
+        } break;
+
+        case AI_STRATEGY_AIR: {
+            usual_plant = AIRPLT;
+        } break;
+
+        default: {
+            usual_plant = LIGHTPLT;
+        } break;
+    }
+
+    return plant != usual_plant ? plant : INVALID_ID;
+}
+
 bool TaskManageBuildings::PlanNextBuildJob() {
     bool result;
 
@@ -1741,6 +1775,19 @@ bool TaskManageBuildings::PlanNextBuildJob() {
                 total_unit_count += surplus / stock_per_factory;
             }
 
+            /* item 367: the favorite unit gets factories of its kind, as many as army_plants builds heavy ones */
+            const ResourceID favorite_plant = GetFavoritePlant();
+
+            if (favorite_plant != INVALID_ID) {
+                if (const int32_t plants = AiWaste_GetHeavyPlants(total_unit_count); plants > 0) {
+                    if (CreateBuildings(plants + 1, favorite_plant, TASK_PRIORITY_BUILDING_EXPANSION)) {
+                        return true;
+                    }
+
+                    total_unit_count -= plants;
+                }
+            }
+
             switch (AiPlayer_Teams[m_team].GetStrategy()) {
                 case AI_STRATEGY_DEFENSIVE:
                 case AI_STRATEGY_VANGUARD:
@@ -1757,7 +1804,8 @@ bool TaskManageBuildings::PlanNextBuildJob() {
                      * one that every team has (test switch army_plants)
                      */
                     if (const int32_t heavy_plants = AiWaste_GetHeavyPlants(total_unit_count);
-                        heavy_plants > 0 && Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_ARMY_PLANTS, 0) != 0) {
+                        heavy_plants > 0 && favorite_plant != LANDPLT &&
+                        Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_ARMY_PLANTS, 0) != 0) {
                         if (CreateBuildings(heavy_plants + 1, LANDPLT, TASK_PRIORITY_BUILDING_EXPANSION)) {
                             return true;
                         }

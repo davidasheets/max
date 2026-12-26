@@ -119,6 +119,7 @@ class TaskManageBuildings : public Task {
     int32_t CountWaitingJobs(ResourceID unit_type);
     bool CreateBuildings(int32_t building_demand, ResourceID unit_type, uint16_t task_priority);
     bool PlanNextBuildJob();
+    [[nodiscard]] ResourceID GetFavoritePlant() const;
     static void UpdateCargoDemand(int16_t* limit, int16_t* material, int32_t max_mining);
     void UpdateMiningNeeds();
     bool PlanRefineries();

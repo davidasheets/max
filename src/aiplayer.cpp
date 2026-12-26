@@ -34,6 +34,7 @@
 #include "aicommander.hpp"
 #include "aidifficulty.hpp"
 #include "aiexchange.hpp"
+#include "aifavorite.hpp"
 #include "aifortress.hpp"
 #include "ailoadout.hpp"
 #include "ailog.hpp"
@@ -488,6 +489,95 @@ int32_t AiPlayer_GetRangeRaceParts(uint16_t team) {
     return Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_RANGE_RACE, is_builder ? AI_RANGE_RACE_DEFAULT : 0);
 }
 
+static constexpr int32_t AiPlayer_GoldTopics[] = {RESEARCH_TOPIC_ATTACK, RESEARCH_TOPIC_SHOTS, RESEARCH_TOPIC_RANGE,
+                                                  RESEARCH_TOPIC_ARMOR,  RESEARCH_TOPIC_HITS,  RESEARCH_TOPIC_SPEED,
+                                                  RESEARCH_TOPIC_SCAN};
+
+/* what gold paid for a value of a unit type so far, from the values themselves, so that nothing has to be saved */
+static int64_t AiPlayer_GetUpgradeGold(uint16_t team, ResourceID unit_type, int32_t topic) {
+    TeamUnits* const team_units = UnitsManager_TeamInfo[team].team_units;
+    const int32_t base = team_units->GetBaseUnitValues(unit_type)->GetAttribute(topic);
+    const int32_t current = team_units->GetCurrentUnitValues(unit_type)->GetAttribute(topic);
+    const int32_t factor = ResearchMenu_CalculateFactor(team, topic, unit_type);
+
+    return std::max(0, UpgradeControl_CalculateCost(topic, current, factor, base) -
+                           UpgradeControl_CalculateCost(topic, base + factor, factor, base));
+}
+
+int64_t AiPlayer_GetUpgradeGold(uint16_t team, ResourceID unit_type) {
+    int64_t result = 0;
+
+    for (const int32_t topic : AiPlayer_GoldTopics) {
+        result += AiPlayer_GetUpgradeGold(team, unit_type, topic);
+    }
+
+    return result;
+}
+
+/* the units of a type that the team has or that its factories are asked for */
+int32_t AiPlayer_CountUnits(uint16_t team, ResourceID unit_type) {
+    const auto& orders = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit);
+    int32_t result = 0;
+
+    for (SmartList<UnitInfo>* list : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
+        for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+            if ((*it).team == team && (*it).hits > 0 && (*it).GetUnitType() == unit_type) {
+                ++result;
+            }
+        }
+    }
+
+    for (auto it = orders.Begin(), it_end = orders.End(); it != it_end; ++it) {
+        if ((*it).GetTeam() == team) {
+            const TaskCreate* const task = dynamic_cast<const TaskCreate*>(it->Get());
+
+            if (task && task->GetUnitType() == unit_type) {
+                ++result;
+            }
+        }
+    }
+
+    return result;
+}
+
+/* Item 367: the best upgrade of the favorite unit of the team, as long as its share of the gold allows it. The gold is
+ * kept for it until it is enough.
+ */
+bool AiPlayer::ChooseFavoriteUpgrade() {
+    const ResourceID unit_type = AiFavorite_Get(player_team);
+
+    if (unit_type == INVALID_ID) {
+        return false;
+    }
+
+    const CTInfo& info = UnitsManager_TeamInfo[player_team];
+    SmartPointer<UnitValues> unit_values = info.team_units->GetCurrentUnitValues(unit_type);
+    FavoriteTopicValues values{};
+    FavoriteTopicValues steps{};
+    FavoriteTopicValues costs{};
+
+    for (const int32_t topic : AiPlayer_GoldTopics) {
+        values[topic] = unit_values->GetAttribute(topic);
+
+        if (AiResearch_Get(player_team, topic) > 0 && AiPlayer_CanUpgradeAttribute(player_team, unit_type, topic)) {
+            steps[topic] = TeamUnits_UpgradeOffsetFactor(player_team, unit_type, topic);
+            costs[topic] = TeamUnits_GetUpgradeCost(player_team, unit_type, topic);
+        }
+    }
+
+    const int32_t topic = Favorite_GetUpgradeTopic(unit_type, values, steps, costs, GameManager_TurnCounter);
+
+    if (topic < 0 || !Favorite_CanSpend(AiFavorite_GetGoldPercent(), AiPlayer_GetUpgradeGold(player_team, unit_type),
+                                        info.stats_gold_spent_on_upgrades, info.team_units->GetGold(), costs[topic])) {
+        return false;
+    }
+
+    build_order = BuildOrder(topic, unit_type);
+    upgrade_cost = costs[topic];
+
+    return true;
+}
+
 /* Item 310: the range that the race buys next, as long as its share of the gold allows it. The gold is kept for it until
  * it is enough.
  */
@@ -509,17 +599,22 @@ bool AiPlayer::ChooseRangeRaceUpgrade() {
     const int32_t cost = TeamUnits_GetUpgradeCost(player_team, unit_type, RESEARCH_TOPIC_RANGE);
     int64_t race_gold = 0;
 
-    /* what the ranges of the race cost so far, from the values themselves, so that nothing has to be saved */
-    for (const ResourceID type : {MISSLLCH, ANTIMSSL, ANTIAIR}) {
-        const int32_t base = info.team_units->GetBaseUnitValues(type)->GetAttribute(ATTRIB_RANGE);
-        const int32_t current = info.team_units->GetCurrentUnitValues(type)->GetAttribute(ATTRIB_RANGE);
-        const int32_t factor = ResearchMenu_CalculateFactor(player_team, RESEARCH_TOPIC_RANGE, type);
+    const ResourceID favorite = AiFavorite_Get(player_team);
 
-        race_gold += std::max(0, UpgradeControl_CalculateCost(ATTRIB_RANGE, current, factor, base) -
-                                     UpgradeControl_CalculateCost(ATTRIB_RANGE, base + factor, factor, base));
+    /* what the ranges of the race cost so far; those of the favorite unit are its own business */
+    for (const ResourceID type : {MISSLLCH, ANTIMSSL, ANTIAIR}) {
+        if (type != favorite) {
+            race_gold += AiPlayer_GetUpgradeGold(player_team, type, RESEARCH_TOPIC_RANGE);
+        }
     }
 
     if (!AiRangeRace_CanSpend(parts, race_gold, info.stats_gold_spent_on_upgrades, info.team_units->GetGold(), cost)) {
+        return false;
+    }
+
+    if (favorite != INVALID_ID &&
+        (unit_type == favorite || !Favorite_CanRangeRaceSpend(race_gold, info.stats_gold_spent_on_upgrades,
+                                                              info.team_units->GetGold(), cost))) {
         return false;
     }
 
@@ -571,9 +666,12 @@ static int32_t AiPlayer_GetWeightedResearchTopic(uint16_t team) {
         }
     }
 
-    /* item 310: range alone until the race is won */
-    if ((race_parts & AI_RANGE_RACE_RESEARCH) && AiResearch_Get(team, RESEARCH_TOPIC_RANGE) > 0 &&
-        AiRangeRace_IsOn(race_parts, AiPlayer_GetRangeRace(team))) {
+    const ResourceID favorite = AiFavorite_Get(team);
+    const bool is_race_on = (race_parts & AI_RANGE_RACE_RESEARCH) && AiResearch_Get(team, RESEARCH_TOPIC_RANGE) > 0 &&
+                            AiRangeRace_IsOn(race_parts, AiPlayer_GetRangeRace(team));
+
+    /* item 310: range alone until the race is won, together with the topics of the favorite unit if the team has one */
+    if (is_race_on && favorite == INVALID_ID) {
         return RESEARCH_TOPIC_RANGE;
     }
 
@@ -591,6 +689,15 @@ static int32_t AiPlayer_GetWeightedResearchTopic(uint16_t team) {
         }
 
         weight = std::max<int64_t>(1, (weight * AiFortress_GetResearchWeight(team, research_topic)) / 100);
+
+        if (favorite != INVALID_ID) {
+            weight = weight *
+                     (is_race_on && research_topic == RESEARCH_TOPIC_RANGE
+                          ? 300
+                          : Favorite_GetResearchPercent(favorite, research_topic)) /
+                     100;
+            weight = std::max<int64_t>(1, weight);
+        }
 
         const int64_t turns = AiPlayer_GetResearchTurns(team, research_topic);
 
@@ -2303,6 +2410,11 @@ void AiPlayer::BeginTurn() {
     if (UnitsManager_TeamInfo[player_team].team_type == TEAM_TYPE_COMPUTER) {
         AiCommander_BeginTurn(player_team);
 
+        if (AiFavorite_IsOn(player_team)) {
+            EnsureMapShapeCached();
+            AiFavorite_BeginTurn(player_team, strategy, cached_map_kind == AI_MAP_KIND_ISLANDS);
+        }
+
         if (!AiPlayer_TerrainDistanceField) {
             AiPlayer_TerrainDistanceField = std::make_unique<TerrainDistanceField>(ResourceManager_MapSize);
         }
@@ -3823,6 +3935,40 @@ bool AiPlayer::IsScoutCapped() const {
     return AiWaste_IsScoutCapped(scouts, others);
 }
 
+/* Item 367: more of the favorite unit while it is less than half of the army. Where no target is asked for
+ * (\p is_any_target) it can be picked from the start, before the team knows an enemy it is good against.
+ */
+void AiPlayer::AddFavoriteWeight(WeightTable& table, uint16_t flags, bool is_any_target) {
+    const ResourceID favorite = AiFavorite_Get(player_team);
+
+    if (favorite == INVALID_ID) {
+        return;
+    }
+
+    if (is_any_target && table.GetWeight(favorite) == 0) {
+        table.Add(favorite, 1);
+    }
+
+    int32_t others = 0;
+
+    for (uint32_t i = 0; i < table.GetCount(); ++i) {
+        if (table[i].unit_type != INVALID_ID && table[i].unit_type != favorite) {
+            others += table[i].weight;
+        }
+    }
+
+    const int32_t favorite_value =
+        AiPlayer_CountUnits(player_team, favorite) * Ai_GetNormalRateBuildCost(favorite, player_team);
+    const int32_t army_value = GetMilitaryValue();
+
+    for (uint32_t i = 0; i < table.GetCount(); ++i) {
+        if (table[i].unit_type == favorite) {
+            table[i].weight = static_cast<int16_t>(std::min<int32_t>(
+                Favorite_GetBuildWeight(table[i].weight, others, favorite_value, army_value), INT16_MAX));
+        }
+    }
+}
+
 WeightTable AiPlayer::GetFilteredWeightTable(ResourceID unit_type, uint16_t flags) {
     WeightTable table(GetWeightTable(unit_type));
 
@@ -3915,6 +4061,8 @@ WeightTable AiPlayer::GetFilteredWeightTable(ResourceID unit_type, uint16_t flag
             }
         }
     }
+
+    AddFavoriteWeight(table, flags, unit_type == INVALID_ID);
 
     const int32_t counter_mode = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_ADAPTIVE_COUNTER, 0);
     if (unit_type == INVALID_ID && counter_mode == 1) {
@@ -4116,7 +4264,8 @@ bool AiPlayer::ShouldUpgradeUnit(UnitInfo* unit) {
         UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[player_team], unit->GetUnitType());
 
     if (base_values != current_values) {
-        if (build_order.unit_type != unit->GetUnitType()) {
+        /* the next upgrade is worth waiting for, but there is always a next one for the favorite unit */
+        if (build_order.unit_type != unit->GetUnitType() || unit->GetUnitType() == AiFavorite_Get(player_team)) {
             if (!(unit->flags & REGENERATING_UNIT)) {
                 if (unit->GetUnitType() != CONSTRCT && unit->GetUnitType() != ENGINEER &&
                     unit->GetUnitType() != BULLDOZR && unit->GetUnitType() != MINELAYR) {
@@ -5492,7 +5641,7 @@ void AiPlayer::ChooseUpgrade(SmartObjectArray<BuildOrder> build_orders1, SmartOb
         }
     }
 
-    if (ChooseRangeRaceUpgrade()) {
+    if (ChooseFavoriteUpgrade() || ChooseRangeRaceUpgrade()) {
         return;
     }
 

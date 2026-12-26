@@ -30,6 +30,7 @@
 #include "aiattack.hpp"
 #include "aidifficulty.hpp"
 #include "aieconomy.hpp"
+#include "aifavorite.hpp"
 #include "ailog.hpp"
 #include "debuginspect.hpp"
 #include "aiplayer.hpp"
@@ -523,6 +524,7 @@ void Ai_Init() {
     AiDifficulty_Init();
     Elimination_Init();
     RepairUpgrade_Init();
+    AiFavorite_Init();
     GameRecord_Init();
     EconomyReport_ClearHistory();
     SurveyCoordination_Clear();

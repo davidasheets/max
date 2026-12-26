@@ -92,6 +92,8 @@ add_executable(
     ../src/aifortress.cpp
     airangerace.cpp
     ../src/airangerace.cpp
+    favoriterules.cpp
+    ../src/favoriterules.cpp
     aichokepoint.cpp
     ../src/aichokepoint.cpp
     towerchain.cpp

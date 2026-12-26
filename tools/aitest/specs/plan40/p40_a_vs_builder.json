@@ -1,0 +1,113 @@
+{
+  "name": "p40_a_vs_builder",
+  "_note": "Favorite attack unit (docs/plans/ai-favorite.md, item 367): Builder without a favorite and with each of the five units as its favorite, against three Builders, same maps and seeds",
+  "turns": 200,
+  "maps": [
+    "ELIM144_GREEN_1.WRL",
+    "ELIM144_GREEN_2.WRL",
+    "ELIM144_DESERT_1.WRL",
+    "ELIM144_DESERT_2.WRL",
+    "ELIM144_CRATER_1.WRL",
+    "ELIM144_CRATER_2.WRL",
+    "ELIM144_SNOW_1.WRL",
+    "ELIM144_SNOW_2.WRL"
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "variants": {
+    "std_150": {
+      "raw_resource": 1,
+      "fuel_resource": 1,
+      "gold_resource": 1,
+      "start_gold": 150,
+      "seeds": [
+        1120
+      ]
+    },
+    "std_250": {
+      "raw_resource": 1,
+      "fuel_resource": 1,
+      "gold_resource": 1,
+      "start_gold": 250,
+      "seeds": [
+        1121
+      ]
+    },
+    "rich_150": {
+      "raw_resource": 2,
+      "fuel_resource": 2,
+      "gold_resource": 2,
+      "start_gold": 150,
+      "seeds": [
+        1122
+      ]
+    },
+    "rich_250": {
+      "raw_resource": 2,
+      "fuel_resource": 2,
+      "gold_resource": 2,
+      "start_gold": 250,
+      "seeds": [
+        1123
+      ]
+    }
+  },
+  "game": {
+    "opponent": "expert",
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "elimination",
+    "victory_limit": 400,
+    "timeout": 3600
+  },
+  "reference": "Builder",
+  "arms": {
+    "Others": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1
+      }
+    },
+    "Builder": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1
+      }
+    },
+    "Tank": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "favorite": 1
+      }
+    },
+    "Launcher": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "favorite": 2
+      }
+    },
+    "AssaultGun": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "favorite": 3
+      }
+    },
+    "Plane": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "favorite": 4
+      }
+    },
+    "Scout": {
+      "profile": "builder",
+      "switches": {
+        "counter_build": 1,
+        "favorite": 5
+      }
+    }
+  }
+}

@@ -44,6 +44,7 @@
 #include "aicommander.hpp"
 #include "aidifficulty.hpp"
 #include "aieconomy.hpp"
+#include "aifavorite.hpp"
 #include "ailoadout.hpp"
 #include "aiopening.hpp"
 #include "ailog.hpp"
@@ -158,7 +159,7 @@ const std::array<const char*, AUTOPLAY_SWITCH_COUNT> Autoplay_SwitchNames{
     "raid_exposed", "strike_creep", "group_decision", "siege_army", "risk_budget",
     "army_plants", "mine_platforms", "gold_refineries", "refit_towers", "tower_chain", "opening",
     "tower_crew", "tower_speed", "points_race", "auto_picks",
-    "range_race", "battery", "launchers"};
+    "range_race", "battery", "launchers", "favorite"};
 
 struct AutoplayConfig {
     std::string world{"GREEN_3"};
@@ -1741,6 +1742,14 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     line["team_points"] = info.team_points;
     line["research_levels"] = research_levels;
     line["gold_upgrades"] = info.stats_gold_spent_on_upgrades;
+
+    /* item 367: the favorite unit, the gold in its values and how many of them the team has */
+    if (const ResourceID favorite = AiFavorite_Get(team); favorite != INVALID_ID && info.team_units) {
+        line["favorite"] = AiLog_GetUnitName(favorite);
+        line["favorite_gold"] = AiPlayer_GetUpgradeGold(team, favorite);
+        line["favorite_units"] = AiPlayer_CountUnits(team, favorite);
+    }
+
     line["turrets_gun"] = turrets_gun;
     line["turrets_aa"] = turrets_aa;
     line["turrets_missile"] = turrets_missile;

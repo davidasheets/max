@@ -107,6 +107,10 @@ In network games everyone plays by the host's rules.
   Industry, Turtle, Fortress) and research, for all computers or each one.
 - Builder and Creeper answer enemies that outrange them: they buy and research range until their missile launchers and
   turrets reach farther than what they have seen.
+- **Favorite unit** (Rules, Favorite Units page, off by default): some computer players put most of their gold and
+  research into one attack unit and build more of it: tank, missile launcher, assault gun, ground attack plane or scout.
+  You choose how likely that is, how much of the gold it takes, which units can be picked,
+  and whether the strategy names the unit (Air the plane, Fast attack the scout ...).
 
 ## Saving and safety
 

@@ -4,7 +4,7 @@ Status 2026-12-26: **AI version 62.** Open are the items below and the features 
 
 Done items, finished sets, the in-game verification log, old per-item plans and the map editor notes are in
 `docs/history/roadmap-history.md`; read it only to look up something specific (an item number, a commit, why a choice
-was made). New items take the next free number (366).
+was made). New items take the next free number (368).
 
 Read `docs/plans/DEV-NOTES.md` first for the environment, editing rules, test harness and delivery steps, and
 `handoff.md` for the current state.
@@ -47,7 +47,9 @@ then that".
 | 1 | 310 | the range race is done (default of Builder and Creeper); launcher batteries and more launchers are built as test switches (`battery`, `launchers`); left are Test Plan 39 and the creeping turrets | David runs Test Plan 39 |
 | 2 | 318 | compare David's play with the computer players' | David plays recorded games; can move up at any time |
 | 3 | 364 | weak spots of the Creeper | a test plan |
-| 4 | 126 | the big AI test (test plan 6), after all other AI work | David runs it last |
+| 4 | 367 | the favorite attack unit (rule, off by default) is built; left is Test Plan 40 | David runs Test Plan 40 |
+| 5 | 366 | the computer players use our rule changes, one after the other, each with a switch "AI too" | David picks the order; a test plan for each |
+| 6 | 126 | the big AI test (test plan 6), after all other AI work | David runs it last |
 
 ## Open items
 
@@ -56,6 +58,8 @@ then that".
 | 310 (built 2026-12-26, default of Builder since AI version 61, of the Creeper since 62) | The range race: gold, refineries and research into range once the player is outranged, with separate triggers for ground and air, and more missile launchers once they outrange the known towers (test switch `range_race`, `docs/plans/ai-range.md`; Test Plan 37 passed it for Builder, Test Plan 38 for the Creeper). **Still unsolved, from Test Plan 37:** Builder loses less with it but destroys no more, its launchers do not use their range to attack. The trial for it is built (2026-12-26): `launchers` for more of them and `battery` for small groups that take towers from outside their reach, both off, Test Plan 39 (768 games) decides. **Still unsolved, from item 276 (David 2026-12-14):** the player moves long-range turrets (missile launchers, artillery) closer step by step until they reach the base, and the computer player lets it happen. The siege switches (Test Plans 15 to 18) and `strike_creep` (Test Plans 24 and 25) did not help | M | Opus; David runs the plan | 309 |
 | 318 (built 2026-12-25) | Game records (David 2026-12-25): every game writes what each team did per turn to a small file, on or off for each game; `tools/gamerecord/gamerecord.py` shows a game and compares the player with the computer players (`docs/game-record.md`). Next: David plays recorded games, then his build order, build speeds, loads and upgrades are compared with the computer players' and turned into test switches. The Game Records screen (Records button of the Load screen) lists the records with map, result and team numbers, and deletes them. Also recorded (David 2026-12-25, "add everything"): ways and the order of all moves, shots and jobs, ammo, directions, rubble, deposits and surveys, research turns left, and a packed save of every 10th turn. What each team saw is recorded too (David 2026-12-25: vision is an important part of the strategy). The replay of item 315 reads the same file. **Not tried yet, from item 271 (David's mines, 128 against 18 to 42 at turn 155):** spend the surplus like David, on research centers and habitats; more mines only once eco-spheres and factories are covered (`docs/plans/set-r-economy.md`) | M | Opus; David plays | none |
 | 364 | Weak spots of the Creeper (from item 311): against Auto its chain has no target in half of the turns, about 3 of 8 steps end because the site gets into an enemy's reach, and on small continents it dies more often (`docs/plans/ai-range.md`, `docs/plans/ai-points-race.md`) | M | Opus; David runs the plan | 311 |
+| 366 | The computer players use the rule changes and abilities of this branch (David 2026-12-26): each one that they could use gets a second switch "AI too" in the Rules dialog, and with it on they really use it. The list, the order and what each needs are in `docs/plans/ai-rule-use.md`: Auto supply for builders at work, Auto transfer, Small mining station, fire at buildings, Auto repair and upgrade, constructor blocks, and six smaller ones | L | Opus, one ability at a time; David runs the plans | none |
+| 367 (built 2026-12-26, off by default) | Favorite attack unit (David 2026-12-26): a computer player can roll one unit type (tank, missile launcher, assault gun, ground attack plane, scout) that gets most of its upgrade gold and its research, and of which it builds more. Rules dialog, page Favorite Units: on or off, the chance, the share of the gold, whether the strategy names the unit, and which units can be picked (`docs/plans/ai-favorite.md`). Trial: launcher and plane a little better, tank a little worse than no favorite. Next: Test Plan 40 | M | Opus; David runs the plan | none |
 | 126 (set up: docs/plans/ai-test-plan-6.md, specs/plan6; `sweep` and `roundtrip` spec keys, roundtrip_plan.py) | AI test plan 6: difficulty ladder, the strategies + Commander presets, turn based against simultaneous, 8 teams on large maps, a 1,000-game release crash sweep, 40 save and load round trips, the helpers team on more seeds | M | Opus; David runs it at end of Set H | Set H step 7 |
 
 ## Features picked by David (2026-12-25)

@@ -235,6 +235,15 @@ public:
     uint8_t ini_constructor_platforms;
     uint8_t ini_constructor_bridges;
     uint8_t ini_small_mining_station;
+    uint8_t ini_ai_favorite;
+    uint8_t ini_ai_favorite_chance;
+    uint8_t ini_ai_favorite_gold;
+    uint8_t ini_ai_favorite_by_strategy;
+    uint8_t ini_ai_favorite_tank;
+    uint8_t ini_ai_favorite_launcher;
+    uint8_t ini_ai_favorite_assault_gun;
+    uint8_t ini_ai_favorite_bomber;
+    uint8_t ini_ai_favorite_scout;
     uint8_t ini_auto_bulldozers;
     uint8_t ini_auto_repair;
     uint8_t ini_auto_supply;

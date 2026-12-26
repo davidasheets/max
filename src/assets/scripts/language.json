@@ -17096,6 +17096,86 @@
 			"it-IT": "Registro dell'IA disattivato. [AILOG ON] lo attiva.",
 			"es-ES": "Registro de la IA desactivado. [AILOG ON] lo activa.",
 			"ru-RU": "Журнал ИИ выключен. [AILOG ON] включает его."
+		},
+		"df90": {
+			"en-US": "Favorite Units",
+			"fr-FR": "Unités favorites",
+			"de-DE": "Lieblingseinheiten",
+			"it-IT": "Unità preferite",
+			"es-ES": "Unidades favoritas",
+			"ru-RU": "Любимые юниты"
+		},
+		"df91": {
+			"en-US": "Enable Favorite",
+			"fr-FR": "Activer la favorite",
+			"de-DE": "Liebling aktivieren",
+			"it-IT": "Attiva preferita",
+			"es-ES": "Activar favorita",
+			"ru-RU": "Включить любимый юнит"
+		},
+		"df92": {
+			"en-US": "Yes: a computer player can have a favorite attack unit. Most of its upgrade gold and its research go into that unit, and it builds more of them. Each one rolls for itself when the game starts. No: they spread their gold as usual. Not in network games.",
+			"fr-FR": "Oui : un joueur ordinateur peut avoir une unité d'attaque favorite. L'essentiel de son or d'amélioration et sa recherche vont à cette unité, et il en construit davantage. Chacun tire au sort au début de la partie. Non : ils répartissent leur or comme d'habitude. Pas dans les parties en réseau.",
+			"de-DE": "Ja: Ein Computerspieler kann eine Lieblingseinheit für den Angriff haben. Das meiste Gold für Verbesserungen und seine Forschung gehen in diese Einheit, und er baut mehr davon. Jeder würfelt für sich, wenn das Spiel beginnt. Nein: Sie verteilen ihr Gold wie üblich. Nicht in Netzwerkspielen.",
+			"it-IT": "Sì: un giocatore computer può avere un'unità d'attacco preferita. La maggior parte del suo oro per i miglioramenti e la sua ricerca vanno a quell'unità, e ne costruisce di più. Ognuno tira a sorte all'inizio della partita. No: distribuiscono l'oro come al solito. Non nelle partite in rete.",
+			"es-ES": "Sí: un jugador ordenador puede tener una unidad de ataque favorita. La mayor parte de su oro para mejoras y su investigación van a esa unidad, y construye más. Cada uno lo sortea al empezar la partida. No: reparten su oro como siempre. No en partidas en red.",
+			"ru-RU": "Да: у компьютерного игрока может быть любимая боевая единица. Большая часть золота на улучшения и исследования идут на неё, и он строит их больше. Каждый бросает жребий в начале игры. Нет: золото распределяется как обычно. Не в сетевых играх."
+		},
+		"df93": {
+			"en-US": "Chance (%)",
+			"fr-FR": "Chance (%)",
+			"de-DE": "Chance (%)",
+			"it-IT": "Probabilità (%)",
+			"es-ES": "Probabilidad (%)",
+			"ru-RU": "Вероятность (%)"
+		},
+		"df94": {
+			"en-US": "How likely it is that a computer player has a favorite unit, in percent. 100: every one of them has one. A change in a running game counts only for those that have not rolled yet.",
+			"fr-FR": "La probabilité qu'un joueur ordinateur ait une unité favorite, en pour cent. 100 : chacun en a une. En cours de partie, un changement ne compte que pour ceux qui n'ont pas encore tiré au sort.",
+			"de-DE": "Wie wahrscheinlich ein Computerspieler eine Lieblingseinheit hat, in Prozent. 100: Jeder hat eine. Eine Änderung im laufenden Spiel zählt nur für die, die noch nicht gewürfelt haben.",
+			"it-IT": "Quanto è probabile che un giocatore computer abbia un'unità preferita, in percentuale. 100: ognuno ne ha una. In una partita in corso una modifica vale solo per chi non ha ancora tirato a sorte.",
+			"es-ES": "La probabilidad de que un jugador ordenador tenga una unidad favorita, en porcentaje. 100: todos tienen una. En una partida en curso, un cambio solo cuenta para los que aún no lo han sorteado.",
+			"ru-RU": "Вероятность в процентах, что у компьютерного игрока есть любимый юнит. 100: он есть у каждого. Изменение в идущей игре действует только на тех, кто ещё не бросал жребий."
+		},
+		"df95": {
+			"en-US": "Yes: this unit can be the favorite. On island maps only the Ground Attack Plane can be one; if it is off there, no computer player has a favorite. If you turn off a unit during a game, those that had it pick another one.",
+			"fr-FR": "Oui : cette unité peut être la favorite. Sur les cartes d'îles, seul l'Avion Attaque sol peut l'être. S'il est désactivé, aucun joueur ordinateur n'a de favorite. Si vous désactivez une unité en cours de partie, ceux qui l'avaient en choisissent une autre.",
+			"de-DE": "Ja: Diese Einheit kann die Lieblingseinheit sein. Auf Inselkarten kann es nur der Bomber sein; ist er dort aus, hat kein Computerspieler eine. Schalten Sie eine Einheit im laufenden Spiel aus, wählen die, die sie hatten, eine andere.",
+			"it-IT": "Sì: questa unità può essere la preferita. Sulle mappe di isole può esserlo solo il Bombardiere Terrestre; se è disattivato, nessun giocatore computer ne ha una. Se disattivi un'unità durante la partita, chi l'aveva ne sceglie un'altra.",
+			"es-ES": "Sí: esta unidad puede ser la favorita. En mapas de islas solo puede serlo el avión de ataque a tierra; si está desactivado, ningún jugador ordenador tiene favorita. Si desactivas una unidad durante la partida, los que la tenían eligen otra.",
+			"ru-RU": "Да: этот юнит может быть любимым. На картах с островами им может быть только бомбардировщик; если он выключен, любимого юнита нет ни у кого. Если выключить юнит во время игры, те, у кого он был, выберут другой."
+		},
+		"df96": {
+			"en-US": "Gold share (%)",
+			"fr-FR": "Part de l'or (%)",
+			"de-DE": "Goldanteil (%)",
+			"it-IT": "Quota d'oro (%)",
+			"es-ES": "Parte del oro (%)",
+			"ru-RU": "Доля золота (%)"
+		},
+		"df97": {
+			"en-US": "How much of its upgrade gold a computer player may put into its favorite unit, in percent. The rest is spread over its other units as usual. 100: all of it. A change in a running game counts from the next turn on.",
+			"fr-FR": "La part de son or d'amélioration qu'un joueur ordinateur peut mettre dans son unité favorite, en pour cent. Le reste va à ses autres unités comme d'habitude. 100 : tout. En cours de partie, un changement compte dès le tour suivant.",
+			"de-DE": "Wie viel seines Goldes für Verbesserungen ein Computerspieler in seine Lieblingseinheit stecken darf, in Prozent. Der Rest geht wie üblich in seine anderen Einheiten. 100: alles. Eine Änderung im laufenden Spiel zählt ab der nächsten Runde.",
+			"it-IT": "Quanto del suo oro per i miglioramenti un giocatore computer può mettere nell'unità preferita, in percentuale. Il resto va alle altre unità come al solito. 100: tutto. In una partita in corso una modifica vale dal turno seguente.",
+			"es-ES": "Cuánto de su oro para mejoras puede poner un jugador ordenador en su unidad favorita, en porcentaje. El resto va a sus otras unidades como siempre. 100: todo. En una partida en curso, un cambio cuenta desde el turno siguiente.",
+			"ru-RU": "Какую часть золота на улучшения компьютерный игрок может вложить в любимый юнит, в процентах. Остальное, как обычно, идёт на другие юниты. 100: всё. Изменение в идущей игре действует со следующего хода."
+		},
+		"df98": {
+			"en-US": "Based on strategy",
+			"fr-FR": "Selon la stratégie",
+			"de-DE": "Nach Strategie",
+			"it-IT": "Secondo la strategia",
+			"es-ES": "Según la estrategia",
+			"ru-RU": "По стратегии"
+		},
+		"df99": {
+			"en-US": "Yes: the strategy names the favorite. Air and Sea: Ground Attack Plane, Missiles: Missile Launcher, Tank horde: Tank, Scout horde and Fast attack: Scout. All other strategies, and those whose unit is off below, roll. No: all roll.",
+			"fr-FR": "Oui : la stratégie désigne la favorite. Air et Mer : Avion Attaque sol, Missiles : Lance-Missiles, Horde de tanks : Tank, Horde éclair. et Attaque rapide : Scout. Les autres, et celles dont l'unité est désactivée, tirent au sort. Non : tirage au sort pour tous.",
+			"de-DE": "Ja: Die Strategie bestimmt die Lieblingseinheit. Luft und See: Bomber, Raketen: Missilenwerfer, Panzer-Horde: Panzer, Späher-Horde und Schnellangriff: Späher. Alle anderen, und die, deren Einheit unten aus ist, würfeln. Nein: Alle würfeln.",
+			"it-IT": "Sì: la strategia decide la preferita. Aria e Mare: Bombardiere Terrestre, Missili: Lanciamissili, Orda di carri: Carro Armato, Orda scout e Attacco rapido: Scout. Le altre, e quelle con l'unità disattivata, tirano a sorte. No: tutti tirano a sorte.",
+			"es-ES": "Sí: la estrategia decide la favorita. Aire y Mar: Avión de ataque a tierra, Misiles: Lanzamisiles, Horda tanques: Tanque, Horda explor. y Ataque rápido: Explorador. Las demás, y las que tienen su unidad desactivada, sortean. No: todos sortean.",
+			"ru-RU": "Да: любимый юнит зависит от стратегии. Воздух и Море: Бомбардировщик, Ракеты: Ракетомет, Орда танков: Танк, Орда скаутов и Быстрая атака: Скаут. Остальные, и те, чей юнит выключен, бросают жребий. Нет: жребий бросают все."
 		}
 	}
 }

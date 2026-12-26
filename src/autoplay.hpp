@@ -186,6 +186,10 @@ enum AutoplaySwitch : int32_t {
      * (default); up to that number half of the units its plants choose are launchers
      */
     AUTOPLAY_SWITCH_LAUNCHERS,
+    /* item 367: the favorite attack unit, goes over the rule ai_favorite: 1 tank, 2 missile launcher, 3 assault gun,
+     * 4 ground attack plane, 5 scout, 6 one of them by the roll, 0 none
+     */
+    AUTOPLAY_SWITCH_FAVORITE,
     AUTOPLAY_SWITCH_COUNT
 };
 

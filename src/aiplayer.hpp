@@ -263,6 +263,8 @@ public:
     void ConsiderUpgrade(const BuildOrder& order, int32_t factor, int32_t& best_weight);
     void ConsiderFavoredUpgrades(const BuildOrder& order, int32_t factor, int32_t& best_weight);
     bool ChooseRangeRaceUpgrade();
+    bool ChooseFavoriteUpgrade();
+    void AddFavoriteWeight(WeightTable& table, uint16_t flags, bool is_any_target);
     void SyncEnemyModel();
     void EnsureMapShapeCached();
     const AiEnemyModel& GetEnemyModel();
@@ -281,6 +283,10 @@ public:
  * Creeper by AI_RANGE_RACE_DEFAULT, the others by none; the test switch range_race goes over it.
  */
 [[nodiscard]] int32_t AiPlayer_GetRangeRaceParts(uint16_t team);
+
+/* item 367: the gold that a team paid for the values of a unit type, and the units of it that it has or has ordered */
+[[nodiscard]] int64_t AiPlayer_GetUpgradeGold(uint16_t team, ResourceID unit_type);
+[[nodiscard]] int32_t AiPlayer_CountUnits(uint16_t team, ResourceID unit_type);
 
 void AiPlayer_UpgradeStationaryUnit(UnitInfo* unit);
 void AiPlayer_RefitTowers(uint16_t team, int32_t least_squares);
