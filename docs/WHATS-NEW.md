@@ -81,6 +81,9 @@ An Auto button in the unit's menu (rules on the Rules dialog, Automation and Aut
 - **Turn overview:** the corner window can show last turn's summary (stores, units built and lost, score).
 - **Warnings** before a new building traps a builder or a bulldozer picks up more debris than it carries.
 - **Colours:** every mark and circle has a colour button.
+- **Strategic view:** zoomed far out, units are clear symbols in their team's color instead of tiny pictures (square =
+  building, cross = turret, diamond = armed, ring = builder, arrow = aircraft), and farther out a number counts units
+  close together.
 
 ## Rules (More Preferences > Rules)
 
@@ -106,4 +109,8 @@ In network games everyone plays by the host's rules.
 - **Game records.** Every game writes what each team did and saw per turn to a file, with a save every 10 turns, to look
   at your own play after the game (`docs/game-record.md`); Record the game in the Rules dialog switches it for each
   game. The Records button of the Load screen lists the games with map, result and team numbers, and deletes records.
+- **Replay with war diary.** Replay on the end screen, or on the Game Records screen, plays a recorded game turn by turn
+  on a simple map: play, pause, backwards, faster, or drag the slider to any turn. Click a team to see the game through
+  its eyes. The war diary beside the map tells the story of the game, a click on a line goes to its turn, and Export
+  saves it as a page for the browser.
 - Settings and texts: every new text is in English, French, German, Italian, Spanish and Russian.

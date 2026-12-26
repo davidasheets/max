@@ -259,6 +259,10 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 - **Grid lines**: Off, Even or Odd emphasised lines, dotted.
 - **Build countdown** (#171): the turns left on a building under construction (accounting for build-rate step-down when
   cargo runs low), as a small number in the lower right of its site. On by default.
+- **Strategic view** (#339): where a square is at most 12 pixels wide, units and buildings are symbols in the colors of
+  their teams (square, cross, diamond, ring, arrow); below 8 pixels symbols of the same team and kind that would lie on
+  each other become one with a count. Core with unit tests in `src/strategicview.cpp`, drawing in `src/drawmap.cpp`. On
+  by default (`strategic_view`).
 - **Clear survey numbers** (#134): the survey display shows the amount of a square as a large number on a dark disc with
   a ring, in the colour of the cargo (material tan, fuel green, gold yellow), where squares are at least 32 pixels wide.
 
@@ -854,6 +858,11 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   Records screen (Records button of the Load screen, `src/gamerecordmenu.cpp`) lists the records with the map, the
   result and the numbers of each team, and deletes them; Show all teams shows or hides the other teams, on when the game
   is over and off until then.
+- **Replay with war diary (#315):** plays a game record turn by turn on a simple map, from the end screen or the Game
+  Records screen: forwards and backwards at 1 to 16 turns a second, a slider with the turns of losses marked, the view
+  of one team with its fog, and a diary of the main events in six languages that can be saved as an HTML page. It shows
+  no more than the Game Records screen allows. `src/gamereplay.cpp` (reading and diary, unit tests),
+  `src/replaymenu.cpp` (screen), design in `docs/plans/replay.md`.
 - **Control groups**, **factory rally points**, the **research default topic**, the **Points and Turns buttons** and the
   **display buttons and zoom** (#132) are kept in the save file.
 - **Clean turn starts:**

@@ -74,6 +74,10 @@ static bool GameRecordFolder_ReadHeader(const std::string& line, GameRecordSumma
     summary.player = GameRecordFolder_GetNumber(data, "player");
     summary.is_network = GameRecordFolder_GetNumber(data, "network") != 0;
 
+    if (const auto rules = data.find("rules"); rules != data.end() && rules->is_object()) {
+        summary.all_visible = GameRecordFolder_GetNumber(*rules, "all_visible") != 0;
+    }
+
     if (const auto size = data.find("size"); size != data.end() && size->is_array() && size->size() == 2 &&
                                              (*size)[0].is_number_integer() && (*size)[1].is_number_integer()) {
         summary.map_width = (*size)[0].get<int32_t>();
@@ -139,6 +143,44 @@ static std::filesystem::path GameRecordFolder_GetSavesPath(std::filesystem::path
     return path.replace_extension(GameRecordFolder_SavesExtension);
 }
 
+GameRecordSummary GameRecordFolder_GetSummary(const std::filesystem::path& path) {
+    std::error_code ec;
+    GameRecordSummary summary;
+
+    summary.path = path;
+    summary.name = path.stem().string();
+    summary.date = GameRecordFolder_GetDate(summary.name);
+    summary.size = std::filesystem::file_size(path, ec);
+
+    if (ec) {
+        ec.clear();
+        summary.size = 0;
+    }
+
+    std::ifstream file(summary.path, std::ios::binary);
+    std::string header;
+
+    if (std::getline(file, header) && GameRecordFolder_ReadHeader(header, summary)) {
+        const auto size = static_cast<std::streamoff>(summary.size);
+        TurnRecordLine line;
+
+        if (GameRecordFolder_ReadLastLine(file, size, GameRecordFolder_TailBytes, line) ||
+            GameRecordFolder_ReadLastLine(file, size, size, line)) {
+            summary.last_turn = line.turn;
+            summary.is_over = line.is_over;
+            summary.has_won = line.result.won;
+        }
+    }
+
+    const uint64_t saves_size = std::filesystem::file_size(GameRecordFolder_GetSavesPath(path), ec);
+
+    if (!ec) {
+        summary.size += saves_size;
+    }
+
+    return summary;
+}
+
 std::vector<GameRecordSummary> GameRecordFolder_List(const std::filesystem::path& base) {
     std::vector<GameRecordSummary> result;
     std::error_code ec;
@@ -150,42 +192,7 @@ std::vector<GameRecordSummary> GameRecordFolder_List(const std::filesystem::path
             continue;
         }
 
-        GameRecordSummary summary;
-
-        summary.path = entry.path();
-        summary.name = entry.path().stem().string();
-        summary.date = GameRecordFolder_GetDate(summary.name);
-        summary.size = entry.file_size(ec);
-
-        if (ec) {
-            ec.clear();
-            summary.size = 0;
-        }
-
-        std::ifstream file(summary.path, std::ios::binary);
-        std::string header;
-
-        if (std::getline(file, header) && GameRecordFolder_ReadHeader(header, summary)) {
-            const auto size = static_cast<std::streamoff>(summary.size);
-            TurnRecordLine line;
-
-            if (GameRecordFolder_ReadLastLine(file, size, GameRecordFolder_TailBytes, line) ||
-                GameRecordFolder_ReadLastLine(file, size, size, line)) {
-                summary.last_turn = line.turn;
-                summary.is_over = line.is_over;
-                summary.has_won = line.result.won;
-            }
-        }
-
-        const uint64_t saves_size = std::filesystem::file_size(GameRecordFolder_GetSavesPath(entry.path()), ec);
-
-        if (!ec) {
-            summary.size += saves_size;
-        }
-
-        ec.clear();
-
-        result.push_back(std::move(summary));
+        result.push_back(GameRecordFolder_GetSummary(entry.path()));
     }
 
     /* the names begin with the date */
@@ -299,11 +306,15 @@ bool GameRecordFolder_Delete(const std::filesystem::path& base, const std::files
         return false;
     }
 
-    /* the saves first: when they cannot be deleted, the record stays in the list */
-    if (const auto saves = GameRecordFolder_GetSavesPath(path); !std::filesystem::remove(saves, ec) && ec) {
-        error = std::format("{}: {}", saves.string(), ec.message());
+    /* what belongs to it first: when that cannot be deleted, the record stays in the list */
+    for (const char* const extension : {GameRecordFolder_SavesExtension, GameRecordFolder_DiaryExtension}) {
+        const auto other = std::filesystem::path(path).replace_extension(extension);
 
-        return false;
+        if (!std::filesystem::remove(other, ec) && ec) {
+            error = std::format("{}: {}", other.string(), ec.message());
+
+            return false;
+        }
     }
 
     if (!std::filesystem::remove(path, ec) || ec) {

@@ -55,6 +55,7 @@ Routing legend:
 | Q. AI breaks defenses | 276, 222 (with 194b) -> 223 (with 270) -> 224, 239 | answer enemy long-range turrets that bring the base into range (276, bug report 054), siege task for turret lines (222, absorbs 194b scanner/repair support), attacks judged on local force and scaled as a fraction of enemy military/defense size (223, 270), repair before units die (224), and hitting units on large sites for every 2x2 worker (239, from Set W): all in the AI attack and targeting code (aiattack, taskattack, access/units_manager target positions); one AI_VERSION raise; measured against the turtle opponent of 215 with the metrics of 217 (regrouped 2026-12-14) | item 239 active (since `AI_VERSION` 33); Plan 16 done (`1,216/1,216`, `0` crashes; `docs/plans/set-q-results.md`: stock `Auto` stays baseline; `SiegeRepair` and `SetQv2` kept as switch-`1` comparison arms) |
 | AL. One exchange value (2026-12-20, from the Set P/Q review) | 301 -> 302, 303, 304 -> 305, 306 | one tested force-against-force function (301, discrete multi-round attrition exchange with range and domain rules, enemy mix plus team-wide and local intel confidence from the model) replaces the separate guesses of 219, 221/194a, 223/270, 222/276, 220 and 224; plan in `docs/plans/set-al-exchange-value.md` | Plans 17 & 18 done (`docs/plans/set-al-results.md`, `AI_VERSION` 41, 1 216/1 216 games each): no arm clears 2 SE; `ALRepair` +0.081 vs Air, `ALStrategy` no-op at standard resources, switches stay off |
 | AK. AI holds ground (2026-12-15, from Set R) | 226, 227 | builder safety from the builder-loss metrics (226, item 121 follow-up) and holding rich ground (227): both about where builders and mines are safe; 226 needs a few hundred games with the builder-loss metrics, which the P and Q test runs produce | **done / closed** (`docs/plans/set-ak-results.md`): 226 dropped after Plan 19; 227 (`hold_rich_ground=1`) **promoted to default** in `AI_VERSION` 44 after Plan 20 (pooled +282.7 assets z=+2.59, +6.6% win z=+2.41 across 352 paired games, zero matchup regressions) |
+| AM. Replay | 315 (with the war diary), 339 | both show the whole game at a glance | done 2026-12-26 |
 
 ## Done and closed items (from "Remaining items")
 
@@ -410,6 +411,22 @@ Still open:
 - S15 (closed: working safely as designed): a save requested during a simultaneous-moves turn is written at the start of
   the next turn because computer teams never count as finished mid-turn.
 
+
+## Moved on 2026-12-26: set AM, replay and strategic view
+
+The rows are as they stood in the roadmap.
+
+- **315** is `src/gamereplay.cpp`, `src/replaymenu.cpp` and `docs/plans/replay.md`. A replay shows no more than the Game
+  Records screen allows, there is no limit for large or long games.
+- **339** is `src/strategicview.cpp` with the drawing in `src/drawmap.cpp`, setting `strategic_view`.
+
+| # | Item | Size | Route | Batch |
+|---|---|---|---|---|
+| 315 | Replay of a finished game (David 2026-12-24): the layout of all bases and units (position, team, kind) is saved at the end of every turn; when the game is over, a button on the end screen opens a high-level map that plays the turns as a slideshow: play and pause, fast forward, reverse, one turn on or back, and a slider to go to any turn. Shows every team without fog, so only after the game has ended; the fog of one team can be shown too, the records have what each team saw. **Reads the game records of item 318** (nothing is kept in the save file), which hold all it needs since 2026-12-25, see "For the replay" in `docs/game-record.md`; it can also start from the Game Records screen. Only games recorded with Record the game on have one. To decide: what a multiplayer game shows and when, and whether a limit is needed on very large or long games. Tried outside the game with one 250-turn, 4-team test game on a 144x144 map: 2.7 MB as text, 0.17 MB compressed; a turn slider and play/pause work on it. **With a war diary (David 2026-12-25, idea 19):** a readable story of the game at the end ("Turn 34: first blood, Tank 12 destroyed a Scout. Turn 80: the northern mine fell."), short fixed sentences in six languages, export as text or HTML; a click on an event jumps the replay to that turn | M, the diary M more | Opus | none |
+
+| # | Idea | Item | Size | Area | Goes with |
+|---|---|---|---|---|---|
+| 339 | 56 | **Strategic view:** zoomed far out, units become simple symbols and groups one symbol with a count. A prototype exists | M | Map | - |
 
 ## Moved on 2026-12-25: how the items ended
 

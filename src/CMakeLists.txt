@@ -257,6 +257,9 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/gamerecord.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/gamerecordfolder.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/gamerecordmenu.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/gamereplay.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/strategicview.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/replaymenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/gzip.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/turnrecord.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/elimination.cpp

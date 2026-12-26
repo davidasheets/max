@@ -47,6 +47,11 @@ void Drawmap_UpdateDirtyZones(Rect* bounds);
 void DrawMap_RenderBuildMarker();
 void DrawMap_UpdateOffBuildingMarkers();
 
+/* The symbols of the strategic view (strategicview.hpp) before the map is drawn: the ones that moved, came or went are
+ * drawn again.
+ */
+void DrawMap_UpdateStrategicView();
+
 /* The values that decide which units can be upgraded changed (research, upgrade purchase, unit upgrade), the markers
  * of upgradable buildings and units are drawn again.
  */

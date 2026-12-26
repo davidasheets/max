@@ -40,10 +40,12 @@
 #include "gfx.hpp"
 #include "hash.hpp"
 #include "ignoredunits.hpp"
+#include "quickbuild.hpp"
 #include "researchmenu.hpp"
 #include "resource_manager.hpp"
 #include "sentryfire.hpp"
 #include "settings.hpp"
+#include "strategicview.hpp"
 #include "survey.hpp"
 #include "text.hpp"
 #include "timer.h"
@@ -213,6 +215,12 @@ static constexpr uint64_t DrawMap_OffBuildingPulseInterval{TIMER_FPS_TO_MS(10)};
 /* flashing debris is shown for the first half of the pulse and blanked, or inverted, for the second half */
 /* the target mark of units in enemy range blinks twice as fast: on for two pulse steps, off for two */
 static bool DrawMap_IsFastBlinkOffPhase() { return (DrawMap_OffBuildingPulseStep / 2) % 2 != 0; }
+
+/* The strategic view (item 339, setting "strategic_view"): whether the units are symbols at this zoom level, and the
+ * symbols that are on the map now.
+ */
+static bool DrawMap_IsStrategicView;
+static std::vector<StrategicSymbol> DrawMap_StrategicSymbols;
 
 static bool DrawMap_IsFlashOffPhase() {
     return DrawMap_OffBuildingPulseStep >= std::size(DrawMap_OffBuildingPulseLevels) / 2;
@@ -2142,7 +2150,11 @@ void DrawMap_RenderNamesDisplay(UnitInfo* unit) {
     }
 }
 
-void DrawMap_RenderAirShadow(UnitInfoGroup* group, UnitInfo* unit) { unit->RenderAirShadow(group->GetBounds2()); }
+void DrawMap_RenderAirShadow(UnitInfoGroup* group, UnitInfo* unit) {
+    if (!DrawMap_IsStrategicView) {
+        unit->RenderAirShadow(group->GetBounds2());
+    }
+}
 
 /* The X marks of lost production and the FULL badges of item 48, both along the bottom edge of the picture, kept to
  * the dirty zone being drawn and with a black outline, like the upgrade arrow. The X marks are about a fifth of a
@@ -2506,7 +2518,130 @@ static void DrawMap_RenderBuildCountdown(UnitInfoGroup* group, UnitInfo* unit, i
     }
 }
 
+/* a unit, building or connector that the strategic view does not draw as a picture; roads, rubble, mines, shots and the
+ * like stay as they are
+ */
+static bool DrawMap_IsStrategicUnit(const UnitInfo* unit) {
+    return DrawMap_IsStrategicView && unit != QuickBuild_PreviewUnit &&
+           !(unit->flags & (GROUND_COVER | MISSILE_UNIT)) &&
+           (unit->flags & (STATIONARY | MOBILE_LAND_UNIT | MOBILE_SEA_UNIT | MOBILE_AIR_UNIT));
+}
+
+static StrategicKind DrawMap_GetStrategicKind(UnitInfo* unit) {
+    const ResourceID unit_type = unit->GetUnitType();
+    const bool is_armed = unit->GetBaseValues()->GetAttribute(ATTRIB_ATTACK) > 0;
+
+    if (unit->flags & STATIONARY) {
+        return is_armed                                    ? STRATEGIC_KIND_TURRET
+               : UnitsManager_IsMiningStation(unit_type) ? STRATEGIC_KIND_MINE
+                                                           : STRATEGIC_KIND_BUILDING;
+    }
+
+    if (unit->flags & MOBILE_AIR_UNIT) {
+        return STRATEGIC_KIND_AIR;
+    }
+
+    return unit_type == CONSTRCT || unit_type == ENGINEER ? STRATEGIC_KIND_BUILDER
+           : is_armed                                     ? STRATEGIC_KIND_ARMY
+                                                          : STRATEGIC_KIND_OTHER;
+}
+
+void DrawMap_UpdateStrategicView() {
+    const int32_t tile_size = DrawMap_GetStatusMarkTileSize();
+    const bool is_on = GameManager_GameState != GAME_STATE_7_SITE_SELECT && tile_size <= STRATEGICVIEW_TILE_SIZE &&
+                       ResourceManager_GetSettings()->GetNumericValue("strategic_view", 1) != 0;
+    std::vector<StrategicSymbol> units;
+
+    if (is_on != DrawMap_IsStrategicView) {
+        /* a new zoom level draws the whole map anyway, the switch of the setting does not */
+        DrawMap_IsStrategicView = is_on;
+        GameManager_UpdateDrawBounds();
+    }
+
+    if (is_on) {
+        for (auto* list :
+             {&UnitsManager_StationaryUnits, &UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
+            for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+                UnitInfo* unit = it->Get();
+
+                /* as UnitInfoGroup::IsRelevant() */
+                if (DrawMap_IsStrategicUnit(unit) && !(unit->flags & CONNECTOR_UNIT) &&
+                    unit->GetOrder() != ORDER_IDLE &&
+                    (unit->IsVisibleToTeam(GameManager_PlayerTeam) || GameManager_MaxSpy)) {
+                    units.push_back({DrawMap_GetStrategicKind(unit), unit->team, unit->x, unit->y,
+                                     DrawMap_GetUnitHalfSize(unit) / 32, 1});
+                }
+            }
+        }
+    }
+
+    std::vector<StrategicSymbol> symbols = StrategicView_GetSymbols(std::move(units), tile_size);
+
+    for (const StrategicSymbol& symbol : StrategicView_GetChanges(DrawMap_StrategicSymbols, symbols)) {
+        const Rect area = StrategicView_GetBounds(symbol, tile_size);
+        Rect bounds;
+
+        /* one pixel more on each side for the rounding between map and screen */
+        bounds.ulx = symbol.x + ((area.ulx - 1) * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR;
+        bounds.uly = symbol.y + ((area.uly - 1) * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR;
+        bounds.lrx = symbol.x + ((area.lrx + 1) * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR;
+        bounds.lry = symbol.y + ((area.lry + 1) * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR;
+
+        GameManager_AddDrawBounds(&bounds);
+    }
+
+    DrawMap_StrategicSymbols = std::move(symbols);
+}
+
+/* the symbols over one dirty zone */
+static void DrawMap_RenderStrategicSymbols(UnitInfoGroup* group) {
+    WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const int32_t tile_size = DrawMap_GetStatusMarkTileSize();
+    Rect clip = *group->GetBounds2();
+
+    clip.ulx = std::max(clip.ulx, 0);
+    clip.uly = std::max(clip.uly, 0);
+    clip.lrx = std::min(clip.lrx, static_cast<int32_t>(WindowManager_MapWidth));
+    clip.lry = std::min(clip.lry, static_cast<int32_t>(WindowManager_MapHeight));
+
+    for (const StrategicSymbol& symbol : DrawMap_StrategicSymbols) {
+        const int32_t x = (symbol.x * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor - Gfx_MapWindowUlx;
+        const int32_t y = (symbol.y * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor - Gfx_MapWindowUly;
+
+        StrategicView_Draw(symbol, tile_size, window->buffer, window->width, clip, x, y,
+                           ResourceManager_GetTeamDisplayColor(symbol.team), COLOR_BLACK);
+    }
+}
+
+static void DrawMap_RenderUnitSelector(UnitInfoGroup* group, UnitInfo* unit) {
+    WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const bool is_large = (unit->flags & BUILDING) || ConstructorBlocks_IsWaitingInBlock(unit);
+    const int32_t unit_size = is_large ? 64 : 32;
+
+    GameManager_DrawUnitSelector(
+        window->buffer, window->width,
+        ((unit->x - unit_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor - Gfx_MapWindowUlx + 1,
+        ((unit->y - unit_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor - Gfx_MapWindowUly + 1,
+        group->GetBounds2()->ulx, group->GetBounds2()->uly, group->GetBounds2()->lrx - 1, group->GetBounds2()->lry - 1,
+        Gfx_MapScalingFactor, is_large, true);
+}
+
 void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
+    if (DrawMap_IsStrategicUnit(unit)) {
+        /* drawn by DrawMap_RenderStrategicSymbols(), only the selection stays */
+        if ((unit->flags & SELECTABLE) && GameManager_IsInsideMapView(unit) && GameManager_SelectedUnit != nullptr &&
+            GameManager_SelectedUnit->GetUnitList() &&
+            unit->GetUnitList() == GameManager_SelectedUnit->GetUnitList()) {
+            DrawMap_RenderColorsDisplay(unit);
+        }
+
+        if (GameManager_SelectedUnit == unit) {
+            DrawMap_RenderUnitSelector(group, unit);
+        }
+
+        return;
+    }
+
     const int32_t mark_color = DrawMap_GetMarkColor(unit);
     /* an idle builder gets its stripes on its own picture only, not on the whole square */
     const bool mark_picture_only = mark_color >= 0 && DrawMap_IsIdleBuilder(unit);
@@ -2604,18 +2739,7 @@ void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
     }
 
     if (GameManager_SelectedUnit == unit) {
-        WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
-        const bool is_large = (unit->flags & BUILDING) || ConstructorBlocks_IsWaitingInBlock(unit);
-        const int32_t unit_size = is_large ? 64 : 32;
-
-        GameManager_DrawUnitSelector(
-            window->buffer, window->width,
-            ((GameManager_SelectedUnit->x - unit_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor -
-                Gfx_MapWindowUlx + 1,
-            ((GameManager_SelectedUnit->y - unit_size) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor -
-                Gfx_MapWindowUly + 1,
-            group->GetBounds2()->ulx, group->GetBounds2()->uly, group->GetBounds2()->lrx - 1,
-            group->GetBounds2()->lry - 1, Gfx_MapScalingFactor, is_large, true);
+        DrawMap_RenderUnitSelector(group, unit);
     }
 }
 
@@ -2669,6 +2793,10 @@ void DrawMap_RenderUnits() {
 
     for (int32_t i = DrawMap_DirtyRectangles.GetCount() - 1; i >= 0; --i) {
         group.ProcessDirtyZone(DrawMap_DirtyRectangles[i]);
+
+        if (DrawMap_IsStrategicView) {
+            DrawMap_RenderStrategicSymbols(&group);
+        }
     }
 
     if (GameManager_RenderMinimapDisplay) {

@@ -78,6 +78,8 @@ const char* const GameRecord_TopicKeys[] = {"centers", "level", "turns_left"};
 bool GameRecord_On{false};
 /* the name of the file without its folder, empty until the first line is written */
 std::string GameRecord_Name;
+/* the record of the game that is just over */
+std::filesystem::path GameRecord_FinishedPath;
 /* a game is on the map */
 bool GameRecord_IsPlaying{false};
 /* the line that begins the record or goes on with it is written with the first turn that ends, so that looking into a
@@ -682,6 +684,7 @@ void GameRecord_Init() {
     GameRecord_Forget();
 
     GameRecord_Name.clear();
+    GameRecord_FinishedPath.clear();
     GameRecord_IsPlaying = false;
     GameRecord_SaveTurn = -1;
     GameRecord_On = Autoplay_IsOn() ? !Autoplay_GetRecordPath().empty()
@@ -713,11 +716,20 @@ void GameRecord_GameEnd() {
     GameRecord_Forget();
 }
 
+std::filesystem::path GameRecord_GetFinishedPath() { return GameRecord_FinishedPath; }
+
 void GameRecord_GameOver(bool player_won, const int32_t* places) {
+    GameRecord_FinishedPath.clear();
+
     if (GameRecord_On && GameRecord_IsPlaying) {
         const TurnRecordResult result{player_won, {places, places + PLAYER_TEAM_ALIEN}};
 
         GameRecord_WriteTurn("end", GameManager_TurnCounter, &result);
+
+        /* off when the file could not be written */
+        if (GameRecord_On) {
+            GameRecord_FinishedPath = GameRecord_GetPath();
+        }
     }
 
     GameRecord_IsPlaying = false;

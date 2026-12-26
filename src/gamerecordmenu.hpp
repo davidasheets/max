@@ -22,10 +22,22 @@
 #ifndef GAMERECORDMENU_HPP
 #define GAMERECORDMENU_HPP
 
+#include <cstdint>
+#include <filesystem>
+
+#include "gamerecordfolder.hpp"
+
 /* The Game Records screen (item 318), opened by the Records button of the Load screen: the game records of the game
  * folder with map, turns, result and the numbers of each team; records can be marked and deleted and their folder
- * opened. What the other teams had shows only once the game is over.
+ * opened. What the other teams had shows only once the game is over. The Replay button shows a record turn by turn
+ * (replaymenu.hpp).
  */
 void GameRecordMenu_Menu();
+
+/* a unit, a building, or neither like roads, connectors and mines */
+[[nodiscard]] GameRecordUnitKind GameRecordMenu_GetUnitKind(int32_t type);
+
+/* the file of the map that was played on, empty when it is not installed */
+[[nodiscard]] std::filesystem::path GameRecordMenu_GetMapPath(const GameRecordSummary& record);
 
 #endif /* GAMERECORDMENU_HPP */

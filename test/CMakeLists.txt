@@ -100,6 +100,10 @@ add_executable(
     ../src/turnrecord.cpp
     gamerecordfolder.cpp
     ../src/gamerecordfolder.cpp
+    gamereplay.cpp
+    ../src/gamereplay.cpp
+    strategicview.cpp
+    ../src/strategicview.cpp
     gzip.cpp
     ../src/gzip.cpp
     networkrules.cpp

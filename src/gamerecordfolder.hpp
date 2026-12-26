@@ -38,6 +38,8 @@
 inline constexpr const char* GameRecordFolder_Extension{".maxrec"};
 /* the saves of a record, in a file of the same name: packed as .gz files, one after the other */
 inline constexpr const char* GameRecordFolder_SavesExtension{".maxsaves"};
+/* the war diary that the replay exported */
+inline constexpr const char* GameRecordFolder_DiaryExtension{".html"};
 
 struct GameRecordTeam {
     int32_t team{0};
@@ -71,6 +73,8 @@ struct GameRecordSummary {
     int32_t map_height{0};
     int32_t player{0};
     bool is_network{false};
+    /* every team saw the whole map */
+    bool all_visible{false};
     std::vector<GameRecordTeam> teams;
     int32_t last_turn{0};
     /* the game was played to its end, not left */
@@ -90,7 +94,10 @@ enum GameRecordUnitKind : int32_t {
     GAME_RECORD_UNIT_KIND_BUILDING,
 };
 
-/* the records in \p base, the newest first; reads only the first and last lines */
+/* the record \p path; reads only its first and last lines */
+[[nodiscard]] GameRecordSummary GameRecordFolder_GetSummary(const std::filesystem::path& path);
+
+/* the records in \p base, the newest first */
 [[nodiscard]] std::vector<GameRecordSummary> GameRecordFolder_List(const std::filesystem::path& base);
 
 /* Reads the whole record and completes \p summary. Turns given up by loading an older save do not count.
@@ -110,7 +117,7 @@ enum GameRecordUnitKind : int32_t {
  */
 [[nodiscard]] bool GameRecordFolder_IsVisible(const GameRecordSummary& summary, int32_t team, bool show_all);
 
-/* Deletes the record \p path and its saves. Only a record right in \p base is deleted.
+/* Deletes the record \p path with its saves and its diary. Only a record right in \p base is deleted.
  *
  * \return true when it is gone, else false with \p error set.
  */

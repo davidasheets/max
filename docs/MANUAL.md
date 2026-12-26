@@ -1186,6 +1186,7 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Map markers | Grid Lines | `grid_emphasis` (0) | the grid lines that are emphasized while the Grid button is on: Off, Even, Odd, see Grid line emphasis |
 | Map markers | Clear survey numbers | `clear_survey_numbers` (1) | the amounts of the survey display as large numbers in the color of the cargo, see Clear survey numbers |
 | Map markers | Build countdown | `build_countdown` (1) | the turns a building under construction still needs, in the lower right of its site, see Build countdown |
+| Map markers | Strategic view | `strategic_view` (1) | zoomed far out, units are symbols instead of tiny pictures, see Strategic view |
 | Status marks | Mark range of selected [color] | `mark_in_selected_enemy_range` (1) | your units that the selected enemy unit can fire at get a blinking target mark, see Units in enemy range blink |
 | Status marks | Mark all in range [color] | `mark_in_enemy_range` (0) | your units that any enemy you can see can fire at get the mark (the color of the row above) |
 | Status marks | Mark hidden in range [color] | `mark_hidden_in_enemy_range` (0) | your units in range of an enemy that has not spotted them get the mark in its own color |
@@ -1375,6 +1376,25 @@ than 16 pixels.
 
 With Build countdown (`build_countdown`, Displays, on by default), a building under construction shows the turns it
 still needs as a small number in the lower right corner of its site (2x2 tapes and the squares engineers build on).
+
+### Strategic view
+
+With Strategic view (`strategic_view`, Displays, on by default) the map shows units and buildings as symbols in the
+colors of their teams when it is zoomed so far out that a square is at most 12 pixels wide:
+
+| Symbol | Unit |
+|---|---|
+| square | building; with a dark dot a mining station |
+| dark square with a cross | turret or another armed building |
+| diamond | armed land or sea unit |
+| ring | constructor or engineer |
+| arrow | aircraft |
+| small square | unarmed unit, e.g. a scanner, truck or surveyor |
+
+Where a square is less than 8 pixels wide, units of the same team and kind whose symbols would lie on each other become
+one symbol with their number. Only units that you can see are drawn and counted. Roads, slabs, rubble and mines stay as
+they are, connectors are left out. The marks, badges and displays of the units (hits, ammo, names and so on) are not
+drawn on symbols; the frame of the selected unit is. Clicks and orders work as always.
 
 ### Grid line emphasis
 
@@ -2196,6 +2216,45 @@ record it starts that way again. The record of a network game has only your own 
 A click on the small box of a row (or Mark, or Space) marks the record; Delete deletes the marked records with their
 saves, or the selected one when none is marked, after a question. Folder opens the folder of the records, Return (or
 Esc) goes back to the Load screen. Help explains the parts of the screen.
+
+### Replay of a game
+
+Replay plays a recorded game turn by turn on a simple map, with a war diary beside it. It opens with the Replay button
+on the end screen of a recorded game, and with the Replay button (or the R key) on the Game Records screen for the
+selected record. It uses the whole window, so a larger window has a larger map. Nothing in the game or the record
+changes.
+
+- **The map** shows units as small and buildings as larger marks in the colors of their teams, as they stood at the end
+  of the turn. A white cross is a unit or building destroyed in the turn, a yellow frame the place of the diary line of
+  the turn.
+- **The teams** with their units, buildings, points (in a game for points), the enemies they destroyed and what they
+  lost up to this turn; a small window leaves out some columns. A click on a team shows only what that team saw, the
+  rest is dark, and the diary has only what it could know; a second click shows everything again.
+- **The war diary** tells the game in short lines: the first shots, the first unit of each armed kind, heavy losses,
+  lost mining stations, captures, a new leader in points, teams that are out and the winner. A click on a line goes to
+  its turn.
+- **The slider** goes to any turn, red marks are turns with losses. The buttons below go to the first turn, play
+  backwards, one turn back, play or pause, one turn on, to the last turn, and change the speed (1 to 16 turns a second).
+- **Export** writes the diary as `DATE_TIME.html` next to the record, to read or share it in a browser. Delete on the
+  Game Records screen deletes it too.
+
+| Key | Does |
+|---|---|
+| Space | play or pause |
+| R | play backwards |
+| Left, Right | one turn back or on |
+| Page Up, Page Down | 10 turns back or on |
+| Home, End | first or last turn |
+| + and - | faster or slower |
+| E | export the diary |
+| ? | help |
+| Esc | back |
+
+A replay shows no more than the Game Records screen: for a game that is not over only your own team's view, unless Show
+all teams is checked there, and for a network game only your own team. The button is off when nothing may be shown, e.g.
+for a running game with several human players at one computer.
+
+### Reader for game records
 
 `tools/gamerecord/gamerecord.py` (Python 3) shows a record turn by turn, see `docs/game-record.md`. It shows all teams,
 also of a game that is not over.

@@ -40,11 +40,13 @@
 #include "custommapmenu.hpp"
 #include "custommaps.hpp"
 #include "gamerecordfolder.hpp"
+#include "gamereplay.hpp"
 #include "grbuf.h"
 #include "helpmenu.hpp"
 #include "menu.hpp"
 #include "mouse.h"
 #include "mousewheel.hpp"
+#include "replaymenu.hpp"
 #include "resource_manager.hpp"
 #include "text.h"
 #include "text.hpp"
@@ -66,6 +68,8 @@ static constexpr int32_t GameRecordMenu_MarkBoxWidth{14};
 /* the check box at the bottom of the info panel */
 static constexpr int32_t GameRecordMenu_AllTeamsHeight{18};
 static constexpr int32_t GameRecordMenu_TeamRowHeight{12};
+/* the replay button stands above the check box */
+static constexpr Point GameRecordMenu_ReplayButton{496, 231};
 static constexpr int32_t GameRecordMenu_PanelColor{COLOR_BLACK};
 static constexpr int32_t GameRecordMenu_FrameColor{0x5E};
 
@@ -82,6 +86,7 @@ enum : int32_t {
     GAME_RECORD_MENU_BUTTON_HELP,
     GAME_RECORD_MENU_BUTTON_FOLDER,
     GAME_RECORD_MENU_BUTTON_ALL_TEAMS,
+    GAME_RECORD_MENU_BUTTON_REPLAY,
     GAME_RECORD_MENU_BUTTON_ROW_0,
     GAME_RECORD_MENU_BUTTON_COUNT = GAME_RECORD_MENU_BUTTON_ROW_0 + GameRecordMenu_ListRows
 };
@@ -125,6 +130,12 @@ class GameRecordMenu {
     [[nodiscard]] bool HasCheckBox() const {
         return m_has_contents && GameRecordFolder_CanHide(m_records[m_selected]);
     }
+    [[nodiscard]] bool CanReplay() const {
+        int32_t viewer;
+
+        return m_has_contents && GameReplay_GetView(m_records[m_selected], m_show_all, viewer);
+    }
+    void Replay();
     void DrawList();
     void DrawMap();
     void DrawInfo();
@@ -145,7 +156,7 @@ public:
     void Run();
 };
 
-static GameRecordUnitKind GameRecordMenu_GetUnitKind(int32_t type) {
+GameRecordUnitKind GameRecordMenu_GetUnitKind(int32_t type) {
     if (type < 0 || type >= UNIT_END) {
         return GAME_RECORD_UNIT_KIND_NONE;
     }
@@ -157,6 +168,25 @@ static GameRecordUnitKind GameRecordMenu_GetUnitKind(int32_t type) {
     }
 
     return flags & STATIONARY ? GAME_RECORD_UNIT_KIND_BUILDING : GAME_RECORD_UNIT_KIND_UNIT;
+}
+
+std::filesystem::path GameRecordMenu_GetMapPath(const GameRecordSummary& record) {
+    const int32_t world = CustomMaps_FindWorldByKey(record.map_key);
+    std::filesystem::path path;
+
+    if (CustomMaps_IsOriginalWorld(world)) {
+        FILE* fp = ResourceManager_OpenFileResource(static_cast<ResourceID>(SNOW_1 + world), ResourceType_GameData,
+                                                    "rb", &path);
+
+        if (fp) {
+            fclose(fp);
+        }
+
+    } else if (const auto map = CustomMaps_GetMapByWorld(world)) {
+        path = map->path;
+    }
+
+    return path;
 }
 
 GameRecordMenu::GameRecordMenu() {
@@ -188,6 +218,9 @@ GameRecordMenu::GameRecordMenu() {
     CreateArea(GAME_RECORD_MENU_BUTTON_ALL_TEAMS, GameRecordMenu_InfoPanel.ulx + 2,
                GameRecordMenu_InfoPanel.lry - GameRecordMenu_AllTeamsHeight - 1,
                GameRecordMenu_InfoPanel.lrx - GameRecordMenu_InfoPanel.ulx - 3, GameRecordMenu_AllTeamsHeight);
+
+    CreateButton(GAME_RECORD_MENU_BUTTON_REPLAY, MNUBTN3U, GameRecordMenu_ReplayButton.x, GameRecordMenu_ReplayButton.y,
+                 _(df67), PSELW0);
 
     Text_SetFont(GNW_TEXT_FONT_5);
     menu_draw_menu_title(m_window, &m_title, COLOR_GREEN, true);
@@ -381,20 +414,7 @@ void GameRecordMenu::DrawMap() {
 
     const int32_t inset = 2;
     const int32_t slot = panel.lrx - panel.ulx + 1 - 2 * inset;
-    const int32_t world = CustomMaps_FindWorldByKey(record->map_key);
-    std::filesystem::path path;
-
-    if (CustomMaps_IsOriginalWorld(world)) {
-        FILE* fp = ResourceManager_OpenFileResource(static_cast<ResourceID>(SNOW_1 + world), ResourceType_GameData,
-                                                    "rb", &path);
-
-        if (fp) {
-            fclose(fp);
-        }
-
-    } else if (const auto map = CustomMaps_GetMapByWorld(world)) {
-        path = map->path;
-    }
+    const std::filesystem::path path = GameRecordMenu_GetMapPath(*record);
 
     if (path.empty() || !CustomMaps_DrawMinimap(path, BufferAt(panel.ulx + inset, panel.uly + inset), m_window->width,
                                                 slot, slot, false)) {
@@ -502,7 +522,7 @@ void GameRecordMenu::DrawInfo() {
 
     if (hint) {
         Text_TextBox(m_window->buffer, m_window->width, hint, ScaleX(panel.ulx + 6), ScaleY(uly + 8), width,
-                     box_uly - uly - 12, COLOR_YELLOW, false, false);
+                     GameRecordMenu_ReplayButton.y - uly - 12, COLOR_YELLOW, false, false);
     }
 
     if (HasCheckBox()) {
@@ -590,6 +610,7 @@ void GameRecordMenu::Redraw() {
     m_buttons[GAME_RECORD_MENU_BUTTON_DELETE]->Enable(has_record, false);
     m_buttons[GAME_RECORD_MENU_BUTTON_MARK]->Enable(has_record, false);
     m_buttons[GAME_RECORD_MENU_BUTTON_ALL_TEAMS]->Enable(HasCheckBox(), false);
+    m_buttons[GAME_RECORD_MENU_BUTTON_REPLAY]->Enable(CanReplay(), true);
 
     win_draw(m_window->id);
 }
@@ -734,6 +755,13 @@ void GameRecordMenu::Delete() {
     }
 }
 
+void GameRecordMenu::Replay() {
+    if (CanReplay()) {
+        ReplayMenu_Menu(m_records[m_selected].path, m_show_all);
+        RestoreScreen();
+    }
+}
+
 /* the folder of the records in the file manager of the system */
 void GameRecordMenu::OpenFolder() {
     std::error_code ec;
@@ -849,6 +877,12 @@ void GameRecordMenu::Run() {
             case 1000 + GAME_RECORD_MENU_BUTTON_HELP: {
                 HelpMenu_Menu("GAME_RECORDS_SETUP", WINDOW_MAIN_WINDOW);
                 RestoreScreen();
+            } break;
+
+            case 'r':
+            case 'R':
+            case 1000 + GAME_RECORD_MENU_BUTTON_REPLAY: {
+                Replay();
             } break;
 
             case 1000 + GAME_RECORD_MENU_BUTTON_FOLDER: {

@@ -2926,6 +2926,7 @@ void GameManager_RenderMap() {
 
     DrawMap_RenderBuildMarker();
     DrawMap_UpdateOffBuildingMarkers();
+    DrawMap_UpdateStrategicView();
     GameManager_UpdateAttackMarkers();
 
     /* the position box of the open Tasks panel follows the selected unit */

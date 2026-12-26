@@ -22,7 +22,9 @@
 #include "menu.hpp"
 
 #include <algorithm>
+#include <cstring>
 #include <ctime>
+#include <filesystem>
 #include <memory>
 
 #include "autoplay.hpp"
@@ -47,6 +49,7 @@
 #include "planetselectmenu.hpp"
 #include "randomizer.hpp"
 #include "remote.hpp"
+#include "replaymenu.hpp"
 #include "resource_manager.hpp"
 #include "saveloadmenu.hpp"
 #include "settings.hpp"
@@ -85,8 +88,8 @@ struct CreditsLine {
 
 #define CREDITS_TEXT(text) {(0x04), (text)}
 
-static void menu_draw_game_over_screen(WindowInfo* window, const int32_t* const team_places, int32_t turn_counter,
-                                       bool mode, int32_t victory_status);
+static bool menu_draw_game_over_screen(WindowInfo* window, const int32_t* const team_places, int32_t turn_counter,
+                                       bool mode, int32_t victory_status, bool can_replay);
 static void menu_wrap_up_game(const WinLoss_Status& status, const int32_t turn_counter, bool mode);
 static int32_t play_attract_demo(const int32_t save_slot);
 static void menu_draw_mission_story_screen(const Mission::Story& story);
@@ -192,8 +195,12 @@ void menu_draw_menu_portrait(WindowInfo* window, ResourceID portrait, bool draw_
     }
 }
 
-void menu_draw_game_over_screen(WindowInfo* window, const int32_t* const team_places, int32_t turn_counter, bool mode,
-                                int32_t victory_status) {
+/* \p can_replay adds the button for the replay of the game
+ *
+ * \return true when the player wants to see the replay
+ */
+static bool menu_draw_game_over_screen(WindowInfo* window, const int32_t* const team_places, int32_t turn_counter,
+                                       bool mode, int32_t victory_status, bool can_replay) {
     int32_t ulx;
     int32_t lrx;
     uint16_t visible_team;
@@ -434,13 +441,22 @@ void menu_draw_game_over_screen(WindowInfo* window, const int32_t* const team_pl
 
     {
         Button* button_end;
+        std::unique_ptr<Button> button_replay;
         bool exit_loop;
+        bool result = false;
         int32_t key;
 
         Text_SetFont(GNW_TEXT_FONT_5);
 
         button_end = new (std::nothrow) Button(ENDOK_U, ENDOK_D, 293, 458);
         button_end->SetCaption(_(5653));
+
+        if (can_replay) {
+            button_replay = std::make_unique<Button>(ENDOK_U, ENDOK_D, 430, 458);
+            button_replay->SetCaption(_(df67));
+            button_replay->SetRValue('r');
+            button_replay->RegisterButton(window->id);
+        }
 
         Text_SetFont(GNW_TEXT_FONT_1);
 
@@ -457,6 +473,12 @@ void menu_draw_game_over_screen(WindowInfo* window, const int32_t* const team_pl
             key = get_input();
 
             switch (key) {
+                case 'r':
+                case 'R': {
+                    result = can_replay;
+                    exit_loop = can_replay;
+                } break;
+
                 case GNW_KB_KEY_ESCAPE:
                 case GNW_KB_KEY_RETURN: {
                     exit_loop = true;
@@ -472,6 +494,8 @@ void menu_draw_game_over_screen(WindowInfo* window, const int32_t* const team_pl
         } while (!exit_loop);
 
         delete button_end;
+
+        return result;
     }
 }
 
@@ -519,19 +543,6 @@ void menu_wrap_up_game(const WinLoss_Status& status, const int32_t turn_counter,
 
         GameManager_DeinitPopupButtons(false);
 
-        Window window(bg_image_id);
-        WindowInfo window_info;
-
-        window.SetFlags(WINDOW_MODAL);
-
-        Text_SetFont(GNW_TEXT_FONT_1);
-
-        Cursor_SetCursor(CURSOR_HAND);
-
-        window.SetPaletteMode(true);
-        window.Add();
-        window.FillWindowInfo(&window_info);
-
         if (is_winner) {
             ResourceManager_GetSoundManager().PlayMusic(WINR_MSC, false);
 
@@ -548,8 +559,42 @@ void menu_wrap_up_game(const WinLoss_Status& status, const int32_t turn_counter,
             }
         }
 
-        menu_draw_game_over_screen(&window_info, status.team_rank, turn_counter, mode,
-                                   status.team_status[GameManager_PlayerTeam]);
+        /* not while other players of the game play on */
+        const std::filesystem::path record = mode || Remote_IsNetworkGame ? GameRecord_GetFinishedPath() : "";
+        bool is_replay_wanted;
+
+        do {
+            {
+                Window window(bg_image_id);
+                WindowInfo window_info;
+
+                window.SetFlags(WINDOW_MODAL);
+
+                Text_SetFont(GNW_TEXT_FONT_1);
+
+                Cursor_SetCursor(CURSOR_HAND);
+
+                window.SetPaletteMode(true);
+                window.Add();
+                window.FillWindowInfo(&window_info);
+
+                is_replay_wanted =
+                    menu_draw_game_over_screen(&window_info, status.team_rank, turn_counter, mode,
+                                               status.team_status[GameManager_PlayerTeam], !record.empty());
+            }
+
+            if (is_replay_wanted) {
+                /* the replay has the colors of the game, then the numbers come back at once */
+                WindowManager_ColorPalette = Color_GetColorPalette();
+                memcpy(WindowManager_ColorPalette, palette, PALETTE_STRIDE * PALETTE_SIZE);
+                Color_SetSystemPalette(palette);
+
+                ReplayMenu_Menu(record, true);
+
+                Text_TypeWriter_CharacterTimeMs = 0;
+            }
+
+        } while (is_replay_wanted);
     }
 
     if (mission) {

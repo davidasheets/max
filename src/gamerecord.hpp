@@ -23,6 +23,7 @@
 #define GAMERECORD_HPP
 
 #include <cstdint>
+#include <filesystem>
 #include <string>
 
 class UnitInfo;
@@ -56,6 +57,8 @@ void GameRecord_GameEnd();
  * team up to PLAYER_TEAM_ALIEN, 0 for a team that was out before. Ends the record.
  */
 void GameRecord_GameOver(bool player_won, const int32_t* places);
+/* the record that GameRecord_GameOver() ended, empty when that game was not recorded */
+[[nodiscard]] std::filesystem::path GameRecord_GetFinishedPath();
 
 /* a game tick has passed */
 void GameRecord_Tick();

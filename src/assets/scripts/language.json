@@ -16680,6 +16680,198 @@
 			"it-IT": "Una partita in rete registra solo la tua squadra.",
 			"es-ES": "Una partida en red solo registra tu equipo.",
 			"ru-RU": "Сетевая игра записывает только вашу команду."
+		},
+		"df5b": {
+			"en-US": "an unseen enemy",
+			"fr-FR": "un ennemi invisible",
+			"de-DE": "einem ungesehenen Feind",
+			"it-IT": "un nemico non visto",
+			"es-ES": "un enemigo no visto",
+			"ru-RU": "невидимый враг"
+		},
+		"df5c": {
+			"en-US": "First shots between %s and %s",
+			"fr-FR": "Premiers tirs entre %s et %s",
+			"de-DE": "Erste Schüsse zwischen %s und %s",
+			"it-IT": "Primi colpi tra %s e %s",
+			"es-ES": "Primeros disparos entre %s y %s",
+			"ru-RU": "Первые выстрелы: %s и %s"
+		},
+		"df5d": {
+			"en-US": "First loss: %s (%s), destroyed by %s",
+			"fr-FR": "Première perte : %s (%s), détruit par %s",
+			"de-DE": "Erster Verlust: %s (%s), zerstört von %s",
+			"it-IT": "Prima perdita: %s (%s), distrutto da %s",
+			"es-ES": "Primera pérdida: %s (%s), destruido por %s",
+			"ru-RU": "Первая потеря: %s (%s), уничтожил %s"
+		},
+		"df5e": {
+			"en-US": "First of its kind: %s (%s)",
+			"fr-FR": "Premier du genre : %s (%s)",
+			"de-DE": "Das erste seiner Art: %s (%s)",
+			"it-IT": "Primo del suo tipo: %s (%s)",
+			"es-ES": "Primero de su tipo: %s (%s)",
+			"ru-RU": "Первый в своем роде: %s (%s)"
+		},
+		"df5f": {
+			"en-US": "%s: %d units and buildings lost by turn %d, most to %s",
+			"fr-FR": "%s : %d unités et bâtiments perdus jusqu'au tour %d, la plupart par %s",
+			"de-DE": "%s: %d Einheiten und Gebäude verloren bis Runde %d, die meisten an %s",
+			"it-IT": "%s: %d unità ed edifici persi fino al turno %d, la maggior parte per %s",
+			"es-ES": "%s: %d unidades y edificios perdidos hasta el turno %d, la mayoría por %s",
+			"ru-RU": "%s: потеряно юнитов и зданий: %d до хода %d, больше всего уничтожил %s"
+		},
+		"df60": {
+			"en-US": "%s lost (%s), destroyed by %s",
+			"fr-FR": "%s perdu (%s), détruit par %s",
+			"de-DE": "%s verloren (%s), zerstört von %s",
+			"it-IT": "%s perduto (%s), distrutto da %s",
+			"es-ES": "%s perdido (%s), destruido por %s",
+			"ru-RU": "%s: потеря (%s), уничтожил %s"
+		},
+		"df61": {
+			"en-US": "%s takes over: %s (%s)",
+			"fr-FR": "%s s'empare de : %s (%s)",
+			"de-DE": "%s übernimmt: %s (%s)",
+			"it-IT": "%s cattura: %s (%s)",
+			"es-ES": "%s captura: %s (%s)",
+			"ru-RU": "%s захватывает: %s (%s)"
+		},
+		"df62": {
+			"en-US": "%s takes the lead with %d points",
+			"fr-FR": "%s prend la tête avec %d points",
+			"de-DE": "%s geht mit %d Punkten in Führung",
+			"it-IT": "%s passa in testa con %d punti",
+			"es-ES": "%s toma la delantera con %d puntos",
+			"ru-RU": "%s выходит вперед, очки: %d"
+		},
+		"df63": {
+			"en-US": "%s is out of the game",
+			"fr-FR": "%s est hors jeu",
+			"de-DE": "%s ist aus dem Spiel",
+			"it-IT": "%s è fuori dal gioco",
+			"es-ES": "%s queda fuera del juego",
+			"ru-RU": "%s выбывает из игры"
+		},
+		"df64": {
+			"en-US": "The game is over. Winner: %s",
+			"fr-FR": "La partie est finie. Vainqueur : %s",
+			"de-DE": "Das Spiel ist aus. Sieger: %s",
+			"it-IT": "La partita è finita. Vincitore: %s",
+			"es-ES": "La partida ha terminado. Ganador: %s",
+			"ru-RU": "Игра окончена. Победитель: %s"
+		},
+		"df65": {
+			"en-US": "The game is over.",
+			"fr-FR": "La partie est finie.",
+			"de-DE": "Das Spiel ist aus.",
+			"it-IT": "La partita è finita.",
+			"es-ES": "La partida ha terminado.",
+			"ru-RU": "Игра окончена."
+		},
+		"df66": {
+			"en-US": "Export",
+			"fr-FR": "Exporter",
+			"de-DE": "Export",
+			"it-IT": "Esporta",
+			"es-ES": "Exportar",
+			"ru-RU": "Экспорт"
+		},
+		"df67": {
+			"en-US": "Replay",
+			"fr-FR": "Revoir",
+			"de-DE": "Replay",
+			"it-IT": "Replay",
+			"es-ES": "Repetición",
+			"ru-RU": "Повтор"
+		},
+		"df68": {
+			"en-US": "Click a team for its view",
+			"fr-FR": "Clic sur une équipe : sa vue",
+			"de-DE": "Klick auf ein Team: seine Sicht",
+			"it-IT": "Clic su una squadra: sua vista",
+			"es-ES": "Clic en un equipo: su vista",
+			"ru-RU": "Щелчок по команде: ее обзор"
+		},
+		"df69": {
+			"en-US": "View of %s",
+			"fr-FR": "Vue de %s",
+			"de-DE": "Sicht von %s",
+			"it-IT": "Vista di %s",
+			"es-ES": "Vista de %s",
+			"ru-RU": "Обзор: %s"
+		},
+		"df6a": {
+			"en-US": "War diary",
+			"fr-FR": "Journal de guerre",
+			"de-DE": "Kriegstagebuch",
+			"it-IT": "Diario di guerra",
+			"es-ES": "Diario de guerra",
+			"ru-RU": "Военный дневник"
+		},
+		"df6b": {
+			"en-US": "Turn %d of %d",
+			"fr-FR": "Tour %d sur %d",
+			"de-DE": "Runde %d von %d",
+			"it-IT": "Turno %d di %d",
+			"es-ES": "Turno %d de %d",
+			"ru-RU": "Ход %d из %d"
+		},
+		"df6c": {
+			"en-US": "The war diary was saved as %s.",
+			"fr-FR": "Le journal de guerre a été enregistré sous %s.",
+			"de-DE": "Das Kriegstagebuch wurde als %s gespeichert.",
+			"it-IT": "Il diario di guerra è stato salvato come %s.",
+			"es-ES": "El diario de guerra se guardó como %s.",
+			"ru-RU": "Военный дневник сохранен как %s."
+		},
+		"df6d": {
+			"en-US": "The war diary cannot be saved as %s.",
+			"fr-FR": "Le journal de guerre ne peut pas être enregistré sous %s.",
+			"de-DE": "Das Kriegstagebuch kann nicht als %s gespeichert werden.",
+			"it-IT": "Il diario di guerra non può essere salvato come %s.",
+			"es-ES": "El diario de guerra no se puede guardar como %s.",
+			"ru-RU": "Военный дневник нельзя сохранить как %s."
+		},
+		"df6e": {
+			"en-US": "Red",
+			"fr-FR": "Rouge",
+			"de-DE": "Rot",
+			"it-IT": "Rosso",
+			"es-ES": "Rojo",
+			"ru-RU": "Красный"
+		},
+		"df6f": {
+			"en-US": "Blue",
+			"fr-FR": "Bleu",
+			"de-DE": "Blau",
+			"it-IT": "Blu",
+			"es-ES": "Azul",
+			"ru-RU": "Синий"
+		},
+		"df70": {
+			"en-US": "Gray",
+			"fr-FR": "Gris",
+			"de-DE": "Grau",
+			"it-IT": "Grigio",
+			"es-ES": "Gris",
+			"ru-RU": "Серый"
+		},
+		"df71": {
+			"en-US": "Strategic view",
+			"fr-FR": "Vue stratégique",
+			"de-DE": "Strategische Karte",
+			"it-IT": "Vista strategica",
+			"es-ES": "Vista estratégica",
+			"ru-RU": "Карта символами"
+		},
+		"df72": {
+			"en-US": "Zoomed far out, units are symbols: square = building, cross = turret, diamond = armed, ring = builder, arrow = aircraft, number = units close together.",
+			"fr-FR": "De loin, symboles : carré = bâtiment, croix = tourelle, losange = armé, anneau = constructeur, flèche = avion, nombre = unités proches.",
+			"de-DE": "Weit herausgezoomt Symbole: Quadrat = Gebäude, Kreuz = Turm, Raute = bewaffnet, Ring = Bauer, Pfeil = Flugzeug, Zahl = Einheiten dabei.",
+			"it-IT": "Da lontano, simboli: quadrato = edificio, croce = torretta, rombo = armato, anello = costruttore, freccia = aereo, numero = unità vicine.",
+			"es-ES": "De lejos, símbolos: cuadrado = edificio, cruz = torreta, rombo = armado, anillo = constructor, flecha = avión, número = unidades juntas.",
+			"ru-RU": "Издали символы: квадрат = здание, крест = турель, ромб = с оружием, кольцо = строитель, стрелка = самолёт, число = юниты рядом."
 		}
 	}
 }
