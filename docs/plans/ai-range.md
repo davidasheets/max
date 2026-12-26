@@ -147,7 +147,7 @@ Rules set before the run, read from "Paired with Builder", as for Plan 28:
 - The longest tower range hardly moves (19.5 -> 20.1): the switch brings old towers up to the range the team has, it wins no
   range. That is the job of the range race.
 
-## 2. The range race (built 2026-12-26, default of Builder since AI version 61)
+## 2. The range race (built 2026-12-26, default of Builder since AI version 61, of the Creeper since 62)
 
 A team that knows an enemy weapon which reaches as far as its own puts gold and research into range until it is ahead. The rules are in
 `src/airangerace.cpp`, what a team knows comes from the units it has seen, with the values they had then. One tower or aircraft is enough.
@@ -285,10 +285,13 @@ The build with the new default played 8 of the `RaceHalf` games again, turn by t
 | Value lost | 2,535 | 2,242 (-5.6) |
 | Value destroyed | 2,756 | 2,863 (+1.8) |
 
-1. **The race passes** rule 1, and by rule 2 it works as designed: the chain does not suffer, it gets a little longer.
+1. **The race passes** rule 1 and is the default of the Creeper since AI version 62. By rule 2 it works as designed: the chain does not suffer, it gets a little longer.
 2. The gain comes from rich resources (+0.106, z 2.9); with standard ones there is none (+0.003, z 0.1). For Builder it was the other
    way round, so the split may be chance. Against Auto the gain in rel is not proven, there the Creeper lives longer instead.
 3. The Creeper uses the range better than Builder: it destroys 15 % more turrets.
+
+The build with the new default played 8 of the `CreeperRace` games again, turn by turn the same (games against Builders: Auto teams that
+pick the Creeper race now too, so the games of part b change).
 
 ## 3. The Creeper: a full computer player
 

@@ -277,8 +277,8 @@ public:
 /* the ranges of the team and the longest ones it knows of its enemies (airangerace.hpp) */
 [[nodiscard]] AiRangeRace AiPlayer_GetRangeRace(uint16_t team);
 
-/* The parts of the range race the team plays by, a sum of AiRangeRacePart, 0 for none: Builder by
- * AI_RANGE_RACE_BUILDER, the others by none; the test switch range_race goes over it.
+/* The parts of the range race the team plays by, a sum of AiRangeRacePart, 0 for none: Builder and
+ * Creeper by AI_RANGE_RACE_DEFAULT, the others by none; the test switch range_race goes over it.
  */
 [[nodiscard]] int32_t AiPlayer_GetRangeRaceParts(uint16_t team);
 

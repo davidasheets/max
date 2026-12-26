@@ -448,7 +448,7 @@ Each arm is the entry of one team:
   no chain, which plays exactly like Builder), `tower_crew` (Creeper only: the engineers that build a block together, `3` or
   `4`, the default; `0` = every tower waits for the next free engineer) and `tower_speed` (the fastest speed of that crew, `1`,
   `2` or `4`, the default; `0` = the usual rules).
-  `range_race` (item 310, `31` = the default for Builder since AI version 61, `0` = off, the default for the others) adds up the parts of the range race, which runs while a team is behind the
+  `range_race` (item 310, `31` = the default for Builder since AI version 61 and Creeper since 62, `0` = off, the default for the others) adds up the parts of the range race, which runs while a team is behind the
   range it has seen of its enemies: `1` gold into the range of missile launchers and missile turrets, `2` gold into the range of
   anti-air turrets, `4` all research centers work on range, `8` more gold mining and refineries from 4 mines, `16` more missile
   launchers while they outrange the known towers, `32` the race may take all gold instead of half of it.

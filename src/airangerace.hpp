@@ -49,8 +49,8 @@ enum AiRangeRacePart : int32_t {
     AI_RANGE_RACE_ALL_GOLD = 32
 };
 
-/* what Builder plays by since AI version 61 (Test Plan 37) */
-inline constexpr int32_t AI_RANGE_RACE_BUILDER = AI_RANGE_RACE_GROUND | AI_RANGE_RACE_AIR | AI_RANGE_RACE_RESEARCH |
+/* what Builder (AI version 61, Test Plan 37) and Creeper (62, Test Plan 38) play by */
+inline constexpr int32_t AI_RANGE_RACE_DEFAULT = AI_RANGE_RACE_GROUND | AI_RANGE_RACE_AIR | AI_RANGE_RACE_RESEARCH |
                                                  AI_RANGE_RACE_ECONOMY | AI_RANGE_RACE_LAUNCHERS;
 
 /* the range of the values the team builds with, and the longest ranges it has seen of its enemies (0 = none seen) */

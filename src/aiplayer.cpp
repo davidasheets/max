@@ -483,9 +483,9 @@ AiRangeRace AiPlayer_GetRangeRace(uint16_t team) {
 
 int32_t AiPlayer_GetRangeRaceParts(uint16_t team) {
     const bool is_builder =
-        team < PLAYER_TEAM_ALIEN && AiPlayer_Teams[team].GetStrategy() == AI_STRATEGY_BUILDER;
+        team < PLAYER_TEAM_ALIEN && AiCommander_IsBuilderStrategy(AiPlayer_Teams[team].GetStrategy());
 
-    return Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_RANGE_RACE, is_builder ? AI_RANGE_RACE_BUILDER : 0);
+    return Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_RANGE_RACE, is_builder ? AI_RANGE_RACE_DEFAULT : 0);
 }
 
 /* Item 310: the range that the race buys next, as long as its share of the gold allows it. The gold is kept for it until

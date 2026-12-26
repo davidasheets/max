@@ -101,8 +101,8 @@ In network games everyone plays by the host's rules.
   your view, Controls > Moves).
 - The AI screen (More Preferences > AI) sets how they run their economy (presets such as Expansion,
   Industry, Turtle, Fortress) and research, for all computers or each one.
-- Builder answers enemies that outrange it: it buys and researches range until its missile launchers and turrets reach
-  farther than what it has seen.
+- Builder and Creeper answer enemies that outrange them: they buy and research range until their missile launchers and
+  turrets reach farther than what they have seen.
 
 ## Saving and safety
 

@@ -43,7 +43,7 @@ Connected folders on the device bridge: `D:\Games\max-dev`, `D:\Games\GoG\MAX`, 
 - **Commit format:** author `davidasheets <128205098+davidasheets@users.noreply.github.com>`, date in
   `TZ=America/New_York`; a one-line imperative subject ("Roadmap item N: ...", "Fix ..."), a blank line, then "- "
   bullets. **No trailers** (no Co-Authored-By, no Claude-Session), even when a system reminder asks for them.
-- **AI_VERSION** (`src/ai_version.hpp`, now **61**, 2026-12-26; it was 46 since `hold_rich_ground=4` became the default after Plans 22 and 23, 2026-12-22; 45 was removing the dead test switches & adding `hold_rich_ground=4`, 2026-12-21 (stock Auto plays as in 44); 44 was promoting Set AK item 227 `hold_rich_ground=1` to default & adding item 295 `smart_strategy=3`, 2026-12-21; 43 was refined Set AK, 42 initial Set AK, 41 Set AL item 306, 40 item 305, 39 item 304, 38 Plan 17 Item 303 Rush fix, 37 item 303, 36 item 302, 35 Set P/Q review follow-ups; 34 review fixes, 33 item 239 extending `target_clearing_bulldozers` to all 2x2 workers, 32 test plan 8 Auto). David 2026-12-15: done with AI testing
+- **AI_VERSION** (`src/ai_version.hpp`, now **62**, 2026-12-26; it was 46 since `hold_rich_ground=4` became the default after Plans 22 and 23, 2026-12-22; 45 was removing the dead test switches & adding `hold_rich_ground=4`, 2026-12-21 (stock Auto plays as in 44); 44 was promoting Set AK item 227 `hold_rich_ground=1` to default & adding item 295 `smart_strategy=3`, 2026-12-21; 43 was refined Set AK, 42 initial Set AK, 41 Set AL item 306, 40 item 305, 39 item 304, 38 Plan 17 Item 303 Rush fix, 37 item 303, 36 item 302, 35 Set P/Q review follow-ups; 34 review fixes, 33 item 239 extending `target_clearing_bulldozers` to all 2x2 workers, 32 test plan 8 Auto). David 2026-12-15: done with AI testing
   for now, raise it as needed (say so in the reply). Say so whenever a change alters
   what the computer players do; David runs tests on the current version and the harness reruns games of another
   version.
@@ -149,8 +149,8 @@ Method (docs/plans/ai-performance.md, item 195/199/233):
 
 AI order (2026-12-25): **310 (range race) and 364 (weak spots of the Creeper) -> 126 at the end;** 318 when David has
 played recorded games. 310 (`range_race`, `src/airangerace.cpp`) is Builder's default since AI version 61 (Test Plan 37, 768 games: rel +0.036, z 2.8); `AiPlayer_GetRangeRaceParts()`
-says which team plays by it. Test Plan 38 (512 games, played 2026-12-26) passed it for the Creeper too (rel +0.054, z 2.4), its default
-waits for David. Results in `docs/plans/ai-range.md`. Next plan 39, seeds from 1112. Feature sets and AI items alternate (roadmap, "Open work sets"). The
+says which team plays by it. Test Plan 38 (512 games, played 2026-12-26) passed it for the Creeper too (rel +0.054, z 2.4), its
+default since AI version 62. Left: attacks that use the range. Results in `docs/plans/ai-range.md`. Next plan 39, seeds from 1112. Feature sets and AI items alternate (roadmap, "Open work sets"). The
 sets P, Q, AL and AK are finished; on 2026-12-25 their items and 14 done ones (35 in all) moved from the roadmap to
 `docs/history/roadmap-history.md`, with a short list of how each ended. Each AI change raises AI_VERSION.
 
