@@ -20,7 +20,7 @@ another page or splitting the page; when splitting, look across all menus for th
 
 ## Open work sets
 
-Order agreed with David on 2026-12-25. His first choice, set AM (replay and strategic view), is done. The two lists alternate: one feature set, then one
+Order agreed with David on 2026-12-25. Sets AM (replay and strategic view) and AN (faster building) are done. The two lists alternate: one feature set, then one
 AI item. No code changes while a test plan of David's runs, so the plans go between the sets. An arrow means "first this,
 then that".
 
@@ -28,7 +28,6 @@ then that".
 
 | Order | Set | Items | Why together, why here |
 |---|---|---|---|
-| 2 | AN. Faster building | 335, 333, 352, 337, 362 | all small; they fit how David plays: x4 and full loads |
 | 3 | AO. Clear answers | 340, 342, 356, 341 | small, and useful in every game |
 | 4 | AP. Fog and danger | 322 -> 357, 323 | 322 and 357 work the same way; 322 has a prototype |
 | 5 | AQ. Big building plans | 331 -> 336, 351 -> 350 | each step builds on the one before |
@@ -78,11 +77,8 @@ diary) is part of item 315 (done). Routes are chosen when an item gets its turn.
 | 330 | 12 | **Music picker:** choose the tracks and their order, or own files | S-M | Comfort | - |
 | 331 | 16 | **Planning layer:** place ghost buildings on the map as a plan, and tell any idle builder to build the next planned one. `buildingsets.cpp` has the offsets and the remaining sites. A builder claims its site; off in network games first | M | Building | 350, 351 |
 | 332 | 21 | **Clan workshop:** make an own clan with a budget of points, or roll a random one. `clans.json` lists plain bonuses per unit; saves must hold the clan and network players must have the same | M | Rules | - |
-| 333 | 36 | **Fill on arrival:** a builder that stops next to a storage fills itself, a switch per builder. `autotransfer.cpp` | S | Material | 334 |
 | 334 | 37 | **Material reserve:** "keep 100" for a base; automatic fills, upgrades and helpers never go below it, so every automatic user has to respect it | M | Material | 333 |
-| 335 | 39 | **Speed price line:** under x1, x2 and x4 the build menu says, for example, "saves 6 turns, costs 16 more, 2.7 per turn saved". `buildmenu.cpp`, `cargo.cpp` | S | Building | - |
 | 336 | 44 | **Tower block preview:** while a building set is placed, show the total cost, the turns at each speed, the joint gun and radar cover, and the gaps | M | Building | 337 |
-| 337 | 45 | **Rotate and mirror sets:** a key turns a building set by 90 degrees or mirrors it before it is placed. 2x2 buildings need the right corner | S | Building | 336 |
 | 338 | 53 | **Landing advisor:** the landing screen rates a site for building room, choke points and coast, from the visible map only, never hidden resources | M | Map | - |
 | 340 | 63 | **Why not?** Next to a no-go cursor: "no shots left", "out of range by 2", "cannot hit aircraft". Each reason has its own branch in `game_manager.cpp`. Must not reveal hidden units | S | Orders | - |
 | 341 | 64 | **What does my unit do?** Click an automatic unit and read its reason: "waits for material", "area is clear". The debug command [WHY] does it already (`debuginspect.cpp`); it needs plain wording in six languages | S-M | Automatic units | 344 |
@@ -96,7 +92,6 @@ diary) is part of item 315 (done). Routes are chosen when an item gets its turn.
 | 349 | 117 | **War marks:** damaged buildings smoke, tracks and craters fade over some turns. A list of its own, because smoke is a map unit today | M | Looks | 347 |
 | 350 | 122 | **Job board with Auto builders:** mark building sites on the map without choosing a builder; engineers and constructors on Auto take the nearest open job, refill and go on. Pattern: `TaskAutoBulldozer` (claim, unreachable, refill) | L | Building | 331, 351 |
 | 351 | 123 | **Split one plan among the selected builders:** select five constructors, place one building set or a long row, and each takes a share. Deal the queue of `BuildingSets_Begin` out to several. Building sets do not work in network games today | M | Building | 331, 350 |
-| 352 | 131 | **Clone key:** point at an own building and press a key: the selected builder gets the order for the same type at your usual speed; says why when it cannot | S | Building | - |
 | 353 | 137 | **Power priority:** rank the building types, so research goes dark before radars or factories when power runs short (today in list order, `ProductionManager`). For human players only, or it changes the computer players | M | Material | - |
 | 354 | 153 | **Fire stance** per unit: hold fire, only answer fire, or fire freely, with a badge for held fire. Reaction code in `TaskManager_IsReadyToReact`, Behavior panel | M | Orders | 355 |
 | 355 | 154 | **Fall back when hurt:** set a damage level at which a unit drives to the nearest depot or repair unit by itself. `TaskRetreat` and `TaskRepair` exist for the computer. Off by default | M | Automatic units | 354 |
@@ -106,4 +101,3 @@ diary) is part of item 315 (done). Routes are chosen when an item gets its turn.
 | 359 | 186 | **Own wealth numbers:** sliders for how rich ordinary ground is, how rich and how frequent the good fields are, and how strong the alien sites are. The settings exist, hidden in the debug section; give them a page of their own | S-M | Rules | - |
 | 360 | 224 | **Better save list:** folders, a short note, turn, map and a small picture. Old saves have no picture | M | Saves | 361 |
 | 361 | 225 | **New dice after loading:** an option in the load menu; today a reload gives the same luck on purpose, which stays the default because tests need it. The save code already has `reseed` | S | Saves | 360 |
-| 362 | 227 | **Drag with the middle button:** hold the wheel to move the map. The button is read in `src/mouse.c` but unused | S | Comfort | - |

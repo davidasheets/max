@@ -358,9 +358,14 @@ std::vector<KeyListEntry> KeyListMenu_GetEntries() {
     entries.push_back(KeyList_Fixed(_(d834), KeyList_GetQuickKey("key_fill", "quick_fill_empty").c_str()));
     entries.push_back(KeyList_Fixed(_(d836), KeyList_GetQuickKey("key_empty", "quick_fill_empty").c_str()));
     entries.push_back(KeyList_Fixed(_(d83a), KeyList_GetQuickKey("key_repeat_build", "quick_repeat_build").c_str()));
+    entries.push_back(KeyList_Fixed(_(df7c), KeyList_GetQuickKey("key_clone_build", "quick_clone_build").c_str()));
     entries.push_back(KeyList_Fixed(_(de5a), KeyList_GetGroupKey(HOTKEY_GROUP_STORE).c_str()));
     entries.push_back(KeyList_Fixed(_(de5b), KeyList_GetGroupKey(HOTKEY_GROUP_SELECT).c_str()));
     entries.push_back(KeyList_Fixed(_(dee2), _(dee3)));
+
+    if (ResourceManager_GetSettings()->GetNumericValue("map_middle_drag") != 0) {
+        entries.push_back(KeyList_Fixed(_(df86), _(df88)));
+    }
 
     /* item 243: the build hotkeys set in the build menus */
     if (BuildHotkeys_IsOn() && !BuildHotkeys_Get().empty()) {

@@ -263,6 +263,8 @@ void mouse_clip(void) {
 
 uint32_t mouse_get_buttons(void) { return mouse_buttons; }
 
+int32_t mouse_is_middle_down(void) { return (last_buttons & GNW_MOUSE_BUTTON_MIDDLE) != 0; }
+
 int32_t mouse_hidden(void) { return mouse_is_hidden; }
 
 void mouse_get_hotspot(int32_t* hotx, int32_t* hoty) {

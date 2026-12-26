@@ -67,6 +67,7 @@
 #include "elimination.hpp"
 #include "factoryrally.hpp"
 #include "factorystate.hpp"
+#include "fillarrival.hpp"
 #include "flicsmgr.hpp"
 #include "gamerecord.hpp"
 #include "gfx.hpp"
@@ -488,6 +489,7 @@ static bool GameManager_IsDisplayMemoryDirty;
 static uint64_t GameManager_DisplayMemoryChanged;
 static int32_t GameManager_GetMapViewStartLimit(int32_t map_pixels, int32_t window_pixels, int32_t view_pixels);
 static int32_t GameManager_GetMapViewEnd(int32_t start, int32_t map_pixels, int32_t window_pixels, int32_t view_pixels);
+static bool GameManager_MoveMainMapView(int32_t ulx, int32_t uly);
 static bool GameManager_ScrollMainMapView(int32_t& offset_x, int32_t& offset_y);
 static bool GameManager_CenterMainMapView(int32_t ulx, int32_t uly);
 static void GameManager_UpdateZoomSlider();
@@ -589,6 +591,7 @@ static bool GameManager_IsFillEmptyUnit(UnitInfo* unit);
 static bool GameManager_ProcessFillEmptyKey(int32_t key);
 static bool GameManager_ProcessRepeatBuildKey(int32_t key);
 static bool GameManager_ProcessBuildHotkey(int32_t key);
+static bool GameManager_ProcessCloneKey(int32_t key);
 static bool GameManager_IsCycleAllowed();
 static bool GameManager_ProcessGroupKey(int32_t key);
 static void GameManager_StealUnit(UnitInfo* unit1, UnitInfo* unit2);
@@ -3500,31 +3503,32 @@ float GameManager_UpdateScrollRateLimit() {
     return GameManager_ScrollRateLimit;
 }
 
+/* moves the view so that its upper left corner is at the map pixel, as far as the map goes */
+bool GameManager_MoveMainMapView(int32_t ulx, int32_t uly) {
+    const auto last_map_view_ulx = GameManager_MapView.ulx;
+    const auto last_map_view_uly = GameManager_MapView.uly;
+
+    if (!GameManager_UpdateMapDrawBounds(ulx, uly)) {
+        return false;
+    }
+
+    GameManager_MapViewCenter.x += GameManager_MapView.ulx - last_map_view_ulx;
+    GameManager_MapViewCenter.y += GameManager_MapView.uly - last_map_view_uly;
+
+    return true;
+}
+
 bool GameManager_ScrollMainMapView(int32_t& offset_x, int32_t& offset_y) {
-    bool result;
     GameManager_ScrollRate += GameManager_GridStepLevel * GameManager_GetScrollRateLimit();
     const int32_t step_level = GameManager_ScrollRate;
 
     offset_x = offset_x * step_level + GameManager_MapWindowDrawBounds.ulx;
     offset_y = offset_y * step_level + GameManager_MapWindowDrawBounds.uly;
 
-    const auto last_map_view_ulx = GameManager_MapView.ulx;
-    const auto last_map_view_uly = GameManager_MapView.uly;
-
     GameManager_ScrollRate -= step_level;
     GameManager_GridStepOffset += step_level;
 
-    if (GameManager_UpdateMapDrawBounds(offset_x, offset_y)) {
-        GameManager_MapViewCenter.x += GameManager_MapView.ulx - last_map_view_ulx;
-        GameManager_MapViewCenter.y += GameManager_MapView.uly - last_map_view_uly;
-
-        result = true;
-
-    } else {
-        result = false;
-    }
-
-    return result;
+    return GameManager_MoveMainMapView(offset_x, offset_y);
 }
 
 bool GameManager_CenterMainMapView(int32_t ulx, int32_t uly) {
@@ -3611,6 +3615,13 @@ void GameManager_UpdateMainMapView(int32_t mode, int32_t ulx, int32_t uly, bool 
 
         case MAP_VIEW_SCROLL: {
             if (!GameManager_ScrollMainMapView(ulx, uly)) {
+                return;
+            }
+        } break;
+
+        case MAP_VIEW_DRAG: {
+            if (!GameManager_MoveMainMapView(GameManager_MapWindowDrawBounds.ulx + ulx,
+                                             GameManager_MapWindowDrawBounds.uly + uly)) {
                 return;
             }
         } break;
@@ -8784,6 +8795,7 @@ bool GameManager_ProcessTick(bool render_screen) {
 
     GameManager_TickCycleCount();
     BuildingSets_Tick();
+    FillOnArrival_Tick();
 
     /* the picked lines of a chain are dropped when the player stops picking (items 205, 205b) */
     if (!GameManager_SeriesChainSites.empty() &&
@@ -9675,7 +9687,9 @@ void GameManager_ProcessKey() {
 
         default: {
             if (!GameManager_ProcessFillEmptyKey(key) && !GameManager_ProcessRepeatBuildKey(key) &&
-                !GameManager_ProcessIgnoreKey(key) && !GameManager_ProcessBuildHotkey(key) && !GameManager_ProcessPopupMenuInput(key) && key >= GNW_INPUT_PRESS &&
+                !GameManager_ProcessIgnoreKey(key) && !GameManager_ProcessBuildHotkey(key) &&
+                !GameManager_ProcessCloneKey(key) && !GameManager_ProcessPopupMenuInput(key) &&
+                key >= GNW_INPUT_PRESS &&
                 !GameManager_SiteSelectReleaseEvent) {
                 if (GameManager_GameState == GAME_STATE_7_SITE_SELECT) {
                     if (key == GNW_KB_KEY_SHIFT_DIVIDE && GameManager_LandingSequence.button_1) {
@@ -10418,6 +10432,77 @@ static bool GameManager_ProcessBuildHotkey(int32_t key) {
     return true;
 }
 
+/* item 352: the type of the player's building, road, bridge or platform at the square, or of the building a builder of
+ * the player is at work on there; INVALID_ID without one
+ */
+static ResourceID GameManager_GetCloneType(int32_t grid_x, int32_t grid_y) {
+    const UnitInfo* unit = Access_GetCellTeamUnit(nullptr, grid_x, grid_y, GameManager_PlayerTeam);
+
+    if (unit && (unit->flags & STATIONARY)) {
+        return unit->GetUnitType();
+    }
+
+    if (unit && (unit->GetUnitType() == CONSTRCT || unit->GetUnitType() == ENGINEER) &&
+        unit->GetOrder() == ORDER_BUILD && unit->GetBuildList()->GetCount() > 0) {
+        return unit->GetConstructedUnitType();
+    }
+
+    unit = Access_GetTeamUnit(grid_x, grid_y, GameManager_PlayerTeam, GROUND_COVER);
+
+    if (unit && (unit->GetUnitType() == ROAD || unit->GetUnitType() == BRIDGE || unit->GetUnitType() == WTRPLTFM)) {
+        return unit->GetUnitType();
+    }
+
+    return INVALID_ID;
+}
+
+/* item 352: the selected builder gets the order for the type of the building under the mouse, at the usual speed */
+static bool GameManager_ProcessCloneKey(int32_t key) {
+    if (key <= 0 || key >= 256 || !ResourceManager_GetSettings()->GetNumericValue("quick_clone_build") ||
+        !GameManager_IsQuickKey(key, "key_clone_build")) {
+        return false;
+    }
+
+    UnitInfo* const unit = GameManager_SelectedUnit.Get();
+
+    if (!GameManager_CanStartBuildByKey(unit)) {
+        MessageManager_DrawMessage(_(df73), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+
+        return true;
+    }
+
+    const Rect& map = WindowManager_GetWindow(WINDOW_MAIN_MAP)->window;
+    const bool is_over_map = GameManager_MouseX >= map.ulx && GameManager_MouseX <= map.lrx &&
+                             GameManager_MouseY >= map.uly && GameManager_MouseY <= map.lry;
+    BuildHotkey build;
+
+    if (is_over_map) {
+        /* the square itself: the unit menu of the builder may lie over the building */
+        const int32_t map_x = ((GameManager_MouseX - map.ulx) * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR +
+                              GameManager_MapWindowDrawBounds.ulx;
+        const int32_t map_y = ((GameManager_MouseY - map.uly) * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR +
+                              GameManager_MapWindowDrawBounds.uly;
+
+        build.unit_type = GameManager_GetCloneType(map_x / GFX_MAP_TILE_SIZE, map_y / GFX_MAP_TILE_SIZE);
+    }
+
+    if (build.unit_type == INVALID_ID) {
+        MessageManager_DrawMessage(_(df74), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+
+        return true;
+    }
+
+    build.build_rate = BuildMenu_GetUsualBuildRate(unit);
+
+    GameManager_DeinitPopupButtons(true);
+
+    if (BuildMenu_StartHotkeyBuild(unit, build)) {
+        GameManager_AutoSelectNext(unit);
+    }
+
+    return true;
+}
+
 void GameManager_RepeatLastBuild() {
     UnitInfo* unit = GameManager_SelectedUnit.Get();
 
@@ -10472,6 +10557,55 @@ void GameManager_UpdatePopupHint() {
         hint_shown = true;
         hint_draw_count = MessageManager_DrawCount;
     }
+}
+
+/* item 362: the middle button, pressed over the map and held, drags the map along with the mouse; true while it does.
+ * The view stops at the edge of the map and goes back as soon as the mouse does.
+ */
+static bool GameManager_ProcessMapDrag(bool is_over_map) {
+    static bool was_down{false};
+    static bool is_dragging{false};
+    static int32_t last_x;
+    static int32_t last_y;
+    /* the part of a map pixel that is left over, the view moves by whole ones */
+    static int32_t rest_x;
+    static int32_t rest_y;
+
+    const bool is_down = mouse_is_middle_down() != 0;
+    int32_t mouse_x;
+    int32_t mouse_y;
+
+    mouse_get_position(&mouse_x, &mouse_y);
+
+    if (!is_down) {
+        is_dragging = false;
+
+    } else if (!was_down) {
+        is_dragging = is_over_map && GameManager_RenderState == 0 &&
+                      ResourceManager_GetSettings()->GetNumericValue("map_middle_drag") != 0;
+        last_x = mouse_x;
+        last_y = mouse_y;
+        rest_x = 0;
+        rest_y = 0;
+    }
+
+    was_down = is_down;
+
+    if (is_dragging && (mouse_x != last_x || mouse_y != last_y)) {
+        const int32_t x = (last_x - mouse_x) * Gfx_MapScalingFactor + rest_x;
+        const int32_t y = (last_y - mouse_y) * Gfx_MapScalingFactor + rest_y;
+        const int32_t step_x = x / GFX_SCALE_DENOMINATOR;
+        const int32_t step_y = y / GFX_SCALE_DENOMINATOR;
+
+        rest_x = x - step_x * GFX_SCALE_DENOMINATOR;
+        rest_y = y - step_y * GFX_SCALE_DENOMINATOR;
+        last_x = mouse_x;
+        last_y = mouse_y;
+
+        GameManager_UpdateMainMapView(MAP_VIEW_DRAG, step_x, step_y);
+    }
+
+    return is_dragging;
 }
 
 void GameManager_ProcessInput() {
@@ -10578,6 +10712,14 @@ void GameManager_ProcessInput() {
 
     if (is_over_checklist) {
         window_index = WINDOW_MAIN_WINDOW;
+    }
+
+    if (GameManager_ProcessMapDrag(window_index == WINDOW_MAIN_MAP)) {
+        /* no edge scrolling, no clicks and no square under the mouse while the map is dragged */
+        window_index = WINDOW_MAIN_WINDOW;
+        GameManager_MouseButtons = 0;
+        GameManager_GridOffset.x = 0;
+        GameManager_GridOffset.y = 0;
     }
 
     window_cursor = is_over_checklist ? static_cast<uint8_t>(CURSOR_HAND) : Cursor_GetDefaultWindowCursor(window_index);

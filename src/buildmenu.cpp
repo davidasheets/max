@@ -31,6 +31,7 @@
 #include "autotransfer.hpp"
 #include "builder.hpp"
 #include "buildhotkeys.hpp"
+#include "buildingsetlayout.hpp"
 #include "buildingsets.hpp"
 #include "cargo.hpp"
 #include "constructorblocks.hpp"
@@ -216,6 +217,21 @@ protected:
     bool sets_mode{false};
     std::vector<BuildingSet> saved_sets;
 
+    /* item 337: the picked set as it will be placed, turned and mirrored with the buttons under its plan */
+    BuildingSet placed_set;
+    int64_t placed_set_index{-1};
+    Button* button_turn{nullptr};
+    Button* button_mirror{nullptr};
+    Image* plan_background{nullptr};
+    Image* plan_buttons_background{nullptr};
+
+    [[nodiscard]] int64_t GetPickedSet() const;
+    void UpdatePlacedSet();
+    void ChangePlacedSet(bool mirror);
+    void ShowPlan();
+    void HidePlan();
+    void DrawPlan();
+
     /* item 243: the Hotkey button; down, the next Done, Path or Square picks the build a key is set for, then the
      * next key press is that key
      */
@@ -245,6 +261,7 @@ protected:
 
     int32_t GetCost(ResourceID unit_type, int32_t rate);
     void DrawExactTransfer(ResourceID unit_type);
+    void DrawSpeedPrice(ResourceID unit_type, int32_t max_build_rate);
     bool DrawRoadBridgePortrait(WindowInfo* local_window);
     void ExactTransfer(int32_t index);
 
@@ -277,6 +294,13 @@ protected:
     void SelectBuildRate(int32_t rate);
     void SetDefaultBuildRate(int32_t rate);
 };
+
+int32_t BuildMenu_GetUsualBuildRate(UnitInfo* unit) {
+    const int32_t rate = BuildMenu_GetDefaultBuildRate(unit);
+
+    /* the default speed of the checkboxes wins over the speed the builder used last */
+    return rate != 0 ? rate : std::max<int32_t>(1, unit->GetBuildRate());
+}
 
 class MobileBuildMenu : public AbstractBuildMenu {
 public:
@@ -485,12 +509,7 @@ AbstractBuildMenu::AbstractBuildMenu(ResourceID resource_id, UnitInfo* unit)
 
     selector = nullptr;
 
-    build_rate = unit->GetBuildRate();
-
-    /* the default speed of the checkboxes wins over the speed the builder used last */
-    if (BuildMenu_GetDefaultBuildRate(unit) != 0) {
-        build_rate = BuildMenu_GetDefaultBuildRate(unit);
-    }
+    build_rate = BuildMenu_GetUsualBuildRate(unit);
 
     shown_unit_type = INVALID_ID;
 
@@ -537,6 +556,10 @@ AbstractBuildMenu::~AbstractBuildMenu() {
     delete button_square_build;
     delete button_auto_transfer;
     delete button_sets;
+    delete button_turn;
+    delete button_mirror;
+    delete plan_background;
+    delete plan_buttons_background;
 
     delete stats_background;
     delete turns_background_x1;
@@ -666,6 +689,7 @@ bool AbstractBuildMenu::ProcessKey(int32_t key) {
             if (button_auto_transfer) {
                 const bool on = !AutoTransfer_GetUnitSwitch(unit);
 
+                button_auto_transfer->PlaySound();
                 AutoTransfer_SetUnitSwitch(unit, on);
                 button_auto_transfer->SetRestState(on);
             }
@@ -674,8 +698,11 @@ bool AbstractBuildMenu::ProcessKey(int32_t key) {
         case 1109: {
             /* item 191: toggle between normal buildable units and saved custom building sets */
             if (button_sets) {
+                button_sets->PlaySound();
                 sets_mode = !sets_mode;
                 button_sets->SetRestState(sets_mode);
+
+                placed_set_index = -1;
 
                 if (sets_mode) {
                     saved_sets = BuildingSets_GetForBuilder(unit->GetUnitType());
@@ -700,6 +727,18 @@ bool AbstractBuildMenu::ProcessKey(int32_t key) {
                 selector->Draw();
                 Draw(selector->GetLast());
             }
+        } break;
+
+        case 1142:
+        case 'r':
+        case 'R': {
+            ChangePlacedSet(false);
+        } break;
+
+        case 1143:
+        case 'm':
+        case 'M': {
+            ChangePlacedSet(true);
         } break;
 
         default: {
@@ -733,15 +772,15 @@ bool AbstractBuildMenu::ProcessKey(int32_t key) {
                             }
                         } break;
 
-                        case 1108: {
-                            if (button_auto_transfer) {
-                                button_auto_transfer->PlaySound();
+                        case 1142: {
+                            if (button_turn) {
+                                button_turn->PlaySound();
                             }
                         } break;
 
-                        case 1109: {
-                            if (button_sets) {
-                                button_sets->PlaySound();
+                        case 1143: {
+                            if (button_mirror) {
+                                button_mirror->PlaySound();
                             }
                         } break;
 
@@ -814,14 +853,15 @@ void AbstractBuildMenu::InitControls() {
     }
 
     if (button_auto_transfer) {
-        button_auto_transfer->SetPValue(1108 + GNW_INPUT_PRESS);
+        /* a latching button gives one code when it goes down and the other when it comes up: both are the click */
+        button_auto_transfer->SetPValue(1108);
         button_auto_transfer->SetRValue(1108);
         button_auto_transfer->SetFlags(0x01);
         button_auto_transfer->SetSfx(NDONE0);
     }
 
     if (button_sets) {
-        button_sets->SetPValue(1109 + GNW_INPUT_PRESS);
+        button_sets->SetPValue(1109);
         button_sets->SetRValue(1109);
         button_sets->SetFlags(0x01);
         button_sets->SetSfx(NDONE0);
@@ -967,6 +1007,209 @@ void AbstractBuildMenu::DrawExactTransfer(ResourceID unit_type) {
 
         button_exact[i]->Enable(is_possible);
     }
+}
+
+/* item 335: what Build X2 and X4 save and cost against X1, at the foot of the picture; the same turns and costs as in
+ * the rows of the buttons
+ */
+void AbstractBuildMenu::DrawSpeedPrice(ResourceID unit_type, int32_t max_build_rate) {
+    if (sets_mode || hotkey_capture || unit->GetUnitType() == TRAINHAL ||
+        !ResourceManager_GetSettings()->GetNumericValue("build_speed_price")) {
+        return;
+    }
+
+    constexpr int32_t ulx{16};
+    constexpr int32_t width{290};
+    const int32_t turns_x1 = GetTurnsToBuild(unit_type);
+    const int32_t cost_x1 = turns_x1 * Cargo_GetRawConsumptionRate(unit->GetUnitType(), 1);
+    int32_t uly = 254;
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    const int32_t row_height = Text_GetHeight() + 1;
+
+    for (const int32_t rate : {4, 2}) {
+        int32_t turns;
+
+        if (rate > max_build_rate) {
+            continue;
+        }
+
+        const int32_t cost = unit->GetTurnsToBuild(unit_type, rate, &turns) - cost_x1;
+        const int32_t saved = turns_x1 - turns;
+
+        if (saved <= 0) {
+            continue;
+        }
+
+        /* the price of one turn with one digit after the point, rounded */
+        const int32_t price = (cost * 20 + saved) / (saved * 2);
+        char text[200];
+
+        SDL_snprintf(text, sizeof(text), _(df79), rate, saved, cost, price / 10, price % 10);
+
+        const int32_t rows = Text_GetWidth(text) > width ? 2 : 1;
+
+        uly -= rows * row_height;
+
+        Text_TextBox(window.buffer, window.width, text, ulx, uly, width, rows * row_height,
+                     GNW_TEXT_OUTLINE | (rate == build_rate ? COLOR_GREEN : 0xA2), false, false);
+    }
+}
+
+/* the position of the picked set in the list, -1 without one */
+int64_t AbstractBuildMenu::GetPickedSet() const {
+    const int64_t index = sets_mode ? selector->GetPageMaxIndex() : -1;
+
+    return index >= 0 && static_cast<size_t>(index) < saved_sets.size() ? index : -1;
+}
+
+/* another set in the list starts as it was recorded */
+void AbstractBuildMenu::UpdatePlacedSet() {
+    const int64_t index = GetPickedSet();
+
+    if (index != placed_set_index) {
+        placed_set_index = index;
+        placed_set = index >= 0 ? saved_sets[static_cast<size_t>(index)] : BuildingSet();
+    }
+}
+
+static std::vector<BuildingSetPiece> BuildMenu_GetSetPieces(const UnitInfo* unit, const BuildingSet& set) {
+    std::vector<BuildingSetPiece> pieces;
+
+    for (const BuildingSetItem& item : set.items) {
+        pieces.push_back({item.dx, item.dy, ConstructorBlocks_IsLargeSite(unit, item.unit_type) ? 2 : 1});
+    }
+
+    return pieces;
+}
+
+void AbstractBuildMenu::ChangePlacedSet(bool mirror) {
+    if (!button_turn || placed_set_index < 0) {
+        return;
+    }
+
+    std::vector<BuildingSetPiece> pieces = BuildMenu_GetSetPieces(unit, placed_set);
+
+    if (mirror) {
+        BuildingSetLayout_Mirror(pieces);
+
+    } else {
+        BuildingSetLayout_Turn(pieces);
+    }
+
+    for (size_t i = 0; i < pieces.size(); ++i) {
+        placed_set.items[i].dx = pieces[i].dx;
+        placed_set.items[i].dy = pieces[i].dy;
+    }
+
+    Draw(shown_unit_type);
+}
+
+void AbstractBuildMenu::ShowPlan() {
+    if (plan_background) {
+        return;
+    }
+
+    plan_background = new (std::nothrow) Image(326, 44, 138, 180);
+    plan_background->Copy(&window);
+    plan_buttons_background = new (std::nothrow) Image(326, 228, 138, 30);
+    plan_buttons_background->Copy(&window);
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    button_turn = new (std::nothrow) Button(BLDPTH_U, BLDPTH_D, 331, 230);
+    button_turn->SetCaption(_(df7a));
+    button_turn->SetPValue(1142 + GNW_INPUT_PRESS);
+    button_turn->SetRValue(1142);
+    button_turn->SetSfx(KCARG0);
+    button_turn->RegisterButton(window.id);
+
+    button_mirror = new (std::nothrow) Button(BLDPTH_U, BLDPTH_D, 398, 230);
+    button_mirror->SetCaption(_(df7b));
+    button_mirror->SetPValue(1143 + GNW_INPUT_PRESS);
+    button_mirror->SetRValue(1143);
+    button_mirror->SetSfx(KCARG0);
+    button_mirror->RegisterButton(window.id);
+}
+
+void AbstractBuildMenu::HidePlan() {
+    if (!plan_background) {
+        return;
+    }
+
+    delete button_turn;
+    delete button_mirror;
+
+    button_turn = nullptr;
+    button_mirror = nullptr;
+
+    plan_background->Write(&window);
+    plan_buttons_background->Write(&window);
+
+    delete plan_background;
+    delete plan_buttons_background;
+
+    plan_background = nullptr;
+    plan_buttons_background = nullptr;
+}
+
+/* item 337: the plan of the picked set, the buildings numbered in the order they are built; the builder stands on the
+ * upper left square of the first one
+ */
+void AbstractBuildMenu::DrawPlan() {
+    UpdatePlacedSet();
+
+    if (placed_set_index < 0 || !ResourceManager_GetSettings()->GetNumericValue("set_turn_mirror")) {
+        HidePlan();
+
+        return;
+    }
+
+    ShowPlan();
+    plan_background->Write(&window);
+
+    const std::vector<BuildingSetPiece> pieces = BuildMenu_GetSetPieces(unit, placed_set);
+    const BuildingSetBounds bounds = BuildingSetLayout_GetBounds(pieces);
+    const int32_t width = plan_background->GetWidth();
+    const int32_t height = plan_background->GetHeight() - 14;
+    const int32_t square = std::clamp(std::min((width - 2) / bounds.width, (height - 2) / bounds.height), 2, 22);
+    const int32_t ulx = plan_background->GetULX() + std::max(0, (width - square * bounds.width) / 2);
+    const int32_t uly = plan_background->GetULY() + std::max(0, (height - square * bounds.height) / 2);
+    const int32_t limit_x = plan_background->GetULX() + width - 1;
+    const int32_t limit_y = plan_background->GetULY() + height - 1;
+    char text[40];
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    const int32_t text_height = Text_GetHeight();
+
+    for (size_t i = 0; i < pieces.size(); ++i) {
+        const int32_t x = ulx + (pieces[i].dx - bounds.ulx) * square;
+        const int32_t y = uly + (pieces[i].dy - bounds.uly) * square;
+        const int32_t size = pieces[i].size * square - 1;
+
+        if (x + size > limit_x || y + size > limit_y) {
+            /* a set recorded across half the map */
+            continue;
+        }
+
+        const int32_t color = i == 0 ? COLOR_YELLOW : COLOR_GREEN;
+
+        buf_fill(&window.buffer[y * window.width + x], size, size, window.width, COLOR_BLACK);
+        draw_box(window.buffer, window.width, x, y, x + size - 1, y + size - 1, color);
+
+        SDL_snprintf(text, sizeof(text), "%d", static_cast<int32_t>(i) + 1);
+
+        if (Text_GetWidth(text) <= size - 2 && text_height <= size - 2) {
+            Text_TextBox(window.buffer, window.width, text, x + 1, y + 1, size - 2, size - 2, color, true, true);
+        }
+    }
+
+    SDL_snprintf(text, sizeof(text), "%d x %d", bounds.width, bounds.height);
+
+    Text_TextBox(window.buffer, window.width, text, plan_background->GetULX(), limit_y + 2, width, text_height + 1,
+                 GNW_TEXT_OUTLINE | 0xA2, true, false);
 }
 
 /* item 198: the builder takes or gives back material so that it holds the cost of the speed of the row exactly */
@@ -1425,6 +1668,8 @@ void AbstractBuildMenu::Draw(ResourceID unit_type) {
     }
 
     DrawExactTransfer(unit_type);
+    DrawSpeedPrice(unit_type, max_build_rate);
+    DrawPlan();
 
     win_draw(window.id);
 }
@@ -1937,7 +2182,8 @@ bool BuildMenu_StartHotkeyBuild(UnitInfo* unit, const BuildHotkey& hotkey) {
         char text[200];
 
         SDL_snprintf(text, sizeof(text), _(e250), ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(),
-                     BuildHotkeys_GetBuildName(hotkey).c_str());
+                     /* the clone key (item 352) has no key, and no way to build of its own */
+                     (hotkey.key == 0 ? BuildHotkeys_GetUnitName(hotkey) : BuildHotkeys_GetBuildName(hotkey)).c_str());
 
         MessageManager_DrawMessage(text, MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
 
@@ -1994,17 +2240,16 @@ void MobileBuildMenu::Build() {
     }
 
     if (sets_mode) {
-        const int64_t idx = selector->GetPageMaxIndex();
+        UpdatePlacedSet();
 
-        if (idx >= 0 && static_cast<size_t>(idx) < saved_sets.size()) {
+        if (placed_set_index >= 0) {
             event_click_cancel = true;
 
             const BuildMode build_mode = event_click_square_build ? BUILD_MODE_SQUARE
                                          : event_click_path_build ? BUILD_MODE_PATH
                                                                   : BUILD_MODE_NORMAL;
 
-            if (BuildingSets_Begin(unit, saved_sets[static_cast<size_t>(idx)], build_rate,
-                                   static_cast<int32_t>(build_mode))) {
+            if (BuildingSets_Begin(unit, placed_set, build_rate, static_cast<int32_t>(build_mode))) {
                 event_success = true;
             }
         }

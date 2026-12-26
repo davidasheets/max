@@ -25,6 +25,10 @@ A short tour for players, screen by screen. Everything new can be switched off, 
 
 - **Quick actions.** Fill (Q) and Empty (E) builders and supply trucks at a complex; Repeat build (C); the engineer's
   Square build; Max Material on the mining allocation screen; default build speeds for builders and factories.
+- **Faster building.** The build menu says what x2 and x4 save and cost. K builds the type of the building under the mouse
+  again. Builders with Auto on fill themselves when they stop next to a complex. Building sets show their plan and can be
+  rotated (R) and mirrored (M) before you place them.
+- **Drag the map** with the middle mouse button.
 - **Control groups.** Ctrl + 1-9 stores the selection, Alt + 1-9 selects it, a second Alt + number centres the map on it.
 - **Follow.** A unit follows another of your units at the same distance.
 - **Rally point.** Rally in a factory's menu, then a map square: the factory's finished units leave by themselves and

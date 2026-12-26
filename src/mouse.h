@@ -56,6 +56,8 @@ void mouse_get_rect(Rect* m);
 void mouse_get_position(int32_t* x, int32_t* y);
 void mouse_set_position(int32_t x, int32_t y);
 uint32_t mouse_get_buttons(void);
+/* the middle button is held; it is not part of mouse_get_buttons() */
+int32_t mouse_is_middle_down(void);
 int32_t mouse_hidden(void);
 void mouse_get_hotspot(int32_t* hotx, int32_t* hoty);
 void mouse_set_hotspot(int32_t hotx, int32_t hoty);

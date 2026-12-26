@@ -56,6 +56,7 @@ Routing legend:
 | AL. One exchange value (2026-12-20, from the Set P/Q review) | 301 -> 302, 303, 304 -> 305, 306 | one tested force-against-force function (301, discrete multi-round attrition exchange with range and domain rules, enemy mix plus team-wide and local intel confidence from the model) replaces the separate guesses of 219, 221/194a, 223/270, 222/276, 220 and 224; plan in `docs/plans/set-al-exchange-value.md` | Plans 17 & 18 done (`docs/plans/set-al-results.md`, `AI_VERSION` 41, 1 216/1 216 games each): no arm clears 2 SE; `ALRepair` +0.081 vs Air, `ALStrategy` no-op at standard resources, switches stay off |
 | AK. AI holds ground (2026-12-15, from Set R) | 226, 227 | builder safety from the builder-loss metrics (226, item 121 follow-up) and holding rich ground (227): both about where builders and mines are safe; 226 needs a few hundred games with the builder-loss metrics, which the P and Q test runs produce | **done / closed** (`docs/plans/set-ak-results.md`): 226 dropped after Plan 19; 227 (`hold_rich_ground=1`) **promoted to default** in `AI_VERSION` 44 after Plan 20 (pooled +282.7 assets z=+2.59, +6.6% win z=+2.41 across 352 paired games, zero matchup regressions) |
 | AM. Replay | 315 (with the war diary), 339 | both show the whole game at a glance | done 2026-12-26 |
+| AN. Faster building | 335, 333, 352, 337, 362 | all small; they fit how David plays: x4 and full loads | done 2026-12-26 |
 
 ## Done and closed items (from "Remaining items")
 
@@ -411,6 +412,26 @@ Still open:
 - S15 (closed: working safely as designed): a save requested during a simultaneous-moves turn is written at the start of
   the next turn because computer teams never count as finished mid-turn.
 
+
+## Moved on 2026-12-26: set AN, faster building
+
+The rows are as they stood in the roadmap. All five are for human players only, the AI version stays 62.
+
+- **333** is `src/fillarrival.cpp`, setting `fill_on_arrival`, saved in the extension `fill_on_arrival`. Item 334 (material
+  reserve) has to be respected there.
+- **335** is `DrawSpeedPrice` in `src/buildmenu.cpp`, setting `build_speed_price`.
+- **337** is `src/buildingsetlayout.cpp` (rules, unit tests) with the plan in `src/buildmenu.cpp`, setting
+  `set_turn_mirror`. Item 336 (tower block preview) can build on the plan.
+- **352** is `GameManager_ProcessCloneKey`, settings `quick_clone_build` and `key_clone_build`.
+- **362** is `GameManager_ProcessMapDrag`, setting `map_middle_drag`.
+
+| # | Idea | Item | Size | Area | Goes with |
+|---|---|---|---|---|---|
+| 333 | 36 | **Fill on arrival:** a builder that stops next to a storage fills itself, a switch per builder. `autotransfer.cpp` | S | Material | 334 |
+| 335 | 39 | **Speed price line:** under x1, x2 and x4 the build menu says, for example, "saves 6 turns, costs 16 more, 2.7 per turn saved". `buildmenu.cpp`, `cargo.cpp` | S | Building | - |
+| 337 | 45 | **Rotate and mirror sets:** a key turns a building set by 90 degrees or mirrors it before it is placed. 2x2 buildings need the right corner | S | Building | 336 |
+| 352 | 131 | **Clone key:** point at an own building and press a key: the selected builder gets the order for the same type at your usual speed; says why when it cannot | S | Building | - |
+| 362 | 227 | **Drag with the middle button:** hold the wheel to move the map. The button is read in `src/mouse.c` but unused | S | Comfort | - |
 
 ## Moved on 2026-12-26: set AM, replay and strategic view
 

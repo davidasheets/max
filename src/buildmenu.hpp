@@ -33,6 +33,9 @@ struct BuildHotkey;
  * the unit cannot build it) when nothing was started
  */
 bool BuildMenu_StartHotkeyBuild(UnitInfo* unit, const BuildHotkey& hotkey);
+
+/* the speed the build menu of the unit opens with */
+int32_t BuildMenu_GetUsualBuildRate(UnitInfo* unit);
 /* \p builder_type is the unit that builds it: a constructor builds a block of four roads or platforms in four times the
  * turns of the engineer's road or platform (constructorblocks.hpp)
  */

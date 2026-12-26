@@ -11,12 +11,12 @@ from [More Preferences](#more-preferences).
 
 - **[Maps and starting a game](#maps-and-starting-a-game)**: [Custom maps](#custom-maps), [Random maps](#random-maps), [Editing maps](#editing-maps), [Up to 8 teams](#up-to-8-teams), [Landing site](#landing-site), [Landing sites of computer players](#landing-sites-of-computer-players), [Loadouts](#loadouts), [Elimination victory](#elimination-victory), [Eliminating nearly dead teams](#eliminating-nearly-dead-teams)
 - **[Rules](#rules)**: [Rules dialog](#rules-dialog), [Original game](#original-game), [Rules in network games](#rules-in-network-games), [Hit units on large sites](#hit-units-on-large-sites), [Line builders wait](#line-builders-wait), [Pick up builders](#pick-up-builders), [Factories keep progress](#factories-keep-progress), [Use spare mining](#use-spare-mining), [Repair units upgrade units](#repair-units-upgrade-units)
-- **[Building and supply](#building-and-supply)**: [Repeat the last build](#repeat-the-last-build), [Build hotkeys](#build-hotkeys), [Default build speed](#default-build-speed), [Exact cost transfer](#exact-cost-transfer), [Square build for engineers](#square-build-for-engineers), [Chained Path builds](#chained-path-builds), [Constructor series](#constructor-series), [Cont: more lines for a builder at work](#cont-more-lines-for-a-builder-at-work), [Units in the way of lines](#units-in-the-way-of-lines), [Lines over existing roads and shores](#lines-over-existing-roads-and-shores), [Other builders' lines](#other-builders-lines), [Building sets](#building-sets), [Road/Bridge](#roadbridge), [Constructor roads, platforms and bridges](#constructor-roads-platforms-and-bridges), [Small mining station](#small-mining-station), [Fill and Empty](#fill-and-empty), [Auto transfer](#auto-transfer), [Material for builders at work](#material-for-builders-at-work), [Transfer from connectors, upgrade costs and Max Material](#transfer-from-connectors-upgrade-costs-and-max-material), [Factory rally points](#factory-rally-points)
+- **[Building and supply](#building-and-supply)**: [Repeat the last build](#repeat-the-last-build), [Clone a building](#clone-a-building), [Build hotkeys](#build-hotkeys), [Default build speed](#default-build-speed), [Price of speed](#price-of-speed), [Exact cost transfer](#exact-cost-transfer), [Square build for engineers](#square-build-for-engineers), [Chained Path builds](#chained-path-builds), [Constructor series](#constructor-series), [Cont: more lines for a builder at work](#cont-more-lines-for-a-builder-at-work), [Units in the way of lines](#units-in-the-way-of-lines), [Lines over existing roads and shores](#lines-over-existing-roads-and-shores), [Other builders' lines](#other-builders-lines), [Building sets](#building-sets), [Road/Bridge](#roadbridge), [Constructor roads, platforms and bridges](#constructor-roads-platforms-and-bridges), [Small mining station](#small-mining-station), [Fill and Empty](#fill-and-empty), [Fill on arrival](#fill-on-arrival), [Auto transfer](#auto-transfer), [Material for builders at work](#material-for-builders-at-work), [Transfer from connectors, upgrade costs and Max Material](#transfer-from-connectors-upgrade-costs-and-max-material), [Factory rally points](#factory-rally-points)
 - **[Units that work by themselves](#units-that-work-by-themselves)**: [Auto bulldozers](#auto-bulldozers), [Auto repair units](#auto-repair-units), [Auto supply trucks](#auto-supply-trucks), [Auto scouts](#auto-scouts), [Surveyor coverage](#surveyor-coverage), [Auto unit areas](#auto-unit-areas), [Auto units move at the start or the end of the turn](#auto-units-move-at-the-start-or-the-end-of-the-turn), [Auto units and enemy fire](#auto-units-and-enemy-fire)
 - **[Commanding units](#commanding-units)**: [Behavior panel](#behavior-panel), [Control groups](#control-groups), [Unit cycle buttons](#unit-cycle-buttons), [Follow](#follow), [Shift waypoints](#shift-waypoints), [Queued moves](#queued-moves), [Move units button](#move-units-button), [Turrets back on sentry](#turrets-back-on-sentry), [Stop button for turrets](#stop-button-for-turrets), [Sentry fire at buildings](#sentry-fire-at-buildings), [Fast computer turns](#fast-computer-turns)
 - **[Map markers and displays](#map-markers-and-displays)**: [Displays dialog](#displays-dialog), [Range circles for all units](#range-circles-for-all-units), [Mark buildings that are off and debris](#mark-buildings-that-are-off-and-debris), [Mark upgradable buildings and units, and idle builders](#mark-upgradable-buildings-and-units-and-idle-builders), [Units in enemy range blink](#units-in-enemy-range-blink), [Under attack marks](#under-attack-marks), [Wasted production markers](#wasted-production-markers), [Storage bars](#storage-bars), [Auto badge](#auto-badge), [Sentry badge](#sentry-badge), [Build countdown](#build-countdown), [Grid line emphasis](#grid-line-emphasis), [Overlay colors](#overlay-colors), [Clear survey numbers](#clear-survey-numbers), [Survey toggle key](#survey-toggle-key), [Remember display buttons](#remember-display-buttons)
 - **[Reports and warnings](#reports-and-warnings)**: [Turn overview](#turn-overview), [Economy report](#economy-report), [Message turns](#message-turns), [Message log filter](#message-log-filter), [Lead change messages](#lead-change-messages), [Warnings](#warnings), [End turn checklist](#end-turn-checklist), [Research details](#research-details), [Default research topic](#default-research-topic), [Points and Turns buttons](#points-and-turns-buttons)
-- **[Settings and keys](#settings-and-keys)**: [More Preferences](#more-preferences), [Controls dialog](#controls-dialog), [Keys dialog](#keys-dialog), [Key list](#key-list), [Mouse wheel in menus](#mouse-wheel-in-menus)
+- **[Settings and keys](#settings-and-keys)**: [More Preferences](#more-preferences), [Controls dialog](#controls-dialog), [Keys dialog](#keys-dialog), [Key list](#key-list), [Mouse wheel in menus](#mouse-wheel-in-menus), [Drag the map with the middle button](#drag-the-map-with-the-middle-button)
 - **[Computer players](#computer-players)**: [How computer players use the land and their gold](#how-computer-players-use-the-land-and-their-gold), [AI screen](#ai-screen), [AI economy](#ai-economy), [AI research](#ai-research), [AI settings for each computer player](#ai-settings-for-each-computer-player), [Level of each computer player (per-team AI difficulty)](#level-of-each-computer-player-per-team-ai-difficulty), [AI strategies in a running game](#ai-strategies-in-a-running-game)
 - **[Saving and bug reports](#saving-and-bug-reports)**: [Autosaves](#autosaves), [Safe saving](#safe-saving), [Safe AI turn save](#safe-ai-turn-save), [Remove lost units](#remove-lost-units), [Bug reports](#bug-reports), [Bug report viewer](#bug-report-viewer)
 
@@ -412,6 +412,16 @@ Done was clicked. The game remembers the last choice for each kind of builder se
 Buildings go to site selection as usual, small units are built in place, and the usual warning appears when there is not
 enough material. If nothing was built yet, or the type cannot be built any more, a message says so.
 
+### Clone a building
+
+With a constructor or an engineer selected and waiting for orders, point at one of your buildings and press the K key
+(the clone key, set in Keys): the builder gets the order for the same type at your usual speed, and you pick the site as
+usual. The usual speed is the default speed of the build menu when one is checked, else the speed the builder used last.
+It also works on roads, bridges and water platforms, and on a builder at work, for what it is building. The unit menu may
+be open over the building. A message says why when the builder cannot build that type, when there is no building of yours
+under the mouse, or when no free builder is selected. A build hotkey of your own on the same key goes first. The switch
+is `quick_clone_build` (Controls, Builders).
+
 ### Build hotkeys
 
 The build menu of an engineer or a constructor has a **Hotkey** button (above the Turns and Cost titles). Press it, pick
@@ -419,7 +429,7 @@ a building and its speed (Build x1, x2 or x4), then click Done, Path or Square: 
 the key instead. Press a letter, Alt with a letter, or a number key alone or with Shift, Alt or Ctrl (Ctrl works with 1
 to 7, the keys the game gets); a number key set this way builds instead of pressing a unit menu button or storing and
 recalling a control group; letters the game uses (F, G, the first letters of the unit menu
-buttons, the Fill, Empty and Repeat build keys) and Alt with F, L, P, S, Z, X, T or D are refused and the menu says so.
+buttons, the Fill, Empty, Repeat build and Clone keys) and Alt with F, L, P, S, Z, X, T or D are refused and the menu says so.
 Del takes the key of that build away, Esc ends. One key builds one choice (building, Done/Path/Square and speed); a key
 set again is moved to the new choice. Later, with an engineer or constructor selected and waiting for orders, the key
 starts that build as if it had been chosen in the menu: the site is placed as usual. Roads, bridges, water platforms and
@@ -439,6 +449,13 @@ builder has still limits the speed as before, and the speed picked in the menu i
 build key (C) repeats the speed of the last build and computer players are not affected. A training hall builds at the
 normal speed only. The checkboxes and the stored defaults can be turned off together in Controls
 (`build_rate_checkboxes`, 1 = on, 0 = off); the menus then work as in the original game.
+
+### Price of speed
+
+At the foot of the picture the build menus of builders and factories say what Build x2 and x4 save and cost against x1,
+for example "X4: turns -7, cost +36 (5.1 per turn)": seven turns less, 36 material more, which is 5.1 material for each
+turn saved. A speed that the item cannot be built at has no line, and neither has a training hall. The switch is
+`build_speed_price` (Controls, Builders).
 
 ### Exact cost transfer
 
@@ -473,7 +490,7 @@ line is done it steps out of the last building onto the first square of the next
 material from a complex next to it first when Auto transfer is on. While the engineer is selected its lines still to
 come are framed in green. Any order you give the engineer ends the chain, so does a blocked square or too little
 material (the engineer then stops as at the end of a line). Chains are kept in saves (extension `path_chains`). The switch
-`chained_paths` (Controls, Builder lines, on by default) turns it off; not in network games. Square builds are not
+`chained_paths` (Controls, Builders, on by default) turns it off; not in network games. Square builds are not
 chained.
 
 The line of a constructor series (Path of a constructor, see Constructor series) is chained the same way: Shift + click
@@ -484,7 +501,7 @@ the other as one series (kept in saves like any series).
 
 ### Constructor series
 
-With Constructor series (`constructor_series`, Controls, Builder lines; on by default, but it needs the rule Auto transfer
+With Constructor series (`constructor_series`, Controls, Builders; on by default, but it needs the rule Auto transfer
 to be on, so not in network games) the build menu of a constructor has the **Path** and **Square** buttons of the engineer
 for buildings and, with the rules above, road and platform blocks. After Path, the map shows the sites of the line, 2x2
 each, double frames that are green where the constructor can build and red where it cannot: the line runs from the
@@ -515,7 +532,7 @@ needs the switch of Chained Path builds (engineers) or of Constructor series (co
 
 A unit standing on a square of an engineer's line (Path) or on a site of a constructor series does not keep you from
 picking it (#244b), and the builder deals with it when it gets there. With Move own units aside (`line_move_own_units`,
-Controls, Builder lines, on by default) your own mobile units in the way that wait for orders or are on sentry step 1-2
+Controls, Builders, on by default) your own mobile units in the way that wait for orders or are on sentry step 1-2
 squares aside, onto a square that is not on the rest of the line or series, and the builder goes on once they have gone;
 builders, units with other orders and enemy units are never moved. When no unit can be moved, Units in the way
 (`line_units_in_way`, Skip by default) decides: Skip leaves that square or site out and goes on with the next one
@@ -560,6 +577,12 @@ chosen with Done, Path or Square is built in its recorded order: the first build
 others at their recorded places from it; a building whose site is blocked is skipped and the rest go on. Sets under
 way are kept in the save ("building_sets_active" in its extension block).
 
+With a set picked, the build menu draws its plan: the buildings with their numbers in the order of building, the first
+one, where the builder stands, in yellow, and the size of the whole set in squares. **Rotate** (or the R key) turns the
+set by 90 degrees and **Mirror** (or the M key) swaps left and right; press them as often as you like, then place the set
+as usual. The recorded set does not change. The switch `set_turn_mirror` (Controls, Builders) takes the plan and the
+buttons away.
+
 ### Road/Bridge
 
 The build menu of an engineer has a **Road/Bridge** entry, and with Constructor roads and Constructor bridges on, the
@@ -603,6 +626,16 @@ E key means Empty and no longer the enter button, which keeps its number key.
 The keys are `key_fill` and `key_empty` in the `PREFERENCES` section of `settings.json`, as the character code of an
 upper case letter (81 for Q and 69 for E), and are set in the Keys dialog, where a key can also be cleared (0).
 `quick_fill_empty` (1 by default) turns both keys and the two popup buttons off together.
+
+### Fill on arrival
+
+An engineer or constructor can fill itself whenever it stops next to a complex with material, as if you had pressed
+Fill. The **Auto** button in the menu of the unit switches it for that unit; switched on next to a complex, the unit fills
+itself at once. `fill_on_arrival` (Controls, Builders) says who does it: Chosen units (1, the default) are the ones you
+switched on, All builders (2) are all but the ones you switched off, and Off (0) removes the button. A unit that is only
+passing by, with more waypoints or a line, series or building set to go on with, does not fill, and a unit that already
+stood there when the game was started or loaded waits until it has moved. The choices are kept in the save
+("fill_on_arrival" in its extension block). Not in network games, and not for computer players.
 
 ### Auto transfer
 
@@ -1690,16 +1723,21 @@ start or the end of the turn, and Queued moves).
 | Unit actions | Default build speed | `build_rate_checkboxes` (1) | the checkboxes beside Build x1, x2 and x4 in the build menus, and the default speeds they set (`default_build_rate_builder`, `default_build_rate_factory`), see Default build speed |
 | Unit actions | Follow button | `follow_button` (1) | a Follow button in the popup menu of mobile units, see Follow (not in network games) |
 | Unit actions | Factory rally point | `factory_rally` (1) | a Rally button in the popup menu of your factories, and finished units that leave the factory by themselves and go to its rally point, see Factory rally points |
-| Builder lines | Chained Path builds | `chained_paths` (1) | Shift + click while picking the end of an engineer's Path or the line of a constructor series adds the line and starts the next at its end, see Chained Path builds |
-| Builder lines | Constructor series | `constructor_series` (1) | Path and Square buttons in the build menu of a constructor, for a line or a 4x4 block of buildings, see Constructor series (needs Auto transfer, so not in network games) |
-| Builder lines | Units in the way | `line_units_in_way` (0 Skip) | what an engineer on a line or a constructor series does at a square or site where a unit stands: Skip leaves it out, Wait waits for the unit to go, see Units in the way of lines |
-| Builder lines | Move own units aside | `line_move_own_units` (1) | your own waiting or sentry units in the way step 1-2 squares aside, clear of the rest of the line, see Units in the way of lines |
+| Builders | Chained Path builds | `chained_paths` (1) | Shift + click while picking the end of an engineer's Path or the line of a constructor series adds the line and starts the next at its end, see Chained Path builds |
+| Builders | Constructor series | `constructor_series` (1) | Path and Square buttons in the build menu of a constructor, for a line or a 4x4 block of buildings, see Constructor series (needs Auto transfer, so not in network games) |
+| Builders | Units in the way | `line_units_in_way` (0 Skip) | what an engineer on a line or a constructor series does at a square or site where a unit stands: Skip leaves it out, Wait waits for the unit to go, see Units in the way of lines |
+| Builders | Move own units aside | `line_move_own_units` (1) | your own waiting or sentry units in the way step 1-2 squares aside, clear of the rest of the line, see Units in the way of lines |
+| Builders | Clone building | `quick_clone_build` (1) | the key that builds the type of the building under the mouse again, see Clone a building |
+| Builders | Price of speed | `build_speed_price` (1) | the lines in the build menus that say what x2 and x4 save and cost against x1, see Price of speed |
+| Builders | Rotate building sets | `set_turn_mirror` (1) | the plan of the picked building set with its Rotate and Mirror buttons and keys, see Building sets |
+| Builders | Fill on arrival | `fill_on_arrival` (1 Chosen units) | builders that stop next to a storage fill themselves: Off (0), Chosen units (1) or All builders (2), see Fill on arrival (not in network games) |
 | Panel buttons | Unit cycle buttons | `cycle_buttons` (1) | the three buttons next to the unit picture that select the units of a kind one after the other, see Unit cycle buttons |
 | Panel buttons | Tasks button | `end_turn_checklist` (1) | the drop-down button left of End Turn that lists what is unfinished, see End turn checklist |
 | Panel buttons | Move units button | `move_units_button` (1) | the Move button that makes units with a move to finish move now, see Move units button |
 | Panel buttons | Watch and Fast buttons | `ai_turn_buttons` (1) | the Watch and Fast buttons left of Move that switch Watch computer turns and Fast computer turns, also during a computer turn, see Fast computer turns (not in network games) |
 | Panel buttons | Behavior button | `behavior_button` (1) | the Behavior button that sets the mode new units of each type start in, see Behavior panel (not in network games) |
 | Panel buttons | Wheel scrolls lists | `wheel_scrolls_lists` (1) | the mouse wheel scrolls the lists, texts and pages of the menus, see Mouse wheel in menus |
+| Panel buttons | Drag the map | `map_middle_drag` (1) | hold the middle mouse button (the wheel) over the map and move the mouse to move the map, see Drag the map with the middle button |
 | Panel buttons | Random map button | `random_map_button` (1) | the Generate button of the Custom Maps screen, see Random maps |
 | Panel buttons | Map editor buttons | `map_editor_button` (1) | the Edit and Open buttons of the Custom Maps screen (and the click on the preview), see Editing maps |
 | Panel buttons | Loadouts button | `ai_loadout_button` (1) | the Loadouts button of the Choose Player screen, see Loadouts |
@@ -1727,6 +1765,7 @@ The Keys... button opens every key that can be changed, on two pages.
 | Actions | Fill key | `key_fill` | Q | the key of Fill, 0 = no key, the popup button stays |
 | Actions | Empty key | `key_empty` | E | the key of Empty, 0 = no key, the popup button stays |
 | Actions | Repeat build key | `key_repeat_build` | C | the key of Repeat build, 0 = no key |
+| Actions | Clone key | `key_clone_build` | K | the key of Clone building, 0 = no key, see Clone a building |
 | Actions | Ignore unit key | `key_ignore` | I | marks the selected unit or building as ignored, see Unit cycle buttons |
 | Actions | Store group | `hotkey_group_store` | Ctrl | the key held with a digit 1 to 9 to store the selection as a control group, None switches storing off, see Control groups |
 | Actions | Select group | `hotkey_group_select` | Alt | the key held with a digit 1 to 9 to select a control group, None switches it off |
@@ -1749,7 +1788,7 @@ The keys of the Actions page show a letter, except the two group keys, which sho
 old one. The keys are letters and digits (the settings hold the character code of the upper case letter, 81 for Q); the
 quick keys must differ from each other and cannot be a key the game already uses: F and G on the map, the digits and the
 first letters of the popup buttons (such as A, B, D, L, M, P, R, S, U and X in English), which work while a unit is
-selected. The default keys Q, E and C are always allowed. A key row is dimmed while its switch in Controls is off. The
+selected. The default keys Q, E, C and K are always allowed. A key row is dimmed while its switch in Controls is off. The
 keys of the Displays page and the colors of their circles are described under Range circles for all units.
 
 ### Key list
@@ -1782,6 +1821,11 @@ down arrow (or less), and one notch is one click on that arrow:
 
 Switched off, the wheel does nothing in the menus, as in the original game. The wheel zoom of the map does not change,
 and a turn of the wheel in a menu never zooms the map after the menu closes.
+
+### Drag the map with the middle button
+
+Hold the middle mouse button (press the wheel) over the map and move the mouse: the map goes along, at every zoom, until
+you let go. The selected unit stays selected. The switch is `map_middle_drag` (Controls, Panel buttons).
 
 ## Computer players
 

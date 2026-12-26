@@ -46,6 +46,7 @@
 #include "economyreport.hpp"
 #include "elimination.hpp"
 #include "factoryrally.hpp"
+#include "fillarrival.hpp"
 #include "fileteams.hpp"
 #include "game_manager.hpp"
 #include "gamerecord.hpp"
@@ -700,6 +701,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         SentryFire_Clear();
         IgnoredUnits_Clear();
         AutoTransfer_Clear();
+        FillOnArrival_Clear();
         ConstructorSeries_Clear();
         PathChain_Clear();
         LineUnits_Clear();
@@ -867,6 +869,13 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
             AutoTransfer_Clear();
         }
 
+        if (extensions.contains("fill_on_arrival")) {
+            FillOnArrival_LoadState(extensions["fill_on_arrival"].dump());
+
+        } else {
+            FillOnArrival_Clear();
+        }
+
         if (extensions.contains("path_chains")) {
             (void)PathChain_LoadState(extensions["path_chains"].dump());
         }
@@ -981,6 +990,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         SentryFire_Clear();
         IgnoredUnits_Clear();
         AutoTransfer_Clear();
+        FillOnArrival_Clear();
         ConstructorSeries_Clear();
         PathChain_Clear();
         LineUnits_Clear();
@@ -1412,6 +1422,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["control_groups"] = nlohmann::json::parse(ControlGroups_SaveState());
             extensions["factory_rally"] = nlohmann::json::parse(FactoryRally_SaveState());
             extensions["auto_transfer"] = nlohmann::json::parse(AutoTransfer_SaveState());
+            extensions["fill_on_arrival"] = nlohmann::json::parse(FillOnArrival_SaveState());
             extensions["constructor_series"] = nlohmann::json::parse(ConstructorSeries_SaveState());
             extensions["path_chains"] = nlohmann::json::parse(PathChain_SaveState());
             extensions["auto_road_bridge"] = nlohmann::json::parse(AutoRoadBridge_SaveState());

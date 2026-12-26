@@ -45,6 +45,7 @@
 #include "drawmap.hpp"
 #include "enums.hpp"
 #include "factoryrally.hpp"
+#include "fillarrival.hpp"
 #include "game_manager.hpp"
 #include "gamerecord.hpp"
 #include "gfx.hpp"
@@ -100,6 +101,7 @@ static void UnitsManager_Popup_OnClick_Remove(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_Stop(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_Transfer(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_Fill(ButtonID bid, UnitInfo* unit);
+static void UnitsManager_Popup_OnClick_FillOnArrival(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_Empty(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_Manual(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_InitCommons(UnitInfo* unit, struct PopupButtons* buttons);
@@ -659,6 +661,13 @@ bool UnitsManager_IsPopupShortcutKey(int32_t key) {
 bool UnitsManager_Popup_ShowHint(UnitInfo* unit, const struct PopupButtons* buttons, int32_t button_index) {
     bool result = false;
 
+    if (button_index >= 0 && button_index < buttons->popup_count &&
+        buttons->r_func[button_index] == reinterpret_cast<ButtonFunc>(&UnitsManager_Popup_OnClick_FillOnArrival)) {
+        MessageManager_DrawMessage(_(df77), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+
+        return true;
+    }
+
     if (ResourceManager_GetSettings()->GetNumericValue("upgrade_cost_hints") && button_index >= 0 &&
         button_index < buttons->popup_count && unit->GetComplex()) {
         const bool is_upgrade =
@@ -730,6 +739,19 @@ void UnitsManager_Popup_OnClick_Transfer(ButtonID bid, UnitInfo* unit) {
 }
 
 void UnitsManager_Popup_OnClick_Fill(ButtonID bid, UnitInfo* unit) { GameManager_FillEmpty(unit, true); }
+
+void UnitsManager_Popup_OnClick_FillOnArrival(ButtonID bid, UnitInfo* unit) {
+    char name[100];
+    char text[200];
+
+    GameManager_DeinitPopupButtons(true);
+    FillOnArrival_Toggle(unit);
+
+    unit->GetDisplayName(name, sizeof(name));
+    SDL_snprintf(text, sizeof(text), FillOnArrival_IsOn(unit) ? _(df75) : _(df76), name);
+
+    MessageManager_DrawMessage(text, MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+}
 
 void UnitsManager_Popup_OnClick_Empty(ButtonID bid, UnitInfo* unit) { GameManager_FillEmpty(unit, false); }
 
@@ -826,6 +848,14 @@ void UnitsManager_Popup_InitCommons(UnitInfo* unit, struct PopupButtons* buttons
         buttons->popup_count + 2 <= UNITINFO_MAX_POPUP_BUTTON_COUNT && GameManager_CanFillEmpty(unit)) {
         UnitsManager_RegisterButton(buttons, false, _(d77d), '2', &UnitsManager_Popup_OnClick_Fill);
         UnitsManager_RegisterButton(buttons, false, _(d77e), '4', &UnitsManager_Popup_OnClick_Empty);
+    }
+
+    /* item 333: the Auto button of the builders fills them when they stop next to a storage, '6' is free in their
+     * popups
+     */
+    if (buttons->popup_count < UNITINFO_MAX_POPUP_BUTTON_COUNT && FillOnArrival_IsAvailable(unit)) {
+        UnitsManager_RegisterButton(buttons, FillOnArrival_IsOn(unit), _(0286), '6',
+                                    &UnitsManager_Popup_OnClick_FillOnArrival);
     }
 
     /* item 76: the Auto button of scouts, AWACs and fast boats of a human player, '1' is free in their popups */

@@ -112,6 +112,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/footprint.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/builderseries.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/autotransfer.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/fillarrival.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/constructorblocks.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/constructorseries.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/pathchain.cpp
@@ -289,6 +290,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/bugreportfolder.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/bugreportmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/buildingsets.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/buildingsetlayout.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/waypoints.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/transportmatch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/morepreferencesmenu.cpp

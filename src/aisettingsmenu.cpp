@@ -1260,6 +1260,7 @@ const char* SettingsText(uint32_t key) { return ResourceManager_GetLanguageEntry
 constexpr uint32_t SettingsNames_Grid[] = {SETTINGS_TEXT(d76f), SETTINGS_TEXT(d770), SETTINGS_TEXT(d771)};
 constexpr uint32_t SettingsNames_MoveTime[] = {SETTINGS_TEXT(de1f), SETTINGS_TEXT(de20)};
 /* item 244b: what a builder does at a square of its line that a unit stands on */
+constexpr uint32_t SettingsNames_FillOnArrival[] = {SETTINGS_TEXT(df8a), SETTINGS_TEXT(df8b), SETTINGS_TEXT(df8c)};
 constexpr uint32_t SettingsNames_LineUnits[] = {SETTINGS_TEXT(e274), SETTINGS_TEXT(e275)};
 constexpr uint32_t SettingsNames_Mining[] = {SETTINGS_TEXT(ddcf), SETTINGS_TEXT(ddd0), SETTINGS_TEXT(ddd1),
                                              SETTINGS_TEXT(ddd2)};
@@ -2031,13 +2032,18 @@ std::vector<SettingsPage> ControlsModel_MakePages() {
           SettingsRow_Switch("build_exact_transfer", 1, SETTINGS_TEXT(df27), SETTINGS_TEXT(df28)),
           SettingsRow_Switch("follow_button", 1, SETTINGS_TEXT(ddf2), SETTINGS_TEXT(ddf3)),
           SettingsRow_Switch("factory_rally", 1, SETTINGS_TEXT(de87), SETTINGS_TEXT(de88))}},
-        /* the lines and series of the builders, split off Unit actions (item 244b) */
+        /* the lines and series of the builders, split off Unit actions (item 244b), and other builder rows */
         {SETTINGS_TEXT(e271),
          {SettingsRow_Switch("chained_paths", 1, SETTINGS_TEXT(df3a), SETTINGS_TEXT(df3b)),
           SettingsRow_Switch("constructor_series", 1, SETTINGS_TEXT(debb), SETTINGS_TEXT(debc)),
           SettingsRow_Choice("line_units_in_way", 0, SETTINGS_TEXT(e272), SETTINGS_TEXT(e273), SettingsNames_LineUnits,
                              2),
-          SettingsRow_Switch("line_move_own_units", 1, SETTINGS_TEXT(e276), SETTINGS_TEXT(e277))}},
+          SettingsRow_Switch("line_move_own_units", 1, SETTINGS_TEXT(e276), SETTINGS_TEXT(e277)),
+          SettingsRow_Switch("quick_clone_build", 1, SETTINGS_TEXT(df7c), SETTINGS_TEXT(df7d)),
+          SettingsRow_Switch("build_speed_price", 1, SETTINGS_TEXT(df80), SETTINGS_TEXT(df81)),
+          SettingsRow_Switch("set_turn_mirror", 1, SETTINGS_TEXT(df82), SETTINGS_TEXT(df83)),
+          SettingsRow_Choice("fill_on_arrival", 1, SETTINGS_TEXT(df84), SETTINGS_TEXT(df85),
+                             SettingsNames_FillOnArrival, 3)}},
         {SETTINGS_TEXT(de04),
          {SettingsRow_Switch("cycle_buttons", 1, SETTINGS_TEXT(dd8a), SETTINGS_TEXT(dd8b)),
           SettingsRow_Switch("end_turn_checklist", 1, SETTINGS_TEXT(de14), SETTINGS_TEXT(dda1)),
@@ -2045,6 +2051,7 @@ std::vector<SettingsPage> ControlsModel_MakePages() {
           SettingsRow_Switch("ai_turn_buttons", 1, SETTINGS_TEXT(df33), SETTINGS_TEXT(df34)),
           SettingsRow_Switch("behavior_button", 1, SETTINGS_TEXT(df3d), SETTINGS_TEXT(df3e)),
           SettingsRow_Switch("wheel_scrolls_lists", 1, SETTINGS_TEXT(de40), SETTINGS_TEXT(de41)),
+          SettingsRow_Switch("map_middle_drag", 1, SETTINGS_TEXT(df86), SETTINGS_TEXT(df87)),
           SettingsRow_Switch("random_map_button", 1, SETTINGS_TEXT(de7e), SETTINGS_TEXT(de7f)),
           SettingsRow_Switch("map_editor_button", 1, SETTINGS_TEXT(de80), SETTINGS_TEXT(de81)),
           SettingsRow_Switch("ai_loadout_button", 1, SETTINGS_TEXT(de82), SETTINGS_TEXT(de83)),
@@ -2081,6 +2088,7 @@ std::vector<SettingsPage> KeysModel_MakePages() {
              {SettingsRow_Key("key_fill", 'Q', SETTINGS_TEXT(d834), SETTINGS_TEXT(d835), "quick_fill_empty"),
               SettingsRow_Key("key_empty", 'E', SETTINGS_TEXT(d836), SETTINGS_TEXT(d837), "quick_fill_empty"),
               SettingsRow_Key("key_repeat_build", 'C', SETTINGS_TEXT(d83a), SETTINGS_TEXT(d83b), "quick_repeat_build"),
+              SettingsRow_Key("key_clone_build", 'K', SETTINGS_TEXT(df7e), SETTINGS_TEXT(df7f), "quick_clone_build"),
               SettingsRow_Key("key_ignore", 'I', SETTINGS_TEXT(e26a), SETTINGS_TEXT(e26b)),
               SettingsRow_Scancode("hotkey_group_store", SDL_SCANCODE_LCTRL, SETTINGS_TEXT(de5a), SETTINGS_TEXT(de5c)),
               SettingsRow_Scancode("hotkey_group_select", SDL_SCANCODE_LALT, SETTINGS_TEXT(de5b), SETTINGS_TEXT(de5d)),

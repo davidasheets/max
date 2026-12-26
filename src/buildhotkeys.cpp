@@ -242,7 +242,7 @@ std::string BuildHotkeys_CheckKey(int32_t key) {
 
         if (!GameManager_IsQuickKeyAvailable(key) || is_quick_key("key_fill", "quick_fill_empty") ||
             is_quick_key("key_empty", "quick_fill_empty") || is_quick_key("key_repeat_build", "quick_repeat_build") ||
-            is_quick_key("key_ignore", "key_ignore")) {
+            is_quick_key("key_ignore", "key_ignore") || is_quick_key("key_clone_build", "quick_clone_build")) {
             return text;
         }
 

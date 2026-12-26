@@ -343,6 +343,8 @@ enum MapViewUpdateType : uint8_t {
     MAP_VIEW_CENTER,
     MAP_VIEW_SCROLL,
     MAP_VIEW_REFRESH,
+    /* the view moves by map pixels, the middle button drags it (item 362) */
+    MAP_VIEW_DRAG,
 };
 
 enum InfoMapType : uint8_t {

@@ -57,6 +57,8 @@ add_executable(
     ../src/controlgroups.cpp
     rallypoints.cpp
     ../src/rallypoints.cpp
+    buildingsetlayout.cpp
+    ../src/buildingsetlayout.cpp
     factorystate.cpp
     ../src/factorystate.cpp
     researchcost.cpp

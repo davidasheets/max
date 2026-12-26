@@ -16122,12 +16122,12 @@
 			"ru-RU": "Маленькая буква внизу слева у ваших юнитов и турелей в дозоре: U по юнитам, B по зданиям, S по обоим."
 		},
 		"e271": {
-			"en-US": "Builder lines",
-			"fr-FR": "Lignes des bâtisseurs",
-			"de-DE": "Bau-Linien",
-			"it-IT": "Linee dei costruttori",
-			"es-ES": "Líneas de constructores",
-			"ru-RU": "Линии строителей"
+			"en-US": "Builders",
+			"fr-FR": "Constructeurs",
+			"de-DE": "Bau-Einheiten",
+			"it-IT": "Costruttori",
+			"es-ES": "Constructores",
+			"ru-RU": "Строители"
 		},
 		"e272": {
 			"en-US": "Units in the way",
@@ -16864,6 +16864,198 @@
 			"it-IT": "Vista strategica",
 			"es-ES": "Vista estratégica",
 			"ru-RU": "Карта символами"
+		},
+		"df73": {
+			"en-US": "Select an engineer or constructor that is free first.",
+			"fr-FR": "Sélectionnez d'abord un engin du génie ou un constructeur libre.",
+			"de-DE": "Wählen Sie zuerst einen freien Pionier oder Konstrukteur.",
+			"it-IT": "Seleziona prima un ingegnere o un costruttore libero.",
+			"es-ES": "Primero seleccione un ingeniero o constructor libre.",
+			"ru-RU": "Сначала выберите свободного инженера или строителя."
+		},
+		"df74": {
+			"en-US": "Point at one of your buildings, its type is built again.",
+			"fr-FR": "Pointez un de vos bâtiments, son type sera construit de nouveau.",
+			"de-DE": "Zeigen Sie auf eines Ihrer Gebäude, sein Typ wird noch einmal gebaut.",
+			"it-IT": "Punta un tuo edificio, il suo tipo viene costruito di nuovo.",
+			"es-ES": "Señale uno de sus edificios, su tipo se construye otra vez.",
+			"ru-RU": "Наведите указатель на свое здание, такое же будет построено."
+		},
+		"df75": {
+			"en-US": "%s fills itself when it stops next to a storage.",
+			"fr-FR": "%s se remplit en s'arrêtant à côté d'un stockage.",
+			"de-DE": "%s füllt sich, wenn er neben einem Speicher hält.",
+			"it-IT": "%s si riempie quando si ferma accanto a un deposito.",
+			"es-ES": "%s se llena al detenerse junto a un almacén.",
+			"ru-RU": "%s заполняется, когда останавливается у хранилища."
+		},
+		"df76": {
+			"en-US": "%s does not fill itself.",
+			"fr-FR": "%s ne se remplit pas tout seul.",
+			"de-DE": "%s füllt sich nicht selbst.",
+			"it-IT": "%s non si riempie da solo.",
+			"es-ES": "%s no se llena solo.",
+			"ru-RU": "%s не заполняется сам."
+		},
+		"df77": {
+			"en-US": "Auto: the unit fills itself when it stops next to a storage with material.",
+			"fr-FR": "Auto : l'unité se remplit en s'arrêtant à côté d'un stockage qui a du matériel.",
+			"de-DE": "Auto: Die Einheit füllt sich, wenn sie neben einem Speicher mit Material hält.",
+			"it-IT": "Auto: l'unità si riempie quando si ferma accanto a un deposito con materiale.",
+			"es-ES": "Auto: la unidad se llena al detenerse junto a un almacén con material.",
+			"ru-RU": "Auto: юнит заполняется, когда останавливается у хранилища с материалом."
+		},
+		"df79": {
+			"en-US": "X%d: turns -%d, cost +%d (%d.%d per turn)",
+			"fr-FR": "X%d : tours -%d, coût +%d (%d.%d par tour)",
+			"de-DE": "X%d: Runden -%d, Preis +%d (%d.%d je Runde)",
+			"it-IT": "X%d: turni -%d, costo +%d (%d.%d a turno)",
+			"es-ES": "X%d: turnos -%d, coste +%d (%d.%d por turno)",
+			"ru-RU": "X%d: ходы -%d, цена +%d (%d.%d за ход)"
+		},
+		"df7a": {
+			"en-US": "Rotate",
+			"fr-FR": "Tourner",
+			"de-DE": "Drehen",
+			"it-IT": "Ruota",
+			"es-ES": "Girar",
+			"ru-RU": "Поворот"
+		},
+		"df7b": {
+			"en-US": "Mirror",
+			"fr-FR": "Miroir",
+			"de-DE": "Spiegeln",
+			"it-IT": "Specchia",
+			"es-ES": "Espejo",
+			"ru-RU": "Зеркало"
+		},
+		"df7c": {
+			"en-US": "Clone building",
+			"fr-FR": "Cloner un bâtiment",
+			"de-DE": "Gebäude klonen",
+			"it-IT": "Clona edificio",
+			"es-ES": "Clonar edificio",
+			"ru-RU": "Копия здания"
+		},
+		"df7d": {
+			"en-US": "Yes: with an engineer or constructor selected, point at one of your buildings and press the clone key: the unit gets the order for the same type at your usual speed. If it cannot build that type, a message says so. No: the key does nothing.",
+			"fr-FR": "Oui : avec un engin du génie ou un constructeur sélectionné, pointez un de vos bâtiments et appuyez sur la touche de clonage : l'unité reçoit l'ordre de construire le même type à votre vitesse habituelle. Si elle ne peut pas le construire, un message le dit. Non : la touche ne fait rien.",
+			"de-DE": "Ja: Zeigen Sie bei gewähltem Pionier oder Konstrukteur auf eines Ihrer Gebäude und drücken Sie die Klontaste: Die Einheit erhält den Auftrag für denselben Typ in Ihrer üblichen Geschwindigkeit. Kann sie ihn nicht bauen, sagt es eine Meldung. Nein: Die Taste tut nichts.",
+			"it-IT": "Sì: con un ingegnere o un costruttore selezionato, punta un tuo edificio e premi il tasto di clonazione: l'unità riceve l'ordine per lo stesso tipo alla tua velocità abituale. Se non può costruirlo, un messaggio lo dice. No: il tasto non fa nulla.",
+			"es-ES": "Sí: con un ingeniero o constructor seleccionado, señale uno de sus edificios y pulse la tecla de clonar: la unidad recibe la orden para el mismo tipo a su velocidad habitual. Si no puede construirlo, un mensaje lo dice. No: la tecla no hace nada.",
+			"ru-RU": "Да: выберите инженера или строителя, наведите указатель на свое здание и нажмите клавишу копии: юнит получит заказ на такое же здание с обычной скоростью. Если он не может его строить, появится сообщение. Нет: клавиша ничего не делает."
+		},
+		"df7e": {
+			"en-US": "Clone key",
+			"fr-FR": "Touche de clonage",
+			"de-DE": "Klontaste",
+			"it-IT": "Tasto clona",
+			"es-ES": "Tecla de clonar",
+			"ru-RU": "Клавиша копии"
+		},
+		"df7f": {
+			"en-US": "The key that builds the type of the building under the mouse again. Click the field to change it.",
+			"fr-FR": "La touche qui construit de nouveau le type du bâtiment sous la souris. Cliquez sur le champ pour la changer.",
+			"de-DE": "Die Taste, die den Typ des Gebäudes unter der Maus noch einmal baut. Klicken Sie auf das Feld, um sie zu ändern.",
+			"it-IT": "Il tasto che costruisce di nuovo il tipo dell'edificio sotto il mouse. Clicca sul campo per cambiarlo.",
+			"es-ES": "La tecla que construye otra vez el tipo del edificio bajo el ratón. Haga clic en el campo para cambiarla.",
+			"ru-RU": "Клавиша, которая строит такое же здание, как под мышью. Нажмите на поле, чтобы изменить ее."
+		},
+		"df80": {
+			"en-US": "Price of speed",
+			"fr-FR": "Prix de la vitesse",
+			"de-DE": "Preis des Tempos",
+			"it-IT": "Prezzo della velocità",
+			"es-ES": "Precio de la velocidad",
+			"ru-RU": "Цена скорости"
+		},
+		"df81": {
+			"en-US": "Yes: the build menu says under the picture what Build X2 and X4 save and cost against X1: the turns, the extra material and the material per turn saved. No: only the turns and costs of the three speeds.",
+			"fr-FR": "Oui : le menu de construction indique au bas de l'image ce que Constr. X2 et X4 gagnent et coûtent par rapport à X1 : les tours, le matériel en plus et le matériel par tour gagné. Non : seulement les tours et les coûts des trois vitesses.",
+			"de-DE": "Ja: Das Baumenü nennt unten im Bild, was Bauen X2 und X4 gegenüber X1 sparen und kosten: die Runden, das zusätzliche Material und das Material je gesparter Runde. Nein: nur die Runden und Kosten der drei Geschwindigkeiten.",
+			"it-IT": "Sì: il menu di costruzione indica in fondo all'immagine che cosa X2 e X4 risparmiano e costano rispetto a X1: i turni, il materiale in più e il materiale per turno risparmiato. No: solo i turni e i costi delle tre velocità.",
+			"es-ES": "Sí: el menú de construcción indica al pie de la imagen lo que X2 y X4 ahorran y cuestan frente a X1: los turnos, el material de más y el material por turno ahorrado. No: solo los turnos y costes de las tres velocidades.",
+			"ru-RU": "Да: меню строительства внизу картинки показывает, что дают и сколько стоят X2 и X4 по сравнению с X1: ходы, лишний материал и материал за каждый выигранный ход. Нет: только ходы и цены трех скоростей."
+		},
+		"df82": {
+			"en-US": "Rotate building sets",
+			"fr-FR": "Tourner les plans",
+			"de-DE": "Gebäude-Sets drehen",
+			"it-IT": "Ruota set edifici",
+			"es-ES": "Girar sets de edificios",
+			"ru-RU": "Поворот наборов"
+		},
+		"df83": {
+			"en-US": "Yes: with Sets on, the build menu shows the plan of the picked building set with the order of its buildings. Rotate (key R) turns it by 90 degrees, Mirror (key M) swaps left and right. The builder stands on the yellow building. No: a set is placed as it was recorded.",
+			"fr-FR": "Oui : avec Sets activé, le menu de construction montre le plan du set choisi avec l'ordre de ses bâtiments. Tourner (touche R) le tourne de 90 degrés, Miroir (touche M) échange la gauche et la droite. Le constructeur est sur le bâtiment jaune. Non : un set est placé comme il a été enregistré.",
+			"de-DE": "Ja: Bei eingeschalteten Sets zeigt das Baumenü den Plan des gewählten Gebäude-Sets mit der Reihenfolge der Gebäude. Drehen (Taste R) dreht ihn um 90 Grad, Spiegeln (Taste M) vertauscht links und rechts. Die Einheit steht auf dem gelben Gebäude. Nein: Ein Set wird so gebaut, wie es aufgenommen wurde.",
+			"it-IT": "Sì: con Sets attivo, il menu di costruzione mostra la pianta del set scelto con l'ordine degli edifici. Ruota (tasto R) lo gira di 90 gradi, Specchia (tasto M) scambia sinistra e destra. L'unità sta sull'edificio giallo. No: un set viene posto come è stato registrato.",
+			"es-ES": "Sí: con Sets activado, el menú de construcción muestra el plano del set elegido con el orden de sus edificios. Girar (tecla R) lo gira 90 grados, Espejo (tecla M) cambia izquierda y derecha. La unidad está en el edificio amarillo. No: un set se coloca como se grabó.",
+			"ru-RU": "Да: при включенных наборах меню строительства показывает план выбранного набора с порядком зданий. Поворот (клавиша R) поворачивает его на 90 градусов, Зеркало (клавиша M) меняет левую и правую стороны. Юнит стоит на желтом здании. Нет: набор строится так, как был записан."
+		},
+		"df84": {
+			"en-US": "Fill on arrival",
+			"fr-FR": "Remplir à l'arrivée",
+			"de-DE": "Füllen bei Ankunft",
+			"it-IT": "Riempi all'arrivo",
+			"es-ES": "Llenar al llegar",
+			"ru-RU": "Заправка на месте"
+		},
+		"df85": {
+			"en-US": "An engineer or constructor that stops next to a storage with material fills itself. Off: never. Chosen units: the ones you switch on with the Auto button of the unit menu. All builders: all but the ones you switch off with that button. Not in network games.",
+			"fr-FR": "Un engin du génie ou un constructeur qui s'arrête à côté d'un stockage qui a du matériel se remplit. Arrêt : jamais. Unités choisies : celles que vous activez avec le bouton Auto du menu de l'unité. Tous : tous sauf ceux que vous désactivez avec ce bouton. Pas dans les parties en réseau.",
+			"de-DE": "Ein Pionier oder Konstrukteur, der neben einem Speicher mit Material hält, füllt sich. Aus: nie. Gewählte: die, bei denen Sie es mit dem Auto-Knopf des Einheitenmenüs einschalten. Alle: alle außer denen, bei denen Sie es mit diesem Knopf ausschalten. Nicht in Netzwerkspielen.",
+			"it-IT": "Un ingegnere o un costruttore che si ferma accanto a un deposito con materiale si riempie. Spento: mai. Unità scelte: quelle che attivi con il pulsante Auto del menu dell'unità. Tutti: tutti tranne quelli che disattivi con quel pulsante. Non nelle partite in rete.",
+			"es-ES": "Un ingeniero o constructor que se detiene junto a un almacén con material se llena. No: nunca. Elegidas: las que usted activa con el botón Auto del menú de la unidad. Todos: todos menos los que usted desactiva con ese botón. No en partidas en red.",
+			"ru-RU": "Инженер или строитель, который остановился у хранилища с материалом, заполняется. Выкл: никогда. Выбранные: те, у кого вы включили это кнопкой Auto в меню юнита. Все: все, кроме тех, у кого вы выключили это той же кнопкой. Не в сетевых играх."
+		},
+		"df86": {
+			"en-US": "Drag the map",
+			"fr-FR": "Tirer la carte",
+			"de-DE": "Karte ziehen",
+			"it-IT": "Trascina la mappa",
+			"es-ES": "Arrastrar el mapa",
+			"ru-RU": "Тянуть карту"
+		},
+		"df87": {
+			"en-US": "Yes: hold the middle mouse button (the wheel) over the map and move the mouse, the map goes along. No: the middle button does nothing, as in the original game.",
+			"fr-FR": "Oui : maintenez le bouton central de la souris (la molette) sur la carte et bougez la souris, la carte suit. Non : le bouton central ne fait rien, comme dans le jeu original.",
+			"de-DE": "Ja: Halten Sie die mittlere Maustaste (das Rad) auf der Karte gedrückt und bewegen Sie die Maus, die Karte geht mit. Nein: Die mittlere Taste tut nichts, wie im Originalspiel.",
+			"it-IT": "Sì: tieni premuto il pulsante centrale del mouse (la rotella) sulla mappa e muovi il mouse, la mappa lo segue. No: il pulsante centrale non fa nulla, come nel gioco originale.",
+			"es-ES": "Sí: mantenga pulsado el botón central del ratón (la rueda) sobre el mapa y mueva el ratón, el mapa lo sigue. No: el botón central no hace nada, como en el juego original.",
+			"ru-RU": "Да: держите среднюю кнопку мыши (колесо) на карте и двигайте мышь, карта движется следом. Нет: средняя кнопка ничего не делает, как в оригинальной игре."
+		},
+		"df88": {
+			"en-US": "Middle mouse button",
+			"fr-FR": "Bouton central",
+			"de-DE": "Mittlere Maustaste",
+			"it-IT": "Pulsante centrale",
+			"es-ES": "Botón central",
+			"ru-RU": "Средняя кнопка"
+		},
+		"df8a": {
+			"en-US": "Off",
+			"fr-FR": "Arrêt",
+			"de-DE": "Aus",
+			"it-IT": "Spento",
+			"es-ES": "No",
+			"ru-RU": "Выкл"
+		},
+		"df8b": {
+			"en-US": "Chosen units",
+			"fr-FR": "Unités choisies",
+			"de-DE": "Gewählte",
+			"it-IT": "Unità scelte",
+			"es-ES": "Elegidas",
+			"ru-RU": "Выбранные"
+		},
+		"df8c": {
+			"en-US": "All builders",
+			"fr-FR": "Tous",
+			"de-DE": "Alle",
+			"it-IT": "Tutti",
+			"es-ES": "Todos",
+			"ru-RU": "Все"
 		},
 		"df72": {
 			"en-US": "Zoomed far out, units are symbols: square = building, cross = turret, diamond = armed, ring = builder, arrow = aircraft, number = units close together.",

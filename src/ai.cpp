@@ -52,6 +52,7 @@
 #include "economyreport.hpp"
 #include "elimination.hpp"
 #include "factoryrally.hpp"
+#include "fillarrival.hpp"
 #include "gamerecord.hpp"
 #include "game_manager.hpp"
 #include "hash.hpp"
@@ -542,6 +543,7 @@ void Ai_Init() {
     IgnoredUnits_Clear();
     AiRescout_Init();
     AutoTransfer_Clear();
+    FillOnArrival_Clear();
     ConstructorSeries_Clear();
     LineUnits_Clear();
     AutoRoadBridge_Clear();
