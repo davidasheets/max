@@ -92,7 +92,10 @@ jobs:
       -  name: Cache dependencies
          uses: actions/cache@v6
          with:
-            path: dependencies
+            # Only the downloads: a cache of an older dependencies.md5 would replace the one of the checkout.
+            path: |
+               dependencies/*.tar.gz
+               dependencies/*.tgz
             key: ${{ runner.os }}-dependencies-${{ hashFiles('dependencies/dependencies.md5') }}
             restore-keys: |
                ${{ runner.os }}-dependencies-
@@ -177,7 +180,10 @@ jobs:
       -  name: Cache dependencies
          uses: actions/cache@v6
          with:
-            path: dependencies
+            # Only the downloads: a cache of an older dependencies.md5 would replace the one of the checkout.
+            path: |
+               dependencies/*.tar.gz
+               dependencies/*.tgz
             key: ${{ runner.os }}-dependencies-${{ hashFiles('dependencies/dependencies.md5') }}
             restore-keys: |
                ${{ runner.os }}-dependencies-
