@@ -174,7 +174,7 @@ enum AutoplaySwitch : int32_t {
      */
     AUTOPLAY_SWITCH_AUTO_PICKS,
     /* item 310: gold and research into range once the team is outranged, a sum of AiRangeRacePart (airangerace.hpp),
-     * 0 = off (default)
+     * 31 = all but the whole gold (default for Builder), 0 = off (default for the others)
      */
     AUTOPLAY_SWITCH_RANGE_RACE,
     AUTOPLAY_SWITCH_COUNT

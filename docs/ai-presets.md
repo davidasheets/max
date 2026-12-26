@@ -27,6 +27,9 @@ base, and turrets first as soon as enemies come near.
 Since AI version 59 both also race for points (`docs/plans/ai-points-race.md`): in games with a turn limit or a score limit they
 build the eco-spheres they need as soon as a rival is heading for more points.
 
+Since AI version 61 Builder has the range race (`docs/plans/ai-range.md`): while it knows an enemy weapon that reaches about as far as
+its own, half of the upgrade gold and all research go into the range of missile launchers, missile turrets and anti-air turrets.
+
 ## What all four share
 
 - They play like Defensive: more value on gun, missile and anti-aircraft turrets, dense minefields, more eco-spheres.

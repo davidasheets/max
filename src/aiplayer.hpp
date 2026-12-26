@@ -277,6 +277,11 @@ public:
 /* the ranges of the team and the longest ones it knows of its enemies (airangerace.hpp) */
 [[nodiscard]] AiRangeRace AiPlayer_GetRangeRace(uint16_t team);
 
+/* The parts of the range race the team plays by, a sum of AiRangeRacePart, 0 for none: Builder by
+ * AI_RANGE_RACE_BUILDER, the others by none; the test switch range_race goes over it.
+ */
+[[nodiscard]] int32_t AiPlayer_GetRangeRaceParts(uint16_t team);
+
 void AiPlayer_UpgradeStationaryUnit(UnitInfo* unit);
 void AiPlayer_RefitTowers(uint16_t team, int32_t least_squares);
 int32_t AiPlayer_CalculateProjectedDamage(UnitInfo* friendly_unit, const SpottedUnit& target, int32_t caution_level);

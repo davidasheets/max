@@ -281,7 +281,7 @@ static bool TaskManageBuildings_IsRichSiteChecked(uint16_t team) {
  */
 static int32_t TaskManageBuildings_GetRefineryMines(uint16_t team) {
     const int32_t usual = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_GOLD_REFINERIES, 8);
-    const int32_t parts = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_RANGE_RACE, 0);
+    const int32_t parts = AiPlayer_GetRangeRaceParts(team);
 
     return parts != 0 ? AiRangeRace_GetRefineryMines(parts, AiPlayer_GetRangeRace(team), usual) : usual;
 }
@@ -2000,7 +2000,7 @@ void TaskManageBuildings::UpdateMiningNeeds() {
     cargo_demand.fuel -= AiEconomy_Get(m_team, AI_ECONOMY_SURPLUS_FUEL);
     cargo_demand.gold -= AiEconomy_Get(m_team, AI_ECONOMY_SURPLUS_GOLD);
 
-    if (const int32_t parts = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_RANGE_RACE, 0); parts != 0) {
+    if (const int32_t parts = AiPlayer_GetRangeRaceParts(m_team); parts != 0) {
         cargo_demand.gold -= AiRangeRace_GetGoldDemand(parts, AiPlayer_GetRangeRace(m_team), GetMineCount(false));
     }
 

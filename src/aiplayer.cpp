@@ -481,11 +481,18 @@ AiRangeRace AiPlayer_GetRangeRace(uint16_t team) {
     return race;
 }
 
-/* Item 310 (test switch range_race): the range that the race buys next, as long as its share of the gold allows it. The
- * gold is kept for it until it is enough.
+int32_t AiPlayer_GetRangeRaceParts(uint16_t team) {
+    const bool is_builder =
+        team < PLAYER_TEAM_ALIEN && AiPlayer_Teams[team].GetStrategy() == AI_STRATEGY_BUILDER;
+
+    return Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_RANGE_RACE, is_builder ? AI_RANGE_RACE_BUILDER : 0);
+}
+
+/* Item 310: the range that the race buys next, as long as its share of the gold allows it. The gold is kept for it until
+ * it is enough.
  */
 bool AiPlayer::ChooseRangeRaceUpgrade() {
-    const int32_t parts = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_RANGE_RACE, 0);
+    const int32_t parts = AiPlayer_GetRangeRaceParts(player_team);
 
     if (parts == 0) {
         return false;
@@ -533,7 +540,7 @@ static int32_t AiPlayer_GetWeightedResearchTopic(uint16_t team) {
 
     const int32_t upgrade_mode = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_ADAPTIVE_UPGRADES, 0);
     const AiEnemyModel* enemy_model = nullptr;
-    const int32_t race_parts = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_RANGE_RACE, 0);
+    const int32_t race_parts = AiPlayer_GetRangeRaceParts(team);
     int32_t own_max_siege_range = 0;
     int32_t own_avg_attack = 0;
     int32_t own_avg_armor = 0;
@@ -3879,8 +3886,8 @@ WeightTable AiPlayer::GetFilteredWeightTable(ResourceID unit_type, uint16_t flag
         }
     }
 
-    /* more missile launchers while they outrange the known towers (test switch range_race) */
-    if (const int32_t parts = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_RANGE_RACE, 0); parts != 0) {
+    /* more missile launchers while they outrange the known towers */
+    if (const int32_t parts = AiPlayer_GetRangeRaceParts(player_team); parts != 0) {
         const int32_t pct = AiRangeRace_GetLauncherWeightPercent(parts, AiPlayer_GetRangeRace(player_team));
 
         for (uint32_t i = 0; i < table.GetCount(); ++i) {

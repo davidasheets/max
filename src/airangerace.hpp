@@ -29,11 +29,11 @@
 
 /* The range race (item 310, docs/plans/ai-range.md): a computer team that knows an enemy weapon which reaches as far as
  * its own puts gold and research into range until it is ahead. Ground and air are looked at apart. The rules are free
- * of the rest of the game, so they can be tested alone; aiplayer.cpp fills in what the team knows. Test switch
- * range_race, off by default.
+ * of the rest of the game, so they can be tested alone; aiplayer.cpp fills in what the team knows. Which parts a team
+ * plays by is in AiPlayer_GetRangeRaceParts().
  */
 
-/* the parts of the race, the switch is their sum */
+/* the parts of the race, a team plays by a sum of them */
 enum AiRangeRacePart : int32_t {
     /* gold buys the range of missile launchers and missile turrets */
     AI_RANGE_RACE_GROUND = 1,
@@ -48,6 +48,10 @@ enum AiRangeRacePart : int32_t {
     /* the race may take all gold, not only half of it */
     AI_RANGE_RACE_ALL_GOLD = 32
 };
+
+/* what Builder plays by since AI version 61 (Test Plan 37) */
+inline constexpr int32_t AI_RANGE_RACE_BUILDER = AI_RANGE_RACE_GROUND | AI_RANGE_RACE_AIR | AI_RANGE_RACE_RESEARCH |
+                                                 AI_RANGE_RACE_ECONOMY | AI_RANGE_RACE_LAUNCHERS;
 
 /* the range of the values the team builds with, and the longest ranges it has seen of its enemies (0 = none seen) */
 struct AiRangeRace {

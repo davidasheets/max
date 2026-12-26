@@ -147,7 +147,7 @@ Rules set before the run, read from "Paired with Builder", as for Plan 28:
 - The longest tower range hardly moves (19.5 -> 20.1): the switch brings old towers up to the range the team has, it wins no
   range. That is the job of the range race.
 
-## 2. The range race (built 2026-12-26, test switch `range_race`, off)
+## 2. The range race (built 2026-12-26, default of Builder since AI version 61)
 
 A team that knows an enemy weapon which reaches as far as its own puts gold and research into range until it is ahead. The rules are in
 `src/airangerace.cpp`, what a team knows comes from the units it has seen, with the values they had then. One tower or aircraft is enough.
@@ -218,6 +218,77 @@ Builder":
 4. When an arm works as designed but does not pass rule 1, the switch stays off and the range race is closed: then being outranged is not
    what costs Builder its games, and the next step is to look at what the launchers do with their range.
 5. The Creeper gets the race only after Builder has it, with a trial of its own.
+
+### Results of Test Plan 37 (played and read 2026-12-26)
+
+768 of 768 games finished. Paired with Builder in the same seat of the same game, `z` in brackets:
+
+| | `RaceHalf` | `RaceAll` |
+|---|---:|---:|
+| rel, both parts | **+0.036 (+2.8)** | +0.025 (+1.5) |
+| rel, part a (three Builders) | +0.036 (+2.5) | +0.008 (+0.5) |
+| rel, part b (three Auto teams) | +0.036 (+1.7) | +0.041 (+1.5) |
+| alive % | +0.8 (+0.7) | +0.8 (+0.7) |
+| richest team, % | +2.0 (+1.4) | +1.2 (+0.8) |
+
+At the end of the game (the first three lines only from teams that lived in both games of a pair):
+
+| | Builder | `RaceHalf` | `RaceAll` |
+|---|---:|---:|---:|
+| Missile launcher range | 16.4 | 20.5 (+18.3) | 20.9 (+18.7) |
+| Launchers reach as far as the best known tower, % of teams | 24 | 72 (+13.2) | 76 (+14.5) |
+| Missile launchers | 4.9 | 7.9 (+12.6) | 8.4 (+9.4) |
+| Turrets lost | 10.7 | 9.3 (-2.3) | 9.6 (-1.9) |
+| Value lost | 2,431 | 2,159 (-6.2) | 2,097 (-7.2) |
+| Value destroyed | 2,486 | 2,483 (-0.1) | 2,392 (-1.7) |
+
+1. **`RaceHalf` passes** rule 1 and is the default of Builder since AI version 61. `RaceAll` does not pass, so rule 2 was not needed.
+2. `RaceHalf` also **works as designed** (rule 3). `RaceAll` just misses it (turrets lost).
+3. The gain is small, 3 to 4 % in strength, and clearest with standard resources (+0.054, z 3.0) and 150 start gold (+0.055, z 2.9); with
+   rich resources or 250 gold it is +0.017 (z 1.0). More won games are not proven.
+4. The team loses less, but it does not destroy more: the launchers have the range and do not use it to attack. That is the next
+   question of this chapter.
+
+The build with the new default played 8 of the `RaceHalf` games again, turn by turn the same.
+
+### Test Plan 38: the range race for the Creeper
+
+`tools/aitest/run_plan.sh tools/aitest/specs/plan38`
+
+512 games, AI version 61, otherwise like Test Plan 37, new seeds (1104 to 1111). The Creeper without and with the race
+(`CreeperRace`, `range_race=31`), each in the same seat against three Builders with their race (part a) and against three Auto teams
+(part b), 128 games per arm and part. Rules, set before the run and read from "Paired with Creeper":
+
+1. The race **becomes the default of the Creeper** too (with a new AI version) when rel has a `z` of 2 or more over both parts together,
+   `alive` is not clearly lower (`z` above -2), and rel is not clearly lower in one part (`z` above -2).
+2. It **works as designed** when the missile launcher range is at least 3 squares longer than without it at the end, and the chain does
+   not get clearly shorter (`chain_turrets`, `z` above -2): the race and the chain live on the same material and gold.
+3. When it does not pass rule 1, the Creeper stays as it is and there is no second trial with other parts of the race.
+
+### Results of Test Plan 38 (played and read 2026-12-26)
+
+512 of 512 games finished. `CreeperRace` paired with the Creeper in the same seat of the same game, `z` in brackets:
+
+| | Both parts | a: three Builders | b: three Auto teams |
+|---|---:|---:|---:|
+| rel | **+0.054 (+2.4)** | +0.088 (+2.5) | +0.021 (+0.8) |
+| alive % | +2.7 (+1.7) | +0.8 (+0.4) | +4.7 (+2.0) |
+| richest team, % | +0.8 (+0.5) | +3.9 (+1.7) | -2.3 (-1.4) |
+
+| At the end of the game | Creeper | With the race |
+|---|---:|---:|
+| Missile launcher range (teams that lived in both games) | 16.2 | 20.9 (+22.5) |
+| Missile launchers (the same teams) | 4.8 | 7.5 (+7.2) |
+| Missile turrets of the chain | 3.3 | 3.6 (+2.5) |
+| Turrets lost | 12.9 | 10.7 (-3.0) |
+| Turrets destroyed | 17.0 | 19.5 (+3.1) |
+| Value lost | 2,535 | 2,242 (-5.6) |
+| Value destroyed | 2,756 | 2,863 (+1.8) |
+
+1. **The race passes** rule 1, and by rule 2 it works as designed: the chain does not suffer, it gets a little longer.
+2. The gain comes from rich resources (+0.106, z 2.9); with standard ones there is none (+0.003, z 0.1). For Builder it was the other
+   way round, so the split may be chance. Against Auto the gain in rel is not proven, there the Creeper lives longer instead.
+3. The Creeper uses the range better than Builder: it destroys 15 % more turrets.
 
 ## 3. The Creeper: a full computer player
 

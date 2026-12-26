@@ -488,6 +488,10 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
     continents under 128x128 (#320); Sovereign and Builder only by choice. Since AI version 60 (#363) Auto also picks the
     Creeper in games with a turn limit of 200 or more (53% instead of 25% wins in Test Plan 36), and Apex only rarely in
     elimination games on continents from 128x128 on (0.63 of the assets of Auto there).
+  - Builder's range race (#310, since AI version 61, `src/airangerace.{hpp,cpp}`): while a known enemy tower, siege unit or
+    bomber reaches (nearly) as far as its own weapons, Builder puts up to half of its upgrade gold and all research into the
+    range of missile launchers, missile turrets and anti-air turrets, mines more gold and refines it sooner. Once its launchers
+    outrange the known towers it builds more of them. 3 to 4% stronger in Test Plan 37, with 11% less value lost.
   - Builder and Creeper in games decided by points (#321, since AI version 59, `src/pointsrace.{hpp,cpp}`): when a rival
     is heading for more victory points, they build the eco-spheres they need to pass it, up to two at a time before the
     mines that wait for a constructor. In 200-turn test games wins went from 12% to 38% (Builder) and 19% to 42% (Creeper).
@@ -1040,7 +1044,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     (`docs/plans/ai-opening.md`, `src/openingrules.{hpp,cpp}`, `src/aiopening.{hpp,cpp}`): `opening` adds up seven rules for more
     mines sooner, near the base, with turrets first after an alarm (127 all, 0 none; test plan 32 in
     `tools/aitest/specs/plan32`, 1 280 games, made Builder teams clearly stronger against Builder, Auto, Vanguard, Apex and
-    scout hordes, so it is the default of Builder and Creeper since AI version 57). The metrics have the longest ranges on the ground and in the air
+    scout hordes, so it is the default of Builder and Creeper since AI version 57). `range_race` adds up the parts of the range
+    race (31 for Builder since AI version 61, 0 for the others; test plan 37 in `tools/aitest/specs/plan37`, 768 games, made
+    Builder teams stronger with half of the upgrade gold, not clearly with all of it). The metrics have the longest ranges on the ground and in the air
     (`range_siege`, `range_tower`, `range_bomber`, `range_aa_tower` ...) and the towers left behind (`towers_behind`).
   - 1 against 1 test games: `tools/aitest/make_duel.py` makes a save with two equal bases in opposite corners out of a
     normal save (game key `duel`, `src/autoplayduel.{hpp,cpp}`), test plan 25 (`tools/aitest/specs/plan25`, 280
