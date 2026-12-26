@@ -280,7 +280,10 @@ static bool TaskManageBuildings_IsRichSiteChecked(uint16_t team) {
  * gold_refineries); on since test plan 26 (docs/plans/ai-waste.md)
  */
 static int32_t TaskManageBuildings_GetRefineryMines(uint16_t team) {
-    return Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_GOLD_REFINERIES, 8);
+    const int32_t usual = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_GOLD_REFINERIES, 8);
+    const int32_t parts = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_RANGE_RACE, 0);
+
+    return parts != 0 ? AiRangeRace_GetRefineryMines(parts, AiPlayer_GetRangeRace(team), usual) : usual;
 }
 
 /* no turret or armed unit of an enemy that the team knows of within 16 squares, nor a turret that reaches the place */
@@ -1996,6 +1999,10 @@ void TaskManageBuildings::UpdateMiningNeeds() {
     cargo_demand.raw -= AiEconomy_Get(m_team, AI_ECONOMY_SURPLUS_RAW);
     cargo_demand.fuel -= AiEconomy_Get(m_team, AI_ECONOMY_SURPLUS_FUEL);
     cargo_demand.gold -= AiEconomy_Get(m_team, AI_ECONOMY_SURPLUS_GOLD);
+
+    if (const int32_t parts = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_RANGE_RACE, 0); parts != 0) {
+        cargo_demand.gold -= AiRangeRace_GetGoldDemand(parts, AiPlayer_GetRangeRace(m_team), GetMineCount(false));
+    }
 
     for (auto it = tasks.Begin(), it_end = tasks.End(); it != it_end; ++it) {
         cargo_gold -= Cargo_GetGoldConsumptionRate((*it).GetUnitType());

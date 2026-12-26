@@ -276,6 +276,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/aienemymodel.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aiexchange.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aifortress.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/airangerace.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aichokepoint.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/towerchain.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/openingrules.cpp

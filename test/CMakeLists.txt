@@ -88,6 +88,8 @@ add_executable(
     ../src/aiexchange.cpp
     aifortress.cpp
     ../src/aifortress.cpp
+    airangerace.cpp
+    ../src/airangerace.cpp
     aichokepoint.cpp
     ../src/aichokepoint.cpp
     towerchain.cpp

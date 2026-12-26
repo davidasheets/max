@@ -156,7 +156,8 @@ const std::array<const char*, AUTOPLAY_SWITCH_COUNT> Autoplay_SwitchNames{
     "hold_rich_ground",
     "raid_exposed", "strike_creep", "group_decision", "siege_army", "risk_budget",
     "army_plants", "mine_platforms", "gold_refineries", "refit_towers", "tower_chain", "opening",
-    "tower_crew", "tower_speed", "points_race", "auto_picks"};
+    "tower_crew", "tower_speed", "points_race", "auto_picks",
+    "range_race"};
 
 struct AutoplayConfig {
     std::string world{"GREEN_3"};
@@ -1366,6 +1367,7 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     int64_t turrets_missile{0};
     int64_t turrets_artillery{0};
     int64_t radars{0};
+    int64_t launchers{0};
     int64_t builders{0};
     int64_t mined_raw{0};
     int64_t mined_fuel{0};
@@ -1572,6 +1574,10 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
                     ++surveyors;
                 } break;
 
+                case MISSLLCH: {
+                    ++launchers;
+                } break;
+
                 default: {
                 } break;
             }
@@ -1740,6 +1746,15 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
     line["range_aa_tower"] = ranges.aa_tower;
     line["range_aa_mobile"] = ranges.aa_mobile;
     line["range_fighter"] = ranges.fighter;
+
+    /* item 310: the ranges the team builds with, the longest ones it knows of its enemies, and its missile launchers */
+    if (info.team_units && info.team_type == TEAM_TYPE_COMPUTER && units_alive > 0) {
+        const AiRangeRace race = AiPlayer_GetRangeRace(team);
+
+        line["range_race"] = {race.launcher,   race.turret,      race.anti_air, race.enemy_tower,
+                              race.enemy_siege, race.enemy_bomber, launchers};
+    }
+
     line["towers_behind"] = ranges.towers_behind;
     line["towers_behind_squares"] = ranges.towers_behind_squares;
     line["towers_behind_alone"] = ranges.towers_behind_alone;

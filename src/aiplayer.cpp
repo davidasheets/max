@@ -78,6 +78,7 @@
 #include "taskupdateterrain.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
+#include "upgradecontrol.hpp"
 #include "world.hpp"
 #include "zonewalker.hpp"
 
@@ -439,6 +440,88 @@ AiUnitCombatStats AiPlayer_FillUnitCombatStats(UnitInfo* unit) {
     return AiPlayer_FillCombatStats(unit->GetUnitType(), unit->GetBaseValues(), (unit->flags & STATIONARY) != 0);
 }
 
+static bool AiPlayer_CanUpgradeAttribute(uint16_t team, ResourceID unit_type, int32_t attribute);
+
+AiRangeRace AiPlayer_GetRangeRace(uint16_t team) {
+    const auto get_range = [team](ResourceID unit_type) {
+        return static_cast<int32_t>(
+            UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[team], unit_type)->GetAttribute(ATTRIB_RANGE));
+    };
+    AiPlayer& player = AiPlayer_Teams[team];
+    AiRangeRace race;
+
+    race.launcher = get_range(MISSLLCH);
+    race.turret = get_range(ANTIMSSL);
+    race.anti_air = get_range(ANTIAIR);
+
+    /* only what the team has seen, with the values the units had then */
+    for (auto it = player.GetSpottedUnits().Begin(), it_end = player.GetSpottedUnits().End(); it != it_end; ++it) {
+        const ResourceID unit_type = (*it).GetUnitType();
+        UnitValues* const values = (*it).GetValues();
+
+        if (!values || !player.IsEnemyTeam((*it).GetUnitTeam()) || values->GetAttribute(ATTRIB_ATTACK) <= 0 ||
+            unit_type == LANDMINE || unit_type == SEAMINE || unit_type == COMMANDO) {
+            continue;
+        }
+
+        const int32_t range = values->GetAttribute(ATTRIB_RANGE);
+
+        if ((*it).GetUnitFlags() & STATIONARY) {
+            if (Access_IsValidAttackTargetType(unit_type, TANK)) {
+                race.enemy_tower = std::max(race.enemy_tower, range);
+            }
+
+        } else if (Access_IsValidAttackTargetType(unit_type, GUNTURRT)) {
+            int32_t& longest = (*it).GetUnitFlags() & MOBILE_AIR_UNIT ? race.enemy_bomber : race.enemy_siege;
+
+            longest = std::max(longest, range);
+        }
+    }
+
+    return race;
+}
+
+/* Item 310 (test switch range_race): the range that the race buys next, as long as its share of the gold allows it. The
+ * gold is kept for it until it is enough.
+ */
+bool AiPlayer::ChooseRangeRaceUpgrade() {
+    const int32_t parts = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_RANGE_RACE, 0);
+
+    if (parts == 0) {
+        return false;
+    }
+
+    const ResourceID unit_type = AiRangeRace_GetUpgrade(parts, AiPlayer_GetRangeRace(player_team));
+
+    if (unit_type == INVALID_ID || AiResearch_Get(player_team, RESEARCH_TOPIC_RANGE) <= 0 ||
+        !AiPlayer_CanUpgradeAttribute(player_team, unit_type, RESEARCH_TOPIC_RANGE)) {
+        return false;
+    }
+
+    CTInfo& info = UnitsManager_TeamInfo[player_team];
+    const int32_t cost = TeamUnits_GetUpgradeCost(player_team, unit_type, RESEARCH_TOPIC_RANGE);
+    int64_t race_gold = 0;
+
+    /* what the ranges of the race cost so far, from the values themselves, so that nothing has to be saved */
+    for (const ResourceID type : {MISSLLCH, ANTIMSSL, ANTIAIR}) {
+        const int32_t base = info.team_units->GetBaseUnitValues(type)->GetAttribute(ATTRIB_RANGE);
+        const int32_t current = info.team_units->GetCurrentUnitValues(type)->GetAttribute(ATTRIB_RANGE);
+        const int32_t factor = ResearchMenu_CalculateFactor(player_team, RESEARCH_TOPIC_RANGE, type);
+
+        race_gold += std::max(0, UpgradeControl_CalculateCost(ATTRIB_RANGE, current, factor, base) -
+                                     UpgradeControl_CalculateCost(ATTRIB_RANGE, base + factor, factor, base));
+    }
+
+    if (!AiRangeRace_CanSpend(parts, race_gold, info.stats_gold_spent_on_upgrades, info.team_units->GetGold(), cost)) {
+        return false;
+    }
+
+    build_order = BuildOrder(RESEARCH_TOPIC_RANGE, unit_type);
+    upgrade_cost = cost;
+
+    return true;
+}
+
 /* The topic with the fewest rated turns divided by its research weight (AI research, 100 is the original game, 0 is
  * never). The products are compared instead of the quotients, so that with the original weights (100, cost 0) the
  * choice is that of the original AI. Without any weight the original choice is kept.
@@ -450,6 +533,7 @@ static int32_t AiPlayer_GetWeightedResearchTopic(uint16_t team) {
 
     const int32_t upgrade_mode = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_ADAPTIVE_UPGRADES, 0);
     const AiEnemyModel* enemy_model = nullptr;
+    const int32_t race_parts = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_RANGE_RACE, 0);
     int32_t own_max_siege_range = 0;
     int32_t own_avg_attack = 0;
     int32_t own_avg_armor = 0;
@@ -478,6 +562,12 @@ static int32_t AiPlayer_GetWeightedResearchTopic(uint16_t team) {
             own_avg_attack = attack_sum / count;
             own_avg_armor = armor_sum / count;
         }
+    }
+
+    /* item 310: range alone until the race is won */
+    if ((race_parts & AI_RANGE_RACE_RESEARCH) && AiResearch_Get(team, RESEARCH_TOPIC_RANGE) > 0 &&
+        AiRangeRace_IsOn(race_parts, AiPlayer_GetRangeRace(team))) {
+        return RESEARCH_TOPIC_RANGE;
     }
 
     for (int32_t research_topic = RESEARCH_TOPIC_ATTACK; research_topic < RESEARCH_TOPIC_COUNT; ++research_topic) {
@@ -3789,6 +3879,17 @@ WeightTable AiPlayer::GetFilteredWeightTable(ResourceID unit_type, uint16_t flag
         }
     }
 
+    /* more missile launchers while they outrange the known towers (test switch range_race) */
+    if (const int32_t parts = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_RANGE_RACE, 0); parts != 0) {
+        const int32_t pct = AiRangeRace_GetLauncherWeightPercent(parts, AiPlayer_GetRangeRace(player_team));
+
+        for (uint32_t i = 0; i < table.GetCount(); ++i) {
+            if (table[i].unit_type == MISSLLCH) {
+                table[i].weight = static_cast<int16_t>(std::min((table[i].weight * pct) / 100, INT16_MAX));
+            }
+        }
+    }
+
     const int32_t counter_mode = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_ADAPTIVE_COUNTER, 0);
     if (unit_type == INVALID_ID && counter_mode == 1) {
         SyncEnemyModel();
@@ -5363,6 +5464,10 @@ void AiPlayer::ChooseUpgrade(SmartObjectArray<BuildOrder> build_orders1, SmartOb
         if (build_order.unit_type != INVALID_ID) {
             return;
         }
+    }
+
+    if (ChooseRangeRaceUpgrade()) {
+        return;
     }
 
     for (uint32_t i = 0; i < build_orders1.GetCount(); ++i) {

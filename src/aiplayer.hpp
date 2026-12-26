@@ -25,6 +25,7 @@
 #include <vector>
 
 #include "aienemymodel.hpp"
+#include "airangerace.hpp"
 #include "base_circles.hpp"
 #include "spottedunit.hpp"
 #include "taskattackreserve.hpp"
@@ -261,6 +262,7 @@ public:
     void FileLoad(SmartFileReader& file);
     void ConsiderUpgrade(const BuildOrder& order, int32_t factor, int32_t& best_weight);
     void ConsiderFavoredUpgrades(const BuildOrder& order, int32_t factor, int32_t& best_weight);
+    bool ChooseRangeRaceUpgrade();
     void SyncEnemyModel();
     void EnsureMapShapeCached();
     const AiEnemyModel& GetEnemyModel();
@@ -271,6 +273,9 @@ public:
 };
 
 [[nodiscard]] AiUnitCombatStats AiPlayer_FillUnitCombatStats(UnitInfo* unit);
+
+/* the ranges of the team and the longest ones it knows of its enemies (airangerace.hpp) */
+[[nodiscard]] AiRangeRace AiPlayer_GetRangeRace(uint16_t team);
 
 void AiPlayer_UpgradeStationaryUnit(UnitInfo* unit);
 void AiPlayer_RefitTowers(uint16_t team, int32_t least_squares);

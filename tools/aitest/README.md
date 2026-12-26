@@ -448,6 +448,10 @@ Each arm is the entry of one team:
   no chain, which plays exactly like Builder), `tower_crew` (Creeper only: the engineers that build a block together, `3` or
   `4`, the default; `0` = every tower waits for the next free engineer) and `tower_speed` (the fastest speed of that crew, `1`,
   `2` or `4`, the default; `0` = the usual rules).
+  `range_race` (item 310, `0` = off, the default for all) adds up the parts of the range race, which runs while a team is behind the
+  range it has seen of its enemies: `1` gold into the range of missile launchers and missile turrets, `2` gold into the range of
+  anti-air turrets, `4` all research centers work on range, `8` more gold mining and refineries from 4 mines, `16` more missile
+  launchers while they outrange the known towers, `32` the race may take all gold instead of half of it.
   Games for points (`docs/plans/ai-points-race.md`): `points_race` `1` = a team that is heading for fewer points than a rival builds the
   eco-spheres it needs before the waiting mines (default for Builder and Creeper since AI version 59), `0` = no (default for the others).
   What Auto picks (`docs/plans/ai-auto-strategy-193.md`, item 363): `auto_picks` adds up `1` Apex only rarely in elimination games on large
@@ -499,6 +503,8 @@ The metrics are one JSON line per team at the start of every turn and a final li
 - the longest ranges on the ground (`range_siege`, `range_ship`, `range_tower`) and in the air (`range_bomber`,
   `range_aa_tower`, `range_aa_mobile`, `range_fighter`), and the towers whose range is behind their team's
   (`towers_behind`, `towers_behind_squares`, `towers_behind_alone`, `towers_behind_low`);
+- `range_race`: the range a new missile launcher, missile turret and anti-air turret of the team has, the longest range it has seen of
+  enemy towers, siege units and bombers, and the number of its missile launchers (no matter whether the switch is on);
 - the tower chain of the Creeper: `chain_status` (the turns so far by what the chain did: no target, turret on its way,
   connecting, filling a block, short of material, no site, no view, no route, new step), `chain_turrets` and
   `chain_cut_off` (its missile turrets, and those without a connection), `chain_distance` (squares from the foremost one

@@ -148,7 +148,8 @@ Method (docs/plans/ai-performance.md, item 195/199/233):
 ## 4. Open work (ROADMAP "Open work sets")
 
 AI order (2026-12-25): **310 (range race) and 364 (weak spots of the Creeper) -> 126 at the end;** 318 when David has
-played recorded games. Feature sets and AI items alternate (roadmap, "Open work sets"). The
+played recorded games. 310 is built as the test switch `range_race` (`src/airangerace.cpp`, off by default, AI version stays 60); David
+runs Test Plan 37 (`tools/aitest/specs/plan37`), its rules and the trials are in `docs/plans/ai-range.md`. Next plan 38, seeds from 1104. Feature sets and AI items alternate (roadmap, "Open work sets"). The
 sets P, Q, AL and AK are finished; on 2026-12-25 their items and 14 done ones (35 in all) moved from the roadmap to
 `docs/history/roadmap-history.md`, with a short list of how each ended. Each AI change raises AI_VERSION.
 

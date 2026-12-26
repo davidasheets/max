@@ -147,20 +147,77 @@ Rules set before the run, read from "Paired with Builder", as for Plan 28:
 - The longest tower range hardly moves (19.5 -> 20.1): the switch brings old towers up to the range the team has, it wins no
   range. That is the job of the range race.
 
-## 2. The range race (planned)
+## 2. The range race (built 2026-12-26, test switch `range_race`, off)
 
-Starts on the longest range *seen*, one tower or aircraft is enough. Ground and air have their own trigger and their own answer:
+A team that knows an enemy weapon which reaches as far as its own puts gold and research into range until it is ahead. The rules are in
+`src/airangerace.cpp`, what a team knows comes from the units it has seen, with the values they had then. One tower or aircraft is enough.
 
-| | Starts when | Gold goes to | Ends when |
-|---|---|---|---|
-| Ground | a known enemy tower reaches as far as the own longest land range | missile launcher range, then missile turret range | 2 squares ahead |
-| Air | a known enemy bomber comes within 2 squares of the own longest anti-air tower | anti-air turret range, then mobile anti-air, then fighters | 4 squares ahead |
+| | Runs while | Buys |
+|---|---|---|
+| Ground, launchers | missile launcher range is less than the longest known enemy tower + 2 | missile launcher range |
+| Ground, turrets | missile turret range is less than the longest known enemy tower or siege unit + 2 | missile turret range |
+| Air | anti-air turret range is less than the longest known enemy bomber + 4 | anti-air turret range |
 
-- During a ground race new mines go to gold first, refineries follow, and all research centers work on range; more research
-  centers are a separate arm.
-- When both run at once, the one with the larger gap gets the gold.
-- No range for own bombers. They choose targets outside the known anti-air, or wait.
-- The trigger has to compare with what the team *has standing*, not with what new units would have: that needs the refits.
+- The largest gap gets the gold; launchers come before turrets before anti-air when they are equal.
+- The race may take half of all upgrade gold (or all of it), and saves up for the next step while it may.
+- While a race runs all research centers work on range, one more gold per mine is asked for, and refineries come from 4 mines instead of 8.
+- Once missile launchers outrange every known tower, they weigh four times as much where the AI picks its next unit.
+- Nothing has to be saved with the game: the trigger and the gold spent so far follow from the values of the team.
+
+Differences from the first design, and why:
+
+- The trigger compares the values that *new* units would have, not what is standing. Bringing old units up to them is the job of the
+  refits (Builder and Creeper have them on).
+- Mobile anti-air and fighters get nothing: known bombers reach 4 to 6 squares, the anti-air of Builder 10 to 17, so the air race
+  hardly ever starts.
+- No rule was needed to keep gold out of bomber range, Builder hardly buys it.
+
+What was measured before (193 games of Test Plan 34):
+
+- Gold for the missile launcher range from 10 to: 12 = 70, 14 = 275, 16 = 790, 18 = 1,947, 20 = 4,320, 22 = 8,855. Each level of range
+  research moves all of it by about one square, for free.
+- Builder spends about 230 to 440 gold on upgrades until turn 100, 1,500 to 2,380 until turn 150 and 3,770 to 5,640 until turn 200.
+- It is outranged on the ground in nearly every game until turn 125, and in 55 to 90 % of the turns after that. Most teams have no
+  missile launcher at turn 100.
+
+### The trials (2026-12-26)
+
+192 games of 200 turns, one changed Builder against three plain ones, eight maps. Values at the end; `rel` against the plain Builder of
+the same maps and seeds, `z` in brackets. Arms with 16 games played half of the maps, the plain column is the mean of all eight. The
+numbers are too small to prove a gain in strength.
+
+| | plain | gold | + research | + economy | + launchers | all gold, no launchers | all gold, launchers | half, no economy, launchers |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `range_race` | 0 | 3 | 7 | 15 | 31 | 47 | 63 | 23 |
+| Games | 32 | 16 | 16 | 32 | 32 | 16 | 32 | 16 |
+| rel | | -0.03 (-0.7) | -0.02 (-0.6) | 0.00 (0.0) | +0.03 (+0.6) | -0.06 (-0.8) | +0.03 (+0.8) | -0.08 (-1.7) |
+| Missile launcher range | 15.7 | 20.3 | 20.6 | 21.3 | 21.3 | 21.8 | 21.8 | 19.2 |
+| Missile launchers | 4.8 | 5.1 | 5.3 | 5.3 | 7.5 | 6.6 | 8.8 | 4.9 |
+| Turrets lost | 10.8 | 10.6 | 11.5 | 8.1 | 6.2 | 8.5 | 6.4 | 13.6 |
+| Value lost | 2,470 | 2,377 | 2,330 | 2,209 | 1,977 | 2,023 | 1,986 | 2,201 |
+
+- The race wins the range: the launchers are 5 to 6 squares ahead of a plain Builder's, and about even with the best known tower.
+- Range alone does not make the team stronger. With more launchers it loses about 40 % fewer turrets and 20 % less value.
+- Research on range alone costs 2 to 4 levels in the other topics.
+- With the switch off all games are identical to the build before (4 games compared turn by turn), so `AI_VERSION` stays 60.
+
+### Test Plan 37: the range race
+
+`tools/aitest/run_plan.sh tools/aitest/specs/plan37`
+
+768 games, AI version 60, 200 turns, elimination, the eight 144x144 maps, a quarter each of standard and rich resources with 150 and
+250 gold, new seeds (1096 to 1103). Builder, `RaceHalf` (`range_race=31`) and `RaceAll` (`63`), each in the same seat against three
+Builders (part a) and against three Auto teams (part b), 128 games per arm and part. Rules, set beforehand and read from "Paired with
+Builder":
+
+1. The race **becomes the default of Builder** (with a new AI version) when rel has a `z` of 2 or more over both parts together, `alive`
+   is not clearly lower (`z` above -2), and rel is not clearly lower in one part (`z` above -2).
+2. When both arms pass, `RaceAll` is taken only if it beats `RaceHalf` with a `z` of 2 or more, otherwise `RaceHalf`.
+3. An arm **works as designed** when its missile launcher range is at least 3 squares longer than Builder's at the end, and it loses
+   fewer turrets (`z` of -2 or less).
+4. When an arm works as designed but does not pass rule 1, the switch stays off and the range race is closed: then being outranged is not
+   what costs Builder its games, and the next step is to look at what the launchers do with their range.
+5. The Creeper gets the race only after Builder has it, with a trial of its own.
 
 ## 3. The Creeper: a full computer player
 
