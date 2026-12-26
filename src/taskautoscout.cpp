@@ -335,10 +335,7 @@ bool TaskAutoScout::OrderMove(Point destination) {
     last_move_from = position;
     last_move_to = destination;
 
-    unit->move_to_grid_x = destination.x;
-    unit->move_to_grid_y = destination.y;
-
-    UnitsManager_SetNewOrder(&*unit, ORDER_MOVE, ORDER_STATE_INIT);
+    UnitsManager_SetNewOrder(&*unit, ORDER_REQUEST_COMMAND, ORDER_MOVE, ORDER_STATE_INIT, {.move_to = destination});
 
     return true;
 }

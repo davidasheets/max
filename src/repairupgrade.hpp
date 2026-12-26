@@ -57,7 +57,6 @@ void BuilderSupply_SetOn(bool on);
 void ClearingTarget_SetOn(bool on);
 void LineBuilders_SetOn(bool on);
 void TransportBuilders_SetOn(bool on);
-void FactoryProgress_SetOn(bool on);
 void MiningSpare_SetOn(bool on);
 void TurretsAbortAttack_SetOn(bool on);
 void TurretsTargetBuildings_SetOn(bool on);
@@ -140,12 +139,6 @@ bool RepairUpgrade_LoadState(const std::string& text);
  * builderpickup.hpp. Kept like the rules above.
  */
 [[nodiscard]] bool TransportBuilders_IsOn();
-
-/* Game rule: Done on the build menu of a factory that is building keeps the turns left of the unit in progress when
- * that unit is still the first of the list ("factory_keeps_progress" in OPTIONS). The original game starts that unit
- * over. Kept like the rules above.
- */
-[[nodiscard]] bool FactoryProgress_IsOn();
 
 /* Game rule: when a complex is short of material, fuel or gold, the production manager first uses the mining capacity
  * its working mines still have free, before it moves mining over from the other kinds ("mining_spare_capacity" in

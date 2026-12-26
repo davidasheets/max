@@ -23,6 +23,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <mutex>
 #include <unordered_map>
 
 #include "lua.hpp"
@@ -39,8 +40,8 @@ namespace Scripter {
 struct Context {
     lua_State* m_lua;
     uint8_t m_type;
-    uint64_t m_timestamp;
-    uint64_t m_timebudget;
+    uint64_t m_instructions;
+    uint64_t m_instruction_budget;
 };
 
 using MaxEnumType = std::vector<std::pair<const char*, int>>;
@@ -50,14 +51,14 @@ using MaxRegistryType = std::unordered_map<MaxRegistryKeyType, MaxRegistryValueT
 
 using MaxRegistryFunctionMapType = std::unordered_map<MaxRegistryKeyType, MaxRegistryFunctionType>;
 
-constexpr uint64_t TimeBudgetMinimum = 10uLL;
-constexpr uint64_t TimeBudgetTickRate = 1000uLL;
+constexpr uint64_t InstructionBudgetMinimum = 1000000uLL;
+constexpr int InstructionCountRate = 1000;
 
 static MaxRegistryType MaxRegistry;
-static SDL_Mutex* MaxRegistryMutex;
+static std::mutex MaxRegistryMutex;
 
 static MaxRegistryFunctionMapType MaxRegistryFunctions;
-static SDL_Mutex* MaxRegistryFunctionsMutex;
+static std::mutex MaxRegistryFunctionsMutex;
 
 static inline SmartList<UnitInfo>& GetRelevantUnits(ResourceID unit_type);
 static lua_Integer HasMaterials(const lua_Integer team, const lua_Integer cargo_type);
@@ -127,7 +128,7 @@ static void GetSurveyedResource(const lua_Integer team, const lua_Integer grid_x
                                 lua_Integer* const cargo_type, lua_Integer* const cargo_amount);
 static int LuaGetSurveyedResource(lua_State* lua);
 static void RegisterGetSurveyedResource(lua_State* lua);
-static void TimoutHook(lua_State* lua, lua_Debug* ar);
+static void InstructionBudgetHook(lua_State* lua, lua_Debug* ar);
 static int LuaPrintRedirect(lua_State* lua);
 static inline void AddEnum(lua_State* lua, const char* global_name, const MaxEnumType& fields);
 static inline void ScriptLuaValuesToResults(lua_State* lua, ScriptParameters& results);
@@ -460,8 +461,7 @@ static void CountTotalMining(const lua_Integer team, lua_Integer* const raw_mini
 
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
-        if ((*it).team == team && UnitsManager_IsMiningStation((*it).GetUnitType()) &&
-            (*it).GetOrder() == ORDER_POWER_ON) {
+        if ((*it).team == team && UnitsManager_IsMiningStation((*it).GetUnitType()) && (*it).IsSwitchedOn()) {
             raw_mining_max[0] += (*it).raw_mining_max;
             fuel_mining_max[0] += (*it).fuel_mining_max;
             gold_mining_max[0] += (*it).gold_mining_max;
@@ -552,7 +552,7 @@ static lua_Integer GetTotalPowerConsumption(const lua_Integer team, const lua_In
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
         if ((*it).team == team && (*it).GetUnitType() == unit_type &&
-            ((*it).GetOrder() == ORDER_POWER_ON || (*it).GetOrder() == ORDER_BUILD)) {
+            ((*it).IsSwitchedOn() || (*it).GetOrder() == ORDER_BUILD)) {
             ++result;
         }
     }
@@ -592,8 +592,7 @@ static lua_Integer GetTotalMining(const lua_Integer team, const lua_Integer carg
 
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
-        if ((*it).team == team && UnitsManager_IsMiningStation((*it).GetUnitType()) &&
-            (*it).GetOrder() == ORDER_POWER_ON) {
+        if ((*it).team == team && UnitsManager_IsMiningStation((*it).GetUnitType()) && (*it).IsSwitchedOn()) {
             switch (cargo_type) {
                 case Unit::CargoType::CARGO_TYPE_RAW: {
                     result += (*it).raw_mining;
@@ -1176,7 +1175,11 @@ static bool CallLoadedFunction(Context* const context, const ScriptParameters& a
 
     ScriptArgsToLuaValues(context->m_lua, args);
 
-    context->m_timestamp = TickTimer_GetGameTime();
+    context->m_instructions = 0uLL;
+
+    if (context->m_instruction_budget > 0uLL) {
+        lua_sethook(context->m_lua, InstructionBudgetHook, LUA_MASKCOUNT, InstructionCountRate);
+    }
 
     if (lua_pcall(context->m_lua, args.size(), results.size(), 0) != LUA_OK) {
         if (error) {
@@ -1277,27 +1280,26 @@ bool CallFunction(void* const handle, const char* const name, const ScriptParame
     return CallLoadedFunction(context, args, results, error);
 }
 
-static void TimoutHook(lua_State* lua, lua_Debug* ar) {
+/* A call that runs too long ends at the same instruction on every machine, so nothing here reads the clock. */
+static void InstructionBudgetHook(lua_State* lua, lua_Debug* ar) {
     Context* const context = *static_cast<Context**>(lua_getextraspace(lua));
-    /* a test game has no time limit: a script cut off by a busy PC would change the game */
-    const auto timestamp = TickTimer_GetGameTime();
 
     SDL_assert(context and context->m_lua == lua);
 
-    if ((timestamp - context->m_timestamp) > context->m_timebudget) {
-        (void)luaL_error(lua, "Script ran out of time budget");
+    context->m_instructions += InstructionCountRate;
+
+    if (context->m_instructions > context->m_instruction_budget) {
+        (void)luaL_error(lua, "Script ran out of instruction budget");
     }
 }
 
-bool SetTimeBudget(void* const handle, const uint64_t time_budget) {
+bool SetInstructionBudget(void* const handle, const uint64_t instruction_budget) {
     auto context = static_cast<Context*>(handle);
     bool result;
 
     if (context and context->m_lua) {
-        context->m_timebudget = (time_budget > TimeBudgetMinimum) ? time_budget : TimeBudgetMinimum;
-        context->m_timestamp = 0uLL;
-
-        lua_sethook(context->m_lua, TimoutHook, LUA_MASKCOUNT, TimeBudgetTickRate);
+        context->m_instruction_budget =
+            (instruction_budget > InstructionBudgetMinimum) ? instruction_budget : InstructionBudgetMinimum;
 
         result = true;
 
@@ -1580,24 +1582,6 @@ static inline void MaxRegistryToLuaValue(lua_State* lua, const MaxRegistryValueT
     }
 }
 
-void Init() {
-    if (MaxRegistryMutex == nullptr) {
-        MaxRegistryMutex = ResourceManager_CreateMutex(&MaxRegistryMutex);
-
-        if (MaxRegistryMutex == nullptr) {
-            ResourceManager_ExitGame(EXIT_CODE_INSUFFICIENT_MEMORY);
-        }
-    }
-
-    if (MaxRegistryFunctionsMutex == nullptr) {
-        MaxRegistryFunctionsMutex = ResourceManager_CreateMutex(&MaxRegistryFunctionsMutex);
-
-        if (MaxRegistryFunctionsMutex == nullptr) {
-            ResourceManager_ExitGame(EXIT_CODE_INSUFFICIENT_MEMORY);
-        }
-    }
-}
-
 static int MaxRegistryTableIndex(lua_State* lua) {
     auto key = lua_tostring(lua, 2);
 
@@ -1607,18 +1591,20 @@ static int MaxRegistryTableIndex(lua_State* lua) {
         return 1;
     }
 
+    MaxRegistryValueType value;
+
     {
-        ResourceManager_MutexLock lock(MaxRegistryMutex);
+        std::lock_guard<std::mutex> lock(MaxRegistryMutex);
 
         auto it = MaxRegistry.find(key);
 
         if (it != MaxRegistry.end()) {
-            MaxRegistryToLuaValue(lua, it->second);
-
-        } else {
-            lua_pushnil(lua);
+            value = it->second;
         }
     }
+
+    /* the push may run Lua finalizers that read the registry again */
+    MaxRegistryToLuaValue(lua, value);
 
     return 1;
 }
@@ -1631,7 +1617,7 @@ static int MaxRegistryTableAddRemove(lua_State* lua) {
     }
 
     {
-        ResourceManager_MutexLock lock(MaxRegistryFunctionsMutex);
+        std::lock_guard<std::mutex> lock(MaxRegistryFunctionsMutex);
 
         auto it = MaxRegistryFunctions.find(key);
 
@@ -1643,7 +1629,7 @@ static int MaxRegistryTableAddRemove(lua_State* lua) {
     auto value = MaxRegistryFromLuaValue(lua, 3);
 
     {
-        ResourceManager_MutexLock lock(MaxRegistryMutex);
+        std::lock_guard<std::mutex> lock(MaxRegistryMutex);
 
         if (std::holds_alternative<std::monostate>(value)) {
             MaxRegistry.erase(key);
@@ -1668,30 +1654,27 @@ void RegisterMaxRegistry(lua_State* lua) {
 }
 
 void MaxRegistryRegister(const std::string key, MaxRegistryFunctionType fn) {
-    ResourceManager_MutexLock lock(MaxRegistryFunctionsMutex);
+    std::lock_guard<std::mutex> lock(MaxRegistryFunctionsMutex);
 
     MaxRegistryFunctions[key] = fn;
 }
 
 void MaxRegistryRemove(const std::string key) {
-    ResourceManager_MutexLock lock1(MaxRegistryFunctionsMutex);
-    ResourceManager_MutexLock lock2(MaxRegistryMutex);
+    std::scoped_lock lock(MaxRegistryFunctionsMutex, MaxRegistryMutex);
 
     MaxRegistryFunctions.erase(key);
     MaxRegistry.erase(key);
 }
 
 void MaxRegistryReset() {
-    ResourceManager_MutexLock lock1(MaxRegistryFunctionsMutex);
-    ResourceManager_MutexLock lock2(MaxRegistryMutex);
+    std::scoped_lock lock(MaxRegistryFunctionsMutex, MaxRegistryMutex);
 
     MaxRegistryFunctions.clear();
     MaxRegistry.clear();
 }
 
 void MaxRegistryUpdate() {
-    ResourceManager_MutexLock lock1(MaxRegistryFunctionsMutex);
-    ResourceManager_MutexLock lock2(MaxRegistryMutex);
+    std::scoped_lock lock(MaxRegistryFunctionsMutex, MaxRegistryMutex);
 
     for (const auto& [key, fn] : MaxRegistryFunctions) {
         auto value = fn();
@@ -1749,8 +1732,8 @@ void* CreateContext(const ScriptType type) {
 
             context->m_lua = lua;
             context->m_type = type;
-            context->m_timebudget = 0uLL;
-            context->m_timestamp = 0uLL;
+            context->m_instruction_budget = 0uLL;
+            context->m_instructions = 0uLL;
 
             {
                 MaxEnumType fields(UNIT_END + 1);

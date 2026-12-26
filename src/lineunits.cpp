@@ -91,8 +91,7 @@ std::vector<SmartPointer<UnitInfo>> LineUnits_GetUnits(int32_t grid_x, int32_t g
  */
 bool LineUnits_IsMovable(const UnitInfo& unit, uint16_t team) {
     return unit.team == team && unit.speed > 0 && unit.GetUnitType() != ENGINEER && unit.GetUnitType() != CONSTRCT &&
-           ((unit.GetOrder() == ORDER_AWAIT && unit.GetOrderState() == ORDER_STATE_EXECUTING_ORDER) ||
-            (unit.GetOrder() == ORDER_SENTRY && unit.GetOrderState() == ORDER_STATE_EXECUTING_ORDER));
+           unit.GetOrder() == ORDER_AWAIT && unit.GetOrderState() == ORDER_STATE_EXECUTING_ORDER;
 }
 
 /* the squares of the line from \p from to \p to, both included */
@@ -142,8 +141,6 @@ LineStart LineUnits_StartLine(LineWait& wait, UnitInfo* unit) {
         return pending ? LINE_START_PENDING : LINE_START_FAILED;
     }
 
-    unit->move_to_grid_x = unit->grid_x;
-    unit->move_to_grid_y = unit->grid_y;
     unit->path = nullptr;
 
     if (unit->grid_x != wait.end.x || unit->grid_y != wait.end.y) {
@@ -151,7 +148,7 @@ LineStart LineUnits_StartLine(LineWait& wait, UnitInfo* unit) {
         unit->path->AppendLinearSteps(wait.end.x - unit->grid_x, wait.end.y - unit->grid_y);
     }
 
-    unit->BuildOrder();
+    unit->BuildOrder(ORDER_REQUEST_COMMAND, {.move_to = Point(unit->grid_x, unit->grid_y)});
 
     GameManager_UpdateDrawBounds();
 
@@ -203,11 +200,9 @@ bool LineUnits_Step(LineWait& wait, UnitInfo* unit) {
             wait.start = square;
             wait.stage = LINE_WAIT_MOVING;
 
-            unit->move_to_grid_x = square.x;
-            unit->move_to_grid_y = square.y;
             unit->path = nullptr;
 
-            UnitsManager_SetNewOrder(unit, ORDER_MOVE, ORDER_STATE_INIT);
+            UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_MOVE, ORDER_STATE_INIT, {.move_to = square});
 
             return true;
         }
@@ -294,11 +289,9 @@ int32_t LineUnits_MoveOwnUnitsAside(const UnitInfo* builder, const std::vector<P
 
             taken.push_back(best);
 
-            unit->move_to_grid_x = best.x;
-            unit->move_to_grid_y = best.y;
             unit->path = nullptr;
 
-            UnitsManager_SetNewOrder(&*unit, ORDER_MOVE, ORDER_STATE_INIT);
+            UnitsManager_SetNewOrder(&*unit, ORDER_REQUEST_COMMAND, ORDER_MOVE, ORDER_STATE_INIT, {.move_to = best});
 
             ++count;
         }

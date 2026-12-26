@@ -74,7 +74,8 @@ save (after the economy and build progress of the turn, before the computer play
 player does and plays the rest. It prints whether the state of every unit and team right after the load is the same as
 when it was saved, and the first turn where B's records differ from A's. The game keys behind it: `save_turn` and
 `save_file` (A), `player_load` (B: keeps the save's random numbers and statistics), `dump_turn` and `dump_file` (both:
-the state of the units and teams at the start of that turn, as JSON). It also writes `result.json` (the state
+the state of the units and teams at the start of that turn, as JSON; `status` of a unit is on sentry, powered, build
+stopped and build starved). It also writes `result.json` (the state
 differences, the first difference in play from the turn after the save, and the final asset values of A and B).
 
 Many round trips at once: a spec with `"roundtrip": {"games": 40, "save_turn": 50}` (an ordinary spec otherwise) in a
@@ -427,7 +428,7 @@ Each arm is the entry of one team:
 - **`clan`:** 0-7. Leave it out for a random clan; clans give units different values, so fix it when comparing
   economies.
 - **`switches`:** experiment switches of `src/autoplay.hpp` (the comments there give each default): `no_end_estimate`,
-  `reserve`, `constructor_cap`, `idle_ok`, `storage_cap`, `survey_ring`, `mine_reach`, `factory_per_mines`,
+  `reserve`, `constructor_cap`, `idle_ok`, `storage_cap`, `mine_reach`, `factory_per_mines`,
   `heavy_plant`, `builder_stock`, `smart_strategy` (0 map-kind weights, 1 fixed rule, 2 original scores, 3 item 295
   richness/start-gold/victory weights, 4 as 0 without the Creeper), `counter_build`, `expand_mines`, `survey_per_mines`, `mines_first`,
   `land_mines`, `expand_queue`, `expand_low`, `builder_turns`, `stock_factories`, `fast_build`,
@@ -472,6 +473,7 @@ Each arm is the entry of one team:
   Removed in AI version 45, as the test plans found no use for them: `adaptive_strategy`, `builder_safety` and the
   value 2 of `adaptive_counter` and `adaptive_upgrades`. The specs of plans 14, 16, 18 and 19 that name the first two
   stop with "unknown switch"; in plan 17 the value 2 now does nothing. Play them again with a build of their time.
+  `survey_ring` went in AI version 63: klei1984's search for survey sites replaced the ring.
 - **`loadout`:** start units, in the format of the loadout files.
 - **`human`:** makes the team a human player that nobody plays (at most one per game; it needs a `loadout`, except in
   a game that loads a save, where the team has to be the human player of the save), to

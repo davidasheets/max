@@ -309,27 +309,15 @@ void MessageManager_ClearMessageLogs() {
     }
 }
 
-/* All texts are allocated with new[], so that the destructor can release them with delete[]. */
-static char* MessageLogEntry_CopyText(const char* text) {
-    const size_t length = strlen(text) + 1;
-    char* copy = new (std::nothrow) char[length];
-
-    if (copy) {
-        memcpy(copy, text, length);
-    }
-
-    return copy;
-}
-
 MessageLogEntry::MessageLogEntry(SmartFileReader& file, uint16_t team) {
     uint16_t length;
 
     file.Read(length);
 
-    /* the saved length counts the terminating zero, make sure there is one even in a damaged file */
-    text = new (std::nothrow) char[length + 1];
-    file.Read(text, length);
-    text[length] = '\0';
+    std::string buffer(length, '\0');
+
+    file.Read(buffer.data(), length);
+    text = buffer.c_str();
     unit = dynamic_cast<UnitInfo*>(file.ReadObject());
     file.Read(point);
     file.Read(is_alert_message);
@@ -341,14 +329,14 @@ MessageLogEntry::MessageLogEntry(SmartFileReader& file, uint16_t team) {
 
 MessageLogEntry::MessageLogEntry(const char* text, ResourceID id)
     : id(id),
-      text(MessageLogEntry_CopyText(text)),
+      text(text),
       is_alert_message(false),
       kind(MessageKinds_Derive(id == LIPS, id == I_CMPLX, false, false, false)),
       turn(GameManager_TurnCounter) {}
 
 MessageLogEntry::MessageLogEntry(const char* text, UnitInfo* unit, Point point, MessageKind kind)
     : id(INVALID_ID),
-      text(MessageLogEntry_CopyText(text)),
+      text(text),
       unit(unit),
       point(point),
       is_alert_message(true),
@@ -358,20 +346,18 @@ MessageLogEntry::MessageLogEntry(const char* text, UnitInfo* unit, Point point, 
                                      unit != nullptr && unit->hits == 0)),
       turn(GameManager_TurnCounter) {}
 
-MessageLogEntry::~MessageLogEntry() { delete[] text; }
-
 void MessageLogEntry::FileSave(SmartFileWriter& file) {
-    uint16_t length = strlen(text) + 1;
+    uint16_t length = text.size() + 1;
 
     file.Write(length);
-    file.Write(text, length);
+    file.Write(text.c_str(), length);
     file.WriteObject(&*unit);
     file.Write(point);
     file.Write(is_alert_message);
     file.Write(id);
 }
 
-char* MessageLogEntry::GetCStr() const { return text; }
+const char* MessageLogEntry::GetCStr() const { return text.c_str(); }
 
 int32_t MessageLogEntry::GetTurn() const { return turn; }
 
@@ -420,7 +406,7 @@ void MessageManager_LoadTurns(const std::string& text) {
 }
 
 void MessageLogEntry::Select() {
-    MessageManager_DrawMessage(text, MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+    MessageManager_DrawMessage(text.c_str(), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
 
     if (is_alert_message) {
         if (unit != nullptr && unit->hits > 0 && unit->IsVisibleToTeam(GameManager_PlayerTeam)) {

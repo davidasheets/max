@@ -120,12 +120,8 @@ void FactoryRally_BringOut(UnitInfo* factory, UnitInfo* unit, Point rally) {
         return;
     }
 
-    factory->move_to_grid_x = exit->x;
-    factory->move_to_grid_y = exit->y;
-
-    factory->SetParent(unit);
-
-    UnitsManager_SetNewOrder(factory, ORDER_ACTIVATE, ORDER_STATE_EXECUTING_ORDER);
+    UnitsManager_SetNewOrder(factory, ORDER_REQUEST_COMMAND, ORDER_ACTIVATE, ORDER_STATE_EXECUTING_ORDER,
+                             {.parent = unit, .move_to = *exit});
 
     FactoryRally_PendingUnits.push_back({unit->GetId(), factory->GetId(), rally, GameManager_TurnCounter});
 }
@@ -163,10 +159,7 @@ void FactoryRally_SendToRally(UnitInfo* unit, const FactoryRally_Pending& pendin
         return;
     }
 
-    unit->move_to_grid_x = target->x;
-    unit->move_to_grid_y = target->y;
-
-    UnitsManager_SetNewOrder(unit, ORDER_MOVE, ORDER_STATE_INIT);
+    UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_MOVE, ORDER_STATE_INIT, {.move_to = *target});
 
     if (GameManager_SelectedUnit.Get() == unit) {
         GameManager_UpdateInfoDisplay(unit);

@@ -249,7 +249,7 @@ std::vector<SentryFire_Entry> SentryFire_GetEntries(UnitInfo* shooter, bool buil
 
 /* the unit stands on sentry and may shoot at the end of the turn (rules 145 to 147) */
 bool SentryFire_IsShooter(const UnitInfo* unit) {
-    return SentryFire_TakesPart(unit) && unit->GetOrder() == ORDER_SENTRY &&
+    return SentryFire_TakesPart(unit) && unit->IsOnSentry() &&
            unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER && unit->shots > 0 && unit->ammo > 0 &&
            !unit->disabled_reaction_fire;
 }
@@ -305,8 +305,8 @@ void SentryFire_BackOnSentry(UnitInfo* unit) {
         Remote_SendNetPacket_38(unit);
     }
 
-    UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_CLEAR_PATH);
-    UnitsManager_SetNewOrder(unit, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
+    UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_AWAIT, ORDER_STATE_CLEAR_PATH);
+    UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
 }
 
 }  // namespace
@@ -331,11 +331,11 @@ void SentryFire_StopAttack(UnitInfo* unit) {
         Remote_SendNetPacket_38(unit);
     }
 
-    UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_CLEAR_PATH);
+    UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_AWAIT, ORDER_STATE_CLEAR_PATH);
 
     if (to_sentry) {
         if (!BehaviorDefaults_ApplyTurretDefault(unit)) {
-            UnitsManager_SetNewOrder(unit, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
+            UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
         }
     }
 
@@ -373,7 +373,7 @@ bool SentryFire_IsBuildingButtonAvailable(const UnitInfo* unit) {
 }
 
 bool SentryFire_IsBuildingMode(const UnitInfo* unit) {
-    return unit->sentry_buildings && unit->GetOrder() == ORDER_SENTRY && BuildingAttackButton_IsOn() &&
+    return unit->sentry_buildings && unit->IsOnSentry() && BuildingAttackButton_IsOn() &&
            SentryFire_IsKindOn(unit);
 }
 
@@ -394,15 +394,15 @@ void SentryFire_BuildingButtonClick(UnitInfo* unit) {
         unit->sentry_buildings = false;
         SentryFire_BuildingsOnly.erase(unit->GetId());
 
-        UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+        UnitsManager_LeaveSentry(unit);
 
         GameManager_UpdateInfoDisplay(unit);
 
     } else {
-        const bool on_sentry = unit->GetOrder() == ORDER_SENTRY;
+        const bool on_sentry = unit->IsOnSentry();
 
         if (!on_sentry) {
-            UnitsManager_SetNewOrder(unit, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
+            UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
         }
 
         unit->sentry_buildings = true;
@@ -434,7 +434,7 @@ void SentryFire_OrderGiven(UnitInfo* unit, bool attacks) {
 }
 
 bool SentryFire_IsAttackFromSentry(const UnitInfo* unit) {
-    return unit->GetOrder() == ORDER_SENTRY || (unit->GetOrder() == ORDER_MOVE_TO_ATTACK && unit->attack_from_sentry);
+    return unit->IsOnSentry() || (unit->GetOrder() == ORDER_MOVE_TO_ATTACK && unit->attack_from_sentry);
 }
 
 void SentryFire_RunEndTurnPass(uint16_t team) {
@@ -538,7 +538,7 @@ std::string SentryFire_SaveState() {
     for (auto* units :
          {&UnitsManager_StationaryUnits, &UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
         for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
-            if ((*it).sentry_buildings && (*it).hits > 0 && (*it).GetOrder() == ORDER_SENTRY) {
+            if ((*it).sentry_buildings && (*it).hits > 0 && (*it).IsOnSentry()) {
                 ids.push_back((*it).GetId());
             }
         }
@@ -620,12 +620,12 @@ bool SentryFire_LoadState(const std::string& text) {
 }
 
 bool SentryFire_IsBuildingsOnly(const UnitInfo* unit) {
-    return unit && unit->GetOrder() == ORDER_SENTRY &&
+    return unit && unit->IsOnSentry() &&
            SentryFire_BuildingsOnly.find(unit->GetId()) != SentryFire_BuildingsOnly.end();
 }
 
 SentryFireMode SentryFire_GetMode(const UnitInfo* unit) {
-    if (!unit || unit->GetOrder() != ORDER_SENTRY || !unit->sentry_buildings) {
+    if (!unit || !unit->IsOnSentry() || !unit->sentry_buildings) {
         return SENTRY_MODE_UNITS;
     }
 
@@ -640,10 +640,10 @@ void SentryFire_SetMode(UnitInfo* unit, SentryFireMode mode, bool auto_select) {
     unit->path = nullptr;
     unit->disabled_reaction_fire = false;
 
-    const bool was_sentry = unit->GetOrder() == ORDER_SENTRY;
+    const bool was_sentry = unit->IsOnSentry();
 
     if (!was_sentry) {
-        UnitsManager_SetNewOrder(unit, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
+        UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
     }
 
     if (mode == SENTRY_MODE_UNITS) {

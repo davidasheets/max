@@ -871,7 +871,7 @@ bool DebugInspect_Process(const std::vector<std::string>& tokens) {
 
         } else {
             DebugInspect_Show(std::format("{} self-destructs.", DebugInspect_Name(unit)));
-            UnitsManager_SetNewOrder(unit, ORDER_EXPLODE, ORDER_STATE_EXPLODE);
+            UnitsManager_SetNewOrder(unit, ORDER_REQUEST_DEATH, ORDER_EXPLODE, ORDER_STATE_EXPLODE);
         }
 
     } else if (command == "SPEED") {

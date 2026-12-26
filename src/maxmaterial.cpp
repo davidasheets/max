@@ -39,7 +39,7 @@ namespace {
 
 bool MaxMaterial_IsWorkingMine(UnitInfo& unit, const Complex* complex) {
     return unit.GetComplex() == complex && UnitsManager_IsMiningStation(unit.GetUnitType()) &&
-           unit.GetOrder() != ORDER_POWER_OFF && unit.GetOrder() != ORDER_DISABLE && unit.GetOrder() != ORDER_IDLE;
+           !unit.IsSwitchedOff() && !unit.IsDisabled() && unit.GetOrder() != ORDER_IDLE;
 }
 
 bool MaxMaterial_IsComputerMaterialFirst(const Complex* complex);

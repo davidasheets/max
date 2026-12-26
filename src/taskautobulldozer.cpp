@@ -363,10 +363,7 @@ bool TaskAutoBulldozer::OrderMove(Point destination) {
     last_move_from = position;
     last_move_to = destination;
 
-    unit->move_to_grid_x = destination.x;
-    unit->move_to_grid_y = destination.y;
-
-    UnitsManager_SetNewOrder(&*unit, ORDER_MOVE, ORDER_STATE_INIT);
+    UnitsManager_SetNewOrder(&*unit, ORDER_REQUEST_COMMAND, ORDER_MOVE, ORDER_STATE_INIT, {.move_to = destination});
 
     return true;
 }
@@ -375,10 +372,9 @@ bool TaskAutoBulldozer::OrderMove(Point destination) {
 void TaskAutoBulldozer::StartClearing(UnitInfo* rubble) {
     AILOG(log, "Auto bulldozer: clear debris at [{},{}].", rubble->grid_x + 1, rubble->grid_y + 1);
 
-    unit->SetParent(rubble);
     unit->build_time = (rubble->flags & BUILDING) ? 4 : 1;
 
-    UnitsManager_SetNewOrder(&*unit, ORDER_CLEAR, ORDER_STATE_INIT);
+    UnitsManager_SetNewOrder(&*unit, ORDER_REQUEST_COMMAND, ORDER_CLEAR, ORDER_STATE_INIT, {.parent = rubble});
 }
 
 /* orders the move to, or the clearing of, the nearest debris that fits, false if there is none */
@@ -547,9 +543,9 @@ bool TaskAutoBulldozer::Deliver() {
 
                 unit->transfer_cargo = std::min(static_cast<int32_t>(unit->storage),
                                                 store->GetBaseValues()->GetAttribute(ATTRIB_STORAGE) - store->storage);
-                unit->SetParent(store);
 
-                UnitsManager_SetNewOrder(&*unit, ORDER_TRANSFER, ORDER_STATE_INIT);
+                UnitsManager_SetNewOrder(&*unit, ORDER_REQUEST_COMMAND, ORDER_TRANSFER, ORDER_STATE_INIT,
+                                         {.parent = store});
 
                 return true;
             }

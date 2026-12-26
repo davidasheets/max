@@ -50,6 +50,8 @@ struct SaveFileInfo {
     int32_t turn{-1};
 };
 
+bool SaveLoad_LoadFileMission(const SaveFileInfo& save_file_info);
+bool SaveLoad_LoadSlotMission(const MissionCategory save_file_category, const int32_t save_slot);
 std::filesystem::path SaveLoad_GetFilePath(const MissionCategory mission_category, const int32_t save_slot,
                                            std::string* file_name = nullptr);
 bool SaveLoad_GetSaveFileInfo(const MissionCategory mission_category, const int32_t save_slot,

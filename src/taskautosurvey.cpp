@@ -81,11 +81,11 @@ void TaskAutoSurvey::ResetSearchState() {
     penalty_decided = false;
 }
 
-void TaskAutoSurvey::SetOut() {
+void TaskAutoSurvey::SetOut(Point site) {
     last_move_turn = GameManager_TurnCounter;
     last_move_from = Point(unit->grid_x, unit->grid_y);
 
-    UnitsManager_SetNewOrder(&*unit, ORDER_MOVE, ORDER_STATE_INIT);
+    UnitsManager_SetNewOrder(&*unit, ORDER_REQUEST_COMMAND, ORDER_MOVE, ORDER_STATE_INIT, {.move_to = site});
 }
 
 /* orders the move to the destination found and claims it for the coordination of surveyors */
@@ -106,23 +106,17 @@ void TaskAutoSurvey::OrderMove() {
         return;
     }
 
-    unit->move_to_grid_x = destination.x;
-    unit->move_to_grid_y = destination.y;
-
     SurveyCoordination_Claim(&*unit, destination);
 
     radius = 0;
     ResetSearchState();
 
-    SetOut();
+    SetOut(destination);
 }
 
 /* orders the move to a square of a lane: the squares were checked for enemy fire when the lane was planned */
 void TaskAutoSurvey::OrderMoveTo(Point site) {
-    unit->move_to_grid_x = site.x;
-    unit->move_to_grid_y = site.y;
-
-    SetOut();
+    SetOut(site);
 }
 
 void TaskAutoSurvey::ReleaseLane() {

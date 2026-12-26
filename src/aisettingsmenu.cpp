@@ -1708,8 +1708,6 @@ class RulesModel : public SettingsPagesModel {
                 {SETTINGS_TEXT(ddff),
                  {SettingsRow_Switch("repair_upgrades", 0, SETTINGS_TEXT(d7c9), SETTINGS_TEXT(d7ca), -1, nullptr,
                                      GROUP_RULES),
-                  SettingsRow_Switch("factory_keeps_progress", 1, SETTINGS_TEXT(dd71), SETTINGS_TEXT(dd72), -1, nullptr,
-                                     GROUP_RULES),
                   SettingsRow_Switch("mining_spare_capacity", 1, SETTINGS_TEXT(dd73), SETTINGS_TEXT(dd74), -1, nullptr,
                                      GROUP_RULES)}},
                 {SETTINGS_TEXT(dea5),
@@ -1936,7 +1934,6 @@ public:
             ClearingTarget_SetOn(GetSetting("target_clearing_bulldozers") != 0);
             LineBuilders_SetOn(GetSetting("line_builders_wait") != 0);
             TransportBuilders_SetOn(GetSetting("transport_builders") != 0);
-            FactoryProgress_SetOn(GetSetting("factory_keeps_progress") != 0);
             MiningSpare_SetOn(GetSetting("mining_spare_capacity") != 0);
             TurretsAbortAttack_SetOn(GetSetting("turrets_abort_attack") != 0);
             TurretsTargetBuildings_SetOn(GetSetting("turrets_target_buildings") != 0);

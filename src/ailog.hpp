@@ -28,8 +28,6 @@
  * flag, its text and its arguments are not evaluated.
  */
 
-#include <SDL3/SDL_mutex.h>
-
 #include <atomic>
 #include <chrono>
 #include <cstdarg>
@@ -37,18 +35,19 @@
 #include <filesystem>
 #include <format>
 #include <fstream>
+#include <mutex>
 #include <optional>
 #include <regex>
 #include <string>
 #include <string_view>
 #include <vector>
 
-#include "resource_manager.hpp"
+#include "resourcetable.hpp"
 
 class AiLog {
     // a writer thread owns the file, the entries reach it in batches
     static std::atomic<bool> AiLog_Enabled;
-    static SDL_Mutex* AiLog_Mutex;
+    static std::mutex AiLog_Mutex;
     static int32_t AiLog_SectionCount;
     static int32_t AiLog_EntryCount;
     static int32_t AiLog_EntryLimit;
@@ -65,7 +64,6 @@ class AiLog {
     /* false for a section that began while nobody wanted its entries */
     const bool m_is_section{false};
 
-    static void AiLog_InitMutex();
     void WriteLog(std::string_view message);
     void NoLockLog(std::string_view message);
     [[nodiscard]] bool ShouldFilter() const noexcept;
@@ -111,9 +109,7 @@ public:
           m_function(function),
           m_is_filtered(ShouldFilter()),
           m_is_section(true) {
-        AiLog_InitMutex();
-
-        ResourceManager_MutexLock lock(AiLog_Mutex);
+        std::lock_guard<std::mutex> lock(AiLog_Mutex);
 
         if (IsEntryWanted()) {
             Emit(std::format(fmt, std::forward<Args>(args)...));
@@ -133,9 +129,7 @@ public:
 
     template <typename... Args>
     [[gnu::noinline, gnu::cold]] void Log(std::format_string<Args...> fmt, Args&&... args) {
-        AiLog_InitMutex();
-
-        ResourceManager_MutexLock lock(AiLog_Mutex);
+        std::lock_guard<std::mutex> lock(AiLog_Mutex);
 
         if (IsEntryWanted()) {
             Emit(std::format(fmt, std::forward<Args>(args)...));

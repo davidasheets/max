@@ -44,7 +44,7 @@ static std::array<std::vector<EconomyHistoryEntry>, PLAYER_TEAM_MAX> EconomyRepo
  * UnitsManager_BuildingReady), disabled units do not take part in the economy */
 static bool EconomyReport_IsActive(UnitInfo* unit) {
     return !(unit->GetOrder() == ORDER_IDLE && unit->GetOrderState() == ORDER_STATE_BUILDING_READY) &&
-           unit->GetOrder() != ORDER_DISABLE;
+           !unit->IsDisabled();
 }
 
 /* the same factor as Cargo_GetNetProduction uses for the output of a mine, in quarters */

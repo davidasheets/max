@@ -42,6 +42,53 @@ public:
         CLASS_COUNT,
     };
 
+    enum : uint8_t {
+        HORIZON_NOW,
+        HORIZON_NEXT_TURN,
+        HORIZON_COUNT,
+    };
+
+    /* An enemy that can fire at a cell, with the values the model holds for it and its shots at the cell.
+     */
+    struct Defender {
+        const SpottedUnit* record;
+        ResourceID unit_type;
+        uint16_t team;
+        Point position;
+        int32_t attack;
+        int32_t range;
+        int32_t rounds;
+        int32_t ammo;
+        int32_t shots;
+        int32_t cell_shots;
+    };
+
+    /* A unit that stops where enemies can react, with the shots it keeps after its move, which human defenders in
+     * simultaneous play wait for.
+     */
+    struct Stop {
+        Point site;
+        int32_t risk_level;
+        int32_t armor;
+        int32_t hits;
+        int32_t shots;
+    };
+
+    /* The reaction fire that a stop draws.
+     */
+    struct StopResult {
+        int32_t damage;
+        int32_t shots;
+        bool is_destroyed;
+    };
+
+    /* The reaction shots that a defender has left in a simulation.
+     */
+    struct Reactor {
+        const SpottedUnit* record;
+        int32_t shots;
+    };
+
     ThreatModel();
     ~ThreatModel();
 
@@ -54,7 +101,27 @@ public:
     int16_t** GetView(int32_t risk_level, int32_t armor, int32_t caution_level, const int8_t* const* mine_map);
     int32_t GetViewDamage(Point site, int32_t risk_level, int32_t armor, int32_t caution_level) const;
     bool IsSeen(Point site, int32_t risk_level) const;
+    bool IsInSight(Point site) const;
+    bool IsSeenByTeam(Point site, int32_t risk_level, uint16_t team) const;
     void ChangeMineBelief(int32_t grid_x, int32_t grid_y);
+
+    /* The enemies that can fire at a unit of the class on the site, by reaction fire now or next turn, without the
+     * excluded records.
+     */
+    void FindDefenders(Point site, int32_t target_class, int32_t horizon,
+                       const std::vector<const SpottedUnit*>& excluded, std::vector<Defender>& defenders) const;
+
+    /* Reaction fire at units that stop one after the other, by the game's rules and the values the model holds. The
+     * reactors carry the shots the defenders have left from stop to stop and from one call to the next.
+     */
+    void SimulateReactions(const std::vector<Stop>& stops, std::vector<Reactor>& reactors,
+                           std::vector<StopResult>& results) const;
+
+    /* Next turn's fire at a unit of the risk level and armor on the site from the defenders not excluded, without the
+     * offset of own support.
+     */
+    int32_t GetNextTurnFire(Point site, int32_t risk_level, int32_t armor,
+                            const std::vector<const SpottedUnit*>& excluded) const;
 
     /* The risk level of a unit type or a unit, the kind of unit a view or a point query is for.
      */
@@ -83,12 +150,6 @@ private:
     };
 
     enum : uint8_t {
-        HORIZON_NOW,
-        HORIZON_NEXT_TURN,
-        HORIZON_COUNT,
-    };
-
-    enum : uint8_t {
         DETECTION_STEALTH_LAND,
         DETECTION_STEALTH_SEA,
         DETECTION_COUNT,
@@ -100,7 +161,7 @@ private:
         SUPPORT_COUNT,
     };
 
-    static constexpr int32_t BUCKET_LIMIT = 16;
+    static constexpr int32_t BUCKET_LIMIT = 32;
     static constexpr int32_t BUCKET_COUNT =
         static_cast<int32_t>(CLASS_COUNT) * static_cast<int32_t>(GROUP_COUNT) * BUCKET_LIMIT;
     static constexpr int32_t SIGHT_PLANE_COUNT = static_cast<int32_t>(PLAYER_TEAM_MAX) * HORIZON_COUNT;
@@ -109,6 +170,7 @@ private:
     static constexpr int32_t DISABLED_RADIUS = 4;
     static constexpr size_t VIEW_LIMIT = 64;
     static constexpr int32_t ROW_BLOCK = 16;
+    static constexpr int32_t DEFENDER_BLOCK_SIZE = 8;
 
     struct Bucket {
         int32_t attack{0};
@@ -132,6 +194,8 @@ private:
         std::array<GroupTerms, GROUP_COUNT> groups;
     };
 
+    using GroupSums = std::array<int32_t, GROUP_COUNT>;
+
     /* The damage map of one risk level, armor and caution level. Only the columns that changed since its last use are
      * computed again.
      */
@@ -143,6 +207,10 @@ private:
         uint32_t built_sequence{0};
         uint32_t used_tick{0};
         uint32_t used_order{0};
+#if !defined(NDEBUG)
+        uint32_t checked_tick{UINT32_MAX};
+        uint32_t checks{0};
+#endif
         std::vector<int16_t> damage;
         std::vector<int16_t*> columns;
     };
@@ -195,12 +263,22 @@ private:
         bool operator==(const SourceKey& other) const = default;
     };
 
+    struct Bounds {
+        int32_t first_x{INT32_MAX};
+        int32_t first_y{INT32_MAX};
+        int32_t last_x{INT32_MIN};
+        int32_t last_y{INT32_MIN};
+    };
+
+    /* A source is listed in the defender blocks that the bounds of its fire touch.
+     */
     struct Source {
         SmartPointer<SpottedUnit> record;
         SightKey sight_key;
         DisabledKey disabled_key;
         SourceKey key;
         std::vector<Run> runs;
+        Bounds cover;
         uint32_t pass{0};
     };
 
@@ -219,13 +297,6 @@ private:
     struct Supporter {
         SupportKey key;
         uint32_t pass{0};
-    };
-
-    struct Bounds {
-        int32_t first_x{INT32_MAX};
-        int32_t first_y{INT32_MAX};
-        int32_t last_x{INT32_MIN};
-        int32_t last_y{INT32_MIN};
     };
 
     int32_t width{0};
@@ -267,6 +338,15 @@ private:
     /* item 233: the sums of the fire groups along one column while a view is refreshed */
     std::array<std::vector<int32_t>, GROUP_COUNT> column_sums;
 
+    /* The defender index: per block of cells, the sources whose fire may reach it, in the order they were stamped.
+     */
+    int32_t block_rows{0};
+    std::vector<std::vector<SpottedUnit*>> defender_blocks;
+#if !defined(NDEBUG)
+    uint32_t defender_checked_tick{UINT32_MAX};
+    uint32_t defender_checks{0};
+#endif
+
     void Allocate();
     void Reconcile(const SmartList<SpottedUnit>& records);
     void RefreshVisible(const SmartList<SpottedUnit>& records);
@@ -300,6 +380,8 @@ private:
     void MakeTerms(ClassTerms& terms, int32_t target_class, int32_t armor) const;
     int32_t GetCellDamage(const ClassTerms& terms, int32_t risk_level, int32_t armor, int32_t caution_level,
                           int32_t grid_x, int32_t grid_y, const int8_t* const* mine_map) const;
+    int32_t CombineDamage(const GroupSums& sums, int32_t risk_level, int32_t armor, int32_t caution_level,
+                          int32_t grid_x, int32_t grid_y, const int8_t* const* mine_map) const;
     View* FindView(int32_t risk_level, int32_t armor, int32_t caution_level) const;
     View* AddView(int32_t risk_level, int32_t armor, int32_t caution_level);
     uint32_t GetBlockChange(const View& view, int32_t grid_x, int32_t block) const;
@@ -308,10 +390,21 @@ private:
                        const int8_t* const* mine_map);
     static void AddTerms(const GroupTerms& group, int32_t base, int32_t count, int32_t* sums);
 #if !defined(NDEBUG)
-    void CheckView(const View& view, const int8_t* const* mine_map) const;
+    void CheckView(View& view, const int8_t* const* mine_map) const;
+    void CheckDefenders();
 #endif
+    void ListDefender(Source& source);
+    void UnlistDefender(Source& source);
+    int32_t GetDefenderBlock(int32_t grid_x, int32_t grid_y) const;
+    int32_t GetCellShots(const Source& source, Point site, int32_t target_class, int32_t horizon) const;
+    static Defender MakeDefender(const Source& source, int32_t cell_shots);
+    static bool IsReactingFirst(const Defender& defender, const Defender& other);
+    static bool IsProvoked(const Defender& defender, const Stop& stop);
+    static int32_t GetShotDamage(const Defender& defender, int32_t target_class, int32_t armor);
 
     static int32_t SumTerms(const GroupTerms& group, int32_t index);
+    static void SumColumn(const GroupTerms& group, int32_t index, int32_t count, int32_t* sums);
+    static bool IsGroupRead(int32_t group, int32_t caution_level);
     static int32_t GetTargetClass(int32_t risk_level);
     static bool IsMineBeliefRead(int32_t risk_level);
     static SightKey MakeSightKey(const SpottedUnit& record);

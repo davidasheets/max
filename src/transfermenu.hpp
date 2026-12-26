@@ -29,8 +29,8 @@
 
 class TransferMenu : public Window {
     int16_t total_materials_transferred;
-    UnitInfo* source_unit;
-    UnitInfo* target_unit;
+    SmartPointer<UnitInfo> source_unit;
+    SmartPointer<UnitInfo> target_unit;
     ResourceID material_id;
     WindowInfo window;
     int16_t source_unit_free_capacity;
@@ -57,7 +57,7 @@ class TransferMenu : public Window {
     bool ProcessKey(int32_t key);
 
 public:
-    TransferMenu(UnitInfo* unit, UnitInfo* target);
+    TransferMenu(UnitInfo* unit, UnitInfo* partner);
     ~TransferMenu();
 
     void Run();
@@ -65,8 +65,7 @@ public:
     int16_t GetCargoTransferred() const;
 };
 
-int32_t TransferMenu_Menu(UnitInfo* unit);
-/* \p unit on the left gives to \p target on the right, the result is the amount, negative for the other way */
-int32_t TransferMenu_Menu(UnitInfo* unit, UnitInfo* target);
+/* \p unit on the left gives to \p partner on the right, the result is the amount, negative for the other way */
+int32_t TransferMenu_Menu(UnitInfo* unit, UnitInfo* partner);
 
 #endif /* TRANSFERMENU_HPP */

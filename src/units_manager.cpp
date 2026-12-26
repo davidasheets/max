@@ -52,6 +52,7 @@
 #include "hash.hpp"
 #include "menu.hpp"
 #include "message_manager.hpp"
+#include "order_gate.hpp"
 #include "order_log.hpp"
 #include "paths.hpp"
 #include "paths_manager.hpp"
@@ -71,6 +72,7 @@
 #include "sound_manager.hpp"
 #include "survey.hpp"
 #include "task.hpp"
+#include "task_manager.hpp"
 #include "taskautobulldozer.hpp"
 #include "taskautorepair.hpp"
 #include "taskautoscout.hpp"
@@ -153,6 +155,7 @@ static bool UnitsManager_Popup_IsReady(UnitInfo* unit);
 static void UnitsManager_PinAttackTargets(UnitInfo* unit);
 static void UnitsManager_ProcessOrder(UnitInfo* unit);
 static void UnitsManager_ProcessUnitOrders(SmartList<UnitInfo>* units);
+static bool UnitsManager_IsEconomyOrderOpen(const UnitInfo* unit);
 static void UnitsManager_FinishUnitScaling(UnitInfo* unit);
 static void UnitsManager_ActivateEngineer(UnitInfo* unit);
 static void UnitsManager_DeployMasterBuilderInit(UnitInfo* unit);
@@ -175,6 +178,7 @@ static void UnitsManager_Popup_OnClick_SeriesCont(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_StopAttack(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_BuildingSentry(ButtonID bid, UnitInfo* unit);
 static void UnitsManager_Popup_OnClick_Rally(ButtonID bid, UnitInfo* unit);
+static void UnitsManager_AnimateAtRest(UnitInfo* unit);
 static void UnitsManager_DeployMasterBuilder(UnitInfo* unit);
 static bool UnitsManager_PursueEnemy(UnitInfo* unit);
 static bool UnitsManager_InitUnitMove(UnitInfo* unit);
@@ -183,6 +187,7 @@ static void UnitsManager_BuildClearing(UnitInfo* unit, bool mode);
 static void UnitsManager_BuildNext(UnitInfo* unit);
 static bool UnitsManager_IsStoredElsewhere(const UnitInfo* unit, const UnitInfo* container);
 static void UnitsManager_ActivateUnit(UnitInfo* unit);
+static SmartPointer<UnitInfo> UnitsManager_DeployExplosion(UnitInfo* unit, ResourceID explosion_type);
 static void UnitsManager_StartExplosion(UnitInfo* unit);
 static void UnitsManager_ProgressExplosion(UnitInfo* unit);
 static void UnitsManager_ProgressUnloading(UnitInfo* unit);
@@ -203,6 +208,17 @@ static AirPath* UnitsManager_GetMissilePath(UnitInfo* unit);
 static void UnitsManager_InitUnitPath(UnitInfo* unit);
 static bool UnitsManager_IsAttackScheduled();
 static bool UnitsManager_CheckDelayedReactions(uint16_t team);
+static bool UnitsManager_IsWayCommand(UnitOrderType order, UnitOrderStateType state);
+static bool UnitsManager_IsInPlaceCommand(UnitOrderType order);
+static bool UnitsManager_IsMoveOnItsWay(const UnitInfo* unit);
+static bool UnitsManager_IsMoveOnTop(const UnitInfo* unit);
+static void UnitsManager_EndPathRequest(UnitInfo* unit, UnitOrderType order, UnitOrderStateType state);
+static void UnitsManager_RequestOverMove(UnitInfo* unit, UnitOrderType order, UnitOrderStateType state,
+                                         const UnitInfo::OrderContext& context);
+static void UnitsManager_ReplaceOrder(UnitInfo* unit, UnitOrderType order, UnitOrderStateType state,
+                                      const UnitInfo::OrderContext& context);
+static void UnitsManager_PushNewOrder(UnitInfo* unit, UnitOrderType order, UnitOrderStateType state,
+                                      const UnitInfo::OrderContext& context);
 
 static void UnitsManager_ProcessOrderAwait(UnitInfo* unit);
 static void UnitsManager_ProcessOrderTransform(UnitInfo* unit);
@@ -210,7 +226,6 @@ static void UnitsManager_ProcessOrderMove(UnitInfo* unit);
 static void UnitsManager_ProcessOrderFire(UnitInfo* unit);
 static void UnitsManager_ProcessOrderBuild(UnitInfo* unit);
 static void UnitsManager_ProcessOrderActivate(UnitInfo* unit);
-static void UnitsManager_ProcessOrderNewAllocate(UnitInfo* unit);
 static void UnitsManager_ProcessOrderPowerOn(UnitInfo* unit);
 static void UnitsManager_ProcessOrderPowerOff(UnitInfo* unit);
 static void UnitsManager_ProcessOrderExplode(UnitInfo* unit);
@@ -224,7 +239,7 @@ static void UnitsManager_ProcessOrderIdle(UnitInfo* unit);
 static void UnitsManager_ProcessOrderRepair(UnitInfo* unit);
 static void UnitsManager_ProcessOrderReload(UnitInfo* unit);
 static void UnitsManager_ProcessOrderTransfer(UnitInfo* unit);
-static void UnitsManager_ProcessOrderHaltBuilding(UnitInfo* unit);
+static void UnitsManager_ProcessOrderCancelBuild(UnitInfo* unit);
 static void UnitsManager_ProcessOrderAwaitScaling(UnitInfo* unit);
 static void UnitsManager_ProcessOrderAwaitTapePositioning(UnitInfo* unit);
 static void UnitsManager_ProcessOrderAwaitDisableStealUnit(UnitInfo* unit);
@@ -442,12 +457,12 @@ static void UnitsManager_Popup_OnClick_SentryOff(ButtonID bid, UnitInfo* unit) {
         Remote_SendNetPacket_38(unit);
     }
 
-    UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    UnitsManager_LeaveSentry(unit);
     GameManager_UpdateInfoDisplay(unit);
 }
 
 static void UnitsManager_Popup_InitSentrySubMenu(UnitInfo* unit, struct PopupButtons* buttons) {
-    const bool on_sentry = unit->GetOrder() == ORDER_SENTRY;
+    const bool on_sentry = unit->IsOnSentry();
     const SentryFireMode mode = SentryFire_GetMode(unit);
 
     UnitsManager_RegisterButton(buttons, on_sentry && mode == SENTRY_MODE_UNITS, _(df1b), '1',
@@ -470,6 +485,8 @@ void UnitsManager_Popup_OnClick_Sentry(ButtonID bid, UnitInfo* unit) {
         return;
     }
 
+    const UnitOrderStateType state = unit->IsOnSentry() ? ORDER_STATE_INACTIVE : ORDER_STATE_EXECUTING_ORDER;
+
     GameManager_DeinitPopupButtons(true);
     GameManager_UpdateDrawBounds();
 
@@ -480,31 +497,33 @@ void UnitsManager_Popup_OnClick_Sentry(ButtonID bid, UnitInfo* unit) {
         return;
     }
 
-    unit->path = nullptr;
-    unit->disabled_reaction_fire = false;
-    unit->auto_survey = false;
-    AutoBulldozer_Stop(unit);
-    Follow_Stop(unit);
+    // a unit that does not take the switch keeps its way and its other switches
+    if (OrderGate_AdmitRequest(unit, ORDER_REQUEST_COMMAND, ORDER_SENTRY, state)) {
+        unit->path = nullptr;
+        unit->disabled_reaction_fire = false;
+        unit->auto_survey = false;
+        AutoBulldozer_Stop(unit);
+        Follow_Stop(unit);
 
-    if (Remote_IsNetworkGame) {
-        Remote_SendNetPacket_38(unit);
-    }
+        if (Remote_IsNetworkGame) {
+            Remote_SendNetPacket_38(unit);
+        }
 
-    if (unit->GetOrder() == ORDER_SENTRY) {
-        UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+        UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_SENTRY, state);
         GameManager_UpdateInfoDisplay(unit);
 
-    } else {
-        UnitsManager_SetNewOrder(unit, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
-        GameManager_UpdateInfoDisplay(unit);
-        GameManager_AutoSelectNext(unit);
+        if (state == ORDER_STATE_EXECUTING_ORDER) {
+            GameManager_AutoSelectNext(unit);
+        }
     }
 }
 
 void UnitsManager_Popup_OnClick_Upgrade(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
-    unit->SetParent(unit);
-    UnitsManager_SetNewOrder(unit, ORDER_UPGRADE, ORDER_STATE_INIT);
+
+    if (UnitsManager_IsValidPartner(unit, unit, ORDER_UPGRADE)) {
+        UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_UPGRADE, ORDER_STATE_INIT, {.parent = unit});
+    }
 }
 
 void UnitsManager_Popup_OnClick_UpgradeAll(ButtonID bid, UnitInfo* unit) {
@@ -526,7 +545,8 @@ void UnitsManager_Popup_OnClick_UpgradeAll(ButtonID bid, UnitInfo* unit) {
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
         if (unit->team == (*it).team && unit->GetUnitType() == (*it).GetUnitType() && (*it).GetComplex() &&
-            (*it).IsUpgradeAvailable() && (*it).GetOrderState() != ORDER_STATE_UNIT_READY) {
+            (*it).IsUpgradeAvailable() && (*it).GetOrderState() != ORDER_STATE_UNIT_READY &&
+            UnitsManager_IsValidPartner(it->Get(), it->Get(), ORDER_UPGRADE)) {
             for (index = 0; index < complexes.GetCount(); ++index) {
                 if ((*it).GetComplex() == &complexes[index]) {
                     break;
@@ -545,10 +565,8 @@ void UnitsManager_Popup_OnClick_UpgradeAll(ButtonID bid, UnitInfo* unit) {
 
             cost = (*it).GetUpgradeCost();
 
-            if (*costs[index] >= cost) {
-                (*it).SetParent(it->Get());
-                UnitsManager_SetNewOrder(it->Get(), ORDER_UPGRADE, ORDER_STATE_EXECUTING_ORDER);
-
+            if (*costs[index] >= cost && UnitsManager_SetNewOrder(it->Get(), ORDER_REQUEST_COMMAND, ORDER_UPGRADE,
+                                                                  ORDER_STATE_EXECUTING_ORDER, {.parent = it->Get()})) {
                 ++unit_count;
                 material_cost += cost;
 
@@ -714,14 +732,17 @@ void UnitsManager_Popup_OnClick_Enter(ButtonID bid, UnitInfo* unit) {
 
 void UnitsManager_Popup_OnClick_Remove(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
-    if (UnitsManager_SelfDestructMenu()) {
-        UnitsManager_SetNewOrder(unit, ORDER_EXPLODE, ORDER_STATE_EXPLODE);
+
+    // the self destruct is a death at work too, unless the unit died while the menu was open
+    if (UnitsManager_SelfDestructMenu() &&
+        OrderGate_AdmitRequest(unit, ORDER_REQUEST_DEATH, ORDER_EXPLODE, ORDER_STATE_EXPLODE)) {
+        UnitsManager_SetNewOrder(unit, ORDER_REQUEST_DEATH, ORDER_EXPLODE, ORDER_STATE_EXPLODE);
     }
 }
 
 void UnitsManager_Popup_OnClick_Stop(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
-    UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_CLEAR_PATH);
+    UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_AWAIT, ORDER_STATE_CLEAR_PATH);
 }
 
 void UnitsManager_Popup_OnClick_Transfer(ButtonID bid, UnitInfo* unit) {
@@ -757,11 +778,16 @@ void UnitsManager_Popup_OnClick_Empty(ButtonID bid, UnitInfo* unit) { GameManage
 
 void UnitsManager_Popup_OnClick_Manual(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
-    unit->disabled_reaction_fire = !unit->disabled_reaction_fire;
-    unit->sentry_buildings = false;
 
-    if (unit->GetOrder() == ORDER_SENTRY) {
-        UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    // the switch ends sentry, so a unit that does not leave sentry now keeps both
+    if (!unit->IsOnSentry() ||
+        OrderGate_AdmitRequest(unit, ORDER_REQUEST_COMMAND, ORDER_SENTRY, ORDER_STATE_INACTIVE)) {
+        unit->disabled_reaction_fire = !unit->disabled_reaction_fire;
+        unit->sentry_buildings = false;
+
+        if (unit->IsOnSentry()) {
+            UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_SENTRY, ORDER_STATE_INACTIVE);
+        }
     }
 
     GameManager_UpdateInfoDisplay(unit);
@@ -777,7 +803,7 @@ bool UnitsManager_HasComplexTransferUnit(UnitInfo* unit) {
             const auto cargo_type = ResourceManager_GetUnit((*it).GetUnitType()).GetCargoType();
 
             if ((*it).GetComplex() == unit->GetComplex() && cargo_type >= Unit::CargoType::CARGO_TYPE_RAW &&
-                cargo_type <= Unit::CargoType::CARGO_TYPE_GOLD && (*it).GetOrder() != ORDER_DISABLE) {
+                cargo_type <= Unit::CargoType::CARGO_TYPE_GOLD && !(*it).IsDisabled()) {
                 return true;
             }
         }
@@ -829,7 +855,7 @@ void UnitsManager_Popup_InitCommons(UnitInfo* unit, struct PopupButtons* buttons
         if (unit->GetUnitType() != COMMANDO) {
             /* item 173: Sentry button opens Units / Buildings / Both sub-menu when building attack is available,
              * replacing the separate BLD ATK button */
-            if (unit->GetOrder() == ORDER_SENTRY) {
+            if (unit->IsOnSentry()) {
                 UnitsManager_RegisterButton(buttons, true, _(0cf6), '8', &UnitsManager_Popup_OnClick_Sentry);
 
             } else if (unit->GetOrder() == ORDER_AWAIT) {
@@ -913,6 +939,17 @@ void UnitsManager_Popup_OnClick_BuildingSentry(ButtonID bid, UnitInfo* unit) {
     SentryFire_BuildingButtonClick(unit);
 }
 
+void UnitsManager_InitPopup(UnitInfo* unit, struct PopupButtons* buttons) {
+    if (OrderGate_GetPhase(unit) == ORDER_PHASE_HELD) {
+        if (unit->flags & STATIONARY) {
+            UnitsManager_RegisterButton(buttons, false, _(7e56), '0', &UnitsManager_Popup_OnClick_Remove);
+        }
+
+    } else {
+        unit->popup->init(unit, buttons);
+    }
+}
+
 void UnitsManager_Popup_OnClick_Done(ButtonID bid, UnitInfo* unit) { UnitsManager_PerformAction(unit); }
 
 static void UnitsManager_Popup_OnClick_AutoSurveyNormal(ButtonID bid, UnitInfo* unit) {
@@ -988,21 +1025,25 @@ void UnitsManager_Popup_OnClick_Auto(ButtonID bid, UnitInfo* unit) {
     GameManager_OpenPopupSubMenu(unit, &UnitsManager_Popup_InitAutoSurveySubMenu);
 }
 
+bool UnitsManager_LeaveSentry(UnitInfo* unit) {
+    return !unit->IsOnSentry() ||
+           UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_SENTRY, ORDER_STATE_INACTIVE);
+}
+
 void UnitsManager_SetAutoSurvey(UnitInfo* unit, bool on) {
-    const bool was_auto = AutoUnits_IsAuto(unit);
+    // the switch ends sentry, so a unit that does not leave sentry now keeps both
+    if (UnitsManager_LeaveSentry(unit)) {
+        const bool was_auto = AutoUnits_IsAuto(unit);
 
-    unit->auto_survey = on;
-    AutoUnits_AutoSwitched(unit, was_auto);
+        unit->auto_survey = on;
+        AutoUnits_AutoSwitched(unit, was_auto);
 
-    if (unit->GetOrder() == ORDER_SENTRY) {
-        UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
-    }
+        if (unit->auto_survey) {
+            Ai_EnableAutoSurvey(unit);
 
-    if (unit->auto_survey) {
-        Ai_EnableAutoSurvey(unit);
-
-    } else {
-        unit->RemoveTasks();
+        } else {
+            unit->RemoveTasks();
+        }
     }
 }
 
@@ -1066,8 +1107,8 @@ void UnitsManager_SetAutoSupply(UnitInfo* unit, bool on) {
 
     AutoSupply_UpdateTask(unit);
 
-    if (unit->auto_supply && unit->GetOrder() == ORDER_SENTRY) {
-        UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    if (unit->auto_supply) {
+        UnitsManager_LeaveSentry(unit);
     }
 }
 
@@ -1084,8 +1125,8 @@ void UnitsManager_SetAutoScout(UnitInfo* unit, bool on) {
 
     AutoScout_UpdateTask(unit);
 
-    if (unit->auto_scout && unit->GetOrder() == ORDER_SENTRY) {
-        UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    if (unit->auto_scout) {
+        UnitsManager_LeaveSentry(unit);
     }
 }
 
@@ -1093,10 +1134,10 @@ void UnitsManager_Popup_OnClick_PlaceMine(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
 
     if (unit->GetLayingState() == 2) {
-        UnitsManager_SetNewOrder(unit, ORDER_LAY_MINE, ORDER_STATE_INACTIVE);
+        UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_LAY_MINE, ORDER_STATE_INACTIVE);
 
     } else if (unit->storage > 0) {
-        UnitsManager_SetNewOrder(unit, ORDER_LAY_MINE, ORDER_STATE_PLACING_MINES);
+        UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_LAY_MINE, ORDER_STATE_PLACING_MINES);
 
     } else {
         MessageManager_DrawMessage(_(78a0), MESSAGE_BOX_NOTICE, MESSAGE_BOX_MODELESS);
@@ -1107,10 +1148,10 @@ void UnitsManager_Popup_OnClick_RemoveMine(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
 
     if (unit->GetLayingState() == 1) {
-        UnitsManager_SetNewOrder(unit, ORDER_LAY_MINE, ORDER_STATE_INACTIVE);
+        UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_LAY_MINE, ORDER_STATE_INACTIVE);
 
     } else if (unit->storage != unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE)) {
-        UnitsManager_SetNewOrder(unit, ORDER_LAY_MINE, ORDER_STATE_REMOVING_MINES);
+        UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_LAY_MINE, ORDER_STATE_REMOVING_MINES);
 
     } else {
         MessageManager_DrawMessage(_(63d6), MESSAGE_BOX_NOTICE, MESSAGE_BOX_MODELESS);
@@ -1175,8 +1216,8 @@ static void UnitsManager_SetAutoRepairModes(UnitInfo* unit, bool repair, bool up
     AutoUnits_AutoSwitched(unit, was_auto);
     AutoRepair_UpdateTask(unit);
 
-    if ((unit->auto_repair || unit->auto_upgrade) && unit->GetOrder() == ORDER_SENTRY) {
-        UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    if (unit->auto_repair || unit->auto_upgrade) {
+        UnitsManager_LeaveSentry(unit);
     }
 
     GameManager_UpdateInfoDisplay(unit);
@@ -1237,8 +1278,8 @@ void UnitsManager_SetAutoRepair(UnitInfo* unit, bool on) {
 
     AutoRepair_UpdateTask(unit);
 
-    if ((unit->auto_repair || unit->auto_upgrade) && unit->GetOrder() == ORDER_SENTRY) {
-        UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    if (unit->auto_repair || unit->auto_upgrade) {
+        UnitsManager_LeaveSentry(unit);
     }
 }
 
@@ -1258,8 +1299,8 @@ void UnitsManager_SetAutoUpgrade(UnitInfo* unit, bool on) {
 
     AutoRepair_UpdateTask(unit);
 
-    if ((unit->auto_repair || unit->auto_upgrade) && unit->GetOrder() == ORDER_SENTRY) {
-        UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    if (unit->auto_repair || unit->auto_upgrade) {
+        UnitsManager_LeaveSentry(unit);
     }
 }
 
@@ -1296,7 +1337,8 @@ void UnitsManager_Popup_InitBuilders(UnitInfo* unit, struct PopupButtons* button
 bool UnitsManager_Popup_IsNever(UnitInfo* unit) { return false; }
 
 bool UnitsManager_Popup_IsReady(UnitInfo* unit) {
-    return (unit->GetOrder() == ORDER_AWAIT && unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER) ||
+    return (unit->GetOrder() == ORDER_AWAIT && unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER &&
+            !unit->IsBuildSuspended()) ||
            (unit->GetOrder() == ORDER_IDLE && unit->GetOrderState() == ORDER_STATE_BUILDING_READY);
 }
 
@@ -1337,18 +1379,12 @@ void UnitsManager_RegisterButton(PopupButtons* buttons, bool state, const char* 
 bool UnitsManager_ResumePath(UnitInfo* unit) {
     if (unit->path != nullptr && unit->speed > 0 && unit->GetOrder() != ORDER_CLEAR &&
         unit->GetOrder() != ORDER_BUILD && !unit->GetUnitList()) {
-        uint8_t order;
-
-        order = unit->GetOrder();
-
-        unit->SetOrder(unit->GetPriorOrder());
-        unit->SetOrderState(unit->GetPriorOrderState());
-
-        if (order == ORDER_MOVE_TO_ATTACK) {
-            UnitsManager_SetNewOrder(unit, ORDER_MOVE_TO_ATTACK, ORDER_STATE_INIT);
+        // a stopped move goes on, a planned way starts a move
+        if (unit->GetOrder() == ORDER_MOVE_TO_ATTACK) {
+            UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_MOVE_TO_ATTACK, ORDER_STATE_INIT);
 
         } else {
-            UnitsManager_SetNewOrder(unit, ORDER_MOVE, ORDER_STATE_INIT);
+            UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_MOVE, ORDER_STATE_INIT);
         }
 
         GameManager_UpdateDrawBounds();
@@ -1366,8 +1402,8 @@ void UnitsManager_PerformAction(UnitInfo* unit) {
         GameManager_SelectBuildSite(unit);
     }
 
-    if (unit->GetOrder() == ORDER_AWAIT && (unit->flags & STATIONARY)) {
-        unit->SetOrderState(ORDER_STATE_READY_TO_EXECUTE_ORDER);
+    if (unit->GetOrder() == ORDER_AWAIT && !(unit->flags & STATIONARY)) {
+        UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_AWAIT, ORDER_STATE_READY_TO_EXECUTE_ORDER);
     }
 
     UnitsManager_ResumePath(unit);
@@ -1439,7 +1475,7 @@ void UnitsManager_Popup_OnClick_StopBuild(ButtonID bid, UnitInfo* unit) {
 
 void UnitsManager_Popup_OnClick_StartBuild(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
-    unit->BuildOrder();
+    unit->BuildOrder(ORDER_REQUEST_COMMAND, {});
     GameManager_EnableMainMenu(unit);
 }
 
@@ -1450,7 +1486,7 @@ void UnitsManager_Popup_InitFactories(UnitInfo* unit, struct PopupButtons* butto
     } else {
         UnitsManager_RegisterButton(buttons, false, _(7b6d), '1', &UnitsManager_Popup_OnClick_Build);
 
-        if (unit->GetOrder() == ORDER_HALT_BUILDING || unit->GetOrder() == ORDER_HALT_BUILDING_2) {
+        if (unit->GetOrder() == ORDER_CANCEL_BUILD || unit->IsBuildSuspended()) {
             UnitsManager_RegisterButton(buttons, false, _(cced), '2', &UnitsManager_Popup_OnClick_StartBuild);
 
         } else if (unit->GetOrder() == ORDER_BUILD && unit->GetOrderState() != ORDER_STATE_BUILD_CANCEL &&
@@ -1481,7 +1517,7 @@ void UnitsManager_Popup_OnClick_PowerOn(ButtonID bid, UnitInfo* unit) {
     char message[400];
 
     GameManager_DeinitPopupButtons(true);
-    UnitsManager_SetNewOrder(unit, ORDER_POWER_ON, ORDER_STATE_INIT);
+    UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_POWER_ON, ORDER_STATE_INIT);
 
     sprintf(message, _(8576), ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(), _(b8d3));
 
@@ -1492,7 +1528,7 @@ void UnitsManager_Popup_OnClick_PowerOff(ButtonID bid, UnitInfo* unit) {
     char message[400];
 
     GameManager_DeinitPopupButtons(true);
-    UnitsManager_SetNewOrder(unit, ORDER_POWER_OFF, ORDER_STATE_INIT);
+    UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_POWER_OFF, ORDER_STATE_INIT);
 
     sprintf(message, _(d599), ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(), _(b4dc));
 
@@ -1535,7 +1571,7 @@ void UnitsManager_Popup_OnClick_Research(ButtonID bid, UnitInfo* unit) {
 }
 
 void UnitsManager_Popup_InitResearch(UnitInfo* unit, struct PopupButtons* buttons) {
-    if (unit->GetOrder() == ORDER_POWER_ON) {
+    if (unit->IsSwitchedOn()) {
         UnitsManager_RegisterButton(buttons, false, _(2e00), '1', &UnitsManager_Popup_OnClick_Research);
         UnitsManager_RegisterButton(buttons, false, _(6889), '7', &UnitsManager_Popup_OnClick_PowerOff);
 
@@ -1552,7 +1588,7 @@ void UnitsManager_Popup_OnClick_BuyUpgrade(ButtonID bid, UnitInfo* unit) {
 }
 
 void UnitsManager_Popup_InitGoldRefinery(UnitInfo* unit, struct PopupButtons* buttons) {
-    if (unit->GetOrder() == ORDER_POWER_OFF) {
+    if (unit->IsSwitchedOff()) {
         UnitsManager_RegisterButton(buttons, false, _(53c3), '2', &UnitsManager_Popup_OnClick_PowerOn);
 
     } else {
@@ -1565,7 +1601,7 @@ void UnitsManager_Popup_InitGoldRefinery(UnitInfo* unit, struct PopupButtons* bu
 }
 
 void UnitsManager_Popup_InitRecreationCenter(UnitInfo* unit, struct PopupButtons* buttons) {
-    if (unit->GetOrder() == ORDER_POWER_OFF) {
+    if (unit->IsSwitchedOff()) {
         UnitsManager_RegisterButton(buttons, false, _(bd97), '2', &UnitsManager_Popup_OnClick_PowerOn);
     }
 
@@ -1589,7 +1625,7 @@ void UnitsManager_Popup_OnClick_ActivateAirUnit(ButtonID bid, UnitInfo* unit) {
 void UnitsManager_Popup_OnClick_Activate(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
 
-    if (unit->GetOrder() == ORDER_POWER_OFF) {
+    if (unit->IsSwitchedOff()) {
         UnitsManager_Popup_OnClick_PowerOn(0, unit);
 
     } else if (unit->flags & MOBILE_AIR_UNIT) {
@@ -1612,7 +1648,7 @@ void UnitsManager_Popup_OnClick_Load(ButtonID bid, UnitInfo* unit) {
 }
 
 void UnitsManager_Popup_InitRepairShops(UnitInfo* unit, struct PopupButtons* buttons) {
-    if (unit->GetOrder() == ORDER_POWER_OFF) {
+    if (unit->IsSwitchedOff()) {
         UnitsManager_RegisterButton(buttons, false, _(cec1), '1', &UnitsManager_Popup_OnClick_Activate);
 
     } else {
@@ -1627,7 +1663,7 @@ void UnitsManager_Popup_InitRepairShops(UnitInfo* unit, struct PopupButtons* but
 void UnitsManager_Popup_OnClick_PowerOnAllocate(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
 
-    if (unit->GetOrder() == ORDER_POWER_OFF) {
+    if (unit->IsSwitchedOff()) {
         UnitsManager_Popup_OnClick_PowerOn(0, unit);
 
     } else {
@@ -1638,7 +1674,7 @@ void UnitsManager_Popup_OnClick_PowerOnAllocate(ButtonID bid, UnitInfo* unit) {
 }
 
 void UnitsManager_Popup_InitMiningStation(UnitInfo* unit, struct PopupButtons* buttons) {
-    if (unit->GetOrder() == ORDER_POWER_OFF) {
+    if (unit->IsSwitchedOff()) {
         UnitsManager_RegisterButton(buttons, false, _(98c9), '2', &UnitsManager_Popup_OnClick_PowerOnAllocate);
 
     } else {
@@ -1650,7 +1686,7 @@ void UnitsManager_Popup_InitMiningStation(UnitInfo* unit, struct PopupButtons* b
 }
 
 void UnitsManager_Popup_InitEcoSphere(UnitInfo* unit, struct PopupButtons* buttons) {
-    if (unit->GetOrder() == ORDER_POWER_ON) {
+    if (unit->IsSwitchedOn()) {
         UnitsManager_RegisterButton(buttons, false, _(df26), '7', &UnitsManager_Popup_OnClick_PowerOff);
 
     } else {
@@ -1661,7 +1697,7 @@ void UnitsManager_Popup_InitEcoSphere(UnitInfo* unit, struct PopupButtons* butto
 }
 
 void UnitsManager_Popup_InitPowerGenerators(UnitInfo* unit, struct PopupButtons* buttons) {
-    if (unit->GetOrder() == ORDER_POWER_OFF) {
+    if (unit->IsSwitchedOff()) {
         UnitsManager_RegisterButton(buttons, false, _(e7b6), '2', &UnitsManager_Popup_OnClick_PowerOn);
 
     } else {
@@ -1705,8 +1741,6 @@ void UnitsManager_Popup_OnClick_StopRemove(ButtonID bid, UnitInfo* unit) {
                 }
             }
 
-            unit->SetParent(&*rubble);
-
             if (rubble->flags & BUILDING) {
                 clearing_time = 4;
 
@@ -1716,7 +1750,7 @@ void UnitsManager_Popup_OnClick_StopRemove(ButtonID bid, UnitInfo* unit) {
 
             unit->build_time = clearing_time;
 
-            UnitsManager_SetNewOrder(unit, ORDER_CLEAR, ORDER_STATE_INIT);
+            UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_CLEAR, ORDER_STATE_INIT, {.parent = &*rubble});
             GameManager_UpdateInfoDisplay(unit);
             GameManager_AutoSelectNext(unit);
 
@@ -1761,9 +1795,7 @@ void UnitsManager_SetAutoBulldozer(UnitInfo* unit, bool on) {
     unit->auto_bulldozer = on;
     AutoUnits_AutoSwitched(unit, was_auto);
 
-    if (unit->GetOrder() == ORDER_SENTRY) {
-        UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
-    }
+    UnitsManager_LeaveSentry(unit);
 
     if (unit->auto_bulldozer) {
         Ai_EnableAutoBulldozer(unit);
@@ -1840,7 +1872,7 @@ void UnitsManager_Popup_OnClick_StartMasterBuilder(ButtonID bid, UnitInfo* unit)
     grid_y = unit->move_to_grid_y;
 
     if (UnitsManager_FindValidPowerGeneratorPosition(unit->team, &grid_x, &grid_y)) {
-        UnitsManager_SetNewOrderInt(unit, ORDER_BUILD, ORDER_STATE_SELECT_SITE);
+        UnitsManager_SetNewOrderInt(unit, ORDER_REQUEST_COMMAND, ORDER_BUILD, ORDER_STATE_SELECT_SITE);
         GameManager_TempTape =
             UnitsManager_SpawnUnit(LRGTAPE, GameManager_PlayerTeam, unit->move_to_grid_x, unit->move_to_grid_y, unit);
 
@@ -1903,6 +1935,20 @@ void UnitsManager_Popup_InitMaster(UnitInfo* unit, struct PopupButtons* buttons)
     UnitsManager_Popup_InitCommons(unit, buttons);
 }
 
+/* The delayed reactions start with the first team that plays. The team types have to be those of the game that begins.
+ */
+void UnitsManager_InitDelayedReactionsTeam() {
+    UnitsManager_DelayedReactionsTeam = PLAYER_TEAM_RED;
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
+        if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE &&
+            UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_ELIMINATED) {
+            UnitsManager_DelayedReactionsTeam = team;
+            break;
+        }
+    }
+}
+
 void UnitsManager_InitPopupMenus() {
     for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
         UnitsManager_DelayedAttackTargets[team].Clear();
@@ -1913,17 +1959,9 @@ void UnitsManager_InitPopupMenus() {
     UnitsManager_LiveAttacks.clear();
     UnitsManager_LiveAttackCounter = 0;
 
-    UnitsManager_DelayedReactionsTeam = PLAYER_TEAM_RED;
-
     UnitsManager_DelayedReactionsSyncCounter = 0;
 
-    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
-        if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE &&
-            UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_ELIMINATED) {
-            UnitsManager_DelayedReactionsTeam = team;
-            break;
-        }
-    }
+    UnitsManager_InitDelayedReactionsTeam();
 
     UnitsManager_PopupCallbacks[0].init = &UnitsManager_Popup_InitCommons;
     UnitsManager_PopupCallbacks[0].test = &UnitsManager_Popup_IsNever;
@@ -1996,13 +2034,14 @@ void UnitsManager_InitPopupMenus() {
 }
 
 int32_t UnitsManager_GetStealthChancePercentage(UnitInfo* unit1, UnitInfo* unit2, int32_t order) {
-    return UnitsManager_GetStealthChancePercentage(unit1, unit2->team, unit2->GetUnitType(), order);
+    return UnitsManager_GetStealthChancePercentage(
+        unit1, UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[unit2->team], unit2->GetUnitType()), order);
 }
 
-// the chance of an infiltrator against a unit of a type and team
-int32_t UnitsManager_GetStealthChancePercentage(UnitInfo* unit1, uint16_t team, ResourceID unit_type, int32_t order) {
-    int32_t unit_turns =
-        UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[team], unit_type)->GetAttribute(ATTRIB_TURNS);
+/* The chance of an infiltrator against a unit of the values.
+ */
+int32_t UnitsManager_GetStealthChancePercentage(UnitInfo* unit1, UnitValues* values, int32_t order) {
+    int32_t unit_turns = values->GetAttribute(ATTRIB_TURNS);
     int32_t chance = ((unit1->GetExperience() * 12) * 8 + 640) / unit_turns;
 
     if (order == ORDER_AWAIT_STEAL_UNIT) {
@@ -2018,40 +2057,151 @@ int32_t UnitsManager_GetStealthChancePercentage(UnitInfo* unit1, uint16_t team, 
 
 bool UnitsManager_IsValidStealthTarget(UnitInfo* unit, UnitInfo* target, int32_t order) {
     // the one rule for the target of an infiltrator: the cursor offers the action by it and the action resolves by
-    // it, so a target that moved away, boarded, started firing or transforming, or died meanwhile escapes; only what
-    // the infiltrator could target qualifies, as the cursor finds its targets that way, which leaves submarines out
+    // it, so a target that moved away, entered a sequence, started firing or transforming, or died meanwhile escapes;
+    // only what the infiltrator could target qualifies, as the cursor finds its targets that way, which leaves
+    // submarines out
     const auto target_order = target->GetOrder();
     bool result;
 
     if (target->team == unit->team || target->hits == 0 || !(target->flags & ELECTRONIC_UNIT) ||
         ((target->flags & MOBILE_AIR_UNIT) && (target->flags & HOVERING)) || target_order == ORDER_IDLE ||
-        (target_order == ORDER_AWAIT_SCALING && target->GetPriorOrder() == ORDER_IDLE) ||
-        target_order == ORDER_TRANSFORM || target_order == ORDER_FIRE || target_order == ORDER_EXPLODE ||
-        target->GetOrderState() == ORDER_STATE_DESTROY || !Task_IsAdjacent(target, unit->grid_x, unit->grid_y) ||
-        !Access_IsValidAttackTarget(unit, target)) {
+        target->IsInSequence() || target_order == ORDER_TRANSFORM || target_order == ORDER_FIRE ||
+        target_order == ORDER_EXPLODE || target->GetOrderState() == ORDER_STATE_DESTROY ||
+        !Task_IsAdjacent(target, unit->grid_x, unit->grid_y) || !Access_IsValidAttackTarget(unit, target)) {
         result = false;
 
     } else if (order == ORDER_AWAIT_STEAL_UNIT) {
-        result = !(target->flags & STATIONARY) &&
-                 !((target->GetUnitType() == CLNTRANS || target->GetUnitType() == SEATRANS ||
-                    target->GetUnitType() == AIRTRANS) &&
-                   target->storage);
+        result = target->IsStealable();
 
     } else {
-        result = target_order != ORDER_DISABLE;
+        result = !target->IsDisabled();
     }
 
     return result;
 }
 
-static bool UnitsManager_IsStealthActionInProgress(UnitInfo* unit) {
-    const auto order = unit->GetOrder();
-    const auto prior_order = unit->GetPriorOrder();
-
+/* Whether the unit has hits and is not about to be destroyed.
+ */
+bool UnitsManager_IsLiving(const UnitInfo* unit) {
     return unit->hits > 0 && unit->GetOrderState() != ORDER_STATE_DESTROY &&
-           (order == ORDER_AWAIT_STEAL_UNIT || order == ORDER_AWAIT_DISABLE_UNIT ||
-            (order == ORDER_AWAIT_SCALING &&
-             (prior_order == ORDER_AWAIT_STEAL_UNIT || prior_order == ORDER_AWAIT_DISABLE_UNIT)));
+           unit->GetOrderState() != ORDER_STATE_EXPLODE;
+}
+
+/* Gives the squares that the unit covers on the map, for a builder or bulldozer at work on a large site all four
+ * squares of the site.
+ */
+static Rect UnitsManager_GetMapBounds(const UnitInfo* unit) {
+    const Footprint footprint = Access_GetUnitFootprint(unit);
+    Rect bounds;
+
+    rect_init(&bounds, footprint.ulx, footprint.uly, footprint.ulx + footprint.size, footprint.uly + footprint.size);
+
+    return bounds;
+}
+
+/* Whether two areas share a square or lie next to each other.
+ */
+static bool UnitsManager_AreTouching(const Rect& bounds1, const Rect& bounds2) {
+    return bounds1.ulx <= bounds2.lrx && bounds2.ulx <= bounds1.lrx && bounds1.uly <= bounds2.lry &&
+           bounds2.uly <= bounds1.lry;
+}
+
+/* Whether the area touches the unit or a building of its complex.
+ */
+static bool UnitsManager_IsTouchingComplex(const Rect& bounds, const UnitInfo* unit) {
+    bool result = UnitsManager_AreTouching(bounds, UnitsManager_GetMapBounds(unit));
+
+    if (!result && unit->GetComplex()) {
+        for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
+             it != it_end && !result; ++it) {
+            result = (*it).GetComplex() == unit->GetComplex() &&
+                     UnitsManager_AreTouching(bounds, UnitsManager_GetMapBounds(it->Get()));
+        }
+    }
+
+    return result;
+}
+
+/* Whether the unit or a building of its complex touches the partner or a building of the partner's complex.
+ */
+static bool UnitsManager_IsWithinReach(const UnitInfo* unit, const UnitInfo* partner) {
+    bool result;
+
+    if (unit->GetComplex() && unit->GetComplex() == partner->GetComplex()) {
+        result = true;
+
+    } else {
+        result = UnitsManager_IsTouchingComplex(UnitsManager_GetMapBounds(unit), partner);
+
+        if (!result && unit->GetComplex()) {
+            for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
+                 it != it_end && !result; ++it) {
+                result = (*it).GetComplex() == unit->GetComplex() &&
+                         UnitsManager_IsTouchingComplex(UnitsManager_GetMapBounds(it->Get()), partner);
+            }
+        }
+    }
+
+    return result;
+}
+
+/* Whether the partner is stored inside the unit.
+ */
+static bool UnitsManager_IsHeldBy(const UnitInfo* partner, const UnitInfo* unit) {
+    return partner->GetOrder() == ORDER_IDLE && partner->GetParent() == unit;
+}
+
+/* The partner rule without its disable test. The cursor offers the action by it, so that the click can name a
+ * disabled partner.
+ */
+bool UnitsManager_IsOfferedPartner(UnitInfo* unit, UnitInfo* partner, int32_t order) {
+    bool result;
+
+    if (partner == nullptr || partner->team != unit->team || !UnitsManager_IsLiving(unit) ||
+        !UnitsManager_IsLiving(partner)) {
+        result = false;
+
+    } else if (order == ORDER_UPGRADE) {
+        result = ((UnitsManager_IsHeldBy(partner, unit) ||
+                   (unit->GetComplex() && unit->GetComplex() == partner->GetComplex())) &&
+                  partner->HasUpgradeableAttributes()) ||
+                 RepairUpgrade_CanUpgrade(unit, partner);
+
+    } else if (partner == unit || (!UnitsManager_IsHeldBy(partner, unit) &&
+                                   (partner->GetOrder() == ORDER_IDLE || !UnitsManager_IsWithinReach(unit, partner)))) {
+        result = false;
+
+    } else if (order == ORDER_REPAIR) {
+        result = partner->hits < partner->GetBaseValues()->GetAttribute(ATTRIB_HITS);
+
+    } else if (order == ORDER_RELOAD) {
+        result = partner->ammo < partner->GetBaseValues()->GetAttribute(ATTRIB_AMMO);
+
+    } else if (order == ORDER_TRANSFER) {
+        const auto cargo_type = ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType();
+
+        result = cargo_type >= Unit::CargoType::CARGO_TYPE_RAW && cargo_type <= Unit::CargoType::CARGO_TYPE_GOLD &&
+                 cargo_type == ResourceManager_GetUnit(partner->GetUnitType()).GetCargoType() &&
+                 partner->GetOrder() != ORDER_CLEAR &&
+                 (partner->GetOrder() != ORDER_BUILD || partner->IsTransferringBuilder());
+
+    } else {
+        result = false;
+    }
+
+    return result;
+}
+
+/* The one rule for the partner of a repair, reload, upgrade or transfer. The menus, the clicks and the computers give
+ * the order by it and the order resolves by it, so a partner that died, changed sides, moved away or no longer needs
+ * the action is refused. A disabled unit takes part in none of them.
+ */
+bool UnitsManager_IsValidPartner(UnitInfo* unit, UnitInfo* partner, int32_t order) {
+    return UnitsManager_IsOfferedPartner(unit, partner, order) && !unit->IsDisabled() && !partner->IsDisabled();
+}
+
+static bool UnitsManager_IsStealthActionInProgress(UnitInfo* unit) {
+    return unit->hits > 0 && unit->GetOrderState() != ORDER_STATE_DESTROY && unit->IsInStealthAction();
 }
 
 static std::vector<UnitInfo*>& UnitsManager_Infiltrators() {
@@ -2117,6 +2267,36 @@ bool UnitsManager_IsEngaged(UnitInfo* unit) {
     // the one test of every primitive that takes a unit off its cell or off the map: an attack pins its target and
     // an infiltrator holds its target, and both have to find the unit where it was
     return unit->AreTherePins() || UnitsManager_IsEngagedByInfiltrator(unit);
+}
+
+/* The one rule for the passenger of a load: a living unit of the loader's team that is not disabled, at await or at a
+ * stopped move, which no other air transport lifts. The cursor and the computers order a load by it, and a lift asks
+ * it again until it takes the passenger.
+ */
+bool UnitsManager_IsWaitingPassenger(const UnitInfo* loader, const UnitInfo* passenger) {
+    const UnitOrderType order = passenger->GetOrder();
+    bool result;
+
+    if (passenger->team != loader->team || !UnitsManager_IsLiving(passenger) || passenger->IsDisabled()) {
+        result = false;
+
+    } else if (order == ORDER_AWAIT || (TransportBuilders_IsOn() && BuilderPickup_IsWaiting(passenger)) ||
+               ((order == ORDER_MOVE || order == ORDER_MOVE_TO_UNIT) &&
+                                        passenger->GetOrderState() == ORDER_STATE_EXECUTING_ORDER)) {
+        result = Access_GetActiveLoader(passenger, loader) == nullptr;
+
+    } else {
+        result = false;
+    }
+
+    return result;
+}
+
+/* Whether the air transport may lift the passenger now: a waiting passenger on its square.
+ */
+bool UnitsManager_CanLiftPassenger(const UnitInfo* transporter, const UnitInfo* passenger) {
+    return passenger->grid_x == transporter->grid_x && passenger->grid_y == transporter->grid_y &&
+           UnitsManager_IsWaitingPassenger(transporter, passenger);
 }
 
 SmartPointer<UnitInfo> UnitsManager_SpawnUnit(ResourceID unit_type, uint16_t team, int32_t grid_x, int32_t grid_y,
@@ -2222,17 +2402,17 @@ void UnitsManager_SetInitialMining(UnitInfo* unit, int32_t grid_x, int32_t grid_
     unit->total_mining = unit->raw_mining + unit->fuel_mining + unit->gold_mining;
 }
 
+/* The build starts at the site that its order on top holds, an engineer's at its own cell.
+ */
 void UnitsManager_StartBuild(UnitInfo* unit) {
+    UnitInfo::OrderContext context;
+
     if (unit->GetUnitType() == ENGINEER ||
         (unit->GetBuildList().GetCount() > 0 && !ConstructorBlocks_IsLargeSite(unit, *unit->GetBuildList()[0]))) {
-        unit->move_to_grid_x = unit->grid_x;
-        unit->move_to_grid_y = unit->grid_y;
+        context.move_to = Point(unit->grid_x, unit->grid_y);
     }
 
-    unit->SetOrder(unit->GetPriorOrder());
-    unit->SetOrderState(unit->GetPriorOrderState());
-
-    unit->BuildOrder();
+    unit->BuildOrder(ORDER_REQUEST_COMMAND, context);
 
     {
         const char* const UnitsManager_BuildTimeEstimates[] = {_(360a), _(16f4), _(7101)};
@@ -2549,7 +2729,7 @@ int32_t UnitsManager_GetFiringAngle(int32_t distance_x, int32_t distance_y) {
     return result;
 }
 
-void UnitsManager_ScaleUnit(UnitInfo* unit, const UnitOrderStateType state) {
+void UnitsManager_ScaleUnit(UnitInfo* unit, const OrderRequest request, const UnitOrderStateType state) {
     ORDER_LOG_ISSUER();
 
     if (GameManager_PlayerTeam == unit->team) {
@@ -2557,12 +2737,21 @@ void UnitsManager_ScaleUnit(UnitInfo* unit, const UnitOrderStateType state) {
             unit, state == ORDER_STATE_EXPAND ? Unit::SFX_TYPE_EXPAND : Unit::SFX_TYPE_SHRINK);
     }
 
-    UnitsManager_SetNewOrderInt(unit, ORDER_AWAIT_SCALING, state);
+    UnitsManager_SetNewOrderInt(unit, request, ORDER_AWAIT_SCALING, state);
     unit->UpdateUnitDrawZones();
     unit->RefreshScreen();
 }
 
 static bool UnitsManager_TickEffects{false};
+
+/* The pursuers that stand within range of their enemy fire in the tick that notes them. A disable runs ticks inside a
+ * tick while it waits for the builder, so the notes go at both ends of a tick.
+ */
+static void UnitsManager_ClearPursuers() {
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+        UnitsManager_Units[team] = nullptr;
+    }
+}
 
 void UnitsManager_ProcessOrders() {
     ORDER_LOG_TICK();
@@ -2574,9 +2763,7 @@ void UnitsManager_ProcessOrders() {
 
     Ai_ClearTasksPendingFlags();
 
-    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
-        UnitsManager_Units[team] = nullptr;
-    }
+    UnitsManager_ClearPursuers();
 
     UnitsManager_OrdersPending = false;
     UnitsManager_CombatEffectsActive = false;
@@ -2600,16 +2787,10 @@ void UnitsManager_ProcessOrders() {
                 UnitsManager_PendingAttacks.Remove(unit_it);
 
             } else if ((*unit_it).GetOrder() != ORDER_FIRE) {
-                // a hit animation only suspends the fire order, any other order abandons the attack
-                if ((*unit_it).GetOrder() != ORDER_EXPLODE || (*unit_it).GetPriorOrder() != ORDER_FIRE) {
-                    UnitsManager_EndAttack(unit_it->Get());
+                // any other order abandons the attack
+                UnitsManager_EndAttack(unit_it->Get());
 
-                    UnitsManager_PendingAttacks.Remove(unit_it);
-
-                } else {
-                    /* a unit that got another order while it waited would block every attack after it */
-                    UnitsManager_PendingAttacks.Remove(unit_it);
-                }
+                UnitsManager_PendingAttacks.Remove(unit_it);
 
             } else if ((*unit_it).shots > 0) {
                 (*unit_it).SetOrderState(ORDER_STATE_ATTACK_BEGINNING);
@@ -2624,12 +2805,10 @@ void UnitsManager_ProcessOrders() {
                 UnitsManager_EndAttack(unit_it->Get());
                 (*unit_it).RestoreOrders();
 
-                if ((*unit_it).GetOrder() == ORDER_FIRE) {
-                    AILOG_LOG(log, "Error, unit's prior orders were fire orders.");
-
-                    (*unit_it).SetOrder(ORDER_AWAIT);
-                    (*unit_it).SetOrderState(ORDER_STATE_EXECUTING_ORDER);
-                }
+#if !defined(NDEBUG)
+                // nothing goes on top of a shot, so no shot waits beneath one
+                SDL_assert((*unit_it).GetOrder() != ORDER_FIRE);
+#endif /* !defined(NDEBUG) */
 
                 if (GameManager_SelectedUnit == *unit_it) {
                     GameManager_UpdateInfoDisplay(unit_it->Get());
@@ -2643,6 +2822,8 @@ void UnitsManager_ProcessOrders() {
         }
     }
 
+    UnitsManager_ClearPursuers();
+
     if (UnitsManager_PendingAirGroupLeader && Access_ProcessNewGroupOrder(UnitsManager_PendingAirGroupLeader.Get())) {
         UnitsManager_PendingAirGroupLeader = nullptr;
     }
@@ -2653,45 +2834,190 @@ void UnitsManager_ProcessOrders() {
 
     UnitEvent_UnitEvents.Clear();
 
+    TaskManager.ReleaseDeferredReminders();
+
     UnitsManager_ResetBobState = UnitsManager_BobEffectQuota;
 }
 
-void UnitsManager_SetNewOrderInt(UnitInfo* unit, const UnitOrderType order, const UnitOrderStateType state) {
-    ORDER_LOG_ISSUER();
+/* A command done in place keeps the way of the move that it finds, which goes on afterwards (item 266, proposed with
+ * decision 1 of the order model). With false, such a command takes the move's place as a command with a way does.
+ */
+static constexpr bool UnitsManager_InPlaceCommandsKeepWay = true;
 
-    if (unit->GetOrder() != ORDER_EXPLODE && unit->GetOrderState() != ORDER_STATE_DESTROY) {
-        bool delete_path = false;
+/* Whether the order is a command with a way or a site of its own, which takes the place of the move that it finds.
+ */
+bool UnitsManager_IsWayCommand(const UnitOrderType order, const UnitOrderStateType state) {
+    bool result;
 
-        if (unit->GetOrder() == ORDER_AWAIT_SCALING) {
-            AILOG(log, "New order ({}) issued for {} while scaling.", UnitsManager_Orders[order],
-                  ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data());
+    switch (order) {
+        case ORDER_MOVE: {
+            result = state != ORDER_STATE_ELEVATE && state != ORDER_STATE_LOWER;
+        } break;
 
-            UnitsManager_NewOrderWhileScaling(unit);
+        case ORDER_MOVE_TO_UNIT:
+        case ORDER_MOVE_TO_ATTACK:
+        case ORDER_CLEAR:
+        case ORDER_LAND: {
+            result = true;
+        } break;
+
+        case ORDER_BUILD: {
+            result =
+                state == ORDER_STATE_INIT || state == ORDER_STATE_SELECT_SITE || state == ORDER_STATE_BUILD_CLEARING;
+        } break;
+
+        default: {
+            result = false;
+        } break;
+    }
+
+    return result;
+}
+
+/* Whether the order is a command done in place, which goes on top of the move that it finds.
+ */
+bool UnitsManager_IsInPlaceCommand(const UnitOrderType order) {
+    bool result;
+
+    switch (order) {
+        case ORDER_FIRE:
+        case ORDER_REPAIR:
+        case ORDER_RELOAD:
+        case ORDER_TRANSFER:
+        case ORDER_UPGRADE:
+        case ORDER_LAY_MINE:
+        case ORDER_LOAD:
+        case ORDER_UNLOAD:
+        case ORDER_ACTIVATE:
+        case ORDER_AWAIT_STEAL_UNIT:
+        case ORDER_AWAIT_DISABLE_UNIT: {
+            result = true;
+        } break;
+
+        default: {
+            result = false;
+        } break;
+    }
+
+    return result;
+}
+
+/* Whether the unit's move crosses to its next cell or flies, so that it takes a command at the end of its step.
+ */
+bool UnitsManager_IsMoveOnItsWay(const UnitInfo* const unit) {
+    bool result;
+
+    if (unit->HasMoveOrder() && unit->path != nullptr) {
+        if (unit->flags & MOBILE_AIR_UNIT) {
+            result = (unit->flags & HOVERING) && unit->GetOrderState() == ORDER_STATE_IN_PROGRESS;
+
+        } else {
+            result =
+                unit->GetOrderState() == ORDER_STATE_IN_PROGRESS || unit->GetOrderState() == ORDER_STATE_IN_TRANSITION;
         }
 
-        if (unit->GetOrderState() == ORDER_STATE_NEW_ORDER) {
-            AILOG(log, "New order ({}) issued for {} while waiting for path.", UnitsManager_Orders[order],
-                  ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data());
+    } else {
+        result = false;
+    }
 
-            unit->SetOrder(ORDER_AWAIT);
-            unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
+    return result;
+}
 
-            delete_path = true;
+/* Whether the unit's order on top is a move of its own, not a bridge's raising or lowering.
+ */
+bool UnitsManager_IsMoveOnTop(const UnitInfo* const unit) {
+    return unit->HasMoveOrder() && unit->GetOrderState() != ORDER_STATE_ELEVATE &&
+           unit->GetOrderState() != ORDER_STATE_LOWER;
+}
+
+/* A move or a build that waits for its path lets go of its path request before the unit's order on top changes. The
+ * request's own cancel, which asks for the cancel state, keeps it.
+ */
+void UnitsManager_EndPathRequest(UnitInfo* const unit, const UnitOrderType order, const UnitOrderStateType state) {
+    if ((unit->GetOrderState() == ORDER_STATE_NEW_ORDER || unit->GetOrderState() == ORDER_STATE_MOVE_GETTING_PATH) &&
+        !(order == unit->GetOrder() && state == ORDER_STATE_PATH_REQUEST_CANCEL) &&
+        ResourceManager_GetPathsManager().HasRequest(unit)) {
+        ResourceManager_GetPathsManager().RemoveRequest(unit);
+    }
+}
+
+/* The new order takes the place of the order on top, the orders beneath stay.
+ */
+void UnitsManager_ReplaceOrder(UnitInfo* const unit, const UnitOrderType order, const UnitOrderStateType state,
+                               const UnitInfo::OrderContext& context) {
+    UnitsManager_EndPathRequest(unit, order, state);
+
+    unit->ApplyOrderContext(context);
+    unit->SetOrder(order);
+    unit->SetOrderState(state);
+}
+
+/* The new order goes on top, and the order on top waits beneath it with its partners and cells. An order that waited
+ * for its path lets go of its request and asks for its path again when it goes on.
+ */
+void UnitsManager_PushNewOrder(UnitInfo* const unit, const UnitOrderType order, const UnitOrderStateType state,
+                               const UnitInfo::OrderContext& context) {
+    const UnitOrderStateType waiting_state = unit->GetOrderState();
+
+    UnitsManager_EndPathRequest(unit, order, state);
+
+    if (waiting_state == ORDER_STATE_NEW_ORDER) {
+        unit->SetOrderState(ORDER_STATE_INIT);
+
+    } else if (waiting_state == ORDER_STATE_MOVE_GETTING_PATH) {
+        unit->SetOrderState(ORDER_STATE_MOVE_INIT);
+    }
+
+    unit->PushOrder();
+    unit->ApplyOrderContext(context);
+    unit->SetOrder(order);
+    unit->SetOrderState(state);
+}
+
+/* A command or a stop for a unit whose order on top is a move. On its way the unit takes it at the end of its step:
+ * the command waits right beneath the move, whose way ends at the next cell, and a command done in place keeps the rest
+ * of the way beneath itself. At a cell a command with a way of its own takes the move's place, a stop ends the move,
+ * and a command done in place goes on top of it. The move that waits beneath a side step ends with a stop and with a
+ * command that has a way of its own, and goes on after a command done in place.
+ */
+void UnitsManager_RequestOverMove(UnitInfo* const unit, const UnitOrderType order, const UnitOrderStateType state,
+                                  const UnitInfo::OrderContext& context) {
+    const bool is_in_place = UnitsManager_IsInPlaceCommand(order) && UnitsManager_InPlaceCommandsKeepWay;
+    const bool is_stop = order == ORDER_AWAIT && state == ORDER_STATE_EXECUTING_ORDER;
+
+    if (UnitsManager_IsMoveOnItsWay(unit)) {
+        if (!is_in_place) {
+            unit->EndWaitingMove();
+
+        } else if (!unit->HasWaitingMove()) {
+            unit->InsertOrderBeneath(unit->GetOrder(), ORDER_STATE_INIT, {});
         }
 
-        if (order == ORDER_EXPLODE || unit->GetOrder() != ORDER_FIRE) {
-            if (unit->GetOrder() != ORDER_NEW_ALLOCATE) {
-                unit->SetPriorOrder(unit->GetOrder());
-                unit->SetPriorOrderState(unit->GetOrderState());
-            }
-
-            unit->SetOrder(order);
-            unit->SetOrderState(state);
+        if (!is_stop) {
+            unit->InsertOrderBeneath(order, state, context);
         }
 
-        if (delete_path) {
-            ResourceManager_GetPathsManager().RemoveRequest(unit);
+        // a chase without its enemy ends with its step
+        if (unit->GetOrder() == ORDER_MOVE_TO_ATTACK) {
+            unit->SetEnemy(nullptr);
         }
+
+        unit->path->CancelMovement(unit);
+
+        if (Remote_IsNetworkGame) {
+            Remote_SendNetPacket_38(unit);
+        }
+
+    } else if (is_in_place) {
+        UnitsManager_PushNewOrder(unit, order, state, context);
+
+    } else if (is_stop) {
+        UnitsManager_EndPathRequest(unit, order, state);
+
+        unit->RestoreOrders();
+
+    } else {
+        UnitsManager_ReplaceOrder(unit, order, state, context);
     }
 }
 
@@ -2729,9 +3055,9 @@ void UnitsManager_ReturnTurretToSentry(UnitInfo* unit) {
     if (was_shooting) {
         /* end-of-turn sentry fire preserves the unit's own sentry mode across its shots */
         unit->sentry_buildings = had_building_mode;
-        UnitsManager_SetNewOrder(unit, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
+        UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
     } else if (!BehaviorDefaults_ApplyTurretDefault(unit)) {
-        UnitsManager_SetNewOrder(unit, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
+        UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_SENTRY, ORDER_STATE_EXECUTING_ORDER);
     }
 
     if (GameManager_SelectedUnit == unit) {
@@ -2743,14 +3069,100 @@ void UnitsManager_ReturnTurretToSentry(UnitInfo* unit) {
     }
 }
 
-void UnitsManager_SetNewOrder(UnitInfo* unit, const UnitOrderType order, const UnitOrderStateType state) {
+bool UnitsManager_SetNewOrderInt(UnitInfo* unit, const OrderRequest request, const UnitOrderType order,
+                                 const UnitOrderStateType state, const UnitInfo::OrderContext& context) {
     ORDER_LOG_ISSUER();
 
-    UnitsManager_SetNewOrderInt(unit, order, state);
+    const bool result = OrderGate_AdmitRequest(unit, request, order, state);
 
-    if (Remote_IsNetworkGame) {
+    if (!result) {
+        ORDER_LOG_REFUSED(unit, request, order, state);
+
+#if !defined(NDEBUG)
+        // the player and the tasks ask when the unit may be busy, reaction fire in every tick; every other issuer asks
+        // the order gate first
+        SDL_assert(request == ORDER_REQUEST_COMMAND || request == ORDER_REQUEST_REACTION);
+#endif /* !defined(NDEBUG) */
+
+    } else if (unit->GetOrder() != ORDER_EXPLODE && unit->GetOrderState() != ORDER_STATE_DESTROY) {
+        const bool is_command =
+            UnitsManager_IsWayCommand(order, state) || UnitsManager_IsInPlaceCommand(order) || order == ORDER_AWAIT;
+
+        // a take-off gives way to a command, which then finds the move that the take-off serves
+        if (unit->GetOrder() == ORDER_TAKE_OFF && is_command) {
+            unit->RestoreOrders();
+        }
+
+        // a power switch that has not run gives way to a newer one, and a build's cancel to a new build
+        if (((order == ORDER_POWER_ON || order == ORDER_POWER_OFF) &&
+             (unit->GetOrder() == ORDER_POWER_ON || unit->GetOrder() == ORDER_POWER_OFF)) ||
+            (order == ORDER_BUILD && unit->GetOrder() == ORDER_CANCEL_BUILD)) {
+            unit->RestoreOrders();
+        }
+
+        // a stop that waits for its pass ends at once for a newer order, which then finds the order beneath
+        if (unit->GetOrder() == ORDER_AWAIT && unit->GetOrderState() == ORDER_STATE_CLEAR_PATH &&
+            !(order == ORDER_AWAIT && state == ORDER_STATE_CLEAR_PATH)) {
+            unit->path = nullptr;
+            unit->RestoreOrders();
+        }
+
+        if (order == ORDER_EXPLODE) {
+            // a death ends every order that waits, the order on top stays beneath the explosion until the removal
+            UnitsManager_EndPathRequest(unit, order, state);
+
+            unit->ClearOrders();
+            unit->PushOrder();
+
+            UnitsManager_ReplaceOrder(unit, order, state, context);
+
+        } else if (unit->GetOrder() == ORDER_FIRE) {
+            // a shot takes nothing until it is done
+
+        } else if ((order == ORDER_ACTIVATE || order == ORDER_UNLOAD) && unit->IsMoveUnderWay()) {
+            // a container on its way lets no unit out, as the unit leaves for a cell next to where it stands
+
+        } else if (request == ORDER_REQUEST_PARTNER && UnitsManager_IsMoveOnTop(unit)) {
+            // a side step goes on top of a waiting move, which goes on from the new cell
+            UnitsManager_PushNewOrder(unit, order, state, context);
+
+        } else if (is_command && UnitsManager_IsMoveOnTop(unit)) {
+            UnitsManager_RequestOverMove(unit, order, state, context);
+
+        } else if (order == unit->GetOrder()) {
+            // the same order goes on in the new state
+            UnitsManager_ReplaceOrder(unit, order, state, context);
+
+        } else if (order == ORDER_AWAIT) {
+            // a stop ends the order on top, and the clearing of a path in a pass of its own
+            if (state == ORDER_STATE_EXECUTING_ORDER) {
+                UnitsManager_EndPathRequest(unit, order, state);
+
+                unit->RestoreOrders();
+
+            } else {
+                UnitsManager_ReplaceOrder(unit, order, state, context);
+            }
+
+        } else {
+            UnitsManager_PushNewOrder(unit, order, state, context);
+        }
+    }
+
+    return result;
+}
+
+bool UnitsManager_SetNewOrder(UnitInfo* unit, const OrderRequest request, const UnitOrderType order,
+                              const UnitOrderStateType state, const UnitInfo::OrderContext& context) {
+    ORDER_LOG_ISSUER();
+
+    const bool result = UnitsManager_SetNewOrderInt(unit, request, order, state, context);
+
+    if (result && Remote_IsNetworkGame) {
         Remote_SendNetPacket_08(unit);
     }
+
+    return result;
 }
 
 bool UnitsManager_IsUnitUnderWater(UnitInfo* unit) {
@@ -2779,6 +3191,55 @@ bool UnitsManager_IsUnitUnderWater(ResourceID unit_type, Point position) {
     return result;
 }
 
+ResourceID UnitsManager_GetMineType(ResourceID unit_type) {
+    ResourceID result;
+
+    switch (unit_type) {
+        case MINELAYR: {
+            result = LANDMINE;
+        } break;
+
+        case SEAMNLYR: {
+            result = SEAMINE;
+        } break;
+
+        default: {
+            result = INVALID_ID;
+        } break;
+    }
+
+    return result;
+}
+
+ResourceID UnitsManager_GetMineLayerType(ResourceID mine_type) {
+    ResourceID result = INVALID_ID;
+
+    if (mine_type != INVALID_ID) {
+        for (ResourceID unit_type = UNIT_START; unit_type < UNIT_END && result == INVALID_ID;
+             unit_type = static_cast<ResourceID>(unit_type + 1)) {
+            if (UnitsManager_GetMineType(unit_type) == mine_type) {
+                result = unit_type;
+            }
+        }
+    }
+
+    return result;
+}
+
+/* Whether an expand of the unit has yet to end, on top or beneath, whose end counts a building as built.
+ */
+static bool UnitsManager_IsExpandPending(const UnitInfo* unit) {
+    bool result = unit->GetOrder() == ORDER_AWAIT_SCALING && unit->GetOrderState() == ORDER_STATE_EXPAND;
+
+    for (uint32_t i = 0; i < unit->GetOrderStackDepth() && !result; ++i) {
+        const UnitInfo::OrderEntry& entry = unit->GetOrderEntry(i);
+
+        result = entry.order == ORDER_AWAIT_SCALING && entry.state == ORDER_STATE_EXPAND;
+    }
+
+    return result;
+}
+
 void UnitsManager_RecountBuiltStatistics() {
     for (auto& team_info : UnitsManager_TeamInfo) {
         team_info.stats_factories_built = 0;
@@ -2791,16 +3252,18 @@ void UnitsManager_RecountBuiltStatistics() {
          ++it) {
         CTInfo* team_info = &UnitsManager_TeamInfo[(*it).team];
 
-        if (UnitsManager_IsFactory((*it).GetUnitType())) {
-            ++team_info->stats_factories_built;
-        }
+        if (!UnitsManager_IsExpandPending(it->Get())) {
+            if (UnitsManager_IsFactory((*it).GetUnitType())) {
+                ++team_info->stats_factories_built;
+            }
 
-        if (UnitsManager_IsMiningStation((*it).GetUnitType())) {
-            ++team_info->stats_mines_built;
-        }
+            if (UnitsManager_IsMiningStation((*it).GetUnitType())) {
+                ++team_info->stats_mines_built;
+            }
 
-        if (((*it).flags & BUILDING) && !((*it).flags & GROUND_COVER)) {
-            ++team_info->stats_buildings_built;
+            if (((*it).flags & BUILDING) && !((*it).flags & GROUND_COVER)) {
+                ++team_info->stats_buildings_built;
+            }
         }
     }
 
@@ -2995,6 +3458,102 @@ void UnitsManager_UpdateConnectors(UnitInfo* unit) {
     }
 }
 
+/* Destroys the tape and the cones of every construction site whose tape the unit owns, whatever the unit's order.
+ */
+static void UnitsManager_DestroyConstructionSites(UnitInfo* unit) {
+    if (!(unit->flags & (GROUND_COVER | EXPLODING | MISSILE_UNIT))) {
+        SmartList<UnitInfo> tapes;
+
+        for (auto it = UnitsManager_GroundCoverUnits.Begin(), it_end = UnitsManager_GroundCoverUnits.End();
+             it != it_end; ++it) {
+            if (((*it).GetUnitType() == LRGTAPE || (*it).GetUnitType() == SMLTAPE) && (*it).GetParent() == unit) {
+                tapes.PushBack(*it);
+            }
+        }
+
+        for (auto it = tapes.Begin(), it_end = tapes.End(); it != it_end; ++it) {
+            Access_DestroyUtilities((*it).grid_x, (*it).grid_y, false, false, false, false);
+        }
+    }
+}
+
+bool UnitsManager_IsParentOrder(const UnitOrderType order) {
+    return order == ORDER_IDLE || order == ORDER_AWAIT_SCALING || order == ORDER_LOAD || order == ORDER_UNLOAD ||
+           order == ORDER_ACTIVATE || order == ORDER_BUILD || order == ORDER_CLEAR || order == ORDER_LAND ||
+           order == ORDER_AWAIT_STEAL_UNIT || order == ORDER_AWAIT_DISABLE_UNIT;
+}
+
+/* The units of the list let go of the unit as their parent and as their enemy, in every order that waits too, but for
+ * an order that works on its parent or pursues its enemy. A missile keeps its shooter.
+ */
+static void UnitsManager_LetGoOfUnit(SmartList<UnitInfo>& units, const UnitInfo* unit) {
+    for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
+        if ((*it).GetParent() == unit && !((*it).flags & MISSILE_UNIT) &&
+            !UnitsManager_IsParentOrder((*it).GetOrder())) {
+            (*it).SetParent(nullptr);
+        }
+
+        if ((*it).GetEnemy() == unit && (*it).GetOrder() != ORDER_MOVE_TO_ATTACK) {
+            (*it).SetEnemy(nullptr);
+        }
+
+        (*it).LetGoOfPartnerInOrders(unit);
+    }
+}
+
+/* Every holder lets go of the unit, which dies or changes sides. An order that works on its parent or pursues its
+ * enemy keeps it and tests it when it resolves. Effects and missiles have no holders.
+ */
+void UnitsManager_LetGo(UnitInfo* unit) {
+    if (!(unit->flags & (EXPLODING | MISSILE_UNIT))) {
+        // the temporary tape of an open build site selection belongs to the selecting unit
+        if (GameManager_TempTape != nullptr && GameManager_TempTape->GetParent() == unit) {
+            UnitsManager_DestroyUnit(&*GameManager_TempTape);
+            GameManager_TempTape = nullptr;
+        }
+
+        UnitsManager_DestroyConstructionSites(unit);
+
+        if (UnitsManager_PendingAirGroupLeader == unit) {
+            UnitsManager_PendingAirGroupLeader = nullptr;
+        }
+
+        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+            if (UnitsManager_Units[team] == unit ||
+                (UnitsManager_Units[team] != nullptr && UnitsManager_Units[team]->GetEnemy() == unit)) {
+                UnitsManager_Units[team] = nullptr;
+            }
+
+            if (UnitsManager_TeamInfo[team].selected_unit == unit) {
+                UnitsManager_TeamInfo[team].selected_unit = nullptr;
+            }
+        }
+
+        if (GameManager_LockedUnits.Remove(*unit)) {
+            GameManager_UpdateDrawBounds();
+        }
+
+        UnitsManager_DelayedAttackTargets[unit->team].Remove(*unit);
+
+        UnitsManager_LetGoOfUnit(UnitsManager_GroundCoverUnits, unit);
+        UnitsManager_LetGoOfUnit(UnitsManager_MobileLandSeaUnits, unit);
+        UnitsManager_LetGoOfUnit(UnitsManager_StationaryUnits, unit);
+        UnitsManager_LetGoOfUnit(UnitsManager_MobileAirUnits, unit);
+    }
+}
+
+/* The missile lands, and its shot hits as fired: for the missile's team, with the values of the shooter that it keeps,
+ * also when the shooter died or changed sides during the flight.
+ */
+void UnitsManager_LandMissile(UnitInfo* missile) {
+    SmartPointer<UnitInfo> shooter(missile->GetParent());
+
+    UnitsManager_EndAttack(missile);
+    shooter->Attack(missile->grid_x, missile->grid_y, missile->team);
+
+    UnitsManager_DestroyUnit(missile);
+}
+
 void UnitsManager_DestroyUnit(UnitInfo* unit, bool count_casualty) {
     SmartPointer<UnitInfo> unit_to_destroy(unit);
 
@@ -3057,20 +3616,10 @@ void UnitsManager_DestroyUnit(UnitInfo* unit, bool count_casualty) {
         }
     }
 
-    // the temporary tape of an open build site selection belongs to the selecting unit
-    if (GameManager_TempTape != nullptr && GameManager_TempTape->GetParent() == unit) {
-        UnitsManager_DestroyUnit(&*GameManager_TempTape);
-        GameManager_TempTape = nullptr;
-    }
+    UnitsManager_LetGo(unit);
 
     // an attacker that has not fired yet, or a missile that has not landed
     UnitsManager_EndAttack(unit);
-
-    if (GameManager_LockedUnits.Remove(*unit)) {
-        GameManager_UpdateDrawBounds();
-    }
-
-    UnitsManager_DelayedAttackTargets[unit->team].Remove(*unit);
 
     unit_to_destroy->ClearUnitList();
     unit_to_destroy->SetParent(nullptr);
@@ -3087,15 +3636,16 @@ void UnitsManager_DestroyUnit(UnitInfo* unit, bool count_casualty) {
 
     UnitsManager_RemoveUnitFromUnitLists(unit);
 
+    // the computers learn of the end while the unit is in sight, as one that ends out of sight stays on record
+    if (unit->GetId() != UnitInfo::NO_ID && !(unit->flags & (EXPLODING | MISSILE_UNIT))) {
+        Ai_RemoveUnit(unit);
+    }
+
     if (unit->GetId() != UnitInfo::NO_ID || (unit->flags & (EXPLODING | MISSILE_UNIT))) {
         Access_UpdateMapStatus(unit, false);
     }
 
     Hash_UnitHash.Remove(unit);
-
-    if (unit->GetId() != UnitInfo::NO_ID && !(unit->flags & (EXPLODING | MISSILE_UNIT))) {
-        Ai_RemoveUnit(unit);
-    }
 
     unit->hits = 0;
 }
@@ -3285,8 +3835,6 @@ SmartPointer<UnitInfo> UnitsManager_DeployUnit(ResourceID unit_type, uint16_t te
             case SMLMINE: {
                 unit->SetOrder(ORDER_POWER_ON);
                 unit->SetOrderState(ORDER_STATE_INIT);
-                unit->SetPriorOrder(ORDER_POWER_ON);
-                unit->SetPriorOrderState(ORDER_STATE_INIT);
             } break;
 
             case LANDMINE:
@@ -3296,8 +3844,9 @@ SmartPointer<UnitInfo> UnitsManager_DeployUnit(ResourceID unit_type, uint16_t te
             case ARTYTRRT:
             case ANTIMSSL:
             case RADAR: {
-                unit->SetOrder(ORDER_SENTRY);
+                unit->SetOrder(ORDER_AWAIT);
                 unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
+                unit->SetSentry(true);
             } break;
 
             case RESEARCH: {
@@ -3306,13 +3855,13 @@ SmartPointer<UnitInfo> UnitsManager_DeployUnit(ResourceID unit_type, uint16_t te
                     ResearchBalance_MarkNew(team, unit->GetId());
                 }
 
-                unit->SetOrder(ORDER_POWER_OFF);
+                unit->SetOrder(ORDER_AWAIT);
                 unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
             } break;
 
             case POWERSTN:
             case POWGEN: {
-                unit->SetOrder(ORDER_POWER_OFF);
+                unit->SetOrder(ORDER_AWAIT);
                 unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
             } break;
 
@@ -3326,7 +3875,7 @@ SmartPointer<UnitInfo> UnitsManager_DeployUnit(ResourceID unit_type, uint16_t te
     }
 
     if (team == PLAYER_TEAM_ALIEN && (unit->flags & REGENERATING_UNIT)) {
-        unit->SetOrder(ORDER_DISABLE);
+        unit->SetDisabled(true);
     }
 
     if (unit->flags & (TURRET_SPRITE | SPINNING_TURRET)) {
@@ -3380,6 +3929,9 @@ void UnitsManager_FinishUnitScaling(UnitInfo* unit) {
 
             ++parent->storage;
 
+            // a unit that a container takes in leaves its group
+            unit->ClearUnitList();
+
             if (parent->flags & STATIONARY) {
                 unit->ScheduleDelayedTasks(true);
 
@@ -3388,18 +3940,14 @@ void UnitsManager_FinishUnitScaling(UnitInfo* unit) {
             }
 
         } else {
-            if (!Access_CanReceiveUnits(&*parent)) {
-                unit->SetParent(nullptr);
-            }
-
-            unit->SetOrder(ORDER_AWAIT);
-            unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
+            // the stay ends, and the unit goes on with the order that waits beneath it
+            unit->RestoreOrders();
 
             if (unit->flags & MOBILE_AIR_UNIT) {
-                UnitsManager_SetNewOrderInt(unit, ORDER_TAKE_OFF, ORDER_STATE_INIT);
+                UnitsManager_SetNewOrderInt(unit, ORDER_REQUEST_STEP, ORDER_TAKE_OFF, ORDER_STATE_INIT);
             }
 
-            UnitsManager_ScaleUnit(unit, ORDER_STATE_EXPAND);
+            UnitsManager_ScaleUnit(unit, ORDER_REQUEST_STEP, ORDER_STATE_EXPAND);
         }
 
         if (GameManager_SelectedUnit == parent) {
@@ -3416,19 +3964,6 @@ void UnitsManager_FinishUnitScaling(UnitInfo* unit) {
         unit->RefreshScreen();
 
         GameManager_RenderMinimapDisplay = true;
-    }
-}
-
-void UnitsManager_NewOrderWhileScaling(UnitInfo* unit) {
-    if (unit->GetOrder() == ORDER_AWAIT_SCALING) {
-        if (unit->GetOrderState() == ORDER_STATE_EXPAND) {
-            unit->scaler_adjust = 0;
-            UnitsManager_UpdateConnectors(unit);
-
-        } else {
-            unit->scaler_adjust = 4;
-            UnitsManager_FinishUnitScaling(unit);
-        }
     }
 }
 
@@ -3594,6 +4129,22 @@ void UnitsManager_PerformAutoScout(UnitInfo* unit) {
     }
 }
 
+/* An animated unit on sentry cycles its frames, any other unit at rest bobs.
+ */
+void UnitsManager_AnimateAtRest(UnitInfo* unit) {
+    if (unit->IsOnSentry() && (unit->flags & ANIMATED) && UnitsManager_TickEffects) {
+        if (unit->GetImageIndex() + 1 <= unit->image_index_max) {
+            unit->DrawSpriteFrame(unit->GetImageIndex() + 1);
+
+        } else {
+            unit->DrawSpriteFrame(unit->image_base);
+        }
+
+    } else {
+        unit->Animate();
+    }
+}
+
 void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
     /* item 229: a new unit of a human player waits for orders for the first time: its default mode */
     BehaviorDefaults_ApplyIfPending(unit);
@@ -3603,7 +4154,7 @@ void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
             case ORDER_STATE_EXECUTING_ORDER: {
                 if (unit->GetUnitType() == BRIDGE && unit->IsBridgeElevated()) {
                     if (!Access_GetActiveUnitWithFlags(unit->grid_x, unit->grid_y, MOBILE_SEA_UNIT)) {
-                        UnitsManager_SetNewOrderInt(unit, ORDER_MOVE, ORDER_STATE_LOWER);
+                        UnitsManager_SetNewOrderInt(unit, ORDER_REQUEST_STEP, ORDER_MOVE, ORDER_STATE_LOWER);
                     }
                 }
 
@@ -3613,7 +4164,7 @@ void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
                 UnitsManager_PerformAutoSupply(unit);
                 UnitsManager_PerformAutoScout(unit);
                 UnitsManager_PerformFollow(unit);
-                unit->Animate();
+                UnitsManager_AnimateAtRest(unit);
             } break;
 
             case ORDER_STATE_READY_TO_EXECUTE_ORDER: {
@@ -3623,30 +4174,18 @@ void UnitsManager_ProcessOrderAwait(UnitInfo* unit) {
                 UnitsManager_PerformAutoSupply(unit);
                 UnitsManager_PerformAutoScout(unit);
                 UnitsManager_PerformFollow(unit);
-                unit->Animate();
+                UnitsManager_AnimateAtRest(unit);
             } break;
 
             case ORDER_STATE_CLEAR_PATH: {
+                // the stop ends the way, and the order beneath goes on in the next pass
                 unit->path = nullptr;
-                unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
+                unit->RestoreOrders();
 
                 if (GameManager_SelectedUnit == unit) {
                     GameManager_UpdateInfoDisplay(unit);
                     GameManager_UpdateDrawBounds();
                 }
-
-                if (unit->GetUnitType() == BRIDGE && unit->IsBridgeElevated() &&
-                    !Access_GetActiveUnitWithFlags(unit->grid_x, unit->grid_y, MOBILE_SEA_UNIT)) {
-                    UnitsManager_SetNewOrderInt(unit, ORDER_MOVE, ORDER_STATE_LOWER);
-                }
-
-                UnitsManager_PerformAutoSurvey(unit);
-                UnitsManager_PerformAutoBulldozer(unit);
-                UnitsManager_PerformAutoRepair(unit);
-                UnitsManager_PerformAutoSupply(unit);
-                UnitsManager_PerformAutoScout(unit);
-                UnitsManager_PerformFollow(unit);
-                unit->Animate();
             } break;
         }
     }
@@ -3666,6 +4205,8 @@ void UnitsManager_ProcessOrderTransform(UnitInfo* unit) {
         } break;
 
         case ORDER_STATE_FINISH_TRANSFORMING: {
+            // the mining station starts with its power switch and nothing waits beneath it
+            unit->ClearOrders();
             unit->SetOrder(ORDER_POWER_ON);
             unit->SetOrderState(ORDER_STATE_INIT);
 
@@ -3755,7 +4296,7 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
 
         case ORDER_STATE_ELEVATE: {
             if (unit->GetImageIndex() == unit->image_index_max) {
-                UnitsManager_SetNewOrderInt(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+                UnitsManager_SetNewOrderInt(unit, ORDER_REQUEST_STEP, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
 
             } else {
                 if (!unit->IsBridgeElevated()) {
@@ -3771,7 +4312,7 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
 
         case ORDER_STATE_LOWER: {
             if (Access_GetActiveUnitWithFlags(unit->grid_x, unit->grid_y, MOBILE_SEA_UNIT)) {
-                UnitsManager_SetNewOrderInt(unit, ORDER_MOVE, ORDER_STATE_ELEVATE);
+                UnitsManager_SetNewOrderInt(unit, ORDER_REQUEST_STEP, ORDER_MOVE, ORDER_STATE_ELEVATE);
 
             } else {
                 if (unit->IsBridgeElevated()) {
@@ -3782,7 +4323,7 @@ void UnitsManager_ProcessOrderMove(UnitInfo* unit) {
                         unit->AddToDrawList();
                     }
 
-                    UnitsManager_SetNewOrderInt(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+                    UnitsManager_SetNewOrderInt(unit, ORDER_REQUEST_STEP, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
                 }
             }
         } break;
@@ -3921,10 +4462,8 @@ void UnitsManager_ProcessOrderBuild(UnitInfo* unit) {
 
             } else if (unit->GetUnitType() == CONSTRCT && ConstructorSeries_PassOverCurrent(unit)) {
                 /* item 244: the site of a constructor's series needs nothing (bug report 060), the series goes on */
-                unit->GetBuildList().Clear();
-                unit->path = nullptr;
-
-                UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+                unit->SetParent(nullptr);
+                unit->ClearBuildListAndPath();
 
             } else {
                 AILOG(log, "{} at [{},{}] cannot start {} at [{},{}]: site blocked.",
@@ -3934,6 +4473,12 @@ void UnitsManager_ProcessOrderBuild(UnitInfo* unit) {
 
                 unit->SetParent(nullptr);
                 unit->ClearBuildListAndPath();
+            }
+        } break;
+
+        case ORDER_STATE_EXECUTING_ORDER: {
+            if (unit->path && unit->speed > 0) {
+                unit->SetOrderState(ORDER_STATE_IN_PROGRESS);
             }
         } break;
 
@@ -4021,7 +4566,8 @@ void UnitsManager_ProcessOrderActivate(UnitInfo* unit) {
                  unit->y != unit->grid_y * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2)) {
                 unit->SetOrderState(ORDER_STATE_BUILD_IN_PROGRESS);
 
-                UnitsManager_SetNewOrderInt(unit, ORDER_AWAIT_TAPE_POSITIONING, ORDER_STATE_TAPE_POSITIONING_DEINIT);
+                UnitsManager_SetNewOrderInt(unit, ORDER_REQUEST_STEP, ORDER_AWAIT_TAPE_POSITIONING,
+                                            ORDER_STATE_TAPE_POSITIONING_DEINIT);
 
             } else {
                 UnitsManager_ActivateEngineer(unit);
@@ -4034,41 +4580,20 @@ void UnitsManager_ProcessOrderActivate(UnitInfo* unit) {
     }
 }
 
-void UnitsManager_ProcessOrderNewAllocate(UnitInfo* unit) {
-    Ai_SetTasksPendingFlag("New allocation", unit->team);
-
+void UnitsManager_ProcessOrderPowerOn(UnitInfo* unit) {
     unit->RestoreOrders();
 
-    if (GameManager_SelectedUnit == unit) {
-        GameManager_MenuUnitSelect(unit);
+    if (!unit->IsPowered()) {
+        unit->PowerUp();
     }
-}
-
-void UnitsManager_ProcessOrderPowerOn(UnitInfo* unit) {
-    if (unit->GetOrderState() == ORDER_STATE_INIT) {
-        Ai_SetTasksPendingFlag("Power up", unit->team);
-
-        if (GameManager_SelectedUnit == unit) {
-            ResourceManager_GetSoundManager().PlaySfx(unit, Unit::SFX_TYPE_POWER_CONSUMPTION_START);
-        }
-
-        unit->PowerUp(-1);
-        unit->DrawSpriteFrame(unit->image_base + 1);
-
-        if (unit->GetUnitType() == RESEARCH) {
-            ResearchMenu_PowerOn(unit);
-        }
-    }
-
-    unit->Animate();
 }
 
 void UnitsManager_ProcessOrderPowerOff(UnitInfo* unit) {
-    if (unit->GetOrderState() == ORDER_STATE_INIT) {
+    unit->RestoreOrders();
+
+    if (unit->IsPowered()) {
         unit->PowerDown();
     }
-
-    unit->Animate();
 }
 
 void UnitsManager_ProcessOrderExplode(UnitInfo* unit) {
@@ -4102,8 +4627,7 @@ void UnitsManager_ProcessOrderUnload(UnitInfo* unit) {
             unit->SetOrderState(ORDER_STATE_UNLOADING_IN_PROGRESS);
 
             if (UnitsManager_IsUnloadSiteTaken(unit) || Paths_IsOccupied(unit->grid_x, unit->grid_y, 0, unit->team)) {
-                unit->SetOrder(ORDER_AWAIT);
-                unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
+                unit->RestoreOrders();
 
             } else {
                 UnitsManager_ProgressUnloading(unit);
@@ -4132,21 +4656,11 @@ void UnitsManager_ProcessOrderClear(UnitInfo* unit) {
     }
 }
 
+/* The sentry switch: on at EXECUTING_ORDER, off at INACTIVE, then the order beneath goes on.
+ */
 void UnitsManager_ProcessOrderSentry(UnitInfo* unit) {
-    /* item 229: a new turret starts on sentry (UnitsManager_DeployUnit), its default mode is applied here */
-    BehaviorDefaults_ApplyIfPending(unit);
-
-    if ((unit->flags & ANIMATED) && UnitsManager_TickEffects) {
-        if (unit->GetImageIndex() + 1 <= unit->image_index_max) {
-            unit->DrawSpriteFrame(unit->GetImageIndex() + 1);
-
-        } else {
-            unit->DrawSpriteFrame(unit->image_base);
-        }
-
-    } else if (UnitsManager_TickEffects) {
-        unit->Animate();
-    }
+    unit->SetSentry(unit->GetOrderState() != ORDER_STATE_INACTIVE);
+    unit->RestoreOrders();
 }
 
 void UnitsManager_ProcessOrderLand(UnitInfo* unit) {
@@ -4203,12 +4717,20 @@ void UnitsManager_ProcessOrderLoad(UnitInfo* unit) {
 
     switch (unit->GetOrderState()) {
         case ORDER_STATE_INIT: {
-            // an engaged passenger is not picked up until the attack or stealth action is over
-            if (!UnitsManager_IsEngaged(unit->GetParent())) {
+            if (!UnitsManager_CanLiftPassenger(unit, unit->GetParent())) {
+                unit->RestoreOrders();
+                unit->ScheduleDelayedTasks(true);
+
+                if (GameManager_SelectedUnit == unit) {
+                    GameManager_UpdateInfoDisplay(unit);
+                }
+
+            } else if (!UnitsManager_IsEngaged(unit->GetParent())) {
+                // an engaged passenger is not picked up until the attack or stealth action is over
                 unit->moved = 0;
                 unit->SetOrderState(ORDER_STATE_LOADING_IN_PROGRESS);
 
-                UnitsManager_ScaleUnit(unit->GetParent(), ORDER_STATE_SHRINK);
+                UnitsManager_ScaleUnit(unit->GetParent(), ORDER_REQUEST_HOLD, ORDER_STATE_SHRINK);
 
                 UnitsManager_ProgressLoading(unit);
             }
@@ -4230,27 +4752,63 @@ void UnitsManager_ProcessOrderIdle(UnitInfo* unit) {
     }
 }
 
+/* Confirms the partner of a repair, reload, upgrade or transfer when the order resolves. An order whose partner no
+ * longer qualifies ends without effect, and a dying unit keeps its order until its explosion clears it.
+ */
+static bool UnitsManager_ConfirmPartnerOrder(UnitInfo* unit) {
+    bool result;
+
+    if (UnitsManager_IsValidPartner(unit, unit->GetParent(), unit->GetOrder())) {
+        result = true;
+
+    } else {
+        if (UnitsManager_IsLiving(unit)) {
+            SmartPointer<UnitInfo> partner(unit->GetParent());
+
+            unit->RestoreOrders();
+
+            if (GameManager_SelectedUnit == unit) {
+                GameManager_UpdateInfoDisplay(unit);
+            }
+
+            if (partner) {
+                partner->ScheduleDelayedTasks(false);
+            }
+        }
+
+        result = false;
+    }
+
+    return result;
+}
+
 void UnitsManager_ProcessOrderRepair(UnitInfo* unit) {
     Ai_SetTasksPendingFlag("Repairing", unit->team);
 
-    unit->ProcessRepair();
+    if (UnitsManager_ConfirmPartnerOrder(unit)) {
+        unit->ProcessRepair();
+    }
 }
 
 void UnitsManager_ProcessOrderReload(UnitInfo* unit) {
     Ai_SetTasksPendingFlag("Reloading", unit->team);
 
-    unit->Reload(unit->GetParent());
+    if (UnitsManager_ConfirmPartnerOrder(unit)) {
+        unit->Reload(unit->GetParent());
+    }
 }
 
 void UnitsManager_ProcessOrderTransfer(UnitInfo* unit) {
     Ai_SetTasksPendingFlag("Tranferring", unit->team);
 
-    unit->ProcessTransfer();
+    if (UnitsManager_ConfirmPartnerOrder(unit)) {
+        unit->ProcessTransfer();
+    }
 }
 
-void UnitsManager_ProcessOrderHaltBuilding(UnitInfo* unit) {
+void UnitsManager_ProcessOrderCancelBuild(UnitInfo* unit) {
     if (unit->GetOrderState() == ORDER_STATE_BUILD_CANCEL) {
-        Ai_SetTasksPendingFlag("Build halting", unit->team);
+        Ai_SetTasksPendingFlag("Build cancelling", unit->team);
 
         unit->CancelBuilding();
     }
@@ -4261,7 +4819,7 @@ void UnitsManager_ProcessOrderAwaitScaling(UnitInfo* unit) {
 
     unit->RefreshScreen();
 
-    if (unit->GetPriorOrder() == ORDER_AWAIT_DISABLE_UNIT || unit->GetPriorOrder() == ORDER_AWAIT_STEAL_UNIT) {
+    if (unit->IsInStealthAction()) {
         UnitsManager_CombatEffectsActive = true;
     }
 
@@ -4288,11 +4846,11 @@ void UnitsManager_ProcessOrderAwaitScaling(UnitInfo* unit) {
                  * had been pressed; the production check switches them off again when the complex cannot run them.
                  */
                 if ((unit->GetUnitType() == GREENHSE || unit->GetUnitType() == RESEARCH ||
-                     unit->GetUnitType() == GOLDSM) &&
+                     unit->GetUnitType() == COMMTWR) &&
                     UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER &&
-                    unit->GetOrder() != ORDER_POWER_ON &&
+                    !unit->IsSwitchedOn() &&
                     ResourceManager_GetSettings()->GetNumericValue("start_new_buildings")) {
-                    UnitsManager_SetNewOrder(unit, ORDER_POWER_ON, ORDER_STATE_INIT);
+                    UnitsManager_SetNewOrder(unit, ORDER_REQUEST_ECONOMY, ORDER_POWER_ON, ORDER_STATE_INIT);
                 }
 
                 /* a finished building that waits to be started is marked as off at once */
@@ -4337,7 +4895,7 @@ void UnitsManager_ProcessOrderAwaitDisableStealUnit(UnitInfo* unit) {
         case ORDER_STATE_INIT: {
             unit->SetOrderState(ORDER_STATE_IN_PROGRESS);
 
-            UnitsManager_ScaleUnit(unit, ORDER_STATE_SHRINK);
+            UnitsManager_ScaleUnit(unit, ORDER_REQUEST_STEP, ORDER_STATE_SHRINK);
         } break;
 
         case ORDER_STATE_EXECUTING_ORDER: {
@@ -4355,12 +4913,9 @@ void UnitsManager_ProcessOrderAwaitDisableStealUnit(UnitInfo* unit) {
                 }
             }
 
-            /* the infiltrator can be destroyed meanwhile (spotted and shot, or while the game waited for the target to
-             * stop): its explosion must go on, an order to wait left it half destroyed and the end of the turn waited
-             * for it for ever
-             */
-            if (unit->GetOrder() != ORDER_EXPLODE && unit->GetOrderState() != ORDER_STATE_DESTROY) {
-                unit->SetOrder(ORDER_AWAIT);
+            // the disable of a builder ends the action before it waits for the builder
+            if (unit->GetOrder() == ORDER_AWAIT_STEAL_UNIT || unit->GetOrder() == ORDER_AWAIT_DISABLE_UNIT) {
+                unit->RestoreOrders();
             }
         } break;
 
@@ -4372,14 +4927,15 @@ void UnitsManager_ProcessOrderAwaitDisableStealUnit(UnitInfo* unit) {
             if (!is_target_alive) {
                 unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
 
-                UnitsManager_ScaleUnit(unit, ORDER_STATE_EXPAND);
+                UnitsManager_ScaleUnit(unit, ORDER_REQUEST_STEP, ORDER_STATE_EXPAND);
+
             } else {
                 target->ShakeSabotage();
 
                 if (target->shake_effect_state == 0) {
                     unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
 
-                    UnitsManager_ScaleUnit(unit, ORDER_STATE_EXPAND);
+                    UnitsManager_ScaleUnit(unit, ORDER_REQUEST_STEP, ORDER_STATE_EXPAND);
                 }
             }
         } break;
@@ -4391,7 +4947,9 @@ void UnitsManager_ProcessOrderDisable(UnitInfo* unit) { unit->Animate(); }
 void UnitsManager_ProcessOrderUpgrade(UnitInfo* unit) {
     Ai_SetTasksPendingFlag("Upgrading", unit->team);
 
-    unit->Upgrade(unit->GetParent());
+    if (UnitsManager_ConfirmPartnerOrder(unit)) {
+        unit->Upgrade(unit->GetParent());
+    }
 }
 
 void UnitsManager_ProcessOrderLayMine(UnitInfo* unit) {
@@ -4423,7 +4981,7 @@ void UnitsManager_ProcessOrder(UnitInfo* unit) {
         unit->FinishShakeSabotage();
     }
 
-    if ((unit->flags & SPINNING_TURRET) && unit->GetOrder() != ORDER_DISABLE && UnitsManager_TickEffects) {
+    if ((unit->flags & SPINNING_TURRET) && !unit->IsDisabled() && UnitsManager_TickEffects) {
         unit->SpinningTurretAdvanceAnimation();
     }
 
@@ -4432,7 +4990,7 @@ void UnitsManager_ProcessOrder(UnitInfo* unit) {
         UnitsManager_CombatEffectsActive = true;
     }
 
-    switch (unit->GetOrder()) {
+    switch (unit->IsHeldByDisable() ? ORDER_DISABLE : unit->GetOrder()) {
         case ORDER_AWAIT: {
             UnitsManager_ProcessOrderAwait(unit);
 
@@ -4456,10 +5014,6 @@ void UnitsManager_ProcessOrder(UnitInfo* unit) {
 
         case ORDER_ACTIVATE: {
             UnitsManager_ProcessOrderActivate(unit);
-        } break;
-
-        case ORDER_NEW_ALLOCATE: {
-            UnitsManager_ProcessOrderNewAllocate(unit);
         } break;
 
         case ORDER_POWER_ON: {
@@ -4514,8 +5068,8 @@ void UnitsManager_ProcessOrder(UnitInfo* unit) {
             UnitsManager_ProcessOrderTransfer(unit);
         } break;
 
-        case ORDER_HALT_BUILDING: {
-            UnitsManager_ProcessOrderHaltBuilding(unit);
+        case ORDER_CANCEL_BUILD: {
+            UnitsManager_ProcessOrderCancelBuild(unit);
         } break;
 
         case ORDER_AWAIT_SCALING: {
@@ -4553,10 +5107,6 @@ void UnitsManager_ProcessOrder(UnitInfo* unit) {
         case ORDER_MOVE_TO_ATTACK: {
             UnitsManager_ProcessOrderMove(unit);
         } break;
-
-        case ORDER_HALT_BUILDING_2: {
-            UnitsManager_ProcessOrderHaltBuilding(unit);
-        } break;
     }
 }
 
@@ -4579,30 +5129,23 @@ void UnitsManager_ProcessUnitOrders(SmartList<UnitInfo>* units) {
         const uint8_t state = unit->GetOrderState();
         const uint32_t flags = unit->flags;
 
-        if (!(flags & MISSILE_UNIT) && state != ORDER_STATE_DESTROY) {
+        if (!(flags & MISSILE_UNIT) && state != ORDER_STATE_DESTROY && !unit->shake_effect_state) {
             const bool needs_visual = effects && ((flags & (SPINNING_TURRET | HOVERING | MOBILE_SEA_UNIT)) ||
                                                   unit->GetUnitType() == SEAMINE || unit == selected);
 
             if (!needs_visual && !BehaviorDefaults_IsPending(unit)) {
-                if (order == ORDER_SENTRY && !(effects && (flags & ANIMATED))) {
-                    return true;
-                }
-
-                if ((order == ORDER_POWER_ON || order == ORDER_POWER_OFF) && state != ORDER_STATE_INIT) {
-                    return true;
-                }
-
                 if (order == ORDER_IDLE && state != ORDER_STATE_BUILDING_READY) {
                     return true;
                 }
 
-                if (order == ORDER_DISABLE) {
+                if (unit->IsHeldByDisable()) {
                     return true;
                 }
 
                 if (order == ORDER_AWAIT && state == ORDER_STATE_EXECUTING_ORDER &&
                     (unit->GetUnitType() != BRIDGE || !unit->IsBridgeElevated()) && !AutoUnits_IsAuto(unit) &&
-                    unit->follow_target_id == Follow_NoTarget) {
+                    unit->follow_target_id == Follow_NoTarget &&
+                    !(effects && (flags & ANIMATED) && unit->IsOnSentry())) {
                     return true;
                 }
             }
@@ -4624,17 +5167,60 @@ void UnitsManager_ProcessUnitOrders(SmartList<UnitInfo>* units) {
     units->ForEachUnlessSkipped(caches[list_index], skip, [](UnitInfo& unit) { UnitsManager_ProcessOrder(&unit); });
 }
 
+/* the building decided to power up, power down, start or stop building, and the next tick carries it out, unlike an
+ * order that the disable holds
+ */
+bool UnitsManager_IsEconomyOrderOpen(const UnitInfo* unit) {
+    const UnitOrderType order = unit->GetOrder();
+    const UnitOrderStateType state = unit->GetOrderState();
+
+    return !unit->IsHeldByDisable() &&
+           (((order == ORDER_POWER_ON || order == ORDER_POWER_OFF) && state == ORDER_STATE_INIT) ||
+            (order == ORDER_BUILD &&
+             (state == ORDER_STATE_INIT || state == ORDER_STATE_BUILD_CANCEL || state == ORDER_STATE_BUILD_ABORT)));
+}
+
+/* carries out the open economy orders of the team's buildings now instead of in the next tick */
+void UnitsManager_ProcessEconomyOrders(uint16_t team) {
+    bool is_order_open;
+
+    do {
+        is_order_open = false;
+
+        for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
+             it != it_end; ++it) {
+            if ((*it).team == team && UnitsManager_IsEconomyOrderOpen(it->Get())) {
+                UnitsManager_ProcessOrder(it->Get());
+
+                is_order_open = true;
+            }
+        }
+    } while (is_order_open);
+}
+
+/* The builder leaves its finished building: the activation and the build beneath it end, and the builder moves to
+ * its exit cell. The building waits for the builder to clear its site.
+ */
 void UnitsManager_ActivateEngineer(UnitInfo* unit) {
+    SmartPointer<UnitInfo> building(unit->GetParent());
+    const Point exit_cell(unit->move_to_grid_x, unit->move_to_grid_y);
+
     Access_DestroyUtilities(unit->grid_x, unit->grid_y, false, false, false, false);
 
     /* a constructor that left its finished block onto one of the block's squares (items 183, 190) is already there */
-    if (unit->GetUnitType() == CONSTRCT && unit->grid_x == unit->move_to_grid_x &&
-        unit->grid_y == unit->move_to_grid_y && unit->GetParent() && !(unit->GetParent()->flags & BUILDING)) {
-        unit->GetParent()->SetParent(unit);
-        unit->SetParent(nullptr);
+    const bool is_at_exit = unit->GetUnitType() == CONSTRCT && unit->grid_x == exit_cell.x &&
+                            unit->grid_y == exit_cell.y && building && !(building->flags & BUILDING);
 
-        unit->SetOrder(ORDER_AWAIT);
-        unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
+    unit->RestoreOrders();
+
+    if (unit->GetOrder() == ORDER_BUILD) {
+        unit->RestoreOrders();
+    }
+
+    if (is_at_exit) {
+        unit->SetParent(nullptr);
+        building->SetParent(unit);
+
         unit->UpdateUnitDrawZones();
         unit->SetSpriteFrameForTerrain(unit->grid_x, unit->grid_y);
         unit->RefreshScreen();
@@ -4646,24 +5232,23 @@ void UnitsManager_ActivateEngineer(UnitInfo* unit) {
         return;
     }
 
-    unit->SetPriorOrder(ORDER_AWAIT);
-    unit->SetPriorOrderState(ORDER_STATE_EXECUTING_ORDER);
-    unit->SetOrder(ORDER_MOVE);
-    unit->SetOrderState(ORDER_STATE_INIT);
+    UnitOrderType exit_order{ORDER_MOVE};
 
     /* a builder that leaves onto the square of a sea transport with room boards it (rule "transport_builders") */
     if (TransportBuilders_IsOn()) {
-        UnitInfo* const transport =
-            Access_GetTeamUnit(unit->move_to_grid_x, unit->move_to_grid_y, unit->team, MOBILE_SEA_UNIT);
+        UnitInfo* const transport = Access_GetTeamUnit(exit_cell.x, exit_cell.y, unit->team, MOBILE_SEA_UNIT);
 
         if (transport && transport->GetUnitType() == SEATRANS &&
             transport->storage < transport->GetBaseValues()->GetAttribute(ATTRIB_STORAGE)) {
-            unit->SetOrder(ORDER_MOVE_TO_UNIT);
+            exit_order = ORDER_MOVE_TO_UNIT;
         }
     }
 
-    unit->GetParent()->SetParent(unit);
     unit->SetParent(nullptr);
+
+    UnitsManager_SetNewOrderInt(unit, ORDER_REQUEST_STEP, exit_order, ORDER_STATE_INIT, {.move_to = exit_cell});
+
+    building->SetParent(unit);
 
     unit->SetSpriteFrameForTerrain(unit->grid_x, unit->grid_y);
 }
@@ -4676,7 +5261,8 @@ void UnitsManager_DeployMasterBuilderInit(UnitInfo* unit) {
     unit->DeployConstructionSiteUtilities(MININGST);
     unit->SetOrderState(ORDER_STATE_PROGRESS_TRANSFORMING);
 
-    UnitsManager_SetNewOrderInt(unit, ORDER_AWAIT_TAPE_POSITIONING, ORDER_STATE_TAPE_POSITIONING_INIT);
+    UnitsManager_SetNewOrderInt(unit, ORDER_REQUEST_STEP, ORDER_AWAIT_TAPE_POSITIONING,
+                                ORDER_STATE_TAPE_POSITIONING_INIT);
 }
 
 bool UnitsManager_IsFactory(ResourceID unit_type) {
@@ -4754,9 +5340,9 @@ void UnitsManager_DeployMasterBuilder(UnitInfo* unit) {
     mining_station->SetOrder(ORDER_TRANSFORM);
     mining_station->SetOrderState(ORDER_STATE_FINISH_TRANSFORMING);
 
-    UnitsManager_ScaleUnit(&*mining_station, ORDER_STATE_EXPAND);
-    UnitsManager_ScaleUnit(&*small_slab, ORDER_STATE_EXPAND);
-    UnitsManager_ScaleUnit(&*power_generator, ORDER_STATE_EXPAND);
+    UnitsManager_ScaleUnit(&*mining_station, ORDER_REQUEST_STEP, ORDER_STATE_EXPAND);
+    UnitsManager_ScaleUnit(&*small_slab, ORDER_REQUEST_STEP, ORDER_STATE_EXPAND);
+    UnitsManager_ScaleUnit(&*power_generator, ORDER_REQUEST_STEP, ORDER_STATE_EXPAND);
 
     if (unit_task) {
         mining_station->AddTask(&*unit_task);
@@ -4809,9 +5395,7 @@ bool UnitsManager_PursueEnemy(UnitInfo* unit) {
                     result = false;
 
                 } else {
-                    unit->SetOrder(ORDER_AWAIT);
-
-                    UnitsManager_SetNewOrder(unit, ORDER_MOVE_TO_ATTACK, ORDER_STATE_MOVE_INIT);
+                    UnitsManager_SetNewOrder(unit, ORDER_REQUEST_STEP, ORDER_MOVE_TO_ATTACK, ORDER_STATE_MOVE_INIT);
 
                     result = true;
                 }
@@ -4838,7 +5422,7 @@ bool UnitsManager_PursueEnemy(UnitInfo* unit) {
             if (UnitsManager_TeamInfo[unit->team].team_type != TEAM_TYPE_REMOTE) {
                 unit->SetEnemy(nullptr);
 
-                UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_CLEAR_PATH);
+                UnitsManager_SetNewOrder(unit, ORDER_REQUEST_STEP, ORDER_AWAIT, ORDER_STATE_CLEAR_PATH);
 
                 unit->ScheduleDelayedTasks(false);
 
@@ -4902,6 +5486,7 @@ void UnitsManager_Store(UnitInfo* unit) {
     /* a stored unit follows nobody any more */
     Follow_Stop(unit, _(ddef));
 
+    // a unit that a container takes in leaves its group
     unit->ClearUnitList();
 }
 
@@ -4923,7 +5508,7 @@ void UnitsManager_BuildClearing(UnitInfo* unit, bool mode) {
         UnitsManager_RemoveConnections(unit);
 
         if (unit->GetUnitType() == RESEARCH) {
-            if (unit->GetOrder() == ORDER_POWER_ON && unit->GetOrderState() != ORDER_STATE_INIT) {
+            if (unit->IsPowered()) {
                 ResearchMenu_UpdateResearchProgress(unit->team, unit->research_topic, -1);
                 ResearchMenu_PowerOff(unit);
             }
@@ -4956,7 +5541,7 @@ void UnitsManager_BuildClearing(UnitInfo* unit, bool mode) {
     SmartList<UnitInfo> stranded_units;
 
     if ((unit_flags & (MOBILE_AIR_UNIT | MOBILE_LAND_UNIT | STATIONARY)) && !(unit->flags & HOVERING)) {
-        Access_DestroyGroundCovers(unit);
+        Access_DestroySurfaces(unit);
 
         if (unit->flags & BUILDING) {
             Access_FindUnitsOnInvalidTerrain(unit_grid_x, unit_grid_y, unit, &stranded_units);
@@ -4974,12 +5559,12 @@ void UnitsManager_BuildClearing(UnitInfo* unit, bool mode) {
             Access_GetEnemyUnit(unit_team, unit_grid_x, unit_grid_y, (MOBILE_SEA_UNIT | MOBILE_LAND_UNIT)));
 
         if (!target_unit) {
-            target_unit = Access_GetAttackTarget2(unit, unit_grid_x, unit_grid_y);
+            target_unit = Access_GetAttackTarget2(unit, unit_team, unit_grid_x, unit_grid_y);
         }
 
         if (target_unit) {
             target_unit->SpotByTeam(unit_team);
-            target_unit->AttackUnit(unit, 0, (target_unit->angle + 4) % 7);
+            target_unit->AttackUnit(unit, unit_team, true, 0, (target_unit->angle + 4) % 7);
         }
 
         rubble_type = INVALID_ID;
@@ -5014,6 +5599,26 @@ void UnitsManager_BuildClearing(UnitInfo* unit, bool mode) {
         skip_rubble_removal = true;
     }
 
+    const bool is_site_cleared = (unit_flags & (BUILDING | STANDALONE)) ||
+                                 (unit_orders == ORDER_BUILD && is_build_unfinished) || unit_orders == ORDER_CLEAR;
+
+    // the site is looked up before UnitsManager_DestroyUnit() takes it along with its builder
+    if (is_site_cleared && unit_type == CONSTRCT && unit_orders == ORDER_BUILD && rubble_type == SMLRUBLE) {
+        SmartPointer<UnitInfo> utility_unit(Access_GetConstructionUtility(unit_team, unit_grid_x, unit_grid_y));
+
+        if (utility_unit && (utility_unit->flags & BUILDING)) {
+            unit_grid_x = utility_unit->grid_x;
+            unit_grid_y = utility_unit->grid_y;
+
+            if (Access_IsFullyLandCovered(unit_grid_x, unit_grid_y, utility_unit->flags)) {
+                rubble_type = LRGRUBLE;
+
+            } else {
+                rubble_type = INVALID_ID;
+            }
+        }
+    }
+
     // only a destroyed unit is a casualty, a unit removed via the quick build menu is not
     UnitsManager_DestroyUnit(unit, mode);
 
@@ -5021,24 +5626,7 @@ void UnitsManager_BuildClearing(UnitInfo* unit, bool mode) {
         UnitsManager_TeamInfo[unit_team].team_units->OptimizeComplexes(unit_team);
     }
 
-    if ((unit_flags & (BUILDING | STANDALONE)) || (unit_orders == ORDER_BUILD && is_build_unfinished) ||
-        unit_orders == ORDER_CLEAR) {
-        if (unit_type == CONSTRCT && unit_orders == ORDER_BUILD && rubble_type == SMLRUBLE) {
-            SmartPointer<UnitInfo> utility_unit(Access_GetConstructionUtility(unit_team, unit_grid_x, unit_grid_y));
-
-            if (utility_unit && (utility_unit->flags & BUILDING)) {
-                unit_grid_x = utility_unit->grid_x;
-                unit_grid_y = utility_unit->grid_y;
-
-                if (Access_IsFullyLandCovered(unit_grid_x, unit_grid_y, utility_unit->flags)) {
-                    rubble_type = LRGRUBLE;
-
-                } else {
-                    rubble_type = INVALID_ID;
-                }
-            }
-        }
-
+    if (is_site_cleared) {
         Access_DestroyUtilities(unit_grid_x, unit_grid_y, true, !skip_rubble_removal, false, false);
     }
 
@@ -5133,7 +5721,17 @@ void UnitsManager_BuildNext(UnitInfo* unit) {
 }
 
 bool UnitsManager_IsAircraftReadyToLeave(const UnitInfo* unit) {
-    return (unit->flags & MOBILE_AIR_UNIT) && unit->speed > 0;
+    return (unit->flags & MOBILE_AIR_UNIT) && unit->speed > 0 && !unit->IsDisabled();
+}
+
+/* Whether a stored unit may leave its container now: the container stands, as the unit leaves for a cell next to it,
+ * and an aircraft needs speed left and no disable.
+ */
+bool UnitsManager_IsReadyToLeave(const UnitInfo* unit) {
+    const UnitInfo* const holder = unit->GetParent();
+
+    return (holder == nullptr || !holder->IsMoveUnderWay()) &&
+           (!(unit->flags & MOBILE_AIR_UNIT) || UnitsManager_IsAircraftReadyToLeave(unit));
 }
 
 /* only the container that holds the unit may let it out, it counts the units inside */
@@ -5143,6 +5741,7 @@ bool UnitsManager_IsStoredElsewhere(const UnitInfo* unit, const UnitInfo* contai
 
 void UnitsManager_ActivateUnit(UnitInfo* unit) {
     SmartPointer<UnitInfo> client(unit->GetParent());
+    const Point exit_cell(unit->move_to_grid_x, unit->move_to_grid_y);
 
     SDL_assert(client.Get());
 
@@ -5155,9 +5754,8 @@ void UnitsManager_ActivateUnit(UnitInfo* unit) {
 
     // the square was open when it was chosen, another unit may have taken it since
     if (UnitsManager_IsAircraftReadyToLeave(client.Get()) ||
-        (!Paths_IsOccupied(unit->move_to_grid_x, unit->move_to_grid_y, 0, unit->team) &&
-         !(client->flags & MOBILE_AIR_UNIT) &&
-         Access_IsAccessible(client->GetUnitType(), unit->team, unit->move_to_grid_x, unit->move_to_grid_y,
+        (!Paths_IsOccupied(exit_cell.x, exit_cell.y, 0, unit->team) && !(client->flags & MOBILE_AIR_UNIT) &&
+         Access_IsAccessible(client->GetUnitType(), unit->team, exit_cell.x, exit_cell.y,
                              AccessModifier_SameClassBlocks))) {
         if (unit->storage > 0) {
             --unit->storage;
@@ -5171,51 +5769,54 @@ void UnitsManager_ActivateUnit(UnitInfo* unit) {
                     static_cast<int32_t>(client->unit_id));
         }
 
-        unit->SetParent(nullptr);
+        // the activation ends, and a factory's build ends with its product or goes on with the rest of its list
+        unit->RestoreOrders();
 
-        if (unit->GetBuildList().GetCount() > 0) {
-            unit->SetOrder(ORDER_BUILD);
-            unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
-            unit->build_time =
-                BuildMenu_GetTurnsToBuild(unit->GetConstructedUnitType(), unit->team, unit->GetUnitType());
+        if (unit->GetOrder() == ORDER_BUILD) {
+            if (unit->GetBuildList().GetCount() > 0) {
+                unit->build_time =
+                    BuildMenu_GetTurnsToBuild(unit->GetConstructedUnitType(), unit->team, unit->GetUnitType());
 
-            unit->StartBuilding();
+                unit->StartBuilding();
 
-        } else {
-            unit->SetOrder(ORDER_AWAIT);
-            unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
+            } else {
+                unit->RestoreOrders();
+            }
         }
+
+        unit->SetParent(nullptr);
 
         if (GameManager_SelectedUnit == client) {
             DrawMap_RenderBuildMarker();
         }
 
+        // the stay in the holder ends
+        client->RestoreOrders();
+
         if (client->flags & MOBILE_AIR_UNIT) {
             client->SetParent(nullptr);
-            client->move_to_grid_x = unit->move_to_grid_x;
-            client->move_to_grid_y = unit->move_to_grid_y;
-            client->SetOrder(ORDER_MOVE);
-            client->SetOrderState(ORDER_STATE_INIT);
+
+            UnitsManager_SetNewOrderInt(client.Get(), ORDER_REQUEST_STEP, ORDER_MOVE, ORDER_STATE_INIT,
+                                        {.move_to = exit_cell});
 
             Access_UpdateMapStatus(client.Get(), true);
-            UnitsManager_ScaleUnit(client.Get(), ORDER_STATE_EXPAND);
+            UnitsManager_ScaleUnit(client.Get(), ORDER_REQUEST_STEP, ORDER_STATE_EXPAND);
 
         } else {
             // Check for enemy mines at the activation location BEFORE moving unit to that cell
-            Access_TriggerEnemyMine(client->team, unit->move_to_grid_x, unit->move_to_grid_y);
+            Access_TriggerEnemyMine(client->team, exit_cell.x, exit_cell.y);
 
-            UnitsManager_UpdateMapHash(client.Get(), unit->move_to_grid_x, unit->move_to_grid_y);
+            UnitsManager_UpdateMapHash(client.Get(), exit_cell.x, exit_cell.y);
 
-            client->SetOrder(ORDER_AWAIT);
-            client->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
-
-            client->SetSpriteFrameForTerrain(unit->move_to_grid_x, unit->move_to_grid_y);
+            client->SetSpriteFrameForTerrain(exit_cell.x, exit_cell.y);
 
             if ((client->flags & (MOBILE_SEA_UNIT | MOBILE_LAND_UNIT)) == MOBILE_SEA_UNIT) {
-                UnitInfo* bridge_unit = Access_GetBridge(unit->move_to_grid_x, unit->move_to_grid_y);
+                UnitInfo* bridge_unit = Access_GetBridge(exit_cell.x, exit_cell.y);
 
-                if (bridge_unit) {
-                    UnitsManager_SetNewOrderInt(bridge_unit, ORDER_MOVE, ORDER_STATE_ELEVATE);
+                // a bridge that lowers finds the ship in its next step and rises then
+                if (bridge_unit && !bridge_unit->IsBridgeHeightFixed() &&
+                    OrderGate_AdmitRequest(bridge_unit, ORDER_REQUEST_PARTNER, ORDER_MOVE, ORDER_STATE_ELEVATE)) {
+                    UnitsManager_SetNewOrderInt(bridge_unit, ORDER_REQUEST_PARTNER, ORDER_MOVE, ORDER_STATE_ELEVATE);
                 }
             }
 
@@ -5223,7 +5824,7 @@ void UnitsManager_ActivateUnit(UnitInfo* unit) {
 
             Access_UpdateMapStatus(client.Get(), true);
 
-            UnitsManager_ScaleUnit(client.Get(), ORDER_STATE_EXPAND);
+            UnitsManager_ScaleUnit(client.Get(), ORDER_REQUEST_STEP, ORDER_STATE_EXPAND);
         }
 
         if (GameManager_SelectedUnit == client) {
@@ -5244,6 +5845,44 @@ void UnitsManager_ActivateUnit(UnitInfo* unit) {
     } else {
         unit->RestoreOrders();
     }
+}
+
+/* Deploys an explosion effect of the type over the unit.
+ */
+SmartPointer<UnitInfo> UnitsManager_DeployExplosion(UnitInfo* unit, const ResourceID explosion_type) {
+    auto& base_unit = ResourceManager_GetUnit(explosion_type);
+    SmartPointer<UnitInfo> result;
+
+    if (unit->flags & GROUND_COVER) {
+        base_unit.SetFlags(MOBILE_LAND_UNIT);
+
+    } else if (unit->flags & (MOBILE_SEA_UNIT | MOBILE_LAND_UNIT)) {
+        base_unit.SetFlags(STATIONARY);
+
+    } else if (unit->flags & STATIONARY) {
+        base_unit.SetFlags(MOBILE_AIR_UNIT);
+
+    } else {
+        base_unit.SetFlags(MISSILE_UNIT);
+    }
+
+    result = UnitsManager_DeployUnit(explosion_type, unit->team, nullptr, unit->grid_x, unit->grid_y, 0, true);
+
+    if (explosion_type != BLDEXPLD) {
+        result->OffsetDrawZones(unit->x - result->x, unit->y - result->y);
+    }
+
+    return result;
+}
+
+/* A hit that the unit survives shows its effect at once, and the unit's orders go on.
+ */
+void UnitsManager_StartHitEffect(UnitInfo* unit) {
+    unit->RefreshScreen();
+
+    ResourceManager_GetSoundManager().PlaySfx(unit, Unit::SFX_TYPE_HIT);
+
+    UnitsManager_DeployExplosion(unit, HITEXPLD);
 }
 
 void UnitsManager_StartExplosion(UnitInfo* unit) {
@@ -5301,28 +5940,7 @@ void UnitsManager_StartExplosion(UnitInfo* unit) {
             unit_type = LNDEXPLD;
         }
 
-        {
-            auto& base_unit = ResourceManager_GetUnit(unit_type);
-
-            if (unit_flags & GROUND_COVER) {
-                base_unit.SetFlags(MOBILE_LAND_UNIT);
-
-            } else if (unit_flags & (MOBILE_SEA_UNIT | MOBILE_LAND_UNIT)) {
-                base_unit.SetFlags(STATIONARY);
-
-            } else if (unit_flags & STATIONARY) {
-                base_unit.SetFlags(MOBILE_AIR_UNIT);
-
-            } else {
-                base_unit.SetFlags(MISSILE_UNIT);
-            }
-        }
-
-        explosion = UnitsManager_DeployUnit(unit_type, unit->team, nullptr, unit->grid_x, unit->grid_y, 0, true);
-
-        if (unit_type != BLDEXPLD) {
-            explosion->OffsetDrawZones(unit->x - explosion->x, unit->y - explosion->y);
-        }
+        explosion = UnitsManager_DeployExplosion(unit, unit_type);
 
         unit->RestoreOrders();
 
@@ -5389,7 +6007,7 @@ void UnitsManager_ProgressUnloading(UnitInfo* unit) {
 
         Access_UpdateMapStatus(client.Get(), true);
 
-        UnitsManager_ScaleUnit(client.Get(), ORDER_STATE_EXPAND);
+        UnitsManager_ScaleUnit(client.Get(), ORDER_REQUEST_STEP, ORDER_STATE_EXPAND);
 
         if (UnitsManager_TeamInfo[client->team].team_type == TEAM_TYPE_PLAYER) {
             GameManager_RenderMinimapDisplay = true;
@@ -5426,12 +6044,8 @@ bool UnitsManager_IsLoweringUnit(UnitInfo* unit) {
     const bool is_unloading =
         unit->GetOrder() == ORDER_UNLOAD &&
         (unit->GetOrderState() == ORDER_STATE_INIT || unit->GetOrderState() == ORDER_STATE_UNLOADING_IN_PROGRESS);
-    const bool is_suspended = (unit->GetOrder() == ORDER_DISABLE || unit->GetOrder() == ORDER_EXPLODE) &&
-                              unit->GetPriorOrder() == ORDER_UNLOAD &&
-                              (unit->GetPriorOrderState() == ORDER_STATE_INIT ||
-                               unit->GetPriorOrderState() == ORDER_STATE_UNLOADING_IN_PROGRESS);
 
-    return unit->hits > 0 && (unit->flags & MOBILE_AIR_UNIT) && (is_unloading || is_suspended);
+    return unit->hits > 0 && (unit->flags & MOBILE_AIR_UNIT) && is_unloading;
 }
 
 void UnitsManager_StartClearing(UnitInfo* unit) {
@@ -5461,13 +6075,23 @@ void UnitsManager_StartClearing(UnitInfo* unit) {
     unit->SetOrderState(ORDER_STATE_IN_PROGRESS);
 
     if (tape_type == LRGTAPE) {
-        UnitsManager_SetNewOrderInt(unit, ORDER_AWAIT_TAPE_POSITIONING, ORDER_STATE_TAPE_POSITIONING_INIT);
+        UnitsManager_SetNewOrderInt(unit, ORDER_REQUEST_STEP, ORDER_AWAIT_TAPE_POSITIONING,
+                                    ORDER_STATE_TAPE_POSITIONING_INIT);
     }
 
     unit->DrawSpriteFrame(unit->GetImageIndex() + 8);
 
     if (GameManager_SelectedUnit == unit) {
         ResourceManager_GetSoundManager().PlaySfx(unit, Unit::SFX_TYPE_BUILDING);
+    }
+}
+
+/* Brings a passenger that a lift shrank back to its size when the lift leaves it on the map.
+ */
+static void UnitsManager_RestorePassengerSize(UnitInfo* passenger) {
+    if (passenger->GetOrder() != ORDER_IDLE && passenger->GetOrder() != ORDER_AWAIT_SCALING) {
+        passenger->scaler_adjust = 0;
+        passenger->RefreshScreen();
     }
 }
 
@@ -5481,8 +6105,7 @@ void UnitsManager_ProgressLoading(UnitInfo* unit) {
         UnitValues* base_values = unit->GetBaseValues();
         SmartPointer<UnitInfo> parent(unit->GetParent());
 
-        if (parent->hits > 0 && parent->GetOrder() != ORDER_FIRE && parent->GetOrder() != ORDER_EXPLODE &&
-            parent->GetOrderState() != ORDER_STATE_DESTROY) {
+        if (UnitsManager_CanLiftPassenger(unit, &*parent)) {
             if (GameManager_SelectedUnit == unit) {
                 ResourceManager_GetSoundManager().PlaySfx(unit, Unit::SFX_TYPE_POWER_CONSUMPTION_START, true);
             }
@@ -5493,21 +6116,24 @@ void UnitsManager_ProgressLoading(UnitInfo* unit) {
             }
 
             parent->path = nullptr;
-            parent->SetParent(unit);
 
             /* a unit picked up in the middle of a step is also on the next square */
             parent->RemoveInTransitUnitFromMapHash();
             Hash_MapHash.Remove(&*parent);
             parent->RemoveInTransitUnitFromMapHash();
 
-            if (parent->GetOrder() != ORDER_DISABLE) {
-                parent->SetOrder(ORDER_AWAIT);
-                parent->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
+            // a stopped move ends with the lift, and the passenger stays in the transport
+            if (parent->HasMoveOrder()) {
+                parent->RestoreOrders();
             }
 
             Access_UpdateMapStatus(&*parent, false);
 
-            UnitsManager_SetNewOrderInt(&*parent, ORDER_IDLE, ORDER_STATE_PREPARE_STORE);
+            UnitsManager_SetNewOrderInt(&*parent, ORDER_REQUEST_STEP, ORDER_IDLE, ORDER_STATE_PREPARE_STORE,
+                                        {.parent = unit});
+
+            // a unit that a container takes in leaves its group
+            parent->ClearUnitList();
 
             if (UnitsManager_TeamInfo[parent->team].team_type == TEAM_TYPE_PLAYER) {
                 GameManager_RenderMinimapDisplay = true;
@@ -5520,6 +6146,11 @@ void UnitsManager_ProgressLoading(UnitInfo* unit) {
             if (unit->storage == base_values->GetAttribute(ATTRIB_STORAGE)) {
                 unit->cursor = CURSOR_HIDDEN;
             }
+
+        } else {
+            UnitsManager_RestorePassengerSize(&*parent);
+
+            unit->SetParent(nullptr);
         }
 
         unit->moved = 0;
@@ -5552,7 +6183,7 @@ void UnitsManager_BuildingReady(UnitInfo* unit) {
                 // a builder whose way off a 2x2 site failed waits on one of its squares, where the building blocks
                 // every square around it but the five next to the builder, so it goes back to the middle first
                 if (!is_found && (unit->flags & BUILDING) && parent->GetOrder() == ORDER_AWAIT &&
-                    parent->GetOrderState() == ORDER_STATE_EXECUTING_ORDER) {
+                    parent->GetOrderState() == ORDER_STATE_EXECUTING_ORDER && !parent->IsDisabled()) {
                     parent->ReturnToConstructionSite(unit);
                 }
             }
@@ -5594,7 +6225,7 @@ void UnitsManager_BuildingReady(UnitInfo* unit) {
         unit->scaler_adjust = 4;
         unit->SetParent(nullptr);
 
-        UnitsManager_ScaleUnit(unit, ORDER_STATE_EXPAND);
+        UnitsManager_ScaleUnit(unit, ORDER_REQUEST_STEP, ORDER_STATE_EXPAND);
 
         Access_UpdateMapStatus(unit, true);
 
@@ -5614,7 +6245,7 @@ bool UnitsManager_AttemptStealthAction(UnitInfo* unit) {
 
     } else {
         if (!GameManager_RealTime) {
-            --unit->shots;
+            unit->SpendShot();
 
             if (unit->shots == 0) {
                 unit->cursor = CURSOR_HIDDEN;
@@ -5626,7 +6257,7 @@ bool UnitsManager_AttemptStealthAction(UnitInfo* unit) {
         }
 
         if (unit->stealth_dice_roll <= stealth_chance) {
-            if (parent->GetOrder() != ORDER_DISABLE) {
+            if (!parent->IsDisabled()) {
                 ++unit->experience;
             }
 
@@ -5637,7 +6268,7 @@ bool UnitsManager_AttemptStealthAction(UnitInfo* unit) {
             result = true;
 
         } else {
-            if (parent->GetOrder() == ORDER_DISABLE) {
+            if (parent->IsDisabled()) {
                 if (GameManager_PlayerTeam == unit->team) {
                     if (unit->GetOrder() == ORDER_AWAIT_STEAL_UNIT) {
                         MessageManager_DrawMessage(_(1141), MESSAGE_BOX_NOTICE, unit, Point(unit->grid_x, unit->grid_y),
@@ -5794,13 +6425,14 @@ void UnitsManager_DisableUnit(UnitInfo* unit) {
             if (parent->GetOrderState() == ORDER_STATE_SELECT_SITE) {
                 GameManager_SelectBuildSite(&*parent);
 
-            } else {
+            } else if (!parent->IsHoldingFinishedUnit()) {
                 do {
                     parent->CancelBuilding();
-                } while (parent->GetOrder() == ORDER_HALT_BUILDING);
+                } while (parent->IsBuildStopped());
 
+                // the infiltrator's action ends before the wait for the builder, whose ticks process its orders too
                 if (!(parent->flags & STATIONARY)) {
-                    unit->SetOrder(ORDER_AWAIT);
+                    unit->RestoreOrders();
                     parent->BusyWaitOrder();
 
                     if (parent->hits <= 0 || parent->GetOrder() == ORDER_EXPLODE ||
@@ -5811,11 +6443,10 @@ void UnitsManager_DisableUnit(UnitInfo* unit) {
             }
         } break;
 
-        case ORDER_POWER_ON: {
-            UnitsManager_SetNewOrderInt(&*parent, ORDER_POWER_OFF, ORDER_STATE_EXECUTING_ORDER);
-            parent->PowerDown();
-
-            is_found = true;
+        case ORDER_POWER_ON:
+        case ORDER_POWER_OFF: {
+            // a power switch that has not run ends with the disable
+            parent->RestoreOrders();
         } break;
     }
 
@@ -5823,10 +6454,22 @@ void UnitsManager_DisableUnit(UnitInfo* unit) {
 
     parent->path = nullptr;
 
-    UnitsManager_SetNewOrderInt(&*parent, ORDER_DISABLE, ORDER_STATE_EXECUTING_ORDER);
+    parent->SetDisabled(true);
+    parent->disabled_turns_remaining = turns_disabled;
+
+    // the disable is in place before the power goes down, or the economy switches the building on again
+    if (parent->IsPowered()) {
+        parent->PowerDown();
+
+        is_found = true;
+    }
+
+    if (UnitsManager_Units[parent->team] == parent) {
+        UnitsManager_Units[parent->team] = nullptr;
+    }
 
     parent->RemoveTasks();
-    parent->disabled_turns_remaining = turns_disabled;
+    parent->ClearUnitList();
 
     Access_UpdateMapStatus(&*parent, true);
     Access_UpdateMapStatus(&*unit_copy, false);
@@ -5988,16 +6631,7 @@ bool UnitsManager_ShouldAttack(UnitInfo* unit1, UnitInfo* unit2) {
         result = false;
 
     } else if (unit2->hits > 0) {
-        if (unit1->GetOrder() == ORDER_IDLE) {
-            result = false;
-
-        } else if (unit1->HasMoveOrder() && unit1->GetOrderState() != ORDER_STATE_EXECUTING_ORDER) {
-            result = false;
-
-        } else if (unit1->GetOrder() == ORDER_DISABLE) {
-            result = false;
-
-        } else if (unit1->GetOrderState() == ORDER_STATE_EXPLODE) {
+        if (!OrderGate_Admit(unit1, ORDER_ISSUER_REACTION_FIRE, unit1->team)) {
             result = false;
 
         } else if (unit2->IsVisibleToTeam(unit1->team)) {
@@ -6010,7 +6644,7 @@ bool UnitsManager_ShouldAttack(UnitInfo* unit1, UnitInfo* unit2) {
                 result = true;
 
             } else {
-                if (GameManager_PlayMode == PLAY_MODE_TURN_BASED || unit1->GetOrder() == ORDER_SENTRY) {
+                if (GameManager_PlayMode == PLAY_MODE_TURN_BASED || unit1->IsOnSentry()) {
                     result = true;
 
                 } else if (UnitsManager_TeamInfo[unit1->team].finished_turn &&
@@ -6074,9 +6708,6 @@ bool UnitsManager_CheckReaction(UnitInfo* unit1, UnitInfo* unit2) {
         Access_IsWithinAttackRange(unit1, target_position.x, target_position.y,
                                    unit1->GetBaseValues()->GetAttribute(ATTRIB_RANGE)) &&
         Access_IsValidAttackTarget(unit1, unit2) && UnitsManager_ShouldAttack(unit1, unit2)) {
-        unit1->fire_on_grid_x = target_position.x;
-        unit1->fire_on_grid_y = target_position.y;
-
         if (GameManager_PlayerTeam == unit1->team) {
             const char* const UnitsManager_ReactionsToEnemy[] = {_(1b93), _(5a01), _(eb57)};
             const Unit& base_unit = ResourceManager_GetUnit(unit2->GetUnitType());
@@ -6091,7 +6722,8 @@ bool UnitsManager_CheckReaction(UnitInfo* unit1, UnitInfo* unit2) {
             MessageManager_DrawMessage(message.GetCStr(), MESSAGE_BOX_INFO, unit1, position, MESSAGE_KIND_COMBAT);
         }
 
-        UnitsManager_SetNewOrder(unit1, ORDER_FIRE, ORDER_STATE_INIT);
+        UnitsManager_SetNewOrder(unit1, ORDER_REQUEST_REACTION, ORDER_FIRE, ORDER_STATE_INIT,
+                                 {.fire_on = target_position});
 
         if (GameManager_PlayerTeam == unit1->team && GameManager_SelectedUnit != unit1 &&
             !GameManager_IsInsideMapView(unit1)) {
@@ -6308,9 +6940,9 @@ bool UnitsManager_CheckDelayedReactions(uint16_t team) {
         }
 
         /* an infiltrator disabled the unit while it waited to react: a disabled unit does not fire, and the order to do
-         * so ended the disable without giving the unit its vision back (failed check in HeatMap::Remove)
+         * so would be refused
          */
-        if (UnitsManager_Units[team] && UnitsManager_Units[team]->GetOrder() == ORDER_DISABLE) {
+        if (UnitsManager_Units[team] && UnitsManager_Units[team]->IsDisabled()) {
             UnitsManager_Units[team]->SetEnemy(nullptr);
             UnitsManager_Units[team] = nullptr;
         }
@@ -6320,17 +6952,16 @@ bool UnitsManager_CheckDelayedReactions(uint16_t team) {
             UnitInfo* unit2 = unit1->GetEnemy();
             Point position = UnitsManager_GetAttackPosition(unit1, unit2);
 
-            unit1->fire_on_grid_x = position.x;
-            unit1->fire_on_grid_y = position.y;
-
+            // a computer's chase ends with its last shot
             if (UnitsManager_TeamInfo[unit1->team].team_type == TEAM_TYPE_COMPUTER &&
                 unit1->GetBaseValues()->GetAttribute(ATTRIB_MOVE_AND_FIRE) && unit1->shots == 1) {
-                unit1->SetOrder(ORDER_AWAIT);
+                unit1->RestoreOrders();
 
                 unit1->SetEnemy(nullptr);
             }
 
-            UnitsManager_SetNewOrder(unit1, ORDER_FIRE, ORDER_STATE_INIT);
+            UnitsManager_SetNewOrder(unit1, ORDER_REQUEST_REACTION, ORDER_FIRE, ORDER_STATE_INIT,
+                                     {.fire_on = position});
 
             if (GameManager_PlayerTeam == unit1->team && GameManager_SelectedUnit != unit1 &&
                 !GameManager_IsInsideMapView(unit1)) {
@@ -6384,15 +7015,21 @@ int32_t UnitsManager_GetAttackDamage(UnitInfo* attacker, UnitInfo* target, int32
 
 int32_t UnitsManager_GetAttackDamage(UnitInfo* attacker, ResourceID target_type, UnitValues* target_values,
                                      int32_t attack_potential) {
+    return UnitsManager_GetAttackDamage(attacker->GetUnitType(), attacker->GetBaseValues(), target_type, target_values,
+                                        attack_potential);
+}
+
+int32_t UnitsManager_GetAttackDamage(ResourceID attacker_type, UnitValues* attacker_values, ResourceID target_type,
+                                     UnitValues* target_values, int32_t attack_potential) {
     int32_t target_armor = target_values->GetAttribute(ATTRIB_ARMOR);
-    int32_t attacker_attack = attacker->GetBaseValues()->GetAttribute(ATTRIB_ATTACK);
+    int32_t attacker_attack = attacker_values->GetAttribute(ATTRIB_ATTACK);
     int32_t result;
 
     if (attack_potential > 1) {
         attacker_attack = ((5 - attack_potential) * attacker_attack) / 4;
     }
 
-    if (target_type == SUBMARNE && (attacker->GetUnitType() == BOMBER || attacker->GetUnitType() == ALNPLANE)) {
+    if (target_type == SUBMARNE && (attacker_type == BOMBER || attacker_type == ALNPLANE)) {
         attacker_attack /= 2;
     }
 
@@ -6419,14 +7056,13 @@ int32_t UnitsManager_GetReactionDamage(UnitInfo* reactor, UnitInfo* target) {
         return 0;
     }
 
-    if (reactor->GetOrder() == ORDER_IDLE || reactor->GetOrder() == ORDER_DISABLE ||
-        reactor->GetOrderState() == ORDER_STATE_EXPLODE ||
+    if (reactor->GetOrder() == ORDER_IDLE || reactor->IsDisabled() || reactor->GetOrderState() == ORDER_STATE_EXPLODE ||
         (reactor->HasMoveOrder() && reactor->GetOrderState() != ORDER_STATE_EXECUTING_ORDER)) {
         return 0;
     }
 
     if (UnitsManager_TeamInfo[reactor->team].team_type != TEAM_TYPE_COMPUTER &&
-        GameManager_PlayMode != PLAY_MODE_TURN_BASED && reactor->GetOrder() != ORDER_SENTRY &&
+        GameManager_PlayMode != PLAY_MODE_TURN_BASED && !reactor->IsOnSentry() &&
         !(UnitsManager_TeamInfo[reactor->team].finished_turn && GameManager_PlayMode == PLAY_MODE_UNKNOWN) &&
         target->shots == 0) {
         return 0;
@@ -6552,8 +7188,7 @@ bool UnitsManager_LoadUnit(UnitInfo* unit) {
             SDL_assert(stored_units <= storable_units && shop->storage == stored_units);
 
             if (stored_units == storable_units) {
-                unit->SetOrder(ORDER_AWAIT);
-                unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
+                unit->RestoreOrders();
 
                 if (GameManager_SelectedUnit == unit) {
                     MessageManager_DrawMessage(_(7c8d), MESSAGE_BOX_NOTICE, unit, Point(unit->grid_x, unit->grid_y));

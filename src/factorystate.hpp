@@ -39,7 +39,7 @@
 
 /* The factory (of that type, with those hits, order and order state) has nothing to build and can be given a build
  * order now: it waits for an order or was halted, or it is new and the builder that made it is still inside. A factory
- * that builds, that holds a finished unit, that is switched off or disabled, or that is destroyed is not idle.
+ * that builds, that holds a finished unit or that is destroyed is not idle; the caller looks at the disable.
  */
 [[nodiscard]] bool FactoryState_IsIdle(ResourceID unit_type, int32_t hits, UnitOrderType order,
                                        UnitOrderStateType order_state);

@@ -80,7 +80,7 @@ void MessageManager_BuildMessageBoxColorTables(const World* world);
 
 class MessageLogEntry : public SmartObject {
     ResourceID id;
-    char* text;
+    std::string text;
     SmartPointer<UnitInfo> unit;
     Point point;
     bool is_alert_message;
@@ -95,13 +95,11 @@ public:
     MessageLogEntry(const char* text, ResourceID id);
     MessageLogEntry(const char* text, UnitInfo* unit, Point point, MessageKind kind = MESSAGE_KIND_DERIVE);
 
-    virtual ~MessageLogEntry();
-
     void FileSave(SmartFileWriter& file);
 
     UnitInfo* GetUnit() const;
     Point GetPosition() const;
-    char* GetCStr() const;
+    const char* GetCStr() const;
     ResourceID GetIcon() const;
     MessageKind GetKind() const;
     int32_t GetTurn() const;

@@ -29,6 +29,7 @@
 #include "taskabstractsearch.hpp"
 
 class TaskExplore : public TaskAbstractSearch {
+    bool explore_types[UNIT_END];
     bool obtain_requests[UNIT_END];
     /* item 232: the original search found nothing left to explore, the task now sends its scouts to the squares not
      * seen for the rescout turns (airescout.hpp)
@@ -49,14 +50,17 @@ class TaskExplore : public TaskAbstractSearch {
         int32_t turn;
     };
     std::vector<UnreachablePost> watch_unreachable;
+    Point home;
 
     /* sends the unit to a watch post, false if it has none (airescout.hpp) */
     bool Watch(UnitInfo& unit);
 
     static void WatchMoveFinishedCallback(Task* task, UnitInfo* unit, char result);
 
-    /* the unit types the task asks for (the original game's choice by the team's level and buildable types) */
-    void InitRequests();
+    /* the start of a turn for re-scouting and for the watch posts */
+    void UpdateRescouting();
+    bool HasShipyard() const;
+    void RequestTypes(uint32_t surfaces);
 
 public:
     TaskExplore(uint16_t team, Point point);
@@ -67,8 +71,8 @@ public:
     [[nodiscard]] int32_t GetDesiredUnitCount() const override;
     std::string WriteStatusLog() const;
     uint8_t GetType() const;
-    bool Execute(UnitInfo& unit);
     void BeginTurn();
+    bool Execute(UnitInfo& unit);
     void OnUnitReleased(UnitInfo& unit);
     void RemoveUnit(UnitInfo& unit);
     void AddUnit(UnitInfo& unit);

@@ -138,8 +138,6 @@ bool PathChain_StartLine(Chain& chain, UnitInfo* unit) {
         return false;
     }
 
-    unit->move_to_grid_x = unit->grid_x;
-    unit->move_to_grid_y = unit->grid_y;
     unit->path = nullptr;
 
     if (unit->grid_x != end.x || unit->grid_y != end.y) {
@@ -147,7 +145,7 @@ bool PathChain_StartLine(Chain& chain, UnitInfo* unit) {
         unit->path->AppendLinearSteps(end.x - unit->grid_x, end.y - unit->grid_y);
     }
 
-    unit->BuildOrder();
+    unit->BuildOrder(ORDER_REQUEST_COMMAND, {.move_to = Point(unit->grid_x, unit->grid_y)});
 
     chain.stage = PATH_CHAIN_BUILDING;
 
@@ -215,15 +213,13 @@ bool PathChain_Step(Chain& chain, UnitInfo* unit) {
     ++chain.current;
     chain.stage = PATH_CHAIN_LEAVING;
 
-    unit->move_to_grid_x = start.x;
-    unit->move_to_grid_y = start.y;
-
     if (unit->GetOrder() == ORDER_BUILD) {
         /* it leaves the building it finished onto the first square of the next line */
-        UnitsManager_SetNewOrder(unit, ORDER_ACTIVATE, ORDER_STATE_IN_TRANSITION);
+        UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_ACTIVATE, ORDER_STATE_IN_TRANSITION,
+                                 {.move_to = start});
 
     } else {
-        UnitsManager_SetNewOrder(unit, ORDER_MOVE, ORDER_STATE_INIT);
+        UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_MOVE, ORDER_STATE_INIT, {.move_to = start});
     }
 
     return true;

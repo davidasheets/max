@@ -141,7 +141,7 @@ static std::vector<Item> AutoplayDuel_Collect(uint16_t team, bool is_army) {
 
             seen.push_back(&unit);
             result.push_back({unit_type, Point(unit.grid_x, unit.grid_y), (unit.flags & BUILDING) != 0,
-                              unit.GetOrder() == ORDER_POWER_ON, unit.hits, unit.ammo, unit.storage, unit.experience,
+                              unit.IsPowered(), unit.hits, unit.ammo, unit.storage, unit.experience,
                               unit.raw_mining, unit.fuel_mining, unit.gold_mining, unit.research_topic,
                               static_cast<uint8_t>(unit.angle),
                               SmartPointer<UnitValues>(unit.GetBaseValues())});
@@ -277,8 +277,7 @@ static void AutoplayDuel_Place(const Item& item, uint16_t team, Point site, Valu
     if (item.is_powered && item.type == RESEARCH) {
         /* a lab that works already: it counts for its topic */
         unit->research_topic = item.research_topic;
-        unit->SetOrder(ORDER_POWER_ON);
-        unit->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
+        unit->SetPowered(true);
         unit->DrawSpriteFrame(unit->image_base + 1);
 
         ResearchMenu_UpdateResearchProgress(team, item.research_topic, 1);

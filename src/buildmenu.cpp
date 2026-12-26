@@ -46,6 +46,7 @@
 #include "message_manager.hpp"
 #include "missionmanager.hpp"
 #include "mousewheel.hpp"
+#include "order_gate.hpp"
 #include "remote.hpp"
 #include "repairupgrade.hpp"
 #include "reportstats.hpp"
@@ -1786,8 +1787,9 @@ int32_t BuildMenu_GetMaxPossibleBuildRate(ResourceID unit_type, int32_t build_ti
                      * costs, which let a builder start an x4 turn its storage could not pay, ending with negative
                      * material)
                      */
-                    if (turns_2x > 0 and turns_1x == 1 and
-                        cost - const_change_4x - cost_2x - cost_1x + cost_4x <= storage) {
+                    const int32_t plan_cost = cost - const_change_4x;
+
+                    if (turns_2x > 0 and turns_1x == 1 and plan_cost - cost_2x - cost_1x + cost_4x <= storage) {
                         ++turns_4x;
                     }
 
@@ -1802,6 +1804,27 @@ int32_t BuildMenu_GetMaxPossibleBuildRate(ResourceID unit_type, int32_t build_ti
 
     } else {
         result = rate_1x;
+    }
+
+    return result;
+}
+
+int32_t BuildMenu_GetBuildCost(ResourceID builder_type, int32_t build_time, int32_t build_rate, int32_t storage,
+                               int32_t* turns_to_build) {
+    int32_t result = 0;
+
+    *turns_to_build = 0;
+
+    while (build_time > 0) {
+        build_rate = std::min(build_rate, BuildMenu_GetMaxPossibleBuildRate(builder_type, build_time, storage));
+
+        result += Cargo_GetRawConsumptionRate(builder_type, build_rate);
+
+        ++*turns_to_build;
+
+        storage -= Cargo_GetRawConsumptionRate(builder_type, build_rate);
+
+        build_time -= build_rate;
     }
 
     return result;
@@ -1826,7 +1849,7 @@ bool AbstractBuildMenu::Run() {
             }
         }
 
-        if (GameManager_RequestMenuExit || unit->GetOrder() == ORDER_DISABLE || unit->team != GameManager_PlayerTeam) {
+        if (GameManager_RequestMenuExit || unit->IsDisabled() || unit->team != GameManager_PlayerTeam) {
             key = GNW_KB_KEY_ESCAPE;
         }
 
@@ -2028,7 +2051,7 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
          std::abs(unit->y % GFX_MAP_TILE_SIZE - GFX_MAP_TILE_SIZE / 2) > 2)) {
         SmartString string;
 
-        UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_CLEAR_PATH);
+        UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_AWAIT, ORDER_STATE_CLEAR_PATH);
 
         string.Sprintf(200, _(e29a), ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data());
 
@@ -2089,7 +2112,9 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
                    !GameManager_ConfirmTrappedBuilders(unit, grid_x, grid_y, unit_type, nullptr)) {
             /* the player cancelled, nothing is started */
 
-        } else {
+        } else if (OrderGate_AdmitRequest(unit, ORDER_REQUEST_COMMAND, ORDER_BUILD,
+                                          builds_in_place ? ORDER_STATE_INIT : ORDER_STATE_SELECT_SITE)) {
+            // the list, the rate and the way change only for a build that the builder takes
             unit->GetBuildList().Clear();
             unit->GetBuildList().PushBack(&unit_type);
 
@@ -2109,7 +2134,7 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
             if (is_large_site || build_mode != BUILD_MODE_NORMAL) {
                 const bool large_tape = is_large_site || build_mode == BUILD_MODE_SQUARE;
 
-                UnitsManager_SetNewOrderInt(unit, ORDER_BUILD, ORDER_STATE_SELECT_SITE);
+                UnitsManager_SetNewOrderInt(unit, ORDER_REQUEST_COMMAND, ORDER_BUILD, ORDER_STATE_SELECT_SITE);
 
                 GameManager_SetSquareBuild(!is_large_site && build_mode == BUILD_MODE_SQUARE);
                 GameManager_SetSeriesMode(is_constructor && is_large_site ? static_cast<int32_t>(build_mode) : 0);
@@ -2127,10 +2152,7 @@ static bool BuildMenu_StartBuild(UnitInfo* unit, ResourceID unit_type, uint16_t 
                 SmartString string;
                 Point point;
 
-                unit->move_to_grid_x = grid_x;
-                unit->move_to_grid_y = grid_y;
-
-                unit->BuildOrder();
+                unit->BuildOrder(ORDER_REQUEST_COMMAND, {.move_to = Point(grid_x, grid_y)});
 
                 unit->GetTurnsToBuild(unit_type, build_rate, &turns_to_build);
 
@@ -2490,25 +2512,23 @@ int32_t FactoryBuildMenu::GetTurnsToBuild(ResourceID unit_type) {
 
 void FactoryBuildMenu::Build() {
     const char* const BuildMenu_EventStrings_Available2[] = {_(c4e7), _(803c), _(3346)};
-    SmartObjectArray<ResourceID> build_list = unit->GetBuildList();
 
-    build_list->Clear();
+    event_click_cancel = true;
 
-    for (uint32_t i = 0; i < build_queue->GetCount(); ++i) {
-        build_list.PushBack(build_queue[i]);
-    }
+    if (build_queue->GetCount() == 0) {
+        UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_CANCEL_BUILD, ORDER_STATE_BUILD_CANCEL);
 
-    if (build_list->GetCount()) {
+    } else if (OrderGate_AdmitRequest(unit, ORDER_REQUEST_COMMAND, ORDER_BUILD, ORDER_STATE_INIT)) {
         SmartString string;
-        ResourceID unit_type = *build_list[0];
+        const ResourceID unit_type = *build_queue[0];
         const auto& base_unit = ResourceManager_GetUnit(unit_type);
 
-        event_click_cancel = true;
-        event_success = true;
-
-        unit->build_time = GetTurnsToBuild(unit_type);
-
+        // the list and the rate change only for a build that the factory takes
+        unit->SetBuildList(build_queue);
         unit->SetBuildRate(build_rate);
+        unit->BuildOrder(ORDER_REQUEST_COMMAND, {});
+
+        event_success = true;
 
         string.Sprintf(250, BuildMenu_EventStrings_Available2[base_unit.GetGender()],
                        base_unit.GetSingularName().data(), UnitsManager_TeamInfo[unit->team].unit_counters[unit_type],
@@ -2516,17 +2536,6 @@ void FactoryBuildMenu::Build() {
 
         MessageManager_DrawMessage(string.GetCStr(), MESSAGE_BOX_NOTICE, unit, Point(unit->grid_x, unit->grid_y),
                                    MESSAGE_KIND_PRODUCTION);
-
-        /* The unit that was being built stays first: it goes on where it was (rule "factory_keeps_progress"). The
-         * factory was only asked to stop when the menu opened, and BuildOrder() starts over unless the stop had been
-         * carried out already.
-         */
-        unit->BuildOrder(FactoryProgress_IsOn() && unit_type == building_id && unit->build_time > 0);
-
-    } else {
-        UnitsManager_SetNewOrder(unit, ORDER_HALT_BUILDING, ORDER_STATE_BUILD_CANCEL);
-
-        event_click_cancel = true;
     }
 }
 

@@ -165,7 +165,6 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"target_clearing_bulldozers", {1, "OPTIONS"}},
     {"line_builders_wait", {1, "OPTIONS"}},
     {"transport_builders", {1, "OPTIONS"}},
-    {"factory_keeps_progress", {1, "OPTIONS"}},
     {"mining_spare_capacity", {1, "OPTIONS"}},
     {"turrets_abort_attack", {0, "OPTIONS"}},
     {"turrets_target_buildings", {0, "OPTIONS"}},
@@ -472,6 +471,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"channels_reversed", {0, "AUDIO_SETTINGS"}},
     {"display_index", {0, "GRAPHICS_SETTINGS"}},
     {"screen_mode", {2, "GRAPHICS_SETTINGS"}},
+    {"fullscreen_mode", {2, "GRAPHICS_SETTINGS"}},
     {"disable_ar_correction", {0, "GRAPHICS_SETTINGS"}},
     {"scale_quality", {1, "GRAPHICS_SETTINGS"}},
     {"window_width", {640, "GRAPHICS_SETTINGS"}},
@@ -712,8 +712,9 @@ static json Settings_ToJsonValue(const std::string& key, const Settings::Setting
     auto& settings_obj = jscript["settings"];
 
     if (file_existed) {
-        // Update existing settings only, and drop whatever the catalog does not define, so that a
-        // renamed or retired setting disappears from the file instead of lingering there forever.
+        // Update the settings that the file holds, add those that the game holds and the file lacks, and drop whatever
+        // the catalog does not define, so that a renamed or retired setting disappears from the file instead of
+        // lingering there forever.
         std::vector<std::string> stale_sections;
 
         for (auto& [section_name, section_data] : settings_obj.items()) {

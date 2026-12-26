@@ -22,6 +22,8 @@
 #ifndef TASKACTIVATE_HPP
 #define TASKACTIVATE_HPP
 
+#include <vector>
+
 #include "task.hpp"
 
 class TaskActivate : public Task {
@@ -33,6 +35,9 @@ class TaskActivate : public Task {
     int32_t move_turn{-1};
     int32_t move_tries{0};
 
+    /* counts a try of this turn to move the unit out, true once there were too many */
+    bool IsMoveTryUsedUp();
+
     void Activate();
 
 public:
@@ -40,6 +45,7 @@ public:
     ~TaskActivate();
 
     bool IsUnitTransferable(UnitInfo& unit);
+    bool IsUnitLendable(UnitInfo& unit);
     std::string WriteStatusLog() const;
     Rect* GetBounds(Rect* bounds);
     uint8_t GetType() const;
@@ -56,5 +62,9 @@ public:
 };
 
 bool TaskActivate_IsComplete(UnitInfo* unit, UnitInfo* container);
+
+/* The cells around the parent, corners included, that a unit leaving it is activated to, in the order they are tried.
+ */
+std::vector<Point> TaskActivate_GetExitCells(UnitInfo* parent);
 
 #endif /* TASKACTIVATE_HPP */

@@ -314,9 +314,7 @@ void Follow_Start(UnitInfo* follower, UnitInfo* target) {
     follower->area_mode = false;
     follower->path = nullptr;
 
-    if (follower->GetOrder() == ORDER_SENTRY) {
-        UnitsManager_SetNewOrder(follower, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
-    }
+    UnitsManager_LeaveSentry(follower);
 
     follower->follow_pick = false;
     follower->follow_target_id = target->GetId();
@@ -478,10 +476,7 @@ bool TaskFollow::OrderMove(Point destination, Point leader) {
     last_move_to = destination;
     last_move_leader = leader;
 
-    unit->move_to_grid_x = destination.x;
-    unit->move_to_grid_y = destination.y;
-
-    UnitsManager_SetNewOrder(&*unit, ORDER_MOVE, ORDER_STATE_INIT);
+    UnitsManager_SetNewOrder(&*unit, ORDER_REQUEST_COMMAND, ORDER_MOVE, ORDER_STATE_INIT, {.move_to = destination});
 
     return true;
 }

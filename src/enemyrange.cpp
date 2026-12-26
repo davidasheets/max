@@ -52,7 +52,7 @@ EnemyRange_Cache EnemyRange_State;
 /* an enemy that is on the map and can shoot at all, for units of \p team */
 bool EnemyRange_IsActiveEnemy(UnitInfo* enemy, uint16_t team) {
     return enemy->team != team && enemy->IsVisibleToTeam(team) && enemy->hits > 0 &&
-           enemy->GetBaseValues()->GetAttribute(ATTRIB_ATTACK) > 0 && enemy->GetOrder() != ORDER_DISABLE &&
+           enemy->GetBaseValues()->GetAttribute(ATTRIB_ATTACK) > 0 && !enemy->IsDisabled() &&
            enemy->GetOrder() != ORDER_IDLE;
 }
 

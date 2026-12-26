@@ -68,17 +68,69 @@ Cargo Cargo_GetCargoCapacity(UnitInfo* const unit) {
     return cargo;
 }
 
-Cargo Cargo_GetNetProduction(UnitInfo* const unit, const bool current_order) {
-    uint8_t orders;
-    int32_t difficulty_factor;
-    int32_t opponent;
-    Cargo cargo;
+/* The team's mining yield in quarters of what a mining station is set to mine: 4, and 5 or 6 for computers at the
+ * master or god opponent level.
+ */
+int32_t Cargo_GetMiningFactor(const uint16_t team) {
+    int32_t result = 4;
 
-    orders = unit->GetOrder();
+    if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER) {
+        const int32_t opponent = AiDifficulty_GetLevel(team);
 
-    if (unit->GetOrderState() == ORDER_STATE_INIT && !current_order) {
-        orders = unit->GetPriorOrder();
+        if (opponent == OPPONENT_TYPE_MASTER) {
+            result = 5;
+
+        } else if (opponent == OPPONENT_TYPE_GOD) {
+            result = 6;
+        }
     }
+
+    return result;
+}
+
+Cargo Cargo_GetNetProduction(UnitInfo* const unit, const bool current_order) {
+    Cargo result;
+
+    if (current_order) {
+        result = Cargo_GetNetProductionByOrder(unit, unit->GetOrder(), unit->IsSwitchedOn());
+
+    } else {
+        result = Cargo_GetNetProductionByOrder(unit, unit->GetProductionOrder(), unit->IsPowered());
+    }
+
+    return result;
+}
+
+/* Whether the unit type produces and consumes only while its power is switched on.
+ */
+bool Cargo_IsPowerSwitched(const ResourceID unit_type) {
+    bool result;
+
+    switch (unit_type) {
+        case COMMTWR:
+        case POWERSTN:
+        case POWGEN:
+        case HABITAT:
+        case RESEARCH:
+        case GREENHSE:
+        case MININGST:
+        case SMLMINE: {
+            result = true;
+        } break;
+
+        default: {
+            result = false;
+        } break;
+    }
+
+    return result;
+}
+
+/* The net production of the unit as it would be under the order and the power.
+ */
+Cargo Cargo_GetNetProductionByOrder(UnitInfo* const unit, const UnitOrderType order, const bool is_switched_on) {
+    int32_t difficulty_factor;
+    Cargo cargo;
 
     switch (unit->GetUnitType()) {
         case SHIPYARD:
@@ -86,7 +138,7 @@ Cargo Cargo_GetNetProduction(UnitInfo* const unit, const bool current_order) {
         case LANDPLT:
         case TRAINHAL:
         case AIRPLT: {
-            if (orders == ORDER_BUILD && unit->GetOrderState() != ORDER_STATE_UNIT_READY &&
+            if (order == ORDER_BUILD && unit->GetOrderState() != ORDER_STATE_UNIT_READY &&
                 unit->GetOrderState() != ORDER_STATE_BUILD_ABORT) {
                 Cargo_ApplyUnitConsumption(unit->GetUnitType(), unit->GetMaxAllowedBuildRate(), cargo);
             }
@@ -98,7 +150,7 @@ Cargo Cargo_GetNetProduction(UnitInfo* const unit, const bool current_order) {
         case HABITAT:
         case RESEARCH:
         case GREENHSE: {
-            if (orders == ORDER_POWER_ON) {
+            if (is_switched_on) {
                 Cargo_ApplyUnitConsumption(unit->GetUnitType(), 1, cargo);
             }
 
@@ -106,18 +158,8 @@ Cargo Cargo_GetNetProduction(UnitInfo* const unit, const bool current_order) {
 
         case MININGST:
         case SMLMINE: {
-            if (orders == ORDER_POWER_ON || orders == ORDER_NEW_ALLOCATE) {
-                difficulty_factor = 4;
-
-                if (UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_COMPUTER) {
-                    opponent = AiDifficulty_GetLevel(unit->team);
-
-                    if (opponent == OPPONENT_TYPE_MASTER) {
-                        difficulty_factor = 5;
-                    } else if (opponent == OPPONENT_TYPE_GOD) {
-                        difficulty_factor = 6;
-                    }
-                }
+            if (is_switched_on) {
+                difficulty_factor = Cargo_GetMiningFactor(unit->team);
 
                 cargo.gold += (unit->gold_mining * difficulty_factor) / 4;
                 cargo.raw += (unit->raw_mining * difficulty_factor) / 4;
@@ -282,4 +324,16 @@ void Cargo_UpdateResourceLevels(UnitInfo* const unit, const int32_t factor) {
     complex->power += Cargo_GetPowerConsumptionRate(unit->GetUnitType()) * factor;
     complex->workers += Cargo_GetLifeConsumptionRate(unit->GetUnitType()) * factor;
     complex->gold += Cargo_GetGoldConsumptionRate(unit->GetUnitType()) * factor;
+}
+
+/* Takes what the count of a complex holds for the unit out of the complex's totals. */
+void Cargo_RemoveNetProduction(UnitInfo* const unit) {
+    SmartPointer<Complex> complex = unit->GetComplex();
+    const Cargo cargo = Cargo_GetNetProduction(unit);
+
+    complex->material -= cargo.raw;
+    complex->fuel -= cargo.fuel;
+    complex->gold -= cargo.gold;
+    complex->power -= cargo.power;
+    complex->workers -= cargo.life;
 }

@@ -144,9 +144,7 @@ void FillOnArrival_Tick() {
                     GameManager_DeinitPopupButtons(true);
                 }
 
-                unit->SetParent(storage);
-
-                GameManager_StartTransfer(unit, -amount);
+                GameManager_StartTransfer(unit, storage, -amount);
             }
         }
 

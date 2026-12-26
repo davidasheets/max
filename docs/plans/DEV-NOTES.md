@@ -61,7 +61,9 @@ delivery. Read with `handoff.md` (current state) and `docs/plans/ROADMAP.md` (op
   - When our own layout changes and the number does not (new fields outside the `MXPE` block, `PLAYER_TEAM_MAX`,
     `UNIT_END`): raise `SmartFile_OwnRevision`. New optional data goes into the `MXPE` JSON block and needs neither.
   - klei can change his layout without a new number (he did in November 2026): compare his `FileSave` functions at
-    every merge. `SaveLoad_ReadTurn` refuses V71 and V72 files of another layout.
+    every merge. `SaveLoad_ReadTurn` refuses V71 and V72 files of another layout. The merge of 2026-12-26 was such a
+    case (order stack, state flags): `SmartFile_OwnRevision` is 2, files of revision 1 and older are converted
+    (`SmartFileReader::HasOrderStack`).
   - `OLD_V71` to `OLD_V74` (our numbers until 2026-12-23) are to be deleted in the future.
   - Players' saves of klei's releases (V70) must keep loading.
 - Item numbers (1-300 so far, the next is 301) are shared vocabulary with David; keep using them. Open items:

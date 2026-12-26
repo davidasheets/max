@@ -21,12 +21,14 @@
 
 #include "taskgetmaterials.hpp"
 
+#include <algorithm>
 #include <format>
 
 #include "access.hpp"
 #include "ailog.hpp"
 #include "complex.hpp"
 #include "game_manager.hpp"
+#include "order_gate.hpp"
 #include "task_manager.hpp"
 #include "unit.hpp"
 #include "units_manager.hpp"
@@ -127,10 +129,18 @@ void TaskGetMaterials::EventCargoTransfer(UnitInfo& unit) {
     }
 }
 
+/* Orders what is needed from the source, and more as long as that leaves the source half of what it holds. A full
+ * complex fills the unit up.
+ */
 void TaskGetMaterials::DoTransfer() {
     AILOG(log, "Task Get Materials: DoTransfer.");
 
     if (source->GetOrder() != ORDER_TRANSFER) {
+        const int32_t demand = materials_needed - requestor->storage;
+        const int32_t room = requestor->GetBaseValues()->GetAttribute(ATTRIB_STORAGE) - requestor->storage;
+        int32_t stock = source->storage;
+        bool is_complex_full = false;
+
         if (source->flags & STATIONARY) {
             Cargo materials;
             Cargo capacity;
@@ -140,42 +150,50 @@ void TaskGetMaterials::DoTransfer() {
                 source->GetComplex()->GetCargoInfo(materials, capacity);
             }
 
-            if (materials.raw >= requestor->GetBaseValues()->GetAttribute(ATTRIB_STORAGE) * 2 ||
-                materials.raw == capacity.raw) {
-                source->transfer_cargo = requestor->GetBaseValues()->GetAttribute(ATTRIB_STORAGE) - requestor->storage;
+            stock = materials.raw;
+            is_complex_full = materials.raw == capacity.raw;
+        }
 
-            } else {
-                source->transfer_cargo = materials_needed - requestor->storage;
-            }
+        const int32_t amount = std::min(stock, is_complex_full ? room : std::max(demand, std::min(room, stock / 2)));
 
-            if (source->transfer_cargo > materials.raw) {
-                source->transfer_cargo = materials.raw;
-            }
+        // a refused source is let go, so that the task can choose another one
+        if (amount > 0 &&
+            !OrderGate_AdmitRequest(source.Get(), ORDER_REQUEST_COMMAND, ORDER_TRANSFER, ORDER_STATE_INIT)) {
+            AILOG_LOG(log, "{} at [{},{}] takes no transfer order.",
+                      ResourceManager_GetUnit(source->GetUnitType()).GetSingularName().data(), source->grid_x + 1,
+                      source->grid_y + 1);
+
+            ReleaseSource();
+
+        } else if (amount > 0 && !UnitsManager_IsValidPartner(source.Get(), requestor.Get(), ORDER_TRANSFER)) {
+            AILOG_LOG(log, "{} at [{},{}] is no valid partner.",
+                      ResourceManager_GetUnit(requestor->GetUnitType()).GetSingularName().data(), requestor->grid_x + 1,
+                      requestor->grid_y + 1);
+
+            ReleaseSource();
+
+        } else if (amount > 0) {
+            source->transfer_cargo = amount;
+
+            SDL_assert(GameManager_IsActiveTurn(m_team));
+
+            AILOG_LOG(log, "Order {} materials from {} at [{},{}] for {} at [{},{}] holding {} materials.",
+                      source->transfer_cargo, ResourceManager_GetUnit(source->GetUnitType()).GetSingularName().data(),
+                      source->grid_x + 1, source->grid_y + 1,
+                      ResourceManager_GetUnit(requestor->GetUnitType()).GetSingularName().data(), requestor->grid_x + 1,
+                      requestor->grid_y + 1, requestor->storage);
+
+            UnitsManager_SetNewOrder(source.Get(), ORDER_REQUEST_COMMAND, ORDER_TRANSFER, ORDER_STATE_INIT,
+                                     {.parent = requestor.Get()});
 
         } else {
-            source->transfer_cargo = materials_needed - requestor->storage;
+            AILOG_LOG(log, "No materials to order from {} at [{},{}] for {} at [{},{}] holding {} materials.",
+                      ResourceManager_GetUnit(source->GetUnitType()).GetSingularName().data(), source->grid_x + 1,
+                      source->grid_y + 1, ResourceManager_GetUnit(requestor->GetUnitType()).GetSingularName().data(),
+                      requestor->grid_x + 1, requestor->grid_y + 1, requestor->storage);
 
-            if (source->transfer_cargo > source->storage) {
-                source->transfer_cargo = source->storage;
-            }
+            ReleaseSource();
         }
-
-        if (source->transfer_cargo <= 0) {
-            RemoveSelf();
-            return;
-        }
-
-        source->SetParent(requestor.Get());
-
-        SDL_assert(GameManager_IsActiveTurn(m_team));
-
-        AILOG_LOG(log, "Order {} materials from {} at [{},{}] for {} at [{},{}] holding {} materials.",
-                  source->transfer_cargo, ResourceManager_GetUnit(source->GetUnitType()).GetSingularName().data(),
-                  source->grid_x + 1, source->grid_y + 1,
-                  ResourceManager_GetUnit(requestor->GetUnitType()).GetSingularName().data(), requestor->grid_x + 1,
-                  requestor->grid_y + 1, requestor->storage);
-
-        UnitsManager_SetNewOrder(source.Get(), ORDER_TRANSFER, ORDER_STATE_INIT);
 
     } else {
         AILOG_LOG(log, "Transfer delayed - unit's orders are TRANSFER.");
@@ -189,7 +207,7 @@ UnitInfo* TaskGetMaterials::FindBuilding() {
 
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
-        if ((*it).team == m_team && (*it).storage > 0 && (*it).hits > 0 &&
+        if ((*it).team == m_team && (*it).storage > 0 && (*it).hits > 0 && !(*it).IsDisabled() &&
             ResourceManager_GetUnit((*it).GetUnitType()).GetCargoType() == Unit::CargoType::CARGO_TYPE_RAW) {
             UnitInfo* candidate_building = FindClosestBuilding((*it).GetComplex());
 
@@ -218,28 +236,11 @@ void TaskGetMaterials::FindTruck() {
             (*it).storage > 0 && (*it).hits > 0 &&
             ((*it).GetOrder() == ORDER_AWAIT || ((*it).GetOrder() == ORDER_MOVE && (*it).speed == 0)) &&
             requestor != *it) {
-            bool candidate_found;
+            Task* const task = (*it).GetTask();
+            const bool is_later_request =
+                task && task->GetType() == TaskType_TaskGetMaterials && task->GetId() > this->GetId();
 
-            if ((*it).GetTask()) {
-                if ((*it).GetTask()->ComparePriority(m_base_priority) <= 0) {
-                    if ((*it).GetTask()->ComparePriority(m_base_priority) == 0 &&
-                        (*it).GetTask()->GetType() == TaskType_TaskGetMaterials &&
-                        (*it).GetTask()->GetId() > this->GetId()) {
-                        candidate_found = true;
-
-                    } else {
-                        candidate_found = false;
-                    }
-
-                } else {
-                    candidate_found = true;
-                }
-
-            } else {
-                candidate_found = true;
-            }
-
-            if (candidate_found) {
+            if (Task_IsUnitReleased(it->Get(), m_base_priority, this, is_later_request)) {
                 const int32_t distance = Access_GetApproximateDistance(it->Get(), requestor.Get());
 
                 if (!truck || distance < minimum_distance) {

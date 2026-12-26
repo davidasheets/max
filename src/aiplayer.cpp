@@ -22,8 +22,10 @@
 #include "aiplayer.hpp"
 
 #include <algorithm>
+#include <format>
 #include <iterator>
 #include <map>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -45,6 +47,7 @@
 #include "autoplay.hpp"
 #include "autoplayvision.hpp"
 #include "builder.hpp"
+#include "cargo.hpp"
 #include "circumferencewalker.hpp"
 #include "complex.hpp"
 #include "continent.hpp"
@@ -55,6 +58,7 @@
 #include "menu.hpp"
 #include "message_manager.hpp"
 #include "randomizer.hpp"
+#include "reminders.hpp"
 #include "remote.hpp"
 #include "researchmenu.hpp"
 #include "resource_manager.hpp"
@@ -74,6 +78,7 @@
 #include "taskplacemines.hpp"
 #include "taskraid.hpp"
 #include "taskscavenge.hpp"
+#include "taskstealthmanager.hpp"
 #include "tasksurvey.hpp"
 #include "tasktowerchain.hpp"
 #include "taskupdateterrain.hpp"
@@ -92,6 +97,31 @@ static int32_t AiPlayer_PickEvolvedStrategy() {
                                            AI_STRATEGY_BUILDER, AI_STRATEGY_CREEPER};
 
     return kEvolved[Randomizer_Generate(static_cast<int32_t>(std::size(kEvolved)))];
+}
+
+/* A factory type and the weight of the best type that it builds.
+ */
+struct AiPlayer_Factory {
+    ResourceID factory_type;
+    int32_t weight;
+};
+
+static bool AiPlayer_IsFactoryRankedBefore(const AiPlayer_Factory& factory, const AiPlayer_Factory& other) {
+    return factory.weight != other.weight ? factory.weight > other.weight : factory.factory_type < other.factory_type;
+}
+
+/* The name of an attribute that upgrades or research raise, for the AI log.
+ */
+static const char* AiPlayer_GetAttributeName(const int32_t attribute) {
+    static constexpr const char* names[RESEARCH_TOPIC_COUNT] = {"attack", "rounds", "range", "armor",
+                                                                "hits",   "speed",  "scan",  "cost"};
+    const char* result = "unknown";
+
+    if (attribute >= 0 && attribute < RESEARCH_TOPIC_COUNT) {
+        result = names[attribute];
+    }
+
+    return result;
 }
 
 void AiPlayer::AddBuilding(UnitInfo* unit) { FindManager(Point(unit->grid_x, unit->grid_y))->AddUnit(*unit); }
@@ -226,8 +256,12 @@ Point AiPlayer::GetTeamClusterCoordinates(uint16_t team) {
     return site;
 }
 
-void AiPlayer::DetermineAttack(SpottedUnit* spotted_unit, uint16_t task_priority) {
-    if (!spotted_unit->GetTask()) {
+/* Starts an attack on the target unless a task has it already. Attacks on threats near the team's buildings, the sweeps
+ * of each weak team and the other attacks have places of their own, as many as the attack limit each. Without a free
+ * one the new attack takes the place of the lowest ranked one of its kind that ranks below it and has no units yet.
+ */
+void AiPlayer::DetermineAttack(SpottedUnit* spotted_unit, uint16_t task_priority, bool is_sweep) {
+    if (!spotted_unit->GetTask() && !TaskStealthManager::IsLeftToInfiltrators(*spotted_unit, player_team)) {
         /* a test opponent style (item 215) that holds back: only targets in reach of its buildings (the mobile tier) */
         if (task_priority != TASK_PRIORITY_ATTACK_MOBILE && AiStyle_IsAttackHeld(player_team)) {
             return;
@@ -239,39 +273,37 @@ void AiPlayer::DetermineAttack(SpottedUnit* spotted_unit, uint16_t task_priority
 
         uint16_t target_task_priority =
             AiAttack_GetTargetFlags(nullptr, *spotted_unit) + task_priority + TASK_PRIORITY_OFFSET_CENSUS_SLACK;
-        const int32_t task_limit = attack_tasks.size();
-        int32_t task_index;
+        const bool is_urgent = task_priority == TASK_PRIORITY_ATTACK_MOBILE;
+        SmartPointer<TaskAttack> lowest;
+        int32_t count = 0;
 
-        for (task_index = 0; task_index < task_limit && attack_tasks[task_index]; ++task_index) {
-        }
+        for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end;
+             ++it) {
+            if ((*it).GetTeam() == player_team && (*it).GetType() == TaskType_TaskAttack) {
+                TaskAttack* const attack = dynamic_cast<TaskAttack*>(it->Get());
 
-        if (task_index == task_limit) {
-            for (--task_index; task_index >= 0 && attack_tasks[task_index]->ComparePriority(target_task_priority) <= 0;
-                 --task_index) {
-            }
-        }
+                if (attack->IsUrgent() == is_urgent &&
+                    (is_urgent || (is_sweep ? attack->IsSweepOf(spotted_unit->GetUnitTeam()) : !attack->IsSweep()))) {
+                    ++count;
 
-        if (task_index >= 0) {
-            // expert and tougher computer players capture alien units
-            if (spotted_unit->GetUnitTeam() == PLAYER_TEAM_ALIEN &&
-                AiDifficulty_GetLevel(player_team) >= OPPONENT_TYPE_EXPERT) {
-                if (TaskMove::FindUnit(&UnitsManager_MobileLandSeaUnits, player_team, COMMANDO)) {
-                    if (attack_tasks[task_index]) {
-                        attack_tasks[task_index]->RemoveSelf();
+                    if (!attack->HasUnits() && attack->ComparePriority(target_task_priority) > 0 &&
+                        (!lowest || attack->ComparePriority(lowest->GetPriority()) > 0)) {
+                        lowest = attack;
                     }
-
-                    attack_tasks[task_index] = new (std::nothrow) TaskAttack(spotted_unit, task_priority);
-                    TaskManager.AppendTask(*attack_tasks[task_index]);
                 }
-
-            } else {
-                if (attack_tasks[task_index]) {
-                    attack_tasks[task_index]->RemoveSelf();
-                }
-
-                attack_tasks[task_index] = new (std::nothrow) TaskAttack(spotted_unit, task_priority);
-                TaskManager.AppendTask(*attack_tasks[task_index]);
             }
+        }
+
+        if (count < attack_limit || lowest) {
+            if (count >= attack_limit) {
+                lowest->RemoveSelf();
+            }
+
+            SmartPointer<TaskAttack> attack(new (std::nothrow) TaskAttack(spotted_unit, task_priority));
+
+            attack->SetSweep(is_sweep);
+
+            TaskManager.AppendTask(*attack);
         }
     }
 }
@@ -282,11 +314,11 @@ int32_t AiPlayer::GetMilitaryValue() const {
     SmartList<UnitInfo>* const lists[] = {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits};
     int32_t result = 0;
 
-    // armed mobile units by build cost, as the attack census counts them
+    // armed mobile units by their strength, as the attack census counts them
     for (auto units : lists) {
         for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
             if ((*it).team == player_team && (*it).hits > 0 && (*it).GetBaseValues()->GetAttribute(ATTRIB_ATTACK) > 0) {
-                result += (*it).GetNormalRateBuildCost();
+                result += Ai_GetStrength(*it);
             }
         }
     }
@@ -294,13 +326,13 @@ int32_t AiPlayer::GetMilitaryValue() const {
     return result;
 }
 
-void AiPlayer::UpdatePriorityTasks() {
+void AiPlayer::UpdateAttackLimits() {
     const int32_t military_value = GetMilitaryValue();
-    const int32_t task_limit =
-        std::clamp((military_value + AttackValue - 1) / AttackValue, AttackTaskLimitMin, AttackTaskLimitMax);
 
-    // an attack may draw twice its even share, as the slots are rarely all taken
-    attack_value_share = std::max(AttackValue, (2 * military_value) / task_limit);
+    attack_limit = std::clamp((military_value + AttackValue - 1) / AttackValue, AttackTaskLimitMin, AttackTaskLimitMax);
+
+    // an attack may draw twice its even share, as the places are rarely all taken
+    attack_value_share = std::max(AttackValue, (2 * military_value) / attack_limit);
 
     const int32_t local_force_mode = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_LOCAL_FORCE, 0);
     if (local_force_mode == 1) {
@@ -309,36 +341,7 @@ void AiPlayer::UpdatePriorityTasks() {
             std::max(attack_value_share, enemy_model.ComputeScaledAttackShare(military_value, PLAYER_TEAM_MAX, 0));
     }
 
-    AILOG(log, "Attack limit {} for military value {}, share {}.", task_limit, military_value, attack_value_share);
-
-    attack_tasks.assign(task_limit, nullptr);
-
-    for (auto it = TaskManager.GetTaskList().Begin(), it_end = TaskManager.GetTaskList().End(); it != it_end; ++it) {
-        if ((*it).GetTeam() == player_team && (*it).GetType() == TaskType_TaskAttack) {
-            uint16_t task_priority = (*it).GetPriority();
-            int32_t task_index;
-
-            for (task_index = 0; task_index < task_limit && attack_tasks[task_index] &&
-                                 attack_tasks[task_index]->ComparePriority(task_priority) <= 0;
-                 ++task_index) {
-            }
-
-            if (task_index == task_limit) {
-                (*it).RemoveSelf();
-
-            } else {
-                if (attack_tasks[task_limit - 1]) {
-                    attack_tasks[task_limit - 1]->RemoveSelf();
-                }
-
-                for (int32_t i = task_limit - 1; i > task_index; --i) {
-                    attack_tasks[i] = attack_tasks[i - 1];
-                }
-
-                attack_tasks[task_index] = (*it);
-            }
-        }
-    }
+    AILOG(log, "Attack limit {} for military value {}, share {}.", attack_limit, military_value, attack_value_share);
 }
 
 void AiPlayer::DetermineTargetLocation(Point position) {
@@ -395,12 +398,15 @@ static int32_t AiPlayer_GetResearchTurns(uint16_t team, int32_t research_topic) 
     return turns_to_complete;
 }
 
-/* The topic of the original AI: the fewest rated turns of attack to scan, the earlier topic on a tie. */
+/* The topic of the original AI: the fewest rated turns of attack to scan, the earlier topic on a tie. Cost, which makes
+ * every unit cheaper, is a choice only while the materials do not pay for the team's orders.
+ */
 static int32_t AiPlayer_GetOriginalResearchTopic(uint16_t team) {
+    const int32_t topic_count = TaskManager.IsProductionLimited(team) ? RESEARCH_TOPIC_COUNT : RESEARCH_TOPIC_COST;
     int32_t best_research_topic = RESEARCH_TOPIC_ATTACK;
     int32_t best_turns_to_complete = AiPlayer_GetResearchTurns(team, best_research_topic);
 
-    for (int32_t research_topic = RESEARCH_TOPIC_SHOTS; research_topic < RESEARCH_TOPIC_COST; ++research_topic) {
+    for (int32_t research_topic = RESEARCH_TOPIC_SHOTS; research_topic < topic_count; ++research_topic) {
         const int32_t turns_to_complete = AiPlayer_GetResearchTurns(team, research_topic);
 
         if (turns_to_complete < best_turns_to_complete) {
@@ -667,6 +673,7 @@ static int32_t AiPlayer_GetWeightedResearchTopic(uint16_t team) {
     }
 
     const ResourceID favorite = AiFavorite_Get(team);
+    const bool is_production_limited = TaskManager.IsProductionLimited(team);
     const bool is_race_on = (race_parts & AI_RANGE_RACE_RESEARCH) && AiResearch_Get(team, RESEARCH_TOPIC_RANGE) > 0 &&
                             AiRangeRace_IsOn(race_parts, AiPlayer_GetRangeRace(team));
 
@@ -677,6 +684,11 @@ static int32_t AiPlayer_GetWeightedResearchTopic(uint16_t team) {
 
     for (int32_t research_topic = RESEARCH_TOPIC_ATTACK; research_topic < RESEARCH_TOPIC_COUNT; ++research_topic) {
         int64_t weight = AiResearch_Get(team, research_topic);
+
+        /* cheaper units while the materials do not pay for the orders, also with the weight 0 of the original game */
+        if (research_topic == RESEARCH_TOPIC_COST && weight <= 0 && is_production_limited) {
+            weight = 100;
+        }
 
         if (weight <= 0) {
             continue;
@@ -719,15 +731,26 @@ void AiPlayer::DetermineResearchProjects() {
                 AiPlayer_GetOriginalResearchTopic(player_team));
     }
 
+    int32_t center_count = 0;
+
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
-        if ((*it).team == player_team && (*it).GetUnitType() == RESEARCH && (*it).GetOrder() == ORDER_POWER_ON &&
-            (*it).GetOrderState() != ORDER_STATE_INIT && (*it).research_topic != best_research_topic) {
-            ResearchMenu_UpdateResearchProgress(player_team, (*it).research_topic, -1);
-            (*it).research_topic = best_research_topic;
-            ResearchMenu_UpdateResearchProgress(player_team, (*it).research_topic, 1);
+        if ((*it).team == player_team && (*it).GetUnitType() == RESEARCH && (*it).IsPowered()) {
+            ++center_count;
+
+            if ((*it).research_topic != best_research_topic) {
+                ResearchMenu_UpdateResearchProgress(player_team, (*it).research_topic, -1);
+                (*it).research_topic = best_research_topic;
+                ResearchMenu_UpdateResearchProgress(player_team, (*it).research_topic, 1);
+            }
         }
     }
+
+    AILOG(log, "Research: {} centers on {}, level {}, {} turns left{}.", center_count,
+          AiPlayer_GetAttributeName(best_research_topic),
+          UnitsManager_TeamInfo[player_team].research_topics[best_research_topic].research_level,
+          UnitsManager_TeamInfo[player_team].research_topics[best_research_topic].turns_to_complete,
+          TaskManager.IsProductionLimited(player_team) ? ", the materials limit the production" : "");
 
     if (Remote_IsNetworkGame) {
         Remote_SendNetPacket_09(player_team);
@@ -1746,12 +1769,37 @@ void AiPlayer::RollTeamMissionSupplies(int32_t clan) {
     ChooseInitialUpgrades(mission_supplies->team_gold);
 }
 
+/* Adds the upgrade of the attribute of the type to the orders, unless they hold it already.
+ */
+static void AiPlayer_AddBuildOrderOnce(SmartObjectArray<BuildOrder>& build_orders, ResourceID unit_type,
+                                       int32_t attribute) {
+    bool is_listed = false;
+
+    for (uint32_t i = 0; i < build_orders.GetCount() && !is_listed; ++i) {
+        is_listed = build_orders[i]->unit_type == unit_type && build_orders[i]->primary_attribute == attribute;
+    }
+
+    if (!is_listed) {
+        BuildOrder order(attribute, unit_type);
+
+        build_orders.PushBack(&order);
+    }
+}
+
+/* Adds the upgrade of the attribute of the type to the orders when the team can build the type. A covert
+ * reconnaissance type gets Scan and Speed side by side, so that the orders weigh the two by their cost: its scan keeps
+ * it out of sight, and hit and hide spends its speed.
+ */
 void AiPlayer::AddBuildOrder(SmartObjectArray<BuildOrder>* build_orders, uint16_t team, ResourceID unit_type,
                              int32_t attribute) {
     if (Builder_IsBuildable(team, unit_type)) {
-        BuildOrder order(attribute, unit_type);
+        AiPlayer_AddBuildOrderOnce(*build_orders, unit_type, attribute);
 
-        (*build_orders).PushBack(&order);
+        if ((attribute == ATTRIB_SCAN || attribute == ATTRIB_SPEED) &&
+            TaskStealthManager::IsReconUnitType(team, unit_type)) {
+            AiPlayer_AddBuildOrderOnce(*build_orders, unit_type,
+                                       (attribute == ATTRIB_SCAN) ? ATTRIB_SPEED : ATTRIB_SCAN);
+        }
     }
 }
 
@@ -1813,26 +1861,6 @@ SmartObjectArray<BuildOrder> AiPlayer::ChooseStrategicBuildOrders(bool mode) {
                 CheckReconnaissanceNeeds(&build_orders, FASTBOAT, true);
             } break;
         }
-
-    } else {
-        CheckReconnaissanceNeeds(&build_orders, SCANNER, true);
-        CheckReconnaissanceNeeds(&build_orders, AWAC, true);
-        CheckReconnaissanceNeeds(&build_orders, FASTBOAT, true);
-        CheckReconnaissanceNeeds(&build_orders, SCOUT, true);
-
-        if (GetMaxSpottedScan(INFANTRY) >=
-            UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[player_team], COMMANDO)
-                ->GetAttribute(ATTRIB_SCAN)) {
-            AddBuildOrder(&build_orders, player_team, COMMANDO, ATTRIB_SCAN);
-        }
-
-        if (GetMaxSpottedScan(CORVETTE) >=
-            UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[player_team], SUBMARNE)
-                ->GetAttribute(ATTRIB_SCAN)) {
-            AddBuildOrder(&build_orders, player_team, SUBMARNE, ATTRIB_SCAN);
-        }
-
-        ProcessBuildOrders(build_orders);
     }
 
     if (!build_orders->GetCount()) {
@@ -2051,35 +2079,83 @@ SmartObjectArray<BuildOrder> AiPlayer::ChooseStrategicBuildOrders(bool mode) {
     }
 
     if (!mode) {
-        ProcessBuildOrders(build_orders);
+        ProcessBuildOrders(build_orders, false);
     }
 
     return build_orders;
 }
 
-void AiPlayer::ProcessBuildOrders(SmartObjectArray<BuildOrder> build_orders) {
+/* The scan upgrades that come before all others: for the recon types and radars that known enemies outrange, and for
+ * infiltrators and submarines whose scan known detectors match, with their speed beside it. The team must build, or
+ * own, units of the type.
+ */
+SmartObjectArray<BuildOrder> AiPlayer::ChooseScanBuildOrders() {
+    SmartObjectArray<BuildOrder> build_orders;
+
+    CheckReconnaissanceNeeds(&build_orders, SCANNER, true);
+    CheckReconnaissanceNeeds(&build_orders, AWAC, true);
+    CheckReconnaissanceNeeds(&build_orders, FASTBOAT, true);
+    CheckReconnaissanceNeeds(&build_orders, SCOUT, true);
+    CheckReconnaissanceNeeds(&build_orders, RADAR, true);
+
+    if (GetMaxSpottedScan(INFANTRY) >=
+        UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[player_team], COMMANDO)->GetAttribute(ATTRIB_SCAN)) {
+        AddBuildOrder(&build_orders, player_team, COMMANDO, ATTRIB_SCAN);
+    }
+
+    if (GetMaxSpottedScan(CORVETTE) >=
+        UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[player_team], SUBMARNE)->GetAttribute(ATTRIB_SCAN)) {
+        AddBuildOrder(&build_orders, player_team, SUBMARNE, ATTRIB_SCAN);
+    }
+
+    ProcessBuildOrders(build_orders, true);
+
+    return build_orders;
+}
+
+/* Adds the unit type to the list once.
+ */
+static void AiPlayer_AddUnitType(SmartObjectArray<ResourceID>& unit_types, ResourceID unit_type) {
+    if (unit_types->Find(&unit_type) < 0) {
+        unit_types.PushBack(&unit_type);
+    }
+}
+
+/* Keeps the orders for the unit types the team builds, and for the building types it owns, which it upgrades where
+ * they stand. With mobile units, also for the mobile types it owns, which upgrade in their repair shops.
+ */
+void AiPlayer::ProcessBuildOrders(SmartObjectArray<BuildOrder> build_orders, bool with_mobile_units) {
     SmartObjectArray<ResourceID> unit_types;
 
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
-        if ((*it).team == player_team && (*it).GetOrder() == ORDER_BUILD &&
-            (*it).GetOrderState() != ORDER_STATE_UNIT_READY) {
-            ResourceID constructed_unit_type = (*it).GetConstructedUnitType();
+        if ((*it).team == player_team) {
+            AiPlayer_AddUnitType(unit_types, (*it).GetUnitType());
 
-            if (unit_types->Find(&constructed_unit_type) < 0) {
-                unit_types.PushBack(&constructed_unit_type);
+            if ((*it).GetOrder() == ORDER_BUILD && (*it).GetOrderState() != ORDER_STATE_UNIT_READY) {
+                AiPlayer_AddUnitType(unit_types, (*it).GetConstructedUnitType());
             }
         }
     }
 
     for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
          it != it_end; ++it) {
-        if ((*it).team == player_team && (*it).GetOrder() == ORDER_BUILD &&
-            (*it).GetOrderState() != ORDER_STATE_UNIT_READY) {
-            ResourceID constructed_unit_type = (*it).GetConstructedUnitType();
+        if ((*it).team == player_team) {
+            if (with_mobile_units) {
+                AiPlayer_AddUnitType(unit_types, (*it).GetUnitType());
+            }
 
-            if (unit_types->Find(&constructed_unit_type) < 0) {
-                unit_types.PushBack(&constructed_unit_type);
+            if ((*it).GetOrder() == ORDER_BUILD && (*it).GetOrderState() != ORDER_STATE_UNIT_READY) {
+                AiPlayer_AddUnitType(unit_types, (*it).GetConstructedUnitType());
+            }
+        }
+    }
+
+    if (with_mobile_units) {
+        for (auto it = UnitsManager_MobileAirUnits.Begin(), it_end = UnitsManager_MobileAirUnits.End(); it != it_end;
+             ++it) {
+            if ((*it).team == player_team) {
+                AiPlayer_AddUnitType(unit_types, (*it).GetUnitType());
             }
         }
     }
@@ -2173,7 +2249,7 @@ SmartObjectArray<BuildOrder> AiPlayer::ChooseGenericBuildOrders() {
     AddBuildOrder(&result, player_team, COMMANDO, ATTRIB_SCAN);
     AddBuildOrder(&result, player_team, COMMANDO, ATTRIB_SPEED);
 
-    ProcessBuildOrders(result);
+    ProcessBuildOrders(result, false);
 
     return result;
 }
@@ -2182,7 +2258,7 @@ void AiPlayer::ChooseInitialUpgrades(int32_t team_gold) {
     SmartObjectArray<BuildOrder> strategic_orders = ChooseStrategicBuildOrders(true);
     SmartObjectArray<BuildOrder> orders;
 
-    ChooseUpgrade(strategic_orders, orders);
+    ChooseNextUpgrade(strategic_orders, orders);
 
     while (build_order.unit_type != INVALID_ID && upgrade_cost <= team_gold) {
         team_gold -= upgrade_cost;
@@ -2193,7 +2269,7 @@ void AiPlayer::ChooseInitialUpgrades(int32_t team_gold) {
 
         strategic_orders = ChooseStrategicBuildOrders(true);
 
-        ChooseUpgrade(strategic_orders, orders);
+        ChooseNextUpgrade(strategic_orders, orders);
     }
 }
 
@@ -2241,8 +2317,7 @@ void AiPlayer::UpgradeUnitType() {
     }
 }
 
-AiPlayer::AiPlayer()
-    : attack_tasks(AttackTaskLimitMin), dimension_x(0), info_map(nullptr), mine_map(nullptr), target_location(1, 1) {}
+AiPlayer::AiPlayer() : dimension_x(0), info_map(nullptr), mine_map(nullptr), target_location(1, 1) {}
 
 AiPlayer::~AiPlayer() {
     if (info_map) {
@@ -2403,7 +2478,7 @@ bool AiPlayer::IsEnemyTeam(const uint8_t team) const {
 
 /* a building that is off can be started, but one an infiltrator disabled stays disabled until its turns are over */
 static bool AiPlayer_CanPowerOn(const UnitInfo* unit) {
-    return unit->GetOrder() != ORDER_POWER_ON && unit->GetOrder() != ORDER_IDLE && unit->GetOrder() != ORDER_DISABLE;
+    return !unit->IsSwitchedOn() && unit->GetOrder() != ORDER_IDLE && !unit->IsDisabled();
 }
 
 void AiPlayer::BeginTurn() {
@@ -2423,6 +2498,9 @@ void AiPlayer::BeginTurn() {
         end_turn_rounds = 0;
 
         transport_orders.Clear();
+        reach_maps.clear();
+        way_maps.clear();
+        ForgetBlockedClearings();
 
         ForgetSpottedUnits();
 
@@ -2438,7 +2516,7 @@ void AiPlayer::BeginTurn() {
 
         DetermineTargetLocation(position);
 
-        UpdatePriorityTasks();
+        UpdateAttackLimits();
 
         ATTACK_CENSUS_LOG(player_team);
 
@@ -2517,6 +2595,8 @@ void AiPlayer::BeginTurn() {
                     }
                 }
             }
+
+            InitSearch();
 
             if (position.x || position.y) {
                 SmartPointer<Task> survey(new (std::nothrow) TaskSurvey(player_team, position));
@@ -2642,10 +2722,15 @@ void AiPlayer::BeginTurn() {
                 TaskManager.AppendTask(*assist_move);
             }
 
+            SmartPointer<Task> stealth_manager(new (std::nothrow) TaskStealthManager(player_team));
+            TaskManager.AppendTask(*stealth_manager);
+
             need_init = false;
         }
 
         UpdateBaseCircles();
+        kill_zones.Decay(GameManager_TurnCounter);
+        UpdateSearch();
 
         const int32_t siege_mode = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_SIEGE_TURRETS, 0);
         std::vector<uint32_t> threatening_turrets;
@@ -2825,7 +2910,7 @@ void AiPlayer::BeginTurn() {
                 if (AiAttack_IsWithinReach(*it, player_team) || is_base_threat_turret) {
                     DetermineAttack(it->Get(), TASK_PRIORITY_ATTACK_MOBILE);
 
-                } else if (IsEnemyTeam(target_team) || target_team == PLAYER_TEAM_ALIEN) {
+                } else if ((IsEnemyTeam(target_team) || target_team == PLAYER_TEAM_ALIEN) && !(*it).IsGivenUp()) {
                     if ((target_type == CONSTRCT && (*it).IsBuilding()) || IsKeyFacility(target_type) ||
                         AiStyle_IsRaidTarget(player_team, target_type) ||
                         (target_team == PLAYER_TEAM_ALIEN &&
@@ -2865,7 +2950,7 @@ void AiPlayer::BeginTurn() {
                          });
 
         for (auto& mine : mines_to_start) {
-            UnitsManager_SetNewOrder(mine.Get(), ORDER_POWER_ON, ORDER_STATE_INIT);
+            UnitsManager_SetNewOrder(mine.Get(), ORDER_REQUEST_COMMAND, ORDER_POWER_ON, ORDER_STATE_INIT);
         }
 
         if (fuel_reserves >= 10) {
@@ -2875,39 +2960,12 @@ void AiPlayer::BeginTurn() {
                     ((*it).GetUnitType() == COMMTWR || (*it).GetUnitType() == GREENHSE ||
                      (*it).GetUnitType() == RESEARCH) &&
                     AiPlayer_CanPowerOn(it->Get())) {
-                    UnitsManager_SetNewOrder(it->Get(), ORDER_POWER_ON, ORDER_STATE_INIT);
+                    UnitsManager_SetNewOrder(it->Get(), ORDER_REQUEST_COMMAND, ORDER_POWER_ON, ORDER_STATE_INIT);
                 }
             }
         }
 
-        SmartObjectArray<BuildOrder> strategic_orders = ChooseStrategicBuildOrders(false);
-        SmartObjectArray<BuildOrder> generic_orders = ChooseGenericBuildOrders();
-
-        ChooseUpgrade(strategic_orders, generic_orders);
-
-        int32_t team_gold = UnitsManager_TeamInfo[player_team].team_units->GetGold();
-        const int32_t upgrade_mode = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_ADAPTIVE_UPGRADES, 0);
-        const bool reserve_gold = (upgrade_mode == 1);
-        const int32_t gold_reserve =
-            reserve_gold
-                ? AiEnemyModel_GetGoldReserve(ResourceManager_GetSettings()->GetNumericValue("gold_resource"))
-                : 0;
-
-        while (build_order.unit_type != INVALID_ID && upgrade_cost <= team_gold &&
-               (!reserve_gold || best_upgrade_breakpoint >= 180 || team_gold - upgrade_cost >= gold_reserve)) {
-            team_gold -= upgrade_cost;
-            UnitsManager_TeamInfo[player_team].team_units->SetGold(team_gold);
-            UnitsManager_TeamInfo[player_team].stats_gold_spent_on_upgrades += upgrade_cost;
-
-            UpgradeUnitType();
-
-            if (Remote_IsNetworkGame) {
-                Remote_SendNetPacket_09(player_team);
-            }
-
-            ChooseUpgrade(strategic_orders, generic_orders);
-        }
-
+        BuyUpgrades();
         RegisterIdleUnits();
         DetermineResearchProjects();
 
@@ -3006,14 +3064,13 @@ void AiPlayer::GuessEnemyAttackDirections() {
             } while (walker.FindNext());
         }
 
-        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
-            if (team != player_team && UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
-                for (site.x = 0; site.x < ResourceManager_MapSize.x; ++site.x) {
-                    for (site.y = 0; site.y < ResourceManager_MapSize.y; ++site.y) {
-                        if (UnitsManager_TeamInfo[team].heat_map &&
-                            UnitsManager_TeamInfo[team].heat_map->GetComplete(site.x, site.y)) {
-                            access_map(site.x, site.y) = 0x00;
-                        }
+        const ThreatModel* const model = GetThreatModel();
+
+        if (model) {
+            for (site.x = 0; site.x < ResourceManager_MapSize.x; ++site.x) {
+                for (site.y = 0; site.y < ResourceManager_MapSize.y; ++site.y) {
+                    if (model->IsInSight(site)) {
+                        access_map(site.x, site.y) = 0x00;
                     }
                 }
             }
@@ -3032,6 +3089,9 @@ void AiPlayer::GuessEnemyAttackDirections() {
     }
 }
 
+/* Plans the team's mine fields: cells in the range of its turrets and near its buildings that no enemy sees, without
+ * the cells of its stationary units and the two cells around its buildings, marked up to the mine field density.
+ */
 void AiPlayer::PlanMinefields() {
     if (info_map && minefield_density > 0) {
         const World* world = ResourceManager_GetActiveWorld();
@@ -3090,7 +3150,6 @@ void AiPlayer::PlanMinefields() {
             }
         }
 
-        /// \todo The entire block is dead code due to the inner for loops.
         for (auto it = TaskManager.GetTasksOfType(TaskType_TaskCreateBuilding).Begin(),
                   it_end = TaskManager.GetTasksOfType(TaskType_TaskCreateBuilding).End();
              it != it_end; ++it) {
@@ -3107,48 +3166,46 @@ void AiPlayer::PlanMinefields() {
                         bounds.uly = std::max(0, bounds.uly - 2);
                         bounds.lrx = std::min(static_cast<int32_t>(ResourceManager_MapSize.x), bounds.lrx + 2);
                         bounds.lry = std::min(static_cast<int32_t>(ResourceManager_MapSize.y), bounds.lry + 2);
+                    }
 
-                        for (int32_t x = bounds.ulx; x < 0; ++x) {
-                            for (int32_t y = bounds.uly; y < 0; ++y) {
-                                access_map(x, y) = 0x00;
-                            }
+                    for (int32_t x = bounds.ulx; x < bounds.lrx; ++x) {
+                        for (int32_t y = bounds.uly; y < bounds.lry; ++y) {
+                            access_map(x, y) = 0x00;
                         }
                     }
                 }
             }
         }
 
-        /// \todo The entire block is dead code due to the inner for loops.
         for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
              ++it) {
-            Rect bounds;
+            if ((*it).team == player_team) {
+                Rect bounds;
 
-            (*it).GetBounds(&bounds);
+                (*it).GetBounds(&bounds);
 
-            if (ResourceManager_GetUnit((*it).GetUnitType()).GetFlags() & BUILDING) {
-                bounds.ulx = std::max(0, bounds.ulx - 2);
-                bounds.uly = std::max(0, bounds.uly - 2);
-                bounds.lrx = std::min(static_cast<int32_t>(ResourceManager_MapSize.x), bounds.lrx + 2);
-                bounds.lry = std::min(static_cast<int32_t>(ResourceManager_MapSize.y), bounds.lry + 2);
+                if (ResourceManager_GetUnit((*it).GetUnitType()).GetFlags() & BUILDING) {
+                    bounds.ulx = std::max(0, bounds.ulx - 2);
+                    bounds.uly = std::max(0, bounds.uly - 2);
+                    bounds.lrx = std::min(static_cast<int32_t>(ResourceManager_MapSize.x), bounds.lrx + 2);
+                    bounds.lry = std::min(static_cast<int32_t>(ResourceManager_MapSize.y), bounds.lry + 2);
+                }
 
-                for (int32_t x = bounds.ulx; x < 0; ++x) {
-                    for (int32_t y = bounds.uly; y < 0; ++y) {
+                for (int32_t x = bounds.ulx; x < bounds.lrx; ++x) {
+                    for (int32_t y = bounds.uly; y < bounds.lry; ++y) {
                         access_map(x, y) = 0x00;
                     }
                 }
             }
         }
 
-        for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
-            if (team != player_team) {
-                if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
-                    for (int32_t x = 0; x < ResourceManager_MapSize.x; ++x) {
-                        for (int32_t y = 0; y < ResourceManager_MapSize.y; ++y) {
-                            if (UnitsManager_TeamInfo[team].heat_map &&
-                                UnitsManager_TeamInfo[team].heat_map->GetComplete(x, y)) {
-                                access_map(x, y) = 0x00;
-                            }
-                        }
+        const ThreatModel* const model = GetThreatModel();
+
+        if (model) {
+            for (int32_t x = 0; x < ResourceManager_MapSize.x; ++x) {
+                for (int32_t y = 0; y < ResourceManager_MapSize.y; ++y) {
+                    if (model->IsInSight(Point(x, y))) {
+                        access_map(x, y) = 0x00;
                     }
                 }
             }
@@ -3227,6 +3284,9 @@ void AiPlayer::LogEndTurnState() const {
           UnitsManager_TeamInfo[player_team].finished_turn, need_init, tasks_pending, end_turn_retry_counter);
 }
 
+/* Runs the team's end turn checks, one per call. Their count wraps around while the team waits for a player to end
+ * the turn, and the checks start over.
+ */
 bool AiPlayer::CheckEndTurn() {
     bool result;
 
@@ -3261,6 +3321,12 @@ bool AiPlayer::CheckEndTurn() {
             }
 
             ++end_turn_retry_counter;
+
+#if !defined(NDEBUG)
+            if (!end_turn_retry_counter) {
+                Reminders_ClearTaskCounts();
+            }
+#endif /* !defined(NDEBUG) */
 
             if (end_turn_retry_counter >= 10) {
                 if (end_turn_retry_counter != 10 || AreActionsPending()) {
@@ -3367,12 +3433,25 @@ void AiPlayer::Init(uint16_t team) {
     ChangeRecords();
     own_bases.clear();
     enemy_bases.clear();
+    sight_turns.clear();
+    lost_contacts.clear();
+    searched_teams = 0;
+    kill_zones.Reset();
+    reach_maps.clear();
+    way_maps.clear();
+    blocked_clearings.clear();
     air_force.Clear();
     ground_forces.Clear();
 
     player_team = team;
     need_init = true;
     tasks_pending = true;
+
+    builder_types.clear();
+
+    for (int32_t unit_type = UNIT_START; unit_type < UNIT_END; ++unit_type) {
+        builder_types.push_back(Builder_GetBuilderType(player_team, static_cast<ResourceID>(unit_type)));
+    }
 
     task_list.Clear();
 
@@ -3386,7 +3465,7 @@ void AiPlayer::Init(uint16_t team) {
     attack_reserve_task = nullptr;
     defense_reserve_task = nullptr;
 
-    attack_tasks.assign(AttackTaskLimitMin, nullptr);
+    attack_limit = AttackTaskLimitMin;
 
     InitWeightTables();
 }
@@ -3667,7 +3746,6 @@ void AiPlayer::InitWeightTables() {
     weight_table_support_ships.Add(ARTILLRY, 1);
     weight_table_support_ships.Add(ROCKTLCH, 1);
     weight_table_support_ships.Add(MISSLLCH, 1);
-    weight_table_support_ships.Add(SP_FLAK, 1);
     weight_table_support_ships.Add(CORVETTE, 1);
     weight_table_support_ships.Add(BATTLSHP, 1);
     weight_table_support_ships.Add(MSSLBOAT, 1);
@@ -3717,7 +3795,6 @@ void AiPlayer::InitWeightTables() {
     weight_table_infantry.Add(ARTILLRY, 1);
     weight_table_infantry.Add(ROCKTLCH, 1);
     weight_table_infantry.Add(MISSLLCH, 1);
-    weight_table_infantry.Add(SP_FLAK, 1);
     weight_table_infantry.Add(INFANTRY, 1);
     weight_table_infantry.Add(BATTLSHP, 1);
     weight_table_infantry.Add(MSSLBOAT, 1);
@@ -3846,6 +3923,64 @@ int32_t AiPlayer::GetModelDamagePotential(UnitInfo* unit, Point site, int32_t ca
  */
 bool AiPlayer::IsInEnemySight(UnitInfo* unit, Point site) {
     return UpdateThreatModel() && threat_model.IsSeen(site, ThreatModel::GetRiskLevel(unit));
+}
+
+const ThreatModel* AiPlayer::GetThreatModel() {
+    const ThreatModel* result;
+
+    if (UpdateThreatModel()) {
+        result = &threat_model;
+
+    } else {
+        result = nullptr;
+    }
+
+    return result;
+}
+
+ThreatModel::StopResult AiPlayer::SimulateStop(UnitInfo* unit, Point site, int32_t shots,
+                                               std::vector<ThreatModel::Reactor>& reactors) {
+    ThreatModel::StopResult result{0, 0, false};
+
+    if (UpdateThreatModel()) {
+        const std::vector<ThreatModel::Stop> stops{{site, ThreatModel::GetRiskLevel(unit),
+                                                    unit->GetBaseValues()->GetAttribute(ATTRIB_ARMOR), unit->hits,
+                                                    shots}};
+        std::vector<ThreatModel::StopResult> results;
+
+        threat_model.SimulateReactions(stops, reactors, results);
+
+        result = results.front();
+    }
+
+    return result;
+}
+
+int32_t AiPlayer::GetNextTurnFire(UnitInfo* unit, Point site, const std::vector<const SpottedUnit*>& excluded) {
+    int32_t result;
+
+    if (UpdateThreatModel()) {
+        result = threat_model.GetNextTurnFire(site, ThreatModel::GetRiskLevel(unit),
+                                              unit->GetBaseValues()->GetAttribute(ATTRIB_ARMOR), excluded);
+
+    } else {
+        result = 0;
+    }
+
+    return result;
+}
+
+int32_t AiPlayer::GetMineDamage(UnitInfo* unit, Point site) {
+    int32_t result;
+
+    if (UpdateThreatModel()) {
+        result = QueryThreatModel(unit, site, CAUTION_LEVEL_NONE);
+
+    } else {
+        result = 0;
+    }
+
+    return result;
 }
 
 // the model's damage on the site; fire at a stealthy unit counts only where an enemy is thought to detect it
@@ -4106,13 +4241,379 @@ WeightTable AiPlayer::GetFilteredWeightTable(ResourceID unit_type, uint16_t flag
         }
     }
 
+    for (uint32_t i = 0; i < table.GetCount(); ++i) {
+        if (UnitInfo_IsStealthUnitType(table[i].unit_type)) {
+            table[i].weight = 0;
+        }
+    }
+
     return table;
+}
+
+int32_t AiPlayer::GetCounterShare(ResourceID unit_type, ResourceID target_type) {
+    const WeightTable table(GetWeightTable(target_type));
+    int32_t weight = 0;
+    int32_t total_weight = 0;
+    int32_t result = 0;
+
+    for (uint32_t i = 0; i < table.GetCount(); ++i) {
+        if (table[i].unit_type != INVALID_ID &&
+            !(ResourceManager_GetUnit(table[i].unit_type).GetFlags() & STATIONARY)) {
+            total_weight += table[i].weight;
+
+            if (table[i].unit_type == unit_type) {
+                weight += table[i].weight;
+            }
+        }
+    }
+
+    if (total_weight > 0) {
+        result = (weight * 1000) / total_weight;
+    }
+
+    return result;
 }
 
 void AiPlayer::SetInfoMapPoint(Point site) {
     if (info_map) {
         info_map[site.x][site.y] |= INFO_MAP_EXPLORED;
     }
+
+    if (!sight_turns.empty()) {
+        sight_turns[site.x * ResourceManager_MapSize.y + site.y] = GameManager_TurnCounter;
+    }
+}
+
+bool AiPlayer::IsSearching() const { return searched_teams != 0; }
+
+Point AiPlayer::GetSearchPoint(Point site) const {
+    Point result = site;
+
+    if (!lost_contacts.empty()) {
+        result = lost_contacts.back().position;
+    }
+
+    return result;
+}
+
+bool AiPlayer::IsSearched(Point site, uint32_t surfaces) const {
+    bool result;
+
+    if (kill_zones.IsKillZone(site)) {
+        result = true;
+
+    } else if (!info_map || !(info_map[site.x][site.y] & INFO_MAP_EXPLORED)) {
+        result = false;
+
+    } else if (sight_turns.empty()) {
+        result = true;
+
+    } else if (sight_turns[site.x * ResourceManager_MapSize.y + site.y] < kill_zones.GetEdgeTurn(site)) {
+        result = false;
+
+    } else if (!searched_teams) {
+        result = true;
+
+    } else {
+        const int32_t sight_turn = sight_turns[site.x * ResourceManager_MapSize.y + site.y];
+        bool has_contact = false;
+
+        result = true;
+
+        for (const LostContact& contact : lost_contacts) {
+            if (contact.open_surfaces & surfaces) {
+                const int32_t delta_x = site.x - contact.position.x;
+                const int32_t delta_y = site.y - contact.position.y;
+
+                has_contact = true;
+
+                if (sight_turn < contact.turn &&
+                    delta_x * delta_x + delta_y * delta_y <= LostContactRadius * LostContactRadius) {
+                    result = false;
+                }
+            }
+        }
+
+        if (!has_contact) {
+            result = GameManager_TurnCounter - sight_turn < SearchMemoryTurns;
+        }
+    }
+
+    return result;
+}
+
+bool AiPlayer::FindReconPoint(Point site, Point& point, uint32_t& surfaces) const {
+    const World* const world = ResourceManager_GetActiveWorld();
+    int32_t best_distance = INT32_MAX;
+    bool result = false;
+
+    surfaces = SURFACE_TYPE_NONE;
+
+    if (!sight_turns.empty()) {
+        for (int32_t grid_x = 0; grid_x < ResourceManager_MapSize.x; ++grid_x) {
+            for (int32_t grid_y = 0; grid_y < ResourceManager_MapSize.y; ++grid_y) {
+                const Point cell(grid_x, grid_y);
+
+                if (sight_turns[grid_x * ResourceManager_MapSize.y + grid_y] < kill_zones.GetEdgeTurn(cell)) {
+                    const int32_t distance = Access_GetSquaredDistance(site, cell);
+
+                    surfaces |= world->GetSurfaceType(grid_x, grid_y);
+
+                    if (distance < best_distance) {
+                        best_distance = distance;
+                        point = cell;
+                        result = true;
+                    }
+                }
+            }
+        }
+    }
+
+    return result;
+}
+
+const KillZoneMap& AiPlayer::GetKillZones() const { return kill_zones; }
+
+ResourceID AiPlayer::GetBuilderType(ResourceID unit_type) const {
+    return unit_type < builder_types.size() ? builder_types[unit_type] : INVALID_ID;
+}
+
+std::vector<ResourceID> AiPlayer::GetFactoryTypes(const WeightTable& table, ResourceID first_type) const {
+    std::vector<AiPlayer_Factory> factories;
+    std::vector<ResourceID> result;
+
+    for (uint32_t i = 0; i < table.GetCount(); ++i) {
+        const ResourceID factory_type = GetBuilderType(table[i].unit_type);
+
+        if (table[i].weight > 0 && factory_type != INVALID_ID) {
+            const int32_t weight = factory_type == first_type ? INT32_MAX : table[i].weight;
+            size_t index = 0;
+
+            while (index < factories.size() && factories[index].factory_type != factory_type) {
+                ++index;
+            }
+
+            if (index < factories.size()) {
+                factories[index].weight = std::max(factories[index].weight, weight);
+
+            } else {
+                factories.push_back({factory_type, weight});
+            }
+        }
+    }
+
+    std::sort(factories.begin(), factories.end(), AiPlayer_IsFactoryRankedBefore);
+
+    for (const AiPlayer_Factory& factory : factories) {
+        result.push_back(factory.factory_type);
+    }
+
+    if (result.empty()) {
+        result.push_back(first_type);
+    }
+
+    return result;
+}
+
+const ReachMap& AiPlayer::GetReachMap(ResourceID unit_type) {
+    const ReachMap* result = nullptr;
+
+    for (const std::unique_ptr<ReachMap>& reach_map : reach_maps) {
+        if (reach_map->GetUnitType() == unit_type) {
+            result = reach_map.get();
+        }
+    }
+
+    if (!result) {
+        std::unique_ptr<ReachMap> reach_map = std::make_unique<ReachMap>(player_team, unit_type);
+
+        result = reach_map.get();
+        reach_maps.push_back(std::move(reach_map));
+    }
+
+    return *result;
+}
+
+const WayMap& AiPlayer::GetWayMap(ResourceID unit_type) {
+    size_t index = 0;
+
+    while (index < way_maps.size() && way_maps[index]->GetUnitType() != unit_type) {
+        ++index;
+    }
+
+    if (index == way_maps.size()) {
+        way_maps.push_back(std::make_unique<WayMap>(player_team, unit_type));
+    }
+
+    return *way_maps[index];
+}
+
+void AiPlayer::AddBlockedClearing(Point site) {
+    BlockedClearing* blocked_clearing = nullptr;
+
+    for (BlockedClearing& entry : blocked_clearings) {
+        if (entry.site == site) {
+            blocked_clearing = &entry;
+        }
+    }
+
+    if (blocked_clearing) {
+        blocked_clearing->turn = GameManager_TurnCounter;
+
+    } else {
+        blocked_clearings.push_back({site, GameManager_TurnCounter});
+    }
+}
+
+bool AiPlayer::IsClearingBlocked(Point site) const {
+    bool result = false;
+
+    for (const BlockedClearing& entry : blocked_clearings) {
+        if (entry.site == site) {
+            result = true;
+        }
+    }
+
+    return result;
+}
+
+void AiPlayer::ForgetBlockedClearings() {
+    for (size_t index = blocked_clearings.size(); index > 0; --index) {
+        if (blocked_clearings[index - 1].turn + BlockedClearingTurns <= GameManager_TurnCounter) {
+            blocked_clearings.erase(blocked_clearings.begin() + (index - 1));
+        }
+    }
+}
+
+void AiPlayer::UnitLost(UnitInfo* unit) {
+    if (unit->team == player_team || unit->IsVisibleToTeam(player_team)) {
+        const bool is_on_water =
+            ResourceManager_GetActiveWorld()->GetSurfaceType(unit->grid_x, unit->grid_y) == SURFACE_TYPE_WATER;
+        uint32_t domain;
+
+        if (unit->flags & MOBILE_AIR_UNIT) {
+            domain = MOBILE_AIR_UNIT;
+
+        } else if ((unit->flags & MOBILE_SEA_UNIT) && (!(unit->flags & MOBILE_LAND_UNIT) || is_on_water)) {
+            domain = MOBILE_SEA_UNIT;
+
+        } else {
+            domain = MOBILE_LAND_UNIT;
+        }
+
+        kill_zones.AddLoss(Point(unit->grid_x, unit->grid_y), unit->team, domain, Ai_GetStrength(*unit),
+                           GameManager_TurnCounter);
+
+        AILOG(log, "Team {}: {} of team {} lost at [{},{}], kill zone loss {}.", player_team,
+              ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(), unit->team, unit->grid_x + 1,
+              unit->grid_y + 1, kill_zones.GetLoss(Point(unit->grid_x, unit->grid_y), 0));
+    }
+}
+
+/* The explored cells count as seen now, at the start of a game and after a load.
+ */
+void AiPlayer::InitSearch() {
+    sight_turns.assign(ResourceManager_MapSize.x * ResourceManager_MapSize.y, 0);
+
+    for (int32_t grid_x = 0; grid_x < ResourceManager_MapSize.x; ++grid_x) {
+        for (int32_t grid_y = 0; grid_y < ResourceManager_MapSize.y; ++grid_y) {
+            if (info_map[grid_x][grid_y] & INFO_MAP_EXPLORED) {
+                sight_turns[grid_x * ResourceManager_MapSize.y + grid_y] = GameManager_TurnCounter;
+            }
+        }
+    }
+}
+
+/* Computers know which teams are still in play. The search runs while one of them is an enemy of which the team holds
+ * no record, and gives up a lost contact once its team is found again, its surroundings are seen or it is old.
+ */
+void AiPlayer::UpdateSearch() {
+    const HeatMap* const heat_map = UnitsManager_TeamInfo[player_team].heat_map.get();
+
+    if (heat_map) {
+        for (int32_t grid_x = 0; grid_x < ResourceManager_MapSize.x; ++grid_x) {
+            for (int32_t grid_y = 0; grid_y < ResourceManager_MapSize.y; ++grid_y) {
+                if (heat_map->GetComplete(grid_x, grid_y)) {
+                    sight_turns[grid_x * ResourceManager_MapSize.y + grid_y] = GameManager_TurnCounter;
+                }
+            }
+        }
+    }
+
+    searched_teams = 0;
+
+    for (uint16_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
+        if (IsEnemyTeam(team)) {
+            searched_teams |= 1u << team;
+        }
+    }
+
+    for (auto it = spotted_units.Begin(), it_end = spotted_units.End(); it != it_end; ++it) {
+        if (!(*it).IsArea() && (*it).GetUnitTeam() < PLAYER_TEAM_MAX - 1) {
+            searched_teams &= ~(1u << (*it).GetUnitTeam());
+        }
+    }
+
+    for (size_t index = lost_contacts.size(); index > 0; --index) {
+        LostContact& contact = lost_contacts[index - 1];
+
+        contact.open_surfaces = GetOpenSurfaces(contact);
+
+        if (!(searched_teams & (1u << contact.team)) || !contact.open_surfaces ||
+            GameManager_TurnCounter - contact.turn >= SearchMemoryTurns) {
+            lost_contacts.erase(lost_contacts.begin() + (index - 1));
+        }
+    }
+
+    if (searched_teams) {
+        std::string teams;
+
+        for (uint16_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
+            if (searched_teams & (1u << team)) {
+                teams += std::format("{}{}", teams.empty() ? "" : " ", team);
+            }
+        }
+
+        AILOG(log, "Team {}: search for teams {}, {} lost contacts.", player_team, teams, lost_contacts.size());
+    }
+}
+
+void AiPlayer::AddLostContact(const SpottedUnit& record) {
+    LostContact contact;
+
+    contact.position = record.GetLastPosition();
+    contact.team = record.GetUnitTeam();
+    contact.turn = GameManager_TurnCounter;
+    contact.open_surfaces = 0;
+
+    lost_contacts.push_back(contact);
+
+    if (lost_contacts.size() > LostContactLimit) {
+        lost_contacts.erase(lost_contacts.begin());
+    }
+}
+
+/* The surfaces of the cells near the contact that the team has not seen since it lost the contact.
+ */
+uint32_t AiPlayer::GetOpenSurfaces(const LostContact& contact) const {
+    const World* const world = ResourceManager_GetActiveWorld();
+    uint32_t result = SURFACE_TYPE_NONE;
+
+    for (int32_t grid_x = std::max(0, contact.position.x - LostContactRadius);
+         grid_x <= std::min(ResourceManager_MapSize.x - 1, contact.position.x + LostContactRadius); ++grid_x) {
+        for (int32_t grid_y = std::max(0, contact.position.y - LostContactRadius);
+             grid_y <= std::min(ResourceManager_MapSize.y - 1, contact.position.y + LostContactRadius); ++grid_y) {
+            const int32_t delta_x = grid_x - contact.position.x;
+            const int32_t delta_y = grid_y - contact.position.y;
+
+            if (delta_x * delta_x + delta_y * delta_y <= LostContactRadius * LostContactRadius &&
+                sight_turns[grid_x * ResourceManager_MapSize.y + grid_y] < contact.turn) {
+                result |= world->GetSurfaceType(grid_x, grid_y);
+            }
+        }
+    }
+
+    return result;
 }
 
 void AiPlayer::UpdateMineMap(Point site) {
@@ -4180,12 +4681,13 @@ int32_t AiPlayer::FindRevealCell(UnitInfo* unit, const std::vector<Point>& cells
     return result;
 }
 
+/* A mine is suspected where a mine layer in sight stops, with the values of the mine type, as the team does not know
+ * the layer's clan or upgrades.
+ */
 void AiPlayer::FindMines(UnitInfo* unit) {
     if (mine_map) {
         Point position(unit->grid_x, unit->grid_y);
-        uint16_t team = unit->team;
-        int32_t attack =
-            UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[team], LANDMINE)->GetAttribute(ATTRIB_ATTACK);
+        int32_t attack = TeamUnits_CreateStockValues(LANDMINE)->GetAttribute(ATTRIB_ATTACK);
 
         SetMineMapEntry(position.x, position.y, (attack + mine_map[position.x][position.y]) / 2);
 
@@ -4203,53 +4705,41 @@ WeightTable AiPlayer::GetExtendedWeightTable(const SpottedUnit& spotted_unit, ui
     TeamUnits* team_units = UnitsManager_TeamInfo[player_team].team_units;
     Point position = spotted_unit.GetLastPosition();
 
-    if (target_team == PLAYER_TEAM_ALIEN && AiDifficulty_GetLevel(player_team) >= OPPONENT_TYPE_EXPERT) {
-        table.Clear();
-        table.Add(COMMANDO, 1);
+    if (target_team == PLAYER_TEAM_ALIEN) {
+        table = GetFilteredWeightTable(ADUMP, flags);
+    }
 
-    } else {
-        if (target_team == PLAYER_TEAM_ALIEN) {
-            table = GetFilteredWeightTable(ADUMP, flags);
-        }
+    if (spotted_unit.GetUnitFlags() & STATIONARY) {
+        bool is_water_present = false;
+        Rect bounds;
+        auto world = ResourceManager_GetActiveWorld();
 
-        if (spotted_unit.GetUnitFlags() & STATIONARY) {
-            bool is_water_present = false;
-            Rect bounds;
-            auto world = ResourceManager_GetActiveWorld();
+        spotted_unit.GetLastBounds(&bounds);
 
-            spotted_unit.GetLastBounds(&bounds);
-
-            for (int32_t x = bounds.ulx; x < bounds.lrx; ++x) {
-                for (int32_t y = bounds.uly; y < bounds.lry; ++y) {
-                    if (world->GetSurfaceType(x, y) == SURFACE_TYPE_WATER) {
-                        is_water_present = true;
-                    }
+        for (int32_t x = bounds.ulx; x < bounds.lrx; ++x) {
+            for (int32_t y = bounds.uly; y < bounds.lry; ++y) {
+                if (world->GetSurfaceType(x, y) == SURFACE_TYPE_WATER) {
+                    is_water_present = true;
                 }
-            }
-
-            if (is_water_present) {
-                table.Add(CORVETTE, 1);
-            }
-
-            if (AiDifficulty_GetLevel(player_team) >= OPPONENT_TYPE_AVERAGE) {
-                table.Add(SUBMARNE, 1);
             }
         }
 
-        for (uint32_t i = 0; i < table.GetCount(); ++i) {
-            if (table[i].unit_type != INVALID_ID) {
-                int32_t surface_type = ResourceManager_GetUnit(table[i].unit_type).GetLandType();
-                int32_t unit_range = team_units->GetCurrentUnitValues(table[i].unit_type)->GetAttribute(ATTRIB_RANGE);
+        if (is_water_present) {
+            table.Add(CORVETTE, 1);
+        }
+    }
 
-                if (surface_type == SURFACE_TYPE_LAND &&
-                    !IsSurfaceTypePresent(position, unit_range, SURFACE_TYPE_LAND)) {
-                    table[i].weight = 0;
-                }
+    for (uint32_t i = 0; i < table.GetCount(); ++i) {
+        if (table[i].unit_type != INVALID_ID) {
+            int32_t surface_type = ResourceManager_GetUnit(table[i].unit_type).GetLandType();
+            int32_t unit_range = team_units->GetCurrentUnitValues(table[i].unit_type)->GetAttribute(ATTRIB_RANGE);
 
-                if (surface_type == SURFACE_TYPE_WATER &&
-                    !IsSurfaceTypePresent(position, unit_range, SURFACE_TYPE_WATER)) {
-                    table[i].weight = 0;
-                }
+            if (surface_type == SURFACE_TYPE_LAND && !IsSurfaceTypePresent(position, unit_range, SURFACE_TYPE_LAND)) {
+                table[i].weight = 0;
+            }
+
+            if (surface_type == SURFACE_TYPE_WATER && !IsSurfaceTypePresent(position, unit_range, SURFACE_TYPE_WATER)) {
+                table[i].weight = 0;
             }
         }
     }
@@ -4342,6 +4832,9 @@ static bool AiPlayer_IsSpottedUnitDismissable(const SpottedUnit& spotted_unit) {
            AiPlayer_IsSpottedUnitDisprovable(spotted_unit);
 }
 
+/* The team loses its own unit, or the record of an enemy unit that is gone. The record stays, without the unit, only if
+ * the team did not see the unit's end: it does not see the unit now and last saw it alive.
+ */
 void AiPlayer::RemoveUnit(UnitInfo* unit) {
     if (player_team == unit->team) {
         air_force.Remove(*unit);
@@ -4352,7 +4845,7 @@ void AiPlayer::RemoveUnit(UnitInfo* unit) {
             if (unit == (*it).GetUnit()) {
                 ChangeRecords();
 
-                if (!(*it).IsVisible() && AiPlayer_IsSpottedUnitDismissable(*it)) {
+                if (!(*it).IsVisible() && (*it).GetHits() > 0 && AiPlayer_IsSpottedUnitDismissable(*it)) {
                     AILOG(log, "Team {}: keep {} id {} of team {} at [{},{}], which died out of sight.", player_team,
                           ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(), unit->GetId(),
                           unit->team, (*it).GetLastPositionX() + 1, (*it).GetLastPositionY() + 1);
@@ -4577,6 +5070,10 @@ void AiPlayer::ForgetSpottedUnits() {
 
                 if (task) {
                     task->EventTargetLost(*spotted_unit);
+                }
+
+                if (is_mobile && !is_explained && IsEnemyTeam(spotted_unit->GetUnitTeam())) {
+                    AddLostContact(*spotted_unit);
                 }
 
                 ChangeRecords();
@@ -5594,15 +6091,16 @@ void AiPlayer::ConsiderFavoredUpgrades(const BuildOrder& order, int32_t factor, 
     }
 }
 
-void AiPlayer::ChooseUpgrade(SmartObjectArray<BuildOrder> build_orders1, SmartObjectArray<BuildOrder> build_orders2) {
+/* The upgrade that the team's own plans want before all others: that of its towers, of its favorite unit or of the
+ * range race. The gold is kept for it until it is enough. False when there is none.
+ */
+bool AiPlayer::ChoosePlannedUpgrade() {
     /* the weight of the best upgrade so far, the cost to beat at first counts as one of weight 100 */
     int32_t best_weight = 100;
 
     upgrade_cost = INT16_MAX;
     build_order.unit_type = INVALID_ID;
     best_upgrade_breakpoint = 100;
-
-    const int32_t upgrade_mode = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_ADAPTIVE_UPGRADES, 0);
 
     /* item 299 (test switch tower_upgrades): range and attack of the towers the team has 2 or more of come first; the
      * gold is kept for them until it is enough. Value 2 adds the scan of the radars (with one radar or more), so the
@@ -5637,13 +6135,21 @@ void AiPlayer::ChooseUpgrade(SmartObjectArray<BuildOrder> build_orders1, SmartOb
         }
 
         if (build_order.unit_type != INVALID_ID) {
-            return;
+            return true;
         }
     }
 
-    if (ChooseFavoriteUpgrade() || ChooseRangeRaceUpgrade()) {
-        return;
-    }
+    return ChooseFavoriteUpgrade() || ChooseRangeRaceUpgrade();
+}
+
+void AiPlayer::ChooseUpgrade(SmartObjectArray<BuildOrder> build_orders1, SmartObjectArray<BuildOrder> build_orders2,
+                             bool is_general) {
+    /* the weight of the best upgrade so far, the cost to beat at first counts as one of weight 100 */
+    int32_t best_weight = 100;
+
+    upgrade_cost = INT16_MAX;
+    build_order.unit_type = INVALID_ID;
+    best_upgrade_breakpoint = 100;
 
     for (uint32_t i = 0; i < build_orders1.GetCount(); ++i) {
         ConsiderUpgrade(*build_orders1[i], 1, best_weight);
@@ -5667,7 +6173,7 @@ void AiPlayer::ChooseUpgrade(SmartObjectArray<BuildOrder> build_orders1, SmartOb
         }
     }
 
-    if (upgrade_mode == 1) {
+    if (is_general && Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_ADAPTIVE_UPGRADES, 0) == 1) {
         static constexpr ResourceID kTracked[] = {TANK,     ARTILLRY, MISSLLCH, ROCKTLCH, FIGHTER, BOMBER,
                                                   SP_FLAK,  CORVETTE, BATTLSHP, MSSLBOAT, SUBMARNE, GUNTURRT,
                                                   ANTIMSSL, ANTIAIR,  ARTYTRRT, RADAR,    SCANNER};
@@ -5757,12 +6263,141 @@ void AiPlayer_RefitTowers(uint16_t team, int32_t least_squares) {
 
         if (const int32_t cost = tower->GetUpgradeCost(); stock->second - cost >= reserve) {
             stock->second -= cost;
-            tower->SetParent(tower);
-            UnitsManager_SetNewOrder(tower, ORDER_UPGRADE, ORDER_STATE_INIT);
+            UnitsManager_SetNewOrder(tower, ORDER_REQUEST_COMMAND, ORDER_UPGRADE, ORDER_STATE_INIT, {.parent = tower});
         }
     }
 }
 
+/* Pays for the chosen upgrade from the team's gold and applies it.
+ */
+void AiPlayer::BuyUpgrade() {
+    TeamUnits* const team_units = UnitsManager_TeamInfo[player_team].team_units;
+    const int32_t team_gold = static_cast<int32_t>(team_units->GetGold()) - upgrade_cost;
+
+    team_units->SetGold(team_gold);
+    UnitsManager_TeamInfo[player_team].stats_gold_spent_on_upgrades += upgrade_cost;
+
+    AILOG(log, "Upgrade: {} {} for {} gold, {} left.",
+          ResourceManager_GetUnit(build_order.unit_type).GetSingularName().data(),
+          AiPlayer_GetAttributeName(build_order.primary_attribute), upgrade_cost, team_gold);
+
+    UpgradeUnitType();
+
+    if (Remote_IsNetworkGame) {
+        Remote_SendNetPacket_09(player_team);
+    }
+}
+
+/* The planned upgrade, or without one the cheapest of the orders.
+ */
+void AiPlayer::ChooseNextUpgrade(SmartObjectArray<BuildOrder> build_orders1,
+                                 SmartObjectArray<BuildOrder> build_orders2) {
+    if (!ChoosePlannedUpgrade()) {
+        ChooseUpgrade(build_orders1, build_orders2, true);
+    }
+}
+
+/* Buys the upgrades the team's gold pays for: those of its own plans first, then the scan upgrades it needs, and
+ * while one of them costs more than the gold but no more than the gold and a few turns of income, nothing else, so the
+ * gold is kept for it. Then the cheapest of the strategic and generic orders.
+ */
+void AiPlayer::BuyUpgrades() {
+    TeamUnits* const team_units = UnitsManager_TeamInfo[player_team].team_units;
+    SmartObjectArray<BuildOrder> no_orders;
+    SmartObjectArray<BuildOrder> scan_orders = ChooseScanBuildOrders();
+    bool is_gold_kept = false;
+
+    while (ChoosePlannedUpgrade()) {
+        if (upgrade_cost > static_cast<int32_t>(team_units->GetGold())) {
+            return;
+        }
+
+        BuyUpgrade();
+    }
+
+    ChooseUpgrade(scan_orders, no_orders, false);
+
+    while (build_order.unit_type != INVALID_ID && upgrade_cost <= static_cast<int32_t>(team_units->GetGold())) {
+        BuyUpgrade();
+
+        scan_orders = ChooseScanBuildOrders();
+
+        ChooseUpgrade(scan_orders, no_orders, false);
+    }
+
+    if (build_order.unit_type != INVALID_ID) {
+        const int32_t gold = team_units->GetGold();
+        const int32_t income = GetGoldIncome();
+
+        if (upgrade_cost <= gold + income * ScanSavingTurns) {
+            AILOG(log, "Upgrade: gold kept for {} {}, {} of {} gold, {} a turn.",
+                  ResourceManager_GetUnit(build_order.unit_type).GetSingularName().data(),
+                  AiPlayer_GetAttributeName(build_order.primary_attribute), gold, upgrade_cost, income);
+
+            is_gold_kept = true;
+
+        } else {
+            AILOG(log, "Upgrade: {} {} out of reach, {} of {} gold, {} a turn.",
+                  ResourceManager_GetUnit(build_order.unit_type).GetSingularName().data(),
+                  AiPlayer_GetAttributeName(build_order.primary_attribute), gold, upgrade_cost, income);
+        }
+    }
+
+    if (!is_gold_kept) {
+        SmartObjectArray<BuildOrder> strategic_orders = ChooseStrategicBuildOrders(false);
+        SmartObjectArray<BuildOrder> generic_orders = ChooseGenericBuildOrders();
+
+        const bool is_reserving = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_ADAPTIVE_UPGRADES, 0) == 1;
+        const int32_t gold_reserve =
+            is_reserving ? AiEnemyModel_GetGoldReserve(ResourceManager_GetSettings()->GetNumericValue("gold_resource"))
+                         : 0;
+
+        ChooseNextUpgrade(strategic_orders, generic_orders);
+
+        while (build_order.unit_type != INVALID_ID && upgrade_cost <= static_cast<int32_t>(team_units->GetGold()) &&
+               (!is_reserving || best_upgrade_breakpoint >= 180 ||
+                static_cast<int32_t>(team_units->GetGold()) - upgrade_cost >= gold_reserve)) {
+            BuyUpgrade();
+            ChooseNextUpgrade(strategic_orders, generic_orders);
+        }
+    }
+}
+
+int32_t AiPlayer::GetGoldIncome() const {
+    int32_t result = 0;
+
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        if ((*it).team == player_team && (*it).GetUnitType() == COMMTWR && (*it).IsSwitchedOn()) {
+            result += Cargo_GetGoldConsumptionRate(COMMTWR);
+        }
+    }
+
+    return result;
+}
+
+int32_t AiPlayer::GetEnemyReach(ResourceID unit_type) {
+    int32_t result = 0;
+
+    for (auto it = spotted_units.Begin(), it_end = spotted_units.End(); it != it_end; ++it) {
+        if (IsEnemyTeam((*it).GetUnitTeam()) &&
+            ((*it).GetUnitFlags() & (MOBILE_AIR_UNIT | MOBILE_SEA_UNIT | MOBILE_LAND_UNIT)) &&
+            Access_IsValidAttackTargetType((*it).GetUnitType(), unit_type)) {
+            UnitValues* const unit_values = (*it).GetValues();
+
+            if (unit_values->GetAttribute(ATTRIB_ATTACK) > 0) {
+                result = std::max(result, unit_values->GetAttribute(ATTRIB_RANGE));
+            }
+        }
+    }
+
+    return result;
+}
+
+/* From Master up, the turret or radar upgrades itself, as a player's upgrade button does, when its complex holds the
+ * cost besides the upgrades that the units of the complex have ordered and not yet carried out. Below Master, a Storage
+ * Unit of the complex upgrades it once the complex's raw material fills three quarters of its storage.
+ */
 void AiPlayer_UpgradeStationaryUnit(UnitInfo* unit) {
     Complex* complex = unit->GetComplex();
 
@@ -5772,13 +6407,33 @@ void AiPlayer_UpgradeStationaryUnit(UnitInfo* unit) {
 
         complex->GetCargoInfo(materials, capacity);
 
-        if (materials.raw >= ((capacity.raw * 3) / 4)) {
+        if (AiDifficulty_GetLevel(unit->team) >= OPPONENT_TYPE_MASTER) {
+            int32_t cost = unit->GetUpgradeCost();
+
+            for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
+                 it != it_end; ++it) {
+                if ((*it).GetComplex() == complex && (*it).GetOrder() == ORDER_UPGRADE && (*it).GetParent()) {
+                    cost += (*it).GetParent()->GetUpgradeCost();
+                }
+            }
+
+            if (materials.raw >= cost && UnitsManager_IsValidPartner(unit, unit, ORDER_UPGRADE)) {
+                AILOG(log, "Upgrade {} at [{},{}] for {} raw material.",
+                      ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(), unit->grid_x + 1,
+                      unit->grid_y + 1, unit->GetUpgradeCost());
+
+                UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_UPGRADE, ORDER_STATE_INIT,
+                                         {.parent = unit});
+            }
+
+        } else if (materials.raw >= ((capacity.raw * 3) / 4)) {
             for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
                  it != it_end; ++it) {
                 if ((*it).GetComplex() == complex && (*it).GetUnitType() == ADUMP) {
-                    if (Task_IsReadyToTakeOrders(it->Get())) {
-                        (*it).SetParent(unit);
-                        UnitsManager_SetNewOrder(it->Get(), ORDER_UPGRADE, ORDER_STATE_INIT);
+                    if (Task_IsReadyToTakeOrders(it->Get()) &&
+                        UnitsManager_IsValidPartner(it->Get(), unit, ORDER_UPGRADE)) {
+                        UnitsManager_SetNewOrder(it->Get(), ORDER_REQUEST_COMMAND, ORDER_UPGRADE, ORDER_STATE_INIT,
+                                                 {.parent = unit});
                         break;
                     }
                 }
@@ -5854,8 +6509,7 @@ int32_t AiPlayer_GetProjectedDamage(UnitInfo* friendly_unit, const SpottedUnit& 
         AiAttack_IsValidAttackTarget(friendly_unit, target)) {
         if (caution_level != CAUTION_LEVEL_AVOID_REACTION_FIRE ||
             friendly_unit->GetBaseValues()->GetAttribute(ATTRIB_MOVE_AND_FIRE)) {
-            if (!friendly_unit->GetTask() ||
-                friendly_unit->GetTask()->ComparePriority(TASK_PRIORITY_FRONTAL_ATTACK) > 0) {
+            if (Task_IsUnitLendable(friendly_unit, TASK_PRIORITY_FRONTAL_ATTACK)) {
                 result = AiPlayer_CalculateProjectedDamage(friendly_unit, target, caution_level);
 
             } else {

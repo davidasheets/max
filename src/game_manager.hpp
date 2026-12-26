@@ -75,6 +75,7 @@ bool GameManager_ConfirmTrappedBuilders(UnitInfo* unit, int32_t grid_x, int32_t 
  * build menu) instead of a single square.
  */
 void GameManager_SetSquareBuild(bool square_build);
+void GameManager_ManagePlayerAction();
 void GameManager_EnableMainMenu(UnitInfo* unit);
 void GameManager_DisableMainMenu();
 void GameManager_MenuDeleteFlic();
@@ -112,7 +113,12 @@ void GameManager_SetSeriesMode(int32_t mode);
  */
 UnitInfo* GameManager_GetFillEmptyStorage(UnitInfo* unit, bool fill, int32_t& amount, const Footprint* area = nullptr);
 /* the transfer of the X-fer dialog: \p unit gives \p cargo_transferred to its parent (takes it when negative) */
-void GameManager_StartTransfer(UnitInfo* unit, int32_t cargo_transferred);
+void GameManager_StartTransfer(UnitInfo* unit, UnitInfo* partner, int32_t cargo_transferred);
+
+/* the unit that a transfer from \p unit to \p chosen_unit goes to, the storage of the complex for a building without
+ * cargo of its own; nullptr when there is none
+ */
+[[nodiscard]] UnitInfo* GameManager_GetTransferPartner(UnitInfo* unit, UnitInfo* chosen_unit);
 bool GameManager_IsQuickKeyAvailable(int32_t key);
 SmartString GameManager_GetUnitStatusMessage(UnitInfo* unit);
 uint8_t GameManager_GetDialogWindowCenterMode();

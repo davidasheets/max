@@ -261,7 +261,7 @@ std::array<float, AiCommander_InputSize> EncodeFeatures(uint16_t team, AiCommand
             ++turrets;
             combat_value += cost;
         }
-        if (u->GetOrder() == ORDER_POWER_OFF && type != POWERSTN && type != POWGEN) {
+        if (u->IsSwitchedOff() && type != POWERSTN && type != POWGEN) {
             ++power_short;
         }
 
@@ -269,7 +269,7 @@ std::array<float, AiCommander_InputSize> EncodeFeatures(uint16_t team, AiCommand
             extra->own_buildings.emplace_back(u->grid_x, u->grid_y);
         }
 
-        if (extra && type == MININGST && u->GetOrder() != ORDER_POWER_OFF && u->GetOrder() != ORDER_DISABLE) {
+        if (extra && type == MININGST && !u->IsSwitchedOff() && !u->IsDisabled()) {
             extra->mined_raw += u->raw_mining;
             extra->mined_fuel += u->fuel_mining;
             extra->mined_gold += u->gold_mining;

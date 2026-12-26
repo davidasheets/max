@@ -64,7 +64,7 @@ void TaskDefenseAssistant::BeginTurn() {
         for (int32_t i = 0; i < orders; ++i) {
             Point site;
 
-            if (!manager->FindDefenseSite(unit_type, nullptr, site, depth, priority)) {
+            if (!manager->FindDefenseSite(unit_type, nullptr, site, depth, priority, nullptr)) {
                 break;
             }
 

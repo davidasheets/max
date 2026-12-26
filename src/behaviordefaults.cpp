@@ -298,8 +298,7 @@ void BehaviorDefaults_ApplyIfPending(UnitInfo* unit) {
         return;
     }
 
-    if ((unit->GetOrder() != ORDER_AWAIT && unit->GetOrder() != ORDER_SENTRY) ||
-        unit->GetOrderState() != ORDER_STATE_EXECUTING_ORDER) {
+    if (unit->GetOrder() != ORDER_AWAIT || unit->GetOrderState() != ORDER_STATE_EXECUTING_ORDER) {
         return;
     }
 
@@ -343,7 +342,7 @@ void BehaviorDefaults_ApplyIfPending(UnitInfo* unit) {
             unit->path = nullptr;
             unit->disabled_reaction_fire = false;
 
-            UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+            UnitsManager_LeaveSentry(unit);
         } break;
 
         case BEHAVIOR_MODE_AUTO: {
@@ -401,14 +400,14 @@ static bool BehaviorDefaults_ApplyModeToUnit(UnitInfo* unit, BehaviorKind kind, 
     if (BehaviorDefaults_HasSentryModes(kind)) {
         switch (mode) {
             case BEHAVIOR_MODE_WAIT: {
-                if (unit->GetOrder() != ORDER_SENTRY) {
+                if (!unit->IsOnSentry()) {
                     return false;
                 }
 
                 (void)SentryFire_SentryButtonClick(unit);
                 unit->disabled_reaction_fire = false;
 
-                UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+                UnitsManager_LeaveSentry(unit);
             } break;
 
             case BEHAVIOR_MODE_SENTRY_UNITS:
@@ -418,7 +417,7 @@ static bool BehaviorDefaults_ApplyModeToUnit(UnitInfo* unit, BehaviorKind kind, 
                                                    : mode == BEHAVIOR_MODE_SENTRY_BOTH    ? SENTRY_MODE_BOTH
                                                                                           : SENTRY_MODE_UNITS;
 
-                if (unit->GetOrder() == ORDER_SENTRY && SentryFire_GetMode(unit) == sentry_mode) {
+                if (unit->IsOnSentry() && SentryFire_GetMode(unit) == sentry_mode) {
                     return false;
                 }
 
@@ -508,7 +507,7 @@ int32_t BehaviorDefaults_ApplyToAll(uint16_t team, BehaviorKind kind) {
             UnitInfo* const unit = it->Get();
 
             if (unit->team == team && unit->GetUnitType() == unit_type && unit->hits > 0 &&
-                unit->GetOrder() != ORDER_IDLE && unit->GetOrder() != ORDER_DISABLE &&
+                unit->GetOrder() != ORDER_IDLE && !unit->IsDisabled() &&
                 unit->GetOrder() != ORDER_EXPLODE && !BehaviorDefaults_IsPending(unit)) {
                 units.emplace_back(unit);
             }
@@ -546,7 +545,7 @@ bool BehaviorDefaults_ApplyTurretDefault(UnitInfo* unit) {
             unit->path = nullptr;
             unit->disabled_reaction_fire = false;
 
-            UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+            UnitsManager_LeaveSentry(unit);
         } break;
 
         case BEHAVIOR_MODE_SENTRY_BUILDINGS: {

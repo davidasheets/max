@@ -46,7 +46,9 @@
 constexpr uint16_t SmartFile_KleiNumber{71};
 constexpr uint16_t SmartFile_OwnNumberBase{1000};
 constexpr uint16_t SmartFile_OwnNumber{SmartFile_OwnNumberBase + SmartFile_KleiNumber};
-constexpr uint32_t SmartFile_OwnRevision{1};
+/* 1: saves until 2026-12-26, one waiting order per unit; 2: the order stack and the status bits of klei1984/max */
+constexpr uint32_t SmartFile_OwnRevision{2};
+constexpr uint32_t SmartFile_OldestOwnRevision{1};
 /* teams with the aliens, unit types */
 constexpr uint32_t SmartFile_KleiTableSizes[2]{5, 93};
 constexpr uint32_t SmartFile_OwnTableSizes[2]{9, 94};
@@ -113,6 +115,7 @@ enum class SmartFileChecksum : uint8_t { NONE, OK, BAD };
 class SmartFileReader {
     uint16_t m_format;
     bool m_failed{false};
+    bool m_has_order_stack{false};
     uint64_t m_position{0};
     uint64_t m_data_end{0};
     SmartFileChecksum m_checksum{SmartFileChecksum::NONE};
@@ -142,6 +145,9 @@ public:
     [[nodiscard]] uint32_t ReadObjectCount() noexcept;
     [[nodiscard]] FileObject* ReadObject() noexcept;
     [[nodiscard]] SmartFileFormat GetFormat() noexcept;
+    /// \return true when the units of the save have the order stack and the status bits of the klei1984/max merge of
+    /// 2026-12-26. Earlier saves have one waiting order per unit and are converted.
+    [[nodiscard]] bool HasOrderStack() const noexcept;
     /// Reads the numbers at the start of a save that is not V70, GetFormat() tells what they mean.
     void ReadHeader() noexcept;
     /// \return true once any read went past the data, failed, or met an invalid object reference (sticky). Failed

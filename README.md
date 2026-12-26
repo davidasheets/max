@@ -60,7 +60,7 @@ cmake --preset msys2-ucrt64-release
 cmake --build --preset msys2-ucrt64-release
 ```
 
-On Linux use the preset `linux-x64-release`. The other presets (macOS, Windows XP, SteamOS, debug builds) are in
+On Linux use the preset `linux-x64-release`. The other presets (macOS, SteamOS, debug builds) are in
 `CMakePresets.json`, and [build.yml](.github/workflows/build.yml) shows the packages each system needs.
 
 When `cmake --install` finds a settings.json in the game folder, it keeps the values there and only adds the new

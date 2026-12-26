@@ -37,11 +37,12 @@
 #include "message_manager.hpp"
 #include "order_log.hpp"
 #include "remote.hpp"
+#include "resource_manager.hpp"
 #include "settings.hpp"
 #include "units_manager.hpp"
 
 std::atomic<bool> AiLog::AiLog_Enabled{false};
-SDL_Mutex* AiLog::AiLog_Mutex = nullptr;
+std::mutex AiLog::AiLog_Mutex;
 int32_t AiLog::AiLog_SectionCount = 0;
 int32_t AiLog::AiLog_EntryCount = 0;
 int32_t AiLog::AiLog_EntryLimit = 0;
@@ -69,21 +70,6 @@ static uint32_t AiLog_GetTick() noexcept {
 #else
     return OrderLog_GetTick();
 #endif /* defined(NDEBUG) */
-}
-
-void AiLog::AiLog_InitMutex() {
-    /* Worker threads log too, and an unsynchronized lazy create lets two of them build one
-     * mutex each and then lock different objects, leaving the first concurrent use unguarded.
-     */
-    static std::once_flag mutex_once;
-
-    std::call_once(mutex_once, []() {
-        AiLog_Mutex = ResourceManager_CreateMutex(&AiLog_Mutex);
-
-        if (!AiLog_Mutex) {
-            ResourceManager_ExitGame(EXIT_CODE_INSUFFICIENT_MEMORY);
-        }
-    });
 }
 
 bool AiLog::ShouldFilter() const noexcept {
@@ -161,9 +147,7 @@ AiLogCapture::AiLogCapture(uint16_t unit_id) : m_previous(AiLog::AiLog_CaptureUn
 AiLogCapture::~AiLogCapture() { AiLog::AiLog_CaptureUnit = m_previous; }
 
 std::vector<std::string> AiLog_GetCaptured(uint16_t unit_id) {
-    AiLog::AiLog_InitMutex();
-
-    ResourceManager_MutexLock lock(AiLog::AiLog_Mutex);
+    std::lock_guard<std::mutex> lock(AiLog::AiLog_Mutex);
 
     const auto it = AiLog_Captured.find(unit_id);
 
@@ -172,18 +156,14 @@ std::vector<std::string> AiLog_GetCaptured(uint16_t unit_id) {
 }
 
 void AiLog_ClearCaptured() {
-    AiLog::AiLog_InitMutex();
-
-    ResourceManager_MutexLock lock(AiLog::AiLog_Mutex);
+    std::lock_guard<std::mutex> lock(AiLog::AiLog_Mutex);
 
     AiLog_Captured.clear();
 }
 #endif /* !defined(NDEBUG) */
 
 void AiLog_SetEntryLimit(int32_t limit) {
-    AiLog::AiLog_InitMutex();
-
-    ResourceManager_MutexLock lock(AiLog::AiLog_Mutex);
+    std::lock_guard<std::mutex> lock(AiLog::AiLog_Mutex);
 
     AiLog::AiLog_EntryLimit = std::max(limit, 0);
 }
@@ -191,9 +171,7 @@ void AiLog_SetEntryLimit(int32_t limit) {
 int32_t AiLog_GetEntryLimit() { return AiLog::AiLog_EntryLimit; }
 
 void AiLog_SetTextFilter(const std::string& text) {
-    AiLog::AiLog_InitMutex();
-
-    ResourceManager_MutexLock lock(AiLog::AiLog_Mutex);
+    std::lock_guard<std::mutex> lock(AiLog::AiLog_Mutex);
 
     AiLog::AiLog_TextFilter = AiLog_Lower(text);
 }
@@ -201,9 +179,7 @@ void AiLog_SetTextFilter(const std::string& text) {
 std::string AiLog_GetTextFilter() { return AiLog::AiLog_TextFilter; }
 
 void AiLog::EndSection() {
-    AiLog_InitMutex();
-
-    ResourceManager_MutexLock lock(AiLog_Mutex);
+    std::lock_guard<std::mutex> lock(AiLog_Mutex);
 
     --AiLog_SectionCount;
 
@@ -230,9 +206,7 @@ void AiLog::EndSection() {
 }
 
 void AiLog_Open(const std::filesystem::path& path) {
-    AiLog::AiLog_InitMutex();
-
-    ResourceManager_MutexLock lock(AiLog::AiLog_Mutex);
+    std::lock_guard<std::mutex> lock(AiLog::AiLog_Mutex);
 
     if (!AiLog::AiLog_Enabled.load()) {
         const std::filesystem::path log_path =
@@ -267,9 +241,7 @@ void AiLog_Open(const std::filesystem::path& path) {
 }
 
 void AiLog_Close() {
-    AiLog::AiLog_InitMutex();
-
-    ResourceManager_MutexLock lock(AiLog::AiLog_Mutex);
+    std::lock_guard<std::mutex> lock(AiLog::AiLog_Mutex);
 
     if (AiLog::AiLog_Enabled.load()) {
         AiLog_Writer.Close();

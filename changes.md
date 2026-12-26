@@ -115,7 +115,6 @@ All rules are kept in saves. A rule missing from an older save loads with its de
 | Constructor platforms | `constructor_platforms` | Off | A constructor builds water platforms in 2x2 blocks that cost four times one square (#153), and leaves a finished block like a road block. |
 | Constructor bridges | `constructor_bridges` | Off | A constructor builds bridges in 2x2 blocks that cost four times one square, like its roads and platforms (#187). The constructor's build menu lists its blocks as "Road (2x2)", "Bridge (2x2)" and "Water Platform (2x2)". |
 | Small mining station | `small_mining_station` | Off | Constructors can build a 1x1 Small Mining Station (half the cost and build turns of a Mining Station, 1/4 raw storage, 60% hits and armor, uses 1 power) that mines only the single square beneath it and shows a single storage bar for that resource (#172). |
-| Factories keep progress | `factory_keeps_progress` | On | Done on a building factory's menu keeps the unit in progress. |
 | Use spare mining | `mining_spare_capacity` | On | A complex short of a resource uses its mines' free capacity first. The original often cut material mining by mistake. |
 | Turrets can abort attack | `turrets_abort_attack` | Off | An attacking turret has a Stop button; it goes back on sentry if the attack began there (#144). Works in network games. |
 | Turrets target buildings | `turrets_target_buildings` | Off | At the end of the turn a turret on sentry fires its remaining shots at targets in range in this order (#145, #275): what can fire at your units or buildings, one connector a turn that cuts a large part of an enemy complex off, other units, armed buildings, mining stations, factories, power, other buildings, connectors last. Not in network games. |
@@ -1196,6 +1195,42 @@ Merged 114 more upstream commits (`master` through `e64bd96e`) on branch `klei-m
   5.4.9, libbacktrace `0b9b49c`.
 - Upstream defect fixes: 14, 33, 34, 42, 53, 61, 145, 170, 293, 307-342 and regression fixes (#78, #79).
 
+Merged 211 more upstream commits (`master` through `9078eb91`) on branch `klei-merge` (`AI_VERSION` raised from `62` to
+`63`; klei's save number stayed 71 although his layout changed, so our saves got revision 2; older saves of this version
+and saves of klei's releases (V70) load):
+
+- **Order system:** every order goes through one gate that refuses what a unit cannot take (`25bdadee`, `c3c63694`,
+  `cdcfe56e`), an order that interrupts another one comes back from a stack (`832b826d`, `3ec57373`), and sentry, power,
+  disable and stopped building are flags of the unit instead of orders (`96a41f26`, `0c200183`, `5c3bf73a`, `63decbd0`).
+- **Bugs of normal play fixed on the way:** klei's tickets #82, #85, #89, #91-#97, #105, #107, #109, #110 and #112, and
+  the defects 107, 111, 343-409.
+- **Computer attacks:** strikes that take the reaction fire into account, with cheap members drawing it first
+  (`cba100f7`), units that strike together in one turn when it pays (`73075cc4`), attacks that finish off weak teams
+  (`37f379c1`), look for teams they lost (`e55c7c02`), wait for a spotter only where they need one (`817c3b0c`) and give
+  up targets they cannot destroy (`67d9fe2c`). Kill zone maps of where units die (`282b1c37`), ships along on land
+  attacks near shores (`f891ea3e`), stealth operations of infiltrators and submarines (`7c20808a`, `1f3e2692`,
+  `f387dab0`).
+- **Computer economy:** all production orders ranked centrally (`4769d308`), orders started by any factory that builds
+  an equal or better unit (`2c907fb6`, `4711dd4d`), builds at x2 or x4 when they are urgent (`e6f93747`), cost research
+  while materials limit production (`eccf4f93`), further factories and constructors by the orders that wait
+  (`d252668d`), buildings kept away from kill zones and off the ways out of factories (`904148ec`, `46bb595c`), turrets
+  that upgrade themselves from Master up (`36d1f432`), a new search for survey sites (`8cf6aa36`).
+- **Text:** vector fonts instead of bitmap fonts (`942e3189`), text handling by ICU instead of utf8proc (`e6626b33`),
+  updated Russian and new Hungarian texts. The texts of this version have no Hungarian translation and show in English.
+- **Libraries and platforms:** SDL3 3.4.22, ICU and LZ4 are new, utf8proc is gone. No more 32-bit builds and no Windows
+  XP (`a4a43f8b`, `4b219108`).
+- **Adapted in this version during the merge:**
+  - `TaskManager::RemoveTask` keeps the task alive until it is done with it (use after free, a crash of most long games
+    in the merged code).
+  - The lists of infiltrators at work and of constructors in finished blocks follow the partner that the order stack
+    puts back; without that a turn waited forever for an infiltrator that disabled or stole a unit.
+  - Repair units and supply trucks on Auto take material by what the buildings of a complex hold, not by the balance of
+    the complex, which has the yield and use of the turn in it. The original transfer gave them material that was not
+    there; with klei's corrected transfer they asked for it forever.
+  - The search for turret sites, the list of open building steps, the count of the orders that are paid and the end of
+    game estimate do the same with far less work: the merged games took twice as long before that, and about a quarter
+    longer than before the merge now, partly because the teams build more.
+
 ---
 
 ## 16. Implemented and later removed during merges
@@ -1249,6 +1284,20 @@ Removed in the second merge (`klei-merge`, upstream `e64bd96e`):
   wait for the next turn after a failed search stays (`TaskDump_HasFailedThisTurn`).
 - **AI splash-radius aiming:** the original computer aimed area weapons at a square next to a target out of range;
   **removed** with upstream's rule that a unit fires only at the attack position of its target.
+
+Removed in the third merge (`klei-merge`, upstream `9078eb91`):
+
+- **Rule Factories keep progress (`factory_keeps_progress`):** Done on the menu of a factory at work kept the unit in
+  progress. **Superseded**, upstream's build menu always keeps it. The rule was taken out of the Rules dialog, the
+  settings and the network rules; saves and settings that have it load, the value is ignored.
+- **Survey targets of the computer players (their own spreading of surveyors, test switch `survey_ring`):**
+  **superseded** by upstream's search for sites where the team can mine (`8cf6aa36`). The coordination of a player's own
+  auto surveyors stays.
+- **Boardwalk builder of the computer players (`BuildBoardwalks`):** **superseded** by upstream's plan that builds each
+  boardwalk once (`7a7b4ba5`).
+- **Prior order slot and the order values for sentry, power and disable:** **superseded** by upstream's order stack and
+  state flags.
+- **Builds for 32-bit Windows and Linux:** **removed** upstream.
 
 ---
 

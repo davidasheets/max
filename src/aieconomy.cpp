@@ -864,7 +864,7 @@ int32_t AiEconomy_GetNeededSpheres(int32_t team) {
 
     for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
          ++it) {
-        if ((*it).GetUnitType() == GREENHSE && (*it).GetOrder() == ORDER_POWER_ON) {
+        if ((*it).GetUnitType() == GREENHSE && (*it).IsPowered()) {
             ++teams[(*it).team].spheres;
         }
     }

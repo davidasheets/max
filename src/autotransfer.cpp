@@ -96,9 +96,7 @@ AutoTransferResult AutoTransfer_Request(UnitInfo* builder, int32_t cost, const F
     }
 
     /* the order of the X-fer dialog for a builder at work: the storage building gives, the builder is its parent */
-    storage->SetParent(builder);
-
-    GameManager_StartTransfer(storage, amount);
+    GameManager_StartTransfer(storage, builder, amount);
 
     return AUTO_TRANSFER_PENDING;
 }

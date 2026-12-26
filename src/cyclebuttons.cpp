@@ -275,7 +275,7 @@ bool CycleButtons_IsInCategory(UnitInfo* unit, int32_t category, uint16_t team) 
         }
 
         case CYCLE_CATEGORY_IDLE_FACTORIES: {
-            return (unit->flags & STATIONARY) &&
+            return (unit->flags & STATIONARY) && !unit->IsDisabled() &&
                    FactoryState_IsIdle(unit->GetUnitType(), unit->hits, static_cast<UnitOrderType>(unit->GetOrder()),
                                        static_cast<UnitOrderStateType>(unit->GetOrderState()));
         }

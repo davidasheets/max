@@ -33,12 +33,10 @@ bool FactoryState_IsIdle(ResourceID unit_type, int32_t hits, UnitOrderType order
 
     switch (order) {
         case ORDER_AWAIT:
-            /* the other states of a factory that awaits are in the middle of a change of its order */
+            /* a build that was stopped waits too; the other states of a factory that awaits are in the middle of a
+             * change of its order
+             */
             return order_state == ORDER_STATE_EXECUTING_ORDER || order_state == ORDER_STATE_READY_TO_EXECUTE_ORDER;
-
-        case ORDER_HALT_BUILDING:
-        case ORDER_HALT_BUILDING_2:
-            return true;
 
         default:
             /* ORDER_IDLE / ORDER_STATE_BUILDING_READY is a newly finished factory whose constructor has not stepped

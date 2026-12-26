@@ -202,9 +202,9 @@ void GameRecord_AddUnits(TurnRecordState& state, const SmartList<UnitInfo>& unit
             values[TURNRECORD_INSIDE] = static_cast<int32_t>(unit.GetParent()->GetId());
         }
 
-        values[TURNRECORD_MODE] = (unit.GetOrder() == ORDER_SENTRY ? TURNRECORD_MODE_SENTRY : 0) |
-                                  (unit.GetOrder() == ORDER_POWER_OFF ? TURNRECORD_MODE_OFF : 0) |
-                                  (unit.GetOrder() == ORDER_DISABLE ? TURNRECORD_MODE_DISABLED : 0) |
+        values[TURNRECORD_MODE] = (unit.IsOnSentry() ? TURNRECORD_MODE_SENTRY : 0) |
+                                  (unit.IsSwitchedOff() ? TURNRECORD_MODE_OFF : 0) |
+                                  (unit.IsDisabled() ? TURNRECORD_MODE_DISABLED : 0) |
                                   (unit.auto_survey ? TURNRECORD_MODE_AUTO_SURVEY : 0) |
                                   (unit.auto_bulldozer ? TURNRECORD_MODE_AUTO_BULLDOZER : 0) |
                                   (unit.auto_repair ? TURNRECORD_MODE_AUTO_REPAIR : 0) |
@@ -233,7 +233,7 @@ void GameRecord_AddUnits(TurnRecordState& state, const SmartList<UnitInfo>& unit
         }
 
         /* as Access_UpdateMapStatus() has it */
-        if ((unit.flags & SELECTABLE) && unit.GetOrder() != ORDER_IDLE && unit.GetOrder() != ORDER_DISABLE &&
+        if ((unit.flags & SELECTABLE) && unit.GetOrder() != ORDER_IDLE && !unit.IsDisabled() &&
             unit.GetBaseValues()) {
             values[TURNRECORD_SCAN] = unit.GetBaseValues()->GetAttribute(ATTRIB_SCAN);
         }
@@ -246,8 +246,7 @@ void GameRecord_AddUnits(TurnRecordState& state, const SmartList<UnitInfo>& unit
             values[TURNRECORD_MINING_GOLD] = unit.gold_mining;
         }
 
-        if (unit.GetOrder() == ORDER_BUILD || unit.GetOrder() == ORDER_HALT_BUILDING ||
-            unit.GetOrder() == ORDER_HALT_BUILDING_2) {
+        if (unit.GetOrder() == ORDER_BUILD || unit.IsBuildSuspended()) {
             const SmartObjectArray<ResourceID> build_list = unit.GetBuildList();
 
             for (uint32_t i = 0; i < build_list.GetCount(); ++i) {

@@ -10,7 +10,7 @@ from [More Preferences](#more-preferences).
 ## Contents
 
 - **[Maps and starting a game](#maps-and-starting-a-game)**: [Custom maps](#custom-maps), [Random maps](#random-maps), [Editing maps](#editing-maps), [Up to 8 teams](#up-to-8-teams), [Landing site](#landing-site), [Landing sites of computer players](#landing-sites-of-computer-players), [Loadouts](#loadouts), [Elimination victory](#elimination-victory), [Eliminating nearly dead teams](#eliminating-nearly-dead-teams)
-- **[Rules](#rules)**: [Rules dialog](#rules-dialog), [Original game](#original-game), [Rules in network games](#rules-in-network-games), [Hit units on large sites](#hit-units-on-large-sites), [Line builders wait](#line-builders-wait), [Pick up builders](#pick-up-builders), [Factories keep progress](#factories-keep-progress), [Use spare mining](#use-spare-mining), [Repair units upgrade units](#repair-units-upgrade-units), [Favorite unit of a computer player](#favorite-unit-of-a-computer-player)
+- **[Rules](#rules)**: [Rules dialog](#rules-dialog), [Original game](#original-game), [Rules in network games](#rules-in-network-games), [Hit units on large sites](#hit-units-on-large-sites), [Line builders wait](#line-builders-wait), [Pick up builders](#pick-up-builders), [Use spare mining](#use-spare-mining), [Repair units upgrade units](#repair-units-upgrade-units), [Favorite unit of a computer player](#favorite-unit-of-a-computer-player)
 - **[Building and supply](#building-and-supply)**: [Repeat the last build](#repeat-the-last-build), [Clone a building](#clone-a-building), [Build hotkeys](#build-hotkeys), [Default build speed](#default-build-speed), [Price of speed](#price-of-speed), [Exact cost transfer](#exact-cost-transfer), [Square build for engineers](#square-build-for-engineers), [Chained Path builds](#chained-path-builds), [Constructor series](#constructor-series), [Cont: more lines for a builder at work](#cont-more-lines-for-a-builder-at-work), [Units in the way of lines](#units-in-the-way-of-lines), [Lines over existing roads and shores](#lines-over-existing-roads-and-shores), [Other builders' lines](#other-builders-lines), [Building sets](#building-sets), [Road/Bridge](#roadbridge), [Constructor roads, platforms and bridges](#constructor-roads-platforms-and-bridges), [Small mining station](#small-mining-station), [Fill and Empty](#fill-and-empty), [Fill on arrival](#fill-on-arrival), [Auto transfer](#auto-transfer), [Material for builders at work](#material-for-builders-at-work), [Transfer from connectors, upgrade costs and Max Material](#transfer-from-connectors-upgrade-costs-and-max-material), [Factory rally points](#factory-rally-points)
 - **[Units that work by themselves](#units-that-work-by-themselves)**: [Auto bulldozers](#auto-bulldozers), [Auto repair units](#auto-repair-units), [Auto supply trucks](#auto-supply-trucks), [Auto scouts](#auto-scouts), [Surveyor coverage](#surveyor-coverage), [Auto unit areas](#auto-unit-areas), [Auto units move at the start or the end of the turn](#auto-units-move-at-the-start-or-the-end-of-the-turn), [Auto units and enemy fire](#auto-units-and-enemy-fire)
 - **[Commanding units](#commanding-units)**: [Behavior panel](#behavior-panel), [Control groups](#control-groups), [Unit cycle buttons](#unit-cycle-buttons), [Follow](#follow), [Shift waypoints](#shift-waypoints), [Queued moves](#queued-moves), [Move units button](#move-units-button), [Turrets back on sentry](#turrets-back-on-sentry), [Stop button for turrets](#stop-button-for-turrets), [Sentry fire at buildings](#sentry-fire-at-buildings), [Fast computer turns](#fast-computer-turns)
@@ -271,7 +271,6 @@ with the game.
 | Victory | For turns | `eliminate_turns` (game, 2) | the number of turns in a row |
 | Victory | Human players too | `eliminate_humans` (game, 0) | the rule eliminates human players as well |
 | Units and buildings | Repair units upgrade | `repair_upgrades` (game, 0) | see Repair units upgrade units |
-| Units and buildings | Factories keep progress | `factory_keeps_progress` (game, 1) | see Factories keep progress |
 | Units and buildings | Use spare mining | `mining_spare_capacity` (game, 1) | see Use spare mining |
 | Builders | Supply busy builders | `supply_busy_builders` (game, 1) | see Material for builders at work |
 | Builders | Hit units on large sites | `target_clearing_bulldozers` (game, 1) | see Hit units on large sites |
@@ -374,14 +373,6 @@ building starts up as if the builder had left onto a square, and the builder can
 that still have a path of roads or other ground cover to build are not picked up. Like the other rules it is kept in
 save files, is off in campaign and scenario games (older custom saves start with the default), is the host's choice in
 network games, and can be changed in a running custom game from the Rules dialog of the preferences. The computer players do not use it.
-
-### Factories keep progress
-
-In the original game, pressing Done on the build menu of a factory that is building starts the unit in progress over,
-even when nothing was changed. With "Factories keep progress" set to Yes in the Rules dialog (`factory_keeps_progress`
-in `OPTIONS`, 1 by default) the unit goes on with the turns it had left, as long as it is still first on the list; a
-different first unit starts from the beginning. It is kept in save files like the other rules, and is off in
-campaign and scenario games; older custom saves start with the default.
 
 ### Use spare mining
 

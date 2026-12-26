@@ -127,7 +127,7 @@ bool AutoRepair_ShouldSkipBusyBuilder(const UnitInfo* unit2) {
 /* a damaged own unit that the repair cursor of a repair unit could work on: on the ground, not stored, not disabled */
 bool AutoRepair_IsRepairTarget(const UnitInfo* unit2) {
     return unit2->hits > 0 && unit2->hits < unit2->GetBaseValues()->GetAttribute(ATTRIB_HITS) &&
-           unit2->GetOrder() != ORDER_DISABLE && !(unit2->flags & HOVERING) && !(unit2->flags & GROUND_COVER) &&
+           !unit2->IsDisabled() && !(unit2->flags & HOVERING) && !(unit2->flags & GROUND_COVER) &&
            unit2->GetUnitType() != LANDPAD && !(unit2->GetOrder() == ORDER_IDLE && unit2->GetParent()) &&
            !AutoRepair_ShouldSkipBusyBuilder(unit2);
 }
@@ -137,7 +137,7 @@ bool AutoRepair_IsRepairTarget(const UnitInfo* unit2) {
  */
 bool AutoRepair_IsUpgradeTarget(const UnitInfo* unit2) {
     return unit2->hits > 0 && (unit2->flags & (MOBILE_LAND_UNIT | MOBILE_SEA_UNIT)) &&
-           !(unit2->flags & (STATIONARY | MOBILE_AIR_UNIT)) && unit2->GetOrder() != ORDER_DISABLE &&
+           !(unit2->flags & (STATIONARY | MOBILE_AIR_UNIT)) && !unit2->IsDisabled() &&
            !(unit2->GetOrder() == ORDER_IDLE && unit2->GetParent()) && unit2->HasUpgradeableAttributes() &&
            !AutoRepair_ShouldSkipBusyBuilder(unit2);
 }
@@ -446,10 +446,7 @@ bool TaskAutoRepair::OrderMove(Point destination) {
     last_move_from = position;
     last_move_to = destination;
 
-    unit->move_to_grid_x = destination.x;
-    unit->move_to_grid_y = destination.y;
-
-    UnitsManager_SetNewOrder(&*unit, ORDER_MOVE, ORDER_STATE_INIT);
+    UnitsManager_SetNewOrder(&*unit, ORDER_REQUEST_COMMAND, ORDER_MOVE, ORDER_STATE_INIT, {.move_to = destination});
 
     return true;
 }
@@ -465,9 +462,7 @@ bool TaskAutoRepair::OrderJob(UnitInfo& unit2, bool repair) {
               ResourceManager_GetUnit(unit2.GetUnitType()).GetSingularName().data(), unit2.grid_x + 1,
               unit2.grid_y + 1);
 
-        unit->SetParent(&unit2);
-
-        UnitsManager_SetNewOrder(&*unit, ORDER_REPAIR, ORDER_STATE_INIT);
+        UnitsManager_SetNewOrder(&*unit, ORDER_REQUEST_COMMAND, ORDER_REPAIR, ORDER_STATE_INIT, {.parent = &unit2});
 
     } else {
         if (!RepairUpgrade_CanUpgrade(&*unit, &unit2)) {
@@ -484,9 +479,7 @@ bool TaskAutoRepair::OrderJob(UnitInfo& unit2, bool repair) {
               ResourceManager_GetUnit(unit2.GetUnitType()).GetSingularName().data(), unit2.grid_x + 1,
               unit2.grid_y + 1);
 
-        unit->SetParent(&unit2);
-
-        UnitsManager_SetNewOrder(&*unit, ORDER_UPGRADE, ORDER_STATE_INIT);
+        UnitsManager_SetNewOrder(&*unit, ORDER_REQUEST_COMMAND, ORDER_UPGRADE, ORDER_STATE_INIT, {.parent = &unit2});
     }
 
     return true;

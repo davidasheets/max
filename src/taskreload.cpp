@@ -101,7 +101,7 @@ void TaskReload::SelectOperator() {
                  * turn (as in TaskRepair::SelectOperator): it was chosen, the rendezvous failed, and it was chosen
                  * again without end, and the turn never ended
                  */
-                if ((*it).GetTask() == nullptr || (*it).GetTask()->ComparePriority(m_base_priority) > 0) {
+                if (Task_IsUnitReleased(it->Get(), m_base_priority)) {
                     distance = Access_GetApproximateDistance(it->Get(), &*target_unit);
 
                     if (unit == nullptr || distance < minimum_distance) {
@@ -144,6 +144,12 @@ void TaskReload::IssueOrder() {
     AILOG(log, "Reloading {} from {}.", ResourceManager_GetUnit(target_unit->GetUnitType()).GetSingularName().data(),
           ResourceManager_GetUnit(operator_unit->GetUnitType()).GetSingularName().data());
 
-    operator_unit->SetParent(&*target_unit);
-    UnitsManager_SetNewOrder(&*operator_unit, ORDER_RELOAD, ORDER_STATE_INIT);
+    if (UnitsManager_IsValidPartner(&*operator_unit, &*target_unit, ORDER_RELOAD)) {
+        UnitsManager_SetNewOrder(&*operator_unit, ORDER_REQUEST_COMMAND, ORDER_RELOAD, ORDER_STATE_INIT,
+                                 {.parent = &*target_unit});
+
+    } else {
+        AILOG_LOG(log, "{} is no valid partner.",
+                  ResourceManager_GetUnit(target_unit->GetUnitType()).GetSingularName().data());
+    }
 }

@@ -42,6 +42,9 @@ static constexpr int32_t OPTIONS_AUDIO_TYPE_NONE = -1;
 /* the button that opens the second page of the preferences, beyond the key values of the controls */
 static constexpr int32_t OPTIONS_KEY_MORE = 1100;
 
+/* The value of the help button. It is no key code, so that the button is told from a typed question mark. */
+static constexpr int32_t OPTIONS_MENU_HELP = 999;
+
 OptionsMenu::OptionsMenu(uint16_t team, ResourceID variant)
     : Window(PREFSPIC, GameManager_GetDialogWindowCenterMode()),
       team(team),
@@ -77,8 +80,8 @@ OptionsMenu::OptionsMenu(uint16_t team, ResourceID variant)
     button_cancel->RegisterButton(window.id);
 
     button_help = new (std::nothrow) Button(PRFHLP_U, PRFHLP_D, 188, uly);
-    button_help->SetRValue(GNW_KB_KEY_SHIFT_DIVIDE);
-    button_help->SetPValue(GNW_INPUT_PRESS + GNW_KB_KEY_SHIFT_DIVIDE);
+    button_help->SetRValue(OPTIONS_MENU_HELP);
+    button_help->SetPValue(GNW_INPUT_PRESS + OPTIONS_MENU_HELP);
     button_help->SetSfx(MBUTT0);
     button_help->RegisterButton(window.id);
 
@@ -526,13 +529,20 @@ int32_t OptionsMenu::ProcessKeyPress(int32_t key) {
     }
 
     switch (key) {
-        case GNW_KB_KEY_SHIFT_DIVIDE: {
-            if (text_edit) {
+        case GNW_KB_KEY_SHIFT_DIVIDE:
+        case OPTIONS_MENU_HELP: {
+            if (key == GNW_KB_KEY_SHIFT_DIVIDE && text_edit) {
                 text_edit->ProcessKeyPress(key);
-            } else if (variant == SETUPPIC) {
-                HelpMenu_Menu("SETUP_MENU_SETUP", WINDOW_MAIN_WINDOW, false);
+
             } else {
-                HelpMenu_Menu("PREFS_MENU_SETUP", WINDOW_MAIN_WINDOW, Remote_IsNetworkGame == false);
+                ProcessTextEditKeyPress(GNW_KB_KEY_RETURN);
+
+                if (variant == SETUPPIC) {
+                    HelpMenu_Menu("SETUP_MENU_SETUP", WINDOW_MAIN_WINDOW, false);
+
+                } else {
+                    HelpMenu_Menu("PREFS_MENU_SETUP", WINDOW_MAIN_WINDOW, Remote_IsNetworkGame == false);
+                }
             }
 
         } break;
@@ -642,17 +652,17 @@ int32_t OptionsMenu::ProcessKeyPress(int32_t key) {
                         SetVolume(i, AUDIO_TYPE_VOICE, last_value);
                     } else if (strcmp(setting_key.c_str(), "movie_level") == 0) {
                         SetVolume(i, OPTIONS_AUDIO_TYPE_NONE, last_value);
-                    } else if (strcmp(setting_key.c_str(), "disable_music") == 0) {
-                        ResourceManager_GetSettings()->SetNumericValue("disable_music", last_value);
-                        ResourceManager_GetSoundManager().HaltMusicPlayback(last_value);
-                    } else if (strcmp(setting_key.c_str(), "disable_fx") == 0) {
-                        ResourceManager_GetSettings()->SetNumericValue("disable_fx", last_value);
-                        ResourceManager_GetSoundManager().HaltSfxPlayback(last_value);
-                    } else if (strcmp(setting_key.c_str(), "disable_voice") == 0) {
-                        ResourceManager_GetSettings()->SetNumericValue("disable_voice", last_value);
-                        ResourceManager_GetSoundManager().HaltVoicePlayback(last_value);
-                    } else if (strcmp(setting_key.c_str(), "disable_movie") == 0) {
-                        ResourceManager_GetSettings()->SetNumericValue("disable_movie", last_value);
+                    } else if (options_menu_buttons[i].type == OPTIONS_TYPE_CHECKBOX) {
+                        // only a switch whose click wrote its setting has a new state
+                        ResourceManager_GetSettings()->SetNumericValue(setting_key, last_value);
+
+                        if (strcmp(setting_key.c_str(), "disable_music") == 0) {
+                            ResourceManager_GetSoundManager().HaltMusicPlayback(last_value);
+                        } else if (strcmp(setting_key.c_str(), "disable_fx") == 0) {
+                            ResourceManager_GetSoundManager().HaltSfxPlayback(last_value);
+                        } else if (strcmp(setting_key.c_str(), "disable_voice") == 0) {
+                            ResourceManager_GetSoundManager().HaltVoicePlayback(last_value);
+                        }
                     }
                 }
             }
@@ -749,7 +759,7 @@ int32_t OptionsMenu::ProcessKeyPress(int32_t key) {
                         button_cancel->PlaySound();
                     } break;
 
-                    case GNW_KB_KEY_SHIFT_DIVIDE: {
+                    case OPTIONS_MENU_HELP: {
                         button_help->PlaySound();
                     } break;
 

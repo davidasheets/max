@@ -32,6 +32,7 @@
 #include "aiplayer.hpp"
 #include "autoplay.hpp"
 #include "game_manager.hpp"
+#include "order_gate.hpp"
 #include "reminders.hpp"
 #include "settings.hpp"
 #include "task_manager.hpp"
@@ -101,9 +102,11 @@ static const std::string Task_TaskNames[] = {"Activate",
                                              "Follow",
                                              "AutoScout",
                                              "Raid",
-                                             "TowerChain"};
+                                             "TowerChain",
+                                             "StealthManager",
+                                             "StealthOperation"};
 
-static_assert(std::size(Task_TaskNames) == TaskType_TaskTowerChain + 1, "every task type needs a name");
+static_assert(std::size(Task_TaskNames) == TaskType_TaskStealthOperation + 1, "every task type needs a name");
 
 static SmartList<UnitInfo>* Task_GetUnitList(ResourceID unit_type);
 
@@ -148,15 +151,26 @@ void Task_RemindMoveFinished(UnitInfo* unit, bool priority) {
 bool Task_IsReadyToTakeOrders(UnitInfo* unit) {
     bool result;
 
-    if (unit->hits > 0 && GameManager_PlayMode != PLAY_MODE_UNKNOWN) {
-        if (unit->GetOrder() == ORDER_AWAIT || unit->GetOrder() == ORDER_SENTRY ||
-            (unit->GetOrder() == ORDER_MOVE && unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER) ||
-            (unit->GetOrder() == ORDER_MOVE_TO_UNIT && unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER)) {
-            result = Access_GetActiveLoader(unit) == nullptr;
+    // a unit at rest by the order system, but not a builder that holds its product or a build that stands still
+    if (unit->hits > 0 && GameManager_PlayMode != PLAY_MODE_UNKNOWN && OrderGate_GetPhase(unit) == ORDER_PHASE_REST &&
+        unit->GetOrder() != ORDER_BUILD && !unit->IsBuildSuspended()) {
+        result = Access_GetActiveLoader(unit) == nullptr;
 
-        } else {
-            result = false;
-        }
+    } else {
+        result = false;
+    }
+
+    return result;
+}
+
+/* Switches off the placing or lifting of mines in every cell that the unit enters. False when both are off or the order
+ * system refuses.
+ */
+bool Task_ClearLayingState(UnitInfo& unit) {
+    bool result;
+
+    if (unit.GetLayingState() != 0) {
+        result = UnitsManager_SetNewOrder(&unit, ORDER_REQUEST_COMMAND, ORDER_LAY_MINE, ORDER_STATE_INACTIVE);
 
     } else {
         result = false;
@@ -183,56 +197,11 @@ bool Task_ShouldReserveShot(UnitInfo* unit, Point site) {
     bool result;
 
     if (unit->shots > 0 && !unit->GetBaseValues()->GetAttribute(ATTRIB_MOVE_AND_FIRE)) {
+        const ThreatModel* const model = AiPlayer_Teams[unit->team].GetThreatModel();
+        const int32_t risk_level = ThreatModel::GetRiskLevel(unit);
         int32_t unit_range = 0;
-        /* the alien team has a place too: its units are among the spotted units below, and the original read past
-         * the end of the array for them; aliens never count */
-        bool relevant_teams[PLAYER_TEAM_MAX] = {};
-        int32_t team;
 
-        for (team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
-            if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
-                if ((unit->GetUnitType() == SUBMARNE || unit->GetUnitType() == CLNTRANS) &&
-                    Access_GetModifiedSurfaceType(site.x, site.y) == SURFACE_TYPE_WATER &&
-                    !unit->IsDetectedByTeam(team)) {
-                    if (UnitsManager_TeamInfo[team].heat_map &&
-                        UnitsManager_TeamInfo[team].heat_map->GetStealthSea(site.x, site.y)) {
-                        relevant_teams[team] = true;
-
-                    } else {
-                        relevant_teams[team] = false;
-                    }
-
-                } else if (unit->GetUnitType() == COMMANDO && !unit->IsDetectedByTeam(team)) {
-                    if (UnitsManager_TeamInfo[team].heat_map &&
-                        UnitsManager_TeamInfo[team].heat_map->GetStealthLand(site.x, site.y)) {
-                        relevant_teams[team] = true;
-
-                    } else {
-                        relevant_teams[team] = false;
-                    }
-
-                } else {
-                    if (UnitsManager_TeamInfo[team].heat_map &&
-                        UnitsManager_TeamInfo[team].heat_map->GetComplete(site.x, site.y)) {
-                        relevant_teams[team] = true;
-
-                    } else {
-                        relevant_teams[team] = false;
-                    }
-                }
-
-            } else {
-                relevant_teams[team] = false;
-            }
-        }
-
-        for (team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
-            if (relevant_teams[team] && team != unit->team) {
-                break;
-            }
-        }
-
-        if (team != PLAYER_TEAM_ALIEN) {
+        if (model && model->IsSeen(site, risk_level)) {
             AILOG(log, "Determine if {} should reserve a shot at [{},{}].",
                   ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(), site.x + 1, site.y + 1);
 
@@ -244,7 +213,8 @@ bool Task_ShouldReserveShot(UnitInfo* unit, Point site) {
                     UnitValues* unit_values = (*it).GetValues();
                     int32_t spotted_unit_range = unit_values->GetAttribute(ATTRIB_RANGE);
 
-                    if ((*it).GetAmmo() > 0 && relevant_teams[(*it).GetUnitTeam()] && spotted_unit_range > unit_range &&
+                    if ((*it).GetAmmo() > 0 && model->IsSeenByTeam(site, risk_level, (*it).GetUnitTeam()) &&
+                        spotted_unit_range > unit_range &&
                         Access_IsValidAttackTarget(spotted_unit_type, unit->GetUnitType(), site)) {
                         int32_t unit_distance = Access_GetSquaredDistance(unit, (*it).GetLastPosition());
                         int32_t attack_distance = spotted_unit_range + unit_values->GetAttribute(ATTRIB_ATTACK_RADIUS);
@@ -366,6 +336,19 @@ bool Task_IsAdjacent(const SpottedUnit& target, int16_t grid_x, int16_t grid_y) 
     return bounds.ulx - 1 <= grid_x && bounds.lrx >= grid_x && bounds.uly - 1 <= grid_y && bounds.lry >= grid_y;
 }
 
+/* Orders a unit next to a repair shop into the shop.
+ */
+void Task_EnterShop(UnitInfo* unit, UnitInfo* shop) {
+    Point destination(shop->grid_x, shop->grid_y);
+
+    if (destination.x == unit->grid_x && destination.y == unit->grid_y) {
+        ++destination.x;
+    }
+
+    UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_MOVE_TO_UNIT, ORDER_STATE_INIT,
+                             {.move_to = destination});
+}
+
 bool Task_IsRepairDue(UnitInfo* unit, bool is_lead_unit) {
     const int32_t base_hits = unit->GetBaseValues()->GetAttribute(ATTRIB_HITS);
     const int32_t repair_mode = Autoplay_GetSwitch(unit->team, AUTOPLAY_SWITCH_EARLY_REPAIR, 0);
@@ -422,17 +405,47 @@ bool Task_IsRepairDue(UnitInfo* unit, bool is_lead_unit) {
     return unit->hits < base_hits / 4 || (is_lead_unit && unit->hits < base_hits / 2);
 }
 
-bool Task_IsRecruitable(UnitInfo* unit, uint16_t team, uint16_t task_priority) {
+/* The one test by which a task takes a unit from the task that holds it: the holding task ranks below the taker, or
+ * level with it when the taker wins ties, and agrees to give the unit away. A unit without a task is free, a disabled
+ * unit is free for no task.
+ */
+bool Task_IsUnitReleased(UnitInfo* unit, uint16_t task_priority, Task* taker, bool is_tie_won) {
+    Task* task = unit->GetTask();
+    bool result;
+
+    if (unit->IsDisabled()) {
+        result = false;
+
+    } else if (task) {
+        const int16_t rank = task->ComparePriority(task_priority);
+        const bool is_refused = task->RefusesUnits(task_priority) && Task_GetRoot(task) != Task_GetRoot(taker);
+
+        result = !is_refused && (rank > 0 || (rank == 0 && is_tie_won)) && task->IsUnitTransferable(*unit);
+
+    } else {
+        result = true;
+    }
+
+    return result;
+}
+
+/* The one test by which a frontal attack borrows a unit: the task that holds it ranks below the attack and lends it. A
+ * unit without a task is free, a disabled unit is free for no task.
+ */
+bool Task_IsUnitLendable(UnitInfo* unit, uint16_t task_priority) {
+    Task* const task = unit->GetTask();
+
+    return !unit->IsDisabled() && (!task || (task->ComparePriority(task_priority) > 0 && task->IsUnitLendable(*unit)));
+}
+
+bool Task_IsRecruitable(UnitInfo* unit, uint16_t team, uint16_t task_priority, Task* taker) {
     // the one test by which attacks take units: the unit takes new orders, and its current task, if any, ranks
     // below the recruiting task and agrees to give the unit away
     bool result;
 
     if (unit->team == team && unit->hits > 0 &&
-        (unit->GetOrder() == ORDER_AWAIT || unit->GetOrder() == ORDER_SENTRY || unit->GetOrder() == ORDER_MOVE ||
-         unit->GetOrder() == ORDER_MOVE_TO_UNIT)) {
-        Task* task = unit->GetTask();
-
-        result = !task || (task->ComparePriority(task_priority) > 0 && task->IsUnitTransferable(*unit));
+        (unit->GetOrder() == ORDER_AWAIT || unit->GetOrder() == ORDER_MOVE || unit->GetOrder() == ORDER_MOVE_TO_UNIT)) {
+        result = Task_IsUnitReleased(unit, task_priority, taker);
 
     } else {
         result = false;
@@ -452,17 +465,18 @@ int32_t Task_EstimateTurnsTillMissionEnd(int32_t team_asking) {
     if (ini_setting_victory_type == VICTORY_TYPE_SCORE) {
         int32_t remaining_turns = 1000;
         int32_t turns;
+        int32_t counts[PLAYER_TEAM_MAX]{};
+
+        /* asked for every order of every team, so the buildings are walked once for all teams */
+        UnitsManager_StationaryUnits.ForEachRaw([&counts](const UnitInfo& unit) {
+            if (unit.GetUnitType() == GREENHSE && unit.IsSwitchedOn() && unit.team < PLAYER_TEAM_MAX) {
+                ++counts[unit.team];
+            }
+        });
 
         for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX - 1; ++team) {
             if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_NONE) {
-                int32_t count = 0;
-
-                for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End();
-                     it != it_end; ++it) {
-                    if ((*it).team == team && (*it).GetUnitType() == GREENHSE && (*it).GetOrder() == ORDER_POWER_ON) {
-                        ++count;
-                    }
-                }
+                const int32_t count = counts[team];
 
                 if (count > 0) {
                     turns = (victory_limit - UnitsManager_TeamInfo[team].team_points) / count;
@@ -697,6 +711,10 @@ bool Task::IsUnitTransferable(UnitInfo& unit) {
     return result;
 }
 
+bool Task::IsUnitLendable(UnitInfo& unit) { return !m_parent || m_parent->IsUnitLendable(unit); }
+
+bool Task::RefusesUnits(uint16_t task_priority) const { return m_parent && m_parent->RefusesUnits(task_priority); }
+
 bool Task::IsUnitUsable(UnitInfo& unit) { return false; }
 
 int32_t Task::GetCautionLevel(UnitInfo& unit) {
@@ -783,5 +801,13 @@ void Task::EventUnitUnloaded(UnitInfo& unit1, UnitInfo& unit2) {}
 void Task::EventZoneCleared(Zone* zone, bool status) {}
 
 void Task::EventTargetLost(SpottedUnit& target) {}
+
+ResourceID Task::ChooseUnitType(ResourceID unit_type, ResourceID builder_type, const Task* child) { return unit_type; }
+
+std::vector<ResourceID> Task::FindFactoryTypes(ResourceID unit_type, ResourceID builder_type, const Task* child) {
+    return {builder_type};
+}
+
+bool Task::IsUrgent() { return m_parent && m_parent->IsUrgent(); }
 
 uint32_t Task::GetId() const { return m_id; }

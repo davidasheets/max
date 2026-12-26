@@ -113,15 +113,19 @@ bool BuilderPickup_IsNextToBuilding(const UnitInfo* builder, int32_t grid_x, int
 }
 
 void BuilderPickup_LeaveBuilding(UnitInfo* builder) {
-    UnitInfo* const building = builder->GetParent();
+    const SmartPointer<UnitInfo> building(builder->GetParent());
 
     builder->RefreshScreen();
     Access_DestroyUtilities(builder->grid_x, builder->grid_y, false, false, false, false);
 
-    builder->SetPriorOrder(ORDER_AWAIT);
-    builder->SetPriorOrderState(ORDER_STATE_EXECUTING_ORDER);
-    builder->SetOrder(ORDER_AWAIT);
-    builder->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
+    /* the shrink into the transport ends if it began, then the build */
+    if (builder->GetOrder() == ORDER_AWAIT_SCALING) {
+        builder->RestoreOrders();
+    }
+
+    if (builder->GetOrder() == ORDER_BUILD) {
+        builder->RestoreOrders();
+    }
 
     building->SetParent(builder);
     builder->SetParent(nullptr);

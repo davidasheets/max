@@ -150,7 +150,7 @@ struct AutoplayTeam {
 /* the names of the switches in the game file, in the order of AutoplaySwitch */
 const std::array<const char*, AUTOPLAY_SWITCH_COUNT> Autoplay_SwitchNames{
     "no_end_estimate", "reserve",    "constructor_cap",   "idle_ok",     "storage_cap",
-    "survey_ring",     "mine_reach", "factory_per_mines", "heavy_plant", "builder_stock",
+    "mine_reach", "factory_per_mines", "heavy_plant", "builder_stock",
     "smart_strategy",  "counter_build", "expand_mines", "survey_per_mines", "mines_first", "land_mines", "expand_queue", "expand_low", "builder_turns", "stock_factories",
     "fast_build",      "surplus_turns",    "early_units",     "tower_upgrades",
     "adaptive_counter", "adaptive_upgrades",
@@ -1472,7 +1472,7 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
              * material; eco-spheres are not counted, the computer player switches them off on purpose (to feed the
              * mines) and they are reported separately
              */
-            if (unit->GetOrder() == ORDER_POWER_OFF) {
+            if (unit->IsSwitchedOff() || unit->IsBuildStarved()) {
                 if (type == MININGST || type == LIGHTPLT || type == LANDPLT || type == SHIPYARD || type == AIRPLT ||
                     type == TRAINHAL) {
                     power_short = 1;
@@ -1482,7 +1482,7 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
                 }
             }
 
-            if (unit->GetOrder() == ORDER_POWER_ON && type == GREENHSE) {
+            if (unit->IsPowered() && type == GREENHSE) {
                 ++ecospheres;
             }
 
@@ -1508,7 +1508,7 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
             if (AutoUnits_IsAuto(unit)) {
                 ++auto_units;
 
-                if (!unit->GetTask() && (unit->GetOrder() == ORDER_AWAIT || unit->GetOrder() == ORDER_SENTRY)) {
+                if (!unit->GetTask() && unit->GetOrder() == ORDER_AWAIT) {
                     ++auto_idle;
                 }
             }
@@ -1547,7 +1547,7 @@ json Autoplay_GetTeamMetrics(uint16_t team, int32_t turn, bool is_final) {
                 case MININGST: {
                     ++mines;
 
-                    if (unit->GetOrder() != ORDER_POWER_OFF && unit->GetOrder() != ORDER_DISABLE) {
+                    if (!unit->IsSwitchedOff() && !unit->IsDisabled()) {
                         mined_raw += unit->raw_mining;
                         mined_fuel += unit->fuel_mining;
                         mined_gold += unit->gold_mining;
@@ -2081,6 +2081,7 @@ static void Autoplay_DumpState(const char* path) {
             entry["order"] = {static_cast<int32_t>(unit.GetOrder()), static_cast<int32_t>(unit.GetOrderState())};
             entry["prior"] = {static_cast<int32_t>(unit.GetPriorOrder()),
                               static_cast<int32_t>(unit.GetPriorOrderState())};
+            entry["status"] = {unit.IsOnSentry(), unit.IsPowered(), unit.IsBuildStopped(), unit.IsBuildStarved()};
             entry["flags"] = unit.flags;
             entry["hits"] = unit.hits;
             entry["ammo"] = unit.ammo;
@@ -2959,8 +2960,8 @@ void Autoplay_ProcessHumanTeam() {
 
         SDL_Log(
             "Autoplay: turn %i, the turn of the human team is ended after %i ticks, a unit of the team is still "
-            "moving or waits for a move.",
-            GameManager_TurnCounter, static_cast<int>(state.ticks));
+            "moving or waits for a move: %s",
+            GameManager_TurnCounter, static_cast<int>(state.ticks), Access_DescribeTaskEvents(8).c_str());
 
     } else if (state.ticks < Autoplay_HumanMinTicks || Access_AreTeamEventsPending(team)) {
         return;

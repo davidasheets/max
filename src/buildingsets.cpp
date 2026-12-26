@@ -439,9 +439,9 @@ bool BuildingSets_Step(ActiveJob& job, UnitInfo* unit) {
             }
 
             job.is_leaving = true;
-            unit->move_to_grid_x = exit_sq.x;
-            unit->move_to_grid_y = exit_sq.y;
-            UnitsManager_SetNewOrder(unit, ORDER_ACTIVATE, ORDER_STATE_IN_TRANSITION);
+
+            UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_ACTIVATE, ORDER_STATE_IN_TRANSITION,
+                                     {.move_to = exit_sq});
 
             return true;
         }
@@ -515,9 +515,7 @@ bool BuildingSets_Step(ActiveJob& job, UnitInfo* unit) {
             job.last_move_from_x = unit->grid_x;
             job.last_move_from_y = unit->grid_y;
 
-            unit->move_to_grid_x = dest.x;
-            unit->move_to_grid_y = dest.y;
-            UnitsManager_SetNewOrder(unit, ORDER_MOVE, ORDER_STATE_INIT);
+            UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_MOVE, ORDER_STATE_INIT, {.move_to = dest});
 
             return true;
         }
@@ -554,10 +552,8 @@ bool BuildingSets_Step(ActiveJob& job, UnitInfo* unit) {
         unit->GetBuildList().Clear();
         unit->GetBuildList().PushBack(&type_copy);
         unit->SetBuildRate(rate);
-        unit->move_to_grid_x = item.x;
-        unit->move_to_grid_y = item.y;
         unit->path = nullptr;
-        unit->BuildOrder();
+        unit->BuildOrder(ORDER_REQUEST_COMMAND, {.move_to = Point(item.x, item.y)});
 
         ++job.index;
         job.waiting_build = true;

@@ -93,9 +93,12 @@ SmartFileFormat SmartFileReader::FindFormat() noexcept {
         }
 
         if (fseek(file, 0, SEEK_SET) != 0 || fread(header, sizeof(header), 1, file) != 1 ||
-            header[0] != SmartFile_OwnNumber || header[1] != SmartFile_OwnRevision) {
+            header[0] != SmartFile_OwnNumber || header[1] < SmartFile_OldestOwnRevision ||
+            header[1] > SmartFile_OwnRevision) {
             return SmartFileFormat::UNSUPPORTED;
         }
+
+        m_has_order_stack = header[1] >= 2;
 
         if (memcmp(&header[2], SmartFile_KleiTableSizes, sizeof(SmartFile_KleiTableSizes)) == 0) {
             return SmartFileFormat::OWN;
@@ -118,6 +121,8 @@ SmartFileFormat SmartFileReader::FindFormat() noexcept {
         }
     }
 
+    m_has_order_stack = number == SmartFile_KleiNumber;
+
     return number == SmartFile_KleiNumber ? SmartFileFormat::V71 : SmartFileFormat::UNSUPPORTED;
 }
 
@@ -125,6 +130,7 @@ bool SmartFileReader::Open(const std::string& path) noexcept {
     Close();
 
     m_failed = false;
+    m_has_order_stack = false;
     m_position = 0;
     m_data_end = 0;
     m_checksum = SmartFileChecksum::NONE;
@@ -189,6 +195,8 @@ void SmartFileReader::CheckTrailer() noexcept {
         SDL_Log("Error: the checksum of the save file does not match, the file is damaged.");
     }
 }
+
+bool SmartFileReader::HasOrderStack() const noexcept { return m_has_order_stack; }
 
 bool SmartFileReader::Close() noexcept {
     bool result{false};

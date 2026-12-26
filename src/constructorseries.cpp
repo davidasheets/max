@@ -170,11 +170,9 @@ bool ConstructorSeries_PassOver(Series& series, UnitInfo* unit) {
     series.moved_aside = false;
     series.units_sent_aside = false;
 
-    unit->move_to_grid_x = best.x;
-    unit->move_to_grid_y = best.y;
     unit->path = nullptr;
 
-    UnitsManager_SetNewOrder(unit, ORDER_MOVE, ORDER_STATE_INIT);
+    UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_MOVE, ORDER_STATE_INIT, {.move_to = best});
 
     return true;
 }
@@ -240,11 +238,10 @@ bool ConstructorSeries_Step(Series& series, UnitInfo* unit) {
                     for (int32_t x = site.x; x < site.x + 2; ++x) {
                         if (Access_IsAccessible(unit->GetUnitType(), unit->team, x, y,
                                                 AccessModifier_SameClassBlocks)) {
-                            unit->move_to_grid_x = x;
-                            unit->move_to_grid_y = y;
                             unit->path = nullptr;
 
-                            UnitsManager_SetNewOrder(unit, ORDER_MOVE, ORDER_STATE_INIT);
+                            UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_MOVE, ORDER_STATE_INIT,
+                                                     {.move_to = Point(x, y)});
 
                             return true;
                         }
@@ -312,10 +309,8 @@ bool ConstructorSeries_Step(Series& series, UnitInfo* unit) {
             return false;
         }
 
-        unit->move_to_grid_x = site.x;
-        unit->move_to_grid_y = site.y;
         unit->path = nullptr;
-        unit->BuildOrder();
+        unit->BuildOrder(ORDER_REQUEST_COMMAND, {.move_to = Point(site.x, site.y)});
 
         series.is_leaving = false;
 
@@ -379,10 +374,8 @@ bool ConstructorSeries_Step(Series& series, UnitInfo* unit) {
     series.moved_aside = false;
     series.units_sent_aside = false;
 
-    unit->move_to_grid_x = exit.x;
-    unit->move_to_grid_y = exit.y;
-
-    UnitsManager_SetNewOrder(unit, ORDER_ACTIVATE, ORDER_STATE_IN_TRANSITION);
+    UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_ACTIVATE, ORDER_STATE_IN_TRANSITION,
+                             {.move_to = Point(exit.x, exit.y)});
 
     return true;
 }

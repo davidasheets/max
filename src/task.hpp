@@ -24,6 +24,7 @@
 
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "resource_manager.hpp"
 #include "smartobjectarray.hpp"
@@ -97,7 +98,11 @@ enum : uint8_t {
     TaskType_TaskRaid = 53,
 
     /* the chain of towers the Creeper pushes toward its enemies */
-    TaskType_TaskTowerChain = 54
+    TaskType_TaskTowerChain = 54,
+
+    /* 49 and 50 in klei1984/max, task types are in no save */
+    TaskType_TaskStealthManager = 55,
+    TaskType_TaskStealthOperation = 56
 };
 
 // Task Urgency Scale (the original binary calls this field the task "flags").
@@ -123,6 +128,7 @@ enum : uint16_t {
                                                // further bridge of the chain adds +1 on top
     TASK_PRIORITY_OFFSET_CENSUS_SLACK = 0xFA,  // added to the query priority when censusing pending work, so peers up
                                                // to ~one tier less urgent still count against the cap
+    TASK_PRIORITY_OFFSET_CONNECTOR = 0x40,     // added once for a medium, twice for a low ranked connector
 
     // Emergency reactions (most urgent)
     TASK_PRIORITY_EMERGENCY = 0x0000,       // retreat from danger, clear a landing zone, terrain bookkeeping
@@ -136,6 +142,7 @@ enum : uint16_t {
     TASK_PRIORITY_FRONTAL_ATTACK = 0x0400,        // massed frontal assault
     TASK_PRIORITY_BUILDING_COVER = 0x0480,        // turrets against an enemy at the base (opening)
     TASK_PRIORITY_BUILDING_LOW = 0x0500,          // first mining station of a new base
+    TASK_PRIORITY_SURVEYOR_REPLACEMENT = 0x0600,  // a survey's request while it has no surveyor and cells to survey
     TASK_PRIORITY_BUILDING_LIGHT_PLANT = 0x0700,  // light plant construction
     TASK_PRIORITY_BUILDING_CONNECTOR = 0x0800,    // connector (CNCT_4W) construction
     TASK_PRIORITY_BUILDING_DUMP = 0x0A00,         // storage (ADUMP, FDUMP, GOLDSM) construction
@@ -148,7 +155,8 @@ enum : uint16_t {
     TASK_PRIORITY_BUILDING_GREENHOUSE_RACE = 0x0DC0,
     TASK_PRIORITY_BUILDING_MEDIUM = 0x0E00,   // replacement mining station
     TASK_PRIORITY_ESCORT = 0x0F00,            // unit escort and protection
-    TASK_PRIORITY_STRIKE = 0x0F80,            // strike on a tower that creeps toward the base (test switch)
+    TASK_PRIORITY_BUILDING_FACTORY = 0x0F80,  // further factory for the unit orders that wait
+    TASK_PRIORITY_STRIKE = 0x0F88,            // strike on a tower that creeps toward the base (test switch)
     TASK_PRIORITY_BATTERY = 0x0F90,           // launchers that take towers from out of their reach (test switch)
     TASK_PRIORITY_ATTACK_MOBILE = 0x1000,     // attack escalated against mobile threats; also the fallback tier
                                               // of a parentless TaskMove
@@ -161,7 +169,7 @@ enum : uint16_t {
     // 0x1300 plays two roles; both names denote the same tier
     TASK_PRIORITY_BUILDING_HEAVY_PLANT = 0x1300,   // tier: first land/air/ship factory and training hall
     TASK_PRIORITY_LAND_ACCESS_THRESHOLD = 0x1300,  // threshold: requests at least this urgent waive the land-access
-                                                   // siting constraint
+                                                   // siting constraint, further factories excepted
 
     TASK_PRIORITY_BUILDING_REPAIR_SHOP = 0x1400,    // repair shop (DEPOT, HANGAR, DOCK) construction
     TASK_PRIORITY_BUILDING_UPGRADES = 0x1500,       // research facility construction
@@ -170,12 +178,13 @@ enum : uint16_t {
     TASK_PRIORITY_ATTACK_PRIORITY_TARGET = 0x1700,  // attack escalated against GREENHSE/MININGST of a leading enemy
     TASK_PRIORITY_BUILDING_EXPANSION = 0x1800,      // strategy-driven factory expansion
 
-    TASK_PRIORITY_DEFENSE_RESERVE = 0x1900,   // defensive unit reserve
-    TASK_PRIORITY_FRONTIER = 0x1A00,          // frontier mining and mine laying
-    TASK_PRIORITY_EXPLORE = 0x1B00,           // map exploration
-    TASK_PRIORITY_BRIDGE_BASE = 0x1C00,       // bridge construction base tier
-    TASK_PRIORITY_MANAGE_BUILDINGS = 0x1D00,  // building management (also BARRACKS construction)
-    TASK_PRIORITY_ATTACK_DEFAULT = 0x1F00,    // default attack task tier
+    TASK_PRIORITY_DEFENSE_RESERVE = 0x1900,    // defensive unit reserve
+    TASK_PRIORITY_FRONTIER = 0x1A00,           // frontier mining and mine laying
+    TASK_PRIORITY_EXPLORE = 0x1B00,            // map exploration
+    TASK_PRIORITY_BRIDGE_BASE = 0x1C00,        // bridge construction base tier
+    TASK_PRIORITY_MANAGE_BUILDINGS = 0x1D00,   // building management (also BARRACKS construction)
+    TASK_PRIORITY_STEALTH_OPERATION = 0x1E00,  // stealth operations: captures, sabotage and submarine strikes
+    TASK_PRIORITY_ATTACK_DEFAULT = 0x1F00,     // default attack task tier
 
     // 0x2000 plays two roles; both names denote the same tier
     TASK_PRIORITY_FIND_MINES = 0x2000,     // tier: enemy minefield sweeping
@@ -186,8 +195,10 @@ enum : uint16_t {
     TASK_PRIORITY_AUTO_SURVEY = 0x2200,          // surveying (TaskAutoSurvey and TaskSurvey)
     TASK_PRIORITY_GET_RESOURCE = 0x2300,         // orphan default of resource fetching; replaced by the parent's
                                                  // priority when one exists
+    TASK_PRIORITY_STEALTH_RECON = 0x2400,        // stealth reconnaissance of infiltrators and submarines
     TASK_PRIORITY_SUPPORT_ATTACK = 0x2500,       // attack support
     TASK_PRIORITY_ATTACK_RESERVE_POOL = 0x2600,  // attack reserve pool
+    TASK_PRIORITY_STEALTH_STANDBY = 0x2700,      // personnel carriers waiting under water for transport requests
     TASK_PRIORITY_ASSIST_MOVE = 0x2800,          // air transport assistance
     TASK_PRIORITY_MOVE = 0x2900,                 // weakest claim: bare callback moves and orphaned unit requests
 };
@@ -202,6 +213,7 @@ TaskAttack* Task_GetAttack(UnitInfo* unit);
 int32_t Task_GetWaitingCautionLevel(UnitInfo* unit, int32_t caution_level);
 void Task_RemindMoveFinished(UnitInfo* unit, bool priority = false);
 bool Task_IsReadyToTakeOrders(UnitInfo* unit);
+bool Task_ClearLayingState(UnitInfo& unit);
 void Task_RemoveMovementTasks(UnitInfo* unit);
 bool Task_ShouldReserveShot(UnitInfo* unit, Point site);
 bool Task_IsUnitDoomedToDestruction(UnitInfo* unit, int32_t caution_level);
@@ -214,8 +226,11 @@ bool Task_IsAdjacent(UnitInfo* unit, int16_t grid_x, int16_t grid_y);
 /* The two units are next to each other, every square of both counts (item 148). */
 bool Task_IsAdjacent(UnitInfo* unit1, UnitInfo* unit2);
 bool Task_IsAdjacent(const SpottedUnit& target, int16_t grid_x, int16_t grid_y);
+void Task_EnterShop(UnitInfo* unit, UnitInfo* shop);
 bool Task_IsRepairDue(UnitInfo* unit, bool is_lead_unit);
-bool Task_IsRecruitable(UnitInfo* unit, uint16_t team, uint16_t task_priority);
+bool Task_IsUnitReleased(UnitInfo* unit, uint16_t task_priority, Task* taker = nullptr, bool is_tie_won = false);
+bool Task_IsUnitLendable(UnitInfo* unit, uint16_t task_priority);
+bool Task_IsRecruitable(UnitInfo* unit, uint16_t team, uint16_t task_priority, Task* taker = nullptr);
 /* \p team >= 0 is the team that asks; autoplay can switch the end of game estimate off for it */
 int32_t Task_EstimateTurnsTillMissionEnd(int32_t team = -1);
 int32_t Task_GetReadyUnitsCount(uint16_t team, ResourceID unit_type);
@@ -399,6 +414,16 @@ public:
      * \return true if the unit can be transferred away from this task, false otherwise.
      */
     virtual bool IsUnitTransferable(UnitInfo& unit);
+
+    /* Whether the task lends the unit to a frontal attack, which gives it back in the same turn or at the start of the
+     * next one.
+     */
+    virtual bool IsUnitLendable(UnitInfo& unit);
+
+    /* Whether the task gives no unit to another task of this priority, even to one that ranks above it. Tasks that work
+     * for the same topmost task are no others.
+     */
+    virtual bool RefusesUnits(uint16_t task_priority) const;
 
     /**
      * \brief Checks if a unit is suitable for use by this task.
@@ -622,6 +647,22 @@ public:
 
     // the team dropped the record of an enemy unit that it forgot or found gone
     virtual void EventTargetLost(SpottedUnit& target);
+
+    /* The unit type that the task's need takes when a factory of the builder type starts an order of the type for it:
+     * the ordered type, another type of the factory, or none when the need takes nothing from the factory. The child
+     * is the task that asks for the order.
+     */
+    virtual ResourceID ChooseUnitType(ResourceID unit_type, ResourceID builder_type, const Task* child);
+
+    /* The factory types that can start an order of the unit type for the task's need, the first choice first: the
+     * builder type of the ordered type, unless the need takes other types in its place. Never empty. The child is the
+     * task that asks for the order.
+     */
+    virtual std::vector<ResourceID> FindFactoryTypes(ResourceID unit_type, ResourceID builder_type, const Task* child);
+
+    /* Whether the task serves an urgent need, so that its orders are built faster. A task is as urgent as its parent.
+     */
+    virtual bool IsUrgent();
 };
 
 #endif /* TASKS_HPP */

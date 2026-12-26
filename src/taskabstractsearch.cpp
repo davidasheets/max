@@ -103,7 +103,8 @@ void TaskAbstractSearch::EndTurn() {
     }
 
     /* asks for one unit at a time, the original game kept a single one */
-    if (static_cast<int32_t>(units.GetCount()) + requestors < GetDesiredUnitCount() && requestors == 0) {
+    if (static_cast<int32_t>(units.GetCount()) + requestors < GetDesiredUnitCount() && requestors == 0 &&
+        IsUnitWanted()) {
         ++requestors;
 
         ObtainUnit();
@@ -132,3 +133,5 @@ void TaskAbstractSearch::OnUnitReleased(UnitInfo& unit) {
         TaskManager.ClearUnitTasksAndRemindAvailable(&unit);
     }
 }
+
+bool TaskAbstractSearch::IsUnitWanted() { return true; }

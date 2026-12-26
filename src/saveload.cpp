@@ -93,9 +93,11 @@ static bool SaveLoad_GetSaveFileInfoV70(SmartFileReader& file, struct SaveFileIn
                                         const bool load_options);
 static bool SaveLoad_GetSaveFileInfoV71(SmartFileReader& file, struct SaveFileInfo& save_file_info,
                                         const bool load_options);
-static bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission_category, bool is_remote_game,
+static MissionCategory SaveLoad_GetFileKind(const std::filesystem::path& filepath,
+                                            const MissionCategory mission_category);
+static bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory file_kind, bool is_remote_game,
                                    bool ini_load_mode);
-static bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission_category, bool is_remote_game,
+static bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory file_kind, bool is_remote_game,
                                    bool ini_load_mode);
 static std::string SaveLoad_TranslateMissionIndexToHashKey(const uint32_t save_file_type, const uint32_t index);
 static uint32_t SaveLoad_TranslateHashKeyToWorldIndex(const std::string hash);
@@ -550,6 +552,54 @@ bool SaveLoad_IsFileDamaged(const std::filesystem::path& filepath) {
 
 bool SaveLoad_WasLastLoadDamaged() { return SaveLoad_LastLoadDamaged; }
 
+/* Makes the mission a save was written in the current one, set to load that save. A save whose mission is not
+ * available leaves the current mission as it is.
+ */
+bool SaveLoad_LoadFileMission(const SaveFileInfo& save_file_info) {
+    const auto mission_manager = ResourceManager_GetMissionManager();
+    bool result{false};
+
+    if (save_file_info.version == static_cast<uint32_t>(SmartFileFormat::V70)) {
+        const auto mission_category = static_cast<MissionCategory>(save_file_info.save_file_category);
+        std::string hash;
+
+        if (mission_category == MISSION_CATEGORY_CUSTOM) {
+            hash = "MISSION_CATEGORY_CUSTOM";
+
+        } else if (mission_category == MISSION_CATEGORY_HOT_SEAT) {
+            hash = "MISSION_CATEGORY_HOT_SEAT";
+
+        } else if (mission_category == MISSION_CATEGORY_MULTI) {
+            hash = "MISSION_CATEGORY_MULTI";
+
+        } else {
+            hash = save_file_info.mission;
+        }
+
+        if (mission_manager->FindMission(mission_category, hash) &&
+            mission_manager->LoadMission(mission_category, hash)) {
+            result = mission_manager->GetMission()->SetMission(save_file_info.file_path);
+        }
+
+    } else if (SaveLoad_IsSaveFileFormatSupported(save_file_info.version)) {
+        /// \todo language
+        auto mission = std::make_shared<Mission>();
+
+        if (mission->LoadBinaryBuffer(save_file_info.script) && mission->SetMission(save_file_info.file_path)) {
+            result = mission_manager->LoadMission(mission);
+        }
+    }
+
+    return result;
+}
+
+bool SaveLoad_LoadSlotMission(const MissionCategory save_file_category, const int32_t save_slot) {
+    SaveFileInfo save_file_info;
+
+    return SaveLoad_GetSaveFileInfo(save_file_category, save_slot, save_file_info) &&
+           SaveLoad_LoadFileMission(save_file_info);
+}
+
 [[nodiscard]] bool SaveLoad_IsSaveFileFormatSupported(const uint32_t format_version) {
     return format_version != static_cast<uint32_t>(SmartFileFormat::UNSPECIFIED) &&
            format_version != static_cast<uint32_t>(SmartFileFormat::UNSUPPORTED);
@@ -616,21 +666,13 @@ static void SaveLoad_LoadUnitStates(const bool states_kept) {
     for (SmartList<UnitInfo>* list : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits,
                                       &UnitsManager_StationaryUnits, &UnitsManager_GroundCoverUnits}) {
         for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
-            const auto state = (*it).GetOrderState();
-            bool reset = state == ORDER_STATE_NEW_ORDER || state == ORDER_STATE_MOVE_GETTING_PATH;
+            const auto description = states_kept ? UnitState_Describe(*it) : std::string();
 
-            if (!states_kept) {
-                reset = reset || state == ORDER_STATE_ISSUING_PATH || state == ORDER_STATE_IN_TRANSITION ||
-                        state == ORDER_STATE_IN_PROGRESS;
-            }
-
-            if (reset) {
+            if ((*it).ResetLoadedStates(states_kept)) {
                 if (states_kept) {
-                    SDL_Log("SaveLoad: %s waited for a path, it waits for a new order.",
-                            UnitState_Describe(*it).c_str());
+                    SDL_Log("SaveLoad: %s waited for a path, it waits for a new order.", description.c_str());
                 }
 
-                (*it).SetOrderState(ORDER_STATE_EXECUTING_ORDER);
                 ++reset_count;
             }
 
@@ -1493,7 +1535,7 @@ static void SaveLoad_ClearNewTeams(SmartFileReader& file) {
     }
 }
 
-bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission_category, bool is_remote_game,
+bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory file_kind, bool is_remote_game,
                             bool ini_load_mode) {
     const auto menu_team_names = menu_get_team_names();
     const auto settings = ResourceManager_GetSettings();
@@ -1561,8 +1603,8 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
 
     SaveLoad_LoadOptions(file, ini_load_mode);
 
-    if (mission_category == MISSION_CATEGORY_TRAINING || mission_category == MISSION_CATEGORY_CAMPAIGN ||
-        mission_category == MISSION_CATEGORY_SCENARIO || mission_category == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO) {
+    if (file_kind == MISSION_CATEGORY_TRAINING || file_kind == MISSION_CATEGORY_CAMPAIGN ||
+        file_kind == MISSION_CATEGORY_SCENARIO || file_kind == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO) {
         settings->SetNumericValue("opponent", opponent);
         settings->SetNumericValue("timer", turn_timer_time);
         settings->SetNumericValue("endturn", endturn_time);
@@ -1740,7 +1782,7 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
                     settings->SetStringValue("player_name", settings->GetStringValue(menu_team_name_setting[team]));
                 }
 
-            } else if (mission_category == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO) {
+            } else if (file_kind == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO) {
                 team_info->team_type = settings->GetNumericValue(menu_team_player_setting[team]);
 
                 if (save_load_flag && team_info->team_type == TEAM_TYPE_PLAYER) {
@@ -1751,7 +1793,7 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
             } else {
                 switch (team_info->team_type) {
                     case TEAM_TYPE_PLAYER: {
-                        if (mission_category != MISSION_CATEGORY_HOT_SEAT) {
+                        if (file_kind != MISSION_CATEGORY_HOT_SEAT) {
                             settings->SetStringValue(menu_team_name_setting[team],
                                                      settings->GetStringValue("player_name"));
                         }
@@ -1809,7 +1851,7 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
         return false;
     }
 
-    if (mission_category == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO) {
+    if (file_kind == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO) {
         Ai_Init();
 
     } else {
@@ -1817,7 +1859,7 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
     }
 
     const bool states_kept = SaveLoad_LoadExtensions(
-        file, Remote_IsNetworkGame && mission_category == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO);
+        file, Remote_IsNetworkGame && file_kind == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO);
 
     if (SaveLoad_IsDamaged(file, "computer players and extensions")) {
         return false;
@@ -1850,7 +1892,7 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory mission
     return result;
 }
 
-bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission_category, bool is_remote_game,
+bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory file_kind, bool is_remote_game,
                             bool ini_load_mode) {
     const auto menu_team_names = menu_get_team_names();
     const auto settings = ResourceManager_GetSettings();
@@ -1983,8 +2025,8 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
         }
     }
 
-    if (mission_category == MISSION_CATEGORY_TRAINING || mission_category == MISSION_CATEGORY_CAMPAIGN ||
-        mission_category == MISSION_CATEGORY_SCENARIO || mission_category == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO) {
+    if (file_kind == MISSION_CATEGORY_TRAINING || file_kind == MISSION_CATEGORY_CAMPAIGN ||
+        file_kind == MISSION_CATEGORY_SCENARIO || file_kind == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO) {
         settings->SetNumericValue("opponent", opponent);
         settings->SetNumericValue("timer", turn_timer_time);
         settings->SetNumericValue("endturn", endturn_time);
@@ -2127,7 +2169,7 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
                     settings->SetStringValue("player_name", settings->GetStringValue(menu_team_name_setting[team]));
                 }
 
-            } else if (mission_category == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO) {
+            } else if (file_kind == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO) {
                 team_info->team_type = settings->GetNumericValue(menu_team_player_setting[team]);
 
                 if (save_load_flag && team_info->team_type == TEAM_TYPE_PLAYER) {
@@ -2138,7 +2180,7 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
             } else {
                 switch (team_info->team_type) {
                     case TEAM_TYPE_PLAYER: {
-                        if (mission_category != MISSION_CATEGORY_HOT_SEAT) {
+                        if (file_kind != MISSION_CATEGORY_HOT_SEAT) {
                             settings->SetStringValue(menu_team_name_setting[team],
                                                      settings->GetStringValue("player_name"));
                         }
@@ -2189,7 +2231,7 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
         return false;
     }
 
-    if (mission_category == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO) {
+    if (file_kind == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO) {
         Ai_Init();
 
     } else {
@@ -2197,7 +2239,7 @@ bool SaveLoad_LoadFormatV71(SmartFileReader& file, const MissionCategory mission
     }
 
     const bool states_kept = SaveLoad_LoadExtensions(
-        file, Remote_IsNetworkGame && mission_category == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO);
+        file, Remote_IsNetworkGame && file_kind == MISSION_CATEGORY_MULTI_PLAYER_SCENARIO);
 
     if (SaveLoad_IsDamaged(file, "computer players and extensions")) {
         return false;
@@ -2419,8 +2461,33 @@ MissionCategory SaveLoad_TranslateSaveFileCategory(const uint32_t save_file_type
     return mission_category;
 }
 
+/* The file kind picks the load rules: a start file has its mission's category, a save its slot kind by extension. */
+MissionCategory SaveLoad_GetFileKind(const std::filesystem::path& filepath, const MissionCategory mission_category) {
+    MissionCategory result;
+
+    if (ResourceManager_GetMissionManager()->IsMissionStart()) {
+        result = mission_category;
+
+    } else {
+        const auto extension = ResourceManager_StringToLowerCase(filepath.extension().string());
+
+        if (extension == ".hot") {
+            result = MISSION_CATEGORY_HOT_SEAT;
+
+        } else if (extension == ".mlt") {
+            result = MISSION_CATEGORY_MULTI;
+
+        } else {
+            result = MISSION_CATEGORY_CUSTOM;
+        }
+    }
+
+    return result;
+}
+
 bool SaveLoad_Load(const std::filesystem::path& filepath, const MissionCategory mission_category, bool ini_load_mode,
                    bool is_remote_game) {
+    const auto file_kind = SaveLoad_GetFileKind(filepath, mission_category);
     bool result;
     SmartFileReader file;
 
@@ -2440,7 +2507,7 @@ bool SaveLoad_Load(const std::filesystem::path& filepath, const MissionCategory 
 
         switch (format) {
             case SmartFileFormat::V70: {
-                result = SaveLoad_LoadFormatV70(file, mission_category, is_remote_game, ini_load_mode);
+                result = SaveLoad_LoadFormatV70(file, file_kind, is_remote_game, ini_load_mode);
             } break;
 
             case SmartFileFormat::V71:
@@ -2459,7 +2526,7 @@ bool SaveLoad_Load(const std::filesystem::path& filepath, const MissionCategory 
                     result = false;
 
                 } else {
-                    result = SaveLoad_LoadFormatV71(file, mission_category, is_remote_game, ini_load_mode);
+                    result = SaveLoad_LoadFormatV71(file, file_kind, is_remote_game, ini_load_mode);
                 }
             } break;
 

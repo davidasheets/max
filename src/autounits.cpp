@@ -250,7 +250,7 @@ bool AutoUnits_ResumeMove(UnitInfo* unit) {
         ResourceManager_GetPathsManager().RemoveRequest(unit);
         unit->path = nullptr;
 
-        UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+        UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
 
         return false;
     }
@@ -292,7 +292,7 @@ bool AutoUnits_CheckMoveDanger(UnitInfo* unit) {
             ResourceManager_GetPathsManager().RemoveRequest(unit);
             unit->path = nullptr;
 
-            UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+            UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
 
             return true;
         }
@@ -356,7 +356,7 @@ bool AutoUnits_CheckMoveDanger(UnitInfo* unit) {
     ResourceManager_GetPathsManager().RemoveRequest(unit);
     unit->path = nullptr;
 
-    UnitsManager_SetNewOrder(unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
 
     /* the task picks again, the claim on the job of the move is dropped */
     if (unit->auto_survey) {
@@ -596,10 +596,8 @@ bool AutoUnits_AbandonJobInDanger(UnitInfo* unit) {
     /* the Stop button of the clearing (UnitsManager_Popup_OnClick_StopRemove, GameManager_SelectBuildSite): the
      * cancelled build removes the cones and the tape, the unit waits for orders
      */
-    unit->move_to_grid_x = unit->grid_x;
-    unit->move_to_grid_y = unit->grid_y;
-
-    UnitsManager_SetNewOrder(unit, ORDER_BUILD, ORDER_STATE_BUILD_CANCEL);
+    UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_BUILD, ORDER_STATE_BUILD_CANCEL,
+                             {.move_to = Point(unit->grid_x, unit->grid_y)});
 
     return true;
 }
@@ -661,21 +659,21 @@ bool AutoUnits_LeaveDanger(UnitInfo* unit) {
     AILOG(log, "Auto unit at [{},{}] leaves enemy fire for [{},{}].", position.x + 1, position.y + 1, best.x + 1,
           best.y + 1);
 
-    unit->move_to_grid_x = best.x;
-    unit->move_to_grid_y = best.y;
-
-    UnitsManager_SetNewOrder(unit, ORDER_MOVE, ORDER_STATE_INIT);
+    UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_MOVE, ORDER_STATE_INIT, {.move_to = best});
 
     return true;
 }
 
-/* a building of a complex of the unit's team that can give it material */
+/* a building of a complex of the unit's team that can give it material: what the buildings hold counts, the material
+ * of the Complex has the use and yield of the turn in it already
+ */
 static bool AutoUnits_IsRefillBuilding(UnitInfo* building, const UnitInfo* unit) {
     const Complex* const complex = building->GetComplex();
 
     return complex && building->team == unit->team && building->hits > 0 && building->GetOrder() != ORDER_CLEAR &&
-           building->GetOrder() != ORDER_DISABLE && complex->material > 0 &&
-           ResourceManager_GetUnit(building->GetUnitType()).GetCargoType() == Unit::CargoType::CARGO_TYPE_RAW;
+           !building->IsDisabled() &&
+           ResourceManager_GetUnit(building->GetUnitType()).GetCargoType() == Unit::CargoType::CARGO_TYPE_RAW &&
+           building->GetRaw() > 0;
 }
 
 int32_t AutoUnits_GetRefillDistance(UnitInfo* unit) {
@@ -704,6 +702,7 @@ bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, Resource
     struct Candidate {
         Complex* complex;
         int32_t distance;
+        int32_t material;
     };
 
     std::vector<Candidate> candidates;
@@ -727,7 +726,7 @@ bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, Resource
         }
 
         if (!known) {
-            candidates.push_back({complex, Access_GetApproximateDistance(building, unit)});
+            candidates.push_back({complex, Access_GetApproximateDistance(building, unit), building->GetRaw()});
         }
     }
 
@@ -739,31 +738,32 @@ bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, Resource
 
     for (const auto& candidate : candidates) {
         const int32_t free_space = unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE) - unit->storage;
-        const int32_t amount = std::min(free_space, static_cast<int32_t>(candidate.complex->material));
+        const int32_t amount = std::min(free_space, candidate.material);
 
         if (amount <= 0) {
             continue;
         }
 
         /* standing next to a building of the complex already: take the material, no free square needed */
-        UnitInfo* adjacent_building = nullptr;
+        UnitInfo* storage = nullptr;
 
         for (auto building = UnitsManager_StationaryUnits.Begin(), building_end = UnitsManager_StationaryUnits.End();
              building != building_end; ++building) {
             if ((*building).GetComplex() == candidate.complex && (*building).hits > 0 &&
                 Task_IsAdjacent(building->Get(), unit)) {
-                adjacent_building = building->Get();
+                /* a building without material of its own passes on that of the complex */
+                storage = GameManager_GetTransferPartner(unit, building->Get());
                 break;
             }
         }
 
-        if (adjacent_building) {
+        if (storage) {
             AILOG(log, "{}: take {} material from the complex.", label, amount);
 
             unit->transfer_cargo = -amount;
-            unit->SetParent(adjacent_building);
 
-            UnitsManager_SetNewOrder(unit, ORDER_TRANSFER, ORDER_STATE_INIT);
+            UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_TRANSFER, ORDER_STATE_INIT,
+                                     {.parent = storage});
 
             return true;
         }
@@ -814,12 +814,16 @@ bool AutoUnits_RefillFromComplex(UnitInfo* unit, int32_t& blocked_turn, Resource
 
         if (found) {
             if (Task_IsAdjacent(best_building, unit)) {
+                storage = GameManager_GetTransferPartner(unit, best_building);
+            }
+
+            if (storage) {
                 AILOG(log, "{}: take {} material from the complex.", label, amount);
 
                 unit->transfer_cargo = -amount;
-                unit->SetParent(best_building);
 
-                UnitsManager_SetNewOrder(unit, ORDER_TRANSFER, ORDER_STATE_INIT);
+                UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_TRANSFER, ORDER_STATE_INIT,
+                                         {.parent = storage});
 
                 return true;
             }

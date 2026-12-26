@@ -172,9 +172,8 @@ void Waypoints_Tick() {
         const Point next = it->second.front();
         it->second.erase(it->second.begin());
 
-        unit->move_to_grid_x = next.x;
-        unit->move_to_grid_y = next.y;
-        UnitsManager_SetNewOrder(unit, ORDER_MOVE, unit->speed > 0 ? ORDER_STATE_INIT : ORDER_STATE_MOVE_INIT);
+        UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_MOVE,
+                                 unit->speed > 0 ? ORDER_STATE_INIT : ORDER_STATE_MOVE_INIT, {.move_to = next});
 
         if (it->second.empty()) {
             it = Waypoints_Queues.erase(it);

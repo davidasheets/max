@@ -35,6 +35,8 @@ class TaskTransport : public Task {
     SmartPointer<TaskMove> task_move;
     SmartPointer<TaskObtainUnits> task_obtain_units;
     Point waypoint;
+    // its clients are being asked whether they are urgent
+    bool is_asking_clients;
 
     void AddClients(SmartList<TaskMove>* list);
     bool ChooseNewTask();
@@ -56,6 +58,7 @@ public:
     Rect* GetBounds(Rect* bounds);
     uint8_t GetType() const;
     bool IsNeeded();
+    bool IsUrgent();
     void AddUnit(UnitInfo& unit);
     void Init();
     void BeginTurn();
@@ -89,5 +92,15 @@ void TaskTransport_FinishTransport(Task* const task, UnitInfo* const transporter
  * tasks of the team do not ask for it again before the next turn (it went from one such task to the next many times a
  * turn) */
 bool TaskTransport_IsIdleThisTurn(const UnitInfo* transporter);
+
+/* The passenger waiting in the transporter whose destination is nearest to it, and that destination; a passenger
+ * without a move gets one. False when no passenger has a destination yet.
+ */
+bool TaskTransport_FindPassenger(UnitInfo& transporter, UnitInfo** passenger, Point* destination);
+
+/* Ends the ride of the client that the transporter set down: its move goes on without a transporter, and both units
+ * get new orders.
+ */
+void TaskTransport_EndRide(UnitInfo& transporter, UnitInfo& client);
 
 #endif /* TASKTRANSPORT_HPP */

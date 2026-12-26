@@ -451,12 +451,7 @@ void Paths_FinishMove(UnitInfo* unit) {
     GameManager_RenderMinimapDisplay = true;
 
     if (unit->flags & MISSILE_UNIT) {
-        SmartPointer<UnitInfo> parent = unit->GetParent();
-
-        UnitsManager_EndAttack(unit);
-        parent->Attack(grid_x, grid_y);
-
-        UnitsManager_DestroyUnit(unit);
+        UnitsManager_LandMissile(unit);
 
     } else {
         unit->Redraw();
@@ -468,17 +463,15 @@ void Paths_FinishMove(UnitInfo* unit) {
 
             if (!UnitsManager_LoadUnit(unit)) {
                 if (unit->GetUnitType() == AIRTRANS && unit->GetParent()) {
-                    if (unit->storage < unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE)) {
-                        if (unit->GetParent() == Access_GetTeamUnit(grid_x, grid_y, unit->team, MOBILE_LAND_UNIT)) {
-                            unit->SetOrder(ORDER_LOAD);
-                            unit->SetOrderState(ORDER_STATE_INIT);
+                    if (unit->storage < unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE) &&
+                        UnitsManager_CanLiftPassenger(unit, unit->GetParent())) {
+                        unit->SetOrder(ORDER_LOAD);
+                        unit->SetOrderState(ORDER_STATE_INIT);
 
-                            return;
-                        }
-
-                    } else {
-                        unit->SetParent(nullptr);
+                        return;
                     }
+
+                    unit->SetParent(nullptr);
                 }
 
                 unit->BlockedOnPathRequest();

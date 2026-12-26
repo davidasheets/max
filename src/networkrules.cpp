@@ -35,7 +35,6 @@ const std::vector<NetworkRuleField>& NetworkRules_GetFields() {
                                                          {"target_clearing_bulldozers", 0, 1},
                                                          {"line_builders_wait", 0, 1},
                                                          {"transport_builders", 0, 1},
-                                                         {"factory_keeps_progress", 0, 1},
                                                          {"mining_spare_capacity", 0, 1},
                                                          {"turrets_abort_attack", 0, 1},
                                                          {"turrets_target_buildings", 0, 1},

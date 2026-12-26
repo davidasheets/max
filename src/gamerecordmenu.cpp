@@ -488,7 +488,7 @@ void GameRecordMenu::DrawInfo() {
             lines.emplace_back(_(df56), COLOR_GREEN);
 
         } else {
-            lines.emplace_back(record->has_won ? _(df4e) : _(df4f), COLOR_YELLOW);
+            lines.emplace_back(record->has_won ? _(df4e) : _(df9a), COLOR_YELLOW);
         }
 
         lines.emplace_back("M.A.X. Port " + record->version, COLOR_GREEN);

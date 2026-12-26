@@ -87,7 +87,7 @@ class TaskAutoSurvey : public Task {
     Point last_move_from;
 
     void ResetSearchState();
-    void SetOut();
+    void SetOut(Point site);
     void OrderMove();
     void OrderMoveTo(Point site);
     void ReleaseLane();

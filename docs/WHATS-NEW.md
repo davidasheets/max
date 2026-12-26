@@ -93,8 +93,8 @@ An Auto button in the unit's menu (rules on the Rules dialog, Automation and Aut
 
 Small changes of the original rules, each a switch (on unless noted): builders at work can trade material, units at work
 on a 2x2 site can be hit on any square of it, engineers building lines
-wait for the one in front, transports pick up a builder waiting in its finished building, factories keep the unit in
-progress, a complex uses its mines' spare capacity, and repair units can upgrade units next to them (off by default).
+wait for the one in front, transports pick up a builder waiting in its finished building, a complex uses its mines'
+spare capacity, and repair units can upgrade units next to them (off by default).
 In network games everyone plays by the host's rules.
 
 ## Computer players
