@@ -175,7 +175,7 @@ TEST(TowerChain, StopsAtTheReachOfAKnownEnemy) {
     EXPECT_EQ(setup.Find(), TOWERCHAIN_SEARCH_NO_SITE);
 }
 
-/* the table of docs/plans/ai-range.md: an engineer with a load of 40 */
+/* an engineer with a load of 40 */
 TEST(TowerChain, PriceOfATowerBySpeed) {
     const auto expect = [](int32_t turns, int32_t rate, int32_t expected_turns, int32_t expected_raw) {
         const TowerChainPrice price = TowerChain_GetPrice(turns, rate, 40);

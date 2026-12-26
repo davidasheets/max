@@ -27,7 +27,7 @@
 #include "enums.hpp"
 #include "resourcetable.hpp"
 
-/* The range race (item 310, docs/plans/ai-range.md): a computer team that knows an enemy weapon which reaches as far as
+/* The range race (item 310): a computer team that knows an enemy weapon which reaches as far as
  * its own puts gold and research into range until it is ahead. Ground and air are looked at apart. The rules are free
  * of the rest of the game, so they can be tested alone; aiplayer.cpp fills in what the team knows. Which parts a team
  * plays by is in AiPlayer_GetRangeRaceParts().

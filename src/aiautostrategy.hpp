@@ -32,7 +32,7 @@
  *  - islands: the largest land mass holds at most 45% of the land,
  *  - mixed: in between.
  * Each kind has its own weights for the random choice among the five or six strategies that did best on that kind of map
- * in a strategy-by-map test of 336 games (docs/plans/ai-auto-strategy-193.md); the others get weight 0.
+ * in a strategy-by-map test of 336 games; the others get weight 0.
  */
 enum AiMapKind : uint8_t {
     AI_MAP_KIND_CONTINENT,
@@ -89,7 +89,7 @@ struct AiAutoStrategyContext {
     int32_t victory_type{0};  /* VICTORY_TYPE_DURATION / SCORE / ELIMINATION */
 };
 
-/* Item 295: map-kind weights refined by resource richness (from Plan 8, docs/plans/ai-auto-strategy-193.md),
+/* Item 295: map-kind weights refined by resource richness (from Plan 8),
  * starting credits, and victory type.
  */
 uint16_t AiAutoStrategy_GetWeightForGame(AiMapKind kind, int32_t strategy, bool map_allows,

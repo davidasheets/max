@@ -28,7 +28,7 @@
 #include "enums.hpp"
 #include "resourcetable.hpp"
 
-/* Attacks on a player behind many towers (docs/plans/human-fortress-attacks.md, options A to E): the pure rules, on
+/* Attacks on a player behind many towers (options A to E): the pure rules, on
  * plain values, so that unit tests run without the game. The part that knows the game is in taskraid.cpp (raids and
  * strikes) and taskattack.cpp (the decision of a group). Every option is a test switch that is off by default.
  */
@@ -73,7 +73,7 @@ public:
 /* A: the rank of a raid target, the higher the better; \p distance is in squares from the nearest unit that can go */
 [[nodiscard]] int32_t AiFortress_GetRaidScore(int32_t worth, int32_t distance, int32_t cover);
 
-/* the battery (docs/plans/ai-range.md): what a tower is worth as its target, 0 for no target */
+/* the battery: what a tower is worth as its target, 0 for no target */
 [[nodiscard]] int32_t AiBattery_GetTargetWorth(ResourceID unit_type);
 
 /* the rank of a battery target, the higher the better; \p distance is in squares from the nearest launcher */

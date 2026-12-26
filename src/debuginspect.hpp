@@ -23,8 +23,8 @@
 #define DEBUGINSPECT_HPP
 
 /* Debug and test commands of Set AJ (items 284-293), debug builds only: [WHY], [CLAIMS], [DANGER], [TRACE], [OSC],
- * [TARGETS], [PATH], [AILOG], [DUMP], [KILL], [SPEED], [REVEAL], [SAVE], [LANES] and [ENDTURN n]. The reference table of
- * all test commands is in docs/plans/DEV-NOTES.md.
+ * [TARGETS], [PATH], [AILOG], [DUMP], [KILL], [SPEED], [REVEAL], [SAVE], [LANES] and [ENDTURN n]. [HELP] lists
+ * all test commands.
  */
 
 #if !defined(NDEBUG)

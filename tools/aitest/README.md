@@ -120,7 +120,7 @@ resources 1, 24 candidates x 16 games per round, 10 rounds). A round of 24 x 16 
 team per game is about 128 games; the start of every round prints the estimated time (games x the mean game time of the
 last round, 25 s when unknown, / jobs). `specs/evolve/start2.json` is the second real search: it starts from the best
 candidates of the finished `start1`, ranks by the shrunk fitness, lets points and assets count the same (`win_by` combined) and runs until it is stable
-(`tools\aitest\run_evolve.bat tools/aitest/specs/evolve/start2.json`, GENERATIONS 0 = the spec's). The design and its reasons are in `docs/plans/ai-evolution.md`.
+(`tools\aitest\run_evolve.bat tools/aitest/specs/evolve/v2_gauntlet_max.json`, GENERATIONS 0 = the spec's).
 
 The search is kept in `results/evolve/NAME/` (NAME: `--name`, else the spec's `name`, else the spec's file name):
 `state.json` (candidates, their results, options and seed), `gen_NNN/` (`experiment.json`, the games' results and
@@ -197,7 +197,7 @@ below the base in "vs base" is a value that carries the result, an arm around 0 
 ### A whole test plan
 
 `run_plan.bat tools/aitest/specs/plan1` (Windows) or `tools/aitest/run_plan.sh tools/aitest/specs/plan1` (WSL) runs
-every spec of a folder in turn and writes each report; see `docs/plans/ai-test-plan-1.md` for plan 1 and `docs/plans/ai-test-plan-2.md` for plan 2. When a plan ends or is stopped it prints a table of finished, failed and not yet played games
+every spec of a folder in turn and writes each report. The plans themselves are not in the repository. When a plan ends or is stopped it prints a table of finished, failed and not yet played games
 per experiment; `python3 tools/aitest/plan_status.py tools/aitest/specs/plan2` prints it at any time.
 At the end the plan summary `results/<plan>-report.md` is written (`python3 tools/aitest/plan_report.py
 tools/aitest/specs/plan5` writes it at any time): per experiment and arm the relative assets at the checkpoints, wins,
@@ -281,7 +281,7 @@ Copy `specs/example.json` and change it:
 
 **New test plans play at most 200 turns** (David, 2026-12-24), unless there is a real need for 250; the write-up of the plan
 then names it (for example a change that only pays off after turn 200). In Plans 28 to 30 the games read at turn 200 found
-every clear result of turn 250 in about a third of the time (`docs/plans/ai-performance.md`, section 7); differences are smaller
+every clear result of turn 250 in about a third of the time; differences are smaller
 there, so spend part of the saved time on more seeds. Specs that have been played keep their turns.
 
 ### Top-level keys
@@ -438,13 +438,13 @@ Each arm is the entry of one team:
   125%, 2 Set AL exchange value & recon hold), `early_repair` (1 Set Q 45%/55%, 2 Set AL trip value),
   `hold_rich_ground` (Set AK item 227: default `4` land-reachable rich claiming with the enemy check at the mine site +
   mine/chokepoint turrets, `1` the same with the check at the base, `0` off, `2` rich claiming only, `3` turrets only).
-  Against a player behind many towers (`docs/plans/human-fortress-attacks.md`, all `0` = off): `raid_exposed` (1),
+  Against a player behind many towers (all `0` = off): `raid_exposed` (1),
   `strike_creep` (1), `group_decision` (1), `siege_army` (1), `risk_budget` (turns without a gain, e.g. 10).
-  Less waste (`docs/plans/ai-waste.md`, `0` = off): `army_plants` (1 = teams that expand with light vehicle plants
+  Less waste (`0` = off): `army_plants` (1 = teams that expand with light vehicle plants
   make every other one from the fourth on a heavy one and cap their scouts, 2 = the plants only), `mine_platforms`
   (1 = the water platforms of planned mines come before connectors), `gold_refineries` (the number of mines from which
   gold refineries for the mined and stored gold come at the priority of stores, default `8`).
-  Range (`docs/plans/ai-range.md`): `refit_towers` (standing towers this many squares or more behind the team's range are
+  Range: `refit_towers` (standing towers this many squares or more behind the team's range are
   upgraded as soon as their base has the material, `0` = off; default `2` for Builder and Creeper, `0` for the
   others), `tower_chain` (Creeper only: `2` = whole tower blocks, the default, `1` = only missile turret and radar, `0` =
   no chain, which plays exactly like Builder), `tower_crew` (Creeper only: the engineers that build a block together, `3` or
@@ -458,15 +458,15 @@ Each arm is the entry of one team:
   tower after another from squares no known tower covers. `launchers` (the number of missile launchers a team wants once it
   knows an enemy tower, `0` = the usual choice): half of what the plants choose until then; it needs heavy vehicle plants
   (`army_plants=2`).
-  `favorite` (item 367, `docs/plans/ai-favorite.md`) gives the team a favorite attack unit, whatever the rule `ai_favorite` says: `1` tank,
+  `favorite` (item 367) gives the team a favorite attack unit, whatever the rule `ai_favorite` says: `1` tank,
   `2` missile launcher, `3` assault gun, `4` ground attack plane, `5` scout, `6` one of them by the roll, `0` none. The metrics lines of
   such a team have `favorite`, `favorite_gold` and `favorite_units`.
-  Games for points (`docs/plans/ai-points-race.md`): `points_race` `1` = a team that is heading for fewer points than a rival builds the
+  Games for points: `points_race` `1` = a team that is heading for fewer points than a rival builds the
   eco-spheres it needs before the waiting mines (default for Builder and Creeper since AI version 59), `0` = no (default for the others).
-  What Auto picks (`docs/plans/ai-auto-strategy-193.md`, item 363): `auto_picks` adds up `1` Apex only rarely in elimination games on large
+  What Auto picks (item 363): `auto_picks` adds up `1` Apex only rarely in elimination games on large
   continents and `2` the Creeper in games with a turn limit of 200 or more; `3` = both, the default since AI version 60, `0` = none.
   The metric `points_race_turns` counts the turns behind.
-  Opening (`docs/plans/ai-opening.md`): `opening` adds up rules, `127` = all (default for Builder and Creeper), `0` = none
+  Opening: `opening` adds up rules, `127` = all (default for Builder and Creeper), `0` = none
   (default for the others): 1 near jobs first, 2 mines
   first, 4 turrets first after an alarm, 8 good mines and a pace for them, 16 close mine sites, 32 more constructors, 64 full loads at
   the start (Builder and Creeper only). Teams with rule 4 have `cover_turns` in their metrics lines.
@@ -535,7 +535,7 @@ The metrics are one JSON line per team at the start of every turn and a final li
 - `territory`: the map squares within the scan range of the team's stationary units (connectors, roads, bridges,
   platforms and mines excluded), each square once;
 - `mines_lost`, `builders_lost`: the team's mining stations and builders (constructors, engineers, surveyors)
-  destroyed by enemies, to see how much raids cost; of the builders lost (item 121, docs/plans/raid-audit-121.md):
+  destroyed by enemies, to see how much raids cost; of the builders lost (item 121):
   `builders_lost_far` more than 10 squares from the nearest building of the team (connectors, ground cover, mines and
   the builder's own site not counted), `builders_lost_working` while building, `builders_lost_seen` by an attacker the
   team saw before the shot (fire it knew of), `builders_lost_to_turrets` by a stationary attacker,

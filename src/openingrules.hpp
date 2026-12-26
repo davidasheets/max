@@ -26,7 +26,7 @@
 
 #include "resourcetable.hpp"
 
-/* The rules of Builder's opening (docs/plans/ai-opening.md): many mines soon, close to the base, with builders that
+/* The rules of Builder's opening: many mines soon, close to the base, with builders that
  * waste no way, and turrets first as soon as an enemy shows up. This file knows nothing of the game state,
  * aiopening.hpp asks the game.
  */

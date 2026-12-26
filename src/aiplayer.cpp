@@ -2969,7 +2969,7 @@ void AiPlayer::BeginTurn() {
         RegisterIdleUnits();
         DetermineResearchProjects();
 
-        /* item 309: on for Builder since test plan 30 (docs/plans/ai-range.md) */
+        /* item 309: on for Builder since test plan 30 */
         if (const int32_t least_squares =
                 Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_REFIT_TOWERS,
                                    AiCommander_IsBuilderStrategy(strategy) ? 2 : 0);

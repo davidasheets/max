@@ -1,8 +1,8 @@
 # Changes in this version of M.A.X. Port
 
 How this version differs from the original game as found in M.A.X. Port v0.7.2 (klei1984): the current state of every
-addition and fix, not a history of how they were made. Item numbers (#) are those of `docs/plans/ROADMAP.md`. Details of
-every option are in `docs/MANUAL.md`.
+addition and fix, not a history of how they were made. Item numbers (#) are those of the roadmap,
+which is not in the repository. Details of every option are in `docs/MANUAL.md`.
 
 **Conventions kept throughout:**
 - Every new piece of interface can be switched off.
@@ -123,7 +123,7 @@ All rules are kept in saves. A rule missing from an older save loads with its de
 | Auto bulldozers / Auto repair / Auto supply / Auto scouting | `auto_bulldozers`, `auto_repair`, `auto_supply`, `auto_scouting` | On | Allow the auto units of section 4. |
 | Surveyor coverage (#151) | `surveyor_coverage` | Off | Auto surveyors drive long straight lanes through unsurveyed ground, one lane 3 squares next to the other (lawn mower), instead of the nearest unsurveyed square. Works in network games too. |
 | Service busy builders | `auto_repair_busy_builders` | Off | Auto repair and upgrade units also go to builders that are still building and wait for them; off, they skip busy builders and service other units (#177). |
-| Enable Favorite / Chance (%) / Gold share (%) / Based on strategy / five units | `ai_favorite`, `ai_favorite_chance`, `ai_favorite_gold`, `ai_favorite_by_strategy`, `ai_favorite_tank`, `_launcher`, `_assault_gun`, `_bomber`, `_scout` | Off, 50, 60, No, all Yes | Each computer player rolls whether it has a favorite attack unit and which of the allowed ones: up to the set share of its upgrade gold and most of its research go into it, and it builds more of them. The strategy can name the unit instead of the roll (Air the plane, Fast attack the scout ...) (#367, `docs/plans/ai-favorite.md`). Not in network games. |
+| Enable Favorite / Chance (%) / Gold share (%) / Based on strategy / five units | `ai_favorite`, `ai_favorite_chance`, `ai_favorite_gold`, `ai_favorite_by_strategy`, `ai_favorite_tank`, `_launcher`, `_assault_gun`, `_bomber`, `_scout` | Off, 50, 60, No, all Yes | Each computer player rolls whether it has a favorite attack unit and which of the allowed ones: up to the set share of its upgrade gold and most of its research go into it, and it builds more of them. The strategy can name the unit instead of the roll (Air the plane, Fast attack the scout ...) (#367). Not in network games. |
 | Auto units avoid fire | `auto_units_avoid_danger` | On | Auto units keep out of known enemy fire (#51). |
 | Auto abandon action | `auto_units_abandon_action` | On | An auto unit in the middle of a job in enemy fire gives it up and leaves (#67). |
 | Auto units attack history / Attack history turns | `auto_units_attack_history`, `auto_units_attack_history_turns` | Off, 10 (2 to 100) | Your team remembers where its units were attacked and auto units keep out of those areas for that many turns (#165). Needs Auto units avoid fire. |
@@ -472,7 +472,7 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
     continent maps Combined arms, Fast attack, Missiles, Vanguard, Apex; island maps Vanguard, Air, Apex, Fortress;
     mixed maps a blend (Sovereign and, on islands, Combined arms were dropped after test plan 8, AI version 32). A strategy another computer team already plays is a third as likely.
     Against three teams on the old Auto choice it took 37% of wins (even 25%) and 1.23x the points (test seeds 3 and
-    4, all 24 maps, docs/plans/ai-auto-strategy-193.md). Clueless and Apprentice teams keep the old choice. (AI version 30)
+    4, all 24 maps). Clueless and Apprentice teams keep the old choice. (AI version 30)
   - The new Fortress strategy is picked by Auto only on island maps.
   - Evolved strategies Vanguard, Apex and Sovereign: they play like Defensive (turrets, clan, start units, build
     orders) with the evolved AI economy values (Surplus fuel, Stockpile 10, Mine cover, Artillery turrets, Give up
@@ -533,7 +533,7 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   one more every 10 turns (they had 5-7 at turn 200, a human player has many more); stored material beyond 100 that
   waits unused asks for one more factory per 50; mine sites on land come before sites that need water platforms (those
   waited for tens of turns). Against three teams without it: 27-34% wins (even 25%), points share 1.04-1.13 (about 250
-  test games, docs/plans/set-r-economy.md). Building mines beyond the needs was tested and left off: with the same
+  test games). Building mines beyond the needs was tested and left off: with the same
   builders it cost eco-spheres and points.
 - **Computer players spend their gold sooner (`TaskManageBuildings::PlanRefineries`, `src/taskmanagebuildings.cpp`):**
   gold refineries, which turn mined gold into upgrades, waited behind all factories while more gold stores were built.
@@ -545,7 +545,7 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
   factories exist, >= 2 ground turrets are built, and no known enemy threat is within 16 squares of the deposit (before
   AI version 46: of the base, although the mine can be 22 or more squares away); they also give mines
   priority turret cover (and AA when enemy air share >= 0.15) and boost forward-facing land chokepoints from turn >= 30.
-  In test plan 20 (`docs/plans/set-ak-results.md`, 352 paired games across Auto, Turtle, Air and Rush), it gained
+  In test plan 20 (352 paired games across Auto, Turtle, Air and Rush), it gained
   +283 assets (`z=+2.59`) and +6.6% wins (`z=+2.41`) with zero matchup regressions. The check at the
   site was not behind in test plans 22 and 23. Autoplay switch `hold_rich_ground=0` turns it off, `1` checks at the base.
 
@@ -871,7 +871,7 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   Records screen: forwards and backwards at 1 to 16 turns a second, a slider with the turns of losses marked, the view
   of one team with its fog, and a diary of the main events in six languages that can be saved as an HTML page. It shows
   no more than the Game Records screen allows. `src/gamereplay.cpp` (reading and diary, unit tests),
-  `src/replaymenu.cpp` (screen), design in `docs/plans/replay.md`.
+  `src/replaymenu.cpp` (screen).
 - **Control groups**, **factory rally points**, the **research default topic**, the **Points and Turns buttons** and the
   **display buttons and zoom** (#132) are kept in the save file.
 - **Clean turn starts:**
@@ -907,7 +907,7 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   - the checks for a constructor waiting in its 2x2 block and for a unit held by an infiltrator look at short lists of
     the units that can be in that state instead of the map squares or all units, and a transport gathers the clients
     of the other transports once per search: late-game computer turns about twice as fast, with identical results
-    (#195, plan in docs/plans/ai-performance.md, #199).
+    (#195, #199).
   - the access maps keep the roads, bridges, platforms and mines each team knows of until one is built, removed,
     seen or lost from sight, the order check of every unit on every tick reads the units from a cache of each list,
     and the computer players' zone clearing checks its squares with a set: late-game computer turns about three
@@ -976,7 +976,7 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     and seed. A game variant may have its own seeds.
   - Test switches for items 271 and 225 (autoplay only): `expand_mines`, `survey_per_mines`, `mines_first`,
     `expand_queue`, `expand_low` (off by default), and `land_mines` (1), `builder_turns` (10), `stock_factories` (50),
-    on by default, 0 gives the earlier rule (docs/plans/set-r-economy.md); metric `constructors_idle`. Test plan 9
+    on by default, 0 gives the earlier rule; metric `constructors_idle`. Test plan 9
     (`tools/aitest/specs/plan9`, 1 344 games) measures them. Item 298: `fast_build` (every builder and factory at its
     fastest affordable speed unless material is short) and `surplus_turns` N (material that would pile up within N
     turns at full mining asks for factories and lets waiting jobs order several constructors and engineers), off by
@@ -990,7 +990,7 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     counter-building, seeding missing counters, capping pure AA against enemies without aircraft, more AA turrets
     against heavy air) and `adaptive_upgrades` (research weights that answer the enemy, breakpoint-aware gold upgrades
     including the unit types a team fields 3 or more of, a small gold reserve on poor maps), all off by default; test
-    plan 14 (`tools/aitest/specs/plan14`, 1 024 games, `docs/plans/set-p-results.md`) found none ahead of Auto. Set Q
+    plan 14 (`tools/aitest/specs/plan14`, 1 024 games) found none ahead of Auto. Set Q
     (items 276, 222+194b, 223+270, 224): `siege_turrets` (strike enemy turrets whose reach covers the team's buildings,
     target turret clusters from outside their reach, AA turrets first for groups with aircraft, long-range units and
     scanners for such attacks), `local_force` (an attack draws a force scaled to the strongest enemy and the known
@@ -998,25 +998,25 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     once it does, its units attack together where they would not alone; units approach from two sides), and
     `early_repair` (damaged units go for repair at 45%, valuable ones and leaders at 55% of their hits, when the team
     has a depot, hangar, dock, barracks or repair unit for them), all off by default; test plan 15
-    (`tools/aitest/specs/plan15`, 1 024 games, `docs/plans/set-q-results.md`) found no arm measurably ahead of Auto.
+    (`tools/aitest/specs/plan15`, 1 024 games) found no arm measurably ahead of Auto.
     Test plan 16 (`tools/aitest/specs/plan16`, 1 216 games: `SiegeRepair`, `SetQv2`, `SetPv2`, `SetPQ` against Auto,
-    Turtle, Air and Rush) finished cleanly (`0` crashes) and left stock Auto as the default baseline
-    (`docs/plans/set-q-results.md`). Set AL (items 301-303): a pure discrete multi-round attrition exchange evaluator
+    Turtle, Air and Rush) finished cleanly (`0` crashes) and left stock Auto as the default baseline.
+    Set AL (items 301-303): a pure discrete multi-round attrition exchange evaluator
     (`src/aiexchange.{hpp,cpp}`) with local intel confidence drives `local_force=2` (exchange-value local superiority
     with >= 3 armed units and local-confidence margin, stale-target recon hold using `FindReconUnit` up to 2 turns,
-    bisection-scaled attack share); off by default. After plan 17 (`docs/plans/set-al-results.md`) `local_force=2` holds
+    bisection-scaled attack share); off by default. After plan 17 `local_force=2` holds
     only before fortified targets. Item 304 adds `siege_turrets=2` (safe standoff firing squares via
     `AiAttack_ChooseSiteForAttacker`, holding non-outranging units and siege attacks without outranging units when a
     siege factory exists, ranked base-threatening turret strikes and counter-turret placement outside enemy turret
     reach); off by default. Item 306 adds `early_repair=2` (trip-value repair balancing threat and a missing-HP floor
     against round-trip downtime using cached repair sites, keeping the 25%/50% hard floor). Test plan 17
     (`tools/aitest/specs/plan17`, 1 216 games) and test plan 18 (`tools/aitest/specs/plan18`, 1 216 games: `ALSiege`,
-    `ALRepair`, `ALCombo` against Auto, Turtle, Air and Rush) finished cleanly with no arm clearing 2 SE
-    (`docs/plans/set-al-results.md`); all switches remain off by default. Set AK (item 227): `hold_rich_ground` (`1`: wider land-reachable rich-deposit claiming via `AiChokepoint_BuildLandReachableMask`, rich land deposit bonus,
+    `ALRepair`, `ALCombo` against Auto, Turtle, Air and Rush) finished cleanly with no arm clearing 2 SE;
+    all switches remain off by default. Set AK (item 227): `hold_rich_ground` (`1`: wider land-reachable rich-deposit claiming via `AiChokepoint_BuildLandReachableMask`, rich land deposit bonus,
     Rush-opening guard requiring turn >= 45, >= 2 ground turrets and no known enemy threat within 16 squares of the
     base, priority mine cover and forward chokepoint turret scoring from turn >= 30; `0` = off; `2` = rich claiming
     only; `3` = turrets only; `4`, the default since AI version 46 = as `1` with the enemy check at the mine site;
-    `src/aichokepoint.{hpp,cpp}`). Test plans 19 to 21 (`docs/plans/set-ak-results.md`, 1 280 games each) confirmed
+    `src/aichokepoint.{hpp,cpp}`). Test plans 19 to 21 (1 280 games each) confirmed
     `1` against `0`. Item 295: `smart_strategy=3` (`AiAutoStrategy_GetWeightForGame`: Plan 8-fitted map-kind weights adjusted by
     `raw_resource`, `start_gold >= 225`, and `VICTORY_TYPE_ELIMINATION`), off by default since test plan 21 found no
     gain. Test plan 22 (`tools/aitest/specs/plan22`, 4 416 games: poor, standard and rich resources, start gold 150 and
@@ -1024,19 +1024,19 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     (`tools/aitest/specs/plan23`, 1 280 games) played the candidates against full Builder, Vanguard and Apex teams, and
     `early_repair=2` on a Builder team against Auto, in elimination games on the 144x144 maps.
     `hold_rich_ground=4` passed both and is the default, `early_repair` found no use and stays off.
-    Against a player behind many towers (`docs/plans/human-fortress-attacks.md`, all off by default, `src/aifortress.{hpp,cpp}`,
+    Against a player behind many towers (all off by default, `src/aifortress.{hpp,cpp}`,
     `src/taskraid.{hpp,cpp}`): `raid_exposed` (small groups raid buildings no tower covers), `strike_creep` (towers that creep
     toward the base are struck at once, units hold their base in an even fight), `group_decision` (an attack group goes in
     or waits as one, by the exchange value), `siege_army` (long range units and range research instead of scouts and mobile
     AA) and `risk_budget` (after N turns without a gain part of the army accepts a worse exchange). Test plan 24
     (`tools/aitest/specs/plan24`, 480 games) played them from saved games: none did more damage to the defended base, so
     all stay off. `siege_army` also expands with heavy vehicle plants, which build those units.
-    Less waste (`docs/plans/ai-waste.md`): `army_plants` (some heavy instead of only light vehicle
+    Less waste: `army_plants` (some heavy instead of only light vehicle
     plants, and a cap on scouts), `mine_platforms` (water platforms of planned mines before connectors) and
     `gold_refineries` (gold refineries as urgent as stores while gold piles up). Test plan 26
     (`tools/aitest/specs/plan26`, 1 024 games): `gold_refineries=8` made Builder teams clearly stronger and Auto teams no weaker and is the
     default since AI version 50, the other two found no use and stay off.
-    Being outranged (`docs/plans/ai-range.md`): `refit_towers` N upgrades standing towers N or more squares behind the
+    Being outranged: `refit_towers` N upgrades standing towers N or more squares behind the
     team's range as soon as their base has the material, not only from stores that are 3/4 full (2 for
     the Builder strategy since AI version 53, off for the others; test plan 29 in `tools/aitest/specs/plan29`, 512 games,
     made Builder teams clearly stronger, test plan 30 in `tools/aitest/specs/plan30`, 768 games, found them stronger against
@@ -1046,7 +1046,7 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     version 57, `tower_crew=0` as before; test plans 33 and 34 in
     `tools/aitest/specs`, 768 games each, found the Creeper stronger than Builder against Builder, Vanguard and Apex and
     equal against Auto). A crash when the Creeper sent the same scout out again is fixed (#319). Builder's opening
-    (`docs/plans/ai-opening.md`, `src/openingrules.{hpp,cpp}`, `src/aiopening.{hpp,cpp}`): `opening` adds up seven rules for more
+    (`src/openingrules.{hpp,cpp}`, `src/aiopening.{hpp,cpp}`): `opening` adds up seven rules for more
     mines sooner, near the base, with turrets first after an alarm (127 all, 0 none; test plan 32 in
     `tools/aitest/specs/plan32`, 1 280 games, made Builder teams clearly stronger against Builder, Auto, Vanguard, Apex and
     scout hordes, so it is the default of Builder and Creeper since AI version 57). `range_race` adds up the parts of the range
@@ -1132,11 +1132,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   and (#284-293) `[WHY id]`, `[CLAIMS (ON/OFF)]`, `[DANGER (x y (id))]`, `[TRACE id/OFF]`, `[OSC]`, `[TARGETS id]`,
   `[PATH id x y]`, `[DUMP]`, `[KILL id]`, `[SPEED id n]`, `[REVEAL]`,
   `[SAVE n]`, `[LANES (ON/OFF)]` and `[ENDTURN n]`.
-  `[AUTOHIS]` (#165, see Attack history) and `[AILOG ...]` are in all builds. What each does: the reference table in
-  `docs/plans/DEV-NOTES.md`.
+  `[AUTOHIS]` (#165, see Attack history) and `[AILOG ...]` are in all builds. `[HELP]` lists them.
 - **Test saves (#47):** a library of test saves, plus a GUI test harness under Xvfb.
 - **Path searcher fuzz test:** `tools/pathfuzz`.
-- **Plans and results:** in `docs/plans` (ROADMAP, DEV-NOTES, plans and test results).
 
 - **Releases:** a tag such as `v0.7.2-ds1` makes GitHub build, test and pack the Windows, Debian, Flatpak and SteamOS versions
   and put them on a draft release (`.github/workflows/release.yml`, `docs/RELEASING.md`). Such a build shows as
@@ -1302,7 +1300,5 @@ Removed in the third merge (`klei-merge`, upstream `9078eb91`):
 ---
 
 ## 17. Still open
-
-See `docs/plans/ROADMAP.md`.
 
 - **AI roadmap sequence (Set H):** finish `Builder` Commander training & ship presets (#170) -> plan for AI turn speed (#199) -> lossless late-game mega-empire speedup (#195) -> context-aware `"Auto"` AI & map-adaptive loadouts (#193) -> raid-loss check (#121, gating #70) -> breakpoint-aware Gold upgrades & siege support (#194) -> full regression/difficulty sweep (#126).

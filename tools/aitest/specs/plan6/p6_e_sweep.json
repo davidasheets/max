@@ -1,8 +1,0 @@
-{
-  "name": "p6_e_sweep",
-  "sweep": {
-    "games": 1000,
-    "seed": 61
-  },
-  "timeout": 2400
-}

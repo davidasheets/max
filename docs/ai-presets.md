@@ -16,22 +16,22 @@ Missiles, Air ...) set only the way of playing and keep the economy and research
 Vanguard, Apex and Sovereign are one family: the same start, clan, economy and research values. Only the Commander
 differs. Builder is a different design. **Evolved Auto** picks one of the four or the Creeper at random when the game starts.
 
-**Creeper** (since AI version 56) is Builder with a chain of connected towers toward the nearest known enemy mine
-(`docs/plans/ai-range.md`), whose towers up to four engineers build together. Everything below about Builder holds for it too. It is
+**Creeper** (since AI version 56) is Builder with a chain of connected towers toward the nearest known enemy mine,
+whose towers up to four engineers build together. Everything below about Builder holds for it too. It is
 stronger than Builder in elimination games on large maps. Auto picks it in elimination games (since AI version 58) and in
 games with a turn limit of 200 or more (since AI version 60), but not on maps under 128x128 that are one continent.
 
-Since AI version 57 Builder and Creeper have an opening of their own (`docs/plans/ai-opening.md`): more mines sooner and close to the
+Since AI version 57 Builder and Creeper have an opening of their own: more mines sooner and close to the
 base, and turrets first as soon as enemies come near.
 
-Since AI version 59 both also race for points (`docs/plans/ai-points-race.md`): in games with a turn limit or a score limit they
+Since AI version 59 both also race for points: in games with a turn limit or a score limit they
 build the eco-spheres they need as soon as a rival is heading for more points.
 
-Since AI version 61 Builder, and since 62 the Creeper, has the range race (`docs/plans/ai-range.md`): while it knows an enemy weapon that reaches about as far as
+Since AI version 61 Builder, and since 62 the Creeper, has the range race: while it knows an enemy weapon that reaches about as far as
 its own, half of the upgrade gold and all research go into the range of missile launchers, missile turrets and anti-air turrets.
 
 With the rule Enable Favorite on (Rules dialog, off by default) a computer player of any strategy can also have one attack unit that gets
-most of its gold and research and that it builds more often (`docs/plans/ai-favorite.md`).
+most of its gold and research and that it builds more often.
 
 ## What all four share
 
@@ -111,13 +111,13 @@ What it sets replaces the value of the preset, and the phases do not apply: the 
 research, Mine cover and the turn 35 and 75 changes count only for Vanguard. The two networks come from the same
 training run: Apex is the last one (generation 40), Sovereign an earlier one (generation 23). Because it is a network,
 there is no written rule for what it chooses. One setting, Eco-sphere cover, may explain much of the gain of Apex; that
-was never tested (`docs/plans/commander-review.md`, item 6).
+was never tested.
 
 ## Material that piles up (Builder)
 
 Builder looks 10 turns ahead. When its mines at full capacity would pile up more raw material than its buildings use, it
 already plans more factories and orders more constructors and engineers, instead of waiting until the material is stored. The
-other presets only react to stored material. (Since AI version 52, `docs/plans/ai-screening.md`.)
+other presets only react to stored material. (Since AI version 52.)
 
 ## Counter-building (Builder)
 
@@ -146,7 +146,7 @@ Axis Inc. and the Engineers Full start (48 games each):
 | Balanced | 0.90 | 18% | 12 |
 
 Apex and Sovereign were not in that plan. Builder played it without counter-building. These are older AI versions; Test
-Plan 23 (`docs/plans/set-ak-results.md`) plays Builder, Vanguard and Apex again.
+Plan 23 plays Builder, Vanguard and Apex again.
 
 ## In the code
 

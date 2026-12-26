@@ -8,7 +8,7 @@ regimes (duration, elimination, long). Pure Python stdlib (zero external ML deps
 Usage:
     python3 tools/aitest/train_commander.py --name cmd_v1 --generations 50 --pairs 4 --worlds 8 --jobs 8
 
-Changes of 2026-12-08 (docs/plans/commander-metrics.md):
+Changes of 2026-12-08:
 - policy version 2 by default for new runs (74 inputs, outputs that adjust the base arm's own values, so a policy of
   zeros plays exactly like the base arm without a commander); a resumed run keeps its version;
 - the training opponent is the base arm without a commander (--versus none), so the fitness is the commander's own

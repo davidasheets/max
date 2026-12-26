@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Runs the computer-only test games of an experiment (see docs/plans/8b-results.md).
+"""Runs the computer-only test games of an experiment.
 
 usage: run.py EXPERIMENT.json [EXPERIMENT.json ...] [--out DIR] [--binary PATH] [--jobs 2] [--sec-per-turn S]
               [--only ID,ID]
@@ -20,7 +20,7 @@ A config with "load": "/path/to/saveN.dta" plays on from that saved game instead
 the number of turns to play after the turn of the save, every human team of the save is switched to a computer player,
 "seed" seeds the random numbers after the load, and "teams" (optional) lists entries for the teams of the save in order
 (red first; "economy" and "strategy" apply, the other keys and "world", "play_mode", "opponent", ... are ignored, the
-save decides). See docs/plans/settings-layout-and-fast-ai.md (runner section).
+save decides).
 """
 import argparse
 import json

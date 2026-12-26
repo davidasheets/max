@@ -24,7 +24,7 @@
 
 #include <filesystem>
 
-/* The replay of a recorded game (docs/plans/replay.md): the units and buildings of every turn on a simple map, with
+/* The replay of a recorded game: the units and buildings of every turn on a simple map, with
  * play, pause, reverse, a turn slider and the war diary. It only reads the record (gamereplay.hpp), a game that is
  * being played is not touched.
  */

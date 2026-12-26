@@ -123,7 +123,7 @@ A change that old readers would misread needs a new number in `maxrec`.
 
 ## The replay
 
-The replay with war diary (item 315, `docs/plans/replay.md`, `src/gamereplay.cpp`) reads these files.
+The replay with war diary (item 315, `src/gamereplay.cpp`) reads these files.
 
 A record has what a replay as a slideshow of turns needs: the map (`map_key`), the names, clans and places of the teams,
 where every unit and building stood at the end of each turn, the way it took, the direction it faces, its hits and what

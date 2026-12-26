@@ -1266,7 +1266,7 @@ void Autoplay_ApplySettings() {
 }
 
 /* The longest ranges of a team on the ground and in the air, and the towers whose own range is behind the range the team
- * has reached for their type (docs/plans/ai-range.md)
+ * has reached for their type
  */
 struct AutoplayRanges {
     /* land units, ships and towers that can hit a tower, a ship or a tank */

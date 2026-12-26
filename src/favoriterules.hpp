@@ -28,7 +28,7 @@
 #include "enums.hpp"
 #include "resourcetable.hpp"
 
-/* The favorite attack unit of a computer player (item 367, docs/plans/ai-favorite.md): most of its upgrade gold, its
+/* The favorite attack unit of a computer player (item 367): most of its upgrade gold, its
  * research and more of its factories go into one unit type. These rules are free of the rest of the game, so they can
  * be tested alone; what the teams of the running game have is in aifavorite.hpp.
  */

@@ -29,7 +29,7 @@
 
 class UnitInfo;
 
-/* Autoplay: a development switch for computer-only test games (see tools/aitest and docs/plans/8b-results.md).
+/* Autoplay: a development switch for computer-only test games (see tools/aitest).
  *
  * It is off unless the environment variable MAX_AUTOPLAY names a JSON file with the game to play. Then the game starts
  * without intro, menus, purchase screen or landing site selection, all teams are computer players, the game runs
@@ -50,9 +50,9 @@ class UnitInfo;
  */
 [[noreturn]] void Autoplay_Run();
 
-/* Called by the game right after it loaded a save file (a game that starts from a save, see "load" in docs/plans/
- * settings-layout-and-fast-ai.md): switches the human teams to computer players, applies the config of the teams, seeds
- * the random numbers and sets the last turn. Does nothing when the game is not a loaded autoplay game.
+/* Called by the game right after it loaded a save file (a game that starts from a save, "load" in
+ * tools/aitest/README.md): switches the human teams to computer players, applies the config of the teams, seeds the
+ * random numbers and sets the last turn. Does nothing when the game is not a loaded autoplay game.
  */
 void Autoplay_AfterLoad();
 
@@ -65,7 +65,7 @@ void Autoplay_AfterLoad();
 /* the random seed of the game */
 [[nodiscard]] uint32_t Autoplay_GetSeed();
 
-/* Hypothesis switches for the experiments of docs/plans/batch-sg-tests.md: each one turns off a suspected limit of the
+/* Hypothesis switches for experiments on the growth of the economy: each one turns off a suspected limit of the
  * computer players for one team. They exist for autoplay only, there is no setting, no save data and no UI.
  */
 enum AutoplaySwitch : int32_t {
@@ -121,7 +121,7 @@ enum AutoplaySwitch : int32_t {
      * 4 as 1 with the enemy check at the mine site instead of the base
      */
     AUTOPLAY_SWITCH_HOLD_RICH_GROUND,
-    /* Attacks on a player behind many towers, docs/plans/human-fortress-attacks.md (all 0 off, see taskraid.hpp).
+    /* Attacks on a player behind many towers (all 0 off, see taskraid.hpp).
      * A: 1 = small groups raid buildings no known tower covers from where they fire
      */
     AUTOPLAY_SWITCH_RAID_EXPOSED,
@@ -135,7 +135,7 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_SIEGE_ARMY,
     /* E: the turns without a gain after which up to 40% of the army accepts a worse exchange (0.7 for 1.2) */
     AUTOPLAY_SWITCH_RISK_BUDGET,
-    /* Where the material goes (docs/plans/ai-waste.md). Teams that expand with light vehicle plants:
+    /* Where the material goes. Teams that expand with light vehicle plants:
      * 1 = from the fourth on every other one is a heavy one, and no more scouts for the army than
      * AiWaste_IsScoutCapped() allows, 2 = the plants only
      */
@@ -147,14 +147,14 @@ enum AutoplaySwitch : int32_t {
      */
     AUTOPLAY_SWITCH_GOLD_REFINERIES,
     /* towers whose range is this many squares or more behind the team's current range are upgraded as soon as their base
-     * has the material, not only from stores that are 3/4 full (docs/plans/ai-range.md; 0 = off)
+     * has the material, not only from stores that are 3/4 full (0 = off)
      */
     AUTOPLAY_SWITCH_REFIT_TOWERS,
     /* the tower chain of the Creeper (TowerChainMode): 2 = whole blocks (default), 1 = missile turret and radar only,
      * 0 = none, the team plays as Builder
      */
     AUTOPLAY_SWITCH_TOWER_CHAIN,
-    /* the rules of Builder's opening (docs/plans/ai-opening.md), a sum of OpeningRule: 127 = all (default for
+    /* the rules of Builder's opening, a sum of OpeningRule: 127 = all (default for
      * Builder and Creeper), 0 = none (default for the others)
      */
     AUTOPLAY_SWITCH_OPENING,
@@ -253,7 +253,7 @@ void Autoplay_RecordFortress(uint16_t team, int32_t event);
  * they died (item 121 follow-up).
  */
 /* A computer team's commander policy ran (item 170): one line with "commander": 1, the turn ("cmd_turn"), the team, the
- * policy version, its inputs and its outputs, for the analysis of training runs (docs/plans/commander-metrics.md).
+ * policy version, its inputs and its outputs, for the analysis of training runs.
  */
 void Autoplay_RecordCommander(uint16_t team, int32_t turn, int32_t version, const std::vector<float>& inputs,
                               const std::vector<float>& outputs);

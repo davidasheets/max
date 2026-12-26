@@ -28,7 +28,7 @@
 #include "taskmanagebuildings.hpp"
 #include "towerchain.hpp"
 
-/* The push of the Creeper (docs/plans/ai-range.md): a chain of tower blocks from the base toward the nearest enemy mine.
+/* The push of the Creeper: a chain of tower blocks from the base toward the nearest enemy mine.
  * Each new missile turret stands just inside the cover of an older one, gets its radar next to it and is connected to
  * the base, so that it can be upgraded. No tower starts where the ground around it is out of view.
  *

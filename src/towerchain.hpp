@@ -27,7 +27,7 @@
 
 #include "point.hpp"
 
-/* The tower chain of the Creeper (docs/plans/ai-range.md): where the next tower stands, whether its surroundings are in
+/* The tower chain of the Creeper: where the next tower stands, whether its surroundings are in
  * view, and which connectors link it to the base. This file knows nothing of the game state: the caller fills a grid
  * with what the team knows (see tasktowerchain.hpp).
  */

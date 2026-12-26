@@ -4,7 +4,7 @@
 usage: raid_audit.py OUT.jsonl RESULTS_DIR [RESULTS_DIR ...]
 
 Resumable: appends rows to OUT.jsonl and the games read to OUT.jsonl.done, and stops after AUDIT_SECONDS (default 150),
-so it can run in steps; run it again until it reports 0 left. Results in docs/plans/raid-audit-121.md.
+so it can run in steps; run it again until it reports 0 left.
 
 For every team of every game (one jsonl per game): mines and builders lost (cumulative counters mines_lost,
 builders_lost) at turns 50, 100, 150 and at the end, mines owned at those turns, losses_value, and the outcome

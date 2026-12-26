@@ -197,7 +197,7 @@ uint16_t AiAutoStrategy_GetApexWeight(uint16_t weight, AiMapKind kind, int32_t m
 }
 
 uint16_t AiAutoStrategy_GetCreeperWeight(AiMapKind kind, int32_t map_squares, int32_t victory_type) {
-    /* one Creeper against three Auto teams, assets with 1.00 as an average team (docs/plans/ai-range.md): elimination
+    /* one Creeper against three Auto teams, assets with 1.00 as an average team: elimination
      * on continents of 144x144 1.39, of 112x112 0.91 with fewer survivors, on islands 1.28, on mixed maps 1.20; in
      * games for points only 0.42 of an even share of the points
      */
@@ -217,7 +217,7 @@ uint16_t AiAutoStrategy_GetCreeperWeight(AiMapKind kind, int32_t map_squares, in
 
 uint16_t AiAutoStrategy_GetCreeperPointsWeight(AiMapKind kind, int32_t map_squares, int32_t victory_type,
                                                int32_t victory_limit) {
-    /* one Creeper against three Auto teams (Test Plan 36, docs/plans/ai-auto-strategy-193.md): 1.37 of an even share of
+    /* one Creeper against three Auto teams (Test Plan 36): 1.37 of an even share of
      * the points and 53% wins in 200 turns; about average in 150 turns, 0.6 in 100. It dies more often than Auto with a
      * score limit of 400, and on small continents.
      */

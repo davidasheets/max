@@ -95,7 +95,7 @@ public:
     void RemoveUnit(UnitInfo& unit);
 };
 
-/* The options A to E against a player behind many towers (docs/plans/human-fortress-attacks.md), see aifortress.hpp for
+/* The options A to E against a player behind many towers, see aifortress.hpp for
  * their rules. All of them do nothing for a team that sets none of their test switches.
  */
 

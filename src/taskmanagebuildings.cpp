@@ -796,7 +796,7 @@ static bool TaskManageBuildings_IsRichSiteChecked(uint16_t team) {
 }
 
 /* the number of mines from which gold refineries come at the priority of stores, 0 = never (test switch
- * gold_refineries); on since test plan 26 (docs/plans/ai-waste.md)
+ * gold_refineries); on since test plan 26
  */
 static int32_t TaskManageBuildings_GetRefineryMines(uint16_t team) {
     const int32_t usual = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_GOLD_REFINERIES, 8);

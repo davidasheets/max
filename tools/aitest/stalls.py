@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stall report of an experiment folder written by run.py (batch SG-T, Part B of docs/plans/batch-sg-tests.md).
+"""Stall report of an experiment folder written by run.py (batch SG-T).
 
 usage: stalls.py DIR [DIR ...] [--out PREFIX] [--label TEXT] [--games REGEX] [--exclude REGEX]
 

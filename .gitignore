@@ -57,5 +57,17 @@ cmake/version.cmake
 
 # IDE
 .vscode/**
+# Plans, notes and test runs, kept only on the PC
+/docs-local/
 tools/aitest/results/
+tools/aitest/experiments/
+tools/aitest/duels.json
+tools/aitest/specs/*
+!tools/aitest/specs/example.json
+!tools/aitest/specs/helpers*.json
+!tools/aitest/specs/styles*.json
+!tools/aitest/specs/evolve/
+tools/aitest/specs/evolve/*
+!tools/aitest/specs/evolve/default.json
+!tools/aitest/specs/evolve/v2_gauntlet_max.json
 __pycache__/

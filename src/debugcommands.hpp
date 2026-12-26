@@ -26,7 +26,7 @@
 
 /* Test commands of debug builds (item 46), typed on the map like the cheat codes: "[" starts the input, Return
  * runs it. They are for testing and only exist when NDEBUG is not defined; release builds do not have them. Commands
- * act on the square under the mouse or on the selected unit, see docs/plans/DEV-NOTES.md for the list.
+ * act on the square under the mouse or on the selected unit, see [HELP] for the list.
  *
  * \param text the typed text in upper case, with the brackets, e.g. "[DEBRIS 20]"
  * \return true if the text was a test command (it was run or its error shown), false to try the cheat codes

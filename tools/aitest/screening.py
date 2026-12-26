@@ -32,7 +32,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUTCOMES = ("rel", "alive", "won")
-# the rule for a level that counts, fixed before the games are played (docs/plans/ai-screening.md)
+# the rule for a level that counts, fixed before the games are played
 POOLED_Z, HALF_Z, PAIR_Z = 3.0, 1.5, 4.0
 
 

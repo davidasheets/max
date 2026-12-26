@@ -151,12 +151,12 @@ static constexpr std::array<std::array<int32_t, AI_ECONOMY_COUNT>, AI_ECONOMY_PR
     /* Large Map: economy first, 6 mines at least and one more every 25 turns, 3 surveyors; as Expansion for the rest */
     {0, 0, 0, 80, 3, 0, 1, 6, 25, 0, 3, 1, 1, 1, 3, 0, 2, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     /* Fortress: mines first and all the time, every building in range of 2 turrets of each type, 1 builder per 2 mines,
-     * no new factory before 4 mines (after the way David builds, docs/plans/fortress-strategy.md; he waits for about 10
+     * no new factory before 4 mines (after the way David builds; he waits for about 10
      * mines, which held the computer back too long in the tests), material first
      */
     {0, 0, 0, 80, 4, 0, 1, 6, 5, 0, 2, 1, 2, 2, 2, 4, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
     /* Early Economy: mines first with 3 at least, one more every 8 turns and 2 per factory, a builder per 3 mines (more
-     * constructors while mines wait), a turret for every mine, material first (docs/plans/ai-early-economy.md). The
+     * constructors while mines wait), a turret for every mine, material first. The
      * heavy plant is not held back: it makes the constructors the mines need. Survey first stays off, it held back
      * every building in the tests.
      */

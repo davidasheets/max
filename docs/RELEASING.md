@@ -43,4 +43,4 @@ Our saves (number 1071 and up) are refused by klei's version, ours loads his.
 
 `.github/workflows/klei-releases.yml` looks once a day whether klei has a release that is not merged into `max-updates` and opens an
 issue here. Issues have to be switched on in the settings of the repository. GitHub stops the daily check after 60 days
-without a commit and says so by e-mail. Merging is done by hand on a branch of its own, with the tests of `DEV-NOTES.md`.
+without a commit and says so by e-mail. Merging is done by hand on a branch of its own.
