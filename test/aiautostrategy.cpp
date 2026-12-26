@@ -160,8 +160,7 @@ TEST(AiAutoStrategy, CreeperForPointsOnlyInLongGames) {
     for (const AiMapKind kind : {AI_MAP_KIND_CONTINENT, AI_MAP_KIND_MIXED, AI_MAP_KIND_ISLANDS}) {
         EXPECT_GT(AiAutoStrategy_GetCreeperPointsWeight(kind, large_map, VICTORY_TYPE_DURATION, 200), 0);
         EXPECT_EQ(AiAutoStrategy_GetCreeperPointsWeight(kind, large_map, VICTORY_TYPE_DURATION, 199), 0);
-        EXPECT_GT(AiAutoStrategy_GetCreeperPointsWeight(kind, large_map, VICTORY_TYPE_SCORE, 400), 0);
-        EXPECT_EQ(AiAutoStrategy_GetCreeperPointsWeight(kind, large_map, VICTORY_TYPE_SCORE, 200), 0);
+        EXPECT_EQ(AiAutoStrategy_GetCreeperPointsWeight(kind, large_map, VICTORY_TYPE_SCORE, 400), 0);
         EXPECT_EQ(AiAutoStrategy_GetCreeperPointsWeight(kind, large_map, VICTORY_TYPE_ELIMINATION, 400), 0);
     }
 

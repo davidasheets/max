@@ -172,7 +172,10 @@ elimination weights were not tested.
 
 ## Item 363 (2026-12-25): Apex rarely, the Creeper in long games for points
 
-Two changes behind the test switch `auto_picks` (a sum, default 0 = Auto as in AI version 59):
+**Default since AI version 60** (David 2026-12-25), without the score limit, see the results below. David also decided: no more tests to tune what Auto
+picks for now.
+
+Two changes behind the test switch `auto_picks` (a sum, default 3 since AI version 60, 0 = Auto as in AI version 59):
 
 | Value | Change | Why |
 |---:|---|---|
@@ -215,3 +218,42 @@ Rules, set beforehand. Same seat, the four seats of a map and seed count as one:
    Auto (`z` above -2 in rel and in alive).
 2. **Auto may pick the Creeper in long games for points** when it is not behind Auto in its share of the points (`z` above -2), is not behind in alive
    (`z` above -2), and wins more games. Read for b and c apart: a limit that fails is left out. A kind of map with `z` below -2 in points is left out too.
+
+### Results of Test Plan 36 (played and read 2026-12-25)
+
+768 games, none failed. Differences to Auto in the same seat, errors by map and seed.
+
+**Part a, elimination on large continents (128 games per arm):**
+
+| Team | rel | alive | rel against Auto | alive against Auto |
+|---|---:|---:|---:|---:|
+| Auto | 1.00 | 83% | | |
+| Always Apex | 0.63 | 80% | -0.370 +- 0.057 (z -6.5) | -2.3% (z -0.7) |
+| Auto, `auto_picks` 1 | 1.08 | 84% | +0.081 +- 0.033 (z +2.5) | +0.8% (z +0.4) |
+
+Apex is behind on all 8 maps, with standard (-0.32) and rich (-0.42) resources. **Rule 1 passed: Apex becomes rare.** The +0.081 of Auto is not all
+Apex: 91 of the 128 games are the same, Auto had drawn Apex in only 8 of the other 37, and the new weight shifted the draw of the rest (Vanguard
+31 to 7 seats, Combined arms 9 to 40).
+
+**Parts b and c, always the Creeper against Auto (96 games per arm):**
+
+| | Points | Wins | Assets | Alive |
+|---|---:|---:|---:|---:|
+| b, 200 turns, Auto | 1.00 | 25% | 1.00 | 91% |
+| b, 200 turns, Creeper | 1.37 (z +3.7) | 53% (z +4.9) | 1.34 (z +3.5) | 85% (z -1.0) |
+| c, score 400, Auto | 1.00 | 25% | 1.00 | 94% |
+| c, score 400, Creeper | 1.10 (z +1.8) | 36% (z +3.4) | 1.07 (z +1.4) | 84% (**z -2.8**) |
+
+By kind of map, points (z), wins, alive of the Creeper against Auto:
+
+| | Large continents | Islands | Mixed |
+|---|---|---|---|
+| b, 200 turns | 1.44 (+2.2), 56%, 78% against 91% | 1.44 (+3.6), 58%, 94% against 94% | 0.98 (-0.1), 31%, 75% against 81% |
+| c, score 400 | 0.99 (-0.1), 44%, 78% against 91% | 1.17 (+2.6), 35%, 94% against 98% | 1.08 (+0.7), 25%, 69% against 88% |
+
+**Rule 2: passed for turn limits, failed for score limits** (alive z -2.8). So the Creeper may be picked with a turn limit of 200 or more, on large
+continents, islands and mixed maps, and not in games with a score limit. To watch: it dies more often on large continents (both parts together -12.5%,
+z -2.2), see item 364, and on mixed maps it gains nothing.
+
+**Seen in passing, not a question of the plan, and not followed up (David):** all Auto games on large continents in elimination of Test Plans 35 and 36, each different game once
+(339 games): Creeper 1.32 +- 0.08, Missiles 1.12, Fast attack 1.08, Combined arms 1.01, Vanguard 0.85 +- 0.05, Apex 0.64 +- 0.04.

@@ -86,4 +86,4 @@ One Builder against three Autos, same settings as above, new seeds, 20 maps in 2
 
 1. Done 2026-12-25 (David): the sum 25 (rules 1, 8 and 16) is one rule now, `points_race` = 1, and the default of the Creeper and Builder in AI
    version 59. Rules 2 (the chain waits) and 4 (x2) are removed. 20 games with both programs, the old one with `points_race` = 25: identical.
-2. Auto may pick the Creeper in long games for points: built as a test switch, Test Plan 36 decides (item 363, `ai-auto-strategy-193.md`).
+2. Auto may pick the Creeper in long games for points: Test Plan 36 passed it for a turn limit of 200 or more, the default since AI version 60, and not for a score limit (item 363, `ai-auto-strategy-193.md`).

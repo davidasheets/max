@@ -185,8 +185,8 @@ uint16_t AiAutoStrategy_GetWeight(AiMapKind kind, int32_t strategy, bool map_all
 static constexpr int32_t AiAutoStrategy_LargeMap{128 * 128};
 
 uint16_t AiAutoStrategy_GetApexWeight(uint16_t weight, AiMapKind kind, int32_t map_squares, int32_t victory_type) {
-    /* Test Plan 35, elimination on continents of 144x144: Apex ends with 0.64 of the assets of an average team (0.47 with
-     * rich resources), every other strategy of Auto with 0.90 or more
+    /* Test Plan 36, elimination on continents of 144x144: a team that always plays Apex ends with 0.63 of the assets of
+     * an Auto team in the same place
      */
     if (victory_type == VICTORY_TYPE_ELIMINATION && kind == AI_MAP_KIND_CONTINENT &&
         map_squares >= AiAutoStrategy_LargeMap) {
@@ -217,14 +217,11 @@ uint16_t AiAutoStrategy_GetCreeperWeight(AiMapKind kind, int32_t map_squares, in
 
 uint16_t AiAutoStrategy_GetCreeperPointsWeight(AiMapKind kind, int32_t map_squares, int32_t victory_type,
                                                int32_t victory_limit) {
-    /* one Creeper against three Auto teams (docs/plans/ai-points-race.md): 1.13 of an even share of the points in 200
-     * turns, 0.98 in 150, 0.6 in 100; with a score limit 1.05 at 400, 0.98 at 200. On small continents it is no better
-     * than Auto and dies more often.
+    /* one Creeper against three Auto teams (Test Plan 36, docs/plans/ai-auto-strategy-193.md): 1.37 of an even share of
+     * the points and 53% wins in 200 turns; about average in 150 turns, 0.6 in 100. It dies more often than Auto with a
+     * score limit of 400, and on small continents.
      */
-    const bool is_long = (victory_type == VICTORY_TYPE_DURATION && victory_limit >= 200) ||
-                         (victory_type == VICTORY_TYPE_SCORE && victory_limit >= 400);
-
-    if (!is_long) {
+    if (victory_type != VICTORY_TYPE_DURATION || victory_limit < 200) {
         return 0;
     }
 

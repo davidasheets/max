@@ -4639,7 +4639,7 @@ bool AiPlayer::SelectStrategy() {
             }
 
             const int32_t map_squares = ResourceManager_MapSize.x * ResourceManager_MapSize.y;
-            const int32_t auto_picks = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_AUTO_PICKS, AI_AUTO_PICKS_NONE);
+            const int32_t auto_picks = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_AUTO_PICKS, AI_AUTO_PICKS_ALL);
 
             if (smart_strategy != 4) {
                 strategy_scores[AI_STRATEGY_CREEPER] =

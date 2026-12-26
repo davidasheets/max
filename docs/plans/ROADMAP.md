@@ -1,6 +1,6 @@
 # M.A.X. Port feature roadmap (branch max-updates)
 
-Status 2026-12-25: **AI version 59.** Open are the items below and the features that David picked. The 35 items that were done, or built and tested without a gain, moved to the history file on 2026-12-25; what they left unsolved is in 310, 318 and 364.
+Status 2026-12-25: **AI version 60.** Open are the items below and the features that David picked. The 35 items that were done, or built and tested without a gain, moved to the history file on 2026-12-25; what they left unsolved is in 310, 318 and 364.
 
 Done items, finished sets, the in-game verification log, old per-item plans and the map editor notes are in
 `docs/history/roadmap-history.md`; read it only to look up something specific (an item number, a commit, why a choice
@@ -20,12 +20,36 @@ another page or splitting the page; when splitting, look across all menus for th
 
 ## Open work sets
 
-The AI sets P, Q, AL and AK are finished (history file). AI order now: 363, 310 and 364, then 126 at the end. Each change
-of what the computer players do raises `AI_VERSION` (David 2026-12-15: raise it as needed).
+Order agreed with David on 2026-12-25 (the replay first is his choice). The two lists alternate: one feature set, then one
+AI item. No code changes while a test plan of David's runs, so the plans go between the sets. An arrow means "first this,
+then that".
 
-| Set | Items | Why together | Status |
+**Features**
+
+| Order | Set | Items | Why together, why here |
 |---|---|---|---|
-| H. AI roadmap sequence (rest) | 126 | the full regression sweep (test plan 6, David runs it) after all AI sets; 170, 199, 195, 193, 121 done, 70 closed, 194 split into 221 and 222 | last |
+| 1 | AM. Replay | 315 (with the war diary) -> 339 | David wants it first; the replay and the strategic view both need a simple overview map |
+| 2 | AN. Faster building | 335, 333, 352, 337, 362 | all small; they fit how David plays: x4 and full loads |
+| 3 | AO. Clear answers | 340, 342, 356, 341 | small, and useful in every game |
+| 4 | AP. Fog and danger | 322 -> 357, 323 | 322 and 357 work the same way; 322 has a prototype |
+| 5 | AQ. Big building plans | 331 -> 336, 351 -> 350 | each step builds on the one before |
+| 6 | AR. Supplies | 334 -> 344, 353 | the trucks (344) must respect the reserve (334) |
+| 7 | AS. Unit orders | 355, 354, 358 | 354 and 355 belong together |
+| 8 | AT. Saves and notes | 328 -> 329, 361, 360 | the card (329) shows the notes (328) |
+| 9 | AU. Unit stories | 324 -> 325, 326 | the stripes need the kill count of 324 |
+| 10 | AV. New games | 359, 338, 332 | only matters when a game is set up |
+| 11 | AW. Looks and sound | 347, 349, 348, 327, 330 | looks and sound only, nothing in the play changes |
+| 12 | AX. Later, or drop | 343, 346, 345 | 346 changes the balance and needs AI tests, 345 needs a new rule |
+
+**AI work.** The sets P, Q, AL and AK are finished (history file). Each change of what the computer players do raises
+`AI_VERSION` (David 2026-12-15: raise it as needed). No more tests to tune what Auto picks for now (David 2026-12-25, item 363 is done).
+
+| Order | Item | What | Needs |
+|---|---|---|---|
+| 1 | 310 | range race, with the creeping turrets | a test plan |
+| 2 | 318 | compare David's play with the computer players' | David plays recorded games; can move up at any time |
+| 3 | 364 | weak spots of the Creeper | a test plan |
+| 4 | 126 | the big AI test (test plan 6), after all other AI work | David runs it last |
 
 ## Open items
 
@@ -34,14 +58,13 @@ of what the computer players do raises `AI_VERSION` (David 2026-12-15: raise it 
 | 310 | The range race: gold, refineries and research into range once the player is outranged, with separate triggers for ground and air (`docs/plans/ai-range.md`). **Still unsolved, from item 276 (David 2026-12-14):** the player moves long-range turrets (missile launchers, artillery) closer step by step until they reach the base, and the computer player lets it happen. The siege switches (Test Plans 15 to 18) and `strike_creep` (Test Plans 24 and 25) did not help | M | Opus; David runs the plan | 309 |
 | 315 | Replay of a finished game (David 2026-12-24): the layout of all bases and units (position, team, kind) is saved at the end of every turn; when the game is over, a button on the end screen opens a high-level map that plays the turns as a slideshow: play and pause, fast forward, reverse, one turn on or back, and a slider to go to any turn. Shows every team without fog, so only after the game has ended; the fog of one team can be shown too, the records have what each team saw. **Reads the game records of item 318** (nothing is kept in the save file), which hold all it needs since 2026-12-25, see "For the replay" in `docs/game-record.md`; it can also start from the Game Records screen. Only games recorded with Record the game on have one. To decide: what a multiplayer game shows and when, and whether a limit is needed on very large or long games. Tried outside the game with one 250-turn, 4-team test game on a 144x144 map: 2.7 MB as text, 0.17 MB compressed; a turn slider and play/pause work on it. **With a war diary (David 2026-12-25, idea 19):** a readable story of the game at the end ("Turn 34: first blood, Tank 12 destroyed a Scout. Turn 80: the northern mine fell."), short fixed sentences in six languages, export as text or HTML; a click on an event jumps the replay to that turn | M, the diary M more | Opus | none |
 | 318 (built 2026-12-25) | Game records (David 2026-12-25): every game writes what each team did per turn to a small file, on or off for each game; `tools/gamerecord/gamerecord.py` shows a game and compares the player with the computer players (`docs/game-record.md`). Next: David plays recorded games, then his build order, build speeds, loads and upgrades are compared with the computer players' and turned into test switches. The Game Records screen (Records button of the Load screen) lists the records with map, result and team numbers, and deletes them. Also recorded (David 2026-12-25, "add everything"): ways and the order of all moves, shots and jobs, ammo, directions, rubble, deposits and surveys, research turns left, and a packed save of every 10th turn. What each team saw is recorded too (David 2026-12-25: vision is an important part of the strategy). The replay of item 315 reads the same file. **Not tried yet, from item 271 (David's mines, 128 against 18 to 42 at turn 155):** spend the surplus like David, on research centers and habitats; more mines only once eco-spheres and factories are covered (`docs/plans/set-r-economy.md`) | M | Opus; David plays | none |
-| 363 (built 2026-12-25 as test switch `auto_picks`; Test Plan 36 waits for David's PC) | Auto picks Apex only rarely in elimination games on large continents, and the Creeper in games with a limit of 200 turns or 400 points and more (`docs/plans/ai-auto-strategy-193.md`) | S | Opus; David runs the plan | 320, 321 |
 | 364 | Weak spots of the Creeper (from item 311): against Auto its chain has no target in half of the turns, about 3 of 8 steps end because the site gets into an enemy's reach, and on small continents it dies more often (`docs/plans/ai-range.md`, `docs/plans/ai-points-race.md`) | M | Opus; David runs the plan | 311 |
 | 126 (set up: docs/plans/ai-test-plan-6.md, specs/plan6; `sweep` and `roundtrip` spec keys, roundtrip_plan.py) | AI test plan 6: difficulty ladder, the strategies + Commander presets, turn based against simultaneous, 8 teams on large maps, a 1,000-game release crash sweep, 40 save and load round trips, the helpers team on more seeds | M | Opus; David runs it at end of Set H | Set H step 7 |
 
-## Features picked by David (2026-12-25, not in order yet)
+## Features picked by David (2026-12-25)
 
-David chose these from the 236 ideas of the idea night. **The order says nothing about priority:** David sets that later, and some may go again
-after more review. Sizes are guesses. "Idea" is the number in `docs/plans/ideas-2026-12-25-features.md`, which is on David's PC only. Idea 19 (war
+David chose these from the 236 ideas of the idea night. **The order of the work is in "Open work sets";** this table is by number, and some
+may go again after more review. Sizes are guesses. "Idea" is the number in `docs/plans/ideas-2026-12-25-features.md`, which is on David's PC only. Idea 19 (war
 diary) is part of item 315. Routes are chosen when an item gets its turn. Prototypes: `docs/plans/ideas-2026-12-25.md`, section 3.
 
 | # | Idea | Item | Size (S up to a day, M days, L a week or more) | Area | Goes with |

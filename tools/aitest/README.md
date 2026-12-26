@@ -451,7 +451,7 @@ Each arm is the entry of one team:
   Games for points (`docs/plans/ai-points-race.md`): `points_race` `1` = a team that is heading for fewer points than a rival builds the
   eco-spheres it needs before the waiting mines (default for Builder and Creeper since AI version 59), `0` = no (default for the others).
   What Auto picks (`docs/plans/ai-auto-strategy-193.md`, item 363): `auto_picks` adds up `1` Apex only rarely in elimination games on large
-  continents and `2` the Creeper in long games for points, `0` = none, the default.
+  continents and `2` the Creeper in games with a turn limit of 200 or more; `3` = both, the default since AI version 60, `0` = none.
   The metric `points_race_turns` counts the turns behind.
   Opening (`docs/plans/ai-opening.md`): `opening` adds up rules, `127` = all (default for Builder and Creeper), `0` = none
   (default for the others): 1 near jobs first, 2 mines

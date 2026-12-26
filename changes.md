@@ -481,7 +481,9 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
     the ground around it is out of view or a known enemy reaches it.
   - Evolved Auto picks one of Vanguard, Apex, Sovereign, Builder and Creeper. Auto picks Vanguard and Apex by map
     kind (#193) and plays them with their settings, and since AI version 58 the Creeper in elimination games, but not on
-    continents under 128x128 (#320); Sovereign and Builder only by choice.
+    continents under 128x128 (#320); Sovereign and Builder only by choice. Since AI version 60 (#363) Auto also picks the
+    Creeper in games with a turn limit of 200 or more (53% instead of 25% wins in Test Plan 36), and Apex only rarely in
+    elimination games on continents from 128x128 on (0.63 of the assets of Auto there).
   - Builder and Creeper in games decided by points (#321, since AI version 59, `src/pointsrace.{hpp,cpp}`): when a rival
     is heading for more victory points, they build the eco-spheres they need to pass it, up to two at a time before the
     mines that wait for a constructor. In 200-turn test games wins went from 12% to 38% (Builder) and 19% to 42% (Creeper).

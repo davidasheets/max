@@ -2049,7 +2049,7 @@ turret stands just inside the reach of an older one, gets a radar, a gun turret 
 anti-air turret beside it, and is connected to the base with connectors, so that it can be upgraded. Up to four engineers
 build these towers at the same time, at up to x4, so that they soon cover each other. The chain only goes
 where the ground is in view and out of reach of known enemies, and stops when the material is short. It needs a way
-over land; without one the Creeper plays like Builder. It is at its best in elimination games.
+over land; without one the Creeper plays like Builder. It is at its best in elimination games and in games with a turn limit of 200 or more.
 In games decided by points (turn limit or score) Builder and Creeper count the points of all teams, and when another team
 is heading for more, they build more eco-spheres before other things.
 
@@ -2057,8 +2057,8 @@ A computer player left on Auto (from level Average up) picks its strategy by the
 the largest land mass makes the map a continent map (65% or more), an island map (45% or less) or a mixed map, and the
 team picks at random among the strategies that did best on that kind of map in the AI tests: on continent maps Combined
 arms, Fast attack, Missiles, Vanguard or Apex, on island maps Vanguard, Air, Apex or Fortress,
-on mixed maps a blend of both. In games with Elimination as the victory condition the Creeper is one of them too, except on
-continent maps under 128 x 128 squares. A strategy that another computer player already plays is a third as likely. The game
+on mixed maps a blend of both. In games with Elimination as the victory condition or a turn limit of 200 or more the Creeper is one of them too, except on
+continent maps under 128 x 128 squares. In Elimination games on larger continent maps Apex is picked only rarely. A strategy that another computer player already plays is a third as likely. The game
 log names the map kind ("Auto, map kind continent"). Clueless and Apprentice computer players keep the original choice
 by map scores. A strategy you choose for a team is always played as before, unless the map rules it out.
 

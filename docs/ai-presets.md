@@ -18,8 +18,8 @@ differs. Builder is a different design. **Evolved Auto** picks one of the four o
 
 **Creeper** (since AI version 56) is Builder with a chain of connected towers toward the nearest known enemy mine
 (`docs/plans/ai-range.md`), whose towers up to four engineers build together. Everything below about Builder holds for it too. It is
-stronger than Builder in elimination games on large maps. Auto picks it since AI version 58, but only in elimination games, and
-not on maps under 128x128 that are one continent.
+stronger than Builder in elimination games on large maps. Auto picks it in elimination games (since AI version 58) and in
+games with a turn limit of 200 or more (since AI version 60), but not on maps under 128x128 that are one continent.
 
 Since AI version 57 Builder and Creeper have an opening of their own (`docs/plans/ai-opening.md`): more mines sooner and close to the
 base, and turrets first as soon as enemies come near.

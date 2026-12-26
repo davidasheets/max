@@ -60,6 +60,7 @@ Routing legend:
 
 | # | Item | Size | Route | Batch |
 |---|---|---|---|---|
+| 363 (done, built 2026-12-25 as test switch `auto_picks`; Test Plan 36 read 2026-12-25: Apex rarely passed (always Apex 0.63 of Auto, z -6.5), the Creeper passed with a limit of 200 turns or more (wins 53% instead of 25%) and failed with a score limit (alive z -2.8). **Done: both are the default since AI version 60;** David: no more tuning of what Auto picks for now) | Auto picks Apex only rarely in elimination games on large continents, and the Creeper in games with a limit of 200 turns or 400 points and more (`docs/plans/ai-auto-strategy-193.md`) | S | Opus; David runs the plan | 320, 321 |
 | 301 | Exchange value core (`src/aiexchange`, unit tests): discrete multi-round attrition E(A, B) from per-shot damage, hits, material, domains and smoothed range; enemy mix, defense near a square, team-wide and local intel confidence from `AiEnemyModel`, `AiPlayer::GetOwnForce` | M | Opus | Set AL step 1 |
 | 302 | Counter-building and upgrades/research on the exchange value, scaled by intel confidence (`adaptive_counter`, `adaptive_upgrades` = 2) | M | Opus | Set AL |
 | 303 | Local force and attack size on the exchange value, recon before unscouted targets (`local_force` = 2) | M | Opus | Set AL |
