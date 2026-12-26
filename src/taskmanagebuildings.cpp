@@ -1467,21 +1467,19 @@ bool TaskManageBuildings::FindSite(ResourceID unit_type, TaskCreateBuilding* tas
 
         if (result) {
             AILOG_LOG(log, "{} site [{},{}] keeps {} cells from {} shops of its type.",
-                      ResourceManager_GetUnit(unit_type).GetSingularName().data(), site.x + 1, site.y + 1,
+                      AiLog_GetUnitName(unit_type), site.x + 1, site.y + 1,
                       GetShopSpacing(site, unit_size), shop_site.same_type.size());
 
-#if !defined(NDEBUG)
-            const int32_t front_base = FindFrontBase(site);
+            const int32_t front_base = AiLog_IsEnabled() ? FindFrontBase(site) : -1;
 
             if (front_base >= 0) {
                 const BaseCircle& base = AiPlayer_Teams[m_team].GetEnemyBases()[front_base];
 
                 AILOG_LOG(
                     log, "{} site [{},{}] faces the enemy base of team {} at [{},{}], about {} cells from its edge.",
-                    ResourceManager_GetUnit(unit_type).GetSingularName().data(), site.x + 1, site.y + 1, base.team,
+                    AiLog_GetUnitName(unit_type), site.x + 1, site.y + 1, base.team,
                     base.center.x + 1, base.center.y + 1, TaskManageBuildings_GetEdgeDistance(site, base) / 2);
             }
-#endif /* !defined(NDEBUG) */
         }
 
     } else {
@@ -2547,7 +2545,7 @@ void TaskManageBuildings::ClearDefenseSites(AccessMap& access_map, ResourceID un
                                             uint16_t task_priority) {
     Point position;
 
-    AILOG(log, "Clear defended sites for {}.", ResourceManager_GetUnit(unit_type).GetSingularName().data());
+    AILOG(log, "Clear defended sites for {}.", AiLog_GetUnitName(unit_type));
 
     for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
         if ((*it).GetUnitType() == unit_type) {
@@ -3480,7 +3478,7 @@ bool TaskManageBuildings::CreateBuilding(ResourceID unit_type, Task* task, uint1
     Point site;
     bool result;
 
-    AILOG(log, "Manager: Create {}", ResourceManager_GetUnit(unit_type).GetSingularName().data());
+    AILOG(log, "Manager: Create {}", AiLog_GetUnitName(unit_type));
 
     create_failure = "";
 
@@ -3872,7 +3870,7 @@ bool TaskManageBuildings::FindDefenseSite(ResourceID unit_type, TaskCreateBuildi
                                           uint16_t task_priority) {
     bool result;
 
-    AILOG(log, "Find defense site for {}.", ResourceManager_GetUnit(unit_type).GetSingularName().data());
+    AILOG(log, "Find defense site for {}.", AiLog_GetUnitName(unit_type));
 
     if (ResourceManager_MapSize.x > 0 && ResourceManager_MapSize.y > 0) {
         uint16_t** construction_map = CreateMap();
@@ -3990,7 +3988,7 @@ bool TaskManageBuildings::ChangeSite(TaskCreateBuilding* task, Point& site) {
     ResourceID unit_type = task->GetUnitType();
     bool is_site_found;
 
-    AILOG(log, "Change site for {}", ResourceManager_GetUnit(unit_type).GetSingularName().data());
+    AILOG(log, "Change site for {}", AiLog_GetUnitName(unit_type));
 
     if (TaskManageBuildings_IsChainOrder(*task)) {
         /* the site is part of the chain, which gives it up itself when nothing comes of it */

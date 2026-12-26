@@ -916,7 +916,7 @@ uint16_t UnitInfo::GetImageIndex() const { return image_index; }
 void UnitInfo::AddTask(Task* task) {
     SmartPointer<Task> old_task(GetTask());
 
-    AILOG(log, "Adding task to {} {}: {}", ResourceManager_GetUnit(unit_type).GetSingularName().data(), unit_id,
+    AILOG(log, "Adding task to {} {}: {}", AiLog_GetUnitName(unit_type), unit_id,
           task->WriteStatusLog());
 
     tasks.PushFront(*task);
@@ -3611,7 +3611,7 @@ int32_t UnitInfo::GetMaxAllowedBuildRate() {
 }
 
 void UnitInfo::StopMovement() {
-    AILOG(log, "{} at [{},{}]: Emergency Stop", ResourceManager_GetUnit(unit_type).GetSingularName().data(), grid_x + 1,
+    AILOG(log, "{} at [{},{}]: Emergency Stop", AiLog_GetUnitName(unit_type), grid_x + 1,
           grid_y + 1);
 
     if (orders == ORDER_MOVE && path != nullptr) {
@@ -4309,7 +4309,7 @@ SmartObjectArray<ResourceID> UnitInfo::GetBuildList() const { return build_list;
 void UnitInfo::RemoveTask(Task* task, bool mode) {
     SmartPointer<Task> unit_task(GetTask());
 
-    AILOG(log, "Removing task from {} {}: {}", ResourceManager_GetUnit(unit_type).GetSingularName().data(), unit_id,
+    AILOG(log, "Removing task from {} {}: {}", AiLog_GetUnitName(unit_type), unit_id,
           task->WriteStatusLog());
 
     if (unit_task) {

@@ -1114,15 +1114,22 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   maps played until one team is left), each run with one command. A spec refuses a turn limit that is not above the
   turns played (the computer players stop building at the limit); specs can switch on the rule Eliminate nearly dead
   teams (`eliminate_units`, `eliminate_turns`) and set a timeout per game.
+- **AI log in every build (#365):** `[AILOG ON]`, typed on the map like a cheat code, writes what the computer players
+  decide and why into `ai_log.txt`; `[AILOG OFF]`, `LIMIT n`, `UNIT id`, `FIND text` and `ALL` control it.
+  - Off at every start and not in network games. It does not change the game, and while it is off an entry is only the
+    check of a flag.
+  - The attack census (what the armed units do, what each attack waits for) is in it, and an entry when a unit leaves a
+    target alone, retreats from danger or finds no safer square nearer to its target.
+  - Test games write the log of the whole game with `"ai_log": true` in the spec.
 - **Test commands (#46):** debug builds take commands typed on the map: `[HELP]`, `[POS]` / `[POS x y]`, `[GOTO x y]`,
   `[SELECT id]`, `[LOG]` / `[LOG id]` (any unit of any team, with range, ammunition, shots and target, #269),
   `[DEBRIS n]`, `[DEBRISL n]`, `[UNIT TYPE team]`, `[MAKE TYPE]` (a unit that counts as made by a factory, #229),
   `[CARGO n]`, `[HITS n]`, `[AMMO id n]` (#269), `[RULES]`, `[RULE NAME 0/1]`, `[ENDTURN]`, `[SURVEY x y r]`, `[MARKS]`,
   `[FILLCOMPLEX]`, `[CENTER id]`, `[SERIES dx dy n]` (#230), `[BUGREPORT]`, `[RESEARCH]` (#196), `[AUTOSURVEY]` (#258),
   and (#284-293) `[WHY id]`, `[CLAIMS (ON/OFF)]`, `[DANGER (x y (id))]`, `[TRACE id/OFF]`, `[OSC]`, `[TARGETS id]`,
-  `[PATH id x y]`, `[AILOG ON/OFF/LIMIT n/UNIT id/FIND text/ALL]`, `[DUMP]`, `[KILL id]`, `[SPEED id n]`, `[REVEAL]`,
+  `[PATH id x y]`, `[DUMP]`, `[KILL id]`, `[SPEED id n]`, `[REVEAL]`,
   `[SAVE n]`, `[LANES (ON/OFF)]` and `[ENDTURN n]`.
-  `[AUTOHIS]` (#165) is in all builds, see Attack history. What each does: the reference table in
+  `[AUTOHIS]` (#165, see Attack history) and `[AILOG ...]` are in all builds. What each does: the reference table in
   `docs/plans/DEV-NOTES.md`.
 - **Test saves (#47):** a library of test saves, plus a GUI test harness under Xvfb.
 - **Path searcher fuzz test:** `tools/pathfuzz`.

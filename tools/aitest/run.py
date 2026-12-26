@@ -229,6 +229,9 @@ def start_game(config, out_dir, binary, homes_dir):
     if config.get("record"):
         # the record of every turn, see tools/gamerecord
         game_config["record"] = os.path.join(home, "record.maxrec")
+    if config.get("ai_log"):
+        # the decisions of the computer players, large: some hundred MB in a long game
+        game_config["ai_log"] = os.path.join(home, "record.ailog.txt")
     config_path = os.path.join(out_dir, gid + ".json")
     with open(config_path, "w") as f:
         json.dump(game_config, f, indent=1)
@@ -526,7 +529,7 @@ def store_game(game, reason, elapsed, version):
         entry.update({"console": last_lines(console), "stdout": last_lines(stdout)})
     else:
         turn = final_turn(game["out"])
-        for ending in (".maxrec", ".maxsaves"):
+        for ending in (".maxrec", ".maxsaves", ".ailog.txt"):
             record = os.path.join(game["home"], "record" + ending)
             if os.path.exists(record):
                 copy_result(record, os.path.join(out_dir, game["id"] + ending))

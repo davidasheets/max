@@ -112,7 +112,7 @@ const std::vector<Point>& PathRequest::GetBlockedCells() const { return blocked_
 
 void PathRequest::CreateTransport(ResourceID unit_type) {
     if (unit_type != INVALID_ID) {
-        AILOG(log, "Use {}.", ResourceManager_GetUnit(unit_type).GetSingularName().data());
+        AILOG(log, "Use {}.", AiLog_GetUnitName(unit_type));
 
         transporter = new (std::nothrow) UnitInfo(unit_type, client->team, UnitInfo::NO_ID);
 

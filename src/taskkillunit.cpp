@@ -355,7 +355,7 @@ bool TaskKillUnit::GetNewUnits() {
                         unit_type = table.RollUnitType();
 
                         if (unit_type != INVALID_ID) {
-                            AILOG_LOG(log, "adding {}", ResourceManager_GetUnit(unit_type).GetSingularName().data());
+                            AILOG_LOG(log, "adding {}", AiLog_GetUnitName(unit_type));
 
                             unit = new (std::nothrow) UnitInfo(unit_type, m_team, UnitInfo::NO_ID);
 
@@ -506,7 +506,7 @@ bool TaskKillUnit::SabotageTarget(UnitInfo* unit) {
         if (Task_IsAdjacent(*spotted_unit, unit->grid_x, unit->grid_y)) {
             if (unit->shots > 0) {
                 AILOG(log, "Kill {}: {} next to the target.",
-                      ResourceManager_GetUnit(target_type).GetSingularName().data(),
+                      AiLog_GetUnitName(target_type),
                       ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data());
 
                 if (spotted_unit->IsVisible() && spotted_unit->GetVisibleUnit()->AreTherePins()) {
@@ -536,7 +536,7 @@ bool TaskKillUnit::SabotageTarget(UnitInfo* unit) {
                                                   CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE)) {
                     if (projected_damage < unit->hits) {
                         AILOG(log, "Kill {}: move {} next to the target at [{},{}].",
-                              ResourceManager_GetUnit(target_type).GetSingularName().data(),
+                              AiLog_GetUnitName(target_type),
                               ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(), site.x + 1,
                               site.y + 1);
 

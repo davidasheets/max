@@ -367,7 +367,7 @@ void TaskCreateBuilding::BeginBuilding() {
 }
 
 void TaskCreateBuilding::Abort() {
-    AILOG(log, "Create {} at [{},{}] aborted.", ResourceManager_GetUnit(unit_type).GetSingularName().data(), site.x + 1,
+    AILOG(log, "Create {} at [{},{}] aborted.", AiLog_GetUnitName(unit_type), site.x + 1,
           site.y + 1);
 
     SmartPointer<Task> create_building(this);
@@ -402,7 +402,7 @@ void TaskCreateBuilding::Abort() {
 }
 
 void TaskCreateBuilding::Finish() {
-    AILOG(log, "Create {} at [{},{}] finished.", ResourceManager_GetUnit(unit_type).GetSingularName().data(),
+    AILOG(log, "Create {} at [{},{}] finished.", AiLog_GetUnitName(unit_type),
           site.x + 1, site.y + 1);
 
     // prevent early destruction of object
@@ -681,7 +681,7 @@ bool TaskCreateBuilding::IsWantedByParent() {
 
 void TaskCreateBuilding::AddUnit(UnitInfo& unit) {
     if (unit_type != INVALID_ID) {
-        AILOG(log, "Build {} at [{},{}]: Add {}", ResourceManager_GetUnit(unit_type).GetSingularName().data(),
+        AILOG(log, "Build {} at [{},{}]: Add {}", AiLog_GetUnitName(unit_type),
               site.x + 1, site.y + 1, ResourceManager_GetUnit(unit.GetUnitType()).GetSingularName().data());
 
         if (unit.GetUnitType() == unit_type && unit.grid_x == site.x && unit.grid_y == site.y &&
@@ -790,7 +790,7 @@ void TaskCreateBuilding::EndTurn() {
         switch (op_state) {
             case CREATE_BUILDING_STATE_EVALUTING_SITE: {
                 AILOG(log, "Task Create {} at [{},{}]: evaluating site",
-                      ResourceManager_GetUnit(unit_type).GetSingularName().data(), site.x + 1, site.y + 1);
+                      AiLog_GetUnitName(unit_type), site.x + 1, site.y + 1);
 
                 FindBuildSite();
             } break;
@@ -798,7 +798,7 @@ void TaskCreateBuilding::EndTurn() {
             case CREATE_BUILDING_STATE_SITE_BLOCKED: {
                 if (IsProcessingNeeded() && move_blocked_turn != GameManager_TurnCounter) {
                     AILOG(log, "Task Create {} at [{},{}]: site blocked",
-                          ResourceManager_GetUnit(unit_type).GetSingularName().data(), site.x + 1, site.y + 1);
+                          AiLog_GetUnitName(unit_type), site.x + 1, site.y + 1);
 
                     SetProcessingNeeded(false);
 
@@ -1019,7 +1019,7 @@ bool TaskCreateBuilding::Execute(UnitInfo& unit) {
 void TaskCreateBuilding::RemoveSelf() { Abort(); }
 
 void TaskCreateBuilding::RemoveUnit(UnitInfo& unit) {
-    AILOG(log, "Create {} at [{},{}]: remove {}.", ResourceManager_GetUnit(unit_type).GetSingularName().data(),
+    AILOG(log, "Create {} at [{},{}]: remove {}.", AiLog_GetUnitName(unit_type),
           site.x + 1, site.y + 1, ResourceManager_GetUnit(unit.GetUnitType()).GetSingularName().data());
 
     if (builder == unit) {
@@ -1095,7 +1095,7 @@ void TaskCreateBuilding::Activate() {
 
 void TaskCreateBuilding::FindBuildSite() {
     AILOG(log, "Task Create Building: Choose new site for {}.",
-          ResourceManager_GetUnit(unit_type).GetSingularName().data());
+          AiLog_GetUnitName(unit_type));
 
     /* a site search builds and scans maps of the whole planet: in autoplay it uses up a good part of the think budget
      * of the tick, as it uses up the time of the tick in a normal game (a clear zone task that kept finding new sites
@@ -1116,7 +1116,7 @@ void TaskCreateBuilding::FindBuildSite() {
                     site = new_site;
 
                     AILOG_LOG(log, "New site for {} is [{}, {}].",
-                              ResourceManager_GetUnit(unit_type).GetSingularName().data(), site.x + 1, site.y + 1);
+                              AiLog_GetUnitName(unit_type), site.x + 1, site.y + 1);
 
                     SDL_assert(site.x > 0 && site.y > 0);
 
@@ -1285,7 +1285,7 @@ void TaskCreateBuilding::MoveFinishedCallback(Task* task, UnitInfo* unit, char r
 
     } else if (result == TASKMOVE_RESULT_BLOCKED && search_task->unit_type != INVALID_ID) {
         AILOG(log, "Create {} at [{},{}]: no path to the site, waiting for the next turn.",
-              ResourceManager_GetUnit(search_task->unit_type).GetSingularName().data(), search_task->site.x + 1,
+              AiLog_GetUnitName(search_task->unit_type), search_task->site.x + 1,
               search_task->site.y + 1);
 
         search_task->op_state = CREATE_BUILDING_STATE_SITE_BLOCKED;

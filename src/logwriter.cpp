@@ -21,8 +21,6 @@
 
 #include "logwriter.hpp"
 
-#if !defined(NDEBUG)
-
 #include <SDL3/SDL.h>
 
 #include <algorithm>
@@ -173,5 +171,3 @@ void LogWriter::WriteBatches() {
         m_file.flush();
     }
 }
-
-#endif /* !defined(NDEBUG) */

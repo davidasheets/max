@@ -46,6 +46,7 @@
 #include "aieconomy.hpp"
 #include "ailoadout.hpp"
 #include "aiopening.hpp"
+#include "ailog.hpp"
 #include "aiplayer.hpp"
 #include "airescout.hpp"
 #include "airesearch.hpp"
@@ -944,6 +945,12 @@ void Autoplay_LoadConfig(const std::string& path) {
     config.player_load = data.value("player_load", false);
     config.record = data.value("record", std::string());
     config.record_saves = data.value("record_saves", false);
+
+    /* the AI log of the whole test game in one file */
+    if (const std::string ai_log = data.value("ai_log", std::string()); !ai_log.empty()) {
+        AiLog_Open(ai_log);
+        AiLog_SetEntryLimit(0);
+    }
     config.stop_turn = config.turns;
 
     if (data.contains("duel")) {

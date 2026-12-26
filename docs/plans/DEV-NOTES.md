@@ -146,7 +146,7 @@ The container starts empty. Everything needed is on David's PC (the session is l
   End Turn button at (425,12); Files (40,12); Preferences (120,12) -> More... (532,423) -> Rules... (345,350).
   Escape with nothing selected opens "OK to exit game?" (Cancel at 367,329) - a click that lands on OK quits.
 - **Test command reference (complete list; keep it complete):** every command typed on the map in a debug build
-  (`src/debugcommands.cpp`, list `commands` and `DebugCommands_Help`), plus `[AUTOHIS]` (all builds). A new command goes
+  (`src/debugcommands.cpp`, list `commands` and `DebugCommands_Help`), plus `[AUTOHIS]` and `[AILOG ...]` (all builds). A new command goes
   into this table, the `[HELP]` text and the Test commands line of changes.md in the same commit. Notes per item follow
   below.
 
@@ -179,7 +179,7 @@ The container starts empty. Everything needed is on David's PC (the session is l
   | `[OSC]` / `[OSC CLEAR]` | units that came back to a square they had left in the same turn (this and the last turn), per unit with the count and the last way round; every unit is watched, no trace needed | 287 |
   | `[TARGETS]` / `[TARGETS id]` | an armed unit's view of targets: computer units as `AiAttack_SelectTargetToAttack` / `AiAttack_CanAttack` see the spotted units (firing square, distance² against range², valid, can attack, the pick); player units the enemies they see near their range | 288 |
   | `[PATH id x y]` | to x,y (1-based): the square can be entered, reachable as the auto units search (ignoring danger and keeping out of it), the cheapest way past units and over terrain only (steps, cost in quarters, turns), units blocking the terrain way, squares in known enemy fire | 289 |
-  | `[AILOG]` / `[AILOG ON/OFF]` / `[AILOG LIMIT n]` / `[AILOG UNIT id]` / `[AILOG FIND text]` / `[AILOG ALL]` | the AI log at run time: status, on/off, entry limit (0 keeps everything in one file), only entries whose text contains the unit's display name or the text, all entries again | 290 |
+  | `[AILOG]` / `[AILOG ON/OFF]` / `[AILOG LIMIT n]` / `[AILOG UNIT id]` / `[AILOG FIND text]` / `[AILOG ALL]` | (all builds, `AiLog_ProcessCommand`) the AI log at run time: status, on/off, entry limit (0 keeps everything in one file), only entries whose text contains the unit's display name or the text, all entries again. The arguments of `AILOG` are only evaluated while the log is on, so they must not change anything (a stored answer counts too); after new entries play a few test games with `"ai_log": true` and compare the metrics with the same games without it. Name unit types that may be missing with `AiLog_GetUnitName` | 290, 365 |
   | `[DUMP]` | writes `units.csv` (one row per unit: id, type, team, square, order, state, task chain, hits, ammo, shots, speed, cargo, auto modes, claim, enemy, parent, name) to the preferences folder; every bug report has one too | 291 |
   | `[KILL id]` | any unit of any team self-destructs | 292 |
   | `[SPEED id n]` | movement points of any unit | 292 |

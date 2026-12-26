@@ -441,7 +441,7 @@ void TaskMove::AttemptTransport() {
 }
 
 void TaskMove::AttemptTransportType(ResourceID unit_type) {
-    AILOG(log, "Attempt {}.", ResourceManager_GetUnit(unit_type).GetSingularName().data());
+    AILOG(log, "Attempt {}.", AiLog_GetUnitName(unit_type));
 
     PathRequest* request =
         new (std::nothrow) TaskPathRequest(&*passenger, AccessModifier_NoModifiers, destination_waypoint);
@@ -1067,7 +1067,6 @@ void TaskMove::TranscribeTransportPath(Point site, GroundPath* path) {
             }
 
         } else {
-#if !defined(NDEBUG)
             if (AiLog_IsEnabled()) {
                 Point cell = site;
                 int32_t blocked_after_drop_off = 0;
@@ -1095,7 +1094,6 @@ void TaskMove::TranscribeTransportPath(Point site, GroundPath* path) {
                           transport_waypoint.x + 1, transport_waypoint.y + 1, cell.x + 1, cell.y + 1,
                           blocked_after_drop_off);
             }
-#endif /* !defined(NDEBUG) */
 
             if (!path_result) {
                 AiPlayer_Teams[m_team].AddTransportOrder(new (std::nothrow)

@@ -158,10 +158,10 @@ const std::vector<DebugCommands_Rule>& DebugCommands_Rules() {
 void DebugCommands_Help() {
     DebugCommands_Message(
         "Test commands: [POS (x y)] [GOTO x y] [SELECT id] [LOG (id)] [WHY (id)] [TARGETS (id)] [PATH id x y] "
-        "[DANGER (x y (id))] [CLAIMS (ON/OFF)] [LANES (ON/OFF)] [TRACE id/OFF] [OSC] [DUMP] [AILOG ...] "
+        "[DANGER (x y (id))] [CLAIMS (ON/OFF)] [LANES (ON/OFF)] [TRACE id/OFF] [OSC] [DUMP] "
         "[DEBRIS n] [DEBRISL n] [UNIT TYPE team] [MAKE TYPE] [CARGO n] [HITS n] [AMMO id n] [SPEED id n] [KILL id] "
         "[REVEAL] [SAVE n] [RULE name 0/1] [RULES] [ENDTURN (n)] [SURVEY x y r] [MARKS] [FILLCOMPLEX] [CENTER id] "
-        "[SERIES dx dy n] [BUGREPORT] [RESEARCH] [AUTOSURVEY]; [AUTOHIS] in all builds");
+        "[SERIES dx dy n] [BUGREPORT] [RESEARCH] [AUTOSURVEY]; [AUTOHIS] [AILOG ...] in all builds");
 }
 
 void DebugCommands_Pos(const Point* given = nullptr) {
@@ -546,7 +546,7 @@ bool DebugCommands_Process(const std::string& text) {
         "CARGO",  "HITS",      "RULE",     "RULES",  "ENDTURN", "SURVEY",    "MARKS",   "FILLCOMPLEX",
         "CENTER", "BUGREPORT", "RESEARCH", "SERIES", "MAKE",    "AUTOSURVEY", "AMMO",
         "WHY",    "TARGETS",   "PATH",     "DANGER", "CLAIMS",  "LANES",      "TRACE",   "OSC",
-        "DUMP",   "AILOG",     "SPEED",    "KILL",   "REVEAL",  "SAVE"};
+        "DUMP",   "SPEED",     "KILL",     "REVEAL", "SAVE"};
 
     if (std::find(commands.begin(), commands.end(), command) == commands.end()) {
         /* the cheat codes and anything else */

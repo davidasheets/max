@@ -21,8 +21,6 @@
 
 #include "attack_census.hpp"
 
-#if !defined(NDEBUG)
-
 #include <format>
 #include <map>
 #include <string>
@@ -119,8 +117,14 @@ void AttackCensus_Log(uint16_t team) {
     AttackCensus_TeamCounters[team] = {};
 }
 
-void AttackCensus_CountAssault(uint16_t team) { ++AttackCensus_TeamCounters[team].assaults; }
+void AttackCensus_CountAssault(uint16_t team) {
+    if (AiLog_IsEnabled()) {
+        ++AttackCensus_TeamCounters[team].assaults;
+    }
+}
 
-void AttackCensus_CountKillTaskEnd(uint16_t team) { ++AttackCensus_TeamCounters[team].kill_task_ends; }
-
-#endif /* !defined(NDEBUG) */
+void AttackCensus_CountKillTaskEnd(uint16_t team) {
+    if (AiLog_IsEnabled()) {
+        ++AttackCensus_TeamCounters[team].kill_task_ends;
+    }
+}

@@ -22,11 +22,9 @@
 #ifndef ATTACK_CENSUS_HPP
 #define ATTACK_CENSUS_HPP
 
-/* Attack census of debug builds, written into the AI log at each turn start of a computer team: what its armed mobile
- * units do and what its attacks hold. Release builds compile every hook to nothing.
+/* Attack census, written into the AI log at each turn start of a computer team: what its armed mobile
+ * units do and what its attacks hold. Does nothing while the log is off.
  */
-
-#if !defined(NDEBUG)
 
 #include <cstdint>
 
@@ -37,13 +35,5 @@ void AttackCensus_CountKillTaskEnd(uint16_t team);
 #define ATTACK_CENSUS_LOG(team) AttackCensus_Log(team)
 #define ATTACK_CENSUS_COUNT_ASSAULT(team) AttackCensus_CountAssault(team)
 #define ATTACK_CENSUS_COUNT_KILL_TASK_END(team) AttackCensus_CountKillTaskEnd(team)
-
-#else
-
-#define ATTACK_CENSUS_LOG(team)
-#define ATTACK_CENSUS_COUNT_ASSAULT(team)
-#define ATTACK_CENSUS_COUNT_KILL_TASK_END(team)
-
-#endif /* !defined(NDEBUG) */
 
 #endif /* ATTACK_CENSUS_HPP */

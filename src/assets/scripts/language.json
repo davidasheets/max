@@ -17064,6 +17064,38 @@
 			"it-IT": "Da lontano, simboli: quadrato = edificio, croce = torretta, rombo = armato, anello = costruttore, freccia = aereo, numero = unità vicine.",
 			"es-ES": "De lejos, símbolos: cuadrado = edificio, cruz = torreta, rombo = armado, anillo = constructor, flecha = avión, número = unidades juntas.",
 			"ru-RU": "Издали символы: квадрат = здание, крест = турель, ромб = с оружием, кольцо = строитель, стрелка = самолёт, число = юниты рядом."
+		},
+		"df89": {
+			"en-US": "The AI log is not available in network games.",
+			"fr-FR": "Le journal de l'IA n'est pas disponible dans les parties en réseau.",
+			"de-DE": "Das KI-Protokoll ist in Netzwerkspielen nicht verfügbar.",
+			"it-IT": "Il registro dell'IA non è disponibile nelle partite in rete.",
+			"es-ES": "El registro de la IA no está disponible en las partidas en red.",
+			"ru-RU": "Журнал ИИ недоступен в сетевых играх."
+		},
+		"df8d": {
+			"en-US": "No unit with id %d.",
+			"fr-FR": "Aucune unité avec l'identifiant %d.",
+			"de-DE": "Keine Einheit mit der Nummer %d.",
+			"it-IT": "Nessuna unità con id %d.",
+			"es-ES": "No hay ninguna unidad con id %d.",
+			"ru-RU": "Нет юнита с номером %d."
+		},
+		"df8e": {
+			"en-US": "AI log on: %s\nEntries per file (0 = no limit): %d. Filter: %s",
+			"fr-FR": "Journal de l'IA activé : %s\nEntrées par fichier (0 = sans limite) : %d. Filtre : %s",
+			"de-DE": "KI-Protokoll an: %s\nEinträge je Datei (0 = ohne Grenze): %d. Filter: %s",
+			"it-IT": "Registro dell'IA attivo: %s\nVoci per file (0 = nessun limite): %d. Filtro: %s",
+			"es-ES": "Registro de la IA activado: %s\nEntradas por archivo (0 = sin límite): %d. Filtro: %s",
+			"ru-RU": "Журнал ИИ включён: %s\nЗаписей в файле (0 = без ограничения): %d. Фильтр: %s"
+		},
+		"df8f": {
+			"en-US": "AI log off. [AILOG ON] starts it.",
+			"fr-FR": "Journal de l'IA désactivé. [AILOG ON] l'active.",
+			"de-DE": "KI-Protokoll aus. [AILOG ON] startet es.",
+			"it-IT": "Registro dell'IA disattivato. [AILOG ON] lo attiva.",
+			"es-ES": "Registro de la IA desactivado. [AILOG ON] lo activa.",
+			"ru-RU": "Журнал ИИ выключен. [AILOG ON] включает его."
 		}
 	}
 }

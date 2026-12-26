@@ -3886,14 +3886,12 @@ void GameManager_GameSetup(int32_t game_state) {
 /* Marks a new or loaded game in the AI log and starts its order log game and its game record.
  */
 void GameManager_LogGameStart() {
-#if !defined(NDEBUG)
     if (const World* world = ResourceManager_GetActiveWorld()) {
         const ResourceID res_id = world->GetResourceId();
         AILOG(log, "Game start on world {}, {}x{} map.",
               (res_id < RESOURCE_E) ? ResourceManager_GetResourceID(res_id) : "custom", world->GetMapSize().x,
               world->GetMapSize().y);
     }
-#endif /* !defined(NDEBUG) */
 
     ORDER_LOG_GAME_START();
 
@@ -8992,8 +8990,9 @@ bool GameManager_ProcessTextInput(int32_t key) {
                 case GNW_KB_KEY_RETURN: {
                     MessageManager_ClearMessageBox();
 
-                    /* the display of the attack history is no cheat and no test command: in all builds and games */
+                    /* the attack history display and the AI log are no cheats and no test commands: in all builds */
                     if (!AutoHistory_ProcessCommand(GameManager_TextInput.GetCStr()) &&
+                        !AiLog_ProcessCommand(GameManager_TextInput.GetCStr()) &&
                         !DebugCommands_Process(GameManager_TextInput.GetCStr())) {
                         GameManager_ProcessCheatCodes();
                     }

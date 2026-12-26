@@ -5871,8 +5871,7 @@ bool UnitsManager_AssessAttacks() {
             }
         }
 
-#if !defined(NDEBUG)
-        {
+        if (AiLog_IsEnabled()) {
             static uint32_t previous_state = UINT32_MAX;
 
             uint32_t current_state = (are_attacks_delayed ? 1u : 0u) | (eliminated_team_pending ? 2u : 0u) |
@@ -5899,7 +5898,6 @@ bool UnitsManager_AssessAttacks() {
                 }
             }
         }
-#endif /* !defined(NDEBUG) */
 
         if (are_attacks_delayed) {
             if (UnitsManager_TeamInfo[UnitsManager_DelayedReactionsTeam].team_type == TEAM_TYPE_REMOTE) {

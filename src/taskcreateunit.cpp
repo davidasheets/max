@@ -145,7 +145,7 @@ void TaskCreateUnit::BeginTurn() {
 }
 
 void TaskCreateUnit::EndTurn() {
-    AILOG(log, "Create {}: End Turn.", ResourceManager_GetUnit(unit_type).GetSingularName().data());
+    AILOG(log, "Create {}: End Turn.", AiLog_GetUnitName(unit_type));
 
     if (op_state == CREATE_UNIT_STATE_INITIALIZING) {
         const auto builder_type = Builder_GetBuilderType(m_team, unit_type);
@@ -228,7 +228,7 @@ bool TaskCreateUnit::ReleaseStoredUnit() {
 
     if (!stored_unit->GetTask() || stored_unit->GetTask()->GetType() != TaskType_TaskActivate) {
         AILOG(log, "Create {}: {} is still inside the {}, bringing it out first.",
-              ResourceManager_GetUnit(unit_type).GetSingularName().data(),
+              AiLog_GetUnitName(unit_type),
               ResourceManager_GetUnit(stored_unit->GetUnitType()).GetSingularName().data(),
               ResourceManager_GetUnit(builder->GetUnitType()).GetSingularName().data());
 
@@ -420,7 +420,7 @@ bool TaskCreateUnit::IsUnitStillNeeded() {
 
             } else {
                 AILOG(log, "Create {}: aborting, no longer needed.",
-                      ResourceManager_GetUnit(unit_type).GetSingularName().data());
+                      AiLog_GetUnitName(unit_type));
 
                 if (op_state == CREATE_UNIT_STATE_BUILDING && builder) {
                     UnitsManager_SetNewOrder(&*builder, ORDER_HALT_BUILDING, ORDER_STATE_BUILD_CANCEL);

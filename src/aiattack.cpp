@@ -547,7 +547,7 @@ bool AiAttack_FindAttackSupport(const SpottedUnit& target, SmartList<UnitInfo>* 
                             AILOG(log, "Support by {} id {} at [{},{}] on {} id {} at [{},{}] was not ordered.",
                                   ResourceManager_GetUnit((*it).GetUnitType()).GetSingularName().data(), (*it).GetId(),
                                   (*it).grid_x + 1, (*it).grid_y + 1,
-                                  ResourceManager_GetUnit(target_type).GetSingularName().data(), target.GetUnitId(),
+                                  AiLog_GetUnitName(target_type), target.GetUnitId(),
                                   target.GetLastPositionX() + 1, target.GetLastPositionY() + 1);
                         }
                     }
@@ -871,7 +871,7 @@ bool AiAttack_EvaluateAttack(UnitInfo* unit, bool mode) {
                                 AILOG(log, "Attack by {} id {} at [{},{}] waits, {} id {} at [{},{}] has {} pins.",
                                       ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(),
                                       unit->GetId(), unit->grid_x + 1, unit->grid_y + 1,
-                                      ResourceManager_GetUnit(target_type).GetSingularName().data(),
+                                      AiLog_GetUnitName(target_type),
                                       spotted_unit->GetUnitId(), spotted_unit->GetLastPositionX() + 1,
                                       spotted_unit->GetLastPositionY() + 1, spotted_unit->GetVisibleUnit()->pin_count);
 
@@ -909,7 +909,7 @@ bool AiAttack_EvaluateAttack(UnitInfo* unit, bool mode) {
                                                   "waits for support.",
                                                   ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(),
                                                   unit->GetId(), unit->grid_x + 1, unit->grid_y + 1,
-                                                  ResourceManager_GetUnit(target_type).GetSingularName().data(),
+                                                  AiLog_GetUnitName(target_type),
                                                   spotted_unit->GetUnitId(), spotted_unit->GetLastPositionX() + 1,
                                                   spotted_unit->GetLastPositionY() + 1);
 
@@ -943,7 +943,7 @@ bool AiAttack_EvaluateAttack(UnitInfo* unit, bool mode) {
                                           "range {}, target {} sight.",
                                           ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(),
                                           unit->GetId(), unit->grid_x + 1, unit->grid_y + 1,
-                                          ResourceManager_GetUnit(target_type).GetSingularName().data(),
+                                          AiLog_GetUnitName(target_type),
                                           spotted_unit->GetUnitId(), spotted_unit->GetLastPositionX() + 1,
                                           spotted_unit->GetLastPositionY() + 1,
                                           unit->GetBaseValues()->GetAttribute(ATTRIB_RANGE),
@@ -1143,6 +1143,13 @@ bool AiAttack_EvaluateAssault(UnitInfo* unit, Task* task,
                                     }
 
                                     if (!is_profitable) {
+                                        AILOG(log, "{} at [{},{}] leaves {} at [{},{}] alone: fire {} there, hits {}.",
+                                              ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(),
+                                              unit->grid_x + 1, unit->grid_y + 1,
+                                              AiLog_GetUnitName(target_type),
+                                              spotted_unit->GetLastPosition().x + 1,
+                                              spotted_unit->GetLastPosition().y + 1, projected_damage, unit->hits);
+
                                         AiAttack_SetAttackTargetCooldown(*spotted_unit);
 
                                         result = Task_RetreatIfNecessary(task, unit, Ai_DetermineCautionLevel(unit));

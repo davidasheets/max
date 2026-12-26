@@ -185,13 +185,13 @@ public:
     /* Sums the attack times rounds of the armed enemies that cover the current target.
      */
     int32_t GetDefendersFire();
+    int32_t CountDefendersFire(SpottedUnit& target) const;
 
     bool IsCurrentTarget(const TaskKillUnit* task) const;
     TaskKillUnit* GetFinisherTask() const;
 
-#if !defined(NDEBUG)
+    /* the line of this attack in the attack census of the AI log, changes nothing in the attack */
     std::string GetCensus();
-#endif /* !defined(NDEBUG) */
 };
 
 #endif /* TASKATTACK_HPP */

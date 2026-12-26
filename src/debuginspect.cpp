@@ -217,62 +217,6 @@ void DebugInspect_Dump() {
     }
 }
 
-/* [AILOG ...] (item 290) */
-void DebugInspect_AiLog(const std::vector<std::string>& tokens) {
-    const std::string mode = tokens.size() > 1 ? tokens[1] : "";
-    int32_t value = 0;
-
-    if (mode == "ON") {
-        AiLog_Open();
-
-    } else if (mode == "OFF") {
-        AiLog_Close();
-
-    } else if (mode == "LIMIT" && tokens.size() > 2 && DebugInspect_ParseInt(tokens[2], value)) {
-        AiLog_SetEntryLimit(value);
-
-    } else if (mode == "UNIT" && tokens.size() > 2 && DebugInspect_ParseInt(tokens[2], value)) {
-        UnitInfo* const unit = DebugInspect_FindUnit(value);
-
-        if (!unit) {
-            DebugInspect_Show(std::format("No unit with id {}.", value));
-
-            return;
-        }
-
-        /* the log names units by their display name, many entries also by "id N" */
-        char name[64] = {};
-
-        unit->GetDisplayName(name, sizeof(name));
-
-        AiLog_SetTextFilter(name);
-
-    } else if (mode == "FIND" && tokens.size() > 2) {
-        std::string text;
-
-        for (size_t i = 2; i < tokens.size(); ++i) {
-            text += (i > 2 ? " " : "") + tokens[i];
-        }
-
-        AiLog_SetTextFilter(text);
-
-    } else if (mode == "ALL") {
-        AiLog_SetTextFilter("");
-
-    } else if (!mode.empty()) {
-        DebugInspect_Show("[AILOG] / [AILOG ON|OFF] / [AILOG LIMIT n] (0 no limit) / [AILOG UNIT id] / [AILOG FIND text] / "
-                          "[AILOG ALL]");
-
-        return;
-    }
-
-    const std::string filter = AiLog_GetTextFilter();
-
-    DebugInspect_Show(std::format("AI log {}, entry limit {}, filter {}.", AiLog_IsEnabled() ? "on" : "off",
-                                  AiLog_GetEntryLimit() ? std::to_string(AiLog_GetEntryLimit()) : "none",
-                                  filter.empty() ? "none" : "\"" + filter + "\""));
-}
-
 /* [WHY id] (item 284) */
 void DebugInspect_Why(UnitInfo* unit) {
     std::vector<std::string> lines;
@@ -844,9 +788,6 @@ bool DebugInspect_Process(const std::vector<std::string>& tokens) {
 
     if (command == "DUMP") {
         DebugInspect_Dump();
-
-    } else if (command == "AILOG") {
-        DebugInspect_AiLog(tokens);
 
     } else if (command == "WHY") {
         if (UnitInfo* const unit = DebugInspect_UnitArg(tokens, 1, "[WHY id]")) {

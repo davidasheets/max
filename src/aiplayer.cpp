@@ -2263,7 +2263,6 @@ void AiPlayer::UpdateBaseCircles() {
 
     ++base_circles_version;
 
-#if !defined(NDEBUG)
     AILOG(log, "Base circles of team {}: own {}, enemy {}.", player_team, own_bases.size(), enemy_bases.size());
 
     for (const auto& circle : own_bases) {
@@ -2275,7 +2274,6 @@ void AiPlayer::UpdateBaseCircles() {
         AILOG_LOG(log, "Enemy base of team {} at [{},{}], radius {}, units {}, value {}.", circle.team,
                   circle.center.x + 1, circle.center.y + 1, circle.radius, circle.units, circle.value);
     }
-#endif /* !defined(NDEBUG) */
 }
 
 void AiPlayer::AddMilitaryUnit(UnitInfo* unit) {

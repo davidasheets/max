@@ -127,7 +127,7 @@ UnitInfo* TaskObtainUnits::FindUnit(ResourceID unit_type, bool mode) {
         list = &UnitsManager_MobileLandSeaUnits;
     }
 
-    AILOG(log, "Obtain Unit: Find {} ", ResourceManager_GetUnit(unit_type).GetSingularName().data());
+    AILOG(log, "Obtain Unit: Find {} ", AiLog_GetUnitName(unit_type));
 
     for (auto unit = list->Begin(), unit_end = list->End(); unit != unit_end; ++unit) {
         if ((*unit).GetUnitType() == unit_type) {
@@ -360,7 +360,7 @@ void TaskObtainUnits::RequestUnits(ResourceID unit_type, uint16_t team, int32_t 
     auto& tasks = TaskManager.GetTaskList();
 
     AILOG(log, "Task: Request {}, team {}, amount {}, requester {}, root {}.",
-          ResourceManager_GetUnit(unit_type).GetSingularName().data(), team, requested_amount,
+          AiLog_GetUnitName(unit_type), team, requested_amount,
           m_parent ? Task_GetName(m_parent.Get()) : std::string_view("none"),
           m_parent ? Task_GetName(Task_GetRoot(m_parent.Get())) : std::string_view("none"));
 

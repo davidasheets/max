@@ -265,7 +265,7 @@ bool Task_ShouldReserveShot(UnitInfo* unit, Point site) {
 
                                 } else {
                                     AILOG_LOG(log, "{} at [{},{}] outranges us.",
-                                              ResourceManager_GetUnit(spotted_unit_type).GetSingularName().data(),
+                                              AiLog_GetUnitName(spotted_unit_type),
                                               (*it).GetLastPositionX(), (*it).GetLastPositionY());
 
                                     return false;

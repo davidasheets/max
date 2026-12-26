@@ -301,7 +301,6 @@ void TaskAttackReserve::UpdateRallies() {
             }
         }
 
-#if !defined(NDEBUG)
         AILOG(log, "Rally points of team {}: {}, reserve value {}.", m_team, rallies.size(), reserve_value);
 
         for (const auto& rally : rallies) {
@@ -311,7 +310,6 @@ void TaskAttackReserve::UpdateRallies() {
                       rally.enemy_team, rally.enemy.x + 1, rally.enemy.y + 1, rally.home.x + 1, rally.home.y + 1,
                       rally.ideal.x + 1, rally.ideal.y + 1, rally.share, rally.held);
         }
-#endif /* !defined(NDEBUG) */
     }
 }
 
@@ -773,8 +771,7 @@ void TaskAttackReserve::FinishWeakTeams() {
         }
     }
 
-#if !defined(NDEBUG)
-    for (uint16_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN; ++team) {
+    for (uint16_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_ALIEN && AiLog_IsEnabled(); ++team) {
         const TaskAttackReserveEnemy& enemy = enemies[team];
 
         if (player.IsEnemyTeam(team) && (enemy.defenses > 0 || enemy.has_attack || enemy.has_buildings)) {
@@ -783,7 +780,6 @@ void TaskAttackReserve::FinishWeakTeams() {
                   enemy.released_value);
         }
     }
-#endif /* !defined(NDEBUG) */
 }
 
 void TaskAttackReserve::ChildComplete(Task* task) {}

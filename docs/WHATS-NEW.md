@@ -112,6 +112,7 @@ In network games everyone plays by the host's rules.
 
 - Autosave keeps backups (Autosaves screen); saves asked for during computer turns wait for a calm moment; loading
   repairs damage left by older versions; F12 writes a bug report with a screenshot, the save and the logs.
+  `[AILOG ON]`, typed on the map, writes down what the computer players decide and why.
 - **Game records.** Every game writes what each team did and saw per turn to a file, with a save every 10 turns, to look
   at your own play after the game (`docs/game-record.md`); Record the game in the Rules dialog switches it for each
   game. The Records button of the Load screen lists the games with map, result and team numbers, and deletes records.

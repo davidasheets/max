@@ -227,7 +227,6 @@ std::string TaskAttack::WriteStatusLog() const {
     }
 }
 
-#if !defined(NDEBUG)
 std::string TaskAttack::GetCensus() {
     static const char* const state_names[] = {"init",      "wait",   "gather",      "advance",
                                               "transport", "search", "bold_search", "attack"};
@@ -237,6 +236,7 @@ std::string TaskAttack::GetCensus() {
     int32_t escort_value = 0;
     int32_t projected_damage = 0;
     int32_t required_damage = 0;
+    int32_t target_fire = 0;
     std::string target_name("none");
 
     for (auto it = secondary_targets.Begin(), it_end = secondary_targets.End(); it != it_end; ++it) {
@@ -258,6 +258,8 @@ std::string TaskAttack::GetCensus() {
         SpottedUnit* const target = kill_unit_task->GetSpottedUnit();
         const Point position = target->GetLastPosition();
 
+        /* not GetDefendersFire, whose stored answer of the turn would change what the attack decides later */
+        target_fire = CountDefendersFire(*target);
         target_name = std::format("{} of team {} at [{},{}]",
                                   ResourceManager_GetUnit(target->GetUnitType()).GetSingularName().data(),
                                   target->GetUnitTeam(), position.x + 1, position.y + 1);
@@ -268,9 +270,8 @@ std::string TaskAttack::GetCensus() {
         "projected={} required={} fire={} recon={} target={}",
         GetPriority(), op_state <= ATTACK_STATE_ATTACK ? state_names[op_state] : "unknown", primary_targets.GetCount(),
         secondary_targets.GetCount(), unit_count, unit_value, escorts.size(), escort_value, projected_damage,
-        required_damage, GetDefendersFire(), recon_unit ? "yes" : "no", target_name);
+        required_damage, target_fire, recon_unit ? "yes" : "no", target_name);
 }
-#endif /* !defined(NDEBUG) */
 
 Rect* TaskAttack::GetBounds(Rect* bounds) {
     if (kill_unit_task) {
@@ -837,6 +838,10 @@ bool TaskAttack::MoveCombatUnit(Task* task, UnitInfo* unit) {
     }
 
     if (Task_RetreatFromDanger(task, unit, caution_level)) {
+        AILOG_LOG(log, "{} at [{},{}] retreats from danger.",
+                  ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(), unit->grid_x + 1,
+                  unit->grid_y + 1);
+
         result = true;
 
     } else if (secondary_targets.GetCount() == 0) {
@@ -2000,6 +2005,9 @@ bool TaskAttack::MoveUnit(Task* task, UnitInfo* unit, Point site, int32_t cautio
                     unit->attack_site = target_position;
 
                     if (unit->grid_x == target_position.x && unit->grid_y == target_position.y) {
+                        AILOG_LOG(log, "No square nearer to [{},{}] is safe enough, {} stays.", site.x + 1, site.y + 1,
+                                  leader == unit ? "the leader" : "the unit");
+
                         if (leader == unit) {
                             if (op_state == ATTACK_STATE_NORMAL_SEARCH) {
                                 op_state = ATTACK_STATE_BOLD_SEARCH;
@@ -3140,29 +3148,34 @@ int32_t TaskAttack::GetDefendersFire() {
     }
 
     if (target != fire_target || fire_turn != GameManager_TurnCounter) {
-        const Point position = target->GetLastPosition();
-
         fire_target = target;
         fire_turn = GameManager_TurnCounter;
-        defenders_fire = 0;
+        defenders_fire = CountDefendersFire(*target);
+    }
 
-        // the armed enemies covering the target fire at the attackers on their way in, each counts once
-        for (auto it = AiPlayer_Teams[m_team].GetSpottedUnits().Begin(),
-                  it_end = AiPlayer_Teams[m_team].GetSpottedUnits().End();
-             it != it_end; ++it) {
-            if (it->Get() != target && (*it).GetHits() > 0 && (*it).GetAmmo() > 0 &&
-                AiPlayer_Teams[m_team].IsEnemyTeam((*it).GetUnitTeam())) {
-                const int32_t range = (*it).GetAttackRange();
+    return defenders_fire;
+}
 
-                if (range > 0 && Access_GetSquaredDistance((*it).GetLastPosition(), position) <= range * range) {
-                    defenders_fire +=
-                        (*it).GetValues()->GetAttribute(ATTRIB_ATTACK) * (*it).GetValues()->GetAttribute(ATTRIB_ROUNDS);
-                }
+int32_t TaskAttack::CountDefendersFire(SpottedUnit& target) const {
+    const Point position = target.GetLastPosition();
+    int32_t result = 0;
+
+    // the armed enemies covering the target fire at the attackers on their way in, each counts once
+    for (auto it = AiPlayer_Teams[m_team].GetSpottedUnits().Begin(),
+              it_end = AiPlayer_Teams[m_team].GetSpottedUnits().End();
+         it != it_end; ++it) {
+        if (it->Get() != &target && (*it).GetHits() > 0 && (*it).GetAmmo() > 0 &&
+            AiPlayer_Teams[m_team].IsEnemyTeam((*it).GetUnitTeam())) {
+            const int32_t range = (*it).GetAttackRange();
+
+            if (range > 0 && Access_GetSquaredDistance((*it).GetLastPosition(), position) <= range * range) {
+                result +=
+                    (*it).GetValues()->GetAttribute(ATTRIB_ATTACK) * (*it).GetValues()->GetAttribute(ATTRIB_ROUNDS);
             }
         }
     }
 
-    return defenders_fire;
+    return result;
 }
 
 bool TaskAttack::IsCurrentTarget(const TaskKillUnit* task) const { return kill_unit_task.Get() == task; }

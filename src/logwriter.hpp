@@ -22,11 +22,9 @@
 #ifndef LOGWRITER_HPP
 #define LOGWRITER_HPP
 
-/* Log files of debug builds. One writer thread does all file access in batches, so the game threads only append text
- * and never wait for the disk. Release builds do not have it.
+/* The files of the AI log and of the logs of debug builds. One writer thread does all file access in batches, so the
+ * game threads only append text and never wait for the disk.
  */
-
-#if !defined(NDEBUG)
 
 #include <filesystem>
 #include <fstream>
@@ -76,7 +74,5 @@ public:
      */
     void WriteBatches();
 };
-
-#endif /* !defined(NDEBUG) */
 
 #endif /* LOGWRITER_HPP */

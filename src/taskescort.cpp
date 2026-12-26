@@ -274,7 +274,7 @@ void TaskEscort::ManageEscort(bool is_release_allowed) {
                     }
 
                     AILOG(log, "Escort: request {} for {} id {}.",
-                          ResourceManager_GetUnit(unit_type).GetSingularName().data(),
+                          AiLog_GetUnitName(unit_type),
                           ResourceManager_GetUnit(target->GetUnitType()).GetSingularName().data(), target->GetId());
 
                     SmartPointer<TaskObtainUnits> obtain_unit_task(

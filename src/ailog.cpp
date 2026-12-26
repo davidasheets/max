@@ -21,21 +21,24 @@
 
 #include "ailog.hpp"
 
-#if !defined(NDEBUG)
-
 #include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cctype>
+#include <charconv>
 #include <cstdarg>
 #include <deque>
 #include <map>
 #include <mutex>
+#include <sstream>
 
 #include "game_manager.hpp"
 #include "logwriter.hpp"
+#include "message_manager.hpp"
 #include "order_log.hpp"
+#include "remote.hpp"
 #include "settings.hpp"
+#include "units_manager.hpp"
 
 std::atomic<bool> AiLog::AiLog_Enabled{false};
 SDL_Mutex* AiLog::AiLog_Mutex = nullptr;
@@ -57,7 +60,16 @@ static std::string AiLog_Lower(std::string text) {
 }
 
 static uint32_t AiLog_Tick;
+static int32_t AiLog_Turn;
 static LogWriter AiLog_Writer;
+
+static uint32_t AiLog_GetTick() noexcept {
+#if defined(NDEBUG)
+    return 0;
+#else
+    return OrderLog_GetTick();
+#endif /* defined(NDEBUG) */
+}
 
 void AiLog::AiLog_InitMutex() {
     /* Worker threads log too, and an unsynchronized lazy create lets two of them build one
@@ -92,12 +104,17 @@ bool AiLog::ShouldFilter() const noexcept {
 }
 
 void AiLog::WriteLog(std::string_view message) {
-    /* the order log tick in progress matches the entries with the records of order_log.txt */
-    const uint32_t tick = OrderLog_GetTick();
+    /* the order log tick in progress matches the entries with the records of order_log.txt, release builds have none */
+    const uint32_t tick = AiLog_GetTick();
     std::string text;
 
+    if (GameManager_TurnCounter != AiLog_Turn) {
+        AiLog_Turn = GameManager_TurnCounter;
+        text = std::format("\n# turn {}", AiLog_Turn);
+    }
+
     if (tick != AiLog_Tick) {
-        text = std::format("\n# tick {}", tick);
+        text += std::format("\n# tick {}", tick);
         AiLog_Tick = tick;
     }
 
@@ -122,10 +139,10 @@ void AiLog::Emit(const std::string& message) {
         WriteLog(message);
     }
 
-    if (AiLog_CaptureUnit >= 0) {
+    if (IsCaptured()) {
         auto& entries = AiLog_Captured[static_cast<uint16_t>(AiLog_CaptureUnit)];
 
-        const uint32_t tick = OrderLog_GetTick();
+        const uint32_t tick = AiLog_GetTick();
 
         entries.push_back(tick ? std::format("turn {} tick {}: {}", GameManager_TurnCounter, tick, message)
                                : std::format("turn {}: {}", GameManager_TurnCounter, message));
@@ -136,6 +153,7 @@ void AiLog::Emit(const std::string& message) {
     }
 }
 
+#if !defined(NDEBUG)
 AiLogCapture::AiLogCapture(uint16_t unit_id) : m_previous(AiLog::AiLog_CaptureUnit) {
     AiLog::AiLog_CaptureUnit = unit_id;
 }
@@ -160,6 +178,7 @@ void AiLog_ClearCaptured() {
 
     AiLog_Captured.clear();
 }
+#endif /* !defined(NDEBUG) */
 
 void AiLog_SetEntryLimit(int32_t limit) {
     AiLog::AiLog_InitMutex();
@@ -181,7 +200,7 @@ void AiLog_SetTextFilter(const std::string& text) {
 
 std::string AiLog_GetTextFilter() { return AiLog::AiLog_TextFilter; }
 
-AiLog::~AiLog() {
+void AiLog::EndSection() {
     AiLog_InitMutex();
 
     ResourceManager_MutexLock lock(AiLog_Mutex);
@@ -205,21 +224,25 @@ AiLog::~AiLog() {
             AiLog_Writer.Roll();
             AiLog_EntryCount = 0;
             AiLog_Tick = 0;
+            AiLog_Turn = 0;
         }
     }
 }
 
-void AiLog_Open() {
+void AiLog_Open(const std::filesystem::path& path) {
     AiLog::AiLog_InitMutex();
 
     ResourceManager_MutexLock lock(AiLog::AiLog_Mutex);
 
     if (!AiLog::AiLog_Enabled.load()) {
-        AiLog_Writer.Open((ResourceManager_FilePathGamePref / "ai_log.txt").lexically_normal(),
-                          (ResourceManager_FilePathGamePref / "ai_log.prev.txt").lexically_normal(), false);
+        const std::filesystem::path log_path =
+            (path.empty() ? ResourceManager_FilePathGamePref / "ai_log.txt" : path).lexically_normal();
+
+        AiLog_Writer.Open(log_path, log_path.parent_path() / (log_path.stem().string() + ".prev.txt"), false);
 
         AiLog::AiLog_EntryCount = 0;
         AiLog_Tick = 0;
+        AiLog_Turn = 0;
         AiLog::AiLog_EntryLimit = ResourceManager_GetSettings()->GetNumericValue("ai_log_entry_limit");
 
         /* the filter is matched against the source file and function of each log section */
@@ -258,4 +281,111 @@ void AiLog_Close() {
 
 [[nodiscard]] bool AiLog_IsEnabled() noexcept { return AiLog::AiLog_Enabled.load(std::memory_order_relaxed); }
 
-#endif /* !defined(NDEBUG) */
+const char* AiLog_GetUnitName(ResourceID unit_type) {
+    return unit_type < UNIT_END ? ResourceManager_GetUnit(unit_type).GetSingularName().data() : "nothing";
+}
+
+static UnitInfo* AiLog_FindUnit(int32_t id) {
+    for (auto* list : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits, &UnitsManager_StationaryUnits}) {
+        for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+            if ((*it).GetId() == static_cast<uint32_t>(id)) {
+                return it->Get();
+            }
+        }
+    }
+
+    return nullptr;
+}
+
+static void AiLog_ShowMessage(const char* text) {
+    SDL_Log("%s", text);
+
+    MessageManager_DrawMessage(text, MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
+}
+
+bool AiLog_ProcessCommand(const std::string& text) {
+    if (text.size() < 2 || text.front() != '[' || text.back() != ']') {
+        return false;
+    }
+
+    std::istringstream stream(text.substr(1, text.size() - 2));
+    std::string command;
+    std::string mode;
+    std::string argument;
+
+    stream >> command >> mode >> std::ws;
+    std::getline(stream, argument);
+
+    if (AiLog_Lower(command) != "ailog") {
+        return false;
+    }
+
+    char message[400];
+
+    if (Remote_IsNetworkGame) {
+        AiLog_ShowMessage(_(df89));
+
+        return true;
+    }
+
+    mode = AiLog_Lower(mode);
+
+    const char* const digits_end = argument.data() + argument.size();
+    int32_t value = 0;
+    const auto parsed = std::from_chars(argument.data(), digits_end, value);
+    const bool has_value = parsed.ec == std::errc() && parsed.ptr == digits_end && value >= 0;
+
+    if (mode == "on") {
+        AiLog_Open();
+
+    } else if (mode == "off") {
+        AiLog_Close();
+
+    } else if (mode == "limit" && has_value) {
+        AiLog_SetEntryLimit(value);
+
+    } else if (mode == "unit" && has_value) {
+        UnitInfo* const unit = AiLog_FindUnit(value);
+
+        if (!unit) {
+            SDL_snprintf(message, sizeof(message), _(df8d), static_cast<int>(value));
+            AiLog_ShowMessage(message);
+
+            return true;
+        }
+
+        /* the log names units by their display name, many entries also by "id N" */
+        char name[300] = {};
+
+        unit->GetDisplayName(name, sizeof(name));
+
+        AiLog_SetTextFilter(name);
+
+    } else if (mode == "find" && !argument.empty()) {
+        AiLog_SetTextFilter(argument);
+
+    } else if (mode == "all") {
+        AiLog_SetTextFilter("");
+
+    } else if (!mode.empty()) {
+        AiLog_ShowMessage(
+            "[AILOG] / [AILOG ON|OFF] / [AILOG LIMIT n] / [AILOG UNIT id] / [AILOG FIND text] / [AILOG ALL]");
+
+        return true;
+    }
+
+    if (AiLog_IsEnabled()) {
+        const std::string path = (ResourceManager_FilePathGamePref / "ai_log.txt").lexically_normal().string();
+        const std::string filter = AiLog_GetTextFilter();
+
+        SDL_snprintf(message, sizeof(message), _(df8e), path.c_str(), static_cast<int>(AiLog_GetEntryLimit()),
+                     filter.empty() ? "-" : filter.c_str());
+
+    } else {
+        SDL_snprintf(message, sizeof(message), "%s", _(df8f));
+    }
+
+    AiLog_ShowMessage(message);
+
+    return true;
+}

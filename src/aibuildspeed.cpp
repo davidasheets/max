@@ -371,7 +371,7 @@ int32_t AiBuildSpeed_Choose(UnitInfo* builder, ResourceID unit_type, int32_t ori
 
     AILOG(log, "Build speed: team {}, mode {}, {} builds {} at x{} ({}).", builder->team + 1, mode_name,
           ResourceManager_GetUnit(builder->GetUnitType()).GetSingularName().data(),
-          ResourceManager_GetUnit(unit_type).GetSingularName().data(), decision.rate, decision.reason);
+          AiLog_GetUnitName(unit_type), decision.rate, decision.reason);
 
     return decision.rate;
 }

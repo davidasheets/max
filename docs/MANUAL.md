@@ -2344,6 +2344,28 @@ After a crash, the next start of the game asks once at the main menu whether to 
 files; Yes makes a numbered folder like the key does, with the crash file and the logs, and shows where it is. The
 question can be switched off (Crash report prompt, `crash_report_prompt`, Displays, Warnings, on by default).
 
+### AI log
+
+The AI log writes down what the computer players decide and why: their tasks, their attacks (state, target, damage they
+have and need), which tasks hold their units, and the units that leave a target alone. It is in every build and off at
+every start of the game. Type on the map, the way the cheat codes are typed (upper or lower case):
+
+| Command | What it does |
+|---|---|
+| `[AILOG ON]` | starts the log; a message shows the file |
+| `[AILOG OFF]` | stops it |
+| `[AILOG]` | shows whether it is on, with its limit and filter |
+| `[AILOG FIND text]` | writes only entries that contain the text |
+| `[AILOG UNIT id]` | writes only entries that name this unit |
+| `[AILOG ALL]` | writes all entries again |
+| `[AILOG LIMIT n]` | entries per file, 65535 at first; 0 keeps everything in one file |
+
+The file is `ai_log.txt` in the game folder (the folder of `settings.json`), with a line for each new turn. When it is full
+or the log starts again, the old file becomes `ai_log.prev.txt` and an older one of that name goes. The log stays on until
+you switch it off or leave the game program, also when you load another game. It does not change how the computer players
+play, and while it is off it costs no time that can be measured. Bug reports take both files along. It tells what your
+opponents plan, so it cannot be used in network games.
+
 ### Bug report viewer
 
 The Reports button at the top right of the Load screen (main menu Load Game, and the Files menu in a game; not in
