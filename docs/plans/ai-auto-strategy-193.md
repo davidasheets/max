@@ -169,3 +169,49 @@ weights rarely change the strategy that is drawn. On rich resources it is `+0.04
 `-0.029 ± 0.012`. The strategy scores of Plan 8 that the weights rest on also repeat only moderately (correlation 0.49
 between its two seeds). `smart_strategy` stays 0; value 3 stays in the code as a test switch. Poor resources and the
 elimination weights were not tested.
+
+## Item 363 (2026-12-25): Apex rarely, the Creeper in long games for points
+
+Two changes behind the test switch `auto_picks` (a sum, default 0 = Auto as in AI version 59):
+
+| Value | Change | Why |
+|---:|---|---|
+| 1 | Apex has weight 1 instead of 5 in elimination games on continents of at least 128x128 | All seats of Test Plan 35, part a: Apex 0.64 +- 0.07 of an average team (standard 0.81, rich 0.47, most assets in 4% of its rich games), alive 71%. Missiles 1.14, Combined arms 1.04, Fast attack 1.03, Vanguard 0.90, Creeper 1.21 |
+| 2 | The Creeper is one of the picks with a turn limit of 200 or more or a score limit of 400 or more, weight 10 on large continents, 7 on islands and mixed maps, not on small continents | It races for points since AI version 59 (`ai-points-race.md`) |
+
+One Creeper (AI version 59) against three Autos in games for points, 48 games each, 1.00 = average team, even wins = 25%:
+
+| Limit | Points | Wins | Assets | Alive |
+|---|---:|---:|---:|---:|
+| 150 turns | 0.98 +- 0.11 | 33% | 1.07 | 81% |
+| 200 turns | 1.13 +- 0.13 | 41% | 1.20 | 83% |
+| score 200 | 0.98 +- 0.14 | 33% | 1.03 | 87% |
+| score 400 | 1.05 +- 0.17 | 31% | 1.09 | 85% |
+
+By kind of map, all four together: large continents 1.25 points and 56% wins, islands 1.04 and 34%, mixed 1.00 and 21%, small continents 0.94 and 31%
+with only 70% alive.
+
+Checked with 312 short games: Apex is drawn in 1 of 64 seats instead of 7, the Creeper in 32 of 128 seats of long games for points and in none of the 56 in
+short games or on a small continent. With the switch off 12 of 12 games are identical.
+
+### Test Plan 36
+
+`tools/aitest/run_plan.sh tools/aitest/specs/plan36`
+
+768 games, AI version 59, 200 turns, new seeds (1087 to 1094):
+
+| Part | Games | Question |
+|---|---:|---|
+| a | 384 | Elimination on large continents: Auto with `auto_picks` 1, Auto as it is, and a team that always plays Apex, same seat against three Autos |
+| b | 192 | Turn limit 200, four large continents, six island and two mixed maps: a team that always plays the Creeper and Auto, same seat |
+| c | 192 | Score limit 400: the same |
+
+Auto draws the changed strategy only in one seat of four to nine, so the gain of Auto itself is hard to see (item 295 failed on that). The teams that
+always play the strategy show it in every seat.
+
+Rules, set beforehand. Same seat, the four seats of a map and seed count as one:
+
+1. **Apex becomes rare** when the team that always plays Apex is behind Auto in rel with `z` below -2, and Auto with `auto_picks` 1 is not worse than
+   Auto (`z` above -2 in rel and in alive).
+2. **Auto may pick the Creeper in long games for points** when it is not behind Auto in its share of the points (`z` above -2), is not behind in alive
+   (`z` above -2), and wins more games. Read for b and c apart: a limit that fails is left out. A kind of map with `z` below -2 in points is left out too.

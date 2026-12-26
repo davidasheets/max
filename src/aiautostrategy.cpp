@@ -181,25 +181,58 @@ uint16_t AiAutoStrategy_GetWeight(AiMapKind kind, int32_t strategy, bool map_all
     return 0;
 }
 
+/* a map of this many squares is large */
+static constexpr int32_t AiAutoStrategy_LargeMap{128 * 128};
+
+uint16_t AiAutoStrategy_GetApexWeight(uint16_t weight, AiMapKind kind, int32_t map_squares, int32_t victory_type) {
+    /* Test Plan 35, elimination on continents of 144x144: Apex ends with 0.64 of the assets of an average team (0.47 with
+     * rich resources), every other strategy of Auto with 0.90 or more
+     */
+    if (victory_type == VICTORY_TYPE_ELIMINATION && kind == AI_MAP_KIND_CONTINENT &&
+        map_squares >= AiAutoStrategy_LargeMap) {
+        return std::min<uint16_t>(weight, 1);
+    }
+
+    return weight;
+}
+
 uint16_t AiAutoStrategy_GetCreeperWeight(AiMapKind kind, int32_t map_squares, int32_t victory_type) {
     /* one Creeper against three Auto teams, assets with 1.00 as an average team (docs/plans/ai-range.md): elimination
      * on continents of 144x144 1.39, of 112x112 0.91 with fewer survivors, on islands 1.28, on mixed maps 1.20; in
      * games for points only 0.42 of an even share of the points
      */
-    static constexpr int32_t LARGE_MAP{128 * 128};
-
     if (victory_type != VICTORY_TYPE_ELIMINATION) {
         return 0;
     }
 
     switch (kind) {
         case AI_MAP_KIND_CONTINENT:
-            return map_squares >= LARGE_MAP ? 15 : 0;
+            return map_squares >= AiAutoStrategy_LargeMap ? 15 : 0;
         case AI_MAP_KIND_MIXED:
             return 12;
         default:
             return 10;
     }
+}
+
+uint16_t AiAutoStrategy_GetCreeperPointsWeight(AiMapKind kind, int32_t map_squares, int32_t victory_type,
+                                               int32_t victory_limit) {
+    /* one Creeper against three Auto teams (docs/plans/ai-points-race.md): 1.13 of an even share of the points in 200
+     * turns, 0.98 in 150, 0.6 in 100; with a score limit 1.05 at 400, 0.98 at 200. On small continents it is no better
+     * than Auto and dies more often.
+     */
+    const bool is_long = (victory_type == VICTORY_TYPE_DURATION && victory_limit >= 200) ||
+                         (victory_type == VICTORY_TYPE_SCORE && victory_limit >= 400);
+
+    if (!is_long) {
+        return 0;
+    }
+
+    if (kind == AI_MAP_KIND_CONTINENT) {
+        return map_squares >= AiAutoStrategy_LargeMap ? 10 : 0;
+    }
+
+    return 7;
 }
 
 static int32_t AiAutoStrategy_ContinentWeight(int32_t raw, int32_t strategy) {

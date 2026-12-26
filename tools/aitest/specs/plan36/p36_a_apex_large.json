@@ -1,0 +1,84 @@
+{
+  "name": "p36_a_apex_large",
+  "_note": "Elimination on large continents: Auto that rarely picks Apex (auto_picks 1), Auto as it is, and a team that always plays Apex, each in the same seat against three Autos",
+  "turns": 200,
+  "maps": [
+    "ELIM144_GREEN_1.WRL",
+    "ELIM144_GREEN_2.WRL",
+    "ELIM144_DESERT_1.WRL",
+    "ELIM144_DESERT_2.WRL",
+    "ELIM144_CRATER_1.WRL",
+    "ELIM144_CRATER_2.WRL",
+    "ELIM144_SNOW_1.WRL",
+    "ELIM144_SNOW_2.WRL"
+  ],
+  "teams": 4,
+  "layout": "versus_first",
+  "variants": {
+    "std_150": {
+      "raw_resource": 1,
+      "fuel_resource": 1,
+      "gold_resource": 1,
+      "start_gold": 150,
+      "seeds": [
+        1087
+      ]
+    },
+    "std_250": {
+      "raw_resource": 1,
+      "fuel_resource": 1,
+      "gold_resource": 1,
+      "start_gold": 250,
+      "seeds": [
+        1088
+      ]
+    },
+    "rich_150": {
+      "raw_resource": 2,
+      "fuel_resource": 2,
+      "gold_resource": 2,
+      "start_gold": 150,
+      "seeds": [
+        1089
+      ]
+    },
+    "rich_250": {
+      "raw_resource": 2,
+      "fuel_resource": 2,
+      "gold_resource": 2,
+      "start_gold": 250,
+      "seeds": [
+        1090
+      ]
+    }
+  },
+  "game": {
+    "opponent": "expert",
+    "alien_derelicts": 0,
+    "play_mode": "simultaneous",
+    "victory_type": "elimination",
+    "victory_limit": 400,
+    "timeout": 3600
+  },
+  "reference": "Auto",
+  "arms": {
+    "Others": {
+      "economy": "Balanced"
+    },
+    "Auto": {
+      "economy": "Balanced"
+    },
+    "LessApex": {
+      "economy": "Balanced",
+      "switches": {
+        "auto_picks": 1
+      }
+    },
+    "Apex": {
+      "profile": "apex",
+      "switches": {
+        "counter_build": 1
+      }
+    }
+  }
+}

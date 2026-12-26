@@ -63,6 +63,24 @@ uint16_t AiAutoStrategy_GetWeight(AiMapKind kind, int32_t strategy, bool map_all
  */
 uint16_t AiAutoStrategy_GetCreeperWeight(AiMapKind kind, int32_t map_squares, int32_t victory_type);
 
+/* two changes of what Auto picks that wait for Test Plan 36 (item 363), a sum of these (test switch "auto_picks") */
+enum AiAutoPicks : int32_t {
+    AI_AUTO_PICKS_NONE = 0,
+    /* Apex only rarely in elimination games on continents of at least 128x128 squares */
+    AI_AUTO_PICKS_LESS_APEX = 1,
+    /* the Creeper in long games for points too */
+    AI_AUTO_PICKS_CREEPER_FOR_POINTS = 2,
+};
+
+/* the weight of Apex with AI_AUTO_PICKS_LESS_APEX, \p weight is the one of AiAutoStrategy_GetWeight() */
+uint16_t AiAutoStrategy_GetApexWeight(uint16_t weight, AiMapKind kind, int32_t map_squares, int32_t victory_type);
+
+/* the weight of the Creeper in games for points with AI_AUTO_PICKS_CREEPER_FOR_POINTS: 0 when \p victory_limit makes the
+ * game too short for it, on continents under 128x128 and in elimination games (AiAutoStrategy_GetCreeperWeight())
+ */
+uint16_t AiAutoStrategy_GetCreeperPointsWeight(AiMapKind kind, int32_t map_squares, int32_t victory_type,
+                                               int32_t victory_limit);
+
 struct AiAutoStrategyContext {
     int32_t raw_resource{1};  /* 0 poor, 1 standard, 2 rich */
     int32_t start_gold{150};  /* 150 normal, 250 too much */

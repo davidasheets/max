@@ -141,6 +141,34 @@ TEST(AiAutoStrategy, CreeperOnlyInEliminationAndNotOnSmallContinents) {
     EXPECT_GT(AiAutoStrategy_GetCreeperWeight(AI_MAP_KIND_ISLANDS, small_map, VICTORY_TYPE_ELIMINATION), 0);
 }
 
+TEST(AiAutoStrategy, ApexIsRareOnlyInEliminationOnLargeContinents) {
+    constexpr int32_t small_map{112 * 112};
+    constexpr int32_t large_map{144 * 144};
+
+    EXPECT_EQ(AiAutoStrategy_GetApexWeight(5, AI_MAP_KIND_CONTINENT, large_map, VICTORY_TYPE_ELIMINATION), 1);
+    EXPECT_EQ(AiAutoStrategy_GetApexWeight(0, AI_MAP_KIND_CONTINENT, large_map, VICTORY_TYPE_ELIMINATION), 0);
+    EXPECT_EQ(AiAutoStrategy_GetApexWeight(5, AI_MAP_KIND_CONTINENT, small_map, VICTORY_TYPE_ELIMINATION), 5);
+    EXPECT_EQ(AiAutoStrategy_GetApexWeight(5, AI_MAP_KIND_CONTINENT, large_map, VICTORY_TYPE_DURATION), 5);
+    EXPECT_EQ(AiAutoStrategy_GetApexWeight(5, AI_MAP_KIND_ISLANDS, large_map, VICTORY_TYPE_ELIMINATION), 5);
+    EXPECT_EQ(AiAutoStrategy_GetApexWeight(6, AI_MAP_KIND_MIXED, large_map, VICTORY_TYPE_ELIMINATION), 6);
+}
+
+TEST(AiAutoStrategy, CreeperForPointsOnlyInLongGames) {
+    constexpr int32_t small_map{112 * 112};
+    constexpr int32_t large_map{144 * 144};
+
+    for (const AiMapKind kind : {AI_MAP_KIND_CONTINENT, AI_MAP_KIND_MIXED, AI_MAP_KIND_ISLANDS}) {
+        EXPECT_GT(AiAutoStrategy_GetCreeperPointsWeight(kind, large_map, VICTORY_TYPE_DURATION, 200), 0);
+        EXPECT_EQ(AiAutoStrategy_GetCreeperPointsWeight(kind, large_map, VICTORY_TYPE_DURATION, 199), 0);
+        EXPECT_GT(AiAutoStrategy_GetCreeperPointsWeight(kind, large_map, VICTORY_TYPE_SCORE, 400), 0);
+        EXPECT_EQ(AiAutoStrategy_GetCreeperPointsWeight(kind, large_map, VICTORY_TYPE_SCORE, 200), 0);
+        EXPECT_EQ(AiAutoStrategy_GetCreeperPointsWeight(kind, large_map, VICTORY_TYPE_ELIMINATION, 400), 0);
+    }
+
+    EXPECT_EQ(AiAutoStrategy_GetCreeperPointsWeight(AI_MAP_KIND_CONTINENT, small_map, VICTORY_TYPE_DURATION, 400), 0);
+    EXPECT_GT(AiAutoStrategy_GetCreeperPointsWeight(AI_MAP_KIND_ISLANDS, small_map, VICTORY_TYPE_DURATION, 400), 0);
+}
+
 TEST(AiAutoStrategy, RichnessShiftsContinentFavorites) {
     const AiAutoStrategyContext poor{0, 150, VICTORY_TYPE_DURATION};
     const AiAutoStrategyContext std_ctx{1, 150, VICTORY_TYPE_DURATION};

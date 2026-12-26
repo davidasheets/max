@@ -169,6 +169,8 @@ enum AutoplaySwitch : int32_t {
      * and Creeper), 0 = no (default for the others)
      */
     AUTOPLAY_SWITCH_POINTS_RACE,
+    /* item 363: changes of what Auto picks, a sum of AiAutoPicks (aiautostrategy.hpp), 0 = none (default) */
+    AUTOPLAY_SWITCH_AUTO_PICKS,
     AUTOPLAY_SWITCH_COUNT
 };
 

@@ -4638,9 +4638,23 @@ bool AiPlayer::SelectStrategy() {
                                                                                AiCommander_IsEvolvedStrategy(i));
             }
 
+            const int32_t map_squares = ResourceManager_MapSize.x * ResourceManager_MapSize.y;
+            const int32_t auto_picks = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_AUTO_PICKS, AI_AUTO_PICKS_NONE);
+
             if (smart_strategy != 4) {
-                strategy_scores[AI_STRATEGY_CREEPER] = AiAutoStrategy_GetCreeperWeight(
-                    map_kind, ResourceManager_MapSize.x * ResourceManager_MapSize.y, ini_setting_victory_type);
+                strategy_scores[AI_STRATEGY_CREEPER] =
+                    AiAutoStrategy_GetCreeperWeight(map_kind, map_squares, ini_setting_victory_type);
+
+                if ((auto_picks & AI_AUTO_PICKS_CREEPER_FOR_POINTS) &&
+                    ini_setting_victory_type != VICTORY_TYPE_ELIMINATION) {
+                    strategy_scores[AI_STRATEGY_CREEPER] = AiAutoStrategy_GetCreeperPointsWeight(
+                        map_kind, map_squares, ini_setting_victory_type, ini_setting_victory_limit);
+                }
+            }
+
+            if (auto_picks & AI_AUTO_PICKS_LESS_APEX) {
+                strategy_scores[AI_STRATEGY_APEX] = AiAutoStrategy_GetApexWeight(
+                    strategy_scores[AI_STRATEGY_APEX], map_kind, map_squares, ini_setting_victory_type);
             }
 
             map_kind_weights = true;
