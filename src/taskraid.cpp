@@ -26,6 +26,7 @@
 #include <vector>
 
 #include "access.hpp"
+#include "accessmap.hpp"
 #include "aiattack.hpp"
 #include "aiexchange.hpp"
 #include "aifortress.hpp"
@@ -36,6 +37,7 @@
 #include "resource_manager.hpp"
 #include "task_manager.hpp"
 #include "taskattack.hpp"
+#include "taskcreate.hpp"
 #include "taskkillunit.hpp"
 #include "taskmove.hpp"
 #include "tasktransport.hpp"
@@ -61,6 +63,16 @@ static constexpr uint32_t TaskRaid_StrikeUnits{14};
 static constexpr float TaskRaid_StrikeExchange{0.5f};
 /* a raid does not go farther than this */
 static constexpr int32_t TaskRaid_RaidDistance{36};
+static constexpr uint32_t TaskRaid_BatteryMinUnits{2};
+static constexpr uint32_t TaskRaid_BatteryUnits{4};
+static constexpr int32_t TaskRaid_BatteryDistance{48};
+/* the longest way of a unit of a battery, 64 squares of plain land (see AiWayMap) */
+static constexpr int32_t TaskRaid_BatteryWay{64 * 8};
+static constexpr int32_t TaskRaid_UnseenShare{4};
+/* the spotter waits this much farther from the target than the launchers can fire */
+static constexpr int32_t TaskRaid_SpotterDistance{18};
+/* a battery leaves a target it did not hit within this many turns */
+static constexpr int32_t TaskRaid_BatteryTurns{16};
 
 struct AiFortressTeam {
     /* the turn the team first knew of a tower or builder, by unit id; those of the first turn count as old */
@@ -92,13 +104,124 @@ static bool AiFortress_IsArmed(const UnitInfo& unit) {
            unit.GetBaseValues()->GetAttribute(ATTRIB_ROUNDS) > 0;
 }
 
+static bool AiFortress_IsSpotter(ResourceID unit_type) {
+    return unit_type == SCOUT || unit_type == SCANNER || unit_type == AWAC;
+}
+
+static uint16_t TaskRaid_GetBasePriority(TaskRaidKind kind) {
+    switch (kind) {
+        case TASK_RAID_CREEP: {
+            return TASK_PRIORITY_STRIKE;
+        }
+
+        case TASK_RAID_BATTERY: {
+            return TASK_PRIORITY_BATTERY;
+        }
+
+        default: {
+            return TASK_PRIORITY_RAID;
+        }
+    }
+}
+
+static int32_t TaskRaid_GetTurns(TaskRaidKind kind) {
+    switch (kind) {
+        case TASK_RAID_CREEP: {
+            return TaskRaid_StrikeTurns;
+        }
+
+        case TASK_RAID_BATTERY: {
+            return TaskRaid_BatteryTurns;
+        }
+
+        default: {
+            return TaskRaid_RaidTurns;
+        }
+    }
+}
+
+/* the ways of the unit over squares that no known tower covers */
+static AiWayMap AiFortress_GetSafeWays(UnitInfo* unit) {
+    const AiFortressTeam& state = AiFortress_Teams[unit->team];
+    const AiCoverMap& cover = (unit->flags & MOBILE_AIR_UNIT) ? state.air_cover : state.ground_cover;
+    AccessMap access_map(ResourceManager_GetActiveWorld());
+    const int32_t width = ResourceManager_MapSize.x;
+    const int32_t height = ResourceManager_MapSize.y;
+    std::vector<uint8_t> costs(static_cast<size_t>(width) * height);
+    AiWayMap result;
+
+    access_map.Init(unit, 0x02, CAUTION_LEVEL_NONE);
+
+    for (int32_t x = 0; x < width; ++x) {
+        for (int32_t y = 0; y < height; ++y) {
+            costs[x * height + y] = cover.GetCover(x, y) == 0 ? access_map(x, y) & 0x1F : 0;
+        }
+    }
+
+    result.Search(costs, width, height, unit->grid_x, unit->grid_y, TaskRaid_BatteryWay);
+
+    return result;
+}
+
+/* The damage a unit of a battery has to fear on the square until its next turn. It fires from farther away than the
+ * enemy sees: where no enemy sees the square now, only a quarter of the fire that could reach it counts.
+ */
+static int32_t AiFortress_GetFearedDamage(UnitInfo* unit, int32_t x, int32_t y) {
+    AiPlayer& player = AiPlayer_Teams[unit->team];
+    int16_t** const damage_map = player.GetDamagePotentialMap(unit, CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE);
+    const int32_t damage = damage_map ? damage_map[x][y] : 0;
+
+    return damage > 0 && !player.IsInEnemySight(unit, Point(x, y)) ? damage / TaskRaid_UnseenShare : damage;
+}
+
+/* the best square within \p range of the position for the unit, false when there is none */
+static bool AiFortress_FindSafeSite(UnitInfo* unit, const AiWayMap& ways, Point position, int32_t range, Point& site) {
+    int32_t best = -1;
+    int32_t squares = 0;
+    int32_t least_damage = INT32_MAX;
+
+    for (int32_t x = position.x - range; x <= position.x + range; ++x) {
+        for (int32_t y = position.y - range; y <= position.y + range; ++y) {
+            const int32_t length = ways.GetLength(x, y);
+
+            if (length < 0 || Access_GetSquaredDistance(Point(x, y), position) > range * range) {
+                continue;
+            }
+
+            const int32_t damage = AiFortress_GetFearedDamage(unit, x, y);
+            const int32_t score = AiBattery_GetSiteScore(length, damage, unit->hits);
+
+            ++squares;
+            least_damage = std::min(least_damage, damage);
+
+            if (score >= 0 && (best < 0 || score < best)) {
+                best = score;
+                site = Point(x, y);
+            }
+        }
+    }
+
+    if (best < 0) {
+        AILOG(log, "Battery: {} {} at [{},{}], hits {}: {} squares to fire at [{},{}], least damage {}, cover {}.",
+              ResourceManager_GetUnit(unit->GetUnitType()).GetSingularName().data(), unit->GetId(), unit->grid_x + 1,
+              unit->grid_y + 1, unit->hits, squares, position.x + 1, position.y + 1, least_damage,
+              AiFortress_Teams[unit->team].ground_cover.GetCover(unit->grid_x, unit->grid_y));
+    }
+
+    return best >= 0;
+}
+
+static UnitInfo* AiFortress_FindBatterySpotter(uint16_t team, Point position);
+static SpottedUnit* AiFortress_FindBatteryTarget(uint16_t team, const std::vector<UnitInfo*>& launchers,
+                                                 std::vector<UnitInfo*>& group);
+
 TaskRaid::TaskRaid(uint16_t team, SpottedUnit* target_, TaskRaidKind kind_, bool avoid_towers_)
-    : Task(team, nullptr, kind_ == TASK_RAID_CREEP ? TASK_PRIORITY_STRIKE : TASK_PRIORITY_RAID),
+    : Task(team, nullptr, TaskRaid_GetBasePriority(kind_)),
       target(target_),
       last_action_turn(GameManager_TurnCounter),
-      end_turn(GameManager_TurnCounter + (kind_ == TASK_RAID_CREEP ? TaskRaid_StrikeTurns : TaskRaid_RaidTurns)),
+      end_turn(GameManager_TurnCounter + TaskRaid_GetTurns(kind_)),
       kind(kind_),
-      is_gathered(kind_ == TASK_RAID_CREEP),
+      is_gathered(kind_ != TASK_RAID_BUILDING),
       avoid_towers(avoid_towers_) {}
 
 TaskRaid::~TaskRaid() {}
@@ -109,7 +232,9 @@ int32_t TaskRaid::GetCautionLevel(UnitInfo& unit) {
     return unit.ammo > 0 ? CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE : CAUTION_LEVEL_AVOID_ALL_DAMAGE;
 }
 
-std::string TaskRaid::WriteStatusLog() const { return kind == TASK_RAID_CREEP ? "Strike a creeping tower" : "Raid"; }
+std::string TaskRaid::WriteStatusLog() const {
+    return kind == TASK_RAID_CREEP ? "Strike a creeping tower" : kind == TASK_RAID_BATTERY ? "Battery" : "Raid";
+}
 
 Rect* TaskRaid::GetBounds(Rect* bounds) {
     const Point position = target->GetLastPosition();
@@ -156,19 +281,83 @@ void TaskRaid::AddUnit(UnitInfo& unit) {
     unit.AddTask(this);
 }
 
-void TaskRaid::RemoveUnit(UnitInfo& unit) { units.Remove(unit); }
+void TaskRaid::RemoveUnit(UnitInfo& unit) {
+    if (kind == TASK_RAID_BATTERY && unit.hits <= 0 && unit.GetUnitType() == MISSLLCH) {
+        Autoplay_RecordFortress(m_team, AUTOPLAY_FORTRESS_BATTERY_LOST);
+    }
+
+    units.Remove(unit);
+}
+
+bool TaskRaid::HasSpotter() const {
+    for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
+        if ((*it).hits > 0 && AiFortress_IsSpotter((*it).GetUnitType())) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+bool TaskRaid::TakeNextTarget() {
+    std::vector<UnitInfo*> launchers;
+    std::vector<UnitInfo*> group;
+
+    for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
+        if ((*it).hits > 0 && (*it).ammo > 0 && (*it).GetUnitType() == MISSLLCH) {
+            launchers.push_back(it->Get());
+        }
+    }
+
+    SpottedUnit* const next = AiFortress_FindBatteryTarget(m_team, launchers, group);
+
+    if (!next) {
+        return false;
+    }
+
+    AILOG(log, "Battery of team {}: next target {} at [{},{}].", m_team,
+          ResourceManager_GetUnit(next->GetUnitType()).GetSingularName().data(), next->GetLastPositionX() + 1,
+          next->GetLastPositionY() + 1);
+
+    target = next;
+    has_hit = false;
+    last_action_turn = GameManager_TurnCounter;
+    end_turn = GameManager_TurnCounter + TaskRaid_BatteryTurns;
+    start_sites.clear();
+
+    for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
+        if ((*it).IsReadyForOrders(this)) {
+            Task_RemindMoveFinished(it->Get());
+        }
+    }
+
+    return true;
+}
 
 void TaskRaid::Finish() {
     if (is_finished) {
         return;
     }
 
-    is_finished = true;
+    const bool is_won = has_hit && target->GetHits() <= 0;
 
-    if (has_hit && target->GetHits() <= 0) {
+    if (is_won && kind != TASK_RAID_BATTERY) {
         Autoplay_RecordFortress(m_team,
                                 kind == TASK_RAID_CREEP ? AUTOPLAY_FORTRESS_STRIKE_WON : AUTOPLAY_FORTRESS_RAID_WON);
+    }
 
+    /* the target is gone, whoever destroyed it */
+    if (kind == TASK_RAID_BATTERY && !IsTargetLeft() && TakeNextTarget()) {
+        return;
+    }
+
+    is_finished = true;
+
+    AILOG(log, "{} of team {} ends: target {} hits, {} units left.", WriteStatusLog(), m_team, target->GetHits(),
+          units.GetCount());
+
+    if (is_won) {
+        /* counted above */
     } else if (!has_hit) {
         /* the group did not get there: leave this target alone for a while */
         AiFortress_Teams[m_team].rest_until[target->GetUnitId()] = GameManager_TurnCounter + TaskRaid_RaidTurns;
@@ -204,6 +393,31 @@ void TaskRaid::OrderUnits() {
         return;
     }
 
+    if (kind == TASK_RAID_BATTERY && IsTargetLeft() && !target->IsVisible() && !HasSpotter()) {
+        if (UnitInfo* const spotter = AiFortress_FindBatterySpotter(m_team, target->GetLastPosition())) {
+            spotter->RemoveTasks();
+            AddUnit(*spotter);
+            last_action_turn = GameManager_TurnCounter;
+        }
+    }
+
+    if (AiLog_IsEnabled()) {
+        const Point position = target->GetLastPosition();
+
+        AILOG(log, "{} {} of team {}: {} at [{},{}], hits {}, {}, {}.", WriteStatusLog(), GetId(), m_team,
+              ResourceManager_GetUnit(target->GetUnitType()).GetSingularName().data(), position.x + 1, position.y + 1,
+              target->GetHits(), target->IsVisible() ? "seen" : "not seen", is_gathered ? "gathered" : "gathering");
+
+        for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
+            AILOG_LOG(log, "{} {} at [{},{}], {} squares away, range {}, speed {}, shots {}, ammo {}: {}.",
+                      ResourceManager_GetUnit((*it).GetUnitType()).GetSingularName().data(), (*it).GetId(),
+                      (*it).grid_x + 1, (*it).grid_y + 1,
+                      Access_GetApproximateDistance(position, Point((*it).grid_x, (*it).grid_y)) / 2,
+                      (*it).GetBaseValues()->GetAttribute(ATTRIB_RANGE), (*it).speed, (*it).shots, (*it).ammo,
+                      (*it).GetTask() ? (*it).GetTask()->WriteStatusLog() : "no task");
+        }
+    }
+
     /* a long move goes on for several turns */
     for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
         if ((*it).GetTask() != this) {
@@ -214,6 +428,9 @@ void TaskRaid::OrderUnits() {
     if (GameManager_TurnCounter >= end_turn || GameManager_TurnCounter > last_action_turn + TaskRaid_StuckTurns ||
         !IsTargetLeft() ||
         GetArmedCount(target->GetLastPosition(), ResourceManager_MapSize.x + ResourceManager_MapSize.y) == 0) {
+        AILOG(log, "{} {} stops: turn limit {}, last action {}, target {}.", WriteStatusLog(), GetId(), end_turn,
+              last_action_turn, IsTargetLeft() ? "left" : "gone");
+
         Finish();
 
         return;
@@ -263,6 +480,154 @@ void TaskRaid::BeginTurn() { OrderUnits(); }
 
 void TaskRaid::EndTurn() { OrderUnits(); }
 
+bool TaskRaid::HoldsSite(UnitInfo& unit) const {
+    const Point position = target->GetLastPosition();
+    const int32_t range = unit.GetBaseValues()->GetAttribute(ATTRIB_RANGE);
+
+    if (kind != TASK_RAID_BATTERY || unit.ammo == 0 || AiFortress_IsSpotter(unit.GetUnitType()) ||
+        Access_GetSquaredDistance(&unit, position) > range * range ||
+        AiFortress_Teams[m_team].ground_cover.GetCover(unit.grid_x, unit.grid_y) > 0) {
+        return false;
+    }
+
+    return AiFortress_GetFearedDamage(&unit, unit.grid_x, unit.grid_y) < unit.hits;
+}
+
+bool TaskRaid::MoveToSite(UnitInfo& unit, int32_t range) {
+    if (unit.speed == 0 || ++orders[unit.GetId()] > TaskRaid_OrdersPerTurn) {
+        return false;
+    }
+
+    const AiWayMap ways = AiFortress_GetSafeWays(&unit);
+    Point site;
+
+    if (!AiFortress_FindSafeSite(&unit, ways, target->GetLastPosition(), range, site)) {
+        AILOG(log, "Battery: no safe square for {} {}.",
+              ResourceManager_GetUnit(unit.GetUnitType()).GetSingularName().data(), unit.GetId());
+
+        return Task_RetreatIfNecessary(this, &unit, CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE);
+    }
+
+    int32_t x = site.x;
+    int32_t y = site.y;
+
+    /* as far as the unit gets this turn, or less when it could be destroyed there; it looks at the map again in the
+     * next turn
+     */
+    ways.GetStop(x, y, unit.speed * 8);
+
+    while (ways.GetLength(x, y) > 0 && AiFortress_GetFearedDamage(&unit, x, y) >= unit.hits) {
+        ways.GetStop(x, y, ways.GetLength(x, y) - 1);
+    }
+
+    if (x == unit.grid_x && y == unit.grid_y) {
+        return Task_RetreatIfNecessary(this, &unit, CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE);
+    }
+
+    /* a careful move keeps a shot back where the enemy sees the unit, and a launcher has only one: it would not move */
+    SmartPointer<TaskMove> move_task(new (std::nothrow) TaskMove(&unit, this, 0, CAUTION_LEVEL_NONE, Point(x, y),
+                                                                 &TaskTransport_MoveFinishedCallback));
+
+    unit.attack_site = site;
+    last_action_turn = GameManager_TurnCounter;
+
+    TaskManager.AppendTask(*move_task);
+
+    return true;
+}
+
+bool TaskRaid::ExecuteLauncher(UnitInfo& unit) {
+    const Point position = target->GetLastPosition();
+    const int32_t range = unit.GetBaseValues()->GetAttribute(ATTRIB_RANGE);
+
+    if (unit.shots > 0 && target->IsVisible() && UnitsManager_IsWithinAttackRange(&unit, target->GetVisibleUnit())) {
+        if (AiAttack_ProcessAttack(&unit, *target)) {
+            has_hit = true;
+            last_action_turn = GameManager_TurnCounter;
+            end_turn = std::max(end_turn, GameManager_TurnCounter + TaskRaid_BatteryTurns / 2);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    if (HoldsSite(unit)) {
+        /* the spotter comes when a launcher is in place */
+        for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
+            if (unit.shots > 0 && AiFortress_IsSpotter((*it).GetUnitType()) && (*it).IsReadyForOrders(this)) {
+                Task_RemindMoveFinished(it->Get());
+            }
+        }
+
+        return false;
+    }
+
+    if (Access_GetSquaredDistance(&unit, position) <= range * range) {
+        return Task_RetreatIfNecessary(this, &unit, CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE);
+    }
+
+    return MoveToSite(unit, range);
+}
+
+/* The spotter of a battery keeps away until a launcher can fire at once, looks at the target and leaves again. A tower
+ * reaches farther than a spotter sees: it is the one unit of the battery that goes into the fire.
+ */
+bool TaskRaid::ExecuteSpotter(UnitInfo& unit) {
+    const Point position = target->GetLastPosition();
+    bool can_fire = false;
+    int32_t range = 0;
+
+    for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
+        if ((*it).GetUnitType() != MISSLLCH) {
+            continue;
+        }
+
+        range = std::max<int32_t>(range, (*it).GetBaseValues()->GetAttribute(ATTRIB_RANGE));
+
+        if ((*it).shots > 0 && HoldsSite(*it)) {
+            can_fire = true;
+
+            if (target->IsVisible() && (*it).IsReadyForOrders(this)) {
+                Task_RemindMoveFinished(it->Get());
+            }
+        }
+    }
+
+    if (!can_fire) {
+        if (target->IsVisible() || Access_GetSquaredDistance(&unit, position) >
+                                       (range + TaskRaid_SpotterDistance) * (range + TaskRaid_SpotterDistance)) {
+            return MoveToSite(unit, range + 2);
+        }
+
+        return Task_RetreatIfNecessary(this, &unit, CAUTION_LEVEL_AVOID_ALL_DAMAGE);
+    }
+
+    if (target->IsVisible() || unit.speed == 0 || ++orders[unit.GetId()] > TaskRaid_OrdersPerTurn) {
+        return false;
+    }
+
+    Point site;
+    int32_t projected_damage;
+    const int32_t scan = std::max(1, unit.GetBaseValues()->GetAttribute(ATTRIB_SCAN) - 1);
+
+    if (!AiAttack_ChooseSiteForAttacker(&unit, position, &site, &projected_damage, CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE,
+                                        scan, true) ||
+        (site.x == unit.grid_x && site.y == unit.grid_y)) {
+        return false;
+    }
+
+    SmartPointer<TaskMove> move_task(new (std::nothrow) TaskMove(&unit, this, 0, CAUTION_LEVEL_NONE, site,
+                                                                 &TaskTransport_MoveFinishedCallback));
+
+    unit.attack_site = site;
+    last_action_turn = GameManager_TurnCounter;
+
+    TaskManager.AppendTask(*move_task);
+
+    return true;
+}
+
 bool TaskRaid::Execute(UnitInfo& unit) {
     if (is_finished || !unit.IsReadyForOrders(this)) {
         return false;
@@ -290,6 +655,10 @@ bool TaskRaid::Execute(UnitInfo& unit) {
         TaskManager.ClearUnitTasksAndRemindAvailable(&unit);
 
         return false;
+    }
+
+    if (kind == TASK_RAID_BATTERY) {
+        return AiFortress_IsSpotter(unit.GetUnitType()) ? ExecuteSpotter(unit) : ExecuteLauncher(unit);
     }
 
     const Point position = target->GetLastPosition();
@@ -530,6 +899,46 @@ static bool AiFortress_IsBaseFightEven(UnitInfo* unit) {
            AiExchange_Value(own, enemies) >= (AiFortress_IsRiskActive(unit->team) ? 0.7f : 0.9f);
 }
 
+int32_t AiFortress_CountLaunchers(uint16_t team) {
+    const auto& orders = TaskManager.GetTasksOfType(TaskType_TaskCreateUnit);
+    int32_t result = 0;
+
+    for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+         it != it_end; ++it) {
+        if ((*it).team == team && (*it).hits > 0 && (*it).GetUnitType() == MISSLLCH) {
+            ++result;
+        }
+    }
+
+    for (auto it = orders.Begin(), it_end = orders.End(); it != it_end; ++it) {
+        if ((*it).GetTeam() == team) {
+            const TaskCreate* const task = dynamic_cast<const TaskCreate*>(it->Get());
+
+            if (task && task->GetUnitType() == MISSLLCH) {
+                ++result;
+            }
+        }
+    }
+
+    return result;
+}
+
+void AiFortress_RecordHit(UnitInfo* attacker, const UnitInfo* target) {
+    if (!Autoplay_IsOn() || attacker->GetUnitType() != MISSLLCH) {
+        return;
+    }
+
+    for (Task* task = attacker->GetTask(); task; task = task->GetParent()) {
+        if (task->GetType() == TaskType_TaskRaid && dynamic_cast<TaskRaid*>(task)->GetKind() == TASK_RAID_BATTERY) {
+            Autoplay_RecordFortress(attacker->team, AUTOPLAY_FORTRESS_BATTERY_SHOT);
+
+            if (target->hits == 0 && AiFortress_IsTower(target->GetUnitType())) {
+                Autoplay_RecordFortress(attacker->team, AUTOPLAY_FORTRESS_BATTERY_WON);
+            }
+        }
+    }
+}
+
 bool AiFortress_HoldsPosition(UnitInfo* unit) {
     if (unit->team >= PLAYER_TEAM_ALIEN || unit->ammo == 0) {
         return false;
@@ -541,13 +950,17 @@ bool AiFortress_HoldsPosition(UnitInfo* unit) {
     bool result = false;
 
     if (Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_RAID_EXPOSED, 0) != 0 || is_strike ||
+        Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_BATTERY, 0) != 0 ||
         Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_GROUP_DECISION, 0) != 0 || AiFortress_IsRiskActive(team)) {
         while (task && task->GetType() == TaskType_TaskMove) {
             task = task->GetParent();
         }
 
         if (task && task->GetType() == TaskType_TaskRaid) {
-            result = dynamic_cast<TaskRaid*>(task)->GetKind() == TASK_RAID_CREEP || unit->shots > 0;
+            TaskRaid* const raid = dynamic_cast<TaskRaid*>(task);
+
+            result = raid->GetKind() == TASK_RAID_BATTERY ? raid->HoldsSite(*unit)
+                                                          : raid->GetKind() == TASK_RAID_CREEP || unit->shots > 0;
 
         } else {
             if (task && task->GetType() == TaskType_TaskKillUnit) {
@@ -667,7 +1080,7 @@ static std::vector<UnitInfo*> AiFortress_GetFreeUnits(uint16_t team, uint16_t pr
                 continue;
             }
 
-            const bool is_spotter = unit_type == SCOUT || unit_type == SCANNER || unit_type == AWAC;
+            const bool is_spotter = AiFortress_IsSpotter(unit_type);
             const bool is_loaded =
                 AiFortress_IsArmed(*it) && (*it).ammo >= (*it).GetBaseValues()->GetAttribute(ATTRIB_ROUNDS);
 
@@ -702,11 +1115,13 @@ static void AiFortress_StartRaid(uint16_t team, SpottedUnit* target, TaskRaidKin
         raid->AddUnit(*unit);
     }
 
-    AILOG(log, "Team {}: {} on {} at [{},{}] with {} units.", team, kind == TASK_RAID_CREEP ? "strike" : "raid",
+    AILOG(log, "Team {}: {} on {} at [{},{}] with {} units.", team, raid->WriteStatusLog(),
           ResourceManager_GetUnit(target->GetUnitType()).GetSingularName().data(), target->GetLastPositionX() + 1,
           target->GetLastPositionY() + 1, units.size());
 
-    Autoplay_RecordFortress(team, kind == TASK_RAID_CREEP ? AUTOPLAY_FORTRESS_STRIKES : AUTOPLAY_FORTRESS_RAIDS);
+    Autoplay_RecordFortress(team, kind == TASK_RAID_CREEP     ? AUTOPLAY_FORTRESS_STRIKES
+                                  : kind == TASK_RAID_BATTERY ? AUTOPLAY_FORTRESS_BATTERIES
+                                                              : AUTOPLAY_FORTRESS_RAIDS);
 }
 
 static int32_t AiFortress_CountRaids(uint16_t team, TaskRaidKind kind, std::vector<uint32_t>& target_ids) {
@@ -759,7 +1174,7 @@ static bool AiFortress_TryRaid(uint16_t team, SpottedUnit* target, int32_t cover
         for (UnitInfo* unit : units) {
             const ResourceID unit_type = unit->GetUnitType();
 
-            if ((unit_type == SCOUT || unit_type == SCANNER || unit_type == AWAC) && ++tries <= 4 &&
+            if (AiFortress_IsSpotter(unit_type) && ++tries <= 4 &&
                 AiAttack_ChooseSiteForAttacker(unit, position, &site, &projected_damage,
                                                CAUTION_LEVEL_AVOID_NEXT_TURNS_FIRE,
                                                unit->GetBaseValues()->GetAttribute(ATTRIB_SCAN) - 1, true,
@@ -930,6 +1345,212 @@ static void AiFortress_PlanRaids(uint16_t team) {
     }
 }
 
+/* the unit is on its way to a repair, new ammunition or an upgrade */
+static bool AiFortress_IsServiced(UnitInfo* unit) {
+    for (Task* task = unit->GetTask(); task; task = task->GetParent()) {
+        if (task->GetType() == TaskType_TaskRepair || task->GetType() == TaskType_TaskReload ||
+            task->GetType() == TaskType_TaskUpgrade) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+/* the nearest free spotter, one of an attack only when no other is left */
+static UnitInfo* AiFortress_FindBatterySpotter(uint16_t team, Point position) {
+    for (const uint16_t priority : {TASK_PRIORITY_RAID, TASK_PRIORITY_BATTERY}) {
+        std::vector<UnitInfo*> units = AiFortress_GetFreeUnits(team, priority);
+
+        AiFortress_SortByDistance(units, position);
+
+        for (UnitInfo* unit : units) {
+            if (AiFortress_IsSpotter(unit->GetUnitType()) && !AiFortress_IsServiced(unit) &&
+                Access_GetSquaredDistance(unit, position) <= 2 * TaskRaid_BatteryDistance * TaskRaid_BatteryDistance) {
+                return unit;
+            }
+        }
+    }
+
+    return nullptr;
+}
+
+/* The best tower that some of the launchers can hit from a square no known tower covers, and these launchers (\p group,
+ * the nearest ones). They need not be near each other, each goes its own safe way and fires from its own square.
+ */
+static SpottedUnit* AiFortress_FindBatteryTarget(uint16_t team, const std::vector<UnitInfo*>& launchers,
+                                                 std::vector<UnitInfo*>& group) {
+    AiPlayer& player = AiPlayer_Teams[team];
+    AiFortressTeam& state = AiFortress_Teams[team];
+    std::vector<uint32_t> busy_targets;
+    std::vector<AiFortressTarget> targets;
+    std::map<uint32_t, AiWayMap> ways;
+    int32_t range = 0;
+
+    group.clear();
+
+    if (launchers.empty()) {
+        return nullptr;
+    }
+
+    AiFortress_CountRaids(team, TASK_RAID_BATTERY, busy_targets);
+
+    for (UnitInfo* unit : launchers) {
+        range = std::max<int32_t>(range, unit->GetBaseValues()->GetAttribute(ATTRIB_RANGE));
+    }
+
+    for (auto it = player.GetSpottedUnits().Begin(), it_end = player.GetSpottedUnits().End(); it != it_end; ++it) {
+        const int32_t worth = AiBattery_GetTargetWorth((*it).GetUnitType());
+
+        if (worth == 0 || (*it).GetHits() <= 0 || (*it).IsArea() || !player.IsEnemyTeam((*it).GetUnitTeam()) ||
+            std::find(busy_targets.begin(), busy_targets.end(), (*it).GetUnitId()) != busy_targets.end()) {
+            continue;
+        }
+
+        const auto rest = state.rest_until.find((*it).GetUnitId());
+
+        if (rest != state.rest_until.end() && rest->second > GameManager_TurnCounter) {
+            continue;
+        }
+
+        const Point position = (*it).GetLastPosition();
+        int32_t distance = INT32_MAX;
+
+        for (UnitInfo* unit : launchers) {
+            distance =
+                std::min(distance, Access_GetApproximateDistance(position, Point(unit->grid_x, unit->grid_y)) / 2);
+        }
+
+        if (distance <= TaskRaid_BatteryDistance &&
+            state.ground_cover.GetLeastCover(position.x, position.y, range) == 0) {
+            targets.push_back({it->Get(), AiBattery_GetTargetScore(worth, distance), 0});
+        }
+    }
+
+    AiFortress_SortTargets(targets);
+
+    AILOG(log, "Battery of team {}: {} launchers, {} towers within reach.", team, launchers.size(), targets.size());
+
+    /* a few of the best a turn, so that the search stays short */
+    for (size_t i = 0; i < targets.size() && i < 6; ++i) {
+        const Point position = targets[i].target->GetLastPosition();
+        std::vector<UnitInfo*> units = launchers;
+
+        group.clear();
+        AiFortress_SortByDistance(units, position);
+
+        for (UnitInfo* unit : units) {
+            if (group.size() >= TaskRaid_BatteryUnits) {
+                break;
+            }
+
+            if (!AiAttack_IsValidAttackTarget(unit, *targets[i].target)) {
+                continue;
+            }
+
+            if (!ways.contains(unit->GetId())) {
+                ways[unit->GetId()] = AiFortress_GetSafeWays(unit);
+            }
+
+            Point site;
+
+            if (AiFortress_FindSafeSite(unit, ways[unit->GetId()], position,
+                                        unit->GetBaseValues()->GetAttribute(ATTRIB_RANGE), site)) {
+                group.push_back(unit);
+            }
+        }
+
+        AILOG_LOG(log, "Tower at [{},{}]: {} launchers have a safe square.", position.x + 1, position.y + 1,
+                  group.size());
+
+        /* a battery that lost launchers goes on with the last one */
+        if (group.size() >= std::min<size_t>(TaskRaid_BatteryMinUnits, launchers.size())) {
+            return targets[i].target;
+        }
+
+        state.rest_until[targets[i].target->GetUnitId()] = GameManager_TurnCounter + 3;
+    }
+
+    group.clear();
+
+    return nullptr;
+}
+
+/* the launchers that can join a new battery: loaded, and not in a fight */
+static std::vector<UnitInfo*> AiFortress_GetFreeLaunchers(uint16_t team) {
+    std::vector<UnitInfo*> units = AiFortress_GetFreeUnits(team, TASK_PRIORITY_BATTERY);
+    SmartList<SpottedUnit>& records = AiPlayer_Teams[team].GetSpottedUnits();
+
+    units.erase(std::remove_if(units.begin(), units.end(),
+                               [&](UnitInfo* unit) {
+                                   if (unit->GetUnitType() != MISSLLCH || AiFortress_IsServiced(unit)) {
+                                       return true;
+                                   }
+
+                                   for (auto it = records.Begin(), it_end = records.End(); it != it_end; ++it) {
+                                       if ((*it).IsVisible() &&
+                                           AiPlayer_Teams[team].IsEnemyTeam((*it).GetUnitTeam()) &&
+                                           AiAttack_IsValidAttackTarget(unit, *it->Get()) &&
+                                           UnitsManager_IsWithinAttackRange(unit, (*it).GetVisibleUnit())) {
+                                           return true;
+                                       }
+                                   }
+
+                                   return false;
+                               }),
+                units.end());
+
+    return units;
+}
+
+static void AiFortress_PlanBatteries(uint16_t team, int32_t limit) {
+    std::vector<uint32_t> busy_targets;
+    int32_t batteries = AiFortress_CountRaids(team, TASK_RAID_BATTERY, busy_targets);
+
+    while (batteries < limit) {
+        const std::vector<UnitInfo*> launchers = AiFortress_GetFreeLaunchers(team);
+
+        if (launchers.size() < TaskRaid_BatteryMinUnits) {
+            if (AiLog_IsEnabled()) {
+                AILOG(log, "Battery of team {}: only {} free launchers.", team, launchers.size());
+
+                for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+                     it != it_end; ++it) {
+                    if ((*it).team == team && (*it).GetUnitType() == MISSLLCH && (*it).hits > 0) {
+                        AILOG_LOG(log, "Launcher {}: ammo {}, hits {}, order {}, {}.", (*it).GetId(), (*it).ammo,
+                                  (*it).hits, static_cast<int32_t>((*it).GetOrder()),
+                                  (*it).GetTask() ? (*it).GetTask()->WriteStatusLog() : "no task");
+                    }
+                }
+            }
+
+            break;
+        }
+
+        std::vector<UnitInfo*> group;
+        SpottedUnit* const target = AiFortress_FindBatteryTarget(team, launchers, group);
+
+        if (!target) {
+            break;
+        }
+
+        if (!target->IsVisible()) {
+            UnitInfo* const spotter = AiFortress_FindBatterySpotter(team, target->GetLastPosition());
+
+            if (!spotter) {
+                AILOG(log, "Battery of team {}: no spotter for the target.", team);
+
+                break;
+            }
+
+            group.push_back(spotter);
+        }
+
+        AiFortress_StartRaid(team, target, TASK_RAID_BATTERY, true, group);
+        ++batteries;
+    }
+}
+
 /* B: towers, and builders at work, near the team's buildings that at most two other towers of the enemy cover */
 static void AiFortress_PlanStrikes(uint16_t team) {
     AiPlayer& player = AiPlayer_Teams[team];
@@ -1046,8 +1667,9 @@ static void AiFortress_PlanStrikes(uint16_t team) {
 void AiFortress_BeginTurn(uint16_t team) {
     const bool is_raid = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_RAID_EXPOSED, 0) != 0;
     const bool is_strike = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_STRIKE_CREEP, 0) != 0;
+    const int32_t batteries = Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_BATTERY, 0);
 
-    if (!is_raid && !is_strike && Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_SIEGE_ARMY, 0) == 0 &&
+    if (!is_raid && !is_strike && batteries == 0 && Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_SIEGE_ARMY, 0) == 0 &&
         Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_RISK_BUDGET, 0) == 0) {
         return;
     }
@@ -1056,6 +1678,10 @@ void AiFortress_BeginTurn(uint16_t team) {
 
     if (is_strike) {
         AiFortress_PlanStrikes(team);
+    }
+
+    if (batteries > 0) {
+        AiFortress_PlanBatteries(team, batteries);
     }
 
     if (is_raid) {

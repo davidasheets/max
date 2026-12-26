@@ -149,6 +149,7 @@ enum : uint16_t {
     TASK_PRIORITY_BUILDING_MEDIUM = 0x0E00,   // replacement mining station
     TASK_PRIORITY_ESCORT = 0x0F00,            // unit escort and protection
     TASK_PRIORITY_STRIKE = 0x0F80,            // strike on a tower that creeps toward the base (test switch)
+    TASK_PRIORITY_BATTERY = 0x0F90,           // launchers that take towers from out of their reach (test switch)
     TASK_PRIORITY_ATTACK_MOBILE = 0x1000,     // attack escalated against mobile threats; also the fallback tier
                                               // of a parentless TaskMove
     TASK_PRIORITY_REPAIR = 0x1100,            // unit repair, reload and upgrade

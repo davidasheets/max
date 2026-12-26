@@ -48,11 +48,46 @@ public:
     [[nodiscard]] int32_t GetLeastCover(int32_t x, int32_t y, int32_t range) const;
 };
 
+/* The ways of a unit over the map from its square, no longer than a limit: straight steps count twice the cost of the
+ * square they enter, slanting ones three times.
+ */
+class AiWayMap {
+    int32_t width{0};
+    int32_t height{0};
+    std::vector<int32_t> lengths;
+    std::vector<int8_t> steps;
+
+public:
+    /* \p costs holds one cost a square, column by column (x * height + y), 0 = closed */
+    void Search(const std::vector<uint8_t>& costs, int32_t map_width, int32_t map_height, int32_t start_x,
+                int32_t start_y, int32_t limit);
+    /* the length of the way to the square, -1 when there is none within the limit */
+    [[nodiscard]] int32_t GetLength(int32_t x, int32_t y) const;
+    /* the last square on the way to (x, y) that is not farther than \p length from the start */
+    void GetStop(int32_t& x, int32_t& y, int32_t length) const;
+};
+
 /* A: what a raid on the building or builder is worth, 0 for no target (towers, connectors, mines) */
 [[nodiscard]] int32_t AiFortress_GetRaidWorth(ResourceID unit_type);
 
 /* A: the rank of a raid target, the higher the better; \p distance is in squares from the nearest unit that can go */
 [[nodiscard]] int32_t AiFortress_GetRaidScore(int32_t worth, int32_t distance, int32_t cover);
+
+/* the battery (docs/plans/ai-range.md): what a tower is worth as its target, 0 for no target */
+[[nodiscard]] int32_t AiBattery_GetTargetWorth(ResourceID unit_type);
+
+/* the rank of a battery target, the higher the better; \p distance is in squares from the nearest launcher */
+[[nodiscard]] int32_t AiBattery_GetTargetScore(int32_t worth, int32_t distance);
+
+/* the weight of the missile launcher in a choice of units while the team wants more of them: half of all choices, for
+ * \p others the sum of the other weights
+ */
+[[nodiscard]] int32_t AiBattery_GetLauncherWeight(int32_t weight, int32_t others, int32_t launchers, int32_t wanted);
+
+/* the rank of a firing square, the lower the better: the way there (see AiWayMap), and the damage feared there on a
+ * unit with \p hits; -1 for a square where the unit could be destroyed
+ */
+[[nodiscard]] int32_t AiBattery_GetSiteScore(int32_t length, int32_t damage, int32_t hits);
 
 /* D: the enemy is a fortress when it has at least 8 known towers against ground units and these cover at least 60% of
  * its known buildings

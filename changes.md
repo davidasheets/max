@@ -1052,7 +1052,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     scout hordes, so it is the default of Builder and Creeper since AI version 57). `range_race` adds up the parts of the range
     race (31 for Builder since AI version 61 and Creeper since 62, 0 for the others; test plan 37 in
     `tools/aitest/specs/plan37`, 768 games, made Builder teams stronger with half of the upgrade gold, not clearly with all of it; test plan 38, 512 games, made
-    the Creeper stronger). The metrics have the longest ranges on the ground and in the air
+    the Creeper stronger). `battery` lets small groups of missile launchers with a scout take towers from squares no known
+    tower covers, `launchers` sets how many missile launchers a team wants (both off; test plan 39 in
+    `tools/aitest/specs/plan39`). The metrics have the longest ranges on the ground and in the air
     (`range_siege`, `range_tower`, `range_bomber`, `range_aa_tower` ...) and the towers left behind (`towers_behind`).
   - 1 against 1 test games: `tools/aitest/make_duel.py` makes a save with two equal bases in opposite corners out of a
     normal save (game key `duel`, `src/autoplayduel.{hpp,cpp}`), test plan 25 (`tools/aitest/specs/plan25`, 280

@@ -25,7 +25,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 EVENTS = ["raids", "raid shots", "raids won", "strikes", "strike shots", "strikes won", "held", "group go", "group wait",
-          "risk turns", "fortress turns", "target changes"]
+          "risk turns", "fortress turns", "target changes", "batteries", "battery shots", "battery towers",
+          "battery launchers lost"]
 
 
 def read_game(path, target, version):
@@ -41,7 +42,7 @@ def read_game(path, target, version):
         return None
     enemy = final[target]
     own = [row for team, row in final.items() if team != target]
-    events = [sum(row["fortress"][i] for row in own) for i in range(len(EVENTS))]
+    events = [sum((row["fortress"] + [0] * 4)[i] for row in own) for i in range(len(EVENTS))]
     return {"damage": sum(row["kills_value_by_team"][target] for row in own),
             "lost": sum(enemy["kills_value_by_team"][row["team"]] for row in own),
             "damage_all": sum(row["kills_value"] for row in own), "lost_all": sum(row["losses_value"] for row in own),

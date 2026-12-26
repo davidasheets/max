@@ -53,6 +53,51 @@ TEST(AiFortressTest, RaidsPreferValuableNearUncoveredTargets) {
     EXPECT_LT(AiFortress_GetRaidScore(0, 0, 0), AiFortress_GetRaidScore(40, 200, 3));
 }
 
+TEST(AiFortressTest, BatteriesPreferNearTowers) {
+    EXPECT_EQ(AiBattery_GetTargetWorth(MININGST), 0);
+    EXPECT_EQ(AiBattery_GetTargetWorth(MISSLLCH), 0);
+    EXPECT_GT(AiBattery_GetTargetWorth(ANTIMSSL), AiBattery_GetTargetWorth(GUNTURRT));
+    EXPECT_GT(AiBattery_GetTargetWorth(GUNTURRT), AiBattery_GetTargetWorth(RADAR));
+
+    EXPECT_GT(AiBattery_GetTargetScore(80, 5), AiBattery_GetTargetScore(80, 9));
+    EXPECT_GT(AiBattery_GetTargetScore(80, 5), AiBattery_GetTargetScore(100, 15));
+}
+
+TEST(AiFortressTest, WaysGoAroundClosedSquares) {
+    /* 5 x 3 squares, column by column: a wall at x = 2 with a gap at y = 2 */
+    const std::vector<uint8_t> costs{4, 4, 4, 4, 4, 4, 0, 0, 4, 4, 4, 4, 4, 4, 4};
+    AiWayMap ways;
+
+    ways.Search(costs, 5, 3, 0, 0, 1000);
+
+    EXPECT_EQ(ways.GetLength(0, 0), 0);
+    EXPECT_EQ(ways.GetLength(1, 0), 8);
+    EXPECT_EQ(ways.GetLength(1, 1), 12);
+    EXPECT_EQ(ways.GetLength(2, 0), -1);
+    EXPECT_EQ(ways.GetLength(2, 2), 24);
+    EXPECT_EQ(ways.GetLength(4, 0), 48);
+    EXPECT_EQ(ways.GetLength(5, 0), -1);
+
+    int32_t x = 4;
+    int32_t y = 0;
+
+    ways.GetStop(x, y, 30);
+    EXPECT_EQ(x, 2);
+    EXPECT_EQ(y, 2);
+
+    ways.Search(costs, 5, 3, 0, 0, 30);
+    EXPECT_EQ(ways.GetLength(4, 0), -1);
+
+    /* a longer way is better than a square with danger, none where the unit could be destroyed */
+    EXPECT_LT(AiBattery_GetSiteScore(40, 0, 20), AiBattery_GetSiteScore(20, 10, 20));
+    EXPECT_EQ(AiBattery_GetSiteScore(0, 20, 20), -1);
+
+    /* half of the choices until there are enough launchers, never where the team would not choose one */
+    EXPECT_EQ(AiBattery_GetLauncherWeight(5, 60, 3, 12), 60);
+    EXPECT_EQ(AiBattery_GetLauncherWeight(5, 60, 12, 12), 5);
+    EXPECT_EQ(AiBattery_GetLauncherWeight(0, 60, 3, 12), 0);
+}
+
 TEST(AiFortressTest, FortressNeedsTowersAndCover) {
     EXPECT_TRUE(AiFortress_IsFortress(20, 100, 80));
     EXPECT_FALSE(AiFortress_IsFortress(7, 100, 100));

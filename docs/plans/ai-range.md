@@ -293,6 +293,74 @@ The build with the new default played 8 of the `RaceHalf` games again, turn by t
 The build with the new default played 8 of the `CreeperRace` games again, turn by turn the same (games against Builders: Auto teams that
 pick the Creeper race now too, so the games of part b change).
 
+## 2b. Launcher batteries (built 2026-12-26, test switches, off)
+
+Builder wins the range and does not use it (Test Plan 37). Read from the records of 16 Builder games, from turn 120 on:
+
+- Launchers spend 70 % of their turns in attack groups, and most of those turns waiting for the group. They have the target of the group
+  in range in 1 to 4 % of their turns, a launcher shoots once in 8 turns, and a third of them never.
+- A launcher sees 4 squares and fires 16 to 19, so it needs a scout or AWAC that shows it the target.
+- In more than 80 % of the turns a tower stands within reach that could be hit from a square no known tower covers.
+- A team has 2 to 3 launchers at turn 140 and about 7 among 245 mobile units at turn 180. Only heavy vehicle plants build them, and a team
+  has 3 of those and 15 light ones.
+
+Two switches came out of it (`src/taskraid.cpp`, the pure rules in `src/aifortress.cpp`):
+
+| Switch | What it does |
+|---|---|
+| `battery` (the most batteries at once) | 2 to 4 launchers and a scout or AWAC leave the waiting attacks and take one tower after another |
+| `launchers` (how many the team wants) | once a tower is known, half of the units the plants choose are launchers until there are enough; meant to go with `army_plants=2`, which makes more plants heavy ones |
+
+How a battery works:
+
+- Target: the best known tower (missile and artillery turrets before gun turrets before anti-air and radars, near ones first) that at least
+  two launchers can hit from a square outside the range of every known tower, over a way of at most 64 squares that stays outside too.
+- Each launcher goes its own way, one turn at a time, and takes the nearest such square. It stays there and fires until the tower is gone.
+- The spotter waits outside the fire and goes in when a launcher can fire at once.
+- Enemy units count too: a launcher does not go to, and leaves, a square where they could destroy it. Where the enemy does not see the
+  square, only a quarter of the fire that could reach it counts.
+- After 16 turns without a hit it gives up. Launchers without ammunition or badly hurt go back to the team.
+- There is no escort yet (it was in the first design): the launchers stay where the enemy does not see them instead.
+
+### The trials (2026-12-26)
+
+Eight 144x144 maps, rich resources, 250 gold, two teams with the switches against two plain Builders. The change against the same seats of
+the same games without switches, at turn 180, a mean of 15 or 16 teams, standard error in brackets. Too few games to prove anything.
+
+| | `battery=3` | `launchers=12`, `army_plants=2` | all three |
+|---|---:|---:|---:|
+| Missile launchers (6.7 without) | 5.9 | 22.7 | 21.3 |
+| Towers destroyed (5.1 without) | -0.1 (1.0) | +2.1 (1.5) | +3.1 (1.4) |
+| Other buildings destroyed (13.4 without) | +2.8 (2.1) | +6.9 (5.9) | +5.3 (5.4) |
+| Value lost (1,674 without) | -1 (29) | -187 (124) | -155 (157) |
+| Value destroyed (1,589 without) | +61 (63) | -76 (135) | +19 (142) |
+| Share of all assets, points | +0.1 (0.5) | +0.2 (1.2) | +0.2 (1.4) |
+| Batteries / hits / towers / launchers lost | 3.2 / 11.9 / 1.4 / 1.1 | | 7.5 / 23.5 / 4.1 / 3.3 |
+
+- Batteries alone do nothing for the team: there are too few launchers. The launchers do most of it, the batteries may add a tower.
+- What made the batteries fire at all: a way of their own (the usual choice of a firing square sent launchers around the enemy base), moves
+  that do not keep a shot back (a launcher has one and stood still wherever the enemy saw it), and counting only a
+  quarter of the fire where the enemy does not see the launcher.
+- With the switches off 16 games of 200 turns are the same turn by turn as before, so `AI_VERSION` stays 62.
+
+### Test Plan 39: more launchers, and batteries
+
+`tools/aitest/run_plan.sh tools/aitest/specs/plan39`
+
+768 games, AI version 62, 200 turns, elimination, the eight 144x144 maps, a quarter each of standard and rich resources with 150 and
+250 gold, new seeds (1112 to 1119). Builder, `Launchers` (`launchers=12`, `army_plants=2`) and `Battery` (the same with `battery=3`), each
+in the same seat against three Builders (part a) and against three Auto teams (part b), 128 games per arm and part. Rules, set beforehand:
+
+1. An arm **passes** when rel against Builder has a `z` of 2 or more over both parts together, `alive` is not clearly lower (`z` above -2),
+   and rel is not clearly lower in one part (`z` above -2).
+2. When only one arm passes, it becomes the default of Builder (with a new AI version). When both pass, `Battery` is taken only if it beats
+   `Launchers` in the same games with a `z` of 2 or more, otherwise `Launchers`.
+3. The batteries **work as designed** when `Battery` destroys more turrets than `Launchers` (`z` of 2 or more) and does not lose clearly
+   more value (`z` below 2).
+4. When neither passes, the switches stay off. When the batteries work as designed all the same, the next step is an escort; when they do
+   not, this part of item 310 is closed.
+5. The Creeper gets what passes only after a trial of its own.
+
 ## 3. The Creeper: a full computer player
 
 A strategy of its own beside Vanguard, Apex, Sovereign and Builder, for players to choose, not only a test opponent. Not picked by

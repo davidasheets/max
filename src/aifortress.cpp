@@ -22,7 +22,11 @@
 #include "aifortress.hpp"
 
 #include <algorithm>
+#include <array>
 #include <climits>
+#include <functional>
+#include <queue>
+#include <utility>
 
 #include "aiexchange.hpp"
 
@@ -70,6 +74,72 @@ int32_t AiCoverMap::GetLeastCover(int32_t x, int32_t y, int32_t range) const {
     return result;
 }
 
+static constexpr std::array<std::array<int32_t, 2>, 8> AiWayMap_Steps{
+    {{0, -1}, {1, 0}, {0, 1}, {-1, 0}, {1, -1}, {1, 1}, {-1, 1}, {-1, -1}}};
+
+void AiWayMap::Search(const std::vector<uint8_t>& costs, int32_t map_width, int32_t map_height, int32_t start_x,
+                      int32_t start_y, int32_t limit) {
+    using Entry = std::pair<int32_t, int32_t>;
+    std::priority_queue<Entry, std::vector<Entry>, std::greater<Entry>> queue;
+
+    width = map_width;
+    height = map_height;
+    lengths.assign(static_cast<size_t>(width) * height, -1);
+    steps.assign(lengths.size(), -1);
+
+    lengths[start_x * height + start_y] = 0;
+    queue.emplace(0, start_x * height + start_y);
+
+    while (!queue.empty()) {
+        const auto [length, index] = queue.top();
+
+        queue.pop();
+
+        if (length != lengths[index]) {
+            continue;
+        }
+
+        for (size_t i = 0; i < AiWayMap_Steps.size(); ++i) {
+            const int32_t x = index / height + AiWayMap_Steps[i][0];
+            const int32_t y = index % height + AiWayMap_Steps[i][1];
+
+            if (x < 0 || y < 0 || x >= width || y >= height) {
+                continue;
+            }
+
+            const int32_t next = x * height + y;
+            const int32_t next_length = length + costs[next] * (i < 4 ? 2 : 3);
+
+            if (costs[next] > 0 && next_length <= limit && (lengths[next] < 0 || next_length < lengths[next])) {
+                lengths[next] = next_length;
+                steps[next] = static_cast<int8_t>(i);
+                queue.emplace(next_length, next);
+            }
+        }
+    }
+}
+
+int32_t AiWayMap::GetLength(int32_t x, int32_t y) const {
+    return x >= 0 && y >= 0 && x < width && y < height ? lengths[x * height + y] : -1;
+}
+
+void AiWayMap::GetStop(int32_t& x, int32_t& y, int32_t length) const {
+    while (GetLength(x, y) > length && steps[x * height + y] >= 0) {
+        const auto& step = AiWayMap_Steps[steps[x * height + y]];
+
+        x -= step[0];
+        y -= step[1];
+    }
+}
+
+int32_t AiBattery_GetLauncherWeight(int32_t weight, int32_t others, int32_t launchers, int32_t wanted) {
+    return weight > 0 && launchers < wanted ? std::max(weight, others) : weight;
+}
+
+int32_t AiBattery_GetSiteScore(int32_t length, int32_t damage, int32_t hits) {
+    return damage >= hits ? -1 : length + damage * 100 / hits;
+}
+
 int32_t AiFortress_GetRaidWorth(ResourceID unit_type) {
     switch (unit_type) {
         case MININGST:
@@ -112,6 +182,30 @@ int32_t AiFortress_GetRaidWorth(ResourceID unit_type) {
         }
     }
 }
+
+int32_t AiBattery_GetTargetWorth(ResourceID unit_type) {
+    switch (unit_type) {
+        case ANTIMSSL:
+        case ARTYTRRT: {
+            return 100;
+        }
+
+        case GUNTURRT: {
+            return 80;
+        }
+
+        case ANTIAIR:
+        case RADAR: {
+            return 60;
+        }
+
+        default: {
+            return 0;
+        }
+    }
+}
+
+int32_t AiBattery_GetTargetScore(int32_t worth, int32_t distance) { return worth - 3 * distance; }
 
 int32_t AiFortress_GetRaidScore(int32_t worth, int32_t distance, int32_t cover) {
     return worth <= 0 ? INT32_MIN : 2 * worth - 3 * distance - 60 * cover;

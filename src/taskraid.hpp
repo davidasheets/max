@@ -33,6 +33,10 @@ enum TaskRaidKind : uint8_t {
     TASK_RAID_BUILDING,
     /* option B: every unit in reach goes for a tower that creeps toward the team's base, or its builder */
     TASK_RAID_CREEP,
+    /* the battery: 2 to 4 missile launchers and a spotter fire at a tower from squares no known tower covers, then go
+     * on to the next one
+     */
+    TASK_RAID_BATTERY,
 };
 
 /* A small group with one target and a time limit. It does not own the record of its target: the attacks of the team may
@@ -60,6 +64,13 @@ class TaskRaid : public Task {
     [[nodiscard]] bool IsAtGatherSite(UnitInfo& unit) const;
     void CheckGathered();
     void OrderUnits();
+    [[nodiscard]] bool HasSpotter() const;
+    /* the battery: the next tower for the launchers that are left */
+    bool TakeNextTarget();
+    bool ExecuteSpotter(UnitInfo& unit);
+    bool ExecuteLauncher(UnitInfo& unit);
+    /* one turn on the way to a square within \p range of the target that no known tower covers */
+    bool MoveToSite(UnitInfo& unit, int32_t range);
     void Finish();
 
 public:
@@ -74,6 +85,8 @@ public:
     std::string WriteStatusLog() const;
     Rect* GetBounds(Rect* bounds);
     uint8_t GetType() const;
+    /* the battery: the launcher is in its place and no enemy unit can destroy it there */
+    [[nodiscard]] bool HoldsSite(UnitInfo& unit) const;
     void AddUnit(UnitInfo& unit);
     void BeginTurn();
     void EndTurn();
@@ -92,6 +105,10 @@ void AiFortress_Reset(uint16_t team);
 void AiFortress_BeginTurn(uint16_t team);
 /* the unit stays where it would retreat: its group went in, or it defends its base in an even fight */
 [[nodiscard]] bool AiFortress_HoldsPosition(UnitInfo* unit);
+/* the missile launchers the team has and those its plants build */
+[[nodiscard]] int32_t AiFortress_CountLaunchers(uint16_t team);
+/* for the test metrics: the attacker hit the target, which has 0 hits left when it was destroyed */
+void AiFortress_RecordHit(UnitInfo* attacker, const UnitInfo* target);
 /* E: a worse exchange is acceptable this turn */
 [[nodiscard]] bool AiFortress_IsRiskActive(uint16_t team);
 /* E: a group of \p value goes in at the worse exchange; false when the groups that did take 40% of the army already */

@@ -63,6 +63,7 @@
 #include "settings.hpp"
 #include "sound_manager.hpp"
 #include "task_manager.hpp"
+#include "taskraid.hpp"
 #include "teamvoices.hpp"
 #include "text.hpp"
 #include "ticktimer.hpp"
@@ -1890,6 +1891,7 @@ void UnitInfo::AttackUnit(UnitInfo* enemy, int32_t attack_potential, int32_t dir
         if (enemy->team != team) {
             Autoplay_RecordDamage(enemy->team, team, attack_damage, this);
             AiCommander_RecordDamage(this, attack_damage);
+            AiFortress_RecordHit(enemy, this);
 
             /* the "under attack" marks of the minimap (item 114) */
             GameManager_RecordAttackMarkers(this, enemy, hits == 0);

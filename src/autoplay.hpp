@@ -178,6 +178,14 @@ enum AutoplaySwitch : int32_t {
      * others)
      */
     AUTOPLAY_SWITCH_RANGE_RACE,
+    /* item 310: the most launcher batteries the team has at once, 0 = none (default): 2 to 4 missile launchers and a
+     * spotter that take one tower after another from squares no known tower covers
+     */
+    AUTOPLAY_SWITCH_BATTERY,
+    /* item 310: the missile launchers the team wants once it knows an enemy tower, 0 = the usual choice
+     * (default); up to that number half of the units its plants choose are launchers
+     */
+    AUTOPLAY_SWITCH_LAUNCHERS,
     AUTOPLAY_SWITCH_COUNT
 };
 
@@ -224,6 +232,11 @@ enum AutoplayFortressEvent : int32_t {
     AUTOPLAY_FORTRESS_ENEMY_TURN,
     /* an attack changed the target it works on (counted without the options too) */
     AUTOPLAY_FORTRESS_TARGET_CHANGE,
+    /* launcher batteries: started, shots that hit, towers destroyed, launchers lost */
+    AUTOPLAY_FORTRESS_BATTERIES,
+    AUTOPLAY_FORTRESS_BATTERY_SHOT,
+    AUTOPLAY_FORTRESS_BATTERY_WON,
+    AUTOPLAY_FORTRESS_BATTERY_LOST,
     AUTOPLAY_FORTRESS_EVENT_COUNT
 };
 void Autoplay_RecordFortress(uint16_t team, int32_t event);

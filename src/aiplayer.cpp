@@ -3895,6 +3895,27 @@ WeightTable AiPlayer::GetFilteredWeightTable(ResourceID unit_type, uint16_t flag
         }
     }
 
+    /* test switch launchers: enough of them once the team knows a tower */
+    if (const int32_t wanted = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_LAUNCHERS, 0); wanted > 0) {
+        if (AiPlayer_GetRangeRace(player_team).enemy_tower > 0) {
+            const int32_t launchers = AiFortress_CountLaunchers(player_team);
+            int32_t others = 0;
+
+            for (uint32_t i = 0; i < table.GetCount(); ++i) {
+                if (table[i].unit_type != INVALID_ID && table[i].unit_type != MISSLLCH) {
+                    others += table[i].weight;
+                }
+            }
+
+            for (uint32_t i = 0; i < table.GetCount(); ++i) {
+                if (table[i].unit_type == MISSLLCH) {
+                    table[i].weight = static_cast<int16_t>(std::min<int32_t>(
+                        AiBattery_GetLauncherWeight(table[i].weight, others, launchers, wanted), INT16_MAX));
+                }
+            }
+        }
+    }
+
     const int32_t counter_mode = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_ADAPTIVE_COUNTER, 0);
     if (unit_type == INVALID_ID && counter_mode == 1) {
         SyncEnemyModel();

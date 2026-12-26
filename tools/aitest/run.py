@@ -226,6 +226,9 @@ def start_game(config, out_dir, binary, homes_dir):
         shutil.copy(path, os.path.join(home, "max-port", "maps"))
     game_config = dict(config)
     game_config["output"] = os.path.join(home, "out.jsonl")
+    # the game takes the path of the file, not true or false
+    for key in ("record", "ai_log"):
+        game_config.pop(key, None)
     if config.get("record"):
         # the record of every turn, see tools/gamerecord
         game_config["record"] = os.path.join(home, "record.maxrec")

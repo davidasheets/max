@@ -150,7 +150,9 @@ Method (docs/plans/ai-performance.md, item 195/199/233):
 AI order (2026-12-25): **310 (range race) and 364 (weak spots of the Creeper) -> 126 at the end;** 318 when David has
 played recorded games. 310 (`range_race`, `src/airangerace.cpp`) is Builder's default since AI version 61 (Test Plan 37, 768 games: rel +0.036, z 2.8); `AiPlayer_GetRangeRaceParts()`
 says which team plays by it. Test Plan 38 (512 games, played 2026-12-26) passed it for the Creeper too (rel +0.054, z 2.4), its
-default since AI version 62. Left: attacks that use the range. Results in `docs/plans/ai-range.md`. Next plan 39, seeds from 1112. Feature sets and AI items alternate (roadmap, "Open work sets"). The
+default since AI version 62. Launcher batteries (`battery`, a kind of raid in `src/taskraid.cpp`)
+and more launchers (`launchers`) are built as test switches, off, since the launchers did not use their range. **Test Plan 39 (768 games) is ready for David**, its rules
+are in `docs/plans/ai-range.md`, 2b. Next plan 40, seeds from 1120. Feature sets and AI items alternate (roadmap, "Open work sets"). The
 sets P, Q, AL and AK are finished; on 2026-12-25 their items and 14 done ones (35 in all) moved from the roadmap to
 `docs/history/roadmap-history.md`, with a short list of how each ended. Each AI change raises AI_VERSION.
 
