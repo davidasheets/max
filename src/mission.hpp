@@ -94,6 +94,12 @@ public:
     [[nodiscard]] ResourceID GetGameRules() const;
 
     [[nodiscard]] static std::string Mission_Sha256(const std::filesystem::path& path);
+
+    /* The mission file with one of the hashes, in the folders of the game data, the game or the player, whatever the
+     * case of its name. Empty when there is none.
+     */
+    [[nodiscard]] static std::filesystem::path FindMissionFile(const std::string& file,
+                                                               const std::vector<std::string>& hashes);
 };
 
 #endif /* MISSION_HPP */

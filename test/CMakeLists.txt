@@ -192,6 +192,7 @@ if(NOT MAX_ENABLE_LTO)
 	    game/loadout.cpp
 	    game/materials.cpp
 	    game/maxmaterialkept.cpp
+	    game/missionfile.cpp
 	    game/recordmap.cpp
 	    game/repairupgrade.cpp
 	    game/rulesstate.cpp

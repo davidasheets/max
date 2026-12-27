@@ -266,6 +266,25 @@ static inline bool Mission_TestMissionFile(const std::filesystem::path& path, co
            std::find(hashes.begin(), hashes.end(), Mission::Mission_Sha256(path)) != hashes.end();
 }
 
+/* Each name is tried in full in a folder before the next: file systems that tell the case of names apart have the
+ * mission files of the original game in upper case.
+ */
+std::filesystem::path Mission::FindMissionFile(const std::string& file, const std::vector<std::string>& hashes) {
+    for (const auto& folder :
+         {ResourceManager_FilePathGameData, ResourceManager_FilePathGameBase, ResourceManager_FilePathGamePref}) {
+        for (const auto& name :
+             {ResourceManager_StringToLowerCase(file), ResourceManager_StringToUpperCase(file), file}) {
+            std::filesystem::path path;
+
+            if (Mission_IsWithinBasePath(folder, name, path) && Mission_TestMissionFile(path, hashes)) {
+                return path;
+            }
+        }
+    }
+
+    return {};
+}
+
 static inline bool Mission_TestMediaFile(const std::filesystem::path& path) {
     return std::filesystem::exists(path) && std::filesystem::is_regular_file(path);
 }
@@ -294,35 +313,14 @@ static void Mission_ProcessMission(const json& j, MissionObject& m) {
     j.at("mission").get_to(file);
     j.at("hash").get_to(hash);
 
-    if ((Mission_IsWithinBasePath(ResourceManager_FilePathGameData, ResourceManager_StringToLowerCase(file), path) ||
-         Mission_IsWithinBasePath(ResourceManager_FilePathGameData, ResourceManager_StringToUpperCase(file), path)) &&
-        Mission_TestMissionFile(path, hash)) {
-        m.mission = path;
-        m.hash = hash;
+    path = Mission::FindMissionFile(file, hash);
 
-    } else {
-        if ((Mission_IsWithinBasePath(ResourceManager_FilePathGameBase, ResourceManager_StringToLowerCase(file),
-                                      path) ||
-             Mission_IsWithinBasePath(ResourceManager_FilePathGameBase, ResourceManager_StringToUpperCase(file),
-                                      path)) &&
-            Mission_TestMissionFile(path, hash)) {
-            m.mission = path;
-            m.hash = hash;
-
-        } else {
-            if ((Mission_IsWithinBasePath(ResourceManager_FilePathGamePref, ResourceManager_StringToLowerCase(file),
-                                          path) ||
-                 Mission_IsWithinBasePath(ResourceManager_FilePathGamePref, ResourceManager_StringToUpperCase(file),
-                                          path)) &&
-                Mission_TestMissionFile(path, hash)) {
-                m.mission = path;
-                m.hash = hash;
-
-            } else {
-                throw std::runtime_error((std::string("Invalid mission file: ") + file).c_str());
-            }
-        }
+    if (path.empty()) {
+        throw std::runtime_error((std::string("Invalid mission file: ") + file).c_str());
     }
+
+    m.mission = path;
+    m.hash = hash;
 }
 
 void from_json(const json& j, TextBlock& m) {

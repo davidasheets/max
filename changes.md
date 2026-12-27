@@ -855,6 +855,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   whenever they end or change. A bulldozer that was stopped also shows "Awaiting" at once and no longer "Building".
 - **Count of the cycle buttons:** leaving the Files screen without loading a game (Return, or after a save) drew the
   panel without the number above the "i" button, and it came back only when the number changed.
+- **Mission files with upper-case names (Linux):** the lists of missions, scenarios and campaigns stayed empty when the
+  files of the original game had their upper-case names (`SAVE1.SCE`); only lower-case names were found.
 - **"Still moving" when building:** a build order for a builder on the move (`src/buildwait.cpp`: the Build button and
   its key, Repeat last build, Clone and the build hotkeys) is held until the move is over, then the menu opens or the
   build starts. It is dropped when another unit is selected, the builder gets another destination or is lost or
