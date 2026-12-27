@@ -78,6 +78,7 @@
 #include "taskplacemines.hpp"
 #include "taskraid.hpp"
 #include "taskscavenge.hpp"
+#include "tasksupplybuilders.hpp"
 #include "taskstealthmanager.hpp"
 #include "tasksurvey.hpp"
 #include "tasktowerchain.hpp"
@@ -2728,6 +2729,8 @@ void AiPlayer::BeginTurn() {
             need_init = false;
         }
 
+        TaskSupplyBuilders::Update(player_team, supply_task);
+
         UpdateBaseCircles();
         kill_zones.Decay(GameManager_TurnCounter);
         UpdateSearch();
@@ -3456,6 +3459,7 @@ void AiPlayer::Init(uint16_t team) {
     task_list.Clear();
 
     find_mines_task = nullptr;
+    supply_task = nullptr;
     place_mines_task = nullptr;
 
     task_clear_ground_zone = nullptr;

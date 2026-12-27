@@ -243,6 +243,9 @@ public:
     uint8_t ini_ai_favorite_assault_gun;
     uint8_t ini_ai_favorite_bomber;
     uint8_t ini_ai_favorite_scout;
+    uint8_t ini_ai_repair_upgrades;
+    uint8_t ini_ai_auto_transfer;
+    uint8_t ini_ai_auto_supply;
     uint8_t ini_auto_bulldozers;
     uint8_t ini_auto_repair;
     uint8_t ini_auto_supply;

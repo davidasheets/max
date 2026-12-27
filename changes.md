@@ -124,6 +124,7 @@ All rules are kept in saves. A rule missing from an older save loads with its de
 | Surveyor coverage (#151) | `surveyor_coverage` | Off | Auto surveyors drive long straight lanes through unsurveyed ground, one lane 3 squares next to the other (lawn mower), instead of the nearest unsurveyed square. Works in network games too. |
 | Service busy builders | `auto_repair_busy_builders` | Off | Auto repair and upgrade units also go to builders that are still building and wait for them; off, they skip busy builders and service other units (#177). |
 | Enable Favorite / Chance (%) / Gold share (%) / Based on strategy / five units | `ai_favorite`, `ai_favorite_chance`, `ai_favorite_gold`, `ai_favorite_by_strategy`, `ai_favorite_tank`, `_launcher`, `_assault_gun`, `_bomber`, `_scout` | Off, 50, 60, No, all Yes | Each computer player rolls whether it has a favorite attack unit and which of the allowed ones: up to the set share of its upgrade gold and most of its research go into it, and it builds more of them. The strategy can name the unit instead of the roll (Air the plane, Fast attack the scout ...) (#367). Not in network games. |
+| AI Rules: Repair units upgrade / Auto transfer / Auto supply | `ai_repair_upgrades`, `ai_auto_transfer`, `ai_auto_supply` | On, Off, Off | Page AI Rules: whether the computer players use these rules as well, each only while the rule itself is on. Auto transfer: their builders take material from the complex they work next to, in the last two turns of an item. Auto supply: up to four supply trucks per team bring material to builders away from the stores (#366). Not in network games. |
 | Auto units avoid fire | `auto_units_avoid_danger` | On | Auto units keep out of known enemy fire (#51). |
 | Auto abandon action | `auto_units_abandon_action` | On | An auto unit in the middle of a job in enemy fire gives it up and leaves (#67). |
 | Auto units attack history / Attack history turns | `auto_units_attack_history`, `auto_units_attack_history_turns` | Off, 10 (2 to 100) | Your team remembers where its units were attacked and auto units keep out of those areas for that many turns (#165). Needs Auto units avoid fire. |
@@ -1055,7 +1056,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     the Creeper stronger). `battery` lets small groups of missile launchers with a scout take towers from squares no known
     tower covers, `launchers` sets how many missile launchers a team wants (both off; test plan 39 in
     `tools/aitest/specs/plan39`), `favorite` gives a team a favorite attack unit over the rule (#367; test plan 40 in
-    `tools/aitest/specs/plan40`). The metrics have the longest ranges on the ground and in the air
+    `tools/aitest/specs/plan40`). `ai_repair`, `ai_transfer` and `ai_supply` say whether a team uses the rules Repair
+    units upgrade, Auto transfer and Auto supply, over the page AI Rules (#366). The metrics have the longest ranges on the ground and in the air
     (`range_siege`, `range_tower`, `range_bomber`, `range_aa_tower` ...) and the towers left behind (`towers_behind`).
   - 1 against 1 test games: `tools/aitest/make_duel.py` makes a save with two equal bases in opposite corners out of a
     normal save (game key `duel`, `src/autoplayduel.{hpp,cpp}`), test plan 25 (`tools/aitest/specs/plan25`, 280

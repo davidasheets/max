@@ -94,6 +94,8 @@ add_executable(
     ../src/airangerace.cpp
     favoriterules.cpp
     ../src/favoriterules.cpp
+    supplyrules.cpp
+    ../src/supplyrules.cpp
     aichokepoint.cpp
     ../src/aichokepoint.cpp
     towerchain.cpp

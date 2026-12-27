@@ -159,7 +159,8 @@ const std::array<const char*, AUTOPLAY_SWITCH_COUNT> Autoplay_SwitchNames{
     "raid_exposed", "strike_creep", "group_decision", "siege_army", "risk_budget",
     "army_plants", "mine_platforms", "gold_refineries", "refit_towers", "tower_chain", "opening",
     "tower_crew", "tower_speed", "points_race", "auto_picks",
-    "range_race", "battery", "launchers", "favorite"};
+    "range_race", "battery", "launchers", "favorite", "ai_repair",
+    "ai_transfer", "ai_supply"};
 
 struct AutoplayConfig {
     std::string world{"GREEN_3"};

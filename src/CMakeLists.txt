@@ -181,6 +181,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/taskrepair.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/taskretreat.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/taskscavenge.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/tasksupplybuilders.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/tasksearchdestination.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/taskstealthmanager.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/taskstealthoperation.cpp
@@ -288,7 +289,9 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/aifortress.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/airangerace.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aifavorite.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/airules.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/favoriterules.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/supplyrules.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aichokepoint.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/towerchain.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/openingrules.cpp

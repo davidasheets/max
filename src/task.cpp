@@ -104,9 +104,10 @@ static const std::string Task_TaskNames[] = {"Activate",
                                              "Raid",
                                              "TowerChain",
                                              "StealthManager",
-                                             "StealthOperation"};
+                                             "StealthOperation",
+                                             "SupplyBuilders"};
 
-static_assert(std::size(Task_TaskNames) == TaskType_TaskStealthOperation + 1, "every task type needs a name");
+static_assert(std::size(Task_TaskNames) == TaskType_TaskSupplyBuilders + 1, "every task type needs a name");
 
 static SmartList<UnitInfo>* Task_GetUnitList(ResourceID unit_type);
 

@@ -16,6 +16,8 @@ A short tour for players, screen by screen. Everything new can be switched off, 
   from your landing site (Computer opponent distance), or place them yourself (Pick computer sites). In a running game
   AI Difficulty (More Preferences, AI...) changes the level of all computers or of one; before a game it sets the level
   of all. Computer players do not cheat or see units out of their sight.
+- **AI rules.** Say which of the new rules the computer players use too (Rules, page AI Rules): repair units that
+  upgrade, builders that fill up at the store while they work, supply trucks that bring material to builders.
 - **Loadouts.** Save and load your Purchase Menu shopping as a loadout, and give each computer player a loadout of its
   own (Loadouts on the Custom Game Menu).
 - **Ending the game.** "Elimination only" plays until one team is left; nearly dead teams can be removed automatically

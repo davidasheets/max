@@ -26,6 +26,7 @@
 #include "access.hpp"
 #include "ai.hpp"
 #include "aidifficulty.hpp"
+#include "airules.hpp"
 #include "elimination.hpp"
 #include "remote.hpp"
 #include "resource_manager.hpp"
@@ -352,8 +353,9 @@ void SmallMiningStation_SetOn(bool on) { SmallMiningStation_On = on; }
 void AutoBulldozers_SetOn(bool on) { AutoBulldozers_On = on; }
 
 bool RepairUpgrade_CanUpgrade(UnitInfo* repair_unit, UnitInfo* unit) {
-    if (!RepairUpgrade_IsOn() || !repair_unit || !unit || repair_unit == unit || repair_unit->GetUnitType() != REPAIR ||
-        unit->team != repair_unit->team || unit->hits <= 0) {
+    if (!repair_unit || !unit || repair_unit == unit || repair_unit->GetUnitType() != REPAIR ||
+        !AiRules_MayUse(AI_RULE_REPAIR_UPGRADES, repair_unit->team) || unit->team != repair_unit->team ||
+        unit->hits <= 0) {
         return false;
     }
 

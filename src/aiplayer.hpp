@@ -107,6 +107,8 @@ class AiPlayer {
     SmartPointer<Task> check_assaults_task;
     SmartPointer<Task> defense_reserve_task;
     SmartPointer<Task> find_mines_task;
+    /* there while the team uses a rule of TaskSupplyBuilders */
+    SmartPointer<Task> supply_task;
     SmartPointer<Task> place_mines_task;
     SmartPointer<TaskAttackReserve> attack_reserve_task;
     // the places for attacks on threats near the team's buildings, and as many for the other attacks, set at each turn

@@ -189,6 +189,11 @@ enum AutoplaySwitch : int32_t {
      * 4 ground attack plane, 5 scout, 6 one of them by the roll, 0 none
      */
     AUTOPLAY_SWITCH_FAVORITE,
+    /* item 366: the team uses the rule repair_upgrades, goes over the setting ai_repair_upgrades (1 = yes, 0 = no) */
+    AUTOPLAY_SWITCH_AI_REPAIR,
+    /* item 366: the same for the rules auto_transfer (ai_auto_transfer) and auto_supply (ai_auto_supply) */
+    AUTOPLAY_SWITCH_AI_TRANSFER,
+    AUTOPLAY_SWITCH_AI_SUPPLY,
     AUTOPLAY_SWITCH_COUNT
 };
 

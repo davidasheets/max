@@ -102,7 +102,10 @@ enum : uint8_t {
 
     /* 49 and 50 in klei1984/max, task types are in no save */
     TaskType_TaskStealthManager = 55,
-    TaskType_TaskStealthOperation = 56
+    TaskType_TaskStealthOperation = 56,
+
+    /* material for the builders of a computer player at work */
+    TaskType_TaskSupplyBuilders = 57
 };
 
 // Task Urgency Scale (the original binary calls this field the task "flags").
@@ -192,6 +195,7 @@ enum : uint16_t {
 
     // Recon and logistics (weakest claims on units)
     TASK_PRIORITY_SCAVENGE = 0x2100,             // resource scavenging
+    TASK_PRIORITY_SUPPLY_BUILDERS = 0x2180,      // supply trucks for builders (rule auto_supply)
     TASK_PRIORITY_AUTO_SURVEY = 0x2200,          // surveying (TaskAutoSurvey and TaskSurvey)
     TASK_PRIORITY_GET_RESOURCE = 0x2300,         // orphan default of resource fetching; replaced by the parent's
                                                  // priority when one exists

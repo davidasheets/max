@@ -23,6 +23,7 @@
 
 #include "ailog.hpp"
 #include "aiplayer.hpp"
+#include "airules.hpp"
 #include "repairupgrade.hpp"
 #include "task_manager.hpp"
 #include "taskgetmaterials.hpp"
@@ -39,7 +40,7 @@ uint8_t TaskUpgrade::GetType() const { return TaskType_TaskUpgrade; }
 
 /* With the rule on, a repair unit near the unit can do the upgrade instead of a depot, as for repairs. */
 void TaskUpgrade::SelectOperator() {
-    if (RepairUpgrade_IsOn() && !(target_unit->flags & (STATIONARY | MOBILE_AIR_UNIT))) {
+    if (AiRules_MayUse(AI_RULE_REPAIR_UPGRADES, m_team) && !(target_unit->flags & (STATIONARY | MOBILE_AIR_UNIT))) {
         TaskRepair::SelectOperator();
     }
 }

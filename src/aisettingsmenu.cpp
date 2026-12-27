@@ -41,6 +41,7 @@
 #include "ailoadout.hpp"
 #include "aiplayer.hpp"
 #include "aifavorite.hpp"
+#include "airules.hpp"
 #include "airesearch.hpp"
 #include "aiteams.hpp"
 #include "button.hpp"
@@ -1679,6 +1680,7 @@ class RulesModel : public SettingsPagesModel {
     static constexpr int32_t GROUP_SURVEYOR_COVERAGE{7};
     static constexpr int32_t GROUP_GAME_RECORD{8};
     static constexpr int32_t GROUP_AI_FAVORITE{9};
+    static constexpr int32_t GROUP_AI_RULES{10};
 
     bool in_game;
     /* "Original game" is on (in the game being played, or in the settings for the dialog of a new game): every row is
@@ -1692,6 +1694,7 @@ class RulesModel : public SettingsPagesModel {
     bool auto_supply_locked;
     bool auto_scouting_locked;
     bool ai_favorite_locked;
+    bool ai_rules_locked;
 
     static std::vector<SettingsPage> MakePages() {
         return {{SETTINGS_TEXT(ddfe),
@@ -1782,6 +1785,14 @@ class RulesModel : public SettingsPagesModel {
                                      "ai_favorite", GROUP_AI_FAVORITE),
                   SettingsRow_Switch("ai_favorite_scout", 1, SETTINGS_TEXT(8a1d), SETTINGS_TEXT(df95), -1,
                                      "ai_favorite", GROUP_AI_FAVORITE)}},
+                /* which of the rules of the other pages the computer players use too (item 366) */
+                {SETTINGS_TEXT(df9b),
+                 {SettingsRow_Switch("ai_repair_upgrades", 1, SETTINGS_TEXT(d7c9), SETTINGS_TEXT(df9c), -1,
+                                     "repair_upgrades", GROUP_AI_RULES),
+                  SettingsRow_Switch("ai_auto_transfer", 0, SETTINGS_TEXT(deb3), SETTINGS_TEXT(df9d), -1,
+                                     "auto_transfer", GROUP_AI_RULES),
+                  SettingsRow_Switch("ai_auto_supply", 0, SETTINGS_TEXT(ddad), SETTINGS_TEXT(df9e), -1, "auto_supply",
+                                     GROUP_AI_RULES)}},
                 /* what auto units do about enemy fire: the Automation page has the auto modes, with the four rows of
                  * the safety it held nine rows (item 165)
                  */
@@ -1829,6 +1840,10 @@ protected:
 
         if (row.group == GROUP_AI_FAVORITE) {
             return AiFavorite_GetStoredValue(row.setting);
+        }
+
+        if (row.group == GROUP_AI_RULES) {
+            return AiRules_GetStoredValue(row.setting);
         }
 
         /* what the game has stored, also while "Original game" is on and the rules are off */
@@ -1882,6 +1897,8 @@ protected:
                 return auto_scouting_locked;
             case GROUP_AI_FAVORITE:
                 return ai_favorite_locked;
+            case GROUP_AI_RULES:
+                return ai_rules_locked;
             default:
                 return false;
         }
@@ -1899,7 +1916,8 @@ public:
           auto_repair_locked(in_game && !AutoRepair_IsAvailable()),
           auto_supply_locked(in_game && !AutoSupply_IsAvailable()),
           auto_scouting_locked(in_game && !AutoScouting_IsAvailable()),
-          ai_favorite_locked(in_game && !AiFavorite_IsAvailable()) {
+          ai_favorite_locked(in_game && !AiFavorite_IsAvailable()),
+          ai_rules_locked(in_game && !AiRules_IsAvailable()) {
         Load();
     }
 
@@ -1974,6 +1992,14 @@ public:
 
             AiFavorite_SetRules(GetSetting("ai_favorite") != 0, GetSetting("ai_favorite_chance"),
                                 GetSetting("ai_favorite_gold"), GetSetting("ai_favorite_by_strategy") != 0, units);
+        }
+
+        if (!ai_rules_locked) {
+            for (int32_t i = 0; i < AI_RULE_COUNT; ++i) {
+                const AiRule rule = static_cast<AiRule>(i);
+
+                AiRules_SetOn(rule, GetSetting(AiRules_GetSettingName(rule)) != 0);
+            }
         }
 
         /* available in every game, a network game too (it only changes where the player's surveyors go) */

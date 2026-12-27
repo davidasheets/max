@@ -134,6 +134,9 @@ void GameConfigMenu::Init() {
     ini_ai_favorite_assault_gun = settings->GetNumericValue("ai_favorite_assault_gun");
     ini_ai_favorite_bomber = settings->GetNumericValue("ai_favorite_bomber");
     ini_ai_favorite_scout = settings->GetNumericValue("ai_favorite_scout");
+    ini_ai_repair_upgrades = settings->GetNumericValue("ai_repair_upgrades");
+    ini_ai_auto_transfer = settings->GetNumericValue("ai_auto_transfer");
+    ini_ai_auto_supply = settings->GetNumericValue("ai_auto_supply");
     ini_auto_bulldozers = settings->GetNumericValue("auto_bulldozers");
     ini_auto_repair = settings->GetNumericValue("auto_repair");
     ini_auto_supply = settings->GetNumericValue("auto_supply");
@@ -893,6 +896,9 @@ void GameConfigMenu::EventCancel() {
     settings->SetNumericValue("ai_favorite_assault_gun", ini_ai_favorite_assault_gun);
     settings->SetNumericValue("ai_favorite_bomber", ini_ai_favorite_bomber);
     settings->SetNumericValue("ai_favorite_scout", ini_ai_favorite_scout);
+    settings->SetNumericValue("ai_repair_upgrades", ini_ai_repair_upgrades);
+    settings->SetNumericValue("ai_auto_transfer", ini_ai_auto_transfer);
+    settings->SetNumericValue("ai_auto_supply", ini_ai_auto_supply);
     settings->SetNumericValue("auto_bulldozers", ini_auto_bulldozers);
     settings->SetNumericValue("auto_repair", ini_auto_repair);
     settings->SetNumericValue("auto_supply", ini_auto_supply);

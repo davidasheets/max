@@ -18268,6 +18268,38 @@
 			"it-IT": "Hai perso",
 			"es-ES": "Has perdido",
 			"ru-RU": "Вы проиграли"
+		},
+		"df9b": {
+			"en-US": "AI Rules",
+			"fr-FR": "Règles de l'IA",
+			"de-DE": "KI-Regeln",
+			"it-IT": "Regole IA",
+			"es-ES": "Reglas de la IA",
+			"ru-RU": "Правила ИИ"
+		},
+		"df9c": {
+			"en-US": "Yes: the computer players use the rule Repair units upgrade too. Their repair units upgrade the units near them, for the material a depot takes. No: they upgrade at their depots only. Needs that rule on the page Units and buildings.",
+			"fr-FR": "Oui : les joueurs ordinateur utilisent aussi la règle Unité Rép. améliore. Leurs unités de réparation améliorent les unités proches, pour le minerai que prend un dépôt. Non : ils n'améliorent que dans leurs dépôts. Demande cette règle à la page Unités et bâtiments.",
+			"de-DE": "Ja: Auch die Computerspieler benutzen die Regel Reparier-Einh. Upgrade. Ihre Reparier-Einheiten verbessern Einheiten in der Nähe für den Rohstoff, den ein Depot nimmt. Nein: Sie verbessern nur in ihren Depots. Braucht diese Regel auf der Seite Einheiten und Gebäude.",
+			"it-IT": "Sì: anche i giocatori computer usano la regola Riparazioni aggiorna. Le loro unità riparazioni migliorano le unità vicine, per la materia prima che prende un arsenale. No: migliorano solo nei loro arsenali. Richiede questa regola nella pagina Unità ed edifici.",
+			"es-ES": "Sí: los jugadores ordenador también usan la regla Unid. reparación mejora. Sus unidades de reparación mejoran las unidades cercanas, por la materia prima que toma un taller. No: solo mejoran en sus talleres. Necesita esa regla en la página Unidades y edificios.",
+			"ru-RU": "Да: компьютерные игроки тоже используют правило «Ремонтник модерн.». Их ремонтники модернизируют юниты рядом за сырье, которое берет гараж. Нет: они модернизируют только в гаражах. Нужно это правило на странице «Юниты и здания»."
+		},
+		"df9d": {
+			"en-US": "Yes: the builders of the computer players take material from their complex while they work next to it, so they do not have to fetch it afterwards. No: they fetch it between two jobs. Needs the rule Auto transfer.",
+			"fr-FR": "Oui : les bâtisseurs des joueurs ordinateur prennent du matériel dans leur complexe pendant qu'ils travaillent à côté, sans devoir le chercher ensuite. Non : ils vont le chercher entre deux travaux. Demande la règle Transfert auto.",
+			"de-DE": "Ja: Die Bauarbeiter der Computerspieler nehmen Material aus ihrem Komplex, während sie daneben arbeiten, und müssen es danach nicht holen. Nein: Sie holen es zwischen zwei Aufträgen. Braucht die Regel Auto-Transfer.",
+			"it-IT": "Sì: i costruttori dei giocatori computer prendono materiale dal loro complesso mentre lavorano lì accanto, senza doverlo cercare dopo. No: lo cercano tra due lavori. Richiede la regola Trasferimento auto.",
+			"es-ES": "Sí: los constructores de los jugadores ordenador toman material de su complejo mientras trabajan a su lado, sin tener que buscarlo después. No: lo buscan entre dos trabajos. Necesita la regla Transferencia auto.",
+			"ru-RU": "Да: строители компьютерных игроков берут материал из комплекса, пока работают рядом с ним, и потом не едут за ним. Нет: они ездят за ним между постройками. Нужно правило «Автопередача»."
+		},
+		"df9e": {
+			"en-US": "Yes: the computer players build supply trucks that bring material to builders at work far from a store. No: these builders fetch it themselves. Needs the rule Auto supply.",
+			"fr-FR": "Oui : les joueurs ordinateur construisent des camions de ravitaillement qui apportent du matériel aux bâtisseurs loin d'un dépôt. Non : ces bâtisseurs vont le chercher eux-mêmes. Demande la règle Ravitaillement auto.",
+			"de-DE": "Ja: Die Computerspieler bauen Versorgungsfahrzeuge, die Bauarbeitern fern von einem Lager Material bringen. Nein: Diese Bauarbeiter holen es selbst. Braucht die Regel Auto-Versorgung.",
+			"it-IT": "Sì: i giocatori computer costruiscono camion di rifornimento che portano materiale ai costruttori lontani da un magazzino. No: quei costruttori vanno a prenderlo da soli. Richiede la regola Rifornimento auto.",
+			"es-ES": "Sí: los jugadores ordenador construyen camiones de suministro que llevan material a los constructores lejos de un almacén. No: esos constructores lo buscan ellos mismos. Necesita la regla Abastecimiento auto.",
+			"ru-RU": "Да: компьютерные игроки строят машины снабжения, которые возят материал строителям вдали от склада. Нет: эти строители ездят за ним сами. Нужно правило «Автоснабжение»."
 		}
 	}
 }

@@ -29,6 +29,7 @@
 #include "aidifficulty.hpp"
 #include "aieconomy.hpp"
 #include "aifavorite.hpp"
+#include "airules.hpp"
 #include "aiopening.hpp"
 #include "airesearch.hpp"
 #include "autohistory.hpp"
@@ -726,6 +727,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         }
 
         AiFavorite_InitOff();
+        AiRules_InitDefaults();
         EconomyReport_ClearHistory();
         SurveyCoordination_Clear();
         AutoBulldozer_Clear();
@@ -805,6 +807,13 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
 
         } else {
             AiFavorite_InitOff();
+        }
+
+        if (extensions.contains("ai_rules")) {
+            (void)AiRules_LoadState(extensions["ai_rules"].dump());
+
+        } else {
+            AiRules_InitDefaults();
         }
 
         if (extensions.contains("elimination")) {
@@ -1023,6 +1032,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         Elimination_InitOff();
         RepairUpgrade_InitOff();
         AiFavorite_InitOff();
+        AiRules_InitDefaults();
         EconomyReport_ClearHistory();
         SurveyCoordination_Clear();
         AutoBulldozer_Clear();
@@ -1460,6 +1470,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["elimination"] = nlohmann::json::parse(Elimination_SaveState());
             extensions["repair_upgrades"] = nlohmann::json::parse(RepairUpgrade_SaveState());
             extensions["ai_favorite"] = nlohmann::json::parse(AiFavorite_SaveState());
+            extensions["ai_rules"] = nlohmann::json::parse(AiRules_SaveState());
             extensions["in_transit"] = nlohmann::json::parse(MapHashRepair_SaveInTransit());
             extensions["economy_history"] = nlohmann::json::parse(EconomyReport_SaveState());
             extensions["survey_claims"] = nlohmann::json::parse(SurveyCoordination_SaveState());

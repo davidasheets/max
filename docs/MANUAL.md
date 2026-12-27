@@ -299,6 +299,9 @@ with the game.
 | Favorite Units | Gold share (%) | `ai_favorite_gold` (game, 60, 1 to 100) | how much of its upgrade gold may go into the favorite (needs Enable Favorite) |
 | Favorite Units | Based on strategy | `ai_favorite_by_strategy` (game, 0) | the strategy of a computer player names its favorite (needs Enable Favorite) |
 | Favorite Units | Tank, Missile Launcher, Assault Gun, Ground Attack Plane, Scout | `ai_favorite_tank`, `ai_favorite_launcher`, `ai_favorite_assault_gun`, `ai_favorite_bomber`, `ai_favorite_scout` (game, 1) | which units can be the favorite (needs Enable Favorite) |
+| AI Rules | Repair units upgrade | `ai_repair_upgrades` (game, 1) | computer players upgrade with their repair units too, see AI rules (needs the rule Repair units upgrade) |
+| AI Rules | Auto transfer | `ai_auto_transfer` (game, 0) | the builders of computer players take material from their complex while they work next to it, see AI rules (needs the rule Auto transfer) |
+| AI Rules | Auto supply | `ai_auto_supply` (game, 0) | computer players bring material to their builders with supply trucks, see AI rules (needs the rule Auto supply) |
 | Auto safety | Auto units avoid fire | `auto_units_avoid_danger` (1) | auto survey and auto bulldozers keep out of the fire of known enemies, see Auto units and enemy fire |
 | Auto safety | Auto abandon action | `auto_units_abandon_action` (1) | an auto bulldozer in the middle of clearing debris stops and leaves when a known enemy can fire at it (needs Auto units avoid fire) |
 | Auto safety | Auto units attack history | `auto_units_attack_history` (0) | your team remembers where its units were attacked and auto units keep out of those places for a while, see Auto units attack history (needs Auto units avoid fire) |
@@ -312,7 +315,7 @@ with the game.
 
 The check box **Original game** in More Preferences (`original_game` in `OPTIONS`, 0 by default; it is saved with a
 game like the rules, a save without it loads with it off, and in a network game it is the host's choice, shown greyed out) switches every rule
-of the Rules dialog off at once: all the switches (Repair units upgrade to Use spare mining, the four Combat rows, the four Auto rows and
+of the Rules dialog off at once: all the switches (Repair units upgrade to Use spare mining, the four Combat rows, the four Auto rows, AI Rules and
 Auto units avoid fire, Auto abandon action, Auto units attack history, Coordinated surveyors, Surveyor coverage and Enable Favorite) read as off and Eliminate at units reads as off (0), so the game plays
 as the original game. The Safety rows (Remove lost units, Safe AI turn save, Autosave backups) guard against bugs and stay as you set
 them. Your choices in the Rules dialog are not changed. While the box is checked the dialog still opens, but every
@@ -396,6 +399,22 @@ upgrade from their complex, aircraft and units inside depots, hangars and docks 
 nearby repair units for their upgrades too, and fetch material for them when the cargo is short. Like the other rules
 it is kept in the save files and is off in campaign and scenario games; older custom saves start with the
 default (off).
+
+### AI rules
+
+The page AI Rules of the Rules dialog says which of the rules the computer players use as well. A row counts only while
+its rule is on, and it is dimmed while the rule is off.
+
+- Repair units upgrade (`ai_repair_upgrades` in `OPTIONS`, 1 by default): computer players upgrade units with their
+  repair units, as described under Repair units upgrade units.
+- Auto transfer (`ai_auto_transfer`, 0 by default): in the last two turns of an item, a constructor or engineer that works
+  next to its complex takes up to half of the material in store, or fills up when the store is full. It can then drive
+  to the next site without a stop. With "Supply busy builders" off it does not, since the builder is still at work.
+- Auto supply (`ai_auto_supply`, 0 by default): a computer player keeps one supply truck for every six constructors and
+  engineers, four at most. They bring material to builders that work away from the stores and keep out of known enemy fire.
+
+The rows are kept in the save files and can be changed in a running custom game. Campaign, scenario and network games
+and older saves use the defaults.
 
 ### Favorite unit of a computer player
 
