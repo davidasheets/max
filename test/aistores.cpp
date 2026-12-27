@@ -49,6 +49,27 @@ TEST(AiStores, OverflowsWhenTheNextTurnHasNoRoom) {
     EXPECT_TRUE(AiStores_IsOverflowing(14, 12, 25));
 }
 
+TEST(AiStores, FullerStoresAskForMoreSpeed) {
+    const auto rate = [](int32_t stored) {
+        return AiStores_GetSpendRate(stored, 200, AI_STORES_SPEND_X2, AI_STORES_SPEND_X4);
+    };
+
+    EXPECT_EQ(rate(0), 1);
+    EXPECT_EQ(rate(100), 1);
+    EXPECT_EQ(rate(101), 2);
+    EXPECT_EQ(rate(150), 2);
+    EXPECT_EQ(rate(151), 4);
+}
+
+TEST(AiStores, LowerCutoffsAskForSpeedEarlier) {
+    EXPECT_EQ(AiStores_GetSpendRate(66, 200, 33, 50), 1);
+    EXPECT_EQ(AiStores_GetSpendRate(67, 200, 33, 50), 2);
+    EXPECT_EQ(AiStores_GetSpendRate(100, 200, 33, 50), 2);
+    EXPECT_EQ(AiStores_GetSpendRate(101, 200, 33, 50), 4);
+}
+
+TEST(AiStores, NoSpeedWithoutStores) { EXPECT_EQ(AiStores_GetSpendRate(50, 0, 33, 50), 1); }
+
 TEST(AiStores, RulesAddUp) {
     EXPECT_EQ(AI_STORES_SPEND | AI_STORES_MATERIAL | AI_STORES_GOLD, AI_STORES_ALL);
 }

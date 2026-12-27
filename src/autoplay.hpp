@@ -202,6 +202,11 @@ enum AutoplaySwitch : int32_t {
      * (default), 0 = none
      */
     AUTOPLAY_SWITCH_FULL_STORES,
+    /* item 373: how full (percent) the stores for material must be before the rule Spend of full_stores builds at x2
+     * (default 50) and at x4 (default 75)
+     */
+    AUTOPLAY_SWITCH_SPEND_X2,
+    AUTOPLAY_SWITCH_SPEND_X4,
     AUTOPLAY_SWITCH_COUNT
 };
 

@@ -209,18 +209,22 @@ void GetStoredRaw(UnitInfo* builder, int32_t& stored, int32_t& room) {
     }
 }
 
-Decision ChooseBySurplus(UnitInfo* builder, ResourceID unit_type) {
+/* the stores are fuller than \p x4_percent for x4 and \p x2_percent for x2 */
+Decision ChooseBySurplus(UnitInfo* builder, ResourceID unit_type, int32_t x2_percent = AI_STORES_SPEND_X2,
+                         int32_t x4_percent = AI_STORES_SPEND_X4) {
     int32_t stored;
     int32_t room;
 
     GetStoredRaw(builder, stored, room);
 
-    if (room > 0 && stored * 4 > room * 3 && IsAffordable(builder, unit_type, 4)) {
-        return {4, "more than three quarters stored"};
+    const int32_t rate = AiStores_GetSpendRate(stored, room, x2_percent, x4_percent);
+
+    if (rate == 4 && IsAffordable(builder, unit_type, 4)) {
+        return {4, "very much stored"};
     }
 
-    if (room > 0 && stored * 2 > room && IsAffordable(builder, unit_type, 2)) {
-        return {2, "more than half stored"};
+    if (rate >= 2 && IsAffordable(builder, unit_type, 2)) {
+        return {2, "much stored"};
     }
 
     return {1, "little stored"};
@@ -314,7 +318,9 @@ Decision ChooseForStores(UnitInfo* builder, ResourceID unit_type, Decision decis
     }
 
     if (rules & AI_STORES_SPEND) {
-        const Decision surplus = ChooseBySurplus(builder, unit_type);
+        const Decision surplus = ChooseBySurplus(
+            builder, unit_type, Autoplay_GetSwitch(builder->team, AUTOPLAY_SWITCH_SPEND_X2, AI_STORES_SPEND_X2),
+            Autoplay_GetSwitch(builder->team, AUTOPLAY_SWITCH_SPEND_X4, AI_STORES_SPEND_X4));
 
         if (surplus.rate > decision.rate) {
             decision = surplus;

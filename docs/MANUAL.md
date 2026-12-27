@@ -2106,7 +2106,7 @@ building or unit shows its speed (`at x4 rate`). By strategy gives:
 
 | Strategy | Build speed |
 |---|---|
-| Defensive, Combined arms, Espionage | By need |
+| Defensive, Combined arms, Espionage, Vanguard, Apex, Sovereign, Builder, Creeper | By need |
 | Missiles, Air, Sea, Tank horde | Military x4 |
 | Scout horde, Fast attack | Early rush |
 | Fortress | By surplus |

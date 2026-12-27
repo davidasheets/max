@@ -35,4 +35,16 @@ int32_t AiStores_GetOrders(int32_t stored, int32_t income, int32_t turns, int32_
     return result;
 }
 
+int32_t AiStores_GetSpendRate(int32_t stored, int32_t room, int32_t x2_percent, int32_t x4_percent) {
+    if (room <= 0) {
+        return 1;
+    }
+
+    if (stored * 100 > room * x4_percent) {
+        return 4;
+    }
+
+    return stored * 100 > room * x2_percent ? 2 : 1;
+}
+
 bool AiStores_IsOverflowing(int32_t stored, int32_t income, int32_t room) { return stored + income > room; }

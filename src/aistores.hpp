@@ -50,6 +50,12 @@ enum AiStoresRule : int32_t {
 constexpr int32_t AI_STORES_MATERIAL_TURNS{3};
 constexpr int32_t AI_STORES_GOLD_TURNS{6};
 
+/* AI_STORES_SPEND: how full (percent) the stores for material must be for x2 and for x4; the test switches spend_x2 and
+ * spend_x4 go over them
+ */
+constexpr int32_t AI_STORES_SPEND_X2{50};
+constexpr int32_t AI_STORES_SPEND_X4{75};
+
 /* the most stores of a kind ordered in one turn */
 constexpr int32_t AI_STORES_ORDERS{2};
 
@@ -58,6 +64,9 @@ constexpr int32_t AI_STORES_ORDERS{2};
  */
 [[nodiscard]] int32_t AiStores_GetOrders(int32_t stored, int32_t income, int32_t turns, int32_t room, int32_t limit,
                                          int32_t store_size);
+
+/* The speed the stores ask for: 4 when more than \p x4_percent of \p room is filled, 2 above \p x2_percent, else 1. */
+[[nodiscard]] int32_t AiStores_GetSpendRate(int32_t stored, int32_t room, int32_t x2_percent, int32_t x4_percent);
 
 /* some of the income of the next turn finds no room in the stores that stand */
 [[nodiscard]] bool AiStores_IsOverflowing(int32_t stored, int32_t income, int32_t room);

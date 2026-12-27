@@ -473,6 +473,8 @@ Each arm is the entry of one team:
   builds go at x2 while the stores for material are more than half full and at x4 above three quarters, 2 = stores for
   the material of the next 3 turns, first in line when the next turn has no room, 4 = stores for the gold of the next 6
   turns and gold refineries at x2.
+  `spend_x2` (default `50`) and `spend_x4` (default `75`, item 373) are the percent the stores for material must be filled
+  before rule 1 of `full_stores` builds at x2 and at x4.
   Games for points: `points_race` `1` = a team that is heading for fewer points than a rival builds the
   eco-spheres it needs before the waiting mines (default for Builder and Creeper since AI version 59), `0` = no (default for the others).
   What Auto picks (item 363): `auto_picks` adds up `1` Apex only rarely in elimination games on large

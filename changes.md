@@ -1154,7 +1154,8 @@ Bugs reported as [issues of this repository](https://github.com/davidasheets/max
     `tools/aitest/specs/plan40`). `ai_repair`, `ai_transfer` and `ai_supply` say whether a team uses the rules Repair
     units upgrade, Auto transfer and Auto supply, over the page AI Rules (#366). `builder_jobs` lets constructors and
     engineers keep the job they are driving to more often (off, #369). `full_stores` spends material faster while the
-    stores fill up and orders stores for material and gold in time (all rules on since AI version 66, #372). The metrics have the longest ranges on the ground and in the air
+    stores fill up and orders stores for material and gold in time (all rules on since AI version 66, #372);
+    `spend_x2` and `spend_x4` set how full (percent) the stores for material must be for x2 (50) and x4 (75) (#373). The metrics have the longest ranges on the ground and in the air
     (`range_siege`, `range_tower`, `range_bomber`, `range_aa_tower` ...) and the towers left behind (`towers_behind`).
   - 1 against 1 test games: `tools/aitest/make_duel.py` makes a save with two equal bases in opposite corners out of a
     normal save (game key `duel`, `src/autoplayduel.{hpp,cpp}`), test plan 25 (`tools/aitest/specs/plan25`, 280
