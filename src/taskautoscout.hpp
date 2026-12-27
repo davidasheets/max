@@ -26,6 +26,7 @@
 #include <vector>
 
 #include "scoutmap.hpp"
+#include "autoreason.hpp"
 #include "task.hpp"
 
 /* Auto scouts (item 76, rule "auto_scouting", see AutoScouting_IsOn() in repairupgrade.hpp). A scout, a fast boat or
@@ -64,6 +65,9 @@ class TaskAutoScout : public Task {
 public:
     /* item 284, [WHY id]: the state of the task and the jobs it may consider, with the reasons */
     void DebugDescribe(std::vector<std::string>& lines);
+
+    /* item 341: what the unit does or waits for, for the player */
+    [[nodiscard]] AutoReasonState GetReasonState();
 
     explicit TaskAutoScout(UnitInfo* unit);
     ~TaskAutoScout() override;

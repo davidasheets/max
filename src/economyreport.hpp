@@ -64,6 +64,13 @@ enum EconomyMetric : int32_t {
     ECONOMY_SUPPORT_UNITS,
     ECONOMY_AIR_UNITS,
     ECONOMY_SEA_UNITS,
+    /* item 342: what the turn left unused, added last: the saved histories keep their meaning. They are part of the
+     * history, EconomyReport_GetTeamStats leaves them 0
+     */
+    ECONOMY_IDLE_BUILDERS,
+    ECONOMY_IDLE_FACTORIES,
+    ECONOMY_RAW_LOST,
+    ECONOMY_FUEL_LOST,
     ECONOMY_METRIC_COUNT
 };
 
@@ -93,6 +100,16 @@ struct EconomyHistoryEntry {
 
 /* the finished buildings of a complex (connectors do not count) */
 [[nodiscard]] int32_t EconomyReport_GetBuildingCount(uint16_t team, Complex* complex);
+
+/* The numbers of the team as its history keeps them: the stats, the idle builders and factories of now, and the losses
+ * of the last recorded turn.
+ */
+[[nodiscard]] EconomyStats EconomyReport_GetCurrentStats(uint16_t team);
+
+/* The material and fuel of the turn \p turn that no store had room for. They are known once the production of the turn
+ * is stored, which is after the turn was recorded; without a record of that turn they are dropped.
+ */
+void EconomyReport_SetLoss(uint16_t team, int32_t turn, int32_t raw, int32_t fuel);
 
 /* Called once at the end of every game turn, stores the stats of every team in play. */
 void EconomyReport_RecordTurn(int32_t turn);

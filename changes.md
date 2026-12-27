@@ -303,6 +303,15 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 - **Upgrade cost hints** (#28): the cost of an upgrade shown when you point at it.
 - **Turn overview** (#57): the last turn's summary in the corner window instead of the portrait.
 - **Economy report** (#13): an Economy tab with history charts on the Reports screen.
+- **Idle cost** (#342, on by default): the Begin turn message says how many builders and factories had nothing to do last
+  turn and how much material was lost for want of room. The Economy tab shows these numbers and the fuel lost, with
+  charts. Ignored units do not count.
+- **Cursor reasons** (#340, on by default): when the mouse rests on a square with the no-go cursor, a text next to it says
+  why: out of range (by how much), no shots left, cannot hit aircraft, the square is taken and more. It never gives away
+  a unit the player does not see.
+- **Automatic unit reasons** (#341, on by default): a click on a unit on auto says what it does or waits for.
+- **Units under an aircraft** (#356): the name under the map gets "(+1)" when more clicks on the square reach more units.
+- **Messages, hints page:** these settings and those of the messages below have a page of their own in Displays.
 - **Research details** (#120): the Research Topics screen shows under each topic the research center turns still needed
   for the next level and all the turns spent on the topic so far.
 - **Default topic** (#141): a checkbox beside each topic of the Research Topics screen marks the default topic; a research
@@ -595,6 +604,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 > **Upstream handoff status:** The fixes in **Crashes and hangs** and **Game logic** below (excluding items already fixed upstream) were packaged and sent to klei in `klei-bug-fixes.patch` (based on `klei1984/max` `711b3deb`). Any new bug fixes that also apply to upstream `klei1984/max` are recorded separately under **New upstream bug fixes (post-`klei-bug-fixes.patch`)** below.
 
 ### Crashes and hangs
+- In a small window (640x480) clicks in dialogs that do not fit over the map counted from the wrong place: on the Economy
+  tab a click on the right column opened the chart of the left one. A dialog now takes its real position.
 - Handing a human team to the computer (in the Preferences, or an autoplay run of a save) no longer crashes when one of
   its builders reports a finished building that is not there any more; the computer leaves that builder alone.
 - *(also fixed upstream: defect 279)* The path search could loop until memory ran out (`std::bad_alloc`); the destination square is not expanded.

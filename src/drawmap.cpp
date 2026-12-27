@@ -644,7 +644,12 @@ bool DrawMap_IsIdleBuilder(UnitInfo* unit) {
     return unit->team == GameManager_PlayerTeam &&
            (unit->GetUnitType() == CONSTRCT || unit->GetUnitType() == ENGINEER ||
             (unit->GetUnitType() == SURVEYOR && !unit->auto_survey)) &&
-           unit->hits > 0 && unit->GetOrder() == ORDER_AWAIT && unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER &&
+           DrawMap_IsWaitingForOrders(unit);
+}
+
+/* a unit of any team that is on the map and waits for orders, not parked on sentry */
+bool DrawMap_IsWaitingForOrders(UnitInfo* unit) {
+    return unit->hits > 0 && unit->GetOrder() == ORDER_AWAIT && unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER &&
            unit->path == nullptr && !unit->IsOnSentry() && !unit->IsDisabled();
 }
 

@@ -88,6 +88,7 @@ void DrawMap_ClearDirtyZones();
  * not a surveyor on auto survey.
  */
 bool DrawMap_IsIdleBuilder(UnitInfo* unit);
+bool DrawMap_IsWaitingForOrders(UnitInfo* unit);
 
 /* A building of the player whose popup menu offers the Start button (switched off, stopped or not running). */
 bool DrawMap_IsBuildingOff(UnitInfo* unit);

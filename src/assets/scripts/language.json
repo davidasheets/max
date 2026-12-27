@@ -18317,6 +18317,382 @@
 			"es-ES": "Aún en movimiento: %s. Se cancela la orden de construcción.",
 			"ru-RU": "Всё ещё в движении: %s. Приказ на постройку отменён."
 		},
+		"dfa4": {
+			"en-US": "Disabled",
+			"fr-FR": "Désactivé",
+			"de-DE": "Außer Betrieb",
+			"it-IT": "Disattivato",
+			"es-ES": "Desactivada",
+			"ru-RU": "Отключён"
+		},
+		"dfa5": {
+			"en-US": "No shots left this turn",
+			"fr-FR": "Plus de tirs ce tour",
+			"de-DE": "Keine Schüsse mehr in dieser Runde",
+			"it-IT": "Niente più colpi in questo turno",
+			"es-ES": "Sin disparos este turno",
+			"ru-RU": "На этом ходу выстрелов нет"
+		},
+		"dfa6": {
+			"en-US": "No ammunition",
+			"fr-FR": "Pas de munitions",
+			"de-DE": "Keine Munition",
+			"it-IT": "Senza munizioni",
+			"es-ES": "Sin munición",
+			"ru-RU": "Нет боеприпасов"
+		},
+		"dfa7": {
+			"en-US": "Out of range by %i",
+			"fr-FR": "Hors de portée de %i",
+			"de-DE": "Außer Reichweite um %i",
+			"it-IT": "Fuori portata di %i",
+			"es-ES": "Fuera de alcance por %i",
+			"ru-RU": "Не хватает дальности: %i"
+		},
+		"dfa8": {
+			"en-US": "Cannot hit aircraft",
+			"fr-FR": "Ne touche pas les avions",
+			"de-DE": "Trifft keine Flugzeuge",
+			"it-IT": "Non colpisce gli aerei",
+			"es-ES": "No alcanza aviones",
+			"ru-RU": "Не бьёт по авиации"
+		},
+		"dfa9": {
+			"en-US": "Cannot hit submarines",
+			"fr-FR": "Ne touche pas les sous-marins",
+			"de-DE": "Trifft keine U-Boote",
+			"it-IT": "Non colpisce i sottomarini",
+			"es-ES": "No alcanza submarinos",
+			"ru-RU": "Не бьёт по подлодкам"
+		},
+		"dfaa": {
+			"en-US": "Cannot hit ships",
+			"fr-FR": "Ne touche pas les navires",
+			"de-DE": "Trifft keine Schiffe",
+			"it-IT": "Non colpisce le navi",
+			"es-ES": "No alcanza barcos",
+			"ru-RU": "Не бьёт по кораблям"
+		},
+		"dfab": {
+			"en-US": "Cannot hit ground targets",
+			"fr-FR": "Ne touche pas les cibles au sol",
+			"de-DE": "Trifft keine Bodenziele",
+			"it-IT": "Non colpisce bersagli a terra",
+			"es-ES": "No alcanza objetivos en tierra",
+			"ru-RU": "Не бьёт по наземным целям"
+		},
+		"dfac": {
+			"en-US": "Has no weapon",
+			"fr-FR": "Sans arme",
+			"de-DE": "Ohne Waffe",
+			"it-IT": "Senza arma",
+			"es-ES": "Sin armas",
+			"ru-RU": "Нет оружия"
+		},
+		"dfad": {
+			"en-US": "Cannot cross water",
+			"fr-FR": "Ne traverse pas l'eau",
+			"de-DE": "Kann nicht aufs Wasser",
+			"it-IT": "Non attraversa l'acqua",
+			"es-ES": "No cruza el agua",
+			"ru-RU": "Не идёт по воде"
+		},
+		"dfae": {
+			"en-US": "Cannot leave the water",
+			"fr-FR": "Ne quitte pas l'eau",
+			"de-DE": "Kann nicht an Land",
+			"it-IT": "Non lascia l'acqua",
+			"es-ES": "No sale del agua",
+			"ru-RU": "Не выходит на сушу"
+		},
+		"dfaf": {
+			"en-US": "Blocked terrain",
+			"fr-FR": "Terrain infranchissable",
+			"de-DE": "Unpassierbares Gelände",
+			"it-IT": "Terreno impraticabile",
+			"es-ES": "Terreno bloqueado",
+			"ru-RU": "Непроходимая местность"
+		},
+		"dfb0": {
+			"en-US": "The square is taken",
+			"fr-FR": "Case occupée",
+			"de-DE": "Das Feld ist besetzt",
+			"it-IT": "Casella occupata",
+			"es-ES": "Casilla ocupada",
+			"ru-RU": "Клетка занята"
+		},
+		"dfb1": {
+			"en-US": "Busy clearing debris",
+			"fr-FR": "Déblaie des débris",
+			"de-DE": "Räumt gerade Trümmer",
+			"it-IT": "Sta rimuovendo detriti",
+			"es-ES": "Está quitando escombros",
+			"ru-RU": "Занят расчисткой"
+		},
+		"dfb2": {
+			"en-US": "Nothing to enter here",
+			"fr-FR": "Rien où entrer ici",
+			"de-DE": "Hier ist nichts zum Einsteigen",
+			"it-IT": "Niente in cui entrare qui",
+			"es-ES": "Nada en lo que entrar aquí",
+			"ru-RU": "Здесь некуда войти"
+		},
+		"dfb3": {
+			"en-US": "Only next to the builder",
+			"fr-FR": "Seulement à côté du constructeur",
+			"de-DE": "Nur neben dem Baufahrzeug",
+			"it-IT": "Solo accanto al costruttore",
+			"es-ES": "Solo junto al constructor",
+			"ru-RU": "Только рядом со строителем"
+		},
+		"dfb4": {
+			"en-US": "Only in a straight line",
+			"fr-FR": "Seulement en ligne droite",
+			"de-DE": "Nur in gerader Linie",
+			"it-IT": "Solo in linea retta",
+			"es-ES": "Solo en línea recta",
+			"ru-RU": "Только по прямой"
+		},
+		"dfb5": {
+			"en-US": "Cannot build here",
+			"fr-FR": "Construction impossible ici",
+			"de-DE": "Hier kann nicht gebaut werden",
+			"it-IT": "Qui non si può costruire",
+			"es-ES": "No se puede construir aquí",
+			"ru-RU": "Здесь строить нельзя"
+		},
+		"dfb6": {
+			"en-US": "Only onto a free square next to it",
+			"fr-FR": "Seulement sur une case libre voisine",
+			"de-DE": "Nur auf ein freies Feld daneben",
+			"it-IT": "Solo su una casella libera accanto",
+			"es-ES": "Solo a una casilla libre contigua",
+			"ru-RU": "Только на свободную соседнюю клетку"
+		},
+		"dfb8": {
+			"en-US": "Last turn: %s.",
+			"fr-FR": "Dernier tour : %s.",
+			"de-DE": "Letzte Runde: %s.",
+			"it-IT": "Ultimo turno: %s.",
+			"es-ES": "Último turno: %s.",
+			"ru-RU": "Прошлый ход: %s."
+		},
+		"dfb9": {
+			"en-US": "idle builders %i",
+			"fr-FR": "constructeurs inactifs %i",
+			"de-DE": "untätige Baufahrzeuge %i",
+			"it-IT": "costruttori inattivi %i",
+			"es-ES": "constructores inactivos %i",
+			"ru-RU": "строители без дела %i"
+		},
+		"dfba": {
+			"en-US": "idle factories %i",
+			"fr-FR": "usines inactives %i",
+			"de-DE": "untätige Fabriken %i",
+			"it-IT": "fabbriche inattive %i",
+			"es-ES": "fábricas inactivas %i",
+			"ru-RU": "заводы без дела %i"
+		},
+		"dfbb": {
+			"en-US": "material lost %i",
+			"fr-FR": "matériaux perdus %i",
+			"de-DE": "Material verloren %i",
+			"it-IT": "materiale perso %i",
+			"es-ES": "material perdido %i",
+			"ru-RU": "потеряно материала %i"
+		},
+		"dfbc": {
+			"en-US": "Idle builders",
+			"fr-FR": "Constr. inactifs",
+			"de-DE": "Untätige Bauer",
+			"it-IT": "Costr. inattivi",
+			"es-ES": "Constr. inactivos",
+			"ru-RU": "Строители без дела"
+		},
+		"dfbd": {
+			"en-US": "Idle factories",
+			"fr-FR": "Usines inactives",
+			"de-DE": "Untätige Fabriken",
+			"it-IT": "Fabb. inattive",
+			"es-ES": "Fábr. inactivas",
+			"ru-RU": "Заводы без дела"
+		},
+		"dfbe": {
+			"en-US": "Material lost",
+			"fr-FR": "Matériaux perdus",
+			"de-DE": "Material verloren",
+			"it-IT": "Materiale perso",
+			"es-ES": "Material perdido",
+			"ru-RU": "Потеря материала"
+		},
+		"dfbf": {
+			"en-US": "Fuel lost",
+			"fr-FR": "Carburant perdu",
+			"de-DE": "Treibstoff verloren",
+			"it-IT": "Carburante perso",
+			"es-ES": "Combust. perdido",
+			"ru-RU": "Потеря топлива"
+		},
+		"dfc0": {
+			"en-US": "on its way to %s at [%i,%i].",
+			"fr-FR": "en route vers %s en [%i,%i].",
+			"de-DE": "unterwegs zu %s bei [%i,%i].",
+			"it-IT": "in viaggio verso %s a [%i,%i].",
+			"es-ES": "en camino a %s en [%i,%i].",
+			"ru-RU": "в пути, цель: %s [%i,%i]."
+		},
+		"dfc1": {
+			"en-US": "on its way.",
+			"fr-FR": "en route.",
+			"de-DE": "unterwegs.",
+			"it-IT": "in viaggio.",
+			"es-ES": "en camino.",
+			"ru-RU": "в пути."
+		},
+		"dfc2": {
+			"en-US": "moves when you end the turn.",
+			"fr-FR": "se déplace quand vous finissez le tour.",
+			"de-DE": "fährt los, wenn Sie die Runde beenden.",
+			"it-IT": "si muove quando finisci il turno.",
+			"es-ES": "se mueve cuando termine el turno.",
+			"ru-RU": "поедет, когда вы закончите ход."
+		},
+		"dfc3": {
+			"en-US": "no movement points left, goes on next turn.",
+			"fr-FR": "plus de points de mouvement, continue au prochain tour.",
+			"de-DE": "keine Bewegungspunkte mehr, macht nächste Runde weiter.",
+			"it-IT": "punti movimento esauriti, continua al prossimo turno.",
+			"es-ES": "sin puntos de movimiento, sigue el próximo turno.",
+			"ru-RU": "нет очков хода, продолжит на следующем ходу."
+		},
+		"dfc4": {
+			"en-US": "waits for material.",
+			"fr-FR": "attend des matériaux.",
+			"de-DE": "wartet auf Material.",
+			"it-IT": "attende materiale.",
+			"es-ES": "espera material.",
+			"ru-RU": "ждёт материал."
+		},
+		"dfc5": {
+			"en-US": "waits for a store with room for its material.",
+			"fr-FR": "attend un dépôt avec de la place pour ses matériaux.",
+			"de-DE": "wartet auf ein Lager mit Platz für sein Material.",
+			"it-IT": "attende un deposito con spazio per il suo materiale.",
+			"es-ES": "espera un almacén con sitio para su material.",
+			"ru-RU": "ждёт склад, где есть место для материала."
+		},
+		"dfc6": {
+			"en-US": "nothing to repair or upgrade.",
+			"fr-FR": "rien à réparer ni à améliorer.",
+			"de-DE": "nichts zu reparieren oder zu verbessern.",
+			"it-IT": "niente da riparare o migliorare.",
+			"es-ES": "nada que reparar ni mejorar.",
+			"ru-RU": "нечего чинить или улучшать."
+		},
+		"dfc7": {
+			"en-US": "all builders have enough material.",
+			"fr-FR": "tous les constructeurs ont assez de matériaux.",
+			"de-DE": "alle Baufahrzeuge haben genug Material.",
+			"it-IT": "tutti i costruttori hanno materiale a sufficienza.",
+			"es-ES": "todos los constructores tienen material suficiente.",
+			"ru-RU": "у всех строителей достаточно материала."
+		},
+		"dfc8": {
+			"en-US": "no debris left to clear.",
+			"fr-FR": "plus de débris à déblayer.",
+			"de-DE": "keine Trümmer mehr zu räumen.",
+			"it-IT": "nessun detrito da rimuovere.",
+			"es-ES": "no quedan escombros que quitar.",
+			"ru-RU": "обломков для расчистки нет."
+		},
+		"dfc9": {
+			"en-US": "nothing new to see within reach this turn.",
+			"fr-FR": "rien de nouveau à voir à portée ce tour.",
+			"de-DE": "in dieser Runde nichts Neues in Reichweite.",
+			"it-IT": "niente di nuovo da vedere a portata in questo turno.",
+			"es-ES": "nada nuevo que ver a su alcance este turno.",
+			"ru-RU": "на этом ходу рядом нет ничего нового."
+		},
+		"dfca": {
+			"en-US": "its jobs are out of reach or under enemy fire.",
+			"fr-FR": "ses tâches sont hors d'atteinte ou sous le feu ennemi.",
+			"de-DE": "seine Aufgaben sind unerreichbar oder unter Feindfeuer.",
+			"it-IT": "i suoi compiti sono irraggiungibili o sotto tiro nemico.",
+			"es-ES": "sus tareas están fuera de alcance o bajo fuego enemigo.",
+			"ru-RU": "его цели недоступны или под огнём врага."
+		},
+		"dfcb": {
+			"en-US": "the jobs left are outside its work area.",
+			"fr-FR": "les tâches restantes sont hors de sa zone.",
+			"de-DE": "die übrigen Aufgaben liegen außerhalb seines Gebiets.",
+			"it-IT": "i compiti rimasti sono fuori dalla sua area.",
+			"es-ES": "las tareas que quedan están fuera de su zona.",
+			"ru-RU": "оставшаяся работа вне его зоны."
+		},
+		"dfcc": {
+			"en-US": "other units take care of the jobs left.",
+			"fr-FR": "d'autres unités s'occupent des tâches restantes.",
+			"de-DE": "andere Einheiten erledigen die übrigen Aufgaben.",
+			"it-IT": "altre unità si occupano dei compiti rimasti.",
+			"es-ES": "otras unidades se ocupan de las tareas que quedan.",
+			"ru-RU": "оставшуюся работу делают другие."
+		},
+		"dfcd": {
+			"en-US": "Cursor reasons",
+			"fr-FR": "Raisons du curseur",
+			"de-DE": "Cursor-Gründe",
+			"it-IT": "Motivi del cursore",
+			"es-ES": "Motivos del cursor",
+			"ru-RU": "Причины у курсора"
+		},
+		"dfce": {
+			"en-US": "When the cursor says no, a short text next to it tells why, once the mouse rests on a square: out of range, no shots left, cannot hit aircraft.",
+			"fr-FR": "Quand le curseur dit non, un court texte à côté dit pourquoi dès que la souris reste sur une case : hors de portée, plus de tirs, ne touche pas les avions.",
+			"de-DE": "Wenn der Cursor Nein sagt, nennt ein kurzer Text daneben den Grund, sobald die Maus auf einem Feld ruht: außer Reichweite, keine Schüsse mehr, trifft keine Flugzeuge.",
+			"it-IT": "Quando il cursore dice no, un breve testo accanto spiega perché, appena il mouse resta su una casella: fuori portata, niente più colpi, non colpisce gli aerei.",
+			"es-ES": "Cuando el cursor dice no, un texto breve a su lado explica por qué en cuanto el ratón reposa en una casilla: fuera de alcance, sin disparos, no alcanza aviones.",
+			"ru-RU": "Когда курсор запрещает действие, короткий текст рядом объясняет причину, как только мышь замрёт на клетке: не хватает дальности, нет выстрелов, не бьёт по авиации."
+		},
+		"dfcf": {
+			"en-US": "Idle message",
+			"fr-FR": "Message d'inactivité",
+			"de-DE": "Leerlauf-Meldung",
+			"it-IT": "Messaggio inattività",
+			"es-ES": "Aviso de inactividad",
+			"ru-RU": "Сообщение о простое"
+		},
+		"dfd0": {
+			"en-US": "The Begin turn message tells how many builders and factories had nothing to do last turn, and how much material was lost because no store had room. Ignored units do not count.",
+			"fr-FR": "Le message de début de tour dit combien de constructeurs et d'usines n'avaient rien à faire au dernier tour, et combien de matériaux ont été perdus faute de place. Les unités ignorées ne comptent pas.",
+			"de-DE": "Die Meldung zum Rundenbeginn nennt, wie viele Baufahrzeuge und Fabriken letzte Runde nichts zu tun hatten und wie viel Material mangels Lagerplatz verloren ging. Ignorierte Einheiten zählen nicht.",
+			"it-IT": "Il messaggio di inizio turno dice quanti costruttori e fabbriche non avevano nulla da fare nell'ultimo turno e quanto materiale è andato perso per mancanza di spazio. Le unità ignorate non contano.",
+			"es-ES": "El mensaje de inicio de turno dice cuántos constructores y fábricas no tenían nada que hacer en el último turno y cuánto material se perdió por falta de sitio. Las unidades ignoradas no cuentan.",
+			"ru-RU": "Сообщение о начале хода говорит, сколько строителей и заводов простаивало на прошлом ходу и сколько материала потеряно из-за нехватки места. Игнорируемые юниты не считаются."
+		},
+		"dfd1": {
+			"en-US": "Automatic unit reasons",
+			"fr-FR": "Raisons des unités auto",
+			"de-DE": "Gründe der Auto-Einheiten",
+			"it-IT": "Motivi delle unità auto",
+			"es-ES": "Motivos de unidades auto",
+			"ru-RU": "Причины автоюнитов"
+		},
+		"dfd2": {
+			"en-US": "A click on a unit with an Auto mode on tells what it does or waits for: on its way to a unit, waits for material, nothing to repair.",
+			"fr-FR": "Un clic sur une unité en mode Auto dit ce qu'elle fait ou attend : en route vers une unité, attend des matériaux, rien à réparer.",
+			"de-DE": "Ein Klick auf eine Einheit im Auto-Modus zeigt, was sie tut oder worauf sie wartet: unterwegs zu einer Einheit, wartet auf Material, nichts zu reparieren.",
+			"it-IT": "Un clic su un'unità in modalità Auto dice cosa fa o cosa attende: in viaggio verso un'unità, attende materiale, niente da riparare.",
+			"es-ES": "Un clic en una unidad en modo Auto dice qué hace o qué espera: en camino a una unidad, espera material, nada que reparar.",
+			"ru-RU": "Щелчок по юниту в автоматическом режиме показывает, что он делает или чего ждёт: в пути к юниту, ждёт материал, нечего чинить."
+		},
+		"dfd3": {
+			"en-US": "Messages, hints",
+			"fr-FR": "Messages, conseils",
+			"de-DE": "Meldungen, Hinweise",
+			"it-IT": "Messaggi, consigli",
+			"es-ES": "Mensajes, consejos",
+			"ru-RU": "Сообщения, подсказки"
+		},
 		"dfa0": {
 			"en-US": "The map %s is added to your maps.",
 			"fr-FR": "La carte %s est ajoutée à vos cartes.",

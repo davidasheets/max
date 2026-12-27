@@ -43,6 +43,7 @@
 #include "lineunits.hpp"
 #include "autohistory.hpp"
 #include "autoplay.hpp"
+#include "autoreason.hpp"
 #include "autounits.hpp"
 #include "behaviordefaults.hpp"
 #include "bugreport.hpp"
@@ -77,6 +78,7 @@
 #include "hash.hpp"
 #include "helpmenu.hpp"
 #include "hotkeys.hpp"
+#include "idlecost.hpp"
 #include "keylistmenu.hpp"
 #include "menu.hpp"
 #include "menulandingsequence.hpp"
@@ -124,6 +126,7 @@
 #include "units_manager.hpp"
 #include "unitstats.hpp"
 #include "waypoints.hpp"
+#include "whynot.hpp"
 #include "window_manager.hpp"
 #include "world.hpp"
 
@@ -252,6 +255,7 @@ static bool GameManager_IsSeriesChainAvailable(const UnitInfo* unit) {
 }
 SmartPointer<UnitInfo> GameManager_UnknownUnit3;
 SmartPointer<UnitInfo> GameManager_UnitUnderMouseCursor;
+static int32_t GameManager_UnitsUnderMouseCursor{0};
 Image* GameManager_TurnTimerImageNormal;
 Image* GameManager_TurnTimerImageScaled;
 Point GameManager_MapViewCenter;
@@ -1313,6 +1317,122 @@ static void GameManager_GetSiteLabelBounds(Rect* window_bounds, Rect* map_bounds
         map_bounds->lry =
             (((bounds.lry + 1) * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR) + GameManager_MapWindowDrawBounds.uly;
     }
+}
+
+/* Item 340: the reason for the no-go cursor (whynot.hpp), next to the mouse once it has rested on a square for a
+ * moment, so that a sweep over the map shows nothing. The label stays where it appeared until the mouse goes to another
+ * square or the answer changes.
+ */
+static constexpr uint64_t GameManager_WhyNotDelay{400};
+static constexpr int32_t GameManager_WhyNotOffset{14};
+static constexpr int32_t GameManager_WhyNotMargin{4};
+static std::string GameManager_WhyNotText;
+static Point GameManager_WhyNotSquare{-1, -1};
+static uint64_t GameManager_WhyNotSince{0};
+/* the box in pixels of the map window */
+static Rect GameManager_WhyNotBounds;
+static bool GameManager_WhyNotShown{false};
+
+static void GameManager_AddWhyNotBounds() {
+    Rect bounds;
+
+    bounds.ulx = ((GameManager_WhyNotBounds.ulx * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR) +
+                 GameManager_MapWindowDrawBounds.ulx;
+    bounds.uly = ((GameManager_WhyNotBounds.uly * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR) +
+                 GameManager_MapWindowDrawBounds.uly;
+    bounds.lrx = (((GameManager_WhyNotBounds.lrx + 1) * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR) +
+                 GameManager_MapWindowDrawBounds.ulx;
+    bounds.lry = (((GameManager_WhyNotBounds.lry + 1) * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR) +
+                 GameManager_MapWindowDrawBounds.uly;
+
+    GameManager_AddDrawBounds(&bounds);
+}
+
+static void GameManager_HideWhyNot() {
+    if (GameManager_WhyNotShown) {
+        GameManager_WhyNotShown = false;
+        GameManager_AddWhyNotBounds();
+    }
+
+    GameManager_WhyNotText.clear();
+    GameManager_WhyNotSquare = Point(-1, -1);
+}
+
+static void GameManager_UpdateWhyNot(bool is_no_go, Point square) {
+    std::string text;
+
+    if (is_no_go && GameManager_SelectedUnit != nullptr && !GameManager_MouseButtons &&
+        GameManager_GameState == GAME_STATE_8_IN_GAME && GameManager_IsPlayerTurn() &&
+        ResourceManager_GetSettings()->GetNumericValue("cursor_reasons", 1)) {
+        const Point line_start = GameManager_PathChainEnds.empty()
+                                     ? Point(GameManager_SelectedUnit->grid_x, GameManager_SelectedUnit->grid_y)
+                                     : GameManager_PathChainEnds.back();
+
+        text = WhyNot_GetText(WhyNot_Get(&*GameManager_SelectedUnit, GameManager_PlayerTeam, square, line_start));
+    }
+
+    if (text.empty()) {
+        GameManager_HideWhyNot();
+
+        return;
+    }
+
+    if (text != GameManager_WhyNotText || square != GameManager_WhyNotSquare) {
+        GameManager_HideWhyNot();
+
+        GameManager_WhyNotText = text;
+        GameManager_WhyNotSquare = square;
+        GameManager_WhyNotSince = timer_get();
+    }
+
+    if (!GameManager_WhyNotShown && timer_elapsed_time(GameManager_WhyNotSince) >= GameManager_WhyNotDelay) {
+        const WindowInfo* const window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+        const int32_t window_width = window->window.lrx - window->window.ulx;
+        const int32_t window_height = window->window.lry - window->window.uly;
+        const int32_t mouse_x = GameManager_MouseX - window->window.ulx;
+        const int32_t mouse_y = GameManager_MouseY - window->window.uly;
+
+        Text_SetFont(GNW_TEXT_FONT_5);
+
+        const int32_t width = Text_GetWidth(text.c_str()) + 2 * GameManager_WhyNotMargin;
+        const int32_t height = Text_GetHeight() + 2;
+
+        /* right below the cursor, on its other side at the right and lower edge of the map */
+        int32_t ulx = mouse_x + GameManager_WhyNotOffset;
+        int32_t uly = mouse_y + GameManager_WhyNotOffset;
+
+        if (ulx + width >= window_width) {
+            ulx = mouse_x - GameManager_WhyNotOffset - width;
+        }
+
+        if (uly + height >= window_height) {
+            uly = mouse_y - GameManager_WhyNotOffset - height;
+        }
+
+        if (ulx >= 0 && uly >= 0) {
+            rect_init(&GameManager_WhyNotBounds, ulx, uly, ulx + width, uly + height);
+
+            GameManager_WhyNotShown = true;
+            GameManager_AddWhyNotBounds();
+        }
+    }
+}
+
+static void GameManager_RenderWhyNot() {
+    if (!GameManager_WhyNotShown) {
+        return;
+    }
+
+    WindowInfo* const window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const Rect& bounds = GameManager_WhyNotBounds;
+
+    buf_fill(&window->buffer[bounds.uly * window->width + bounds.ulx], bounds.lrx - bounds.ulx, bounds.lry - bounds.uly,
+             window->width, COLOR_BLACK);
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+    Text_TextBox(window->buffer, window->width, GameManager_WhyNotText.c_str(), bounds.ulx + GameManager_WhyNotMargin,
+                 bounds.uly, bounds.lrx - bounds.ulx - 2 * GameManager_WhyNotMargin, bounds.lry - bounds.uly,
+                 GNW_TEXT_OUTLINE | COLOR_YELLOW, false, true);
 }
 
 static void GameManager_RenderSiteLabel() {
@@ -3079,6 +3199,7 @@ void GameManager_RenderMap() {
             }
 
             GameManager_RenderSiteLabel();
+            GameManager_RenderWhyNot();
 
             if (GameManager_RenderState == 2) {
                 GameManager_RenderMultiSelectIndicator();
@@ -4040,6 +4161,10 @@ void GameManager_ManageEconomy(uint16_t team) {
 
     /* item 184: collect stationary mining/storage production before mobile builders update */
     GameManager_UpdateProductions(team, &UnitsManager_StationaryUnits);
+
+    /* item 342: what no store had room for */
+    IdleCost_RecordLoss(team, GameManager_TurnCounter - 1);
+
     GameManager_UpdateProductions(team, &UnitsManager_MobileLandSeaUnits);
     GameManager_UpdateProductions(team, &UnitsManager_MobileAirUnits);
 
@@ -6968,18 +7093,27 @@ uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
         unit_under_cursor = Access_GetEnemyUnit(GameManager_PlayerTeam, grid_x, grid_y, SELECTABLE);
     }
 
-    if (GameManager_UnitUnderMouseCursor != unit_under_cursor) {
+    /* item 356: "(+1)" after the name tells that another click goes on to one more unit of the square */
+    const int32_t unit_count =
+        unit_under_cursor ? Access_GetCellSelectionCount(grid_x, grid_y, GameManager_PlayerTeam) : 0;
+
+    if (GameManager_UnitUnderMouseCursor != unit_under_cursor || GameManager_UnitsUnderMouseCursor != unit_count) {
         char text[100];
 
         text[0] = '\0';
 
         if (unit_under_cursor) {
             unit_under_cursor->GetDisplayName(text, sizeof(text));
+
+            if (unit_count > 1) {
+                Text_AppendUtf8(text, std::format(" (+{})", unit_count - 1).c_str(), sizeof(text));
+            }
         }
 
         GameManager_DrawDisplayPanel(MENU_DISPLAY_CONTROL_UNIT_DESCRIPTION, text, 0xA2);
 
         GameManager_UnitUnderMouseCursor = unit_under_cursor;
+        GameManager_UnitsUnderMouseCursor = unit_count;
     }
 
     GameManager_MousePosition.x = grid_x;
@@ -10776,6 +10910,11 @@ void GameManager_ProcessInput() {
         }
 
         window_cursor = GameManager_GetWindowCursor(grid_x, grid_y);
+
+        GameManager_UpdateWhyNot(window_cursor == CURSOR_UNIT_NO_GO, Point(grid_x, grid_y));
+
+    } else {
+        GameManager_HideWhyNot();
     }
 
     Cursor_SetCursor(window_cursor);
@@ -15104,6 +15243,20 @@ void GameManager_DrawUnitStatusMessage(UnitInfo* unit) {
     if (unit->GetOrder() == ORDER_BUILD || unit->GetOrder() == ORDER_CLEAR || unit->GetOrder() == ORDER_CANCEL_BUILD ||
         unit->IsBuildSuspended()) {
         GameManager_DrawBuilderUnitStatusMessage(unit);
+
+    } else if (unit->team == GameManager_PlayerTeam && mission_category != MISSION_CATEGORY_TRAINING &&
+               ResourceManager_GetSettings()->GetNumericValue("auto_unit_reasons", 1)) {
+        /* item 341: what an automatic unit does or waits for */
+        const std::string reason = AutoReason_GetMessage(unit);
+
+        if (!reason.empty()) {
+            char name[100];
+
+            unit->GetDisplayName(name, sizeof(name));
+
+            MessageManager_DrawMessage((std::string(name) + ": " + reason).c_str(), MESSAGE_BOX_INFO,
+                                       MESSAGE_BOX_MODELESS);
+        }
     }
 }
 
@@ -15244,7 +15397,7 @@ void GameManager_ReportNewUnitsMessage(uint32_t* counts, const std::string& lead
 
     GameManager_PrependMessageChunk(chunk, message);
 
-    /* the lead in eco-spheres or score changed hands (item 265) */
+    /* the lead in eco-spheres or score changed hands (item 265), what the last turn left unused (item 342) */
     if (!lead_text.empty()) {
         const size_t length = strlen(message);
 
@@ -15288,7 +15441,8 @@ void GameManager_ProgressBuildState(uint16_t team) {
     GameManager_SpawnNewUnits(team, &UnitsManager_MobileAirUnits, unit_counters);
 
     if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_PLAYER || GameManager_PlayerTeam == team) {
-        GameManager_ReportNewUnitsMessage(unit_counters, LeadAlerts_CheckTurnStart(team));
+        GameManager_ReportNewUnitsMessage(
+            unit_counters, LeadAlerts_CheckTurnStart(team) + IdleCost_GetMessage(team, GameManager_TurnCounter - 1));
     }
 
     const auto& complexes = UnitsManager_TeamInfo[team].team_units->GetComplexes();

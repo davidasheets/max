@@ -177,8 +177,10 @@ if(NOT MAX_ENABLE_LTO)
 	    game/autotransfer.cpp
 	    game/behaviordefaults.cpp
 	    game/builderorders.cpp
+	    game/autoreason.cpp
 	    game/buildhotkeys.cpp
 	    game/builderpickup.cpp
+	    game/cellselection.cpp
 	    game/combatcycle.cpp
 	    game/constructorblocks.cpp
 	    game/computerloadout.cpp
@@ -188,6 +190,7 @@ if(NOT MAX_ENABLE_LTO)
 	    game/buildwait.cpp
 	    game/fillarrival.cpp
 	    game/hotkeys.cpp
+	    game/idlecost.cpp
 	    game/ignoredunits.cpp
 	    game/loadout.cpp
 	    game/materials.cpp
@@ -206,6 +209,7 @@ if(NOT MAX_ENABLE_LTO)
 	    game/texts.cpp
 	    game/unitorders.cpp
 	    game/waypoints.cpp
+	    game/whynot.cpp
 	    "$<FILTER:$<TARGET_OBJECTS:${PROJECT_NAME}>,EXCLUDE,[/\\\\]main\\.cpp\\.>"
 	)
 

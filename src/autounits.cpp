@@ -500,29 +500,46 @@ void AutoUnits_DescribeTaskState(UnitInfo* unit, const AutoUnits_TaskState& stat
     }
 }
 
+AutoJobState AutoUnits_GetJobState(UnitInfo* unit, Point square, bool unreachable, const UnitInfo* claimer) {
+    if (unreachable) {
+        return AUTO_JOB_UNREACHABLE;
+    }
+
+    if (!AutoUnits_InArea(unit, square.x, square.y)) {
+        return AUTO_JOB_OUTSIDE_AREA;
+    }
+
+    if (claimer && !AutoUnits_MayTakeOver(unit, claimer, square)) {
+        return AUTO_JOB_CLAIMED;
+    }
+
+    return AutoUnits_IsSquareDangerous(unit, square) ? AUTO_JOB_DANGEROUS : AUTO_JOB_FREE;
+}
+
 std::string AutoUnits_DescribeJob(UnitInfo* unit, const UnitInfo* job, Point square, bool fits, const char* why_not,
                                   bool unreachable, const UnitInfo* claimer) {
     if (!fits) {
         return why_not;
     }
 
-    if (unreachable) {
-        return "passed over this turn (out of reach or in fire)";
-    }
+    switch (AutoUnits_GetJobState(unit, square, unreachable, claimer)) {
+        case AUTO_JOB_UNREACHABLE:
+            return "passed over this turn (out of reach or in fire)";
 
-    if (!AutoUnits_InArea(unit, square.x, square.y)) {
-        return "outside its work area";
-    }
+        case AUTO_JOB_OUTSIDE_AREA:
+            return "outside its work area";
 
-    if (claimer && !AutoUnits_MayTakeOver(unit, claimer, square)) {
-        return std::format("claimed by {} {} at [{},{}] (not clearly nearer, or it is at work)",
-                           ResourceManager_ResourceIdList[claimer->GetUnitType()], claimer->GetId(),
-                           claimer->grid_x + 1, claimer->grid_y + 1);
-    }
+        case AUTO_JOB_CLAIMED:
+            return std::format("claimed by {} {} at [{},{}] (not clearly nearer, or it is at work)",
+                               ResourceManager_ResourceIdList[claimer->GetUnitType()], claimer->GetId(),
+                               claimer->grid_x + 1, claimer->grid_y + 1);
 
-    if (AutoUnits_IsSquareDangerous(unit, square)) {
-        return EnemyRange_IsSquareThreatened(unit, square) ? "enemy fire reaches it"
-                                                           : "in an attack-history area ([DANGER] tells more)";
+        case AUTO_JOB_DANGEROUS:
+            return EnemyRange_IsSquareThreatened(unit, square) ? "enemy fire reaches it"
+                                                               : "in an attack-history area ([DANGER] tells more)";
+
+        default:
+            break;
     }
 
     return claimer ? std::format("can be taken over from {} (clearly nearer)", claimer->GetId())

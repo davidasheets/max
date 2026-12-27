@@ -1415,6 +1415,10 @@ UnitInfo* Access_GetCellSelection(UnitInfo* selected, int32_t grid_x, int32_t gr
     return result;
 }
 
+int32_t Access_GetCellSelectionCount(int32_t grid_x, int32_t grid_y, uint16_t team) {
+    return static_cast<int32_t>(Access_GetCellSelectionUnits(grid_x, grid_y, team).size());
+}
+
 /* The team's unit that a click on a cell lands on: the selected unit while the cell's clicks select it, so a click
  * opens its menu before the next one moves on, otherwise the first of the team's units.
  */

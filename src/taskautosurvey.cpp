@@ -357,6 +357,16 @@ void TaskAutoSurvey::DebugDescribe(std::vector<std::string>& lines) {
     }
 }
 
+AutoReasonState TaskAutoSurvey::GetReasonState() {
+    AutoReasonState state;
+
+    AutoReason_SetOrders(state, &*unit, nullptr);
+
+    state.has_jobs = false;
+
+    return state;
+}
+
 uint8_t TaskAutoSurvey::GetType() const { return TaskType_TaskAutoSurvey; }
 
 void TaskAutoSurvey::Init() { unit->AddTask(this); }

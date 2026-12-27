@@ -122,6 +122,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/factoryrally.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/seriescont.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/buildhotkeys.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/idlecost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/ignoredunits.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/combatcycle.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/lineunits.cpp
@@ -129,6 +130,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/sentryfire.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/sentrytargets.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/autohistory.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/autoreason.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/autounits.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/enemyrange.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/message_manager.cpp
@@ -307,6 +309,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/buildingsets.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/buildingsetlayout.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/waypoints.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/whynot.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/transportmatch.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/morepreferencesmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/ticktimer.cpp

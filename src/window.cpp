@@ -85,6 +85,14 @@ void Window::Add(bool draw_to_screen) {
 
     window_id = win_add(ulx, uly, width, height, 0, flags);
 
+    /* a window that would reach over the edge of a small screen was moved, the clicks are counted from where it is */
+    Rect bounds;
+
+    if (win_get_rect(window_id, &bounds) == 0) {
+        ulx = bounds.ulx;
+        uly = bounds.uly;
+    }
+
     if (resource_id != INVALID_ID) {
         WindowInfo window;
 

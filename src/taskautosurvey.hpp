@@ -25,6 +25,7 @@
 #include <string>
 #include <vector>
 
+#include "autoreason.hpp"
 #include "task.hpp"
 
 class TransporterMap;
@@ -96,6 +97,9 @@ class TaskAutoSurvey : public Task {
 public:
     /* item 284, [WHY id]: the state of the task and the jobs it may consider, with the reasons */
     void DebugDescribe(std::vector<std::string>& lines);
+
+    /* item 341: what the unit does or waits for, for the player */
+    [[nodiscard]] AutoReasonState GetReasonState();
 
     TaskAutoSurvey(UnitInfo* unit);
     ~TaskAutoSurvey();

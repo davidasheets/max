@@ -294,6 +294,17 @@ void TaskAutoScout::DebugDescribe(std::vector<std::string>& lines) {
     }
 }
 
+AutoReasonState TaskAutoScout::GetReasonState() {
+    AutoReasonState state;
+
+    AutoReason_SetOrders(state, &*unit, nullptr);
+
+    state.has_jobs = false;
+    state.found_nothing = idle_turn == GameManager_TurnCounter;
+
+    return state;
+}
+
 uint8_t TaskAutoScout::GetType() const { return TaskType_TaskAutoScout; }
 
 void TaskAutoScout::Init() { unit->AddTask(this); }

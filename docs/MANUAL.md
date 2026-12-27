@@ -12,10 +12,10 @@ from [More Preferences](#more-preferences).
 - **[Maps and starting a game](#maps-and-starting-a-game)**: [Custom maps](#custom-maps), [Random maps](#random-maps), [Editing maps](#editing-maps), [Up to 8 teams](#up-to-8-teams), [Landing site](#landing-site), [Landing sites of computer players](#landing-sites-of-computer-players), [Loadouts](#loadouts), [Elimination victory](#elimination-victory), [Eliminating nearly dead teams](#eliminating-nearly-dead-teams)
 - **[Rules](#rules)**: [Rules dialog](#rules-dialog), [Original game](#original-game), [Rules in network games](#rules-in-network-games), [Hit units on large sites](#hit-units-on-large-sites), [Line builders wait](#line-builders-wait), [Pick up builders](#pick-up-builders), [Use spare mining](#use-spare-mining), [Repair units upgrade units](#repair-units-upgrade-units), [Favorite unit of a computer player](#favorite-unit-of-a-computer-player)
 - **[Building and supply](#building-and-supply)**: [Build orders while the builder moves](#build-orders-while-the-builder-moves), [Repeat the last build](#repeat-the-last-build), [Clone a building](#clone-a-building), [Build hotkeys](#build-hotkeys), [Default build speed](#default-build-speed), [Price of speed](#price-of-speed), [Exact cost transfer](#exact-cost-transfer), [Square build for engineers](#square-build-for-engineers), [Chained Path builds](#chained-path-builds), [Constructor series](#constructor-series), [Cont: more lines for a builder at work](#cont-more-lines-for-a-builder-at-work), [Units in the way of lines](#units-in-the-way-of-lines), [Lines over existing roads and shores](#lines-over-existing-roads-and-shores), [Other builders' lines](#other-builders-lines), [Building sets](#building-sets), [Road/Bridge](#roadbridge), [Constructor roads, platforms and bridges](#constructor-roads-platforms-and-bridges), [Small mining station](#small-mining-station), [Fill and Empty](#fill-and-empty), [Fill on arrival](#fill-on-arrival), [Auto transfer](#auto-transfer), [Material for builders at work](#material-for-builders-at-work), [Transfer from connectors, upgrade costs and Max Material](#transfer-from-connectors-upgrade-costs-and-max-material), [Factory rally points](#factory-rally-points)
-- **[Units that work by themselves](#units-that-work-by-themselves)**: [Auto bulldozers](#auto-bulldozers), [Auto repair units](#auto-repair-units), [Auto supply trucks](#auto-supply-trucks), [Auto scouts](#auto-scouts), [Surveyor coverage](#surveyor-coverage), [Auto unit areas](#auto-unit-areas), [Auto units move at the start or the end of the turn](#auto-units-move-at-the-start-or-the-end-of-the-turn), [Auto units and enemy fire](#auto-units-and-enemy-fire)
-- **[Commanding units](#commanding-units)**: [Behavior panel](#behavior-panel), [Control groups](#control-groups), [Unit cycle buttons](#unit-cycle-buttons), [Follow](#follow), [Shift waypoints](#shift-waypoints), [Queued moves](#queued-moves), [Move units button](#move-units-button), [Turrets back on sentry](#turrets-back-on-sentry), [Stop button for turrets](#stop-button-for-turrets), [Sentry fire at buildings](#sentry-fire-at-buildings), [Fast computer turns](#fast-computer-turns)
+- **[Units that work by themselves](#units-that-work-by-themselves)**: [Auto bulldozers](#auto-bulldozers), [Auto repair units](#auto-repair-units), [Auto supply trucks](#auto-supply-trucks), [Auto scouts](#auto-scouts), [Surveyor coverage](#surveyor-coverage), [Auto unit areas](#auto-unit-areas), [What an automatic unit does](#what-an-automatic-unit-does), [Auto units move at the start or the end of the turn](#auto-units-move-at-the-start-or-the-end-of-the-turn), [Auto units and enemy fire](#auto-units-and-enemy-fire)
+- **[Commanding units](#commanding-units)**: [Behavior panel](#behavior-panel), [Control groups](#control-groups), [Cursor reasons](#cursor-reasons), [Units under an aircraft](#units-under-an-aircraft), [Unit cycle buttons](#unit-cycle-buttons), [Follow](#follow), [Shift waypoints](#shift-waypoints), [Queued moves](#queued-moves), [Move units button](#move-units-button), [Turrets back on sentry](#turrets-back-on-sentry), [Stop button for turrets](#stop-button-for-turrets), [Sentry fire at buildings](#sentry-fire-at-buildings), [Fast computer turns](#fast-computer-turns)
 - **[Map markers and displays](#map-markers-and-displays)**: [Displays dialog](#displays-dialog), [Range circles for all units](#range-circles-for-all-units), [Mark buildings that are off and debris](#mark-buildings-that-are-off-and-debris), [Mark upgradable buildings and units, and idle builders](#mark-upgradable-buildings-and-units-and-idle-builders), [Units in enemy range blink](#units-in-enemy-range-blink), [Under attack marks](#under-attack-marks), [Wasted production markers](#wasted-production-markers), [Storage bars](#storage-bars), [Auto badge](#auto-badge), [Sentry badge](#sentry-badge), [Build countdown](#build-countdown), [Grid line emphasis](#grid-line-emphasis), [Overlay colors](#overlay-colors), [Clear survey numbers](#clear-survey-numbers), [Survey toggle key](#survey-toggle-key), [Remember display buttons](#remember-display-buttons)
-- **[Reports and warnings](#reports-and-warnings)**: [Turn overview](#turn-overview), [Economy report](#economy-report), [Message turns](#message-turns), [Message log filter](#message-log-filter), [Lead change messages](#lead-change-messages), [Warnings](#warnings), [End turn checklist](#end-turn-checklist), [Research details](#research-details), [Default research topic](#default-research-topic), [Points and Turns buttons](#points-and-turns-buttons)
+- **[Reports and warnings](#reports-and-warnings)**: [Turn overview](#turn-overview), [Economy report](#economy-report), [Idle cost](#idle-cost), [Message turns](#message-turns), [Message log filter](#message-log-filter), [Lead change messages](#lead-change-messages), [Warnings](#warnings), [End turn checklist](#end-turn-checklist), [Research details](#research-details), [Default research topic](#default-research-topic), [Points and Turns buttons](#points-and-turns-buttons)
 - **[Settings and keys](#settings-and-keys)**: [More Preferences](#more-preferences), [Controls dialog](#controls-dialog), [Keys dialog](#keys-dialog), [Key list](#key-list), [Mouse wheel in menus](#mouse-wheel-in-menus), [Drag the map with the middle button](#drag-the-map-with-the-middle-button)
 - **[Computer players](#computer-players)**: [How computer players use the land and their gold](#how-computer-players-use-the-land-and-their-gold), [AI screen](#ai-screen), [AI economy](#ai-economy), [AI research](#ai-research), [AI settings for each computer player](#ai-settings-for-each-computer-player), [Level of each computer player (per-team AI difficulty)](#level-of-each-computer-player-per-team-ai-difficulty), [AI strategies in a running game](#ai-strategies-in-a-running-game)
 - **[Saving and bug reports](#saving-and-bug-reports)**: [Autosaves](#autosaves), [Safe saving](#safe-saving), [Safe AI turn save](#safe-ai-turn-save), [Remove lost units](#remove-lost-units), [Bug reports](#bug-reports), [Bug report viewer](#bug-report-viewer)
@@ -927,6 +927,14 @@ Area again while the corners are being picked drops out of the picking and remov
 that was set. (Shift + Auto, the first way to pick an area, was removed when the sub-menus came, item 205.) The area is kept in the save files (the extension `auto_areas`) and cleared when
 the unit changes teams. The `[LOG]` debug command shows the area of the selected unit.
 
+### What an automatic unit does
+
+With Automatic unit reasons (`auto_unit_reasons`, Displays, Messages, hints, on by default; #341) a click on a bulldozer,
+repair unit, supply truck, scout or surveyor on auto says at the top of the map what it does or why it stands still: on
+its way to a unit or square, moves when you end the turn, no movement points left, waits for material, waits for a store
+with room, nothing to repair (or no debris left, or all builders have enough material), its jobs are out of reach or
+under enemy fire, the jobs left are outside its work area, or other units take care of them.
+
 ### Auto units move at the start or the end of the turn
 
 Each kind of auto unit of a human player has its own preference for when it moves, on the Moves page of the
@@ -1064,6 +1072,25 @@ way Shift + click does, which is what the other players are told). The keys are 
 the Actions page of the Keys dialog (`hotkey_group_store` and `hotkey_group_select` in the `HOTKEYS` section, Ctrl and
 Alt by default). Any key that works while held can be chosen, and None switches the function off. In debug builds Ctrl +
 1 to 7 no longer switch the tactical overlay modes while the Store group key is Ctrl.
+
+### Cursor reasons
+
+With Cursor reasons (`cursor_reasons`, Displays, Messages, hints, on by default; #340) a short text appears next to the
+no-go cursor when the mouse rests on a square for a moment:
+
+- **Firing:** out of range (and by how many squares), no shots left this turn, no ammunition, has no weapon, cannot hit
+  aircraft, submarines, ships or ground targets.
+- **Moving:** cannot cross water, cannot leave the water, blocked terrain, the square is taken, busy clearing debris,
+  disabled, nothing to enter here.
+- **Placing:** only next to the builder, only in a straight line, cannot build here, only onto a free square next to it.
+
+The text uses only what you can see: a unit hidden from you never changes it.
+
+### Units under an aircraft
+
+Repeated clicks on a square go through all units on it: yours first, also those under an aircraft, then the units of
+others that you can see. A click on the selected unit opens its menu first, the next click goes on. When there is more
+than one, the name at the bottom of the screen says how many more: "Air Transport 1 (+1)" (#356).
 
 ### Unit cycle buttons
 
@@ -1245,7 +1272,7 @@ little narrower.
 
 ### Displays dialog
 
-The Displays... button opens the displays, on five pages. Each row with a color has the color button described under
+The Displays... button opens the displays, on six pages. Each row with a color has the color button described under
 More Preferences;
 the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `settings.json` (see Overlay colors).
 
@@ -1286,14 +1313,17 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Panels, reports | Upgrade cost hints | `upgrade_cost_hints` (1) | the cost shown over Upgrade and Upgrade All in the popup menu |
 | Panels, reports | Turn overview | `turn_overview` (0) | a summary of the last turn in the corner window, see Turn overview |
 | Panels, reports | Economy report | `economy_report` (1) | the Economy tab of the Reports screen (the numbers are still recorded), see Economy report |
-| Panels, reports | Lead change messages | `lead_change_messages` (1) | a line in the Begin turn message when a computer player pulls ahead of you in eco-spheres or points, or you get ahead of all of them, see Lead change messages |
-| Panels, reports | Message log filter | `message_filter` (1) | a switch for each kind of message on the Messages tab of the Reports screen and a double click that centers the map, see Message log filter (the kinds shown are kept in `message_filter_mask`) |
-| Panels, reports | Message turns | `message_turn_column` (1) | a first column with the turn of each message on the Messages tab of the Reports screen, see Message turns |
 | Panels, reports | Research details | `research_details` (1) | the turns still needed for the next level and the turns spent so far under each topic of the Research Topics screen, see Research details
 | Panels, reports | Default topic | `research_default_topic` (1) | the checkbox of each topic on the Research Topics screen that sets the default topic of new research centers, see Default research topic
 | Panels, reports | Points and Turns buttons | `research_balance_buttons` (1) | the Points and Turns buttons of the Research Topics screen that spread the research centers over the topics, see Points and Turns buttons
 | Panels, reports | Remember buttons | `remember_display_buttons` (1) | the display buttons of the panel and the zoom stay as you left them for the next game and in the save file, see Remember display buttons |
 | Panels, reports | Start site info | `site_info` (1) | the size of the map and the distances to its edges under the mining station label of the landing site screen, see Landing site |
+| Messages, hints | Cursor reasons | `cursor_reasons` (1) | a short text next to the no-go cursor tells why, see Cursor reasons |
+| Messages, hints | Automatic unit reasons | `auto_unit_reasons` (1) | a click on a unit on auto tells what it does or waits for, see What an automatic unit does |
+| Messages, hints | Idle message | `idle_cost_message` (1) | a line in the Begin turn message: idle builders, idle factories and lost material of the last turn, see Idle cost |
+| Messages, hints | Lead change messages | `lead_change_messages` (1) | a line in the Begin turn message when a computer player pulls ahead of you in eco-spheres or points, or you get ahead of all of them, see Lead change messages |
+| Messages, hints | Message log filter | `message_filter` (1) | a switch for each kind of message on the Messages tab of the Reports screen and a double click that centers the map, see Message log filter (the kinds shown are kept in `message_filter_mask`) |
+| Messages, hints | Message turns | `message_turn_column` (1) | a first column with the turn of each message on the Messages tab of the Reports screen, see Message turns |
 | Warnings | Trapped Builders | `warn_trapped_builder` (1) | see Warnings |
 | Warnings | Debris Overflow | `warn_debris_overflow` (1) | see Warnings |
 | Warnings | End turn confirm | `end_turn_confirm` (0) | End Turn asks how many things are unfinished and whether to end the turn anyway, see End turn checklist |
@@ -1590,7 +1620,8 @@ mined (what could be made if every mine worked at its maximum, every generator a
 would be used if every building was on). The three mined resources have their own maximum each, they do not add up to
 the limit of one mine. A row in red uses more than is made now, a yellow Max pair means the buildings could use more
 than all mines or generators could make. Below the team total are the counts of turrets, combat units, builders,
-support units, air units and sea units (units that are disabled or not finished are not counted). The arrow buttons
+support units, air units and sea units (units that are disabled or not finished are not counted), the idle builders and
+idle factories, and the material and fuel that the last turn lost, see Idle cost. The arrow buttons
 scroll when there are more complexes than fit the screen.
 
 The game records these numbers of every team at the end of each turn, 50 turns like the score graph, and saves them with
@@ -1603,15 +1634,29 @@ The Reports screen opens on the tab you used last, and the unit filter check box
 production, combat, damaged, stealthy) keep their state; both are kept in the save ("report_menu" in its extension
 block).
 
+### Idle cost
+
+What a turn left unused (#342):
+
+- **Idle builders:** constructors and engineers that wait for orders, the ones the Idle Constructors and Idle Engineers
+  marks show. Builders on sentry do not count.
+- **Idle factories:** factories that build nothing, the F kind of the cycle buttons.
+- **Material lost** and **Fuel lost:** what was mined but found no room in any store of its complex.
+
+Units and buildings marked as ignored do not count. With Idle message (`idle_cost_message`, Displays, Messages, hints, on
+by default) the "Begin turn" message adds a line about the turn that ended: "Last turn: idle builders 3, idle factories
+2, material lost 14." Parts that are 0 are left out, and there is no line after a turn without any. The Economy tab shows
+all four numbers, and a click on one opens its chart of the last 50 turns; the numbers are recorded from this version on.
+
 ### Message turns
 
-With Message turns (`message_turn_column`, Displays, Panels, reports, on by default) the Messages tab of the Reports
+With Message turns (`message_turn_column`, Displays, Messages, hints, on by default) the Messages tab of the Reports
 screen has a first column with the turn of each message. The turns are kept in saves (extension `message_turns`);
 messages of saves made before it have none.
 
 ### Message log filter
 
-The Messages tab of the Reports screen lists the last 50 messages of your team. With Message log filter on in the Displays dialog (`message_filter`, on by default, Panels, reports) a row of five switches above the list (Combat, Radar, Production, Chat, Other) hides the kinds of message that are switched off; the switches are the same as those of the unit lists, a click turns a kind on or off and the list is built again (the selected message stays selected while its kind is shown). The kinds are told apart by what the message is about:
+The Messages tab of the Reports screen lists the last 50 messages of your team. With Message log filter on in the Displays dialog (`message_filter`, on by default, Messages, hints) a row of five switches above the list (Combat, Radar, Production, Chat, Other) hides the kinds of message that are switched off; the switches are the same as those of the unit lists, a click turns a kind on or off and the list is built again (the selected message stays selected while its kind is shown). The kinds are told apart by what the message is about:
 
 | Kind | Messages |
 | --- | --- |
@@ -1627,7 +1672,7 @@ Two quick clicks on a message that has a place (the unit it is about, or a point
 
 ### Lead change messages
 
-With Lead change messages (`lead_change_messages`, Displays, Panels, reports, on by default; #265) the "Begin turn"
+With Lead change messages (`lead_change_messages`, Displays, Messages, hints, on by default; #265) the "Begin turn"
 message of your turn adds a line when the lead passes between you and the computer players, counted as the Score tab of
 the Reports screen counts it: working eco-spheres, and points. "Green Team takes the lead in eco-spheres: 11 against
 your 10." when the best computer player pulls ahead of you, "You take the lead in score: 120 against 115 (Green Team)."

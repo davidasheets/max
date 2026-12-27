@@ -30,6 +30,7 @@
 #include "cargo.hpp"
 #include "complex.hpp"
 #include "enums.hpp"
+#include "idlecost.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
 #include "teamunits.hpp"
@@ -286,6 +287,39 @@ std::vector<Complex*> EconomyReport_GetComplexes(uint16_t team) {
     return result;
 }
 
+/* the stats of the team with its idle builders and factories, without losses */
+static EconomyStats EconomyReport_GetStatsWithIdle(uint16_t team) {
+    EconomyStats stats = EconomyReport_GetTeamStats(team);
+    const IdleCost idle = IdleCost_Count(team);
+
+    stats[ECONOMY_IDLE_BUILDERS] = idle.builders;
+    stats[ECONOMY_IDLE_FACTORIES] = idle.factories;
+
+    return stats;
+}
+
+EconomyStats EconomyReport_GetCurrentStats(uint16_t team) {
+    EconomyStats stats = EconomyReport_GetStatsWithIdle(team);
+    const auto& history = EconomyReport_GetHistory(team);
+
+    if (!history.empty()) {
+        stats[ECONOMY_RAW_LOST] = history.back().stats[ECONOMY_RAW_LOST];
+        stats[ECONOMY_FUEL_LOST] = history.back().stats[ECONOMY_FUEL_LOST];
+    }
+
+    return stats;
+}
+
+void EconomyReport_SetLoss(uint16_t team, int32_t turn, int32_t raw, int32_t fuel) {
+    if (team < PLAYER_TEAM_MAX && !EconomyReport_History[team].empty() &&
+        EconomyReport_History[team].back().turn == turn) {
+        EconomyStats& stats = EconomyReport_History[team].back().stats;
+
+        stats[ECONOMY_RAW_LOST] = raw;
+        stats[ECONOMY_FUEL_LOST] = fuel;
+    }
+}
+
 void EconomyReport_ClearHistory() {
     for (auto& history : EconomyReport_History) {
         history.clear();
@@ -309,7 +343,7 @@ void EconomyReport_RecordTurn(int32_t turn) {
         EconomyHistoryEntry entry;
 
         entry.turn = turn;
-        entry.stats = EconomyReport_GetTeamStats(team);
+        entry.stats = EconomyReport_GetStatsWithIdle(team);
 
         history.push_back(entry);
 

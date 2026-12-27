@@ -25,6 +25,7 @@
 #include <string>
 #include <vector>
 
+#include "autoreason.hpp"
 #include "task.hpp"
 
 /* Auto repair units (rule "auto_repair", see AutoRepair_IsOn() in repairupgrade.hpp). A repair unit of a human player
@@ -74,6 +75,9 @@ class TaskAutoRepair : public Task {
 public:
     /* item 284, [WHY id]: the state of the task and the jobs it may consider, with the reasons */
     void DebugDescribe(std::vector<std::string>& lines);
+
+    /* item 341: what the unit does or waits for, for the player */
+    [[nodiscard]] AutoReasonState GetReasonState();
 
     explicit TaskAutoRepair(UnitInfo* unit);
     ~TaskAutoRepair() override;

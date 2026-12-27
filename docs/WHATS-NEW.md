@@ -31,6 +31,9 @@ A short tour for players, screen by screen. Everything new can be switched off, 
   again. Builders with Auto on fill themselves when they stop next to a complex. Building sets show their plan and can be
   rotated (R) and mirrored (M) before you place them.
 - **Build orders on the move.** Build, or a build key, for a builder that still moves waits until it has stopped.
+- **Clear answers.** Rest the mouse on a square where the cursor says no and a short text tells why ("Out of range by 2").
+  Click a unit on auto and it tells what it does or waits for. "(+1)" after a unit's name means that another click
+  reaches one more unit on the square, for example a tank under an air transport.
 - **Drag the map** with the middle mouse button.
 - **Control groups.** Ctrl + 1-9 stores the selection, Alt + 1-9 selects it, a second Alt + number centres the map on it.
 - **Follow.** A unit follows another of your units at the same distance.
@@ -83,6 +86,8 @@ An Auto button in the unit's menu (rules on the Rules dialog, Automation and Aut
 - **Danger marks:** your units in range of an enemy blink when an enemy is selected (or always); held keys draw the
   ground, air and scan ranges of all your units or of the enemy's.
 - **Under attack marks:** the minimap blinks where your units were hit or lost since your last turn.
+- **Idle cost.** The Begin turn message says how many builders and factories had nothing to do last turn and how much
+  material was lost; the Economy tab has the charts.
 - **Reports:** an Economy tab with charts of your economy over the game; the Messages tab can hide kinds of messages,
   and a double click on a message centres the map on it.
 - **Turn overview:** the corner window can show last turn's summary (stores, units built and lost, score).

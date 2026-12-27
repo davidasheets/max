@@ -382,6 +382,40 @@ void TaskAutoRepair::DebugDescribe(std::vector<std::string>& lines) {
     }
 }
 
+AutoReasonState TaskAutoRepair::GetReasonState() {
+    AutoReasonState state;
+
+    AutoReason_SetOrders(state, &*unit, target.Get());
+
+    for (auto* list : {&UnitsManager_MobileLandSeaUnits, &UnitsManager_StationaryUnits, &UnitsManager_MobileAirUnits}) {
+        for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
+            UnitInfo* const unit2 = it->Get();
+
+            if (unit2 == &*unit || unit2->team != m_team) {
+                continue;
+            }
+
+            const bool repair = unit->auto_repair && AutoRepair_IsRepairTarget(unit2);
+            const bool upgrade = unit->auto_upgrade && RepairUpgrade_IsOn() && AutoRepair_IsUpgradeTarget(unit2);
+
+            if (!repair && !upgrade) {
+                continue;
+            }
+
+            AutoJobState job = AutoUnits_GetJobState(&*unit, Point(unit2->grid_x, unit2->grid_y), IsUnreachable(unit2),
+                                                     AutoRepair_GetClaimer(unit2, &*unit));
+
+            if (job == AUTO_JOB_FREE && (repair ? unit->storage <= 0 : unit->storage < unit2->GetUpgradeCost())) {
+                job = AUTO_JOB_CARGO;
+            }
+
+            state.jobs.push_back(job);
+        }
+    }
+
+    return state;
+}
+
 std::string TaskAutoRepair::WriteStatusLog() const { return "Auto Repair"; }
 
 uint8_t TaskAutoRepair::GetType() const { return TaskType_TaskAutoRepair; }

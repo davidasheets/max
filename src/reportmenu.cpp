@@ -114,7 +114,9 @@ static int32_t ReportMenu_GetTeamCount() {
     return count;
 }
 
-/* The rows of the economy tab that can be shown as a chart: the five resource rows and the six unit counts. */
+/* The rows of the economy tab that can be shown as a chart: the five resource rows, the six unit counts and
+ * what the turns left unused (item 342).
+ */
 enum {
     ECONOMY_ROW_MATERIAL,
     ECONOMY_ROW_FUEL,
@@ -127,6 +129,10 @@ enum {
     ECONOMY_ROW_SUPPORT_UNITS,
     ECONOMY_ROW_AIR_UNITS,
     ECONOMY_ROW_SEA_UNITS,
+    ECONOMY_ROW_IDLE_BUILDERS,
+    ECONOMY_ROW_IDLE_FACTORIES,
+    ECONOMY_ROW_RAW_LOST,
+    ECONOMY_ROW_FUEL_LOST,
     ECONOMY_ROW_COUNT,
     ECONOMY_RESOURCE_ROW_COUNT = ECONOMY_ROW_TURRETS
 };
@@ -141,7 +147,9 @@ static const int32_t ReportMenu_EconomyResourceMetrics[ECONOMY_RESOURCE_ROW_COUN
 
 static const int32_t ReportMenu_EconomyUnitMetrics[ECONOMY_ROW_COUNT - ECONOMY_RESOURCE_ROW_COUNT] = {
     ECONOMY_TURRETS,       ECONOMY_COMBAT_UNITS, ECONOMY_BUILDERS,
-    ECONOMY_SUPPORT_UNITS, ECONOMY_AIR_UNITS,    ECONOMY_SEA_UNITS};
+    ECONOMY_SUPPORT_UNITS, ECONOMY_AIR_UNITS,    ECONOMY_SEA_UNITS,
+    ECONOMY_IDLE_BUILDERS, ECONOMY_IDLE_FACTORIES, ECONOMY_RAW_LOST,
+    ECONOMY_FUEL_LOST};
 
 /* the colours of the four lines of a resource chart, and of the legend */
 static const ColorIndex ReportMenu_EconomySeriesColors[4] = {COLOR_GREEN, COLOR_RED, COLOR_YELLOW, 0xA2};
@@ -168,6 +176,14 @@ static const char* ReportMenu_GetEconomyRowLabel(int32_t row) {
             return _(d7be);
         case ECONOMY_ROW_AIR_UNITS:
             return _(d7bf);
+        case ECONOMY_ROW_IDLE_BUILDERS:
+            return _(dfbc);
+        case ECONOMY_ROW_IDLE_FACTORIES:
+            return _(dfbd);
+        case ECONOMY_ROW_RAW_LOST:
+            return _(dfbe);
+        case ECONOMY_ROW_FUEL_LOST:
+            return _(dfbf);
         default:
             return _(d7c0);
     }
@@ -1517,14 +1533,18 @@ void ReportMenu::BuildEconomyLines() {
         economy_lines.push_back(line);
     }
 
-    const EconomyStats team_stats = EconomyReport_GetTeamStats(team);
+    const EconomyStats team_stats = EconomyReport_GetCurrentStats(team);
 
     ReportMenu_AddEconomyResourceRows(economy_lines, team_stats, true);
 
-    for (int32_t i = 0; i < 3; ++i) {
+    const std::array<int32_t, 2> unit_rows[] = {{ECONOMY_ROW_TURRETS, ECONOMY_ROW_SUPPORT_UNITS},
+                                                {ECONOMY_ROW_COMBAT_UNITS, ECONOMY_ROW_AIR_UNITS},
+                                                {ECONOMY_ROW_BUILDERS, ECONOMY_ROW_SEA_UNITS},
+                                                {ECONOMY_ROW_IDLE_BUILDERS, ECONOMY_ROW_IDLE_FACTORIES},
+                                                {ECONOMY_ROW_RAW_LOST, ECONOMY_ROW_FUEL_LOST}};
+
+    for (const auto& [left_row, right_row] : unit_rows) {
         EconomyLine line;
-        const int32_t left_row = ECONOMY_ROW_TURRETS + i;
-        const int32_t right_row = ECONOMY_ROW_SUPPORT_UNITS + i;
 
         line.type = EconomyLine::UNITS;
         line.text = ReportMenu_GetEconomyRowLabel(left_row);
@@ -1726,11 +1746,12 @@ void ReportMenu::DrawEconomyChart() {
         }
     }
 
-    {
+    /* what the running turn loses is not known before it ends */
+    if (row != ECONOMY_ROW_RAW_LOST && row != ECONOMY_ROW_FUEL_LOST) {
         EconomyHistoryEntry now;
 
         now.turn = GameManager_TurnCounter;
-        now.stats = EconomyReport_GetTeamStats(economy_team);
+        now.stats = EconomyReport_GetCurrentStats(economy_team);
         points.push_back(now);
     }
 

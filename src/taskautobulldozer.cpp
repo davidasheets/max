@@ -289,6 +289,36 @@ void TaskAutoBulldozer::DebugDescribe(std::vector<std::string>& lines) {
     }
 }
 
+AutoReasonState TaskAutoBulldozer::GetReasonState() {
+    AutoReasonState state;
+    const int32_t capacity = unit->GetBaseValues()->GetAttribute(ATTRIB_STORAGE);
+
+    AutoReason_SetOrders(state, &*unit, target.Get());
+
+    state.unloads = unit->storage > 0;
+    state.no_store = blocked_turn == GameManager_TurnCounter;
+
+    for (auto it = UnitsManager_GroundCoverUnits.Begin(), it_end = UnitsManager_GroundCoverUnits.End(); it != it_end;
+         ++it) {
+        UnitInfo* const rubble = it->Get();
+        const Point square(rubble->grid_x, rubble->grid_y);
+
+        /* debris the team does not see, or that something stands on, is no job and not told about */
+        if (!AutoBulldozer_IsRubble(rubble) || rubble->storage <= 0 || !rubble->IsVisibleToTeam(m_team) ||
+            Access_GetRemovableRubble(m_team, square.x, square.y) != rubble) {
+            continue;
+        }
+
+        const AutoJobState job = AutoUnits_GetJobState(&*unit, square, IsUnreachable(rubble),
+                                                       AutoBulldozer_GetClaimer(rubble, &*unit));
+        const bool fits = unit->storage <= 0 || unit->storage + unit->GetDebrisMaterialAt(rubble, square) <= capacity;
+
+        state.jobs.push_back(job == AUTO_JOB_FREE && !fits ? AUTO_JOB_CARGO : job);
+    }
+
+    return state;
+}
+
 uint8_t TaskAutoBulldozer::GetType() const { return TaskType_TaskAutoBulldozer; }
 
 void TaskAutoBulldozer::Init() { unit->AddTask(this); }

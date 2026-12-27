@@ -105,6 +105,8 @@ int32_t Access_FindUnitInUnitList(UnitInfo* unit);
 bool Access_IsTeamInUnitList(uint16_t team, SmartList<UnitInfo>& units);
 bool Access_IsTeamInUnitLists(uint16_t team);
 UnitInfo* Access_GetCellSelection(UnitInfo* selected, int32_t grid_x, int32_t grid_y, uint16_t team);
+/* how many units clicks on a cell go through */
+int32_t Access_GetCellSelectionCount(int32_t grid_x, int32_t grid_y, uint16_t team);
 UnitInfo* Access_GetCellTeamUnit(UnitInfo* selected, int32_t grid_x, int32_t grid_y, uint16_t team);
 UnitInfo* Access_GetFirstMiningStation(uint16_t team);
 UnitInfo* Access_GetFirstActiveUnit(uint16_t team, SmartList<UnitInfo>& units);

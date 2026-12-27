@@ -337,6 +337,28 @@ void TaskAutoSupply::DebugDescribe(std::vector<std::string>& lines) {
     }
 }
 
+AutoReasonState TaskAutoSupply::GetReasonState() {
+    AutoReasonState state;
+
+    AutoReason_SetOrders(state, &*unit, target.Get());
+
+    for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), it_end = UnitsManager_MobileLandSeaUnits.End();
+         it != it_end; ++it) {
+        UnitInfo* const unit2 = it->Get();
+
+        if (unit2->team != m_team || !AutoSupply_IsSupplyTarget(unit2)) {
+            continue;
+        }
+
+        const AutoJobState job = AutoUnits_GetJobState(&*unit, Point(unit2->grid_x, unit2->grid_y),
+                                                       IsUnreachable(unit2), AutoSupply_GetClaimer(unit2, &*unit));
+
+        state.jobs.push_back(job == AUTO_JOB_FREE && unit->storage <= 0 ? AUTO_JOB_CARGO : job);
+    }
+
+    return state;
+}
+
 uint8_t TaskAutoSupply::GetType() const { return TaskType_TaskAutoSupply; }
 
 void TaskAutoSupply::Init() { unit->AddTask(this); }

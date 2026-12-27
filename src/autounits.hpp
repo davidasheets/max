@@ -27,6 +27,7 @@
 #include <string>
 #include <vector>
 
+#include "autoreason.hpp"
 #include "point.hpp"
 #include "resourcetable.hpp"
 #include "unitinfo.hpp"
@@ -219,6 +220,9 @@ struct AutoUnits_TaskState {
     const std::vector<uint16_t>* unreachable{nullptr};
 };
 void AutoUnits_DescribeTaskState(UnitInfo* unit, const AutoUnits_TaskState& state, std::vector<std::string>& lines);
+/* what the unit makes of a job that suits it (item 341), checked in the order the tasks check it */
+[[nodiscard]] AutoJobState AutoUnits_GetJobState(UnitInfo* unit, Point square, bool unreachable,
+                                                 const UnitInfo* claimer);
 /* "taken" or the reason a job at \p square for \p unit is passed over, checked in the order the tasks check them;
  * \p fits is false when the job does not suit the unit (no material needed, no room, ...) with \p why_not saying why
  */
