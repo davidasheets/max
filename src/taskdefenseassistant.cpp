@@ -54,9 +54,11 @@ void TaskDefenseAssistant::BeginTurn() {
         const int32_t depth = AiEconomy_Get(m_team, AI_ECONOMY_DEFENSE_DEPTH);
         const int32_t orders = AiEconomy_Get(m_team, AI_ECONOMY_DEFENSE_ORDERS);
         /* early defense: until the turn the turrets are ordered before the jobs between power and defense; turrets the
-         * team needs now (the opening) come before everything
+         * team needs now and the first ones (the opening) come before everything
          */
-        const uint16_t priority = AiOpening_IsUrgent(m_team, unit_type) ? TASK_PRIORITY_BUILDING_COVER
+        const bool is_first =
+            AiOpening_IsUrgent(m_team, unit_type) || AiOpening_GetFirstCoverRate(m_team, unit_type) > 0;
+        const uint16_t priority = is_first ? TASK_PRIORITY_BUILDING_COVER
                                   : GameManager_TurnCounter < AiEconomy_Get(m_team, AI_ECONOMY_EARLY_DEFENSE)
                                       ? TASK_PRIORITY_BUILDING_DEFENSE_EARLY
                                       : TASK_PRIORITY_BUILDING_DEFENSE;

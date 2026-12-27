@@ -25,6 +25,7 @@
 #include "aiplayer.hpp"
 #include "game_manager.hpp"
 #include "gametest.hpp"
+#include "units_manager.hpp"
 
 namespace {
 
@@ -104,6 +105,83 @@ TEST_F(AiOpeningTest, SaveAndLoad) {
     /* the loaded turn is not counted again */
     EXPECT_TRUE(AiOpening_NeedsCover(PLAYER_TEAM_GREEN));
     EXPECT_EQ(AiOpening_GetCoverTurns(PLAYER_TEAM_GREEN), 1);
+}
+
+/* The rules against early rushes (item 364) with real units. Without the test switch they are off. */
+class AiFirstCoverTest : public RealUnitsTest {
+protected:
+    void SetUp() override {
+        RealUnitsTest::SetUp();
+        AiOpening_Clear();
+        AiPlayer_Teams[PLAYER_TEAM_GREEN].Init(PLAYER_TEAM_GREEN);
+        AiPlayer_Teams[PLAYER_TEAM_GREEN].SetStrategy(AI_STRATEGY_CREEPER);
+        GameManager_TurnCounter = 1;
+    }
+
+    void TearDown() override {
+        AiOpening_Clear();
+        AiPlayer_Teams[PLAYER_TEAM_GREEN].Init(PLAYER_TEAM_GREEN);
+        AiPlayer_Teams[PLAYER_TEAM_GREEN].SetStrategy(AI_STRATEGY_RANDOM);
+        RealUnitsTest::TearDown();
+    }
+};
+
+TEST_F(AiFirstCoverTest, OffByDefault) {
+    for (const ResourceID unit_type : {GUNTURRT, ANTIMSSL, RADAR}) {
+        EXPECT_EQ(AiOpening_GetFirstCoverRate(PLAYER_TEAM_GREEN, unit_type), 0);
+    }
+
+    EXPECT_FALSE(AiOpening_IsFastMine(PLAYER_TEAM_GREEN, MININGST));
+}
+
+TEST_F(AiFirstCoverTest, EveryTurretCountsOnce) {
+    const auto standing = AddReal(GUNTURRT, PLAYER_TEAM_GREEN, 1, 10, 10);
+    const auto finished = AddReal(GUNTURRT, PLAYER_TEAM_GREEN, 2, 12, 10);
+    const auto done = AddReal(ENGINEER, PLAYER_TEAM_GREEN, 3, 12, 10);
+    const auto at_work = AddReal(ENGINEER, PLAYER_TEAM_GREEN, 4, 14, 10);
+    const auto waiting = AddReal(ENGINEER, PLAYER_TEAM_GREEN, 5, 16, 10);
+    const auto enemy = AddReal(GUNTURRT, PLAYER_TEAM_RED, 6, 20, 10);
+    ResourceID unit_type = GUNTURRT;
+
+    /* the engineer that is done has no build list any more, its turret waits for it to drive away */
+    finished->SetOrder(ORDER_IDLE);
+    finished->SetParent(done.Get());
+    done->SetParent(finished.Get());
+    done->SetOrder(ORDER_BUILD);
+    done->SetOrderState(ORDER_STATE_UNIT_READY);
+
+    SmartObjectArray<ResourceID> build_list;
+
+    build_list.PushBack(&unit_type);
+    at_work->SetBuildList(build_list);
+    at_work->SetOrder(ORDER_BUILD);
+    at_work->SetOrderState(ORDER_STATE_BUILD_IN_PROGRESS);
+
+    EXPECT_EQ(AiOpening_CountBuildings(PLAYER_TEAM_GREEN, GUNTURRT), 3);
+    EXPECT_EQ(AiOpening_CountBuildings(PLAYER_TEAM_GREEN, RADAR), 0);
+    EXPECT_EQ(AiOpening_CountBuildings(PLAYER_TEAM_RED, GUNTURRT), 1);
+
+    done->SetParent(nullptr);
+    finished->SetParent(nullptr);
+}
+
+TEST_F(AiFirstCoverTest, ThePlaceOfTheEnemyIsSaved) {
+    const auto mine = AddReal(MININGST, PLAYER_TEAM_GREEN, 1, 10, 10);
+    const auto scout = AddReal(SCOUT, PLAYER_TEAM_RED, 2, 20, 14);
+
+    UnitsManager_TeamInfo[PLAYER_TEAM_RED].team_type = TEAM_TYPE_COMPUTER;
+    Show(*scout, PLAYER_TEAM_GREEN);
+    /* the enemy near the base raises the alarm */
+    EXPECT_TRUE(AiOpening_NeedsCover(PLAYER_TEAM_GREEN));
+
+    const std::string state = AiOpening_SaveState();
+
+    EXPECT_NE(state.find("\"enemy\":[20,14]"), std::string::npos) << state;
+    EXPECT_TRUE(AiOpening_LoadState(state));
+    EXPECT_EQ(AiOpening_SaveState(), state);
+    /* a save from before the rule */
+    EXPECT_TRUE(AiOpening_LoadState(R"({"1":{"turn":5,"alarm_turn":4,"cover_turns":2,"needs_cover":1}})"));
+    EXPECT_NE(AiOpening_SaveState().find("\"enemy\":[-1,-1]"), std::string::npos);
 }
 
 }  // namespace

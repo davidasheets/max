@@ -123,6 +123,60 @@ TEST(OpeningRules, CoverGrowsWithTheTurnsWithoutAnAlarm) {
     EXPECT_FALSE(Opening_NeedsCover(OPENING_ALL, 101, 101, 10, 0));
 }
 
+TEST(OpeningRules, TheRulesOnTrialAreOffByDefault) {
+    for (const int32_t rule : {OPENING_FIRST_COVER, OPENING_ONE_PLANT, OPENING_FAST_MINES, OPENING_SHELTER}) {
+        EXPECT_EQ(OPENING_ALL & rule, 0);
+    }
+
+    EXPECT_EQ(Opening_GetFirstCoverRate(OPENING_ALL, 1, GUNTURRT, 0), 0);
+    EXPECT_FALSE(Opening_IsFastMine(OPENING_ALL, 1, 1));
+}
+
+TEST(OpeningRules, TheFirstCoverIsTwoGunsARadarAndAMissileTurret) {
+    EXPECT_EQ(Opening_GetFirstCoverRate(OPENING_FIRST_COVER, 1, GUNTURRT, 0), 4);
+    EXPECT_EQ(Opening_GetFirstCoverRate(OPENING_FIRST_COVER, 1, GUNTURRT, 1), 4);
+    EXPECT_EQ(Opening_GetFirstCoverRate(OPENING_FIRST_COVER, 1, GUNTURRT, 2), 0);
+
+    for (const ResourceID unit_type : {ANTIMSSL, RADAR}) {
+        EXPECT_EQ(Opening_GetFirstCoverRate(OPENING_FIRST_COVER, 1, unit_type, 0), 2);
+        EXPECT_EQ(Opening_GetFirstCoverRate(OPENING_FIRST_COVER, 1, unit_type, 1), 0);
+    }
+
+    EXPECT_EQ(Opening_GetFirstCoverRate(OPENING_FIRST_COVER, 1, ANTIAIR, 0), 0);
+    /* a team that lost its turrets later follows the usual rules */
+    EXPECT_EQ(Opening_GetFirstCoverRate(OPENING_FIRST_COVER, 40, GUNTURRT, 0), 4);
+    EXPECT_EQ(Opening_GetFirstCoverRate(OPENING_FIRST_COVER, 41, GUNTURRT, 0), 0);
+}
+
+TEST(OpeningRules, TheFirstThreeNewMinesAreFast) {
+    EXPECT_TRUE(Opening_IsFastMine(OPENING_FAST_MINES, 1, 1));
+    EXPECT_TRUE(Opening_IsFastMine(OPENING_FAST_MINES, 44, 3));
+    EXPECT_FALSE(Opening_IsFastMine(OPENING_FAST_MINES, 1, 4));
+    EXPECT_FALSE(Opening_IsFastMine(OPENING_FAST_MINES, 45, 1));
+}
+
+TEST(OpeningRules, TheShelterIsBehindTheTurret) {
+    const Point turret(20, 20);
+
+    EXPECT_EQ(Opening_GetShelter(turret, Point(30, 20)), Point(18, 20));
+    EXPECT_EQ(Opening_GetShelter(turret, Point(10, 10)), Point(22, 22));
+    EXPECT_EQ(Opening_GetShelter(turret, Point(20, 35)), Point(20, 18));
+    /* a little to the side of straight ahead */
+    EXPECT_EQ(Opening_GetShelter(turret, Point(30, 19)), Point(18, 20));
+    EXPECT_EQ(Opening_GetShelter(turret, turret), turret);
+}
+
+TEST(OpeningRules, ABuilderBehindATurretStays) {
+    const Point turret(20, 20);
+    const Point enemy(30, 20);
+
+    EXPECT_TRUE(Opening_IsSheltered(Point(18, 20), turret, enemy));
+    EXPECT_TRUE(Opening_IsSheltered(Point(16, 22), turret, enemy));
+    /* in front of it, and too far behind it */
+    EXPECT_FALSE(Opening_IsSheltered(Point(22, 20), turret, enemy));
+    EXPECT_FALSE(Opening_IsSheltered(Point(15, 20), turret, enemy));
+}
+
 TEST(OpeningRules, BuildersStartWithFullLoads) {
     EXPECT_EQ(Opening_GetStartLoad(OPENING_ALL, CONSTRCT), 60);
     EXPECT_EQ(Opening_GetStartLoad(OPENING_ALL, ENGINEER), 40);

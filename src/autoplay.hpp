@@ -154,8 +154,8 @@ enum AutoplaySwitch : int32_t {
      * 0 = none, the team plays as Builder
      */
     AUTOPLAY_SWITCH_TOWER_CHAIN,
-    /* the rules of Builder's opening, a sum of OpeningRule: 127 = all (default for
-     * Builder and Creeper), 0 = none (default for the others)
+    /* the rules of Builder's opening, a sum of OpeningRule: 127 = the default of
+     * Builder and Creeper, 0 = none (default for the others), the higher ones are on trial
      */
     AUTOPLAY_SWITCH_OPENING,
     /* the engineers of the Creeper that build a block of the tower chain together (3 or 4), 0 = every tower gets its

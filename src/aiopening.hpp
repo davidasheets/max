@@ -31,7 +31,7 @@
  * base) is part of the save file.
  */
 
-/* the rules the team follows, a sum of OpeningRule (test switch opening; by default all of them for Builder and Creeper,
+/* the rules the team follows, a sum of OpeningRule (test switch opening; by default OPENING_ALL for Builder and Creeper,
  * none for the others)
  */
 [[nodiscard]] int32_t AiOpening_GetRules(uint16_t team);
@@ -43,6 +43,22 @@
 
 /* a gun or missile turret the team needs now, built as fast as the material allows */
 [[nodiscard]] bool AiOpening_IsUrgent(uint16_t team, ResourceID unit_type);
+
+/* the buildings of the type and those the builders of the team are at work on, each once */
+[[nodiscard]] int32_t AiOpening_CountBuildings(uint16_t team, ResourceID unit_type);
+
+/* The speed of the first turrets and the first radar (Opening_GetFirstCoverRate()), 0 for all other buildings. They
+ * come before the other jobs of the engineers.
+ */
+[[nodiscard]] int32_t AiOpening_GetFirstCoverRate(uint16_t team, ResourceID unit_type);
+
+/* one of the first new mines (Opening_IsFastMine()) */
+[[nodiscard]] bool AiOpening_IsFastMine(uint16_t team, ResourceID unit_type);
+
+/* Sends the builders without a job behind the nearest turret while enemies are near or were lately. Called at the
+ * start of the turn of a computer player.
+ */
+void AiOpening_ShelterBuilders(uint16_t team);
 
 /* the turns so far in which the team needed turrets first */
 [[nodiscard]] int32_t AiOpening_GetCoverTurns(uint16_t team);

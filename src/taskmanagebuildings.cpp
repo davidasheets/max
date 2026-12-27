@@ -5141,7 +5141,10 @@ bool TaskManageBuildings::CreateBuilding(ResourceID unit_type, Task* task, uint1
         return false;
     }
 
-    if (IsMinesFirst(false) && Opening_IsDelayed(unit_type, GetUnitCount(LIGHTPLT, 0))) {
+    /* with priority 0 a plant counts once its builder is at work, the rule counts planned ones too */
+    const uint16_t plant_priority = (AiOpening_GetRules(m_team) & OPENING_ONE_PLANT) ? UINT16_MAX : 0;
+
+    if (IsMinesFirst(false) && Opening_IsDelayed(unit_type, GetUnitCount(LIGHTPLT, plant_priority))) {
         AILOG_LOG(log, "Constructors are kept for mines.");
 
         create_failure = "constructors are kept for mines";

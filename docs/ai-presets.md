@@ -31,7 +31,8 @@ Since AI version 61 Builder, and since 62 the Creeper, has the range race: while
 its own, half of the upgrade gold and all research go into the range of missile launchers, missile turrets and anti-air turrets.
 
 Since AI version 64 Builder also wants 12 missile launchers once it knows an enemy tower: until it has them, half of the units its plants
-choose are launchers, and some of its extra vehicle plants are heavy ones, which build them. The Creeper does not do this yet.
+choose are launchers, and some of its extra vehicle plants are heavy ones, which build them.
+The Creeper does not do this, it gained nothing clear from it.
 
 With the rule Enable Favorite on (Rules dialog, off by default) a computer player of any strategy can also have one attack unit that gets
 most of its gold and research and that it builds more often.

@@ -302,7 +302,8 @@ Decision ChooseUrgent(UnitInfo* builder, ResourceID unit_type) {
 }  // namespace
 
 int32_t AiBuildSpeed_GetLoad(UnitInfo* builder, ResourceID unit_type, int32_t demand) {
-    if (!AiOpening_IsUrgent(builder->team, unit_type)) {
+    if (!AiOpening_IsUrgent(builder->team, unit_type) &&
+        AiOpening_GetFirstCoverRate(builder->team, unit_type) == 0 && !AiOpening_IsFastMine(builder->team, unit_type)) {
         return demand;
     }
 
@@ -357,6 +358,15 @@ int32_t AiBuildSpeed_Choose(UnitInfo* builder, ResourceID unit_type, int32_t ori
 
     if (AiOpening_IsUrgent(builder->team, unit_type)) {
         decision = ChooseUrgent(builder, unit_type);
+    }
+
+    if (const int32_t rate = AiOpening_GetFirstCoverRate(builder->team, unit_type); rate > decision.rate) {
+        decision = {std::min(rate, GetMaxRate(builder, unit_type)), "first cover"};
+    }
+
+    if (const int32_t rate = GetMaxRate(builder, unit_type);
+        rate > decision.rate && AiOpening_IsFastMine(builder->team, unit_type)) {
+        decision = {rate, "first mines"};
     }
 
     if (const int32_t rate = TaskTowerChain_GetBuildRate(*builder); rate > 0) {

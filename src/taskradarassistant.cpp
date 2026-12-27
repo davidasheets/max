@@ -21,6 +21,7 @@
 
 #include "taskradarassistant.hpp"
 
+#include "aiopening.hpp"
 #include "task_manager.hpp"
 #include "units_manager.hpp"
 
@@ -41,8 +42,10 @@ void TaskRadarAssistant::BeginTurn() {
     if (Task_EstimateTurnsTillMissionEnd(m_team) >=
         UnitsManager_GetCurrentUnitValues(&UnitsManager_TeamInfo[m_team], RADAR)->GetAttribute(ATTRIB_TURNS)) {
         if (manager->FindSiteForRadar(nullptr, site)) {
+            const uint16_t priority = AiOpening_GetFirstCoverRate(m_team, RADAR) > 0 ? TASK_PRIORITY_BUILDING_COVER
+                                                                                    : TASK_PRIORITY_BUILDING_RADAR;
             SmartPointer<TaskCreateBuilding> create_building_task(
-                new (std::nothrow) TaskCreateBuilding(this, TASK_PRIORITY_BUILDING_RADAR, RADAR, site, &*manager));
+                new (std::nothrow) TaskCreateBuilding(this, priority, RADAR, site, &*manager));
 
             manager->AddCreateOrder(&*create_building_task);
         }
