@@ -202,6 +202,7 @@ if(NOT MAX_ENABLE_LTO)
 	    game/buildwait.cpp
 	    game/fillarrival.cpp
 	    game/fogmemory.cpp
+	    game/grouporders.cpp
 	    game/hotkeys.cpp
 	    game/idlecost.cpp
 	    game/ignoredunits.cpp

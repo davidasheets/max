@@ -636,6 +636,9 @@ Bugs reported as [issues of this repository](https://github.com/davidasheets/max
   buttons that are not there yet; they do nothing on that screen.
 - **Units with moves left** ([issue 6](https://github.com/davidasheets/max/issues/6)): the line of the Tasks panel, the kind M of the cycle buttons and the End
   Turn question also counted units that wait for orders without any moves. They count units that can still move.
+- **Groups that drive to a wrong place** ([issue 9](https://github.com/davidasheets/max/issues/9), *original bug*): once the leader of a group had arrived,
+  the other units got a new target at the end of the turn, counted from an old or empty target of the leader, and often
+  drove to the corner of the map. Units on their way now keep their own targets, and those that have arrived stay.
 
 ### Crashes and hangs
 - In a small window (640x480) clicks in dialogs that do not fit over the map counted from the wrong place: on the Economy

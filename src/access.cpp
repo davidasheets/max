@@ -1553,6 +1553,19 @@ bool Access_UpdateGroupSpeed(UnitInfo* unit) {
     return true;
 }
 
+// the unit of a group goes after the enemy, if its weapon can hit it
+static void Access_RenewChase(UnitInfo* unit, UnitInfo* enemy, Point position) {
+    if (unit->GetBaseValues()->GetAttribute(ATTRIB_ATTACK) && Access_IsValidAttackTarget(unit, enemy)) {
+        unit->group_speed = 0;
+
+        SDL_assert(unit->GetBaseValues()->GetAttribute(ATTRIB_SPEED) > 0);
+
+        UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_MOVE_TO_ATTACK, ORDER_STATE_NEW_ORDER,
+                                 {.enemy = enemy, .move_to = position});
+        Paths_RequestPath(unit, AccessModifier_SameClassBlocks);
+    }
+}
+
 void Access_GroupAttackOrder(UnitInfo* unit, bool mode) {
     if (Access_UpdateGroupSpeed(unit)) {
         UnitInfo* enemy{nullptr};
@@ -1565,29 +1578,35 @@ void Access_GroupAttackOrder(UnitInfo* unit, bool mode) {
         }
 
         SmartList<UnitInfo>* units = unit->GetUnitList();
+        /* A leader whose move has ended has no target any more: the order beneath came back with its own cells, which
+         * are 0, 0 or those of an earlier order. The others keep their own targets then (issue 9 on GitHub).
+         */
+        const bool is_leading = unit->HasMoveOrder();
 
         for (auto it = units->Begin(), it_end = units->End(); it != it_end; ++it) {
             friendly = it->Get();
+
+            if (!is_leading && !friendly->HasMoveOrder()) {
+                continue;
+            }
 
             if ((mode || (friendly->group_speed - 1) != 0) && !friendly->IsDisabled() &&
                 (friendly->GetOrder() == ORDER_MOVE || friendly->GetOrder() == ORDER_MOVE_TO_ATTACK ||
                  friendly->GetOrder() == ORDER_AWAIT)) {
                 if (unit->GetOrder() == ORDER_MOVE_TO_ATTACK) {
-                    if (friendly->GetBaseValues()->GetAttribute(ATTRIB_ATTACK) &&
-                        Access_IsValidAttackTarget(friendly, enemy)) {
-                        friendly->group_speed = 0;
+                    Access_RenewChase(friendly, enemy, Point(unit->move_to_grid_x, unit->move_to_grid_y));
 
-                        SDL_assert(friendly->GetBaseValues()->GetAttribute(ATTRIB_SPEED) > 0);
-
-                        UnitsManager_SetNewOrder(
-                            friendly, ORDER_REQUEST_COMMAND, ORDER_MOVE_TO_ATTACK, ORDER_STATE_NEW_ORDER,
-                            {.enemy = enemy, .move_to = Point(unit->move_to_grid_x, unit->move_to_grid_y)});
-                        Paths_RequestPath(friendly, AccessModifier_SameClassBlocks);
-                    }
+                } else if (!is_leading && friendly->GetOrder() == ORDER_MOVE_TO_ATTACK && friendly->GetEnemy()) {
+                    Access_RenewChase(friendly, friendly->GetEnemy(),
+                                      Point(friendly->move_to_grid_x, friendly->move_to_grid_y));
 
                 } else {
-                    Point destination(friendly->attack_site.x - unit->attack_site.x + unit->move_to_grid_x,
-                                      friendly->attack_site.y - unit->attack_site.y + unit->move_to_grid_y);
+                    Point destination(friendly->move_to_grid_x, friendly->move_to_grid_y);
+
+                    if (is_leading) {
+                        destination.x = friendly->attack_site.x - unit->attack_site.x + unit->move_to_grid_x;
+                        destination.y = friendly->attack_site.y - unit->attack_site.y + unit->move_to_grid_y;
+                    }
 
                     destination.x = std::clamp<int32_t>(destination.x, 0, ResourceManager_MapSize.x - 1);
                     destination.y = std::clamp<int32_t>(destination.y, 0, ResourceManager_MapSize.y - 1);
