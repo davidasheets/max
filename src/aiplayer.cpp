@@ -496,6 +496,18 @@ int32_t AiPlayer_GetRangeRaceParts(uint16_t team) {
     return Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_RANGE_RACE, is_builder ? AI_RANGE_RACE_DEFAULT : 0);
 }
 
+int32_t AiPlayer_GetWantedLaunchers(uint16_t team) {
+    const bool is_builder = team < PLAYER_TEAM_ALIEN && AiPlayer_Teams[team].GetStrategy() == AI_STRATEGY_BUILDER;
+
+    return Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_LAUNCHERS, is_builder ? AI_BUILDER_LAUNCHERS : 0);
+}
+
+int32_t AiPlayer_GetArmyPlants(uint16_t team) {
+    const bool is_builder = team < PLAYER_TEAM_ALIEN && AiPlayer_Teams[team].GetStrategy() == AI_STRATEGY_BUILDER;
+
+    return Autoplay_GetSwitch(team, AUTOPLAY_SWITCH_ARMY_PLANTS, is_builder ? AI_BUILDER_ARMY_PLANTS : 0);
+}
+
 static constexpr int32_t AiPlayer_GoldTopics[] = {RESEARCH_TOPIC_ATTACK, RESEARCH_TOPIC_SHOTS, RESEARCH_TOPIC_RANGE,
                                                   RESEARCH_TOPIC_ARMOR,  RESEARCH_TOPIC_HITS,  RESEARCH_TOPIC_SPEED,
                                                   RESEARCH_TOPIC_SCAN};
@@ -4149,7 +4161,7 @@ WeightTable AiPlayer::GetFilteredWeightTable(ResourceID unit_type, uint16_t flag
     }
 
     /* enough scouts for the size of the army (test switch army_plants): the plants roll another type */
-    if (Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_ARMY_PLANTS, 0) == 1 && IsScoutCapped()) {
+    if (AiPlayer_GetArmyPlants(player_team) == 1 && IsScoutCapped()) {
         for (uint32_t i = 0; i < table.GetCount(); ++i) {
             if (table[i].unit_type == SCOUT) {
                 table[i].weight = 0;
@@ -4180,8 +4192,8 @@ WeightTable AiPlayer::GetFilteredWeightTable(ResourceID unit_type, uint16_t flag
         }
     }
 
-    /* test switch launchers: enough of them once the team knows a tower */
-    if (const int32_t wanted = Autoplay_GetSwitch(player_team, AUTOPLAY_SWITCH_LAUNCHERS, 0); wanted > 0) {
+    /* enough missile launchers once the team knows a tower */
+    if (const int32_t wanted = AiPlayer_GetWantedLaunchers(player_team); wanted > 0) {
         if (AiPlayer_GetRangeRace(player_team).enemy_tower > 0) {
             const int32_t launchers = AiFortress_CountLaunchers(player_team);
             int32_t others = 0;

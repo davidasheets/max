@@ -137,7 +137,7 @@ enum AutoplaySwitch : int32_t {
     AUTOPLAY_SWITCH_RISK_BUDGET,
     /* Where the material goes. Teams that expand with light vehicle plants:
      * 1 = from the fourth on every other one is a heavy one, and no more scouts for the army than
-     * AiWaste_IsScoutCapped() allows, 2 = the plants only
+     * AiWaste_IsScoutCapped() allows, 2 = the plants only (default for Builder), 0 = off (default for the others)
      */
     AUTOPLAY_SWITCH_ARMY_PLANTS,
     /* 1 = engineers build the water platforms of planned mines before connectors */
@@ -181,8 +181,8 @@ enum AutoplaySwitch : int32_t {
      * spotter that take one tower after another from squares no known tower covers
      */
     AUTOPLAY_SWITCH_BATTERY,
-    /* item 310: the missile launchers the team wants once it knows an enemy tower, 0 = the usual choice
-     * (default); up to that number half of the units its plants choose are launchers
+    /* item 310: the missile launchers the team wants once it knows an enemy tower, 12 for Builder, 0 = the usual choice
+     * (default for the others); up to that number half of the units its plants choose are launchers
      */
     AUTOPLAY_SWITCH_LAUNCHERS,
     /* item 367: the favorite attack unit, goes over the rule ai_favorite: 1 tank, 2 missile launcher, 3 assault gun,

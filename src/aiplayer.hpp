@@ -445,6 +445,20 @@ public:
  */
 [[nodiscard]] int32_t AiPlayer_GetRangeRaceParts(uint16_t team);
 
+/* what Builder plays by since AI version 64 (item 310, Test Plan 39) */
+constexpr int32_t AI_BUILDER_LAUNCHERS{12};
+constexpr int32_t AI_BUILDER_ARMY_PLANTS{2};
+
+/* The missile launchers the team wants once it knows an enemy tower, 0 for the usual choice: AI_BUILDER_LAUNCHERS for
+ * Builder, 0 for the others; the test switch launchers goes over it.
+ */
+[[nodiscard]] int32_t AiPlayer_GetWantedLaunchers(uint16_t team);
+
+/* Whether a team that expands with light vehicle plants builds heavy ones among them: 0 no, 1 yes and with a cap on the
+ * scouts, 2 yes. AI_BUILDER_ARMY_PLANTS for Builder, 0 for the others; the test switch army_plants goes over it.
+ */
+[[nodiscard]] int32_t AiPlayer_GetArmyPlants(uint16_t team);
+
 /* item 367: the gold that a team paid for the values of a unit type, and the units of it that it has or has ordered */
 [[nodiscard]] int64_t AiPlayer_GetUpgradeGold(uint16_t team, ResourceID unit_type);
 [[nodiscard]] int32_t AiPlayer_CountUnits(uint16_t team, ResourceID unit_type);

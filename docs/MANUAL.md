@@ -2147,6 +2147,7 @@ the three, Builder or Creeper when the game starts. [ai-presets.md](ai-presets.m
 Builder and Creeper answer enemies that outrange them: as soon as one of them has seen an enemy tower, siege unit or bomber that reaches about as far as
 its own weapons, it puts half of its upgrade gold and all of its research into range until it is ahead again, and mines more
 gold for it. When its missile launchers outrange the towers it knows, it builds more of them.
+Builder goes further: as soon as it knows an enemy tower it wants 12 missile launchers and builds more heavy vehicle plants for them.
 
 The Creeper builds up like Builder and then pushes a chain of towers toward the nearest enemy mine it knows (without one, the nearest enemy building). Each new missile
 turret stands just inside the reach of an older one, gets a radar, a gun turret and (once enemy aircraft were seen) an

@@ -441,7 +441,8 @@ Each arm is the entry of one team:
   Against a player behind many towers (all `0` = off): `raid_exposed` (1),
   `strike_creep` (1), `group_decision` (1), `siege_army` (1), `risk_budget` (turns without a gain, e.g. 10).
   Less waste (`0` = off): `army_plants` (1 = teams that expand with light vehicle plants
-  make every other one from the fourth on a heavy one and cap their scouts, 2 = the plants only), `mine_platforms`
+  make every other one from the fourth on a heavy one and cap their scouts, 2 = the plants only, the default for
+  Builder since AI version 64), `mine_platforms`
   (1 = the water platforms of planned mines come before connectors), `gold_refineries` (the number of mines from which
   gold refineries for the mined and stored gold come at the priority of stores, default `8`).
   Range: `refit_towers` (standing towers this many squares or more behind the team's range are
@@ -456,7 +457,8 @@ Each arm is the entry of one team:
   launchers while they outrange the known towers, `32` the race may take all gold instead of half of it.
   `battery` (the most launcher batteries a team has at once, `0` = off): 2 to 4 missile launchers and a scout or AWAC take one
   tower after another from squares no known tower covers. `launchers` (the number of missile launchers a team wants once it
-  knows an enemy tower, `0` = the usual choice): half of what the plants choose until then; it needs heavy vehicle plants
+  knows an enemy tower, `12` = the default for Builder since AI version 64, `0` = the usual choice, the default for the
+  others): half of what the plants choose until then; it needs heavy vehicle plants
   (`army_plants=2`).
   `favorite` (item 367) gives the team a favorite attack unit, whatever the rule `ai_favorite` says: `1` tank,
   `2` missile launcher, `3` assault gun, `4` ground attack plane, `5` scout, `6` one of them by the roll, `0` none. The metrics lines of

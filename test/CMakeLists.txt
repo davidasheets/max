@@ -168,6 +168,7 @@ if(NOT MAX_ENABLE_LTO)
 	    max_game_tests
 	    test_main.cpp
 	    game/gametest.cpp
+	    game/aidefaults.cpp
 	    game/aifavorite.cpp
 	    game/aiopening.cpp
 	    game/airesearch.cpp

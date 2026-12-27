@@ -498,6 +498,10 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
     upgrade gold and all research into the range of missile launchers, missile turrets and anti-air turrets, mines more gold
     and refines it sooner. Once its launchers outrange the known towers it builds more of them. In test games Builder is 3 to
     4% and the Creeper about 5% stronger with it, and both lose 11 to 12% less value.
+  - More missile launchers for Builder (#310, since AI version 64): once it knows an enemy tower, half of the units its
+    plants choose are missile launchers until it has 12, and from the fourth extra vehicle plant on every other one is a
+    heavy one, which builds them. In 200-turn test games Builder is about 9% stronger with it and destroys a third more
+    turrets; against Auto the gain comes from rich resources only.
   - Builder and Creeper in games decided by points (#321, since AI version 59, `src/pointsrace.{hpp,cpp}`): when a rival
     is heading for more victory points, they build the eco-spheres they need to pass it, up to two at a time before the
     mines that wait for a constructor. In 200-turn test games wins went from 12% to 38% (Builder) and 19% to 42% (Creeper).
@@ -1042,7 +1046,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     plants, and a cap on scouts), `mine_platforms` (water platforms of planned mines before connectors) and
     `gold_refineries` (gold refineries as urgent as stores while gold piles up). Test plan 26
     (`tools/aitest/specs/plan26`, 1 024 games): `gold_refineries=8` made Builder teams clearly stronger and Auto teams no weaker and is the
-    default since AI version 50, the other two found no use and stay off.
+    default since AI version 50, the other two found no use there; `army_plants=2` is the default of Builder since AI
+    version 64 together with `launchers`.
     Being outranged: `refit_towers` N upgrades standing towers N or more squares behind the
     team's range as soon as their base has the material, not only from stores that are 3/4 full (2 for
     the Builder strategy since AI version 53, off for the others; test plan 29 in `tools/aitest/specs/plan29`, 512 games,
@@ -1060,8 +1065,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     race (31 for Builder since AI version 61 and Creeper since 62, 0 for the others; test plan 37 in
     `tools/aitest/specs/plan37`, 768 games, made Builder teams stronger with half of the upgrade gold, not clearly with all of it; test plan 38, 512 games, made
     the Creeper stronger). `battery` lets small groups of missile launchers with a scout take towers from squares no known
-    tower covers, `launchers` sets how many missile launchers a team wants (both off; test plan 39 in
-    `tools/aitest/specs/plan39`), `favorite` gives a team a favorite attack unit over the rule (#367; test plan 40 in
+    tower covers (off), `launchers` sets how many missile launchers a team wants (12 for Builder since AI version 64, 0 for
+    the others; test plan 39 in `tools/aitest/specs/plan39`, 768 games, made Builder teams clearly stronger with 12 and
+    `army_plants=2`, and no stronger with batteries on top), `favorite` gives a team a favorite attack unit over the rule (#367; test plan 40 in
     `tools/aitest/specs/plan40`). `ai_repair`, `ai_transfer` and `ai_supply` say whether a team uses the rules Repair
     units upgrade, Auto transfer and Auto supply, over the page AI Rules (#366). The metrics have the longest ranges on the ground and in the air
     (`range_siege`, `range_tower`, `range_bomber`, `range_aa_tower` ...) and the towers left behind (`towers_behind`).

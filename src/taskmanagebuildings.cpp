@@ -2931,11 +2931,11 @@ bool TaskManageBuildings::PlanNextBuildJob() {
                     const ResourceID factory_type = AiFortress_IsSiegeArmy(m_team) ? LANDPLT : LIGHTPLT;
 
                     /* many light vehicle plants mostly make scouts to stay busy: some are heavy ones, on top of the
-                     * one that every team has (test switch army_plants)
+                     * one that every team has (AiPlayer_GetArmyPlants())
                      */
                     if (const int32_t heavy_plants = AiWaste_GetHeavyPlants(total_unit_count);
                         heavy_plants > 0 && favorite_plant != LANDPLT &&
-                        Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_ARMY_PLANTS, 0) != 0) {
+                        AiPlayer_GetArmyPlants(m_team) != 0) {
                         if (CreateBuildings(heavy_plants + 1, LANDPLT, TASK_PRIORITY_BUILDING_EXPANSION)) {
                             return true;
                         }
