@@ -156,10 +156,14 @@ add_dependencies(${PROJECT_NAME} game_data)
 
 # The tests read the ICU data and PATCHES.RES of the build tree.
 if(MAX_BUILD_TESTS)
-	target_compile_definitions(max_tests PRIVATE
-		MAX_TESTS_ICU_DATA="${RPK_ICU_DATA}"
-		MAX_TESTS_PATCHES="${RPK_PATCHES}"
-	)
+	foreach(RPK_TESTS max_tests max_game_tests)
+		if(TARGET ${RPK_TESTS})
+			target_compile_definitions(${RPK_TESTS} PRIVATE
+				MAX_TESTS_ICU_DATA="${RPK_ICU_DATA}"
+				MAX_TESTS_PATCHES="${RPK_PATCHES}"
+			)
 
-	add_dependencies(max_tests game_data)
+			add_dependencies(${RPK_TESTS} game_data resource_table)
+		endif()
+	endforeach()
 endif()

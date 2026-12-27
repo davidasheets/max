@@ -1776,6 +1776,13 @@ void ResourceManager_InitPathsManager() { ResourceManager_PathsManager = std::ma
 
 PathsManager& ResourceManager_GetPathsManager() { return *ResourceManager_PathsManager; }
 
+void ResourceManager_InitForTests(const std::filesystem::path& folder) {
+    ResourceManager_FilePathGamePref = folder;
+
+    ResourceManager_InitSettings();
+    ResourceManager_InitPathsManager();
+}
+
 void ResourceManager_InitSoundManager() { ResourceManager_SoundManager = std::make_unique<SoundManager>(); }
 
 void ResourceManager_DeinitSoundManager() { ResourceManager_SoundManager.reset(); }

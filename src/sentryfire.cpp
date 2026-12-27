@@ -579,11 +579,17 @@ bool SentryFire_LoadState(const std::string& text) {
     try {
         const json data = json::parse(text);
 
-        if (!data.is_object() || !data.value("units", json::array()).is_array()) {
+        if (!data.is_object()) {
             return false;
         }
 
-        for (const auto& entry : data["units"]) {
+        const json ids = data.value("units", json::array());
+
+        if (!ids.is_array()) {
+            return false;
+        }
+
+        for (const auto& entry : ids) {
             if (!entry.is_number_integer()) {
                 continue;
             }

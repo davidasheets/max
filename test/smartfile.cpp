@@ -96,7 +96,9 @@ FileObject* TestSmartFileObject::Allocate() noexcept { return new (std::nothrow)
 class SmartFileTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        file_path = testing::TempDir() + "smartfile.dat";
+        /* a file of its own for every test, they may run at the same time */
+        file_path = testing::TempDir() + "smartfile_" +
+                    testing::UnitTest::GetInstance()->current_test_info()->name() + ".dat";
 
         Test_ClassRegister = new (std::nothrow)
             RegisterClass("TestSmartFileObject", &TestSmartFileObject_TypeIndex, &TestSmartFileObject::Allocate);

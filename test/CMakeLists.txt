@@ -160,3 +160,53 @@ gtest_discover_tests(max_tests PROPERTIES
 	LABELS "unit tests"
 	DISCOVERY_TIMEOUT 240
 )
+
+# The tests in game/ use the units, lists and settings of the game itself: they link everything the game is made of but
+# its main function. The link time optimised build of the AI test games leaves them out, it would optimise all twice.
+if(NOT MAX_ENABLE_LTO)
+	add_executable(
+	    max_game_tests
+	    test_main.cpp
+	    game/gametest.cpp
+	    game/aistyle.cpp
+	    game/airules.cpp
+	    game/autotransfer.cpp
+	    game/behaviordefaults.cpp
+	    game/buildhotkeys.cpp
+	    game/combatcycle.cpp
+	    game/fillarrival.cpp
+	    game/hotkeys.cpp
+	    game/ignoredunits.cpp
+	    game/loadout.cpp
+	    game/rulesstate.cpp
+	    game/savedstates.cpp
+	    game/unitorders.cpp
+	    game/waypoints.cpp
+	    "$<FILTER:$<TARGET_OBJECTS:${PROJECT_NAME}>,EXCLUDE,[/\\\\]main\\.cpp\\.>"
+	)
+
+	if(NOT BUILD_SHARED_LIBS)
+		target_link_options(max_game_tests PRIVATE ${MAX_STATIC_LINK_OPTIONS})
+	endif()
+
+	target_link_libraries(max_game_tests PRIVATE ${${PROJECT_NAME}_deps} gtest)
+
+	target_include_directories(max_game_tests PRIVATE
+		${CMAKE_CURRENT_SOURCE_DIR}/../src
+		${CMAKE_BINARY_DIR}/generated
+		${GAME_INCLUDES}
+	)
+
+	if(MINGW AND BUILD_SHARED_LIBS)
+		add_custom_command(TARGET max_game_tests POST_BUILD
+			COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_RUNTIME_DLLS:max_game_tests>"
+				"$<TARGET_FILE_DIR:max_game_tests>"
+			COMMAND_EXPAND_LISTS
+		)
+	endif()
+
+	gtest_discover_tests(max_game_tests PROPERTIES
+		LABELS "unit tests"
+		DISCOVERY_TIMEOUT 240
+	)
+endif()

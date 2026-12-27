@@ -888,6 +888,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Unit audit:** a report-only consistency check of units, the map and containers after every load and at each turn
   start.
 - **Release builds:** a failed internal check is logged once and the game goes on.
+- **Units in building attack mode in a damaged save:** a save without the list of these units made the game read past
+  the end of the data. Such a list is now empty.
 
 ---
 
@@ -1148,6 +1150,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   install next to klei1984/max. A daily check opens an issue when klei1984/max has a release that is not merged.
 - **Crash files** ask to report the crash to this repository, not to klei1984/max.
 - **Shell scripts** keep their line endings when the repository is cloned on Windows, so the test scripts run in WSL.
+- **Tests with the game itself (`max_game_tests`, `test/game/`):** unit tests that use the real units, lists, settings
+  and saves: orders, waypoints, rules, keys, loadouts, Auto modes and every state kept in a save. They run with `ctest`
+  next to `max_tests`; the link time optimised build of the AI test games leaves them out.
 
 ---
 

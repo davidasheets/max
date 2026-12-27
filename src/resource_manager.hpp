@@ -79,6 +79,9 @@ extern std::filesystem::path ResourceManager_FilePathGameData;
 extern std::filesystem::path ResourceManager_FilePathGameBase;
 extern std::filesystem::path ResourceManager_FilePathGamePref;
 
+/* What the unit tests of the game need (test/game): the settings, kept in \p folder, and the paths manager. */
+void ResourceManager_InitForTests(const std::filesystem::path& folder);
+
 extern bool ResourceManager_DisableEnhancedGraphics;
 
 extern ColorIndex* ResourceManager_TeamRedColorIndexTable;
