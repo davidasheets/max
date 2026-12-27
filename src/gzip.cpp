@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 #include "crc32.hpp"
@@ -175,6 +176,130 @@ public:
     }
 };
 
+/* a save has a few megabytes, a damaged file may not fill the memory */
+constexpr size_t Gzip_MaxSize{256u << 20};
+constexpr size_t Gzip_HeaderSize{10};
+/* checksum and size */
+constexpr size_t Gzip_EndSize{8};
+
+/* the other way round to GzipWriter; behind the end of the data it reads zeros and has failed */
+class GzipReader {
+    const std::string& m_data;
+    size_t m_place;
+    int32_t m_bit{0};
+    bool m_has_failed{false};
+
+public:
+    GzipReader(const std::string& data, size_t place) : m_data(data), m_place(place) {}
+
+    [[nodiscard]] bool HasFailed() const { return m_has_failed; }
+
+    /* the first byte that was not touched yet */
+    [[nodiscard]] size_t GetEnd() const { return m_bit > 0 ? m_place + 1 : m_place; }
+
+    /* the lowest bit first */
+    uint32_t Read(int32_t count) {
+        uint32_t result = 0;
+
+        for (int32_t i = 0; i < count; ++i) {
+            if (m_place >= m_data.size()) {
+                m_has_failed = true;
+
+                return 0;
+            }
+
+            result |= static_cast<uint32_t>((static_cast<uint8_t>(m_data[m_place]) >> m_bit) & 1) << i;
+
+            if (++m_bit == 8) {
+                m_bit = 0;
+                ++m_place;
+            }
+        }
+
+        return result;
+    }
+
+    /* a code that begins with \p code, the highest bit first */
+    uint32_t ReadCode(int32_t count, uint32_t code = 0) {
+        for (int32_t i = 0; i < count; ++i) {
+            code = code << 1 | Read(1);
+        }
+
+        return code;
+    }
+
+    uint32_t ReadSymbol() {
+        uint32_t code = ReadCode(7);
+
+        if (code < 0x18) {
+            return 256 + code;
+        }
+
+        code = ReadCode(1, code);
+
+        if (code < 0xC0) {
+            return code - 0x30;
+        }
+
+        return code < 0xC8 ? 280 + code - 0xC0 : 144 + ReadCode(1, code) - 0x190;
+    }
+};
+
+[[nodiscard]] uint32_t Gzip_GetNumber(const std::string& data, size_t place) {
+    uint32_t result = 0;
+
+    for (size_t i = 0; i < 4; ++i) {
+        result |= static_cast<uint32_t>(static_cast<uint8_t>(data[place + i])) << (8 * i);
+    }
+
+    return result;
+}
+
+/* the block with the fixed codes */
+[[nodiscard]] bool Gzip_ReadBlock(GzipReader& reader, std::string& result) {
+    for (;;) {
+        const uint32_t symbol = reader.ReadSymbol();
+
+        if (reader.HasFailed() || result.size() > Gzip_MaxSize) {
+            return false;
+        }
+
+        if (symbol == 256) {
+            return true;
+        }
+
+        if (symbol < 256) {
+            result += static_cast<char>(symbol);
+
+            continue;
+        }
+
+        const size_t length_index = symbol - 257;
+
+        if (length_index >= Gzip_LengthBase.size()) {
+            return false;
+        }
+
+        const uint32_t length = Gzip_LengthBase[length_index] + reader.Read(Gzip_LengthBits[length_index]);
+        const size_t distance_index = reader.ReadCode(5);
+
+        if (distance_index >= Gzip_DistanceBase.size()) {
+            return false;
+        }
+
+        const uint32_t distance = Gzip_DistanceBase[distance_index] + reader.Read(Gzip_DistanceBits[distance_index]);
+
+        if (reader.HasFailed() || distance > result.size()) {
+            return false;
+        }
+
+        /* the match may reach into what it adds itself */
+        for (uint32_t i = 0; i < length; ++i) {
+            result += result[result.size() - distance];
+        }
+    }
+}
+
 void Gzip_AddNumber(std::string& output, uint32_t value) {
     for (int32_t i = 0; i < 4; ++i) {
         output += static_cast<char>((value >> (8 * i)) & 0xFF);
@@ -233,4 +358,33 @@ std::string Gzip_Pack(const std::string& data) {
     Gzip_AddNumber(result, static_cast<uint32_t>(data.size()));
 
     return result;
+}
+
+bool Gzip_Unpack(const std::string& data, size_t place, std::string& result) {
+    result.clear();
+
+    /* the kind of file, deflate, and none of the parts that may follow the header */
+    if (place > data.size() || data.size() - place < Gzip_HeaderSize + Gzip_EndSize ||
+        data.compare(place, 4, std::string("\x1F\x8B\x08\x00", 4)) != 0) {
+        return false;
+    }
+
+    GzipReader reader(data, place + Gzip_HeaderSize);
+    std::string text;
+
+    /* the last block, with the fixed codes */
+    if (reader.Read(1) != 1 || reader.Read(2) != 1 || !Gzip_ReadBlock(reader, text)) {
+        return false;
+    }
+
+    const size_t end = reader.GetEnd();
+
+    if (data.size() - end < Gzip_EndSize || Gzip_GetNumber(data, end) != Crc32_Compute(text.data(), text.size()) ||
+        Gzip_GetNumber(data, end + 4) != static_cast<uint32_t>(text.size())) {
+        return false;
+    }
+
+    result = std::move(text);
+
+    return true;
 }

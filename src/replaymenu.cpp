@@ -32,6 +32,7 @@
 #include <string>
 #include <vector>
 
+#include "atomicfile.hpp"
 #include "button.hpp"
 #include "chooseplayermenu.hpp"
 #include "color.h"
@@ -39,10 +40,12 @@
 #include "custommapmenu.hpp"
 #include "custommaps.hpp"
 #include "dialogmenu.hpp"
+#include "gamerecord.hpp"
 #include "gamerecordmenu.hpp"
 #include "gamereplay.hpp"
 #include "grbuf.h"
 #include "helpmenu.hpp"
+#include "menu.hpp"
 #include "mouse.h"
 #include "mousewheel.hpp"
 #include "resource_manager.hpp"
@@ -66,6 +69,8 @@ static constexpr int32_t ReplayMenu_NameWidth{100};
 /* the buttons that the screen draws itself */
 static constexpr int32_t ReplayMenu_KeyWidth{26};
 static constexpr int32_t ReplayMenu_KeyHeight{22};
+/* the button in the line of the title */
+static constexpr int32_t ReplayMenu_RestartUly{3};
 /* turns per second */
 static constexpr int32_t ReplayMenu_Speeds[]{1, 2, 4, 8, 16};
 /* the patch of stone in PLANETSE (gamerecordmenu.cpp), in the 640 x 480 menu space */
@@ -82,6 +87,8 @@ enum : int32_t {
     REPLAY_MENU_BUTTON_EXPORT,
     REPLAY_MENU_BUTTON_HELP,
     REPLAY_MENU_BUTTON_CLOSE,
+    /* only where a game can be loaded */
+    REPLAY_MENU_BUTTON_RESTART,
     REPLAY_MENU_BUTTON_COUNT
 };
 
@@ -148,7 +155,8 @@ class ReplayMenu {
     [[nodiscard]] bool IsShown(int32_t team) const { return m_limit == GAMEREPLAY_ALL || team == m_limit; }
 
     void SetLayout();
-    int32_t CreateButton(int32_t index, ResourceID image, int32_t right, const char* caption, ResourceID sfx);
+    int32_t CreateButton(int32_t index, ResourceID image, int32_t right, int32_t uly, const char* caption,
+                         ResourceID sfx);
     void DrawBackground();
     void CreateMapImage();
     void FillPanel(const Rect& bounds);
@@ -171,11 +179,13 @@ class ReplayMenu {
     void Slide(int32_t mouse_x);
     void Click(int32_t mouse_x, int32_t mouse_y);
     void Export();
+    void UpdateRestartButton();
+    bool Restart(SaveFileInfo& save_file_info);
 
 public:
-    ReplayMenu(GameReplay&& replay, int32_t limit);
+    ReplayMenu(GameReplay&& replay, int32_t limit, bool can_restart);
 
-    void Run();
+    bool Run(SaveFileInfo* restart);
 };
 
 static GameReplayType ReplayMenu_GetType(int32_t type) {
@@ -331,7 +341,7 @@ static bool ReplayMenu_IsInside(const Rect& bounds, int32_t x, int32_t y) {
     return x >= bounds.ulx && x < bounds.lrx && y >= bounds.uly && y < bounds.lry;
 }
 
-ReplayMenu::ReplayMenu(GameReplay&& replay, int32_t limit)
+ReplayMenu::ReplayMenu(GameReplay&& replay, int32_t limit, bool can_restart)
     : m_window_frame(0, 0, WindowManager_WindowWidth, WindowManager_WindowHeight),
       m_replay(std::move(replay)),
       m_limit(limit),
@@ -346,11 +356,17 @@ ReplayMenu::ReplayMenu(GameReplay&& replay, int32_t limit)
     DrawBackground();
     CreateMapImage();
 
+    const int32_t uly = m_keys[0].uly - 1;
     int32_t right = m_diary.lrx;
 
-    right = CreateButton(REPLAY_MENU_BUTTON_CLOSE, MNUBTN6U, right, _(6b01), PDONE0) - 4;
-    right = CreateButton(REPLAY_MENU_BUTTON_HELP, MNUBTN5U, right, _(8a8d), PHELP0) - 4;
-    CreateButton(REPLAY_MENU_BUTTON_EXPORT, MNUBTN4U, right, _(df66), PSELW0);
+    right = CreateButton(REPLAY_MENU_BUTTON_CLOSE, MNUBTN6U, right, uly, _(6b01), PDONE0) - 4;
+    right = CreateButton(REPLAY_MENU_BUTTON_HELP, MNUBTN5U, right, uly, _(8a8d), PHELP0) - 4;
+    CreateButton(REPLAY_MENU_BUTTON_EXPORT, MNUBTN4U, right, uly, _(df66), PSELW0);
+
+    /* a small window has no room for it beside the others */
+    if (can_restart) {
+        CreateButton(REPLAY_MENU_BUTTON_RESTART, SBLNK_UP, m_diary.lrx, ReplayMenu_RestartUly, _(6b98), PSELW0);
+    }
 
     CreateDiary();
     Redraw();
@@ -389,12 +405,13 @@ void ReplayMenu::SetLayout() {
 }
 
 /* \return the left edge of the button */
-int32_t ReplayMenu::CreateButton(int32_t index, ResourceID image, int32_t right, const char* caption, ResourceID sfx) {
+int32_t ReplayMenu::CreateButton(int32_t index, ResourceID image, int32_t right, int32_t uly, const char* caption,
+                                 ResourceID sfx) {
     Text_SetFont(GNW_TEXT_FONT_1);
 
     ImageSimpleHeader* const header = reinterpret_cast<ImageSimpleHeader*>(ResourceManager_LoadResource(image));
     const int32_t ulx = right - header->width;
-    auto button = std::make_unique<Button>(image, static_cast<ResourceID>(image + 1), ulx, m_keys[0].uly - 1);
+    auto button = std::make_unique<Button>(image, static_cast<ResourceID>(image + 1), ulx, uly);
 
     button->SetCaption(caption);
     button->SetFlags(0);
@@ -821,6 +838,15 @@ void ReplayMenu::DrawSlider() {
         }
     }
 
+    /* the turns that can be restarted, at the lower edge */
+    if (m_buttons[REPLAY_MENU_BUTTON_RESTART]) {
+        for (const auto& [turn, place] : m_replay.saves) {
+            const int32_t x = m_slider.ulx + 4 + GameReplay_Find(m_replay, turn) * (width - 1) / last;
+
+            buf_fill(BufferAt(x - 1, m_slider.lry - 5), 3, 4, m_window.width, 0xFF);
+        }
+    }
+
     const int32_t x = m_slider.ulx + 4 + m_index * (width - 1) / last;
 
     buf_fill(BufferAt(x - 3, m_slider.uly + 1), 7, m_slider.lry - m_slider.uly - 2, m_window.width, COLOR_YELLOW);
@@ -836,6 +862,8 @@ void ReplayMenu::Redraw() {
     for (int32_t key = 0; key < REPLAY_MENU_KEY_COUNT; ++key) {
         DrawKey(static_cast<ReplayMenuKey>(key));
     }
+
+    UpdateRestartButton();
 
     Text_SetFont(GNW_TEXT_FONT_5);
 
@@ -862,7 +890,9 @@ void ReplayMenu::RestoreScreen() {
     DrawBackground();
 
     for (auto& button : m_buttons) {
-        button->Enable(true, true);
+        if (button) {
+            button->Enable(true, true);
+        }
     }
 
     Redraw();
@@ -1112,7 +1142,73 @@ void ReplayMenu::Export() {
     RestoreScreen();
 }
 
-void ReplayMenu::Run() {
+/* off before the first turn that was saved */
+void ReplayMenu::UpdateRestartButton() {
+    if (const auto& button = m_buttons[REPLAY_MENU_BUTTON_RESTART]) {
+        button->Enable(GameReplay_FindSave(m_replay, GetTurn().turn) >= 0, true);
+    }
+}
+
+/* Asks, and unpacks the last save until the turn shown.
+ *
+ * \return true when \p save_file_info can be loaded
+ */
+bool ReplayMenu::Restart(SaveFileInfo& save_file_info) {
+    const GameRecordSummary& summary = m_replay.summary;
+    const int32_t turn = GameReplay_FindSave(m_replay, GetTurn().turn);
+    char text[800];
+
+    if (turn < 0) {
+        return false;
+    }
+
+    /* else the game would tell it when nothing can be done any more */
+    if (CustomMaps_FindWorldByKey(summary.map_key) < 0) {
+        const std::string file_name = CustomMaps_GetKeyFileName(summary.map_key);
+        const auto folders = CustomMaps_GetFolders();
+
+        snprintf(text, sizeof(text), _(c0a1), file_name.empty() ? summary.map.c_str() : file_name.c_str(),
+                 folders.empty() ? "" : folders.front().string().c_str());
+
+        DialogMenu_Menu(text);
+        RestoreScreen();
+
+        return false;
+    }
+
+    snprintf(text, sizeof(text), _(df9f), turn);
+
+    if (!OKCancelMenu_Menu(text)) {
+        RestoreScreen();
+
+        return false;
+    }
+
+    const std::filesystem::path path = GameRecord_GetRestartPath();
+    std::string save;
+    std::string error;
+    SaveFileInfo info;
+
+    if (GameRecordFolder_ReadSave(summary.path, m_replay.saves.at(turn), save) &&
+        AtomicFile_WriteText(path, save, error) && SaveLoad_GetSaveFileInfo(path, info) &&
+        SaveLoad_IsSaveFileFormatSupported(info.version) && !info.damaged) {
+        save_file_info = std::move(info);
+
+        return true;
+    }
+
+    SDL_Log("Replay: the save of turn %d of %s cannot be loaded. %s", turn, summary.path.string().c_str(),
+            error.c_str());
+
+    DialogMenu_Menu(info.unsupported ? _(b1e8) : _(d897));
+    RestoreScreen();
+
+    return false;
+}
+
+/* \return true when \p restart was chosen to be loaded */
+bool ReplayMenu::Run(SaveFileInfo* restart) {
+    bool is_restarted = false;
     bool event_release = false;
     bool exit_loop = false;
 
@@ -1244,6 +1340,14 @@ void ReplayMenu::Run() {
                 Export();
             } break;
 
+            case 's':
+            case 'S':
+            case 1000 + REPLAY_MENU_BUTTON_RESTART: {
+                m_direction = 0;
+                is_restarted = restart && Restart(*restart);
+                exit_loop = is_restarted;
+            } break;
+
             case GNW_KB_KEY_SHIFT_DIVIDE:
             case 1000 + REPLAY_MENU_BUTTON_HELP: {
                 m_direction = 0;
@@ -1257,10 +1361,13 @@ void ReplayMenu::Run() {
     }
 
     MouseWheel_Reset();
+
+    return is_restarted;
 }
 
-void ReplayMenu_Menu(const std::filesystem::path& record, bool show_all) {
+bool ReplayMenu_Menu(const std::filesystem::path& record, bool show_all, SaveFileInfo* restart) {
     GameReplay replay;
+    bool result{false};
     int32_t limit{GAMEREPLAY_ALL};
 
     if (!GameReplay_Read(record, ReplayMenu_GetType, replay)) {
@@ -1269,8 +1376,11 @@ void ReplayMenu_Menu(const std::filesystem::path& record, bool show_all) {
         DialogMenu_Menu(_(df53));
 
     } else if (GameReplay_GetView(replay.summary, show_all, limit)) {
-        ReplayMenu menu(std::move(replay), limit);
+        const bool can_restart = restart && !replay.saves.empty();
+        ReplayMenu menu(std::move(replay), limit, can_restart);
 
-        menu.Run();
+        result = menu.Run(can_restart ? restart : nullptr);
     }
+
+    return result;
 }

@@ -397,3 +397,46 @@ TEST_F(GameReplayTest, AFileWithoutTurnsIsNoReplay) {
     EXPECT_FALSE(GameReplay_Read(m_path, GetType, replay));
     EXPECT_FALSE(GameReplay_Read(m_path.string() + "x", GetType, replay));
 }
+
+TEST_F(GameReplayTest, KnowsTheTurnsWhoseStartWasSaved) {
+    TurnRecordTrace trace;
+
+    AddUnit(1, TYPE_TANK, 0, 3, 3);
+    Start(1);
+
+    for (int32_t turn = 1; turn <= 21; ++turn) {
+        trace.save = turn == 1 ? 0 : turn % 10 == 0 ? 100 * turn : -1;
+        EndTurn(turn, m_state, {}, nullptr, &trace);
+    }
+
+    GameReplay replay = Read();
+
+    EXPECT_EQ(replay.saves, (std::map<int32_t, int64_t>{{1, 0}, {10, 1000}, {20, 2000}}));
+    EXPECT_EQ(GameReplay_FindSave(replay, 0), -1);
+    EXPECT_EQ(GameReplay_FindSave(replay, 1), 1);
+    EXPECT_EQ(GameReplay_FindSave(replay, 9), 1);
+    EXPECT_EQ(GameReplay_FindSave(replay, 10), 10);
+    EXPECT_EQ(GameReplay_FindSave(replay, 19), 10);
+    EXPECT_EQ(GameReplay_FindSave(replay, 21), 20);
+
+    /* back to turn 10: its save still counts, that of turn 20 belongs to what was given up */
+    Start(10, "load");
+    trace.save = -1;
+    EndTurn(10, m_state, {}, nullptr, &trace);
+
+    replay = Read();
+
+    EXPECT_EQ(replay.saves, (std::map<int32_t, int64_t>{{1, 0}, {10, 1000}}));
+    EXPECT_EQ(GameReplay_FindSave(replay, 25), 10);
+}
+
+TEST_F(GameReplayTest, HasNoSavesWithoutThem) {
+    AddUnit(1, TYPE_TANK, 0, 3, 3);
+    Start(1);
+    EndTurn(1, m_state);
+
+    const GameReplay replay = Read();
+
+    EXPECT_TRUE(replay.saves.empty());
+    EXPECT_EQ(GameReplay_FindSave(replay, 1), -1);
+}

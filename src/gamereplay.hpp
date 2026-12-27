@@ -25,6 +25,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <vector>
 
 #include "gamerecordfolder.hpp"
@@ -134,6 +135,8 @@ struct GameReplay {
     GameRecordSummary summary;
     /* one for each turn, the first is the state in which the record begins */
     std::vector<GameReplayTurn> turns;
+    /* the turns whose start was saved, with the places for GameRecordFolder_ReadSave() */
+    std::map<int32_t, int64_t> saves;
     /* the team with the first place, -1 for none or a game that is not over */
     int32_t winner{-1};
 };
@@ -157,6 +160,9 @@ constexpr int32_t GAMEREPLAY_ALL{-1};
 
 /* the index of \p turn in GameReplay::turns, or of the nearest one there is */
 [[nodiscard]] int32_t GameReplay_Find(const GameReplay& replay, int32_t turn);
+
+/* the last turn until \p turn whose start was saved, -1 for none */
+[[nodiscard]] int32_t GameReplay_FindSave(const GameReplay& replay, int32_t turn);
 
 /* the cells of the map that \p team sees at the end of a turn, all of them for GAMEREPLAY_ALL */
 [[nodiscard]] std::vector<bool> GameReplay_GetSight(const GameReplay& replay, int32_t index, int32_t team);

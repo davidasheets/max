@@ -2567,6 +2567,7 @@ bool SaveLoad_Load(const std::filesystem::path& filepath, const MissionCategory 
 
     /* a save that waited belongs to the game before */
     if (result) {
+        GameRecord_LoadedFrom(filepath);
         SaveQueue_Cancel();
     }
 

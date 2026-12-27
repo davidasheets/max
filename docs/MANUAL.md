@@ -2266,7 +2266,7 @@ with those of the computer players. Recording does not change how the game plays
 Every game has a file of its own, `game_records/DATE_TIME.maxrec` in the game folder (the folder of `settings.json`),
 which grows by a few KB each turn: about 1.5 megabytes for 160 turns with four teams. Next to it
 `DATE_TIME.maxsaves` keeps a packed save of the first and of every 10th turn, about 1.6 megabytes for 160 turns, so a
-game can be played on from there (`docs/game-record.md`). Delete the files whenever you
+game can be played on from there (Restart in the replay, below). Delete the files whenever you
 like, on the Game Records screen or in the file manager; a game whose record is gone begins a new one. Save files do not
 grow, they only hold the name of the record.
 
@@ -2306,8 +2306,8 @@ Esc) goes back to the Load screen. Help explains the parts of the screen.
 
 Replay plays a recorded game turn by turn on a simple map, with a war diary beside it. It opens with the Replay button
 on the end screen of a recorded game, and with the Replay button (or the R key) on the Game Records screen for the
-selected record. It uses the whole window, so a larger window has a larger map. Nothing in the game or the record
-changes.
+selected record. It uses the whole window, so a larger window has a larger map. Watching changes nothing in the game
+or the record.
 
 - **The map** shows units as small and buildings as larger marks in the colors of their teams, as they stood at the end
   of the turn. A white cross is a unit or building destroyed in the turn, a yellow frame the place of the diary line of
@@ -2322,6 +2322,12 @@ changes.
   backwards, one turn back, play or pause, one turn on, to the last turn, and change the speed (1 to 16 turns a second).
 - **Export** writes the diary as `DATE_TIME.html` next to the record, to read or share it in a browser. Delete on the
   Game Records screen deletes it too.
+- **Restart** (when the replay was opened from the Game Records screen) plays the game on from a turn of the record. The
+  start of the first and of every 10th turn is saved with the record; white marks at the lower edge of the slider show
+  these turns, and the button takes the last one up to the turn shown, after a question. The game loads like a saved
+  game and gets a record of its own, the record you came from keeps all its turns. The map must be installed. In a
+  running game Restart leaves that game like loading a save does, so save it first. Records of network games have no
+  saves, so there is no Restart.
 
 | Key | Does |
 |---|---|
@@ -2332,6 +2338,7 @@ changes.
 | Home, End | first or last turn |
 | + and - | faster or slower |
 | E | export the diary |
+| S | restart from the last saved turn up to the turn shown |
 | ? | help |
 | Esc | back |
 

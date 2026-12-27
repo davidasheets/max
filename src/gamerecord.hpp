@@ -86,6 +86,13 @@ void GameRecord_CellHidden(uint16_t team, int32_t grid_x, int32_t grid_y);
 /* the team paid for better values of a unit type */
 void GameRecord_AddUpgrade(uint16_t team, int32_t unit_type, UnitValues& before, UnitValues& after);
 
+/* The save of a record that the player plays on from (replaymenu.hpp) is unpacked to this file. */
+[[nodiscard]] std::filesystem::path GameRecord_GetRestartPath();
+/* A game was loaded from \p path. One that was restarted from a record gets a record of its own, the other one keeps
+ * all its turns.
+ */
+void GameRecord_LoadedFrom(const std::filesystem::path& path);
+
 /* what a save file keeps, as JSON */
 [[nodiscard]] std::string GameRecord_SaveState();
 bool GameRecord_LoadState(const std::string& text);

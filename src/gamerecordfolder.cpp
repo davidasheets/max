@@ -24,8 +24,11 @@
 #include <algorithm>
 #include <format>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <nlohmann/json.hpp>
+
+#include "gzip.hpp"
 
 using json = nlohmann::json;
 
@@ -293,6 +296,22 @@ bool GameRecordFolder_IsVisible(const GameRecordSummary& summary, int32_t team, 
 
     return show_all || !GameRecordFolder_CanHide(summary) ||
            (team == summary.player && GameRecordFolder_CountHumans(summary) == 1);
+}
+
+bool GameRecordFolder_ReadSave(const std::filesystem::path& path, int64_t place, std::string& save) {
+    std::ifstream file(std::filesystem::path(path).replace_extension(GameRecordFolder_SavesExtension),
+                       std::ios::binary);
+
+    save.clear();
+
+    if (place < 0 || !file.seekg(place)) {
+        return false;
+    }
+
+    /* the other saves that follow are small */
+    const std::string data{std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+
+    return Gzip_Unpack(data, 0, save);
 }
 
 bool GameRecordFolder_Delete(const std::filesystem::path& base, const std::filesystem::path& path,

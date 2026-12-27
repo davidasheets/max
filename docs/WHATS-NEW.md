@@ -125,5 +125,6 @@ In network games everyone plays by the host's rules.
 - **Replay with war diary.** Replay on the end screen, or on the Game Records screen, plays a recorded game turn by turn
   on a simple map: play, pause, backwards, faster, or drag the slider to any turn. Click a team to see the game through
   its eyes. The war diary beside the map tells the story of the game, a click on a line goes to its turn, and Export
-  saves it as a page for the browser.
+  saves it as a page for the browser. Restart plays the game on from the start of the first or of any 10th turn, to try
+  another way; the old record stays as it is.
 - Settings and texts: every new text is in English, French, German, Italian, Spanish and Russian.

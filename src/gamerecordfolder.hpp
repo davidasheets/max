@@ -117,6 +117,12 @@ enum GameRecordUnitKind : int32_t {
  */
 [[nodiscard]] bool GameRecordFolder_IsVisible(const GameRecordSummary& summary, int32_t team, bool show_all);
 
+/* Unpacks the save that begins at \p place in the saves of the record \p path (TurnRecordTrace::save).
+ *
+ * \return false when the file is missing or the save is damaged
+ */
+[[nodiscard]] bool GameRecordFolder_ReadSave(const std::filesystem::path& path, int64_t place, std::string& save);
+
 /* Deletes the record \p path with its saves and its diary. Only a record right in \p base is deleted.
  *
  * \return true when it is gone, else false with \p error set.

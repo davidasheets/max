@@ -644,7 +644,7 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
                         bool is_loading = false;
 
                         if (key == 1028) {
-                            GameRecordMenu_Menu();
+                            is_loading = GameRecordMenu_Menu(save_file_info);
 
                         } else {
                             is_loading = BugReportMenu_Menu(save_file_info);

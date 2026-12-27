@@ -68,8 +68,8 @@ static constexpr int32_t GameRecordMenu_MarkBoxWidth{14};
 /* the check box at the bottom of the info panel */
 static constexpr int32_t GameRecordMenu_AllTeamsHeight{18};
 static constexpr int32_t GameRecordMenu_TeamRowHeight{12};
-/* the replay button stands above the check box */
-static constexpr Point GameRecordMenu_ReplayButton{496, 231};
+/* the replay button is 39 rows high and ends above the check box */
+static constexpr Point GameRecordMenu_ReplayButton{496, 216};
 static constexpr int32_t GameRecordMenu_PanelColor{COLOR_BLACK};
 static constexpr int32_t GameRecordMenu_FrameColor{0x5E};
 
@@ -135,7 +135,7 @@ class GameRecordMenu {
 
         return m_has_contents && GameReplay_GetView(m_records[m_selected], m_show_all, viewer);
     }
-    void Replay();
+    bool Replay(SaveFileInfo& restart);
     void DrawList();
     void DrawMap();
     void DrawInfo();
@@ -153,7 +153,7 @@ class GameRecordMenu {
 public:
     GameRecordMenu();
 
-    void Run();
+    bool Run(SaveFileInfo& restart);
 };
 
 GameRecordUnitKind GameRecordMenu_GetUnitKind(int32_t type) {
@@ -755,11 +755,17 @@ void GameRecordMenu::Delete() {
     }
 }
 
-void GameRecordMenu::Replay() {
+/* \return true when the player wants to play on from a turn of the record */
+bool GameRecordMenu::Replay(SaveFileInfo& restart) {
     if (CanReplay()) {
-        ReplayMenu_Menu(m_records[m_selected].path, m_show_all);
+        if (ReplayMenu_Menu(m_records[m_selected].path, m_show_all, &restart)) {
+            return true;
+        }
+
         RestoreScreen();
     }
+
+    return false;
 }
 
 /* the folder of the records in the file manager of the system */
@@ -787,7 +793,8 @@ void GameRecordMenu::OpenFolder() {
     }
 }
 
-void GameRecordMenu::Run() {
+bool GameRecordMenu::Run(SaveFileInfo& restart) {
+    bool is_restarted = false;
     bool event_release = false;
     bool exit_loop = false;
 
@@ -882,7 +889,8 @@ void GameRecordMenu::Run() {
             case 'r':
             case 'R':
             case 1000 + GAME_RECORD_MENU_BUTTON_REPLAY: {
-                Replay();
+                is_restarted = Replay(restart);
+                exit_loop = is_restarted;
             } break;
 
             case 1000 + GAME_RECORD_MENU_BUTTON_FOLDER: {
@@ -910,10 +918,12 @@ void GameRecordMenu::Run() {
             } break;
         }
     }
+
+    return is_restarted;
 }
 
-void GameRecordMenu_Menu() {
+bool GameRecordMenu_Menu(SaveFileInfo& restart) {
     GameRecordMenu menu;
 
-    menu.Run();
+    return menu.Run(restart);
 }

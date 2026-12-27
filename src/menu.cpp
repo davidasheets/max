@@ -589,7 +589,7 @@ void menu_wrap_up_game(const WinLoss_Status& status, const int32_t turn_counter,
                 memcpy(WindowManager_ColorPalette, palette, PALETTE_STRIDE * PALETTE_SIZE);
                 Color_SetSystemPalette(palette);
 
-                ReplayMenu_Menu(record, true);
+                (void)ReplayMenu_Menu(record, true, nullptr);
 
                 Text_TypeWriter_CharacterTimeMs = 0;
             }

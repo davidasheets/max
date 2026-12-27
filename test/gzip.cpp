@@ -134,6 +134,11 @@ static void GzipTest_Check(const std::string& data) {
     EXPECT_EQ(packed.substr(0, 3), "\x1F\x8B\x08");
     /* no EXPECT_EQ, it would print megabytes */
     EXPECT_TRUE(GzipReader(packed).Unpack() == data) << data.size() << " bytes";
+
+    std::string unpacked;
+
+    EXPECT_TRUE(Gzip_Unpack(packed, 0, unpacked));
+    EXPECT_TRUE(unpacked == data) << data.size() << " bytes";
 }
 
 TEST(Gzip, SmallData) {
@@ -186,4 +191,44 @@ TEST(Gzip, PacksWhatRepeats) {
     GzipTest_Check(data);
     EXPECT_LT(Gzip_Pack(data).size(), data.size() / 40);
     EXPECT_EQ(Gzip_Pack(data), Gzip_Pack(data));
+}
+
+TEST(Gzip, UnpacksOneOfSeveralFiles) {
+    const std::string first = Gzip_Pack("the start of the game");
+    const std::string second = Gzip_Pack("turn 10, turn 10");
+    const std::string data = first + second + Gzip_Pack("turn 20");
+    std::string result;
+
+    EXPECT_TRUE(Gzip_Unpack(data, 0, result));
+    EXPECT_EQ(result, "the start of the game");
+    EXPECT_TRUE(Gzip_Unpack(data, first.size(), result));
+    EXPECT_EQ(result, "turn 10, turn 10");
+    EXPECT_TRUE(Gzip_Unpack(data, first.size() + second.size(), result));
+    EXPECT_EQ(result, "turn 20");
+
+    /* not the beginning of a file */
+    EXPECT_FALSE(Gzip_Unpack(data, 1, result));
+    EXPECT_EQ(result, "");
+    EXPECT_FALSE(Gzip_Unpack(data, data.size(), result));
+    EXPECT_FALSE(Gzip_Unpack(data, data.size() + 100, result));
+    EXPECT_FALSE(Gzip_Unpack("", 0, result));
+}
+
+TEST(Gzip, RefusesWhatIsCutOrDamaged) {
+    const std::string packed = Gzip_Pack("the turn, the turns and the turrets, the turn, the turns and the turrets");
+    std::string result;
+
+    for (size_t size = 0; size < packed.size(); ++size) {
+        EXPECT_FALSE(Gzip_Unpack(packed.substr(0, size), 0, result)) << size;
+        EXPECT_EQ(result, "");
+    }
+
+    /* the time and the system in the header say nothing about the content, the bits behind the last code neither */
+    for (size_t place = 10; place < packed.size(); ++place) {
+        std::string damaged = packed;
+
+        damaged[place] = static_cast<char>(damaged[place] ^ 0x01);
+
+        EXPECT_FALSE(Gzip_Unpack(damaged, 0, result)) << place;
+    }
 }

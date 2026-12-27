@@ -24,14 +24,19 @@
 
 #include <filesystem>
 
+#include "saveload.hpp"
+
 /* The replay of a recorded game: the units and buildings of every turn on a simple map, with
  * play, pause, reverse, a turn slider and the war diary. It only reads the record (gamereplay.hpp), a game that is
- * being played is not touched.
+ * being played is not touched unless the player restarts the recorded one.
  */
 
 /* \p show_all shows every team, else a record of a game that is not over shows only what the player's own team saw.
- * Tells the player when there is nothing to show.
+ * Tells the player when there is nothing to show. With \p restart the player can play on from the turns whose start is
+ * saved with the record.
+ *
+ * \return true when the player wants that: \p restart is the save to load
  */
-void ReplayMenu_Menu(const std::filesystem::path& record, bool show_all);
+bool ReplayMenu_Menu(const std::filesystem::path& record, bool show_all, SaveFileInfo* restart);
 
 #endif /* REPLAYMENU_HPP */

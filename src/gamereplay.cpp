@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <array>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <set>
 #include <string>
@@ -190,6 +191,13 @@ bool GameReplay_Read(const std::filesystem::path& path, const GameReplayTypes& g
             while (!result.turns.empty() && result.turns.back().turn >= line.turn) {
                 result.turns.pop_back();
             }
+
+            /* the start of the turn that was loaded is the same as before */
+            result.saves.erase(result.saves.upper_bound(line.turn), result.saves.end());
+        }
+
+        if (line.trace.save >= 0) {
+            result.saves[line.turn] = line.trace.save;
         }
 
         GameReplayTurn turn = GameReplay_GetTurn(state, get_type);
@@ -263,6 +271,12 @@ int32_t GameReplay_Find(const GameReplay& replay, int32_t turn) {
 
     return std::clamp(static_cast<int32_t>(it - replay.turns.begin()), 0,
                       std::max(0, static_cast<int32_t>(replay.turns.size()) - 1));
+}
+
+int32_t GameReplay_FindSave(const GameReplay& replay, int32_t turn) {
+    const auto next = replay.saves.upper_bound(turn);
+
+    return next == replay.saves.begin() ? -1 : std::prev(next)->first;
 }
 
 std::vector<bool> GameReplay_GetSight(const GameReplay& replay, int32_t index, int32_t team) {

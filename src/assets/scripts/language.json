@@ -18293,6 +18293,14 @@
 			"es-ES": "Sí: los constructores de los jugadores ordenador toman material de su complejo mientras trabajan a su lado, sin tener que buscarlo después. No: lo buscan entre dos trabajos. Necesita la regla Transferencia auto.",
 			"ru-RU": "Да: строители компьютерных игроков берут материал из комплекса, пока работают рядом с ним, и потом не едут за ним. Нет: они ездят за ним между постройками. Нужно правило «Автопередача»."
 		},
+		"df9f": {
+			"en-US": "Play on from the start of turn %d? The record you are looking at stays as it is, the restarted game gets a record of its own.",
+			"fr-FR": "Reprendre la partie au début du tour %d ? L'enregistrement affiché reste tel quel, la partie reprise reçoit son propre enregistrement.",
+			"de-DE": "Ab dem Beginn von Runde %d weiterspielen? Die angezeigte Aufzeichnung bleibt, wie sie ist, das neu gestartete Spiel bekommt eine eigene Aufzeichnung.",
+			"it-IT": "Riprendere dall'inizio del turno %d? La registrazione mostrata resta com'è, la partita ripresa ne riceve una propria.",
+			"es-ES": "¿Seguir jugando desde el inicio del turno %d? La grabación mostrada queda como está, la partida reiniciada recibe la suya propia.",
+			"ru-RU": "Продолжить игру с начала хода %d? Эта запись останется без изменений, а новая игра получит собственную запись."
+		},
 		"df9e": {
 			"en-US": "Yes: the computer players build supply trucks that bring material to builders at work far from a store. No: these builders fetch it themselves. Needs the rule Auto supply.",
 			"fr-FR": "Oui : les joueurs ordinateur construisent des camions de ravitaillement qui apportent du matériel aux bâtisseurs loin d'un dépôt. Non : ces bâtisseurs vont le chercher eux-mêmes. Demande la règle Ravitaillement auto.",

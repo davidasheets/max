@@ -883,7 +883,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   Records screen: forwards and backwards at 1 to 16 turns a second, a slider with the turns of losses marked, the view
   of one team with its fog, and a diary of the main events in six languages that can be saved as an HTML page. It shows
   no more than the Game Records screen allows. `src/gamereplay.cpp` (reading and diary, unit tests),
-  `src/replaymenu.cpp` (screen).
+  `src/replaymenu.cpp` (screen). Restart plays the game on from the last turn whose start was saved with the record
+  (first and every 10th turn, white marks on the slider), for a replay opened from the Game Records screen; the
+  restarted game gets a record of its own.
 - **Control groups**, **factory rally points**, the **research default topic**, the **Points and Turns buttons** and the
   **display buttons and zoom** (#132) are kept in the save file.
 - **Clean turn starts:**

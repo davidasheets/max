@@ -20,6 +20,7 @@
  */
 
 #include "../src/gamerecordfolder.hpp"
+#include "../src/gzip.hpp"
 
 #include <gtest/gtest.h>
 
@@ -225,4 +226,25 @@ TEST_F(GameRecordFolderTest, TheSavesBelongToTheRecord) {
     EXPECT_FALSE(std::filesystem::exists(m_base / "a.maxrec"));
     EXPECT_FALSE(std::filesystem::exists(m_base / "a.maxsaves"));
     EXPECT_TRUE(std::filesystem::exists(m_base / "b.maxsaves"));
+}
+
+TEST_F(GameRecordFolderTest, ReadsOneOfTheSaves) {
+    const std::string first = Gzip_Pack("save of turn 1");
+    std::string save;
+
+    Write("a.maxrec", GetHeader() + "{\"start\":1}\n");
+    Write("a.maxsaves", first + Gzip_Pack("save of turn 10"));
+    Write("b.maxrec", GetHeader() + "{\"start\":1}\n");
+
+    EXPECT_TRUE(GameRecordFolder_ReadSave(m_base / "a.maxrec", 0, save));
+    EXPECT_EQ(save, "save of turn 1");
+    EXPECT_TRUE(GameRecordFolder_ReadSave(m_base / "a.maxrec", static_cast<int64_t>(first.size()), save));
+    EXPECT_EQ(save, "save of turn 10");
+
+    EXPECT_FALSE(GameRecordFolder_ReadSave(m_base / "a.maxrec", 3, save));
+    EXPECT_EQ(save, "");
+    EXPECT_FALSE(GameRecordFolder_ReadSave(m_base / "a.maxrec", -1, save));
+    EXPECT_FALSE(GameRecordFolder_ReadSave(m_base / "a.maxrec", 100000, save));
+    /* no saves */
+    EXPECT_FALSE(GameRecordFolder_ReadSave(m_base / "b.maxrec", 0, save));
 }

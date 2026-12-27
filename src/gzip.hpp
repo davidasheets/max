@@ -22,12 +22,20 @@
 #ifndef GZIP_HPP
 #define GZIP_HPP
 
+#include <cstddef>
 #include <string>
 
 /* Packs \p data into a file of the kind .gz (RFC 1951, 1952), which gunzip, 7-Zip and Python open. Made for the saves
  * of the game records: a save shrinks to a sixth or less. It uses the fixed codes of the format, a tenth larger than
- * what gzip makes. The game itself has no need to unpack.
+ * what gzip makes.
  */
 [[nodiscard]] std::string Gzip_Pack(const std::string& data);
+
+/* Unpacks the file that Gzip_Pack() made and that begins at \p place of \p data; more may follow it. Files of other
+ * programs use codes that it does not read.
+ *
+ * \return false when there is no such file or it is damaged, \p result is empty then
+ */
+[[nodiscard]] bool Gzip_Unpack(const std::string& data, size_t place, std::string& result);
 
 #endif /* GZIP_HPP */

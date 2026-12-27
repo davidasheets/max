@@ -19,6 +19,8 @@
  * SOFTWARE.
  */
 
+#include <filesystem>
+#include <fstream>
 #include <nlohmann/json.hpp>
 #include <string>
 
@@ -189,6 +191,31 @@ TEST_F(GameTest, AutoModesSurviveASave) {
     /* never a unit of a computer player */
     EXPECT_TRUE(AutoScout_LoadState("{\"scouts\": [6]}"));
     EXPECT_FALSE(enemy->auto_scout);
+}
+
+/* a save goes on in the record it names, a game restarted from a record leaves that record alone */
+TEST_F(GameTest, ARestartedGameGetsItsOwnRecord) {
+    const auto get_name = [] {
+        return nlohmann::json::parse(GameRecord_SaveState())["name"].get<std::string>();
+    };
+    const std::filesystem::path restart = GameRecord_GetRestartPath();
+    const std::filesystem::path save = restart.parent_path() / "save1.dta";
+
+    std::filesystem::create_directories(restart.parent_path());
+    std::ofstream(restart) << "a";
+    std::ofstream(save) << "b";
+
+    EXPECT_TRUE(GameRecord_LoadState("{\"on\": 1, \"name\": \"old.maxrec\"}"));
+    EXPECT_EQ(get_name(), "old.maxrec");
+
+    GameRecord_LoadedFrom(save);
+    EXPECT_EQ(get_name(), "old.maxrec");
+
+    GameRecord_LoadedFrom(restart);
+    EXPECT_EQ(get_name(), "");
+    EXPECT_TRUE(GameRecord_IsOn());
+
+    GameRecord_Init();
 }
 
 }  // namespace

@@ -872,6 +872,18 @@ void GameRecord_AddUpgrade(uint16_t team, int32_t unit_type, UnitValues& before,
     }
 }
 
+std::filesystem::path GameRecord_GetRestartPath() {
+    return (ResourceManager_FilePathGamePref / "game_records" / "restart.dta").lexically_normal();
+}
+
+void GameRecord_LoadedFrom(const std::filesystem::path& path) {
+    std::error_code error;
+
+    if (std::filesystem::equivalent(path, GameRecord_GetRestartPath(), error)) {
+        GameRecord_Name.clear();
+    }
+}
+
 std::string GameRecord_SaveState() {
     json data;
 

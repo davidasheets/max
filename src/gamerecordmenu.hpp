@@ -26,13 +26,16 @@
 #include <filesystem>
 
 #include "gamerecordfolder.hpp"
+#include "saveload.hpp"
 
 /* The Game Records screen (item 318), opened by the Records button of the Load screen: the game records of the game
  * folder with map, turns, result and the numbers of each team; records can be marked and deleted and their folder
  * opened. What the other teams had shows only once the game is over. The Replay button shows a record turn by turn
  * (replaymenu.hpp).
+ *
+ * \return true when the player wants to play on from a turn of a record: \p restart is the save to load
  */
-void GameRecordMenu_Menu();
+bool GameRecordMenu_Menu(SaveFileInfo& restart);
 
 /* a unit, a building, or neither like roads, connectors and mines */
 [[nodiscard]] GameRecordUnitKind GameRecordMenu_GetUnitKind(int32_t type);
