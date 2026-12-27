@@ -81,6 +81,11 @@ extern std::filesystem::path ResourceManager_FilePathGamePref;
 
 /* What the unit tests of the game need (test/game): the settings, kept in \p folder, and the paths manager. */
 void ResourceManager_InitForTests(const std::filesystem::path& folder);
+/* For the tests that need more: the names and attributes of the units, the schemas and the rules of a custom game from
+ * our PATCHES.RES, and the texts of the language file. False when something of it is missing.
+ */
+[[nodiscard]] bool ResourceManager_LoadDataForTests(const std::filesystem::path& patches,
+                                                    const std::filesystem::path& language);
 
 extern bool ResourceManager_DisableEnhancedGraphics;
 

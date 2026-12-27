@@ -168,18 +168,31 @@ if(NOT MAX_ENABLE_LTO)
 	    max_game_tests
 	    test_main.cpp
 	    game/gametest.cpp
-	    game/aistyle.cpp
+	    game/aifavorite.cpp
+	    game/aiopening.cpp
+	    game/airesearch.cpp
 	    game/airules.cpp
+	    game/aistyle.cpp
 	    game/autotransfer.cpp
 	    game/behaviordefaults.cpp
+	    game/builderorders.cpp
 	    game/buildhotkeys.cpp
 	    game/combatcycle.cpp
+	    game/economyreport.cpp
+	    game/elimination.cpp
 	    game/fillarrival.cpp
 	    game/hotkeys.cpp
 	    game/ignoredunits.cpp
 	    game/loadout.cpp
+	    game/maxmaterialkept.cpp
 	    game/rulesstate.cpp
 	    game/savedstates.cpp
+	    game/savequeue.cpp
+	    game/sentrymodes.cpp
+	    game/settingsfile.cpp
+	    game/surveycoordination.cpp
+	    game/teamnumerals.cpp
+	    game/texts.cpp
 	    game/unitorders.cpp
 	    game/waypoints.cpp
 	    "$<FILTER:$<TARGET_OBJECTS:${PROJECT_NAME}>,EXCLUDE,[/\\\\]main\\.cpp\\.>"

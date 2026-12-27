@@ -1781,6 +1781,27 @@ void ResourceManager_InitForTests(const std::filesystem::path& folder) {
 
     ResourceManager_InitSettings();
     ResourceManager_InitPathsManager();
+
+    if (!ResourceManager_LanguageManager) {
+        ResourceManager_LanguageManager = std::make_shared<Language>();
+    }
+}
+
+bool ResourceManager_LoadDataForTests(const std::filesystem::path& patches, const std::filesystem::path& language) {
+    if (!ResourceManager_ResMetaTable) {
+        ResourceManager_InitResourceHandler();
+
+        if (ResourceManager_BuildResourceTable(patches) != EXIT_CODE_NO_ERROR) {
+            return false;
+        }
+
+        ResourceManager_InitUnitAttributes();
+        ResourceManager_InitUnits();
+        ResourceManager_InitMissionManager();
+    }
+
+    return ResourceManager_Units->GetUnit("ENGINEER") && ResourceManager_LanguageManager->LoadFile(language.string()) &&
+           ResourceManager_MissionManager->LoadMission(MISSION_CATEGORY_CUSTOM, "MISSION_CATEGORY_CUSTOM");
 }
 
 void ResourceManager_InitSoundManager() { ResourceManager_SoundManager = std::make_unique<SoundManager>(); }

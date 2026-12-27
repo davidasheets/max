@@ -2027,6 +2027,12 @@ static bool BuildMenu_CanStartOnCovered(UnitInfo* unit, ResourceID unit_type, bo
     return result;
 }
 
+bool BuildMenu_IsBuilderMoving(const UnitInfo* unit) {
+    return !(unit->flags & STATIONARY) && (unit->IsMoveUnderWay() || unit->in_transit ||
+                                           std::abs(unit->x % GFX_MAP_TILE_SIZE - GFX_MAP_TILE_SIZE / 2) > 2 ||
+                                           std::abs(unit->y % GFX_MAP_TILE_SIZE - GFX_MAP_TILE_SIZE / 2) > 2);
+}
+
 /* bug report 062: a builder that is still on its way (the build menu or a key while it moves) is stopped first; a build
  * that took over in the middle of a step left the builder between two squares, in the map hash on both, and with the
  * move order and no path once the site pick was cancelled. Bug report 067: a unit on water bobs a pixel off the centre
@@ -2035,10 +2041,7 @@ static bool BuildMenu_CanStartOnCovered(UnitInfo* unit, ResourceID unit_type, bo
  * the rest of the move.
  */
 static bool BuildMenu_StopsMovingBuilder(UnitInfo* unit) {
-    if ((unit->flags & STATIONARY) ||
-        (!unit->IsMoveUnderWay() && !unit->in_transit &&
-         std::abs(unit->x % GFX_MAP_TILE_SIZE - GFX_MAP_TILE_SIZE / 2) <= 2 &&
-         std::abs(unit->y % GFX_MAP_TILE_SIZE - GFX_MAP_TILE_SIZE / 2) <= 2)) {
+    if (!BuildMenu_IsBuilderMoving(unit)) {
         return false;
     }
 

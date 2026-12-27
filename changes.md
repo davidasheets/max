@@ -1151,8 +1151,11 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Crash files** ask to report the crash to this repository, not to klei1984/max.
 - **Shell scripts** keep their line endings when the repository is cloned on Windows, so the test scripts run in WSL.
 - **Tests with the game itself (`max_game_tests`, `test/game/`):** unit tests that use the real units, lists, settings
-  and saves: orders, waypoints, rules, keys, loadouts, Auto modes and every state kept in a save. They run with `ctest`
-  next to `max_tests`; the link time optimised build of the AI test games leaves them out.
+  and saves: orders, waypoints, rules, keys, loadouts, Auto modes, the work builders go on with by themselves, sentry
+  modes, waiting saves, elimination, the economy report and every state kept in a save. They also check that every text
+  the sources use exists in all six languages with the same values in it, and that the default settings fit the schema.
+  They run with `ctest` next to `max_tests`; the link time optimised build of the AI test games leaves them out. A
+  failed assertion fails the test that ran into it instead of opening a window.
 
 ---
 

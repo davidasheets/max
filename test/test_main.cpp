@@ -47,12 +47,24 @@ static void* TestMain_LoadIcuData() {
     return result;
 }
 
+/* A failed assertion fails the test that ran into it. The handler of SDL would open a window and wait for a click. */
+static SDL_AssertState SDLCALL TestMain_AssertionHandler(const SDL_AssertData* data, void* userdata) {
+    (void)userdata;
+
+    ADD_FAILURE_AT(data->filename, data->linenum)
+        << "Assertion failed: '" << data->condition << "' in " << data->function;
+
+    return SDL_ASSERTION_IGNORE;
+}
+
 int main(int argc, char **argv) {
     void* const icu_data = TestMain_LoadIcuData();
     UErrorCode status = icu_data ? U_ZERO_ERROR : U_FILE_ACCESS_ERROR;
     int result = EXIT_FAILURE;
 
     ::testing::InitGoogleTest(&argc, argv);
+
+    SDL_SetAssertionHandler(&TestMain_AssertionHandler, nullptr);
 
     udata_setCommonData(icu_data, &status);
 

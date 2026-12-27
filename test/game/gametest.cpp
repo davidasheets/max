@@ -27,6 +27,7 @@
 #include "ai.hpp"
 #include "enums.hpp"
 #include "game_manager.hpp"
+#include "hash.hpp"
 #include "remote.hpp"
 #include "repairupgrade.hpp"
 #include "resource_manager.hpp"
@@ -48,6 +49,7 @@ void GameTest::SetUp() {
 
     Remote_IsNetworkGame = false;
     GameManager_PlayMode = PLAY_MODE_TURN_BASED;
+    GameManager_GameState = GAME_STATE_8_IN_GAME;
     GameManager_ActiveTurnTeam = PLAYER_TEAM_RED;
     GameManager_PlayerTeam = PLAYER_TEAM_RED;
     GameManager_TurnCounter = 1;
@@ -61,6 +63,9 @@ void GameTest::SetUp() {
 
 void GameTest::TearDown() {
     UnitsManager_MobileLandSeaUnits.Clear();
+    UnitsManager_StationaryUnits.Clear();
+    Hash_UnitHash.Clear();
+    Hash_MapHash.Clear();
 
     for (int32_t team = 0; team < PLAYER_TEAM_MAX; ++team) {
         UnitsManager_TeamInfo[team].team_type = TEAM_TYPE_NONE;
@@ -95,6 +100,21 @@ SmartPointer<UnitInfo> GameTest::AddUnit(ResourceID unit_type, uint16_t team, ui
     UnitsManager_MobileLandSeaUnits.PushBack(*unit);
 
     return unit;
+}
+
+SmartPointer<UnitInfo> GameTest::AddBuilding(ResourceID unit_type, uint16_t team, uint32_t id, int32_t grid_x,
+                                             int32_t grid_y) {
+    SmartPointer<UnitInfo> unit = MakeUnit(unit_type, team, id, grid_x, grid_y);
+
+    unit->flags |= STATIONARY | SELECTABLE;
+    UnitsManager_StationaryUnits.PushBack(*unit);
+
+    return unit;
+}
+
+void GameTest::LoadGameData() {
+    ASSERT_TRUE(ResourceManager_LoadDataForTests(
+        MAX_TESTS_PATCHES, std::filesystem::path(MAX_TESTS_SOURCE_DIR) / "src/assets/scripts/language.json"));
 }
 
 void GameTest::Set(const std::string& setting, int32_t value) {

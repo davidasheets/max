@@ -10357,7 +10357,7 @@ void GameManager_SetGridOffset(int32_t grid_x_offset, int32_t grid_y_offset) {
 }
 
 /* the selected unit may start a build by a key (Repeat last build, item 243's build hotkeys) */
-static bool GameManager_CanStartBuildByKey(UnitInfo* unit) {
+bool GameManager_CanStartBuildByKey(UnitInfo* unit) {
     return unit && unit->team == GameManager_PlayerTeam &&
            UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER && GameManager_IsMainMenuEnabled &&
            (unit->GetUnitType() == CONSTRCT || unit->GetUnitType() == ENGINEER) &&

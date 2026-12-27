@@ -132,6 +132,9 @@ void UnitsManager_ProcessEconomyOrders(uint16_t team);
  */
 void UnitsManager_StartHitEffect(UnitInfo* unit);
 
+/* A unit that the player puts on sentry stays where it is: every Auto mode and the following end. */
+void UnitsManager_StopAutoModes(UnitInfo* unit);
+
 /* Asks the unit for an order with its partners and cells, as a request of its kind, and gives whether the unit takes
  * it. A request that the order gate refuses changes nothing. The unit decides from its current order whether the new
  * order goes on top, takes the current one's place or waits for the end of the step that the unit is taking.

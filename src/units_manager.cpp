@@ -422,7 +422,7 @@ UnitValues* UnitsManager_GetCurrentUnitValues(CTInfo* team_info, ResourceID unit
 }
 
 /* a unit that the player puts on sentry stays where it is: every Auto mode and the following end */
-static void UnitsManager_StopAutoModes(UnitInfo* unit) {
+void UnitsManager_StopAutoModes(UnitInfo* unit) {
     unit->auto_survey = false;
     AutoBulldozer_Stop(unit);
     AutoRepair_Stop(unit);
@@ -1255,7 +1255,7 @@ static void UnitsManager_Popup_OnClick_AutoRepairOff(ButtonID bid, UnitInfo* uni
 }
 
 static void UnitsManager_Popup_InitAutoRepairSubMenu(UnitInfo* unit, struct PopupButtons* buttons) {
-    UnitsManager_RegisterButton(buttons, unit->auto_repair && !unit->auto_upgrade, _(1184), '1',
+    UnitsManager_RegisterButton(buttons, unit->auto_repair && !unit->auto_upgrade, _(a1a1), '1',
                                 &UnitsManager_Popup_OnClick_AutoRepairOnly);
 
     if (RepairUpgrade_IsOn()) {

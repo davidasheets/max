@@ -1,0 +1,322 @@
+/* Copyright (c) 2026 M.A.X. Port Team
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all
+ * copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+
+#include "autotransfer.hpp"
+#include "buildingsets.hpp"
+#include "buildmenu.hpp"
+#include "constructorseries.hpp"
+#include "drawmap.hpp"
+#include "game_manager.hpp"
+#include "gametest.hpp"
+#include "hash.hpp"
+#include "lineunits.hpp"
+#include "pathchain.hpp"
+#include "quickbuild.hpp"
+#include "remote.hpp"
+#include "repairupgrade.hpp"
+#include "units_manager.hpp"
+
+/* What a builder is asked before it builds, and the work it goes on with by itself (series, chains, sets, lines). A
+ * builder that ran out of movement on its way stands still, and a disabled one keeps its work until it recovers.
+ */
+
+namespace {
+
+class BuilderOrdersTest : public GameTest {
+protected:
+    void SetUp() override {
+        GameTest::SetUp();
+        GameManager_IsMainMenuEnabled = true;
+        QuickBuild_MenuActive = false;
+        AutoTransfer_SetOn(true);
+        Set("constructor_series", 1);
+        ConstructorSeries_Clear();
+        PathChain_Clear();
+        BuildingSets_ClearActive();
+        LineUnits_Clear();
+        old_map_size = ResourceManager_MapSize;
+        ResourceManager_MapSize = Point(112, 112);
+        engineer = AddBuilder(ENGINEER, 1);
+        constructor = AddBuilder(CONSTRCT, 2);
+    }
+
+    void TearDown() override {
+        ConstructorSeries_Clear();
+        PathChain_Clear();
+        BuildingSets_ClearActive();
+        LineUnits_Clear();
+        ResourceManager_MapSize = old_map_size;
+        GameTest::TearDown();
+    }
+
+    static SmartPointer<UnitInfo> AddBuilder(ResourceID unit_type, uint32_t id) {
+        auto unit = AddUnit(unit_type, PLAYER_TEAM_RED, id);
+
+        unit->flags |= MOBILE_LAND_UNIT | SELECTABLE;
+        unit->x = unit->grid_x * 64 + 32;
+        unit->y = unit->grid_y * 64 + 32;
+        Hash_UnitHash.PushBack(unit.Get());
+
+        return unit;
+    }
+
+    static void Give(UnitInfo& unit, UnitOrderType order, UnitOrderStateType state) {
+        unit.SetOrder(order);
+        unit.SetOrderState(state);
+    }
+
+    /* a line of the engineer to the east, with a tank on its next square */
+    void StartBlockedLine() {
+        tank = AddUnit(TANK, PLAYER_TEAM_GREEN, 9, 11, 10);
+        tank->flags |= MOBILE_LAND_UNIT;
+        Hash_MapHash.Add(tank.Get());
+
+        ResourceID type = ROAD;
+
+        engineer->GetBuildList().PushBack(&type);
+        engineer->move_to_grid_x = 14;
+        engineer->move_to_grid_y = 10;
+        Give(*engineer, ORDER_BUILD, ORDER_STATE_IN_PROGRESS);
+        ASSERT_TRUE(LineUnits_OnEngineerBlocked(engineer.Get(), Point(11, 10)));
+        Give(*engineer, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+        ASSERT_TRUE(LineUnits_IsPending(engineer.Get()));
+    }
+
+    SmartPointer<UnitInfo> engineer;
+    SmartPointer<UnitInfo> constructor;
+    SmartPointer<UnitInfo> tank;
+    Point old_map_size;
+};
+
+/* "was still moving and has stopped" comes for a builder that drives, not for one that waits for the next turn */
+TEST_F(BuilderOrdersTest, OnlyABuilderThatDrivesIsMoving) {
+    EXPECT_FALSE(BuildMenu_IsBuilderMoving(engineer.Get()));
+
+    Give(*engineer, ORDER_MOVE, ORDER_STATE_EXECUTING_ORDER);
+    EXPECT_FALSE(BuildMenu_IsBuilderMoving(engineer.Get()));
+
+    for (const UnitOrderStateType state : {ORDER_STATE_INIT, ORDER_STATE_IN_PROGRESS, ORDER_STATE_MOVE_INIT}) {
+        Give(*engineer, ORDER_MOVE, state);
+        EXPECT_TRUE(BuildMenu_IsBuilderMoving(engineer.Get())) << static_cast<int32_t>(state);
+    }
+}
+
+TEST_F(BuilderOrdersTest, ABuilderBetweenTwoSquaresIsMovingOneThatBobsIsNot) {
+    engineer->x += 2;
+    engineer->y -= 2;
+    EXPECT_FALSE(BuildMenu_IsBuilderMoving(engineer.Get()));
+
+    engineer->x += 1;
+    EXPECT_TRUE(BuildMenu_IsBuilderMoving(engineer.Get()));
+
+    engineer->x -= 3;
+    engineer->in_transit = true;
+    EXPECT_TRUE(BuildMenu_IsBuilderMoving(engineer.Get()));
+
+    /* a plant does not drive wherever its picture is */
+    engineer->flags = STATIONARY;
+    EXPECT_FALSE(BuildMenu_IsBuilderMoving(engineer.Get()));
+}
+
+TEST_F(BuilderOrdersTest, KeysBuildWithABuilderAtRest) {
+    EXPECT_TRUE(GameManager_CanStartBuildByKey(engineer.Get()));
+    EXPECT_TRUE(GameManager_CanStartBuildByKey(constructor.Get()));
+
+    Give(*engineer, ORDER_MOVE, ORDER_STATE_EXECUTING_ORDER);
+    EXPECT_TRUE(GameManager_CanStartBuildByKey(engineer.Get()));
+
+    Give(*engineer, ORDER_MOVE, ORDER_STATE_IN_PROGRESS);
+    EXPECT_FALSE(GameManager_CanStartBuildByKey(engineer.Get()));
+
+    Give(*engineer, ORDER_BUILD, ORDER_STATE_IN_PROGRESS);
+    EXPECT_FALSE(GameManager_CanStartBuildByKey(engineer.Get()));
+}
+
+TEST_F(BuilderOrdersTest, KeysBuildOnlyForThePlayerWhoseTurnItIs) {
+    EXPECT_FALSE(GameManager_CanStartBuildByKey(nullptr));
+    EXPECT_FALSE(GameManager_CanStartBuildByKey(MakeUnit(TANK, PLAYER_TEAM_RED, 3).Get()));
+    EXPECT_FALSE(GameManager_CanStartBuildByKey(MakeUnit(ENGINEER, PLAYER_TEAM_GREEN, 4).Get()));
+
+    GameManager_ActiveTurnTeam = PLAYER_TEAM_GREEN;
+    EXPECT_FALSE(GameManager_CanStartBuildByKey(engineer.Get()));
+    GameManager_PlayMode = PLAY_MODE_SIMULTANEOUS_MOVES;
+    EXPECT_TRUE(GameManager_CanStartBuildByKey(engineer.Get()));
+
+    GameManager_GameState = GAME_STATE_7_SITE_SELECT;
+    EXPECT_FALSE(GameManager_CanStartBuildByKey(engineer.Get()));
+}
+
+/* since klei's order system a unit on sentry and a disabled one await orders like an idle one */
+TEST_F(BuilderOrdersTest, ParkedBuildersAreNotIdle) {
+    const auto surveyor = AddBuilder(SURVEYOR, 3);
+
+    for (const auto& unit : {engineer, constructor, surveyor}) {
+        EXPECT_TRUE(DrawMap_IsIdleBuilder(unit.Get()));
+
+        unit->SetSentry(true);
+        EXPECT_FALSE(DrawMap_IsIdleBuilder(unit.Get()));
+        unit->SetSentry(false);
+
+        unit->SetDisabled(true);
+        EXPECT_FALSE(DrawMap_IsIdleBuilder(unit.Get()));
+        unit->SetDisabled(false);
+
+        Give(*unit, ORDER_BUILD, ORDER_STATE_IN_PROGRESS);
+        EXPECT_FALSE(DrawMap_IsIdleBuilder(unit.Get()));
+        Give(*unit, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+        EXPECT_TRUE(DrawMap_IsIdleBuilder(unit.Get()));
+    }
+
+    surveyor->auto_survey = true;
+    EXPECT_FALSE(DrawMap_IsIdleBuilder(surveyor.Get()));
+    EXPECT_FALSE(DrawMap_IsIdleBuilder(MakeUnit(ENGINEER, PLAYER_TEAM_GREEN, 4).Get()));
+    EXPECT_FALSE(DrawMap_IsIdleBuilder(MakeUnit(TANK, PLAYER_TEAM_RED, 5).Get()));
+}
+
+TEST_F(BuilderOrdersTest, ADisabledConstructorKeepsItsSeries) {
+    ConstructorSeries_Begin(constructor.Get(), HABITAT, 1, {{10, 10}, {12, 10}, {14, 10}});
+    ASSERT_TRUE(ConstructorSeries_IsActive(constructor.Get()));
+    EXPECT_EQ(ConstructorSeries_GetRemainingSites(constructor.Get()).size(), 2u);
+
+    Give(*constructor, ORDER_BUILD, ORDER_STATE_IN_PROGRESS);
+    ConstructorSeries_Tick();
+    EXPECT_TRUE(ConstructorSeries_IsActive(constructor.Get()));
+
+    Give(*constructor, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    constructor->SetDisabled(true);
+    ConstructorSeries_Tick();
+    EXPECT_TRUE(ConstructorSeries_IsActive(constructor.Get()));
+
+    /* it recovers and waits for orders: the player ended the build */
+    constructor->SetDisabled(false);
+    ConstructorSeries_Tick();
+    EXPECT_FALSE(ConstructorSeries_IsActive(constructor.Get()));
+}
+
+TEST_F(BuilderOrdersTest, SeriesNeedTheirSwitchAndAutoTransfer) {
+    EXPECT_TRUE(ConstructorSeries_IsAvailable(constructor.Get()));
+    EXPECT_FALSE(ConstructorSeries_IsAvailable(engineer.Get()));
+    EXPECT_FALSE(ConstructorSeries_IsAvailable(MakeUnit(CONSTRCT, PLAYER_TEAM_GREEN, 4).Get()));
+
+    Set("constructor_series", 0);
+    EXPECT_FALSE(ConstructorSeries_IsAvailable(constructor.Get()));
+    Set("constructor_series", 1);
+    AutoTransfer_SetOn(false);
+    EXPECT_FALSE(ConstructorSeries_IsAvailable(constructor.Get()));
+}
+
+TEST_F(BuilderOrdersTest, ADisabledEngineerKeepsItsChain) {
+    PathChain_Begin(engineer.Get(), ROAD, 1, Point(14, 10), {Point(14, 14), Point(20, 14)});
+    ASSERT_TRUE(PathChain_IsActive(engineer.Get()));
+    EXPECT_EQ(PathChain_GetRemainingLines(engineer.Get()).size(), 2u);
+    EXPECT_EQ(PathChain_GetLastEnd(engineer.Get()), Point(20, 14));
+
+    Give(*engineer, ORDER_BUILD, ORDER_STATE_IN_PROGRESS);
+    PathChain_Tick();
+    EXPECT_TRUE(PathChain_IsActive(engineer.Get()));
+
+    Give(*engineer, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    engineer->SetDisabled(true);
+    PathChain_Tick();
+    EXPECT_TRUE(PathChain_IsActive(engineer.Get()));
+
+    /* it stands before the end of its line: the chain ends */
+    engineer->SetDisabled(false);
+    PathChain_Tick();
+    EXPECT_FALSE(PathChain_IsActive(engineer.Get()));
+}
+
+TEST_F(BuilderOrdersTest, ChainsStartOneSquareAfterTheLastEnd) {
+    EXPECT_EQ(PathChain_GetLineStart(Point(5, 5), Point(9, 5)), Point(6, 5));
+    EXPECT_EQ(PathChain_GetLineStart(Point(5, 5), Point(5, 1)), Point(5, 4));
+
+    EXPECT_TRUE(PathChain_IsAvailable(engineer.Get()));
+    EXPECT_FALSE(PathChain_IsAvailable(constructor.Get()));
+    Remote_IsNetworkGame = true;
+    EXPECT_FALSE(PathChain_IsAvailable(engineer.Get()));
+    Remote_IsNetworkGame = false;
+    Set("chained_paths", 0);
+    EXPECT_FALSE(PathChain_IsAvailable(engineer.Get()));
+}
+
+TEST_F(BuilderOrdersTest, ADisabledBuilderKeepsItsSet) {
+    const std::string set = R"([{"unit": 1, "rate": 1, "index": 1, "waiting": true, "leaving": false,
+                                 "queue": [{"t": 0, "x": 10, "y": 10}, {"t": 0, "x": 12, "y": 10}]}])";
+
+    ASSERT_TRUE(BuildingSets_LoadState(set));
+    ASSERT_TRUE(BuildingSets_IsActive(engineer.Get()));
+
+    Give(*engineer, ORDER_BUILD, ORDER_STATE_IN_PROGRESS);
+    BuildingSets_Tick();
+    EXPECT_TRUE(BuildingSets_IsActive(engineer.Get()));
+
+    Give(*engineer, ORDER_REPAIR, ORDER_STATE_INIT);
+    engineer->SetDisabled(true);
+    BuildingSets_Tick();
+    EXPECT_TRUE(BuildingSets_IsActive(engineer.Get()));
+
+    /* another order of the player ends the set */
+    engineer->SetDisabled(false);
+    BuildingSets_Tick();
+    EXPECT_FALSE(BuildingSets_IsActive(engineer.Get()));
+}
+
+TEST_F(BuilderOrdersTest, ASetEndsWithItsBuilder) {
+    ASSERT_TRUE(BuildingSets_LoadState(R"([{"unit": 1, "queue": [{"t": 0, "x": 10, "y": 10}]}])"));
+    engineer->hits = 0;
+    BuildingSets_Tick();
+    EXPECT_FALSE(BuildingSets_IsActive(engineer.Get()));
+}
+
+TEST_F(BuilderOrdersTest, ADisabledEngineerKeepsItsLine) {
+    Set("line_units_in_way", 1);
+    Set("line_move_own_units", 0);
+    StartBlockedLine();
+
+    /* it waits as long as the unit stands there */
+    LineUnits_Tick();
+    EXPECT_TRUE(LineUnits_IsPending(engineer.Get()));
+
+    Give(*engineer, ORDER_REPAIR, ORDER_STATE_INIT);
+    engineer->SetDisabled(true);
+    LineUnits_Tick();
+    EXPECT_TRUE(LineUnits_IsPending(engineer.Get()));
+
+    engineer->SetDisabled(false);
+    LineUnits_Tick();
+    EXPECT_FALSE(LineUnits_IsPending(engineer.Get()));
+}
+
+TEST_F(BuilderOrdersTest, LinesOnlyWaitForUnits) {
+    ResourceID type = ROAD;
+
+    engineer->GetBuildList().PushBack(&type);
+    engineer->move_to_grid_x = 14;
+    engineer->move_to_grid_y = 10;
+    Give(*engineer, ORDER_BUILD, ORDER_STATE_IN_PROGRESS);
+
+    EXPECT_FALSE(LineUnits_IsOccupied(11, 10));
+    EXPECT_FALSE(LineUnits_OnEngineerBlocked(engineer.Get(), Point(11, 10)));
+    EXPECT_FALSE(LineUnits_IsPending(engineer.Get()));
+}
+
+}  // namespace

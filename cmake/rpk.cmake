@@ -161,6 +161,7 @@ if(MAX_BUILD_TESTS)
 			target_compile_definitions(${RPK_TESTS} PRIVATE
 				MAX_TESTS_ICU_DATA="${RPK_ICU_DATA}"
 				MAX_TESTS_PATCHES="${RPK_PATCHES}"
+				MAX_TESTS_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
 			)
 
 			add_dependencies(${RPK_TESTS} game_data resource_table)

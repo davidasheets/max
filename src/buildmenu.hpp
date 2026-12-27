@@ -34,6 +34,9 @@ struct BuildHotkey;
  */
 bool BuildMenu_StartHotkeyBuild(UnitInfo* unit, const BuildHotkey& hotkey);
 
+/* the builder is on its way or between two squares: a build order stops it first ("was still moving and has stopped") */
+[[nodiscard]] bool BuildMenu_IsBuilderMoving(const UnitInfo* unit);
+
 /* the speed the build menu of the unit opens with */
 int32_t BuildMenu_GetUsualBuildRate(UnitInfo* unit);
 /* \p builder_type is the unit that builds it: a constructor builds a block of four roads or platforms in four times the

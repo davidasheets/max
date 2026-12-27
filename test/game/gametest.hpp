@@ -46,7 +46,14 @@ protected:
     static SmartPointer<UnitInfo> AddUnit(ResourceID unit_type, uint16_t team, uint32_t id, int32_t grid_x = 10,
                                           int32_t grid_y = 10);
 
+    /* a building of the team on the square, in the list of the buildings */
+    static SmartPointer<UnitInfo> AddBuilding(ResourceID unit_type, uint16_t team, uint32_t id, int32_t grid_x = 20,
+                                              int32_t grid_y = 20);
+
     static void Set(const std::string& setting, int32_t value);
+
+    /* unit names, texts, schemas and the rules of a custom game, for the tests that need them (takes a moment) */
+    static void LoadGameData();
 
     std::filesystem::path folder;
 };

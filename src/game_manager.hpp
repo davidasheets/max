@@ -120,6 +120,10 @@ void GameManager_StartTransfer(UnitInfo* unit, UnitInfo* partner, int32_t cargo_
  */
 [[nodiscard]] UnitInfo* GameManager_GetTransferPartner(UnitInfo* unit, UnitInfo* chosen_unit);
 bool GameManager_IsQuickKeyAvailable(int32_t key);
+/* the unit may start a build by a key (repeat, clone and the build hotkeys): a builder of the player at rest, also one
+ * that ran out of movement on its way
+ */
+[[nodiscard]] bool GameManager_CanStartBuildByKey(UnitInfo* unit);
 SmartString GameManager_GetUnitStatusMessage(UnitInfo* unit);
 uint8_t GameManager_GetDialogWindowCenterMode();
 
