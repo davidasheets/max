@@ -18709,6 +18709,110 @@
 			"es-ES": "Dibuja los alcances de armas y escáner por la cuadrícula en vez de como círculo: cada casilla dentro de la línea está al alcance, las demás no.",
 			"ru-RU": "Рисует дальность оружия и обзора по линиям сетки, а не кругом: каждая клетка внутри линии в пределах дальности, остальные нет."
 		},
+		"e29e": {
+			"en-US": "%s, seen this turn",
+			"fr-FR": "%s, vu ce tour-ci",
+			"de-DE": "%s, diese Runde gesehen",
+			"it-IT": "%s, visto in questo turno",
+			"es-ES": "%s, visto este turno",
+			"ru-RU": "%s, замечено в этот ход"
+		},
+		"e29f": {
+			"en-US": "%s, seen turn %d",
+			"fr-FR": "%s, vu au tour %d",
+			"de-DE": "%s, gesehen Runde %d",
+			"it-IT": "%s, visto al turno %d",
+			"es-ES": "%s, visto en el turno %d",
+			"ru-RU": "%s, замечено: ход %d"
+		},
+		"e2a1": {
+			"en-US": "Known fire: up to -%d of %d hits",
+			"fr-FR": "Tir connu : jusqu'à -%d sur %d points",
+			"de-DE": "Bekanntes Feuer: bis zu -%d von %d Punkten",
+			"it-IT": "Fuoco noto: fino a -%d di %d punti",
+			"es-ES": "Fuego conocido: hasta -%d de %d puntos",
+			"ru-RU": "Известный огонь: до -%d из %d прочности"
+		},
+		"e2a2": {
+			"en-US": "Known fire: up to -%d, may be destroyed",
+			"fr-FR": "Tir connu : jusqu'à -%d, risque de destruction",
+			"de-DE": "Bekanntes Feuer: bis zu -%d, Zerstörung möglich",
+			"it-IT": "Fuoco noto: fino a -%d, può essere distrutta",
+			"es-ES": "Fuego conocido: hasta -%d, puede ser destruida",
+			"ru-RU": "Известный огонь: до -%d, может погибнуть"
+		},
+		"e2a3": {
+			"en-US": "Stops at [%d,%d]: up to -%d of %d hits",
+			"fr-FR": "Arrêt en [%d,%d] : jusqu'à -%d sur %d points",
+			"de-DE": "Hält auf [%d,%d]: bis zu -%d von %d Punkten",
+			"it-IT": "Sosta a [%d,%d]: fino a -%d di %d punti",
+			"es-ES": "Se detiene en [%d,%d]: hasta -%d de %d puntos",
+			"ru-RU": "Остановка на [%d,%d]: до -%d из %d прочности"
+		},
+		"e2a4": {
+			"en-US": "Stops at [%d,%d]: up to -%d, may be destroyed",
+			"fr-FR": "Arrêt en [%d,%d] : jusqu'à -%d, risque de destruction",
+			"de-DE": "Hält auf [%d,%d]: bis zu -%d, Zerstörung möglich",
+			"it-IT": "Sosta a [%d,%d]: fino a -%d, può essere distrutta",
+			"es-ES": "Se detiene en [%d,%d]: hasta -%d, puede ser destruida",
+			"ru-RU": "Остановка на [%d,%d]: до -%d, может погибнуть"
+		},
+		"e2a5": {
+			"en-US": "Enemies",
+			"fr-FR": "Ennemis",
+			"de-DE": "Feinde",
+			"it-IT": "Nemici",
+			"es-ES": "Enemigos",
+			"ru-RU": "Враги"
+		},
+		"e2a6": {
+			"en-US": "Remember buildings",
+			"fr-FR": "Bâtiments vus",
+			"de-DE": "Gebäude merken",
+			"it-IT": "Ricorda edifici",
+			"es-ES": "Recordar edificios",
+			"ru-RU": "Помнить здания"
+		},
+		"e2a7": {
+			"en-US": "Enemy buildings that go out of your sight stay on the map, dimmed, until you see their place again. They may be gone by now.",
+			"fr-FR": "Les bâtiments ennemis sortis de votre vue restent sur la carte, estompés, jusqu'à ce que vous revoyiez l'endroit. Ils ont pu disparaître.",
+			"de-DE": "Feindliche Gebäude außer Sicht bleiben abgedunkelt auf der Karte, bis Sie die Stelle wieder sehen. Sie können inzwischen weg sein.",
+			"it-IT": "Gli edifici nemici usciti dalla vista restano sulla mappa, attenuati, finché non rivedete il posto. Possono non esserci più.",
+			"es-ES": "Los edificios enemigos que salen de su vista siguen en el mapa, atenuados, hasta ver de nuevo el lugar. Puede que ya no estén.",
+			"ru-RU": "Здания врага, пропавшие из виду, остаются на карте затемнёнными, пока вы снова не увидите это место. Их уже может не быть."
+		},
+		"e2a8": {
+			"en-US": "Remember mines",
+			"fr-FR": "Mines vues",
+			"de-DE": "Minen merken",
+			"it-IT": "Ricorda mine",
+			"es-ES": "Recordar minas",
+			"ru-RU": "Помнить мины"
+		},
+		"e2a9": {
+			"en-US": "Enemy mines that you detected stay on the map, dimmed, when they go out of your sight. They get grayer after 10 and 25 turns.",
+			"fr-FR": "Les mines ennemies détectées restent sur la carte, estompées, hors de votre vue. Elles deviennent plus grises après 10 et 25 tours.",
+			"de-DE": "Entdeckte feindliche Minen bleiben außer Sicht abgedunkelt auf der Karte. Nach 10 und 25 Runden werden sie grauer.",
+			"it-IT": "Le mine nemiche scoperte restano sulla mappa, attenuate, fuori dalla vista. Diventano più grigie dopo 10 e 25 turni.",
+			"es-ES": "Las minas enemigas detectadas siguen en el mapa, atenuadas, fuera de su vista. Se vuelven más grises tras 10 y 25 turnos.",
+			"ru-RU": "Обнаруженные мины врага остаются на карте затемнёнными, пропав из виду. Через 10 и 25 ходов они сереют."
+		},
+		"e2aa": {
+			"en-US": "Danger at the stop",
+			"fr-FR": "Danger à l'arrêt",
+			"de-DE": "Gefahr am Haltepunkt",
+			"it-IT": "Pericolo alla sosta",
+			"es-ES": "Peligro en la parada",
+			"ru-RU": "Опасность на остановке"
+		},
+		"e2ab": {
+			"en-US": "Rest the mouse on a square: a text tells how much damage the enemies you know of can do to the selected unit where it stops this turn.",
+			"fr-FR": "Souris immobile sur une case : un texte dit quels dégâts les ennemis connus peuvent faire à l'unité là où elle s'arrête ce tour.",
+			"de-DE": "Maus auf einem Feld ruhen lassen: Ein Text sagt, wie viel Schaden bekannte Feinde der Einheit an ihrem Halt dieser Runde zufügen können.",
+			"it-IT": "Lasciate il mouse su una casella: un testo dice quanti danni i nemici noti possono fare all'unità dove si ferma in questo turno.",
+			"es-ES": "Deje el ratón en una casilla: un texto dice cuánto daño pueden hacer los enemigos conocidos a la unidad donde se detiene este turno.",
+			"ru-RU": "Задержите мышь на клетке: текст покажет, какой урон известные враги могут нанести юниту там, где он остановится в этот ход."
+		},
 		"dfa0": {
 			"en-US": "The map %s is added to your maps.",
 			"fr-FR": "La carte %s est ajoutée à vos cartes.",

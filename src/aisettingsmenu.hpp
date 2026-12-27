@@ -70,8 +70,8 @@ void AiPreferencesMenu_Menu(bool in_game);
  */
 void EliminationMenu_Edit(bool in_game);
 
-/* The Displays button of More Preferences: everything that only changes what is drawn or written on the screen, in four
- * pages (Map markers, Status marks, Panels and reports, Warnings). A row that has a color has a color button right of
+/* The Displays button of More Preferences: everything that only changes what is drawn or written on the screen, on
+ * the pages that DisplaysModel_MakePages() lists. A row that has a color has a color button right of
  * its value, a click on it opens a grid of colors next to the row. The new values and colors are kept when the dialog
  * is accepted.
  */

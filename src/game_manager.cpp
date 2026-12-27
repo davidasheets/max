@@ -69,6 +69,7 @@
 #include "economyreport.hpp"
 #include "elimination.hpp"
 #include "factoryrally.hpp"
+#include "fogmemory.hpp"
 #include "factorystate.hpp"
 #include "fillarrival.hpp"
 #include "flicsmgr.hpp"
@@ -109,6 +110,7 @@
 #include "seriescont.hpp"
 #include "settings.hpp"
 #include "sound_manager.hpp"
+#include "stopdanger.hpp"
 #include "survey.hpp"
 #include "tacticaloverlay.hpp"
 #include "task_manager.hpp"
@@ -669,6 +671,8 @@ static void GameManager_TeamTurnTurnBased(int32_t& game_state);
 static void GameManager_TeamTurnConcurrent(int32_t& game_state);
 static bool GameManager_TeamTurnFinish(uint32_t turn_counter_session_start, uint16_t team_winner);
 static void GameManager_RenderScanRangeIndicators();
+static bool GameManager_IsRangeOnGridLines();
+static void GameManager_DrawRangeOutline(WindowInfo* window, Point cell, int32_t range, int32_t color, bool is_wider);
 static void GameManager_RenderAutoAreaIndicator();
 static void GameManager_RenderFollowIndicator();
 static void GameManager_RenderRallyIndicator();
@@ -1333,6 +1337,14 @@ static uint64_t GameManager_WhyNotSince{0};
 /* the box in pixels of the map window */
 static Rect GameManager_WhyNotBounds;
 static bool GameManager_WhyNotShown{false};
+/* Item 323: the same box tells the damage that known enemies can do to the selected unit where it stops. The answer is
+ * worked out once the mouse has rested on the square, so that a sweep over the map searches no ways.
+ */
+static Point GameManager_DangerSquare{-1, -1};
+static const UnitInfo* GameManager_DangerUnit{nullptr};
+static uint64_t GameManager_DangerSince{0};
+/* the square with a frame: the unit stops there on its way */
+static Point GameManager_DangerStop{-1, -1};
 
 static void GameManager_AddWhyNotBounds() {
     Rect bounds;
@@ -1359,8 +1371,53 @@ static void GameManager_HideWhyNot() {
     GameManager_WhyNotSquare = Point(-1, -1);
 }
 
-static void GameManager_UpdateWhyNot(bool is_no_go, Point square) {
-    std::string text;
+/* the go cursor offers a move of the selected unit, not a square to pick or a transport to enter */
+static bool GameManager_IsMoveCursor(uint8_t cursor) {
+    UnitInfo* const unit = GameManager_SelectedUnit.Get();
+
+    return cursor == CURSOR_UNIT_GO && unit && unit->team == GameManager_PlayerTeam &&
+           (unit->flags & (MOBILE_LAND_UNIT | MOBILE_SEA_UNIT | MOBILE_AIR_UNIT)) && !unit->enter_mode &&
+           !unit->area_mode && !unit->follow_pick && !FactoryRally_IsPicking(unit) && !SeriesCont_IsPicking(unit) &&
+           unit->GetOrder() != ORDER_BUILD && unit->GetOrder() != ORDER_AWAIT_TAPE_POSITIONING &&
+           unit->GetOrder() != ORDER_IDLE;
+}
+
+static std::string GameManager_GetDangerText(uint8_t cursor, Point square) {
+    const UnitInfo* const unit = GameManager_SelectedUnit.Get();
+
+    if (!GameManager_IsMoveCursor(cursor) || GameManager_MouseButtons ||
+        GameManager_GameState != GAME_STATE_8_IN_GAME || !GameManager_IsPlayerTurn() ||
+        !ResourceManager_GetSettings()->GetNumericValue("stop_danger", 0)) {
+        GameManager_DangerSquare = Point(-1, -1);
+
+        return {};
+    }
+
+    if (square != GameManager_DangerSquare || unit != GameManager_DangerUnit) {
+        GameManager_DangerSquare = square;
+        GameManager_DangerUnit = unit;
+        GameManager_DangerSince = timer_get();
+    }
+
+    if (timer_elapsed_time(GameManager_DangerSince) < GameManager_WhyNotDelay) {
+        return {};
+    }
+
+    const StopDangerInfo info = StopDanger_Get(&*GameManager_SelectedUnit, square);
+
+    if (info.damage > 0 && info.is_on_way) {
+        GameManager_DangerStop = info.stop;
+    }
+
+    return StopDanger_GetText(unit, info);
+}
+
+static void GameManager_UpdateWhyNot(uint8_t cursor, Point square) {
+    const bool is_no_go = cursor == CURSOR_UNIT_NO_GO;
+
+    GameManager_DangerStop = Point(-1, -1);
+
+    std::string text = GameManager_GetDangerText(cursor, square);
 
     if (is_no_go && GameManager_SelectedUnit != nullptr && !GameManager_MouseButtons &&
         GameManager_GameState == GAME_STATE_8_IN_GAME && GameManager_IsPlayerTurn() &&
@@ -1386,7 +1443,9 @@ static void GameManager_UpdateWhyNot(bool is_no_go, Point square) {
         GameManager_WhyNotSince = timer_get();
     }
 
-    if (!GameManager_WhyNotShown && timer_elapsed_time(GameManager_WhyNotSince) >= GameManager_WhyNotDelay) {
+    /* the danger text comes when the mouse has rested already */
+    if (!GameManager_WhyNotShown &&
+        (!is_no_go || timer_elapsed_time(GameManager_WhyNotSince) >= GameManager_WhyNotDelay)) {
         const WindowInfo* const window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
         const int32_t window_width = window->window.lrx - window->window.ulx;
         const int32_t window_height = window->window.lry - window->window.uly;
@@ -1404,6 +1463,11 @@ static void GameManager_UpdateWhyNot(bool is_no_go, Point square) {
 
         if (ulx + width >= window_width) {
             ulx = mouse_x - GameManager_WhyNotOffset - width;
+
+            /* too long for either side: along the edge, it is above or below the cursor anyway */
+            if (ulx < 0) {
+                ulx = window_width - width - 1;
+            }
         }
 
         if (uly + height >= window_height) {
@@ -1772,6 +1836,8 @@ static GameManager_OverlayBounds GameManager_FollowBounds;
 static GameManager_OverlayBounds GameManager_RallyBounds;
 static GameManager_OverlayBounds GameManager_SeriesBounds;
 static GameManager_OverlayBounds GameManager_OtherBuildBounds;
+static GameManager_OverlayBounds GameManager_FogRangeBounds;
+static GameManager_OverlayBounds GameManager_DangerStopBounds;
 
 static void GameManager_UpdateOverlayBounds(GameManager_OverlayBounds* last, bool is_valid, const Rect& bounds) {
     if (!last->valid && !is_valid) {
@@ -2570,10 +2636,85 @@ static void GameManager_RenderDebugOverlay() {
 }
 #endif /* !defined(NDEBUG) */
 
+/* Item 322: with the range display on, the last known range of the remembered turret under the mouse. */
+static const FogMark* GameManager_GetFogRangeMark() {
+    const FogMark* const mark =
+        GameManager_DisplayButtonRange
+            ? DrawMap_FindFogMark(Point(GameManager_MousePosition.x, GameManager_MousePosition.y))
+            : nullptr;
+
+    return mark && mark->attack > 0 && mark->range > 0 ? mark : nullptr;
+}
+
+static void GameManager_RenderFogRange() {
+    const FogMark* const mark = GameManager_GetFogRangeMark();
+
+    if (!mark) {
+        return;
+    }
+
+    WindowInfo* const window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const GameManager_RangeColors colors = GameManager_GetRangeColors(false);
+    const int32_t color =
+        (Access_GetValidAttackTargetTypes(mark->unit_type) & MOBILE_AIR_UNIT) ? colors.air : colors.ground;
+
+    if (GameManager_IsRangeOnGridLines()) {
+        GameManager_DrawRangeOutline(window, Point(mark->grid_x, mark->grid_y), mark->range, color, false);
+
+    } else {
+        GameManager_DrawRing(window, (mark->grid_x * 2 + mark->size) * GFX_MAP_TILE_SIZE / 2,
+                             (mark->grid_y * 2 + mark->size) * GFX_MAP_TILE_SIZE / 2, mark->range, color);
+    }
+}
+
+/* item 323: a frame on the square where the unit stops on its way */
+static void GameManager_RenderDangerStop() {
+    if (GameManager_DangerStop.x < 0) {
+        return;
+    }
+
+    const int32_t left = GameManager_DangerStop.x * GFX_MAP_TILE_SIZE;
+    const int32_t top = GameManager_DangerStop.y * GFX_MAP_TILE_SIZE;
+    const int32_t right = left + GFX_MAP_TILE_SIZE - 1;
+    const int32_t bottom = top + GFX_MAP_TILE_SIZE - 1;
+
+    GameManager_RenderMapLine(left, top, right, top, COLOR_YELLOW);
+    GameManager_RenderMapLine(left, bottom, right, bottom, COLOR_YELLOW);
+    GameManager_RenderMapLine(left, top, left, bottom, COLOR_YELLOW);
+    GameManager_RenderMapLine(right, top, right, bottom, COLOR_YELLOW);
+}
+
 /* The dirty zones of the overlays of the selected unit, before the map tiles are rendered (items 137, 158, 159). */
 static void GameManager_UpdateOverlayZones() {
     Rect bounds{0, 0, 0, 0};
-    bool is_valid = GameManager_GetAutoAreaBounds(&bounds);
+    bool is_valid = false;
+
+    if (const FogMark* const mark = GameManager_GetFogRangeMark()) {
+        /* a square more on each side for the rounding of the circle */
+        bounds.ulx = (mark->grid_x - mark->range - 1) * GFX_MAP_TILE_SIZE;
+        bounds.uly = (mark->grid_y - mark->range - 1) * GFX_MAP_TILE_SIZE;
+        bounds.lrx = (mark->grid_x + mark->size + mark->range + 1) * GFX_MAP_TILE_SIZE;
+        bounds.lry = (mark->grid_y + mark->size + mark->range + 1) * GFX_MAP_TILE_SIZE;
+        is_valid = true;
+    }
+
+    GameManager_UpdateOverlayBounds(&GameManager_FogRangeBounds, is_valid, bounds);
+
+    is_valid = GameManager_DangerStop.x >= 0;
+
+    if (is_valid) {
+        /* the lines have a width of some pixels of the screen */
+        const int32_t border = (2 * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR + 1;
+
+        bounds.ulx = GameManager_DangerStop.x * GFX_MAP_TILE_SIZE - border;
+        bounds.uly = GameManager_DangerStop.y * GFX_MAP_TILE_SIZE - border;
+        bounds.lrx = (GameManager_DangerStop.x + 1) * GFX_MAP_TILE_SIZE + border;
+        bounds.lry = (GameManager_DangerStop.y + 1) * GFX_MAP_TILE_SIZE + border;
+    }
+
+    GameManager_UpdateOverlayBounds(&GameManager_DangerStopBounds, is_valid, bounds);
+
+    is_valid = GameManager_GetAutoAreaBounds(&bounds);
 
 #if !defined(NDEBUG)
     GameManager_UpdateDebugOverlayZone();
@@ -3090,6 +3231,7 @@ void GameManager_RenderMap() {
 
     DrawMap_RenderBuildMarker();
     DrawMap_UpdateOffBuildingMarkers();
+    DrawMap_UpdateFogMarks();
     DrawMap_UpdateStrategicView();
     GameManager_UpdateAttackMarkers();
 
@@ -3184,6 +3326,8 @@ void GameManager_RenderMap() {
 #endif /* !defined(NDEBUG) */
 
             GameManager_RenderScanRangeIndicators();
+            GameManager_RenderFogRange();
+            GameManager_RenderDangerStop();
             GameManager_RenderSiteZones();
 
             GameManager_RenderAutoAreaIndicator();
@@ -7102,6 +7246,36 @@ static Point GameManager_SnapSite(int32_t grid_x, int32_t grid_y, bool is_right_
     return Point(grid_x, grid_y);
 }
 
+/* the name line of a remembered building or mine: what it is and when it was last seen, empty for none */
+static std::string GameManager_GetFogMarkText(int32_t grid_x, int32_t grid_y) {
+    const FogMark* const mark = DrawMap_FindFogMark(Point(grid_x, grid_y));
+    char text[100];
+
+    if (!mark) {
+        return {};
+    }
+
+    const char* const name = ResourceManager_GetUnit(mark->unit_type).GetSingularName().data();
+    const ResourceID panel = GameManager_MenuDisplayControls[MENU_DISPLAY_CONTROL_UNIT_DESCRIPTION].resource_id;
+    const auto* const image = reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(panel));
+
+    if (mark->turn >= GameManager_TurnCounter) {
+        SDL_snprintf(text, sizeof(text), _(e29e), name);
+
+    } else {
+        SDL_snprintf(text, sizeof(text), _(e29f), name, mark->turn);
+    }
+
+    Text_SetFont(GNW_TEXT_FONT_5);
+
+    /* the panel has one line, and some names are long in some languages */
+    if (image && Text_GetWidth(text) > image->width - 8) {
+        SDL_snprintf(text, sizeof(text), "%s (%d)", name, mark->turn);
+    }
+
+    return text;
+}
+
 uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
     UnitInfo* team_unit =
         Access_GetCellTeamUnit(GameManager_SelectedUnit.Get(), grid_x, grid_y, GameManager_PlayerTeam);
@@ -7115,10 +7289,16 @@ uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
     const int32_t unit_count =
         unit_under_cursor ? Access_GetCellSelectionCount(grid_x, grid_y, GameManager_PlayerTeam) : 0;
 
-    if (GameManager_UnitUnderMouseCursor != unit_under_cursor || GameManager_UnitsUnderMouseCursor != unit_count) {
+    /* items 322 and 357: a building or mine that the player only remembers */
+    static std::string last_memory_text;
+    const std::string memory_text = unit_under_cursor ? std::string() : GameManager_GetFogMarkText(grid_x, grid_y);
+
+    if (GameManager_UnitUnderMouseCursor != unit_under_cursor || GameManager_UnitsUnderMouseCursor != unit_count ||
+        memory_text != last_memory_text) {
         char text[100];
 
-        text[0] = '\0';
+        last_memory_text = memory_text;
+        SDL_utf8strlcpy(text, memory_text.c_str(), sizeof(text));
 
         if (unit_under_cursor) {
             unit_under_cursor->GetDisplayName(text, sizeof(text));
@@ -10932,9 +11112,11 @@ void GameManager_ProcessInput() {
 
         window_cursor = GameManager_GetWindowCursor(grid_x, grid_y);
 
-        GameManager_UpdateWhyNot(window_cursor == CURSOR_UNIT_NO_GO, Point(grid_x, grid_y));
+        GameManager_UpdateWhyNot(window_cursor, Point(grid_x, grid_y));
 
     } else {
+        GameManager_DangerSquare = Point(-1, -1);
+        GameManager_DangerStop = Point(-1, -1);
         GameManager_HideWhyNot();
     }
 

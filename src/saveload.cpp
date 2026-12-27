@@ -48,6 +48,7 @@
 #include "economyreport.hpp"
 #include "elimination.hpp"
 #include "factoryrally.hpp"
+#include "fogmemory.hpp"
 #include "fillarrival.hpp"
 #include "fileteams.hpp"
 #include "game_manager.hpp"
@@ -744,6 +745,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         ResearchMenu_ClearRespreadPending();
         ControlGroups_Clear();
         FactoryRally_Clear();
+        FogMemory_Clear();
         SentryFire_Clear();
         IgnoredUnits_Clear();
         AutoTransfer_Clear();
@@ -922,6 +924,13 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
             FactoryRally_Clear();
         }
 
+        if (extensions.contains("fog_memory")) {
+            FogMemory_LoadState(extensions["fog_memory"].dump());
+
+        } else {
+            FogMemory_Clear();
+        }
+
         if (extensions.contains("auto_transfer")) {
             (void)AutoTransfer_LoadState(extensions["auto_transfer"].dump());
 
@@ -1049,6 +1058,7 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
         ResearchMenu_ClearRespreadPending();
         ControlGroups_Clear();
         FactoryRally_Clear();
+        FogMemory_Clear();
         SentryFire_Clear();
         IgnoredUnits_Clear();
         AutoTransfer_Clear();
@@ -1485,6 +1495,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["max_material"] = nlohmann::json::parse(MaxMaterial_SaveState());
             extensions["control_groups"] = nlohmann::json::parse(ControlGroups_SaveState());
             extensions["factory_rally"] = nlohmann::json::parse(FactoryRally_SaveState());
+            extensions["fog_memory"] = nlohmann::json::parse(FogMemory_SaveState());
             extensions["auto_transfer"] = nlohmann::json::parse(AutoTransfer_SaveState());
             extensions["fill_on_arrival"] = nlohmann::json::parse(FillOnArrival_SaveState());
             extensions["constructor_series"] = nlohmann::json::parse(ConstructorSeries_SaveState());

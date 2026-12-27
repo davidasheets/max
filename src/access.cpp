@@ -31,6 +31,7 @@
 #include "buildmenu.hpp"
 #include "constructorblocks.hpp"
 #include "drawmap.hpp"
+#include "fogmemory.hpp"
 #include "game_manager.hpp"
 #include "gamerecord.hpp"
 #include "hash.hpp"
@@ -600,10 +601,60 @@ bool Access_IsStealthSeaDetector(ResourceID unit_type) { return unit_type == COR
 // a unit whose scan also finds commandos
 bool Access_IsStealthLandDetector(ResourceID unit_type) { return unit_type == COMMANDO || unit_type == INFANTRY; }
 
+/* Items 322 and 357: a building or mine of another team that goes out of the sight of a player of this computer is
+ * remembered as it looks now. Called while the team still sees it.
+ */
+static void Access_RememberHidden(UnitInfo* unit, uint16_t team) {
+    const ResourceID unit_type = unit->GetUnitType();
+    const bool is_mine = unit_type == LANDMINE || unit_type == SEAMINE;
+
+    if (UnitsManager_TeamInfo[team].team_type != TEAM_TYPE_PLAYER || unit->team == team ||
+        unit->team >= PLAYER_TEAM_ALIEN || !unit->IsVisibleToTeam(team) || !(unit->flags & STATIONARY) ||
+        ((unit->flags & GROUND_COVER) && !is_mine)) {
+        return;
+    }
+
+    if (unit->hits <= 0 || (unit->flags & EXPLODING) || unit->GetOrder() == ORDER_IDLE ||
+        unit->GetOrder() == ORDER_EXPLODE || unit->GetOrderState() == ORDER_STATE_EXPLODE ||
+        unit->GetOrderState() == ORDER_STATE_DESTROY) {
+        return;
+    }
+
+    UnitValues* const values = unit->GetBaseValues();
+    FogMark mark;
+
+    mark.unit_type = unit_type;
+    mark.team = unit->team;
+    mark.grid_x = unit->grid_x;
+    mark.grid_y = unit->grid_y;
+    mark.size = (unit->flags & BUILDING) ? 2 : 1;
+    mark.turn = GameManager_TurnCounter;
+    mark.image = unit->image_index;
+
+    if (unit->flags & (TURRET_SPRITE | SPINNING_TURRET)) {
+        mark.turret_image = unit->turret_image_index;
+        mark.turret_x = unit->turret_offset_x;
+        mark.turret_y = unit->turret_offset_y;
+    }
+
+    if (unit->connectors) {
+        mark.connector_image = unit->connector_image_base;
+        mark.connectors = unit->connectors;
+    }
+
+    mark.attack = is_mine ? 0 : values->GetAttribute(ATTRIB_ATTACK);
+    mark.range = values->GetAttribute(ATTRIB_RANGE);
+    mark.shots = values->GetAttribute(ATTRIB_ROUNDS);
+
+    FogMemory_Remember(team, mark);
+}
+
 uint32_t Access_OnCellRevealed(const UnitInfo* unit, int32_t grid_x, int32_t grid_y) {
     const uint16_t team = unit->team;
     const int32_t map_offset = ResourceManager_MapSize.x * grid_y + grid_x;
     uint32_t revealed_target_class = TARGET_CLASS_NONE;
+
+    FogMemory_Forget(team, Point(grid_x, grid_y));
 
     Ai_SetInfoMapPoint(Point(grid_x, grid_y), team);
 
@@ -661,6 +712,7 @@ void Access_OnCellHidden(const UnitInfo* unit, int32_t grid_x, int32_t grid_y) {
 
             for (; it != end; ++it) {
                 if (!Access_IsVisibleOnHeatMap(it->Get(), team)) {
+                    Access_RememberHidden(it->Get(), team);
                     (*it).Draw(team);
                 }
             }

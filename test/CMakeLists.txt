@@ -105,6 +105,8 @@ add_executable(
     ../src/aistores.cpp
     builderjobs.cpp
     ../src/builderjobs.cpp
+    fogmemory.cpp
+    ../src/fogmemory.cpp
     rangeoutline.cpp
     ../src/rangeoutline.cpp
     ../src/openingrules.cpp
@@ -199,6 +201,7 @@ if(NOT MAX_ENABLE_LTO)
 	    game/enemyrange.cpp
 	    game/buildwait.cpp
 	    game/fillarrival.cpp
+	    game/fogmemory.cpp
 	    game/hotkeys.cpp
 	    game/idlecost.cpp
 	    game/ignoredunits.cpp
@@ -213,6 +216,7 @@ if(NOT MAX_ENABLE_LTO)
 	    game/savequeue.cpp
 	    game/sentryfire.cpp
 	    game/sentrymodes.cpp
+	    game/stopdanger.cpp
 	    game/settingsfile.cpp
 	    game/surveycoordination.cpp
 	    game/teamnumerals.cpp

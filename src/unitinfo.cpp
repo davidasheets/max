@@ -3690,6 +3690,11 @@ void UnitInfo::RenderShadow(Point point, int32_t image_id, Rect* bounds) {
 void UnitInfo::RenderAirShadow(Rect* bounds) { RenderShadow(Point(x, y), image_index, bounds); }
 
 void UnitInfo::RenderSprite(Point point, int32_t image_base, Rect* bounds) {
+    RenderPicture(unit_type, team, color_cycling_lut, brightness, scaler_adjust, point, image_base, bounds);
+}
+
+void UnitInfo::RenderPicture(ResourceID unit_type, uint16_t team, ColorIndex* color_table, uint8_t brightness,
+                             uint8_t scaler_adjust, Point point, int32_t image_index, Rect* bounds) {
     uint8_t* sprite_data = ResourceManager_GetUnit(unit_type).GetSpriteData();
 
     if (sprite_data) {
@@ -3704,7 +3709,7 @@ void UnitInfo::RenderSprite(Point point, int32_t image_base, Rect* bounds) {
         if (zoom_level >= 4) {
             Gfx_ResourceBuffer = sprite_data;
 
-            frame = GetSpriteFrame(reinterpret_cast<struct ImageMultiHeader*>(Gfx_ResourceBuffer), image_base);
+            frame = GetSpriteFrame(reinterpret_cast<struct ImageMultiHeader*>(Gfx_ResourceBuffer), image_index);
 
             if (ResourceManager_DisableEnhancedGraphics) {
                 scaling_factor /= 2;
@@ -3712,7 +3717,7 @@ void UnitInfo::RenderSprite(Point point, int32_t image_base, Rect* bounds) {
 
             if (Gfx_DecodeSpriteSetup(point, reinterpret_cast<uint8_t*>(frame), scaling_factor, bounds)) {
                 Gfx_SpriteRowAddresses = reinterpret_cast<uint32_t*>(&frame->rows);
-                Gfx_ColorIndices = color_cycling_lut;
+                Gfx_ColorIndices = color_table;
                 Gfx_UnitBrightnessBase = brightness;
 
                 if (zoom_level < 8) {

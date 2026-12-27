@@ -31,6 +31,7 @@
 
 #include "ai.hpp"
 #include "enums.hpp"
+#include "fogmemory.hpp"
 #include "game_manager.hpp"
 #include "menu.hpp"
 #include "message_manager.hpp"
@@ -196,6 +197,7 @@ static void Elimination_EliminateTeam(uint16_t team) {
     SDL_Log("Elimination: team %i eliminated.", team);
 
     Elimination_DestroyTeam(team);
+    FogMemory_ForgetOwner(team);
 
     if (UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER) {
         UnitsManager_TeamInfo[team].team_type = TEAM_TYPE_ELIMINATED;

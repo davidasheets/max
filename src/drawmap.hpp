@@ -23,7 +23,10 @@
 #define DRAWMAP_HPP
 
 #include "gnw.h"
+#include "point.hpp"
 #include "unitinfogroup.hpp"
+
+struct FogMark;
 
 class DrawMapBuffer {
     uint8_t** buffer;
@@ -51,6 +54,17 @@ void DrawMap_UpdateOffBuildingMarkers();
  * drawn again.
  */
 void DrawMap_UpdateStrategicView();
+
+/* The enemy buildings and mines that the player remembers (fogmemory.hpp) before the map is drawn, ahead of
+ * DrawMap_UpdateStrategicView(): the ones that came, went or aged are drawn again.
+ */
+void DrawMap_UpdateFogMarks();
+
+/* the remembered building or mine that is drawn on the square, nullptr for none; valid until the next update */
+[[nodiscard]] const FogMark* DrawMap_FindFogMark(Point square);
+
+/* the remembered ones in the zone of the group, below its units */
+void DrawMap_RenderFogMarks(UnitInfoGroup* group);
 
 /* The values that decide which units can be upgraded changed (research, upgrade purchase, unit upgrade), the markers
  * of upgradable buildings and units are drawn again.

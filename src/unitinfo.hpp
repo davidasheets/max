@@ -564,6 +564,9 @@ public:
     /* only the shadow of the unit picture, as RenderWithConnectors draws it */
     void RenderOwnShadow(Rect* bounds);
     void RenderWithConnectors(Rect* bounds);
+    /* a picture of the unit type in the colors of the team, for a unit that is not on the map (item 322) */
+    static void RenderPicture(ResourceID unit_type, uint16_t team, ColorIndex* color_table, uint8_t brightness,
+                              uint8_t scaler_adjust, Point point, int32_t image_index, Rect* bounds);
     void PositionInTape();
     void ReturnToConstructionSite(UnitInfo* building);
     void PlaceMine();

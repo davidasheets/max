@@ -27,6 +27,7 @@
 #include <iterator>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "access.hpp"
@@ -36,6 +37,7 @@
 #include "complex.hpp"
 #include "constructorblocks.hpp"
 #include "enemyrange.hpp"
+#include "fogmemory.hpp"
 #include "game_manager.hpp"
 #include "gfx.hpp"
 #include "hash.hpp"
@@ -2516,6 +2518,202 @@ static void DrawMap_RenderBuildCountdown(UnitInfoGroup* group, UnitInfo* unit, i
     }
 }
 
+/* The enemy buildings and mines that the player remembers (items 322 and 357, fogmemory.hpp), as they are drawn now. */
+struct DrawMap_FogPicture {
+    /* first, so that the mines are drawn first: they can lie below a connector */
+    bool is_building{true};
+    FogMark mark;
+    int32_t shade{0};
+
+    auto operator<=>(const DrawMap_FogPicture& other) const = default;
+};
+
+static std::vector<DrawMap_FogPicture> DrawMap_FogPictures;
+
+/* the picture of a building may stand out of its squares, in map pixels */
+static constexpr int32_t DrawMap_FogMargin{GFX_MAP_TILE_SIZE / 2};
+
+static bool DrawMap_IsFogConnector(const FogMark& mark) {
+    return ResourceManager_GetUnit(mark.unit_type).GetFlags() & CONNECTOR_UNIT;
+}
+
+static Rect DrawMap_GetFogBounds(const FogMark& mark) {
+    return {mark.grid_x * GFX_MAP_TILE_SIZE - DrawMap_FogMargin, mark.grid_y * GFX_MAP_TILE_SIZE - DrawMap_FogMargin,
+            (mark.grid_x + mark.size) * GFX_MAP_TILE_SIZE + DrawMap_FogMargin,
+            (mark.grid_y + mark.size) * GFX_MAP_TILE_SIZE + DrawMap_FogMargin};
+}
+
+void DrawMap_UpdateFogMarks() {
+    struct State {
+        uint32_t version{0};
+        int32_t team{-1};
+        int32_t turn{-1};
+        bool buildings{false};
+        bool mines{false};
+
+        bool operator==(const State& other) const = default;
+    };
+
+    static State last;
+
+    const auto settings = ResourceManager_GetSettings();
+    /* everything is on the map as it is when the player sees all of it */
+    const bool is_hidden =
+        GameManager_AllVisible || GameManager_MaxSpy || GameManager_GameState == GAME_STATE_7_SITE_SELECT;
+    const State state{FogMemory_GetVersion(), GameManager_PlayerTeam, GameManager_TurnCounter,
+                      !is_hidden && settings->GetNumericValue("fog_memory", 0) != 0,
+                      !is_hidden && settings->GetNumericValue("fog_memory_mines", 0) != 0};
+
+    if (state == last) {
+        return;
+    }
+
+    last = state;
+
+    std::vector<DrawMap_FogPicture> pictures;
+
+    if (state.buildings || state.mines) {
+        for (const FogMark& mark : FogMemory_Get(GameManager_PlayerTeam)) {
+            const bool is_mine = mark.IsMine();
+
+            if ((is_mine ? state.mines : state.buildings) && mark.grid_x + mark.size <= ResourceManager_MapSize.x &&
+                mark.grid_y + mark.size <= ResourceManager_MapSize.y) {
+                pictures.push_back(
+                    {!is_mine, mark, is_mine ? FogMemory_GetShade(mark.turn, GameManager_TurnCounter) : 0});
+            }
+        }
+
+        std::sort(pictures.begin(), pictures.end());
+    }
+
+    std::vector<DrawMap_FogPicture> changes;
+
+    std::set_symmetric_difference(DrawMap_FogPictures.begin(), DrawMap_FogPictures.end(), pictures.begin(),
+                                  pictures.end(), std::back_inserter(changes));
+
+    for (const DrawMap_FogPicture& picture : changes) {
+        Rect bounds = DrawMap_GetFogBounds(picture.mark);
+
+        GameManager_AddDrawBounds(&bounds);
+    }
+
+    if (!changes.empty()) {
+        GameManager_RenderMinimapDisplay = true;
+    }
+
+    DrawMap_FogPictures = std::move(pictures);
+}
+
+const FogMark* DrawMap_FindFogMark(Point square) {
+    const FogMark* result = nullptr;
+
+    /* the last one lies on top */
+    for (const DrawMap_FogPicture& picture : DrawMap_FogPictures) {
+        if (picture.mark.Covers(square)) {
+            result = &picture.mark;
+        }
+    }
+
+    return result;
+}
+
+/* The picture as it was last seen, darker and with every second pixel left out, so that nobody takes it for a building
+ * in sight. An old mine loses the color of its team, a very old one gets darker still.
+ */
+static void DrawMap_RenderFogMark(const DrawMap_FogPicture& picture, const Rect& zone) {
+    const FogMark& mark = picture.mark;
+    WindowInfo* const window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const Rect map_bounds = DrawMap_GetFogBounds(mark);
+    const auto get_pixel = [](int32_t position, int32_t offset) {
+        return (position * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor - offset;
+    };
+    Rect area;
+
+    area.ulx = std::max({get_pixel(map_bounds.ulx, Gfx_MapWindowUlx), zone.ulx, 0});
+    area.uly = std::max({get_pixel(map_bounds.uly, Gfx_MapWindowUly), zone.uly, 0});
+    area.lrx = std::min(
+        {get_pixel(map_bounds.lrx, Gfx_MapWindowUlx), zone.lrx, static_cast<int32_t>(WindowManager_MapWidth)});
+    area.lry = std::min(
+        {get_pixel(map_bounds.lry, Gfx_MapWindowUly), zone.lry, static_cast<int32_t>(WindowManager_MapHeight)});
+
+    if (area.ulx >= area.lrx || area.uly >= area.lry || !UnitsManager_TeamInfo[mark.team].team_units) {
+        return;
+    }
+
+    const int32_t width = area.lrx - area.ulx;
+    std::vector<uint8_t> before(static_cast<size_t>(width) * (area.lry - area.uly));
+
+    for (int32_t y = area.uly; y < area.lry; ++y) {
+        memcpy(&before[static_cast<size_t>(y - area.uly) * width], &window->buffer[y * window->width + area.ulx],
+               width);
+    }
+
+    ColorIndex* const colors = picture.shade > 0 ? ResourceManager_TeamGrayColorIndexTable
+                                                 : UnitsManager_TeamInfo[mark.team].team_units->color_index_table;
+    const Point center((mark.grid_x * 2 + mark.size) * GFX_MAP_TILE_SIZE / 2,
+                       (mark.grid_y * 2 + mark.size) * GFX_MAP_TILE_SIZE / 2);
+    const auto render = [&](Point point, int32_t image) {
+        /* a save of a game with other pictures must not read outside of them */
+        const auto* const sprite =
+            reinterpret_cast<ImageMultiHeader*>(ResourceManager_GetUnit(mark.unit_type).GetSpriteData());
+
+        if (sprite && image >= 0 && image < sprite->image_count) {
+            UnitInfo::RenderPicture(mark.unit_type, mark.team, colors, UINT8_MAX, 0, point, image, &area);
+        }
+    };
+
+    render(center, mark.image);
+
+    /* the pictures of the connectors as in UnitInfo::RenderWithConnectors() */
+    static constexpr std::pair<int32_t, int32_t> connector_images[] = {
+        {CONNECTOR_NORTH_LEFT, 0}, {CONNECTOR_NORTH_RIGHT, 4}, {CONNECTOR_SOUTH_LEFT, 2}, {CONNECTOR_SOUTH_RIGHT, 6},
+        {CONNECTOR_EAST_TOP, 1},   {CONNECTOR_EAST_BOTTOM, 5}, {CONNECTOR_WEST_TOP, 3},   {CONNECTOR_WEST_BOTTOM, 7}};
+
+    for (const auto& [connector, image] : connector_images) {
+        if (mark.connectors & connector) {
+            render(center, mark.connector_image + image);
+        }
+    }
+
+    if (mark.turret_image >= 0) {
+        render(Point(center.x + mark.turret_x, center.y + mark.turret_y), mark.turret_image);
+    }
+
+    for (int32_t y = area.uly; y < area.lry; ++y) {
+        uint8_t* const line = &window->buffer[y * window->width];
+        const uint8_t* const saved = &before[static_cast<size_t>(y - area.uly) * width];
+
+        for (int32_t x = area.ulx; x < area.lrx; ++x) {
+            if (saved[x - area.ulx] == line[x]) {
+                continue;
+            }
+
+            /* by the place on the map, so that zones drawn at different times fit together */
+            if ((x + Gfx_MapWindowUlx + y + Gfx_MapWindowUly) & 1) {
+                line[x] = saved[x - area.ulx];
+
+            } else {
+                line[x] = ResourceManager_DarkeningColorIndexTable[line[x]];
+
+                if (picture.shade > 1) {
+                    line[x] = ResourceManager_DarkeningColorIndexTable[line[x]];
+                }
+            }
+        }
+    }
+}
+
+void DrawMap_RenderFogMarks(UnitInfoGroup* group) {
+    for (const DrawMap_FogPicture& picture : DrawMap_FogPictures) {
+        const bool is_mine = picture.mark.IsMine();
+
+        /* far out mines are not drawn at all and buildings are symbols, as those in sight */
+        if (is_mine ? Gfx_ZoomLevel >= 8 : !DrawMap_IsStrategicView) {
+            DrawMap_RenderFogMark(picture, *group->GetBounds2());
+        }
+    }
+}
+
 /* a unit, building or connector that the strategic view does not draw as a picture; roads, rubble, mines, shots and the
  * like stay as they are
  */
@@ -2525,14 +2723,18 @@ static bool DrawMap_IsStrategicUnit(const UnitInfo* unit) {
            (unit->flags & (STATIONARY | MOBILE_LAND_UNIT | MOBILE_SEA_UNIT | MOBILE_AIR_UNIT));
 }
 
+static StrategicKind DrawMap_GetStrategicBuildingKind(ResourceID unit_type, bool is_armed) {
+    return is_armed                                    ? STRATEGIC_KIND_TURRET
+           : UnitsManager_IsMiningStation(unit_type) ? STRATEGIC_KIND_MINE
+                                                       : STRATEGIC_KIND_BUILDING;
+}
+
 static StrategicKind DrawMap_GetStrategicKind(UnitInfo* unit) {
     const ResourceID unit_type = unit->GetUnitType();
     const bool is_armed = unit->GetBaseValues()->GetAttribute(ATTRIB_ATTACK) > 0;
 
     if (unit->flags & STATIONARY) {
-        return is_armed                                    ? STRATEGIC_KIND_TURRET
-               : UnitsManager_IsMiningStation(unit_type) ? STRATEGIC_KIND_MINE
-                                                           : STRATEGIC_KIND_BUILDING;
+        return DrawMap_GetStrategicBuildingKind(unit_type, is_armed);
     }
 
     if (unit->flags & MOBILE_AIR_UNIT) {
@@ -2571,6 +2773,17 @@ void DrawMap_UpdateStrategicView() {
                 }
             }
         }
+
+        for (const DrawMap_FogPicture& picture : DrawMap_FogPictures) {
+            const FogMark& mark = picture.mark;
+
+            if (!mark.IsMine() && !DrawMap_IsFogConnector(mark)) {
+                units.push_back({DrawMap_GetStrategicBuildingKind(mark.unit_type, mark.attack > 0), mark.team,
+                                 mark.grid_x * GFX_MAP_TILE_SIZE + mark.size * GFX_MAP_TILE_SIZE / 2,
+                                 mark.grid_y * GFX_MAP_TILE_SIZE + mark.size * GFX_MAP_TILE_SIZE / 2, mark.size, 1,
+                                 true});
+            }
+        }
     }
 
     std::vector<StrategicSymbol> symbols = StrategicView_GetSymbols(std::move(units), tile_size);
@@ -2606,8 +2819,10 @@ static void DrawMap_RenderStrategicSymbols(UnitInfoGroup* group) {
         const int32_t x = (symbol.x * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor - Gfx_MapWindowUlx;
         const int32_t y = (symbol.y * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor - Gfx_MapWindowUly;
 
+        const ColorIndex color = ResourceManager_GetTeamDisplayColor(symbol.team);
+
         StrategicView_Draw(symbol, tile_size, window->buffer, window->width, clip, x, y,
-                           ResourceManager_GetTeamDisplayColor(symbol.team), COLOR_BLACK);
+                           symbol.is_memory ? ResourceManager_DarkeningColorIndexTable[color] : color, COLOR_BLACK);
     }
 }
 
@@ -2773,7 +2988,22 @@ void DrawMap_RenderMiniMapUnitList(SmartList<UnitInfo>* units) {
     }
 }
 
+/* a remembered building is one dark dot, below the units */
+static void DrawMap_RenderMiniMapFogMarks() {
+    for (const DrawMap_FogPicture& picture : DrawMap_FogPictures) {
+        const FogMark& mark = picture.mark;
+
+        if (!DrawMap_IsFogConnector(mark) &&
+            (!GameManager_DisplayButtonMinimapTnt ||
+             (ResourceManager_GetUnit(mark.unit_type).GetFlags() & (HAS_FIRING_SPRITE | FIRES_MISSILES)))) {
+            ResourceManager_MinimapUnits[mark.grid_y * ResourceManager_MapSize.x + mark.grid_x] =
+                ResourceManager_DarkeningColorIndexTable[ResourceManager_GetTeamDisplayColor(mark.team)];
+        }
+    }
+}
+
 void DrawMap_RenderMiniMap() {
+    DrawMap_RenderMiniMapFogMarks();
     DrawMap_RenderMiniMapUnitList(&UnitsManager_StationaryUnits);
     DrawMap_RenderMiniMapUnitList(&UnitsManager_MobileLandSeaUnits);
     DrawMap_RenderMiniMapUnitList(&UnitsManager_MobileAirUnits);

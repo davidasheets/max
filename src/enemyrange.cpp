@@ -61,13 +61,7 @@ bool EnemyRange_IsCandidate(UnitInfo* unit) {
 }
 
 bool EnemyRange_CanFireAtSquare(UnitInfo* enemy, UnitInfo* unit, Point square) {
-    const bool is_valid_target = ((enemy->flags & MOBILE_AIR_UNIT) && !(enemy->flags & HOVERING))
-                                     /* aircraft in flight, as AccessMap::ProcessDangers sees them */
-                                     ? Access_IsValidAttackTargetType(enemy->GetUnitType(), unit->GetUnitType())
-                                     : Access_IsValidAttackTarget(enemy, unit, square);
-
-    return is_valid_target &&
-           Access_IsWithinAttackRange(enemy, square.x, square.y, enemy->GetBaseValues()->GetAttribute(ATTRIB_RANGE));
+    return EnemyRange_CanFireAtSquare(enemy, unit, unit->flags, square);
 }
 
 bool EnemyRange_CanFireAtChecked(UnitInfo* enemy, UnitInfo* unit) {
@@ -163,6 +157,24 @@ void EnemyRange_Refresh(uint16_t team) {
 }
 
 }  // namespace
+
+bool EnemyRange_CanFireAtSquare(UnitInfo* enemy, UnitInfo* unit, uint32_t unit_flags, Point square) {
+    ResourceID unit_type = unit->GetUnitType();
+
+    /* a builder at work */
+    if ((unit_type == LRGTAPE || unit_type == SMLTAPE) && unit->GetParent()) {
+        unit_type = unit->GetParent()->GetUnitType();
+    }
+
+    const bool is_valid_target =
+        ((enemy->flags & MOBILE_AIR_UNIT) && !(enemy->flags & HOVERING))
+            /* aircraft in flight, as AccessMap::ProcessDangers sees them */
+            ? Access_IsValidAttackTargetType(enemy->GetUnitType(), unit->GetUnitType())
+            : Access_IsValidAttackTarget(enemy->GetUnitType(), enemy->flags, unit_type, unit_flags, square);
+
+    return is_valid_target &&
+           Access_IsWithinAttackRange(enemy, square.x, square.y, enemy->GetBaseValues()->GetAttribute(ATTRIB_RANGE));
+}
 
 bool EnemyRange_IsKnownArmedEnemy(UnitInfo* enemy, uint16_t team) { return EnemyRange_IsActiveEnemy(enemy, team); }
 

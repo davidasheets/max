@@ -43,6 +43,11 @@ class UnitInfo;
 /* \p enemy can fire at \p unit where it stands now */
 [[nodiscard]] bool EnemyRange_CanFireAt(UnitInfo* enemy, UnitInfo* unit);
 
+/* The weapon of \p enemy can hit \p unit on the square \p square and reaches it from where the enemy stands;
+ * \p unit_flags are the flags of the unit there (HOVERING for an aircraft in the air).
+ */
+[[nodiscard]] bool EnemyRange_CanFireAtSquare(UnitInfo* enemy, UnitInfo* unit, uint32_t unit_flags, Point square);
+
 /* a known enemy can fire at the unit; the answers are cached for a quarter of a second, until the turn changes or
  * another unit is selected
  */

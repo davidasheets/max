@@ -60,6 +60,8 @@ struct StrategicSymbol {
     int32_t squares{1};
     /* the units that the symbol stands for */
     int32_t count{1};
+    /* a building that the player remembers but does not see (item 322) */
+    bool is_memory{false};
 
     auto operator<=>(const StrategicSymbol& other) const = default;
 };

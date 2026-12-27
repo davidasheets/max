@@ -272,8 +272,6 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
   a ring, in the colour of the cargo (material tan, fuel green, gold yellow), where squares are at least 32 pixels wide.
 
 ### Status marks
-- **Mark range of selected, Mark all in range, Mark hidden in range** [colour] (#55, #56): a blinking target mark on
-  your units in range of the selected enemy, of any visible enemy, or of enemies that cannot see them.
 - **Auto badge** [colour] (#60).
 - **Sentry badge** [colour] (#260): U, B or S on your units and turrets on sentry for units, buildings or both. On by
   default, green.
@@ -286,8 +284,19 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
   series still have to build are drawn as dashed yellow frames, so that you do not overlap them. When you select a
   builder that works on a series (a Path or Square line, a constructor series, a building set), what it still has to
   build is drawn in dashed green frames, at any time (#245).
+### Enemies
+- **Mark range of selected, Mark all in range, Mark hidden in range** [colour] (#55, #56): a blinking target mark on
+  your units in range of the selected enemy, of any visible enemy, or of enemies that cannot see them.
 - **Under attack marks** [colour] (#114): blinking marks on the minimap where your units were hit (a cross), destroyed
   (an X) and where the attacker was when visible (a square), for the last two turns of the team, drawn over the fog.
+- **Remember buildings** (#322, off by default): an enemy building that goes out of sight stays on the map, dimmed,
+  with the turn it was last seen in the name line, until its place is seen again. Also on the minimap and in the
+  strategic view. A copy is kept per team and saved (`fog_memory`, `src/fogmemory.cpp`).
+- **Remember mines** (#357, off by default): the same for detected mines, grayer after 10 and 25 turns
+  (`fog_memory_mines`).
+- **Danger at the stop** (#323, off by default): with the mouse on a square, the damage that visible enemies and
+  remembered turrets can do to the selected unit where its move ends this turn, as a text next to the cursor
+  (`stop_danger`, `src/stopdanger.cpp`).
 
 ### Storage marks
 - **Lost production X** (#48): X marks on mines whose complex loses that cargo this turn.
@@ -436,7 +445,8 @@ All keys are on the Keys dialog:
 - **Colour buttons (#65, #80):** a colour button on every row with a colour opens a 32-colour grid to the right of the
   button. Colours follow Cancel and Done.
   - The ResetClr button (#81) puts back only the colours; Defaults puts back only the values.
-- **Displays:** pages Map markers, Status marks, Storage marks, Panels and reports, and Warnings.
+- **Displays:** pages Map markers, Status marks, Enemies, Storage marks, Panels and reports, Messages and hints, and
+  Warnings.
 - **Controls:** pages Unit actions, Builders, Panel buttons and Moves (Fast computer turns and Slow AI in your view #139, queued moves
   and the five auto unit move times).
 - **Rows for preferences:** Coordinated surveyors (Rules, Automation), Autosave backups (Rules, Safety, 1 to 50) and

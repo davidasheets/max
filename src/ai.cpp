@@ -55,6 +55,7 @@
 #include "economyreport.hpp"
 #include "elimination.hpp"
 #include "factoryrally.hpp"
+#include "fogmemory.hpp"
 #include "fillarrival.hpp"
 #include "gamerecord.hpp"
 #include "game_manager.hpp"
@@ -580,6 +581,7 @@ void Ai_Init() {
     Follow_Clear();
     ControlGroups_Clear();
     FactoryRally_Clear();
+    FogMemory_Clear();
     SentryFire_Clear();
     BehaviorDefaults_Init();
     IgnoredUnits_Clear();

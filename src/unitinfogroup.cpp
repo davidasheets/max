@@ -295,6 +295,9 @@ void UnitInfoGroup::ProcessDirtyZone(Rect* bounds) {
     bounds2.lrx = ((((bounds1.lrx - 1) << 16) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx) + 1;
     bounds2.lry = ((((bounds1.lry - 1) << 16) / Gfx_MapScalingFactor) - Gfx_MapWindowUly) + 1;
 
+    /* below everything that the player sees now */
+    DrawMap_RenderFogMarks(this);
+
     if (Populate()) {
         RenderGroups();
 

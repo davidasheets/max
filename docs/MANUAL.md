@@ -14,7 +14,7 @@ from [More Preferences](#more-preferences).
 - **[Building and supply](#building-and-supply)**: [Build orders while the builder moves](#build-orders-while-the-builder-moves), [Repeat the last build](#repeat-the-last-build), [Clone a building](#clone-a-building), [Build hotkeys](#build-hotkeys), [Default build speed](#default-build-speed), [Price of speed](#price-of-speed), [Exact cost transfer](#exact-cost-transfer), [Square build for engineers](#square-build-for-engineers), [Chained Path builds](#chained-path-builds), [Constructor series](#constructor-series), [Cont: more lines for a builder at work](#cont-more-lines-for-a-builder-at-work), [Units in the way of lines](#units-in-the-way-of-lines), [Lines over existing roads and shores](#lines-over-existing-roads-and-shores), [Other builders' lines](#other-builders-lines), [Building sets](#building-sets), [Road/Bridge](#roadbridge), [Constructor roads, platforms and bridges](#constructor-roads-platforms-and-bridges), [Small mining station](#small-mining-station), [Fill and Empty](#fill-and-empty), [Fill on arrival](#fill-on-arrival), [Auto transfer](#auto-transfer), [Material for builders at work](#material-for-builders-at-work), [Transfer from connectors, upgrade costs and Max Material](#transfer-from-connectors-upgrade-costs-and-max-material), [Factory rally points](#factory-rally-points)
 - **[Units that work by themselves](#units-that-work-by-themselves)**: [Auto bulldozers](#auto-bulldozers), [Auto repair units](#auto-repair-units), [Auto supply trucks](#auto-supply-trucks), [Auto scouts](#auto-scouts), [Surveyor coverage](#surveyor-coverage), [Auto unit areas](#auto-unit-areas), [What an automatic unit does](#what-an-automatic-unit-does), [Auto units move at the start or the end of the turn](#auto-units-move-at-the-start-or-the-end-of-the-turn), [Auto units and enemy fire](#auto-units-and-enemy-fire)
 - **[Commanding units](#commanding-units)**: [Behavior panel](#behavior-panel), [Control groups](#control-groups), [Cursor reasons](#cursor-reasons), [Units under an aircraft](#units-under-an-aircraft), [Unit cycle buttons](#unit-cycle-buttons), [Follow](#follow), [Shift waypoints](#shift-waypoints), [Queued moves](#queued-moves), [Move units button](#move-units-button), [Turrets back on sentry](#turrets-back-on-sentry), [Stop button for turrets](#stop-button-for-turrets), [Sentry fire at buildings](#sentry-fire-at-buildings), [Fast computer turns](#fast-computer-turns)
-- **[Map markers and displays](#map-markers-and-displays)**: [Displays dialog](#displays-dialog), [Range circles for all units](#range-circles-for-all-units), [Mark buildings that are off and debris](#mark-buildings-that-are-off-and-debris), [Mark upgradable buildings and units, and idle builders](#mark-upgradable-buildings-and-units-and-idle-builders), [Units in enemy range blink](#units-in-enemy-range-blink), [Under attack marks](#under-attack-marks), [Wasted production markers](#wasted-production-markers), [Storage bars](#storage-bars), [Auto badge](#auto-badge), [Sentry badge](#sentry-badge), [Build countdown](#build-countdown), [Grid line emphasis](#grid-line-emphasis), [Overlay colors](#overlay-colors), [Clear survey numbers](#clear-survey-numbers), [Survey toggle key](#survey-toggle-key), [Remember display buttons](#remember-display-buttons)
+- **[Map markers and displays](#map-markers-and-displays)**: [Displays dialog](#displays-dialog), [Range circles for all units](#range-circles-for-all-units), [Mark buildings that are off and debris](#mark-buildings-that-are-off-and-debris), [Mark upgradable buildings and units, and idle builders](#mark-upgradable-buildings-and-units-and-idle-builders), [Units in enemy range blink](#units-in-enemy-range-blink), [Remembered enemy buildings and mines](#remembered-enemy-buildings-and-mines), [Danger at the stop](#danger-at-the-stop), [Under attack marks](#under-attack-marks), [Wasted production markers](#wasted-production-markers), [Storage bars](#storage-bars), [Auto badge](#auto-badge), [Sentry badge](#sentry-badge), [Build countdown](#build-countdown), [Grid line emphasis](#grid-line-emphasis), [Overlay colors](#overlay-colors), [Clear survey numbers](#clear-survey-numbers), [Survey toggle key](#survey-toggle-key), [Remember display buttons](#remember-display-buttons)
 - **[Reports and warnings](#reports-and-warnings)**: [Turn overview](#turn-overview), [Economy report](#economy-report), [Idle cost](#idle-cost), [Message turns](#message-turns), [Message log filter](#message-log-filter), [Lead change messages](#lead-change-messages), [Warnings](#warnings), [End turn checklist](#end-turn-checklist), [Research details](#research-details), [Default research topic](#default-research-topic), [Points and Turns buttons](#points-and-turns-buttons)
 - **[Settings and keys](#settings-and-keys)**: [More Preferences](#more-preferences), [Controls dialog](#controls-dialog), [Keys dialog](#keys-dialog), [Key list](#key-list), [Mouse wheel in menus](#mouse-wheel-in-menus), [Drag the map with the middle button](#drag-the-map-with-the-middle-button)
 - **[Computer players](#computer-players)**: [How computer players use the land and their gold](#how-computer-players-use-the-land-and-their-gold), [AI screen](#ai-screen), [AI economy](#ai-economy), [AI research](#ai-research), [AI settings for each computer player](#ai-settings-for-each-computer-player), [Level of each computer player (per-team AI difficulty)](#level-of-each-computer-player-per-team-ai-difficulty), [AI strategies in a running game](#ai-strategies-in-a-running-game)
@@ -1272,7 +1272,7 @@ little narrower.
 
 ### Displays dialog
 
-The Displays... button opens the displays, on six pages. Each row with a color has the color button described under
+The Displays... button opens the displays, on seven pages. Each row with a color has the color button described under
 More Preferences;
 the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `settings.json` (see Overlay colors).
 
@@ -1293,9 +1293,6 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Map markers | Build countdown | `build_countdown` (1) | the turns a building under construction still needs, in the lower right of its site, see Build countdown |
 | Map markers | Strategic view | `strategic_view` (1) | zoomed far out, units are symbols instead of tiny pictures, see Strategic view |
 | Status marks | Ranges on grid lines | `range_grid_lines` (0) | weapon and scan ranges as outlines along the grid lines instead of circles, see Range circles for all units |
-| Status marks | Mark range of selected [color] | `mark_in_selected_enemy_range` (1) | your units that the selected enemy unit can fire at get a blinking target mark, see Units in enemy range blink |
-| Status marks | Mark all in range [color] | `mark_in_enemy_range` (0) | your units that any enemy you can see can fire at get the mark (the color of the row above) |
-| Status marks | Mark hidden in range [color] | `mark_hidden_in_enemy_range` (0) | your units in range of an enemy that has not spotted them get the mark in its own color |
 | Status marks | Auto badge [color] | `auto_badge` (1) | a small A on your units that are on auto, see Auto badge |
 | Status marks | Sentry badge [color] | `sentry_badge` (1) | a small U, B or S on your units and turrets on sentry, see Sentry badge |
 | Status marks | Ignored badge [color] | `ignored_badge` (1) | a small i on units and buildings you marked as ignored, see Unit cycle buttons |
@@ -1303,7 +1300,13 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Status marks | Follow line [color] | `follow_line` (1) | the thin line from the selected follower to the unit it follows, yellow unless another color is picked (`color_follow_line`), see Follow (not in network games) |
 | Status marks | Rally point line [color] | `rally_line` (1) | the thin line and the small square that show the rally point of the selected factory, green unless another color is picked (`color_rally_point`), see Factory rally points |
 | Status marks | Other builders' lines | `show_other_build_lines` (1) | the dashed frames of what your other builders still have to build, shown while you pick a line or a square for an engineer or the sites of a constructor series, see Other builders' lines |
-| Status marks | Under attack marks [color] | `minimap_attack_markers` (1) | blinking marks on the minimap where your units were hit, red unless another color is picked (`color_attack_markers`), see Under attack marks |
+| Enemies | Mark range of selected [color] | `mark_in_selected_enemy_range` (1) | your units that the selected enemy unit can fire at get a blinking target mark, see Units in enemy range blink |
+| Enemies | Mark all in range [color] | `mark_in_enemy_range` (0) | your units that any enemy you can see can fire at get the mark (the color of the row above) |
+| Enemies | Mark hidden in range [color] | `mark_hidden_in_enemy_range` (0) | your units in range of an enemy that has not spotted them get the mark in its own color |
+| Enemies | Under attack marks [color] | `minimap_attack_markers` (1) | blinking marks on the minimap where your units were hit, red unless another color is picked (`color_attack_markers`), see Under attack marks |
+| Enemies | Remember buildings | `fog_memory` (0) | enemy buildings that go out of your sight stay on the map, dimmed, see Remembered enemy buildings and mines |
+| Enemies | Remember mines | `fog_memory_mines` (0) | the same for enemy mines that you detected |
+| Enemies | Danger at the stop | `stop_danger` (0) | how much damage known enemies can do to the selected unit where its move ends this turn, see Danger at the stop |
 | Storage marks | Lost production X | `mark_lost_production` (1) | an X per cargo that a mining station loses, see Wasted production markers |
 | Storage marks | Full storage badge | `mark_full_storage` (1) | a FULL badge on storage buildings of a complex with a full store |
 | Storage marks | Storage bars: buildings [color] | `storage_bar_buildings` (0) | a bar along the left edge of storages and mining stations, see Storage bars (the color button is dimmed while Bars in cargo colors is on) |
@@ -1408,8 +1411,8 @@ on auto survey, in purple.
 
 ### Units in enemy range blink
 
-Three rows of the Displays dialog (Status marks) put a small blinking target mark (a red circle with a vertical and a horizontal
-line through it, black outline) in the upper left corner of your units while an enemy can fire at them, like the
+Three rows of the Displays dialog (Enemies) put a small blinking target mark (a red circle with a vertical and a
+horizontal line through it, black outline) in the upper left corner of your units while an enemy can fire at them, like the
 upgrade arrow in the upper right corner; it blinks twice as fast as the other markers. It is left out when zoomed out
 too far for it to be recognized.
 Mark range of selected (`mark_in_selected_enemy_range`, on by default) marks the units of the player that the enemy
@@ -1424,9 +1427,48 @@ infiltrator) that was not detected, or a unit within the range of an enemy but b
 cannot fire at them until it spots them. These marks have their own color, set by the color button of its row
 (Hidden In Range, `color_hidden_in_range`, light blue by default), which wins over the color of the other two marks.
 
+### Remembered enemy buildings and mines
+
+With Remember buildings (`fog_memory`, Displays, Enemies, off by default; #322) an enemy building that goes out of your
+sight stays on the map, dimmed, in the color of its team. With the mouse on it the name line tells when you last saw it:
+"Gun Turret, seen turn 42". On the minimap it is one dark dot, in the strategic view its symbol in a dark color. With
+the Range button on, the mouse on a remembered turret draws the range it had when you saw it.
+
+It is what you saw, not what is there now: a building that was destroyed, moved or upgraded out of your sight stays as
+it was until you see one of its squares again. Then the map shows what is really there. Vehicles, roads, slabs and
+building sites are not remembered, and a remembered building cannot be selected or fired at.
+
+Remember mines (`fog_memory_mines`, Displays, Enemies, off by default; #357) does the same for enemy mines that you
+detected; they get grayer after 10 turns and once more after 25. Your units drive around a mine that you detected once
+with the switch off as well.
+
+Every player at this computer has a list of their own, kept in the save file. The lists are also kept while the switches
+are off, so switching on in the middle of a game shows everything since the game was started or, for a game saved with
+an older version, since it was loaded. Nothing is drawn while the whole map is visible.
+
+### Danger at the stop
+
+With Danger at the stop (`stop_danger`, Displays, Enemies, off by default; #323) select a unit and rest the mouse on a
+square it can go to. When enemies you know of can fire at it there, a text next to the cursor tells how much damage they
+can do:
+
+- "Known fire: up to -14 of 24 hits": the unit gets there this turn and may lose 14 of its 24 hits.
+- "Known fire: up to -30, may be destroyed".
+- "Stops at [41,65]: up to -14 of 24 hits": it needs more turns; the text is about the square where it stops this turn,
+  which gets a yellow frame.
+
+No text means that no enemy you know of reaches the square. Only the stop counts, because units that pass an enemy are
+not fired at on the way. Counted are the enemies you can see, with the shots they have left, and the turrets you saw
+before (also with Remember buildings off), with all shots of a turn.
+
+It cannot tell more than you know: enemies you cannot see are not in it, and neither is what the enemy does in its own
+turn, when it can move closer and fires with new shots. An enemy that comes into sight on the way can stop the unit
+earlier. An enemy may also be out of ammunition, so the number is the worst case. With several units selected it is
+about the one you clicked. There is no text for an infiltrator, or a unit under water, that no enemy has detected.
+
 ### Under attack marks
 
-With Under attack marks on in the Displays dialog (`minimap_attack_markers`, on by default, Status marks) the minimap shows where your units were hit by an enemy: a cross on the square of a unit that was hit, an X on the last square of a unit that was destroyed and a hollow square on the square of the attacker when you could see it. The marks are red (or the color of the color button of the row, `color_attack_markers`), blink like the other blinking marks of the map and are drawn over the fog of war; they are 3 squares wide on the minimap, and a click on the minimap centers the map there as always. A team keeps the points of the turn before its current turn and of the current turn (that is, everything since the start of its last turn, what the enemies did while you waited in a turn based game too); at the start of its turn the older ones go. At most 32 points are kept for a team, points of the same kind within 3 squares of each other are one point (the newest), and the oldest point goes first when there are more. Every human player sees only the marks of his own team (hot seat), the marks are not saved (a loaded game starts without them) and nothing is sent in network games.
+With Under attack marks on in the Displays dialog (`minimap_attack_markers`, on by default, Enemies) the minimap shows where your units were hit by an enemy: a cross on the square of a unit that was hit, an X on the last square of a unit that was destroyed and a hollow square on the square of the attacker when you could see it. The marks are red (or the color of the color button of the row, `color_attack_markers`), blink like the other blinking marks of the map and are drawn over the fog of war; they are 3 squares wide on the minimap, and a click on the minimap centers the map there as always. A team keeps the points of the turn before its current turn and of the current turn (that is, everything since the start of its last turn, what the enemies did while you waited in a turn based game too); at the start of its turn the older ones go. At most 32 points are kept for a team, points of the same kind within 3 squares of each other are one point (the newest), and the oldest point goes first when there are more. Every human player sees only the marks of his own team (hot seat), the marks are not saved (a loaded game starts without them) and nothing is sent in network games.
 
 ### Wasted production markers
 

@@ -95,6 +95,10 @@ An Auto button in the unit's menu (rules on the Rules dialog, Automation and Aut
 - **Colours:** every mark and circle has a colour button.
 - **Ranges on grid lines:** weapon and scan ranges can follow the grid lines instead of a circle, so you see exactly which
   squares are in range (Displays, Status marks; off by default).
+- **Remember enemy buildings and mines:** what you saw stays on the map, dimmed, when it goes out of sight, with the turn
+  you last saw it (Displays, Enemies; off by default).
+- **Danger at the stop:** rest the mouse on a square to see how much damage the enemies you know of can do to the selected
+  unit where it stops this turn (Displays, Enemies; off by default).
 - **Strategic view:** zoomed far out, units are clear symbols in their team's color instead of tiny pictures (square =
   building, cross = turret, diamond = armed, ring = builder, arrow = aircraft), and farther out a number counts units
   close together.
