@@ -198,8 +198,8 @@ enum AutoplaySwitch : int32_t {
      * (builderjobs.hpp), 3 = both rules, 0 = as before (default)
      */
     AUTOPLAY_SWITCH_BUILDER_JOBS,
-    /* item 372: material and gold are not lost for want of room, a sum of AiStoresRule (aistores.hpp), 7 = all rules,
-     * 0 = as before (default)
+    /* item 372: material and gold are not lost for want of room, a sum of AiStoresRule (aistores.hpp), 7 = all rules
+     * (default), 0 = none
      */
     AUTOPLAY_SWITCH_FULL_STORES,
     AUTOPLAY_SWITCH_COUNT

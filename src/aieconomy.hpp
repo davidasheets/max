@@ -258,6 +258,11 @@ void AiEconomy_InitDefaults();
  */
 [[nodiscard]] int32_t AiEconomy_GetSurplusTurns(int32_t team);
 
+/* item 372: the rules (AiStoresRule, aistores.hpp) that keep team \p team from losing material and gold for want of
+ * room: all of them; the test switch full_stores goes over it.
+ */
+[[nodiscard]] int32_t AiEconomy_GetStoreRules(int32_t team);
+
 /* The factories of the main type that Factory spare adds for the spare raw mining of \p team (0 when Off). */
 [[nodiscard]] int32_t AiEconomy_GetFactorySpareBonus(int32_t team);
 

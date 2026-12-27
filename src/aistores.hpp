@@ -30,7 +30,9 @@
  * are full and order stores in time. This file knows nothing of the game state.
  */
 
-/* what the test switch full_stores adds up */
+/* The rules, added up. Every computer player plays by all of them (test plan 45); the test switch full_stores goes over
+ * it.
+ */
 enum AiStoresRule : int32_t {
     /* everything is built at x2 while the stores for material are more than half full, at x4 above three quarters */
     AI_STORES_SPEND = 0x01,
@@ -39,7 +41,7 @@ enum AiStoresRule : int32_t {
     /* stores for the gold of the next turns, also while a refinery is on order, and gold refineries at x2 */
     AI_STORES_GOLD = 0x04,
 
-    /* as before */
+    /* the rules before AI version 66 */
     AI_STORES_NONE = 0x00,
     AI_STORES_ALL = 0x07,
 };

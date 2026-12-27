@@ -293,11 +293,16 @@ Decision ChooseMilitary(UnitInfo* builder, ResourceID unit_type, int32_t origina
     return {original_rate, "original rule"};
 }
 
-/* item 372 (test switch full_stores): stores as fast as the builder can, gold refineries at x2, and everything faster
+/* item 372 (AiEconomy_GetStoreRules()): stores as fast as the builder can, gold refineries at x2, and everything faster
  * while the stores for material are more than half or three quarters full
  */
 Decision ChooseForStores(UnitInfo* builder, ResourceID unit_type, Decision decision) {
-    const int32_t rules = Autoplay_GetSwitch(builder->team, AUTOPLAY_SWITCH_FULL_STORES, AI_STORES_NONE);
+    const int32_t rules = AiEconomy_GetStoreRules(builder->team);
+
+    // the choice x1 only means never faster
+    if (AiEconomy_GetBuildSpeedMode(builder->team) == AI_BUILD_SPEED_X1_ONLY) {
+        return decision;
+    }
 
     if (((rules & AI_STORES_MATERIAL) && unit_type == ADUMP) || ((rules & AI_STORES_GOLD) && unit_type == GOLDSM)) {
         decision = {std::max(decision.rate, GetMaxRate(builder, unit_type)), "store"};

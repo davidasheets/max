@@ -569,6 +569,13 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
 - **Computer players spend their gold sooner (`TaskManageBuildings::PlanRefineries`, `src/taskmanagebuildings.cpp`):**
   gold refineries, which turn mined gold into upgrades, waited behind all factories while more gold stores were built.
   From eight mines on, the refineries that the mined and stored gold can feed are as urgent as stores. (AI version 50)
+- **Nothing mined is lost in full stores (#372, `src/aistores.cpp`):** computer players lost about a tenth of the material
+  and half of the early gold they mined because no store had room for it. All of them now build at x2 while their
+  stores for material are more than half full and at x4 above three quarters, order stores for the material of the next
+  3 turns (first in line when the next turn has no room) and for the gold of the next 6 turns, also while a gold
+  refinery is on order, and build refineries at x2. With Build speed on x1 only they order the stores in time but
+  build nothing faster. Test plan 45 (1,024 games): Builder teams with all rules clearly stronger; for the other
+  strategies the faster building was clear, all rules together came out about the same. (AI version 66)
 - **Material that piles up (Builder strategy):** raw material that would pile up within 10 turns at full mining already asks
   for factories, constructors and engineers. The other strategies wait until it is stored. (AI version 52)
 - **Holding rich ground (#227, AI version 44, the check at the mine site since 46):** computer players score and proactively claim one rich land-reachable
@@ -1147,7 +1154,7 @@ Bugs reported as [issues of this repository](https://github.com/davidasheets/max
     `tools/aitest/specs/plan40`). `ai_repair`, `ai_transfer` and `ai_supply` say whether a team uses the rules Repair
     units upgrade, Auto transfer and Auto supply, over the page AI Rules (#366). `builder_jobs` lets constructors and
     engineers keep the job they are driving to more often (off, #369). `full_stores` spends material faster while the
-    stores fill up and orders stores for material and gold in time (off, #372). The metrics have the longest ranges on the ground and in the air
+    stores fill up and orders stores for material and gold in time (all rules on since AI version 66, #372). The metrics have the longest ranges on the ground and in the air
     (`range_siege`, `range_tower`, `range_bomber`, `range_aa_tower` ...) and the towers left behind (`towers_behind`).
   - 1 against 1 test games: `tools/aitest/make_duel.py` makes a save with two equal bases in opposite corners out of a
     normal save (game key `duel`, `src/autoplayduel.{hpp,cpp}`), test plan 25 (`tools/aitest/specs/plan25`, 280

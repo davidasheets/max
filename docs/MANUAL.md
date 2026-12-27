@@ -2112,6 +2112,11 @@ building or unit shows its speed (`at x4 rate`). By strategy gives:
 | Fortress | By surplus |
 | Random (not chosen yet) | Original |
 
+Whatever the choice, except with x1 only, computer players keep what they mine from getting lost in full stores (#372):
+they build stores for material and gold as fast as the builder can and gold refineries at x2, and everything at x2 while
+their stores for material are more than half full and at x4 above three quarters. They also order these stores in time,
+for the material of the next 3 turns and the gold of the next 6, with x1 only as well.
+
 A choice made in the dialog is kept when the strategy changes later. Presets do not change the build speed: applying
 one keeps the build speed of the team, and a team with the values of a preset and any build speed still shows that
 preset (so does choosing the Fortress strategy for a team).

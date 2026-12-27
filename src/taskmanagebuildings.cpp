@@ -5104,7 +5104,7 @@ void TaskManageBuildings::EndTurn() {
 
     const int32_t storage_limit = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_STORAGE_CAP, 500);
 
-    const int32_t store_rules = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_FULL_STORES, AI_STORES_NONE);
+    const int32_t store_rules = AiEconomy_GetStoreRules(m_team);
 
     if (store_rules & AI_STORES_MATERIAL) {
         if (raw_mining_max > 0) {

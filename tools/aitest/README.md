@@ -469,7 +469,7 @@ Each arm is the entry of one team:
   `builder_jobs` (item 369, `0` = off, the default) adds up rules that let constructors and engineers keep the job they
   are driving to: `1` a free builder takes it over only when that saves 6 squares or more (without it one square is enough),
   `2` a more urgent order for a building does not take a builder that drives to its site with the material on board.
-  `full_stores` (item 372, `0` = off, the default) adds up rules against material and gold lost for want of room: 1 =
+  `full_stores` (item 372, `7` = all, the default since AI version 66, `0` = off) adds up rules against material and gold lost for want of room: 1 =
   builds go at x2 while the stores for material are more than half full and at x4 above three quarters, 2 = stores for
   the material of the next 3 turns, first in line when the next turn has no room, 4 = stores for the gold of the next 6
   turns and gold refineries at x2.

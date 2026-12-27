@@ -122,6 +122,8 @@ In network games everyone plays by the host's rules.
 - Builder and Creeper answer enemies that outrange them: they buy and research range until their missile launchers and
   turrets reach farther than what they have seen. Builder also brings many more missile launchers against towers.
   Both put up their first turrets and a radar at once, so an early rush no longer finds them without cover.
+- Computer players no longer lose what they mine for want of room: they build stores in time and build faster while
+  the stores fill up.
 - **Favorite unit** (Rules, Favorite Units page, off by default): some computer players put most of their gold and
   research into one attack unit and build more of it: tank, missile launcher, assault gun, ground attack plane or scout.
   You choose how likely that is, how much of the gold it takes, which units can be picked,

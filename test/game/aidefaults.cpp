@@ -20,8 +20,11 @@
  */
 
 
+#include "aibuildspeed.hpp"
+#include "aieconomy.hpp"
 #include "aiplayer.hpp"
 #include "airangerace.hpp"
+#include "aistores.hpp"
 #include "gametest.hpp"
 
 /* What the strategies play by without test switches. A change of these values needs a new AI_VERSION. */
@@ -68,6 +71,40 @@ TEST_F(AiDefaultsTest, BuilderAndCreeperRaceForRange) {
         SetStrategy(strategy);
         EXPECT_EQ(AiPlayer_GetRangeRaceParts(PLAYER_TEAM_GREEN), is_racing ? AI_RANGE_RACE_DEFAULT : 0) << strategy;
     }
+}
+
+TEST_F(AiDefaultsTest, AllKeepWhatTheyMine) {
+    for (const int32_t strategy : {AI_STRATEGY_DEFENSIVE, AI_STRATEGY_AIR, AI_STRATEGY_VANGUARD, AI_STRATEGY_APEX,
+                                   AI_STRATEGY_SOVEREIGN, AI_STRATEGY_BUILDER, AI_STRATEGY_CREEPER}) {
+        SetStrategy(strategy);
+        EXPECT_EQ(AiEconomy_GetStoreRules(PLAYER_TEAM_GREEN), AI_STORES_ALL) << strategy;
+    }
+
+    EXPECT_EQ(AiEconomy_GetStoreRules(PLAYER_TEAM_ALIEN), AI_STORES_NONE);
+}
+
+class AiStoreSpeedTest : public RealUnitsTest {};
+
+/* a store goes as fast as the builder can, unless the team never builds faster than x1 */
+TEST_F(AiStoreSpeedTest, StoresGoFastUnlessX1Only) {
+    const auto constructor = AddReal(CONSTRCT, PLAYER_TEAM_GREEN, 1, 10, 10);
+    const AiEconomyTeamConfigs old_configs = AiEconomy_GetTeamConfigs();
+    AiEconomyTeamConfigs configs = old_configs;
+    AiEconomyConfig config = AiEconomy_GetConfig(PLAYER_TEAM_GREEN);
+
+    constructor->storage = 40;
+
+    config.values[AI_ECONOMY_BUILD_SPEED] = AI_BUILD_SPEED_ORIGINAL;
+    configs.teams[PLAYER_TEAM_GREEN] = config;
+    AiEconomy_SetTeamConfigs(configs);
+    EXPECT_GT(AiBuildSpeed_Choose(constructor.Get(), ADUMP, 1), 1);
+
+    config.values[AI_ECONOMY_BUILD_SPEED] = AI_BUILD_SPEED_X1_ONLY;
+    configs.teams[PLAYER_TEAM_GREEN] = config;
+    AiEconomy_SetTeamConfigs(configs);
+    EXPECT_EQ(AiBuildSpeed_Choose(constructor.Get(), ADUMP, 1), 1);
+
+    AiEconomy_SetTeamConfigs(old_configs);
 }
 
 }  // namespace

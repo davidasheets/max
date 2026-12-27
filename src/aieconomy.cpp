@@ -33,6 +33,7 @@
 #include "ai.hpp"
 #include "aicommander.hpp"
 #include "aiplayer.hpp"
+#include "aistores.hpp"
 #include "aiteams.hpp"
 #include "autoplay.hpp"
 #include "complex.hpp"
@@ -809,6 +810,14 @@ int32_t AiEconomy_GetSurplusTurns(int32_t team) {
 
     return Autoplay_GetSwitch(static_cast<uint16_t>(team), AUTOPLAY_SWITCH_SURPLUS_TURNS,
                               AiCommander_IsBuilderStrategy(AiPlayer_Teams[team].GetStrategy()) ? 10 : 0);
+}
+
+int32_t AiEconomy_GetStoreRules(int32_t team) {
+    if (team < PLAYER_TEAM_RED || team >= PLAYER_TEAM_ALIEN) {
+        return AI_STORES_NONE;
+    }
+
+    return Autoplay_GetSwitch(static_cast<uint16_t>(team), AUTOPLAY_SWITCH_FULL_STORES, AI_STORES_ALL);
 }
 
 int32_t AiEconomy_GetFactorySpareBonus(int32_t team) {
