@@ -678,7 +678,7 @@ int32_t OptionsMenu::ProcessKeyPress(int32_t key) {
                         text_edit->ProcessKeyPress(key);
                     }
 
-                } else {
+                } else if (IsControlKey(key)) {
                     key -= 1002;
 
                     if (key != control_id) {
@@ -768,11 +768,10 @@ int32_t OptionsMenu::ProcessKeyPress(int32_t key) {
                     } break;
 
                     default: {
-                        SDL_assert(key - 1002 >= 0 && static_cast<size_t>(key - 1002) <
-                                                          sizeof(options_menu_buttons) / sizeof(struct OptionsButton));
-
-                        options_menu_buttons[key - 1002].button->PlaySound();
-                        event_release = false;
+                        if (IsControlKey(key)) {
+                            options_menu_buttons[key - 1002].button->PlaySound();
+                            event_release = false;
+                        }
 
                     } break;
                 }
@@ -782,6 +781,10 @@ int32_t OptionsMenu::ProcessKeyPress(int32_t key) {
     }
 
     return true;
+}
+
+bool OptionsMenu::IsControlKey(int32_t key) const {
+    return key >= 1002 && key - 1002 < button_count && options_menu_buttons[key - 1002].button != nullptr;
 }
 
 void OptionsMenu::Run() {

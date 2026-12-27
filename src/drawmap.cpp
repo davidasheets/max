@@ -3171,6 +3171,9 @@ void DrawMap_RenderSurveyNumber(WindowInfo* window, int32_t grid_x, int32_t grid
     const double center_x = ((((grid_x * 64 + 32) << 16) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx);
     const double center_y = ((((grid_y * 64 + 32) << 16) / Gfx_MapScalingFactor) - Gfx_MapWindowUly);
 
+    /* the map is drawn behind open dialogs too, which go on with their own font */
+    const auto font_index = Text_GetFont();
+
     /* a large font, the biggest that fits the square, drawn twice as large on the big squares */
     Text_SetFont(Gfx_ZoomLevel >= 48 ? GNW_TEXT_FONT_1 : (Gfx_ZoomLevel >= 32 ? GNW_TEXT_FONT_5 : GNW_TEXT_FONT_2));
 
@@ -3213,6 +3216,7 @@ void DrawMap_RenderSurveyNumber(WindowInfo* window, int32_t grid_x, int32_t grid
     }
 
     DrawMap_RenderCenteredOutlinedText(window, text.c_str(), center_x, center_y, color, COLOR_BLACK, scale);
+    Text_SetFont(font_index);
 }
 
 void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed) {
@@ -3225,6 +3229,8 @@ void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed)
     const Rect* bounds = drawmap->GetBounds();
     uint8_t** buffer = drawmap->GetBuffer();
     const int32_t tile_size = (GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
+
+    const auto font_index = Text_GetFont();
 
     /* about the size of the numbers of the survey markers */
     Text_SetFont(Gfx_ZoomLevel >= 48 ? GNW_TEXT_FONT_1 : (Gfx_ZoomLevel >= 32 ? GNW_TEXT_FONT_5 : GNW_TEXT_FONT_2));
@@ -3313,6 +3319,8 @@ void DrawMap_RenderRubbleMaterial(DrawMapBuffer* drawmap, bool survey_displayed)
         DrawMap_RenderCenteredOutlinedText(window, text.c_str(), circle_ulx + diameter / 2.0,
                                            circle_uly + diameter / 2.0, text_color, outline_color);
     }
+
+    Text_SetFont(font_index);
 }
 
 void DrawMap_RedrawDirtyZones() {

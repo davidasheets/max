@@ -2124,6 +2124,11 @@ static void GameManager_RenderPathChain() {
     const bool auto_rb = AutoRoadBridge_IsActive(unit);
 
     for (const auto& [start, end] : lines) {
+        /* a line that is not along x or y would never come to its end */
+        if (start.x != end.x && start.y != end.y) {
+            continue;
+        }
+
         const int32_t dx = (end.x > start.x) - (end.x < start.x);
         const int32_t dy = (end.y > start.y) - (end.y < start.y);
         Point square = start;
@@ -6366,6 +6371,8 @@ void GameManager_MenuClickLockButton(bool rest_state) {
 
 void GameManager_MenuClickReportButton() {
     GameManager_MenuItems[MENU_GUI_ITEM_REPORTS_BUTTON].button->SetRestState(false);
+    /* another unit can be selected there */
+    GameManager_DeinitPopupButtons(false);
     GameManager_DisableMainMenu();
     ReportMenu_Menu();
     Text_SetFont(GNW_TEXT_FONT_5);
@@ -6449,6 +6456,11 @@ void GameManager_MenuClickPauseFlicButton() {
 }
 
 void GameManager_MenuClickFindButton() {
+    /* the key works while the landing site is chosen, the buttons are not there yet */
+    if (!GameManager_MenuItems[MENU_GUI_ITEM_CENTER_BUTTON].button) {
+        return;
+    }
+
     GameManager_MenuItems[MENU_GUI_ITEM_CENTER_BUTTON].button->SetRestState(false);
 
     if (GameManager_SelectedUnit != nullptr) {
@@ -6574,6 +6586,11 @@ void GameManager_MenuClickFileButton(bool is_saving_allowed) {
 }
 
 void GameManager_MenuClickGridButton(bool rest_state) {
+    /* the key works while the landing site is chosen, the buttons are not there yet */
+    if (!GameManager_MenuItems[MENU_GUI_ITEM_GRID_BUTTON].button) {
+        return;
+    }
+
     GameManager_DisplayButtonGrid = rest_state;
     GameManager_MenuItems[MENU_GUI_ITEM_GRID_BUTTON].disabled = rest_state;
     GameManager_MenuItems[MENU_GUI_ITEM_GRID_BUTTON].button->SetRestState(rest_state);
@@ -9060,9 +9077,12 @@ void GameManager_DisableMainMenu() {
         Gamemanager_FlicButton->Disable();
 
         for (uint32_t i = 0; i < sizeof(GameManager_MenuItems) / sizeof(struct MenuGuiItem); ++i) {
-            /* the Watch and Fast buttons work during the computer turns too (items 200 and 201) */
-            if (GameManager_MenuItems[i].button && i != MENU_GUI_ITEM_WATCH_AI_BUTTON &&
-                i != MENU_GUI_ITEM_FAST_AI_BUTTON) {
+            /* the Watch and Fast buttons work during the computer turns too (items 200 and 201): they stay on when the
+             * timer ends the player's turn, but not below a dialog, which would get their keys
+             */
+            if (GameManager_MenuItems[i].button &&
+                (!GameManager_RequestMenuExit ||
+                 (i != MENU_GUI_ITEM_WATCH_AI_BUTTON && i != MENU_GUI_ITEM_FAST_AI_BUTTON))) {
                 GameManager_MenuItems[i].button->Disable();
             }
         }
@@ -11782,6 +11802,8 @@ void GameManager_MenuUnitSelect(UnitInfo* unit) {
 
     if (GameManager_DisplayControlsInitialized) {
         if (GameManager_SelectedUnit != nullptr && GameManager_SelectedUnit != unit) {
+            /* the keys of an open popup menu act on the selected unit */
+            GameManager_DeinitPopupButtons(false);
             GameManager_MarkRangeIndicatorsDirty(&*GameManager_SelectedUnit);
             GameManager_SelectedUnit->RefreshScreen();
             ResourceManager_GetSoundManager().PlaySfx(&*GameManager_SelectedUnit, Unit::SFX_TYPE_INVALID);

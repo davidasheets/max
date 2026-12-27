@@ -59,6 +59,8 @@ cmake/version.cmake
 .vscode/**
 # Plans, notes and test runs, kept only on the PC
 /docs-local/
+# The maps of the original game for the tests, never to be published
+/test/original-maps/
 tools/aitest/results/
 tools/aitest/experiments/
 tools/aitest/duels.json

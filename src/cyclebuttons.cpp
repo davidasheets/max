@@ -262,7 +262,8 @@ bool CycleButtons_IsInCategory(UnitInfo* unit, int32_t category, uint16_t team) 
         }
 
         case CYCLE_CATEGORY_MOVES_LEFT: {
-            return (unit->flags & (MOBILE_LAND_UNIT | MOBILE_SEA_UNIT | MOBILE_AIR_UNIT)) &&
+            /* the Next button also stops at units that wait for orders without any moves */
+            return (unit->flags & (MOBILE_LAND_UNIT | MOBILE_SEA_UNIT | MOBILE_AIR_UNIT)) && unit->speed > 0 &&
                    Access_IsValidNextUnit(unit);
         }
 

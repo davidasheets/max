@@ -136,6 +136,8 @@ class OptionsMenu : public Window {
     void UpdateSlider(int32_t id);
     void SetVolume(int32_t id, int32_t audio_type, int32_t value);
     void OpenMorePreferences();
+    /* the key belongs to a control this variant offers: buttons of the game screen reach the menu too */
+    [[nodiscard]] bool IsControlKey(int32_t key) const;
     int32_t ProcessTextEditKeyPress(int32_t key);
     int32_t ProcessKeyPress(int32_t key);
 

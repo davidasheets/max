@@ -90,27 +90,6 @@ Point SeriesCont_GetLineEnd(Point origin, int32_t grid_x, int32_t grid_y) {
     return Point(origin.x, grid_y);
 }
 
-/* the squares of an engineer line from the square after \p origin to \p end */
-std::vector<Point> SeriesCont_GetLineSquares(Point origin, Point end) {
-    std::vector<Point> squares;
-
-    if (end == origin) {
-        return squares;
-    }
-
-    const int32_t dx = (end.x > origin.x) - (end.x < origin.x);
-    const int32_t dy = (end.y > origin.y) - (end.y < origin.y);
-    Point square = origin;
-
-    do {
-        square.x += dx;
-        square.y += dy;
-        squares.push_back(square);
-    } while (square != end);
-
-    return squares;
-}
-
 /* the line the mouse picks: the frames, empty when none can be picked there */
 std::vector<SeriesContFrame> SeriesCont_GetLine(UnitInfo* unit, int32_t grid_x, int32_t grid_y,
                                                 std::vector<SeriesSite>* sites, Point* end) {
@@ -158,6 +137,26 @@ std::vector<SeriesContFrame> SeriesCont_GetLine(UnitInfo* unit, int32_t grid_x, 
 }
 
 }  // namespace
+
+std::vector<Point> SeriesCont_GetLineSquares(Point origin, Point end) {
+    std::vector<Point> squares;
+
+    if (end == origin || (end.x != origin.x && end.y != origin.y)) {
+        return squares;
+    }
+
+    const int32_t dx = (end.x > origin.x) - (end.x < origin.x);
+    const int32_t dy = (end.y > origin.y) - (end.y < origin.y);
+    Point square = origin;
+
+    do {
+        square.x += dx;
+        square.y += dy;
+        squares.push_back(square);
+    } while (square != end);
+
+    return squares;
+}
 
 bool SeriesCont_IsButtonAvailable(const UnitInfo* unit) {
     if (!unit || unit->team != GameManager_PlayerTeam || unit->hits <= 0) {

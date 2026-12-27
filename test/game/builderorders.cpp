@@ -27,6 +27,7 @@
 #include "drawmap.hpp"
 #include "game_manager.hpp"
 #include "gametest.hpp"
+#include "groundpath.hpp"
 #include "hash.hpp"
 #include "lineunits.hpp"
 #include "order_gate.hpp"
@@ -34,6 +35,7 @@
 #include "quickbuild.hpp"
 #include "remote.hpp"
 #include "repairupgrade.hpp"
+#include "seriescont.hpp"
 #include "units_manager.hpp"
 
 /* What a builder is asked before it builds, and the work it goes on with by itself (series, chains, sets, lines). A
@@ -223,6 +225,33 @@ TEST_F(BuilderOrdersTest, SeriesNeedTheirSwitchAndAutoTransfer) {
     Set("constructor_series", 1);
     AutoTransfer_SetOn(false);
     EXPECT_FALSE(ConstructorSeries_IsAvailable(constructor.Get()));
+}
+
+/* the engineer builds the first of four squares: it is ordered to its own square, the path has the end of the line */
+TEST_F(BuilderOrdersTest, ALineEndsWhereItsPathEndsFromTheFirstSquareOn) {
+    ResourceID type = CNCT_4W;
+
+    engineer->GetBuildList().PushBack(&type);
+    Give(*engineer, ORDER_BUILD, ORDER_STATE_BUILD_IN_PROGRESS);
+    engineer->move_to_grid_x = 10;
+    engineer->move_to_grid_y = 10;
+    EXPECT_FALSE(PathChain_GetLastEnd(engineer.Get()));
+
+    engineer->path = new GroundPath(13, 10);
+    EXPECT_EQ(PathChain_GetLastEnd(engineer.Get()), Point(13, 10));
+
+    /* on its way along the line */
+    engineer->move_to_grid_x = 13;
+    EXPECT_EQ(PathChain_GetLastEnd(engineer.Get()), Point(13, 10));
+}
+
+/* issue 2 on GitHub: a line that is not along x or y never came to its end and filled the memory */
+TEST_F(BuilderOrdersTest, OnlyStraightLinesHaveSquares) {
+    EXPECT_EQ(SeriesCont_GetLineSquares(Point(13, 10), Point(13, 8)), (std::vector{Point(13, 9), Point(13, 8)}));
+    EXPECT_EQ(SeriesCont_GetLineSquares(Point(13, 10), Point(15, 10)), (std::vector{Point(14, 10), Point(15, 10)}));
+    EXPECT_TRUE(SeriesCont_GetLineSquares(Point(13, 10), Point(13, 10)).empty());
+    EXPECT_TRUE(SeriesCont_GetLineSquares(Point(13, 10), Point(10, 8)).empty());
+    EXPECT_TRUE(SeriesCont_GetLineSquares(Point(13, 10), Point(12, 9)).empty());
 }
 
 TEST_F(BuilderOrdersTest, ADisabledEngineerKeepsItsChain) {

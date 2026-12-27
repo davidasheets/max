@@ -606,6 +606,27 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 
 > **Upstream handoff status:** The fixes in **Crashes and hangs** and **Game logic** below (excluding items already fixed upstream) were packaged and sent to klei in `klei-bug-fixes.patch` (based on `klei1984/max` `711b3deb`). Any new bug fixes that also apply to upstream `klei1984/max` are recorded separately under **New upstream bug fixes (post-`klei-bug-fixes.patch`)** below.
 
+### Reported on GitHub
+
+Bugs reported as [issues of this repository](https://github.com/davidasheets/max/issues) that are fixed. The ones marked
+*(original bug)* are in klei1984's code too, the others came with features of this branch.
+
+- **Crash with Watch or Fast below the Preferences** ([issue 1](https://github.com/davidasheets/max/issues/1)): the two buttons stayed active below open dialogs,
+  and the Preferences window took their keys for controls of its own. They are off below a dialog now like the other
+  buttons of the top bar, and the window ignores keys that are not its own.
+- **Freeze after picking lines with Cont** ([issue 2](https://github.com/davidasheets/max/issues/2)): lines picked while the engineer built the first square of
+  its line started at the engineer instead of at the end of the line, and at the next turn the game hung and filled the
+  memory. They start at the end of the engineer's path now, and a line that is not straight is not drawn.
+- **Crash after scrolling the mission goal** ([issue 3](https://github.com/davidasheets/max/issues/3)): the numbers on rubble and survey markers left their large
+  font set, so the text was drawn past its window. Both restore the font, and the dialog sets its own.
+- **Popup menu of another unit** ([issue 4](https://github.com/davidasheets/max/issues/4), *original bug*): the menu of a unit stayed open when another unit was
+  selected by a box or in the reports, and its keys then gave the new unit orders it cannot take, which could crash. It
+  closes now.
+- **Crash with G or F on the landing site screen** ([issue 5](https://github.com/davidasheets/max/issues/5), *original bug*): the keys of Grid and Find used
+  buttons that are not there yet; they do nothing on that screen.
+- **Units with moves left** ([issue 6](https://github.com/davidasheets/max/issues/6)): the line of the Tasks panel, the kind M of the cycle buttons and the End
+  Turn question also counted units that wait for orders without any moves. They count units that can still move.
+
 ### Crashes and hangs
 - In a small window (640x480) clicks in dialogs that do not fit over the map counted from the wrong place: on the Economy
   tab a click on the right column opened the chart of the left one. A dialog now takes its real position.
@@ -1200,6 +1221,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   install next to klei1984/max. A daily check opens an issue when klei1984/max has a release that is not merged.
 - **Crash files** ask to report the crash to this repository, not to klei1984/max.
 - **Shell scripts** keep their line endings when the repository is cloned on Windows, so the test scripts run in WSL.
+- **Original maps in the tests:** two tests of random maps and the map editor need the 24 maps of the original game.
+  They look for them in the folder of the variable `MAX_DATA`, or in `test/original-maps` (ignored by git, the maps
+  must not be published), and are skipped without them.
 - **Tests with the game itself (`max_game_tests`, `test/game/`):** unit tests that use the real units, lists, settings
   and saves: orders, waypoints, rules, keys, loadouts, Auto modes, the work builders go on with by themselves, sentry
   modes, waiting saves, elimination, the economy report and every state kept in a save. They also check that every text

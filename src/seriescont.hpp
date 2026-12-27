@@ -25,6 +25,8 @@
 #include <cstdint>
 #include <vector>
 
+#include "point.hpp"
+
 class UnitInfo;
 
 /* "Cont" of a builder working on a series (item 241).
@@ -70,5 +72,8 @@ struct SeriesContFrame {
 };
 
 [[nodiscard]] std::vector<SeriesContFrame> SeriesCont_GetFrames();
+
+/* the squares of an engineer line from the square after \p origin to \p end, none when it is not along x or y */
+[[nodiscard]] std::vector<Point> SeriesCont_GetLineSquares(Point origin, Point end);
 
 #endif /* SERIESCONT_HPP */

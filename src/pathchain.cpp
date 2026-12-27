@@ -31,6 +31,7 @@
 #include "autotransfer.hpp"
 #include "constructorblocks.hpp"
 #include "game_manager.hpp"
+#include "groundpath.hpp"
 #include "hash.hpp"
 #include "lineunits.hpp"
 #include "paths.hpp"
@@ -278,6 +279,13 @@ std::optional<Point> PathChain_GetLastEnd(const UnitInfo* unit) {
     }
 
     if (unit->GetOrder() == ORDER_BUILD && unit->path != nullptr) {
+        /* while the engineer builds the first square of its line it is still ordered to that square, only the path
+         * knows the end of the line (the path of a builder in an old save has no end)
+         */
+        if (const auto* const path = dynamic_cast<const GroundPath*>(unit->path.Get())) {
+            return Point(path->GetEndX(), path->GetEndY());
+        }
+
         return Point(unit->move_to_grid_x, unit->move_to_grid_y);
     }
 

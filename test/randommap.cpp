@@ -24,10 +24,26 @@
 #include <gtest/gtest.h>
 
 #include <cstdlib>
+#include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <string>
+#include <vector>
 
 using namespace RandomMap;
+
+namespace {
+
+/* the folder with the original maps SNOW_1.WRL ... DESERT_6.WRL: MAX_DATA or test/original-maps, empty when none */
+std::string GetOriginalMapFolder() {
+    if (const char* folder = std::getenv("MAX_DATA")) {
+        return folder;
+    }
+
+    return std::filesystem::exists(MAX_TESTS_ORIGINAL_MAPS "/SNOW_1.WRL") ? MAX_TESTS_ORIGINAL_MAPS : "";
+}
+
+}  // namespace
 
 TEST(RandomMapTest, RngIsDeterministicAndInRange) {
     Rng a(12345);
@@ -95,12 +111,12 @@ TEST(RandomMapTest, WrlRoundTrip) {
     EXPECT_FALSE(parsed.Parse(truncated));
 }
 
-/* Needs the original maps: set MAX_DATA to the folder with SNOW_1.WRL ... DESERT_6.WRL. */
+/* Needs the original maps. */
 TEST(RandomMapTest, GeneratesFromOriginalMaps) {
-    const char* folder = std::getenv("MAX_DATA");
+    const std::string folder = GetOriginalMapFolder();
 
-    if (!folder) {
-        GTEST_SKIP() << "MAX_DATA not set";
+    if (folder.empty()) {
+        GTEST_SKIP() << "no original maps in MAX_DATA or test/original-maps";
     }
 
     Library library;
@@ -108,7 +124,7 @@ TEST(RandomMapTest, GeneratesFromOriginalMaps) {
 
     for (int32_t i = 0; i < 24; ++i) {
         const std::string label = std::string(names[i / 6]) + "_" + std::to_string(i % 6 + 1) + ".WRL";
-        std::ifstream file(std::string(folder) + "/" + label, std::ios::binary);
+        std::ifstream file(folder + "/" + label, std::ios::binary);
         std::vector<uint8_t> data((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
 
         ASSERT_TRUE(library.AddMap(data, label)) << label;
@@ -157,16 +173,16 @@ TEST(RandomMapTest, GeneratesFromOriginalMaps) {
     EXPECT_EQ(report.groups_placed, 0);
 }
 
-/* Needs the original maps (MAX_DATA): painting, coastline, stamps and undo of the map editor. */
+/* Needs the original maps: painting, coastline, stamps and undo of the map editor. */
 TEST(RandomMapTest, EditorStrokesCoastAndUndo) {
-    const char* folder = std::getenv("MAX_DATA");
+    const std::string folder = GetOriginalMapFolder();
 
-    if (!folder) {
-        GTEST_SKIP() << "MAX_DATA not set";
+    if (folder.empty()) {
+        GTEST_SKIP() << "no original maps in MAX_DATA or test/original-maps";
     }
 
-    const auto read = [folder](const std::string& name) {
-        std::ifstream file(std::string(folder) + "/" + name, std::ios::binary);
+    const auto read = [&folder](const std::string& name) {
+        std::ifstream file(folder + "/" + name, std::ios::binary);
 
         return std::vector<uint8_t>((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
     };

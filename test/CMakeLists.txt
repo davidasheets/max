@@ -153,6 +153,9 @@ target_include_directories(max_tests PRIVATE
 
 target_link_libraries(max_tests PRIVATE gtest)
 
+# the tests of random maps and the map editor use the original maps when they are in this folder or in $MAX_DATA
+target_compile_definitions(max_tests PRIVATE MAX_TESTS_ORIGINAL_MAPS="${CMAKE_CURRENT_SOURCE_DIR}/original-maps")
+
 include(GoogleTest)
 
 if(MINGW AND BUILD_SHARED_LIBS)
@@ -189,6 +192,7 @@ if(NOT MAX_ENABLE_LTO)
 	    game/cellselection.cpp
 	    game/combatcycle.cpp
 	    game/constructorblocks.cpp
+	    game/cyclebuttons.cpp
 	    game/computerloadout.cpp
 	    game/economyreport.cpp
 	    game/elimination.cpp

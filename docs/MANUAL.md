@@ -1106,7 +1106,7 @@ a letter:
 | B | idle constructors and engineers (waiting for orders, not on sentry) |
 | S | idle surveyors (not on auto survey) |
 | D | damaged units and buildings |
-| M | units with moves left that wait for orders, the units the Next button goes through |
+| M | units with moves left that wait for orders (the Next button also stops at waiting units without moves) |
 | O | buildings that are switched off (including a research center, eco-sphere or stopped factory that waits for Start) |
 | N | buildings that are switched off and are not power generators or power stations (generators are often off on purpose) |
 | F | idle factories: shipyards, light and heavy vehicle plants, air plants and training halls that are not building, are not holding a finished unit and are neither switched off nor disabled (a factory that was stopped counts, and so does a new one that the builder has not left yet) |

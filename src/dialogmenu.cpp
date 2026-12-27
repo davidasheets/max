@@ -35,6 +35,9 @@ void DialogMenu::DrawText() {
     int32_t num_rows;
     int32_t row_width;
 
+    /* the rows are counted for this font */
+    Text_SetFont(GNW_TEXT_FONT_5);
+
     canvas->Write(&window);
 
     buffer = &window.buffer[window.width * 14 + 20];
