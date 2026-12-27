@@ -194,6 +194,14 @@ enum AutoplaySwitch : int32_t {
     /* item 366: the same for the rules auto_transfer (ai_auto_transfer) and auto_supply (ai_auto_supply) */
     AUTOPLAY_SWITCH_AI_TRANSFER,
     AUTOPLAY_SWITCH_AI_SUPPLY,
+    /* item 369: constructors and engineers on their way to a site keep their job more often, a sum of BuilderJobRule
+     * (builderjobs.hpp), 3 = both rules, 0 = as before (default)
+     */
+    AUTOPLAY_SWITCH_BUILDER_JOBS,
+    /* item 372: material and gold are not lost for want of room, a sum of AiStoresRule (aistores.hpp), 7 = all rules,
+     * 0 = as before (default)
+     */
+    AUTOPLAY_SWITCH_FULL_STORES,
     AUTOPLAY_SWITCH_COUNT
 };
 

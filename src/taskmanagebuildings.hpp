@@ -238,6 +238,8 @@ class TaskManageBuildings : public Task {
 
     void UpdateMiningNeeds();
     bool PlanUrgentRefineries();
+    void PlanMaterialStores(int32_t stored, int32_t room, int32_t limit);
+    void PlanGoldStores(int32_t stored, int32_t room, int32_t limit);
     void MakeConnectors(int32_t ulx, int32_t uly, int32_t lrx, int32_t lry, Task* task);
     int32_t GetMineCount(bool planned);
     bool PlanMiningJob();

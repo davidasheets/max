@@ -1292,6 +1292,7 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Map markers | Clear survey numbers | `clear_survey_numbers` (1) | the amounts of the survey display as large numbers in the color of the cargo, see Clear survey numbers |
 | Map markers | Build countdown | `build_countdown` (1) | the turns a building under construction still needs, in the lower right of its site, see Build countdown |
 | Map markers | Strategic view | `strategic_view` (1) | zoomed far out, units are symbols instead of tiny pictures, see Strategic view |
+| Status marks | Ranges on grid lines | `range_grid_lines` (0) | weapon and scan ranges as outlines along the grid lines instead of circles, see Range circles for all units |
 | Status marks | Mark range of selected [color] | `mark_in_selected_enemy_range` (1) | your units that the selected enemy unit can fire at get a blinking target mark, see Units in enemy range blink |
 | Status marks | Mark all in range [color] | `mark_in_enemy_range` (0) | your units that any enemy you can see can fire at get the mark (the color of the row above) |
 | Status marks | Mark hidden in range [color] | `mark_hidden_in_enemy_range` (0) | your units in range of an enemy that has not spotted them get the mark in its own color |
@@ -1359,6 +1360,13 @@ the pair) and other keys show their circles while held; Caps Lock, Num Lock and 
 Letters, digits, arrows, the keypad (but for / and *), Enter, Escape, Space, Backspace, `=`, `[`, `/`, F1 to F8, F10
 and the system keys are taken by the game or the operating system and cannot be chosen. Several circles can share a
 key. The keys are in the `HOTKEYS` section of `settings.json` as SDL scancodes, 0 for none.
+
+With Ranges on grid lines (`range_grid_lines`, Displays, Status marks, off by default; #371) all these ranges, those of the
+Range and Scan buttons too, are drawn along the grid lines instead of as a circle. The outline follows the rule of the game:
+a square is in range when the distance between it and the square of the unit is not more than the range, so every square
+inside the line is in range and every other one is not. The game measures the scan range of a large building from its upper
+left square, so its outline is not centred on the building. A building of four squares can be hit when one of its squares is
+inside the line. The rings of the start site keep their shape.
 
 ### Mark buildings that are off and debris
 

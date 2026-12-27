@@ -345,6 +345,9 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
   from the saved crash files, and shows where it went. On by default.
 
 ### Range circles
+- **Ranges on grid lines** (#371, off by default): weapon and scan ranges follow the grid lines instead of a circle, so
+  that every square inside the line is in range and every other one is not (`range_grid_lines`, Displays, Status marks;
+  `src/rangeoutline.cpp`).
 - Held keys draw the range circles of many units at once: own ground, own air and own scan, and the same three for
   enemies.
 - Each circle has a colour button (#80). The enemy circles have their own default colours (dark red, purple, teal).
@@ -865,6 +868,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Done in the menu of a factory at work:** opening the menu stops the build, and when that stop still waited for a
   game tick the order system refused the build that Done starts again, so the factory stood still. The stop now ends
   before the menu opens.
+- **Rows of buildings that ended after the first one:** a constructor with Auto transfer gave up its series when the
+  building it had just left, still growing, was its only link to the stores, and at x4 when the building costs more
+  than a full load (a Research Center: 72 of 60). It now waits the moment, and starts with a full load.
 - **Leftover range circles:** a unit whose order hides its scan and weapon circles (Remove of a bulldozer, Auto) left
   them on the map, or the part of them that the unit menu had not covered. The area of the circles is now drawn again
   whenever they end or change. A bulldozer that was stopped also shows "Awaiting" at once and no longer "Building".
@@ -1105,7 +1111,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     the others; test plan 39 in `tools/aitest/specs/plan39`, 768 games, made Builder teams clearly stronger with 12 and
     `army_plants=2`, and no stronger with batteries on top), `favorite` gives a team a favorite attack unit over the rule (#367; test plan 40 in
     `tools/aitest/specs/plan40`). `ai_repair`, `ai_transfer` and `ai_supply` say whether a team uses the rules Repair
-    units upgrade, Auto transfer and Auto supply, over the page AI Rules (#366). The metrics have the longest ranges on the ground and in the air
+    units upgrade, Auto transfer and Auto supply, over the page AI Rules (#366). `builder_jobs` lets constructors and
+    engineers keep the job they are driving to more often (off, #369). `full_stores` spends material faster while the
+    stores fill up and orders stores for material and gold in time (off, #372). The metrics have the longest ranges on the ground and in the air
     (`range_siege`, `range_tower`, `range_bomber`, `range_aa_tower` ...) and the towers left behind (`towers_behind`).
   - 1 against 1 test games: `tools/aitest/make_duel.py` makes a save with two equal bases in opposite corners out of a
     normal save (game key `duel`, `src/autoplayduel.{hpp,cpp}`), test plan 25 (`tools/aitest/specs/plan25`, 280

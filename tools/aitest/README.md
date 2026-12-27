@@ -466,6 +466,13 @@ Each arm is the entry of one team:
   `ai_repair`, `ai_transfer` and `ai_supply` (item 366, `1` = yes, `0` = no) say whether the team uses the rules
   `repair_upgrades`, `auto_transfer` and `auto_supply`, whatever the page AI Rules says. The rule itself must be on in
   the game (`"rules": {"auto_transfer": 1}`).
+  `builder_jobs` (item 369, `0` = off, the default) adds up rules that let constructors and engineers keep the job they
+  are driving to: `1` a free builder takes it over only when that saves 6 squares or more (without it one square is enough),
+  `2` a more urgent order for a building does not take a builder that drives to its site with the material on board.
+  `full_stores` (item 372, `0` = off, the default) adds up rules against material and gold lost for want of room: 1 =
+  builds go at x2 while the stores for material are more than half full and at x4 above three quarters, 2 = stores for
+  the material of the next 3 turns, first in line when the next turn has no room, 4 = stores for the gold of the next 6
+  turns and gold refineries at x2.
   Games for points: `points_race` `1` = a team that is heading for fewer points than a rival builds the
   eco-spheres it needs before the waiting mines (default for Builder and Creeper since AI version 59), `0` = no (default for the others).
   What Auto picks (item 363): `auto_picks` adds up `1` Apex only rarely in elimination games on large

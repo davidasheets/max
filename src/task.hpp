@@ -144,6 +144,7 @@ enum : uint16_t {
     // Combat operations and base construction
     TASK_PRIORITY_FRONTAL_ATTACK = 0x0400,        // massed frontal assault
     TASK_PRIORITY_BUILDING_COVER = 0x0480,        // turrets against an enemy at the base (opening)
+    TASK_PRIORITY_BUILDING_DUMP_URGENT = 0x0490,  // storage for material the next turn has no room for
     TASK_PRIORITY_BUILDING_LOW = 0x0500,          // first mining station of a new base
     TASK_PRIORITY_SURVEYOR_REPLACEMENT = 0x0600,  // a survey's request while it has no surveyor and cells to survey
     TASK_PRIORITY_BUILDING_LIGHT_PLANT = 0x0700,  // light plant construction

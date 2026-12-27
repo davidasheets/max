@@ -26,6 +26,8 @@
 #include "access.hpp"
 #include "ailog.hpp"
 #include "aiplayer.hpp"
+#include "autoplay.hpp"
+#include "builderjobs.hpp"
 #include "task_manager.hpp"
 #include "taskcreatebuilding.hpp"
 #include "taskcreateunit.hpp"
@@ -217,6 +219,17 @@ UnitInfo* TaskObtainUnits::FindServingUnit(ResourceID unit_type) {
  */
 Point TaskObtainUnits::GetSite() const { return point; }
 
+/* whether the unit is a builder on its way to the site of a building with the material for it */
+static bool TaskObtainUnits_IsDriving(const UnitInfo& unit) {
+    for (Task* task = unit.GetTask(); task; task = task->GetParent()) {
+        if (task->GetType() == TaskType_TaskCreateBuilding) {
+            return dynamic_cast<TaskCreateBuilding*>(task)->IsDriving(unit);
+        }
+    }
+
+    return false;
+}
+
 bool TaskObtainUnits::IsUnitTaken(UnitInfo& unit) {
     TaskCreateUnit* const order = GetOrder();
     Task* const request = order ? order->GetParent() : this;
@@ -244,7 +257,10 @@ bool TaskObtainUnits::IsUnitTaken(UnitInfo& unit) {
         result = order->IsStartable(unit);
 
     } else if (m_parent && m_parent->GetType() == TaskType_TaskCreateBuilding) {
-        result = dynamic_cast<TaskCreateBuilding*>(m_parent.Get())->IsBuilderTaken(unit);
+        const int32_t rules = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_BUILDER_JOBS, BUILDER_JOBS_NONE);
+
+        result = dynamic_cast<TaskCreateBuilding*>(m_parent.Get())->IsBuilderTaken(unit) &&
+                 BuilderJobs_IsTakenFromJob(rules, TaskObtainUnits_IsDriving(unit));
 
     } else if (m_parent &&
                (m_parent->GetType() == TaskType_TaskDefenseReserve || m_parent->GetType() == TaskType_TaskKillUnit ||

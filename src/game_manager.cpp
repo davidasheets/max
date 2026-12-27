@@ -95,6 +95,7 @@
 #include "production_manager.hpp"
 #include "quickbuild.hpp"
 #include "randomizer.hpp"
+#include "rangeoutline.hpp"
 #include "remote.hpp"
 #include "repairupgrade.hpp"
 #include "reportmenu.hpp"
@@ -11620,6 +11621,48 @@ void GameManager_AdvanceFlic() {
     }
 }
 
+static bool GameManager_IsRangeOnGridLines() {
+    return ResourceManager_GetSettings()->GetNumericValue("range_grid_lines", 0) != 0;
+}
+
+/* the outline of the squares in range of the square \p cell along the grid lines, see rangeoutline.hpp */
+static void GameManager_DrawRangeOutline(WindowInfo* window, Point cell, int32_t range, int32_t color, bool is_wider) {
+    /* like the scan circle the scan outline is one pixel wider, so that it stays visible next to that of the weapon */
+    const int32_t margin = is_wider ? 1 : 0;
+    const auto get_pixel = [margin](int32_t cell_position, int32_t corner, int32_t window_offset) {
+        return ((cell_position + corner) * GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor -
+               window_offset + (corner > 0 ? margin : -margin);
+    };
+
+    if (range <= 0) {
+        return;
+    }
+
+    for (const RangeOutlineLine& line : RangeOutline_GetLines(range)) {
+        const int32_t ulx = std::max(get_pixel(cell.x, line.start.x, Gfx_MapWindowUlx), 0);
+        const int32_t uly = std::max(get_pixel(cell.y, line.start.y, Gfx_MapWindowUly), 0);
+        const int32_t lrx = std::min(get_pixel(cell.x, line.end.x, Gfx_MapWindowUlx), WindowManager_MapWidth - 1);
+        const int32_t lry = std::min(get_pixel(cell.y, line.end.y, Gfx_MapWindowUly), WindowManager_MapHeight - 1);
+
+        for (int32_t y = uly; y <= lry; ++y) {
+            for (int32_t x = ulx; x <= lrx; ++x) {
+                window->buffer[y * WindowManager_WindowWidth + x] = color;
+            }
+        }
+    }
+
+    /* two pixels of the window more on each side */
+    const int32_t border = (2 * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR + 1;
+    Rect bounds;
+
+    bounds.ulx = (cell.x - range) * GFX_MAP_TILE_SIZE - border;
+    bounds.uly = (cell.y - range) * GFX_MAP_TILE_SIZE - border;
+    bounds.lrx = (cell.x + range + 1) * GFX_MAP_TILE_SIZE + border;
+    bounds.lry = (cell.y + range + 1) * GFX_MAP_TILE_SIZE + border;
+
+    GameManager_AddDrawBounds(&bounds);
+}
+
 void GameManager_DrawCircle(UnitInfo* unit, WindowInfo* window, int32_t radius, int32_t color, bool is_scan) {
     if (!unit->IsDisabled()) {
         int32_t unit_size;
@@ -11629,6 +11672,12 @@ void GameManager_DrawCircle(UnitInfo* unit, WindowInfo* window, int32_t radius, 
 
         } else {
             unit_size = GFX_MAP_TILE_SIZE / 2;
+        }
+
+        if (GameManager_IsRangeOnGridLines()) {
+            GameManager_DrawRangeOutline(window, Point(unit->grid_x, unit->grid_y), radius, color, is_scan);
+
+            return;
         }
 
         GameManager_DrawRing(window, (unit->grid_x * GFX_MAP_TILE_SIZE) + unit_size,
@@ -11683,7 +11732,8 @@ static bool GameManager_GetRangeIndicatorBounds(UnitInfo* unit, Rect* bounds) {
         }
 
         if (max_radius > 0) {
-            int32_t radius = max_radius * GFX_MAP_TILE_SIZE;
+            /* the outline along the grid lines reaches up to one square farther than the circle */
+            int32_t radius = (max_radius + (GameManager_IsRangeOnGridLines() ? 1 : 0)) * GFX_MAP_TILE_SIZE;
             int32_t scaled_radius = (radius * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor;
 
             ++scaled_radius;

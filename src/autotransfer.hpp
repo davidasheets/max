@@ -53,14 +53,16 @@ class UnitInfo;
 void AutoTransfer_SetUnitSwitch(const UnitInfo* builder, bool on);
 
 /* The material the builder needs to build \p unit_type at its build rate, in one go: what the item costs at that rate
- * with enough material to the end.
+ * with enough material to the end, at most a full load.
  */
 [[nodiscard]] int32_t AutoTransfer_GetItemCost(UnitInfo* builder, ResourceID unit_type);
 
 enum AutoTransferResult : uint8_t {
     /* no transfer is possible (the rule is off for the builder, no complex next to it, the complex is empty) */
     AUTO_TRANSFER_NONE,
-    /* a transfer is under way or was just ordered, the builder waits for it */
+    /* a transfer is under way or was just ordered, or the finished building next to the builder is about to join its
+     * complex: the builder waits for it
+     */
     AUTO_TRANSFER_PENDING
 };
 

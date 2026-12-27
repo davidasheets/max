@@ -68,6 +68,7 @@ class TaskCreateBuilding : public TaskCreate {
     void Activate();
     void FindBuildSite();
     bool CheckMaterials();
+    bool IsSwapWorth(UnitInfo& unit);
     bool BuildBridges();
     bool FindBridgePath(AccessMap& map, int32_t value);
 
@@ -104,6 +105,9 @@ public:
      * order can still change its site.
      */
     bool IsBuilderTaken(UnitInfo& unit);
+
+    /* whether the unit is the builder of this order and drives to the site, with the material on board */
+    bool IsDriving(const UnitInfo& unit);
 
     int32_t EstimateBuildTime();
 

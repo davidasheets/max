@@ -18693,6 +18693,22 @@
 			"es-ES": "Mensajes, consejos",
 			"ru-RU": "Сообщения, подсказки"
 		},
+		"dfd4": {
+			"en-US": "Ranges on grid lines",
+			"fr-FR": "Portées sur la grille",
+			"de-DE": "Reichweiten am Gitter",
+			"it-IT": "Raggi sulla griglia",
+			"es-ES": "Alcances en la cuadrícula",
+			"ru-RU": "Дальность по сетке"
+		},
+		"dfd5": {
+			"en-US": "Draws weapon and scan ranges along the grid lines instead of as a circle: every square inside the line is in range, every other one is not.",
+			"fr-FR": "Trace les portées des armes et de détection le long de la grille au lieu d'un cercle : chaque case à l'intérieur de la ligne est à portée, les autres non.",
+			"de-DE": "Zeichnet Waffen- und Scanreichweiten entlang der Gitterlinien statt als Kreis: Jedes Feld innerhalb der Linie ist in Reichweite, jedes andere nicht.",
+			"it-IT": "Disegna i raggi di armi e scansione lungo la griglia invece che come cerchio: ogni casella dentro la linea è nel raggio, le altre no.",
+			"es-ES": "Dibuja los alcances de armas y escáner por la cuadrícula en vez de como círculo: cada casilla dentro de la línea está al alcance, las demás no.",
+			"ru-RU": "Рисует дальность оружия и обзора по линиям сетки, а не кругом: каждая клетка внутри линии в пределах дальности, остальные нет."
+		},
 		"dfa0": {
 			"en-US": "The map %s is added to your maps.",
 			"fr-FR": "La carte %s est ajoutée à vos cartes.",

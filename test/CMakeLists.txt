@@ -101,6 +101,12 @@ add_executable(
     towerchain.cpp
     ../src/towerchain.cpp
     openingrules.cpp
+    aistores.cpp
+    ../src/aistores.cpp
+    builderjobs.cpp
+    ../src/builderjobs.cpp
+    rangeoutline.cpp
+    ../src/rangeoutline.cpp
     ../src/openingrules.cpp
     pointsrace.cpp
     ../src/pointsrace.cpp

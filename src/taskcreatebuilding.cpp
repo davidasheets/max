@@ -34,6 +34,7 @@
 #include "aiplayer.hpp"
 #include "autoplay.hpp"
 #include "builder.hpp"
+#include "builderjobs.hpp"
 #include "buildmenu.hpp"
 #include "cargo.hpp"
 #include "continent.hpp"
@@ -927,13 +928,29 @@ bool TaskCreateBuilding::IsEndTurnNeeded() {
            IsConstructionLost();
 }
 
+bool TaskCreateBuilding::IsDriving(const UnitInfo& unit) {
+    return builder && &*builder == &unit && op_state == CREATE_BUILDING_STATE_MOVING_TO_SITE;
+}
+
+/* whether the free \p unit, which is nearer to the site, takes over from the builder on its way (item 369) */
+bool TaskCreateBuilding::IsSwapWorth(UnitInfo& unit) {
+    const int32_t rules = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_BUILDER_JOBS, BUILDER_JOBS_NONE);
+
+    const auto get_way = [this](const UnitInfo& vehicle) {
+        /* the distance counts half squares */
+        return Access_GetApproximateDistance(site, Point(vehicle.grid_x, vehicle.grid_y)) / 2;
+    };
+
+    return BuilderJobs_IsSwapWorth(rules, get_way(*builder), get_way(unit));
+}
+
 bool TaskCreateBuilding::ExchangeOperator(UnitInfo& unit_) {
     bool result;
 
     if (builder && builder->GetUnitType() == unit_.GetUnitType()) {
         if (op_state < CREATE_BUILDING_STATE_BUILDING) {
             if (Access_GetSquaredDistance(&*builder, site) > Access_GetSquaredDistance(&unit_, site) &&
-                IsBuilderTaken(unit_)) {
+                IsSwapWorth(unit_) && IsBuilderTaken(unit_)) {
                 AILOG(log, "Task Create Building: Exchange unit.");
 
                 TaskManager.ClearUnitTasksAndRemindAvailable(&*builder);

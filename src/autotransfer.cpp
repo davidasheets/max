@@ -25,6 +25,7 @@
 #include <nlohmann/json.hpp>
 #include <set>
 
+#include "access.hpp"
 #include "builderseries.hpp"
 #include "game_manager.hpp"
 #include "repairupgrade.hpp"
@@ -57,8 +58,40 @@ bool AutoTransfer_IsEnabledFor(const UnitInfo* builder) {
 int32_t AutoTransfer_GetItemCost(UnitInfo* builder, ResourceID unit_type) {
     int32_t turns;
 
-    /* with material for all of it: the cost the build rate asks for, not what the builder could pay now */
-    return builder->GetTurnsToBuild(unit_type, builder->GetBuildRate(), &turns, INT16_MAX);
+    /* with material for all of it: the cost the build rate asks for, not what the builder could pay now; a large
+     * building at x4 costs more than a constructor holds (72 of 60), a full one starts it at x4 and ends it slower
+     * (bug report 004)
+     */
+    return std::min<int32_t>(builder->GetTurnsToBuild(unit_type, builder->GetBuildRate(), &turns, INT16_MAX),
+                             builder->GetBaseValues()->GetAttribute(ATTRIB_STORAGE));
+}
+
+/* A finished building next to the builder or the site joins the complex of its neighbours when it has grown on the map,
+ * a few ticks after its builder left it; until then it is alone, without stores. When it is the only link to the
+ * stores, a builder that goes straight on to its next site asks before that (bug report 004).
+ */
+static bool AutoTransfer_IsNeighbourJoining(const UnitInfo* builder, const Footprint* site) {
+    for (auto it = UnitsManager_StationaryUnits.Begin(), it_end = UnitsManager_StationaryUnits.End(); it != it_end;
+         ++it) {
+        if ((*it).team != builder->team || (*it).hits <= 0) {
+            continue;
+        }
+
+        const Footprint area = Access_GetUnitFootprint(it->Get());
+        bool is_joining = (*it).GetOrder() == ORDER_AWAIT_SCALING && (*it).GetOrderState() == ORDER_STATE_EXPAND;
+
+        if ((*it).GetOrder() == ORDER_IDLE && (*it).GetOrderState() == ORDER_STATE_BUILDING_READY) {
+            /* only the one this builder has just left: another builder may stay in its building for long */
+            is_joining = (*it).GetParent() == builder &&
+                         !Footprint_Contains(area, builder->grid_x, builder->grid_y);
+        }
+
+        if (is_joining && (Access_IsNextToUnit(it->Get(), builder) || (site && Footprint_AreNext(area, *site)))) {
+            return true;
+        }
+    }
+
+    return false;
 }
 
 AutoTransferResult AutoTransfer_Request(UnitInfo* builder, int32_t cost, const Footprint* site) {
@@ -78,7 +111,7 @@ AutoTransferResult AutoTransfer_Request(UnitInfo* builder, int32_t cost, const F
     UnitInfo* const storage = GameManager_GetFillEmptyStorage(builder, true, available, site);
 
     if (!storage) {
-        return AUTO_TRANSFER_NONE;
+        return AutoTransfer_IsNeighbourJoining(builder, site) ? AUTO_TRANSFER_PENDING : AUTO_TRANSFER_NONE;
     }
 
     /* the storage is giving to another builder this tick: a second order would keep the first one as the order to go
@@ -92,7 +125,7 @@ AutoTransferResult AutoTransfer_Request(UnitInfo* builder, int32_t cost, const F
                                                   builder->GetBaseValues()->GetAttribute(ATTRIB_STORAGE), available);
 
     if (amount <= 0) {
-        return AUTO_TRANSFER_NONE;
+        return AutoTransfer_IsNeighbourJoining(builder, site) ? AUTO_TRANSFER_PENDING : AUTO_TRANSFER_NONE;
     }
 
     /* the order of the X-fer dialog for a builder at work: the storage building gives, the builder is its parent */

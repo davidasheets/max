@@ -93,6 +93,8 @@ An Auto button in the unit's menu (rules on the Rules dialog, Automation and Aut
 - **Turn overview:** the corner window can show last turn's summary (stores, units built and lost, score).
 - **Warnings** before a new building traps a builder or a bulldozer picks up more debris than it carries.
 - **Colours:** every mark and circle has a colour button.
+- **Ranges on grid lines:** weapon and scan ranges can follow the grid lines instead of a circle, so you see exactly which
+  squares are in range (Displays, Status marks; off by default).
 - **Strategic view:** zoomed far out, units are clear symbols in their team's color instead of tiny pictures (square =
   building, cross = turret, diamond = armed, ring = builder, arrow = aircraft), and farther out a number counts units
   close together.

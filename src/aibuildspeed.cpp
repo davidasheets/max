@@ -29,6 +29,7 @@
 #include "aieconomy.hpp"
 #include "ailog.hpp"
 #include "aiopening.hpp"
+#include "aistores.hpp"
 #include "autoplay.hpp"
 #include "buildmenu.hpp"
 #include "cargo.hpp"
@@ -292,6 +293,32 @@ Decision ChooseMilitary(UnitInfo* builder, ResourceID unit_type, int32_t origina
     return {original_rate, "original rule"};
 }
 
+/* item 372 (test switch full_stores): stores as fast as the builder can, gold refineries at x2, and everything faster
+ * while the stores for material are more than half or three quarters full
+ */
+Decision ChooseForStores(UnitInfo* builder, ResourceID unit_type, Decision decision) {
+    const int32_t rules = Autoplay_GetSwitch(builder->team, AUTOPLAY_SWITCH_FULL_STORES, AI_STORES_NONE);
+
+    if (((rules & AI_STORES_MATERIAL) && unit_type == ADUMP) || ((rules & AI_STORES_GOLD) && unit_type == GOLDSM)) {
+        decision = {std::max(decision.rate, GetMaxRate(builder, unit_type)), "store"};
+    }
+
+    if ((rules & AI_STORES_GOLD) && unit_type == COMMTWR && decision.rate < 2 && IsAffordable(builder, unit_type, 2) &&
+        !TaskManager_NeedToReserveRawMaterials(builder->team)) {
+        decision = {2, "gold refinery"};
+    }
+
+    if (rules & AI_STORES_SPEND) {
+        const Decision surplus = ChooseBySurplus(builder, unit_type);
+
+        if (surplus.rate > decision.rate) {
+            decision = surplus;
+        }
+    }
+
+    return decision;
+}
+
 /* the cover of the opening: as fast as the material allows, a factory keeps 15 raw */
 Decision ChooseUrgent(UnitInfo* builder, ResourceID unit_type) {
     const int32_t rate = IsAffordable(builder, unit_type, 4, 15) ? 4 : IsAffordable(builder, unit_type, 2, 15) ? 2 : 1;
@@ -355,6 +382,8 @@ int32_t AiBuildSpeed_Choose(UnitInfo* builder, ResourceID unit_type, int32_t ori
             /* Original keeps the speed of the old rules, whatever the builder can do */
             break;
     }
+
+    decision = ChooseForStores(builder, unit_type, decision);
 
     if (AiOpening_IsUrgent(builder->team, unit_type)) {
         decision = ChooseUrgent(builder, unit_type);

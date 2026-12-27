@@ -21,6 +21,7 @@
 
 #include "autotransfer.hpp"
 
+#include "footprint.hpp"
 #include "gametest.hpp"
 #include "remote.hpp"
 #include "repairupgrade.hpp"
@@ -85,6 +86,78 @@ TEST_F(AutoTransferTest, SaveAndLoad) {
 
     EXPECT_FALSE(AutoTransfer_LoadState("[1, \"x\"]"));
     EXPECT_TRUE(AutoTransfer_GetUnitSwitch(off.Get()));
+}
+
+class AutoTransferSiteTest : public RealUnitsTest {
+protected:
+    void SetUp() override {
+        RealUnitsTest::SetUp();
+        AutoTransfer_Clear();
+        AutoTransfer_SetOn(true);
+
+        /* the constructor stands on the site under the building it has just left */
+        center = AddReal(RESEARCH, PLAYER_TEAM_RED, 1, 20, 20);
+        builder = AddReal(CONSTRCT, PLAYER_TEAM_RED, 2, 20, 22);
+        builder->storage = 4;
+        center->SetParent(builder.Get());
+    }
+
+    AutoTransferResult Request() const { return AutoTransfer_Request(builder.Get(), 60, &site); }
+
+    void SetCenter(UnitOrderType order, UnitOrderStateType state) {
+        center->SetOrder(order);
+        center->SetOrderState(state);
+    }
+
+    SmartPointer<UnitInfo> center;
+    SmartPointer<UnitInfo> builder;
+    const Footprint site{20, 22, 2};
+};
+
+/* bug report 004: at x4 a research center costs 72 material, more than the constructor can ever hold */
+TEST_F(AutoTransferSiteTest, AsksForNoMoreThanAFullLoad) {
+    const int32_t load = builder->GetBaseValues()->GetAttribute(ATTRIB_STORAGE);
+
+    builder->SetBuildRate(1);
+
+    const int32_t cost = AutoTransfer_GetItemCost(builder.Get(), RESEARCH);
+
+    EXPECT_GT(cost, 0);
+    EXPECT_LT(cost, load);
+
+    builder->SetBuildRate(4);
+    EXPECT_EQ(AutoTransfer_GetItemCost(builder.Get(), RESEARCH), load);
+}
+
+/* bug report 004: three constructors gave up their rows of research centers, the last building was still growing */
+TEST_F(AutoTransferSiteTest, WaitsForTheBuildingThatIsAboutToJoin) {
+    SetCenter(ORDER_IDLE, ORDER_STATE_BUILDING_READY);
+    EXPECT_EQ(Request(), AUTO_TRANSFER_PENDING);
+
+    SetCenter(ORDER_AWAIT_SCALING, ORDER_STATE_EXPAND);
+    EXPECT_EQ(Request(), AUTO_TRANSFER_PENDING);
+
+    SetCenter(ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    EXPECT_EQ(Request(), AUTO_TRANSFER_NONE);
+}
+
+TEST_F(AutoTransferSiteTest, DoesNotWaitForABuildingWithAnotherBuilderInIt) {
+    const auto other = AddReal(CONSTRCT, PLAYER_TEAM_RED, 3, 20, 20);
+
+    center->SetParent(other.Get());
+    SetCenter(ORDER_IDLE, ORDER_STATE_BUILDING_READY);
+    EXPECT_EQ(Request(), AUTO_TRANSFER_NONE);
+}
+
+TEST_F(AutoTransferSiteTest, DoesNotWaitForABuildingFarAwayOrOfAnEnemy) {
+    SetCenter(ORDER_AWAIT_SCALING, ORDER_STATE_EXPAND);
+
+    center->team = PLAYER_TEAM_GREEN;
+    EXPECT_EQ(Request(), AUTO_TRANSFER_NONE);
+
+    center->team = PLAYER_TEAM_RED;
+    center->grid_y = 10;
+    EXPECT_EQ(Request(), AUTO_TRANSFER_NONE);
 }
 
 }  // namespace

@@ -298,6 +298,9 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/aichokepoint.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/towerchain.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/openingrules.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/aistores.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/builderjobs.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/rangeoutline.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/pointsrace.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/aiopening.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/tasktowerchain.cpp

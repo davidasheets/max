@@ -378,6 +378,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"cursor_reasons", {1, "PREFERENCES"}},
     {"auto_unit_reasons", {1, "PREFERENCES"}},
     {"idle_cost_message", {1, "PREFERENCES"}},
+    {"range_grid_lines", {0, "PREFERENCES"}},
     {"minimap_attack_markers", {1, "PREFERENCES"}},
     {"start_new_buildings", {1, "PREFERENCES"}},
     {"cycle_buttons", {1, "PREFERENCES"}},

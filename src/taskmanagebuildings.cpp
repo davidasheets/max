@@ -35,6 +35,7 @@
 #include "aifortress.hpp"
 #include "ailog.hpp"
 #include "aiopening.hpp"
+#include "aistores.hpp"
 #include "aiplayer.hpp"
 #include "aistyle.hpp"
 #include "autoplay.hpp"
@@ -3549,6 +3550,65 @@ bool TaskManageBuildings::PlanUrgentRefineries() {
     return CreateBuilding(COMMTWR, this, TASK_PRIORITY_BUILDING_DUMP);
 }
 
+/* Item 372: stores for the material of the next turns (\p room counts the ones on order). While the stores that stand
+ * have no room for the next turn, the stores on order come before nearly everything else.
+ */
+void TaskManageBuildings::PlanMaterialStores(int32_t stored, int32_t room, int32_t limit) {
+    int32_t mined = 0;
+    int32_t standing_room = 0;
+
+    for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
+        if ((*it).GetUnitType() == MININGST) {
+            mined += (*it).raw_mining;
+        }
+
+        if (ResourceManager_GetUnit((*it).GetUnitType()).GetCargoType() == Unit::CargoType::CARGO_TYPE_RAW) {
+            standing_room += (*it).GetBaseValues()->GetAttribute(ATTRIB_STORAGE);
+        }
+    }
+
+    const bool is_urgent = AiStores_IsOverflowing(stored, mined, standing_room);
+    const uint16_t priority = is_urgent ? TASK_PRIORITY_BUILDING_DUMP_URGENT : TASK_PRIORITY_BUILDING_DUMP;
+
+    if (is_urgent) {
+        for (auto it = tasks.Begin(), it_end = tasks.End(); it != it_end; ++it) {
+            if ((*it).GetUnitType() == ADUMP && !(*it).IsActivelyBuilding() && (*it).ComparePriority(priority) > 0) {
+                (*it).Prioritize(priority);
+            }
+        }
+    }
+
+    const int32_t size =
+        UnitsManager_TeamInfo[m_team].team_units->GetBaseUnitValues(ADUMP)->GetAttribute(ATTRIB_STORAGE);
+    const int32_t orders = AiStores_GetOrders(stored, mined, AI_STORES_MATERIAL_TURNS, room, limit, size);
+
+    for (int32_t i = 0; i < orders && CreateBuilding(ADUMP, this, priority); ++i) {
+    }
+}
+
+/* Item 372: stores for the gold of the next turns that the gold refineries do not use, also while a refinery is on
+ * order: it takes many turns until it works, a store takes one or two and keeps the gold for it.
+ */
+void TaskManageBuildings::PlanGoldStores(int32_t stored, int32_t room, int32_t limit) {
+    int32_t surplus = 0;
+
+    for (auto it = units.Begin(), it_end = units.End(); it != it_end; ++it) {
+        if ((*it).GetUnitType() == MININGST) {
+            surplus += (*it).gold_mining;
+
+        } else if ((*it).GetUnitType() == COMMTWR) {
+            surplus -= Cargo_GetGoldConsumptionRate(COMMTWR);
+        }
+    }
+
+    const int32_t size =
+        UnitsManager_TeamInfo[m_team].team_units->GetBaseUnitValues(GOLDSM)->GetAttribute(ATTRIB_STORAGE);
+    const int32_t orders = AiStores_GetOrders(stored, surplus, AI_STORES_GOLD_TURNS, room, limit, size);
+
+    for (int32_t i = 0; i < orders && CreateBuilding(GOLDSM, this, TASK_PRIORITY_BUILDING_DUMP); ++i) {
+    }
+}
+
 void TaskManageBuildings::MakeConnectors(int32_t ulx, int32_t uly, int32_t lrx, int32_t lry, Task* task) {
     Point site;
 
@@ -5044,8 +5104,16 @@ void TaskManageBuildings::EndTurn() {
 
     const int32_t storage_limit = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_STORAGE_CAP, 500);
 
-    if (raw_mining_max > 0 && ((cargo.raw >= (capacity.raw * 3) / 4) || (capacity.raw < 2 * adump_capacity)) &&
-        capacity.raw < storage_limit) {
+    const int32_t store_rules = Autoplay_GetSwitch(m_team, AUTOPLAY_SWITCH_FULL_STORES, AI_STORES_NONE);
+
+    if (store_rules & AI_STORES_MATERIAL) {
+        if (raw_mining_max > 0) {
+            PlanMaterialStores(cargo.raw, capacity.raw, storage_limit);
+        }
+
+    } else if (raw_mining_max > 0 &&
+               ((cargo.raw >= (capacity.raw * 3) / 4) || (capacity.raw < 2 * adump_capacity)) &&
+               capacity.raw < storage_limit) {
         CreateBuilding(ADUMP, this, TASK_PRIORITY_BUILDING_DUMP);
     }
 
@@ -5053,10 +5121,14 @@ void TaskManageBuildings::EndTurn() {
         CreateBuilding(FDUMP, this, TASK_PRIORITY_BUILDING_DUMP);
     }
 
-    if (gold_mining_max > 0 && (cargo.gold >= (capacity.gold * 3) / 4) && capacity.gold < storage_limit &&
-        Builder_IsBuildable(m_team, GOLDSM) &&
-        !(capacity.gold > 0 && TaskManageBuildings_GetRefineryMines(m_team) != 0 &&
-          PlanUrgentRefineries())) {
+    if (store_rules & AI_STORES_GOLD) {
+        if (gold_mining_max > 0) {
+            PlanGoldStores(cargo.gold, capacity.gold, storage_limit);
+        }
+
+    } else if (gold_mining_max > 0 && (cargo.gold >= (capacity.gold * 3) / 4) && capacity.gold < storage_limit &&
+               Builder_IsBuildable(m_team, GOLDSM) &&
+               !(capacity.gold > 0 && TaskManageBuildings_GetRefineryMines(m_team) != 0 && PlanUrgentRefineries())) {
         CreateBuilding(GOLDSM, this, TASK_PRIORITY_BUILDING_DUMP);
     }
 
