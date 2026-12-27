@@ -311,6 +311,13 @@ void SeriesCont_Finish(UnitInfo* unit) {
     GameManager_UpdateDrawBounds();
 }
 
+void SeriesCont_EndTurn(UnitInfo* unit) {
+    SeriesCont_Finish(unit);
+    SeriesCont_Clear();
+}
+
+void SeriesCont_Clear() { SeriesCont_State.reset(); }
+
 void SeriesCont_CancelPick(const UnitInfo* unit, bool show_message) {
     if (!SeriesCont_IsPicking(unit)) {
         return;

@@ -19,11 +19,14 @@
  * SOFTWARE.
  */
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <nlohmann/json.hpp>
 #include <string>
+#include <utility>
 
+#include "ai.hpp"
 #include "aidifficulty.hpp"
 #include "aieconomy.hpp"
 #include "aifavorite.hpp"
@@ -152,6 +155,45 @@ TEST_P(SavedStateTest, ForeignDataDoesNoHarm) {
 
 INSTANTIATE_TEST_SUITE_P(Extensions, SavedStateTest, ::testing::ValuesIn(SavedStates),
                          [](const auto& state) { return std::string(state.param.key); });
+
+/* What belongs to the units of a game goes by their numbers, which start again in the next game: a new game must begin
+ * without it. The engineers of a new game went on with the lines of the game before.
+ */
+TEST_F(GameTest, ANewGameStartsWithoutTheOrdersOfTheLast) {
+    const std::pair<const char*, const char*> orders[] = {
+        {"auto_road_bridge", "[1]"},
+        {"auto_transfer", "[1]"},
+        {"building_sets_active", R"([{"unit": 1, "rate": 1, "index": 1, "waiting": true, "leaving": false,
+                                      "queue": [{"t": 0, "x": 10, "y": 10}, {"t": 0, "x": 12, "y": 10}]}])"},
+        {"constructor_series", R"([{"unit": 1, "type": 0, "rate": 1, "current": 0, "leaving": false,
+                                    "sites": [[10, 10], [12, 10]]}])"},
+        {"control_groups", "[[0, 1, [1, 2]]]"},
+        {"fill_on_arrival", "[[1, true]]"},
+        {"ignored_units", R"({"ids": [1]})"},
+        {"path_chains", R"([{"unit": 1, "type": 0, "rate": 1, "current": 0, "stage": 0,
+                             "ends": [[14, 10], [14, 14]]}])"},
+        {"survey_claims", "[[1, 0, 10, 10]]"},
+        {"waypoints", R"([{"unit": 1, "points": [{"x": 10, "y": 10}]}])"},
+    };
+
+    LoadGameData();
+    Ai_Init();
+
+    for (const auto& [key, text] : orders) {
+        const std::string name = key;
+        const auto state = std::find_if(std::begin(SavedStates), std::end(SavedStates),
+                                        [&name](const SavedState& entry) { return entry.key == name; });
+
+        ASSERT_NE(state, std::end(SavedStates)) << key;
+
+        const std::string empty = state->save();
+
+        state->load(text);
+        EXPECT_NE(state->save(), empty) << key;
+        Ai_Init();
+        EXPECT_EQ(state->save(), empty) << key;
+    }
+}
 
 /* the Auto modes and the follow order of units are in the save */
 TEST_F(GameTest, AutoModesSurviveASave) {

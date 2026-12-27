@@ -50,4 +50,7 @@ void AiStealth_Update(uint16_t team);
 /* true when a threat of \p kind was noted at most AI_STEALTH_THREAT_TURNS turns ago */
 bool AiStealth_IsThreatActive(uint16_t team, AiStealthKind kind);
 
+/* a game begins or is loaded: no threat is known */
+void AiStealth_Clear();
+
 #endif /* AISTEALTH_HPP */

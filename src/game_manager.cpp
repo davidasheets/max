@@ -1158,12 +1158,26 @@ void GameManager_DrawUnitSelector(uint8_t* buffer, int32_t pitch, int32_t offset
     }
 }
 
+/* The player ends the turn while picking lines for a builder: the lines picked so far count, as with a right click. The
+ * line the mouse is on does not.
+ */
+static void GameManager_FinishPickedLines() {
+    if (GameManager_SelectedUnit != nullptr && GameManager_SelectedUnit->GetOrderState() == ORDER_STATE_SELECT_SITE &&
+        GameManager_TempTape != nullptr &&
+        (!GameManager_PathChainEnds.empty() || !GameManager_SeriesChainSites.empty())) {
+        GameManager_PathBuild(&*GameManager_SelectedUnit, true);
+    }
+
+    SeriesCont_EndTurn(GameManager_SelectedUnit.Get());
+}
+
 /* Ends the human player's turn exactly like a click on the End Turn button, for the [ENDTURN] test command and the
  * human team of a test game (autoplay); the production is optimized in one go like the final pass of the repeated
  * button handler calls.
  */
 void GameManager_DebugEndTurn() {
     ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
+    GameManager_FinishPickedLines();
     GameManager_ResetRenderState();
 
     if (!GameManager_RefreshOrders(GameManager_PlayerTeam, true)) {
@@ -1836,6 +1850,7 @@ static GameManager_OverlayBounds GameManager_FollowBounds;
 static GameManager_OverlayBounds GameManager_RallyBounds;
 static GameManager_OverlayBounds GameManager_SeriesBounds;
 static GameManager_OverlayBounds GameManager_OtherBuildBounds;
+static GameManager_OverlayBounds GameManager_PathChainBounds;
 static GameManager_OverlayBounds GameManager_FogRangeBounds;
 static GameManager_OverlayBounds GameManager_DangerStopBounds;
 
@@ -2141,16 +2156,17 @@ static bool GameManager_IsSeriesPreviewShown() {
            GameManager_IsSeriesBuild(GameManager_SelectedUnit.Get());
 }
 
-/* Item 205: the lines of a chain of Path builds, a frame round each square: the lines picked so far while the player
- * picks, and the lines still to come of the selected engineer.
+/* Item 205: the lines of a chain of Path builds that are drawn: the lines picked so far while the player picks, and the
+ * lines still to come of the selected engineer.
  */
-static void GameManager_RenderPathChain() {
+static std::vector<std::pair<Point, Point>> GameManager_GetPathChainLines() {
+    std::vector<std::pair<Point, Point>> lines;
+
     if (GameManager_SelectedUnit == nullptr || GameManager_SelectedUnit->GetUnitType() != ENGINEER ||
         GameManager_SelectedUnit->team != GameManager_PlayerTeam) {
-        return;
+        return lines;
     }
 
-    std::vector<std::pair<Point, Point>> lines;
     UnitInfo* const unit = GameManager_SelectedUnit.Get();
     /* the line the mouse is drawing now (the tape is at its end): its squares are framed as well */
     const bool is_picking = GameManager_TempTape != nullptr && unit->GetOrderState() == ORDER_STATE_SELECT_SITE &&
@@ -2178,12 +2194,21 @@ static void GameManager_RenderPathChain() {
         }
 
     } else {
-        lines = PathChain_GetRemainingLines(GameManager_SelectedUnit.Get());
+        lines = PathChain_GetRemainingLines(unit);
     }
+
+    return lines;
+}
+
+/* a frame round each square of the lines of a chain */
+static void GameManager_RenderPathChain() {
+    const std::vector<std::pair<Point, Point>> lines = GameManager_GetPathChainLines();
 
     if (lines.empty()) {
         return;
     }
+
+    const UnitInfo* const unit = GameManager_SelectedUnit.Get();
 
     /* an engineer between jobs has no build list */
     const ResourceID unit_type = unit->GetBuildList().GetCount() > 0 ? unit->GetConstructedUnitType() : INVALID_ID;
@@ -2808,6 +2833,29 @@ static void GameManager_UpdateOverlayZones() {
         }
 
         GameManager_UpdateOverlayBounds(&GameManager_OtherBuildBounds, is_valid, bounds);
+    }
+
+    /* the lines of a chain, the same way: they go at once when the engineer is stopped */
+    {
+        static std::vector<std::pair<Point, Point>> last_lines;
+        std::vector<std::pair<Point, Point>> lines = GameManager_GetPathChainLines();
+
+        is_valid = false;
+
+        for (const auto& [start, end] : lines) {
+            GameManager_AddLineBounds(
+                &bounds, &is_valid, std::min(start.x, end.x) * GFX_MAP_TILE_SIZE,
+                std::min(start.y, end.y) * GFX_MAP_TILE_SIZE, (std::max(start.x, end.x) + 1) * GFX_MAP_TILE_SIZE,
+                (std::max(start.y, end.y) + 1) * GFX_MAP_TILE_SIZE);
+        }
+
+        if (is_valid && GameManager_PathChainBounds.valid && lines != last_lines) {
+            GameManager_AddDrawBounds(&bounds);
+        }
+
+        GameManager_UpdateOverlayBounds(&GameManager_PathChainBounds, is_valid, bounds);
+
+        last_lines = std::move(lines);
     }
 }
 
@@ -15145,6 +15193,7 @@ static void GameManager_TryEndTurn() {
     }
 
     ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
+    GameManager_FinishPickedLines();
     GameManager_ResetRenderState();
 
     if (!GameManager_RefreshOrders(GameManager_PlayerTeam, GameManager_RequestMenuExit)) {

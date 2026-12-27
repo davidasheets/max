@@ -156,13 +156,13 @@ static const int16_t SoundManager_VoicePriorities[V_END - V_START + 1] = {
 
 static void SoundManager_BackgroundProcess(void) noexcept { ResourceManager_GetSoundManager().ProcessJobs(); }
 
-SoundManager::SoundManager() noexcept {
+SoundManager::SoundManager(const bool is_silent) noexcept {
     SDL_zero(m_music_playlist);
 
     /* a test game has nothing to hear: it does not open the sound device, whose server may keep the game waiting for
      * minutes when many games start at once (miniaudio does not know SDL_AUDIODRIVER)
      */
-    if (Autoplay_IsOn()) {
+    if (is_silent || Autoplay_IsOn()) {
         return;
     }
 

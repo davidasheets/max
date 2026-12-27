@@ -20,10 +20,12 @@
  */
 
 
+#include "ai.hpp"
 #include "aibuildspeed.hpp"
 #include "aieconomy.hpp"
 #include "aiplayer.hpp"
 #include "airangerace.hpp"
+#include "aistealth.hpp"
 #include "aistores.hpp"
 #include "gametest.hpp"
 
@@ -103,6 +105,30 @@ TEST_F(AiStoreSpeedTest, StoresGoFastUnlessX1Only) {
     configs.teams[PLAYER_TEAM_GREEN] = config;
     AiEconomy_SetTeamConfigs(configs);
     EXPECT_EQ(AiBuildSpeed_Choose(constructor.Get(), ADUMP, 1), 1);
+
+    AiEconomy_SetTeamConfigs(old_configs);
+}
+
+class AiStealthTest : public RealUnitsTest {};
+
+/* a submarine of the last game is no reason to build detectors in the next one */
+TEST_F(AiStealthTest, ANewGameForgetsStealthThreats) {
+    const auto building = AddReal(MININGST, PLAYER_TEAM_GREEN, 1, 10, 10);
+    const auto submarine = AddReal(SUBMARNE, PLAYER_TEAM_RED, 2, 14, 10);
+    const AiEconomyTeamConfigs old_configs = AiEconomy_GetTeamConfigs();
+    AiEconomyTeamConfigs configs = old_configs;
+    AiEconomyConfig config = AiEconomy_GetConfig(PLAYER_TEAM_GREEN);
+
+    config.values[AI_ECONOMY_STEALTH_WATCH] = 1;
+    configs.teams[PLAYER_TEAM_GREEN] = config;
+    AiEconomy_SetTeamConfigs(configs);
+
+    AiStealth_UnitSpotted(submarine.Get(), PLAYER_TEAM_GREEN);
+    EXPECT_TRUE(AiStealth_IsThreatActive(PLAYER_TEAM_GREEN, AI_STEALTH_SEA));
+
+    Ai_Init();
+    AiEconomy_SetTeamConfigs(configs);
+    EXPECT_FALSE(AiStealth_IsThreatActive(PLAYER_TEAM_GREEN, AI_STEALTH_SEA));
 
     AiEconomy_SetTeamConfigs(old_configs);
 }

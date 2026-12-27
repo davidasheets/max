@@ -254,6 +254,42 @@ TEST_F(BuilderOrdersTest, OnlyStraightLinesHaveSquares) {
     EXPECT_TRUE(SeriesCont_GetLineSquares(Point(13, 10), Point(12, 9)).empty());
 }
 
+/* the lines that were being picked when a game ended are not picked on in the next one */
+TEST_F(BuilderOrdersTest, ANewGameEndsThePicking) {
+    engineer->team = PLAYER_TEAM_GREEN;
+    SeriesCont_PopupClick(engineer.Get());
+    ASSERT_TRUE(SeriesCont_IsPicking(engineer.Get()));
+
+    SeriesCont_Clear();
+    EXPECT_FALSE(SeriesCont_IsPicking(engineer.Get()));
+    EXPECT_TRUE(SeriesCont_GetFrames().empty());
+}
+
+/* the picking stayed open in the next turn: the end of the turn adds the lines picked so far and ends it */
+TEST_F(BuilderOrdersTest, TheEndOfTheTurnEndsThePicking) {
+    engineer->team = PLAYER_TEAM_GREEN;
+    PathChain_Begin(engineer.Get(), ROAD, 1, Point(12, 10), {Point(14, 10)});
+
+    SeriesCont_PopupClick(engineer.Get());
+    SeriesCont_PickClick(engineer.Get(), 14, 15, true);
+    SeriesCont_PickClick(engineer.Get(), 20, 15, true);
+    (void)SeriesCont_GetPickCursor(engineer.Get(), 20, 30);
+    ASSERT_TRUE(SeriesCont_IsPicking(engineer.Get()));
+    ASSERT_EQ(PathChain_GetLastEnd(engineer.Get()), Point(14, 10));
+
+    SeriesCont_EndTurn(engineer.Get());
+    EXPECT_FALSE(SeriesCont_IsPicking(engineer.Get()));
+    EXPECT_EQ(PathChain_GetLastEnd(engineer.Get()), Point(20, 15));
+
+    /* nothing picked yet, or no unit selected any more: the work stays as it is */
+    for (UnitInfo* const selected : {engineer.Get(), constructor.Get(), static_cast<UnitInfo*>(nullptr)}) {
+        SeriesCont_PopupClick(engineer.Get());
+        SeriesCont_EndTurn(selected);
+        EXPECT_FALSE(SeriesCont_IsPicking(engineer.Get()));
+        EXPECT_EQ(PathChain_GetLastEnd(engineer.Get()), Point(20, 15));
+    }
+}
+
 TEST_F(BuilderOrdersTest, ADisabledEngineerKeepsItsChain) {
     PathChain_Begin(engineer.Get(), ROAD, 1, Point(14, 10), {Point(14, 14), Point(20, 14)});
     ASSERT_TRUE(PathChain_IsActive(engineer.Get()));

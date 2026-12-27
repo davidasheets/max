@@ -74,7 +74,8 @@ public:
      * Initializes the miniaudio engine, creates audio groups for music, voice, and SFX,
      * and prepares the job processing system. Audio is disabled if initialization fails.
      */
-    SoundManager() noexcept;
+    /* \p is_silent: it takes the sounds, but opens no sound device and plays nothing */
+    explicit SoundManager(bool is_silent = false) noexcept;
 
     /**
      * \brief Destructs the SoundManager instance.

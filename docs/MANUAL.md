@@ -529,7 +529,8 @@ Controls, Path then goes back to its original place.
 
 While you pick the end of a Path for an engineer, hold Shift and click inside the tape: the line is added to a chain and
 the next line starts at its end (its first square is the square after that end), so the tape now follows the mouse from
-there. Add as many lines as you like the same way; the click without Shift picks the end of the last line. The lines
+there. Add as many lines as you like the same way; the click without Shift picks the end of the last line. A right click
+or End Turn starts the engineer with the lines picked so far, without the one the mouse is on. The lines
 picked so far are framed in green. The engineer builds the first line at once and then each next line in turn: when a
 line is done it steps out of the last building onto the first square of the next line and builds that line, taking
 material from a complex next to it first when Auto transfer is on. While the engineer is selected its lines still to
@@ -568,8 +569,9 @@ their menu (#241, key N). It picks more lines that follow the builder's work, wi
 its series: the first line starts at the end of the last line the engineer has to build (for a constructor, next to the
 last site of its series), along x or y towards the mouse. The line the mouse picks is framed in green, a picked line twice;
 the no-go cursor shows where no line can be picked (for a constructor, a site of the line is blocked). Shift + click keeps
-the line and the next one starts at its end; a click without Shift, or a right click, adds the lines picked so far to the
-builder's work and ends the picking. A click again on the end of the last picked line takes it out. Esc, Cont again or
+the line and the next one starts at its end; a click without Shift adds the lines picked to the builder's work and ends
+the picking, and a right click or End Turn does so with the lines picked so far, without the one the mouse is on. A
+click again on the end of the last picked line takes it out. Esc, Cont again or
 selecting another unit cancels. The builder goes on with its work meanwhile, and builds the new lines after its own. It
 needs the switch of Chained Path builds (engineers) or of Constructor series (constructors); not in network games.
 

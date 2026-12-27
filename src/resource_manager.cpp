@@ -1785,6 +1785,10 @@ void ResourceManager_InitForTests(const std::filesystem::path& folder) {
     if (!ResourceManager_LanguageManager) {
         ResourceManager_LanguageManager = std::make_shared<Language>();
     }
+
+    if (!ResourceManager_SoundManager) {
+        ResourceManager_SoundManager = std::make_unique<SoundManager>(true);
+    }
 }
 
 bool ResourceManager_LoadDataForTests(const std::filesystem::path& patches, const std::filesystem::path& language) {

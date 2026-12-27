@@ -62,14 +62,17 @@
 #include "hash.hpp"
 #include "menu.hpp"
 #include "missionmanager.hpp"
+#include "pathchain.hpp"
 #include "production_manager.hpp"
 #include "randomizer.hpp"
 #include "remote.hpp"
 #include "repairupgrade.hpp"
 #include "researchbalance.hpp"
+#include "researchmenu.hpp"
 #include "reportmenu.hpp"
 #include "resource_manager.hpp"
 #include "sentryfire.hpp"
+#include "seriescont.hpp"
 #include "settings.hpp"
 #include "surveycoordination.hpp"
 #include "task_manager.hpp"
@@ -586,15 +589,19 @@ void Ai_Init() {
     BehaviorDefaults_Init();
     IgnoredUnits_Clear();
     AiRescout_Init();
+    AiStealth_Clear();
     AutoTransfer_Clear();
     FillOnArrival_Clear();
     BuildWait_Clear();
     ConstructorSeries_Clear();
+    PathChain_Clear();
+    SeriesCont_Clear();
     LineUnits_Clear();
     AutoRoadBridge_Clear();
     BuildingSets_ClearActive();
     Waypoints_ClearAll();
     ResearchBalance_Clear();
+    ResearchMenu_ClearRespreadPending();
     ReportMenu_ClearState();
     /* the turn overview of an earlier game in this session must not show in a new one (item 57) */
     TurnSummary_Clear();

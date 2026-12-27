@@ -47,6 +47,11 @@ static std::array<int32_t, PLAYER_TEAM_MAX> AiStealth_UpdateTurns = [] {
     return turns;
 }();
 
+void AiStealth_Clear() {
+    AiStealth_Threats.fill({});
+    AiStealth_UpdateTurns.fill(-1);
+}
+
 static bool AiStealth_IsEnabled(uint16_t team) {
     return team < PLAYER_TEAM_MAX - 1 && UnitsManager_TeamInfo[team].team_type == TEAM_TYPE_COMPUTER &&
            AiEconomy_Get(team, AI_ECONOMY_STEALTH_WATCH) != 0;

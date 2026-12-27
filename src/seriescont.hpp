@@ -37,7 +37,8 @@ class UnitInfo;
  * (the last site) the builder has to build. A click picks the end of a line; with Shift the line is kept and the next
  * one starts at its end, a click without Shift adds the picked lines to the builder's work and ends the picking. A click
  * again on the end of the last picked line takes that line out (item 242), a right click ends the picking with the
- * lines picked so far, Escape or Cont again cancels it. The builder's current work goes on meanwhile.
+ * lines picked so far, and so does the end of the turn; Escape or Cont again cancels it. The builder's current work
+ * goes on meanwhile.
  */
 
 /* the builder of the player builds a series that can be continued */
@@ -57,6 +58,12 @@ void SeriesCont_PickClick(UnitInfo* unit, int32_t grid_x, int32_t grid_y, bool i
 
 /* a right click while picking: the lines picked so far are added, the picking ends */
 void SeriesCont_Finish(UnitInfo* unit);
+
+/* the player with \p unit selected ends the turn: the lines picked so far are added, no picking goes on after that */
+void SeriesCont_EndTurn(UnitInfo* unit);
+
+/* a game begins or is loaded: no picking is under way */
+void SeriesCont_Clear();
 
 /* the picking ends without adding lines */
 void SeriesCont_CancelPick(const UnitInfo* unit, bool show_message);
