@@ -1160,7 +1160,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   and saves: orders, waypoints, rules, keys, loadouts, Auto modes, the work builders go on with by themselves, sentry
   modes, waiting saves, elimination, the economy report and every state kept in a save. They also check that every text
   the sources use exists in all six languages with the same values in it, and that the default settings fit the schema.
-  They run with `ctest` next to `max_tests`; the link time optimised build of the AI test games leaves them out. A
+  With the real unit values they check enemy range marks, the material a builder takes or gives back, upgrades by
+  repair units, sentry fire at the end of the turn, builder pickup, constructor blocks and the loadouts of computer
+  players. They run with `ctest` next to `max_tests`; the link time optimised build of the AI test games leaves them out. A
   failed assertion fails the test that ran into it instead of opening a window.
 
 ---

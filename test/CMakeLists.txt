@@ -178,17 +178,24 @@ if(NOT MAX_ENABLE_LTO)
 	    game/behaviordefaults.cpp
 	    game/builderorders.cpp
 	    game/buildhotkeys.cpp
+	    game/builderpickup.cpp
 	    game/combatcycle.cpp
+	    game/constructorblocks.cpp
+	    game/computerloadout.cpp
 	    game/economyreport.cpp
 	    game/elimination.cpp
+	    game/enemyrange.cpp
 	    game/fillarrival.cpp
 	    game/hotkeys.cpp
 	    game/ignoredunits.cpp
 	    game/loadout.cpp
+	    game/materials.cpp
 	    game/maxmaterialkept.cpp
+	    game/repairupgrade.cpp
 	    game/rulesstate.cpp
 	    game/savedstates.cpp
 	    game/savequeue.cpp
+	    game/sentryfire.cpp
 	    game/sentrymodes.cpp
 	    game/settingsfile.cpp
 	    game/surveycoordination.cpp

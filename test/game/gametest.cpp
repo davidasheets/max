@@ -32,7 +32,9 @@
 #include "repairupgrade.hpp"
 #include "resource_manager.hpp"
 #include "settings.hpp"
+#include "teamunits.hpp"
 #include "units_manager.hpp"
+#include "unitvalues.hpp"
 
 void GameTest::SetUp() {
     const auto* const info = ::testing::UnitTest::GetInstance()->current_test_info();
@@ -119,4 +121,87 @@ void GameTest::LoadGameData() {
 
 void GameTest::Set(const std::string& setting, int32_t value) {
     ResourceManager_GetSettings()->SetNumericValue(setting, value);
+}
+
+void RealUnitsTest::SetUp() {
+    GameTest::SetUp();
+    LoadGameData();
+
+    old_map_size = ResourceManager_MapSize;
+    ResourceManager_MapSize = Point(64, 64);
+    GameManager_SelectedUnit = nullptr;
+
+    for (int32_t team = 0; team < PLAYER_TEAM_MAX; ++team) {
+        TeamUnits& team_units = ResourceManager_TeamUnits[team];
+
+        team_units.Init();
+        team_units.ClearComplexes();
+
+        for (int32_t type = 0; type < UNIT_END; ++type) {
+            team_units.SetCurrentUnitValues(type, *team_units.GetBaseUnitValues(type));
+        }
+
+        UnitsManager_TeamInfo[team].team_units = &team_units;
+    }
+}
+
+void RealUnitsTest::TearDown() {
+    GameManager_SelectedUnit = nullptr;
+    UnitsManager_MobileAirUnits.Clear();
+    UnitsManager_GroundCoverUnits.Clear();
+    GameTest::TearDown();
+
+    for (int32_t team = 0; team < PLAYER_TEAM_MAX; ++team) {
+        ResourceManager_TeamUnits[team].ClearComplexes();
+        UnitsManager_TeamInfo[team].team_units = nullptr;
+        UnitsManager_TeamInfo[team].heat_map.reset();
+    }
+
+    ResourceManager_MapSize = old_map_size;
+}
+
+SmartPointer<UnitInfo> RealUnitsTest::AddReal(ResourceID unit_type, uint16_t team, uint32_t id, int32_t grid_x,
+                                              int32_t grid_y) {
+    SmartPointer<UnitInfo> unit = MakeUnit(unit_type, team, id, grid_x, grid_y);
+    UnitValues* const values = ResourceManager_TeamUnits[team].GetCurrentUnitValues(unit_type);
+
+    unit->flags = ResourceManager_GetUnit(unit_type).GetFlags();
+    unit->x = grid_x * 64 + 32;
+    unit->y = grid_y * 64 + 32;
+    unit->SetBaseValues(values);
+    unit->hits = values->GetAttribute(ATTRIB_HITS);
+    unit->speed = values->GetAttribute(ATTRIB_SPEED);
+    unit->shots = values->GetAttribute(ATTRIB_ROUNDS);
+    unit->ammo = values->GetAttribute(ATTRIB_AMMO);
+    unit->SetBuildRate(1);
+
+    if (unit->flags & GROUND_COVER) {
+        UnitsManager_GroundCoverUnits.PushBack(*unit);
+
+    } else if (unit->flags & STATIONARY) {
+        UnitsManager_StationaryUnits.PushBack(*unit);
+
+    } else if (unit->flags & MOBILE_AIR_UNIT) {
+        UnitsManager_MobileAirUnits.PushBack(*unit);
+
+    } else {
+        UnitsManager_MobileLandSeaUnits.PushBack(*unit);
+    }
+
+    Hash_UnitHash.PushBack(unit.Get());
+    Hash_MapHash.Add(unit.Get());
+    Show(*unit, team);
+
+    return unit;
+}
+
+void RealUnitsTest::Show(UnitInfo& unit, uint16_t team) { unit.SetVisibleToTeam(team, true); }
+
+void RealUnitsTest::Improve(ResourceID unit_type, uint16_t team, char attribute, int32_t value) {
+    TeamUnits& team_units = ResourceManager_TeamUnits[team];
+    SmartPointer<UnitValues> values(new (std::nothrow) UnitValues(*team_units.GetCurrentUnitValues(unit_type)));
+
+    values->SetAttribute(attribute, value);
+    values->UpdateVersion();
+    team_units.SetCurrentUnitValues(unit_type, *values);
 }
