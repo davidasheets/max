@@ -847,6 +847,9 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   striped as idle, an Auto unit put on sentry kept its Auto mode and drove off, a building set given to a builder that
   had stopped on its way never began, and disabled builders and units lost their sets, series, lines and waypoints.
   All of these work again.
+- **Done in the menu of a factory at work:** opening the menu stops the build, and when that stop still waited for a
+  game tick the order system refused the build that Done starts again, so the factory stood still. The stop now ends
+  before the menu opens.
 
 ## 12. Saving, loading and stability
 

@@ -29,6 +29,7 @@
 #include "gametest.hpp"
 #include "hash.hpp"
 #include "lineunits.hpp"
+#include "order_gate.hpp"
 #include "pathchain.hpp"
 #include "quickbuild.hpp"
 #include "remote.hpp"
@@ -317,6 +318,40 @@ TEST_F(BuilderOrdersTest, LinesOnlyWaitForUnits) {
     EXPECT_FALSE(LineUnits_IsOccupied(11, 10));
     EXPECT_FALSE(LineUnits_OnEngineerBlocked(engineer.Get(), Point(11, 10)));
     EXPECT_FALSE(LineUnits_IsPending(engineer.Get()));
+}
+
+/* The menu of a factory at work stops its build, and Done starts it again. The menu has no ticks: a stop that still
+ * waits for one ends before, else Done was refused and the factory stood still afterwards.
+ */
+TEST_F(RealUnitsTest, AFactoryTakesTheBuildOfItsMenuAgain) {
+    const auto factory = AddReal(LIGHTPLT, PLAYER_TEAM_RED, 1, 20, 20);
+    ResourceID type = SCOUT;
+
+    factory->AttachToPrimaryComplex();
+    factory->GetBuildList().PushBack(&type);
+    factory->build_time = 5;
+    factory->SetOrder(ORDER_BUILD);
+    factory->SetOrderState(ORDER_STATE_BUILD_CANCEL);
+
+    EXPECT_FALSE(OrderGate_AdmitRequest(factory.Get(), ORDER_REQUEST_COMMAND, ORDER_BUILD, ORDER_STATE_INIT));
+
+    UnitsManager_FinishBuildStop(factory.Get());
+
+    EXPECT_TRUE(factory->IsBuildStopped());
+    EXPECT_EQ(factory->GetBuildList().GetCount(), 1);
+    EXPECT_EQ(factory->build_time, 5);
+    EXPECT_TRUE(OrderGate_AdmitRequest(factory.Get(), ORDER_REQUEST_COMMAND, ORDER_BUILD, ORDER_STATE_INIT));
+
+    /* a stop that is done already stays as it is */
+    UnitsManager_FinishBuildStop(factory.Get());
+    EXPECT_TRUE(factory->IsBuildStopped());
+
+    /* and work that nobody stops goes on */
+    factory->SetOrder(ORDER_BUILD);
+    factory->SetOrderState(ORDER_STATE_EXECUTING_ORDER);
+    UnitsManager_FinishBuildStop(factory.Get());
+    EXPECT_EQ(factory->GetOrder(), ORDER_BUILD);
+    EXPECT_EQ(factory->GetOrderState(), ORDER_STATE_EXECUTING_ORDER);
 }
 
 }  // namespace

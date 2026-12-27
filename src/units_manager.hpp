@@ -162,6 +162,7 @@ void UnitsManager_SetInitialMining(UnitInfo* unit, int32_t grid_x, int32_t grid_
     return unit_type == SMLMINE ? 0 : 1;
 }
 void UnitsManager_StartBuild(UnitInfo* unit);
+void UnitsManager_FinishBuildStop(UnitInfo* unit);
 bool UnitsManager_IsUnitUnderWater(UnitInfo* unit);
 bool UnitsManager_IsUnitUnderWater(ResourceID unit_type, Point position);
 

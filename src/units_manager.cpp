@@ -1432,6 +1432,16 @@ bool UnitsManager_Popup_IsUnitReady(UnitInfo* unit) {
     return result;
 }
 
+/* Ends the stop of a factory's build that waits for the next tick. While the build menu is open a game on one computer
+ * has no ticks, and the factory would refuse the build that Done starts, then stop.
+ */
+void UnitsManager_FinishBuildStop(UnitInfo* unit) {
+    if (!Remote_IsNetworkGame && (unit->flags & STATIONARY) && unit->GetOrder() == ORDER_BUILD &&
+        unit->GetOrderState() == ORDER_STATE_BUILD_CANCEL) {
+        unit->CancelBuilding();
+    }
+}
+
 void UnitsManager_Popup_OnClick_Build(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
     GameManager_DisableMainMenu();
@@ -1439,6 +1449,7 @@ void UnitsManager_Popup_OnClick_Build(ButtonID bid, UnitInfo* unit) {
     if (unit->GetOrder() == ORDER_BUILD) {
         GameManager_SelectBuildSite(unit);
         GameManager_ProcessTick(false);
+        UnitsManager_FinishBuildStop(unit);
     }
 
     if (BuildMenu_Menu(unit)) {
