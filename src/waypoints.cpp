@@ -154,6 +154,12 @@ void Waypoints_Tick() {
             continue;
         }
 
+        /* a disabled unit takes no order: it keeps its waypoints until it recovers */
+        if (unit->IsDisabled()) {
+            ++it;
+            continue;
+        }
+
         /* Pop any waypoints we are already standing on */
         while (!it->second.empty() && unit->grid_x == it->second.front().x && unit->grid_y == it->second.front().y) {
             it->second.erase(it->second.begin());

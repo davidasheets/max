@@ -645,7 +645,7 @@ bool DrawMap_IsIdleBuilder(UnitInfo* unit) {
            (unit->GetUnitType() == CONSTRCT || unit->GetUnitType() == ENGINEER ||
             (unit->GetUnitType() == SURVEYOR && !unit->auto_survey)) &&
            unit->hits > 0 && unit->GetOrder() == ORDER_AWAIT && unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER &&
-           unit->path == nullptr;
+           unit->path == nullptr && !unit->IsOnSentry() && !unit->IsDisabled();
 }
 
 /* an idle builder whose kind, constructor, engineer or surveyor, the player wants marked */

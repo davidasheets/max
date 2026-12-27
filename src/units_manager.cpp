@@ -421,13 +421,21 @@ UnitValues* UnitsManager_GetCurrentUnitValues(CTInfo* team_info, ResourceID unit
     return team_info->team_units->GetCurrentUnitValues(unit_type);
 }
 
+/* a unit that the player puts on sentry stays where it is: every Auto mode and the following end */
+static void UnitsManager_StopAutoModes(UnitInfo* unit) {
+    unit->auto_survey = false;
+    AutoBulldozer_Stop(unit);
+    AutoRepair_Stop(unit);
+    AutoSupply_Stop(unit);
+    AutoScout_Stop(unit);
+    Follow_Stop(unit);
+}
+
 static void UnitsManager_Popup_OnClick_SentryMode(UnitInfo* unit, SentryFireMode mode) {
     GameManager_DeinitPopupButtons(true);
     GameManager_UpdateDrawBounds();
 
-    unit->auto_survey = false;
-    AutoBulldozer_Stop(unit);
-    Follow_Stop(unit);
+    UnitsManager_StopAutoModes(unit);
 
     SentryFire_SetMode(unit, mode);
 }
@@ -501,9 +509,7 @@ void UnitsManager_Popup_OnClick_Sentry(ButtonID bid, UnitInfo* unit) {
     if (OrderGate_AdmitRequest(unit, ORDER_REQUEST_COMMAND, ORDER_SENTRY, state)) {
         unit->path = nullptr;
         unit->disabled_reaction_fire = false;
-        unit->auto_survey = false;
-        AutoBulldozer_Stop(unit);
-        Follow_Stop(unit);
+        UnitsManager_StopAutoModes(unit);
 
         if (Remote_IsNetworkGame) {
             Remote_SendNetPacket_38(unit);

@@ -76,8 +76,8 @@ void FillOnArrival_Toggle(const UnitInfo* unit) {
 /* the builder stands still and nothing is going to move it on */
 static bool FillOnArrival_HasStopped(const UnitInfo* unit) {
     return unit->GetOrder() == ORDER_AWAIT && unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER &&
-           unit->hits > 0 && !Waypoints_Has(unit) && !PathChain_IsActive(unit) && !ConstructorSeries_IsActive(unit) &&
-           !BuildingSets_IsActive(unit);
+           unit->hits > 0 && !unit->IsDisabled() && !Waypoints_Has(unit) && !PathChain_IsActive(unit) &&
+           !ConstructorSeries_IsActive(unit) && !BuildingSets_IsActive(unit);
 }
 
 /* a transfer of the team has not been carried out yet: the next builder waits, both could count on the same material */

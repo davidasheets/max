@@ -156,6 +156,11 @@ bool PathChain_StartLine(Chain& chain, UnitInfo* unit) {
 
 /* returns true when the chain goes on */
 bool PathChain_Step(Chain& chain, UnitInfo* unit) {
+    /* a disabled engineer takes no order: the chain goes on when it recovers */
+    if (unit->IsDisabled()) {
+        return true;
+    }
+
     if (chain.stage == PATH_CHAIN_LEAVING) {
         /* on its way: the step out of the building or the move */
         if (unit->GetOrder() != ORDER_AWAIT || unit->GetOrderState() != ORDER_STATE_EXECUTING_ORDER) {

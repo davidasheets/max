@@ -412,6 +412,11 @@ bool BuildingSets_PickExitSquare(UnitInfo* unit, int32_t next_x, int32_t next_y,
 }
 
 bool BuildingSets_Step(ActiveJob& job, UnitInfo* unit) {
+    /* a disabled builder takes no order: the set goes on when it recovers */
+    if (unit->IsDisabled()) {
+        return true;
+    }
+
     /* Leaving a finished building/block */
     if (job.is_leaving) {
         if (unit->GetOrder() != ORDER_AWAIT || unit->GetOrderState() != ORDER_STATE_EXECUTING_ORDER) {
@@ -749,6 +754,13 @@ bool BuildingSets_Begin(UnitInfo* unit, const BuildingSet& set, int32_t build_ra
     }
 
     BuildingSets_Jobs.push_back(std::move(job));
+
+    /* the rest of a move that ran out of movement ends, the set would wait for it */
+    if (unit->HasMoveOrder() && !unit->IsMoveUnderWay()) {
+        unit->path = nullptr;
+
+        UnitsManager_SetNewOrder(unit, ORDER_REQUEST_COMMAND, ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    }
 
     /* Kick off the first building immediately */
     if (!BuildingSets_Step(BuildingSets_Jobs.back(), unit)) {

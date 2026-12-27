@@ -219,6 +219,11 @@ bool ConstructorSeries_InTheWay(Series& series, UnitInfo* unit, int32_t x, int32
 
 /* returns true when the series goes on */
 bool ConstructorSeries_Step(Series& series, UnitInfo* unit) {
+    /* a disabled constructor takes no order: the series goes on when it recovers */
+    if (unit->IsDisabled()) {
+        return true;
+    }
+
     if (series.is_leaving) {
         /* on its way: the order of leaving, the step out of the tape and the move to the square */
         if (unit->GetOrder() != ORDER_AWAIT || unit->GetOrderState() != ORDER_STATE_EXECUTING_ORDER) {

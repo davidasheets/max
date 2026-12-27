@@ -91,7 +91,7 @@ std::vector<SmartPointer<UnitInfo>> LineUnits_GetUnits(int32_t grid_x, int32_t g
  */
 bool LineUnits_IsMovable(const UnitInfo& unit, uint16_t team) {
     return unit.team == team && unit.speed > 0 && unit.GetUnitType() != ENGINEER && unit.GetUnitType() != CONSTRCT &&
-           unit.GetOrder() == ORDER_AWAIT && unit.GetOrderState() == ORDER_STATE_EXECUTING_ORDER;
+           unit.GetOrder() == ORDER_AWAIT && unit.GetOrderState() == ORDER_STATE_EXECUTING_ORDER && !unit.IsDisabled();
 }
 
 /* the squares of the line from \p from to \p to, both included */
@@ -157,6 +157,11 @@ LineStart LineUnits_StartLine(LineWait& wait, UnitInfo* unit) {
 
 /* returns false when the wait is over (the line goes on, or ends) */
 bool LineUnits_Step(LineWait& wait, UnitInfo* unit) {
+    /* a disabled engineer takes no order: the line goes on when it recovers */
+    if (unit->IsDisabled()) {
+        return true;
+    }
+
     const bool is_waiting = unit->GetOrder() == ORDER_AWAIT && unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER;
 
     if (wait.stage == LINE_WAIT_MOVING) {

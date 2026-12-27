@@ -10364,7 +10364,19 @@ static bool GameManager_CanStartBuildByKey(UnitInfo* unit) {
            (GameManager_GameState != GAME_STATE_9_END_TURN || GameManager_PlayMode == PLAY_MODE_SIMULTANEOUS_MOVES) &&
            (GameManager_PlayMode != PLAY_MODE_TURN_BASED || GameManager_ActiveTurnTeam == GameManager_PlayerTeam) &&
            GameManager_GameState != GAME_STATE_7_SITE_SELECT && !QuickBuild_MenuActive &&
-           unit->GetOrder() == ORDER_AWAIT && unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER;
+           /* a builder that ran out of movement on its way stands still with its move order */
+           (unit->GetOrder() == ORDER_AWAIT || unit->GetOrder() == ORDER_MOVE) &&
+           unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER;
+}
+
+/* the status and the way of a stopped move on the map give way to the build, then the next unit is selected */
+static void GameManager_BuildStartedByKey(UnitInfo* unit) {
+    if (GameManager_SelectedUnit == unit) {
+        GameManager_UpdateInfoDisplay(unit);
+        GameManager_UpdateDrawBounds();
+    }
+
+    GameManager_AutoSelectNext(unit);
 }
 
 /* item 243: a build hotkey with an engineer or constructor selected starts its build; true when the key is one */
@@ -10386,7 +10398,7 @@ static bool GameManager_ProcessBuildHotkey(int32_t key) {
     GameManager_DeinitPopupButtons(true);
 
     if (BuildMenu_StartHotkeyBuild(unit, copy)) {
-        GameManager_AutoSelectNext(unit);
+        GameManager_BuildStartedByKey(unit);
     }
 
     return true;
@@ -10457,7 +10469,7 @@ static bool GameManager_ProcessCloneKey(int32_t key) {
     GameManager_DeinitPopupButtons(true);
 
     if (BuildMenu_StartHotkeyBuild(unit, build)) {
-        GameManager_AutoSelectNext(unit);
+        GameManager_BuildStartedByKey(unit);
     }
 
     return true;
@@ -10470,7 +10482,7 @@ void GameManager_RepeatLastBuild() {
         GameManager_DeinitPopupButtons(true);
 
         if (BuildMenu_RepeatLastBuild(unit)) {
-            GameManager_AutoSelectNext(unit);
+            GameManager_BuildStartedByKey(unit);
         }
     }
 }
