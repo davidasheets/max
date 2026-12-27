@@ -850,6 +850,16 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
 - **Done in the menu of a factory at work:** opening the menu stops the build, and when that stop still waited for a
   game tick the order system refused the build that Done starts again, so the factory stood still. The stop now ends
   before the menu opens.
+- **Leftover range circles:** a unit whose order hides its scan and weapon circles (Remove of a bulldozer, Auto) left
+  them on the map, or the part of them that the unit menu had not covered. The area of the circles is now drawn again
+  whenever they end or change. A bulldozer that was stopped also shows "Awaiting" at once and no longer "Building".
+- **Count of the cycle buttons:** leaving the Files screen without loading a game (Return, or after a save) drew the
+  panel without the number above the "i" button, and it came back only when the number changed.
+- **"Still moving" when building:** a build order for a builder on the move (`src/buildwait.cpp`: the Build button and
+  its key, Repeat last build, Clone and the build hotkeys) is held until the move is over, then the menu opens or the
+  build starts. It is dropped when another unit is selected, the builder gets another destination or is lost or
+  disabled, or the turn ends. A key builds only where the builder was sent; after 10 seconds of game time (240 ticks)
+  the order is dropped with a message.
 
 ## 12. Saving, loading and stability
 

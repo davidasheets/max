@@ -114,6 +114,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/footprint.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/builderseries.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/autotransfer.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/buildwait.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/fillarrival.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/constructorblocks.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/constructorseries.cpp

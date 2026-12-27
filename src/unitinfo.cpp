@@ -5305,6 +5305,9 @@ void UnitInfo::CancelBuilding() {
 
         if (GameManager_SelectedUnit == this) {
             ResourceManager_GetSoundManager().PlaySfx(this, Unit::SFX_TYPE_IDLE);
+
+            /* else the status still shows the stopped job */
+            GameManager_UpdateInfoDisplay(this);
         }
     }
 }

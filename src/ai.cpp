@@ -47,6 +47,7 @@
 #include "lineunits.hpp"
 #include "buildmenu.hpp"
 #include "buildingsets.hpp"
+#include "buildwait.hpp"
 #include "waypoints.hpp"
 #include "constructorblocks.hpp"
 #include "constructorseries.hpp"
@@ -585,6 +586,7 @@ void Ai_Init() {
     AiRescout_Init();
     AutoTransfer_Clear();
     FillOnArrival_Clear();
+    BuildWait_Clear();
     ConstructorSeries_Clear();
     LineUnits_Clear();
     AutoRoadBridge_Clear();

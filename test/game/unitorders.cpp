@@ -19,6 +19,7 @@
  * SOFTWARE.
  */
 
+#include "game_manager.hpp"
 #include "gametest.hpp"
 #include "unitstate.hpp"
 
@@ -105,6 +106,29 @@ TEST_F(UnitOrdersTest, OnlyAircraftAreInAnAirTransition) {
     EXPECT_TRUE(UnitState_IsAirTransition(*unit));
     Give(ORDER_MOVE, ORDER_STATE_IN_PROGRESS);
     EXPECT_FALSE(UnitState_IsAirTransition(*unit));
+}
+
+/* what draws the circles also asks this to wipe them: half a circle stayed when a bulldozer began to clear */
+TEST_F(UnitOrdersTest, AUnitAtWorkHasNoRangeCircles) {
+    const uint16_t old_team = GameManager_PlayerTeam;
+
+    GameManager_PlayerTeam = PLAYER_TEAM_RED;
+    unit->SetVisibleToTeam(PLAYER_TEAM_RED, true);
+
+    Give(ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    EXPECT_TRUE(GameManager_HasRangeIndicators(unit.Get()));
+    Give(ORDER_BUILD, ORDER_STATE_BUILD_IN_PROGRESS);
+    EXPECT_TRUE(GameManager_HasRangeIndicators(unit.Get()));
+    Give(ORDER_CLEAR, ORDER_STATE_IN_PROGRESS);
+    EXPECT_FALSE(GameManager_HasRangeIndicators(unit.Get()));
+    Give(ORDER_MOVE, ORDER_STATE_IN_PROGRESS);
+    EXPECT_FALSE(GameManager_HasRangeIndicators(unit.Get()));
+
+    Give(ORDER_AWAIT, ORDER_STATE_EXECUTING_ORDER);
+    unit->SetVisibleToTeam(PLAYER_TEAM_RED, false);
+    EXPECT_FALSE(GameManager_HasRangeIndicators(unit.Get()));
+
+    GameManager_PlayerTeam = old_team;
 }
 
 }  // namespace

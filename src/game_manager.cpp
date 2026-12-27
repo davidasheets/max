@@ -50,6 +50,7 @@
 #include "buildingsets.hpp"
 #include "aiplayer.hpp"
 #include "buildmenu.hpp"
+#include "buildwait.hpp"
 #include "cargomenu.hpp"
 #include "chatmenu.hpp"
 #include "colorpalette.hpp"
@@ -620,6 +621,7 @@ static void GameManager_MenuDeinitDisplayControls();
 static void GameManager_SpawnNewUnits(uint16_t team, SmartList<UnitInfo>* units, uint32_t* counts);
 static char* GameManager_PrependMessageChunk(const char* chunk, char* message);
 static void GameManager_ReportNewUnitsMessage(uint32_t* counts, const std::string& lead_text);
+static void GameManager_DrawCycleCount(bool force);
 static void GameManager_TickCycleCount();
 static void GameManager_DrawProximityZones(int32_t grid_x, int32_t grid_y);
 static int32_t GameManager_UpdateProximityState(uint16_t team);
@@ -645,6 +647,7 @@ static void GameManager_DrawFlic(Rect* bounds);
 static void GameManager_AdvanceFlic();
 static void GameManager_DrawCircle(UnitInfo* unit, WindowInfo* window, int32_t radius, int32_t color,
                                    bool is_scan = false);
+static bool GameManager_GetRangeIndicatorBounds(UnitInfo* unit, Rect* bounds);
 static void GameManager_DrawRing(WindowInfo* window, int32_t center_x, int32_t center_y, int32_t radius, int32_t color,
                                  bool is_wider = false);
 static void GameManager_RenderMap();
@@ -1561,6 +1564,14 @@ static void GameManager_RenderHeldCircles(WindowInfo* window, SmartList<UnitInfo
     }
 }
 
+bool GameManager_HasRangeIndicators(UnitInfo* unit) {
+    const UnitOrderStateType state = unit->GetOrderState();
+
+    return (state == ORDER_STATE_EXECUTING_ORDER || state == ORDER_STATE_MOVE_GETTING_PATH ||
+            state == ORDER_STATE_READY_TO_EXECUTE_ORDER || unit->GetOrder() == ORDER_BUILD) &&
+           unit->IsVisibleToTeam(GameManager_PlayerTeam);
+}
+
 void GameManager_RenderScanRangeIndicators() {
     WindowInfo* window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
 
@@ -1571,30 +1582,25 @@ void GameManager_RenderScanRangeIndicators() {
     }
 
     if (GameManager_SelectedUnit != nullptr) {
-        if (GameManager_SelectedUnit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER ||
-            GameManager_SelectedUnit->GetOrderState() == ORDER_STATE_MOVE_GETTING_PATH ||
-            GameManager_SelectedUnit->GetOrderState() == ORDER_STATE_READY_TO_EXECUTE_ORDER ||
-            GameManager_SelectedUnit->GetOrder() == ORDER_BUILD) {
-            if (GameManager_SelectedUnit->IsVisibleToTeam(GameManager_PlayerTeam)) {
-                SmartPointer<UnitValues> unit_values(GameManager_SelectedUnit->GetBaseValues());
-                UnitInfo* unit = &*GameManager_SelectedUnit;
-                if (unit->team == GameManager_PlayerTeam && unit->path != nullptr) {
-                    unit->path->Draw(unit, window);
+        if (GameManager_HasRangeIndicators(&*GameManager_SelectedUnit)) {
+            SmartPointer<UnitValues> unit_values(GameManager_SelectedUnit->GetBaseValues());
+            UnitInfo* unit = &*GameManager_SelectedUnit;
+            if (unit->team == GameManager_PlayerTeam && unit->path != nullptr) {
+                unit->path->Draw(unit, window);
+            }
+            /* the colors of the held circles of the same kind of unit */
+            const GameManager_RangeColors colors = GameManager_GetRangeColors(unit->team == GameManager_PlayerTeam);
+            if (GameManager_DisplayButtonRange) {
+                int32_t color;
+                if (Access_GetValidAttackTargetTypes(unit->GetUnitType()) & MOBILE_AIR_UNIT) {
+                    color = colors.air;
+                } else {
+                    color = colors.ground;
                 }
-                /* the colors of the held circles of the same kind of unit */
-                const GameManager_RangeColors colors = GameManager_GetRangeColors(unit->team == GameManager_PlayerTeam);
-                if (GameManager_DisplayButtonRange) {
-                    int32_t color;
-                    if (Access_GetValidAttackTargetTypes(unit->GetUnitType()) & MOBILE_AIR_UNIT) {
-                        color = colors.air;
-                    } else {
-                        color = colors.ground;
-                    }
-                    GameManager_DrawCircle(unit, window, unit_values->GetAttribute(ATTRIB_RANGE), color);
-                }
-                if (GameManager_DisplayButtonScan) {
-                    GameManager_DrawCircle(unit, window, unit_values->GetAttribute(ATTRIB_SCAN), colors.scan, true);
-                }
+                GameManager_DrawCircle(unit, window, unit_values->GetAttribute(ATTRIB_RANGE), color);
+            }
+            if (GameManager_DisplayButtonScan) {
+                GameManager_DrawCircle(unit, window, unit_values->GetAttribute(ATTRIB_SCAN), colors.scan, true);
             }
         }
         if (GameManager_DisplayButtonLock && (GameManager_DisplayButtonRange || GameManager_DisplayButtonScan) &&
@@ -1639,6 +1645,7 @@ struct GameManager_OverlayBounds {
     Rect bounds{0, 0, 0, 0};
 };
 
+static GameManager_OverlayBounds GameManager_RangeBounds;
 static GameManager_OverlayBounds GameManager_AutoAreaBounds;
 static GameManager_OverlayBounds GameManager_FollowBounds;
 static GameManager_OverlayBounds GameManager_RallyBounds;
@@ -2447,6 +2454,13 @@ static void GameManager_UpdateOverlayZones() {
 #endif /* !defined(NDEBUG) */
 
     GameManager_UpdateOverlayBounds(&GameManager_AutoAreaBounds, is_valid, bounds);
+
+    /* the circles end when the unit begins a job, such as clearing a site */
+    is_valid = GameManager_SelectedUnit != nullptr && GameManager_HasRangeIndicators(&*GameManager_SelectedUnit) &&
+               !GameManager_SelectedUnit->IsDisabled() &&
+               GameManager_GetRangeIndicatorBounds(&*GameManager_SelectedUnit, &bounds);
+
+    GameManager_UpdateOverlayBounds(&GameManager_RangeBounds, is_valid, bounds);
 
     /* item 165: the areas of the attack history; entries that come and go inside the same bounds, another color or
      * another team's history render the bounds again as well */
@@ -4918,7 +4932,7 @@ void GameManager_ProgressTurn() {
         } while (GameManager_Progress1 && GameManager_Progress2);
     }
 
-    GameManager_ProcessTick(false);
+    BuildWait_Process(GameManager_ProcessTick(false));
 
     SaveQueue_Process();
 }
@@ -6613,6 +6627,9 @@ void GameManager_MenuInitDisplayControls() {
     }
 
     GameManager_DisplayControlsInitialized = true;
+
+    /* the panel was drawn anew, without the count */
+    GameManager_DrawCycleCount(true);
 }
 
 void GameManager_DrawMouseCoordinates(int32_t x, int32_t y) {
@@ -10356,17 +10373,26 @@ void GameManager_SetGridOffset(int32_t grid_x_offset, int32_t grid_y_offset) {
     }
 }
 
-/* the selected unit may start a build by a key (Repeat last build, item 243's build hotkeys) */
-bool GameManager_CanStartBuildByKey(UnitInfo* unit) {
+/* the selected unit is a builder that takes the build keys (Repeat last build, item 243's build hotkeys) */
+static bool GameManager_TakesBuildKeys(UnitInfo* unit) {
     return unit && unit->team == GameManager_PlayerTeam &&
            UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER && GameManager_IsMainMenuEnabled &&
            (unit->GetUnitType() == CONSTRCT || unit->GetUnitType() == ENGINEER) &&
            (GameManager_GameState != GAME_STATE_9_END_TURN || GameManager_PlayMode == PLAY_MODE_SIMULTANEOUS_MOVES) &&
            (GameManager_PlayMode != PLAY_MODE_TURN_BASED || GameManager_ActiveTurnTeam == GameManager_PlayerTeam) &&
-           GameManager_GameState != GAME_STATE_7_SITE_SELECT && !QuickBuild_MenuActive &&
+           GameManager_GameState != GAME_STATE_7_SITE_SELECT && !QuickBuild_MenuActive;
+}
+
+bool GameManager_CanStartBuildByKey(UnitInfo* unit) {
+    return GameManager_TakesBuildKeys(unit) &&
            /* a builder that ran out of movement on its way stands still with its move order */
            (unit->GetOrder() == ORDER_AWAIT || unit->GetOrder() == ORDER_MOVE) &&
            unit->GetOrderState() == ORDER_STATE_EXECUTING_ORDER;
+}
+
+/* a key gives the build now, or when the builder has finished its move */
+static bool GameManager_CanOrderBuildByKey(UnitInfo* unit) {
+    return GameManager_CanStartBuildByKey(unit) || (GameManager_TakesBuildKeys(unit) && unit->IsMoveUnderWay());
 }
 
 /* the status and the way of a stopped move on the map give way to the build, then the next unit is selected */
@@ -10379,6 +10405,23 @@ static void GameManager_BuildStartedByKey(UnitInfo* unit) {
     GameManager_AutoSelectNext(unit);
 }
 
+/* Starts the build of a key, for a builder that is moving when it has stopped. */
+static void GameManager_BuildByKey(UnitInfo* unit, const std::function<bool(UnitInfo*)>& start) {
+    const auto command = [start](UnitInfo* builder) {
+        GameManager_DeinitPopupButtons(true);
+
+        if (GameManager_CanStartBuildByKey(builder) && start(builder)) {
+            GameManager_BuildStartedByKey(builder);
+        }
+    };
+
+    GameManager_DeinitPopupButtons(true);
+
+    if (!BuildWait_Hold(unit, BUILD_WAIT_BUILD, command)) {
+        command(unit);
+    }
+}
+
 /* item 243: a build hotkey with an engineer or constructor selected starts its build; true when the key is one */
 static bool GameManager_ProcessBuildHotkey(int32_t key) {
     if (!BuildHotkeys_IsOn()) {
@@ -10389,17 +10432,12 @@ static bool GameManager_ProcessBuildHotkey(int32_t key) {
     const BuildHotkey* const build = hotkey ? BuildHotkeys_Find(hotkey) : nullptr;
     UnitInfo* const unit = GameManager_SelectedUnit.Get();
 
-    if (!build || !GameManager_CanStartBuildByKey(unit)) {
+    if (!build || !GameManager_CanOrderBuildByKey(unit)) {
         return false;
     }
 
-    const BuildHotkey copy = *build;
-
-    GameManager_DeinitPopupButtons(true);
-
-    if (BuildMenu_StartHotkeyBuild(unit, copy)) {
-        GameManager_BuildStartedByKey(unit);
-    }
+    GameManager_BuildByKey(
+        unit, [copy = *build](UnitInfo* builder) { return BuildMenu_StartHotkeyBuild(builder, copy); });
 
     return true;
 }
@@ -10437,7 +10475,7 @@ static bool GameManager_ProcessCloneKey(int32_t key) {
 
     UnitInfo* const unit = GameManager_SelectedUnit.Get();
 
-    if (!GameManager_CanStartBuildByKey(unit)) {
+    if (!GameManager_CanOrderBuildByKey(unit)) {
         MessageManager_DrawMessage(_(df73), MESSAGE_BOX_INFO, MESSAGE_BOX_MODELESS);
 
         return true;
@@ -10466,11 +10504,7 @@ static bool GameManager_ProcessCloneKey(int32_t key) {
 
     build.build_rate = BuildMenu_GetUsualBuildRate(unit);
 
-    GameManager_DeinitPopupButtons(true);
-
-    if (BuildMenu_StartHotkeyBuild(unit, build)) {
-        GameManager_BuildStartedByKey(unit);
-    }
+    GameManager_BuildByKey(unit, [build](UnitInfo* builder) { return BuildMenu_StartHotkeyBuild(builder, build); });
 
     return true;
 }
@@ -10478,12 +10512,8 @@ static bool GameManager_ProcessCloneKey(int32_t key) {
 void GameManager_RepeatLastBuild() {
     UnitInfo* unit = GameManager_SelectedUnit.Get();
 
-    if (GameManager_CanStartBuildByKey(unit)) {
-        GameManager_DeinitPopupButtons(true);
-
-        if (BuildMenu_RepeatLastBuild(unit)) {
-            GameManager_BuildStartedByKey(unit);
-        }
+    if (GameManager_CanOrderBuildByKey(unit)) {
+        GameManager_BuildByKey(unit, &BuildMenu_RepeatLastBuild);
     }
 }
 
@@ -11498,12 +11528,12 @@ void GameManager_DrawRing(WindowInfo* window, int32_t center_x, int32_t center_y
     }
 }
 
-void GameManager_MarkRangeIndicatorsDirty(UnitInfo* unit) {
-    if (unit != nullptr && (GameManager_DisplayButtonRange || GameManager_DisplayButtonScan)) {
+/* the map pixels that the circles of the unit cover, false when it has none */
+static bool GameManager_GetRangeIndicatorBounds(UnitInfo* unit, Rect* bounds) {
+    if (GameManager_DisplayButtonRange || GameManager_DisplayButtonScan) {
         SmartPointer<UnitValues> unit_values(unit->GetBaseValues());
         int32_t max_radius = 0;
         int32_t unit_size;
-        Rect bounds;
 
         if (GameManager_DisplayButtonRange) {
             max_radius = std::max(max_radius, unit_values->GetAttribute(ATTRIB_RANGE));
@@ -11526,18 +11556,28 @@ void GameManager_MarkRangeIndicatorsDirty(UnitInfo* unit) {
                 unit_size = GFX_MAP_TILE_SIZE / 2;
             }
 
-            bounds.ulx = (unit->grid_x * GFX_MAP_TILE_SIZE) + unit_size;
-            bounds.uly = (unit->grid_y * GFX_MAP_TILE_SIZE) + unit_size;
+            bounds->ulx = (unit->grid_x * GFX_MAP_TILE_SIZE) + unit_size;
+            bounds->uly = (unit->grid_y * GFX_MAP_TILE_SIZE) + unit_size;
 
             radius = (scaled_radius * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR;
 
-            bounds.lrx = bounds.ulx + radius + 1;
-            bounds.lry = bounds.uly + radius + 1;
-            bounds.ulx -= radius + 1;
-            bounds.uly -= radius + 1;
+            bounds->lrx = bounds->ulx + radius + 1;
+            bounds->lry = bounds->uly + radius + 1;
+            bounds->ulx -= radius + 1;
+            bounds->uly -= radius + 1;
 
-            GameManager_AddDrawBounds(&bounds);
+            return true;
         }
+    }
+
+    return false;
+}
+
+void GameManager_MarkRangeIndicatorsDirty(UnitInfo* unit) {
+    Rect bounds;
+
+    if (unit != nullptr && GameManager_GetRangeIndicatorBounds(unit, &bounds)) {
+        GameManager_AddDrawBounds(&bounds);
     }
 }
 
@@ -12707,6 +12747,8 @@ static int32_t GameManager_CycleCountShown{-1};
 static uint64_t GameManager_CycleCountTimestamp{0};
 
 static void GameManager_DrawCycleCount(bool force) {
+    constexpr uint8_t frame_color{0x5E};
+
     if (!GameManager_DisplayControlsInitialized) {
         return;
     }
@@ -12741,18 +12783,20 @@ static void GameManager_DrawCycleCount(bool force) {
 
     const int32_t count = CycleButtons_CountInMask(CycleButtons_GetCategoryMask(), GameManager_PlayerTeam);
 
-    if (count == GameManager_CycleCountShown && !force) {
+    uint8_t* const buffer = &screen->buffer[window->window.uly * screen->width + window->window.ulx];
+
+    /* the corner of the frame is gone when the panel was drawn over the box */
+    if (count == GameManager_CycleCountShown && !force && *buffer == frame_color) {
         return;
     }
 
     GameManager_CycleCountShown = count;
 
-    uint8_t* const buffer = &screen->buffer[window->window.uly * screen->width + window->window.ulx];
     const std::string text = count > 999 ? "999+" : std::to_string(count);
 
     buf_fill(buffer, width, height, screen->width, COLOR_BLACK);
     draw_box(screen->buffer, screen->width, window->window.ulx, window->window.uly, window->window.lrx,
-             window->window.lry, 0x5E);
+             window->window.lry, frame_color);
 
     Text_SetFont(GNW_TEXT_FONT_5);
     Text_TextBox(screen->buffer, screen->width, text.c_str(), window->window.ulx, window->window.uly, width, height,

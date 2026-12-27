@@ -18293,6 +18293,30 @@
 			"es-ES": "Sí: los constructores de los jugadores ordenador toman material de su complejo mientras trabajan a su lado, sin tener que buscarlo después. No: lo buscan entre dos trabajos. Necesita la regla Transferencia auto.",
 			"ru-RU": "Да: строители компьютерных игроков берут материал из комплекса, пока работают рядом с ним, и потом не едут за ним. Нет: они ездят за ним между постройками. Нужно правило «Автопередача»."
 		},
+		"dfa1": {
+			"en-US": "The build order waits until the %s has stopped.",
+			"fr-FR": "L'ordre de construction attend l'arrêt : %s.",
+			"de-DE": "Der Bauauftrag wartet, bis die Einheit steht: %s.",
+			"it-IT": "L'ordine di costruzione attende che l'unità si fermi: %s.",
+			"es-ES": "La orden de construcción espera a que se detenga la unidad: %s.",
+			"ru-RU": "Приказ на постройку ждёт остановки: %s."
+		},
+		"dfa2": {
+			"en-US": "The %s stopped on its way. Nothing is built here, give the build order again if you want it.",
+			"fr-FR": "Arrêt en chemin : %s. Rien n'est construit ici, redonnez l'ordre si vous le voulez.",
+			"de-DE": "Unterwegs stehen geblieben: %s. Hier wird nichts gebaut, geben Sie den Bauauftrag bei Bedarf erneut.",
+			"it-IT": "Unità ferma lungo il percorso: %s. Qui non si costruisce nulla, ripeti l'ordine se lo vuoi.",
+			"es-ES": "Unidad detenida a mitad de camino: %s. Aquí no se construye nada, repita la orden si la desea.",
+			"ru-RU": "Остановка в пути: %s. Здесь ничего не строится, при желании отдайте приказ ещё раз."
+		},
+		"dfa3": {
+			"en-US": "The %s is still moving, its build order is dropped.",
+			"fr-FR": "Toujours en mouvement : %s. L'ordre de construction est annulé.",
+			"de-DE": "Noch unterwegs: %s. Der Bauauftrag entfällt.",
+			"it-IT": "Ancora in movimento: %s. L'ordine di costruzione è annullato.",
+			"es-ES": "Aún en movimiento: %s. Se cancela la orden de construcción.",
+			"ru-RU": "Всё ещё в движении: %s. Приказ на постройку отменён."
+		},
 		"dfa0": {
 			"en-US": "The map %s is added to your maps.",
 			"fr-FR": "La carte %s est ajoutée à vos cartes.",

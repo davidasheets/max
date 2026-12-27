@@ -81,6 +81,8 @@ void GameManager_DisableMainMenu();
 void GameManager_MenuDeleteFlic();
 void GameManager_GetScaledMessageBoxBounds(Rect* bounds);
 void GameManager_MenuUnitSelect(UnitInfo* unit);
+/* Whether the range and scan circles of the unit are drawn while it is selected, not when it moves or clears */
+[[nodiscard]] bool GameManager_HasRangeIndicators(UnitInfo* unit);
 void GameManager_MarkRangeIndicatorsDirty(UnitInfo* unit);
 void GameManager_FillOrRestoreWindow(uint8_t id, int32_t color, bool redraw);
 void GameManager_UpdateInfoDisplay(UnitInfo* unit);

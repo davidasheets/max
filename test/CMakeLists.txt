@@ -185,6 +185,7 @@ if(NOT MAX_ENABLE_LTO)
 	    game/economyreport.cpp
 	    game/elimination.cpp
 	    game/enemyrange.cpp
+	    game/buildwait.cpp
 	    game/fillarrival.cpp
 	    game/hotkeys.cpp
 	    game/ignoredunits.cpp

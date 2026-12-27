@@ -39,6 +39,7 @@
 #include "builder.hpp"
 #include "builderpickup.hpp"
 #include "buildmenu.hpp"
+#include "buildwait.hpp"
 #include "constructorblocks.hpp"
 #include "constructorseries.hpp"
 #include "cursor.hpp"
@@ -1310,6 +1311,18 @@ void UnitsManager_SetAutoUpgrade(UnitInfo* unit, bool on) {
     }
 }
 
+static void UnitsManager_OpenBuildMenu(UnitInfo* unit) {
+    GameManager_DeinitPopupButtons(true);
+    GameManager_DisableMainMenu();
+
+    if (BuildMenu_Menu(unit)) {
+        GameManager_AutoSelectNext(unit);
+
+    } else {
+        GameManager_EnableMainMenu(unit);
+    }
+}
+
 void UnitsManager_Popup_OnClick_BuildStop(ButtonID bid, UnitInfo* unit) {
     GameManager_DeinitPopupButtons(true);
 
@@ -1317,14 +1330,8 @@ void UnitsManager_Popup_OnClick_BuildStop(ButtonID bid, UnitInfo* unit) {
         GameManager_SelectBuildSite(unit);
         GameManager_EnableMainMenu(unit);
 
-    } else {
-        GameManager_DisableMainMenu();
-        if (BuildMenu_Menu(unit)) {
-            GameManager_AutoSelectNext(unit);
-
-        } else {
-            GameManager_EnableMainMenu(unit);
-        }
+    } else if (!BuildWait_Hold(unit, BUILD_WAIT_MENU, &UnitsManager_OpenBuildMenu)) {
+        UnitsManager_OpenBuildMenu(unit);
     }
 }
 

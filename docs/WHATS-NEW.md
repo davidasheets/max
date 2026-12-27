@@ -30,6 +30,7 @@ A short tour for players, screen by screen. Everything new can be switched off, 
 - **Faster building.** The build menu says what x2 and x4 save and cost. K builds the type of the building under the mouse
   again. Builders with Auto on fill themselves when they stop next to a complex. Building sets show their plan and can be
   rotated (R) and mirrored (M) before you place them.
+- **Build orders on the move.** Build, or a build key, for a builder that still moves waits until it has stopped.
 - **Drag the map** with the middle mouse button.
 - **Control groups.** Ctrl + 1-9 stores the selection, Alt + 1-9 selects it, a second Alt + number centres the map on it.
 - **Follow.** A unit follows another of your units at the same distance.
