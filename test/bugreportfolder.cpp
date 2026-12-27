@@ -24,11 +24,15 @@
 #include <gtest/gtest.h>
 
 #include <fstream>
+#include <string>
 
 class BugReportFolderTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        folder = std::filesystem::temp_directory_path() / "max_bugreportfolder_test";
+        /* a folder of its own for every test, they may run at the same time */
+        folder = std::filesystem::temp_directory_path() /
+                 ("max_bugreportfolder_" +
+                  std::string(::testing::UnitTest::GetInstance()->current_test_info()->name()));
 
         std::error_code ec;
 

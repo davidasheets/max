@@ -25,11 +25,14 @@
 
 #include <fstream>
 #include <iterator>
+#include <string>
 
 class AtomicFileTest : public ::testing::Test {
 protected:
     void SetUp() override {
-        folder = std::filesystem::temp_directory_path() / "max_atomicfile_test";
+        /* a folder of its own for every test, they may run at the same time */
+        folder = std::filesystem::temp_directory_path() /
+                 ("max_atomicfile_" + std::string(::testing::UnitTest::GetInstance()->current_test_info()->name()));
 
         std::error_code ec;
 
