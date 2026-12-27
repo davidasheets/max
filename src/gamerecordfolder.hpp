@@ -36,7 +36,9 @@
  */
 
 inline constexpr const char* GameRecordFolder_Extension{".maxrec"};
-/* the saves of a record, in a file of the same name: packed as .gz files, one after the other */
+/* the map (unless it came with the game) and the saves of a record, in a file of the same name: packed as .gz files,
+ * one after the other
+ */
 inline constexpr const char* GameRecordFolder_SavesExtension{".maxsaves"};
 /* the war diary that the replay exported */
 inline constexpr const char* GameRecordFolder_DiaryExtension{".html"};
@@ -69,6 +71,9 @@ struct GameRecordSummary {
     std::string map;
     /* for CustomMaps_FindWorldByKey() */
     std::string map_key;
+    /* where the packed map begins in the file of the saves, -1 for none, and its CustomMapWorldType */
+    int64_t map_place{-1};
+    int32_t map_type{-1};
     int32_t map_width{0};
     int32_t map_height{0};
     int32_t player{0};
@@ -117,7 +122,8 @@ enum GameRecordUnitKind : int32_t {
  */
 [[nodiscard]] bool GameRecordFolder_IsVisible(const GameRecordSummary& summary, int32_t team, bool show_all);
 
-/* Unpacks the save that begins at \p place in the saves of the record \p path (TurnRecordTrace::save).
+/* Unpacks what begins at \p place in the saves of the record \p path: a save (TurnRecordTrace::save) or the map
+ * (GameRecordSummary::map_place).
  *
  * \return false when the file is missing or the save is damaged
  */

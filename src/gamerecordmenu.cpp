@@ -33,6 +33,7 @@
 #include <string>
 #include <vector>
 
+#include "atomicfile.hpp"
 #include "button.hpp"
 #include "chooseplayermenu.hpp"
 #include "clans.hpp"
@@ -170,9 +171,36 @@ GameRecordUnitKind GameRecordMenu_GetUnitKind(int32_t type) {
     return flags & STATIONARY ? GAME_RECORD_UNIT_KIND_BUILDING : GAME_RECORD_UNIT_KIND_UNIT;
 }
 
+bool GameRecordMenu_ReadMap(const GameRecordSummary& record, std::string& data) {
+    bool is_changed;
+
+    if (record.map_place < 0 || (CustomMaps_FindWorldByKey(record.map_key, &is_changed) >= 0 && !is_changed)) {
+        return false;
+    }
+
+    return GameRecordFolder_ReadSave(record.path, record.map_place, data) &&
+           CustomMaps_GetHash(data) == record.map_key.substr(0, record.map_key.find('/'));
+}
+
 std::filesystem::path GameRecordMenu_GetMapPath(const GameRecordSummary& record) {
+    /* the map is drawn again and again, it is unpacked once */
+    static std::string unpacked_key;
+    const std::filesystem::path unpacked_path = record.path.parent_path() / "replay.wrl";
     const int32_t world = CustomMaps_FindWorldByKey(record.map_key);
     std::filesystem::path path;
+    std::string data;
+    std::string error;
+    std::error_code ec;
+
+    if (record.map_place >= 0 && unpacked_key == record.map_key && std::filesystem::exists(unpacked_path, ec)) {
+        return unpacked_path;
+    }
+
+    if (GameRecordMenu_ReadMap(record, data) && AtomicFile_WriteText(unpacked_path, data, error)) {
+        unpacked_key = record.map_key;
+
+        return unpacked_path;
+    }
 
     if (CustomMaps_IsOriginalWorld(world)) {
         FILE* fp = ResourceManager_OpenFileResource(static_cast<ResourceID>(SNOW_1 + world), ResourceType_GameData,

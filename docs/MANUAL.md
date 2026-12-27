@@ -2264,11 +2264,13 @@ surveyed, and the turns left for research. The records are made to look at a fin
 with those of the computer players. Recording does not change how the game plays.
 
 Every game has a file of its own, `game_records/DATE_TIME.maxrec` in the game folder (the folder of `settings.json`),
-which grows by a few KB each turn: about 1.5 megabytes for 160 turns with four teams. Next to it
-`DATE_TIME.maxsaves` keeps a packed save of the first and of every 10th turn, about 1.6 megabytes for 160 turns, so a
-game can be played on from there (Restart in the replay, below). Delete the files whenever you
-like, on the Game Records screen or in the file manager; a game whose record is gone begins a new one. Save files do not
-grow, they only hold the name of the record.
+which grows by a few KB each turn: about 1.5 megabytes for 160 turns with four teams. Next to it `DATE_TIME.maxsaves`
+keeps a packed save of the first and of every 10th turn, about 1.6 megabytes for 160 turns, so a game can be played on
+from there (Restart in the replay, below). A map that did not come with the game, such as a random map or one from the
+map editor, is packed into it as well (about 0.5 megabytes more), so the record works without the map installed, also
+on another computer: copy both files. Records begun with an older version do not have the map. Delete the files
+whenever you like, on the Game Records screen or in the file manager; a game whose record is gone begins a new one.
+Save files do not grow, they only hold the name of the record.
 
 The switch belongs to the game, so each game can be recorded or not:
 
@@ -2325,9 +2327,10 @@ or the record.
 - **Restart** (when the replay was opened from the Game Records screen) plays the game on from a turn of the record. The
   start of the first and of every 10th turn is saved with the record; white marks at the lower edge of the slider show
   these turns, and the button takes the last one up to the turn shown, after a question. The game loads like a saved
-  game and gets a record of its own, the record you came from keeps all its turns. The map must be installed. In a
-  running game Restart leaves that game like loading a save does, so save it first. Records of network games have no
-  saves, so there is no Restart.
+  game and gets a record of its own, the record you came from keeps all its turns. A map that is not
+  installed, but kept with the record, is added to your `maps` folder; the question says so, and a map of yours with the
+  same file name stays as it is. Without either the game cannot be restarted. In a running game Restart leaves that game
+  like loading a save does, so save it first. Records of network games have no saves, so there is no Restart.
 
 | Key | Does |
 |---|---|

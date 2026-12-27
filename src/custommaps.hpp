@@ -92,6 +92,17 @@ void CustomMaps_Refresh();
 /* The file name part of a saved world key, empty for the originals. */
 [[nodiscard]] std::string CustomMaps_GetKeyFileName(const std::string& key);
 
+/* The SHA-256 of a WRL file in memory, as in the world keys. */
+[[nodiscard]] std::string CustomMaps_GetHash(const std::string& data);
+
+/* Adds a map that is not installed to the user's map folder: \p data is its WRL file, \p key its world key. It keeps
+ * its file name unless another map has it. The maps get new world indices, the "world" setting stays on its map.
+ *
+ * \return the world index, or -1 when the data does not belong to the key, is no valid map or cannot be written
+ */
+[[nodiscard]] int32_t CustomMaps_Install(const std::string& data, const std::string& key, const std::string& title,
+                                         int32_t world_type);
+
 /* Updates the "world" and "world_custom" settings together. */
 void CustomMaps_SelectWorld(int32_t world);
 

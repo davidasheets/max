@@ -24,6 +24,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <string>
 
 #include "gamerecordfolder.hpp"
 #include "saveload.hpp"
@@ -40,7 +41,14 @@ bool GameRecordMenu_Menu(SaveFileInfo& restart);
 /* a unit, a building, or neither like roads, connectors and mines */
 [[nodiscard]] GameRecordUnitKind GameRecordMenu_GetUnitKind(int32_t type);
 
-/* the file of the map that was played on, empty when it is not installed */
+/* Unpacks the map that is kept with the record. Not for a map that is installed just as it was, nor when the record has
+ * none or another one than it says.
+ */
+[[nodiscard]] bool GameRecordMenu_ReadMap(const GameRecordSummary& record, std::string& data);
+
+/* The file of the map that was played on, empty when there is none. A map that is not installed, but kept with the
+ * record, is unpacked for it.
+ */
 [[nodiscard]] std::filesystem::path GameRecordMenu_GetMapPath(const GameRecordSummary& record);
 
 #endif /* GAMERECORDMENU_HPP */

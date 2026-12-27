@@ -32,7 +32,9 @@
 #include <fstream>
 #include <memory>
 #include <nlohmann/json.hpp>
+#include <string_view>
 
+#include "atomicfile.hpp"
 #include "color.h"
 #include "gfx.hpp"
 #include "grbuf.h"
@@ -52,6 +54,22 @@ static std::vector<CustomMap> CustomMaps_Maps;
 static bool CustomMaps_ReferencePalettesLoaded{false};
 static std::array<std::vector<uint8_t>, CUSTOM_MAPS_ORIGINAL_WORLD_COUNT> CustomMaps_ReferencePalettes;
 
+static constexpr std::array<std::string_view, CUSTOM_MAP_WORLD_TYPE_COUNT> CustomMaps_WorldTypeNames{
+    "snow", "crater", "green", "desert"};
+
+static std::string CustomMaps_FinishHash(sha256_ctx& ctx) {
+    uint8_t digest[SHA256_DIGEST_SIZE];
+    char hex_digest[SHA256_DIGEST_SIZE * 2 + 1];
+
+    sha256_final(&ctx, digest);
+
+    for (size_t i = 0; i < sizeof(digest); ++i) {
+        snprintf(hex_digest + (i * 2), 3, "%02x", digest[i]);
+    }
+
+    return std::string(hex_digest, SHA256_DIGEST_SIZE * 2);
+}
+
 static std::string CustomMaps_Sha256File(const std::filesystem::path& path) {
     FILE* fp = fopen(path.string().c_str(), "rb");
 
@@ -60,8 +78,6 @@ static std::string CustomMaps_Sha256File(const std::filesystem::path& path) {
     }
 
     uint8_t data[4096];
-    uint8_t digest[SHA256_DIGEST_SIZE];
-    char hex_digest[SHA256_DIGEST_SIZE * 2 + 1];
     sha256_ctx ctx;
     size_t data_read;
 
@@ -71,14 +87,18 @@ static std::string CustomMaps_Sha256File(const std::filesystem::path& path) {
         sha256_update(&ctx, data, data_read);
     }
 
-    sha256_final(&ctx, digest);
     fclose(fp);
 
-    for (size_t i = 0; i < sizeof(digest); ++i) {
-        snprintf(hex_digest + (i * 2), 3, "%02x", digest[i]);
-    }
+    return CustomMaps_FinishHash(ctx);
+}
 
-    return std::string(hex_digest, SHA256_DIGEST_SIZE * 2);
+std::string CustomMaps_GetHash(const std::string& data) {
+    sha256_ctx ctx;
+
+    sha256_init(&ctx);
+    sha256_update(&ctx, reinterpret_cast<const uint8_t*>(data.data()), data.size());
+
+    return CustomMaps_FinishHash(ctx);
 }
 
 bool CustomMaps_ReadWrlHeader(FILE* fp, WrlHeader& header, std::string* error) {
@@ -287,10 +307,8 @@ static int32_t CustomMaps_ParseWorldType(const json& value) {
 
     if (value.is_string()) {
         const auto name = ResourceManager_StringToLowerCase(value.get<std::string>());
-        constexpr std::array<std::string_view, CUSTOM_MAP_WORLD_TYPE_COUNT> names{"snow", "crater", "green", "desert"};
-
         for (int32_t i = 0; i < CUSTOM_MAP_WORLD_TYPE_COUNT; ++i) {
-            if (name == names[i]) {
+            if (name == CustomMaps_WorldTypeNames[i]) {
                 return i;
             }
         }
@@ -637,6 +655,88 @@ int32_t CustomMaps_FindWorldByKey(const std::string& key, bool* name_match_only)
             }
         }
     }
+
+    return -1;
+}
+
+/* a file name for the map folder, whatever the key says, that no installed map and no other file has */
+static std::filesystem::path CustomMaps_GetFreePath(const std::filesystem::path& folder, const std::string& key) {
+    std::string stem = CustomMaps_GetKeyFileName(key);
+
+    if (const auto extension = stem.rfind('.'); extension != std::string::npos) {
+        stem.resize(extension);
+    }
+
+    for (char& character : stem) {
+        if (static_cast<uint8_t>(character) < ' ' ||
+            std::string_view("<>:\"/\\|?*.").find(character) != std::string_view::npos) {
+            character = '_';
+        }
+    }
+
+    if (stem.empty()) {
+        stem = "MAP";
+    }
+
+    for (int32_t i = 1;; ++i) {
+        const std::string name = (i == 1 ? stem : stem + "_" + std::to_string(i)) + ".WRL";
+        const std::string lower = ResourceManager_StringToLowerCase(name);
+        const auto path = folder / name;
+        std::error_code ec;
+
+        if (!std::filesystem::exists(path, ec) &&
+            !std::filesystem::exists(std::filesystem::path(path).replace_extension(".json"), ec) &&
+            std::none_of(CustomMaps_Maps.begin(), CustomMaps_Maps.end(), [&lower](const CustomMap& map) {
+                return ResourceManager_StringToLowerCase(map.file_name) == lower;
+            })) {
+            return path;
+        }
+    }
+}
+
+int32_t CustomMaps_Install(const std::string& data, const std::string& key, const std::string& title,
+                           int32_t world_type) {
+    const auto folders = CustomMaps_GetFolders();
+    const std::string hash = CustomMaps_GetHash(data);
+
+    if (folders.empty() || key.substr(0, key.find('/')) != hash) {
+        return -1;
+    }
+
+    const auto path = CustomMaps_GetFreePath(folders.front(), key);
+    const auto sidecar_path = std::filesystem::path(path).replace_extension(".json");
+    nlohmann::ordered_json sidecar;
+    std::string error;
+    std::error_code ec;
+
+    sidecar["title"] = title;
+
+    if (world_type >= 0 && world_type < CUSTOM_MAP_WORLD_TYPE_COUNT) {
+        sidecar["world_type"] = CustomMaps_WorldTypeNames[world_type];
+    }
+
+    std::filesystem::create_directories(folders.front(), ec);
+
+    const std::string sidecar_text = sidecar.dump(1, '\t', false, json::error_handler_t::replace) + "\n";
+
+    if (AtomicFile_WriteText(path, data, error) && AtomicFile_WriteText(sidecar_path, sidecar_text, error)) {
+        CustomMaps_Refresh();
+
+        for (size_t i = 0; i < CustomMaps_Maps.size(); ++i) {
+            if (CustomMaps_Maps[i].hash == hash) {
+                SDL_Log("Custom maps: %s added.", path.string().c_str());
+
+                return CUSTOM_MAPS_WORLD_BASE + static_cast<int32_t>(i);
+            }
+        }
+
+        error = "no valid map";
+    }
+
+    SDL_Log("Custom maps: %s cannot be added: %s.", path.string().c_str(), error.c_str());
+
+    std::filesystem::remove(path, ec);
+    std::filesystem::remove(sidecar_path, ec);
 
     return -1;
 }

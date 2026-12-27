@@ -1156,6 +1156,9 @@ void ReplayMenu::UpdateRestartButton() {
 bool ReplayMenu::Restart(SaveFileInfo& save_file_info) {
     const GameRecordSummary& summary = m_replay.summary;
     const int32_t turn = GameReplay_FindSave(m_replay, GetTurn().turn);
+    std::string map;
+    /* the map is not installed, but kept with the record */
+    const bool has_map = turn >= 0 && GameRecordMenu_ReadMap(summary, map);
     char text[800];
 
     if (turn < 0) {
@@ -1163,7 +1166,7 @@ bool ReplayMenu::Restart(SaveFileInfo& save_file_info) {
     }
 
     /* else the game would tell it when nothing can be done any more */
-    if (CustomMaps_FindWorldByKey(summary.map_key) < 0) {
+    if (!has_map && CustomMaps_FindWorldByKey(summary.map_key) < 0) {
         const std::string file_name = CustomMaps_GetKeyFileName(summary.map_key);
         const auto folders = CustomMaps_GetFolders();
 
@@ -1178,7 +1181,15 @@ bool ReplayMenu::Restart(SaveFileInfo& save_file_info) {
 
     snprintf(text, sizeof(text), _(df9f), turn);
 
-    if (!OKCancelMenu_Menu(text)) {
+    std::string question = text;
+
+    if (has_map) {
+        snprintf(text, sizeof(text), _(dfa0), summary.map.c_str());
+
+        question += std::string(" ") + text;
+    }
+
+    if (!OKCancelMenu_Menu(question.c_str())) {
         RestoreScreen();
 
         return false;
@@ -1192,6 +1203,17 @@ bool ReplayMenu::Restart(SaveFileInfo& save_file_info) {
     if (GameRecordFolder_ReadSave(summary.path, m_replay.saves.at(turn), save) &&
         AtomicFile_WriteText(path, save, error) && SaveLoad_GetSaveFileInfo(path, info) &&
         SaveLoad_IsSaveFileFormatSupported(info.version) && !info.damaged) {
+        if (has_map && CustomMaps_Install(map, summary.map_key, summary.map, summary.map_type) < 0) {
+            const auto folders = CustomMaps_GetFolders();
+
+            snprintf(text, sizeof(text), _(dd34), folders.empty() ? "" : folders.front().string().c_str());
+
+            DialogMenu_Menu(text);
+            RestoreScreen();
+
+            return false;
+        }
+
         save_file_info = std::move(info);
 
         return true;

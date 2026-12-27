@@ -12858,7 +12858,7 @@
 					"ly": 4294967295
 				},
 				"text": {
-					"en-US": "The replay of a recorded game: the units (small) and buildings (large) at the end of each turn, in the colors of their teams. A white cross marks something destroyed in the turn, a yellow frame what the diary tells of it. The keys below the map from left to right: first turn, play backwards, one turn back, play, one turn on, last turn, slower and faster. Pressing play again makes a pause. The bar jumps to any turn; its red marks are losses. A click on a team shows only what that team saw, a second click everything again. A click on a line of the war diary jumps to its turn. Export saves the diary as a page for the browser next to the record. Restart, when the replay was opened from the Game Records screen, plays the game on from the last white mark on the bar up to the turn shown: the start of the first and of every tenth turn is saved with the record. The record stays as it is, the restarted game gets its own. Keyboard: Space plays and pauses, R plays backwards, Left and Right go one turn, Page Up and Page Down ten, Home and End to the first and last, + and - change the speed, E exports, S restarts. While a game goes on, its replay shows only what your own team saw, unless Show all teams is checked on the Game Records screen."
+					"en-US": "The replay of a recorded game: the units (small) and buildings (large) at the end of each turn, in the colors of their teams. A white cross marks something destroyed in the turn, a yellow frame what the diary tells of it. The keys below the map from left to right: first turn, play backwards, one turn back, play, one turn on, last turn, slower and faster. Pressing play again makes a pause. The bar jumps to any turn; its red marks are losses. A click on a team shows only what that team saw, a second click everything again. A click on a line of the war diary jumps to its turn. Export saves the diary as a page for the browser next to the record. Restart, when the replay was opened from the Game Records screen, plays the game on from the last white mark on the bar up to the turn shown: the start of the first and of every tenth turn is saved with the record. If the map is not installed, but kept with the record, it is added to your maps. The record stays as it is, the restarted game gets its own. Keyboard: Space plays and pauses, R plays backwards, Left and Right go one turn, Page Up and Page Down ten, Home and End to the first and last, + and - change the speed, E exports, S restarts. While a game goes on, its replay shows only what your own team saw, unless Show all teams is checked on the Game Records screen."
 				}
 			}
 		},
@@ -12871,7 +12871,7 @@
 					"ly": 26
 				},
 				"text": {
-					"en-US": "This is the Game Records screen. It lists the records that games write while Record the game is on (Rules, page Safety), the newest first. They are the files in the folder game_records of the game folder; each has a save of every 10th turn with it."
+					"en-US": "This is the Game Records screen. It lists the records that games write while Record the game is on (Rules, page Safety), the newest first. They are the files in the folder game_records of the game folder; each has a save of every 10th turn with it, and the map if it did not come with the game."
 				}
 			},
 			"LIST": {

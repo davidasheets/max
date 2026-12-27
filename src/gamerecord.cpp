@@ -105,6 +105,8 @@ int32_t GameRecord_Ticks{0};
 /* the packed save of the beginning of this turn, written with the line of the turn; empty for none */
 std::string GameRecord_Save;
 int32_t GameRecord_SaveTurn{-1};
+/* the file of a map that did not come with the game, until it is written with the first line; empty for none */
+std::filesystem::path GameRecord_MapPath;
 
 void GameRecord_Forget() {
     GameRecord_FirstLine.clear();
@@ -122,6 +124,7 @@ void GameRecord_Forget() {
     GameRecord_Moves.clear();
     GameRecord_Ticks = 0;
     GameRecord_Save.clear();
+    GameRecord_MapPath.clear();
 }
 
 /* a network game keeps what the other players do to itself */
@@ -479,6 +482,13 @@ void GameRecord_KeepSeenCells() {
     header["ai_version"] = AI_VERSION;
     header["map"] = CustomMaps_GetWorldTitle(settings->GetNumericValue("world"));
     header["map_key"] = CustomMaps_GetWorldKey(settings->GetNumericValue("world"));
+
+    /* GameRecord_WriteMap() begins the file of the saves with it */
+    if (!GameRecord_MapPath.empty()) {
+        header["map_file"] = 0;
+        header["map_type"] = CustomMaps_GetWorldType(settings->GetNumericValue("world"));
+    }
+
     header["size"] = {ResourceManager_MapSize.x, ResourceManager_MapSize.y};
     header["player"] = GameManager_PlayerTeam;
     header["network"] = Remote_IsNetworkGame ? 1 : 0;
@@ -582,6 +592,13 @@ void GameRecord_Begin() {
     if (!goes_on) {
         /* a new game, one that was not recorded until now, or a save whose record is on another computer */
         GameRecord_Name = GameRecord_CreateName();
+
+        /* the test games are played on installed maps */
+        if (const auto map = CustomMaps_GetMapByWorld(ResourceManager_GetSettings()->GetNumericValue("world"));
+            map && !Autoplay_IsOn()) {
+            GameRecord_MapPath = map->path;
+        }
+
         GameRecord_FirstLine = GameRecord_GetHeader();
     }
 
@@ -603,6 +620,31 @@ void GameRecord_Begin() {
     GameRecord_KeepSeenCells();
     GameRecord_FirstLine += TurnRecord_GetLine(goes_on ? "load" : "start", GameManager_TurnCounter, TurnRecordState(),
                                                GameRecord_State, {}, upgrades, nullptr, &trace);
+}
+
+/* Begins the file of the saves with the packed map. The record can be watched and played on without the map installed
+ * then, and does without it when it cannot be written.
+ */
+void GameRecord_WriteMap() {
+    const std::filesystem::path path = GameRecord_GetPath().replace_extension(GameRecordFolder_SavesExtension);
+    std::error_code error;
+    std::ifstream map(GameRecord_MapPath, std::ios::binary);
+    const std::string data{std::istreambuf_iterator<char>(map), std::istreambuf_iterator<char>()};
+
+    std::filesystem::create_directories(path.parent_path(), error);
+
+    /* saves without a record are of no use, this one has only begun */
+    std::ofstream file(path, std::ios::binary | std::ios::trunc);
+    const std::string packed = Gzip_Pack(data);
+
+    file.write(packed.data(), static_cast<std::streamsize>(packed.size()));
+    file.close();
+
+    if (data.empty() || !file) {
+        SDL_Log("The map of the game record %s cannot be written.", path.string().c_str());
+    }
+
+    GameRecord_MapPath.clear();
 }
 
 /* Adds the save to those of the record. The record does without it when it cannot be written.
@@ -646,6 +688,10 @@ void GameRecord_WriteTurn(const char* kind, int32_t turn, const TurnRecordResult
 
     TurnRecordState state = GameRecord_GetState();
     TurnRecordTrace trace = GameRecord_GetTrace(state);
+
+    if (!GameRecord_MapPath.empty()) {
+        GameRecord_WriteMap();
+    }
 
     trace.save = GameRecord_WriteSave();
 

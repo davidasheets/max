@@ -74,6 +74,12 @@ static bool GameRecordFolder_ReadHeader(const std::string& line, GameRecordSumma
     summary.version = GameRecordFolder_GetText(data, "game");
     summary.map = GameRecordFolder_GetText(data, "map");
     summary.map_key = GameRecordFolder_GetText(data, "map_key");
+
+    if (const auto place = data.find("map_file"); place != data.end() && place->is_number_integer()) {
+        summary.map_place = place->get<int64_t>();
+        summary.map_type = GameRecordFolder_GetNumber(data, "map_type");
+    }
+
     summary.player = GameRecordFolder_GetNumber(data, "player");
     summary.is_network = GameRecordFolder_GetNumber(data, "network") != 0;
 

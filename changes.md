@@ -874,7 +874,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   players'. Record the game on the Safety page of the Rules dialog switches it for each game (`game_record`, on by
   default); a save keeps the switch, and a loaded game goes on in its file. A network game records only the own team.
   Recording does not change the game. `tools/gamerecord/gamerecord.py` reads the files (`docs/game-record.md`); test
-  games make one with `"record": true`. A packed save of every 10th turn is kept with the record (`.maxsaves`, about 1.6
+  games make one with `"record": true`. A map that did not come with the game is packed into the record's `.maxsaves`
+  file, so the record can be shown and played on where the map is not installed. A packed save of every 10th turn is kept with the record (`.maxsaves`, about 1.6
   megabytes for 160 turns), to play on from there or to let the computer players do it (`gamerecord.py saves`). The Game
   Records screen (Records button of the Load screen, `src/gamerecordmenu.cpp`) lists the records with the map, the
   result and the numbers of each team, and deletes them; Show all teams shows or hides the other teams, on when the game
@@ -885,7 +886,8 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
   no more than the Game Records screen allows. `src/gamereplay.cpp` (reading and diary, unit tests),
   `src/replaymenu.cpp` (screen). Restart plays the game on from the last turn whose start was saved with the record
   (first and every 10th turn, white marks on the slider), for a replay opened from the Game Records screen; the
-  restarted game gets a record of its own.
+  restarted game gets a record of its own. A map that is missing, but kept with the record, is added to the `maps`
+  folder for it.
 - **Control groups**, **factory rally points**, the **research default topic**, the **Points and Turns buttons** and the
   **display buttons and zoom** (#132) are kept in the save file.
 - **Clean turn starts:**

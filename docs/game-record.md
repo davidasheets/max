@@ -55,7 +55,8 @@ One JSON object per line (JSON Lines, UTF-8), only ever added to, so a crash cos
 `src/gamerecordfolder.cpp` lists the files for the Game Records screen (`src/gamerecordmenu.cpp`).
 
 1. **Header** (`"maxrec": 1`): game and AI version, map and size, `map_key` (checksum of the map and, for a custom map,
-   its file name, as in the saves), rules, the teams with player name, clan, strategy and level, `team_keys` (names of
+   its file name, as in the saves), `map_file` and `map_type` for a map that did not come with the game (where the map
+   begins in the file of the saves, and its world type: 0 snow, 1 crater, 2 green, 3 desert), rules, the teams with player name, clan, strategy and level, `team_keys` (names of
    the team numbers), `topics` (number of research topics), `topic_keys` (what is written for each topic), `units`
    (names of the unit types by number), `acts` (1: the order of things, ammo, directions and rubble are in the record)
    and `ore`: the deposits of the map for `raw`, `fuel` and `gold`, which never change (not in a network game).
@@ -114,6 +115,11 @@ a normal game), then:
 start of every tenth turn, each packed as a `.gz` file (`src/gzip.cpp`), one after the other. They are normal saves with
 the random numbers of the game, so the game goes on from them just as it did from an autosave of that turn. A network
 game keeps none, a save has the other players' units in it. A record without its saves still works.
+
+**The map** is the first `.gz` file in `NAME.maxsaves` when it did not come with the game (not in test games, which are
+played on installed maps): the WRL file as it was when the game began. The Game Records screen and the replay take it
+when that map is not installed, unpacked to `game_records/replay.wrl`, and Restart adds it to the `maps` folder. It is
+used only when its checksum is the one in `map_key`.
 
 The text of `pass` and `svy` goes through the map row by row: how many cells are not marked, how many are, and so on up
 to the last marked one. A number has five bits per letter, the lowest first, in the letters of Base64 (`A` 0 to `/` 63);

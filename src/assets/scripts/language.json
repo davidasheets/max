@@ -18293,6 +18293,14 @@
 			"es-ES": "Sí: los constructores de los jugadores ordenador toman material de su complejo mientras trabajan a su lado, sin tener que buscarlo después. No: lo buscan entre dos trabajos. Necesita la regla Transferencia auto.",
 			"ru-RU": "Да: строители компьютерных игроков берут материал из комплекса, пока работают рядом с ним, и потом не едут за ним. Нет: они ездят за ним между постройками. Нужно правило «Автопередача»."
 		},
+		"dfa0": {
+			"en-US": "The map %s is added to your maps.",
+			"fr-FR": "La carte %s est ajoutée à vos cartes.",
+			"de-DE": "Die Karte %s wird zu deinen Karten hinzugefügt.",
+			"it-IT": "La mappa %s viene aggiunta alle tue mappe.",
+			"es-ES": "El mapa %s se añade a tus mapas.",
+			"ru-RU": "Карта %s будет добавлена к вашим картам."
+		},
 		"df9f": {
 			"en-US": "Play on from the start of turn %d? The record you are looking at stays as it is, the restarted game gets a record of its own.",
 			"fr-FR": "Reprendre la partie au début du tour %d ? L'enregistrement affiché reste tel quel, la partie reprise reçoit son propre enregistrement.",
