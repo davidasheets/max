@@ -24,10 +24,9 @@
 
 #include <cstdint>
 
-#include "point.hpp"
 #include "resourcetable.hpp"
 
-/* The rules of Builder's opening: many mines soon, close to the base, with builders that
+/* The rules of Builder's opening: the first turrets at once, many mines soon, close to the base, with builders that
  * waste no way, and turrets first as soon as an enemy shows up. This file knows nothing of the game state,
  * aiopening.hpp asks the game.
  */
@@ -48,21 +47,15 @@ enum OpeningRule : int32_t {
     OPENING_MORE_BUILDERS = 0x20,
     /* the builders of the start come with full loads */
     OPENING_FULL_LOADS = 0x40,
-
-    /* the rules below are on trial against early rushes (item 364) and off by default */
-
-    /* the first two gun turrets at once and at x4, the first radar and missile turret at x2 */
+    /* against early rushes: the first two gun turrets at once and at x4, the first radar and missile turret at x2 */
     OPENING_FIRST_COVER = 0x80,
-    /* mines first: a light vehicle plant that is only planned counts, a second one waits for the mines */
-    OPENING_ONE_PLANT = 0x100,
-    /* the first new mines at up to x4 */
+
+    /* off by default, it gained too little in test games: the first new mines at up to x4 */
     OPENING_FAST_MINES = 0x200,
-    /* builders without a job stay behind a turret while enemies are near */
-    OPENING_SHELTER = 0x400,
 
     OPENING_NONE = 0x00,
     /* the default of Builder and Creeper */
-    OPENING_ALL = 0x7F,
+    OPENING_ALL = 0xFF,
 };
 
 /* an alarm that never happened */
@@ -81,7 +74,7 @@ constexpr int32_t OPENING_LEAST_YIELD{3};
 [[nodiscard]] bool Opening_IsMinesFirst(int32_t rules, int32_t turn, int32_t mines, bool needs_cover);
 
 /* A building that waits while mines come first: other factories than the first light vehicle plant (\p light_plants
- * counts planned ones), and what helps only later. Power, stores and turrets never wait.
+ * counts those that stand or have a builder at work), and what helps only later. Power, stores and turrets never wait.
  */
 [[nodiscard]] bool Opening_IsDelayed(ResourceID unit_type, int32_t light_plants);
 
@@ -96,9 +89,6 @@ constexpr int32_t OPENING_LEAST_YIELD{3};
 
 /* A team keeps one constructor more per this many turns; \p normal without the rules, 0 is off and stays off. */
 [[nodiscard]] int32_t Opening_GetBuilderTurns(int32_t rules, int32_t normal, bool needs_cover);
-
-/* enemies were near the base in the last turns */
-[[nodiscard]] bool Opening_IsAlarm(int32_t turn, int32_t alarm_turn);
 
 /* The team is short of weapons: enemies were near the base lately (\p alarm_turn is the last turn, \p enemies are those
  * near it now) and it has few of its own, or fewer than an army that grows with the turns. \p armed counts armed units
@@ -115,12 +105,6 @@ constexpr int32_t OPENING_LEAST_YIELD{3};
  * too.
  */
 [[nodiscard]] bool Opening_IsFastMine(int32_t rules, int32_t turn, int32_t mines);
-
-/* the square behind the turret, seen from the enemy */
-[[nodiscard]] Point Opening_GetShelter(Point turret, Point enemy);
-
-/* The builder has the turret between itself and the enemy, or is as good as next to it on another side. */
-[[nodiscard]] bool Opening_IsSheltered(Point builder, Point turret, Point enemy);
 
 /* the material the builders of the start carry */
 [[nodiscard]] int32_t Opening_GetStartLoad(int32_t rules, ResourceID unit_type);

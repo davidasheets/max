@@ -22,7 +22,8 @@ stronger than Builder in elimination games on large maps. Auto picks it in elimi
 games with a turn limit of 200 or more (since AI version 60), but not on maps under 128x128 that are one continent.
 
 Since AI version 57 Builder and Creeper have an opening of their own: more mines sooner and close to the
-base, and turrets first as soon as enemies come near.
+base, and turrets first as soon as enemies come near. Since AI version 65 their engineers start with two gun turrets at x4 and a
+radar and a missile turret at x2, against early rushes.
 
 Since AI version 59 both also race for points: in games with a turn limit or a score limit they
 build the eco-spheres they need as soon as a rival is heading for more points.

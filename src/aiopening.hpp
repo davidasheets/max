@@ -55,11 +55,6 @@
 /* one of the first new mines (Opening_IsFastMine()) */
 [[nodiscard]] bool AiOpening_IsFastMine(uint16_t team, ResourceID unit_type);
 
-/* Sends the builders without a job behind the nearest turret while enemies are near or were lately. Called at the
- * start of the turn of a computer player.
- */
-void AiOpening_ShelterBuilders(uint16_t team);
-
 /* the turns so far in which the team needed turrets first */
 [[nodiscard]] int32_t AiOpening_GetCoverTurns(uint16_t team);
 

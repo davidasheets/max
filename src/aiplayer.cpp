@@ -3033,8 +3033,6 @@ void AiPlayer::BeginTurn() {
             }
         }
 
-        AiOpening_ShelterBuilders(player_team);
-
         TaskManager.BeginTurn(player_team);
     }
 }

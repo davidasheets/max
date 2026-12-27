@@ -107,7 +107,7 @@ TEST_F(AiOpeningTest, SaveAndLoad) {
     EXPECT_EQ(AiOpening_GetCoverTurns(PLAYER_TEAM_GREEN), 1);
 }
 
-/* The rules against early rushes (item 364) with real units. Without the test switch they are off. */
+/* The first cover against early rushes (item 364) with real units. */
 class AiFirstCoverTest : public RealUnitsTest {
 protected:
     void SetUp() override {
@@ -126,12 +126,37 @@ protected:
     }
 };
 
-TEST_F(AiFirstCoverTest, OffByDefault) {
-    for (const ResourceID unit_type : {GUNTURRT, ANTIMSSL, RADAR}) {
-        EXPECT_EQ(AiOpening_GetFirstCoverRate(PLAYER_TEAM_GREEN, unit_type), 0);
+TEST_F(AiFirstCoverTest, OnlyBuilderAndCreeperBuildIt) {
+    for (const int32_t strategy : {AI_STRATEGY_DEFENSIVE, AI_STRATEGY_APEX, AI_STRATEGY_BUILDER, AI_STRATEGY_CREEPER}) {
+        const bool has_cover = strategy == AI_STRATEGY_BUILDER || strategy == AI_STRATEGY_CREEPER;
+
+        AiPlayer_Teams[PLAYER_TEAM_GREEN].Init(PLAYER_TEAM_GREEN);
+        AiPlayer_Teams[PLAYER_TEAM_GREEN].SetStrategy(strategy);
+
+        EXPECT_EQ(AiOpening_GetFirstCoverRate(PLAYER_TEAM_GREEN, GUNTURRT), has_cover ? 4 : 0) << strategy;
+        EXPECT_EQ(AiOpening_GetFirstCoverRate(PLAYER_TEAM_GREEN, ANTIMSSL), has_cover ? 2 : 0) << strategy;
+        EXPECT_EQ(AiOpening_GetFirstCoverRate(PLAYER_TEAM_GREEN, RADAR), has_cover ? 2 : 0) << strategy;
+        EXPECT_EQ(AiOpening_GetFirstCoverRate(PLAYER_TEAM_GREEN, HABITAT), 0) << strategy;
+        EXPECT_FALSE(AiOpening_IsFastMine(PLAYER_TEAM_GREEN, MININGST)) << strategy;
     }
 
-    EXPECT_FALSE(AiOpening_IsFastMine(PLAYER_TEAM_GREEN, MININGST));
+    EXPECT_EQ(AiOpening_GetFirstCoverRate(PLAYER_TEAM_ALIEN, GUNTURRT), 0);
+}
+
+TEST_F(AiFirstCoverTest, ItEndsWithTheSecondGunTurretOrTurn40) {
+    const auto first = AddReal(GUNTURRT, PLAYER_TEAM_GREEN, 1, 10, 10);
+    const auto radar = AddReal(RADAR, PLAYER_TEAM_GREEN, 2, 12, 10);
+
+    EXPECT_EQ(AiOpening_GetFirstCoverRate(PLAYER_TEAM_GREEN, GUNTURRT), 4);
+    EXPECT_EQ(AiOpening_GetFirstCoverRate(PLAYER_TEAM_GREEN, RADAR), 0);
+
+    const auto second = AddReal(GUNTURRT, PLAYER_TEAM_GREEN, 3, 14, 10);
+
+    EXPECT_EQ(AiOpening_GetFirstCoverRate(PLAYER_TEAM_GREEN, GUNTURRT), 0);
+    EXPECT_EQ(AiOpening_GetFirstCoverRate(PLAYER_TEAM_GREEN, ANTIMSSL), 2);
+
+    GameManager_TurnCounter = 41;
+    EXPECT_EQ(AiOpening_GetFirstCoverRate(PLAYER_TEAM_GREEN, ANTIMSSL), 0);
 }
 
 TEST_F(AiFirstCoverTest, EveryTurretCountsOnce) {
@@ -165,23 +190,25 @@ TEST_F(AiFirstCoverTest, EveryTurretCountsOnce) {
     finished->SetParent(nullptr);
 }
 
-TEST_F(AiFirstCoverTest, ThePlaceOfTheEnemyIsSaved) {
+TEST_F(AiFirstCoverTest, AnEnemyNearTheBaseRaisesTheAlarm) {
     const auto mine = AddReal(MININGST, PLAYER_TEAM_GREEN, 1, 10, 10);
     const auto scout = AddReal(SCOUT, PLAYER_TEAM_RED, 2, 20, 14);
 
     UnitsManager_TeamInfo[PLAYER_TEAM_RED].team_type = TEAM_TYPE_COMPUTER;
+    EXPECT_FALSE(AiOpening_NeedsCover(PLAYER_TEAM_GREEN));
+
     Show(*scout, PLAYER_TEAM_GREEN);
-    /* the enemy near the base raises the alarm */
+    GameManager_TurnCounter = 2;
     EXPECT_TRUE(AiOpening_NeedsCover(PLAYER_TEAM_GREEN));
 
     const std::string state = AiOpening_SaveState();
 
-    EXPECT_NE(state.find("\"enemy\":[20,14]"), std::string::npos) << state;
     EXPECT_TRUE(AiOpening_LoadState(state));
     EXPECT_EQ(AiOpening_SaveState(), state);
-    /* a save from before the rule */
-    EXPECT_TRUE(AiOpening_LoadState(R"({"1":{"turn":5,"alarm_turn":4,"cover_turns":2,"needs_cover":1}})"));
-    EXPECT_NE(AiOpening_SaveState().find("\"enemy\":[-1,-1]"), std::string::npos);
+    /* saves of AI version 64 also have the place of the enemy */
+    EXPECT_TRUE(AiOpening_LoadState(
+        R"({"1":{"turn":5,"alarm_turn":4,"cover_turns":2,"needs_cover":1,"enemy":[20,14]}})"));
+    EXPECT_EQ(AiOpening_GetCoverTurns(PLAYER_TEAM_GREEN), 2);
 }
 
 }  // namespace

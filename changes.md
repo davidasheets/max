@@ -502,6 +502,10 @@ computer players or for each one separately (`AI_TEAM_1` to `AI_TEAM_8`), and is
     plants choose are missile launchers until it has 12, and from the fourth extra vehicle plant on every other one is a
     heavy one, which builds them. In 200-turn test games Builder is about 9% stronger with it and destroys a third more
     turrets; against Auto the gain comes from rich resources only.
+  - The first turrets at once for Builder and Creeper (#364, since AI version 65): until turn 40 the first two gun
+    turrets are built at x4 and the first radar and missile turret at x2, before the other jobs of the engineers, as long
+    as their load pays for it. In 200-turn test games against Auto on continents 42 instead of 67 of 256 teams were
+    knocked out, and they ended about 7% stronger; they did not win clearly more games.
   - Builder and Creeper in games decided by points (#321, since AI version 59, `src/pointsrace.{hpp,cpp}`): when a rival
     is heading for more victory points, they build the eco-spheres they need to pass it, up to two at a time before the
     mines that wait for a constructor. In 200-turn test games wins went from 12% to 38% (Builder) and 19% to 42% (Creeper).
@@ -1077,10 +1081,12 @@ code that this branch started from (his main branch of 2026-10-15, not in a rele
     version 57, `tower_crew=0` as before; test plans 33 and 34 in
     `tools/aitest/specs`, 768 games each, found the Creeper stronger than Builder against Builder, Vanguard and Apex and
     equal against Auto). A crash when the Creeper sent the same scout out again is fixed (#319). Builder's opening
-    (`src/openingrules.{hpp,cpp}`, `src/aiopening.{hpp,cpp}`): `opening` adds up seven rules for more
-    mines sooner, near the base, with turrets first after an alarm (127 all, 0 none; test plan 32 in
+    (`src/openingrules.{hpp,cpp}`, `src/aiopening.{hpp,cpp}`): `opening` adds up eight rules for more
+    mines sooner, near the base, with the first turrets at once and turrets first after an alarm (255 all, 0 none, 127
+    without the first turrets; test plan 32 in
     `tools/aitest/specs/plan32`, 1 280 games, made Builder teams clearly stronger against Builder, Auto, Vanguard, Apex and
-    scout hordes, so it is the default of Builder and Creeper since AI version 57). `range_race` adds up the parts of the range
+    scout hordes, so it is the default of Builder and Creeper since AI version 57, the first turrets since 65 after 512 games of test plan
+    43). `range_race` adds up the parts of the range
     race (31 for Builder since AI version 61 and Creeper since 62, 0 for the others; test plan 37 in
     `tools/aitest/specs/plan37`, 768 games, made Builder teams stronger with half of the upgrade gold, not clearly with all of it; test plan 38, 512 games, made
     the Creeper stronger). `battery` lets small groups of missile launchers with a scout take towers from squares no known

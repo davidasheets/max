@@ -54,10 +54,6 @@ static constexpr int32_t Opening_FirstGunTurrets{2};
 /* fast mines: until the team has this many, the one of the start included */
 static constexpr int32_t Opening_FastMines{4};
 
-/* shelter: this far behind the turret, and no farther from it than this */
-static constexpr int32_t Opening_ShelterDepth{2};
-static constexpr int32_t Opening_ShelterRange{4};
-
 static constexpr int32_t Opening_BuilderTurns{5};
 static constexpr int32_t Opening_BuilderTurnsAlarm{15};
 
@@ -111,14 +107,12 @@ int32_t Opening_GetBuilderTurns(int32_t rules, int32_t normal, bool needs_cover)
     return (rules & OPENING_MORE_BUILDERS) ? std::min(normal, Opening_BuilderTurns) : normal;
 }
 
-bool Opening_IsAlarm(int32_t turn, int32_t alarm_turn) { return turn - alarm_turn <= Opening_AlarmTurns; }
-
 bool Opening_NeedsCover(int32_t rules, int32_t turn, int32_t alarm_turn, int32_t enemies, int32_t armed) {
     if (!(rules & OPENING_COVER_FIRST) || turn > Opening_CoverEnd) {
         return false;
     }
 
-    const bool is_alarm = Opening_IsAlarm(turn, alarm_turn);
+    const bool is_alarm = turn - alarm_turn <= Opening_AlarmTurns;
 
     return (is_alarm && armed < std::max(Opening_CoverUnits, enemies * 2)) || armed < turn / Opening_CoverPace;
 }
@@ -143,24 +137,6 @@ int32_t Opening_GetFirstCoverRate(int32_t rules, int32_t turn, ResourceID unit_t
 
 bool Opening_IsFastMine(int32_t rules, int32_t turn, int32_t mines) {
     return (rules & OPENING_FAST_MINES) && turn < Opening_FirstMinesEnd && mines < Opening_FastMines;
-}
-
-Point Opening_GetShelter(Point turret, Point enemy) {
-    const int32_t dx = turret.x - enemy.x;
-    const int32_t dy = turret.y - enemy.y;
-    const int32_t length = std::max({std::abs(dx), std::abs(dy), 1});
-    /* rounded to the nearest square on both sides of 0 */
-    const auto step = [length](int32_t delta) {
-        return (delta * Opening_ShelterDepth * 2 + (delta < 0 ? -length : length)) / (length * 2);
-    };
-
-    return Point(turret.x + step(dx), turret.y + step(dy));
-}
-
-bool Opening_IsSheltered(Point builder, Point turret, Point enemy) {
-    const auto squares = [](Point a, Point b) { return std::max(std::abs(a.x - b.x), std::abs(a.y - b.y)); };
-
-    return squares(builder, turret) <= Opening_ShelterRange && squares(builder, enemy) >= squares(turret, enemy);
 }
 
 int32_t Opening_GetStartLoad(int32_t rules, ResourceID unit_type) {

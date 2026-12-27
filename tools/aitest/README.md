@@ -471,13 +471,12 @@ Each arm is the entry of one team:
   What Auto picks (item 363): `auto_picks` adds up `1` Apex only rarely in elimination games on large
   continents and `2` the Creeper in games with a turn limit of 200 or more; `3` = both, the default since AI version 60, `0` = none.
   The metric `points_race_turns` counts the turns behind.
-  Opening: `opening` adds up rules, `127` = the default of Builder and Creeper, `0` = none
+  Opening: `opening` adds up rules, `255` = the default of Builder and Creeper since AI version 65 (`127` before), `0` = none
   (default for the others): 1 near jobs first, 2 mines
   first, 4 turrets first after an alarm, 8 good mines and a pace for them, 16 close mine sites, 32 more constructors, 64 full loads at
-  the start (Builder and Creeper only). On trial against early rushes and off by default: 128 the first two gun turrets
-  at once and at x4, the first radar and missile turret at x2, 256 no second light vehicle plant before the first mines (one that is only
-  planned counts), 512 the first three new mines at up to x4, 1024 builders without a job go behind a turret while enemies
-  are near. Teams with rule 4 have `cover_turns` in their metrics lines.
+  the start (Builder and Creeper only), 128 the first two gun turrets at once and at x4, the first radar and missile turret
+  at x2. Off by default: 512 the first three new mines at up to x4. 256 and 1024 were taken out in AI version 65, as they
+  gained nothing. Teams with rule 4 have `cover_turns` in their metrics lines.
   Removed in AI version 45, as the test plans found no use for them: `adaptive_strategy`, `builder_safety` and the
   value 2 of `adaptive_counter` and `adaptive_upgrades`. The specs of plans 14, 16, 18 and 19 that name the first two
   stop with "unknown switch"; in plan 17 the value 2 now does nothing. Play them again with a build of their time.
