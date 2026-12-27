@@ -31,7 +31,10 @@ FetchContent_Declare(
 set(CMAKE_BUILD_TYPE_BACKUP ${CMAKE_BUILD_TYPE})
 set(CMAKE_BUILD_TYPE Release)
 
+# LZ4 asks for a CMake version older than the ones CMake still wants to support, which it warns about
+set(CMAKE_POLICY_VERSION_MINIMUM 3.10)
 FetchContent_MakeAvailable(LZ4)
+unset(CMAKE_POLICY_VERSION_MINIMUM)
 
 # Restore build configuration
 set(CMAKE_BUILD_TYPE ${CMAKE_BUILD_TYPE_BACKUP})

@@ -21,6 +21,11 @@
 # Builds rpk for the build machine, then the resource table, the fonts, the ICU data, PATCHES.RES and the data files
 # next to the game executable.
 
+# rpk is not installed: an install prefix inside the build tree is right for it (CMake 4.5 warns when this is not chosen)
+if(POLICY CMP0225)
+	cmake_policy(SET CMP0225 NEW)
+endif()
+
 include(ExternalProject)
 
 find_package(FontForge REQUIRED)

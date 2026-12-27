@@ -47,7 +47,10 @@ add_subdirectory("${RPK_LUA_SOURCE_DIR}" lua EXCLUDE_FROM_ALL)
 set(LZ4_BUNDLED_MODE ON)
 set(LZ4_BUILD_CLI OFF CACHE BOOL "Do not build lz4 CLI program")
 
+# LZ4 asks for a CMake version older than the ones CMake still wants to support, which it warns about
+set(CMAKE_POLICY_VERSION_MINIMUM 3.10)
 add_subdirectory("${RPK_LZ4_SOURCE_DIR}/build/cmake" lz4 EXCLUDE_FROM_ALL)
+unset(CMAKE_POLICY_VERSION_MINIMUM)
 
 if(MINGW)
 	set(RPK_LINK_OPTIONS -static)

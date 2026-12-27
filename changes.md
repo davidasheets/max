@@ -1249,6 +1249,8 @@ Found by playing, not reported as an issue:
 - **Test saves (#47):** a library of test saves, plus a GUI test harness under Xvfb.
 - **Path searcher fuzz test:** `tools/pathfuzz`.
 
+- **CMake without warnings:** configuring with CMake 4.5 gave a warning about the old CMake version that LZ4 asks for and
+  one about the install folder of `rpk`; both are settled in `cmake/lz4.cmake`, `cmake/rpk.cmake` and `src/rpk`.
 - **Releases:** a tag such as `v0.7.2-ds1` makes GitHub build, test and pack the Windows, Debian, Flatpak and SteamOS versions
   and put them on a draft release (`.github/workflows/release.yml`, `docs/RELEASING.md`). Such a build shows as
   `v0.7.2 Revision ds1`. The Windows installer (`M.A.X. Port Updates`) and the Flatpak have names of their own, so they
