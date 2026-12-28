@@ -489,7 +489,8 @@ static void UnitsManager_Popup_InitSentrySubMenu(UnitInfo* unit, struct PopupBut
 void UnitsManager_Popup_OnClick_Sentry(ButtonID bid, UnitInfo* unit) {
     /* item 173: when building-attack sentry modes are available, open the Units / Buildings / Both sub-menu */
     if (SentryFire_IsBuildingButtonAvailable(unit)) {
-        GameManager_OpenPopupSubMenu(unit, &UnitsManager_Popup_InitSentrySubMenu);
+        GameManager_OpenPopupSubMenu(unit, &UnitsManager_Popup_InitSentrySubMenu,
+                                     reinterpret_cast<ButtonFunc>(&UnitsManager_Popup_OnClick_Sentry));
 
         return;
     }
@@ -681,6 +682,67 @@ bool UnitsManager_IsPopupShortcutKey(int32_t key) {
     }
 
     return false;
+}
+
+UnitMenuEntry UnitsManager_GetPopupEntry(UnitInfo* unit, const struct PopupButtons* buttons, int32_t index) {
+    const ButtonFunc function = buttons->r_func[index];
+    const auto is_one_of = [function](std::initializer_list<void (*)(ButtonID, UnitInfo*)> handlers) {
+        return std::any_of(handlers.begin(), handlers.end(), [function](const auto handler) {
+            return function == reinterpret_cast<ButtonFunc>(handler);
+        });
+    };
+
+    if (is_one_of({&UnitsManager_Popup_OnClick_Transfer, &UnitsManager_Popup_OnClick_Fill,
+                   &UnitsManager_Popup_OnClick_Empty, &UnitsManager_Popup_OnClick_FillOnArrival})) {
+        return {UNITMENU_GROUP_CARGO, true, false};
+    }
+
+    if (is_one_of({&UnitsManager_Popup_OnClick_Enter, &UnitsManager_Popup_OnClick_Follow})) {
+        return {UNITMENU_GROUP_JOIN, true, false};
+    }
+
+    if (is_one_of({&UnitsManager_Popup_OnClick_Stop, &UnitsManager_Popup_OnClick_Rally})) {
+        return {UNITMENU_GROUP_JOIN, false, false};
+    }
+
+    if (is_one_of({&UnitsManager_Popup_OnClick_Upgrade, &UnitsManager_Popup_OnClick_UpgradeAll})) {
+        return {UNITMENU_GROUP_UPGRADE, true, false};
+    }
+
+    if (is_one_of({&UnitsManager_Popup_OnClick_Sentry})) {
+        return {UNITMENU_GROUP_STATE, false, SentryFire_IsBuildingButtonAvailable(unit)};
+    }
+
+    if (is_one_of({&UnitsManager_Popup_OnClick_Manual, &UnitsManager_Popup_OnClick_Done,
+                   &UnitsManager_Popup_OnClick_Remove, &UnitsManager_Popup_OnClick_PowerOn,
+                   &UnitsManager_Popup_OnClick_PowerOff}) ||
+        /* these two switch a building on that is off */
+        (is_one_of({&UnitsManager_Popup_OnClick_Activate, &UnitsManager_Popup_OnClick_PowerOnAllocate}) &&
+         unit->IsSwitchedOff())) {
+        return {UNITMENU_GROUP_STATE, false, false};
+    }
+
+    return {UNITMENU_GROUP_WORK, false,
+            is_one_of({&UnitsManager_Popup_OnClick_Auto, &UnitsManager_Popup_OnClick_AutoBulldozer,
+                       &UnitsManager_Popup_OnClick_AutoRepair, &UnitsManager_Popup_OnClick_AutoSupply,
+                       &UnitsManager_Popup_OnClick_AutoScout})};
+}
+
+const char* UnitsManager_GetPopupCaption(UnitInfo* unit, const struct PopupButtons* buttons, int32_t index,
+                                         UnitMenuStyle style) {
+    if (style != UNITMENU_STYLE_PLAIN) {
+        if (buttons->r_func[index] == reinterpret_cast<ButtonFunc>(&UnitsManager_Popup_OnClick_FillOnArrival)) {
+            return _(e2d5);
+        }
+
+        /* sentry only parks a unit that cannot fire */
+        if (buttons->r_func[index] == reinterpret_cast<ButtonFunc>(&UnitsManager_Popup_OnClick_Sentry) &&
+            unit->GetBaseValues()->GetAttribute(ATTRIB_ATTACK) <= 0) {
+            return _(e2d6);
+        }
+    }
+
+    return buttons->caption[index];
 }
 
 bool UnitsManager_Popup_ShowHint(UnitInfo* unit, const struct PopupButtons* buttons, int32_t button_index) {
@@ -1029,7 +1091,8 @@ static void UnitsManager_Popup_InitAutoSubMenu(UnitInfo* unit, struct PopupButto
 
 void UnitsManager_Popup_OnClick_Auto(ButtonID bid, UnitInfo* unit) {
     /* item 173: Surveyor Auto opens Normal / Area / Off sub-menu */
-    GameManager_OpenPopupSubMenu(unit, &UnitsManager_Popup_InitAutoSurveySubMenu);
+    GameManager_OpenPopupSubMenu(unit, &UnitsManager_Popup_InitAutoSurveySubMenu,
+                                 reinterpret_cast<ButtonFunc>(&UnitsManager_Popup_OnClick_Auto));
 }
 
 bool UnitsManager_LeaveSentry(UnitInfo* unit) {
@@ -1103,7 +1166,8 @@ void UnitsManager_Popup_InitReloaders(UnitInfo* unit, struct PopupButtons* butto
 
 void UnitsManager_Popup_OnClick_AutoSupply(ButtonID bid, UnitInfo* unit) {
     GameManager_OpenPopupSubMenu(
-        unit, &UnitsManager_Popup_InitAutoSubMenu<&UnitInfo::auto_supply, &UnitsManager_SetAutoSupply>);
+        unit, &UnitsManager_Popup_InitAutoSubMenu<&UnitInfo::auto_supply, &UnitsManager_SetAutoSupply>,
+        reinterpret_cast<ButtonFunc>(&UnitsManager_Popup_OnClick_AutoSupply));
 }
 
 void UnitsManager_SetAutoSupply(UnitInfo* unit, bool on) {
@@ -1121,7 +1185,8 @@ void UnitsManager_SetAutoSupply(UnitInfo* unit, bool on) {
 
 void UnitsManager_Popup_OnClick_AutoScout(ButtonID bid, UnitInfo* unit) {
     GameManager_OpenPopupSubMenu(
-        unit, &UnitsManager_Popup_InitAutoSubMenu<&UnitInfo::auto_scout, &UnitsManager_SetAutoScout>);
+        unit, &UnitsManager_Popup_InitAutoSubMenu<&UnitInfo::auto_scout, &UnitsManager_SetAutoScout>,
+        reinterpret_cast<ButtonFunc>(&UnitsManager_Popup_OnClick_AutoScout));
 }
 
 void UnitsManager_SetAutoScout(UnitInfo* unit, bool on) {
@@ -1274,7 +1339,8 @@ static void UnitsManager_Popup_InitAutoRepairSubMenu(UnitInfo* unit, struct Popu
 }
 
 void UnitsManager_Popup_OnClick_AutoRepair(ButtonID bid, UnitInfo* unit) {
-    GameManager_OpenPopupSubMenu(unit, &UnitsManager_Popup_InitAutoRepairSubMenu);
+    GameManager_OpenPopupSubMenu(unit, &UnitsManager_Popup_InitAutoRepairSubMenu,
+                                 reinterpret_cast<ButtonFunc>(&UnitsManager_Popup_OnClick_AutoRepair));
 }
 
 void UnitsManager_SetAutoRepair(UnitInfo* unit, bool on) {
@@ -1810,7 +1876,8 @@ void UnitsManager_Popup_InitRemove(UnitInfo* unit, struct PopupButtons* buttons)
 
 void UnitsManager_Popup_OnClick_AutoBulldozer(ButtonID bid, UnitInfo* unit) {
     GameManager_OpenPopupSubMenu(
-        unit, &UnitsManager_Popup_InitAutoSubMenu<&UnitInfo::auto_bulldozer, &UnitsManager_SetAutoBulldozer>);
+        unit, &UnitsManager_Popup_InitAutoSubMenu<&UnitInfo::auto_bulldozer, &UnitsManager_SetAutoBulldozer>,
+        reinterpret_cast<ButtonFunc>(&UnitsManager_Popup_OnClick_AutoBulldozer));
 }
 
 void UnitsManager_SetAutoBulldozer(UnitInfo* unit, bool on) {

@@ -60,6 +60,8 @@ A short tour for players, screen by screen. Everything new can be switched off, 
 - **Mouse wheel** scrolls every list: reports, build menus, upgrades, cargo, save and load, settings, sliders.
 - **Key list.** A Key list button on More Preferences, and F9 in a game, list every key with its current key, also the
   ones you changed.
+- **Unit menus in three styles.** As before, in colored groups, or in colored groups with sub-menus for cargo, joining
+  other units and upgrades (Displays, Panels, reports). The keys stay the same.
 - **Paths button.** In place of Names: shows on the map where all your units are going, whom they follow, the rally
   points of your factories and what your builders still have to build. The key above Tab (`) switches it, or shows it
   while you hold it. Unit paths can be triangles as before, one straight line, or lines along the way (Displays, Status

@@ -1273,6 +1273,7 @@ constexpr uint32_t SettingsNames_Grid[] = {SETTINGS_TEXT(d76f), SETTINGS_TEXT(d7
 /* in the order of SurveyNumberStyle */
 constexpr uint32_t SettingsNames_SurveyNumbers[] = {SETTINGS_TEXT(e2ac), SETTINGS_TEXT(e2ad), SETTINGS_TEXT(e2ae)};
 constexpr uint32_t SettingsNames_PathStyle[] = {SETTINGS_TEXT(e2b6), SETTINGS_TEXT(e2b7), SETTINGS_TEXT(e2b8)};
+constexpr uint32_t SettingsNames_UnitMenus[] = {SETTINGS_TEXT(e2cf), SETTINGS_TEXT(e2d1), SETTINGS_TEXT(e2d2)};
 constexpr uint32_t SettingsNames_MoveTime[] = {SETTINGS_TEXT(de1f), SETTINGS_TEXT(de20)};
 /* item 244b: what a builder does at a square of its line that a unit stands on */
 constexpr uint32_t SettingsNames_FillOnArrival[] = {SETTINGS_TEXT(df8a), SETTINGS_TEXT(df8b), SETTINGS_TEXT(df8c)};
@@ -2089,7 +2090,9 @@ std::vector<SettingsPage> DisplaysModel_MakePages() {
           SettingsRow_Choice("storage_bar_mining", 3, SETTINGS_TEXT(ddcb), SETTINGS_TEXT(ddcc), SettingsNames_Mining, 4,
                              "storage_bar_buildings")}},
         {SETTINGS_TEXT(de02),
-         {SettingsRow_Switch("unit_info_lines", 1, SETTINGS_TEXT(d842), SETTINGS_TEXT(d843)),
+         {SettingsRow_Choice("unit_menu_style", 0, SETTINGS_TEXT(e2cd), SETTINGS_TEXT(e2ce),
+                             SettingsNames_UnitMenus, 3),
+          SettingsRow_Switch("unit_info_lines", 1, SETTINGS_TEXT(d842), SETTINGS_TEXT(d843)),
           SettingsRow_Switch("upgrade_cost_hints", 1, SETTINGS_TEXT(d844), SETTINGS_TEXT(d845)),
           SettingsRow_Switch("turn_overview", 0, SETTINGS_TEXT(ddb4), SETTINGS_TEXT(ddb5)),
           SettingsRow_Switch("economy_report", 1, SETTINGS_TEXT(d846), SETTINGS_TEXT(d847)),

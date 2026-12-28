@@ -13,7 +13,7 @@ from [More Preferences](#more-preferences).
 - **[Rules](#rules)**: [Rules dialog](#rules-dialog), [Original game](#original-game), [Rules in network games](#rules-in-network-games), [Hit units on large sites](#hit-units-on-large-sites), [Line builders wait](#line-builders-wait), [Pick up builders](#pick-up-builders), [Use spare mining](#use-spare-mining), [Repair units upgrade units](#repair-units-upgrade-units), [Favorite unit of a computer player](#favorite-unit-of-a-computer-player)
 - **[Building and supply](#building-and-supply)**: [Build orders while the builder moves](#build-orders-while-the-builder-moves), [Repeat the last build](#repeat-the-last-build), [Clone a building](#clone-a-building), [Build hotkeys](#build-hotkeys), [Default build speed](#default-build-speed), [Price of speed](#price-of-speed), [Exact cost transfer](#exact-cost-transfer), [Square build for engineers](#square-build-for-engineers), [Chained Path builds](#chained-path-builds), [Constructor series](#constructor-series), [Cont: more lines for a builder at work](#cont-more-lines-for-a-builder-at-work), [Units in the way of lines](#units-in-the-way-of-lines), [Lines over existing roads and shores](#lines-over-existing-roads-and-shores), [Other builders' lines](#other-builders-lines), [Building sets](#building-sets), [Road/Bridge](#roadbridge), [Constructor roads, platforms and bridges](#constructor-roads-platforms-and-bridges), [Small mining station](#small-mining-station), [Fill and Empty](#fill-and-empty), [Fill on arrival](#fill-on-arrival), [Auto transfer](#auto-transfer), [Material for builders at work](#material-for-builders-at-work), [Transfer from connectors, upgrade costs and Max Material](#transfer-from-connectors-upgrade-costs-and-max-material), [Factory rally points](#factory-rally-points)
 - **[Units that work by themselves](#units-that-work-by-themselves)**: [Auto bulldozers](#auto-bulldozers), [Auto repair units](#auto-repair-units), [Auto supply trucks](#auto-supply-trucks), [Auto scouts](#auto-scouts), [Surveyor coverage](#surveyor-coverage), [Auto unit areas](#auto-unit-areas), [What an automatic unit does](#what-an-automatic-unit-does), [Auto units move at the start or the end of the turn](#auto-units-move-at-the-start-or-the-end-of-the-turn), [Auto units and enemy fire](#auto-units-and-enemy-fire)
-- **[Commanding units](#commanding-units)**: [Behavior panel](#behavior-panel), [Control groups](#control-groups), [Cursor reasons](#cursor-reasons), [Units under an aircraft](#units-under-an-aircraft), [Unit cycle buttons](#unit-cycle-buttons), [Follow](#follow), [Shift waypoints](#shift-waypoints), [Queued moves](#queued-moves), [Move units button](#move-units-button), [Turrets back on sentry](#turrets-back-on-sentry), [Stop button for turrets](#stop-button-for-turrets), [Sentry fire at buildings](#sentry-fire-at-buildings), [Fast computer turns](#fast-computer-turns)
+- **[Commanding units](#commanding-units)**: [Behavior panel](#behavior-panel), [Unit menus](#unit-menus), [Control groups](#control-groups), [Cursor reasons](#cursor-reasons), [Units under an aircraft](#units-under-an-aircraft), [Unit cycle buttons](#unit-cycle-buttons), [Follow](#follow), [Shift waypoints](#shift-waypoints), [Queued moves](#queued-moves), [Move units button](#move-units-button), [Turrets back on sentry](#turrets-back-on-sentry), [Stop button for turrets](#stop-button-for-turrets), [Sentry fire at buildings](#sentry-fire-at-buildings), [Fast computer turns](#fast-computer-turns)
 - **[Map markers and displays](#map-markers-and-displays)**: [Displays dialog](#displays-dialog), [Range circles for all units](#range-circles-for-all-units), [Mark buildings that are off and debris](#mark-buildings-that-are-off-and-debris), [Mark upgradable buildings and units, and idle builders](#mark-upgradable-buildings-and-units-and-idle-builders), [Units in enemy range blink](#units-in-enemy-range-blink), [Remembered enemy buildings and mines](#remembered-enemy-buildings-and-mines), [Danger at the stop](#danger-at-the-stop), [Under attack marks](#under-attack-marks), [Wasted production markers](#wasted-production-markers), [Storage bars](#storage-bars), [Auto badge](#auto-badge), [Sentry badge](#sentry-badge), [Build countdown](#build-countdown), [Grid line emphasis](#grid-line-emphasis), [Overlay colors](#overlay-colors), [Survey numbers](#survey-numbers), [Paths](#paths), [Survey toggle key](#survey-toggle-key), [Remember display buttons](#remember-display-buttons)
 - **[Reports and warnings](#reports-and-warnings)**: [Turn overview](#turn-overview), [Economy report](#economy-report), [Idle cost](#idle-cost), [Message turns](#message-turns), [Message log filter](#message-log-filter), [Lead change messages](#lead-change-messages), [Warnings](#warnings), [End turn checklist](#end-turn-checklist), [Research details](#research-details), [Default research topic](#default-research-topic), [Points and Turns buttons](#points-and-turns-buttons)
 - **[Settings and keys](#settings-and-keys)**: [More Preferences](#more-preferences), [Controls dialog](#controls-dialog), [Keys dialog](#keys-dialog), [Key list](#key-list), [Mouse wheel in menus](#mouse-wheel-in-menus), [Drag the map with the middle button](#drag-the-map-with-the-middle-button)
@@ -1062,6 +1062,33 @@ keep their own mode, and a rule that switches a mode off (Rules, Automation and 
 kept for each player in the save, and the last ones start the next new game (`behavior_defaults`). The panel is not
 available in network games.
 
+### Unit menus
+
+A click on the selected unit opens its menu. Unit menus (More Preferences, Displays, page Panels, reports) sets how it
+looks:
+
+- **One color** (default): one column of red buttons, as in the original game.
+- **Color groups**: one column with a gap between the groups, each in its color: red for work (Build, Attack, Repair),
+  blue for cargo, yellow for moving and joining other units, violet for upgrades, gray for the state of the unit (Sentry,
+  Done, Remove).
+- **Sub-menus**: the same colors, but buttons that belong together are behind one button with an arrow. A click on it
+  opens them beside the menu, a second click closes them.
+
+| Button | Opens |
+|---|---|
+| Cargo | Fill, X-fer, Empty, Refill |
+| Join | Enter, Follow |
+| Upgrade | Upgrade, Upgrade All |
+| Auto, Sentry | their choices, as before |
+
+Only what the unit can do is listed, and a single button is shown in the menu itself. Load stays in the menu.
+
+Two buttons have a clearer name in the two new styles: Auto of engineers and constructors (load material on arrival) is
+**Refill**, and Sentry of units that cannot fire is **Park**: the unit stays where it is and is left out when you go
+through the units that still have something to do.
+
+The keys of the buttons are the same in all three styles, also for buttons in a sub-menu that is not open.
+
 ### Control groups
 
 Ctrl + 1 to 9 stores the selection as control group 1 to 9, Alt + 1 to 9 selects that group. The selection is the selected
@@ -1327,6 +1354,7 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Storage marks | Storage bars: units [color] | `storage_bar_units` (0) | a bar on units that carry cargo (the color button is dimmed while Bars in cargo colors is on) |
 | Storage marks | Bars in cargo colors | `storage_bar_cargo_colors` (0) | the bars take the color of what is stored instead of the colors of the two rows above, see Storage bars |
 | Storage marks | Mining bars | `storage_bar_mining` (3) | what the bar of a mining station shows: Material, Fuel, Gold or All three (needs Storage bars: buildings) |
+| Panels, reports | Unit menus | `unit_menu_style` (0) | the menu of a selected unit: One color (0), Color groups (1) or Sub-menus (2), see Unit menus |
 | Panels, reports | Unit info lines | `unit_info_lines` (1) | the extra lines of the unit info window, only the two status lines of the original are left when off |
 | Panels, reports | Upgrade cost hints | `upgrade_cost_hints` (1) | the cost shown over Upgrade and Upgrade All in the popup menu |
 | Panels, reports | Turn overview | `turn_overview` (0) | a summary of the last turn in the corner window, see Turn overview |

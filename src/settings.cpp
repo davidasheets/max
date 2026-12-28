@@ -298,6 +298,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"show_other_build_lines", {1, "PREFERENCES"}},
     {"build_line_numbers", {1, "PREFERENCES"}},
     {"path_style", {0, "PREFERENCES"}},
+    {"unit_menu_style", {0, "PREFERENCES"}},
     {"show_unit_names", {0, "PREFERENCES"}},
     {"key_reference", {1, "PREFERENCES"}},
     {"fast_computer_turns", {1, "PREFERENCES"}},

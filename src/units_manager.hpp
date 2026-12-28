@@ -27,6 +27,7 @@
 #include "teammissionsupplies.hpp"
 #include "teamunits.hpp"
 #include "unitinfo.hpp"
+#include "unitmenulayout.hpp"
 
 struct PopupFunctions {
     void (*init)(UnitInfo* unit, struct PopupButtons* buttons);
@@ -83,6 +84,16 @@ bool UnitsManager_IsMasterBuilderPlaceable(UnitInfo* unit, int32_t grid_x, int32
 void UnitsManager_InitPopupMenus();
 bool UnitsManager_Popup_ShowHint(UnitInfo* unit, const struct PopupButtons* buttons, int32_t button_index);
 bool UnitsManager_IsPopupShortcutKey(int32_t key);
+
+/* the group of the button \p index of the menu of \p unit and how it fits into a sub-menu */
+[[nodiscard]] UnitMenuEntry UnitsManager_GetPopupEntry(UnitInfo* unit, const struct PopupButtons* buttons,
+                                                       int32_t index);
+
+/* What is written on the button \p index. The styles with groups have a name of their own for some buttons; the keys go
+ * by the caption of the button in all of them.
+ */
+[[nodiscard]] const char* UnitsManager_GetPopupCaption(UnitInfo* unit, const struct PopupButtons* buttons,
+                                                       int32_t index, UnitMenuStyle style);
 
 /* Fills the popup with the buttons of what the unit takes: a held unit takes only its self destruct.
  */

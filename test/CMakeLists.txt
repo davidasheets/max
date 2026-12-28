@@ -67,6 +67,8 @@ add_executable(
     ../src/researchcost.cpp
     taskorder.cpp
     ../src/taskorder.cpp
+    unitmenulayout.cpp
+    ../src/unitmenulayout.cpp
     researchbalance.cpp
     ../src/researchbalance.cpp
     displaymemory.cpp
@@ -207,6 +209,7 @@ if(NOT MAX_ENABLE_LTO)
 	    game/enemyrange.cpp
 	    game/buildwait.cpp
 	    game/mapmarks.cpp
+	    game/unitmenus.cpp
 	    game/fillarrival.cpp
 	    game/fogmemory.cpp
 	    game/grouporders.cpp

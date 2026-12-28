@@ -317,6 +317,11 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
   the colour buttons of the two Storage bars rows are dimmed while it is on.
 
 ### Panels and reports
+- **Unit menus** ([issue 8](https://github.com/davidasheets/max/issues/8)), three styles (`unit_menu_style`): One color
+  (the original look, default), Color groups (one column with gaps, each group of buttons in a color of its own) and
+  Sub-menus (colored groups; Cargo, Join, Upgrade, Auto and Sentry open beside their button, the menu stays in view).
+  In the two new styles Auto of builders is called Refill, and Sentry of units that cannot fire is called Park. The keys
+  are the same in all three. Core with unit tests in `src/unitmenulayout.cpp`.
 - **Unit info lines:** what a builder is building, turns left, material per turn, factory progress, mining output and
   eco-sphere points.
 - **Upgrade cost hints** (#28): the cost of an upgrade shown when you point at it.

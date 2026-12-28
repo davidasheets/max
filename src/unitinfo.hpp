@@ -46,7 +46,6 @@ struct PopupButtons {
     const char* caption[UNITINFO_MAX_POPUP_BUTTON_COUNT];
     bool state[UNITINFO_MAX_POPUP_BUTTON_COUNT];
     ButtonFunc r_func[UNITINFO_MAX_POPUP_BUTTON_COUNT];
-    Button* buttons[UNITINFO_MAX_POPUP_BUTTON_COUNT];
     uint16_t ulx;
     uint16_t uly;
     uint16_t width;

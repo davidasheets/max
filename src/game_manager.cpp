@@ -130,6 +130,7 @@
 #include "transfermenu.hpp"
 #include "turnsummary.hpp"
 #include "unitaudit.hpp"
+#include "unitmenulayout.hpp"
 #include "units_manager.hpp"
 #include "unitstats.hpp"
 #include "waypoints.hpp"
@@ -406,7 +407,24 @@ static struct MenuDisplayControl GameManager_MenuDisplayControls[] = {
     MENU_DISPLAY_CONTROL_DEF(WINDOW_STAT_WINDOW, INVALID_ID, 0, 0, 0, INVALID_ID, nullptr),
 };
 
+/* the buttons of the open menu that the keys go to: the menu of the unit or the sub-menu of Auto and Sentry */
 struct PopupButtons GameManager_PopupButtons;
+
+/* a button on the screen: the button \p index of \p menu, -1 for one that opens the sub-menu of a group */
+struct PopupMenuButton {
+    std::unique_ptr<Button> button;
+    const struct PopupButtons* menu;
+    int32_t index;
+};
+
+static std::vector<PopupMenuButton> GameManager_PopupMenuButtons;
+/* the one or two columns of the open menu */
+static std::vector<Rect> GameManager_PopupColumns;
+/* the menu of the unit while the sub-menu of the button with the function GameManager_PopupOpener is open beside it */
+static struct PopupButtons GameManager_PopupMainMenu;
+static ButtonFunc GameManager_PopupOpener;
+/* the group whose sub-menu is open, UNITMENU_GROUP_COUNT for none */
+static UnitMenuGroup GameManager_PopupOpenGroup{UNITMENU_GROUP_COUNT};
 
 static uint64_t GameManager_NotifyTimeout;
 static struct MenuFlic GameManager_Flic;
@@ -6590,6 +6608,169 @@ void GameManager_ManagePlayerAction() {
     }
 }
 
+static UnitMenuStyle GameManager_GetUnitMenuStyle() {
+    return static_cast<UnitMenuStyle>(
+        std::clamp<int32_t>(ResourceManager_GetSettings()->GetNumericValue("unit_menu_style"), UNITMENU_STYLE_PLAIN,
+                            UNITMENU_STYLE_COUNT - 1));
+}
+
+/* the open menu is under the mouse; the room beside its shorter column belongs to the map */
+static bool GameManager_IsOverPopupMenu() {
+    return GameManager_PopupColumns.empty() ||
+           std::any_of(GameManager_PopupColumns.begin(), GameManager_PopupColumns.end(), [](const Rect& column) {
+               return GameManager_MouseX >= column.ulx && GameManager_MouseX <= column.lrx &&
+                      GameManager_MouseY >= column.uly && GameManager_MouseY <= column.lry;
+           });
+}
+
+static std::vector<UnitMenuEntry> GameManager_GetPopupEntries(UnitInfo* unit, const struct PopupButtons* menu) {
+    std::vector<UnitMenuEntry> entries;
+
+    for (int32_t i = 0; i < menu->popup_count; ++i) {
+        entries.push_back(UnitsManager_GetPopupEntry(unit, menu, i));
+    }
+
+    return entries;
+}
+
+static const char* GameManager_GetPopupGroupCaption(UnitMenuGroup group) {
+    switch (group) {
+        case UNITMENU_GROUP_CARGO: {
+            return _(e2d3);
+        }
+
+        case UNITMENU_GROUP_JOIN: {
+            return _(e2d4);
+        }
+
+        default: {
+            return _(7fef);
+        }
+    }
+}
+
+static bool GameManager_BuildPopupButtonsWindow(UnitInfo* unit);
+
+/* opens the sub-menu of a group beside the menu of the unit, or closes it when it is open */
+template <UnitMenuGroup Group>
+static void GameManager_PopupMenu_OnClick_Group(ButtonID bid, UnitInfo* unit) {
+    const bool is_open = GameManager_PopupOpenGroup == Group;
+
+    GameManager_DeinitPopupButtons(false);
+    GameManager_UpdateDrawBounds();
+
+    UnitsManager_InitPopup(unit, &GameManager_PopupButtons);
+    GameManager_PopupOpenGroup = is_open ? UNITMENU_GROUP_COUNT : Group;
+
+    if (GameManager_BuildPopupButtonsWindow(unit)) {
+        GameManager_RenderState = 1;
+        GameManager_RenderEnable = false;
+    }
+}
+
+static ButtonFunc GameManager_GetPopupGroupFunction(UnitMenuGroup group) {
+    switch (group) {
+        case UNITMENU_GROUP_CARGO: {
+            return reinterpret_cast<ButtonFunc>(&GameManager_PopupMenu_OnClick_Group<UNITMENU_GROUP_CARGO>);
+        }
+
+        case UNITMENU_GROUP_JOIN: {
+            return reinterpret_cast<ButtonFunc>(&GameManager_PopupMenu_OnClick_Group<UNITMENU_GROUP_JOIN>);
+        }
+
+        default: {
+            return reinterpret_cast<ButtonFunc>(&GameManager_PopupMenu_OnClick_Group<UNITMENU_GROUP_UPGRADE>);
+        }
+    }
+}
+
+/* the captions and arrows of the colored menus */
+static constexpr uint8_t PopupMenu_White{0xFF};
+
+/* The picture of a button in the color of its group. With an arrow, on the shadow at its right edge where no caption
+ * reaches, it opens a sub-menu.
+ */
+static std::vector<uint8_t> GameManager_GetPopupButtonImage(ResourceID id, UnitMenuGroup group, bool has_arrow) {
+    const auto source = reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(id));
+    const int32_t width = source->width;
+    const int32_t height = source->height;
+    const uint8_t* const data = &source->transparent_color;
+    std::vector<uint8_t> image(data, data + width * height);
+
+    for (auto& color : image) {
+        color = UnitMenu_GetColor(group, color);
+    }
+
+    if (has_arrow) {
+        constexpr int32_t arrow_width{4};
+
+        for (int32_t x = 0; x < arrow_width; ++x) {
+            const int32_t half_height = arrow_width - 1 - x;
+
+            for (int32_t y = -half_height; y <= half_height; ++y) {
+                image[(height / 2 + y) * width + width - arrow_width - 2 + x] = PopupMenu_White;
+            }
+        }
+    }
+
+    return image;
+}
+
+static void GameManager_AddPopupColumn(UnitInfo* unit, const struct PopupButtons* menu,
+                                       const std::vector<UnitMenuEntry>& entries,
+                                       const std::vector<UnitMenuItem>& items, int32_t ulx, int32_t uly,
+                                       UnitMenuStyle style) {
+    const WindowInfo* const main_map_window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const auto source = reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(UNTBTN_U));
+    const int32_t width = source->width;
+    const int32_t height = source->height;
+
+    for (const auto& item : items) {
+        const bool is_group = item.entry < 0;
+        const bool opens_menu =
+            style == UNITMENU_STYLE_SUBMENUS && (is_group || entries[item.entry].opens_menu);
+        /* a button that is switched on, or whose sub-menu is open, has the pressed picture */
+        const bool is_on =
+            is_group ? GameManager_PopupOpenGroup == item.group
+                     : menu->state[item.entry] || (menu == &GameManager_PopupMainMenu &&
+                                                   menu->r_func[item.entry] == GameManager_PopupOpener);
+        const ResourceID image_up = is_on ? UNTBTN_D : UNTBTN_U;
+        const ResourceID image_down = is_on ? UNTBTN_U : UNTBTN_D;
+        std::unique_ptr<Button> button;
+
+        if (style == UNITMENU_STYLE_PLAIN) {
+            button = std::make_unique<Button>(image_up, image_down, ulx + UNITMENU_SPACE, uly + item.offset);
+
+        } else {
+            button = std::make_unique<Button>(ulx + UNITMENU_SPACE, uly + item.offset, width, height);
+            button->CopyUp(GameManager_GetPopupButtonImage(image_up, item.group, opens_menu).data());
+            button->CopyDown(GameManager_GetPopupButtonImage(image_down, item.group, opens_menu).data());
+        }
+
+        button->SetFlags(0x20);
+
+        if (style == UNITMENU_STYLE_PLAIN) {
+            button->SetCaption(menu->caption[item.entry], -1, 2);
+
+        } else {
+            const FontColor color(PopupMenu_White, 0xA3, 0xCF);
+            /* the caption makes room for the arrow */
+            const int16_t caption_x = opens_menu ? 4 : -1;
+
+            button->SetCaption(is_group ? GameManager_GetPopupGroupCaption(item.group)
+                                        : UnitsManager_GetPopupCaption(unit, menu, item.entry, style),
+                               caption_x, 2, color, color);
+        }
+
+        button->SetRFunc(is_group ? GameManager_GetPopupGroupFunction(item.group) : menu->r_func[item.entry],
+                         reinterpret_cast<intptr_t>(unit));
+        button->RegisterButton(main_map_window->id);
+        button->Enable();
+
+        GameManager_PopupMenuButtons.push_back({std::move(button), menu, item.entry});
+    }
+}
+
 static bool GameManager_BuildPopupButtonsWindow(UnitInfo* unit) {
     WindowInfo* const main_map_window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
     WindowInfo* const popups_window = WindowManager_GetWindow(WINDOW_POPUP_BUTTONS);
@@ -6600,73 +6781,98 @@ static bool GameManager_BuildPopupButtonsWindow(UnitInfo* unit) {
 
     struct ImageSimpleHeader* const image =
         reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(UNTBTN_U));
+    const Rect& area = main_map_window->window;
+    const UnitMenuStyle style = GameManager_GetUnitMenuStyle();
+    const bool has_main_menu = GameManager_PopupMainMenu.popup_count > 0;
+    const struct PopupButtons* const menu = has_main_menu ? &GameManager_PopupMainMenu : &GameManager_PopupButtons;
+    std::vector<UnitMenuEntry> entries = GameManager_GetPopupEntries(unit, menu);
 
-    GameManager_PopupButtons.width = image->width + 6;
-    GameManager_PopupButtons.height =
-        image->height * GameManager_PopupButtons.popup_count + (GameManager_PopupButtons.popup_count + 1) * 3;
+    /* Auto and Sentry show their choices in their own color, also where these take the place of the menu */
+    if (!has_main_menu && GameManager_PopupOpener != nullptr) {
+        for (auto& entry : entries) {
+            entry = {GameManager_PopupOpenGroup, false, false};
+        }
+    }
+
+    const std::vector<UnitMenuItem> items = UnitMenu_GetItems(entries, style, image->height);
+    const int32_t width = image->width + 2 * UNITMENU_SPACE;
+    int32_t height = UnitMenu_GetHeight(items, image->height);
+    bool is_left{false};
 
     int32_t ulx = (((unit->x + 32) * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUlx;
-    int32_t uly = ((unit->y * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly -
-                  (GameManager_PopupButtons.height / 2);
+    int32_t uly = ((unit->y * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor) - Gfx_MapWindowUly - (height / 2);
 
-    ulx += main_map_window->window.ulx;
+    ulx += area.ulx;
 
-    if ((GameManager_PopupButtons.width + ulx) > main_map_window->window.lrx) {
-        ulx -= GameManager_PopupButtons.width + Gfx_ZoomLevel;
+    if ((width + ulx) > area.lrx) {
+        ulx -= width + Gfx_ZoomLevel;
+        is_left = true;
     }
 
-    uly += main_map_window->window.uly;
+    uly += area.uly;
 
-    if (uly < main_map_window->window.uly) {
-        uly = main_map_window->window.uly;
+    if (uly < area.uly) {
+        uly = area.uly;
 
-    } else if ((GameManager_PopupButtons.height + uly) > main_map_window->window.lry) {
-        uly = main_map_window->window.lry - GameManager_PopupButtons.height;
+    } else if ((height + uly) > area.lry) {
+        uly = area.lry - height;
     }
 
-    popups_window->window.ulx = ulx;
-    popups_window->window.uly = uly;
-    popups_window->window.lrx = popups_window->window.ulx + GameManager_PopupButtons.width;
-    popups_window->window.lry = popups_window->window.uly + GameManager_PopupButtons.height;
+    Rect bounds{ulx, uly, ulx + width, uly + height};
 
-    GameManager_PopupButtons.ulx = ulx;
-    GameManager_PopupButtons.uly = uly;
-
-    ulx += 3;
-    uly += 3;
+    GameManager_PopupColumns.push_back(bounds);
 
     Text_SetFont(GNW_TEXT_FONT_2);
 
-    for (int32_t i = 0; i < GameManager_PopupButtons.popup_count; ++i) {
-        ResourceID image_up;
-        ResourceID image_down;
+    GameManager_AddPopupColumn(unit, menu, entries, items, ulx, uly, style);
 
-        if (GameManager_PopupButtons.state[i]) {
-            image_up = UNTBTN_D;
-            image_down = UNTBTN_U;
-        } else {
-            image_up = UNTBTN_U;
-            image_down = UNTBTN_D;
+    if (style == UNITMENU_STYLE_SUBMENUS) {
+        const auto opener = std::find_if(items.begin(), items.end(), [&](const UnitMenuItem& item) {
+            return has_main_menu ? item.entry >= 0 && menu->r_func[item.entry] == GameManager_PopupOpener
+                                 : item.entry < 0 && item.group == GameManager_PopupOpenGroup;
+        });
+
+        if (opener != items.end()) {
+            std::vector<UnitMenuItem> sub_items;
+
+            if (has_main_menu) {
+                entries.assign(GameManager_PopupButtons.popup_count, {opener->group, false, false});
+                sub_items = UnitMenu_GetItems(entries, style, image->height);
+
+            } else {
+                sub_items = UnitMenu_GetSubMenu(entries, opener->group, image->height);
+            }
+
+            height = UnitMenu_GetHeight(sub_items, image->height);
+
+            const int32_t sub_ulx = UnitMenu_GetSubMenuUlx(ulx, width, area.ulx, area.lrx, is_left);
+            const int32_t sub_uly = UnitMenu_GetSubMenuUly(uly + opener->offset, height, area.uly, area.lry);
+            const Rect column{sub_ulx, sub_uly, sub_ulx + width, sub_uly + height};
+
+            GameManager_PopupColumns.push_back(column);
+            GameManager_AddPopupColumn(unit, &GameManager_PopupButtons, entries, sub_items, sub_ulx, sub_uly, style);
+
+            bounds = {std::min(bounds.ulx, column.ulx), std::min(bounds.uly, column.uly),
+                      std::max(bounds.lrx, column.lrx), std::max(bounds.lry, column.lry)};
         }
-
-        Button* const button = new (std::nothrow) Button(image_up, image_down, ulx, uly);
-
-        button->SetFlags(0x20);
-        button->SetCaption(GameManager_PopupButtons.caption[i], -1, 2);
-        button->SetRFunc(GameManager_PopupButtons.r_func[i], reinterpret_cast<intptr_t>(unit));
-        button->RegisterButton(main_map_window->id);
-        button->Enable();
-
-        GameManager_PopupButtons.buttons[i] = button;
-        uly += image->height + 3;
     }
+
+    popups_window->window = bounds;
+
+    GameManager_PopupButtons.ulx = bounds.ulx;
+    GameManager_PopupButtons.uly = bounds.uly;
+    GameManager_PopupButtons.width = bounds.lrx - bounds.ulx;
+    GameManager_PopupButtons.height = bounds.lry - bounds.uly;
 
     win_draw_rect(main_map_window->id, &popups_window->window);
 
     return true;
 }
 
-void GameManager_OpenPopupSubMenu(UnitInfo* unit, void (*populate)(UnitInfo* unit, struct PopupButtons* buttons)) {
+void GameManager_OpenPopupSubMenu(UnitInfo* unit, void (*populate)(UnitInfo* unit, struct PopupButtons* buttons),
+                                  ButtonFunc opener) {
+    const bool is_open = GameManager_PopupMainMenu.popup_count > 0 && GameManager_PopupOpener == opener;
+
     GameManager_DeinitPopupButtons(false);
     GameManager_UpdateDrawBounds();
 
@@ -6674,8 +6880,34 @@ void GameManager_OpenPopupSubMenu(UnitInfo* unit, void (*populate)(UnitInfo* uni
         return;
     }
 
+    struct PopupButtons menu;
+
+    menu.popup_count = 0;
+    UnitsManager_InitPopup(unit, &menu);
+
+    const auto functions_end = &menu.r_func[menu.popup_count];
+    const auto function = std::find(&menu.r_func[0], functions_end, opener);
+
     GameManager_PopupButtons.popup_count = 0;
-    populate(unit, &GameManager_PopupButtons);
+
+    if (is_open) {
+        GameManager_PopupButtons = menu;
+
+    } else {
+        populate(unit, &GameManager_PopupButtons);
+
+        GameManager_PopupOpener = opener;
+        GameManager_PopupOpenGroup =
+            function != functions_end
+                ? UnitsManager_GetPopupEntry(unit, &menu, static_cast<int32_t>(function - &menu.r_func[0])).group
+                : UNITMENU_GROUP_WORK;
+
+        if (GameManager_GetUnitMenuStyle() == UNITMENU_STYLE_SUBMENUS && function != functions_end) {
+            GameManager_PopupMainMenu = menu;
+            /* no group of the menu has its sub-menu open */
+            GameManager_PopupOpenGroup = UNITMENU_GROUP_COUNT;
+        }
+    }
 
     if (GameManager_BuildPopupButtonsWindow(unit)) {
         GameManager_RenderState = 1;
@@ -6718,9 +6950,7 @@ void GameManager_DeinitPopupButtons(bool clear_mouse_events) {
 
         image->Copy(main_window);
 
-        for (int32_t i = 0; i < GameManager_PopupButtons.popup_count; ++i) {
-            delete GameManager_PopupButtons.buttons[i];
-        }
+        GameManager_PopupMenuButtons.clear();
 
         image->Write(main_window);
         delete image;
@@ -6745,6 +6975,10 @@ void GameManager_DeinitPopupButtons(bool clear_mouse_events) {
         popups->window.lry = -1;
 
         GameManager_PopupButtons.popup_count = 0;
+        GameManager_PopupMainMenu.popup_count = 0;
+        GameManager_PopupOpener = nullptr;
+        GameManager_PopupOpenGroup = UNITMENU_GROUP_COUNT;
+        GameManager_PopupColumns.clear();
 
         if (clear_mouse_events) {
             MouseEvent::Clear();
@@ -11299,29 +11533,30 @@ void GameManager_RepeatLastBuild() {
 void GameManager_UpdatePopupHint() {
     static UnitInfo* hint_unit{nullptr};
     static int32_t hint_button{-1};
+    static const struct PopupButtons* hint_menu{nullptr};
     static bool hint_shown{false};
     static uint32_t hint_draw_count{0};
 
     UnitInfo* unit{nullptr};
     int32_t button{-1};
 
-    if (GameManager_PopupButtons.popup_count && GameManager_SelectedUnit != nullptr) {
-        WindowInfo* popups_window = WindowManager_GetWindow(WINDOW_POPUP_BUTTONS);
-        struct ImageSimpleHeader* image =
-            reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(UNTBTN_U));
-        const int32_t slot = image->height + 3;
-        const int32_t x = GameManager_MouseX - popups_window->window.ulx - 3;
-        const int32_t y = GameManager_MouseY - popups_window->window.uly - 3;
+    const struct PopupButtons* menu{nullptr};
 
+    if (GameManager_PopupButtons.popup_count && GameManager_SelectedUnit != nullptr) {
         unit = &*GameManager_SelectedUnit;
 
-        if (x >= 0 && x < image->width && y >= 0 && (y % slot) < image->height &&
-            (y / slot) < GameManager_PopupButtons.popup_count) {
-            button = y / slot;
+        for (const auto& item : GameManager_PopupMenuButtons) {
+            const Rect bounds = item.button->GetBounds();
+
+            if (item.index >= 0 && GameManager_MouseX >= bounds.ulx && GameManager_MouseX < bounds.lrx &&
+                GameManager_MouseY >= bounds.uly && GameManager_MouseY < bounds.lry) {
+                menu = item.menu;
+                button = item.index;
+            }
         }
     }
 
-    if (unit == hint_unit && button == hint_button) {
+    if (unit == hint_unit && menu == hint_menu && button == hint_button) {
         return;
     }
 
@@ -11333,8 +11568,9 @@ void GameManager_UpdatePopupHint() {
     hint_shown = false;
     hint_unit = unit;
     hint_button = button;
+    hint_menu = menu;
 
-    if (button >= 0 && UnitsManager_Popup_ShowHint(unit, &GameManager_PopupButtons, button)) {
+    if (button >= 0 && UnitsManager_Popup_ShowHint(unit, menu, button)) {
         hint_shown = true;
         hint_draw_count = MessageManager_DrawCount;
     }
@@ -11471,7 +11707,8 @@ void GameManager_ProcessInput() {
         window = WindowManager_GetWindow(window_index);
 
         if (GameManager_MouseX >= window->window.ulx && GameManager_MouseY >= window->window.uly &&
-            GameManager_MouseX <= window->window.lrx && GameManager_MouseY <= window->window.lry) {
+            GameManager_MouseX <= window->window.lrx && GameManager_MouseY <= window->window.lry &&
+            (window_index != WINDOW_POPUP_BUTTONS || GameManager_IsOverPopupMenu())) {
             break;
         }
     }

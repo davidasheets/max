@@ -19029,6 +19029,78 @@
 			"es-ES": "Velocidad por defecto",
 			"ru-RU": "Скорость по умолч."
 		},
+		"e2cd": {
+			"en-US": "Unit menus",
+			"fr-FR": "Menus des unités",
+			"de-DE": "Menüs der Einheiten",
+			"it-IT": "Menu delle unità",
+			"es-ES": "Menús de las unidades",
+			"ru-RU": "Меню юнитов"
+		},
+		"e2ce": {
+			"en-US": "The menu of a selected unit: one column as in the original game, one column with a color for each group of buttons, or colored groups with sub-menus for buttons that belong together. The keys are the same in all three.",
+			"fr-FR": "Le menu d'une unité : une colonne comme dans le jeu original, une colonne avec une couleur par groupe de boutons, ou des groupes en couleur avec des sous-menus. Les touches sont les mêmes partout.",
+			"de-DE": "Das Menü einer Einheit: eine Spalte wie im Originalspiel, eine Spalte mit einer Farbe je Gruppe von Knöpfen oder farbige Gruppen mit Untermenüs. Die Tasten sind in allen dreien gleich.",
+			"it-IT": "Il menu di un'unità: una colonna come nel gioco originale, una colonna con un colore per ogni gruppo di pulsanti, o gruppi colorati con sottomenu. I tasti sono gli stessi in tutti e tre.",
+			"es-ES": "El menú de una unidad: una columna como en el juego original, una columna con un color por grupo de botones, o grupos de color con submenús. Las teclas son las mismas en los tres.",
+			"ru-RU": "Меню юнита: один столбец, как в оригинале, один столбец с цветом для каждой группы кнопок или цветные группы с подменю. Клавиши во всех трёх одинаковы."
+		},
+		"e2cf": {
+			"en-US": "One color",
+			"fr-FR": "Une couleur",
+			"de-DE": "Eine Farbe",
+			"it-IT": "Un colore",
+			"es-ES": "Un color",
+			"ru-RU": "Один цвет"
+		},
+		"e2d1": {
+			"en-US": "Color groups",
+			"fr-FR": "Groupes couleur",
+			"de-DE": "Farbgruppen",
+			"it-IT": "Gruppi a colori",
+			"es-ES": "Grupos de color",
+			"ru-RU": "Группы"
+		},
+		"e2d2": {
+			"en-US": "Sub-menus",
+			"fr-FR": "Sous-menus",
+			"de-DE": "Untermenüs",
+			"it-IT": "Sottomenu",
+			"es-ES": "Submenús",
+			"ru-RU": "Подменю"
+		},
+		"e2d3": {
+			"en-US": "Cargo",
+			"fr-FR": "Fret",
+			"de-DE": "Ladung",
+			"it-IT": "Carico",
+			"es-ES": "Carga",
+			"ru-RU": "Груз"
+		},
+		"e2d4": {
+			"en-US": "Join",
+			"fr-FR": "Joindre",
+			"de-DE": "Anschl.",
+			"it-IT": "Unirsi",
+			"es-ES": "Unirse",
+			"ru-RU": "Вместе"
+		},
+		"e2d5": {
+			"en-US": "Refill",
+			"fr-FR": "Appro.",
+			"de-DE": "Auffüll.",
+			"it-IT": "Rifornir",
+			"es-ES": "Reponer",
+			"ru-RU": "Пополн."
+		},
+		"e2d6": {
+			"en-US": "Park",
+			"fr-FR": "Garer",
+			"de-DE": "Parken",
+			"it-IT": "Sosta",
+			"es-ES": "Aparcar",
+			"ru-RU": "Парковка"
+		},
 		"dfa0": {
 			"en-US": "The map %s is added to your maps.",
 			"fr-FR": "La carte %s est ajoutée à vos cartes.",
