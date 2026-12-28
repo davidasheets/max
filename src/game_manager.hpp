@@ -22,7 +22,9 @@
 #ifndef GAME_MANAGER_HPP
 #define GAME_MANAGER_HPP
 
+#include <cstdint>
 #include <string>
+#include <vector>
 
 #include "button.hpp"
 #include "displaymemory.hpp"
@@ -34,6 +36,8 @@
 void GameManager_GameLoop(int32_t game_state);
 void GameManager_AddDrawBounds(Rect* bounds);
 void GameManager_UpdateDrawBounds();
+/* a raised (or pressed) plate made from the picture of the End Turn button, for buttons over the map */
+void GameManager_DrawTopBarImage(std::vector<uint8_t>& image, int32_t width, int32_t height, bool down);
 void GameManager_DeployUnit(uint16_t team, ResourceID unit_type, int32_t grid_x, int32_t grid_y);
 void GameManager_DrawUnitSelector(uint8_t* buffer, int32_t pitch, int32_t offsetx, int32_t height, int32_t offsety,
                                   int32_t bottom, int32_t item_height, int32_t top, int32_t scaling_factor,

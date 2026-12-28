@@ -115,6 +115,8 @@ add_executable(
     ../src/builderjobs.cpp
     fogmemory.cpp
     ../src/fogmemory.cpp
+    turnevents.cpp
+    ../src/turnevents.cpp
     rangeoutline.cpp
     ../src/rangeoutline.cpp
     ../src/openingrules.cpp
@@ -203,6 +205,7 @@ if(NOT MAX_ENABLE_LTO)
 	    game/builderpickup.cpp
 	    game/cellselection.cpp
 	    game/combatcycle.cpp
+	    game/eventspanel.cpp
 	    game/constructorblocks.cpp
 	    game/cyclebuttons.cpp
 	    game/computerloadout.cpp

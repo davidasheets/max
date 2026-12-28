@@ -82,6 +82,7 @@
 #include "taskautoscout.hpp"
 #include "taskautosupply.hpp"
 #include "taskfollow.hpp"
+#include "turnevents.hpp"
 #include "turnsummary.hpp"
 #include "unitaudit.hpp"
 #include "units_manager.hpp"
@@ -743,6 +744,8 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
     uint32_t version{0};
     std::string text;
 
+    TurnEvents_BeginLoad();
+
     /* saves of older versions end where the block would start; a block that starts but is cut is damage, the reader
      * remembers the failed read and the load is refused
      */
@@ -963,6 +966,10 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
             FogMemory_Clear();
         }
 
+        if (extensions.contains("turn_events")) {
+            TurnEvents_LoadState(extensions["turn_events"].dump());
+        }
+
         if (extensions.contains("auto_transfer")) {
             (void)AutoTransfer_LoadState(extensions["auto_transfer"].dump());
 
@@ -1066,6 +1073,8 @@ static bool SaveLoad_LoadExtensions(SmartFileReader& file, bool keep_rules = fal
 
     } catch (const std::exception& e) {
         SDL_Log("Save file extensions are damaged (%s).", e.what());
+
+        TurnEvents_Clear();
 
         AiEconomy_InitDefaults();
         AiResearch_InitDefaults();
@@ -1528,6 +1537,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
             extensions["control_groups"] = nlohmann::json::parse(ControlGroups_SaveState());
             extensions["factory_rally"] = nlohmann::json::parse(FactoryRally_SaveState());
             extensions["fog_memory"] = nlohmann::json::parse(FogMemory_SaveState());
+            extensions["turn_events"] = nlohmann::json::parse(TurnEvents_SaveState());
             extensions["auto_transfer"] = nlohmann::json::parse(AutoTransfer_SaveState());
             extensions["fill_on_arrival"] = nlohmann::json::parse(FillOnArrival_SaveState());
             extensions["constructor_series"] = nlohmann::json::parse(ConstructorSeries_SaveState());

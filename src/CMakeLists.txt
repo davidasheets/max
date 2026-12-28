@@ -131,6 +131,8 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/idlecost.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/ignoredunits.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/combatcycle.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/eventspanel.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/turnevents.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/lineunits.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/leadalerts.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/sentryfire.cpp

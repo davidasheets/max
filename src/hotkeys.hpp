@@ -61,6 +61,8 @@ enum HotkeyAction : int32_t {
     HOTKEY_FAST_AI,
     /* switches the Paths button once for every press, or while the key is held; ` by default */
     HOTKEY_PATHS_TOGGLE,
+    /* opens and closes the events panel (eventspanel.hpp) once for every press, Home by default */
+    HOTKEY_EVENTS_PANEL,
     HOTKEY_COUNT
 };
 

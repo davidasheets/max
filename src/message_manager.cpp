@@ -30,10 +30,12 @@
 #include "combatcycle.hpp"
 #include "color.h"
 #include "dialogmenu.hpp"
+#include "eventspanel.hpp"
 #include "fileteams.hpp"
 #include "game_manager.hpp"
 #include "resource_manager.hpp"
 #include "text.hpp"
+#include "turnevents.hpp"
 #include "window_manager.hpp"
 #include "world.hpp"
 
@@ -179,7 +181,7 @@ void MessageManager_DrawMessage(const char* text, const MessageBoxStyle style, c
 
             Text_SetFont(GNW_TEXT_FONT_5);
             window_main_map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
-            width = window_main_map->window.lrx - window_main_map->window.ulx;
+            width = window_main_map->window.lrx - window_main_map->window.ulx - EventsPanel_GetCoveredWidth();
 
             MessageManager_MessageBox_Width = 0;
             MessageManager_MessageBuffer_Length = 0;
@@ -303,6 +305,7 @@ void MessageManager_ClearMessageLogs() {
     /* a new game and a load start without the "under attack" marks of the minimap (item 114) */
     AttackMarkers_ClearAll();
     CombatCycle_Clear();
+    TurnEvents_Clear();
 
     for (int32_t i = 0; i < PLAYER_TEAM_MAX - 1; ++i) {
         MessageManager_TeamMessageLog[i].Clear();

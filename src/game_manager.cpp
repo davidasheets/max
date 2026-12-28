@@ -68,6 +68,7 @@
 #include "displaymemory.hpp"
 #include "drawmap.hpp"
 #include "economyreport.hpp"
+#include "eventspanel.hpp"
 #include "elimination.hpp"
 #include "factoryrally.hpp"
 #include "fogmemory.hpp"
@@ -87,6 +88,7 @@
 #include "message_manager.hpp"
 #include "missionmanager.hpp"
 #include "mouseevent.hpp"
+#include "mousewheel.hpp"
 #include "movie.hpp"
 #include "networkrules.hpp"
 #include "order_gate.hpp"
@@ -128,6 +130,7 @@
 #include "text.hpp"
 #include "ticktimer.hpp"
 #include "transfermenu.hpp"
+#include "turnevents.hpp"
 #include "turnsummary.hpp"
 #include "unitaudit.hpp"
 #include "unitmenulayout.hpp"
@@ -1231,6 +1234,11 @@ bool GameManager_RefreshOrders(uint16_t team, bool check_production) {
 
             MessageManager_DrawMessage(message, MESSAGE_BOX_NOTICE, MESSAGE_BOX_MODELESS, false, true);
         }
+    }
+
+    /* what happens from now on is new for the player at the start of the next turn */
+    if (is_player) {
+        TurnEvents_EndTurn(team);
     }
 
     /* auto units that move at the end of the turn pick their jobs and order their moves now, so that the end of the
@@ -3326,6 +3334,8 @@ void GameManager_RecordAttackMarkers(UnitInfo* target, UnitInfo* attacker, bool 
     /* the cycle categories of who attacked and what was hit (item 261) */
     CombatCycle_Record(target, attacker, destroyed);
 
+    EventsPanel_RecordHit(target, attacker, destroyed);
+
     if (target->team < ATTACK_MARKER_TEAM_COUNT && GameManager_AttackMarkersOn()) {
         auto& list = AttackMarkers_Teams[target->team];
 
@@ -3677,6 +3687,9 @@ void GameManager_RenderMap() {
 
     /* the position box of the open Tasks panel follows the selected unit */
     Checklist_UpdateDisplay(false);
+
+    EventsPanel_Update(Checklist_IsPanelOpen() || Behavior_IsPanelOpen() || CycleFilter_IsPanelOpen() ||
+                       GameManager_PopupButtons.popup_count != 0);
 
     if (GameManager_RenderFlag1) {
         if (GameManager_RenderMinimapDisplay) {
@@ -5186,6 +5199,8 @@ void GameManager_UpdateGui(uint16_t team, int32_t game_state, bool enable_autosa
     if (game_state == GAME_STATE_10_LOAD_GAME) {
         ini_timer_setting = ResourceManager_GetSettings()->GetNumericValue("timer");
         GameManager_GameState = SaveLoadMenu_GameState;
+
+        EventsPanel_AfterLoad();
 
         GameManager_UpdatePanelButtons(GameManager_PlayerTeam);
         GameManager_ArmDisplayMemory();
@@ -9900,7 +9915,8 @@ void GameManager_EnableMainMenu(UnitInfo* unit) {
 }
 
 void GameManager_DisableMainMenu() {
-    /* a dialog or menu opens: the Tasks panel closes */
+    /* a dialog or menu opens: the Tasks panel closes, the events panel comes back after it */
+    EventsPanel_Hide();
     Checklist_ClosePanel();
     CycleFilter_ClosePanel();
     Behavior_ClosePanel();
@@ -10107,6 +10123,18 @@ void GameManager_ProcessKey() {
         was_paths_key_active = is_paths_key_active;
     }
 
+    /* the key that opens and closes the events panel */
+    {
+        static bool was_events_key_active = false;
+        const bool is_events_key_active = !GameManager_TextEditUnitName && Hotkeys_IsActive(HOTKEY_EVENTS_PANEL);
+
+        if (is_events_key_active && !was_events_key_active) {
+            EventsPanel_Toggle();
+        }
+
+        was_events_key_active = is_events_key_active;
+    }
+
     /* item 191: custom building set recording hotkey and selection observer */
     {
         static bool was_bset_key_active = false;
@@ -10137,6 +10165,10 @@ void GameManager_ProcessKey() {
     if (key >= Checklist_KeyRow && key < Checklist_KeyRow + 16) {
         Checklist_SelectRow(key - Checklist_KeyRow);
 
+        key = -1;
+    }
+
+    if (EventsPanel_ProcessKey(key)) {
         key = -1;
     }
 
@@ -11682,7 +11714,11 @@ void GameManager_ProcessInput() {
 
         mouse_get_wheel_delta(&wheel_delta_x, &wheel_delta_y);
 
-        if (wheel_delta_y != 0) {
+        if (wheel_delta_y != 0 && EventsPanel_IsMouseOverList(GameManager_MouseX, GameManager_MouseY) &&
+            ResourceManager_GetSettings()->GetNumericValue("wheel_scrolls_lists", 1) != 0) {
+            EventsPanel_Scroll(-3 * MouseWheel_DeltaToNotches(wheel_delta_y, mouse_get_wheel_sensitivity()));
+
+        } else if (wheel_delta_y != 0) {
             GameManager_UpdateMainMapView(MAP_VIEW_ZOOM, Gfx_ZoomLevel + wheel_delta_y, 0, false);
         }
     }
@@ -11726,7 +11762,8 @@ void GameManager_ProcessInput() {
     /* the open checklist panel: its lines are buttons, the cursor is the hand and the map under them gets no click */
     const bool is_over_checklist = Checklist_IsMouseOverPanel(GameManager_MouseX, GameManager_MouseY) ||
                                    CycleFilter_IsMouseOverPanel(GameManager_MouseX, GameManager_MouseY) ||
-                                   Behavior_IsMouseOverPanel(GameManager_MouseX, GameManager_MouseY);
+                                   Behavior_IsMouseOverPanel(GameManager_MouseX, GameManager_MouseY) ||
+                                   EventsPanel_IsMouseOver(GameManager_MouseX, GameManager_MouseY);
 
     if (is_over_checklist) {
         window_index = WINDOW_MAIN_WINDOW;
@@ -14147,7 +14184,6 @@ static bool GameManager_ProcessGroupKey(int32_t key) {
 }
 
 /* item 174: multi-select unit cycle filter popup window to the right of the unit portrait */
-static void GameManager_DrawTopBarImage(std::vector<uint8_t>& image, int32_t width, int32_t height, bool down);
 static int32_t Checklist_GetRowHeight();
 
 struct CycleFilterPanel {
@@ -14546,7 +14582,7 @@ static int32_t Checklist_CountUnfinished() {
  */
 static constexpr int32_t TopBar_EdgeWidth{6};
 
-static void GameManager_DrawTopBarImage(std::vector<uint8_t>& image, int32_t width, int32_t height, bool down) {
+void GameManager_DrawTopBarImage(std::vector<uint8_t>& image, int32_t width, int32_t height, bool down) {
     const auto source_image = reinterpret_cast<struct ImageSimpleHeader*>(
         ResourceManager_LoadResource(static_cast<ResourceID>(ENDTRN_U + (down ? 1 : 0))));
     const int32_t source_width = source_image->width;
@@ -14558,7 +14594,8 @@ static void GameManager_DrawTopBarImage(std::vector<uint8_t>& image, int32_t wid
         source = GameManager_EndTurnBlankImage.data();
     }
 
-    const int32_t edge = std::min(TopBar_EdgeWidth, source_width / 4);
+    /* the picture is larger in a larger window, and its edge with it */
+    const int32_t edge = std::min(static_cast<int32_t>(TopBar_EdgeWidth * WindowManager_GetScale()), source_width / 4);
     const int32_t middle = source_width - 2 * edge;
 
     image.assign(static_cast<size_t>(width) * height, 0);
@@ -16298,6 +16335,7 @@ void GameManager_MenuDeinitDisplayControls() {
         GameManager_TurnOverviewClearButton();
         Gamemanager_TurnOverviewShowing = false;
         Gamemanager_TurnOverviewPage = 0;
+        EventsPanel_Hide();
         Checklist_ClosePanel();
         CycleFilter_ClosePanel();
         Behavior_ClosePanel();
@@ -16456,6 +16494,9 @@ void GameManager_ProgressBuildState(uint16_t team) {
     }
 
     CombatCycle_StartTurn(team);
+
+    /* the line of the events panel between the turns of the others and the own one */
+    TurnEvents_StartTurn(team, GameManager_TurnCounter);
 
     /* the attack history of the auto units of a human team: old attacks go (item 165) */
     AutoHistory_StartTurn(team);

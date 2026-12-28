@@ -74,6 +74,8 @@ private:
     void TestConnections();
     UnitInfo* GetFirstUntestedConnection();
     void AttackAreaTargets(int32_t grid_x, int32_t grid_y, uint16_t firing_team, bool is_credited);
+    /* a unit whose coming into sight is worth a notice: a mobile one or a mine, that does not build or clear */
+    [[nodiscard]] bool IsRadarContact() const;
     void RadarPing();
     void UpgradeInt();
     static void CalcRomanDigit(char* text, const size_t size, int32_t value, const char* digit1, const char* digit2,
@@ -186,6 +188,8 @@ public:
      * \param size buffer size in bytes
      */
     void GetDisplayName(char* const text, const size_t size) const noexcept;
+    /* the name the player gave the unit, nullptr for none */
+    [[nodiscard]] const char* GetCustomName() const noexcept { return name; }
 
     /**
      * Set UTF-8 encoded null terminated name of unit without mark segment.

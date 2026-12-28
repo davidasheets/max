@@ -42,6 +42,7 @@
 #include "cursor.hpp"
 #include "debuginspect.hpp"
 #include "drawmap.hpp"
+#include "eventspanel.hpp"
 #include "fileteams.hpp"
 #include "game_manager.hpp"
 #include "gamerecord.hpp"
@@ -3429,6 +3430,11 @@ void UnitInfo::SpotByTeam(uint16_t team) {
 
         Ai_UnitSpotted(this, team);
 
+        /* for every human team, the notice of the ping is for the one at the screen */
+        if (IsRadarContact()) {
+            EventsPanel_RecordSpotted(this, team);
+        }
+
         if (team == GameManager_PlayerTeam) {
             RadarPing();
 
@@ -4546,9 +4552,13 @@ void UnitInfo::StopMove() {
     }
 }
 
+bool UnitInfo::IsRadarContact() const {
+    return orders != ORDER_BUILD && orders != ORDER_CLEAR &&
+           (!(flags & STATIONARY) || unit_type == LANDMINE || unit_type == SEAMINE) && (flags & SELECTABLE);
+}
+
 void UnitInfo::RadarPing() {
-    if (orders != ORDER_BUILD && orders != ORDER_CLEAR &&
-        (!(flags & STATIONARY) || unit_type == LANDMINE || unit_type == SEAMINE) && (flags & SELECTABLE)) {
+    if (IsRadarContact()) {
         ResourceManager_GetSoundManager().PlaySfx(RADRPING);
         GameManager_NotifyEvent(this, 0);
     }

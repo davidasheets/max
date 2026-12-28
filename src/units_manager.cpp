@@ -45,6 +45,7 @@
 #include "cursor.hpp"
 #include "drawmap.hpp"
 #include "enums.hpp"
+#include "eventspanel.hpp"
 #include "factoryrally.hpp"
 #include "fillarrival.hpp"
 #include "game_manager.hpp"
@@ -5740,6 +5741,7 @@ void UnitsManager_BuildClearing(UnitInfo* unit, bool mode) {
                 UnitsManager_DestroyUnit(it->Get(), true);
 
             } else {
+                EventsPanel_RecordLost(it->Get());
                 UnitsManager_BuildClearing(it->Get(), true);
             }
         }
@@ -6433,6 +6435,8 @@ void UnitsManager_CaptureUnit(UnitInfo* unit) {
         }
     }
 
+    EventsPanel_RecordLost(&*parent);
+
     parent->ChangeTeam(old_team);
 
     Ai_UnitSpotted(unit, new_team);
@@ -6486,6 +6490,8 @@ void UnitsManager_DisableUnit(UnitInfo* unit) {
     if (turns_disabled < 1) {
         turns_disabled = 1;
     }
+
+    EventsPanel_RecordDisabled(&*parent);
 
     if (GameManager_PlayerTeam == parent->team) {
         GameManager_NotifyEvent(&*parent, 3);

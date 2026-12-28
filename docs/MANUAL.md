@@ -15,7 +15,7 @@ from [More Preferences](#more-preferences).
 - **[Units that work by themselves](#units-that-work-by-themselves)**: [Auto bulldozers](#auto-bulldozers), [Auto repair units](#auto-repair-units), [Auto supply trucks](#auto-supply-trucks), [Auto scouts](#auto-scouts), [Surveyor coverage](#surveyor-coverage), [Auto unit areas](#auto-unit-areas), [What an automatic unit does](#what-an-automatic-unit-does), [Auto units move at the start or the end of the turn](#auto-units-move-at-the-start-or-the-end-of-the-turn), [Auto units and enemy fire](#auto-units-and-enemy-fire)
 - **[Commanding units](#commanding-units)**: [Behavior panel](#behavior-panel), [Unit menus](#unit-menus), [Control groups](#control-groups), [Cursor reasons](#cursor-reasons), [Units under an aircraft](#units-under-an-aircraft), [Unit cycle buttons](#unit-cycle-buttons), [Follow](#follow), [Shift waypoints](#shift-waypoints), [Queued moves](#queued-moves), [Move units button](#move-units-button), [Turrets back on sentry](#turrets-back-on-sentry), [Stop button for turrets](#stop-button-for-turrets), [Sentry fire at buildings](#sentry-fire-at-buildings), [Fast computer turns](#fast-computer-turns)
 - **[Map markers and displays](#map-markers-and-displays)**: [Displays dialog](#displays-dialog), [Range circles for all units](#range-circles-for-all-units), [Mark buildings that are off and debris](#mark-buildings-that-are-off-and-debris), [Mark upgradable buildings and units, and idle builders](#mark-upgradable-buildings-and-units-and-idle-builders), [Units in enemy range blink](#units-in-enemy-range-blink), [Remembered enemy buildings and mines](#remembered-enemy-buildings-and-mines), [Danger at the stop](#danger-at-the-stop), [Under attack marks](#under-attack-marks), [Wasted production markers](#wasted-production-markers), [Storage bars](#storage-bars), [Auto badge](#auto-badge), [Sentry badge](#sentry-badge), [Build countdown](#build-countdown), [Grid line emphasis](#grid-line-emphasis), [Overlay colors](#overlay-colors), [Survey numbers](#survey-numbers), [Paths](#paths), [Survey toggle key](#survey-toggle-key), [Remember display buttons](#remember-display-buttons)
-- **[Reports and warnings](#reports-and-warnings)**: [Turn overview](#turn-overview), [Economy report](#economy-report), [Idle cost](#idle-cost), [Message turns](#message-turns), [Message log filter](#message-log-filter), [Lead change messages](#lead-change-messages), [Warnings](#warnings), [End turn checklist](#end-turn-checklist), [Research details](#research-details), [Default research topic](#default-research-topic), [Points and Turns buttons](#points-and-turns-buttons)
+- **[Reports and warnings](#reports-and-warnings)**: [Turn overview](#turn-overview), [Economy report](#economy-report), [Idle cost](#idle-cost), [Message turns](#message-turns), [Message log filter](#message-log-filter), [Events panel](#events-panel), [Lead change messages](#lead-change-messages), [Warnings](#warnings), [End turn checklist](#end-turn-checklist), [Research details](#research-details), [Default research topic](#default-research-topic), [Points and Turns buttons](#points-and-turns-buttons)
 - **[Settings and keys](#settings-and-keys)**: [More Preferences](#more-preferences), [Controls dialog](#controls-dialog), [Keys](#keys), [Key list](#key-list), [Mouse wheel in menus](#mouse-wheel-in-menus), [Drag the map with the middle button](#drag-the-map-with-the-middle-button)
 - **[Computer players](#computer-players)**: [How computer players use the land and their gold](#how-computer-players-use-the-land-and-their-gold), [AI screen](#ai-screen), [AI economy](#ai-economy), [AI research](#ai-research), [AI settings for each computer player](#ai-settings-for-each-computer-player), [Level of each computer player (per-team AI difficulty)](#level-of-each-computer-player-per-team-ai-difficulty), [AI strategies in a running game](#ai-strategies-in-a-running-game)
 - **[Saving and bug reports](#saving-and-bug-reports)**: [Autosaves](#autosaves), [Safe saving](#safe-saving), [Safe AI turn save](#safe-ai-turn-save), [Remove lost units](#remove-lost-units), [Bug reports](#bug-reports), [Bug report viewer](#bug-report-viewer)
@@ -1373,6 +1373,7 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Messages | Hints | Lead change messages | `lead_change_messages` (1) | a line in the Begin turn message when a computer player pulls ahead of you in eco-spheres or points, or you get ahead of all of them, see Lead change messages |
 | Messages | Message log | Message log filter | `message_filter` (1) | a switch for each kind of message on the Messages tab of the Reports screen and a double click that centers the map, see Message log filter (the kinds shown are kept in `message_filter_mask`) |
 | Messages | Message log | Message turns | `message_turn_column` (1) | a first column with the turn of each message on the Messages tab of the Reports screen, see Message turns |
+| Messages | Message log | Events panel | `events_panel` (1) | a list at the right edge of the map with what happened since your last End Turn, see Events panel |
 | Messages | Warnings | Trapped builder | `warn_trapped_builder` (1) | see Warnings |
 | Messages | Warnings | Debris Overflow | `warn_debris_overflow` (1) | see Warnings |
 | Messages | Warnings | End turn confirm | `end_turn_confirm` (0) | End Turn asks how many things are unfinished and whether to end the turn anyway, see End turn checklist |
@@ -1813,6 +1814,29 @@ The kind is not in the saved game: a message that is loaded from a save is told 
 
 Two quick clicks on a message that has a place (the unit it is about, or a point) close the Reports screen and center the map on the unit if it is alive and you can see it, else on the point; a message without a place does nothing more than the click always did. A single click selects a message, a second, slower click on the selected message (or Done with a message selected) closes the screen and selects its unit as before. With the switch off the Messages tab is the one of the original game.
 
+### Events panel
+
+With Events panel (`events_panel`, Displays > Messages, on by default) a small tab at the right edge of the map shows
+how many things happened since your last End Turn. A click on the tab, or the key Home (`hotkey_events_panel`, Controls >
+Keys), opens a list over the right side of the map; the bar at its top, or the key again, closes it. The game remembers
+whether it is open.
+
+| Check box | Events |
+| --- | --- |
+| Lost | your units and buildings that were destroyed or captured, with the units they carried |
+| Attacked | your units and buildings that were hit or disabled |
+| Spotted | enemy units that came into radar or scan range, as in the "Enemy ... in radar range" messages; enemy buildings are not listed |
+| Attackers | the enemy units that hit yours, only those you could see when they did |
+
+The check boxes show or hide the four kinds, each with its number of events (`events_panel_kinds`). The newest event is at
+the top. The line "Turn 75 starts" stands where your turn began: below it is what happened while the others had their turn,
+above it what happened in your own turn. A unit has one line for each kind before and after that line, with "2x" when it
+happened twice, and the colored square is the team of an enemy. A click on an event centers the map on the square where it
+happened last. The list grows with the events; the two arrows below it and the mouse wheel scroll it.
+
+The list starts anew when you end your turn. It is kept in saves (extension `turn_events`), a game saved before the panel
+existed starts with an empty list. In a hot seat game each player has their own list.
+
 ### Lead change messages
 
 With Lead change messages (`lead_change_messages`, Displays > Messages, on by default; #265) the "Begin turn"
@@ -2022,6 +2046,7 @@ The tab Keys of the Controls dialog has every key that can be changed.
 | Range and map displays | Enemy Scan Ranges [color] | `hotkey_enemy_scan_range` | Alt |  |
 | Range and map displays | Survey Toggle | `hotkey_survey_toggle` | Tab | see Survey toggle key |
 | Range and map displays | Paths Toggle | `hotkey_paths_toggle` | ` (above Tab) | see Paths |
+| Range and map displays | Events Panel | `hotkey_events_panel` | Home | opens and closes the list of events, see Events panel |
 | Other | Watch computer turns | `hotkey_watch_ai` | F11 | switches Watch computer turns, as the Watch button does |
 | Other | Fast computer turns | `hotkey_fast_ai` | Insert | switches Fast computer turns, as the Fast button does |
 | Other | Record building set | `hotkey_building_set` | F10 | starts and ends the recording of a building set, see Building sets |
