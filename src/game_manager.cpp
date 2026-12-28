@@ -275,6 +275,7 @@ uint64_t GameManager_FlicFrameTimeStamp;
 bool GameManager_MaxSpy;
 int32_t GameManager_HumanPlayerCount;
 bool GameManager_RequestMenuExit;
+bool GameManager_IsMapCovered;
 bool GameManager_IsMapInitialized;
 bool GameManager_DemoMode;
 bool GameManager_IsCheater;
@@ -9400,7 +9401,7 @@ bool GameManager_SyncTurnTimer() {
 }
 
 void GameManager_ProcessState(bool process_tick, bool clear_mouse_events) {
-    if (!process_tick || GameManager_GameState == GAME_STATE_3_MAIN_MENU ||
+    if (!process_tick || GameManager_IsMapCovered || GameManager_GameState == GAME_STATE_3_MAIN_MENU ||
         GameManager_GameState == GAME_STATE_7_SITE_SELECT) {
         if (GameManager_SyncTurnTimer()) {
             GameManager_DrawTurnTimer(GameManager_TurnTimerValue, true);

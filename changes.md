@@ -903,6 +903,9 @@ Found by playing, not reported as an issue:
   `ZoneWalker` now clamps `range >= 0` and all coordinates to `[0, MapSize - 1]`, and `EvaluateNeedForRadar` clamps the
   radius to `>= 0`. Also guarded `GameManager_LogGameStart` (`src/game_manager.cpp`) and `OrderLog_GameStart`
   (`src/order_log.cpp`) against `INVALID_ID` (`nullptr` `%s` dereference) on custom/random `.WRL` maps.
+- **Map drawn over the Save/Load menu:** opened from a running game, its questions and messages (delete a report or a
+  record, what to do with the replay) let the game go on underneath, and the map came through the menu. While the menu
+  is open the game waits now (`GameManager_IsMapCovered`).
 - **Unconfirmed filename edits on the Save/Load screen (#267):** editing or deleting a save slot's title and then clicking
   another slot without clicking Save wrote the unconfirmed text onto the deselected slot's button image (and drew it in
   the active edit highlight colour before leaving edit mode). `SaveLoadMenu_EventLoadSlotClick` (`src/saveloadmenu.cpp`)

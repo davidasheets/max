@@ -426,6 +426,8 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
     time_stamp = timer_get();
     exit_loop = false;
 
+    GameManager_IsMapCovered = true;
+
     MouseWheel_Reset();
 
     /* the pages the wheel still has to turn, one page per notch like the arrow buttons (positive = next page) */
@@ -711,6 +713,8 @@ int32_t SaveLoadMenu_MenuLoop(const MissionCategory mission_category, const bool
         }
 
     } while (!exit_loop);
+
+    GameManager_IsMapCovered = false;
 
     {
         for (int32_t i = 0; i < SaveLoadMenu_ButtonCount; ++i) {
