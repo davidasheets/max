@@ -266,8 +266,9 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
   step-down when cargo runs low), as a small number in the lower right of its site, and on a factory for the unit that it
   builds. On by default, red-orange, so that it is not taken for a survey number.
 - **Strategic view** (#339): where a square is at most 12 pixels wide, units and buildings are symbols in the colors of
-  their teams (square, cross, diamond, ring, arrow); below 8 pixels symbols of the same team and kind that would lie on
-  each other become one with a count. Core with unit tests in `src/strategicview.cpp`, drawing in `src/drawmap.cpp`. On
+  their teams (cross, diamond, ring, arrow). Buildings without weapons keep their pictures in a thin frame with a light
+  tint of the team color; below 8 pixels they are filled squares, and symbols of the same team and kind that would lie
+  on each other become one with a count. Core with unit tests in `src/strategicview.cpp`, drawing in `src/drawmap.cpp`. On
   by default (`strategic_view`).
 - **Survey numbers** (#134): three styles for the amounts in the survey display. Original: the markers of the original
   game. Ring (the default): a large number with a dark outline in an open ring. Corner: a thin ring and a small number on

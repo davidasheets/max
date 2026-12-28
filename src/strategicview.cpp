@@ -155,6 +155,23 @@ Rect StrategicView_GetBounds(const StrategicSymbol& symbol, int32_t tile_size) {
     return result;
 }
 
+bool StrategicView_HasPicture(StrategicKind kind, int32_t tile_size) {
+    return (kind == STRATEGIC_KIND_BUILDING || kind == STRATEGIC_KIND_MINE) &&
+           tile_size >= STRATEGICVIEW_PICTURE_TILE_SIZE;
+}
+
+void StrategicView_DrawFrame(const Rect& frame, uint8_t* buffer, int32_t pitch, const Rect& clip, uint8_t color,
+                             const uint8_t* tint) {
+    for (int32_t y = std::max(frame.uly, clip.uly); y < std::min(frame.lry, clip.lry); ++y) {
+        for (int32_t x = std::max(frame.ulx, clip.ulx); x < std::min(frame.lrx, clip.lrx); ++x) {
+            uint8_t& pixel = buffer[y * pitch + x];
+            const bool is_line = x == frame.ulx || x == frame.lrx - 1 || y == frame.uly || y == frame.lry - 1;
+
+            pixel = is_line ? color : tint[pixel];
+        }
+    }
+}
+
 void StrategicView_Draw(const StrategicSymbol& symbol, int32_t tile_size, uint8_t* buffer, int32_t pitch,
                         const Rect& clip, int32_t x, int32_t y, uint8_t color, uint8_t edge_color) {
     const auto fill = [&](int32_t ulx, int32_t uly, int32_t width, int32_t height, uint8_t value) {

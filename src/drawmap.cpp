@@ -22,6 +22,7 @@
 #include "drawmap.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstring>
 #include <iterator>
@@ -229,6 +230,12 @@ static bool DrawMap_IsFastBlinkOffPhase() { return (DrawMap_OffBuildingPulseStep
  */
 static bool DrawMap_IsStrategicView;
 static std::vector<StrategicSymbol> DrawMap_StrategicSymbols;
+/* what the colors of the pictures turn into below the frames of the buildings, for each team, and the palette that the
+ * tables were made for: every world has its own
+ */
+static constexpr int32_t DrawMap_StrategicTintPercent{20};
+static std::array<std::array<uint8_t, PALETTE_SIZE>, PLAYER_TEAM_MAX> DrawMap_StrategicTints;
+static std::vector<uint8_t> DrawMap_StrategicTintPalette;
 
 static bool DrawMap_IsFlashOffPhase() {
     return DrawMap_OffBuildingPulseStep >= std::size(DrawMap_OffBuildingPulseLevels) / 2;
@@ -2741,7 +2748,7 @@ const FogMark* DrawMap_FindFogMark(Point square) {
 /* The picture as it was last seen, darker and with every second pixel left out, so that nobody takes it for a building
  * in sight. An old mine loses the color of its team, a very old one gets darker still.
  */
-static void DrawMap_RenderFogMark(const DrawMap_FogPicture& picture, const Rect& zone) {
+static void DrawMap_RenderFogMark(const DrawMap_FogPicture& picture, const Rect& zone, bool has_connectors) {
     const FogMark& mark = picture.mark;
     WindowInfo* const window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
     const Rect map_bounds = DrawMap_GetFogBounds(mark);
@@ -2791,7 +2798,7 @@ static void DrawMap_RenderFogMark(const DrawMap_FogPicture& picture, const Rect&
         {CONNECTOR_EAST_TOP, 1},   {CONNECTOR_EAST_BOTTOM, 5}, {CONNECTOR_WEST_TOP, 3},   {CONNECTOR_WEST_BOTTOM, 7}};
 
     for (const auto& [connector, image] : connector_images) {
-        if (mark.connectors & connector) {
+        if (has_connectors && (mark.connectors & connector)) {
             render(center, mark.connector_image + image);
         }
     }
@@ -2824,13 +2831,23 @@ static void DrawMap_RenderFogMark(const DrawMap_FogPicture& picture, const Rect&
     }
 }
 
+static StrategicSymbol DrawMap_GetStrategicSymbol(const FogMark& mark);
+static Rect DrawMap_GetStrategicPictureZone(const StrategicSymbol& symbol, const Rect& zone);
+
 void DrawMap_RenderFogMarks(UnitInfoGroup* group) {
     for (const DrawMap_FogPicture& picture : DrawMap_FogPictures) {
         const bool is_mine = picture.mark.IsMine();
 
         /* far out mines are not drawn at all and buildings are symbols, as those in sight */
         if (is_mine ? Gfx_ZoomLevel >= 8 : !DrawMap_IsStrategicView) {
-            DrawMap_RenderFogMark(picture, *group->GetBounds2());
+            DrawMap_RenderFogMark(picture, *group->GetBounds2(), true);
+
+        } else if (!is_mine && !DrawMap_IsFogConnector(picture.mark)) {
+            const StrategicSymbol symbol = DrawMap_GetStrategicSymbol(picture.mark);
+
+            if (StrategicView_HasPicture(symbol.kind, DrawMap_GetStatusMarkTileSize())) {
+                DrawMap_RenderFogMark(picture, DrawMap_GetStrategicPictureZone(symbol, *group->GetBounds2()), false);
+            }
         }
     }
 }
@@ -2867,6 +2884,78 @@ static StrategicKind DrawMap_GetStrategicKind(UnitInfo* unit) {
                                                           : STRATEGIC_KIND_OTHER;
 }
 
+static StrategicSymbol DrawMap_GetStrategicSymbol(UnitInfo* unit) {
+    return {DrawMap_GetStrategicKind(unit), unit->team, unit->x, unit->y, DrawMap_GetUnitHalfSize(unit) / 32, 1};
+}
+
+static StrategicSymbol DrawMap_GetStrategicSymbol(const FogMark& mark) {
+    return {DrawMap_GetStrategicBuildingKind(mark.unit_type, mark.attack > 0), mark.team,
+            mark.grid_x * GFX_MAP_TILE_SIZE + mark.size * GFX_MAP_TILE_SIZE / 2,
+            mark.grid_y * GFX_MAP_TILE_SIZE + mark.size * GFX_MAP_TILE_SIZE / 2, mark.size, 1, true};
+}
+
+/* The frame of a building that keeps its picture, see StrategicView_DrawFrame(). Its sides come from the map, so that
+ * the right side of a building is always the left side of the next one.
+ */
+static Rect DrawMap_GetStrategicFrame(const StrategicSymbol& symbol) {
+    const auto get_grid = [&](int32_t middle) {
+        /* the middle of a large building is not exactly on the corner of its squares */
+        return (middle - symbol.squares * GFX_MAP_TILE_SIZE / 2 + GFX_MAP_TILE_SIZE / 2) / GFX_MAP_TILE_SIZE;
+    };
+    const auto get_pixel = [](int32_t grid, int32_t offset) {
+        return (grid * GFX_MAP_TILE_SIZE * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor - offset;
+    };
+    const int32_t grid_x = get_grid(symbol.x);
+    const int32_t grid_y = get_grid(symbol.y);
+
+    return {get_pixel(grid_x, Gfx_MapWindowUlx), get_pixel(grid_y, Gfx_MapWindowUly),
+            get_pixel(grid_x + symbol.squares, Gfx_MapWindowUlx) + 1,
+            get_pixel(grid_y + symbol.squares, Gfx_MapWindowUly) + 1};
+}
+
+/* the part of the zone in the frame of a building: its picture ends there */
+static Rect DrawMap_GetStrategicPictureZone(const StrategicSymbol& symbol, const Rect& zone) {
+    const Rect frame = DrawMap_GetStrategicFrame(symbol);
+
+    return {std::max(frame.ulx, zone.ulx), std::max(frame.uly, zone.uly), std::min(frame.lrx, zone.lrx),
+            std::min(frame.lry, zone.lry)};
+}
+
+/* true when the tables had to be made, for the first time or for the palette of another world */
+static bool DrawMap_UpdateStrategicTints() {
+    std::vector<uint8_t> palette(WindowManager_ColorPalette,
+                                 WindowManager_ColorPalette + PALETTE_STRIDE * PALETTE_SIZE);
+
+    /* the animated colors change all the time, Color_MapColor() does not pick them either */
+    std::fill(palette.begin() + 9 * PALETTE_STRIDE, palette.begin() + 32 * PALETTE_STRIDE, 0);
+    std::fill(palette.begin() + 96 * PALETTE_STRIDE, palette.begin() + 128 * PALETTE_STRIDE, 0);
+
+    if (palette == DrawMap_StrategicTintPalette) {
+        return false;
+    }
+
+    for (int32_t team = PLAYER_TEAM_RED; team < PLAYER_TEAM_MAX; ++team) {
+        const uint8_t* const team_color =
+            &WindowManager_ColorPalette[ResourceManager_GetTeamDisplayColor(team) * PALETTE_STRIDE];
+
+        for (int32_t i = 0; i < PALETTE_SIZE; ++i) {
+            const uint8_t* const color = &WindowManager_ColorPalette[i * PALETTE_STRIDE];
+            const auto mix = [&](int32_t channel) {
+                return static_cast<Color>((color[channel] * (100 - DrawMap_StrategicTintPercent) +
+                                           team_color[channel] * DrawMap_StrategicTintPercent) /
+                                          100);
+            };
+
+            DrawMap_StrategicTints[team][i] =
+                Color_MapColor(WindowManager_ColorPalette, mix(0), mix(1), mix(2), false);
+        }
+    }
+
+    DrawMap_StrategicTintPalette = std::move(palette);
+
+    return true;
+}
+
 void DrawMap_UpdateStrategicView() {
     const int32_t tile_size = DrawMap_GetStatusMarkTileSize();
     const bool is_on = GameManager_GameState != GAME_STATE_7_SITE_SELECT && tile_size <= STRATEGICVIEW_TILE_SIZE &&
@@ -2880,6 +2969,10 @@ void DrawMap_UpdateStrategicView() {
     }
 
     if (is_on) {
+        if (DrawMap_UpdateStrategicTints()) {
+            GameManager_UpdateDrawBounds();
+        }
+
         for (auto* list :
              {&UnitsManager_StationaryUnits, &UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits}) {
             for (auto it = list->Begin(), it_end = list->End(); it != it_end; ++it) {
@@ -2889,20 +2982,14 @@ void DrawMap_UpdateStrategicView() {
                 if (DrawMap_IsStrategicUnit(unit) && !(unit->flags & CONNECTOR_UNIT) &&
                     unit->GetOrder() != ORDER_IDLE &&
                     (unit->IsVisibleToTeam(GameManager_PlayerTeam) || GameManager_MaxSpy)) {
-                    units.push_back({DrawMap_GetStrategicKind(unit), unit->team, unit->x, unit->y,
-                                     DrawMap_GetUnitHalfSize(unit) / 32, 1});
+                    units.push_back(DrawMap_GetStrategicSymbol(unit));
                 }
             }
         }
 
         for (const DrawMap_FogPicture& picture : DrawMap_FogPictures) {
-            const FogMark& mark = picture.mark;
-
-            if (!mark.IsMine() && !DrawMap_IsFogConnector(mark)) {
-                units.push_back({DrawMap_GetStrategicBuildingKind(mark.unit_type, mark.attack > 0), mark.team,
-                                 mark.grid_x * GFX_MAP_TILE_SIZE + mark.size * GFX_MAP_TILE_SIZE / 2,
-                                 mark.grid_y * GFX_MAP_TILE_SIZE + mark.size * GFX_MAP_TILE_SIZE / 2, mark.size, 1,
-                                 true});
+            if (!picture.mark.IsMine() && !DrawMap_IsFogConnector(picture.mark)) {
+                units.push_back(DrawMap_GetStrategicSymbol(picture.mark));
             }
         }
     }
@@ -2913,11 +3000,11 @@ void DrawMap_UpdateStrategicView() {
         const Rect area = StrategicView_GetBounds(symbol, tile_size);
         Rect bounds;
 
-        /* one pixel more on each side for the rounding between map and screen */
+        /* one pixel more on each side for the rounding between map and screen, and the last line of a frame */
         bounds.ulx = symbol.x + ((area.ulx - 1) * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR;
         bounds.uly = symbol.y + ((area.uly - 1) * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR;
-        bounds.lrx = symbol.x + ((area.lrx + 1) * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR;
-        bounds.lry = symbol.y + ((area.lry + 1) * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR;
+        bounds.lrx = symbol.x + ((area.lrx + 2) * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR;
+        bounds.lry = symbol.y + ((area.lry + 2) * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR;
 
         GameManager_AddDrawBounds(&bounds);
     }
@@ -2939,11 +3026,17 @@ static void DrawMap_RenderStrategicSymbols(UnitInfoGroup* group) {
     for (const StrategicSymbol& symbol : DrawMap_StrategicSymbols) {
         const int32_t x = (symbol.x * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor - Gfx_MapWindowUlx;
         const int32_t y = (symbol.y * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor - Gfx_MapWindowUly;
+        const ColorIndex team_color = ResourceManager_GetTeamDisplayColor(symbol.team);
+        const ColorIndex color =
+            symbol.is_memory ? ResourceManager_DarkeningColorIndexTable[team_color] : team_color;
 
-        const ColorIndex color = ResourceManager_GetTeamDisplayColor(symbol.team);
+        if (StrategicView_HasPicture(symbol.kind, tile_size)) {
+            StrategicView_DrawFrame(DrawMap_GetStrategicFrame(symbol), window->buffer, window->width, clip, color,
+                                    DrawMap_StrategicTints[symbol.team].data());
 
-        StrategicView_Draw(symbol, tile_size, window->buffer, window->width, clip, x, y,
-                           symbol.is_memory ? ResourceManager_DarkeningColorIndexTable[color] : color, COLOR_BLACK);
+        } else {
+            StrategicView_Draw(symbol, tile_size, window->buffer, window->width, clip, x, y, color, COLOR_BLACK);
+        }
     }
 }
 
@@ -2962,7 +3055,19 @@ static void DrawMap_RenderUnitSelector(UnitInfoGroup* group, UnitInfo* unit) {
 
 void DrawMap_RenderUnit(UnitInfoGroup* group, UnitInfo* unit, bool mode) {
     if (DrawMap_IsStrategicUnit(unit)) {
-        /* drawn by DrawMap_RenderStrategicSymbols(), only the selection stays */
+        /* drawn by DrawMap_RenderStrategicSymbols(), only the picture of a building and the selection stay */
+        if ((unit->flags & STATIONARY) && !(unit->flags & CONNECTOR_UNIT)) {
+            const StrategicSymbol symbol = DrawMap_GetStrategicSymbol(unit);
+
+            if (StrategicView_HasPicture(symbol.kind, DrawMap_GetStatusMarkTileSize())) {
+                Rect zone = DrawMap_GetStrategicPictureZone(symbol, *group->GetBounds2());
+
+                if (zone.ulx < zone.lrx && zone.uly < zone.lry) {
+                    unit->Render(&zone);
+                }
+            }
+        }
+
         if ((unit->flags & SELECTABLE) && GameManager_IsInsideMapView(unit) && GameManager_SelectedUnit != nullptr &&
             GameManager_SelectedUnit->GetUnitList() &&
             unit->GetUnitList() == GameManager_SelectedUnit->GetUnitList()) {

@@ -84,6 +84,53 @@ TEST(StrategicViewTest, OnlyChangedSymbolsAreDrawnAgain) {
     EXPECT_EQ(changes[1].kind, STRATEGIC_KIND_ARMY);
 }
 
+/* farther out a building is a filled square, turrets and units are always symbols */
+TEST(StrategicViewTest, OnlyUnarmedBuildingsKeepTheirPictures) {
+    EXPECT_TRUE(StrategicView_HasPicture(STRATEGIC_KIND_BUILDING, 12));
+    EXPECT_TRUE(StrategicView_HasPicture(STRATEGIC_KIND_BUILDING, 8));
+    EXPECT_TRUE(StrategicView_HasPicture(STRATEGIC_KIND_MINE, 8));
+    EXPECT_FALSE(StrategicView_HasPicture(STRATEGIC_KIND_BUILDING, 7));
+    EXPECT_FALSE(StrategicView_HasPicture(STRATEGIC_KIND_TURRET, 12));
+    EXPECT_FALSE(StrategicView_HasPicture(STRATEGIC_KIND_ARMY, 12));
+}
+
+/* buildings side by side share a line, every other pixel of their pictures is tinted once, also when the map is drawn
+ * in parts
+ */
+TEST(StrategicViewTest, FramesShareALineAndTintOnce) {
+    constexpr int32_t SIZE{32};
+    constexpr uint8_t GROUND{20};
+    std::vector<uint8_t> tint(256);
+
+    for (int32_t i = 0; i < 256; ++i) {
+        tint[i] = static_cast<uint8_t>(i + 1);
+    }
+
+    const Rect left{2, 3, 15, 16};
+    const Rect right{14, 3, 27, 16};
+    std::vector<uint8_t> whole(SIZE * SIZE, GROUND);
+    std::vector<uint8_t> parts(SIZE * SIZE, GROUND);
+
+    StrategicView_DrawFrame(left, whole.data(), SIZE, {0, 0, SIZE, SIZE}, COLOR, tint.data());
+    StrategicView_DrawFrame(right, whole.data(), SIZE, {0, 0, SIZE, SIZE}, COLOR, tint.data());
+
+    for (int32_t y = 0; y < SIZE; ++y) {
+        for (int32_t x = 0; x < SIZE; ++x) {
+            const bool is_inside = x >= 2 && x <= 26 && y >= 3 && y <= 15;
+            const bool is_line = x == 2 || x == 14 || x == 26 || y == 3 || y == 15;
+
+            EXPECT_EQ(whole[y * SIZE + x], !is_inside ? GROUND : is_line ? COLOR : GROUND + 1) << x << "," << y;
+        }
+    }
+
+    for (const Rect& clip : {Rect{0, 0, 14, SIZE}, Rect{14, 0, SIZE, 9}, Rect{14, 9, SIZE, SIZE}}) {
+        StrategicView_DrawFrame(left, parts.data(), SIZE, clip, COLOR, tint.data());
+        StrategicView_DrawFrame(right, parts.data(), SIZE, clip, COLOR, tint.data());
+    }
+
+    EXPECT_EQ(whole, parts);
+}
+
 /* what is drawn stays inside the bounds and the clip: the map is only drawn again there */
 TEST(StrategicViewTest, DrawsInsideItsBounds) {
     constexpr int32_t SIZE{64};

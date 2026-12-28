@@ -18142,12 +18142,12 @@
 			"ru-RU": "Все"
 		},
 		"df72": {
-			"en-US": "Zoomed far out, units are symbols: square = building, cross = turret, diamond = armed, ring = builder, arrow = aircraft, number = units close together.",
-			"fr-FR": "De loin, symboles : carré = bâtiment, croix = tourelle, losange = armé, anneau = constructeur, flèche = avion, nombre = unités proches.",
-			"de-DE": "Weit herausgezoomt Symbole: Quadrat = Gebäude, Kreuz = Turm, Raute = bewaffnet, Ring = Bauer, Pfeil = Flugzeug, Zahl = Einheiten dabei.",
-			"it-IT": "Da lontano, simboli: quadrato = edificio, croce = torretta, rombo = armato, anello = costruttore, freccia = aereo, numero = unità vicine.",
-			"es-ES": "De lejos, símbolos: cuadrado = edificio, cruz = torreta, rombo = armado, anillo = constructor, flecha = avión, número = unidades juntas.",
-			"ru-RU": "Издали символы: квадрат = здание, крест = турель, ромб = с оружием, кольцо = строитель, стрелка = самолёт, число = юниты рядом."
+			"en-US": "Zoomed far out: frame or square = building, cross = turret, diamond = armed, ring = builder, arrow = aircraft, number = units close together.",
+			"fr-FR": "De loin : cadre ou carré = bâtiment, croix = tourelle, losange = armé, anneau = constructeur, flèche = avion, nombre = unités proches.",
+			"de-DE": "Weit herausgezoomt: Rahmen oder Quadrat = Gebäude, Kreuz = Turm, Raute = bewaffnet, Ring = Bauer, Pfeil = Flugzeug, Zahl = Einheiten dabei.",
+			"it-IT": "Da lontano: cornice o quadrato = edificio, croce = torretta, rombo = armato, anello = costruttore, freccia = aereo, numero = unità vicine.",
+			"es-ES": "De lejos: marco o cuadrado = edificio, cruz = torreta, rombo = armado, anillo = constructor, flecha = avión, número = unidades juntas.",
+			"ru-RU": "Издали: рамка или квадрат = здание, крест = турель, ромб = с оружием, кольцо = строитель, стрелка = самолёт, число = юниты рядом."
 		},
 		"df89": {
 			"en-US": "The AI log is not available in network games.",

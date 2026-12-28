@@ -1435,7 +1435,7 @@ cannot fire at them until it spots them. These marks have their own color, set b
 
 With Remember buildings (`fog_memory`, Displays, Enemies, off by default; #322) an enemy building that goes out of your
 sight stays on the map, dimmed, in the color of its team. With the mouse on it the name line tells when you last saw it:
-"Gun Turret, seen turn 42". On the minimap it is one dark dot, in the strategic view its symbol in a dark color. With
+"Gun Turret, seen turn 42". On the minimap it is one dark dot, in the strategic view its symbol or frame is in a dark color. With
 the Range button on, the mouse on a remembered turret draws the range it had when you saw it.
 
 It is what you saw, not what is there now: a building that was destroyed, moved or upgraded out of your sight stays as
@@ -1552,12 +1552,16 @@ colors of their teams when it is zoomed so far out that a square is at most 12 p
 
 | Symbol | Unit |
 |---|---|
-| square | building; with a dark dot a mining station |
+| picture in a thin frame | building, see below |
 | dark square with a cross | turret or another armed building |
 | diamond | armed land or sea unit |
 | ring | constructor or engineer |
 | arrow | aircraft |
 | small square | unarmed unit, e.g. a scanner, truck or surveyor |
+
+A building without weapons keeps its picture, with a frame and a light tint in the color of its team, so that you can
+tell factories, stores and mining stations apart. Buildings side by side share one line. Where a square is less than 8
+pixels wide there is no room for the picture: such a building is a filled square, with a dark dot for a mining station.
 
 Where a square is less than 8 pixels wide, units of the same team and kind whose symbols would lie on each other become
 one symbol with their number. Only units that you can see are drawn and counted. Roads, slabs, rubble and mines stay as
