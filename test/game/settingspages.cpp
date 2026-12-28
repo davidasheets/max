@@ -35,6 +35,7 @@
 #include "aieconomy.hpp"
 #include "aisettingsmenu.hpp"
 #include "eventspanel.hpp"
+#include "fontwidths.hpp"
 #include "gametest.hpp"
 #include "language.hpp"
 #include "resource_manager.hpp"
@@ -45,40 +46,6 @@
 
 namespace {
 
-/* the widths of the glyphs of the font of the dialogs, 10 pixels high: the game scales the font the same way */
-std::map<uint32_t, int32_t> GlyphWidths;
-
-int32_t GetGlyphWidth(const uint32_t glyph) {
-    const auto it = GlyphWidths.find(glyph);
-
-    return it != GlyphWidths.end() ? it->second : GlyphWidths['?'];
-}
-
-int32_t GetWidth(const char* str) {
-    int32_t result{0};
-
-    while (const uint32_t glyph = SDL_StepUTF8(&str, nullptr)) {
-        result += GetGlyphWidth(glyph);
-    }
-
-    return result;
-}
-
-void LoadFont() {
-    std::ifstream file(std::filesystem::path(MAX_TESTS_SOURCE_DIR) / "src/assets/fonts/FONT5.sfd");
-    std::string line;
-    int32_t glyph{-1};
-
-    while (std::getline(file, line)) {
-        if (line.starts_with("Encoding: ") && std::isdigit(static_cast<unsigned char>(line[10]))) {
-            glyph = std::stoi(line.substr(line.find(' ', 10)));
-
-        } else if (line.starts_with("Width: ") && glyph >= 0) {
-            GlyphWidths[glyph] = static_cast<int32_t>(std::lround(std::stoi(line.substr(7)) / 409.6));
-        }
-    }
-}
-
 class SettingsPagesTest : public GameTest {
 protected:
     text_width_func old_width{Text_GetWidth};
@@ -87,9 +54,9 @@ protected:
     void SetUp() override {
         GameTest::SetUp();
         LoadGameData();
-        LoadFont();
-        ASSERT_GT(GlyphWidths.size(), 200u);
-        Text_GetWidth = GetWidth;
+        /* the font of the dialogs, 10 pixels high */
+        FontWidths_Load("FONT5.sfd", 10);
+        Text_GetWidth = FontWidths_GetWidth;
     }
 
     void TearDown() override {
@@ -134,7 +101,7 @@ protected:
 
     /* the text is not wider than the room for it */
     static void CheckText(const std::string& text, int32_t room, const std::string& what) {
-        EXPECT_LE(GetWidth(text.c_str()), room) << what << ": " << text;
+        EXPECT_LE(FontWidths_GetWidth(text.c_str()), room) << what << ": " << text;
     }
 
     /* the frame is not higher than the smallest screen and every text of every tab has the room it needs */
@@ -182,7 +149,8 @@ protected:
                 }
 
                 EXPECT_LE(
-                    TextWrap_SplitText(model.GetDescription(row), language, 100, help_width, GetGlyphWidth).size(),
+                    TextWrap_SplitText(model.GetDescription(row), language, 100, help_width, FontWidths_GetGlyphWidth)
+                        .size(),
                     static_cast<size_t>(model.GetHelpLines()))
                     << row_what;
             }

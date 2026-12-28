@@ -19318,12 +19318,12 @@
 			"ru-RU": "Панель событий"
 		},
 		"e303": {
-			"en-US": "A list at the right edge of the map shows what happened since your last End Turn: units lost and attacked, enemies spotted, attacking and destroyed. Click an event to go there.",
-			"fr-FR": "Une liste au bord droit de la carte montre ce qui s'est passé depuis votre dernière fin de tour : unités perdues et attaquées, ennemis repérés, attaquants et détruits. Cliquez pour y aller.",
-			"de-DE": "Eine Liste am rechten Kartenrand zeigt, was seit deinem letzten Rundenende geschah: verlorene und angegriffene Einheiten, entdeckte, angreifende und zerstörte Feinde. Ein Klick führt dorthin.",
-			"it-IT": "Un elenco al bordo destro della mappa mostra cosa è successo dal tuo ultimo fine turno: unità perse e attaccate, nemici avvistati, attaccanti e distrutti. Fai clic per andarci.",
-			"es-ES": "Una lista en el borde derecho del mapa muestra qué pasó desde tu último fin de turno: unidades perdidas y atacadas, enemigos avistados, atacantes y destruidos. Haz clic para ir allí.",
-			"ru-RU": "Список у правого края карты показывает, что случилось после вашего конца хода: потерянные и атакованные юниты, замеченные, атаковавшие и уничтоженные враги. Щелчок ведёт на место."
+			"en-US": "The Events button opens a list at the right edge of the map of what happened since your last End Turn: units lost and attacked, enemies spotted, attacking and destroyed. Click an event to go there.",
+			"fr-FR": "Le bouton Événements ouvre au bord droit de la carte la liste de ce qui s'est passé depuis votre dernière fin de tour : unités perdues et attaquées, ennemis repérés, attaquants et détruits. Cliquez pour y aller.",
+			"de-DE": "Der Knopf Ereignisse öffnet am rechten Kartenrand eine Liste, was seit deinem letzten Rundenende geschah: verlorene und angegriffene Einheiten, entdeckte, angreifende und zerstörte Feinde. Ein Klick führt dorthin.",
+			"it-IT": "Il pulsante Eventi apre al bordo destro della mappa un elenco di cosa è successo dal tuo ultimo fine turno: unità perse e attaccate, nemici avvistati, attaccanti e distrutti. Fai clic per andarci.",
+			"es-ES": "El botón Eventos abre en el borde derecho del mapa una lista de lo que pasó desde tu último fin de turno: unidades perdidas y atacadas, enemigos avistados, atacantes y destruidos. Haz clic para ir allí.",
+			"ru-RU": "Кнопка «События» открывает у правого края карты список того, что случилось после вашего конца хода: потерянные и атакованные юниты, замеченные, атаковавшие и уничтоженные враги. Щелчок ведёт на место."
 		},
 		"e304": {
 			"en-US": "Events Panel",
@@ -19364,6 +19364,38 @@
 			"it-IT": "Nemici distrutti",
 			"es-ES": "Enem. destruidos",
 			"ru-RU": "Враг уничтожен"
+		},
+		"e309": {
+			"en-US": "Move",
+			"fr-FR": "Dépl.",
+			"de-DE": "Bew.",
+			"it-IT": "Muovi",
+			"es-ES": "Mover",
+			"ru-RU": "Ход"
+		},
+		"e30a": {
+			"en-US": "Tasks",
+			"fr-FR": "Tâches",
+			"de-DE": "Aufg.",
+			"it-IT": "Compiti",
+			"es-ES": "Tareas",
+			"ru-RU": "Задачи"
+		},
+		"e30b": {
+			"en-US": "Behavior",
+			"fr-FR": "Cond.",
+			"de-DE": "Verh.",
+			"it-IT": "Cond.",
+			"es-ES": "Cond.",
+			"ru-RU": "Реж."
+		},
+		"e30c": {
+			"en-US": "Events",
+			"fr-FR": "Évén.",
+			"de-DE": "Ereign.",
+			"it-IT": "Eventi",
+			"es-ES": "Eventos",
+			"ru-RU": "События"
 		}
 	}
 }

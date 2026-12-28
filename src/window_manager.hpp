@@ -100,6 +100,8 @@ enum {
     WINDOW_FAST_AI_BUTTON,
     /* the Behavior button right of Tasks (item 229) */
     WINDOW_BEHAVIOR_BUTTON,
+    /* the Events button left of End Turn */
+    WINDOW_EVENTS_BUTTON,
     /* the "i" button above the cycle buttons that marks the selected unit as ignored (item 262) */
     WINDOW_CYCLE_IGNORE_BUTTON,
     /* the number of steps of the cycle categories, above the "i" button */
@@ -116,6 +118,9 @@ extern int32_t WindowManager_MapWidth;
 extern int32_t WindowManager_MapHeight;
 
 int32_t WindowManager_Init();
+
+/* gives all windows their places on a screen of \p width x \p height pixels, whose window is \p wid */
+void WindowManager_PlaceWindows(int32_t wid, uint8_t* buffer, int32_t width, int32_t height);
 WindowInfo* WindowManager_GetWindow(uint8_t id);
 void WindowManager_ClearWindow();
 void WindowManager_FadeOut(int32_t time_limit);

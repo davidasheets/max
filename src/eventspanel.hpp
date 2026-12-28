@@ -25,11 +25,13 @@
 
 #include <cstdint>
 
+#include "rect.h"
+
 class UnitInfo;
 
 /* The events panel (issue 8 on GitHub, setting "events_panel"): what happened to the player since the last End Turn, in
- * a list at the right edge of the map. Closed it is a small tab with the number of events. Check boxes choose the kinds
- * of events, a click on an event centers the map on its square. The lists are in turnevents.hpp.
+ * a list at the right edge of the map. The Events button of the top bar and a key open and close it. Check boxes choose
+ * the kinds of events, a click on an event centers the map on its square. The lists are in turnevents.hpp.
  */
 
 /* the key values of the buttons of the panel, the lines of the list come last */
@@ -62,11 +64,18 @@ void EventsPanel_AfterLoad();
  */
 void EventsPanel_Update(bool is_covered);
 
-/* removes the buttons of the panel or its tab, EventsPanel_Update() brings them back */
+/* removes the buttons of the open panel, EventsPanel_Update() brings them back */
 void EventsPanel_Hide();
 
-/* opens or closes the panel, for the key and the arrow */
+/* opens or closes the panel, for the button of the top bar, the key and the arrow */
 void EventsPanel_Toggle();
+
+/* the player has the panel at all (setting "events_panel"), and it is open (also while a dialog hides it) */
+[[nodiscard]] bool EventsPanel_IsOn();
+[[nodiscard]] bool EventsPanel_IsOpen();
+
+/* the place of the open panel on the screen with a list of \p lines lines, for the size of the window */
+[[nodiscard]] Rect EventsPanel_GetPlace(int32_t lines);
 
 /* whether \p key is a key value of the panel, which does what its button does */
 bool EventsPanel_ProcessKey(int32_t key);
@@ -74,12 +83,10 @@ bool EventsPanel_ProcessKey(int32_t key);
 /* scrolls the list by \p lines, down when it is positive */
 void EventsPanel_Scroll(int32_t lines);
 
-/* the mouse is over the open panel or the tab */
+/* the mouse is over the open panel */
 [[nodiscard]] bool EventsPanel_IsMouseOver(int32_t x, int32_t y);
-/* the same for the open panel only */
-[[nodiscard]] bool EventsPanel_IsMouseOverList(int32_t x, int32_t y);
 
-/* the pixels that the panel or its tab takes at the right edge of the map, messages stay left of it */
+/* the pixels that the open panel takes at the right edge of the map, messages stay left of it */
 [[nodiscard]] int32_t EventsPanel_GetCoveredWidth();
 
 /* the text of the check box of the kind, see TurnEventKind */

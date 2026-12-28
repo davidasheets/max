@@ -206,6 +206,8 @@ if(NOT MAX_ENABLE_LTO)
 	    game/cellselection.cpp
 	    game/combatcycle.cpp
 	    game/eventspanel.cpp
+	    game/fontwidths.cpp
+	    game/screenlayout.cpp
 	    game/constructorblocks.cpp
 	    game/cyclebuttons.cpp
 	    game/computerloadout.cpp

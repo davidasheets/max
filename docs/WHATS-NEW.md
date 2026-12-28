@@ -54,7 +54,7 @@ A short tour for players, screen by screen. Everything new can be switched off, 
 - **Top bar.** Move continues every unit that still has a path; Tasks lists unfinished things in three groups
   (waiting builders, idle builders and surveyors, idle factories, damaged units ...) and jumps to them; End Turn can
   ask first.
-- **Events panel.** A tab at the right edge of the map (or the key Home) opens a list of what happened since your last
+- **Events panel.** The Events button left of End Turn (or the key Home) opens a list of what happened since your last
   End Turn: units lost and hit, enemies spotted, firing and destroyed, with a line where your turn started. Click an event
   to go there. Check boxes hide the kinds you do not want, and saves keep the list.
 - **Cycle buttons.** Next to Play/Pause: pick a kind (W waiting builders, B idle builders, S idle surveyors, D damaged,

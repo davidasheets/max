@@ -129,6 +129,7 @@
 #include "teamvoices.hpp"
 #include "text.hpp"
 #include "ticktimer.hpp"
+#include "topbar.hpp"
 #include "transfermenu.hpp"
 #include "transferproxy.hpp"
 #include "turnevents.hpp"
@@ -190,6 +191,8 @@
 #define MENU_GUI_ITEM_BEHAVIOR_BUTTON 31
 /* the "i" button above the cycle buttons (item 262), a cycle button of its own kind */
 #define MENU_GUI_ITEM_CYCLE_IGNORE_BUTTON 32
+/* the Events button left of End Turn, down while the events panel is open, see eventspanel.hpp */
+#define MENU_GUI_ITEM_EVENTS_BUTTON 33
 
 #define MENU_DISPLAY_CONTROL_COORDINATES 0
 #define MENU_DISPLAY_CONTROL_UNIT_DESCRIPTION 1
@@ -394,6 +397,7 @@ static struct MenuGuiItem GameManager_MenuItems[] = {
     MENU_GUI_ITEM_DEF(WINDOW_FAST_AI_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
     MENU_GUI_ITEM_DEF(WINDOW_BEHAVIOR_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
     MENU_GUI_ITEM_DEF(WINDOW_CYCLE_IGNORE_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
+    MENU_GUI_ITEM_DEF(WINDOW_EVENTS_BUTTON, INVALID_ID, nullptr, nullptr, false, MENUOP),
 };
 
 static Point GameManager_MenuItemLabelOffsets[] = {
@@ -594,6 +598,9 @@ static void AiButtons_CreateButton(int32_t index);
 static void AiButtons_UpdateButtons();
 static void AiButtons_Toggle(int32_t index);
 static bool AiButtons_IsOn();
+static void EventsButton_Update();
+static void EventsButton_ShowState();
+static void EventsButton_Toggle();
 static bool AiButtons_IsWatchOn();
 static bool MoveUnits_IsOn();
 static void GameManager_MenuClickMoveUnitsButton();
@@ -3691,6 +3698,7 @@ void GameManager_RenderMap() {
 
     EventsPanel_Update(Checklist_IsPanelOpen() || Behavior_IsPanelOpen() || CycleFilter_IsPanelOpen() ||
                        GameManager_PopupButtons.popup_count != 0);
+    EventsButton_ShowState();
 
     if (GameManager_RenderFlag1) {
         if (GameManager_RenderMinimapDisplay) {
@@ -7374,6 +7382,9 @@ void GameManager_MenuClickPreferencesButton() {
     /* and the Behavior button (item 229) */
     Behavior_UpdateButton();
 
+    /* and the Events button */
+    EventsButton_Update();
+
     GameManager_EnableMainMenu(&*GameManager_SelectedUnit);
 }
 
@@ -10171,7 +10182,7 @@ void GameManager_ProcessKey() {
         const bool is_events_key_active = !GameManager_TextEditUnitName && Hotkeys_IsActive(HOTKEY_EVENTS_PANEL);
 
         if (is_events_key_active && !was_events_key_active) {
-            EventsPanel_Toggle();
+            EventsButton_Toggle();
         }
 
         was_events_key_active = is_events_key_active;
@@ -10616,6 +10627,10 @@ void GameManager_ProcessKey() {
 
         case 1000 + WINDOW_BEHAVIOR_BUTTON: {
             Behavior_Toggle();
+        } break;
+
+        case 1000 + WINDOW_EVENTS_BUTTON: {
+            EventsButton_Toggle();
         } break;
 
         case 1000 + WINDOW_MOVE_UNITS_BUTTON: {
@@ -11759,7 +11774,7 @@ void GameManager_ProcessInput() {
 
         mouse_get_wheel_delta(&wheel_delta_x, &wheel_delta_y);
 
-        if (wheel_delta_y != 0 && EventsPanel_IsMouseOverList(GameManager_MouseX, GameManager_MouseY) &&
+        if (wheel_delta_y != 0 && EventsPanel_IsMouseOver(GameManager_MouseX, GameManager_MouseY) &&
             ResourceManager_GetSettings()->GetNumericValue("wheel_scrolls_lists", 1) != 0) {
             EventsPanel_Scroll(-3 * MouseWheel_DeltaToNotches(wheel_delta_y, mouse_get_wheel_sensitivity()));
 
@@ -14690,7 +14705,7 @@ static Button* GameManager_CreateTopBarButton(WindowInfo* window, const char* ca
 
     const auto font = Text_GetFont();
 
-    /* the small capitals: five captions share the room between the left panel and End Turn (item 229) */
+    /* the small capitals, whose widths give the buttons their places (topbar.hpp) */
     Text_SetFont(GNW_TEXT_FONT_2);
     button->SetCaption(caption, 0, 0, FontColor(0xA0, 0xA2, 0xE6), FontColor(0xA0, 0xA2, 0xE6));
     Text_SetFont(font);
@@ -15100,7 +15115,7 @@ static void Checklist_OpenPanel() {
 void GameManager_RedrawTopBarButtons() {
     for (const int32_t index :
          {MENU_GUI_ITEM_MOVE_UNITS_BUTTON, MENU_GUI_ITEM_CHECKLIST_BUTTON, MENU_GUI_ITEM_WATCH_AI_BUTTON,
-          MENU_GUI_ITEM_FAST_AI_BUTTON, MENU_GUI_ITEM_BEHAVIOR_BUTTON}) {
+          MENU_GUI_ITEM_FAST_AI_BUTTON, MENU_GUI_ITEM_BEHAVIOR_BUTTON, MENU_GUI_ITEM_EVENTS_BUTTON}) {
         if (GameManager_MenuItems[index].button != nullptr) {
             WindowInfo* const window = WindowManager_GetWindow(GameManager_MenuItems[index].wid);
             Rect bounds = window->window;
@@ -15193,7 +15208,7 @@ static void Checklist_CreateButton(int32_t index) {
 
     delete item.button;
 
-    item.button = GameManager_CreateTopBarButton(window, _(dde6));
+    item.button = GameManager_CreateTopBarButton(window, TopBar_GetCaption(TOP_BAR_TASKS));
 
     if (item.button == nullptr) {
         return;
@@ -15606,7 +15621,7 @@ static void Behavior_CreateButton(int32_t index) {
 
     delete item.button;
 
-    item.button = GameManager_CreateTopBarButton(window, _(df3c));
+    item.button = GameManager_CreateTopBarButton(window, TopBar_GetCaption(TOP_BAR_BEHAVIOR));
 
     if (item.button == nullptr) {
         return;
@@ -15787,7 +15802,7 @@ static void MoveUnits_CreateButton(int32_t index) {
 
     delete item.button;
 
-    item.button = GameManager_CreateTopBarButton(window, _(dddf));
+    item.button = GameManager_CreateTopBarButton(window, TopBar_GetCaption(TOP_BAR_MOVE));
 
     if (item.button == nullptr) {
         return;
@@ -15818,6 +15833,54 @@ static bool AiButtons_IsFastOn() {
     return ResourceManager_GetSettings()->GetNumericValue("fast_computer_turns", 1) != 0;
 }
 
+/* A toggle button of the top bar like Survey or Hits: the window system shows the pressed picture as soon as it is
+ * clicked, and the pressed picture is the one of Survey in the size of this button with the same colors of the caption,
+ * so the switch reads as on.
+ */
+static Button* GameManager_CreateTopBarToggle(WindowInfo* window, const char* caption, int32_t value) {
+    const int32_t width = window->window.lrx - window->window.ulx + 1;
+    const int32_t height = window->window.lry - window->window.uly + 1;
+    std::vector<uint8_t> image;
+    Button* const button = new (std::nothrow) Button(window->window.ulx, window->window.uly, width, height);
+
+    if (button == nullptr) {
+        return nullptr;
+    }
+
+    GameManager_DrawTopBarImage(image, width, height, false);
+    button->CopyUp(image.data());
+
+    {
+        const auto source = reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(
+            static_cast<ResourceID>(GameManager_MenuItems[MENU_GUI_ITEM_SURVEY_BUTTON].gfx + 1)));
+
+        /* the button in the picture, right of it and below it the picture shows the panel */
+        constexpr int32_t survey_width{51};
+        constexpr int32_t survey_height{15};
+
+        image = ButtonPicture_Stretch(&source->transparent_color, source->width,
+                                      std::min<int32_t>(source->width, survey_width),
+                                      std::min<int32_t>(source->height, survey_height), width, height);
+    }
+
+    button->CopyDown(image.data());
+
+    button->SetFlags(0x21);
+
+    {
+        const auto font = Text_GetFont();
+
+        Text_SetFont(GNW_TEXT_FONT_2);
+        button->SetCaption(caption, 0, 0, FontColor(0xA0, 0xA2, 0xE6), FontColor(0xA2, 0xA3, 0x24));
+        Text_SetFont(font);
+    }
+
+    button->SetRValue(value);
+    button->SetPValue(value);
+
+    return button;
+}
+
 static void AiButtons_CreateButton(int32_t index) {
     MenuGuiItem& item = GameManager_MenuItems[index];
     WindowInfo* const window = WindowManager_GetWindow(item.wid);
@@ -15835,50 +15898,15 @@ static void AiButtons_CreateButton(int32_t index) {
 
     delete item.button;
 
-    /* a toggle button like Survey or Hits: the window system shows the pressed picture as soon as it is clicked, and
-     * the pressed picture is the one of Survey in the size of this button with the same colors of the caption, so the
-     * switch reads as on
-     */
     const bool on = is_watch ? AiButtons_IsWatchOn() : AiButtons_IsFastOn();
-    std::vector<uint8_t> image;
 
-    item.button = new (std::nothrow) Button(window->window.ulx, window->window.uly, width, height);
+    item.button = GameManager_CreateTopBarToggle(
+        window, TopBar_GetCaption(is_watch ? TOP_BAR_WATCH : TOP_BAR_FAST), 1000 + item.wid);
 
     if (item.button == nullptr) {
         return;
     }
 
-    GameManager_DrawTopBarImage(image, width, height, false);
-    item.button->CopyUp(image.data());
-
-    {
-        const auto source = reinterpret_cast<struct ImageSimpleHeader*>(ResourceManager_LoadResource(
-            static_cast<ResourceID>(GameManager_MenuItems[MENU_GUI_ITEM_SURVEY_BUTTON].gfx + 1)));
-
-        /* the button in the picture, right of it and below it the picture shows the panel */
-        constexpr int32_t survey_width{51};
-        constexpr int32_t survey_height{15};
-
-        image = ButtonPicture_Stretch(&source->transparent_color, source->width,
-                                      std::min<int32_t>(source->width, survey_width),
-                                      std::min<int32_t>(source->height, survey_height), width, height);
-    }
-
-    item.button->CopyDown(image.data());
-
-    item.button->SetFlags(0x21);
-
-    {
-        const auto font = Text_GetFont();
-
-        Text_SetFont(GNW_TEXT_FONT_2);
-        item.button->SetCaption(is_watch ? _(df29) : _(df2a), 0, 0, FontColor(0xA0, 0xA2, 0xE6),
-                                FontColor(0xA2, 0xA3, 0x24));
-        Text_SetFont(font);
-    }
-
-    item.button->SetRValue(1000 + item.wid);
-    item.button->SetPValue(1000 + item.wid);
     item.button->RegisterButton(window->id);
     item.button->Enable();
     item.button->SetRestState(on);
@@ -15949,6 +15977,99 @@ static void AiButtons_Toggle(int32_t index) {
 
     MessageManager_DrawMessage(is_watch ? (on ? _(df2b) : _(df2c)) : (on ? _(df2d) : _(df2e)), MESSAGE_BOX_INFO,
                                MESSAGE_BOX_MODELESS);
+}
+
+/* The Events button left of End Turn opens and closes the events panel (eventspanel.hpp) at the right edge of the map
+ * and is down while the panel is open. It is there while the panel is switched on (setting "events_panel").
+ */
+static std::unique_ptr<Image> GameManager_EventsButtonBackground;
+
+static void EventsButton_Create() {
+    MenuGuiItem& item = GameManager_MenuItems[MENU_GUI_ITEM_EVENTS_BUTTON];
+    WindowInfo* const window = WindowManager_GetWindow(item.wid);
+
+    /* taken once per game screen, see Checklist_CreateButton */
+    if (!GameManager_EventsButtonBackground) {
+        GameManager_EventsButtonBackground = std::make_unique<Image>(
+            window->window.ulx, window->window.uly, window->window.lrx - window->window.ulx + 1,
+            window->window.lry - window->window.uly + 1);
+        GameManager_EventsButtonBackground->Copy(WindowManager_GetWindow(WINDOW_MAIN_WINDOW));
+    }
+
+    delete item.button;
+
+    item.button = GameManager_CreateTopBarToggle(window, TopBar_GetCaption(TOP_BAR_EVENTS), 1000 + item.wid);
+
+    if (item.button == nullptr) {
+        return;
+    }
+
+    item.disabled = EventsPanel_IsOpen();
+
+    item.button->RegisterButton(window->id);
+    item.button->Enable();
+    item.button->SetRestState(item.disabled);
+
+    if (!GameManager_IsMainMenuEnabled && GameManager_DisplayControlsInitialized) {
+        item.button->Disable();
+    }
+}
+
+/* creates or removes the button when the setting changed */
+static void EventsButton_Update() {
+    if (!GameManager_DisplayControlsInitialized) {
+        return;
+    }
+
+    MenuGuiItem& item = GameManager_MenuItems[MENU_GUI_ITEM_EVENTS_BUTTON];
+
+    if (EventsPanel_IsOn() && item.button == nullptr) {
+        EventsButton_Create();
+
+    } else if (!EventsPanel_IsOn() && item.button != nullptr) {
+        delete item.button;
+        item.button = nullptr;
+
+        if (const auto& background = GameManager_EventsButtonBackground) {
+            WindowInfo* const screen = WindowManager_GetWindow(WINDOW_MAIN_WINDOW);
+            Rect bounds = {background->GetULX(), background->GetULY(),
+                           background->GetULX() + background->GetWidth() - 1,
+                           background->GetULY() + background->GetHeight() - 1};
+
+            background->Write(screen);
+            win_draw_rect(screen->id, &bounds);
+        }
+    }
+}
+
+/* the button is down while the panel is open, also when the arrow of the panel closed it */
+static void EventsButton_ShowState() {
+    MenuGuiItem& item = GameManager_MenuItems[MENU_GUI_ITEM_EVENTS_BUTTON];
+
+    if (item.button != nullptr && (item.disabled != 0) != EventsPanel_IsOpen()) {
+        item.disabled = EventsPanel_IsOpen();
+        item.button->SetRestState(item.disabled);
+    }
+}
+
+/* the button or the key of the panel */
+static void EventsButton_Toggle() {
+    MenuGuiItem& item = GameManager_MenuItems[MENU_GUI_ITEM_EVENTS_BUTTON];
+
+    EventsPanel_Toggle();
+
+    if (EventsPanel_IsOn() && EventsPanel_IsOpen()) {
+        /* the events panel would only come after these */
+        Checklist_ClosePanel();
+        CycleFilter_ClosePanel();
+        Behavior_ClosePanel();
+    }
+
+    /* a click has already pressed or raised the toggle button, also when the panel did not follow */
+    if (item.button != nullptr) {
+        item.disabled = EventsPanel_IsOpen();
+        item.button->SetRestState(item.disabled);
+    }
 }
 
 /* Creates or removes the Move Units button when the setting changed. */
@@ -16028,6 +16149,10 @@ void GameManager_MenuInitButtons(bool mode) {
         GameManager_MenuItems[MENU_GUI_ITEM_CHAT_BUTTON].label = _(cdbf);
     }
 
+    if (mode) {
+        TopBar_PlaceButtons();
+    }
+
     for (uint32_t i = 0; i < sizeof(GameManager_MenuItems) / sizeof(struct MenuGuiItem); ++i) {
         delete GameManager_MenuItems[i].button;
         GameManager_MenuItems[i].button = nullptr;
@@ -16052,6 +16177,14 @@ void GameManager_MenuInitButtons(bool mode) {
         if (i == MENU_GUI_ITEM_BEHAVIOR_BUTTON) {
             if (mode && Behavior_IsOn()) {
                 Behavior_CreateButton(i);
+            }
+
+            continue;
+        }
+
+        if (i == MENU_GUI_ITEM_EVENTS_BUTTON) {
+            if (mode && EventsPanel_IsOn()) {
+                EventsButton_Create();
             }
 
             continue;
@@ -16389,6 +16522,7 @@ void GameManager_MenuDeinitDisplayControls() {
         GameManager_BehaviorButtonBackground.reset();
         GameManager_AiButtonBackgrounds[0].reset();
         GameManager_AiButtonBackgrounds[1].reset();
+        GameManager_EventsButtonBackground.reset();
 
         GameManager_MenuDeinitButtons();
 

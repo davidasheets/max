@@ -21,6 +21,10 @@
 
 #include "window_manager.hpp"
 
+#include <algorithm>
+#include <iterator>
+#include <vector>
+
 #include "game_manager.hpp"
 #include "gfx.hpp"
 #include "helpmenu.hpp"
@@ -113,11 +117,8 @@ static WindowInfo windows[WINDOW_COUNT] = {
     WINDOW_ITEM(WINDOW_RECT(146, 66, 163, 81), WINDOW_WIDTH, 0, nullptr, WINDOW_CYCLE_CATEGORY_BUTTON),
     WINDOW_ITEM(WINDOW_RECT(146, 84, 163, 100), WINDOW_WIDTH, 0, nullptr, WINDOW_CYCLE_PREVIOUS_BUTTON),
     WINDOW_ITEM(WINDOW_RECT(146, 103, 163, 119), WINDOW_WIDTH, 0, nullptr, WINDOW_CYCLE_NEXT_BUTTON),
-    /* the drop-down button left of End Turn, as high as End Turn (72x21 at (390,2)-(461,22)); the four buttons of the
-     * top bar share the room between the left panel and End Turn (items 200 and 201)
-     */
-    /* five buttons share the room between the left panel and End Turn (182 to 385, 3 pixels apart): Watch, Fast, Move,
-     * Tasks and Behavior (item 229), the last one wider for its caption
+    /* the buttons between the left panel and End Turn, as high as End Turn (72x21 at (390,2)-(461,22)): these are only
+     * their rows, TopBar_PlaceButtons() gives them their columns
      */
     WINDOW_ITEM(WINDOW_RECT(296, 2, 331, 22), WINDOW_WIDTH, 0, nullptr, WINDOW_CHECKLIST_BUTTON),
     /* the Move Units button left of the checklist button */
@@ -127,6 +128,7 @@ static WindowInfo windows[WINDOW_COUNT] = {
     WINDOW_ITEM(WINDOW_RECT(220, 2, 255, 22), WINDOW_WIDTH, 0, nullptr, WINDOW_FAST_AI_BUTTON),
     /* the Behavior button right of Tasks, left of End Turn (item 229) */
     WINDOW_ITEM(WINDOW_RECT(334, 2, 385, 22), WINDOW_WIDTH, 0, nullptr, WINDOW_BEHAVIOR_BUTTON),
+    WINDOW_ITEM(WINDOW_RECT(334, 2, 385, 22), WINDOW_WIDTH, 0, nullptr, WINDOW_EVENTS_BUTTON),
     /* the "i" button above the category button, as wide as it, 2 pixels above it (item 262) */
     WINDOW_ITEM(WINDOW_RECT(146, 48, 163, 63), WINDOW_WIDTH, 0, nullptr, WINDOW_CYCLE_IGNORE_BUTTON),
     /* the number of units and squares of the cycle categories, above the "i" button */
@@ -223,8 +225,8 @@ void WindowManager_ScaleResources() {
 
 void WindowManager_ScaleWindows() {
     WindowInfo* const screen = &windows[WINDOW_MAIN_WINDOW];
-    int32_t screen_width = WindowManager_GetWidth(screen);
-    int32_t screen_height = WindowManager_GetHeight(screen);
+    const int32_t screen_width = WindowManager_WindowWidth;
+    const int32_t screen_height = WindowManager_WindowHeight;
     double scale = WindowManager_GetScale();
 
     {
@@ -432,6 +434,7 @@ void WindowManager_ScaleWindows() {
         WindowManager_ScaleWindow(WINDOW_WATCH_AI_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_FAST_AI_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_BEHAVIOR_BUTTON, scale);
+        WindowManager_ScaleWindow(WINDOW_EVENTS_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_CYCLE_IGNORE_BUTTON, scale);
         WindowManager_ScaleWindow(WINDOW_CYCLE_COUNT_BOX, scale);
         WindowManager_ScaleWindow(WINDOW_CENTER_BUTTON, scale);
@@ -535,6 +538,27 @@ bool WindowManager_CustomSpriteScaler(ResourceID id, ImageBigHeader* image, Wind
     return result;
 }
 
+void WindowManager_PlaceWindows(int32_t wid, uint8_t* buffer, int32_t width, int32_t height) {
+    /* the places at 640 x 480, the first call still finds them */
+    static const std::vector<WindowInfo> original(std::begin(windows), std::end(windows));
+
+    std::copy(original.begin(), original.end(), windows);
+
+    WindowManager_WindowWidth = width;
+    WindowManager_WindowHeight = height;
+
+    windows[WINDOW_MAIN_WINDOW].window.lrx = width - 1;
+    windows[WINDOW_MAIN_WINDOW].window.lry = height - 1;
+
+    for (int32_t i = 0; i < WINDOW_COUNT; ++i) {
+        windows[i].id = wid;
+        windows[i].buffer = &buffer[width * windows[i].window.uly + windows[i].window.ulx];
+        windows[i].width = width;
+    }
+
+    WindowManager_ScaleWindows();
+}
+
 int32_t WindowManager_Init() {
     uint8_t result;
     WinID wid;
@@ -545,32 +569,17 @@ int32_t WindowManager_Init() {
 
     add_bk_process(Svga_BackgroundProcess);
 
-    WindowManager_WindowWidth = Svga_GetScreenWidth();
-    WindowManager_WindowHeight = Svga_GetScreenHeight();
+    const int32_t width = Svga_GetScreenWidth();
+    const int32_t height = Svga_GetScreenHeight();
 
-    wid = win_add(0, 0, WindowManager_WindowWidth, WindowManager_WindowHeight, COLOR_BLACK, WINDOW_DONT_MOVE_TOP);
+    wid = win_add(0, 0, width, height, COLOR_BLACK, WINDOW_DONT_MOVE_TOP);
 
     if (wid == -1) {
         result = EXIT_CODE_INSUFFICIENT_MEMORY;
 
     } else {
-        windows[WINDOW_MAIN_WINDOW].width = WindowManager_WindowWidth;
-        windows[WINDOW_MAIN_WINDOW].window.lrx = WindowManager_WindowWidth - 1;
-        windows[WINDOW_MAIN_WINDOW].window.lry = WindowManager_WindowHeight - 1;
-
-        windows[WINDOW_MAIN_WINDOW].id = wid;
-        windows[WINDOW_MAIN_WINDOW].buffer = win_get_buf(wid);
-
-        if (windows[WINDOW_MAIN_WINDOW].buffer) {
-            for (int32_t i = 0; i < WINDOW_COUNT; ++i) {
-                windows[i].id = wid;
-                windows[i].buffer =
-                    &windows[WINDOW_MAIN_WINDOW]
-                         .buffer[windows[WINDOW_MAIN_WINDOW].width * windows[i].window.uly + windows[i].window.ulx];
-                windows[i].width = windows[WINDOW_MAIN_WINDOW].width;
-            }
-
-            WindowManager_ScaleWindows();
+        if (uint8_t* const buffer = win_get_buf(wid)) {
+            WindowManager_PlaceWindows(wid, buffer, width, height);
 
             WindowManager_SystemPalette = new (std::nothrow) uint8_t[PALETTE_STRIDE * PALETTE_SIZE];
             memset(WindowManager_SystemPalette, 0, PALETTE_STRIDE * PALETTE_SIZE);
@@ -904,9 +913,8 @@ int32_t WindowManager_GetWidth(WindowInfo* w) { return win_width(w->id); }
 int32_t WindowManager_GetHeight(WindowInfo* w) { return win_height(w->id); }
 
 double WindowManager_GetScale() {
-    WindowInfo* const screen = &windows[WINDOW_MAIN_WINDOW];
-    int32_t screen_width = WindowManager_GetWidth(screen);
-    int32_t screen_height = WindowManager_GetHeight(screen);
+    const int32_t screen_width = WindowManager_WindowWidth;
+    const int32_t screen_height = WindowManager_WindowHeight;
     double scale;
 
     if (screen_width >= screen_height) {

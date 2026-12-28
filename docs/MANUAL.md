@@ -1388,7 +1388,7 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Messages | Hints | Lead change messages | `lead_change_messages` (1) | a line in the Begin turn message when a computer player pulls ahead of you in eco-spheres or points, or you get ahead of all of them, see Lead change messages |
 | Messages | Message log | Message log filter | `message_filter` (1) | a switch for each kind of message on the Messages tab of the Reports screen and a double click that centers the map, see Message log filter (the kinds shown are kept in `message_filter_mask`) |
 | Messages | Message log | Message turns | `message_turn_column` (1) | a first column with the turn of each message on the Messages tab of the Reports screen, see Message turns |
-| Messages | Message log | Events panel | `events_panel` (1) | a list at the right edge of the map with what happened since your last End Turn, see Events panel |
+| Messages | Message log | Events panel | `events_panel` (1) | the Events button left of End Turn, which opens a list of what happened since your last End Turn, see Events panel |
 | Messages | Warnings | Trapped builder | `warn_trapped_builder` (1) | see Warnings |
 | Messages | Warnings | Debris Overflow | `warn_debris_overflow` (1) | see Warnings |
 | Messages | Warnings | End turn confirm | `end_turn_confirm` (0) | End Turn asks how many things are unfinished and whether to end the turn anyway, see End turn checklist |
@@ -1831,10 +1831,10 @@ Two quick clicks on a message that has a place (the unit it is about, or a point
 
 ### Events panel
 
-With Events panel (`events_panel`, Displays > Messages, on by default) a small tab at the right edge of the map shows
-how many things happened since your last End Turn. A click on the tab, or the key Home (`hotkey_events_panel`, Controls >
-Keys), opens a list over the right side of the map; the bar at its top, or the key again, closes it. The game remembers
-whether it is open.
+With Events panel (`events_panel`, Displays > Messages, on by default) the Events button of the top bar, left of End
+Turn, or the key Home (`hotkey_events_panel`, Controls > Keys) opens a list over the right side of the map with what
+happened since your last End Turn. The button is lit while the list is open; the button, the key or the bar at the top of
+the list closes it. The game remembers whether it is open.
 
 | Check box | Events |
 | --- | --- |

@@ -46,8 +46,8 @@
 
 namespace {
 
-/* the buttons in the order of their key values: the arrow (or the tab), the check boxes, the arrows of the list, and
- * the lines of the list
+/* the buttons in the order of their key values: the title with the arrow that closes the panel, the check boxes, the
+ * arrows of the list, and the lines of the list
  */
 enum EventsPanelButton : int32_t {
     EVENTS_PANEL_BUTTON_TOGGLE,
@@ -64,8 +64,6 @@ constexpr int32_t EventsPanel_MinLines{8};
 /* the width and heights at 640 x 480 */
 constexpr int32_t EventsPanel_Width{184};
 constexpr int32_t EventsPanel_RowHeight{16};
-constexpr int32_t EventsPanel_TabWidth{18};
-constexpr int32_t EventsPanel_TabHeight{40};
 
 constexpr int32_t EventsPanel_Margin{4};
 constexpr int32_t EventsPanel_SignSize{9};
@@ -158,10 +156,9 @@ struct EventsPanelImage {
 };
 
 struct EventsPanelState {
-    /* the buttons by their place in EventsPanelButton, empty while neither the panel nor the tab shows */
+    /* the buttons by their place in EventsPanelButton, empty while the panel does not show */
     std::vector<std::unique_ptr<Button>> buttons;
     Rect bounds{};
-    bool is_open{false};
     /* what the pictures show */
     uint8_t team{0};
     uint32_t version{0};
@@ -224,7 +221,7 @@ void EventsPanel_SetSetting(const char* key, int32_t value) {
 }
 
 bool EventsPanel_IsWanted() {
-    return EventsPanel_GetSetting("events_panel", 1) != 0 && GameManager_DisplayControlsInitialized &&
+    return EventsPanel_IsOn() && GameManager_DisplayControlsInitialized &&
            GameManager_IsMainMenuEnabled && GameManager_GameState != GAME_STATE_7_SITE_SELECT &&
            GameManager_GameState != GAME_STATE_12_DEPLOYING_UNITS &&
            GameManager_GameState != GAME_STATE_13_SITE_SELECTED && EventsPanel_IsHuman(GameManager_PlayerTeam) &&
@@ -275,32 +272,13 @@ EventsPanelImage EventsPanel_MakePlate(int32_t width, int32_t height, bool is_do
     return image;
 }
 
-EventsPanelImage EventsPanel_DrawToggle(int32_t width, int32_t height, bool is_down) {
+EventsPanelImage EventsPanel_DrawTitle(int32_t width, int32_t height, bool is_down) {
     const FontColor color(0xA0, 0xA2, 0xE6);
+    const int32_t arrow_width = height;
     EventsPanelImage image = EventsPanel_MakePlate(width, height, is_down);
 
-    if (EventsPanel_State.is_open) {
-        const int32_t arrow_width = height;
-
-        image.DrawText(_(e2fc), arrow_width, width - 2 * arrow_width, color, true);
-        image.DrawArrow(width - arrow_width / 2 - 1, height / 2, 1, 0, 5);
-
-    } else {
-        const int32_t count = static_cast<int32_t>(std::count_if(
-            EventsPanel_State.lines.begin(), EventsPanel_State.lines.end(), [](int32_t line) { return line >= 0; }));
-        const std::string text = std::format("{}", count);
-        const int32_t text_width = Text_GetWidth(text.c_str()) + 2;
-        EventsPanelImage number(width - 4, Text_GetHeight() + 2, EventsPanel_Black);
-
-        number.DrawText(text, std::max((number.width - text_width) / 2, 0), text_width, Fonts_BrightYellowColor);
-        image.DrawArrow(width / 2, height / 4 + 1, -1, 0, 5);
-
-        for (int32_t y = 0; y < number.height; ++y) {
-            for (int32_t x = 0; x < number.width; ++x) {
-                image.Fill(2 + x, height - number.height - 4 + y, 1, 1, number.pixels[y * number.width + x]);
-            }
-        }
-    }
+    image.DrawText(_(e2fc), arrow_width, width - 2 * arrow_width, color, true);
+    image.DrawArrow(width - arrow_width / 2 - 1, height / 2, 1, 0, 5);
 
     return image;
 }
@@ -404,7 +382,7 @@ EventsPanelImage EventsPanel_DrawLine(int32_t row, int32_t width, int32_t height
 
 EventsPanelImage EventsPanel_DrawButton(int32_t index, int32_t width, int32_t height, bool is_down) {
     if (index == EVENTS_PANEL_BUTTON_TOGGLE) {
-        return EventsPanel_DrawToggle(width, height, is_down);
+        return EventsPanel_DrawTitle(width, height, is_down);
     }
 
     if (index < EVENTS_PANEL_BUTTON_UP) {
@@ -468,46 +446,32 @@ void EventsPanel_AddButton(int32_t index, int32_t ulx, int32_t uly, int32_t widt
     state.buttons[index] = std::move(button);
 }
 
-/* the number of lines the list should have now */
-int32_t EventsPanel_GetWantedLines() {
+/* the first row of the panel, below the buttons of the top bar */
+int32_t EventsPanel_GetTop() { return WindowManager_GetWindow(WINDOW_ENDTURN_BUTTON)->window.lry + 2; }
+
+/* the lines that the panel shows of a list of \p lines lines */
+int32_t EventsPanel_GetWantedLines(int32_t lines) {
     const WindowInfo* const map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
     const int32_t row_height = EventsPanel_Scale(EventsPanel_RowHeight);
-    /* the arrow, the check boxes and the arrows of the list */
-    const int32_t room = map->window.lry - map->window.uly - 5 - (TURN_EVENT_KIND_COUNT + 2) * row_height;
+    /* the title, the check boxes and the arrows of the list */
+    const int32_t room = map->window.lry - EventsPanel_GetTop() + 1 - (TURN_EVENT_KIND_COUNT + 2) * row_height;
     const int32_t max_lines = std::clamp(room / EventsPanel_GetLineHeight(), 1, EventsPanel_MaxLines);
 
-    return std::min(std::max(static_cast<int32_t>(EventsPanel_State.lines.size()), EventsPanel_MinLines), max_lines);
-}
-
-int32_t EventsPanel_GetTabWidth() {
-    /* room for three digits */
-    return std::max(EventsPanel_Scale(EventsPanel_TabWidth), Text_GetWidth("999") + 8);
+    return std::min(std::max(lines, EventsPanel_MinLines), max_lines);
 }
 
 void EventsPanel_Show() {
     EventsPanelState& state = EventsPanel_State;
-    const WindowInfo* const map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
-    const int32_t lrx = map->window.lrx - 2;
-    int32_t uly = map->window.uly + 6;
-
-    if (!state.is_open) {
-        const int32_t width = EventsPanel_GetTabWidth();
-        const int32_t height = EventsPanel_Scale(EventsPanel_TabHeight);
-
-        state.bounds = {lrx - width + 1, uly, lrx, uly + height - 1};
-
-        EventsPanel_AddButton(EVENTS_PANEL_BUTTON_TOGGLE, state.bounds.ulx, uly, width, height);
-
-        return;
-    }
-
+    const int32_t lines = static_cast<int32_t>(state.lines.size());
     const int32_t row_height = EventsPanel_Scale(EventsPanel_RowHeight);
     const int32_t line_height = EventsPanel_GetLineHeight();
-    const int32_t width = EventsPanel_Scale(EventsPanel_Width);
-    const int32_t ulx = lrx - width + 1;
 
-    state.bounds = {ulx, uly, lrx, uly};
-    state.line_count = EventsPanel_GetWantedLines();
+    state.bounds = EventsPanel_GetPlace(lines);
+    state.line_count = EventsPanel_GetWantedLines(lines);
+
+    const int32_t ulx = state.bounds.ulx;
+    const int32_t width = state.bounds.lrx - ulx + 1;
+    int32_t uly = state.bounds.uly;
 
     EventsPanel_AddButton(EVENTS_PANEL_BUTTON_TOGGLE, ulx, uly, width, row_height);
     uly += row_height;
@@ -524,8 +488,6 @@ void EventsPanel_Show() {
 
     EventsPanel_AddButton(EVENTS_PANEL_BUTTON_UP, ulx, uly, width / 2, row_height);
     EventsPanel_AddButton(EVENTS_PANEL_BUTTON_DOWN, ulx + width / 2, uly, width - width / 2, row_height);
-
-    state.bounds.lry = uly + row_height - 1;
 }
 
 void EventsPanel_PickLine(int32_t row) {
@@ -623,13 +585,12 @@ void EventsPanel_AfterLoad() {
 void EventsPanel_Update(bool is_covered) {
     EventsPanelState& state = EventsPanel_State;
 
-    if (!EventsPanel_IsWanted()) {
+    if (!EventsPanel_IsWanted() || !EventsPanel_IsOpen()) {
         EventsPanel_Hide();
 
         return;
     }
 
-    const bool is_open = EventsPanel_GetSetting("events_panel_open", 0) != 0;
     const int32_t kind_mask = EventsPanel_GetKindMask();
     bool is_new = state.buttons.empty();
 
@@ -653,17 +614,13 @@ void EventsPanel_Update(bool is_covered) {
 
         Text_SetFont(GNW_TEXT_FONT_5);
 
-        const bool is_other_size = is_open && EventsPanel_GetWantedLines() != state.line_count;
-
-        if (!is_new && (is_open != state.is_open || is_other_size)) {
+        if (!is_new && EventsPanel_GetWantedLines(static_cast<int32_t>(state.lines.size())) != state.line_count) {
             EventsPanel_Hide();
 
             is_new = true;
         }
 
         if (is_new) {
-            state.is_open = is_open;
-
             EventsPanel_Show();
 
             state.needs_drawing = true;
@@ -698,8 +655,23 @@ void EventsPanel_Toggle() {
     if (EventsPanel_IsWanted()) {
         ResourceManager_GetSoundManager().PlaySfx(MBUTT0);
 
-        EventsPanel_SetSetting("events_panel_open", EventsPanel_GetSetting("events_panel_open", 0) == 0);
+        EventsPanel_SetSetting("events_panel_open", !EventsPanel_IsOpen());
     }
+}
+
+bool EventsPanel_IsOn() { return EventsPanel_GetSetting("events_panel", 1) != 0; }
+
+bool EventsPanel_IsOpen() { return EventsPanel_GetSetting("events_panel_open", 0) != 0; }
+
+Rect EventsPanel_GetPlace(int32_t lines) {
+    const WindowInfo* const map = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+    const int32_t lrx = map->window.lrx - 2;
+    const int32_t uly = EventsPanel_GetTop();
+    /* the title, the check boxes, the list and its arrows */
+    const int32_t height = (TURN_EVENT_KIND_COUNT + 2) * EventsPanel_Scale(EventsPanel_RowHeight) +
+                           EventsPanel_GetWantedLines(lines) * EventsPanel_GetLineHeight();
+
+    return {lrx - EventsPanel_Scale(EventsPanel_Width) + 1, uly, lrx, uly + height - 1};
 }
 
 bool EventsPanel_ProcessKey(int32_t key) {
@@ -747,19 +719,10 @@ void EventsPanel_Scroll(int32_t lines) {
 }
 
 int32_t EventsPanel_GetCoveredWidth() {
-    if (!EventsPanel_IsWanted()) {
-        return 0;
-    }
-
-    return EventsPanel_GetSetting("events_panel_open", 0) != 0 ? EventsPanel_Scale(EventsPanel_Width)
-                                                               : EventsPanel_GetTabWidth();
+    return EventsPanel_IsWanted() && EventsPanel_IsOpen() ? EventsPanel_Scale(EventsPanel_Width) : 0;
 }
 
 bool EventsPanel_IsMouseOver(int32_t x, int32_t y) { return EventsPanel_IsInside(x, y); }
-
-bool EventsPanel_IsMouseOverList(int32_t x, int32_t y) {
-    return EventsPanel_State.is_open && EventsPanel_IsInside(x, y);
-}
 
 const char* EventsPanel_GetKindName(int32_t kind) {
     switch (kind) {
