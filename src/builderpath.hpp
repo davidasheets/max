@@ -39,7 +39,6 @@ public:
     void FileSave(SmartFileWriter& file) noexcept;
     int32_t GetMovementCost(UnitInfo* unit);
     bool Execute(UnitInfo* unit);
-    void Draw(UnitInfo* unit, WindowInfo* window);
 };
 
 #endif /* BUILDERPATH_HPP */

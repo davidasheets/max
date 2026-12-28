@@ -190,6 +190,7 @@ static bool DrawMap_FlashRubble;
 static bool DrawMap_MarkLostProduction;
 static bool DrawMap_MarkFullStorage;
 static int32_t DrawMap_ColorFullStorage{COLOR_RED};
+static bool DrawMap_ShowUnitNames;
 /* set when the resources of a complex were recomputed, the marks of its buildings are drawn again */
 static bool DrawMap_CargoMarkersDirty;
 
@@ -1478,6 +1479,13 @@ void DrawMap_UpdateOffBuildingMarkers() {
         }
     }
 
+    if (const bool show_unit_names = ResourceManager_GetSettings()->GetNumericValue("show_unit_names") != 0;
+        show_unit_names != DrawMap_ShowUnitNames) {
+        DrawMap_ShowUnitNames = show_unit_names;
+
+        GameManager_UpdateDrawBounds();
+    }
+
     if (mark_buildings || mark_generators || mark_rubble || mark_idle_builders || mark_in_range) {
         const uint64_t time = timer_get();
 
@@ -2198,7 +2206,7 @@ void DrawMap_RenderNamesDisplay(UnitInfo* unit) {
             DrawMap_RenderTextBox(unit, text, GNW_TEXT_OUTLINE | 0x1F);
         }
 
-    } else if (GameManager_DisplayButtonNames && (unit->flags & SELECTABLE) && unit->GetUnitType() != LRGTAPE &&
+    } else if (DrawMap_ShowUnitNames && (unit->flags & SELECTABLE) && unit->GetUnitType() != LRGTAPE &&
                unit->GetUnitType() != SMLTAPE) {
         unit->GetDisplayName(text, sizeof(text));
         DrawMap_RenderTextBox(unit, text, GNW_TEXT_OUTLINE | COLOR_YELLOW);
@@ -2578,6 +2586,21 @@ static void DrawMap_RenderSmallText(WindowInfo* window, const std::string& text,
 void DrawMap_RenderCornerNumber(WindowInfo* window, int32_t value, int32_t lrx, int32_t lry, int32_t scale,
                                 uint8_t color, bool has_box, const Rect& clip) {
     DrawMap_RenderSmallText(window, std::to_string(std::max(value, 0)), lrx, lry, scale, color, has_box, clip);
+}
+
+void DrawMap_RenderLineNumber(WindowInfo* window, int32_t value, int32_t lrx, int32_t uly, uint8_t color) {
+    const int32_t tile_size = DrawMap_GetStatusMarkTileSize();
+
+    if (tile_size < DrawMap_StatusMarkMinTileSize) {
+        return;
+    }
+
+    /* inside of the frames of the squares, which are up to three map pixels from the edge */
+    const int32_t margin = DrawMap_StatusMarkMargin + 1 + tile_size / 16;
+    const int32_t scale = DrawMap_GetCornerNumberScale();
+
+    DrawMap_RenderCornerNumber(window, value, lrx - margin, uly + margin + DrawMap_DigitHeight * scale, scale, color,
+                               false, Rect{0, 0, WindowManager_MapWidth, WindowManager_MapHeight});
 }
 
 /* The sentry letters in the lower left corner of the unit, in the size of the turns left; \p slot counts the larger

@@ -61,6 +61,12 @@ TEST_F(HotkeysTest, TheDefaultsAreAllowedAndDifferent) {
 
     EXPECT_NE(Hotkeys_GetKey(HOTKEY_BUG_REPORT), Hotkeys_GetKey(HOTKEY_KEY_LIST));
     EXPECT_NE(Hotkeys_GetKey(HOTKEY_WATCH_AI), Hotkeys_GetKey(HOTKEY_FAST_AI));
+
+    for (int32_t action = 0; action < HOTKEY_COUNT; ++action) {
+        if (action != HOTKEY_PATHS_TOGGLE) {
+            EXPECT_NE(Hotkeys_GetKey(HOTKEY_PATHS_TOGGLE), Hotkeys_GetKey(action)) << Hotkeys_GetSettingKey(action);
+        }
+    }
 }
 
 TEST_F(HotkeysTest, SetKeyKeepsAllowedKeysOnly) {

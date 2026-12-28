@@ -42,7 +42,8 @@ enum DisplayMemoryButton : int32_t {
     DISPLAY_MEMORY_GRID = 1 << 5,
     DISPLAY_MEMORY_COLORS = 1 << 6,
     DISPLAY_MEMORY_RANGE = 1 << 7,
-    DISPLAY_MEMORY_NAMES = 1 << 8,
+    /* until 2026-12 the Names button, which was in the place of Paths */
+    DISPLAY_MEMORY_PATHS = 1 << 8,
     DISPLAY_MEMORY_MINIMAP_2X = 1 << 9,
     DISPLAY_MEMORY_MINIMAP_TNT = 1 << 10,
     DISPLAY_MEMORY_LOCK = 1 << 11,

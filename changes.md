@@ -282,13 +282,18 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
 - **Sentry U on turrets**: the U on turrets too, that is their normal state. Off by default.
 - **Draw auto area** [colour] (#54, #80).
 - **Follow line** [colour] (#42, #80).
-- **Rally point line** [colour] (#118): a line from the selected factory to its rally point, with a small square around
-  the point.
+- **Rally point line** [colour] (#118): a line from the selected factory to its rally point, with a flag in a small
+  square on the point. White by default (was green, the colour of the build lines).
 - **Other builders' lines** (#142): while you pick a line or a square for an engineer, or the sites of a series for a
   constructor, the squares that your other engineers still have to build and the sites that your other constructors'
   series still have to build are drawn as dashed yellow frames, so that you do not overlap them. When you select a
   builder that works on a series (a Path or Square line, a constructor series, a building set), what it still has to
   build is drawn in dashed green frames, at any time (#245).
+- **Line end numbers** [colour]: 1, 2, 3 ... in the upper right corner of the last square of each line that is laid out
+  for a builder, and of the lines a builder still has to build when there are two or more. In the colour of the lines.
+- **Unit paths**: the way of a unit as triangles (the original look, default), one straight line to its goal, or lines
+  along its squares, with an arrowhead at the end and green marks where a turn ends (`path_style`).
+- **Unit names**: what the Names button did. Off by default.
 ### Enemies
 - **Mark range of selected, Mark all in range, Mark hidden in range** [colour] (#55, #56): a blinking target mark on
   your units in range of the selected enemy, of any visible enemy, or of enemies that cannot see them.
@@ -335,8 +340,12 @@ All are in the Displays dialog. A row marked [colour] has a colour button.
   over the topics being researched (Points) or so that the topics finish their level on the same turn, or as close to it
   as possible (Turns). While one is on, the centers are spread again when a center is switched on, off or destroyed and
   when a topic finishes a level; changing the labs by hand turns it off. Kept for the team in the save file.
+- **Paths button** ([issue 8](https://github.com/davidasheets/max/issues/8)), in place of Names: shows for all own units
+  what was shown for the selected one only: ways and waypoints, follow lines, rally points, what builders still have to
+  build and the work areas of units on auto. The key above Tab (`hotkey_paths_toggle`) switches it, or shows it while it
+  is held. Core with unit tests in `src/pathlines.cpp`.
 - **Remember buttons** (#132): the display buttons of the side panel (Survey, Hits, Scan, Status, Ammo, Grid, Colors,
-  Range, Names, the two minimap buttons and Lock) and the zoom level stay as you left them. A new game starts with them,
+  Range, Paths, the two minimap buttons and Lock) and the zoom level stay as you left them. A new game starts with them,
   and a save keeps them (a save from before this existed, or from the original game, keeps the buttons it stores itself). With
   the switch off a new game starts with all buttons off and a load restores what the save holds. One set for the
   machine, also in hot seat games; not in test games with computer players only.

@@ -66,6 +66,7 @@ enum OverlayColorIndex : int32_t {
     OVERLAY_COLOR_SENTRY_BADGE,
     OVERLAY_COLOR_BUILD_COUNTDOWN,
     OVERLAY_COLOR_FULL_STORAGE,
+    OVERLAY_COLOR_BUILD_LINES,
     OVERLAY_COLOR_COUNT
 };
 
@@ -85,7 +86,7 @@ inline constexpr std::array<OverlayColor, OVERLAY_COLOR_COUNT> ColorPalette_Over
     /* the work area outline of an auto unit and the line from a follower to the unit it follows */
     {"color_auto_area", COLOR_YELLOW},
     {"color_follow_line", COLOR_YELLOW},
-    {"color_rally_point", COLOR_GREEN},  /* green, the line to the rally point of a factory and its square */
+    {"color_rally_point", 44},           /* white, the line to the rally point of a factory and its flag */
     {"color_attack_markers", COLOR_RED}, /* the "under attack" marks of the minimap */
     /* the range circles of your units held with their keys, and those of the Range and Scan buttons of the panel */
     {"color_range_own_ground", COLOR_RED},
@@ -105,7 +106,8 @@ inline constexpr std::array<OverlayColor, OVERLAY_COLOR_COUNT> ColorPalette_Over
      * green and yellow of the survey numbers, which can stand on the same square; the blues are too dark on concrete.
      */
     {"color_build_countdown", COLOR_RED_ORANGE},
-    {"color_full_storage", COLOR_RED}, /* the FULL badge of the stores */
+    {"color_full_storage", COLOR_RED},  /* the FULL badge of the stores */
+    {"color_build_lines", COLOR_GREEN}, /* the squares and sites a builder still has to build and their numbers */
 }};
 
 /* The colors on offer, 32 bright and distinct palette indices: pure and warm colors first, then greens, blues and

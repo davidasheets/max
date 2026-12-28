@@ -34,7 +34,7 @@ static const char* const Hotkeys_SettingKeys[HOTKEY_COUNT] = {
     "hotkey_own_ground_range", "hotkey_own_air_range",    "hotkey_own_scan_range", "hotkey_enemy_ground_range",
     "hotkey_enemy_air_range",  "hotkey_enemy_scan_range", "hotkey_survey_toggle",  "hotkey_bug_report",
     "hotkey_group_store",      "hotkey_group_select",     "hotkey_key_list",       "hotkey_building_set",
-    "hotkey_watch_ai",         "hotkey_fast_ai",
+    "hotkey_watch_ai",         "hotkey_fast_ai",          "hotkey_paths_toggle",
 };
 
 static std::array<int32_t, HOTKEY_COUNT> Hotkeys_Keys;
@@ -74,6 +74,8 @@ const char* Hotkeys_GetActionName(int32_t action) {
             return _(df2f);
         case HOTKEY_FAST_AI:
             return _(df31);
+        case HOTKEY_PATHS_TOGGLE:
+            return _(e2b2);
         default:
             return "";
     }

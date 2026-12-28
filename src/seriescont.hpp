@@ -76,6 +76,8 @@ struct SeriesContFrame {
     int32_t y;
     int32_t size;
     bool is_picked;
+    /* the number of the line among the picked ones, from 0; the line the mouse is on is the last */
+    int32_t line{0};
 };
 
 [[nodiscard]] std::vector<SeriesContFrame> SeriesCont_GetFrames();

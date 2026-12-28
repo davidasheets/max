@@ -381,7 +381,7 @@ std::vector<KeyListEntry> KeyListMenu_GetEntries() {
 
     for (const int32_t action :
          {HOTKEY_OWN_GROUND_RANGE, HOTKEY_OWN_AIR_RANGE, HOTKEY_OWN_SCAN_RANGE, HOTKEY_ENEMY_GROUND_RANGE,
-          HOTKEY_ENEMY_AIR_RANGE, HOTKEY_ENEMY_SCAN_RANGE, HOTKEY_SURVEY_TOGGLE}) {
+          HOTKEY_ENEMY_AIR_RANGE, HOTKEY_ENEMY_SCAN_RANGE, HOTKEY_SURVEY_TOGGLE, HOTKEY_PATHS_TOGGLE}) {
         entries.push_back(KeyList_Fixed(Hotkeys_GetActionName(action), KeyList_GetHotkey(action).c_str()));
     }
 

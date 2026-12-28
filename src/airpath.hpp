@@ -49,7 +49,7 @@ public:
     void CancelMovement(UnitInfo* unit);
     int32_t GetMovementCost(UnitInfo* unit);
     bool Execute(UnitInfo* unit);
-    void Draw(UnitInfo* unit, WindowInfo* window);
+    void GetMarks(UnitInfo* unit, std::vector<PathMark>& marks) const;
     void GetCells(UnitInfo* unit, std::vector<Point>& cells) const;
 };
 

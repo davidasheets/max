@@ -59,7 +59,12 @@ A short tour for players, screen by screen. Everything new can be switched off, 
 - **Mouse wheel** scrolls every list: reports, build menus, upgrades, cargo, save and load, settings, sliders.
 - **Key list.** A Key list button on More Preferences, and F9 in a game, list every key with its current key, also the
   ones you changed.
-- **Remembered display buttons.** Survey, Hits, Scan, Status, Ammo, Grid, Colors, Range, Names, the minimap buttons and the
+- **Paths button.** In place of Names: shows on the map where all your units are going, whom they follow, the rally
+  points of your factories and what your builders still have to build. The key above Tab (`) switches it, or shows it
+  while you hold it. Unit paths can be triangles as before, one straight line, or lines along the way (Displays, Status
+  marks). The names are a switch there.
+- **Numbers at the ends of build lines.** 1, 2, 3 ... mark where each line ends that you lay out for a builder.
+- **Remembered display buttons.** Survey, Hits, Scan, Status, Ammo, Grid, Colors, Range, Paths, the minimap buttons and the
   zoom stay as you left them: a new game starts with them and a save keeps them.
 
 ## Units that work by themselves

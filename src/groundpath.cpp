@@ -482,14 +482,12 @@ void GroundPath::UpdateUnitAngle(UnitInfo* unit) {
     }
 }
 
-void GroundPath::Draw(UnitInfo* unit, WindowInfo* window) {
+void GroundPath::GetMarks(UnitInfo* unit, std::vector<PathMark>& marks) const {
     int32_t limited_speed;
     int32_t unit_speed;
     int32_t base_speed;
     int32_t grid_x;
     int32_t grid_y;
-    int32_t scaled_grid_x;
-    int32_t scaled_grid_y;
     int32_t pixel_grid_x;
     int32_t pixel_grid_y;
     uint32_t steps_count;
@@ -497,7 +495,6 @@ void GroundPath::Draw(UnitInfo* unit, WindowInfo* window) {
     int32_t path_y = 0;
     int32_t cost = 0;
     int32_t angle;
-    int32_t color;
     int32_t shots;
 
     limited_speed = unit->speed;
@@ -518,7 +515,7 @@ void GroundPath::Draw(UnitInfo* unit, WindowInfo* window) {
     pixel_grid_x = grid_x * 64 + 32;
     pixel_grid_y = grid_y * 64 + 32;
 
-    steps_count = m_steps->GetCount();
+    steps_count = m_steps.GetCount();
 
     for (uint32_t i = m_step_index; i <= steps_count; ++i) {
         if (i != steps_count) {
@@ -544,60 +541,47 @@ void GroundPath::Draw(UnitInfo* unit, WindowInfo* window) {
             limited_speed = -1;
         }
 
-        if (pixel_grid_x < GameManager_MapWindowDrawBounds.lrx && pixel_grid_x > GameManager_MapWindowDrawBounds.ulx &&
-            pixel_grid_y < GameManager_MapWindowDrawBounds.lry && pixel_grid_y > GameManager_MapWindowDrawBounds.uly) {
-            if (path_x || path_y) {
-                scaled_grid_x = (pixel_grid_x << 16) / Gfx_MapScalingFactor - Gfx_MapWindowUlx;
-                scaled_grid_y = (pixel_grid_y << 16) / Gfx_MapScalingFactor - Gfx_MapWindowUly;
+        if (path_x || path_y) {
+            if (path_x == 0 && path_y < 0) {
+                angle = 0;
 
-                if (path_x == 0 && path_y < 0) {
-                    angle = 0;
+            } else if (path_x > 0 && path_y < 0) {
+                angle = 1;
 
-                } else if (path_x > 0 && path_y < 0) {
-                    angle = 1;
+            } else if (path_x > 0 && path_y == 0) {
+                angle = 2;
 
-                } else if (path_x > 0 && path_y == 0) {
-                    angle = 2;
+            } else if (path_x > 0 && path_y > 0) {
+                angle = 3;
 
-                } else if (path_x > 0 && path_y > 0) {
-                    angle = 3;
+            } else if (path_x == 0 && path_y > 0) {
+                angle = 4;
 
-                } else if (path_x == 0 && path_y > 0) {
-                    angle = 4;
+            } else if (path_x < 0 && path_y > 0) {
+                angle = 5;
 
-                } else if (path_x < 0 && path_y > 0) {
-                    angle = 5;
+            } else if (path_x < 0 && path_y == 0) {
+                angle = 6;
 
-                } else if (path_x < 0 && path_y == 0) {
-                    angle = 6;
+            } else {
+                angle = 7;
+            }
 
-                } else {
-                    angle = 7;
-                }
+            shots = 0;
 
-                if (limited_speed < 0) {
-                    color = COLOR_GREEN;
+            if (i > m_step_index && unit->shots > 0 && unit_speed >= 0) {
+                if (unit->GetBaseValues()->GetAttribute(ATTRIB_MOVE_AND_FIRE)) {
+                    shots = unit->shots;
 
                 } else {
-                    color = COLOR_BLUE;
-                }
+                    shots = (unit_speed * unit->GetBaseValues()->GetAttribute(ATTRIB_ROUNDS)) /
+                            (unit->GetBaseValues()->GetAttribute(ATTRIB_SPEED) * 4);
 
-                Paths_DrawMarker(window, angle, scaled_grid_x, scaled_grid_y, color);
-
-                if (i > m_step_index && unit->shots > 0 && unit_speed >= 0) {
-                    if (unit->GetBaseValues()->GetAttribute(ATTRIB_MOVE_AND_FIRE)) {
-                        shots = unit->shots;
-
-                    } else {
-                        shots = (unit_speed * unit->GetBaseValues()->GetAttribute(ATTRIB_ROUNDS)) /
-                                (unit->GetBaseValues()->GetAttribute(ATTRIB_SPEED) * 4);
-
-                        shots = std::min(shots, static_cast<int32_t>(unit->shots));
-                    }
-
-                    Paths_DrawShots(window, scaled_grid_x, scaled_grid_y, shots);
+                    shots = std::min(shots, static_cast<int32_t>(unit->shots));
                 }
             }
+
+            marks.push_back({pixel_grid_x, pixel_grid_y, angle, limited_speed < 0, shots});
         }
 
         unit_speed -= cost;

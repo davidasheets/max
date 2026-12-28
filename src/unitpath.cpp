@@ -63,6 +63,8 @@ void UnitPath::ReadPacket(NetPacket& packet, int32_t steps_count) {}
 
 void UnitPath::AppendLinearSteps(int32_t distance_x, int32_t distance_y) {}
 
+void UnitPath::GetMarks(UnitInfo* unit, std::vector<PathMark>& marks) const {}
+
 void UnitPath::GetCells(UnitInfo* unit, std::vector<Point>& cells) const {
     cells.push_back(Point(unit->grid_x, unit->grid_y));
 }

@@ -122,6 +122,8 @@ add_executable(
     ../src/gamereplay.cpp
     strategicview.cpp
     ../src/strategicview.cpp
+    pathlines.cpp
+    ../src/pathlines.cpp
     gzip.cpp
     ../src/gzip.cpp
     networkrules.cpp

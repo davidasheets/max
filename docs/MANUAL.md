@@ -14,7 +14,7 @@ from [More Preferences](#more-preferences).
 - **[Building and supply](#building-and-supply)**: [Build orders while the builder moves](#build-orders-while-the-builder-moves), [Repeat the last build](#repeat-the-last-build), [Clone a building](#clone-a-building), [Build hotkeys](#build-hotkeys), [Default build speed](#default-build-speed), [Price of speed](#price-of-speed), [Exact cost transfer](#exact-cost-transfer), [Square build for engineers](#square-build-for-engineers), [Chained Path builds](#chained-path-builds), [Constructor series](#constructor-series), [Cont: more lines for a builder at work](#cont-more-lines-for-a-builder-at-work), [Units in the way of lines](#units-in-the-way-of-lines), [Lines over existing roads and shores](#lines-over-existing-roads-and-shores), [Other builders' lines](#other-builders-lines), [Building sets](#building-sets), [Road/Bridge](#roadbridge), [Constructor roads, platforms and bridges](#constructor-roads-platforms-and-bridges), [Small mining station](#small-mining-station), [Fill and Empty](#fill-and-empty), [Fill on arrival](#fill-on-arrival), [Auto transfer](#auto-transfer), [Material for builders at work](#material-for-builders-at-work), [Transfer from connectors, upgrade costs and Max Material](#transfer-from-connectors-upgrade-costs-and-max-material), [Factory rally points](#factory-rally-points)
 - **[Units that work by themselves](#units-that-work-by-themselves)**: [Auto bulldozers](#auto-bulldozers), [Auto repair units](#auto-repair-units), [Auto supply trucks](#auto-supply-trucks), [Auto scouts](#auto-scouts), [Surveyor coverage](#surveyor-coverage), [Auto unit areas](#auto-unit-areas), [What an automatic unit does](#what-an-automatic-unit-does), [Auto units move at the start or the end of the turn](#auto-units-move-at-the-start-or-the-end-of-the-turn), [Auto units and enemy fire](#auto-units-and-enemy-fire)
 - **[Commanding units](#commanding-units)**: [Behavior panel](#behavior-panel), [Control groups](#control-groups), [Cursor reasons](#cursor-reasons), [Units under an aircraft](#units-under-an-aircraft), [Unit cycle buttons](#unit-cycle-buttons), [Follow](#follow), [Shift waypoints](#shift-waypoints), [Queued moves](#queued-moves), [Move units button](#move-units-button), [Turrets back on sentry](#turrets-back-on-sentry), [Stop button for turrets](#stop-button-for-turrets), [Sentry fire at buildings](#sentry-fire-at-buildings), [Fast computer turns](#fast-computer-turns)
-- **[Map markers and displays](#map-markers-and-displays)**: [Displays dialog](#displays-dialog), [Range circles for all units](#range-circles-for-all-units), [Mark buildings that are off and debris](#mark-buildings-that-are-off-and-debris), [Mark upgradable buildings and units, and idle builders](#mark-upgradable-buildings-and-units-and-idle-builders), [Units in enemy range blink](#units-in-enemy-range-blink), [Remembered enemy buildings and mines](#remembered-enemy-buildings-and-mines), [Danger at the stop](#danger-at-the-stop), [Under attack marks](#under-attack-marks), [Wasted production markers](#wasted-production-markers), [Storage bars](#storage-bars), [Auto badge](#auto-badge), [Sentry badge](#sentry-badge), [Build countdown](#build-countdown), [Grid line emphasis](#grid-line-emphasis), [Overlay colors](#overlay-colors), [Survey numbers](#survey-numbers), [Survey toggle key](#survey-toggle-key), [Remember display buttons](#remember-display-buttons)
+- **[Map markers and displays](#map-markers-and-displays)**: [Displays dialog](#displays-dialog), [Range circles for all units](#range-circles-for-all-units), [Mark buildings that are off and debris](#mark-buildings-that-are-off-and-debris), [Mark upgradable buildings and units, and idle builders](#mark-upgradable-buildings-and-units-and-idle-builders), [Units in enemy range blink](#units-in-enemy-range-blink), [Remembered enemy buildings and mines](#remembered-enemy-buildings-and-mines), [Danger at the stop](#danger-at-the-stop), [Under attack marks](#under-attack-marks), [Wasted production markers](#wasted-production-markers), [Storage bars](#storage-bars), [Auto badge](#auto-badge), [Sentry badge](#sentry-badge), [Build countdown](#build-countdown), [Grid line emphasis](#grid-line-emphasis), [Overlay colors](#overlay-colors), [Survey numbers](#survey-numbers), [Paths](#paths), [Survey toggle key](#survey-toggle-key), [Remember display buttons](#remember-display-buttons)
 - **[Reports and warnings](#reports-and-warnings)**: [Turn overview](#turn-overview), [Economy report](#economy-report), [Idle cost](#idle-cost), [Message turns](#message-turns), [Message log filter](#message-log-filter), [Lead change messages](#lead-change-messages), [Warnings](#warnings), [End turn checklist](#end-turn-checklist), [Research details](#research-details), [Default research topic](#default-research-topic), [Points and Turns buttons](#points-and-turns-buttons)
 - **[Settings and keys](#settings-and-keys)**: [More Preferences](#more-preferences), [Controls dialog](#controls-dialog), [Keys dialog](#keys-dialog), [Key list](#key-list), [Mouse wheel in menus](#mouse-wheel-in-menus), [Drag the map with the middle button](#drag-the-map-with-the-middle-button)
 - **[Computer players](#computer-players)**: [How computer players use the land and their gold](#how-computer-players-use-the-land-and-their-gold), [AI screen](#ai-screen), [AI economy](#ai-economy), [AI research](#ai-research), [AI settings for each computer player](#ai-settings-for-each-computer-player), [Level of each computer player (per-team AI difficulty)](#level-of-each-computer-player-per-team-ai-difficulty), [AI strategies in a running game](#ai-strategies-in-a-running-game)
@@ -611,7 +611,13 @@ frame), and go with the pick. The switch `show_other_build_lines` (Displays, Sta
 
 When you select a builder that works on a series, what it still has to build is drawn in dashed green frames, at any time
 and whatever that switch (#245): the squares of the line or square of an engineer, the sites of a constructor series still
-to come and the buildings of a building set it has not started.
+to come and the buildings of a building set it has not started. With the Paths button on (see Paths) they are drawn for
+all your builders.
+
+Numbers mark where each line ends: 1 in the upper right corner of the last square of the first line, 2 for the second
+line, and so on. They are drawn for the lines you are laying out, and for a builder that has two or more lines left to
+build, in the color of the lines (`color_build_lines`, green). Where the squares are smaller than 16 pixels there is no
+room for them. Line end numbers (`build_line_numbers`, Displays, Status marks, on by default) turns them off.
 
 ### Building sets
 
@@ -738,8 +744,8 @@ square of the map its finished units go to. Click Rally in the popup menu of the
 that menu, so the button is for the mouse), then click a square of the map: every square is accepted and a message names
 it. A right click or Escape cancels, so does selecting another unit. Clicking Rally again
 while a point is set clears it (the button is shown pressed while a point is set or being picked). While the factory is
-selected a thin line runs from it to the point and a small square marks the point (green, or the color of
-`color_rally_point`).
+selected a thin line runs from it to the point and a small square with a flag marks the point (white, or the color of
+`color_rally_point`). The Paths button shows the rally points of all your factories, see Paths.
 
 When a factory with a rally point finishes a unit, the unit leaves the factory by itself, in your turn, onto a
 free square next to the factory (the square nearest to the rally point; the squares around the factory, corners included,
@@ -1302,8 +1308,11 @@ the colors are palette indices from 0 to 255 in the `PREFERENCES` section of `se
 | Status marks | Ignored badge [color] | `ignored_badge` (1) | a small i on units and buildings you marked as ignored, see Unit cycle buttons |
 | Status marks | Draw auto area [color] | `auto_area_draw` (1) | the rectangle of the work area of the selected auto unit, yellow unless another color is picked (`color_auto_area`), see Auto unit areas |
 | Status marks | Follow line [color] | `follow_line` (1) | the thin line from the selected follower to the unit it follows, yellow unless another color is picked (`color_follow_line`), see Follow (not in network games) |
-| Status marks | Rally point line [color] | `rally_line` (1) | the thin line and the small square that show the rally point of the selected factory, green unless another color is picked (`color_rally_point`), see Factory rally points |
+| Status marks | Rally point line [color] | `rally_line` (1) | the thin line and the small square with a flag that show the rally point of the selected factory, white unless another color is picked (`color_rally_point`), see Factory rally points |
 | Status marks | Other builders' lines | `show_other_build_lines` (1) | the dashed frames of what your other builders still have to build, shown while you pick a line or a square for an engineer or the sites of a constructor series, see Other builders' lines |
+| Status marks | Line end numbers [color] | `build_line_numbers` (1) | 1, 2, 3 ... at the ends of the lines you lay out for a builder, see Other builders' lines; the color (`color_build_lines`, green) is also that of the lines |
+| Status marks | Unit paths | `path_style` (0) | how the way of a moving unit is drawn: Triangles, Straight line or Lines, see Paths |
+| Status marks | Unit names | `show_unit_names` (0) | the names of units and buildings on the map, what the Names button did |
 | Enemies | Mark range of selected [color] | `mark_in_selected_enemy_range` (1) | your units that the selected enemy unit can fire at get a blinking target mark, see Units in enemy range blink |
 | Enemies | Mark all in range [color] | `mark_in_enemy_range` (0) | your units that any enemy you can see can fire at get the mark (the color of the row above) |
 | Enemies | Mark hidden in range [color] | `mark_hidden_in_enemy_range` (0) | your units in range of an enemy that has not spotted them get the mark in its own color |
@@ -1610,7 +1619,8 @@ edited by hand to use any color of the palette:
 | `color_auto_badge` | 44 (white) | the A on auto units |
 | `color_auto_area` | 4 (yellow) | the rectangle of the work area of an auto unit |
 | `color_follow_line` | 4 (yellow) | the line from a follower to the unit it follows |
-| `color_rally_point` | green | the line from a factory to its rally point and the square around the point |
+| `color_rally_point` | 44 (white) | the line from a factory to its rally point, the square around the point and its flag |
+| `color_build_lines` | 2 (green) | the frames of what your builders still have to build, and the numbers at the ends of the lines |
 | `color_attack_markers` | 1 (red) | the marks of the minimap where your units were hit |
 | `color_range_own_ground` | 1 (red) | the weapon range circles against ground and sea targets of your units |
 | `color_range_own_air` | 5 (orange) | the weapon range circles against aircraft of your units |
@@ -1642,6 +1652,32 @@ factory shows its turns left in the same corner, the number of the Corner style 
 surveyed and hold nothing keep the empty circle of the original markers. Where the squares are 16 pixels wide or less
 (zoomed out) there is no room for a number, and the small markers of the original game are drawn in every style.
 
+### Paths
+
+The Paths button of the panel on the left (where the Names button was; the names are now a switch, Unit names on the
+Status marks page of the Displays dialog) shows on the map what your own units and builders are going to do:
+
+- the way of every unit that has a move order, and its waypoints;
+- a dashed line from each follower to the unit it follows (yellow);
+- a line from each factory to its rally point, with a flag in a small square (white);
+- dashed frames for what your builders still have to build (green);
+- the work areas of units on auto.
+
+What the selected unit is going to do is drawn whether the button is on or not. Follow line, Rally point line and Draw
+auto area on the Status marks page still turn their part off, also for the button. Units of other players are never
+shown. Lines are one pixel wide at every zoom; flags, arrowheads and small squares keep a size that can be seen.
+
+The paths toggle key (the key above Tab, ` on US keyboards, set in the Keys dialog of More Preferences) switches the
+button. Held longer than half a second, it shows (or hides) the paths only while you hold it.
+
+Unit paths (`path_style`, Status marks page) chooses how the way of a unit is drawn, for the selected one too:
+
+| Choice | `path_style` | |
+|---|---|---|
+| Triangles | 0 (default) | the triangles of the original game, one on each square; a green one is where the unit stops at the end of a turn |
+| Straight line | 1 | one line from the unit to the end of its way, with an arrowhead |
+| Lines | 2 | lines along the squares of the way, with an arrowhead at the end and a green triangle where the unit stops at the end of a turn |
+
 ### Survey toggle key
 
 While the survey toggle key is on (Tab by default, set in the Keys dialog of More Preferences), the survey display shows the opposite
@@ -1652,7 +1688,7 @@ again as soon as the surveyor is deselected.
 
 ### Remember display buttons
 
-The display buttons of the panel on the left (Survey, Hits, Scan, Status, Ammo, Grid, Colors, Range, Names, the 2x and TNT
+The display buttons of the panel on the left (Survey, Hits, Scan, Status, Ammo, Grid, Colors, Range, Paths, the 2x and TNT
 buttons of the minimap, and Lock) and the zoom level of the map stay as you left them (`remember_display_buttons`, on by
 default, Displays, Panels, reports):
 
@@ -1945,6 +1981,7 @@ The Keys... button opens every key that can be changed, on two pages.
 | Displays | Enemy Air Ranges [color] | `hotkey_enemy_air_range` | Ctrl | |
 | Displays | Enemy Scan Ranges [color] | `hotkey_enemy_scan_range` | Alt | |
 | Displays | Survey Toggle | `hotkey_survey_toggle` | Tab | see Survey toggle key |
+| Displays | Paths Toggle | `hotkey_paths_toggle` | ` (above Tab) | see Paths |
 | Displays | Bug report | `hotkey_bug_report` | F12 | see Bug reports |
 
 The keys of the Actions page show a letter, except the two group keys, which show a key held with a digit. Click the field and press the new key, Del clears the key and Esc keeps the

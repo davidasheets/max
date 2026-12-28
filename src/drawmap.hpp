@@ -111,6 +111,10 @@ void DrawMap_RenderSurveyCornerNumber(WindowInfo* window, int32_t grid_x, int32_
  */
 void DrawMap_RenderCornerNumber(WindowInfo* window, int32_t value, int32_t lrx, int32_t lry, int32_t scale,
                                 uint8_t color, bool has_box, const Rect& clip);
+/* The number of a builder's line in the upper right corner of its last square or site, which ends right at \p lrx and
+ * begins at \p uly, in the size of the turns left; none where the squares are too small for it.
+ */
+void DrawMap_RenderLineNumber(WindowInfo* window, int32_t value, int32_t lrx, int32_t uly, uint8_t color);
 /* The letters of the sentry badge for a unit of the player on sentry: U fires at units, B at buildings, UB at both,
  * empty for none. U is the normal state of a turret, there it is left out unless \p has_turret_u.
  */

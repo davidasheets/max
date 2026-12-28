@@ -78,5 +78,3 @@ bool BuilderPath::Execute(UnitInfo* unit) {
 
     return result;
 }
-
-void BuilderPath::Draw(UnitInfo* unit, WindowInfo* window) {}

@@ -167,7 +167,7 @@ extern bool GameManager_DisplayButtonStatus;
 extern bool GameManager_DisplayButtonColors;
 extern bool GameManager_DisplayButtonHits;
 extern bool GameManager_DisplayButtonAmmo;
-extern bool GameManager_DisplayButtonNames;
+extern bool GameManager_DisplayButtonPaths;
 extern bool GameManager_DisplayButtonMinimap2x;
 extern bool GameManager_DisplayButtonMinimapTnt;
 

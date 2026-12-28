@@ -47,7 +47,7 @@ public:
     int32_t GetMovementCost(UnitInfo* unit);
     bool Execute(UnitInfo* unit);
     void UpdateUnitAngle(UnitInfo* unit);
-    void Draw(UnitInfo* unit, WindowInfo* window);
+    void GetMarks(UnitInfo* unit, std::vector<PathMark>& marks) const;
     bool IsEndStep() const;
     void WritePacket(NetPacket& packet);
     void ReadPacket(NetPacket& packet, int32_t steps_count);

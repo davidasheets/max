@@ -75,7 +75,7 @@ struct CTInfo {
         display_button_colors = 0;
         display_button_hits = 0;
         display_button_ammo = 0;
-        display_button_names = 0;
+        display_button_paths = 0;
         display_button_minimap_2x = 0;
         display_button_minimap_tnt = 0;
         display_button_grid = 0;
@@ -117,7 +117,8 @@ struct CTInfo {
     int8_t display_button_colors;
     int8_t display_button_hits;
     int8_t display_button_ammo;
-    int8_t display_button_names;
+    /* the button in the place of Names, whose place in the save file it has too */
+    int8_t display_button_paths;
     int8_t display_button_minimap_2x;
     int8_t display_button_minimap_tnt;
     int8_t display_button_grid;

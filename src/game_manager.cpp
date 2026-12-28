@@ -92,6 +92,7 @@
 #include "order_gate.hpp"
 #include "order_log.hpp"
 #include "pathchain.hpp"
+#include "pathlines.hpp"
 #include "paths.hpp"
 #include "paths_manager.hpp"
 #include "production_manager.hpp"
@@ -162,7 +163,7 @@
 #define MENU_GUI_ITEM_RANGE_BUTTON 16
 #define MENU_GUI_ITEM_SCAN_BUTTON 17
 #define MENU_GUI_ITEM_GRID_BUTTON 18
-#define MENU_GUI_ITEM_NAMES_BUTTON 19
+#define MENU_GUI_ITEM_PATHS_BUTTON 19
 #define MENU_GUI_ITEM_LOCK_BUTTON 20
 #define MENU_GUI_ITEM_2X_MINIMAP_BUTTON 21
 #define MENU_GUI_ITEM_TNT_MINIMAP_BUTTON 22
@@ -291,7 +292,7 @@ bool GameManager_DisplayButtonStatus;
 bool GameManager_DisplayButtonColors;
 bool GameManager_DisplayButtonHits;
 bool GameManager_DisplayButtonAmmo;
-bool GameManager_DisplayButtonNames;
+bool GameManager_DisplayButtonPaths;
 bool GameManager_DisplayButtonMinimap2x;
 bool GameManager_DisplayButtonMinimapTnt;
 
@@ -517,7 +518,7 @@ static void GameManager_MenuClickStatusButton(bool rest_state);
 static void GameManager_MenuClickRangeButton(bool rest_state);
 static void GameManager_MenuClickColorsButton(bool rest_state);
 static void GameManager_MenuClickHitsButton(bool rest_state);
-static void GameManager_MenuClickNamesButton(bool rest_state);
+static void GameManager_MenuClickPathsButton(bool rest_state);
 static void GameManager_MenuClickAmmoButton(bool rest_state);
 static void GameManager_MenuClickMinimap2xButton(bool rest_state);
 static void GameManager_MenuClickMinimapTntButton(bool rest_state);
@@ -675,9 +676,7 @@ static void GameManager_RenderScanRangeIndicators();
 static bool GameManager_IsRangeOnGridLines();
 static void GameManager_DrawRangeOutline(WindowInfo* window, Point cell, int32_t range, int32_t color, bool is_wider);
 static void GameManager_RenderAutoAreaIndicator();
-static void GameManager_RenderFollowIndicator();
-static void GameManager_RenderRallyIndicator();
-static void GameManager_RenderWaypoints();
+static void GameManager_RenderPathLines();
 static bool GameManager_IsSeriesBuild(UnitInfo* unit);
 static void GameManager_RenderSeriesPreview();
 static void GameManager_RenderOtherBuildLines();
@@ -943,7 +942,7 @@ void GameManager_GameLoop(int32_t game_state) {
         GameManager_MenuItems[16].label = _(5de7);
         GameManager_MenuItems[17].label = _(ea1c);
         GameManager_MenuItems[18].label = _(0d7d);
-        GameManager_MenuItems[19].label = _(c3b2);
+        GameManager_MenuItems[19].label = _(e2b1);
         GameManager_MenuItems[23].label = _(6af6);
     }
 
@@ -1785,9 +1784,6 @@ void GameManager_RenderScanRangeIndicators() {
         if (GameManager_HasRangeIndicators(&*GameManager_SelectedUnit)) {
             SmartPointer<UnitValues> unit_values(GameManager_SelectedUnit->GetBaseValues());
             UnitInfo* unit = &*GameManager_SelectedUnit;
-            if (unit->team == GameManager_PlayerTeam && unit->path != nullptr) {
-                unit->path->Draw(unit, window);
-            }
             /* the colors of the held circles of the same kind of unit */
             const GameManager_RangeColors colors = GameManager_GetRangeColors(unit->team == GameManager_PlayerTeam);
             if (GameManager_DisplayButtonRange) {
@@ -1847,8 +1843,6 @@ struct GameManager_OverlayBounds {
 
 static GameManager_OverlayBounds GameManager_RangeBounds;
 static GameManager_OverlayBounds GameManager_AutoAreaBounds;
-static GameManager_OverlayBounds GameManager_FollowBounds;
-static GameManager_OverlayBounds GameManager_RallyBounds;
 static GameManager_OverlayBounds GameManager_SeriesBounds;
 static GameManager_OverlayBounds GameManager_OtherBuildBounds;
 static GameManager_OverlayBounds GameManager_PathChainBounds;
@@ -2056,99 +2050,6 @@ static void GameManager_AddLineBounds(Rect* bounds, bool* is_valid, int32_t from
     }
 }
 
-/* the unit the selected follower follows, when its line is drawn */
-static const UnitInfo* GameManager_GetFollowLineTarget() {
-    if (GameManager_SelectedUnit == nullptr || GameManager_SelectedUnit->follow_target_id == Follow_NoTarget ||
-        !Follow_IsLineOn()) {
-        return nullptr;
-    }
-
-    return Follow_GetTarget(&*GameManager_SelectedUnit);
-}
-
-/* item 42: a thin line from the selected follower to the unit it follows, switched off with "follow_line". */
-void GameManager_RenderFollowIndicator() {
-    const UnitInfo* const target = GameManager_GetFollowLineTarget();
-
-    if (target == nullptr) {
-        return;
-    }
-
-    GameManager_RenderMapLine(GameManager_SelectedUnit->x, GameManager_SelectedUnit->y, target->x, target->y,
-                              GameManager_GetOverlayColor(OVERLAY_COLOR_FOLLOW_LINE));
-}
-
-/* the rally point of the selected factory, when its line is drawn */
-static std::optional<Point> GameManager_GetRallyLinePoint() {
-    if (GameManager_SelectedUnit == nullptr || !FactoryRally_IsLineOn() ||
-        GameManager_SelectedUnit->team != GameManager_PlayerTeam) {
-        return std::nullopt;
-    }
-
-    return FactoryRally_GetPoint(&*GameManager_SelectedUnit);
-}
-
-/* item 118: a thin line from the selected factory to its rally point, with a small square around the point; switched
- * off with "rally_line", the color is "color_rally_point"
- */
-void GameManager_RenderRallyIndicator() {
-    const auto rally = GameManager_GetRallyLinePoint();
-
-    if (!rally) {
-        return;
-    }
-
-    const int32_t center_x = rally->x * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2;
-    const int32_t center_y = rally->y * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2;
-    const uint8_t color = static_cast<uint8_t>(GameManager_GetOverlayColor(OVERLAY_COLOR_RALLY_POINT));
-    constexpr int32_t half = GFX_MAP_TILE_SIZE / 4;
-
-    GameManager_RenderMapLine(GameManager_SelectedUnit->x, GameManager_SelectedUnit->y, center_x, center_y, color);
-
-    GameManager_RenderMapLine(center_x - half, center_y - half, center_x + half, center_y - half, color);
-    GameManager_RenderMapLine(center_x + half, center_y - half, center_x + half, center_y + half, color);
-    GameManager_RenderMapLine(center_x + half, center_y + half, center_x - half, center_y + half, color);
-    GameManager_RenderMapLine(center_x - half, center_y + half, center_x - half, center_y - half, color);
-}
-
-/* item 176: chained movement waypoint path + small marker at each queued waypoint for the selected unit */
-void GameManager_RenderWaypoints() {
-    if (GameManager_SelectedUnit == nullptr || GameManager_SelectedUnit->team != GameManager_PlayerTeam) {
-        return;
-    }
-
-    const auto waypoints = Waypoints_Get(&*GameManager_SelectedUnit);
-
-    if (waypoints.empty()) {
-        return;
-    }
-
-    int32_t prev_x = GameManager_SelectedUnit->x;
-    int32_t prev_y = GameManager_SelectedUnit->y;
-
-    if (GameManager_SelectedUnit->GetOrder() == ORDER_MOVE) {
-        prev_x = GameManager_SelectedUnit->move_to_grid_x * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2;
-        prev_y = GameManager_SelectedUnit->move_to_grid_y * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2;
-    }
-
-    const uint8_t color = static_cast<uint8_t>(GameManager_GetOverlayColor(OVERLAY_COLOR_FOLLOW_LINE));
-    constexpr int32_t half = GFX_MAP_TILE_SIZE / 5;
-
-    for (const Point& wp : waypoints) {
-        const int32_t cx = wp.x * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2;
-        const int32_t cy = wp.y * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2;
-
-        GameManager_RenderMapLine(prev_x, prev_y, cx, cy, color);
-        GameManager_RenderMapLine(cx - half, cy - half, cx + half, cy - half, color);
-        GameManager_RenderMapLine(cx + half, cy - half, cx + half, cy + half, color);
-        GameManager_RenderMapLine(cx + half, cy + half, cx - half, cy + half, color);
-        GameManager_RenderMapLine(cx - half, cy + half, cx - half, cy - half, color);
-
-        prev_x = cx;
-        prev_y = cy;
-    }
-}
-
 /* the sites of the series a constructor is choosing are drawn, none otherwise */
 static bool GameManager_IsSeriesPreviewShown() {
     return GameManager_SelectedUnit != nullptr &&
@@ -2210,6 +2111,7 @@ static void GameManager_RenderPathChain() {
     }
 
     const UnitInfo* const unit = GameManager_SelectedUnit.Get();
+    const uint8_t color = static_cast<uint8_t>(GameManager_GetOverlayColor(OVERLAY_COLOR_BUILD_LINES));
 
     /* an engineer between jobs has no build list */
     const ResourceID unit_type = unit->GetBuildList().GetCount() > 0 ? unit->GetConstructedUnitType() : INVALID_ID;
@@ -2243,10 +2145,10 @@ static void GameManager_RenderPathChain() {
             const int32_t lrx = (square.x + 1) * GFX_MAP_TILE_SIZE - 2;
             const int32_t lry = (square.y + 1) * GFX_MAP_TILE_SIZE - 2;
 
-            GameManager_RenderMapLine(ulx, uly, lrx, uly, COLOR_GREEN);
-            GameManager_RenderMapLine(lrx, uly, lrx, lry, COLOR_GREEN);
-            GameManager_RenderMapLine(lrx, lry, ulx, lry, COLOR_GREEN);
-            GameManager_RenderMapLine(ulx, lry, ulx, uly, COLOR_GREEN);
+            GameManager_RenderMapLine(ulx, uly, lrx, uly, color);
+            GameManager_RenderMapLine(lrx, uly, lrx, lry, color);
+            GameManager_RenderMapLine(lrx, lry, ulx, lry, color);
+            GameManager_RenderMapLine(ulx, lry, ulx, uly, color);
 
             if (square == end) {
                 break;
@@ -2258,8 +2160,10 @@ static void GameManager_RenderPathChain() {
     }
 }
 
-/* item 241: the lines picked for a builder's series (two frames) and the line the mouse is on (one frame), in green */
+/* item 241: the lines picked for a builder's series (two frames) and the line the mouse is on (one frame) */
 static void GameManager_RenderSeriesCont() {
+    const uint8_t color = static_cast<uint8_t>(GameManager_GetOverlayColor(OVERLAY_COLOR_BUILD_LINES));
+
     for (const SeriesContFrame& frame : SeriesCont_GetFrames()) {
         for (int32_t inset = 2; inset <= (frame.is_picked ? 3 : 2); ++inset) {
             const int32_t ulx = frame.x * GFX_MAP_TILE_SIZE + inset;
@@ -2267,25 +2171,26 @@ static void GameManager_RenderSeriesCont() {
             const int32_t lrx = (frame.x + frame.size) * GFX_MAP_TILE_SIZE - inset;
             const int32_t lry = (frame.y + frame.size) * GFX_MAP_TILE_SIZE - inset;
 
-            GameManager_RenderMapLine(ulx, uly, lrx, uly, COLOR_GREEN);
-            GameManager_RenderMapLine(lrx, uly, lrx, lry, COLOR_GREEN);
-            GameManager_RenderMapLine(lrx, lry, ulx, lry, COLOR_GREEN);
-            GameManager_RenderMapLine(ulx, lry, ulx, uly, COLOR_GREEN);
+            GameManager_RenderMapLine(ulx, uly, lrx, uly, color);
+            GameManager_RenderMapLine(lrx, uly, lrx, lry, color);
+            GameManager_RenderMapLine(lrx, lry, ulx, lry, color);
+            GameManager_RenderMapLine(ulx, lry, ulx, uly, color);
         }
     }
 }
 
-/* item 150: a frame round every site of the series that the mouse picks, in green, or in red (the color of the no-go
- * cursor) when the series cannot be built: a site is blocked or the mouse is beside the line
+/* item 150: a frame round every site of the series that the mouse picks, in the color of the lines, or in red (the
+ * color of the no-go cursor) when the series cannot be built: a site is blocked or the mouse is beside the line
  */
 void GameManager_RenderSeriesPreview() {
     if (!GameManager_IsSeriesPreviewShown()) {
         return;
     }
 
-    const uint8_t color = GameManager_SeriesSitesFree ? COLOR_GREEN : COLOR_RED;
+    const uint8_t line_color = static_cast<uint8_t>(GameManager_GetOverlayColor(OVERLAY_COLOR_BUILD_LINES));
+    const uint8_t color = GameManager_SeriesSitesFree ? line_color : COLOR_RED;
 
-    /* item 205b: the lines of a chain picked so far are green */
+    /* item 205b: the lines of a chain picked so far have the color of the lines */
     for (const auto& site : GameManager_SeriesChainSites) {
         for (int32_t inset = 1; inset <= 2; ++inset) {
             const int32_t ulx = site.x * GFX_MAP_TILE_SIZE + inset;
@@ -2293,10 +2198,10 @@ void GameManager_RenderSeriesPreview() {
             const int32_t lrx = (site.x + 2) * GFX_MAP_TILE_SIZE - inset;
             const int32_t lry = (site.y + 2) * GFX_MAP_TILE_SIZE - inset;
 
-            GameManager_RenderMapLine(ulx, uly, lrx, uly, COLOR_GREEN);
-            GameManager_RenderMapLine(lrx, uly, lrx, lry, COLOR_GREEN);
-            GameManager_RenderMapLine(lrx, lry, ulx, lry, COLOR_GREEN);
-            GameManager_RenderMapLine(ulx, lry, ulx, uly, COLOR_GREEN);
+            GameManager_RenderMapLine(ulx, uly, lrx, uly, line_color);
+            GameManager_RenderMapLine(lrx, uly, lrx, lry, line_color);
+            GameManager_RenderMapLine(lrx, lry, ulx, lry, line_color);
+            GameManager_RenderMapLine(ulx, lry, ulx, uly, line_color);
         }
     }
 
@@ -2320,12 +2225,9 @@ struct GameManager_OtherBuildSite {
     int32_t x;
     int32_t y;
     int32_t size;
-    /* item 245: a site of the selected builder's own series, drawn in green */
-    bool is_selected{false};
+    uint8_t color;
 
-    [[nodiscard]] bool operator==(const GameManager_OtherBuildSite& other) const {
-        return x == other.x && y == other.y && size == other.size && is_selected == other.is_selected;
-    }
+    [[nodiscard]] bool operator==(const GameManager_OtherBuildSite& other) const = default;
 };
 
 static std::vector<GameManager_OtherBuildSite> GameManager_OtherBuildSites;
@@ -2345,85 +2247,106 @@ static bool GameManager_IsOtherBuildLinesShown() {
 /* The squares of the path of an engineer that builds along a line or round a square: its own square (it builds there
  * first) and the squares that its path still crosses.
  */
-static void GameManager_GetPathBuildSquares(const UnitInfo* unit, std::vector<GameManager_OtherBuildSite>* sites) {
-    const auto* const path = dynamic_cast<GroundPath*>(unit->path.Get());
+static void GameManager_GetPathBuildSquares(const UnitInfo* unit, uint8_t color,
+                                            std::vector<GameManager_OtherBuildSite>* sites) {
+    std::vector<Point> squares;
 
-    if (path == nullptr) {
+    if (dynamic_cast<const GroundPath*>(unit->path.Get()) == nullptr) {
         return;
     }
 
-    int32_t x = unit->grid_x;
-    int32_t y = unit->grid_y;
+    unit->path->GetCells(const_cast<UnitInfo*>(unit), squares);
 
-    sites->push_back({x, y, 1});
-
-    auto steps = const_cast<GroundPath*>(path)->GetSteps();
-
-    for (uint32_t i = path->GetStepIndex(); i < steps.GetCount(); ++i) {
-        x += steps[i]->x;
-        y += steps[i]->y;
-
-        sites->push_back({x, y, 1});
+    for (const Point& square : squares) {
+        sites->push_back({square.x, square.y, 1, color});
     }
 }
 
-/* item 245: the sites the selected builder of the player still has to build in its series (the squares of its Path or
- * Square line, the sites of a constructor's series, the buildings of a building set), while it is not choosing sites
- */
-static void GameManager_AddSelectedBuildSites() {
-    const UnitInfo* const unit = GameManager_SelectedUnit.Get();
+/* the squares of the lines an engineer builds after the one under way, without those that have the item already */
+static void GameManager_GetChainBuildSquares(const UnitInfo* unit, uint8_t color,
+                                             std::vector<GameManager_OtherBuildSite>* sites) {
+    /* an engineer between jobs has no build list */
+    const ResourceID unit_type = unit->GetBuildList().GetCount() > 0 ? unit->GetConstructedUnitType() : INVALID_ID;
+    const bool auto_rb = AutoRoadBridge_IsActive(unit);
 
-    if (unit == nullptr || unit->team != GameManager_PlayerTeam || unit->hits <= 0 ||
-        (unit->GetUnitType() != ENGINEER && unit->GetUnitType() != CONSTRCT) ||
-        unit->GetOrderState() == ORDER_STATE_SELECT_SITE) {
-        return;
+    for (const auto& [start, end] : PathChain_GetRemainingLines(unit)) {
+        if (start.x != end.x && start.y != end.y) {
+            continue;
+        }
+
+        const int32_t dx = (end.x > start.x) - (end.x < start.x);
+        const int32_t dy = (end.y > start.y) - (end.y < start.y);
+        const int32_t length = std::max(std::abs(end.x - start.x), std::abs(end.y - start.y));
+
+        for (int32_t i = 0; i <= length; ++i) {
+            const Point square(start.x + i * dx, start.y + i * dy);
+
+            if (!TerrainSkip_IsSkippable(unit->team, unit_type, auto_rb, square.x, square.y)) {
+                sites->push_back({square.x, square.y, 1, color});
+            }
+        }
     }
+}
 
-    const size_t first = GameManager_OtherBuildSites.size();
-
+/* the sites \p unit still has to build: the squares of its Path or Square line, the sites of a constructor's series and
+ * the buildings of a building set
+ */
+static void GameManager_GetRemainingBuildSites(const UnitInfo* unit, uint8_t color, bool with_sets,
+                                               std::vector<GameManager_OtherBuildSite>* sites) {
     if (unit->GetOrder() == ORDER_BUILD && unit->path != nullptr) {
-        GameManager_GetPathBuildSquares(unit, &GameManager_OtherBuildSites);
+        GameManager_GetPathBuildSquares(unit, color, sites);
     }
 
     if (unit->GetUnitType() == CONSTRCT) {
         for (const auto& site : ConstructorSeries_GetRemainingSites(unit)) {
-            GameManager_OtherBuildSites.push_back({site.x, site.y, 2});
+            sites->push_back({site.x, site.y, 2, color});
         }
     }
 
-    for (const auto& site : BuildingSets_GetRemainingSites(unit)) {
-        GameManager_OtherBuildSites.push_back({site.x, site.y, site.size});
-    }
-
-    for (size_t i = first; i < GameManager_OtherBuildSites.size(); ++i) {
-        GameManager_OtherBuildSites[i].is_selected = true;
+    if (with_sets) {
+        for (const auto& site : BuildingSets_GetRemainingSites(unit)) {
+            sites->push_back({site.x, site.y, site.size, color});
+        }
     }
 }
 
+static bool GameManager_IsBuilder(const UnitInfo* unit) {
+    return unit->GetUnitType() == ENGINEER || unit->GetUnitType() == CONSTRCT;
+}
+
+/* item 245: the selected builder's own sites are drawn while it is not choosing sites, those of the others while the
+ * player chooses sites (item 142, yellow) or while Paths is on
+ */
 static void GameManager_UpdateOtherBuildSites() {
+    const uint8_t color = static_cast<uint8_t>(GameManager_GetOverlayColor(OVERLAY_COLOR_BUILD_LINES));
+    const UnitInfo* const selected = GameManager_SelectedUnit.Get();
+    const bool is_picking = GameManager_IsOtherBuildLinesShown();
+
     GameManager_OtherBuildSites.clear();
 
-    GameManager_AddSelectedBuildSites();
+    if (selected != nullptr && selected->team == GameManager_PlayerTeam && selected->hits > 0 &&
+        GameManager_IsBuilder(selected) && selected->GetOrderState() != ORDER_STATE_SELECT_SITE) {
+        GameManager_GetRemainingBuildSites(selected, color, true, &GameManager_OtherBuildSites);
+    }
 
-    if (!GameManager_IsOtherBuildLinesShown()) {
+    if (!is_picking && !GameManager_DisplayButtonPaths) {
         return;
     }
 
     for (auto it = UnitsManager_MobileLandSeaUnits.Begin(), end = UnitsManager_MobileLandSeaUnits.End(); it != end;
          ++it) {
         const UnitInfo* const unit = it->Get();
+        const uint8_t site_color = is_picking ? static_cast<uint8_t>(COLOR_YELLOW) : color;
 
-        if (unit == GameManager_SelectedUnit.Get() || unit->team != GameManager_PlayerTeam || unit->hits <= 0) {
+        if (unit == selected || unit->team != GameManager_PlayerTeam || unit->hits <= 0) {
             continue;
         }
 
-        if (unit->GetOrder() == ORDER_BUILD && unit->path != nullptr) {
-            GameManager_GetPathBuildSquares(unit, &GameManager_OtherBuildSites);
+        GameManager_GetRemainingBuildSites(unit, site_color, GameManager_DisplayButtonPaths,
+                                           &GameManager_OtherBuildSites);
 
-        } else if (unit->GetUnitType() == CONSTRCT) {
-            for (const auto& site : ConstructorSeries_GetRemainingSites(unit)) {
-                GameManager_OtherBuildSites.push_back({site.x, site.y, 2});
-            }
+        if (GameManager_DisplayButtonPaths && unit->GetUnitType() == ENGINEER) {
+            GameManager_GetChainBuildSquares(unit, site_color, &GameManager_OtherBuildSites);
         }
     }
 }
@@ -2456,7 +2379,476 @@ void GameManager_RenderOtherBuildLines() {
         GameManager_RenderDashedFrame(site.x * GFX_MAP_TILE_SIZE + inset, site.y * GFX_MAP_TILE_SIZE + inset,
                                       (site.x + site.size) * GFX_MAP_TILE_SIZE - inset,
                                       (site.y + site.size) * GFX_MAP_TILE_SIZE - inset,
-                                      site.is_selected ? COLOR_GREEN : COLOR_YELLOW);
+                                      site.color);
+    }
+}
+
+/* The paths of the units, the lines of followers, the rally points, the waypoints, and the numbers at the ends of the
+ * lines of the builders: of the selected unit always, of all units of the player while Paths is on (Paths button and
+ * key). They are collected as simple marks before the map tiles are rendered, so that only the marks that change make
+ * their part of the map dirty.
+ */
+enum GameManager_PathItemKind : int32_t {
+    PATH_ITEM_LINE,
+    PATH_ITEM_DASHED_LINE,
+    /* a triangle of the original path display at x0, y0; value is its direction */
+    PATH_ITEM_TRIANGLE,
+    /* the shots left at x0, y0; value is how many */
+    PATH_ITEM_SHOTS,
+    /* a number in the upper right corner of the site x0, y0 to x1, y1 */
+    PATH_ITEM_NUMBER
+};
+
+struct GameManager_PathItem {
+    GameManager_PathItemKind kind;
+    /* map pixels */
+    int32_t x0;
+    int32_t y0;
+    int32_t x1;
+    int32_t y1;
+    uint8_t color;
+    int32_t value;
+
+    [[nodiscard]] auto operator<=>(const GameManager_PathItem& other) const = default;
+};
+
+static std::vector<GameManager_PathItem> GameManager_PathItems;
+
+static int32_t GameManager_GetSquareCenter(int32_t grid) { return grid * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2; }
+
+/* \p size in map pixels, but at least \p pixels on the screen at the zoom level of the map */
+static int32_t GameManager_GetMarkSize(int32_t size, int32_t pixels) {
+    return std::max<int32_t>(size, (pixels * Gfx_MapScalingFactor) / GFX_SCALE_DENOMINATOR);
+}
+
+static void GameManager_AddPathLine(int32_t x0, int32_t y0, int32_t x1, int32_t y1, uint8_t color,
+                                    GameManager_PathItemKind kind = PATH_ITEM_LINE) {
+    GameManager_PathItems.push_back({kind, x0, y0, x1, y1, color, 0});
+}
+
+static void GameManager_AddPathSquare(int32_t x, int32_t y, int32_t half, uint8_t color) {
+    GameManager_AddPathLine(x - half, y - half, x + half, y - half, color);
+    GameManager_AddPathLine(x + half, y - half, x + half, y + half, color);
+    GameManager_AddPathLine(x + half, y + half, x - half, y + half, color);
+    GameManager_AddPathLine(x - half, y + half, x - half, y - half, color);
+}
+
+/* The way of a unit in the style of the setting "path_style": blue, with a green triangle where the movement of a
+ * turn ends (not on the straight line, which does not go through these places).
+ */
+static void GameManager_AddUnitPath(UnitInfo* unit, bool is_selected) {
+    /* the way of a builder that is not selected is where it builds, which is drawn already */
+    if (unit->path == nullptr || (unit->GetOrder() == ORDER_BUILD && !is_selected) ||
+        !(GameManager_HasRangeIndicators(unit) ||
+          (GameManager_DisplayButtonPaths && unit->GetOrderState() == ORDER_STATE_IN_PROGRESS))) {
+        return;
+    }
+
+    const int32_t style = ResourceManager_GetSettings()->GetNumericValue("path_style");
+    std::vector<PathMark> marks;
+
+    unit->path->GetMarks(unit, marks);
+
+    if (is_selected && style != PATH_STYLE_STRAIGHT) {
+        for (const PathMark& mark : marks) {
+            if (mark.shots > 0 && GameManager_DisplayButtonStatus) {
+                GameManager_PathItems.push_back({PATH_ITEM_SHOTS, mark.x, mark.y, mark.x, mark.y, 0, mark.shots});
+            }
+        }
+    }
+
+    if (style != PATH_STYLE_STRAIGHT && style != PATH_STYLE_LINES) {
+        for (const PathMark& mark : marks) {
+            GameManager_PathItems.push_back({PATH_ITEM_TRIANGLE, mark.x, mark.y, mark.x, mark.y,
+                                             static_cast<uint8_t>(mark.is_turn_end ? COLOR_GREEN : COLOR_BLUE),
+                                             mark.angle});
+        }
+
+        return;
+    }
+
+    std::vector<Point> cells;
+
+    unit->path->GetCells(unit, cells);
+
+    const PathPixel start{GameManager_GetSquareCenter(unit->grid_x), GameManager_GetSquareCenter(unit->grid_y)};
+    const PathPixel end = cells.empty() ? start
+                                        : PathPixel{GameManager_GetSquareCenter(cells.back().x),
+                                                    GameManager_GetSquareCenter(cells.back().y)};
+    const int32_t arrow_size = GameManager_GetMarkSize(GFX_MAP_TILE_SIZE / 3, 7);
+
+    for (const PathLeg& leg : PathLines_GetLegs(marks, start, end, style)) {
+        GameManager_AddPathLine(leg.from_x, leg.from_y, leg.to_x, leg.to_y, COLOR_BLUE);
+
+        if (leg.has_arrow) {
+            const PathArrow arrow = PathLines_GetArrow(leg, arrow_size);
+
+            GameManager_AddPathLine(arrow.left.x, arrow.left.y, leg.to_x, leg.to_y, COLOR_BLUE);
+            GameManager_AddPathLine(arrow.right.x, arrow.right.y, leg.to_x, leg.to_y, COLOR_BLUE);
+        }
+    }
+
+    /* the unit stands on the first place, the arrow is on the last one */
+    for (size_t i = 1; style == PATH_STYLE_LINES && i + 1 < marks.size(); ++i) {
+        if (marks[i].is_turn_end) {
+            GameManager_PathItems.push_back(
+                {PATH_ITEM_TRIANGLE, marks[i].x, marks[i].y, marks[i].x, marks[i].y, COLOR_GREEN, marks[i].angle});
+        }
+    }
+}
+
+/* item 42: a thin line from a follower to the unit it follows, switched off with "follow_line" */
+static void GameManager_AddFollowLine(const UnitInfo* unit) {
+    if (unit->follow_target_id == Follow_NoTarget || !Follow_IsLineOn()) {
+        return;
+    }
+
+    if (const UnitInfo* const target = Follow_GetTarget(unit)) {
+        GameManager_AddPathLine(unit->x, unit->y, target->x, target->y,
+                                static_cast<uint8_t>(GameManager_GetOverlayColor(OVERLAY_COLOR_FOLLOW_LINE)),
+                                PATH_ITEM_DASHED_LINE);
+    }
+}
+
+/* item 118: a thin line from a factory to its rally point, with a flag in a small square on the point; switched off
+ * with "rally_line", the color is "color_rally_point"
+ */
+static void GameManager_AddRallyLine(const UnitInfo* unit) {
+    if (unit->team != GameManager_PlayerTeam || !FactoryRally_IsLineOn()) {
+        return;
+    }
+
+    const auto rally = FactoryRally_GetPoint(unit);
+
+    if (!rally) {
+        return;
+    }
+
+    const int32_t x = GameManager_GetSquareCenter(rally->x);
+    const int32_t y = GameManager_GetSquareCenter(rally->y);
+    const uint8_t color = static_cast<uint8_t>(GameManager_GetOverlayColor(OVERLAY_COLOR_RALLY_POINT));
+    const int32_t half = GameManager_GetMarkSize(GFX_MAP_TILE_SIZE / 4, 4);
+
+    GameManager_AddPathLine(unit->x, unit->y, x, y, color);
+    GameManager_AddPathSquare(x, y, half, color);
+
+    /* the flag, where the square has room for it */
+    if ((half * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor >= 5) {
+        const int32_t pole = x - half / 3;
+        const int32_t top = y - (half * 2) / 3;
+
+        GameManager_AddPathLine(pole, top, pole, y + (half * 2) / 3, color);
+        GameManager_AddPathLine(pole, top, x + half / 2, y - half / 3, color);
+        GameManager_AddPathLine(x + half / 2, y - half / 3, pole, y, color);
+    }
+}
+
+/* item 176: the chain of movement waypoints with a small square on each */
+static void GameManager_AddWaypoints(const UnitInfo* unit) {
+    if (unit->team != GameManager_PlayerTeam) {
+        return;
+    }
+
+    const auto waypoints = Waypoints_Get(unit);
+    const uint8_t color = static_cast<uint8_t>(GameManager_GetOverlayColor(OVERLAY_COLOR_FOLLOW_LINE));
+    const int32_t half = GameManager_GetMarkSize(GFX_MAP_TILE_SIZE / 5, 3);
+    int32_t last_x = unit->x;
+    int32_t last_y = unit->y;
+
+    if (unit->GetOrder() == ORDER_MOVE) {
+        last_x = GameManager_GetSquareCenter(unit->move_to_grid_x);
+        last_y = GameManager_GetSquareCenter(unit->move_to_grid_y);
+    }
+
+    for (const Point& waypoint : waypoints) {
+        const int32_t x = GameManager_GetSquareCenter(waypoint.x);
+        const int32_t y = GameManager_GetSquareCenter(waypoint.y);
+
+        GameManager_AddPathLine(last_x, last_y, x, y, color);
+        GameManager_AddPathSquare(x, y, half, color);
+
+        last_x = x;
+        last_y = y;
+    }
+}
+
+/* the work area of an auto unit that is not selected, see GameManager_RenderAutoAreaIndicator() for the selected one */
+static void GameManager_AddWorkArea(const UnitInfo* unit) {
+    if (!unit->area_set || !AutoUnits_IsAuto(unit) ||
+        !ResourceManager_GetSettings()->GetNumericValue("auto_area_draw")) {
+        return;
+    }
+
+    const uint8_t color = static_cast<uint8_t>(GameManager_GetOverlayColor(OVERLAY_COLOR_AUTO_AREA));
+    const int32_t left = unit->area_x0 * GFX_MAP_TILE_SIZE;
+    const int32_t top = unit->area_y0 * GFX_MAP_TILE_SIZE;
+    const int32_t right = (unit->area_x1 + 1) * GFX_MAP_TILE_SIZE;
+    const int32_t bottom = (unit->area_y1 + 1) * GFX_MAP_TILE_SIZE;
+
+    GameManager_AddPathLine(left, top, right, top, color);
+    GameManager_AddPathLine(right, top, right, bottom, color);
+    GameManager_AddPathLine(right, bottom, left, bottom, color);
+    GameManager_AddPathLine(left, bottom, left, top, color);
+}
+
+/* The numbers 1, 2, 3 at the ends of the lines of a builder, in the order they are built, in the color of the lines
+ * (setting "build_line_numbers"). While the player picks lines every line has its number, else a single line has none.
+ */
+static void GameManager_AddLineNumbers(UnitInfo* unit, bool is_selected) {
+    if (unit->team != GameManager_PlayerTeam || !GameManager_IsBuilder(unit) ||
+        !ResourceManager_GetSettings()->GetNumericValue("build_line_numbers")) {
+        return;
+    }
+
+    struct LineEnd {
+        Point site;
+        uint8_t color;
+    };
+
+    const uint8_t color = static_cast<uint8_t>(GameManager_GetOverlayColor(OVERLAY_COLOR_BUILD_LINES));
+    const int32_t size = unit->GetUnitType() == ENGINEER ? 1 : 2;
+    std::vector<LineEnd> ends;
+    bool is_picking = is_selected && unit->GetOrderState() == ORDER_STATE_SELECT_SITE;
+
+    const auto add_sites = [&ends](const std::vector<SeriesSite>& sites, uint8_t sites_color) {
+        std::vector<Point> points;
+
+        for (const SeriesSite& site : sites) {
+            points.emplace_back(site.x, site.y);
+        }
+
+        for (const Point& end : PathLines_GetLineEnds(points)) {
+            ends.push_back({end, sites_color});
+        }
+    };
+
+    if (unit->GetUnitType() == ENGINEER) {
+        if (is_selected && is_picking) {
+            for (const auto& line : GameManager_GetPathChainLines()) {
+                ends.push_back({line.second, color});
+            }
+
+        } else {
+            if (unit->GetOrder() == ORDER_BUILD && dynamic_cast<const GroundPath*>(unit->path.Get()) != nullptr) {
+                std::vector<Point> squares;
+
+                unit->path->GetCells(unit, squares);
+                ends.push_back({squares.back(), color});
+            }
+
+            for (const auto& line : PathChain_GetRemainingLines(unit)) {
+                ends.push_back({line.second, color});
+            }
+        }
+
+    } else if (is_picking) {
+        if (GameManager_IsSeriesPreviewShown()) {
+            size_t position = 0;
+
+            for (const size_t count : GameManager_SeriesChainCounts) {
+                position += count;
+
+                if (position > 0 && position <= GameManager_SeriesChainSites.size()) {
+                    const SeriesSite& site = GameManager_SeriesChainSites[position - 1];
+
+                    ends.push_back({Point(site.x, site.y), color});
+                }
+            }
+
+            add_sites(GameManager_SeriesSites, GameManager_SeriesSitesFree ? color : static_cast<uint8_t>(COLOR_RED));
+        }
+
+    } else {
+        add_sites(ConstructorSeries_GetRemainingSites(unit), color);
+    }
+
+    /* item 241: the lines picked with Cont go on after them */
+    if (is_selected) {
+        const std::vector<SeriesContFrame> frames = SeriesCont_GetFrames();
+
+        for (size_t i = 0; i < frames.size(); ++i) {
+            if (i + 1 == frames.size() || frames[i].line != frames[i + 1].line) {
+                ends.push_back({Point(frames[i].x, frames[i].y), color});
+            }
+        }
+
+        is_picking = is_picking || !frames.empty();
+    }
+
+    if (!is_picking && ends.size() < 2) {
+        return;
+    }
+
+    for (size_t i = 0; i < ends.size(); ++i) {
+        const int32_t left = ends[i].site.x * GFX_MAP_TILE_SIZE;
+        const int32_t top = ends[i].site.y * GFX_MAP_TILE_SIZE;
+
+        GameManager_PathItems.push_back({PATH_ITEM_NUMBER, left, top, left + size * GFX_MAP_TILE_SIZE,
+                                         top + size * GFX_MAP_TILE_SIZE, ends[i].color, static_cast<int32_t>(i + 1)});
+    }
+}
+
+/* the bounds of a mark on the map */
+static Rect GameManager_GetPathItemBounds(const GameManager_PathItem& item) {
+    const int32_t border = item.kind == PATH_ITEM_TRIANGLE || item.kind == PATH_ITEM_SHOTS
+                               ? GFX_MAP_TILE_SIZE / 2
+                               : GameManager_GetMarkSize(1, 2);
+    Rect bounds;
+
+    rect_init(&bounds, std::min(item.x0, item.x1) - border, std::min(item.y0, item.y1) - border,
+              std::max(item.x0, item.x1) + border, std::max(item.y0, item.y1) + border);
+
+    return bounds;
+}
+
+/* The marks that are drawn with this frame. Those of the units that are not selected are looked up ten times a second:
+ * the way of a unit asks for the cost of every square of it.
+ */
+static void GameManager_UpdatePathLines() {
+    static std::vector<GameManager_PathItem> last_items;
+    static std::vector<GameManager_PathItem> unit_items;
+    static uint64_t unit_items_time = 0;
+    static uint16_t unit_items_team = PLAYER_TEAM_MAX;
+    static const UnitInfo* unit_items_selected = nullptr;
+    UnitInfo* const selected = GameManager_SelectedUnit.Get();
+
+    if (!GameManager_DisplayButtonPaths) {
+        unit_items.clear();
+        unit_items_team = PLAYER_TEAM_MAX;
+
+    } else if (const uint64_t now = SDL_GetTicks(); unit_items_team != GameManager_PlayerTeam ||
+                                                    unit_items_selected != selected || now - unit_items_time >= 100) {
+        GameManager_PathItems.clear();
+
+        for (auto* const units :
+             {&UnitsManager_MobileLandSeaUnits, &UnitsManager_MobileAirUnits, &UnitsManager_StationaryUnits}) {
+            for (auto it = units->Begin(), end = units->End(); it != end; ++it) {
+                UnitInfo* const unit = it->Get();
+
+                if (unit == selected || unit->team != GameManager_PlayerTeam || unit->hits <= 0) {
+                    continue;
+                }
+
+                if (unit->flags & STATIONARY) {
+                    GameManager_AddRallyLine(unit);
+
+                } else if (unit->GetOrder() != ORDER_IDLE) {
+                    GameManager_AddUnitPath(unit, false);
+                    GameManager_AddFollowLine(unit);
+                    GameManager_AddWaypoints(unit);
+                    GameManager_AddWorkArea(unit);
+                    GameManager_AddLineNumbers(unit, false);
+                }
+            }
+        }
+
+        unit_items = GameManager_PathItems;
+        unit_items_time = now;
+        unit_items_team = GameManager_PlayerTeam;
+        unit_items_selected = selected;
+    }
+
+    GameManager_PathItems = unit_items;
+
+    if (selected != nullptr) {
+        if (selected->team == GameManager_PlayerTeam) {
+            GameManager_AddUnitPath(selected, true);
+        }
+
+        GameManager_AddFollowLine(selected);
+        GameManager_AddRallyLine(selected);
+        GameManager_AddWaypoints(selected);
+        GameManager_AddLineNumbers(selected, true);
+    }
+
+    std::sort(GameManager_PathItems.begin(), GameManager_PathItems.end());
+
+    if (GameManager_PathItems == last_items) {
+        return;
+    }
+
+    std::vector<GameManager_PathItem> changed;
+
+    std::set_symmetric_difference(GameManager_PathItems.begin(), GameManager_PathItems.end(), last_items.begin(),
+                                  last_items.end(), std::back_inserter(changed));
+
+    /* many small zones cost more than the whole that holds them */
+    constexpr size_t max_zones = 64;
+    Rect all = changed.empty() ? Rect{0, 0, 0, 0} : GameManager_GetPathItemBounds(changed[0]);
+
+    for (const GameManager_PathItem& item : changed) {
+        Rect bounds = GameManager_GetPathItemBounds(item);
+
+        if (changed.size() <= max_zones) {
+            GameManager_AddDrawBounds(&bounds);
+
+        } else {
+            all.ulx = std::min(all.ulx, bounds.ulx);
+            all.uly = std::min(all.uly, bounds.uly);
+            all.lrx = std::max(all.lrx, bounds.lrx);
+            all.lry = std::max(all.lry, bounds.lry);
+        }
+    }
+
+    if (changed.size() > max_zones) {
+        GameManager_AddDrawBounds(&all);
+    }
+
+    last_items = GameManager_PathItems;
+}
+
+/* a line of dashes that are as long on the screen at every zoom level */
+static void GameManager_RenderDashedLine(const GameManager_PathItem& item) {
+    const double length = std::hypot(item.x1 - item.x0, item.y1 - item.y0);
+    const double dash = GameManager_GetMarkSize(1, 5);
+
+    for (double offset = 0; offset < length; offset += 2 * dash) {
+        const double end = std::min(offset + dash, length);
+
+        GameManager_RenderMapLine(item.x0 + static_cast<int32_t>((item.x1 - item.x0) * offset / length),
+                                  item.y0 + static_cast<int32_t>((item.y1 - item.y0) * offset / length),
+                                  item.x0 + static_cast<int32_t>((item.x1 - item.x0) * end / length),
+                                  item.y0 + static_cast<int32_t>((item.y1 - item.y0) * end / length), item.color);
+    }
+}
+
+void GameManager_RenderPathLines() {
+    WindowInfo* const window = WindowManager_GetWindow(WINDOW_MAIN_MAP);
+
+    for (const GameManager_PathItem& item : GameManager_PathItems) {
+        const int32_t x = (item.x0 * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor - Gfx_MapWindowUlx;
+        const int32_t y = (item.y0 * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor - Gfx_MapWindowUly;
+        const bool is_on_map =
+            item.x0 < GameManager_MapWindowDrawBounds.lrx && item.x0 > GameManager_MapWindowDrawBounds.ulx &&
+            item.y0 < GameManager_MapWindowDrawBounds.lry && item.y0 > GameManager_MapWindowDrawBounds.uly;
+
+        switch (item.kind) {
+            case PATH_ITEM_LINE:
+                GameManager_RenderMapLine(item.x0, item.y0, item.x1, item.y1, item.color);
+                break;
+
+            case PATH_ITEM_DASHED_LINE:
+                GameManager_RenderDashedLine(item);
+                break;
+
+            case PATH_ITEM_TRIANGLE:
+                if (is_on_map) {
+                    Paths_DrawMarker(window, item.value, x, y, item.color);
+                }
+                break;
+
+            case PATH_ITEM_SHOTS:
+                if (is_on_map) {
+                    Paths_DrawShots(window, x, y, item.value);
+                }
+                break;
+
+            case PATH_ITEM_NUMBER:
+                DrawMap_RenderLineNumber(
+                    window, item.value,
+                    (item.x1 * GFX_SCALE_DENOMINATOR) / Gfx_MapScalingFactor - Gfx_MapWindowUlx, y, item.color);
+                break;
+        }
     }
 }
 
@@ -2781,30 +3173,6 @@ static void GameManager_UpdateOverlayZones() {
 
     is_valid = false;
 
-    if (const UnitInfo* const target = GameManager_GetFollowLineTarget()) {
-        GameManager_AddLineBounds(&bounds, &is_valid, GameManager_SelectedUnit->x, GameManager_SelectedUnit->y,
-                                  target->x, target->y);
-    }
-
-    GameManager_UpdateOverlayBounds(&GameManager_FollowBounds, is_valid, bounds);
-
-    is_valid = false;
-
-    if (const auto rally = GameManager_GetRallyLinePoint()) {
-        const int32_t center_x = rally->x * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2;
-        const int32_t center_y = rally->y * GFX_MAP_TILE_SIZE + GFX_MAP_TILE_SIZE / 2;
-
-        GameManager_AddLineBounds(&bounds, &is_valid, GameManager_SelectedUnit->x, GameManager_SelectedUnit->y,
-                                  center_x, center_y);
-        GameManager_AddLineBounds(&bounds, &is_valid, center_x - GFX_MAP_TILE_SIZE / 4,
-                                  center_y - GFX_MAP_TILE_SIZE / 4, center_x + GFX_MAP_TILE_SIZE / 4,
-                                  center_y + GFX_MAP_TILE_SIZE / 4);
-    }
-
-    GameManager_UpdateOverlayBounds(&GameManager_RallyBounds, is_valid, bounds);
-
-    is_valid = false;
-
     if (GameManager_IsSeriesPreviewShown()) {
         for (const auto& site : GameManager_SeriesSites) {
             GameManager_AddLineBounds(&bounds, &is_valid, site.x * GFX_MAP_TILE_SIZE, site.y * GFX_MAP_TILE_SIZE,
@@ -2835,6 +3203,8 @@ static void GameManager_UpdateOverlayZones() {
 
         GameManager_UpdateOverlayBounds(&GameManager_OtherBuildBounds, is_valid, bounds);
     }
+
+    GameManager_UpdatePathLines();
 
     /* the lines of a chain, the same way: they go at once when the engineer is stopped */
     {
@@ -3380,13 +3750,11 @@ void GameManager_RenderMap() {
             GameManager_RenderSiteZones();
 
             GameManager_RenderAutoAreaIndicator();
-            GameManager_RenderFollowIndicator();
-            GameManager_RenderRallyIndicator();
-            GameManager_RenderWaypoints();
             GameManager_RenderSeriesPreview();
             GameManager_RenderPathChain();
             GameManager_RenderSeriesCont();
             GameManager_RenderOtherBuildLines();
+            GameManager_RenderPathLines();
             GameManager_RenderAttackHistory();
 
 #if !defined(NDEBUG)
@@ -4202,7 +4570,7 @@ void GameManager_GameSetup(int32_t game_state) {
                 team_info->display_button_grid = (remembered.buttons & DISPLAY_MEMORY_GRID) != 0;
                 team_info->display_button_colors = (remembered.buttons & DISPLAY_MEMORY_COLORS) != 0;
                 team_info->display_button_range = (remembered.buttons & DISPLAY_MEMORY_RANGE) != 0;
-                team_info->display_button_names = (remembered.buttons & DISPLAY_MEMORY_NAMES) != 0;
+                team_info->display_button_paths = (remembered.buttons & DISPLAY_MEMORY_PATHS) != 0;
                 team_info->display_button_minimap_2x = (remembered.buttons & DISPLAY_MEMORY_MINIMAP_2X) != 0;
                 team_info->display_button_minimap_tnt = (remembered.buttons & DISPLAY_MEMORY_MINIMAP_TNT) != 0;
             }
@@ -5654,7 +6022,7 @@ void GameManager_InitUnitsAndGameState() {
     GameManager_DisplayButtonColors = false;
     GameManager_DisplayButtonHits = false;
     GameManager_DisplayButtonAmmo = false;
-    GameManager_DisplayButtonNames = false;
+    GameManager_DisplayButtonPaths = false;
     GameManager_DisplayButtonMinimap2x = false;
     GameManager_DisplayButtonMinimapTnt = false;
 
@@ -6418,7 +6786,7 @@ void GameManager_ApplyDisplayButtons(int32_t buttons) {
     GameManager_MenuClickColorsButton((buttons & DISPLAY_MEMORY_COLORS) != 0);
     GameManager_MenuClickHitsButton((buttons & DISPLAY_MEMORY_HITS) != 0);
     GameManager_MenuClickAmmoButton((buttons & DISPLAY_MEMORY_AMMO) != 0);
-    GameManager_MenuClickNamesButton((buttons & DISPLAY_MEMORY_NAMES) != 0);
+    GameManager_MenuClickPathsButton((buttons & DISPLAY_MEMORY_PATHS) != 0);
     GameManager_MenuClickRangeButton((buttons & DISPLAY_MEMORY_RANGE) != 0);
     GameManager_MenuClickScanButton((buttons & DISPLAY_MEMORY_SCAN) != 0);
     GameManager_MenuClickGridButton((buttons & DISPLAY_MEMORY_GRID) != 0);
@@ -6438,7 +6806,7 @@ DisplayMemoryState GameManager_GetDisplayState() {
                     (GameManager_DisplayButtonGrid ? DISPLAY_MEMORY_GRID : 0) |
                     (GameManager_DisplayButtonColors ? DISPLAY_MEMORY_COLORS : 0) |
                     (GameManager_DisplayButtonRange ? DISPLAY_MEMORY_RANGE : 0) |
-                    (GameManager_DisplayButtonNames ? DISPLAY_MEMORY_NAMES : 0) |
+                    (GameManager_DisplayButtonPaths ? DISPLAY_MEMORY_PATHS : 0) |
                     (GameManager_DisplayButtonMinimap2x ? DISPLAY_MEMORY_MINIMAP_2X : 0) |
                     (GameManager_DisplayButtonMinimapTnt ? DISPLAY_MEMORY_MINIMAP_TNT : 0) |
                     (GameManager_DisplayButtonLock ? DISPLAY_MEMORY_LOCK : 0);
@@ -6530,7 +6898,7 @@ void GameManager_UpdatePanelButtons(uint16_t team) {
     GameManager_MenuClickColorsButton(team_info->display_button_colors);
     GameManager_MenuClickHitsButton(team_info->display_button_hits);
     GameManager_MenuClickAmmoButton(team_info->display_button_ammo);
-    GameManager_MenuClickNamesButton(team_info->display_button_names);
+    GameManager_MenuClickPathsButton(team_info->display_button_paths);
     GameManager_MenuClickRangeButton(team_info->display_button_range);
     GameManager_MenuClickScanButton(team_info->display_button_scan);
     GameManager_MenuClickGridButton(team_info->display_button_grid);
@@ -6600,10 +6968,10 @@ void GameManager_MenuClickHitsButton(bool rest_state) {
     GameManager_UpdateDrawBounds();
 }
 
-void GameManager_MenuClickNamesButton(bool rest_state) {
-    GameManager_DisplayButtonNames = rest_state;
-    GameManager_MenuItems[MENU_GUI_ITEM_NAMES_BUTTON].disabled = rest_state;
-    GameManager_MenuItems[MENU_GUI_ITEM_NAMES_BUTTON].button->SetRestState(rest_state);
+void GameManager_MenuClickPathsButton(bool rest_state) {
+    GameManager_DisplayButtonPaths = rest_state;
+    GameManager_MenuItems[MENU_GUI_ITEM_PATHS_BUTTON].disabled = rest_state;
+    GameManager_MenuItems[MENU_GUI_ITEM_PATHS_BUTTON].button->SetRestState(rest_state);
     GameManager_UpdateDrawBounds();
 }
 
@@ -9243,7 +9611,7 @@ void GameManager_GuiSwitchTeam(uint16_t team) {
     team_info->display_button_status = GameManager_DisplayButtonStatus;
     team_info->display_button_colors = GameManager_DisplayButtonColors;
     team_info->display_button_hits = GameManager_DisplayButtonHits;
-    team_info->display_button_names = GameManager_DisplayButtonNames;
+    team_info->display_button_paths = GameManager_DisplayButtonPaths;
     team_info->display_button_ammo = GameManager_DisplayButtonAmmo;
     team_info->display_button_minimap_2x = GameManager_DisplayButtonMinimap2x;
     team_info->display_button_minimap_tnt = GameManager_DisplayButtonMinimapTnt;
@@ -9476,6 +9844,30 @@ void GameManager_ProcessKey() {
 
         was_watch_key_active = is_watch_key_active;
         was_fast_key_active = is_fast_key_active;
+    }
+
+    /* the Paths key switches as the Paths button does; when it is held longer the paths are shown (or hidden) only
+     * while it is held
+     */
+    {
+        static bool was_paths_key_active = false;
+        static uint64_t paths_key_time = 0;
+        constexpr uint64_t held_time = 500;
+        const bool is_allowed = GameManager_GameState != GAME_STATE_7_SITE_SELECT && !Autoplay_IsOn() &&
+                                GameManager_DisplayControlsInitialized && !GameManager_TextEditUnitName;
+        const bool is_paths_key_active = is_allowed && Hotkeys_IsActive(HOTKEY_PATHS_TOGGLE);
+
+        if (is_paths_key_active && !was_paths_key_active) {
+            paths_key_time = SDL_GetTicks();
+            ResourceManager_GetSoundManager().PlaySfx(INAME0);
+            GameManager_MenuClickPathsButton(!GameManager_DisplayButtonPaths);
+
+        } else if (is_allowed && !is_paths_key_active && was_paths_key_active &&
+                   SDL_GetTicks() - paths_key_time >= held_time) {
+            GameManager_MenuClickPathsButton(!GameManager_DisplayButtonPaths);
+        }
+
+        was_paths_key_active = is_paths_key_active;
     }
 
     /* item 191: custom building set recording hotkey and selection observer */
@@ -10022,7 +10414,7 @@ void GameManager_ProcessKey() {
 
         case 1034: {
             ResourceManager_GetSoundManager().PlaySfx(INAME0);
-            GameManager_MenuClickNamesButton(!GameManager_DisplayButtonNames);
+            GameManager_MenuClickPathsButton(!GameManager_DisplayButtonPaths);
         } break;
 
         case 1036: {

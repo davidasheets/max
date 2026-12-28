@@ -51,12 +51,12 @@ TEST(DisplayMemory, PendingIsTakenOnce) {
     DisplayMemory_ClearPending();
     EXPECT_FALSE(DisplayMemory_TakePending().has_value());
 
-    DisplayMemory_SetPending({DISPLAY_MEMORY_NAMES, 8});
+    DisplayMemory_SetPending({DISPLAY_MEMORY_PATHS, 8});
 
     const auto first = DisplayMemory_TakePending();
 
     ASSERT_TRUE(first.has_value());
-    EXPECT_EQ(first->buttons, DISPLAY_MEMORY_NAMES);
+    EXPECT_EQ(first->buttons, DISPLAY_MEMORY_PATHS);
     EXPECT_EQ(first->zoom, 8);
     EXPECT_FALSE(DisplayMemory_TakePending().has_value());
 

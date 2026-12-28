@@ -349,13 +349,19 @@ std::vector<SeriesContFrame> SeriesCont_GetFrames() {
         return frames;
     }
 
+    int32_t line = 0;
+
     if (unit->GetUnitType() == ENGINEER) {
         std::optional<Point> origin = PathChain_GetLastEnd(unit);
 
-        for (const Point& end : SeriesCont_State->ends) {
+        line = static_cast<int32_t>(SeriesCont_State->ends.size());
+
+        for (size_t i = 0; i < SeriesCont_State->ends.size(); ++i) {
+            const Point& end = SeriesCont_State->ends[i];
+
             if (origin) {
                 for (const Point& square : SeriesCont_GetLineSquares(*origin, end)) {
-                    frames.push_back({square.x, square.y, 1, true});
+                    frames.push_back({square.x, square.y, 1, true, static_cast<int32_t>(i)});
                 }
             }
 
@@ -363,12 +369,28 @@ std::vector<SeriesContFrame> SeriesCont_GetFrames() {
         }
 
     } else {
-        for (const SeriesSite& site : SeriesCont_State->sites) {
-            frames.push_back({site.x, site.y, 2, true});
+        size_t line_end = SeriesCont_State->counts.empty() ? SIZE_MAX : SeriesCont_State->counts[0];
+
+        for (size_t i = 0; i < SeriesCont_State->sites.size(); ++i) {
+            const SeriesSite& site = SeriesCont_State->sites[i];
+
+            if (i == line_end) {
+                ++line;
+                line_end += static_cast<size_t>(line) < SeriesCont_State->counts.size()
+                                ? SeriesCont_State->counts[line]
+                                : SeriesCont_State->sites.size();
+            }
+
+            frames.push_back({site.x, site.y, 2, true, line});
         }
+
+        line += SeriesCont_State->sites.empty() ? 0 : 1;
     }
 
-    frames.insert(frames.end(), SeriesCont_State->hover.begin(), SeriesCont_State->hover.end());
+    for (SeriesContFrame frame : SeriesCont_State->hover) {
+        frame.line = line;
+        frames.push_back(frame);
+    }
 
     return frames;
 }

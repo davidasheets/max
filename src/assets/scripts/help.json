@@ -4413,12 +4413,12 @@
 					"ly": 343
 				},
 				"text": {
-					"en-US": "Toggling this button displays the name of every unit on the game map.",
-					"fr-FR": "En activant ce bouton, on affiche le nom de chaque unité sur la carte du jeu.",
-					"de-DE": "Das Ein- und Ausschalten dieses Buttons zeigt den Namen jeder Einheit auf der Karte des Spiels.",
-					"it-IT": "Commutando su questo bottone si visualizza il nome di ogni unità sulla mappa del gioco.",
-					"es-ES": "Este botón activa y desactiva la presentación del nombre de todas las unidades del mapa del juego.",
-					"ru-RU": "Эта кнопка показывает название каждого модуля на карте.",
+					"en-US": "Shows what your units and builders are going to do: the ways of moving units with their waypoints, whom they follow, the rally points of factories, the lines builders still have to build and the work areas of units on auto.",
+					"fr-FR": "Montre ce que vos unités et bâtisseurs vont faire : le trajet des unités en marche avec leurs étapes, qui elles suivent, les points de ralliement des usines, les lignes encore à construire et les zones de travail des unités en auto.",
+					"de-DE": "Zeigt, was Ihre Einheiten und Bauarbeiter vorhaben: die Wege fahrender Einheiten mit ihren Wegpunkten, wem sie folgen, die Sammelpunkte der Fabriken, die noch zu bauenden Linien und die Arbeitsgebiete der Einheiten auf Auto.",
+					"it-IT": "Mostra che cosa faranno le tue unità e i costruttori: i percorsi delle unità in moto con le tappe, chi seguono, i punti di raduno delle fabbriche, le linee ancora da costruire e le aree di lavoro delle unità in auto.",
+					"es-ES": "Muestra lo que harán tus unidades y constructores: las rutas de las unidades en marcha con sus puntos de paso, a quién siguen, los puntos de reunión de las fábricas, las líneas por construir y las zonas de trabajo de las unidades en auto.",
+					"ru-RU": "Показывает, что будут делать ваши юниты и строители: пути движущихся юнитов с промежуточными точками, за кем они следуют, точки сбора заводов, линии, которые ещё предстоит построить, и рабочие зоны юнитов на авто.",
 					"hu-HU": "A gomb bekapcsolásával a térképen megjelenik minden egység neve."
 				}
 			},

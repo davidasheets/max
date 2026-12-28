@@ -290,6 +290,34 @@ TEST_F(BuilderOrdersTest, TheEndOfTheTurnEndsThePicking) {
     }
 }
 
+/* the numbers at the ends of the lines go by it */
+TEST_F(BuilderOrdersTest, ThePickedSquaresKnowTheirLine) {
+    engineer->team = PLAYER_TEAM_GREEN;
+    PathChain_Begin(engineer.Get(), ROAD, 1, Point(12, 10), {Point(14, 10)});
+
+    GameManager_SelectedUnit = engineer;
+    SeriesCont_PopupClick(engineer.Get());
+    SeriesCont_PickClick(engineer.Get(), 14, 15, true);
+    SeriesCont_PickClick(engineer.Get(), 20, 15, true);
+
+    int32_t last_line = 0;
+    int32_t picked = 0;
+
+    for (const SeriesContFrame& frame : SeriesCont_GetFrames()) {
+        if (frame.is_picked) {
+            EXPECT_EQ(frame.line, frame.y < 15 || frame.x == 14 ? 0 : 1) << frame.x << " " << frame.y;
+            EXPECT_GE(frame.line, last_line);
+            last_line = frame.line;
+            ++picked;
+        }
+    }
+
+    EXPECT_EQ(last_line, 1);
+    EXPECT_EQ(picked, 11);
+    SeriesCont_Clear();
+    GameManager_SelectedUnit = nullptr;
+}
+
 TEST_F(BuilderOrdersTest, ADisabledEngineerKeepsItsChain) {
     PathChain_Begin(engineer.Get(), ROAD, 1, Point(14, 10), {Point(14, 14), Point(20, 14)});
     ASSERT_TRUE(PathChain_IsActive(engineer.Get()));

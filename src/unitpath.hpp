@@ -25,6 +25,7 @@
 #include <vector>
 
 #include "gnw.h"
+#include "pathlines.hpp"
 #include "point.hpp"
 #include "smartfile.hpp"
 
@@ -56,7 +57,8 @@ public:
     virtual int32_t GetMovementCost(UnitInfo* unit) = 0;
     virtual bool Execute(UnitInfo* unit) = 0;
     virtual void UpdateUnitAngle(UnitInfo* unit);
-    virtual void Draw(UnitInfo* unit, WindowInfo* window) = 0;
+    /* the places of the way still ahead, for drawing; a path without any has none */
+    virtual void GetMarks(UnitInfo* unit, std::vector<PathMark>& marks) const;
     virtual bool IsEndStep() const;
     virtual void WritePacket(NetPacket& packet);
     virtual void ReadPacket(NetPacket& packet, int32_t steps_count);

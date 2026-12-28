@@ -18853,6 +18853,102 @@
 			"es-ES": "Muestra la U también en las torretas que disparan solo a unidades, su estado normal. B, UB y las letras de las unidades se ven siempre.",
 			"ru-RU": "Показывать U и на турелях, которые стреляют только по юнитам (обычное состояние). B, UB и буквы юнитов видны всегда."
 		},
+		"e2b1": {
+			"en-US": "Paths",
+			"fr-FR": "Trajets",
+			"de-DE": "Wege",
+			"it-IT": "Percorsi",
+			"es-ES": "Rutas",
+			"ru-RU": "Пути"
+		},
+		"e2b2": {
+			"en-US": "Paths Toggle",
+			"fr-FR": "Afficher les trajets",
+			"de-DE": "Wege umschalten",
+			"it-IT": "Mostra percorsi",
+			"es-ES": "Mostrar rutas",
+			"ru-RU": "Показ путей"
+		},
+		"e2b3": {
+			"en-US": "The key that switches the Paths button. Held longer, it shows (or hides) the paths only while you hold it. Click it, then press a key.",
+			"fr-FR": "La touche du bouton Trajets. Maintenue, elle montre (ou cache) les trajets tant que vous la tenez. Cliquez, puis pressez une touche.",
+			"de-DE": "Schaltet den Knopf Wege um. Länger gehalten zeigt (oder verbirgt) die Taste die Wege nur, solange du sie hältst. Anklicken, dann Taste drücken.",
+			"it-IT": "Il tasto che aziona il pulsante Percorsi. Tenuto premuto, mostra (o nasconde) i percorsi solo finché lo tieni. Fai clic, poi premi un tasto.",
+			"es-ES": "La tecla que cambia el botón Rutas. Si la mantienes, muestra (u oculta) las rutas solo mientras la pulsas. Haz clic y pulsa una tecla.",
+			"ru-RU": "Клавиша, которая переключает кнопку «Пути». При удержании пути видны (или скрыты), пока она нажата. Щёлкните, затем нажмите клавишу."
+		},
+		"e2b4": {
+			"en-US": "Unit paths",
+			"fr-FR": "Trajets des unités",
+			"de-DE": "Wege der Einheiten",
+			"it-IT": "Percorsi delle unità",
+			"es-ES": "Rutas de las unidades",
+			"ru-RU": "Пути юнитов"
+		},
+		"e2b5": {
+			"en-US": "How the way of a moving unit is drawn: a triangle on every square, one straight line to its goal, or lines along its squares (green: turn ends).",
+			"fr-FR": "Dessin du chemin d'une unité : un triangle par case, une ligne droite vers le but, ou des lignes le long des cases (vert : fin d'un tour).",
+			"de-DE": "So wird der Weg einer Einheit gezeichnet: ein Dreieck je Feld, eine gerade Linie zum Ziel oder Linien entlang der Felder (grün: Rundenende).",
+			"it-IT": "Come si disegna la strada di un'unità: un triangolo per casella, una linea retta alla meta o linee lungo le caselle (verde: fine di un turno).",
+			"es-ES": "Cómo se dibuja el camino de una unidad: un triángulo por casilla, una línea recta al destino o líneas por sus casillas (verde: fin de un turno).",
+			"ru-RU": "Как рисуется путь юнита: треугольник на каждой клетке, прямая линия к цели или линии по клеткам пути (зелёный: конец хода)."
+		},
+		"e2b6": {
+			"en-US": "Triangles",
+			"fr-FR": "Triangles",
+			"de-DE": "Dreiecke",
+			"it-IT": "Triangoli",
+			"es-ES": "Triángulos",
+			"ru-RU": "Треугольники"
+		},
+		"e2b7": {
+			"en-US": "Straight line",
+			"fr-FR": "Ligne droite",
+			"de-DE": "Gerade Linie",
+			"it-IT": "Linea retta",
+			"es-ES": "Línea recta",
+			"ru-RU": "Прямая линия"
+		},
+		"e2b8": {
+			"en-US": "Lines",
+			"fr-FR": "Lignes",
+			"de-DE": "Linien",
+			"it-IT": "Linee",
+			"es-ES": "Líneas",
+			"ru-RU": "Линии"
+		},
+		"e2b9": {
+			"en-US": "Line end numbers",
+			"fr-FR": "Numéros des lignes",
+			"de-DE": "Nummern der Linien",
+			"it-IT": "Numeri delle linee",
+			"es-ES": "Números de línea",
+			"ru-RU": "Номера линий"
+		},
+		"e2ba": {
+			"en-US": "Yes: 1, 2, 3 ... mark the last square of each line you lay out for a builder, in the color of the lines, which the color button sets.",
+			"fr-FR": "Oui : 1, 2, 3 ... marquent la dernière case de chaque ligne tracée pour un bâtisseur, dans la couleur des lignes (bouton de couleur).",
+			"de-DE": "Ja: 1, 2, 3 ... stehen am letzten Feld jeder Linie, die du für einen Bauarbeiter ziehst, in der Farbe der Linien (Farbknopf).",
+			"it-IT": "Sì: 1, 2, 3 ... segnano l'ultima casella di ogni linea tracciata per un costruttore, nel colore delle linee (pulsante colore).",
+			"es-ES": "Sí: 1, 2, 3 ... marcan la última casilla de cada línea trazada para un constructor, en el color de las líneas (botón de color).",
+			"ru-RU": "Да: 1, 2, 3 ... стоят на последней клетке каждой линии для строителя, в цвете линий (кнопка цвета)."
+		},
+		"e2bb": {
+			"en-US": "Unit names",
+			"fr-FR": "Noms des unités",
+			"de-DE": "Namen der Einheiten",
+			"it-IT": "Nomi delle unità",
+			"es-ES": "Nombres de unidades",
+			"ru-RU": "Названия юнитов"
+		},
+		"e2bc": {
+			"en-US": "Yes: the names of the units and buildings are written on the map, as the Names button did before the Paths button took its place.",
+			"fr-FR": "Oui : les noms des unités et bâtiments sont écrits sur la carte, comme le faisait le bouton Noms, remplacé par Trajets.",
+			"de-DE": "Ja: Die Namen der Einheiten und Gebäude stehen auf der Karte, wie früher mit dem Knopf Namen, an dessen Stelle jetzt Wege ist.",
+			"it-IT": "Sì: i nomi di unità ed edifici sono scritti sulla mappa, come faceva il pulsante Nomi, sostituito da Percorsi.",
+			"es-ES": "Sí: los nombres de unidades y edificios se escriben en el mapa, como hacía el botón Nombres, sustituido por Rutas.",
+			"ru-RU": "Да: названия юнитов и зданий пишутся на карте, как раньше по кнопке «Названия», на месте которой теперь «Пути»."
+		},
 		"dfa0": {
 			"en-US": "The map %s is added to your maps.",
 			"fr-FR": "La carte %s est ajoutée à vos cartes.",

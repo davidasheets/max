@@ -1262,6 +1262,7 @@ const char* SettingsText(uint32_t key) { return ResourceManager_GetLanguageEntry
 constexpr uint32_t SettingsNames_Grid[] = {SETTINGS_TEXT(d76f), SETTINGS_TEXT(d770), SETTINGS_TEXT(d771)};
 /* in the order of SurveyNumberStyle */
 constexpr uint32_t SettingsNames_SurveyNumbers[] = {SETTINGS_TEXT(e2ac), SETTINGS_TEXT(e2ad), SETTINGS_TEXT(e2ae)};
+constexpr uint32_t SettingsNames_PathStyle[] = {SETTINGS_TEXT(e2b6), SETTINGS_TEXT(e2b7), SETTINGS_TEXT(e2b8)};
 constexpr uint32_t SettingsNames_MoveTime[] = {SETTINGS_TEXT(de1f), SETTINGS_TEXT(de20)};
 /* item 244b: what a builder does at a square of its line that a unit stands on */
 constexpr uint32_t SettingsNames_FillOnArrival[] = {SETTINGS_TEXT(df8a), SETTINGS_TEXT(df8b), SETTINGS_TEXT(df8c)};
@@ -2049,7 +2050,11 @@ std::vector<SettingsPage> DisplaysModel_MakePages() {
           SettingsRow_Switch("auto_area_draw", 1, SETTINGS_TEXT(ddb0), SETTINGS_TEXT(ddb1), OVERLAY_COLOR_AUTO_AREA),
           SettingsRow_Switch("follow_line", 1, SETTINGS_TEXT(de12), SETTINGS_TEXT(de13), OVERLAY_COLOR_FOLLOW_LINE),
           SettingsRow_Switch("rally_line", 1, SETTINGS_TEXT(de89), SETTINGS_TEXT(de8a), OVERLAY_COLOR_RALLY_POINT),
-          SettingsRow_Switch("show_other_build_lines", 1, SETTINGS_TEXT(dec6), SETTINGS_TEXT(dec7))}},
+          SettingsRow_Switch("show_other_build_lines", 1, SETTINGS_TEXT(dec6), SETTINGS_TEXT(dec7)),
+          SettingsRow_Switch("build_line_numbers", 1, SETTINGS_TEXT(e2b9), SETTINGS_TEXT(e2ba),
+                             OVERLAY_COLOR_BUILD_LINES),
+          SettingsRow_Choice("path_style", 0, SETTINGS_TEXT(e2b4), SETTINGS_TEXT(e2b5), SettingsNames_PathStyle, 3),
+          SettingsRow_Switch("show_unit_names", 0, SETTINGS_TEXT(e2bb), SETTINGS_TEXT(e2bc))}},
         /* what is known of the enemies and their fire, split off the status marks (items 322, 323 and 357) */
         {SETTINGS_TEXT(e2a5),
          {SettingsRow_Switch("mark_in_selected_enemy_range", 1, SETTINGS_TEXT(dd93), SETTINGS_TEXT(dd94),
@@ -2197,6 +2202,8 @@ std::vector<SettingsPage> KeysModel_MakePages() {
               SettingsRow_Scancode("hotkey_enemy_scan_range", SDL_SCANCODE_LALT, SETTINGS_TEXT(d75f),
                                    SETTINGS_TEXT(d875), OVERLAY_COLOR_RANGE_ENEMY_SCAN),
               SettingsRow_Scancode("hotkey_survey_toggle", SDL_SCANCODE_TAB, SETTINGS_TEXT(d760), SETTINGS_TEXT(d876)),
+              SettingsRow_Scancode("hotkey_paths_toggle", SDL_SCANCODE_GRAVE, SETTINGS_TEXT(e2b2),
+                                   SETTINGS_TEXT(e2b3)),
               SettingsRow_Scancode("hotkey_bug_report", SDL_SCANCODE_F12, SETTINGS_TEXT(de16), SETTINGS_TEXT(de17))}}};
 }
 

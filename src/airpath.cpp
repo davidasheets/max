@@ -307,7 +307,7 @@ bool AirPath::Execute(UnitInfo* unit) {
     return false;
 }
 
-void AirPath::Draw(UnitInfo* unit, WindowInfo* window) {
+void AirPath::GetMarks(UnitInfo* unit, std::vector<PathMark>& marks) const {
     int32_t steps;
     int32_t grid_x;
     int32_t grid_y;
@@ -315,9 +315,6 @@ void AirPath::Draw(UnitInfo* unit, WindowInfo* window) {
     int32_t step_y;
     int32_t max_speed;
     int32_t base_speed;
-    int32_t scaled_grid_x;
-    int32_t scaled_grid_y;
-    int32_t color;
 
     steps = m_length / unit->max_velocity;
 
@@ -343,20 +340,7 @@ void AirPath::Draw(UnitInfo* unit, WindowInfo* window) {
     base_speed = unit->GetBaseValues()->GetAttribute(ATTRIB_SPEED);
 
     for (int32_t i = 0; i <= steps; ++i) {
-        if (grid_x < GameManager_MapWindowDrawBounds.lrx && grid_x > GameManager_MapWindowDrawBounds.ulx &&
-            grid_y < GameManager_MapWindowDrawBounds.lry && grid_y > GameManager_MapWindowDrawBounds.uly) {
-            scaled_grid_x = (grid_x << 16) / Gfx_MapScalingFactor - Gfx_MapWindowUlx;
-            scaled_grid_y = (grid_y << 16) / Gfx_MapScalingFactor - Gfx_MapWindowUly;
-
-            if (max_speed) {
-                color = COLOR_BLUE;
-
-            } else {
-                color = COLOR_GREEN;
-            }
-
-            Paths_DrawMarker(window, m_angle, scaled_grid_x, scaled_grid_y, color);
-        }
+        marks.push_back({grid_x, grid_y, m_angle, max_speed == 0, 0});
 
         if (max_speed == 0) {
             max_speed = base_speed;

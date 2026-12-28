@@ -311,7 +311,7 @@ static void SaveLoad_ReadTeamInfo(SmartFileReader& file, CTInfo* team_info, uint
     file.Read(team_info->display_button_colors);
     file.Read(team_info->display_button_hits);
     file.Read(team_info->display_button_ammo);
-    file.Read(team_info->display_button_names);
+    file.Read(team_info->display_button_paths);
     file.Read(team_info->display_button_minimap_2x);
     file.Read(team_info->display_button_minimap_tnt);
     file.Read(team_info->display_button_grid);
@@ -1358,7 +1358,7 @@ bool SaveLoad_Save(const std::filesystem::path& filepath, const char* const save
                 file.Write(team_info->display_button_colors);
                 file.Write(team_info->display_button_hits);
                 file.Write(team_info->display_button_ammo);
-                file.Write(team_info->display_button_names);
+                file.Write(team_info->display_button_paths);
                 file.Write(team_info->display_button_minimap_2x);
                 file.Write(team_info->display_button_minimap_tnt);
                 file.Write(team_info->display_button_grid);
@@ -1693,7 +1693,7 @@ bool SaveLoad_LoadFormatV70(SmartFileReader& file, const MissionCategory file_ki
         file.Read(team_info->display_button_colors);
         file.Read(team_info->display_button_hits);
         file.Read(team_info->display_button_ammo);
-        file.Read(team_info->display_button_names);
+        file.Read(team_info->display_button_paths);
         file.Read(team_info->display_button_minimap_2x);
         file.Read(team_info->display_button_minimap_tnt);
         file.Read(team_info->display_button_grid);
