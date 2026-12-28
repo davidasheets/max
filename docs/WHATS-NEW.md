@@ -27,6 +27,8 @@ A short tour for players, screen by screen. Everything new can be switched off, 
 
 - **Quick actions.** Fill (Q) and Empty (E) builders and supply trucks at a complex; Repeat build (C); the engineer's
   Square build; Max Material on the mining allocation screen; default build speeds for builders and factories.
+- **X-fer through units.** X-fer, Fill and Empty reach a complex or another unit through your units that stand in
+  between, as through a connector. The units in between keep what they carry.
 - **Faster building.** The build menu says what x2 and x4 save and cost. K builds the type of the building under the mouse
   again. Builders with Auto on fill themselves when they stop next to a complex. Building sets show their plan and can be
   rotated (R) and mirrored (M) before you place them.

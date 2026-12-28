@@ -82,6 +82,7 @@
 #include "taskfollow.hpp"
 #include "teamunits.hpp"
 #include "threatmodel.hpp"
+#include "transferproxy.hpp"
 #include "unitevents.hpp"
 #include "unitinfo.hpp"
 #include "upgrademenu.hpp"
@@ -2216,7 +2217,7 @@ static bool UnitsManager_IsTouchingComplex(const Rect& bounds, const UnitInfo* u
 
 /* Whether the unit or a building of its complex touches the partner or a building of the partner's complex.
  */
-static bool UnitsManager_IsWithinReach(const UnitInfo* unit, const UnitInfo* partner) {
+bool UnitsManager_IsWithinReach(const UnitInfo* unit, const UnitInfo* partner) {
     bool result;
 
     if (unit->GetComplex() && unit->GetComplex() == partner->GetComplex()) {
@@ -2259,8 +2260,16 @@ bool UnitsManager_IsOfferedPartner(UnitInfo* unit, UnitInfo* partner, int32_t or
                   partner->HasUpgradeableAttributes()) ||
                  RepairUpgrade_CanUpgrade(unit, partner);
 
-    } else if (partner == unit || (!UnitsManager_IsHeldBy(partner, unit) &&
-                                   (partner->GetOrder() == ORDER_IDLE || !UnitsManager_IsWithinReach(unit, partner)))) {
+    } else if (order == ORDER_TRANSFER && ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType() !=
+                                              ResourceManager_GetUnit(partner->GetUnitType()).GetCargoType()) {
+        /* asked first, the reach of a complex takes longer */
+        result = false;
+
+    } else if (partner == unit ||
+               (!UnitsManager_IsHeldBy(partner, unit) &&
+                (partner->GetOrder() == ORDER_IDLE ||
+                 (!UnitsManager_IsWithinReach(unit, partner) &&
+                  (order != ORDER_TRANSFER || !TransferProxy_Reaches(unit, partner)))))) {
         result = false;
 
     } else if (order == ORDER_REPAIR) {
@@ -2273,7 +2282,6 @@ bool UnitsManager_IsOfferedPartner(UnitInfo* unit, UnitInfo* partner, int32_t or
         const auto cargo_type = ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType();
 
         result = cargo_type >= Unit::CargoType::CARGO_TYPE_RAW && cargo_type <= Unit::CargoType::CARGO_TYPE_GOLD &&
-                 cargo_type == ResourceManager_GetUnit(partner->GetUnitType()).GetCargoType() &&
                  partner->GetOrder() != ORDER_CLEAR &&
                  (partner->GetOrder() != ORDER_BUILD || partner->IsTransferringBuilder());
 

@@ -377,6 +377,7 @@ static const std::vector<std::pair<std::string, Settings::SettingDefinition>> se
     {"square_build_button", {1, "PREFERENCES"}},
     {"max_material_button", {1, "PREFERENCES"}},
     {"connector_transfer", {1, "PREFERENCES"}},
+    {"transfer_proxy", {1, "PREFERENCES"}},
     {"unit_info_lines", {1, "PREFERENCES"}},
     {"upgrade_cost_hints", {1, "PREFERENCES"}},
     {"economy_report", {1, "PREFERENCES"}},

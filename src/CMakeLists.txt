@@ -67,6 +67,7 @@ set(LOCAL_GAME_SOURCES
 	${CMAKE_CURRENT_SOURCE_DIR}/waitmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/desyncmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/transfermenu.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/transferproxy.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/dialogmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/helpmenu.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/gameconfigmenu.cpp

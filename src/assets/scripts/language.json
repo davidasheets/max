@@ -19340,6 +19340,22 @@
 			"it-IT": "Il tasto che apre e chiude il pannello eventi al bordo destro della mappa. Fai clic, poi premi un tasto.",
 			"es-ES": "La tecla que abre y cierra el panel de eventos en el borde derecho del mapa. Haz clic y pulsa una tecla.",
 			"ru-RU": "Клавиша, которая открывает и закрывает панель событий у правого края карты. Щёлкните, затем нажмите клавишу."
+		},
+		"e306": {
+			"en-US": "X-fer through units",
+			"fr-FR": "Transfert via unités",
+			"de-DE": "Transfer über Einheiten",
+			"it-IT": "Trasf. tramite unità",
+			"es-ES": "Transfer vía unidades",
+			"ru-RU": "Передача через юниты"
+		},
+		"e307": {
+			"en-US": "X-fer, Fill and Empty also reach a storage or a unit through your units that stand in between, as through a connector. What those carry stays as it is. Not in network games.",
+			"fr-FR": "Transfert, Remplir et Vider atteignent aussi un stockage ou une unité à travers vos unités placées entre les deux, comme par un connecteur. Leur cargaison ne change pas. Pas en réseau.",
+			"de-DE": "Transfer, Füllen und Leeren erreichen einen Speicher oder eine Einheit auch durch eigene Einheiten dazwischen, wie durch einen Verbinder. Deren Ladung bleibt, wie sie ist. Nicht in Netzwerkspielen.",
+			"it-IT": "Trasferimento, Riempi e Svuota raggiungono un deposito o un'unità anche attraverso le tue unità in mezzo, come con un connettore. Il loro carico non cambia. Non nelle partite in rete.",
+			"es-ES": "Transferir, Llenar y Vaciar también alcanzan un almacén o una unidad a través de tus unidades que están en medio, como por un conector. La carga de estas no cambia. No en partidas en red.",
+			"ru-RU": "Передача, «Заполнить» и «Опустошить» достают до хранилища или юнита и через ваши юниты между ними, как через соединитель. Их груз не меняется. Не в сетевых играх."
 		}
 	}
 }

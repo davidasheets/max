@@ -205,7 +205,7 @@ TEST_F(SettingsPagesTest, EverySettingIsOnOnePageOnly) {
         }
     }
 
-    EXPECT_EQ(settings.size(), 173u);
+    EXPECT_EQ(settings.size(), 174u);
 }
 
 /* Reset color changes the open tab only: no other tab may show the same color */

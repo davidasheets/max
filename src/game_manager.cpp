@@ -130,6 +130,7 @@
 #include "text.hpp"
 #include "ticktimer.hpp"
 #include "transfermenu.hpp"
+#include "transferproxy.hpp"
 #include "turnevents.hpp"
 #include "turnsummary.hpp"
 #include "unitaudit.hpp"
@@ -8302,7 +8303,9 @@ uint8_t GameManager_GetWindowCursor(int32_t grid_x, int32_t grid_y) {
                     GameManager_Unit = Access_GetUnit2(grid_x, grid_y, GameManager_PlayerTeam);
 
                     if (GameManager_Unit &&
-                        GameManager_IsValidTransferTarget(GameManager_Unit, &*GameManager_SelectedUnit)) {
+                        (GameManager_IsValidTransferTarget(GameManager_Unit, &*GameManager_SelectedUnit) ||
+                         (GameManager_SelectedUnit->cursor == CURSOR_ARROW_NE &&
+                          TransferProxy_Reaches(&*GameManager_SelectedUnit, GameManager_Unit)))) {
                         switch (GameManager_SelectedUnit->cursor) {
                             case CURSOR_ARROW_NE: {
                                 if (GameManager_GetTransferPartner(&*GameManager_SelectedUnit, GameManager_Unit) ||
@@ -9052,7 +9055,8 @@ bool GameManager_IsFillEmptyUnit(UnitInfo* unit) {
 
 /* finds the storage building to transfer with: it belongs to the complex next to the unit that has the most cargo
  * (fill) or the most free capacity (empty), amount is how much the unit can take or give there */
-UnitInfo* GameManager_GetFillEmptyStorage(UnitInfo* unit, bool fill, int32_t& amount, const Footprint* area) {
+static UnitInfo* GameManager_FindFillEmptyStorage(UnitInfo* unit, bool fill, int32_t& amount,
+                                                  const std::vector<Footprint>& areas) {
     const auto cargo_type = ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType();
     std::vector<Complex*> complexes;
     UnitInfo* result = nullptr;
@@ -9066,8 +9070,10 @@ UnitInfo* GameManager_GetFillEmptyStorage(UnitInfo* unit, bool fill, int32_t& am
 
         /* a factory at work is part of its complex too, the transfer goes through the storage */
         if (complex && (*it).team == unit->team && (*it).GetOrder() != ORDER_CLEAR &&
-            (Access_IsNextToUnit(it->Get(), unit) ||
-             (area && Footprint_AreNext(Access_GetUnitFootprint(it->Get()), *area))) &&
+            std::any_of(areas.begin(), areas.end(),
+                        [building = Access_GetUnitFootprint(it->Get())](const Footprint& area) {
+                            return Footprint_AreNext(building, area);
+                        }) &&
             std::find(complexes.begin(), complexes.end(), complex) == complexes.end()) {
             UnitInfo* storage = nullptr;
             Cargo materials;
@@ -9126,11 +9132,47 @@ UnitInfo* GameManager_GetFillEmptyStorage(UnitInfo* unit, bool fill, int32_t& am
     return result;
 }
 
+UnitInfo* GameManager_GetFillEmptyStorage(UnitInfo* unit, bool fill, int32_t& amount, const Footprint* area) {
+    std::vector<Footprint> areas{Access_GetUnitFootprint(unit)};
+
+    if (area) {
+        areas.push_back(*area);
+    }
+
+    return GameManager_FindFillEmptyStorage(unit, fill, amount, areas);
+}
+
+UnitInfo* GameManager_GetFillEmptyPartner(UnitInfo* unit, bool fill, int32_t& amount) {
+    UnitInfo* const storage = GameManager_GetFillEmptyStorage(unit, fill, amount);
+
+    if (storage && amount > 0) {
+        return storage;
+    }
+
+    std::vector<Footprint> areas;
+
+    for (const UnitInfo* const proxy :
+         TransferProxy_GetChain(unit, ResourceManager_GetUnit(unit->GetUnitType()).GetCargoType())) {
+        areas.push_back(Access_GetUnitFootprint(proxy));
+    }
+
+    int32_t far_amount;
+    UnitInfo* const far_storage = GameManager_FindFillEmptyStorage(unit, fill, far_amount, areas);
+
+    if (far_storage && (!storage || far_amount > 0)) {
+        amount = far_amount;
+
+        return far_storage;
+    }
+
+    return storage;
+}
+
 bool GameManager_CanFillEmpty(UnitInfo* unit) {
     int32_t amount;
 
     return GameManager_IsFillEmptyUnit(unit) && unit->GetOrder() != ORDER_CLEAR && unit->GetOrder() != ORDER_BUILD &&
-           GameManager_GetFillEmptyStorage(unit, true, amount) != nullptr;
+           GameManager_GetFillEmptyPartner(unit, true, amount) != nullptr;
 }
 
 void GameManager_FillEmpty(UnitInfo* unit, bool fill) {
@@ -9138,7 +9180,7 @@ void GameManager_FillEmpty(UnitInfo* unit, bool fill) {
         UnitsManager_TeamInfo[unit->team].team_type == TEAM_TYPE_PLAYER && GameManager_IsMainMenuEnabled &&
         GameManager_IsPopupMenuAvailable() && unit->GetOrder() != ORDER_CLEAR && unit->GetOrder() != ORDER_BUILD) {
         int32_t amount;
-        UnitInfo* storage = GameManager_GetFillEmptyStorage(unit, fill, amount);
+        UnitInfo* storage = GameManager_GetFillEmptyPartner(unit, fill, amount);
 
         GameManager_DeinitPopupButtons(true);
 
@@ -10731,7 +10773,8 @@ int32_t GameManager_GetBuilderUnitCursor(UnitInfo* unit1, int32_t grid_x, int32_
     if (unit1->cursor == CURSOR_ARROW_NE && unit1->IsTransferringBuilder()) {
         UnitInfo* const target = Access_GetUnit2(grid_x, grid_y, GameManager_PlayerTeam);
 
-        if (target && target != unit1 && target->hits > 0 && GameManager_IsValidTransferTarget(target, unit1) &&
+        if (target && target != unit1 && target->hits > 0 &&
+            (GameManager_IsValidTransferTarget(target, unit1) || TransferProxy_Reaches(unit1, target)) &&
             target->GetOrder() != ORDER_CLEAR && !target->IsDisabled() &&
             target->GetOrder() != ORDER_BUILD && !target->IsTransferringBuilder() &&
             ((target->flags & STATIONARY) || target->GetOrderState() == ORDER_STATE_EXECUTING_ORDER) &&
@@ -11092,7 +11135,9 @@ int32_t GameManager_GetUnitActionCursor(UnitInfo* unit1, int32_t grid_x, int32_t
             GameManager_Unit = Access_GetUnit2(grid_x, grid_y, GameManager_PlayerTeam);
 
             /* a builder at work is next to the unit if any of the four squares it works on is (item 148) */
-            if (GameManager_Unit && Access_IsNextToUnit(unit1, GameManager_Unit)) {
+            if (GameManager_Unit &&
+                (Access_IsNextToUnit(unit1, GameManager_Unit) ||
+                 (unit1->cursor == CURSOR_ARROW_NE && TransferProxy_Reaches(unit1, GameManager_Unit)))) {
                 switch (unit1->cursor) {
                     case CURSOR_ARROW_NE: {
                         if (GameManager_GetTransferPartner(unit1, GameManager_Unit) ||

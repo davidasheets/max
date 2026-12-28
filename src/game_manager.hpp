@@ -122,6 +122,9 @@ void GameManager_SetSeriesMode(int32_t mode);
  * to build on while it stands on one square of it (item 230)
  */
 UnitInfo* GameManager_GetFillEmptyStorage(UnitInfo* unit, bool fill, int32_t& amount, const Footprint* area = nullptr);
+/* the same for the Fill and Empty of the player: when nothing next to the unit can give or take, a storage that units
+ * in between connect to it, see transferproxy.hpp */
+UnitInfo* GameManager_GetFillEmptyPartner(UnitInfo* unit, bool fill, int32_t& amount);
 /* the transfer of the X-fer dialog: \p unit gives \p cargo_transferred to its parent (takes it when negative) */
 void GameManager_StartTransfer(UnitInfo* unit, UnitInfo* partner, int32_t cargo_transferred);
 

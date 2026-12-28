@@ -118,6 +118,8 @@ int32_t UnitsManager_GetStealthChancePercentage(UnitInfo* unit1, UnitValues* val
 bool UnitsManager_IsValidStealthTarget(UnitInfo* unit, UnitInfo* target, int32_t order);
 bool UnitsManager_IsOfferedPartner(UnitInfo* unit, UnitInfo* partner, int32_t order);
 bool UnitsManager_IsValidPartner(UnitInfo* unit, UnitInfo* partner, int32_t order);
+/* whether the unit or a building of its complex touches the partner or a building of the partner's complex */
+[[nodiscard]] bool UnitsManager_IsWithinReach(const UnitInfo* unit, const UnitInfo* partner);
 bool UnitsManager_IsEngaged(UnitInfo* unit);
 bool UnitsManager_IsWaitingPassenger(const UnitInfo* loader, const UnitInfo* passenger);
 bool UnitsManager_CanLiftPassenger(const UnitInfo* transporter, const UnitInfo* passenger);

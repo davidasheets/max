@@ -1005,6 +1005,7 @@ class ControlsModel : public SettingsPagesModel {
               {SETTINGS_TEXT(ddcf), 0,
                {SettingsRow_Switch("max_material_button", 1, SETTINGS_TEXT(d83e), SETTINGS_TEXT(d83f)),
                 SettingsRow_Switch("connector_transfer", 1, SETTINGS_TEXT(d840), SETTINGS_TEXT(d841)),
+                SettingsRow_Switch("transfer_proxy", 1, SETTINGS_TEXT(e306), SETTINGS_TEXT(e307)),
                 SettingsRow_Choice("fill_on_arrival", 1, SETTINGS_TEXT(df84), SETTINGS_TEXT(df85),
                                    SettingsNames_FillOnArrival, 3)}},
               {SETTINGS_TEXT(e2f1), 1,

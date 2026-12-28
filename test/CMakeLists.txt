@@ -224,6 +224,7 @@ if(NOT MAX_ENABLE_LTO)
 	    game/ignoredunits.cpp
 	    game/loadout.cpp
 	    game/materials.cpp
+	    game/transferproxy.cpp
 	    game/maxmaterialkept.cpp
 	    game/missionfile.cpp
 	    game/recordchoice.cpp
